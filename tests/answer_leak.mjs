@@ -1,0 +1,954 @@
+#!/usr/bin/env node
+/**
+ * Answer-leak guardrail.
+ *
+ * House rule (CLAUDE.md): examples never duplicate the graded questions, so
+ * pasting a lesson snippet must NOT pass a question. This script enforces it.
+ *
+ * It reads src/ directly (no build needed):
+ *   - QUESTIONS (and PYTHON_HIDDEN, SCHEMA_SQL, SEED_SQL, RUST_ALTERNATIVES_LIBRARY)
+ *     from src/index.template.html
+ *   - every 4-space-indented code block in src/content/<track>/{cheatsheet,tier-*}.md,
+ *     split the way build.py splits it (concepts above the `---` divider,
+ *     `# EXAMPLE N` sections below), with <<tag>> markup stripped
+ *
+ * Each code block is graded against every graded question of the same track
+ * (all tiers, not only the block's own tier). A block is tried as written and
+ * with its <<dim>> output annotations removed, and the blocks of one
+ * section/example are also tried concatenated, because that is what a learner
+ * would paste. SQL blocks are additionally tried one statement at a time.
+ *
+ * Graders:
+ *   SQL     vendor/sql.js in Node + the template's own SqlEngine._compare
+ *           (extracted; falls back to a ported copy with a warning)
+ *   JS      the template's JsEngine.BOOT_SOURCE run in worker_threads, driven
+ *           with the same message protocol JsEngine._runInWorker uses
+ *   Python  CPython subprocess with a runner that mirrors pyodide-worker.js
+ *           (binding / stdout / call / expression + PYTHON_HIDDEN checks).
+ *           Skipped with a warning when no python executable is found.
+ *           Not Pyodide: modules missing from CPython or Pyodide can differ.
+ *   Rust    the template's RustEngine (extracted)
+ *
+ * Before hunting leaks it grades each track's own reference answers (SQL
+ * expected_query, Python fallback_expected, tests/js_solutions.json, Rust
+ * qa.accept). If those don't pass, the harness itself is broken and the
+ * script exits 2 instead of reporting a false "clean".
+ *
+ * It also prints a warning (never a failure) for questions that provide
+ * setup data yet accept the expected value pasted as a literal, i.e. a
+ * question with no hidden check.
+ *
+ * Not caught: a snippet that would pass after renaming a function or
+ * variable. Keep example names different from question names and review
+ * near-misses by hand.
+ *
+ * Usage:
+ *   node tests/answer_leak.mjs                 # all tracks
+ *   node tests/answer_leak.mjs --track js      # js|javascript, sql, py|python, rs|rust; repeatable or comma list
+ *   node tests/answer_leak.mjs --verbose       # list every unit graded
+ *   node tests/answer_leak.mjs --track py --debug tier-amateur.md:27   # per-question result for one block
+ *
+ * Exit: 0 clean, 1 leaks found (printed as file:line -> qid), 2 harness error.
+ */
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import crypto from 'crypto';
+import { fileURLToPath } from 'url';
+import { createRequire } from 'module';
+import { Worker } from 'worker_threads';
+import { spawn, spawnSync } from 'child_process';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TEMPLATE = path.join(ROOT, 'src', 'index.template.html');
+const CONTENT = path.join(ROOT, 'src', 'content');
+const TIERS = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
+const VALID_TAGS = new Set(['bold', 'amber', 'teal', 'green', 'blue', 'purple', 'red', 'dim']);
+const TRACK_ALIASES = {
+  js: 'javascript', javascript: 'javascript', sql: 'sql',
+  py: 'python', python: 'python', rs: 'rust', rust: 'rust',
+};
+const CONCURRENCY = Math.max(2, Math.min(8, (os.cpus() || []).length || 4));
+
+// ---------------------------------------------------------------------------
+// CLI
+// ---------------------------------------------------------------------------
+const argv = process.argv.slice(2);
+let tracks = [];
+let verbose = false;
+let debugAt = null;
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  if (a === '--track' || a === '-t') {
+    const v = argv[++i];
+    if (!v) die('--track needs a value');
+    tracks.push(...v.split(','));
+  } else if (a.startsWith('--track=')) {
+    tracks.push(...a.slice(8).split(','));
+  } else if (a === '--debug') {
+    debugAt = argv[++i];
+    if (!debugAt) die('--debug needs file:line');
+  } else if (a === '--verbose' || a === '-v') {
+    verbose = true;
+  } else if (a === '--help' || a === '-h') {
+    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust] [--verbose]');
+    process.exit(0);
+  } else {
+    die('unknown argument: ' + a);
+  }
+}
+tracks = tracks.length
+  ? [...new Set(tracks.map((t) => {
+      const k = TRACK_ALIASES[t.trim().toLowerCase()];
+      if (!k) die('unknown track: ' + t);
+      return k;
+    }))]
+  : ['sql', 'python', 'javascript', 'rust'];
+
+function die(msg) {
+  console.error('answer_leak: ' + msg);
+  process.exit(2);
+}
+function warn(msg) {
+  console.log('WARN  ' + msg);
+}
+
+// ---------------------------------------------------------------------------
+// Template extraction. A small JS scanner that skips strings, template
+// literals, comments and regex literals so braces inside them don't count.
+// ---------------------------------------------------------------------------
+const TEMPLATE_TEXT = fs.readFileSync(TEMPLATE, 'utf8').replace(/\r\n?/g, '\n');
+
+function skipString(src, i) {
+  // src[i] is ' or ". Returns index just past the closing quote.
+  const q = src[i];
+  i++;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '\\') { i += 2; continue; }
+    if (c === q) return i + 1;
+    if (c === '\n') throw new Error('unterminated string literal');
+    i++;
+  }
+  throw new Error('unterminated string literal');
+}
+
+function skipTemplate(src, i) {
+  // src[i] is a backtick. Handles ${ ... } nesting.
+  i++;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '\\') { i += 2; continue; }
+    if (c === '`') return i + 1;
+    if (c === '$' && src[i + 1] === '{') {
+      i = matchBrace(src, i + 1) + 1;
+      continue;
+    }
+    i++;
+  }
+  throw new Error('unterminated template literal');
+}
+
+function skipRegex(src, i) {
+  // src[i] is '/', the start of a regex literal.
+  i++;
+  let inClass = false;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '\\') { i += 2; continue; }
+    if (c === '\n') throw new Error('unterminated regex literal');
+    if (inClass) { if (c === ']') inClass = false; }
+    else if (c === '[') inClass = true;
+    else if (c === '/') { i++; while (/[a-z]/i.test(src[i] || '')) i++; return i; }
+    i++;
+  }
+  throw new Error('unterminated regex literal');
+}
+
+function regexAllowedAfter(src, i) {
+  // Classic heuristic: a '/' starts a regex when the previous significant
+  // token cannot end an expression.
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(src[j])) j--;
+  if (j < 0) return true;
+  const c = src[j];
+  if ('(,=:[!&|?{};+-*%<>~^'.includes(c)) return true;
+  const m = /([A-Za-z_$][\w$]*)$/.exec(src.slice(Math.max(0, j - 20), j + 1));
+  return !!(m && /^(return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await)$/.test(m[1]));
+}
+
+/** src[open] must be '{' (or '(' / '['). Returns index of the matching closer. */
+function matchBrace(src, open) {
+  const pairs = { '{': '}', '(': ')', '[': ']' };
+  const stack = [pairs[src[open]]];
+  if (!stack[0]) throw new Error('matchBrace: not an opener at ' + open);
+  let i = open + 1;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '"' || c === "'") { i = skipString(src, i); continue; }
+    if (c === '`') { i = skipTemplate(src, i); continue; }
+    if (c === '/' && src[i + 1] === '/') { i = src.indexOf('\n', i); if (i < 0) break; continue; }
+    if (c === '/' && src[i + 1] === '*') { i = src.indexOf('*/', i + 2) + 2; if (i < 2) break; continue; }
+    if (c === '/' && regexAllowedAfter(src, i)) { i = skipRegex(src, i); continue; }
+    if (pairs[c]) { stack.push(pairs[c]); i++; continue; }
+    if (c === '}' || c === ')' || c === ']') {
+      if (stack.pop() !== c) throw new Error('unbalanced ' + c + ' at offset ' + i);
+      if (!stack.length) return i;
+    }
+    i++;
+  }
+  throw new Error('no matching closer for offset ' + open);
+}
+
+function lineOf(src, idx) {
+  let n = 1;
+  for (let i = 0; i < idx; i++) if (src.charCodeAt(i) === 10) n++;
+  return n;
+}
+
+/** Source text of `const NAME = {...}` (the object literal only), or null. */
+function extractConstObject(name) {
+  const m = new RegExp('\\bconst\\s+' + name + '\\s*=\\s*\\{').exec(TEMPLATE_TEXT);
+  if (!m) return null;
+  const open = m.index + m[0].length - 1;
+  return TEMPLATE_TEXT.slice(open, matchBrace(TEMPLATE_TEXT, open) + 1);
+}
+
+/** Cooked value of a template literal assigned with `<marker regex>`. */
+function extractTemplateLiteral(markerRe, label) {
+  const m = markerRe.exec(TEMPLATE_TEXT);
+  if (!m) return null;
+  const start = m.index + m[0].length - 1;
+  if (TEMPLATE_TEXT[start] !== '`') throw new Error(label + ': marker does not end at a backtick');
+  const end = skipTemplate(TEMPLATE_TEXT, start);
+  const literal = TEMPLATE_TEXT.slice(start, end);
+  if (/(^|[^\\])\$\{/.test(literal)) {
+    throw new Error(label + ': template literal contains ${...} interpolation; cannot evaluate it standalone');
+  }
+  return (0, eval)(literal);
+}
+
+/** Source of `class NAME { ... }`, or null. */
+function extractClass(name) {
+  const m = new RegExp('\\bclass\\s+' + name + '\\s*\\{').exec(TEMPLATE_TEXT);
+  if (!m) return null;
+  const open = m.index + m[0].length - 1;
+  return TEMPLATE_TEXT.slice(m.index, matchBrace(TEMPLATE_TEXT, open) + 1);
+}
+
+function loadQuestions() {
+  const qsrc = extractConstObject('QUESTIONS');
+  if (!qsrc) die('could not find `const QUESTIONS = {` in src/index.template.html');
+  const libSrc = extractConstObject('RUST_ALTERNATIVES_LIBRARY');
+  const lib = libSrc ? (0, eval)('(' + libSrc + ')') : {};
+  try {
+    // eslint-disable-next-line no-new-func
+    return new Function('RUST_ALTERNATIVES_LIBRARY', 'return (' + qsrc + ');')(lib);
+  } catch (e) {
+    die('could not evaluate QUESTIONS: ' + e.message);
+  }
+  return null;
+}
+
+const QUESTIONS = loadQuestions();
+
+function questionsFor(track) {
+  const byTier = QUESTIONS[track] || {};
+  const out = [];
+  for (const tier of TIERS) for (const q of byTier[tier] || []) out.push({ tier, q });
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Content parsing (mirrors build.py: _classify, split_tier_file, render_inline)
+// ---------------------------------------------------------------------------
+function classify(line) {
+  if (line.trim() === '') return ['blank', ''];
+  if (line.startsWith('# ')) return ['header', line.slice(2).trimEnd()];
+  const indent = line.length - line.replace(/^ +/, '').length;
+  if (indent >= 4) return ['code', line.slice(4).trimEnd()];
+  return ['prose', ''];
+}
+
+function stripTags(s) {
+  return s
+    .replace(/<<qid:([a-z0-9_]+)>>/g, '$1')
+    .replace(/<<\/?([a-z]+)>>/g, (all, t) => (VALID_TAGS.has(t) ? '' : all));
+}
+
+/** Drop <<dim>>…<</dim>> output annotations (and an unclosed trailing one). */
+function stripAnnotations(s) {
+  return s.split('\n').map((ln) => {
+    let out = ln.replace(/<<dim>>.*?<<\/dim>>/g, '');
+    const k = out.indexOf('<<dim>>');
+    if (k >= 0) out = out.slice(0, k);
+    return out.trimEnd();
+  }).join('\n');
+}
+
+/**
+ * Returns [{ file, line, tier, region, section, raw }] for every code block,
+ * where raw keeps the <<tag>> markup (variants are derived later).
+ */
+function parseContentFile(track, name) {
+  const abs = path.join(CONTENT, track, name);
+  const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+  const text = fs.readFileSync(abs, 'utf8').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+  const lines = text.split('\n');
+  const isTier = name.startsWith('tier-');
+  const tier = isTier ? name.slice(5, -3) : null;
+  let divider = -1;
+  if (isTier) divider = lines.findIndex((l) => /^---+\s*$/.test(l));
+  const blocks = [];
+  let region = isTier ? 'concepts' : 'cheatsheet';
+  let section = '(top)';
+  let cur = null;
+  const flush = () => { if (cur) { blocks.push(cur); cur = null; } };
+  lines.forEach((ln, idx) => {
+    if (isTier && idx === divider) { flush(); region = 'examples'; section = '(before first example)'; return; }
+    const [kind, payload] = classify(ln);
+    if (kind === 'header') { flush(); section = payload; return; }
+    if (kind !== 'code') { flush(); return; }
+    if (!cur) cur = { file: rel, line: idx + 1, tier, region, section, lines: [] };
+    cur.lines.push(payload);
+  });
+  flush();
+  return blocks.map((b) => ({ ...b, raw: dedent(b.lines) }));
+}
+
+/** Remove the indentation common to every non-blank line (textwrap.dedent). */
+function dedent(lines) {
+  const widths = lines.filter((l) => l.trim()).map((l) => l.length - l.replace(/^ +/, '').length);
+  const cut = widths.length ? Math.min(...widths) : 0;
+  return lines.map((l) => l.slice(cut)).join('\n');
+}
+
+function contentFiles(track) {
+  const dir = path.join(CONTENT, track);
+  const names = ['cheatsheet.md', ...TIERS.map((t) => 'tier-' + t + '.md')];
+  return names.filter((n) => fs.existsSync(path.join(dir, n)));
+}
+
+/**
+ * Grading units: each block, plus the concatenation of all blocks in one
+ * section/example. Each unit is tried as written and with annotations
+ * stripped; duplicates collapse.
+ */
+function unitsFor(track) {
+  const units = [];
+  for (const name of contentFiles(track)) {
+    const blocks = parseContentFile(track, name);
+    const groups = new Map();
+    for (const b of blocks) {
+      const key = b.region + '\u0000' + b.section;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(b);
+    }
+    const raws = blocks.map((b) => ({ ...b, scope: 'block' }));
+    for (const g of groups.values()) {
+      if (g.length > 1) {
+        raws.push({ ...g[0], raw: g.map((b) => b.raw).join('\n'), scope: 'section (' + g.length + ' blocks)' });
+      }
+    }
+    for (const r of raws) {
+      const seen = new Set();
+      for (const [variant, code] of [['as written', stripTags(r.raw)],
+                                     ['annotations stripped', stripTags(stripAnnotations(r.raw))]]) {
+        if (!code.trim() || seen.has(code)) continue;
+        seen.add(code);
+        units.push({ file: r.file, line: r.line, tier: r.tier, region: r.region,
+                     section: r.section, scope: r.scope, variant, code });
+      }
+    }
+  }
+  return units;
+}
+
+// ---------------------------------------------------------------------------
+// Shared helpers
+// ---------------------------------------------------------------------------
+async function pool(items, n, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const workers = Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (next < items.length) {
+      const i = next++;
+      out[i] = await fn(items[i], i);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
+// Same deepEq as pyodide-worker.js / the template (numbers within 1e-9).
+function deepEq(a, b) {
+  if (a === b) return true;
+  if (typeof a !== typeof b) return false;
+  if (a === null || b === null) return a === b;
+  if (Array.isArray(a)) {
+    if (!Array.isArray(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!deepEq(a[i], b[i])) return false;
+    return true;
+  }
+  if (typeof a === 'object') {
+    const ak = Object.keys(a), bk = Object.keys(b);
+    if (ak.length !== bk.length) return false;
+    for (const k of ak) if (!deepEq(a[k], b[k])) return false;
+    return true;
+  }
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
+  return false;
+}
+
+/** Extra checks a question carries beyond its primary assertion. */
+function hiddenChecks(track, q, PYTHON_HIDDEN) {
+  const own = Array.isArray(q.hidden) ? q.hidden : [];
+  const ext = (track === 'python' && PYTHON_HIDDEN && PYTHON_HIDDEN[q.id]) || [];
+  return [...own, ...ext];
+}
+
+// ---------------------------------------------------------------------------
+// JavaScript: JsEngine.BOOT_SOURCE in worker_threads
+// ---------------------------------------------------------------------------
+function loadJsBoot() {
+  let boot;
+  try {
+    boot = extractTemplateLiteral(/BOOT_SOURCE\s*=\s*`/, 'JsEngine.BOOT_SOURCE');
+  } catch (e) {
+    die('JS: ' + e.message);
+  }
+  if (boot == null) {
+    die('JS: could not find `BOOT_SOURCE = `` in src/index.template.html. The JS worker ' +
+        'source moved; update loadJsBoot() in tests/answer_leak.mjs.');
+  }
+  if (!/__ghost_marker__/.test(boot) || !/GHOST_MARKER/.test(boot)) {
+    die('JS: BOOT_SOURCE no longer mentions __ghost_marker__/GHOST_MARKER; the worker protocol ' +
+        'changed. Update gradeJs() in tests/answer_leak.mjs.');
+  }
+  return boot;
+}
+
+function gradeJs(boot, code, q) {
+  // Mirrors JsEngine._runInWorker: marker prefix, one fresh worker per round,
+  // 8s walltime cap, marker-gated reply.
+  return new Promise((resolve) => {
+    const marker = crypto.randomUUID();
+    let w;
+    try {
+      w = new Worker('globalThis.GHOST_MARKER = ' + JSON.stringify(marker) + ';\n' + boot,
+                     { eval: true, stdout: true, stderr: true });
+    } catch (e) {
+      resolve({ ok: false, detail: 'worker spawn failed: ' + e.message });
+      return;
+    }
+    let settled = false;
+    const finish = (r) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      w.terminate().catch(() => {});
+      resolve(r);
+    };
+    const timer = setTimeout(() => finish({ ok: false, detail: 'worker timeout', timeout: true }), 8000);
+    w.stdout.resume();
+    w.stderr.resume();
+    w.on('message', (d) => {
+      if (!d || d.__ghost_marker__ !== marker || d.kind === 'ready') return;
+      if (d.kind === 'evaluate-result') finish({ ok: !!d.ok, detail: d.detail || '' });
+    });
+    w.on('error', (e) => finish({ ok: false, detail: 'worker error: ' + (e && e.message) }));
+    w.on('exit', () => finish({ ok: false, detail: 'worker exited without a result' }));
+    w.postMessage({
+      __ghost_marker__: marker, kind: 'evaluate', requestId: 1,
+      userCode: code, setup: q.setup || '', assertion: q.assertion || null,
+    });
+  });
+}
+
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+function jsParses(code) {
+  try { new AsyncFunction(code); return true; } catch (_) { return false; }
+}
+
+async function makeJsGrader() {
+  const boot = loadJsBoot();
+  return {
+    prefilter: (code) => jsParses(code),
+    async grade(code, q) {
+      const r = await gradeJs(boot, code, q);
+      if (!r.ok) return r;
+      for (const h of hiddenChecks('javascript', q)) {
+        const setup = Object.prototype.hasOwnProperty.call(h, 'setup') ? (h.setup || '') : (q.setup || '');
+        const x = await gradeJs(boot, code, { setup, assertion: h.assertion });
+        if (!x.ok) return { ok: false, detail: 'hidden: ' + x.detail };
+      }
+      return r;
+    },
+    references() {
+      const file = path.join(ROOT, 'tests', 'js_solutions.json');
+      if (!fs.existsSync(file)) return [];
+      const sols = JSON.parse(fs.readFileSync(file, 'utf8'));
+      return questionsFor('javascript').filter(({ q }) => sols[q.id]).map(({ q }) => ({ q, code: sols[q.id] }));
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// SQL: vendored sql.js + the template's SqlEngine._compare
+// ---------------------------------------------------------------------------
+const PORTED_SQL_COMPARE = function (user, expected, orderSensitive) {
+  // Ported from SqlEngine._compare (v4.0.5). Used only if extraction fails.
+  const uEmpty = !user.length, eEmpty = !expected.length;
+  if (uEmpty && eEmpty) return { ok: true };
+  if (uEmpty) return { ok: false, detail: 'your query returned no result set' };
+  if (eEmpty) return { ok: false, detail: 'your query should not return a result set' };
+  const u = user[0], e = expected[0];
+  if (u.columns.length !== e.columns.length) return { ok: false, detail: 'column count' };
+  if (u.values.length !== e.values.length) return { ok: false, detail: 'row count' };
+  const rowCmp = (a, b) => {
+    const sa = a.map((v) => (v === null ? '\x00' : String(v))).join('\x01');
+    const sb = b.map((v) => (v === null ? '\x00' : String(v))).join('\x01');
+    return sa < sb ? -1 : sa > sb ? 1 : 0;
+  };
+  let uRows = u.values, eRows = e.values;
+  if (!orderSensitive) { uRows = [...uRows].sort(rowCmp); eRows = [...eRows].sort(rowCmp); }
+  for (let i = 0; i < uRows.length; i++) {
+    for (let j = 0; j < uRows[i].length; j++) {
+      const uv = uRows[i][j], ev = eRows[i][j];
+      const same = (uv === null && ev === null) ||
+                   (typeof uv === 'number' && typeof ev === 'number'
+                     ? Math.abs(uv - ev) < 1e-9 : String(uv) === String(ev));
+      if (!same) return { ok: false, detail: 'row ' + (i + 1) + ' differs' };
+    }
+  }
+  return { ok: true };
+};
+
+function loadSqlCompare() {
+  const cls = extractClass('SqlEngine');
+  const src = cls || TEMPLATE_TEXT;
+  const m = /\n\s*_compare\s*\(([^)]*)\)\s*\{/.exec(src);
+  if (!m) {
+    warn('SQL: SqlEngine._compare not found in the template; using the ported copy in answer_leak.mjs.');
+    return PORTED_SQL_COMPARE;
+  }
+  const open = m.index + m[0].length - 1;
+  const body = src.slice(open + 1, matchBrace(src, open));
+  try {
+    // eslint-disable-next-line no-new-func
+    return new Function(...m[1].split(',').map((s) => s.trim()).filter(Boolean), body);
+  } catch (e) {
+    warn('SQL: could not compile the extracted _compare (' + e.message + '); using the ported copy.');
+    return PORTED_SQL_COMPARE;
+  }
+}
+
+async function makeSqlGrader() {
+  const require = createRequire(import.meta.url);
+  const dir = path.join(ROOT, 'vendor', 'sql.js');
+  const initSqlJs = require(path.join(dir, 'sql-wasm.js'));
+  const SQL = await initSqlJs({ locateFile: (f) => path.join(dir, f) });
+  const SCHEMA = extractTemplateLiteral(/\bconst\s+SCHEMA_SQL\s*=\s*`/, 'SCHEMA_SQL');
+  const SEED = extractTemplateLiteral(/\bconst\s+SEED_SQL\s*=\s*`/, 'SEED_SQL');
+  if (SCHEMA == null || SEED == null) die('SQL: SCHEMA_SQL / SEED_SQL not found in the template.');
+  const compare = loadSqlCompare();
+  const fresh = () => { const db = new SQL.Database(); db.run(SCHEMA); db.run(SEED); return db; };
+  const run = (sql) => {
+    const db = fresh();
+    try { return { rows: db.exec(sql) }; } catch (e) { return { err: e.message }; } finally { db.close(); }
+  };
+  const expectedCache = new Map();
+  const statements = (sql) => {
+    const db = new SQL.Database();
+    const out = [];
+    try {
+      for (const st of db.iterateStatements(sql)) { out.push(st.getSQL()); st.free(); }
+    } catch (_) { /* unparsable tail: keep what we have */ }
+    db.close();
+    return out;
+  };
+  return {
+    // Whole unit (current engine semantics: first result set is graded), then
+    // each statement alone, since a learner can paste one statement.
+    expand(code) {
+      const parts = statements(code);
+      return parts.length > 1 ? [code, ...parts] : [code];
+    },
+    prefilter: () => true,
+    async grade(code, q) {
+      if (!expectedCache.has(q.id)) expectedCache.set(q.id, run(q.expected_query));
+      const exp = expectedCache.get(q.id);
+      if (exp.err) return { ok: false, detail: 'expected query error: ' + exp.err };
+      const got = run(code);
+      if (got.err) return { ok: false, detail: got.err };
+      return compare.call({}, got.rows, exp.rows, !!q.order_sensitive);
+    },
+    references() {
+      return questionsFor('sql').map(({ q }) => ({ q, code: q.expected_query }));
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Python: CPython subprocess mirroring pyodide-worker.js gradeOne()
+// ---------------------------------------------------------------------------
+const PY_RUNNER = String.raw`
+import ast, asyncio, io, json, math, sys
+
+def conv(v):
+    # Mirror pyToJs + toJs({dict_converter: Object.fromEntries}).
+    if v is None: return None
+    if isinstance(v, bool): return v
+    if isinstance(v, int): return v
+    if isinstance(v, float):
+        if math.isnan(v): return {"__nan__": True}
+        if math.isinf(v): return {"__inf__": 1 if v > 0 else -1}
+        return v
+    if isinstance(v, str): return v
+    if isinstance(v, (list, tuple)): return [conv(x) for x in v]
+    if isinstance(v, dict): return {str(k): conv(x) for k, x in v.items()}
+    if isinstance(v, (set, frozenset)): return {"__pyset__": sorted(repr(x) for x in v)}
+    return {"__pyobject__": type(v).__name__}
+
+def run(src, ns, label):
+    code = compile(src, label, "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    r = eval(code, ns)
+    if asyncio.iscoroutine(r):
+        asyncio.run(r)
+
+def evaluate(expr, ns):
+    # runPythonAsync returns the value of a trailing expression statement.
+    tree = ast.parse(expr, mode="exec")
+    if not tree.body or not isinstance(tree.body[-1], ast.Expr):
+        run(expr, ns, "<expr>")
+        return None
+    last = ast.Expression(tree.body.pop().value)
+    if tree.body:
+        exec(compile(tree, "<expr>", "exec"), ns)
+    return eval(compile(last, "<expr>", "eval"), ns)
+
+def short(e):
+    return (type(e).__name__ + ": " + str(e))[:200]
+
+def grade_one(code, setup, a):
+    ns = {}
+    buf = io.StringIO()
+    old = sys.stdout
+    sys.stdout = buf
+    try:
+        if setup:
+            try: run(setup, ns, "<setup>")
+            except BaseException as e: return {"err": "setup error: " + short(e)}
+        try: run(code, ns, "<user>")
+        except BaseException as e: return {"err": short(e)}
+        stdout = buf.getvalue()
+        t = (a or {}).get("type")
+        if t == "binding":
+            if a["name"] not in ns: return {"err": "not defined: " + a["name"]}
+            return {"value": conv(ns[a["name"]])}
+        if t == "stdout":
+            return {"stdout": stdout}
+        if t in ("call", "expression"):
+            try: return {"value": conv(evaluate(a.get("call") or a.get("expression"), ns))}
+            except BaseException as e: return {"err": "eval error: " + short(e)}
+        return {"err": "unknown assertion type: " + str(t)}
+    finally:
+        sys.stdout = old
+
+job = json.loads(sys.stdin.read())
+out = []
+for q in job["questions"]:
+    res = []
+    for chk in q["checks"]:
+        r = grade_one(job["code"], chk.get("setup") or "", chk.get("assertion"))
+        res.append(r)
+        if "err" in r: break
+    out.append(res)
+sys.stdout.write(json.dumps(out))
+`;
+
+function findPython() {
+  const names = process.platform === 'win32' ? ['python', 'python3', 'py'] : ['python3', 'python'];
+  for (const n of names) {
+    const r = spawnSync(n, ['-c', 'import sys; print(sys.version_info[0])'], { encoding: 'utf8' });
+    if (r.status === 0 && String(r.stdout).trim() === '3') return n;
+  }
+  return null;
+}
+
+function revive(v) {
+  if (Array.isArray(v)) return v.map(revive);
+  if (v && typeof v === 'object') {
+    if (v.__nan__) return NaN;
+    if (v.__inf__) return v.__inf__ * Infinity;
+    if (v.__pyset__ || v.__pyobject__) return v; // never equal to a plain expected value
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = revive(v[k]);
+    return o;
+  }
+  return v;
+}
+
+function checkPy(r, a) {
+  if (!r) return { ok: false, detail: 'no result' };
+  if (r.err) return { ok: false, detail: r.err };
+  if (a.type === 'stdout') {
+    return String(a.value).trim() === String(r.stdout).trim() ? { ok: true } : { ok: false, detail: 'stdout differs' };
+  }
+  const exp = a.type === 'binding' ? a.value : a.expected;
+  return deepEq(revive(r.value), exp) ? { ok: true } : { ok: false, detail: 'value differs' };
+}
+
+async function makePythonGrader() {
+  const py = findPython();
+  if (!py) return null;
+  const hiddenSrc = extractConstObject('PYTHON_HIDDEN');
+  const PYTHON_HIDDEN = hiddenSrc ? (0, eval)('(' + hiddenSrc + ')') : {};
+  const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'ghost-leak-py-'));
+  const runBatch = (code, qs) => new Promise((resolve) => {
+    const payload = JSON.stringify({
+      code,
+      questions: qs.map((q) => ({
+        checks: [{ setup: q.setup || '', assertion: q.assertion },
+                 ...hiddenChecks('python', q, PYTHON_HIDDEN).map((h) => ({
+                   setup: Object.prototype.hasOwnProperty.call(h, 'setup') ? (h.setup || '') : (q.setup || ''),
+                   assertion: h.assertion,
+                 }))],
+      })),
+    });
+    // -I: isolated mode, so a content block can't import files from the repo.
+    // cwd is a scratch dir so any file a block writes lands outside the repo.
+    const child = spawn(py, ['-I', '-c', PY_RUNNER], { cwd: sandbox, stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '', err = '';
+    const timer = setTimeout(() => { child.kill('SIGKILL'); }, 30000);
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { err += d; });
+    child.on('close', () => {
+      clearTimeout(timer);
+      try {
+        const res = JSON.parse(out);
+        resolve(qs.map((q, i) => {
+          const checks = [q.assertion, ...hiddenChecks('python', q, PYTHON_HIDDEN).map((h) => h.assertion)];
+          const rs = res[i] || [];
+          for (let k = 0; k < checks.length; k++) {
+            const c = checkPy(rs[k], checks[k] || {});
+            if (!c.ok) return { ok: false, detail: (k ? 'hidden: ' : '') + c.detail };
+          }
+          return { ok: true };
+        }));
+      } catch (e) {
+        resolve(qs.map(() => ({ ok: false, detail: 'runner failed: ' + (err || e.message).slice(0, 200), harness: true })));
+      }
+    });
+    child.stdin.end(payload);
+  });
+  return {
+    batch: true,
+    cleanup: () => { try { fs.rmSync(sandbox, { recursive: true, force: true }); } catch (_) {} },
+    prefilter: () => true,
+    gradeMany: runBatch,
+    references() {
+      return questionsFor('python').filter(({ q }) => q.fallback_expected)
+        .map(({ q }) => ({ q, code: q.fallback_expected }));
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Rust: the template's RustEngine
+// ---------------------------------------------------------------------------
+async function makeRustGrader() {
+  const cls = extractClass('RustEngine');
+  if (!cls) die('Rust: `class RustEngine {` not found in the template.');
+  const libSrc = extractConstObject('RUST_ALTERNATIVES_LIBRARY');
+  const lib = libSrc ? (0, eval)('(' + libSrc + ')') : {};
+  const truncate = (s, n = 120) => { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+  let RustEngine;
+  try {
+    // eslint-disable-next-line no-new-func
+    RustEngine = new Function('truncate', 'RUST_ALTERNATIVES_LIBRARY', cls + '\nreturn RustEngine;')(truncate, lib);
+  } catch (e) {
+    die('Rust: could not evaluate RustEngine: ' + e.message);
+  }
+  const engine = new RustEngine();
+  return {
+    prefilter: () => true,
+    grade: (code, q) => Promise.resolve(engine.evaluate(code, q)).then((r) => r || { ok: false }),
+    references() {
+      const out = [];
+      for (const { q } of questionsFor('rust')) for (const code of (q.qa && q.qa.accept) || []) out.push({ q, code });
+      return out;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Driver
+// ---------------------------------------------------------------------------
+async function gradePairs(grader, pairs) {
+  // pairs: [{ code, q }] -> [{ ok, detail }]
+  if (grader.batch) {
+    const byCode = new Map();
+    pairs.forEach((p, i) => {
+      if (!byCode.has(p.code)) byCode.set(p.code, []);
+      byCode.get(p.code).push(i);
+    });
+    const out = new Array(pairs.length);
+    await pool([...byCode.entries()], CONCURRENCY, async ([code, idxs]) => {
+      const rs = await grader.gradeMany(code, idxs.map((i) => pairs[i].q));
+      idxs.forEach((i, k) => { out[i] = rs[k]; });
+    });
+    return out;
+  }
+  return pool(pairs, CONCURRENCY, (p) => grader.grade(p.code, p.q));
+}
+
+async function sanity(track, grader) {
+  const refs = grader.references();
+  if (!refs.length) {
+    warn(track + ': no reference answers to self-test the harness with.');
+    return true;
+  }
+  const res = await gradePairs(grader, refs);
+  const fails = refs.filter((_, i) => !res[i].ok).map((r, i) => r.q.id);
+  const passed = refs.length - fails.length;
+  const ratio = passed / refs.length;
+  console.log(`      ${track} harness self-test: ${passed}/${refs.length} reference answers pass`);
+  if (fails.length) {
+    const details = refs.map((r, i) => [r, res[i]]).filter(([, x]) => !x.ok).slice(0, 8)
+      .map(([r, x]) => r.q.id + ': ' + String(x.detail || '').split('\n')[0].slice(0, 140));
+    details.forEach((d) => warn(track + ' reference failed  ' + d));
+  }
+  return ratio >= 0.9;
+}
+
+/**
+ * Hidden-check coverage (warning only). For questions whose answer should
+ * be computed from provided setup data, paste the expected value as a
+ * literal (`const x = <value>` / `print(<value>)`) and grade it. If that
+ * passes, nothing checks that the learner did the computation; the fix is a
+ * hidden check with different setup data (Python: PYTHON_HIDDEN) or a
+ * forbidden token / setup-derived assertion (JS).
+ */
+function literalAnswer(track, a) {
+  if (track === 'javascript') {
+    if (a.type === 'binding') return `const ${a.name} = ${JSON.stringify(a.value)};`;
+    if (a.type === 'stdout') return `console.log(${JSON.stringify(String(a.value))});`;
+  }
+  if (track === 'python') {
+    // A JSON string literal is also a valid Python string literal.
+    if (a.type === 'binding') {
+      return `${a.name} = __import__('json').loads(${JSON.stringify(JSON.stringify(a.value))})`;
+    }
+    if (a.type === 'stdout') return `print(${JSON.stringify(String(a.value))})`;
+  }
+  return null;
+}
+
+async function literalPaste(track, grader) {
+  const pairs = [];
+  for (const { q } of questionsFor(track)) {
+    if (!q.setup || !q.assertion) continue;
+    const code = literalAnswer(track, q.assertion);
+    if (code) pairs.push({ q, code });
+  }
+  if (!pairs.length) return [];
+  const res = await gradePairs(grader, pairs);
+  return pairs.filter((_, i) => res[i] && res[i].ok).map((p) => p.q.id);
+}
+
+async function runTrack(track) {
+  const t0 = Date.now();
+  let grader;
+  if (track === 'javascript') grader = await makeJsGrader();
+  else if (track === 'sql') grader = await makeSqlGrader();
+  else if (track === 'rust') grader = await makeRustGrader();
+  else if (track === 'python') {
+    grader = await makePythonGrader();
+    if (!grader) {
+      warn('python: no python3 executable found; Python track skipped.');
+      return { track, skipped: true, leaks: [] };
+    }
+  }
+  try {
+    console.log(`----  ${track}`);
+    if (!(await sanity(track, grader))) {
+      return { track, harnessError: 'fewer than 90% of reference answers pass; the harness is not grading like the app', leaks: [] };
+    }
+    const questions = questionsFor(track).filter(({ q }) => q.assertion || q.expected_query);
+    const units = unitsFor(track);
+    const pairs = [];
+    let unparsable = 0;
+    for (const u of units) {
+      const codes = grader.expand ? grader.expand(u.code) : [u.code];
+      codes.forEach((code, ci) => {
+        if (!grader.prefilter(code)) {
+          unparsable++;
+          if (verbose) console.log(`      unparsable ${u.file}:${u.line} (${u.scope}, ${u.variant}): ` +
+                                   JSON.stringify(code.slice(0, 100)));
+          return;
+        }
+        const label = codes.length > 1 && ci > 0 ? 'statement ' + ci : null;
+        for (const { tier, q } of questions) pairs.push({ unit: u, code, q, tier, label });
+      });
+      if (verbose) console.log(`      unit ${u.file}:${u.line} [${u.region} / ${u.section}] ${u.scope}, ${u.variant}`);
+    }
+    const res = await gradePairs(grader, pairs);
+    if (debugAt) {
+      pairs.forEach((p, i) => {
+        if (!(p.unit.file + ':' + p.unit.line).endsWith(debugAt)) return;
+        console.log(`      debug ${p.unit.file}:${p.unit.line} (${p.unit.scope}, ${p.unit.variant}` +
+                    (p.label ? ', ' + p.label : '') + `) ${p.q.id}: ` +
+                    (res[i] && res[i].ok ? 'PASS' : String((res[i] && res[i].detail) || '').split('\n')[0].slice(0, 160)));
+      });
+    }
+    const leaks = [];
+    const seen = new Set();
+    pairs.forEach((p, i) => {
+      if (!res[i] || !res[i].ok) return;
+      const key = p.unit.file + ':' + p.unit.line + '>' + p.q.id;
+      if (seen.has(key)) return;
+      seen.add(key);
+      leaks.push(p);
+    });
+    const timeouts = res.filter((r) => r && r.timeout).length;
+    if (timeouts) warn(`${track}: ${timeouts} grading round(s) timed out (treated as not passing).`);
+    console.log(`      ${units.length} units, ${pairs.length} gradings` +
+                (unparsable ? `, ${unparsable} unit variant(s) skipped as unparsable` : '') +
+                `, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+    const literals = await literalPaste(track, grader);
+    return { track, leaks, literals };
+  } finally {
+    if (grader && grader.cleanup) grader.cleanup();
+  }
+}
+
+const results = [];
+for (const t of tracks) results.push(await runTrack(t));
+
+let leakCount = 0;
+let harness = false;
+console.log('');
+for (const r of results) {
+  if (r.skipped) { console.log(`SKIP  ${r.track}`); continue; }
+  if (r.harnessError) { harness = true; console.log(`ERROR ${r.track}: ${r.harnessError}`); continue; }
+  if (!r.leaks.length) { console.log(`PASS  ${r.track}: no content code block passes a graded question`); continue; }
+  console.log(`FAIL  ${r.track}: ${r.leaks.length} leak(s)`);
+  for (const p of r.leaks) {
+    const where = p.unit.region === 'cheatsheet' ? 'cheatsheet' : `${p.unit.region} / ${p.unit.section}`;
+    const how = [p.unit.scope !== 'block' ? p.unit.scope : null,
+                 p.unit.variant !== 'as written' ? p.unit.variant : null, p.label].filter(Boolean).join(', ');
+    console.log(`      ${p.unit.file}:${p.unit.line} -> ${p.q.id}  [${where}]` +
+                (p.tier !== p.unit.tier && p.unit.tier ? `  (question tier: ${p.tier})` : '') +
+                (how ? `  (${how})` : ''));
+  }
+  leakCount += r.leaks.length;
+}
+const lit = results.filter((r) => r.literals && r.literals.length);
+if (lit.length) {
+  console.log('');
+  console.log('Warning only (does not fail): these questions provide setup data, yet pasting the');
+  console.log('expected value as a literal passes. Add a hidden check with different data.');
+  for (const r of lit) console.log(`WARN  ${r.track}: ${r.literals.join(', ')}`);
+}
+process.exit(harness ? 2 : leakCount ? 1 : 0);
