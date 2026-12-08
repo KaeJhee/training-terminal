@@ -17,6 +17,11 @@
       <<amber>>async fn<</amber>> <<teal>>warm<</teal>>() -> <<teal>>i32<</teal>> { <<blue>>1<</blue>> }
       <<amber>>let<</amber>> ready = warm().<<purple>>await<</purple>>;
 
+  Since Rust 1.75 a trait can declare <<amber>>async fn<</amber>> directly, and since 1.85
+  closures can be async too (<<amber>>async ||<</amber>>).
+
+      <<amber>>trait<</amber>> <<teal>>Loader<</teal>> { <<amber>>async fn<</amber>> <<teal>>load<</teal>>(&self) -> <<teal>>Vec<f64><</teal>>; }
+
 # SMART POINTERS
 
   <<teal>>Box<T><</teal>> owns one value on the heap and powers <<amber>>dyn<</amber>> trait objects
@@ -42,7 +47,19 @@
       <<amber>>let<</amber>> v = <<amber>>unsafe<</amber>> { *p };           <<dim>>dereferencing it is not<</dim>>
 
   <<amber>>extern "C"<</amber>> gives a function the C ABI so other languages can call it —
-  the bridge to GPUs and existing numeric libraries.
+  the bridge to GPUs and existing numeric libraries. To export it under its
+  own name, add <<amber>>#[unsafe(no_mangle)]<</amber>>; Edition 2024 requires the <<amber>>unsafe(..)<</amber>>
+  wrapper (older editions wrote <<amber>>#[no_mangle]<</amber>>). Imports go in an
+  <<amber>>unsafe extern "C"<</amber>> block, and calling them needs <<amber>>unsafe<</amber>>.
+
+      <<amber>>#[unsafe(no_mangle)]<</amber>>
+      <<amber>>pub extern "C" fn<</amber>> <<teal>>gain<</teal>>(x: <<teal>>f64<</teal>>) -> <<teal>>f64<</teal>> { x * <<blue>>2.0<</blue>> }
+      <<amber>>unsafe extern "C"<</amber>> { <<amber>>fn<</amber>> <<teal>>abs<</teal>>(x: <<teal>>i32<</teal>>) -> <<teal>>i32<</teal>>; }
+      <<amber>>let<</amber>> a = <<amber>>unsafe<</amber>> { abs(<<blue>>-3<</blue>>) };
+
+  <<qid:rs_mas_07>> practices the export. For argmax (<<qid:rs_mas_09>>), compare
+  floats with <<purple>>partial_cmp<</purple>>(..).<<purple>>unwrap<</purple>>(), which panics on NaN, or with
+  <<purple>>total_cmp<</purple>>, which orders every f64 and never panics.
 
   THE CAPSTONE: the final question composes iterators and closures into a
   <<bold>>dot product<</bold>> — the inner loop of every matrix multiply and dense layer.

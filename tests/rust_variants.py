@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""Extra Rust grader cases that the embedded 319-case bank does not cover.
+"""Rust grader cases beyond the per-question `qa` blocks.
 
-The 319 cases stay in the question `qa` blocks and are run by qa_harness.py.
-This file checks the v4.0.5 additions: optional type ascriptions and comments.
+Two groups:
+
+  * BASIC: type ascriptions and comments (v4.0.5).
+  * CORPUS: the 2026 audit's learner corpus — idiomatic answers that compile
+    and satisfy the prompt, plus inputs that do not compile. Before the
+    v4.0.6 grader repair only 8 of the 62 idiomatic answers were accepted
+    and 6 of the 8 bad inputs were.
+
+Each case is (qid, source, expect_ok, expect_msg_or_None[, reason]).
+`reason` is required by tests/rust_compile_gate.py when a rejected case
+compiles: it says why the grader rejects it anyway.
 """
 from __future__ import annotations
 
@@ -28,22 +37,133 @@ def questions_by_id():
     return out
 
 
-CASES = [
+BASIC = [
     ('rs_intro_01', 'let shop_open: bool = true;', True, None),
     ('rs_intro_01', 'let shop_open = true; // open', True, None),
     ('rs_intro_01', 'let shop_open = true; /* open */', True, None),
     ('rs_intro_01', 'let shop_open = true // open', False, 'missing `;`'),
     ('rs_intro_01', 'let shop_open: bool = true', False, 'missing `;`'),
     ('rs_intro_02', 'let mut counter: i32 = 0;', True, None),
-    ('rs_ama_02', 'let greeting = String::from("Hello");', False, 'structure mismatch'),
+    ('rs_ama_02', 'let greeting = String::from("Hello");', True, None),
     ('rs_ama_02', 'let greeting: String = String::from("Hello");', True, None),
+    ('rs_exp_10', 'fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v: f64 = s.parse()?; Ok(v) }', True, None),
+    ('rs_mas_06', 'let x: i32 = 42; let p = &x as *const i32; let y = unsafe { *p };', True, None),
+    ('rs_mas_08', 'let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x: f64| x * 2.0)];', True, None),
+    # Annotations are checked against the type the code has (binding_types /
+    # closure_types), not dropped.
+    ('rs_int_06', 'let ss: f64 = xs.iter().map(|x: &_| x * x).sum();', True, None),
+    ('rs_int_07', 'let total: f64 = xs.iter().fold(0.0, |acc, x: &f64| acc + x);', True, None),
+    ('rs_int_05', 'let positive = weights.iter().filter(|&w: &&f64| *w > 0.0).count();', True, None),
+    ('rs_int_04', 'let doubled = xs.iter().map(|x: &i32| x * 2).collect::<Vec<i32>>();', True, None),
+    ('rs_int_08', 'let weights = vec![0.1, 0.2, 0.3]; let print_weights: _ = move || println!("{:?}", weights); print_weights();', True, None),
+    ('rs_ama_04', 'let maybe_first: Option<u8> = Some(42);', True, None),
+    ('rs_mas_10', 'let dot: f64 = a.iter().zip(b.iter()).map(|(x, y): (f64, f64)| x * y).sum();', False, 'closure parameter type'),
+    ('rs_int_10', 'let scaled: Vec<f64> = logits.iter().map(|x: &&f64| x * scale).collect();', False, 'closure parameter type'),
+    ('rs_int_03', 'let total: _ = xs.iter().sum();', False, 'missing `i32`'),
+    ('rs_int_08', 'let weights: Vec<f32> = vec![0.1, 0.2, 0.3]; let print_weights = move || println!("{:?}", weights); print_weights();', False, 'type of `weights` should be `Vec<f64>`', 'the prompt asks for a Vec<f64>'),
 ]
+
+# The audit's idiomatic, compiling answers.
+CORPUS_OK = [
+    ('rs_intro_02', 'let mut counter = 0u32;'),
+    ('rs_intro_03', 'let rate = 0.0_f64;'),
+    ('rs_intro_03', 'let rate: f64 = 0.;'),
+    ('rs_intro_06', "let shop_name: &'static str = \"Terminal Auto\";"),
+    ('rs_intro_07', 'if cost > 1000 { println!("High") } else { println!("Low") }'),
+    ('rs_intro_07', 'if cost > 1000 {\n    println!("High");\n} else {\n    println!("Low");\n}'),
+    ('rs_intro_08', 'fn double(x: i32) -> i32 { 2 * x }'),
+    ('rs_intro_08', 'fn double(x: i32) -> i32 { return x * 2 }'),
+    ('rs_ama_01', 'let mut scores = Vec::new(); scores.push(5);'),
+    ('rs_ama_01', 'let mut scores = Vec::<i32>::new(); scores.push(5);'),
+    ('rs_ama_01', 'let mut scores: Vec<i32> = Vec::new();\nscores.push(5);'),
+    ('rs_ama_02', 'let greeting = String::from("Hello");'),
+    ('rs_ama_02', 'let greeting = "Hello".to_string();'),
+    ('rs_ama_02', 'let greeting: String = "Hello".into();'),
+    ('rs_ama_05', 'if let Some(c) = confidence { println!("conf: {}", c) }'),
+    ('rs_ama_05', 'if let Some(c) = confidence { println!("conf: {c}"); }'),
+    ('rs_ama_06', 'let label = match kind { None => "none", Some(_) => "some" };'),
+    ('rs_ama_08', 'let score = prediction.unwrap_or(0.);'),
+    ('rs_int_02', 'fn add_five(items: &mut Vec<i32>) { items.push(5) }'),
+    ('rs_int_03', 'let total = xs.iter().sum::<i32>();'),
+    ('rs_int_04', 'let doubled = xs.iter().map(|x| x * 2).collect::<Vec<i32>>();'),
+    ('rs_int_04', 'let doubled: Vec<i32> = xs.iter().map(|x| 2 * x).collect();'),
+    ('rs_int_04', 'let doubled: Vec<_> = xs.iter().map(|x| x * 2).collect();'),
+    ('rs_int_05', 'let positive = weights.iter().filter(|&&w| w > 0.0).count();'),
+    ('rs_int_05', 'let positive = weights.iter().filter(|w| **w > 0.0).count();'),
+    ('rs_int_05', 'let positive: usize = weights.iter().filter(|&&w| w > 0.0).count();'),
+    ('rs_int_06', 'let ss: f64 = xs.iter().map(|x| x * x).sum();'),
+    ('rs_int_06', 'let ss = xs.iter().map(|x| x * x).sum::<f64>();'),
+    ('rs_int_06', 'let ss: f64 = xs.iter().map(|x| x.powi(2)).sum();'),
+    ('rs_int_07', 'let total: f64 = xs.iter().fold(0.0, |acc, x| acc + x);'),
+    ('rs_int_08', 'let weights = vec![0.1, 0.2, 0.3];\nlet print_weights = move || println!("{weights:?}");\nprint_weights();'),
+    ('rs_int_08', 'let weights = vec![0.1, 0.2, 0.3];\nlet print_weights = move || { println!("{:?}", weights); };\nprint_weights();'),
+    ('rs_int_09', 'let high = scores.iter().filter(|&&s| s > 0.5).count();'),
+    ('rs_int_10', 'let scaled: Vec<f64> = logits.iter().map(|x| x * scale).collect();'),
+    ('rs_exp_01', 'pub trait Greeter { fn greet(&self) -> String; }'),
+    ('rs_exp_03', 'fn identity<T>(value: T) -> T { value }'),
+    ('rs_exp_04', "struct Doc<'a> { content: &'a str }"),
+    ('rs_exp_04', "pub struct Doc<'a> { pub text: &'a str }"),
+    ('rs_exp_05', 'fn same_type<T: Copy>(x: T, y: T) -> (T, T) { (x, y) }'),
+    ('rs_exp_05', 'fn same_type<T>(a: T, b: T) -> (T, T) where T: Copy { (a, b) }'),
+    ('rs_exp_07', 'fn larger<T>(a: T, b: T) -> T where T: Copy + PartialOrd { if a > b { a } else { b } }'),
+    ('rs_exp_09', 'impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<Self::Item> { if self.current < self.max { let epoch = self.current; self.current += 1; Some(epoch) } else { None } } }'),
+    ('rs_exp_09', 'impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<usize> { if self.current >= self.max { return None; } self.current += 1; Some(self.current - 1) } }'),
+    ('rs_exp_10', 'fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { Ok(s.parse()?) }'),
+    ('rs_exp_10', 'fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let lr = s.parse()?; Ok(lr) }'),
+    ('rs_exp_10', 'fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse::<f64>()?; Ok(v) }'),
+    ('rs_exp_10', 'fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v: f64 = s.parse()?; Ok(v) }'),
+    ('rs_mas_03', 'let layer: Box<dyn Activation> = Box::new(Relu {});'),
+    ('rs_mas_04', 'use std::rc::Rc;\nlet table = Rc::new(vec![0.1, 0.2]);\nlet table_ref = Rc::clone(&table);'),
+    ('rs_mas_04', 'let table: Rc<Vec<f64>> = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);'),
+    ('rs_mas_05', 'use std::sync::Arc;\nlet weights = Arc::new(vec![0.5, 0.6]);'),
+    ('rs_mas_06', 'let x = 42;\nlet p = &x as *const i32;\nlet y = unsafe { *p };'),
+    ('rs_mas_06', 'let x: i32 = 42; let p = &x as *const i32; let y = unsafe { *p };'),
+    ('rs_mas_07', '#[unsafe(no_mangle)]\npub extern "C" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }'),
+    ('rs_mas_07', '#[no_mangle]\npub extern "C" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }'),
+    ('rs_mas_08', 'let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x: f64| x * 2.0)];'),
+    ('rs_mas_09', 'let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).map(|(i, _)| i);'),
+    ('rs_mas_09', 'let predicted = logits.iter().enumerate().max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap()).map(|(i, _)| i);'),
+    ('rs_mas_10', 'let dot: f64 = a.iter().zip(b).map(|(x, y)| x * y).sum();'),
+    ('rs_mas_10', 'let dot = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum::<f64>();'),
+    ('rs_mas_10', 'let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum();'),
+]
+
+# Corpus answers that compile but are still rejected, with the reason.
+CORPUS_INTENTIONAL = [
+    ('rs_mas_07', 'pub extern "C" fn relu(x: f64) -> f64 { x.max(0.0) }', 'missing `if x > 0.0`',
+     'same result, but the prompt specifies the if/else body'),
+    ('rs_exp_10', 'fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse().unwrap(); Ok(v) }',
+     'missing `?`', 'panics on bad input; the prompt asks for ? to propagate the error'),
+]
+
+# Corpus inputs that do not compile.
+CORPUS_BAD = [
+    ('rs_int_05', 'let positive = weights.iter().filter(|&w| w > 0.0).count();', 'wrong borrow syntax'),
+    ('rs_int_05', 'let positive = weights.iter().filter(|w| *w > 0.0).count();', 'wrong borrow syntax'),
+    ('rs_int_09', 'let high = scores.iter().filter(|&s| s > 0.5).count();', 'wrong borrow syntax'),
+    ('rs_int_06', 'let ss: f64 = xs.iter().map(|&&x| x * x).sum();', 'wrong borrow syntax'),
+    ('rs_int_07', 'let total: f64 = xs.iter().fold(0.0, |acc, &&x| acc + x);', 'wrong borrow syntax'),
+    ('rs_int_10', 'let scaled: Vec<f64> = logits.iter().map(|&&x| x * scale).collect();', 'wrong borrow syntax'),
+    ('rs_ama_02', 'let greeting: String = String::from("Hello")', 'missing `;`'),
+    ('rs_ama_02', 'let greeting = "Hello".into();', 'structure mismatch'),
+    ('rs_int_04', 'let doubled = xs.iter().map(|x| x * 2).collect();', 'needs its type'),
+    ('rs_ama_03', 'let count: i32 = items.len();', 'type of `count`'),
+]
+
+CASES = (
+    BASIC
+    + [(q, s, True, None) for q, s in CORPUS_OK]
+    + [(q, s, False, m, why) for q, s, m, why in CORPUS_INTENTIONAL]
+    + [(q, s, False, m) for q, s, m in CORPUS_BAD]
+)
 
 
 def main():
     by_id = questions_by_id()
     failed = 0
-    for qid, src, expect_ok, expect_msg in CASES:
+    ok_corpus = sum(1 for q, s in CORPUS_OK if grade_pattern(s, by_id[q]).get('ok'))
+    for case in CASES:
+        qid, src, expect_ok, expect_msg = case[:4]
         q = by_id[qid]
         result = grade_pattern(src, q)
         ok = bool(result.get('ok'))
@@ -52,8 +172,12 @@ def main():
         status = 'FAIL' if bad else 'ok'
         if bad:
             failed += 1
-        print(f'  {status}  {qid}  {src!r}  -> ok={ok} detail={detail!r}')
+        first = detail.split('\n')[0]
+        print(f'  {status:4}  {qid:12} ok={ok!s:5}  {src!r}' + (f'  -> {first}' if first else ''))
     print()
+    print(f'audit corpus: {ok_corpus}/{len(CORPUS_OK)} idiomatic answers accepted; '
+          f'{len(CORPUS_INTENTIONAL)} compiling answers rejected on purpose; '
+          f'{len(CORPUS_BAD)} non-compiling inputs checked')
     if failed:
         print(f'{failed} variant case(s) failed')
         return 1

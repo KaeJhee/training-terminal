@@ -98,6 +98,7 @@ const rustFails = await page.evaluate(async () => {
   for (const tier of Object.keys(QUESTIONS.rust)) {
     for (const q of QUESTIONS.rust[tier]) {
       const qa = q.qa || { accept: [], reject: [] };
+      if (!(qa.accept || []).length || !(qa.reject || []).length) fails.push(q.id + ' has no qa accept or reject cases');
       for (const src of qa.accept || []) {
         accept++;
         const r = await engine.evaluate(src, q);
@@ -128,12 +129,12 @@ const rustFails = await page.evaluate(async () => {
     if (!!r.ok !== expectOk) fails.push('variant ' + qid + ' ' + src + ' ok=' + r.ok + ' ' + (r.detail || ''));
     else if (msg && String(r.detail || '').indexOf(msg) === -1) fails.push('variant msg ' + r.detail);
   }
-  if (accept !== 168 || reject !== 151) {
-    fails.push('qa case count changed: accept ' + accept + ' reject ' + reject + ' (expected 168/151)');
-  }
+  // Counts come from the data (tests/qa_harness.py owns the lists); only an
+  // empty extraction fails here.
+  if (!accept || !reject) fails.push('no rust qa cases found: accept ' + accept + ' reject ' + reject);
   return fails;
 });
-failed += report('Rust grader (319 cases + variants)', rustFails);
+failed += report('Rust grader (qa cases + variants)', rustFails);
 
 const stateFails = await page.evaluate(() => {
   const { GameState } = window.__ghost;

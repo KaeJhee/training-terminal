@@ -10,7 +10,9 @@
 # BINDING VALUES
 
   <<amber>>let<</amber>> binds a name. Bindings are <<bold>>immutable by default<</bold>> — add
-  <<amber>>mut<</amber>> when you intend to reassign. Every statement ends with <<amber>>;<</amber>>.
+  <<amber>>mut<</amber>> when you intend to reassign. Statements end with <<amber>>;<</amber>>; the last
+  expression of a block leaves it off, because that expression is the
+  block's value (see the functions section below).
 
       <<amber>>let<</amber>> garage = <<green>>"Terminal Auto"<</green>>;   <<dim>>type inferred: &str<</dim>>
       <<amber>>let<</amber>> <<amber>>mut<</amber>> bays = <<blue>>4<</blue>>;              <<dim>>mutable i32<</dim>>
@@ -24,7 +26,8 @@
 
   Integer literals default to <<teal>>i32<</teal>>; decimals to <<teal>>f64<</teal>>. An <<teal>>f64<</teal>>
   literal needs the decimal point (<<blue>>95.0<</blue>>, not <<blue>>95<</blue>>). A literal may
-  carry a suffix to pin its type: <<blue>>0u8<</blue>>, <<blue>>1.0f64<</blue>>.
+  carry a suffix to pin its type: <<blue>>0u8<</blue>>, <<blue>>1.0f64<</blue>>. <<qid:rs_intro_03>> asks you
+  to write the type out.
 
 # PRINTING
 
@@ -66,8 +69,9 @@
       <<amber>>let<</amber>> hourly: <<teal>>f64<</teal>> = <<blue>>95.0<</blue>>;      <<dim>>explicit f64<</dim>>
       <<amber>>let<</amber>> open = <<amber>>true<</amber>>;             <<dim>>bool, lowercase<</dim>>
 
-  <<dim>>One binding per line. Inference handles the first two; the f64 is
-  annotated because 95.0 alone would just be "some float."<</dim>>
+  <<dim>>One binding per line. Inference handles the first two. A bare 95.0
+  would already be an f64 (the default for decimals); the annotation just
+  states it. Write f32 when you want the smaller type.<</dim>>
 
 # EXAMPLE 2
 

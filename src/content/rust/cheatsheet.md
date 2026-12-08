@@ -12,7 +12,8 @@
       <<amber>>let<</amber>> open = <<amber>>true<</amber>>;            <<dim>>bool<</dim>>
 
   <<red>>Booleans are lowercase<</red>> true/false. Numeric literals can carry a type
-  suffix (<<blue>>0u8<</blue>>, <<blue>>1.0f64<</blue>>). Every statement ends with <<amber>>;<</amber>>.
+  suffix (<<blue>>0u8<</blue>>, <<blue>>1.0f64<</blue>>). Statements end with <<amber>>;<</amber>>; the last
+  expression in a block has none, because it is the block's value.
 
 # OWNERSHIP AND BORROWING
 
@@ -42,6 +43,11 @@
       <<amber>>let<</amber>> name: <<teal>>String<</teal>> = <<teal>>String<</teal>>::from(<<green>>"ada"<</green>>);
       <<amber>>let<</amber>> pair = (<<blue>>3<</blue>>, <<blue>>5<</blue>>);          <<dim>>(i32, i32)<</dim>>
 
+  A function that only reads a sequence usually takes a slice <<amber>>&[T]<</amber>>;
+  a <<amber>>&Vec<T><</amber>> (or an array) coerces to it.
+
+      <<amber>>fn<</amber>> <<teal>>peek<</teal>>(xs: &[<<teal>>i32<</teal>>]) -> <<teal>>usize<</teal>> { xs.<<purple>>len<</purple>>() }
+
 # CONTROL FLOW
 
   <<amber>>if<</amber>> takes no parentheses; braces are always required. <<amber>>match<</amber>> is an
@@ -65,8 +71,8 @@
   return value. Closures use <<amber>>|args|<</amber>> and capture their environment.
 
       <<amber>>fn<</amber>> <<teal>>double<</teal>>(x: <<teal>>i32<</teal>>) -> <<teal>>i32<</teal>> { x * <<blue>>2<</blue>> }
-      <<amber>>let<</amber>> add = |a, b| a + b;
-      <<amber>>move<</amber>> || weights      <<dim>>move: the closure owns weights (non-Copy)<</dim>>
+      <<amber>>let<</amber>> add = |a: <<teal>>i32<</teal>>, b: <<teal>>i32<</teal>>| a + b;
+      <<amber>>move<</amber>> || weights      <<dim>>move: the closure owns weights; needed when it outlives this scope<</dim>>
 
 # ITERATORS
 
@@ -76,8 +82,15 @@
 
       <<amber>>let<</amber>> ss: <<teal>>f64<</teal>> = xs.<<purple>>iter<</purple>>().<<purple>>map<</purple>>(|&x| x * x).<<purple>>sum<</purple>>();
 
-  <<dim>>In a closure, <<amber>>|&x|<</amber>> destructures the reference so x is a value;
-  <<amber>>|x| *x<</amber>> dereferences in the body. Both are accepted.<</dim>>
+  <<dim>><<purple>>.map<</purple>> hands its closure <<amber>>&T<</amber>>: <<amber>>|&x|<</amber>> destructures it, <<amber>>|x| *x<</amber>> derefs it
+  (and <<amber>>x * x<</amber>> works on <<amber>>&f64<</amber>> directly). <<purple>>.filter<</purple>> hands its closure a
+  reference to the item, <<amber>>&&T<</amber>>: write <<amber>>|&&x|<</amber>>, <<amber>>|&x| *x<</amber>> or <<amber>>|x| **x<</amber>>.<</dim>>
+  See <<qid:rs_int_05>>.
+
+  <<teal>>f64<</teal>> has no total order (NaN), so compare floats with <<purple>>total_cmp<</purple>>, or
+  <<purple>>partial_cmp<</purple>>(..).<<purple>>unwrap<</purple>>() if a NaN should panic.
+
+      <<amber>>let<</amber>> top = xs.<<purple>>iter<</purple>>().<<purple>>copied<</purple>>().<<purple>>max_by<</purple>>(|a, b| a.<<purple>>total_cmp<</purple>>(b));
 
 # OPTION AND RESULT
 
@@ -87,6 +100,7 @@
 
       <<amber>>let<</amber>> v = s.<<purple>>parse<</purple>>()?;            <<dim>>returns Err early<</dim>>
       x.<<purple>>unwrap_or<</purple>>(<<blue>>0.0<</blue>>)                <<dim>>value, or a default<</dim>>
+      <<amber>>let<</amber>> <<amber>>Some<</amber>>(v) = x <<amber>>else<</amber>> { <<amber>>return<</amber>>; };  <<dim>>let-else: bind, or leave the scope<</dim>>
 
 # TRAITS AND GENERICS
 
@@ -111,14 +125,17 @@
   <<teal>>Rc<T><</teal>> is single-threaded shared ownership; <<teal>>Arc<T><</teal>> is its atomic,
   thread-safe twin.
 
-      <<amber>>let<</amber>> layer: <<teal>>Box<dyn Activation><</teal>> = <<teal>>Box<</teal>>::new(relu);
+      <<amber>>let<</amber>> layer: <<teal>>Box<dyn Activation><</teal>> = <<teal>>Box<</teal>>::new(<<teal>>Relu<</teal>>);
       <<amber>>let<</amber>> shared = <<teal>>Rc<</teal>>::new(table);    <<teal>>Rc<</teal>>::clone(&shared);
 
 # ASYNC AND UNSAFE
 
   <<amber>>async fn<</amber>> returns a future; drive it with a <<red>>postfix<</red>> <<amber>>.await<</amber>>
-  (<<red>>not<</red>> a prefix as in Python/JS). <<amber>>unsafe<</amber>> blocks permit raw-pointer
-  deref and FFI; <<amber>>extern "C"<</amber>> exposes the C ABI.
+  (<<red>>not<</red>> a prefix as in Python/JS); since Rust 1.75 a trait can declare an
+  <<amber>>async fn<</amber>> too. <<amber>>unsafe<</amber>> blocks permit raw-pointer deref and FFI;
+  <<amber>>extern "C"<</amber>> exposes the C ABI. Edition 2024 spells the unsafe parts out:
+  <<amber>>#[unsafe(no_mangle)]<</amber>> on an exported function, <<amber>>unsafe extern "C" { .. }<</amber>>
+  for imported ones.
 
       <<amber>>let<</amber>> w = load_checkpoint().<<purple>>await<</purple>>;
       <<amber>>unsafe<</amber>> { *p }                <<dim>>deref a raw pointer<</dim>>

@@ -17,6 +17,10 @@
       <<amber>>fn<</amber>> <<teal>>peek<</teal>>(xs: &<<teal>>Vec<i32><</teal>>)      <<dim>>reads, caller keeps ownership<</dim>>
       <<amber>>fn<</amber>> <<teal>>grow<</teal>>(xs: &<<amber>>mut<</amber>> <<teal>>Vec<i32><</teal>>)  <<dim>>can push; needs mut access<</dim>>
 
+  A function that only reads can take a slice, <<amber>>&[i32]<</amber>>, instead of
+  <<amber>>&Vec<i32><</amber>>: a <<amber>>&Vec<</amber>> coerces to it, and so does an array. <<qid:rs_int_01>>
+  accepts either.
+
   The one rule the borrow checker enforces, at compile time:
 
       at any moment, a value has EITHER
@@ -33,7 +37,7 @@
   Chain adapters, then finish with a consumer.
 
       <<amber>>let<</amber>> total: <<teal>>i32<</teal>> = xs.<<purple>>iter<</purple>>().<<purple>>sum<</purple>>();
-      <<amber>>let<</amber>> evens: <<teal>>Vec<i32><</teal>> = xs.<<purple>>iter<</purple>>().<<purple>>filter<</purple>>(|&x| x % <<blue>>2<</blue>> == <<blue>>0<</blue>>).<<purple>>copied<</purple>>().<<purple>>collect<</purple>>();
+      <<amber>>let<</amber>> evens: <<teal>>Vec<i32><</teal>> = xs.<<purple>>iter<</purple>>().<<purple>>filter<</purple>>(|&&x| x % <<blue>>2<</blue>> == <<blue>>0<</blue>>).<<purple>>copied<</purple>>().<<purple>>collect<</purple>>();
 
   <<purple>>.map<</purple>> transforms, <<purple>>.filter<</purple>> keeps, <<purple>>.fold<</purple>> accumulates,
   <<purple>>.sum<</purple>>/<<purple>>.count<</purple>>/<<purple>>.collect<</purple>> finish.
@@ -47,8 +51,14 @@
       xs.<<purple>>iter<</purple>>().<<purple>>map<</purple>>(|&x| x * x)    <<dim>>|&x| binds x as the value<</dim>>
       xs.<<purple>>iter<</purple>>().<<purple>>map<</purple>>(|x| *x * *x)   <<dim>>or deref in the body<</dim>>
 
+  <<purple>>.filter<</purple>> is one level deeper: it lends the closure a reference to each
+  item, so over <<purple>>.iter()<</purple>> the closure sees <<amber>>&&T<</amber>>. Write <<amber>>|&&x|<</amber>>, or
+  <<amber>>|&x| *x<</amber>>, or <<amber>>|x| **x<</amber>> — <<red>>|&x| x > 0.0 does not compile<</red>>, because x
+  is still a <<amber>>&f64<</amber>>. <<qid:rs_int_05>> and <<qid:rs_int_09>> practice it.
+
   Add <<amber>>move<</amber>> to force the closure to <<bold>>own<</bold>> its captures — required when
-  the closure outlives the current scope (e.g. handed to a thread).
+  the closure outlives the current scope (e.g. handed to a thread). A closure
+  used right where it is made can simply borrow, whatever the captured type.
 
   NEXT TIER: <<bold>>traits<</bold>> (shared behavior across types) and <<bold>>generics<</bold>>
   (<<amber>><T><</amber>> with bounds). You'll define an interface once and implement it
@@ -78,7 +88,7 @@
 
       <<amber>>let<</amber>> readings = <<purple>>vec!<</purple>>[<<blue>>0.2<</blue>>, <<blue>>0.9<</blue>>, <<blue>>0.5<</blue>>];
       <<amber>>let<</amber>> strong: <<teal>>Vec<f64><</teal>> = readings.<<purple>>iter<</purple>>()
-          .<<purple>>filter<</purple>>(|&r| r > <<blue>>0.4<</blue>>)
+          .<<purple>>filter<</purple>>(|&&r| r > <<blue>>0.4<</blue>>)
           .<<purple>>map<</purple>>(|r| r * <<blue>>10.0<</blue>>)
           .<<purple>>collect<</purple>>();
 
@@ -91,10 +101,11 @@
   threshold and counts how many readings clear it.
 
       <<amber>>let<</amber>> cutoff = <<blue>>0.5<</blue>>;
-      <<amber>>let<</amber>> passing = readings.<<purple>>iter<</purple>>().<<purple>>filter<</purple>>(|&r| r >= cutoff).<<purple>>count<</purple>>();
+      <<amber>>let<</amber>> passing = readings.<<purple>>iter<</purple>>().<<purple>>filter<</purple>>(|&&r| r >= cutoff).<<purple>>count<</purple>>();
 
-  <<dim>>cutoff is captured by the closure automatically. Because f64 is Copy,
-  no move is needed; for a captured Vec or String you would add move.<</dim>>
+  <<dim>>cutoff is captured by the closure automatically, as a borrow. No move is
+  needed because the closure is used right here; move matters only when a
+  closure must outlive the scope that made it, whatever it captures.<</dim>>
 
 # EXAMPLE 4
 
