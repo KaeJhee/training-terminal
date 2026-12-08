@@ -12,17 +12,18 @@
   Three methods cover most data transformations. They don't mutate the
   original array; they return a new value.
 
-      <<amber>>const<</amber>> doubled = scores.<<purple>>map<</purple>>(x => x * <<blue>>2<</blue>>)
-      <<amber>>const<</amber>> high    = probs.<<purple>>filter<</purple>>(p => p > <<blue>>0.5<</blue>>)
-      <<amber>>const<</amber>> total   = counts.<<purple>>reduce<</purple>>((acc, v) => acc + v, <<blue>>0<</blue>>)
+      <<amber>>const<</amber>> as_pct  = rates.<<purple>>map<</purple>>(r => r * <<blue>>100<</blue>>)
+      <<amber>>const<</amber>> heavy   = weights.<<purple>>filter<</purple>>(w => w > <<blue>>1500<</blue>>)
+      <<amber>>const<</amber>> longest = lengths.<<purple>>reduce<</purple>>((best, n) => <<amber>>Math<</amber>>.max(best, n), <<blue>>0<</blue>>)
 
   <<bold>>.map<</bold>> transforms each element. <<bold>>.filter<</bold>> keeps elements
   where the predicate returns true. <<bold>>.reduce<</bold>> folds the array down
   to a single value using a binary function and an initial accumulator.
 
-  <<dim>>Reduce's initial accumulator (the second argument) is critical —
-  forgetting it makes the first array element the seed, which silently
-  changes the answer for the empty-array case.<</dim>>
+  <<dim>>Always pass reduce's initial accumulator (the second argument).
+  Without it the first element becomes the seed, and on an empty array
+  reduce throws a TypeError ("Reduce of empty array with no initial
+  value") instead of returning a value.<</dim>>
 
 # CHAINING
 
@@ -30,9 +31,9 @@
   map transforms. Together they replace most for-loops with branching
   logic.
 
-      <<amber>>const<</amber>> open_costs = orders
-          .<<purple>>filter<</purple>>(o => o.status === <<green>>'Open'<</green>>)
-          .<<purple>>map<</purple>>(o => o.cost)
+      <<amber>>const<</amber>> late_plates = cars
+          .<<purple>>filter<</purple>>(c => c.days_in_shop > <<blue>>7<</blue>>)
+          .<<purple>>map<</purple>>(c => c.plate)
 
   <<dim>>Equivalent for-loop is six lines. The chained version is one
   expression and reads top-down. See <<qid:js_am_09>>.<</dim>>
@@ -41,24 +42,32 @@
 
   Pull values out of arrays and objects with one statement.
 
-      <<amber>>const<</amber>> [x, y] = point                  <<dim>>array form<</dim>>
-      <<amber>>const<</amber>> { name, phone } = customer      <<dim>>object form<</dim>>
+      <<amber>>const<</amber>> [lat, lng] = coords              <<dim>>array form<</dim>>
+      <<amber>>const<</amber>> { make, year } = car             <<dim>>object form<</dim>>
+      <<amber>>const<</amber>> [first, ...rest] = queue         <<dim>>rest gathers the remainder<</dim>>
 
-  Object destructuring matches by key name. Rename with <<bold>>{ name:
-  customer_name }<</bold>>. Set defaults with <<bold>>{ name = 'unknown' }<</bold>>. This
-  pattern shows up in function parameters constantly.
+  Array destructuring matches by position; object destructuring matches by
+  key name. Rename with <<bold>>{ make: brand }<</bold>>. Set defaults with
+  <<bold>>{ year = 2000 }<</bold>>. This pattern shows up in function parameters
+  constantly.
 
 # DEFAULT ARGUMENTS
 
   Function parameters can have default values. Used when the caller
   omits the argument.
 
-      <<amber>>function<</amber>> <<teal>>total_with_tax<</teal>>(amount, rate=<<blue>>0.08<</blue>>) {
-          <<amber>>return<</amber>> amount * (<<blue>>1<</blue>> + rate)
+      <<amber>>function<</amber>> <<teal>>apply_discount<</teal>>(price, pct=<<blue>>0.10<</blue>>) {
+          <<amber>>return<</amber>> price * (<<blue>>1<</blue>> - pct)
       }
 
   Defaults are evaluated each call, not once at definition time — different
-  from Python's gotcha. Mutable defaults are safe in JS.
+  from Python's gotcha. Mutable defaults are safe in JS. A default applies
+  when the argument is missing or <<amber>>undefined<</amber>>, not when it's
+  <<amber>>null<</amber>>.
+
+  <<dim>>For a fallback on a value rather than a parameter, use
+  <</dim>><<bold>>??<</bold>><<dim>>: <</dim>><<bold>>rate ?? 0.08<</bold>><<dim>> keeps 0 and '' and only replaces
+  null/undefined, where <</dim>><<bold>>rate || 0.08<</bold>><<dim>> would also replace 0.<</dim>>
 
 # SPREAD OPERATOR
 
@@ -90,18 +99,18 @@
 
   Chain filter and map. The shape is <<bold>>narrow then transform<</bold>>.
 
-      <<amber>>const<</amber>> orders = [
-          { cost: <<blue>>100<</blue>>, status: <<green>>'Open'<</green>> },
-          { cost: <<blue>>250<</blue>>, status: <<green>>'Closed'<</green>> },
-          { cost: <<blue>>75<</blue>>,  status: <<green>>'Open'<</green>> },
+      <<amber>>const<</amber>> jobs = [
+          { id: <<blue>>1<</blue>>, hours: <<blue>>2.5<</blue>>, done: <<amber>>true<</amber>> },
+          { id: <<blue>>2<</blue>>, hours: <<blue>>6<</blue>>,   done: <<amber>>false<</amber>> },
+          { id: <<blue>>3<</blue>>, hours: <<blue>>1<</blue>>,   done: <<amber>>true<</amber>> },
       ]
-      <<amber>>const<</amber>> open_costs = orders
-          .<<purple>>filter<</purple>>(o => o.status === <<green>>'Open'<</green>>)
-          .<<purple>>map<</purple>>(o => o.cost)
-      console.log(open_costs)    <<dim>>[100, 75]<</dim>>
+      <<amber>>const<</amber>> done_labels = jobs
+          .<<purple>>filter<</purple>>(j => j.done)
+          .<<purple>>map<</purple>>(j => <<green>>`#${j.id} (${j.hours}h)`<</green>>)
+      console.log(done_labels)    <<dim>>["#1 (2.5h)","#3 (1h)"]<</dim>>
 
   <<dim>>Three lines replace a six-line for-loop. The intent is in the verbs:
-  "filter to open, then map to cost." When you find yourself writing a
+  "filter to done, then map to a label." When you find yourself writing a
   for-loop with an if inside, reach for filter+map first.<</dim>>
 
 # EXAMPLE 2
@@ -121,15 +130,16 @@
 
 # EXAMPLE 3
 
-  One-hot encoding, previewing the next tier's softmax problem. Right now
-  the task is "build an array with 1 at one index and 0 elsewhere":
+  One-hot encoding by label, previewing the next tier's softmax problem.
+  Given the list of class names, mark the matching one with 1:
 
-      <<amber>>function<</amber>> <<teal>>one_hot<</teal>>(index, length) {
-          <<amber>>return<</amber>> Array.<<purple>>from<</purple>>({ length }, (_, i) => i === index ? <<blue>>1<</blue>> : <<blue>>0<</blue>>)
-      }
-      <<teal>>one_hot<</teal>>(<<blue>>2<</blue>>, <<blue>>5<</blue>>)    <<dim>>[0, 0, 1, 0, 0]<</dim>>
+      <<amber>>const<</amber>> classes = [<<green>>'cat'<</green>>, <<green>>'dog'<</green>>, <<green>>'bird'<</green>>]
+      <<amber>>const<</amber>> encode = (label) => classes.<<purple>>map<</purple>>(c => c === label ? <<blue>>1<</blue>> : <<blue>>0<</blue>>)
+      <<teal>>encode<</teal>>(<<green>>'dog'<</green>>)    <<dim>>[0, 1, 0]<</dim>>
 
-  <<dim>>At Intermediate tier you'll write softmax, which goes the OTHER
+  <<dim>><<qid:js_am_05>> asks for the index-based version, where there is no array
+  to map over yet: you build one of the right length first. At
+  Intermediate tier you'll write softmax, which goes the OTHER
   direction: it takes a vector of scores and returns a vector of
   probabilities. one_hot is the "answer key" shape; softmax is the "model
   output" shape. Both are arrays of length N where N is the number of

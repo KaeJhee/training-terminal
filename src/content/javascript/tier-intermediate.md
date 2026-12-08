@@ -10,18 +10,18 @@
   as callbacks. The classic non-trivial use is closing over an enclosing
   scope's variable.
 
-      <<amber>>function<</amber>> <<teal>>make_counter<</teal>>() {
-          <<amber>>let<</amber>> n = <<blue>>0<</blue>>
-          <<amber>>return<</amber>> () => ++n
+      <<amber>>function<</amber>> <<teal>>make_ticketer<</teal>>(prefix) {
+          <<amber>>let<</amber>> last = <<blue>>100<</blue>>
+          <<amber>>return<</amber>> () => <<green>>`${prefix}-${last += 10}`<</green>>
       }
 
-      <<amber>>const<</amber>> a = <<teal>>make_counter<</teal>>()
-      a()    <<dim>>1<</dim>>
-      a()    <<dim>>2<</dim>>
+      <<amber>>const<</amber>> next_ticket = <<teal>>make_ticketer<</teal>>(<<green>>'JOB'<</green>>)
+      next_ticket()    <<dim>>'JOB-110'<</dim>>
+      next_ticket()    <<dim>>'JOB-120'<</dim>>
 
-  Each call to make_counter creates a fresh n in a fresh scope. The
-  returned arrow function keeps a private reference to that n. This is
-  how state lives inside functional-looking code.
+  Each call to make_ticketer creates a fresh last (and prefix) in a fresh
+  scope. The returned arrow function keeps a private reference to them.
+  This is how state lives inside functional-looking code.
 
   <<dim>>Closures are the prerequisite for understanding why generators work
   (Master tier), why React's useState returns what it does, and why
@@ -34,23 +34,28 @@
   a function that returns a Promise. <<amber>>await<</amber>> unwraps one inside an
   async function — the function pauses, the resolved value is returned.
 
-      <<amber>>const<</amber>> result = <<amber>>await<</amber>> fake_fetch()
+      <<amber>>const<</amber>> job = <<amber>>await<</amber>> load_job(<<blue>>42<</blue>>)
 
-  <<bold>>Promise.all([p1, p2, p3])<</bold>> runs Promises in parallel and resolves
-  to an array of values. Use it whenever the next step doesn't depend on
-  any specific Promise's result.
+  A Promise starts its work when it is created, not when you await it.
+  <<bold>>Promise.all([p1, p2, p3])<</bold>> waits for all of them at once and
+  resolves to an array of their values in the same order. Start every
+  independent call first, then wait on the group:
 
       <<amber>>const<</amber>> [a, b, c] = <<amber>>await<</amber>> Promise.<<purple>>all<</purple>>([fa(), fb(), fc()])
 
-  Awaiting a sequence one-by-one is N times slower than Promise.all when
-  the calls are independent.
+  Awaiting independent calls one-by-one makes the total time the sum of
+  each wait instead of the longest one. Promise.all rejects as soon as any
+  input rejects; <<bold>>Promise.allSettled<</bold>> waits for every outcome
+  instead.
 
 # ERROR HANDLING
 
   <<amber>>try<</amber>> / <<amber>>catch<</amber>> catches synchronous throws AND awaited
-  Promise rejections. This is the single biggest reason async code goes
-  wrong: a Promise that rejects without try/catch surfaces as an
-  unhandled-rejection warning, not a normal stack trace.
+  Promise rejections: a rejected Promise throws at the <<amber>>await<</amber>>,
+  inside the async function, so the surrounding catch sees it. This is
+  the single biggest reason async code goes wrong: a Promise that rejects
+  with nobody awaiting it surfaces as an unhandled-rejection warning, not
+  a normal stack trace.
 
       <<amber>>try<</amber>> {
           <<amber>>const<</amber>> data = <<amber>>await<</amber>> fetch_user(id)
@@ -59,6 +64,7 @@
       }
 
   Inside async/await, treat every external call as if it could reject.
+  <<dim>>See <<qid:js_int_09>>.<</dim>>
 
 # JSON
 
@@ -66,12 +72,16 @@
   <<amber>>JSON.stringify<</amber>>(v) converts back. The two roundtrip cleanly for
   plain data — strings, numbers, booleans, null, arrays, objects.
 
-      <<amber>>const<</amber>> obj = JSON.<<purple>>parse<</purple>>(raw)
-      obj.count += <<blue>>1<</blue>>
-      <<amber>>const<</amber>> out = JSON.<<purple>>stringify<</purple>>(obj)
+      <<amber>>const<</amber>> settings = JSON.<<purple>>parse<</purple>>(<<green>>'{"theme":"dark","retries":2}'<</green>>)
+      settings.retries = <<blue>>5<</blue>>
+      JSON.<<purple>>stringify<</purple>>(settings)          <<dim>>'{"theme":"dark","retries":5}'<</dim>>
+      JSON.<<purple>>stringify<</purple>>(settings, <<amber>>null<</amber>>, <<blue>>2<</blue>>)   <<dim>>same data, indented over lines<</dim>>
 
+  Without the third argument the output is compact, with no spaces. Not
+  everything survives the trip: NaN and Infinity become null, undefined
+  and functions are dropped from objects (and become null inside arrays).
   <<dim>>Parsing fails on malformed input by throwing — wrap in try/catch
-  if input might be invalid. See <<qid:js_int_09>>.<</dim>>
+  if input might be invalid. See <<qid:js_int_03>>.<</dim>>
 
 # OBJECT ITERATION
 
@@ -80,6 +90,12 @@
   gives [key, value] pairs.
 
       <<amber>>const<</amber>> total = <<amber>>Object<</amber>>.values(status_counts).<<purple>>reduce<</purple>>((a,b)=>a+b, <<blue>>0<</blue>>)
+
+  The reverse direction, an array into an object of groups, is
+  <<amber>>Object.groupBy<</amber>> <<dim>>(2024+ browsers; older ones need a reduce)<</dim>>:
+
+      <<amber>>const<</amber>> by_status = <<amber>>Object<</amber>>.<<purple>>groupBy<</purple>>(jobs, j => j.status)
+      <<dim>>{ open: [job1, job3], done: [job2] }<</dim>>
 
 # EXPLICIT-ML PRIMITIVES
 
@@ -157,18 +173,20 @@
 
 # EXAMPLE 3
 
-  Softmax, the canonical first ML primitive. Two passes: compute the
-  exponentials, then divide by their sum.
+  The softmax formula for a single class: the probability the model gives
+  class i is exp(xs[i]) divided by the sum of every exp.
 
-      <<amber>>function<</amber>> <<teal>>softmax<</teal>>(xs) {
-          <<amber>>const<</amber>> exps = xs.<<purple>>map<</purple>>(x => <<amber>>Math<</amber>>.exp(x))
-          <<amber>>const<</amber>> sum  = exps.<<purple>>reduce<</purple>>((a, b) => a + b, <<blue>>0<</blue>>)
-          <<amber>>return<</amber>> exps.<<purple>>map<</purple>>(e => e / sum)
+      <<amber>>function<</amber>> <<teal>>class_prob<</teal>>(xs, i) {
+          <<amber>>let<</amber>> sum = <<blue>>0<</blue>>
+          <<amber>>for<</amber>> (<<amber>>const<</amber>> x <<amber>>of<</amber>> xs) sum += <<amber>>Math<</amber>>.exp(x)
+          <<amber>>return<</amber>> <<amber>>Math<</amber>>.exp(xs[i]) / sum
       }
 
-      <<teal>>softmax<</teal>>([<<blue>>1<</blue>>, <<blue>>2<</blue>>, <<blue>>3<</blue>>])    <<dim>>[0.090, 0.245, 0.665]<</dim>>
+      <<teal>>class_prob<</teal>>([<<blue>>1<</blue>>, <<blue>>2<</blue>>, <<blue>>3<</blue>>], <<blue>>2<</blue>>)    <<dim>>0.665<</dim>>
 
-  <<dim>>At Experienced tier you'll write the numerically-stable version
-  that subtracts max(xs) before exponentiating — same answer mathematically,
-  but doesn't overflow on large inputs. The naive form above gives NaN on
-  inputs around 700+. See <</dim>><<qid:js_exp_08>><<dim>>.<</dim>>
+  <<dim>>Softmax (<</dim>><<qid:js_int_01>><<dim>>) is this for every index at once:
+  compute the sum one time, then map. At Experienced tier you'll write the
+  numerically-stable version that subtracts max(xs) before exponentiating —
+  same answer mathematically, but it doesn't overflow. The naive form
+  gives NaN once inputs pass about 709, where Math.exp returns Infinity.
+  See <</dim>><<qid:js_exp_08>><<dim>>.<</dim>>

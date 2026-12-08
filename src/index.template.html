@@ -1310,7 +1310,8 @@
                "a new array with each value multiplied by 2. Use array.map.",
         hint:"array.map(x => transform(x)) returns a new array.",
         setup:"const scores = [0.2, 0.5, 0.8];",
-        assertion:{ type:'binding', name:'doubled', value:[0.4, 1.0, 1.6] } },
+        assertion:{ type:'binding', name:'doubled', value:[0.4, 1.0, 1.6],
+                    forbidden:['for (', 'for(', 'while', 'forEach'] } },
 
       { id:'js_am_02',
         prompt:"The probs array holds prediction scores. Define a variable " +
@@ -1320,7 +1321,8 @@
              "predicate returns true.",
         setup:"const probs = [0.1, 0.7, 0.4, 0.9, 0.3];",
         assertion:{ type:'binding', name:'above_threshold',
-                    value:[0.7, 0.9] } },
+                    value:[0.7, 0.9],
+                    forbidden:['for (', 'for(', 'while', 'forEach'] } },
 
       { id:'js_am_03',
         prompt:"The counts array is provided. Define a variable total as " +
@@ -1329,14 +1331,16 @@
         hint:"reduce takes (acc, val) => newAcc, plus an initial accumulator " +
              "as the second argument.",
         setup:"const counts = [3, 5, 2, 7, 4];",
-        assertion:{ type:'binding', name:'total', value:21 } },
+        assertion:{ type:'binding', name:'total', value:21,
+                    forbidden:['for (', 'for(', 'while', 'forEach'] } },
 
       { id:'js_am_04',
         prompt:"The point array holds two coordinates. Use array destructuring " +
                "to bind x to point[0] and y to point[1] in a single statement.",
         hint:"const [a, b] = arr binds a and b in one declaration.",
         setup:"const point = [3, 4];",
-        assertion:{ type:'expression', expression:'[x, y]', expected:[3, 4] } },
+        assertion:{ type:'expression', expression:'[x, y]', expected:[3, 4],
+                    forbidden:['point['] } },
 
       { id:'js_am_05',
         prompt:"Define a function one_hot(index, length) that returns an " +
@@ -1360,7 +1364,8 @@
         setup:"const primary = ['Kris', 'Alex'];\n" +
               "const backup  = ['Sam', 'Pat'];",
         assertion:{ type:'binding', name:'all_mechanics',
-                    value:['Kris','Alex','Sam','Pat'] } },
+                    value:['Kris','Alex','Sam','Pat'],
+                    forbidden:['concat', 'push'] } },
 
       { id:'js_am_07',
         prompt:"Define a function total_with_tax(amount, rate=0.08) that " +
@@ -1380,7 +1385,8 @@
              "matching properties.",
         setup:"const customer = { id:5, name:'Kara', phone:'555-0100' };",
         assertion:{ type:'expression', expression:'[name, phone]',
-                    expected:['Kara', '555-0100'] } },
+                    expected:['Kara', '555-0100'],
+                    forbidden:['customer.', 'customer['] } },
 
       { id:'js_am_09',
         prompt:"The orders array holds objects with cost and status fields. " +
@@ -1394,7 +1400,8 @@
               "  { cost: 75, status:'Open' },\n" +
               "  { cost:300, status:'Closed' },\n" +
               "];",
-        assertion:{ type:'binding', name:'open_costs', value:[100, 75] } },
+        assertion:{ type:'binding', name:'open_costs', value:[100, 75],
+                    forbidden:['for (', 'for(', 'while', 'forEach'] } },
 
       { id:'js_am_10',
         prompt:"Define a function argmax(arr) that returns the INDEX of the " +
@@ -1441,9 +1448,11 @@
       { id:'js_int_03',
         prompt:"The raw variable holds a JSON string. Parse it into an " +
                "object, increment its count property by 1, and assign the " +
-               "JSON string of the modified object to a variable named out.",
+               "JSON string of the modified object to a variable named out. " +
+               "Keep it compact: no spaces or indentation in the output string.",
         hint:"JSON.parse(str) gives you an object. JSON.stringify(obj) gives " +
-             "you a string back.",
+             "you a compact string back; a third argument such as 2 would " +
+             "add indentation, which this question does not want.",
         setup:"const raw = '{\"name\":\"jobs\",\"count\":4}';",
         assertion:{ type:'binding', name:'out',
                     value:'{"name":"jobs","count":5}' } },
@@ -1487,14 +1496,24 @@
                "fetch_checkpoint_b, fetch_checkpoint_c. Each resolves to the " +
                "size in MB of one shard of a model's weights. Use Promise.all " +
                "to fetch all three in parallel, then assign their total size " +
-               "to a variable named total_mb.",
+               "to a variable named total_mb. The grader also checks that " +
+               "all three requests were in flight at the same time, so " +
+               "awaiting them one after another does not pass.",
         hint:"Promise.all([p1, p2, p3]) returns a Promise that resolves to " +
              "an array of values. await unwraps it; destructure the array, " +
              "then sum.",
-        setup:"function fetch_checkpoint_a() { return new Promise(r => Promise.resolve().then(() => r(10))); }\n" +
-              "function fetch_checkpoint_b() { return new Promise(r => Promise.resolve().then(() => r(20))); }\n" +
-              "function fetch_checkpoint_c() { return new Promise(r => Promise.resolve().then(() => r(30))); }",
-        assertion:{ type:'binding', name:'total_mb', value:60 } },
+        // Each shard records how many requests are in flight, so sequential
+        // awaits (peak 1) no longer pass a "use Promise.all" prompt.
+        setup:"let _in_flight = 0, _peak_in_flight = 0;\n" +
+              "function _shard(mb) {\n" +
+              "  _in_flight++; _peak_in_flight = Math.max(_peak_in_flight, _in_flight);\n" +
+              "  return new Promise(r => Promise.resolve().then(() => { _in_flight--; r(mb); }));\n" +
+              "}\n" +
+              "function fetch_checkpoint_a() { return _shard(10); }\n" +
+              "function fetch_checkpoint_b() { return _shard(20); }\n" +
+              "function fetch_checkpoint_c() { return _shard(30); }",
+        assertion:{ type:'expression', expression:'[total_mb, _peak_in_flight]',
+                    expected:[60, 3] } },
 
       // Q27 — Object.entries iteration. Sum the values of an object whose
       // keys are categories and values are counts. Tests the entries idiom
@@ -1608,15 +1627,21 @@
       // Q33 — Promises in depth: chaining .then. User chains a promise's
       // resolved value through two transforms. Tests that they understand
       // .then returns a new Promise.
+      // The prompt used to say "not await" while await passed. The grader
+      // now awaits `scaled` itself and the learner's code may not contain await.
       { id:'js_exp_03',
         prompt:"The fetch_score function returns a Promise that resolves to " +
-               "a number. Use .then chaining (not await) to build a promise " +
-               "called scaled that resolves to (score * 2 + 1). Assign the " +
-               "AWAITED resolved value to a variable named final_score.",
+               "a number. Use .then chaining to build a promise called scaled " +
+               "that resolves to (score * 2 + 1). Don't await anything " +
+               "yourself: leave scaled as a Promise and the grader awaits it. " +
+               "Code containing await is rejected.",
         hint:"p.then(x => x * 2).then(x => x + 1) chains transforms. Each " +
              ".then returns a new Promise with the transformed value.",
         setup:"function fetch_score() { return new Promise(r => Promise.resolve().then(() => r(10))); }",
-        assertion:{ type:'binding', name:'final_score', value:21 } },
+        assertion:{ type:'expression',
+                    expression:'[scaled instanceof Promise, await scaled]',
+                    expected:[true, 21],
+                    forbidden:['await'] } },
 
       // Q34 — fetch idioms (NOTE: real fetch is sandbox-deleted; we provide
       // a fake_fetch that mimics the real Response shape). Teaches the
@@ -1631,6 +1656,7 @@
              "resp.json(); — two awaits because each step returns a Promise.",
         setup:"function fake_fetch(url) {\n" +
               "  return new Promise(r => Promise.resolve().then(() => r({\n" +
+              "    ok: true, status: 200,\n" +
               "    json: () => new Promise(r2 => Promise.resolve().then(() => r2({ value: 99, source: url })))\n" +
               "  })));\n" +
               "}",

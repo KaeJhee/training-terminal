@@ -31,7 +31,7 @@
   "js_int_10": "function euclidean(a, b) { let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; } return Math.sqrt(s); }",
   "js_exp_01": "class WorkOrder { constructor(id, cost, status) { this.id = id; this.cost = cost; this.status = status; } is_open() { return this.status === 'Open'; } }",
   "js_exp_02": "class SportsCar extends Vehicle { constructor(make, year, topSpeed) { super(make, year); this.topSpeed = topSpeed; } is_fast() { return this.topSpeed > 150; } }",
-  "js_exp_03": "const scaled = fetch_score().then(score => score * 2 + 1); const final_score = await scaled;",
+  "js_exp_03": "const scaled = fetch_score().then(score => score * 2).then(x => x + 1);",
   "js_exp_04": "const body = await (await fake_fetch('/score')).json(); const retrieved = body.value;",
   "js_exp_05": "class Temperature { constructor(celsius) { this.celsius = celsius; } get fahrenheit() { return this.celsius * 9 / 5 + 32; } set fahrenheit(value) { this.celsius = (value - 32) * 5 / 9; } }",
   "js_exp_06": "function vec_add(a, b) { return a.map((v, i) => v + b[i]); }",
