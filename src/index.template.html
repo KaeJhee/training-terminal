@@ -3442,12 +3442,21 @@
     py_mas_02: [
       { assertion:{ type:'call', call:'factorial(4)', expected:24 } },
       { assertion:{ type:'call', call:'factorial(0)', expected:1 } },
-      { assertion:{ type:'expression', expression:"'recursive' if 'factorial' in factorial.__code__.co_names else 'factorial never calls itself'", expected:'recursive' } },
+      // unwrap() so a decorated factorial (@functools.cache, @lru_cache) is inspected by its own body.
+      { assertion:{ type:'expression', expression:"'recursive' if 'factorial' in __import__('inspect').unwrap(factorial).__code__.co_names else 'factorial never calls itself'", expected:'recursive' } },
     ],
     py_mas_03: [{ assertion:{ type:'expression', expression:"[list(count_up_to(2)), __import__('inspect').isgeneratorfunction(count_up_to)]", expected:[[1, 2], true] } }],
     py_mas_04: [{ assertion:{ type:'expression', expression:'double(lambda: 3)()', expected:6 } }],
-    py_mas_05: [{ setup:"nums = [2, 2, 2]\ndef sum(*args, **kwargs):\n    raise RuntimeError('sum() is switched off for this question: use functools.reduce')",
-                  assertion:{ type:'expression', expression:"[total, 'reduce imported' if ('reduce' in globals() or 'functools' in globals()) else 'functools.reduce was never imported']", expected:[6, 'reduce imported'] } }],
+    // Imports in this check's namespace go through a hook that hands back a copy of functools whose
+    // reduce records its calls, so every import style (from functools import reduce as fold,
+    // import functools as ft) is seen. The real functools module is never modified.
+    py_mas_05: [{ setup:"nums = [2, 2, 2]\ndef sum(*args, **kwargs):\n    raise RuntimeError('sum() is switched off for this question: use functools.reduce')\n" +
+                        "import builtins as _ghost_bi, functools as _ghost_ft, types as _ghost_types\n_ghost_calls = []\n" +
+                        "def _ghost_reduce(*args, **kwargs):\n    _ghost_calls.append('reduce')\n    return _ghost_ft.reduce(*args, **kwargs)\n" +
+                        "_ghost_mod = _ghost_types.ModuleType('functools')\n_ghost_mod.__dict__.update(_ghost_ft.__dict__)\n_ghost_mod.reduce = _ghost_reduce\n" +
+                        "def _ghost_import(name, *args, **kwargs):\n    return _ghost_mod if name == 'functools' else _ghost_bi.__import__(name, *args, **kwargs)\n" +
+                        "__builtins__ = dict(_ghost_bi.__dict__, __import__=_ghost_import)",
+                  assertion:{ type:'expression', expression:"[total, 'reduce used' if _ghost_calls else 'functools.reduce was never called']", expected:[6, 'reduce used'] } }],
     py_mas_06: [{ assertion:{ type:'expression', expression:'[memo_sq(3), _cache.get(3)]', expected:[9, 9] } }],
     // STORE_DEREF in the inner function only happens when it rebinds an enclosing name (nonlocal).
     py_mas_07: [{ assertion:{ type:'expression', expression:"[make_counter()(), make_counter()(), 'uses nonlocal' if any(i.opname == 'STORE_DEREF' for i in __import__('dis').get_instructions(make_counter())) else 'inner function never rebinds an enclosing variable']", expected:[1, 1, 'uses nonlocal'] } }],
