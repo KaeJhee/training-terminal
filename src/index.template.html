@@ -4177,32 +4177,283 @@
   /* ============================================================
      TerminalApp
      ============================================================ */
-  /* v3.9 — JsEngine: in-browser JavaScript executor.
-   *
-   * Runs each evaluate/preview in a fresh Worker spun up from a Blob URL.
-   * The Worker source is `globalThis.GHOST_MARKER='<uuid>';` followed by the
-   * verbatim contents of the BOOT_SOURCE string below (sandbox + assertion
-   * runtime). That string is the source of truth; there is no separate boot.js.
-   *
-   * The Worker is single-use: each grading call gets a fresh worker so the
-   * 3000ms execution budget is per-question, not per-session. Workers are
-   * also terminated immediately on response, freeing memory.
-   *
-   * Engine status: ready synchronously after construction. Browser support
-   * for Worker + Blob URL has been universal since 2014 — no fallback path
-   * needed. If support is missing, this.failed is set with a clear reason.
-   */
+  /* ============================================================
+     JsEngine — in-browser JavaScript executor (v3.9, reworked v4.1).
+
+     Each evaluate/preview runs in a fresh Worker from a Blob URL whose source
+     is JsEngine.BOOT_SOURCE (sandbox + runner). The page:
+       1. checks `forbidden` tokens on the source (jsForbiddenCheck),
+       2. hands the worker a private MessagePort, the code, and the ONE
+          expression to read — never the expected value,
+       3. grades the returned data here (gradeJsResult).
+     So learner code cannot reach the grader, forge a result message, or turn
+     a wrong value into a pass. What it can still do is compute (or hard-code)
+     the expected value, which is the same as answering.
+
+     Time cap: JS_EXEC_CAP_MS from the moment the worker reports it is about to
+     run learner code; worker boot itself gets JS_BOOT_CAP_MS. The worker is
+     terminated at the cap (a busy loop cannot be interrupted any other way).
+     Ctrl+C terminates it immediately.
+     ============================================================ */
+  const JS_EXEC_CAP_MS = 3000;
+  const JS_BOOT_CAP_MS = 5000;
+  // Sentinel prefix the worker uses for values it cannot transport
+  // (functions, symbols, cycles). Never equal to an expected value.
+  const JS_UNCLONABLE = '\u0000ghost:';
+
+  /* Strict structural equality, the same rules the worker used before v4.1:
+     no numeric tolerance (approx assertions exist for that). */
+  function jsDeepEq(a, b) {
+    if (a === b) return true;
+    if (typeof a !== typeof b) return false;
+    if (a === null || b === null) return a === b;
+    if (Array.isArray(a)) {
+      if (!Array.isArray(b) || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (!jsDeepEq(a[i], b[i])) return false;
+      return true;
+    }
+    if (typeof a === 'object') {
+      const ak = Object.keys(a), bk = Object.keys(b);
+      if (ak.length !== bk.length) return false;
+      for (const k of ak) if (!jsDeepEq(a[k], b[k])) return false;
+      return true;
+    }
+    return false;
+  }
+  function jsFmtNum(n, digits) {
+    if (Number.isNaN(n)) return 'NaN';
+    if (!Number.isFinite(n)) return (n > 0 ? '+' : '-') + 'Infinity';
+    return Number(n).toPrecision(digits || 6);
+  }
+  function jsApproxScalar(got, expected, tol, label) {
+    if (typeof got !== 'number') {
+      return { ok:false, detail:'expected ' + label + ' to be a number; got ' + (typeof got) };
+    }
+    if (Number.isNaN(got)) {
+      return { ok:false, detail:'got NaN for ' + label + ' (expected ' + jsFmtNum(expected) + ')' };
+    }
+    if (!Number.isFinite(got)) {
+      return { ok:false, detail:'got ' + jsFmtNum(got) + ' for ' + label + ' (expected ' + jsFmtNum(expected) + ')' };
+    }
+    const delta = Math.abs(got - expected);
+    if (delta <= tol) return { ok:true };
+    return {
+      ok:false,
+      detail:'expected ' + label + ' ≈ ' + jsFmtNum(expected) + ' (±' + tol + ')\n' +
+             '   got      ' + label + ' = ' + jsFmtNum(got) + ' (Δ=' + jsFmtNum(delta, 3) + ')',
+    };
+  }
+  function jsApproxArray(got, expected, tol, label) {
+    if (!Array.isArray(got)) {
+      return { ok:false, detail:'expected ' + label + ' to be an array of length ' + expected.length + '; got ' + (typeof got) };
+    }
+    if (got.length !== expected.length) {
+      return { ok:false, detail:'expected ' + label + ' length ' + expected.length + '; got length ' + got.length };
+    }
+    for (let i = 0; i < expected.length; i++) {
+      const r = jsApproxScalar(got[i], expected[i], tol, label + '[' + i + ']');
+      if (!r.ok) return r;
+    }
+    return { ok:true };
+  }
+  /* The one expression the worker should read for an assertion. */
+  function jsReadFor(a) {
+    if (!a) return null;
+    if (a.type === 'binding') return { expr: String(a.name) };
+    if (a.type === 'call' || a.type === 'expression') return { expr: String(a.call || a.expression) };
+    if (a.type === 'approx') {
+      if (a.name) return { expr: String(a.name) };
+      if (a.expression) return { expr: String(a.expression) };
+    }
+    return null;   // stdout needs no read
+  }
+  /* Grade the worker's report against the assertion. Messages match the
+     pre-v4.1 in-worker grader. `out.target` = { ok, undef, v, shown } | { ok:false, err }. */
+  function gradeJsResult(a, out) {
+    const stdout = String((out && out.stdout) || '');
+    if (out && out.error !== undefined) return { ok:false, detail: String(out.error), stdout };
+    if (!a) return { ok:false, detail:'Question is missing an assertion.', stdout };
+    const r = out && out.target;
+    const shown = (x) => truncate(x && typeof x.shown === 'string' ? x.shown : String(x && x.shown));
+    let res;
+    if (a.type === 'binding') {
+      if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + a.name + "': " + (r && r.err) };
+      else if (r.undef) res = { ok:false, detail:"Variable '" + a.name + "' was not defined." };
+      else res = jsDeepEq(r.v, a.value) ? { ok:true } : {
+        ok:false,
+        detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
+               '\n   got       ' + a.name + ' = ' + shown(r),
+      };
+    } else if (a.type === 'stdout') {
+      const exp = String(a.value).trim(), got = stdout.trim();
+      res = exp === got ? { ok:true } : {
+        ok:false,
+        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
+               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+      };
+    } else if (a.type === 'call' || a.type === 'expression') {
+      const expr = a.call || a.expression;
+      if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + expr + "': " + (r && r.err) };
+      else res = jsDeepEq(r.v, a.expected) ? { ok:true } : {
+        ok:false,
+        detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
+               '\n   got       ' + expr + ' == ' + shown(r),
+      };
+    } else if (a.type === 'approx') {
+      if (!r) res = { ok:false, detail:"approx assertion needs 'name' or 'expression'" };
+      else if (typeof a.tol !== 'number' || !(a.tol >= 0)) res = { ok:false, detail:"approx assertion missing required numeric 'tol'" };
+      else if (a.expected === undefined) res = { ok:false, detail:"approx assertion missing 'expected'" };
+      else {
+        const label = a.name || a.expression;
+        if (!r.ok) res = { ok:false, detail:"error evaluating '" + label + "': " + r.err };
+        else if (r.undef) res = { ok:false, detail:"Variable '" + label + "' was not defined." };
+        else res = Array.isArray(a.expected)
+          ? jsApproxArray(r.v, a.expected, a.tol, label)
+          : jsApproxScalar(r.v, a.expected, a.tol, label);
+      }
+    } else {
+      res = { ok:false, detail:'unknown assertion type: ' + a.type };
+    }
+    return Object.assign(res, { stdout });
+  }
+
+  /* ---- forbidden-token check -------------------------------------------
+     A small JS tokenizer (comments and string/regex/template text are not
+     code), then each forbidden entry is matched as a TOKEN sequence, so
+     `for` does not match `format` and a comment mentioning Math.pow is fine.
+     Member entries like `Math.pow` also refuse the usual evasions of a
+     token match: computed or aliased access to the object (`Math["po"+"w"]`,
+     `const {pow} = Math`, `const M = Math`), and dynamic code (eval,
+     Function, .constructor, computed access on globalThis/self/window/this).
+     Limits: this is a lexer, not a type checker. It cannot see a value that
+     reaches the forbidden function through an unrelated object, so it raises
+     the bar for "implement X without Y" questions rather than proving it. */
+  const JS_PUNCT = ['>>>=','...','===','!==','**=','<<=','>>=','>>>','&&=','||=','??=',
+    '=>','==','!=','<=','>=','&&','||','??','?.','++','--','+=','-=','*=','/=','%=','&=','|=','^=','<<','>>','**'];
+  const JS_REGEX_PREV_KW = new Set(['return','typeof','instanceof','in','of','new','delete','void','throw','case','do','else','yield','await']);
+  function jsTokenize(src) {
+    const s = String(src);
+    const toks = [];
+    let i = 0;
+    const braceStack = [];   // template nesting: true = `${` brace, false = plain brace
+    const isIdStart = (c) => /[A-Za-z_$À-￿]/.test(c);
+    const isId = (c) => /[A-Za-z0-9_$À-￿]/.test(c);
+    const regexAllowed = () => {
+      const p = toks[toks.length - 1];
+      if (!p) return true;
+      if (p.t === 'num' || p.t === 'str' || p.t === 'tpl' || p.t === 're') return false;
+      if (p.t === 'id') return JS_REGEX_PREV_KW.has(p.v);
+      return !(p.v === ')' || p.v === ']' || p.v === '}');
+    };
+    const readTemplate = () => {   // at a '`' or after a closing '}' of ${…}
+      while (i < s.length) {
+        const c = s[i];
+        if (c === '\\') { i += 2; continue; }
+        if (c === '`') { i++; toks.push({ t:'tpl', v:'`' }); return; }
+        if (c === '$' && s[i + 1] === '{') { i += 2; braceStack.push(true); toks.push({ t:'p', v:'${' }); return; }
+        i++;
+      }
+    };
+    while (i < s.length) {
+      const c = s[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '/' && s[i + 1] === '/') { while (i < s.length && s[i] !== '\n') i++; continue; }
+      if (c === '/' && s[i + 1] === '*') { const e = s.indexOf('*/', i + 2); i = e < 0 ? s.length : e + 2; continue; }
+      if (c === '"' || c === "'") {
+        let j = i + 1, v = '';
+        while (j < s.length && s[j] !== c && s[j] !== '\n') { if (s[j] === '\\') { v += s[j + 1] || ''; j += 2; } else { v += s[j]; j++; } }
+        toks.push({ t:'str', v });
+        i = j + 1; continue;
+      }
+      if (c === '`') { i++; readTemplate(); continue; }
+      if (c === '}' && braceStack.length && braceStack[braceStack.length - 1] === true) {
+        braceStack.pop(); i++; readTemplate(); continue;
+      }
+      if (c === '{') { braceStack.push(false); toks.push({ t:'p', v:'{' }); i++; continue; }
+      if (c === '}') { braceStack.pop(); toks.push({ t:'p', v:'}' }); i++; continue; }
+      if (c === '/' && regexAllowed()) {
+        let j = i + 1, inClass = false;
+        while (j < s.length && s[j] !== '\n') {
+          if (s[j] === '\\') { j += 2; continue; }
+          if (s[j] === '[') inClass = true; else if (s[j] === ']') inClass = false;
+          else if (s[j] === '/' && !inClass) break;
+          j++;
+        }
+        j++;
+        while (j < s.length && isId(s[j])) j++;
+        toks.push({ t:'re', v:s.slice(i, j) });
+        i = j; continue;
+      }
+      if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(s[i + 1] || ''))) {
+        let j = i + 1;
+        while (j < s.length && /[0-9A-Za-z_.]/.test(s[j])) j++;
+        toks.push({ t:'num', v:s.slice(i, j) });
+        i = j; continue;
+      }
+      if (isIdStart(c) || c === '\\') {
+        let j = i + 1;
+        while (j < s.length && (isId(s[j]) || s[j] === '\\')) j++;
+        toks.push({ t:'id', v:s.slice(i, j) });
+        i = j; continue;
+      }
+      const p = JS_PUNCT.find(op => s.startsWith(op, i));
+      if (p && !(p === '?.' && /[0-9]/.test(s[i + 2] || ''))) { toks.push({ t:'p', v:p }); i += p.length; continue; }
+      toks.push({ t:'p', v:c }); i++;
+    }
+    return toks;
+  }
+  function jsForbiddenCheck(userCode, forbidden) {
+    if (!Array.isArray(forbidden) || !forbidden.length) return null;
+    const code = jsTokenize(userCode).map(t => (t.t === 'p' && t.v === '?.') ? { t:'p', v:'.' } : t);
+    const isMemberName = (k) => k > 0 && code[k - 1].t === 'p' && code[k - 1].v === '.';
+    for (const entry of forbidden) {
+      if (typeof entry !== 'string' || !entry.trim()) continue;
+      const pat = jsTokenize(entry).filter(t => t.t !== 'str' || t.v);
+      if (!pat.length) continue;
+      // 1. Direct token-sequence match.
+      for (let k = 0; k + pat.length <= code.length; k++) {
+        let hit = true;
+        for (let m = 0; m < pat.length; m++) {
+          if (code[k + m].t !== pat[m].t && !(pat[m].t === 'p' && code[k + m].t === 'p')) { hit = false; break; }
+          if (code[k + m].v !== pat[m].v) { hit = false; break; }
+        }
+        // A bare identifier entry must not match a property name (`x.for`).
+        if (hit && pat.length === 1 && pat[0].t === 'id' && isMemberName(k)) hit = false;
+        if (hit) return 'forbidden pattern: ' + entry;
+      }
+      // 2. Member entries (`Obj.member`): refuse evasions of the token match.
+      if (pat.length >= 3 && pat[0].t === 'id' && pat[1].v === '.' && pat[2].t === 'id') {
+        const obj = pat[0].v;
+        for (let k = 0; k < code.length; k++) {
+          const t = code[k];
+          if (t.t !== 'id') continue;
+          const next = code[k + 1];
+          if (t.v === obj && !isMemberName(k) && !(next && next.t === 'p' && next.v === '.')) {
+            return 'forbidden pattern: ' + entry + ' (computed or aliased access to ' + obj + ' is not allowed in this question)';
+          }
+          if (t.v === 'eval' || t.v === 'Function' || (t.v === 'constructor' && isMemberName(k)) ||
+              (['globalThis', 'self', 'window', 'this'].includes(t.v) && !isMemberName(k) && next && next.v === '[')) {
+            return 'forbidden pattern: ' + entry + ' (eval, Function, .constructor, and computed global access are not allowed in this question)';
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   class JsEngine {
     constructor() {
       this.ready = false;
       this.failed = false;
       this.failReason = '';
       this._bootSource = JsEngine.BOOT_SOURCE;
-      // Probe: ensure Worker + Blob URL are available.
+      this._cancel = null;
+      // Probe: ensure Worker + Blob URL + MessageChannel are available.
       if (typeof Worker !== 'function' || typeof URL === 'undefined' ||
-          typeof URL.createObjectURL !== 'function' || typeof Blob !== 'function') {
+          typeof URL.createObjectURL !== 'function' || typeof Blob !== 'function' ||
+          typeof MessageChannel !== 'function') {
         this.failed = true;
-        this.failReason = 'Worker/Blob unavailable in this browser';
+        this.failReason = 'Worker/Blob/MessageChannel unavailable in this browser';
       } else {
         this.ready = true;
       }
@@ -4210,121 +4461,161 @@
 
     async init() { /* synchronous — already done in constructor */ }
 
+    /** Ctrl+C: terminate the in-flight worker. No-op when idle. */
     abort() {
       if (this._cancel) this._cancel();
     }
 
-    /* Run a single grading round in a fresh Worker.
-     *  msg: { kind: 'evaluate'|'preview', userCode, setup, assertion, requestId }
-     *  returns: the result message body from boot.js (includes .ok and .detail
-     *  for evaluate; .stdout and .probe for preview's binding/expression assertions). */
-    async _runInWorker(msg) {
-      if (this.failed) return { ok: false, detail: this.failReason };
-      const marker = (crypto && crypto.randomUUID) ? crypto.randomUUID()
-                   : ('m-' + Date.now() + '-' + Math.random().toString(36).slice(2));
-      const fullSource = "globalThis.GHOST_MARKER = " + JSON.stringify(marker) + ";\n" + this._bootSource;
-      const blob = new Blob([fullSource], { type: 'application/javascript' });
+    /* Run one job in a fresh Worker. Resolves with the worker's report
+     * ({ kind:'result', stdout, target } | { error, stdout }) or an engine
+     * failure ({ engineError, aborted? }). */
+    async _runInWorker(kind, userCode, setup, read) {
+      if (this.failed) return { engineError: this.failReason };
+      const blob = new Blob([this._bootSource], { type: 'application/javascript' });
       const url = URL.createObjectURL(blob);
       let worker;
       try {
         worker = new Worker(url);
       } catch (e) {
         URL.revokeObjectURL(url);
-        return { ok: false, detail: 'failed to spawn worker: ' + (e.message || e) };
+        return { engineError: 'failed to spawn worker: ' + (e.message || e) };
       }
-      // Walltime cap. Boot.js enforces its own 3000ms execution budget on user
-      // code; the outer cap here covers the case where the worker boot itself
-      // hangs (which shouldn't happen, but cheap insurance).
-      const HARD_CAP_MS = 8000;
+      const ch = new MessageChannel();
       return await new Promise((resolve) => {
         let settled = false;
+        let timer = null;
         const finish = (result) => {
           if (settled) return;
           settled = true;
+          clearTimeout(timer);
           this._cancel = null;
           try { worker.terminate(); } catch (_) {}
+          try { ch.port1.close(); } catch (_) {}
           URL.revokeObjectURL(url);
           resolve(result);
         };
-        this._cancel = () => finish({ ok: false, aborted: true, detail: 'Aborted.' });
-        const timer = setTimeout(
-          () => finish({ ok: false, detail: 'worker timeout (>' + HARD_CAP_MS + 'ms walltime)' }),
-          HARD_CAP_MS
+        this._cancel = () => finish({ engineError: 'Aborted.', aborted: true });
+        timer = setTimeout(
+          () => finish({ engineError: 'worker did not start within ' + (JS_BOOT_CAP_MS / 1000) + 's' }),
+          JS_BOOT_CAP_MS
         );
         worker.onerror = (e) => {
-          clearTimeout(timer);
-          finish({ ok: false, detail: 'worker error: ' + (e.message || e) });
+          finish({ engineError: 'worker error: ' + ((e && e.message) || e) });
         };
-        worker.onmessage = (ev) => {
-          const data = ev.data;
-          // Marker-gate inbound just like boot.js does — defense in depth.
-          if (!data || data.__ghost_marker__ !== marker) return;
-          if (data.kind === 'ready') return;  // ignore the boot-ready handshake
-          if (data.kind === 'evaluate-result' || data.kind === 'preview-result') {
+        // The page listens ONLY on the private port. worker.onmessage stays
+        // unset, so self.postMessage from learner code goes nowhere.
+        ch.port1.onmessage = (ev) => {
+          const data = ev.data || {};
+          if (data.kind === 'started') {
             clearTimeout(timer);
-            finish(data);
+            timer = setTimeout(
+              () => finish({ engineError: 'Execution timed out after ' + (JS_EXEC_CAP_MS / 1000) +
+                                          's (possible infinite loop, or a promise that never settles).' }),
+              JS_EXEC_CAP_MS
+            );
+            return;
           }
+          if (data.kind === 'result') finish(data);
         };
-        worker.postMessage({
-          __ghost_marker__: marker,
-          kind: msg.kind,
-          requestId: 1,
-          userCode: msg.userCode || '',
-          setup: msg.setup || '',
-          assertion: msg.assertion || null,
-        });
+        try {
+          worker.postMessage({
+            kind,
+            port: ch.port2,
+            userCode: userCode || '',
+            setup: setup || '',
+            read,
+          }, [ch.port2]);
+        } catch (e) {
+          finish({ engineError: 'failed to start worker: ' + (e.message || e) });
+        }
       });
     }
 
     /* Public API: evaluate user code against the question's assertion.
-     * Returns { ok, detail } as expected by TerminalApp.handleSubmit. */
+     * Returns { ok, detail, aborted? } as expected by TerminalApp. */
     async evaluate(userCode, question) {
-      const r = await this._runInWorker({
-        kind: 'evaluate',
-        userCode,
-        setup: question.setup || '',
-        assertion: question.assertion,
-      });
-      return { ok: !!r.ok, detail: r.detail || '', aborted: !!r.aborted };
+      const a = question.assertion;
+      const bad = jsForbiddenCheck(userCode, a && a.forbidden);
+      if (bad) return { ok: false, detail: bad, aborted: false };
+      const out = await this._runInWorker('evaluate', userCode, question.setup || '', jsReadFor(a));
+      if (out.engineError !== undefined) return { ok: false, detail: out.engineError, aborted: !!out.aborted };
+      const r = gradeJsResult(a, out);
+      return { ok: !!r.ok, detail: r.detail || '', aborted: false };
     }
 
     /* Public API: preview the user's code without judging pass/fail.
-     * Returns { stdout, probe, error? } in the shape PythonEngine.preview returns,
-     * so the existing else-branch in TerminalApp.runPreview consumes it unchanged. */
+     * Returns { stdout, probe, error? } in the shape PythonEngine.preview
+     * returns, plus probe.shown (JSON text made in the worker). */
     async preview(userCode, question) {
-      const r = await this._runInWorker({
-        kind: 'preview',
-        userCode,
-        setup: question.setup || '',
-        assertion: question.assertion,
-      });
-      // boot.js's preview-result already returns { stdout, probe } in the
-      // exact shape PythonEngine.preview returns. The only translation is
-      // surfacing user code errors as a top-level .error field.
-      if (r.detail && r.ok === false) {
-        // Errors during user-code execution surface as { ok:false, detail, stdout }.
-        // Map onto the shape the UI expects: { error, stdout }.
-        return { error: r.detail, stdout: r.stdout || '' };
+      const a = question.assertion;
+      const bad = jsForbiddenCheck(userCode, a && a.forbidden);
+      if (bad) return { error: bad, stdout: '' };
+      const out = await this._runInWorker('preview', userCode, question.setup || '', jsReadFor(a));
+      if (out.aborted) return { aborted: true, error: 'Aborted.' };
+      if (out.engineError !== undefined) return { error: out.engineError, stdout: '' };
+      if (out.error !== undefined) return { error: String(out.error), stdout: out.stdout || '' };
+      let probe = null;
+      const r = out.target;
+      if (a && r) {
+        const label = a.name || a.call || a.expression;
+        if (!r.ok) probe = { label, error: r.err };
+        else if (r.undef) probe = { label, undef: true };
+        else probe = { label, value: r.v, shown: r.shown };
       }
-      return { stdout: r.stdout || '', probe: r.probe || null };
+      return { stdout: out.stdout || '', probe };
     }
   }
 
   JsEngine.BOOT_SOURCE = `// boot.js — runs INSIDE the worker on startup (browser or worker_threads).
-// Applies sandbox, then installs the marker-gated message handler.
+// Applies the sandbox, then waits for ONE message carrying a private
+// MessagePort plus the code to run. It replies only on that port.
 //
-// In production this source is concatenated into a Blob URL when JsEngine
-// spins up a worker. It is not loaded from a separate file.
+// In production this source becomes a Blob URL when JsEngine spins up a
+// worker. It is not loaded from a separate file.
+//
+// INTEGRITY MODEL (v4.1)
+// - Everything below lives inside one IIFE, so learner code (which runs via
+//   indirect eval at global scope) cannot name or overwrite any helper here.
+// - The worker never receives expected values. It runs setup + learner code,
+//   reads the expression the assertion names, and returns plain data. The
+//   PAGE grades it (JsEngine on the main thread). Forging a pass from inside
+//   the worker therefore means producing the expected value, which is the
+//   same as answering the question.
+// - The reply port arrives in the first message and is captured (with a
+//   bound postMessage) before any learner code runs. Learner code can call
+//   self.postMessage, but the page does not listen on that channel.
+// - Top-level \`return\` in learner code is rejected: the reads are handed to a
+//   per-run, randomly named seal function, and the result only counts if the
+//   wrapper returned the seal's private token.
 
+(function () {
 'use strict';
 
 // ============================================================================
-// SANDBOX CONFIG (revised per v3.9 review)
+// PRIMORDIALS — captured before learner code can patch them.
 // ============================================================================
 
+const G = globalThis;
+const ObjectKeys = Object.keys;
+const defineProperty = Object.defineProperty;
+const isArray = Array.isArray;
+const jsonStringify = JSON.stringify;
+const StringCtor = String;
+const indirectEval = G.eval;
+const getRandomValues = (G.crypto && G.crypto.getRandomValues) ? G.crypto.getRandomValues.bind(G.crypto) : null;
+
+function put(obj, key, value) {
+  defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
+}
+
+// ============================================================================
+// SANDBOX CONFIG
+// ============================================================================
+
+// The execution time cap (JS_EXEC_CAP_MS) is enforced by the page, which
+// terminates this worker; a busy loop here cannot be interrupted from inside.
 const SANDBOX_LIMITS = {
   maxNestedWorkers: 0,
-  maxExecutionMs:  3000,
 };
 
 const SANDBOX_DELETIONS = [
@@ -4346,13 +4637,13 @@ function nuke(prop) {
   // Delete the name on globalThis AND on every prototype up the chain.
   // Shadowing globalThis.fetch is not enough: WorkerGlobalScope.prototype.fetch
   // is still reachable via Object.getPrototypeOf.
-  let obj = globalThis;
+  let obj = G;
   const seen = [];
   while (obj && seen.indexOf(obj) === -1) {
     seen.push(obj);
     try { delete obj[prop]; } catch (_) { /* ignore */ }
     try {
-      Object.defineProperty(obj, prop, {
+      defineProperty(obj, prop, {
         value: undefined, writable: false, configurable: false,
       });
     } catch (_) { /* ignore */ }
@@ -4362,22 +4653,22 @@ function nuke(prop) {
 }
 
 function installCryptoAllowlist() {
-  if (!globalThis.crypto) return;
-  const c = globalThis.crypto;
+  if (!G.crypto) return;
+  const c = G.crypto;
   const safe = Object.freeze({
     getRandomValues: c.getRandomValues.bind(c),
     randomUUID: c.randomUUID ? c.randomUUID.bind(c) : undefined,
   });
   try {
-    Object.defineProperty(globalThis, 'crypto', {
+    defineProperty(G, 'crypto', {
       value: safe, writable: false, configurable: false,
     });
-  } catch (_) { /* fallback assignment */ globalThis.crypto = safe; }
+  } catch (_) { /* fallback assignment */ G.crypto = safe; }
 }
 
 function installPerformanceAllowlist() {
-  if (!globalThis.performance) return;
-  const p = globalThis.performance;
+  if (!G.performance) return;
+  const p = G.performance;
   const safe = Object.freeze({
     now:           p.now.bind(p),
     mark:          p.mark          ? p.mark.bind(p)          : undefined,
@@ -4386,25 +4677,25 @@ function installPerformanceAllowlist() {
     clearMeasures: p.clearMeasures ? p.clearMeasures.bind(p) : undefined,
   });
   try {
-    Object.defineProperty(globalThis, 'performance', {
+    defineProperty(G, 'performance', {
       value: safe, writable: false, configurable: false,
     });
-  } catch (_) { globalThis.performance = safe; }
+  } catch (_) { G.performance = safe; }
 }
 
 function installNavigatorPatch() {
-  if (!globalThis.navigator) return;
-  try { delete globalThis.navigator.sendBeacon; } catch (_) {}
+  if (!G.navigator) return;
+  try { delete G.navigator.sendBeacon; } catch (_) {}
   try {
-    Object.defineProperty(globalThis.navigator, 'sendBeacon', {
+    defineProperty(G.navigator, 'sendBeacon', {
       value: undefined, writable: false, configurable: false,
     });
   } catch (_) {}
 }
 
 function installWorkerProxy() {
-  if (!globalThis.Worker) return;
-  const RealWorker = globalThis.Worker;
+  if (!G.Worker) return;
+  const RealWorker = G.Worker;
   let count = 0;
   const ProxyWorker = new Proxy(RealWorker, {
     construct(target, args, newTarget) {
@@ -4419,10 +4710,21 @@ function installWorkerProxy() {
     },
   });
   try {
-    Object.defineProperty(globalThis, 'Worker', {
+    defineProperty(G, 'Worker', {
       value: ProxyWorker, writable: false, configurable: false,
     });
-  } catch (_) { globalThis.Worker = ProxyWorker; }
+  } catch (_) { G.Worker = ProxyWorker; }
+}
+
+function lockStackTraceApi() {
+  // V8's structured stack traces (Error.prepareStackTrace) hand out function
+  // objects for sloppy frames, which would expose the wrapper's source and
+  // with it the seal name. Pin the hook to undefined.
+  try {
+    defineProperty(Error, 'prepareStackTrace', {
+      value: undefined, writable: false, configurable: false,
+    });
+  } catch (_) {}
 }
 
 function applySandbox() {
@@ -4432,376 +4734,199 @@ function applySandbox() {
   installPerformanceAllowlist();
   installNavigatorPatch();
   installWorkerProxy();
+  lockStackTraceApi();
   for (const prop of SANDBOX_DELETIONS) nuke(prop);
+  // Older builds passed a marker on a global; make sure nothing is left there.
+  try { delete G.GHOST_MARKER; } catch (_) {}
 }
 
 applySandbox();
 
 // ============================================================================
-// PORT ABSTRACTION — bridges browser self.onmessage and Node parentPort.on
+// CHANNEL — the first inbound message carries the private reply port.
 // ============================================================================
 
-const PORT = (function () {
-  if (typeof self !== 'undefined' && typeof self.postMessage === 'function'
-      && typeof self.onmessage !== 'undefined' || typeof self !== 'undefined' && typeof self.addEventListener === 'function') {
-    return {
-      send: (msg) => self.postMessage(msg),
-      listen: (handler) => { self.onmessage = (e) => handler(e.data); },
-    };
+let handled = false;
+
+async function onFirstMessage(data) {
+  if (handled) return;              // one job per worker; ignore anything later
+  handled = true;
+  const port = data && data.port;
+  if (!port || typeof port.postMessage !== 'function') return;
+  // Bound now, before learner code runs: patching MessagePort.prototype
+  // later does not affect this function.
+  const send = port.postMessage.bind(port);
+  const kind = data.kind;
+  if (kind !== 'evaluate' && kind !== 'preview') return;
+  send({ kind: 'started' });
+  let out;
+  try {
+    out = await runUserCode(StringCtor(data.userCode || ''), StringCtor(data.setup || ''), data.read);
+  } catch (e) {
+    out = { kind: 'result', error: 'internal error: ' + cleanError(e), stdout: '' };
   }
-  // Node worker_threads
+  try { send(out); }
+  catch (e) {
+    // e.g. DataCloneError from something toPlain did not anticipate.
+    send({ kind: 'result', error: 'could not report the result: ' + cleanError(e), stdout: '' });
+  }
+}
+
+if (typeof self !== 'undefined' && typeof self.addEventListener === 'function') {
+  self.onmessage = (e) => { self.onmessage = null; onFirstMessage(e.data); };
+} else {
+  // Node worker_threads (test harness).
   const { parentPort } = require('worker_threads');
-  return {
-    send:   (msg) => parentPort.postMessage(msg),
-    listen: (handler) => { parentPort.on('message', handler); },
-  };
-})();
-
-// ============================================================================
-// MESSAGE PROTOCOL — marker-gated. User code cannot spoof the marker because
-// it's a per-worker UUID injected at boot via the GHOST_MARKER global before
-// this file runs. Test harness sets GHOST_MARKER explicitly.
-// ============================================================================
-
-const MARKER = (typeof globalThis.GHOST_MARKER === 'string')
-  ? globalThis.GHOST_MARKER
-  : 'unset-marker';
-
-// Count messages that arrive without the per-worker marker.
-let strayMessageCount = 0;
-
-PORT.listen(async (data) => {
-  // Marker check — silently drop anything without the right token.
-  if (!data || data.__ghost_marker__ !== MARKER) {
-    strayMessageCount++;
-    return;
-  }
-
-  const { kind, userCode, setup, assertion, requestId } = data;
-
-  if (kind === 'sandbox-probe') {
-    // Surface inspection — runs no user code. Reports what the sandbox
-    // looks like from inside the worker.
-    PORT.send({
-      __ghost_marker__: MARKER,
-      requestId,
-      kind: 'probe-result',
-      probe: collectProbe(data.probe || {}),
-      strayMessageCount,
-    });
-    return;
-  }
-
-  if (kind === 'evaluate' || kind === 'preview') {
-    const out = await runUserCode(userCode || '', setup || '', assertion, kind === 'preview');
-    PORT.send({
-      __ghost_marker__: MARKER,
-      requestId,
-      kind: kind + '-result',
-      ...out,
-      strayMessageCount,
-    });
-    return;
-  }
-
-  // Unknown kind — drop.
-});
-
-// ============================================================================
-// PROBE — lets a check ask "is fetch defined?" without grading user code.
-// ============================================================================
-
-function collectProbe(spec) {
-  const result = {};
-  if (spec.identifiers) {
-    for (const id of spec.identifiers) {
-      try {
-        // eslint-disable-next-line no-new-func
-        const v = new Function('return typeof ' + id)();
-        result[id] = v;
-      } catch (e) { result[id] = 'ERROR:' + (e.message || e); }
-    }
-  }
-  if (spec.expressions) {
-    for (const expr of spec.expressions) {
-      try {
-        // eslint-disable-next-line no-new-func
-        const v = new Function('return (' + expr + ')')();
-        if (v === undefined) result[expr] = 'undefined';
-        else if (v === null) result[expr] = 'null';
-        else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
-          result[expr] = v;
-        } else if (typeof v === 'function') result[expr] = '[function]';
-        else result[expr] = '[' + (typeof v) + ']';
-      } catch (e) {
-        result[expr] = 'THROW:' + (e.message || e);
-      }
-    }
-  }
-  return result;
+  parentPort.once('message', onFirstMessage);
 }
 
 // ============================================================================
-// USER CODE EXECUTION + ASSERTION EVALUATION
+// USER CODE EXECUTION
 // ============================================================================
 
+function randomIdent() {
+  let hex = '';
+  if (getRandomValues) {
+    const b = new Uint8Array(12);
+    getRandomValues(b);
+    for (let i = 0; i < b.length; i++) hex += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+  } else {
+    hex = Date.now().toString(16) + Math.random().toString(16).slice(2);
+  }
+  return '__ghost_seal_' + hex;
+}
+
 // =====================================================================
-// runUserCode — execute user code and evaluate the assertion's read
-// expressions IN THE SAME SCOPE.
+// runUserCode — execute setup + user code and evaluate the read
+// expression IN THE SAME SCOPE.
 //
-// CONSTRAINT: User code runs inside an async IIFE. Top-level \`const\` and
-// \`let\` declarations are visible to the assertion's reads because the read
-// expressions are concatenated INSIDE the same IIFE body (see \`readObj\`
-// below). This pattern is required because indirect eval at global scope
-// only leaks \`var\` declarations onto globalThis — \`const\`/\`let\` make
-// script-scope bindings invisible to subsequent eval calls.
+// User code runs inside an async arrow function. Top-level \`const\` and
+// \`let\` declarations are visible to the read because the read expression
+// is concatenated INSIDE the same function body. (Indirect eval at global
+// scope would only leak \`var\` declarations.)
 //
-// Side effects of the wrapper:
-//   - Top-level \`await\` works (the IIFE is async).
+//   - Top-level \`await\` works (the wrapper is async).
 //   - User declarations don't pollute globalThis.
-//   - User code that does \`var x = (function(){...})()\` interacts cleanly
-//     with the wrapper IIFE — those are different functions.
-//
-// Wrap-conscious patterns that may need testing before committing a question:
-//   - top-level \`return\` (ends the IIFE early; reads return undefined)
-//   - top-level \`throw\` (propagates as user-code error, before reads run)
-//   - questions that ask the user to write something which itself uses
-//     async IIFEs at the top level
-//
-// In practice, none of the v3.9 question bank exercises these. If a future
-// question does, smoke-test it locally before adding it.
+//   - Top-level \`return\` is an error, as in a real script: the wrapper only
+//     counts if it returns the seal token.
+//   - Top-level \`throw\` propagates as a user-code error.
 // =====================================================================
-async function runUserCode(userCode, setupCode, assertion, isPreview) {
+async function runUserCode(userCode, setupCode, read) {
   // Stdout capture: replace console with a buffer-pushing facade. Frozen so
   // user code can't restore the real console mid-run.
   const stdoutLines = [];
-  const consoleFacade = Object.freeze({
-    log:   (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-    info:  (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-    warn:  (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-    error: (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-    debug: (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-  });
+  const log = (...a) => { put(stdoutLines, stdoutLines.length, a.map(stringifyArg).join(' ')); };
+  const consoleFacade = Object.freeze({ log, info: log, warn: log, error: log, debug: log });
   try {
-    Object.defineProperty(globalThis, 'console', {
+    defineProperty(G, 'console', {
       value: consoleFacade, writable: false, configurable: false,
     });
   } catch (_) { /* ok if already frozen on retry */ }
+  const stdoutText = () => stdoutLines.join('\\n');
 
-  // forbidden-pattern check (assertion-level), pre-execution.
-  if (assertion && Array.isArray(assertion.forbidden)) {
-    for (const tok of assertion.forbidden) {
-      if (typeof tok === 'string' && userCode.indexOf(tok) !== -1) {
-        return {
-          ok: false,
-          detail: 'forbidden pattern: ' + tok,
-          stdout: '',
-        };
-      }
-    }
-  }
+  // The read: one expression (variable name, call, or expression), wrapped
+  // in its own try/catch so an undefined binding or thrown getter is
+  // reported, not fatal. It may use await (safe_predict, delayed_increment).
+  const expr = (read && typeof read.expr === 'string') ? read.expr : null;
+  const readSrc = expr === null ? 'null' :
+    'await (async function(){ try { var __v=(' + expr + ');' +
+    ' return { ok:true, undef:(typeof __v==="undefined"), v:__v }; }' +
+    ' catch(e){ return { ok:false, err:String(e && e.message || e) }; } })()';
 
-  // Determine which expressions we need to evaluate INSIDE the user-code
-  // scope so we can see top-level \`const\`/\`let\` declarations. For binding
-  // assertions, the expression is just the variable name. For call/expression
-  // it's the source expression. The forbidden field has already been checked.
-  const reads = [];
-  if (assertion) {
-    const a = assertion;
-    if (a.type === 'binding')                   reads.push(['target', a.name]);
-    else if (a.type === 'call' || a.type === 'expression')
-                                                reads.push(['target', a.call || a.expression]);
-    else if (a.type === 'approx') {
-      if (a.name)        reads.push(['target', a.name]);
-      else if (a.expression) reads.push(['target', a.expression]);
-    }
-    // type 'stdout' needs no in-scope read.
-  }
+  const sealName = randomIdent();
+  const SEAL_TOKEN = {};
+  let sealed = null;
+  let sealCount = 0;
+  const seal = (r) => { sealCount++; sealed = r; return SEAL_TOKEN; };
 
-  // Build a JSON-shaped read map. Each read is wrapped in its own try/catch
-  // so an undefined binding or thrown getter is reported, not fatal.
-  // The reader is async so an assertion expression may use await
-  // (safe_predict, delayed_increment). The outer wrapper is already async.
-  const readObj = '{' + reads.map(([key, expr]) =>
-    JSON.stringify(key) + ': await (async function(){ try { var __v=(' + expr + ');' +
-      ' return { ok:true, undef:(typeof __v==="undefined"), v:__v }; }' +
-      ' catch(e){ return { ok:false, err:String(e && e.message || e) }; } })()'
-  ).join(',') + '}';
-
-  // Run setup + user code inside an async IIFE so top-level \`await\` works
-  // and \`const\`/\`let\` declarations are visible to the read expressions
-  // appended at the bottom of the same function body. (Indirect eval at
-  // global scope would lose \`const\`/\`let\` between calls — this avoids that.)
   const script =
-    '(async function() {\\n' +
+    '(async (' + sealName + ') => {\\n' +
     (setupCode || '') + '\\n' +
     (userCode || '') + '\\n' +
-    'return ' + readObj + ';\\n' +
-    '})()';
+    ';return ' + sealName + '(' + readSrc + ');\\n' +
+    '})';
 
-  let reads_result;
+  let ret;
   try {
-    // Indirect eval: parsed at global scope but the IIFE body has its own
-    // function scope, so user \`const\`/\`let\` are private to the call.
-    reads_result = await (0, eval)(script);
+    const fn = indirectEval(script);
+    ret = await fn(seal);
   } catch (e) {
-    return { ok: false, detail: cleanError(e), stdout: stdoutLines.join('\\n') };
+    return { kind: 'result', error: cleanError(e), stdout: stdoutText() };
+  }
+  if (ret !== SEAL_TOKEN || sealCount !== 1) {
+    return {
+      kind: 'result',
+      error: 'SyntaxError: a top-level \`return\` is not allowed here (only inside a function).',
+      stdout: stdoutText(),
+    };
   }
 
-  const stdout = stdoutLines.join('\\n');
-
-  if (isPreview) {
-    const probe = makeProbeFromReads(assertion, reads_result);
-    return { stdout, probe };
+  const out = { kind: 'result', stdout: stdoutText(), target: null };
+  const r = sealed;
+  if (r && typeof r === 'object') {
+    if (r.ok) {
+      out.target = { ok: true, undef: !!r.undef, v: toPlain(r.v, 0, []), shown: showValue(r.v) };
+    } else {
+      out.target = { ok: false, err: StringCtor(r.err) };
+    }
   }
-
-  if (!assertion) return { ok: false, detail: 'Question is missing an assertion.', stdout };
-
-  return { ...evaluateAssertionFromReads(assertion, reads_result, stdout), stdout };
+  return out;
 }
 
-function makeProbeFromReads(a, reads) {
-  if (!a) return null;
-  const r = reads && reads.target;
-  if (!r) return null;
-  const label = a.name || a.call || a.expression;
-  if (!r.ok) return { label, error: r.err };
-  if (r.undef) return { label, undef: true };
-  return { label, value: r.v };
+// ============================================================================
+// VALUE TRANSPORT — reduce a learner value to structured-clone-safe data that
+// the page's deepEq treats exactly like the original: own enumerable keys for
+// objects (Map/Set/Date have none), index-by-index for arrays. Functions,
+// symbols, cycles, and very deep values become marker strings that never
+// equal an expected value.
+// ============================================================================
+
+const UNCLONABLE = '\\u0000ghost:';
+
+function toPlain(v, depth, seen) {
+  const t = typeof v;
+  if (v === null || t === 'undefined' || t === 'number' || t === 'string' ||
+      t === 'boolean' || t === 'bigint') return v;
+  if (t === 'function' || t === 'symbol') return UNCLONABLE + t;
+  if (depth > 100 || seen.indexOf(v) !== -1) return UNCLONABLE + 'cycle';
+  seen[seen.length] = v;
+  try {
+    if (isArray(v)) {
+      const out = [];
+      const n = v.length;
+      for (let i = 0; i < n; i++) put(out, i, toPlain(v[i], depth + 1, seen));
+      return out;
+    }
+    const out = {};
+    const keys = ObjectKeys(v);
+    for (let i = 0; i < keys.length; i++) put(out, keys[i], toPlain(v[keys[i]], depth + 1, seen));
+    return out;
+  } catch (e) {
+    return UNCLONABLE + 'error';
+  } finally {
+    seen.length = seen.length - 1;
+  }
+}
+
+function showValue(v) {
+  try { return jsonStringify(v); } catch (_) {
+    try { return StringCtor(v); } catch (__) { return '[unprintable]'; }
+  }
 }
 
 function stringifyArg(v) {
   if (v === undefined) return 'undefined';
   if (v === null)      return 'null';
   if (typeof v === 'string') return v;
-  try { return JSON.stringify(v); } catch (_) { return String(v); }
+  try { return jsonStringify(v); } catch (_) { return StringCtor(v); }
 }
 
 function cleanError(e) {
-  const msg = String(e && e.message || e);
+  const msg = StringCtor(e && e.message || e);
   return msg.split('\\n').map(s => s.trimEnd()).filter(Boolean).slice(0, 3).join('\\n   ');
 }
 
-// ============================================================================
-// ASSERTION EVALUATION — binding | call | expression | stdout | approx
-// ============================================================================
-
-function evaluateApproxFromReads(a, reads) {
-  const r = reads && reads.target;
-  if (!r) return { ok: false, detail: "approx assertion needs 'name' or 'expression'" };
-  if (typeof a.tol !== 'number' || !(a.tol >= 0)) {
-    return { ok: false, detail: "approx assertion missing required numeric 'tol'" };
-  }
-  if (a.expected === undefined) {
-    return { ok: false, detail: "approx assertion missing 'expected'" };
-  }
-  const label = a.name || a.expression;
-  if (!r.ok) return { ok: false, detail: "error evaluating '" + label + "': " + r.err };
-  if (r.undef) return { ok: false, detail: "Variable '" + label + "' was not defined." };
-  const got = r.v;
-  if (Array.isArray(a.expected)) return approxArray(got, a.expected, a.tol, label);
-  return approxScalar(got, a.expected, a.tol, label);
-}
-
-function evaluateAssertionFromReads(a, reads, stdout) {
-  const r = reads && reads.target;
-
-  if (a.type === 'binding') {
-    if (!r || !r.ok) return { ok: false, detail: "error evaluating '" + a.name + "': " + (r && r.err) };
-    if (r.undef) return { ok: false, detail: "Variable '" + a.name + "' was not defined." };
-    return deepEq(r.v, a.value)
-      ? { ok: true }
-      : { ok: false,
-          detail: 'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-                  '\\n   got       ' + a.name + ' = ' + truncate(JSON.stringify(r.v)) };
-  }
-  if (a.type === 'stdout') {
-    const exp = String(a.value).trim(), got = stdout.trim();
-    return exp === got ? { ok: true }
-      : { ok: false,
-          detail: 'expected stdout: ' + truncate(JSON.stringify(exp)) +
-                  '\\n   got stdout:      ' + truncate(JSON.stringify(got)) };
-  }
-  if (a.type === 'call' || a.type === 'expression') {
-    const expr = a.call || a.expression;
-    if (!r || !r.ok) return { ok: false, detail: "error evaluating '" + expr + "': " + (r && r.err) };
-    return deepEq(r.v, a.expected)
-      ? { ok: true }
-      : { ok: false,
-          detail: 'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-                  '\\n   got       ' + expr + ' == ' + truncate(JSON.stringify(r.v)) };
-  }
-  if (a.type === 'approx') return evaluateApproxFromReads(a, reads);
-  return { ok: false, detail: 'unknown assertion type: ' + a.type };
-}
-
-function deepEq(a, b) {
-  if (a === b) return true;
-  if (typeof a !== typeof b) return false;
-  if (a === null || b === null) return a === b;
-  if (Array.isArray(a)) {
-    if (!Array.isArray(b) || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (!deepEq(a[i], b[i])) return false;
-    return true;
-  }
-  if (typeof a === 'object') {
-    const ak = Object.keys(a), bk = Object.keys(b);
-    if (ak.length !== bk.length) return false;
-    for (const k of ak) if (!deepEq(a[k], b[k])) return false;
-    return true;
-  }
-  return false;
-}
-
-function fmtNum(n, digits) {
-  if (Number.isNaN(n)) return 'NaN';
-  if (!Number.isFinite(n)) return (n > 0 ? '+' : '-') + 'Infinity';
-  return Number(n).toPrecision(digits || 6);
-}
-
-function approxScalar(got, expected, tol, label) {
-  if (typeof got !== 'number') {
-    return { ok: false, detail: 'expected ' + label + ' to be a number; got ' + (typeof got) };
-  }
-  if (Number.isNaN(got)) {
-    return { ok: false, detail: 'got NaN for ' + label + ' (expected ' + fmtNum(expected) + ')' };
-  }
-  if (!Number.isFinite(got)) {
-    return { ok: false, detail: 'got ' + fmtNum(got) + ' for ' + label + ' (expected ' + fmtNum(expected) + ')' };
-  }
-  const delta = Math.abs(got - expected);
-  if (delta <= tol) return { ok: true };
-  return {
-    ok: false,
-    detail: 'expected ' + label + ' \\u2248 ' + fmtNum(expected) + ' (\\u00b1' + tol + ')\\n' +
-            '   got      ' + label + ' = ' + fmtNum(got) +
-            ' (\\u0394=' + fmtNum(delta, 3) + ')',
-  };
-}
-
-function approxArray(got, expected, tol, label) {
-  if (!Array.isArray(got)) {
-    return { ok: false, detail: 'expected ' + label + ' to be an array of length ' +
-                                  expected.length + '; got ' + (typeof got) };
-  }
-  if (got.length !== expected.length) {
-    return { ok: false, detail: 'expected ' + label + ' length ' + expected.length +
-                                  '; got length ' + got.length };
-  }
-  for (let i = 0; i < expected.length; i++) {
-    const r = approxScalar(got[i], expected[i], tol, label + '[' + i + ']');
-    if (!r.ok) return r;
-  }
-  return { ok: true };
-}
-
-function truncate(s, n) {
-  s = String(s); n = n || 120;
-  return s.length > n ? s.slice(0, n - 1) + '\\u2026' : s;
-}
-
-// Signal ready — useful for tests so they don't race with boot.
-PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
+})();
 `;
 
   /* ============================================================
@@ -6200,7 +6325,10 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
               this.writeln(this.C.red + `  error evaluating ${res.probe.label}:` + this.C.reset);
               res.probe.error.split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
             } else {
-              this.writeln(this.C.amber + `  ${res.probe.label} = ` + this.C.reset + this.C.dim + truncate(JSON.stringify(res.probe.value), 200) + this.C.reset);
+              // JsEngine sends `shown` (JSON text built in the worker) because
+              // the raw value may not survive structured clone; Python sends value.
+              const shown = (typeof res.probe.shown === 'string') ? res.probe.shown : JSON.stringify(res.probe.value);
+              this.writeln(this.C.amber + `  ${res.probe.label} = ` + this.C.reset + this.C.dim + truncate(shown, 200) + this.C.reset);
             }
           }
           if (!hasStdout && !res.probe) {
