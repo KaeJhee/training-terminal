@@ -703,25 +703,37 @@ def warn_deleted_globals_in_js_content(md_text: str, *, file_label: str,
     example showing `globalThis.fetch(...)` would mislead the user, since
     that throws inside the worker. Prose mentions of these names are fine
     and pass through.
+
+    Three shapes are caught, after <<tag>> markup is stripped from the line:
+    `globalThis.<api>` / `self.<api>` / `window.<api>`, a bare call
+    `<api>(...)` (the common `await fetch(url)`), and `new <api>(...)`.
+    Names that merely contain an API name (`fake_fetch(`, `resp.fetch(`)
+    are not flagged.
     """
     lines = md_text.replace("\r\n", "\n").split("\n")
     for idx, line in enumerate(lines, start=1):
         if not line.startswith("    "):
             continue  # prose — ignore (per v3.9 review's guidance)
-        for api in JS_SANDBOX_DELETIONS:
-            # Match `globalThis.<api>` or bare `<api>(` style usage.
-            patterns = [
-                f"globalThis.{api}",
-                f"self.{api}",
-                f"window.{api}",
-            ]
-            for pat in patterns:
-                if pat in line:
-                    errors.append(
-                        f"{file_label}:{idx}: code block references "
-                        f"sandbox-deleted API '{pat}'. The JsEngine worker "
-                        f"removes {api} at boot — examples using it will throw."
-                    )
+        code = RE_QID_V310.sub(r"\1", line)
+        code = RE_CLOSE_TAG_V310.sub("", RE_OPEN_TAG_V310.sub("", code))
+        for api in sorted(JS_SANDBOX_DELETIONS):
+            name = re.escape(api)
+            shapes = (
+                (rf"\b(globalThis|self|window)\s*\.\s*{name}\b", None),
+                (rf"\bnew\s+{name}\b", f"new {api}"),
+                (rf"(?<![\w$.]){name}\s*\(", f"{api}("),
+            )
+            for pattern, label in shapes:
+                m = re.search(pattern, code)
+                if not m:
+                    continue
+                shown = label or f"{m.group(1)}.{api}"
+                errors.append(
+                    f"{file_label}:{idx}: code block references "
+                    f"sandbox-deleted API '{shown}'. The JsEngine worker "
+                    f"removes {api} at boot — examples using it will throw."
+                )
+                break  # one finding per API per line
 
 
 def warn_rust_question_tags(template_text: str, *, errors: list[str]) -> None:

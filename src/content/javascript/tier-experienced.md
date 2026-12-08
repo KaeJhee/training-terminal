@@ -10,19 +10,19 @@
   is the current instance, passed implicitly when you call a method on an
   object.
 
-      <<amber>>class<</amber>> <<teal>>WorkOrder<</teal>> {
-          <<teal>>constructor<</teal>>(id, cost, status) {
-              this.id = id
-              this.cost = cost
-              this.status = status
+      <<amber>>class<</amber>> <<teal>>Bay<</teal>> {
+          <<teal>>constructor<</teal>>(number, car) {
+              this.number = number
+              this.car = car
           }
-          <<teal>>is_open<</teal>>() {
-              <<amber>>return<</amber>> this.status === <<green>>'Open'<</green>>
+          <<teal>>is_free<</teal>>() {
+              <<amber>>return<</amber>> this.car === <<amber>>null<</amber>>
           }
       }
 
-  Construct with <<bold>>new WorkOrder(1, 100, 'Open')<</bold>>. Methods are
-  declared without <<amber>>function<</amber>> inside the class body.
+  Construct with <<bold>>new Bay(3, null)<</bold>>. Methods are declared
+  without <<amber>>function<</amber>> inside the class body, and <<bold>>new<</bold>> is
+  required: calling <<bold>>Bay(3, null)<</bold>> without it throws a TypeError.
 
 # INHERITANCE
 
@@ -30,13 +30,16 @@
   <<amber>>super<</amber>> in the constructor to pass arguments up. <<amber>>super.method()<</amber>>
   inside an overridden method calls the parent's version.
 
-      <<amber>>class<</amber>> <<teal>>SportsCar<</teal>> <<amber>>extends<</amber>> <<teal>>Vehicle<</teal>> {
-          <<teal>>constructor<</teal>>(make, year, topSpeed) {
+      <<amber>>class<</amber>> <<teal>>Truck<</teal>> <<amber>>extends<</amber>> <<teal>>Vehicle<</teal>> {
+          <<teal>>constructor<</teal>>(make, year, payload_kg) {
               <<amber>>super<</amber>>(make, year)
-              this.topSpeed = topSpeed
+              this.payload_kg = payload_kg
           }
-          <<teal>>is_fast<</teal>>() { <<amber>>return<</amber>> this.topSpeed > <<blue>>150<</blue>> }
+          <<teal>>can_haul<</teal>>(kg) { <<amber>>return<</amber>> kg <= this.payload_kg }
       }
+
+  <<bold>>super(...)<</bold>> must run before the constructor touches <<bold>>this<</bold>>;
+  reading <<bold>>this<</bold>> first throws a ReferenceError.
 
   <<dim>>Inheritance is one of three ways to share behavior. Composition
   (objects that contain other objects) and duck-typing (any object with
@@ -49,10 +52,10 @@
   accessors. Callers read and write <<bold>>obj.name<</bold>> without parens; the
   class controls what happens.
 
-      <<amber>>class<</amber>> <<teal>>Temperature<</teal>> {
-          <<teal>>constructor<</teal>>(c) { this.celsius = c }
-          <<purple>>get<</purple>> <<teal>>fahrenheit<</teal>>() { <<amber>>return<</amber>> this.celsius * <<blue>>9<</blue>>/<<blue>>5<</blue>> + <<blue>>32<</blue>> }
-          <<purple>>set<</purple>> <<teal>>fahrenheit<</teal>>(v) { this.celsius = (v - <<blue>>32<</blue>>) * <<blue>>5<</blue>>/<<blue>>9<</blue>> }
+      <<amber>>class<</amber>> <<teal>>Distance<</teal>> {
+          <<teal>>constructor<</teal>>(km) { this.km = km }
+          <<purple>>get<</purple>> <<teal>>miles<</teal>>() { <<amber>>return<</amber>> this.km / <<blue>>1.609344<</blue>> }
+          <<purple>>set<</purple>> <<teal>>miles<</teal>>(v) { this.km = v * <<blue>>1.609344<</blue>> }
       }
 
   Useful for derived properties (computed from internals), validation on
@@ -65,33 +68,39 @@
   is sugar over then for sequential code, but raw chaining is still useful
   when transforming a Promise into another Promise without awaiting.
 
-      <<amber>>const<</amber>> scaled = fetch_score().<<purple>>then<</purple>>(x => x * <<blue>>2<</blue>>).<<purple>>then<</purple>>(x => x + <<blue>>1<</blue>>)
-      <<amber>>const<</amber>> final = <<amber>>await<</amber>> scaled
+      <<amber>>const<</amber>> label = load_rating().<<purple>>then<</purple>>(x => x / <<blue>>10<</blue>>).<<purple>>then<</purple>>(x => <<green>>`${x} / 10`<</green>>)
+      <<amber>>const<</amber>> text = <<amber>>await<</amber>> label
 
   Each <<bold>>.then<</bold>> returns a new Promise resolving to the callback's
-  return value. Chaining is how you transform a value pipeline-style.
+  return value. If a callback returns a Promise, the chain waits for it
+  before the next step. Chaining is how you transform a value
+  pipeline-style.
 
 # FETCH IDIOMS
 
-  Real fetch calls do two awaits: one for the response object, one for
-  the body. Forgetting the second is the most-common production fetch bug.
+  Real fetch(url) calls do two awaits: one for the response object, one
+  for the body. Forgetting the second is the most-common production fetch
+  bug. The trainer's sandbox removes the real fetch, so the questions hand
+  you a fake_fetch with the same shape:
 
-      <<amber>>const<</amber>> resp = <<amber>>await<</amber>> fetch(url)
-      <<amber>>const<</amber>> data = <<amber>>await<</amber>> resp.json()
+      <<amber>>const<</amber>> resp = <<amber>>await<</amber>> fake_fetch(url)
+      <<amber>>if<</amber>> (!resp.ok) <<amber>>throw<</amber>> <<amber>>new<</amber>> Error(<<green>>`HTTP ${resp.status}`<</green>>)
+      <<amber>>const<</amber>> body = <<amber>>await<</amber>> resp.json()
 
-  Wrap with try/catch to handle network errors and JSON parse errors
-  separately. Check <<bold>>resp.ok<</bold>> for HTTP status before calling
-  <<bold>>.json()<</bold>> — fetch only rejects on network failures, not on 404
-  or 500.
+  Check <<bold>>resp.ok<</bold>> before calling <<bold>>.json()<</bold>>: fetch only
+  rejects on network failures, not on 404 or 500. Wrap the whole thing in
+  try/catch to handle network errors and JSON parse errors.
 
 # ML PRIMITIVES — VECTOR ARITHMETIC
 
   At this tier the ML content gets denser. You're building model components.
 
-  <<bold>>Vector add<</bold>> is element-wise sum, returning a new array. Building
-  block for residual connections and bias addition.
+  <<bold>>Element-wise operations<</bold>> pair a[i] with b[i] and return a new
+  array. The map callback's second argument is the index, which is how
+  you reach into the other vector. Vector add (residual connections, bias
+  addition) is this shape with + instead of -:
 
-      <<amber>>function<</amber>> <<teal>>vec_add<</teal>>(a, b) { <<amber>>return<</amber>> a.<<purple>>map<</purple>>((x, i) => x + b[i]) }
+      <<amber>>function<</amber>> <<teal>>vec_sub<</teal>>(a, b) { <<amber>>return<</amber>> a.<<purple>>map<</purple>>((x, i) => x - b[i]) }
 
   <<bold>>Vector mean<</bold>> is sum / length. The base operation behind mean
   pooling, where multiple embeddings get averaged into one representation.
@@ -160,38 +169,39 @@
 
 # EXAMPLE 2
 
-  Stable softmax — the production version of the algorithm from
-  Intermediate. The shift before exponentiating prevents overflow without
-  changing the result.
+  The max-shift trick on its own: log-sum-exp, the quantity that sits
+  under softmax and under cross-entropy. Shifting by the max before
+  exponentiating keeps every term at most exp(0) = 1, then the shift is
+  added back outside the log.
 
-      <<amber>>function<</amber>> <<teal>>stable_softmax<</teal>>(xs) {
-          <<amber>>const<</amber>> shift = <<amber>>Math<</amber>>.max(...xs)
-          <<amber>>const<</amber>> exps  = xs.<<purple>>map<</purple>>(x => <<amber>>Math<</amber>>.exp(x - shift))
-          <<amber>>const<</amber>> sum   = exps.<<purple>>reduce<</purple>>((a, b) => a + b, <<blue>>0<</blue>>)
-          <<amber>>return<</amber>> exps.<<purple>>map<</purple>>(e => e / sum)
+      <<amber>>function<</amber>> <<teal>>log_sum_exp<</teal>>(xs) {
+          <<amber>>const<</amber>> m = <<amber>>Math<</amber>>.max(...xs)
+          <<amber>>let<</amber>> sum = <<blue>>0<</blue>>
+          <<amber>>for<</amber>> (<<amber>>const<</amber>> x <<amber>>of<</amber>> xs) sum += <<amber>>Math<</amber>>.exp(x - m)
+          <<amber>>return<</amber>> m + <<amber>>Math<</amber>>.log(sum)
       }
 
-      <<teal>>stable_softmax<</teal>>([<<blue>>1000<</blue>>, <<blue>>1001<</blue>>, <<blue>>1002<</blue>>])
-      <<dim>>[0.090, 0.245, 0.665] — same as softmax([1, 2, 3])<</dim>>
+      <<teal>>log_sum_exp<</teal>>([<<blue>>1000<</blue>>, <<blue>>1001<</blue>>, <<blue>>1002<</blue>>])    <<dim>>1002.4076<</dim>>
 
-  <<dim>>The naive softmax from Intermediate would return [NaN, NaN, NaN]
-  on this input because Math.exp(1002) overflows to Infinity, and
-  Infinity / Infinity is NaN. The shift makes the largest input 0, so
-  the largest exponential is exp(0) = 1.<</dim>>
+  <<dim>>Without the shift, Math.exp(1000) overflows to Infinity and the
+  result is Infinity. Softmax is the same trick: exp(x - m) for each
+  element, divided by their sum. Writing that version is <</dim>><<qid:js_exp_08>><<dim>>.<</dim>>
 
 # EXAMPLE 3
 
   Tiny feedforward pass — the closing example of Experienced and the
-  shape that Master tier extends. One linear layer with ReLU activation.
+  shape that Master tier extends. One linear layer with a sigmoid
+  activation, which squashes each output into (0, 1):
 
-      <<amber>>function<</amber>> <<teal>>forward<</teal>>(x, W, b) {
+      <<amber>>function<</amber>> <<teal>>sigmoid_layer<</teal>>(x, W, b) {
           <<amber>>return<</amber>> W.<<purple>>map<</purple>>((row, i) => {
               <<amber>>const<</amber>> z = row.<<purple>>reduce<</purple>>((acc, w, j) => acc + w * x[j], <<blue>>0<</blue>>) + b[i]
-              <<amber>>return<</amber>> <<amber>>Math<</amber>>.max(<<blue>>0<</blue>>, z)
+              <<amber>>return<</amber>> <<blue>>1<</blue>> / (<<blue>>1<</blue>> + <<amber>>Math<</amber>>.exp(-z))
           })
       }
 
   <<dim>>Read it as: for each row of the weight matrix, dot it with x, add
-  the bias, apply ReLU. That's the entire forward pass of one layer. At
+  the bias, apply the activation. Swap the activation and you have a
+  different layer; ReLU is max(0, z). That's the forward pass of one layer. At
   Master tier you'll batch this with matrix-vector multiply (matvec) and
   use the output to drive nearest-neighbor retrieval. See <</dim>><<qid:js_mas_09>><<dim>>.<</dim>>
