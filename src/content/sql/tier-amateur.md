@@ -12,19 +12,24 @@
   <<amber>>BETWEEN<</amber>> is inclusive on both endpoints. It's syntactic sugar for two
   comparisons joined by <<amber>>AND<</amber>>.
 
-      <<amber>>WHERE<</amber>> year <<amber>>BETWEEN<</amber>> <<blue>>1990<</blue>> <<amber>>AND<</amber>> <<blue>>1999<</blue>>
+      <<amber>>WHERE<</amber>> year <<amber>>BETWEEN<</amber>> <<blue>>2000<</blue>> <<amber>>AND<</amber>> <<blue>>2009<</blue>>
 
   <<amber>>IN<</amber>> tests membership in a small set. Cleaner than chained <<amber>>OR<</amber>>
   statements and easier to extend.
 
-      <<amber>>WHERE<</amber>> status <<amber>>IN<</amber>> (<<green>>'Open'<</green>>, <<green>>'In Progress'<</green>>)
+      <<amber>>WHERE<</amber>> specialty <<amber>>IN<</amber>> (<<green>>'Brakes'<</green>>, <<green>>'Electrical'<</green>>)
 
   <<amber>>LIKE<</amber>> does pattern matching. <<bold>>%<</bold>> matches any run of characters,
   <<bold>>_<</bold>> matches exactly one. <<amber>>NOT LIKE<</amber>> inverts.
 
-      <<amber>>WHERE<</amber>> name <<amber>>LIKE<</amber>> <<green>>'K%'<</green>>          <<dim>>starts with K<</dim>>
-      <<amber>>WHERE<</amber>> name <<amber>>LIKE<</amber>> <<green>>'%son'<</green>>        <<dim>>ends with son<</dim>>
-      <<amber>>WHERE<</amber>> name <<amber>>LIKE<</amber>> <<green>>'_a%'<</green>>         <<dim>>a is the second letter<</dim>>
+      <<amber>>WHERE<</amber>> model <<amber>>LIKE<</amber>> <<green>>'S%'<</green>>         <<dim>>-- starts with S<</dim>>
+      <<amber>>WHERE<</amber>> model <<amber>>LIKE<</amber>> <<green>>'%RS'<</green>>        <<dim>>-- ends with RS<</dim>>
+      <<amber>>WHERE<</amber>> name <<amber>>LIKE<</amber>> <<green>>'_a%'<</green>>         <<dim>>-- a is the second letter<</dim>>
+
+  In SQLite, <<amber>>LIKE<</amber>> ignores case for ASCII letters, so <<green>>'s%'<</green>> and <<green>>'S%'<</green>>
+  match the same rows. Plain <<bold>>=<</bold>> does not ignore case. Wrapping the
+  column in <<amber>>LOWER<</amber>>() makes the intent explicit and behaves the same in
+  databases whose LIKE is case-sensitive (PostgreSQL, for one).
 
 # NULL
 
@@ -41,7 +46,7 @@
   <<amber>>SUM<</amber>>, <<amber>>AVG<</amber>>, <<amber>>MIN<</amber>>, <<amber>>MAX<</amber>> all reduce a column
   to a single value. They ignore NULLs. You can put several in one SELECT.
 
-      <<amber>>SELECT<</amber>> <<amber>>MIN<</amber>>(total_cost), <<amber>>MAX<</amber>>(total_cost) <<amber>>FROM<</amber>> work_orders;
+      <<amber>>SELECT<</amber>> <<amber>>MIN<</amber>>(year), <<amber>>MAX<</amber>>(year), <<amber>>AVG<</amber>>(year) <<amber>>FROM<</amber>> vehicles;
 
   <<amber>>ORDER BY<</amber>> x <<amber>>DESC<</amber>> <<amber>>LIMIT<</amber>> <<blue>>N<</blue>> is the top-N
   recipe. Order then trim. The reverse order doesn't make sense.
@@ -92,10 +97,10 @@
   Count by category, previewing GROUP BY at the next tier. Right now you can
   hand-count one bucket at a time:
 
-      <<amber>>SELECT<</amber>> <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> work_orders <<amber>>WHERE<</amber>> status = <<green>>'Open'<</green>>;
-      <<amber>>SELECT<</amber>> <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> work_orders <<amber>>WHERE<</amber>> status = <<green>>'Completed'<</green>>;
+      <<amber>>SELECT<</amber>> <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> vehicles <<amber>>WHERE<</amber>> make = <<green>>'Toyota'<</green>>;
+      <<amber>>SELECT<</amber>> <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> vehicles <<amber>>WHERE<</amber>> make = <<green>>'Honda'<</green>>;
 
-  <<dim>>Three queries for three statuses is fine for now. At Intermediate tier<</dim>>
+  <<dim>>One query per make is fine for a few makes. At Intermediate tier<</dim>>
   <<dim>>one <</dim>><<amber>>GROUP BY<</amber>><<dim>> gives you all categories in a single result. See<</dim>>
   <<dim>><</dim>><<qid:sql_int_03>><<dim>>.<</dim>>
 

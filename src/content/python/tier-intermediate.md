@@ -11,7 +11,7 @@
   and an optional <<amber>>if<</amber>> filter.
 
       squared    = [x**<<blue>>2<</blue>> <<amber>>for<</amber>> x <<amber>>in<</amber>> nums]
-      high       = [p <<amber>>for<</amber>> p <<amber>>in<</amber>> prices <<amber>>if<</amber>> p > <<blue>>500<</blue>>]
+      cheap      = [p <<amber>>for<</amber>> p <<amber>>in<</amber>> prices <<amber>>if<</amber>> p < <<blue>>200<</blue>>]
       labeled    = [(name, len(name)) <<amber>>for<</amber>> name <<amber>>in<</amber>> mechanics]
 
   <<dim>>Read it left-to-right: "for each x in nums, give me x squared." The
@@ -22,7 +22,7 @@
   Same shape, different braces. Dict comprehensions need a key:value pair in
   the output expression.
 
-      squares = {x: x**<<blue>>2<</blue>> <<amber>>for<</amber>> x <<amber>>in<</amber>> <<amber>>range<</amber>>(<<blue>>1<</blue>>, <<blue>>6<</blue>>)}
+      cubes   = {x: x**<<blue>>3<</blue>> <<amber>>for<</amber>> x <<amber>>in<</amber>> <<amber>>range<</amber>>(<<blue>>1<</blue>>, <<blue>>4<</blue>>)}   <<dim>># {1: 1, 2: 8, 3: 27}<</dim>>
       lower   = {tag.lower() <<amber>>for<</amber>> tag <<amber>>in<</amber>> tags}
 
 # LAMBDAS
@@ -31,7 +31,7 @@
   higher-order functions like <<amber>>sorted<</amber>>, <<amber>>map<</amber>>, <<amber>>filter<</amber>>.
   No statements, just an expression.
 
-      sorted(people, key=<<amber>>lambda<</amber>> p: p[<<green>>'age'<</green>>])
+      sorted(people, key=<<amber>>lambda<</amber>> p: p[<<green>>'name'<</green>>])
 
   <<dim>>If your lambda is more than one expression, write a real function with
   <</dim>><<amber>>def<</amber>><<dim>>. Readability matters more than brevity.<</dim>>
@@ -42,11 +42,11 @@
   iter) keeps elements where pred is truthy. Both return iterators, so you
   usually wrap them in <<amber>>list<</amber>>().
 
-      <<amber>>list<</amber>>(<<amber>>map<</amber>>(<<amber>>lambda<</amber>> x: x * <<blue>>2<</blue>>, nums))
-      <<amber>>list<</amber>>(<<amber>>filter<</amber>>(<<amber>>lambda<</amber>> x: x % <<blue>>2<</blue>> == <<blue>>0<</blue>>, nums))
+      <<amber>>list<</amber>>(<<amber>>map<</amber>>(<<amber>>lambda<</amber>> x: x + <<blue>>1<</blue>>, nums))
+      <<amber>>list<</amber>>(<<amber>>filter<</amber>>(<<amber>>lambda<</amber>> x: x > <<blue>>2<</blue>>, nums))
 
   Most Pythonistas prefer comprehensions for these because the syntax is more
-  direct: <<bold>>[x*2 for x in nums]<</bold>> vs the map version. Both are correct.
+  direct: <<bold>>[x + 1 for x in nums]<</bold>> vs the map version. Both are correct.
   Comprehensions chain better and skip the <<amber>>list<</amber>>() wrapper.
 
 # DEFAULT ARGUMENTS AND .get()
@@ -54,8 +54,8 @@
   Function defaults handle "usually this, sometimes that" without a wrapper.
   <<bold>>dict.get<</bold>>(key, default) does the same thing for dictionary lookups.
 
-      <<amber>>def<</amber>> <<teal>>total_with_tax<</teal>>(amount, rate=<<blue>>0.08<</blue>>):
-          <<amber>>return<</amber>> amount * (<<blue>>1<</blue>> + rate)
+      <<amber>>def<</amber>> <<teal>>with_discount<</teal>>(amount, pct=<<blue>>0.10<</blue>>):
+          <<amber>>return<</amber>> amount * (<<blue>>1<</blue>> - pct)
 
       d.get(<<green>>'missing'<</green>>, <<blue>>0<</blue>>)
 
@@ -73,8 +73,8 @@
   Specifiers go after a colon inside the brace. <<bold>>:.2f<</bold>> is two-decimal
   float. <<bold>>:,<</bold>> is thousand separators. They compose: <<bold>>:,.2f<</bold>>.
 
-      <<green>>f'Price: ${price:.2f}'<</green>>    <<dim>>Price: $1500.00<</dim>>
-      <<green>>f'Count: {n:,}'<</green>>            <<dim>>Count: 1,234,567<</dim>>
+      <<green>>f'Total: ${total:.2f}'<</green>>    <<dim>># Total: $89.50<</dim>>
+      <<green>>f'Count: {n:,}'<</green>>            <<dim>># Count: 1,234,567<</dim>>
 
   <<dim>>ML aside: comprehensions and lambdas are how you transform features in
   preprocessing pipelines without reaching for pandas or numpy. The "describe
@@ -95,7 +95,7 @@
                 {<<green>>'cost'<</green>>: <<blue>>250<</blue>>, <<green>>'status'<</green>>: <<green>>'Closed'<</green>>},
                 {<<green>>'cost'<</green>>: <<blue>>75<</blue>>,  <<green>>'status'<</green>>: <<green>>'Open'<</green>>}]
       open_costs = [o[<<green>>'cost'<</green>>] <<amber>>for<</amber>> o <<amber>>in<</amber>> orders <<amber>>if<</amber>> o[<<green>>'status'<</green>>] == <<green>>'Open'<</green>>]
-      <<amber>>print<</amber>>(<<amber>>sum<</amber>>(open_costs))    <<dim>>175<</dim>>
+      <<amber>>print<</amber>>(<<amber>>sum<</amber>>(open_costs))    <<dim>># 175<</dim>>
 
   <<dim>>Replace the for-loop-with-append-and-condition pattern with this. Same
   result, half the lines, easier to read once you've internalized the shape.<</dim>>
@@ -109,9 +109,10 @@
                 {<<green>>'name'<</green>>: <<green>>'Emily'<</green>>, <<green>>'age'<</green>>: <<blue>>22<</blue>>}]
       youngest_first = <<amber>>sorted<</amber>>(people, key=<<amber>>lambda<</amber>> p: p[<<green>>'age'<</green>>])
 
-  <<dim>>Add reverse=True to flip the order. Pass tuples in the key for tiebreakers:
-  key=lambda p: (p<</dim>><<green>>'team'<</green>><<dim>>, -p<</dim>><<green>>'score'<</green>><<dim>>) sorts by
-  team ascending then by score descending.<</dim>>
+  <<dim>>Add reverse=True to flip the order. Return a tuple from the key for<</dim>>
+  <<dim>>tiebreakers. This sorts by team ascending, then by score descending:<</dim>>
+
+      <<amber>>sorted<</amber>>(players, key=<<amber>>lambda<</amber>> p: (p[<<green>>'team'<</green>>], -p[<<green>>'score'<</green>>]))
 
 # EXAMPLE 3
 
@@ -121,12 +122,13 @@
       <<amber>>def<</amber>> <<teal>>is_open<</teal>>(order):
           <<amber>>return<</amber>> order[<<green>>'status'<</green>>] == <<green>>'Open'<</green>>
 
-      orders = [{<<green>>'cost'<</green>>: <<blue>>100<</blue>>, <<green>>'status'<</green>>: <<green>>'Open'<</green>>}, ...]
+      orders = [{<<green>>'cost'<</green>>: <<blue>>100<</blue>>, <<green>>'status'<</green>>: <<green>>'Open'<</green>>},
+                {<<green>>'cost'<</green>>: <<blue>>40<</blue>>, <<green>>'status'<</green>>: <<green>>'Closed'<</green>>}]
       open_jobs = [o <<amber>>for<</amber>> o <<amber>>in<</amber>> orders <<amber>>if<</amber>> <<teal>>is_open<</teal>>(o)]
 
-  <<dim>>At Experienced tier the function moves onto the entity itself:
+  <<dim>>At Experienced tier the function moves onto the entity itself:<</dim>>
 
-  <</dim>>      <<amber>>class<</amber>> <<teal>>WorkOrder<</teal>>:
+      <<amber>>class<</amber>> <<teal>>Job<</teal>>:
           <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, cost, status): ...
           <<amber>>def<</amber>> <<teal>>is_open<</teal>>(self): <<amber>>return<</amber>> self.status == <<green>>'Open'<</green>>
 

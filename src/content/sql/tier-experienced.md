@@ -47,7 +47,7 @@
   <<amber>>COALESCE<</amber>>(a, b, c) returns the first non-NULL argument. Use it to
   swap missing values for a sensible default at display time.
 
-      <<amber>>COALESCE<</amber>>(phone, <<green>>'N/A'<</green>>) <<amber>>AS<</amber>> phone_display
+      <<amber>>COALESCE<</amber>>(phone, <<green>>'no phone on file'<</green>>) <<amber>>AS<</amber>> contact
 
   <<amber>>UNION<</amber>> stacks two result sets vertically. They must have the same
   number of columns and compatible types. <<amber>>UNION<</amber>> dedupes,
@@ -65,43 +65,45 @@
 
 # EXAMPLE 1
 
-  Rank rows globally by a metric. The whole table is one window.
+  Rank customers by how many vehicles they own. The whole result is one window,
+  and the window can order by an aggregate.
 
-      <<amber>>SELECT<</amber>> id, total_cost,
-             <<purple>>RANK<</purple>>() <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> total_cost <<amber>>DESC<</amber>>) <<amber>>AS<</amber>> rnk
-      <<amber>>FROM<</amber>> work_orders;
+      <<amber>>SELECT<</amber>> customer_id, <<amber>>COUNT<</amber>>(*) <<amber>>AS<</amber>> cars,
+             <<purple>>RANK<</purple>>() <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> <<amber>>COUNT<</amber>>(*) <<amber>>DESC<</amber>>) <<amber>>AS<</amber>> rnk
+      <<amber>>FROM<</amber>> vehicles
+      <<amber>>GROUP BY<</amber>> customer_id;
 
-  <<dim>>rnk = 1 for the most expensive job. Ties get the same rank and the next<</dim>>
-  <<dim>>number is skipped. ROW_NUMBER would force-break ties; DENSE_RANK would not<</dim>>
-  <<dim>>skip.<</dim>>
+  <<dim>>Customers 1, 2 and 3 own two cars each and all get rnk 1. The next<</dim>>
+  <<dim>>customer gets 4, because RANK skips past the tie. DENSE_RANK would give 2.<</dim>>
+  <<dim>>ROW_NUMBER would hand out 1, 2, 3 to the tied rows in no guaranteed order.<</dim>>
 
 # EXAMPLE 2
 
-  Window inside a partition. Rank within each status independently so you can
-  ask "biggest open job, biggest completed job" in one query.
+  Window inside a partition. Rank within each make independently so you can
+  ask "newest Nissan, newest Toyota" in one query.
 
-      <<amber>>SELECT<</amber>> id, status, total_cost,
+      <<amber>>SELECT<</amber>> id, make, year,
              <<purple>>RANK<</purple>>() <<amber>>OVER<</amber>> (
-                 <<amber>>PARTITION BY<</amber>> status
-                 <<amber>>ORDER BY<</amber>> total_cost <<amber>>DESC<</amber>>
-             ) <<amber>>AS<</amber>> within_status_rank
-      <<amber>>FROM<</amber>> work_orders;
+                 <<amber>>PARTITION BY<</amber>> make
+                 <<amber>>ORDER BY<</amber>> year <<amber>>DESC<</amber>>
+             ) <<amber>>AS<</amber>> newest_in_make
+      <<amber>>FROM<</amber>> vehicles;
 
-  <<dim>>Same rank function, different window. Each status is its own<</dim>>
+  <<dim>>Same rank function, different window. Each make is its own<</dim>>
   <<dim>>leaderboard.<</dim>>
 
 # EXAMPLE 3
 
   Subquery in the FROM clause, previewing CTEs. Right now you nest:
 
-      <<amber>>SELECT<</amber>> mechanic_id, revenue
+      <<amber>>SELECT<</amber>> status, revenue
       <<amber>>FROM<</amber>> (
-          <<amber>>SELECT<</amber>> mechanic_id, <<amber>>SUM<</amber>>(total_cost) <<amber>>AS<</amber>> revenue
-          <<amber>>FROM<</amber>> work_orders <<amber>>GROUP BY<</amber>> mechanic_id
-      ) <<amber>>AS<</amber>> rev
-      <<amber>>WHERE<</amber>> revenue > <<blue>>5000<</blue>>;
+          <<amber>>SELECT<</amber>> status, <<amber>>SUM<</amber>>(total_cost) <<amber>>AS<</amber>> revenue
+          <<amber>>FROM<</amber>> work_orders <<amber>>GROUP BY<</amber>> status
+      ) <<amber>>AS<</amber>> by_status
+      <<amber>>WHERE<</amber>> revenue > <<blue>>10000<</blue>>;
 
-  <<dim>>At Master tier you'll write the same logic with WITH rev AS (...). It<</dim>>
+  <<dim>>At Master tier you'll write the same logic with WITH by_status AS (...). It<</dim>>
   <<dim>>reads top-down instead of inside-out and lets you reference the same<</dim>>
   <<dim>>subquery multiple times. See <</dim>><<qid:sql_mas_02>><<dim>>.<</dim>>
 

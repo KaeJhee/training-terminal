@@ -9,16 +9,15 @@
   <<bold>>__init__<</bold>> method runs at construction time. <<bold>>self<</bold>> is the
   current instance, passed implicitly when you call a method on an object.
 
-      <<amber>>class<</amber>> <<teal>>WorkOrder<</teal>>:
-          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, id, cost, status):
-              self.id = id
-              self.cost = cost
-              self.status = status
-          <<amber>>def<</amber>> <<teal>>is_open<</teal>>(self):
-              <<amber>>return<</amber>> self.status == <<green>>'Open'<</green>>
+      <<amber>>class<</amber>> <<teal>>Bay<</teal>>:
+          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, number, occupied):
+              self.number = number
+              self.occupied = occupied
+          <<amber>>def<</amber>> <<teal>>is_free<</teal>>(self):
+              <<amber>>return<</amber>> <<amber>>not<</amber>> self.occupied
 
-  Construct with <<bold>>WorkOrder(1, 100, 'Open')<</bold>>. Call methods with
-  <<bold>>order.is_open()<</bold>>. Attributes are accessed with dot notation.
+  Construct with <<bold>>Bay(2, False)<</bold>>. Call methods with
+  <<bold>>bay.is_free()<</bold>>. Attributes are accessed with dot notation.
 
 # INHERITANCE
 
@@ -26,13 +25,13 @@
   new methods or override existing ones. <<bold>>super()<</bold>> calls the parent's
   version when you need to extend rather than replace.
 
-      <<amber>>class<</amber>> <<teal>>SportsCar<</teal>>(<<teal>>Vehicle<</teal>>):
-          <<amber>>def<</amber>> <<teal>>is_fast<</teal>>(self):
+      <<amber>>class<</amber>> <<teal>>Truck<</teal>>(<<teal>>Vehicle<</teal>>):
+          <<amber>>def<</amber>> <<teal>>can_tow<</teal>>(self):
               <<amber>>return<</amber>> <<amber>>True<</amber>>
 
   <<dim>>Inheritance is one of three ways to share code (composition and
   duck-typing are the others). Use it when the relationship is genuinely
-  "is-a." A SportsCar is-a Vehicle. A Customer is not-a Address.<</dim>>
+  "is-a." A Truck is-a Vehicle. A Customer is not-a Address.<</dim>>
 
 # DUNDER METHODS
 
@@ -41,7 +40,7 @@
   <<amber>>repr<</amber>>(obj). <<bold>>__eq__<</bold>> controls <<bold>>==<</bold>>. There are dozens.
 
       <<amber>>def<</amber>> <<teal>>__str__<</teal>>(self):
-          <<amber>>return<</amber>> <<green>>f'Mechanic: {self.name}'<</green>>
+          <<amber>>return<</amber>> <<green>>f'Bay {self.number}'<</green>>
 
 # DECORATORS ON METHODS
 
@@ -49,8 +48,8 @@
   uses <<bold>>obj.tax<</bold>> not <<bold>>obj.tax()<</bold>>.
 
       <<purple>>@property<</purple>>
-      <<amber>>def<</amber>> <<teal>>tax<</teal>>(self):
-          <<amber>>return<</amber>> self.cost * <<blue>>0.08<</blue>>
+      <<amber>>def<</amber>> <<teal>>is_expensive<</teal>>(self):
+          <<amber>>return<</amber>> self.cost > <<blue>>1000<</blue>>
 
   <<purple>>@staticmethod<</purple>> removes the implicit <<bold>>self<</bold>>. Use it for
   utility functions that logically belong on the class but don't need
@@ -75,8 +74,8 @@
   dict-like with counts.
 
       <<amber>>from<</amber>> collections <<amber>>import<</amber>> <<teal>>Counter<</teal>>
-      <<teal>>Counter<</teal>>([<<green>>'red'<</green>>, <<green>>'blue'<</green>>, <<green>>'red'<</green>>])
-      <<dim>>Counter({'red': 2, 'blue': 1})<</dim>>
+      <<teal>>Counter<</teal>>([<<green>>'jdm'<</green>>, <<green>>'euro'<</green>>, <<green>>'jdm'<</green>>])
+      <<dim>># Counter({'jdm': 2, 'euro': 1})<</dim>>
 
   <<bold>>defaultdict(int)<</bold>> is a dict that creates default values on missing
   keys, replacing the <<bold>>if k not in d: d[k] = 0<</bold>> dance. Pass any
@@ -101,19 +100,19 @@
   A class that combines <<bold>>__init__<</bold>>, a regular method, and a
   <<purple>>@property<</purple>>. This is the canonical "domain object" shape.
 
-      <<amber>>class<</amber>> <<teal>>Order<</teal>>:
-          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, cost, status):
-              self.cost = cost
-              self.status = status
+      <<amber>>class<</amber>> <<teal>>Part<</teal>>:
+          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, price, qty):
+              self.price = price
+              self.qty = qty
           <<purple>>@property<</purple>>
-          <<amber>>def<</amber>> <<teal>>tax<</teal>>(self):
-              <<amber>>return<</amber>> self.cost * <<blue>>0.08<</blue>>
-          <<amber>>def<</amber>> <<teal>>is_open<</teal>>(self):
-              <<amber>>return<</amber>> self.status == <<green>>'Open'<</green>>
+          <<amber>>def<</amber>> <<teal>>subtotal<</teal>>(self):
+              <<amber>>return<</amber>> self.price * self.qty
+          <<amber>>def<</amber>> <<teal>>in_stock<</teal>>(self):
+              <<amber>>return<</amber>> self.qty > <<blue>>0<</blue>>
 
-      o = <<teal>>Order<</teal>>(<<blue>>100<</blue>>, <<green>>'Open'<</green>>)
-      <<amber>>print<</amber>>(o.tax)         <<dim>>8.0    (no parens, it's a property)<</dim>>
-      <<amber>>print<</amber>>(o.is_open())   <<dim>>True   (parens, it's a method)<</dim>>
+      p = <<teal>>Part<</teal>>(<<blue>>25<</blue>>, <<blue>>4<</blue>>)
+      <<amber>>print<</amber>>(p.subtotal)      <<dim>># 100   (no parens, it's a property)<</dim>>
+      <<amber>>print<</amber>>(p.in_stock())    <<dim>># True  (parens, it's a method)<</dim>>
 
 # EXAMPLE 2
 
@@ -123,8 +122,8 @@
       <<amber>>from<</amber>> collections <<amber>>import<</amber>> <<teal>>Counter<</teal>>
       tags = [<<green>>'open'<</green>>, <<green>>'open'<</green>>, <<green>>'closed'<</green>>, <<green>>'open'<</green>>, <<green>>'wip'<</green>>]
       counts = <<teal>>Counter<</teal>>(tags)
-      <<amber>>print<</amber>>(counts)               <<dim>>Counter({'open': 3, 'closed': 1, 'wip': 1})<</dim>>
-      <<amber>>print<</amber>>(counts.most_common(<<blue>>2<</blue>>))  <<dim>>[('open', 3), ('closed', 1)]<</dim>>
+      <<amber>>print<</amber>>(counts)               <<dim>># Counter({'open': 3, 'closed': 1, 'wip': 1})<</dim>>
+      <<amber>>print<</amber>>(counts.most_common(<<blue>>2<</blue>>))  <<dim>># [('open', 3), ('closed', 1)]<</dim>>
 
   <<dim>>Counter is the data structure that powers most "frequency analysis"
   tasks: word counts, label distributions, bag-of-words features.<</dim>>
@@ -140,9 +139,9 @@
           <<amber>>return<</amber>> result
 
   <<dim>>At Master tier you'll use <</dim>><<amber>>yield<</amber>><<dim>> to produce values
-  lazily, one at a time:
+  lazily, one at a time:<</dim>>
 
-  <</dim>>      <<amber>>def<</amber>> <<teal>>squares<</teal>>(n):
+      <<amber>>def<</amber>> <<teal>>squares<</teal>>(n):
           <<amber>>for<</amber>> i <<amber>>in<</amber>> <<amber>>range<</amber>>(<<blue>>1<</blue>>, n + <<blue>>1<</blue>>):
               <<amber>>yield<</amber>> i * i
 

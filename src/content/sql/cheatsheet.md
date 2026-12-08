@@ -9,7 +9,7 @@
   schema changes.
 
       <<amber>>SELECT<</amber>> name, phone <<amber>>FROM<</amber>> customers;
-      <<amber>>SELECT<</amber>> <<amber>>DISTINCT<</amber>> make <<amber>>FROM<</amber>> vehicles;
+      <<amber>>SELECT<</amber>> <<amber>>DISTINCT<</amber>> specialty <<amber>>FROM<</amber>> mechanics;
 
   <<dim>>Aliases rename a column or expression in the result. See <<qid:sql_am_10>>.<</dim>>
 
@@ -20,9 +20,9 @@
   Predicates filter rows before any aggregation or grouping happens. Combine
   with <<amber>>AND<</amber>> / <<amber>>OR<</amber>>. Strings go in single quotes.
 
-      <<amber>>WHERE<</amber>> make = <<green>>'Nissan'<</green>> <<amber>>AND<</amber>> year <<amber>>BETWEEN<</amber>> <<blue>>1990<</blue>> <<amber>>AND<</amber>> <<blue>>1999<</blue>>
-      <<amber>>WHERE<</amber>> status <<amber>>IN<</amber>> (<<green>>'Open'<</green>>, <<green>>'In Progress'<</green>>)
-      <<amber>>WHERE<</amber>> name <<amber>>LIKE<</amber>> <<green>>'K%'<</green>>
+      <<amber>>WHERE<</amber>> make = <<green>>'Toyota'<</green>> <<amber>>AND<</amber>> year <<amber>>BETWEEN<</amber>> <<blue>>1980<</blue>> <<amber>>AND<</amber>> <<blue>>1989<</blue>>
+      <<amber>>WHERE<</amber>> specialty <<amber>>IN<</amber>> (<<green>>'Brakes'<</green>>, <<green>>'Electrical'<</green>>)
+      <<amber>>WHERE<</amber>> model <<amber>>LIKE<</amber>> <<green>>'%GT%'<</green>>      <<dim>>-- ignores ASCII case in SQLite<</dim>>
 
   <<red>>NULL is not equal to anything<</red>>, not even itself. Use <<amber>>IS NULL<</amber>>
   and <<amber>>IS NOT NULL<</amber>>, never <<amber>>= NULL<</amber>>.
@@ -33,12 +33,20 @@
   produce one row. With <<amber>>GROUP BY<</amber>> you get one row per group.
 
       <<amber>>SELECT<</amber>> <<amber>>COUNT<</amber>>(*), <<amber>>AVG<</amber>>(total_cost), <<amber>>SUM<</amber>>(total_cost) <<amber>>FROM<</amber>> work_orders;
-      <<amber>>SELECT<</amber>> status, <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> work_orders <<amber>>GROUP BY<</amber>> status;
+      <<amber>>SELECT<</amber>> mechanic_id, <<amber>>AVG<</amber>>(total_cost) <<amber>>FROM<</amber>> work_orders <<amber>>GROUP BY<</amber>> mechanic_id;
 
   <<amber>>HAVING<</amber>> filters groups after aggregation. <<amber>>WHERE<</amber>> filters rows
-  before. Use the right one or you will count things twice.
+  before. A plain column in HAVING is a bug: SQLite reads it from one arbitrary
+  row of the group.
 
       <<amber>>GROUP BY<</amber>> customer_id <<amber>>HAVING<</amber>> <<amber>>COUNT<</amber>>(*) >= <<blue>>2<</blue>>
+
+  <<amber>>FILTER<</amber>> (<<amber>>WHERE<</amber>> ...) restricts one aggregate without touching the others.
+  It does the same job as the SUM(CASE ...) pivot trick, more readably.
+
+      <<amber>>SELECT<</amber>> <<amber>>COUNT<</amber>>(*) <<amber>>FILTER<</amber>> (<<amber>>WHERE<</amber>> year < <<blue>>2000<</blue>>) <<amber>>AS<</amber>> classics,
+             <<amber>>COUNT<</amber>>(*) <<amber>>FILTER<</amber>> (<<amber>>WHERE<</amber>> year >= <<blue>>2000<</blue>>) <<amber>>AS<</amber>> modern
+      <<amber>>FROM<</amber>> vehicles;
 
 # JOINS
 
@@ -46,9 +54,9 @@
   join keeps only matched rows. <<amber>>LEFT JOIN<</amber>> keeps every row from the left
   table even when the right has no match.
 
-      <<amber>>SELECT<</amber>> c.name, v.make
-      <<amber>>FROM<</amber>> customers c
-      <<amber>>JOIN<</amber>> vehicles v <<amber>>ON<</amber>> v.customer_id = c.id;
+      <<amber>>SELECT<</amber>> v.model, w.total_cost
+      <<amber>>FROM<</amber>> vehicles v
+      <<amber>>JOIN<</amber>> work_orders w <<amber>>ON<</amber>> w.vehicle_id = v.id;
 
   <<dim>>Three tables chain the same way. See <<qid:sql_int_09>>.<</dim>>
 
@@ -57,7 +65,7 @@
   <<amber>>CASE<</amber>> is SQL's if/else. Use it to bucket continuous values, or to count
   conditional matches inside an aggregate (the pivot trick).
 
-      <<amber>>CASE<</amber>> <<amber>>WHEN<</amber>> total_cost >= <<blue>>2000<</blue>> <<amber>>THEN<</amber>> <<green>>'High'<</green>> <<amber>>ELSE<</amber>> <<green>>'Low'<</green>> <<amber>>END<</amber>>
+      <<amber>>CASE<</amber>> <<amber>>WHEN<</amber>> year < <<blue>>2000<</blue>> <<amber>>THEN<</amber>> <<green>>'classic'<</green>> <<amber>>ELSE<</amber>> <<green>>'modern'<</green>> <<amber>>END<</amber>>
 
 # WINDOW FUNCTIONS
 
@@ -68,6 +76,10 @@
       <<purple>>ROW_NUMBER<</purple>>() <<amber>>OVER<</amber>> (<<amber>>PARTITION BY<</amber>> status <<amber>>ORDER BY<</amber>> total_cost <<amber>>DESC<</amber>>)
       <<purple>>SUM<</purple>>(total_cost) <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> id) <<amber>>AS<</amber>> running_total
 
+  With ORDER BY, the default frame is RANGE ... CURRENT ROW, which includes
+  rows that tie with the current one. Write <<amber>>ROWS BETWEEN UNBOUNDED PRECEDING
+  AND CURRENT ROW<</amber>> when you want strictly one row at a time.
+
 # CTEs AND SUBQUERIES
 
   A common table expression is a named query you can reuse downstream. Easier
@@ -77,7 +89,7 @@
           <<amber>>SELECT<</amber>> mechanic_id, <<amber>>SUM<</amber>>(total_cost) <<amber>>AS<</amber>> revenue
           <<amber>>FROM<</amber>> work_orders <<amber>>GROUP BY<</amber>> mechanic_id
       )
-      <<amber>>SELECT<</amber>> * <<amber>>FROM<</amber>> rev <<amber>>WHERE<</amber>> revenue > <<blue>>5000<</blue>>;
+      <<amber>>SELECT<</amber>> * <<amber>>FROM<</amber>> rev <<amber>>WHERE<</amber>> revenue > <<blue>>9000<</blue>>;
 
   <<purple>>WITH RECURSIVE<</purple>> generates sequences or walks hierarchies. The base
   case unions to itself with a guard.
@@ -85,9 +97,34 @@
 # QUALITY-OF-LIFE
 
   <<amber>>COALESCE<</amber>>(col, <<green>>'fallback'<</green>>) replaces NULLs. <<amber>>ROUND<</amber>>(x, <<blue>>2<</blue>>)
-  trims float noise. <<amber>>LOWER<</amber>>/<<amber>>UPPER<</amber>> normalize case before LIKE
-  comparisons. <<amber>>ORDER BY<</amber>> x <<amber>>DESC<</amber>> <<amber>>LIMIT<</amber>> <<blue>>N<</blue>> is the standard
-  top-N pattern.
+  trims float noise. <<amber>>LOWER<</amber>>/<<amber>>UPPER<</amber>> normalize case for <<bold>>=<</bold>> comparisons;
+  SQLite's LIKE already ignores ASCII case, though other databases' LIKE may
+  not. <<amber>>ORDER BY<</amber>> x <<amber>>DESC<</amber>> <<amber>>LIMIT<</amber>> <<blue>>N<</blue>> is the standard top-N pattern.
+
+# WRITING DATA
+
+  <<amber>>RETURNING<</amber>> hands back the rows an INSERT, UPDATE or DELETE touched, so you
+  don't need a second SELECT. An <<bold>>UPSERT<</bold>> (<<amber>>ON CONFLICT<</amber>> ... <<amber>>DO UPDATE<</amber>>)
+  updates the existing row instead of failing on a duplicate key.
+
+      <<amber>>UPDATE<</amber>> work_orders <<amber>>SET<</amber>> status = <<green>>'Completed'<</green>>
+      <<amber>>WHERE<</amber>> id = <<blue>>1<</blue>> <<amber>>RETURNING<</amber>> id, status;
+
+      <<amber>>INSERT INTO<</amber>> mechanics (id, name, specialty)
+      <<amber>>VALUES<</amber>> (<<blue>>4<</blue>>, <<green>>'Grace Park'<</green>>, <<green>>'Brakes and ABS'<</green>>)
+      <<amber>>ON CONFLICT<</amber>>(id) <<amber>>DO UPDATE SET<</amber>> specialty = excluded.specialty;
+
+  <<amber>>CREATE TABLE<</amber>> ... <<amber>>STRICT<</amber>> turns off type affinity for that table, so
+  inserting <<green>>'abc'<</green>> into an INTEGER column is an error instead of a quiet
+  conversion. Every write here runs on a fresh copy of the database, so you
+  can experiment freely.
+
+# JSON
+
+  SQLite stores JSON as text and reads it with <<bold>>-><</bold>> (returns JSON) and
+  <<bold>>->><</bold>> (returns a plain SQL value).
+
+      <<amber>>SELECT<</amber>> <<green>>'{"make": "Nissan", "hp": 276}'<</green>> ->> <<green>>'$.hp'<</green>>;
 
 # TAG REFERENCE
 

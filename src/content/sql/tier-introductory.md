@@ -13,20 +13,27 @@
   <<amber>>FROM<</amber>> names the table. <<amber>>WHERE<</amber>> filters which rows survive.
   <<amber>>ORDER BY<</amber>> sorts the result.
 
-  Every clause is optional except <<amber>>SELECT<</amber>> and <<amber>>FROM<</amber>>. The order
-  you write them is fixed: SELECT, FROM, WHERE, ORDER BY. The order the database
-  evaluates them is different (FROM first, SELECT last) but that only matters
-  later.
+  Every query you write here starts with <<amber>>SELECT<</amber>> and names a table with
+  <<amber>>FROM<</amber>>. (SQLite will run <<amber>>SELECT<</amber>> <<blue>>1<</blue>> + <<blue>>1<</blue>> with no FROM at all,
+  which is handy as a calculator, but every graded question reads a table.) The
+  order you write the clauses is fixed: SELECT, FROM, WHERE, ORDER BY. The order
+  the database evaluates them is different (FROM first, SELECT last) but that
+  only matters later.
 
 # COMPARISONS AND TYPES
 
-  Strings need single quotes. Numbers don't. Booleans live in <<blue>>1<</blue>>/<<blue>>0<</blue>>
-  in this dialect. Type mismatches won't error in SQLite, they'll just return
-  zero rows, which is the most confusing failure mode in the language.
+  Strings need single quotes. Numbers don't. There is no separate boolean type:
+  a comparison evaluates to <<blue>>1<</blue>> (true) or <<blue>>0<</blue>> (false).
 
-      <<amber>>WHERE<</amber>> make = <<green>>'Nissan'<</green>>      <<dim>>string<</dim>>
-      <<amber>>WHERE<</amber>> year = <<blue>>2020<</blue>>          <<dim>>integer<</dim>>
-      <<amber>>WHERE<</amber>> active = <<blue>>1<</blue>>           <<dim>>boolean as int<</dim>>
+      <<amber>>WHERE<</amber>> model = <<green>>'NSX'<</green>>           <<dim>>-- string<</dim>>
+      <<amber>>WHERE<</amber>> year = <<blue>>1998<</blue>>            <<dim>>-- integer<</dim>>
+      <<amber>>WHERE<</amber>> total_cost = <<blue>>850.0<</blue>>     <<dim>>-- real (floating point)<</dim>>
+
+  SQLite rarely raises an error on a type mismatch. Each column has a type
+  affinity, so <<bold>>year = '1998'<</bold>> still matches: the string is converted to the
+  INTEGER column's type before comparing. A value that can't convert simply
+  doesn't match, so <<bold>>year = 'ninety-eight'<</bold>> silently returns zero rows. That
+  silent empty result is the confusing failure mode to watch for.
 
 # COUNTING AND DISTINCT
 
@@ -60,8 +67,9 @@
       <<amber>>FROM<</amber>> customers
       <<amber>>WHERE<</amber>> name = <<green>>'Riley Evans'<</green>>;
 
-  <<dim>>Strings are case-sensitive in most dialects. SQLite is loosely typed but<</dim>>
-  <<dim>>case-sensitive on equality by default. The fix at the next tier is LOWER().<</dim>>
+  <<dim>>= on strings is case-sensitive in SQLite: 'riley evans' would match nothing.<</dim>>
+  <<dim>>At the next tier, LIKE gives you pattern matching, and in SQLite it ignores<</dim>>
+  <<dim>>case for ASCII letters.<</dim>>
 
 # EXAMPLE 3
 

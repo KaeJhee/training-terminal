@@ -10,15 +10,15 @@
   references the name like a real table. Two reasons to prefer them over
   nested subqueries: they read top-down, and you can chain them.
 
-      <<amber>>WITH<</amber>> rev <<amber>>AS<</amber>> (
-          <<amber>>SELECT<</amber>> mechanic_id, <<amber>>SUM<</amber>>(total_cost) <<amber>>AS<</amber>> revenue
-          <<amber>>FROM<</amber>> work_orders <<amber>>GROUP BY<</amber>> mechanic_id
+      <<amber>>WITH<</amber>> owned <<amber>>AS<</amber>> (
+          <<amber>>SELECT<</amber>> customer_id, <<amber>>COUNT<</amber>>(*) <<amber>>AS<</amber>> cars
+          <<amber>>FROM<</amber>> vehicles <<amber>>GROUP BY<</amber>> customer_id
       ),
-      avg_rev <<amber>>AS<</amber>> (
-          <<amber>>SELECT<</amber>> <<amber>>AVG<</amber>>(revenue) <<amber>>AS<</amber>> avg_rev <<amber>>FROM<</amber>> rev
+      avg_owned <<amber>>AS<</amber>> (
+          <<amber>>SELECT<</amber>> <<amber>>AVG<</amber>>(cars) <<amber>>AS<</amber>> avg_cars <<amber>>FROM<</amber>> owned
       )
-      <<amber>>SELECT<</amber>> rev.mechanic_id, rev.revenue, avg_rev.avg_rev
-      <<amber>>FROM<</amber>> rev, avg_rev;
+      <<amber>>SELECT<</amber>> owned.customer_id, owned.cars, avg_owned.avg_cars
+      <<amber>>FROM<</amber>> owned, avg_owned;
 
   <<dim>>Same answer as a nested subquery, but each step has a name and a single<</dim>>
   <<dim>>responsibility. Treat each CTE like a Python function.<</dim>>
@@ -29,12 +29,12 @@
   recursive case joined by <<amber>>UNION ALL<</amber>>. The classic uses are generating
   number sequences and walking parent-child hierarchies.
 
-      <<purple>>WITH RECURSIVE<</purple>> cnt(n) <<amber>>AS<</amber>> (
-          <<amber>>SELECT<</amber>> <<blue>>1<</blue>>
+      <<purple>>WITH RECURSIVE<</purple>> evens(n) <<amber>>AS<</amber>> (
+          <<amber>>SELECT<</amber>> <<blue>>2<</blue>>
           <<amber>>UNION ALL<</amber>>
-          <<amber>>SELECT<</amber>> n + <<blue>>1<</blue>> <<amber>>FROM<</amber>> cnt <<amber>>WHERE<</amber>> n < <<blue>>5<</blue>>
+          <<amber>>SELECT<</amber>> n + <<blue>>2<</blue>> <<amber>>FROM<</amber>> evens <<amber>>WHERE<</amber>> n < <<blue>>10<</blue>>
       )
-      <<amber>>SELECT<</amber>> n <<amber>>FROM<</amber>> cnt;
+      <<amber>>SELECT<</amber>> n <<amber>>FROM<</amber>> evens;
 
   <<red>>Always include a stop condition<</red>> in the <<amber>>WHERE<</amber>> clause of the
   recursive arm or the database will spin until you cancel it.
@@ -45,11 +45,12 @@
   other rows in the same table: pairs with the same key, transitive
   relationships, "find duplicates."
 
-      <<amber>>FROM<</amber>> mechanics a <<amber>>JOIN<</amber>> mechanics b
-      <<amber>>ON<</amber>> a.specialty = b.specialty <<amber>>AND<</amber>> a.id < b.id
+      <<amber>>FROM<</amber>> customers a <<amber>>JOIN<</amber>> customers b
+      <<amber>>ON<</amber>> substr(a.phone, <<blue>>1<</blue>>, <<blue>>3<</blue>>) = substr(b.phone, <<blue>>1<</blue>>, <<blue>>3<</blue>>) <<amber>>AND<</amber>> a.id < b.id
 
-  <<dim>>The id < id constraint dedupes pairs (a,b) and (b,a) so you don't get<</dim>>
-  <<dim>>every match twice.<</dim>>
+  <<dim>>Customers who share an area code. The a.id < b.id constraint dedupes<</dim>>
+  <<dim>>pairs (a,b) and (b,a) and drops self-pairs, so you don't get every match<</dim>>
+  <<dim>>twice.<</dim>>
 
 # CORRELATED SUBQUERIES
 
@@ -57,8 +58,8 @@
   per outer row. Use sparingly because the cost is per-row.
 
       <<amber>>SELECT<</amber>> id, name,
-             (<<amber>>SELECT<</amber>> <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> vehicles <<amber>>WHERE<</amber>> customer_id = customers.id) <<amber>>AS<</amber>> vc
-      <<amber>>FROM<</amber>> customers;
+             (<<amber>>SELECT<</amber>> <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> work_orders <<amber>>WHERE<</amber>> mechanic_id = mechanics.id) <<amber>>AS<</amber>> jobs
+      <<amber>>FROM<</amber>> mechanics;
 
   Often equivalent to a <<amber>>LEFT JOIN<</amber>> + <<amber>>GROUP BY<</amber>>. The join form
   is usually faster on real data.
@@ -66,15 +67,23 @@
 # WINDOWS WITH AGGREGATE FUNCTIONS
 
   Aggregates inside <<amber>>OVER<</amber>> become running calculations. With
-  <<amber>>ORDER BY<</amber>> inside the window, the frame defaults to "all rows up to
-  this one" — that's the cumulative pattern.
+  <<amber>>ORDER BY<</amber>> inside the window, the default frame is
+  <<bold>>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW<</bold>>: every row up to this
+  one <<bold>>plus any later rows that tie with it<</bold>> on the ORDER BY value (its peers).
+  That's the cumulative pattern.
 
-      <<amber>>SELECT<</amber>> id, total_cost,
-             <<amber>>SUM<</amber>>(total_cost) <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> id) <<amber>>AS<</amber>> running_total
+      <<amber>>SELECT<</amber>> id, make, year,
+             <<amber>>COUNT<</amber>>(*) <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> make) <<amber>>AS<</amber>> cars_so_far
+      <<amber>>FROM<</amber>> vehicles;
+
+  The three Nissans tie on make, so all three show the same cars_so_far, which
+  counts all of them at once. Ordering by a unique column (like id) means no
+  peers, so the total grows one row at a time. To force row-by-row even with
+  ties, spell the frame out: <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> make <<amber>>ROWS BETWEEN
+  UNBOUNDED PRECEDING AND CURRENT ROW<</amber>>).
 
   Empty <<amber>>OVER<</amber>> () is the whole table. That gives you "this row's share
-  of the total" in one expression: total_cost * 100.0 / <<amber>>SUM<</amber>>(total_cost)
-  <<amber>>OVER<</amber>> ().
+  of the total" in one expression: x * 100.0 / <<amber>>SUM<</amber>>(x) <<amber>>OVER<</amber>> ().
 
 # THE PIVOT TRICK
 
@@ -119,10 +128,10 @@
   Self-join to find pairs sharing an attribute. Useful when you want to
   enumerate co-occurrences.
 
-      <<amber>>SELECT<</amber>> a.name <<amber>>AS<</amber>> mech_a, b.name <<amber>>AS<</amber>> mech_b, a.specialty
-      <<amber>>FROM<</amber>> mechanics a
-      <<amber>>JOIN<</amber>> mechanics b
-        <<amber>>ON<</amber>> a.specialty = b.specialty
+      <<amber>>SELECT<</amber>> a.model <<amber>>AS<</amber>> car_a, b.model <<amber>>AS<</amber>> car_b, a.make
+      <<amber>>FROM<</amber>> vehicles a
+      <<amber>>JOIN<</amber>> vehicles b
+        <<amber>>ON<</amber>> a.make = b.make
        <<amber>>AND<</amber>> a.id < b.id;
 
   <<dim>>Two rows of the same table aliased a and b. The id < id rule keeps each<</dim>>
