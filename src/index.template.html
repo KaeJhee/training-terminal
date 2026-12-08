@@ -13,7 +13,17 @@
 <meta name="twitter:title" content="Ghost Training Terminal">
 <meta name="twitter:description" content="Practice SQL, Python, JavaScript, and Rust in the browser. 200 graded questions.">
 <meta name="twitter:image" content="https://kaejhee.github.io/training-terminal/og.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- CSP. build.py fills the two {{…}} tokens: the sha256 of each
+     inline script element (so script-src needs no unsafe-inline) and the
+     PYODIDE_VERSION constant (so the jsDelivr allowance is pinned to one
+     Pyodide release path). Kept on purpose:
+       'unsafe-eval'       the JavaScript grader runs learner code with eval
+                           inside a blob: Worker, and blob workers inherit
+                           this policy.
+       'wasm-unsafe-eval'  sql.js / Pyodide compile WebAssembly; needed in
+                           browsers that apply the page policy to workers.
+       style 'unsafe-inline'  inline style attributes in rendered HTML. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' {{CSP_SCRIPT_HASHES}} 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v{{PYODIDE_VERSION}}/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v{{PYODIDE_VERSION}}/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -140,6 +150,9 @@
   .ticker-item.up   .val { color: var(--green); }
   .ticker-item.down .val { color: var(--red); }
   .ticker-item.event .val { color: var(--amber); }
+  /* Let readers stop the tape: pause while hovered or focused. */
+  .ticker:hover .ticker-track,
+  .ticker:focus-within .ticker-track { animation-play-state: paused; }
   @keyframes ticker-scroll {
     0%   { transform: translate3d(0, 0, 0); }
     100% { transform: translate3d(-50%, 0, 0); }
@@ -377,6 +390,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .rail-tab:hover { color: var(--amber); }
+  .rail-tab:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; color: var(--amber); }
   .rail-tab.active {
     color: var(--amber);
     border-bottom-color: var(--amber);
@@ -490,6 +504,8 @@
   .action-btn:active:not(:disabled) {
     background: rgba(232, 160, 32, 0.12);
   }
+  /* `outline: none` above hides the default ring; restore one for keyboard users. */
+  .action-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
   .action-btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
@@ -603,7 +619,8 @@
   </header>
 
   <!-- TICKER -->
-  <div class="ticker">
+  <!-- Decorative duplicate of the rail data; hidden from screen readers. -->
+  <div class="ticker" aria-hidden="true">
     <div class="ticker-track" id="ticker-track"></div>
   </div>
 
@@ -682,20 +699,16 @@
       <button type="button" class="start-btn" data-track="rust">Start Rust</button>
     </div>
     <div id="track-tools" hidden>
-    <button type="button" class="action-btn run" id="btn-run" disabled
-            onmousedown="event.preventDefault()">
+    <button type="button" class="action-btn run" id="btn-run" disabled>
       ▶ RUN<span class="kbd">Ctrl+Enter</span>
     </button>
-    <button type="button" class="action-btn submit" id="btn-submit" disabled
-            onmousedown="event.preventDefault()">
+    <button type="button" class="action-btn submit" id="btn-submit" disabled>
       ✓ SUBMIT<span class="kbd">Ctrl+Shift+Enter</span>
     </button>
-    <button type="button" class="action-btn" id="btn-hint" disabled
-            onmousedown="event.preventDefault()">
+    <button type="button" class="action-btn" id="btn-hint" disabled>
       💡 HINT
     </button>
-    <button type="button" class="action-btn ref" id="btn-ref" disabled
-            onmousedown="event.preventDefault()">
+    <button type="button" class="action-btn ref" id="btn-ref" disabled>
       📖 REF
     </button>
     <span class="action-status" id="action-status">Pick a track to begin.</span>
@@ -707,7 +720,7 @@
     <span>GHOST STRATEGIES LLC</span>
     <span class="key">Educational coding tool</span>
     <span class="key" id="footer-engines">engines: booting</span>
-    <span class="key"><b>TAB</b> indent/complete · <b>↑↓</b> history · <b>^C</b> abort</span>
+    <span class="key"><b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
     <span>v4.0.5</span>
   </div>
@@ -756,14 +769,34 @@
   const PYODIDE_VERSION   = '0.29.5';
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
   const PYODIDE_JS_URL    = PYODIDE_INDEX_URL + 'pyodide.js';
-  // SRI for pyodide.js only. The wasm is fetched by Pyodide itself; CSP limits where it can connect.
+  // sha384 SRI for the files Pyodide boots from. pyodide-worker.js fetches the
+  // two scripts with these and runs them from Blob URLs (so the verified bytes
+  // are the ones that execute), and adds the rest to Pyodide's own fetches.
+  // Recompute all five when PYODIDE_VERSION changes:
+  //   openssl dgst -sha384 -binary <file> | openssl base64 -A
   const PYODIDE_JS_SRI    = 'sha384-VR47TfKeAmT7vMej7bwOVg0tHTQLLGMSIpsXtFMCZG5OpKZSIXoSLtGY//qHcxc6';
+  const PYODIDE_SRI = {
+    'pyodide.js':        PYODIDE_JS_SRI,
+    'pyodide.asm.js':    'sha384-8mBRd9rjeP9blbPmWuCum2qq484+GPVFDSaebLOh+ryUrQZz9SJ4v2dh4STKX9Jo',
+    'pyodide.asm.wasm':  'sha384-8LoW84uYNGn2avpfQNVvzVXqylKrFwJgbBNJ87g6D5Ud+8bzAJzOV38jQkOpVBq7',
+    'python_stdlib.zip': 'sha384-qFTVfVvRHvt1V/9yXR9tJ0uAKF7men+qhxh13+YPQPYWYMAq4dKaaL6N+/DIo4gR',
+    'pyodide-lock.json': 'sha384-xDHcZeNLjl7+brzrlYDRbrxe3I9kROtVuWNljcqvsUtLl47M+jg2UGQ13S7KV5Xc',
+  };
+  // Content hashes of the files the page loads by URL. build.py rewrites the
+  // object between the markers on every build; the URLs carry ?v=<hash> so a
+  // deploy never pairs a new index.html with a cached old worker or bundle.
+  const ASSET_V = /*@ASSET_V*/{"bundle":"dev","pyworker":"dev","sqlworker":"dev"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
   const PY_EVAL_TIMEOUT_MS = 5000;
+  const SQL_INIT_TIMEOUT_MS = 30_000;
+  const SQL_EVAL_TIMEOUT_MS = 4000;   // user query + expected query + 2 DB rebuilds
 
   const MAX_ACTIVITY = 10;
+  // Activity types the UI knows how to render. _normalize() drops anything else
+  // so an imported progress file cannot smuggle markup into a class attribute.
+  const ACTIVITY_TYPES = ['correct', 'incorrect', 'unlock', 'enter', 'exit', 'reset'];
 
   /* ============================================================
      RUST_ALTERNATIVES_LIBRARY (v4.0 Stage 2)
@@ -3185,18 +3218,34 @@
     return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
   }
   function esc(s) {
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[src="' + src + '"]');
-      if (existing && existing.dataset.loaded === '1') { resolve(); return; }
-      const s = existing || document.createElement('script');
-      s.src = src;
-      s.onload = () => { s.dataset.loaded = '1'; resolve(); };
-      s.onerror = () => reject(new Error('Could not load ' + src));
-      if (!existing) document.head.appendChild(s);
-    });
+  /* Terminal cell width of a code point (0, 1, or 2). A small stand-in for
+     wcwidth, used only if xterm's own table is unreachable. Covers combining
+     marks / zero-width joiners (0) and the East Asian Wide + emoji blocks (2). */
+  function wcwidthLite(cp) {
+    if (cp < 32 || (cp >= 0x7F && cp < 0xA0)) return 0;
+    if ((cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x1AB0 && cp <= 0x1AFF) ||
+        (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x20D0 && cp <= 0x20FF) ||
+        (cp >= 0xFE00 && cp <= 0xFE0F) || (cp >= 0xE0100 && cp <= 0xE01EF)) return 0;
+    if ((cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0x303E) ||
+        (cp >= 0x3041 && cp <= 0x33FF) || (cp >= 0x3400 && cp <= 0x4DBF) ||
+        (cp >= 0x4E00 && cp <= 0x9FFF) || (cp >= 0xA000 && cp <= 0xA4CF) ||
+        (cp >= 0xAC00 && cp <= 0xD7A3) || (cp >= 0xF900 && cp <= 0xFAFF) ||
+        (cp >= 0xFE30 && cp <= 0xFE4F) || (cp >= 0xFF00 && cp <= 0xFF60) ||
+        (cp >= 0xFFE0 && cp <= 0xFFE6) || (cp >= 0x1F300 && cp <= 0x1F64F) ||
+        (cp >= 0x1F900 && cp <= 0x1F9FF) || (cp >= 0x20000 && cp <= 0x3FFFD)) return 2;
+    return 1;
+  }
+  /* Unguessable per-call id (RPC nonces). */
+  function randomNonce() {
+    if (window.crypto && crypto.getRandomValues) {
+      const b = new Uint8Array(16);
+      crypto.getRandomValues(b);
+      return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
   }
   function announce(text) {
     const el = document.getElementById('sr-live');
@@ -3240,7 +3289,11 @@
       const completed = {};
       ['python', 'sql', 'javascript', 'rust'].forEach(t => {
         const v = src[t];
-        completed[t] = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+        const out = {};
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          Object.keys(v).forEach(k => { if (v[k] === true) out[k] = true; });
+        }
+        completed[t] = out;
       });
       const stats = (parsed.stats && typeof parsed.stats === 'object' && !Array.isArray(parsed.stats))
         ? parsed.stats : {};
@@ -3250,7 +3303,21 @@
         version: STATE_VERSION,
         activeTrack: active,
         completed,
-        activity: parsed.activity.filter(a => a && typeof a === 'object').slice(0, MAX_ACTIVITY),
+        // Imported JSON is untrusted: activity entries are rendered into the
+        // rail and ticker, so keep only known types, a finite numeric ts, and
+        // a short string detail. Anything else is dropped or coerced.
+        activity: parsed.activity
+          .filter(a => a && typeof a === 'object' && !Array.isArray(a) &&
+                       typeof a.type === 'string' && ACTIVITY_TYPES.includes(a.type))
+          .slice(0, MAX_ACTIVITY)
+          .map(a => {
+            const ts = Number(a.ts);
+            return {
+              ts: Number.isFinite(ts) ? ts : 0,
+              type: a.type,
+              detail: (a.detail === undefined || a.detail === null) ? '' : String(a.detail).slice(0, 200),
+            };
+          }),
         stats: {
           attempts: Number(stats.attempts) || 0,
           correct: Number(stats.correct) || 0,
@@ -3434,6 +3501,51 @@
     py_mas_10: [{ assertion:{ type:'call', call:'fib(7)', expected:13 } }],
   };
 
+  /* Grade one Python run on the page. The worker only reports what it saw
+     (stdout, the named value); expected values never enter the worker, so
+     nothing learner code does in there can turn a wrong answer into a pass. */
+  function gradePythonRun(r, a) {
+    if (!r) return { ok:false, detail:'Python worker returned nothing.' };
+    if (r.setupError !== undefined) return { ok:false, detail:'setup error: ' + r.setupError };
+    if (r.userError !== undefined) return { ok:false, detail: r.userError };
+    if (!a) return { ok:false, detail:'Question is missing an assertion.' };
+    const p = r.probe || {};
+    if (a.type === 'binding') {
+      if (p.undef) return { ok:false, detail:"Variable '" + a.name + "' was not defined." };
+      return deepEq(p.value, a.value) ? { ok:true } : {
+        ok:false,
+        detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
+               '\n   got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
+      };
+    }
+    if (a.type === 'stdout') {
+      const exp = String(a.value).trim();
+      const got = String(r.stdout || '').trim();
+      return exp === got ? { ok:true } : {
+        ok:false,
+        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
+               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+      };
+    }
+    if (a.type === 'call' || a.type === 'expression') {
+      const expr = a.call || a.expression;
+      if (p.error !== undefined) return { ok:false, detail:"error evaluating '" + expr + "': " + p.error };
+      return deepEq(p.value, a.expected) ? { ok:true } : {
+        ok:false,
+        detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
+               '\n   got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
+      };
+    }
+    return { ok:false, detail:'unknown assertion type: ' + a.type };
+  }
+  /* What the worker should read after the code runs (no expected values). */
+  function pythonProbeFor(a) {
+    if (!a) return null;
+    if (a.type === 'binding') return { name: String(a.name) };
+    if (a.type === 'call' || a.type === 'expression') return { expr: String(a.call || a.expression) };
+    return null;
+  }
+
   class PythonEngine {
     constructor() {
       this.ready = false;
@@ -3441,29 +3553,44 @@
       this.failReason = '';
       this.loading = null;
       this.worker = null;
+      this.port = null;
       this._pending = new Map();
-      this._seq = 0;
       this.requested = false;
+      // Bumped by abort()/a kill so a superseded load cannot write its result.
+      this._gen = 0;
+      // Set by the app: called when ready/failed/loading change outside a
+      // command (timeouts, Ctrl+C), so the header status does not go stale.
+      this.onchange = null;
     }
+    _changed() { try { if (this.onchange) this.onchange(); } catch (_) {} }
 
+    /* The worker gets a private MessagePort in its first message and replies
+       only on it. Python code can call js.postMessage, but that lands on
+       worker.onmessage, which the page does not read. */
     _spawn() {
       if (this.worker) return;
-      this.worker = new Worker('pyodide-worker.js');
-      this.worker.onmessage = (ev) => {
+      const worker = new Worker('pyodide-worker.js?v=' + encodeURIComponent(ASSET_V.pyworker));
+      const ch = new MessageChannel();
+      this.worker = worker;
+      this.port = ch.port1;
+      this.port.onmessage = (ev) => {
         const data = ev.data || {};
+        if (typeof data.id !== 'string') return;
         const pending = this._pending.get(data.id);
         if (!pending) return;
         clearTimeout(pending.timer);
         this._pending.delete(data.id);
         pending.resolve(data);
       };
-      this.worker.onerror = (e) => {
+      worker.onerror = (e) => {
         const detail = (e && e.message) ? e.message : 'Python worker error';
         this._failAll(detail);
       };
+      worker.postMessage({ kind: 'connect', port: ch.port2 }, [ch.port2]);
     }
 
     _kill() {
+      if (this.port) { try { this.port.close(); } catch (_) {} this.port = null; }
       if (this.worker) {
         try { this.worker.terminate(); } catch (_) {}
         this.worker = null;
@@ -3480,16 +3607,19 @@
     }
 
     _rpc(msg, timeoutMs) {
-      if (!this.worker) {
+      if (!this.worker || !this.port) {
         return Promise.resolve({ kind:'error', detail:'Python worker is not running.' });
       }
-      const id = ++this._seq;
+      // Random per-call id: a reply only counts if it echoes this exact value.
+      const id = randomNonce();
       return new Promise((resolve) => {
         const timer = setTimeout(() => {
           this._pending.delete(id);
           this._kill();
           this.ready = false;
           this.loading = null;
+          this.requested = false;
+          this._changed();
           resolve({
             kind: 'timeout',
             detail: 'Execution timed out after ' + Math.round(timeoutMs / 1000) +
@@ -3497,7 +3627,7 @@
           });
         }, timeoutMs);
         this._pending.set(id, { resolve, timer });
-        try { this.worker.postMessage(Object.assign({ id }, msg)); }
+        try { this.port.postMessage(Object.assign({}, msg, { id })); }
         catch (e) {
           clearTimeout(timer);
           this._pending.delete(id);
@@ -3506,16 +3636,25 @@
       });
     }
 
+    /** Ctrl+C. A no-op when nothing is running or loading, so an idle, loaded
+     *  runtime survives a Ctrl+C on another track. Aborting a load does NOT
+     *  mark Python failed: the next run simply starts the load again. */
     abort() {
+      if (!this._pending.size && !this.loading) return;
       const pending = [...this._pending.values()];
       this._pending.clear();
+      this._gen += 1;
       this._kill();
       this.ready = false;
+      this.failed = false;
+      this.failReason = '';
       this.loading = null;
+      this.requested = false;   // header shows idle; the next run loads again
       pending.forEach(p => {
         clearTimeout(p.timer);
         p.resolve({ kind:'aborted', detail:'Aborted.' });
       });
+      this._changed();
     }
 
     /* Start the download without marking Python as requested, so hovering
@@ -3535,33 +3674,35 @@
       if (this.loading) return this.loading;
       this.failed = false;
       this.failReason = '';
-      this.loading = (async () => {
+      const gen = this._gen;
+      const loading = (async () => {
         try {
           if (typeof Worker !== 'function') throw new Error('Web Workers are unavailable in this browser');
-          const res = await fetch(PYODIDE_JS_URL, { integrity: PYODIDE_JS_SRI, cache: 'force-cache' });
-          if (!res.ok) throw new Error('Pyodide script HTTP ' + res.status);
-          await res.arrayBuffer();
+          if (typeof MessageChannel !== 'function') throw new Error('MessageChannel is unavailable in this browser');
           this._spawn();
           const reply = await this._rpc({
             kind: 'init',
             indexURL: PYODIDE_INDEX_URL,
-            jsUrl: PYODIDE_JS_URL,
+            integrity: PYODIDE_SRI,
           }, PYODIDE_TIMEOUT_MS);
-          if (reply.kind === 'aborted') throw new Error('Python load aborted');
+          if (gen !== this._gen || reply.kind === 'aborted') return;   // Ctrl+C: not a failure
           if (reply.kind !== 'ready') throw new Error(reply.detail || 'Pyodide failed to start');
           this.ready = true;
           this.failed = false;
         } catch (e) {
+          if (gen !== this._gen) return;
           this.failed = true;
           this.ready = false;
           this.failReason = String(e.message || e);
           this._kill();
           console.warn('Pyodide init failed:', e);
         } finally {
-          this.loading = null;
+          if (this.loading === loading) this.loading = null;
+          if (gen === this._gen) this._changed();
         }
       })();
-      return this.loading;
+      this.loading = loading;
+      return loading;
     }
 
     _hiddenFor(question) {
@@ -3575,150 +3716,264 @@
                 : { ok:false, detail:'(pattern-match mode) your answer must match expected syntax closely. Hidden checks need the Python runtime.' };
     }
 
-    async evaluate(userCode, question) {
-      if (this.failed) return this._fallback(userCode, question);
-      if (!this.ready) { await this.init(); if (this.failed) return this._fallback(userCode, question); }
-      const reply = await this._rpc({
-        kind: 'evaluate',
-        userCode,
-        setup: (question && question.setup) || '',
-        assertion: question && question.assertion,
-        hidden: this._hiddenFor(question),
+    /** Make sure the runtime is up. Returns null when ready, else a result
+     *  object for the caller to return (fallback, aborted). */
+    async _ensureReady() {
+      if (this.ready) return null;
+      if (!this.failed) await this.init();
+      if (this.ready) return null;
+      if (this.failed) return { failed: true };
+      return { aborted: true };   // load was cancelled with Ctrl+C
+    }
+
+    async _run(userCode, setup, assertion) {
+      return this._rpc({
+        kind: 'run',
+        userCode: String(userCode || ''),
+        setup: String(setup || ''),
+        probe: pythonProbeFor(assertion),
       }, PY_EVAL_TIMEOUT_MS);
-      if (reply.kind === 'timeout' || reply.kind === 'aborted') {
-        return { ok:false, detail: reply.detail, aborted: reply.kind === 'aborted' };
+    }
+
+    async evaluate(userCode, question) {
+      const pre = await this._ensureReady();
+      if (pre && pre.failed) return this._fallback(userCode, question);
+      if (pre && pre.aborted) return { ok:false, aborted:true, detail:'Aborted.' };
+      const passes = [{ setup: (question && question.setup) || '', assertion: question && question.assertion }];
+      this._hiddenFor(question).forEach(h => {
+        h = h || {};
+        const setup = Object.prototype.hasOwnProperty.call(h, 'setup') ? (h.setup || '') : ((question && question.setup) || '');
+        passes.push({ setup, assertion: h.assertion, hidden: true });
+      });
+      for (const pass of passes) {
+        const reply = await this._run(userCode, pass.setup, pass.assertion);
+        if (reply.kind === 'timeout' || reply.kind === 'aborted') {
+          return { ok:false, detail: reply.detail, aborted: reply.kind === 'aborted' };
+        }
+        if (reply.kind === 'error') return { ok:false, detail: reply.detail || 'Python worker error' };
+        const g = gradePythonRun(reply.result, pass.assertion);
+        if (!g.ok) {
+          return pass.hidden
+            ? { ok:false, detail:'Passed the sample but failed a hidden check.\n   ' + (g.detail || '') }
+            : g;
+        }
       }
-      if (reply.kind === 'error') return { ok:false, detail: reply.detail || 'Python worker error' };
-      return { ok: !!reply.ok, detail: reply.detail || '' };
+      return { ok:true, detail:'' };
     }
 
     async preview(userCode, question) {
       if (this.failed) {
         return { error:'Python runtime unavailable (' + this.failReason + '). In pattern-match mode, Submit checks your answer against the expected syntax.' };
       }
-      if (!this.ready) {
-        await this.init();
-        if (this.failed) return { error:'Python runtime unavailable: ' + this.failReason };
-      }
-      const reply = await this._rpc({
-        kind: 'preview',
-        userCode,
-        setup: (question && question.setup) || '',
-        assertion: question && question.assertion,
-      }, PY_EVAL_TIMEOUT_MS);
+      const pre = await this._ensureReady();
+      if (pre && pre.aborted) return { aborted:true, error:'Aborted.' };
+      if (pre && pre.failed) return { error:'Python runtime unavailable: ' + this.failReason };
+      const a = question && question.assertion;
+      const reply = await this._run(userCode, (question && question.setup) || '', a);
       if (reply.kind === 'aborted') return { aborted:true, error:'Aborted.' };
       if (reply.kind === 'timeout') return { error: reply.detail };
       if (reply.kind === 'error') return { error: reply.detail || 'Python worker error' };
-      if (reply.error) return { error: reply.error, stdout: reply.stdout || '' };
-      return { stdout: reply.stdout || '', probe: reply.probe || null };
+      const r = reply.result || {};
+      if (r.setupError !== undefined) return { error: 'setup error: ' + r.setupError };
+      if (r.userError !== undefined) return { error: r.userError };
+      let probe = null;
+      if (a && r.probe) {
+        const label = a.type === 'binding' ? a.name : (a.call || a.expression);
+        if (r.probe.undef) probe = { label, undef: true };
+        else if (r.probe.error !== undefined) probe = { label, error: r.probe.error };
+        else probe = { label, value: r.probe.value };
+      }
+      return { stdout: r.stdout || '', probe };
     }
   }
 
+  /* SqlEngine — sql.js in a Worker (sql-worker.js). A wall-clock cap
+     terminates the worker, so a runaway query cannot freeze the tab; Ctrl+C
+     does the same. The worker is respawned right after a kill. Each query
+     runs on a freshly rebuilt DB (see sql-worker.js). */
   class SqlEngine {
-    constructor() { this.SQL=null; this.db=null; this.ready=false; this.failed=false; this.failReason=''; this.loading=null; }
-    init() {
-      if (this.loading) return this.loading;
-      this.loading = (async () => {
-        try {
-          if (typeof initSqlJs !== 'function') {
-            await loadScript('vendor/sql.js/sql-wasm.js');
-          }
-          this.SQL = await initSqlJs({ locateFile: f => `vendor/sql.js/${f}` });
-          this.db = new this.SQL.Database();
-          this.db.run(SCHEMA_SQL); this.db.run(SEED_SQL);
-          this.ready = true;
-        } catch (e) { this.failed = true; this.failReason = String(e.message || e); console.warn('sql.js init failed:', e); }
-      })();
-      return this.loading;
+    constructor() {
+      this.ready = false; this.failed = false; this.failReason = ''; this.loading = null;
+      this.worker = null; this._pending = new Map(); this._gen = 0;
+      this.onchange = null;   // see PythonEngine.onchange
     }
-    _rebuildDb() {
-      // Rebuild from scratch so DML statements in user queries (INSERT/UPDATE/DELETE)
-      // don't leak into subsequent question evaluations.
-      if (this.db && this.db.close) {
-        try { this.db.close(); } catch (_) {}
-      }
-      this.db = new this.SQL.Database();
-      this.db.run(SCHEMA_SQL);
-      this.db.run(SEED_SQL);
+    _changed() { try { if (this.onchange) this.onchange(); } catch (_) {} }
+
+    _spawn() {
+      if (this.worker) return;
+      this.worker = new Worker('sql-worker.js?v=' + encodeURIComponent(ASSET_V.sqlworker));
+      this.worker.onmessage = (ev) => {
+        const data = ev.data || {};
+        const pending = this._pending.get(data.id);
+        if (!pending) return;
+        clearTimeout(pending.timer);
+        this._pending.delete(data.id);
+        pending.resolve(data);
+      };
+      this.worker.onerror = (e) => {
+        const detail = (e && e.message) ? e.message : 'SQL worker error';
+        const pending = [...this._pending.values()];
+        this._pending.clear();
+        pending.forEach(p => { clearTimeout(p.timer); p.resolve({ kind:'error', detail }); });
+      };
     }
 
-    /** Run a query and return { columns, rows } without grading. */
-    async preview(userQuery) {
+    _kill() {
+      if (this.worker) { try { this.worker.terminate(); } catch (_) {} this.worker = null; }
+      this.ready = false;
+      this.loading = null;
+      this._gen += 1;
+    }
+
+    /* After a kill, start a fresh worker in the background so the next query
+       (and the header status) does not wait on it. */
+    _restart() {
+      this._kill();
+      if (!this.failed) this.init().catch(() => {});
+      this._changed();
+    }
+
+    _rpc(msg, timeoutMs) {
+      if (!this.worker) return Promise.resolve({ kind:'error', detail:'SQL worker is not running.' });
+      const id = randomNonce();
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          this._pending.delete(id);
+          const secs = Math.round(timeoutMs / 1000);
+          resolve({ kind:'timeout', detail:
+            `query stopped after ${secs}s (runaway query? e.g. a recursive CTE with no stop condition). The SQL engine was restarted.` });
+          this._restart();
+        }, timeoutMs);
+        this._pending.set(id, { resolve, timer });
+        try { this.worker.postMessage(Object.assign({}, msg, { id })); }
+        catch (e) {
+          clearTimeout(timer);
+          this._pending.delete(id);
+          resolve({ kind:'error', detail:String(e.message || e) });
+        }
+      });
+    }
+
+    /** Ctrl+C: kill an in-flight query. No-op when idle. */
+    abort() {
+      if (!this._pending.size) return;
+      const pending = [...this._pending.values()];
+      this._pending.clear();
+      pending.forEach(p => { clearTimeout(p.timer); p.resolve({ kind:'aborted', detail:'Aborted.' }); });
+      this._restart();
+    }
+
+    init() {
+      if (this.ready) return Promise.resolve();
+      if (this.loading) return this.loading;
+      if (this.failed) return Promise.resolve();
+      const gen = this._gen;
+      const loading = (async () => {
+        try {
+          if (typeof Worker !== 'function') throw new Error('Web Workers are unavailable in this browser');
+          this._spawn();
+          const r = await this._rpc({
+            kind: 'init',
+            scriptUrl: 'vendor/sql.js/sql-wasm.js',
+            baseUrl: 'vendor/sql.js/',
+            schema: SCHEMA_SQL,
+            seed: SEED_SQL,
+          }, SQL_INIT_TIMEOUT_MS);
+          if (gen !== this._gen) return;          // killed meanwhile; a restart owns it now
+          if (r.kind !== 'ready') throw new Error(r.detail || 'sql.js failed to start');
+          this.ready = true;
+        } catch (e) {
+          if (gen !== this._gen) return;
+          this.failed = true; this.failReason = String(e.message || e);
+          console.warn('sql.js init failed:', e);
+        } finally {
+          if (this.loading === loading) this.loading = null;
+          if (gen === this._gen) this._changed();
+        }
+      })();
+      this.loading = loading;
+      return loading;
+    }
+
+    /** Ready the engine. Returns null when ready, else an error/aborted result. */
+    async _ensure() {
       if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` };
       if (!this.ready) await this.init();
       if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` };
-      try { this._rebuildDb(); }
-      catch (e) { return { error:`SQL engine rebuild error: ${e.message}` }; }
-      try {
-        const r = this.db.exec(userQuery);
-        if (!r.length) return { columns:[], rows:[], empty:true };
-        return { columns: r[0].columns, rows: r[0].values };
-      } catch (e) {
-        return { error: e.message };
-      }
+      if (!this.ready) return { aborted:true, error:'Aborted.' };
+      return null;
     }
 
-    /** List all tables in the current DB. */
+    /** Run a query and return every result set, without grading.
+     *  { sets:[{columns,rows}], columns, rows } (columns/rows = first set). */
+    async preview(userQuery) {
+      const pre = await this._ensure();
+      if (pre) return pre;
+      const r = await this._rpc({ kind:'exec', query:userQuery }, SQL_EVAL_TIMEOUT_MS);
+      if (r.kind === 'aborted') return { aborted:true, error:'Aborted.' };
+      if (r.kind === 'timeout' || r.kind === 'error') return { error: r.detail };
+      if (r.error !== undefined) return { error: r.error };
+      const sets = (r.sets || []).map(x => ({ columns: x.columns, rows: x.values }));
+      if (!sets.length) return { sets, columns:[], rows:[], empty:true };
+      return { sets, columns: sets[0].columns, rows: sets[0].rows };
+    }
+
+    /** List all tables in a freshly built DB. */
     async listTables() {
-      if (!this.ready) { await this.init(); if (this.failed) return []; }
-      this._rebuildDb();
-      try {
-        const r = this.db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
-        return r.length ? r[0].values.map(v => v[0]) : [];
-      } catch (_) { return []; }
+      const pre = await this._ensure();
+      if (pre) return [];
+      const r = await this._rpc({ kind:'tables' }, SQL_EVAL_TIMEOUT_MS);
+      return (r.kind === 'result' && Array.isArray(r.tables)) ? r.tables : [];
     }
 
-    /** PRAGMA table_info() wrapper → returns array of {name, type, notnull, pk}. */
+    /** PRAGMA table_info() wrapper → { columns:[{name, type, notnull, pk}] } | { error }. */
     async describeTable(tableName) {
-      if (!this.ready) { await this.init(); if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` }; }
-      this._rebuildDb();
-      try {
-        // sqlite PRAGMA doesn't accept parameterized values easily; table names come from a trusted allowlist.
-        const tables = (await this.listTables()).map(t => t.toLowerCase());
-        if (!tables.includes(String(tableName).toLowerCase())) {
-          return { error: `No such table: ${tableName}` };
-        }
-        const r = this.db.exec(`PRAGMA table_info(${tableName})`);
-        if (!r.length) return { error: `No such table: ${tableName}` };
-        // columns: cid, name, type, notnull, dflt_value, pk
-        return {
-          columns: r[0].values.map(row => ({
-            name: row[1], type: row[2],
-            notnull: !!row[3], pk: !!row[5],
-          }))
-        };
-      } catch (e) {
-        return { error: e.message };
-      }
+      const pre = await this._ensure();
+      if (pre) return pre;
+      const r = await this._rpc({ kind:'describe', table:String(tableName) }, SQL_EVAL_TIMEOUT_MS);
+      if (r.kind === 'aborted') return { aborted:true, error:'Aborted.' };
+      if (r.kind !== 'result') return { error: r.detail || 'SQL worker error' };
+      if (r.error !== undefined) return { error: r.error };
+      return { columns: r.columns };
     }
 
     async evaluate(userQuery, question) {
-      if (this.failed) return { ok:false, detail:`SQL engine unavailable: ${this.failReason}` };
-      if (!this.ready) await this.init();
-      if (this.failed) return { ok:false, detail:`SQL engine unavailable: ${this.failReason}` };
-
-      // Fresh DB for the user's query so previous answers can't poison state.
-      try { this._rebuildDb(); }
-      catch (e) { return { ok:false, detail:`SQL engine rebuild error: ${e.message}` }; }
-
-      let userResult, expectedResult;
-      try { userResult = this.db.exec(userQuery); }
-      catch (e) { return { ok:false, detail:`SQL error: ${e.message}` }; }
-
-      // Rebuild again so the expected query runs against a clean DB too.
-      try { this._rebuildDb(); }
-      catch (e) { return { ok:false, detail:`SQL engine rebuild error: ${e.message}` }; }
-
-      try { expectedResult = this.db.exec(question.expected_query); }
-      catch (e) { return { ok:false, detail:`internal expected-query error: ${e.message}` }; }
-      return this._compare(userResult, expectedResult, !!question.order_sensitive);
+      const pre = await this._ensure();
+      if (pre && pre.aborted) return { ok:false, aborted:true, detail:'Aborted.' };
+      if (pre) return { ok:false, detail: pre.error };
+      const r = await this._rpc({
+        kind: 'evaluate', query: userQuery, expected: question.expected_query,
+      }, SQL_EVAL_TIMEOUT_MS);
+      if (r.kind === 'aborted') return { ok:false, aborted:true, detail:'Aborted.' };
+      if (r.kind === 'timeout') return { ok:false, detail: r.detail };
+      if (r.kind !== 'result') return { ok:false, detail:`SQL engine error: ${r.detail || 'unknown'}` };
+      if (r.userError !== undefined) return { ok:false, detail:`SQL error: ${r.userError}` };
+      if (r.expectedError !== undefined) return { ok:false, detail:`internal expected-query error: ${r.expectedError}` };
+      return this._compare(r.user, r.expected, !!question.order_sensitive);
     }
     _compare(user, expected, orderSensitive) {
       const uEmpty = !user.length, eEmpty = !expected.length;
       if (uEmpty && eEmpty) return { ok:true };
+      // Several statements that each return rows (`SELECT *…; SELECT name…`)
+      // used to be graded on the first set only. Grade every set, and say
+      // plainly when the answer should be one statement.
+      if (user.length > 1 && expected.length <= 1) {
+        return { ok:false, detail:`your input returned ${user.length} result sets; submit a single statement (one query)` };
+      }
       if (uEmpty) return { ok:false, detail:'your query returned no result set' };
       if (eEmpty) return { ok:false, detail:'your query should not return a result set' };
-      const u = user[0], e = expected[0];
+      if (user.length !== expected.length) {
+        return { ok:false, detail:`result set count: got ${user.length}, expected ${expected.length}` };
+      }
+      for (let k = 0; k < expected.length; k++) {
+        const r = this._compareSet(user[k], expected[k], orderSensitive);
+        if (!r.ok) {
+          return expected.length > 1 ? { ok:false, detail:`result set ${k + 1}: ${r.detail}` } : r;
+        }
+      }
+      return { ok:true };
+    }
+    _compareSet(u, e, orderSensitive) {
       if (u.columns.length !== e.columns.length) {
         return { ok:false, detail:`column count: got ${u.columns.length}, expected ${e.columns.length}\n   your cols: ${u.columns.join(', ')}\n   expected:  ${e.columns.join(', ')}` };
       }
@@ -3762,7 +4017,7 @@
       this.navPills.innerHTML = PRODUCT_NAV.map(p => {
         const cls = p.active ? 'nav-pill active' : 'nav-pill';
         // Active pill is non-navigating; others link to p.url.
-        if (p.active) return `<span class="${cls}">${p.label}</span>`;
+        if (p.active) return `<span class="${cls}">${esc(p.label)}</span>`;
         return `<a class="${cls}" href="${esc(p.url)}">${esc(p.label)}</a>`;
       }).join('');
     }
@@ -3852,12 +4107,16 @@
         return;
       }
       const ICONS = { correct:'✓', incorrect:'✗', unlock:'★', enter:'⟳', exit:'⟲', reset:'⌫' };
+      // Every interpolation is escaped. Entries are normalized on load/import,
+      // but render defensively in case state was mutated some other way.
       this.activityPanel.innerHTML = items.map(a => {
-        const t = fmtTime(new Date(a.ts));
+        const type = ACTIVITY_TYPES.includes(a.type) ? a.type : 'unknown';
+        const d = new Date(Number(a.ts) || 0);
+        const t = Number.isNaN(d.getTime()) ? '--:--' : fmtTime(d);
         return `
-          <div class="activity-row ${a.type}">
-            <div class="ts">${t}</div>
-            <div class="ico">${ICONS[a.type] || '·'}</div>
+          <div class="activity-row ${esc(type)}">
+            <div class="ts">${esc(t)}</div>
+            <div class="ico">${esc(ICONS[type] || '·')}</div>
             <div class="msg">${esc(a.detail || '')}</div>
           </div>`;
       }).join('');
@@ -3871,9 +4130,9 @@
         const done = this.state.countCompleteInTier(t, tier);
         const dir  = done >= GATE_SIZE ? 'up' : (done > 0 ? 'up' : '');
         items.push(`
-          <div class="ticker-item ${dir}">
-            <span class="sym">${t.toUpperCase()}/${TIER_SHORT[tier].toUpperCase()}</span>
-            <span class="val">${done}/${GATE_SIZE}</span>
+          <div class="ticker-item ${esc(dir)}">
+            <span class="sym">${esc(t.toUpperCase() + '/' + TIER_SHORT[tier].toUpperCase())}</span>
+            <span class="val">${esc(done + '/' + GATE_SIZE)}</span>
           </div>`);
       });
       // Total across all tiers
@@ -3886,17 +4145,18 @@
         });
         items.push(`
           <div class="ticker-item">
-            <span class="sym">${t.toUpperCase()} TOTAL</span>
-            <span class="val">${total}/${authored}</span>
+            <span class="sym">${esc(t.toUpperCase())} TOTAL</span>
+            <span class="val">${esc(total + '/' + authored)}</span>
           </div>`);
       });
       // Recent activity as events
       (this.state.state.activity || []).slice(0, 5).forEach(a => {
         const cls = a.type === 'correct' ? 'up' : (a.type === 'incorrect' ? 'down' : 'event');
-        const sym = { correct:'✓', incorrect:'✗', unlock:'★ UNLOCKED', enter:'⟳ ENTER', exit:'⟲ EXIT', reset:'⌫ RESET' }[a.type] || '';
+        const SYMS = { correct:'✓', incorrect:'✗', unlock:'★ UNLOCKED', enter:'⟳ ENTER', exit:'⟲ EXIT', reset:'⌫ RESET' };
+        const sym = (ACTIVITY_TYPES.includes(a.type) && SYMS[a.type]) || '';
         items.push(`
           <div class="ticker-item ${cls}">
-            <span class="sym">${sym}</span>
+            <span class="sym">${esc(sym)}</span>
             <span class="val">${esc(a.detail || '')}</span>
           </div>`);
       });
@@ -3923,32 +4183,283 @@
   /* ============================================================
      TerminalApp
      ============================================================ */
-  /* v3.9 — JsEngine: in-browser JavaScript executor.
-   *
-   * Runs each evaluate/preview in a fresh Worker spun up from a Blob URL.
-   * The Worker source is `globalThis.GHOST_MARKER='<uuid>';` followed by the
-   * verbatim contents of the BOOT_SOURCE string below (sandbox + assertion
-   * runtime). That string is the source of truth; there is no separate boot.js.
-   *
-   * The Worker is single-use: each grading call gets a fresh worker so the
-   * 3000ms execution budget is per-question, not per-session. Workers are
-   * also terminated immediately on response, freeing memory.
-   *
-   * Engine status: ready synchronously after construction. Browser support
-   * for Worker + Blob URL has been universal since 2014 — no fallback path
-   * needed. If support is missing, this.failed is set with a clear reason.
-   */
+  /* ============================================================
+     JsEngine — in-browser JavaScript executor (v3.9, reworked v4.1).
+
+     Each evaluate/preview runs in a fresh Worker from a Blob URL whose source
+     is JsEngine.BOOT_SOURCE (sandbox + runner). The page:
+       1. checks `forbidden` tokens on the source (jsForbiddenCheck),
+       2. hands the worker a private MessagePort, the code, and the ONE
+          expression to read — never the expected value,
+       3. grades the returned data here (gradeJsResult).
+     So learner code cannot reach the grader, forge a result message, or turn
+     a wrong value into a pass. What it can still do is compute (or hard-code)
+     the expected value, which is the same as answering.
+
+     Time cap: JS_EXEC_CAP_MS from the moment the worker reports it is about to
+     run learner code; worker boot itself gets JS_BOOT_CAP_MS. The worker is
+     terminated at the cap (a busy loop cannot be interrupted any other way).
+     Ctrl+C terminates it immediately.
+     ============================================================ */
+  const JS_EXEC_CAP_MS = 3000;
+  const JS_BOOT_CAP_MS = 5000;
+  // Sentinel prefix the worker uses for values it cannot transport
+  // (functions, symbols, cycles). Never equal to an expected value.
+  const JS_UNCLONABLE = '\u0000ghost:';
+
+  /* Strict structural equality, the same rules the worker used before v4.1:
+     no numeric tolerance (approx assertions exist for that). */
+  function jsDeepEq(a, b) {
+    if (a === b) return true;
+    if (typeof a !== typeof b) return false;
+    if (a === null || b === null) return a === b;
+    if (Array.isArray(a)) {
+      if (!Array.isArray(b) || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (!jsDeepEq(a[i], b[i])) return false;
+      return true;
+    }
+    if (typeof a === 'object') {
+      const ak = Object.keys(a), bk = Object.keys(b);
+      if (ak.length !== bk.length) return false;
+      for (const k of ak) if (!jsDeepEq(a[k], b[k])) return false;
+      return true;
+    }
+    return false;
+  }
+  function jsFmtNum(n, digits) {
+    if (Number.isNaN(n)) return 'NaN';
+    if (!Number.isFinite(n)) return (n > 0 ? '+' : '-') + 'Infinity';
+    return Number(n).toPrecision(digits || 6);
+  }
+  function jsApproxScalar(got, expected, tol, label) {
+    if (typeof got !== 'number') {
+      return { ok:false, detail:'expected ' + label + ' to be a number; got ' + (typeof got) };
+    }
+    if (Number.isNaN(got)) {
+      return { ok:false, detail:'got NaN for ' + label + ' (expected ' + jsFmtNum(expected) + ')' };
+    }
+    if (!Number.isFinite(got)) {
+      return { ok:false, detail:'got ' + jsFmtNum(got) + ' for ' + label + ' (expected ' + jsFmtNum(expected) + ')' };
+    }
+    const delta = Math.abs(got - expected);
+    if (delta <= tol) return { ok:true };
+    return {
+      ok:false,
+      detail:'expected ' + label + ' ≈ ' + jsFmtNum(expected) + ' (±' + tol + ')\n' +
+             '   got      ' + label + ' = ' + jsFmtNum(got) + ' (Δ=' + jsFmtNum(delta, 3) + ')',
+    };
+  }
+  function jsApproxArray(got, expected, tol, label) {
+    if (!Array.isArray(got)) {
+      return { ok:false, detail:'expected ' + label + ' to be an array of length ' + expected.length + '; got ' + (typeof got) };
+    }
+    if (got.length !== expected.length) {
+      return { ok:false, detail:'expected ' + label + ' length ' + expected.length + '; got length ' + got.length };
+    }
+    for (let i = 0; i < expected.length; i++) {
+      const r = jsApproxScalar(got[i], expected[i], tol, label + '[' + i + ']');
+      if (!r.ok) return r;
+    }
+    return { ok:true };
+  }
+  /* The one expression the worker should read for an assertion. */
+  function jsReadFor(a) {
+    if (!a) return null;
+    if (a.type === 'binding') return { expr: String(a.name) };
+    if (a.type === 'call' || a.type === 'expression') return { expr: String(a.call || a.expression) };
+    if (a.type === 'approx') {
+      if (a.name) return { expr: String(a.name) };
+      if (a.expression) return { expr: String(a.expression) };
+    }
+    return null;   // stdout needs no read
+  }
+  /* Grade the worker's report against the assertion. Messages match the
+     pre-v4.1 in-worker grader. `out.target` = { ok, undef, v, shown } | { ok:false, err }. */
+  function gradeJsResult(a, out) {
+    const stdout = String((out && out.stdout) || '');
+    if (out && out.error !== undefined) return { ok:false, detail: String(out.error), stdout };
+    if (!a) return { ok:false, detail:'Question is missing an assertion.', stdout };
+    const r = out && out.target;
+    const shown = (x) => truncate(x && typeof x.shown === 'string' ? x.shown : String(x && x.shown));
+    let res;
+    if (a.type === 'binding') {
+      if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + a.name + "': " + (r && r.err) };
+      else if (r.undef) res = { ok:false, detail:"Variable '" + a.name + "' was not defined." };
+      else res = jsDeepEq(r.v, a.value) ? { ok:true } : {
+        ok:false,
+        detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
+               '\n   got       ' + a.name + ' = ' + shown(r),
+      };
+    } else if (a.type === 'stdout') {
+      const exp = String(a.value).trim(), got = stdout.trim();
+      res = exp === got ? { ok:true } : {
+        ok:false,
+        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
+               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+      };
+    } else if (a.type === 'call' || a.type === 'expression') {
+      const expr = a.call || a.expression;
+      if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + expr + "': " + (r && r.err) };
+      else res = jsDeepEq(r.v, a.expected) ? { ok:true } : {
+        ok:false,
+        detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
+               '\n   got       ' + expr + ' == ' + shown(r),
+      };
+    } else if (a.type === 'approx') {
+      if (!r) res = { ok:false, detail:"approx assertion needs 'name' or 'expression'" };
+      else if (typeof a.tol !== 'number' || !(a.tol >= 0)) res = { ok:false, detail:"approx assertion missing required numeric 'tol'" };
+      else if (a.expected === undefined) res = { ok:false, detail:"approx assertion missing 'expected'" };
+      else {
+        const label = a.name || a.expression;
+        if (!r.ok) res = { ok:false, detail:"error evaluating '" + label + "': " + r.err };
+        else if (r.undef) res = { ok:false, detail:"Variable '" + label + "' was not defined." };
+        else res = Array.isArray(a.expected)
+          ? jsApproxArray(r.v, a.expected, a.tol, label)
+          : jsApproxScalar(r.v, a.expected, a.tol, label);
+      }
+    } else {
+      res = { ok:false, detail:'unknown assertion type: ' + a.type };
+    }
+    return Object.assign(res, { stdout });
+  }
+
+  /* ---- forbidden-token check -------------------------------------------
+     A small JS tokenizer (comments and string/regex/template text are not
+     code), then each forbidden entry is matched as a TOKEN sequence, so
+     `for` does not match `format` and a comment mentioning Math.pow is fine.
+     Member entries like `Math.pow` also refuse the usual evasions of a
+     token match: computed or aliased access to the object (`Math["po"+"w"]`,
+     `const {pow} = Math`, `const M = Math`), and dynamic code (eval,
+     Function, .constructor, computed access on globalThis/self/window/this).
+     Limits: this is a lexer, not a type checker. It cannot see a value that
+     reaches the forbidden function through an unrelated object, so it raises
+     the bar for "implement X without Y" questions rather than proving it. */
+  const JS_PUNCT = ['>>>=','...','===','!==','**=','<<=','>>=','>>>','&&=','||=','??=',
+    '=>','==','!=','<=','>=','&&','||','??','?.','++','--','+=','-=','*=','/=','%=','&=','|=','^=','<<','>>','**'];
+  const JS_REGEX_PREV_KW = new Set(['return','typeof','instanceof','in','of','new','delete','void','throw','case','do','else','yield','await']);
+  function jsTokenize(src) {
+    const s = String(src);
+    const toks = [];
+    let i = 0;
+    const braceStack = [];   // template nesting: true = `${` brace, false = plain brace
+    const isIdStart = (c) => /[A-Za-z_$À-￿]/.test(c);
+    const isId = (c) => /[A-Za-z0-9_$À-￿]/.test(c);
+    const regexAllowed = () => {
+      const p = toks[toks.length - 1];
+      if (!p) return true;
+      if (p.t === 'num' || p.t === 'str' || p.t === 'tpl' || p.t === 're') return false;
+      if (p.t === 'id') return JS_REGEX_PREV_KW.has(p.v);
+      return !(p.v === ')' || p.v === ']' || p.v === '}');
+    };
+    const readTemplate = () => {   // at a '`' or after a closing '}' of ${…}
+      while (i < s.length) {
+        const c = s[i];
+        if (c === '\\') { i += 2; continue; }
+        if (c === '`') { i++; toks.push({ t:'tpl', v:'`' }); return; }
+        if (c === '$' && s[i + 1] === '{') { i += 2; braceStack.push(true); toks.push({ t:'p', v:'${' }); return; }
+        i++;
+      }
+    };
+    while (i < s.length) {
+      const c = s[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '/' && s[i + 1] === '/') { while (i < s.length && s[i] !== '\n') i++; continue; }
+      if (c === '/' && s[i + 1] === '*') { const e = s.indexOf('*/', i + 2); i = e < 0 ? s.length : e + 2; continue; }
+      if (c === '"' || c === "'") {
+        let j = i + 1, v = '';
+        while (j < s.length && s[j] !== c && s[j] !== '\n') { if (s[j] === '\\') { v += s[j + 1] || ''; j += 2; } else { v += s[j]; j++; } }
+        toks.push({ t:'str', v });
+        i = j + 1; continue;
+      }
+      if (c === '`') { i++; readTemplate(); continue; }
+      if (c === '}' && braceStack.length && braceStack[braceStack.length - 1] === true) {
+        braceStack.pop(); i++; readTemplate(); continue;
+      }
+      if (c === '{') { braceStack.push(false); toks.push({ t:'p', v:'{' }); i++; continue; }
+      if (c === '}') { braceStack.pop(); toks.push({ t:'p', v:'}' }); i++; continue; }
+      if (c === '/' && regexAllowed()) {
+        let j = i + 1, inClass = false;
+        while (j < s.length && s[j] !== '\n') {
+          if (s[j] === '\\') { j += 2; continue; }
+          if (s[j] === '[') inClass = true; else if (s[j] === ']') inClass = false;
+          else if (s[j] === '/' && !inClass) break;
+          j++;
+        }
+        j++;
+        while (j < s.length && isId(s[j])) j++;
+        toks.push({ t:'re', v:s.slice(i, j) });
+        i = j; continue;
+      }
+      if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(s[i + 1] || ''))) {
+        let j = i + 1;
+        while (j < s.length && /[0-9A-Za-z_.]/.test(s[j])) j++;
+        toks.push({ t:'num', v:s.slice(i, j) });
+        i = j; continue;
+      }
+      if (isIdStart(c) || c === '\\') {
+        let j = i + 1;
+        while (j < s.length && (isId(s[j]) || s[j] === '\\')) j++;
+        toks.push({ t:'id', v:s.slice(i, j) });
+        i = j; continue;
+      }
+      const p = JS_PUNCT.find(op => s.startsWith(op, i));
+      if (p && !(p === '?.' && /[0-9]/.test(s[i + 2] || ''))) { toks.push({ t:'p', v:p }); i += p.length; continue; }
+      toks.push({ t:'p', v:c }); i++;
+    }
+    return toks;
+  }
+  function jsForbiddenCheck(userCode, forbidden) {
+    if (!Array.isArray(forbidden) || !forbidden.length) return null;
+    const code = jsTokenize(userCode).map(t => (t.t === 'p' && t.v === '?.') ? { t:'p', v:'.' } : t);
+    const isMemberName = (k) => k > 0 && code[k - 1].t === 'p' && code[k - 1].v === '.';
+    for (const entry of forbidden) {
+      if (typeof entry !== 'string' || !entry.trim()) continue;
+      const pat = jsTokenize(entry).filter(t => t.t !== 'str' || t.v);
+      if (!pat.length) continue;
+      // 1. Direct token-sequence match.
+      for (let k = 0; k + pat.length <= code.length; k++) {
+        let hit = true;
+        for (let m = 0; m < pat.length; m++) {
+          if (code[k + m].t !== pat[m].t && !(pat[m].t === 'p' && code[k + m].t === 'p')) { hit = false; break; }
+          if (code[k + m].v !== pat[m].v) { hit = false; break; }
+        }
+        // A bare identifier entry must not match a property name (`x.for`).
+        if (hit && pat.length === 1 && pat[0].t === 'id' && isMemberName(k)) hit = false;
+        if (hit) return 'forbidden pattern: ' + entry;
+      }
+      // 2. Member entries (`Obj.member`): refuse evasions of the token match.
+      if (pat.length >= 3 && pat[0].t === 'id' && pat[1].v === '.' && pat[2].t === 'id') {
+        const obj = pat[0].v;
+        for (let k = 0; k < code.length; k++) {
+          const t = code[k];
+          if (t.t !== 'id') continue;
+          const next = code[k + 1];
+          if (t.v === obj && !isMemberName(k) && !(next && next.t === 'p' && next.v === '.')) {
+            return 'forbidden pattern: ' + entry + ' (computed or aliased access to ' + obj + ' is not allowed in this question)';
+          }
+          if (t.v === 'eval' || t.v === 'Function' || (t.v === 'constructor' && isMemberName(k)) ||
+              (['globalThis', 'self', 'window', 'this'].includes(t.v) && !isMemberName(k) && next && next.v === '[')) {
+            return 'forbidden pattern: ' + entry + ' (eval, Function, .constructor, and computed global access are not allowed in this question)';
+          }
+        }
+      }
+    }
+    return null;
+  }
+
   class JsEngine {
     constructor() {
       this.ready = false;
       this.failed = false;
       this.failReason = '';
       this._bootSource = JsEngine.BOOT_SOURCE;
-      // Probe: ensure Worker + Blob URL are available.
+      this._cancel = null;
+      // Probe: ensure Worker + Blob URL + MessageChannel are available.
       if (typeof Worker !== 'function' || typeof URL === 'undefined' ||
-          typeof URL.createObjectURL !== 'function' || typeof Blob !== 'function') {
+          typeof URL.createObjectURL !== 'function' || typeof Blob !== 'function' ||
+          typeof MessageChannel !== 'function') {
         this.failed = true;
-        this.failReason = 'Worker/Blob unavailable in this browser';
+        this.failReason = 'Worker/Blob/MessageChannel unavailable in this browser';
       } else {
         this.ready = true;
       }
@@ -3956,121 +4467,161 @@
 
     async init() { /* synchronous — already done in constructor */ }
 
+    /** Ctrl+C: terminate the in-flight worker. No-op when idle. */
     abort() {
       if (this._cancel) this._cancel();
     }
 
-    /* Run a single grading round in a fresh Worker.
-     *  msg: { kind: 'evaluate'|'preview', userCode, setup, assertion, requestId }
-     *  returns: the result message body from boot.js (includes .ok and .detail
-     *  for evaluate; .stdout and .probe for preview's binding/expression assertions). */
-    async _runInWorker(msg) {
-      if (this.failed) return { ok: false, detail: this.failReason };
-      const marker = (crypto && crypto.randomUUID) ? crypto.randomUUID()
-                   : ('m-' + Date.now() + '-' + Math.random().toString(36).slice(2));
-      const fullSource = "globalThis.GHOST_MARKER = " + JSON.stringify(marker) + ";\n" + this._bootSource;
-      const blob = new Blob([fullSource], { type: 'application/javascript' });
+    /* Run one job in a fresh Worker. Resolves with the worker's report
+     * ({ kind:'result', stdout, target } | { error, stdout }) or an engine
+     * failure ({ engineError, aborted? }). */
+    async _runInWorker(kind, userCode, setup, read) {
+      if (this.failed) return { engineError: this.failReason };
+      const blob = new Blob([this._bootSource], { type: 'application/javascript' });
       const url = URL.createObjectURL(blob);
       let worker;
       try {
         worker = new Worker(url);
       } catch (e) {
         URL.revokeObjectURL(url);
-        return { ok: false, detail: 'failed to spawn worker: ' + (e.message || e) };
+        return { engineError: 'failed to spawn worker: ' + (e.message || e) };
       }
-      // Walltime cap. Boot.js enforces its own 3000ms execution budget on user
-      // code; the outer cap here covers the case where the worker boot itself
-      // hangs (which shouldn't happen, but cheap insurance).
-      const HARD_CAP_MS = 8000;
+      const ch = new MessageChannel();
       return await new Promise((resolve) => {
         let settled = false;
+        let timer = null;
         const finish = (result) => {
           if (settled) return;
           settled = true;
+          clearTimeout(timer);
           this._cancel = null;
           try { worker.terminate(); } catch (_) {}
+          try { ch.port1.close(); } catch (_) {}
           URL.revokeObjectURL(url);
           resolve(result);
         };
-        this._cancel = () => finish({ ok: false, aborted: true, detail: 'Aborted.' });
-        const timer = setTimeout(
-          () => finish({ ok: false, detail: 'worker timeout (>' + HARD_CAP_MS + 'ms walltime)' }),
-          HARD_CAP_MS
+        this._cancel = () => finish({ engineError: 'Aborted.', aborted: true });
+        timer = setTimeout(
+          () => finish({ engineError: 'worker did not start within ' + (JS_BOOT_CAP_MS / 1000) + 's' }),
+          JS_BOOT_CAP_MS
         );
         worker.onerror = (e) => {
-          clearTimeout(timer);
-          finish({ ok: false, detail: 'worker error: ' + (e.message || e) });
+          finish({ engineError: 'worker error: ' + ((e && e.message) || e) });
         };
-        worker.onmessage = (ev) => {
-          const data = ev.data;
-          // Marker-gate inbound just like boot.js does — defense in depth.
-          if (!data || data.__ghost_marker__ !== marker) return;
-          if (data.kind === 'ready') return;  // ignore the boot-ready handshake
-          if (data.kind === 'evaluate-result' || data.kind === 'preview-result') {
+        // The page listens ONLY on the private port. worker.onmessage stays
+        // unset, so self.postMessage from learner code goes nowhere.
+        ch.port1.onmessage = (ev) => {
+          const data = ev.data || {};
+          if (data.kind === 'started') {
             clearTimeout(timer);
-            finish(data);
+            timer = setTimeout(
+              () => finish({ engineError: 'Execution timed out after ' + (JS_EXEC_CAP_MS / 1000) +
+                                          's (possible infinite loop, or a promise that never settles).' }),
+              JS_EXEC_CAP_MS
+            );
+            return;
           }
+          if (data.kind === 'result') finish(data);
         };
-        worker.postMessage({
-          __ghost_marker__: marker,
-          kind: msg.kind,
-          requestId: 1,
-          userCode: msg.userCode || '',
-          setup: msg.setup || '',
-          assertion: msg.assertion || null,
-        });
+        try {
+          worker.postMessage({
+            kind,
+            port: ch.port2,
+            userCode: userCode || '',
+            setup: setup || '',
+            read,
+          }, [ch.port2]);
+        } catch (e) {
+          finish({ engineError: 'failed to start worker: ' + (e.message || e) });
+        }
       });
     }
 
     /* Public API: evaluate user code against the question's assertion.
-     * Returns { ok, detail } as expected by TerminalApp.handleSubmit. */
+     * Returns { ok, detail, aborted? } as expected by TerminalApp. */
     async evaluate(userCode, question) {
-      const r = await this._runInWorker({
-        kind: 'evaluate',
-        userCode,
-        setup: question.setup || '',
-        assertion: question.assertion,
-      });
-      return { ok: !!r.ok, detail: r.detail || '', aborted: !!r.aborted };
+      const a = question.assertion;
+      const bad = jsForbiddenCheck(userCode, a && a.forbidden);
+      if (bad) return { ok: false, detail: bad, aborted: false };
+      const out = await this._runInWorker('evaluate', userCode, question.setup || '', jsReadFor(a));
+      if (out.engineError !== undefined) return { ok: false, detail: out.engineError, aborted: !!out.aborted };
+      const r = gradeJsResult(a, out);
+      return { ok: !!r.ok, detail: r.detail || '', aborted: false };
     }
 
     /* Public API: preview the user's code without judging pass/fail.
-     * Returns { stdout, probe, error? } in the shape PythonEngine.preview returns,
-     * so the existing else-branch in TerminalApp.runPreview consumes it unchanged. */
+     * Returns { stdout, probe, error? } in the shape PythonEngine.preview
+     * returns, plus probe.shown (JSON text made in the worker). */
     async preview(userCode, question) {
-      const r = await this._runInWorker({
-        kind: 'preview',
-        userCode,
-        setup: question.setup || '',
-        assertion: question.assertion,
-      });
-      // boot.js's preview-result already returns { stdout, probe } in the
-      // exact shape PythonEngine.preview returns. The only translation is
-      // surfacing user code errors as a top-level .error field.
-      if (r.detail && r.ok === false) {
-        // Errors during user-code execution surface as { ok:false, detail, stdout }.
-        // Map onto the shape the UI expects: { error, stdout }.
-        return { error: r.detail, stdout: r.stdout || '' };
+      const a = question.assertion;
+      const bad = jsForbiddenCheck(userCode, a && a.forbidden);
+      if (bad) return { error: bad, stdout: '' };
+      const out = await this._runInWorker('preview', userCode, question.setup || '', jsReadFor(a));
+      if (out.aborted) return { aborted: true, error: 'Aborted.' };
+      if (out.engineError !== undefined) return { error: out.engineError, stdout: '' };
+      if (out.error !== undefined) return { error: String(out.error), stdout: out.stdout || '' };
+      let probe = null;
+      const r = out.target;
+      if (a && r) {
+        const label = a.name || a.call || a.expression;
+        if (!r.ok) probe = { label, error: r.err };
+        else if (r.undef) probe = { label, undef: true };
+        else probe = { label, value: r.v, shown: r.shown };
       }
-      return { stdout: r.stdout || '', probe: r.probe || null };
+      return { stdout: out.stdout || '', probe };
     }
   }
 
   JsEngine.BOOT_SOURCE = `// boot.js — runs INSIDE the worker on startup (browser or worker_threads).
-// Applies sandbox, then installs the marker-gated message handler.
+// Applies the sandbox, then waits for ONE message carrying a private
+// MessagePort plus the code to run. It replies only on that port.
 //
-// In production this source is concatenated into a Blob URL when JsEngine
-// spins up a worker. It is not loaded from a separate file.
+// In production this source becomes a Blob URL when JsEngine spins up a
+// worker. It is not loaded from a separate file.
+//
+// INTEGRITY MODEL (v4.1)
+// - Everything below lives inside one IIFE, so learner code (which runs via
+//   indirect eval at global scope) cannot name or overwrite any helper here.
+// - The worker never receives expected values. It runs setup + learner code,
+//   reads the expression the assertion names, and returns plain data. The
+//   PAGE grades it (JsEngine on the main thread). Forging a pass from inside
+//   the worker therefore means producing the expected value, which is the
+//   same as answering the question.
+// - The reply port arrives in the first message and is captured (with a
+//   bound postMessage) before any learner code runs. Learner code can call
+//   self.postMessage, but the page does not listen on that channel.
+// - Top-level \`return\` in learner code is rejected: the reads are handed to a
+//   per-run, randomly named seal function, and the result only counts if the
+//   wrapper returned the seal's private token.
 
+(function () {
 'use strict';
 
 // ============================================================================
-// SANDBOX CONFIG (revised per v3.9 review)
+// PRIMORDIALS — captured before learner code can patch them.
 // ============================================================================
 
+const G = globalThis;
+const ObjectKeys = Object.keys;
+const defineProperty = Object.defineProperty;
+const isArray = Array.isArray;
+const jsonStringify = JSON.stringify;
+const StringCtor = String;
+const indirectEval = G.eval;
+const getRandomValues = (G.crypto && G.crypto.getRandomValues) ? G.crypto.getRandomValues.bind(G.crypto) : null;
+
+function put(obj, key, value) {
+  defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
+}
+
+// ============================================================================
+// SANDBOX CONFIG
+// ============================================================================
+
+// The execution time cap (JS_EXEC_CAP_MS) is enforced by the page, which
+// terminates this worker; a busy loop here cannot be interrupted from inside.
 const SANDBOX_LIMITS = {
   maxNestedWorkers: 0,
-  maxExecutionMs:  3000,
 };
 
 const SANDBOX_DELETIONS = [
@@ -4092,13 +4643,13 @@ function nuke(prop) {
   // Delete the name on globalThis AND on every prototype up the chain.
   // Shadowing globalThis.fetch is not enough: WorkerGlobalScope.prototype.fetch
   // is still reachable via Object.getPrototypeOf.
-  let obj = globalThis;
+  let obj = G;
   const seen = [];
   while (obj && seen.indexOf(obj) === -1) {
     seen.push(obj);
     try { delete obj[prop]; } catch (_) { /* ignore */ }
     try {
-      Object.defineProperty(obj, prop, {
+      defineProperty(obj, prop, {
         value: undefined, writable: false, configurable: false,
       });
     } catch (_) { /* ignore */ }
@@ -4108,22 +4659,22 @@ function nuke(prop) {
 }
 
 function installCryptoAllowlist() {
-  if (!globalThis.crypto) return;
-  const c = globalThis.crypto;
+  if (!G.crypto) return;
+  const c = G.crypto;
   const safe = Object.freeze({
     getRandomValues: c.getRandomValues.bind(c),
     randomUUID: c.randomUUID ? c.randomUUID.bind(c) : undefined,
   });
   try {
-    Object.defineProperty(globalThis, 'crypto', {
+    defineProperty(G, 'crypto', {
       value: safe, writable: false, configurable: false,
     });
-  } catch (_) { /* fallback assignment */ globalThis.crypto = safe; }
+  } catch (_) { /* fallback assignment */ G.crypto = safe; }
 }
 
 function installPerformanceAllowlist() {
-  if (!globalThis.performance) return;
-  const p = globalThis.performance;
+  if (!G.performance) return;
+  const p = G.performance;
   const safe = Object.freeze({
     now:           p.now.bind(p),
     mark:          p.mark          ? p.mark.bind(p)          : undefined,
@@ -4132,25 +4683,25 @@ function installPerformanceAllowlist() {
     clearMeasures: p.clearMeasures ? p.clearMeasures.bind(p) : undefined,
   });
   try {
-    Object.defineProperty(globalThis, 'performance', {
+    defineProperty(G, 'performance', {
       value: safe, writable: false, configurable: false,
     });
-  } catch (_) { globalThis.performance = safe; }
+  } catch (_) { G.performance = safe; }
 }
 
 function installNavigatorPatch() {
-  if (!globalThis.navigator) return;
-  try { delete globalThis.navigator.sendBeacon; } catch (_) {}
+  if (!G.navigator) return;
+  try { delete G.navigator.sendBeacon; } catch (_) {}
   try {
-    Object.defineProperty(globalThis.navigator, 'sendBeacon', {
+    defineProperty(G.navigator, 'sendBeacon', {
       value: undefined, writable: false, configurable: false,
     });
   } catch (_) {}
 }
 
 function installWorkerProxy() {
-  if (!globalThis.Worker) return;
-  const RealWorker = globalThis.Worker;
+  if (!G.Worker) return;
+  const RealWorker = G.Worker;
   let count = 0;
   const ProxyWorker = new Proxy(RealWorker, {
     construct(target, args, newTarget) {
@@ -4165,10 +4716,21 @@ function installWorkerProxy() {
     },
   });
   try {
-    Object.defineProperty(globalThis, 'Worker', {
+    defineProperty(G, 'Worker', {
       value: ProxyWorker, writable: false, configurable: false,
     });
-  } catch (_) { globalThis.Worker = ProxyWorker; }
+  } catch (_) { G.Worker = ProxyWorker; }
+}
+
+function lockStackTraceApi() {
+  // V8's structured stack traces (Error.prepareStackTrace) hand out function
+  // objects for sloppy frames, which would expose the wrapper's source and
+  // with it the seal name. Pin the hook to undefined.
+  try {
+    defineProperty(Error, 'prepareStackTrace', {
+      value: undefined, writable: false, configurable: false,
+    });
+  } catch (_) {}
 }
 
 function applySandbox() {
@@ -4178,376 +4740,199 @@ function applySandbox() {
   installPerformanceAllowlist();
   installNavigatorPatch();
   installWorkerProxy();
+  lockStackTraceApi();
   for (const prop of SANDBOX_DELETIONS) nuke(prop);
+  // Older builds passed a marker on a global; make sure nothing is left there.
+  try { delete G.GHOST_MARKER; } catch (_) {}
 }
 
 applySandbox();
 
 // ============================================================================
-// PORT ABSTRACTION — bridges browser self.onmessage and Node parentPort.on
+// CHANNEL — the first inbound message carries the private reply port.
 // ============================================================================
 
-const PORT = (function () {
-  if (typeof self !== 'undefined' && typeof self.postMessage === 'function'
-      && typeof self.onmessage !== 'undefined' || typeof self !== 'undefined' && typeof self.addEventListener === 'function') {
-    return {
-      send: (msg) => self.postMessage(msg),
-      listen: (handler) => { self.onmessage = (e) => handler(e.data); },
-    };
+let handled = false;
+
+async function onFirstMessage(data) {
+  if (handled) return;              // one job per worker; ignore anything later
+  handled = true;
+  const port = data && data.port;
+  if (!port || typeof port.postMessage !== 'function') return;
+  // Bound now, before learner code runs: patching MessagePort.prototype
+  // later does not affect this function.
+  const send = port.postMessage.bind(port);
+  const kind = data.kind;
+  if (kind !== 'evaluate' && kind !== 'preview') return;
+  send({ kind: 'started' });
+  let out;
+  try {
+    out = await runUserCode(StringCtor(data.userCode || ''), StringCtor(data.setup || ''), data.read);
+  } catch (e) {
+    out = { kind: 'result', error: 'internal error: ' + cleanError(e), stdout: '' };
   }
-  // Node worker_threads
+  try { send(out); }
+  catch (e) {
+    // e.g. DataCloneError from something toPlain did not anticipate.
+    send({ kind: 'result', error: 'could not report the result: ' + cleanError(e), stdout: '' });
+  }
+}
+
+if (typeof self !== 'undefined' && typeof self.addEventListener === 'function') {
+  self.onmessage = (e) => { self.onmessage = null; onFirstMessage(e.data); };
+} else {
+  // Node worker_threads (test harness).
   const { parentPort } = require('worker_threads');
-  return {
-    send:   (msg) => parentPort.postMessage(msg),
-    listen: (handler) => { parentPort.on('message', handler); },
-  };
-})();
-
-// ============================================================================
-// MESSAGE PROTOCOL — marker-gated. User code cannot spoof the marker because
-// it's a per-worker UUID injected at boot via the GHOST_MARKER global before
-// this file runs. Test harness sets GHOST_MARKER explicitly.
-// ============================================================================
-
-const MARKER = (typeof globalThis.GHOST_MARKER === 'string')
-  ? globalThis.GHOST_MARKER
-  : 'unset-marker';
-
-// Count messages that arrive without the per-worker marker.
-let strayMessageCount = 0;
-
-PORT.listen(async (data) => {
-  // Marker check — silently drop anything without the right token.
-  if (!data || data.__ghost_marker__ !== MARKER) {
-    strayMessageCount++;
-    return;
-  }
-
-  const { kind, userCode, setup, assertion, requestId } = data;
-
-  if (kind === 'sandbox-probe') {
-    // Surface inspection — runs no user code. Reports what the sandbox
-    // looks like from inside the worker.
-    PORT.send({
-      __ghost_marker__: MARKER,
-      requestId,
-      kind: 'probe-result',
-      probe: collectProbe(data.probe || {}),
-      strayMessageCount,
-    });
-    return;
-  }
-
-  if (kind === 'evaluate' || kind === 'preview') {
-    const out = await runUserCode(userCode || '', setup || '', assertion, kind === 'preview');
-    PORT.send({
-      __ghost_marker__: MARKER,
-      requestId,
-      kind: kind + '-result',
-      ...out,
-      strayMessageCount,
-    });
-    return;
-  }
-
-  // Unknown kind — drop.
-});
-
-// ============================================================================
-// PROBE — lets a check ask "is fetch defined?" without grading user code.
-// ============================================================================
-
-function collectProbe(spec) {
-  const result = {};
-  if (spec.identifiers) {
-    for (const id of spec.identifiers) {
-      try {
-        // eslint-disable-next-line no-new-func
-        const v = new Function('return typeof ' + id)();
-        result[id] = v;
-      } catch (e) { result[id] = 'ERROR:' + (e.message || e); }
-    }
-  }
-  if (spec.expressions) {
-    for (const expr of spec.expressions) {
-      try {
-        // eslint-disable-next-line no-new-func
-        const v = new Function('return (' + expr + ')')();
-        if (v === undefined) result[expr] = 'undefined';
-        else if (v === null) result[expr] = 'null';
-        else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') {
-          result[expr] = v;
-        } else if (typeof v === 'function') result[expr] = '[function]';
-        else result[expr] = '[' + (typeof v) + ']';
-      } catch (e) {
-        result[expr] = 'THROW:' + (e.message || e);
-      }
-    }
-  }
-  return result;
+  parentPort.once('message', onFirstMessage);
 }
 
 // ============================================================================
-// USER CODE EXECUTION + ASSERTION EVALUATION
+// USER CODE EXECUTION
 // ============================================================================
 
+function randomIdent() {
+  let hex = '';
+  if (getRandomValues) {
+    const b = new Uint8Array(12);
+    getRandomValues(b);
+    for (let i = 0; i < b.length; i++) hex += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+  } else {
+    hex = Date.now().toString(16) + Math.random().toString(16).slice(2);
+  }
+  return '__ghost_seal_' + hex;
+}
+
 // =====================================================================
-// runUserCode — execute user code and evaluate the assertion's read
-// expressions IN THE SAME SCOPE.
+// runUserCode — execute setup + user code and evaluate the read
+// expression IN THE SAME SCOPE.
 //
-// CONSTRAINT: User code runs inside an async IIFE. Top-level \`const\` and
-// \`let\` declarations are visible to the assertion's reads because the read
-// expressions are concatenated INSIDE the same IIFE body (see \`readObj\`
-// below). This pattern is required because indirect eval at global scope
-// only leaks \`var\` declarations onto globalThis — \`const\`/\`let\` make
-// script-scope bindings invisible to subsequent eval calls.
+// User code runs inside an async arrow function. Top-level \`const\` and
+// \`let\` declarations are visible to the read because the read expression
+// is concatenated INSIDE the same function body. (Indirect eval at global
+// scope would only leak \`var\` declarations.)
 //
-// Side effects of the wrapper:
-//   - Top-level \`await\` works (the IIFE is async).
+//   - Top-level \`await\` works (the wrapper is async).
 //   - User declarations don't pollute globalThis.
-//   - User code that does \`var x = (function(){...})()\` interacts cleanly
-//     with the wrapper IIFE — those are different functions.
-//
-// Wrap-conscious patterns that may need testing before committing a question:
-//   - top-level \`return\` (ends the IIFE early; reads return undefined)
-//   - top-level \`throw\` (propagates as user-code error, before reads run)
-//   - questions that ask the user to write something which itself uses
-//     async IIFEs at the top level
-//
-// In practice, none of the v3.9 question bank exercises these. If a future
-// question does, smoke-test it locally before adding it.
+//   - Top-level \`return\` is an error, as in a real script: the wrapper only
+//     counts if it returns the seal token.
+//   - Top-level \`throw\` propagates as a user-code error.
 // =====================================================================
-async function runUserCode(userCode, setupCode, assertion, isPreview) {
+async function runUserCode(userCode, setupCode, read) {
   // Stdout capture: replace console with a buffer-pushing facade. Frozen so
   // user code can't restore the real console mid-run.
   const stdoutLines = [];
-  const consoleFacade = Object.freeze({
-    log:   (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-    info:  (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-    warn:  (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-    error: (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-    debug: (...a) => stdoutLines.push(a.map(stringifyArg).join(' ')),
-  });
+  const log = (...a) => { put(stdoutLines, stdoutLines.length, a.map(stringifyArg).join(' ')); };
+  const consoleFacade = Object.freeze({ log, info: log, warn: log, error: log, debug: log });
   try {
-    Object.defineProperty(globalThis, 'console', {
+    defineProperty(G, 'console', {
       value: consoleFacade, writable: false, configurable: false,
     });
   } catch (_) { /* ok if already frozen on retry */ }
+  const stdoutText = () => stdoutLines.join('\\n');
 
-  // forbidden-pattern check (assertion-level), pre-execution.
-  if (assertion && Array.isArray(assertion.forbidden)) {
-    for (const tok of assertion.forbidden) {
-      if (typeof tok === 'string' && userCode.indexOf(tok) !== -1) {
-        return {
-          ok: false,
-          detail: 'forbidden pattern: ' + tok,
-          stdout: '',
-        };
-      }
-    }
-  }
+  // The read: one expression (variable name, call, or expression), wrapped
+  // in its own try/catch so an undefined binding or thrown getter is
+  // reported, not fatal. It may use await (safe_predict, delayed_increment).
+  const expr = (read && typeof read.expr === 'string') ? read.expr : null;
+  const readSrc = expr === null ? 'null' :
+    'await (async function(){ try { var __v=(' + expr + ');' +
+    ' return { ok:true, undef:(typeof __v==="undefined"), v:__v }; }' +
+    ' catch(e){ return { ok:false, err:String(e && e.message || e) }; } })()';
 
-  // Determine which expressions we need to evaluate INSIDE the user-code
-  // scope so we can see top-level \`const\`/\`let\` declarations. For binding
-  // assertions, the expression is just the variable name. For call/expression
-  // it's the source expression. The forbidden field has already been checked.
-  const reads = [];
-  if (assertion) {
-    const a = assertion;
-    if (a.type === 'binding')                   reads.push(['target', a.name]);
-    else if (a.type === 'call' || a.type === 'expression')
-                                                reads.push(['target', a.call || a.expression]);
-    else if (a.type === 'approx') {
-      if (a.name)        reads.push(['target', a.name]);
-      else if (a.expression) reads.push(['target', a.expression]);
-    }
-    // type 'stdout' needs no in-scope read.
-  }
+  const sealName = randomIdent();
+  const SEAL_TOKEN = {};
+  let sealed = null;
+  let sealCount = 0;
+  const seal = (r) => { sealCount++; sealed = r; return SEAL_TOKEN; };
 
-  // Build a JSON-shaped read map. Each read is wrapped in its own try/catch
-  // so an undefined binding or thrown getter is reported, not fatal.
-  // The reader is async so an assertion expression may use await
-  // (safe_predict, delayed_increment). The outer wrapper is already async.
-  const readObj = '{' + reads.map(([key, expr]) =>
-    JSON.stringify(key) + ': await (async function(){ try { var __v=(' + expr + ');' +
-      ' return { ok:true, undef:(typeof __v==="undefined"), v:__v }; }' +
-      ' catch(e){ return { ok:false, err:String(e && e.message || e) }; } })()'
-  ).join(',') + '}';
-
-  // Run setup + user code inside an async IIFE so top-level \`await\` works
-  // and \`const\`/\`let\` declarations are visible to the read expressions
-  // appended at the bottom of the same function body. (Indirect eval at
-  // global scope would lose \`const\`/\`let\` between calls — this avoids that.)
   const script =
-    '(async function() {\\n' +
+    '(async (' + sealName + ') => {\\n' +
     (setupCode || '') + '\\n' +
     (userCode || '') + '\\n' +
-    'return ' + readObj + ';\\n' +
-    '})()';
+    ';return ' + sealName + '(' + readSrc + ');\\n' +
+    '})';
 
-  let reads_result;
+  let ret;
   try {
-    // Indirect eval: parsed at global scope but the IIFE body has its own
-    // function scope, so user \`const\`/\`let\` are private to the call.
-    reads_result = await (0, eval)(script);
+    const fn = indirectEval(script);
+    ret = await fn(seal);
   } catch (e) {
-    return { ok: false, detail: cleanError(e), stdout: stdoutLines.join('\\n') };
+    return { kind: 'result', error: cleanError(e), stdout: stdoutText() };
+  }
+  if (ret !== SEAL_TOKEN || sealCount !== 1) {
+    return {
+      kind: 'result',
+      error: 'SyntaxError: a top-level \`return\` is not allowed here (only inside a function).',
+      stdout: stdoutText(),
+    };
   }
 
-  const stdout = stdoutLines.join('\\n');
-
-  if (isPreview) {
-    const probe = makeProbeFromReads(assertion, reads_result);
-    return { stdout, probe };
+  const out = { kind: 'result', stdout: stdoutText(), target: null };
+  const r = sealed;
+  if (r && typeof r === 'object') {
+    if (r.ok) {
+      out.target = { ok: true, undef: !!r.undef, v: toPlain(r.v, 0, []), shown: showValue(r.v) };
+    } else {
+      out.target = { ok: false, err: StringCtor(r.err) };
+    }
   }
-
-  if (!assertion) return { ok: false, detail: 'Question is missing an assertion.', stdout };
-
-  return { ...evaluateAssertionFromReads(assertion, reads_result, stdout), stdout };
+  return out;
 }
 
-function makeProbeFromReads(a, reads) {
-  if (!a) return null;
-  const r = reads && reads.target;
-  if (!r) return null;
-  const label = a.name || a.call || a.expression;
-  if (!r.ok) return { label, error: r.err };
-  if (r.undef) return { label, undef: true };
-  return { label, value: r.v };
+// ============================================================================
+// VALUE TRANSPORT — reduce a learner value to structured-clone-safe data that
+// the page's deepEq treats exactly like the original: own enumerable keys for
+// objects (Map/Set/Date have none), index-by-index for arrays. Functions,
+// symbols, cycles, and very deep values become marker strings that never
+// equal an expected value.
+// ============================================================================
+
+const UNCLONABLE = '\\u0000ghost:';
+
+function toPlain(v, depth, seen) {
+  const t = typeof v;
+  if (v === null || t === 'undefined' || t === 'number' || t === 'string' ||
+      t === 'boolean' || t === 'bigint') return v;
+  if (t === 'function' || t === 'symbol') return UNCLONABLE + t;
+  if (depth > 100 || seen.indexOf(v) !== -1) return UNCLONABLE + 'cycle';
+  seen[seen.length] = v;
+  try {
+    if (isArray(v)) {
+      const out = [];
+      const n = v.length;
+      for (let i = 0; i < n; i++) put(out, i, toPlain(v[i], depth + 1, seen));
+      return out;
+    }
+    const out = {};
+    const keys = ObjectKeys(v);
+    for (let i = 0; i < keys.length; i++) put(out, keys[i], toPlain(v[keys[i]], depth + 1, seen));
+    return out;
+  } catch (e) {
+    return UNCLONABLE + 'error';
+  } finally {
+    seen.length = seen.length - 1;
+  }
+}
+
+function showValue(v) {
+  try { return jsonStringify(v); } catch (_) {
+    try { return StringCtor(v); } catch (__) { return '[unprintable]'; }
+  }
 }
 
 function stringifyArg(v) {
   if (v === undefined) return 'undefined';
   if (v === null)      return 'null';
   if (typeof v === 'string') return v;
-  try { return JSON.stringify(v); } catch (_) { return String(v); }
+  try { return jsonStringify(v); } catch (_) { return StringCtor(v); }
 }
 
 function cleanError(e) {
-  const msg = String(e && e.message || e);
+  const msg = StringCtor(e && e.message || e);
   return msg.split('\\n').map(s => s.trimEnd()).filter(Boolean).slice(0, 3).join('\\n   ');
 }
 
-// ============================================================================
-// ASSERTION EVALUATION — binding | call | expression | stdout | approx
-// ============================================================================
-
-function evaluateApproxFromReads(a, reads) {
-  const r = reads && reads.target;
-  if (!r) return { ok: false, detail: "approx assertion needs 'name' or 'expression'" };
-  if (typeof a.tol !== 'number' || !(a.tol >= 0)) {
-    return { ok: false, detail: "approx assertion missing required numeric 'tol'" };
-  }
-  if (a.expected === undefined) {
-    return { ok: false, detail: "approx assertion missing 'expected'" };
-  }
-  const label = a.name || a.expression;
-  if (!r.ok) return { ok: false, detail: "error evaluating '" + label + "': " + r.err };
-  if (r.undef) return { ok: false, detail: "Variable '" + label + "' was not defined." };
-  const got = r.v;
-  if (Array.isArray(a.expected)) return approxArray(got, a.expected, a.tol, label);
-  return approxScalar(got, a.expected, a.tol, label);
-}
-
-function evaluateAssertionFromReads(a, reads, stdout) {
-  const r = reads && reads.target;
-
-  if (a.type === 'binding') {
-    if (!r || !r.ok) return { ok: false, detail: "error evaluating '" + a.name + "': " + (r && r.err) };
-    if (r.undef) return { ok: false, detail: "Variable '" + a.name + "' was not defined." };
-    return deepEq(r.v, a.value)
-      ? { ok: true }
-      : { ok: false,
-          detail: 'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-                  '\\n   got       ' + a.name + ' = ' + truncate(JSON.stringify(r.v)) };
-  }
-  if (a.type === 'stdout') {
-    const exp = String(a.value).trim(), got = stdout.trim();
-    return exp === got ? { ok: true }
-      : { ok: false,
-          detail: 'expected stdout: ' + truncate(JSON.stringify(exp)) +
-                  '\\n   got stdout:      ' + truncate(JSON.stringify(got)) };
-  }
-  if (a.type === 'call' || a.type === 'expression') {
-    const expr = a.call || a.expression;
-    if (!r || !r.ok) return { ok: false, detail: "error evaluating '" + expr + "': " + (r && r.err) };
-    return deepEq(r.v, a.expected)
-      ? { ok: true }
-      : { ok: false,
-          detail: 'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-                  '\\n   got       ' + expr + ' == ' + truncate(JSON.stringify(r.v)) };
-  }
-  if (a.type === 'approx') return evaluateApproxFromReads(a, reads);
-  return { ok: false, detail: 'unknown assertion type: ' + a.type };
-}
-
-function deepEq(a, b) {
-  if (a === b) return true;
-  if (typeof a !== typeof b) return false;
-  if (a === null || b === null) return a === b;
-  if (Array.isArray(a)) {
-    if (!Array.isArray(b) || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (!deepEq(a[i], b[i])) return false;
-    return true;
-  }
-  if (typeof a === 'object') {
-    const ak = Object.keys(a), bk = Object.keys(b);
-    if (ak.length !== bk.length) return false;
-    for (const k of ak) if (!deepEq(a[k], b[k])) return false;
-    return true;
-  }
-  return false;
-}
-
-function fmtNum(n, digits) {
-  if (Number.isNaN(n)) return 'NaN';
-  if (!Number.isFinite(n)) return (n > 0 ? '+' : '-') + 'Infinity';
-  return Number(n).toPrecision(digits || 6);
-}
-
-function approxScalar(got, expected, tol, label) {
-  if (typeof got !== 'number') {
-    return { ok: false, detail: 'expected ' + label + ' to be a number; got ' + (typeof got) };
-  }
-  if (Number.isNaN(got)) {
-    return { ok: false, detail: 'got NaN for ' + label + ' (expected ' + fmtNum(expected) + ')' };
-  }
-  if (!Number.isFinite(got)) {
-    return { ok: false, detail: 'got ' + fmtNum(got) + ' for ' + label + ' (expected ' + fmtNum(expected) + ')' };
-  }
-  const delta = Math.abs(got - expected);
-  if (delta <= tol) return { ok: true };
-  return {
-    ok: false,
-    detail: 'expected ' + label + ' \\u2248 ' + fmtNum(expected) + ' (\\u00b1' + tol + ')\\n' +
-            '   got      ' + label + ' = ' + fmtNum(got) +
-            ' (\\u0394=' + fmtNum(delta, 3) + ')',
-  };
-}
-
-function approxArray(got, expected, tol, label) {
-  if (!Array.isArray(got)) {
-    return { ok: false, detail: 'expected ' + label + ' to be an array of length ' +
-                                  expected.length + '; got ' + (typeof got) };
-  }
-  if (got.length !== expected.length) {
-    return { ok: false, detail: 'expected ' + label + ' length ' + expected.length +
-                                  '; got length ' + got.length };
-  }
-  for (let i = 0; i < expected.length; i++) {
-    const r = approxScalar(got[i], expected[i], tol, label + '[' + i + ']');
-    if (!r.ok) return r;
-  }
-  return { ok: true };
-}
-
-function truncate(s, n) {
-  s = String(s); n = n || 120;
-  return s.length > n ? s.slice(0, n - 1) + '\\u2026' : s;
-}
-
-// Signal ready — useful for tests so they don't race with boot.
-PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
+})();
 `;
 
   /* ============================================================
@@ -4912,6 +5297,15 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       // v3.8a: learning layer state (session-only, not persisted).
       this.exState = null;            // active examples walkthrough: {track,tier,index,items}
       this.shownConcepts = new Set(); // `${track}:${tier}` keys auto-shown this session
+      // A grade, run, or async command is in flight. onData drops every key
+      // except Ctrl+C while this is set, so typed text cannot land mid-grade.
+      this._busy = false;
+      this._busyBuffer = '';
+      // Bumped by Ctrl+C during a busy op. Async continuations compare the
+      // value they captured and stop printing once it has moved.
+      this._abortSeq = 0;
+      // Esc then Tab moves focus out of the terminal (keyboard escape hatch).
+      this._escArmed = false;
     }
 
     C = {
@@ -4945,35 +5339,88 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
      * sit on one row (the wrap fires only when the next char is written). */
     _cols() { return (this.term && this.term.cols) ? this.term.cols : 80; }
     _prefixLen(row) { return row === 0 ? this.prompt.length : 5; } // '...> ' = 5
-    /** Physical rows a logical line of `contentLen` chars occupies (with prefix). */
-    _lineRows(prefixLen, contentLen) {
-      const cols = this._cols(); const total = prefixLen + contentLen;
-      return total <= 0 ? 1 : Math.floor((total - 1) / cols) + 1;
+    /** Cell width of one code point: 0 (combining), 1, or 2 (CJK / wide emoji).
+     *  Prefers xterm's own table (the private unicodeService of the vendored
+     *  5.5 build) so the math matches what the renderer draws; falls back to
+     *  wcwidthLite() if that internal is missing. */
+    _cpWidth(cp) {
+      const core = this.term && this.term._core;
+      const svc = core && core.unicodeService;
+      if (svc && typeof svc.wcwidth === 'function') {
+        try { const w = svc.wcwidth(cp); if (w === 0 || w === 1 || w === 2) return w; } catch (_) {}
+      }
+      return wcwidthLite(cp);
     }
-    /** Physical row (0 = prompt row) of buffer index `pos`, accounting for wrap. */
+    /** Simulate xterm auto-wrap for `text` drawn after a `prefixLen`-cell prompt.
+     *  Returns { row, col }: physical row offset and cell column after the text.
+     *  col === cols is the deferred-wrap state (cursor parked on the last cell;
+     *  the wrap only fires when the next glyph is written). A wide glyph that
+     *  does not fit in the remaining cell wraps whole, as xterm does. */
+    _layout(prefixLen, text) {
+      const cols = Math.max(1, this._cols());
+      let row = 0, col = prefixLen;
+      while (col > cols) { row++; col -= cols; }
+      for (const ch of text) {
+        const w = this._cpWidth(ch.codePointAt(0));
+        if (w <= 0) continue;
+        if (col + w > cols) { row++; col = 0; }
+        col += w;
+      }
+      return { row, col };
+    }
+    /** Physical rows a logical line of text occupies (with its prefix). */
+    _lineRows(prefixLen, text) {
+      return this._layout(prefixLen, text).row + 1;
+    }
+    /** Physical row (0 = prompt row) of buffer index `pos`, accounting for wrap
+     *  and wide glyphs. */
     _physRow(pos) {
-      const cols = this._cols();
       const lines = this.inputBuffer.split('\n');
       const rc = this._bufferIndexToRowCol(pos);
       let r = 0;
-      for (let i = 0; i < rc.row; i++) r += this._lineRows(this._prefixLen(i), lines[i].length);
-      const p = this._prefixLen(rc.row) + rc.col;
-      let within = Math.floor(p / cols);
-      if (p > 0 && p % cols === 0) within -= 1; // deferred wrap: end of previous physical row
-      return r + within;
+      for (let i = 0; i < rc.row; i++) r += this._lineRows(this._prefixLen(i), lines[i]);
+      return r + this._layout(this._prefixLen(rc.row), lines[rc.row].slice(0, rc.col)).row;
     }
     /** 1-indexed screen column of buffer index `pos` on its physical row. */
     _physCol(pos) {
       const cols = this._cols();
+      const lines = this.inputBuffer.split('\n');
       const rc = this._bufferIndexToRowCol(pos);
-      const p = this._prefixLen(rc.row) + rc.col;
-      const m = p % cols;
-      return (p > 0 && m === 0) ? cols : m + 1;
+      const { col } = this._layout(this._prefixLen(rc.row), lines[rc.row].slice(0, rc.col));
+      return col >= cols ? cols : col + 1;
     }
     /** Total physical rows the current buffer occupies. */
     _physTotalRows() {
       const lines = this.inputBuffer.split('\n');
-      return lines.reduce((a, line, i) => a + this._lineRows(this._prefixLen(i), line.length), 0);
+      return lines.reduce((a, line, i) => a + this._lineRows(this._prefixLen(i), line), 0);
+    }
+    /** UTF-16 length of the code point that ends at / starts at `pos`, so the
+     *  editor never splits a surrogate pair (emoji, astral CJK). */
+    _prevCpLen(pos) {
+      const s = this.inputBuffer;
+      if (pos >= 2) {
+        const lo = s.charCodeAt(pos - 1), hi = s.charCodeAt(pos - 2);
+        if (lo >= 0xDC00 && lo <= 0xDFFF && hi >= 0xD800 && hi <= 0xDBFF) return 2;
+      }
+      return pos >= 1 ? 1 : 0;
+    }
+    _nextCpLen(pos) {
+      const s = this.inputBuffer;
+      if (pos >= s.length) return 0;
+      const hi = s.charCodeAt(pos);
+      if (hi >= 0xD800 && hi <= 0xDBFF && pos + 1 < s.length) {
+        const lo = s.charCodeAt(pos + 1);
+        if (lo >= 0xDC00 && lo <= 0xDFFF) return 2;
+      }
+      return 1;
+    }
+    /** Park the xterm cursor after the last input glyph (used before printing
+     *  ^C so it does not overwrite the middle of a multi-row buffer). */
+    _cursorToInputEnd() {
+      const end = this._physRow(this.inputBuffer.length);
+      if (end > this.renderCursorRow) this.term.write('\x1b[' + (end - this.renderCursorRow) + 'B');
+      this.term.write('\x1b[' + this._physCol(this.inputBuffer.length) + 'G');
+      this.renderCursorRow = end;
     }
 
     /** After a redraw, move the xterm cursor to this.cursorPos — by physical
@@ -5102,6 +5549,13 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
 
     /* ─── Input ─── */
     onData(data) {
+      // While a grade, run, or async command is in flight, only Ctrl+C gets
+      // through. Anything else typed now would land in a stale buffer or run
+      // a command (e.g. `exit`) against a track that is about to change.
+      if (this._busy) {
+        if (data.indexOf('\x03') !== -1) this._abort();
+        return;
+      }
       // Handle full ANSI sequences first (arrow keys, Home/End, Delete, etc.)
       // These arrive as multi-byte sequences. Order matters — check before per-char loop.
       if (data === '\x1b[A') { this.historyPrev(); return; }   // Up
@@ -5119,8 +5573,16 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       if (data === '\x1b[1;5D') { this.cursorLeft(); return; }  // Ctrl+Left
       if (data.length > 1 && data.startsWith('\x1b')) return;   // unknown escape
 
-      for (let i = 0; i < data.length; i++) {
-        const ch = data[i], code = ch.charCodeAt(0);
+      // Iterate by code point (for..of), not UTF-16 unit, so a pasted or IME
+      // emoji is inserted whole. Printable runs are inserted in one go so a
+      // paste mid-line redraws once instead of once per character.
+      let run = '';
+      const flush = () => { if (run) { this.insertText(run); run = ''; } };
+      for (const ch of data) {
+        const code = ch.codePointAt(0);
+        if (code >= 32 && code !== 127) { run += ch; continue; }
+        flush();
+        if (this._busy) return; // an earlier Enter in this chunk started a command
         if (code === 13) {
           this._onEnter();
         } else if (code === 9) {
@@ -5137,50 +5599,53 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
           this.killToEnd();
         } else if (code === 21) { // Ctrl+U → kill to start of line
           this.killToStart();
-        } else if (code >= 32) {
-          this.insertAtCursor(ch);
         }
       }
+      flush();
     }
 
-    /** Insert a single character at cursorPos and advance cursor. Optimization:
-     *  if inserting at end of buffer (most common case), avoid full redraw. */
-    insertAtCursor(ch) {
+    /** Insert text (one or more whole code points) at cursorPos and advance
+     *  the cursor past it. Appending at the end skips the full redraw. */
+    insertText(str) {
+      if (!str) return;
       if (this.cursorPos === this.inputBuffer.length) {
         // Append: simple write, no redraw needed. xterm auto-wraps a long line;
         // recompute the physical cursor row so a wrapping char is tracked (v4.0.2).
-        this.inputBuffer += ch;
-        this.cursorPos += 1;
-        this.write(ch);
+        this.inputBuffer += str;
+        this.cursorPos += str.length;
+        this.write(str);
         this.renderedLines = this._physTotalRows();
         this.renderCursorRow = this._physRow(this.cursorPos);
       } else {
         // Mid-line insert: needs redraw to push the rest of the buffer right.
-        this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos) + ch + this.inputBuffer.slice(this.cursorPos);
-        this.cursorPos += 1;
+        this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos) + str + this.inputBuffer.slice(this.cursorPos);
+        this.cursorPos += str.length;
         this.redrawInput();
       }
     }
+    insertAtCursor(ch) { this.insertText(ch); }
 
-    /** Backspace: delete char before cursor. */
+    /** Backspace: delete the code point before the cursor. */
     backspaceAtCursor() {
       if (this.cursorPos === 0) return;
-      const charBeforeCursor = this.inputBuffer[this.cursorPos - 1];
-      this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos - 1) + this.inputBuffer.slice(this.cursorPos);
-      this.cursorPos -= 1;
+      const n = this._prevCpLen(this.cursorPos);
+      const removed = this.inputBuffer.slice(this.cursorPos - n, this.cursorPos);
+      this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos - n) + this.inputBuffer.slice(this.cursorPos);
+      this.cursorPos -= n;
       // If we deleted a newline OR we're not at the end, full redraw.
-      if (charBeforeCursor === '\n' || this.cursorPos !== this.inputBuffer.length) {
+      if (removed === '\n' || this.cursorPos !== this.inputBuffer.length) {
         this.redrawInput();
       } else {
-        // v4.0.2: the fast `\b \b` only works within one physical row. If the
-        // (pre-deletion) last line wrapped, the deleted char sat on a wrapped
-        // continuation row — fall back to a full redraw so physical rows resync.
+        // v4.0.2: the fast `\b \b` only works within one physical row and for
+        // a one-cell glyph. If the (pre-deletion) last line wrapped, or the
+        // glyph was wide / zero-width, fall back to a full redraw.
         const lines = this.inputBuffer.split('\n');
-        const preLastLen = lines[lines.length - 1].length + 1; // +1 = the just-deleted char
+        const last = lines.length - 1;
         // STRICT `<`: if the pre-deletion line filled the physical row EXACTLY,
         // `\b` from a pending-wrap cell is ambiguous across xterm versions —
         // fall through to a full redraw (always correct) at that boundary.
-        if (this._prefixLen(lines.length - 1) + preLastLen < this._cols()) {
+        const pre = this._layout(this._prefixLen(last), lines[last] + removed);
+        if (this._cpWidth(removed.codePointAt(0)) === 1 && pre.row === 0 && pre.col < this._cols()) {
           this.write('\b \b');
           this.renderCursorRow = this._physRow(this.cursorPos);
         } else {
@@ -5189,24 +5654,25 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       }
     }
 
-    /** Forward delete: remove char at cursor. */
+    /** Forward delete: remove the code point at the cursor. */
     deleteForward() {
-      if (this.cursorPos >= this.inputBuffer.length) return;
-      this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos) + this.inputBuffer.slice(this.cursorPos + 1);
+      const n = this._nextCpLen(this.cursorPos);
+      if (!n) return;
+      this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos) + this.inputBuffer.slice(this.cursorPos + n);
       this.redrawInput();
     }
 
-    /** Move cursor one position left. Wraps across newlines. */
+    /** Move cursor one code point left. Wraps across newlines. */
     cursorLeft() {
       if (this.cursorPos === 0) return;
-      this.cursorPos -= 1;
+      this.cursorPos -= this._prevCpLen(this.cursorPos);
       this.redrawInput();
     }
 
-    /** Move cursor one position right. Wraps across newlines. */
+    /** Move cursor one code point right. Wraps across newlines. */
     cursorRight() {
       if (this.cursorPos >= this.inputBuffer.length) return;
-      this.cursorPos += 1;
+      this.cursorPos += this._nextCpLen(this.cursorPos);
       this.redrawInput();
     }
 
@@ -5293,29 +5759,52 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
         this.writeln('');
         this.writeln(this.C.dim + '  ' + matches.join('  ') + this.C.reset);
         this.writePrompt();
+        // writePrompt() zeroes cursorPos; restore it after, then redraw.
         this.cursorPos = this.inputBuffer.length;
-        this.write(this.inputBuffer);
+        this.redrawInput();
       }
     }
     /** Ctrl+C. If code is running, kill it and stay on the question.
      *  Otherwise leave the track, which is the old idle-prompt behavior. */
     _abort() {
-      this.writeln('^C');
       if (this._busy) {
+        this._abortSeq += 1;
+        this.writeln('^C');
+        // Each engine's abort() is a no-op unless it has work in flight, so an
+        // idle, loaded Python runtime is not thrown away by a SQL Ctrl+C.
         try { this.py.abort(); } catch (_) {}
         try { this.js.abort(); } catch (_) {}
+        try { this.sql.abort(); } catch (_) {}
         this._busy = false;
         this.writeln(this.C.amber + '  Aborted.' + this.C.reset);
         announce('Aborted.');
         const kept = this._busyBuffer || '';
+        this._busyBuffer = '';
         this.inputBuffer = kept;
-        this.cursorPos = kept.length;
+        // writePrompt() zeroes cursorPos, so restore the caret AFTER it.
         this.writePrompt();
+        this.cursorPos = kept.length;
         if (kept) this.redrawInput();
         return;
       }
+      this._cursorToInputEnd();
+      this.writeln('^C');
       this._exitCurrentContext();
     }
+
+    /** Run an async step with input locked. `buf` is the text to restore if
+     *  the user aborts with Ctrl+C. Returns the step's result. */
+    async _runBusy(buf, fn) {
+      const seq = this._abortSeq;
+      this._busy = true;
+      this._busyBuffer = buf || '';
+      try { return await fn(seq); }
+      finally {
+        // A Ctrl+C already cleared the flag (and a later step may own it now).
+        if (seq === this._abortSeq) { this._busy = false; this._busyBuffer = ''; }
+      }
+    }
+    _aborted(seq) { return seq !== this._abortSeq; }
 
     _exitCurrentContext() {
       this.inputBuffer='';
@@ -5334,6 +5823,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
      *  - TRACK mode otherwise: insert a newline. Code runs with Ctrl+Enter.
      *  - IDLE / other modes: Enter submits the line. */
     _onEnter() {
+      if (this._busy) return;
       if (this.mode === 'TRACK') {
         const meta = this._tryMetaCommand(this.inputBuffer);
         if (meta) {
@@ -5342,7 +5832,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
           this.cursorPos = 0;
           this.renderedLines = 1;
           this._pushHistory(meta);
-          this.handleAnswer(meta);
+          this._runBusy('', (seq) => this.handleAnswer(meta, seq));
           return;
         }
         // Insert \n at cursor position. If cursor is at end, fast path; else redraw.
@@ -5364,7 +5854,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.write('\r\n');
       const line = this.inputBuffer; this.inputBuffer = ''; this.cursorPos = 0;
       if (line.trim()) this._pushHistory(line);
-      this.handleLine(line);
+      this._runBusy('', (seq) => this.handleLine(line, seq));
     }
 
     /** Return the trimmed meta-command text if `buf` is a recognized
@@ -5408,19 +5898,20 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
         this.inputBuffer = ''; this.cursorPos = 0;
         this.renderedLines = 1;
         this._pushHistory(metaCmd);
-        await this.handleAnswer(metaCmd);
+        await this._runBusy('', (seq) => this.handleAnswer(metaCmd, seq));
         return;
       }
       this.term.write('\r\n');
       this.inputBuffer = ''; this.cursorPos = 0;
       this.renderedLines = 1;
-      this._busy = true;
-      this._busyBuffer = buf;
-      let preview;
-      try { preview = await this.runPreview(buf); }
-      finally { this._busy = false; }
-      if (preview && preview.aborted) return;
+      let aborted = false;
+      await this._runBusy(buf, async (seq) => {
+        const preview = await this.runPreview(buf, seq);
+        aborted = !!(preview && preview.aborted) || this._aborted(seq);
+      });
+      if (aborted) return;
       // Preserve the user's buffer so they can edit or Submit without retyping.
+      // runPreview() ended with writePrompt(), so set the caret after it.
       this.inputBuffer = buf;
       this.cursorPos = buf.length;
       this.redrawInput();
@@ -5443,21 +5934,18 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
         this.inputBuffer = ''; this.cursorPos = 0;
         this.renderedLines = 1;
         this._pushHistory(metaCmd);
-        await this.handleAnswer(metaCmd);
+        await this._runBusy('', (seq) => this.handleAnswer(metaCmd, seq));
         return;
       }
       this.term.write('\r\n');
       this.inputBuffer = ''; this.cursorPos = 0;
       this.renderedLines = 1;
-      this._busy = true;
-      this._busyBuffer = buf;
-      try { await this._gradeInput(buf); }
-      finally { this._busy = false; }
+      await this._runBusy(buf, (seq) => this._gradeInput(buf, seq));
     }
 
     /** Hint button: show the active question's hint. */
     showHint() {
-      if (this.mode !== 'TRACK' || !this.currentQ) return;
+      if (this.mode !== 'TRACK' || !this.currentQ || this._busy) return;
       const h = this.currentQ.hint;
       this.term.write('\r\n');
       this.writeln(this.C.dim + '  💡 ' + (h || 'No hint available for this question.') + this.C.reset);
@@ -5470,17 +5958,16 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.redrawInput();
     }
 
-    async _gradeInput(userInput) {
+    async _gradeInput(userInput, seq) {
       const track = this.state.getActiveTrack();
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       const q = this.currentQ;
+      if (seq === undefined) seq = this._abortSeq;
       let result;
       try { result = await engine.evaluate(userInput, q); }
       catch (e) { result = { ok:false, detail:`engine error: ${e.message || e}` }; }
-      if (result && result.aborted) {
-        announce('Aborted.');
-        return;
-      }
+      // Ctrl+C already printed "Aborted." and restored the buffer.
+      if ((result && result.aborted) || this._aborted(seq)) return;
 
       this.state.recordAttempt(result.ok);
       announce(result.ok ? 'Correct.' : ('Incorrect. ' + (result.detail || '')));
@@ -5504,10 +5991,12 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
         if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
         this.writeln(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
         this.inputBuffer = userInput;
-        this.cursorPos = userInput.length;
         this.ui.renderAll(this);
         this.updateActionBar();
+        // writePrompt() zeroes cursorPos, so the caret must be restored AFTER
+        // it; otherwise retyping after a wrong answer prepends to the buffer.
         this.writePrompt();
+        this.cursorPos = userInput.length;
         this.redrawInput();
       }
     }
@@ -5545,22 +6034,22 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       }
     }
 
-    async handleLine(line) {
+    async handleLine(line, seq) {
       const input = line.trim();
-      if (this.mode === 'IDLE')          await this.handleCommand(input);
-      else if (this.mode === 'TRACK')    await this.handleAnswer(input);
+      if (this.mode === 'IDLE')          await this.handleCommand(input, seq);
+      else if (this.mode === 'TRACK')    await this.handleAnswer(input, seq);
       else if (this.mode === 'CONFIRM_RESET') await this.handleConfirmReset(input);
       else if (this.mode === 'IMPORT')   await this.handleImport(input);
     }
 
-    async handleCommand(input) {
+    async handleCommand(input, seq) {
       if (!input) { this.writePrompt(); return; }
       const [cmd, ...rest] = input.split(/\s+/);
       switch (cmd.toLowerCase()) {
         case 'help':    this.cmdHelp();            break;
         case 'status':  this.cmdStatus();          break;
         case 'schema':  this.cmdSchema();          break;
-        case 'start':   await this.cmdStart(rest[0]); return;
+        case 'start':   await this.cmdStart(rest[0], seq); return;
         case 'clear': case 'cls': this.term.clear(); break;
         case 'reset':   this.cmdReset();           return;
         case 'export':  this.cmdExport();          break;
@@ -5623,20 +6112,26 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writeln('');
     }
 
-    async cmdStart(track) {
+    async cmdStart(track, seq) {
       if (!track || !QUESTIONS[track]) {
         this.writeln(this.C.red + '  Usage: start <python|sql|javascript|rust>' + this.C.reset);
         this.writePrompt(); return;
       }
+      if (seq === undefined) seq = this._abortSeq;
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       if (!engine.ready && !engine.failed) {
         this.writeln(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
         if (track === 'python') this.writeln(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
+        if (track === 'python') this.writeln(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
         const pending = engine.init();
         this.updateEngineStatus();
         await pending;
         this.updateEngineStatus();
       }
+      // Lessons load in the background at boot; wait for them before changing
+      // any state so a Ctrl+C during either wait leaves the shell untouched.
+      await this._ensureBundle();
+      if (this._aborted(seq)) { this.updateEngineStatus(); return; }
       if (engine.failed && track === 'sql') {
         this.writeln(this.C.red + `  SQL engine failed: ${engine.failReason}` + this.C.reset);
         this.writePrompt(); return;
@@ -5661,7 +6156,6 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writeln('');
       this.mode = 'TRACK';
       this.updateActionBar();
-      await this._ensureBundle();
       // v3.8a: auto-show concepts the first time a (track,tier) is seen this session.
       this._maybeAutoShowConcepts();
       this.serveNextQuestion();
@@ -5739,7 +6233,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writePrompt();
     }
 
-    async handleAnswer(input) {
+    async handleAnswer(input, seq) {
       // In v3.7 handleAnswer only handles meta-commands (typed single-line).
       // Non-meta input is handled by doRun/doSubmit via buttons or Ctrl+Enter shortcuts.
       const trimmed = input.trim();
@@ -5780,9 +6274,10 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
 
       // SQL-only inspection commands.
       if (track === 'sql') {
-        if (lower === 'tables') { await this.cmdTables(); return; }
-        if (lower.startsWith('describe ')) { await this.cmdDescribe(trimmed.slice(9).trim()); return; }
-        if (lower.startsWith('peek ')) { await this.cmdPeek(trimmed.slice(5).trim()); return; }
+        if (seq === undefined) seq = this._abortSeq;
+        if (lower === 'tables') { await this.cmdTables(seq); return; }
+        if (lower.startsWith('describe ')) { await this.cmdDescribe(trimmed.slice(9).trim(), seq); return; }
+        if (lower.startsWith('peek ')) { await this.cmdPeek(trimmed.slice(5).trim(), seq); return; }
       }
 
       // Shouldn't reach here in normal flow because _onEnter only routes meta-commands.
@@ -5791,21 +6286,34 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     }
 
     /** Run the user's query/code and display results. Saves input for `submit`. */
-    async runPreview(userInput) {
+    async runPreview(userInput, seq) {
       const track = this.state.getActiveTrack();
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       const q = this.currentQ;
+      if (seq === undefined) seq = this._abortSeq;
       try {
         if (track === 'sql') {
           const res = await engine.preview(userInput);
+          if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  SQL error: ' + this.C.reset + this.C.dim + res.error + this.C.reset);
             this.writePrompt(); return;
           }
-          this.renderSqlTable(res.columns, res.rows);
+          // Show every result set, not just the first: Submit rejects more
+          // than one, so the preview should make the extra one visible.
+          const sets = Array.isArray(res.sets) ? res.sets : [{ columns: res.columns, rows: res.rows }];
+          if (sets.length > 1) {
+            this.writeln(this.C.amber + `  Your input returned ${sets.length} result sets. Submit grades a single statement.` + this.C.reset);
+            sets.forEach((set, i) => {
+              this.writeln(this.C.label + `  result set ${i + 1} of ${sets.length}:` + this.C.reset);
+              this.renderSqlTable(set.columns, set.rows);
+            });
+          } else {
+            this.renderSqlTable(sets[0] && sets[0].columns, sets[0] && sets[0].rows);
+          }
         } else {
           const res = await engine.preview(userInput, q);
-          if (res && res.aborted) return { aborted: true };
+          if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  Error:' + this.C.reset);
             res.error.split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
@@ -5823,7 +6331,10 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
               this.writeln(this.C.red + `  error evaluating ${res.probe.label}:` + this.C.reset);
               res.probe.error.split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
             } else {
-              this.writeln(this.C.amber + `  ${res.probe.label} = ` + this.C.reset + this.C.dim + truncate(JSON.stringify(res.probe.value), 200) + this.C.reset);
+              // JsEngine sends `shown` (JSON text built in the worker) because
+              // the raw value may not survive structured clone; Python sends value.
+              const shown = (typeof res.probe.shown === 'string') ? res.probe.shown : JSON.stringify(res.probe.value);
+              this.writeln(this.C.amber + `  ${res.probe.label} = ` + this.C.reset + this.C.dim + truncate(shown, 200) + this.C.reset);
             }
           }
           if (!hasStdout && !res.probe) {
@@ -6073,8 +6584,10 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writePrompt();
     }
 
-    async cmdTables() {
+    async cmdTables(seq) {
+      if (seq === undefined) seq = this._abortSeq;
       const tables = await this.sql.listTables();
+      if (this._aborted(seq)) return;
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'TABLES' + this.C.reset);
       if (!tables.length) {
@@ -6086,12 +6599,14 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writePrompt();
     }
 
-    async cmdDescribe(tableName) {
+    async cmdDescribe(tableName, seq) {
       if (!tableName) {
         this.writeln(this.C.dim + '  Usage: describe <table>' + this.C.reset);
         this.writePrompt(); return;
       }
+      if (seq === undefined) seq = this._abortSeq;
       const res = await this.sql.describeTable(tableName);
+      if (this._aborted(seq) || res.aborted) return;
       if (res.error) {
         this.writeln(this.C.red + `  ${res.error}` + this.C.reset);
         this.writePrompt(); return;
@@ -6114,18 +6629,21 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writePrompt();
     }
 
-    async cmdPeek(tableName) {
+    async cmdPeek(tableName, seq) {
       if (!tableName) {
         this.writeln(this.C.dim + '  Usage: peek <table>' + this.C.reset);
         this.writePrompt(); return;
       }
+      if (seq === undefined) seq = this._abortSeq;
       // Validate table exists to avoid SQL injection via the identifier.
       const tables = (await this.sql.listTables()).map(t => t.toLowerCase());
+      if (this._aborted(seq)) return;
       if (!tables.includes(String(tableName).toLowerCase())) {
         this.writeln(this.C.red + `  No such table: ${tableName}` + this.C.reset);
         this.writePrompt(); return;
       }
       const res = await this.sql.preview(`SELECT * FROM "${tableName}" LIMIT 5`);
+      if (this._aborted(seq) || res.aborted) return;
       if (res.error) {
         this.writeln(this.C.red + `  ${res.error}` + this.C.reset);
         this.writePrompt(); return;
@@ -6303,6 +6821,8 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     const app   = new TerminalApp(term, state, py, sql, js, rust, ui);
 
     term.onData(d => app.onData(d));
+    py.onchange = () => app.updateEngineStatus();
+    sql.onchange = () => app.updateEngineStatus();
 
     // v3.7: keyboard shortcuts in the terminal.
     //   Enter:                 newline in TRACK mode (submits line in IDLE)
@@ -6317,6 +6837,24 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     // after a Run/Submit. Now every Enter press routes through exactly one path.
     term.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true;
+      // Ctrl+C (or Cmd+C) with text selected in the terminal is "copy", not
+      // abort/exit. Returning false keeps xterm from sending ^C; the browser's
+      // own copy event still fires (xterm copies the selection on it) and the
+      // Clipboard API call below covers browsers where it does not.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'c' || e.key === 'C') && term.hasSelection()) {
+        const text = term.getSelection();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+        } catch (_) {}
+        return false;
+      }
+      // Keyboard users must be able to leave the terminal: Shift+Tab, or Esc
+      // then Tab, goes to the browser (normal focus move) instead of xterm.
+      if (e.key === 'Tab' && (e.shiftKey || app._escArmed)) {
+        app._escArmed = false;
+        return false;
+      }
+      app._escArmed = (e.key === 'Escape');
       const isEnter = e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter';
       if (!isEnter) return true;
 
@@ -6351,7 +6889,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     wireBtn('btn-hint',   () => { app.showHint(); term.focus(); });
     // v3.8a: REF button toggles cheatsheet panel (or prints inline on mobile).
     wireBtn('btn-ref', () => {
-      if (app.mode !== 'TRACK') { term.focus(); return; }
+      if (app.mode !== 'TRACK' || app._busy) { term.focus(); return; }
       const isNarrow = (window.innerWidth || document.documentElement.clientWidth || 0) < 900;
       if (isNarrow) {
         app.cmdCheatsheet();
@@ -6390,7 +6928,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     // Lessons are not needed to show the prompt. Fetch them after the shell
     // is up so they don't compete with xterm on a slow link.
     const bundle = document.createElement('script');
-    bundle.src = 'content-bundle.js';
+    bundle.src = 'content-bundle.js?v=' + encodeURIComponent(ASSET_V.bundle);
     bundle.async = true;
     document.body.appendChild(bundle);
 
@@ -6405,8 +6943,12 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       const track = btn.getAttribute('data-track');
       if (!track) return;
       e.preventDefault();
-      app.cmdStart(track);
       term.focus();
+      if (app._busy) return;
+      // A half-typed line at the prompt would otherwise stay in the buffer,
+      // invisible, under the track banner.
+      if (app.inputBuffer) { app._cursorToInputEnd(); app.write('\r\n'); app.inputBuffer = ''; app.cursorPos = 0; }
+      app._runBusy('', (seq) => app.cmdStart(track, seq));
     });
     const warmPython = (e) => {
       const btn = e.target && e.target.closest && e.target.closest('[data-track="python"]');
@@ -6417,10 +6959,15 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     document.addEventListener('focusin', warmPython, true);
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      // The asset hashes ride on the registration URL, so the worker knows the
+      // exact versioned URLs to precache, and a deploy that changes any of
+      // them changes the script URL, which makes the browser install the new
+      // service worker.
+      const q = new URLSearchParams(ASSET_V).toString();
+      navigator.serviceWorker.register('sw.js?' + q).catch(() => {});
     }
 
-    window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, app };
+    window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, PYODIDE_SRI, PYODIDE_INDEX_URL, app };
 
     // Clock
     const clock = document.getElementById('footer-clock');
