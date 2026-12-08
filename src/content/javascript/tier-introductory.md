@@ -14,9 +14,9 @@
   need reassignment. <<amber>>var<</amber>> is legacy; you'll see it in older code
   but new code uses const/let.
 
-      <<amber>>const<</amber>> garage_name = <<green>>'Terminal Auto'<</green>>
-      <<amber>>let<</amber>> open_jobs = <<blue>>7<</blue>>
-      <<amber>>const<</amber>> is_open = <<amber>>true<</amber>>
+      <<amber>>const<</amber>> shop_city = <<green>>'Osaka'<</green>>
+      <<amber>>let<</amber>> bays_free = <<blue>>3<</blue>>
+      <<amber>>const<</amber>> accepts_cards = <<amber>>true<</amber>>
 
   Single or double quotes both make strings. Pick one and stay consistent.
   <<red>>Booleans are lowercase<</red>> true/false — capitalized True/False is a
@@ -27,7 +27,7 @@
   Arrays are ordered, mutable lists. Objects are key-value maps. These
   cover most data shapes at this tier.
 
-      <<amber>>const<</amber>> mechanics = [<<green>>'Kris'<</green>>, <<green>>'Alex'<</green>>, <<green>>'Sam'<</green>>]
+      <<amber>>const<</amber>> tools = [<<green>>'wrench'<</green>>, <<green>>'jack'<</green>>, <<green>>'scanner'<</green>>]
       <<amber>>const<</amber>> customer = { id: <<blue>>1<</blue>>, name: <<green>>'Alice'<</green>> }
 
   <<bold>>arr[i]<</bold>> indexes into an array (zero-based). <<bold>>arr.length<</bold>>
@@ -35,8 +35,9 @@
   <<bold>>obj.key<</bold>> reads dot-notation; <<bold>>obj["key"]<</bold>> is the bracket
   form for keys with spaces or computed names.
 
-      mechanics[<<blue>>0<</blue>>]      <<dim>>'Kris'<</dim>>
-      mechanics.length    <<dim>>3<</dim>>
+      tools[<<blue>>0<</blue>>]           <<dim>>'wrench'<</dim>>
+      tools.at(-<<blue>>1<</blue>>)       <<dim>>'scanner' (.at counts back from the end)<</dim>>
+      tools.length        <<dim>>3<</dim>>
       customer.name       <<dim>>'Alice'<</dim>>
 
 # OUTPUT
@@ -45,14 +46,14 @@
   multiple arguments it joins them with a space. This is JavaScript's
   print().
 
-      console.log(<<green>>'Shop open'<</green>>)
+      console.log(<<green>>'Bay 3 is free'<</green>>)
 
 # TEMPLATE LITERALS
 
   Backticks (not quotes) let you interpolate expressions inside a string
   with <<bold>>${...}<</bold>>. Cleaner than concatenation with <<bold>>+<</bold>>.
 
-      <<amber>>const<</amber>> greeting = <<green>>`Welcome to ${shop_name}`<</green>>
+      <<amber>>const<</amber>> banner = <<green>>`Now serving ${customer_name}`<</green>>
 
   <<dim>>The backtick is the single subtle syntax point at this tier. The
   string is otherwise identical to a normal one.<</dim>>
@@ -69,10 +70,10 @@
   figures out the types from the values.
 
       <<amber>>const<</amber>> shop = <<green>>'Terminal Auto'<</green>>
-      <<amber>>const<</amber>> open_jobs = <<blue>>7<</blue>>
+      <<amber>>const<</amber>> jobs_waiting = <<blue>>5<</blue>>
       <<amber>>const<</amber>> avg_ticket = <<blue>>412.50<</blue>>
       <<amber>>const<</amber>> is_open = <<amber>>true<</amber>>
-      console.log(shop, open_jobs, avg_ticket, is_open)
+      console.log(shop, jobs_waiting, avg_ticket, is_open)    <<dim>>Terminal Auto 5 412.5 true<</dim>>
 
   <<dim>>One assignment per line is the convention. console.log with multiple
   arguments space-separates them — that's just what console.log does, not
@@ -83,9 +84,9 @@
   Build a small object literal and read a property. Dot notation is
   cleanest for known keys.
 
-      <<amber>>const<</amber>> car = { make: <<green>>'Nissan'<</green>>, model: <<green>>'Skyline GT-R'<</green>>, year: <<blue>>1996<</blue>> }
-      console.log(car.make)            <<dim>>'Nissan'<</dim>>
-      console.log(car[<<green>>'model'<</green>>])         <<dim>>'Skyline GT-R' (bracket form)<</dim>>
+      <<amber>>const<</amber>> car = { make: <<green>>'Toyota'<</green>>, model: <<green>>'Supra'<</green>>, year: <<blue>>1998<</blue>> }
+      console.log(car.make)            <<dim>>Toyota<</dim>>
+      console.log(car[<<green>>'model'<</green>>])         <<dim>>Supra (bracket form)<</dim>>
 
   <<dim>>Reading a property that doesn't exist returns <</dim>><<amber>>undefined<</amber>><<dim>>,
   not an error — different from Python, which raises KeyError. Defensive code
