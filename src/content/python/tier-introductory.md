@@ -12,9 +12,9 @@
   <<amber>>=<</amber>> is assignment, not equality. The right side is evaluated, then
   the result is bound to the name on the left.
 
-      garage_name = <<green>>'Terminal Auto'<</green>>
-      count = <<blue>>42<</blue>>
-      is_open = <<amber>>True<</amber>>
+      shop_name = <<green>>'Ghost Garage'<</green>>
+      bay_count = <<blue>>4<</blue>>
+      has_lift = <<amber>>True<</amber>>
 
   Single or double quotes both make strings. Pick one and stay consistent.
   <<amber>>True<</amber>> / <<amber>>False<</amber>> are capitalized. <<amber>>None<</amber>> means "no value."
@@ -24,22 +24,23 @@
   Two basic containers at this tier. Lists are ordered and mutable.
   Dictionaries map keys to values.
 
-      mechanics = [<<green>>'Kris'<</green>>, <<green>>'Alex'<</green>>, <<green>>'Sam'<</green>>]
-      customer  = {<<green>>'id'<</green>>: <<blue>>1<</blue>>, <<green>>'name'<</green>>: <<green>>'Alice'<</green>>}
+      bays = [<<green>>'Bay 1'<</green>>, <<green>>'Bay 2'<</green>>, <<green>>'Bay 3'<</green>>]
+      part = {<<green>>'sku'<</green>>: <<green>>'BRK-01'<</green>>, <<green>>'price'<</green>>: <<blue>>89.5<</blue>>}
 
   <<amber>>len<</amber>>(obj) returns the size. Brackets index into a list (zero-based)
   or look up a dict key.
 
-      mechanics[<<blue>>0<</blue>>]      <<dim>>'Kris'<</dim>>
-      customer[<<green>>'name'<</green>>] <<dim>>'Alice'<</dim>>
+      bays[<<blue>>0<</blue>>]          <<dim>># 'Bay 1'<</dim>>
+      part[<<green>>'price'<</green>>]     <<dim>># 89.5<</dim>>
+      <<amber>>len<</amber>>(bays)         <<dim>># 3<</dim>>
 
 # CONVERSIONS
 
   Python won't auto-cast strings and numbers. You convert explicitly.
 
-      year = <<amber>>int<</amber>>(<<green>>'2024'<</green>>)         <<dim>>'2024' -> 2024<</dim>>
-      price = <<amber>>float<</amber>>(<<green>>'15.50'<</green>>)     <<dim>>'15.50' -> 15.5<</dim>>
-      label = <<amber>>str<</amber>>(<<blue>>42<</blue>>)             <<dim>>42 -> '42'<</dim>>
+      miles = <<amber>>int<</amber>>(<<green>>'42000'<</green>>)       <<dim>># '42000' -> 42000<</dim>>
+      price = <<amber>>float<</amber>>(<<green>>'15.50'<</green>>)     <<dim>># '15.50' -> 15.5<</dim>>
+      label = <<amber>>str<</amber>>(<<blue>>42<</blue>>)             <<dim>># 42 -> '42'<</dim>>
 
   <<red>>int('hello') raises ValueError<</red>>. Conversions can fail. At Experienced
   tier you'll wrap them in try/except.
@@ -49,8 +50,11 @@
   <<amber>>if<</amber>> runs a block when the condition is truthy. The colon and
   indentation aren't optional, they're the syntax.
 
-      <<amber>>if<</amber>> cost > <<blue>>1000<</blue>>:
-          <<amber>>print<</amber>>(<<green>>'High'<</green>>)
+      <<amber>>if<</amber>> miles > <<blue>>100000<</blue>>:
+          <<amber>>print<</amber>>(<<green>>'Service due'<</green>>)
+
+  With no <<amber>>else<</amber>>, nothing happens when the condition is false. Add
+  <<amber>>else<</amber>>: when you want a second branch.
 
   Indent the block four spaces. Tabs technically work but mixing them with
   spaces is the most common syntax-error cause for beginners.
@@ -94,11 +98,11 @@
   Branch on a value, previewing loops at the next tier. You can already check
   one item at a time:
 
-      cost = <<blue>>1500<</blue>>
-      <<amber>>if<</amber>> cost > <<blue>>1000<</blue>>:
-          <<amber>>print<</amber>>(<<green>>'High'<</green>>)
+      miles = <<blue>>120000<</blue>>
+      <<amber>>if<</amber>> miles > <<blue>>100000<</blue>>:
+          <<amber>>print<</amber>>(<<green>>'Service due'<</green>>)
       <<amber>>else<</amber>>:
-          <<amber>>print<</amber>>(<<green>>'Low'<</green>>)
+          <<amber>>print<</amber>>(<<green>>'All good'<</green>>)
 
   <<dim>>At Amateur tier a <</dim>><<amber>>for<</amber>><<dim>> loop runs the same check across
   every item in a list automatically. The branching shape stays identical;
