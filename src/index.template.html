@@ -763,8 +763,23 @@
   const PYODIDE_VERSION   = '0.29.5';
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
   const PYODIDE_JS_URL    = PYODIDE_INDEX_URL + 'pyodide.js';
-  // SRI for pyodide.js only. The wasm is fetched by Pyodide itself; CSP limits where it can connect.
+  // sha384 SRI for the files Pyodide boots from. pyodide-worker.js fetches the
+  // two scripts with these and runs them from Blob URLs (so the verified bytes
+  // are the ones that execute), and adds the rest to Pyodide's own fetches.
+  // Recompute all five when PYODIDE_VERSION changes:
+  //   openssl dgst -sha384 -binary <file> | openssl base64 -A
   const PYODIDE_JS_SRI    = 'sha384-VR47TfKeAmT7vMej7bwOVg0tHTQLLGMSIpsXtFMCZG5OpKZSIXoSLtGY//qHcxc6';
+  const PYODIDE_SRI = {
+    'pyodide.js':        PYODIDE_JS_SRI,
+    'pyodide.asm.js':    'sha384-8mBRd9rjeP9blbPmWuCum2qq484+GPVFDSaebLOh+ryUrQZz9SJ4v2dh4STKX9Jo',
+    'pyodide.asm.wasm':  'sha384-8LoW84uYNGn2avpfQNVvzVXqylKrFwJgbBNJ87g6D5Ud+8bzAJzOV38jQkOpVBq7',
+    'python_stdlib.zip': 'sha384-qFTVfVvRHvt1V/9yXR9tJ0uAKF7men+qhxh13+YPQPYWYMAq4dKaaL6N+/DIo4gR',
+    'pyodide-lock.json': 'sha384-xDHcZeNLjl7+brzrlYDRbrxe3I9kROtVuWNljcqvsUtLl47M+jg2UGQ13S7KV5Xc',
+  };
+  // Content hashes of the files the page loads by URL. build.py rewrites the
+  // object between the markers on every build; the URLs carry ?v=<hash> so a
+  // deploy never pairs a new index.html with a cached old worker or bundle.
+  const ASSET_V = /*@ASSET_V*/{"bundle":"dev","pyworker":"dev","sqlworker":"dev"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -3489,6 +3504,51 @@
     py_mas_10: [{ assertion:{ type:'call', call:'fib(7)', expected:13 } }],
   };
 
+  /* Grade one Python run on the page. The worker only reports what it saw
+     (stdout, the named value); expected values never enter the worker, so
+     nothing learner code does in there can turn a wrong answer into a pass. */
+  function gradePythonRun(r, a) {
+    if (!r) return { ok:false, detail:'Python worker returned nothing.' };
+    if (r.setupError !== undefined) return { ok:false, detail:'setup error: ' + r.setupError };
+    if (r.userError !== undefined) return { ok:false, detail: r.userError };
+    if (!a) return { ok:false, detail:'Question is missing an assertion.' };
+    const p = r.probe || {};
+    if (a.type === 'binding') {
+      if (p.undef) return { ok:false, detail:"Variable '" + a.name + "' was not defined." };
+      return deepEq(p.value, a.value) ? { ok:true } : {
+        ok:false,
+        detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
+               '\n   got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
+      };
+    }
+    if (a.type === 'stdout') {
+      const exp = String(a.value).trim();
+      const got = String(r.stdout || '').trim();
+      return exp === got ? { ok:true } : {
+        ok:false,
+        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
+               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+      };
+    }
+    if (a.type === 'call' || a.type === 'expression') {
+      const expr = a.call || a.expression;
+      if (p.error !== undefined) return { ok:false, detail:"error evaluating '" + expr + "': " + p.error };
+      return deepEq(p.value, a.expected) ? { ok:true } : {
+        ok:false,
+        detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
+               '\n   got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
+      };
+    }
+    return { ok:false, detail:'unknown assertion type: ' + a.type };
+  }
+  /* What the worker should read after the code runs (no expected values). */
+  function pythonProbeFor(a) {
+    if (!a) return null;
+    if (a.type === 'binding') return { name: String(a.name) };
+    if (a.type === 'call' || a.type === 'expression') return { expr: String(a.call || a.expression) };
+    return null;
+  }
+
   class PythonEngine {
     constructor() {
       this.ready = false;
@@ -3496,29 +3556,44 @@
       this.failReason = '';
       this.loading = null;
       this.worker = null;
+      this.port = null;
       this._pending = new Map();
-      this._seq = 0;
       this.requested = false;
+      // Bumped by abort()/a kill so a superseded load cannot write its result.
+      this._gen = 0;
+      // Set by the app: called when ready/failed/loading change outside a
+      // command (timeouts, Ctrl+C), so the header status does not go stale.
+      this.onchange = null;
     }
+    _changed() { try { if (this.onchange) this.onchange(); } catch (_) {} }
 
+    /* The worker gets a private MessagePort in its first message and replies
+       only on it. Python code can call js.postMessage, but that lands on
+       worker.onmessage, which the page does not read. */
     _spawn() {
       if (this.worker) return;
-      this.worker = new Worker('pyodide-worker.js');
-      this.worker.onmessage = (ev) => {
+      const worker = new Worker('pyodide-worker.js?v=' + encodeURIComponent(ASSET_V.pyworker));
+      const ch = new MessageChannel();
+      this.worker = worker;
+      this.port = ch.port1;
+      this.port.onmessage = (ev) => {
         const data = ev.data || {};
+        if (typeof data.id !== 'string') return;
         const pending = this._pending.get(data.id);
         if (!pending) return;
         clearTimeout(pending.timer);
         this._pending.delete(data.id);
         pending.resolve(data);
       };
-      this.worker.onerror = (e) => {
+      worker.onerror = (e) => {
         const detail = (e && e.message) ? e.message : 'Python worker error';
         this._failAll(detail);
       };
+      worker.postMessage({ kind: 'connect', port: ch.port2 }, [ch.port2]);
     }
 
     _kill() {
+      if (this.port) { try { this.port.close(); } catch (_) {} this.port = null; }
       if (this.worker) {
         try { this.worker.terminate(); } catch (_) {}
         this.worker = null;
@@ -3535,16 +3610,19 @@
     }
 
     _rpc(msg, timeoutMs) {
-      if (!this.worker) {
+      if (!this.worker || !this.port) {
         return Promise.resolve({ kind:'error', detail:'Python worker is not running.' });
       }
-      const id = ++this._seq;
+      // Random per-call id: a reply only counts if it echoes this exact value.
+      const id = randomNonce();
       return new Promise((resolve) => {
         const timer = setTimeout(() => {
           this._pending.delete(id);
           this._kill();
           this.ready = false;
           this.loading = null;
+          this.requested = false;
+          this._changed();
           resolve({
             kind: 'timeout',
             detail: 'Execution timed out after ' + Math.round(timeoutMs / 1000) +
@@ -3552,7 +3630,7 @@
           });
         }, timeoutMs);
         this._pending.set(id, { resolve, timer });
-        try { this.worker.postMessage(Object.assign({ id }, msg)); }
+        try { this.port.postMessage(Object.assign({}, msg, { id })); }
         catch (e) {
           clearTimeout(timer);
           this._pending.delete(id);
@@ -3561,16 +3639,25 @@
       });
     }
 
+    /** Ctrl+C. A no-op when nothing is running or loading, so an idle, loaded
+     *  runtime survives a Ctrl+C on another track. Aborting a load does NOT
+     *  mark Python failed: the next run simply starts the load again. */
     abort() {
+      if (!this._pending.size && !this.loading) return;
       const pending = [...this._pending.values()];
       this._pending.clear();
+      this._gen += 1;
       this._kill();
       this.ready = false;
+      this.failed = false;
+      this.failReason = '';
       this.loading = null;
+      this.requested = false;   // header shows idle; the next run loads again
       pending.forEach(p => {
         clearTimeout(p.timer);
         p.resolve({ kind:'aborted', detail:'Aborted.' });
       });
+      this._changed();
     }
 
     /* Start the download without marking Python as requested, so hovering
@@ -3590,33 +3677,35 @@
       if (this.loading) return this.loading;
       this.failed = false;
       this.failReason = '';
-      this.loading = (async () => {
+      const gen = this._gen;
+      const loading = (async () => {
         try {
           if (typeof Worker !== 'function') throw new Error('Web Workers are unavailable in this browser');
-          const res = await fetch(PYODIDE_JS_URL, { integrity: PYODIDE_JS_SRI, cache: 'force-cache' });
-          if (!res.ok) throw new Error('Pyodide script HTTP ' + res.status);
-          await res.arrayBuffer();
+          if (typeof MessageChannel !== 'function') throw new Error('MessageChannel is unavailable in this browser');
           this._spawn();
           const reply = await this._rpc({
             kind: 'init',
             indexURL: PYODIDE_INDEX_URL,
-            jsUrl: PYODIDE_JS_URL,
+            integrity: PYODIDE_SRI,
           }, PYODIDE_TIMEOUT_MS);
-          if (reply.kind === 'aborted') throw new Error('Python load aborted');
+          if (gen !== this._gen || reply.kind === 'aborted') return;   // Ctrl+C: not a failure
           if (reply.kind !== 'ready') throw new Error(reply.detail || 'Pyodide failed to start');
           this.ready = true;
           this.failed = false;
         } catch (e) {
+          if (gen !== this._gen) return;
           this.failed = true;
           this.ready = false;
           this.failReason = String(e.message || e);
           this._kill();
           console.warn('Pyodide init failed:', e);
         } finally {
-          this.loading = null;
+          if (this.loading === loading) this.loading = null;
+          if (gen === this._gen) this._changed();
         }
       })();
-      return this.loading;
+      this.loading = loading;
+      return loading;
     }
 
     _hiddenFor(question) {
@@ -3630,42 +3719,74 @@
                 : { ok:false, detail:'(pattern-match mode) your answer must match expected syntax closely. Hidden checks need the Python runtime.' };
     }
 
-    async evaluate(userCode, question) {
-      if (this.failed) return this._fallback(userCode, question);
-      if (!this.ready) { await this.init(); if (this.failed) return this._fallback(userCode, question); }
-      const reply = await this._rpc({
-        kind: 'evaluate',
-        userCode,
-        setup: (question && question.setup) || '',
-        assertion: question && question.assertion,
-        hidden: this._hiddenFor(question),
+    /** Make sure the runtime is up. Returns null when ready, else a result
+     *  object for the caller to return (fallback, aborted). */
+    async _ensureReady() {
+      if (this.ready) return null;
+      if (!this.failed) await this.init();
+      if (this.ready) return null;
+      if (this.failed) return { failed: true };
+      return { aborted: true };   // load was cancelled with Ctrl+C
+    }
+
+    async _run(userCode, setup, assertion) {
+      return this._rpc({
+        kind: 'run',
+        userCode: String(userCode || ''),
+        setup: String(setup || ''),
+        probe: pythonProbeFor(assertion),
       }, PY_EVAL_TIMEOUT_MS);
-      if (reply.kind === 'timeout' || reply.kind === 'aborted') {
-        return { ok:false, detail: reply.detail, aborted: reply.kind === 'aborted' };
+    }
+
+    async evaluate(userCode, question) {
+      const pre = await this._ensureReady();
+      if (pre && pre.failed) return this._fallback(userCode, question);
+      if (pre && pre.aborted) return { ok:false, aborted:true, detail:'Aborted.' };
+      const passes = [{ setup: (question && question.setup) || '', assertion: question && question.assertion }];
+      this._hiddenFor(question).forEach(h => {
+        h = h || {};
+        const setup = Object.prototype.hasOwnProperty.call(h, 'setup') ? (h.setup || '') : ((question && question.setup) || '');
+        passes.push({ setup, assertion: h.assertion, hidden: true });
+      });
+      for (const pass of passes) {
+        const reply = await this._run(userCode, pass.setup, pass.assertion);
+        if (reply.kind === 'timeout' || reply.kind === 'aborted') {
+          return { ok:false, detail: reply.detail, aborted: reply.kind === 'aborted' };
+        }
+        if (reply.kind === 'error') return { ok:false, detail: reply.detail || 'Python worker error' };
+        const g = gradePythonRun(reply.result, pass.assertion);
+        if (!g.ok) {
+          return pass.hidden
+            ? { ok:false, detail:'Passed the sample but failed a hidden check.\n   ' + (g.detail || '') }
+            : g;
+        }
       }
-      if (reply.kind === 'error') return { ok:false, detail: reply.detail || 'Python worker error' };
-      return { ok: !!reply.ok, detail: reply.detail || '' };
+      return { ok:true, detail:'' };
     }
 
     async preview(userCode, question) {
       if (this.failed) {
         return { error:'Python runtime unavailable (' + this.failReason + '). In pattern-match mode, Submit checks your answer against the expected syntax.' };
       }
-      if (!this.ready) {
-        await this.init();
-        if (this.failed) return { error:'Python runtime unavailable: ' + this.failReason };
-      }
-      const reply = await this._rpc({
-        kind: 'preview',
-        userCode,
-        setup: (question && question.setup) || '',
-        assertion: question && question.assertion,
-      }, PY_EVAL_TIMEOUT_MS);
+      const pre = await this._ensureReady();
+      if (pre && pre.aborted) return { aborted:true, error:'Aborted.' };
+      if (pre && pre.failed) return { error:'Python runtime unavailable: ' + this.failReason };
+      const a = question && question.assertion;
+      const reply = await this._run(userCode, (question && question.setup) || '', a);
       if (reply.kind === 'aborted') return { aborted:true, error:'Aborted.' };
       if (reply.kind === 'timeout') return { error: reply.detail };
       if (reply.kind === 'error') return { error: reply.detail || 'Python worker error' };
-      if (reply.error) return { error: reply.error, stdout: reply.stdout || '' };
-      return { stdout: reply.stdout || '', probe: reply.probe || null };
+      const r = reply.result || {};
+      if (r.setupError !== undefined) return { error: 'setup error: ' + r.setupError };
+      if (r.userError !== undefined) return { error: r.userError };
+      let probe = null;
+      if (a && r.probe) {
+        const label = a.type === 'binding' ? a.name : (a.call || a.expression);
+        if (r.probe.undef) probe = { label, undef: true };
+        else if (r.probe.error !== undefined) probe = { label, error: r.probe.error };
+        else probe = { label, value: r.probe.value };
+      }
+      return { stdout: r.stdout || '', probe };
     }
   }
 
@@ -6482,6 +6603,8 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     const app   = new TerminalApp(term, state, py, sql, js, rust, ui);
 
     term.onData(d => app.onData(d));
+    py.onchange = () => app.updateEngineStatus();
+    sql.onchange = () => app.updateEngineStatus();
 
     // v3.7: keyboard shortcuts in the terminal.
     //   Enter:                 newline in TRACK mode (submits line in IDLE)
@@ -6621,7 +6744,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
-    window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, app };
+    window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, PYODIDE_SRI, PYODIDE_INDEX_URL, app };
 
     // Clock
     const clock = document.getElementById('footer-clock');
