@@ -49,6 +49,18 @@ BASIC = [
     ('rs_exp_10', 'fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v: f64 = s.parse()?; Ok(v) }', True, None),
     ('rs_mas_06', 'let x: i32 = 42; let p = &x as *const i32; let y = unsafe { *p };', True, None),
     ('rs_mas_08', 'let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x: f64| x * 2.0)];', True, None),
+    # Annotations are checked against the type the code has (binding_types /
+    # closure_types), not dropped.
+    ('rs_int_06', 'let ss: f64 = xs.iter().map(|x: &_| x * x).sum();', True, None),
+    ('rs_int_07', 'let total: f64 = xs.iter().fold(0.0, |acc, x: &f64| acc + x);', True, None),
+    ('rs_int_05', 'let positive = weights.iter().filter(|&w: &&f64| *w > 0.0).count();', True, None),
+    ('rs_int_04', 'let doubled = xs.iter().map(|x: &i32| x * 2).collect::<Vec<i32>>();', True, None),
+    ('rs_int_08', 'let weights = vec![0.1, 0.2, 0.3]; let print_weights: _ = move || println!("{:?}", weights); print_weights();', True, None),
+    ('rs_ama_04', 'let maybe_first: Option<u8> = Some(42);', True, None),
+    ('rs_mas_10', 'let dot: f64 = a.iter().zip(b.iter()).map(|(x, y): (f64, f64)| x * y).sum();', False, 'closure parameter type'),
+    ('rs_int_10', 'let scaled: Vec<f64> = logits.iter().map(|x: &&f64| x * scale).collect();', False, 'closure parameter type'),
+    ('rs_int_03', 'let total: _ = xs.iter().sum();', False, 'missing `i32`'),
+    ('rs_int_08', 'let weights: Vec<f32> = vec![0.1, 0.2, 0.3]; let print_weights = move || println!("{:?}", weights); print_weights();', False, 'type of `weights` should be `Vec<f64>`', 'the prompt asks for a Vec<f64>'),
 ]
 
 # The audit's idiomatic, compiling answers.

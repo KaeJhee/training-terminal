@@ -675,7 +675,11 @@ def _lift_one_let(stmt):
         return stmt
     if ann is None:
         return 'let ' + pat + ':' + new_t + '=' + new_init
-    if type_match(new_t, ann) or type_match(ann, new_t):
+    # Keep the more specific of the two: `let v: _ = it.collect::<Vec<i32>>()`
+    # reads as `let v: Vec<i32> = it.collect()`.
+    if type_match(ann, new_t):
+        return 'let ' + pat + ':' + new_t + '=' + new_init
+    if type_match(new_t, ann):
         return 'let ' + pat + ':' + ann + '=' + new_init
     return stmt
 
@@ -1185,12 +1189,26 @@ def canonicalize(norm):
 # ---------- `let` annotations ----------
 
 _RE_TYPE_TOKEN = re.compile(r"'?[A-Za-z0-9_$]+|->|::|\S")
+_RE_TYPE_TOKEN_EXP = re.compile(r"\{(?:integer|float|closure)\}|'?[A-Za-z0-9_$]+|->|::|\S")
+INT_TYPES = ('i8', 'i16', 'i32', 'i64', 'i128', 'isize', 'u8', 'u16', 'u32', 'u64', 'u128', 'usize')
+
+
+def _type_tok_eq(t, ct):
+    if t == ct:
+        return not ct.startswith('{')
+    if ct == '{integer}':
+        return t in INT_TYPES
+    if ct == '{float}':
+        return t in ('f32', 'f64')
+    return False
 
 
 def type_match(u, c):
-    """True when type text u equals c, with `_` in u matching any one type."""
+    """True when type text u equals c, with `_` in u matching any one type.
+    The expected side c may hold the placeholders {integer} (any integer
+    type), {float} (f32/f64) and {closure} (only `_` matches)."""
     U = _RE_TYPE_TOKEN.findall(u or '')
-    C = _RE_TYPE_TOKEN.findall(c or '')
+    C = _RE_TYPE_TOKEN_EXP.findall(c or '')
     memo = {}
 
     def m(i, j):
@@ -1214,11 +1232,44 @@ def type_match(u, c):
                     r = True
                     break
         else:
-            r = j < len(C) and U[i] == C[j] and m(i + 1, j + 1)
+            r = j < len(C) and _type_tok_eq(U[i], C[j]) and m(i + 1, j + 1)
         memo[key] = r
         return r
 
     return m(0, 0)
+
+
+_RE_ELIDABLE_LIFETIME = re.compile(r"'(?:static|_)(?![A-Za-z0-9_$]) ?")
+
+
+def binding_type_ok(u, c):
+    """type_match for a learner's annotation against the type the code really
+    has. `'static` / `'_` are dropped when the expected type names no
+    lifetime (`&'static str` is a `&str` here)."""
+    uu = u or ''
+    if "'" not in (c or ''):
+        uu = _RE_ELIDABLE_LIFETIME.sub('', uu)
+    return type_match(uu, c)
+
+
+def _show_type(t):
+    """`Option<{integer}>` is shown as `Option<i32>`; a bare placeholder as words."""
+    if t == '{integer}':
+        return 'an integer type'
+    if t == '{float}':
+        return 'a float type'
+    return '`' + t.replace('{integer}', 'i32').replace('{float}', 'f64') + '`'
+
+
+_RE_LITERAL_TYPE = re.compile(
+    r"-?[0-9][0-9_]*(?:\.[0-9][0-9_]*)?(?:[eE][+-]?[0-9_]+)?_?"
+    r"(i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f32|f64)")
+
+
+def _literal_type(init):
+    """Type a suffixed numeric literal gives its binding: `0u32` -> `u32`."""
+    m = _RE_LITERAL_TYPE.fullmatch(init or '')
+    return m.group(1) if m else None
 
 
 def strip_let_annotations(text):
@@ -1299,25 +1350,57 @@ def _bare_pat(p):
     return p[4:] if p.startswith('mut ') else p
 
 
-def compare_structures(user_canon, canon_canon, free_names=None):
-    """Returns (ok, detail_or_None)."""
-    us, ulets = strip_let_annotations(user_canon)
+def compare_structures(forms, canon_canon, assertion=None):
+    """Returns (ok, detail_or_None). forms is the dict from user_forms()."""
+    a = assertion or {}
+    us, ulets = strip_let_annotations(forms['canon'])
     cs, clets = strip_let_annotations(canon_canon)
     if us != cs:
-        rx = _free_name_regex(cs, free_names)
+        rx = _free_name_regex(cs, a.get('free_names'))
         mt = rx.match(us) if rx else None
         if not mt:
             return False, None
         names = list(mt.groupdict().values())
         if len(set(names)) != len(names):
             return False, None
-    for (pu, tu, _), (pc, tc, ic) in zip(ulets, clets):
-        if tu is not None and tc is not None:
-            if not type_match(tu, tc):
-                return False, 'type of `%s` should be `%s`, not `%s`' % (_bare_pat(pc), tc, tu)
-        elif tc is not None and tu is None and _RE_NEEDS_TYPE.search(ic):
+    # Every graded binding has a known type: the key's own annotation, or
+    # `binding_types` for bindings the key leaves to inference. A learner
+    # may leave the annotation off; one they write must fit.
+    bt = a.get('binding_types') or {}
+    lits = forms.get('lit_types') or []
+    if len(lits) != len(ulets):
+        lits = []
+    for x, ((_, ann, _), (pc, tc_key, ic)) in enumerate(zip(ulets, clets)):
+        name = _bare_pat(pc)
+        tl = lits[x] if x < len(lits) else None
+        if ann is not None and tl is not None and not type_match(ann, tl):
+            return False, 'type of `%s` is `%s`, but the literal is a `%s`' % (name, ann, tl)
+        tu = ann if ann is not None else tl
+        tc = tc_key if tc_key is not None else bt.get(name)
+        if tu is not None and tc is not None and not binding_type_ok(tu, tc):
+            if tc == '{closure}':
+                return False, ('`%s` holds a closure, whose type cannot be written in a `let`: '
+                               'drop `: %s`' % (name, tu))
+            return False, 'type of `%s` should be %s, not `%s`' % (name, _show_type(tc), tu)
+        if tc_key is not None and tl is None and (ann is None or ann == '_') and _RE_NEEDS_TYPE.search(ic):
             return False, ('`%s` needs its type here: write `let %s: %s` '
-                           '(or a turbofish on the call)' % (_bare_pat(pc), pc, tc))
+                           '(or a turbofish on the call)' % (name, pc, tc_key))
+    # Closure parameter annotations must name what the call hands the
+    # closure (`closure_types`, one list per closure of the key).
+    anns = forms.get('closure_anns') or []
+    ct = a.get('closure_types')
+    aligned = bool(ct) and len(anns) == len(closure_params(canon_canon))
+    for k, params in enumerate(anns):
+        for p, (pat, ty) in enumerate(params):
+            if ty is None:
+                continue
+            exp = ct[k][p] if (aligned and k < len(ct) and ct[k] and p < len(ct[k])) else None
+            if exp is None:
+                return False, ('closure parameter type: `%s: %s` cannot be checked here; '
+                               'drop the annotation' % (pat, ty))
+            if not binding_type_ok(ty, exp):
+                return False, 'closure parameter type: `%s` receives %s here, not `%s`' % (
+                    pat, _show_type(exp), ty)
     return True, None
 
 
@@ -1380,14 +1463,51 @@ def truncate(s, n=80):
     return s[:n - 1] + '…' if len(s) > n else s
 
 
+def closure_annotations(norm):
+    """Closure parameter annotations in source order: one list per closure of
+    (pattern, type_or_None). Read from normalize()d text, before the
+    alternatives pass (which works on annotation-free closures)."""
+    m, lits = mask_literals(norm)
+    out = []
+    i = 0
+    while i < len(m):
+        if _closure_start(m, i):
+            pe = _param_end(m, i)
+            if pe < 0:
+                break
+            params = _split_top(m[i + 1:pe], ',', True) if pe > i + 1 else []
+            cur = []
+            for p in params:
+                if p == '':
+                    continue
+                c = _top_colon(p)
+                if c < 0:
+                    cur.append((unmask_literals(p, lits), None))
+                else:
+                    cur.append((unmask_literals(p[:c], lits), unmask_literals(p[c + 1:], lits)))
+            out.append(cur)
+            i = pe + 1
+            continue
+        i += 1
+    return out
+
+
 def user_forms(user_code, assertion):
     """The learner's code as raw-normalized, canonical and annotation-free
-    text. A required token may appear in any of them."""
+    text (a required token may appear in any of them), plus the type of each
+    `let` whose value is a suffixed literal and the closure parameter
+    annotations, both read before the alternatives pass."""
     user_norm = normalize(user_code)
     reverse_map = build_reverse_alt_map(assertion.get('alternatives') or {})
-    user_canon = canonicalize(apply_alternatives(canonicalize(user_norm), reverse_map))
-    user_bare = strip_let_annotations(user_canon)[0]
-    return user_norm, user_canon, user_bare
+    first = canonicalize(user_norm)
+    user_canon = canonicalize(apply_alternatives(first, reverse_map))
+    return {
+        'norm': user_norm,
+        'canon': user_canon,
+        'bare': strip_let_annotations(user_canon)[0],
+        'lit_types': [_literal_type(init) for (_, _, init) in strip_let_annotations(first)[1]],
+        'closure_anns': closure_annotations(user_norm),
+    }
 
 
 def grade_pattern(user_code, question):
@@ -1395,7 +1515,8 @@ def grade_pattern(user_code, question):
     if a.get('type') != 'pattern':
         return {'ok': False, 'detail': 'RustEngine requires a pattern assertion.'}
     tags = question.get('tags', []) or []
-    user_norm, user_canon, user_bare = user_forms(user_code, a)
+    forms = user_forms(user_code, a)
+    user_norm, user_canon, user_bare = forms['norm'], forms['canon'], forms['bare']
 
     for f in (a.get('forbidden') or []):
         f_norm = normalize(f)
@@ -1409,7 +1530,7 @@ def grade_pattern(user_code, question):
             return {'ok': False, 'detail': 'missing `' + r + '`'}
 
     canon = canonical_form(a.get('structure') or '')
-    ok, detail = compare_structures(user_canon, canon, a.get('free_names'))
+    ok, detail = compare_structures(forms, canon, a)
     if ok:
         return {'ok': True}
     if detail:
@@ -1554,6 +1675,43 @@ def extract_rust_questions(template, alt_library):
 # Harness runner.
 # ============================================================
 
+_RE_SIMPLE_BINDING = re.compile(r"^(mut )?[a-z_][a-z0-9_]*$")
+
+
+def check_type_data(questions):
+    """Every graded binding and closure parameter has a known type, so a
+    learner's annotation can always be checked: a `let` the key leaves
+    unannotated needs a `binding_types` entry, and the key's closures need
+    `closure_types` with one type per parameter."""
+    problems = []
+    for _, q in questions:
+        qid = q.get('id', '?')
+        a = q.get('assertion') or {}
+        canon = canonical_form(a.get('structure') or '')
+        bt = a.get('binding_types') or {}
+        unannotated = set()
+        for pat, ty, _ in strip_let_annotations(canon)[1]:
+            if not _RE_SIMPLE_BINDING.match(pat):
+                continue
+            name = _bare_pat(pat)
+            if ty is None:
+                unannotated.add(name)
+                if name not in bt:
+                    problems.append('%s: `let %s` has no annotation and no binding_types entry' % (qid, name))
+        for name in bt:
+            if name not in unannotated:
+                problems.append('%s: binding_types names `%s`, which is not an unannotated let of the key'
+                                % (qid, name))
+        params = [[x for x in _split_top(p, ',', True) if x] if p else [] for p in closure_params(canon)]
+        ct = a.get('closure_types')
+        if params and ct is None:
+            problems.append('%s: the key has closures but no closure_types' % qid)
+        elif ct is not None and [len(x) for x in ct] != [len(x) for x in params]:
+            problems.append('%s: closure_types %r does not match the closure parameters of the key %r'
+                            % (qid, ct, params))
+    return problems
+
+
 def run_harness():
     template = TEMPLATE_PATH.read_text(encoding='utf-8')
     alt_library = extract_alt_library(template)
@@ -1633,6 +1791,13 @@ def run_harness():
     print('TOTAL: accept %d pass / %d fail   reject %d pass / %d fail' % (
         accept_pass, accept_fail, reject_pass, reject_fail,
     ))
+
+    data_problems = check_type_data(questions)
+    print('type data: %d binding/closure type problems' % len(data_problems))
+    for d in data_problems:
+        print('  ' + d)
+    if data_problems:
+        return 1
 
     if failures:
         print('')

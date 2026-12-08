@@ -1946,6 +1946,7 @@
             "required":["let","shop_open","="],
             "forbidden":[],
             "structure":"let shop_open = true;",
+            "binding_types":{"shop_open": "bool"},
             "alternatives":{}
           },
           "tags":[],
@@ -1959,7 +1960,8 @@
             "reject":[
               { "input":"let shop_open = True;", "expect_msg":"structure mismatch" },
               { "input":"let shop_open = true", "expect_msg":"missing `;`" },
-              { "input":"shop_open = true;", "expect_msg":"missing `let`" }
+              { "input":"shop_open = true;", "expect_msg":"missing `let`" },
+              { "input":"let shop_open: i32 = true;", "expect_msg":"type of `shop_open` should be `bool`" }
             ]
           } },
         { "id":"rs_intro_02",
@@ -1970,6 +1972,7 @@
             "required":["let","counter","="],
             "forbidden":[],
             "structure":"let mut counter = 0;",
+            "binding_types":{"counter": "{integer}"},
             "alternatives":RUST_ALTERNATIVES_LIBRARY.NUMERIC_LITERAL_SUFFIXES
           },
           "tags":["mutability"],
@@ -1980,12 +1983,16 @@
               "let mut counter = 0_i32;",
               "let mut counter = 0u32;",
               "let mut counter: i32 = 0;",
-              "let mut counter: u64 = 0;"
+              "let mut counter: u64 = 0;",
+              "let mut counter: u8 = 0;"
             ],
             "reject":[
               { "input":"let counter = 0;", "expect_msg":"binding needs `mut`", "intentional":"the prompt asks for a mutable binding" },
               { "input":"let mut counter = 0", "expect_msg":"missing `;`" },
-              { "input":"mut counter = 0;", "expect_msg":"missing `let`" }
+              { "input":"mut counter = 0;", "expect_msg":"missing `let`" },
+              { "input":"let mut counter: String = 0;", "expect_msg":"type of `counter` should be an integer type" },
+              { "input":"let mut counter: f64 = 0;", "expect_msg":"type of `counter` should be an integer type" },
+              { "input":"let mut counter: i32 = 0u32;", "expect_msg":"but the literal is a `u32`" }
             ]
           } },
         { "id":"rs_intro_03",
@@ -2146,6 +2153,7 @@
             "required":["let","label","match","n","1 =>","\"one\"","2 =>","\"two\"","_ =>","\"many\""],
             "forbidden":[],
             "structure":"let label = match n { 1 => \"one\", 2 => \"two\", _ => \"many\" };",
+            "binding_types":{"label": "&str"},
             "alternatives":{}
           },
           "tags":[],
@@ -2154,7 +2162,8 @@
               "let label = match n { 1 => \"one\", 2 => \"two\", _ => \"many\" };",
               "let label=match n{1=>\"one\",2=>\"two\",_=>\"many\"};",
               "let label = match n {\n    1 => \"one\",\n    2 => \"two\",\n    _ => \"many\",\n};",
-              "let label = match n { 2 => \"two\", 1 => \"one\", _ => \"many\" };"
+              "let label = match n { 2 => \"two\", 1 => \"one\", _ => \"many\" };",
+              "let label: &'static str = match n { 1 => \"one\", 2 => \"two\", _ => \"many\" };"
             ],
             "reject":[
               { "input":"let label = match n { 1 => \"one\", 2 => \"two\" };", "expect_msg":"missing `_ =>`" },
@@ -2170,6 +2179,7 @@
             "required":["let","position","=","(3, 5)"],
             "forbidden":[],
             "structure":"let position = (3, 5);",
+            "binding_types":{"position": "({integer}, {integer})"},
             "alternatives":{}
           },
           "tags":[],
@@ -2178,12 +2188,14 @@
               "let position = (3, 5);",
               "let position=(3,5);",
               "let position: (i32, i32) = (3, 5);",
-              "let position = (3, 5,);"
+              "let position = (3, 5,);",
+              "let position: (i32, i32) = (3, 5);"
             ],
             "reject":[
               { "input":"let position = [3, 5];", "expect_msg":"missing `(3, 5)`", "intentional":"an array, not a tuple" },
               { "input":"position = (3, 5);", "expect_msg":"missing `let`" },
-              { "input":"let position = (3, 5)", "expect_msg":"missing `;`" }
+              { "input":"let position = (3, 5)", "expect_msg":"missing `;`" },
+              { "input":"let position: (i32, String) = (3, 5);", "expect_msg":"type of `position` should be" }
             ]
           } },
       ],
@@ -2273,6 +2285,7 @@
             "required":["let","maybe_first","=","Some(42)"],
             "forbidden":[],
             "structure":"let maybe_first = Some(42);",
+            "binding_types":{"maybe_first": "Option<{integer}>"},
             "alternatives":{}
           },
           "tags":["error-handling"],
@@ -2280,12 +2293,14 @@
             "accept":[
               "let maybe_first = Some(42);",
               "let maybe_first=Some(42);",
+              "let maybe_first: Option<i32> = Some(42);",
               "let maybe_first: Option<i32> = Some(42);"
             ],
             "reject":[
               { "input":"let maybe_first = 42;", "expect_msg":"missing `Some(42)`", "intentional":"the prompt asks for an Option" },
               { "input":"let maybe_first = None;", "expect_msg":"missing `Some(42)`" },
-              { "input":"let maybe_first = Some(42)", "expect_msg":"missing `;`" }
+              { "input":"let maybe_first = Some(42)", "expect_msg":"missing `;`" },
+              { "input":"let maybe_first: i32 = Some(42);", "expect_msg":"type of `maybe_first` should be" }
             ]
           } },
         { "id":"rs_ama_05",
@@ -2321,6 +2336,7 @@
             "required":["let","label","match","kind","Some","\"some\"","None","\"none\""],
             "forbidden":[],
             "structure":"let label = match kind { Some(_) => \"some\", None => \"none\" };",
+            "binding_types":{"label": "&str"},
             "alternatives":{"Some(_)": ["Some(x)", "Some(v)", "Some(value)", "Some(_v)", "Some(_x)"]}
           },
           "tags":["error-handling"],
@@ -2370,6 +2386,7 @@
             "required":["let","score","prediction.unwrap_or"],
             "forbidden":[],
             "structure":"let score = prediction.unwrap_or(0.0);",
+            "binding_types":{"score": "f64"},
             "alternatives":RUST_ALTERNATIVES_LIBRARY.NUMERIC_LITERAL_SUFFIXES
           },
           "tags":["error-handling"],
@@ -2385,7 +2402,8 @@
             "reject":[
               { "input":"let score = prediction.unwrap();", "expect_msg":"missing `prediction.unwrap_or`", "intentional":"panics on None; the prompt asks for a 0.0 default" },
               { "input":"let score = prediction.unwrap_or(0);", "expect_msg":"structure mismatch" },
-              { "input":"let score = prediction.unwrap_or(0.0)", "expect_msg":"missing `;`" }
+              { "input":"let score = prediction.unwrap_or(0.0)", "expect_msg":"missing `;`" },
+              { "input":"let score: i32 = prediction.unwrap_or(0.0);", "expect_msg":"type of `score` should be `f64`" }
             ]
           } },
         { "id":"rs_ama_09",
@@ -2396,6 +2414,7 @@
             "required":["let","first_logit","logits.first()"],
             "forbidden":[],
             "structure":"let first_logit = logits.first();",
+            "binding_types":{"first_logit": "Option<&f64>"},
             "alternatives":{}
           },
           "tags":["error-handling"],
@@ -2403,12 +2422,14 @@
             "accept":[
               "let first_logit = logits.first();",
               "let first_logit=logits.first();",
+              "let first_logit: Option<&f64> = logits.first();",
               "let first_logit: Option<&f64> = logits.first();"
             ],
             "reject":[
               { "input":"let first_logit = logits[0];", "expect_msg":"missing `logits.first()`", "intentional":"gives an f64 (and panics when empty), not the Option from .first()" },
               { "input":"let first_logit = logits.get(0);", "expect_msg":"missing `logits.first()`", "intentional":"same result, but the prompt asks for .first()" },
-              { "input":"let first_logit = logits.first()", "expect_msg":"missing `;`" }
+              { "input":"let first_logit = logits.first()", "expect_msg":"missing `;`" },
+              { "input":"let first_logit: f64 = logits.first();", "expect_msg":"type of `first_logit` should be `Option<&f64>`" }
             ]
           } },
         { "id":"rs_ama_10",
@@ -2419,6 +2440,7 @@
             "required":["let","status","match","prediction","Some","\"predicted\"","None","\"unknown\""],
             "forbidden":[],
             "structure":"let status = match prediction { Some(_) => \"predicted\", None => \"unknown\" };",
+            "binding_types":{"status": "&str"},
             "alternatives":{"Some(_)": ["Some(x)", "Some(v)", "Some(value)", "Some(_v)", "Some(_x)", "Some(p)"]}
           },
           "tags":["error-handling"],
@@ -2518,6 +2540,7 @@
             "required":["let","doubled","xs.iter()",".map","* 2",".collect"],
             "forbidden":[],
             "structure":"let doubled: Vec<i32> = xs.iter().map(|x| x * 2).collect();",
+            "closure_types":[["&i32"]],
             "alternatives":{"|x| x * 2": ["|&x| x * 2", "|x| *x * 2"]}
           },
           "tags":["closures","iterators"],
@@ -2530,12 +2553,14 @@
               "let doubled: Vec<i32> = xs.iter().map(|x| 2 * x).collect();",
               "let doubled = xs.iter().map(|x| x * 2).collect::<Vec<i32>>();",
               "let doubled: Vec<_> = xs.iter().map(|x| x * 2).collect();",
-              "let doubled: Vec<i32> = xs.iter().map(|n| n * 2).collect();"
+              "let doubled: Vec<i32> = xs.iter().map(|n| n * 2).collect();",
+              "let doubled: _ = xs.iter().map(|x| x * 2).collect::<Vec<i32>>();"
             ],
             "reject":[
               { "input":"let doubled: Vec<i32> = xs.iter().map(|x| x + 2).collect();", "expect_msg":"missing `* 2`", "intentional":"adds 2 instead of doubling" },
               { "input":"let doubled = xs.iter().map(|x| x * 2).collect();", "expect_msg":"needs its type" },
-              { "input":"let doubled: Vec<i32> = xs.map(|x| x * 2).collect();", "expect_msg":"missing `xs.iter()`" }
+              { "input":"let doubled: Vec<i32> = xs.map(|x| x * 2).collect();", "expect_msg":"missing `xs.iter()`" },
+              { "input":"let doubled: _ = xs.iter().map(|x| x * 2).collect();", "expect_msg":"needs its type" }
             ]
           } },
         { "id":"rs_int_05",
@@ -2546,6 +2571,8 @@
             "required":["let","positive","weights.iter()",".filter","> 0.0",".count()"],
             "forbidden":[],
             "structure":"let positive = weights.iter().filter(|&&w| w > 0.0).count();",
+            "binding_types":{"positive": "usize"},
+            "closure_types":[["&&f64"]],
             "alternatives":RUST_ALTERNATIVES_LIBRARY.FILTER_DEREF_VARIANTS
           },
           "tags":["closures","iterators"],
@@ -2555,14 +2582,18 @@
               "let positive=weights.iter().filter(|&&w|w>0.0).count();",
               "let positive = weights.iter().filter(|w| **w > 0.0).count();",
               "let positive = weights.iter().filter(|&w| *w > 0.0).count();",
-              "let positive: usize = weights.iter().filter(|&&x| x > 0.0).count();"
+              "let positive: usize = weights.iter().filter(|&&x| x > 0.0).count();",
+              "let positive = weights.iter().filter(|w: &&f64| **w > 0.0).count();",
+              "let positive: usize = weights.iter().filter(|&&w| w > 0.0).count();"
             ],
             "reject":[
               { "input":"let positive = weights.iter().filter(|w| w > 0.0).count();", "expect_msg":"wrong borrow syntax" },
               { "input":"let positive = weights.iter().filter(|&w| w > 0.0).count();", "expect_msg":"wrong borrow syntax" },
               { "input":"let positive = weights.iter().filter(|w| *w > 0.0).count();", "expect_msg":"wrong borrow syntax" },
               { "input":"let positive = weights.iter().filter(|&&w| w > 0).count();", "expect_msg":"missing `> 0.0`" },
-              { "input":"let positive = weights.iter().filter(|&&w| w > 0.0)", "expect_msg":"missing `.count()`" }
+              { "input":"let positive = weights.iter().filter(|&&w| w > 0.0)", "expect_msg":"missing `.count()`" },
+              { "input":"let positive = weights.iter().filter(|w: &f64| **w > 0.0).count();", "expect_msg":"closure parameter type" },
+              { "input":"let positive: i32 = weights.iter().filter(|&&w| w > 0.0).count();", "expect_msg":"type of `positive` should be `usize`" }
             ]
           } },
         { "id":"rs_int_06",
@@ -2573,6 +2604,7 @@
             "required":["let","ss: f64","xs.iter()",".map",".sum"],
             "forbidden":[],
             "structure":"let ss: f64 = xs.iter().map(|&x| x * x).sum();",
+            "closure_types":[["&f64"]],
             "alternatives":{"|&x| x * x": ["|x| x * x", "|x| *x * *x", "|x| x.powi(2)", "|&x| x.powi(2)"]}
           },
           "tags":["closures","iterators"],
@@ -2584,13 +2616,17 @@
               "let ss: f64 = xs.iter().map(|x| x * x).sum();",
               "let ss: f64 = xs.iter().map(|&x| x * x).sum::<f64>();",
               "let ss = xs.iter().map(|x| x * x).sum::<f64>();",
-              "let ss: f64 = xs.iter().map(|x| x.powi(2)).sum();"
+              "let ss: f64 = xs.iter().map(|x| x.powi(2)).sum();",
+              "let ss: f64 = xs.iter().map(|x: &f64| x * x).sum();",
+              "let ss: f64 = xs.iter().map(|&x: &f64| x * x).sum();"
             ],
             "reject":[
               { "input":"let ss: f64 = xs.iter().map(|&x| x + x).sum();", "expect_msg":"structure mismatch", "intentional":"x + x doubles; the prompt asks for x * x" },
               { "input":"let ss: f64 = xs.iter().map(|&&x| x * x).sum();", "expect_msg":"wrong borrow syntax" },
               { "input":"let ss = xs.iter().map(|&x| x * x).sum();", "expect_msg":"missing `ss: f64`" },
-              { "input":"let ss: f64 = xs.iter().sum();", "expect_msg":"missing `.map`", "intentional":"sums the values, not their squares" }
+              { "input":"let ss: f64 = xs.iter().sum();", "expect_msg":"missing `.map`", "intentional":"sums the values, not their squares" },
+              { "input":"let ss: f64 = xs.iter().map(|x: f64| x * x).sum();", "expect_msg":"closure parameter type" },
+              { "input":"let ss: f64 = xs.iter().map(|&x: f64| x * x).sum();", "expect_msg":"closure parameter type" }
             ]
           } },
         { "id":"rs_int_07",
@@ -2601,6 +2637,7 @@
             "required":["let","total: f64","xs.iter()",".fold(0.0"],
             "forbidden":[],
             "structure":"let total: f64 = xs.iter().fold(0.0, |acc, &x| acc + x);",
+            "closure_types":[["f64", "&f64"]],
             "alternatives":{"|acc, &x| acc + x": ["|acc, x| acc + x", "|acc, x| acc + *x"]}
           },
           "tags":["closures","iterators"],
@@ -2610,13 +2647,15 @@
               "let total:f64=xs.iter().fold(0.0,|acc,&x|acc+x);",
               "let total: f64 = xs.iter().fold(0.0, |acc, x| acc + *x);",
               "let total: f64 = xs.iter().fold(0.0, |acc, x| acc + x);",
-              "let total: f64 = xs.iter().fold(0.0, |sum, &x| sum + x);"
+              "let total: f64 = xs.iter().fold(0.0, |sum, &x| sum + x);",
+              "let total: f64 = xs.iter().fold(0.0, |acc: f64, x: &f64| acc + x);"
             ],
             "reject":[
               { "input":"let total: f64 = xs.iter().fold(1.0, |acc, &x| acc + x);", "expect_msg":"missing `.fold(0.0`", "intentional":"the prompt asks for an initial accumulator of 0.0" },
               { "input":"let total: f64 = xs.iter().fold(0.0, |acc, &x| acc * x);", "expect_msg":"structure mismatch", "intentional":"multiplies instead of adding" },
               { "input":"let total: f64 = xs.iter().fold(0.0, |acc, &&x| acc + x);", "expect_msg":"wrong borrow syntax" },
-              { "input":"let total = xs.iter().fold(0.0, |acc, &x| acc + x);", "expect_msg":"missing `total: f64`", "intentional":"it infers f64, but the prompt asks you to write the type" }
+              { "input":"let total = xs.iter().fold(0.0, |acc, &x| acc + x);", "expect_msg":"missing `total: f64`", "intentional":"it infers f64, but the prompt asks you to write the type" },
+              { "input":"let total: f64 = xs.iter().fold(0.0, |acc: f64, x: f64| acc + x);", "expect_msg":"closure parameter type" }
             ]
           } },
         { "id":"rs_int_08",
@@ -2627,6 +2666,8 @@
             "required":["let weights","vec![0.1, 0.2, 0.3]","let print_weights","move ||","println!","\"{:?}\"","weights","print_weights()"],
             "forbidden":[],
             "structure":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!(\"{:?}\", weights); print_weights();",
+            "binding_types":{"weights": "Vec<f64>", "print_weights": "{closure}"},
+            "closure_types":[[]],
             "alternatives":{}
           },
           "tags":["closures"],
@@ -2641,7 +2682,8 @@
             "reject":[
               { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = || println!(\"{:?}\", weights); print_weights();", "expect_msg":"missing `move ||`", "intentional":"works here, but the prompt asks for a move closure" },
               { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!(\"{}\", weights); print_weights();", "expect_msg":"missing `\"{:?}\"`" },
-              { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!(\"{:?}\", weights);", "expect_msg":"missing `print_weights()`", "intentional":"the closure is never called" }
+              { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!(\"{:?}\", weights);", "expect_msg":"missing `print_weights()`", "intentional":"the closure is never called" },
+              { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights: fn() = move || println!(\"{:?}\", weights); print_weights();", "expect_msg":"holds a closure" }
             ]
           } },
         { "id":"rs_int_09",
@@ -2652,6 +2694,8 @@
             "required":["let","high","scores.iter()",".filter","> 0.5",".count()"],
             "forbidden":[],
             "structure":"let high = scores.iter().filter(|&&s| s > 0.5).count();",
+            "binding_types":{"high": "usize"},
+            "closure_types":[["&&f64"]],
             "alternatives":RUST_ALTERNATIVES_LIBRARY.FILTER_DEREF_VARIANTS
           },
           "tags":["closures","iterators"],
@@ -2678,6 +2722,7 @@
             "required":["let","scaled: Vec<f64>","logits.iter()",".map","* scale",".collect"],
             "forbidden":[],
             "structure":"let scaled: Vec<f64> = logits.iter().map(|&x| x * scale).collect();",
+            "closure_types":[["&f64"]],
             "alternatives":RUST_ALTERNATIVES_LIBRARY.MAP_DEREF_VARIANTS
           },
           "tags":["closures","iterators"],
@@ -2906,6 +2951,7 @@
             "required":["impl Iterator for EpochIter","type Item = usize","fn next(&mut self)","-> Option<","self.current","self.max","Some","None"],
             "forbidden":[],
             "structure":"impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<usize> { if self.current < self.max { let e = self.current; self.current += 1; Some(e) } else { None } } }",
+            "binding_types":{"e": "usize"},
             "alternatives":{"-> Option<usize>": ["-> Option<Self::Item>"], "if self.current < self.max { let e = self.current; self.current += 1; Some(e) } else { None }": ["if self.current >= self.max { return None; } self.current += 1; Some(self.current - 1)"]},
             "free_names":["e"]
           },
@@ -2932,6 +2978,7 @@
             "required":["fn parse_lr","s: &str","-> Result<f64, std::num::ParseFloatError>","s.parse()","?","Ok("],
             "forbidden":[],
             "structure":"fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse()?; Ok(v) }",
+            "binding_types":{"v": "f64"},
             "alternatives":{"let v = s.parse()?; Ok(v)": ["Ok(s.parse()?)"]},
             "free_names":["v"]
           },
@@ -2944,13 +2991,15 @@
               "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { Ok(s.parse()?) }",
               "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let lr = s.parse()?; Ok(lr) }",
               "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse::<f64>()?; Ok(v) }",
+              "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v: f64 = s.parse()?; Ok(v) }",
               "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v: f64 = s.parse()?; Ok(v) }"
             ],
             "reject":[
               { "input":"fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse(); Ok(v) }", "expect_msg":"missing `?`" },
               { "input":"fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse().unwrap(); Ok(v) }", "expect_msg":"missing `?`", "intentional":"panics on bad input; the prompt asks for ? to propagate the error" },
               { "input":"fn parse_lr(s: &str) -> f64 { let v = s.parse()?; v }", "expect_msg":"missing `-> Result<f64, std::num::ParseFloatError>`" },
-              { "input":"parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse()?; Ok(v) }", "expect_msg":"missing `fn parse_lr`" }
+              { "input":"parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse()?; Ok(v) }", "expect_msg":"missing `fn parse_lr`" },
+              { "input":"fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v: i32 = s.parse()?; Ok(v) }", "expect_msg":"type of `v` should be `f64`" }
             ]
           } },
       ],
@@ -2986,6 +3035,7 @@
             "required":["let","weights","load_checkpoint()",".await"],
             "forbidden":[],
             "structure":"let weights = load_checkpoint().await;",
+            "binding_types":{"weights": "Vec<f64>"},
             "alternatives":{}
           },
           "tags":["async"],
@@ -2998,7 +3048,8 @@
             "reject":[
               { "input":"let weights = await load_checkpoint();", "expect_msg":"missing `.await`" },
               { "input":"let weights = load_checkpoint();", "expect_msg":"missing `.await`", "intentional":"binds the future without awaiting it" },
-              { "input":"weights = load_checkpoint().await;", "expect_msg":"missing `let`" }
+              { "input":"weights = load_checkpoint().await;", "expect_msg":"missing `let`" },
+              { "input":"let weights: f64 = load_checkpoint().await;", "expect_msg":"type of `weights` should be `Vec<f64>`" }
             ]
           } },
         { "id":"rs_mas_03",
@@ -3033,6 +3084,7 @@
             "required":["let","table","Rc::new","vec![0.1, 0.2]","table_ref"],
             "forbidden":[],
             "structure":"let table = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);",
+            "binding_types":{"table": "Rc<Vec<f64>>", "table_ref": "Rc<Vec<f64>>"},
             "alternatives":{"Rc::clone(&table)": ["table.clone()"]}
           },
           "tags":["traits"],
@@ -3059,6 +3111,7 @@
             "required":["let","weights","Arc::new","vec![0.5, 0.6]"],
             "forbidden":[],
             "structure":"let weights = Arc::new(vec![0.5, 0.6]);",
+            "binding_types":{"weights": "Arc<Vec<f64>>"},
             "alternatives":{}
           },
           "tags":["traits"],
@@ -3083,6 +3136,7 @@
             "required":["let x = 42","let p = &x as *const i32","unsafe","let y","*p"],
             "forbidden":[],
             "structure":"let x = 42; let p = &x as *const i32; let y = unsafe { *p };",
+            "binding_types":{"x": "i32", "p": "*const i32", "y": "i32"},
             "alternatives":{}
           },
           "tags":["unsafe"],
@@ -3096,7 +3150,8 @@
             "reject":[
               { "input":"let x = 42; let p = &x as *const i32; let y = *p;", "expect_msg":"missing `unsafe`" },
               { "input":"let x = 42; let p = &x; let y = unsafe { *p };", "expect_msg":"missing `let p = &x as *const i32`", "intentional":"p is a plain reference, not a raw pointer" },
-              { "input":"let x = 42; let p = &x as *const i32; let y = unsafe { p };", "expect_msg":"missing `*p`", "intentional":"binds the pointer, not the value" }
+              { "input":"let x = 42; let p = &x as *const i32; let y = unsafe { p };", "expect_msg":"missing `*p`", "intentional":"binds the pointer, not the value" },
+              { "input":"let x = 42; let p = &x as *const i32; let y: f64 = unsafe { *p };", "expect_msg":"type of `y` should be `i32`" }
             ]
           } },
         { "id":"rs_mas_07",
@@ -3133,6 +3188,7 @@
             "required":["let","layers","Vec<Box<dyn Fn(f64) -> f64>>","vec!","Box::new"],
             "forbidden":[],
             "structure":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| x * 2.0)];",
+            "closure_types":[["f64"]],
             "alternatives":{}
           },
           "tags":["closures"],
@@ -3141,12 +3197,15 @@
               "let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| x * 2.0)];",
               "let layers:Vec<Box<dyn Fn(f64)->f64>>=vec![Box::new(|x|x*2.0)];",
               "let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| 2.0 * x)];",
+              "let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x: f64| x * 2.0)];",
               "let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x: f64| x * 2.0)];"
             ],
             "reject":[
               { "input":"let layers: Vec<dyn Fn(f64) -> f64> = vec![Box::new(|x| x * 2.0)];", "expect_msg":"missing `Vec<Box<dyn Fn(f64) -> f64>>`" },
               { "input":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![|x| x * 2.0];", "expect_msg":"missing `Box::new`" },
-              { "input":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| x + 2.0)];", "expect_msg":"structure mismatch", "intentional":"adds instead of doubling" }
+              { "input":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| x + 2.0)];", "expect_msg":"structure mismatch", "intentional":"adds instead of doubling" },
+              { "input":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x: f32| x * 2.0)];", "expect_msg":"closure parameter type" },
+              { "input":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x: &f64| x * 2.0)];", "expect_msg":"closure parameter type" }
             ]
           } },
         { "id":"rs_mas_09",
@@ -3157,6 +3216,8 @@
             "required":["let","predicted","logits.iter()",".enumerate()",".max_by("],
             "forbidden":[],
             "structure":"let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i);",
+            "binding_types":{"predicted": "Option<usize>"},
+            "closure_types":[["&(usize, &f64)", "&(usize, &f64)"], ["(usize, &f64)"]],
             "alternatives":{"|a, b| a.1.partial_cmp(&b.1).unwrap()": ["|a, b| a.1.partial_cmp(b.1).unwrap()", "|a, b| a.1.total_cmp(b.1)", "|a, b| a.1.total_cmp(&b.1)", "|(_, a), (_, b)| a.partial_cmp(b).unwrap()", "|(_, a), (_, b)| a.total_cmp(b)"]}
           },
           "tags":["iterators"],
@@ -3167,12 +3228,14 @@
               "let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i) ;",
               "let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).map(|(i, _)| i);",
               "let predicted = logits.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i);",
-              "let predicted = logits.iter().enumerate().max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap()).map(|(i, _)| i);"
+              "let predicted = logits.iter().enumerate().max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap()).map(|(i, _)| i);",
+              "let predicted: Option<usize> = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i);"
             ],
             "reject":[
               { "input":"let predicted = logits.iter().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i);", "expect_msg":"missing `.enumerate()`" },
               { "input":"let predicted = logits.iter().enumerate().max().map(|(i, _)| i);", "expect_msg":"missing `.max_by(`" },
-              { "input":"let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap());", "expect_msg":"structure mismatch", "intentional":"binds the (index, value) pair, not the index" }
+              { "input":"let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap());", "expect_msg":"structure mismatch", "intentional":"binds the (index, value) pair, not the index" },
+              { "input":"let predicted: usize = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i);", "expect_msg":"type of `predicted` should be `Option<usize>`" }
             ]
           } },
         { "id":"rs_mas_10",
@@ -3183,6 +3246,7 @@
             "required":["let","dot: f64","a.iter().zip(b.iter())",".map(",".sum"],
             "forbidden":[],
             "structure":"let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum();",
+            "closure_types":[["(&f64, &f64)"]],
             "alternatives":{"|(x, y)| x * y": ["|(&x, &y)| x * y", "|(x, y)| *x * *y"], ".zip(b.iter())": [".zip(b)"]}
           },
           "tags":["iterators","closures"],
@@ -3195,7 +3259,8 @@
               "let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum::<f64>();",
               "let dot: f64 = a.iter().zip(b).map(|(x, y)| x * y).sum();",
               "let dot = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum::<f64>();",
-              "let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| y * x).sum();"
+              "let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| y * x).sum();",
+              "let dot: f64 = a.iter().zip(b.iter()).map(|(x, y): (&f64, &f64)| x * y).sum();"
             ],
             "reject":[
               { "input":"let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| x + y).sum();", "expect_msg":"structure mismatch", "intentional":"adds instead of multiplying" },
@@ -4682,7 +4747,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       }
 
       const canon = R.canonicalForm(a.structure || '');
-      const cmp = R.compareStructures(forms.canon, canon, a.free_names);
+      const cmp = R.compareStructures(forms, canon, a);
       if (cmp.ok) return { ok: true };
       if (cmp.detail) return { ok: false, detail: cmp.detail };
       return { ok: false, detail: R._grammarLite(forms.canon, canon, userCode, a, tags) };
@@ -5102,7 +5167,10 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       }
       if (newT === null) return stmt;
       if (ann === null) return 'let ' + pat + ':' + newT + '=' + newInit;
-      if (R.typeMatch(newT, ann) || R.typeMatch(ann, newT)) return 'let ' + pat + ':' + ann + '=' + newInit;
+      // Keep the more specific of the two: `let v: _ = it.collect::<Vec<i32>>()`
+      // reads as `let v: Vec<i32> = it.collect()`.
+      if (R.typeMatch(ann, newT)) return 'let ' + pat + ':' + newT + '=' + newInit;
+      if (R.typeMatch(newT, ann)) return 'let ' + pat + ':' + ann + '=' + newInit;
       return stmt;
     }
     /* `let t = it.sum::<i32>();` reads as `let t: i32 = it.sum();`, and
@@ -5554,10 +5622,20 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     }
     static canonicalForm(code) { return RustEngine.canonicalize(RustEngine.normalize(code)); }
 
-    /* True when type text u equals c, with `_` in u matching any one type. */
+    /* True when type text u equals c, with `_` in u matching any one type.
+     * The expected side c may hold the placeholders {integer} (any integer
+     * type), {float} (f32/f64) and {closure} (only `_` matches). */
+    static _typeTokEq(t, ct) {
+      if (t === ct) return ct.charAt(0) !== '{';
+      if (ct === '{integer}') {
+        return ['i8', 'i16', 'i32', 'i64', 'i128', 'isize', 'u8', 'u16', 'u32', 'u64', 'u128', 'usize'].indexOf(t) !== -1;
+      }
+      if (ct === '{float}') return t === 'f32' || t === 'f64';
+      return false;
+    }
     static typeMatch(u, c) {
       const U = String(u || '').match(/'?[A-Za-z0-9_$]+|->|::|\S/g) || [];
-      const C = String(c || '').match(/'?[A-Za-z0-9_$]+|->|::|\S/g) || [];
+      const C = String(c || '').match(/\{(?:integer|float|closure)\}|'?[A-Za-z0-9_$]+|->|::|\S/g) || [];
       const memo = new Map();
       const m = (i, j) => {
         const key = i * 10007 + j;
@@ -5574,11 +5652,56 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
             if (depth < 0) break;
             if (depth === 0 && t !== ',' && m(i + 1, k + 1)) { r = true; break; }
           }
-        } else r = j < C.length && U[i] === C[j] && m(i + 1, j + 1);
+        } else r = j < C.length && RustEngine._typeTokEq(U[i], C[j]) && m(i + 1, j + 1);
         memo.set(key, r);
         return r;
       };
       return m(0, 0);
+    }
+    /* typeMatch for a learner's annotation against the type the code really
+     * has. `'static` / `'_` are dropped when the expected type names no
+     * lifetime (`&'static str` is a `&str` here). */
+    static bindingTypeOk(u, c) {
+      let uu = String(u || '');
+      if (String(c || '').indexOf("'") === -1) uu = uu.replace(/'(?:static|_)(?![A-Za-z0-9_$]) ?/g, '');
+      return RustEngine.typeMatch(uu, c);
+    }
+    /* `Option<{integer}>` is shown as `Option<i32>`; a bare placeholder as words. */
+    static _showType(t) {
+      if (t === '{integer}') return 'an integer type';
+      if (t === '{float}') return 'a float type';
+      return '`' + String(t).replace(/\{integer\}/g, 'i32').replace(/\{float\}/g, 'f64') + '`';
+    }
+    /* Type a suffixed numeric literal gives its binding: `0u32` -> `u32`. */
+    static _literalType(init) {
+      const m = /^-?[0-9][0-9_]*(?:\.[0-9][0-9_]*)?(?:[eE][+-]?[0-9_]+)?_?(i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f32|f64)$/.exec(String(init || ''));
+      return m ? m[1] : null;
+    }
+    /* Closure parameter annotations in source order: one list per closure of
+     * [pattern, type|null]. Read from normalize()d text, before the
+     * alternatives pass (which works on annotation-free closures). */
+    static closureAnnotations(norm) {
+      const R = RustEngine;
+      const ml = R.maskLiterals(norm);
+      const m = ml[0];
+      const un = (x) => R.unmaskLiterals(x, ml[1]);
+      const out = [];
+      let i = 0;
+      while (i < m.length) {
+        if (R._closureStart(m, i)) {
+          const pe = R._paramEnd(m, i);
+          if (pe < 0) break;
+          const params = pe > i + 1 ? R._splitTop(m.slice(i + 1, pe), ',', true) : [];
+          out.push(params.filter((p) => p !== '').map((p) => {
+            const c = R._topColon(p);
+            return c < 0 ? [un(p), null] : [un(p.slice(0, c)), un(p.slice(c + 1))];
+          }));
+          i = pe + 1;
+          continue;
+        }
+        i += 1;
+      }
+      return out;
     }
     /* Remove `: Type` from every `let` pattern. Returns [text, lets] where
      * lets holds [pattern, type|null, initializer]. */
@@ -5659,44 +5782,83 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       return new RegExp('^' + pattern + '$');
     }
     static _barePat(p) { return p.startsWith('mut ') ? p.slice(4) : p; }
-    static compareStructures(userCanon, canonCanon, freeNames) {
+    static compareStructures(forms, canonCanon, a) {
       const R = RustEngine;
-      const us = R.stripLetAnnotations(userCanon);
+      a = a || {};
+      const us = R.stripLetAnnotations(forms.canon);
       const cs = R.stripLetAnnotations(canonCanon);
       if (us[0] !== cs[0]) {
-        const rx = R._freeNameRegex(cs[0], freeNames);
+        const rx = R._freeNameRegex(cs[0], a.free_names);
         const mt = rx ? rx.exec(us[0]) : null;
         if (!mt) return { ok: false, detail: null };
         const names = mt.slice(1);
         if (new Set(names).size !== names.length) return { ok: false, detail: null };
       }
+      // Every graded binding has a known type: the key's own annotation, or
+      // `binding_types` for bindings the key leaves to inference. A learner
+      // may leave the annotation off; one they write must fit.
+      const bt = a.binding_types || {};
+      const lits = (forms.litTypes && forms.litTypes.length === us[1].length) ? forms.litTypes : [];
       const len = Math.min(us[1].length, cs[1].length);
       for (let x = 0; x < len; x++) {
-        const tu = us[1][x][1];
+        const ann = us[1][x][1];
         const pc = cs[1][x][0];
-        const tc = cs[1][x][1];
+        const name = R._barePat(pc);
+        const tcKey = cs[1][x][1];
         const ic = cs[1][x][2];
-        if (tu !== null && tc !== null) {
-          if (!R.typeMatch(tu, tc)) {
-            return { ok: false, detail: 'type of `' + R._barePat(pc) + '` should be `' + tc + '`, not `' + tu + '`' };
+        const tl = x < lits.length ? lits[x] : null;
+        if (ann !== null && tl !== null && !R.typeMatch(ann, tl)) {
+          return { ok: false, detail: 'type of `' + name + '` is `' + ann + '`, but the literal is a `' + tl + '`' };
+        }
+        const tu = ann !== null ? ann : tl;
+        const tc = tcKey !== null ? tcKey : (Object.prototype.hasOwnProperty.call(bt, name) ? bt[name] : null);
+        if (tu !== null && tc !== null && !R.bindingTypeOk(tu, tc)) {
+          if (tc === '{closure}') {
+            return { ok: false, detail: '`' + name + '` holds a closure, whose type cannot be written in a `let`: drop `: ' + tu + '`' };
           }
-        } else if (tc !== null && tu === null
-                   && /\.(collect|sum|product|into|parse)\(\)\??$|^Default::default\(\)$/.test(ic)) {
-          return { ok: false, detail: '`' + R._barePat(pc) + '` needs its type here: write `let ' + pc + ': ' + tc
+          return { ok: false, detail: 'type of `' + name + '` should be ' + R._showType(tc) + ', not `' + tu + '`' };
+        }
+        if (tcKey !== null && tl === null && (ann === null || ann === '_')
+            && /\.(collect|sum|product|into|parse)\(\)\??$|^Default::default\(\)$/.test(ic)) {
+          return { ok: false, detail: '`' + name + '` needs its type here: write `let ' + pc + ': ' + tcKey
                                       + '` (or a turbofish on the call)' };
+        }
+      }
+      // Closure parameter annotations must name what the call hands the
+      // closure (`closure_types`, one list per closure of the key).
+      const anns = forms.closureAnns || [];
+      const ct = a.closure_types || null;
+      const aligned = !!ct && anns.length === R._closureParams(canonCanon).length;
+      for (let k = 0; k < anns.length; k++) {
+        for (let p = 0; p < anns[k].length; p++) {
+          const pat = anns[k][p][0];
+          const ty = anns[k][p][1];
+          if (ty === null) continue;
+          const exp = (aligned && ct[k] && p < ct[k].length) ? ct[k][p] : null;
+          if (exp === null) {
+            return { ok: false, detail: 'closure parameter type: `' + pat + ': ' + ty + '` cannot be checked here; drop the annotation' };
+          }
+          if (!R.bindingTypeOk(ty, exp)) {
+            return { ok: false, detail: 'closure parameter type: `' + pat + '` receives ' + R._showType(exp) + ' here, not `' + ty + '`' };
+          }
         }
       }
       return { ok: true, detail: null };
     }
     /* The learner's code as raw-normalized, canonical and annotation-free
-     * text. A required token may appear in any of them. */
+     * text (a required token may appear in any of them), plus the type of
+     * each `let` whose value is a suffixed literal and the closure
+     * parameter annotations, both read before the alternatives pass. */
     static userForms(userCode, assertion) {
       const R = RustEngine;
       const norm = R.normalize(userCode);
       const rmap = R._buildReverseAltMap(assertion.alternatives || {});
-      const canon = R.canonicalize(R._applyAlternatives(R.canonicalize(norm), rmap));
+      const first = R.canonicalize(norm);
+      const canon = R.canonicalize(R._applyAlternatives(first, rmap));
       const bare = R.stripLetAnnotations(canon)[0];
-      return { norm, canon, bare };
+      const litTypes = R.stripLetAnnotations(first)[1].map((l) => R._literalType(l[2]));
+      const closureAnns = R.closureAnnotations(norm);
+      return { norm, canon, bare, litTypes, closureAnns };
     }
     /* Parameter lists of the closures in text, e.g. ['&&$a0', '$a0,&$a1']. */
     static _closureParams(text) {
