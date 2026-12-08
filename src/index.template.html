@@ -714,7 +714,7 @@
     <span>GHOST STRATEGIES LLC</span>
     <span class="key">Educational coding tool</span>
     <span class="key" id="footer-engines">engines: booting</span>
-    <span class="key"><b>TAB</b> indent/complete · <b>↑↓</b> history · <b>^C</b> abort</span>
+    <span class="key"><b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
     <span>v4.0.5</span>
   </div>
@@ -3198,6 +3198,32 @@
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
                     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
+  /* Terminal cell width of a code point (0, 1, or 2). A small stand-in for
+     wcwidth, used only if xterm's own table is unreachable. Covers combining
+     marks / zero-width joiners (0) and the East Asian Wide + emoji blocks (2). */
+  function wcwidthLite(cp) {
+    if (cp < 32 || (cp >= 0x7F && cp < 0xA0)) return 0;
+    if ((cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x1AB0 && cp <= 0x1AFF) ||
+        (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x20D0 && cp <= 0x20FF) ||
+        (cp >= 0xFE00 && cp <= 0xFE0F) || (cp >= 0xE0100 && cp <= 0xE01EF)) return 0;
+    if ((cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0x303E) ||
+        (cp >= 0x3041 && cp <= 0x33FF) || (cp >= 0x3400 && cp <= 0x4DBF) ||
+        (cp >= 0x4E00 && cp <= 0x9FFF) || (cp >= 0xA000 && cp <= 0xA4CF) ||
+        (cp >= 0xAC00 && cp <= 0xD7A3) || (cp >= 0xF900 && cp <= 0xFAFF) ||
+        (cp >= 0xFE30 && cp <= 0xFE4F) || (cp >= 0xFF00 && cp <= 0xFF60) ||
+        (cp >= 0xFFE0 && cp <= 0xFFE6) || (cp >= 0x1F300 && cp <= 0x1F64F) ||
+        (cp >= 0x1F900 && cp <= 0x1F9FF) || (cp >= 0x20000 && cp <= 0x3FFFD)) return 2;
+    return 1;
+  }
+  /* Unguessable per-call id (RPC nonces). */
+  function randomNonce() {
+    if (window.crypto && crypto.getRandomValues) {
+      const b = new Uint8Array(16);
+      crypto.getRandomValues(b);
+      return Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    }
+    return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  }
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const existing = document.querySelector('script[src="' + src + '"]');
@@ -4946,6 +4972,15 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       // v3.8a: learning layer state (session-only, not persisted).
       this.exState = null;            // active examples walkthrough: {track,tier,index,items}
       this.shownConcepts = new Set(); // `${track}:${tier}` keys auto-shown this session
+      // A grade, run, or async command is in flight. onData drops every key
+      // except Ctrl+C while this is set, so typed text cannot land mid-grade.
+      this._busy = false;
+      this._busyBuffer = '';
+      // Bumped by Ctrl+C during a busy op. Async continuations compare the
+      // value they captured and stop printing once it has moved.
+      this._abortSeq = 0;
+      // Esc then Tab moves focus out of the terminal (keyboard escape hatch).
+      this._escArmed = false;
     }
 
     C = {
@@ -4979,35 +5014,88 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
      * sit on one row (the wrap fires only when the next char is written). */
     _cols() { return (this.term && this.term.cols) ? this.term.cols : 80; }
     _prefixLen(row) { return row === 0 ? this.prompt.length : 5; } // '...> ' = 5
-    /** Physical rows a logical line of `contentLen` chars occupies (with prefix). */
-    _lineRows(prefixLen, contentLen) {
-      const cols = this._cols(); const total = prefixLen + contentLen;
-      return total <= 0 ? 1 : Math.floor((total - 1) / cols) + 1;
+    /** Cell width of one code point: 0 (combining), 1, or 2 (CJK / wide emoji).
+     *  Prefers xterm's own table (the private unicodeService of the vendored
+     *  5.5 build) so the math matches what the renderer draws; falls back to
+     *  wcwidthLite() if that internal is missing. */
+    _cpWidth(cp) {
+      const core = this.term && this.term._core;
+      const svc = core && core.unicodeService;
+      if (svc && typeof svc.wcwidth === 'function') {
+        try { const w = svc.wcwidth(cp); if (w === 0 || w === 1 || w === 2) return w; } catch (_) {}
+      }
+      return wcwidthLite(cp);
     }
-    /** Physical row (0 = prompt row) of buffer index `pos`, accounting for wrap. */
+    /** Simulate xterm auto-wrap for `text` drawn after a `prefixLen`-cell prompt.
+     *  Returns { row, col }: physical row offset and cell column after the text.
+     *  col === cols is the deferred-wrap state (cursor parked on the last cell;
+     *  the wrap only fires when the next glyph is written). A wide glyph that
+     *  does not fit in the remaining cell wraps whole, as xterm does. */
+    _layout(prefixLen, text) {
+      const cols = Math.max(1, this._cols());
+      let row = 0, col = prefixLen;
+      while (col > cols) { row++; col -= cols; }
+      for (const ch of text) {
+        const w = this._cpWidth(ch.codePointAt(0));
+        if (w <= 0) continue;
+        if (col + w > cols) { row++; col = 0; }
+        col += w;
+      }
+      return { row, col };
+    }
+    /** Physical rows a logical line of text occupies (with its prefix). */
+    _lineRows(prefixLen, text) {
+      return this._layout(prefixLen, text).row + 1;
+    }
+    /** Physical row (0 = prompt row) of buffer index `pos`, accounting for wrap
+     *  and wide glyphs. */
     _physRow(pos) {
-      const cols = this._cols();
       const lines = this.inputBuffer.split('\n');
       const rc = this._bufferIndexToRowCol(pos);
       let r = 0;
-      for (let i = 0; i < rc.row; i++) r += this._lineRows(this._prefixLen(i), lines[i].length);
-      const p = this._prefixLen(rc.row) + rc.col;
-      let within = Math.floor(p / cols);
-      if (p > 0 && p % cols === 0) within -= 1; // deferred wrap: end of previous physical row
-      return r + within;
+      for (let i = 0; i < rc.row; i++) r += this._lineRows(this._prefixLen(i), lines[i]);
+      return r + this._layout(this._prefixLen(rc.row), lines[rc.row].slice(0, rc.col)).row;
     }
     /** 1-indexed screen column of buffer index `pos` on its physical row. */
     _physCol(pos) {
       const cols = this._cols();
+      const lines = this.inputBuffer.split('\n');
       const rc = this._bufferIndexToRowCol(pos);
-      const p = this._prefixLen(rc.row) + rc.col;
-      const m = p % cols;
-      return (p > 0 && m === 0) ? cols : m + 1;
+      const { col } = this._layout(this._prefixLen(rc.row), lines[rc.row].slice(0, rc.col));
+      return col >= cols ? cols : col + 1;
     }
     /** Total physical rows the current buffer occupies. */
     _physTotalRows() {
       const lines = this.inputBuffer.split('\n');
-      return lines.reduce((a, line, i) => a + this._lineRows(this._prefixLen(i), line.length), 0);
+      return lines.reduce((a, line, i) => a + this._lineRows(this._prefixLen(i), line), 0);
+    }
+    /** UTF-16 length of the code point that ends at / starts at `pos`, so the
+     *  editor never splits a surrogate pair (emoji, astral CJK). */
+    _prevCpLen(pos) {
+      const s = this.inputBuffer;
+      if (pos >= 2) {
+        const lo = s.charCodeAt(pos - 1), hi = s.charCodeAt(pos - 2);
+        if (lo >= 0xDC00 && lo <= 0xDFFF && hi >= 0xD800 && hi <= 0xDBFF) return 2;
+      }
+      return pos >= 1 ? 1 : 0;
+    }
+    _nextCpLen(pos) {
+      const s = this.inputBuffer;
+      if (pos >= s.length) return 0;
+      const hi = s.charCodeAt(pos);
+      if (hi >= 0xD800 && hi <= 0xDBFF && pos + 1 < s.length) {
+        const lo = s.charCodeAt(pos + 1);
+        if (lo >= 0xDC00 && lo <= 0xDFFF) return 2;
+      }
+      return 1;
+    }
+    /** Park the xterm cursor after the last input glyph (used before printing
+     *  ^C so it does not overwrite the middle of a multi-row buffer). */
+    _cursorToInputEnd() {
+      const end = this._physRow(this.inputBuffer.length);
+      if (end > this.renderCursorRow) this.term.write('\x1b[' + (end - this.renderCursorRow) + 'B');
+      this.term.write('\x1b[' + this._physCol(this.inputBuffer.length) + 'G');
+      this.renderCursorRow = end;
     }
 
     /** After a redraw, move the xterm cursor to this.cursorPos — by physical
@@ -5136,6 +5224,13 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
 
     /* ─── Input ─── */
     onData(data) {
+      // While a grade, run, or async command is in flight, only Ctrl+C gets
+      // through. Anything else typed now would land in a stale buffer or run
+      // a command (e.g. `exit`) against a track that is about to change.
+      if (this._busy) {
+        if (data.indexOf('\x03') !== -1) this._abort();
+        return;
+      }
       // Handle full ANSI sequences first (arrow keys, Home/End, Delete, etc.)
       // These arrive as multi-byte sequences. Order matters — check before per-char loop.
       if (data === '\x1b[A') { this.historyPrev(); return; }   // Up
@@ -5153,8 +5248,16 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       if (data === '\x1b[1;5D') { this.cursorLeft(); return; }  // Ctrl+Left
       if (data.length > 1 && data.startsWith('\x1b')) return;   // unknown escape
 
-      for (let i = 0; i < data.length; i++) {
-        const ch = data[i], code = ch.charCodeAt(0);
+      // Iterate by code point (for..of), not UTF-16 unit, so a pasted or IME
+      // emoji is inserted whole. Printable runs are inserted in one go so a
+      // paste mid-line redraws once instead of once per character.
+      let run = '';
+      const flush = () => { if (run) { this.insertText(run); run = ''; } };
+      for (const ch of data) {
+        const code = ch.codePointAt(0);
+        if (code >= 32 && code !== 127) { run += ch; continue; }
+        flush();
+        if (this._busy) return; // an earlier Enter in this chunk started a command
         if (code === 13) {
           this._onEnter();
         } else if (code === 9) {
@@ -5171,50 +5274,53 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
           this.killToEnd();
         } else if (code === 21) { // Ctrl+U → kill to start of line
           this.killToStart();
-        } else if (code >= 32) {
-          this.insertAtCursor(ch);
         }
       }
+      flush();
     }
 
-    /** Insert a single character at cursorPos and advance cursor. Optimization:
-     *  if inserting at end of buffer (most common case), avoid full redraw. */
-    insertAtCursor(ch) {
+    /** Insert text (one or more whole code points) at cursorPos and advance
+     *  the cursor past it. Appending at the end skips the full redraw. */
+    insertText(str) {
+      if (!str) return;
       if (this.cursorPos === this.inputBuffer.length) {
         // Append: simple write, no redraw needed. xterm auto-wraps a long line;
         // recompute the physical cursor row so a wrapping char is tracked (v4.0.2).
-        this.inputBuffer += ch;
-        this.cursorPos += 1;
-        this.write(ch);
+        this.inputBuffer += str;
+        this.cursorPos += str.length;
+        this.write(str);
         this.renderedLines = this._physTotalRows();
         this.renderCursorRow = this._physRow(this.cursorPos);
       } else {
         // Mid-line insert: needs redraw to push the rest of the buffer right.
-        this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos) + ch + this.inputBuffer.slice(this.cursorPos);
-        this.cursorPos += 1;
+        this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos) + str + this.inputBuffer.slice(this.cursorPos);
+        this.cursorPos += str.length;
         this.redrawInput();
       }
     }
+    insertAtCursor(ch) { this.insertText(ch); }
 
-    /** Backspace: delete char before cursor. */
+    /** Backspace: delete the code point before the cursor. */
     backspaceAtCursor() {
       if (this.cursorPos === 0) return;
-      const charBeforeCursor = this.inputBuffer[this.cursorPos - 1];
-      this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos - 1) + this.inputBuffer.slice(this.cursorPos);
-      this.cursorPos -= 1;
+      const n = this._prevCpLen(this.cursorPos);
+      const removed = this.inputBuffer.slice(this.cursorPos - n, this.cursorPos);
+      this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos - n) + this.inputBuffer.slice(this.cursorPos);
+      this.cursorPos -= n;
       // If we deleted a newline OR we're not at the end, full redraw.
-      if (charBeforeCursor === '\n' || this.cursorPos !== this.inputBuffer.length) {
+      if (removed === '\n' || this.cursorPos !== this.inputBuffer.length) {
         this.redrawInput();
       } else {
-        // v4.0.2: the fast `\b \b` only works within one physical row. If the
-        // (pre-deletion) last line wrapped, the deleted char sat on a wrapped
-        // continuation row — fall back to a full redraw so physical rows resync.
+        // v4.0.2: the fast `\b \b` only works within one physical row and for
+        // a one-cell glyph. If the (pre-deletion) last line wrapped, or the
+        // glyph was wide / zero-width, fall back to a full redraw.
         const lines = this.inputBuffer.split('\n');
-        const preLastLen = lines[lines.length - 1].length + 1; // +1 = the just-deleted char
+        const last = lines.length - 1;
         // STRICT `<`: if the pre-deletion line filled the physical row EXACTLY,
         // `\b` from a pending-wrap cell is ambiguous across xterm versions —
         // fall through to a full redraw (always correct) at that boundary.
-        if (this._prefixLen(lines.length - 1) + preLastLen < this._cols()) {
+        const pre = this._layout(this._prefixLen(last), lines[last] + removed);
+        if (this._cpWidth(removed.codePointAt(0)) === 1 && pre.row === 0 && pre.col < this._cols()) {
           this.write('\b \b');
           this.renderCursorRow = this._physRow(this.cursorPos);
         } else {
@@ -5223,24 +5329,25 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       }
     }
 
-    /** Forward delete: remove char at cursor. */
+    /** Forward delete: remove the code point at the cursor. */
     deleteForward() {
-      if (this.cursorPos >= this.inputBuffer.length) return;
-      this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos) + this.inputBuffer.slice(this.cursorPos + 1);
+      const n = this._nextCpLen(this.cursorPos);
+      if (!n) return;
+      this.inputBuffer = this.inputBuffer.slice(0, this.cursorPos) + this.inputBuffer.slice(this.cursorPos + n);
       this.redrawInput();
     }
 
-    /** Move cursor one position left. Wraps across newlines. */
+    /** Move cursor one code point left. Wraps across newlines. */
     cursorLeft() {
       if (this.cursorPos === 0) return;
-      this.cursorPos -= 1;
+      this.cursorPos -= this._prevCpLen(this.cursorPos);
       this.redrawInput();
     }
 
-    /** Move cursor one position right. Wraps across newlines. */
+    /** Move cursor one code point right. Wraps across newlines. */
     cursorRight() {
       if (this.cursorPos >= this.inputBuffer.length) return;
-      this.cursorPos += 1;
+      this.cursorPos += this._nextCpLen(this.cursorPos);
       this.redrawInput();
     }
 
@@ -5327,29 +5434,52 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
         this.writeln('');
         this.writeln(this.C.dim + '  ' + matches.join('  ') + this.C.reset);
         this.writePrompt();
+        // writePrompt() zeroes cursorPos; restore it after, then redraw.
         this.cursorPos = this.inputBuffer.length;
-        this.write(this.inputBuffer);
+        this.redrawInput();
       }
     }
     /** Ctrl+C. If code is running, kill it and stay on the question.
      *  Otherwise leave the track, which is the old idle-prompt behavior. */
     _abort() {
-      this.writeln('^C');
       if (this._busy) {
+        this._abortSeq += 1;
+        this.writeln('^C');
+        // Each engine's abort() is a no-op unless it has work in flight, so an
+        // idle, loaded Python runtime is not thrown away by a SQL Ctrl+C.
         try { this.py.abort(); } catch (_) {}
         try { this.js.abort(); } catch (_) {}
+        try { this.sql.abort(); } catch (_) {}
         this._busy = false;
         this.writeln(this.C.amber + '  Aborted.' + this.C.reset);
         announce('Aborted.');
         const kept = this._busyBuffer || '';
+        this._busyBuffer = '';
         this.inputBuffer = kept;
-        this.cursorPos = kept.length;
+        // writePrompt() zeroes cursorPos, so restore the caret AFTER it.
         this.writePrompt();
+        this.cursorPos = kept.length;
         if (kept) this.redrawInput();
         return;
       }
+      this._cursorToInputEnd();
+      this.writeln('^C');
       this._exitCurrentContext();
     }
+
+    /** Run an async step with input locked. `buf` is the text to restore if
+     *  the user aborts with Ctrl+C. Returns the step's result. */
+    async _runBusy(buf, fn) {
+      const seq = this._abortSeq;
+      this._busy = true;
+      this._busyBuffer = buf || '';
+      try { return await fn(seq); }
+      finally {
+        // A Ctrl+C already cleared the flag (and a later step may own it now).
+        if (seq === this._abortSeq) { this._busy = false; this._busyBuffer = ''; }
+      }
+    }
+    _aborted(seq) { return seq !== this._abortSeq; }
 
     _exitCurrentContext() {
       this.inputBuffer='';
@@ -5368,6 +5498,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
      *  - TRACK mode otherwise: insert a newline. Code runs with Ctrl+Enter.
      *  - IDLE / other modes: Enter submits the line. */
     _onEnter() {
+      if (this._busy) return;
       if (this.mode === 'TRACK') {
         const meta = this._tryMetaCommand(this.inputBuffer);
         if (meta) {
@@ -5376,7 +5507,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
           this.cursorPos = 0;
           this.renderedLines = 1;
           this._pushHistory(meta);
-          this.handleAnswer(meta);
+          this._runBusy('', (seq) => this.handleAnswer(meta, seq));
           return;
         }
         // Insert \n at cursor position. If cursor is at end, fast path; else redraw.
@@ -5398,7 +5529,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.write('\r\n');
       const line = this.inputBuffer; this.inputBuffer = ''; this.cursorPos = 0;
       if (line.trim()) this._pushHistory(line);
-      this.handleLine(line);
+      this._runBusy('', (seq) => this.handleLine(line, seq));
     }
 
     /** Return the trimmed meta-command text if `buf` is a recognized
@@ -5442,19 +5573,20 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
         this.inputBuffer = ''; this.cursorPos = 0;
         this.renderedLines = 1;
         this._pushHistory(metaCmd);
-        await this.handleAnswer(metaCmd);
+        await this._runBusy('', (seq) => this.handleAnswer(metaCmd, seq));
         return;
       }
       this.term.write('\r\n');
       this.inputBuffer = ''; this.cursorPos = 0;
       this.renderedLines = 1;
-      this._busy = true;
-      this._busyBuffer = buf;
-      let preview;
-      try { preview = await this.runPreview(buf); }
-      finally { this._busy = false; }
-      if (preview && preview.aborted) return;
+      let aborted = false;
+      await this._runBusy(buf, async (seq) => {
+        const preview = await this.runPreview(buf, seq);
+        aborted = !!(preview && preview.aborted) || this._aborted(seq);
+      });
+      if (aborted) return;
       // Preserve the user's buffer so they can edit or Submit without retyping.
+      // runPreview() ended with writePrompt(), so set the caret after it.
       this.inputBuffer = buf;
       this.cursorPos = buf.length;
       this.redrawInput();
@@ -5477,21 +5609,18 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
         this.inputBuffer = ''; this.cursorPos = 0;
         this.renderedLines = 1;
         this._pushHistory(metaCmd);
-        await this.handleAnswer(metaCmd);
+        await this._runBusy('', (seq) => this.handleAnswer(metaCmd, seq));
         return;
       }
       this.term.write('\r\n');
       this.inputBuffer = ''; this.cursorPos = 0;
       this.renderedLines = 1;
-      this._busy = true;
-      this._busyBuffer = buf;
-      try { await this._gradeInput(buf); }
-      finally { this._busy = false; }
+      await this._runBusy(buf, (seq) => this._gradeInput(buf, seq));
     }
 
     /** Hint button: show the active question's hint. */
     showHint() {
-      if (this.mode !== 'TRACK' || !this.currentQ) return;
+      if (this.mode !== 'TRACK' || !this.currentQ || this._busy) return;
       const h = this.currentQ.hint;
       this.term.write('\r\n');
       this.writeln(this.C.dim + '  💡 ' + (h || 'No hint available for this question.') + this.C.reset);
@@ -5504,17 +5633,16 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.redrawInput();
     }
 
-    async _gradeInput(userInput) {
+    async _gradeInput(userInput, seq) {
       const track = this.state.getActiveTrack();
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       const q = this.currentQ;
+      if (seq === undefined) seq = this._abortSeq;
       let result;
       try { result = await engine.evaluate(userInput, q); }
       catch (e) { result = { ok:false, detail:`engine error: ${e.message || e}` }; }
-      if (result && result.aborted) {
-        announce('Aborted.');
-        return;
-      }
+      // Ctrl+C already printed "Aborted." and restored the buffer.
+      if ((result && result.aborted) || this._aborted(seq)) return;
 
       this.state.recordAttempt(result.ok);
       announce(result.ok ? 'Correct.' : ('Incorrect. ' + (result.detail || '')));
@@ -5538,10 +5666,12 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
         if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
         this.writeln(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
         this.inputBuffer = userInput;
-        this.cursorPos = userInput.length;
         this.ui.renderAll(this);
         this.updateActionBar();
+        // writePrompt() zeroes cursorPos, so the caret must be restored AFTER
+        // it; otherwise retyping after a wrong answer prepends to the buffer.
         this.writePrompt();
+        this.cursorPos = userInput.length;
         this.redrawInput();
       }
     }
@@ -5579,22 +5709,22 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       }
     }
 
-    async handleLine(line) {
+    async handleLine(line, seq) {
       const input = line.trim();
-      if (this.mode === 'IDLE')          await this.handleCommand(input);
-      else if (this.mode === 'TRACK')    await this.handleAnswer(input);
+      if (this.mode === 'IDLE')          await this.handleCommand(input, seq);
+      else if (this.mode === 'TRACK')    await this.handleAnswer(input, seq);
       else if (this.mode === 'CONFIRM_RESET') await this.handleConfirmReset(input);
       else if (this.mode === 'IMPORT')   await this.handleImport(input);
     }
 
-    async handleCommand(input) {
+    async handleCommand(input, seq) {
       if (!input) { this.writePrompt(); return; }
       const [cmd, ...rest] = input.split(/\s+/);
       switch (cmd.toLowerCase()) {
         case 'help':    this.cmdHelp();            break;
         case 'status':  this.cmdStatus();          break;
         case 'schema':  this.cmdSchema();          break;
-        case 'start':   await this.cmdStart(rest[0]); return;
+        case 'start':   await this.cmdStart(rest[0], seq); return;
         case 'clear': case 'cls': this.term.clear(); break;
         case 'reset':   this.cmdReset();           return;
         case 'export':  this.cmdExport();          break;
@@ -5657,20 +5787,26 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writeln('');
     }
 
-    async cmdStart(track) {
+    async cmdStart(track, seq) {
       if (!track || !QUESTIONS[track]) {
         this.writeln(this.C.red + '  Usage: start <python|sql|javascript|rust>' + this.C.reset);
         this.writePrompt(); return;
       }
+      if (seq === undefined) seq = this._abortSeq;
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       if (!engine.ready && !engine.failed) {
         this.writeln(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
         if (track === 'python') this.writeln(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
+        if (track === 'python') this.writeln(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
         const pending = engine.init();
         this.updateEngineStatus();
         await pending;
         this.updateEngineStatus();
       }
+      // Lessons load in the background at boot; wait for them before changing
+      // any state so a Ctrl+C during either wait leaves the shell untouched.
+      await this._ensureBundle();
+      if (this._aborted(seq)) { this.updateEngineStatus(); return; }
       if (engine.failed && track === 'sql') {
         this.writeln(this.C.red + `  SQL engine failed: ${engine.failReason}` + this.C.reset);
         this.writePrompt(); return;
@@ -5695,7 +5831,6 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writeln('');
       this.mode = 'TRACK';
       this.updateActionBar();
-      await this._ensureBundle();
       // v3.8a: auto-show concepts the first time a (track,tier) is seen this session.
       this._maybeAutoShowConcepts();
       this.serveNextQuestion();
@@ -5773,7 +5908,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writePrompt();
     }
 
-    async handleAnswer(input) {
+    async handleAnswer(input, seq) {
       // In v3.7 handleAnswer only handles meta-commands (typed single-line).
       // Non-meta input is handled by doRun/doSubmit via buttons or Ctrl+Enter shortcuts.
       const trimmed = input.trim();
@@ -5814,9 +5949,10 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
 
       // SQL-only inspection commands.
       if (track === 'sql') {
-        if (lower === 'tables') { await this.cmdTables(); return; }
-        if (lower.startsWith('describe ')) { await this.cmdDescribe(trimmed.slice(9).trim()); return; }
-        if (lower.startsWith('peek ')) { await this.cmdPeek(trimmed.slice(5).trim()); return; }
+        if (seq === undefined) seq = this._abortSeq;
+        if (lower === 'tables') { await this.cmdTables(seq); return; }
+        if (lower.startsWith('describe ')) { await this.cmdDescribe(trimmed.slice(9).trim(), seq); return; }
+        if (lower.startsWith('peek ')) { await this.cmdPeek(trimmed.slice(5).trim(), seq); return; }
       }
 
       // Shouldn't reach here in normal flow because _onEnter only routes meta-commands.
@@ -5825,13 +5961,15 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     }
 
     /** Run the user's query/code and display results. Saves input for `submit`. */
-    async runPreview(userInput) {
+    async runPreview(userInput, seq) {
       const track = this.state.getActiveTrack();
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       const q = this.currentQ;
+      if (seq === undefined) seq = this._abortSeq;
       try {
         if (track === 'sql') {
           const res = await engine.preview(userInput);
+          if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  SQL error: ' + this.C.reset + this.C.dim + res.error + this.C.reset);
             this.writePrompt(); return;
@@ -5839,7 +5977,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
           this.renderSqlTable(res.columns, res.rows);
         } else {
           const res = await engine.preview(userInput, q);
-          if (res && res.aborted) return { aborted: true };
+          if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  Error:' + this.C.reset);
             res.error.split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
@@ -6107,8 +6245,10 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writePrompt();
     }
 
-    async cmdTables() {
+    async cmdTables(seq) {
+      if (seq === undefined) seq = this._abortSeq;
       const tables = await this.sql.listTables();
+      if (this._aborted(seq)) return;
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'TABLES' + this.C.reset);
       if (!tables.length) {
@@ -6120,12 +6260,14 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writePrompt();
     }
 
-    async cmdDescribe(tableName) {
+    async cmdDescribe(tableName, seq) {
       if (!tableName) {
         this.writeln(this.C.dim + '  Usage: describe <table>' + this.C.reset);
         this.writePrompt(); return;
       }
+      if (seq === undefined) seq = this._abortSeq;
       const res = await this.sql.describeTable(tableName);
+      if (this._aborted(seq) || res.aborted) return;
       if (res.error) {
         this.writeln(this.C.red + `  ${res.error}` + this.C.reset);
         this.writePrompt(); return;
@@ -6148,18 +6290,21 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       this.writePrompt();
     }
 
-    async cmdPeek(tableName) {
+    async cmdPeek(tableName, seq) {
       if (!tableName) {
         this.writeln(this.C.dim + '  Usage: peek <table>' + this.C.reset);
         this.writePrompt(); return;
       }
+      if (seq === undefined) seq = this._abortSeq;
       // Validate table exists to avoid SQL injection via the identifier.
       const tables = (await this.sql.listTables()).map(t => t.toLowerCase());
+      if (this._aborted(seq)) return;
       if (!tables.includes(String(tableName).toLowerCase())) {
         this.writeln(this.C.red + `  No such table: ${tableName}` + this.C.reset);
         this.writePrompt(); return;
       }
       const res = await this.sql.preview(`SELECT * FROM "${tableName}" LIMIT 5`);
+      if (this._aborted(seq) || res.aborted) return;
       if (res.error) {
         this.writeln(this.C.red + `  ${res.error}` + this.C.reset);
         this.writePrompt(); return;
@@ -6351,6 +6496,24 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     // after a Run/Submit. Now every Enter press routes through exactly one path.
     term.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true;
+      // Ctrl+C (or Cmd+C) with text selected in the terminal is "copy", not
+      // abort/exit. Returning false keeps xterm from sending ^C; the browser's
+      // own copy event still fires (xterm copies the selection on it) and the
+      // Clipboard API call below covers browsers where it does not.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'c' || e.key === 'C') && term.hasSelection()) {
+        const text = term.getSelection();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+        } catch (_) {}
+        return false;
+      }
+      // Keyboard users must be able to leave the terminal: Shift+Tab, or Esc
+      // then Tab, goes to the browser (normal focus move) instead of xterm.
+      if (e.key === 'Tab' && (e.shiftKey || app._escArmed)) {
+        app._escArmed = false;
+        return false;
+      }
+      app._escArmed = (e.key === 'Escape');
       const isEnter = e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter';
       if (!isEnter) return true;
 
@@ -6385,7 +6548,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     wireBtn('btn-hint',   () => { app.showHint(); term.focus(); });
     // v3.8a: REF button toggles cheatsheet panel (or prints inline on mobile).
     wireBtn('btn-ref', () => {
-      if (app.mode !== 'TRACK') { term.focus(); return; }
+      if (app.mode !== 'TRACK' || app._busy) { term.focus(); return; }
       const isNarrow = (window.innerWidth || document.documentElement.clientWidth || 0) < 900;
       if (isNarrow) {
         app.cmdCheatsheet();
@@ -6439,8 +6602,12 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       const track = btn.getAttribute('data-track');
       if (!track) return;
       e.preventDefault();
-      app.cmdStart(track);
       term.focus();
+      if (app._busy) return;
+      // A half-typed line at the prompt would otherwise stay in the buffer,
+      // invisible, under the track banner.
+      if (app.inputBuffer) { app._cursorToInputEnd(); app.write('\r\n'); app.inputBuffer = ''; app.cursorPos = 0; }
+      app._runBusy('', (seq) => app.cmdStart(track, seq));
     });
     const warmPython = (e) => {
       const btn = e.target && e.target.closest && e.target.closest('[data-track="python"]');
