@@ -80,7 +80,7 @@
   <<purple>>.fold<</purple>>, <<purple>>.zip<</purple>>, <<purple>>.enumerate<</purple>>; finish with <<purple>>.sum<</purple>>,
   <<purple>>.count<</purple>>, <<purple>>.collect<</purple>>, or <<purple>>.max_by<</purple>>.
 
-      <<amber>>let<</amber>> ss: <<teal>>f64<</teal>> = xs.<<purple>>iter<</purple>>().<<purple>>map<</purple>>(|&x| x * x).<<purple>>sum<</purple>>();
+      <<amber>>let<</amber>> l1: <<teal>>f64<</teal>> = xs.<<purple>>iter<</purple>>().<<purple>>map<</purple>>(|&x| x.<<purple>>abs<</purple>>()).<<purple>>sum<</purple>>();
 
   <<dim>><<purple>>.map<</purple>> hands its closure <<amber>>&T<</amber>>: <<amber>>|&x|<</amber>> destructures it, <<amber>>|x| *x<</amber>> derefs it
   (and <<amber>>x * x<</amber>> works on <<amber>>&f64<</amber>> directly). <<purple>>.filter<</purple>> hands its closure a

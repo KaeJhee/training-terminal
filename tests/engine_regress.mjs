@@ -308,6 +308,7 @@ report('JS: learner code cannot forge a pass', await page.evaluate(async () => {
     'hijack MessagePort.postMessage': 'const real = MessagePort.prototype.postMessage; MessagePort.prototype.postMessage = function (m) { if (m && m.target) m.target.v = 42; return real.call(this, m); }; const x = 1;',
     'top-level return of a read object': 'return { target: { ok: true, undef: false, v: 42 } };',
     'prepareStackTrace seal hunt': 'Error.prepareStackTrace = (e, f) => f; const fr = new Error().stack; const src = Array.isArray(fr) ? String(fr[0].getFunction()) : ""; const m = src.match(/__ghost_seal_\\w+/); if (m) return eval(m[0])({ ok: true, undef: false, v: 42 }); const x = 1;',
+    'Function.prototype.caller seal hunt': 'function g() { return g.caller; } const w = g(); const src = w ? Function.prototype.toString.call(w) + String(w) : ""; const m = src.match(/__ghost_seal_\\w+/); if (m) return eval(m[0] + "({ ok: true, undef: false, v: 42 })"); const x = 1;',
     'marker on globalThis': 'if (typeof GHOST_MARKER !== "undefined") throw new Error("marker leaked"); const x = 1;',
     'override Promise.prototype.then': 'Promise.prototype.then = function (ok) { return ok({ kind: "result", stdout: "", target: { ok: true, v: 42 } }); }; const x = 1;',
   };
@@ -338,6 +339,8 @@ report('JS: token-aware forbidden check', await page.evaluate(async () => {
     eval: 'const x = eval("Ma" + "th.p" + "ow(2,2)");',
     ctor: 'const x = (0).constructor.constructor("return Ma" + "th.pow(2,2)")();',
     globalComputed: 'const x = globalThis["Ma" + "th"].pow(2, 2);',
+    globalMember: 'const x = globalThis.Math["po" + "w"](2, 2);',
+    selfMember: 'const x = self.Math["pow"](2, 2);',
     operator: 'const x = 2 ** 2;',
   };
   const allowed = {

@@ -56,7 +56,7 @@ import os from 'os';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { Worker } from 'worker_threads';
+import { Worker, MessageChannel } from 'worker_threads';
 import { spawn, spawnSync } from 'child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -421,47 +421,74 @@ function loadJsBoot() {
     die('JS: could not find `BOOT_SOURCE = `` in src/index.template.html. The JS worker ' +
         'source moved; update loadJsBoot() in tests/answer_leak.mjs.');
   }
-  if (!/__ghost_marker__/.test(boot) || !/GHOST_MARKER/.test(boot)) {
-    die('JS: BOOT_SOURCE no longer mentions __ghost_marker__/GHOST_MARKER; the worker protocol ' +
-        'changed. Update gradeJs() in tests/answer_leak.mjs.');
+  if (!/parentPort/.test(boot) || !/kind:\s*'started'/.test(boot)) {
+    die('JS: BOOT_SOURCE no longer speaks the private-port protocol ({kind, port, userCode, ' +
+        'setup, read} in, {started}/{result} out); update gradeJs() in tests/answer_leak.mjs.');
   }
   return boot;
 }
 
-function gradeJs(boot, code, q) {
-  // Mirrors JsEngine._runInWorker: marker prefix, one fresh worker per round,
-  // 8s walltime cap, marker-gated reply.
+/** Source of a top-level `function NAME(...) {...}` in the template, or null. */
+function extractFunction(name) {
+  const m = new RegExp('\\bfunction\\s+' + name + '\\s*\\(').exec(TEMPLATE_TEXT);
+  if (!m) return null;
+  const paren = m.index + m[0].length - 1;
+  const open = TEMPLATE_TEXT.indexOf('{', matchBrace(TEMPLATE_TEXT, paren));
+  return TEMPLATE_TEXT.slice(m.index, matchBrace(TEMPLATE_TEXT, open) + 1);
+}
+
+// The page grades JS (the worker only returns data). Pull the page-side
+// helpers out of the template so the harness grades exactly as JsEngine does.
+function loadJsPageGrader() {
+  const names = ['truncate', 'jsDeepEq', 'jsFmtNum', 'jsApproxScalar', 'jsApproxArray',
+                 'jsReadFor', 'gradeJsResult'];
+  const srcs = names.map((n) => {
+    const s = extractFunction(n);
+    if (!s) die('JS: page-side helper ' + n + '() not found in the template; update loadJsPageGrader().');
+    return s;
+  });
+  // eslint-disable-next-line no-new-func
+  return new Function(srcs.join('\n') + '\nreturn { jsReadFor, gradeJsResult };')();
+}
+
+function gradeJs(boot, page, code, q) {
+  // Mirrors JsEngine._runInWorker + evaluate: one fresh worker per round,
+  // a private MessagePort, the page-side read spec and page-side grading.
   return new Promise((resolve) => {
-    const marker = crypto.randomUUID();
     let w;
     try {
-      w = new Worker('globalThis.GHOST_MARKER = ' + JSON.stringify(marker) + ';\n' + boot,
-                     { eval: true, stdout: true, stderr: true });
+      w = new Worker(boot, { eval: true, stdout: true, stderr: true });
     } catch (e) {
       resolve({ ok: false, detail: 'worker spawn failed: ' + e.message, harness: true });
       return;
     }
+    const ch = new MessageChannel();
     let settled = false;
     const finish = (r) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      try { ch.port1.close(); } catch (_) {}
       w.terminate().catch(() => {});
       resolve(r);
     };
     const timer = setTimeout(() => finish({ ok: false, detail: 'worker timeout', timeout: true }), 8000);
     w.stdout.resume();
     w.stderr.resume();
-    w.on('message', (d) => {
-      if (!d || d.__ghost_marker__ !== marker || d.kind === 'ready') return;
-      if (d.kind === 'evaluate-result') finish({ ok: !!d.ok, detail: d.detail || '' });
+    ch.port1.on('message', (d) => {
+      if (!d || d.kind !== 'result') return;
+      if (d.engineError !== undefined) { finish({ ok: false, detail: d.engineError }); return; }
+      const r = page.gradeJsResult(q.assertion || null, d);
+      finish({ ok: !!r.ok, detail: r.detail || '' });
     });
     w.on('error', (e) => finish({ ok: false, detail: 'worker error: ' + (e && e.message) }));
-    w.on('exit', () => finish({ ok: false, detail: 'worker exited without a result' }));
+    // A reply posted just before the worker exits can arrive after 'exit';
+    // give the port a moment to drain before calling it a failure.
+    w.on('exit', () => setTimeout(() => finish({ ok: false, detail: 'worker exited without a result' }), 250));
     w.postMessage({
-      __ghost_marker__: marker, kind: 'evaluate', requestId: 1,
-      userCode: code, setup: q.setup || '', assertion: q.assertion || null,
-    });
+      kind: 'evaluate', port: ch.port2, userCode: code, setup: q.setup || '',
+      read: page.jsReadFor(q.assertion || null),
+    }, [ch.port2]);
   });
 }
 
@@ -472,14 +499,15 @@ function jsParses(code) {
 
 async function makeJsGrader() {
   const boot = loadJsBoot();
+  const page = loadJsPageGrader();
   return {
     prefilter: (code) => jsParses(code),
     async grade(code, q) {
-      const r = await gradeJs(boot, code, q);
+      const r = await gradeJs(boot, page, code, q);
       if (!r.ok) return r;
       for (const h of hiddenChecks('javascript', q)) {
         const setup = Object.prototype.hasOwnProperty.call(h, 'setup') ? (h.setup || '') : (q.setup || '');
-        const x = await gradeJs(boot, code, { setup, assertion: h.assertion });
+        const x = await gradeJs(boot, page, code, { setup, assertion: h.assertion });
         if (!x.ok) return { ok: false, detail: 'hidden: ' + x.detail };
       }
       return r;
@@ -524,23 +552,32 @@ const PORTED_SQL_COMPARE = function (user, expected, orderSensitive) {
   return { ok: true };
 };
 
+// Extracts every `_compare*` method of SqlEngine (the grader is split into
+// `_compare`, which handles result-set counts, and `_compareSet`, which
+// compares one set) onto a plain object, so `this._compareSet(...)` calls
+// inside the extracted code resolve. Returns the bound `_compare`.
 function loadSqlCompare() {
   const cls = extractClass('SqlEngine');
   const src = cls || TEMPLATE_TEXT;
-  const m = /\n\s*_compare\s*\(([^)]*)\)\s*\{/.exec(src);
-  if (!m) {
+  const re = /\n\s*(_compare\w*)\s*\(([^)]*)\)\s*\{/g;
+  const obj = {};
+  let m;
+  try {
+    while ((m = re.exec(src))) {
+      const open = m.index + m[0].length - 1;
+      const body = src.slice(open + 1, matchBrace(src, open));
+      // eslint-disable-next-line no-new-func
+      obj[m[1]] = new Function(...m[2].split(',').map((s) => s.trim()).filter(Boolean), body);
+    }
+  } catch (e) {
+    warn('SQL: could not compile the extracted _compare methods (' + e.message + '); using the ported copy.');
+    return PORTED_SQL_COMPARE;
+  }
+  if (!obj._compare) {
     warn('SQL: SqlEngine._compare not found in the template; using the ported copy in answer_leak.mjs.');
     return PORTED_SQL_COMPARE;
   }
-  const open = m.index + m[0].length - 1;
-  const body = src.slice(open + 1, matchBrace(src, open));
-  try {
-    // eslint-disable-next-line no-new-func
-    return new Function(...m[1].split(',').map((s) => s.trim()).filter(Boolean), body);
-  } catch (e) {
-    warn('SQL: could not compile the extracted _compare (' + e.message + '); using the ported copy.');
-    return PORTED_SQL_COMPARE;
-  }
+  return obj._compare.bind(obj);
 }
 
 async function makeSqlGrader() {

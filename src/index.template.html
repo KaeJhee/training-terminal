@@ -3975,7 +3975,7 @@
      runs on a freshly rebuilt DB (see sql-worker.js). */
   class SqlEngine {
     constructor() {
-      this.ready = false; this.failed = false; this.failReason = ''; this.loading = null;
+      this.ready = false; this.failed = false; this.failReason = ''; this.loading = null; this.retryable = false;
       this.worker = null; this._pending = new Map(); this._gen = 0;
       this.onchange = null;   // see PythonEngine.onchange
     }
@@ -4015,13 +4015,17 @@
       this._changed();
     }
 
-    _rpc(msg, timeoutMs) {
+    /* restartOnTimeout=false is for init: a slow first load of the wasm is
+       not a runaway query, and restarting would only start the same slow
+       load again (init handles its own timeout). */
+    _rpc(msg, timeoutMs, restartOnTimeout = true) {
       if (!this.worker) return Promise.resolve({ kind:'error', detail:'SQL worker is not running.' });
       const id = randomNonce();
       return new Promise((resolve) => {
         const timer = setTimeout(() => {
           this._pending.delete(id);
           const secs = Math.round(timeoutMs / 1000);
+          if (!restartOnTimeout) { resolve({ kind:'timeout', detail:`timed out after ${secs}s` }); return; }
           resolve({ kind:'timeout', detail:
             `query stopped after ${secs}s (runaway query? e.g. a recursive CTE with no stop condition). The SQL engine was restarted.` });
           this._restart();
@@ -4060,8 +4064,16 @@
             baseUrl: 'vendor/sql.js/',
             schema: SCHEMA_SQL,
             seed: SEED_SQL,
-          }, SQL_INIT_TIMEOUT_MS);
+          }, SQL_INIT_TIMEOUT_MS, false);
           if (gen !== this._gen) return;          // killed meanwhile; a restart owns it now
+          if (r.kind === 'timeout') {
+            // Slow network, not a broken engine: fail this attempt with a clear
+            // message, drop the half-loaded worker, and let the next SQL
+            // action retry (see _ensure).
+            if (this.worker) { try { this.worker.terminate(); } catch (_) {} this.worker = null; }
+            this.retryable = true;
+            throw new Error(`sql.js did not load within ${Math.round(SQL_INIT_TIMEOUT_MS / 1000)}s (slow connection?). Run the query again to retry.`);
+          }
           if (r.kind !== 'ready') throw new Error(r.detail || 'sql.js failed to start');
           this.ready = true;
         } catch (e) {
@@ -4079,8 +4091,14 @@
 
     /** Ready the engine. Returns null when ready, else an error/aborted result. */
     async _ensure() {
+      if (this.failed && this.retryable) {          // a timed-out load: try again
+        this.failed = false; this.retryable = false; this.failReason = '';
+      }
       if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` };
-      if (!this.ready) await this.init();
+      // Twice: if the first load was superseded by a restart (Ctrl+C or a
+      // runaway-query kill), wait for the restart's load instead of
+      // reporting a spurious "Aborted.".
+      for (let i = 0; i < 2 && !this.ready && !this.failed; i++) await this.init();
       if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` };
       if (!this.ready) return { aborted:true, error:'Aborted.' };
       return null;
@@ -4616,7 +4634,12 @@
           const t = code[k];
           if (t.t !== 'id') continue;
           const next = code[k + 1];
-          if (t.v === obj && !isMemberName(k) && !(next && next.t === 'p' && next.v === '.')) {
+          // `globalThis.Math` / `self.Math` / `window.Math` is the same object
+          // as a bare `Math`, so treat it as bare (otherwise
+          // `globalThis.Math["po"+"w"]` slips past).
+          const viaGlobal = isMemberName(k) && k >= 2 && code[k - 2].t === 'id' &&
+                            ['globalThis', 'self', 'window'].includes(code[k - 2].v);
+          if (t.v === obj && (!isMemberName(k) || viaGlobal) && !(next && next.t === 'p' && next.v === '.')) {
             return 'forbidden pattern: ' + entry + ' (computed or aliased access to ' + obj + ' is not allowed in this question)';
           }
           if (t.v === 'eval' || t.v === 'Function' || (t.v === 'constructor' && isMemberName(k)) ||
@@ -4790,6 +4813,11 @@ const isArray = Array.isArray;
 const jsonStringify = JSON.stringify;
 const StringCtor = String;
 const indirectEval = G.eval;
+const reflectApply = Reflect.apply;
+const fnToString = Function.prototype.toString;
+const HIDDEN_SOURCE = new WeakSet();
+const weakSetHas = WeakSet.prototype.has;
+const weakSetAdd = WeakSet.prototype.add;
 const getRandomValues = (G.crypto && G.crypto.getRandomValues) ? G.crypto.getRandomValues.bind(G.crypto) : null;
 
 function put(obj, key, value) {
@@ -4915,6 +4943,25 @@ function lockStackTraceApi() {
   } catch (_) {}
 }
 
+// Learner code runs in a sloppy function, so a learner function can reach
+// the wrapper through \`fn.caller\` (V8 gives sloppy functions a
+// non-configurable own \`caller\`). The wrapper's source names the seal, so
+// hide the source of functions registered here: toString() on them returns
+// a native-code stub. The real toString is only held in this closure.
+function hideSourceOf(fn) { reflectApply(weakSetAdd, HIDDEN_SOURCE, [fn]); }
+function lockFunctionSource() {
+  const toString = function toString() {
+    if (reflectApply(weakSetHas, HIDDEN_SOURCE, [this])) return 'function () { [native code] }';
+    return reflectApply(fnToString, this, []);
+  };
+  hideSourceOf(toString);
+  try {
+    defineProperty(Function.prototype, 'toString', {
+      value: toString, writable: true, enumerable: false, configurable: true,
+    });
+  } catch (_) {}
+}
+
 function applySandbox() {
   // Patches FIRST (they read existing API surface before it's gutted), then
   // deletions. Ordering matters for crypto / performance / navigator.
@@ -4923,6 +4970,7 @@ function applySandbox() {
   installNavigatorPatch();
   installWorkerProxy();
   lockStackTraceApi();
+  lockFunctionSource();
   for (const prop of SANDBOX_DELETIONS) nuke(prop);
   // Older builds passed a marker on a global; make sure nothing is left there.
   try { delete G.GHOST_MARKER; } catch (_) {}
@@ -5037,6 +5085,7 @@ async function runUserCode(userCode, setupCode, read) {
   let ret;
   try {
     const fn = indirectEval(script);
+    hideSourceOf(fn);
     ret = await fn(seal);
   } catch (e) {
     return { kind: 'result', error: cleanError(e), stdout: stdoutText() };
