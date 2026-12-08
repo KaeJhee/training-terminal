@@ -119,84 +119,6 @@ def strip_comments(s):
     return ''.join(out)
 
 
-def _scan_type(s, i):
-    """If s[i:] starts a type, return the index just past it. Else return i."""
-    n = len(s)
-    start = i
-
-    def ident():
-        nonlocal i
-        if i >= n or not IDENT_RE.match(s[i]):
-            return False
-        i += 1
-        while i < n and IDENT_CONT_RE.match(s[i]):
-            i += 1
-        return True
-
-    if i < n and s[i] == '&':
-        i += 1
-        if s.startswith('mut', i) and (i + 3 >= n or not IDENT_CONT_RE.match(s[i + 3])):
-            i += 3
-        if i < n and s[i] == "'":
-            i += 1
-            while i < n and IDENT_CONT_RE.match(s[i]):
-                i += 1
-    if not ident():
-        return start
-    while s.startswith('::', i):
-        i += 2
-        if not ident():
-            break
-    if i < n and s[i] == '<':
-        depth = 0
-        while i < n:
-            if s[i] == '<':
-                depth += 1
-                i += 1
-            elif s[i] == '>':
-                depth -= 1
-                i += 1
-                if depth == 0:
-                    break
-            elif s[i] == '"':
-                return start
-            else:
-                i += 1
-        if depth != 0:
-            return start
-    return i if i > start else start
-
-
-def strip_type_ascriptions(s):
-    """Drop `: Type` ascriptions outside strings. `::` paths are left alone.
-    Used only as an extra accept path so `let x: bool = true;` matches
-    `let x = true;`. Required-token checks still see the original text.
-    """
-    if not s:
-        return ''
-    n = len(s)
-    out = []
-    i = 0
-    while i < n:
-        c = s[i]
-        if c == '"':
-            text, i = _copy_string(s, i)
-            out.append(text)
-            continue
-        if c == "'" and i + 2 < n and s[i + 2] == "'":
-            out.append(s[i:i + 3])
-            i += 3
-            continue
-        if c == ':' and (i + 1 >= n or s[i + 1] != ':') and (i == 0 or s[i - 1] != ':'):
-            end = _scan_type(s, i + 1)
-            if end > i + 1:
-                i = end
-                continue
-        out.append(c)
-        i += 1
-    return ''.join(out)
-
-
 def normalize(s):
     """Strip comments, then pass 1: identify string/char literal ranges.
     Pass 2: emit char-by-char, preserving literal interiors and
@@ -273,16 +195,1150 @@ def normalize(s):
     return result.strip()
 
 
+
+# ============================================================
+# Canonicalisation (v4.0.6). Both the learner's answer and the canonical
+# structure go through the same passes, so a rule can never loosen one
+# side only. Every pass works on normalize()d text with string and char
+# literals masked out, so braces and keywords inside strings are inert.
+# ============================================================
+
+MASK_OPEN = '\x01'
+MASK_CLOSE = '\x02'
+MASK_BASE = 0xE000
+ID_CHARS = set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_$')
+
+
+def _alpha(c):
+    return c != '' and (('a' <= c <= 'z') or ('A' <= c <= 'Z'))
+
+
+def _digit(c):
+    return c != '' and '0' <= c <= '9'
+
+
+def _idch(c):
+    return c != '' and c in ID_CHARS
+
+
+def mask_literals(s):
+    """Replace string/char literals with opaque 3-char tokens. Returns
+    (masked_text, literals)."""
+    lits = []
+    out = []
+    n = len(s)
+    i = 0
+    while i < n:
+        c = s[i]
+        if c == 'r' and (i == 0 or not _idch(s[i - 1])):
+            raw = _copy_raw_string(s, i)
+            if raw is not None:
+                lits.append(raw[0])
+                out.append(MASK_OPEN + chr(MASK_BASE + len(lits) - 1) + MASK_CLOSE)
+                i = raw[1]
+                continue
+        if c == '"':
+            text, i = _copy_string(s, i)
+            lits.append(text)
+            out.append(MASK_OPEN + chr(MASK_BASE + len(lits) - 1) + MASK_CLOSE)
+            continue
+        if c == "'":
+            if i + 3 < n and s[i + 1] == '\\' and s[i + 3] == "'":
+                lits.append(s[i:i + 4])
+                out.append(MASK_OPEN + chr(MASK_BASE + len(lits) - 1) + MASK_CLOSE)
+                i += 4
+                continue
+            if i + 2 < n and s[i + 1] != "'" and s[i + 1] != '\\' and s[i + 2] == "'":
+                lits.append(s[i:i + 3])
+                out.append(MASK_OPEN + chr(MASK_BASE + len(lits) - 1) + MASK_CLOSE)
+                i += 3
+                continue
+        out.append(c)
+        i += 1
+    return ''.join(out), lits
+
+
+def unmask_literals(s, lits):
+    out = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if s[i] == MASK_OPEN and i + 2 < n and s[i + 2] == MASK_CLOSE:
+            out.append(lits[ord(s[i + 1]) - MASK_BASE])
+            i += 3
+            continue
+        out.append(s[i])
+        i += 1
+    return ''.join(out)
+
+
+def _close_idx(s, i):
+    """s[i] is ( [ or {. Index of the matching closer, or -1."""
+    depth = 0
+    n = len(s)
+    j = i
+    while j < n:
+        c = s[j]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth == 0:
+                return j
+            if depth < 0:
+                return -1
+        j += 1
+    return -1
+
+
+def _open_idx(s, j):
+    """s[j] is ) ] or }. Index of the matching opener, or -1."""
+    depth = 0
+    i = j
+    while i >= 0:
+        c = s[i]
+        if c in ')]}':
+            depth += 1
+        elif c in '([{':
+            depth -= 1
+            if depth == 0:
+                return i
+        i -= 1
+    return -1
+
+
+def _angle_close(s, i):
+    """s[i] is '<' opening a generic list. Index of the matching '>' or -1.
+    The '>' of '->' is not a closer."""
+    depth = 0
+    n = len(s)
+    j = i
+    while j < n:
+        c = s[j]
+        if c == '<':
+            depth += 1
+        elif c == '>' and not (j > 0 and s[j - 1] == '-'):
+            depth -= 1
+            if depth == 0:
+                return j
+        elif c in ';{}':
+            return -1
+        j += 1
+    return -1
+
+
+def _split_top(s, sep, angles=False):
+    parts = []
+    depth = 0
+    start = 0
+    n = len(s)
+    for i in range(n):
+        c = s[i]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+        elif angles and c == '<':
+            depth += 1
+        elif angles and c == '>' and not (i > 0 and s[i - 1] == '-'):
+            depth -= 1
+        elif c == sep and depth == 0:
+            parts.append(s[start:i])
+            start = i + 1
+    parts.append(s[start:])
+    return parts
+
+
+def _top_colon(s):
+    """Index of the first depth-0 single ':' (not part of '::'), or -1."""
+    depth = 0
+    n = len(s)
+    for i in range(n):
+        c = s[i]
+        if c in '([{<':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+        elif c == '>' and not (i > 0 and s[i - 1] == '-'):
+            depth -= 1
+        elif c == ':' and depth == 0:
+            if (i + 1 < n and s[i + 1] == ':') or (i > 0 and s[i - 1] == ':'):
+                continue
+            return i
+    return -1
+
+
+def _is_assign_eq(s, i):
+    """s[i] == '=' and it is an assignment (=, +=, ...), not ==, =>, <=, >=, !=."""
+    if s[i] != '=':
+        return False
+    nxt = s[i + 1] if i + 1 < len(s) else ''
+    prv = s[i - 1] if i > 0 else ''
+    if nxt in ('=', '>'):
+        return False
+    if prv in ('=', '!', '<', '>'):
+        return False
+    return True
+
+
+def _top_assign(s, start=0):
+    """First depth-0 assignment '=' at or after start, or -1. Stops at a
+    depth-0 ';'."""
+    depth = 0
+    n = len(s)
+    i = start
+    while i < n:
+        c = s[i]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth < 0:
+                return -1
+        elif c == ';' and depth == 0:
+            return -1
+        elif c == '=' and depth == 0 and _is_assign_eq(s, i):
+            return i
+        i += 1
+    return -1
+
+
+def _let_eq(s, start):
+    """In a `let` header, the depth-0 '=' that starts the initializer, or -1.
+    Angle brackets count as nesting here (a pattern or type holds no
+    comparison), so `Vec<Box<T>>=v` is read correctly."""
+    depth = 0
+    n = len(s)
+    i = start
+    while i < n:
+        c = s[i]
+        if c in '([{<':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth < 0:
+                return -1
+        elif c == '>' and not (i > 0 and s[i - 1] == '-'):
+            depth -= 1
+        elif c == ';' and depth == 0:
+            return -1
+        elif c == '=' and depth == 0 and s[i + 1:i + 2] not in ('=', '>'):
+            return i
+        i += 1
+    return -1
+
+
+def _stmt_end(s, i):
+    """From i, index of the depth-0 ';' ending the statement, or of the '}'
+    closing the enclosing block, or len(s)."""
+    depth = 0
+    n = len(s)
+    j = i
+    while j < n:
+        c = s[j]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth < 0:
+                return j
+        elif c == ';' and depth == 0:
+            return j
+        j += 1
+    return n
+
+
+def _kw_at(s, i, kw):
+    """True when keyword kw starts at i on identifier boundaries."""
+    if not s.startswith(kw, i):
+        return False
+    if i > 0 and _idch(s[i - 1]):
+        return False
+    j = i + len(kw)
+    return not (j < len(s) and _idch(s[j]))
+
+
+def _strip_use(s):
+    out = []
+    i = 0
+    n = len(s)
+    while i < n:
+        at_stmt = i == 0 or s[i - 1] in ';{}'
+        if at_stmt and (_kw_at(s, i, 'use') or (_kw_at(s, i, 'pub') and s.startswith('pub use ', i))):
+            end = s.find(';', i)
+            if end >= 0:
+                i = end + 1
+                continue
+        out.append(s[i])
+        i += 1
+    return ''.join(out)
+
+
+def _strip_attrs(s):
+    out = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if s[i] == '#' and (s.startswith('#[', i) or s.startswith('#![', i)):
+            b = s.index('[', i)
+            e = _close_idx(s, b)
+            if e > 0:
+                i = e + 1
+                continue
+        out.append(s[i])
+        i += 1
+    return ''.join(out)
+
+
+_RE_TRAIT_HDR = re.compile(r"^(pub(\([^)]*\))? ?)?(unsafe )?trait\b")
+_RE_IMPL_HDR = re.compile(r"^(unsafe )?impl\b")
+_RE_FOR = re.compile(r"(?<![A-Za-z0-9_$])for(?![A-Za-z0-9_$])")
+
+
+def _strip_pub(s):
+    """Drop `pub` / `pub(crate)` except inside trait and trait-impl bodies,
+    where a visibility qualifier is a compile error."""
+    out = []
+    stack = []
+    last = 0
+    i = 0
+    n = len(s)
+    while i < n:
+        c = s[i]
+        if c == '{':
+            hdr = s[last:i]
+            if _RE_TRAIT_HDR.match(hdr):
+                stack.append('trait')
+            elif _RE_IMPL_HDR.match(hdr) and _RE_FOR.search(hdr):
+                stack.append('timpl')
+            else:
+                stack.append('other')
+            last = i + 1
+        elif c == '}':
+            if stack:
+                stack.pop()
+            last = i + 1
+        elif c == ';':
+            last = i + 1
+        elif _kw_at(s, i, 'pub') and (not stack or stack[-1] == 'other'):
+            j = i + 3
+            if j < n and s[j] == '(':
+                k = _close_idx(s, j)
+                if k > 0:
+                    j = k + 1
+            if j < n and s[j] == ' ':
+                j += 1
+            if last == i:
+                last = j
+            i = j
+            continue
+        out.append(c)
+        i += 1
+    return ''.join(out)
+
+
+FMT_MACROS = {'println': 0, 'print': 0, 'eprintln': 0, 'eprint': 0,
+              'format': 0, 'panic': 0, 'write': 1, 'writeln': 1}
+_RE_IDENT_FULL = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_RE_NAMED_ARG = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+
+
+def _rewrite_fmt_args(args, fi, lits):
+    if len(args) <= fi:
+        return None
+    fmt = args[fi]
+    if not (len(fmt) == 3 and fmt[0] == MASK_OPEN and fmt[2] == MASK_CLOSE):
+        return None
+    lit = lits[ord(fmt[1]) - MASK_BASE]
+    if not (lit.startswith('"') and lit.endswith('"') and len(lit) >= 2):
+        return None
+    body = lit[1:-1]
+    explicit = args[fi + 1:]
+    for a in explicit:
+        if _RE_NAMED_ARG.match(a) and not a[a.index('=') + 1:].startswith('='):
+            return None
+    pieces = []
+    new_args = []
+    pos = 0
+    j = 0
+    m = len(body)
+    while j < m:
+        ch = body[j]
+        if ch == '{':
+            if j + 1 < m and body[j + 1] == '{':
+                pieces.append('{{')
+                j += 2
+                continue
+            k = body.find('}', j)
+            if k < 0:
+                return None
+            inner = body[j + 1:k]
+            ci = inner.find(':')
+            name = inner if ci < 0 else inner[:ci]
+            spec = '' if ci < 0 else inner[ci:]
+            if '$' in spec:
+                return None
+            if name == '':
+                if pos >= len(explicit):
+                    return None
+                new_args.append(explicit[pos])
+                pos += 1
+            elif _RE_IDENT_FULL.match(name):
+                new_args.append(name)
+            else:
+                return None
+            pieces.append('{' + spec + '}')
+            j = k + 1
+            continue
+        if ch == '}':
+            if j + 1 < m and body[j + 1] == '}':
+                pieces.append('}}')
+                j += 2
+                continue
+            return None
+        if ch == '\\' and j + 1 < m:
+            pieces.append(body[j:j + 2])
+            j += 2
+            continue
+        pieces.append(ch)
+        j += 1
+    if pos != len(explicit):
+        return None
+    lits.append('"' + ''.join(pieces) + '"')
+    tok = MASK_OPEN + chr(MASK_BASE + len(lits) - 1) + MASK_CLOSE
+    return args[:fi] + [tok] + new_args
+
+
+def _inline_format_args(s, lits):
+    """println!("{c}") and println!("{}", c) become the same text."""
+    out = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if (i == 0 or not _idch(s[i - 1])) and _alpha(s[i]):
+            j = i
+            while j < n and _idch(s[j]):
+                j += 1
+            name = s[i:j]
+            if name in FMT_MACROS and s.startswith('!(', j):
+                p = j + 1
+                q = _close_idx(s, p)
+                if q > 0:
+                    args = _split_top(s[p + 1:q], ',')
+                    new = _rewrite_fmt_args(args, FMT_MACROS[name], lits)
+                    if new is not None:
+                        out.append(name + '!(' + ','.join(new) + ')')
+                        i = q + 1
+                        continue
+            out.append(name)
+            i = j
+            continue
+        out.append(s[i])
+        i += 1
+    return ''.join(out)
+
+
+_RE_TURBO_METHOD = re.compile(r"\.(sum|product|collect|parse)$")
+_RE_TURBO_PATH = re.compile(r"^([A-Z][A-Za-z0-9_]*)::<")
+
+
+def _lift_one_let(stmt):
+    body = stmt[4:]
+    eq = _let_eq(body, 0)
+    if eq < 0:
+        return stmt
+    lhs = body[:eq]
+    init = body[eq + 1:]
+    c = _top_colon(lhs)
+    pat = lhs if c < 0 else lhs[:c]
+    ann = None if c < 0 else lhs[c + 1:]
+    new_t = None
+    new_init = None
+    k = init.rfind('::<')
+    if k > 0 and _RE_TURBO_METHOD.search(init[:k]):
+        ga = _angle_close(init, k + 2)
+        if ga > 0:
+            rest = init[ga + 1:]
+            method = _RE_TURBO_METHOD.search(init[:k]).group(1)
+            if rest == '()' or (method == 'parse' and rest == '()?'):
+                new_t = init[k + 3:ga]
+                new_init = init[:k] + rest
+    if new_t is None:
+        m = _RE_TURBO_PATH.match(init)
+        if m:
+            lt = len(m.group(1)) + 2
+            ga = _angle_close(init, lt)
+            if ga > 0 and init.startswith('::', ga + 1):
+                new_t = m.group(1) + init[lt:ga + 1]
+                new_init = m.group(1) + init[ga + 1:]
+    if new_t is None:
+        return stmt
+    if ann is None:
+        return 'let ' + pat + ':' + new_t + '=' + new_init
+    if type_match(new_t, ann) or type_match(ann, new_t):
+        return 'let ' + pat + ':' + ann + '=' + new_init
+    return stmt
+
+
+def _lift_turbofish(s):
+    """`let t = it.sum::<i32>();` reads as `let t: i32 = it.sum();`, and
+    `Vec::<i32>::new()` as a `Vec<i32>` annotation."""
+    out = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if _kw_at(s, i, 'let') and i + 3 < n and s[i + 3] == ' ':
+            prev2 = s[max(0, i - 3):i]
+            prev5 = s[max(0, i - 6):i]
+            if prev2 != 'if ' and prev5 != 'while ':
+                end = _stmt_end(s, i)
+                out.append(_lift_one_let(s[i:end]))
+                i = end
+                continue
+        out.append(s[i])
+        i += 1
+    return ''.join(out)
+
+
+_RE_GEN_HEAD = re.compile(r"(?:\b(?:fn|struct|trait|enum|type) [A-Za-z_][A-Za-z0-9_]*|\bimpl)<")
+
+
+def _merge_where(s):
+    """fn f<T>(..) -> R where T: B {..}  ->  fn f<T: B>(..) -> R {..}"""
+    search_from = 0
+    while True:
+        k = -1
+        i = search_from
+        while i < len(s):
+            if _kw_at(s, i, 'where'):
+                k = i
+                break
+            i += 1
+        if k < 0:
+            return s
+        search_from = k + 5
+        depth = 0
+        j = k + 5
+        clause_end = -1
+        while j < len(s):
+            c = s[j]
+            if c in '([<':
+                depth += 1
+            elif c in ')]':
+                depth -= 1
+            elif c == '>' and s[j - 1] != '-':
+                depth -= 1
+            elif c in '{;' and depth == 0:
+                clause_end = j
+                break
+            j += 1
+        if clause_end < 0:
+            continue
+        preds = [p for p in _split_top(s[k + 6:clause_end], ',', angles=True) if p]
+        heads = [m for m in _RE_GEN_HEAD.finditer(s, 0, k)]
+        if not heads or not preds:
+            continue
+        gl_open = heads[-1].end() - 1
+        gl_close = _angle_close(s, gl_open)
+        if gl_close < 0 or gl_close > k:
+            continue
+        params = _split_top(s[gl_open + 1:gl_close], ',', angles=True)
+        ok = True
+        for p in preds:
+            c = _top_colon(p)
+            if c < 0:
+                ok = False
+                break
+            name, bounds = p[:c], p[c + 1:]
+            for idx, q in enumerate(params):
+                if q == name:
+                    params[idx] = name + ':' + bounds
+                    break
+                if q.startswith(name + ':'):
+                    params[idx] = q + '+' + bounds
+                    break
+            else:
+                ok = False
+                break
+        if not ok:
+            continue
+        cut = k - 1 if k > 0 and s[k - 1] == ' ' else k
+        s = s[:gl_open + 1] + ','.join(params) + s[gl_close:cut] + s[clause_end:]
+        search_from = gl_open
+
+
+def _sort_bounds(s):
+    """<T: PartialOrd + Copy> and <T: Copy + PartialOrd> read the same."""
+    out = []
+    i = 0
+    for m in _RE_GEN_HEAD.finditer(s):
+        o = m.end() - 1
+        if o < i:
+            continue
+        cl = _angle_close(s, o)
+        if cl < 0:
+            continue
+        params = _split_top(s[o + 1:cl], ',', angles=True)
+        new = []
+        for p in params:
+            c = _top_colon(p)
+            if c < 0:
+                new.append(p)
+                continue
+            bounds = sorted(_split_top(p[c + 1:], '+', angles=True))
+            new.append(p[:c] + ':' + '+'.join(bounds))
+        out.append(s[i:o + 1])
+        out.append(','.join(new))
+        i = cl
+    out.append(s[i:])
+    return ''.join(out)
+
+
+def _drop_return(s):
+    """`{ return e; }` at the tail of a body reads as `{ e }`."""
+    i = 0
+    while i < len(s):
+        if _kw_at(s, i, 'return') and (i == 0 or s[i - 1] in '{;}'):
+            e = i + 6
+            if e < len(s) and s[e] == ' ':
+                e += 1
+            t = _stmt_end(s, e)
+            if t < len(s) and s[t] == ';' and t + 1 < len(s) and s[t + 1] == '}':
+                close = t + 1
+                after = s[close + 1] if close + 1 < len(s) else ''
+                if after in ('', '}', ')') and t > e:
+                    s = s[:i] + s[e:t] + s[t + 1:]
+                    continue
+            elif t < len(s) and s[t] == '}' and t > e:
+                after = s[t + 1] if t + 1 < len(s) else ''
+                if after in ('', '}', ')'):
+                    s = s[:i] + s[e:]
+                    continue
+        i += 1
+    return s
+
+
+UNIT_MACROS = {'println', 'print', 'eprintln', 'eprint', 'assert', 'assert_eq',
+               'assert_ne', 'debug_assert', 'panic'}
+UNIT_METHODS = {'push', 'push_str', 'extend', 'clear', 'sort', 'sort_by',
+                'sort_unstable', 'reverse', 'truncate', 'retain', 'dedup'}
+_RE_NOT_UNIT_START = re.compile(
+    r"^(let|fn|type|const|static|use|struct|enum|trait|impl|mod|return|break|continue)(?![A-Za-z0-9_$])")
+_RE_MACRO_START = re.compile(r"^([a-z_][a-z0-9_]*)!\(")
+_RE_METHOD_TAIL = re.compile(r"\.([a-z_][a-z0-9_]*)$")
+
+
+def _is_unit_stmt(x):
+    if not x or _RE_NOT_UNIT_START.match(x):
+        return False
+    m = _RE_MACRO_START.match(x)
+    if m and m.group(1) in UNIT_MACROS and _close_idx(x, len(m.group(1)) + 1) == len(x) - 1:
+        return True
+    if x.endswith(')'):
+        o = _open_idx(x, len(x) - 1)
+        if o > 0:
+            mm = _RE_METHOD_TAIL.search(x[:o])
+            if mm and mm.group(1) in UNIT_METHODS:
+                return True
+    return _top_assign(x) >= 0
+
+
+def _drop_unit_semis(s):
+    """`{ println!("x"); }` and `{ println!("x") }` read the same. Only for
+    statements that are unit-typed whatever the context."""
+    drops = []
+    for t in range(len(s) - 1):
+        if s[t] == ';' and s[t + 1] == '}':
+            depth = 0
+            j = t - 1
+            while j >= 0:
+                c = s[j]
+                if c in ')]}':
+                    if c == '}' and depth == 0:
+                        break
+                    depth += 1
+                elif c in '([{':
+                    if depth == 0:
+                        break
+                    depth -= 1
+                elif c == ';' and depth == 0:
+                    break
+                j -= 1
+            if _is_unit_stmt(s[j + 1:t]):
+                drops.append(t)
+    for t in reversed(drops):
+        s = s[:t] + s[t + 1:]
+    return s
+
+
+_RE_BINDER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_BINDER_SKIP = {'mut', 'ref', '_'}
+
+
+def _closure_start(s, i):
+    if s[i] != '|':
+        return False
+    if i == 0:
+        return True
+    p = s[i - 1]
+    if p in '(,={;[':
+        return True
+    if p == '>' and i >= 2 and s[i - 2] == '=':
+        return True
+    for kw in ('move', 'return'):
+        L = len(kw)
+        if i >= L and s[i - L:i] == kw and (i == L or not _idch(s[i - L - 1])):
+            return True
+    return False
+
+
+def _param_end(s, i):
+    depth = 0
+    j = i + 1
+    while j < len(s):
+        c = s[j]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+        elif c == '|' and depth == 0:
+            return j
+        j += 1
+    return -1
+
+
+def _expr_end(s, b):
+    depth = 0
+    j = b
+    while j < len(s):
+        c = s[j]
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth < 0:
+                return j
+        elif c in ',;' and depth == 0:
+            return j
+        j += 1
+    return len(s)
+
+
+def _rename_idents(text, mapping):
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        c = text[i]
+        if (_alpha(c) or c == '_') and (i == 0 or (not _idch(text[i - 1]) and text[i - 1] not in ".'")):
+            j = i
+            while j < n and _idch(text[j]):
+                j += 1
+            word = text[i:j]
+            nxt = text[j] if j < n else ''
+            if word in mapping and nxt != '!' and not text.startswith('::', j):
+                out.append(mapping[word])
+            else:
+                out.append(word)
+            i = j
+            continue
+        out.append(c)
+        i += 1
+    return ''.join(out)
+
+
+def _canon_closures(s, level=0):
+    """Rename closure parameters by position ($a0, $a1, ...; nesting picks
+    the letter), drop parameter type annotations, and unwrap a block body
+    that holds a single expression."""
+    out = []
+    i = 0
+    n = len(s)
+    letter = chr(ord('a') + min(level, 25))
+    while i < n:
+        if _closure_start(s, i):
+            pe = _param_end(s, i)
+            if pe < 0:
+                out.append(s[i:])
+                break
+            params = [p for p in _split_top(s[i + 1:pe], ',', angles=True)] if pe > i + 1 else []
+            mapping = {}
+            new_params = []
+            for p in params:
+                c = _top_colon(p)
+                pat = p if c < 0 else p[:c]
+                for m in _RE_BINDER.finditer(pat):
+                    w = m.group(0)
+                    st = m.start()
+                    if w in _BINDER_SKIP or 'A' <= w[0] <= 'Z':
+                        continue
+                    if st > 0 and (_idch(pat[st - 1]) or pat[st - 1] in ".'"):
+                        continue
+                    after = pat[m.end():m.end() + 1]
+                    if after in ('(', '{') or pat.startswith('::', m.end()):
+                        continue
+                    if w not in mapping:
+                        mapping[w] = '$' + letter + str(len(mapping))
+                new_params.append(_rename_idents(pat, mapping))
+            b = pe + 1
+            if s.startswith('->', b):
+                ob = s.find('{', b)
+                if ob < 0:
+                    out.append(s[i:])
+                    break
+                be = _close_idx(s, ob) + 1
+                if be <= 0:
+                    be = n
+                head = s[b:ob]
+                body = s[ob:be]
+            else:
+                head = ''
+                if b < n and s[b] == '{':
+                    be = _close_idx(s, b) + 1
+                    if be <= 0:
+                        be = n
+                else:
+                    be = _expr_end(s, b)
+                body = s[b:be]
+                if body.startswith('{') and body.endswith('}'):
+                    inner = body[1:-1]
+                    if inner and _stmt_end(inner, 0) == len(inner) and not _kw_at(inner, 0, 'let'):
+                        body = inner
+            body = _rename_idents(body, mapping)
+            body = _canon_closures(body, level + 1)
+            out.append('|' + ','.join(new_params) + '|' + head + body)
+            i = be
+            continue
+        out.append(s[i])
+        i += 1
+    return ''.join(out)
+
+
+_ATOM_KEYWORDS = {'return', 'move', 'in', 'as', 'if', 'else', 'match', 'mut', 'let', 'ref'}
+
+
+def _scan_operand(s, i):
+    j = i
+    n = len(s)
+    while j < n and s[j] == '*':
+        j += 1
+    k = j
+    while k < n and (_idch(s[k]) or s[k] == '.'):
+        k += 1
+    if k == j:
+        return -1
+    atom = s[j:k]
+    if atom in _ATOM_KEYWORDS or atom.endswith('.'):
+        return -1
+    return k
+
+
+def _operand_key(op):
+    bare = op.lstrip('*')
+    return (1 if _digit(bare[:1]) else 0, op)
+
+
+def _sort_commutative(s):
+    """`2 * x` and `x * 2` (and `a + b` / `b + a`) read the same when the
+    whole expression is two plain operands. Literals sort last."""
+    out = []
+    i = 0
+    n = len(s)
+    while i < n:
+        boundary = i == 0 or s[i - 1] in '([{,;|=' or (s[i - 1] == '>' and i >= 2 and s[i - 2] == '=')
+        if boundary and (s[i] == '*' or _idch(s[i])):
+            a_end = _scan_operand(s, i)
+            if a_end > 0 and a_end < n and s[a_end] in '*+':
+                b_end = _scan_operand(s, a_end + 1)
+                after = s[b_end] if 0 < b_end < n else ''
+                if b_end > 0 and (b_end == n or after in ')]},;|'):
+                    a = s[i:a_end]
+                    op = s[a_end]
+                    b = s[a_end + 1:b_end]
+                    if _operand_key(b) < _operand_key(a):
+                        a, b = b, a
+                    out.append(a + op + b)
+                    i = b_end
+                    continue
+        out.append(s[i])
+        i += 1
+    return ''.join(out)
+
+
+_RE_LIT_PAT = re.compile(r"^(-?[0-9]|true$|false$|" + MASK_OPEN + ")")
+_RE_BIND_PAT = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+
+def _parse_arms(body):
+    arms = []
+    i = 0
+    n = len(body)
+    while i < n:
+        depth = 0
+        j = i
+        arrow = -1
+        while j < n - 1:
+            c = body[j]
+            if c in '([{':
+                depth += 1
+            elif c in ')]}':
+                depth -= 1
+            elif c == '=' and body[j + 1] == '>' and depth == 0:
+                arrow = j
+                break
+            j += 1
+        if arrow < 0:
+            return None
+        pat = body[i:arrow]
+        e = arrow + 2
+        if e < n and body[e] == '{':
+            end = _close_idx(body, e) + 1
+            if end <= 0:
+                return None
+            nxt = end + 1 if end < n and body[end] == ',' else end
+        else:
+            end = _expr_end(body, e)
+            nxt = end + 1
+        arms.append((pat, body[e:end]))
+        i = nxt
+    return arms
+
+
+def _sort_match_arms(s):
+    """Arms with disjoint literal / constructor patterns can come in any order.
+    A trailing `_` or binding arm stays last."""
+    positions = [i for i in range(len(s)) if _kw_at(s, i, 'match')]
+    for k in reversed(positions):
+        depth = 0
+        j = k + 5
+        ob = -1
+        while j < len(s):
+            c = s[j]
+            if c in '([':
+                depth += 1
+            elif c in ')]':
+                depth -= 1
+            elif c == '{' and depth == 0:
+                ob = j
+                break
+            elif c in ';}' and depth == 0:
+                break
+            j += 1
+        if ob < 0:
+            continue
+        cb = _close_idx(s, ob)
+        if cb < 0:
+            continue
+        arms = _parse_arms(s[ob + 1:cb])
+        if not arms or len(arms) < 2:
+            continue
+        pats = [p for p, _ in arms]
+        if any(_kw_at(p, x, 'if') for p in pats for x in range(len(p))):
+            continue
+        catch_idx = [x for x, p in enumerate(pats) if p == '_' or _RE_BIND_PAT.match(p)]
+        if catch_idx and catch_idx != [len(arms) - 1]:
+            continue
+        sortable = arms[:-1] if catch_idx else arms[:]
+        heads = []
+        ok = True
+        for p, _ in sortable:
+            if '|' in p or '..' in p:
+                ok = False
+                break
+            if _RE_LIT_PAT.match(p):
+                heads.append(p)
+            else:
+                cut = len(p)
+                for ch in '({':
+                    x = p.find(ch)
+                    if 0 <= x < cut:
+                        cut = x
+                heads.append(p[:cut])
+        if not ok or len(set(heads)) != len(heads):
+            continue
+        sortable.sort(key=lambda a: a[0] + '=>' + a[1])
+        if catch_idx:
+            sortable.append(arms[-1])
+        new_body = ','.join(p + '=>' + e for p, e in sortable)
+        s = s[:ob + 1] + new_body + s[cb:]
+    return s
+
+
+def canonicalize(norm):
+    """Apply every equivalence pass to normalize()d text."""
+    m, lits = mask_literals(norm)
+    m = _strip_use(m)
+    m = _strip_attrs(m)
+    m = _strip_pub(m)
+    m = _inline_format_args(m, lits)
+    m = _lift_turbofish(m)
+    m = _merge_where(m)
+    m = _sort_bounds(m)
+    m = _drop_return(m)
+    m = _drop_unit_semis(m)
+    m = _canon_closures(m)
+    m = _sort_commutative(m)
+    m = _sort_match_arms(m)
+    return unmask_literals(m, lits)
+
+
+# ---------- `let` annotations ----------
+
+_RE_TYPE_TOKEN = re.compile(r"'?[A-Za-z0-9_$]+|->|::|\S")
+
+
+def type_match(u, c):
+    """True when type text u equals c, with `_` in u matching any one type."""
+    U = _RE_TYPE_TOKEN.findall(u or '')
+    C = _RE_TYPE_TOKEN.findall(c or '')
+    memo = {}
+
+    def m(i, j):
+        key = (i, j)
+        if key in memo:
+            return memo[key]
+        if i == len(U):
+            r = j == len(C)
+        elif U[i] == '_':
+            r = False
+            depth = 0
+            for k in range(j, len(C)):
+                t = C[k]
+                if t in ('<', '(', '['):
+                    depth += 1
+                elif t in ('>', ')', ']'):
+                    depth -= 1
+                if depth < 0:
+                    break
+                if depth == 0 and t != ',' and m(i + 1, k + 1):
+                    r = True
+                    break
+        else:
+            r = j < len(C) and U[i] == C[j] and m(i + 1, j + 1)
+        memo[key] = r
+        return r
+
+    return m(0, 0)
+
+
+def strip_let_annotations(text):
+    """Remove `: Type` from every `let` pattern. Returns (text, lets) where
+    lets is a list of (pattern, type_or_None, initializer)."""
+    m, lits = mask_literals(text)
+    out = []
+    lets = []
+    i = 0
+    n = len(m)
+    last = 0
+    while i < n:
+        if _kw_at(m, i, 'let') and i + 3 < n and m[i + 3] == ' ':
+            hs = i + 4
+            eq = _let_eq(m, hs)
+            end = _stmt_end(m, hs)
+            hdr_end = eq if 0 <= eq < end else end
+            lhs = m[hs:hdr_end]
+            c = _top_colon(lhs)
+            init = m[eq + 1:end] if 0 <= eq < end else ''
+            out.append(m[last:hs])
+            if c >= 0:
+                out.append(lhs[:c])
+                lets.append((unmask_literals(lhs[:c], lits), unmask_literals(lhs[c + 1:], lits),
+                             unmask_literals(init, lits)))
+            else:
+                out.append(lhs)
+                lets.append((unmask_literals(lhs, lits), None, unmask_literals(init, lits)))
+            last = hdr_end
+            i = hdr_end
+            continue
+        i += 1
+    out.append(m[last:])
+    return unmask_literals(''.join(out), lits), lets
+
+
+_RE_NEEDS_TYPE = re.compile(r"\.(collect|sum|product|into|parse)\(\)\??$|^Default::default\(\)$")
+
+
+def _free_name_regex(canon_text, free_names):
+    """Regex matching canon_text where each free name may be any identifier
+    (the same one at every use)."""
+    if not free_names:
+        return None
+    m, lits = mask_literals(canon_text)
+    parts = []
+    seen = {}
+    i = 0
+    n = len(m)
+    buf = []
+    while i < n:
+        c = m[i]
+        if (_alpha(c) or c == '_') and (i == 0 or (not _idch(m[i - 1]) and m[i - 1] not in ".'")):
+            j = i
+            while j < n and _idch(m[j]):
+                j += 1
+            w = m[i:j]
+            if w in free_names and not m.startswith('::', j) and m[j:j + 1] != '!':
+                parts.append(re.escape(unmask_literals(''.join(buf), lits)))
+                buf = []
+                if w in seen:
+                    parts.append('(?P=f%d)' % seen[w])
+                else:
+                    seen[w] = len(seen)
+                    parts.append('(?P<f%d>[A-Za-z_][A-Za-z0-9_]*)' % seen[w])
+                i = j
+                continue
+            buf.append(w)
+            i = j
+            continue
+        buf.append(c)
+        i += 1
+    parts.append(re.escape(unmask_literals(''.join(buf), lits)))
+    return re.compile('^' + ''.join(parts) + '$')
+
+
+def _bare_pat(p):
+    return p[4:] if p.startswith('mut ') else p
+
+
+def compare_structures(user_canon, canon_canon, free_names=None):
+    """Returns (ok, detail_or_None)."""
+    us, ulets = strip_let_annotations(user_canon)
+    cs, clets = strip_let_annotations(canon_canon)
+    if us != cs:
+        rx = _free_name_regex(cs, free_names)
+        mt = rx.match(us) if rx else None
+        if not mt:
+            return False, None
+        names = list(mt.groupdict().values())
+        if len(set(names)) != len(names):
+            return False, None
+    for (pu, tu, _), (pc, tc, ic) in zip(ulets, clets):
+        if tu is not None and tc is not None:
+            if not type_match(tu, tc):
+                return False, 'type of `%s` should be `%s`, not `%s`' % (_bare_pat(pc), tc, tu)
+        elif tc is not None and tu is None and _RE_NEEDS_TYPE.search(ic):
+            return False, ('`%s` needs its type here: write `let %s: %s` '
+                           '(or a turbofish on the call)' % (_bare_pat(pc), pc, tc))
+    return True, None
+
+
+def canonical_form(code):
+    return canonicalize(normalize(code))
+
+
 def build_reverse_alt_map(alts_map):
     entries = []
     for canon, alts in (alts_map or {}).items():
         if not isinstance(alts, list):
             continue
-        canon_norm = normalize(canon)
+        canon_norm = canonical_form(canon)
         for alt in alts:
-            entries.append((normalize(alt), canon_norm))
+            entries.append((canonical_form(alt), canon_norm))
     entries.sort(key=lambda x: len(x[0]), reverse=True)
     return entries
+
+
+def _alt_word(c):
+    return c != '' and (WORD_RE.match(c) is not None or c == '$')
 
 
 def apply_alternatives(s, reverse_map):
@@ -302,9 +1358,11 @@ def apply_alternatives(s, reverse_map):
                 continue
             prev = s[i - 1] if i > 0 else ''
             nxt = s[i + len(alt)] if i + len(alt) < n else ''
-            if WORD_RE.match(alt[0]) and prev and WORD_RE.match(prev):
+            if _alt_word(alt[0]) and _alt_word(prev):
                 continue
-            if WORD_RE.match(alt[-1]) and nxt and WORD_RE.match(nxt):
+            if _alt_word(alt[-1]) and _alt_word(nxt):
+                continue
+            if alt[-1] == '.' and _digit(nxt):
                 continue
             matched = (alt, canon)
             break
@@ -322,12 +1380,22 @@ def truncate(s, n=80):
     return s[:n - 1] + '…' if len(s) > n else s
 
 
+def user_forms(user_code, assertion):
+    """The learner's code as raw-normalized, canonical and annotation-free
+    text. A required token may appear in any of them."""
+    user_norm = normalize(user_code)
+    reverse_map = build_reverse_alt_map(assertion.get('alternatives') or {})
+    user_canon = canonicalize(apply_alternatives(canonicalize(user_norm), reverse_map))
+    user_bare = strip_let_annotations(user_canon)[0]
+    return user_norm, user_canon, user_bare
+
+
 def grade_pattern(user_code, question):
     a = question.get('assertion', {})
     if a.get('type') != 'pattern':
         return {'ok': False, 'detail': 'RustEngine requires a pattern assertion.'}
-    user_norm = normalize(user_code)
     tags = question.get('tags', []) or []
+    user_norm, user_canon, user_bare = user_forms(user_code, a)
 
     for f in (a.get('forbidden') or []):
         f_norm = normalize(f)
@@ -337,24 +1405,33 @@ def grade_pattern(user_code, question):
 
     for r in (a.get('required') or []):
         r_norm = normalize(r)
-        if r_norm and r_norm not in user_norm:
+        if r_norm and r_norm not in user_norm and r_norm not in user_canon and r_norm not in user_bare:
             return {'ok': False, 'detail': 'missing `' + r + '`'}
 
-    canon_norm = normalize(a.get('structure') or '')
-    reverse_map = build_reverse_alt_map(a.get('alternatives') or {})
-    user_sub = apply_alternatives(user_norm, reverse_map)
-    if user_sub == canon_norm:
+    canon = canonical_form(a.get('structure') or '')
+    ok, detail = compare_structures(user_canon, canon, a.get('free_names'))
+    if ok:
         return {'ok': True}
-    # Optional type ascriptions (`let x: bool = true;`) match a canon that
-    # leaves the type to inference. Required tokens were already checked on
-    # the original normalized text, so a canon that demands `: f64` still
-    # rejects a submission that omits it.
-    # Strip ascriptions on the user side only. A canon that writes `: String`
-    # still rejects a submission that leaves the type off.
-    if strip_type_ascriptions(user_sub) == canon_norm:
-        return {'ok': True}
+    if detail:
+        return {'ok': False, 'detail': detail}
+    return {'ok': False, 'detail': grammar_lite(user_canon, canon, user_code, a, tags)}
 
-    return {'ok': False, 'detail': grammar_lite(user_sub, canon_norm, user_code, a, tags)}
+
+def closure_params(text):
+    """Parameter lists of the closures in text, e.g. ['&&$a0', '$a0,&$a1']."""
+    m, _ = mask_literals(text)
+    out = []
+    i = 0
+    while i < len(m):
+        if _closure_start(m, i):
+            pe = _param_end(m, i)
+            if pe < 0:
+                break
+            out.append(m[i + 1:pe])
+            i = pe + 1
+            continue
+        i += 1
+    return out
 
 
 def grammar_lite(user_norm, canon_norm, user_raw, assertion, tags):
@@ -363,9 +1440,15 @@ def grammar_lite(user_norm, canon_norm, user_raw, assertion, tags):
         return 'binding needs `mut`'
     if canon_norm.endswith(';') and not user_norm.endswith(';'):
         return 'missing `;` at end of statement'
-    if (has('borrowing') or has('closures') or has('iterators')) \
-            and '|&' in canon_norm and '|&' not in user_norm:
-        return 'wrong borrow syntax — try `|&w|` or `*w`'
+    if has('borrowing') or has('closures') or has('iterators'):
+        u_dd = any('&&' in p for p in closure_params(user_norm))
+        c_dd = any('&&' in p for p in closure_params(canon_norm))
+        if c_dd and not u_dd:
+            return ('wrong borrow syntax — `.iter().filter` hands the closure `&&T`: '
+                    'write `|&&w| w`, `|&w| *w`, or `|w| **w`')
+        if u_dd and not c_dd:
+            return ('wrong borrow syntax — `.iter().map` / `.fold` hand the closure `&T`, '
+                    'so `|&&x|` does not compile: write `|&x|` or `|x|`')
     if has('traits') and re.search(r'\bimpl\b[^{]*\bfor\b', canon_norm) \
             and re.search(r'\bimpl\b', user_norm) \
             and not re.search(r'\bimpl\b[^{]*\bfor\b', user_norm):
@@ -373,6 +1456,7 @@ def grammar_lite(user_norm, canon_norm, user_raw, assertion, tags):
     u = truncate(str(user_raw or ''), 80)
     e = truncate(str(assertion.get('structure') or ''), 80)
     return 'structure mismatch\n   your:     ' + u + '\n   expected: ' + e
+
 
 
 # ============================================================

@@ -118,6 +118,8 @@ const rustFails = await page.evaluate(async () => {
     ['rs_intro_01', 'let shop_open = true; // open', true, null],
     ['rs_intro_02', 'let mut counter: i32 = 0;', true, null],
     ['rs_intro_01', 'let shop_open = true // open', false, 'missing `;`'],
+    ['rs_int_05', 'let positive = weights.iter().filter(|w| **w > 0.0).count();', true, null],
+    ['rs_int_05', 'let positive = weights.iter().filter(|&w| w > 0.0).count();', false, 'wrong borrow syntax'],
   ];
   const byId = {};
   for (const tier of Object.keys(QUESTIONS.rust)) {
@@ -128,12 +130,12 @@ const rustFails = await page.evaluate(async () => {
     if (!!r.ok !== expectOk) fails.push('variant ' + qid + ' ' + src + ' ok=' + r.ok + ' ' + (r.detail || ''));
     else if (msg && String(r.detail || '').indexOf(msg) === -1) fails.push('variant msg ' + r.detail);
   }
-  if (accept !== 168 || reject !== 151) {
-    fails.push('qa case count changed: accept ' + accept + ' reject ' + reject + ' (expected 168/151)');
+  if (accept !== 239 || reject !== 162) {
+    fails.push('qa case count changed: accept ' + accept + ' reject ' + reject + ' (expected 239/162)');
   }
   return fails;
 });
-failed += report('Rust grader (319 cases + variants)', rustFails);
+failed += report('Rust grader (401 cases + variants)', rustFails);
 
 const stateFails = await page.evaluate(() => {
   const { GameState } = window.__ghost;

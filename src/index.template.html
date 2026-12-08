@@ -770,24 +770,24 @@
      Named alternatives groups. Questions reference these by name in their
      pattern assertion's alternatives field. Strings are double-quoted
      throughout so tests/qa_harness.py can parse this block as JSON.
+     Closure parameters are renamed by position before matching, so `|&&w| w`
+     also covers `|&&s| s`. FILTER_DEREF_VARIANTS is only for `.iter().filter`
+     (the closure gets `&&T`); MAP_DEREF_VARIANTS is only for `.iter().map`
+     closures whose body is arithmetic on the item (the closure gets `&T`, and
+     `&f64 * f64` is implemented). tests/rust_compile_gate.py compiles every
+     accepted form.
      STAGE2_RUST_ALTERNATIVES_LIBRARY_BEGIN
      ============================================================ */
   const RUST_ALTERNATIVES_LIBRARY = {
-    "CLOSURE_DEREF_VARIANTS": {
-      "|&w| w": ["|w| *w", "|&&w| w"]
+    "FILTER_DEREF_VARIANTS": {
+      "|&&w| w": ["|w| **w", "|&w| *w"]
+    },
+    "MAP_DEREF_VARIANTS": {
+      "|&x| x": ["|x| *x", "|x| x"]
     },
     "NUMERIC_LITERAL_SUFFIXES": {
-      "0":   ["0i32", "0_i32"],
-      "0.0": ["0.0f64", "0.0_f64"]
-    },
-    "STRING_TYPE_VARIANTS": {
-      "String": ["&str", "&String"]
-    },
-    "ITER_COLLECT_VARIANTS": {
-      ".collect()": [".collect::<Vec<_>>()", ".collect::<Vec<f64>>()", ".collect::<Vec<i32>>()"]
-    },
-    "RESULT_PROPAGATION": {
-      "?": [".unwrap()", ".expect(\"error\")"]
+      "0":   ["0i32", "0_i32", "0u32", "0_u32", "0i64", "0_i64", "0u64", "0_u64", "0usize", "0_usize"],
+      "0.0": ["0.0f64", "0.0_f64", "0.", "0f64", "0_f64"]
     }
   };
   /* STAGE2_RUST_ALTERNATIVES_LIBRARY_END */
@@ -1950,11 +1950,16 @@
           },
           "tags":[],
           "qa":{
-            "accept":["let shop_open = true;","let shop_open=true;","let shop_open = true ;"],
+            "accept":[
+              "let shop_open = true;",
+              "let shop_open=true;",
+              "let shop_open = true ;",
+              "let shop_open: bool = true;"
+            ],
             "reject":[
               { "input":"let shop_open = True;", "expect_msg":"structure mismatch" },
-              { "input":"let shop_open = true",  "expect_msg":"missing `;`" },
-              { "input":"shop_open = true;",     "expect_msg":"missing `let`" }
+              { "input":"let shop_open = true", "expect_msg":"missing `;`" },
+              { "input":"shop_open = true;", "expect_msg":"missing `let`" }
             ]
           } },
         { "id":"rs_intro_02",
@@ -1969,11 +1974,18 @@
           },
           "tags":["mutability"],
           "qa":{
-            "accept":["let mut counter = 0;","let mut counter = 0i32;","let mut counter = 0_i32;"],
+            "accept":[
+              "let mut counter = 0;",
+              "let mut counter = 0i32;",
+              "let mut counter = 0_i32;",
+              "let mut counter = 0u32;",
+              "let mut counter: i32 = 0;",
+              "let mut counter: u64 = 0;"
+            ],
             "reject":[
-              { "input":"let counter = 0;",    "expect_msg":"binding needs `mut`" },
+              { "input":"let counter = 0;", "expect_msg":"binding needs `mut`", "intentional":"the prompt asks for a mutable binding" },
               { "input":"let mut counter = 0", "expect_msg":"missing `;`" },
-              { "input":"mut counter = 0;",    "expect_msg":"missing `let`" }
+              { "input":"mut counter = 0;", "expect_msg":"missing `let`" }
             ]
           } },
         { "id":"rs_intro_03",
@@ -1988,11 +2000,17 @@
           },
           "tags":[],
           "qa":{
-            "accept":["let rate: f64 = 0.0;","let rate: f64 = 0.0f64;","let rate:f64=0.0;"],
+            "accept":[
+              "let rate: f64 = 0.0;",
+              "let rate: f64 = 0.0f64;",
+              "let rate:f64=0.0;",
+              "let rate = 0.0_f64;",
+              "let rate: f64 = 0.;"
+            ],
             "reject":[
-              { "input":"let rate = 0.0;",     "expect_msg":"missing `f64`" },
+              { "input":"let rate = 0.0;", "expect_msg":"missing `f64`", "intentional":"it is an f64 by default, but the prompt asks you to write the type" },
               { "input":"let rate: f64 = 0.0", "expect_msg":"missing `;`" },
-              { "input":"rate: f64 = 0.0;",    "expect_msg":"missing `let`" }
+              { "input":"rate: f64 = 0.0;", "expect_msg":"missing `let`" }
             ]
           } },
         { "id":"rs_intro_04",
@@ -2007,19 +2025,23 @@
           },
           "tags":["macros"],
           "qa":{
-            "accept":["println!(\"Shop open\");","println! (\"Shop open\");","println!(  \"Shop open\"  );"],
+            "accept":[
+              "println!(\"Shop open\");",
+              "println! (\"Shop open\");",
+              "println!(  \"Shop open\"  );"
+            ],
             "reject":[
-              { "input":"print!(\"Shop open\");",  "expect_msg":"missing `println!`" },
-              { "input":"println!(\"Shop open\")", "expect_msg":"missing `;`" },
-              { "input":"println!('Shop open');",  "expect_msg":"missing `\"Shop open\"`" }
+              { "input":"print!(\"Shop open\");", "expect_msg":"missing `println!`", "intentional":"the prompt asks for println!" },
+              { "input":"println!(\"Shop open\")", "expect_msg":"missing `;`", "intentional":"compiles only as the last expression of a block; as a statement it needs `;`" },
+              { "input":"println!('Shop open');", "expect_msg":"missing `\"Shop open\"`" }
             ]
           } },
         { "id":"rs_intro_05",
           "prompt":"Define an immutable Vec<i32> named values containing 1, 2, 3.",
-          "hint":"`Vec<T>` is Rust's growable array. The `vec![]` macro is the idiomatic constructor.",
+          "hint":"`Vec<T>` is Rust's growable array. The `vec![]` macro is the idiomatic constructor. Integer literals default to `i32`, so `let values = vec![1, 2, 3];` is already a `Vec<i32>`; writing `: Vec<i32>` states it.",
           "assertion":{
             "type":"pattern",
-            "required":["let","values","Vec<i32>","vec!","1","2","3"],
+            "required":["let","values","vec!","1","2","3"],
             "forbidden":["mut"],
             "structure":"let values: Vec<i32> = vec![1, 2, 3];",
             "alternatives":{}
@@ -2031,12 +2053,15 @@
               "let values: Vec<i32> = vec![1, 2, 3];",
               "let values: Vec<i32> = vec![1,2,3];",
               "let values:Vec<i32>=vec![1, 2, 3];",
-              "let values: Vec<i32> = vec![1, 2, 3,];"
+              "let values: Vec<i32> = vec![1, 2, 3];",
+              "let values = vec![1, 2, 3];",
+              "let values: Vec<_> = vec![1, 2, 3];"
             ],
             "reject":[
-              { "input":"let mut values: Vec<i32> = vec![1, 2, 3];", "expect_msg":"uses `mut`" },
-              { "input":"values: Vec<i32> = vec![1, 2, 3];",         "expect_msg":"missing `let`" },
-              { "input":"let values: Vec<i32> = vec![1, 2, 3]",      "expect_msg":"missing `;`" }
+              { "input":"let mut values: Vec<i32> = vec![1, 2, 3];", "expect_msg":"uses `mut`", "intentional":"the prompt asks for an immutable binding" },
+              { "input":"values: Vec<i32> = vec![1, 2, 3];", "expect_msg":"missing `let`" },
+              { "input":"let values: Vec<i32> = vec![1, 2, 3]", "expect_msg":"missing `;`" },
+              { "input":"let values: Vec<f64> = vec![1, 2, 3];", "expect_msg":"type of `values` should be `Vec<i32>`" }
             ]
           } },
         { "id":"rs_intro_06",
@@ -2047,19 +2072,20 @@
             "required":["let","shop_name","&str","=","\"Terminal Auto\""],
             "forbidden":[],
             "structure":"let shop_name: &str = \"Terminal Auto\";",
-            "alternatives":{}
+            "alternatives":{"&str": ["&'static str"]}
           },
           "tags":[],
           "qa":{
             "accept":[
               "let shop_name: &str = \"Terminal Auto\";",
               "let shop_name:&str=\"Terminal Auto\";",
-              "let shop_name : &str = \"Terminal Auto\" ;"
+              "let shop_name : &str = \"Terminal Auto\" ;",
+              "let shop_name: &'static str = \"Terminal Auto\";"
             ],
             "reject":[
               { "input":"let shop_name: String = \"Terminal Auto\";", "expect_msg":"missing `&str`" },
-              { "input":"let shop_name = \"Terminal Auto\";",         "expect_msg":"missing `&str`" },
-              { "input":"let shop_name: &str = \"Terminal Auto\"",    "expect_msg":"missing `;`" }
+              { "input":"let shop_name = \"Terminal Auto\";", "expect_msg":"missing `&str`", "intentional":"the prompt asks you to write the `&str` type" },
+              { "input":"let shop_name: &str = \"Terminal Auto\"", "expect_msg":"missing `;`" }
             ]
           } },
         { "id":"rs_intro_07",
@@ -2077,12 +2103,13 @@
             "accept":[
               "if cost > 1000 { println!(\"High\"); } else { println!(\"Low\"); }",
               "if cost>1000{println!(\"High\");}else{println!(\"Low\");}",
-              "if cost > 1000 {\n    println!(\"High\");\n} else {\n    println!(\"Low\");\n}"
+              "if cost > 1000 {\n    println!(\"High\");\n} else {\n    println!(\"Low\");\n}",
+              "if cost > 1000 { println!(\"High\") } else { println!(\"Low\") }"
             ],
             "reject":[
-              { "input":"if cost > 1000 { println!(\"High\"); }",                                 "expect_msg":"missing `else`" },
-              { "input":"if (cost > 1000) { println!(\"High\"); } else { println!(\"Low\"); }",   "expect_msg":"structure mismatch" },
-              { "input":"if cost > 1000 { println!(\"Low\"); } else { println!(\"High\"); }",     "expect_msg":"structure mismatch" }
+              { "input":"if cost > 1000 { println!(\"High\"); }", "expect_msg":"missing `else`", "intentional":"the prompt asks for an else branch" },
+              { "input":"if (cost > 1000) { println!(\"High\"); } else { println!(\"Low\"); }", "expect_msg":"structure mismatch", "intentional":"compiles with an unused-parens warning; the lesson is that `if` takes no parentheses" },
+              { "input":"if cost > 1000 { println!(\"Low\"); } else { println!(\"High\"); }", "expect_msg":"structure mismatch", "intentional":"branches swapped: prints the wrong word" }
             ]
           } },
         { "id":"rs_intro_08",
@@ -2093,9 +2120,7 @@
             "required":["fn","double","x: i32","->","i32","* 2"],
             "forbidden":[],
             "structure":"fn double(x: i32) -> i32 { x * 2 }",
-            "alternatives":{
-              "x * 2":["return x * 2;"]
-            }
+            "alternatives":{}
           },
           "tags":[],
           "qa":{
@@ -2103,12 +2128,14 @@
               "fn double(x: i32) -> i32 { x * 2 }",
               "fn double(x:i32)->i32{x*2}",
               "fn double(x: i32) -> i32 { return x * 2; }",
-              "fn  double ( x: i32 )  ->  i32  {  x * 2  }"
+              "fn  double ( x: i32 )  ->  i32  {  x * 2  }",
+              "fn double(x: i32) -> i32 { 2 * x }",
+              "fn double(x: i32) -> i32 { return x * 2 }"
             ],
             "reject":[
-              { "input":"fn double(x: i32) { x * 2 }",         "expect_msg":"missing `->`" },
-              { "input":"double(x: i32) -> i32 { x * 2 }",     "expect_msg":"missing `fn`" },
-              { "input":"fn double(x) -> i32 { x * 2 }",       "expect_msg":"missing `x: i32`" }
+              { "input":"fn double(x: i32) { x * 2 }", "expect_msg":"missing `->`" },
+              { "input":"double(x: i32) -> i32 { x * 2 }", "expect_msg":"missing `fn`" },
+              { "input":"fn double(x) -> i32 { x * 2 }", "expect_msg":"missing `x: i32`" }
             ]
           } },
         { "id":"rs_intro_09",
@@ -2126,12 +2153,13 @@
             "accept":[
               "let label = match n { 1 => \"one\", 2 => \"two\", _ => \"many\" };",
               "let label=match n{1=>\"one\",2=>\"two\",_=>\"many\"};",
-              "let label = match n {\n    1 => \"one\",\n    2 => \"two\",\n    _ => \"many\",\n};"
+              "let label = match n {\n    1 => \"one\",\n    2 => \"two\",\n    _ => \"many\",\n};",
+              "let label = match n { 2 => \"two\", 1 => \"one\", _ => \"many\" };"
             ],
             "reject":[
-              { "input":"let label = match n { 1 => \"one\", 2 => \"two\" };",                "expect_msg":"missing `_ =>`" },
-              { "input":"match n { 1 => \"one\", 2 => \"two\", _ => \"many\" };",             "expect_msg":"missing `let`" },
-              { "input":"let label = match n { 1 => \"one\", 2 => \"two\", _ => \"many\" }",  "expect_msg":"missing `;`" }
+              { "input":"let label = match n { 1 => \"one\", 2 => \"two\" };", "expect_msg":"missing `_ =>`" },
+              { "input":"match n { 1 => \"one\", 2 => \"two\", _ => \"many\" };", "expect_msg":"missing `let`", "intentional":"the prompt asks to bind the result to label" },
+              { "input":"let label = match n { 1 => \"one\", 2 => \"two\", _ => \"many\" }", "expect_msg":"missing `;`" }
             ]
           } },
         { "id":"rs_intro_10",
@@ -2142,9 +2170,7 @@
             "required":["let","position","=","(3, 5)"],
             "forbidden":[],
             "structure":"let position = (3, 5);",
-            "alternatives":{
-              "position":["position: (i32, i32)"]
-            }
+            "alternatives":{}
           },
           "tags":[],
           "qa":{
@@ -2155,19 +2181,19 @@
               "let position = (3, 5,);"
             ],
             "reject":[
-              { "input":"let position = [3, 5];",  "expect_msg":"missing `(3, 5)`" },
-              { "input":"position = (3, 5);",      "expect_msg":"missing `let`" },
-              { "input":"let position = (3, 5)",   "expect_msg":"missing `;`" }
+              { "input":"let position = [3, 5];", "expect_msg":"missing `(3, 5)`", "intentional":"an array, not a tuple" },
+              { "input":"position = (3, 5);", "expect_msg":"missing `let`" },
+              { "input":"let position = (3, 5)", "expect_msg":"missing `;`" }
             ]
-          } }
+          } },
       ],
       amateur: [
         { "id":"rs_ama_01",
           "prompt":"Create an empty mutable Vec<i32> named scores using Vec::new(), then push 5 onto it.",
-          "hint":"`Vec::new()` makes an empty vector. The binding needs `mut` to push to it later. The type annotation `Vec<i32>` is required here because an empty `Vec::new()` gives the compiler no element to infer from.",
+          "hint":"`Vec::new()` makes an empty vector, and the binding needs `mut` so you can push to it. Rust infers the element type from the first `push`, so `let mut scores = Vec::new();` works; `: Vec<i32>` (or `Vec::<i32>::new()`) states it up front. Only with no push and no annotation would the compiler have nothing to infer from.",
           "assertion":{
             "type":"pattern",
-            "required":["let","scores","Vec<i32>","Vec::new()",".push(5)"],
+            "required":["let","scores","Vec::new()",".push(5)"],
             "forbidden":[],
             "structure":"let mut scores: Vec<i32> = Vec::new(); scores.push(5);",
             "alternatives":{}
@@ -2177,25 +2203,26 @@
             "accept":[
               "let mut scores: Vec<i32> = Vec::new(); scores.push(5);",
               "let mut scores: Vec<i32> = Vec::new();\nscores.push(5);",
-              "let mut scores:Vec<i32>=Vec::new();scores.push(5);"
+              "let mut scores:Vec<i32>=Vec::new();scores.push(5);",
+              "let mut scores = Vec::new(); scores.push(5);",
+              "let mut scores = Vec::<i32>::new(); scores.push(5);"
             ],
             "reject":[
-              { "input":"let scores: Vec<i32> = Vec::new(); scores.push(5);",  "expect_msg":"binding needs `mut`" },
-              { "input":"let mut scores: Vec<i32> = Vec::new();",              "expect_msg":"missing `.push(5)`" },
-              { "input":"let mut scores: Vec<i32>; scores.push(5);",           "expect_msg":"missing `Vec::new()`" }
+              { "input":"let scores: Vec<i32> = Vec::new(); scores.push(5);", "expect_msg":"binding needs `mut`" },
+              { "input":"let mut scores: Vec<i32> = Vec::new();", "expect_msg":"missing `.push(5)`", "intentional":"the prompt also asks to push 5" },
+              { "input":"let mut scores: Vec<i32>; scores.push(5);", "expect_msg":"missing `Vec::new()`" },
+              { "input":"let mut scores: Vec<f64> = Vec::new(); scores.push(5);", "expect_msg":"type of `scores` should be `Vec<i32>`" }
             ]
           } },
         { "id":"rs_ama_02",
           "prompt":"Create an owned String named greeting from the literal \"Hello\".",
-          "hint":"An owned `String` is heap-allocated and growable, distinct from `&str` (a borrowed string slice). Convert with `String::from(\"...\")`, `.to_string()`, or `.to_owned()` — all three are accepted.",
+          "hint":"An owned `String` is heap-allocated and growable, distinct from `&str` (a borrowed string slice). Convert with `String::from(\"...\")`, `.to_string()`, or `.to_owned()` — all accepted, with or without `: String`. `.into()` works too, but only with the `: String` annotation, because `into` needs to know its target type.",
           "assertion":{
             "type":"pattern",
-            "required":["let","greeting","String","\"Hello\""],
+            "required":["let","greeting","\"Hello\""],
             "forbidden":[],
             "structure":"let greeting: String = String::from(\"Hello\");",
-            "alternatives":{
-              "String::from(\"Hello\")":["\"Hello\".to_string()","\"Hello\".to_owned()"]
-            }
+            "alternatives":{"String::from(\"Hello\")": ["\"Hello\".to_string()", "\"Hello\".to_owned()"], "greeting: String = String::from(\"Hello\")": ["greeting: String = \"Hello\".into()"]}
           },
           "tags":[],
           "qa":{
@@ -2203,12 +2230,15 @@
               "let greeting: String = String::from(\"Hello\");",
               "let greeting: String = \"Hello\".to_string();",
               "let greeting: String = \"Hello\".to_owned();",
-              "let greeting:String=String::from(\"Hello\");"
+              "let greeting:String=String::from(\"Hello\");",
+              "let greeting = String::from(\"Hello\");",
+              "let greeting = \"Hello\".to_string();",
+              "let greeting: String = \"Hello\".into();"
             ],
             "reject":[
-              { "input":"let greeting: &str = \"Hello\";",                  "expect_msg":"missing `String`" },
-              { "input":"let greeting = String::from(\"Hello\");",          "expect_msg":"structure mismatch" },
-              { "input":"let greeting: String = String::from(\"Hello\")",   "expect_msg":"missing `;`" }
+              { "input":"let greeting: &str = \"Hello\";", "expect_msg":"structure mismatch", "intentional":"a &str is borrowed; the prompt asks for an owned String" },
+              { "input":"let greeting = \"Hello\".into();", "expect_msg":"structure mismatch" },
+              { "input":"let greeting: String = String::from(\"Hello\")", "expect_msg":"missing `;`" }
             ]
           } },
         { "id":"rs_ama_03",
@@ -2218,10 +2248,8 @@
             "type":"pattern",
             "required":["let","count","items.len()"],
             "forbidden":[],
-            "structure":"let count = items.len();",
-            "alternatives":{
-              "count":["count: usize"]
-            }
+            "structure":"let count: usize = items.len();",
+            "alternatives":{}
           },
           "tags":[],
           "qa":{
@@ -2231,9 +2259,10 @@
               "let count: usize = items.len();"
             ],
             "reject":[
-              { "input":"let count = items.length();",  "expect_msg":"missing `items.len()`" },
-              { "input":"let count = len(items);",      "expect_msg":"missing `items.len()`" },
-              { "input":"let count = items.len()",      "expect_msg":"missing `;`" }
+              { "input":"let count = items.length();", "expect_msg":"missing `items.len()`" },
+              { "input":"let count = len(items);", "expect_msg":"missing `items.len()`" },
+              { "input":"let count = items.len()", "expect_msg":"missing `;`" },
+              { "input":"let count: i32 = items.len();", "expect_msg":"type of `count` should be `usize`" }
             ]
           } },
         { "id":"rs_ama_04",
@@ -2244,9 +2273,7 @@
             "required":["let","maybe_first","=","Some(42)"],
             "forbidden":[],
             "structure":"let maybe_first = Some(42);",
-            "alternatives":{
-              "maybe_first":["maybe_first: Option<i32>"]
-            }
+            "alternatives":{}
           },
           "tags":["error-handling"],
           "qa":{
@@ -2256,8 +2283,8 @@
               "let maybe_first: Option<i32> = Some(42);"
             ],
             "reject":[
-              { "input":"let maybe_first = 42;",      "expect_msg":"missing `Some(42)`" },
-              { "input":"let maybe_first = None;",    "expect_msg":"missing `Some(42)`" },
+              { "input":"let maybe_first = 42;", "expect_msg":"missing `Some(42)`", "intentional":"the prompt asks for an Option" },
+              { "input":"let maybe_first = None;", "expect_msg":"missing `Some(42)`" },
               { "input":"let maybe_first = Some(42)", "expect_msg":"missing `;`" }
             ]
           } },
@@ -2276,12 +2303,14 @@
             "accept":[
               "if let Some(c) = confidence { println!(\"conf: {}\", c); }",
               "if let Some(c)=confidence{println!(\"conf: {}\",c);}",
-              "if let Some(c) = confidence {\n    println!(\"conf: {}\", c);\n}"
+              "if let Some(c) = confidence {\n    println!(\"conf: {}\", c);\n}",
+              "if let Some(c) = confidence { println!(\"conf: {c}\"); }",
+              "if let Some(c) = confidence { println!(\"conf: {}\", c) }"
             ],
             "reject":[
-              { "input":"if confidence { println!(\"conf: {}\", confidence); }",      "expect_msg":"missing `if let`" },
-              { "input":"if let c = confidence { println!(\"conf: {}\", c); }",        "expect_msg":"missing `Some(c)`" },
-              { "input":"if let Some(c) = confidence { println!(\"value: {}\", c); }", "expect_msg":"missing `\"conf: {}\"`" }
+              { "input":"if confidence { println!(\"conf: {}\", confidence); }", "expect_msg":"missing `if let`" },
+              { "input":"if let c = confidence { println!(\"conf: {}\", c); }", "expect_msg":"missing `Some(c)`" },
+              { "input":"if let Some(c) = confidence { println!(\"value: {}\", c); }", "expect_msg":"missing `\"conf: {}\"`", "intentional":"the prompt asks for the text \"conf: {}\"" }
             ]
           } },
         { "id":"rs_ama_06",
@@ -2292,9 +2321,7 @@
             "required":["let","label","match","kind","Some","\"some\"","None","\"none\""],
             "forbidden":[],
             "structure":"let label = match kind { Some(_) => \"some\", None => \"none\" };",
-            "alternatives":{
-              "Some(_)":["Some(x)","Some(value)","Some(_v)"]
-            }
+            "alternatives":{"Some(_)": ["Some(x)", "Some(v)", "Some(value)", "Some(_v)", "Some(_x)"]}
           },
           "tags":["error-handling"],
           "qa":{
@@ -2302,12 +2329,13 @@
               "let label = match kind { Some(_) => \"some\", None => \"none\" };",
               "let label=match kind{Some(_)=>\"some\",None=>\"none\"};",
               "let label = match kind { Some(x) => \"some\", None => \"none\" };",
-              "let label = match kind {\n    Some(_) => \"some\",\n    None => \"none\",\n};"
+              "let label = match kind {\n    Some(_) => \"some\",\n    None => \"none\",\n};",
+              "let label = match kind { None => \"none\", Some(_) => \"some\" };"
             ],
             "reject":[
-              { "input":"let label = match kind { Some(_) => \"some\" };",                   "expect_msg":"missing `None`" },
-              { "input":"let label = match kind { _ => \"some\" };",                         "expect_msg":"missing `Some`" },
-              { "input":"let label = match kind { Some(_) => \"some\", None => \"none\" }",  "expect_msg":"missing `;`" }
+              { "input":"let label = match kind { Some(_) => \"some\" };", "expect_msg":"missing `None`" },
+              { "input":"let label = match kind { _ => \"some\" };", "expect_msg":"missing `Some`", "intentional":"one catch-all arm cannot tell present from absent" },
+              { "input":"let label = match kind { Some(_) => \"some\", None => \"none\" }", "expect_msg":"missing `;`" }
             ]
           } },
         { "id":"rs_ama_07",
@@ -2318,21 +2346,20 @@
             "required":["fn","load","()","->","Result<i32, String>","Ok(42)"],
             "forbidden":[],
             "structure":"fn load() -> Result<i32, String> { Ok(42) }",
-            "alternatives":{
-              "Ok(42)":["return Ok(42);"]
-            }
+            "alternatives":{}
           },
           "tags":["error-handling"],
           "qa":{
             "accept":[
               "fn load() -> Result<i32, String> { Ok(42) }",
               "fn load()->Result<i32,String>{Ok(42)}",
-              "fn load() -> Result<i32, String> { return Ok(42); }"
+              "fn load() -> Result<i32, String> { return Ok(42); }",
+              "fn load() -> Result<i32, String> { return Ok(42) }"
             ],
             "reject":[
               { "input":"fn load() Result<i32, String> { Ok(42) }", "expect_msg":"missing `->`" },
-              { "input":"fn load() -> Result<i32, String> { 42 }",  "expect_msg":"missing `Ok(42)`" },
-              { "input":"fn load() -> Result<i32, ()> { Ok(42) }",  "expect_msg":"missing `Result<i32, String>`" }
+              { "input":"fn load() -> Result<i32, String> { 42 }", "expect_msg":"missing `Ok(42)`" },
+              { "input":"fn load() -> Result<i32, ()> { Ok(42) }", "expect_msg":"missing `Result<i32, String>`", "intentional":"the prompt asks for String as the error type" }
             ]
           } },
         { "id":"rs_ama_08",
@@ -2351,11 +2378,13 @@
               "let score = prediction.unwrap_or(0.0);",
               "let score=prediction.unwrap_or(0.0);",
               "let score = prediction.unwrap_or(0.0f64);",
-              "let score = prediction.unwrap_or(0.0_f64);"
+              "let score = prediction.unwrap_or(0.0_f64);",
+              "let score = prediction.unwrap_or(0.);",
+              "let score: f64 = prediction.unwrap_or(0.0);"
             ],
             "reject":[
-              { "input":"let score = prediction.unwrap();",      "expect_msg":"missing `prediction.unwrap_or`" },
-              { "input":"let score = prediction.unwrap_or(0);",  "expect_msg":"structure mismatch" },
+              { "input":"let score = prediction.unwrap();", "expect_msg":"missing `prediction.unwrap_or`", "intentional":"panics on None; the prompt asks for a 0.0 default" },
+              { "input":"let score = prediction.unwrap_or(0);", "expect_msg":"structure mismatch" },
               { "input":"let score = prediction.unwrap_or(0.0)", "expect_msg":"missing `;`" }
             ]
           } },
@@ -2367,9 +2396,7 @@
             "required":["let","first_logit","logits.first()"],
             "forbidden":[],
             "structure":"let first_logit = logits.first();",
-            "alternatives":{
-              "first_logit":["first_logit: Option<&f64>"]
-            }
+            "alternatives":{}
           },
           "tags":["error-handling"],
           "qa":{
@@ -2379,8 +2406,8 @@
               "let first_logit: Option<&f64> = logits.first();"
             ],
             "reject":[
-              { "input":"let first_logit = logits[0];",     "expect_msg":"missing `logits.first()`" },
-              { "input":"let first_logit = logits.get(0);", "expect_msg":"missing `logits.first()`" },
+              { "input":"let first_logit = logits[0];", "expect_msg":"missing `logits.first()`", "intentional":"gives an f64 (and panics when empty), not the Option from .first()" },
+              { "input":"let first_logit = logits.get(0);", "expect_msg":"missing `logits.first()`", "intentional":"same result, but the prompt asks for .first()" },
               { "input":"let first_logit = logits.first()", "expect_msg":"missing `;`" }
             ]
           } },
@@ -2392,9 +2419,7 @@
             "required":["let","status","match","prediction","Some","\"predicted\"","None","\"unknown\""],
             "forbidden":[],
             "structure":"let status = match prediction { Some(_) => \"predicted\", None => \"unknown\" };",
-            "alternatives":{
-              "Some(_)":["Some(x)","Some(value)","Some(_v)"]
-            }
+            "alternatives":{"Some(_)": ["Some(x)", "Some(v)", "Some(value)", "Some(_v)", "Some(_x)", "Some(p)"]}
           },
           "tags":["error-handling"],
           "qa":{
@@ -2402,36 +2427,38 @@
               "let status = match prediction { Some(_) => \"predicted\", None => \"unknown\" };",
               "let status=match prediction{Some(_)=>\"predicted\",None=>\"unknown\"};",
               "let status = match prediction { Some(x) => \"predicted\", None => \"unknown\" };",
-              "let status = match prediction {\n    Some(_) => \"predicted\",\n    None => \"unknown\",\n};"
+              "let status = match prediction {\n    Some(_) => \"predicted\",\n    None => \"unknown\",\n};",
+              "let status = match prediction { None => \"unknown\", Some(_) => \"predicted\" };"
             ],
             "reject":[
-              { "input":"let status = match prediction { Some(_) => \"predicted\" };",                          "expect_msg":"missing `None`" },
-              { "input":"let status = match prediction { _ => \"predicted\" };",                                "expect_msg":"missing `Some`" },
-              { "input":"let status = match prediction { Some(_) => \"predicted\", None => \"unknown\" }",      "expect_msg":"missing `;`" }
+              { "input":"let status = match prediction { Some(_) => \"predicted\" };", "expect_msg":"missing `None`" },
+              { "input":"let status = match prediction { _ => \"predicted\" };", "expect_msg":"missing `Some`", "intentional":"one catch-all arm cannot tell present from absent" },
+              { "input":"let status = match prediction { Some(_) => \"predicted\", None => \"unknown\" }", "expect_msg":"missing `;`" }
             ]
-          } }
+          } },
       ],
       intermediate: [
         { "id":"rs_int_01",
           "prompt":"Define a function named count that takes a borrowed reference to a Vec<i32> named items and returns its length as usize.",
-          "hint":"`&T` is a shared (immutable) borrow. Passing `&Vec<i32>` lets the function read the vector without taking ownership — the caller keeps it.",
+          "hint":"`&T` is a shared (immutable) borrow. Passing `&Vec<i32>` lets the function read the vector without taking ownership — the caller keeps it. Idiomatic Rust often takes a slice, `items: &[i32]`, which accepts a `&Vec<i32>` and arrays too; both are accepted.",
           "assertion":{
             "type":"pattern",
             "required":["fn","count","items: &Vec<i32>","->","usize","items.len()"],
             "forbidden":[],
             "structure":"fn count(items: &Vec<i32>) -> usize { items.len() }",
-            "alternatives":{}
+            "alternatives":{"&Vec<i32>": ["&[i32]"]}
           },
           "tags":["borrowing"],
           "qa":{
             "accept":[
               "fn count(items: &Vec<i32>) -> usize { items.len() }",
               "fn count(items:&Vec<i32>)->usize{items.len()}",
-              "fn count(items: &Vec<i32>) -> usize {\n    items.len()\n}"
+              "fn count(items: &Vec<i32>) -> usize {\n    items.len()\n}",
+              "fn count(items: &[i32]) -> usize { items.len() }"
             ],
             "reject":[
-              { "input":"fn count(items: Vec<i32>) -> usize { items.len() }",     "expect_msg":"missing `items: &Vec<i32>`" },
-              { "input":"fn count(items: &Vec<i32>) -> i32 { items.len() }",      "expect_msg":"missing `usize`" },
+              { "input":"fn count(items: Vec<i32>) -> usize { items.len() }", "expect_msg":"missing `items: &Vec<i32>`", "intentional":"takes ownership; the prompt asks for a borrow" },
+              { "input":"fn count(items: &Vec<i32>) -> i32 { items.len() }", "expect_msg":"missing `usize`" },
               { "input":"fn count(items: &Vec<i32>) -> usize { items.length() }", "expect_msg":"missing `items.len()`" }
             ]
           } },
@@ -2450,37 +2477,37 @@
             "accept":[
               "fn add_five(items: &mut Vec<i32>) { items.push(5); }",
               "fn add_five(items:&mut Vec<i32>){items.push(5);}",
-              "fn add_five(items: &mut Vec<i32>) {\n    items.push(5);\n}"
+              "fn add_five(items: &mut Vec<i32>) {\n    items.push(5);\n}",
+              "fn add_five(items: &mut Vec<i32>) { items.push(5) }"
             ],
             "reject":[
-              { "input":"fn add_five(items: &Vec<i32>) { items.push(5); }",   "expect_msg":"missing `items: &mut Vec<i32>`" },
-              { "input":"fn add_five(items: &mut Vec<i32>) { items.push(); }","expect_msg":"missing `items.push(5)`" },
-              { "input":"fn add_five(items: Vec<i32>) { items.push(5); }",    "expect_msg":"missing `items: &mut Vec<i32>`" }
+              { "input":"fn add_five(items: &Vec<i32>) { items.push(5); }", "expect_msg":"missing `items: &mut Vec<i32>`" },
+              { "input":"fn add_five(items: &mut Vec<i32>) { items.push(); }", "expect_msg":"missing `items.push(5)`" },
+              { "input":"fn add_five(items: Vec<i32>) { items.push(5); }", "expect_msg":"missing `items: &mut Vec<i32>`" }
             ]
           } },
         { "id":"rs_int_03",
           "prompt":"Bind a variable total of type i32 to the sum of all elements in xs (a Vec<i32>) using .iter() and .sum().",
-          "hint":"`.iter()` produces an iterator over `&i32` references. `.sum()` consumes the iterator and returns the total. The explicit type annotation `: i32` tells `.sum()` what type to produce — without it, the compiler can't infer.",
+          "hint":"`.iter()` produces an iterator over `&i32` references. `.sum()` consumes the iterator and returns the total. `.sum()` can produce several types, so it needs to be told which: the annotation `: i32` does that, and so does the turbofish `.sum::<i32>()`.",
           "assertion":{
             "type":"pattern",
             "required":["let","total","i32","xs.iter()",".sum"],
             "forbidden":[],
             "structure":"let total: i32 = xs.iter().sum();",
-            "alternatives":{
-              ".sum()":[".sum::<i32>()"]
-            }
+            "alternatives":{}
           },
           "tags":["iterators"],
           "qa":{
             "accept":[
               "let total: i32 = xs.iter().sum();",
               "let total:i32=xs.iter().sum();",
-              "let total: i32 = xs.iter().sum::<i32>();"
+              "let total: i32 = xs.iter().sum::<i32>();",
+              "let total = xs.iter().sum::<i32>();"
             ],
             "reject":[
-              { "input":"let total: i32 = xs.iter().product();", "expect_msg":"missing `.sum`" },
-              { "input":"let total: i32 = xs.sum();",            "expect_msg":"missing `xs.iter()`" },
-              { "input":"let total = xs.iter().sum();",          "expect_msg":"missing `i32`" }
+              { "input":"let total: i32 = xs.iter().product();", "expect_msg":"missing `.sum`", "intentional":"multiplies instead of summing" },
+              { "input":"let total: i32 = xs.sum();", "expect_msg":"missing `xs.iter()`" },
+              { "input":"let total = xs.iter().sum();", "expect_msg":"missing `i32`" }
             ]
           } },
         { "id":"rs_int_04",
@@ -2488,12 +2515,10 @@
           "hint":"`.iter().map(...)` builds a new iterator that yields transformed values lazily. `.collect()` consumes the iterator into a destination collection — the binding's type annotation tells it which.",
           "assertion":{
             "type":"pattern",
-            "required":["let","doubled","Vec<i32>","xs.iter()",".map","* 2",".collect"],
+            "required":["let","doubled","xs.iter()",".map","* 2",".collect"],
             "forbidden":[],
             "structure":"let doubled: Vec<i32> = xs.iter().map(|x| x * 2).collect();",
-            "alternatives":{
-              "|x| x * 2":["|&x| x * 2","|x| *x * 2"]
-            }
+            "alternatives":{"|x| x * 2": ["|&x| x * 2", "|x| *x * 2"]}
           },
           "tags":["closures","iterators"],
           "qa":{
@@ -2501,50 +2526,54 @@
               "let doubled: Vec<i32> = xs.iter().map(|x| x * 2).collect();",
               "let doubled:Vec<i32>=xs.iter().map(|x|x*2).collect();",
               "let doubled: Vec<i32> = xs.iter().map(|&x| x * 2).collect();",
-              "let doubled: Vec<i32> = xs.iter().map(|x| *x * 2).collect();"
+              "let doubled: Vec<i32> = xs.iter().map(|x| *x * 2).collect();",
+              "let doubled: Vec<i32> = xs.iter().map(|x| 2 * x).collect();",
+              "let doubled = xs.iter().map(|x| x * 2).collect::<Vec<i32>>();",
+              "let doubled: Vec<_> = xs.iter().map(|x| x * 2).collect();",
+              "let doubled: Vec<i32> = xs.iter().map(|n| n * 2).collect();"
             ],
             "reject":[
-              { "input":"let doubled: Vec<i32> = xs.iter().map(|x| x + 2).collect();", "expect_msg":"missing `* 2`" },
-              { "input":"let doubled: Vec<i32> = xs.iter().map(|n| n * 2).collect();", "expect_msg":"structure mismatch" },
-              { "input":"let doubled: Vec<i32> = xs.map(|x| x * 2).collect();",        "expect_msg":"missing `xs.iter()`" }
+              { "input":"let doubled: Vec<i32> = xs.iter().map(|x| x + 2).collect();", "expect_msg":"missing `* 2`", "intentional":"adds 2 instead of doubling" },
+              { "input":"let doubled = xs.iter().map(|x| x * 2).collect();", "expect_msg":"needs its type" },
+              { "input":"let doubled: Vec<i32> = xs.map(|x| x * 2).collect();", "expect_msg":"missing `xs.iter()`" }
             ]
           } },
         { "id":"rs_int_05",
           "prompt":"Given weights: &Vec<f64> (a model's weight vector), bind a variable positive to the count of weights greater than 0.0. Use .iter(), .filter() with a closure, and .count().",
-          "hint":"`.iter()` yields `&f64` references. In the filter closure, either pattern-deconstruct via `|&w|` (so `w` is f64) or accept the reference and dereference manually with `|w| *w` — both are accepted.",
+          "hint":"`.iter()` yields `&f64`, and `.filter` hands its closure a reference to each item, so the closure sees `&&f64`. Pattern-match both layers away with `|&&w| w > 0.0`, or dereference: `|&w| *w > 0.0` or `|w| **w > 0.0`. All three are accepted. `|&w| w > 0.0` does not compile: `w` is still a `&f64`.",
           "assertion":{
             "type":"pattern",
             "required":["let","positive","weights.iter()",".filter","> 0.0",".count()"],
             "forbidden":[],
-            "structure":"let positive = weights.iter().filter(|&w| w > 0.0).count();",
-            "alternatives":RUST_ALTERNATIVES_LIBRARY.CLOSURE_DEREF_VARIANTS
+            "structure":"let positive = weights.iter().filter(|&&w| w > 0.0).count();",
+            "alternatives":RUST_ALTERNATIVES_LIBRARY.FILTER_DEREF_VARIANTS
           },
           "tags":["closures","iterators"],
           "qa":{
             "accept":[
-              "let positive = weights.iter().filter(|&w| w > 0.0).count();",
-              "let positive=weights.iter().filter(|&w|w>0.0).count();",
-              "let positive = weights.iter().filter(|w| *w > 0.0).count();",
-              "let positive = weights.iter().filter(|&&w| w > 0.0).count();"
+              "let positive = weights.iter().filter(|&&w| w > 0.0).count();",
+              "let positive=weights.iter().filter(|&&w|w>0.0).count();",
+              "let positive = weights.iter().filter(|w| **w > 0.0).count();",
+              "let positive = weights.iter().filter(|&w| *w > 0.0).count();",
+              "let positive: usize = weights.iter().filter(|&&x| x > 0.0).count();"
             ],
             "reject":[
               { "input":"let positive = weights.iter().filter(|w| w > 0.0).count();", "expect_msg":"wrong borrow syntax" },
-              { "input":"let positive = weights.iter().filter(|&w| w > 0).count();",  "expect_msg":"missing `> 0.0`" },
-              { "input":"let positive = weights.iter().filter(|&w| w > 0.0)",         "expect_msg":"missing `.count()`" }
+              { "input":"let positive = weights.iter().filter(|&w| w > 0.0).count();", "expect_msg":"wrong borrow syntax" },
+              { "input":"let positive = weights.iter().filter(|w| *w > 0.0).count();", "expect_msg":"wrong borrow syntax" },
+              { "input":"let positive = weights.iter().filter(|&&w| w > 0).count();", "expect_msg":"missing `> 0.0`" },
+              { "input":"let positive = weights.iter().filter(|&&w| w > 0.0)", "expect_msg":"missing `.count()`" }
             ]
           } },
         { "id":"rs_int_06",
           "prompt":"Given xs: &Vec<f64>, bind a variable ss of type f64 to the sum of squares of xs: each element multiplied by itself, all summed. Use .iter(), .map(), and .sum().",
-          "hint":"Map each element to its square via a closure (`|&x| x * x` pattern-deconstructs the `&f64` and squares the value), then sum the resulting iterator. The annotation `: f64` is required so `.sum()` knows what type to produce.",
+          "hint":"`.map` hands its closure a `&f64`. `|&x| x * x` pattern-matches the reference away; `|x| x * x` works too, because `&f64 * &f64` is implemented. (`|&&x|` is the `filter` shape and does not compile here.) The annotation `: f64`, or `.sum::<f64>()`, tells `.sum()` what to produce.",
           "assertion":{
             "type":"pattern",
             "required":["let","ss: f64","xs.iter()",".map",".sum"],
             "forbidden":[],
             "structure":"let ss: f64 = xs.iter().map(|&x| x * x).sum();",
-            "alternatives":{
-              "|&x| x * x":["|x| *x * *x","|&&x| x * x"],
-              ".sum()":[".sum::<f64>()"]
-            }
+            "alternatives":{"|&x| x * x": ["|x| x * x", "|x| *x * *x", "|x| x.powi(2)", "|&x| x.powi(2)"]}
           },
           "tags":["closures","iterators"],
           "qa":{
@@ -2552,26 +2581,27 @@
               "let ss: f64 = xs.iter().map(|&x| x * x).sum();",
               "let ss:f64=xs.iter().map(|&x|x*x).sum();",
               "let ss: f64 = xs.iter().map(|x| *x * *x).sum();",
-              "let ss: f64 = xs.iter().map(|&&x| x * x).sum();",
-              "let ss: f64 = xs.iter().map(|&x| x * x).sum::<f64>();"
+              "let ss: f64 = xs.iter().map(|x| x * x).sum();",
+              "let ss: f64 = xs.iter().map(|&x| x * x).sum::<f64>();",
+              "let ss = xs.iter().map(|x| x * x).sum::<f64>();",
+              "let ss: f64 = xs.iter().map(|x| x.powi(2)).sum();"
             ],
             "reject":[
-              { "input":"let ss: f64 = xs.iter().map(|&x| x + x).sum();",   "expect_msg":"structure mismatch" },
-              { "input":"let ss = xs.iter().map(|&x| x * x).sum::<f64>();", "expect_msg":"missing `ss: f64`" },
-              { "input":"let ss: f64 = xs.iter().sum();",                   "expect_msg":"missing `.map`" }
+              { "input":"let ss: f64 = xs.iter().map(|&x| x + x).sum();", "expect_msg":"structure mismatch", "intentional":"x + x doubles; the prompt asks for x * x" },
+              { "input":"let ss: f64 = xs.iter().map(|&&x| x * x).sum();", "expect_msg":"wrong borrow syntax" },
+              { "input":"let ss = xs.iter().map(|&x| x * x).sum();", "expect_msg":"missing `ss: f64`" },
+              { "input":"let ss: f64 = xs.iter().sum();", "expect_msg":"missing `.map`", "intentional":"sums the values, not their squares" }
             ]
           } },
         { "id":"rs_int_07",
           "prompt":"Given xs: &Vec<f64>, bind a variable total of type f64 to the sum of xs using .iter() and .fold() with an initial accumulator of 0.0.",
-          "hint":"`.fold(init, |acc, &x| ...)` threads an accumulator through the iterator: each step receives the running `acc` and the next element. With `&x` in the closure, the iterator's `&f64` reference is pattern-deconstructed so `x` is a plain `f64`.",
+          "hint":"`.fold(init, |acc, &x| ...)` threads an accumulator through the iterator: each step receives the running `acc` and the next element. `.fold` hands the closure a `&f64`; `&x` pattern-matches it into a plain `f64`. `|acc, x| acc + x` also works (`f64 + &f64` is implemented); `|acc, &&x|` does not compile.",
           "assertion":{
             "type":"pattern",
-            "required":["let","total: f64","xs.iter()",".fold(0.0","acc +"],
+            "required":["let","total: f64","xs.iter()",".fold(0.0"],
             "forbidden":[],
             "structure":"let total: f64 = xs.iter().fold(0.0, |acc, &x| acc + x);",
-            "alternatives":{
-              "|acc, &x| acc + x":["|acc, x| acc + *x","|acc, &&x| acc + x"]
-            }
+            "alternatives":{"|acc, &x| acc + x": ["|acc, x| acc + x", "|acc, x| acc + *x"]}
           },
           "tags":["closures","iterators"],
           "qa":{
@@ -2579,17 +2609,19 @@
               "let total: f64 = xs.iter().fold(0.0, |acc, &x| acc + x);",
               "let total:f64=xs.iter().fold(0.0,|acc,&x|acc+x);",
               "let total: f64 = xs.iter().fold(0.0, |acc, x| acc + *x);",
-              "let total: f64 = xs.iter().fold(0.0, |acc, &&x| acc + x);"
+              "let total: f64 = xs.iter().fold(0.0, |acc, x| acc + x);",
+              "let total: f64 = xs.iter().fold(0.0, |sum, &x| sum + x);"
             ],
             "reject":[
-              { "input":"let total: f64 = xs.iter().fold(1.0, |acc, &x| acc + x);", "expect_msg":"missing `.fold(0.0`" },
-              { "input":"let total: f64 = xs.iter().fold(0.0, |acc, &x| acc * x);", "expect_msg":"missing `acc +`" },
-              { "input":"let total = xs.iter().fold(0.0, |acc, &x| acc + x);",      "expect_msg":"missing `total: f64`" }
+              { "input":"let total: f64 = xs.iter().fold(1.0, |acc, &x| acc + x);", "expect_msg":"missing `.fold(0.0`", "intentional":"the prompt asks for an initial accumulator of 0.0" },
+              { "input":"let total: f64 = xs.iter().fold(0.0, |acc, &x| acc * x);", "expect_msg":"structure mismatch", "intentional":"multiplies instead of adding" },
+              { "input":"let total: f64 = xs.iter().fold(0.0, |acc, &&x| acc + x);", "expect_msg":"wrong borrow syntax" },
+              { "input":"let total = xs.iter().fold(0.0, |acc, &x| acc + x);", "expect_msg":"missing `total: f64`", "intentional":"it infers f64, but the prompt asks you to write the type" }
             ]
           } },
         { "id":"rs_int_08",
           "prompt":"Bind weights to a Vec<f64> containing 0.1, 0.2, 0.3. Then bind print_weights to a `move` closure that prints weights with the {:?} debug format. Then call the closure with print_weights().",
-          "hint":"Without `move`, a closure *borrows* its captures and is bound by their lifetimes. With `move`, the closure *owns* its captures and can outlive the surrounding scope. For non-Copy types like `Vec<T>` and `String` the distinction is real; for Copy types like `f64` or `i32`, `move` makes no observable difference.",
+          "hint":"Without `move`, a closure *borrows* its captures; with `move`, it *owns* them. That matters when the closure must outlive the scope that created it (returned from a function, sent to a thread). Here the closure is called right away, so it would also work without `move` — the prompt asks for `move` to practice the syntax. For Copy types like `f64` or `i32`, `move` copies.",
           "assertion":{
             "type":"pattern",
             "required":["let weights","vec![0.1, 0.2, 0.3]","let print_weights","move ||","println!","\"{:?}\"","weights","print_weights()"],
@@ -2602,51 +2634,51 @@
             "accept":[
               "let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!(\"{:?}\", weights); print_weights();",
               "let weights=vec![0.1,0.2,0.3];let print_weights=move||println!(\"{:?}\",weights);print_weights();",
-              "let weights = vec![0.1, 0.2, 0.3];\nlet print_weights = move || println!(\"{:?}\", weights);\nprint_weights();"
+              "let weights = vec![0.1, 0.2, 0.3];\nlet print_weights = move || println!(\"{:?}\", weights);\nprint_weights();",
+              "let weights = vec![0.1, 0.2, 0.3];\nlet print_weights = move || println!(\"{weights:?}\");\nprint_weights();",
+              "let weights = vec![0.1, 0.2, 0.3];\nlet print_weights = move || { println!(\"{:?}\", weights); };\nprint_weights();"
             ],
             "reject":[
-              { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = || println!(\"{:?}\", weights); print_weights();",   "expect_msg":"missing `move ||`" },
-              { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!(\"{}\", weights); print_weights();","expect_msg":"missing `\"{:?}\"`" },
-              { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!(\"{:?}\", weights);",               "expect_msg":"missing `print_weights()`" }
+              { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = || println!(\"{:?}\", weights); print_weights();", "expect_msg":"missing `move ||`", "intentional":"works here, but the prompt asks for a move closure" },
+              { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!(\"{}\", weights); print_weights();", "expect_msg":"missing `\"{:?}\"`" },
+              { "input":"let weights = vec![0.1, 0.2, 0.3]; let print_weights = move || println!(\"{:?}\", weights);", "expect_msg":"missing `print_weights()`", "intentional":"the closure is never called" }
             ]
           } },
         { "id":"rs_int_09",
           "prompt":"Given scores: &Vec<f64>, bind a variable high to the count of scores greater than 0.5. Use .iter(), .filter() with a closure, and .count().",
-          "hint":"Same shape as rs_int_05's closure-deref filter, applied to scores instead of weights. The deref variants `|s| *s` and `|&&s| s` are equally accepted; the canonical form `|&s| s` pattern-deconstructs the `&f64` reference into a plain `f64`.",
+          "hint":"Same shape as rs_int_05: `.filter` on `.iter()` hands the closure `&&f64`. `|&&s| s > 0.5`, `|&s| *s > 0.5` and `|s| **s > 0.5` are all accepted.",
           "assertion":{
             "type":"pattern",
             "required":["let","high","scores.iter()",".filter","> 0.5",".count()"],
             "forbidden":[],
-            "structure":"let high = scores.iter().filter(|&s| s > 0.5).count();",
-            "alternatives":{
-              "|&s| s > 0.5":["|s| *s > 0.5","|&&s| s > 0.5"]
-            }
+            "structure":"let high = scores.iter().filter(|&&s| s > 0.5).count();",
+            "alternatives":RUST_ALTERNATIVES_LIBRARY.FILTER_DEREF_VARIANTS
           },
           "tags":["closures","iterators"],
           "qa":{
             "accept":[
-              "let high = scores.iter().filter(|&s| s > 0.5).count();",
-              "let high=scores.iter().filter(|&s|s>0.5).count();",
-              "let high = scores.iter().filter(|s| *s > 0.5).count();",
-              "let high = scores.iter().filter(|&&s| s > 0.5).count();"
+              "let high = scores.iter().filter(|&&s| s > 0.5).count();",
+              "let high=scores.iter().filter(|&&s|s>0.5).count();",
+              "let high = scores.iter().filter(|s| **s > 0.5).count();",
+              "let high = scores.iter().filter(|&s| *s > 0.5).count();",
+              "let high = scores.iter().filter(|&&x| x > 0.5).count();"
             ],
             "reject":[
-              { "input":"let high = scores.iter().filter(|&s| s > 0.6).count();", "expect_msg":"missing `> 0.5`" },
-              { "input":"let high = scores.iter().filter(|&s| s < 0.5).count();", "expect_msg":"missing `> 0.5`" },
-              { "input":"let high = scores.iter().count();",                       "expect_msg":"missing `.filter`" }
+              { "input":"let high = scores.iter().filter(|&&s| s > 0.6).count();", "expect_msg":"missing `> 0.5`", "intentional":"wrong threshold" },
+              { "input":"let high = scores.iter().filter(|&&s| s < 0.5).count();", "expect_msg":"missing `> 0.5`", "intentional":"wrong comparison" },
+              { "input":"let high = scores.iter().filter(|&s| s > 0.5).count();", "expect_msg":"wrong borrow syntax" },
+              { "input":"let high = scores.iter().count();", "expect_msg":"missing `.filter`", "intentional":"counts every score" }
             ]
           } },
         { "id":"rs_int_10",
           "prompt":"Given logits: &Vec<f64> and scale: f64 (a scaling factor in the enclosing scope), bind a variable scaled to a new Vec<f64> where each element is the corresponding logit multiplied by scale. Use .iter(), .map() with a closure that uses scale, and .collect().",
-          "hint":"The closure captures `scale` from the enclosing scope automatically — a regular borrow capture works here because `scale` outlives the closure and `f64` is Copy anyway, so `move` is unnecessary. In Experienced tier you'll see how to write a generic version of this scaling that works for any numeric type via trait bounds like `<T: Mul<Output = T>>`.",
+          "hint":"The closure captures `scale` from the enclosing scope automatically — a regular borrow capture works here because `scale` outlives the closure and `f64` is Copy anyway, so `move` is unnecessary. `|&x| x * scale` and `|x| x * scale` both compile (`&f64 * f64` is implemented). In Experienced tier you'll see how to write a generic version via trait bounds like `<T: Mul<Output = T>>`.",
           "assertion":{
             "type":"pattern",
             "required":["let","scaled: Vec<f64>","logits.iter()",".map","* scale",".collect"],
             "forbidden":[],
             "structure":"let scaled: Vec<f64> = logits.iter().map(|&x| x * scale).collect();",
-            "alternatives":{
-              "|&x| x * scale":["|x| *x * scale","|&&x| x * scale"]
-            }
+            "alternatives":RUST_ALTERNATIVES_LIBRARY.MAP_DEREF_VARIANTS
           },
           "tags":["closures","iterators"],
           "qa":{
@@ -2654,14 +2686,17 @@
               "let scaled: Vec<f64> = logits.iter().map(|&x| x * scale).collect();",
               "let scaled:Vec<f64>=logits.iter().map(|&x|x*scale).collect();",
               "let scaled: Vec<f64> = logits.iter().map(|x| *x * scale).collect();",
-              "let scaled: Vec<f64> = logits.iter().map(|&&x| x * scale).collect();"
+              "let scaled: Vec<f64> = logits.iter().map(|x| x * scale).collect();",
+              "let scaled: Vec<f64> = logits.iter().map(|x| scale * x).collect();",
+              "let scaled = logits.iter().map(|&x| x * scale).collect::<Vec<f64>>();"
             ],
             "reject":[
-              { "input":"let scaled: Vec<f64> = logits.iter().map(|&x| x * 2.0).collect();", "expect_msg":"missing `* scale`" },
-              { "input":"let scaled: Vec<f64> = logits.iter().map(|&x| x / scale).collect();","expect_msg":"missing `* scale`" },
-              { "input":"let scaled: Vec<f64> = logits.iter().map(|&x| x * scale);",         "expect_msg":"missing `.collect`" }
+              { "input":"let scaled: Vec<f64> = logits.iter().map(|&x| x * 2.0).collect();", "expect_msg":"missing `* scale`", "intentional":"ignores scale" },
+              { "input":"let scaled: Vec<f64> = logits.iter().map(|&x| x / scale).collect();", "expect_msg":"missing `* scale`", "intentional":"divides instead of multiplying" },
+              { "input":"let scaled: Vec<f64> = logits.iter().map(|&&x| x * scale).collect();", "expect_msg":"wrong borrow syntax" },
+              { "input":"let scaled: Vec<f64> = logits.iter().map(|&x| x * scale);", "expect_msg":"missing `.collect`" }
             ]
-          } }
+          } },
       ],
       experienced: [
         { "id":"rs_exp_01",
@@ -2679,12 +2714,13 @@
             "accept":[
               "trait Greeter { fn greet(&self) -> String; }",
               "trait Greeter{fn greet(&self)->String;}",
-              "trait Greeter { fn greet(&self) -> String ; }"
+              "trait Greeter { fn greet(&self) -> String ; }",
+              "pub trait Greeter { fn greet(&self) -> String; }"
             ],
             "reject":[
-              { "input":"trait Greeter { fn greet(self) -> String; }", "expect_msg":"missing `&self`" },
-              { "input":"Greeter { fn greet(&self) -> String; }",      "expect_msg":"missing `trait`" },
-              { "input":"trait Greeter { greet(&self) -> String; }",   "expect_msg":"missing `fn`" }
+              { "input":"trait Greeter { fn greet(self) -> String; }", "expect_msg":"missing `&self`", "intentional":"takes self by value; the prompt asks for &self" },
+              { "input":"Greeter { fn greet(&self) -> String; }", "expect_msg":"missing `trait`" },
+              { "input":"trait Greeter { greet(&self) -> String; }", "expect_msg":"missing `fn`" }
             ]
           } },
         { "id":"rs_exp_02",
@@ -2695,90 +2731,98 @@
             "required":["impl","Greeter","Person","fn","greet","&self","->","String"],
             "forbidden":[],
             "structure":"impl Greeter for Person { fn greet(&self) -> String { String::from(\"hi\") } }",
-            "alternatives":{
-              "String::from(\"hi\")":["\"hi\".to_string()","\"hi\".to_owned()"]
-            }
+            "alternatives":{"String::from(\"hi\")": ["\"hi\".to_string()", "\"hi\".to_owned()", "\"hi\".into()"]}
           },
           "tags":["traits"],
           "qa":{
             "accept":[
               "impl Greeter for Person { fn greet(&self) -> String { String::from(\"hi\") } }",
               "impl Greeter for Person { fn greet(&self) -> String { \"hi\".to_string() } }",
-              "impl Greeter for Person{fn greet(&self)->String{\"hi\".to_owned()}}"
+              "impl Greeter for Person{fn greet(&self)->String{\"hi\".to_owned()}}",
+              "impl Greeter for Person { fn greet(&self) -> String { \"hi\".into() } }"
             ],
             "reject":[
               { "input":"impl Greeter Person { fn greet(&self) -> String { String::from(\"hi\") } }", "expect_msg":"missing `for <Type>` in impl block" },
-              { "input":"impl for Person { fn greet(&self) -> String { String::from(\"hi\") } }",    "expect_msg":"missing `Greeter`" },
-              { "input":"impl Greeter for Person { fn greet(&self) -> String { \"hi\" } }",          "expect_msg":"structure mismatch" }
+              { "input":"impl for Person { fn greet(&self) -> String { String::from(\"hi\") } }", "expect_msg":"missing `Greeter`" },
+              { "input":"impl Greeter for Person { fn greet(&self) -> String { \"hi\" } }", "expect_msg":"structure mismatch" }
             ]
           } },
         { "id":"rs_exp_03",
-          "prompt":"Define a generic function identity that takes T and returns T.",
+          "prompt":"Define a generic function identity that takes one parameter of type T (name it as you like) and returns it, also as T.",
           "hint":"Type parameters go in angle brackets after the function name. The body just returns its argument.",
           "assertion":{
             "type":"pattern",
             "required":["fn","identity","<T>","->","T"],
             "forbidden":[],
             "structure":"fn identity<T>(x: T) -> T { x }",
-            "alternatives":{}
+            "alternatives":{},
+            "free_names":["x"]
           },
           "tags":["generics"],
           "qa":{
             "accept":[
               "fn identity<T>(x: T) -> T { x }",
               "fn identity<T>(x:T)->T{x}",
-              "fn identity<T> (x: T) -> T { x }"
+              "fn identity<T> (x: T) -> T { x }",
+              "fn identity<T>(value: T) -> T { value }"
             ],
             "reject":[
-              { "input":"fn identity(x: T) -> T { x }",     "expect_msg":"missing `<T>`" },
-              { "input":"identity<T>(x: T) -> T { x }",     "expect_msg":"missing `fn`" },
+              { "input":"fn identity(x: T) -> T { x }", "expect_msg":"missing `<T>`" },
+              { "input":"identity<T>(x: T) -> T { x }", "expect_msg":"missing `fn`" },
               { "input":"fn identity<T>(x: T) -> T { x };", "expect_msg":"structure mismatch" }
             ]
           } },
         { "id":"rs_exp_04",
-          "prompt":"Define a struct Doc that holds a reference to a string slice with lifetime 'a.",
+          "prompt":"Define a struct Doc with a lifetime parameter 'a and one field (name it as you like) holding a string slice with that lifetime.",
           "hint":"Structs holding references must declare a lifetime parameter. The convention is `'a`.",
           "assertion":{
             "type":"pattern",
             "required":["struct","Doc","<'a>","&'a str"],
             "forbidden":[],
             "structure":"struct Doc<'a> { text: &'a str }",
-            "alternatives":{}
+            "alternatives":{},
+            "free_names":["text"]
           },
           "tags":["lifetimes"],
           "qa":{
             "accept":[
               "struct Doc<'a> { text: &'a str }",
               "struct Doc<'a>{text:&'a str}",
-              "struct Doc<'a> { text: &'a str, }"
+              "struct Doc<'a> { text: &'a str }",
+              "struct Doc<'a> { content: &'a str }",
+              "pub struct Doc<'a> { pub text: &'a str }"
             ],
             "reject":[
-              { "input":"struct Doc { text: &'a str }",        "expect_msg":"missing `<'a>`" },
-              { "input":"struct Doc<'a> { text: &str }",       "expect_msg":"missing `&'a str`" },
-              { "input":"struct Doc<'a> { text: &'a String }", "expect_msg":"missing `&'a str`" }
+              { "input":"struct Doc { text: &'a str }", "expect_msg":"missing `<'a>`" },
+              { "input":"struct Doc<'a> { text: &str }", "expect_msg":"missing `&'a str`" },
+              { "input":"struct Doc<'a> { text: &'a String }", "expect_msg":"missing `&'a str`", "intentional":"a reference to a String, not a string slice (&'a str)" }
             ]
           } },
         { "id":"rs_exp_05",
-          "prompt":"Define a generic function same_type that takes two T values where T: Copy, and returns a (T, T) tuple of them.",
+          "prompt":"Define a generic function same_type that takes two parameters of type T, where T: Copy, and returns a (T, T) tuple of them in the same order.",
           "hint":"Multiple type parameters share the same trait bound via `<T: Copy>`. Tuples use parentheses.",
           "assertion":{
             "type":"pattern",
-            "required":["fn","same_type","<T: Copy>","->","(T, T)","(a, b)"],
+            "required":["fn","same_type","<T: Copy>","->","(T, T)"],
             "forbidden":["mut"],
             "structure":"fn same_type<T: Copy>(a: T, b: T) -> (T, T) { (a, b) }",
-            "alternatives":{}
+            "alternatives":{},
+            "free_names":["a","b"]
           },
           "tags":["generics","traits"],
           "qa":{
             "accept":[
               "fn same_type<T: Copy>(a: T, b: T) -> (T, T) { (a, b) }",
               "fn same_type<T:Copy>(a:T,b:T)->(T,T){(a,b)}",
-              "fn  same_type < T: Copy > (a: T, b: T) -> (T, T) { (a, b) }"
+              "fn  same_type < T: Copy > (a: T, b: T) -> (T, T) { (a, b) }",
+              "fn same_type<T: Copy>(x: T, y: T) -> (T, T) { (x, y) }",
+              "fn same_type<T>(a: T, b: T) -> (T, T) where T: Copy { (a, b) }"
             ],
             "reject":[
-              { "input":"fn same_type<T>(a: T, b: T) -> (T, T) { (a, b) }",          "expect_msg":"missing `<T: Copy>`" },
-              { "input":"same_type<T: Copy>(a: T, b: T) -> (T, T) { (a, b) }",       "expect_msg":"missing `fn`" },
-              { "input":"fn same_type<T: Copy>(mut a: T, b: T) -> (T, T) { (a, b) }","expect_msg":"uses `mut`" }
+              { "input":"fn same_type<T>(a: T, b: T) -> (T, T) { (a, b) }", "expect_msg":"missing `<T: Copy>`", "intentional":"the prompt asks for the T: Copy bound" },
+              { "input":"same_type<T: Copy>(a: T, b: T) -> (T, T) { (a, b) }", "expect_msg":"missing `fn`" },
+              { "input":"fn same_type<T: Copy>(mut a: T, b: T) -> (T, T) { (a, b) }", "expect_msg":"uses `mut`", "intentional":"the parameters do not need mut" },
+              { "input":"fn same_type<T: Copy>(a: T, b: T) -> (T, T) { (b, a) }", "expect_msg":"structure mismatch", "intentional":"returns them swapped" }
             ]
           } },
         { "id":"rs_exp_06",
@@ -2799,8 +2843,8 @@
               "trait Activation {\n    fn apply(&self, x: f64) -> f64;\n    fn name(&self) -> &str { \"activation\" }\n}"
             ],
             "reject":[
-              { "input":"trait Activation { fn apply(&self, x: f64) -> f64; fn name(&self) -> &str; }",            "expect_msg":"missing `\"activation\"`" },
-              { "input":"trait Activation { fn apply(&self, x: f64); fn name(&self) -> &str { \"activation\" } }", "expect_msg":"missing `-> f64`" },
+              { "input":"trait Activation { fn apply(&self, x: f64) -> f64; fn name(&self) -> &str; }", "expect_msg":"missing `\"activation\"`", "intentional":"the prompt asks for a default body returning \"activation\"" },
+              { "input":"trait Activation { fn apply(&self, x: f64); fn name(&self) -> &str { \"activation\" } }", "expect_msg":"missing `-> f64`", "intentional":"apply must return f64" },
               { "input":"Activation { fn apply(&self, x: f64) -> f64; fn name(&self) -> &str { \"activation\" } }", "expect_msg":"missing `trait`" }
             ]
           } },
@@ -2812,9 +2856,7 @@
             "required":["fn","larger","a: T","b: T","-> T","if a > b","else"],
             "forbidden":[],
             "structure":"fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if a > b { a } else { b } }",
-            "alternatives":{
-              "<T: Copy + PartialOrd>":["<T: PartialOrd + Copy>"]
-            }
+            "alternatives":{}
           },
           "tags":["generics","traits"],
           "qa":{
@@ -2822,12 +2864,13 @@
               "fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if a > b { a } else { b } }",
               "fn larger<T:Copy+PartialOrd>(a:T,b:T)->T{if a>b{a}else{b}}",
               "fn larger<T: PartialOrd + Copy>(a: T, b: T) -> T { if a > b { a } else { b } }",
-              "fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T {\n    if a > b { a } else { b }\n}"
+              "fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T {\n    if a > b { a } else { b }\n}",
+              "fn larger<T>(a: T, b: T) -> T where T: Copy + PartialOrd { if a > b { a } else { b } }"
             ],
             "reject":[
-              { "input":"fn larger<T: Copy>(a: T, b: T) -> T { if a > b { a } else { b } }",            "expect_msg":"structure mismatch" },
-              { "input":"fn larger<T: PartialOrd>(a: T, b: T) -> T { if a > b { a } else { b } }",      "expect_msg":"structure mismatch" },
-              { "input":"larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if a > b { a } else { b } }",  "expect_msg":"missing `fn`" }
+              { "input":"fn larger<T: Copy>(a: T, b: T) -> T { if a > b { a } else { b } }", "expect_msg":"structure mismatch" },
+              { "input":"fn larger<T: PartialOrd>(a: T, b: T) -> T { if a > b { a } else { b } }", "expect_msg":"structure mismatch", "intentional":"compiles by moving a or b; the prompt asks for Copy + PartialOrd" },
+              { "input":"larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if a > b { a } else { b } }", "expect_msg":"missing `fn`" }
             ]
           } },
         { "id":"rs_exp_08",
@@ -2838,21 +2881,21 @@
             "required":["impl","Accumulator","fn","add","&mut self","x: f64","self.total"],
             "forbidden":[],
             "structure":"impl Accumulator { fn add(&mut self, x: f64) { self.total += x; } }",
-            "alternatives":{
-              "self.total += x":["self.total = self.total + x"]
-            }
+            "alternatives":{"self.total += x": ["self.total = self.total + x"]}
           },
           "tags":["mutability","traits"],
           "qa":{
             "accept":[
               "impl Accumulator { fn add(&mut self, x: f64) { self.total += x; } }",
               "impl Accumulator{fn add(&mut self,x:f64){self.total+=x;}}",
-              "impl Accumulator { fn add(&mut self, x: f64) { self.total = self.total + x; } }"
+              "impl Accumulator { fn add(&mut self, x: f64) { self.total = self.total + x; } }",
+              "impl Accumulator { fn add(&mut self, x: f64) { self.total += x } }",
+              "impl Accumulator { pub fn add(&mut self, x: f64) { self.total += x; } }"
             ],
             "reject":[
               { "input":"impl Accumulator { fn add(&self, x: f64) { self.total += x; } }", "expect_msg":"missing `&mut self`" },
-              { "input":"impl Accumulator { fn add(&mut self, x: f64) { total += x; } }",  "expect_msg":"missing `self.total`" },
-              { "input":"Accumulator { fn add(&mut self, x: f64) { self.total += x; } }",  "expect_msg":"missing `impl`" }
+              { "input":"impl Accumulator { fn add(&mut self, x: f64) { total += x; } }", "expect_msg":"missing `self.total`" },
+              { "input":"Accumulator { fn add(&mut self, x: f64) { self.total += x; } }", "expect_msg":"missing `impl`" }
             ]
           } },
         { "id":"rs_exp_09",
@@ -2863,16 +2906,17 @@
             "required":["impl Iterator for EpochIter","type Item = usize","fn next(&mut self)","-> Option<","self.current","self.max","Some","None"],
             "forbidden":[],
             "structure":"impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<usize> { if self.current < self.max { let e = self.current; self.current += 1; Some(e) } else { None } } }",
-            "alternatives":{
-              "-> Option<usize>":["-> Option<Self::Item>"]
-            }
+            "alternatives":{"-> Option<usize>": ["-> Option<Self::Item>"], "if self.current < self.max { let e = self.current; self.current += 1; Some(e) } else { None }": ["if self.current >= self.max { return None; } self.current += 1; Some(self.current - 1)"]},
+            "free_names":["e"]
           },
           "tags":["iterators","traits"],
           "qa":{
             "accept":[
               "impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<usize> { if self.current < self.max { let e = self.current; self.current += 1; Some(e) } else { None } } }",
               "impl Iterator for EpochIter{type Item=usize;fn next(&mut self)->Option<usize>{if self.current<self.max{let e=self.current;self.current+=1;Some(e)}else{None}}}",
-              "impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<Self::Item> { if self.current < self.max { let e = self.current; self.current += 1; Some(e) } else { None } } }"
+              "impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<Self::Item> { if self.current < self.max { let e = self.current; self.current += 1; Some(e) } else { None } } }",
+              "impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<Self::Item> { if self.current < self.max { let epoch = self.current; self.current += 1; Some(epoch) } else { None } } }",
+              "impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<usize> { if self.current >= self.max { return None; } self.current += 1; Some(self.current - 1) } }"
             ],
             "reject":[
               { "input":"impl Iterator for EpochIter { fn next(&mut self) -> Option<usize> { if self.current < self.max { let e = self.current; self.current += 1; Some(e) } else { None } } }", "expect_msg":"missing `type Item = usize`" },
@@ -2888,22 +2932,27 @@
             "required":["fn parse_lr","s: &str","-> Result<f64, std::num::ParseFloatError>","s.parse()","?","Ok("],
             "forbidden":[],
             "structure":"fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse()?; Ok(v) }",
-            "alternatives":{}
+            "alternatives":{"let v = s.parse()?; Ok(v)": ["Ok(s.parse()?)"]},
+            "free_names":["v"]
           },
           "tags":["error-handling","generics"],
           "qa":{
             "accept":[
               "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse()?; Ok(v) }",
               "fn parse_lr(s:&str)->Result<f64,std::num::ParseFloatError>{let v=s.parse()?;Ok(v)}",
-              "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> {\n    let v = s.parse()?;\n    Ok(v)\n}"
+              "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> {\n    let v = s.parse()?;\n    Ok(v)\n}",
+              "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { Ok(s.parse()?) }",
+              "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let lr = s.parse()?; Ok(lr) }",
+              "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse::<f64>()?; Ok(v) }",
+              "fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v: f64 = s.parse()?; Ok(v) }"
             ],
             "reject":[
-              { "input":"fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse(); Ok(v) }",        "expect_msg":"missing `?`" },
-              { "input":"fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse().unwrap(); Ok(v) }", "expect_msg":"missing `?`" },
-              { "input":"fn parse_lr(s: &str) -> f64 { let v = s.parse()?; v }",                                            "expect_msg":"missing `-> Result<f64, std::num::ParseFloatError>`" },
-              { "input":"parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse()?; Ok(v) }",         "expect_msg":"missing `fn parse_lr`" }
+              { "input":"fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse(); Ok(v) }", "expect_msg":"missing `?`" },
+              { "input":"fn parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse().unwrap(); Ok(v) }", "expect_msg":"missing `?`", "intentional":"panics on bad input; the prompt asks for ? to propagate the error" },
+              { "input":"fn parse_lr(s: &str) -> f64 { let v = s.parse()?; v }", "expect_msg":"missing `-> Result<f64, std::num::ParseFloatError>`" },
+              { "input":"parse_lr(s: &str) -> Result<f64, std::num::ParseFloatError> { let v = s.parse()?; Ok(v) }", "expect_msg":"missing `fn parse_lr`" }
             ]
-          } }
+          } },
       ],
       master: [
         { "id":"rs_mas_01",
@@ -2924,9 +2973,9 @@
               "async fn load_checkpoint() -> Vec<f64> {\n    vec![0.0, 1.0]\n}"
             ],
             "reject":[
-              { "input":"fn load_checkpoint() -> Vec<f64> { vec![0.0, 1.0] }", "expect_msg":"missing `async fn`" },
-              { "input":"async fn load_checkpoint() { vec![0.0, 1.0] }",       "expect_msg":"missing `-> Vec<f64>`" },
-              { "input":"async fn load_checkpoint() -> Vec<f64> { }",          "expect_msg":"missing `vec!`" }
+              { "input":"fn load_checkpoint() -> Vec<f64> { vec![0.0, 1.0] }", "expect_msg":"missing `async fn`", "intentional":"the prompt asks for async fn" },
+              { "input":"async fn load_checkpoint() { vec![0.0, 1.0] }", "expect_msg":"missing `-> Vec<f64>`" },
+              { "input":"async fn load_checkpoint() -> Vec<f64> { }", "expect_msg":"missing `vec!`" }
             ]
           } },
         { "id":"rs_mas_02",
@@ -2948,8 +2997,8 @@
             ],
             "reject":[
               { "input":"let weights = await load_checkpoint();", "expect_msg":"missing `.await`" },
-              { "input":"let weights = load_checkpoint();",       "expect_msg":"missing `.await`" },
-              { "input":"weights = load_checkpoint().await;",     "expect_msg":"missing `let`" }
+              { "input":"let weights = load_checkpoint();", "expect_msg":"missing `.await`", "intentional":"binds the future without awaiting it" },
+              { "input":"weights = load_checkpoint().await;", "expect_msg":"missing `let`" }
             ]
           } },
         { "id":"rs_mas_03",
@@ -2960,19 +3009,20 @@
             "required":["let","layer","Box<dyn Activation>","Box::new(Relu)"],
             "forbidden":[],
             "structure":"let layer: Box<dyn Activation> = Box::new(Relu);",
-            "alternatives":{}
+            "alternatives":{"Box::new(Relu)": ["Box::new(Relu {})"]}
           },
           "tags":["traits"],
           "qa":{
             "accept":[
               "let layer: Box<dyn Activation> = Box::new(Relu);",
               "let layer:Box<dyn Activation>=Box::new(Relu);",
-              "let layer: Box<dyn Activation> = Box::new(Relu) ;"
+              "let layer: Box<dyn Activation> = Box::new(Relu) ;",
+              "let layer: Box<dyn Activation> = Box::new(Relu {});"
             ],
             "reject":[
               { "input":"let layer: Box<Activation> = Box::new(Relu);", "expect_msg":"missing `Box<dyn Activation>`" },
-              { "input":"let layer: Box<dyn Activation> = Relu;",       "expect_msg":"missing `Box::new(Relu)`" },
-              { "input":"let layer: dyn Activation = Box::new(Relu);",  "expect_msg":"missing `Box<dyn Activation>`" }
+              { "input":"let layer: Box<dyn Activation> = Relu;", "expect_msg":"missing `Box::new(Relu)`" },
+              { "input":"let layer: dyn Activation = Box::new(Relu);", "expect_msg":"missing `Box<dyn Activation>`" }
             ]
           } },
         { "id":"rs_mas_04",
@@ -2983,9 +3033,7 @@
             "required":["let","table","Rc::new","vec![0.1, 0.2]","table_ref"],
             "forbidden":[],
             "structure":"let table = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);",
-            "alternatives":{
-              "Rc::clone(&table)":["table.clone()"]
-            }
+            "alternatives":{"Rc::clone(&table)": ["table.clone()"]}
           },
           "tags":["traits"],
           "qa":{
@@ -2993,12 +3041,14 @@
               "let table = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);",
               "let table=Rc::new(vec![0.1,0.2]);let table_ref=Rc::clone(&table);",
               "let table = Rc::new(vec![0.1, 0.2]); let table_ref = table.clone();",
-              "let table = Rc::new(vec![0.1, 0.2]);\nlet table_ref = Rc::clone(&table);"
+              "let table = Rc::new(vec![0.1, 0.2]);\nlet table_ref = Rc::clone(&table);",
+              "use std::rc::Rc;\nlet table = Rc::new(vec![0.1, 0.2]);\nlet table_ref = Rc::clone(&table);",
+              "let table: Rc<Vec<f64>> = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);"
             ],
             "reject":[
               { "input":"let table = vec![0.1, 0.2]; let table_ref = Rc::clone(&table);", "expect_msg":"missing `Rc::new`" },
-              { "input":"let table = Rc::new(vec![0.1, 0.2]); let table_ref = table;",    "expect_msg":"structure mismatch" },
-              { "input":"let table = Rc::new(vec![0.1, 0.2]);",                           "expect_msg":"missing `table_ref`" }
+              { "input":"let table = Rc::new(vec![0.1, 0.2]); let table_ref = table;", "expect_msg":"structure mismatch", "intentional":"moves the Rc instead of making a second handle" },
+              { "input":"let table = Rc::new(vec![0.1, 0.2]);", "expect_msg":"missing `table_ref`", "intentional":"no second handle" }
             ]
           } },
         { "id":"rs_mas_05",
@@ -3016,12 +3066,13 @@
             "accept":[
               "let weights = Arc::new(vec![0.5, 0.6]);",
               "let weights=Arc::new(vec![0.5,0.6]);",
-              "let weights = Arc::new(vec![0.5, 0.6]) ;"
+              "let weights = Arc::new(vec![0.5, 0.6]) ;",
+              "use std::sync::Arc;\nlet weights = Arc::new(vec![0.5, 0.6]);"
             ],
             "reject":[
-              { "input":"let weights = Rc::new(vec![0.5, 0.6]);", "expect_msg":"missing `Arc::new`" },
-              { "input":"let weights = vec![0.5, 0.6];",          "expect_msg":"missing `Arc::new`" },
-              { "input":"weights = Arc::new(vec![0.5, 0.6]);",    "expect_msg":"missing `let`" }
+              { "input":"let weights = Rc::new(vec![0.5, 0.6]);", "expect_msg":"missing `Arc::new`", "intentional":"Rc is not thread-safe; the prompt asks for Arc" },
+              { "input":"let weights = vec![0.5, 0.6];", "expect_msg":"missing `Arc::new`", "intentional":"no Arc around the Vec" },
+              { "input":"weights = Arc::new(vec![0.5, 0.6]);", "expect_msg":"missing `let`" }
             ]
           } },
         { "id":"rs_mas_06",
@@ -3039,22 +3090,23 @@
             "accept":[
               "let x = 42; let p = &x as *const i32; let y = unsafe { *p };",
               "let x=42;let p=&x as *const i32;let y=unsafe{*p};",
-              "let x = 42;\nlet p = &x as *const i32;\nlet y = unsafe { *p };"
+              "let x = 42;\nlet p = &x as *const i32;\nlet y = unsafe { *p };",
+              "let x: i32 = 42; let p = &x as *const i32; let y = unsafe { *p };"
             ],
             "reject":[
-              { "input":"let x = 42; let p = &x as *const i32; let y = *p;",          "expect_msg":"missing `unsafe`" },
-              { "input":"let x = 42; let p = &x; let y = unsafe { *p };",             "expect_msg":"missing `let p = &x as *const i32`" },
-              { "input":"let x = 42; let p = &x as *const i32; let y = unsafe { p };","expect_msg":"missing `*p`" }
+              { "input":"let x = 42; let p = &x as *const i32; let y = *p;", "expect_msg":"missing `unsafe`" },
+              { "input":"let x = 42; let p = &x; let y = unsafe { *p };", "expect_msg":"missing `let p = &x as *const i32`", "intentional":"p is a plain reference, not a raw pointer" },
+              { "input":"let x = 42; let p = &x as *const i32; let y = unsafe { p };", "expect_msg":"missing `*p`", "intentional":"binds the pointer, not the value" }
             ]
           } },
         { "id":"rs_mas_07",
-          "prompt":"Define an FFI-exported activation function: a `pub extern \"C\"` function named relu that takes x: f64 and returns f64, computing if x > 0.0 { x } else { 0.0 }.",
-          "hint":"`extern \"C\"` gives a function the C ABI so it can be called across the FFI boundary (e.g. from C, Python ctypes, or a CUDA host). `pub` exports it. The body is ordinary Rust.",
+          "prompt":"Define an FFI-exported activation function: a `pub extern \"C\"` function named relu that takes x: f64 and returns f64, computing if x > 0.0 { x } else { 0.0 }. A real export also carries `#[unsafe(no_mangle)]`; the grader accepts it with or without.",
+          "hint":"`extern \"C\"` gives a function the C ABI so it can be called across the FFI boundary (e.g. from C, Python ctypes, or a CUDA host). `pub` exports it. `#[unsafe(no_mangle)]` keeps the symbol named `relu` for the linker; Edition 2024 requires the `unsafe(...)` wrapper, while older editions write `#[no_mangle]`. The body is ordinary Rust.",
           "assertion":{
             "type":"pattern",
             "required":["pub extern \"C\" fn","relu","x: f64","-> f64","if x > 0.0","else","0.0"],
             "forbidden":[],
-            "structure":"pub extern \"C\" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }",
+            "structure":"#[unsafe(no_mangle)]\npub extern \"C\" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }",
             "alternatives":{}
           },
           "tags":["unsafe"],
@@ -3062,12 +3114,15 @@
             "accept":[
               "pub extern \"C\" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }",
               "pub extern \"C\" fn relu(x:f64)->f64{if x>0.0{x}else{0.0}}",
-              "pub extern \"C\" fn relu(x: f64) -> f64 {\n    if x > 0.0 { x } else { 0.0 }\n}"
+              "pub extern \"C\" fn relu(x: f64) -> f64 {\n    if x > 0.0 { x } else { 0.0 }\n}",
+              "#[unsafe(no_mangle)]\npub extern \"C\" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }",
+              "#[no_mangle]\npub extern \"C\" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }"
             ],
             "reject":[
-              { "input":"pub fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }",         "expect_msg":"missing `pub extern \"C\" fn`" },
-              { "input":"extern \"C\" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }", "expect_msg":"missing `pub extern \"C\" fn`" },
-              { "input":"pub extern \"C\" fn relu(x: f64) -> f64 { if x > 0.0 { x } }",          "expect_msg":"missing `else`" }
+              { "input":"pub fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }", "expect_msg":"missing `pub extern \"C\" fn`", "intentional":"no C ABI" },
+              { "input":"extern \"C\" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }", "expect_msg":"missing `pub extern \"C\" fn`", "intentional":"not pub, so not exported" },
+              { "input":"pub extern \"C\" fn relu(x: f64) -> f64 { if x > 0.0 { x } }", "expect_msg":"missing `else`" },
+              { "input":"pub extern \"C\" fn relu(x: f64) -> f64 { x.max(0.0) }", "expect_msg":"missing `if x > 0.0`", "intentional":"same result, but the prompt specifies the if/else body" }
             ]
           } },
         { "id":"rs_mas_08",
@@ -3078,44 +3133,46 @@
             "required":["let","layers","Vec<Box<dyn Fn(f64) -> f64>>","vec!","Box::new"],
             "forbidden":[],
             "structure":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| x * 2.0)];",
-            "alternatives":{
-              "|x| x * 2.0":["|x| 2.0 * x"]
-            }
+            "alternatives":{}
           },
           "tags":["closures"],
           "qa":{
             "accept":[
               "let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| x * 2.0)];",
               "let layers:Vec<Box<dyn Fn(f64)->f64>>=vec![Box::new(|x|x*2.0)];",
-              "let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| 2.0 * x)];"
+              "let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| 2.0 * x)];",
+              "let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x: f64| x * 2.0)];"
             ],
             "reject":[
-              { "input":"let layers: Vec<dyn Fn(f64) -> f64> = vec![Box::new(|x| x * 2.0)];",      "expect_msg":"missing `Vec<Box<dyn Fn(f64) -> f64>>`" },
-              { "input":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![|x| x * 2.0];",           "expect_msg":"missing `Box::new`" },
-              { "input":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| x + 2.0)];", "expect_msg":"structure mismatch" }
+              { "input":"let layers: Vec<dyn Fn(f64) -> f64> = vec![Box::new(|x| x * 2.0)];", "expect_msg":"missing `Vec<Box<dyn Fn(f64) -> f64>>`" },
+              { "input":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![|x| x * 2.0];", "expect_msg":"missing `Box::new`" },
+              { "input":"let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| x + 2.0)];", "expect_msg":"structure mismatch", "intentional":"adds instead of doubling" }
             ]
           } },
         { "id":"rs_mas_09",
-          "prompt":"Given logits: &Vec<f64>, find the index of the maximum logit (argmax → predicted class). Use .iter().enumerate(), .max_by() comparing the values with partial_cmp, and .map(|(i, _)| i) to extract the index. Bind it to predicted.",
-          "hint":"argmax = index of the max. `.enumerate()` pairs each value with its index as `(i, v)`. `.max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())` finds the max by value (f64 needs partial_cmp since it isn't fully Ord). `.map(|(i, _)| i)` keeps just the index.",
+          "prompt":"Given logits: &Vec<f64>, find the index of the maximum logit (argmax → predicted class). Use .iter().enumerate(), .max_by() comparing the values (partial_cmp, or f64::total_cmp), and .map(|(i, _)| i) to extract the index. Bind it to predicted.",
+          "hint":"argmax = index of the max. `.enumerate()` pairs each value with its index as `(i, v)`. `.max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())` finds the max by value: `f64` is only `PartialOrd` (NaN has no order), so `partial_cmp` returns an Option and `.unwrap()` panics on NaN. `a.1.total_cmp(b.1)` gives a total order and never panics. `.map(|(i, _)| i)` keeps just the index.",
           "assertion":{
             "type":"pattern",
-            "required":["let","predicted","logits.iter()",".enumerate()",".max_by(",".partial_cmp(","i"],
+            "required":["let","predicted","logits.iter()",".enumerate()",".max_by("],
             "forbidden":[],
             "structure":"let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i);",
-            "alternatives":{}
+            "alternatives":{"|a, b| a.1.partial_cmp(&b.1).unwrap()": ["|a, b| a.1.partial_cmp(b.1).unwrap()", "|a, b| a.1.total_cmp(b.1)", "|a, b| a.1.total_cmp(&b.1)", "|(_, a), (_, b)| a.partial_cmp(b).unwrap()", "|(_, a), (_, b)| a.total_cmp(b)"]}
           },
           "tags":["iterators"],
           "qa":{
             "accept":[
               "let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i);",
               "let predicted=logits.iter().enumerate().max_by(|a,b|a.1.partial_cmp(&b.1).unwrap()).map(|(i,_)|i);",
-              "let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i) ;"
+              "let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i) ;",
+              "let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(b.1).unwrap()).map(|(i, _)| i);",
+              "let predicted = logits.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i);",
+              "let predicted = logits.iter().enumerate().max_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap()).map(|(i, _)| i);"
             ],
             "reject":[
               { "input":"let predicted = logits.iter().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|(i, _)| i);", "expect_msg":"missing `.enumerate()`" },
-              { "input":"let predicted = logits.iter().enumerate().max().map(|(i, _)| i);",                             "expect_msg":"missing `.max_by(`" },
-              { "input":"let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap());",     "expect_msg":"structure mismatch" }
+              { "input":"let predicted = logits.iter().enumerate().max().map(|(i, _)| i);", "expect_msg":"missing `.max_by(`" },
+              { "input":"let predicted = logits.iter().enumerate().max_by(|a, b| a.1.partial_cmp(&b.1).unwrap());", "expect_msg":"structure mismatch", "intentional":"binds the (index, value) pair, not the index" }
             ]
           } },
         { "id":"rs_mas_10",
@@ -3126,10 +3183,7 @@
             "required":["let","dot: f64","a.iter().zip(b.iter())",".map(",".sum"],
             "forbidden":[],
             "structure":"let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum();",
-            "alternatives":{
-              "|(x, y)| x * y":["|(&x, &y)| x * y","|(x, y)| *x * *y","|(x, y)| y * x"],
-              ".sum()":[".sum::<f64>()"]
-            }
+            "alternatives":{"|(x, y)| x * y": ["|(&x, &y)| x * y", "|(x, y)| *x * *y"], ".zip(b.iter())": [".zip(b)"]}
           },
           "tags":["iterators","closures"],
           "qa":{
@@ -3138,14 +3192,17 @@
               "let dot:f64=a.iter().zip(b.iter()).map(|(x,y)|x*y).sum();",
               "let dot: f64 = a.iter().zip(b.iter()).map(|(&x, &y)| x * y).sum();",
               "let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| *x * *y).sum();",
-              "let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum::<f64>();"
+              "let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum::<f64>();",
+              "let dot: f64 = a.iter().zip(b).map(|(x, y)| x * y).sum();",
+              "let dot = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum::<f64>();",
+              "let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| y * x).sum();"
             ],
             "reject":[
-              { "input":"let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| x + y).sum();", "expect_msg":"structure mismatch" },
-              { "input":"let dot = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum();",      "expect_msg":"missing `dot: f64`" },
-              { "input":"let dot: f64 = a.iter().map(|(x, y)| x * y).sum();",               "expect_msg":"missing `a.iter().zip(b.iter())`" }
+              { "input":"let dot: f64 = a.iter().zip(b.iter()).map(|(x, y)| x + y).sum();", "expect_msg":"structure mismatch", "intentional":"adds instead of multiplying" },
+              { "input":"let dot = a.iter().zip(b.iter()).map(|(x, y)| x * y).sum();", "expect_msg":"missing `dot: f64`" },
+              { "input":"let dot: f64 = a.iter().map(|(x, y)| x * y).sum();", "expect_msg":"missing `a.iter().zip(b.iter())`" }
             ]
-          } }
+          } },
       ],
     },
     /* STAGE2_RUST_QUESTIONS_END */
@@ -4551,7 +4608,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
 `;
 
   /* ============================================================
-     RustEngine — pattern-match grader (v4.0 Stage 2)
+     RustEngine — pattern-match grader (v4.0 Stage 2, repaired v4.0.6)
      ============================================================
      No execution. Grading is: forbidden → required → structure, in order.
      First check to fail short-circuits with a grammar-lite refined message.
@@ -4562,13 +4619,28 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
      dropped symmetrically. Lifetime apostrophes ('a, 'static) are part of
      the token, not a literal delimiter.
 
-     Alternatives: whole-token substitution, longest-match-first, single-pass,
-     NOT recursive. Applies to user input only (required/forbidden stay
-     literal). The alternatives table is normalized through the same WS rule
-     at expansion time.
+     Canonicalisation (v4.0.6): the learner's answer AND the canonical
+     structure go through the same passes, so no rule loosens one side only:
+     `use` lines, attributes and `pub` dropped; inline format args
+     (`{c}` ⇄ `{}`, c); turbofish ⇄ `let` annotation (`.sum::<i32>()`,
+     `Vec::<i32>::new()`); `where` clauses folded into `<T: …>`; trait
+     bounds sorted; `return e;` at a body's tail ⇄ `e`; optional `;` after a
+     unit-typed tail statement (println!, push, assignment); closure
+     parameters renamed by position and their `: Type` dropped; two-operand
+     `*` / `+` sorted; disjoint match arms sorted. Then `let` annotations
+     are compared separately: optional on the learner's side, but when both
+     sides write one they must agree (`_` matches anything), and a binding
+     whose initializer cannot infer its type (`.collect()`, `.sum()`, …)
+     must keep it. `free_names` lists identifiers the learner may rename.
 
-     Stage 2 scope: engine, library, harness, 10 questions. Stage 3 wires
-     `start rust` into TerminalApp and adds the cheatsheet/tier content.
+     Alternatives: whole-token substitution, longest-match-first, applied to
+     the canonicalised learner text; keys and values are canonicalised the
+     same way. Required tokens may appear in the raw, canonical, or
+     annotation-free form; forbidden tokens are checked on the raw form.
+
+     tests/qa_harness.py is a line-by-line Python port of this class, and
+     tests/rust_engine_parity.mjs checks that both give identical verdicts.
+     tests/rust_compile_gate.py compiles every canonical and accepted answer.
      ============================================================ */
   class RustEngine {
     constructor() {
@@ -4580,38 +4652,40 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
     async init() { /* synchronous — already ready */ }
 
     async evaluate(userCode, question) {
+      return RustEngine.grade(userCode, question);
+    }
+
+    /* Synchronous grading core (also used by the parity test). */
+    static grade(userCode, question) {
+      const R = RustEngine;
       const a = question.assertion;
       if (!a || a.type !== 'pattern') {
         return { ok: false, detail: 'RustEngine requires a pattern assertion.' };
       }
-      const userNorm = RustEngine.normalize(userCode);
       const tags = question.tags || [];
+      const forms = R.userForms(userCode, a);
 
       for (const f of (a.forbidden || [])) {
-        const fNorm = RustEngine.normalize(f);
-        if (fNorm && userNorm.indexOf(fNorm) !== -1) {
+        const fNorm = R.normalize(f);
+        if (fNorm && forms.norm.indexOf(fNorm) !== -1) {
           const reason = question.forbid_reason ? ' — ' + question.forbid_reason : '';
           return { ok: false, detail: 'uses `' + f + '`' + reason };
         }
       }
 
       for (const r of (a.required || [])) {
-        const rNorm = RustEngine.normalize(r);
-        if (rNorm && userNorm.indexOf(rNorm) === -1) {
+        const rNorm = R.normalize(r);
+        if (rNorm && forms.norm.indexOf(rNorm) === -1 && forms.canon.indexOf(rNorm) === -1
+            && forms.bare.indexOf(rNorm) === -1) {
           return { ok: false, detail: 'missing `' + r + '`' };
         }
       }
 
-      const canonNorm = RustEngine.normalize(a.structure || '');
-      const reverseMap = RustEngine._buildReverseAltMap(a.alternatives || {});
-      const userSub = RustEngine._applyAlternatives(userNorm, reverseMap);
-      if (userSub === canonNorm) return { ok: true };
-      // Extra `: Type` on the user's side is accepted. Types the canonical
-      // form itself writes are still required, because only the user string
-      // is loosened.
-      if (RustEngine._stripTypeAscriptions(userSub) === canonNorm) return { ok: true };
-
-      return { ok: false, detail: RustEngine._grammarLite(userSub, canonNorm, userCode, a, tags) };
+      const canon = R.canonicalForm(a.structure || '');
+      const cmp = R.compareStructures(forms.canon, canon, a.free_names);
+      if (cmp.ok) return { ok: true };
+      if (cmp.detail) return { ok: false, detail: cmp.detail };
+      return { ok: false, detail: R._grammarLite(forms.canon, canon, userCode, a, tags) };
     }
 
     async preview(userCode, question) {
@@ -4683,57 +4757,961 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       }
       return out;
     }
-    static _scanType(s, i) {
+    /* ---------- canonicalisation (v4.0.6) ----------
+     * Every pass works on normalize()d text with string and char literals
+     * masked out, so braces and keywords inside strings are inert. */
+    static _alpha(c) { return !!c && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')); }
+    static _digit(c) { return !!c && c >= '0' && c <= '9'; }
+    static _idch(c) { return !!c && /^[A-Za-z0-9_$]$/.test(c); }
+    static _tok(k) { return '\x01' + String.fromCharCode(0xE000 + k) + '\x02'; }
+
+    static maskLiterals(s) {
+      const R = RustEngine;
+      const lits = [];
+      const out = [];
       const n = s.length;
-      const start = i;
-      const ident = () => {
-        if (i >= n || !/[A-Za-z_]/.test(s[i])) return false;
-        i += 1;
-        while (i < n && /[A-Za-z0-9_]/.test(s[i])) i += 1;
-        return true;
-      };
-      if (s[i] === '&') {
-        i += 1;
-        if (s.startsWith('mut', i) && (i + 3 >= n || !/[A-Za-z0-9_]/.test(s[i + 3]))) i += 3;
-        if (s[i] === "'") {
-          i += 1;
-          while (i < n && /[A-Za-z0-9_]/.test(s[i])) i += 1;
-        }
-      }
-      if (!ident()) return start;
-      while (s.startsWith('::', i)) {
-        i += 2;
-        if (!ident()) break;
-      }
-      if (s[i] === '<') {
-        let depth = 0;
-        while (i < n) {
-          if (s[i] === '<') { depth += 1; i += 1; }
-          else if (s[i] === '>') { depth -= 1; i += 1; if (depth === 0) break; }
-          else if (s[i] === '"') return start;
-          else i += 1;
-        }
-        if (depth !== 0) return start;
-      }
-      return i > start ? i : start;
-    }
-    static _stripTypeAscriptions(input) {
-      const s = String(input || '');
-      const n = s.length;
-      let out = '';
       let i = 0;
       while (i < n) {
         const c = s[i];
+        if (c === 'r' && (i === 0 || !R._idch(s[i - 1]))) {
+          const raw = R._copyRawString(s, i);
+          if (raw) { lits.push(raw[0]); out.push(R._tok(lits.length - 1)); i = raw[1]; continue; }
+        }
         if (c === '"') {
-          const pair = RustEngine._copyString(s, i);
-          out += pair[0]; i = pair[1]; continue;
+          const pair = R._copyString(s, i);
+          lits.push(pair[0]); out.push(R._tok(lits.length - 1)); i = pair[1]; continue;
         }
-        if (c === "'" && i + 2 < n && s[i + 2] === "'") { out += s.slice(i, i + 3); i += 3; continue; }
-        if (c === ':' && s[i + 1] !== ':' && (i === 0 || s[i - 1] !== ':')) {
-          const end = RustEngine._scanType(s, i + 1);
-          if (end > i + 1) { i = end; continue; }
+        if (c === "'") {
+          if (i + 3 < n && s[i + 1] === '\\' && s[i + 3] === "'") {
+            lits.push(s.slice(i, i + 4)); out.push(R._tok(lits.length - 1)); i += 4; continue;
+          }
+          if (i + 2 < n && s[i + 1] !== "'" && s[i + 1] !== '\\' && s[i + 2] === "'") {
+            lits.push(s.slice(i, i + 3)); out.push(R._tok(lits.length - 1)); i += 3; continue;
+          }
         }
-        out += c;
+        out.push(c);
+        i += 1;
+      }
+      return [out.join(''), lits];
+    }
+    static unmaskLiterals(s, lits) {
+      let out = '';
+      const n = s.length;
+      let i = 0;
+      while (i < n) {
+        if (s[i] === '\x01' && i + 2 < n && s[i + 2] === '\x02') {
+          out += lits[s.charCodeAt(i + 1) - 0xE000]; i += 3; continue;
+        }
+        out += s[i]; i += 1;
+      }
+      return out;
+    }
+    static _closeIdx(s, i) {
+      let depth = 0;
+      for (let j = i; j < s.length; j++) {
+        const c = s[j];
+        if (c === '(' || c === '[' || c === '{') depth += 1;
+        else if (c === ')' || c === ']' || c === '}') {
+          depth -= 1;
+          if (depth === 0) return j;
+          if (depth < 0) return -1;
+        }
+      }
+      return -1;
+    }
+    static _openIdx(s, j) {
+      let depth = 0;
+      for (let i = j; i >= 0; i--) {
+        const c = s[i];
+        if (c === ')' || c === ']' || c === '}') depth += 1;
+        else if (c === '(' || c === '[' || c === '{') {
+          depth -= 1;
+          if (depth === 0) return i;
+        }
+      }
+      return -1;
+    }
+    static _angleClose(s, i) {
+      let depth = 0;
+      for (let j = i; j < s.length; j++) {
+        const c = s[j];
+        if (c === '<') depth += 1;
+        else if (c === '>' && !(j > 0 && s[j - 1] === '-')) {
+          depth -= 1;
+          if (depth === 0) return j;
+        } else if (c === ';' || c === '{' || c === '}') return -1;
+      }
+      return -1;
+    }
+    static _splitTop(s, sep, angles) {
+      const parts = [];
+      let depth = 0;
+      let start = 0;
+      for (let i = 0; i < s.length; i++) {
+        const c = s[i];
+        if (c === '(' || c === '[' || c === '{') depth += 1;
+        else if (c === ')' || c === ']' || c === '}') depth -= 1;
+        else if (angles && c === '<') depth += 1;
+        else if (angles && c === '>' && !(i > 0 && s[i - 1] === '-')) depth -= 1;
+        else if (c === sep && depth === 0) { parts.push(s.slice(start, i)); start = i + 1; }
+      }
+      parts.push(s.slice(start));
+      return parts;
+    }
+    static _topColon(s) {
+      let depth = 0;
+      const n = s.length;
+      for (let i = 0; i < n; i++) {
+        const c = s[i];
+        if (c === '(' || c === '[' || c === '{' || c === '<') depth += 1;
+        else if (c === ')' || c === ']' || c === '}') depth -= 1;
+        else if (c === '>' && !(i > 0 && s[i - 1] === '-')) depth -= 1;
+        else if (c === ':' && depth === 0) {
+          if ((i + 1 < n && s[i + 1] === ':') || (i > 0 && s[i - 1] === ':')) continue;
+          return i;
+        }
+      }
+      return -1;
+    }
+    static _isAssignEq(s, i) {
+      if (s[i] !== '=') return false;
+      const nxt = i + 1 < s.length ? s[i + 1] : '';
+      const prv = i > 0 ? s[i - 1] : '';
+      if (nxt === '=' || nxt === '>') return false;
+      if (prv === '=' || prv === '!' || prv === '<' || prv === '>') return false;
+      return true;
+    }
+    static _topAssign(s, start) {
+      let depth = 0;
+      for (let i = start || 0; i < s.length; i++) {
+        const c = s[i];
+        if (c === '(' || c === '[' || c === '{') depth += 1;
+        else if (c === ')' || c === ']' || c === '}') { depth -= 1; if (depth < 0) return -1; }
+        else if (c === ';' && depth === 0) return -1;
+        else if (c === '=' && depth === 0 && RustEngine._isAssignEq(s, i)) return i;
+      }
+      return -1;
+    }
+    /* In a `let` header angle brackets nest (no comparisons there), so
+     * `Vec<Box<T>>=v` finds the right '='. */
+    static _letEq(s, start) {
+      let depth = 0;
+      for (let i = start; i < s.length; i++) {
+        const c = s[i];
+        if (c === '(' || c === '[' || c === '{' || c === '<') depth += 1;
+        else if (c === ')' || c === ']' || c === '}') { depth -= 1; if (depth < 0) return -1; }
+        else if (c === '>' && !(i > 0 && s[i - 1] === '-')) depth -= 1;
+        else if (c === ';' && depth === 0) return -1;
+        else if (c === '=' && depth === 0 && s[i + 1] !== '=' && s[i + 1] !== '>') return i;
+      }
+      return -1;
+    }
+    static _stmtEnd(s, i) {
+      let depth = 0;
+      for (let j = i; j < s.length; j++) {
+        const c = s[j];
+        if (c === '(' || c === '[' || c === '{') depth += 1;
+        else if (c === ')' || c === ']' || c === '}') { depth -= 1; if (depth < 0) return j; }
+        else if (c === ';' && depth === 0) return j;
+      }
+      return s.length;
+    }
+    static _kwAt(s, i, kw) {
+      if (!s.startsWith(kw, i)) return false;
+      if (i > 0 && RustEngine._idch(s[i - 1])) return false;
+      const j = i + kw.length;
+      return !(j < s.length && RustEngine._idch(s[j]));
+    }
+
+    static _stripUse(s) {
+      const R = RustEngine;
+      let out = '';
+      let i = 0;
+      while (i < s.length) {
+        const atStmt = i === 0 || ';{}'.indexOf(s[i - 1]) !== -1;
+        if (atStmt && (R._kwAt(s, i, 'use') || (R._kwAt(s, i, 'pub') && s.startsWith('pub use ', i)))) {
+          const end = s.indexOf(';', i);
+          if (end >= 0) { i = end + 1; continue; }
+        }
+        out += s[i]; i += 1;
+      }
+      return out;
+    }
+    static _stripAttrs(s) {
+      let out = '';
+      let i = 0;
+      while (i < s.length) {
+        if (s[i] === '#' && (s.startsWith('#[', i) || s.startsWith('#![', i))) {
+          const b = s.indexOf('[', i);
+          const e = RustEngine._closeIdx(s, b);
+          if (e > 0) { i = e + 1; continue; }
+        }
+        out += s[i]; i += 1;
+      }
+      return out;
+    }
+    /* Drop `pub` / `pub(crate)` except inside trait and trait-impl bodies,
+     * where a visibility qualifier is a compile error. */
+    static _stripPub(s) {
+      const R = RustEngine;
+      let out = '';
+      const stack = [];
+      let last = 0;
+      let i = 0;
+      const n = s.length;
+      while (i < n) {
+        const c = s[i];
+        if (c === '{') {
+          const hdr = s.slice(last, i);
+          if (/^(pub(\([^)]*\))? ?)?(unsafe )?trait\b/.test(hdr)) stack.push('trait');
+          else if (/^(unsafe )?impl\b/.test(hdr) && /(^|[^A-Za-z0-9_$])for(?![A-Za-z0-9_$])/.test(hdr)) stack.push('timpl');
+          else stack.push('other');
+          last = i + 1;
+        } else if (c === '}') {
+          if (stack.length) stack.pop();
+          last = i + 1;
+        } else if (c === ';') {
+          last = i + 1;
+        } else if (R._kwAt(s, i, 'pub') && (!stack.length || stack[stack.length - 1] === 'other')) {
+          let j = i + 3;
+          if (j < n && s[j] === '(') {
+            const k = R._closeIdx(s, j);
+            if (k > 0) j = k + 1;
+          }
+          if (j < n && s[j] === ' ') j += 1;
+          if (last === i) last = j;
+          i = j;
+          continue;
+        }
+        out += c; i += 1;
+      }
+      return out;
+    }
+
+    static _rewriteFmtArgs(args, fi, lits) {
+      if (args.length <= fi) return null;
+      const fmt = args[fi];
+      if (!(fmt.length === 3 && fmt[0] === '\x01' && fmt[2] === '\x02')) return null;
+      const lit = lits[fmt.charCodeAt(1) - 0xE000];
+      if (!(lit.length >= 2 && lit[0] === '"' && lit[lit.length - 1] === '"')) return null;
+      const body = lit.slice(1, -1);
+      const explicit = args.slice(fi + 1);
+      for (const a of explicit) {
+        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(a) && !a.slice(a.indexOf('=') + 1).startsWith('=')) return null;
+      }
+      const pieces = [];
+      const newArgs = [];
+      let pos = 0;
+      let j = 0;
+      const m = body.length;
+      while (j < m) {
+        const ch = body[j];
+        if (ch === '{') {
+          if (j + 1 < m && body[j + 1] === '{') { pieces.push('{{'); j += 2; continue; }
+          const k = body.indexOf('}', j);
+          if (k < 0) return null;
+          const inner = body.slice(j + 1, k);
+          const ci = inner.indexOf(':');
+          const name = ci < 0 ? inner : inner.slice(0, ci);
+          const spec = ci < 0 ? '' : inner.slice(ci);
+          if (spec.indexOf('$') !== -1) return null;
+          if (name === '') {
+            if (pos >= explicit.length) return null;
+            newArgs.push(explicit[pos]); pos += 1;
+          } else if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+            newArgs.push(name);
+          } else return null;
+          pieces.push('{' + spec + '}');
+          j = k + 1;
+          continue;
+        }
+        if (ch === '}') {
+          if (j + 1 < m && body[j + 1] === '}') { pieces.push('}}'); j += 2; continue; }
+          return null;
+        }
+        if (ch === '\\' && j + 1 < m) { pieces.push(body.slice(j, j + 2)); j += 2; continue; }
+        pieces.push(ch); j += 1;
+      }
+      if (pos !== explicit.length) return null;
+      lits.push('"' + pieces.join('') + '"');
+      return args.slice(0, fi).concat([RustEngine._tok(lits.length - 1)], newArgs);
+    }
+    /* println!("{c}") and println!("{}", c) become the same text. */
+    static _inlineFormatArgs(s, lits) {
+      const R = RustEngine;
+      const FMT = { println: 0, print: 0, eprintln: 0, eprint: 0, format: 0, panic: 0, write: 1, writeln: 1 };
+      let out = '';
+      let i = 0;
+      const n = s.length;
+      while (i < n) {
+        if ((i === 0 || !R._idch(s[i - 1])) && R._alpha(s[i])) {
+          let j = i;
+          while (j < n && R._idch(s[j])) j += 1;
+          const name = s.slice(i, j);
+          if (Object.prototype.hasOwnProperty.call(FMT, name) && s.startsWith('!(', j)) {
+            const p = j + 1;
+            const q = R._closeIdx(s, p);
+            if (q > 0) {
+              const args = R._splitTop(s.slice(p + 1, q), ',', false);
+              const nw = R._rewriteFmtArgs(args, FMT[name], lits);
+              if (nw !== null) { out += name + '!(' + nw.join(',') + ')'; i = q + 1; continue; }
+            }
+          }
+          out += name; i = j;
+          continue;
+        }
+        out += s[i]; i += 1;
+      }
+      return out;
+    }
+
+    static _liftOneLet(stmt) {
+      const R = RustEngine;
+      const body = stmt.slice(4);
+      const eq = R._letEq(body, 0);
+      if (eq < 0) return stmt;
+      const lhs = body.slice(0, eq);
+      const init = body.slice(eq + 1);
+      const c = R._topColon(lhs);
+      const pat = c < 0 ? lhs : lhs.slice(0, c);
+      const ann = c < 0 ? null : lhs.slice(c + 1);
+      let newT = null;
+      let newInit = null;
+      const k = init.lastIndexOf('::<');
+      const mm = k > 0 ? /\.(sum|product|collect|parse)$/.exec(init.slice(0, k)) : null;
+      if (mm) {
+        const ga = R._angleClose(init, k + 2);
+        if (ga > 0) {
+          const rest = init.slice(ga + 1);
+          if (rest === '()' || (mm[1] === 'parse' && rest === '()?')) {
+            newT = init.slice(k + 3, ga);
+            newInit = init.slice(0, k) + rest;
+          }
+        }
+      }
+      if (newT === null) {
+        const m = /^([A-Z][A-Za-z0-9_]*)::</.exec(init);
+        if (m) {
+          const lt = m[1].length + 2;
+          const ga = R._angleClose(init, lt);
+          if (ga > 0 && init.startsWith('::', ga + 1)) {
+            newT = m[1] + init.slice(lt, ga + 1);
+            newInit = m[1] + init.slice(ga + 1);
+          }
+        }
+      }
+      if (newT === null) return stmt;
+      if (ann === null) return 'let ' + pat + ':' + newT + '=' + newInit;
+      if (R.typeMatch(newT, ann) || R.typeMatch(ann, newT)) return 'let ' + pat + ':' + ann + '=' + newInit;
+      return stmt;
+    }
+    /* `let t = it.sum::<i32>();` reads as `let t: i32 = it.sum();`, and
+     * `Vec::<i32>::new()` as a `Vec<i32>` annotation. */
+    static _liftTurbofish(s) {
+      const R = RustEngine;
+      let out = '';
+      let i = 0;
+      const n = s.length;
+      while (i < n) {
+        if (R._kwAt(s, i, 'let') && i + 3 < n && s[i + 3] === ' ') {
+          const prev2 = s.slice(Math.max(0, i - 3), i);
+          const prev5 = s.slice(Math.max(0, i - 6), i);
+          if (prev2 !== 'if ' && prev5 !== 'while ') {
+            const end = R._stmtEnd(s, i);
+            out += R._liftOneLet(s.slice(i, end));
+            i = end;
+            continue;
+          }
+        }
+        out += s[i]; i += 1;
+      }
+      return out;
+    }
+
+    static _genHeads(s) {
+      const re = /(?:\b(?:fn|struct|trait|enum|type) [A-Za-z_][A-Za-z0-9_]*|\bimpl)</g;
+      const out = [];
+      let m;
+      while ((m = re.exec(s)) !== null) out.push(m.index + m[0].length);
+      return out;
+    }
+    /* fn f<T>(..) -> R where T: B {..}  ->  fn f<T: B>(..) -> R {..} */
+    static _mergeWhere(s) {
+      const R = RustEngine;
+      let searchFrom = 0;
+      for (;;) {
+        let k = -1;
+        for (let i = searchFrom; i < s.length; i++) {
+          if (R._kwAt(s, i, 'where')) { k = i; break; }
+        }
+        if (k < 0) return s;
+        searchFrom = k + 5;
+        let depth = 0;
+        let clauseEnd = -1;
+        for (let j = k + 5; j < s.length; j++) {
+          const c = s[j];
+          if (c === '(' || c === '[' || c === '<') depth += 1;
+          else if (c === ')' || c === ']') depth -= 1;
+          else if (c === '>' && s[j - 1] !== '-') depth -= 1;
+          else if ((c === '{' || c === ';') && depth === 0) { clauseEnd = j; break; }
+        }
+        if (clauseEnd < 0) continue;
+        const preds = R._splitTop(s.slice(k + 6, clauseEnd), ',', true).filter((p) => p);
+        const heads = R._genHeads(s.slice(0, k));
+        if (!heads.length || !preds.length) continue;
+        const glOpen = heads[heads.length - 1] - 1;
+        const glClose = R._angleClose(s, glOpen);
+        if (glClose < 0 || glClose > k) continue;
+        const params = R._splitTop(s.slice(glOpen + 1, glClose), ',', true);
+        let ok = true;
+        for (const p of preds) {
+          const c = R._topColon(p);
+          if (c < 0) { ok = false; break; }
+          const name = p.slice(0, c);
+          const bounds = p.slice(c + 1);
+          let found = false;
+          for (let idx = 0; idx < params.length; idx++) {
+            const q = params[idx];
+            if (q === name) { params[idx] = name + ':' + bounds; found = true; break; }
+            if (q.startsWith(name + ':')) { params[idx] = q + '+' + bounds; found = true; break; }
+          }
+          if (!found) { ok = false; break; }
+        }
+        if (!ok) continue;
+        const cut = (k > 0 && s[k - 1] === ' ') ? k - 1 : k;
+        s = s.slice(0, glOpen + 1) + params.join(',') + s.slice(glClose, cut) + s.slice(clauseEnd);
+        searchFrom = glOpen;
+      }
+    }
+    static _cmpStr(x, y) { return x < y ? -1 : (x > y ? 1 : 0); }
+    /* <T: PartialOrd + Copy> and <T: Copy + PartialOrd> read the same. */
+    static _sortBounds(s) {
+      const R = RustEngine;
+      let out = '';
+      let i = 0;
+      for (const end of R._genHeads(s)) {
+        const o = end - 1;
+        if (o < i) continue;
+        const cl = R._angleClose(s, o);
+        if (cl < 0) continue;
+        const params = R._splitTop(s.slice(o + 1, cl), ',', true);
+        const nw = params.map((p) => {
+          const c = R._topColon(p);
+          if (c < 0) return p;
+          const bounds = R._splitTop(p.slice(c + 1), '+', true).sort(R._cmpStr);
+          return p.slice(0, c) + ':' + bounds.join('+');
+        });
+        out += s.slice(i, o + 1) + nw.join(',');
+        i = cl;
+      }
+      return out + s.slice(i);
+    }
+    /* `{ return e; }` at the tail of a body reads as `{ e }`. */
+    static _dropReturn(s) {
+      const R = RustEngine;
+      let i = 0;
+      while (i < s.length) {
+        if (R._kwAt(s, i, 'return') && (i === 0 || '{;}'.indexOf(s[i - 1]) !== -1)) {
+          let e = i + 6;
+          if (e < s.length && s[e] === ' ') e += 1;
+          const t = R._stmtEnd(s, e);
+          if (t < s.length && s[t] === ';' && t + 1 < s.length && s[t + 1] === '}') {
+            const after = t + 2 < s.length ? s[t + 2] : '';
+            if ((after === '' || after === '}' || after === ')') && t > e) {
+              s = s.slice(0, i) + s.slice(e, t) + s.slice(t + 1);
+              continue;
+            }
+          } else if (t < s.length && s[t] === '}' && t > e) {
+            const after = t + 1 < s.length ? s[t + 1] : '';
+            if (after === '' || after === '}' || after === ')') {
+              s = s.slice(0, i) + s.slice(e);
+              continue;
+            }
+          }
+        }
+        i += 1;
+      }
+      return s;
+    }
+    static _isUnitStmt(x) {
+      const R = RustEngine;
+      if (!x || /^(let|fn|type|const|static|use|struct|enum|trait|impl|mod|return|break|continue)(?![A-Za-z0-9_$])/.test(x)) return false;
+      const UNIT_MACROS = ['println', 'print', 'eprintln', 'eprint', 'assert', 'assert_eq', 'assert_ne', 'debug_assert', 'panic'];
+      const UNIT_METHODS = ['push', 'push_str', 'extend', 'clear', 'sort', 'sort_by', 'sort_unstable', 'reverse', 'truncate', 'retain', 'dedup'];
+      const m = /^([a-z_][a-z0-9_]*)!\(/.exec(x);
+      if (m && UNIT_MACROS.indexOf(m[1]) !== -1 && R._closeIdx(x, m[1].length + 1) === x.length - 1) return true;
+      if (x.endsWith(')')) {
+        const o = R._openIdx(x, x.length - 1);
+        if (o > 0) {
+          const mm = /\.([a-z_][a-z0-9_]*)$/.exec(x.slice(0, o));
+          if (mm && UNIT_METHODS.indexOf(mm[1]) !== -1) return true;
+        }
+      }
+      return R._topAssign(x, 0) >= 0;
+    }
+    /* `{ println!("x"); }` and `{ println!("x") }` read the same; only for
+     * statements that are unit-typed whatever the context. */
+    static _dropUnitSemis(s) {
+      const drops = [];
+      for (let t = 0; t < s.length - 1; t++) {
+        if (s[t] === ';' && s[t + 1] === '}') {
+          let depth = 0;
+          let j = t - 1;
+          while (j >= 0) {
+            const c = s[j];
+            if (c === ')' || c === ']' || c === '}') {
+              if (c === '}' && depth === 0) break;
+              depth += 1;
+            } else if (c === '(' || c === '[' || c === '{') {
+              if (depth === 0) break;
+              depth -= 1;
+            } else if (c === ';' && depth === 0) break;
+            j -= 1;
+          }
+          if (RustEngine._isUnitStmt(s.slice(j + 1, t))) drops.push(t);
+        }
+      }
+      for (let d = drops.length - 1; d >= 0; d--) s = s.slice(0, drops[d]) + s.slice(drops[d] + 1);
+      return s;
+    }
+
+    static _closureStart(s, i) {
+      if (s[i] !== '|') return false;
+      if (i === 0) return true;
+      const p = s[i - 1];
+      if ('(,={;['.indexOf(p) !== -1) return true;
+      if (p === '>' && i >= 2 && s[i - 2] === '=') return true;
+      for (const kw of ['move', 'return']) {
+        const L = kw.length;
+        if (i >= L && s.slice(i - L, i) === kw && (i === L || !RustEngine._idch(s[i - L - 1]))) return true;
+      }
+      return false;
+    }
+    static _paramEnd(s, i) {
+      let depth = 0;
+      for (let j = i + 1; j < s.length; j++) {
+        const c = s[j];
+        if (c === '(' || c === '[' || c === '{') depth += 1;
+        else if (c === ')' || c === ']' || c === '}') depth -= 1;
+        else if (c === '|' && depth === 0) return j;
+      }
+      return -1;
+    }
+    static _exprEnd(s, b) {
+      let depth = 0;
+      for (let j = b; j < s.length; j++) {
+        const c = s[j];
+        if (c === '(' || c === '[' || c === '{') depth += 1;
+        else if (c === ')' || c === ']' || c === '}') { depth -= 1; if (depth < 0) return j; }
+        else if ((c === ',' || c === ';') && depth === 0) return j;
+      }
+      return s.length;
+    }
+    static _renameIdents(text, mapping) {
+      const R = RustEngine;
+      let out = '';
+      let i = 0;
+      const n = text.length;
+      while (i < n) {
+        const c = text[i];
+        if ((R._alpha(c) || c === '_') && (i === 0 || (!R._idch(text[i - 1]) && text[i - 1] !== '.' && text[i - 1] !== "'"))) {
+          let j = i;
+          while (j < n && R._idch(text[j])) j += 1;
+          const word = text.slice(i, j);
+          const nxt = j < n ? text[j] : '';
+          if (Object.prototype.hasOwnProperty.call(mapping, word) && nxt !== '!' && !text.startsWith('::', j)) out += mapping[word];
+          else out += word;
+          i = j;
+          continue;
+        }
+        out += c; i += 1;
+      }
+      return out;
+    }
+    /* Rename closure parameters by position ($a0, $a1, …; nesting picks the
+     * letter), drop parameter type annotations, and unwrap a block body that
+     * holds a single expression. */
+    static _canonClosures(s, level) {
+      const R = RustEngine;
+      level = level || 0;
+      let out = '';
+      let i = 0;
+      const n = s.length;
+      const letter = String.fromCharCode(97 + Math.min(level, 25));
+      while (i < n) {
+        if (R._closureStart(s, i)) {
+          const pe = R._paramEnd(s, i);
+          if (pe < 0) { out += s.slice(i); break; }
+          const params = pe > i + 1 ? R._splitTop(s.slice(i + 1, pe), ',', true) : [];
+          const mapping = {};
+          let count = 0;
+          const newParams = [];
+          for (const p of params) {
+            const c = R._topColon(p);
+            const pat = c < 0 ? p : p.slice(0, c);
+            const re = /[A-Za-z_][A-Za-z0-9_]*/g;
+            let m;
+            while ((m = re.exec(pat)) !== null) {
+              const w = m[0];
+              const st = m.index;
+              const en = st + w.length;
+              if (w === 'mut' || w === 'ref' || w === '_' || (w[0] >= 'A' && w[0] <= 'Z')) continue;
+              if (st > 0 && (R._idch(pat[st - 1]) || pat[st - 1] === '.' || pat[st - 1] === "'")) continue;
+              const after = pat.slice(en, en + 1);
+              if (after === '(' || after === '{' || pat.startsWith('::', en)) continue;
+              if (!Object.prototype.hasOwnProperty.call(mapping, w)) { mapping[w] = '$' + letter + count; count += 1; }
+            }
+            newParams.push(R._renameIdents(pat, mapping));
+          }
+          const b = pe + 1;
+          let head = '';
+          let body;
+          let be;
+          if (s.startsWith('->', b)) {
+            const ob = s.indexOf('{', b);
+            if (ob < 0) { out += s.slice(i); break; }
+            be = R._closeIdx(s, ob) + 1;
+            if (be <= 0) be = n;
+            head = s.slice(b, ob);
+            body = s.slice(ob, be);
+          } else {
+            if (b < n && s[b] === '{') {
+              be = R._closeIdx(s, b) + 1;
+              if (be <= 0) be = n;
+            } else {
+              be = R._exprEnd(s, b);
+            }
+            body = s.slice(b, be);
+            if (body.startsWith('{') && body.endsWith('}')) {
+              const inner = body.slice(1, -1);
+              if (inner && R._stmtEnd(inner, 0) === inner.length && !R._kwAt(inner, 0, 'let')) body = inner;
+            }
+          }
+          body = R._renameIdents(body, mapping);
+          body = R._canonClosures(body, level + 1);
+          out += '|' + newParams.join(',') + '|' + head + body;
+          i = be;
+          continue;
+        }
+        out += s[i]; i += 1;
+      }
+      return out;
+    }
+
+    static _scanOperand(s, i) {
+      const R = RustEngine;
+      let j = i;
+      const n = s.length;
+      while (j < n && s[j] === '*') j += 1;
+      let k = j;
+      while (k < n && (R._idch(s[k]) || s[k] === '.')) k += 1;
+      if (k === j) return -1;
+      const atom = s.slice(j, k);
+      if (['return', 'move', 'in', 'as', 'if', 'else', 'match', 'mut', 'let', 'ref'].indexOf(atom) !== -1 || atom.endsWith('.')) return -1;
+      return k;
+    }
+    static _operandLess(x, y) {
+      // Mirror of the Python key (is_literal, text): literals sort last.
+      const lx = RustEngine._digit(x.replace(/^\*+/, '')[0] || '') ? 1 : 0;
+      const ly = RustEngine._digit(y.replace(/^\*+/, '')[0] || '') ? 1 : 0;
+      if (lx !== ly) return lx < ly;
+      return x < y;
+    }
+    /* `2 * x` and `x * 2` (and `a + b` / `b + a`) read the same when the
+     * whole expression is two plain operands. */
+    static _sortCommutative(s) {
+      const R = RustEngine;
+      let out = '';
+      let i = 0;
+      const n = s.length;
+      while (i < n) {
+        const boundary = i === 0 || '([{,;|='.indexOf(s[i - 1]) !== -1 || (s[i - 1] === '>' && i >= 2 && s[i - 2] === '=');
+        if (boundary && (s[i] === '*' || R._idch(s[i]))) {
+          const aEnd = R._scanOperand(s, i);
+          if (aEnd > 0 && aEnd < n && (s[aEnd] === '*' || s[aEnd] === '+')) {
+            const bEnd = R._scanOperand(s, aEnd + 1);
+            const after = (bEnd > 0 && bEnd < n) ? s[bEnd] : '';
+            if (bEnd > 0 && (bEnd === n || ')]},;|'.indexOf(after) !== -1)) {
+              let a = s.slice(i, aEnd);
+              const op = s[aEnd];
+              let b = s.slice(aEnd + 1, bEnd);
+              if (R._operandLess(b, a)) { const t = a; a = b; b = t; }
+              out += a + op + b;
+              i = bEnd;
+              continue;
+            }
+          }
+        }
+        out += s[i]; i += 1;
+      }
+      return out;
+    }
+
+    static _parseArms(body) {
+      const R = RustEngine;
+      const arms = [];
+      let i = 0;
+      const n = body.length;
+      while (i < n) {
+        let depth = 0;
+        let arrow = -1;
+        for (let j = i; j < n - 1; j++) {
+          const c = body[j];
+          if (c === '(' || c === '[' || c === '{') depth += 1;
+          else if (c === ')' || c === ']' || c === '}') depth -= 1;
+          else if (c === '=' && body[j + 1] === '>' && depth === 0) { arrow = j; break; }
+        }
+        if (arrow < 0) return null;
+        const pat = body.slice(i, arrow);
+        const e = arrow + 2;
+        let end;
+        let nxt;
+        if (e < n && body[e] === '{') {
+          end = R._closeIdx(body, e) + 1;
+          if (end <= 0) return null;
+          nxt = (end < n && body[end] === ',') ? end + 1 : end;
+        } else {
+          end = R._exprEnd(body, e);
+          nxt = end + 1;
+        }
+        arms.push([pat, body.slice(e, end)]);
+        i = nxt;
+      }
+      return arms;
+    }
+    /* Arms with disjoint literal / constructor patterns can come in any
+     * order. A trailing `_` or binding arm stays last. */
+    static _sortMatchArms(s) {
+      const R = RustEngine;
+      const positions = [];
+      for (let i = 0; i < s.length; i++) if (R._kwAt(s, i, 'match')) positions.push(i);
+      for (let pi = positions.length - 1; pi >= 0; pi--) {
+        const k = positions[pi];
+        let depth = 0;
+        let ob = -1;
+        for (let j = k + 5; j < s.length; j++) {
+          const c = s[j];
+          if (c === '(' || c === '[') depth += 1;
+          else if (c === ')' || c === ']') depth -= 1;
+          else if (c === '{' && depth === 0) { ob = j; break; }
+          else if ((c === ';' || c === '}') && depth === 0) break;
+        }
+        if (ob < 0) continue;
+        const cb = R._closeIdx(s, ob);
+        if (cb < 0) continue;
+        const arms = R._parseArms(s.slice(ob + 1, cb));
+        if (!arms || arms.length < 2) continue;
+        const pats = arms.map((a) => a[0]);
+        let guarded = false;
+        for (const p of pats) for (let x = 0; x < p.length; x++) if (R._kwAt(p, x, 'if')) guarded = true;
+        if (guarded) continue;
+        const catchIdx = [];
+        pats.forEach((p, x) => { if (p === '_' || /^[a-z_][a-z0-9_]*$/.test(p)) catchIdx.push(x); });
+        if (catchIdx.length && !(catchIdx.length === 1 && catchIdx[0] === arms.length - 1)) continue;
+        const sortable = catchIdx.length ? arms.slice(0, -1) : arms.slice();
+        const heads = [];
+        let ok = true;
+        for (const [p] of sortable) {
+          if (p.indexOf('|') !== -1 || p.indexOf('..') !== -1) { ok = false; break; }
+          if (/^(-?[0-9]|true$|false$|\x01)/.test(p)) heads.push(p);
+          else {
+            let cut = p.length;
+            for (const ch of ['(', '{']) {
+              const x = p.indexOf(ch);
+              if (x >= 0 && x < cut) cut = x;
+            }
+            heads.push(p.slice(0, cut));
+          }
+        }
+        if (!ok || new Set(heads).size !== heads.length) continue;
+        sortable.sort((x, y) => R._cmpStr(x[0] + '=>' + x[1], y[0] + '=>' + y[1]));
+        if (catchIdx.length) sortable.push(arms[arms.length - 1]);
+        const nb = sortable.map((a) => a[0] + '=>' + a[1]).join(',');
+        s = s.slice(0, ob + 1) + nb + s.slice(cb);
+      }
+      return s;
+    }
+
+    /* Apply every equivalence pass to normalize()d text. */
+    static canonicalize(norm) {
+      const R = RustEngine;
+      const ml = R.maskLiterals(norm);
+      let m = ml[0];
+      const lits = ml[1];
+      m = R._stripUse(m);
+      m = R._stripAttrs(m);
+      m = R._stripPub(m);
+      m = R._inlineFormatArgs(m, lits);
+      m = R._liftTurbofish(m);
+      m = R._mergeWhere(m);
+      m = R._sortBounds(m);
+      m = R._dropReturn(m);
+      m = R._dropUnitSemis(m);
+      m = R._canonClosures(m, 0);
+      m = R._sortCommutative(m);
+      m = R._sortMatchArms(m);
+      return R.unmaskLiterals(m, lits);
+    }
+    static canonicalForm(code) { return RustEngine.canonicalize(RustEngine.normalize(code)); }
+
+    /* True when type text u equals c, with `_` in u matching any one type. */
+    static typeMatch(u, c) {
+      const U = String(u || '').match(/'?[A-Za-z0-9_$]+|->|::|\S/g) || [];
+      const C = String(c || '').match(/'?[A-Za-z0-9_$]+|->|::|\S/g) || [];
+      const memo = new Map();
+      const m = (i, j) => {
+        const key = i * 10007 + j;
+        if (memo.has(key)) return memo.get(key);
+        let r;
+        if (i === U.length) r = j === C.length;
+        else if (U[i] === '_') {
+          r = false;
+          let depth = 0;
+          for (let k = j; k < C.length; k++) {
+            const t = C[k];
+            if (t === '<' || t === '(' || t === '[') depth += 1;
+            else if (t === '>' || t === ')' || t === ']') depth -= 1;
+            if (depth < 0) break;
+            if (depth === 0 && t !== ',' && m(i + 1, k + 1)) { r = true; break; }
+          }
+        } else r = j < C.length && U[i] === C[j] && m(i + 1, j + 1);
+        memo.set(key, r);
+        return r;
+      };
+      return m(0, 0);
+    }
+    /* Remove `: Type` from every `let` pattern. Returns [text, lets] where
+     * lets holds [pattern, type|null, initializer]. */
+    static stripLetAnnotations(text) {
+      const R = RustEngine;
+      const ml = R.maskLiterals(text);
+      const m = ml[0];
+      const lits = ml[1];
+      const un = (x) => R.unmaskLiterals(x, lits);
+      let out = '';
+      const lets = [];
+      let i = 0;
+      let last = 0;
+      const n = m.length;
+      while (i < n) {
+        if (R._kwAt(m, i, 'let') && i + 3 < n && m[i + 3] === ' ') {
+          const hs = i + 4;
+          const eq = R._letEq(m, hs);
+          const end = R._stmtEnd(m, hs);
+          const hdrEnd = (eq >= 0 && eq < end) ? eq : end;
+          const lhs = m.slice(hs, hdrEnd);
+          const c = R._topColon(lhs);
+          const init = (eq >= 0 && eq < end) ? m.slice(eq + 1, end) : '';
+          out += m.slice(last, hs);
+          if (c >= 0) {
+            out += lhs.slice(0, c);
+            lets.push([un(lhs.slice(0, c)), un(lhs.slice(c + 1)), un(init)]);
+          } else {
+            out += lhs;
+            lets.push([un(lhs), null, un(init)]);
+          }
+          last = hdrEnd;
+          i = hdrEnd;
+          continue;
+        }
+        i += 1;
+      }
+      out += m.slice(last);
+      return [un(out), lets];
+    }
+    /* RegExp matching canonText where each free name may be any identifier
+     * (the same one at every use). */
+    static _freeNameRegex(canonText, freeNames) {
+      const R = RustEngine;
+      if (!freeNames || !freeNames.length) return null;
+      const ml = R.maskLiterals(canonText);
+      const m = ml[0];
+      const lits = ml[1];
+      const esc = (x) => R.unmaskLiterals(x, lits).replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
+      const seen = {};
+      let nSeen = 0;
+      let pattern = '';
+      let buf = '';
+      let i = 0;
+      const n = m.length;
+      while (i < n) {
+        const c = m[i];
+        if ((R._alpha(c) || c === '_') && (i === 0 || (!R._idch(m[i - 1]) && m[i - 1] !== '.' && m[i - 1] !== "'"))) {
+          let j = i;
+          while (j < n && R._idch(m[j])) j += 1;
+          const w = m.slice(i, j);
+          if (freeNames.indexOf(w) !== -1 && !m.startsWith('::', j) && m[j] !== '!') {
+            pattern += esc(buf);
+            buf = '';
+            if (Object.prototype.hasOwnProperty.call(seen, w)) pattern += '\\' + (seen[w] + 1);
+            else { seen[w] = nSeen; nSeen += 1; pattern += '([A-Za-z_][A-Za-z0-9_]*)'; }
+            i = j;
+            continue;
+          }
+          buf += w;
+          i = j;
+          continue;
+        }
+        buf += c;
+        i += 1;
+      }
+      pattern += esc(buf);
+      return new RegExp('^' + pattern + '$');
+    }
+    static _barePat(p) { return p.startsWith('mut ') ? p.slice(4) : p; }
+    static compareStructures(userCanon, canonCanon, freeNames) {
+      const R = RustEngine;
+      const us = R.stripLetAnnotations(userCanon);
+      const cs = R.stripLetAnnotations(canonCanon);
+      if (us[0] !== cs[0]) {
+        const rx = R._freeNameRegex(cs[0], freeNames);
+        const mt = rx ? rx.exec(us[0]) : null;
+        if (!mt) return { ok: false, detail: null };
+        const names = mt.slice(1);
+        if (new Set(names).size !== names.length) return { ok: false, detail: null };
+      }
+      const len = Math.min(us[1].length, cs[1].length);
+      for (let x = 0; x < len; x++) {
+        const tu = us[1][x][1];
+        const pc = cs[1][x][0];
+        const tc = cs[1][x][1];
+        const ic = cs[1][x][2];
+        if (tu !== null && tc !== null) {
+          if (!R.typeMatch(tu, tc)) {
+            return { ok: false, detail: 'type of `' + R._barePat(pc) + '` should be `' + tc + '`, not `' + tu + '`' };
+          }
+        } else if (tc !== null && tu === null
+                   && /\.(collect|sum|product|into|parse)\(\)\??$|^Default::default\(\)$/.test(ic)) {
+          return { ok: false, detail: '`' + R._barePat(pc) + '` needs its type here: write `let ' + pc + ': ' + tc
+                                      + '` (or a turbofish on the call)' };
+        }
+      }
+      return { ok: true, detail: null };
+    }
+    /* The learner's code as raw-normalized, canonical and annotation-free
+     * text. A required token may appear in any of them. */
+    static userForms(userCode, assertion) {
+      const R = RustEngine;
+      const norm = R.normalize(userCode);
+      const rmap = R._buildReverseAltMap(assertion.alternatives || {});
+      const canon = R.canonicalize(R._applyAlternatives(R.canonicalize(norm), rmap));
+      const bare = R.stripLetAnnotations(canon)[0];
+      return { norm, canon, bare };
+    }
+    /* Parameter lists of the closures in text, e.g. ['&&$a0', '$a0,&$a1']. */
+    static _closureParams(text) {
+      const R = RustEngine;
+      const m = R.maskLiterals(text)[0];
+      const out = [];
+      let i = 0;
+      while (i < m.length) {
+        if (R._closureStart(m, i)) {
+          const pe = R._paramEnd(m, i);
+          if (pe < 0) break;
+          out.push(m.slice(i + 1, pe));
+          i = pe + 1;
+          continue;
+        }
         i += 1;
       }
       return out;
@@ -4816,19 +5794,20 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       return result.trim();
     }
 
-    /* Reverse map: alt-normalized → canonical-normalized. Sorted by alt
-     * length descending so longest matches are tried first per position. */
+    /* Reverse map: canonical(alt) → canonical(key). Sorted by alt length
+     * descending so longest matches are tried first per position. */
     static _buildReverseAltMap(altsMap) {
       const entries = [];
       for (const canon in altsMap) {
         if (!Object.prototype.hasOwnProperty.call(altsMap, canon)) continue;
         const alts = altsMap[canon];
         if (!Array.isArray(alts)) continue;
-        const canonNorm = RustEngine.normalize(canon);
+        const canonNorm = RustEngine.canonicalForm(canon);
         for (const alt of alts) {
-          entries.push({ alt: RustEngine.normalize(alt), canon: canonNorm });
+          entries.push({ alt: RustEngine.canonicalForm(alt), canon: canonNorm });
         }
       }
+      // Stable sort, same order as Python's sorted(..., reverse=True) on length.
       entries.sort((x, y) => y.alt.length - x.alt.length);
       return entries;
     }
@@ -4837,7 +5816,7 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
      * boundaries. Single-pass: emitted canonical is not re-scanned. */
     static _applyAlternatives(input, reverseMap) {
       if (reverseMap.length === 0) return input;
-      const wordRe = /[A-Za-z0-9_']/;
+      const word = (c) => !!c && /^[A-Za-z0-9_'$]$/.test(c);
       const n = input.length;
       const out = [];
       let i = 0;
@@ -4850,8 +5829,9 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
           if (input.slice(i, i + e.alt.length) !== e.alt) continue;
           const prev = i > 0 ? input[i - 1] : '';
           const next = i + e.alt.length < n ? input[i + e.alt.length] : '';
-          if (wordRe.test(e.alt[0]) && prev && wordRe.test(prev)) continue;
-          if (wordRe.test(e.alt[e.alt.length - 1]) && next && wordRe.test(next)) continue;
+          if (word(e.alt[0]) && word(prev)) continue;
+          if (word(e.alt[e.alt.length - 1]) && word(next)) continue;
+          if (e.alt[e.alt.length - 1] === '.' && RustEngine._digit(next)) continue;
           matched = e;
           break;
         }
@@ -4877,9 +5857,17 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
       if (canonNorm.endsWith(';') && !userNorm.endsWith(';')) {
         return 'missing `;` at end of statement';
       }
-      if ((has('borrowing') || has('closures') || has('iterators'))
-          && canonNorm.indexOf('|&') !== -1 && userNorm.indexOf('|&') === -1) {
-        return 'wrong borrow syntax — try `|&w|` or `*w`';
+      if (has('borrowing') || has('closures') || has('iterators')) {
+        const uDd = RustEngine._closureParams(userNorm).some((p) => p.indexOf('&&') !== -1);
+        const cDd = RustEngine._closureParams(canonNorm).some((p) => p.indexOf('&&') !== -1);
+        if (cDd && !uDd) {
+          return 'wrong borrow syntax — `.iter().filter` hands the closure `&&T`: '
+               + 'write `|&&w| w`, `|&w| *w`, or `|w| **w`';
+        }
+        if (uDd && !cDd) {
+          return 'wrong borrow syntax — `.iter().map` / `.fold` hand the closure `&T`, '
+               + 'so `|&&x|` does not compile: write `|&x|` or `|x|`';
+        }
       }
       if (has('traits') && /\bimpl\b[^{]*\bfor\b/.test(canonNorm)
           && /\bimpl\b/.test(userNorm) && !/\bimpl\b[^{]*\bfor\b/.test(userNorm)) {
