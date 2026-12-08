@@ -9,9 +9,9 @@
   another, work_orders in a third. A join walks them side by side, matching
   rows on a shared key.
 
-      <<amber>>SELECT<</amber>> customers.name, vehicles.make
-      <<amber>>FROM<</amber>> customers
-      <<amber>>JOIN<</amber>> vehicles <<amber>>ON<</amber>> customers.id = vehicles.customer_id;
+      <<amber>>SELECT<</amber>> vehicles.model, work_orders.status
+      <<amber>>FROM<</amber>> vehicles
+      <<amber>>JOIN<</amber>> work_orders <<amber>>ON<</amber>> vehicles.id = work_orders.vehicle_id;
 
   Bare <<amber>>JOIN<</amber>> is an inner join. Only rows that match on both sides survive.
   <<amber>>LEFT JOIN<</amber>> keeps every row from the left table, filling NULL where the
@@ -27,7 +27,7 @@
   bucket. The output has one row per group. Every column in the <<amber>>SELECT<</amber>>
   must either be in the <<amber>>GROUP BY<</amber>> or be wrapped in an aggregate.
 
-      <<amber>>SELECT<</amber>> status, <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> work_orders <<amber>>GROUP BY<</amber>> status;
+      <<amber>>SELECT<</amber>> make, <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> vehicles <<amber>>GROUP BY<</amber>> make;
 
   This is the right tool when you want a count per category, a sum per
   customer, or an average per mechanic.
@@ -37,23 +37,28 @@
   Two filters, two stages. <<amber>>WHERE<</amber>> runs before grouping, on individual
   rows. <<amber>>HAVING<</amber>> runs after grouping, on the aggregated result.
 
-      <<amber>>WHERE<</amber>>  status = <<green>>'Completed'<</green>>   <<dim>>drops uncompleted rows<</dim>>
-      <<amber>>HAVING<</amber>> <<amber>>COUNT<</amber>>(*) >= <<blue>>2<</blue>>            <<dim>>drops small groups<</dim>>
+      <<amber>>WHERE<</amber>>  status = <<green>>'Completed'<</green>>   <<dim>>-- drops uncompleted rows<</dim>>
+      <<amber>>HAVING<</amber>> <<amber>>COUNT<</amber>>(*) >= <<blue>>2<</blue>>            <<dim>>-- drops small groups<</dim>>
 
   Putting an aggregate inside <<amber>>WHERE<</amber>> is an error. Putting a row predicate
-  inside <<amber>>HAVING<</amber>> is legal but slow.
+  inside <<amber>>HAVING<</amber>> is <<red>>wrong, not just slow<</red>>. Most databases reject a
+  column that isn't grouped. SQLite accepts it, takes that column's value from
+  one arbitrary row of each group, and keeps or drops the <<bold>>whole group<</bold>> on
+  that single value. The query runs and the numbers are quietly wrong. Filter
+  rows in <<amber>>WHERE<</amber>>; filter groups in <<amber>>HAVING<</amber>>.
 
 # JOINING THREE TABLES
 
   Chain <<amber>>JOIN<</amber>> clauses. Each one matches the running result against the
   next table. Order doesn't change the answer for inner joins, only LEFT joins.
 
-      <<amber>>FROM<</amber>> work_orders
-      <<amber>>JOIN<</amber>> vehicles  <<amber>>ON<</amber>> work_orders.vehicle_id = vehicles.id
-      <<amber>>JOIN<</amber>> customers <<amber>>ON<</amber>> vehicles.customer_id = customers.id
+      <<amber>>FROM<</amber>> mechanics
+      <<amber>>JOIN<</amber>> work_orders <<amber>>ON<</amber>> work_orders.mechanic_id = mechanics.id
+      <<amber>>JOIN<</amber>> vehicles    <<amber>>ON<</amber>> work_orders.vehicle_id = vehicles.id
 
-  <<dim>>This is the canonical "trace a transaction back to its root entity"<</dim>>
-  <<dim>>pattern. See <</dim>><<qid:sql_int_09>><<dim>>.<</dim>>
+  <<dim>>Mechanic to job to car: each JOIN follows one foreign key. Walking from a<</dim>>
+  <<dim>>transaction back to the entity that owns it is the same move in the other<</dim>>
+  <<dim>>direction. See <</dim>><<qid:sql_int_09>><<dim>>.<</dim>>
 
 # ROUNDING AND ALIASING
 
@@ -79,16 +84,19 @@
 
 # EXAMPLE 2
 
-  LEFT JOIN to count children, including zeros. The grouping happens on the
-  parent's id so each customer appears once even with no children.
+  LEFT JOIN to count grandchildren, including zeros: work orders per customer,
+  reached through their vehicles. The grouping happens on the parent's id so
+  each customer appears once even with no vehicles at all.
 
-      <<amber>>SELECT<</amber>> customers.name, <<amber>>COUNT<</amber>>(vehicles.id) <<amber>>AS<</amber>> vehicle_count
+      <<amber>>SELECT<</amber>> customers.name, <<amber>>COUNT<</amber>>(work_orders.id) <<amber>>AS<</amber>> jobs
       <<amber>>FROM<</amber>> customers
-      <<amber>>LEFT JOIN<</amber>> vehicles <<amber>>ON<</amber>> customers.id = vehicles.customer_id
+      <<amber>>LEFT JOIN<</amber>> vehicles    <<amber>>ON<</amber>> vehicles.customer_id = customers.id
+      <<amber>>LEFT JOIN<</amber>> work_orders <<amber>>ON<</amber>> work_orders.vehicle_id = vehicles.id
       <<amber>>GROUP BY<</amber>> customers.id;
 
-  <<dim>>COUNT(vehicles.id) instead of COUNT(*) so a customer with no vehicles<</dim>>
-  <<dim>>counts as zero, not one. COUNT skips NULLs.<</dim>>
+  <<dim>>COUNT(work_orders.id) instead of COUNT(*) so a customer with nothing to<</dim>>
+  <<dim>>count gets zero, not one. COUNT(column) skips NULLs. Both joins must be<</dim>>
+  <<dim>>LEFT: an inner join anywhere in the chain drops the zero rows again.<</dim>>
 
 # EXAMPLE 3
 
