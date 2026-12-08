@@ -722,7 +722,7 @@
     <span class="key" id="footer-engines">engines: booting</span>
     <span class="key"><b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
-    <span>v4.0.5</span>
+    <span>v4.0.6</span>
   </div>
 
   <script src="vendor/xterm/xterm.js"></script>
@@ -731,7 +731,7 @@
 
   <script>
   /* ============================================================
-     CONTENT BUNDLE (v4.0.5)
+     CONTENT BUNDLE (v4.0.6)
      build.py writes content-bundle.js. This token must stay so the
      build can find the template: {{CONTENT_BUNDLE_JSON}}
      ============================================================ */
@@ -4814,6 +4814,7 @@ const jsonStringify = JSON.stringify;
 const StringCtor = String;
 const indirectEval = G.eval;
 const reflectApply = Reflect.apply;
+const ArrayBufferIsView = ArrayBuffer.isView;
 const fnToString = Function.prototype.toString;
 const HIDDEN_SOURCE = new WeakSet();
 const weakSetHas = WeakSet.prototype.has;
@@ -5145,8 +5146,42 @@ function toPlain(v, depth, seen) {
   }
 }
 
+// Display form of a value for "got ..." feedback and Run previews. JSON-like,
+// but NaN, Infinity, -0 and undefined print as themselves: JSON.stringify
+// turns them into null, which hides exactly the bug some questions teach
+// (js_mas_07's NaN from a shadowed parameter).
 function showValue(v) {
-  try { return jsonStringify(v); } catch (_) {
+  const seen = [];
+  const fmt = (x, depth) => {
+    if (x === undefined) return 'undefined';
+    if (x === null) return 'null';
+    const t = typeof x;
+    if (t === 'number') return (x === 0 && 1 / x < 0) ? '-0' : StringCtor(x);
+    if (t === 'string') return jsonStringify(x);
+    if (t === 'boolean') return x ? 'true' : 'false';
+    if (t === 'bigint') return StringCtor(x) + 'n';
+    if (t === 'symbol') return StringCtor(x);
+    if (t === 'function') return '[Function' + (x.name ? ' ' + x.name : '') + ']';
+    if (seen.indexOf(x) !== -1) return '[Circular]';
+    const listy = isArray(x) || (ArrayBufferIsView(x) && typeof x.length === 'number');
+    if (depth > 4) return listy ? '[…]' : '{…}';
+    seen.push(x);
+    const parts = [];
+    if (listy) {
+      const n = x.length;
+      for (let i = 0; i < n && i < 50; i++) parts.push(fmt(x[i], depth + 1));
+      if (n > 50) parts.push('…');
+    } else {
+      const keys = ObjectKeys(x);
+      for (let i = 0; i < keys.length && i < 50; i++) {
+        parts.push(jsonStringify(keys[i]) + ':' + fmt(x[keys[i]], depth + 1));
+      }
+      if (keys.length > 50) parts.push('…');
+    }
+    seen.pop();
+    return listy ? '[' + parts.join(',') + ']' : '{' + parts.join(',') + '}';
+  };
+  try { return fmt(v, 0); } catch (_) {
     try { return StringCtor(v); } catch (__) { return '[unprintable]'; }
   }
 }
@@ -6731,9 +6766,9 @@ function cleanError(e) {
       this.writeln('');
       if (isNarrow) {
         // Single-line compact banner for small viewports.
-        this.writeln(this.C.amber + '  >> GHOST TRAINING v4.0.5' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
+        this.writeln(this.C.amber + '  >> GHOST TRAINING v4.0.6' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
       } else {
-        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.0.5' + this.C.reset);
+        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.0.6' + this.C.reset);
         this.writeln(this.C.dim  + '  >> Ghost Strategies LLC' + this.C.reset);
       }
       this.writeln('');

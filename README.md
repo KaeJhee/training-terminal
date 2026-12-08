@@ -1,7 +1,7 @@
 # Ghost Training Terminal
 
 [![CI](https://github.com/KaeJhee/training-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/KaeJhee/training-terminal/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-v4.0.5-e8a020?style=flat-square)
+![version](https://img.shields.io/badge/version-v4.0.6-e8a020?style=flat-square)
 
 **Live demo:** [kaejhee.github.io/training-terminal](https://kaejhee.github.io/training-terminal/)
 
@@ -24,24 +24,28 @@ practice tool, not a brokerage product and not investment advice.
 
 | Track | What runs | What "correct" means |
 |---|---|---|
-| SQL | sql.js (SQLite, vendored) | Your result set matches the expected query. The database is rebuilt between the two. |
+| SQL | sql.js (SQLite, vendored), in a worker | Your result set matches the expected query. The database is rebuilt between the two. Submit one statement: two result sets are rejected. |
 | Python | Pyodide 0.29.5, in a worker, loaded when you start Python | A variable, a printed line, or a call matches the expected value. Some questions run a second hidden input so a pasted literal does not pass. |
-| JavaScript | A fresh Web Worker per attempt | Same idea, plus floating-point checks with an explicit tolerance. |
-| Rust | No execution | Whitespace, comments, and a few equivalent spellings are normalized, then the text is compared to a canonical answer. `let x: bool = true;` is accepted when the canon omits the type. A wrong program that happens to look like the canon can still pass. |
+| JavaScript | A fresh Web Worker per attempt | Same idea, plus floating-point checks with an explicit tolerance. Questions that ask for a method (no loop, no `await`) refuse the shortcut. |
+| Rust | No execution | Your answer and the key go through the same canonical form (closure parameter names, turbofish vs `let` type, operand order, match-arm order, `where` clauses, inline format args, trailing `;`), then are compared. A type annotation you write must be the right type. Every accepted form is compiled with `rustc` in CI. |
 
-Ctrl+C aborts a running Python or JavaScript attempt. Python that never
-returns is stopped after 5 seconds and the runtime restarts.
+The page grades. A worker only runs your code and reports values back, so
+code in an answer cannot declare itself correct.
+
+Ctrl+C aborts a running SQL, Python, or JavaScript attempt. Runaway code is
+stopped (SQL after 4 seconds, JavaScript after 3, Python after 5) and the
+engine restarts. With text selected in the terminal, Ctrl+C copies.
 
 ## Honest limits
 
 - **JavaScript is not a sealed sandbox.** `fetch` and the other network and
   storage names are deleted on the worker global and on its prototypes, and
-  the page Content-Security-Policy limits connections to this site and
-  jsDelivr. The grader uses `eval` (`'unsafe-eval'` is in the policy) because
-  that is how learner code runs. Do not paste secrets into an answer.
-- **Rust is not compiled.** The grader does not catch type errors that the
-  canonical string does not mention. A trailing comment or an extra type
-  annotation is fine. A different correct program may be marked wrong.
+  the page Content-Security-Policy limits connections to this site and the
+  pinned Pyodide folder on jsDelivr. The JS grader uses `eval`, so
+  `'unsafe-eval'` stays in the policy. Do not paste secrets into an answer.
+- **Rust is not compiled in the page.** CI compiles every key and every
+  accepted variant, but a correct program written in a shape the canonical
+  form does not cover can still be marked wrong.
 - **Python needs jsDelivr** the first time you open that track (about 10 MB).
   If that CDN is blocked, Python falls back to a strict text match and says
   so. SQL, JavaScript, and the terminal shell are files in this repo.
@@ -61,26 +65,31 @@ the directory.
 ```bash
 python3 build.py           # rebuild index.html and content-bundle.js
 python3 build.py --check   # lint only
-python3 tests/qa_harness.py
+python3 tests/qa_harness.py         # Rust grader accept/reject cases
 python3 tests/rust_variants.py
+python3 tests/rust_compile_gate.py   # needs rustc (or --playground)
+python3 tests/rust_engine_parity.py  # JS RustEngine vs its Python port
 python3 tests/secret_scan.py
+node tests/answer_leak.mjs           # no lesson snippet passes a question
 ```
 
-CI runs those, rebuilds, and grades every SQL, Python, and JavaScript
-answer key in headless Chrome.
+CI runs those, rebuilds, and in headless Chrome grades every SQL, Python,
+and JavaScript answer key (`tests/answer_keys.mjs`) and runs the engine
+regression checks (`tests/engine_regress.mjs`).
 
 ## Layout
 
 ```
 index.html                  built shell (committed)
 content-bundle.js           built lessons (committed)
-pyodide-worker.js           Python grader worker
+pyodide-worker.js           Python worker (runs code; the page grades)
+sql-worker.js               SQL worker (sql.js with a time cap)
 sw.js                       repeat-visit cache
 build.py
 src/index.template.html     page, questions, engines
 src/content/{sql,python,javascript,rust}/
 vendor/                     xterm, sql.js, fonts
-tests/                      Rust harness, JS solutions, answer-key runner
+tests/                      graders, compile gate, leak check, browser runners
 docs/                       how it was built, performance notes
 .github/workflows/ci.yml
 CHANGELOG.md                version history

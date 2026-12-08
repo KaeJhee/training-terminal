@@ -12,6 +12,106 @@ Next milestone candidate is v4.1 (C++ + CUDA). v4.0 proved the pattern-match par
 
 ---
 
+## [v4.0.6] — 2026-12-08
+
+Audit release. A full audit of all four tracks and the engines (every SQL, Python and JavaScript answer key executed; 62 idiomatic Rust variants run through the grader) found that the SQL/Python/JS keys were correct but the Rust grader rejected most correct answers, learner code could fake a pass, and lessons handed out graded answers. This release fixes those, plus the terminal bugs found in the same pass. No new tracks or features.
+
+### Build artifact
+
+- **`index.html`** md5: `da887adf4e4105eb829ec451a795a237` (425,589 bytes). build.py now writes LF, so the printed md5 matches the file on Windows too.
+- **`content-bundle.js`** md5: `59f68a1d102ad8828f4a051b94640d09` (241,461 bytes)
+- **per-track words:** sql ~3775, python ~3919, javascript ~5582, rust ~3938
+
+### Fixed: grading integrity
+
+- **JavaScript and Python are graded on the page.** Workers run setup + learner code and return values only, over a private `MessagePort`; they never see the expected value. Python uses a random per-call nonce and restores builtins from a boot snapshot before every run.
+- **The JS worker can no longer be talked into a pass.** All five audit bypasses are closed (overwriting `deepEq`, forged `postMessage`, reading the marker, a top-level `return` of a read object, `Math["po"+"w"]` past `forbidden`), plus `Function.prototype.caller` / `prepareStackTrace` seal hunts. `forbidden` is token-aware and also refuses computed, aliased and `globalThis.`-prefixed access, `eval`, `Function` and `.constructor`.
+- **SQL accepts one statement.** `SELECT *…; SELECT name…` used to pass on the first result set; more than one result set is now rejected with "submit a single statement". Trailing `;` and comments are fine.
+- **Stored XSS through progress import is closed.** Imported activity is whitelisted and coerced, and every activity/ticker interpolation is escaped.
+- **Pyodide SRI covers what runs.** `pyodide.js` and `pyodide.asm.js` are fetched with sha384 and run from Blob URLs; the wasm, stdlib and lock file are checked too (`PYODIDE_SRI`).
+- **CSP:** `'unsafe-inline'` is gone from `script-src` (build.py injects the inline script's sha256), jsDelivr is pinned to `/pyodide/v0.29.5/full/`, and inline `on*` handlers are removed. `'unsafe-eval'` stays (the JS grader evals learner code).
+
+### Fixed: Rust grader
+
+- **Canonical answers that did not compile.** `filter(|&w| w > 0.0)` on `.iter()` is E0308 (filter's closure gets `&&f64`); `rs_int_05/09` keys and hints now use `|&&w|`, accepting `|w| **w` and `|&w| *w`. `map`/`fold` no longer accept the non-compiling `|&&x|` and now accept `|x| x * x`.
+- **Answer and key are canonicalised the same way:** string literals hidden, `use`/attributes/`pub` dropped, inline format args, turbofish ⇄ `let` annotation, `where` folded, closure parameters renamed, commutative `*`/`+` and non-overlapping match arms sorted, `return x` ⇄ `x`, `;` after unit statements optional. Type annotations a learner writes are checked against the type the code actually has (`closure_types`, `let` types) instead of being dropped. `free_names` lets learners rename identifiers the prompt does not fix.
+- **Question fixes:** `rs_ama_02` accepts `String::from("Hello")` without an annotation, `rs_int_01` accepts `&[i32]`, `rs_mas_07` uses `#[unsafe(no_mangle)]`, `rs_mas_09` accepts `total_cmp`, `rs_mas_10` accepts `.zip(b)`, and the exp-tier questions no longer grade names the prompt never gave.
+- **Result on the audit corpus:** 61 of 62 correct idiomatic answers accepted (was 8) and 0 of 8 non-compiling answers accepted (was 6). QA cases: 239 accept / 162 reject (was 168 / 151).
+- **Content:** filter vs map closure shapes, when `move` is needed, float literal defaults, the `;` rule, Edition 2024 FFI (`#[unsafe(no_mangle)]`, `unsafe extern`), and short notes on let-else, `where`, async fn in traits, async closures and `total_cmp`.
+
+### Fixed: SQL, Python and JavaScript content and questions
+
+- **No lesson snippet passes a graded question any more.** About 40 example, concept and cheatsheet blocks across the four tracks did; each now teaches the same idea with different names, tables or shapes.
+- **SQL:**
+  - `sql_exp_02` prompt matches its key.
+  - Prompts that need `SELECT *` say "(all columns)".
+  - `sql_exp_05` now ranks over tied data, so DENSE_RANK is actually tested.
+  - `sql_exp_09`'s threshold makes the WHERE shortcut fail.
+  - `sql_mas_01` is a new CTE question rather than a repeat of `sql_int_06`.
+  - Hints that were the full answer are now nudges.
+  - Teaching-text corrections:
+    - type affinity
+    - a row predicate in HAVING is *wrong* in SQLite, not slow
+    - the default window frame includes tied rows
+    - FROM is optional
+    - LIKE is ASCII case-insensitive
+  - The cheatsheet gains FILTER, RETURNING, UPSERT, STRICT and JSON `->>`.
+- **Python:**
+  - Hidden checks stop pasted literals and skipped techniques: am_03/04, int_02/05/06, exp_03, mas_02/03/05/07/08/09/10.
+  - `py_intro_05` and `py_exp_10` prompts clarified.
+  - Content fixes:
+    - the `namedtuple` syntax error
+    - lost `p['team']` brackets
+    - fib call counts
+    - iterators vs iterables
+    - `nonlocal` is for rebinding
+    - optimizer `param_groups`
+    - `functools.wraps` and `functools.cache`
+    - runnable Master Example 2
+  - The cheatsheet gains `match`, `:=`, type hints, `with` and `{x=}`.
+- **JavaScript:**
+  - Prompts that demand a method now enforce it with `forbidden` (no loops for am_01/02/03/09, no `await` for exp_03, real concurrency for int_06).
+  - `js_exp_04`'s fake fetch has `ok`/`status`, so the taught pattern passes.
+  - Corrections:
+    - reduce on an empty array throws
+    - an awaited rejection throws at the `await`
+    - Float32Array reads return a Number
+    - ASI, JSON and `Promise.all` wording
+  - The "this binding" section is rewritten to match `js_mas_07`.
+  - The cheatsheet gains `??`, `.at()`, `toSorted`/`with`, `Object.groupBy`, `structuredClone`, iterator helpers, `Promise.withResolvers`, Set methods and `Promise.try`.
+- **Failure feedback shows `NaN`, `undefined`, `Infinity` and `-0` as themselves.** It used to show `null`, which hid `js_mas_07`'s whole lesson.
+
+### Fixed: terminal and engines
+
+- **Wrong answer or Ctrl+C:** after either, the caret stays at the end of the preserved answer; retyping used to prepend.
+- **SQL in a worker:** sql.js runs in `sql-worker.js` with a 4s cap. A runaway recursive CTE no longer freezes the tab, and Ctrl+C aborts it. A first load slower than 30s fails with a retryable message instead of restarting in a loop.
+- **Input while busy:** while a grade or run is in flight, only Ctrl+C is accepted. Typing `exit` mid-grade used to leave and then re-enter the track.
+- **Copy:** Ctrl+C with text selected copies instead of aborting or exiting.
+- **Python abort during load:** a Ctrl+C while Python is (re)loading no longer drops it to pattern-match mode for the rest of the session.
+- **Emoji and CJK:** the line editor works by code point and measures wide characters, so editing them no longer splits surrogate pairs.
+- **JS time cap:** the documented 3s cap is enforced (only an 8s outer cap existed).
+- **Service worker:** `content-bundle.js`, `pyodide-worker.js` and `sql-worker.js` load with content-hash `?v=` URLs, so a deploy can no longer serve a new page with an old bundle or worker.
+- **Accessibility:**
+  - `:focus-visible` on the rail tabs and action buttons.
+  - Shift+Tab (or Esc then Tab) leaves the terminal.
+  - The ticker is `aria-hidden` and pauses on hover and focus.
+
+### Added: guardrails
+
+- `tests/answer_leak.mjs` grades every lesson code block against its track's questions and fails CI on a leak.
+- `tests/rust_compile_gate.py` compiles every Rust key and accepted variant with `rustc` in a new CI job, and requires an `intentional` reason on any reject that compiles. `--playground` runs it without a local toolchain.
+- `tests/rust_engine_parity.py` checks the JS RustEngine against its Python port (2002 inputs).
+- `tests/engine_regress.mjs` (headless Chrome) covers the terminal fixes, both sandboxes, the SQL/Python workers, CSP and the service worker.
+- `.gitattributes` keeps text files LF. The CSP hash is computed over LF text, so a CRLF checkout would block the page script.
+
+### Known limitations
+
+- **IME and emoji-picker input:** xterm's `screenReaderMode`, enabled in v4.0.5, ignores `insertText` input events. Typing works, but some IME and emoji-picker input does not reach the terminal. A setting to toggle screen-reader mode belongs with the redesign.
+- **Rust:** still a canonical-form matcher. A correct program in a shape it does not cover can be marked wrong.
+- **Unenforced techniques:** SQL `exp_03` (subquery) and `mas_01` (CTE) name a technique the grader cannot enforce.
+
+---
+
 ## [v4.0.5] — 2026-09-28
 
 Review fixes. The terminal shell, SQL, and JavaScript no longer depend on a CDN. Python loads only when that track starts, runs in a worker, and can be aborted. Rust accepts type ascriptions and comments. Progress import is validated.

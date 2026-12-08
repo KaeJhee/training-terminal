@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-- **v4.0.5 shipped.** Review fixes: Python runs in a worker (Ctrl+C abort, `None` grades as null so Master unlocks), progress import is validated, engine status reflects real load state, Rust grader accepts type ascriptions and comments, static assets are vendored, CI grades the answer keys. See `CHANGELOG.md` for the artifact md5.
+- **v4.0.6 shipped.** Audit fixes: grading moved to the page for JS and Python (workers only return values), SQL runs in a capped worker and accepts one statement, the Rust grader canonicalises answer and key the same way (CI compiles every accepted form), lesson snippets can no longer pass graded questions (`tests/answer_leak.mjs`), terminal input fixes, CSP hashes the inline script, asset URLs are content-hashed. See `CHANGELOG.md`.
 - **v4.0 Rust track is in the product**, graded by pattern match (no in-browser Rust runtime). `PROMPTS.md` is the historical stage plan, not the current status.
 - **v4.1 next.** C++ + CUDA, both reusing v4.0's pattern-match infrastructure.
 
@@ -15,12 +15,17 @@ python3 build.py                # build: writes index.html, prints md5 + size + 
 python3 build.py --check        # lint only; no write. Exit 1 on warnings.
 python3 build.py --migrate-tags # one-shot legacy [tag] → <<tag>> rewrite over src/content/. Idempotent.
 python3 -m http.server          # serve the built site locally; no bundler / node_modules
-python3 tests/qa_harness.py     # Rust pattern-match grader, 319 embedded cases
-python3 tests/rust_variants.py  # type ascriptions and comments
+python3 tests/qa_harness.py         # Rust grader accept/reject cases (239/162)
+python3 tests/rust_variants.py
+python3 tests/rust_compile_gate.py   # compiles every Rust key + accepted variant (rustc, or --playground)
+python3 tests/rust_engine_parity.py  # JS RustEngine vs its Python port
 python3 tests/secret_scan.py
+node tests/answer_leak.mjs           # fails if any lesson code block passes a graded question
+PLAYWRIGHT_MODULE=… node tests/answer_keys.mjs http://127.0.0.1:8765/     # browser: all answer keys
+PLAYWRIGHT_MODULE=… node tests/engine_regress.mjs http://127.0.0.1:8765/  # browser: terminal, sandbox, workers, CSP, SW
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-bundle.js` and diffs them, then runs the Rust harness and a headless-Chrome pass over the SQL, Python, and JavaScript answer keys. The built `index.html` and `content-bundle.js` are committed and are what ships.
+GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-bundle.js` and diffs them, runs the Rust harness, the answer keys and engine regression checks in headless Chrome, and the answer-leak check. A separate `rust` job runs the compile gate with a real `rustc`. The built `index.html` and `content-bundle.js` are committed and are what ships. `.gitattributes` keeps text files LF: the CSP pins the inline script's sha256, so a CRLF checkout would break the page.
 
 ## Architecture
 
@@ -58,10 +63,10 @@ Soft warning at 15 lines per code block. Long blocks should be split.
 
 Four engines, booted from `index.html`:
 
-- **`SqlEngine`** — vendored sql.js 1.14.2 (WASM SQLite). Schema + seed data hard-coded in `SCHEMA_SQL`/`SEED_SQL` constants. DB is rebuilt between user query and expected query so DML can't leak across evaluations. Prewarmed after first paint.
-- **`PythonEngine`** — Pyodide 0.29.5 from jsDelivr, loaded only when the Python track starts, inside `pyodide-worker.js`. A 5s eval wall terminates the worker. Ctrl+C aborts and respawns. `None` is mapped to `null` before comparison. Falls back to `normPythonSource()` pattern matching if Pyodide fails to load; pattern-match successes are marked `degraded:true` and skip hidden checks.
-- **`JsEngine`** — spins up a fresh Web Worker from a Blob URL per grading round. Worker boot source is `JsEngine.BOOT_SOURCE` (a multi-line string literal inside the template). 3000ms execution cap inside the worker + 8000ms outer walltime cap. Each message is gated on a per-worker `GHOST_MARKER` UUID. Ctrl+C terminates the in-flight worker.
-- **`RustEngine`** — pattern match against a canonical form. No Rust compiler. Optional `: Type` ascriptions and comments are accepted; the 319 QA cases still pass.
+- **`SqlEngine`** — vendored sql.js 1.14.2 (WASM SQLite) in `sql-worker.js`. Schema + seed data hard-coded in `SCHEMA_SQL`/`SEED_SQL`. DB is rebuilt before the user query and again before the expected query. A query is capped at `SQL_EVAL_TIMEOUT_MS` (4s); a timeout or Ctrl+C terminates and respawns the worker. More than one result set is rejected ("submit a single statement"). A first load slower than `SQL_INIT_TIMEOUT_MS` fails with a retryable error.
+- **`PythonEngine`** — Pyodide 0.29.5 from jsDelivr, loaded only when the Python track starts, inside `pyodide-worker.js`. The worker runs code and returns stdout and the named value over a private MessagePort with a per-call nonce; the **page** grades. Builtins are restored from a boot snapshot before every run. `pyodide.js`/`pyodide.asm.js` are fetched with SRI and run from Blob URLs; the wasm, stdlib and lock file are SRI-checked too (`PYODIDE_SRI`, 5 hashes). 5s eval wall; Ctrl+C aborts (an abort during load is not a failure). Falls back to `normPythonSource()` pattern matching if Pyodide fails to load (`degraded:true`, skips hidden checks).
+- **`JsEngine`** — a fresh Web Worker from a Blob URL per round. `JsEngine.BOOT_SOURCE` is one IIFE that captures its primordials before learner code runs, receives a private MessagePort, runs setup + learner code in a sloppy async wrapper, and returns only values (`target.v`, `target.shown`); the **page** grades with `gradeJsResult`. A per-run random seal rejects a top-level `return`; `Error.prepareStackTrace` is locked and `Function.prototype.toString` hides the wrapper source so `fn.caller` cannot reveal the seal. Caps: `JS_EXEC_CAP_MS` 3s after start, `JS_BOOT_CAP_MS` 5s. `forbidden` is token-aware (`jsForbiddenCheck`): member entries like `Math.pow` also refuse computed/aliased access, `eval`, `Function`, `.constructor` and computed global access.
+- **`RustEngine`** — pattern match against a canonical form; no compiler in the page. Answer and key go through the same canonicalisation (literals hidden, `use`/attributes/`pub` dropped, inline format args, turbofish ⇄ `let` annotation, `where` folded, closure params renamed, commutative `*`/`+` sorted, non-overlapping match arms sorted, trailing `;` after unit statements). Annotations the learner writes are checked against the type the code has (`closure_types`, `let` types); `_` matches anything except where inference needs the type. `free_names` lets learners rename identifiers the prompt does not fix. `tests/rust_compile_gate.py` compiles every key/accept and requires an `intentional` reason on any reject that compiles.
 
 ### JS sandbox (`SANDBOX_DELETIONS` in boot source, mirrored as `JS_SANDBOX_DELETIONS` in `build.py`)
 
@@ -108,7 +113,9 @@ Loose SemVer, with patch-style letters (`v3.8a`, `v3.8b`) only when a milestone 
 - Don't author or accept legacy `[tag]` syntax — `build.py` will block the build.
 - Don't add the SQL `cheatsheet.html` to the repo; HTML is regenerated from the markdown source by every build.
 - Don't introduce build dependencies (no node_modules, no bundler, no transpiler). The site is built by one Python script. CI may install Playwright; that is not a build dependency.
-- Pyodide stays on jsDelivr (`PYODIDE_VERSION`, `PYODIDE_JS_SRI`). sql.js is vendored. If you bump Pyodide, recompute the sha384 SRI and re-run `tests/answer_keys.mjs`.
+- Pyodide stays on jsDelivr (`PYODIDE_VERSION`, `PYODIDE_SRI`). sql.js is vendored. If you bump Pyodide, recompute **all five** sha384 hashes in `PYODIDE_SRI` and re-run `tests/answer_keys.mjs` and `tests/engine_regress.mjs`. The CSP's pinned jsDelivr path is substituted from `PYODIDE_VERSION` by `build.py`.
+- Don't add inline event handlers (`onclick=` …) or a second inline `<script>`: the CSP allows only the hashed inline script, and `build.py --check` lints for both.
+- Don't hand-edit the built `index.html`: its CSP hash would no longer match and the browser blocks the script. Rebuild instead.
 - When changing `SANDBOX_DELETIONS`, change both the boot source in the template AND `JS_SANDBOX_DELETIONS` in `build.py`.
 
 ### Verification discipline

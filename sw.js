@@ -8,7 +8,7 @@
    never seen and (b) changes this script's URL, which installs a fresh
    worker that precaches the new versions and drops the old ones. A stale
    bundle or worker can no longer be served next to a new index.html. */
-const CACHE = 'ghost-training-v4.0.5';
+const CACHE = 'ghost-training-v4.0.6';
 
 const PARAMS = new URL(self.location.href).searchParams;
 const VERSIONED = {
