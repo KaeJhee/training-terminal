@@ -34,12 +34,6 @@ jobs:
         with:
           node-version: '22'
 
-      # Every code block in src/content is graded against its track's
-      # questions (sql.js, the JS worker source, CPython, RustEngine).
-      # Fails if a lesson snippet passes a graded question.
-      - name: Answer-leak check
-        run: node tests/answer_leak.mjs
-
       - name: Install Playwright
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" playwright@1.55.0
@@ -54,3 +48,12 @@ jobs:
           done
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
             node tests/answer_keys.mjs http://127.0.0.1:8765/
+
+      # Every code block in src/content is graded against its track's
+      # questions (sql.js, the JS worker source, CPython, RustEngine).
+      # Fails if a lesson snippet passes a graded question. Runs last and
+      # even after an earlier failure, so a leak never hides the browser
+      # grader results above and a grader failure never hides the leaks.
+      - name: Answer-leak check
+        if: ${{ !cancelled() }}
+        run: node tests/answer_leak.mjs
