@@ -12,12 +12,12 @@
   <<amber>>BETWEEN<</amber>> is inclusive on both endpoints. It's syntactic sugar for two
   comparisons joined by <<amber>>AND<</amber>>.
 
-      <<amber>>WHERE<</amber>> year <<amber>>BETWEEN<</amber>> <<blue>>1990<</blue>> <<amber>>AND<</amber>> <<blue>>1999<</blue>>
+      <<amber>>WHERE<</amber>> year <<amber>>BETWEEN<</amber>> <<blue>>2000<</blue>> <<amber>>AND<</amber>> <<blue>>2009<</blue>>
 
   <<amber>>IN<</amber>> tests membership in a small set. Cleaner than chained <<amber>>OR<</amber>>
   statements and easier to extend.
 
-      <<amber>>WHERE<</amber>> status <<amber>>IN<</amber>> (<<green>>'Open'<</green>>, <<green>>'In Progress'<</green>>)
+      <<amber>>WHERE<</amber>> specialty <<amber>>IN<</amber>> (<<green>>'Brakes'<</green>>, <<green>>'Electrical'<</green>>)
 
   <<amber>>LIKE<</amber>> does pattern matching. <<bold>>%<</bold>> matches any run of characters,
   <<bold>>_<</bold>> matches exactly one. <<amber>>NOT LIKE<</amber>> inverts.
