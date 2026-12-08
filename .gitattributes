@@ -1,0 +1,11 @@
+# index.html's Content-Security-Policy pins the sha256 of its inline script,
+# computed by build.py over LF text. A CRLF checkout (core.autocrlf on
+# Windows) would change those bytes and the browser would block the script.
+# Keep every text file LF in the working tree on all platforms.
+* text=auto eol=lf
+
+*.png   binary
+*.ico   binary
+*.wasm  binary
+*.woff2 binary
+*.zip   binary
