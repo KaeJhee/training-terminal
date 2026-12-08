@@ -68,6 +68,17 @@ const sqlFails = await page.evaluate(async () => {
       if (!r.ok) fails.push(q.id + ': ' + (r.detail || 'not ok'));
     }
   }
+  // Ties make RANK differ from DENSE_RANK; a zero-count status makes WHERE differ from CASE.
+  const sqlById = {};
+  for (const tier of Object.keys(QUESTIONS.sql)) for (const q of QUESTIONS.sql[tier]) sqlById[q.id] = q;
+  const mustReject = [
+    ['sql_exp_05', 'SELECT mechanic_id, COUNT(*), RANK() OVER (ORDER BY COUNT(*) DESC) FROM work_orders GROUP BY mechanic_id'],
+    ['sql_exp_09', 'SELECT status, COUNT(*) FROM work_orders WHERE total_cost >= 4000 GROUP BY status'],
+  ];
+  for (const [qid, query] of mustReject) {
+    const r = await app.sql.evaluate(query, sqlById[qid]);
+    if (r.ok) fails.push(qid + ' accepted: ' + query);
+  }
   return fails;
 });
 failed += report('SQL expected queries', sqlFails);
@@ -217,6 +228,23 @@ const pyFails = await page.evaluate(async () => {
   const intro = QUESTIONS.python.introductory.find((q) => q.id === 'py_intro_04');
   const cheat = await app.py.evaluate('total = 15', intro);
   if (cheat.ok) fails.push('py_intro_04 accepted the literal total = 15');
+  // Hidden checks that reject pasted literals or a skipped technique.
+  const pyById = {};
+  for (const tier of Object.keys(QUESTIONS.python)) for (const q of QUESTIONS.python[tier]) pyById[q.id] = q;
+  const mustReject = [
+    ['py_am_04', 'nums = []\nfor i in range(1, n + 1):\n    nums.append(i)'],
+    ['py_int_05', 'evens = [x for x in nums if x % 2 == 0]'],
+    ['py_int_06', 'doubled = [x * 2 for x in nums]'],
+    ['py_mas_03', 'result = [1, 2, 3, 4]'],
+    ['py_mas_05', 'total = sum(nums)'],
+    ['py_mas_07', 'def make_counter():\n    box = [0]\n    def inner():\n        box[0] += 1\n        return box[0]\n    return inner\nc = make_counter()'],
+    ['py_mas_08', 'coords = [3, 4]'],
+    ['py_mas_09', "info = ['Nissan', 2020]"],
+  ];
+  for (const [qid, code] of mustReject) {
+    const r = await app.py.evaluate(code, pyById[qid]);
+    if (r.ok) fails.push(qid + ' accepted a shortcut: ' + JSON.stringify(code));
+  }
   const exp = QUESTIONS.python.experienced.find((q) => q.id === 'py_exp_04');
   const noneCheck = await app.py.evaluate(exp.fallback_expected, exp);
   if (!noneCheck.ok) fails.push('py_exp_04 reference failed: ' + noneCheck.detail);
