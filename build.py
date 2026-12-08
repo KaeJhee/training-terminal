@@ -31,6 +31,7 @@ headings into a list of separately-renderable strings.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import re
@@ -88,6 +89,15 @@ JS_SANDBOX_DELETIONS = frozenset({
 
 # Sentinels used in the index.template.html
 PLACEHOLDER = "{{CONTENT_BUNDLE_JSON}}"
+CSP_HASHES_TOKEN = "{{CSP_SCRIPT_HASHES}}"
+PYODIDE_VERSION_TOKEN = "{{PYODIDE_VERSION}}"
+# `const ASSET_V = /*@ASSET_V*/{...}/*@END_ASSET_V*/;` — rewritten with the
+# content hashes of the files the page loads by URL (see stamp_asset_versions).
+ASSET_V_RE = re.compile(r"/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/", re.S)
+PYODIDE_VERSION_RE = re.compile(r"const PYODIDE_VERSION\s*=\s*'([0-9][0-9A-Za-z.\-]*)'")
+INLINE_SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.S)
+# Files referenced as `<name>?v=<hash>` by the page and sw.js.
+VERSIONED_WORKERS = {"pyworker": "pyodide-worker.js", "sqlworker": "sql-worker.js"}
 
 # Hard limit on code-block lines — soft-warned by --check.
 CODE_BLOCK_SOFT_LIMIT = 15
@@ -1004,6 +1014,56 @@ def migrate_tags(repo_root: Path) -> int:
     return 0
 
 
+def short_hash(text: str) -> str:
+    """md5 of LF-normalized UTF-8 text, 12 hex chars. Normalizing line endings
+    keeps the stamp identical on a Windows (autocrlf) checkout and in CI."""
+    data = text.replace("\r\n", "\n").encode("utf-8")
+    return hashlib.md5(data).hexdigest()[:12]
+
+
+def check_template_tokens(template_text: str, *, errors: list[str]) -> None:
+    """The output-stage tokens must exist exactly where build() expects them."""
+    if not ASSET_V_RE.search(template_text):
+        errors.append("template: missing `/*@ASSET_V*/{...}/*@END_ASSET_V*/` asset-version marker")
+    if CSP_HASHES_TOKEN not in template_text:
+        errors.append(f"template: missing {CSP_HASHES_TOKEN} in the CSP meta tag")
+    if PYODIDE_VERSION_TOKEN not in template_text:
+        errors.append(f"template: missing {PYODIDE_VERSION_TOKEN} in the CSP meta tag")
+    if not PYODIDE_VERSION_RE.search(template_text):
+        errors.append("template: could not find `const PYODIDE_VERSION = '<ver>'`")
+    csp = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"', template_text)
+    if not csp:
+        errors.append("template: CSP meta tag not found")
+    else:
+        directives = {d.strip().split(" ", 1)[0]: d.strip() for d in csp.group(1).split(";") if d.strip()}
+        if "'unsafe-inline'" in directives.get("script-src", ""):
+            errors.append("template: script-src must not use 'unsafe-inline' (inline scripts are hashed)")
+    if re.search(r"<[a-zA-Z][^>]*\son[a-z]+\s*=", template_text):
+        errors.append("template: inline event handler attribute (onclick= etc.) is blocked by the CSP")
+
+
+def stamp_output(template_text: str, *, asset_versions: dict[str, str]) -> str:
+    """Fill the output-stage tokens: content bundle mode, asset hashes,
+    Pyodide version in the CSP, and the sha256 of every inline script."""
+    output = template_text.replace(PLACEHOLDER, "external")
+    asset_json = json.dumps(asset_versions, sort_keys=True, separators=(",", ":"))
+    output = ASSET_V_RE.sub(lambda _m: "/*@ASSET_V*/" + asset_json + "/*@END_ASSET_V*/", output, count=1)
+    m = PYODIDE_VERSION_RE.search(output)
+    if not m:
+        raise SystemExit("FATAL: PYODIDE_VERSION not found in template")
+    output = output.replace(PYODIDE_VERSION_TOKEN, m.group(1))
+    # Hash the inline scripts LAST: their text must be final. Browsers hash
+    # the script text after the HTML parser normalizes CRLF to LF, and the
+    # output is written with LF, so hash the LF form.
+    hashes = []
+    for body in INLINE_SCRIPT_RE.findall(output.replace("\r\n", "\n")):
+        digest = hashlib.sha256(body.encode("utf-8")).digest()
+        hashes.append("'sha256-" + base64.b64encode(digest).decode("ascii") + "'")
+    if not hashes:
+        raise SystemExit("FATAL: no inline <script> found to hash for the CSP")
+    return output.replace(CSP_HASHES_TOKEN, " ".join(hashes))
+
+
 def build(repo_root: Path, *, check_only: bool) -> int:
     template_path = repo_root / "src" / "index.template.html"
     content_dir = repo_root / "src" / "content"
@@ -1021,6 +1081,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
 
     errors: list[str] = []
     warn_rust_question_tags(template_text, errors=errors)
+    check_template_tokens(template_text, errors=errors)
     bundle = {
         track: build_track_bundle(
             track, content_dir, valid_qids=valid_qids, errors=errors,
@@ -1051,9 +1112,14 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     # The template keeps the placeholder token; replace it with `null`.
     bundle_path = repo_root / "content-bundle.js"
     bundle_js = "window.CONTENT_BUNDLE = " + bundle_json + ";\n"
-    bundle_path.write_text(bundle_js, encoding="utf-8")
-    output = template_text.replace(PLACEHOLDER, "external")
-    out_path.write_text(output, encoding="utf-8")
+    # newline="\n": on Windows the default would write CRLF, and the md5
+    # printed below (computed on the LF string) would not match the file.
+    bundle_path.write_text(bundle_js, encoding="utf-8", newline="\n")
+    asset_versions = {"bundle": short_hash(bundle_js)}
+    for key, name in VERSIONED_WORKERS.items():
+        asset_versions[key] = short_hash((repo_root / name).read_text(encoding="utf-8"))
+    output = stamp_output(template_text.replace("\r\n", "\n"), asset_versions=asset_versions)
+    out_path.write_text(output, encoding="utf-8", newline="\n")
 
     md5 = hashlib.md5(output.encode("utf-8")).hexdigest()
     sql_words = sum(len(re.sub(r"\x1b\[[0-9;]*m", "", v).split())
@@ -1077,6 +1143,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     print(f"  md5:        {md5}")
     print(f"  size:       {len(output):,} bytes")
     print(f"  bundle:     {bundle_path.name} md5 {bundle_md5} ({len(bundle_js):,} bytes)")
+    print(f"  assets:     " + "  ".join(f"{k}={v}" for k, v in sorted(asset_versions.items())))
     print(f"  sql words:  ~{sql_words}")
     print(f"  py words:   ~{py_words}")
     print(f"  js words:   ~{js_words}")

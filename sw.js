@@ -1,11 +1,31 @@
 /* Repeat-visit cache. HTML is network-first so a new deploy shows up.
-   Vendor files and the Pyodide CDN are cache-first. */
+   Vendor files and the Pyodide CDN are cache-first.
+
+   Versioned assets: the page loads content-bundle.js, pyodide-worker.js, and
+   sql-worker.js as `<file>?v=<content hash>` (build.py stamps the hashes),
+   and registers this worker as `sw.js?bundle=…&pyworker=…&sqlworker=…`.
+   So a deploy that changes any of them (a) requests a URL this cache has
+   never seen and (b) changes this script's URL, which installs a fresh
+   worker that precaches the new versions and drops the old ones. A stale
+   bundle or worker can no longer be served next to a new index.html. */
 const CACHE = 'ghost-training-v4.0.5';
+
+const PARAMS = new URL(self.location.href).searchParams;
+const VERSIONED = {
+  '/content-bundle.js': PARAMS.get('bundle'),
+  '/pyodide-worker.js': PARAMS.get('pyworker'),
+  '/sql-worker.js':     PARAMS.get('sqlworker'),
+};
+function versioned(file, v) {
+  return v ? file + '?v=' + encodeURIComponent(v) : file;
+}
+
 const PRECACHE = [
   './',
   './index.html',
-  './content-bundle.js',
-  './pyodide-worker.js',
+  versioned('./content-bundle.js', VERSIONED['/content-bundle.js']),
+  versioned('./pyodide-worker.js', VERSIONED['/pyodide-worker.js']),
+  versioned('./sql-worker.js', VERSIONED['/sql-worker.js']),
   './favicon.ico',
   './favicon.svg',
   './favicon-32x32.png',
@@ -22,18 +42,45 @@ const PRECACHE = [
   './vendor/sql.js/sql-wasm.wasm',
 ];
 
+/* The versioned file a same-origin URL refers to ('/content-bundle.js', …),
+   matched on the path's last segment so it works under any base path
+   (e.g. GitHub Pages /training-terminal/). */
+function versionedKey(url) {
+  const name = '/' + url.pathname.split('/').pop();
+  return Object.prototype.hasOwnProperty.call(VERSIONED, name) ? name : null;
+}
+
+/* Remove cached copies of a versioned file other than `keepSearch`. */
+async function pruneVersions(cache, key, keepSearch) {
+  const requests = await cache.keys();
+  await Promise.all(requests.map((req) => {
+    const u = new URL(req.url);
+    if (u.origin !== self.location.origin || versionedKey(u) !== key) return null;
+    return u.search === keepSearch ? null : cache.delete(req);
+  }));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      // cache:'reload' so the precache never copies a stale HTTP-cache entry.
+      .then((cache) => cache.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    // Same CACHE name across deploys: drop versions this worker does not use.
+    const cache = await caches.open(CACHE);
+    await Promise.all(Object.keys(VERSIONED).map((key) => {
+      const v = VERSIONED[key];
+      return v ? pruneVersions(cache, key, '?v=' + encodeURIComponent(v)) : null;
+    }));
+    await self.clients.claim();
+  })());
 });
 
 function isHtml(request, url) {
@@ -53,15 +100,45 @@ async function networkFirst(request) {
   }
 }
 
+/* A cached opaque (no-cors) response must not answer a CORS request: the
+   page would get a network error. Older builds cached Pyodide files opaque
+   (importScripts), and the worker now fetches them with SRI in CORS mode. */
+function usable(cached, request) {
+  return cached && !(cached.type === 'opaque' && request.mode !== 'no-cors');
+}
+
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
   const cached = await cache.match(request);
-  if (cached) return cached;
+  if (usable(cached, request)) return cached;
   const fresh = await fetch(request);
   if (fresh && (fresh.ok || fresh.type === 'opaque')) {
-    try { cache.put(request, fresh.clone()); } catch (_) {}
+    try { await cache.put(request, fresh.clone()); } catch (_) {}
   }
   return fresh;
+}
+
+/* `<file>?v=<hash>` is immutable: serve the exact match, else fetch, cache,
+   and drop the older versions. Offline with no exact match, fall back to any
+   cached copy of the file rather than failing outright. */
+async function versionedFirst(request, url, key) {
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  try {
+    const fresh = await fetch(request);
+    if (fresh && fresh.ok) {
+      try {
+        await cache.put(request, fresh.clone());
+        if (url.search) await pruneVersions(cache, key, url.search);
+      } catch (_) {}
+    }
+    return fresh;
+  } catch (err) {
+    const any = await cache.match(request, { ignoreSearch: true });
+    if (any) return any;
+    throw err;
+  }
 }
 
 self.addEventListener('fetch', (event) => {
@@ -69,7 +146,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin === self.location.origin) {
-    event.respondWith(isHtml(request, url) ? networkFirst(request) : cacheFirst(request));
+    if (isHtml(request, url)) { event.respondWith(networkFirst(request)); return; }
+    const key = versionedKey(url);
+    event.respondWith(key ? versionedFirst(request, url, key) : cacheFirst(request));
     return;
   }
   if (url.hostname === 'cdn.jsdelivr.net') {

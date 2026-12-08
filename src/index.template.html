@@ -13,7 +13,17 @@
 <meta name="twitter:title" content="Ghost Training Terminal">
 <meta name="twitter:description" content="Practice SQL, Python, JavaScript, and Rust in the browser. 200 graded questions.">
 <meta name="twitter:image" content="https://kaejhee.github.io/training-terminal/og.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- CSP. build.py fills the two {{…}} tokens: the sha256 of each
+     inline script element (so script-src needs no unsafe-inline) and the
+     PYODIDE_VERSION constant (so the jsDelivr allowance is pinned to one
+     Pyodide release path). Kept on purpose:
+       'unsafe-eval'       the JavaScript grader runs learner code with eval
+                           inside a blob: Worker, and blob workers inherit
+                           this policy.
+       'wasm-unsafe-eval'  sql.js / Pyodide compile WebAssembly; needed in
+                           browsers that apply the page policy to workers.
+       style 'unsafe-inline'  inline style attributes in rendered HTML. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' {{CSP_SCRIPT_HASHES}} 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v{{PYODIDE_VERSION}}/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v{{PYODIDE_VERSION}}/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -689,20 +699,16 @@
       <button type="button" class="start-btn" data-track="rust">Start Rust</button>
     </div>
     <div id="track-tools" hidden>
-    <button type="button" class="action-btn run" id="btn-run" disabled
-            onmousedown="event.preventDefault()">
+    <button type="button" class="action-btn run" id="btn-run" disabled>
       ▶ RUN<span class="kbd">Ctrl+Enter</span>
     </button>
-    <button type="button" class="action-btn submit" id="btn-submit" disabled
-            onmousedown="event.preventDefault()">
+    <button type="button" class="action-btn submit" id="btn-submit" disabled>
       ✓ SUBMIT<span class="kbd">Ctrl+Shift+Enter</span>
     </button>
-    <button type="button" class="action-btn" id="btn-hint" disabled
-            onmousedown="event.preventDefault()">
+    <button type="button" class="action-btn" id="btn-hint" disabled>
       💡 HINT
     </button>
-    <button type="button" class="action-btn ref" id="btn-ref" disabled
-            onmousedown="event.preventDefault()">
+    <button type="button" class="action-btn ref" id="btn-ref" disabled>
       📖 REF
     </button>
     <span class="action-status" id="action-status">Pick a track to begin.</span>
@@ -6922,7 +6928,7 @@ function cleanError(e) {
     // Lessons are not needed to show the prompt. Fetch them after the shell
     // is up so they don't compete with xterm on a slow link.
     const bundle = document.createElement('script');
-    bundle.src = 'content-bundle.js';
+    bundle.src = 'content-bundle.js?v=' + encodeURIComponent(ASSET_V.bundle);
     bundle.async = true;
     document.body.appendChild(bundle);
 
@@ -6953,7 +6959,12 @@ function cleanError(e) {
     document.addEventListener('focusin', warmPython, true);
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
+      // The asset hashes ride on the registration URL, so the worker knows the
+      // exact versioned URLs to precache, and a deploy that changes any of
+      // them changes the script URL, which makes the browser install the new
+      // service worker.
+      const q = new URLSearchParams(ASSET_V).toString();
+      navigator.serviceWorker.register('sw.js?' + q).catch(() => {});
     }
 
     window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, PYODIDE_SRI, PYODIDE_INDEX_URL, app };
