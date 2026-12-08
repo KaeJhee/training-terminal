@@ -140,6 +140,9 @@
   .ticker-item.up   .val { color: var(--green); }
   .ticker-item.down .val { color: var(--red); }
   .ticker-item.event .val { color: var(--amber); }
+  /* Let readers stop the tape: pause while hovered or focused. */
+  .ticker:hover .ticker-track,
+  .ticker:focus-within .ticker-track { animation-play-state: paused; }
   @keyframes ticker-scroll {
     0%   { transform: translate3d(0, 0, 0); }
     100% { transform: translate3d(-50%, 0, 0); }
@@ -377,6 +380,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .rail-tab:hover { color: var(--amber); }
+  .rail-tab:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; color: var(--amber); }
   .rail-tab.active {
     color: var(--amber);
     border-bottom-color: var(--amber);
@@ -490,6 +494,8 @@
   .action-btn:active:not(:disabled) {
     background: rgba(232, 160, 32, 0.12);
   }
+  /* `outline: none` above hides the default ring; restore one for keyboard users. */
+  .action-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
   .action-btn:disabled {
     opacity: 0.4;
     cursor: not-allowed;
@@ -603,7 +609,8 @@
   </header>
 
   <!-- TICKER -->
-  <div class="ticker">
+  <!-- Decorative duplicate of the rail data; hidden from screen readers. -->
+  <div class="ticker" aria-hidden="true">
     <div class="ticker-track" id="ticker-track"></div>
   </div>
 
@@ -764,6 +771,9 @@
   const PY_EVAL_TIMEOUT_MS = 5000;
 
   const MAX_ACTIVITY = 10;
+  // Activity types the UI knows how to render. _normalize() drops anything else
+  // so an imported progress file cannot smuggle markup into a class attribute.
+  const ACTIVITY_TYPES = ['correct', 'incorrect', 'unlock', 'enter', 'exit', 'reset'];
 
   /* ============================================================
      RUST_ALTERNATIVES_LIBRARY (v4.0 Stage 2)
@@ -3185,7 +3195,8 @@
     return String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
   }
   function esc(s) {
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -3240,7 +3251,11 @@
       const completed = {};
       ['python', 'sql', 'javascript', 'rust'].forEach(t => {
         const v = src[t];
-        completed[t] = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+        const out = {};
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          Object.keys(v).forEach(k => { if (v[k] === true) out[k] = true; });
+        }
+        completed[t] = out;
       });
       const stats = (parsed.stats && typeof parsed.stats === 'object' && !Array.isArray(parsed.stats))
         ? parsed.stats : {};
@@ -3250,7 +3265,21 @@
         version: STATE_VERSION,
         activeTrack: active,
         completed,
-        activity: parsed.activity.filter(a => a && typeof a === 'object').slice(0, MAX_ACTIVITY),
+        // Imported JSON is untrusted: activity entries are rendered into the
+        // rail and ticker, so keep only known types, a finite numeric ts, and
+        // a short string detail. Anything else is dropped or coerced.
+        activity: parsed.activity
+          .filter(a => a && typeof a === 'object' && !Array.isArray(a) &&
+                       typeof a.type === 'string' && ACTIVITY_TYPES.includes(a.type))
+          .slice(0, MAX_ACTIVITY)
+          .map(a => {
+            const ts = Number(a.ts);
+            return {
+              ts: Number.isFinite(ts) ? ts : 0,
+              type: a.type,
+              detail: (a.detail === undefined || a.detail === null) ? '' : String(a.detail).slice(0, 200),
+            };
+          }),
         stats: {
           attempts: Number(stats.attempts) || 0,
           correct: Number(stats.correct) || 0,
@@ -3762,7 +3791,7 @@
       this.navPills.innerHTML = PRODUCT_NAV.map(p => {
         const cls = p.active ? 'nav-pill active' : 'nav-pill';
         // Active pill is non-navigating; others link to p.url.
-        if (p.active) return `<span class="${cls}">${p.label}</span>`;
+        if (p.active) return `<span class="${cls}">${esc(p.label)}</span>`;
         return `<a class="${cls}" href="${esc(p.url)}">${esc(p.label)}</a>`;
       }).join('');
     }
@@ -3852,12 +3881,16 @@
         return;
       }
       const ICONS = { correct:'✓', incorrect:'✗', unlock:'★', enter:'⟳', exit:'⟲', reset:'⌫' };
+      // Every interpolation is escaped. Entries are normalized on load/import,
+      // but render defensively in case state was mutated some other way.
       this.activityPanel.innerHTML = items.map(a => {
-        const t = fmtTime(new Date(a.ts));
+        const type = ACTIVITY_TYPES.includes(a.type) ? a.type : 'unknown';
+        const d = new Date(Number(a.ts) || 0);
+        const t = Number.isNaN(d.getTime()) ? '--:--' : fmtTime(d);
         return `
-          <div class="activity-row ${a.type}">
-            <div class="ts">${t}</div>
-            <div class="ico">${ICONS[a.type] || '·'}</div>
+          <div class="activity-row ${esc(type)}">
+            <div class="ts">${esc(t)}</div>
+            <div class="ico">${esc(ICONS[type] || '·')}</div>
             <div class="msg">${esc(a.detail || '')}</div>
           </div>`;
       }).join('');
@@ -3871,9 +3904,9 @@
         const done = this.state.countCompleteInTier(t, tier);
         const dir  = done >= GATE_SIZE ? 'up' : (done > 0 ? 'up' : '');
         items.push(`
-          <div class="ticker-item ${dir}">
-            <span class="sym">${t.toUpperCase()}/${TIER_SHORT[tier].toUpperCase()}</span>
-            <span class="val">${done}/${GATE_SIZE}</span>
+          <div class="ticker-item ${esc(dir)}">
+            <span class="sym">${esc(t.toUpperCase() + '/' + TIER_SHORT[tier].toUpperCase())}</span>
+            <span class="val">${esc(done + '/' + GATE_SIZE)}</span>
           </div>`);
       });
       // Total across all tiers
@@ -3886,17 +3919,18 @@
         });
         items.push(`
           <div class="ticker-item">
-            <span class="sym">${t.toUpperCase()} TOTAL</span>
-            <span class="val">${total}/${authored}</span>
+            <span class="sym">${esc(t.toUpperCase())} TOTAL</span>
+            <span class="val">${esc(total + '/' + authored)}</span>
           </div>`);
       });
       // Recent activity as events
       (this.state.state.activity || []).slice(0, 5).forEach(a => {
         const cls = a.type === 'correct' ? 'up' : (a.type === 'incorrect' ? 'down' : 'event');
-        const sym = { correct:'✓', incorrect:'✗', unlock:'★ UNLOCKED', enter:'⟳ ENTER', exit:'⟲ EXIT', reset:'⌫ RESET' }[a.type] || '';
+        const SYMS = { correct:'✓', incorrect:'✗', unlock:'★ UNLOCKED', enter:'⟳ ENTER', exit:'⟲ EXIT', reset:'⌫ RESET' };
+        const sym = (ACTIVITY_TYPES.includes(a.type) && SYMS[a.type]) || '';
         items.push(`
           <div class="ticker-item ${cls}">
-            <span class="sym">${sym}</span>
+            <span class="sym">${esc(sym)}</span>
             <span class="val">${esc(a.detail || '')}</span>
           </div>`);
       });
