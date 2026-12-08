@@ -48,3 +48,8 @@ jobs:
           done
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
             node tests/answer_keys.mjs http://127.0.0.1:8765/
+
+      - name: Engine regression checks (terminal, JS sandbox, SQL/Python workers, CSP, service worker)
+        run: |
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
+            node tests/engine_regress.mjs http://127.0.0.1:8765/

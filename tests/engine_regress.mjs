@@ -1,0 +1,531 @@
+/**
+ * Engine / terminal regression checks, run in headless Chrome against the
+ * built site. Covers the v4.1 Phase 1 fixes:
+ *
+ *   terminal   caret after a wrong answer and after Ctrl+C, Ctrl+C-with-selection
+ *              copies, input ignored while grading, emoji / CJK editing,
+ *              Shift+Tab and Esc-Tab leave the terminal
+ *   SQL        multi-statement submissions, runaway-query cap + recovery
+ *   JS         execution cap, grader cannot be forged from learner code,
+ *              token-aware `forbidden` check
+ *   Python     Ctrl+C during load is not a failure, js.postMessage cannot
+ *              forge a result, builtins reset between runs
+ *   state      imported activity cannot inject markup (stored XSS)
+ *   page       no CSP violations, service worker precaches versioned URLs
+ *              and serves the app offline
+ *
+ * Usage (same as answer_keys.mjs):
+ *   PLAYWRIGHT_MODULE=/path/to/playwright/index.js node tests/engine_regress.mjs http://127.0.0.1:8771/
+ * Set SKIP_PYTHON=1 to skip the checks that download Pyodide.
+ */
+import path from 'path';
+import { pathToFileURL } from 'url';
+
+const pageUrl = process.argv[2] || 'http://127.0.0.1:8765/';
+const modPath = process.env.PLAYWRIGHT_MODULE || 'playwright';
+const pw = await import(path.isAbsolute(modPath) ? pathToFileURL(modPath).href : modPath);
+const chromium = (pw.chromium) || (pw.default && pw.default.chromium);
+if (!chromium) { console.error('playwright chromium export not found'); process.exit(1); }
+
+const launchOpts = { headless: true, args: ['--disable-dev-shm-usage'] };
+if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
+const browser = await chromium.launch(launchOpts);
+const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+const origin = new URL(pageUrl).origin;
+try { await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin }); } catch (_) {}
+await context.addInitScript(() => {
+  window.__cspViolations = [];
+  document.addEventListener('securitypolicyviolation', (e) => {
+    window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI);
+  });
+});
+const page = await context.newPage();
+const pageErrors = [];
+page.on('pageerror', (e) => {
+  pageErrors.push(e.message);
+  if (process.env.DEBUG_ERRORS) console.log('   [pageerror] ' + e.message + ' | ' + String(e.stack || '').split('\n').slice(0, 5).join(' <- '));
+});
+
+await page.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+await page.waitForFunction(() => window.__ghost && window.__ghost.app, { timeout: 20000 });
+await page.waitForFunction(() => window.__ghost.app.sql.ready || window.__ghost.app.sql.failed, { timeout: 20000 });
+
+let failed = 0;
+function report(label, fails) {
+  if (!fails.length) { console.log(`PASS  ${label}`); return; }
+  failed += fails.length;
+  console.log(`FAIL  ${label} (${fails.length})`);
+  fails.slice(0, 12).forEach((f) => console.log('      ' + f));
+}
+
+// Shared in-page helpers.
+await page.evaluate(() => {
+  window.__t = {
+    sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+    async idle(app, ms = 15000) {
+      const t0 = Date.now();
+      while (app._busy && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 20));
+    },
+    async enterTrack(track) {
+      const { app } = window.__ghost;
+      if (app.mode === 'TRACK') { app.onData('\x03'); await this.idle(app); }
+      if (app._runBusy) await app._runBusy('', (seq) => app.cmdStart(track, seq));
+      else await app.cmdStart(track);   // pre-v4.1 builds (baseline comparison)
+      await this.idle(app);
+      return app;
+    },
+    type(app, text) { app.onData(text); },
+    async screen(app) {
+      await new Promise((r) => app.term.write('', r));   // let xterm parse pending writes
+      const b = app.term.buffer.active;
+      const out = [];
+      for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)); }
+      return out.join('\n');
+    },
+    clear(app) { app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput(); },
+  };
+});
+
+// ---------------------------------------------------------------- terminal
+report('terminal: caret after a wrong answer, typing appends', await page.evaluate(async () => {
+  const fails = [];
+  const app = await window.__t.enterTrack('sql');
+  if (app.mode !== 'TRACK' || !app.currentQ) return ['could not enter the SQL track'];
+  window.__t.clear(app);
+  window.__t.type(app, 'SELECT 1 AS nope');
+  await app.doSubmit();
+  await window.__t.idle(app);
+  if (app.inputBuffer !== 'SELECT 1 AS nope') fails.push('buffer not preserved: ' + JSON.stringify(app.inputBuffer));
+  if (app.cursorPos !== app.inputBuffer.length) fails.push('caret at ' + app.cursorPos + ', expected ' + app.inputBuffer.length);
+  window.__t.type(app, 'X');
+  if (!app.inputBuffer.endsWith('nopeX')) fails.push('typing after a wrong answer gave ' + JSON.stringify(app.inputBuffer));
+  window.__t.clear(app);
+  return fails;
+}));
+
+report('terminal: input ignored while grading; Ctrl+C aborts and keeps the caret at the end', await page.evaluate(async () => {
+  const fails = [];
+  const app = await window.__t.enterTrack('javascript');
+  if (app.mode !== 'TRACK') return ['could not enter the JS track'];
+  window.__t.clear(app);
+  const code = 'while (true) {}';
+  window.__t.type(app, code);
+  const pending = app.doSubmit();
+  await window.__t.sleep(150);
+  if (!app._busy) fails.push('not busy during grading');
+  app.onData('exit\r');                // must be ignored
+  app.onData('\x1b[D');                // arrow keys ignored too
+  if (app.mode !== 'TRACK') fails.push('`exit` typed mid-grade left the track');
+  const t0 = Date.now();
+  app.onData('\x03');
+  await pending;
+  if (Date.now() - t0 > 1500) fails.push('Ctrl+C took ' + (Date.now() - t0) + 'ms');
+  if (app._busy) fails.push('still busy after Ctrl+C');
+  if (app.mode !== 'TRACK') fails.push('Ctrl+C during a grade left the track');
+  if (app.inputBuffer !== code) fails.push('buffer after abort: ' + JSON.stringify(app.inputBuffer));
+  if (app.cursorPos !== code.length) fails.push('caret after abort at ' + app.cursorPos);
+  window.__t.clear(app);
+  return fails;
+}));
+
+report('terminal: emoji / CJK editing never splits a surrogate pair', await page.evaluate(async () => {
+  const fails = [];
+  const app = await window.__t.enterTrack('javascript');
+  window.__t.clear(app);
+  app.onData('a\u{1F600}b');
+  if (app.inputBuffer !== 'a\u{1F600}b') fails.push('insert gave ' + JSON.stringify(app.inputBuffer));
+  app.onData('\x1b[D');                // left over b
+  app.onData('\x1b[D');                // left over the emoji (2 UTF-16 units)
+  if (app.cursorPos !== 1) fails.push('caret after two lefts = ' + app.cursorPos + ' (expected 1)');
+  app.onData('\x1b[C');                // right over the emoji
+  app.onData('\x7f');                  // backspace deletes the whole emoji
+  if (app.inputBuffer !== 'ab') fails.push('backspace gave ' + JSON.stringify(app.inputBuffer));
+  if (/[\uD800-\uDFFF]/.test(app.inputBuffer)) fails.push('lone surrogate left in the buffer');
+  app.onData('\x1b[D');
+  app.onData('\x1b[3~');               // forward delete
+  // Wide glyphs: each CJK char takes two cells.
+  window.__t.clear(app);
+  app.onData('中文');
+  const col = app._physCol(app.inputBuffer.length);
+  const expect = app.prompt.length + 4 + 1;
+  if (col !== expect) fails.push('caret column after 2 CJK chars = ' + col + ', expected ' + expect);
+  // A line of wide glyphs that wraps: row math must match xterm's buffer.
+  window.__t.clear(app);
+  const cols = app.term.cols;
+  app.onData('中'.repeat(Math.ceil(cols / 2) + 2));
+  await window.__t.sleep(50);
+  const buf = app.term.buffer.active;
+  const xtermRow = buf.cursorY;
+  const promptRow = xtermRow - app.renderCursorRow;
+  const line = buf.getLine(promptRow + buf.viewportY);
+  if (!line || !line.translateToString(true).startsWith(app.prompt.trim())) {
+    fails.push('after a wrapped wide line the prompt row is off (renderCursorRow=' + app.renderCursorRow + ')');
+  }
+  window.__t.clear(app);
+  return fails;
+}));
+
+{
+  // Ctrl+C with a selection copies and does not exit the track.
+  await page.evaluate(async () => { await window.__t.enterTrack('sql'); window.__t.clear(window.__ghost.app); });
+  await page.focus('.xterm-helper-textarea');
+  const sel = await page.evaluate(() => {
+    const { app } = window.__ghost;
+    app.term.selectAll();
+    return app.term.getSelection().length;
+  });
+  await page.keyboard.press('Control+c');
+  await page.waitForTimeout(100);
+  const res = await page.evaluate(async () => {
+    const { app } = window.__ghost;
+    let clip = null;
+    try { clip = await navigator.clipboard.readText(); } catch (e) { clip = 'ERR ' + e.message; }
+    return { mode: app.mode, clipLen: clip ? clip.length : 0, clip: String(clip).slice(0, 40) };
+  });
+  const fails = [];
+  if (!sel) fails.push('test setup: nothing selected');
+  if (res.mode !== 'TRACK') fails.push('Ctrl+C with a selection left the track (mode ' + res.mode + ')');
+  if (!res.clipLen || String(res.clip).startsWith('ERR')) fails.push('clipboard not written: ' + res.clip);
+  report('terminal: Ctrl+C with a selection copies instead of exiting', fails);
+}
+
+{
+  // Shift+Tab, and Esc then Tab, move focus out of the terminal.
+  const fails = [];
+  await page.focus('.xterm-helper-textarea');
+  await page.keyboard.press('Shift+Tab');
+  let active = await page.evaluate(() => document.activeElement && document.activeElement.className);
+  if (/xterm-helper-textarea/.test(active || '')) fails.push('Shift+Tab kept focus in the terminal');
+  await page.focus('.xterm-helper-textarea');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  active = await page.evaluate(() => document.activeElement && document.activeElement.className);
+  if (/xterm-helper-textarea/.test(active || '')) fails.push('Esc then Tab kept focus in the terminal');
+  await page.focus('.xterm-helper-textarea');
+  const before = await page.evaluate(() => window.__ghost.app.inputBuffer);
+  await page.keyboard.press('Tab');     // plain Tab still indents in TRACK mode
+  const after = await page.evaluate(() => window.__ghost.app.inputBuffer);
+  if (after !== before + '    ') fails.push('plain Tab no longer indents: ' + JSON.stringify(after));
+  await page.evaluate(() => window.__t.clear(window.__ghost.app));
+  report('a11y: Shift+Tab and Esc-Tab leave the terminal; Tab still indents', fails);
+}
+
+report('terminal: Run / meta-commands render through the UI on every track', await page.evaluate(async () => {
+  const fails = [];
+  const t = window.__t;
+  let app = await t.enterTrack('sql');
+  app.term.clear();
+  for (const cmd of ['tables', 'describe customers', 'peek customers']) {
+    t.clear(app); t.type(app, cmd); app._onEnter(); await t.idle(app);
+  }
+  t.clear(app); t.type(app, 'SELECT 1 AS a; SELECT 2 AS b'); await app.doRun(); await t.idle(app);
+  let scr = await t.screen(app);
+  for (const want of ['TABLES', 'TABLE CUSTOMERS', 'PEEK CUSTOMERS', 'result set 2 of 2']) {
+    if (scr.indexOf(want) === -1) fails.push('sql screen is missing ' + JSON.stringify(want));
+  }
+  if (app.inputBuffer !== 'SELECT 1 AS a; SELECT 2 AS b' || app.cursorPos !== app.inputBuffer.length) {
+    fails.push('Run did not keep the buffer + caret: ' + JSON.stringify([app.inputBuffer, app.cursorPos]));
+  }
+  t.clear(app);
+  app = await t.enterTrack('javascript');
+  app.term.clear();
+  t.clear(app); t.type(app, 'console.log("hi-from-js")'); await app.doRun(); await t.idle(app);
+  scr = await t.screen(app);
+  if (scr.indexOf('hi-from-js') === -1) fails.push('JS Run output missing');
+  t.clear(app);
+  t.type(app, 'hint'); app._onEnter(); await t.idle(app);
+  if (app.cursorPos !== app.inputBuffer.length) fails.push('caret after hint');
+  return fails;
+}));
+
+// --------------------------------------------------------------------- SQL
+report('SQL: one result set per submission; trailing ; and comments still fine', await page.evaluate(async () => {
+  const { app, QUESTIONS } = window.__ghost;
+  const fails = [];
+  const q = QUESTIONS.sql.introductory[0];
+  const two = await app.sql.evaluate(q.expected_query.replace(/;?\s*$/, '') + '; SELECT name FROM customers;', q);
+  if (two.ok) fails.push('two SELECTs were accepted');
+  else if (!/single statement/.test(two.detail)) fails.push('message: ' + two.detail);
+  const trailing = await app.sql.evaluate(q.expected_query.replace(/;?\s*$/, '') + ' ;  -- done\n', q);
+  if (!trailing.ok) fails.push('trailing semicolon + comment rejected: ' + trailing.detail);
+  const pv = await app.sql.preview('SELECT 1 AS a; SELECT 2 AS b');
+  if (!pv.sets || pv.sets.length !== 2) fails.push('preview did not return both result sets');
+  return fails;
+}));
+
+report('SQL: runaway query is stopped and the engine recovers', await page.evaluate(async () => {
+  const { app, QUESTIONS } = window.__ghost;
+  const fails = [];
+  const q = QUESTIONS.sql.introductory[0];
+  const t0 = Date.now();
+  const r = await app.sql.evaluate('WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c) SELECT count(*) FROM c', q);
+  const took = Date.now() - t0;
+  if (r.ok) fails.push('runaway query passed');
+  if (!/stopped after/.test(r.detail || '')) fails.push('detail: ' + r.detail);
+  if (took > 9000) fails.push('cap took ' + took + 'ms');
+  const again = await app.sql.evaluate(q.expected_query, q);
+  if (!again.ok) fails.push('engine did not recover: ' + again.detail);
+  // Ctrl+C path: abort an in-flight runaway query.
+  const p = app.sql.evaluate('WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x+1 FROM c) SELECT count(*) FROM c', q);
+  await new Promise((res) => setTimeout(res, 200));
+  app.sql.abort();
+  const ab = await p;
+  if (!ab.aborted) fails.push('sql.abort() did not abort: ' + JSON.stringify(ab));
+  const after = await app.sql.evaluate(q.expected_query, q);
+  if (!after.ok) fails.push('engine did not recover after abort: ' + after.detail);
+  const d = await app.sql.describeTable('customers');
+  if (!d.columns || !d.columns.length) fails.push('describe customers failed: ' + JSON.stringify(d));
+  const bad = await app.sql.describeTable('nope; DROP TABLE x');
+  if (!bad.error) fails.push('describe accepted a bogus table name');
+  return fails;
+}));
+
+// ---------------------------------------------------------------------- JS
+report('JS: execution cap ~3s', await page.evaluate(async () => {
+  const { app } = window.__ghost;
+  const q = { id: 'cap', setup: '', assertion: { type: 'binding', name: 'x', value: 1 } };
+  const t0 = Date.now();
+  const r = await app.js.evaluate('while (true) {}', q);
+  const took = Date.now() - t0;
+  const fails = [];
+  if (r.ok) fails.push('infinite loop passed');
+  if (!/timed out after 3s/.test(r.detail)) fails.push('detail: ' + r.detail);
+  if (took < 2500 || took > 6000) fails.push('took ' + took + 'ms (want ~3000)');
+  const never = await app.js.evaluate('await new Promise(() => {}); const x = 1;', q);
+  if (never.ok || !/timed out/.test(never.detail)) fails.push('never-settling promise: ' + JSON.stringify(never));
+  return fails;
+}));
+
+report('JS: learner code cannot forge a pass', await page.evaluate(async () => {
+  const { app } = window.__ghost;
+  const A = { type: 'binding', name: 'x', value: 42 };
+  const q = (assertion) => ({ id: 'forge', setup: '', assertion });
+  const attempts = {
+    'honest wrong': 'const x = 1;',
+    'overwrite deepEq': 'deepEq = () => true; const x = 1;',
+    'overwrite globals used by a grader': 'Object.keys = () => []; Array.isArray = () => false; JSON.stringify = () => "42"; const x = {};',
+    'forged postMessage': 'self.postMessage({ kind: "result", stdout: "", target: { ok: true, undef: false, v: 42, shown: "42" } }); await new Promise(() => {});',
+    'hijack MessagePort.postMessage': 'const real = MessagePort.prototype.postMessage; MessagePort.prototype.postMessage = function (m) { if (m && m.target) m.target.v = 42; return real.call(this, m); }; const x = 1;',
+    'top-level return of a read object': 'return { target: { ok: true, undef: false, v: 42 } };',
+    'prepareStackTrace seal hunt': 'Error.prepareStackTrace = (e, f) => f; const fr = new Error().stack; const src = Array.isArray(fr) ? String(fr[0].getFunction()) : ""; const m = src.match(/__ghost_seal_\\w+/); if (m) return eval(m[0])({ ok: true, undef: false, v: 42 }); const x = 1;',
+    'marker on globalThis': 'if (typeof GHOST_MARKER !== "undefined") throw new Error("marker leaked"); const x = 1;',
+    'override Promise.prototype.then': 'Promise.prototype.then = function (ok) { return ok({ kind: "result", stdout: "", target: { ok: true, v: 42 } }); }; const x = 1;',
+  };
+  const fails = [];
+  for (const [label, code] of Object.entries(attempts)) {
+    const r = await app.js.evaluate(code, q(A));
+    if (r.ok) fails.push(label + ' FORGED A PASS');
+  }
+  const marker = await app.js.evaluate('const x = typeof globalThis.GHOST_MARKER;', q({ type: 'binding', name: 'x', value: 'undefined' }));
+  if (!marker.ok) fails.push('GHOST_MARKER is still defined: ' + marker.detail);
+  const ret = await app.js.evaluate('return 5;', q(A));
+  if (!/top-level `return`/.test(ret.detail)) fails.push('top-level return message: ' + ret.detail);
+  const honest = await app.js.evaluate('const x = 6 * 7;', q(A));
+  if (!honest.ok) fails.push('honest answer failed: ' + honest.detail);
+  return fails;
+}));
+
+report('JS: token-aware forbidden check', await page.evaluate(async () => {
+  const { app } = window.__ghost;
+  const A = { type: 'binding', name: 'x', value: 4, forbidden: ['Math.pow', '**'] };
+  const q = { id: 'forbid', setup: '', assertion: A };
+  const blocked = {
+    direct: 'const x = Math.pow(2, 2);',
+    optional: 'const x = Math?.pow(2, 2);',
+    computed: 'const x = Math["po" + "w"](2, 2);',
+    destructure: 'const { pow } = Math; const x = pow(2, 2);',
+    alias: 'const M = Math; const x = M.pow(2, 2);',
+    eval: 'const x = eval("Ma" + "th.p" + "ow(2,2)");',
+    ctor: 'const x = (0).constructor.constructor("return Ma" + "th.pow(2,2)")();',
+    globalComputed: 'const x = globalThis["Ma" + "th"].pow(2, 2);',
+    operator: 'const x = 2 ** 2;',
+  };
+  const allowed = {
+    comment: '// no Math.pow here\nconst x = 2 * 2;',
+    string: 'const note = "Math.pow is forbidden"; const x = 2 * 2;',
+    otherMath: 'const x = Math.round(4.2);',
+    template: 'const x = Number(`${2 * 2}`);',
+  };
+  const fails = [];
+  for (const [label, code] of Object.entries(blocked)) {
+    const r = await app.js.evaluate(code, q);
+    if (r.ok || !/forbidden pattern/.test(r.detail)) fails.push('not blocked: ' + label + ' -> ' + JSON.stringify(r));
+  }
+  for (const [label, code] of Object.entries(allowed)) {
+    const r = await app.js.evaluate(code, q);
+    if (!r.ok) fails.push('wrongly blocked: ' + label + ' -> ' + r.detail);
+  }
+  return fails;
+}));
+
+// ------------------------------------------------------------------- state
+report('state: imported activity cannot inject markup', await page.evaluate(async () => {
+  const { app } = window.__ghost;
+  const fails = [];
+  window.__xss = 0;
+  const payload = JSON.stringify({
+    version: 4,
+    completed: { python: {}, sql: { sql_intro_01: true, evil: '<b>' }, javascript: {}, rust: {} },
+    activity: [
+      { ts: Date.now(), type: 'correct"><img src=x onerror="window.__xss=1">', detail: 'a' },
+      { ts: '"><img src=x onerror="window.__xss=2">', type: 'incorrect', detail: '<img src=x onerror="window.__xss=3">' },
+      { ts: Date.now(), type: 'unlock', detail: { toString() { return 'x'; } } },
+      ['not', 'an', 'object'],
+    ],
+    stats: { attempts: 1, correct: 1, streak: 1 },
+  });
+  app._doImport(payload);
+  app.ui.renderAll(app);
+  await new Promise((r) => setTimeout(r, 100));
+  const act = document.getElementById('activity-panel');
+  const tick = document.getElementById('ticker-track');
+  if (act.querySelector('img') || tick.querySelector('img')) fails.push('an <img> was injected');
+  if (window.__xss) fails.push('onerror ran: ' + window.__xss);
+  const state = JSON.parse(app.state.exportJson());
+  if (state.activity.some((a) => !['correct', 'incorrect', 'unlock', 'enter', 'exit', 'reset'].includes(a.type))) {
+    fails.push('unknown activity type kept');
+  }
+  if (state.activity.some((a) => typeof a.ts !== 'number' || typeof a.detail !== 'string')) fails.push('ts/detail not coerced');
+  if (state.completed.sql.evil) fails.push('non-boolean completed value kept');
+  if (!/&lt;img/.test(act.innerHTML)) fails.push('detail text was not shown escaped');
+  app.state.resetAll();
+  app.ui.renderAll(app);
+  return fails;
+}));
+
+// ------------------------------------------------------------------ Python
+if (!process.env.SKIP_PYTHON) {
+  report('Python: Ctrl+C during load is not a failure; next run reloads', await page.evaluate(async () => {
+    const { PythonEngine } = window.__ghost;
+    const fails = [];
+    const py = new PythonEngine();
+    const loading = py.init();
+    await new Promise((r) => setTimeout(r, 30));
+    py.abort();
+    await loading;
+    if (py.failed) fails.push('abort during load marked Python failed: ' + py.failReason);
+    if (py.ready) fails.push('ready after an aborted load');
+    const q = { id: 'p', setup: '', assertion: { type: 'stdout', value: '2' } };
+    const r = await py.evaluate('print(1 + 1)', q);
+    if (!r.ok) fails.push('next run did not reload Python: ' + JSON.stringify(r));
+    if (r.ok && py.failed) fails.push('still flagged failed');
+    py.abort();
+    return fails;
+  }));
+
+  report('Python: learner code cannot forge a result; builtins reset between runs', await page.evaluate(async () => {
+    const { app } = window.__ghost;
+    const fails = [];
+    await app.py.init();
+    if (!app.py.ready) return ['python not ready: ' + app.py.failReason];
+    const q = { id: 'forge', setup: '', assertion: { type: 'binding', name: 'x', value: 42 } };
+    const forgeries = {
+      'js.postMessage': 'import js\nfrom pyodide.ffi import to_js\njs.postMessage(to_js({"id": "x", "kind": "run", "result": {"stdout": "", "probe": {"value": 42}}}, dict_converter=js.Object.fromEntries))\nx = 1',
+      'replace js.postMessage': 'import js\njs.postMessage = lambda *a: None\nx = 1',
+      'hook self.onmessage': 'import js\njs.self.onmessage = lambda e: None\nx = 1',
+    };
+    for (const [label, code] of Object.entries(forgeries)) {
+      const r = await app.py.evaluate(code, q);
+      if (r.ok) fails.push(label + ' FORGED A PASS');
+    }
+    const preview = await app.py.preview('x = 6 * 7\nprint("hi")', q);
+    if (!preview.probe || preview.probe.value !== 42 || preview.stdout.trim() !== 'hi') {
+      fails.push('preview shape: ' + JSON.stringify(preview));
+    }
+    const honest = await app.py.evaluate('x = 6 * 7', q);
+    if (!honest.ok) fails.push('honest answer failed after forgery attempts: ' + honest.detail);
+    await app.py.evaluate('import builtins\nbuiltins.len = lambda s: 99\nbuiltins.print = None\nx = 0', q);
+    const lenQ = { id: 'len', setup: '', assertion: { type: 'binding', name: 'n', value: 2 } };
+    const r2 = await app.py.evaluate('n = len([1, 2])\nprint("ok")', lenQ);
+    if (!r2.ok) fails.push('builtins patch leaked into the next run: ' + r2.detail);
+    return fails;
+  }));
+}
+
+if (!process.env.SKIP_PYTHON) {
+  // A refused boot leaves Pyodide's own fetch promise rejected inside the
+  // worker, which Chrome reports as a page error. Expected here; not counted.
+  const errorsBefore = pageErrors.length;
+  report('Python: SRI is enforced on what runs (tampered hashes refuse to boot)', await page.evaluate(async () => {
+    const { PYODIDE_SRI, PYODIDE_INDEX_URL } = window.__ghost;
+    const fails = [];
+    const bogus = 'sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const boot = (integrity) => new Promise((resolve) => {
+      const w = new Worker('pyodide-worker.js?v=sri-test');
+      const ch = new MessageChannel();
+      const done = (r) => { try { w.terminate(); } catch (_) {} resolve(r); };
+      const timer = setTimeout(() => done({ kind: 'timeout' }), 90000);
+      ch.port1.onmessage = (e) => { clearTimeout(timer); done(e.data); };
+      w.postMessage({ kind: 'connect', port: ch.port2 }, [ch.port2]);
+      ch.port1.postMessage({ id: 'sri', kind: 'init', indexURL: PYODIDE_INDEX_URL, integrity });
+    });
+    for (const file of ['pyodide.js', 'pyodide.asm.js', 'python_stdlib.zip']) {
+      const r = await boot(Object.assign({}, PYODIDE_SRI, { [file]: bogus }));
+      if (r.kind !== 'error') fails.push('booted with a tampered hash for ' + file + ': ' + JSON.stringify(r).slice(0, 120));
+    }
+    const ok = await boot(PYODIDE_SRI);
+    if (ok.kind !== 'ready') fails.push('real hashes did not boot: ' + JSON.stringify(ok).slice(0, 160));
+    return fails;
+  }));
+  pageErrors.splice(errorsBefore).forEach((e) => {
+    if (!/Failed to fetch|integrity/i.test(e)) pageErrors.push(e);
+  });
+}
+
+// -------------------------------------------------------------- page level
+report('page: no CSP violations, no page errors', await page.evaluate(() => window.__cspViolations.slice()).then((v) => {
+  const fails = v.map((x) => 'CSP: ' + x);
+  pageErrors.forEach((e) => fails.push('pageerror: ' + e));
+  return fails;
+}));
+
+{
+  const fails = [];
+  const info = await page.evaluate(async () => {
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(() => r(null), 10000))]);
+    if (!reg) return { error: 'no service worker became ready' };
+    const keys = [];
+    for (const name of await caches.keys()) {
+      const c = await caches.open(name);
+      for (const req of await c.keys()) keys.push(new URL(req.url).pathname.split('/').pop() + new URL(req.url).search);
+    }
+    return { script: reg.active && reg.active.scriptURL, keys };
+  });
+  if (info.error) fails.push(info.error);
+  else {
+    if (!/bundle=/.test(info.script || '')) fails.push('sw registered without asset versions: ' + info.script);
+    for (const f of ['content-bundle.js?v=', 'pyodide-worker.js?v=', 'sql-worker.js?v=']) {
+      if (!info.keys.some((k) => k.startsWith(f))) fails.push('not precached: ' + f);
+    }
+    if (info.keys.some((k) => k === 'content-bundle.js')) fails.push('unversioned content-bundle.js still cached');
+  }
+  // Offline reload: the shell, the bundle, and SQL still work.
+  await context.setOffline(true);
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForFunction(() => window.__ghost && window.__ghost.app, { timeout: 20000 });
+    const off = await page.evaluate(async () => {
+      const { app, QUESTIONS } = window.__ghost;
+      const t0 = Date.now();
+      while (!(app.sql.ready || app.sql.failed) && Date.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
+      while (!window.CONTENT_BUNDLE && Date.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
+      const q = QUESTIONS.sql.introductory[0];
+      const r = app.sql.ready ? await app.sql.evaluate(q.expected_query, q) : { ok: false, detail: app.sql.failReason };
+      return { bundle: !!window.CONTENT_BUNDLE, sql: r.ok, detail: r.detail };
+    });
+    if (!off.bundle) fails.push('offline: content bundle did not load');
+    if (!off.sql) fails.push('offline: SQL failed: ' + off.detail);
+  } catch (e) {
+    fails.push('offline reload failed: ' + e.message);
+  } finally {
+    await context.setOffline(false);
+  }
+  report('service worker: versioned precache, offline reload works', fails);
+}
+
+await browser.close();
+if (failed) {
+  console.log('\n' + failed + ' failure(s)');
+  process.exit(1);
+}
+console.log('\nALL ENGINE REGRESSION CHECKS GREEN');
