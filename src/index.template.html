@@ -784,6 +784,8 @@
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
   const PY_EVAL_TIMEOUT_MS = 5000;
+  const SQL_INIT_TIMEOUT_MS = 30_000;
+  const SQL_EVAL_TIMEOUT_MS = 4000;   // user query + expected query + 2 DB rebuilds
 
   const MAX_ACTIVITY = 10;
   // Activity types the UI knows how to render. _normalize() drops anything else
@@ -3239,17 +3241,6 @@
     }
     return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
   }
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const existing = document.querySelector('script[src="' + src + '"]');
-      if (existing && existing.dataset.loaded === '1') { resolve(); return; }
-      const s = existing || document.createElement('script');
-      s.src = src;
-      s.onload = () => { s.dataset.loaded = '1'; resolve(); };
-      s.onerror = () => reject(new Error('Could not load ' + src));
-      if (!existing) document.head.appendChild(s);
-    });
-  }
   function announce(text) {
     const el = document.getElementById('sr-live');
     if (!el) return;
@@ -3790,111 +3781,193 @@
     }
   }
 
+  /* SqlEngine — sql.js in a Worker (sql-worker.js). A wall-clock cap
+     terminates the worker, so a runaway query cannot freeze the tab; Ctrl+C
+     does the same. The worker is respawned right after a kill. Each query
+     runs on a freshly rebuilt DB (see sql-worker.js). */
   class SqlEngine {
-    constructor() { this.SQL=null; this.db=null; this.ready=false; this.failed=false; this.failReason=''; this.loading=null; }
-    init() {
-      if (this.loading) return this.loading;
-      this.loading = (async () => {
-        try {
-          if (typeof initSqlJs !== 'function') {
-            await loadScript('vendor/sql.js/sql-wasm.js');
-          }
-          this.SQL = await initSqlJs({ locateFile: f => `vendor/sql.js/${f}` });
-          this.db = new this.SQL.Database();
-          this.db.run(SCHEMA_SQL); this.db.run(SEED_SQL);
-          this.ready = true;
-        } catch (e) { this.failed = true; this.failReason = String(e.message || e); console.warn('sql.js init failed:', e); }
-      })();
-      return this.loading;
+    constructor() {
+      this.ready = false; this.failed = false; this.failReason = ''; this.loading = null;
+      this.worker = null; this._pending = new Map(); this._gen = 0;
+      this.onchange = null;   // see PythonEngine.onchange
     }
-    _rebuildDb() {
-      // Rebuild from scratch so DML statements in user queries (INSERT/UPDATE/DELETE)
-      // don't leak into subsequent question evaluations.
-      if (this.db && this.db.close) {
-        try { this.db.close(); } catch (_) {}
-      }
-      this.db = new this.SQL.Database();
-      this.db.run(SCHEMA_SQL);
-      this.db.run(SEED_SQL);
+    _changed() { try { if (this.onchange) this.onchange(); } catch (_) {} }
+
+    _spawn() {
+      if (this.worker) return;
+      this.worker = new Worker('sql-worker.js?v=' + encodeURIComponent(ASSET_V.sqlworker));
+      this.worker.onmessage = (ev) => {
+        const data = ev.data || {};
+        const pending = this._pending.get(data.id);
+        if (!pending) return;
+        clearTimeout(pending.timer);
+        this._pending.delete(data.id);
+        pending.resolve(data);
+      };
+      this.worker.onerror = (e) => {
+        const detail = (e && e.message) ? e.message : 'SQL worker error';
+        const pending = [...this._pending.values()];
+        this._pending.clear();
+        pending.forEach(p => { clearTimeout(p.timer); p.resolve({ kind:'error', detail }); });
+      };
     }
 
-    /** Run a query and return { columns, rows } without grading. */
-    async preview(userQuery) {
+    _kill() {
+      if (this.worker) { try { this.worker.terminate(); } catch (_) {} this.worker = null; }
+      this.ready = false;
+      this.loading = null;
+      this._gen += 1;
+    }
+
+    /* After a kill, start a fresh worker in the background so the next query
+       (and the header status) does not wait on it. */
+    _restart() {
+      this._kill();
+      if (!this.failed) this.init().catch(() => {});
+      this._changed();
+    }
+
+    _rpc(msg, timeoutMs) {
+      if (!this.worker) return Promise.resolve({ kind:'error', detail:'SQL worker is not running.' });
+      const id = randomNonce();
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          this._pending.delete(id);
+          const secs = Math.round(timeoutMs / 1000);
+          resolve({ kind:'timeout', detail:
+            `query stopped after ${secs}s (runaway query? e.g. a recursive CTE with no stop condition). The SQL engine was restarted.` });
+          this._restart();
+        }, timeoutMs);
+        this._pending.set(id, { resolve, timer });
+        try { this.worker.postMessage(Object.assign({}, msg, { id })); }
+        catch (e) {
+          clearTimeout(timer);
+          this._pending.delete(id);
+          resolve({ kind:'error', detail:String(e.message || e) });
+        }
+      });
+    }
+
+    /** Ctrl+C: kill an in-flight query. No-op when idle. */
+    abort() {
+      if (!this._pending.size) return;
+      const pending = [...this._pending.values()];
+      this._pending.clear();
+      pending.forEach(p => { clearTimeout(p.timer); p.resolve({ kind:'aborted', detail:'Aborted.' }); });
+      this._restart();
+    }
+
+    init() {
+      if (this.ready) return Promise.resolve();
+      if (this.loading) return this.loading;
+      if (this.failed) return Promise.resolve();
+      const gen = this._gen;
+      const loading = (async () => {
+        try {
+          if (typeof Worker !== 'function') throw new Error('Web Workers are unavailable in this browser');
+          this._spawn();
+          const r = await this._rpc({
+            kind: 'init',
+            scriptUrl: 'vendor/sql.js/sql-wasm.js',
+            baseUrl: 'vendor/sql.js/',
+            schema: SCHEMA_SQL,
+            seed: SEED_SQL,
+          }, SQL_INIT_TIMEOUT_MS);
+          if (gen !== this._gen) return;          // killed meanwhile; a restart owns it now
+          if (r.kind !== 'ready') throw new Error(r.detail || 'sql.js failed to start');
+          this.ready = true;
+        } catch (e) {
+          if (gen !== this._gen) return;
+          this.failed = true; this.failReason = String(e.message || e);
+          console.warn('sql.js init failed:', e);
+        } finally {
+          if (this.loading === loading) this.loading = null;
+          if (gen === this._gen) this._changed();
+        }
+      })();
+      this.loading = loading;
+      return loading;
+    }
+
+    /** Ready the engine. Returns null when ready, else an error/aborted result. */
+    async _ensure() {
       if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` };
       if (!this.ready) await this.init();
       if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` };
-      try { this._rebuildDb(); }
-      catch (e) { return { error:`SQL engine rebuild error: ${e.message}` }; }
-      try {
-        const r = this.db.exec(userQuery);
-        if (!r.length) return { columns:[], rows:[], empty:true };
-        return { columns: r[0].columns, rows: r[0].values };
-      } catch (e) {
-        return { error: e.message };
-      }
+      if (!this.ready) return { aborted:true, error:'Aborted.' };
+      return null;
     }
 
-    /** List all tables in the current DB. */
+    /** Run a query and return every result set, without grading.
+     *  { sets:[{columns,rows}], columns, rows } (columns/rows = first set). */
+    async preview(userQuery) {
+      const pre = await this._ensure();
+      if (pre) return pre;
+      const r = await this._rpc({ kind:'exec', query:userQuery }, SQL_EVAL_TIMEOUT_MS);
+      if (r.kind === 'aborted') return { aborted:true, error:'Aborted.' };
+      if (r.kind === 'timeout' || r.kind === 'error') return { error: r.detail };
+      if (r.error !== undefined) return { error: r.error };
+      const sets = (r.sets || []).map(x => ({ columns: x.columns, rows: x.values }));
+      if (!sets.length) return { sets, columns:[], rows:[], empty:true };
+      return { sets, columns: sets[0].columns, rows: sets[0].rows };
+    }
+
+    /** List all tables in a freshly built DB. */
     async listTables() {
-      if (!this.ready) { await this.init(); if (this.failed) return []; }
-      this._rebuildDb();
-      try {
-        const r = this.db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
-        return r.length ? r[0].values.map(v => v[0]) : [];
-      } catch (_) { return []; }
+      const pre = await this._ensure();
+      if (pre) return [];
+      const r = await this._rpc({ kind:'tables' }, SQL_EVAL_TIMEOUT_MS);
+      return (r.kind === 'result' && Array.isArray(r.tables)) ? r.tables : [];
     }
 
-    /** PRAGMA table_info() wrapper → returns array of {name, type, notnull, pk}. */
+    /** PRAGMA table_info() wrapper → { columns:[{name, type, notnull, pk}] } | { error }. */
     async describeTable(tableName) {
-      if (!this.ready) { await this.init(); if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` }; }
-      this._rebuildDb();
-      try {
-        // sqlite PRAGMA doesn't accept parameterized values easily; table names come from a trusted allowlist.
-        const tables = (await this.listTables()).map(t => t.toLowerCase());
-        if (!tables.includes(String(tableName).toLowerCase())) {
-          return { error: `No such table: ${tableName}` };
-        }
-        const r = this.db.exec(`PRAGMA table_info(${tableName})`);
-        if (!r.length) return { error: `No such table: ${tableName}` };
-        // columns: cid, name, type, notnull, dflt_value, pk
-        return {
-          columns: r[0].values.map(row => ({
-            name: row[1], type: row[2],
-            notnull: !!row[3], pk: !!row[5],
-          }))
-        };
-      } catch (e) {
-        return { error: e.message };
-      }
+      const pre = await this._ensure();
+      if (pre) return pre;
+      const r = await this._rpc({ kind:'describe', table:String(tableName) }, SQL_EVAL_TIMEOUT_MS);
+      if (r.kind === 'aborted') return { aborted:true, error:'Aborted.' };
+      if (r.kind !== 'result') return { error: r.detail || 'SQL worker error' };
+      if (r.error !== undefined) return { error: r.error };
+      return { columns: r.columns };
     }
 
     async evaluate(userQuery, question) {
-      if (this.failed) return { ok:false, detail:`SQL engine unavailable: ${this.failReason}` };
-      if (!this.ready) await this.init();
-      if (this.failed) return { ok:false, detail:`SQL engine unavailable: ${this.failReason}` };
-
-      // Fresh DB for the user's query so previous answers can't poison state.
-      try { this._rebuildDb(); }
-      catch (e) { return { ok:false, detail:`SQL engine rebuild error: ${e.message}` }; }
-
-      let userResult, expectedResult;
-      try { userResult = this.db.exec(userQuery); }
-      catch (e) { return { ok:false, detail:`SQL error: ${e.message}` }; }
-
-      // Rebuild again so the expected query runs against a clean DB too.
-      try { this._rebuildDb(); }
-      catch (e) { return { ok:false, detail:`SQL engine rebuild error: ${e.message}` }; }
-
-      try { expectedResult = this.db.exec(question.expected_query); }
-      catch (e) { return { ok:false, detail:`internal expected-query error: ${e.message}` }; }
-      return this._compare(userResult, expectedResult, !!question.order_sensitive);
+      const pre = await this._ensure();
+      if (pre && pre.aborted) return { ok:false, aborted:true, detail:'Aborted.' };
+      if (pre) return { ok:false, detail: pre.error };
+      const r = await this._rpc({
+        kind: 'evaluate', query: userQuery, expected: question.expected_query,
+      }, SQL_EVAL_TIMEOUT_MS);
+      if (r.kind === 'aborted') return { ok:false, aborted:true, detail:'Aborted.' };
+      if (r.kind === 'timeout') return { ok:false, detail: r.detail };
+      if (r.kind !== 'result') return { ok:false, detail:`SQL engine error: ${r.detail || 'unknown'}` };
+      if (r.userError !== undefined) return { ok:false, detail:`SQL error: ${r.userError}` };
+      if (r.expectedError !== undefined) return { ok:false, detail:`internal expected-query error: ${r.expectedError}` };
+      return this._compare(r.user, r.expected, !!question.order_sensitive);
     }
     _compare(user, expected, orderSensitive) {
       const uEmpty = !user.length, eEmpty = !expected.length;
       if (uEmpty && eEmpty) return { ok:true };
+      // Several statements that each return rows (`SELECT *…; SELECT name…`)
+      // used to be graded on the first set only. Grade every set, and say
+      // plainly when the answer should be one statement.
+      if (user.length > 1 && expected.length <= 1) {
+        return { ok:false, detail:`your input returned ${user.length} result sets; submit a single statement (one query)` };
+      }
       if (uEmpty) return { ok:false, detail:'your query returned no result set' };
       if (eEmpty) return { ok:false, detail:'your query should not return a result set' };
-      const u = user[0], e = expected[0];
+      if (user.length !== expected.length) {
+        return { ok:false, detail:`result set count: got ${user.length}, expected ${expected.length}` };
+      }
+      for (let k = 0; k < expected.length; k++) {
+        const r = this._compareSet(user[k], expected[k], orderSensitive);
+        if (!r.ok) {
+          return expected.length > 1 ? { ok:false, detail:`result set ${k + 1}: ${r.detail}` } : r;
+        }
+      }
+      return { ok:true };
+    }
+    _compareSet(u, e, orderSensitive) {
       if (u.columns.length !== e.columns.length) {
         return { ok:false, detail:`column count: got ${u.columns.length}, expected ${e.columns.length}\n   your cols: ${u.columns.join(', ')}\n   expected:  ${e.columns.join(', ')}` };
       }
@@ -6095,7 +6168,18 @@ PORT.send({ __ghost_marker__: MARKER, kind: 'ready' });
             this.writeln(this.C.red + '  SQL error: ' + this.C.reset + this.C.dim + res.error + this.C.reset);
             this.writePrompt(); return;
           }
-          this.renderSqlTable(res.columns, res.rows);
+          // Show every result set, not just the first: Submit rejects more
+          // than one, so the preview should make the extra one visible.
+          const sets = Array.isArray(res.sets) ? res.sets : [{ columns: res.columns, rows: res.rows }];
+          if (sets.length > 1) {
+            this.writeln(this.C.amber + `  Your input returned ${sets.length} result sets. Submit grades a single statement.` + this.C.reset);
+            sets.forEach((set, i) => {
+              this.writeln(this.C.label + `  result set ${i + 1} of ${sets.length}:` + this.C.reset);
+              this.renderSqlTable(set.columns, set.rows);
+            });
+          } else {
+            this.renderSqlTable(sets[0] && sets[0].columns, sets[0] && sets[0].rows);
+          }
         } else {
           const res = await engine.preview(userInput, q);
           if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
