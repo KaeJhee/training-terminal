@@ -438,7 +438,7 @@ function gradeJs(boot, code, q) {
       w = new Worker('globalThis.GHOST_MARKER = ' + JSON.stringify(marker) + ';\n' + boot,
                      { eval: true, stdout: true, stderr: true });
     } catch (e) {
-      resolve({ ok: false, detail: 'worker spawn failed: ' + e.message });
+      resolve({ ok: false, detail: 'worker spawn failed: ' + e.message, harness: true });
       return;
     }
     let settled = false;
@@ -705,7 +705,11 @@ async function makePythonGrader() {
   const hiddenSrc = extractConstObject('PYTHON_HIDDEN');
   const PYTHON_HIDDEN = hiddenSrc ? (0, eval)('(' + hiddenSrc + ')') : {};
   const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'ghost-leak-py-'));
-  const runBatch = (code, qs) => new Promise((resolve) => {
+  // One CPython process grades one code block against every question. A
+  // crash, a timeout kill, or non-JSON output marks every result for that
+  // block `harness: true` (graded nothing, so it proves nothing); runTrack
+  // turns any that survive the retry below into exit 2.
+  const runBatch = (code, qs, timeoutMs) => new Promise((resolve) => {
     const payload = JSON.stringify({
       code,
       questions: qs.map((q) => ({
@@ -718,16 +722,33 @@ async function makePythonGrader() {
     });
     // -I: isolated mode, so a content block can't import files from the repo.
     // cwd is a scratch dir so any file a block writes lands outside the repo.
-    const child = spawn(py, ['-I', '-c', PY_RUNNER], { cwd: sandbox, stdio: ['pipe', 'pipe', 'pipe'] });
-    let out = '', err = '';
-    const timer = setTimeout(() => { child.kill('SIGKILL'); }, 30000);
+    let settled = false;
+    let timer = null;
+    const failAll = (why) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(qs.map(() => ({ ok: false, detail: 'runner failed: ' + why.slice(0, 200), harness: true })));
+    };
+    let child;
+    try {
+      child = spawn(py, ['-I', '-c', PY_RUNNER], { cwd: sandbox, stdio: ['pipe', 'pipe', 'pipe'] });
+    } catch (e) {
+      failAll('spawn: ' + e.message);
+      return;
+    }
+    let out = '', err = '', timedOut = false;
+    timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
+    child.on('error', (e) => failAll('spawn: ' + e.message));
+    child.stdin.on('error', () => {});
     child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
-    child.on('close', () => {
-      clearTimeout(timer);
+    child.on('close', (codeNum, signal) => {
+      if (settled) return;
+      if (timedOut) { failAll(`killed after ${timeoutMs / 1000}s`); return; }
       try {
         const res = JSON.parse(out);
-        resolve(qs.map((q, i) => {
+        const graded = qs.map((q, i) => {
           const checks = [q.assertion, ...hiddenChecks('python', q, PYTHON_HIDDEN).map((h) => h.assertion)];
           const rs = res[i] || [];
           for (let k = 0; k < checks.length; k++) {
@@ -735,18 +756,31 @@ async function makePythonGrader() {
             if (!c.ok) return { ok: false, detail: (k ? 'hidden: ' : '') + c.detail };
           }
           return { ok: true };
-        }));
+        });
+        settled = true;
+        clearTimeout(timer);
+        resolve(graded);
       } catch (e) {
-        resolve(qs.map(() => ({ ok: false, detail: 'runner failed: ' + (err || e.message).slice(0, 200), harness: true })));
+        failAll(`exit ${codeNum}${signal ? ' ' + signal : ''}: ` + (err.trim() || e.message));
       }
     });
     child.stdin.end(payload);
   });
+  // Runner failures have been nondeterministic (load-related), so retry once,
+  // alone and with a longer timer, before reporting a broken harness.
+  let retries = 0;
+  const gradeMany = async (code, qs) => {
+    const first = await runBatch(code, qs, 30000);
+    if (!first.some((r) => r.harness)) return first;
+    retries++;
+    return runBatch(code, qs, 90000);
+  };
   return {
     batch: true,
     cleanup: () => { try { fs.rmSync(sandbox, { recursive: true, force: true }); } catch (_) {} },
     prefilter: () => true,
-    gradeMany: runBatch,
+    gradeMany,
+    retries: () => retries,
     references() {
       return questionsFor('python').filter(({ q }) => q.fallback_expected)
         .map(({ q }) => ({ q, code: q.fallback_expected }));
@@ -913,6 +947,24 @@ async function runTrack(track) {
     });
     const timeouts = res.filter((r) => r && r.timeout).length;
     if (timeouts) warn(`${track}: ${timeouts} grading round(s) timed out (treated as not passing).`);
+    if (grader.retries && grader.retries()) {
+      warn(`${track}: runner failed and was retried for ${grader.retries()} block(s).`);
+    }
+    // A result the harness could not produce is not evidence of "no leak".
+    const broken = new Map();
+    pairs.forEach((p, i) => {
+      if (res[i] && !res[i].harness) return;
+      const where = p.unit.file + ':' + p.unit.line;
+      if (!broken.has(where)) broken.set(where, { n: 0, detail: res[i] ? res[i].detail : 'no result' });
+      broken.get(where).n++;
+    });
+    if (broken.size) {
+      for (const [where, b] of broken) {
+        warn(`${track}: harness failed on ${where} (${b.n} grading(s)): ${String(b.detail).split('\n')[0].slice(0, 160)}`);
+      }
+      return { track, harnessError: `${[...broken.values()].reduce((a, b) => a + b.n, 0)} grading(s) ` +
+               `in ${broken.size} block(s) produced no result, even after a retry`, leaks };
+    }
     console.log(`      ${units.length} units, ${pairs.length} gradings` +
                 (unparsable ? `, ${unparsable} unit variant(s) skipped as unparsable` : '') +
                 `, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
@@ -931,7 +983,11 @@ let harness = false;
 console.log('');
 for (const r of results) {
   if (r.skipped) { console.log(`SKIP  ${r.track}`); continue; }
-  if (r.harnessError) { harness = true; console.log(`ERROR ${r.track}: ${r.harnessError}`); continue; }
+  if (r.harnessError) {
+    harness = true;
+    console.log(`ERROR ${r.track}: ${r.harnessError}`);
+    if (!r.leaks.length) continue;
+  }
   if (!r.leaks.length) { console.log(`PASS  ${r.track}: no content code block passes a graded question`); continue; }
   console.log(`FAIL  ${r.track}: ${r.leaks.length} leak(s)`);
   for (const p of r.leaks) {
