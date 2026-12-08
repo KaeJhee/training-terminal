@@ -80,8 +80,8 @@
 
   Real fetch(url) calls do two awaits: one for the response object, one
   for the body. Forgetting the second is the most-common production fetch
-  bug. The trainer's sandbox removes the real fetch, so the questions hand
-  you a fake_fetch with the same shape:
+  bug. The trainer's sandbox removes the real fetch, so <<qid:js_exp_04>> hands
+  you a fake_fetch with the same shape (ok, status and json()):
 
       <<amber>>const<</amber>> resp = <<amber>>await<</amber>> fake_fetch(url)
       <<amber>>if<</amber>> (!resp.ok) <<amber>>throw<</amber>> <<amber>>new<</amber>> Error(<<green>>`HTTP ${resp.status}`<</green>>)

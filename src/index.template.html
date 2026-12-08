@@ -1619,6 +1619,7 @@
              "resp.json(); — two awaits because each step returns a Promise.",
         setup:"function fake_fetch(url) {\n" +
               "  return new Promise(r => Promise.resolve().then(() => r({\n" +
+              "    ok: true, status: 200,\n" +
               "    json: () => new Promise(r2 => Promise.resolve().then(() => r2({ value: 99, source: url })))\n" +
               "  })));\n" +
               "}",
