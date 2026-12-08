@@ -28,7 +28,10 @@
       <<amber>>fn<</amber>> <<teal>>first<</teal>><<amber>><T: Clone><</amber>>(xs: &[<<teal>>T<</teal>>]) -> <<teal>>T<</teal>> { xs[<<blue>>0<</blue>>].<<purple>>clone<</purple>>() }
 
   Without the <<amber>>Clone<</amber>> bound this would not compile — you can't clone a
-  value whose type isn't known to support it.
+  value whose type isn't known to support it. Long bounds can move to a
+  <<amber>>where<</amber>> clause after the signature; it means the same thing.
+
+      <<amber>>fn<</amber>> <<teal>>show<</teal>><<amber>><T><</amber>>(x: <<teal>>T<</teal>>) -> <<teal>>String<</teal>> <<amber>>where<</amber>> <<teal>>T<</teal>>: std::fmt::<<teal>>Debug<</teal>> { <<purple>>format!<</purple>>(<<green>>"{:?}"<</green>>, x) }
 
 # LIFETIMES
 

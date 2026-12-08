@@ -17,6 +17,9 @@
       queue.<<purple>>push<</purple>>(<<blue>>7<</blue>>);
       <<amber>>let<</amber>> shop: <<teal>>String<</teal>> = <<teal>>String<</teal>>::from(<<green>>"Terminal"<</green>>);
 
+  The <<teal>>Vec<i32><</teal>> annotation is optional when a later <<purple>>.push<</purple>> tells Rust the
+  element type; <<qid:rs_ama_01>> accepts it either way.
+
   <<purple>>.len()<</purple>> returns the element count as <<teal>>usize<</teal>> — a method, <<red>>not a
   field, and not .length()<</red>>.
 
@@ -34,6 +37,11 @@
   you to handle each.
 
       <<amber>>if let<</amber>> <<amber>>Some<</amber>>(v) = found { <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, v); }
+
+  <<amber>>let<</amber>>-<<amber>>else<</amber>> (Rust 1.65) is the early-exit form: bind the value, or run an
+  <<amber>>else<</amber>> block that must leave the scope (return, break, continue, panic).
+
+      <<amber>>let<</amber>> <<amber>>Some<</amber>>(v) = found <<amber>>else<</amber>> { <<amber>>return<</amber>>; };
 
 # RESULT: MAYBE A FAILURE
 
