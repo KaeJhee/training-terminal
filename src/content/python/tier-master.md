@@ -21,9 +21,10 @@
   yields one value per iteration with no intermediate list.
 
   <<dim>>A generator is one easy way to build an iterator: an object with<</dim>>
-  <<dim>>__next__ that raises StopIteration when it runs out. range, zip,<</dim>>
-  <<dim>>enumerate and dict.items() are iterators too, but they are written in C,<</dim>>
-  <<dim>>not with yield. A for loop treats them all the same way: call next()<</dim>>
+  <<dim>>__next__ that raises StopIteration when it runs out. zip and enumerate<</dim>>
+  <<dim>>are iterators written in C, not with yield. range and dict.items() are<</dim>>
+  <<dim>>iterables, not iterators: they have no __next__, but iter() on them<</dim>>
+  <<dim>>hands back a C iterator. A for loop calls iter() once, then next()<</dim>>
   <<dim>>until StopIteration.<</dim>>
 
 # CLOSURES AND NONLOCAL

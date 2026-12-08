@@ -100,19 +100,19 @@
   A class that combines <<bold>>__init__<</bold>>, a regular method, and a
   <<purple>>@property<</purple>>. This is the canonical "domain object" shape.
 
-      <<amber>>class<</amber>> <<teal>>Order<</teal>>:
-          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, cost, status):
-              self.cost = cost
-              self.status = status
+      <<amber>>class<</amber>> <<teal>>Part<</teal>>:
+          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, price, qty):
+              self.price = price
+              self.qty = qty
           <<purple>>@property<</purple>>
-          <<amber>>def<</amber>> <<teal>>tax<</teal>>(self):
-              <<amber>>return<</amber>> self.cost * <<blue>>0.08<</blue>>
-          <<amber>>def<</amber>> <<teal>>is_open<</teal>>(self):
-              <<amber>>return<</amber>> self.status == <<green>>'Open'<</green>>
+          <<amber>>def<</amber>> <<teal>>subtotal<</teal>>(self):
+              <<amber>>return<</amber>> self.price * self.qty
+          <<amber>>def<</amber>> <<teal>>in_stock<</teal>>(self):
+              <<amber>>return<</amber>> self.qty > <<blue>>0<</blue>>
 
-      o = <<teal>>Order<</teal>>(<<blue>>100<</blue>>, <<green>>'Open'<</green>>)
-      <<amber>>print<</amber>>(o.tax)         <<dim>># 8.0   (no parens, it's a property)<</dim>>
-      <<amber>>print<</amber>>(o.is_open())   <<dim>># True  (parens, it's a method)<</dim>>
+      p = <<teal>>Part<</teal>>(<<blue>>25<</blue>>, <<blue>>4<</blue>>)
+      <<amber>>print<</amber>>(p.subtotal)      <<dim>># 100   (no parens, it's a property)<</dim>>
+      <<amber>>print<</amber>>(p.in_stock())    <<dim>># True  (parens, it's a method)<</dim>>
 
 # EXAMPLE 2
 
