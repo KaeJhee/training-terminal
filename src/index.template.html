@@ -954,7 +954,7 @@
   .kbd-list dd { color: hsl(var(--h-muted)); font-family: var(--sans); }
 
   /* ─── PANELS 5d: result table, schema, ER, mission map ─ */
-  .hud-panel__head .hud-chip { height: 18px; padding: 0 6px; font-size: 10px; letter-spacing: .08em; }
+  .hud-panel__head .hud-chip { height: 18px; padding: 0 6px; font-size: 11px; letter-spacing: .08em; }
   .sqlr-wrap {
     max-height: 280px; overflow: auto;
     border: 1px solid hsl(var(--h-border));
@@ -980,12 +980,12 @@
   #sql-result-meta.ok  { color: hsl(var(--h-up)); border-color: hsl(var(--h-up) / .5); }
   #sql-result-meta.bad { color: hsl(var(--h-down)); border-color: hsl(var(--h-down) / .5); }
 
-  .er-mini { display: block; width: 100%; height: auto; margin: 2px 0 8px; overflow: visible; }
+  .er-mini { display: block; width: 100%; max-width: 320px; height: auto; margin: 2px 0 8px; overflow: visible; }
   .er-mini .er-box { fill: hsl(var(--h-bg) / .6); stroke: hsl(var(--h-border-strong)); stroke-width: 1; }
-  .er-mini .er-name { fill: hsl(var(--h-amber)); font-family: var(--mono); font-size: 10px; letter-spacing: .04em; }
+  .er-mini .er-name { fill: hsl(var(--h-amber)); font-family: var(--mono); font-size: 12.5px; letter-spacing: .02em; }
   .er-mini .er-edge { fill: none; stroke: hsl(var(--h-up) / .85); stroke-width: 1.2; }
   .er-mini .er-head { fill: hsl(var(--h-up) / .85); }
-  .er-mini .er-card { fill: hsl(var(--h-dim)); font-family: var(--mono); font-size: 8px; }
+  .er-mini .er-card { fill: hsl(var(--h-dim)); font-family: var(--mono); font-size: 12.5px; }
   .schema-tbl-group { padding: 3px 0 4px; }
   .schema-tbl-group + .schema-tbl-group { border-top: 1px dashed hsl(var(--h-border)); }
   .schema-cols { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; padding-left: 10px; }
@@ -1009,7 +1009,7 @@
   .schema-peek .pk-types { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin-bottom: 4px; }
   .schema-peek .pk-types .t { color: hsl(var(--h-dim)); }
   .schema-peek .pk-types .hl { color: hsl(var(--h-up)); }
-  .schema-peek table { border-collapse: collapse; font-size: 10px; width: 100%; table-layout: fixed; }
+  .schema-peek table { border-collapse: collapse; font-size: 11px; width: 100%; table-layout: fixed; }
   .schema-peek td, .schema-peek th { padding: 1px 4px 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
   .schema-peek th { color: hsl(var(--h-amber)); font-weight: 500; }
   .schema-peek td { color: hsl(var(--h-fg) / .85); }
@@ -1018,7 +1018,7 @@
 
   .mmap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; }
   .mmap-heads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; margin-bottom: 4px; }
-  .mmap-head { color: hsl(var(--h-muted)); font-size: 10px; letter-spacing: .12em; text-align: center; }
+  .mmap-head { color: hsl(var(--h-muted)); font-size: 11px; letter-spacing: .08em; text-align: center; }
   .mmap-head.active { color: hsl(var(--h-amber)); }
   .mmap-rows { display: flex; flex-direction: column; gap: 2px; }
   .mmap-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; }
@@ -1034,7 +1034,7 @@
   .mmap-cell.locked { border-color: hsl(var(--tier) / .2); border-style: dotted; cursor: default; }
   .mmap-cell.empty { visibility: hidden; }
   .mmap-cell:hover:not(.locked), .mmap-cell:focus-visible { outline: 2px solid hsl(var(--h-amber)); outline-offset: 0; position: relative; z-index: 1; }
-  .mmap-cap { margin-top: 6px; min-height: 15px; color: hsl(var(--h-muted)); font-size: 10px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mmap-cap { margin-top: 6px; min-height: 30px; color: hsl(var(--h-muted)); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
   .mmap-cap b { color: hsl(var(--h-fg)); font-weight: 500; }
 
   /* ─── COMMAND PALETTE ────────────────────────────────── */
@@ -1057,7 +1057,7 @@
   .palette-list li .pc { color: hsl(var(--h-fg)); white-space: nowrap; }
   .palette-list li .pc mark { background: none; color: hsl(var(--h-amber)); }
   .palette-list li .pd { color: hsl(var(--h-muted)); font-family: var(--sans); font-size: 12px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .palette-list li .pg { color: hsl(var(--h-dim)); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+  .palette-list li .pg { color: hsl(var(--h-dim)); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
   .palette-list li[aria-selected="true"] { background: hsl(var(--h-up) / .1); border-left-color: hsl(var(--h-up)); }
   .palette-list li[aria-selected="true"] .pc { color: hsl(var(--h-up)); }
   .palette-list .pal-empty { color: hsl(var(--h-dim)); cursor: default; }
@@ -1173,7 +1173,7 @@
     .m-tab {
       flex: 1 1 0; min-width: 0; min-height: 44px;
       display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
       color: hsl(var(--h-muted)); background: transparent; border: 0; border-radius: 0; cursor: pointer;
       border-top: 2px solid transparent;
       -webkit-tap-highlight-color: transparent;
@@ -1185,7 +1185,7 @@
     .m-tab:focus-visible { outline-offset: -3px; }
     .hud-btn, .settings-btn, .palette-btn { height: 40px; min-width: 40px; }
     .settings-btn, .palette-btn { width: 40px; padding: 0; }
-    .palette-btn .btn-text, .palette-btn .kbd { display: none; }
+    .palette-btn .btn-text, .palette-btn .kbd, .settings-btn .btn-text { display: none; }
     .ticker-toggle { width: 44px; }
     .action-btn, .start-btn { height: 40px; min-width: 40px; }
     .rail-tab { height: 40px; }
@@ -5849,7 +5849,11 @@
     spark: [],
     _sweepStop: null,
 
-    _narrow() { return (window.innerWidth || document.documentElement.clientWidth || 0) < 900; },
+    // Same test as the CSS that hides the side rails.
+    _narrow() {
+      try { return window.matchMedia('(max-width: 900px)').matches; }
+      catch (_) { return (window.innerWidth || document.documentElement.clientWidth || 0) <= 900; }
+    },
     /** Where result feedback lands: the question card on desktop, the
      *  terminal panel when the rails are hidden (mobile). */
     _target() {
@@ -6538,9 +6542,9 @@
         mk('text', { class: 'er-name', x: x + 58, y: y + 17, 'text-anchor': 'middle' }, n);
       });
       const edges = [
-        { d: 'M118 17 H144', head: '144,17 138,13.5 138,20.5', c1: [120, 12], cN: [137, 12] },
-        { d: 'M204 30 V64',  head: '204,64 200.5,58 207.5,58', c1: [208, 38], cN: [208, 61] },
-        { d: 'M118 79 H144', head: '144,79 138,75.5 138,82.5', c1: [120, 74], cN: [137, 74] },
+        { d: 'M118 17 H144', head: '144,17 138,13.5 138,20.5', c1: [120, 12], cN: [135, 12] },
+        { d: 'M204 30 V64',  head: '204,64 200.5,58 207.5,58', c1: [209, 42], cN: [209, 62] },
+        { d: 'M118 79 H144', head: '144,79 138,75.5 138,82.5', c1: [120, 74], cN: [135, 74] },
       ];
       this._erEdges = [];
       edges.forEach((e) => {
@@ -7081,7 +7085,7 @@
     _sheetFocusables() {
       const s = this._sh.sheet;
       return Array.from(s.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
-        .filter((el) => !el.disabled && el.getClientRects().length > 0);
+        .filter((el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0);
     },
     _sheetTrap(e) {
       const f = this._sheetFocusables();
@@ -9811,8 +9815,9 @@ function cleanError(e) {
       this._abortSeq = 0;
       // Esc then Tab moves focus out of the terminal (keyboard escape hatch).
       this._escArmed = false;
-      // v4.1: the last promotion record printed this session (`rank` reprints it).
-      this._lastPromoLines = null;
+      // v4.1: the last promotion record printed this session. `rank` rebuilds
+      // it at the current width and record style.
+      this._lastPromoInfo = null;
     }
 
     // v4.1: 16-colour SGR so the xterm theme (ghost / paper) decides the
@@ -10445,6 +10450,10 @@ function cleanError(e) {
       const metaWords = ['exit','quit','hint','schema','help','clear','cls',
                          'concepts','cheatsheet','examples','settings','rank'];
       if (metaWords.includes(lower)) return trimmed;
+      // `rank <track|brief|full>`: only the known arguments, so any other
+      // text starting with `rank` still goes to the grader.
+      const rk = /^rank\s+(\S+)$/.exec(lower);
+      if (rk && (PROMO_TRACKS.includes(rk[1]) || rk[1] === 'brief' || rk[1] === 'full')) return trimmed;
       // `next` / `back` / `done` only count as meta-commands while an examples
       // walkthrough is active. Otherwise they fall through to query grading.
       if (this.exState && (lower === 'next' || lower === 'back' || lower === 'done')) {
@@ -10688,7 +10697,7 @@ function cleanError(e) {
       }
       // One write: the record and a blank line, before the next question.
       this.write(built.lines.map((l) => l + '\r\n').join('') + '\r\n');
-      this._lastPromoLines = built.lines;
+      this._lastPromoInfo = info;
 
       const hdr = document.getElementById('hdr-rank');
       const oldRank = hdr ? hdr.textContent : '';
@@ -10721,13 +10730,15 @@ function cleanError(e) {
         this.writeln(this.C.dim + `  Promotion records: ${a}.` + this.C.reset);
         return;
       }
-      if (a && !QUESTIONS[a]) {
+      if (a && !PROMO_TRACKS.includes(a)) {
         this.writeln(this.C.red + '  Usage: rank [sql|python|javascript|rust|brief|full]' + this.C.reset);
         return;
       }
-      if (!a && this._lastPromoLines) {
-        this.write('\r\n' + this._lastPromoLines.map((l) => l + '\r\n').join('') + '\r\n');
-        return;
+      if (!a && this._lastPromoInfo) {
+        let lines;
+        try { lines = PromoText.build(this._lastPromoInfo, this._cols(), wf, PromoPrefs.get()).lines; }
+        catch (_) { lines = null; }
+        if (lines) { this.write('\r\n' + lines.map((l) => l + '\r\n').join('') + '\r\n'); return; }
       }
       const track = a || this.state.getActiveTrack();
       if (track) {
@@ -11014,7 +11025,7 @@ function cleanError(e) {
       }
       if (lower === 'schema') { this.cmdSchema(); this.writePrompt(); return; }
       if (lower === 'settings') { this.cmdSettings(); this.writePrompt(); return; }
-      if (lower === 'rank') { this.cmdRank(); this.writePrompt(); return; }
+      if (lower === 'rank' || /^rank\s/.test(lower)) { this.cmdRank(lower.slice(4).trim()); this.writePrompt(); return; }
       if (lower === 'help') { this.cmdInTrackHelp(); return; }
       if (lower === 'clear' || lower === 'cls') {
         this.term.clear(); this.writePrompt(); return;
@@ -11292,10 +11303,13 @@ function cleanError(e) {
                    + this.C.dim + `  (${foundTrack}, ${TIER_LABELS[foundTier]})` + this.C.reset);
       this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
       this.writeWrapped('  ' + found.prompt);
+      const isComplete = this.state.isComplete(foundTrack, qid);
       if (found.hint) {
+        // A hint seen before the item is answered counts as a hint in the
+        // promotion record, same as `hint` and the HINT button.
+        if (!isComplete) { try { PromoLog.hint(foundTrack, foundTier, qid); } catch (_) {} }
         this.writeWrapped('  ' + this.C.dim + '💡 ' + found.hint + this.C.reset);
       }
-      const isComplete = this.state.isComplete(foundTrack, qid);
       const activeTrack = this.state.getActiveTrack();
       if (isComplete) {
         this.writeln(this.C.dim + '  ✓ Already completed.' + this.C.reset);
@@ -11487,7 +11501,7 @@ function cleanError(e) {
         // Re-earned gates get full promotions again. Record style is kept.
         PromoSeen.clear(); PromoLog.clear();
         this.ui.promoDismiss(true);
-        this._lastPromoLines = null;
+        this._lastPromoInfo = null;
         this.state.logActivity('reset', 'progress wiped');
         this.writeln(this.C.green + '  Progress wiped.' + this.C.reset);
       } else this.writeln(this.C.dim + '  Reset cancelled.' + this.C.reset);
@@ -11525,6 +11539,7 @@ function cleanError(e) {
         // The ledger describes another history; seen keys only ever grow.
         PromoLog.clear();
         try { PromoSeen.reconcile(this.state); } catch (_) {}
+        this._lastPromoInfo = null;
         this.writeln(this.C.green + '  ✓ Progress imported.' + this.C.reset);
         this.updateHeader(); this.ui.renderAll(this);
         this._fx('statsReset');
@@ -11694,6 +11709,9 @@ function cleanError(e) {
         if (!qid) return;
         e.preventDefault();
         app.ui.promoDismiss();
+        // On mobile the cheatsheet sits in the Question sheet, which makes
+        // the terminal inert: close it so the preview is visible and typable.
+        try { if (GhostPanels._sheet) GhostPanels.closeSheet(false); } catch (_) {}
         app.runAside(() => app.cmdGoto(qid));
         term.focus();
       });
@@ -11737,6 +11755,9 @@ function cleanError(e) {
       if (!track) return;
       e.preventDefault();
       app.ui.promoDismiss();
+      // The track list also lives in the mobile Progress sheet. Close it
+      // first: while it is open the terminal is inert and cannot take focus.
+      try { if (GhostPanels._sheet) GhostPanels.closeSheet(false); } catch (_) {}
       term.focus();
       if (app._busy) return;
       // A half-typed line at the prompt would otherwise stay in the buffer,

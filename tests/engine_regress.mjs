@@ -11,6 +11,12 @@
  *   Python     Ctrl+C during load is not a failure, js.postMessage cannot
  *              forge a result, builtins reset between runs
  *   state      imported activity cannot inject markup (stored XSS)
+ *   promotion  no answer key is a meta-command; `rank` arguments are checked,
+ *              work inside a track and never grade; `rank` reprints at the
+ *              current width and forgets the record on import; a hint seen
+ *              in a question preview is logged
+ *   panels     SQL grade object unchanged; the result panel shows only the
+ *              learner's rows; one screen-reader message per grade
  *   page       no CSP violations, service worker precaches versioned URLs
  *              and serves the app offline
  *
@@ -18,6 +24,7 @@
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.js node tests/engine_regress.mjs http://127.0.0.1:8771/
  * Set SKIP_PYTHON=1 to skip the checks that download Pyodide.
  */
+import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 
@@ -473,6 +480,236 @@ if (!process.env.SKIP_PYTHON) {
   pageErrors.splice(errorsBefore).forEach((e) => {
     if (!/Failed to fetch|integrity/i.test(e)) pageErrors.push(e);
   });
+}
+
+// ------------------------------------------------------ promotion / panels
+// Own context: promotions and imports change saved progress, which the
+// checks above and the offline reload below must not see.
+{
+  const jsSolutions = JSON.parse(fs.readFileSync(new URL('./js_solutions.json', import.meta.url), 'utf8'));
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx2.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (e) => {
+      window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI);
+    });
+    try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {}
+  });
+  const p2 = await ctx2.newPage();
+  const p2Errors = [];
+  p2.on('pageerror', (e) => p2Errors.push(e.message));
+  await p2.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await p2.waitForFunction(() => window.__ghost && window.__ghost.app && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+  await p2.evaluate(() => {
+    window.__t = {
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      async idle(app, ms = 15000) {
+        const t0 = Date.now();
+        while (app._busy && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 20));
+      },
+      async enterTrack(track) {
+        const { app } = window.__ghost;
+        if (app.mode === 'TRACK') { app.onData('\x03'); await this.idle(app); }
+        await app._runBusy('', (seq) => app.cmdStart(track, seq));
+        await this.idle(app);
+        return app;
+      },
+      async screen(app) {
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active;
+        const out = [];
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)); }
+        return out.join('\n');
+      },
+      async typeLine(app, text) { app.onData(text + '\r'); await this.sleep(30); await this.idle(app); },
+    };
+  });
+
+  report('promotion: no answer key is a meta-command in its track', await p2.evaluate((jsSol) => {
+    const { app, QUESTIONS } = window.__ghost;
+    const fails = [];
+    const keys = { sql: [], python: [], javascript: Object.values(jsSol), rust: [] };
+    for (const track of Object.keys(QUESTIONS)) {
+      for (const tier of Object.keys(QUESTIONS[track])) {
+        for (const q of QUESTIONS[track][tier]) {
+          if (q.expected_query) keys[track].push(q.expected_query);
+          if (q.fallback_expected) keys[track].push(q.fallback_expected);
+          if (q.assertion && typeof q.assertion.structure === 'string') keys[track].push(q.assertion.structure);
+          ((q.qa && q.qa.accept) || []).forEach((a) => keys[track].push(a));
+        }
+      }
+    }
+    const saved = app.state.getActiveTrack(), savedEx = app.exState;
+    let n = 0;
+    try {
+      app.exState = null;
+      for (const track of Object.keys(keys)) {
+        app.state.setActiveTrack(track);
+        for (const k of keys[track]) {
+          n++;
+          if (app._tryMetaCommand(k) !== null) fails.push(track + ' answer is a meta-command: ' + JSON.stringify(k).slice(0, 80));
+        }
+      }
+    } finally { app.state.setActiveTrack(saved); app.exState = savedEx; }
+    if (n < 300) fails.push('only ' + n + ' answer keys checked');
+    // `rank` takes only known arguments; anything else still goes to the grader.
+    app.state.setActiveTrack('sql');
+    try {
+      ['rank', 'rank brief', 'RANK Full', 'rank sql', 'rank rust'].forEach((s) => {
+        if (app._tryMetaCommand(s) === null) fails.push(JSON.stringify(s) + ' is not a meta-command in a track');
+      });
+      ['rank constructor', 'rank __proto__', 'rank foo', 'rank brief x', 'rank() over (order by id)'].forEach((s) => {
+        if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s) + ' was caught as a meta-command');
+      });
+    } finally { app.state.setActiveTrack(saved); }
+    return fails;
+  }, jsSolutions));
+
+  report('promotion: `rank` rejects inherited names; `rank brief|full` in a track never grades', await p2.evaluate(async () => {
+    const { app, PromoPrefs, PromoLog } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    for (const arg of ['constructor', '__proto__', 'toString']) {
+      app.term.clear();
+      app.cmdRank(arg);
+      const scr = await t.screen(app);
+      if (!/Usage: rank/.test(scr)) fails.push('`rank ' + arg + '` did not print the usage line');
+      if (/SERVICE RECORD/.test(scr)) fails.push('`rank ' + arg + '` printed a service record');
+    }
+    await t.enterTrack('sql');
+    const qid = app.currentQ && app.currentQ.id;
+    const attempts = app.state.sessionAttempts;
+    for (const style of ['brief', 'full']) {
+      await t.typeLine(app, 'rank ' + style);
+      if (PromoPrefs.get().style !== style) fails.push('`rank ' + style + '` in a track left style ' + PromoPrefs.get().style);
+      if (app.inputBuffer !== '') fails.push('`rank ' + style + '` stayed in the buffer: ' + JSON.stringify(app.inputBuffer));
+    }
+    await t.typeLine(app, 'rank sql');
+    if (!/SERVICE RECORD/.test(await t.screen(app))) fails.push('`rank sql` in a track printed no record');
+    if (PromoLog.get('sql', 'introductory')) fails.push('a `rank` command was logged as an attempt');
+    if (app.currentQ && app.currentQ.id !== qid) fails.push('question moved after `rank` commands');
+    if (app.state.sessionAttempts !== attempts) fails.push('attempts went from ' + attempts + ' to ' + app.state.sessionAttempts + ' after `rank` commands');
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('promotion: a hint seen in a preview is logged; completed items are not touched', await p2.evaluate(async () => {
+    const { app, PromoLog, QUESTIONS } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.enterTrack('sql');
+    const q = app.currentQ;
+    if (!q || !q.hint) return ['first SQL question has no hint: ' + (q && q.id)];
+    app.runAside(() => app.cmdGoto(q.id));
+    await t.idle(app);
+    const e = PromoLog.get('sql', 'introductory');
+    if (!e || !e.h[q.id]) fails.push('preview of ' + q.id + ' showed its hint but the ledger has no hint: ' + JSON.stringify(e));
+    // A completed item keeps its first-try state.
+    const done = QUESTIONS.sql.introductory.find((x) => x.hint && x.id !== q.id);
+    app.state.markComplete('sql', done.id);
+    app.runAside(() => app.cmdGoto(done.id));
+    await t.idle(app);
+    const e2 = PromoLog.get('sql', 'introductory');
+    if (e2 && e2.h[done.id]) fails.push('preview of a completed item logged a hint');
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('promotion: `rank` reprints at the current width; import forgets it', await (async () => {
+    const fails = [];
+    const fresh = await p2.evaluate(async () => {
+      const { app, QUESTIONS, PromoLog, PromoSeen } = window.__ghost;
+      app.state.resetAll(); PromoLog.clear(); PromoSeen.clear();
+      const json = app.state.exportJson();
+      const pool = QUESTIONS.sql.introductory;
+      pool.slice(0, pool.length - 1).forEach((q) => app.state.markComplete('sql', q.id));
+      const t = window.__t;
+      await t.enterTrack('sql');
+      const q = app.currentQ;
+      app.inputBuffer = q.expected_query; app.cursorPos = q.expected_query.length; app.redrawInput();
+      await app.doSubmit(); await t.idle(app);
+      return { json, tier: app.state.getCurrentTier('sql') };
+    });
+    if (fresh.tier !== 'amateur') return ['setup: promotion did not happen (tier ' + fresh.tier + ')'];
+    await p2.setViewportSize({ width: 390, height: 844 });
+    await p2.waitForTimeout(400);
+    const narrow = await p2.evaluate(async () => {
+      const { app } = window.__ghost;
+      const t = window.__t;
+      app.term.clear();
+      await t.typeLine(app, 'rank');
+      await new Promise((r) => app.term.write('', r));
+      const b = app.term.buffer.active;
+      let wrapped = 0, promoted = false;
+      for (let i = 0; i < b.length; i++) {
+        const l = b.getLine(i);
+        if (!l) continue;
+        if (l.isWrapped) wrapped++;
+        if (/PROMOTED/.test(l.translateToString(true))) promoted = true;
+      }
+      return { cols: app.term.cols, wrapped, promoted };
+    });
+    if (!narrow.promoted) fails.push('`rank` did not reprint the promotion');
+    if (narrow.cols > 60) fails.push('setup: terminal did not narrow (' + narrow.cols + ' cols)');
+    if (narrow.wrapped) fails.push(narrow.wrapped + ' soft-wrapped rows in the reprint at ' + narrow.cols + ' cols');
+    await p2.setViewportSize({ width: 1280, height: 800 });
+    await p2.waitForTimeout(300);
+    const after = await p2.evaluate(async (json) => {
+      const { app } = window.__ghost;
+      const t = window.__t;
+      await t.typeLine(app, 'exit');
+      app._doImport(json);
+      app.term.clear();
+      app.cmdRank();
+      const scr = await t.screen(app);
+      return { promoted: /PROMOTED/.test(scr), done: app.state.totalCompleted() };
+    }, fresh.json);
+    if (after.done !== 0) fails.push('setup: import left ' + after.done + ' completed');
+    if (after.promoted) fails.push('`rank` reprinted a promotion from before the import');
+    return fails;
+  })());
+
+  report('panels: SQL grade object unchanged; result panel shows only learner rows; one sr-live message per grade', await p2.evaluate(async () => {
+    const { app, QUESTIONS } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.enterTrack('sql');
+    const q = QUESTIONS.sql.introductory[0];     // SELECT * FROM customers
+    const wrong = 'SELECT id FROM customers';
+    const rRight = await app.sql.evaluate(q.expected_query, q);
+    const rWrong = await app.sql.evaluate(wrong, q);
+    if (JSON.stringify(rRight) !== '{"ok":true}') fails.push('evaluate() JSON changed: ' + JSON.stringify(rRight));
+    const wj = JSON.parse(JSON.stringify(rWrong));
+    if (wj.ok !== false || 'userSets' in wj || Object.keys(wj).some((k) => !['ok', 'detail'].includes(k))) fails.push('wrong grade JSON: ' + JSON.stringify(rWrong).slice(0, 160));
+    const cellsOf = (r) => new Set(((r && r.userSets) || []).flatMap((s) => s.rows.flat()).map((v) => String(v)));
+    const learner = cellsOf(rWrong), expected = cellsOf(rRight);
+    if (!learner.size || !expected.size) fails.push('userSets empty');
+    if ([...learner].some((v) => !/^\d+$/.test(v))) fails.push('userSets of the wrong answer hold more than the learner\'s ids');
+    // Graded through the real path: the panel shows the learner's rows only.
+    app.inputBuffer = wrong; app.cursorPos = wrong.length; app.redrawInput();
+    const live = document.getElementById('sr-live'); const msgs = [];
+    const mo = new MutationObserver(() => msgs.push(live.textContent));
+    mo.observe(live, { childList: true, characterData: true, subtree: true });
+    await app.doSubmit(); await t.idle(app); await t.sleep(80);
+    const n1 = msgs.length;
+    const cells = [...document.querySelectorAll('#sql-result-body td')].map((td) => td.textContent);
+    if (!cells.length) fails.push('result panel empty after a wrong submit');
+    const leaked = cells.filter((c) => expected.has(c) && !learner.has(c));
+    if (leaked.length) fails.push('expected-only values in the result panel: ' + leaked.slice(0, 5).join(', '));
+    app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput();
+    app.inputBuffer = app.currentQ.expected_query; app.cursorPos = app.inputBuffer.length; app.redrawInput();
+    await app.doSubmit(); await t.idle(app); await t.sleep(80);
+    mo.disconnect();
+    if (n1 !== 1 || msgs.length - n1 !== 1) fails.push('sr-live messages per grade: wrong ' + n1 + ', right ' + (msgs.length - n1));
+    return fails;
+  }));
+
+  report('promotion / panels page: no CSP violations, no page errors', await p2.evaluate(() => window.__cspViolations.slice()).then((v) => {
+    const fails = v.map((x) => 'CSP: ' + x);
+    p2Errors.forEach((e) => fails.push('pageerror: ' + e));
+    return fails;
+  }));
+  await ctx2.close();
 }
 
 // -------------------------------------------------------------- page level
