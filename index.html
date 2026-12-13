@@ -23,7 +23,7 @@
        'wasm-unsafe-eval'  sql.js / Pyodide compile WebAssembly; needed in
                            browsers that apply the page policy to workers.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TzDbITRcuFLK+YTFJzs6mb/AceHRQmitLM/QiXj1n1k=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gzKZjVWRsT1QFiZFdkFbAYeBLnvix+BW1vTOcySi9oI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -790,22 +790,112 @@
   .footer-bar .key { color: hsl(var(--h-dim)); overflow: hidden; text-overflow: ellipsis; }
   .footer-bar .key b { color: hsl(var(--h-amber)); font-weight: 500; }
 
-  /* ─── RANK-UP BANNER ─────────────────────────────────── */
-  .rankup-banner {
-    position: fixed; left: 0; right: 0; top: 76px; z-index: 60;
-    display: flex; align-items: center; justify-content: center; gap: 14px;
-    height: 46px;
+  /* ─── PROMOTION (tier crossing) ─────────────────────── */
+  /* Header rank takes the colour of the tier it names. */
+  #hdr-rank[data-tier="introductory"] { color: hsl(var(--h-teal-dim)); }
+  #hdr-rank[data-tier="amateur"]      { color: hsl(var(--h-up)); }
+  #hdr-rank[data-tier="intermediate"] { color: hsl(var(--h-amber)); }
+  #hdr-rank[data-tier="experienced"]  { color: hsl(var(--h-violet)); }
+  #hdr-rank[data-tier="master"]       { color: hsl(var(--h-magenta)); }
+  /* HUD stamp: decorative (aria-hidden), never focusable, never takes
+     the pointer. The terminal block and #sr-live carry the content. */
+  .hud-panel.promo-stamp {
+    position: absolute; top: 10px; right: 14px; z-index: 5;
+    width: 248px; padding: 10px 12px 11px;
     pointer-events: none;
-    font-family: var(--mono); font-size: 16px; font-weight: 500; letter-spacing: .3em;
-    text-transform: uppercase;
-    color: hsl(var(--tier, var(--h-amber)));
-    background: linear-gradient(90deg, transparent, hsl(var(--h-panel) / .96) 15%, hsl(var(--h-panel) / .96) 85%, transparent);
-    border-top: 1px solid hsl(var(--tier, var(--h-amber)) / .6);
-    border-bottom: 1px solid hsl(var(--tier, var(--h-amber)) / .6);
-    text-shadow: 0 0 calc(14px * var(--glow-strength)) hsl(var(--tier, var(--h-amber)) / .7);
+    --promo-h: var(--h-up);
+    --panel-accent: var(--promo-h);
+    color: hsl(var(--promo-h));
+    background: hsl(var(--h-panel));
+    border: 1px solid hsl(var(--promo-h) / .5);
+    box-shadow: 0 14px 34px -16px hsl(0 0% 0% / .55), 0 0 calc(18px * var(--glow-strength)) -6px hsl(var(--promo-h) / .5);
+    font: 11px/1.35 var(--mono);
   }
-  .rankup-banner[hidden] { display: none; }
-  .rankup-banner .rk-pre { color: hsl(var(--h-muted)); text-shadow: none; }
+  .promo-stamp[data-tier="introductory"] { --promo-h: var(--h-teal-dim); }
+  .promo-stamp[data-tier="amateur"]      { --promo-h: var(--h-up); }
+  .promo-stamp[data-tier="intermediate"] { --promo-h: var(--h-amber); }
+  .promo-stamp[data-tier="experienced"]  { --promo-h: var(--h-violet); }
+  .promo-stamp[data-tier="master"]       { --promo-h: var(--h-magenta); }
+  /* Escalation: from Intermediate up, the corner ticks open out on settle. */
+  .promo-stamp.is-settled:not([data-tier="amateur"]):not([data-tier="introductory"])::before,
+  .promo-stamp.is-settled:not([data-tier="amateur"]):not([data-tier="introductory"])::after {
+    width: 18px; height: 18px; border-color: hsl(var(--promo-h));
+  }
+  .promo-stamp__scans { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .promo-stamp__scan {
+    position: absolute; left: 0; top: 0; width: 100%; height: 1px; opacity: 0;
+    background: linear-gradient(90deg, transparent, hsl(var(--promo-h)), transparent);
+  }
+  .promo-stamp__scan--b { top: auto; bottom: 0; }
+  .promo-stamp__k {
+    color: hsl(var(--h-muted)); letter-spacing: .18em; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden;
+  }
+  .promo-stamp__body { display: flex; align-items: center; gap: 12px; margin: 8px 0 9px; }
+  .promo-stamp__txt { min-width: 0; }
+  .promo-ins { width: 44px; height: 44px; flex: none; overflow: visible; }
+  .promo-ins path, .promo-ins rect { fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: square; }
+  .promo-ins .promo-ins__frame { stroke-width: 2; }
+  .promo-ins .promo-ins__side { stroke-width: 2; stroke: hsl(var(--h-down)); }
+  .promo-stamp__rank {
+    font-size: 17px; font-weight: 500; letter-spacing: .14em; white-space: nowrap;
+    color: hsl(var(--promo-h));
+    text-shadow: 0 0 calc(12px * var(--glow-strength)) hsl(var(--promo-h) / .6);
+  }
+  .promo-stamp__meta { margin-top: 2px; color: hsl(var(--h-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .promo-stamp__cells { display: flex; flex-direction: column; gap: 3px; }
+  .promo-row { display: flex; }
+  .promo-cell { display: block; width: 10px; height: 10px; margin-right: 3px; border: 1px solid hsl(var(--h-border-strong)); }
+  .promo-cell[data-s="first"] { background: hsl(var(--h-up)); border-color: hsl(var(--h-up)); }
+  .promo-cell[data-s="hint"]  { background: hsl(var(--h-up) / .45); border-color: hsl(var(--h-up) / .75); }
+  .promo-cell[data-s="retry"] { background: linear-gradient(135deg, hsl(var(--h-amber)) 50%, transparent 50%); border-color: hsl(var(--h-amber)); }
+  .promo-cell[data-s="none"]  { background: transparent; }
+  .promo-stamp[data-kind="closed"] .promo-cell,
+  .promo-stamp[data-kind="all"] .promo-cell { width: 6px; height: 6px; margin-right: 2px; }
+  .promo-stamp__plates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .promo-stamp__plates:empty { display: none; }
+  .promo-plate {
+    padding: 1px 6px; border: 1px solid hsl(var(--h-magenta) / .7);
+    color: hsl(var(--h-magenta)); letter-spacing: .1em;
+  }
+  .promo-plate.is-this { background: hsl(var(--h-magenta) / .16); }
+  /* Full motion only (keyed on the setting, so "Full" wins over the OS). */
+  html[data-motion="full"] .promo-stamp.is-run .promo-ins__chev,
+  html[data-motion="full"] .promo-stamp.is-run .promo-ins__side,
+  html[data-motion="full"] .promo-stamp.is-run .promo-ins__frame {
+    stroke-dasharray: 1; stroke-dashoffset: 1;
+    animation: promo-draw var(--dur, 160ms) ease-out var(--d, 150ms) forwards;
+  }
+  html[data-motion="full"] .promo-stamp.is-run .promo-cell {
+    opacity: .15;
+    animation: promo-fade 120ms ease-out forwards;
+    animation-delay: calc(450ms + var(--i, 0) * var(--step, 30ms));
+  }
+  html[data-motion="full"] .promo-stamp.is-run .promo-stamp__meta { opacity: 0; animation: promo-fade 160ms ease-out var(--meta-d, 700ms) forwards; }
+  html[data-motion="full"] .promo-stamp.is-run .promo-stamp__scan { animation: promo-scan 320ms ease-out 120ms 1; }
+  html[data-motion="full"] .promo-stamp.is-run[data-tier="experienced"] .promo-stamp__scan--b,
+  html[data-motion="full"] .promo-stamp.is-run[data-tier="master"] .promo-stamp__scan--b { animation: promo-scan 320ms ease-out 260ms 1; }
+  html[data-motion="full"] .promo-stamp.is-run .promo-plate {
+    opacity: 0;
+    animation: promo-fade 150ms ease-out forwards;
+    animation-delay: calc(1500ms + var(--i, 0) * 150ms);
+  }
+  html[data-motion="full"] .promo-stamp.is-run[data-tier="master"] { animation: promo-glow 900ms ease-out 600ms 1; }
+  html[data-motion="reduced"] .promo-stamp, html[data-motion="reduced"] .promo-stamp * { animation: none !important; }
+  @keyframes promo-draw { to { stroke-dashoffset: 0; } }
+  @keyframes promo-fade { to { opacity: 1; } }
+  @keyframes promo-scan { 0% { transform: translateX(-100%); opacity: 1; } 100% { transform: translateX(100%); opacity: 1; } }
+  @keyframes promo-glow {
+    0%   { box-shadow: 0 0 0 hsl(var(--h-down) / 0); }
+    40%  { box-shadow: 0 0 calc(26px * var(--glow-strength)) hsl(var(--h-down) / calc(.5 * var(--glow-strength))); }
+    100% { box-shadow: 0 0 calc(10px * var(--glow-strength)) hsl(var(--h-down) / calc(.18 * var(--glow-strength))); }
+  }
+  /* Ladder pulse, driven by ui.promoPulse (never set when motion is off). */
+  .tier-row.is-cleared-now { animation: promo-row-flash 600ms ease-out 1; animation-delay: var(--d, 0ms); }
+  .tier-row.is-promoted .tier-dot { animation: promo-ring 700ms ease-out 1; }
+  html[data-motion="reduced"] .tier-row.is-promoted .tier-dot { animation: none; }
+  @keyframes promo-row-flash { 0% { background: hsl(var(--h-up) / .28); } 100% { background: transparent; } }
+  @keyframes promo-ring { 0% { box-shadow: 0 0 0 0 hsl(var(--tier) / .9); } 100% { box-shadow: 0 0 0 8px hsl(var(--tier) / 0); } }
 
   /* ─── SETTINGS DIALOG ────────────────────────────────── */
   .hud-modal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -896,7 +986,7 @@
     .status-bar { padding: 0 8px 0 10px; }
     .nav-pills { display: none; }
     .footer-bar .key { display: none; }
-    .rankup-banner { font-size: 13px; letter-spacing: .2em; }
+    .promo-stamp { display: none !important; }
   }
   @media (max-width: 720px) {
     .stat-label:not(.short) { display: none; }
@@ -1079,11 +1169,6 @@
     <span class="key"><b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
     <span>v4.0.6</span>
-  </div>
-
-  <!-- RANK-UP BANNER (decorative; the result is announced via #sr-live) -->
-  <div class="rankup-banner" id="rankup-banner" hidden aria-hidden="true">
-    <span class="rk-pre">Rank up →</span><span id="rankup-text"></span>
   </div>
 
   <!-- SETTINGS DIALOG -->
@@ -1271,7 +1356,7 @@
     introductory: 1, amateur: 2, intermediate: 3, experienced: 4, master: 5,
   };
 
-  const COMMANDS_IDLE = ['help','status','start','schema','settings','clear','reset','export','import','exit'];
+  const COMMANDS_IDLE = ['help','status','start','schema','rank','settings','clear','reset','export','import','exit'];
 
   const PYODIDE_VERSION   = '0.29.5';
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -4115,6 +4200,565 @@
   }
 
   /* ============================================================
+     PROMO (v4.1) — tier promotion record.
+     A tier crossing prints one ANSI block in the terminal (same on
+     desktop, mobile and with motion off) and, on wide screens, shows a
+     short HUD stamp. Nothing here grades, consumes input or waits.
+     Seen keys, the per-tier ledger and the record style live under
+     ghost.promo.* — outside the versioned ghostTerminal.state.
+     ============================================================ */
+  // Display order for track lists in promotion records.
+  const PROMO_TRACKS = ['sql', 'python', 'javascript', 'rust'];
+  const PROMO_SHORT = { sql: 'SQL', python: 'PY', javascript: 'JS', rust: 'RS' };
+  // 16-colour SGR, like TerminalApp.C, so the xterm theme (ghost / paper)
+  // picks the actual colour. xterm does not apply minimumContrastRatio to
+  // box/block glyphs (U+2500–259F), so fixed 256-colour codes would wash
+  // out on paper. No bold on these: drawBoldTextInBrightColors would turn
+  // bold 35 (magenta) into 95 (the violet slot).
+  const PROMO_ANSI = {
+    introductory: '\x1b[36m',  // cyan slot  (HUD --h-teal-dim)
+    amateur:      '\x1b[32m',  // green slot (HUD --h-up, teal)
+    intermediate: '\x1b[33m',  // yellow slot (HUD --h-amber)
+    experienced:  '\x1b[95m',  // bright magenta slot (HUD --h-violet)
+    master:       '\x1b[35m',  // magenta slot (HUD --h-magenta)
+    crimson:      '\x1b[31m',  // red slot (HUD --h-down)
+    fg:           '\x1b[39m',
+    dim:          '\x1b[37m',
+    label:        '\x1b[90m',
+    bold:         '\x1b[1m',
+    reset:        '\x1b[0m',
+  };
+  const PROMO_STYLE = {   // keyed by the tier promoted INTO
+    introductory: { rule: '─', L: '│', R: '│', chev: 1 },   // only `rank` for a track at intro
+    amateur:      { rule: '─', L: '│', R: '│', chev: 2 },
+    intermediate: { rule: '─', L: '║', R: '║', chev: 3 },
+    experienced:  { rule: '═', L: '║', R: '║', chev: 4 },
+    master:       { rule: '═', L: '╠', R: '╣', chev: 5, suffix: ' · FINAL TIER' },
+  };
+  const PROMO_CELL = {    // glyph + colour per item state
+    first: ['█', PROMO_ANSI.amateur],        // cleared on the first graded submit, no hint
+    hint:  ['▓', PROMO_ANSI.introductory],   // no miss, hint opened
+    retry: ['▌', PROMO_ANSI.intermediate],   // at least one wrong graded submit
+    none:  ['·', PROMO_ANSI.label],          // cleared before recording / after import
+    todo:  ['░', PROMO_ANSI.label],          // not cleared yet (service record only)
+  };
+  // true: a promotion pre-seeds shownConcepts so the 40-130 line concepts
+  // dump does not bury the record and the next question. The record points
+  // at `concepts` instead. false restores the automatic dump.
+  const PROMO_SUPPRESS_CONCEPTS = true;
+
+  /* localStorage with an in-memory fallback: a key whose write failed is
+     served from memory for the rest of the session. Never throws. */
+  const PromoStore = {
+    mem: {}, failed: {},
+    get(k) {
+      if (this.failed[k]) return (k in this.mem) ? this.mem[k] : null;
+      try { return localStorage.getItem(k); }
+      catch (_) { return (k in this.mem) ? this.mem[k] : null; }
+    },
+    set(k, v) {
+      this.mem[k] = v;
+      try { localStorage.setItem(k, v); this.failed[k] = false; } catch (_) { this.failed[k] = true; }
+    },
+    del(k) {
+      delete this.mem[k]; this.failed[k] = false;
+      try { localStorage.removeItem(k); } catch (_) {}
+    },
+  };
+
+  const PROMO_SEEN_RE = /^(python|sql|javascript|rust):(amateur|intermediate|experienced|master|closed)$|^all:closed$/;
+  /** Promotion keys this device has already shown (ghost.promo.seen). */
+  const PromoSeen = {
+    KEY: 'ghost.promo.seen',
+    list() {
+      try {
+        const a = JSON.parse(PromoStore.get(this.KEY) || '[]');
+        if (!Array.isArray(a) || !a.every((s) => typeof s === 'string' && PROMO_SEEN_RE.test(s))) return [];
+        return Array.from(new Set(a));
+      } catch (_) { return []; }
+    },
+    has(k) { return this.list().includes(k); },
+    mark(keys) {
+      const s = new Set(this.list());
+      (keys || []).forEach((k) => { if (PROMO_SEEN_RE.test(k)) s.add(k); });
+      PromoStore.set(this.KEY, JSON.stringify(Array.from(s)));
+    },
+    clear() { PromoStore.del(this.KEY); },
+    /** Additive: mark every gate the saved progress already passed, so an
+     *  upgrade or an import never replays old promotions. Never fires one. */
+    reconcile(state) {
+      const keys = [];
+      let closed = 0;
+      PROMO_TRACKS.forEach((t) => {
+        const cur = TIER_ORDER.indexOf(state.getCurrentTier(t));
+        for (let i = 1; i <= cur; i++) keys.push(t + ':' + TIER_ORDER[i]);
+        if (state.countCompleteInTier(t, 'master') >= GATE_SIZE) { keys.push(t + ':closed'); closed++; }
+      });
+      if (closed === PROMO_TRACKS.length) keys.push('all:closed');
+      if (keys.some((k) => !this.has(k))) this.mark(keys);
+    },
+  };
+
+  /** Per-tier ledger of graded submits (ghost.promo.log.v1):
+   *  { "sql:amateur": { a, ok:{qid:1}, m:{qid:misses}, h:{qid:1} } } */
+  const PromoLog = {
+    KEY: 'ghost.promo.log.v1',
+    _ids(track, tier) { return ((QUESTIONS[track] && QUESTIONS[track][tier]) || []).map((q) => q.id); },
+    _int(v) { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(999, n)) : 0; },
+    _plain(o) { return !!o && typeof o === 'object' && !Array.isArray(o); },
+    _read() {
+      try {
+        const o = JSON.parse(PromoStore.get(this.KEY) || '{}');
+        return this._plain(o) ? o : {};
+      } catch (_) { return {}; }
+    },
+    /** Validated entry for one tier, or null. */
+    get(track, tier, src) {
+      try {
+        if (!QUESTIONS[track] || TIER_ORDER.indexOf(tier) < 0) return null;
+        const e = (src || this._read())[track + ':' + tier];
+        if (!this._plain(e)) return null;
+        const ids = this._ids(track, tier);
+        const pick = (src, count) => {
+          const out = {};
+          if (!this._plain(src)) return out;
+          ids.forEach((id) => {
+            if (!Object.prototype.hasOwnProperty.call(src, id)) return;
+            const n = this._int(src[id]);
+            if (n > 0) out[id] = count ? n : 1;
+          });
+          return out;
+        };
+        return { a: this._int(e.a), ok: pick(e.ok, false), m: pick(e.m, true), h: pick(e.h, false) };
+      } catch (_) { return null; }
+    },
+    _update(track, tier, fn) {
+      try {
+        if (!QUESTIONS[track] || TIER_ORDER.indexOf(tier) < 0) return;
+        // Rewrite from validated entries only, so junk never accumulates.
+        const raw = this._read();
+        const clean = {};
+        PROMO_TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => {
+          const v = this.get(t, ti, raw);
+          if (v) clean[t + ':' + ti] = v;
+        }));
+        const k = track + ':' + tier;
+        const e = clean[k] || { a: 0, ok: {}, m: {}, h: {} };
+        fn(e);
+        clean[k] = e;
+        PromoStore.set(this.KEY, JSON.stringify(clean));
+      } catch (_) {}
+    },
+    grade(track, tier, qid, ok) {
+      if (!this._ids(track, tier).includes(qid)) return;
+      this._update(track, tier, (e) => {
+        e.a = Math.min(999, e.a + 1);
+        if (ok) e.ok[qid] = 1;
+        else e.m[qid] = Math.min(999, (e.m[qid] || 0) + 1);
+      });
+    },
+    hint(track, tier, qid) {
+      if (!this._ids(track, tier).includes(qid)) return;
+      this._update(track, tier, (e) => { e.h[qid] = 1; });
+    },
+    /** [{qid, s}] in QUESTIONS order; s = first | hint | retry | none. */
+    cells(track, tier) {
+      const e = this.get(track, tier);
+      return this._ids(track, tier).map((qid) => ({
+        qid,
+        s: (!e || !e.ok[qid]) ? 'none' : (e.m[qid] ? 'retry' : (e.h[qid] ? 'hint' : 'first')),
+      }));
+    },
+    /** Counts over `states` (or the ledger's own cells) plus the item with
+     *  the most misses (only when it missed at least twice). */
+    summary(track, tier, states) {
+      const e = this.get(track, tier);
+      const list = states || this.cells(track, tier).map((c) => c.s);
+      const sm = { first: 0, retry: 0, hint: 0, none: 0, todo: 0, recorded: !!e, worst: null };
+      list.forEach((s) => { if (s in sm) sm[s] += 1; });
+      if (e) {
+        let best = null;
+        Object.keys(e.m).forEach((qid) => { if (e.m[qid] >= 2 && (!best || e.m[qid] > e.m[best])) best = qid; });
+        if (best) sm.worst = { qid: best, submits: e.m[best] + 1 };
+      }
+      return sm;
+    },
+    clear() { PromoStore.del(this.KEY); },
+  };
+
+  /** Promotion record style (ghost.promo.prefs): full | brief. */
+  const PromoPrefs = {
+    KEY: 'ghost.promo.prefs',
+    get() {
+      try {
+        const o = JSON.parse(PromoStore.get(this.KEY) || 'null');
+        if (o && o.v === 1 && (o.style === 'full' || o.style === 'brief')) return { v: 1, style: o.style };
+      } catch (_) {}
+      return { v: 1, style: 'full' };
+    },
+    set(style) {
+      if (style !== 'full' && style !== 'brief') return;
+      PromoStore.set(this.KEY, JSON.stringify({ v: 1, style }));
+    },
+  };
+
+  function tierOfQuestion(track, qid) {
+    const t = QUESTIONS[track];
+    if (!t) return null;
+    return TIER_ORDER.find((ti) => (t[ti] || []).some((q) => q.id === qid)) || null;
+  }
+  /** (track, tier) gates out of 20 with a full gate. */
+  function promoGatesCleared(state) {
+    let n = 0;
+    PROMO_TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => { if (state.countCompleteInTier(t, ti) >= GATE_SIZE) n++; }));
+    return n;
+  }
+  /** Cell states for one tier, from progress plus the ledger. */
+  function promoCells(state, track, tier) {
+    const log = PromoLog.get(track, tier);
+    return ((QUESTIONS[track] && QUESTIONS[track][tier]) || []).map((q) => {
+      if (!state.isComplete(track, q.id)) return 'todo';
+      if (!log || !log.ok[q.id]) return 'none';
+      return log.m[q.id] ? 'retry' : (log.h[q.id] ? 'hint' : 'first');
+    });
+  }
+  /** Five rows (one per tier) for a track record. */
+  function promoTrackRows(state, track) {
+    const cur = state.getCurrentTier(track);
+    return TIER_ORDER.map((tier) => {
+      const done = state.countCompleteInTier(track, tier);
+      const cells = promoCells(state, track, tier);
+      const status = done >= GATE_SIZE ? 'done'
+        : (TIER_ORDER.indexOf(tier) <= TIER_ORDER.indexOf(cur) ? 'progress' : 'locked');
+      return { tier, done, cells, status, summary: PromoLog.summary(track, tier, cells) };
+    });
+  }
+  function promoTrackItems(state, track) {
+    let done = 0, total = 0;
+    TIER_ORDER.forEach((ti) => {
+      total += ((QUESTIONS[track] && QUESTIONS[track][ti]) || []).length;
+      done += state.countCompleteInTier(track, ti);
+    });
+    return { done, total };
+  }
+
+  /** {lede, topics} for a tier, read from the content bundle; null when
+   *  the bundle (or the tier) is not loaded. */
+  const PROMO_DIGEST = new Map();
+  function tierDigest(track, tierOrNum) {
+    try {
+      const n = typeof tierOrNum === 'number' ? tierOrNum : TIER_NUM[tierOrNum];
+      const key = track + ':' + n;
+      if (PROMO_DIGEST.has(key)) return PROMO_DIGEST.get(key);
+      const b = window.CONTENT_BUNDLE && window.CONTENT_BUNDLE[track];
+      const ansi = b && b.tiers && b.tiers[n];
+      if (typeof ansi !== 'string') return null;
+      const topics = [];
+      ansi.replace(/\x1b\[1m\x1b\[33m([^\x1b]+)\x1b\[39m\x1b\[22m/g, (m, t) => { topics.push(t.replace(/\s+/g, ' ').trim()); return m; });
+      const plain = ansi.replace(/\x1b\[[0-9;]*m/g, '');
+      const lede = String(plain.split(/\r\n\r\n/)[1] || '').replace(/\s+/g, ' ').trim();
+      const out = { lede, topics: topics.slice(1).filter(Boolean) };
+      if (!out.topics.length && !out.lede) return null;
+      PROMO_DIGEST.set(key, out);
+      return out;
+    } catch (_) { return null; }
+  }
+
+  /** full | reduced | off, from <html data-motion> (GhostSettings sets it). */
+  function promoMotion() {
+    const v = document.documentElement.getAttribute('data-motion');
+    if (v === 'full' || v === 'reduced' || v === 'off') return v;
+    try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'reduced'; } catch (_) {}
+    return 'full';
+  }
+
+  /** Promotion records as terminal lines. build() is pure: everything it
+   *  shows comes in `info`; widthFn gives the cell width of plain text. */
+  const PromoText = (() => {
+    const A = PROMO_ANSI, R = A.reset;
+    const SGR_RE = /\x1b\[[0-9;]*m/g;
+    const strip = (s) => String(s).replace(SGR_RE, '');
+
+    function make(widthFn) {
+      const vis = (s) => widthFn(strip(s));
+      /** Cut an ANSI string to `max` visible cells, ending with …. */
+      function cut(s, max) {
+        if (vis(s) <= max) return s;
+        const limit = Math.max(0, max - 1);
+        let out = '', w = 0, i = 0;
+        while (i < s.length) {
+          if (s[i] === '\x1b') {
+            const m = /^\x1b\[[0-9;]*m/.exec(s.slice(i));
+            if (m) { out += m[0]; i += m[0].length; continue; }
+          }
+          const ch = String.fromCodePoint(s.codePointAt(i));
+          const cw = widthFn(ch);
+          if (w + cw > limit) break;
+          out += ch; w += cw; i += ch.length;
+        }
+        return out + '…' + R;
+      }
+      /** Plain text cut at a word boundary, ending with …. */
+      function cutWords(text, max) {
+        if (widthFn(text) <= max) return text;
+        const words = text.split(' ');
+        let out = '';
+        for (const wd of words) {
+          const next = out ? out + ' ' + wd : wd;
+          if (widthFn(next) + 1 > max) break;
+          out = next;
+        }
+        return out ? out.replace(/[\s,.;:·]+$/, '') + '…' : cut(text, max);
+      }
+      /** Greedy word wrap into at most `maxLines` lines. */
+      function wrap(text, width, maxLines) {
+        const words = String(text || '').split(' ').filter(Boolean);
+        const lines = [];
+        let cur = '';
+        words.forEach((wd) => {
+          if (!cur) { cur = wd; return; }
+          if (widthFn(cur + ' ' + wd) <= width) cur += ' ' + wd;
+          else { lines.push(cur); cur = wd; }
+        });
+        if (cur) lines.push(cur);
+        if (lines.length > maxLines) {
+          const head = lines.slice(0, maxLines - 1);
+          head.push(cutWords(lines.slice(maxLines - 1).join(' '), width));
+          return head.map((l) => (widthFn(l) > width ? cut(l, width) : l));
+        }
+        return lines.map((l) => (widthFn(l) > width ? cut(l, width) : l));
+      }
+      /** "A · B · +3" within `max` cells. */
+      function topicsLine(topics, max) {
+        const n = topics.length;
+        if (!n) return '';
+        const all = topics.join(' · ');
+        if (widthFn(all) <= max) return all;
+        for (let k = n - 1; k >= 1; k--) {
+          const s = topics.slice(0, k).join(' · ') + ' · +' + (n - k);
+          if (widthFn(s) <= max) return s;
+        }
+        const tail = n > 1 ? ' · +' + (n - 1) : '';
+        return strip(cut(topics[0], Math.max(4, max - widthFn(tail)))) + tail;
+      }
+      function pips(tier) {
+        const S = PROMO_STYLE[tier], c = A[tier], idx = TIER_ORDER.indexOf(tier);
+        return c + S.L + TIER_ORDER.map((t, i) => (i <= idx ? A[t] + '███' : A.label + '░░░')).join(' ') + c + S.R + R;
+      }
+      function cellStr(states) {
+        return states.map((s) => (PROMO_CELL[s] || PROMO_CELL.none)[1] + (PROMO_CELL[s] || PROMO_CELL.none)[0]).join(' ') + R;
+      }
+      function counts(sm, short) {
+        if (!sm || !sm.recorded) return short ? 'not recorded' : `${GATE_SIZE}/${GATE_SIZE} cleared · items not recorded`;
+        const p = [`${sm.first} ${short ? 'first' : 'first try'}`];
+        if (sm.retry) p.push(`${sm.retry} retried`);
+        if (sm.hint) p.push(`${sm.hint} ${short ? 'hint' : 'with hint'}`);
+        if (sm.none) p.push(`${sm.none} not recorded`);
+        return p.join(' · ');
+      }
+      /** "── TITLE ── TRACK ────── right ──" exactly W cells wide. */
+      function titled(c, ch, title, track, right, W) {
+        const left = c + ch + ch + R + ' ' + c + title + R + ' ' + c + ch + ch + R + (track ? ' ' + A.fg + track + R : '');
+        let rightS = right ? ' ' + A.dim + right + R + ' ' + c + ch + ch + R : '';
+        let fill = W - vis(left) - 1 - vis(rightS);
+        if (fill < 2 && rightS) { rightS = ''; fill = W - vis(left) - 1; }
+        return '  ' + left + ' ' + c + ch.repeat(Math.max(2, fill)) + R + rightS;
+      }
+      return { vis, cut, cutWords, wrap, topicsLine, pips, cellStr, counts, titled };
+    }
+
+    function srText(info) {
+      const T = String(info.track || '').toUpperCase();
+      if (info.kind === 'promote') {
+        let s = `Correct. ${TIER_LABELS[info.from]} cleared${info.reclear ? ' again' : ''} on ${T}. Rank is now ${TIER_LABELS[info.to]}, ${TIER_NUM[info.to]} of 5.`;
+        if (info.summary && info.summary.recorded) s += ` ${info.summary.first} of ${GATE_SIZE} first try.`;
+        s += ` Question ${(Number(info.nextDone) || 0) + 1} of ${GATE_SIZE} is ready.`;
+        return s;
+      }
+      if (info.kind === 'closed') {
+        return `Correct. ${T} track closed${info.reclear ? ' again' : ''}. All ${(info.items && info.items.total) || 0} items cleared. Type start and a track name to continue.`;
+      }
+      if (info.kind === 'all') {
+        const tt = info.totals || { done: 0, authored: 0 };
+        return `Correct. ${T} track closed. All four tracks closed, ${tt.done} of ${tt.authored} items.`;
+      }
+      return `${T} service record.`;
+    }
+
+    function briefRows(info, H) {
+      const T = String(info.track).toUpperCase();
+      const to = info.kind === 'promote' ? info.to : 'master';
+      const c = A[to];
+      const bar = '  ' + c + '▌' + R;
+      const gates = `${info.gates} of 20 tiers`;
+      if (info.kind === 'promote') {
+        const d = info.digest;
+        let next;
+        if (d && d.topics && d.topics.length) next = 'next: ' + H.topicsLine(d.topics, 40) + ' · `concepts`';
+        else next = d ? 'next: `concepts` prints the ' + TIER_LABELS[info.to] + ' notes'
+                      : 'next: `concepts` prints the ' + TIER_LABELS[info.to] + ' notes once lessons load';
+        return [
+          { id: 'head', s: bar + A.fg + (info.reclear ? 'RECLEARED' : 'PROMOTED') + R + '  ' + A.fg + T + ' → ' + R + c + TIER_LABELS[info.to].toUpperCase() + R + '  ' + A.dim + `rank ${TIER_NUM[info.to]} of 5` + R },
+          { id: 'counts', s: bar + A.fg + H.counts(info.summary, true) + R + A.dim + ' · ' + gates + R },
+          { id: 'next', s: bar + A.dim + next + R },
+        ];
+      }
+      const items = info.items || { done: 0, total: 0 };
+      if (info.kind === 'all' && !info.reclear) {
+        const tt = info.totals || { done: 0, authored: 0 };
+        return [
+          { id: 'head', s: bar + A.fg + 'FULL CLEARANCE' + R + '  ' + A.dim + `4 of 4 tracks · ${tt.done}/${tt.authored} items` + R },
+          { id: 'counts', s: bar + A.fg + T + ' closed' + R + A.dim + ` · ${items.done}/${items.total} items · ${gates}` + R },
+          { id: 'next', s: bar + A.dim + '`rank <track>` shows a track record · `export` saves this progress' + R },
+        ];
+      }
+      return [
+        { id: 'head', s: bar + A.fg + (info.reclear ? 'RECLEARED' : 'TRACK CLOSED') + R + '  ' + A.fg + T + R + '  ' + A.dim + `rank 5 of 5 · ${items.done}/${items.total} items` + R },
+        { id: 'counts', s: bar + A.fg + H.counts(info.trackSummary, true) + R + A.dim + ' · ' + gates + R },
+        { id: 'next', s: bar + A.dim + '`start <track>` continues · `rank ' + info.track + '` repeats this record' + R },
+      ];
+    }
+
+    function promoteRows(info, W, narrow, H) {
+      const { from, to } = info;
+      const T = String(info.track).toUpperCase();
+      const c = A[to], S = PROMO_STYLE[to];
+      const lbl = (s) => A.label + s + R;
+      const d = info.digest && (info.digest.lede || (info.digest.topics && info.digest.topics.length)) ? info.digest : null;
+      const skipped = (info.skipped || []).map((t) => TIER_LABELS[t]);
+      const rows = [];
+      const word = info.reclear ? 'RECLEARED' : 'PROMOTED';
+      if (!narrow) {
+        rows.push({ id: 'rule1', s: H.titled(c, S.rule, word, T, `${info.gates} of 20 tiers`, W) });
+        let rank = `rank ${TIER_NUM[to]} of 5 · from ${TIER_LABELS[from]}`;
+        if (skipped.length) rank += `, ${skipped.join(', ')} already cleared`;
+        rows.push({ id: 'pips', s: '  ' + H.pips(to) + '  ' + c + TIER_LABELS[to].toUpperCase() + R + '   ' + A.dim + rank + R + (S.suffix ? A.crimson + S.suffix + R : '') });
+        rows.push({ id: 'items', s: '  ' + lbl('items    ') + H.cellStr(info.cells) + '   ' + A.fg + H.counts(info.summary, false) + R });
+        if (from !== 'introductory' && info.summary && info.summary.worst) {
+          rows.push({ id: 'most', s: '  ' + lbl('most     ') + A.fg + info.summary.worst.qid + R + A.dim + `: ${info.summary.worst.submits} submits` + R });
+        }
+        if (d) {
+          const lede = d.lede ? H.wrap(d.lede, W - 9, 2) : [];
+          if (lede[0]) rows.push({ id: 'lede1', s: '  ' + lbl('next     ') + A.fg + lede[0] + R });
+          if (lede[1]) rows.push({ id: 'lede2', s: '  ' + ' '.repeat(9) + A.fg + lede[1] + R });
+          if (d.topics && d.topics.length) rows.push({ id: 'topics', s: '  ' + lbl('topics   ') + c + H.topicsLine(d.topics, W - 9) + R });
+        }
+        const point = !d ? '`concepts` prints the ' + TIER_LABELS[to] + ' notes once lessons load'
+          : (to === 'master' ? 'Last tier on this track. `concepts` prints the full Master notes.'
+                             : '`concepts` prints the full ' + TIER_LABELS[to] + ' notes · `rank` repeats this');
+        rows.push({ id: 'point', s: '  ' + A.dim + point + R });
+        rows.push({ id: 'rule2', s: '  ' + c + S.rule.repeat(W) + R });
+        return rows;
+      }
+      rows.push({ id: 'rule1', s: H.titled(c, S.rule, word, T, null, W) });
+      rows.push({ id: 'pips', s: '  ' + H.pips(to) });
+      let rank = TIER_LABELS[to].toUpperCase() + R + A.dim + ` · rank ${TIER_NUM[to]} of 5` + (skipped.length ? ' · ' + skipped.length + ' skipped' : '') + R;
+      rows.push({ id: 'rank', s: '  ' + c + rank + (S.suffix ? A.crimson + S.suffix + R : '') });
+      rows.push({ id: 'items', s: '  ' + H.cellStr(info.cells) });
+      rows.push({ id: 'counts', s: '  ' + A.fg + H.counts(info.summary, true) + R });
+      if (d) {
+        const lede = d.lede ? H.wrap('next: ' + d.lede, W, 2) : [];
+        if (lede[0]) rows.push({ id: 'lede1', s: '  ' + A.fg + lede[0] + R });
+        if (lede[1]) rows.push({ id: 'lede2', s: '  ' + A.fg + lede[1] + R });
+        if (d.topics && d.topics.length) rows.push({ id: 'topics', s: '  ' + c + H.topicsLine(d.topics, W) + R });
+      }
+      const point = !d ? '`concepts` = ' + TIER_LABELS[to] + ' notes once lessons load'
+        : (to === 'master' ? 'Last tier · `concepts` = full notes' : '`concepts` = full notes · `rank` again');
+      rows.push({ id: 'point', s: '  ' + A.dim + point + R });
+      rows.push({ id: 'rule2', s: '  ' + c + S.rule.repeat(W) + R });
+      return rows;
+    }
+
+    /** Track closed, full clearance, and `rank <track>` (service record). */
+    function recordRows(info, W, narrow, H) {
+      const kind = info.kind;
+      const T = String(info.track).toUpperCase();
+      const to = kind === 'record' ? info.to : 'master';
+      const c = A[to], S = PROMO_STYLE[to];
+      const ch = kind === 'record' ? S.rule : '═';
+      const items = info.items || { done: 0, total: 0 };
+      const rows = [];
+      const title = kind === 'record' ? 'SERVICE RECORD' : (info.reclear ? 'RECLEARED' : 'TRACK CLOSED');
+      rows.push({ id: 'rule1', s: H.titled(c, ch, title, T, narrow ? null : `${info.gates} of 20 tiers`, W) });
+      const rankText = narrow ? '' : `rank ${TIER_NUM[to]} of 5 · ${items.done}/${items.total} items`;
+      rows.push({ id: 'pips', s: '  ' + H.pips(to) + '  ' + c + TIER_LABELS[to].toUpperCase() + R + (rankText ? '   ' + A.dim + rankText + R : '') });
+      (info.rows || []).forEach((r) => {
+        const lab = TIER_SHORT[r.tier].toLowerCase();
+        let tail;
+        if (r.status === 'locked') tail = null;
+        else if (r.status === 'progress') tail = narrow ? `${r.done}/${GATE_SIZE}` : `in progress ${r.done}/${GATE_SIZE}`;
+        else tail = narrow ? (r.summary && r.summary.recorded ? String(r.summary.first) : '·') : H.counts(r.summary, false);
+        if (tail === null) {
+          rows.push({ id: 'row', s: '  ' + A[r.tier] + lab.padEnd(narrow ? 7 : 9) + R + A.label + 'locked' + R });
+        } else {
+          rows.push({ id: 'row', s: '  ' + A[r.tier] + lab.padEnd(narrow ? 7 : 9) + R + H.cellStr(r.cells) + (narrow ? ' ' : '   ') + A.fg + tail + R });
+        }
+      });
+      if (kind === 'closed' && info.open && info.open.length) {
+        const parts = info.open.map((o) => `${o.track.toUpperCase()} ${TIER_LABELS[o.tier]} ${o.done}/${GATE_SIZE}`);
+        const room = W - (narrow ? 5 : 9);
+        let s = parts.join(' · ');
+        if (H.vis(s) > room) {
+          for (let k = parts.length - 1; k >= 1; k--) {
+            const t = parts.slice(0, k).join(' · ') + ' · +' + (parts.length - k);
+            if (H.vis(t) <= room) { s = t; break; }
+          }
+        }
+        rows.push({ id: 'open', s: '  ' + A.label + (narrow ? 'open ' : 'open     ') + R + A.fg + s + R });
+      }
+      if (kind === 'closed') {
+        rows.push({ id: 'point', s: '  ' + A.dim + (narrow ? '`start <track>` · `rank ' + info.track + '`' : '`start <track>` continues · `rank ' + info.track + '` repeats this record') + R });
+      }
+      if (kind === 'all') {
+        const tt = info.totals || { done: 0, authored: 0 };
+        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + `4 of 4 tracks · ${tt.done}/${tt.authored} items` + R;
+        const fill = W - H.vis(head) - 1;
+        rows.push({ id: 'full', s: '  ' + head + (fill >= 2 ? ' ' + A.master + '═'.repeat(fill) + R : '') });
+        rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.map((t) => (t === info.track ? A.bold : '') + A.fg + (narrow ? PROMO_SHORT[t] : t.toUpperCase()) + R + ' ' + A.master + '███' + R).join(narrow ? ' ' : '   ') });
+        rows.push({ id: 'point', s: '  ' + A.dim + (narrow ? '`rank <track>` · `export`' : '`rank <track>` shows a track record · `export` saves this progress') + R });
+      }
+      if (kind === 'record') {
+        rows.push({ id: 'point', s: '  ' + A.dim + (narrow ? '`rank` · `rank brief` · `rank full`' : '`rank` repeats the last promotion · `rank brief` / `rank full` sets style') + R });
+      }
+      rows.push({ id: 'rule2', s: '  ' + c + ch.repeat(W) + R });
+      return rows;
+    }
+
+    /** info: { kind: promote|closed|all|record, track, from, to, skipped,
+     *  reclear, cells, summary, gates, digest, nextDone, rows, open, items,
+     *  totals, trackSummary }. Returns { lines, sr }. */
+    function build(info, cols, widthFn, prefs) {
+      const H = make(widthFn);
+      cols = Math.max(10, Number(cols) || 80);
+      const kind = info.kind;
+      const brief = kind !== 'record' && ((prefs && prefs.style === 'brief') || cols < 36 || !!info.reclear);
+      const narrow = !brief && cols < 72;
+      const W = narrow ? Math.max(20, cols - 4) : Math.min(cols - 4, 76);
+      let rows;
+      if (brief) rows = briefRows(info, H);
+      else if (kind === 'promote') rows = promoteRows(info, W, narrow, H);
+      else rows = recordRows(info, W, narrow, H);
+      const cap = brief ? 3 : (kind === 'promote' ? (narrow ? 10 : 9) : (kind === 'all' ? 12 : 10));
+      for (const id of ['most', 'lede2', 'lede1']) {
+        if (rows.length <= cap) break;
+        rows = rows.filter((r) => r.id !== id);
+      }
+      if (rows.length > cap) rows = rows.slice(0, cap - 1).concat(rows[rows.length - 1]);
+      // Brief lines may wrap on very narrow terminals (no right borders).
+      const lines = rows.map((r) => (brief ? r.s : H.cut(r.s, W + 2)));
+      return { lines, sr: srText(info) };
+    }
+
+    /** `  SQL         ║███ ███ ███ ░░░ ░░░║  Intermediate 4/10` */
+    function trackLine(track, tier, done, closed, widthFn) {
+      const H = make(widthFn);
+      return '  ' + A.fg + track.toUpperCase().padEnd(11) + R + H.pips(tier) + '  ' + A[tier] + TIER_LABELS[tier] + R + ' ' + A.dim + `${done}/${GATE_SIZE}` + (closed ? ' · closed' : '') + R;
+    }
+
+    return { build, trackLine, strip };
+  })();
+
+  /* ============================================================
      PythonEngine — Pyodide in a Worker, loaded on first Python start.
      A wall-clock cap terminates the worker, so an infinite loop can be
      aborted with Ctrl+C and does not freeze the tab.
@@ -4940,15 +5584,9 @@
      app._fx(name, …), which swallows any error, so nothing here can
      affect grading. Everything is presentation only.
      ============================================================ */
-  const TIER_TOKEN = {
-    introductory: '--h-teal-dim', amateur: '--h-up', intermediate: '--h-amber',
-    experienced: '--h-violet', master: '--h-magenta',
-  };
   const GhostFX = {
     spark: [],
-    rankShown: new Set(),
     _sweepStop: null,
-    _rankTimer: 0,
 
     _narrow() { return (window.innerWidth || document.documentElement.clientWidth || 0) < 900; },
     /** Where result feedback lands: the question card on desktop, the
@@ -4996,11 +5634,8 @@
         const fill = block.querySelector('.progress-bar-fill');
         if (fill && done > 0) GhostMotion.grow(fill, Math.max(0, (done - 1) * 100 / GATE_SIZE), Math.min(100, done * 100 / GATE_SIZE));
       }
-      if (TIER_ORDER.indexOf(after) > TIER_ORDER.indexOf(before)) {
-        this.rankUp(app, track, after, false);
-      } else if (before === 'master' && app.state.countCompleteInTier(track, 'master') >= GATE_SIZE) {
-        this.rankUp(app, track, 'master', true);
-      }
+      // A tier crossing is TerminalApp._promote's job (terminal record,
+      // HUD stamp, header, ladder); nothing more happens here.
     },
     /** A new question was put on the card. */
     questionShown(app, q) {
@@ -5022,28 +5657,6 @@
     },
 
     /* ── pieces ── */
-    rankUp(app, track, tier, cleared) {
-      const key = track + ':' + tier + (cleared ? ':cleared' : '');
-      if (this.rankShown.has(key)) return;
-      this.rankShown.add(key);
-      const name = TIER_LABELS[tier] || tier;
-      announce(cleared ? ('Correct. ' + track.toUpperCase() + ' track cleared.') : ('Correct. Rank up: ' + name + '.'));
-      const dot = document.querySelector('.track-block[data-track="' + track + '"] .tier-row[data-tier="' + tier + '"] .tier-dot');
-      GhostMotion.ring(dot, tier === 'master' ? '--h-down' : (TIER_TOKEN[tier] || '--h-amber'));
-      const banner = document.getElementById('rankup-banner');
-      const txt = document.getElementById('rankup-text');
-      if (!banner || !txt) return;
-      const pre = banner.querySelector('.rk-pre');
-      if (pre) pre.textContent = track.toUpperCase() + (cleared ? ' track cleared →' : ' rank up →');
-      const label = name.toUpperCase();
-      banner.className = 'rankup-banner ' + tier;
-      banner.hidden = false;
-      txt.textContent = label;
-      GhostMotion.decode(txt, label, { duration: 700 });
-      GhostMotion.reveal(banner, { y: -14, duration: 320 });
-      clearTimeout(this._rankTimer);
-      this._rankTimer = setTimeout(() => { banner.hidden = true; }, 2800);
-    },
     updateStreak(app, animate) {
       const chip = document.getElementById('streak-chip');
       const n = document.getElementById('streak-n');
@@ -5332,6 +5945,11 @@
       this.navPills        = document.getElementById('nav-pills');
       // Activity newer than this (and under 1.5s old) flashes in once.
       this._bootTs = Date.now();
+      // Promotion HUD (v4.1): ladder pulse, stamp state and timers.
+      this.promoPulse = null;
+      this._promo = null;
+      this._promoRailTimer = 0;
+      this._promoExitTimer = 0;
     }
 
     /** True for an activity entry logged in the last moment of this session. */
@@ -5368,6 +5986,7 @@
 
     renderLeftRail() {
       const active = this.state.getActiveTrack();
+      const pulse = (this.promoPulse && Date.now() < this.promoPulse.until) ? this.promoPulse : null;
       const html = ['python','sql','javascript','rust'].map(track => {
         const tier = this.state.getCurrentTier(track);
         const isActive = active === track;
@@ -5382,8 +6001,19 @@
           const labelClass = isDone ? 'done' : (isCurr ? 'active' : (isLocked ? 'locked' : ''));
           const countClass = isDone ? 'done' : (isCurr ? 'active' : '');
           const pct = Math.min(100, Math.round((count / GATE_SIZE) * 100));
+          // Promotion pulse: the cleared row flashes, the new rank's dot rings.
+          let pcls = '', pstyle = '';
+          if (pulse && pulse.track === track) {
+            if (pulse.kind === 'promote') {
+              if (ti === pulse.from) pcls += ' is-cleared-now';
+              if (ti === pulse.to) pcls += ' is-promoted';
+            } else {
+              pcls += ' is-cleared-now' + (ti === 'master' ? ' is-promoted' : '');
+              pstyle = ` style="--d:${tierIdx * 60}ms"`;
+            }
+          }
           return `
-            <div class="tier-row" data-tier="${ti}">
+            <div class="tier-row${pcls}" data-tier="${ti}"${pstyle}>
               <div class="tier-dot ${dotClass}"></div>
               <div class="tier-label ${labelClass}">${TIER_LABELS[ti]}</div>
               <div class="tier-count ${countClass}">${count}/${GATE_SIZE}</div>
@@ -5507,6 +6137,214 @@
       // Duplicate the list so CSS translateX(-50%) loops seamlessly.
       const content = items.join('') + items.join('');
       this.tickerTrack.innerHTML = content;
+    }
+
+    /* ─── Promotion HUD (v4.1). Presentation only: TerminalApp._promote has
+       already written the record, served the next question and announced. */
+    promoActive() { return !!this._promo; }
+
+    /** Ladder pulse for a crossing; cleared again by a timer or dismiss. */
+    promoPulseStart(p) {
+      clearTimeout(this._promoRailTimer);
+      this.promoPulse = p;
+      this._promoRailTimer = setTimeout(() => {
+        this.promoPulse = null;
+        try { this.renderLeftRail(); } catch (_) {}
+      }, Math.max(0, p.until - Date.now()) + 20);
+    }
+
+    /** Header rank: tier colour, and the new name decodes in. */
+    promoHeader(oldText, toTier, motion) {
+      const el = document.getElementById('hdr-rank');
+      if (!el) return;
+      el.setAttribute('data-tier', toTier);
+      if (motion === 'off') return;
+      try { GhostMotion.decode(el, el.textContent, { duration: 420 }); } catch (_) {}
+    }
+
+    _promoEnsureStamp() {
+      let el = document.getElementById('promo-stamp');
+      if (el) return el;
+      const host = document.getElementById('terminal-panel');
+      if (!host) return null;
+      el = document.createElement('div');
+      el.id = 'promo-stamp';
+      el.className = 'hud-panel promo-stamp';
+      el.setAttribute('aria-hidden', 'true');
+      el.hidden = true;
+      host.appendChild(el);
+      return el;
+    }
+
+    /** Chevron insignia: one chevron per rank step; master adds crimson side
+     *  brackets; a closed track (or all four) closes the frame. */
+    _promoInsignia(kind, tier) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', 'promo-ins');
+      svg.setAttribute('viewBox', '0 0 48 48');
+      svg.setAttribute('focusable', 'false');
+      svg.setAttribute('aria-hidden', 'true');
+      const add = (tag, attrs) => {
+        const e = document.createElementNS(NS, tag);
+        Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k]));
+        svg.appendChild(e);
+        return e;
+      };
+      const capstone = kind === 'closed' || kind === 'all';
+      const n = capstone ? 5 : (PROMO_STYLE[tier] || PROMO_STYLE.amateur).chev;
+      const top = 6 + (5 - n) * 4;   // keep the stack centred
+      for (let i = 0; i < n; i++) {
+        const y = top + i * 8;
+        const p = add('path', { class: 'promo-ins__chev', pathLength: '1', d: `M8 ${y} L24 ${y + 7} L40 ${y}` });
+        p.style.setProperty('--d', (150 + i * 70) + 'ms');
+      }
+      if (capstone) {
+        const r = add('rect', { class: 'promo-ins__frame', pathLength: '1', x: '2', y: '2', width: '44', height: '44' });
+        r.style.setProperty('--d', (150 + n * 70) + 'ms');
+        r.style.setProperty('--dur', '300ms');
+      } else if (tier === 'master') {
+        const sd = add('path', { class: 'promo-ins__side', pathLength: '1', d: 'M3 3 V45 M45 3 V45' });
+        sd.style.setProperty('--d', (150 + n * 70) + 'ms');
+      }
+      return svg;
+    }
+
+    /** Mount the stamp and schedule its DOM timers, then return. */
+    promoShow(info, motion) {
+      if (this._promo) this._promoExit(0);
+      clearTimeout(this._promoExitTimer);
+      if ((window.innerWidth || document.documentElement.clientWidth || 0) <= 900) return;  // rails hidden
+      const el = this._promoEnsureStamp();
+      if (!el) return;
+      try { el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); } catch (_) {}
+      const kind = info.kind;
+      const tier = kind === 'promote' ? info.to : 'master';
+      const tempo = (kind === 'promote' && info.tempo === 'compact') ? 'compact' : 'full';
+      const T = String(info.track).toUpperCase();
+      while (el.firstChild) el.removeChild(el.firstChild);
+      el.className = 'hud-panel promo-stamp';
+      el.removeAttribute('data-state');
+      el.style.removeProperty('--meta-d');
+      el.setAttribute('data-kind', kind);
+      el.setAttribute('data-tier', tier);
+      el.setAttribute('data-tempo', tempo);
+      const mk = (tag, cls, parent, text) => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text != null) e.textContent = text;
+        (parent || el).appendChild(e);
+        return e;
+      };
+      const scans = mk('i', 'promo-stamp__scans');
+      mk('i', 'promo-stamp__scan', scans);
+      mk('i', 'promo-stamp__scan promo-stamp__scan--b', scans);
+      const kStart = kind === 'promote' ? `PROMOTED · ${T}` : `TRACK CLOSED · ${T}`;
+      const kFinal = kind === 'all' ? 'FULL CLEARANCE' : kStart;
+      const k = mk('div', 'promo-stamp__k', el, kStart);
+      const body = mk('div', 'promo-stamp__body');
+      body.appendChild(this._promoInsignia(kind, tier));
+      const txt = mk('div', 'promo-stamp__txt', body);
+      const rankFinal = TIER_LABELS[tier].toUpperCase();
+      const rank = mk('div', 'promo-stamp__rank', txt, rankFinal);
+      const sm = info.summary;
+      let meta;
+      if (kind === 'promote') meta = `rank ${TIER_NUM[tier]} of 5 · ` + (sm && sm.recorded ? `${sm.first} first try` : 'items not recorded');
+      else if (kind === 'closed') meta = `rank 5 of 5 · ${info.items.done}/${info.items.total} items`;
+      else meta = `4 of 4 tracks · ${info.totals.done}/${info.totals.authored}`;
+      mk('div', 'promo-stamp__meta', txt, meta);
+      const cellsBox = mk('div', 'promo-stamp__cells');
+      const grid = kind === 'promote' ? [info.cells || []] : (info.rows || []).map((r) => r.cells);
+      let n = 0;
+      grid.forEach((states) => {
+        const row = mk('div', 'promo-row', cellsBox);
+        states.forEach((s) => {
+          const c = mk('i', 'promo-cell', row);
+          c.setAttribute('data-s', s === 'todo' ? 'none' : s);
+          c.style.setProperty('--i', String(n++));
+        });
+      });
+      if (kind !== 'promote') { cellsBox.style.setProperty('--step', '12ms'); el.style.setProperty('--meta-d', '1100ms'); }
+      const plates = mk('div', 'promo-stamp__plates');
+      if (kind === 'all') {
+        PROMO_TRACKS.forEach((t, i) => {
+          const p = mk('span', 'promo-plate' + (t === info.track ? ' is-this' : ''), plates, PROMO_SHORT[t]);
+          p.style.setProperty('--i', String(i));
+        });
+      }
+      const P = { el, motion, timers: [], settled: false, finals: [[k, kFinal], [rank, rankFinal]] };
+      this._promo = P;
+      const later = (ms, fn) => { P.timers.push(setTimeout(fn, ms)); };
+      const hold = kind === 'all' ? 9000 : (kind === 'closed' ? 6000 : (tempo === 'compact' ? 2500 : 4000));
+      const settleAt = kind === 'all' ? 2200 : (kind === 'closed' ? 1400 : (tier === 'master' ? 1300 : 1000));
+      el.hidden = false;
+      if (motion === 'off') {                       // already settled; no animation at all
+        this._promoSnap(P);
+        later(hold, () => { if (this._promo === P) this._promoExit(0); });
+        return;
+      }
+      if (motion === 'reduced' || tempo === 'compact') {   // one opacity fade, everything drawn
+        this._promoSnap(P);
+        try { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motion === 'reduced' ? 200 : 160, easing: 'ease-out' }); } catch (_) {}
+        later(hold, () => { if (this._promo === P) this._promoExit(240); });
+        return;
+      }
+      // Full motion, full tempo: CSS draws chevrons, cells, scans and glow
+      // under .is-run; the two decodes use GhostMotion; a snap timer forces
+      // the final state whatever happened to rAF / WAAPI.
+      el.classList.add('is-run');
+      try { el.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2, .8, .2, 1)' }); } catch (_) {}
+      rank.textContent = '';
+      later(300, () => { try { GhostMotion.decode(rank, rankFinal, { duration: 380 }); } catch (_) { rank.textContent = rankFinal; } });
+      if (kind === 'all') later(1400, () => { try { GhostMotion.decode(k, kFinal, { duration: 420 }); } catch (_) { k.textContent = kFinal; } });
+      later(settleAt + 200, () => this._promoSnap(P));
+      later(hold, () => { if (this._promo === P) this._promoExit(240); });
+    }
+
+    /** Force the stamp's final state: text, drawn insignia, opaque cells. */
+    _promoSnap(P) {
+      if (!P || P.settled) return;
+      P.settled = true;
+      P.finals.forEach(([e, t]) => {
+        try { GhostMotion.stop(e, 'decode'); } catch (_) {}
+        e.textContent = t;
+      });
+      P.el.classList.remove('is-run');
+      P.el.classList.add('is-settled');
+    }
+
+    _promoExit(ms) {
+      const P = this._promo;
+      if (!P) return;
+      this._promo = null;
+      P.timers.forEach(clearTimeout);
+      this._promoSnap(P);
+      const el = P.el;
+      try { el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); } catch (_) {}
+      clearTimeout(this._promoExitTimer);
+      if (!ms || P.motion === 'off' || typeof el.animate !== 'function') { el.hidden = true; return; }
+      el.setAttribute('data-state', 'exit');
+      let anim = null;
+      try { anim = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }); } catch (_) {}
+      this._promoExitTimer = setTimeout(() => {
+        el.hidden = true;
+        el.removeAttribute('data-state');
+        try { if (anim) anim.cancel(); } catch (_) {}
+      }, ms + 20);
+    }
+
+    /** Finish the promotion HUD now (any key or click). Idempotent; a no-op
+     *  when nothing is showing. `fast` removes the stamp without a fade. */
+    promoDismiss(fast) {
+      if (this.promoPulse) {
+        this.promoPulse = null;
+        clearTimeout(this._promoRailTimer);
+        try { this.renderLeftRail(); } catch (_) {}
+      }
+      const hdr = document.getElementById('hdr-rank');
+      try { if (hdr) GhostMotion.stop(hdr, 'decode'); } catch (_) {}
+      if (!this._promo) return;
+      this._promoExit(fast ? 0 : 120);
     }
 
     renderAll(app) {
@@ -7744,6 +8582,8 @@ function cleanError(e) {
       this._abortSeq = 0;
       // Esc then Tab moves focus out of the terminal (keyboard escape hatch).
       this._escArmed = false;
+      // v4.1: the last promotion record printed this session (`rank` reprints it).
+      this._lastPromoLines = null;
     }
 
     // v4.1: 16-colour SGR so the xterm theme (ghost / paper) decides the
@@ -7941,6 +8781,9 @@ function cleanError(e) {
         this.writeln(this.C.dim + `  Previous session: ${saved.toUpperCase()} (${TIER_LABELS[tier]}, ${done}/${GATE_SIZE}). Type \`start ${saved}\` to resume.` + this.C.reset);
       }
       this.writeln('');
+      // v4.1: mark gates the saved progress already passed (additive), so an
+      // upgrade never replays old promotions. Nothing fires from here.
+      try { PromoSeen.reconcile(this.state); } catch (_) {}
       this.updateHeader();
       this.ui.renderAll(this);
       this.writePrompt();
@@ -7948,14 +8791,19 @@ function cleanError(e) {
 
     updateHeader() {
       const track = this.state.getActiveTrack();
+      const rankEl = document.getElementById('hdr-rank');
+      // A rank decode still running would overwrite the text set below.
+      try { GhostMotion.stop(rankEl, 'decode'); } catch (_) {}
       document.getElementById('hdr-track').textContent = track ? track.toUpperCase() : '—';
       if (track) {
         const tier = this.state.getCurrentTier(track);
         const done = this.state.countCompleteInTier(track, tier);
-        document.getElementById('hdr-rank').textContent = TIER_LABELS[tier].toUpperCase();
+        rankEl.textContent = TIER_LABELS[tier].toUpperCase();
+        rankEl.setAttribute('data-tier', tier);
         document.getElementById('hdr-progress').textContent = `${done}/${GATE_SIZE}`;
       } else {
-        document.getElementById('hdr-rank').textContent = '—';
+        rankEl.textContent = '—';
+        rankEl.removeAttribute('data-tier');
         document.getElementById('hdr-progress').textContent = '—';
       }
     }
@@ -7998,6 +8846,9 @@ function cleanError(e) {
 
     /* ─── Input ─── */
     onData(data) {
+      // Any key finishes a promotion HUD (side effect only; the key is still
+      // handled below exactly as before).
+      this.ui.promoDismiss();
       // While a grade, run, or async command is in flight, only Ctrl+C gets
       // through. Anything else typed now would land in a stale buffer or run
       // a command (e.g. `exit`) against a track that is about to change.
@@ -8256,6 +9107,7 @@ function cleanError(e) {
     _aborted(seq) { return seq !== this._abortSeq; }
 
     _exitCurrentContext() {
+      this.ui.promoDismiss();
       this.inputBuffer='';
       this.cursorPos = 0;
       this.mode='IDLE';
@@ -8315,7 +9167,7 @@ function cleanError(e) {
       const track = this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
       const metaWords = ['exit','quit','hint','schema','help','clear','cls',
-                         'concepts','cheatsheet','examples','settings'];
+                         'concepts','cheatsheet','examples','settings','rank'];
       if (metaWords.includes(lower)) return trimmed;
       // `next` / `back` / `done` only count as meta-commands while an examples
       // walkthrough is active. Otherwise they fall through to query grading.
@@ -8398,6 +9250,12 @@ function cleanError(e) {
     showHint() {
       if (this.mode !== 'TRACK' || !this.currentQ || this._busy) return;
       const h = this.currentQ.hint;
+      try {
+        if (h) {
+          const track = this.state.getActiveTrack();
+          PromoLog.hint(track, tierOfQuestion(track, this.currentQ.id), this.currentQ.id);
+        }
+      } catch (_) {}
       this.term.write('\r\n');
       this.writeln(this.C.dim + '  💡 ' + (h || 'No hint available for this question.') + this.C.reset);
       this.writePrompt();
@@ -8422,23 +9280,33 @@ function cleanError(e) {
       if ((result && result.aborted) || this._aborted(seq)) return;
 
       this.state.recordAttempt(result.ok);
-      announce(result.ok ? 'Correct.' : ('Incorrect. ' + (result.detail || '')));
+      try { PromoLog.grade(track, tierOfQuestion(track, q.id) || tierBefore, q.id, result.ok); } catch (_) {}
       if (result.ok) {
+        // Count on tierBefore: getCurrentTier has already rolled over after
+        // the 10th item (and stays 'master' across a master clear).
+        const doneBefore = this.state.countCompleteInTier(track, tierBefore);
         this.state.markComplete(track, q.id);
         this.state.logActivity('correct', q.id);
+        const doneAfter = this.state.countCompleteInTier(track, tierBefore);
+        const crossed = doneBefore < GATE_SIZE && doneAfter >= GATE_SIZE;
         const tag = result.degraded ? ' (degraded)' : '';
         this.writeln(this.C.green + '  ✓ Submitted. Correct.' + this.C.reset + this.C.dim + tag + this.C.reset);
-        const tier = this.state.getCurrentTier(track);
-        const done = this.state.countCompleteInTier(track, tier);
-        this.writeln(`  ${this.C.dim}Progress: ${done}/${GATE_SIZE} in ${TIER_LABELS[tier]}${this.C.reset}`);
+        this.writeln(`  ${this.C.dim}Progress: ${doneAfter}/${GATE_SIZE} in ${TIER_LABELS[tierBefore]}${this.C.reset}`);
         this.writeln('');
+        if (crossed) {
+          this._promote(track, tierBefore);
+          this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore });
+          return;
+        }
         this.inputBuffer = ''; this.cursorPos = 0;
         this.updateHeader();
         this.ui.renderAll(this);
         this.updateActionBar();
+        announce('Correct.');
         this.serveNextQuestion();
         this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore });
       } else {
+        announce('Incorrect. ' + (result.detail || ''));
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
         if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
@@ -8453,6 +9321,151 @@ function cleanError(e) {
         this.redrawInput();
         this._fx('onGraded', { ok: false, track, qid: q.id, tierBefore });
       }
+    }
+
+    /** Cell width of plain text (SGR already stripped by the caller). */
+    _promoWidth(s) {
+      let w = 0;
+      for (const ch of String(s)) w += this._cpWidth(ch.codePointAt(0));
+      return w;
+    }
+
+    /** A gate was crossed by the answer just graded. Synchronous, inside the
+     *  grade's _runBusy: one terminal write (the record), then the next
+     *  question; the HUD only schedules DOM timers. Consumes no input. */
+    _promote(track, from) {
+      const st = this.state;
+      const to = st.getCurrentTier(track);
+      const nextQ = st.getNextQuestion(track);
+      const isClosed = (t) => st.countCompleteInTier(t, 'master') >= GATE_SIZE;
+      const allClosed = PROMO_TRACKS.every(isClosed);
+      let kind = (!nextQ && isClosed(track)) ? (allClosed ? 'all' : 'closed') : 'promote';
+      const fi = TIER_ORDER.indexOf(from);
+      const ti = TIER_ORDER.indexOf(to);
+      const keys = [];
+      if (kind === 'promote') {
+        TIER_ORDER.slice(fi + 1, ti + 1).forEach((t) => keys.push(track + ':' + t));
+      } else {
+        TIER_ORDER.slice(fi + 1).forEach((t) => keys.push(track + ':' + t));
+        keys.push(track + ':closed');
+        if (kind === 'all') keys.push('all:closed');
+      }
+      // Read the seen set BEFORE marking: tempo and RECLEARED depend on it.
+      let seen = [];
+      try { seen = PromoSeen.list(); } catch (_) {}
+      const has = (k) => seen.includes(k);
+      let reclear;
+      if (kind === 'promote') reclear = keys.length > 0 && keys.every(has);
+      else reclear = has(track + ':closed');
+      if (kind === 'all' && has('all:closed')) {
+        if (!reclear) kind = 'closed';   // capstone already shown on this device
+      } else if (kind === 'all') {
+        reclear = false;                 // first time all four are closed
+      }
+      const tempo = kind !== 'promote' ? 'full' : (seen.some((k) => k.endsWith(':' + to)) ? 'compact' : 'full');
+      try { PromoSeen.mark(keys); } catch (_) {}
+      const T = track.toUpperCase();
+      if (kind === 'promote') st.logActivity('unlock', `${T} ${TIER_LABELS[to]}`);
+      else {
+        st.logActivity('unlock', `${T} MASTERED`);
+        if (kind === 'all') st.logActivity('unlock', 'ALL TRACKS MASTERED');
+      }
+      if (PROMO_SUPPRESS_CONCEPTS && kind === 'promote') this.shownConcepts.add(`${track}:${to}`);
+
+      const cells = promoCells(st, track, from);
+      const info = {
+        kind, track, from, to, reclear, tempo,
+        skipped: kind === 'promote' ? TIER_ORDER.slice(fi + 1, ti) : [],
+        cells, summary: PromoLog.summary(track, from, cells),
+        gates: promoGatesCleared(st),
+        digest: kind === 'promote' ? tierDigest(track, to) : null,
+        nextDone: st.countCompleteInTier(track, to),
+        items: promoTrackItems(st, track),
+      };
+      if (kind !== 'promote') {
+        info.rows = promoTrackRows(st, track);
+        const ts = { first: 0, retry: 0, hint: 0, none: 0, recorded: false };
+        info.rows.forEach((r) => {
+          ['first', 'retry', 'hint', 'none'].forEach((f) => { ts[f] += r.summary[f] || 0; });
+          if (r.summary.recorded) ts.recorded = true;
+        });
+        info.trackSummary = ts;
+        info.open = PROMO_TRACKS.filter((t) => t !== track && !isClosed(t)).map((t) => {
+          const tier = st.getCurrentTier(t);
+          return { track: t, tier, done: st.countCompleteInTier(t, tier) };
+        });
+        info.totals = { done: st.totalCompleted(), authored: st.totalAuthored() };
+      }
+      let built;
+      try {
+        built = PromoText.build(info, this._cols(), (s) => this._promoWidth(s), PromoPrefs.get());
+      } catch (_) {
+        built = {
+          lines: [`  ${this.C.green}${kind === 'promote' ? 'PROMOTED' : 'TRACK CLOSED'}  ${T} → ${TIER_LABELS[to].toUpperCase()}${this.C.reset}`],
+          sr: `Correct. Rank is now ${TIER_LABELS[to]}.`,
+        };
+      }
+      // One write: the record and a blank line, before the next question.
+      this.write(built.lines.map((l) => l + '\r\n').join('') + '\r\n');
+      this._lastPromoLines = built.lines;
+
+      const hdr = document.getElementById('hdr-rank');
+      const oldRank = hdr ? hdr.textContent : '';
+      this.inputBuffer = ''; this.cursorPos = 0;
+      this.updateHeader();
+      const motion = promoMotion();
+      if (motion !== 'off') {
+        try { this.ui.promoPulseStart({ track, from, to, kind, until: Date.now() + (kind === 'promote' ? 1400 : 1800) }); } catch (_) {}
+      }
+      this.ui.renderAll(this);
+      this.updateActionBar();
+      announce(built.sr);
+      if (kind === 'promote') this.serveNextQuestion();
+      else this.serveNextQuestion({ closed: true });
+      try {
+        this.ui.promoHeader(oldRank, to, motion);
+        if (!reclear) {
+          this.ui.promoShow({ kind, track, from, to, tempo, cells, summary: info.summary,
+                              rows: info.rows, items: info.items, totals: info.totals }, motion);
+        }
+      } catch (_) { /* presentation only */ }
+    }
+
+    /** `rank [track|brief|full]` — instant, no HUD. */
+    cmdRank(arg) {
+      const a = String(arg || '').toLowerCase();
+      const wf = (s) => this._promoWidth(s);
+      if (a === 'brief' || a === 'full') {
+        PromoPrefs.set(a);
+        this.writeln(this.C.dim + `  Promotion records: ${a}.` + this.C.reset);
+        return;
+      }
+      if (a && !QUESTIONS[a]) {
+        this.writeln(this.C.red + '  Usage: rank [sql|python|javascript|rust|brief|full]' + this.C.reset);
+        return;
+      }
+      if (!a && this._lastPromoLines) {
+        this.write('\r\n' + this._lastPromoLines.map((l) => l + '\r\n').join('') + '\r\n');
+        return;
+      }
+      const track = a || this.state.getActiveTrack();
+      if (track) {
+        const st = this.state;
+        const info = {
+          kind: 'record', track, to: st.getCurrentTier(track),
+          rows: promoTrackRows(st, track), items: promoTrackItems(st, track), gates: promoGatesCleared(st),
+        };
+        const { lines } = PromoText.build(info, this._cols(), wf, PromoPrefs.get());
+        this.write('\r\n' + lines.map((l) => l + '\r\n').join('') + '\r\n');
+        return;
+      }
+      this.writeln('');
+      PROMO_TRACKS.forEach((t) => {
+        const tier = this.state.getCurrentTier(t);
+        const closed = this.state.countCompleteInTier(t, 'master') >= GATE_SIZE;
+        this.writeln(PromoText.trackLine(t, tier, this.state.countCompleteInTier(t, tier), closed, wf));
+      });
+      this.writeln('');
     }
 
     /** Enable/disable Run/Submit/Hint buttons based on current state. */
@@ -8503,6 +9516,7 @@ function cleanError(e) {
         case 'help':    this.cmdHelp();            break;
         case 'status':  this.cmdStatus();          break;
         case 'schema':  this.cmdSchema();          break;
+        case 'rank':    this.cmdRank(rest[0]);     break;
         case 'start':   await this.cmdStart(rest[0], seq); return;
         case 'clear': case 'cls': this.term.clear(); break;
         case 'reset':   this.cmdReset();           return;
@@ -8523,11 +9537,13 @@ function cleanError(e) {
         ['status',        'Show current track, rank, and progress'],
         ['start <track>', 'Begin a training track (python | sql | javascript | rust)'],
         ['schema',        'Show SQL training database schema'],
+        ['rank [track]',  'Rank insignia and track record'],
+        ['rank brief',    'Promotion records as three lines (`rank full` restores)'],
         ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
         ['exit',          '(in-track) return to base terminal'],
         ['clear',         'Clear the terminal'],
-        ['export',        'Dump progress as JSON'],
+        ['export',        'Dump progress as JSON (promotion records stay on this device)'],
         ['import <json>', 'Restore progress from exported JSON'],
         ['reset',         'Wipe all saved progress'],
       ];
@@ -8575,6 +9591,7 @@ function cleanError(e) {
     }
 
     async cmdStart(track, seq) {
+      this.ui.promoDismiss();
       if (!track || !QUESTIONS[track]) {
         this.writeln(this.C.red + '  Usage: start <python|sql|javascript|rust>' + this.C.reset);
         this.writePrompt(); return;
@@ -8648,30 +9665,25 @@ function cleanError(e) {
       this.cmdConcepts({ markShown: true });
     }
 
-    serveNextQuestion() {
+    /** opts.closed: _promote already printed the track-closed record. */
+    serveNextQuestion(opts = {}) {
       const track = this.state.getActiveTrack();
       const q     = this.state.getNextQuestion(track);
       if (!q) {
         const tier = this.state.getCurrentTier(track);
-        const tierIdx = TIER_ORDER.indexOf(tier);
-        const next = TIER_ORDER[tierIdx + 1];
         const cleared = this.state.countCompleteInTier(track, tier) >= GATE_SIZE;
-        if (cleared && next) {
-          this.writeln(`  ${this.C.green}✓ Tier cleared: ${TIER_LABELS[tier]}${this.C.reset}`);
-          this.writeln(`  ${this.C.amber}>> Rank unlocked: ${TIER_LABELS[next]}${this.C.reset}`);
-          this.state.logActivity('unlock', `${track.toUpperCase()} ${TIER_LABELS[next]}`);
-          // v3.9: this branch only fires at endgame (master 10/10) because
-          // getCurrentTier auto-rolls over as soon as a tier hits GATE_SIZE,
-          // so non-master transitions are handled silently in the served-q
-          // path above. Concepts for newly-unlocked tiers are shown via the
-          // _maybeAutoShowConcepts() hook on the next serveNextQuestion call.
-        } else if (cleared && !next) {
-          this.writeln(`  ${this.C.green}✓ All tiers cleared. Master rank achieved.${this.C.reset}`);
-          this.state.logActivity('unlock', `${track.toUpperCase()} MASTERED`);
+        if (cleared && tier === TIER_ORDER[TIER_ORDER.length - 1]) {
+          // Mastered track. The record and the 'unlock' activity come from
+          // _promote at the moment it closes, never from `start`.
+          if (!opts.closed) {
+            const it = promoTrackItems(this.state, track);
+            this.writeln(`  ${this.C.dim}${track.toUpperCase()} track closed (${it.done}/${it.total}). \`rank ${track}\` shows the record.${this.C.reset}`);
+            this.writeln('');
+          }
         } else {
           this.writeln(`  ${this.C.dim}No more questions authored for ${TIER_LABELS[tier]}.${this.C.reset}`);
+          this.writeln('');
         }
-        this.writeln('');
         this.mode = 'IDLE'; this.prompt = 'GHOST> '; this.currentQ = null;
         this.updateHeader(); this.ui.renderAll(this);
         this.updateActionBar();
@@ -8704,6 +9716,7 @@ function cleanError(e) {
       const track = this.state.getActiveTrack();
 
       if (lower === 'exit' || lower === 'quit') {
+        this.ui.promoDismiss();
         this.writeln(this.C.dim + '  Exiting track.' + this.C.reset);
         this.state.logActivity('exit', `${track.toUpperCase()}`);
         this.mode = 'IDLE'; this.currentQ = null;
@@ -8714,11 +9727,13 @@ function cleanError(e) {
       }
       if (lower === 'hint') {
         const h = this.currentQ && this.currentQ.hint;
+        try { if (h) PromoLog.hint(track, tierOfQuestion(track, this.currentQ.id), this.currentQ.id); } catch (_) {}
         this.writeln(this.C.dim + '  💡 ' + (h || 'No hint available. Reference schema with `schema`.') + this.C.reset);
         this.writePrompt(); return;
       }
       if (lower === 'schema') { this.cmdSchema(); this.writePrompt(); return; }
       if (lower === 'settings') { this.cmdSettings(); this.writePrompt(); return; }
+      if (lower === 'rank') { this.cmdRank(); this.writePrompt(); return; }
       if (lower === 'help') { this.cmdInTrackHelp(); return; }
       if (lower === 'clear' || lower === 'cls') {
         this.term.clear(); this.writePrompt(); return;
@@ -9034,6 +10049,7 @@ function cleanError(e) {
         ['examples',          'Walk through worked examples for the current tier'],
         ['schema',            'Show the SQL database schema overview'],
         ['settings',          'Motion, theme, glow, font size, screen-reader mode'],
+        ['rank',              'Repeat the last promotion record'],
         ['exit',              'Return to base terminal'],
         ['clear',             'Clear the screen'],
       ];
@@ -9179,8 +10195,13 @@ function cleanError(e) {
       this.mode = 'CONFIRM_RESET'; this.prompt = 'confirm> '; this.writePrompt();
     }
     async handleConfirmReset(input) {
+      this.ui.promoDismiss();
       if (input.toLowerCase() === 'yes') {
         this.state.resetAll();
+        // Re-earned gates get full promotions again. Record style is kept.
+        PromoSeen.clear(); PromoLog.clear();
+        this.ui.promoDismiss(true);
+        this._lastPromoLines = null;
         this.state.logActivity('reset', 'progress wiped');
         this.writeln(this.C.green + '  Progress wiped.' + this.C.reset);
       } else this.writeln(this.C.dim + '  Reset cancelled.' + this.C.reset);
@@ -9212,8 +10233,12 @@ function cleanError(e) {
       this.updateHeader(); this.ui.renderAll(this); this.writePrompt();
     }
     _doImport(json) {
+      this.ui.promoDismiss();
       try {
         this.state.importJson(json);
+        // The ledger describes another history; seen keys only ever grow.
+        PromoLog.clear();
+        try { PromoSeen.reconcile(this.state); } catch (_) {}
         this.writeln(this.C.green + '  ✓ Progress imported.' + this.C.reset);
         this.updateHeader(); this.ui.renderAll(this);
         this._fx('statsReset');
@@ -9346,7 +10371,7 @@ function cleanError(e) {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('mousedown', e => e.preventDefault());
-      el.addEventListener('click', fn);
+      el.addEventListener('click', () => { app.ui.promoDismiss(); fn(); });
     };
     wireBtn('btn-run',    () => { app.doRun();    term.focus(); });
     wireBtn('btn-submit', () => { app.doSubmit(); term.focus(); });
@@ -9366,8 +10391,8 @@ function cleanError(e) {
     // v3.8a: rail tab clicks switch between question / cheatsheet panes.
     const tabQ = document.getElementById('tab-question');
     const tabC = document.getElementById('tab-cheatsheet');
-    if (tabQ) tabQ.addEventListener('click', () => { app.toggleCheatsheet(false); term.focus(); });
-    if (tabC) tabC.addEventListener('click', () => { app.toggleCheatsheet(true);  term.focus(); });
+    if (tabQ) tabQ.addEventListener('click', () => { app.ui.promoDismiss(); app.toggleCheatsheet(false); term.focus(); });
+    if (tabC) tabC.addEventListener('click', () => { app.ui.promoDismiss(); app.toggleCheatsheet(true);  term.focus(); });
     // v3.9: delegated click handler for [qid:...] references in the cheatsheet
     // panel. Survives panel innerHTML replacement on every toggleCheatsheet.
     // Terminal-side qid clicks (xterm link addon) are deferred per v3.9 scope.
@@ -9379,10 +10404,20 @@ function cleanError(e) {
         const qid = a.dataset && a.dataset.qid;
         if (!qid) return;
         e.preventDefault();
+        app.ui.promoDismiss();
         app.cmdGoto(qid);
         term.focus();
       });
     }
+
+    // Promotion HUD: any key or click anywhere finishes it at once. Listen
+    // only (no preventDefault), so the key or click is handled as usual.
+    const promoSkip = () => { try { app.ui.promoDismiss(); } catch (_) {} };
+    document.addEventListener('keydown', promoSkip, true);
+    document.addEventListener('pointerdown', promoSkip, true);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { try { app.ui.promoDismiss(true); } catch (_) {} }
+    });
 
     app._shellReady = true;
     app.boot();
@@ -9410,6 +10445,7 @@ function cleanError(e) {
       const track = btn.getAttribute('data-track');
       if (!track) return;
       e.preventDefault();
+      app.ui.promoDismiss();
       term.focus();
       if (app._busy) return;
       // A half-typed line at the prompt would otherwise stay in the buffer,
@@ -9434,7 +10470,8 @@ function cleanError(e) {
       navigator.serviceWorker.register('sw.js?' + q).catch(() => {});
     }
 
-    window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, PYODIDE_SRI, PYODIDE_INDEX_URL, app };
+    window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, PYODIDE_SRI, PYODIDE_INDEX_URL, app,
+                       PromoSeen, PromoLog, PromoPrefs, PromoText, tierDigest, promoMotion };
 
     // Clock
     const clock = document.getElementById('footer-clock');
