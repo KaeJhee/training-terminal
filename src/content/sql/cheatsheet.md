@@ -75,6 +75,7 @@
       <<purple>>RANK<</purple>>() <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> revenue <<amber>>DESC<</amber>>)
       <<purple>>ROW_NUMBER<</purple>>() <<amber>>OVER<</amber>> (<<amber>>PARTITION BY<</amber>> status <<amber>>ORDER BY<</amber>> total_cost <<amber>>DESC<</amber>>)
       <<purple>>SUM<</purple>>(total_cost) <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> id) <<amber>>AS<</amber>> running_total
+      <<purple>>LAG<</purple>>(total_cost) <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> id)   <<dim>>-- previous row's value; LEAD reads the next<</dim>>
 
   With ORDER BY, the default frame is RANGE ... CURRENT ROW, which includes
   rows that tie with the current one. Write <<amber>>ROWS BETWEEN UNBOUNDED PRECEDING
@@ -119,12 +120,24 @@
   conversion. Every write here runs on a fresh copy of the database, so you
   can experiment freely.
 
+  A generated column is computed from other columns of its row and can't be
+  written directly. <<amber>>VIRTUAL<</amber>> computes on read, <<amber>>STORED<</amber>> on write.
+
+      line_total <<teal>>REAL<</teal>> <<amber>>GENERATED ALWAYS AS<</amber>> (price * qty) <<amber>>STORED<</amber>>
+
 # JSON
 
   SQLite stores JSON as text and reads it with <<bold>>-><</bold>> (returns JSON) and
   <<bold>>->><</bold>> (returns a plain SQL value).
 
       <<amber>>SELECT<</amber>> <<green>>'{"make": "Nissan", "hp": 276}'<</green>> ->> <<green>>'$.hp'<</green>>;
+
+  <<amber>>json_extract<</amber>>(doc, path) is the function form of <<bold>>->><</bold>>.
+  <<amber>>json_group_array<</amber>>(x) and <<amber>>json_group_object<</amber>>(k, v) are aggregates that
+  build JSON from the rows of each group. See the Master concepts.
+
+      <<amber>>SELECT<</amber>> <<amber>>json_extract<</amber>>(<<green>>'{"parts": [12, 40]}'<</green>>, <<green>>'$.parts[1]'<</green>>);
+      <<amber>>SELECT<</amber>> specialty, <<amber>>json_group_array<</amber>>(name) <<amber>>FROM<</amber>> mechanics <<amber>>GROUP BY<</amber>> specialty;
 
 # TAG REFERENCE
 

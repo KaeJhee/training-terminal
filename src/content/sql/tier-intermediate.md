@@ -47,6 +47,23 @@
   that single value. The query runs and the numbers are quietly wrong. Filter
   rows in <<amber>>WHERE<</amber>>; filter groups in <<amber>>HAVING<</amber>>.
 
+# A FILTER FOR ONE AGGREGATE
+
+  <<amber>>FILTER<</amber>> (<<amber>>WHERE<</amber>> ...) after an aggregate limits that one aggregate to
+  the matching rows. The other aggregates and the groups stay as they were,
+  which a <<amber>>WHERE<</amber>> can't do because it removes rows for everyone.
+
+      <<amber>>SELECT<</amber>> mechanic_id,
+             <<amber>>COUNT<</amber>>(*) <<amber>>AS<</amber>> jobs,
+             <<amber>>COUNT<</amber>>(*) <<amber>>FILTER<</amber>> (<<amber>>WHERE<</amber>> status = <<green>>'Open'<</green>>) <<amber>>AS<</amber>> open_jobs,
+             <<amber>>SUM<</amber>>(total_cost) <<amber>>FILTER<</amber>> (<<amber>>WHERE<</amber>> status = <<green>>'Open'<</green>>) <<amber>>AS<</amber>> open_value
+      <<amber>>FROM<</amber>> work_orders
+      <<amber>>GROUP BY<</amber>> mechanic_id;
+
+  Mechanics 4 and 5 have no open jobs: open_jobs is <<blue>>0<</blue>> but open_value is
+  <<red>>NULL<</red>>, because <<amber>>SUM<</amber>> over zero rows is NULL. Wrap it in
+  <<amber>>COALESCE<</amber>>(..., <<blue>>0<</blue>>) when you want a zero.
+
 # JOINING THREE TABLES
 
   Chain <<amber>>JOIN<</amber>> clauses. Each one matches the running result against the

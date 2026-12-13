@@ -31,6 +31,19 @@
 
   Without <<amber>>PARTITION BY<</amber>> the window is the whole table.
 
+# LAG AND LEAD
+
+  <<purple>>LAG<</purple>>(col) reads col from the previous row in the window order;
+  <<purple>>LEAD<</purple>>(col) reads the next one. Use them for row-to-row change
+  without a self-join.
+
+      <<amber>>SELECT<</amber>> id, total_cost,
+             total_cost - <<purple>>LAG<</purple>>(total_cost) <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> id) <<amber>>AS<</amber>> change
+      <<amber>>FROM<</amber>> work_orders;
+
+  The first row has no previous row, so change is NULL there. A third argument
+  sets the fallback: <<purple>>LAG<</purple>>(total_cost, <<blue>>1<</blue>>, <<blue>>0<</blue>>).
+
 # SUBQUERIES IN WHERE AND SELECT
 
   A subquery is a SELECT inside another SELECT. Two flavors matter at this
