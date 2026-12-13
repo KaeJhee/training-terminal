@@ -23,7 +23,7 @@
        'wasm-unsafe-eval'  sql.js / Pyodide compile WebAssembly; needed in
                            browsers that apply the page policy to workers.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6J/TlBeeDmzDFdeNJTxhV4m6a0CcAQ87ShU2WDi/OCI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IlrCva0LJKT9wLYZ07qi9pj8rz4giuJcc4ygMKlqY58=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1037,6 +1037,65 @@
   .mmap-cap { margin-top: 6px; min-height: 30px; color: hsl(var(--h-muted)); font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
   .mmap-cap b { color: hsl(var(--h-fg)); font-weight: 500; }
 
+  .mmap-cell.due { outline: 2px dotted hsl(var(--h-amber)); outline-offset: 1px; position: relative; z-index: 1; }
+
+  /* ─── LEARNING LAYER (v4.2) ──────────────────────────── */
+  .due-btn { color: hsl(var(--h-amber)); border-color: hsl(var(--h-amber) / .6); background: hsl(var(--h-amber) / .08); }
+  .due-btn b { font-weight: 500; font-variant-numeric: tabular-nums; }
+  .due-btn .due-ic { display: none; }
+  .due-btn[hidden] { display: none; }
+  .action-btn .hint-step:empty { display: none; }
+  .topics-tracks { display: flex; gap: 4px; margin-bottom: 6px; }
+  .topics-tracks button {
+    flex: 1 1 0; min-width: 0; height: 22px; padding: 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+    color: hsl(var(--h-muted)); background: transparent; border: 1px solid hsl(var(--h-border-strong)); border-radius: 0; cursor: pointer;
+  }
+  .topics-tracks button[aria-pressed="true"] { color: hsl(var(--h-violet)); border-color: hsl(var(--h-violet) / .7); background: hsl(var(--h-violet) / .1); }
+  .topics-tracks button:hover { color: hsl(var(--h-fg)); }
+  .topics-radar svg { display: block; width: 100%; height: auto; max-width: 240px; margin: 0 auto; overflow: visible; }
+  .topics-radar .radar-ring { fill: none; stroke: hsl(var(--h-border)); stroke-width: 1; }
+  .topics-radar .radar-ring.outer { stroke: hsl(var(--h-border-strong)); }
+  .topics-radar .radar-axis { stroke: hsl(var(--h-border)); stroke-width: 1; }
+  .topics-radar .radar-num { fill: hsl(var(--h-muted)); font-family: var(--mono); font-size: 13px; }
+  .topics-radar .radar-shape-g { transform-box: view-box; transform-origin: 110px 100px; }
+  .topics-radar .radar-shape { fill: hsl(var(--h-violet) / .22); stroke: hsl(var(--h-violet)); stroke-width: 1.5; stroke-linejoin: round; }
+  .topics-radar .radar-dot { fill: hsl(var(--h-violet)); }
+  .topic-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+  /* Rail: name, score and count on one line, the bar under the name. */
+  .topic-row {
+    display: grid; grid-template-columns: 16px minmax(0, 1fr) auto 36px; gap: 0 6px; align-items: center;
+    font-family: var(--mono); font-size: 11px; line-height: 15px; color: hsl(var(--h-fg));
+  }
+  .topic-row .tb { grid-column: 2 / -1; grid-row: 2; margin: 1px 0 3px; }
+  .topic-row .tn { color: hsl(var(--h-muted)); text-align: right; }
+  .topic-row .tl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topic-row .tb { height: 4px; background: hsl(var(--h-border)); position: relative; }
+  .topic-row .tb i { position: absolute; left: 0; top: 0; bottom: 0; background: hsl(var(--h-violet)); }
+  .topic-row .tp { text-align: right; font-variant-numeric: tabular-nums; }
+  .topic-row .tc { text-align: right; color: hsl(var(--h-muted)); font-variant-numeric: tabular-nums; }
+  .topics-note { margin: 6px 0 0; color: hsl(var(--h-muted)); font-family: var(--sans); font-size: 11px; line-height: 1.4; }
+  .topics-note code { font-family: var(--mono); color: hsl(var(--h-fg)); }
+  .achv-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .achv .achv-d { margin-left: auto; color: hsl(var(--h-muted)); font-size: 11px; white-space: nowrap; }
+  .achv {
+    display: flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 6px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .04em; color: hsl(var(--h-dim));
+    border: 1px dashed hsl(var(--h-border-strong));
+  }
+  .achv .achv-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .achv.earned { color: hsl(var(--h-fg)); border-style: solid; border-color: hsl(var(--h-magenta) / .7); background: hsl(var(--h-magenta) / .08); }
+  .achv.earned .achv-ic { color: hsl(var(--h-magenta)); }
+  .achv-toast {
+    position: fixed; bottom: 64px; right: 16px; z-index: 40; pointer-events: none;
+    display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; min-width: 180px; max-width: 260px;
+    font-family: var(--mono); font-size: 12px; color: hsl(var(--h-fg));
+    box-shadow: 0 0 calc(18px * var(--glow-strength)) hsl(var(--h-magenta) / .3);
+  }
+  .achv-toast[hidden] { display: none; }
+  .achv-toast__k { color: hsl(var(--h-magenta)); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+  .q-card[data-review="1"] .tier-pill { color: hsl(var(--h-amber)); border-color: hsl(var(--h-amber) / .7); }
+
   /* ─── COMMAND PALETTE ────────────────────────────────── */
   .hud-modal.palette-modal { align-items: flex-start; padding-top: 12vh; }
   .palette { width: min(560px, 100%); max-height: min(70vh, 520px); }
@@ -1132,6 +1191,9 @@
     .ghost-mark { display: none; }
   }
   @media (max-width: 600px) {
+    .due-btn .btn-text { display: none; }
+    .due-btn .due-ic { display: inline; }
+    .status-bar .due-btn { gap: 3px; padding: 0 6px; min-width: 40px; }
     .brand { letter-spacing: .08em; }
     .brand-sep { margin: 0 2px; }
     .indicators { gap: 8px; }
@@ -1203,6 +1265,14 @@
     .set-check { min-height: 40px; }
     .mmap-cell { min-height: 14px; }
     .sqlr-wrap { max-height: 46vh; }
+    .topics-tracks button { height: 40px; }
+    .topics-radar svg { max-width: 280px; }
+    .achv-toast { top: 96px; bottom: auto; right: 10px; left: 10px; max-width: none; }
+    .due-btn { width: auto; padding: 0 8px; }
+    .m-sheet__body .topic-row { grid-template-columns: 22px minmax(0, 1fr) 70px 40px 40px; }
+    .m-sheet__body .topic-row .tb { grid-column: auto; grid-row: auto; margin: 0; }
+    .m-sheet__body .achv-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .m-sheet__body .achv .achv-d { display: none; }
   }
   @media (max-width: 900px) and (min-width: 721px) {
     .action-btn .kbd { display: none; }
@@ -1223,6 +1293,9 @@
       <div class="stat"><span class="stat-label">RANK</span><span class="stat-label short">RNK</span><span class="stat-value" id="hdr-rank">—</span></div>
       <div class="stat stat-hide-xs"><span class="stat-label">PROGRESS</span><span class="stat-label short">PRG</span><span class="stat-value" id="hdr-progress">—</span></div>
       <div class="stat"><span class="dot loading" id="hdr-dot"></span><span class="stat-value amber" id="hdr-status">LOADING</span></div>
+      <button type="button" class="hud-btn due-btn" id="btn-due" hidden title="Items due for review">
+        <span class="due-ic" aria-hidden="true">↻</span><span class="btn-text">Due</span><b id="due-n">0</b><span class="sr-only"> due for review. Start review</span>
+      </button>
       <button type="button" class="hud-btn palette-btn" id="btn-palette" aria-haspopup="dialog" aria-controls="palette-modal" title="Command palette (Ctrl+K)">
         <span aria-hidden="true">&gt;_</span><span class="btn-text">Commands</span><span class="kbd" aria-hidden="true">Ctrl K</span><span class="sr-only">Open command palette</span>
       </button>
@@ -1255,6 +1328,26 @@
       <section class="hud-panel" data-accent="teal" aria-labelledby="lbl-map" data-sheet="progress">
         <div class="hud-panel__head"><h2 class="rail-label" id="lbl-map"><span class="hud-diamond" aria-hidden="true"></span>Mission Map</h2><span class="hud-chip" id="mmap-total">0/200</span></div>
         <div class="hud-panel__body"><div id="mission-map"></div></div>
+      </section>
+
+      <section class="hud-panel topics-panel" data-accent="violet" aria-labelledby="lbl-topics" data-sheet="progress">
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-topics"><span class="hud-diamond" aria-hidden="true"></span>Topics</h2><span class="hud-chip" id="topics-chip">SQL 0%</span></div>
+        <div class="hud-panel__body">
+          <div class="topics-tracks" id="topics-tracks" role="group" aria-label="Topics for track">
+            <button type="button" data-ttrack="sql" aria-pressed="true">SQL</button>
+            <button type="button" data-ttrack="python" aria-pressed="false">PY</button>
+            <button type="button" data-ttrack="javascript" aria-pressed="false">JS</button>
+            <button type="button" data-ttrack="rust" aria-pressed="false">RS</button>
+          </div>
+          <div class="topics-radar" id="topics-radar"></div>
+          <ol class="topic-list" id="topics-list" aria-label="Mastery by topic"></ol>
+          <p class="topics-note">Score per topic: first try 1, passed review 0.8, retried 0.6, with a hint 0.4. <code>topics</code> prints it.</p>
+        </div>
+      </section>
+
+      <section class="hud-panel achv-panel" data-accent="magenta" aria-labelledby="lbl-achv" data-sheet="progress">
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-achv"><span class="hud-diamond" aria-hidden="true"></span>Achievements</h2><span class="hud-chip" id="achv-chip">0/0</span></div>
+        <div class="hud-panel__body"><ul class="achv-list" id="achv-list" aria-label="Achievements"></ul></div>
       </section>
 
       <section class="hud-panel kpi-panel" data-accent="amber" aria-labelledby="lbl-kpis" data-sheet="progress">
@@ -1354,7 +1447,7 @@
       ✓ SUBMIT<span class="kbd">Ctrl+Shift+Enter</span>
     </button>
     <button type="button" class="action-btn" id="btn-hint" disabled>
-      💡 HINT
+      💡 HINT<span class="kbd hint-step" id="hint-step"></span>
     </button>
     <button type="button" class="action-btn ref" id="btn-ref" disabled>
       📖 REF
@@ -1372,6 +1465,11 @@
     <span class="key"><b>^K</b> commands · <b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
     <span>v4.1.0</span>
+  </div>
+
+  <!-- ACHIEVEMENT TOAST: decorative copy of the #sr-live message -->
+  <div class="achv-toast hud-panel" id="achv-toast" data-accent="magenta" aria-hidden="true" hidden>
+    <span class="achv-toast__k">★ Achievement</span><span class="achv-toast__t" id="achv-toast-t"></span>
   </div>
 
   <!-- MOBILE SHEET: the rail panels are moved in while it is open -->
@@ -1597,7 +1695,7 @@
     introductory: 1, amateur: 2, intermediate: 3, experienced: 4, master: 5,
   };
 
-  const COMMANDS_IDLE = ['help','status','start','schema','rank','settings','clear','reset','export','import','exit'];
+  const COMMANDS_IDLE = ['help','status','start','schema','rank','review','topics','achievements','settings','clear','reset','export','import','exit'];
 
   const PYODIDE_VERSION   = '0.29.5';
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -5853,6 +5951,320 @@
     return { done, total };
   }
 
+  /* ============================================================
+     LEARNING LAYER (v4.2): hint ladder ledger, spaced review, topic
+     mastery, achievements. Stored under ghost.learn.v1 and
+     ghost.achv.v1 through PromoStore (every access guarded, in-memory
+     fallback), never in the versioned ghostTerminal.state.
+       reset   clears both keys
+       import  clears ghost.learn.v1 (it describes another history);
+               achievements are kept, and the ones progress alone proves
+               (first clear, track closed, all clear) are added silently
+       export  leaves both on this device
+     Nothing here grades: TerminalApp writes the ledger beside PromoLog
+     after the engine has returned its verdict.
+     ============================================================ */
+  // A missed item comes back after this many graded submits (any
+  // question), or on the next calendar day, whichever comes first.
+  const LEARN_REVIEW_GAP = 6;
+  // Mastery weight of one item, per state (topics radar and `topics`).
+  // unrecorded: cleared before this device kept a ledger (or imported).
+  // reviewed: queued after a miss, then passed a review cleanly.
+  const LEARN_WEIGHT = { first: 1, reviewed: 0.8, retry: 0.6, unrecorded: 0.6, hint: 0.4, todo: 0 };
+
+  /** qid -> { track, tier, q }, built on first use. */
+  const qIndex = (() => {
+    let m = null;
+    return (qid) => {
+      if (!m) {
+        m = new Map();
+        TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || [])
+          .forEach((q) => m.set(q.id, { track: t, tier: ti, q }))));
+      }
+      return (typeof qid === 'string' && m.get(qid)) || null;
+    };
+  })();
+  /** Local calendar day as YYYY-MM-DD. */
+  function localDay(ts) {
+    const d = new Date(ts === undefined ? Date.now() : ts);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  /** A question's hint ladder: q.hints (nudge, concept, near-miss), else
+   *  the old single q.hint, else []. Plain text: write it to the terminal
+   *  or with textContent, never as HTML (hints contain < > &). */
+  function hintLadder(q) {
+    const list = (q && Array.isArray(q.hints)) ? q.hints.filter((s) => typeof s === 'string' && s.trim()) : [];
+    if (list.length) return list;
+    return (q && typeof q.hint === 'string' && q.hint.trim()) ? [q.hint] : [];
+  }
+
+  /** Per-question learning ledger (ghost.learn.v1):
+   *  { v:1, n, items: { qid: { a, w, f, c, s, h, r, rv, ra, rw } } }
+   *    n    graded submits on this device (the review clock)
+   *    a/w  graded / wrong submits before the item was cleared
+   *    f    1 = cleared on its first graded submit with no hint seen,
+   *         0 = not; absent = never graded
+   *    c    1 = cleared, recorded here       s  last seen or graded (ms)
+   *    h    highest hint level seen before it was cleared (0-3)
+   *    r    { n0, d0, m, h } while queued for review: clock and local day
+   *         it was (re)queued, misses and hint level in this round
+   *    rv/ra/rw  reviews passed / review submits / review misses (kept
+   *         apart from a / w / f, which describe the first clear)
+   *  Only known qids survive a read (that is the size cap, 200 entries);
+   *  numbers are clamped, so a hand-edited value cannot grow it. */
+  const LearnLog = {
+    KEY: 'ghost.learn.v1',
+    _int(v, max) { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; },
+    _plain(o) { return !!o && typeof o === 'object' && !Array.isArray(o); },
+    read() {
+      const out = { v: 1, n: 0, items: {} };
+      let raw = null;
+      try { raw = JSON.parse(PromoStore.get(this.KEY) || 'null'); } catch (_) { raw = null; }
+      if (!this._plain(raw) || raw.v !== 1) return out;
+      out.n = this._int(raw.n, 1e9);
+      const src = this._plain(raw.items) ? raw.items : {};
+      Object.keys(src).forEach((qid) => {
+        const e = src[qid];
+        if (!qIndex(qid) || !this._plain(e)) return;
+        const it = { a: this._int(e.a, 999), w: this._int(e.w, 999), s: this._int(e.s, 1e13), h: this._int(e.h, 3),
+                     rv: this._int(e.rv, 999), ra: this._int(e.ra, 999), rw: this._int(e.rw, 999) };
+        if (e.f === 0 || e.f === 1) it.f = e.f;
+        if (e.c === 1) it.c = 1;
+        const r = e.r;
+        if (this._plain(r) && typeof r.d0 === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.d0)) {
+          it.r = { n0: this._int(r.n0, 1e9), d0: r.d0, m: this._int(r.m, 999), h: this._int(r.h, 3) };
+        }
+        out.items[qid] = it;
+      });
+      return out;
+    },
+    /** Read, change, write back. Never throws; returns fn's result. */
+    _update(fn) {
+      try {
+        const o = this.read();
+        const res = fn(o);
+        PromoStore.set(this.KEY, JSON.stringify(o));
+        return res;
+      } catch (_) { return null; }
+    },
+    _item(o, qid) {
+      return o.items[qid] || (o.items[qid] = { a: 0, w: 0, s: 0, h: 0, rv: 0, ra: 0, rw: 0 });
+    },
+    get(qid) { return this.read().items[qid] || null; },
+    /** The item was put on screen. */
+    seen(qid) {
+      if (!qIndex(qid)) return;
+      this._update((o) => { this._item(o, qid).s = Date.now(); });
+    },
+    /** Hint level `level` was shown. `review`: it counts for the current
+     *  review round only; the first-clear record is left alone. */
+    hint(qid, level, review) {
+      if (!qIndex(qid)) return;
+      const lv = this._int(level, 3);
+      this._update((o) => {
+        const it = this._item(o, qid);
+        it.s = Date.now();
+        if (review) { if (it.r) it.r.h = Math.max(it.r.h, lv); }
+        else if (!it.c) it.h = Math.max(it.h, lv);
+      });
+    },
+    /** One graded submit. Returns { cleared, queued } on the normal path,
+     *  { passed } or { requeued } for a correct review. */
+    grade(qid, ok, review) {
+      if (!qIndex(qid)) return {};
+      return this._update((o) => {
+        const it = this._item(o, qid);
+        const res = {};
+        o.n = Math.min(1e9, o.n + 1);
+        it.s = Date.now();
+        if (review) {
+          it.ra = Math.min(999, it.ra + 1);
+          if (!it.r) return res;
+          if (!ok) { it.rw = Math.min(999, it.rw + 1); it.r.m = Math.min(999, it.r.m + 1); return res; }
+          if (it.r.m === 0 && it.r.h < 2) { delete it.r; it.rv = Math.min(999, it.rv + 1); res.passed = true; }
+          else { it.r = { n0: o.n, d0: localDay(), m: 0, h: 0 }; res.requeued = true; }
+          return res;
+        }
+        if (it.c) return res;
+        it.a = Math.min(999, it.a + 1);
+        if (it.f === undefined) it.f = (ok && it.h === 0) ? 1 : 0;
+        if (!ok) { it.w = Math.min(999, it.w + 1); return res; }
+        it.c = 1;
+        res.cleared = true;
+        if (it.w > 0 || it.h >= 2) { it.r = { n0: o.n, d0: localDay(), m: 0, h: 0 }; res.queued = true; }
+        return res;
+      }) || {};
+    },
+    _isDue(o, it, today) {
+      return !!it.r && (o.n - it.r.n0 >= LEARN_REVIEW_GAP || today > it.r.d0);
+    },
+    /** Due qids (cleared items only) in QUESTIONS order, for one track or all. */
+    due(state, track, src) {
+      const o = src || this.read();
+      const today = localDay();
+      const out = [];
+      (track ? [track] : TRACKS).forEach((t) => TIER_ORDER.forEach((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).forEach((q) => {
+        const it = o.items[q.id];
+        if (it && this._isDue(o, it, today) && state.isComplete(t, q.id)) out.push(q.id);
+      })));
+      return out;
+    },
+    /** Queued items that are not due yet. */
+    waiting(state) {
+      const o = this.read();
+      const today = localDay();
+      return Object.keys(o.items).filter((qid) => {
+        const it = o.items[qid], x = qIndex(qid);
+        return it.r && !this._isDue(o, it, today) && state.isComplete(x.track, qid);
+      }).length;
+    },
+    /** first | reviewed | retry | hint | unrecorded | todo */
+    itemState(state, track, qid, src) {
+      if (!state.isComplete(track, qid)) return 'todo';
+      const it = (src || this.read()).items[qid];
+      if (!it || !it.c) return 'unrecorded';
+      if (it.rv > 0 && !it.r) return 'reviewed';
+      if (it.h >= 1) return 'hint';
+      if (it.w > 0 || it.f !== 1) return 'retry';
+      return 'first';
+    },
+    /** [{ tag, n, cleared, score 0..1 }] in TAG_VOCAB order for one track. */
+    mastery(state, track) {
+      const o = this.read();
+      const acc = {};
+      (TAG_VOCAB[track] || []).forEach((t) => { acc[t] = { tag: t, n: 0, cleared: 0, sum: 0 }; });
+      TIER_ORDER.forEach((ti) => ((QUESTIONS[track] && QUESTIONS[track][ti]) || []).forEach((q) => {
+        const s = this.itemState(state, track, q.id, o);
+        (Array.isArray(q.tags) ? q.tags : []).forEach((t) => {
+          const a = acc[t];
+          if (!a) return;
+          a.n++; a.sum += LEARN_WEIGHT[s]; if (s !== 'todo') a.cleared++;
+        });
+      }));
+      return Object.keys(acc).map((t) => ({ tag: t, n: acc[t].n, cleared: acc[t].cleared, score: acc[t].n ? acc[t].sum / acc[t].n : 0 }));
+    },
+    clear() { PromoStore.del(this.KEY); },
+  };
+
+  /** Achievements (ghost.achv.v1): { v:1, got: { id: earnedAtMs } }.
+   *  Achievements.registry is the list, in display order. An entry:
+   *    id      [a-z0-9_]{1,40}; stable, it is the storage key
+   *    label   short badge text        desc  one plain sentence
+   *    check   optional (ctx) => bool, run after every graded submit with
+   *            ctx = { state, track, qid, tier, ok, review, learn, res }
+   *    derive  optional (state) => bool: progress alone proves it. Run
+   *            after a grade when there is no check, and silently at boot
+   *            and after import (reconcile).
+   *  Achievements.register(def) adds one. Achievements.award(id) grants it
+   *  once from anywhere (a sprint or daily mode calls it directly); during
+   *  a grade the notice joins that grade's one #sr-live message. */
+  const Achievements = {
+    KEY: 'ghost.achv.v1',
+    ID_RE: /^[a-z0-9_]{1,40}$/,
+    MAX: 64,
+    registry: [],
+    _batch: null,
+    notify: null,   // (defs) => void: the HUD toast, set by GhostLearnUI
+    register(def) {
+      if (!def || !this.ID_RE.test(String(def.id)) || this.def(def.id)) return false;
+      this.registry.push({
+        id: def.id, label: String(def.label || def.id), desc: String(def.desc || ''),
+        check: typeof def.check === 'function' ? def.check : null,
+        derive: typeof def.derive === 'function' ? def.derive : null,
+      });
+      return true;
+    },
+    def(id) { return this.registry.find((d) => d.id === id) || null; },
+    _read() {
+      const out = {};
+      try {
+        const o = JSON.parse(PromoStore.get(this.KEY) || 'null');
+        const got = o && o.v === 1 && o.got && typeof o.got === 'object' && !Array.isArray(o.got) ? o.got : {};
+        Object.keys(got).slice(0, this.MAX).forEach((id) => {
+          const ts = Number(got[id]);
+          if (this.ID_RE.test(id) && Number.isFinite(ts) && ts > 0) out[id] = ts;
+        });
+      } catch (_) {}
+      return out;
+    },
+    has(id) { return Object.prototype.hasOwnProperty.call(this._read(), id); },
+    /** Registry entries with `at` (0 = not earned). */
+    list() {
+      const got = this._read();
+      return this.registry.map((d) => ({ id: d.id, label: d.label, desc: d.desc, at: got[d.id] || 0 }));
+    },
+    /** Grant `id` once; true when newly earned. opts.quiet: no notice. */
+    award(id, opts) {
+      const d = this.def(id);
+      if (!d) return false;
+      const got = this._read();
+      if (got[id]) return false;
+      got[id] = Date.now();
+      try { PromoStore.set(this.KEY, JSON.stringify({ v: 1, got })); } catch (_) {}
+      if (opts && opts.quiet) return true;
+      if (this._batch) this._batch.push(d);
+      else {
+        announce(this.text([d]));
+        try { if (this.notify) this.notify([d]); } catch (_) {}
+      }
+      return true;
+    },
+    text(defs) {
+      return defs && defs.length ? 'Achievement' + (defs.length > 1 ? 's' : '') + ': ' + defs.map((d) => d.label).join(', ') + '.' : '';
+    },
+    /** Run the checks for one graded submit; returns the newly earned
+     *  entries (the caller announces them with the grade). */
+    evaluate(ctx) {
+      const prev = this._batch;
+      this._batch = [];
+      try {
+        this.registry.forEach((d) => {
+          const fn = d.check || (d.derive ? (c) => d.derive(c.state) : null);
+          if (!fn || this.has(d.id)) return;
+          let hit = false;
+          try { hit = !!fn(ctx); } catch (_) {}
+          if (hit) this.award(d.id);
+        });
+        return this._batch;
+      } finally { this._batch = prev; }
+    },
+    /** Silent: add what saved progress already proves. */
+    reconcile(state) {
+      this.registry.forEach((d) => {
+        if (!d.derive || this.has(d.id)) return;
+        try { if (d.derive(state)) this.award(d.id, { quiet: true }); } catch (_) {}
+      });
+    },
+    clear() { PromoStore.del(this.KEY); },
+  };
+  (() => {
+    /** Every item of ctx's tier cleared and recorded here, each passing `pred`. */
+    const tierAll = (c, pred) => {
+      const pool = (QUESTIONS[c.track] && QUESTIONS[c.track][c.tier]) || [];
+      if (!pool.length || c.state.countCompleteInTier(c.track, c.tier) < pool.length) return false;
+      const o = c.learn || LearnLog.read();
+      return pool.every((q) => { const it = o.items[q.id]; return !!it && it.c === 1 && pred(it); });
+    };
+    const trackClosed = (s) => TRACKS.some((t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; });
+    let total = 0;
+    TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => { total += ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length; }));
+    [
+      { id: 'first_clear', label: 'First clear', desc: 'Clear a question.',
+        check: (c) => c.ok && !c.review, derive: (s) => s.totalCompleted() > 0 },
+      { id: 'streak_10', label: 'Ten in a row', desc: 'Ten correct submits in a row.',
+        check: (c) => c.state.streak >= 10 },
+      { id: 'tier_no_hints', label: 'No hints', desc: 'Clear a whole tier without opening a hint on any of its items.',
+        check: (c) => c.ok && !c.review && tierAll(c, (it) => it.h === 0) },
+      { id: 'tier_first_try', label: 'All first try', desc: 'Clear every item in a tier on its first graded submit.',
+        check: (c) => c.ok && !c.review && tierAll(c, (it) => it.f === 1) },
+      { id: 'track_closed', label: 'Track closed', desc: 'Clear every question in one track.', derive: trackClosed },
+      { id: 'all_clear', label: 'All ' + total, desc: 'Clear every question in every track.',
+        derive: (s) => s.totalAuthored() > 0 && s.totalCompleted() >= s.totalAuthored() },
+      { id: 'first_review', label: 'First review', desc: 'Answer a review item correctly.',
+        check: (c) => c.review && c.ok },
+    ].forEach((d) => Achievements.register(d));
+  })();
+
   /** {lede, topics} for a tier, read from the content bundle; null when
    *  the bundle (or the tier) is not loaded. */
   const PROMO_DIGEST = new Map();
@@ -7010,7 +7422,14 @@
       play(el, 'draw', [{ strokeDasharray: dash, strokeDashoffset: len }, { strokeDasharray: dash, strokeDashoffset: 0 }], timing);
     }
 
-    return { level, glowAmount, countUp, flash, decode, reveal, shake, sweep, ring, grow, pop, draw, stop };
+    /** Scale-and-fade in from the element's transform origin (full motion
+     *  only; reduced and off leave it static). Topics radar polygon. */
+    function bloom(el) {
+      if (!el || level() !== 'full') return;
+      play(el, 'bloom', [{ transform: 'scale(.55)', opacity: 0.25 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: SPRING });
+    }
+
+    return { level, glowAmount, countUp, flash, decode, reveal, shake, sweep, ring, grow, pop, draw, bloom, stop };
   })();
 
   /* ============================================================
@@ -7063,6 +7482,7 @@
         return;
       }
       GhostMotion.flash(target, 'up');
+      if (info.review) return;   // a review item: no tier progress moved
       const track = info.track;
       const before = info.tierBefore;
       const after = app.state.getCurrentTier(track);
@@ -7086,6 +7506,11 @@
       GhostMotion.reveal(card.querySelector('.q-prompt'), { x: 12, y: 0, duration: 340 });
     },
     openSettings() { GhostSettingsUI.open(); },
+    /** v4.2: the learning ledger changed outside a full re-render (hint). */
+    learnChanged(app) { GhostLearnUI.render(app); },
+    /** v4.2: achievements earned by the grade just announced: toast only
+     *  (the grade's #sr-live message already carried them). */
+    achievements(app, list) { if (list && list.length) GhostLearnUI.toast(list); },
     /** A SQL Run or Submit finished: show the learner's rows in the rail. */
     sqlResult(app, info) { GhostPanels.renderSqlResult(info); },
     /** Progress was reset or imported: reseed the sparkline and streak. */
@@ -7559,12 +7984,14 @@
       safe(() => this.initPalette());
       safe(() => this.initSheet());
       safe(() => this.initRovingTabs());
+      safe(() => GhostLearnUI.init(app));
       safe(() => this.onRender(app));
     },
 
     /** Called from UI.renderAll (guarded there). */
     onRender(app) {
       this.renderMap();
+      try { GhostLearnUI.render(app); } catch (_) {}
       const sec = document.getElementById('sql-result-section');
       if (sec && app && app.state && app.state.getActiveTrack() !== 'sql') sec.hidden = true;
       // An open cheatsheet follows the active track (it used to keep showing
@@ -7934,12 +8361,14 @@
       const s = this._mapState(b);
       cap.appendChild(hEl('b', null, q.id));
       cap.appendChild(document.createTextNode(' · ' + TIER_LABELS[b.dataset.tier] + ' ' + (Number(b.dataset.i) + 1) + '/' + GATE_SIZE + ' · ' +
-        (s === 'done' ? 'done' : s === 'locked' ? 'locked' : (b.classList.contains('next') ? 'next up' : 'open'))));
+        (s === 'done' ? 'done' : s === 'locked' ? 'locked' : (b.classList.contains('next') ? 'next up' : 'open')) +
+        (b.classList.contains('due') ? ' · due for review' : '')));
     },
     _mapCaptionDefault() {
       const cap = this._mapCap;
       if (!cap) return;
-      cap.textContent = 'Lit = done. Click a cell to preview it.';
+      const n = this._mapDue ? this._mapDue.size : 0;
+      cap.textContent = n ? 'Lit = done. Ringed = due for review (' + n + '). Click to preview.' : 'Lit = done. Click a cell to preview it.';
     },
     renderMap() {
       const st = this.app && this.app.state;
@@ -7950,16 +8379,21 @@
       const active = st.getActiveTrack();
       const nextId = {};
       MAP_TRACKS.forEach((t) => { const q = st.getNextQuestion(t); nextId[t] = q ? q.id : null; });
+      let due = new Set();
+      try { due = new Set(LearnLog.due(st)); } catch (_) {}
+      this._mapDue = due;
       const popped = [];
       this._mapCells.forEach((line) => line.forEach((b) => {
         const q = this._mapQ(b);
         const s = this._mapState(b);
         const isNext = !!q && s === 'open' && nextId[b.dataset.mtrack] === q.id;
-        const cls = 'mmap-cell ' + b.dataset.tier + (s === 'open' ? '' : ' ' + s) + (isNext ? ' next' : '');
+        const isDue = !!q && s === 'done' && due.has(q.id);
+        const cls = 'mmap-cell ' + b.dataset.tier + (s === 'open' ? '' : ' ' + s) + (isNext ? ' next' : '') + (isDue ? ' due' : '');
         if (b.className !== cls) b.className = cls;
         if (!q) { b.setAttribute('aria-hidden', 'true'); return; }
         const label = q.id + ', ' + b.dataset.mtrack.toUpperCase() + ' ' + TIER_LABELS[b.dataset.tier] + ' ' +
-          (Number(b.dataset.i) + 1) + ' of ' + GATE_SIZE + ', ' + (s === 'done' ? 'done' : s === 'locked' ? 'locked' : (isNext ? 'next up' : 'open'));
+          (Number(b.dataset.i) + 1) + ' of ' + GATE_SIZE + ', ' + (s === 'done' ? 'done' : s === 'locked' ? 'locked' : (isNext ? 'next up' : 'open')) +
+          (isDue ? ', due for review' : '');
         if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.title = label; }
         if (s === 'locked') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
         const key = b.dataset.mtrack + ':' + q.id;
@@ -7969,7 +8403,7 @@
       MAP_TRACKS.forEach((t) => { const h = this._mapHeads && this._mapHeads[t]; if (h) h.classList.toggle('active', t === active); });
       const tot = document.getElementById('mmap-total');
       if (tot) tot.textContent = st.totalCompleted() + '/' + st.totalAuthored();
-      if (this._mapCap && !this._mapCap.firstChild) this._mapCaptionDefault();
+      if (this._mapCap && (!this._mapCap.firstChild || !this._mapCap.querySelector('b'))) this._mapCaptionDefault();
       popped.forEach((b) => GhostMotion.pop(b));
     },
 
@@ -8047,6 +8481,7 @@
           SCHEMA_INFO.tables.forEach((t) => add('peek ' + t.name, 'First 5 rows of ' + t.name, 'sql'));
         }
         add('schema', 'SQL database schema overview', 'track');
+        this._palLearn(add, track);
         add('rank', 'Repeat the last promotion record', 'track');
         add('settings', 'Motion, theme, glow, font size, screen reader', 'track');
         add('help', 'In-track help', 'track');
@@ -8065,6 +8500,7 @@
         TRACKS_SQL_FIRST.forEach((t) => add('rank ' + t, 'Service record for ' + t, 'rank'));
         add('rank brief', 'Promotion records as three lines', 'rank');
         add('rank full', 'Full promotion records', 'rank');
+        this._palLearn(add, null);
         add('settings', 'Motion, theme, glow, font size, screen reader', 'general');
         add('clear', 'Clear the terminal', 'general');
         add('export', 'Print progress as JSON to copy', 'data');
@@ -8075,6 +8511,18 @@
         add('open ' + p.label.toLowerCase(), 'Open ' + p.title + ' in a new tab', 'link', { href: p.url });
       });
       return items;
+    },
+    /** v4.2 learning commands, valid at GHOST> and in a track. */
+    _palLearn(add, track) {
+      const st = this.app.state;
+      let all = 0, here = 0;
+      try { const d = LearnLog.due(st); all = d.length; here = track ? d.filter((q) => (qIndex(q) || {}).track === track).length : all; } catch (_) {}
+      const n = track ? here : all;
+      add('review', n ? 'Retry the items due for review' + (track ? ' in ' + track : '') : 'Nothing due for review' + (track ? ' in ' + track : ''), 'learn',
+          n ? { label: 'review · ' + n + ' due' } : null);
+      add('topics', 'Topic mastery for ' + (track || st.getActiveTrack() || 'sql'), 'learn');
+      TRACKS_SQL_FIRST.filter((t) => t !== track).forEach((t) => add('topics ' + t, 'Topic mastery for ' + t, 'learn'));
+      add('achievements', 'Achievements earned on this device', 'learn');
     },
     _fuzzy(q, text) {
       const t = String(text).toLowerCase();
@@ -8334,6 +8782,192 @@
   };
 
   /* ============================================================
+     GhostLearnUI (v4.2) — due badge, Topics radar, achievements panel
+     and toast. Presentation only; reads LearnLog / Achievements. All
+     text goes in with textContent. The radar is an inline SVG built
+     with DOM APIs; the list under it is the same data as text (and is
+     what a screen reader reads). Mobile: both panels are in the
+     Progress sheet (data-sheet="progress").
+     ============================================================ */
+  const GhostLearnUI = {
+    app: null, _track: null, _lastActive: null, _sig: '', _achSig: '', _toastTimer: 0,
+
+    init(app) {
+      this.app = app;
+      const due = document.getElementById('btn-due');
+      if (due) {
+        due.addEventListener('mousedown', (e) => e.preventDefault());
+        due.addEventListener('click', () => {
+          const a = this.app;
+          if (!a || a._busy || !(a.mode === 'IDLE' || a.mode === 'TRACK')) return;
+          try { a.ui.promoDismiss(); } catch (_) {}
+          try { if (GhostPanels._sheet) GhostPanels.closeSheet(false); } catch (_) {}
+          try { a.term.focus(); } catch (_) {}
+          Promise.resolve(a.runTyped('review')).catch(() => {});
+        });
+      }
+      const sw = document.getElementById('topics-tracks');
+      if (sw) {
+        sw.addEventListener('click', (e) => {
+          const b = e.target.closest && e.target.closest('button[data-ttrack]');
+          if (!b) return;
+          this._track = b.dataset.ttrack;
+          this.render(this.app);
+        });
+      }
+      Achievements.notify = (defs) => this.toast(defs);
+      this.render(app);
+    },
+
+    render(app) {
+      if (!app || !app.state) return;
+      const safe = (fn) => { try { fn(); } catch (_) {} };
+      safe(() => this.renderDue(app));
+      safe(() => this.renderTopics(app));
+      safe(() => this.renderAchievements());
+    },
+
+    renderDue(app) {
+      const btn = document.getElementById('btn-due');
+      const n = document.getElementById('due-n');
+      if (!btn || !n) return;
+      const count = LearnLog.due(app.state).length;
+      btn.hidden = count === 0;
+      if (n.textContent !== String(count)) n.textContent = String(count);
+      btn.title = count + ' item' + (count === 1 ? '' : 's') + ' due for review. Runs `review`.';
+    },
+
+    _topicTrack(app) {
+      const active = app.state.getActiveTrack();
+      if (active !== this._lastActive) { this._lastActive = active; this._track = null; }
+      return this._track || active || 'sql';
+    },
+    renderTopics(app) {
+      const box = document.getElementById('topics-radar');
+      const list = document.getElementById('topics-list');
+      if (!box || !list) return;
+      const track = this._topicTrack(app);
+      const rows = LearnLog.mastery(app.state, track);
+      const sig = track + ':' + rows.map((r) => Math.round(r.score * 1000) + '/' + r.cleared).join(',');
+      if (sig === this._sig) return;
+      const sameTrack = this._sig.split(':')[0] === track;
+      const animate = !!this._sig && sameTrack;
+      this._sig = sig;
+      document.querySelectorAll('#topics-tracks button[data-ttrack]').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.ttrack === track));
+      });
+      const n = rows.reduce((s, r) => s + r.n, 0);
+      const overall = n ? Math.round(rows.reduce((s, r) => s + r.score * r.n, 0) * 100 / n) : 0;
+      const chip = document.getElementById('topics-chip');
+      if (chip) chip.textContent = (PROMO_SHORT[track] || track) + ' ' + overall + '%';
+      this._radar(box, rows, animate);
+      while (list.firstChild) list.removeChild(list.firstChild);
+      rows.forEach((r, i) => {
+        const pct = Math.round(r.score * 100);
+        const li = hEl('li', 'topic-row');
+        li.appendChild(hEl('span', 'tn', String(i + 1)));
+        const name = hEl('span', 'tl', r.tag);
+        name.title = r.tag;
+        li.appendChild(name);
+        const bar = hEl('span', 'tb');
+        bar.setAttribute('aria-hidden', 'true');
+        const fill = hEl('i');
+        fill.style.width = pct + '%';
+        bar.appendChild(fill);
+        li.appendChild(bar);
+        li.appendChild(hEl('span', 'tp', pct + '%'));
+        const c = hEl('span', 'tc', r.cleared + '/' + r.n);
+        c.title = r.cleared + ' of ' + r.n + ' items cleared';
+        li.appendChild(c);
+        li.appendChild(hEl('span', 'sr-only', ' (' + r.cleared + ' of ' + r.n + ' items cleared)'));
+        list.appendChild(li);
+      });
+    },
+    /** Inline SVG radar, fixed viewBox (the rail measures 0 while hidden). */
+    _radar(box, rows, animate) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const W = 220, H = 200, cx = 110, cy = 100, R = 70;
+      const N = rows.length;
+      while (box.firstChild) box.removeChild(box.firstChild);
+      if (N < 3) return;
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.setAttribute('focusable', 'false');
+      svg.setAttribute('aria-hidden', 'true');
+      const mk = (parent, tag, attrs) => {
+        const e = document.createElementNS(NS, tag);
+        Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k]));
+        parent.appendChild(e);
+        return e;
+      };
+      const ang = (i) => -Math.PI / 2 + i * 2 * Math.PI / N;
+      const pt = (i, r) => [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))];
+      const poly = (r) => rows.map((_, i) => pt(i, r).map((v) => v.toFixed(1)).join(',')).join(' ');
+      [0.25, 0.5, 0.75, 1].forEach((f) => mk(svg, 'polygon', { class: 'radar-ring' + (f === 1 ? ' outer' : ''), points: poly(R * f) }));
+      rows.forEach((_, i) => {
+        const [x, y] = pt(i, R);
+        mk(svg, 'line', { class: 'radar-axis', x1: cx, y1: cy, x2: x.toFixed(1), y2: y.toFixed(1) });
+        const [lx, ly] = pt(i, R + 14);
+        const t = mk(svg, 'text', { class: 'radar-num', x: lx.toFixed(1), y: (ly + 4.5).toFixed(1), 'text-anchor': 'middle' });
+        t.textContent = String(i + 1);
+      });
+      const g = mk(svg, 'g', { class: 'radar-shape-g' });
+      const shapePts = rows.map((r, i) => pt(i, R * Math.max(0, Math.min(1, r.score))).map((v) => v.toFixed(1)).join(',')).join(' ');
+      mk(g, 'polygon', { class: 'radar-shape', points: shapePts });
+      rows.forEach((r, i) => {
+        if (r.score <= 0) return;
+        const [x, y] = pt(i, R * Math.min(1, r.score));
+        mk(g, 'circle', { class: 'radar-dot', cx: x.toFixed(1), cy: y.toFixed(1), r: 2.2 });
+      });
+      box.appendChild(svg);
+      if (animate) GhostMotion.bloom(g);
+    },
+
+    renderAchievements() {
+      const box = document.getElementById('achv-list');
+      if (!box) return;
+      const list = Achievements.list();
+      const sig = list.map((d) => d.id + ':' + (d.at ? 1 : 0)).join(',');
+      if (sig === this._achSig) return;
+      this._achSig = sig;
+      const got = list.filter((d) => d.at).length;
+      const chip = document.getElementById('achv-chip');
+      if (chip) chip.textContent = got + '/' + list.length;
+      while (box.firstChild) box.removeChild(box.firstChild);
+      list.forEach((d) => {
+        const li = hEl('li', 'achv' + (d.at ? ' earned' : ''));
+        li.title = d.desc;
+        const ic = hEl('span', 'achv-ic', d.at ? '★' : '·');
+        ic.setAttribute('aria-hidden', 'true');
+        li.appendChild(ic);
+        li.appendChild(hEl('span', 'achv-l', d.label));
+        const when = hEl('span', 'achv-d', d.at ? localDay(d.at).slice(5) : '');
+        when.setAttribute('aria-hidden', 'true');
+        li.appendChild(when);
+        li.appendChild(hEl('span', 'sr-only', d.at ? ': earned ' + localDay(d.at) + '. ' + d.desc : ': not earned yet. ' + d.desc));
+        box.appendChild(li);
+      });
+    },
+
+    /** Small notice for newly earned achievements. aria-hidden: the
+     *  #sr-live message carries it. Full motion slides, reduced fades,
+     *  off just shows it. */
+    toast(defs) {
+      const el = document.getElementById('achv-toast');
+      const t = document.getElementById('achv-toast-t');
+      if (!el || !t || !defs || !defs.length) return;
+      this._achSig = '';
+      try { this.renderAchievements(); } catch (_) {}
+      t.textContent = defs.map((d) => d.label).join(' · ');
+      clearTimeout(this._toastTimer);
+      GhostMotion.stop(el, 'reveal');
+      el.hidden = false;
+      GhostMotion.reveal(el, { y: -8, duration: 260 });
+      this._toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+    },
+  };
+
+  /* ============================================================
      UI RENDERERS — left rail, right rail, ticker
      ============================================================ */
   class UI {
@@ -8448,7 +9082,8 @@
       document.getElementById('kpi-session').textContent  = fmtDuration(elapsed);
     }
 
-    renderActiveQuestion(question, track) {
+    /** opts.review: the card is a review item (v4.2); opts.due: items due. */
+    renderActiveQuestion(question, track, opts) {
       if (!question) {
         this.activeQ.innerHTML = `
           <div class="q-card hud-panel">
@@ -8462,14 +9097,18 @@
           </div>`;
         return;
       }
-      const tier = this.state.getCurrentTier(track);
+      const review = !!(opts && opts.review);
+      const tier = review ? (tierOfQuestion(track, question.id) || this.state.getCurrentTier(track)) : this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
       const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> runs your code. <code>Ctrl+Shift+Enter</code> submits it.</div>`;
+      const tagText = review
+        ? `${track.toUpperCase()} · review · ${esc(question.id)}`
+        : `${track.toUpperCase()} · ${done + 1}/${GATE_SIZE} · ${esc(question.id)}`;
       this.activeQ.innerHTML = `
-        <div class="q-card hud-panel ${tier}" data-tier="${tier}">
+        <div class="q-card hud-panel ${tier}" data-tier="${tier}"${review ? ' data-review="1"' : ''}>
           <div class="q-tag ${tier}">
-            <span class="tier-pill">${TIER_SHORT[tier]}</span>
-            <span class="q-tag-text">${track.toUpperCase()} · ${done + 1}/${GATE_SIZE} · ${esc(question.id)}</span>
+            <span class="tier-pill">${review ? 'Rev' : TIER_SHORT[tier]}</span>
+            <span class="q-tag-text">${tagText}</span>
           </div>
           <div class="q-prompt">${esc(question.prompt)}</div>
           ${flowHint}
@@ -8757,7 +9396,8 @@
       this.renderTicker();
       // Active question is handled from app flow
       if (app && app.currentQ && app.state.getActiveTrack()) {
-        this.renderActiveQuestion(app.currentQ, app.state.getActiveTrack());
+        this.renderActiveQuestion(app.currentQ, app.state.getActiveTrack(),
+          { review: !!(app._review && app._review.qid === app.currentQ.id) });
       } else {
         this.renderActiveQuestion(null);
       }
@@ -11050,6 +11690,12 @@ function stringifyArg(v) {
       // v4.1: the last promotion record printed this session. `rank` rebuilds
       // it at the current width and record style.
       this._lastPromoInfo = null;
+      // v4.2: review round in progress ({ track, qid }) or null. Set only by
+      // _serveReview; every other way off the question clears it.
+      this._review = null;
+      // v4.2: hint rung last shown per question this session ('r:' prefix
+      // for a review round, which starts the ladder again).
+      this._hintPos = new Map();
     }
 
     // v4.1: 16-colour SGR so the xterm theme (ghost / paper) decides the
@@ -11297,6 +11943,8 @@ function stringifyArg(v) {
       // v4.1: mark gates the saved progress already passed (additive), so an
       // upgrade never replays old promotions. Nothing fires from here.
       try { PromoSeen.reconcile(this.state); } catch (_) {}
+      // v4.2: achievements saved progress already proves, without a notice.
+      try { Achievements.reconcile(this.state); } catch (_) {}
       this.updateHeader();
       this.ui.renderAll(this);
       this.writePrompt();
@@ -11625,6 +12273,7 @@ function stringifyArg(v) {
       this.cursorPos = 0;
       this.mode='IDLE';
       this.currentQ=null;
+      this._review = null;
       this.prompt='GHOST> ';
       this.updateHeader();
       this.ui.renderActiveQuestion(null);
@@ -11680,8 +12329,12 @@ function stringifyArg(v) {
       const track = this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
       const metaWords = ['exit','quit','hint','schema','help','clear','cls',
-                         'concepts','cheatsheet','examples','settings','rank'];
+                         'concepts','cheatsheet','examples','settings','rank',
+                         'review','topics','achievements'];
       if (metaWords.includes(lower)) return trimmed;
+      // `topics <track>`: known track names only, like `rank`.
+      const tp = /^topics\s+(\S+)$/.exec(lower);
+      if (tp && TRACKS.includes(tp[1])) return trimmed;
       // `rank <track|brief|full>`: only the known arguments, so any other
       // text starting with `rank` still goes to the grader.
       const rk = /^rank\s+(\S+)$/.exec(lower);
@@ -11763,18 +12416,11 @@ function stringifyArg(v) {
       finally { this._fx('gradeEnd'); }
     }
 
-    /** Hint button: show the active question's hint. */
+    /** Hint button: the next rung of the active question's hint ladder. */
     showHint() {
       if (this.mode !== 'TRACK' || !this.currentQ || this._busy) return;
-      const h = this.currentQ.hint;
-      try {
-        if (h) {
-          const track = this.state.getActiveTrack();
-          PromoLog.hint(track, tierOfQuestion(track, this.currentQ.id), this.currentQ.id);
-        }
-      } catch (_) {}
       this.term.write('\r\n');
-      this.writeWrapped(this.C.dim + '  💡 ' + (h || 'No hint available for this question.') + this.C.reset);
+      this._hintStep();
       this.writePrompt();
       // writePrompt() reset cursorPos to 0; restore it to end of the preserved
       // input so the caret doesn't jump to the start of the buffer (mirrors the
@@ -11782,6 +12428,61 @@ function stringifyArg(v) {
       // column 0 of a multi-line buffer.
       this.cursorPos = this.inputBuffer.length;
       this.redrawInput();
+    }
+
+    /** v4.2 hint ladder: print the next rung (nudge, concept, near-miss),
+     *  one per press, labelled "hint 2 of 3"; past the last rung the last
+     *  one repeats with a note. Questions without `hints` fall back to the
+     *  old single `hint`. Logged to PromoLog (the promotion record's "with
+     *  hint") and to LearnLog (highest level). Terminal text only. */
+    _hintStep() {
+      const q = this.currentQ;
+      const track = this.state.getActiveTrack();
+      const list = hintLadder(q);
+      if (!q || !list.length) {
+        this.writeWrapped(this.C.dim + '  💡 No hint available for this question.' + this.C.reset);
+        return;
+      }
+      const review = !!(this._review && this._review.qid === q.id);
+      const key = (review ? 'r:' : '') + q.id;
+      const prev = this._hintPos.get(key) || 0;
+      const level = Math.min(prev + 1, list.length);
+      this._hintPos.set(key, level);
+      if (!review) { try { PromoLog.hint(track, tierOfQuestion(track, q.id), q.id); } catch (_) {} }
+      // The old single hint counts as level 1.
+      try { LearnLog.hint(q.id, level, review); } catch (_) {}
+      const label = list.length > 1 ? `hint ${level} of ${list.length}` : 'hint';
+      const text = list[level - 1];
+      this.writeWrapped(`  ${this.C.amber}💡 ${label.charAt(0).toUpperCase() + label.slice(1)}${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.dim}${text}${this.C.reset}`);
+      let note = '';
+      if (prev >= list.length) note = list.length > 1 ? 'That was the last hint. `concepts` and `cheatsheet` cover the topic.' : '';
+      else if (level < list.length) note = 'Type `hint` again for the next step.';
+      if (note) this.writeWrapped(`  ${this.C.label}${note}${this.C.reset}`);
+      announce(label.charAt(0).toUpperCase() + label.slice(1) + ': ' + text);
+      this.updateActionBar();
+      this._fx('learnChanged');
+    }
+
+    /** v4.2: ledger + achievements for one graded submit. Returns the
+     *  ledger result and the achievements it earned (announced with the
+     *  grade, so a grade still makes exactly one #sr-live message). */
+    _learnGrade(q, track, ok, review) {
+      let res = {}, earned = [];
+      try { res = LearnLog.grade(q.id, ok, review) || {}; } catch (_) {}
+      try {
+        earned = Achievements.evaluate({
+          state: this.state, track, qid: q.id, tier: tierOfQuestion(track, q.id), ok: !!ok, review: !!review,
+          learn: LearnLog.read(), res,
+        });
+      } catch (_) { earned = []; }
+      return { res, earned };
+    }
+    /** Terminal line for newly earned achievements (before the next question). */
+    _writeEarned(earned) {
+      if (!earned || !earned.length) return;
+      earned.forEach((d) => this.writeWrapped(`  ${this.C.amber}★ Achievement: ${d.label}${this.C.reset}${this.C.dim} · ${d.desc}${this.C.reset}`));
+      this.writeln('');
     }
 
     async _gradeInput(userInput, seq) {
@@ -11802,6 +12503,9 @@ function stringifyArg(v) {
         this._fx('sqlResult', { source: 'submit', qid: q.id, ok: !!result.ok, sets: us || null,
                                 error: us ? null : (result.ok ? null : (result.detail || 'No result.')) });
       }
+      // v4.2: a review round re-grades a cleared item through the same
+      // engine call; it never touches completion or the promotion record.
+      if (this._review && this._review.qid === q.id) { this._gradeReview(q, track, result, userInput, tierBefore); return; }
       try { PromoLog.grade(track, tierOfQuestion(track, q.id) || tierBefore, q.id, result.ok); } catch (_) {}
       if (result.ok) {
         // Count on tierBefore: getCurrentTier has already rolled over after
@@ -11809,25 +12513,31 @@ function stringifyArg(v) {
         const doneBefore = this.state.countCompleteInTier(track, tierBefore);
         this.state.markComplete(track, q.id);
         this.state.logActivity('correct', q.id);
+        const { earned } = this._learnGrade(q, track, true, false);
+        const extra = earned.length ? ' ' + Achievements.text(earned) : '';
         const doneAfter = this.state.countCompleteInTier(track, tierBefore);
         const crossed = doneBefore < GATE_SIZE && doneAfter >= GATE_SIZE;
         const tag = result.degraded ? ' (degraded)' : '';
         this.writeln(this.C.green + '  ✓ Submitted. Correct.' + this.C.reset + this.C.dim + tag + this.C.reset);
         this.writeln(`  ${this.C.dim}Progress: ${doneAfter}/${GATE_SIZE} in ${TIER_LABELS[tierBefore]}${this.C.reset}`);
         this.writeln('');
+        this._writeEarned(earned);
         if (crossed) {
-          this._promote(track, tierBefore);
+          this._promote(track, tierBefore, extra);
           this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore });
+          this._fx('achievements', earned);
           return;
         }
         this.inputBuffer = ''; this.cursorPos = 0;
         this.updateHeader();
         this.ui.renderAll(this);
         this.updateActionBar();
-        announce('Correct.');
+        announce('Correct.' + extra);
         this.serveNextQuestion();
         this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore });
+        this._fx('achievements', earned);
       } else {
+        this._learnGrade(q, track, false, false);
         announce('Incorrect. ' + (result.detail || ''));
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
@@ -11845,6 +12555,155 @@ function stringifyArg(v) {
       }
     }
 
+    /** v4.2: grade of a review item. Same engine verdict and stats as any
+     *  submit; completion, tier progress and the promotion record are left
+     *  as they are. One #sr-live message, like every grade. */
+    _gradeReview(q, track, result, userInput, tierBefore) {
+      const { res, earned } = this._learnGrade(q, track, !!result.ok, true);
+      if (result.ok) {
+        const extra = earned.length ? ' ' + Achievements.text(earned) : '';
+        this.state.logActivity('correct', q.id + ' review');
+        const tag = result.degraded ? ' (degraded)' : '';
+        this.writeln(this.C.green + '  ✓ Submitted. Correct.' + this.C.reset + this.C.dim + tag + this.C.reset);
+        const note = res.passed ? 'Review passed. It leaves the review queue.'
+          : 'Correct, after a miss or a second hint this round, so it comes back for review later.';
+        this.writeWrapped(`  ${this.C.dim}${note}${this.C.reset}`);
+        this.writeln('');
+        this._writeEarned(earned);
+        this.inputBuffer = ''; this.cursorPos = 0;
+        this.updateHeader();
+        this.ui.renderAll(this);
+        this.updateActionBar();
+        announce('Correct. ' + (res.passed ? 'Review passed.' : 'It comes back for review later.') + extra);
+        this._serveReview();
+        this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore, review: true });
+        this._fx('achievements', earned);
+        return;
+      }
+      announce('Incorrect. ' + (result.detail || ''));
+      this.state.logActivity('incorrect', q.id + ' review');
+      this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
+      if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
+      this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+      this.inputBuffer = userInput;
+      this.ui.renderAll(this);
+      this.updateActionBar();
+      this.writePrompt();
+      this.cursorPos = userInput.length;
+      this.redrawInput();
+      this._fx('onGraded', { ok: false, track, qid: q.id, tierBefore, review: true });
+    }
+
+    /** v4.2 `review`: serve the due items of the active track; at GHOST>,
+     *  start the track with the most due items (SQL first on a tie). */
+    async cmdReview(seq) {
+      const st = this.state;
+      let due = [];
+      try { due = LearnLog.due(st); } catch (_) {}
+      const per = {};
+      due.forEach((qid) => { const x = qIndex(qid); if (x) per[x.track] = (per[x.track] || 0) + 1; });
+      const active = st.getActiveTrack();
+      if (this.mode === 'TRACK') {
+        if (per[active]) { this.writeln(''); this._serveReview(); return; }
+        this.writeWrapped(this.C.dim + `  Nothing due for review in ${String(active).toUpperCase()}.` + this._reviewElsewhere(per) + this.C.reset);
+        this.writePrompt();
+        return;
+      }
+      let pick = null;
+      TRACKS_SQL_FIRST.forEach((t) => { if (per[t] && (!pick || per[t] > per[pick])) pick = t; });
+      if (!pick) {
+        let waiting = 0;
+        try { waiting = LearnLog.waiting(st); } catch (_) {}
+        this.writeWrapped(this.C.dim + '  Nothing due for review.' + (waiting
+          ? ` ${waiting} item${waiting === 1 ? '' : 's'} queued; each comes back after ${LEARN_REVIEW_GAP} more graded submits or tomorrow.`
+          : ' Items you miss, or clear with a second hint, are queued here.') + this.C.reset);
+        this.writePrompt();
+        return;
+      }
+      await this.cmdStart(pick, seq, { review: true });
+    }
+    _reviewElsewhere(per) {
+      const other = TRACKS_SQL_FIRST.filter((t) => per[t]).map((t) => `${t} ${per[t]}`);
+      return other.length ? ` Due elsewhere: ${other.join(', ')} (exit, then \`review\`).` : '';
+    }
+    /** Put the first due item of the active track on screen, or go back to
+     *  the normal question when none is left. */
+    _serveReview() {
+      const track = this.state.getActiveTrack();
+      let due = [];
+      try { due = LearnLog.due(this.state, track); } catch (_) {}
+      const x = due.length ? qIndex(due[0]) : null;
+      if (!x) {
+        this.writeWrapped(`  ${this.C.dim}Review done for ${String(track).toUpperCase()}. Back to the next question.${this.C.reset}`);
+        this.writeln('');
+        this.serveNextQuestion();
+        return;
+      }
+      const q = x.q;
+      if (!this._review || this._review.qid !== q.id) this._hintPos.delete('r:' + q.id);
+      this._review = { track, qid: q.id };
+      this.currentQ = q;
+      try { LearnLog.seen(q.id); } catch (_) {}
+      this.ui.renderActiveQuestion(q, track, { review: true, due: due.length });
+      this._fx('questionShown', q);
+      this._maybeAutoShowConcepts();
+      this.writeln(`  ${this.C.label}[${track.toUpperCase()} / REVIEW / ${TIER_LABELS[x.tier].toUpperCase()} · ${due.length} due]${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
+      this.writeln('');
+      this.prompt = `${track}> `;
+      this.updateActionBar();
+      this.writePrompt();
+      this._fx('learnChanged');
+    }
+
+    /** v4.2 `topics [track]`: mastery per topic tag as a bar list (the
+     *  terminal form of the Topics radar; same numbers). */
+    cmdTopics(arg) {
+      const a = String(arg || '').toLowerCase();
+      if (a && !TRACKS.includes(a)) {
+        this.writeln(this.C.red + '  Usage: topics [sql|python|javascript|rust]' + this.C.reset);
+        return;
+      }
+      const track = a || this.state.getActiveTrack() || 'sql';
+      let rows = [];
+      try { rows = LearnLog.mastery(this.state, track); } catch (_) {}
+      const cols = this._cols();
+      const barW = cols >= 60 ? 10 : 6;
+      const nameMax = Math.max(...rows.map((r) => r.tag.length), 4);
+      const nameW = Math.max(6, Math.min(nameMax, cols - (2 + 3 + 1 + barW + 1 + 4 + 1 + 5 + 1)));
+      const all = rows.reduce((s, r) => s + r.score * r.n, 0), n = rows.reduce((s, r) => s + r.n, 0);
+      this.writeln('');
+      this.writeln('  ' + this.C.bold + `${track.toUpperCase()} · TOPIC MASTERY` + this.C.reset + this.C.dim + `  ${n ? Math.round(all * 100 / n) : 0}% overall` + this.C.reset);
+      this.writeln(this.C.label + '  ' + '─'.repeat(Math.min(40, cols - 4)) + this.C.reset);
+      rows.forEach((r, i) => {
+        const pct = Math.round(r.score * 100);
+        const fill = Math.round(r.score * barW);
+        let name = r.tag;
+        if (name.length > nameW) name = name.slice(0, nameW - 1) + '…';
+        this.writeln(`  ${this.C.label}${String(i + 1).padStart(2)} ${this.C.reset}${name.padEnd(nameW)} ` +
+          `${this.C.green}${'█'.repeat(fill)}${this.C.label}${'░'.repeat(barW - fill)}${this.C.reset} ` +
+          `${String(pct).padStart(3)}% ${this.C.dim}${r.cleared}/${r.n}${this.C.reset}`);
+      });
+      this.writeWrapped(this.C.dim + '  Weights: first try 1, passed a review 0.8, retried or cleared before records 0.6, with a hint 0.4, not cleared 0. Columns: score, cleared/items.' + this.C.reset);
+      this.writeln('');
+    }
+
+    /** v4.2 `achievements`: the registry with earned dates. */
+    cmdAchievements() {
+      let list = [];
+      try { list = Achievements.list(); } catch (_) {}
+      const got = list.filter((d) => d.at).length;
+      this.writeln('');
+      this.writeln('  ' + this.C.bold + 'ACHIEVEMENTS' + this.C.reset + this.C.dim + `  ${got}/${list.length} on this device` + this.C.reset);
+      this.writeln(this.C.label + '  ' + '─'.repeat(Math.min(40, this._cols() - 4)) + this.C.reset);
+      list.forEach((d) => {
+        const mark = d.at ? this.C.amber + '★' : this.C.label + '·';
+        const when = d.at ? this.C.label + '  ' + localDay(d.at) : '';
+        this.writeWrapped(`  ${mark} ${d.at ? this.C.reset : this.C.dim}${d.label}${this.C.reset}${when}${this.C.reset}${this.C.dim} · ${d.desc}${this.C.reset}`, { hang: 4 });
+      });
+      this.writeln('');
+    }
+
     /** Cell width of plain text (SGR already stripped by the caller). */
     _promoWidth(s) {
       let w = 0;
@@ -11855,7 +12714,7 @@ function stringifyArg(v) {
     /** A gate was crossed by the answer just graded. Synchronous, inside the
      *  grade's _runBusy: one terminal write (the record), then the next
      *  question; the HUD only schedules DOM timers. Consumes no input. */
-    _promote(track, from) {
+    _promote(track, from, srExtra) {
       const st = this.state;
       const to = st.getCurrentTier(track);
       const nextQ = st.getNextQuestion(track);
@@ -11941,7 +12800,7 @@ function stringifyArg(v) {
       }
       this.ui.renderAll(this);
       this.updateActionBar();
-      announce(built.sr);
+      announce(built.sr + (srExtra || ''));
       if (kind === 'promote') this.serveNextQuestion();
       else this.serveNextQuestion({ closed: true });
       try {
@@ -12005,7 +12864,15 @@ function stringifyArg(v) {
 
       btnRun.disabled    = !(inTrack && hasQ);
       btnSubmit.disabled = !(inTrack && hasQ);
-      btnHint.disabled   = !(inTrack && hasQ && this.currentQ && this.currentQ.hint);
+      const ladder = hasQ ? hintLadder(this.currentQ) : [];
+      btnHint.disabled   = !(inTrack && hasQ && ladder.length);
+      // Next rung on the button ("1/3"); the last one repeats.
+      const step = document.getElementById('hint-step');
+      if (step) {
+        const key = (this._review && this.currentQ && this._review.qid === this.currentQ.id ? 'r:' : '') + (this.currentQ ? this.currentQ.id : '');
+        const next = Math.min((this._hintPos.get(key) || 0) + 1, ladder.length);
+        step.textContent = (inTrack && ladder.length > 1) ? `${next}/${ladder.length}` : '';
+      }
       // v3.8a: REF is enabled whenever a track is engaged (cheatsheet is per-track,
       // independent of whether a question is currently served).
       if (btnRef) btnRef.disabled = !inTrack;
@@ -12019,7 +12886,11 @@ function stringifyArg(v) {
         const track = this.state.getActiveTrack();
         const tier = this.state.getCurrentTier(track);
         const done = this.state.countCompleteInTier(track, tier);
-        status.textContent = `${track.toUpperCase()} · ${TIER_LABELS[tier]} · Q ${done + 1} of ${GATE_SIZE}`;
+        if (this._review && this._review.qid === this.currentQ.id) {
+          let n = 0;
+          try { n = LearnLog.due(this.state, track).length; } catch (_) {}
+          status.textContent = `${track.toUpperCase()} · Review · ${n} due`;
+        } else status.textContent = `${track.toUpperCase()} · ${TIER_LABELS[tier]} · Q ${done + 1} of ${GATE_SIZE}`;
       } else {
         status.textContent = 'Pick a track to begin.';
       }
@@ -12041,6 +12912,11 @@ function stringifyArg(v) {
         case 'status':  this.cmdStatus();          break;
         case 'schema':  this.cmdSchema();          break;
         case 'rank':    this.cmdRank(rest[0]);     break;
+        case 'review':
+          if (rest.length) { this.writeln(this.C.red + '  Usage: review' + this.C.reset); break; }
+          await this.cmdReview(seq); return;
+        case 'topics':  this.cmdTopics(rest.join(' ')); break;
+        case 'achievements': this.cmdAchievements(); break;
         case 'start':   await this.cmdStart(rest[0], seq); return;
         case 'clear': case 'cls': this.term.clear(); break;
         case 'reset':   this.cmdReset();           return;
@@ -12063,11 +12939,14 @@ function stringifyArg(v) {
         ['schema',        'Show SQL training database schema'],
         ['rank [track]',  'Rank insignia and track record'],
         ['rank brief',    'Promotion records as three lines (`rank full` restores)'],
+        ['review',        'Retry the items due for review (missed, or cleared with a second hint)'],
+        ['topics [track]', 'Topic mastery by tag (the Topics radar as a list)'],
+        ['achievements',  'Achievements earned on this device'],
         ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
         ['exit',          '(in-track) return to base terminal'],
         ['clear',         'Clear the terminal'],
-        ['export',        'Dump progress as JSON (promotion records stay on this device)'],
+        ['export',        'Dump progress as JSON (promotion records, review queue and achievements stay on this device)'],
         ['import <json>', 'Restore progress from exported JSON'],
         ['reset',         'Wipe all saved progress'],
       ];
@@ -12114,8 +12993,9 @@ function stringifyArg(v) {
       this.writeln('');
     }
 
-    async cmdStart(track, seq) {
+    async cmdStart(track, seq, opts) {
       this.ui.promoDismiss();
+      this._review = null;
       if (!track || !QUESTIONS[track]) {
         this.writeWrapped(this.C.red + '  Usage: start <python|sql|javascript|rust>' + this.C.reset);
         this.writePrompt(); return;
@@ -12161,7 +13041,8 @@ function stringifyArg(v) {
       this.updateActionBar();
       // v3.8a: auto-show concepts the first time a (track,tier) is seen this session.
       this._maybeAutoShowConcepts();
-      this.serveNextQuestion();
+      if (opts && opts.review) this._serveReview();
+      else this.serveNextQuestion();
     }
 
     /** v3.8a: print the current tier's concepts block if we haven't already
@@ -12191,6 +13072,7 @@ function stringifyArg(v) {
 
     /** opts.closed: _promote already printed the track-closed record. */
     serveNextQuestion(opts = {}) {
+      this._review = null;
       const track = this.state.getActiveTrack();
       const q     = this.state.getNextQuestion(track);
       if (!q) {
@@ -12215,6 +13097,7 @@ function stringifyArg(v) {
         return;
       }
       this.currentQ = q;
+      try { LearnLog.seen(q.id); } catch (_) {}
       this.ui.renderActiveQuestion(q, track);
       this._fx('questionShown', q);
       const tier = this.state.getCurrentTier(track);
@@ -12243,18 +13126,16 @@ function stringifyArg(v) {
         this.ui.promoDismiss();
         this.writeln(this.C.dim + '  Exiting track.' + this.C.reset);
         this.state.logActivity('exit', `${track.toUpperCase()}`);
-        this.mode = 'IDLE'; this.currentQ = null;
+        this.mode = 'IDLE'; this.currentQ = null; this._review = null;
         this.prompt = 'GHOST> ';
         this.ui.renderActiveQuestion(null); this.ui.renderAll(this);
         this.updateActionBar();
         this.writePrompt(); return;
       }
-      if (lower === 'hint') {
-        const h = this.currentQ && this.currentQ.hint;
-        try { if (h) PromoLog.hint(track, tierOfQuestion(track, this.currentQ.id), this.currentQ.id); } catch (_) {}
-        this.writeWrapped(this.C.dim + '  💡 ' + (h || 'No hint available. Reference schema with `schema`.') + this.C.reset);
-        this.writePrompt(); return;
-      }
+      if (lower === 'hint') { this._hintStep(); this.writePrompt(); return; }
+      if (lower === 'review') { if (seq === undefined) seq = this._abortSeq; await this.cmdReview(seq); return; }
+      if (lower === 'topics' || /^topics\s/.test(lower)) { this.cmdTopics(lower.slice(6).trim()); this.writePrompt(); return; }
+      if (lower === 'achievements') { this.cmdAchievements(); this.writePrompt(); return; }
       if (lower === 'schema') { this.cmdSchema(); this.writePrompt(); return; }
       if (lower === 'settings') { this.cmdSettings(); this.writePrompt(); return; }
       if (lower === 'rank' || /^rank\s/.test(lower)) { this.cmdRank(lower.slice(4).trim()); this.writePrompt(); return; }
@@ -12539,7 +13420,10 @@ function stringifyArg(v) {
       if (found.hint) {
         // A hint seen before the item is answered counts as a hint in the
         // promotion record, same as `hint` and the HINT button.
-        if (!isComplete) { try { PromoLog.hint(foundTrack, foundTier, qid); } catch (_) {} }
+        if (!isComplete) {
+          try { PromoLog.hint(foundTrack, foundTier, qid); } catch (_) {}
+          try { LearnLog.hint(qid, 1, false); } catch (_) {}
+        }
         this.writeWrapped('  ' + this.C.dim + '💡 ' + found.hint + this.C.reset);
       }
       const activeTrack = this.state.getActiveTrack();
@@ -12563,7 +13447,7 @@ function stringifyArg(v) {
       const flow = [
         ['▶ RUN button',          'Execute what you typed (query, or meta-command)'],
         ['✓ SUBMIT button',       'Grade query as answer (meta-commands just execute)'],
-        ['💡 HINT button',        'Show the hint for the active question'],
+        ['💡 HINT button',        'Next hint for the active question (1 of 3 …)'],
         ['Ctrl+Enter',            'Keyboard shortcut for RUN'],
         ['Ctrl+Shift+Enter',      'Keyboard shortcut for SUBMIT'],
         ['Enter',                 'Newline only — never executes'],
@@ -12575,7 +13459,10 @@ function stringifyArg(v) {
       this.writeln('');
       this.writeWrapped('  ' + this.C.amber + 'META-COMMANDS' + this.C.reset + this.C.dim + ' (type one on its own line and press Enter)' + this.C.reset);
       const meta = [
-        ['hint',              'Show the hint for the current question'],
+        ['hint',              'Next hint for this question (nudge, concept, near-miss)'],
+        ['review',            'Retry the items due for review in this track'],
+        ['topics [track]',    'Topic mastery by tag'],
+        ['achievements',      'Achievements earned on this device'],
         ['concepts',          'Show the current tier concepts (auto-shown on tier entry)'],
         ['cheatsheet',        'Open quick reference (right rail on desktop, inline on mobile)'],
         ['examples',          'Walk through worked examples for the current tier'],
@@ -12732,6 +13619,9 @@ function stringifyArg(v) {
         this.state.resetAll();
         // Re-earned gates get full promotions again. Record style is kept.
         PromoSeen.clear(); PromoLog.clear();
+        // v4.2: the learning ledger and achievements go with the progress.
+        LearnLog.clear(); Achievements.clear();
+        this._hintPos.clear(); this._review = null;
         this.ui.promoDismiss(true);
         this._lastPromoInfo = null;
         this.state.logActivity('reset', 'progress wiped');
@@ -12771,6 +13661,11 @@ function stringifyArg(v) {
         // The ledger describes another history; seen keys only ever grow.
         PromoLog.clear();
         try { PromoSeen.reconcile(this.state); } catch (_) {}
+        // v4.2: the ledger describes another history; achievements only
+        // grow (progress-proven ones are added without a notice).
+        LearnLog.clear();
+        try { Achievements.reconcile(this.state); } catch (_) {}
+        this._hintPos.clear(); this._review = null;
         this._lastPromoInfo = null;
         this.writeln(this.C.green + '  ✓ Progress imported.' + this.C.reset);
         this.updateHeader(); this.ui.renderAll(this);
@@ -13016,7 +13911,8 @@ function stringifyArg(v) {
 
     window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, PYODIDE_SRI, PYODIDE_INDEX_URL, app,
                        PromoSeen, PromoLog, PromoPrefs, PromoText, tierDigest, promoMotion,
-                       GhostPanels, wrapAnsi, SCHEMA_INFO };
+                       GhostPanels, wrapAnsi, SCHEMA_INFO,
+                       LearnLog, Achievements, GhostLearnUI, hintLadder, qIndex, localDay, TAG_VOCAB };
 
     // Clock
     const clock = document.getElementById('footer-clock');
