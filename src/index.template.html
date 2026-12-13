@@ -32,30 +32,90 @@
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="vendor/xterm/xterm.css">
 <style>
+  /* ══════════════════════════════════════════════════════════════════
+     GHOST HUD tokens (v4.1). Same language as the Ghost Suite apps:
+     dark blue-green stage, square panels with corner ticks, one accent
+     family. Colours are HSL triplets: hsl(var(--h-up)) or
+     hsl(var(--h-up) / .4).
+       teal (up)    correct / done       crimson (down)  wrong
+       amber        active / accent      violet, magenta tiers
+     The old names (--amber, --green, --text, …) stay as aliases so
+     older rules and inline styles keep working.
+     ══════════════════════════════════════════════════════════════════ */
   :root {
-    --bg:         #000000;
-    --bg-panel:   #0a0a0a;
-    --bg-card:    #0d0d0d;
-    --border:     #1a1a1a;
-    --border-hi:  #262626;
-    --amber:      #e8a020;
-    --amber-dim:  #8a5e13;
-    --teal:       #3cb8c0;
-    --green:      #3ab86e;
-    --blue:       #4b8ef5;
-    --purple:     #a06ef0;
-    --red:        #ef4444;
-    --text:       #e8a020;
-    --text-dim:   #b5b5b5;
-    --text-label: #8f8f8f;
+    --h-bg:            208 45% 4%;     /* stage  */
+    --h-panel:         204 35% 7%;     /* panel  */
+    --h-panel-2:       200 32% 9%;     /* inset  */
+    --h-border:        182 30% 14%;
+    --h-border-strong: 180 32% 20%;
+    --h-fg:            195 25% 92%;
+    --h-muted:         204 11% 65%;
+    --h-dim:           204 10% 55%;
+    --h-up:            172 80% 54%;
+    --h-down:          350 100% 64%;
+    --h-amber:         38 100% 64%;
+    --h-hit:           150 78% 54%;
+    --h-violet:        262 80% 72%;
+    --h-magenta:       306 76% 66%;
+    --h-teal-dim:      174 42% 52%;
+    --h-blue:          214 90% 68%;
+    --h-grid:          176 70% 50%;
+    /* Settings write --glow-user (0..1) on <html>; paper forces 0. */
+    --glow-strength: var(--glow-user, 1);
+
+    /* Legacy aliases */
+    --bg:         hsl(var(--h-bg));
+    --bg-panel:   hsl(var(--h-panel));
+    --bg-card:    hsl(var(--h-panel-2));
+    --border:     hsl(var(--h-border));
+    --border-hi:  hsl(var(--h-border-strong));
+    --amber:      hsl(var(--h-amber));
+    --amber-dim:  hsl(var(--h-amber) / .45);
+    --teal:       hsl(var(--h-up));
+    --green:      hsl(var(--h-up));
+    --blue:       hsl(var(--h-blue));
+    --purple:     hsl(var(--h-violet));
+    --red:        hsl(var(--h-down));
+    --text:       hsl(var(--h-fg));
+    --text-dim:   hsl(var(--h-muted));
+    --text-label: hsl(var(--h-dim));
     --mono: 'DM Mono', Menlo, Monaco, 'Courier New', monospace;
     --sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
   }
+  /* Paper: light stage, dark ink, accents darkened to keep 4.5:1. No glow. */
+  html[data-theme="paper"] {
+    --h-bg:            195 22% 94%;
+    --h-panel:         195 25% 98%;
+    --h-panel-2:       195 20% 92%;
+    --h-border:        190 16% 80%;
+    --h-border-strong: 190 16% 66%;
+    --h-fg:            205 30% 10%;
+    --h-muted:         205 12% 30%;
+    --h-dim:           205 10% 38%;
+    --h-up:            170 80% 24%;
+    --h-down:          350 78% 40%;
+    --h-amber:         30 95% 30%;
+    --h-hit:           150 70% 24%;
+    --h-violet:        262 55% 44%;
+    --h-magenta:       306 65% 34%;
+    --h-teal-dim:      174 40% 28%;
+    --h-blue:          214 70% 38%;
+    --h-grid:          185 30% 30%;
+    --glow-strength: 0;
+    color-scheme: light;
+  }
+  /* Less glow when motion is turned down (the reference app does the same). */
+  html[data-motion="reduced"], html[data-motion="off"] { --glow-strength: calc(var(--glow-user, 1) * .5); }
+  html[data-theme="paper"][data-motion] { --glow-strength: 0; }
+
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  /* The hidden attribute always wins over a component's display rule. */
+  [hidden] { display: none !important; }
   html, body {
     height: 100%;
-    background: var(--bg);
-    color: var(--text);
+    background: hsl(var(--h-bg));
+    color: hsl(var(--h-fg));
     font-family: var(--mono);
     overflow: hidden;
   }
@@ -64,74 +124,181 @@
     grid-template-rows: 40px 28px 1fr 44px 24px;
     grid-template-columns: 1fr;
     height: 100vh;
+    /* Stage: static grid + scanline + one soft teal wash. No animation. */
+    background:
+      repeating-linear-gradient(0deg, hsl(0 0% 100% / calc(.014 * var(--glow-strength))) 0 1px, transparent 1px 3px),
+      linear-gradient(hsl(var(--h-grid) / .05) 1px, transparent 1px) 0 0 / 48px 48px,
+      linear-gradient(90deg, hsl(var(--h-grid) / .05) 1px, transparent 1px) 0 0 / 48px 48px,
+      radial-gradient(1200px 600px at 18% -10%, hsl(var(--h-up) / calc(.08 * var(--glow-strength))), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, hsl(var(--h-amber) / calc(.04 * var(--glow-strength))), transparent 60%),
+      hsl(var(--h-bg));
   }
+  ::selection { background: hsl(var(--h-up) / .28); color: hsl(var(--h-fg)); }
+  /* One keyboard focus ring everywhere (buttons, tabs, links, inputs). */
+  :focus-visible { outline: 2px solid hsl(var(--h-amber)); outline-offset: 2px; }
+  * { scrollbar-width: thin; scrollbar-color: hsl(var(--h-border-strong)) transparent; }
+
+  /* ─── HUD PRIMITIVES ─────────────────────────────────── */
+  .hud-panel {
+    position: relative;
+    min-width: 0;
+    background:
+      linear-gradient(180deg, hsl(var(--h-up) / calc(.035 * var(--glow-strength))) 0%, transparent 38%),
+      hsl(var(--h-panel));
+    border: 1px solid hsl(var(--h-border-strong));
+    border-radius: 0;
+  }
+  .hud-panel::before,
+  .hud-panel::after {
+    content: "";
+    position: absolute;
+    width: 9px; height: 9px;
+    pointer-events: none;
+    border-color: hsl(var(--panel-accent, var(--h-up)) / .8);
+    transition: width .3s ease, height .3s ease, border-color .3s ease;
+    z-index: 1;
+  }
+  .hud-panel::before { top: -1px; left: -1px; border-top: 1px solid; border-left: 1px solid; }
+  .hud-panel::after  { bottom: -1px; right: -1px; border-bottom: 1px solid; border-right: 1px solid; }
+  .hud-panel:hover::before,
+  .hud-panel:hover::after { width: 16px; height: 16px; border-color: hsl(var(--panel-accent, var(--h-up))); }
+  .hud-panel[data-accent="amber"]   { --panel-accent: var(--h-amber); }
+  .hud-panel[data-accent="red"]     { --panel-accent: var(--h-down); }
+  .hud-panel[data-accent="violet"]  { --panel-accent: var(--h-violet); }
+  .hud-panel[data-accent="magenta"] { --panel-accent: var(--h-magenta); }
+  .hud-panel__head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 30px; padding: 0 10px;
+    border-bottom: 1px solid hsl(var(--h-border));
+  }
+  .hud-panel__body { padding: 8px 10px 10px; }
+  .hud-title, .hud-label {
+    font-family: var(--mono);
+    font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: hsl(var(--h-muted)); font-weight: 500;
+  }
+  .hud-title { color: hsl(var(--h-fg) / .92); }
+  .hud-diamond {
+    display: inline-block; flex-shrink: 0;
+    width: 6px; height: 6px; transform: rotate(45deg);
+    background: hsl(var(--panel-accent, var(--h-up)));
+    box-shadow: 0 0 calc(8px * var(--glow-strength)) hsl(var(--panel-accent, var(--h-up)));
+    margin-right: 8px;
+  }
+  .hud-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 22px; padding: 0 8px; white-space: nowrap;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+    border: 1px solid hsl(var(--h-border-strong));
+    background: hsl(var(--h-bg) / .6);
+    color: hsl(var(--h-muted));
+  }
+  .hud-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 28px; padding: 0 10px; white-space: nowrap; flex-shrink: 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: hsl(var(--h-muted));
+    border: 1px solid hsl(var(--h-border-strong));
+    background: hsl(var(--h-panel));
+    border-radius: 0; cursor: pointer;
+    transition: color .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .hud-btn:hover:not(:disabled) {
+    color: hsl(var(--h-up)); border-color: hsl(var(--h-up) / .7);
+    box-shadow: 0 0 calc(14px * var(--glow-strength)) hsl(var(--h-up) / .25);
+  }
+  .hud-btn--icon { width: 28px; padding: 0; }
+  .ghost-mark { display: inline-flex; align-items: center; gap: 3px; margin-right: 10px; }
+  .ghost-mark i {
+    display: block; width: 6px; height: 6px; transform: rotate(45deg);
+    background: hsl(var(--mk)); box-shadow: 0 0 calc(8px * var(--glow-strength)) hsl(var(--mk));
+  }
+  .ghost-mark i:nth-child(1) { --mk: var(--h-up); }
+  .ghost-mark i:nth-child(2) { --mk: var(--h-amber); }
+  .ghost-mark i:nth-child(3) { --mk: var(--h-magenta); }
 
   /* ─── HEADER ─────────────────────────────────────────── */
   .status-bar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 16px; background: var(--bg-panel);
-    border-bottom: 1px solid var(--border);
-    font-family: var(--sans);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 12px 0 16px;
+    background: hsl(var(--h-panel) / .92);
+    border-bottom: 1px solid hsl(var(--h-border-strong));
+    font-family: var(--mono);
     font-size: 11px; letter-spacing: 0.6px; text-transform: uppercase;
+    min-width: 0;
   }
-  .brand { color: var(--amber); font-weight: 500; letter-spacing: 1.2px; }
-  .brand-sep { color: var(--text-label); margin: 0 4px; }
+  .brand { color: hsl(var(--h-fg)); font-weight: 500; letter-spacing: .16em; white-space: nowrap; }
+  .brand-sep { color: hsl(var(--h-amber)); margin: 0 4px; }
 
   /* ─── CROSS-TERMINAL NAV ──────────────────────────────────────── */
-  .nav-pills {
-    display: flex; gap: 6px; align-items: center;
-    margin-left: 16px;
-  }
+  .nav-pills { display: flex; gap: 6px; align-items: center; margin-left: 16px; }
   .nav-pill {
-    display: inline-block;
-    padding: 3px 10px;
-    border: 1px solid var(--border-hi);
-    color: var(--text-dim);
-    font-size: 10px; letter-spacing: 1px;
-    font-family: var(--sans);
+    display: inline-flex; align-items: center;
+    height: 22px; padding: 0 8px;
+    border: 1px solid hsl(var(--h-border-strong));
+    color: hsl(var(--h-muted));
+    font-size: 11px; letter-spacing: .1em;
+    font-family: var(--mono);
     text-decoration: none;
-    border-radius: 2px;
+    border-radius: 0;
     transition: border-color 120ms ease, color 120ms ease;
   }
-  .nav-pill:hover { border-color: var(--amber-dim); color: var(--amber); }
+  .nav-pill:hover { border-color: hsl(var(--h-up) / .6); color: hsl(var(--h-fg)); }
   .nav-pill.active {
-    border-color: var(--amber);
-    color: var(--amber);
-    background: rgba(232, 160, 32, 0.07);
+    border-color: hsl(var(--h-amber) / .7);
+    color: hsl(var(--h-amber));
+    background: hsl(var(--h-amber) / .08);
   }
-  .header-left { display: flex; align-items: center; min-width: 0; }
-  .indicators { display: flex; gap: 22px; align-items: center; }
-  .stat { display: flex; align-items: center; gap: 6px; }
-  .stat-label { color: var(--text-label); }
+  .header-left { display: flex; align-items: center; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .brand { overflow: hidden; text-overflow: ellipsis; }
+  .indicators { display: flex; gap: 18px; align-items: center; flex-shrink: 0; }
+  .stat { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .stat-label { color: hsl(var(--h-dim)); letter-spacing: .12em; }
   .stat-label.short { display: none; }
-  .stat-value { color: var(--amber); font-variant-numeric: tabular-nums; }
-  .stat-value.green { color: var(--green); }
-  .stat-value.amber { color: var(--amber); }
-  .stat-value.red   { color: var(--red); }
+  .stat-value { color: hsl(var(--h-fg)); font-variant-numeric: tabular-nums; }
+  .stat-value.green { color: hsl(var(--h-up)); }
+  .stat-value.amber { color: hsl(var(--h-amber)); }
+  .stat-value.red   { color: hsl(var(--h-down)); }
+  #hdr-rank { color: hsl(var(--h-amber)); }
   .dot {
+    --dot: var(--h-up);
+    position: relative;
     display: inline-block; width: 7px; height: 7px; border-radius: 50%;
-    background: var(--green); box-shadow: 0 0 6px var(--green);
-    animation: pulse 2s ease-in-out infinite;
+    background: hsl(var(--dot)); box-shadow: 0 0 calc(8px * var(--glow-strength)) hsl(var(--dot) / .8);
   }
-  .dot.loading { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
-  .dot.failed  { background: var(--red);   box-shadow: 0 0 6px var(--red); }
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50%      { opacity: 0.35; }
+  .dot::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    border: 1px solid hsl(var(--dot) / .6);
+    animation: ring-expand 1.8s ease-out infinite;
   }
+  .dot.loading { --dot: var(--h-amber); }
+  .dot.failed  { --dot: var(--h-down); }
+  @keyframes ring-expand { 0% { transform: scale(.4); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+  .settings-btn .btn-text { margin-left: 2px; }
 
   /* ─── TICKER TAPE ────────────────────────────────────── */
   .ticker {
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
+    display: flex; align-items: stretch;
+    background: hsl(var(--h-bg) / .85);
+    border-bottom: 1px solid hsl(var(--h-border));
     overflow: hidden;
     position: relative;
     font-family: var(--mono);
   }
+  .ticker-toggle {
+    flex-shrink: 0; width: 34px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: hsl(var(--h-panel)); color: hsl(var(--h-muted));
+    border: none; border-right: 1px solid hsl(var(--h-border));
+    font-family: var(--mono); font-size: 11px; cursor: pointer;
+  }
+  .ticker-toggle:hover { color: hsl(var(--h-up)); }
+  .ticker-toggle:focus-visible { outline-offset: -2px; }
+  .ticker-viewport { flex: 1; min-width: 0; overflow: hidden; position: relative; }
   .ticker-track {
-    display: flex; white-space: nowrap;
+    display: flex; white-space: nowrap; width: max-content;
     animation: ticker-scroll 90s linear infinite;
-    line-height: 28px;
+    line-height: 27px;
     font-size: 11px; letter-spacing: 0.5px;
     will-change: transform;
     /* iOS Safari needs 3D transform to allocate a GPU layer; otherwise
@@ -141,415 +308,465 @@
     -webkit-backface-visibility: hidden;
   }
   .ticker-item {
-    padding: 0 24px;
-    color: var(--text-dim);
-    border-right: 1px solid var(--border);
+    padding: 0 22px;
+    color: hsl(var(--h-muted));
+    border-right: 1px solid hsl(var(--h-border));
     flex-shrink: 0;
   }
-  .ticker-item .sym { color: var(--amber); margin-right: 8px; font-weight: 500; }
-  .ticker-item.up   .val { color: var(--green); }
-  .ticker-item.down .val { color: var(--red); }
-  .ticker-item.event .val { color: var(--amber); }
-  /* Let readers stop the tape: pause while hovered or focused. */
-  .ticker:hover .ticker-track,
-  .ticker:focus-within .ticker-track { animation-play-state: paused; }
+  .ticker-item .sym { color: hsl(var(--h-fg)); margin-right: 8px; font-weight: 500; }
+  .ticker-item.up   .val { color: hsl(var(--h-up)); }
+  .ticker-item.down .val { color: hsl(var(--h-down)); }
+  .ticker-item.event .val { color: hsl(var(--h-amber)); }
+  .ticker-item.up   .sym { color: hsl(var(--h-up)); }
+  .ticker-item.down .sym { color: hsl(var(--h-down)); }
+  /* Readers can stop the tape: hover it, or use the pause button (WCAG 2.2.2).
+     (Not :focus-within — the only focusable part is the button itself, and
+     focus parked on it would make "play" look broken.) */
+  .ticker-viewport:hover .ticker-track,
+  .ticker[data-paused="true"] .ticker-track { animation-play-state: paused; }
   @keyframes ticker-scroll {
     0%   { transform: translate3d(0, 0, 0); }
     100% { transform: translate3d(-50%, 0, 0); }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .ticker-track { animation: none; }
-    .dot { animation: none; }
-    .progress-bar-fill { transition: none; }
+  /* New ticker / activity entries flash in once. */
+  .is-new { animation: gm-new 1.4s ease-out 1; }
+  @keyframes gm-new {
+    0%   { background: hsl(var(--new-c, var(--h-amber)) / .28); }
+    100% { background: transparent; }
   }
+  .ticker-item.up.is-new, .activity-row.correct.is-new { --new-c: var(--h-up); }
+  .ticker-item.down.is-new, .activity-row.incorrect.is-new { --new-c: var(--h-down); }
 
   /* ─── MAIN GRID ──────────────────────────────────────── */
   .main-grid {
     display: grid;
-    grid-template-columns: 240px 1fr 300px;
+    grid-template-columns: 240px minmax(0, 1fr) 300px;
+    gap: 8px;
+    padding: 8px;
     overflow: hidden;
     min-height: 0;
   }
 
   /* ─── SIDE RAILS ─────────────────────────────────────── */
   .side-rail {
-    background: var(--bg-panel);
-    padding: 12px 14px;
-    overflow-y: auto;
-    font-family: var(--sans);
+    display: flex; flex-direction: column; gap: 8px;
+    overflow-y: auto; overflow-x: hidden;
+    min-height: 0;
+    padding: 1px;
+    font-family: var(--mono);
     font-size: 11px;
   }
-  .side-rail.left  { border-right: 1px solid var(--border); }
-  .side-rail.right { border-left:  1px solid var(--border); }
-
+  .side-rail > .hud-panel { flex-shrink: 0; }
   .side-rail::-webkit-scrollbar { width: 6px; }
-  .side-rail::-webkit-scrollbar-track { background: var(--bg-panel); }
-  .side-rail::-webkit-scrollbar-thumb { background: var(--amber-dim); }
+  .side-rail::-webkit-scrollbar-track { background: transparent; }
+  .side-rail::-webkit-scrollbar-thumb { background: hsl(var(--h-border-strong)); }
 
   .rail-label {
-    color: var(--text-label);
-    font-size: 10px;
-    letter-spacing: 1.3px;
+    display: flex; align-items: center;
+    color: hsl(var(--h-fg) / .92);
+    font-size: 11px;
+    letter-spacing: .14em;
     text-transform: uppercase;
-    margin: 14px 0 6px 0;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--border);
     font-weight: 500;
   }
-  .rail-label:first-child { margin-top: 0; }
 
-  .track-block { margin-bottom: 14px; }
+  .track-block { margin-bottom: 8px; }
+  .track-block:last-child { margin-bottom: 0; }
   .track-header {
-    color: var(--amber);
-    font-size: 12px; font-weight: 700;
-    letter-spacing: 1px;
-    margin-bottom: 6px;
+    color: hsl(var(--h-muted));
+    font-size: 12px; font-weight: 500;
+    letter-spacing: .14em;
+    margin-bottom: 4px;
     font-family: var(--mono);
   }
-  .track-header.active::before { content: '▸ '; color: var(--amber); }
+  .track-header.active { color: hsl(var(--h-amber)); }
+  .track-header.active::before { content: '▸ '; color: hsl(var(--h-amber)); }
 
   .tier-row {
     display: flex; align-items: center;
-    gap: 7px; padding: 4px 0;
+    gap: 8px; padding: 2px 0;
     font-size: 11px; font-family: var(--mono);
   }
   .tier-dot {
-    width: 6px; height: 6px; border-radius: 50%;
+    --tier: var(--h-dim);
+    width: 6px; height: 6px; border-radius: 0; transform: rotate(45deg);
     flex-shrink: 0;
-    box-shadow: 0 0 4px currentColor;
+    background: hsl(var(--tier));
+    box-shadow: 0 0 calc(6px * var(--glow-strength)) hsl(var(--tier) / .8);
   }
-  .tier-dot.introductory { background: var(--amber);  color: var(--amber); }
-  .tier-dot.amateur      { background: var(--teal);   color: var(--teal); }
-  .tier-dot.intermediate { background: var(--green);  color: var(--green); }
-  .tier-dot.experienced  { background: var(--blue);   color: var(--blue); }
-  .tier-dot.master       { background: var(--purple); color: var(--purple); }
-  .tier-dot.locked       { background: #2a2a2a; color: transparent; box-shadow: none; }
-  .tier-label { flex: 1; color: var(--text-dim); }
-  .tier-label.active { color: var(--amber); font-weight: 500; }
-  .tier-label.done   { color: var(--green); }
-  .tier-label.locked { color: var(--text-label); }
+  /* Tier ladder: teal-dim → teal → amber → violet → magenta (crimson glow). */
+  .introductory { --tier: var(--h-teal-dim); }
+  .amateur      { --tier: var(--h-up); }
+  .intermediate { --tier: var(--h-amber); }
+  .experienced  { --tier: var(--h-violet); }
+  .master       { --tier: var(--h-magenta); }
+  .tier-dot.master { box-shadow: 0 0 calc(8px * var(--glow-strength)) hsl(var(--h-down) / .85); }
+  .tier-dot.locked { --tier: var(--h-border-strong); box-shadow: none; }
+  .tier-label { flex: 1; color: hsl(var(--h-muted)); }
+  .tier-label.active { color: hsl(var(--h-fg)); font-weight: 500; }
+  .tier-label.done   { color: hsl(var(--h-up)); }
+  .tier-label.locked { color: hsl(var(--h-dim)); }
   .tier-count {
-    color: var(--text-label);
+    color: hsl(var(--h-dim));
     font-variant-numeric: tabular-nums;
-    min-width: 34px; text-align: right;
-    font-size: 10px;
+    min-width: 38px; text-align: right;
+    font-size: 11px;
   }
-  .tier-count.done   { color: var(--green); }
-  .tier-count.active { color: var(--amber); }
+  .tier-count.done   { color: hsl(var(--h-up)); }
+  .tier-count.active { color: hsl(var(--h-amber)); }
   .progress-bar {
-    height: 2px; background: #1a1a1a;
-    margin: 2px 0 4px 13px;
+    height: 3px; background: hsl(var(--h-border));
+    margin: 2px 0 4px 14px;
     overflow: hidden;
   }
   .progress-bar-fill {
-    height: 100%; background: var(--amber);
+    height: 100%; background: hsl(var(--tier, var(--h-amber)));
+    box-shadow: 0 0 calc(8px * var(--glow-strength)) hsl(var(--tier, var(--h-amber)) / .7);
     transition: width 0.4s ease;
   }
 
   .kpi-row {
-    display: flex; justify-content: space-between;
-    padding: 4px 0;
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 3px 0;
     font-family: var(--mono); font-size: 11px;
   }
-  .kpi-label { color: var(--text-label); text-transform: uppercase; letter-spacing: 0.5px; font-size: 10px; }
-  .kpi-value { color: var(--amber); font-variant-numeric: tabular-nums; }
-  .kpi-value.green { color: var(--green); }
+  .kpi-label { color: hsl(var(--h-muted)); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; }
+  .kpi-value { color: hsl(var(--h-fg)); font-variant-numeric: tabular-nums; font-size: 12px; }
+  .kpi-value.green { color: hsl(var(--h-up)); }
+  .kpi-spark { margin-top: 6px; height: 34px; color: hsl(var(--h-up)); }
+  .kpi-spark svg { display: block; width: 100%; height: 34px; overflow: visible; }
+  .kpi-spark .spark-base { stroke: hsl(var(--h-border-strong)); stroke-width: 1; stroke-dasharray: 2 3; }
+  .kpi-spark .spark-line { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .kpi-spark .spark-area { fill: hsl(var(--h-up) / .1); stroke: none; }
+  .kpi-spark .spark-dot  { fill: currentColor; }
+  .kpi-spark-empty { color: hsl(var(--h-dim)); font-size: 11px; line-height: 34px; }
 
   /* ─── RIGHT RAIL — QUESTION CARD ─────────────────────── */
+  #active-question { position: relative; }
   .q-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
+    --panel-accent: var(--tier, var(--h-amber));
+    background:
+      linear-gradient(180deg, hsl(var(--panel-accent) / calc(.05 * var(--glow-strength))) 0%, transparent 40%),
+      hsl(var(--h-panel));
     padding: 10px;
-    margin-bottom: 10px;
     font-family: var(--mono); font-size: 11px;
+    transition: border-color .3s ease;
   }
+  .q-card[data-result="incorrect"] { border-color: hsl(var(--h-down) / .7); }
+  #active-question.is-scanning > .q-card { border-color: hsl(var(--h-amber) / .8); border-style: dashed; }
   .q-tag {
-    display: inline-block;
-    color: var(--text-label);
-    font-size: 9px;
-    letter-spacing: 1.2px;
-    margin-bottom: 6px;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+    color: hsl(var(--h-muted));
+    font-size: 11px;
+    letter-spacing: .1em;
+    margin-bottom: 8px;
     text-transform: uppercase;
   }
   .q-tag .tier-pill {
-    display: inline-block;
-    padding: 1px 6px;
-    border: 1px solid currentColor;
-    margin-right: 6px;
-    border-radius: 2px;
-    font-size: 9px;
+    display: inline-flex; align-items: center;
+    height: 20px; padding: 0 6px;
+    border: 1px solid hsl(var(--tier) / .7);
+    color: hsl(var(--tier));
+    background: hsl(var(--tier) / .08);
+    border-radius: 0;
+    font-size: 11px;
+    letter-spacing: .12em;
   }
-  .q-tag.introductory .tier-pill { color: var(--amber); }
-  .q-tag.amateur      .tier-pill { color: var(--teal); }
-  .q-tag.intermediate .tier-pill { color: var(--green); }
-  .q-tag.experienced  .tier-pill { color: var(--blue); }
-  .q-tag.master       .tier-pill { color: var(--purple); }
+  .q-tag.master .tier-pill { box-shadow: 0 0 calc(10px * var(--glow-strength)) hsl(var(--h-down) / .45); }
 
   .q-prompt {
-    color: var(--amber);
+    color: hsl(var(--h-fg));
     font-size: 12px;
-    line-height: 1.5;
+    line-height: 1.55;
     white-space: pre-wrap;
     word-wrap: break-word;
   }
   .q-hint {
-    color: var(--text-dim);
-    font-size: 10px;
-    line-height: 1.45;
-    margin-top: 8px;
+    color: hsl(var(--h-muted));
+    font-size: 11px;
+    line-height: 1.5;
+    margin-top: 10px;
     padding-top: 8px;
-    border-top: 1px solid var(--border);
-    font-style: italic;
+    border-top: 1px solid hsl(var(--h-border));
   }
   .q-hint code {
     font-family: var(--mono);
-    color: var(--amber);
+    color: hsl(var(--h-amber));
     font-style: normal;
-    background: rgba(232, 160, 32, 0.08);
+    background: hsl(var(--h-amber) / .08);
     padding: 0 4px;
-    border-radius: 2px;
-    font-size: 10px;
+    border-radius: 0;
+    font-size: 11px;
   }
   .q-empty {
-    color: var(--text-dim);
+    color: hsl(var(--h-muted));
     font-size: 12px;
     line-height: 1.5;
   }
+  .q-empty code { color: hsl(var(--h-amber)); }
+  /* Sweep line while a submission is graded (motion: full only). */
+  .gm-sweep {
+    position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none; z-index: 2;
+    background: linear-gradient(90deg, transparent, hsl(var(--h-amber)), transparent);
+    box-shadow: 0 0 calc(12px * var(--glow-strength)) hsl(var(--h-amber) / .8);
+  }
   .start-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .start-btn {
-    font-family: var(--sans);
-    font-size: 12px;
+    font-family: var(--mono);
+    font-size: 11px;
     font-weight: 500;
-    letter-spacing: 0.3px;
-    padding: 8px 12px;
-    background: #141414;
-    color: #f2f2f2;
-    border: 1px solid var(--amber);
-    border-radius: 4px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    height: 30px;
+    padding: 0 12px;
+    background: hsl(var(--h-panel));
+    color: hsl(var(--h-fg));
+    border: 1px solid hsl(var(--h-amber) / .7);
+    border-radius: 0;
     cursor: pointer;
+    transition: background .2s ease, color .2s ease, box-shadow .2s ease;
   }
-  .start-btn:hover { background: rgba(232, 160, 32, 0.16); color: var(--amber); }
-  .start-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .start-btn:hover {
+    background: hsl(var(--h-amber) / .12); color: hsl(var(--h-amber));
+    box-shadow: 0 0 calc(14px * var(--glow-strength)) hsl(var(--h-amber) / .3);
+  }
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
   .boot-error {
     margin: 16px; padding: 14px 16px;
-    border: 1px solid var(--red); color: #f4f4f4;
-    background: #140606; font-family: var(--sans); font-size: 14px; line-height: 1.45;
+    border: 1px solid hsl(var(--h-down)); color: hsl(var(--h-fg));
+    background: hsl(var(--h-down) / .08); font-family: var(--sans); font-size: 14px; line-height: 1.45;
   }
   .engine-banner {
-    display: none; margin: 0 0 8px; padding: 8px 10px;
-    border: 1px solid var(--amber); color: #f2f2f2;
-    background: #1a1204; font-family: var(--sans); font-size: 12px; line-height: 1.4;
+    display: none; padding: 8px 10px;
+    border: 1px solid hsl(var(--h-amber)); color: hsl(var(--h-fg));
+    background: hsl(var(--h-amber) / .08); font-family: var(--sans); font-size: 12px; line-height: 1.4;
+    flex-shrink: 0;
   }
   .engine-banner.show { display: block; }
-  h1.brand { font-size: 11px; font-weight: 500; letter-spacing: 1.2px; margin: 0; }
+  h1.brand { font-size: 11px; font-weight: 500; margin: 0; }
 
   .schema-row {
-    font-family: var(--mono); font-size: 10px;
-    padding: 3px 0; color: var(--text-dim);
+    font-family: var(--mono); font-size: 11px;
+    padding: 2px 0; color: hsl(var(--h-muted));
   }
-  .schema-row .tbl { color: var(--amber); font-weight: 500; }
+  .schema-row .tbl { color: hsl(var(--h-amber)); font-weight: 500; }
 
   .activity-row {
     display: flex; gap: 8px;
-    padding: 3px 0;
-    font-family: var(--mono); font-size: 10px;
-    color: var(--text-dim);
+    padding: 3px 4px; margin: 0 -4px;
+    font-family: var(--mono); font-size: 11px;
+    color: hsl(var(--h-muted));
   }
-  .activity-row .ts { color: var(--text-label); font-variant-numeric: tabular-nums; min-width: 38px; }
+  .activity-row .ts { color: hsl(var(--h-dim)); font-variant-numeric: tabular-nums; min-width: 40px; }
   .activity-row .ico { width: 10px; text-align: center; flex-shrink: 0; }
-  .activity-row.correct   .ico { color: var(--green); }
-  .activity-row.incorrect .ico { color: var(--red); }
-  .activity-row.unlock    .ico { color: var(--amber); }
-  .activity-row.enter     .ico { color: var(--text-dim); }
-  .activity-row .msg { color: var(--text-dim); }
-  .activity-empty { color: var(--text-label); font-size: 10px; padding: 4px 0; font-style: italic; }
+  .activity-row.correct   .ico { color: hsl(var(--h-up)); }
+  .activity-row.incorrect .ico { color: hsl(var(--h-down)); }
+  .activity-row.unlock    .ico { color: hsl(var(--h-amber)); }
+  .activity-row.enter     .ico { color: hsl(var(--h-muted)); }
+  .activity-row .msg { color: hsl(var(--h-muted)); overflow-wrap: anywhere; }
+  .activity-empty { color: hsl(var(--h-dim)); font-size: 11px; padding: 2px 0; }
 
   /* ─── RIGHT RAIL — TAB TOGGLE (v3.8a) ─────────────── */
   .rail-tabs {
     display: flex; gap: 0;
-    border-bottom: 1px solid var(--border);
-    margin: 6px 0 8px;
+    flex-shrink: 0;
+    border: 1px solid hsl(var(--h-border-strong));
+    background: hsl(var(--h-panel));
   }
   .rail-tab {
-    padding: 5px 10px;
+    flex: 1;
+    height: 28px;
+    padding: 0 10px;
     font-family: var(--mono);
-    font-size: 9px;
-    color: var(--text-dim);
-    letter-spacing: 1.2px;
+    font-size: 11px;
+    color: hsl(var(--h-muted));
+    letter-spacing: .14em;
     text-transform: uppercase;
     cursor: pointer;
     border: none;
-    border-bottom: 1px solid transparent;
+    border-bottom: 2px solid transparent;
     background: transparent;
     outline: none;
     transition: color 120ms, background 120ms, border-color 120ms;
     -webkit-tap-highlight-color: transparent;
   }
-  .rail-tab:hover { color: var(--amber); }
-  .rail-tab:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; color: var(--amber); }
+  .rail-tab + .rail-tab { border-left: 1px solid hsl(var(--h-border)); }
+  .rail-tab:hover { color: hsl(var(--h-fg)); }
+  .rail-tab:focus-visible { outline: 2px solid hsl(var(--h-amber)); outline-offset: -2px; color: hsl(var(--h-fg)); }
   .rail-tab.active {
-    color: var(--amber);
-    border-bottom-color: var(--amber);
-    background: rgba(232, 160, 32, 0.07);
+    color: hsl(var(--h-amber));
+    border-bottom-color: hsl(var(--h-amber));
+    background: hsl(var(--h-amber) / .07);
   }
 
   /* ─── CHEATSHEET PANEL (v3.8a) ─────────────────────── */
-  #cheatsheet-panel { display: none; margin-bottom: 10px; }
+  #cheatsheet-panel { display: none; padding: 10px; flex-shrink: 0; }
   #cheatsheet-panel.active { display: block; }
   #active-question.hidden { display: none; }
 
   .cs-section { margin-bottom: 14px; }
   .cs-h {
     font-size: 12px; font-weight: 500;
-    color: var(--amber);
+    color: hsl(var(--h-amber));
     text-transform: uppercase;
-    letter-spacing: 0.6px;
+    letter-spacing: .12em;
     margin: 0 0 6px;
   }
   .cs-prose {
-    color: var(--amber);
+    color: hsl(var(--h-fg));
     font-family: var(--mono);
     font-size: 11px;
-    line-height: 1.5;
+    line-height: 1.55;
     margin: 0 0 8px;
     white-space: pre-wrap;
     word-wrap: break-word;
   }
-  .cs-prose.cs-dim { color: var(--text-dim); }
+  .cs-prose.cs-dim { color: hsl(var(--h-muted)); }
   .cs-code {
-    background: var(--bg);
+    background: hsl(var(--h-bg));
     padding: 8px 10px;
     margin: 0 0 8px;
-    border-left: 1px solid var(--amber-dim);
+    border-left: 2px solid hsl(var(--h-amber) / .6);
     font-family: var(--mono);
     font-size: 11px;
     line-height: 1.5;
-    color: var(--amber);
+    color: hsl(var(--h-fg));
     white-space: pre-wrap;
     word-wrap: break-word;
     overflow-x: auto;
   }
   .cs-code code { background: none; padding: 0; font-family: inherit; font-size: inherit; }
-  .cs-amber  { color: var(--amber); }
-  .cs-teal   { color: var(--teal); }
-  .cs-green  { color: var(--green); }
-  .cs-blue   { color: var(--blue); }
-  .cs-purple { color: var(--purple); }
-  .cs-red    { color: var(--red); }
-  .cs-dim    { color: var(--text-dim); }
-  .cs-bold   { color: #ffffff; font-weight: 500; }
+  .cs-amber  { color: hsl(var(--h-amber)); }
+  .cs-teal   { color: hsl(var(--h-up)); }
+  .cs-green  { color: hsl(var(--h-hit)); }
+  .cs-blue   { color: hsl(var(--h-blue)); }
+  .cs-purple { color: hsl(var(--h-violet)); }
+  .cs-red    { color: hsl(var(--h-down)); }
+  .cs-dim    { color: hsl(var(--h-muted)); }
+  .cs-bold   { color: hsl(var(--h-fg)); font-weight: 500; }
   .cs-qid    {
-    color: var(--blue);
+    color: hsl(var(--h-blue));
     text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;
   }
-  .cs-qid:hover { background: rgba(75, 142, 245, 0.08); }
+  .cs-qid:hover { background: hsl(var(--h-blue) / .1); }
   .cs-empty {
-    color: var(--text-label);
+    color: hsl(var(--h-dim));
     font-family: var(--mono);
-    font-size: 10px;
-    font-style: italic;
-    padding: 4px 0;
+    font-size: 11px;
+    padding: 2px 0;
   }
 
   /* ─── TERMINAL ───────────────────────────────────────── */
   .terminal-container {
-    padding: 10px 14px;
+    padding: 10px 12px;
     overflow: hidden;
-    background: var(--bg);
     min-height: 0;
   }
+  .terminal-container.hud-panel { background: hsl(var(--h-panel)); }
   #terminal { height: 100%; width: 100%; }
   .xterm-viewport::-webkit-scrollbar { width: 8px; }
-  .xterm-viewport::-webkit-scrollbar-track { background: var(--bg); }
-  .xterm-viewport::-webkit-scrollbar-thumb { background: var(--amber-dim); border-radius: 0; }
+  .xterm-viewport::-webkit-scrollbar-track { background: transparent; }
+  .xterm-viewport::-webkit-scrollbar-thumb { background: hsl(var(--h-border-strong)); border-radius: 0; }
+  .xterm .xterm-rows .xterm-cursor-block {
+    box-shadow: 0 0 calc(10px * var(--glow-strength)) hsl(var(--h-amber) / .75);
+  }
+  /* Boot log overlay: decorative, never takes pointer or keyboard input. */
+  .boot-overlay {
+    position: absolute; inset: 0; z-index: 5;
+    background: hsl(var(--h-panel));
+    padding: 18px 20px;
+    pointer-events: none;
+  }
+  .boot-overlay[hidden] { display: none; }
+  .boot-log {
+    font-family: var(--mono); font-size: 12px; line-height: 1.8;
+    color: hsl(var(--h-muted)); white-space: pre; margin: 0;
+  }
+  .boot-log .ok   { color: hsl(var(--h-up)); }
+  .boot-log .wait { color: hsl(var(--h-amber)); }
+  .boot-log .bad  { color: hsl(var(--h-down)); }
+  .boot-log .hd   { color: hsl(var(--h-fg)); letter-spacing: .14em; }
 
   /* ─── ACTION BAR (Run / Submit / Hint buttons) ─────────────── */
   .action-bar {
     display: flex; align-items: center;
     gap: 8px;
     padding: 0 12px;
-    background: var(--bg-panel);
-    border-top: 1px solid var(--border);
+    background: hsl(var(--h-panel) / .92);
+    border-top: 1px solid hsl(var(--h-border-strong));
     font-family: var(--mono);
     font-size: 11px;
     overflow: hidden;
   }
+  #track-tools { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  #track-tools[hidden] { display: none; }
+  .action-bar > .start-row { margin-top: 0; }
   .action-btn {
     display: inline-flex; align-items: center; gap: 6px;
-    background: transparent;
-    color: var(--text-dim);
-    border: 1px solid var(--border-hi);
-    padding: 5px 12px;
+    height: 30px;
+    background: hsl(var(--h-panel));
+    color: hsl(var(--h-muted));
+    border: 1px solid hsl(var(--h-border-strong));
+    padding: 0 12px;
     font-family: var(--mono);
     font-size: 11px;
-    letter-spacing: 0.8px;
+    letter-spacing: .12em;
     text-transform: uppercase;
     cursor: pointer;
-    border-radius: 2px;
-    transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+    border-radius: 0;
+    transition: border-color 120ms ease, color 120ms ease, background 120ms ease, box-shadow 120ms ease;
     outline: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    position: relative;
+    --btn: var(--h-up);
   }
   .action-btn:hover:not(:disabled) {
-    border-color: var(--amber-dim);
-    color: var(--amber);
+    border-color: hsl(var(--btn) / .8);
+    color: hsl(var(--btn));
+    box-shadow: 0 0 calc(14px * var(--glow-strength)) hsl(var(--btn) / .25);
   }
-  .action-btn:active:not(:disabled) {
-    background: rgba(232, 160, 32, 0.12);
-  }
+  .action-btn:active:not(:disabled) { background: hsl(var(--btn) / .12); }
   /* `outline: none` above hides the default ring; restore one for keyboard users. */
-  .action-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-  .action-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
+  .action-btn:focus-visible { outline: 2px solid hsl(var(--h-amber)); outline-offset: 2px; }
+  .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .action-btn.run    { --btn: var(--h-amber); border-color: hsl(var(--h-amber) / .5); color: hsl(var(--h-amber)); }
+  .action-btn.submit { --btn: var(--h-up);    border-color: hsl(var(--h-up) / .55);   color: hsl(var(--h-up)); }
+  .action-btn.ref    { --btn: var(--h-violet); border-color: hsl(var(--h-violet) / .5); color: hsl(var(--h-violet)); }
+  .action-btn.ref.active { border-color: hsl(var(--h-violet)); background: hsl(var(--h-violet) / .12); }
+  .action-btn.submit.is-busy {
+    color: hsl(var(--h-amber)); border-color: hsl(var(--h-amber) / .8);
+    background: hsl(var(--h-amber) / .08); cursor: progress;
   }
-  .action-btn.run {
-    border-color: rgba(232, 160, 32, 0.5);
-    color: var(--amber);
+  .action-btn.is-busy::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+    background: linear-gradient(90deg, transparent, hsl(var(--h-amber)), transparent);
+    background-size: 200% 100%;
+    animation: gm-busy 1s linear infinite;
   }
-  .action-btn.run:hover:not(:disabled) {
-    border-color: var(--amber);
-    background: rgba(232, 160, 32, 0.08);
-  }
-  .action-btn.submit {
-    border-color: rgba(58, 184, 110, 0.5);
-    color: var(--green);
-  }
-  .action-btn.submit:hover:not(:disabled) {
-    border-color: var(--green);
-    background: rgba(58, 184, 110, 0.08);
-  }
-  .action-btn.ref {
-    border-color: rgba(60, 184, 192, 0.5);
-    color: var(--teal);
-  }
-  .action-btn.ref:hover:not(:disabled) {
-    border-color: var(--teal);
-    background: rgba(60, 184, 192, 0.08);
-  }
-  .action-btn.ref.active {
-    border-color: var(--teal);
-    background: rgba(60, 184, 192, 0.12);
-  }
+  @keyframes gm-busy { from { background-position: 100% 0; } to { background-position: -100% 0; } }
   .action-btn .kbd {
-    color: var(--text-label);
-    font-size: 9px;
+    color: hsl(var(--h-dim));
+    font-size: 11px;
     margin-left: 4px;
     letter-spacing: 0.4px;
     text-transform: none;
   }
+  .streak-chip {
+    color: hsl(var(--h-up)); border-color: hsl(var(--h-up) / .5);
+    background: hsl(var(--h-up) / .08);
+  }
+  .streak-chip[hidden] { display: none; }
   .action-status {
     flex: 1;
-    color: var(--text-label);
-    font-size: 10px;
-    letter-spacing: 0.3px;
+    color: hsl(var(--h-dim));
+    font-size: 11px;
+    letter-spacing: .08em;
     text-align: right;
     padding-left: 8px;
     white-space: nowrap;
@@ -559,46 +776,163 @@
 
   /* ─── FOOTER ─────────────────────────────────────────── */
   .footer-bar {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 0 16px; background: var(--bg-panel);
-    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 0 16px; background: hsl(var(--h-bg) / .9);
+    border-top: 1px solid hsl(var(--h-border));
     font-family: var(--sans);
-    font-size: 10px; color: var(--text-label);
-    letter-spacing: 0.5px; text-transform: uppercase;
+    font-size: 11px; color: hsl(var(--h-dim));
+    letter-spacing: .04em; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden;
   }
-  .footer-bar .key { color: var(--text-label); }
-  .footer-bar .key b { color: var(--amber); font-weight: 500; }
+  .footer-bar > span { flex-shrink: 0; }
+  .footer-bar > .key { flex-shrink: 1; min-width: 0; }
+  .footer-bar .key { color: hsl(var(--h-dim)); overflow: hidden; text-overflow: ellipsis; }
+  .footer-bar .key b { color: hsl(var(--h-amber)); font-weight: 500; }
+
+  /* ─── RANK-UP BANNER ─────────────────────────────────── */
+  .rankup-banner {
+    position: fixed; left: 0; right: 0; top: 76px; z-index: 60;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    height: 46px;
+    pointer-events: none;
+    font-family: var(--mono); font-size: 16px; font-weight: 500; letter-spacing: .3em;
+    text-transform: uppercase;
+    color: hsl(var(--tier, var(--h-amber)));
+    background: linear-gradient(90deg, transparent, hsl(var(--h-panel) / .96) 15%, hsl(var(--h-panel) / .96) 85%, transparent);
+    border-top: 1px solid hsl(var(--tier, var(--h-amber)) / .6);
+    border-bottom: 1px solid hsl(var(--tier, var(--h-amber)) / .6);
+    text-shadow: 0 0 calc(14px * var(--glow-strength)) hsl(var(--tier, var(--h-amber)) / .7);
+  }
+  .rankup-banner[hidden] { display: none; }
+  .rankup-banner .rk-pre { color: hsl(var(--h-muted)); text-shadow: none; }
+
+  /* ─── SETTINGS DIALOG ────────────────────────────────── */
+  .hud-modal { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .hud-modal[hidden] { display: none; }
+  .hud-backdrop { position: absolute; inset: 0; background: hsl(var(--h-bg) / .78); }
+  .hud-dialog {
+    position: relative; z-index: 1;
+    width: min(520px, 100%); max-height: calc(100vh - 32px);
+    display: flex; flex-direction: column;
+    box-shadow: 0 24px 60px -24px hsl(var(--h-up) / calc(.35 * var(--glow-strength))), 0 12px 40px -12px hsl(0 0% 0% / .5);
+  }
+  .hud-dialog:focus { outline: none; }
+  .hud-dialog .hud-panel__head { min-height: 40px; }
+  .hud-dialog h2 { margin: 0; }
+  .settings-body { overflow-y: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .set-group { border: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .set-group legend { margin-bottom: 6px; }
+  .set-row { display: flex; align-items: center; gap: 10px; }
+  .set-row input[type="range"] { flex: 1; }
+  .set-row output { min-width: 48px; text-align: right; color: hsl(var(--h-fg)); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .set-note { color: hsl(var(--h-muted)); font-family: var(--sans); font-size: 12px; line-height: 1.45; }
+  .seg { display: flex; flex-wrap: wrap; }
+  .seg-opt { position: relative; }
+  .seg-opt input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .seg-opt span {
+    display: inline-flex; align-items: center; height: 28px; padding: 0 12px;
+    border: 1px solid hsl(var(--h-border-strong)); margin-right: -1px;
+    font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--h-muted));
+    background: hsl(var(--h-bg) / .5);
+  }
+  .seg-opt input:checked + span {
+    color: hsl(var(--h-bg)); background: hsl(var(--h-up)); border-color: hsl(var(--h-up));
+    position: relative; z-index: 1;
+  }
+  .seg-opt input:focus-visible + span { outline: 2px solid hsl(var(--h-amber)); outline-offset: 2px; position: relative; z-index: 2; }
+  .set-check { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 12px; color: hsl(var(--h-fg)); letter-spacing: .06em; }
+  .set-check input { width: 16px; height: 16px; accent-color: hsl(var(--h-up)); }
+  .hud-range { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; cursor: pointer; --pct: 50%; }
+  .hud-range::-webkit-slider-runnable-track {
+    height: 4px;
+    background: linear-gradient(90deg, hsl(var(--h-up)) 0 var(--pct), hsl(var(--h-border-strong)) var(--pct) 100%);
+  }
+  .hud-range::-moz-range-track { height: 4px; background: hsl(var(--h-border-strong)); }
+  .hud-range::-moz-range-progress { height: 4px; background: hsl(var(--h-up)); }
+  .hud-range::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; margin-top: -5px;
+    background: hsl(var(--h-bg)); border: 2px solid hsl(var(--h-up)); transform: rotate(45deg);
+  }
+  .hud-range::-moz-range-thumb {
+    width: 12px; height: 12px; border-radius: 0;
+    background: hsl(var(--h-bg)); border: 2px solid hsl(var(--h-up)); transform: rotate(45deg);
+  }
+  .kbd-list { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 12px; }
+  .kbd-list dt { color: hsl(var(--h-amber)); white-space: nowrap; }
+  .kbd-list dd { color: hsl(var(--h-muted)); font-family: var(--sans); }
+
+  /* ─── MOTION LEVELS ──────────────────────────────────── */
+  /* reduced: no scrolling tape, no ambient loops, no large movement. */
+  html[data-motion="reduced"] .ticker-track,
+  html[data-motion="off"] .ticker-track { animation: none; transform: none; }
+  html[data-motion="reduced"] .ticker-toggle,
+  html[data-motion="off"] .ticker-toggle { display: none; }
+  html[data-motion="reduced"] .dot::after,
+  html[data-motion="off"] .dot::after { animation: none; display: none; }
+  html[data-motion="reduced"] .action-btn.is-busy::after { animation: none; }
+  html[data-motion="reduced"] .progress-bar-fill { transition: none; }
+  /* off: nothing animates or transitions. */
+  html[data-motion="off"] *,
+  html[data-motion="off"] *::before,
+  html[data-motion="off"] *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  /* If the script never sets data-motion, honour the OS setting. */
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-motion]) .ticker-track { animation: none; }
+    html:not([data-motion]) .dot::after { animation: none; display: none; }
+    html:not([data-motion]) .progress-bar-fill { transition: none; }
+  }
 
   /* ─── MOBILE ─────────────────────────────────────────── */
   @media (max-width: 900px) {
-    .main-grid { grid-template-columns: 1fr; }
+    .main-grid { grid-template-columns: minmax(0, 1fr); padding: 6px; }
     .side-rail { display: none; }
-    .indicators { gap: 10px; font-size: 10px; }
-    .status-bar { padding: 0 10px; }
-    .brand { font-size: 10px; }
+    .indicators { gap: 12px; font-size: 11px; }
+    .status-bar { padding: 0 8px 0 10px; }
     .nav-pills { display: none; }
     .footer-bar .key { display: none; }
+    .rankup-banner { font-size: 13px; letter-spacing: .2em; }
   }
   @media (max-width: 720px) {
     .stat-label:not(.short) { display: none; }
     .stat-label.short { display: inline; }
-    .indicators { gap: 14px; }
+    .indicators { gap: 10px; }
     .action-btn .kbd { display: none; }
     .action-status { display: none; }
+    .streak-chip { display: none; }
+    .settings-btn .btn-text { display: none; }
+    .settings-btn { width: 28px; padding: 0; }
+    .ghost-mark { display: none; }
   }
   @media (max-width: 600px) {
-    .brand { font-size: 9px; letter-spacing: 0.8px; }
+    .brand { letter-spacing: .08em; }
     .brand-sep { margin: 0 2px; }
-    .indicators { gap: 10px; }
+    .indicators { gap: 8px; }
     .stat { gap: 3px; }
-    .footer-bar { padding: 0 8px; font-size: 9px; }
-    .action-bar { padding: 0 8px; gap: 6px; }
-    .action-btn { padding: 5px 10px; font-size: 10px; }
+    .footer-bar { padding: 0 8px; }
+    .action-bar { padding: 0 6px; gap: 6px; }
+    .action-btn { padding: 0 8px; letter-spacing: .06em; }
+    .start-btn {
+      flex: 1 1 auto; padding: 0 6px; white-space: nowrap;
+      font-family: var(--sans); text-transform: none; letter-spacing: .02em;
+    }
+    .action-bar > .start-row { flex: 1; gap: 6px; flex-wrap: nowrap; }
+  }
+  @media (max-width: 430px) {
+    .brand-sub { display: none; }
+    .stat-hide-xs { display: none; }
+    .ghost-mark { display: none; }
   }
   @media (min-width: 901px) and (max-width: 1200px) {
-    .main-grid { grid-template-columns: 210px 1fr 260px; }
-    .nav-pill { padding: 3px 7px; font-size: 9px; letter-spacing: 0.6px; }
+    .main-grid { grid-template-columns: 210px minmax(0, 1fr) 260px; }
+    .nav-pill { padding: 0 6px; letter-spacing: .06em; }
     .nav-pills { margin-left: 10px; gap: 4px; }
+    .settings-btn .btn-text { display: none; }
+    .settings-btn { width: 28px; padding: 0; }
   }
 </style>
 </head>
@@ -607,21 +941,29 @@
   <!-- HEADER -->
   <header class="status-bar">
     <div class="header-left">
-      <h1 class="brand">GHOST<span class="brand-sep">//</span>TRAINING TERMINAL</h1>
+      <span class="ghost-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h1 class="brand" id="brand">GHOST<span class="brand-sep">//</span><span class="brand-sub">TRAINING </span>TERMINAL</h1>
       <nav class="nav-pills" id="nav-pills" aria-label="Ghost Strategies sites"></nav>
     </div>
     <div class="indicators">
-      <div class="stat"><span class="stat-label">TRACK</span><span class="stat-label short">TRK</span><span class="stat-value" id="hdr-track">—</span></div>
+      <div class="stat stat-hide-xs"><span class="stat-label">TRACK</span><span class="stat-label short">TRK</span><span class="stat-value" id="hdr-track">—</span></div>
       <div class="stat"><span class="stat-label">RANK</span><span class="stat-label short">RNK</span><span class="stat-value" id="hdr-rank">—</span></div>
-      <div class="stat"><span class="stat-label">PROGRESS</span><span class="stat-label short">PRG</span><span class="stat-value" id="hdr-progress">—</span></div>
+      <div class="stat stat-hide-xs"><span class="stat-label">PROGRESS</span><span class="stat-label short">PRG</span><span class="stat-value" id="hdr-progress">—</span></div>
       <div class="stat"><span class="dot loading" id="hdr-dot"></span><span class="stat-value amber" id="hdr-status">LOADING</span></div>
+      <button type="button" class="hud-btn settings-btn" id="btn-settings" aria-haspopup="dialog" aria-controls="settings-modal" title="Settings (Ctrl+,)">
+        <span aria-hidden="true">⚙</span><span class="btn-text">Settings</span><span class="sr-only">Open settings</span>
+      </button>
     </div>
   </header>
 
   <!-- TICKER -->
-  <!-- Decorative duplicate of the rail data; hidden from screen readers. -->
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track" id="ticker-track"></div>
+  <!-- The scrolling copy is a decorative duplicate of the rail data, hidden
+       from screen readers. The pause button stays reachable (WCAG 2.2.2). -->
+  <div class="ticker" id="ticker">
+    <button type="button" class="ticker-toggle" id="ticker-toggle" aria-pressed="false" aria-label="Pause ticker" title="Pause ticker">❚❚</button>
+    <div class="ticker-viewport" aria-hidden="true">
+      <div class="ticker-track" id="ticker-track"></div>
+    </div>
   </div>
 
   <!-- MAIN GRID: LEFT RAIL | TERMINAL | RIGHT RAIL -->
@@ -629,21 +971,29 @@
 
     <!-- LEFT RAIL -->
     <aside class="side-rail left" id="left-rail" aria-label="Progress">
-      <div class="rail-label">Watchlist</div>
-      <div id="tracks-container"></div>
+      <section class="hud-panel" data-accent="teal" aria-labelledby="lbl-watchlist">
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-watchlist"><span class="hud-diamond" aria-hidden="true"></span>Watchlist</h2></div>
+        <div class="hud-panel__body"><div id="tracks-container"></div></div>
+      </section>
 
-      <div class="rail-label">Session KPIs</div>
-      <div class="kpi-row"><span class="kpi-label">Total</span><span class="kpi-value" id="kpi-total">0/0</span></div>
-      <div class="kpi-row"><span class="kpi-label">Attempts</span><span class="kpi-value" id="kpi-attempts">0</span></div>
-      <div class="kpi-row"><span class="kpi-label">Accuracy</span><span class="kpi-value" id="kpi-accuracy">—</span></div>
-      <div class="kpi-row"><span class="kpi-label">Streak</span><span class="kpi-value green" id="kpi-streak">0</span></div>
-      <div class="kpi-row"><span class="kpi-label">This session</span><span class="kpi-value" id="kpi-session">00:00</span></div>
+      <section class="hud-panel kpi-panel" data-accent="amber" aria-labelledby="lbl-kpis">
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-kpis"><span class="hud-diamond" aria-hidden="true"></span>Session KPIs</h2></div>
+        <div class="hud-panel__body">
+          <div class="kpi-row"><span class="kpi-label">Total</span><span class="kpi-value" id="kpi-total">0/0</span></div>
+          <div class="kpi-row"><span class="kpi-label">Attempts</span><span class="kpi-value" id="kpi-attempts">0</span></div>
+          <div class="kpi-row"><span class="kpi-label">Accuracy</span><span class="kpi-value" id="kpi-accuracy">—</span></div>
+          <div class="kpi-row"><span class="kpi-label">Streak</span><span class="kpi-value green" id="kpi-streak">0</span></div>
+          <div class="kpi-row"><span class="kpi-label">This session</span><span class="kpi-value" id="kpi-session">00:00</span></div>
+          <div class="kpi-spark" id="kpi-spark" aria-hidden="true"></div>
+        </div>
+      </section>
     </aside>
 
     <!-- TERMINAL -->
-    <main class="terminal-container">
+    <main class="terminal-container hud-panel" id="terminal-panel" data-accent="amber">
       <div id="boot-error" class="boot-error" hidden role="alert"></div>
       <div id="terminal"></div>
+      <div id="boot-overlay" class="boot-overlay" hidden aria-hidden="true"><pre class="boot-log" id="boot-log"></pre></div>
     </main>
 
     <!-- RIGHT RAIL -->
@@ -656,7 +1006,7 @@
                 role="tab" aria-selected="false" aria-controls="cheatsheet-panel">CHEATSHEET</button>
       </div>
       <div id="active-question" role="tabpanel" aria-labelledby="tab-question">
-        <div class="q-card">
+        <div class="q-card hud-panel">
           <div class="q-empty">Pick a track to start.</div>
           <div class="start-row">
             <button type="button" class="start-btn" data-track="sql">Start SQL</button>
@@ -666,26 +1016,30 @@
           </div>
         </div>
       </div>
-      <div id="cheatsheet-panel" role="tabpanel" aria-labelledby="tab-cheatsheet">
+      <div id="cheatsheet-panel" class="hud-panel" data-accent="violet" role="tabpanel" aria-labelledby="tab-cheatsheet">
         <div class="cs-empty">Start a track to load its cheatsheet.</div>
       </div>
 
-      <div class="rail-label">SQL Schema</div>
-      <div id="schema-panel">
-        <div class="schema-row"><span class="tbl">customers</span></div>
-        <div class="schema-row">id, name, phone</div>
-        <div class="schema-row"><span class="tbl">mechanics</span></div>
-        <div class="schema-row">id, name, specialty</div>
-        <div class="schema-row"><span class="tbl">vehicles</span></div>
-        <div class="schema-row">id, customer_id, make, model, year</div>
-        <div class="schema-row"><span class="tbl">work_orders</span></div>
-        <div class="schema-row">id, vehicle_id, mechanic_id, status, total_cost</div>
-      </div>
+      <section class="hud-panel" data-accent="amber" aria-labelledby="lbl-schema">
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-schema"><span class="hud-diamond" aria-hidden="true"></span>SQL Schema</h2></div>
+        <div class="hud-panel__body" id="schema-panel">
+          <div class="schema-row"><span class="tbl">customers</span></div>
+          <div class="schema-row">id, name, phone</div>
+          <div class="schema-row"><span class="tbl">mechanics</span></div>
+          <div class="schema-row">id, name, specialty</div>
+          <div class="schema-row"><span class="tbl">vehicles</span></div>
+          <div class="schema-row">id, customer_id, make, model, year</div>
+          <div class="schema-row"><span class="tbl">work_orders</span></div>
+          <div class="schema-row">id, vehicle_id, mechanic_id, status, total_cost</div>
+        </div>
+      </section>
 
-      <div class="rail-label">Activity</div>
-      <div id="activity-panel">
-        <div class="activity-empty">No activity yet.</div>
-      </div>
+      <section class="hud-panel" aria-labelledby="lbl-activity">
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-activity"><span class="hud-diamond" aria-hidden="true"></span>Activity</h2></div>
+        <div class="hud-panel__body" id="activity-panel">
+          <div class="activity-empty">No activity yet.</div>
+        </div>
+      </section>
     </aside>
 
   </div>
@@ -712,6 +1066,7 @@
       📖 REF
     </button>
     <span class="action-status" id="action-status">Pick a track to begin.</span>
+    <span class="hud-chip streak-chip" id="streak-chip" hidden>Streak <b id="streak-n">0</b></span>
     </div>
   </div>
 
@@ -725,11 +1080,162 @@
     <span>v4.0.6</span>
   </div>
 
+  <!-- RANK-UP BANNER (decorative; the result is announced via #sr-live) -->
+  <div class="rankup-banner" id="rankup-banner" hidden aria-hidden="true">
+    <span class="rk-pre">Rank up →</span><span id="rankup-text"></span>
+  </div>
+
+  <!-- SETTINGS DIALOG -->
+  <div class="hud-modal" id="settings-modal" hidden>
+    <div class="hud-backdrop" id="settings-backdrop"></div>
+    <div class="hud-dialog hud-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1">
+      <div class="hud-panel__head">
+        <h2 class="hud-title" id="settings-title">Settings</h2>
+        <button type="button" class="hud-btn hud-btn--icon" id="settings-close" aria-label="Close settings">✕</button>
+      </div>
+      <div class="settings-body">
+        <fieldset class="set-group">
+          <legend class="hud-label">Motion</legend>
+          <div class="seg" role="presentation">
+            <label class="seg-opt"><input type="radio" name="set-motion" value="auto"><span>Auto</span></label>
+            <label class="seg-opt"><input type="radio" name="set-motion" value="full"><span>Full</span></label>
+            <label class="seg-opt"><input type="radio" name="set-motion" value="reduced"><span>Reduced</span></label>
+            <label class="seg-opt"><input type="radio" name="set-motion" value="off"><span>Off</span></label>
+          </div>
+          <p class="set-note" id="motion-note">Auto follows your system's reduced-motion setting.</p>
+        </fieldset>
+        <fieldset class="set-group">
+          <legend class="hud-label">Theme</legend>
+          <div class="seg" role="presentation">
+            <label class="seg-opt"><input type="radio" name="set-theme" value="ghost"><span>Ghost (dark)</span></label>
+            <label class="seg-opt"><input type="radio" name="set-theme" value="paper"><span>Paper (light)</span></label>
+          </div>
+        </fieldset>
+        <div class="set-group">
+          <label class="hud-label" for="set-glow">Glow strength</label>
+          <div class="set-row"><input type="range" class="hud-range" id="set-glow" min="0" max="100" step="5"><output id="set-glow-out" for="set-glow">100%</output></div>
+        </div>
+        <div class="set-group">
+          <label class="hud-label" for="set-font">Terminal font size</label>
+          <div class="set-row"><input type="range" class="hud-range" id="set-font" min="12" max="18" step="1"><output id="set-font-out" for="set-font">13px</output></div>
+        </div>
+        <div class="set-group">
+          <label class="set-check"><input type="checkbox" id="set-sr" aria-describedby="sr-note"> Screen-reader mode</label>
+          <p class="set-note" id="sr-note">Exposes terminal output to screen readers. Leave it off if you type with an IME or dictation: in this mode the terminal can drop that input.</p>
+        </div>
+        <div class="set-group">
+          <h3 class="hud-label">Keyboard shortcuts</h3>
+          <dl class="kbd-list">
+            <dt>Ctrl+Enter</dt><dd>Run your code (preview)</dd>
+            <dt>Ctrl+Shift+Enter</dt><dd>Submit your answer for grading</dd>
+            <dt>Enter</dt><dd>In a track: newline, or run a one-line command (hint, exit)</dd>
+            <dt>Tab</dt><dd>Indent in a track; complete a command at GHOST&gt;</dd>
+            <dt>Shift+Tab, Esc then Tab</dt><dd>Move focus out of the terminal</dd>
+            <dt>↑ / ↓</dt><dd>Command history</dd>
+            <dt>Ctrl+C</dt><dd>Abort a run; copy when text is selected</dd>
+            <dt>Ctrl+A / Ctrl+E</dt><dd>Start / end of line</dd>
+            <dt>Ctrl+K / Ctrl+U</dt><dd>Delete to end / start of line</dd>
+            <dt>Ctrl+,</dt><dd>Open these settings (or type <code>settings</code>)</dd>
+            <dt>Esc</dt><dd>Close this dialog</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="vendor/xterm/xterm.js"></script>
   <script src="vendor/xterm/addon-fit.js"></script>
   <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <script>
+  /* ============================================================
+     SETTINGS (v4.1) — read first so <html data-motion / data-theme>
+     and the glow level are set before the rest of the script runs.
+     Each value lives under its own localStorage key:
+       ghost.motion   auto | full | reduced | off  (auto follows the OS)
+       ghost.glow     0..100 (percent)
+       ghost.theme    ghost | paper
+       ghost.termFont 12..18 (px)
+       ghost.sr       1 | 0  (xterm screenReaderMode; default off)
+     ============================================================ */
+  const GhostSettings = (() => {
+    const KEYS = { motion: 'ghost.motion', glow: 'ghost.glow', theme: 'ghost.theme', termFont: 'ghost.termFont', sr: 'ghost.sr' };
+    const DEFAULTS = { motion: 'auto', glow: 100, theme: 'ghost', termFont: 13, sr: false };
+    const num = (v, lo, hi) => {
+      if (v === null || v === undefined || v === '') return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : null;
+    };
+    const VALID = {
+      motion:   (v) => (['auto', 'full', 'reduced', 'off'].includes(v) ? v : null),
+      glow:     (v) => num(v, 0, 100),
+      theme:    (v) => ((v === 'ghost' || v === 'paper') ? v : null),
+      termFont: (v) => num(v, 12, 18),
+      sr:       (v) => ((v === '1' || v === true) ? true : ((v === '0' || v === false) ? false : null)),
+    };
+    const values = {};
+    Object.keys(KEYS).forEach((k) => {
+      let raw = null;
+      try { raw = localStorage.getItem(KEYS[k]); } catch (_) {}
+      const v = VALID[k](raw);
+      values[k] = (v === null) ? DEFAULTS[k] : v;
+    });
+    const listeners = [];
+    let mql = null;
+    try { mql = window.matchMedia('(prefers-reduced-motion: reduce)'); } catch (_) {}
+    function motionLevel() {
+      if (values.motion !== 'auto') return values.motion;
+      return (mql && mql.matches) ? 'reduced' : 'full';
+    }
+    function applyRoot() {
+      const root = document.documentElement;
+      root.setAttribute('data-motion', motionLevel());
+      root.setAttribute('data-theme', values.theme);
+      root.style.setProperty('--glow-user', String(values.glow / 100));
+    }
+    function emit(key, v) { listeners.forEach((fn) => { try { fn(key, v); } catch (_) {} }); }
+    function set(key, v) {
+      if (!VALID[key]) return;
+      const ok = VALID[key](v);
+      if (ok === null) return;
+      values[key] = ok;
+      try { localStorage.setItem(KEYS[key], key === 'sr' ? (ok ? '1' : '0') : String(ok)); } catch (_) {}
+      applyRoot();
+      emit(key, ok);
+    }
+    if (mql) {
+      const onOs = () => { if (values.motion === 'auto') { applyRoot(); emit('motion', 'auto'); } };
+      if (mql.addEventListener) mql.addEventListener('change', onOs);
+      else if (mql.addListener) mql.addListener(onOs);
+    }
+    applyRoot();
+    return { KEYS, get: (k) => values[k], set, motionLevel, onChange: (fn) => { listeners.push(fn); } };
+  })();
+
+  /* xterm colours per theme. Background = the panel colour; every colour
+     the app or the lessons print is ≥ 4.5:1 on it (minimumContrastRatio
+     in the Terminal options is a second guard). */
+  const XTERM_THEMES = {
+    ghost: {
+      background: '#0c1318', foreground: '#e6edf0',
+      cursor: '#ffbc47', cursorAccent: '#0c1318',
+      selectionBackground: 'rgba(44, 232, 207, 0.28)', selectionForeground: '#ffffff',
+      black: '#1d2a31', red: '#ff4766', green: '#2ce8cf', yellow: '#ffbc47',
+      blue: '#64a4f7', magenta: '#ea66dd', cyan: '#56d6f0', white: '#9ca8b0',
+      brightBlack: '#818f98', brightRed: '#ff7a90', brightGreen: '#2ee58a', brightYellow: '#ffd585',
+      brightBlue: '#93c0ff', brightMagenta: '#a87ef1', brightCyan: '#8ae8f5', brightWhite: '#e6edf0',
+    },
+    paper: {
+      background: '#f9fbfb', foreground: '#121b21',
+      cursor: '#954c04', cursorAccent: '#f9fbfb',
+      selectionBackground: 'rgba(12, 110, 94, 0.22)', selectionForeground: '#121b21',
+      black: '#121b21', red: '#b61631', green: '#0c6e5e', yellow: '#954c04',
+      blue: '#1d58a5', magenta: '#8f1e84', cyan: '#0b6478', white: '#434e56',
+      brightBlack: '#57636b', brightRed: '#9e1029', brightGreen: '#12683d', brightYellow: '#7a3e02',
+      brightBlue: '#184c8f', brightMagenta: '#6032ae', brightCyan: '#0a5566', brightWhite: '#121b21',
+    },
+  };
+
   /* ============================================================
      CONTENT BUNDLE (v4.0.6)
      build.py writes content-bundle.js. This token must stay so the
@@ -764,7 +1270,7 @@
     introductory: 1, amateur: 2, intermediate: 3, experienced: 4, master: 5,
   };
 
-  const COMMANDS_IDLE = ['help','status','start','schema','clear','reset','export','import','exit'];
+  const COMMANDS_IDLE = ['help','status','start','schema','settings','clear','reset','export','import','exit'];
 
   const PYODIDE_VERSION   = '0.29.5';
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -4199,6 +4705,612 @@
   }
 
   /* ============================================================
+     GhostMotion (v4.1) — small Web Animations helpers.
+     Every helper checks <html data-motion>:
+       full     everything below
+       reduced  short opacity fades only (no shake, sweep, slide, count)
+       off      nothing animates; values snap to their final state
+     Every tween also arms a setTimeout that snaps to the end state:
+     rAF and WAAPI can stall in a background tab, and a value must
+     never be left half-way.
+     ============================================================ */
+  const GhostMotion = (() => {
+    const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+<>/';
+    const EASE_OUT = 'cubic-bezier(.2, .8, .2, 1)';
+    const SPRING = 'cubic-bezier(.34, 1.56, .64, 1)';
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    const RUN = new WeakMap();   // element -> { channel: stopFn }
+
+    function level() { return document.documentElement.getAttribute('data-motion') || 'full'; }
+    function canAnimate(el) { return !!(el && typeof el.animate === 'function'); }
+    function glowAmount() {
+      if (GhostSettings.get('theme') === 'paper') return 0;
+      const g = GhostSettings.get('glow') / 100;
+      return level() === 'full' ? g : g * 0.5;
+    }
+    /** hsla() string from an HSL-triplet token such as '--h-up'. */
+    function hsla(token, a) {
+      const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+      const p = raw.split(/\s+/);
+      if (p.length < 3) return 'rgba(128, 128, 128, ' + a + ')';
+      return 'hsla(' + p[0] + ', ' + p[1] + ', ' + p[2] + ', ' + a + ')';
+    }
+    function own(el, ch, stopFn) {
+      let m = RUN.get(el);
+      if (!m) { m = {}; RUN.set(el, m); }
+      const prev = m[ch];
+      m[ch] = stopFn;
+      if (prev && prev !== stopFn) { try { prev(); } catch (_) {} }
+      m[ch] = stopFn;
+    }
+    function release(el, ch, fn) { const m = RUN.get(el); if (m && m[ch] === fn) m[ch] = null; }
+    /** Stop a running effect on `el` now; it snaps to its end state. */
+    function stop(el, ch) {
+      const m = el && RUN.get(el);
+      if (!m || !m[ch]) return;
+      const fn = m[ch];
+      m[ch] = null;
+      try { fn(); } catch (_) {}
+    }
+    /** el.animate() with a guaranteed end. Keyframes are written so the
+     *  element's own style IS the end state; cancelling = finishing. */
+    function play(el, ch, frames, opts) {
+      if (!canAnimate(el)) return null;
+      let anim = null;
+      try { anim = el.animate(frames, Object.assign({ fill: 'none' }, opts)); } catch (_) { return null; }
+      let timer = 0;
+      const end = () => {
+        clearTimeout(timer);
+        try { anim.cancel(); } catch (_) {}
+        release(el, ch, end);
+      };
+      own(el, ch, end);
+      const iters = (opts.iterations && Number.isFinite(opts.iterations)) ? opts.iterations : 1;
+      timer = setTimeout(end, (opts.delay || 0) + (opts.duration || 0) * iters + 80);
+      try { anim.addEventListener('finish', end); } catch (_) {}
+      return anim;
+    }
+
+    /** Count a number from `opts.from` to `to`. Text-only (no layout). */
+    function countUp(el, to, opts) {
+      if (!el) return;
+      const o = opts || {};
+      const fmt = o.format || ((n) => String(Math.round(n)));
+      const duration = o.duration || 650;
+      const from = Number.isFinite(o.from) ? o.from : to;
+      stop(el, 'count');
+      if (level() !== 'full' || from === to || !Number.isFinite(to)) { el.textContent = fmt(to); return; }
+      let raf = 0, timer = 0;
+      const t0 = performance.now();
+      const finish = () => {
+        cancelAnimationFrame(raf); clearTimeout(timer);
+        el.textContent = fmt(to);
+        delete el.dataset.tween;
+        release(el, 'count', finish);
+      };
+      const tick = (now) => {
+        const t = Math.min(1, (now - t0) / duration);
+        if (t >= 1) { finish(); return; }
+        el.textContent = fmt(from + (to - from) * easeOutCubic(t));
+        raf = requestAnimationFrame(tick);
+      };
+      own(el, 'count', finish);
+      el.dataset.tween = '1';
+      el.textContent = fmt(from);
+      raf = requestAnimationFrame(tick);
+      timer = setTimeout(finish, duration + 60);
+    }
+
+    /** Edge flash: 'up' (teal), 'down' (crimson) or 'amber'. */
+    function flash(el, dir) {
+      const lv = level();
+      if (!el || lv === 'off') return;
+      const tok = dir === 'down' ? '--h-down' : (dir === 'amber' ? '--h-amber' : '--h-up');
+      const blur = Math.round(22 * glowAmount());
+      play(el, 'flash', [
+        { boxShadow: 'inset 0 0 0 1px ' + hsla(tok, 0.95) + ', inset 0 0 26px ' + hsla(tok, 0.22) + ', 0 0 ' + blur + 'px ' + hsla(tok, 0.5) },
+        { boxShadow: 'inset 0 0 0 1px ' + hsla(tok, 0) + ', inset 0 0 26px ' + hsla(tok, 0) + ', 0 0 0px ' + hsla(tok, 0) },
+      ], { duration: lv === 'full' ? 950 : 450, easing: 'ease-out' });
+    }
+
+    /** Scramble `text` into place left to right. `opts.html` (trusted,
+     *  static markup) is restored at the end instead of plain text. */
+    function decode(el, text, opts) {
+      if (!el) return;
+      const o = opts || {};
+      const final = () => { if (o.html != null) el.innerHTML = o.html; else el.textContent = text; };
+      stop(el, 'decode');
+      const lv = level();
+      if (lv === 'off' || !text) { final(); return; }
+      if (lv === 'reduced') {
+        final();
+        play(el, 'decode', [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'linear' });
+        return;
+      }
+      const duration = o.duration || 520;
+      const t0 = performance.now();
+      let raf = 0, timer = 0;
+      const done = () => { cancelAnimationFrame(raf); clearTimeout(timer); final(); release(el, 'decode', done); };
+      const tick = (now) => {
+        const t = Math.min(1, (now - t0) / duration);
+        if (t >= 1) { done(); return; }
+        const settled = Math.floor(t * text.length);
+        let s = text.slice(0, settled);
+        for (let i = settled; i < text.length; i++) {
+          const c = text[i];
+          s += (c === ' ' || c === '\n' || c === '·') ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+        }
+        el.textContent = s;
+        raf = requestAnimationFrame(tick);
+      };
+      own(el, 'decode', done);
+      raf = requestAnimationFrame(tick);
+      timer = setTimeout(done, duration + 60);
+    }
+
+    /** Fade (and in full motion, lift/slide) elements in, staggered. */
+    function reveal(els, opts) {
+      const lv = level();
+      if (lv === 'off' || !els) return;
+      const list = (typeof els.length === 'number') ? Array.from(els) : [els];
+      const o = opts || {};
+      list.forEach((el, i) => {
+        if (!el) return;
+        const frames = lv === 'full'
+          ? [{ opacity: 0, transform: 'translate(' + (o.x || 0) + 'px, ' + (o.y == null ? 8 : o.y) + 'px)' }, { opacity: 1, transform: 'none' }]
+          : [{ opacity: 0 }, { opacity: 1 }];
+        play(el, 'reveal', frames, {
+          duration: lv === 'full' ? (o.duration || 380) : 180,
+          delay: lv === 'full' ? i * (o.stagger || 0) : 0,
+          easing: EASE_OUT,
+          fill: 'backwards',
+        });
+      });
+    }
+
+    /** Small horizontal shake (full motion only). */
+    function shake(el) {
+      if (!el || level() !== 'full') return;
+      play(el, 'shake', [
+        { transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(5px)' },
+        { transform: 'translateX(-3px)' }, { transform: 'translateX(2px)' }, { transform: 'translateX(0)' },
+      ], { duration: 360, easing: 'ease-out' });
+    }
+
+    /** Scanning line across `el` until the returned stop() is called.
+     *  Reduced/off: a static `is-scanning` state only. Capped at 30s. */
+    function sweep(el) {
+      if (!el) return () => {};
+      el.classList.add('is-scanning');
+      let line = null, anim = null, timer = 0;
+      if (level() === 'full' && canAnimate(el)) {
+        line = document.createElement('span');
+        line.className = 'gm-sweep';
+        line.setAttribute('aria-hidden', 'true');
+        el.appendChild(line);
+        const h = Math.max(8, el.clientHeight - 2);
+        try {
+          anim = line.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + h + 'px)' }],
+                              { duration: 900, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+        } catch (_) {}
+      }
+      const stopFn = () => {
+        clearTimeout(timer);
+        try { if (anim) anim.cancel(); } catch (_) {}
+        if (line && line.parentNode) line.parentNode.removeChild(line);
+        el.classList.remove('is-scanning');
+        release(el, 'sweep', stopFn);
+      };
+      own(el, 'sweep', stopFn);
+      timer = setTimeout(stopFn, 30000);
+      return stopFn;
+    }
+
+    /** Glow ring around a dot (rank-up). */
+    function ring(el, token) {
+      const lv = level();
+      if (!el || lv === 'off') return;
+      const blur = Math.round(12 * glowAmount());
+      play(el, 'ring', [
+        { boxShadow: '0 0 0 0 ' + hsla(token, 0.9) + ', 0 0 ' + blur + 'px ' + hsla(token, 0.9) },
+        { boxShadow: '0 0 0 9px ' + hsla(token, 0) + ', 0 0 0px ' + hsla(token, 0) },
+      ], { duration: 800, iterations: lv === 'full' ? 3 : 1, easing: 'ease-out' });
+    }
+
+    /** Width from `fromPct` to the element's own width, springy (full only). */
+    function grow(el, fromPct, toPct) {
+      if (!el || level() !== 'full' || fromPct === toPct) return;
+      play(el, 'grow', [{ width: fromPct + '%' }, { width: toPct + '%' }], { duration: 750, easing: SPRING });
+    }
+
+    /** Small attention pop (scale in full, fade in reduced). */
+    function pop(el) {
+      const lv = level();
+      if (!el || lv === 'off') return;
+      if (lv === 'full') play(el, 'pop', [{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 380, easing: SPRING });
+      else play(el, 'pop', [{ opacity: 0.3 }, { opacity: 1 }], { duration: 180, easing: 'linear' });
+    }
+
+    return { level, glowAmount, countUp, flash, decode, reveal, shake, sweep, ring, grow, pop, stop };
+  })();
+
+  /* ============================================================
+     GhostFX (v4.1) — the moments. TerminalApp calls these through
+     app._fx(name, …), which swallows any error, so nothing here can
+     affect grading. Everything is presentation only.
+     ============================================================ */
+  const TIER_TOKEN = {
+    introductory: '--h-teal-dim', amateur: '--h-up', intermediate: '--h-amber',
+    experienced: '--h-violet', master: '--h-magenta',
+  };
+  const GhostFX = {
+    spark: [],
+    rankShown: new Set(),
+    _sweepStop: null,
+    _rankTimer: 0,
+
+    _narrow() { return (window.innerWidth || document.documentElement.clientWidth || 0) < 900; },
+    /** Where result feedback lands: the question card on desktop, the
+     *  terminal panel when the rails are hidden (mobile). */
+    _target() {
+      return this._narrow() ? document.getElementById('terminal-panel') : document.getElementById('active-question');
+    },
+
+    /* ── hooks called from TerminalApp ── */
+    gradeStart(app) {
+      const btn = document.getElementById('btn-submit');
+      if (btn) { btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true'); }
+      const st = document.getElementById('action-status');
+      if (st) st.textContent = 'Grading…';
+      if (this._sweepStop) this._sweepStop();
+      this._sweepStop = this._narrow() ? null : GhostMotion.sweep(document.getElementById('active-question'));
+    },
+    gradeEnd(app) {
+      const btn = document.getElementById('btn-submit');
+      if (btn) { btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy'); }
+      if (this._sweepStop) { this._sweepStop(); this._sweepStop = null; }
+      app.updateActionBar();   // restores the status line, also after Ctrl+C
+    },
+    /** After a graded attempt, once the rails and card are re-rendered. */
+    onGraded(app, info) {
+      const acc = app.state.accuracy();
+      if (acc !== null) { this.spark.push(acc); if (this.spark.length > 40) this.spark.shift(); }
+      this.renderSpark();
+      this.updateStreak(app, true);
+      const target = this._target();
+      if (!info.ok) {
+        GhostMotion.flash(target, 'down');
+        GhostMotion.shake(target);
+        const card = document.querySelector('#active-question .q-card');
+        if (card) card.setAttribute('data-result', 'incorrect');
+        return;
+      }
+      GhostMotion.flash(target, 'up');
+      const track = info.track;
+      const before = info.tierBefore;
+      const after = app.state.getCurrentTier(track);
+      const block = document.querySelector('.track-block[data-track="' + track + '"]');
+      if (after === before && block) {
+        const done = app.state.countCompleteInTier(track, after);
+        const fill = block.querySelector('.progress-bar-fill');
+        if (fill && done > 0) GhostMotion.grow(fill, Math.max(0, (done - 1) * 100 / GATE_SIZE), Math.min(100, done * 100 / GATE_SIZE));
+      }
+      if (TIER_ORDER.indexOf(after) > TIER_ORDER.indexOf(before)) {
+        this.rankUp(app, track, after, false);
+      } else if (before === 'master' && app.state.countCompleteInTier(track, 'master') >= GATE_SIZE) {
+        this.rankUp(app, track, 'master', true);
+      }
+    },
+    /** A new question was put on the card. */
+    questionShown(app, q) {
+      const card = document.querySelector('#active-question .q-card');
+      if (!card || !q) return;
+      const tagText = card.querySelector('.q-tag-text');
+      const pill = card.querySelector('.tier-pill');
+      if (pill) GhostMotion.decode(pill, pill.textContent, { duration: 320 });
+      if (tagText) GhostMotion.decode(tagText, tagText.textContent, { duration: 440 });
+      GhostMotion.reveal(card.querySelector('.q-prompt'), { x: 12, y: 0, duration: 340 });
+    },
+    openSettings() { GhostSettingsUI.open(); },
+
+    /* ── pieces ── */
+    rankUp(app, track, tier, cleared) {
+      const key = track + ':' + tier + (cleared ? ':cleared' : '');
+      if (this.rankShown.has(key)) return;
+      this.rankShown.add(key);
+      const name = TIER_LABELS[tier] || tier;
+      announce(cleared ? ('Correct. ' + track.toUpperCase() + ' track cleared.') : ('Correct. Rank up: ' + name + '.'));
+      const dot = document.querySelector('.track-block[data-track="' + track + '"] .tier-row[data-tier="' + tier + '"] .tier-dot');
+      GhostMotion.ring(dot, tier === 'master' ? '--h-down' : (TIER_TOKEN[tier] || '--h-amber'));
+      const banner = document.getElementById('rankup-banner');
+      const txt = document.getElementById('rankup-text');
+      if (!banner || !txt) return;
+      const pre = banner.querySelector('.rk-pre');
+      if (pre) pre.textContent = track.toUpperCase() + (cleared ? ' track cleared →' : ' rank up →');
+      const label = name.toUpperCase();
+      banner.className = 'rankup-banner ' + tier;
+      banner.hidden = false;
+      txt.textContent = label;
+      GhostMotion.decode(txt, label, { duration: 700 });
+      GhostMotion.reveal(banner, { y: -14, duration: 320 });
+      clearTimeout(this._rankTimer);
+      this._rankTimer = setTimeout(() => { banner.hidden = true; }, 2800);
+    },
+    updateStreak(app, animate) {
+      const chip = document.getElementById('streak-chip');
+      const n = document.getElementById('streak-n');
+      if (!chip || !n) return;
+      const s = app.state.streak;
+      const prev = Number(n.textContent) || 0;
+      n.textContent = String(s);
+      chip.hidden = s < 2;
+      chip.title = s + ' correct in a row';
+      if (animate && s >= 2 && s > prev) GhostMotion.pop(chip);
+    },
+    /** Session accuracy after each attempt, as an inline SVG (DOM APIs only). */
+    renderSpark() {
+      const box = document.getElementById('kpi-spark');
+      if (!box) return;
+      while (box.firstChild) box.removeChild(box.firstChild);
+      const data = this.spark;
+      if (data.length < 2) {
+        const s = document.createElement('div');
+        s.className = 'kpi-spark-empty';
+        s.textContent = data.length ? 'Accuracy trend after 2 attempts' : 'No attempts yet';
+        box.appendChild(s);
+        return;
+      }
+      const NS = 'http://www.w3.org/2000/svg';
+      const W = Math.max(80, box.clientWidth || 200), H = 34, pad = 3;
+      const x = (i) => pad + i * (W - 2 * pad) / (data.length - 1);
+      const y = (v) => pad + (100 - v) * (H - 2 * pad) / 100;
+      const pts = data.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1));
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      svg.setAttribute('focusable', 'false');
+      const mk = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k])); svg.appendChild(e); return e; };
+      mk('line', { class: 'spark-base', x1: pad, x2: W - pad, y1: y(50).toFixed(1), y2: y(50).toFixed(1) });
+      mk('polygon', { class: 'spark-area', points: x(0).toFixed(1) + ',' + (H - pad) + ' ' + pts.join(' ') + ' ' + x(data.length - 1).toFixed(1) + ',' + (H - pad) });
+      const line = mk('polyline', { class: 'spark-line', points: pts.join(' ') });
+      mk('circle', { class: 'spark-dot', cx: x(data.length - 1).toFixed(1), cy: y(data[data.length - 1]).toFixed(1), r: 2.5 });
+      box.appendChild(svg);
+      // Draw the newest segment in (full motion only).
+      if (GhostMotion.level() === 'full' && typeof line.getTotalLength === 'function') {
+        try {
+          const len = line.getTotalLength();
+          line.style.strokeDasharray = String(len);
+          line.animate([{ strokeDashoffset: len * 0.15 }, { strokeDashoffset: 0 }], { duration: 400, easing: 'ease-out' });
+          setTimeout(() => { line.style.strokeDasharray = ''; }, 480);
+        } catch (_) {}
+      }
+    },
+    initTicker() {
+      const t = document.getElementById('ticker');
+      const b = document.getElementById('ticker-toggle');
+      if (!t || !b) return;
+      b.addEventListener('click', () => {
+        const paused = t.getAttribute('data-paused') !== 'true';
+        t.setAttribute('data-paused', paused ? 'true' : 'false');
+        b.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        b.textContent = paused ? '▶' : '❚❚';
+        b.title = paused ? 'Play ticker' : 'Pause ticker';
+      });
+    },
+
+    /** Once per browser session: a short boot log over the terminal panel,
+     *  the brand decodes, panels fade in. Any key or click skips it. It
+     *  never writes to xterm, never takes focus, never blocks input. */
+    bootSequence(app) {
+      let seen = false;
+      try { seen = sessionStorage.getItem('ghost.booted') === '1'; sessionStorage.setItem('ghost.booted', '1'); } catch (_) {}
+      const lv = GhostMotion.level();
+      if (seen || lv === 'off') return;
+      const overlay = document.getElementById('boot-overlay');
+      const log = document.getElementById('boot-log');
+      const brand = document.getElementById('brand');
+      const panels = Array.from(document.querySelectorAll(
+        '#left-rail > .hud-panel, #terminal-panel, #right-rail > .rail-tabs, #active-question, #right-rail > .hud-panel'));
+      const timers = [];
+      let finished = false;
+      const st = (ok, txt) => [txt, ok === true ? 'ok' : (ok === false ? 'bad' : 'wait')];
+      const lines = [
+        ['GHOST // TRAINING TERMINAL', null],
+        ['SQL ENGINE', () => app.sql.ready ? st(true, 'OK') : (app.sql.failed ? st(false, 'FAILED') : st(null, 'STARTING'))],
+        ['JS SANDBOX', () => app.js.ready ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
+        ['PYTHON', () => app.py.ready ? st(true, 'OK') : (app.py.requested ? st(null, 'LOADING') : st(null, 'ON DEMAND'))],
+        ['RUST GRADER', () => app.rust.ready ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
+      ];
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        timers.forEach(clearTimeout);
+        document.removeEventListener('keydown', finish, true);
+        document.removeEventListener('pointerdown', finish, true);
+        GhostMotion.stop(brand, 'decode');
+        panels.forEach((p) => GhostMotion.stop(p, 'reveal'));
+        if (overlay) {
+          try { if (overlay.getAnimations) overlay.getAnimations().forEach((a) => a.cancel()); } catch (_) {}
+          overlay.hidden = true;
+        }
+      };
+      // Skip on any key or click. Listen only: no preventDefault, so the
+      // key still reaches the terminal.
+      document.addEventListener('keydown', finish, true);
+      document.addEventListener('pointerdown', finish, true);
+      timers.push(setTimeout(finish, 2800));   // hard stop, whatever happens
+
+      if (brand) GhostMotion.decode(brand, brand.textContent, { html: brand.innerHTML, duration: 700 });
+      GhostMotion.reveal(panels, { stagger: 70, y: 10, duration: 420 });
+      if (!overlay || !log) return;
+      while (log.firstChild) log.removeChild(log.firstChild);
+      overlay.hidden = false;
+      const addLine = (label, statusFn, typed) => {
+        const row = document.createElement('div');
+        log.appendChild(row);
+        const lab = document.createElement('span');
+        if (!statusFn) lab.className = 'hd';
+        row.appendChild(lab);
+        const full = statusFn ? (label + ' ').padEnd(22, '.') + ' ' : label;
+        const done = () => {
+          lab.textContent = full;
+          if (statusFn) {
+            const [txt, cls] = statusFn();
+            const s = document.createElement('span');
+            s.className = cls;
+            s.textContent = txt;
+            row.appendChild(s);
+          }
+        };
+        if (!typed) { done(); return; }
+        let i = 0;
+        const step = () => {
+          if (finished) return;
+          i = Math.min(full.length, i + 3);
+          lab.textContent = full.slice(0, i);
+          if (i < full.length) timers.push(setTimeout(step, 14)); else done();
+        };
+        step();
+      };
+      if (lv === 'reduced') {
+        lines.forEach(([l, f]) => addLine(l, f, false));
+        timers.push(setTimeout(finish, 900));
+        return;
+      }
+      lines.forEach(([l, f], i) => timers.push(setTimeout(() => addLine(l, f, true), 80 + i * 190)));
+      const end = 80 + lines.length * 190 + 420;
+      timers.push(setTimeout(() => {
+        if (finished || !overlay.animate) { finish(); return; }
+        try { overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' }); } catch (_) {}
+        timers.push(setTimeout(finish, 270));
+      }, end));
+    },
+
+    /** Called once after app.boot(). */
+    init(app, term, refit) {
+      this.initTicker();
+      if (app.state.accuracy() !== null) this.spark.push(app.state.accuracy());
+      this.renderSpark();
+      this.updateStreak(app, false);
+      GhostSettingsUI.init(term, refit);
+      this.bootSequence(app);
+    },
+  };
+
+  /* ============================================================
+     Settings dialog (v4.1). Keyboard: focus is trapped inside while
+     open, Esc closes, focus returns to the terminal.
+     ============================================================ */
+  const GhostSettingsUI = {
+    modal: null, dialog: null, term: null, _inerted: [],
+    init(term, refit) {
+      this.term = term;
+      this.modal = document.getElementById('settings-modal');
+      this.dialog = this.modal && this.modal.querySelector('[role="dialog"]');
+      if (!this.modal || !this.dialog) return;
+      const S = GhostSettings;
+      const $ = (id) => document.getElementById(id);
+      this.modal.querySelectorAll('input[name="set-motion"]').forEach((r) => {
+        r.addEventListener('change', () => { if (r.checked) S.set('motion', r.value); this.sync(); });
+      });
+      this.modal.querySelectorAll('input[name="set-theme"]').forEach((r) => {
+        r.addEventListener('change', () => { if (r.checked) S.set('theme', r.value); this.sync(); });
+      });
+      const glow = $('set-glow');
+      if (glow) glow.addEventListener('input', () => { S.set('glow', glow.value); this.sync(); });
+      const font = $('set-font');
+      if (font) font.addEventListener('input', () => { S.set('termFont', font.value); this.sync(); });
+      const sr = $('set-sr');
+      if (sr) sr.addEventListener('change', () => { S.set('sr', sr.checked); this.sync(); });
+      const closeBtn = $('settings-close');
+      if (closeBtn) closeBtn.addEventListener('click', () => this.close());
+      const backdrop = $('settings-backdrop');
+      if (backdrop) backdrop.addEventListener('click', () => this.close());
+      const openBtn = $('btn-settings');
+      if (openBtn) openBtn.addEventListener('click', () => this.open());
+      this.modal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(); return; }
+        if (e.key === 'Tab') this._trap(e);
+      });
+      // Ctrl+, opens settings from anywhere (the terminal included).
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key === ',') {
+          e.preventDefault();
+          this.open();
+        }
+      }, true);
+      // Apply terminal-side settings when they change.
+      S.onChange((key, v) => {
+        if (!this.term) return;
+        try {
+          if (key === 'theme') this.term.options.theme = XTERM_THEMES[v] || XTERM_THEMES.ghost;
+          if (key === 'termFont') { this.term.options.fontSize = v; if (refit) refit(); }
+          if (key === 'sr') this.term.options.screenReaderMode = !!v;
+          if (key === 'motion') this.term.options.cursorBlink = S.motionLevel() !== 'off';
+        } catch (_) {}
+      });
+      this.sync();
+    },
+    sync() {
+      if (!this.modal) return;
+      const S = GhostSettings;
+      this.modal.querySelectorAll('input[name="set-motion"]').forEach((r) => { r.checked = r.value === S.get('motion'); });
+      this.modal.querySelectorAll('input[name="set-theme"]').forEach((r) => { r.checked = r.value === S.get('theme'); });
+      const glow = document.getElementById('set-glow');
+      const glowOut = document.getElementById('set-glow-out');
+      if (glow) { glow.value = String(S.get('glow')); glow.style.setProperty('--pct', S.get('glow') + '%'); }
+      if (glowOut) glowOut.textContent = S.get('glow') + '%';
+      const font = document.getElementById('set-font');
+      const fontOut = document.getElementById('set-font-out');
+      if (font) { font.value = String(S.get('termFont')); font.style.setProperty('--pct', ((S.get('termFont') - 12) / 6 * 100) + '%'); }
+      if (fontOut) fontOut.textContent = S.get('termFont') + 'px';
+      const sr = document.getElementById('set-sr');
+      if (sr) sr.checked = !!S.get('sr');
+      const note = document.getElementById('motion-note');
+      if (note) {
+        note.textContent = S.get('motion') === 'auto'
+          ? 'Auto follows your system setting. Now: ' + S.motionLevel() + '.'
+          : 'Full: all effects. Reduced: short fades only. Off: no animation.';
+      }
+    },
+    _focusables() {
+      return Array.from(this.dialog.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+        .filter((el) => !el.disabled && el.getClientRects().length > 0 && !(el.type === 'radio' && !el.checked));
+    },
+    _trap(e) {
+      const f = this._focusables();
+      if (!f.length) { e.preventDefault(); return; }
+      const first = f[0], last = f[f.length - 1];
+      const a = document.activeElement;
+      if (e.shiftKey && (a === first || a === this.dialog || !this.dialog.contains(a))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (a === last || !this.dialog.contains(a))) { e.preventDefault(); first.focus(); }
+    },
+    isOpen() { return !!(this.modal && !this.modal.hidden); },
+    open() {
+      if (!this.modal || this.isOpen()) return;
+      this.sync();
+      // Make everything else inert so focus and the screen reader stay in
+      // the dialog. The live region stays active for announcements.
+      this._inerted = [];
+      Array.from(document.body.children).forEach((el) => {
+        if (el === this.modal || el.id === 'sr-live' || el.tagName === 'SCRIPT' || el.inert) return;
+        el.inert = true;
+        this._inerted.push(el);
+      });
+      this.modal.hidden = false;
+      const first = this.modal.querySelector('input[name="set-motion"]:checked') || this.dialog;
+      try { first.focus(); } catch (_) {}
+      GhostMotion.reveal(this.dialog, { y: 10, duration: 220 });
+    },
+    close() {
+      if (!this.isOpen()) return;
+      this.modal.hidden = true;
+      this._inerted.forEach((el) => { el.inert = false; });
+      this._inerted = [];
+      if (this.term) { try { this.term.focus(); } catch (_) {} }
+    },
+  };
+
+  /* ============================================================
      UI RENDERERS — left rail, right rail, ticker
      ============================================================ */
   class UI {
@@ -4210,6 +5322,30 @@
       this.schemaPanel     = document.getElementById('schema-panel');
       this.tickerTrack     = document.getElementById('ticker-track');
       this.navPills        = document.getElementById('nav-pills');
+      // Activity newer than this (and under 1.5s old) flashes in once.
+      this._bootTs = Date.now();
+    }
+
+    /** True for an activity entry logged in the last moment of this session. */
+    _isFresh(a) {
+      const ts = Number(a && a.ts) || 0;
+      return ts >= this._bootTs && ts > Date.now() - 1500;
+    }
+
+    /** Set a KPI value; numbers count up from the previous value. Skips the
+     *  DOM write when nothing changed (the 1s timer calls this too). */
+    _setKpi(id, value, format) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const fmt = format || ((n) => String(Math.round(n)));
+      const text = (value === null) ? '—' : fmt(value);
+      if (el.dataset.t === text) return;
+      const prev = (el.dataset.v === undefined || el.dataset.v === '') ? NaN : Number(el.dataset.v);
+      el.dataset.t = text;
+      el.dataset.v = (value === null) ? '' : String(value);
+      if (value === null || !Number.isFinite(prev)) { el.textContent = text; return; }
+      try { GhostMotion.countUp(el, value, { from: prev, format: fmt }); }
+      catch (_) { el.textContent = text; }
     }
 
     renderNav() {
@@ -4239,16 +5375,16 @@
           const countClass = isDone ? 'done' : (isCurr ? 'active' : '');
           const pct = Math.min(100, Math.round((count / GATE_SIZE) * 100));
           return `
-            <div class="tier-row">
+            <div class="tier-row" data-tier="${ti}">
               <div class="tier-dot ${dotClass}"></div>
               <div class="tier-label ${labelClass}">${TIER_LABELS[ti]}</div>
               <div class="tier-count ${countClass}">${count}/${GATE_SIZE}</div>
             </div>
-            ${isCurr ? `<div class="progress-bar"><div class="progress-bar-fill" style="width:${pct}%"></div></div>` : ''}
+            ${isCurr ? `<div class="progress-bar ${ti}"><div class="progress-bar-fill" style="width:${pct}%"></div></div>` : ''}
           `;
         }).join('');
         return `
-          <div class="track-block">
+          <div class="track-block" data-track="${track}">
             <div class="track-header ${isActive ? 'active' : ''}">${track.toUpperCase()}</div>
             ${rows}
           </div>
@@ -4265,17 +5401,17 @@
       const streak   = this.state.streak;
       const elapsed  = Date.now() - this.state.sessionStart;
 
-      document.getElementById('kpi-total').textContent    = `${total}/${authored}`;
-      document.getElementById('kpi-attempts').textContent = String(attempts);
-      document.getElementById('kpi-accuracy').textContent = acc === null ? '—' : `${acc}%`;
-      document.getElementById('kpi-streak').textContent   = String(streak);
+      this._setKpi('kpi-total', total, (n) => `${Math.round(n)}/${authored}`);
+      this._setKpi('kpi-attempts', attempts);
+      this._setKpi('kpi-accuracy', acc, (n) => `${Math.round(n)}%`);
+      this._setKpi('kpi-streak', streak);
       document.getElementById('kpi-session').textContent  = fmtDuration(elapsed);
     }
 
     renderActiveQuestion(question, track) {
       if (!question) {
         this.activeQ.innerHTML = `
-          <div class="q-card">
+          <div class="q-card hud-panel">
             <div class="q-empty">Pick a track to start. You can also type <code>start sql</code> at the prompt.</div>
             <div class="start-row">
               <button type="button" class="start-btn" data-track="sql">Start SQL</button>
@@ -4290,10 +5426,10 @@
       const done = this.state.countCompleteInTier(track, tier);
       const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> runs your code. <code>Ctrl+Shift+Enter</code> submits it.</div>`;
       this.activeQ.innerHTML = `
-        <div class="q-card">
+        <div class="q-card hud-panel ${tier}" data-tier="${tier}">
           <div class="q-tag ${tier}">
             <span class="tier-pill">${TIER_SHORT[tier]}</span>
-            ${track.toUpperCase()} · ${done + 1}/${GATE_SIZE} · ${esc(question.id)}
+            <span class="q-tag-text">${track.toUpperCase()} · ${done + 1}/${GATE_SIZE} · ${esc(question.id)}</span>
           </div>
           <div class="q-prompt">${esc(question.prompt)}</div>
           ${flowHint}
@@ -4314,7 +5450,7 @@
         const d = new Date(Number(a.ts) || 0);
         const t = Number.isNaN(d.getTime()) ? '--:--' : fmtTime(d);
         return `
-          <div class="activity-row ${esc(type)}">
+          <div class="activity-row ${esc(type)}${this._isFresh(a) ? ' is-new' : ''}">
             <div class="ts">${esc(t)}</div>
             <div class="ico">${esc(ICONS[type] || '·')}</div>
             <div class="msg">${esc(a.detail || '')}</div>
@@ -4355,7 +5491,7 @@
         const SYMS = { correct:'✓', incorrect:'✗', unlock:'★ UNLOCKED', enter:'⟳ ENTER', exit:'⟲ EXIT', reset:'⌫ RESET' };
         const sym = (ACTIVITY_TYPES.includes(a.type) && SYMS[a.type]) || '';
         items.push(`
-          <div class="ticker-item ${cls}">
+          <div class="ticker-item ${cls}${this._isFresh(a) ? ' is-new' : ''}">
             <span class="sym">${esc(sym)}</span>
             <span class="val">${esc(a.detail || '')}</span>
           </div>`);
@@ -6602,10 +7738,21 @@ function cleanError(e) {
       this._escArmed = false;
     }
 
+    // v4.1: 16-colour SGR so the xterm theme (ghost / paper) decides the
+    // actual colours, same codes build.py uses for lesson content.
+    // amber=yellow slot, green=green slot (HUD teal), dim=white slot (muted
+    // grey), label=bright-black slot. All ≥ 4.5:1 on the panel colour.
     C = {
-      amber:'\x1b[38;5;214m', green:'\x1b[38;5;42m', red:'\x1b[38;5;203m',
-      dim:'\x1b[38;5;240m', label:'\x1b[38;5;238m', bold:'\x1b[1m', reset:'\x1b[0m',
+      amber:'\x1b[33m', green:'\x1b[32m', red:'\x1b[31m',
+      dim:'\x1b[37m', label:'\x1b[90m', bold:'\x1b[1m', reset:'\x1b[0m',
     };
+    /** UI-effects hook (v4.1): calls GhostFX[name](this, ...args). Visual
+     *  only; wrapped so an animation error can never reach grading. */
+    _fx(name, ...args) {
+      try {
+        if (typeof GhostFX !== 'undefined' && GhostFX && typeof GhostFX[name] === 'function') GhostFX[name](this, ...args);
+      } catch (_) { /* presentation only */ }
+    }
     write(s) { this.term.write(s); }
     writeln(s='') { this.term.write(s + '\r\n'); }
     writePrompt() {
@@ -7160,7 +8307,7 @@ function cleanError(e) {
       const track = this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
       const metaWords = ['exit','quit','hint','schema','help','clear','cls',
-                         'concepts','cheatsheet','examples'];
+                         'concepts','cheatsheet','examples','settings'];
       if (metaWords.includes(lower)) return trimmed;
       // `next` / `back` / `done` only count as meta-commands while an examples
       // walkthrough is active. Otherwise they fall through to query grading.
@@ -7234,7 +8381,9 @@ function cleanError(e) {
       this.term.write('\r\n');
       this.inputBuffer = ''; this.cursorPos = 0;
       this.renderedLines = 1;
-      await this._runBusy(buf, (seq) => this._gradeInput(buf, seq));
+      this._fx('gradeStart');
+      try { await this._runBusy(buf, (seq) => this._gradeInput(buf, seq)); }
+      finally { this._fx('gradeEnd'); }
     }
 
     /** Hint button: show the active question's hint. */
@@ -7256,6 +8405,7 @@ function cleanError(e) {
       const track = this.state.getActiveTrack();
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       const q = this.currentQ;
+      const tierBefore = this.state.getCurrentTier(track);   // v4.1: rank-up effect
       if (seq === undefined) seq = this._abortSeq;
       let result;
       try { result = await engine.evaluate(userInput, q); }
@@ -7279,6 +8429,7 @@ function cleanError(e) {
         this.ui.renderAll(this);
         this.updateActionBar();
         this.serveNextQuestion();
+        this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore });
       } else {
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
@@ -7292,6 +8443,7 @@ function cleanError(e) {
         this.writePrompt();
         this.cursorPos = userInput.length;
         this.redrawInput();
+        this._fx('onGraded', { ok: false, track, qid: q.id, tierBefore });
       }
     }
 
@@ -7349,6 +8501,7 @@ function cleanError(e) {
         case 'export':  this.cmdExport();          break;
         case 'import':  this.cmdImport(rest.join(' ')); return;
         case 'exit':    this.writeln(this.C.dim + '  Not in a track.' + this.C.reset); break;
+        case 'settings': this.cmdSettings(); break;
         default:
           this.writeln(this.C.red + `  Unknown command: ${cmd}` + this.C.reset);
           this.writeln(this.C.dim + '  Type `help` for commands.' + this.C.reset);
@@ -7362,6 +8515,7 @@ function cleanError(e) {
         ['status',        'Show current track, rank, and progress'],
         ['start <track>', 'Begin a training track (python | sql | javascript | rust)'],
         ['schema',        'Show SQL training database schema'],
+        ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
         ['exit',          '(in-track) return to base terminal'],
         ['clear',         'Clear the terminal'],
@@ -7376,6 +8530,12 @@ function cleanError(e) {
       this.writeln('');
       this.writeln(this.C.dim + '  Tab = complete.  ↑/↓ = history.  Ctrl+C = abort.' + this.C.reset);
       this.writeln('');
+    }
+
+    /** v4.1: open the Settings dialog (Esc closes it and returns here). */
+    cmdSettings() {
+      this.writeln(this.C.dim + '  Settings opened. Esc closes it.' + this.C.reset);
+      this._fx('openSettings');
     }
 
     cmdStatus() {
@@ -7512,6 +8672,7 @@ function cleanError(e) {
       }
       this.currentQ = q;
       this.ui.renderActiveQuestion(q, track);
+      this._fx('questionShown', q);
       const tier = this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
       // v3.9: concepts auto-show fires on every served question, deduped by
@@ -7549,6 +8710,7 @@ function cleanError(e) {
         this.writePrompt(); return;
       }
       if (lower === 'schema') { this.cmdSchema(); this.writePrompt(); return; }
+      if (lower === 'settings') { this.cmdSettings(); this.writePrompt(); return; }
       if (lower === 'help') { this.cmdInTrackHelp(); return; }
       if (lower === 'clear' || lower === 'cls') {
         this.term.clear(); this.writePrompt(); return;
@@ -7863,6 +9025,7 @@ function cleanError(e) {
         ['cheatsheet',        'Open quick reference (right rail on desktop, inline on mobile)'],
         ['examples',          'Walk through worked examples for the current tier'],
         ['schema',            'Show the SQL database schema overview'],
+        ['settings',          'Motion, theme, glow, font size, screen-reader mode'],
         ['exit',              'Return to base terminal'],
         ['clear',             'Clear the screen'],
       ];
@@ -8065,20 +9228,16 @@ function cleanError(e) {
     }
     const term = new Terminal({
       fontFamily: '"DM Mono", Menlo, Monaco, "Courier New", monospace',
-      fontSize: 13,
+      fontSize: GhostSettings.get('termFont'),
       lineHeight: 1.3,
-      cursorBlink: true,
-      screenReaderMode: true,
+      cursorBlink: GhostSettings.motionLevel() !== 'off',
+      // v4.1: off by default. With it on, xterm drops insertText / IME input.
+      // Settings → "Screen-reader mode" turns it on (ghost.sr).
+      screenReaderMode: GhostSettings.get('sr'),
       cursorStyle: 'block',
       convertEol: true,
-      theme: {
-        background:'#000000', foreground:'#e8a020', cursor:'#e8a020', cursorAccent:'#000000',
-        selectionBackground:'#3a2a0a',
-        black:'#000000', red:'#ef4444', green:'#3ab86e', yellow:'#e8a020', blue:'#4b8ef5',
-        magenta:'#a06ef0', cyan:'#3cb8c0', white:'#e8a020',
-        brightBlack:'#6a6a6a', brightRed:'#ff6b6b', brightGreen:'#6ee7b7', brightYellow:'#fbbf24',
-        brightBlue:'#60a5fa', brightMagenta:'#c4b5fd', brightCyan:'#67e8f9', brightWhite:'#e8a020',
-      },
+      minimumContrastRatio: 4.5,
+      theme: XTERM_THEMES[GhostSettings.get('theme')] || XTERM_THEMES.ghost,
     });
     const fitAddon = new FitAddon.FitAddon();
     term.loadAddon(fitAddon);
@@ -8218,6 +9377,9 @@ function cleanError(e) {
     app.boot();
     app.updateEngineStatus();
     app.updateActionBar();
+    // v4.1 HUD: ticker control, sparkline, streak, settings dialog, and the
+    // once-per-session boot sequence. Visual only; never blocks the shell.
+    try { GhostFX.init(app, term, onResize); } catch (_) {}
 
     // Lessons are not needed to show the prompt. Fetch them after the shell
     // is up so they don't compete with xterm on a slow link.
