@@ -28,6 +28,17 @@
  *              registry work; reset / import behaviour of the new keys;
  *              new commands are meta-commands only with known arguments,
  *              in help and in the palette; mobile sheet and due badge
+ *   practice   (v4.2) sprint: 5 distinct unlocked items, graded by the normal
+ *              path, wall-clock timer (patched Date.now), skip, result card,
+ *              board order, Esc / Abandon / exit / Ctrl+C never save; daily:
+ *              date-seeded pick frozen once shown, credit across midnight,
+ *              expired and clock-moved-back drills, 7-day streak, heat map,
+ *              panel rollover; junk and throwing storage; scratch runs SQL
+ *              and JS through the preview path without touching progress,
+ *              Rust explained; debrief on exit / `debrief`, one sr message,
+ *              Save image is a PNG download; reset / import / export of
+ *              ghost.sprint.v1 and ghost.daily.v1; motion levels, 11px floor,
+ *              mobile mode bar and sheets; new words in the meta-command check
  *   page       no CSP violations, service worker precaches versioned URLs
  *              and serves the app offline
  *
@@ -551,30 +562,50 @@ if (!process.env.SKIP_PYTHON) {
       }
     }
     const saved = app.state.getActiveTrack(), savedEx = app.exState;
+    const savedP = app._practice, savedMode = app.mode;
     let n = 0;
     try {
       app.exState = null;
-      for (const track of Object.keys(keys)) {
-        app.state.setActiveTrack(track);
-        for (const k of keys[track]) {
-          n++;
-          if (app._tryMetaCommand(k) !== null) fails.push(track + ' answer is a meta-command: ' + JSON.stringify(k).slice(0, 80));
+      // v4.2: also with a sprint running (`skip` is a meta-command then).
+      for (const sprint of [false, true]) {
+        app._practice = sprint ? { kind: 'sprint', track: 'sql', items: [], results: [], finished: false } : null;
+        if (sprint) app.mode = 'TRACK';
+        for (const track of Object.keys(keys)) {
+          app.state.setActiveTrack(track);
+          for (const k of keys[track]) {
+            n++;
+            if (app._tryMetaCommand(k) !== null) fails.push(track + ' answer is a meta-command' + (sprint ? ' in a sprint' : '') + ': ' + JSON.stringify(k).slice(0, 80));
+          }
         }
       }
-    } finally { app.state.setActiveTrack(saved); app.exState = savedEx; }
-    if (n < 300) fails.push('only ' + n + ' answer keys checked');
+    } finally { app.state.setActiveTrack(saved); app.exState = savedEx; app._practice = savedP; app.mode = savedMode; }
+    if (n < 600) fails.push('only ' + n + ' answer keys checked');
     // `rank` takes only known arguments; anything else still goes to the grader.
     app.state.setActiveTrack('sql');
     try {
       ['rank', 'rank brief', 'RANK Full', 'rank sql', 'rank rust',
-       'review', 'topics', 'TOPICS sql', 'topics rust', 'achievements'].forEach((s) => {
+       'review', 'topics', 'TOPICS sql', 'topics rust', 'achievements',
+       // v4.2 practice modes
+       'sprint', 'sprint sql', 'SPRINT rust', 'sprint board', 'daily', 'daily python', 'Daily JAVASCRIPT',
+       'scratch', 'scratch javascript', 'scratch rust', 'debrief'].forEach((s) => {
         if (app._tryMetaCommand(s) === null) fails.push(JSON.stringify(s) + ' is not a meta-command in a track');
       });
       ['rank constructor', 'rank __proto__', 'rank foo', 'rank brief x', 'rank() over (order by id)',
-       'review x', 'reviews', 'topics foo', 'topics constructor', 'topics sql x', 'achievements 1', 'topics()'].forEach((s) => {
+       'review x', 'reviews', 'topics foo', 'topics constructor', 'topics sql x', 'achievements 1', 'topics()',
+       'sprint x', 'sprints', 'sprint sql x', 'sprint __proto__', 'sprint()', 'daily 1', 'daily()', 'daily board', 'dailies',
+       'scratch foo', 'scratch constructor', 'scratch sql x', 'scratchpad', 'debrief()', 'debrief 1', 'debriefs',
+       'skip', 'skip 1', 'SKIP'].forEach((s) => {
         if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s) + ' was caught as a meta-command');
       });
-    } finally { app.state.setActiveTrack(saved); }
+      // `skip` only while a sprint is running (and still never with an argument).
+      app._practice = { kind: 'sprint', track: 'sql', items: [], results: [], finished: false }; app.mode = 'TRACK';
+      if (app._tryMetaCommand('skip') === null) fails.push('"skip" is not a meta-command in a sprint');
+      if (app._tryMetaCommand('skip 1') !== null) fails.push('"skip 1" was caught in a sprint');
+      app._practice.finished = true;
+      if (app._tryMetaCommand('skip') !== null) fails.push('"skip" was caught after the sprint finished');
+      app._practice = { kind: 'daily', track: 'sql', qid: 'sql_intro_01', day: '2026-01-01' };
+      if (app._tryMetaCommand('skip') !== null) fails.push('"skip" was caught in a daily drill');
+    } finally { app.state.setActiveTrack(saved); app._practice = savedP; app.mode = savedMode; }
     return fails;
   }, jsSolutions));
 
@@ -1188,6 +1219,668 @@ if (!process.env.SKIP_PYTHON) {
     return fails;
   }));
   await ctx3.close();
+}
+
+// ------------------------------------------------------ practice modes (v4.2)
+// Own context, fresh storage, motion off: sprint, daily drill, scratch,
+// session debrief, their storage keys and UI. Grades go through the real
+// doSubmit path; the clock and the local date are moved with a patched
+// Date.now (the app reads time only through Date.now).
+{
+  const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+  await ctx4.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (e) => {
+      window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI);
+    });
+    try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {}
+    // Movable clock: Date.now = real time + offset.
+    const real = Date.now.bind(Date);
+    window.__clock = {
+      off: 0, real,
+      setLocal(y, mo, d, h = 12, mi = 0, s = 0) { this.off = new Date(y, mo - 1, d, h, mi, s).getTime() - real(); },
+      add(ms) { this.off += ms; },
+      reset() { this.off = 0; },
+    };
+    Date.now = () => real() + window.__clock.off;
+  });
+  const p4 = await ctx4.newPage();
+  const p4Errors = [];
+  p4.on('pageerror', (e) => p4Errors.push(e.message));
+  await p4.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await p4.waitForFunction(() => window.__ghost && window.__ghost.app && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+  await p4.evaluate(() => {
+    window.__t = {
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      async idle(app, ms = 15000) {
+        const t0 = performance.now();
+        while (app._busy && performance.now() - t0 < ms) await new Promise((r) => setTimeout(r, 20));
+      },
+      async screen(app) {
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active;
+        const out = [];
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)); }
+        // Prose is word-wrapped to the terminal width: compare flattened.
+        return out.join('\n').replace(/\s+/g, ' ');
+      },
+      /** Type a command on an empty line (Run keeps the buffer, so clear it). */
+      async typeLine(app, text) {
+        if (app.inputBuffer) { app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput(); }
+        app.onData(text + '\r'); await this.sleep(30); await this.idle(app);
+      },
+      async submit(app, text) {
+        app.inputBuffer = text; app.cursorPos = text.length; app.redrawInput();
+        await app.doSubmit(); await this.idle(app);
+      },
+      async run(app, text) {
+        app.inputBuffer = text; app.cursorPos = text.length; app.redrawInput();
+        await app.doRun(); await this.idle(app);
+      },
+      /** The SQL answer key of the item on screen. */
+      key(app) { return app.currentQ && app.currentQ.expected_query; },
+      /** Fresh progress, learning and practice keys, at the GHOST> prompt. */
+      async fresh() {
+        const g = window.__ghost, app = g.app;
+        if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
+        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+        g.SprintLog.clear(); g.DailyLog.clear();
+        app._hintPos.clear(); app._review = null; app._practice = null; app._scratch = null;
+        app._page = { t0: Date.now(), track: null, attempts: 0, correct: 0, run: 0, best: 0, cleared: new Set(), tags: new Map(), tracks: new Set() };
+        g.GhostPracticeUI.hideReport();
+        app.ui.renderAll(app);
+        app.term.clear();
+        return app;
+      },
+      /** Every #sr-live message (one per text node added, so two messages
+       *  in the same task are counted as two). */
+      liveLog() {
+        const live = document.getElementById('sr-live'); const msgs = [];
+        const mo = new MutationObserver((recs) => recs.forEach((r) => r.addedNodes.forEach((n) => { if (n.textContent) msgs.push(n.textContent); })));
+        mo.observe(live, { childList: true, characterData: true, subtree: true });
+        return { msgs, async stop() { await new Promise((r) => setTimeout(r, 0)); mo.disconnect(); return msgs; } };
+      },
+      vis(id) { const el = document.getElementById(id); return !!el && !el.hidden && el.getClientRects().length > 0; },
+      completeTier(track, i) {
+        const g = window.__ghost;
+        const tier = Object.keys(g.QUESTIONS[track])[i];
+        g.QUESTIONS[track][tier].forEach((q) => g.app.state.markComplete(track, q.id));
+      },
+    };
+  });
+
+  report('practice: commands in help, in-track help, palette and Tab completion', await p4.evaluate(async () => {
+    const { app, GhostPanels } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.typeLine(app, 'help');
+    let scr = await t.screen(app);
+    ['sprint [track]', 'sprint board', 'daily [track]', 'scratch [track]', 'debrief', 'sprint times and daily history stay on this device']
+      .forEach((c) => { if (!scr.includes(c)) fails.push('help lacks ' + c); });
+    const idle = GhostPanels.paletteItems().map((i) => i.line);
+    ['sprint', 'sprint python', 'sprint board', 'daily', 'daily rust', 'scratch sql', 'scratch javascript', 'scratch rust', 'debrief']
+      .forEach((c) => { if (!idle.includes(c)) fails.push('IDLE palette lacks ' + c); });
+    app.inputBuffer = 'spri'; app.cursorPos = 4; app.handleTab();
+    if (app.inputBuffer.trim() !== 'sprint') fails.push('Tab did not complete sprint: ' + JSON.stringify(app.inputBuffer));
+    app.inputBuffer = 'debr'; app.cursorPos = 4; app.handleTab();
+    if (app.inputBuffer.trim() !== 'debrief') fails.push('Tab did not complete debrief: ' + JSON.stringify(app.inputBuffer));
+    app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput();
+    await t.typeLine(app, 'sprint sql');
+    app.term.clear();
+    await t.typeLine(app, 'help');
+    scr = await t.screen(app);
+    ['sprint [track]', 'skip', 'daily [track]', 'scratch [track]', 'debrief'].forEach((c) => { if (!scr.includes(c)) fails.push('in-track help lacks ' + c); });
+    const tr = GhostPanels.paletteItems();
+    const trl = tr.map((i) => i.line);
+    ['skip', 'Abandon sprint', 'sprint board', 'daily', 'debrief', 'scratch python'].forEach((c) => { if (!trl.includes(c)) fails.push('sprint palette lacks ' + c); });
+    const ab = tr.find((i) => i.line === 'Abandon sprint');
+    if (!ab || ab.btn !== 'mode-act') fails.push('palette abandon is not the mode-bar button');
+    app.onData('\x03'); await t.idle(app);
+    if (GhostPanels.paletteItems().some((i) => i.line === 'skip')) fails.push('skip offered with no sprint');
+    return fails;
+  }));
+
+  report('sprint: 5 unlocked items, normal grading and completion, wall-clock timer, result card, board, one sr message per grade', await p4.evaluate(async () => {
+    const g = window.__ghost, { SprintLog, Achievements, GhostPracticeUI, unlockedPool } = g;
+    const t = window.__t;
+    const fails = [];
+    const app = await t.fresh();
+    // Two tiers unlocked: the pool is intro + the current tier.
+    t.completeTier('sql', 0);
+    const tier1 = Object.keys(g.QUESTIONS.sql)[1];
+    if (app.state.getCurrentTier('sql') !== tier1) fails.push('setup: tier did not roll over');
+    const pool = unlockedPool(app.state, 'sql').map((q) => q.id);
+    if (pool.length !== 20) fails.push('unlocked pool is ' + pool.length + ', expected 20');
+    let live = t.liveLog();
+    await t.typeLine(app, 'sprint sql');
+    let msgs = await live.stop();
+    const P = app._practice;
+    if (!P || P.kind !== 'sprint' || app.mode !== 'TRACK') { fails.push('sprint did not start: ' + JSON.stringify({ mode: app.mode, P })); return fails; }
+    if (P.items.length !== 5 || new Set(P.items).size !== 5) fails.push('sprint items not 5 distinct: ' + P.items.join(','));
+    P.items.forEach((id) => { if (!pool.includes(id)) fails.push(id + ' is not in the unlocked pool'); });
+    if (msgs.length !== 1 || !/Sprint started/.test(msgs[0])) fails.push('start sr: ' + JSON.stringify(msgs));
+    if (!t.vis('mode-bar') || document.getElementById('mode-bar').dataset.kind !== 'sprint') fails.push('mode bar not shown for the sprint');
+    if (!document.getElementById('terminal-panel').classList.contains('has-mode')) fails.push('terminal panel lacks has-mode');
+    if (!t.vis('mode-clock')) fails.push('sprint clock hidden');
+    if (document.querySelectorAll('#mode-pips i').length !== 5) fails.push('pips are not 5');
+    const card = document.querySelector('#active-question .q-card');
+    if (!card || card.dataset.practice !== 'sprint' || !/sprint 1\/5/.test(card.textContent)) fails.push('card is not the sprint card: ' + (card && card.textContent.slice(0, 80)));
+    let scr = await t.screen(app);
+    if (!/\[SQL \/ SPRINT 1\/5 \//.test(scr)) fails.push('terminal lacks the sprint header');
+    // Wall clock: 65 s later (e.g. a throttled background tab) the next paint is right.
+    window.__clock.add(65000);
+    GhostPracticeUI._tick();
+    const ck = document.getElementById('mode-clock').textContent;
+    if (!/^01:0[5-6]/.test(ck)) fails.push('clock after +65s reads ' + ck);
+    // A wrong answer stays on the item and counts as a miss.
+    const first = app.currentQ.id;
+    const attempts0 = app.state.sessionAttempts;
+    live = t.liveLog();
+    await t.submit(app, 'SELECT 1;');
+    msgs = await live.stop();
+    if (app.currentQ.id !== first || app._practice.miss !== 1) fails.push('wrong answer moved on or was not a miss');
+    if (msgs.length !== 1 || !/^Incorrect/.test(msgs[0])) fails.push('wrong grade sr: ' + JSON.stringify(msgs));
+    if (app.state.sessionAttempts !== attempts0 + 1) fails.push('wrong answer not recorded as an attempt');
+    // Items 1-4 correct: completion counts normally.
+    for (let i = 0; i < 4; i++) {
+      const q = app.currentQ;
+      const was = app.state.isComplete('sql', q.id);
+      const inTier = app.state.countCompleteInTier('sql', tier1);
+      live = t.liveLog();
+      await t.submit(app, t.key(app));
+      msgs = await live.stop();
+      if (!app.state.isComplete('sql', q.id)) fails.push(q.id + ' not complete after a correct sprint grade');
+      if (msgs.length !== 1 || !/Correct/.test(msgs[0])) fails.push('item ' + (i + 1) + ' sr: ' + JSON.stringify(msgs));
+      if (!was && app.state.countCompleteInTier('sql', tier1) !== inTier + (q.id.includes('_' ) && g.qIndex(q.id).tier === tier1 ? 1 : 0)) fails.push('tier count wrong after ' + q.id);
+      if (was) { const s = await t.screen(app); if (!s.includes('Cleared before: practice only')) fails.push('no practice-only line for ' + q.id); }
+      if (app._practice.results.length !== i + 1) fails.push('results not advanced after item ' + (i + 1));
+    }
+    scr = await t.screen(app);
+    if (!/SPRINT 5\/5/.test(scr)) fails.push('no 5/5 header');
+    // skip the last item: the sprint ends, one sr message carries the result.
+    live = t.liveLog();
+    await t.typeLine(app, 'skip');
+    msgs = await live.stop();
+    if (app._practice) fails.push('practice still set after the last skip');
+    if (msgs.length !== 1 || !/Sprint done: 4 of 5 correct in 01:0/.test(msgs[0]) || !/Achievement: Sprint\./.test(msgs[0])) fails.push('skip-finish sr: ' + JSON.stringify(msgs));
+    if (!Achievements.has('sprint_done')) fails.push('sprint_done not earned');
+    if (Achievements.has('sprint_clean')) fails.push('sprint_clean earned with a miss and a skip');
+    const board = SprintLog.read().sql;
+    if (board.length !== 1 || board[0].ok !== 4 || board[0].miss !== 1 || board[0].ms < 65000) fails.push('board: ' + JSON.stringify(board));
+    scr = await t.screen(app);
+    if (!scr.includes('SPRINT · SQL · DONE') || !/time\s+01:0\d\.\d/.test(scr)) fails.push('terminal result block missing');
+    if (!t.vis('report-card') || document.getElementById('report-card').dataset.kind !== 'sprint') fails.push('sprint result card not shown');
+    const rc = document.getElementById('report-body').textContent;
+    if (!/Correct4\/5/.test(rc) || !/Misses1/.test(rc)) fails.push('result card text: ' + rc.slice(0, 120));
+    if (t.vis('mode-bar')) fails.push('mode bar still shown after the sprint');
+    if (app.mode !== 'TRACK' || !app.currentQ || app.prompt !== 'sql> ') fails.push('no normal question after the sprint');
+    // A clean run: new best, sprint_clean, all in the last grade's one message.
+    window.__clock.reset();
+    await t.typeLine(app, 'sprint');
+    for (let i = 0; i < 5; i++) {
+      if (i === 4) live = t.liveLog();
+      await t.submit(app, t.key(app));
+    }
+    msgs = await live.stop();
+    if (msgs.length !== 1 || !/Correct/.test(msgs[0]) || !/Sprint done: 5 of 5/.test(msgs[0]) || !/New best\./.test(msgs[0]) || !/Clean sprint/.test(msgs[0])) fails.push('clean finish sr: ' + JSON.stringify(msgs));
+    if (!Achievements.has('sprint_clean')) fails.push('sprint_clean not earned');
+    const b2 = SprintLog.read().sql;
+    if (b2.length !== 2 || b2[0].ok !== 5) fails.push('board order: ' + JSON.stringify(b2));
+    const best = document.querySelector('#sprint-best button[data-strack="sql"]');
+    if (!best || !/5\/5/.test(best.textContent)) fails.push('panel best row: ' + (best && best.textContent));
+    app.term.clear();
+    await t.typeLine(app, 'sprint board');
+    scr = await t.screen(app);
+    if (!scr.includes('SPRINT BOARD') || !/SQL\s+1\.\s+\d\d:\d\d\.\d\s+5\/5/.test(scr) || !/2\.\s+\d\d:\d\d\.\d\s+4\/5/.test(scr)) fails.push('board listing:\n' + scr.slice(-500));
+    return fails;
+  }));
+
+  report('sprint: Esc, Abandon button, exit and Ctrl+C abandon without saving', await p4.evaluate(async () => {
+    const g = window.__ghost, { SprintLog } = g;
+    const t = window.__t;
+    const fails = [];
+    const app = await t.fresh();
+    // Esc
+    await t.typeLine(app, 'sprint sql');
+    await t.submit(app, t.key(app));
+    let live = t.liveLog();
+    app.onData('\x1b'); await t.idle(app);
+    let msgs = await live.stop();
+    let scr = await t.screen(app);
+    if (app._practice || !scr.includes('Sprint abandoned.') || !/1 of 5 answered/.test(scr)) fails.push('Esc did not abandon');
+    if (msgs.length !== 1 || msgs[0] !== 'Sprint abandoned.') fails.push('Esc sr: ' + JSON.stringify(msgs));
+    if (SprintLog.read().sql.length) fails.push('an abandoned sprint was saved');
+    if (app.mode !== 'TRACK' || !app.currentQ || t.vis('mode-bar')) fails.push('after Esc: not back on a normal question');
+    // Esc outside a sprint does nothing.
+    const q0 = app.currentQ.id;
+    app.onData('\x1b'); await t.idle(app);
+    if (app.currentQ.id !== q0 || app.mode !== 'TRACK') fails.push('Esc outside a sprint changed something');
+    // The mode bar's Abandon button
+    await t.typeLine(app, 'sprint');
+    document.getElementById('mode-act').click();
+    await t.idle(app);
+    if (app._practice) fails.push('Abandon button did not abandon');
+    // exit leaves the track, abandoning the sprint
+    await t.typeLine(app, 'sprint');
+    await t.typeLine(app, 'exit');
+    scr = await t.screen(app);
+    if (app.mode !== 'IDLE' || app._practice || !/Sprint abandoned\.\s+Not saved/.test(scr)) fails.push('exit in a sprint');
+    // Ctrl+C
+    await t.typeLine(app, 'sprint javascript');
+    if (!app._practice || app._practice.track !== 'javascript') fails.push('sprint javascript did not start from GHOST>');
+    app.onData('\x03'); await t.idle(app);
+    if (app.mode !== 'IDLE' || app._practice || t.vis('mode-bar') || document.getElementById('terminal-panel').classList.contains('has-mode')) fails.push('Ctrl+C left practice state behind');
+    if (SprintLog.read().sql.length || SprintLog.read().javascript.length) fails.push('abandoned runs saved');
+    // review / second sprint refused while one runs
+    await t.typeLine(app, 'sprint sql');
+    app.term.clear();
+    await t.typeLine(app, 'review');
+    await t.typeLine(app, 'daily');
+    scr = await t.screen(app);
+    if ((scr.match(/A sprint is running/g) || []).length !== 2 || !app._practice || app._review) fails.push('review / daily not refused during a sprint');
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('daily: date-seeded pick, frozen once shown, streak, heat map, midnight and clock changes', await p4.evaluate(async () => {
+    const g = window.__ghost, { DailyLog, Achievements, dailyPick, dayNum, dayKey } = g;
+    const t = window.__t;
+    const fails = [];
+    // Pure pick: same inputs, same pick; it varies with the day.
+    const pool = g.QUESTIONS.sql[Object.keys(g.QUESTIONS.sql)[0]].map((q) => q.id);
+    const seen = new Set();
+    for (let d = 1; d <= 20; d++) {
+      const day = '2026-04-' + String(d).padStart(2, '0');
+      const a = dailyPick(day, 'sql', pool);
+      if (a !== dailyPick(day, 'sql', pool.slice())) fails.push('dailyPick not deterministic for ' + day);
+      seen.add(a);
+    }
+    if (seen.size < 4) fails.push('dailyPick hardly varies: ' + seen.size);
+    if (dayNum('2026-03-08') + 1 !== dayNum('2026-03-09') || dayKey(dayNum('2026-03-29')) !== '2026-03-29' || !Number.isNaN(dayNum('2026-02-30'))) fails.push('day arithmetic');
+    const app = await t.fresh();
+    // 23:59:50 on 2026-03-10: start the SQL drill, clear it after midnight.
+    window.__clock.setLocal(2026, 3, 10, 23, 59, 50);
+    await t.typeLine(app, 'daily sql');
+    let scr = await t.screen(app);
+    const P = app._practice;
+    if (!P || P.kind !== 'daily' || P.day !== '2026-03-10') { fails.push('daily did not start: ' + JSON.stringify(P)); return fails; }
+    if (!scr.includes('DAILY DRILL · 2026-03-10') || !/\[SQL \/ DAILY 2026-03-10 \//.test(scr)) fails.push('daily block / header missing');
+    const picks = DailyLog.read().picks['2026-03-10'] || {};
+    if (Object.keys(picks).length !== 4 || picks.sql !== P.qid) fails.push('picks not frozen for all tracks on view: ' + JSON.stringify(picks));
+    if (document.querySelector('#active-question .q-card').dataset.practice !== 'daily') fails.push('card is not the daily card');
+    if (!t.vis('mode-bar') || document.getElementById('mode-bar').dataset.kind !== 'daily' || t.vis('mode-clock')) fails.push('daily mode bar');
+    // Wrong stays.
+    await t.submit(app, 'SELECT 1;');
+    if (!app._practice || app.currentQ.id !== P.qid) fails.push('wrong answer left the drill');
+    window.__clock.setLocal(2026, 3, 11, 0, 0, 30);
+    let live = t.liveLog();
+    await t.submit(app, t.key(app));
+    let msgs = await live.stop();
+    if (!DailyLog.isDone('2026-03-10', 'sql')) fails.push('a drill served before midnight was not credited to its day');
+    if (msgs.length !== 1 || !/Daily sql drill done\. Streak: 1 day\./.test(msgs[0]) || !/Achievements?: .*Daily drill/.test(msgs[0])) fails.push('daily sr: ' + JSON.stringify(msgs));
+    scr = await t.screen(app);
+    if (!scr.includes('credited to 2026-03-10')) fails.push('no credited-to line');
+    if (app._practice || !app.currentQ || t.vis('mode-bar')) fails.push('no normal question after the drill');
+    if (!Achievements.has('daily_first')) fails.push('daily_first not earned');
+    // 2026-03-11: a new pick, frozen against later progress.
+    app.onData('\x03'); await t.idle(app);
+    await t.typeLine(app, 'daily');
+    const pick11 = DailyLog.read().picks['2026-03-11'].sql;
+    if (!app._practice || app._practice.qid !== pick11 || app._practice.track !== 'sql') fails.push('daily with no track did not serve the sql pick');
+    t.completeTier('sql', 0);
+    if (DailyLog.pick(app.state, 'sql', '2026-03-11') !== pick11) fails.push('pick changed after progress');
+    await t.submit(app, g.qIndex(pick11).q.expected_query);
+    if (DailyLog.streak('2026-03-11') !== 2) fails.push('streak after two days: ' + DailyLog.streak('2026-03-11'));
+    app.term.clear();
+    await t.typeLine(app, 'daily sql');
+    scr = await t.screen(app);
+    if (!scr.includes('The sql drill is done for today.') || app._practice) fails.push('a done drill was served again');
+    // Expired: served on 03-11, cleared on 03-13: graded, no credit.
+    app._practice = null;
+    await t.typeLine(app, 'daily javascript');   // leaves sql, enters javascript
+    const PJ = app._practice;
+    window.__clock.setLocal(2026, 3, 13, 9);
+    const r1 = app._dailyCredit(PJ);
+    if (r1.credited || r1.reason !== 'expired') fails.push('a two-day-old drill: ' + JSON.stringify(r1));
+    // Clock moved back below the last record: no credit, streak kept.
+    window.__clock.setLocal(2026, 3, 9, 9);
+    const r2 = app._dailyCredit({ kind: 'daily', track: 'rust', qid: 'x', day: '2026-03-09' });
+    if (r2.credited || r2.reason !== 'clock') fails.push('clock moved back: ' + JSON.stringify(r2));
+    if (DailyLog.streak('2026-03-09') !== 2) fails.push('streak after the clock moved back: ' + DailyLog.streak('2026-03-09'));
+    app._practice = null;
+    app.onData('\x03'); await t.idle(app);
+    // Seven days, heat strip and chip.
+    window.__clock.setLocal(2026, 3, 16, 10);
+    const o = DailyLog.read();
+    ['2026-03-12', '2026-03-13', '2026-03-14', '2026-03-15'].forEach((d) => { o.done[d] = { sql: 1, python: 1 }; });
+    localStorage.setItem('ghost.daily.v1', JSON.stringify(o));
+    await t.typeLine(app, 'daily sql');
+    live = t.liveLog();
+    await t.submit(app, t.key(app));
+    msgs = await live.stop();
+    if (DailyLog.streak('2026-03-16') !== 7) fails.push('seven-day streak: ' + DailyLog.streak('2026-03-16'));
+    if (msgs.length !== 1 || !/Streak: 7 days\./.test(msgs[0]) || !/Seven days/.test(msgs[0])) fails.push('seven-day sr: ' + JSON.stringify(msgs));
+    const heat = document.querySelectorAll('#daily-heat i');
+    if (heat.length !== 28) fails.push('heat cells: ' + heat.length);
+    else {
+      if (!heat[27].classList.contains('today') || heat[27].dataset.n !== '1') fails.push('today cell: ' + heat[27].dataset.n);
+      if (heat[23].dataset.n !== '2' || heat[22].dataset.n !== '1' || heat[21].dataset.n !== '1' || heat[20].dataset.n !== '0') fails.push('heat values: ' + Array.from(heat).map((i) => i.dataset.n).join(''));
+    }
+    if (document.getElementById('daily-chip').textContent !== 'Streak 7') fails.push('chip: ' + document.getElementById('daily-chip').textContent);
+    if (document.querySelector('#daily-tracks button[data-dtrack="sql"]').dataset.done !== '1') fails.push('sql daily button not marked done');
+    // python and javascript done too: a bare `daily` moves to rust.
+    const o2 = DailyLog.read();
+    o2.done['2026-03-16'].python = 1; o2.done['2026-03-16'].javascript = 1;
+    localStorage.setItem('ghost.daily.v1', JSON.stringify(o2));
+    app.term.clear();
+    await t.typeLine(app, 'daily');   // in sql, done today: says so and lists rust
+    scr = await t.screen(app);
+    if (!/The sql drill is done for today\. Open: `daily rust`\./.test(scr) || app._practice) fails.push('in-track `daily` on a done track');
+    app.onData('\x03'); await t.idle(app);
+    await t.typeLine(app, 'daily');
+    scr = await t.screen(app);
+    if (!/28 days [·░▒▓█]{28} today/.test(scr)) fails.push('terminal heat strip missing');
+    if (!app._practice || app._practice.track !== 'rust' || app.state.getActiveTrack() !== 'rust') fails.push('`daily` did not move to the open track (rust)');
+    app.onData('\x03'); await t.idle(app);
+    // Local midnight while the page is open: the panel follows the date.
+    window.__clock.setLocal(2026, 3, 17, 0, 0, 5);
+    document.dispatchEvent(new Event('visibilitychange'));
+    if (document.getElementById('daily-date').textContent !== '2026-03-17') fails.push('panel did not roll over: ' + document.getElementById('daily-date').textContent);
+    if (document.getElementById('daily-chip').textContent !== 'Streak 7') fails.push('streak lost at midnight (yesterday counts until today ends)');
+    window.__clock.reset();
+    return fails;
+  }));
+
+  report('practice storage: junk values are dropped, a throwing localStorage never breaks a sprint or a drill', await p4.evaluate(async () => {
+    const g = window.__ghost, { DailyLog, SprintLog } = g;
+    const t = window.__t;
+    const fails = [];
+    const app = await t.fresh();
+    localStorage.setItem('ghost.daily.v1', JSON.stringify({ v: 1,
+      picks: { x: { sql: 'nope' }, '2026-02-30': { sql: 'sql_intro_01' }, '2026-03-01': { sql: 'py_intro_01', python: 'sql_intro_01', rust: { a: 1 } }, '2026-03-02': { sql: 'sql_intro_02' } },
+      done: { '2026-03-01': { sql: 2, python: '1' }, '2026-03-02': { sql: 1, constructor: 1 }, '__proto__': { sql: 1 } } }));
+    let o = DailyLog.read();
+    if (JSON.stringify(o.picks) !== JSON.stringify({ '2026-03-02': { sql: 'sql_intro_02' } })) fails.push('daily picks: ' + JSON.stringify(o.picks));
+    if (JSON.stringify(o.done) !== JSON.stringify({ '2026-03-02': { sql: 1 } })) fails.push('daily done: ' + JSON.stringify(o.done));
+    ['garbage', '[]', '{"v":2,"done":{"2026-03-02":{"sql":1}}}', 'null'].forEach((raw) => {
+      localStorage.setItem('ghost.daily.v1', raw);
+      const r = DailyLog.read();
+      if (Object.keys(r.done).length || Object.keys(r.picks).length) fails.push('daily accepted ' + raw);
+    });
+    localStorage.setItem('ghost.sprint.v1', JSON.stringify({ v: 1, runs: { sql: [
+      { ms: -1, ok: 3, at: 1 }, { ms: 1000, ok: 9, at: 1 }, { ms: 1000, ok: 3, at: 0 }, 'x', null,
+      { ms: 5000, ok: 5, miss: 'a', at: 1700000000000 }, { ms: 4000, ok: 4, at: 1700000000000 } ], __proto__: [{ ms: 1, ok: 1, at: 1 }] } }));
+    const s = SprintLog.read();
+    if (s.sql.length !== 2 || s.sql[0].ok !== 5 || s.sql[0].miss !== 0 || s.sql[1].ok !== 4) fails.push('sprint runs: ' + JSON.stringify(s.sql));
+    localStorage.setItem('ghost.sprint.v1', '{oops');
+    if (SprintLog.read().sql.length) fails.push('sprint accepted bad JSON');
+    SprintLog.clear(); DailyLog.clear();
+    const orig = Storage.prototype.setItem;
+    const origGet = Storage.prototype.getItem;
+    Storage.prototype.setItem = function () { throw new Error('QuotaExceededError'); };
+    try {
+      await t.typeLine(app, 'daily sql');
+      if (!app._practice) fails.push('daily did not start with a throwing setItem');
+      await t.submit(app, t.key(app));
+      if (app._practice || !DailyLog.isDone(g.localDay(), 'sql')) fails.push('drill not credited with a throwing setItem (memory fallback)');
+      await t.typeLine(app, 'sprint');
+      for (let i = 0; i < 5; i++) await t.submit(app, t.key(app));
+      if (app._practice || SprintLog.read().sql.length !== 1) fails.push('sprint not recorded with a throwing setItem');
+      Storage.prototype.getItem = function () { throw new Error('SecurityError'); };
+      g.GhostPracticeUI.sync(app);
+      await t.typeLine(app, 'sprint board');
+    } catch (e) { fails.push('threw: ' + e.message); }
+    finally { Storage.prototype.setItem = orig; Storage.prototype.getItem = origGet; }
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('scratch: sql / javascript runs through the preview path, result panel, no grading or stats; rust explained', await p4.evaluate(async () => {
+    const g = window.__ghost, { Achievements, LearnLog, GhostPanels } = g;
+    const t = window.__t;
+    const fails = [];
+    const app = await t.fresh();
+    const before = JSON.stringify(app.state.state);
+    const att = app.state.sessionAttempts;
+    const learn = localStorage.getItem('ghost.learn.v1');
+    const promo = localStorage.getItem('ghost.promo.log.v1');
+    await t.typeLine(app, 'scratch rust');
+    let scr = await t.screen(app);
+    if (!/Scratch is not available for Rust\. There is no Rust compiler in this page/.test(scr) || !/Pattern checker as a scratch runner: not available\./.test(scr) || app._scratch || app.mode !== 'IDLE') fails.push('scratch rust');
+    await t.typeLine(app, 'scratch sql');
+    if (!app._scratch || app._scratch.track !== 'sql' || app.prompt !== 'scratch> ' || app.mode !== 'TRACK' || app.currentQ) fails.push('scratch sql did not start');
+    if (document.getElementById('hdr-rank').textContent !== 'SCRATCH') fails.push('header rank: ' + document.getElementById('hdr-rank').textContent);
+    if (!document.querySelector('#active-question .scratch-card')) fails.push('no scratch card');
+    if (!t.vis('mode-bar') || document.getElementById('mode-bar').dataset.kind !== 'scratch') fails.push('scratch mode bar');
+    if (document.getElementById('btn-run').disabled || !document.getElementById('btn-submit').disabled) fails.push('run/submit button state in scratch');
+    let live = t.liveLog();
+    await t.run(app, 'SELECT 41 + 1 AS answer;');
+    let msgs = await live.stop();
+    scr = await t.screen(app);
+    if (!/answer/.test(scr) || !/\b42\b/.test(scr)) fails.push('sql scratch run output missing');
+    if (!t.vis('sql-result-section') || !/RUN · 1 row/.test(document.getElementById('sql-result-meta').textContent)) fails.push('sql result panel not shown for scratch');
+    if (!Achievements.has('scratch_run') || msgs.length !== 1 || !/Scratch run/.test(msgs[0])) fails.push('scratch_run achievement sr: ' + JSON.stringify(msgs));
+    await t.run(app, 'SELEC nonsense');
+    scr = await t.screen(app);
+    if (!/SQL error/.test(scr)) fails.push('sql error not shown');
+    await t.submit(app, 'SELECT 7 AS seven;');
+    scr = await t.screen(app);
+    if (!scr.includes('Scratch does not grade; running it.') || !/\b7\b/.test(scr)) fails.push('submit in scratch did not run');
+    app.term.clear();
+    await t.typeLine(app, 'hint');
+    await t.typeLine(app, 'tables');
+    scr = await t.screen(app);
+    if (!scr.includes('Scratch has no question') || !/customers/i.test(scr)) fails.push('hint / tables in scratch');
+    const pal = GhostPanels.paletteItems().map((i) => i.line);
+    ['Run', 'exit', 'scratch javascript', 'scratch rust', 'tables'].forEach((c) => { if (!pal.includes(c)) fails.push('scratch palette lacks ' + c); });
+    if (pal.includes('hint') || pal.includes('Submit')) fails.push('scratch palette offers hint / submit');
+    await t.typeLine(app, 'scratch javascript');
+    if (!app._scratch || app._scratch.track !== 'javascript') fails.push('switch to javascript scratch');
+    await t.run(app, 'const xs = [1, 2, 3];\nconsole.log(xs.map((x) => x * 7).join("|"));');
+    scr = await t.screen(app);
+    if (!scr.includes('7|14|21')) fails.push('js scratch output missing');
+    if (t.vis('sql-result-section')) fails.push('sql panel still shown in javascript scratch');
+    await t.typeLine(app, 'exit');
+    if (app._scratch || app.mode !== 'IDLE' || app.prompt !== 'GHOST> ' || t.vis('mode-bar')) fails.push('exit from scratch');
+    if (JSON.stringify(app.state.state) !== before || app.state.sessionAttempts !== att) fails.push('scratch changed progress or stats');
+    if (localStorage.getItem('ghost.learn.v1') !== learn || localStorage.getItem('ghost.promo.log.v1') !== promo) fails.push('scratch touched the ledger');
+    // From inside a track: scratch leaves the track first.
+    await t.typeLine(app, 'start sql');
+    await t.typeLine(app, 'scratch');
+    if (!app._scratch || app._scratch.track !== 'sql' || app.state.getActiveTrack() !== 'sql') fails.push('scratch from a track');
+    await t.typeLine(app, 'sprint');
+    if (app._scratch || !app._practice || app._practice.kind !== 'sprint') fails.push('sprint from scratch');
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('debrief: on exit and `debrief`, terminal block, HUD card, one sr message, Save image downloads a PNG', await (async () => {
+    const fails = await p4.evaluate(async () => {
+      const g = window.__ghost, { Achievements } = g;
+      const t = window.__t;
+      const fails = [];
+      const app = await t.fresh();
+      // Zero graded submits: exit shows no debrief.
+      await t.typeLine(app, 'start sql');
+      app.term.clear();
+      await t.typeLine(app, 'exit');
+      let scr = await t.screen(app);
+      if (scr.includes('DEBRIEF')) fails.push('debrief after an exit with no submits');
+      await t.typeLine(app, 'start sql');
+      await t.submit(app, 'SELECT 1;');
+      await t.submit(app, t.key(app));
+      await t.submit(app, t.key(app));
+      app.term.clear();
+      let live = t.liveLog();
+      await t.typeLine(app, 'debrief');
+      let msgs = await live.stop();
+      scr = await t.screen(app);
+      if (!scr.includes('DEBRIEF · SQL VISIT') || !/attempts 3/.test(scr) || !/accuracy 67%/.test(scr) || !/best streak 2/.test(scr) || !/cleared 2/.test(scr)) fails.push('terminal debrief:\n' + scr.slice(0, 600));
+      if (!/topics .+×/.test(scr) || !/lowest .+% mastery/.test(scr)) fails.push('topics / lowest lines missing');
+      if (msgs.length !== 1 || !/^Debrief, SQL visit: \d+ minutes?, 3 attempts, 67% accuracy, best streak 2, 2 cleared\./.test(msgs[0]) || !/Achievement: Debrief\./.test(msgs[0])) fails.push('debrief sr: ' + JSON.stringify(msgs));
+      if (!Achievements.has('debrief')) fails.push('debrief achievement');
+      if (!t.vis('report-card') || document.getElementById('report-card').dataset.kind !== 'debrief') fails.push('debrief card hidden');
+      const body = document.getElementById('report-body');
+      if (!/Attempts3/.test(body.textContent) || !/Accuracy67%/.test(body.textContent) || !/Topics practised/.test(body.textContent)) fails.push('card text: ' + body.textContent.slice(0, 160));
+      if (body.querySelector('script, img, a, [onclick]')) fails.push('card has unexpected elements');
+      // exit: debrief of the visit again; the card stays for that command.
+      app.term.clear();
+      live = t.liveLog();
+      await t.typeLine(app, 'exit');
+      msgs = await live.stop();
+      scr = await t.screen(app);
+      if (app.mode !== 'IDLE' || !scr.includes('DEBRIEF · SQL VISIT') || msgs.length !== 1) fails.push('exit debrief: ' + JSON.stringify(msgs));
+      app.term.clear();
+      await t.typeLine(app, 'debrief');
+      scr = await t.screen(app);
+      if (!scr.includes('DEBRIEF · THIS SESSION') || !/attempts 3/.test(scr)) fails.push('session debrief at GHOST>');
+      // Ctrl+C ends a visit silently.
+      await t.typeLine(app, 'start sql');
+      await t.submit(app, 'SELECT 1;');
+      app.term.clear();
+      app.onData('\x03'); await t.idle(app);
+      scr = await t.screen(app);
+      if (scr.includes('DEBRIEF')) fails.push('Ctrl+C printed a debrief');
+      // `start` of another track replaces an old card.
+      await t.typeLine(app, 'start sql');
+      if (t.vis('report-card')) fails.push('old card kept after a new start');
+      await t.typeLine(app, 'debrief');
+      if (!t.vis('report-card')) fails.push('card not shown in the track');
+      return fails;
+    });
+    try {
+      const [dl] = await Promise.all([p4.waitForEvent('download', { timeout: 10000 }), p4.click('#report-save')]);
+      const name = dl.suggestedFilename();
+      if (!/^ghost-debrief-\d{4}-\d\d-\d\d\.png$/.test(name)) fails.push('download name: ' + name);
+      const fp = await dl.path();
+      const buf = fs.readFileSync(fp);
+      const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+      if (buf.length < 2000 || !sig.every((b, i) => buf[i] === b)) fails.push('download is not a PNG (' + buf.length + ' bytes)');
+    } catch (e) { fails.push('Save image: ' + e.message); }
+    await p4.click('#report-close');
+    if (await p4.evaluate(() => window.__t.vis('report-card'))) fails.push('Close did not hide the card');
+    return fails;
+  })());
+
+  report('practice keys: reset clears both, import keeps both, export leaves them out', await p4.evaluate(async () => {
+    const g = window.__ghost, { SprintLog, DailyLog } = g;
+    const t = window.__t;
+    const fails = [];
+    const app = await t.fresh();
+    await t.typeLine(app, 'daily sql');
+    await t.submit(app, t.key(app));
+    await t.typeLine(app, 'sprint');
+    for (let i = 0; i < 5; i++) await t.submit(app, t.key(app));
+    app.onData('\x03'); await t.idle(app);
+    const sp = localStorage.getItem('ghost.sprint.v1'), dy = localStorage.getItem('ghost.daily.v1');
+    if (!sp || !dy) { fails.push('setup: keys not written'); return fails; }
+    const exp = app.state.exportJson();
+    if (/ghost\.(sprint|daily)|picks|"runs"/.test(exp)) fails.push('export carries practice data');
+    if (JSON.parse(localStorage.getItem('ghostTerminal.state')).version !== 4) fails.push('STATE_VERSION changed');
+    app._doImport(exp);
+    if (localStorage.getItem('ghost.sprint.v1') !== sp || localStorage.getItem('ghost.daily.v1') !== dy) fails.push('import changed the practice keys');
+    if (app._page.attempts !== 0) fails.push('import did not restart the session debrief');
+    await t.typeLine(app, 'reset');
+    await t.typeLine(app, 'yes');
+    if (localStorage.getItem('ghost.sprint.v1') !== null || localStorage.getItem('ghost.daily.v1') !== null) fails.push('reset left practice keys');
+    if (SprintLog.read().sql.length || Object.keys(DailyLog.read().done).length) fails.push('reset: logs not empty');
+    if (document.getElementById('daily-chip').textContent !== 'Streak 0' || /\d\d:\d\d/.test(document.getElementById('sprint-best').textContent)) fails.push('panel not cleared by reset');
+    return fails;
+  }));
+
+  report('practice UI: motion levels, 11px floor, keyboard buttons, mobile 390 (mode bar, sheets)', await (async () => {
+    const fails = [];
+    const r = await p4.evaluate(async () => {
+      const g = window.__ghost;
+      const t = window.__t;
+      const fails = [];
+      const app = await t.fresh();
+      const root = document.documentElement;
+      // Full motion: tenths on the clock; off: whole seconds and no animations.
+      root.setAttribute('data-motion', 'full');
+      await t.typeLine(app, 'sprint sql');
+      await t.sleep(350);
+      if (!/^\d\d:\d\d\.\d$/.test(document.getElementById('mode-clock').textContent)) fails.push('full motion clock: ' + document.getElementById('mode-clock').textContent);
+      app.onData('\x1b'); await t.idle(app);
+      root.setAttribute('data-motion', 'reduced');
+      await t.typeLine(app, 'sprint');
+      await t.sleep(1100);
+      if (!/^\d\d:\d\d$/.test(document.getElementById('mode-clock').textContent)) fails.push('reduced clock: ' + document.getElementById('mode-clock').textContent);
+      app.onData('\x1b'); await t.idle(app);
+      await t.typeLine(app, 'debrief');
+      const anims = document.getElementById('report-card').getAnimations({ subtree: true });
+      if (anims.some((a) => { const k = a.effect && a.effect.getKeyframes ? a.effect.getKeyframes() : []; return k.some((f) => f.transform && f.transform !== 'none'); })) fails.push('reduced motion moved the card');
+      await t.sleep(300);
+      root.setAttribute('data-motion', 'off');
+      g.GhostPracticeUI.hideReport();
+      await t.typeLine(app, 'debrief');
+      if (document.getElementById('report-card').getAnimations({ subtree: true }).length) fails.push('motion off still animates the card');
+      await t.typeLine(app, 'sprint');
+      // 11px floor across the new UI.
+      const small = [];
+      document.querySelectorAll('#mode-bar *, .practice-panel *, #report-card *').forEach((el) => {
+        if (!el.getClientRects().length || !el.textContent.trim()) return;
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        if (fs < 11) small.push((el.id || el.className || el.tagName) + ' ' + fs);
+      });
+      if (small.length) fails.push('below 11px: ' + small.slice(0, 5).join(', '));
+      // Panel buttons are real buttons with names.
+      document.querySelectorAll('#daily-tracks button, #sprint-best button, #mode-act').forEach((b) => {
+        if (b.tagName !== 'BUTTON' || !(b.getAttribute('aria-label') || b.textContent.trim())) fails.push('unnamed control');
+      });
+      app.onData('\x1b'); await t.idle(app);
+      app.onData('\x03'); await t.idle(app);
+      return fails;
+    });
+    fails.push(...r);
+    // A click on a daily button runs `daily <track>`.
+    await p4.click('#daily-tracks button[data-dtrack="sql"]');
+    await p4.waitForFunction(() => window.__ghost.app._practice && window.__ghost.app._practice.kind === 'daily', null, { timeout: 10000 }).catch(() => fails.push('daily button did not start the drill'));
+    await p4.evaluate(async () => { const { app } = window.__ghost; app.onData('\x03'); await window.__t.idle(app); });
+    // Mobile.
+    await p4.setViewportSize({ width: 390, height: 844 });
+    await p4.waitForTimeout(200);
+    const m = await p4.evaluate(async () => {
+      const t = window.__t, app = window.__ghost.app;
+      const fails = [];
+      await t.typeLine(app, 'sprint sql');
+      await t.sleep(150);
+      const bar = document.getElementById('mode-bar').getBoundingClientRect();
+      const term = document.getElementById('terminal').getBoundingClientRect();
+      if (!t.vis('mode-bar') || bar.left < 0 || bar.right > 390 || bar.height < 30) fails.push('mobile mode bar box: ' + JSON.stringify(bar));
+      if (term.top < bar.bottom - 1) fails.push('terminal overlaps the mode bar');
+      if (!t.vis('mode-clock') || !t.vis('mode-act')) fails.push('mobile clock / abandon hidden');
+      const act = document.getElementById('mode-act').getBoundingClientRect();
+      if (act.height < 32) fails.push('abandon target ' + act.height + 'px tall');
+      app.onData('\x1b'); await t.idle(app);
+      app.term.clear();
+      await t.typeLine(app, 'debrief');
+      const s = await t.screen(app);
+      if (!s.includes('The card, with Save image, is in the Question panel.')) fails.push('no mobile card note');
+      app.onData('\x03'); await t.idle(app);
+      return fails;
+    });
+    fails.push(...m);
+    await p4.click('[data-sheet-open="progress"]');
+    await p4.waitForTimeout(150);
+    if (!(await p4.evaluate(() => !!document.querySelector('#m-sheet-body #daily-tracks') && window.__t.vis('daily-heat')))) fails.push('progress sheet lacks the practice panel');
+    await p4.keyboard.press('Escape');
+    await p4.waitForTimeout(100);
+    await p4.click('[data-sheet-open="question"]');
+    await p4.waitForTimeout(150);
+    if (!(await p4.evaluate(() => !!document.querySelector('#m-sheet-body #report-card') && window.__t.vis('report-card')))) fails.push('question sheet lacks the debrief card');
+    await p4.keyboard.press('Escape');
+    await p4.setViewportSize({ width: 1280, height: 800 });
+    return fails;
+  })());
+
+  report('practice page: no CSP violations, no page errors', await p4.evaluate(() => window.__cspViolations.slice()).then((v) => {
+    const fails = v.map((x) => 'CSP: ' + x);
+    p4Errors.forEach((e) => fails.push('pageerror: ' + e));
+    return fails;
+  }));
+  await ctx4.close();
 }
 
 // -------------------------------------------------------------- page level
