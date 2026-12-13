@@ -19,10 +19,12 @@ jobs:
       - name: Lint content and template
         run: python3 build.py --check
 
+      # build.py also refreshes the grade helpers copied into
+      # pyodide-worker.js from src/grade-helpers.js.
       - name: Rebuild and confirm committed files match
         run: |
           python3 build.py
-          git diff --exit-code -- index.html content-bundle.js
+          git diff --exit-code -- index.html content-bundle.js pyodide-worker.js
 
       - name: Rust grader
         run: |

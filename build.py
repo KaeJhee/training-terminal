@@ -76,12 +76,17 @@ HTML_CLASS = {
 
 VALID_TAGS = set(ANSI_OPEN.keys())
 TIER_NUMS = {"introductory": 1, "amateur": 2, "intermediate": 3, "experienced": 4, "master": 5}
+# Content tracks, in content-bundle.js key order. `--check` fails if the
+# template's `const TRACKS = [...]` names a different set.
+TRACKS = ("sql", "python", "javascript", "rust")
+TEMPLATE_TRACKS_RE = re.compile(r"\bconst\s+TRACKS\s*=\s*\[([^\]]*)\]")
 
 # v3.9 — JS sandbox deletions. Used for the globalThis-deletion lint that
 # scans fenced code blocks in JS content for references to APIs the JsEngine
 # Worker has stripped (so a question example doesn't accidentally tell the
 # user to write `globalThis.fetch(...)`, which throws). Mirrors the
-# SANDBOX_DELETIONS constant defined in JsEngine in index.template.html.
+# SANDBOX_DELETIONS constant in src/js-worker.js; `--check` fails if the two
+# lists differ (check_js_worker).
 JS_SANDBOX_DELETIONS = frozenset({
     "fetch", "XMLHttpRequest", "WebSocket", "EventSource", "importScripts",
     "BroadcastChannel", "indexedDB", "Cache", "caches", "Notification",
@@ -91,6 +96,21 @@ JS_SANDBOX_DELETIONS = frozenset({
 PLACEHOLDER = "{{CONTENT_BUNDLE_JSON}}"
 CSP_HASHES_TOKEN = "{{CSP_SCRIPT_HASHES}}"
 PYODIDE_VERSION_TOKEN = "{{PYODIDE_VERSION}}"
+# JsEngine.BOOT_SOURCE = `{{JS_WORKER_SOURCE}}`; — filled with src/js-worker.js,
+# escaped for a template literal (see inline_js_worker).
+JS_WORKER_TOKEN = "{{JS_WORKER_SOURCE}}"
+JS_WORKER_SRC = Path("src") / "js-worker.js"
+JS_SANDBOX_DELETIONS_RE = re.compile(r"\bconst\s+SANDBOX_DELETIONS\s*=\s*\[(.*?)\];", re.S)
+# src/grade-helpers.js (deepEq / truncate / cleanError) is the one copy of the
+# grading helpers. It replaces a line holding only GRADE_HELPERS_MARKER in the
+# template and in src/js-worker.js, and the marked region of pyodide-worker.js
+# (a shipped file, rewritten in place). See paste_grade_helpers.
+GRADE_HELPERS_SRC = Path("src") / "grade-helpers.js"
+GRADE_HELPERS_LINE_RE = re.compile(r"^([ \t]*)/\*@GRADE_HELPERS\*/[ \t]*$", re.M)
+GRADE_HELPERS_REGION_RE = re.compile(
+    r"^([ \t]*)/\*@GRADE_HELPERS\*/[ \t]*\n(?:.*?\n)??[ \t]*/\*@END_GRADE_HELPERS\*/[ \t]*$",
+    re.M | re.S)
+PY_WORKER = "pyodide-worker.js"
 # `const ASSET_V = /*@ASSET_V*/{...}/*@END_ASSET_V*/;` — rewritten with the
 # content hashes of the files the page loads by URL (see stamp_asset_versions).
 ASSET_V_RE = re.compile(r"/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/", re.S)
@@ -1041,8 +1061,15 @@ def check_template_tokens(template_text: str, *, errors: list[str]) -> None:
         errors.append(f"template: missing {CSP_HASHES_TOKEN} in the CSP meta tag")
     if PYODIDE_VERSION_TOKEN not in template_text:
         errors.append(f"template: missing {PYODIDE_VERSION_TOKEN} in the CSP meta tag")
+    if template_text.count(JS_WORKER_TOKEN) != 1:
+        errors.append(f"template: expected exactly one {JS_WORKER_TOKEN} (JsEngine.BOOT_SOURCE)")
     if not PYODIDE_VERSION_RE.search(template_text):
         errors.append("template: could not find `const PYODIDE_VERSION = '<ver>'`")
+    tracks = TEMPLATE_TRACKS_RE.findall(template_text)
+    if len(tracks) != 1:
+        errors.append(f"template: expected one `const TRACKS = [...]`, found {len(tracks)}")
+    elif set(re.findall(r"'([^']+)'", tracks[0])) != set(TRACKS):
+        errors.append(f"template: const TRACKS {tracks[0].strip()} does not match build.py TRACKS {list(TRACKS)}")
     csp = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"', template_text)
     if not csp:
         errors.append("template: CSP meta tag not found")
@@ -1052,6 +1079,71 @@ def check_template_tokens(template_text: str, *, errors: list[str]) -> None:
             errors.append("template: script-src must not use 'unsafe-inline' (inline scripts are hashed)")
     if re.search(r"<[a-zA-Z][^>]*\son[a-z]+\s*=", template_text):
         errors.append("template: inline event handler attribute (onclick= etc.) is blocked by the CSP")
+
+
+def indent_block(text: str, prefix: str) -> str:
+    """`text` with `prefix` before every non-empty line, without a final newline."""
+    return "\n".join(prefix + line if line else line for line in text.rstrip("\n").split("\n"))
+
+
+def paste_grade_helpers(text: str, helpers: str, *, label: str, errors: list[str]) -> str:
+    """Replace the one GRADE_HELPERS marker line in `text` with the helpers,
+    indented like the marker. Reports an error unless there is exactly one."""
+    found = GRADE_HELPERS_LINE_RE.findall(text)
+    if len(found) != 1:
+        errors.append(f"{label}: expected one line holding only /*@GRADE_HELPERS*/, found {len(found)}")
+        return text
+    return GRADE_HELPERS_LINE_RE.sub(lambda m: indent_block(helpers, m.group(1)), text, count=1)
+
+
+def refresh_py_worker_helpers(text: str, helpers: str, *, errors: list[str]) -> str:
+    """pyodide-worker.js with its GRADE_HELPERS ... END_GRADE_HELPERS region
+    holding the current helpers (the file ships as written, so the copy lives
+    in it)."""
+    found = GRADE_HELPERS_REGION_RE.findall(text)
+    if len(found) != 1:
+        errors.append(f"{PY_WORKER}: expected one /*@GRADE_HELPERS*/ ... /*@END_GRADE_HELPERS*/ "
+                      f"region, found {len(found)}")
+        return text
+    def region(m: re.Match) -> str:
+        ind = m.group(1)
+        return (ind + "/*@GRADE_HELPERS*/\n" + indent_block(helpers, ind) + "\n"
+                + ind + "/*@END_GRADE_HELPERS*/")
+    return GRADE_HELPERS_REGION_RE.sub(region, text, count=1)
+
+
+def escape_template_literal(text: str) -> str:
+    """Escape JS source so a template literal (`...`) evaluates to exactly
+    `text`. Backslashes first, so the escapes added after are not doubled."""
+    return text.replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${")
+
+
+def check_js_worker(worker_src: str, *, errors: list[str]) -> None:
+    """Lint src/js-worker.js: it is inlined into the page's only inline
+    <script>, so it must not close that element, and its SANDBOX_DELETIONS
+    list must match JS_SANDBOX_DELETIONS (the content lint relies on it)."""
+    label = JS_WORKER_SRC.as_posix()
+    if re.search(r"</script", worker_src, re.I):
+        errors.append(f"{label}: contains `</script`, which would end the page's inline script")
+    m = JS_SANDBOX_DELETIONS_RE.search(worker_src)
+    if not m:
+        errors.append(f"{label}: `const SANDBOX_DELETIONS = [...]` not found")
+        return
+    body = re.sub(r"//[^\n]*", "", m.group(1))
+    names = set(re.findall(r"'([^']+)'", body))
+    if names != JS_SANDBOX_DELETIONS:
+        missing = sorted(JS_SANDBOX_DELETIONS - names)
+        extra = sorted(names - JS_SANDBOX_DELETIONS)
+        errors.append(
+            f"{label}: SANDBOX_DELETIONS differs from JS_SANDBOX_DELETIONS in build.py "
+            f"(only in build.py: {missing or 'none'}; only in js-worker.js: {extra or 'none'}). "
+            f"Change both together.")
+
+
+def inline_js_worker(template_text: str, worker_src: str) -> str:
+    """Put the worker source into `JsEngine.BOOT_SOURCE = `{{JS_WORKER_SOURCE}}`;`.
+    str.replace, not re.sub: a regex replacement would eat the backslashes."""
+    return template_text.replace(JS_WORKER_TOKEN, escape_template_literal(worker_src), 1)
 
 
 def stamp_output(template_text: str, *, asset_versions: dict[str, str]) -> str:
@@ -1094,11 +1186,23 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     errors: list[str] = []
     warn_rust_question_tags(template_text, errors=errors)
     check_template_tokens(template_text, errors=errors)
+    helpers = (repo_root / GRADE_HELPERS_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
+    template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), helpers,
+                                        label="src/index.template.html", errors=errors)
+    worker_src = (repo_root / JS_WORKER_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
+    worker_src = paste_grade_helpers(worker_src, helpers, label=JS_WORKER_SRC.as_posix(), errors=errors)
+    check_js_worker(worker_src, errors=errors)
+    py_worker_path = repo_root / PY_WORKER
+    py_worker_old = py_worker_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    py_worker_new = refresh_py_worker_helpers(py_worker_old, helpers, errors=errors)
+    if check_only and py_worker_new != py_worker_old:
+        errors.append(f"{PY_WORKER}: grade helpers differ from {GRADE_HELPERS_SRC.as_posix()}; "
+                      f"run `python build.py` to refresh them")
     bundle = {
         track: build_track_bundle(
             track, content_dir, valid_qids=valid_qids, errors=errors,
         )
-        for track in ("sql", "python", "javascript", "rust")
+        for track in TRACKS
     }
 
     if errors:
@@ -1127,10 +1231,13 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     # newline="\n": on Windows the default would write CRLF, and the md5
     # printed below (computed on the LF string) would not match the file.
     bundle_path.write_text(bundle_js, encoding="utf-8", newline="\n")
+    if py_worker_new != py_worker_old:
+        py_worker_path.write_text(py_worker_new, encoding="utf-8", newline="\n")
     asset_versions = {"bundle": short_hash(bundle_js)}
     for key, name in VERSIONED_WORKERS.items():
         asset_versions[key] = short_hash((repo_root / name).read_text(encoding="utf-8"))
-    output = stamp_output(template_text.replace("\r\n", "\n"), asset_versions=asset_versions)
+    page = inline_js_worker(template_text, worker_src)
+    output = stamp_output(page, asset_versions=asset_versions)
     out_path.write_text(output, encoding="utf-8", newline="\n")
 
     md5 = hashlib.md5(output.encode("utf-8")).hexdigest()

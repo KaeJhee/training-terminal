@@ -8,6 +8,8 @@
  * It reads src/ directly (no build needed):
  *   - QUESTIONS (and PYTHON_HIDDEN, SCHEMA_SQL, SEED_SQL, RUST_ALTERNATIVES_LIBRARY)
  *     from src/index.template.html
+ *   - the JS worker from src/js-worker.js and deepEq/truncate/cleanError from
+ *     src/grade-helpers.js, pasted together the way build.py does it
  *   - every 4-space-indented code block in src/content/<track>/{cheatsheet,tier-*}.md,
  *     split the way build.py splits it (concepts above the `---` divider,
  *     `# EXAMPLE N` sections below), with <<tag>> markup stripped
@@ -21,8 +23,9 @@
  * Graders:
  *   SQL     vendor/sql.js in Node + the template's own SqlEngine._compare
  *           (extracted; falls back to a ported copy with a warning)
- *   JS      the template's JsEngine.BOOT_SOURCE run in worker_threads, driven
- *           with the same message protocol JsEngine._runInWorker uses
+ *   JS      src/js-worker.js (JsEngine.BOOT_SOURCE once built) run in
+ *           worker_threads, driven with the same message protocol
+ *           JsEngine._runInWorker uses
  *   Python  CPython subprocess with a runner that mirrors pyodide-worker.js
  *           (binding / stdout / call / expression + PYTHON_HIDDEN checks).
  *           Skipped with a warning when no python executable is found.
@@ -61,6 +64,8 @@ import { spawn, spawnSync } from 'child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE = path.join(ROOT, 'src', 'index.template.html');
+const JS_WORKER = path.join(ROOT, 'src', 'js-worker.js');
+const GRADE_HELPERS = path.join(ROOT, 'src', 'grade-helpers.js');
 const CONTENT = path.join(ROOT, 'src', 'content');
 const TIERS = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
 const VALID_TAGS = new Set(['bold', 'amber', 'teal', 'green', 'blue', 'purple', 'red', 'dim']);
@@ -380,24 +385,26 @@ async function pool(items, n, fn) {
   return out;
 }
 
-// Same deepEq as pyodide-worker.js / the template (numbers within 1e-9).
-function deepEq(a, b) {
-  if (a === b) return true;
-  if (typeof a !== typeof b) return false;
-  if (a === null || b === null) return a === b;
-  if (Array.isArray(a)) {
-    if (!Array.isArray(b) || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (!deepEq(a[i], b[i])) return false;
-    return true;
-  }
-  if (typeof a === 'object') {
-    const ak = Object.keys(a), bk = Object.keys(b);
-    if (ak.length !== bk.length) return false;
-    for (const k of ak) if (!deepEq(a[k], b[k])) return false;
-    return true;
-  }
-  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
-  return false;
+// The page's grading helpers, from their one source. build.py pastes this
+// file into the page, the JS worker and pyodide-worker.js.
+const GRADE_HELPERS_SRC = fs.readFileSync(GRADE_HELPERS, 'utf8').replace(/\r\n?/g, '\n');
+// eslint-disable-next-line no-new-func
+const { deepEq, truncate } = new Function(GRADE_HELPERS_SRC + '\nreturn { deepEq, truncate, cleanError };')();
+// Python values are compared with the page's tolerance (gradePythonRun).
+const PY_FLOAT_TOL = (() => {
+  const m = /\bconst\s+PY_FLOAT_TOL\s*=\s*([0-9.eE+-]+)\s*;/.exec(TEMPLATE_TEXT);
+  if (!m) die('Python: `const PY_FLOAT_TOL = <number>;` not found in the template; update answer_leak.mjs.');
+  return Number(m[1]);
+})();
+
+/** Same rule as build.py's paste_grade_helpers: the one line holding only the
+ *  GRADE_HELPERS marker becomes grade-helpers.js, indented like the marker. */
+function pasteGradeHelpers(src, label) {
+  const re = /^([ \t]*)\/\*@GRADE_HELPERS\*\/[ \t]*$/gm;
+  const hits = src.match(re) || [];
+  if (hits.length !== 1) die(label + ': expected one /*@GRADE_HELPERS*/ marker line, found ' + hits.length);
+  const body = GRADE_HELPERS_SRC.replace(/\n+$/, '');
+  return src.replace(re, (_m, ind) => body.split('\n').map((l) => (l ? ind + l : l)).join('\n'));
 }
 
 /** Extra checks a question carries beyond its primary assertion. */
@@ -408,19 +415,19 @@ function hiddenChecks(track, q, PYTHON_HIDDEN) {
 }
 
 // ---------------------------------------------------------------------------
-// JavaScript: JsEngine.BOOT_SOURCE in worker_threads
+// JavaScript: src/js-worker.js (JsEngine.BOOT_SOURCE) in worker_threads
 // ---------------------------------------------------------------------------
 function loadJsBoot() {
-  let boot;
-  try {
-    boot = extractTemplateLiteral(/BOOT_SOURCE\s*=\s*`/, 'JsEngine.BOOT_SOURCE');
-  } catch (e) {
-    die('JS: ' + e.message);
+  if (!fs.existsSync(JS_WORKER)) {
+    die('JS: src/js-worker.js not found. The JS worker source moved; update loadJsBoot() ' +
+        'in tests/answer_leak.mjs.');
   }
-  if (boot == null) {
-    die('JS: could not find `BOOT_SOURCE = `` in src/index.template.html. The JS worker ' +
-        'source moved; update loadJsBoot() in tests/answer_leak.mjs.');
+  if (!/JsEngine\.BOOT_SOURCE\s*=\s*`\{\{JS_WORKER_SOURCE\}\}`/.test(TEMPLATE_TEXT)) {
+    die('JS: the template no longer sets JsEngine.BOOT_SOURCE from {{JS_WORKER_SOURCE}}; ' +
+        'update loadJsBoot() in tests/answer_leak.mjs.');
   }
+  const boot = pasteGradeHelpers(fs.readFileSync(JS_WORKER, 'utf8').replace(/\r\n?/g, '\n'),
+                                 'src/js-worker.js');
   if (!/parentPort/.test(boot) || !/kind:\s*'started'/.test(boot)) {
     die('JS: BOOT_SOURCE no longer speaks the private-port protocol ({kind, port, userCode, ' +
         'setup, read} in, {started}/{result} out); update gradeJs() in tests/answer_leak.mjs.');
@@ -438,17 +445,17 @@ function extractFunction(name) {
 }
 
 // The page grades JS (the worker only returns data). Pull the page-side
-// helpers out of the template so the harness grades exactly as JsEngine does.
+// helpers out of the template (deepEq/truncate from grade-helpers.js) so the
+// harness grades exactly as JsEngine does.
 function loadJsPageGrader() {
-  const names = ['truncate', 'jsDeepEq', 'jsFmtNum', 'jsApproxScalar', 'jsApproxArray',
-                 'jsReadFor', 'gradeJsResult'];
+  const names = ['jsFmtNum', 'jsApproxScalar', 'jsApproxArray', 'jsReadFor', 'gradeJsResult'];
   const srcs = names.map((n) => {
     const s = extractFunction(n);
     if (!s) die('JS: page-side helper ' + n + '() not found in the template; update loadJsPageGrader().');
     return s;
   });
   // eslint-disable-next-line no-new-func
-  return new Function(srcs.join('\n') + '\nreturn { jsReadFor, gradeJsResult };')();
+  return new Function(GRADE_HELPERS_SRC + '\n' + srcs.join('\n') + '\nreturn { jsReadFor, gradeJsResult };')();
 }
 
 function gradeJs(boot, page, code, q) {
@@ -733,7 +740,7 @@ function checkPy(r, a) {
     return String(a.value).trim() === String(r.stdout).trim() ? { ok: true } : { ok: false, detail: 'stdout differs' };
   }
   const exp = a.type === 'binding' ? a.value : a.expected;
-  return deepEq(revive(r.value), exp) ? { ok: true } : { ok: false, detail: 'value differs' };
+  return deepEq(revive(r.value), exp, PY_FLOAT_TOL) ? { ok: true } : { ok: false, detail: 'value differs' };
 }
 
 async function makePythonGrader() {
@@ -833,7 +840,6 @@ async function makeRustGrader() {
   if (!cls) die('Rust: `class RustEngine {` not found in the template.');
   const libSrc = extractConstObject('RUST_ALTERNATIVES_LIBRARY');
   const lib = libSrc ? (0, eval)('(' + libSrc + ')') : {};
-  const truncate = (s, n = 120) => { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   let RustEngine;
   try {
     // eslint-disable-next-line no-new-func

@@ -1573,6 +1573,11 @@
   const STATE_VERSION = 4;
   const GATE_SIZE     = 10;
   const TIER_ORDER    = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
+  // Every track, in the order the state, left rail, ticker and mission map use.
+  // build.py --check compares this list with its own TRACKS.
+  const TRACKS        = ['python', 'sql', 'javascript', 'rust'];
+  // The same tracks with SQL first: promotion records and the command palette.
+  const TRACKS_SQL_FIRST = ['sql', ...TRACKS.filter((t) => t !== 'sql')];
   const TIER_LABELS   = {
     introductory: 'Introductory',
     amateur:      'Amateur',
@@ -4170,25 +4175,8 @@
   /* ============================================================
      HELPERS
      ============================================================ */
-  function deepEq(a, b) {
-    if (a === b) return true;
-    if (typeof a !== typeof b) return false;
-    if (a === null || b === null) return a === b;
-    if (Array.isArray(a)) {
-      if (!Array.isArray(b) || a.length !== b.length) return false;
-      for (let i = 0; i < a.length; i++) if (!deepEq(a[i], b[i])) return false;
-      return true;
-    }
-    if (typeof a === 'object') {
-      const ak = Object.keys(a), bk = Object.keys(b);
-      if (ak.length !== bk.length) return false;
-      for (const k of ak) if (!deepEq(a[k], b[k])) return false;
-      return true;
-    }
-    if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
-    return false;
-  }
-  function truncate(s, n=120) { s = String(s); return s.length > n ? s.slice(0, n-1) + '…' : s; }
+  // deepEq, truncate, cleanError: src/grade-helpers.js, pasted here by build.py.
+  /*@GRADE_HELPERS*/
   function normPythonSource(s) {
     return String(s).replace(/"/g,"'").replace(/\s+/g,' ').replace(/\s*=\s*/g,'=').replace(/[\s;]+$/g,'').trim();
   }
@@ -4270,7 +4258,7 @@
       if (!src || typeof src !== 'object' || Array.isArray(src)) return null;
       if (!Array.isArray(parsed.activity)) return null;
       const completed = {};
-      ['python', 'sql', 'javascript', 'rust'].forEach(t => {
+      TRACKS.forEach(t => {
         const v = src[t];
         const out = {};
         if (v && typeof v === 'object' && !Array.isArray(v)) {
@@ -4382,7 +4370,7 @@
 
     totalCompleted() {
       let total = 0;
-      ['python','sql','javascript','rust'].forEach(t => {
+      TRACKS.forEach(t => {
         const done = this.state.completed[t] || {};
         TIER_ORDER.forEach(ti => {
           const pool = (QUESTIONS[t] && QUESTIONS[t][ti]) || [];
@@ -4393,7 +4381,7 @@
     }
     totalAuthored() {
       let total = 0;
-      ['python','sql','javascript','rust'].forEach(t => {
+      TRACKS.forEach(t => {
         TIER_ORDER.forEach(ti => {
           total += ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length;
         });
@@ -4447,7 +4435,7 @@
      ghost.promo.* — outside the versioned ghostTerminal.state.
      ============================================================ */
   // Display order for track lists in promotion records.
-  const PROMO_TRACKS = ['sql', 'python', 'javascript', 'rust'];
+  const PROMO_TRACKS = TRACKS_SQL_FIRST;
   const PROMO_SHORT = { sql: 'SQL', python: 'PY', javascript: 'JS', rust: 'RS' };
   // 16-colour SGR, like TerminalApp.C, so the xterm theme (ghost / paper)
   // picks the actual colour. xterm does not apply minimumContrastRatio to
@@ -5076,6 +5064,7 @@
   /* Grade one Python run on the page. The worker only reports what it saw
      (stdout, the named value); expected values never enter the worker, so
      nothing learner code does in there can turn a wrong answer into a pass. */
+  const PY_FLOAT_TOL = 1e-9;   // deepEq tolerance for Python values; see src/grade-helpers.js
   function gradePythonRun(r, a) {
     if (!r) return { ok:false, detail:'Python worker returned nothing.' };
     if (r.setupError !== undefined) return { ok:false, detail:'setup error: ' + r.setupError };
@@ -5084,7 +5073,7 @@
     const p = r.probe || {};
     if (a.type === 'binding') {
       if (p.undef) return { ok:false, detail:"Variable '" + a.name + "' was not defined." };
-      return deepEq(p.value, a.value) ? { ok:true } : {
+      return deepEq(p.value, a.value, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
                '\n   got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
@@ -5102,7 +5091,7 @@
     if (a.type === 'call' || a.type === 'expression') {
       const expr = a.call || a.expression;
       if (p.error !== undefined) return { ok:false, detail:"error evaluating '" + expr + "': " + p.error };
-      return deepEq(p.value, a.expected) ? { ok:true } : {
+      return deepEq(p.value, a.expected, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
                '\n   got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
@@ -6359,7 +6348,7 @@
      tabs. Presentation only: commands go through TerminalApp's own
      paths (insertText, handleLine, cmdGoto); nothing here grades.
      ============================================================ */
-  const MAP_TRACKS = ['python', 'sql', 'javascript', 'rust'];
+  const MAP_TRACKS = TRACKS;
   const MAP_LABEL = { python: 'PY', sql: 'SQL', javascript: 'JS', rust: 'RS' };
   const SQL_RESULT_MAX_ROWS = 50;
 
@@ -6854,7 +6843,6 @@
       const add = (line, desc, group, extra) => items.push(Object.assign({ line, label: line, desc, group }, extra || {}));
       const mode = app.mode;
       const track = app.state.getActiveTrack();
-      const TRACKS = ['sql', 'python', 'javascript', 'rust'];
       if (mode === 'TRACK') {
         if (app.currentQ) {
           add('Run', 'Run your code without grading (Ctrl+Enter)', 'action', { btn: 'btn-run', label: '▶ run' });
@@ -6880,17 +6868,17 @@
         add('help', 'In-track help', 'track');
         add('clear', 'Clear the screen', 'track');
         add('exit', 'Return to the GHOST> prompt', 'track');
-        TRACKS.forEach((t) => add('start ' + t, t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t, 'tracks', { seq: ['exit', 'start ' + t] }));
+        TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t, 'tracks', { seq: ['exit', 'start ' + t] }));
         [['status', 'current track, rank and progress'], ['export', 'print progress as JSON'],
          ['import', 'restore progress from JSON (asks for it)'], ['reset', 'wipe all progress (asks to confirm)']]
           .forEach(([c, d]) => add(c, 'Exit ' + track + ', then ' + d, 'general', { seq: ['exit', c] }));
       } else if (mode === 'IDLE') {
-        TRACKS.forEach((t) => add('start ' + t, 'Begin or resume the ' + t + ' track', 'tracks'));
+        TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, 'Begin or resume the ' + t + ' track', 'tracks'));
         add('help', 'Show the command list', 'general');
         add('status', 'Current track, rank and progress', 'general');
         add('schema', 'SQL training database schema', 'general');
         add('rank', 'Rank insignia and records', 'rank');
-        TRACKS.forEach((t) => add('rank ' + t, 'Service record for ' + t, 'rank'));
+        TRACKS_SQL_FIRST.forEach((t) => add('rank ' + t, 'Service record for ' + t, 'rank'));
         add('rank brief', 'Promotion records as three lines', 'rank');
         add('rank full', 'Full promotion records', 'rank');
         add('settings', 'Motion, theme, glow, font size, screen reader', 'general');
@@ -7217,7 +7205,7 @@
     renderLeftRail() {
       const active = this.state.getActiveTrack();
       const pulse = (this.promoPulse && Date.now() < this.promoPulse.until) ? this.promoPulse : null;
-      const html = ['python','sql','javascript','rust'].map(track => {
+      const html = TRACKS.map(track => {
         const tier = this.state.getCurrentTier(track);
         const isActive = active === track;
         const rows = TIER_ORDER.map(ti => {
@@ -7329,7 +7317,7 @@
     renderTicker() {
       // Build ticker items from completions, current state, and recent activity.
       const items = [];
-      ['python','sql','javascript','rust'].forEach(t => {
+      TRACKS.forEach(t => {
         const tier = this.state.getCurrentTier(t);
         const done = this.state.countCompleteInTier(t, tier);
         const dir  = done >= GATE_SIZE ? 'up' : (done > 0 ? 'up' : '');
@@ -7340,7 +7328,7 @@
           </div>`);
       });
       // Total across all tiers
-      ['python','sql','javascript','rust'].forEach(t => {
+      TRACKS.forEach(t => {
         let total = 0, authored = 0;
         TIER_ORDER.forEach(ti => {
           const pool = QUESTIONS[t][ti] || [];
@@ -7602,7 +7590,8 @@
      JsEngine — in-browser JavaScript executor (v3.9, reworked v4.1).
 
      Each evaluate/preview runs in a fresh Worker from a Blob URL whose source
-     is JsEngine.BOOT_SOURCE (sandbox + runner). The page:
+     is JsEngine.BOOT_SOURCE (sandbox + runner; source in src/js-worker.js,
+     inlined by build.py). The page:
        1. checks `forbidden` tokens on the source (jsForbiddenCheck),
        2. hands the worker a private MessagePort, the code, and the ONE
           expression to read — never the expected value,
@@ -7622,25 +7611,6 @@
   // (functions, symbols, cycles). Never equal to an expected value.
   const JS_UNCLONABLE = '\u0000ghost:';
 
-  /* Strict structural equality, the same rules the worker used before v4.1:
-     no numeric tolerance (approx assertions exist for that). */
-  function jsDeepEq(a, b) {
-    if (a === b) return true;
-    if (typeof a !== typeof b) return false;
-    if (a === null || b === null) return a === b;
-    if (Array.isArray(a)) {
-      if (!Array.isArray(b) || a.length !== b.length) return false;
-      for (let i = 0; i < a.length; i++) if (!jsDeepEq(a[i], b[i])) return false;
-      return true;
-    }
-    if (typeof a === 'object') {
-      const ak = Object.keys(a), bk = Object.keys(b);
-      if (ak.length !== bk.length) return false;
-      for (const k of ak) if (!jsDeepEq(a[k], b[k])) return false;
-      return true;
-    }
-    return false;
-  }
   function jsFmtNum(n, digits) {
     if (Number.isNaN(n)) return 'NaN';
     if (!Number.isFinite(n)) return (n > 0 ? '+' : '-') + 'Infinity';
@@ -7689,7 +7659,8 @@
     return null;   // stdout needs no read
   }
   /* Grade the worker's report against the assertion. Messages match the
-     pre-v4.1 in-worker grader. `out.target` = { ok, undef, v, shown } | { ok:false, err }. */
+     pre-v4.1 in-worker grader. `out.target` = { ok, undef, v, shown } | { ok:false, err }.
+     deepEq gets no tolerance here: JS values must match exactly (approx exists for floats). */
   function gradeJsResult(a, out) {
     const stdout = String((out && out.stdout) || '');
     if (out && out.error !== undefined) return { ok:false, detail: String(out.error), stdout };
@@ -7700,7 +7671,7 @@
     if (a.type === 'binding') {
       if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + a.name + "': " + (r && r.err) };
       else if (r.undef) res = { ok:false, detail:"Variable '" + a.name + "' was not defined." };
-      else res = jsDeepEq(r.v, a.value) ? { ok:true } : {
+      else res = deepEq(r.v, a.value) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
                '\n   got       ' + a.name + ' = ' + shown(r),
@@ -7715,7 +7686,7 @@
     } else if (a.type === 'call' || a.type === 'expression') {
       const expr = a.call || a.expression;
       if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + expr + "': " + (r && r.err) };
-      else res = jsDeepEq(r.v, a.expected) ? { ok:true } : {
+      else res = deepEq(r.v, a.expected) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
                '\n   got       ' + expr + ' == ' + shown(r),
@@ -7992,429 +7963,7 @@
     }
   }
 
-  JsEngine.BOOT_SOURCE = `// boot.js — runs INSIDE the worker on startup (browser or worker_threads).
-// Applies the sandbox, then waits for ONE message carrying a private
-// MessagePort plus the code to run. It replies only on that port.
-//
-// In production this source becomes a Blob URL when JsEngine spins up a
-// worker. It is not loaded from a separate file.
-//
-// INTEGRITY MODEL (v4.1)
-// - Everything below lives inside one IIFE, so learner code (which runs via
-//   indirect eval at global scope) cannot name or overwrite any helper here.
-// - The worker never receives expected values. It runs setup + learner code,
-//   reads the expression the assertion names, and returns plain data. The
-//   PAGE grades it (JsEngine on the main thread). Forging a pass from inside
-//   the worker therefore means producing the expected value, which is the
-//   same as answering the question.
-// - The reply port arrives in the first message and is captured (with a
-//   bound postMessage) before any learner code runs. Learner code can call
-//   self.postMessage, but the page does not listen on that channel.
-// - Top-level \`return\` in learner code is rejected: the reads are handed to a
-//   per-run, randomly named seal function, and the result only counts if the
-//   wrapper returned the seal's private token.
-
-(function () {
-'use strict';
-
-// ============================================================================
-// PRIMORDIALS — captured before learner code can patch them.
-// ============================================================================
-
-const G = globalThis;
-const ObjectKeys = Object.keys;
-const defineProperty = Object.defineProperty;
-const isArray = Array.isArray;
-const jsonStringify = JSON.stringify;
-const StringCtor = String;
-const indirectEval = G.eval;
-const reflectApply = Reflect.apply;
-const ArrayBufferIsView = ArrayBuffer.isView;
-const fnToString = Function.prototype.toString;
-const HIDDEN_SOURCE = new WeakSet();
-const weakSetHas = WeakSet.prototype.has;
-const weakSetAdd = WeakSet.prototype.add;
-const getRandomValues = (G.crypto && G.crypto.getRandomValues) ? G.crypto.getRandomValues.bind(G.crypto) : null;
-
-function put(obj, key, value) {
-  defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
-}
-
-// ============================================================================
-// SANDBOX CONFIG
-// ============================================================================
-
-// The execution time cap (JS_EXEC_CAP_MS) is enforced by the page, which
-// terminates this worker; a busy loop here cannot be interrupted from inside.
-const SANDBOX_LIMITS = {
-  maxNestedWorkers: 0,
-};
-
-const SANDBOX_DELETIONS = [
-  // Network egress
-  'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts',
-  // Cross-context messaging — MessageChannel KEPT
-  'BroadcastChannel',
-  // Persistent storage
-  'indexedDB', 'Cache', 'caches',
-  // UI side effects
-  'Notification',
-];
-
-// ============================================================================
-// SANDBOX APPLICATION — runs once at boot, before any user code.
-// ============================================================================
-
-function nuke(prop) {
-  // Delete the name on globalThis AND on every prototype up the chain.
-  // Shadowing globalThis.fetch is not enough: WorkerGlobalScope.prototype.fetch
-  // is still reachable via Object.getPrototypeOf.
-  let obj = G;
-  const seen = [];
-  while (obj && seen.indexOf(obj) === -1) {
-    seen.push(obj);
-    try { delete obj[prop]; } catch (_) { /* ignore */ }
-    try {
-      defineProperty(obj, prop, {
-        value: undefined, writable: false, configurable: false,
-      });
-    } catch (_) { /* ignore */ }
-    try { obj[prop] = undefined; } catch (_) { /* ignore */ }
-    try { obj = Object.getPrototypeOf(obj); } catch (_) { break; }
-  }
-}
-
-function installCryptoAllowlist() {
-  if (!G.crypto) return;
-  const c = G.crypto;
-  const safe = Object.freeze({
-    getRandomValues: c.getRandomValues.bind(c),
-    randomUUID: c.randomUUID ? c.randomUUID.bind(c) : undefined,
-  });
-  try {
-    defineProperty(G, 'crypto', {
-      value: safe, writable: false, configurable: false,
-    });
-  } catch (_) { /* fallback assignment */ G.crypto = safe; }
-}
-
-function installPerformanceAllowlist() {
-  if (!G.performance) return;
-  const p = G.performance;
-  const safe = Object.freeze({
-    now:           p.now.bind(p),
-    mark:          p.mark          ? p.mark.bind(p)          : undefined,
-    measure:       p.measure       ? p.measure.bind(p)       : undefined,
-    clearMarks:    p.clearMarks    ? p.clearMarks.bind(p)    : undefined,
-    clearMeasures: p.clearMeasures ? p.clearMeasures.bind(p) : undefined,
-  });
-  try {
-    defineProperty(G, 'performance', {
-      value: safe, writable: false, configurable: false,
-    });
-  } catch (_) { G.performance = safe; }
-}
-
-function installNavigatorPatch() {
-  if (!G.navigator) return;
-  try { delete G.navigator.sendBeacon; } catch (_) {}
-  try {
-    defineProperty(G.navigator, 'sendBeacon', {
-      value: undefined, writable: false, configurable: false,
-    });
-  } catch (_) {}
-}
-
-function installWorkerProxy() {
-  if (!G.Worker) return;
-  const RealWorker = G.Worker;
-  let count = 0;
-  const ProxyWorker = new Proxy(RealWorker, {
-    construct(target, args, newTarget) {
-      if (count >= SANDBOX_LIMITS.maxNestedWorkers) {
-        throw new Error(
-          'nested Worker construction denied (limit: ' +
-          SANDBOX_LIMITS.maxNestedWorkers + ')'
-        );
-      }
-      count++;
-      return Reflect.construct(target, args, newTarget);
-    },
-  });
-  try {
-    defineProperty(G, 'Worker', {
-      value: ProxyWorker, writable: false, configurable: false,
-    });
-  } catch (_) { G.Worker = ProxyWorker; }
-}
-
-function lockStackTraceApi() {
-  // V8's structured stack traces (Error.prepareStackTrace) hand out function
-  // objects for sloppy frames, which would expose the wrapper's source and
-  // with it the seal name. Pin the hook to undefined.
-  try {
-    defineProperty(Error, 'prepareStackTrace', {
-      value: undefined, writable: false, configurable: false,
-    });
-  } catch (_) {}
-}
-
-// Learner code runs in a sloppy function, so a learner function can reach
-// the wrapper through \`fn.caller\` (V8 gives sloppy functions a
-// non-configurable own \`caller\`). The wrapper's source names the seal, so
-// hide the source of functions registered here: toString() on them returns
-// a native-code stub. The real toString is only held in this closure.
-function hideSourceOf(fn) { reflectApply(weakSetAdd, HIDDEN_SOURCE, [fn]); }
-function lockFunctionSource() {
-  const toString = function toString() {
-    if (reflectApply(weakSetHas, HIDDEN_SOURCE, [this])) return 'function () { [native code] }';
-    return reflectApply(fnToString, this, []);
-  };
-  hideSourceOf(toString);
-  try {
-    defineProperty(Function.prototype, 'toString', {
-      value: toString, writable: true, enumerable: false, configurable: true,
-    });
-  } catch (_) {}
-}
-
-function applySandbox() {
-  // Patches FIRST (they read existing API surface before it's gutted), then
-  // deletions. Ordering matters for crypto / performance / navigator.
-  installCryptoAllowlist();
-  installPerformanceAllowlist();
-  installNavigatorPatch();
-  installWorkerProxy();
-  lockStackTraceApi();
-  lockFunctionSource();
-  for (const prop of SANDBOX_DELETIONS) nuke(prop);
-  // Older builds passed a marker on a global; make sure nothing is left there.
-  try { delete G.GHOST_MARKER; } catch (_) {}
-}
-
-applySandbox();
-
-// ============================================================================
-// CHANNEL — the first inbound message carries the private reply port.
-// ============================================================================
-
-let handled = false;
-
-async function onFirstMessage(data) {
-  if (handled) return;              // one job per worker; ignore anything later
-  handled = true;
-  const port = data && data.port;
-  if (!port || typeof port.postMessage !== 'function') return;
-  // Bound now, before learner code runs: patching MessagePort.prototype
-  // later does not affect this function.
-  const send = port.postMessage.bind(port);
-  const kind = data.kind;
-  if (kind !== 'evaluate' && kind !== 'preview') return;
-  send({ kind: 'started' });
-  let out;
-  try {
-    out = await runUserCode(StringCtor(data.userCode || ''), StringCtor(data.setup || ''), data.read);
-  } catch (e) {
-    out = { kind: 'result', error: 'internal error: ' + cleanError(e), stdout: '' };
-  }
-  try { send(out); }
-  catch (e) {
-    // e.g. DataCloneError from something toPlain did not anticipate.
-    send({ kind: 'result', error: 'could not report the result: ' + cleanError(e), stdout: '' });
-  }
-}
-
-if (typeof self !== 'undefined' && typeof self.addEventListener === 'function') {
-  self.onmessage = (e) => { self.onmessage = null; onFirstMessage(e.data); };
-} else {
-  // Node worker_threads (test harness).
-  const { parentPort } = require('worker_threads');
-  parentPort.once('message', onFirstMessage);
-}
-
-// ============================================================================
-// USER CODE EXECUTION
-// ============================================================================
-
-function randomIdent() {
-  let hex = '';
-  if (getRandomValues) {
-    const b = new Uint8Array(12);
-    getRandomValues(b);
-    for (let i = 0; i < b.length; i++) hex += (b[i] < 16 ? '0' : '') + b[i].toString(16);
-  } else {
-    hex = Date.now().toString(16) + Math.random().toString(16).slice(2);
-  }
-  return '__ghost_seal_' + hex;
-}
-
-// =====================================================================
-// runUserCode — execute setup + user code and evaluate the read
-// expression IN THE SAME SCOPE.
-//
-// User code runs inside an async arrow function. Top-level \`const\` and
-// \`let\` declarations are visible to the read because the read expression
-// is concatenated INSIDE the same function body. (Indirect eval at global
-// scope would only leak \`var\` declarations.)
-//
-//   - Top-level \`await\` works (the wrapper is async).
-//   - User declarations don't pollute globalThis.
-//   - Top-level \`return\` is an error, as in a real script: the wrapper only
-//     counts if it returns the seal token.
-//   - Top-level \`throw\` propagates as a user-code error.
-// =====================================================================
-async function runUserCode(userCode, setupCode, read) {
-  // Stdout capture: replace console with a buffer-pushing facade. Frozen so
-  // user code can't restore the real console mid-run.
-  const stdoutLines = [];
-  const log = (...a) => { put(stdoutLines, stdoutLines.length, a.map(stringifyArg).join(' ')); };
-  const consoleFacade = Object.freeze({ log, info: log, warn: log, error: log, debug: log });
-  try {
-    defineProperty(G, 'console', {
-      value: consoleFacade, writable: false, configurable: false,
-    });
-  } catch (_) { /* ok if already frozen on retry */ }
-  const stdoutText = () => stdoutLines.join('\\n');
-
-  // The read: one expression (variable name, call, or expression), wrapped
-  // in its own try/catch so an undefined binding or thrown getter is
-  // reported, not fatal. It may use await (safe_predict, delayed_increment).
-  const expr = (read && typeof read.expr === 'string') ? read.expr : null;
-  const readSrc = expr === null ? 'null' :
-    'await (async function(){ try { var __v=(' + expr + ');' +
-    ' return { ok:true, undef:(typeof __v==="undefined"), v:__v }; }' +
-    ' catch(e){ return { ok:false, err:String(e && e.message || e) }; } })()';
-
-  const sealName = randomIdent();
-  const SEAL_TOKEN = {};
-  let sealed = null;
-  let sealCount = 0;
-  const seal = (r) => { sealCount++; sealed = r; return SEAL_TOKEN; };
-
-  const script =
-    '(async (' + sealName + ') => {\\n' +
-    (setupCode || '') + '\\n' +
-    (userCode || '') + '\\n' +
-    ';return ' + sealName + '(' + readSrc + ');\\n' +
-    '})';
-
-  let ret;
-  try {
-    const fn = indirectEval(script);
-    hideSourceOf(fn);
-    ret = await fn(seal);
-  } catch (e) {
-    return { kind: 'result', error: cleanError(e), stdout: stdoutText() };
-  }
-  if (ret !== SEAL_TOKEN || sealCount !== 1) {
-    return {
-      kind: 'result',
-      error: 'SyntaxError: a top-level \`return\` is not allowed here (only inside a function).',
-      stdout: stdoutText(),
-    };
-  }
-
-  const out = { kind: 'result', stdout: stdoutText(), target: null };
-  const r = sealed;
-  if (r && typeof r === 'object') {
-    if (r.ok) {
-      out.target = { ok: true, undef: !!r.undef, v: toPlain(r.v, 0, []), shown: showValue(r.v) };
-    } else {
-      out.target = { ok: false, err: StringCtor(r.err) };
-    }
-  }
-  return out;
-}
-
-// ============================================================================
-// VALUE TRANSPORT — reduce a learner value to structured-clone-safe data that
-// the page's deepEq treats exactly like the original: own enumerable keys for
-// objects (Map/Set/Date have none), index-by-index for arrays. Functions,
-// symbols, cycles, and very deep values become marker strings that never
-// equal an expected value.
-// ============================================================================
-
-const UNCLONABLE = '\\u0000ghost:';
-
-function toPlain(v, depth, seen) {
-  const t = typeof v;
-  if (v === null || t === 'undefined' || t === 'number' || t === 'string' ||
-      t === 'boolean' || t === 'bigint') return v;
-  if (t === 'function' || t === 'symbol') return UNCLONABLE + t;
-  if (depth > 100 || seen.indexOf(v) !== -1) return UNCLONABLE + 'cycle';
-  seen[seen.length] = v;
-  try {
-    if (isArray(v)) {
-      const out = [];
-      const n = v.length;
-      for (let i = 0; i < n; i++) put(out, i, toPlain(v[i], depth + 1, seen));
-      return out;
-    }
-    const out = {};
-    const keys = ObjectKeys(v);
-    for (let i = 0; i < keys.length; i++) put(out, keys[i], toPlain(v[keys[i]], depth + 1, seen));
-    return out;
-  } catch (e) {
-    return UNCLONABLE + 'error';
-  } finally {
-    seen.length = seen.length - 1;
-  }
-}
-
-// Display form of a value for "got ..." feedback and Run previews. JSON-like,
-// but NaN, Infinity, -0 and undefined print as themselves: JSON.stringify
-// turns them into null, which hides exactly the bug some questions teach
-// (js_mas_07's NaN from a shadowed parameter).
-function showValue(v) {
-  const seen = [];
-  const fmt = (x, depth) => {
-    if (x === undefined) return 'undefined';
-    if (x === null) return 'null';
-    const t = typeof x;
-    if (t === 'number') return (x === 0 && 1 / x < 0) ? '-0' : StringCtor(x);
-    if (t === 'string') return jsonStringify(x);
-    if (t === 'boolean') return x ? 'true' : 'false';
-    if (t === 'bigint') return StringCtor(x) + 'n';
-    if (t === 'symbol') return StringCtor(x);
-    if (t === 'function') return '[Function' + (x.name ? ' ' + x.name : '') + ']';
-    if (seen.indexOf(x) !== -1) return '[Circular]';
-    const listy = isArray(x) || (ArrayBufferIsView(x) && typeof x.length === 'number');
-    if (depth > 4) return listy ? '[…]' : '{…}';
-    seen.push(x);
-    const parts = [];
-    if (listy) {
-      const n = x.length;
-      for (let i = 0; i < n && i < 50; i++) parts.push(fmt(x[i], depth + 1));
-      if (n > 50) parts.push('…');
-    } else {
-      const keys = ObjectKeys(x);
-      for (let i = 0; i < keys.length && i < 50; i++) {
-        parts.push(jsonStringify(keys[i]) + ':' + fmt(x[keys[i]], depth + 1));
-      }
-      if (keys.length > 50) parts.push('…');
-    }
-    seen.pop();
-    return listy ? '[' + parts.join(',') + ']' : '{' + parts.join(',') + '}';
-  };
-  try { return fmt(v, 0); } catch (_) {
-    try { return StringCtor(v); } catch (__) { return '[unprintable]'; }
-  }
-}
-
-function stringifyArg(v) {
-  if (v === undefined) return 'undefined';
-  if (v === null)      return 'null';
-  if (typeof v === 'string') return v;
-  try { return jsonStringify(v); } catch (_) { return StringCtor(v); }
-}
-
-function cleanError(e) {
-  const msg = StringCtor(e && e.message || e);
-  return msg.split('\\n').map(s => s.trimEnd()).filter(Boolean).slice(0, 3).join('\\n   ');
-}
-
-})();
-`;
+  JsEngine.BOOT_SOURCE = `{{JS_WORKER_SOURCE}}`;
 
   /* ============================================================
      RustEngine — pattern-match grader (v4.0 Stage 2, repaired v4.0.6)
@@ -11284,7 +10833,7 @@ function cleanError(e) {
      *  addon) per v3.9 scope. */
     cmdGoto(qid) {
       let found = null, foundTrack = null, foundTier = null;
-      for (const track of ['python', 'sql', 'javascript', 'rust']) {
+      for (const track of TRACKS) {
         for (const tier of TIER_ORDER) {
           const pool = (QUESTIONS[track] && QUESTIONS[track][tier]) || [];
           const q = pool.find(x => x.id === qid);

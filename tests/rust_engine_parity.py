@@ -46,13 +46,18 @@ process.stdout.write(JSON.stringify(out));
 """
 
 
+GRADE_HELPERS_PATH = Path(__file__).resolve().parent.parent / 'src' / 'grade-helpers.js'
+
+
 def extract_js_engine(template):
+    """RustEngine from the template, preceded by the helpers it calls
+    (truncate), read from their one source the way build.py pastes them."""
     s = template.index('  class RustEngine {')
     e = template.index('  class TerminalApp {', s)
-    m = re.search(r'^  function truncate\(.*$', template, re.M)
-    if not m:
-        raise RuntimeError('truncate() helper not found in template')
-    return m.group(0) + '\n' + template[s:e]
+    helpers = GRADE_HELPERS_PATH.read_text(encoding='utf-8').replace('\r\n', '\n')
+    if 'function truncate(' not in helpers:
+        raise RuntimeError('truncate() helper not found in src/grade-helpers.js')
+    return helpers + '\n' + template[s:e]
 
 
 def fuzz(codes, count=600, seed=4006):

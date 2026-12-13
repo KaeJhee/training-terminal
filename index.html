@@ -23,7 +23,7 @@
        'wasm-unsafe-eval'  sql.js / Pyodide compile WebAssembly; needed in
                            browsers that apply the page policy to workers.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cvaQXxpMSWsnHm1O6jLn6DRADkeDzrXar2fQdW4583A=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-m4UP/xaPs5drK0GLCTb61au/jzEDFG6XjaanWrxoiqA=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1573,6 +1573,11 @@
   const STATE_VERSION = 4;
   const GATE_SIZE     = 10;
   const TIER_ORDER    = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
+  // Every track, in the order the state, left rail, ticker and mission map use.
+  // build.py --check compares this list with its own TRACKS.
+  const TRACKS        = ['python', 'sql', 'javascript', 'rust'];
+  // The same tracks with SQL first: promotion records and the command palette.
+  const TRACKS_SQL_FIRST = ['sql', ...TRACKS.filter((t) => t !== 'sql')];
   const TIER_LABELS   = {
     introductory: 'Introductory',
     amateur:      'Amateur',
@@ -1613,7 +1618,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"bundle":"59f68a1d102a","pyworker":"b3ca6cae4369","sqlworker":"b07778e9470b"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"bundle":"59f68a1d102a","pyworker":"47eab4d9f99d","sqlworker":"b07778e9470b"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -4170,25 +4175,81 @@
   /* ============================================================
      HELPERS
      ============================================================ */
-  function deepEq(a, b) {
-    if (a === b) return true;
-    if (typeof a !== typeof b) return false;
-    if (a === null || b === null) return a === b;
-    if (Array.isArray(a)) {
-      if (!Array.isArray(b) || a.length !== b.length) return false;
-      for (let i = 0; i < a.length; i++) if (!deepEq(a[i], b[i])) return false;
-      return true;
+  // deepEq, truncate, cleanError: src/grade-helpers.js, pasted here by build.py.
+  // grade-helpers.js — the one copy of deepEq / truncate / cleanError.
+  //
+  // build.py pastes this file, indented to match, in three places:
+  //   - src/index.template.html and src/js-worker.js: in place of a line that
+  //     holds only the GRADE_HELPERS marker comment (at build time);
+  //   - pyodide-worker.js, which ships as written: between its GRADE_HELPERS
+  //     and END_GRADE_HELPERS marker lines, rewritten in place.
+  // Edit this file, then run `python build.py`. `build.py --check` fails while
+  // pyodide-worker.js holds an older copy. tests/answer_leak.mjs and
+  // tests/rust_engine_parity.py load the helpers from this file too.
+  //
+  // The helpers live in their own closure and capture the built-ins they use
+  // when this text runs. In the workers that is at boot, before learner code,
+  // so learner code that replaces String or Object.keys cannot change them.
+  const { deepEq, truncate, cleanError } = (function () {
+    'use strict';
+    const StringCtor = String;
+    const ObjectKeys = Object.keys;
+    const isArray = Array.isArray;
+    const abs = Math.abs;
+
+    // Structural equality for graded values: arrays by index, plain objects by
+    // own enumerable keys, everything else by ===.
+    //
+    // Numbers: equal under === unless `tol` is a positive number, then equal
+    // when |a - b| < tol. The two graders that call this differ on purpose:
+    //   - Python passes 1e-9. Values arrive as converted Python floats, and an
+    //     answer that sums or divides in a different order than the key can
+    //     differ in the last bits; that should not fail a right answer.
+    //   - JavaScript passes nothing (strict). Its float questions use an
+    //     `approx` assertion with an explicit `tol`; a binding/call answer must
+    //     match exactly, as it always has.
+    // Before v4.2 these were two functions (deepEq, jsDeepEq) that differed only
+    // in that line. Grading is unchanged for both tracks.
+    function deepEq(a, b, tol) {
+      if (a === b) return true;
+      if (typeof a !== typeof b) return false;
+      if (a === null || b === null) return a === b;
+      if (isArray(a)) {
+        if (!isArray(b) || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (!deepEq(a[i], b[i], tol)) return false;
+        return true;
+      }
+      if (typeof a === 'object') {
+        const ak = ObjectKeys(a), bk = ObjectKeys(b);
+        if (ak.length !== bk.length) return false;
+        for (const k of ak) if (!deepEq(a[k], b[k], tol)) return false;
+        return true;
+      }
+      if (typeof a === 'number' && typeof b === 'number') return tol > 0 && abs(a - b) < tol;
+      return false;
     }
-    if (typeof a === 'object') {
-      const ak = Object.keys(a), bk = Object.keys(b);
-      if (ak.length !== bk.length) return false;
-      for (const k of ak) if (!deepEq(a[k], b[k])) return false;
-      return true;
+
+    // Shorten text for a one-line message: at most n characters, ending in an
+    // ellipsis (U+2026) when cut.
+    function truncate(s, n = 120) {
+      s = StringCtor(s);
+      return s.length > n ? s.slice(0, n - 1) + '\u2026' : s;
     }
-    if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
-    return false;
-  }
-  function truncate(s, n=120) { s = String(s); return s.length > n ? s.slice(0, n-1) + '…' : s; }
+
+    // An error as at most 3 non-empty lines, joined with the indent the
+    // terminal uses for continuation lines. `keep` picks which 3:
+    //   'head' (default) — JavaScript: the message leads with the useful line.
+    //   'tail'           — Python: a traceback ends with `Type: message`, and
+    //                      its first line is always "Traceback (most recent
+    //                      call last):".
+    function cleanError(e, keep) {
+      const msg = StringCtor((e && e.message) || e);
+      const lines = msg.split('\n').map((l) => l.trimEnd()).filter((l) => l.length);
+      return (keep === 'tail' ? lines.slice(-3) : lines.slice(0, 3)).join('\n   ');
+    }
+
+    return { deepEq, truncate, cleanError };
+  })();
   function normPythonSource(s) {
     return String(s).replace(/"/g,"'").replace(/\s+/g,' ').replace(/\s*=\s*/g,'=').replace(/[\s;]+$/g,'').trim();
   }
@@ -4270,7 +4331,7 @@
       if (!src || typeof src !== 'object' || Array.isArray(src)) return null;
       if (!Array.isArray(parsed.activity)) return null;
       const completed = {};
-      ['python', 'sql', 'javascript', 'rust'].forEach(t => {
+      TRACKS.forEach(t => {
         const v = src[t];
         const out = {};
         if (v && typeof v === 'object' && !Array.isArray(v)) {
@@ -4382,7 +4443,7 @@
 
     totalCompleted() {
       let total = 0;
-      ['python','sql','javascript','rust'].forEach(t => {
+      TRACKS.forEach(t => {
         const done = this.state.completed[t] || {};
         TIER_ORDER.forEach(ti => {
           const pool = (QUESTIONS[t] && QUESTIONS[t][ti]) || [];
@@ -4393,7 +4454,7 @@
     }
     totalAuthored() {
       let total = 0;
-      ['python','sql','javascript','rust'].forEach(t => {
+      TRACKS.forEach(t => {
         TIER_ORDER.forEach(ti => {
           total += ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length;
         });
@@ -4447,7 +4508,7 @@
      ghost.promo.* — outside the versioned ghostTerminal.state.
      ============================================================ */
   // Display order for track lists in promotion records.
-  const PROMO_TRACKS = ['sql', 'python', 'javascript', 'rust'];
+  const PROMO_TRACKS = TRACKS_SQL_FIRST;
   const PROMO_SHORT = { sql: 'SQL', python: 'PY', javascript: 'JS', rust: 'RS' };
   // 16-colour SGR, like TerminalApp.C, so the xterm theme (ghost / paper)
   // picks the actual colour. xterm does not apply minimumContrastRatio to
@@ -5076,6 +5137,7 @@
   /* Grade one Python run on the page. The worker only reports what it saw
      (stdout, the named value); expected values never enter the worker, so
      nothing learner code does in there can turn a wrong answer into a pass. */
+  const PY_FLOAT_TOL = 1e-9;   // deepEq tolerance for Python values; see src/grade-helpers.js
   function gradePythonRun(r, a) {
     if (!r) return { ok:false, detail:'Python worker returned nothing.' };
     if (r.setupError !== undefined) return { ok:false, detail:'setup error: ' + r.setupError };
@@ -5084,7 +5146,7 @@
     const p = r.probe || {};
     if (a.type === 'binding') {
       if (p.undef) return { ok:false, detail:"Variable '" + a.name + "' was not defined." };
-      return deepEq(p.value, a.value) ? { ok:true } : {
+      return deepEq(p.value, a.value, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
                '\n   got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
@@ -5102,7 +5164,7 @@
     if (a.type === 'call' || a.type === 'expression') {
       const expr = a.call || a.expression;
       if (p.error !== undefined) return { ok:false, detail:"error evaluating '" + expr + "': " + p.error };
-      return deepEq(p.value, a.expected) ? { ok:true } : {
+      return deepEq(p.value, a.expected, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
                '\n   got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
@@ -6359,7 +6421,7 @@
      tabs. Presentation only: commands go through TerminalApp's own
      paths (insertText, handleLine, cmdGoto); nothing here grades.
      ============================================================ */
-  const MAP_TRACKS = ['python', 'sql', 'javascript', 'rust'];
+  const MAP_TRACKS = TRACKS;
   const MAP_LABEL = { python: 'PY', sql: 'SQL', javascript: 'JS', rust: 'RS' };
   const SQL_RESULT_MAX_ROWS = 50;
 
@@ -6854,7 +6916,6 @@
       const add = (line, desc, group, extra) => items.push(Object.assign({ line, label: line, desc, group }, extra || {}));
       const mode = app.mode;
       const track = app.state.getActiveTrack();
-      const TRACKS = ['sql', 'python', 'javascript', 'rust'];
       if (mode === 'TRACK') {
         if (app.currentQ) {
           add('Run', 'Run your code without grading (Ctrl+Enter)', 'action', { btn: 'btn-run', label: '▶ run' });
@@ -6880,17 +6941,17 @@
         add('help', 'In-track help', 'track');
         add('clear', 'Clear the screen', 'track');
         add('exit', 'Return to the GHOST> prompt', 'track');
-        TRACKS.forEach((t) => add('start ' + t, t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t, 'tracks', { seq: ['exit', 'start ' + t] }));
+        TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t, 'tracks', { seq: ['exit', 'start ' + t] }));
         [['status', 'current track, rank and progress'], ['export', 'print progress as JSON'],
          ['import', 'restore progress from JSON (asks for it)'], ['reset', 'wipe all progress (asks to confirm)']]
           .forEach(([c, d]) => add(c, 'Exit ' + track + ', then ' + d, 'general', { seq: ['exit', c] }));
       } else if (mode === 'IDLE') {
-        TRACKS.forEach((t) => add('start ' + t, 'Begin or resume the ' + t + ' track', 'tracks'));
+        TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, 'Begin or resume the ' + t + ' track', 'tracks'));
         add('help', 'Show the command list', 'general');
         add('status', 'Current track, rank and progress', 'general');
         add('schema', 'SQL training database schema', 'general');
         add('rank', 'Rank insignia and records', 'rank');
-        TRACKS.forEach((t) => add('rank ' + t, 'Service record for ' + t, 'rank'));
+        TRACKS_SQL_FIRST.forEach((t) => add('rank ' + t, 'Service record for ' + t, 'rank'));
         add('rank brief', 'Promotion records as three lines', 'rank');
         add('rank full', 'Full promotion records', 'rank');
         add('settings', 'Motion, theme, glow, font size, screen reader', 'general');
@@ -7217,7 +7278,7 @@
     renderLeftRail() {
       const active = this.state.getActiveTrack();
       const pulse = (this.promoPulse && Date.now() < this.promoPulse.until) ? this.promoPulse : null;
-      const html = ['python','sql','javascript','rust'].map(track => {
+      const html = TRACKS.map(track => {
         const tier = this.state.getCurrentTier(track);
         const isActive = active === track;
         const rows = TIER_ORDER.map(ti => {
@@ -7329,7 +7390,7 @@
     renderTicker() {
       // Build ticker items from completions, current state, and recent activity.
       const items = [];
-      ['python','sql','javascript','rust'].forEach(t => {
+      TRACKS.forEach(t => {
         const tier = this.state.getCurrentTier(t);
         const done = this.state.countCompleteInTier(t, tier);
         const dir  = done >= GATE_SIZE ? 'up' : (done > 0 ? 'up' : '');
@@ -7340,7 +7401,7 @@
           </div>`);
       });
       // Total across all tiers
-      ['python','sql','javascript','rust'].forEach(t => {
+      TRACKS.forEach(t => {
         let total = 0, authored = 0;
         TIER_ORDER.forEach(ti => {
           const pool = QUESTIONS[t][ti] || [];
@@ -7602,7 +7663,8 @@
      JsEngine — in-browser JavaScript executor (v3.9, reworked v4.1).
 
      Each evaluate/preview runs in a fresh Worker from a Blob URL whose source
-     is JsEngine.BOOT_SOURCE (sandbox + runner). The page:
+     is JsEngine.BOOT_SOURCE (sandbox + runner; source in src/js-worker.js,
+     inlined by build.py). The page:
        1. checks `forbidden` tokens on the source (jsForbiddenCheck),
        2. hands the worker a private MessagePort, the code, and the ONE
           expression to read — never the expected value,
@@ -7622,25 +7684,6 @@
   // (functions, symbols, cycles). Never equal to an expected value.
   const JS_UNCLONABLE = '\u0000ghost:';
 
-  /* Strict structural equality, the same rules the worker used before v4.1:
-     no numeric tolerance (approx assertions exist for that). */
-  function jsDeepEq(a, b) {
-    if (a === b) return true;
-    if (typeof a !== typeof b) return false;
-    if (a === null || b === null) return a === b;
-    if (Array.isArray(a)) {
-      if (!Array.isArray(b) || a.length !== b.length) return false;
-      for (let i = 0; i < a.length; i++) if (!jsDeepEq(a[i], b[i])) return false;
-      return true;
-    }
-    if (typeof a === 'object') {
-      const ak = Object.keys(a), bk = Object.keys(b);
-      if (ak.length !== bk.length) return false;
-      for (const k of ak) if (!jsDeepEq(a[k], b[k])) return false;
-      return true;
-    }
-    return false;
-  }
   function jsFmtNum(n, digits) {
     if (Number.isNaN(n)) return 'NaN';
     if (!Number.isFinite(n)) return (n > 0 ? '+' : '-') + 'Infinity';
@@ -7689,7 +7732,8 @@
     return null;   // stdout needs no read
   }
   /* Grade the worker's report against the assertion. Messages match the
-     pre-v4.1 in-worker grader. `out.target` = { ok, undef, v, shown } | { ok:false, err }. */
+     pre-v4.1 in-worker grader. `out.target` = { ok, undef, v, shown } | { ok:false, err }.
+     deepEq gets no tolerance here: JS values must match exactly (approx exists for floats). */
   function gradeJsResult(a, out) {
     const stdout = String((out && out.stdout) || '');
     if (out && out.error !== undefined) return { ok:false, detail: String(out.error), stdout };
@@ -7700,7 +7744,7 @@
     if (a.type === 'binding') {
       if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + a.name + "': " + (r && r.err) };
       else if (r.undef) res = { ok:false, detail:"Variable '" + a.name + "' was not defined." };
-      else res = jsDeepEq(r.v, a.value) ? { ok:true } : {
+      else res = deepEq(r.v, a.value) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
                '\n   got       ' + a.name + ' = ' + shown(r),
@@ -7715,7 +7759,7 @@
     } else if (a.type === 'call' || a.type === 'expression') {
       const expr = a.call || a.expression;
       if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + expr + "': " + (r && r.err) };
-      else res = jsDeepEq(r.v, a.expected) ? { ok:true } : {
+      else res = deepEq(r.v, a.expected) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
                '\n   got       ' + expr + ' == ' + shown(r),
@@ -7992,12 +8036,15 @@
     }
   }
 
-  JsEngine.BOOT_SOURCE = `// boot.js — runs INSIDE the worker on startup (browser or worker_threads).
+  JsEngine.BOOT_SOURCE = `// js-worker.js — runs INSIDE the worker on startup (browser or worker_threads).
 // Applies the sandbox, then waits for ONE message carrying a private
 // MessagePort plus the code to run. It replies only on that port.
 //
-// In production this source becomes a Blob URL when JsEngine spins up a
-// worker. It is not loaded from a separate file.
+// build.py inlines this file into index.html as JsEngine.BOOT_SOURCE (a
+// template literal; it escapes \\, \` and \${), and the page turns that string
+// into a Blob URL per run. The browser never loads this file by URL. Edit it
+// as plain JS, then run \`python build.py\`. No closing script tag in here:
+// it would end the page's inline script (build.py --check rejects one).
 //
 // INTEGRITY MODEL (v4.1)
 // - Everything below lives inside one IIFE, so learner code (which runs via
@@ -8035,6 +8082,83 @@ const HIDDEN_SOURCE = new WeakSet();
 const weakSetHas = WeakSet.prototype.has;
 const weakSetAdd = WeakSet.prototype.add;
 const getRandomValues = (G.crypto && G.crypto.getRandomValues) ? G.crypto.getRandomValues.bind(G.crypto) : null;
+
+// deepEq, truncate, cleanError: src/grade-helpers.js, pasted here by build.py
+// (only cleanError is used in the worker; it keeps an error's first 3 lines).
+// grade-helpers.js — the one copy of deepEq / truncate / cleanError.
+//
+// build.py pastes this file, indented to match, in three places:
+//   - src/index.template.html and src/js-worker.js: in place of a line that
+//     holds only the GRADE_HELPERS marker comment (at build time);
+//   - pyodide-worker.js, which ships as written: between its GRADE_HELPERS
+//     and END_GRADE_HELPERS marker lines, rewritten in place.
+// Edit this file, then run \`python build.py\`. \`build.py --check\` fails while
+// pyodide-worker.js holds an older copy. tests/answer_leak.mjs and
+// tests/rust_engine_parity.py load the helpers from this file too.
+//
+// The helpers live in their own closure and capture the built-ins they use
+// when this text runs. In the workers that is at boot, before learner code,
+// so learner code that replaces String or Object.keys cannot change them.
+const { deepEq, truncate, cleanError } = (function () {
+  'use strict';
+  const StringCtor = String;
+  const ObjectKeys = Object.keys;
+  const isArray = Array.isArray;
+  const abs = Math.abs;
+
+  // Structural equality for graded values: arrays by index, plain objects by
+  // own enumerable keys, everything else by ===.
+  //
+  // Numbers: equal under === unless \`tol\` is a positive number, then equal
+  // when |a - b| < tol. The two graders that call this differ on purpose:
+  //   - Python passes 1e-9. Values arrive as converted Python floats, and an
+  //     answer that sums or divides in a different order than the key can
+  //     differ in the last bits; that should not fail a right answer.
+  //   - JavaScript passes nothing (strict). Its float questions use an
+  //     \`approx\` assertion with an explicit \`tol\`; a binding/call answer must
+  //     match exactly, as it always has.
+  // Before v4.2 these were two functions (deepEq, jsDeepEq) that differed only
+  // in that line. Grading is unchanged for both tracks.
+  function deepEq(a, b, tol) {
+    if (a === b) return true;
+    if (typeof a !== typeof b) return false;
+    if (a === null || b === null) return a === b;
+    if (isArray(a)) {
+      if (!isArray(b) || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (!deepEq(a[i], b[i], tol)) return false;
+      return true;
+    }
+    if (typeof a === 'object') {
+      const ak = ObjectKeys(a), bk = ObjectKeys(b);
+      if (ak.length !== bk.length) return false;
+      for (const k of ak) if (!deepEq(a[k], b[k], tol)) return false;
+      return true;
+    }
+    if (typeof a === 'number' && typeof b === 'number') return tol > 0 && abs(a - b) < tol;
+    return false;
+  }
+
+  // Shorten text for a one-line message: at most n characters, ending in an
+  // ellipsis (U+2026) when cut.
+  function truncate(s, n = 120) {
+    s = StringCtor(s);
+    return s.length > n ? s.slice(0, n - 1) + '\\u2026' : s;
+  }
+
+  // An error as at most 3 non-empty lines, joined with the indent the
+  // terminal uses for continuation lines. \`keep\` picks which 3:
+  //   'head' (default) — JavaScript: the message leads with the useful line.
+  //   'tail'           — Python: a traceback ends with \`Type: message\`, and
+  //                      its first line is always "Traceback (most recent
+  //                      call last):".
+  function cleanError(e, keep) {
+    const msg = StringCtor((e && e.message) || e);
+    const lines = msg.split('\\n').map((l) => l.trimEnd()).filter((l) => l.length);
+    return (keep === 'tail' ? lines.slice(-3) : lines.slice(0, 3)).join('\\n   ');
+  }
+
+  return { deepEq, truncate, cleanError };
+})();
 
 function put(obj, key, value) {
   defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
@@ -8406,11 +8530,6 @@ function stringifyArg(v) {
   if (v === null)      return 'null';
   if (typeof v === 'string') return v;
   try { return jsonStringify(v); } catch (_) { return StringCtor(v); }
-}
-
-function cleanError(e) {
-  const msg = StringCtor(e && e.message || e);
-  return msg.split('\\n').map(s => s.trimEnd()).filter(Boolean).slice(0, 3).join('\\n   ');
 }
 
 })();
@@ -11284,7 +11403,7 @@ function cleanError(e) {
      *  addon) per v3.9 scope. */
     cmdGoto(qid) {
       let found = null, foundTrack = null, foundTier = null;
-      for (const track of ['python', 'sql', 'javascript', 'rust']) {
+      for (const track of TRACKS) {
         for (const tier of TIER_ORDER) {
           const pool = (QUESTIONS[track] && QUESTIONS[track][tier]) || [];
           const q = pool.find(x => x.id === qid);
