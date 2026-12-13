@@ -77,6 +77,39 @@
 
       <<amber>>const<</amber>> all = [...primary, ...backup]
 
+# COPYING INSTEAD OF MUTATING
+
+  map, filter and reduce leave the original alone, but <<bold>>.sort<</bold>>,
+  <<bold>>.reverse<</bold>> and <<bold>>.splice<</bold>> change it in place. Each has a
+  copying twin <<dim>>(2023+ browsers)<</dim>> that returns a new array instead,
+  and <<bold>>.with(i, v)<</bold>> is the copying form of <<bold>>arr[i] = v<</bold>>:
+
+      <<amber>>const<</amber>> bays = [<<green>>'B1'<</green>>, <<green>>'B2'<</green>>, <<green>>'B3'<</green>>]
+      <<amber>>const<</amber>> last_first = bays.<<purple>>toReversed<</purple>>()          <<dim>>['B3', 'B2', 'B1']<</dim>>
+      <<amber>>const<</amber>> swapped = bays.<<purple>>toSpliced<</purple>>(<<blue>>1<</blue>>, <<blue>>1<</blue>>, <<green>>'B9'<</green>>)    <<dim>>['B1', 'B9', 'B3']<</dim>>
+      <<amber>>const<</amber>> renamed = bays.<<purple>>with<</purple>>(<<blue>>0<</blue>>, <<green>>'A1'<</green>>)            <<dim>>['A1', 'B2', 'B3']<</dim>>
+      console.log(bays)                             <<dim>>["B1","B2","B3"], untouched<</dim>>
+
+  <<bold>>toSpliced(start, count, ...items)<</bold>> takes the same arguments as
+  splice, but returns the new array rather than the removed items. Why it
+  matters: an array passed into a function is shared with the caller, so
+  sorting it in place changes the caller's data too.
+
+# SEARCHING FROM THE END
+
+  <<bold>>.find<</bold>> and <<bold>>.findIndex<</bold>> return the first match.
+  <<bold>>.findLast<</bold>> and <<bold>>.findLastIndex<</bold>> scan from the end and
+  return the last one, which is usually the most recent entry in a log.
+
+      <<amber>>const<</amber>> readings = [<<blue>>12<</blue>>, <<blue>>48<</blue>>, <<blue>>7<</blue>>, <<blue>>51<</blue>>, <<blue>>9<</blue>>]
+      readings.<<purple>>findLast<</purple>>(r => r > <<blue>>40<</blue>>)         <<dim>>51<</dim>>
+      readings.<<purple>>findLastIndex<</purple>>(r => r > <<blue>>40<</blue>>)    <<dim>>3<</dim>>
+      readings.<<purple>>findLastIndex<</purple>>(r => r > <<blue>>99<</blue>>)    <<dim>>-1 (no match)<</dim>>
+
+  No match gives <<amber>>undefined<</amber>> from findLast and -1 from
+  findLastIndex, the same as their forward versions. Reversing a copy and
+  calling find also works, but copies the whole array to read one item.
+
 # LIGHT ML FRAMING
 
   At this tier you'll meet your first ML primitives, framed as JS tasks.
@@ -129,6 +162,24 @@
   literal. This is what a real-world API endpoint handler looks like.<</dim>>
 
 # EXAMPLE 3
+
+  Rank a copy and keep the original order. Lap times arrive in the order
+  the laps were driven; a leaderboard wants them fastest first.
+
+      <<amber>>const<</amber>> laps = [<<blue>>61.2<</blue>>, <<blue>>59.8<</blue>>, <<blue>>60.4<</blue>>]
+      <<amber>>const<</amber>> board = laps.<<purple>>toSorted<</purple>>((a, b) => a - b)
+      console.log(board)    <<dim>>[59.8,60.4,61.2]<</dim>>
+      console.log(laps)     <<dim>>[61.2,59.8,60.4], lap order kept<</dim>>
+
+      <<amber>>const<</amber>> oops = laps.<<purple>>sort<</purple>>((a, b) => a - b)
+      console.log(oops === laps)    <<dim>>true: sort returned the same array<</dim>>
+      console.log(laps)             <<dim>>[59.8,60.4,61.2], lap order lost<</dim>>
+
+  <<dim>>sort returns the array it was called on, so assigning its result to a
+  new name does not make a copy. The compare function matters for both
+  methods: without it numbers are compared as strings.<</dim>>
+
+# EXAMPLE 4
 
   One-hot encoding by label, previewing the next tier's softmax problem.
   Given the list of class names, mark the matching one with 1:
