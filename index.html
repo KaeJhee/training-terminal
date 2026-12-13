@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0NdHBiborEsdYtQnqtEGTgQcRj/EAelZu5a1xFfds0Y=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y6QBfoGt6MX/zvqy2TWnStXgh4dcpmWmja5Ts6RVArI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -12782,9 +12782,10 @@ function stringifyArg(v) {
      * shared prefix, so the message cannot quote the key. Mirrors
      * first_diff_span in tests/qa_harness.py (rust_engine_parity.py checks). */
     static _firstDiffSpan(userRaw, structure) {
-      const u = RustEngine.normalize(userRaw);
-      const k = RustEngine.normalize(structure);
-      if (!u) return '';
+      // Code points, as in Python: a lone surrogate must never be quoted.
+      const u = Array.from(RustEngine.normalize(userRaw));
+      const k = Array.from(RustEngine.normalize(structure));
+      if (!u.length) return '';
       const isId = (c) => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c === '_';
       const n = Math.min(u.length, k.length);
       let i = 0;
@@ -12797,7 +12798,7 @@ function stringifyArg(v) {
         while (s > 0 && isId(u[s - 1])) s -= 1;
         while (e + 1 < u.length && isId(u[e + 1])) e += 1;
       }
-      return truncate(u.slice(s, e + 1), 40);
+      return truncate(u.slice(s, e + 1).join(''), 40);
     }
   }
 
