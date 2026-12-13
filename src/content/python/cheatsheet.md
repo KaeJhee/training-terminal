@@ -144,7 +144,7 @@
 
 # NEWER PYTHON, BY VERSION
 
-  The terminal runs Python 3.13 (Pyodide), so everything below works here.
+  The terminal runs Python 3.14 (Pyodide), so everything below works here.
   Code that must run on an older Python can't use a feature newer than it.
 
       a | b,  a |= b               <<dim>># 3.9   merge dicts, right side wins<</dim>>
@@ -157,6 +157,9 @@
       <<amber>>def<</amber>> <<teal>>f<</teal>>[T](x: T) -> T: ...     <<dim>># 3.12  type parameters (PEP 695)<</dim>>
       <<amber>>type<</amber>> <<teal>>Row<</teal>> = <<teal>>dict<</teal>>[<<teal>>str<</teal>>, <<teal>>int<</teal>>]    <<dim>># 3.12  type alias statement<</dim>>
       <<green>>f'{d['k']}'<</green>>                  <<dim>># 3.12  same quotes allowed inside braces<</dim>>
+      batched(xs, n, strict=<<amber>>True<</amber>>)  <<dim>># 3.13  ValueError if the last batch is short<</dim>>
+      <<amber>>except<</amber>> <<red>>KeyError<</red>>, <<red>>TypeError<</red>>:  <<dim>># 3.14  parentheses optional when no "as"<</dim>>
+      <<green>>t'Hi {name}'<</green>>                 <<dim>># 3.14  template string: a Template, not a str<</dim>>
 
   <<dim>>Tier lessons: zip strict and removeprefix at Amateur, dict merge and
   3.12 f-strings at Intermediate, match and except* at Experienced, pairwise,

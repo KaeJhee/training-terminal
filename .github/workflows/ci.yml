@@ -12,9 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Same minor version as the in-page Pyodide (314.x = Python 3.14), so
+      # the answer-leak check grades Python lesson code with that grammar.
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.14'
 
       - name: Lint content and template
         run: python3 build.py --check

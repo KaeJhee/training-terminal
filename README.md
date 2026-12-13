@@ -49,7 +49,7 @@ practice tool, not a brokerage product and not investment advice.
 | Track | What runs | What "correct" means |
 |---|---|---|
 | SQL | sql.js (SQLite, vendored), in a worker | Your result set matches the expected query. The database is rebuilt between the two. Submit one statement: two result sets are rejected. |
-| Python | Pyodide 0.29.5, in a worker, loaded when you start Python | A variable, a printed line, or a call matches the expected value. Some questions run a second hidden input so a pasted literal does not pass. |
+| Python | Pyodide 314.0.8 (Python 3.14), in a module worker, loaded when you start Python | A variable, a printed line, or a call matches the expected value. Some questions run a second hidden input so a pasted literal does not pass. |
 | JavaScript | A fresh Web Worker per attempt | Same idea, plus floating-point checks with an explicit tolerance. Questions that ask for a method (no loop, no `await`) refuse the shortcut. |
 | Rust | No execution | Your answer and the key go through the same canonical form (closure parameter names, turbofish vs `let` type, operand order, match-arm order, `where` clauses, inline format args, trailing `;`), then are compared. A type annotation you write must be the right type. Every accepted form is compiled with `rustc` in CI. |
 

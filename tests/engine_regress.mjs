@@ -269,6 +269,94 @@ report('terminal: emoji / CJK editing never splits a surrogate pair', await page
   report('a11y: Shift+Tab and Esc-Tab leave the terminal; Tab still indents', fails);
 }
 
+{
+  // xterm 6: Alt+Arrow arrives as ESC[1;3D/C (5.5 rewrote it to the Ctrl
+  // form), the wheel goes through VS Code's scrollable element, and touch
+  // drags are scrolled by the page (xterm.js #5489). Mobile must still
+  // scroll the scrollback and a tap must still focus the terminal.
+  const fails = [];
+  await page.evaluate(async () => { await window.__t.enterTrack('sql'); window.__t.clear(window.__ghost.app); window.__ghost.app.onData('abcd'); });
+  await page.focus('.xterm-helper-textarea');
+  const caret = [];
+  for (const k of ['Alt+ArrowLeft', 'Control+ArrowLeft', 'Alt+ArrowRight']) {
+    await page.keyboard.press(k);
+    caret.push(await page.evaluate(() => window.__ghost.app.cursorPos));
+  }
+  if (caret.join(',') !== '3,2,3') fails.push('Alt/Ctrl+Arrow caret positions ' + caret.join(',') + ', expected 3,2,3');
+  await page.evaluate(async () => {
+    const { app } = window.__ghost; window.__t.clear(app);
+    for (let i = 0; i < 150; i++) app.term.write('scrollback ' + i + '\r\n');
+    await new Promise((r) => app.term.write('', r));
+    app.term.scrollToBottom();
+  });
+  const tbox = await page.locator('#terminal').boundingBox();
+  await page.mouse.move(tbox.x + tbox.width / 2, tbox.y + tbox.height / 2);
+  const w0 = await page.evaluate(() => window.__ghost.app.term.buffer.active.viewportY);
+  await page.mouse.wheel(0, -100);
+  await page.waitForTimeout(300);
+  const w1 = await page.evaluate(() => window.__ghost.app.term.buffer.active.viewportY);
+  if (w0 - w1 < 3) fails.push('one wheel notch scrolled ' + (w0 - w1) + ' rows (5.5: 4-5)');
+  await page.evaluate(() => { const { app } = window.__ghost; app.term.clear(); app.term.scrollToBottom(); window.__t.clear(app); });
+
+  const mctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  const mp = await mctx.newPage();
+  const mErrors = [];
+  mp.on('pageerror', (e) => mErrors.push(e.message));
+  await mp.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await mp.waitForFunction(() => window.__ghost && window.__ghost.app && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 20000 });
+  await mp.evaluate(async () => {
+    const t = window.__ghost.app.term;
+    for (let i = 0; i < 150; i++) t.write('scrollback ' + i + '\r\n');
+    await new Promise((r) => t.write('', r));
+    t.scrollToBottom();
+    // Was each touchmove cancelled? (window bubble phase runs after xterm's.)
+    window.__moves = [];
+    window.addEventListener('touchmove', (e) => window.__moves.push(e.defaultPrevented), { passive: true });
+  });
+  const cdp = await mctx.newCDPSession(mp);
+  const mbox = await mp.locator('#terminal').boundingBox();
+  const vy = () => mp.evaluate(() => window.__ghost.app.term.buffer.active.viewportY);
+  const drag = async (y0, dy) => {
+    const x = mbox.x + mbox.width / 2; let y = y0;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 0; i < 12; i++) {
+      y += dy / 12;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      await mp.waitForTimeout(16);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await mp.waitForTimeout(250);
+  };
+  const t0 = await vy();
+  await drag(mbox.y + mbox.height * 0.3, 240);
+  const t1 = await vy();
+  const downMoves = await mp.evaluate(() => window.__moves.splice(0));
+  await drag(mbox.y + mbox.height * 0.7, -240);
+  const t2 = await vy();
+  const upMoves = await mp.evaluate(() => window.__moves.splice(0));
+  // 5.5 moved 11 rows for this 240px drag. Above 14 means two scrollers
+  // (e.g. an xterm release with the upstream fix plus the page's shim).
+  if (t0 - t1 < 6 || t0 - t1 > 14) fails.push('touch drag down scrolled back ' + (t0 - t1) + ' rows (5.5: 11)');
+  if (t2 - t1 < 6 || t2 - t1 > 14) fails.push('touch drag up scrolled forward ' + (t2 - t1) + ' rows (5.5: 11)');
+  // Like 5.5, every move is cancelled while the scrollback can still move
+  // that way; the up drag ends back at the bottom, so only its first move
+  // is certain to be cancelled.
+  if (!downMoves.length || downMoves.some((p) => !p)) fails.push('touchmove not cancelled while scrolling back: ' + downMoves.map(Number).join(''));
+  if (!upMoves.length || !upMoves[0]) fails.push('first touchmove of the drag forward not cancelled: ' + upMoves.map(Number).join(''));
+  await mp.evaluate(() => window.__ghost.app.term.scrollToBottom());
+  await drag(mbox.y + mbox.height * 0.7, -120);   // already at the bottom: the page gets it
+  const atEnd = await mp.evaluate(() => window.__moves.splice(0));
+  if (atEnd.some((p) => p)) fails.push('touchmove cancelled at the end of the scrollback: ' + atEnd.map(Number).join(''));
+  await mp.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+  await mp.tap('#terminal', { position: { x: 100, y: 200 } });
+  await mp.waitForTimeout(150);
+  const focused = await mp.evaluate(() => document.activeElement && document.activeElement.className);
+  if (!/xterm-helper-textarea/.test(focused || '')) fails.push('a tap did not focus the terminal (' + focused + ')');
+  mErrors.forEach((e) => fails.push('mobile page error: ' + e));
+  await mctx.close();
+  report('terminal: Alt/Ctrl+Arrow, wheel and mobile touch drags scroll; a tap focuses', fails);
+}
+
 report('terminal: Run / meta-commands render through the UI on every track', await page.evaluate(async () => {
   const fails = [];
   const t = window.__t;
@@ -513,7 +601,7 @@ if (!process.env.SKIP_PYTHON) {
     const fails = [];
     const bogus = 'sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
     const boot = (integrity) => new Promise((resolve) => {
-      const w = new Worker('pyodide-worker.js?v=sri-test');
+      const w = new Worker('pyodide-worker.js?v=sri-test', { type: 'module' });
       const ch = new MessageChannel();
       const done = (r) => { try { w.terminate(); } catch (_) {} resolve(r); };
       const timer = setTimeout(() => done({ kind: 'timeout' }), 90000);
@@ -521,10 +609,15 @@ if (!process.env.SKIP_PYTHON) {
       w.postMessage({ kind: 'connect', port: ch.port2 }, [ch.port2]);
       ch.port1.postMessage({ id: 'sri', kind: 'init', indexURL: PYODIDE_INDEX_URL, integrity });
     });
-    for (const file of ['pyodide.js', 'pyodide.asm.js', 'python_stdlib.zip']) {
+    for (const file of Object.keys(PYODIDE_SRI)) {
       const r = await boot(Object.assign({}, PYODIDE_SRI, { [file]: bogus }));
       if (r.kind !== 'error') fails.push('booted with a tampered hash for ' + file + ': ' + JSON.stringify(r).slice(0, 120));
     }
+    // A file with no pinned hash is refused, not fetched unchecked.
+    const unpinned = Object.assign({}, PYODIDE_SRI);
+    delete unpinned['python_stdlib.zip'];
+    const r = await boot(unpinned);
+    if (r.kind !== 'error') fails.push('booted with no hash for python_stdlib.zip: ' + JSON.stringify(r).slice(0, 120));
     const ok = await boot(PYODIDE_SRI);
     if (ok.kind !== 'ready') fails.push('real hashes did not boot: ' + JSON.stringify(ok).slice(0, 160));
     return fails;
