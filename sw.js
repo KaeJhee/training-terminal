@@ -7,7 +7,14 @@
    So a deploy that changes any of them (a) requests a URL this cache has
    never seen and (b) changes this script's URL, which installs a fresh
    worker that precaches the new versions and drops the old ones. A stale
-   bundle or worker can no longer be served next to a new index.html. */
+   bundle or worker can no longer be served next to a new index.html.
+
+   vendor/ files are NOT content-hashed and are served cache-first, so a
+   returning visitor keeps the copies its worker precached. Any change to a
+   vendored file must also change this script (the line below is enough):
+   the browser re-installs a worker whose bytes changed, and install
+   re-fetches every PRECACHE entry with cache:'reload'.
+   Vendored: @xterm/xterm 6.0.0, @xterm/addon-fit 0.11.0, sql.js 1.17.0. */
 const CACHE = 'ghost-training-v4.1.0';
 
 const PARAMS = new URL(self.location.href).searchParams;

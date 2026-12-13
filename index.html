@@ -27,7 +27,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pkEwmcNpo/UpaFu3ujXBwVj+vmjhlnJ4xrcHq2ky5x4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GIPzT71UwEHuKgumBC4/IBwubDtwSgRm6e3wyNI3ywc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1540,7 +1540,9 @@
 
   /* xterm colours per theme. Background = the panel colour; every colour
      the app or the lessons print is ≥ 4.5:1 on it (minimumContrastRatio
-     in the Terminal options is a second guard). */
+     in the Terminal options is a second guard). scrollbarSlider* colour
+     xterm 6's own scroll bar (--h-border-strong / --h-dim / --h-muted);
+     xterm 5.5 ignores them. */
   const XTERM_THEMES = {
     ghost: {
       background: '#0c1318', foreground: '#e6edf0',
@@ -1550,6 +1552,7 @@
       blue: '#64a4f7', magenta: '#ea66dd', cyan: '#56d6f0', white: '#9ca8b0',
       brightBlack: '#818f98', brightRed: '#ff7a90', brightGreen: '#2ee58a', brightYellow: '#ffd585',
       brightBlue: '#93c0ff', brightMagenta: '#a87ef1', brightCyan: '#8ae8f5', brightWhite: '#e6edf0',
+      scrollbarSliderBackground: '#234343', scrollbarSliderHoverBackground: '#818f98', scrollbarSliderActiveBackground: '#9ca8b0',
     },
     paper: {
       background: '#f9fbfb', foreground: '#121b21',
@@ -1559,6 +1562,7 @@
       blue: '#1d58a5', magenta: '#8f1e84', cyan: '#0b6478', white: '#434e56',
       brightBlack: '#57636b', brightRed: '#9e1029', brightGreen: '#12683d', brightYellow: '#7a3e02',
       brightBlue: '#184c8f', brightMagenta: '#6032ae', brightCyan: '#0a5566', brightWhite: '#121b21',
+      scrollbarSliderBackground: '#9ab2b6', scrollbarSliderHoverBackground: '#57636b', scrollbarSliderActiveBackground: '#434e56',
     },
   };
 
@@ -11148,7 +11152,7 @@ function stringifyArg(v) {
     _prefixLen(row) { return row === 0 ? this.prompt.length : 5; } // '...> ' = 5
     /** Cell width of one code point: 0 (combining), 1, or 2 (CJK / wide emoji).
      *  Prefers xterm's own table (the private unicodeService of the vendored
-     *  5.5 build) so the math matches what the renderer draws; falls back to
+     *  build; present in 5.5 and 6.0) so the math matches what the renderer draws; falls back to
      *  wcwidthLite() if that internal is missing. */
     _cpWidth(cp) {
       const core = this.term && this.term._core;
@@ -11389,6 +11393,10 @@ function stringifyArg(v) {
       if (data === '\x1b[3~') { this.deleteForward(); return; } // Delete (forward)
       if (data === '\x1b[1;5C') { this.cursorRight(); return; } // Ctrl+Right (treat as Right for now)
       if (data === '\x1b[1;5D') { this.cursorLeft(); return; }  // Ctrl+Left
+      // Alt+Right / Alt+Left: xterm 5.5 rewrote these to the Ctrl forms above;
+      // xterm 6 sends them as-is (xterm.js #5346), so map them the same way.
+      if (data === '\x1b[1;3C') { this.cursorRight(); return; }
+      if (data === '\x1b[1;3D') { this.cursorLeft(); return; }
       if (data.length > 1 && data.startsWith('\x1b')) return;   // unknown escape
 
       // Iterate by code point (for..of), not UTF-16 unit, so a pasted or IME
@@ -12817,6 +12825,42 @@ function stringifyArg(v) {
     term.loadAddon(fitAddon);
     term.open(document.getElementById('terminal'));
     fitAddon.fit();
+    // xterm 6 scrolls with VS Code's scrollable element instead of a native
+    // overflow viewport (xterm.js #5096). Two gaps in 6.0.0, patched here
+    // only when that element is present, so an xterm 5.5 file still served
+    // from an old cache behaves exactly as before:
+    //  - the wheel moves half as many rows per notch as 5.5 did;
+    //  - a touch drag does not scroll the scrollback at all (xterm.js #5489,
+    //    fixed upstream for 7.0). Drop this block on a release with the fix.
+    if (term.element && term.element.querySelector('.xterm-scrollable-element')) {
+      term.options.scrollSensitivity = 2;
+      let touchY = null, touchAcc = 0;
+      const rowPx = () => {
+        const r = term.element.querySelector('.xterm-rows > div');
+        return (r && r.getBoundingClientRect().height) || 20;
+      };
+      const touchEnd = () => { touchY = null; touchAcc = 0; };
+      term.element.addEventListener('touchstart', (e) => {
+        touchY = e.touches.length === 1 ? e.touches[0].clientY : null;
+        touchAcc = 0;
+      }, { passive: true });
+      term.element.addEventListener('touchmove', (e) => {
+        if (touchY === null || e.touches.length !== 1) return;
+        const y = e.touches[0].clientY;
+        touchAcc += touchY - y;   // finger moving down → negative → older rows
+        touchY = y;
+        const h = rowPx();
+        const n = touchAcc > 0 ? Math.floor(touchAcc / h) : Math.ceil(touchAcc / h);
+        if (!n) return;
+        touchAcc -= n * h;
+        const b = term.buffer.active;
+        if ((n < 0 && b.viewportY <= 0) || (n > 0 && b.viewportY >= b.baseY)) return;  // at an end: let the page have it
+        term.scrollLines(n);
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false });
+      term.element.addEventListener('touchend', touchEnd, { passive: true });
+      term.element.addEventListener('touchcancel', touchEnd, { passive: true });
+    }
     // ResizeObserver catches layout shifts from CSS breakpoints (rail hide/show),
     // not just window resize. Falls back to the resize event where unsupported.
     const termEl = document.querySelector('.terminal-container');

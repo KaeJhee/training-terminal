@@ -129,7 +129,7 @@ network-first so a deploy is not stuck for a year.
 | Asset | Treatment | Result |
 |---|---|---|
 | `index.html` | Lesson bundle split out. Pages gzips the shell to about 77 KB. | Shipped. |
-| xterm | Vendored 5.5.0. The published `xterm.min.js` is the same 289 KB. Gzip on Pages takes it to about 67 KB. | Minified file skipped. No smaller build. |
+| xterm | Vendored 6.0.0, 489 KB (5.5.0 was 289 KB; its published `xterm.min.js` was the same file). Python's gzip level 6 takes it to about 122 KB (5.5.0: 68 KB); not re-measured on Pages. | Minified file skipped. No smaller build. |
 | sql.js wasm | Vendored. Gzip about 322 KB. Not preloaded. | Preload made the throttled prompt slower (5.9 s vs 3.6 s). |
 | Fonts | Three woff2 files, latin only, `font-display: swap`. About 67 KB and already compressed. | Shipped. |
 | Images | Favicon and `og.png`. The social image is not requested by the app. | Nothing further to cut on the first screen. |

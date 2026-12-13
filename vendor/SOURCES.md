@@ -5,14 +5,47 @@ engine work when a CDN is blocked. Upstream licenses apply (MIT).
 
 | File | Upstream | Version |
 |---|---|---|
-| `xterm/xterm.js`, `xterm/xterm.css` | [@xterm/xterm](https://www.npmjs.com/package/@xterm/xterm) | 5.5.0 |
-| `xterm/addon-fit.js` | [@xterm/addon-fit](https://www.npmjs.com/package/@xterm/addon-fit) | 0.10.0 |
+| `xterm/xterm.js`, `xterm/xterm.css` | [@xterm/xterm](https://www.npmjs.com/package/@xterm/xterm) | 6.0.0 |
+| `xterm/addon-fit.js` | [@xterm/addon-fit](https://www.npmjs.com/package/@xterm/addon-fit) | 0.11.0 |
 | `sql.js/sql-wasm.js`, `sql.js/sql-wasm.wasm` | [sql.js](https://github.com/sql-js/sql.js) | 1.17.0 (SQLite 3.54.1) |
 | `fonts/*` | [DM Sans](https://fonts.google.com/specimen/DM+Sans), [DM Mono](https://fonts.google.com/specimen/DM+Mono) (SIL Open Font License) | latin subsets |
 
-xterm 6 changes the browser bundle shape the line editor is written against,
-so this stays on the 5.5 line of the renamed `@xterm/xterm` package (up from
-the old `xterm@5.3.0` CDN build).
+xterm 6.0.0 and addon-fit 0.11.0 are the packages' `lib/*.js` and `css/`
+files, byte-identical to the registry tarballs (`dist.integrity` sha512
+verified) and to jsDelivr's listed sha256 per file:
+
+| File | Bytes | sha384 |
+|---|---|---|
+| `xterm/xterm.js` | 488,663 | `sha384-f/1U6Z9wM4D71a5eRXEZnyOTMOvjqxr2XLwh+Go1OvIl3L3tOcvUrzudnhbECwl4` |
+| `xterm/xterm.css` | 7,112 | `sha384-n2n7twoohnW+d3myBKaUgl7DSiwidw6MkQy9oesGzkPpMjejKRR3XlnD+5yCdtBD` |
+| `xterm/addon-fit.js` | 1,521 | `sha384-txoiwu4RR2GD3qySbaj+BbzibkLbSJRcfqGYMu6z1EqHil4A2dyBiBW5dlacG6OR` |
+
+xterm 6 still ships the UMD build (`lib/xterm.js` sets the `Terminal`
+global; `lib/addon-fit.js` sets `FitAddon`), so the page loads both with
+plain `<script>` tags and the CSP is unchanged; `lib/xterm.mjs` is not used.
+The DOM renderer, row height, box-drawing output, `minimumContrastRatio`
+and the private `_core.unicodeService.wcwidth` the line editor reads are
+the same as 5.5. What changed, and what the page does about it:
+
+- Scrolling now goes through VS Code's scrollable element (xterm.js #5096)
+  with its own scroll bar, coloured by the `scrollbarSlider*` keys in
+  `XTERM_THEMES`. One wheel notch moved half as far as in 5.5, so the page
+  sets `scrollSensitivity: 2`. Touch drags do not scroll at all in 6.0.0
+  (xterm.js #5489; fixed in #5563/#5685 for 7.0, not released), so the
+  page scrolls by whole rows from `touchmove`. Both are applied only when
+  `.xterm-scrollable-element` exists. Remove the touch block on a release
+  with the fix.
+- Alt+Left/Right are no longer rewritten to Ctrl+Left/Right (#5346); the
+  line editor maps `ESC[1;3D`/`ESC[1;3C` itself.
+- addon-fit 0.11 reserves a fixed 14 px for the scroll bar instead of
+  measuring it (`viewport.scrollBarWidth` is gone, so fit 0.10 does not work
+  with xterm 6): one column fewer than 5.5 at some desktop widths, the same
+  on phones. `overviewRuler.width` would change it but adds a ruler canvas.
+- `reflowCursorLine` stays at its default (`false`): that is 5.5's
+  behaviour for the wrapped input line on resize.
+- `vendor/` is not content-hashed, so `sw.js` names the vendored versions:
+  changing a vendored file must change `sw.js` or returning visitors keep
+  the old copies.
 
 sql.js 1.17.0 is the npm package's `dist/` build, byte-identical to the
 registry tarball (`dist.integrity` sha512 verified) and to jsDelivr's listed
