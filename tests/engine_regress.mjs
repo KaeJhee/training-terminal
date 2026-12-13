@@ -41,6 +41,15 @@
  *              mobile mode bar and sheets; a tier crossing mid-sprint, closed
  *              tracks, ledger kept on cleared items, scratch SQL from the seed,
  *              Python scratch; new words in the meta-command check
+ *   review fixes (v4.2) hints / practice grades on items cleared before
+ *              leave the promotion record and first-clear ledger alone; a
+ *              daily pick outside the unlocked pool (after an import) is made
+ *              again; track names checked against TRACKS and a sprint never
+ *              recurses; zero-completion reset prompt; debrief + start in
+ *              one sr message; last-hint announcement; `concepts` on a
+ *              lower-tier item; hint wording and concept pointers; due-cell
+ *              focus ring; hint step at 768 / 390; Close in a mobile sheet
+ *              keeps focus; phone-width lines wrap at words; topic names at 1024
  *   share      (v4.2) GT1 share code: CRC-32 check value, layout and bit
  *              order, round trip; truncated, extended, mistyped, re-signed
  *              (version / count / question set / track) and non-canonical
@@ -1968,6 +1977,312 @@ if (!process.env.SKIP_PYTHON) {
     app.onData('\x03'); await t.idle(app);
     return fails;
   }));
+
+  // ------------------------------------------- v4.2 review fixes (practice)
+  report('review fixes: a hint or a practice grade on an item cleared before leaves the promotion record and the first-clear ledger alone', await p4.evaluate(async () => {
+    const g = window.__ghost, { PromoLog, LearnLog } = g;
+    const t = window.__t;
+    const fails = [];
+    // Cleared first try, then a hint on it in a sprint.
+    let app = await t.fresh();
+    await t.typeLine(app, 'start sql');
+    const q1 = app.currentQ.id;
+    await t.submit(app, t.key(app));
+    const cellsBefore = JSON.stringify(PromoLog.cells('sql', 'introductory'));
+    await t.typeLine(app, 'sprint');
+    app._practice.items[0] = q1; app._sprintServe();
+    if (!app.currentQ || app.currentQ.id !== q1) fails.push('setup: sprint did not serve ' + q1);
+    await t.typeLine(app, 'hint');
+    const pl = PromoLog.get('sql', 'introductory');
+    if (!pl || pl.h[q1]) fails.push('a hint on a cleared sprint item set "with hint" in the promotion record');
+    if (JSON.stringify(PromoLog.cells('sql', 'introductory')) !== cellsBefore) fails.push('promotion cells changed: ' + JSON.stringify(PromoLog.cells('sql', 'introductory')).slice(0, 200));
+    const it1 = LearnLog.get(q1);
+    if (!it1 || it1.h !== 0 || it1.f !== 1) fails.push('ledger of the cleared item changed: ' + JSON.stringify(it1));
+    app.onData('\x03'); await t.idle(app);
+    // Cleared with no ledger record (as after an import): a sprint miss,
+    // a hint and a pass write no first-clear fields; the item stays 'unrecorded'.
+    app = await t.fresh();
+    t.completeTier('sql', 0);
+    const q2 = g.QUESTIONS.sql.introductory[1].id;
+    await t.typeLine(app, 'sprint sql');
+    app._practice.items[0] = q2; app._sprintServe();
+    await t.submit(app, 'SELECT 1;');
+    await t.typeLine(app, 'hint');
+    await t.submit(app, t.key(app));
+    const it2 = LearnLog.get(q2) || {};
+    if (it2.c !== undefined || it2.f !== undefined || it2.a || it2.w || it2.h) fails.push('practice on a cleared, unrecorded item wrote first-clear fields: ' + JSON.stringify(it2));
+    if (LearnLog.itemState(app.state, 'sql', q2) !== 'unrecorded') fails.push('item state ' + LearnLog.itemState(app.state, 'sql', q2));
+    if (PromoLog.get('sql', 'introductory')) fails.push('practice on a cleared item wrote a promotion record');
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('review fixes: a daily pick kept from before an import that lowered progress is picked again from the unlocked pool', await p4.evaluate(async () => {
+    const g = window.__ghost, { DailyLog, unlockedPool, localDay } = g;
+    const t = window.__t;
+    const fails = [];
+    const app = await t.fresh();
+    const today = localDay();
+    const am = g.QUESTIONS.sql.amateur[1].id;
+    t.completeTier('sql', 0); t.completeTier('sql', 1);
+    localStorage.setItem('ghost.daily.v1', JSON.stringify({ v: 1, picks: { [today]: { sql: am } }, done: {} }));
+    if (DailyLog.pick(app.state, 'sql', today) !== am) fails.push('setup: in-pool pick was not kept');
+    app._doImport(JSON.stringify({ completed: {}, activity: [] }));
+    if (app.state.getCurrentTier('sql') !== 'introductory') fails.push('setup: import did not lower progress');
+    await t.typeLine(app, 'daily sql');
+    const pool = unlockedPool(app.state, 'sql').map((q) => q.id);
+    if (!app.currentQ || !pool.includes(app.currentQ.id)) fails.push('daily served ' + (app.currentQ && app.currentQ.id) + ', not in the unlocked pool');
+    const kept = DailyLog.read().picks[today].sql;
+    if (!pool.includes(kept)) fails.push('stored pick still ' + kept);
+    if (app.currentQ) {
+      await t.submit(app, t.key(app));
+      if (app.state.isComplete('sql', am)) fails.push('a locked-tier item was completed');
+    }
+    app.onData('\x03'); await t.idle(app);
+    // A drill already done keeps its pick (the done mark belongs to it).
+    localStorage.setItem('ghost.daily.v1', JSON.stringify({ v: 1, picks: { [today]: { sql: am } }, done: { [today]: { sql: 1 } } }));
+    if (DailyLog.pick(app.state, 'sql', today) !== am) fails.push('a done drill lost its pick');
+    return fails;
+  }));
+
+  report('review fixes: track names are checked against the track list; a sprint never loops', await p4.evaluate(async () => {
+    const g = window.__ghost, { PromoLog } = g;
+    const t = window.__t;
+    const fails = [];
+    let app = await t.fresh();
+    for (const bad of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      app._doImport(JSON.stringify({ completed: {}, activity: [], activeTrack: bad }));
+      if (app.state.getActiveTrack() !== null) fails.push('import kept activeTrack ' + bad);
+      await t.typeLine(app, 'start ' + bad);
+      if (app.mode !== 'IDLE' || app.state.getActiveTrack() === bad) fails.push('start ' + bad + ' entered a track');
+      if (PromoLog.get(bad, 'introductory') !== null) fails.push('PromoLog accepted track ' + bad);
+    }
+    let err = null;
+    try { await t.typeLine(app, 'sprint'); } catch (e) { err = e; }
+    if (err || !app._practice || app._practice.track !== 'sql' || app._practice.items.length !== 5) fails.push('bare sprint after a bad import: ' + (err ? String(err) : JSON.stringify(app._practice && app._practice.track)));
+    // An unknown item at the end ends the run instead of recursing.
+    app._practice.items = ['no_such_item'];
+    err = null;
+    try { app._sprintServe(); } catch (e) { err = e; }
+    if (err) fails.push('_sprintServe threw: ' + String(err).slice(0, 120));
+    if (app._practice) fails.push('sprint did not end after its last (unknown) item');
+    app.onData('\x03'); await t.idle(app);
+    // A saved bogus track heals on load.
+    app = await t.fresh();
+    localStorage.setItem('ghostTerminal.state', JSON.stringify({ version: 4, completed: {}, activity: [], activeTrack: 'constructor' }));
+    const st = new g.GameState();
+    if (st.getActiveTrack() !== null) fails.push('stored activeTrack constructor survived load');
+    app.state.save();
+    return fails;
+  }));
+
+  report('review fixes: reset prompt at zero completions names what `yes` clears', await p4.evaluate(async () => {
+    const { app } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.typeLine(app, 'reset');
+    const scr = await t.screen(app);
+    if (!/activity log, review queue, achievements, sprint board and daily-drill history/.test(scr)) fails.push('zero-completion reset prompt: ' + scr.slice(-300));
+    await t.typeLine(app, 'no');
+    if (app.mode !== 'IDLE') fails.push('reset not cancelled');
+    return fails;
+  }));
+
+  report('review fixes: a debrief and a sprint / scratch start in the same command end as one #sr-live message', await p4.evaluate(async () => {
+    const { app } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    for (const cmd of ['sprint javascript', 'scratch javascript', 'daily javascript']) {
+      await t.fresh();
+      await t.typeLine(app, 'start sql');
+      await t.submit(app, 'SELECT 1;');
+      await t.typeLine(app, cmd);
+      const live = document.getElementById('sr-live').textContent;
+      if (!/^Debrief, SQL visit/.test(live)) fails.push(cmd + ': final #sr-live lost the debrief: ' + live.slice(0, 120));
+      if (cmd === 'sprint javascript' && !/Sprint started/.test(live)) fails.push(cmd + ': no sprint start in ' + live.slice(0, 200));
+      if (cmd === 'scratch javascript' && !/Scratch mode, javascript/.test(live)) fails.push(cmd + ': no scratch start in ' + live.slice(0, 200));
+      app.onData('\x03'); await t.idle(app);
+      await t.typeLine(app, 'exit');
+    }
+    // A sprint started later on its own announces only itself.
+    await t.fresh();
+    await t.typeLine(app, 'sprint sql');
+    const live = document.getElementById('sr-live').textContent;
+    if (!/^Sprint started/.test(live)) fails.push('plain sprint start: ' + live.slice(0, 120));
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('review fixes: the last hint rung announces that it was the last one', await p4.evaluate(async () => {
+    const { app } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.typeLine(app, 'start sql');
+    const got = [];
+    for (let i = 0; i < 4; i++) { await t.typeLine(app, 'hint'); got.push(document.getElementById('sr-live').textContent); }
+    if (/last hint/.test(got[2])) fails.push('3rd press already says last: ' + got[2].slice(0, 80));
+    if (got[3] === got[2] || !/That was the last hint\. concepts and cheatsheet cover the topic\.$/.test(got[3])) fails.push('4th press: ' + got[3].slice(-120));
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('review fixes: `concepts` on a lower-tier practice item shows that tier; hint wording; concept pointers name the item\'s own tier', await p4.evaluate(async () => {
+    const g = window.__ghost, { QUESTIONS, qIndex } = g;
+    const t = window.__t;
+    const fails = [];
+    const app = await t.fresh();
+    t.completeTier('sql', 0);
+    await t.typeLine(app, 'sprint sql');
+    app._practice.items[0] = QUESTIONS.sql.introductory[2].id; app._sprintServe();
+    app.term.clear();
+    await t.typeLine(app, 'concepts');
+    let scr = await t.screen(app);
+    if (!scr.includes('SQL · INTRODUCTORY · CONCEPTS')) fails.push('concepts on an Introductory sprint item: ' + scr.slice(0, 120));
+    app.onData('\x03'); await t.idle(app);
+    await t.typeLine(app, 'start sql');
+    app.term.clear();
+    await t.typeLine(app, 'concepts');
+    scr = await t.screen(app);
+    if (!scr.includes('SQL · AMATEUR · CONCEPTS')) fails.push('concepts in the normal flow: ' + scr.slice(0, 120));
+    app.onData('\x03'); await t.idle(app);
+    const h = (id) => (qIndex(id).q.hints || []).join(' ');
+    if (/post-2000/.test(h('sql_exp_09'))) fails.push('sql_exp_09 still says post-2000');
+    if (/once all settle/.test(h('js_int_06'))) fails.push('js_int_06 still says Promise.all waits for all to settle');
+    const LBL = { introductory: 'Introductory', amateur: 'Amateur', intermediate: 'Intermediate', experienced: 'Experienced', master: 'Master' };
+    Object.keys(QUESTIONS).forEach((tr) => Object.keys(QUESTIONS[tr]).forEach((ti) => QUESTIONS[tr][ti].forEach((q) => (q.hints || []).forEach((x) => {
+      const m = /See the (\w+) concepts/.exec(x);
+      if (m && m[1] !== LBL[ti]) fails.push(q.id + ' (' + ti + ') points to the ' + m[1] + ' concepts');
+    }))));
+    return fails;
+  }));
+
+  report('review fixes: due map cell shows keyboard focus; hint step visible at 768 / 390; report Close keeps focus in the mobile sheet; phone-width lines wrap at words; topic names not cut off at 1024', await (async () => {
+    const fails = [];
+    // Due cell + keyboard focus (1280 wide).
+    await p4.evaluate(async () => {
+      const { app } = window.__ghost; const t = window.__t;
+      await t.fresh();
+      await t.typeLine(app, 'start sql');
+      await t.submit(app, 'SELECT 1;');
+      await t.submit(app, t.key(app));
+      window.__clock.add(86400000);
+      app.onData('\x03'); await t.idle(app);
+      app.ui.renderAll(app);
+    });
+    const due = await p4.evaluate(() => {
+      const cell = document.querySelector('.mmap-cell.due');
+      if (!cell) return null;
+      const below = document.querySelector(`.mmap-cell[data-r="${Number(cell.dataset.r) + 1}"][data-c="${cell.dataset.c}"]`);
+      below.focus();
+      return { r: cell.dataset.r, c: cell.dataset.c };
+    });
+    if (!due) fails.push('setup: no due cell');
+    else {
+      await p4.keyboard.press('ArrowUp');
+      const st = await p4.evaluate(() => {
+        const a = document.activeElement, cs = getComputedStyle(a);
+        return { due: a.classList.contains('due'), fv: a.matches(':focus-visible'), o: [cs.outlineStyle, cs.outlineOffset] };
+      });
+      if (!st.due || !st.fv) fails.push('setup: keyboard focus not on the due cell: ' + JSON.stringify(st));
+      else if (st.o[0] !== 'solid' || st.o[1] !== '0px') fails.push('focused due cell outline ' + JSON.stringify(st.o) + ' (same as unfocused)');
+    }
+    await p4.evaluate(() => { window.__clock.reset(); });
+    // Hint step on the button at tablet and phone width.
+    for (const w of [768, 390]) {
+      await p4.setViewportSize({ width: w, height: w === 390 ? 844 : 1024 });
+      await p4.waitForTimeout(200);
+      const r = await p4.evaluate(async () => {
+        const { app } = window.__ghost; const t = window.__t;
+        await t.fresh();
+        await t.typeLine(app, 'start sql');
+        const s = document.getElementById('hint-step');
+        const out = { text: s.textContent, disp: getComputedStyle(s).display, name: document.getElementById('btn-hint').textContent.replace(/\s+/g, ' ').trim() };
+        app.onData('\x03'); await t.idle(app);
+        return out;
+      });
+      if (r.text !== '1/3' || r.disp === 'none' || !/1\/3/.test(r.name)) fails.push(w + 'px hint step: ' + JSON.stringify(r));
+    }
+    // Phone width (390): report Close inside the Question sheet.
+    await p4.evaluate(async () => {
+      const { app } = window.__ghost; const t = window.__t;
+      await t.fresh();
+      await t.typeLine(app, 'start sql');
+      await t.submit(app, 'SELECT 1;');
+      await t.typeLine(app, 'exit');
+    });
+    await p4.click('[data-sheet-open="question"]');
+    await p4.waitForTimeout(150);
+    const ok = await p4.evaluate(() => { const b = document.getElementById('report-close'); if (!b || !window.__t.vis('report-close')) return false; b.focus(); return true; });
+    if (!ok) fails.push('setup: no visible Close on the debrief card in the sheet');
+    else {
+      await p4.keyboard.press('Enter');
+      await p4.waitForTimeout(100);
+      const f = await p4.evaluate(() => {
+        const sh = document.querySelector('.m-sheet') || document.getElementById('m-sheet-close').closest('[role="dialog"]');
+        const a = document.activeElement;
+        return { open: !!window.__ghost.GhostPanels._sheet, inSheet: !!(sh && sh.contains(a)), el: a === document.body ? 'body' : (a.id || a.className) };
+      });
+      if (!f.open) fails.push('setup: the sheet closed with the card');
+      else if (!f.inSheet) fails.push('focus left the sheet after Close: ' + f.el);
+    }
+    await p4.keyboard.press('Escape');
+    await p4.waitForTimeout(100);
+    // Phone width: new practice lines never break mid-word (no xterm soft wraps).
+    const wr = await p4.evaluate(async () => {
+      const { app } = window.__ghost; const t = window.__t;
+      const fails = [];
+      await t.fresh();
+      const soft = async (label) => {
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active;
+        for (let i = 1; i < b.length; i++) {
+          const l = b.getLine(i);
+          if (l && l.isWrapped) fails.push(label + ': soft wrap before ' + JSON.stringify(l.translateToString(true).slice(0, 30)) + ' after ' + JSON.stringify(b.getLine(i - 1).translateToString(true)));
+        }
+        app.term.clear();
+      };
+      if (app._cols() >= 46) fails.push('setup: terminal is ' + app._cols() + ' columns at 390px');
+      // Lesson text (auto-shown concepts) is outside this check.
+      ['sql', 'javascript'].forEach((tr) => Object.keys(window.__ghost.QUESTIONS[tr]).forEach((ti) => app.shownConcepts.add(tr + ':' + ti)));
+      app.term.clear();
+      t.completeTier('javascript', 0); t.completeTier('javascript', 1);
+      await t.typeLine(app, 'sprint javascript'); await soft('sprint javascript');
+      app.onData('\x03'); await t.idle(app); app.term.clear();
+      await t.typeLine(app, 'sprint board'); await soft('sprint board');
+      await t.typeLine(app, 'sprint nope'); await soft('sprint usage');
+      await t.typeLine(app, 'daily nope'); await soft('daily usage');
+      await t.typeLine(app, 'daily javascript');
+      const scr = await t.screen(app);
+      if (!/28d [·░▒▓█]{28} today/.test(scr)) fails.push('phone heat strip label: ' + scr.slice(0, 200));
+      await soft('daily javascript');
+      app.onData('\x03'); await t.idle(app);
+      return fails;
+    });
+    fails.push(...wr);
+    // 1024x768: topic names are never cut off.
+    await p4.setViewportSize({ width: 1024, height: 768 });
+    await p4.waitForTimeout(200);
+    const tp = await p4.evaluate(async () => {
+      const t = window.__t;
+      const fails = [];
+      await t.fresh();
+      for (const b of Array.from(document.querySelectorAll('#topics-tracks button[data-ttrack]'))) {
+        b.click();
+        await t.sleep(50);
+        document.querySelectorAll('.topic-row .tl').forEach((el) => {
+          if (el.getClientRects().length && el.scrollWidth > el.clientWidth + 1) fails.push(b.dataset.ttrack + ': ' + el.textContent + ' cut off');
+        });
+      }
+      if (!Array.from(document.querySelectorAll('.topic-row .tl')).some((el) => el.getClientRects().length)) fails.push('setup: no visible topic rows at 1024');
+      return fails;
+    });
+    fails.push(...tp);
+    await p4.setViewportSize({ width: 1280, height: 800 });
+    await p4.waitForTimeout(150);
+    return fails;
+  })());
 
   if (!process.env.SKIP_PYTHON) {
     report('scratch: python runs through the Python preview path', await p4.evaluate(async () => {

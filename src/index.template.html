@@ -1045,12 +1045,15 @@
   .mmap-cap b { color: hsl(var(--h-fg)); font-weight: 500; }
 
   .mmap-cell.due { outline: 2px dotted hsl(var(--h-amber)); outline-offset: 1px; position: relative; z-index: 1; }
+  /* The due ring uses the outline too: focus and hover must still show. */
+  .mmap-cell.due:hover:not(.locked), .mmap-cell.due:focus-visible { outline: 2px solid hsl(var(--h-amber)); outline-offset: 0; }
 
   /* ─── LEARNING LAYER (v4.2) ──────────────────────────── */
   .due-btn { color: hsl(var(--h-amber)); border-color: hsl(var(--h-amber) / .6); background: hsl(var(--h-amber) / .08); }
   .due-btn b { font-weight: 500; font-variant-numeric: tabular-nums; }
   .due-btn .due-ic { display: none; }
   .due-btn[hidden] { display: none; }
+  .action-btn .hint-step { color: hsl(var(--h-dim)); font-size: 11px; margin-left: 4px; letter-spacing: 0.4px; }
   .action-btn .hint-step:empty { display: none; }
   .topics-tracks { display: flex; gap: 4px; margin-bottom: 6px; }
   .topics-tracks button {
@@ -1076,7 +1079,7 @@
   }
   .topic-row .tb { grid-column: 2 / -1; grid-row: 2; margin: 1px 0 3px; }
   .topic-row .tn { color: hsl(var(--h-muted)); text-align: right; }
-  .topic-row .tl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .topic-row .tl { overflow-wrap: anywhere; }
   .topic-row .tb { height: 4px; background: hsl(var(--h-border)); position: relative; }
   .topic-row .tb i { position: absolute; left: 0; top: 0; bottom: 0; background: hsl(var(--h-violet)); }
   .topic-row .tp { text-align: right; font-variant-numeric: tabular-nums; }
@@ -1569,7 +1572,7 @@
       ✓ SUBMIT<span class="kbd">Ctrl+Shift+Enter</span>
     </button>
     <button type="button" class="action-btn" id="btn-hint" disabled>
-      💡 HINT<span class="kbd hint-step" id="hint-step"></span>
+      💡 HINT<span class="hint-step" id="hint-step"></span>
     </button>
     <button type="button" class="action-btn ref" id="btn-ref" disabled>
       📖 REF
@@ -2794,7 +2797,7 @@
           hints:[
             "Every status must appear, even one with no big jobs, so the size test cannot go in WHERE. Count inside the aggregate.",
             "SUM(CASE WHEN cond THEN 1 ELSE 0 END) adds 1 per matching row and 0 otherwise, so a group with no matches shows 0. COUNT(*) FILTER (WHERE cond) does the same.",
-            "`SELECT make, SUM(CASE WHEN year >= 2000 THEN 1 ELSE 0 END) AS modern FROM vehicles GROUP BY make;` counts post-2000 cars per make, 0 for makes with none." ],
+            "`SELECT make, SUM(CASE WHEN year >= 2000 THEN 1 ELSE 0 END) AS modern FROM vehicles GROUP BY make;` counts cars from model year 2000 on, per make, 0 for makes with none." ],
           prompt:"For every status, return status and how many of its work_orders are 'big' (total_cost >= 4000). A status with no big jobs must still appear with 0, so count inside the aggregate with CASE WHEN rather than filtering with WHERE.",
           hint:"SUM(CASE WHEN ... THEN 1 ELSE 0 END) adds 1 for each matching row and 0 for the rest.",
           expected_query:"SELECT status, SUM(CASE WHEN total_cost >= 4000 THEN 1 ELSE 0 END) AS big_count FROM work_orders GROUP BY status" },
@@ -2895,7 +2898,7 @@
           tags:["joins", "grouping", "sorting-limiting"],
           hints:[
             "Spend lives on work_orders, which reach customers only through vehicles. Total it per customer, then keep the top one.",
-            "Chain joins to reach the transaction table, GROUP BY the owner to total it, then ORDER BY that total DESC LIMIT 1 keeps one top row. See the Intermediate concepts.",
+            "Chain joins to reach the transaction table, GROUP BY the owner to total it, then ORDER BY that total DESC LIMIT 1 keeps one top row. See the cheatsheet.",
             "`SELECT mechanics.name, SUM(work_orders.total_cost) AS earned FROM mechanics JOIN work_orders ON work_orders.mechanic_id = mechanics.id GROUP BY mechanics.id ORDER BY earned DESC LIMIT 1;`" ],
           prompt:"Find the single customer with the highest total spend across all their work_orders. Return name and total_spent.",
           hint:"Join through vehicles, GROUP BY customer, ORDER BY sum DESC, LIMIT 1.",
@@ -3290,7 +3293,7 @@
         tags:["async", "destructuring"],
         hints:[
           "Start all three calls before waiting on any of them. Awaiting one at a time fails the in-flight check.",
-          "Promise.all([p1, p2, p3]) resolves to an array of results, in input order, once all settle. Each call starts when it is made, so all run together.",
+          "Promise.all([p1, p2, p3]) fulfils with an array of results, in input order, once all of them fulfil; it rejects as soon as any one rejects. Each call starts when it is made, so all run together.",
           "`const [user, cart] = await Promise.all([load_user(), load_cart()])` waits for two calls at once. Use the three provided functions, then add the results." ],
         prompt:"Three async functions are provided: fetch_checkpoint_a, " +
                "fetch_checkpoint_b, fetch_checkpoint_c. Each resolves to the " +
@@ -4083,7 +4086,7 @@
           "tags":["strings-printing", "bindings"],
           "hints":[
             "A string literal already has a borrowed type. Annotate with that, not the owned type.",
-            "A string literal has type &str, a borrowed slice of text stored in the program. String is the owned, growable type and is built with String::from. See the Amateur concepts.",
+            "A string literal has type &str, a borrowed slice of text stored in the program. String is the owned, growable type and is built with String::from. See the cheatsheet.",
             "`let city: &str = \"Oslo\"; let n = city.len();` binds a slice and reads its length. Keep only the annotated binding, with the prompt's name and text." ],
           "prompt":"Bind a variable named shop_name of type &str to the string \"Terminal Auto\".",
           "hint":"Rust has two string types: `&str` (a borrowed string slice — what literals are) and `String` (owned, growable). For literals, `&str` is the cheap choice.",
@@ -5736,7 +5739,7 @@
       });
       const stats = (parsed.stats && typeof parsed.stats === 'object' && !Array.isArray(parsed.stats))
         ? parsed.stats : {};
-      const active = (typeof parsed.activeTrack === 'string' && QUESTIONS[parsed.activeTrack])
+      const active = (typeof parsed.activeTrack === 'string' && TRACKS.includes(parsed.activeTrack))
         ? parsed.activeTrack : null;
       return {
         version: STATE_VERSION,
@@ -6032,7 +6035,7 @@
     /** Validated entry for one tier, or null. */
     get(track, tier, src) {
       try {
-        if (!QUESTIONS[track] || TIER_ORDER.indexOf(tier) < 0) return null;
+        if (!TRACKS.includes(track) || TIER_ORDER.indexOf(tier) < 0) return null;
         const e = (src || this._read())[track + ':' + tier];
         if (!this._plain(e)) return null;
         const ids = this._ids(track, tier);
@@ -6051,7 +6054,7 @@
     },
     _update(track, tier, fn) {
       try {
-        if (!QUESTIONS[track] || TIER_ORDER.indexOf(tier) < 0) return;
+        if (!TRACKS.includes(track) || TIER_ORDER.indexOf(tier) < 0) return;
         // Rewrite from validated entries only, so junk never accumulates.
         const raw = this._read();
         const clean = {};
@@ -6281,8 +6284,11 @@
       });
     },
     /** One graded submit. Returns { cleared, queued } on the normal path,
-     *  { passed } or { requeued } for a correct review. */
-    grade(qid, ok, review) {
+     *  { passed } or { requeued } for a correct review. `doneBefore`: a
+     *  practice grade (sprint / daily) on an item cleared before this
+     *  submit; like a recorded clear, it writes no first-clear fields, so
+     *  items cleared before the ledger existed stay 'unrecorded'. */
+    grade(qid, ok, review, doneBefore) {
       if (!qIndex(qid)) return {};
       return this._update((o) => {
         const it = this._item(o, qid);
@@ -6302,7 +6308,7 @@
           else { it.r = { q: [], d0: localDay(), m: 0, h: 0 }; res.requeued = true; }
           return res;
         }
-        if (it.c) return res;
+        if (it.c || doneBefore) return res;
         it.a = Math.min(999, it.a + 1);
         if (it.f === undefined) it.f = (ok && it.h === 0) ? 1 : 0;
         if (!ok) { it.w = Math.min(999, it.w + 1); return res; }
@@ -6609,7 +6615,9 @@
    *  { v:1, picks: { day: { track: qid } }, done: { day: { track: 1 } } }
    *  day = local 'YYYY-MM-DD'. A pick is made once per (day, track), the
    *  first time it is shown, with dailyPick() over the unlocked pool, and
-   *  kept: progress later that day cannot swap the question. Reads keep
+   *  kept: progress later that day cannot swap the question. A kept pick
+   *  that is no longer in the unlocked pool (an import lowered progress)
+   *  is made again, unless that drill is already done. Reads keep
    *  real dates and known qids of the right track, newest 60 days. */
   const DailyLog = {
     KEY: 'ghost.daily.v1',
@@ -6646,9 +6654,10 @@
       if (!TRACKS.includes(track)) return null;
       const d = day || localDay();
       const o = this.read();
+      const pool = unlockedPool(state, track).map((q) => q.id);
       const have = o.picks[d] && o.picks[d][track];
-      if (have) return have;
-      const qid = dailyPick(d, track, unlockedPool(state, track).map((q) => q.id));
+      if (have && (pool.includes(have) || this.isDone(d, track, o))) return have;
+      const qid = dailyPick(d, track, pool);
       if (!qid) return null;
       (o.picks[d] || (o.picks[d] = {}))[track] = qid;
       this._write(o);
@@ -9529,7 +9538,14 @@
       const save = document.getElementById('report-save');
       if (save) save.addEventListener('click', () => this.saveImage());
       const close = document.getElementById('report-close');
-      if (close) close.addEventListener('click', () => { this.hideReport(); GhostPanels._focusTerm(); });
+      if (close) close.addEventListener('click', () => {
+        this.hideReport();
+        // Inside a mobile sheet (aria-modal) focus stays in the sheet; the
+        // terminal behind it is inert.
+        const sh = GhostPanels._sheet && document.getElementById('m-sheet-close');
+        if (sh) { try { sh.focus(); } catch (_) {} }
+        else GhostPanels._focusTerm();
+      });
       // Day rollover (local midnight, a time-zone change, a tab left open
       // overnight): re-render when the local date differs from the shown one.
       const roll = () => { if (localDay() !== this._day) this.renderPanel(this.app); };
@@ -12153,7 +12169,7 @@
       // page session (since load, reset or import).
       this._visit = null;
       this._page = newScope(null, state.sessionStart);
-      this._reportKeep = false;
+      this._reportKeep = false; this._debriefSrText = '';
     }
 
     // v4.1: 16-colour SGR so the xterm theme (ghost / paper) decides the
@@ -12392,7 +12408,7 @@
       }
 
       const saved = this.state.getActiveTrack();
-      if (saved && QUESTIONS[saved]) {
+      if (saved && TRACKS.includes(saved)) {
         const tier = this.state.getCurrentTier(saved);
         const done = this.state.countCompleteInTier(saved, tier);
         this.writeWrapped(this.C.dim + `  Previous session: ${saved.toUpperCase()} (${TIER_LABELS[tier]}, ${done}/${GATE_SIZE}). Type \`start ${saved}\` to resume.` + this.C.reset);
@@ -12925,9 +12941,14 @@
       const prev = this._hintPos.get(key) || 0;
       const level = Math.min(prev + 1, list.length);
       this._hintPos.set(key, level);
-      if (!review) { try { PromoLog.hint(track, tierOfQuestion(track, q.id), q.id); } catch (_) {} }
+      // A sprint or daily item cleared before is practice only: the
+      // promotion record and the first-clear ledger stay as they are (as
+      // for `goto` on a cleared item). A review round has its own record.
+      let done = false;
+      try { done = this.state.isComplete(track, q.id); } catch (_) {}
+      if (!review && !done) { try { PromoLog.hint(track, tierOfQuestion(track, q.id), q.id); } catch (_) {} }
       // The old single hint counts as level 1.
-      try { LearnLog.hint(q.id, level, review); } catch (_) {}
+      if (review || !done) { try { LearnLog.hint(q.id, level, review); } catch (_) {} }
       const label = list.length > 1 ? `hint ${level} of ${list.length}` : 'hint';
       const text = list[level - 1];
       this.writeWrapped(`  ${this.C.amber}💡 ${label.charAt(0).toUpperCase() + label.slice(1)}${this.C.reset}`);
@@ -12936,7 +12957,8 @@
       if (prev >= list.length) note = list.length > 1 ? 'That was the last hint. `concepts` and `cheatsheet` cover the topic.' : '';
       else if (level < list.length) note = 'Type `hint` again for the next step.';
       if (note) this.writeWrapped(`  ${this.C.label}${note}${this.C.reset}`);
-      announce(label.charAt(0).toUpperCase() + label.slice(1) + ': ' + text);
+      const last = prev >= list.length && note ? ' ' + note.replace(/`/g, '') : '';
+      announce(label.charAt(0).toUpperCase() + label.slice(1) + ': ' + text + last);
       this.updateActionBar();
       this._fx('learnChanged');
     }
@@ -12944,9 +12966,9 @@
     /** v4.2: ledger + achievements for one graded submit. Returns the
      *  ledger result and the achievements it earned (announced with the
      *  grade, so a grade still makes exactly one #sr-live message). */
-    _learnGrade(q, track, ok, review, practice) {
+    _learnGrade(q, track, ok, review, practice, doneBefore) {
       let res = {}, earned = [];
-      try { res = LearnLog.grade(q.id, ok, review) || {}; } catch (_) {}
+      try { res = LearnLog.grade(q.id, ok, review, !!doneBefore) || {}; } catch (_) {}
       try {
         earned = Achievements.evaluate({
           state: this.state, track, qid: q.id, tier: tierOfQuestion(track, q.id), ok: !!ok, review: !!review,
@@ -13003,7 +13025,7 @@
         this.state.markComplete(track, q.id);
         this.state.logActivity('correct', q.id);
         this._sessGrade(q, track, true, !wasDone);
-        const { earned } = this._learnGrade(q, track, true, false, pr.ctx);
+        const { earned } = this._learnGrade(q, track, true, false, pr.ctx, practiceOnDone);
         const extra = pr.sr + (earned.length ? ' ' + Achievements.text(earned) : '');
         const doneAfter = this.state.countCompleteInTier(track, tierBefore);
         const crossed = doneBefore < GATE_SIZE && doneAfter >= GATE_SIZE;
@@ -13029,7 +13051,7 @@
         this._fx('achievements', earned);
       } else {
         this._sessGrade(q, track, false, false);
-        const { earned } = this._learnGrade(q, track, false, false, pr.ctx);
+        const { earned } = this._learnGrade(q, track, false, false, pr.ctx, practiceOnDone);
         announce('Incorrect. ' + (result.detail || '') + (earned.length ? ' ' + Achievements.text(earned) : ''));
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
@@ -13148,7 +13170,7 @@
       this.ui.renderActiveQuestion(q, track, { review: true, due: due.length });
       this._fx('questionShown', q);
       this._maybeAutoShowConcepts();
-      this.writeln(`  ${this.C.label}[${track.toUpperCase()} / REVIEW / ${TIER_LABELS[x.tier].toUpperCase()} · ${due.length} due]${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.label}[${track.toUpperCase()} / REVIEW / ${TIER_LABELS[x.tier].toUpperCase()} · ${due.length} due]${this.C.reset}`);
       this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
       this.writeln('');
       this.prompt = `${track}> `;
@@ -13302,7 +13324,7 @@
       const a = String(arg || '').trim().toLowerCase();
       if (a === 'board') { this.cmdSprintBoard(); this.writePrompt(); return; }
       if (a && !TRACKS.includes(a)) {
-        this.writeln(this.C.red + '  Usage: sprint [sql|python|javascript|rust] · sprint board' + this.C.reset);
+        this.writeWrapped(this.C.red + '  Usage: sprint [sql|python|javascript|rust] · sprint board' + this.C.reset);
         this.writePrompt(); return;
       }
       const inTrack = this.mode === 'TRACK' && !this._scratch;
@@ -13325,13 +13347,19 @@
       this.writeWrapped(`  ${this.C.amber}>> SPRINT · ${track.toUpperCase()}${this.C.reset}  ${this.C.dim}${items.length} random questions from your unlocked tiers (${span}). The clock runs until the last one is cleared or skipped.${this.C.reset}`);
       this.writeWrapped(`  ${this.C.dim}Submit as usual; a cleared question counts toward progress. \`skip\` moves on (not correct). Esc abandons.${this.C.reset}`);
       this.writeln('');
-      announce(`Sprint started: ${items.length} ${track} questions. Esc abandons.`);
+      this._announceAfterDebrief(`Sprint started: ${items.length} ${track} questions. Esc abandons.`);
     }
     _sprintServe() {
       const P = this._practice;
       const qid = P.items[P.results.length];
       const x = qIndex(qid);
-      if (!x) { P.results.push({ qid, ok: false, skip: true }); return this._practiceNext({}); }
+      if (!x) {
+        // Never loops: an unknown item counts as skipped, and past the last
+        // item (or in an empty sprint) the run ends without a board entry.
+        if (P.results.length < P.items.length) P.results.push({ qid, ok: false, skip: true });
+        if (P.results.length >= P.items.length) P.finished = true;
+        return this._practiceNext({});
+      }
       const q = x.q;
       P.qid = qid;
       this.currentQ = q;
@@ -13342,7 +13370,7 @@
       this.ui.renderActiveQuestion(q, P.track, this._cardOpts());
       this._fx('questionShown', q);
       const before = this.state.isComplete(P.track, qid) ? ' · cleared before' : '';
-      this.writeln(`  ${this.C.label}[${P.track.toUpperCase()} / SPRINT ${i}/${n} / ${TIER_LABELS[x.tier].toUpperCase()}${before} · ${fmtClock(Date.now() - P.t0)}]${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.label}[${P.track.toUpperCase()} / SPRINT ${i}/${n} / ${TIER_LABELS[x.tier].toUpperCase()}${before} · ${fmtClock(Date.now() - P.t0)}]${this.C.reset}`);
       this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
       this.writeln('');
       this.prompt = `${P.track}> `;
@@ -13421,7 +13449,7 @@
       let all = {};
       try { all = SprintLog.read(); } catch (_) {}
       this.writeln('');
-      this.writeln('  ' + C.bold + 'SPRINT BOARD' + C.reset + C.dim + '  this device · most correct, then fastest' + C.reset);
+      this.writeWrapped('  ' + C.bold + 'SPRINT BOARD' + C.reset + C.dim + '  this device · most correct, then fastest' + C.reset);
       this.writeln(C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + C.reset);
       TRACKS_SQL_FIRST.forEach((t) => {
         const list = all[t] || [];
@@ -13436,7 +13464,7 @@
     async cmdDaily(arg, seq) {
       const a = String(arg || '').trim().toLowerCase();
       if (a && !TRACKS.includes(a)) {
-        this.writeln(this.C.red + '  Usage: daily [sql|python|javascript|rust]' + this.C.reset);
+        this.writeWrapped(this.C.red + '  Usage: daily [sql|python|javascript|rust]' + this.C.reset);
         this.writePrompt(); return;
       }
       const inTrack = this.mode === 'TRACK' && !this._scratch;
@@ -13474,7 +13502,7 @@
       const o = DailyLog.read();
       const streak = DailyLog.streak(today, o);
       this.writeln('');
-      this.writeln('  ' + C.bold + 'DAILY DRILL · ' + today + C.reset + C.dim + `  streak ${streak} day${streak === 1 ? '' : 's'}` + C.reset);
+      this.writeWrapped('  ' + C.bold + 'DAILY DRILL · ' + today + C.reset + C.dim + `  streak ${streak} day${streak === 1 ? '' : 's'}` + C.reset);
       this.writeln(C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + C.reset);
       TRACKS_SQL_FIRST.forEach((t) => {
         const done = DailyLog.isDone(today, t, o);
@@ -13484,7 +13512,8 @@
       });
       const G = ['·', '░', '▒', '▓', '█'];
       const strip = DailyLog.heat(today, DAILY_HEAT_DAYS, o).map((h) => (h.n ? C.green + G[Math.min(4, h.n)] : C.label + G[0])).join('') + C.reset;
-      this.writeln(`  ${C.label}28 days${C.reset} ${strip} ${C.label}today${C.reset}`);
+      // 2 + 7 + 1 + 28 + 1 + 5 = 44 columns; a shorter label on a phone.
+      this.writeln(`  ${C.label}${this._cols() >= 46 ? '28 days' : '28d'}${C.reset} ${strip} ${C.label}today${C.reset}`);
       const last = DailyLog.lastNum(o);
       if (Number.isFinite(last) && last > dayNum(today)) {
         this.writeWrapped(C.dim + `  The device date is earlier than your last drill (${dayKey(last)}), after a date or time-zone change. Drills still run; credit resumes on that date.` + C.reset);
@@ -13506,7 +13535,7 @@
       this.ui.renderActiveQuestion(q, P.track, this._cardOpts());
       this._fx('questionShown', q);
       const before = this.state.isComplete(P.track, q.id) ? ' · cleared before' : '';
-      this.writeln(`  ${this.C.label}[${P.track.toUpperCase()} / DAILY ${P.day} / ${TIER_LABELS[x.tier].toUpperCase()}${before}]${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.label}[${P.track.toUpperCase()} / DAILY ${P.day} / ${TIER_LABELS[x.tier].toUpperCase()}${before}]${this.C.reset}`);
       this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
       this.writeln('');
       this.prompt = `${P.track}> `;
@@ -13593,7 +13622,7 @@
       this.writeln('');
       this.updateHeader(); this.ui.renderAll(this); this.updateActionBar();
       this._fx('practiceChanged');
-      announce(`Scratch mode, ${track}. Runs are not graded.`);
+      this._announceAfterDebrief(`Scratch mode, ${track}. Runs are not graded.`);
       this.writePrompt();
     }
     _leaveScratch(say) {
@@ -13733,7 +13762,13 @@
       try { Achievements.award('debrief', { into: earned }); } catch (_) {}
       this._writeEarned(earned);
       this._fx('achievements', earned);
-      announce(this._debriefSr(d) + (earned.length ? ' ' + Achievements.text(earned) : ''));
+      this._debriefSrText = this._debriefSr(d) + (earned.length ? ' ' + Achievements.text(earned) : '');
+      announce(this._debriefSrText);
+    }
+    /** A start message (sprint, scratch) in the same command as a debrief
+     *  is added to the debrief's #sr-live message, not written over it. */
+    _announceAfterDebrief(text) {
+      announce(this._reportKeep && this._debriefSrText ? this._debriefSrText + ' ' + text : text);
     }
 
     /** Cell width of plain text (SGR already stripped by the caller). */
@@ -13938,7 +13973,7 @@
 
     async handleLine(line, seq) {
       const input = line.trim();
-      this._reportKeep = false;
+      this._reportKeep = false; this._debriefSrText = '';
       if (this.mode === 'IDLE')          await this.handleCommand(input, seq);
       else if (this.mode === 'TRACK')    await this.handleAnswer(input, seq);
       else if (this.mode === 'CONFIRM_RESET') await this.handleConfirmReset(input);
@@ -14054,7 +14089,7 @@
       this._review = null;
       this._practice = null;
       if (this._scratch) this._leaveScratch(false);
-      if (!track || !QUESTIONS[track]) {
+      if (!track || !TRACKS.includes(track)) {
         this.writeWrapped(this.C.red + '  Usage: start <python|sql|javascript|rust>' + this.C.reset);
         this.writePrompt(); return;
       }
@@ -14330,7 +14365,14 @@
     cmdConcepts(opts) {
       const track = this.state.getActiveTrack();
       if (!track) { this.writeln(this.C.dim + '  No active track.' + this.C.reset); return; }
-      const tier = this.state.getCurrentTier(track);
+      let tier = this.state.getCurrentTier(track);
+      // Typed `concepts` on a lower-tier item (sprint, daily, review) shows
+      // that item's tier, where its hints point. Auto-show keeps the
+      // current tier (it is keyed on it).
+      if (!(opts && opts.markShown) && this.mode === 'TRACK' && this.currentQ) {
+        const qt = tierOfQuestion(track, this.currentQ.id);
+        if (qt && TIER_ORDER.indexOf(qt) < TIER_ORDER.indexOf(tier)) tier = qt;
+      }
       const tierNum = TIER_NUM[tier];
       const bundle = this._bundleFor(track);
       const ansi = bundle && bundle.tiers && bundle.tiers[tierNum];
@@ -14694,8 +14736,9 @@
       const rustDone = TIER_ORDER.reduce((sum, ti) => sum + this.state.countCompleteInTier('rust',      ti), 0);
       const total = pyDone + sqlDone + jsDone + rustDone;
       if (total === 0) {
-        this.writeWrapped(this.C.dim + '  No completed questions yet — nothing to wipe.' + this.C.reset);
-        this.writeWrapped(this.C.dim + '  Type `yes` to clear activity log anyway, anything else to cancel.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  No completed questions yet.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  The activity log, review queue, achievements, sprint board and daily-drill history on this device would be cleared.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Type `yes` to clear them, anything else to cancel.' + this.C.reset);
       } else {
         this.writeWrapped(this.C.red + `  This wipes ${total} completed question${total === 1 ? '' : 's'} across PYTHON (${pyDone}), SQL (${sqlDone}), JS (${jsDone}), and RUST (${rustDone}).` + this.C.reset);
         this.writeWrapped(this.C.dim + '  The review queue, achievements, sprint board and daily-drill history on this device are cleared too.' + this.C.reset);
