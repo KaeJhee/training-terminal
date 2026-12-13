@@ -165,10 +165,10 @@
       <<amber>>fn<</amber>> <<teal>>ids<</teal>>(xs: &[<<teal>>u16<</teal>>]) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = usize><</teal>> + <<amber>>use<><</amber>> { <<blue>>0<</blue>>..xs.<<purple>>len<</purple>>() }
 
 
-  <<bold>>Never type fallback<</bold>> is <<amber>>!<</amber>>, not <<amber>>()<</amber>>. If <<amber>>f()?;<</amber>> stops compiling,
-  name the type: <<amber>>f::<()>()?;<</amber>>
+  <<bold>>Never type fallback<</bold>> is <<amber>>!<</amber>>, not <<amber>>()<</amber>>. Current compilers apply this in
+  edition 2021 too. If <<amber>>f()?;<</amber>> stops compiling, name the type: <<amber>>f::<()>()?;<</amber>>
 
-  <<bold>>Unsafe is spelled out<</bold>>: <<amber>>#[unsafe(no_mangle)]<</amber>>, <<amber>>unsafe extern "C" { .. }<</amber>>.
+  Unsafe attributes and extern blocks: see ASYNC AND UNSAFE above.
 
   <<bold>>gen<</bold>> is a reserved keyword; write <<amber>>r#gen<</amber>> to use it as a name. gen
   blocks themselves are not stable.
