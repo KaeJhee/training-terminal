@@ -37,7 +37,7 @@
       <<amber>>from<</amber>> itertools <<amber>>import<</amber>> <<teal>>pairwise<</teal>>, <<teal>>batched<</teal>>
       odometer = [<<blue>>1200<</blue>>, <<blue>>1350<</blue>>, <<blue>>1610<</blue>>, <<blue>>1700<</blue>>]
       [b - a <<amber>>for<</amber>> a, b <<amber>>in<</amber>> <<teal>>pairwise<</teal>>(odometer)]   <<dim>># [150, 260, 90]<</dim>>
-      <<amber>>list<</amber>>(<<teal>>batched<</teal>>(<<green>>'ABCDEFG'<</green>>, <<blue>>3<</blue>>))   <<dim>># [('A','B','C'), ('D','E','F'), ('G',)]<</dim>>
+      <<amber>>list<</amber>>(<<teal>>batched<</teal>>(<<green>>'ABCDEFG'<</green>>, <<blue>>3<</blue>>))   <<dim>># [('A', 'B', 'C'), ('D', 'E', 'F'), ('G',)]<</dim>>
 
   <<dim>>Both replace index arithmetic (items[i], items[i + 1]) that breaks on
   generators, which have no indexes. Since 3.13, batched(..., strict=True)
