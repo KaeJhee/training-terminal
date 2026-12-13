@@ -12197,9 +12197,37 @@
           && /\bimpl\b/.test(userNorm) && !/\bimpl\b[^{]*\bfor\b/.test(userNorm)) {
         return 'missing `for <Type>` in impl block';
       }
-      const u = truncate(String(userRaw || ''), 80);
-      const e = truncate(String(assertion.structure || ''), 80);
-      return 'structure mismatch\n   your:     ' + u + '\n   expected: ' + e;
+      // D5: point at the learner's own token, never print the key.
+      const span = RustEngine._firstDiffSpan(userRaw, assertion.structure || '');
+      if (!span) return 'structure mismatch: first difference at the start';
+      return 'structure mismatch: first difference near `' + span + '`';
+    }
+
+    /* The learner's token at the first difference from the key. Both texts
+     * are normalize()d; the token is the identifier run holding the first
+     * character where the learner's text leaves the key's (else that one
+     * character), cut to 40 characters. An identifier the learner cut short
+     * (`tru` for `true`) is that token. When the learner's text is a prefix
+     * of the key, it is the learner's last token. It never includes the
+     * shared prefix, so the message cannot quote the key. Mirrors
+     * first_diff_span in tests/qa_harness.py (rust_engine_parity.py checks). */
+    static _firstDiffSpan(userRaw, structure) {
+      const u = RustEngine.normalize(userRaw);
+      const k = RustEngine.normalize(structure);
+      if (!u) return '';
+      const isId = (c) => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c === '_';
+      const n = Math.min(u.length, k.length);
+      let i = 0;
+      while (i < n && u[i] === k[i]) i += 1;
+      if (i >= u.length) i = u.length - 1;
+      else if (i > 0 && i < k.length && isId(u[i - 1]) && isId(k[i])) i -= 1;  // `tru` for `true`
+      if (u[i] === ' ' && i + 1 < u.length) i += 1;
+      let s = i, e = i;
+      if (isId(u[i])) {
+        while (s > 0 && isId(u[s - 1])) s -= 1;
+        while (e + 1 < u.length && isId(u[e + 1])) e += 1;
+      }
+      return truncate(u.slice(s, e + 1), 40);
     }
   }
 

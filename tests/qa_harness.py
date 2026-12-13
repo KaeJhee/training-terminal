@@ -8,10 +8,17 @@ RustEngine's grading logic, and reports per-question and aggregate results.
 The Python grader here MUST stay in sync with the JS RustEngine class in
 src/index.template.html. Any change to one is a change to both.
 
-Exit code: 0 if every accept passes and every reject produces a failure
-detail containing the expected substring. 1 otherwise.
+Exit code: 0 if every accept passes, every reject produces a failure
+detail containing the expected substring, and the feedback-leak check
+finds nothing. 1 otherwise.
 
-Usage: python3 tests/qa_harness.py
+Feedback-leak check (v4.3, spec 4.1): no failure detail may contain a
+question's key (`structure`, whitespace removed), any `structure_alts` entry
+or any qa accept. Inputs: every qa reject, every tests/rust_variants.py case,
+and seeded fuzz built from each question's own key, accepts and rejects.
+
+Usage: python3 tests/qa_harness.py                  # qa cases + leak check
+       python3 tests/qa_harness.py --feedback-leak  # leak check only
 """
 from __future__ import annotations
 
@@ -1574,9 +1581,46 @@ def grammar_lite(user_norm, canon_norm, user_raw, assertion, tags):
             and re.search(r'\bimpl\b', user_norm) \
             and not re.search(r'\bimpl\b[^{]*\bfor\b', user_norm):
         return 'missing `for <Type>` in impl block'
-    u = truncate(str(user_raw or ''), 80)
-    e = truncate(str(assertion.get('structure') or ''), 80)
-    return 'structure mismatch\n   your:     ' + u + '\n   expected: ' + e
+    span = first_diff_span(user_raw, assertion.get('structure') or '')
+    if not span:
+        return 'structure mismatch: first difference at the start'
+    return 'structure mismatch: first difference near `' + span + '`'
+
+
+def _span_ident(c):
+    return ('A' <= c <= 'Z') or ('a' <= c <= 'z') or ('0' <= c <= '9') or c == '_'
+
+
+def first_diff_span(user_raw, structure):
+    """The learner's token at the first difference from the key (D5, spec
+    2.9). Both texts are normalize()d; the token is the identifier run
+    holding the first character where the learner's text leaves the key's
+    (else that one character), cut to 40 characters. An identifier the
+    learner cut short (`tru` for `true`) is that token. When the learner's
+    text is a prefix of the key, it is the learner's last token. It is
+    always the learner's own text and never includes the shared prefix, so
+    the message cannot quote the key. Mirrors RustEngine._firstDiffSpan."""
+    u = normalize(user_raw)
+    k = normalize(structure)
+    if not u:
+        return ''
+    n = min(len(u), len(k))
+    i = 0
+    while i < n and u[i] == k[i]:
+        i += 1
+    if i >= len(u):
+        i = len(u) - 1
+    elif i > 0 and i < len(k) and _span_ident(u[i - 1]) and _span_ident(k[i]):
+        i -= 1  # the learner's identifier stops short (`tru` for `true`)
+    if u[i] == ' ' and i + 1 < len(u):
+        i += 1
+    s = e = i
+    if _span_ident(u[i]):
+        while s > 0 and _span_ident(u[s - 1]):
+            s -= 1
+        while e + 1 < len(u) and _span_ident(u[e + 1]):
+            e += 1
+    return truncate(u[s:e + 1], 40)
 
 
 
@@ -1672,6 +1716,75 @@ def extract_rust_questions(template, alt_library):
 
 
 # ============================================================
+# Feedback-leak check.
+# ============================================================
+
+def _squash(s):
+    return re.sub(r'\s+', '', str(s or ''))
+
+
+def feedback_leak_inputs(questions):
+    """(qid, input) pairs: qa rejects, the rust_variants corpus, and seeded
+    fuzz of each question's own key, accepts and rejects (including the
+    key followed by extra text and the key cut short)."""
+    import rust_variants  # lazy: both modules import this one
+    from rust_engine_parity import fuzz
+    by_id = {q['id']: q for _, q in questions}
+    out = []
+    for k, (_, q) in enumerate(questions):
+        qa = q.get('qa') or {}
+        a = q.get('assertion') or {}
+        key = a.get('structure') or ''
+        rejects = [r.get('input', '') for r in (qa.get('reject') or [])]
+        out += [(q['id'], r) for r in rejects]
+        pool = [key] + list(a.get('structure_alts') or []) + list(qa.get('accept') or []) + rejects
+        out += [(q['id'], key + ' let'), (q['id'], key + key), (q['id'], key[:-1]),
+                (q['id'], key[:len(key) // 2]), (q['id'], 'x' + key)]
+        out += [(q['id'], f) for f in fuzz([c for c in pool if c], count=40, seed=4006 + k)]
+    out += [(c[0], c[1]) for c in rust_variants.CASES if c[0] in by_id]
+    seen = set()
+    return [c for c in out if not (c in seen or seen.add(c))]
+
+
+def feedback_leaks(questions):
+    """Run every leak input; return (inputs checked, failing details, leaks)."""
+    by_id = {q['id']: q for _, q in questions}
+    leaks = []
+    inputs = feedback_leak_inputs(questions)
+    failing = 0
+    for qid, inp in inputs:
+        q = by_id[qid]
+        r = grade_pattern(inp, q)
+        if r.get('ok'):
+            continue
+        failing += 1
+        detail = _squash(r.get('detail'))
+        a = q.get('assertion') or {}
+        qa = q.get('qa') or {}
+        needles = ([('structure', a.get('structure'))]
+                   + [('structure_alt', x) for x in (a.get('structure_alts') or [])]
+                   + [('accept', x) for x in (qa.get('accept') or [])])
+        for kind, needle in needles:
+            n = _squash(needle)
+            if n and n in detail:
+                leaks.append((qid, inp, kind, r.get('detail')))
+                break
+    return len(inputs), failing, leaks
+
+
+def report_feedback_leaks(questions):
+    n, failing, leaks = feedback_leaks(questions)
+    print('feedback leak: %d inputs, %d graded incorrect, %d details quote a key, '
+          'structure_alt or accept' % (n, failing, len(leaks)))
+    for qid, inp, kind, detail in leaks[:15]:
+        print('  [%s] %s leaked by %r' % (qid, kind, inp))
+        print('     detail: %r' % detail)
+    if len(leaks) > 15:
+        print('  ... %d more' % (len(leaks) - 15))
+    return len(leaks)
+
+
+# ============================================================
 # Harness runner.
 # ============================================================
 
@@ -1712,7 +1825,7 @@ def check_type_data(questions):
     return problems
 
 
-def run_harness():
+def run_harness(leak_only=False):
     template = TEMPLATE_PATH.read_text(encoding='utf-8')
     alt_library = extract_alt_library(template)
     rust_tiers = extract_rust_questions(template, alt_library)
@@ -1722,6 +1835,9 @@ def run_harness():
     for tier_name in tier_order:
         for q in (rust_tiers.get(tier_name) or []):
             questions.append((tier_name, q))
+
+    if leak_only:
+        return 1 if report_feedback_leaks(questions) else 0
 
     accept_pass = 0
     accept_fail = 0
@@ -1796,7 +1912,8 @@ def run_harness():
     print('type data: %d binding/closure type problems' % len(data_problems))
     for d in data_problems:
         print('  ' + d)
-    if data_problems:
+    leaks = report_feedback_leaks(questions)
+    if data_problems or leaks:
         return 1
 
     if failures:
@@ -1816,4 +1933,4 @@ def run_harness():
 
 
 if __name__ == '__main__':
-    sys.exit(run_harness())
+    sys.exit(run_harness(leak_only='--feedback-leak' in sys.argv[1:]))
