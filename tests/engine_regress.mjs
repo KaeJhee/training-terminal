@@ -632,7 +632,7 @@ if (!process.env.SKIP_PYTHON) {
     });
     if (fresh.tier !== 'amateur') return ['setup: promotion did not happen (tier ' + fresh.tier + ')'];
     await p2.setViewportSize({ width: 390, height: 844 });
-    await p2.waitForTimeout(400);
+    await p2.waitForFunction(() => window.__ghost.app.term.cols <= 60, null, { timeout: 5000 }).catch(() => {});
     const narrow = await p2.evaluate(async () => {
       const { app } = window.__ghost;
       const t = window.__t;
@@ -653,7 +653,7 @@ if (!process.env.SKIP_PYTHON) {
     if (narrow.cols > 60) fails.push('setup: terminal did not narrow (' + narrow.cols + ' cols)');
     if (narrow.wrapped) fails.push(narrow.wrapped + ' soft-wrapped rows in the reprint at ' + narrow.cols + ' cols');
     await p2.setViewportSize({ width: 1280, height: 800 });
-    await p2.waitForTimeout(300);
+    await p2.waitForFunction(() => window.__ghost.app.term.cols > 60, null, { timeout: 5000 }).catch(() => {});
     const after = await p2.evaluate(async (json) => {
       const { app } = window.__ghost;
       const t = window.__t;
