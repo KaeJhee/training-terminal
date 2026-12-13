@@ -1014,6 +1014,7 @@
   .schema-peek th { color: hsl(var(--h-amber)); font-weight: 500; }
   .schema-peek td { color: hsl(var(--h-fg) / .85); }
   .schema-peek td.null { color: hsl(var(--h-dim)); font-style: italic; }
+  .schema-peek .pk-note { margin-top: 4px; color: hsl(var(--h-up)); }
 
   .mmap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; }
   .mmap-heads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; margin-bottom: 4px; }
@@ -1188,8 +1189,18 @@
     .ticker-toggle { width: 44px; }
     .action-btn, .start-btn { height: 40px; min-width: 40px; }
     .rail-tab { height: 40px; }
-    .schema-btn { min-height: 32px; padding: 6px 8px; }
-    .schema-btn.tbl { min-height: 36px; }
+    .schema-btn { min-height: 40px; min-width: 40px; padding: 8px 10px; }
+    .schema-btn.tbl { padding-left: 0; }
+    .palette-search input { height: 40px; font-size: 16px; }
+    .palette-list li {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px;
+      min-height: 48px; align-content: center; padding: 6px 12px;
+    }
+    .palette-list li .pd { grid-column: 1 / -1; white-space: normal; }
+    .palette-list li .pg { grid-row: 1; grid-column: 2; }
+    .seg-opt span { height: 40px; }
+    .hud-range { height: 40px; }
+    .set-check { min-height: 40px; }
     .mmap-cell { min-height: 14px; }
     .sqlr-wrap { max-height: 46vh; }
   }
@@ -1358,7 +1369,7 @@
     <span>GHOST STRATEGIES LLC</span>
     <span class="key">Educational coding tool</span>
     <span class="key" id="footer-engines">engines: booting</span>
-    <span class="key"><b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
+    <span class="key"><b>^K</b> commands · <b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
     <span>v4.0.6</span>
   </div>
@@ -6379,6 +6390,12 @@
       this.renderMap();
       const sec = document.getElementById('sql-result-section');
       if (sec && app && app.state && app.state.getActiveTrack() !== 'sql') sec.hidden = true;
+      // An open cheatsheet follows the active track (it used to keep showing
+      // the previous track's sheet after `start <other>`).
+      const panC = document.getElementById('cheatsheet-panel');
+      if (app && panC && panC.classList.contains('active') && panC.dataset.csTrack !== (app.state.getActiveTrack() || '')) {
+        app.toggleCheatsheet(true);
+      }
     },
 
     /** Focus the terminal after the current key event has finished, so an
@@ -6398,8 +6415,9 @@
       const before = app.inputBuffer.slice(0, app.cursorPos);
       const s = (/[A-Za-z0-9_)]$/.test(before) ? ' ' : '') + text;
       app.insertText(s);
-      if (this._sheet) this.closeSheet(false);
-      this._focusTerm();
+      // In the mobile sheet, stay open so several names can be tapped in a
+      // row (the peek confirms each); close returns to the terminal.
+      if (!this._sheet) this._focusTerm();
       return true;
     },
 
@@ -6438,7 +6456,12 @@
       panel.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.schema-btn')) e.preventDefault(); });
       panel.addEventListener('click', (e) => {
         const b = e.target.closest && e.target.closest('.schema-btn');
-        if (b && b.dataset.insert) this.insertAtCaret(b.dataset.insert);
+        if (!b || !b.dataset.insert) return;
+        this.showPeek(b.dataset.table, b.dataset.col || null);
+        if (this.insertAtCaret(b.dataset.insert)) {
+          const note = hEl('div', 'pk-note', 'Inserted ' + b.dataset.insert + ' at the cursor.');
+          if (this._peek) this._peek.appendChild(note);
+        }
       });
       const show = (e) => {
         const b = e.target.closest && e.target.closest('.schema-btn');
@@ -6459,7 +6482,7 @@
       if (!p) return;
       while (p.firstChild) p.removeChild(p.firstChild);
       p.appendChild(hEl('div', 'pk-h', 'GARAGE SHOP DB'));
-      p.appendChild(hEl('div', null, 'Point at a name for its types and sample rows. Click to insert it at the terminal cursor.'));
+      p.appendChild(hEl('div', null, 'Point at or tap a name for its types and sample rows. Click or tap inserts it at the terminal cursor.'));
     },
     showPeek(tname, cname) {
       const t = SCHEMA_INFO.byName[tname];
@@ -6854,6 +6877,9 @@
         add('clear', 'Clear the screen', 'track');
         add('exit', 'Return to the GHOST> prompt', 'track');
         TRACKS.forEach((t) => add('start ' + t, t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t, 'tracks', { seq: ['exit', 'start ' + t] }));
+        [['status', 'current track, rank and progress'], ['export', 'print progress as JSON'],
+         ['import', 'restore progress from JSON (asks for it)'], ['reset', 'wipe all progress (asks to confirm)']]
+          .forEach(([c, d]) => add(c, 'Exit ' + track + ', then ' + d, 'general', { seq: ['exit', c] }));
       } else if (mode === 'IDLE') {
         TRACKS.forEach((t) => add('start ' + t, 'Begin or resume the ' + t + ' track', 'tracks'));
         add('help', 'Show the command list', 'general');
@@ -10437,7 +10463,7 @@ function cleanError(e) {
       const buf = this.inputBuffer;
       if (!buf.trim()) {
         this.term.write('\r\n');
-        this.writeln(this.C.dim + '  Type your query first, then Run.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Type your query first, then Run.' + this.C.reset);
         this.writePrompt();
         return;
       }
@@ -10474,7 +10500,7 @@ function cleanError(e) {
       const buf = this.inputBuffer;
       if (!buf.trim()) {
         this.term.write('\r\n');
-        this.writeln(this.C.dim + '  Type your answer first, then Submit.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Type your answer first, then Submit.' + this.C.reset);
         this.writePrompt();
         return;
       }
@@ -10565,7 +10591,7 @@ function cleanError(e) {
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
         if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
-        this.writeln(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
         this.inputBuffer = userInput;
         this.ui.renderAll(this);
         this.updateActionBar();
@@ -10781,7 +10807,7 @@ function cleanError(e) {
         case 'settings': this.cmdSettings(); break;
         default:
           this.writeln(this.C.red + `  Unknown command: ${cmd}` + this.C.reset);
-          this.writeln(this.C.dim + '  Type `help` for commands.' + this.C.reset);
+          this.writeWrapped(this.C.dim + '  Type `help` for commands.' + this.C.reset);
       }
       this.writePrompt();
     }
@@ -10813,7 +10839,7 @@ function cleanError(e) {
 
     /** v4.1: open the Settings dialog (Esc closes it and returns here). */
     cmdSettings() {
-      this.writeln(this.C.dim + '  Settings opened. Esc closes it.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  Settings opened. Esc closes it.' + this.C.reset);
       this._fx('openSettings');
     }
 
@@ -10821,7 +10847,7 @@ function cleanError(e) {
       const track = this.state.getActiveTrack();
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'STATUS' + this.C.reset);
-      if (!track) this.writeln(this.C.dim + '  No active track. Start: start python | sql | javascript | rust' + this.C.reset);
+      if (!track) this.writeWrapped(this.C.dim + '  No active track. Start: start python | sql | javascript | rust' + this.C.reset);
       else {
         const tier  = this.state.getCurrentTier(track);
         const done  = this.state.countCompleteInTier(track, tier);
@@ -10841,22 +10867,22 @@ function cleanError(e) {
         ['work_orders', 'id, vehicle_id, mechanic_id, status, total_cost'],
       ];
       rows.forEach(([n,c]) => this.writeln(`  ${this.C.amber}${n.padEnd(14)}${this.C.reset}${this.C.dim}( ${c} )${this.C.reset}`));
-      this.writeln(this.C.dim + '  Seed: 10 customers (2 with NULL phone), 6 mechanics, 11 vehicles, 15 work_orders.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  Seed: 10 customers (2 with NULL phone), 6 mechanics, 11 vehicles, 15 work_orders.' + this.C.reset);
       this.writeln('');
     }
 
     async cmdStart(track, seq) {
       this.ui.promoDismiss();
       if (!track || !QUESTIONS[track]) {
-        this.writeln(this.C.red + '  Usage: start <python|sql|javascript|rust>' + this.C.reset);
+        this.writeWrapped(this.C.red + '  Usage: start <python|sql|javascript|rust>' + this.C.reset);
         this.writePrompt(); return;
       }
       if (seq === undefined) seq = this._abortSeq;
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       if (!engine.ready && !engine.failed) {
         this.writeln(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
-        if (track === 'python') this.writeln(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
-        if (track === 'python') this.writeln(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
+        if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
+        if (track === 'python') this.writeWrapped(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
         const pending = engine.init();
         this.updateEngineStatus();
         await pending;
@@ -10871,8 +10897,8 @@ function cleanError(e) {
         this.writePrompt(); return;
       }
       if (engine.failed && track === 'python') {
-        this.writeln(this.C.amber + `  Python runtime unavailable: ${engine.failReason}` + this.C.reset);
-        this.writeln(this.C.dim + '  Starting in DEGRADED mode (pattern-match only). Open on desktop for full execution.' + this.C.reset);
+        this.writeWrapped(this.C.amber + `  Python runtime unavailable: ${engine.failReason}` + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Starting in DEGRADED mode (pattern-match only). Open on desktop for full execution.' + this.C.reset);
       }
 
       this.state.setActiveTrack(track);
@@ -10932,11 +10958,11 @@ function cleanError(e) {
           // _promote at the moment it closes, never from `start`.
           if (!opts.closed) {
             const it = promoTrackItems(this.state, track);
-            this.writeln(`  ${this.C.dim}${track.toUpperCase()} track closed (${it.done}/${it.total}). \`rank ${track}\` shows the record.${this.C.reset}`);
+            this.writeWrapped(`  ${this.C.dim}${track.toUpperCase()} track closed (${it.done}/${it.total}). \`rank ${track}\` shows the record.${this.C.reset}`);
             this.writeln('');
           }
         } else {
-          this.writeln(`  ${this.C.dim}No more questions authored for ${TIER_LABELS[tier]}.${this.C.reset}`);
+          this.writeWrapped(`  ${this.C.dim}No more questions authored for ${TIER_LABELS[tier]}.${this.C.reset}`);
           this.writeln('');
         }
         this.mode = 'IDLE'; this.prompt = 'GHOST> '; this.currentQ = null;
@@ -11077,7 +11103,7 @@ function cleanError(e) {
             this.writeln(this.C.dim + '  (code ran; no output)' + this.C.reset);
           }
         }
-        this.writeln(this.C.dim + '  Click ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' (or Ctrl+Shift+Enter) to grade, or edit and Run again.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Click ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' (or Ctrl+Shift+Enter) to grade, or edit and Run again.' + this.C.reset);
       } catch (e) {
         this.writeln(this.C.red + `  Engine error: ${e.message || e}` + this.C.reset);
       }
@@ -11140,7 +11166,7 @@ function cleanError(e) {
         this.writeln('');
       } else {
         this.toggleCheatsheet(true);
-        this.writeln(this.C.dim + `  Cheatsheet open in side panel. Click QUESTION tab or 📖 REF to close.` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Cheatsheet open in side panel. Click QUESTION tab or 📖 REF to close.` + this.C.reset);
       }
     }
 
@@ -11159,6 +11185,7 @@ function cleanError(e) {
       const open = (typeof force === 'boolean') ? force : !currentlyOpen;
 
       if (open) {
+        panC.dataset.csTrack = track || '';
         // Render cheatsheet HTML into panel (idempotent — safe to re-render).
         if (bundle && bundle.cheatsheet && bundle.cheatsheet.html) {
           panC.innerHTML = bundle.cheatsheet.html;
@@ -11211,11 +11238,11 @@ function cleanError(e) {
       if (!this.exState) return;
       const newIdx = this.exState.index + dir;
       if (newIdx < 0) {
-        this.writeln(this.C.dim + '  Already at first example. Type `next` to advance, `done` to close.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Already at first example. Type `next` to advance, `done` to close.' + this.C.reset);
         return;
       }
       if (newIdx >= this.exState.items.length) {
-        this.writeln(this.C.dim + '  Already at last example. Type `back` to step back, `done` to close.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Already at last example. Type `back` to step back, `done` to close.' + this.C.reset);
         return;
       }
       this.exState.index = newIdx;
@@ -11234,7 +11261,7 @@ function cleanError(e) {
       if (index > 0) navHint.push('back = previous');
       if (index < items.length - 1) navHint.push('next = advance');
       navHint.push('done = close');
-      this.writeln(this.C.dim + `  ${navHint.join(' · ')}` + this.C.reset);
+      this.writeWrapped(this.C.dim + `  ${navHint.join(' · ')}` + this.C.reset);
       this.writeln('');
     }
 
@@ -11273,9 +11300,9 @@ function cleanError(e) {
       if (isComplete) {
         this.writeln(this.C.dim + '  ✓ Already completed.' + this.C.reset);
       } else if (activeTrack !== foundTrack) {
-        this.writeln(this.C.dim + `  Type \`start ${foundTrack}\` to attempt.` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Type \`start ${foundTrack}\` to attempt.` + this.C.reset);
       } else if (this.state.getCurrentTier(foundTrack) !== foundTier) {
-        this.writeln(this.C.dim + `  Locked — clear ${TIER_LABELS[this.state.getCurrentTier(foundTrack)]} first.` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Locked — clear ${TIER_LABELS[this.state.getCurrentTier(foundTrack)]} first.` + this.C.reset);
       }
       this.writeln('');
       this.writePrompt();
@@ -11445,11 +11472,11 @@ function cleanError(e) {
       const rustDone = TIER_ORDER.reduce((sum, ti) => sum + this.state.countCompleteInTier('rust',      ti), 0);
       const total = pyDone + sqlDone + jsDone + rustDone;
       if (total === 0) {
-        this.writeln(this.C.dim + '  No completed questions yet — nothing to wipe.' + this.C.reset);
-        this.writeln(this.C.dim + '  Type `yes` to clear activity log anyway, anything else to cancel.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  No completed questions yet — nothing to wipe.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Type `yes` to clear activity log anyway, anything else to cancel.' + this.C.reset);
       } else {
-        this.writeln(this.C.red + `  This wipes ${total} completed question${total === 1 ? '' : 's'} across PYTHON (${pyDone}), SQL (${sqlDone}), JS (${jsDone}), and RUST (${rustDone}).` + this.C.reset);
-        this.writeln(this.C.dim + '  Type `yes` to confirm, anything else to cancel.' + this.C.reset);
+        this.writeWrapped(this.C.red + `  This wipes ${total} completed question${total === 1 ? '' : 's'} across PYTHON (${pyDone}), SQL (${sqlDone}), JS (${jsDone}), and RUST (${rustDone}).` + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Type `yes` to confirm, anything else to cancel.' + this.C.reset);
       }
       this.mode = 'CONFIRM_RESET'; this.prompt = 'confirm> '; this.writePrompt();
     }
@@ -11474,13 +11501,13 @@ function cleanError(e) {
       const json = this.state.exportJson();
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'PROGRESS EXPORT' + this.C.reset);
-      this.writeln('  ' + this.C.dim + '  Copy the line below. To restore: `import <paste>`.' + this.C.reset);
+      this.writeWrapped('  ' + this.C.dim + '  Copy the line below. To restore: `import <paste>`.' + this.C.reset);
       this.writeln('  ' + json);
       this.writeln('');
     }
     cmdImport(payload) {
       if (!payload) {
-        this.writeln(this.C.dim + '  Paste JSON on the next line, or type `cancel`:' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Paste JSON on the next line, or type `cancel`:' + this.C.reset);
         this.mode = 'IMPORT'; this.prompt = 'import> '; this.writePrompt(); return;
       }
       this._doImport(payload); this.writePrompt();
