@@ -29,6 +29,10 @@
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+<!-- Sets <html data-theme / data-motion> from ghost.theme / ghost.motion
+     before the first paint (same-origin, so script-src 'self' covers it).
+     build.py fills the content hash. -->
+<script src="theme-boot.js?v={{THEME_BOOT_V}}"></script>
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="vendor/xterm/xterm.css">
 <style>
@@ -1692,6 +1696,9 @@
        ghost.theme    ghost | paper
        ghost.termFont 12..18 (px)
        ghost.sr       1 | 0  (xterm screenReaderMode; default off)
+     theme-boot.js (loaded in <head>) applies ghost.theme, ghost.motion
+     and ghost.glow before the first paint with the same validation;
+     change both together. applyRoot() below re-applies them anyway.
      ============================================================ */
   const GhostSettings = (() => {
     const KEYS = { motion: 'ghost.motion', glow: 'ghost.glow', theme: 'ghost.theme', termFont: 'ghost.termFont', sr: 'ghost.sr' };
@@ -1810,7 +1817,7 @@
     introductory: 1, amateur: 2, intermediate: 3, experienced: 4, master: 5,
   };
 
-  const COMMANDS_IDLE = ['help','status','start','schema','rank','review','topics','achievements','sprint','daily','scratch','debrief','settings','clear','reset','export','import','exit'];
+  const COMMANDS_IDLE = ['help','status','start','schema','rank','review','topics','achievements','sprint','daily','scratch','debrief','settings','clear','reset','export','share','import','exit'];
 
   const PYODIDE_VERSION   = '0.29.5';
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -1831,7 +1838,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"bundle":"dev","pyworker":"dev","sqlworker":"dev"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"bundle":"dev","pyworker":"dev","sqlworker":"dev","themeboot":"dev"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -5550,6 +5557,140 @@
   }
 
   /* ============================================================
+     SHARE CODE (v4.2) — progress as a short line: "GT1-" + base64url
+     of 35 bytes (for the 200-question bank):
+       [0]      format version (1)
+       [1]      active track: 0 = none, i + 1 = TRACKS[i]
+       [2..3]   question-set tag: low 16 bits of CRC-32 over the
+                ordered question ids (big-endian), so a code made for a
+                different or reordered bank is refused
+       [4..5]   N = number of questions (big-endian)
+       [6..]    bitset, ceil(N / 8) bytes; bit i = question i in the
+                order TRACKS x TIER_ORDER x pool index, most significant
+                bit first; unused pad bits must be 0
+       [last 4] CRC-32 (IEEE) over every byte before it, big-endian
+     The CRC-32 is a CHECKSUM, NOT A SIGNATURE: it catches a mistyped or
+     cut-off code. Anyone can build a valid code claiming any progress,
+     and nothing client-side could stop that, so a code proves nothing.
+     A pasted code is untrusted input: length-capped before decoding,
+     alphabet-checked, every field validated, and decoding must give
+     back the exact same text (canonical form). Error messages never
+     repeat the pasted text.
+     ============================================================ */
+  const ShareCode = (() => {
+    const PREFIX = 'GT1-';
+    const VERSION = 1;
+    const MAX_LEN = 160;   // far above a real code; checked before any decoding
+    const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    let table = null;
+    function crc32(bytes) {
+      if (!table) {
+        table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          table[n] = c >>> 0;
+        }
+      }
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) crc = table[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+    function ascii(s) { return Uint8Array.from(String(s), (ch) => ch.charCodeAt(0) & 0xFF); }
+    /** Every question in code order. */
+    function bank() {
+      const out = [];
+      TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => {
+        ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).forEach((q) => out.push({ track: t, id: q.id }));
+      }));
+      return out;
+    }
+    function bankTag(list) { return crc32(ascii(list.map((q) => q.id).join(','))) & 0xFFFF; }
+    function toB64(bytes) {
+      let out = '';
+      for (let i = 0; i < bytes.length; i += 3) {
+        const n = (bytes[i] << 16) | ((bytes[i + 1] || 0) << 8) | (bytes[i + 2] || 0);
+        const chars = (i + 2 < bytes.length) ? 4 : (i + 1 < bytes.length) ? 3 : 2;
+        for (let k = 0; k < chars; k++) out += B64[(n >> (18 - 6 * k)) & 63];
+      }
+      return out;
+    }
+    function fromB64(s) {
+      // Caller has checked the alphabet; a length of 4k+1 is never valid.
+      if (s.length % 4 === 1) return null;
+      const out = [];
+      let acc = 0, bits = 0;
+      for (let i = 0; i < s.length; i++) {
+        acc = ((acc << 6) | B64.indexOf(s[i])) & 0xFFFFFF;
+        bits += 6;
+        if (bits >= 8) { bits -= 8; out.push((acc >> bits) & 0xFF); }
+      }
+      return Uint8Array.from(out);
+    }
+    function byteLength(n) { return 6 + Math.ceil(n / 8) + 4; }
+    function b64Length(nBytes) { return Math.floor(nBytes / 3) * 4 + [0, 2, 3][nBytes % 3]; }
+    /** The code for a GameState-shaped object ({completed, activeTrack}). */
+    function encode(state) {
+      const list = bank();
+      const n = list.length;
+      const bytes = new Uint8Array(byteLength(n));
+      const ti = TRACKS.indexOf(state && state.activeTrack);
+      const tag = bankTag(list);
+      bytes[0] = VERSION;
+      bytes[1] = ti + 1;
+      bytes[2] = tag >> 8; bytes[3] = tag & 0xFF;
+      bytes[4] = n >> 8;   bytes[5] = n & 0xFF;
+      const done = (state && state.completed) || {};
+      list.forEach((q, i) => {
+        if (done[q.track] && done[q.track][q.id] === true) bytes[6 + (i >> 3)] |= (0x80 >> (i & 7));
+      });
+      const crc = crc32(bytes.subarray(0, bytes.length - 4));
+      const at = bytes.length - 4;
+      bytes[at] = crc >>> 24; bytes[at + 1] = (crc >>> 16) & 0xFF; bytes[at + 2] = (crc >>> 8) & 0xFF; bytes[at + 3] = crc & 0xFF;
+      return PREFIX + toB64(bytes);
+    }
+    /** True when `text` looks like a share code (so import treats it as one). */
+    function looks(text) { return typeof text === 'string' && /^\s*GT\d+-/i.test(text); }
+    /** Decode an untrusted code. Returns {activeTrack, completed} or throws
+     *  an Error with a plain message (never containing the input). */
+    function decode(text) {
+      const fail = (m) => { throw new Error(m); };
+      if (typeof text !== 'string') fail('share code must be text');
+      const s = text.trim();
+      if (s.length > MAX_LEN) fail('share code is too long (a code is about 50 characters)');
+      const m = /^GT(\d{1,3})-([\s\S]*)$/i.exec(s);
+      if (!m) fail('not a share code (codes start with GT1-)');
+      if (m[1] !== '1') fail('share code version is not supported here (this page reads GT1 codes)');
+      const body = m[2];
+      if (!/^[A-Za-z0-9_-]+$/.test(body)) fail('share code has characters that are not part of a code (letters, digits, - and _ only)');
+      const list = bank();
+      const want = byteLength(list.length);
+      if (body.length !== b64Length(want)) {
+        fail('share code is the wrong length: ' + b64Length(want) + ' characters expected after GT1-, got ' + body.length + ' (cut off, or extra characters?)');
+      }
+      const bytes = fromB64(body);
+      if (!bytes || bytes.length !== want || toB64(bytes) !== body) fail('share code is not in its canonical form (a character was changed)');
+      const at = bytes.length - 4;
+      const stored = ((bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]) >>> 0;
+      if (crc32(bytes.subarray(0, at)) !== stored) fail('share code checksum does not match (a character was mistyped or changed)');
+      if (bytes[0] !== VERSION) fail('share code version is not supported here (this page reads GT1 codes)');
+      const n = (bytes[4] << 8) | bytes[5];
+      if (n !== list.length) fail('share code holds ' + n + ' questions; this page has ' + list.length);
+      if (((bytes[2] << 8) | bytes[3]) !== bankTag(list)) fail('share code was made for a different question set');
+      if (bytes[1] > TRACKS.length) fail('share code names an unknown track');
+      const padBits = Math.ceil(n / 8) * 8 - n;
+      if (padBits && (bytes[6 + Math.ceil(n / 8) - 1] & ((1 << padBits) - 1))) fail('share code has bits set past the last question');
+      const completed = {};
+      TRACKS.forEach((t) => { completed[t] = {}; });
+      list.forEach((q, i) => {
+        if (bytes[6 + (i >> 3)] & (0x80 >> (i & 7))) completed[q.track][q.id] = true;
+      });
+      return { activeTrack: bytes[1] ? TRACKS[bytes[1] - 1] : null, completed };
+    }
+    return { PREFIX, MAX_LEN, encode, decode, looks, crc32, bank };
+  })();
+
+  /* ============================================================
      GameState — persistence + activity log + session stats
      ============================================================ */
   class GameState {
@@ -5742,6 +5883,28 @@
       if (!next) {
         throw new Error('progress JSON needs completed (object keyed by track) and activity (array)');
       }
+      this._adopt(next);
+    }
+    /** v4.2: the share code for the current progress (completions + active track). */
+    exportCode()     { return ShareCode.encode(this.state); }
+    /** v4.2: replace progress from a share code. The code carries only
+     *  completions and the active track: the activity log starts empty and
+     *  the session counts on this device are kept. Throws on a bad code. */
+    importCode(code) {
+      const dec = ShareCode.decode(code);
+      const next = this._normalize({
+        version: STATE_VERSION, activeTrack: dec.activeTrack, completed: dec.completed,
+        activity: [], stats: this.state.stats,
+      });
+      if (!next) throw new Error('share code could not be read');
+      this._adopt(next);
+    }
+    /** `import` accepts either: a share code (GT1-…) or exported JSON. */
+    importAny(text) {
+      if (ShareCode.looks(text)) { this.importCode(text); return 'code'; }
+      this.importJson(text); return 'json';
+    }
+    _adopt(next) {
       this.state = next;
       this.sessionAttempts = next.stats.attempts;
       this.sessionCorrect = next.stats.correct;
@@ -8826,7 +8989,8 @@
         add('exit', 'Return to the GHOST> prompt', 'track');
         TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t, 'tracks', { seq: ['exit', 'start ' + t] }));
         [['status', 'current track, rank and progress'], ['export', 'print progress as JSON'],
-         ['import', 'restore progress from JSON (asks for it)'], ['reset', 'wipe all progress (asks to confirm)']]
+         ['share', 'print a short progress code and copy it'],
+         ['import', 'restore progress from a share code or JSON (asks for it)'], ['reset', 'wipe all progress (asks to confirm)']]
           .forEach(([c, d]) => add(c, 'Exit ' + track + ', then ' + d, 'general', { seq: ['exit', c] }));
       } else if (mode === 'IDLE') {
         TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, 'Begin or resume the ' + t + ' track', 'tracks'));
@@ -8842,7 +9006,8 @@
         add('settings', 'Motion, theme, glow, font size, screen reader', 'general');
         add('clear', 'Clear the terminal', 'general');
         add('export', 'Print progress as JSON to copy', 'data');
-        add('import', 'Restore progress from exported JSON (asks for it)', 'data');
+        add('share', 'Print a short progress code and copy it to the clipboard', 'data');
+        add('import', 'Restore progress from a share code or exported JSON (asks for it)', 'data');
         add('reset', 'Wipe all saved progress (asks to confirm)', 'data');
       }
       PRODUCT_NAV.filter((p) => !p.active).forEach((p) => {
@@ -13800,6 +13965,9 @@
         case 'clear': case 'cls': this.term.clear(); break;
         case 'reset':   this.cmdReset();           return;
         case 'export':  this.cmdExport();          break;
+        case 'share':
+          if (rest.length) { this.writeln(this.C.red + '  Usage: share' + this.C.reset); break; }
+          await this.cmdShare(); break;
         case 'import':  this.cmdImport(rest.join(' ')); return;
         case 'exit':    this.writeln(this.C.dim + '  Not in a track.' + this.C.reset); break;
         case 'settings': this.cmdSettings(); break;
@@ -13831,7 +13999,8 @@
         ['exit',          '(in-track) return to base terminal'],
         ['clear',         'Clear the terminal'],
         ['export',        'Dump progress as JSON (promotion records, review queue, achievements, sprint times and daily history stay on this device)'],
-        ['import <json>', 'Restore progress from exported JSON'],
+        ['share',         'Print a short progress code (completions and active track) and copy it'],
+        ['import <code|json>', 'Restore progress from a share code (GT1-…) or exported JSON'],
         ['reset',         'Wipe all saved progress'],
       ];
       this.writeln('');
@@ -14566,7 +14735,7 @@
     }
     cmdImport(payload) {
       if (!payload) {
-        this.writeWrapped(this.C.dim + '  Paste JSON on the next line, or type `cancel`:' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Paste a share code (GT1-…) or exported JSON on the next line, or type `cancel`:' + this.C.reset);
         this.mode = 'IMPORT'; this.prompt = 'import> '; this.writePrompt(); return;
       }
       this._doImport(payload); this.writePrompt();
@@ -14580,7 +14749,7 @@
     _doImport(json) {
       this.ui.promoDismiss();
       try {
-        this.state.importJson(json);
+        const kind = this.state.importAny(json);
         // The ledger describes another history; seen keys only ever grow.
         PromoLog.clear();
         try { PromoSeen.reconcile(this.state); } catch (_) {}
@@ -14594,10 +14763,51 @@
         this._fx('reportHide');
         this._hintPos.clear(); this._review = null;
         this._lastPromoInfo = null;
-        this.writeln(this.C.green + '  ✓ Progress imported.' + this.C.reset);
+        const n = this.state.totalCompleted();
+        const msg = (kind === 'code' ? 'Progress imported from a share code: ' : 'Progress imported: ')
+          + n + ' of ' + this.state.totalAuthored() + ' cleared.';
+        this.writeWrapped(this.C.green + '  ✓ ' + msg + this.C.reset);
+        if (kind === 'code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
+        announce(msg);
         this.updateHeader(); this.ui.renderAll(this);
         this._fx('statsReset');
-      } catch (e) { this.writeln(this.C.red + `  Import failed: ${e.message || e}` + this.C.reset); }
+      } catch (e) {
+        const msg = 'Import failed: ' + String((e && e.message) || e);
+        this.writeWrapped(this.C.red + '  ' + msg + this.C.reset);
+        announce(msg + '. Progress was not changed.');
+      }
+    }
+
+    /** v4.2: print the share code and copy it. Runs only from a typed
+     *  command or a palette pick (a user action), so the clipboard write
+     *  has the user activation browsers ask for. "Copied" is printed only
+     *  after the write resolves. */
+    async cmdShare() {
+      const code = this.state.exportCode();
+      const C = this.C;
+      const per = TRACKS_SQL_FIRST.map((t) => {
+        const done = (this.state.state.completed && this.state.state.completed[t]) || {};
+        let n = 0;
+        TIER_ORDER.forEach((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).forEach((q) => { if (done[q.id]) n++; }));
+        return (PROMO_SHORT[t] || t) + ' ' + n;
+      }).join(' · ');
+      this.writeln('');
+      this.writeln('  ' + C.bold + 'SHARE CODE' + C.reset);
+      this.writeln('  ' + code);
+      this.writeWrapped('  ' + C.dim + this.state.totalCompleted() + ' of ' + this.state.totalAuthored() + ' cleared · ' + per + C.reset);
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          copied = await Promise.race([
+            navigator.clipboard.writeText(code).then(() => true, () => false),
+            new Promise((r) => setTimeout(() => r(false), 1500)),
+          ]);
+        }
+      } catch (_) { copied = false; }
+      this.writeWrapped('  ' + (copied ? C.green + 'Copied to the clipboard.' : C.dim + 'Clipboard not available here: copy the line above.') + C.reset);
+      this.writeWrapped('  ' + C.dim + '`import <code>` on another browser restores these completions and the active track. Promotion records, the review queue, achievements, sprint times and daily history stay on this device. The code has a checksum against typos; it is not proof of progress.' + C.reset);
+      this.writeln('');
+      announce(copied ? 'Share code copied to the clipboard.' : 'Share code printed in the terminal. Copy it from there.');
     }
   }
 
@@ -14840,7 +15050,8 @@
                        PromoSeen, PromoLog, PromoPrefs, PromoText, tierDigest, promoMotion,
                        GhostPanels, wrapAnsi, SCHEMA_INFO,
                        LearnLog, Achievements, GhostLearnUI, hintLadder, qIndex, localDay, TAG_VOCAB,
-                       SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE };
+                       SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE,
+                       ShareCode };
 
     // Clock
     const clock = document.getElementById('footer-clock');

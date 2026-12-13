@@ -41,8 +41,19 @@
  *              mobile mode bar and sheets; a tier crossing mid-sprint, closed
  *              tracks, ledger kept on cleared items, scratch SQL from the seed,
  *              Python scratch; new words in the meta-command check
+ *   share      (v4.2) GT1 share code: CRC-32 check value, layout and bit
+ *              order, round trip; truncated, extended, mistyped, re-signed
+ *              (version / count / question set / track) and non-canonical
+ *              codes refused with messages that never repeat the input;
+ *              `share` prints and copies (typed and via Ctrl+K), one sr
+ *              message, help / palette / Tab, not a meta-command in a track;
+ *              `import <code>` and the import> prompt, same side effects as
+ *              JSON import, bad codes change nothing; JSON import still strict
+ *   first frame (v4.2) theme-boot.js puts the stored theme / motion / glow
+ *              on <html> before <body> exists; junk and throwing storage
  *   page       no CSP violations, service worker precaches versioned URLs
- *              and serves the app offline
+ *              (theme-boot.js included) and serves the app offline, with
+ *              theme-boot.js applied before <body> on the offline reload
  *
  * Usage (same as answer_keys.mjs):
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.js node tests/engine_regress.mjs http://127.0.0.1:8771/
@@ -69,6 +80,14 @@ await context.addInitScript(() => {
   document.addEventListener('securitypolicyviolation', (e) => {
     window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI);
   });
+  // v4.2: <html> attributes at the moment <body> first exists (theme-boot.js).
+  window.__firstFrame = null;
+  new MutationObserver((ml, mo) => {
+    if (document.body && !window.__firstFrame) {
+      window.__firstFrame = { theme: document.documentElement.getAttribute('data-theme'), motion: document.documentElement.getAttribute('data-motion') };
+      mo.disconnect();
+    }
+  }).observe(document, { childList: true, subtree: true });
 });
 const page = await context.newPage();
 const pageErrors = [];
@@ -596,7 +615,9 @@ if (!process.env.SKIP_PYTHON) {
        'review x', 'reviews', 'topics foo', 'topics constructor', 'topics sql x', 'achievements 1', 'topics()',
        'sprint x', 'sprints', 'sprint sql x', 'sprint __proto__', 'sprint()', 'daily 1', 'daily()', 'daily board', 'dailies',
        'scratch foo', 'scratch constructor', 'scratch sql x', 'scratchpad', 'debrief()', 'debrief 1', 'debriefs',
-       'skip', 'skip 1', 'SKIP'].forEach((s) => {
+       'skip', 'skip 1', 'SKIP',
+       // v4.2 share: GHOST> only (the in-track palette runs exit + share)
+       'share', 'SHARE', 'share sql', 'import', 'import GT1-AAAA', 'export'].forEach((s) => {
         if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s) + ' was caught as a meta-command');
       });
       // `skip` only while a sprint is running (and still never with an argument).
@@ -1983,6 +2004,366 @@ if (!process.env.SKIP_PYTHON) {
   await ctx4.close();
 }
 
+// ------------------------------------------- share code, first frame (v4.2)
+// Own context, fresh storage, clipboard permission: the GT1 share code
+// (format, checksum, strict decoding of untrusted text), `share` and
+// `import <code>` through the terminal and the palette, JSON import still
+// strict, and theme-boot.js setting <html data-theme / data-motion> before
+// <body> exists.
+{
+  const ctx5 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  try { await ctx5.grantPermissions(['clipboard-read', 'clipboard-write'], { origin }); } catch (_) {}
+  await ctx5.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (e) => {
+      window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI);
+    });
+    try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {}
+  });
+  const p5 = await ctx5.newPage();
+  const p5Errors = [];
+  p5.on('pageerror', (e) => p5Errors.push(e.message));
+  await p5.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await p5.waitForFunction(() => window.__ghost && window.__ghost.app && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+  await p5.evaluate(() => {
+    window.__t = {
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      async idle(app, ms = 15000) {
+        const t0 = Date.now();
+        while (app._busy && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 20));
+      },
+      async screen(app) {
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active;
+        const out = [];
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)); }
+        return out.join('\n').replace(/\s+/g, ' ');
+      },
+      async typeLine(app, text) {
+        if (app.inputBuffer) { app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput(); }
+        app.onData(text + '\r'); await this.sleep(30); await this.idle(app);
+      },
+      /** Count #sr-live writes while fn runs. */
+      async srCount(fn) {
+        const el = document.getElementById('sr-live');
+        const msgs = [];
+        const mo = new MutationObserver(() => { if (el.textContent) msgs.push(el.textContent); });
+        mo.observe(el, { childList: true, characterData: true, subtree: true });
+        try { await fn(); await this.sleep(30); } finally { mo.disconnect(); }
+        return [...new Set(msgs)];
+      },
+      async fresh() {
+        const g = window.__ghost, app = g.app;
+        if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
+        if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
+        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+        g.SprintLog.clear(); g.DailyLog.clear();
+        app.term.clear();
+        return app;
+      },
+    };
+  });
+
+  report('share code: CRC-32 check value, layout, bit order, round trip', await p5.evaluate(() => {
+    const { ShareCode, QUESTIONS, app } = window.__ghost;
+    const fails = [];
+    const crc = ShareCode.crc32(Uint8Array.from('123456789', (c) => c.charCodeAt(0)));
+    if (crc !== 0xCBF43926) fails.push('crc32("123456789") = ' + crc.toString(16) + ', expected cbf43926');
+    const bank = ShareCode.bank();
+    const total = app.state.totalAuthored();
+    if (bank.length !== total) fails.push('bank has ' + bank.length + ' items, page has ' + total);
+    if (new Set(bank.map((q) => q.id)).size !== bank.length) fails.push('bank ids are not unique');
+    const TR = ['python', 'sql', 'javascript', 'rust'];
+    if (bank[0].id !== QUESTIONS[TR[0]].introductory[0].id) fails.push('bit 0 is not the first ' + TR[0] + ' question');
+    const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const bytesOf = (code) => {
+      const s = code.slice(4); const out = []; let acc = 0, bits = 0;
+      for (const ch of s) { acc = ((acc << 6) | B.indexOf(ch)) & 0xFFFFFF; bits += 6; if (bits >= 8) { bits -= 8; out.push((acc >> bits) & 255); } }
+      return out;
+    };
+    const mk = (pick, active) => {
+      const completed = {}; TR.forEach((t) => { completed[t] = {}; });
+      bank.forEach((q, i) => { if (pick(i)) completed[q.track][q.id] = true; });
+      return { completed, activeTrack: active };
+    };
+    const cases = [
+      ['none', mk(() => false, null)], ['all', mk(() => true, 'rust')], ['first', mk((i) => i === 0, 'python')],
+      ['last', mk((i) => i === bank.length - 1, 'sql')], ['odd', mk((i) => i % 2 === 1, 'javascript')],
+      ['random', mk(() => Math.random() < 0.37, 'sql')],
+    ];
+    for (const [name, st] of cases) {
+      const code = ShareCode.encode(st);
+      if (!/^GT1-[A-Za-z0-9_-]+$/.test(code)) { fails.push(name + ': bad code shape ' + code); continue; }
+      if (code.length !== 4 + Math.ceil((6 + Math.ceil(bank.length / 8) + 4) * 4 / 3)) fails.push(name + ': length ' + code.length);
+      const by = bytesOf(code);
+      if (by[0] !== 1) fails.push(name + ': version byte ' + by[0]);
+      if (((by[4] << 8) | by[5]) !== bank.length) fails.push(name + ': count field ' + ((by[4] << 8) | by[5]));
+      const crcStored = ((by[by.length - 4] << 24) | (by[by.length - 3] << 16) | (by[by.length - 2] << 8) | by[by.length - 1]) >>> 0;
+      if (ShareCode.crc32(Uint8Array.from(by.slice(0, -4))) !== crcStored) fails.push(name + ': stored CRC does not cover the header and bitset');
+      if (name === 'first' && by[6] !== 0x80) fails.push('first: bit 0 is not the MSB of byte 6 (' + by[6] + ')');
+      const dec = ShareCode.decode(code);
+      if (dec.activeTrack !== st.activeTrack) fails.push(name + ': active track ' + dec.activeTrack);
+      for (const t of TR) {
+        const a = Object.keys(dec.completed[t]).sort().join(), b = Object.keys(st.completed[t]).sort().join();
+        if (a !== b) fails.push(name + ': ' + t + ' completions differ after the round trip');
+      }
+      if (ShareCode.encode(dec) !== code) fails.push(name + ': re-encode differs');
+      if (ShareCode.decode('  ' + code + '\n').activeTrack !== st.activeTrack) fails.push(name + ': surrounding whitespace not accepted');
+    }
+    return fails;
+  }));
+
+  report('share code: untrusted text is refused with a plain message that never repeats it', await p5.evaluate(() => {
+    const { ShareCode } = window.__ghost;
+    const fails = [];
+    const TR = ['python', 'sql', 'javascript', 'rust'];
+    const completed = {}; TR.forEach((t) => { completed[t] = {}; });
+    ShareCode.bank().forEach((q, i) => { if (i % 3 === 0) completed[q.track][q.id] = true; });
+    const code = ShareCode.encode({ completed, activeTrack: 'sql' });
+    const body = code.slice(4);
+    const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const reject = (label, text, re) => {
+      try { ShareCode.decode(text); fails.push(label + ': accepted'); return; }
+      catch (e) {
+        const m = String(e && e.message);
+        if (re && !re.test(m)) fails.push(label + ': message ' + JSON.stringify(m));
+        if (typeof text === 'string' && text.length > 8 && m.includes(text.trim().slice(4, 16))) fails.push(label + ': message repeats the input');
+        if (/[<>]/.test(m)) fails.push(label + ': message has markup characters');
+      }
+    };
+    // Re-sign helper: forge bytes with a correct CRC to reach the later checks.
+    const bytesOf = (s) => { const out = []; let acc = 0, bits = 0; for (const ch of s) { acc = ((acc << 6) | B.indexOf(ch)) & 0xFFFFFF; bits += 6; if (bits >= 8) { bits -= 8; out.push((acc >> bits) & 255); } } return out; };
+    const toB64 = (by) => { let o = ''; for (let i = 0; i < by.length; i += 3) { const n = (by[i] << 16) | ((by[i + 1] || 0) << 8) | (by[i + 2] || 0); const c = i + 2 < by.length ? 4 : i + 1 < by.length ? 3 : 2; for (let k = 0; k < c; k++) o += B[(n >> (18 - 6 * k)) & 63]; } return o; };
+    const resign = (mut) => {
+      const by = bytesOf(body); mut(by);
+      const crc = ShareCode.crc32(Uint8Array.from(by.slice(0, -4)));
+      const at = by.length - 4; by[at] = crc >>> 24; by[at + 1] = (crc >>> 16) & 255; by[at + 2] = (crc >>> 8) & 255; by[at + 3] = crc & 255;
+      return 'GT1-' + toB64(by);
+    };
+    reject('empty', '', /not a share code/);
+    reject('not text', 42, /must be text/);
+    reject('no prefix', 'hello world', /not a share code/);
+    reject('json', '{"completed":{}}', /not a share code/);
+    reject('version 2', 'GT2-' + body, /version/);
+    reject('version 10', 'GT10-' + body, /version/);
+    reject('bad characters', 'GT1-' + body.slice(0, -1) + '=', /characters/);
+    reject('markup', 'GT1-<img src=x onerror=alert(1)>' + body.slice(0, 10), /characters/);
+    reject('space inside', 'GT1-' + body.slice(0, 20) + ' ' + body.slice(20), /characters/);
+    reject('too long', 'GT1-' + 'A'.repeat(5000), /too long/);
+    reject('truncated', code.slice(0, -1), /wrong length/);
+    reject('half', code.slice(0, 25), /wrong length/);
+    reject('extra', code + 'AAAA', /wrong length/);
+    // Every single-character change is caught (checksum or canonical form).
+    let missed = 0;
+    for (let i = 0; i < body.length; i++) {
+      for (const d of [1, 17, 40]) {
+        const ch = B[(B.indexOf(body[i]) + d) % 64];
+        const t = 'GT1-' + body.slice(0, i) + ch + body.slice(i + 1);
+        try { ShareCode.decode(t); missed++; } catch (_) {}
+      }
+    }
+    if (missed) fails.push(missed + ' single-character changes were accepted');
+    reject('flipped', 'GT1-' + (body[0] === 'A' ? 'B' : 'A') + body.slice(1), /checksum/);
+    const lastIdx = B.indexOf(body[body.length - 1]);
+    reject('non-canonical tail', 'GT1-' + body.slice(0, -1) + B[lastIdx ^ 1], /canonical|checksum/);
+    reject('version byte 2 (re-signed)', resign((by) => { by[0] = 2; }), /version/);
+    reject('count 199 (re-signed)', resign((by) => { by[5] -= 1; }), /holds 199 questions/);
+    reject('other question set (re-signed)', resign((by) => { by[2] ^= 0x5a; }), /different question set/);
+    reject('track 9 (re-signed)', resign((by) => { by[1] = 9; }), /unknown track/);
+    // A well-formed code is accepted (sanity) and prototype names are never keys.
+    try {
+      const d = ShareCode.decode(code);
+      if (Object.keys(d.completed).sort().join() !== TR.slice().sort().join()) fails.push('decoded tracks ' + Object.keys(d.completed));
+    } catch (e) { fails.push('valid code rejected: ' + e.message); }
+    return fails;
+  }));
+
+  report('share: command prints the code, copies it, one sr message; help, palette, Tab; GHOST> only', await p5.evaluate(async () => {
+    const { app, GhostPanels } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    app.state.markComplete('sql', 'sql_intro_01');
+    app.state.markComplete('rust', 'rs_intro_01');
+    app.state.setActiveTrack('sql');
+    try { await navigator.clipboard.writeText('before'); } catch (_) {}
+    const msgs = await t.srCount(() => t.typeLine(app, 'share'));
+    const scr = await t.screen(app);
+    const code = app.state.exportCode();
+    if (!scr.includes(code)) fails.push('code not printed');
+    if (!/2 of 200 cleared · SQL 1 · PY 0 · JS 0 · RS 1/.test(scr)) fails.push('summary line missing: ' + scr.slice(-400));
+    if (!/checksum against typos; it is not proof of progress/.test(scr)) fails.push('checksum note missing');
+    let clip = null; try { clip = await navigator.clipboard.readText(); } catch (e) { clip = 'ERR ' + e.message; }
+    if (clip !== code) fails.push('clipboard holds ' + JSON.stringify(clip).slice(0, 80));
+    else if (!/Copied to the clipboard\./.test(scr)) fails.push('no "Copied" line');
+    if (msgs.length !== 1 || !/copied/i.test(msgs[0] || '')) fails.push('sr messages: ' + JSON.stringify(msgs));
+    app.term.clear();
+    await t.typeLine(app, 'share x');
+    if (!/Usage: share/.test(await t.screen(app))) fails.push('`share x` printed no usage line');
+    app.term.clear();
+    await t.typeLine(app, 'help');
+    const help = await t.screen(app);
+    if (!/share .*Print a short progress code/.test(help)) fails.push('help lacks share');
+    if (!/import <code\|json>/.test(help)) fails.push('help lacks import <code|json>');
+    const idle = GhostPanels.paletteItems();
+    if (!idle.some((i) => i.line === 'share')) fails.push('IDLE palette lacks share');
+    app.inputBuffer = 'sh'; app.cursorPos = 2; app.handleTab();
+    if (app.inputBuffer.trim() !== 'share') fails.push('Tab did not complete share: ' + JSON.stringify(app.inputBuffer));
+    app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput();
+    // In a track: not a meta-command (it would reach the grader), reached
+    // from the palette as exit + share.
+    app.state.setActiveTrack('sql');
+    for (const s of ['share', 'SHARE', 'share sql', 'import ' + code, code]) {
+      if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s.slice(0, 30)) + ' was caught as a meta-command in a track');
+    }
+    await app._runBusy('', (seq) => app.cmdStart('sql', seq)); await t.idle(app);
+    const tr = GhostPanels.paletteItems().find((i) => i.line === 'share');
+    if (!tr || JSON.stringify(tr.seq) !== JSON.stringify(['exit', 'share'])) fails.push('in-track palette share is not exit + share: ' + JSON.stringify(tr));
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  // Palette pick with the keyboard: a real user action reaches the clipboard.
+  {
+    const fails = [];
+    await p5.evaluate(async () => { await window.__t.fresh(); window.__ghost.app.state.markComplete('python', window.__ghost.QUESTIONS.python.introductory[0].id); try { await navigator.clipboard.writeText('before'); } catch (_) {} });
+    await p5.click('#terminal');
+    await p5.keyboard.press('Control+k');
+    await p5.waitForFunction(() => { const m = document.querySelector('.palette-modal'); return m && !m.hidden; }, { timeout: 5000 }).catch(() => fails.push('palette did not open'));
+    await p5.keyboard.type('share');
+    await p5.keyboard.press('Enter');
+    await p5.waitForFunction(() => !window.__ghost.app._busy && /Copied to the clipboard|Clipboard not available/.test(document.querySelector('.xterm-rows') ? document.querySelector('.xterm-rows').textContent : ''), { timeout: 8000 }).catch(() => {});
+    const got = await p5.evaluate(async () => {
+      let clip = null; try { clip = await navigator.clipboard.readText(); } catch (e) { clip = 'ERR ' + e.message; }
+      return { clip, code: window.__ghost.app.state.exportCode() };
+    });
+    if (got.clip !== got.code) fails.push('palette share: clipboard holds ' + JSON.stringify(got.clip).slice(0, 80));
+    report('share: Ctrl+K, type share, Enter copies the code', fails);
+  }
+
+  report('import: a share code via `import <code>` and the import> prompt; side effects as JSON import', await p5.evaluate(async () => {
+    const g = window.__ghost, { app, ShareCode, LearnLog, Achievements, PromoLog, SprintLog, QUESTIONS } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    // A source progress: SQL introductory cleared (Track tier), one JS item.
+    QUESTIONS.sql.introductory.forEach((q) => app.state.markComplete('sql', q.id));
+    app.state.markComplete('javascript', QUESTIONS.javascript.introductory[3].id);
+    app.state.setActiveTrack('javascript');
+    const code = app.state.exportCode();
+    const want = JSON.stringify(app.state.state.completed);
+    // Wipe, add device data, then import the code by argument.
+    await t.fresh();
+    app.state.recordAttempt(true); app.state.recordAttempt(false);
+    const stats = JSON.stringify(app.state.state.stats);
+    app.state.logActivity('correct', 'old');
+    SprintLog.add('sql', { ms: 30000, ok: 5, miss: 0, at: Date.now() });
+    const sprintBefore = JSON.stringify(SprintLog.read());
+    const msgs = await t.srCount(() => t.typeLine(app, 'import ' + code));
+    if (JSON.stringify(app.state.state.completed) !== want) fails.push('completions differ after import <code>');
+    if (app.state.getActiveTrack() !== 'javascript') fails.push('active track ' + app.state.getActiveTrack());
+    if (app.state.state.activity.length !== 0) fails.push('activity not emptied: ' + app.state.state.activity.length);
+    if (JSON.stringify(app.state.state.stats) !== stats) fails.push('session stats changed: ' + JSON.stringify(app.state.state.stats));
+    if (JSON.stringify(SprintLog.read()) !== sprintBefore) fails.push('sprint board changed on import');
+    if (msgs.length !== 1 || !/share code: 11 of 200 cleared/.test(msgs[0] || '')) fails.push('sr messages: ' + JSON.stringify(msgs));
+    let saved = null; try { saved = JSON.parse(localStorage.getItem('ghostTerminal.state')); } catch (_) {}
+    if (!saved || saved.version !== 4 || JSON.stringify(saved.completed) !== want) fails.push('saved state not the imported one');
+    if (!Achievements.has('first_clear')) fails.push('achievements not reconciled from the imported progress');
+    if (PromoLog.get('sql', 'introductory')) fails.push('promotion ledger kept after import');
+    const scr = await t.screen(app);
+    if (!/Progress imported from a share code: 11 of 200 cleared/.test(scr)) fails.push('import line missing');
+    // The import> prompt takes a code too (case preserved).
+    await t.fresh();
+    await t.typeLine(app, 'import');
+    if (app.mode !== 'IMPORT') fails.push('`import` did not open the prompt');
+    await t.typeLine(app, code);
+    if (app.mode !== 'IDLE') fails.push('mode after the import prompt: ' + app.mode);
+    if (JSON.stringify(app.state.state.completed) !== want) fails.push('completions differ after the import> prompt');
+    // A bad code changes nothing (state and storage).
+    const beforeState = JSON.stringify(app.state.state), beforeLs = localStorage.getItem('ghostTerminal.state');
+    for (const bad of [code.slice(0, -2), 'GT1-' + code.slice(5) + 'A', 'GT9-AAAA', 'GT1-' + '<b>x</b>']) {
+      app.term.clear();
+      const m2 = await t.srCount(() => t.typeLine(app, 'import ' + bad));
+      if (JSON.stringify(app.state.state) !== beforeState || localStorage.getItem('ghostTerminal.state') !== beforeLs) fails.push('a bad code changed progress');
+      if (m2.length !== 1 || !/^Import failed: share code .*Progress was not changed\.$/.test(m2[0] || '')) fails.push('bad code sr: ' + JSON.stringify(m2));
+      if (!/Import failed: share code/.test(await t.screen(app))) fails.push('bad code: no failure line');
+    }
+    // JSON import still works and is still strict.
+    await t.fresh();
+    const json = JSON.stringify({ version: 4, activeTrack: 'sql', completed: { sql: { sql_intro_01: true } }, activity: [], stats: { attempts: 3, correct: 2, streak: 1 } });
+    await t.typeLine(app, 'import ' + json);
+    if (!app.state.isComplete('sql', 'sql_intro_01') || app.state.state.stats.attempts !== 3) fails.push('JSON import did not apply');
+    const keep = JSON.stringify(app.state.state);
+    for (const bad of ['{"completed":[],"activity":[]}', '{"completed":{}}', '[1,2]', '{bad json', 'null']) {
+      await t.typeLine(app, 'import ' + bad);
+      if (JSON.stringify(app.state.state) !== keep) fails.push('bad JSON changed progress: ' + bad);
+    }
+    if (!/Import failed: progress JSON/.test(await t.screen(app))) fails.push('bad JSON: no failure line');
+    return fails;
+  }));
+
+  report('share page: no CSP violations, no page errors', await p5.evaluate(() => window.__cspViolations.slice()).then((v) => {
+    const fails = v.map((x) => 'CSP: ' + x);
+    p5Errors.forEach((e) => fails.push('pageerror: ' + e));
+    return fails;
+  }));
+  await ctx5.close();
+
+  // theme-boot.js: the stored theme and motion are on <html> before <body>
+  // exists (the inline page script only runs at the end of <body>).
+  const firstFrame = async (init) => {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await c.addInitScript(init);
+    await c.addInitScript(() => {
+      window.__first = null;
+      new MutationObserver((ml, mo) => {
+        if (document.body && !window.__first) {
+          const r = document.documentElement;
+          window.__first = { theme: r.getAttribute('data-theme'), motion: r.getAttribute('data-motion'), glow: r.style.getPropertyValue('--glow-user') };
+          mo.disconnect();
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    const pg = await c.newPage();
+    const errs = [];
+    pg.on('pageerror', (e) => errs.push(e.message));
+    const urls = [];
+    pg.on('request', (r) => urls.push(r.url()));
+    await pg.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await pg.waitForFunction(() => window.__ghost && window.__ghost.app, { timeout: 30000 }).catch(() => {});
+    const res = await pg.evaluate(() => ({
+      first: window.__first,
+      end: { theme: document.documentElement.getAttribute('data-theme'), motion: document.documentElement.getAttribute('data-motion') },
+      csp: (window.__cspViolations || []).slice(),
+      tb: document.querySelector('script[src^="theme-boot.js"]') ? document.querySelector('script[src^="theme-boot.js"]').getAttribute('src') : null,
+      head: !!document.head.querySelector('script[src^="theme-boot.js"]'),
+    }));
+    await c.close();
+    return { ...res, errs, urls };
+  };
+  {
+    const fails = [];
+    const a = await firstFrame(() => { try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.theme', 'paper'); localStorage.setItem('ghost.motion', 'off'); localStorage.setItem('ghost.glow', '40'); } catch (_) {} });
+    if (!a.first || a.first.theme !== 'paper' || a.first.motion !== 'off') fails.push('paper/off not set before <body>: ' + JSON.stringify(a.first));
+    if (a.first && a.first.glow.trim() !== '0.4') fails.push('glow before <body>: ' + JSON.stringify(a.first.glow));
+    if (a.end.theme !== 'paper' || a.end.motion !== 'off') fails.push('final attributes ' + JSON.stringify(a.end));
+    if (!a.head || !/^theme-boot\.js\?v=[0-9a-f]{12}$/.test(a.tb || '')) fails.push('theme-boot.js tag: ' + a.tb + ' in head: ' + a.head);
+    if (!a.urls.some((u) => /\/theme-boot\.js\?v=[0-9a-f]{12}$/.test(u))) fails.push('theme-boot.js?v= was not requested');
+    const b = await firstFrame(() => { try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.theme', '<x>'); localStorage.setItem('ghost.motion', 'reduced'); } catch (_) {} });
+    if (!b.first || b.first.theme !== 'ghost' || b.first.motion !== 'reduced') fails.push('junk theme / reduced motion before <body>: ' + JSON.stringify(b.first));
+    // Storage that throws: defaults, no page errors.
+    const c = await firstFrame(() => {
+      try { sessionStorage.setItem('ghost.booted', '1'); } catch (_) {}
+      Storage.prototype.getItem = function () { throw new Error('storage disabled'); };
+      Storage.prototype.setItem = function () { throw new Error('storage disabled'); };
+    });
+    if (!c.first || c.first.theme !== 'ghost' || !['full', 'reduced'].includes(c.first.motion)) fails.push('throwing storage: ' + JSON.stringify(c.first));
+    c.errs.forEach((e) => fails.push('throwing storage pageerror: ' + e));
+    [a, b].forEach((r) => { r.errs.forEach((e) => fails.push('pageerror: ' + e)); r.csp.forEach((x) => fails.push('CSP: ' + x)); });
+    report('theme-boot: stored theme / motion / glow on <html> before <body>; junk and throwing storage fall back', fails);
+  }
+}
+
 // -------------------------------------------------------------- page level
 report('page: no CSP violations, no page errors', await page.evaluate(() => window.__cspViolations.slice()).then((v) => {
   const fails = v.map((x) => 'CSP: ' + x);
@@ -2005,7 +2386,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
   if (info.error) fails.push(info.error);
   else {
     if (!/bundle=/.test(info.script || '')) fails.push('sw registered without asset versions: ' + info.script);
-    for (const f of ['content-bundle.js?v=', 'pyodide-worker.js?v=', 'sql-worker.js?v=']) {
+    if (!/themeboot=[0-9a-f]{12}/.test(info.script || '')) fails.push('sw registered without the theme-boot.js version: ' + info.script);
+    for (const f of ['content-bundle.js?v=', 'pyodide-worker.js?v=', 'sql-worker.js?v=', 'theme-boot.js?v=']) {
       if (!info.keys.some((k) => k.startsWith(f))) fails.push('not precached: ' + f);
     }
     if (info.keys.some((k) => k === 'content-bundle.js')) fails.push('unversioned content-bundle.js still cached');
@@ -2022,9 +2404,10 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       while (!window.CONTENT_BUNDLE && Date.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
       const q = QUESTIONS.sql.introductory[0];
       const r = app.sql.ready ? await app.sql.evaluate(q.expected_query, q) : { ok: false, detail: app.sql.failReason };
-      return { bundle: !!window.CONTENT_BUNDLE, sql: r.ok, detail: r.detail };
+      return { bundle: !!window.CONTENT_BUNDLE, sql: r.ok, detail: r.detail, first: window.__firstFrame };
     });
     if (!off.bundle) fails.push('offline: content bundle did not load');
+    if (!off.first || !off.first.theme || !off.first.motion) fails.push('offline: theme-boot.js did not set <html> before <body>: ' + JSON.stringify(off.first));
     if (!off.sql) fails.push('offline: SQL failed: ' + off.detail);
   } catch (e) {
     fails.push('offline reload failed: ' + e.message);

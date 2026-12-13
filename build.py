@@ -116,8 +116,15 @@ PY_WORKER = "pyodide-worker.js"
 ASSET_V_RE = re.compile(r"/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/", re.S)
 PYODIDE_VERSION_RE = re.compile(r"const PYODIDE_VERSION\s*=\s*'([0-9][0-9A-Za-z.\-]*)'")
 INLINE_SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.S)
-# Files referenced as `<name>?v=<hash>` by the page and sw.js.
-VERSIONED_WORKERS = {"pyworker": "pyodide-worker.js", "sqlworker": "sql-worker.js"}
+# Files referenced as `<name>?v=<hash>` by the page and sw.js. The keys go
+# into ASSET_V and into the service worker's registration query.
+VERSIONED_WORKERS = {"pyworker": "pyodide-worker.js", "sqlworker": "sql-worker.js",
+                     "themeboot": "theme-boot.js"}
+# v4.2: theme-boot.js is a blocking <script src> in <head> that sets
+# <html data-theme / data-motion> before the first paint. The page cannot
+# read ASSET_V that early, so its ?v= is a build token in the tag itself.
+THEME_BOOT_TOKEN = "{{THEME_BOOT_V}}"
+THEME_BOOT_TAG = f'<script src="theme-boot.js?v={THEME_BOOT_TOKEN}"></script>'
 
 # Hard limit on code-block lines — soft-warned by --check.
 CODE_BLOCK_SOFT_LIMIT = 15
@@ -1179,6 +1186,35 @@ def check_template_tokens(template_text: str, *, errors: list[str]) -> None:
             errors.append("template: script-src must not use 'unsafe-inline' (inline scripts are hashed)")
     if re.search(r"<[a-zA-Z][^>]*\son[a-z]+\s*=", template_text):
         errors.append("template: inline event handler attribute (onclick= etc.) is blocked by the CSP")
+    check_script_tags(template_text, errors=errors)
+
+
+def check_script_tags(template_text: str, *, errors: list[str]) -> None:
+    """One inline <script> (hashed into the CSP); every other <script> is a
+    same-origin `src` file; theme-boot.js sits in <head> before the styles."""
+    inline = INLINE_SCRIPT_RE.findall(template_text)
+    if len(inline) != 1:
+        errors.append(f"template: expected exactly one inline <script>, found {len(inline)}")
+    outside = INLINE_SCRIPT_RE.sub("<script></script>", template_text)
+    for m in re.finditer(r"<script\b([^>]*)>", outside):
+        attrs = m.group(1).strip()
+        if not attrs:
+            continue
+        src = re.fullmatch(r'src="([^"]+)"', attrs)
+        if not src or re.match(r"[a-z][a-z0-9+.-]*:|//", src.group(1), re.I):
+            errors.append(f"template: <script {attrs[:60]}> must be a plain same-origin src file")
+    if template_text.count(THEME_BOOT_TAG) != 1:
+        errors.append(f"template: expected exactly one {THEME_BOOT_TAG}")
+    else:
+        at = template_text.index(THEME_BOOT_TAG)
+        head_end = template_text.find("</head>")
+        first_style = min((i for i in (template_text.find('<link rel="stylesheet"'), template_text.find("<style"))
+                           if i >= 0), default=-1)
+        csp_at = template_text.find('http-equiv="Content-Security-Policy"')
+        if not (0 <= csp_at < at and (first_style < 0 or at < first_style) and at < head_end):
+            errors.append("template: theme-boot.js must load in <head>, after the CSP and before the styles")
+    if THEME_BOOT_TOKEN in template_text.replace(THEME_BOOT_TAG, ""):
+        errors.append(f"template: {THEME_BOOT_TOKEN} used outside the theme-boot.js tag")
 
 
 def indent_block(text: str, prefix: str) -> str:
@@ -1256,6 +1292,7 @@ def stamp_output(template_text: str, *, asset_versions: dict[str, str]) -> str:
     if not m:
         raise SystemExit("FATAL: PYODIDE_VERSION not found in template")
     output = output.replace(PYODIDE_VERSION_TOKEN, m.group(1))
+    output = output.replace(THEME_BOOT_TOKEN, asset_versions["themeboot"])
     # Hash the inline scripts LAST: their text must be final. Browsers hash
     # the script text after the HTML parser normalizes CRLF to LF, and the
     # output is written with LF, so hash the LF form.
@@ -1293,6 +1330,9 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     worker_src = (repo_root / JS_WORKER_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
     worker_src = paste_grade_helpers(worker_src, helpers, label=JS_WORKER_SRC.as_posix(), errors=errors)
     check_js_worker(worker_src, errors=errors)
+    for name in VERSIONED_WORKERS.values():
+        if not (repo_root / name).is_file():
+            errors.append(f"{name}: missing (the page and sw.js load it as {name}?v=<hash>)")
     py_worker_path = repo_root / PY_WORKER
     py_worker_old = py_worker_path.read_text(encoding="utf-8").replace("\r\n", "\n")
     py_worker_new = refresh_py_worker_helpers(py_worker_old, helpers, errors=errors)
