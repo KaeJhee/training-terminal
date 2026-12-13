@@ -56,9 +56,22 @@ jobs:
             node tests/answer_keys.mjs http://127.0.0.1:8765/
 
       - name: Engine regression checks (terminal, JS sandbox, SQL/Python workers, CSP, service worker)
+        shell: bash
         run: |
+          set +e
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
-            node tests/engine_regress.mjs http://127.0.0.1:8765/
+            node tests/engine_regress.mjs http://127.0.0.1:8765/ 2>&1 | tee /tmp/engine_regress.out
+          status=${PIPESTATUS[0]}
+          # Failed checks become annotations, which are readable without
+          # signing in (job logs are not).
+          if [ "$status" -ne 0 ]; then
+            if grep -q '^FAIL' /tmp/engine_regress.out; then
+              grep -A6 '^FAIL' /tmp/engine_regress.out | head -60 | sed 's/^/::error title=engine_regress::/'
+            else
+              tail -25 /tmp/engine_regress.out | sed 's/^/::error title=engine_regress::/'
+            fi
+          fi
+          exit $status
 
       # Every code block in src/content is graded against its track's
       # questions (sql.js, the JS worker source, CPython, RustEngine).
