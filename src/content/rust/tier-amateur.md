@@ -43,6 +43,14 @@
 
       <<amber>>let<</amber>> <<amber>>Some<</amber>>(v) = found <<amber>>else<</amber>> { <<amber>>return<</amber>>; };
 
+  A <<bold>>let chain<</bold>> (Rust 1.88, edition 2024) joins <<amber>>let<</amber>> patterns and plain
+  conditions with <<amber>>&&<</amber>> in one <<amber>>if<</amber>>. The body runs only when every part
+  holds, and a name bound on the left is usable on the right. Edition 2021
+  rejects it ("let chains are only allowed in Rust 2024 or later"); there you
+  nest an <<amber>>if<</amber>> inside the <<amber>>if let<</amber>>.
+
+      <<amber>>if let<</amber>> <<amber>>Some<</amber>>(v) = found && v > <<blue>>5<</blue>> { <<purple>>println!<</purple>>(<<green>>"big: {}"<</green>>, v); }
+
 # RESULT: MAYBE A FAILURE
 
   <<teal>>Result<T, E><</teal>> is <<amber>>Ok(v)<</amber>> for success or <<amber>>Err(e)<</amber>> for failure.
@@ -97,6 +105,21 @@
   different work. Reach for match when the cases diverge.<</dim>>
 
 # EXAMPLE 4
+
+  A let chain checks that a value is present and that it passes a test,
+  with one else branch for both failures.
+
+      <<amber>>let<</amber>> ticket: <<teal>>Option<u32><</teal>> = <<amber>>Some<</amber>>(<<blue>>17<</blue>>);
+      <<amber>>if let<</amber>> <<amber>>Some<</amber>>(id) = ticket && id % <<blue>>2<</blue>> == <<blue>>1<</blue>> {
+          <<purple>>println!<</purple>>(<<green>>"odd ticket {}"<</green>>, id);
+      } <<amber>>else<</amber>> {
+          <<purple>>println!<</purple>>(<<green>>"no ticket, or an even one"<</green>>);
+      }
+
+  <<dim>>Without the chain you would nest an if inside the if let and write the
+  else branch twice. Needs Rust 1.88 or later and edition 2024.<</dim>>
+
+# EXAMPLE 5
 
   A preview of Intermediate tier: borrow a Vec by reference so a function
   can read it without taking ownership.

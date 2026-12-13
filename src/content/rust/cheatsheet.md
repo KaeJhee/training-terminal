@@ -101,6 +101,7 @@
       <<amber>>let<</amber>> v = s.<<purple>>parse<</purple>>()?;            <<dim>>returns Err early<</dim>>
       x.<<purple>>unwrap_or<</purple>>(<<blue>>0.0<</blue>>)                <<dim>>value, or a default<</dim>>
       <<amber>>let<</amber>> <<amber>>Some<</amber>>(v) = x <<amber>>else<</amber>> { <<amber>>return<</amber>>; };  <<dim>>let-else: bind, or leave the scope<</dim>>
+      <<amber>>if let<</amber>> <<amber>>Some<</amber>>(v) = x && v > <<blue>>0.0<</blue>> { <<dim>>..<</dim>> }  <<dim>>let chain: 1.88+, edition 2024<</dim>>
 
 # TRAITS AND GENERICS
 
@@ -109,6 +110,12 @@
 
       <<amber>>trait<</amber>> <<teal>>Activation<</teal>> { <<amber>>fn<</amber>> <<teal>>apply<</teal>>(&self, x: <<teal>>f64<</teal>>) -> <<teal>>f64<</teal>>; }
       <<amber>>impl<</amber>> <<teal>>Activation<</teal>> <<amber>>for<</amber>> <<teal>>Relu<</teal>> { <<dim>>...<</dim>> }
+
+  <<amber>>impl<</amber>> <<teal>>Trait<</teal>> stands for "some type implementing Trait". Stable allows it
+  as an argument type, a return type, and (1.75+) a trait method's return
+  type; not as a <<amber>>let<</amber>> or associated type.
+
+      <<amber>>fn<</amber>> <<teal>>evens<</teal>>(n: <<teal>>u32<</teal>>) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = u32><</teal>> { (<<blue>>0<</blue>>..n).<<purple>>filter<</purple>>(|k| k % <<blue>>2<</blue>> == <<blue>>0<</blue>>) }
 
 # LIFETIMES
 
@@ -139,6 +146,32 @@
 
       <<amber>>let<</amber>> w = load_checkpoint().<<purple>>await<</purple>>;
       <<amber>>unsafe<</amber>> { *p }                <<dim>>deref a raw pointer<</dim>>
+
+# EDITION 2024
+
+  <<dim>>Rust 1.85 shipped edition 2024 (edition = "2024" in Cargo.toml). What
+  changes for code you write:<</dim>>
+
+  <<bold>>Let chains<</bold>> (1.88+): <<amber>>if let<</amber>> patterns and conditions joined with <<amber>>&&<</amber>>.
+
+  <<bold>>if let temporaries<</bold>> drop before the <<amber>>else<</amber>> branch, and a block's final
+  expression drops its temporaries before the block's locals. A <<teal>>RefCell<</teal>>
+  guard or lock in the condition is released earlier than in 2021.
+
+  <<bold>>Returned impl Trait<</bold>> captures every generic parameter in scope, lifetimes
+  included; the old <<amber>>+ '_<</amber>> is not needed. Narrow it with <<amber>>+ use<'a><</amber>>, or
+  <<amber>>+ use<><</amber>> for nothing (1.82+), so the caller's borrow ends at the call:
+
+      <<amber>>fn<</amber>> <<teal>>ids<</teal>>(xs: &[<<teal>>u16<</teal>>]) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = usize><</teal>> + <<amber>>use<><</amber>> { <<blue>>0<</blue>>..xs.<<purple>>len<</purple>>() }
+
+
+  <<bold>>Never type fallback<</bold>> is <<amber>>!<</amber>>, not <<amber>>()<</amber>>. If <<amber>>f()?;<</amber>> stops compiling,
+  name the type: <<amber>>f::<()>()?;<</amber>>
+
+  <<bold>>Unsafe is spelled out<</bold>>: <<amber>>#[unsafe(no_mangle)]<</amber>>, <<amber>>unsafe extern "C" { .. }<</amber>>.
+
+  <<bold>>gen<</bold>> is a reserved keyword; write <<amber>>r#gen<</amber>> to use it as a name. gen
+  blocks themselves are not stable.
 
 # TAG REFERENCE
 

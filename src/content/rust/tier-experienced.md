@@ -33,6 +33,33 @@
 
       <<amber>>fn<</amber>> <<teal>>show<</teal>><<amber>><T><</amber>>(x: <<teal>>T<</teal>>) -> <<teal>>String<</teal>> <<amber>>where<</amber>> <<teal>>T<</teal>>: std::fmt::<<teal>>Debug<</teal>> { <<purple>>format!<</purple>>(<<green>>"{:?}"<</green>>, x) }
 
+# IMPL TRAIT
+
+  <<amber>>impl<</amber>> <<teal>>Trait<</teal>> means "some type that implements Trait" without naming
+  it. Stable Rust allows it in three places: a function argument (shorthand
+  for a generic parameter), a function's return type, and, since Rust 1.75,
+  the return type of a trait method. The return form matters most for
+  iterator chains and closures, whose real types are long or unnameable.
+
+      <<amber>>fn<</amber>> <<teal>>tag<</teal>>(x: <<amber>>impl<</amber>> std::fmt::<<teal>>Display<</teal>>) -> <<teal>>String<</teal>> { <<purple>>format!<</purple>>(<<green>>"#{x}"<</green>>) }
+      <<amber>>fn<</amber>> <<teal>>squares<</teal>>(n: <<teal>>u32<</teal>>) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = u32><</teal>> { (<<blue>>1<</blue>>..=n).<<purple>>map<</purple>>(|k| k * k) }
+      <<amber>>trait<</amber>> <<teal>>Source<</teal>> { <<amber>>fn<</amber>> <<teal>>items<</teal>>(&self) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = u8><</teal>>; }
+
+  It is <<red>>not<</red>> allowed as a <<amber>>let<</amber>> type or an associated type on stable;
+  the compiler says so (E0562, E0658).
+
+  <<bold>>What a returned impl Trait captures.<</bold>> In edition 2024 the hidden
+  type may use every lifetime and type parameter in scope, so a borrowing
+  iterator needs no extra bound. Edition 2021 rejected this (E0700) until
+  you added <<amber>>+ '_<</amber>>.
+
+      <<amber>>fn<</amber>> <<teal>>big<</teal>>(xs: &[<<teal>>i32<</teal>>]) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = i32><</teal>> { xs.<<purple>>iter<</purple>>().<<purple>>copied<</purple>>().<<purple>>filter<</purple>>(|&x| x > <<blue>>10<</blue>>) }
+
+  The cost: the caller's borrow now lasts as long as the returned value,
+  even when the value does not use it. A <<amber>>+ use<..><</amber>> bound (Rust 1.82)
+  lists exactly what is captured, and <<amber>>use<><</amber>> captures nothing.
+  Example 4 shows why you would want that.
+
 # LIFETIMES
 
   When a struct stores a reference, Rust needs to know the reference will
@@ -51,6 +78,15 @@
   not crash<</red>> (that is .unwrap()).
 
       <<amber>>let<</amber>> n: <<teal>>i32<</teal>> = text.<<purple>>parse<</purple>>()?;
+
+  When nothing fixes a generic's type, for example a result that is thrown
+  away, Rust falls back to a default. Edition 2024 made that fallback the
+  never type <<amber>>!<</amber>> instead of <<amber>>()<</amber>>, so a <<amber>>T: Default<</amber>> bound fails with
+  "the trait bound `!: Default` is not satisfied" (current compilers report
+  it in edition 2021 too). Name the type and it compiles everywhere:
+
+      <<amber>>fn<</amber>> <<teal>>make<</teal>><<amber>><T: Default><</amber>>() -> <<teal>>Result<T, String><</teal>> { <<amber>>Ok<</amber>>(<<teal>>T<</teal>>::<<purple>>default<</purple>>()) }
+      make::<()>()?;                  <<dim>>not make()?;<</dim>>
 
   NEXT TIER: heap and shared ownership — <<teal>>Box<</teal>>, <<teal>>Rc<</teal>>, <<teal>>Arc<</teal>> — plus
   <<amber>>async<</amber>>/<<amber>>.await<</amber>> and <<amber>>unsafe<</amber>>. The capstone composes these into a
@@ -101,6 +137,23 @@
   compiler rejects any use of Window after samples is gone.<</dim>>
 
 # EXAMPLE 4
+
+  Return an iterator that borrows nothing. <<amber>>use<><</amber>> tells the compiler the
+  result does not capture <<amber>>xs<</amber>>, so the caller may change the vector while
+  the iterator is alive.
+
+      <<amber>>fn<</amber>> <<teal>>slots<</teal>>(xs: &[<<teal>>u8<</teal>>]) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = usize><</teal>> + <<amber>>use<><</amber>> {
+          <<blue>>0<</blue>>..xs.<<purple>>len<</purple>>()
+      }
+      <<amber>>let<</amber>> <<amber>>mut<</amber>> queue: <<teal>>Vec<u8><</teal>> = <<purple>>vec!<</purple>>[<<blue>>3<</blue>>, <<blue>>1<</blue>>];
+      <<amber>>let<</amber>> open = slots(&queue);
+      queue.<<purple>>push<</purple>>(<<blue>>9<</blue>>);                    <<dim>>allowed: open holds no borrow<</dim>>
+      <<amber>>let<</amber>> n = open.<<purple>>count<</purple>>();             <<dim>>2<</dim>>
+
+  <<dim>>Drop the + use<> and edition 2024 assumes the iterator borrows queue,
+  so the push fails with E0502. Needs Rust 1.82 or later.<</dim>>
+
+# EXAMPLE 5
 
   A preview of Master tier: <<teal>>Box<</teal>> puts a value on the heap, and a
   <<teal>>Box<dyn Score><</teal>> holds any scorer behind its trait interface.

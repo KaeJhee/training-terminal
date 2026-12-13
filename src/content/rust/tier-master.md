@@ -37,6 +37,30 @@
   copy. Reach for <<teal>>Arc<</teal>> only when the data crosses threads; it costs a
   little more.
 
+# TEMPORARIES IN EDITION 2024
+
+  <<teal>>RefCell<T><</teal>>, often paired with <<teal>>Rc<</teal>>, moves the borrow rules to run
+  time: <<purple>>.borrow()<</purple>> and <<purple>>.borrow_mut()<</purple>> hand out guards, and a
+  conflicting borrow panics instead of failing to compile. That makes it
+  visible when a temporary guard is dropped.
+
+  Edition 2024 drops a temporary made in an <<amber>>if let<</amber>> condition before
+  the <<amber>>else<</amber>> branch runs. In edition 2021 the guard below lived to the end
+  of the whole <<amber>>if let<</amber>>, so the <<purple>>borrow_mut<</purple>> panicked with "RefCell
+  already borrowed".
+
+      <<amber>>let<</amber>> log: <<teal>>RefCell<Vec<i32>><</teal>> = <<teal>>RefCell<</teal>>::new(<<teal>>Vec<</teal>>::new());
+      <<amber>>if let<</amber>> <<amber>>Some<</amber>>(n) = log.<<purple>>borrow<</purple>>().<<purple>>first<</purple>>() {
+          <<purple>>println!<</purple>>(<<green>>"first: {n}"<</green>>);
+      } <<amber>>else<</amber>> {
+          log.<<purple>>borrow_mut<</purple>>().<<purple>>push<</purple>>(<<blue>>1<</blue>>);      <<dim>>2024: runs. 2021: panics<</dim>>
+      }
+
+  A block's final expression changed the same way: its temporaries now drop
+  before the block's local variables, so a function may end with
+  <<amber>>name.borrow().len()<</amber>> where <<amber>>name<</amber>> is a local <<teal>>RefCell<</teal>>. Edition 2021
+  rejected that with E0597.
+
 # UNSAFE AND FFI
 
   Most Rust is checked at compile time. An <<amber>>unsafe<</amber>> block is where you tell
