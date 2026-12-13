@@ -5891,8 +5891,9 @@
      Nothing here grades: TerminalApp writes the ledger beside PromoLog
      after the engine has returned its verdict.
      ============================================================ */
-  // A missed item comes back after this many graded submits (any
-  // question), or on the next calendar day, whichever comes first.
+  // A missed item comes back once this many OTHER questions have been
+  // graded (distinct qids; repeated submits on one question count once),
+  // or on the next calendar day, whichever comes first.
   const LEARN_REVIEW_GAP = 6;
   // Mastery weight of one item, per state (topics radar and `topics`).
   // unrecorded: cleared before this device kept a ledger (or imported).
@@ -5927,14 +5928,16 @@
 
   /** Per-question learning ledger (ghost.learn.v1):
    *  { v:1, n, items: { qid: { a, w, f, c, s, h, r, rv, ra, rw } } }
-   *    n    graded submits on this device (the review clock)
+   *    n    graded submits on this device
    *    a/w  graded / wrong submits before the item was cleared
    *    f    1 = cleared on its first graded submit with no hint seen,
    *         0 = not; absent = never graded
    *    c    1 = cleared, recorded here       s  last seen or graded (ms)
    *    h    highest hint level seen before it was cleared (0-3)
-   *    r    { n0, d0, m, h } while queued for review: clock and local day
-   *         it was (re)queued, misses and hint level in this round
+   *    r    { q, d0, m, h } while queued for review: q = distinct other
+   *         qids graded since it was (re)queued (at most LEARN_REVIEW_GAP),
+   *         d0 = local day it was (re)queued, m / h = misses and hint
+   *         level in this review round
    *    rv/ra/rw  reviews passed / review submits / review misses (kept
    *         apart from a / w / f, which describe the first clear)
    *  Only known qids survive a read (that is the size cap, 200 entries);
@@ -5959,7 +5962,8 @@
         if (e.c === 1) it.c = 1;
         const r = e.r;
         if (this._plain(r) && typeof r.d0 === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.d0)) {
-          it.r = { n0: this._int(r.n0, 1e9), d0: r.d0, m: this._int(r.m, 999), h: this._int(r.h, 3) };
+          const q = Array.isArray(r.q) ? Array.from(new Set(r.q.filter((x) => x !== qid && qIndex(x)))).slice(0, LEARN_REVIEW_GAP) : [];
+          it.r = { q, d0: r.d0, m: this._int(r.m, 999), h: this._int(r.h, 3) };
         }
         out.items[qid] = it;
       });
@@ -6004,12 +6008,17 @@
         const res = {};
         o.n = Math.min(1e9, o.n + 1);
         it.s = Date.now();
+        // Review clock: this question counts once for every other queued item.
+        Object.keys(o.items).forEach((k) => {
+          const r = o.items[k].r;
+          if (k !== qid && r && r.q.length < LEARN_REVIEW_GAP && !r.q.includes(qid)) r.q.push(qid);
+        });
         if (review) {
           it.ra = Math.min(999, it.ra + 1);
           if (!it.r) return res;
           if (!ok) { it.rw = Math.min(999, it.rw + 1); it.r.m = Math.min(999, it.r.m + 1); return res; }
           if (it.r.m === 0 && it.r.h < 2) { delete it.r; it.rv = Math.min(999, it.rv + 1); res.passed = true; }
-          else { it.r = { n0: o.n, d0: localDay(), m: 0, h: 0 }; res.requeued = true; }
+          else { it.r = { q: [], d0: localDay(), m: 0, h: 0 }; res.requeued = true; }
           return res;
         }
         if (it.c) return res;
@@ -6018,12 +6027,12 @@
         if (!ok) { it.w = Math.min(999, it.w + 1); return res; }
         it.c = 1;
         res.cleared = true;
-        if (it.w > 0 || it.h >= 2) { it.r = { n0: o.n, d0: localDay(), m: 0, h: 0 }; res.queued = true; }
+        if (it.w > 0 || it.h >= 2) { it.r = { q: [], d0: localDay(), m: 0, h: 0 }; res.queued = true; }
         return res;
       }) || {};
     },
     _isDue(o, it, today) {
-      return !!it.r && (o.n - it.r.n0 >= LEARN_REVIEW_GAP || today > it.r.d0);
+      return !!it.r && (it.r.q.length >= LEARN_REVIEW_GAP || today > it.r.d0);
     },
     /** Due qids (cleared items only) in QUESTIONS order, for one track or all. */
     due(state, track, src) {
@@ -6083,8 +6092,11 @@
    *            after a grade when there is no check, and silently at boot
    *            and after import (reconcile).
    *  Achievements.register(def) adds one. Achievements.award(id) grants it
-   *  once from anywhere (a sprint or daily mode calls it directly); during
-   *  a grade the notice joins that grade's one #sr-live message. */
+   *  once from anywhere (a sprint or daily mode calls it directly) and
+   *  announces it itself. Something earned BY a grade should be a `check`
+   *  instead: checks run inside the grade, before its announcement, so the
+   *  notice joins that grade's one #sr-live message (an award() from an
+   *  onGraded hook would make a second message). */
   const Achievements = {
     KEY: 'ghost.achv.v1',
     ID_RE: /^[a-z0-9_]{1,40}$/,
@@ -6120,7 +6132,8 @@
       const got = this._read();
       return this.registry.map((d) => ({ id: d.id, label: d.label, desc: d.desc, at: got[d.id] || 0 }));
     },
-    /** Grant `id` once; true when newly earned. opts.quiet: no notice. */
+    /** Grant `id` once; true when newly earned. opts.quiet: no notice.
+     *  Inside evaluate() the notice is collected for the grade's message. */
     award(id, opts) {
       const d = this.def(id);
       if (!d) return false;
@@ -8729,7 +8742,9 @@
           if (!a || a._busy || !(a.mode === 'IDLE' || a.mode === 'TRACK')) return;
           try { a.ui.promoDismiss(); } catch (_) {}
           try { if (GhostPanels._sheet) GhostPanels.closeSheet(false); } catch (_) {}
-          try { a.term.focus(); } catch (_) {}
+          // After this key event: an Enter that pressed the badge must not
+          // also reach xterm as \r.
+          GhostPanels._focusTerm();
           Promise.resolve(a.runTyped('review')).catch(() => {});
         });
       }
@@ -11967,12 +11982,14 @@
         this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore });
         this._fx('achievements', earned);
       } else {
-        this._learnGrade(q, track, false, false);
-        announce('Incorrect. ' + (result.detail || ''));
+        const { earned } = this._learnGrade(q, track, false, false);
+        announce('Incorrect. ' + (result.detail || '') + (earned.length ? ' ' + Achievements.text(earned) : ''));
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
         if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
         this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+        this._writeEarned(earned);
+        this._fx('achievements', earned);
         this.inputBuffer = userInput;
         this.ui.renderAll(this);
         this.updateActionBar();
@@ -12010,11 +12027,13 @@
         this._fx('achievements', earned);
         return;
       }
-      announce('Incorrect. ' + (result.detail || ''));
+      announce('Incorrect. ' + (result.detail || '') + (earned.length ? ' ' + Achievements.text(earned) : ''));
       this.state.logActivity('incorrect', q.id + ' review');
       this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
       if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
       this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+      this._writeEarned(earned);
+      this._fx('achievements', earned);
       this.inputBuffer = userInput;
       this.ui.renderAll(this);
       this.updateActionBar();
@@ -12045,7 +12064,7 @@
         let waiting = 0;
         try { waiting = LearnLog.waiting(st); } catch (_) {}
         this.writeWrapped(this.C.dim + '  Nothing due for review.' + (waiting
-          ? ` ${waiting} item${waiting === 1 ? '' : 's'} queued; each comes back after ${LEARN_REVIEW_GAP} more graded submits or tomorrow.`
+          ? ` ${waiting} item${waiting === 1 ? '' : 's'} queued; each comes back after ${LEARN_REVIEW_GAP} other questions are graded, or tomorrow.`
           : ' Items you miss, or clear with a second hint, are queued here.') + this.C.reset);
         this.writePrompt();
         return;
@@ -12847,14 +12866,15 @@
       this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
       this.writeWrapped('  ' + found.prompt);
       const isComplete = this.state.isComplete(foundTrack, qid);
-      if (found.hint) {
+      const ladder = hintLadder(found);
+      if (ladder.length) {
         // A hint seen before the item is answered counts as a hint in the
         // promotion record, same as `hint` and the HINT button.
         if (!isComplete) {
           try { PromoLog.hint(foundTrack, foundTier, qid); } catch (_) {}
           try { LearnLog.hint(qid, 1, false); } catch (_) {}
         }
-        this.writeWrapped('  ' + this.C.dim + '💡 ' + found.hint + this.C.reset);
+        this.writeWrapped('  ' + this.C.dim + '💡 ' + (ladder.length > 1 ? `Hint 1 of ${ladder.length}: ` : '') + ladder[0] + this.C.reset);
       }
       const activeTrack = this.state.getActiveTrack();
       if (isComplete) {

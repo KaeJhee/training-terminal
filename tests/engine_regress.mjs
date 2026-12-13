@@ -903,6 +903,12 @@ if (!process.env.SKIP_PYTHON) {
     if (Object.keys(r.items).join() !== 'sql_intro_01' || r.items.sql_intro_01.a !== 999 || r.items.sql_intro_01.h !== 3 || r.items.sql_intro_01.r || r.n !== 0) fails.push('junk read as ' + JSON.stringify(r));
     localStorage.setItem('ghost.learn.v1', '{not json');
     if (Object.keys(LearnLog.read().items).length) fails.push('unparsable value not ignored');
+    // Review clock: three submits on one other question count once.
+    LearnLog.clear();
+    LearnLog.grade('sql_intro_05', false, false); LearnLog.grade('sql_intro_05', true, false);
+    ['sql_intro_06', 'sql_intro_06', 'sql_intro_06', 'sql_intro_07'].forEach((id, i) => LearnLog.grade(id, i === 3, false));
+    const clock = (LearnLog.get('sql_intro_05').r || {}).q || [];
+    if (clock.join() !== 'sql_intro_06,sql_intro_07') fails.push('review clock counted ' + JSON.stringify(clock));
     localStorage.setItem('ghost.learn.v1', keep);
     // localStorage refuses the new keys: the grade still completes.
     const orig = Storage.prototype.setItem;
@@ -931,10 +937,10 @@ if (!process.env.SKIP_PYTHON) {
     const q1 = app.currentQ;
     await t.submit(app, 'SELECT 1');
     await t.submit(app, q1.expected_query);                 // clock 2, queued
-    for (let i = 0; i < 5; i++) await t.submit(app, app.currentQ.expected_query);   // clock 7
-    if (LearnLog.due(app.state).length) fails.push('due after 5 other graded submits');
+    for (let i = 0; i < 5; i++) await t.submit(app, app.currentQ.expected_query);   // 5 other questions
+    if (LearnLog.due(app.state).length) fails.push('due after 5 other questions');
     if (!document.getElementById('btn-due').hidden) fails.push('due badge shown with nothing due');
-    await t.submit(app, app.currentQ.expected_query);       // clock 8: 6 since
+    await t.submit(app, app.currentQ.expected_query);       // the 6th other question
     const due = LearnLog.due(app.state);
     if (due.join() !== q1.id) fails.push('due list ' + JSON.stringify(due) + ', expected ' + q1.id);
     const btn = document.getElementById('btn-due');
@@ -1084,6 +1090,25 @@ if (!process.env.SKIP_PYTHON) {
     return fails;
   }));
 
+  report('learning: a tier-crossing grade carries the promotion and its achievements in one sr-live message', await p3.evaluate(async () => {
+    const { app, Achievements, QUESTIONS } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.enterTrack('sql');
+    for (let i = 0; i < 9; i++) await t.submit(app, app.currentQ.expected_query);
+    const log = t.liveLog();
+    await t.submit(app, app.currentQ.expected_query);
+    log.stop();
+    if (app.state.getCurrentTier('sql') !== 'amateur') fails.push('setup: no promotion (tier ' + app.state.getCurrentTier('sql') + ')');
+    if (log.msgs.length !== 1) fails.push('sr-live messages for the crossing grade: ' + JSON.stringify(log.msgs));
+    else if (!/Amateur/.test(log.msgs[0]) || !/Achievements: .*No hints.*All first try/.test(log.msgs[0])) fails.push('crossing message: ' + JSON.stringify(log.msgs[0]));
+    if (!Achievements.has('tier_no_hints') || !Achievements.has('tier_first_try')) fails.push('tier achievements not stored');
+    if (app.currentQ && app.currentQ.id !== QUESTIONS.sql.amateur[0].id) fails.push('next question after the crossing: ' + (app.currentQ && app.currentQ.id));
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
   report('learning: reset clears ledger and achievements; import clears the ledger, keeps achievements; export unchanged', await p3.evaluate(async () => {
     const { app, LearnLog, Achievements } = window.__ghost;
     const t = window.__t;
@@ -1132,11 +1157,26 @@ if (!process.env.SKIP_PYTHON) {
     await p3.keyboard.press('Escape');
     if (!(await p3.isVisible('#btn-due'))) fails.push('due badge not visible at 390px');
     else {
+      const state = () => p3.evaluate(() => ({ review: !!window.__ghost.app._review, q: window.__ghost.app.currentQ && window.__ghost.app.currentQ.id,
+                                              buf: window.__ghost.app.inputBuffer, mode: window.__ghost.app.mode }));
+      const settle = async () => {
+        await p3.waitForTimeout(150);
+        await p3.waitForFunction(() => !window.__ghost.app._busy, null, { timeout: 5000 }).catch(() => {});
+        await p3.waitForTimeout(50);
+      };
+      // Keyboard: Enter on the badge runs `review` and nothing reaches xterm.
+      await p3.focus('#btn-due');
+      await p3.keyboard.press('Enter');
+      await settle();
+      let r = await state();
+      if (!r.review || r.q !== 'sql_intro_01') fails.push('Enter on the due badge did not start the review: ' + JSON.stringify(r));
+      if (r.buf !== '') fails.push('Enter on the due badge left input in the terminal: ' + JSON.stringify(r.buf));
+      // Pointer: same.
+      await p3.evaluate(async () => { const { app } = window.__ghost; app.onData('\x03'); await window.__t.idle(app); });
       await p3.click('#btn-due');
-      await p3.waitForTimeout(100);
-      await p3.waitForFunction(() => !window.__ghost.app._busy, null, { timeout: 5000 }).catch(() => {});
-      const r = await p3.evaluate(() => ({ review: !!window.__ghost.app._review, q: window.__ghost.app.currentQ && window.__ghost.app.currentQ.id }));
-      if (!r.review || r.q !== 'sql_intro_01') fails.push('due badge did not start the review: ' + JSON.stringify(r));
+      await settle();
+      r = await state();
+      if (!r.review || r.q !== 'sql_intro_01') fails.push('a click on the due badge did not start the review: ' + JSON.stringify(r));
     }
     await p3.setViewportSize({ width: 1280, height: 800 });
     return fails;
