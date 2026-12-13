@@ -29,3 +29,21 @@ each distinct warning once. Do not pass `useOldExtensionFunctions: false`:
 native `log(x)` is base 10 where the legacy one is natural, so results change.
 
 Pyodide stays on jsDelivr and loads only when the Python track starts.
+It is pinned to **314.0.8** (Python 3.14.2) by `PYODIDE_VERSION` and
+`PYODIDE_SRI` in `src/index.template.html`. Pyodide 314 ships ES modules
+(`pyodide.mjs`, `pyodide.asm.mjs`) and refuses classic workers, so
+`pyodide-worker.js` runs as a module worker. Each file below was downloaded
+from `https://cdn.jsdelivr.net/pyodide/v314.0.8/full/`, is byte-identical to
+the same file in the npm tarball `pyodide-314.0.8.tgz` (whose sha512 matches
+the registry's `dist.integrity`), and matches jsDelivr's listed sha256:
+
+| File | Bytes | sha384 |
+|---|---|---|
+| `pyodide.mjs` | 17,758 | `sha384-VR+eYp8LZKGhhQ7Nql3TONJIMizM0VRxz87k6V7IyuQHElicjy7ULmkOuB2LFR3b` |
+| `pyodide.asm.mjs` | 1,250,259 | `sha384-zZV4ZBUhsbFzcmaHqwfipWI/BS8YH7Duesu1Rrtyx1HRqFAyz+Mt/HRiMtNyWdwU` |
+| `pyodide.asm.wasm` | 9,597,892 | `sha384-L3e25SSwmf8Q0I8qcgGD/PNkK1wyivO8lWFSko3xXQZ8uLNcYkZXJlX8LU3oVH/o` |
+| `python_stdlib.zip` | 2,545,550 | `sha384-ShW1Tjb4ytDLumQGuwRa/PTLxHcN6agBzp2wIRZSJNK8tEt2QMRDnG69N58KhHqM` |
+| `pyodide-lock.json` | 119,077 | `sha384-o8SQQvpVlZnOl04+3dFTJipKxul9GbViVusA379wlOrfHSgxbzt0yPiqCTxOiYES` |
+
+The classic `pyodide.js` is still in the release but is not used: it loads
+`pyodide.asm.mjs` with `import()` and also refuses classic workers.

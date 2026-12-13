@@ -22,8 +22,12 @@
                            this policy.
        'wasm-unsafe-eval'  sql.js / Pyodide compile WebAssembly; needed in
                            browsers that apply the page policy to workers.
+     pyodide-worker.js is a same-origin module worker; it imports the
+     SRI-checked Pyodide modules from blob: URLs it creates itself. A worker
+     served over http(s) gets its policy from its own response, not from
+     this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OWSoi84cvGAUSf0Ojcc2Y0n6cElUO44MfnlC8nCH0Dk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pkEwmcNpo/UpaFu3ujXBwVj+vmjhlnJ4xrcHq2ky5x4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1599,26 +1603,26 @@
 
   const COMMANDS_IDLE = ['help','status','start','schema','rank','settings','clear','reset','export','import','exit'];
 
-  const PYODIDE_VERSION   = '0.29.5';
+  const PYODIDE_VERSION   = '314.0.8';   // Python 3.14
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
-  const PYODIDE_JS_URL    = PYODIDE_INDEX_URL + 'pyodide.js';
-  // sha384 SRI for the files Pyodide boots from. pyodide-worker.js fetches the
-  // two scripts with these and runs them from Blob URLs (so the verified bytes
-  // are the ones that execute), and adds the rest to Pyodide's own fetches.
+  // sha384 SRI for the files Pyodide boots from. pyodide-worker.js (a module
+  // worker) fetches the two ES modules with these, re-hashes them, and
+  // imports them from Blob URLs (so the verified bytes are the ones that
+  // execute); it adds the rest to Pyodide's own fetches and refuses any
+  // other file under PYODIDE_INDEX_URL while booting.
   // Recompute all five when PYODIDE_VERSION changes:
   //   openssl dgst -sha384 -binary <file> | openssl base64 -A
-  const PYODIDE_JS_SRI    = 'sha384-VR47TfKeAmT7vMej7bwOVg0tHTQLLGMSIpsXtFMCZG5OpKZSIXoSLtGY//qHcxc6';
   const PYODIDE_SRI = {
-    'pyodide.js':        PYODIDE_JS_SRI,
-    'pyodide.asm.js':    'sha384-8mBRd9rjeP9blbPmWuCum2qq484+GPVFDSaebLOh+ryUrQZz9SJ4v2dh4STKX9Jo',
-    'pyodide.asm.wasm':  'sha384-8LoW84uYNGn2avpfQNVvzVXqylKrFwJgbBNJ87g6D5Ud+8bzAJzOV38jQkOpVBq7',
-    'python_stdlib.zip': 'sha384-qFTVfVvRHvt1V/9yXR9tJ0uAKF7men+qhxh13+YPQPYWYMAq4dKaaL6N+/DIo4gR',
-    'pyodide-lock.json': 'sha384-xDHcZeNLjl7+brzrlYDRbrxe3I9kROtVuWNljcqvsUtLl47M+jg2UGQ13S7KV5Xc',
+    'pyodide.mjs':       'sha384-VR+eYp8LZKGhhQ7Nql3TONJIMizM0VRxz87k6V7IyuQHElicjy7ULmkOuB2LFR3b',
+    'pyodide.asm.mjs':   'sha384-zZV4ZBUhsbFzcmaHqwfipWI/BS8YH7Duesu1Rrtyx1HRqFAyz+Mt/HRiMtNyWdwU',
+    'pyodide.asm.wasm':  'sha384-L3e25SSwmf8Q0I8qcgGD/PNkK1wyivO8lWFSko3xXQZ8uLNcYkZXJlX8LU3oVH/o',
+    'python_stdlib.zip': 'sha384-ShW1Tjb4ytDLumQGuwRa/PTLxHcN6agBzp2wIRZSJNK8tEt2QMRDnG69N58KhHqM',
+    'pyodide-lock.json': 'sha384-o8SQQvpVlZnOl04+3dFTJipKxul9GbViVusA379wlOrfHSgxbzt0yPiqCTxOiYES',
   };
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"bundle":"11c0a0fd1694","pyworker":"47eab4d9f99d","sqlworker":"7b226570e14d"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"bundle":"51036ebac1a4","pyworker":"c7f41fd49eee","sqlworker":"7b226570e14d"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -6314,7 +6318,8 @@
        worker.onmessage, which the page does not read. */
     _spawn() {
       if (this.worker) return;
-      const worker = new Worker('pyodide-worker.js?v=' + encodeURIComponent(ASSET_V.pyworker));
+      // A module worker: Pyodide 314+ refuses classic workers.
+      const worker = new Worker('pyodide-worker.js?v=' + encodeURIComponent(ASSET_V.pyworker), { type: 'module' });
       const ch = new MessageChannel();
       this.worker = worker;
       this.port = ch.port1;

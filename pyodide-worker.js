@@ -1,6 +1,11 @@
 /* Pyodide runs in this worker so a Python infinite loop can be terminated
    from the main thread.
 
+   This is a MODULE worker (the page starts it with {type:'module'}):
+   Pyodide 314+ refuses classic workers. The file itself has no static
+   import/export, so a browser that ignores the type option still parses it
+   and gets a clear error, and the page falls back to pattern matching.
+
    Protocol
    - The page posts one {kind:'connect', port} message on the worker's own
      channel. Everything after that goes over that private MessagePort:
@@ -10,12 +15,16 @@
      compares it with the expected value. Learner code can therefore not
      forge a pass by patching anything in here.
 
-   Integrity
-   - pyodide.js and pyodide.asm.js are fetched with their sha384 SRI and run
-     from Blob URLs (indirect-eval fallback, same bytes), so the bytes that
-     were verified are the bytes that run.
+   Integrity (every file Pyodide boots from is checked before use)
+   - pyodide.mjs and pyodide.asm.mjs are fetched with their sha384 SRI, the
+     bytes are hashed again with SubtleCrypto, and the module is imported
+     from a Blob URL of exactly those bytes. pyodide.asm.mjs is handed to
+     loadPyodide as `createPyodideModule`, so Pyodide never imports it from
+     the CDN itself.
    - pyodide.asm.wasm, python_stdlib.zip, and pyodide-lock.json are fetched
-     by Pyodide itself; a fetch wrapper adds their SRI while loadPyodide runs.
+     by Pyodide; a fetch wrapper adds their SRI while loadPyodide runs and
+     refuses any other file under indexURL. A failed check fails the boot at
+     once (Pyodide itself would only log a refused wasm and wait).
      Packages from the lock file are verified by Pyodide's own lock-file hashes.
 
    Privacy from learner code
@@ -32,7 +41,7 @@
 
   const G = self;
   const realFetch = G.fetch.bind(G);
-  const realImportScripts = G.importScripts.bind(G);
+  const subtle = G.crypto && G.crypto.subtle;
   const ObjectKeys = Object.keys;
   const isArray = Array.isArray;
   const StringCtor = String;
@@ -223,59 +232,80 @@
     }
   }
 
-  /* Fetch a script with SRI. Returns { blob, text }: a Blob URL of the
-     verified bytes, and the same bytes as text for the eval fallback. */
-  async function verifiedScript(url, integrity) {
-    const res = await realFetch(url, { integrity, mode: 'cors', credentials: 'omit' });
-    if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
-    // fetch() rejects the body if it does not match `integrity`.
-    const text = await res.text();
-    return { blob: URL.createObjectURL(new Blob([text], { type: 'text/javascript' })), text };
+  /* Base64 of the SHA-384 of `buf`, to compare with an `sha384-…` SRI. */
+  async function sha384b64(buf) {
+    const bytes = new Uint8Array(await subtle.digest('SHA-384', buf));
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += StringCtor.fromCharCode(bytes[i]);
+    return btoa(bin);
   }
 
-  /* Run a verified script in the worker's global scope. importScripts(blob:)
-     is the normal path. A browser that applies the page's CSP to this worker
-     (no blob: in script-src) refuses it; indirect eval of the SAME verified
-     text is the fallback ('unsafe-eval' is in that policy for the JS grader). */
-  function runVerified(script) {
-    try { realImportScripts(script.blob); }
-    catch (e) { (0, eval)(script.text); }
+  /* Fetch a JavaScript module with SRI and import it from a Blob URL of the
+     verified bytes. fetch() rejects a body that does not match `integrity`;
+     the digest is compared again here so a browser that ignored the option
+     still cannot run unverified code. */
+  async function importVerified(url, integrity) {
+    if (!/^sha384-[A-Za-z0-9+/]+={0,2}$/.test(StringCtor(integrity || ''))) {
+      throw new Error('missing sha384 SRI for ' + url);
+    }
+    const res = await realFetch(url, { integrity, mode: 'cors', credentials: 'omit' });
+    if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + url);
+    const buf = await res.arrayBuffer();
+    if ('sha384-' + await sha384b64(buf) !== integrity) throw new Error('integrity mismatch for ' + url);
+    const blob = URL.createObjectURL(new Blob([buf], { type: 'text/javascript' }));
+    try {
+      return await import(blob);
+    } finally {
+      try { URL.revokeObjectURL(blob); } catch (_) {}
+    }
+  }
+
+  /* importScripts exists in both kinds of worker but throws in a module
+     worker. Called with no URLs it does nothing in a classic one. */
+  function isClassicWorker() {
+    try { G.importScripts(); return true; } catch (_) { return false; }
   }
 
   async function boot(msg) {
+    if (isClassicWorker()) {
+      throw new Error('this browser started the Python worker as a classic worker; Pyodide needs module workers');
+    }
+    if (!subtle) throw new Error('SubtleCrypto is unavailable in this browser');
     const indexURL = StringCtor(msg.indexURL || '');
     const sri = msg.integrity || {};
-    if (!sri['pyodide.js']) throw new Error('missing SRI for pyodide.js');
-    const scripts = {};
-    scripts[indexURL + 'pyodide.js'] = await verifiedScript(indexURL + 'pyodide.js', sri['pyodide.js']);
-    if (sri['pyodide.asm.js']) {
-      scripts[indexURL + 'pyodide.asm.js'] = await verifiedScript(indexURL + 'pyodide.asm.js', sri['pyodide.asm.js']);
+    const api = await importVerified(indexURL + 'pyodide.mjs', sri['pyodide.mjs']);
+    const asm = await importVerified(indexURL + 'pyodide.asm.mjs', sri['pyodide.asm.mjs']);
+    if (typeof api.loadPyodide !== 'function' || typeof asm.default !== 'function') {
+      throw new Error('unexpected Pyodide module shape');
     }
-    // While Pyodide boots: scripts it asks for come from the verified copies,
-    // and its own fetches of pinned files carry their SRI.
-    G.importScripts = function (...urls) {
-      for (const u of urls) {
-        const v = scripts[StringCtor(u)];
-        if (v) runVerified(v); else realImportScripts(u);
-      }
-    };
+    // While Pyodide boots, its fetches of files under indexURL carry their
+    // SRI; a file with no pinned hash is refused. A refused fetch rejects
+    // `refused`, which ends the boot (see the header).
+    let refuse = null;
+    const refused = new Promise((_, reject) => { refuse = reject; });
+    refused.catch(() => {});
     G.fetch = function (input, init) {
       let url = '';
       try { url = StringCtor((input && input.url) || input); } catch (_) {}
-      if (url.indexOf(indexURL) === 0) {
-        const name = url.slice(indexURL.length).split('?')[0];
-        if (sri[name]) init = Object.assign({}, init || {}, { integrity: sri[name] });
+      if (url.indexOf(indexURL) !== 0) return realFetch(input, init);
+      const name = url.slice(indexURL.length).split('?')[0];
+      if (!sri[name]) {
+        const err = new Error('refused Pyodide file with no pinned integrity hash: ' + name);
+        refuse(err);
+        return Promise.reject(err);
       }
-      return realFetch(input, init);
+      const p = realFetch(input, Object.assign({}, init || {}, { integrity: sri[name] }));
+      p.catch((e) => refuse(new Error(name + ': ' + StringCtor((e && e.message) || e))));
+      return p;
     };
-    try {
-      runVerified(scripts[indexURL + 'pyodide.js']);
-      pyodide = await G.loadPyodide({ indexURL });
-    } finally {
-      G.importScripts = realImportScripts;
-      G.fetch = realFetch;
-      Object.keys(scripts).forEach(k => { try { URL.revokeObjectURL(scripts[k].blob); } catch (_) {} });
-    }
+    pyodide = await Promise.race([
+      api.loadPyodide({ indexURL, createPyodideModule: asm.default }),
+      refused,
+    ]);
+    // Restored only after a successful boot. After a failure the wrapper
+    // stays, so a load still running in the background cannot fetch
+    // anything unchecked (the page terminates this worker anyway).
+    G.fetch = realFetch;
     // Snapshot builtins now, before any learner code. The tuple cannot be
     // mutated, and the closure is only reachable from this IIFE.
     const priv = pyodide.toPy({});

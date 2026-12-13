@@ -461,7 +461,7 @@ if (!process.env.SKIP_PYTHON) {
     const fails = [];
     const bogus = 'sha384-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
     const boot = (integrity) => new Promise((resolve) => {
-      const w = new Worker('pyodide-worker.js?v=sri-test');
+      const w = new Worker('pyodide-worker.js?v=sri-test', { type: 'module' });
       const ch = new MessageChannel();
       const done = (r) => { try { w.terminate(); } catch (_) {} resolve(r); };
       const timer = setTimeout(() => done({ kind: 'timeout' }), 90000);
@@ -469,10 +469,15 @@ if (!process.env.SKIP_PYTHON) {
       w.postMessage({ kind: 'connect', port: ch.port2 }, [ch.port2]);
       ch.port1.postMessage({ id: 'sri', kind: 'init', indexURL: PYODIDE_INDEX_URL, integrity });
     });
-    for (const file of ['pyodide.js', 'pyodide.asm.js', 'python_stdlib.zip']) {
+    for (const file of Object.keys(PYODIDE_SRI)) {
       const r = await boot(Object.assign({}, PYODIDE_SRI, { [file]: bogus }));
       if (r.kind !== 'error') fails.push('booted with a tampered hash for ' + file + ': ' + JSON.stringify(r).slice(0, 120));
     }
+    // A file with no pinned hash is refused, not fetched unchecked.
+    const unpinned = Object.assign({}, PYODIDE_SRI);
+    delete unpinned['python_stdlib.zip'];
+    const r = await boot(unpinned);
+    if (r.kind !== 'error') fails.push('booted with no hash for python_stdlib.zip: ' + JSON.stringify(r).slice(0, 120));
     const ok = await boot(PYODIDE_SRI);
     if (ok.kind !== 'ready') fails.push('real hashes did not boot: ' + JSON.stringify(ok).slice(0, 160));
     return fails;
