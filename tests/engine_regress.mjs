@@ -2093,6 +2093,7 @@ if (!process.env.SKIP_PYTHON) {
     ];
     for (const [name, st] of cases) {
       const code = ShareCode.encode(st);
+      const before = fails.length;
       if (!/^GT1-[A-Za-z0-9_-]+$/.test(code)) { fails.push(name + ': bad code shape ' + code); continue; }
       if (code.length !== 4 + Math.ceil((6 + Math.ceil(bank.length / 8) + 4) * 4 / 3)) fails.push(name + ': length ' + code.length);
       const by = bytesOf(code);
@@ -2109,6 +2110,7 @@ if (!process.env.SKIP_PYTHON) {
       }
       if (ShareCode.encode(dec) !== code) fails.push(name + ': re-encode differs');
       if (ShareCode.decode('  ' + code + '\n').activeTrack !== st.activeTrack) fails.push(name + ': surrounding whitespace not accepted');
+      if (fails.length > before) fails.push(name + ' code was ' + code);   // reproducible (the random case)
     }
     return fails;
   }));
@@ -2219,7 +2221,18 @@ if (!process.env.SKIP_PYTHON) {
     await app._runBusy('', (seq) => app.cmdStart('sql', seq)); await t.idle(app);
     const tr = GhostPanels.paletteItems().find((i) => i.line === 'share');
     if (!tr || JSON.stringify(tr.seq) !== JSON.stringify(['exit', 'share'])) fails.push('in-track palette share is not exit + share: ' + JSON.stringify(tr));
+    // Run that sequence: it leaves the track and prints the code at GHOST>.
+    app.term.clear();
+    if (tr) { await app.runTyped(tr.seq); await t.idle(app); }
+    if (app.mode !== 'IDLE') fails.push('palette exit + share left mode ' + app.mode);
+    if (!(await t.screen(app)).includes(app.state.exportCode())) fails.push('palette exit + share printed no code');
+    // During a sprint the track palette offers it too (with export / import).
+    await t.typeLine(app, 'sprint sql');
+    if (!app._sprintRunning()) fails.push('sprint did not start');
+    const sp = GhostPanels.paletteItems().map((i) => i.line);
+    ['share', 'export', 'import'].forEach((c) => { if (!sp.includes(c)) fails.push('sprint palette lacks ' + c); });
     app.onData('\x03'); await t.idle(app);
+    if (app.mode !== 'IDLE') { app.onData('\x03'); await t.idle(app); }
     return fails;
   }));
 
@@ -2240,6 +2253,44 @@ if (!process.env.SKIP_PYTHON) {
     if (got.clip !== got.code) fails.push('palette share: clipboard holds ' + JSON.stringify(got.clip).slice(0, 80));
     report('share: Ctrl+K, type share, Enter copies the code', fails);
   }
+
+  report('share: clipboard that rejects, throws, hangs or is missing gives the copy-it-yourself line, one sr message, prompt back', await p5.evaluate(async () => {
+    const { app } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    const clip = navigator.clipboard;
+    const modes = {
+      reject: () => Promise.reject(new Error('denied')),
+      throw: () => { throw new Error('denied'); },
+      hang: () => new Promise(() => {}),
+    };
+    try {
+      for (const [name, fn] of Object.entries(modes)) {
+        clip.writeText = fn;
+        app.term.clear();
+        const t0 = performance.now();
+        const msgs = await t.srCount(() => t.typeLine(app, 'share'));
+        const ms = performance.now() - t0;
+        const scr = await t.screen(app);
+        if (!/Clipboard not available here: copy the line above\./.test(scr)) fails.push(name + ': no fallback line');
+        if (/Copied to the clipboard/.test(scr)) fails.push(name + ': claimed a copy');
+        if (msgs.length !== 1 || !/Copy it from there/.test(msgs[0] || '')) fails.push(name + ': sr ' + JSON.stringify(msgs));
+        if (ms > 2500) fails.push(name + ': took ' + Math.round(ms) + ' ms');
+        if (app.mode !== 'IDLE' || app._busy) fails.push(name + ': prompt not back');
+      }
+    } finally { delete clip.writeText; }
+    const desc = Object.getOwnPropertyDescriptor(Navigator.prototype, 'clipboard');
+    try {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+      app.term.clear();
+      const msgs = await t.srCount(() => t.typeLine(app, 'share'));
+      if (!/Clipboard not available here/.test(await t.screen(app))) fails.push('missing clipboard: no fallback line');
+      if (msgs.length !== 1) fails.push('missing clipboard: sr ' + JSON.stringify(msgs));
+    } finally { delete navigator.clipboard; if (!navigator.clipboard && desc) Object.defineProperty(Navigator.prototype, 'clipboard', desc); }
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') fails.push('clipboard not restored');
+    return fails;
+  }));
 
   report('import: a share code via `import <code>` and the import> prompt; side effects as JSON import', await p5.evaluate(async () => {
     const g = window.__ghost, { app, ShareCode, LearnLog, Achievements, PromoLog, SprintLog, QUESTIONS } = g;
@@ -2301,6 +2352,36 @@ if (!process.env.SKIP_PYTHON) {
     if (!/Import failed: progress JSON/.test(await t.screen(app))) fails.push('bad JSON: no failure line');
     return fails;
   }));
+
+  // No clipboard permission granted: typed with real keys, the page either
+  // copies (user activation) or says to copy by hand; it never hangs.
+  {
+    const fails = [];
+    const c6 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await c6.addInitScript(() => { try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {} });
+    const p6 = await c6.newPage();
+    const e6 = [];
+    p6.on('pageerror', (e) => e6.push(e.message));
+    await p6.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p6.waitForFunction(() => window.__ghost && window.__ghost.app && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+    await p6.click('#terminal');
+    await p6.keyboard.type('share');
+    await p6.keyboard.press('Enter');
+    const res = await p6.waitForFunction(() => {
+      const app = window.__ghost.app;
+      const txt = document.querySelector('.xterm-rows') ? document.querySelector('.xterm-rows').textContent : '';
+      const m = /Copied to the clipboard|Clipboard not available here/.exec(txt);
+      return (!app._busy && m) ? { line: m[0], sr: document.getElementById('sr-live').textContent } : null;
+    }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(() => null);
+    if (!res) fails.push('no clipboard line within 5 s');
+    else {
+      console.log('      (no permission grant: "' + res.line + '")');
+      if (!/clipboard|Copy it from there/i.test(res.sr)) fails.push('sr: ' + JSON.stringify(res.sr));
+    }
+    e6.forEach((e) => fails.push('pageerror: ' + e));
+    await c6.close();
+    report('share: without a clipboard grant, typed share finishes with a truthful line', fails);
+  }
 
   report('share page: no CSP violations, no page errors', await p5.evaluate(() => window.__cspViolations.slice()).then((v) => {
     const fails = v.map((x) => 'CSP: ' + x);
