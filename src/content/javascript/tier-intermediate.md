@@ -153,8 +153,8 @@
 # SET OPERATIONS
 
   A <<amber>>Set<</amber>> holds each value once. Browsers from 2024 on give it
-  the usual set algebra as methods. Each returns a new Set and leaves both
-  inputs unchanged.
+  the usual set algebra as methods. intersection, difference and union
+  each return a new Set and leave both inputs unchanged.
 
       <<amber>>const<</amber>> trained = <<amber>>new<</amber>> Set([<<green>>'cat'<</green>>, <<green>>'dog'<</green>>, <<green>>'fox'<</green>>])
       <<amber>>const<</amber>> tested = <<amber>>new<</amber>> Set([<<green>>'dog'<</green>>, <<green>>'fox'<</green>>, <<green>>'owl'<</green>>])

@@ -184,8 +184,8 @@
       <<amber>>const<</amber>> { promise, resolve, reject } = Promise.<<purple>>withResolvers<</purple>>()   <<dim>>2024+<</dim>>
       <<amber>>new<</amber>> Set([<<blue>>1<</blue>>, <<blue>>2<</blue>>]).<<purple>>union<</purple>>(<<amber>>new<</amber>> Set([<<blue>>2<</blue>>, <<blue>>3<</blue>>]))                     <<dim>>2024+, also intersection / difference<</dim>>
       Promise.<<purple>>try<</purple>>(() => parse(text))                             <<dim>>2025+, sync throws become rejections<</dim>>
-      <<amber>>Map<</amber>>.<<purple>>groupBy<</purple>>(cars, c => c.year > <<blue>>2000<</blue>>)                    <<dim>>2024+, Map keyed true / false<</dim>>
-      <<amber>>await<</amber>> Array.<<purple>>fromAsync<</purple>>(async_gen())                       <<dim>>2024+, collects an async iterable<</dim>>
+      <<amber>>Map<</amber>>.<<purple>>groupBy<</purple>>(cars, c => c.year > <<blue>>2000<</blue>>)                      <<dim>>2024+, Map keyed true / false<</dim>>
+      <<amber>>await<</amber>> Array.<<purple>>fromAsync<</purple>>(async_gen())                         <<dim>>2024+, collects an async iterable<</dim>>
 
   <<bold>>Object.groupBy<</bold>> / <<bold>>Map.groupBy<</bold>> and the Set methods need a
   2024+ browser, <<bold>>toSorted<</bold>> / <<bold>>toReversed<</bold>> /
