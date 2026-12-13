@@ -12277,16 +12277,19 @@
       term.element.addEventListener('touchmove', (e) => {
         if (touchY === null || e.touches.length !== 1) return;
         const y = e.touches[0].clientY;
-        touchAcc += touchY - y;   // finger moving down → negative → older rows
+        const dy = touchY - y;    // finger moving down → negative → older rows
         touchY = y;
+        if (!dy) return;
+        const b = term.buffer.active;
+        // Like 5.5: the page gets the move only when the scrollback is already
+        // at the end the drag heads for; every other move is ours from the
+        // first pixel, so the browser never claims the gesture.
+        if ((dy < 0 && b.viewportY <= 0) || (dy > 0 && b.viewportY >= b.baseY)) { touchAcc = 0; return; }
+        if (e.cancelable) e.preventDefault();
+        touchAcc += dy;
         const h = rowPx();
         const n = touchAcc > 0 ? Math.floor(touchAcc / h) : Math.ceil(touchAcc / h);
-        if (!n) return;
-        touchAcc -= n * h;
-        const b = term.buffer.active;
-        if ((n < 0 && b.viewportY <= 0) || (n > 0 && b.viewportY >= b.baseY)) return;  // at an end: let the page have it
-        term.scrollLines(n);
-        if (e.cancelable) e.preventDefault();
+        if (n) { touchAcc -= n * h; term.scrollLines(n); }
       }, { passive: false });
       term.element.addEventListener('touchend', touchEnd, { passive: true });
       term.element.addEventListener('touchcancel', touchEnd, { passive: true });

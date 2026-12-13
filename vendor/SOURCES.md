@@ -32,7 +32,8 @@ the same as 5.5. What changed, and what the page does about it:
   `XTERM_THEMES`. One wheel notch moved half as far as in 5.5, so the page
   sets `scrollSensitivity: 2`. Touch drags do not scroll at all in 6.0.0
   (xterm.js #5489; fixed in #5563/#5685 for 7.0, not released), so the
-  page scrolls by whole rows from `touchmove`. Both are applied only when
+  page scrolls by whole rows from `touchmove`, cancelling each move unless
+  the scrollback is already at that end (as 5.5 did). Both apply only when
   `.xterm-scrollable-element` exists. Remove the touch block on a release
   with the fix.
 - Alt+Left/Right are no longer rewritten to Ctrl+Left/Right (#5346); the

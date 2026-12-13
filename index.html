@@ -27,7 +27,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GIPzT71UwEHuKgumBC4/IBwubDtwSgRm6e3wyNI3ywc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Q1jqSh6AHS5x61TjgGuJhMUE3fgtrYQ6l3SA5TaQKkk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -12847,16 +12847,19 @@ function stringifyArg(v) {
       term.element.addEventListener('touchmove', (e) => {
         if (touchY === null || e.touches.length !== 1) return;
         const y = e.touches[0].clientY;
-        touchAcc += touchY - y;   // finger moving down → negative → older rows
+        const dy = touchY - y;    // finger moving down → negative → older rows
         touchY = y;
+        if (!dy) return;
+        const b = term.buffer.active;
+        // Like 5.5: the page gets the move only when the scrollback is already
+        // at the end the drag heads for; every other move is ours from the
+        // first pixel, so the browser never claims the gesture.
+        if ((dy < 0 && b.viewportY <= 0) || (dy > 0 && b.viewportY >= b.baseY)) { touchAcc = 0; return; }
+        if (e.cancelable) e.preventDefault();
+        touchAcc += dy;
         const h = rowPx();
         const n = touchAcc > 0 ? Math.floor(touchAcc / h) : Math.ceil(touchAcc / h);
-        if (!n) return;
-        touchAcc -= n * h;
-        const b = term.buffer.active;
-        if ((n < 0 && b.viewportY <= 0) || (n > 0 && b.viewportY >= b.baseY)) return;  // at an end: let the page have it
-        term.scrollLines(n);
-        if (e.cancelable) e.preventDefault();
+        if (n) { touchAcc -= n * h; term.scrollLines(n); }
       }, { passive: false });
       term.element.addEventListener('touchend', touchEnd, { passive: true });
       term.element.addEventListener('touchcancel', touchEnd, { passive: true });

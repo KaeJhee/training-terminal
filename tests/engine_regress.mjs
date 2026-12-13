@@ -257,6 +257,9 @@ report('terminal: emoji / CJK editing never splits a surrogate pair', await page
     for (let i = 0; i < 150; i++) t.write('scrollback ' + i + '\r\n');
     await new Promise((r) => t.write('', r));
     t.scrollToBottom();
+    // Was each touchmove cancelled? (window bubble phase runs after xterm's.)
+    window.__moves = [];
+    window.addEventListener('touchmove', (e) => window.__moves.push(e.defaultPrevented), { passive: true });
   });
   const cdp = await mctx.newCDPSession(mp);
   const mbox = await mp.locator('#terminal').boundingBox();
@@ -275,10 +278,23 @@ report('terminal: emoji / CJK editing never splits a surrogate pair', await page
   const t0 = await vy();
   await drag(mbox.y + mbox.height * 0.3, 240);
   const t1 = await vy();
+  const downMoves = await mp.evaluate(() => window.__moves.splice(0));
   await drag(mbox.y + mbox.height * 0.7, -240);
   const t2 = await vy();
-  if (t0 - t1 < 6) fails.push('touch drag down scrolled back ' + (t0 - t1) + ' rows (5.5: 11)');
-  if (t2 - t1 < 6) fails.push('touch drag up scrolled forward ' + (t2 - t1) + ' rows');
+  const upMoves = await mp.evaluate(() => window.__moves.splice(0));
+  // 5.5 moved 11 rows for this 240px drag. Above 14 means two scrollers
+  // (e.g. an xterm release with the upstream fix plus the page's shim).
+  if (t0 - t1 < 6 || t0 - t1 > 14) fails.push('touch drag down scrolled back ' + (t0 - t1) + ' rows (5.5: 11)');
+  if (t2 - t1 < 6 || t2 - t1 > 14) fails.push('touch drag up scrolled forward ' + (t2 - t1) + ' rows (5.5: 11)');
+  // Like 5.5, every move is cancelled while the scrollback can still move
+  // that way; the up drag ends back at the bottom, so only its first move
+  // is certain to be cancelled.
+  if (!downMoves.length || downMoves.some((p) => !p)) fails.push('touchmove not cancelled while scrolling back: ' + downMoves.map(Number).join(''));
+  if (!upMoves.length || !upMoves[0]) fails.push('first touchmove of the drag forward not cancelled: ' + upMoves.map(Number).join(''));
+  await mp.evaluate(() => window.__ghost.app.term.scrollToBottom());
+  await drag(mbox.y + mbox.height * 0.7, -120);   // already at the bottom: the page gets it
+  const atEnd = await mp.evaluate(() => window.__moves.splice(0));
+  if (atEnd.some((p) => p)) fails.push('touchmove cancelled at the end of the scrollback: ' + atEnd.map(Number).join(''));
   await mp.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
   await mp.tap('#terminal', { position: { x: 100, y: 200 } });
   await mp.waitForTimeout(150);
