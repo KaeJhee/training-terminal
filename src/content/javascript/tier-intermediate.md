@@ -66,6 +66,26 @@
   Inside async/await, treat every external call as if it could reject.
   <<dim>>See <<qid:js_int_09>>.<</dim>>
 
+# RESOLVING A PROMISE FROM OUTSIDE
+
+  <<bold>>new Promise(executor)<</bold>> only hands you resolve inside the
+  executor callback. <<amber>>Promise.withResolvers<</amber>>() <<dim>>(2024+)<</dim>>
+  returns the promise and both functions together, so the code that
+  settles it can live somewhere else, such as an event handler:
+
+      <<amber>>const<</amber>> { promise: ready, resolve: mark_ready } = Promise.<<purple>>withResolvers<</purple>>()
+      <<amber>>const<</amber>> steps = []
+      ready.<<purple>>then<</purple>>(v => steps.<<purple>>push<</purple>>(<<green>>`ready: ${v}`<</green>>))
+      <<teal>>mark_ready<</teal>>(<<green>>'ok'<</green>>)
+      steps.<<purple>>push<</purple>>(<<green>>'waiting'<</green>>)
+      <<amber>>await<</amber>> ready
+      console.log(steps)    <<dim>>["waiting","ready: ok"]<</dim>>
+
+  'waiting' comes first even though resolve ran before it: a
+  <<bold>>.then<</bold>> callback never runs inside the resolve call, only after
+  the current code reaches an await or ends. Calling resolve a second time
+  does nothing; a promise settles once.
+
 # JSON
 
   <<amber>>JSON.parse<</amber>>(str) converts a JSON string to a value.
@@ -83,6 +103,25 @@
   <<dim>>Parsing fails on malformed input by throwing — wrap in try/catch
   if input might be invalid. See <<qid:js_int_03>>.<</dim>>
 
+# DEEP COPIES
+
+  <<bold>>JSON.parse(JSON.stringify(v))<</bold>> is an old deep-copy trick. It
+  has every loss listed above, and Dates come back as strings.
+  <<amber>>structuredClone<</amber>>(v) copies the same nested data and keeps
+  Dates, Maps, Sets, undefined and NaN as they are:
+
+      <<amber>>const<</amber>> ticket = { opened: <<amber>>new<</amber>> Date(<<blue>>0<</blue>>), parts: <<amber>>new<</amber>> Map([[<<green>>'pad'<</green>>, <<blue>>2<</blue>>]]) }
+      <<amber>>const<</amber>> via_json = JSON.<<purple>>parse<</purple>>(JSON.<<purple>>stringify<</purple>>(ticket))
+      <<amber>>const<</amber>> cloned = <<purple>>structuredClone<</purple>>(ticket)
+      <<amber>>typeof<</amber>> via_json.opened           <<dim>>'string'<</dim>>
+      via_json.parts                   <<dim>>{} (the Map's entries are gone)<</dim>>
+      cloned.opened <<amber>>instanceof<</amber>> Date    <<dim>>true<</dim>>
+      cloned.parts.<<purple>>get<</purple>>(<<green>>'pad'<</green>>)          <<dim>>2<</dim>>
+
+  It throws a DataCloneError on functions, and a class instance comes
+  back as a plain object without its methods. Use it for data, not for
+  objects with behavior.
+
 # OBJECT ITERATION
 
   <<amber>>Object.values<</amber>>(obj) gives you the array of values.
@@ -96,6 +135,38 @@
 
       <<amber>>const<</amber>> by_status = <<amber>>Object<</amber>>.<<purple>>groupBy<</purple>>(jobs, j => j.status)
       <<dim>>{ open: [job1, job3], done: [job2] }<</dim>>
+
+  Object.groupBy turns every key into a string. <<amber>>Map.groupBy<</amber>>
+  <<dim>>(2024+)<</dim>> returns a Map, so the keys stay what the callback
+  returned: booleans, numbers, even objects.
+
+      <<amber>>const<</amber>> invoices = [
+          { id: <<blue>>7<</blue>>, paid: <<amber>>true<</amber>> },
+          { id: <<blue>>8<</blue>>, paid: <<amber>>false<</amber>> },
+          { id: <<blue>>9<</blue>>, paid: <<amber>>true<</amber>> },
+      ]
+      <<amber>>const<</amber>> by_paid = <<amber>>Map<</amber>>.<<purple>>groupBy<</purple>>(invoices, inv => inv.paid)
+      by_paid.<<purple>>get<</purple>>(<<amber>>true<</amber>>).length    <<dim>>2<</dim>>
+      by_paid.<<purple>>get<</purple>>(<<amber>>false<</amber>>)[<<blue>>0<</blue>>].id    <<dim>>8<</dim>>
+      <<amber>>Object<</amber>>.<<purple>>keys<</purple>>(<<amber>>Object<</amber>>.<<purple>>groupBy<</purple>>(invoices, inv => inv.paid))    <<dim>>['true', 'false'], strings<</dim>>
+
+# SET OPERATIONS
+
+  A <<amber>>Set<</amber>> holds each value once. Browsers from 2024 on give it
+  the usual set algebra as methods. Each returns a new Set and leaves both
+  inputs unchanged.
+
+      <<amber>>const<</amber>> trained = <<amber>>new<</amber>> Set([<<green>>'cat'<</green>>, <<green>>'dog'<</green>>, <<green>>'fox'<</green>>])
+      <<amber>>const<</amber>> tested = <<amber>>new<</amber>> Set([<<green>>'dog'<</green>>, <<green>>'fox'<</green>>, <<green>>'owl'<</green>>])
+      Array.<<purple>>from<</purple>>(trained.<<purple>>intersection<</purple>>(tested))     <<dim>>['dog', 'fox'], in both<</dim>>
+      Array.<<purple>>from<</purple>>(tested.<<purple>>difference<</purple>>(trained))       <<dim>>['owl'], tested only<</dim>>
+      trained.<<purple>>union<</purple>>(tested).size                   <<dim>>4<</dim>>
+      trained.<<purple>>isSubsetOf<</purple>>(trained.<<purple>>union<</purple>>(tested))    <<dim>>true<</dim>>
+
+  <<bold>>symmetricDifference<</bold>> keeps values in exactly one of the two, and
+  <<bold>>isSupersetOf<</bold>> / <<bold>>isDisjointFrom<</bold>> answer yes/no questions.
+  The argument must be set-like (a Set or a Map); passing an array throws
+  a TypeError, so wrap it: <<bold>>a.union(new Set(arr))<</bold>>.
 
 # EXPLICIT-ML PRIMITIVES
 

@@ -32,6 +32,26 @@
       <<teal>>naturals<</teal>>().<<purple>>filter<</purple>>(n => n % <<blue>>2<</blue>>).<<purple>>map<</purple>>(n => n * n).<<purple>>take<</purple>>(<<blue>>3<</blue>>).<<purple>>toArray<</purple>>()
       <<dim>>[1, 9, 25]<</dim>>
 
+  The helpers exist on every built-in iterator, not only generators:
+  <<bold>>map.entries()<</bold>>, <<bold>>set.values()<</bold>>, <<bold>>arr.values()<</bold>>. For a
+  Map that skips the Array.from step:
+
+      <<amber>>const<</amber>> stock = <<amber>>new<</amber>> Map([[<<green>>'pads'<</green>>, <<blue>>4<</blue>>], [<<green>>'rotors'<</green>>, <<blue>>0<</blue>>], [<<green>>'belts'<</green>>, <<blue>>9<</blue>>]])
+      stock.<<purple>>entries<</purple>>()
+          .<<purple>>filter<</purple>>(([, n]) => n > <<blue>>0<</blue>>)
+          .<<purple>>map<</purple>>(([k]) => k)
+          .<<purple>>toArray<</purple>>()                  <<dim>>['pads', 'belts']<</dim>>
+
+  An iterator is used up as it is read, so a second pass finds nothing:
+
+      <<amber>>const<</amber>> tens = [<<blue>>1<</blue>>, <<blue>>2<</blue>>, <<blue>>3<</blue>>].<<purple>>values<</purple>>().<<purple>>map<</purple>>(n => n * <<blue>>10<</blue>>)
+      tens.<<purple>>toArray<</purple>>()    <<dim>>[10, 20, 30]<</dim>>
+      tens.<<purple>>toArray<</purple>>()    <<dim>>[] (already consumed)<</dim>>
+
+  Also available: <<bold>>drop(n)<</bold>>, <<bold>>flatMap<</bold>>, <<bold>>reduce<</bold>>,
+  <<bold>>some<</bold>>, <<bold>>every<</bold>>, <<bold>>find<</bold>>, <<bold>>forEach<</bold>>.
+  <<bold>>Iterator.from(obj)<</bold>> adds them to any object with a next() method.
+
 # PROXY
 
   <<amber>>Proxy<</amber>> wraps an object and intercepts operations on it. The
@@ -194,6 +214,30 @@
   change.<</dim>>
 
 # EXAMPLE 3
+
+  An async generator yields values that each need an await, such as
+  batches read from a file. <<amber>>Array.fromAsync<</amber>> <<dim>>(2024+)<</dim>>
+  collects them into an array; plain Array.from cannot read them.
+
+      <<amber>>async<</amber>> <<amber>>function*<</amber>> <<teal>>read_batches<</teal>>(rows, size) {
+          <<amber>>for<</amber>> (<<amber>>let<</amber>> i = <<blue>>0<</blue>>; i < rows.length; i += size) {
+              <<amber>>await<</amber>> <<amber>>null<</amber>>    <<dim>>stand-in for a disk or network read<</dim>>
+              <<amber>>yield<</amber>> rows.<<purple>>slice<</purple>>(i, i + size)
+          }
+      }
+
+      <<amber>>const<</amber>> loaded = <<amber>>await<</amber>> Array.<<purple>>fromAsync<</purple>>(<<teal>>read_batches<</teal>>([<<blue>>4<</blue>>, <<blue>>8<</blue>>, <<blue>>15<</blue>>, <<blue>>16<</blue>>, <<blue>>23<</blue>>], <<blue>>2<</blue>>))
+      console.log(loaded)    <<dim>>[[4,8],[15,16],[23]]<</dim>>
+      console.log(Array.<<purple>>from<</purple>>(<<teal>>read_batches<</teal>>([<<blue>>4<</blue>>, <<blue>>8<</blue>>], <<blue>>1<</blue>>)))    <<dim>>[], not iterable without await<</dim>>
+
+  <<dim>>Array.fromAsync waits for each value before asking the generator for
+  the next one, so the reads happen one after another. Promise.all is the
+  tool when the work can run at the same time. When the batches are
+  too big to hold at once, consume them one at a time instead with
+  <</dim>><<bold>>for await (const batch of read_batches(rows, 2))<</bold>><<dim>>, which keeps
+  only the current batch in memory.<</dim>>
+
+# EXAMPLE 4
 
   The capstone — nearest-embedding lookup, the way retrieval systems
   store it. Every row is scaled to length 1 once, when the index is
