@@ -9,6 +9,20 @@
 (function () {
   'use strict';
 
+  /* sql.js 1.16+ warns on EVERY call to a legacy extension function (sqrt,
+     power, median, ...). Legacy mode stays on so results do not change
+     (native log() would mean log10), but one console.warn per row made a
+     100k-row sqrt() query ~100x slower. Show each distinct warning once. */
+  const consoleWarn = console.warn.bind(console);
+  const legacySeen = new Set();
+  console.warn = function (first, ...rest) {
+    if (typeof first === 'string' && first.startsWith('sql.js: legacy function ')) {
+      if (legacySeen.has(first)) return;
+      legacySeen.add(first);
+    }
+    return consoleWarn(first, ...rest);
+  };
+
   let SQL = null;
   let db = null;
   let schema = '';
