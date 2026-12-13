@@ -953,6 +953,137 @@
   .kbd-list dt { color: hsl(var(--h-amber)); white-space: nowrap; }
   .kbd-list dd { color: hsl(var(--h-muted)); font-family: var(--sans); }
 
+  /* ─── PANELS 5d: result table, schema, ER, mission map ─ */
+  .hud-panel__head .hud-chip { height: 18px; padding: 0 6px; font-size: 10px; letter-spacing: .08em; }
+  .sqlr-wrap {
+    max-height: 280px; overflow: auto;
+    border: 1px solid hsl(var(--h-border));
+    background: hsl(var(--h-bg) / .55);
+  }
+  .sqlr-table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 11px; font-variant-numeric: tabular-nums; }
+  .sqlr-table th, .sqlr-table td {
+    padding: 3px 8px; text-align: left; white-space: nowrap;
+    max-width: 180px; overflow: hidden; text-overflow: ellipsis;
+    border-bottom: 1px solid hsl(var(--h-border));
+  }
+  .sqlr-table th {
+    position: sticky; top: 0; z-index: 1;
+    background: hsl(var(--h-panel-2)); color: hsl(var(--h-amber)); font-weight: 500;
+    letter-spacing: .06em;
+  }
+  .sqlr-table td { color: hsl(var(--h-fg) / .9); }
+  .sqlr-table td.num { text-align: right; }
+  .sqlr-table td.null { color: hsl(var(--h-dim)); font-style: italic; }
+  .sqlr-table tbody tr:hover td { background: hsl(var(--h-up) / .06); }
+  .sqlr-note { margin-top: 6px; color: hsl(var(--h-dim)); font-size: 11px; }
+  .sqlr-err { color: hsl(var(--h-down)); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+  #sql-result-meta.ok  { color: hsl(var(--h-up)); border-color: hsl(var(--h-up) / .5); }
+  #sql-result-meta.bad { color: hsl(var(--h-down)); border-color: hsl(var(--h-down) / .5); }
+
+  .er-mini { display: block; width: 100%; height: auto; margin: 2px 0 8px; overflow: visible; }
+  .er-mini .er-box { fill: hsl(var(--h-bg) / .6); stroke: hsl(var(--h-border-strong)); stroke-width: 1; }
+  .er-mini .er-name { fill: hsl(var(--h-amber)); font-family: var(--mono); font-size: 10px; letter-spacing: .04em; }
+  .er-mini .er-edge { fill: none; stroke: hsl(var(--h-up) / .85); stroke-width: 1.2; }
+  .er-mini .er-head { fill: hsl(var(--h-up) / .85); }
+  .er-mini .er-card { fill: hsl(var(--h-dim)); font-family: var(--mono); font-size: 8px; }
+  .schema-tbl-group { padding: 3px 0 4px; }
+  .schema-tbl-group + .schema-tbl-group { border-top: 1px dashed hsl(var(--h-border)); }
+  .schema-cols { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; padding-left: 10px; }
+  .schema-btn {
+    font-family: var(--mono); font-size: 11px; line-height: 1;
+    padding: 3px 5px; border: 1px solid transparent; background: transparent;
+    color: hsl(var(--h-muted)); cursor: pointer; border-radius: 0;
+  }
+  .schema-btn.tbl { color: hsl(var(--h-amber)); font-weight: 500; padding-left: 0; }
+  .schema-btn .cnt { color: hsl(var(--h-dim)); font-weight: 400; margin-left: 6px; }
+  .schema-btn.col { border-color: hsl(var(--h-border)); background: hsl(var(--h-bg) / .4); }
+  .schema-btn.col.key { color: hsl(var(--h-fg)); }
+  .schema-btn:hover, .schema-btn:focus-visible { color: hsl(var(--h-up)); border-color: hsl(var(--h-up) / .6); }
+  .schema-btn:focus-visible { outline-offset: 1px; }
+  .schema-peek {
+    margin-top: 8px; padding: 6px 8px; min-height: 92px;
+    border: 1px solid hsl(var(--h-border)); background: hsl(var(--h-bg) / .5);
+    color: hsl(var(--h-muted)); font-size: 11px; line-height: 1.45; overflow: hidden;
+  }
+  .schema-peek .pk-h { color: hsl(var(--h-fg)); letter-spacing: .06em; margin-bottom: 3px; }
+  .schema-peek .pk-types { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; margin-bottom: 4px; }
+  .schema-peek .pk-types .t { color: hsl(var(--h-dim)); }
+  .schema-peek .pk-types .hl { color: hsl(var(--h-up)); }
+  .schema-peek table { border-collapse: collapse; font-size: 10px; width: 100%; table-layout: fixed; }
+  .schema-peek td, .schema-peek th { padding: 1px 4px 1px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .schema-peek th { color: hsl(var(--h-amber)); font-weight: 500; }
+  .schema-peek td { color: hsl(var(--h-fg) / .85); }
+  .schema-peek td.null { color: hsl(var(--h-dim)); font-style: italic; }
+
+  .mmap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; }
+  .mmap-heads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; margin-bottom: 4px; }
+  .mmap-head { color: hsl(var(--h-muted)); font-size: 10px; letter-spacing: .12em; text-align: center; }
+  .mmap-head.active { color: hsl(var(--h-amber)); }
+  .mmap-rows { display: flex; flex-direction: column; gap: 2px; }
+  .mmap-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; }
+  .mmap-trk { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+  /* Each cell also carries its tier class (.introductory …), which sets --tier. */
+  .mmap-cell {
+    display: block; width: 100%; aspect-ratio: 1; min-height: 6px;
+    padding: 0; margin: 0; border: 1px solid hsl(var(--tier) / .45);
+    background: transparent; border-radius: 0; cursor: pointer;
+  }
+  .mmap-cell.done { background: hsl(var(--tier)); border-color: hsl(var(--tier)); box-shadow: 0 0 calc(5px * var(--glow-strength)) hsl(var(--tier) / .6); }
+  .mmap-cell.next { border-color: hsl(var(--h-amber)); box-shadow: inset 0 0 0 1px hsl(var(--h-amber) / .7); }
+  .mmap-cell.locked { border-color: hsl(var(--tier) / .2); border-style: dotted; cursor: default; }
+  .mmap-cell.empty { visibility: hidden; }
+  .mmap-cell:hover:not(.locked), .mmap-cell:focus-visible { outline: 2px solid hsl(var(--h-amber)); outline-offset: 0; position: relative; z-index: 1; }
+  .mmap-cap { margin-top: 6px; min-height: 15px; color: hsl(var(--h-muted)); font-size: 10px; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mmap-cap b { color: hsl(var(--h-fg)); font-weight: 500; }
+
+  /* ─── COMMAND PALETTE ────────────────────────────────── */
+  .hud-modal.palette-modal { align-items: flex-start; padding-top: 12vh; }
+  .palette { width: min(560px, 100%); max-height: min(70vh, 520px); }
+  .palette-search { padding: 10px 12px; border-bottom: 1px solid hsl(var(--h-border)); display: flex; align-items: center; gap: 8px; }
+  .palette-search .pfx { color: hsl(var(--h-amber)); }
+  .palette-search input {
+    flex: 1; min-width: 0; height: 30px; padding: 0 8px;
+    font-family: var(--mono); font-size: 13px; color: hsl(var(--h-fg));
+    background: hsl(var(--h-bg) / .6); border: 1px solid hsl(var(--h-border-strong)); border-radius: 0;
+  }
+  .palette-search input:focus { outline: none; border-color: hsl(var(--h-amber) / .8); }
+  .palette-list { list-style: none; overflow-y: auto; padding: 4px 0; margin: 0; flex: 1; min-height: 0; }
+  .palette-list li {
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 6px 12px; cursor: pointer; font-size: 12px;
+    border-left: 2px solid transparent;
+  }
+  .palette-list li .pc { color: hsl(var(--h-fg)); white-space: nowrap; }
+  .palette-list li .pc mark { background: none; color: hsl(var(--h-amber)); }
+  .palette-list li .pd { color: hsl(var(--h-muted)); font-family: var(--sans); font-size: 12px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .palette-list li .pg { color: hsl(var(--h-dim)); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+  .palette-list li[aria-selected="true"] { background: hsl(var(--h-up) / .1); border-left-color: hsl(var(--h-up)); }
+  .palette-list li[aria-selected="true"] .pc { color: hsl(var(--h-up)); }
+  .palette-list .pal-empty { color: hsl(var(--h-dim)); cursor: default; }
+  .palette-foot { padding: 6px 12px; border-top: 1px solid hsl(var(--h-border)); color: hsl(var(--h-dim)); font-size: 11px; display: flex; justify-content: space-between; gap: 10px; }
+  .palette-btn .kbd { color: hsl(var(--h-dim)); text-transform: none; letter-spacing: .04em; }
+
+  /* ─── MOBILE BOTTOM TABS + SHEET (≤900px) ────────────── */
+  .m-tabs { display: none; }
+  .m-sheet-wrap { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end; }
+  .m-sheet-wrap[hidden] { display: none; }
+  .m-sheet-backdrop { position: absolute; inset: 0; background: hsl(var(--h-bg) / .7); }
+  .m-sheet {
+    position: relative; z-index: 1;
+    max-height: 78vh; display: flex; flex-direction: column;
+    background: hsl(var(--h-panel)); border-top: 1px solid hsl(var(--h-up) / .6);
+    box-shadow: 0 -18px 40px -18px hsl(0 0% 0% / .6);
+    touch-action: pan-y;
+  }
+  .m-sheet:focus { outline: none; }
+  .m-sheet__grab { height: 18px; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: grab; }
+  .m-sheet__grab::before { content: ""; width: 44px; height: 4px; background: hsl(var(--h-border-strong)); }
+  .m-sheet__head { display: flex; align-items: center; justify-content: space-between; padding: 0 8px 6px 14px; touch-action: none; }
+  .m-sheet__head h2 { margin: 0; }
+  .m-sheet__body { overflow-y: auto; padding: 4px 10px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; overscroll-behavior: contain; }
+  .m-sheet__body > .hud-panel, .m-sheet__body > #active-question, .m-sheet__body > .rail-tabs { flex-shrink: 0; }
+  .m-sheet__body #cheatsheet-panel { padding: 10px; }
+
   /* ─── MOTION LEVELS ──────────────────────────────────── */
   /* reduced: no scrolling tape, no ambient loops, no large movement. */
   html[data-motion="reduced"] .ticker-track,
@@ -1024,6 +1155,46 @@
     .nav-pills { margin-left: 10px; gap: 4px; }
     .settings-btn .btn-text { display: none; }
     .settings-btn { width: 28px; padding: 0; }
+    .palette-btn .btn-text { display: none; }
+  }
+  @media (max-width: 1100px) and (min-width: 901px) {
+    .palette-btn .kbd { display: none; }
+  }
+  /* Mobile: bottom tab bar above the action bar opens a sheet over the
+     terminal; every touch target is at least 40px. */
+  @media (max-width: 900px) {
+    body { grid-template-rows: 48px 41px minmax(0, 1fr) 48px 52px 24px; }
+    .m-tabs {
+      display: flex; align-items: stretch;
+      background: hsl(var(--h-panel) / .95);
+      border-top: 1px solid hsl(var(--h-border-strong));
+    }
+    .m-tab {
+      flex: 1 1 0; min-width: 0; min-height: 44px;
+      display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+      color: hsl(var(--h-muted)); background: transparent; border: 0; border-radius: 0; cursor: pointer;
+      border-top: 2px solid transparent;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .m-tab + .m-tab { border-left: 1px solid hsl(var(--h-border)); }
+    .m-tab .ic { font-size: 14px; line-height: 1; color: hsl(var(--h-dim)); }
+    .m-tab[aria-expanded="true"] { color: hsl(var(--h-amber)); border-top-color: hsl(var(--h-amber)); background: hsl(var(--h-amber) / .07); }
+    .m-tab[aria-expanded="true"] .ic { color: hsl(var(--h-amber)); }
+    .m-tab:focus-visible { outline-offset: -3px; }
+    .hud-btn, .settings-btn, .palette-btn { height: 40px; min-width: 40px; }
+    .settings-btn, .palette-btn { width: 40px; padding: 0; }
+    .palette-btn .btn-text, .palette-btn .kbd { display: none; }
+    .ticker-toggle { width: 44px; }
+    .action-btn, .start-btn { height: 40px; min-width: 40px; }
+    .rail-tab { height: 40px; }
+    .schema-btn { min-height: 32px; padding: 6px 8px; }
+    .schema-btn.tbl { min-height: 36px; }
+    .mmap-cell { min-height: 14px; }
+    .sqlr-wrap { max-height: 46vh; }
+  }
+  @media (max-width: 900px) and (min-width: 721px) {
+    .action-btn .kbd { display: none; }
   }
 </style>
 </head>
@@ -1041,6 +1212,9 @@
       <div class="stat"><span class="stat-label">RANK</span><span class="stat-label short">RNK</span><span class="stat-value" id="hdr-rank">—</span></div>
       <div class="stat stat-hide-xs"><span class="stat-label">PROGRESS</span><span class="stat-label short">PRG</span><span class="stat-value" id="hdr-progress">—</span></div>
       <div class="stat"><span class="dot loading" id="hdr-dot"></span><span class="stat-value amber" id="hdr-status">LOADING</span></div>
+      <button type="button" class="hud-btn palette-btn" id="btn-palette" aria-haspopup="dialog" aria-controls="palette-modal" title="Command palette (Ctrl+K)">
+        <span aria-hidden="true">&gt;_</span><span class="btn-text">Commands</span><span class="kbd" aria-hidden="true">Ctrl K</span><span class="sr-only">Open command palette</span>
+      </button>
       <button type="button" class="hud-btn settings-btn" id="btn-settings" aria-haspopup="dialog" aria-controls="settings-modal" title="Settings (Ctrl+,)">
         <span aria-hidden="true">⚙</span><span class="btn-text">Settings</span><span class="sr-only">Open settings</span>
       </button>
@@ -1062,12 +1236,17 @@
 
     <!-- LEFT RAIL -->
     <aside class="side-rail left" id="left-rail" aria-label="Progress">
-      <section class="hud-panel" data-accent="teal" aria-labelledby="lbl-watchlist">
+      <section class="hud-panel" data-accent="teal" aria-labelledby="lbl-watchlist" data-sheet="progress">
         <div class="hud-panel__head"><h2 class="rail-label" id="lbl-watchlist"><span class="hud-diamond" aria-hidden="true"></span>Watchlist</h2></div>
         <div class="hud-panel__body"><div id="tracks-container"></div></div>
       </section>
 
-      <section class="hud-panel kpi-panel" data-accent="amber" aria-labelledby="lbl-kpis">
+      <section class="hud-panel" data-accent="teal" aria-labelledby="lbl-map" data-sheet="progress">
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-map"><span class="hud-diamond" aria-hidden="true"></span>Mission Map</h2><span class="hud-chip" id="mmap-total">0/200</span></div>
+        <div class="hud-panel__body"><div id="mission-map"></div></div>
+      </section>
+
+      <section class="hud-panel kpi-panel" data-accent="amber" aria-labelledby="lbl-kpis" data-sheet="progress">
         <div class="hud-panel__head"><h2 class="rail-label" id="lbl-kpis"><span class="hud-diamond" aria-hidden="true"></span>Session KPIs</h2></div>
         <div class="hud-panel__body">
           <div class="kpi-row"><span class="kpi-label">Total</span><span class="kpi-value" id="kpi-total">0/0</span></div>
@@ -1090,13 +1269,13 @@
     <!-- RIGHT RAIL -->
     <aside class="side-rail right" id="right-rail" aria-label="Question">
       <div id="engine-banner" class="engine-banner" role="status"></div>
-      <div class="rail-tabs" role="tablist" aria-label="Question or cheatsheet">
+      <div class="rail-tabs" role="tablist" aria-label="Question or cheatsheet" data-sheet="question">
         <button type="button" class="rail-tab active" id="tab-question"
                 role="tab" aria-selected="true" aria-controls="active-question">QUESTION</button>
         <button type="button" class="rail-tab" id="tab-cheatsheet"
-                role="tab" aria-selected="false" aria-controls="cheatsheet-panel">CHEATSHEET</button>
+                role="tab" aria-selected="false" aria-controls="cheatsheet-panel" tabindex="-1">CHEATSHEET</button>
       </div>
-      <div id="active-question" role="tabpanel" aria-labelledby="tab-question">
+      <div id="active-question" role="tabpanel" aria-labelledby="tab-question" data-sheet="question">
         <div class="q-card hud-panel">
           <div class="q-empty">Pick a track to start.</div>
           <div class="start-row">
@@ -1107,11 +1286,16 @@
           </div>
         </div>
       </div>
-      <div id="cheatsheet-panel" class="hud-panel" data-accent="violet" role="tabpanel" aria-labelledby="tab-cheatsheet">
+      <div id="cheatsheet-panel" class="hud-panel" data-accent="violet" role="tabpanel" aria-labelledby="tab-cheatsheet" data-sheet="question">
         <div class="cs-empty">Start a track to load its cheatsheet.</div>
       </div>
 
-      <section class="hud-panel" data-accent="amber" aria-labelledby="lbl-schema">
+      <section class="hud-panel" id="sql-result-section" aria-labelledby="lbl-result" data-sheet="schema" hidden>
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-result"><span class="hud-diamond" aria-hidden="true"></span>Query Result</h2><span class="hud-chip" id="sql-result-meta"></span></div>
+        <div class="hud-panel__body" id="sql-result-body"></div>
+      </section>
+
+      <section class="hud-panel" data-accent="amber" aria-labelledby="lbl-schema" data-sheet="schema">
         <div class="hud-panel__head"><h2 class="rail-label" id="lbl-schema"><span class="hud-diamond" aria-hidden="true"></span>SQL Schema</h2></div>
         <div class="hud-panel__body" id="schema-panel">
           <div class="schema-row"><span class="tbl">customers</span></div>
@@ -1125,7 +1309,7 @@
         </div>
       </section>
 
-      <section class="hud-panel" aria-labelledby="lbl-activity">
+      <section class="hud-panel" aria-labelledby="lbl-activity" data-sheet="activity">
         <div class="hud-panel__head"><h2 class="rail-label" id="lbl-activity"><span class="hud-diamond" aria-hidden="true"></span>Activity</h2></div>
         <div class="hud-panel__body" id="activity-panel">
           <div class="activity-empty">No activity yet.</div>
@@ -1134,6 +1318,14 @@
     </aside>
 
   </div>
+
+  <!-- MOBILE TAB BAR (≤900px): each tab opens a sheet over the terminal -->
+  <nav class="m-tabs" id="m-tabs" aria-label="Panels">
+    <button type="button" class="m-tab" data-sheet-open="progress" aria-haspopup="dialog" aria-controls="m-sheet" aria-expanded="false"><span class="ic" aria-hidden="true">▦</span>Progress</button>
+    <button type="button" class="m-tab" data-sheet-open="question" aria-haspopup="dialog" aria-controls="m-sheet" aria-expanded="false"><span class="ic" aria-hidden="true">?</span>Question</button>
+    <button type="button" class="m-tab" data-sheet-open="schema" aria-haspopup="dialog" aria-controls="m-sheet" aria-expanded="false"><span class="ic" aria-hidden="true">⊞</span>Schema</button>
+    <button type="button" class="m-tab" data-sheet-open="activity" aria-haspopup="dialog" aria-controls="m-sheet" aria-expanded="false"><span class="ic" aria-hidden="true">≡</span>Activity</button>
+  </nav>
 
   <!-- ACTION BAR (Run / Submit / Hint buttons) -->
   <div class="action-bar" id="action-bar">
@@ -1169,6 +1361,38 @@
     <span class="key"><b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
     <span>v4.0.6</span>
+  </div>
+
+  <!-- MOBILE SHEET: the rail panels are moved in while it is open -->
+  <div class="m-sheet-wrap" id="m-sheet-wrap" hidden>
+    <div class="m-sheet-backdrop" id="m-sheet-backdrop"></div>
+    <div class="m-sheet" id="m-sheet" role="dialog" aria-modal="true" aria-labelledby="m-sheet-title" tabindex="-1">
+      <div class="m-sheet__grab" id="m-sheet-grab" aria-hidden="true"></div>
+      <div class="m-sheet__head" id="m-sheet-head">
+        <h2 class="hud-title" id="m-sheet-title">Panel</h2>
+        <button type="button" class="hud-btn hud-btn--icon" id="m-sheet-close" aria-label="Close panel">✕</button>
+      </div>
+      <div class="m-sheet__body" id="m-sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- COMMAND PALETTE (Ctrl+K) -->
+  <div class="hud-modal palette-modal" id="palette-modal" hidden>
+    <div class="hud-backdrop" id="palette-backdrop"></div>
+    <div class="hud-dialog hud-panel palette" role="dialog" aria-modal="true" aria-labelledby="palette-title">
+      <div class="hud-panel__head">
+        <h2 class="hud-title" id="palette-title">Commands</h2>
+        <span class="hud-chip" id="palette-mode">GHOST&gt;</span>
+      </div>
+      <div class="palette-search">
+        <span class="pfx" aria-hidden="true">&gt;</span>
+        <input type="text" id="palette-input" role="combobox" aria-expanded="true" aria-controls="palette-list"
+               aria-autocomplete="list" aria-activedescendant="" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="Filter commands" aria-label="Filter commands" aria-describedby="palette-help">
+      </div>
+      <ul class="palette-list" id="palette-list" role="listbox" aria-label="Commands"></ul>
+      <div class="palette-foot"><span id="palette-help">↑↓ choose · Enter runs it in the terminal · Esc closes</span><span id="palette-count"></span></div>
+    </div>
   </div>
 
   <!-- SETTINGS DIALOG -->
@@ -1220,7 +1444,8 @@
             <dt>↑ / ↓</dt><dd>Command history</dd>
             <dt>Ctrl+C</dt><dd>Abort a run; copy when text is selected</dd>
             <dt>Ctrl+A / Ctrl+E</dt><dd>Start / end of line</dd>
-            <dt>Ctrl+K / Ctrl+U</dt><dd>Delete to end / start of line</dd>
+            <dt>Ctrl+K</dt><dd>Command palette (every terminal command)</dd>
+            <dt>Ctrl+U</dt><dd>Delete to start of line</dd>
             <dt>Ctrl+,</dt><dd>Open these settings (or type <code>settings</code>)</dd>
             <dt>Esc</dt><dd>Close this dialog</dd>
           </dl>
@@ -1422,10 +1647,13 @@
      Garage and Portfolio are live sibling sites. There is no Budget
      product, so that pill is not shown.
      ============================================================ */
+  // External pills open in a new tab (rel="noopener noreferrer"); the
+  // palette lists them too, since the pills are hidden under 900px.
   const PRODUCT_NAV = [
-    { key:'garage',    label:'GARAGE',    url:'https://garage.ghoststrategies.io', active:false },
-    { key:'portfolio', label:'PORTFOLIO', url:'https://kaejhee.github.io/portfolio/', active:false },
-    { key:'training',  label:'TRAINING',  url:'https://kaejhee.github.io/training-terminal/', active:true  },
+    { key:'garage',    label:'GARAGE',    title:'Ghost Garage',      url:'https://garage.ghoststrategies.io/', active:false },
+    { key:'portfolio', label:'PORTFOLIO', title:'the Portfolio',     url:'https://kaejhee.github.io/portfolio/', active:false },
+    { key:'valuation', label:'VALUATION', title:'the Valuation Model', url:'https://kaejhee.github.io/valuation-model/', active:false },
+    { key:'training',  label:'TRAINING',  title:'Training Terminal', url:'https://kaejhee.github.io/training-terminal/', active:true  },
   ];
 
   /* ============================================================
@@ -5300,7 +5528,15 @@
       if (r.kind !== 'result') return { ok:false, detail:`SQL engine error: ${r.detail || 'unknown'}` };
       if (r.userError !== undefined) return { ok:false, detail:`SQL error: ${r.userError}` };
       if (r.expectedError !== undefined) return { ok:false, detail:`internal expected-query error: ${r.expectedError}` };
-      return this._compare(r.user, r.expected, !!question.order_sensitive);
+      const graded = this._compare(r.user, r.expected, !!question.order_sensitive);
+      // The learner's own rows, for the result panel. Non-enumerable, so the
+      // grade object reads and compares exactly as before.
+      try {
+        Object.defineProperty(graded, 'userSets', {
+          value: (r.user || []).map(x => ({ columns: x.columns, rows: x.values })), enumerable: false,
+        });
+      } catch (_) {}
+      return graded;
     }
     _compare(user, expected, orderSensitive) {
       const uEmpty = !user.length, eEmpty = !expected.length;
@@ -5576,7 +5812,21 @@
       else play(el, 'pop', [{ opacity: 0.3 }, { opacity: 1 }], { duration: 180, easing: 'linear' });
     }
 
-    return { level, glowAmount, countUp, flash, decode, reveal, shake, sweep, ring, grow, pop, stop };
+    /** Draw an SVG stroke in (full motion only; reduced and off leave it
+     *  static). opts.fade: an opacity fade-in instead, same timing. */
+    function draw(el, opts) {
+      if (!el || level() !== 'full') return;
+      const o = opts || {};
+      const timing = { duration: o.duration || 520, delay: o.delay || 0, easing: EASE_OUT, fill: 'backwards' };
+      if (o.fade) { play(el, 'draw', [{ opacity: 0 }, { opacity: 1 }], timing); return; }
+      let len = 0;
+      try { len = el.getTotalLength(); } catch (_) {}
+      if (!len) return;
+      const dash = len + ' ' + len;
+      play(el, 'draw', [{ strokeDasharray: dash, strokeDashoffset: len }, { strokeDasharray: dash, strokeDashoffset: 0 }], timing);
+    }
+
+    return { level, glowAmount, countUp, flash, decode, reveal, shake, sweep, ring, grow, pop, draw, stop };
   })();
 
   /* ============================================================
@@ -5648,6 +5898,8 @@
       GhostMotion.reveal(card.querySelector('.q-prompt'), { x: 12, y: 0, duration: 340 });
     },
     openSettings() { GhostSettingsUI.open(); },
+    /** A SQL Run or Submit finished: show the learner's rows in the rail. */
+    sqlResult(app, info) { GhostPanels.renderSqlResult(info); },
     /** Progress was reset or imported: reseed the sparkline and streak. */
     statsReset(app) {
       this.spark = [];
@@ -5932,6 +6184,954 @@
   };
 
   /* ============================================================
+     WORD WRAP (v4.1) — prose the app writes into xterm is re-wrapped
+     to the terminal's width at write time, so words are not split
+     across rows on a narrow screen. ANSI SGR sequences have no width.
+     A line that already fits is returned byte-identical, and so is a
+     line indented 4+ cells (code: the terminal hard-wraps it).
+     opts.hang: indent of continuation rows (default: the line's own
+     indent, plus a leading bullet such as "- " or "💡 ").
+     ============================================================ */
+  const ANSI_SGR_STICKY = /\x1b\[[0-9;?]*[A-Za-z]/y;
+  function ansiStrip(s) { return String(s).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ''); }
+  function wrapAnsi(text, cols, widthOf, opts) {
+    const o = opts || {};
+    const W = (ch) => {
+      const cp = ch.codePointAt(0);
+      const w = widthOf ? widthOf(cp) : wcwidthLite(cp);
+      return w > 0 ? w : 0;
+    };
+    const c = Math.max(12, (cols | 0) || 80);
+    const parts = String(text).split(/(\r?\n)/);   // separators kept at odd indexes
+    for (let i = 0; i < parts.length; i += 2) parts[i] = wrapAnsiLine(parts[i], c, W, o);
+    return parts.join('');
+  }
+  function wrapAnsiLine(line, cols, W, o) {
+    if (!line) return line;
+    const plain = ansiStrip(line);
+    let width = 0;
+    for (const ch of plain) width += W(ch);
+    if (width <= cols) return line;
+    const lead = plain.length - plain.replace(/^ +/, '').length;
+    if (lead >= 4) return line;
+    let hang = lead;
+    if (typeof o.hang === 'number') hang = o.hang;
+    else {
+      const m = /^ *(?:[-•*·▸]|\d+[.)]|💡) +/u.exec(plain);
+      if (m) { hang = 0; for (const ch of m[0]) hang += W(ch); }
+    }
+    if (cols - hang < 16) hang = Math.min(lead, 2);
+    // Tokens: runs of spaces, and words (escape sequences ride along).
+    const toks = [];
+    let cur = null;
+    const start = (sp) => { cur = { s: '', w: 0, sp }; toks.push(cur); };
+    for (let i = 0; i < line.length;) {
+      if (line.charCodeAt(i) === 27) {
+        ANSI_SGR_STICKY.lastIndex = i;
+        const m = ANSI_SGR_STICKY.exec(line);
+        if (m) {
+          if (!cur || cur.sp) start(false);
+          cur.s += m[0]; i += m[0].length;
+          continue;
+        }
+      }
+      const ch = String.fromCodePoint(line.codePointAt(i));
+      const sp = ch === ' ';
+      if (!cur || cur.sp !== sp) start(sp);
+      cur.s += ch; cur.w += sp ? 1 : W(ch);
+      i += ch.length;
+    }
+    const pad = '\r\n' + ' '.repeat(hang);
+    let out = '', col = 0, gap = null, begun = false;
+    for (const t of toks) {
+      if (t.sp) {
+        if (!begun) { out += t.s; col += t.w; } else gap = t;
+        continue;
+      }
+      begun = true;
+      const g = gap ? gap.w : 0;
+      if (col + g + t.w <= cols) { out += (gap ? gap.s : '') + t.s; col += g + t.w; gap = null; continue; }
+      if (t.w === 0) { out += t.s; continue; }            // escapes only: no width
+      gap = null;
+      if (col > hang) { out += pad; col = hang; }
+      if (col + t.w <= cols) { out += t.s; col += t.w; continue; }
+      // A word longer than the row: hard-break it, escapes kept whole.
+      for (let i = 0; i < t.s.length;) {
+        if (t.s.charCodeAt(i) === 27) {
+          ANSI_SGR_STICKY.lastIndex = i;
+          const m = ANSI_SGR_STICKY.exec(t.s);
+          if (m) { out += m[0]; i += m[0].length; continue; }
+        }
+        const ch = String.fromCodePoint(t.s.codePointAt(i));
+        const w = W(ch);
+        if (col + w > cols) { out += pad; col = hang; }
+        out += ch; col += w; i += ch.length;
+      }
+    }
+    if (gap && col + gap.w <= cols) out += gap.s;
+    return out;
+  }
+
+  /* ============================================================
+     SCHEMA_INFO (v4.1) — tables, column types, foreign keys and the
+     first three seed rows, parsed once from SCHEMA_SQL / SEED_SQL on
+     the page. The SQL worker is never asked, so the schema panel can
+     not touch a learner's query, its timeout or its Ctrl+C.
+     ============================================================ */
+  const SCHEMA_INFO = (() => {
+    const tables = [];
+    const byName = Object.create(null);
+    const ct = /CREATE TABLE (\w+) \(([\s\S]*?)\);/g;
+    let m;
+    while ((m = ct.exec(SCHEMA_SQL))) {
+      const defs = [];
+      let depth = 0, cur = '';
+      for (const ch of m[2]) {
+        if (ch === '(') depth++;
+        if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) { defs.push(cur); cur = ''; } else cur += ch;
+      }
+      if (cur.trim()) defs.push(cur);
+      const t = { name: m[1], cols: [], rows: [], count: 0 };
+      defs.forEach((d) => {
+        const s = d.trim().replace(/\s+/g, ' ');
+        const p = s.split(' ');
+        const ref = /REFERENCES (\w+)\((\w+)\)/i.exec(s);
+        t.cols.push({ name: p[0], type: p[1] || '', pk: /PRIMARY KEY/i.test(s), notnull: /NOT NULL/i.test(s),
+                      ref: ref ? { table: ref[1], col: ref[2] } : null });
+      });
+      tables.push(t);
+      byName[t.name] = t;
+    }
+    const ins = /INSERT INTO (\w+) VALUES([\s\S]*?);/g;
+    while ((m = ins.exec(SEED_SQL))) {
+      const t = byName[m[1]];
+      if (!t) continue;
+      const src = m[2];
+      let i = 0;
+      while (i < src.length) {
+        if (src[i] !== '(') { i++; continue; }
+        i++;
+        const row = [];
+        let raw = '', str = null, inStr = false;
+        for (; i < src.length; i++) {
+          const ch = src[i];
+          if (inStr) {
+            if (ch === "'") { if (src[i + 1] === "'") { str += "'"; i++; } else inStr = false; }
+            else str += ch;
+            continue;
+          }
+          if (ch === "'") { inStr = true; str = ''; continue; }
+          if (ch === ',' || ch === ')') {
+            const v = raw.trim();
+            row.push(str !== null ? str : (/^null$/i.test(v) ? null : (v !== '' && !Number.isNaN(Number(v)) ? Number(v) : v)));
+            raw = ''; str = null;
+            if (ch === ')') { i++; break; }
+            continue;
+          }
+          raw += ch;
+        }
+        t.count++;
+        if (t.rows.length < 3) t.rows.push(row);
+      }
+    }
+    return { tables, byName };
+  })();
+
+  /* ============================================================
+     GhostPanels (v4.1, phase 3) — SQL result table, interactive schema
+     + ER sketch, mission map, command palette, mobile sheets, roving
+     tabs. Presentation only: commands go through TerminalApp's own
+     paths (insertText, handleLine, cmdGoto); nothing here grades.
+     ============================================================ */
+  const MAP_TRACKS = ['python', 'sql', 'javascript', 'rust'];
+  const MAP_LABEL = { python: 'PY', sql: 'SQL', javascript: 'JS', rust: 'RS' };
+  const SQL_RESULT_MAX_ROWS = 50;
+
+  function hEl(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = String(text);
+    return e;
+  }
+  function isNarrowView() {
+    try { return window.matchMedia('(max-width: 900px)').matches; } catch (_) { return (window.innerWidth || 0) <= 900; }
+  }
+
+  const GhostPanels = {
+    app: null, term: null,
+    _mapCells: null, _mapDone: null, _mapPos: { r: 0, c: 0 },
+    _pal: null, _sheet: null, _erDrawn: false,
+
+    init(app, term) {
+      this.app = app; this.term = term;
+      const safe = (fn) => { try { fn(); } catch (e) { try { console.warn('panel init:', e); } catch (_) {} } };
+      safe(() => this.initSchema());
+      safe(() => this.initMap());
+      safe(() => this.initPalette());
+      safe(() => this.initSheet());
+      safe(() => this.initRovingTabs());
+      safe(() => this.onRender(app));
+    },
+
+    /** Called from UI.renderAll (guarded there). */
+    onRender(app) {
+      this.renderMap();
+      const sec = document.getElementById('sql-result-section');
+      if (sec && app && app.state && app.state.getActiveTrack() !== 'sql') sec.hidden = true;
+    },
+
+    /** Focus the terminal after the current key event has finished, so an
+     *  Enter that activated a button can not also reach xterm as \r. */
+    _focusTerm() {
+      const t = this.term;
+      setTimeout(() => { try { if (!this._sheet && !(this._pal && this._pal.open)) t.focus(); } catch (_) {} }, 0);
+    },
+
+    /* ─── schema panel ─────────────────────────────────────── */
+    /** Insert text at the terminal caret through TerminalApp.insertText,
+     *  the same path typed characters take. Never submits. */
+    insertAtCaret(text) {
+      const app = this.app;
+      if (!app || app._busy || !(app.mode === 'IDLE' || app.mode === 'TRACK')) return false;
+      try { app.ui.promoDismiss(); } catch (_) {}
+      const before = app.inputBuffer.slice(0, app.cursorPos);
+      const s = (/[A-Za-z0-9_)]$/.test(before) ? ' ' : '') + text;
+      app.insertText(s);
+      if (this._sheet) this.closeSheet(false);
+      this._focusTerm();
+      return true;
+    },
+
+    initSchema() {
+      const panel = document.getElementById('schema-panel');
+      if (!panel || !SCHEMA_INFO.tables.length) return;
+      while (panel.firstChild) panel.removeChild(panel.firstChild);
+      panel.appendChild(this._buildEr());
+      SCHEMA_INFO.tables.forEach((t) => {
+        const g = hEl('div', 'schema-tbl-group');
+        const tb = hEl('button', 'schema-btn tbl', t.name);
+        tb.type = 'button';
+        tb.appendChild(hEl('span', 'cnt', t.count + ' rows'));
+        tb.dataset.insert = t.name; tb.dataset.table = t.name;
+        tb.setAttribute('aria-label', t.name + ' table, ' + t.count + ' rows. Insert the name at the terminal cursor.');
+        tb.setAttribute('aria-describedby', 'schema-peek');
+        g.appendChild(tb);
+        const cols = hEl('div', 'schema-cols');
+        t.cols.forEach((c) => {
+          const b = hEl('button', 'schema-btn col' + (c.pk || c.ref ? ' key' : ''), c.name);
+          b.type = 'button';
+          b.dataset.insert = c.name; b.dataset.table = t.name; b.dataset.col = c.name;
+          b.setAttribute('aria-label', t.name + '.' + c.name + ', ' + this._colKind(c) + '. Insert at the terminal cursor.');
+          b.setAttribute('aria-describedby', 'schema-peek');
+          cols.appendChild(b);
+        });
+        g.appendChild(cols);
+        panel.appendChild(g);
+      });
+      const peek = hEl('div', 'schema-peek');
+      peek.id = 'schema-peek';
+      panel.appendChild(peek);
+      this._peek = peek;
+      this._peekDefault();
+      // Keep the terminal focused on a mouse click (like the action buttons).
+      panel.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.schema-btn')) e.preventDefault(); });
+      panel.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('.schema-btn');
+        if (b && b.dataset.insert) this.insertAtCaret(b.dataset.insert);
+      });
+      const show = (e) => {
+        const b = e.target.closest && e.target.closest('.schema-btn');
+        if (b) this.showPeek(b.dataset.table, b.dataset.col || null);
+      };
+      panel.addEventListener('mouseover', show);
+      panel.addEventListener('focusin', show);
+    },
+    _colKind(c) {
+      const f = [c.type || 'ANY'];
+      if (c.pk) f.push('primary key');
+      if (c.notnull) f.push('not null');
+      if (c.ref) f.push('references ' + c.ref.table + '.' + c.ref.col);
+      return f.join(', ');
+    },
+    _peekDefault() {
+      const p = this._peek;
+      if (!p) return;
+      while (p.firstChild) p.removeChild(p.firstChild);
+      p.appendChild(hEl('div', 'pk-h', 'GARAGE SHOP DB'));
+      p.appendChild(hEl('div', null, 'Point at a name for its types and sample rows. Click to insert it at the terminal cursor.'));
+    },
+    showPeek(tname, cname) {
+      const t = SCHEMA_INFO.byName[tname];
+      const p = this._peek;
+      if (!t || !p) return;
+      while (p.firstChild) p.removeChild(p.firstChild);
+      p.appendChild(hEl('div', 'pk-h', t.name + ' · ' + t.count + ' rows'));
+      const types = hEl('div', 'pk-types');
+      t.cols.forEach((c) => {
+        const n = hEl('span', c.name === cname ? 'hl' : null, c.name);
+        const flags = [c.type];
+        if (c.pk) flags.push('PK');
+        if (c.notnull) flags.push('NOT NULL');
+        if (c.ref) flags.push('→ ' + c.ref.table);
+        types.appendChild(n);
+        types.appendChild(hEl('span', 't', flags.join(' ')));
+      });
+      p.appendChild(types);
+      const tbl = hEl('table');
+      const hr = hEl('tr');
+      t.cols.forEach((c) => hr.appendChild(hEl('th', null, c.name)));
+      const thead = hEl('thead'); thead.appendChild(hr); tbl.appendChild(thead);
+      const tb = hEl('tbody');
+      t.rows.forEach((r) => {
+        const tr = hEl('tr');
+        r.forEach((v) => tr.appendChild(hEl('td', v === null ? 'null' : null, v === null ? 'NULL' : v)));
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb);
+      p.appendChild(tbl);
+    },
+
+    /** ER sketch: customers → vehicles → work_orders ← mechanics. */
+    _buildEr() {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 264 96');
+      svg.setAttribute('class', 'er-mini');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', 'Relationships: one customer has many vehicles; one vehicle has many work orders; one mechanic has many work orders.');
+      svg.setAttribute('focusable', 'false');
+      const mk = (tag, attrs, text) => {
+        const e = document.createElementNS(NS, tag);
+        Object.keys(attrs).forEach((k) => e.setAttribute(k, attrs[k]));
+        if (text != null) e.textContent = text;
+        svg.appendChild(e);
+        return e;
+      };
+      const BOX = { customers: [2, 4], vehicles: [146, 4], mechanics: [2, 66], work_orders: [146, 66] };
+      Object.keys(BOX).forEach((n) => {
+        const [x, y] = BOX[n];
+        mk('rect', { class: 'er-box', x, y, width: 116, height: 26 });
+        mk('text', { class: 'er-name', x: x + 58, y: y + 17, 'text-anchor': 'middle' }, n);
+      });
+      const edges = [
+        { d: 'M118 17 H144', head: '144,17 138,13.5 138,20.5', c1: [120, 12], cN: [137, 12] },
+        { d: 'M204 30 V64',  head: '204,64 200.5,58 207.5,58', c1: [208, 38], cN: [208, 61] },
+        { d: 'M118 79 H144', head: '144,79 138,75.5 138,82.5', c1: [120, 74], cN: [137, 74] },
+      ];
+      this._erEdges = [];
+      edges.forEach((e) => {
+        const path = mk('path', { class: 'er-edge', d: e.d });
+        const head = mk('polygon', { class: 'er-head', points: e.head });
+        mk('text', { class: 'er-card', x: e.c1[0], y: e.c1[1] }, '1');
+        mk('text', { class: 'er-card', x: e.cN[0], y: e.cN[1] }, 'N');
+        this._erEdges.push([path, head]);
+      });
+      // Draw the relationship lines once, the first time the panel is seen
+      // (full motion only; reduced and off show them static).
+      const run = () => {
+        if (this._erDrawn) return;
+        this._erDrawn = true;
+        if (GhostMotion.level() !== 'full') return;
+        this._erEdges.forEach(([path, head], i) => {
+          GhostMotion.draw(path, { delay: 250 + i * 220, duration: 520 });
+          GhostMotion.draw(head, { delay: 250 + i * 220 + 400, duration: 180, fade: true });
+        });
+      };
+      if (window.IntersectionObserver) {
+        const io = new IntersectionObserver((ents) => {
+          if (ents.some((x) => x.isIntersecting)) { io.disconnect(); run(); }
+        });
+        io.observe(svg);
+      } else setTimeout(run, 300);
+      return svg;
+    },
+
+    /* ─── SQL result table ─────────────────────────────────── */
+    /** info: { source:'run'|'submit', qid, sets?, error?, ok? } */
+    renderSqlResult(info) {
+      const sec = document.getElementById('sql-result-section');
+      const body = document.getElementById('sql-result-body');
+      const meta = document.getElementById('sql-result-meta');
+      if (!sec || !body || !meta || !info) return;
+      while (body.firstChild) body.removeChild(body.firstChild);
+      const src = info.source === 'submit' ? 'SUBMIT' : 'RUN';
+      sec.hidden = false;
+      meta.className = 'hud-chip';
+      const qid = info.qid ? ' · ' + info.qid : '';
+      if (info.error) {
+        body.appendChild(hEl('div', 'sqlr-err', info.error));
+        meta.textContent = src + (info.source === 'submit' ? ' ✗' : ' · ERROR');
+        meta.classList.add('bad');
+        sec.setAttribute('data-accent', 'red');
+        return;
+      }
+      const sets = Array.isArray(info.sets) ? info.sets : [];
+      const set = sets[0];
+      const mark = info.source === 'submit' ? (info.ok ? ' ✓' : ' ✗') : '';
+      if (info.source === 'submit') meta.classList.add(info.ok ? 'ok' : 'bad');
+      sec.setAttribute('data-accent', info.source === 'submit' ? (info.ok ? 'teal' : 'red') : 'amber');
+      if (!set || !Array.isArray(set.columns) || !set.columns.length) {
+        meta.textContent = src + mark + ' · 0 rows';
+        body.appendChild(hEl('div', 'sqlr-note', '(no result set)'));
+        return;
+      }
+      const rows = Array.isArray(set.rows) ? set.rows : [];
+      meta.textContent = src + mark + ' · ' + rows.length + (rows.length === 1 ? ' row' : ' rows');
+      const wrap = hEl('div', 'sqlr-wrap');
+      wrap.tabIndex = 0;
+      wrap.setAttribute('role', 'region');
+      wrap.setAttribute('aria-label', 'Query result table' + qid);
+      const tbl = hEl('table', 'sqlr-table');
+      tbl.appendChild(hEl('caption', 'sr-only',
+        src + ' result' + qid + ': ' + rows.length + (rows.length === 1 ? ' row' : ' rows') + ', ' + set.columns.length + ' columns'));
+      const thead = hEl('thead');
+      const hr = hEl('tr');
+      set.columns.forEach((c) => { const th = hEl('th', null, c); th.scope = 'col'; hr.appendChild(th); });
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+      const tbody = hEl('tbody');
+      const shown = rows.slice(0, SQL_RESULT_MAX_ROWS);
+      const trs = [];
+      shown.forEach((r) => {
+        const tr = hEl('tr');
+        (Array.isArray(r) ? r : []).forEach((v) => {
+          const td = hEl('td', v === null ? 'null' : (typeof v === 'number' ? 'num' : null), v === null ? 'NULL' : v);
+          if (v !== null) td.title = String(v);
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+        trs.push(tr);
+      });
+      tbl.appendChild(tbody);
+      wrap.appendChild(tbl);
+      body.appendChild(wrap);
+      if (rows.length > SQL_RESULT_MAX_ROWS) {
+        body.appendChild(hEl('div', 'sqlr-note', '+' + (rows.length - SQL_RESULT_MAX_ROWS) + ' more rows (first ' + SQL_RESULT_MAX_ROWS + ' shown)'));
+      }
+      if (sets.length > 1) {
+        body.appendChild(hEl('div', 'sqlr-note', 'Result set 1 of ' + sets.length + ' shown. Submit grades a single statement.'));
+      }
+      if (info.qid) body.appendChild(hEl('div', 'sqlr-note', 'For ' + info.qid + '.'));
+      if (trs.length) GhostMotion.reveal(trs, { stagger: Math.max(4, Math.min(18, Math.floor(420 / trs.length))), y: 4, duration: 240 });
+    },
+
+    /* ─── mission map ─────────────────────────────────────── */
+    initMap() {
+      const box = document.getElementById('mission-map');
+      if (!box) return;
+      while (box.firstChild) box.removeChild(box.firstChild);
+      const heads = hEl('div', 'mmap-heads');
+      heads.setAttribute('aria-hidden', 'true');
+      this._mapHeads = {};
+      MAP_TRACKS.forEach((t) => { const h = hEl('div', 'mmap-head', MAP_LABEL[t]); heads.appendChild(h); this._mapHeads[t] = h; });
+      box.appendChild(heads);
+      const grid = hEl('div', 'mmap-rows');
+      grid.setAttribute('role', 'grid');
+      grid.setAttribute('aria-label', 'Mission map: 200 questions. Columns are track and tier, rows are items 1 to 10. Arrow keys move, Enter previews.');
+      this._mapCells = [];
+      for (let r = 0; r < GATE_SIZE; r++) {
+        const row = hEl('div', 'mmap-row');
+        row.setAttribute('role', 'row');
+        const line = [];
+        MAP_TRACKS.forEach((track) => {
+          const trk = hEl('div', 'mmap-trk');
+          trk.setAttribute('role', 'none');
+          TIER_ORDER.forEach((tier) => {
+            const b = hEl('button', 'mmap-cell ' + tier);
+            b.type = 'button';
+            b.setAttribute('role', 'gridcell');
+            b.tabIndex = -1;
+            b.dataset.mtrack = track; b.dataset.tier = tier; b.dataset.i = String(r);
+            b.dataset.r = String(r); b.dataset.c = String(line.length);
+            trk.appendChild(b);
+            line.push(b);
+          });
+          row.appendChild(trk);
+        });
+        grid.appendChild(row);
+        this._mapCells.push(line);
+      }
+      box.appendChild(grid);
+      const cap = hEl('div', 'mmap-cap');
+      cap.id = 'mmap-cap';
+      cap.setAttribute('aria-hidden', 'true');
+      box.appendChild(cap);
+      this._mapCap = cap;
+      this._mapCells[0][0].tabIndex = 0;
+      grid.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.mmap-cell')) e.preventDefault(); });
+      grid.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('.mmap-cell');
+        if (b) this._mapActivate(b);
+      });
+      grid.addEventListener('keydown', (e) => this._mapKey(e));
+      const cap1 = (e) => { const b = e.target.closest && e.target.closest('.mmap-cell'); if (b) this._mapCaption(b); };
+      grid.addEventListener('mouseover', cap1);
+      grid.addEventListener('focusin', (e) => {
+        const b = e.target.closest && e.target.closest('.mmap-cell');
+        if (!b) return;
+        this._mapRove(b);
+        this._mapCaption(b);
+      });
+      grid.addEventListener('mouseleave', () => this._mapCaptionDefault());
+    },
+    _mapQ(b) {
+      const pool = (QUESTIONS[b.dataset.mtrack] && QUESTIONS[b.dataset.mtrack][b.dataset.tier]) || [];
+      return pool[Number(b.dataset.i)] || null;
+    },
+    _mapRove(b) {
+      if (!this._mapCells) return;
+      this._mapCells.forEach((line) => line.forEach((x) => { if (x !== b && x.tabIndex !== -1) x.tabIndex = -1; }));
+      b.tabIndex = 0;
+      this._mapPos = { r: Number(b.dataset.r), c: Number(b.dataset.c) };
+    },
+    _mapKey(e) {
+      const b = e.target.closest && e.target.closest('.mmap-cell');
+      if (!b || !this._mapCells) return;
+      let r = Number(b.dataset.r), c = Number(b.dataset.c);
+      const R = this._mapCells.length, C = this._mapCells[0].length;
+      switch (e.key) {
+        case 'ArrowRight': c = Math.min(C - 1, c + 1); break;
+        case 'ArrowLeft':  c = Math.max(0, c - 1); break;
+        case 'ArrowDown':  r = Math.min(R - 1, r + 1); break;
+        case 'ArrowUp':    r = Math.max(0, r - 1); break;
+        case 'Home': c = 0; if (e.ctrlKey) r = 0; break;
+        case 'End':  c = C - 1; if (e.ctrlKey) r = R - 1; break;
+        case 'Enter': case ' ':
+          // Handle activation here so the key never reaches xterm.
+          e.preventDefault();
+          this._mapActivate(b);
+          return;
+        default: return;
+      }
+      e.preventDefault();
+      const n = this._mapCells[r][c];
+      this._mapRove(n);
+      n.focus();
+    },
+    _mapActivate(b) {
+      const q = this._mapQ(b);
+      const app = this.app;
+      if (!q || !app || b.classList.contains('locked') || app._busy) return;
+      try { app.ui.promoDismiss(); } catch (_) {}
+      if (this._sheet) this.closeSheet(false);
+      app.runAside(() => app.cmdGoto(q.id));
+      this._focusTerm();
+    },
+    _mapState(b) {
+      const st = this.app && this.app.state;
+      const q = this._mapQ(b);
+      if (!q || !st) return 'empty';
+      if (st.isComplete(b.dataset.mtrack, q.id)) return 'done';
+      const cur = st.getCurrentTier(b.dataset.mtrack);
+      if (TIER_ORDER.indexOf(b.dataset.tier) > TIER_ORDER.indexOf(cur)) return 'locked';
+      return 'open';
+    },
+    _mapCaption(b) {
+      const cap = this._mapCap, q = this._mapQ(b);
+      if (!cap || !q) return;
+      while (cap.firstChild) cap.removeChild(cap.firstChild);
+      const s = this._mapState(b);
+      cap.appendChild(hEl('b', null, q.id));
+      cap.appendChild(document.createTextNode(' · ' + TIER_LABELS[b.dataset.tier] + ' ' + (Number(b.dataset.i) + 1) + '/' + GATE_SIZE + ' · ' +
+        (s === 'done' ? 'done' : s === 'locked' ? 'locked' : (b.classList.contains('next') ? 'next up' : 'open'))));
+    },
+    _mapCaptionDefault() {
+      const cap = this._mapCap;
+      if (!cap) return;
+      cap.textContent = 'Lit = done. Click a cell to preview it.';
+    },
+    renderMap() {
+      const st = this.app && this.app.state;
+      if (!this._mapCells || !st) return;
+      const first = !this._mapDone;
+      const prevDone = this._mapDone || new Set();
+      const nowDone = new Set();
+      const active = st.getActiveTrack();
+      const nextId = {};
+      MAP_TRACKS.forEach((t) => { const q = st.getNextQuestion(t); nextId[t] = q ? q.id : null; });
+      const popped = [];
+      this._mapCells.forEach((line) => line.forEach((b) => {
+        const q = this._mapQ(b);
+        const s = this._mapState(b);
+        const isNext = !!q && s === 'open' && nextId[b.dataset.mtrack] === q.id;
+        const cls = 'mmap-cell ' + b.dataset.tier + (s === 'open' ? '' : ' ' + s) + (isNext ? ' next' : '');
+        if (b.className !== cls) b.className = cls;
+        if (!q) { b.setAttribute('aria-hidden', 'true'); return; }
+        const label = q.id + ', ' + b.dataset.mtrack.toUpperCase() + ' ' + TIER_LABELS[b.dataset.tier] + ' ' +
+          (Number(b.dataset.i) + 1) + ' of ' + GATE_SIZE + ', ' + (s === 'done' ? 'done' : s === 'locked' ? 'locked' : (isNext ? 'next up' : 'open'));
+        if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.title = label; }
+        if (s === 'locked') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+        const key = b.dataset.mtrack + ':' + q.id;
+        if (s === 'done') { nowDone.add(key); if (!first && !prevDone.has(key)) popped.push(b); }
+      }));
+      this._mapDone = nowDone;
+      MAP_TRACKS.forEach((t) => { const h = this._mapHeads && this._mapHeads[t]; if (h) h.classList.toggle('active', t === active); });
+      const tot = document.getElementById('mmap-total');
+      if (tot) tot.textContent = st.totalCompleted() + '/' + st.totalAuthored();
+      if (this._mapCap && !this._mapCap.firstChild) this._mapCaptionDefault();
+      popped.forEach((b) => GhostMotion.pop(b));
+    },
+
+    /* ─── command palette ─────────────────────────────────── */
+    initPalette() {
+      const modal = document.getElementById('palette-modal');
+      const input = document.getElementById('palette-input');
+      const list = document.getElementById('palette-list');
+      if (!modal || !input || !list) return;
+      this._pal = { modal, input, list, dialog: modal.querySelector('[role="dialog"]'), open: false, items: [], shown: [], active: 0, inerted: [] };
+      const btn = document.getElementById('btn-palette');
+      if (btn) btn.addEventListener('click', () => this.openPalette());
+      const back = document.getElementById('palette-backdrop');
+      if (back) back.addEventListener('click', () => this.closePalette(true));
+      // Ctrl+K (Cmd+K) anywhere, the terminal included. Capture phase, so
+      // xterm never sees the key.
+      document.addEventListener('keydown', (e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== 'k' && e.key !== 'K')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (this._pal.open) this.closePalette(true); else this.openPalette();
+      }, true);
+      input.addEventListener('input', () => this._palFilter());
+      input.addEventListener('keydown', (e) => {
+        const P = this._pal;
+        const n = P.shown.length;
+        if (e.key === 'ArrowDown') { e.preventDefault(); if (n) this._palSelect((P.active + 1) % n); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (n) this._palSelect((P.active - 1 + n) % n); }
+        else if (e.key === 'PageDown') { e.preventDefault(); if (n) this._palSelect(Math.min(n - 1, P.active + 8)); }
+        else if (e.key === 'PageUp') { e.preventDefault(); if (n) this._palSelect(Math.max(0, P.active - 8)); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (n) this._palRun(P.shown[P.active]); }
+        else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.closePalette(true); }
+        else if (e.key === 'Tab') { e.preventDefault(); }       // focus stays in the dialog
+      });
+      list.addEventListener('mousedown', (e) => e.preventDefault());   // keep focus in the input
+      list.addEventListener('click', (e) => {
+        const li = e.target.closest && e.target.closest('li[data-idx]');
+        if (li) this._palRun(this._pal.shown[Number(li.dataset.idx)]);
+      });
+      list.addEventListener('mousemove', (e) => {
+        const li = e.target.closest && e.target.closest('li[data-idx]');
+        if (li && Number(li.dataset.idx) !== this._pal.active) this._palSelect(Number(li.dataset.idx), true);
+      });
+      // Focus trap for anything else that ends up focused inside.
+      modal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); this.closePalette(true); }
+        if (e.key === 'Tab' && e.target !== input) { e.preventDefault(); input.focus(); }
+      });
+    },
+    /** Every command the terminal accepts in its current mode. Commands
+     *  only valid at GHOST> are offered in a track as "exit, then …". */
+    paletteItems() {
+      const app = this.app;
+      const items = [];
+      const add = (line, desc, group, extra) => items.push(Object.assign({ line, label: line, desc, group }, extra || {}));
+      const mode = app.mode;
+      const track = app.state.getActiveTrack();
+      const TRACKS = ['sql', 'python', 'javascript', 'rust'];
+      if (mode === 'TRACK') {
+        if (app.currentQ) {
+          add('Run', 'Run your code without grading (Ctrl+Enter)', 'action', { btn: 'btn-run', label: '▶ run' });
+          add('Submit', 'Grade your answer (Ctrl+Shift+Enter)', 'action', { btn: 'btn-submit', label: '✓ submit' });
+        }
+        add('hint', 'Show the hint for the current question', 'track');
+        add('concepts', 'Show this tier’s concepts', 'track');
+        add('cheatsheet', 'Open the quick reference (REF)', 'track');
+        add('examples', 'Walk through worked examples for this tier', 'track');
+        if (app.exState) {
+          add('next', 'Next example', 'track');
+          add('back', 'Previous example', 'track');
+          add('done', 'Close the examples walkthrough', 'track');
+        }
+        if (track === 'sql') {
+          add('tables', 'List the tables in the training DB', 'sql');
+          SCHEMA_INFO.tables.forEach((t) => add('describe ' + t.name, 'Columns, types and constraints of ' + t.name, 'sql'));
+          SCHEMA_INFO.tables.forEach((t) => add('peek ' + t.name, 'First 5 rows of ' + t.name, 'sql'));
+        }
+        add('schema', 'SQL database schema overview', 'track');
+        add('rank', 'Repeat the last promotion record', 'track');
+        add('settings', 'Motion, theme, glow, font size, screen reader', 'track');
+        add('help', 'In-track help', 'track');
+        add('clear', 'Clear the screen', 'track');
+        add('exit', 'Return to the GHOST> prompt', 'track');
+        TRACKS.forEach((t) => add('start ' + t, t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t, 'tracks', { seq: ['exit', 'start ' + t] }));
+      } else if (mode === 'IDLE') {
+        TRACKS.forEach((t) => add('start ' + t, 'Begin or resume the ' + t + ' track', 'tracks'));
+        add('help', 'Show the command list', 'general');
+        add('status', 'Current track, rank and progress', 'general');
+        add('schema', 'SQL training database schema', 'general');
+        add('rank', 'Rank insignia and records', 'rank');
+        TRACKS.forEach((t) => add('rank ' + t, 'Service record for ' + t, 'rank'));
+        add('rank brief', 'Promotion records as three lines', 'rank');
+        add('rank full', 'Full promotion records', 'rank');
+        add('settings', 'Motion, theme, glow, font size, screen reader', 'general');
+        add('clear', 'Clear the terminal', 'general');
+        add('export', 'Print progress as JSON to copy', 'data');
+        add('import', 'Restore progress from exported JSON (asks for it)', 'data');
+        add('reset', 'Wipe all saved progress (asks to confirm)', 'data');
+      }
+      PRODUCT_NAV.filter((p) => !p.active).forEach((p) => {
+        add('open ' + p.label.toLowerCase(), 'Open ' + p.title + ' in a new tab', 'link', { href: p.url });
+      });
+      return items;
+    },
+    _fuzzy(q, text) {
+      const t = String(text).toLowerCase();
+      if (!q) return { score: 0, idx: [] };
+      const sub = t.indexOf(q);
+      if (sub >= 0) {
+        const idx = [];
+        for (let k = sub; k < sub + q.length; k++) idx.push(k);
+        return { score: 1000 + (sub === 0 ? 300 : 0) - sub * 3 - (t.length - q.length), idx };
+      }
+      let from = 0, last = -2, score = 0;
+      const idx = [];
+      for (const ch of q) {
+        const k = t.indexOf(ch, from);
+        if (k < 0) return null;
+        score += (k === last + 1 ? 8 : 1) + (k === 0 || t[k - 1] === ' ' ? 6 : 0);
+        idx.push(k); last = k; from = k + 1;
+      }
+      return { score: score - t.length * 0.05, idx };
+    },
+    _palFilter() {
+      const P = this._pal;
+      const q = P.input.value.trim().toLowerCase();
+      const scored = [];
+      P.items.forEach((it, order) => {
+        const a = this._fuzzy(q, it.label);
+        const d = q && q.length > 1 && String(it.desc).toLowerCase().indexOf(q) >= 0;
+        if (!a && !d) return;
+        scored.push({ it, idx: a ? a.idx : [], score: a ? a.score : 200, order });
+      });
+      if (q) scored.sort((x, y) => (y.score - x.score) || (x.order - y.order));
+      P.shown = scored.map((s) => s.it);
+      const list = P.list;
+      while (list.firstChild) list.removeChild(list.firstChild);
+      if (!scored.length) {
+        const li = hEl('li', 'pal-empty', this.app.mode === 'TRACK' || this.app.mode === 'IDLE'
+          ? 'No matching command.' : 'Answer the ' + this.app.prompt.trim() + ' prompt in the terminal first.');
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-disabled', 'true');
+        li.id = 'pal-empty';
+        list.appendChild(li);
+      }
+      scored.forEach((s, i) => {
+        const li = hEl('li');
+        li.id = 'pal-opt-' + i;
+        li.setAttribute('role', 'option');
+        li.dataset.idx = String(i);
+        const pc = hEl('span', 'pc');
+        const label = s.it.label;
+        const hit = new Set(s.idx);
+        let run = '', runHit = false;
+        const flush = () => { if (!run) return; pc.appendChild(runHit ? hEl('mark', null, run) : document.createTextNode(run)); run = ''; };
+        for (let k = 0; k < label.length; k++) {
+          const h = hit.has(k);
+          if (h !== runHit) { flush(); runHit = h; }
+          run += label[k];
+        }
+        flush();
+        li.appendChild(pc);
+        li.appendChild(hEl('span', 'pd', s.it.desc));
+        li.appendChild(hEl('span', 'pg', s.it.group));
+        list.appendChild(li);
+      });
+      const cnt = document.getElementById('palette-count');
+      if (cnt) cnt.textContent = scored.length + (scored.length === 1 ? ' command' : ' commands');
+      this._palSelect(0);
+    },
+    _palSelect(i, fromPointer) {
+      const P = this._pal;
+      P.active = i;
+      const lis = P.list.querySelectorAll('li[data-idx]');
+      lis.forEach((li) => li.setAttribute('aria-selected', String(Number(li.dataset.idx) === i)));
+      const cur = P.list.querySelector('#pal-opt-' + i);
+      P.input.setAttribute('aria-activedescendant', cur ? cur.id : '');
+      if (cur && !fromPointer) { try { cur.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
+    },
+    openPalette() {
+      const P = this._pal, app = this.app;
+      if (!P || P.open) return;
+      if (typeof GhostSettingsUI !== 'undefined' && GhostSettingsUI.isOpen()) return;
+      if (app._busy) { announce('Busy. Try again when the run finishes.'); return; }
+      if (this._sheet) this.closeSheet(false);
+      try { app.ui.promoDismiss(true); } catch (_) {}
+      P.items = this.paletteItems();
+      P.input.value = '';
+      const chip = document.getElementById('palette-mode');
+      if (chip) chip.textContent = app.prompt.trim();
+      P.inerted = [];
+      Array.from(document.body.children).forEach((el) => {
+        if (el === P.modal || el.id === 'sr-live' || el.tagName === 'SCRIPT' || el.inert) return;
+        el.inert = true;
+        P.inerted.push(el);
+      });
+      P.modal.hidden = false;
+      P.open = true;
+      const btn = document.getElementById('btn-palette');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+      this._palFilter();
+      P.input.focus();
+      GhostMotion.reveal(P.dialog, { y: -8, duration: 200 });
+    },
+    closePalette(refocus) {
+      const P = this._pal;
+      if (!P || !P.open) return;
+      P.modal.hidden = true;
+      P.open = false;
+      P.inerted.forEach((el) => { el.inert = false; });
+      P.inerted = [];
+      const btn = document.getElementById('btn-palette');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (refocus) { try { this.term.focus(); } catch (_) {} }
+    },
+    _palRun(it) {
+      if (!it) return;
+      const app = this.app;
+      this.closePalette(true);
+      if (it.href) { try { window.open(it.href, '_blank', 'noopener'); } catch (_) {} return; }
+      if (it.btn) {
+        const b = document.getElementById(it.btn);
+        if (b && !b.disabled) b.click();      // the button's own handler
+        return;
+      }
+      Promise.resolve(app.runTyped(it.seq || [it.line])).catch(() => {});
+    },
+
+    /* ─── mobile sheets ───────────────────────────────────── */
+    initSheet() {
+      const wrap = document.getElementById('m-sheet-wrap');
+      const sheet = document.getElementById('m-sheet');
+      const body = document.getElementById('m-sheet-body');
+      if (!wrap || !sheet || !body) return;
+      this._sh = { wrap, sheet, body, title: document.getElementById('m-sheet-title') };
+      document.querySelectorAll('[data-sheet-open]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const k = b.getAttribute('data-sheet-open');
+          if (this._sheet && this._sheet.kind === k) this.closeSheet(true);
+          else this.openSheet(k, b);
+        });
+      });
+      const close = document.getElementById('m-sheet-close');
+      if (close) close.addEventListener('click', () => this.closeSheet(true));
+      const back = document.getElementById('m-sheet-backdrop');
+      if (back) back.addEventListener('click', () => this.closeSheet(true));
+      sheet.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.closeSheet(true); return; }
+        if (e.key === 'Tab') this._sheetTrap(e);
+      });
+      // Swipe down on the grab handle or the title row to dismiss.
+      let y0 = null, dy = 0, pid = null;
+      const down = (e) => {
+        if (e.target.closest && e.target.closest('button')) return;
+        y0 = e.clientY; dy = 0; pid = e.pointerId;
+        try { e.currentTarget.setPointerCapture(pid); } catch (_) {}
+      };
+      const move = (e) => {
+        if (y0 === null || e.pointerId !== pid) return;
+        dy = Math.max(0, e.clientY - y0);
+        sheet.style.transform = dy ? 'translateY(' + dy + 'px)' : '';
+      };
+      const up = () => {
+        if (y0 === null) return;
+        const far = dy > 70;
+        y0 = null; pid = null;
+        sheet.style.transform = '';
+        if (far) this.closeSheet(true);
+      };
+      [document.getElementById('m-sheet-grab'), document.getElementById('m-sheet-head')].forEach((h) => {
+        if (!h) return;
+        h.addEventListener('pointerdown', down);
+        h.addEventListener('pointermove', move);
+        h.addEventListener('pointerup', up);
+        h.addEventListener('pointercancel', up);
+      });
+      try {
+        const mq = window.matchMedia('(max-width: 900px)');
+        const onMq = () => { if (!mq.matches && this._sheet) this.closeSheet(false); };
+        if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+      } catch (_) {}
+    },
+    _sheetFocusables() {
+      const s = this._sh.sheet;
+      return Array.from(s.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+        .filter((el) => !el.disabled && el.getClientRects().length > 0);
+    },
+    _sheetTrap(e) {
+      const f = this._sheetFocusables();
+      if (!f.length) { e.preventDefault(); return; }
+      const first = f[0], last = f[f.length - 1], a = document.activeElement, s = this._sh.sheet;
+      if (e.shiftKey && (a === first || a === s || !s.contains(a))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (a === last || !s.contains(a))) { e.preventDefault(); first.focus(); }
+    },
+    openSheet(kind, opener) {
+      const S = this._sh;
+      if (!S) return;
+      if (this._sheet) this.closeSheet(false);
+      try { this.app.ui.promoDismiss(true); } catch (_) {}
+      const nodes = Array.from(document.querySelectorAll('[data-sheet="' + kind + '"]'));
+      const moved = [];
+      nodes.forEach((n) => {
+        const ph = document.createComment('sheet:' + kind);
+        n.parentNode.insertBefore(ph, n);
+        S.body.appendChild(n);
+        moved.push([n, ph]);
+      });
+      const TITLES = { progress: 'Progress', question: 'Question', schema: 'Schema & results', activity: 'Activity' };
+      if (S.title) S.title.textContent = TITLES[kind] || kind;
+      const inerted = [];
+      Array.from(document.body.children).forEach((el) => {
+        if (el === S.wrap || el.id === 'sr-live' || el.tagName === 'SCRIPT' || el.inert || el.id === 'm-tabs') return;
+        el.inert = true;
+        inerted.push(el);
+      });
+      this._sheet = { kind, opener: opener || null, moved, inerted };
+      document.querySelectorAll('[data-sheet-open]').forEach((b) => b.setAttribute('aria-expanded', String(b.getAttribute('data-sheet-open') === kind)));
+      S.wrap.hidden = false;
+      S.body.scrollTop = 0;
+      try { S.sheet.focus(); } catch (_) {}
+      if (GhostMotion.level() === 'full' && S.sheet.animate) {
+        try { S.sheet.animate([{ transform: 'translateY(40px)', opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (_) {}
+      } else if (GhostMotion.level() === 'reduced') {
+        GhostMotion.reveal(S.sheet, { duration: 160 });
+      }
+    },
+    closeSheet(refocus) {
+      const S = this._sh, cur = this._sheet;
+      if (!S || !cur) return;
+      this._sheet = null;
+      cur.moved.forEach(([n, ph]) => { if (ph.parentNode) { ph.parentNode.insertBefore(n, ph); ph.parentNode.removeChild(ph); } });
+      cur.inerted.forEach((el) => { el.inert = false; });
+      S.wrap.hidden = true;
+      S.sheet.style.transform = '';
+      document.querySelectorAll('[data-sheet-open]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      if (refocus && cur.opener) { try { cur.opener.focus(); } catch (_) {} }
+    },
+
+    /* ─── rail tablist: arrow keys, roving tabindex ───────── */
+    initRovingTabs() {
+      const list = document.querySelector('.rail-tabs[role="tablist"]');
+      if (!list) return;
+      list.addEventListener('keydown', (e) => {
+        const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+        const i = tabs.indexOf(document.activeElement);
+        if (i < 0) return;
+        const n = tabs.length;
+        let j = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % n;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + n) % n;
+        else if (e.key === 'Home') j = 0;
+        else if (e.key === 'End') j = n - 1;
+        if (j < 0) return;
+        e.preventDefault();
+        try { this.app.ui.promoDismiss(); } catch (_) {}
+        this.app.toggleCheatsheet(tabs[j].id === 'tab-cheatsheet');
+        tabs[j].focus();
+      });
+    },
+  };
+
+  /* ============================================================
      UI RENDERERS — left rail, right rail, ticker
      ============================================================ */
   class UI {
@@ -5975,12 +7175,12 @@
     }
 
     renderNav() {
-      if (!this.navPills) return;
+      if (!this.navPills || this.navPills.childElementCount) return;
       this.navPills.innerHTML = PRODUCT_NAV.map(p => {
         const cls = p.active ? 'nav-pill active' : 'nav-pill';
         // Active pill is non-navigating; others link to p.url.
-        if (p.active) return `<span class="${cls}">${esc(p.label)}</span>`;
-        return `<a class="${cls}" href="${esc(p.url)}">${esc(p.label)}</a>`;
+        if (p.active) return `<span class="${cls}" aria-current="page">${esc(p.label)}</span>`;
+        return `<a class="${cls}" href="${esc(p.url)}" target="_blank" rel="noopener noreferrer" title="Open ${esc(p.title)} in a new tab">${esc(p.label)}<span class="sr-only"> (opens in a new tab)</span></a>`;
       }).join('');
     }
 
@@ -6359,6 +7559,9 @@
       } else {
         this.renderActiveQuestion(null);
       }
+      // Mission map + result-panel visibility. Guarded: renderAll runs
+      // inside grading, after markComplete.
+      try { GhostPanels.onRender(app); } catch (_) {}
     }
   }
 
@@ -8603,6 +9806,53 @@ function cleanError(e) {
     }
     write(s) { this.term.write(s); }
     writeln(s='') { this.term.write(s + '\r\n'); }
+    /** Prose: word-wrapped to the terminal width at write time (wrapAnsi).
+     *  Lines that fit, and code lines (4+ space indent), are unchanged. */
+    _wrap(s, opts) { return wrapAnsi(s, this._cols(), (cp) => this._cpWidth(cp), opts); }
+    writeWrapped(s = '', opts) { this.term.write(this._wrap(s, opts) + '\r\n'); }
+
+    /** Run something that prints (a question preview) without losing the
+     *  half-typed input: erase the input block, let `fn` print and end on a
+     *  fresh prompt, then redraw the draft there with the caret at its end. */
+    runAside(fn) {
+      if (this._busy) return false;
+      const kept = this.inputBuffer;
+      if (this.renderCursorRow > 0) this.term.write('\x1b[' + this.renderCursorRow + 'A');
+      this.term.write('\r\x1b[J');
+      this.inputBuffer = ''; this.cursorPos = 0; this.renderCursorRow = 0;
+      fn();
+      this.inputBuffer = kept;
+      this.cursorPos = kept.length;
+      if (kept) this.redrawInput();
+      return true;
+    }
+
+    /** Command palette: run each line exactly as if it had been typed at the
+     *  prompt and sent with Enter (handleLine, as _onEnter does). A draft the
+     *  learner had typed is put back if the prompt is unchanged afterwards.
+     *  Never answers confirm> or import> for the learner. */
+    async runTyped(lines) {
+      if (this._busy) return false;
+      const list = Array.isArray(lines) ? lines : [lines];
+      const kept = this.inputBuffer;
+      const modeBefore = this.mode, qBefore = this.currentQ;
+      let ran = 0;
+      for (const line of list) {
+        if (this._busy || (this.mode !== 'IDLE' && this.mode !== 'TRACK')) break;
+        this._replaceBuffer(line);          // shows the command on the prompt
+        this.write('\r\n');
+        this.inputBuffer = ''; this.cursorPos = 0; this.renderedLines = 1;
+        this._pushHistory(line);
+        await this._runBusy('', (seq) => this.handleLine(line, seq));
+        ran++;
+      }
+      if (kept && !this._busy && !this.inputBuffer && this.mode === modeBefore && this.currentQ === qBefore) {
+        this.inputBuffer = kept;
+        this.cursorPos = kept.length;
+        this.redrawInput();
+      }
+      return ran > 0;
+    }
     writePrompt() {
       this.term.write(this.C.amber + this.prompt + this.C.reset);
       this.renderedLines = 1;
@@ -8761,24 +10011,24 @@ function cleanError(e) {
       this.writeln('');
       if (isNarrow) {
         // Single-line compact banner for small viewports.
-        this.writeln(this.C.amber + '  >> GHOST TRAINING v4.0.6' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
+        this.writeWrapped(this.C.amber + '  >> GHOST TRAINING v4.0.6' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
       } else {
         this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.0.6' + this.C.reset);
         this.writeln(this.C.dim  + '  >> Ghost Strategies LLC' + this.C.reset);
       }
       this.writeln('');
-      this.writeln(this.C.dim + '  System ready. Type `help` or `start <track>` (sql / python / javascript / rust) to begin.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (sql / python / javascript / rust) to begin.' + this.C.reset);
 
       if (IS_IOS) {
-        this.writeln(this.C.dim + '  iOS detected — Python runtime can take up to 90s on first load.' + this.C.reset);
-        this.writeln(this.C.dim + '  If Pyodide fails, Python falls back to pattern-match mode. SQL is unaffected.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  iOS detected — Python runtime can take up to 90s on first load.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  If Pyodide fails, Python falls back to pattern-match mode. SQL is unaffected.' + this.C.reset);
       }
 
       const saved = this.state.getActiveTrack();
       if (saved && QUESTIONS[saved]) {
         const tier = this.state.getCurrentTier(saved);
         const done = this.state.countCompleteInTier(saved, tier);
-        this.writeln(this.C.dim + `  Previous session: ${saved.toUpperCase()} (${TIER_LABELS[tier]}, ${done}/${GATE_SIZE}). Type \`start ${saved}\` to resume.` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Previous session: ${saved.toUpperCase()} (${TIER_LABELS[tier]}, ${done}/${GATE_SIZE}). Type \`start ${saved}\` to resume.` + this.C.reset);
       }
       this.writeln('');
       // v4.1: mark gates the saved progress already passed (additive), so an
@@ -9257,7 +10507,7 @@ function cleanError(e) {
         }
       } catch (_) {}
       this.term.write('\r\n');
-      this.writeln(this.C.dim + '  💡 ' + (h || 'No hint available for this question.') + this.C.reset);
+      this.writeWrapped(this.C.dim + '  💡 ' + (h || 'No hint available for this question.') + this.C.reset);
       this.writePrompt();
       // writePrompt() reset cursorPos to 0; restore it to end of the preserved
       // input so the caret doesn't jump to the start of the buffer (mirrors the
@@ -9280,6 +10530,11 @@ function cleanError(e) {
       if ((result && result.aborted) || this._aborted(seq)) return;
 
       this.state.recordAttempt(result.ok);
+      if (track === 'sql') {
+        const us = result && result.userSets;
+        this._fx('sqlResult', { source: 'submit', qid: q.id, ok: !!result.ok, sets: us || null,
+                                error: us ? null : (result.ok ? null : (result.detail || 'No result.')) });
+      }
       try { PromoLog.grade(track, tierOfQuestion(track, q.id) || tierBefore, q.id, result.ok); } catch (_) {}
       if (result.ok) {
         // Count on tierBefore: getCurrentTier has already rolled over after
@@ -9550,9 +10805,9 @@ function cleanError(e) {
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'COMMANDS' + this.C.reset);
       this.writeln('  ' + this.C.label + '────────' + this.C.reset);
-      rows.forEach(([c,d]) => this.writeln(`  ${this.C.amber}${c.padEnd(17)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`));
+      rows.forEach(([c,d]) => this.writeWrapped(`  ${this.C.amber}${c.padEnd(17)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`, { hang: 19 }));
       this.writeln('');
-      this.writeln(this.C.dim + '  Tab = complete.  ↑/↓ = history.  Ctrl+C = abort.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  Tab = complete.  ↑/↓ = history.  Ctrl+C = abort.  Ctrl+K = command palette.' + this.C.reset);
       this.writeln('');
     }
 
@@ -9628,10 +10883,10 @@ function cleanError(e) {
       const tier = this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
       this.writeln('');
-      this.writeln(`  ${this.C.amber}>> ${track.toUpperCase()} TRACK ENGAGED${this.C.reset}  ${this.C.dim}(${TIER_LABELS[tier]}, ${done}/${GATE_SIZE})${this.C.reset}`);
-      this.writeln(this.C.dim + '  ' + this.C.amber + 'Enter' + this.C.reset + this.C.dim + ' runs a one-line command (exit, hint, …) and otherwise inserts a newline.' + this.C.reset);
-      this.writeln(this.C.dim + '  ' + this.C.amber + '▶ RUN' + this.C.reset + this.C.dim + ' or Ctrl+Enter previews. ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' or Ctrl+Shift+Enter grades.' + this.C.reset);
-      this.writeln(this.C.dim + '  Ctrl+C aborts a running program. 💡 HINT shows the hint (it is not on the card).' + this.C.reset);
+      this.writeWrapped(`  ${this.C.amber}>> ${track.toUpperCase()} TRACK ENGAGED${this.C.reset}  ${this.C.dim}(${TIER_LABELS[tier]}, ${done}/${GATE_SIZE})${this.C.reset}`);
+      this.writeWrapped(this.C.dim + '  ' + this.C.amber + 'Enter' + this.C.reset + this.C.dim + ' runs a one-line command (exit, hint, …) and otherwise inserts a newline.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  ' + this.C.amber + '▶ RUN' + this.C.reset + this.C.dim + ' or Ctrl+Enter previews. ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' or Ctrl+Shift+Enter grades.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  Ctrl+C aborts a running program. 💡 HINT shows the hint (it is not on the card).' + this.C.reset);
       this.writeln('');
       this.mode = 'TRACK';
       this.updateActionBar();
@@ -9701,7 +10956,7 @@ function cleanError(e) {
       // skip the Amateur concepts block entirely until exit/re-enter.
       this._maybeAutoShowConcepts();
       this.writeln(`  ${this.C.label}[${track.toUpperCase()} / ${TIER_LABELS[tier].toUpperCase()} / ${done + 1}/${GATE_SIZE}]${this.C.reset}`);
-      this.writeln(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
       this.writeln('');
       this.prompt = `${track}> `;
       this.updateActionBar();
@@ -9728,7 +10983,7 @@ function cleanError(e) {
       if (lower === 'hint') {
         const h = this.currentQ && this.currentQ.hint;
         try { if (h) PromoLog.hint(track, tierOfQuestion(track, this.currentQ.id), this.currentQ.id); } catch (_) {}
-        this.writeln(this.C.dim + '  💡 ' + (h || 'No hint available. Reference schema with `schema`.') + this.C.reset);
+        this.writeWrapped(this.C.dim + '  💡 ' + (h || 'No hint available. Reference schema with `schema`.') + this.C.reset);
         this.writePrompt(); return;
       }
       if (lower === 'schema') { this.cmdSchema(); this.writePrompt(); return; }
@@ -9776,11 +11031,13 @@ function cleanError(e) {
           if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  SQL error: ' + this.C.reset + this.C.dim + res.error + this.C.reset);
+            this._fx('sqlResult', { source: 'run', qid: q && q.id, error: 'SQL error: ' + res.error });
             this.writePrompt(); return;
           }
           // Show every result set, not just the first: Submit rejects more
           // than one, so the preview should make the extra one visible.
           const sets = Array.isArray(res.sets) ? res.sets : [{ columns: res.columns, rows: res.rows }];
+          this._fx('sqlResult', { source: 'run', qid: q && q.id, sets });
           if (sets.length > 1) {
             this.writeln(this.C.amber + `  Your input returned ${sets.length} result sets. Submit grades a single statement.` + this.C.reset);
             sets.forEach((set, i) => {
@@ -9853,7 +11110,7 @@ function cleanError(e) {
       } else {
         this.term.write('\r\n');
         // ANSI from build.py uses 16-color codes that hit the xterm theme palette.
-        this.term.write(ansi);
+        this.term.write(this._wrap(ansi));
       }
       this.writeln('');
       // Mark as shown so we don't auto-show again this session for this tier.
@@ -9879,7 +11136,7 @@ function cleanError(e) {
         this.writeln('  ' + this.C.bold + `${track.toUpperCase()} CHEATSHEET` + this.C.reset);
         this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
         this.term.write('\r\n');
-        this.term.write(cheat.ansi);
+        this.term.write(this._wrap(cheat.ansi));
         this.writeln('');
       } else {
         this.toggleCheatsheet(true);
@@ -9916,6 +11173,7 @@ function cleanError(e) {
         tabQ.setAttribute('aria-selected', 'false');
         tabC.classList.add('active');
         tabC.setAttribute('aria-selected', 'true');
+        tabQ.tabIndex = -1; tabC.tabIndex = 0;
         if (btnRef) btnRef.classList.add('active');
       } else {
         panQ.classList.remove('hidden');
@@ -9924,6 +11182,7 @@ function cleanError(e) {
         tabQ.setAttribute('aria-selected', 'true');
         tabC.classList.remove('active');
         tabC.setAttribute('aria-selected', 'false');
+        tabQ.tabIndex = 0; tabC.tabIndex = -1;
         if (btnRef) btnRef.classList.remove('active');
       }
     }
@@ -9969,7 +11228,7 @@ function cleanError(e) {
       this.writeln('  ' + this.C.bold + `${track.toUpperCase()} · ${TIER_LABELS[tier].toUpperCase()} · EXAMPLE ${index + 1} of ${items.length}` + this.C.reset);
       this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
       this.term.write('\r\n');
-      this.term.write(items[index]);
+      this.term.write(this._wrap(items[index]));
       this.writeln('');
       const navHint = [];
       if (index > 0) navHint.push('back = previous');
@@ -10005,9 +11264,9 @@ function cleanError(e) {
       this.writeln('  ' + this.C.bold + `PREVIEW · ${qid}` + this.C.reset
                    + this.C.dim + `  (${foundTrack}, ${TIER_LABELS[foundTier]})` + this.C.reset);
       this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
-      this.writeln('  ' + found.prompt);
+      this.writeWrapped('  ' + found.prompt);
       if (found.hint) {
-        this.writeln('  ' + this.C.dim + '💡 ' + found.hint + this.C.reset);
+        this.writeWrapped('  ' + this.C.dim + '💡 ' + found.hint + this.C.reset);
       }
       const isComplete = this.state.isComplete(foundTrack, qid);
       const activeTrack = this.state.getActiveTrack();
@@ -10038,10 +11297,10 @@ function cleanError(e) {
         ['Shift+Enter',           'Newline (same as Enter)'],
         ['Tab',                   'Insert 4 spaces for indentation'],
       ];
-      flow.forEach(([c,d]) => this.writeln(`  ${this.C.amber}${c.padEnd(20)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`));
+      flow.forEach(([c,d]) => this.writeWrapped(`  ${this.C.amber}${c.padEnd(20)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`, { hang: 22 }));
 
       this.writeln('');
-      this.writeln('  ' + this.C.amber + 'META-COMMANDS' + this.C.reset + this.C.dim + ' (type one on its own line and press Enter)' + this.C.reset);
+      this.writeWrapped('  ' + this.C.amber + 'META-COMMANDS' + this.C.reset + this.C.dim + ' (type one on its own line and press Enter)' + this.C.reset);
       const meta = [
         ['hint',              'Show the hint for the current question'],
         ['concepts',          'Show the current tier concepts (auto-shown on tier entry)'],
@@ -10060,7 +11319,7 @@ function cleanError(e) {
           ['peek <table>',     'Sample the first 5 rows of a table']
         );
       }
-      meta.forEach(([c,d]) => this.writeln(`  ${this.C.amber}${c.padEnd(20)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`));
+      meta.forEach(([c,d]) => this.writeWrapped(`  ${this.C.amber}${c.padEnd(20)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`, { hang: 22 }));
       this.writeln('');
       this.writePrompt();
     }
@@ -10326,6 +11585,9 @@ function cleanError(e) {
     // after a Run/Submit. Now every Enter press routes through exactly one path.
     term.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true;
+      // Ctrl+K / Cmd+K opens the command palette (document listener); xterm
+      // must not also send ^K (kill to end of line).
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) return false;
       // Ctrl+C (or Cmd+C) with text selected in the terminal is "copy", not
       // abort/exit. Returning false keeps xterm from sending ^C; the browser's
       // own copy event still fires (xterm copies the selection on it) and the
@@ -10405,7 +11667,7 @@ function cleanError(e) {
         if (!qid) return;
         e.preventDefault();
         app.ui.promoDismiss();
-        app.cmdGoto(qid);
+        app.runAside(() => app.cmdGoto(qid));
         term.focus();
       });
     }
@@ -10426,6 +11688,8 @@ function cleanError(e) {
     // v4.1 HUD: ticker control, sparkline, streak, settings dialog, and the
     // once-per-session boot sequence. Visual only; never blocks the shell.
     try { GhostFX.init(app, term, onResize); } catch (_) {}
+    // Phase 3 panels: result table, schema, mission map, palette, sheets.
+    try { GhostPanels.init(app, term); } catch (_) {}
 
     // Lessons are not needed to show the prompt. Fetch them after the shell
     // is up so they don't compete with xterm on a slow link.
@@ -10471,7 +11735,8 @@ function cleanError(e) {
     }
 
     window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, PYODIDE_SRI, PYODIDE_INDEX_URL, app,
-                       PromoSeen, PromoLog, PromoPrefs, PromoText, tierDigest, promoMotion };
+                       PromoSeen, PromoLog, PromoPrefs, PromoText, tierDigest, promoMotion,
+                       GhostPanels, wrapAnsi, SCHEMA_INFO };
 
     // Clock
     const clock = document.getElementById('footer-clock');
