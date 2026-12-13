@@ -55,7 +55,7 @@
           <<amber>>case<</amber>> _:
               <<amber>>print<</amber>>(<<green>>'unknown'<</green>>)
 
-  The walrus operator <<bold>>:=<</bold>> assigns inside an expression, which saves a
+  The walrus operator <<bold>>:=<</bold>> (Python 3.8+) assigns inside an expression, which saves a
   line when you test a value and then use it.
 
       <<amber>>if<</amber>> (n := <<amber>>len<</amber>>(cars)) > <<blue>>1<</blue>>:
@@ -141,6 +141,26 @@
       <<green>>f'Total: ${total:.2f}'<</green>>
       <<green>>f'Count: {count:,}'<</green>>
       <<green>>f'{count=}'<</green>>                 <<dim>># "count=42"<</dim>>
+
+# NEWER PYTHON, BY VERSION
+
+  The terminal runs Python 3.13 (Pyodide), so everything below works here.
+  Code that must run on an older Python can't use a feature newer than it.
+
+      a | b,  a |= b               <<dim>># 3.9   merge dicts, right side wins<</dim>>
+      s.removeprefix(p)            <<dim>># 3.9   also s.removesuffix(x)<</dim>>
+      <<amber>>match<</amber>> x: <<amber>>case<</amber>> ...            <<dim>># 3.10  structural pattern matching<</dim>>
+      <<amber>>zip<</amber>>(a, b, strict=<<amber>>True<</amber>>)       <<dim>># 3.10  ValueError on unequal lengths<</dim>>
+      itertools.pairwise(xs)       <<dim>># 3.10  (x0, x1), (x1, x2), ...<</dim>>
+      <<amber>>except*<</amber>> <<red>>ValueError<</red>>:          <<dim>># 3.11  handle part of an ExceptionGroup<</dim>>
+      itertools.batched(xs, n)     <<dim>># 3.12  tuples of n, last may be short<</dim>>
+      <<amber>>def<</amber>> <<teal>>f<</teal>>[T](x: T) -> T: ...     <<dim>># 3.12  type parameters (PEP 695)<</dim>>
+      <<amber>>type<</amber>> <<teal>>Row<</teal>> = <<teal>>dict<</teal>>[<<teal>>str<</teal>>, <<teal>>int<</teal>>]    <<dim>># 3.12  type alias statement<</dim>>
+      <<green>>f'{d['k']}'<</green>>                  <<dim>># 3.12  same quotes allowed inside braces<</dim>>
+
+  <<dim>>Tier lessons: zip strict and removeprefix at Amateur, dict merge and
+  3.12 f-strings at Intermediate, match and except* at Experienced, pairwise,
+  batched and generics at Master.<</dim>>
 
 # TAG REFERENCE
 

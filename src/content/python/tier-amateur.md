@@ -64,8 +64,23 @@
 
       <<amber>>list<</amber>>(<<amber>>zip<</amber>>([<<blue>>1<</blue>>, <<blue>>2<</blue>>], [<<green>>'a'<</green>>, <<green>>'b'<</green>>]))   <<dim>># [(1, 'a'), (2, 'b')]<</dim>>
 
+  <<amber>>zip<</amber>> stops at the shortest input and drops the rest without a word.
+  Pass <<bold>>strict=True<</bold>> (Python 3.10+) when the lengths must match: a
+  mismatch then raises <<red>>ValueError<</red>> instead of losing data.
+
+      <<amber>>list<</amber>>(<<amber>>zip<</amber>>([<<green>>'oil'<</green>>, <<green>>'air'<</green>>, <<green>>'cabin'<</green>>], [<<blue>>12<</blue>>, <<blue>>30<</blue>>]))   <<dim>># [('oil', 12), ('air', 30)]<</dim>>
+      <<amber>>list<</amber>>(<<amber>>zip<</amber>>(<<green>>'abc'<</green>>, [<<blue>>1<</blue>>, <<blue>>2<</blue>>], strict=<<amber>>True<</amber>>))   <<dim>># ValueError: argument 2 is shorter<</dim>>
+
   Strings have <<bold>>.split<</bold>>(sep) and <<bold>>.count<</bold>>(sub). Lists have
   <<bold>>.append<</bold>>, <<bold>>.count<</bold>>, <<bold>>.sort<</bold>> (in place).
+
+  <<bold>>.removeprefix<</bold>>(p) and <<bold>>.removesuffix<</bold>>(s) (Python 3.9+) cut
+  an exact piece off one end, if it is there. Don't use <<bold>>.strip<</bold>> for
+  this: it removes any of the listed characters, not the whole string.
+
+      <<green>>'INV-2041'<</green>>.removeprefix(<<green>>'INV-'<</green>>)      <<dim>># '2041'<</dim>>
+      <<green>>'report.txt'<</green>>.removesuffix(<<green>>'.txt'<</green>>)   <<dim>># 'report'<</dim>>
+      <<green>>'report.txt'<</green>>.rstrip(<<green>>'.txt'<</green>>)         <<dim>># 'repor'  (t, x, . all stripped)<</dim>>
 
 # F-STRING BASICS
 

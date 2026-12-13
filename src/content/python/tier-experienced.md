@@ -55,6 +55,28 @@
   utility functions that logically belong on the class but don't need
   instance state.
 
+# MATCHING ON SHAPE
+
+  <<amber>>match<</amber>> (Python 3.10+) does more than compare literals. A pattern can
+  describe the shape of the data: a dict with certain keys, a list of a
+  certain length, an instance of a class. Names in the pattern capture the
+  matching parts, and an <<amber>>if<</amber>> guard adds a test.
+
+      <<amber>>def<</amber>> <<teal>>route<</teal>>(msg):
+          <<amber>>match<</amber>> msg:
+              <<amber>>case<</amber>> {<<green>>'kind'<</green>>: <<green>>'tow'<</green>>, <<green>>'miles'<</green>>: m} <<amber>>if<</amber>> m > <<blue>>50<</blue>>:
+                  <<amber>>return<</amber>> <<green>>f'long tow, {m} mi'<</green>>
+              <<amber>>case<</amber>> {<<green>>'kind'<</green>>: <<green>>'tow'<</green>>}:
+                  <<amber>>return<</amber>> <<green>>'local tow'<</green>>
+              <<amber>>case<</amber>> [first, *rest]:
+                  <<amber>>return<</amber>> <<green>>f'{first} plus {len(rest)} more'<</green>>
+              <<amber>>case<</amber>> _:
+                  <<amber>>return<</amber>> <<green>>'unknown'<</green>>
+
+  Cases run top to bottom and the first match wins, so put the narrow case
+  above the broad one. A dict pattern ignores extra keys; a list pattern
+  checks length unless it has a <<bold>>*rest<</bold>>.
+
 # EXCEPTIONS
 
   <<amber>>try<</amber>> runs a block. <<amber>>except<</amber>> catches a specific exception
@@ -67,6 +89,20 @@
 
   <<red>>Bare except: catches everything including KeyboardInterrupt<</red>>. Always
   catch the specific class.
+
+  Python 3.11 added <<red>>ExceptionGroup<</red>>, which carries several errors at
+  once (concurrent tasks can fail together). <<amber>>except*<</amber>> handles the
+  matching part of the group, and every clause that matches runs.
+
+      <<amber>>try<</amber>>:
+          <<amber>>raise<</amber>> <<red>>ExceptionGroup<</red>>(<<green>>'intake'<</green>>, [<<red>>ValueError<</red>>(<<green>>'qty'<</green>>), <<red>>KeyError<</red>>(<<green>>'sku'<</green>>)])
+      <<amber>>except*<</amber>> <<red>>ValueError<</red>> <<amber>>as<</amber>> eg:
+          <<amber>>print<</amber>>(<<green>>'bad values:'<</green>>, <<amber>>len<</amber>>(eg.exceptions))
+      <<amber>>except*<</amber>> <<red>>KeyError<</red>> <<amber>>as<</amber>> eg:
+          <<amber>>print<</amber>>(<<green>>'missing keys:'<</green>>, <<amber>>len<</amber>>(eg.exceptions))
+
+  <<dim>>Both lines print. You rarely raise a group yourself; you meet them when
+  asyncio.TaskGroup reports more than one failed task.<</dim>>
 
 # COLLECTIONS LIBRARY
 
@@ -129,6 +165,29 @@
   tasks: word counts, label distributions, bag-of-words features.<</dim>>
 
 # EXAMPLE 3
+
+  Match on your own classes. A class pattern checks the type with
+  <<amber>>isinstance<</amber>>, then compares or captures attributes by keyword.
+
+      <<amber>>class<</amber>> <<teal>>Ticket<</teal>>:
+          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, state, hours):
+              self.state, self.hours = state, hours
+
+      <<amber>>def<</amber>> <<teal>>triage<</teal>>(t):
+          <<amber>>match<</amber>> t:
+              <<amber>>case<</amber>> <<teal>>Ticket<</teal>>(state=<<green>>'Open'<</green>>, hours=h) <<amber>>if<</amber>> h > <<blue>>8<</blue>>:
+                  <<amber>>return<</amber>> <<green>>'escalate'<</green>>
+              <<amber>>case<</amber>> <<teal>>Ticket<</teal>>(state=<<green>>'Open'<</green>>):
+                  <<amber>>return<</amber>> <<green>>'queue'<</green>>
+              <<amber>>case<</amber>> _:
+                  <<amber>>return<</amber>> <<green>>'archive'<</green>>
+
+      <<amber>>print<</amber>>(<<teal>>triage<</teal>>(<<teal>>Ticket<</teal>>(<<green>>'Open'<</green>>, <<blue>>12<</blue>>)), <<teal>>triage<</teal>>(<<teal>>Ticket<</teal>>(<<green>>'Done'<</green>>, <<blue>>2<</blue>>)))   <<dim>># escalate archive<</dim>>
+
+  <<dim>>The same test written with if/elif needs isinstance plus two attribute
+  reads per branch. The pattern states the shape once and reads top down.<</dim>>
+
+# EXAMPLE 4
 
   Generators, previewing the next tier. Right now you build a list eagerly:
 
