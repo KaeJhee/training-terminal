@@ -27,6 +27,22 @@
   <<dim>>hands back a C iterator. A for loop calls iter() once, then next()<</dim>>
   <<dim>>until StopIteration.<</dim>>
 
+# PAIRWISE AND BATCHED
+
+  <<bold>>itertools<</bold>> has lazy building blocks for common loop shapes.
+  <<teal>>pairwise<</teal>> (Python 3.10+) yields each overlapping pair of neighbours.
+  <<teal>>batched<</teal>> (Python 3.12+) cuts a stream into tuples of n; the last one
+  may be short.
+
+      <<amber>>from<</amber>> itertools <<amber>>import<</amber>> <<teal>>pairwise<</teal>>, <<teal>>batched<</teal>>
+      odometer = [<<blue>>1200<</blue>>, <<blue>>1350<</blue>>, <<blue>>1610<</blue>>, <<blue>>1700<</blue>>]
+      [b - a <<amber>>for<</amber>> a, b <<amber>>in<</amber>> <<teal>>pairwise<</teal>>(odometer)]   <<dim>># [150, 260, 90]<</dim>>
+      <<amber>>list<</amber>>(<<teal>>batched<</teal>>(<<green>>'ABCDEFG'<</green>>, <<blue>>3<</blue>>))   <<dim>># [('A', 'B', 'C'), ('D', 'E', 'F'), ('G',)]<</dim>>
+
+  <<dim>>Both replace index arithmetic (items[i], items[i + 1]) that breaks on
+  generators, which have no indexes. Since 3.13, batched(..., strict=True)
+  raises ValueError if the last batch is short.<</dim>>
+
 # CLOSURES AND NONLOCAL
 
   An inner function "closes over" the names visible at definition. Reading
@@ -122,6 +138,24 @@
   is mutable by default, takes type hints, and gives you __eq__ /
   __repr__ / __init__ for free. Use namedtuple for value objects you'll never
   mutate. Use dataclass for everything else.<</dim>>
+
+# GENERIC TYPE HINTS
+
+  Python 3.12 added a short syntax for generics (PEP 695). Square brackets
+  after the name declare a type parameter, and <<amber>>type<</amber>> declares an
+  alias. Before 3.12 you needed <<bold>>T = TypeVar('T')<</bold>> first.
+
+      <<amber>>def<</amber>> <<teal>>last<</teal>>[T](items: <<teal>>list<</teal>>[T]) -> T:
+          <<amber>>return<</amber>> items[-<<blue>>1<</blue>>]
+
+      <<amber>>class<</amber>> <<teal>>Shelf<</teal>>[T]:
+          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, *things: T):
+              self.things = <<amber>>list<</amber>>(things)
+
+      <<amber>>type<</amber>> <<teal>>Grid<</teal>> = <<teal>>list<</teal>>[<<teal>>list<</teal>>[<<teal>>float<</teal>>]]
+
+  <<dim>>Like every hint, these are for readers and type checkers. Python does
+  not check them when the code runs: last(['a', 'b']) returns 'b' either way.<</dim>>
 
 # THE ML CONNECTION
 

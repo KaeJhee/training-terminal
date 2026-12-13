@@ -17,6 +17,13 @@
   <<dim>>Read it left-to-right: "for each x in nums, give me x squared." The
   filter, when present, runs before the output expression.<</dim>>
 
+  When the filter and the output need the same computed value, bind it once
+  with the walrus operator <<bold>>:=<</bold>> (Python 3.8+) inside the filter. The
+  output expression can then reuse the name instead of computing it again.
+
+      quotes = [<<blue>>120<</blue>>, <<blue>>80<</blue>>, <<blue>>300<</blue>>]
+      big = [q <<amber>>for<</amber>> p <<amber>>in<</amber>> quotes <<amber>>if<</amber>> (q := p + <<blue>>25<</blue>>) > <<blue>>120<</blue>>]   <<dim>># [145, 325]<</dim>>
+
 # DICT AND SET COMPREHENSIONS
 
   Same shape, different braces. Dict comprehensions need a key:value pair in
@@ -68,6 +75,18 @@
   membership tests or set algebra. <<bold>>a & b<</bold>> is intersection, <<bold>>a |
   b<</bold>> is union, <<bold>>a - b<</bold>> is difference.
 
+# MERGING DICTS
+
+  Since Python 3.9, <<bold>>|<</bold>> merges two dicts into a new one and <<bold>>|=<</bold>>
+  updates the left one in place. On a shared key the right side wins, so put
+  defaults on the left and overrides on the right.
+
+      defaults = {<<green>>'shift'<</green>>: <<green>>'day'<</green>>, <<green>>'lift'<</green>>: <<green>>'Bay 1'<</green>>}
+      tonight  = defaults | {<<green>>'shift'<</green>>: <<green>>'night'<</green>>}
+      <<dim>># {'shift': 'night', 'lift': 'Bay 1'}, defaults unchanged<</dim>>
+
+  <<dim>>Older code writes {**a, **b} for the same result. Both build a new dict.<</dim>>
+
 # F-STRING FORMATTING
 
   Specifiers go after a colon inside the brace. <<bold>>:.2f<</bold>> is two-decimal
@@ -75,6 +94,14 @@
 
       <<green>>f'Total: ${total:.2f}'<</green>>    <<dim>># Total: $89.50<</dim>>
       <<green>>f'Count: {n:,}'<</green>>            <<dim>># Count: 1,234,567<</dim>>
+
+  Python 3.12 loosened the rules inside the braces. You can reuse the outer
+  quote character and write a backslash; before 3.12 both were a
+  <<red>>SyntaxError<</red>>, so older code switches quote styles instead.
+
+      car = {<<green>>'model'<</green>>: <<green>>'Miata'<</green>>}
+      <<green>>f'Model: {car['model']}'<</green>>           <<dim>># Model: Miata<</dim>>
+      <<green>>f'{'\n'.join(['oil', 'belt'])}'<</green>>     <<dim>># one item per line<</dim>>
 
   <<dim>>ML aside: comprehensions and lambdas are how you transform features in
   preprocessing pipelines without reaching for pandas or numpy. The "describe
