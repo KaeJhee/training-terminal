@@ -1096,6 +1096,79 @@
   .achv-toast__k { color: hsl(var(--h-magenta)); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
   .q-card[data-review="1"] .tier-pill { color: hsl(var(--h-amber)); border-color: hsl(var(--h-amber) / .7); }
 
+  /* ─── PRACTICE MODES (v4.2) ──────────────────────────── */
+  .q-card[data-practice] .tier-pill { color: hsl(var(--h-up)); border-color: hsl(var(--h-up) / .7); }
+  .q-card[data-practice="daily"] .tier-pill { color: hsl(var(--h-blue)); border-color: hsl(var(--h-blue) / .7); }
+  .q-card.scratch-card .q-prompt { font-size: 12px; }
+  /* Mode bar: a strip docked at the top of the terminal panel while a
+     sprint, daily drill or scratch session is on. The panel's padding
+     grows by its height, so the terminal refits under it. */
+  .terminal-container { position: relative; }
+  .terminal-container.has-mode { padding-top: 46px; }
+  .mode-bar {
+    position: absolute; top: 8px; left: 12px; right: 12px; z-index: 4;
+    display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 4px 0 10px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+    color: hsl(var(--h-muted));
+    border: 1px solid hsl(var(--mode-c, var(--h-up)) / .55);
+    background: hsl(var(--mode-c, var(--h-up)) / .07);
+  }
+  .mode-bar[data-kind="daily"]   { --mode-c: var(--h-blue); }
+  .mode-bar[data-kind="scratch"] { --mode-c: var(--h-violet); }
+  .mode-bar .mode-k { color: hsl(var(--mode-c, var(--h-up))); font-weight: 500; letter-spacing: .16em; }
+  .mode-bar .mode-t { color: hsl(var(--h-fg)); }
+  .mode-bar .mode-x { color: hsl(var(--h-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
+  .mode-pips { display: inline-flex; gap: 4px; }
+  .mode-pips i { display: block; width: 9px; height: 9px; border: 1px solid hsl(var(--h-border-strong)); }
+  .mode-pips i[data-s="cur"]  { border-color: hsl(var(--h-amber)); }
+  .mode-pips i[data-s="ok"]   { background: hsl(var(--h-up)); border-color: hsl(var(--h-up)); }
+  .mode-pips i[data-s="skip"] { border-color: hsl(var(--h-down) / .8); background: repeating-linear-gradient(135deg, hsl(var(--h-down) / .5) 0 2px, transparent 2px 4px); }
+  .mode-clock {
+    margin-left: auto; color: hsl(var(--h-fg)); font-size: 15px; letter-spacing: .06em;
+    font-variant-numeric: tabular-nums; min-width: 64px; text-align: right;
+  }
+  .mode-bar .mode-act { height: 24px; padding: 0 8px; }
+  /* Practice panel (left rail; mobile: Progress sheet). */
+  .pr-sub { display: flex; justify-content: space-between; gap: 6px; margin: 0 0 5px; color: hsl(var(--h-muted)); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+  .pr-sub + .pr-sub, .pr-gap { margin-top: 10px; }
+  .pr-sub b { color: hsl(var(--h-fg)); font-weight: 500; letter-spacing: .04em; }
+  .daily-tracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .daily-tracks button, .sprint-best button {
+    display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; height: 24px; padding: 0 4px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: hsl(var(--h-muted));
+    background: transparent; border: 1px solid hsl(var(--h-border-strong)); border-radius: 0; cursor: pointer;
+  }
+  .daily-tracks button[data-done="1"] { color: hsl(var(--h-blue)); border-color: hsl(var(--h-blue) / .7); background: hsl(var(--h-blue) / .1); }
+  .daily-tracks button:hover, .sprint-best button:hover { color: hsl(var(--h-fg)); border-color: hsl(var(--h-fg) / .5); }
+  .daily-heat { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 1px; margin-top: 6px; }
+  .daily-heat i { display: block; height: 12px; background: hsl(var(--h-border)); }
+  .daily-heat i[data-n="1"] { background: hsl(var(--h-blue) / .35); }
+  .daily-heat i[data-n="2"] { background: hsl(var(--h-blue) / .55); }
+  .daily-heat i[data-n="3"] { background: hsl(var(--h-blue) / .78); }
+  .daily-heat i[data-n="4"] { background: hsl(var(--h-blue)); }
+  .daily-heat i.today { outline: 1px solid hsl(var(--h-amber)); outline-offset: 1px; }
+  .pr-cap { margin: 4px 0 0; color: hsl(var(--h-muted)); font-family: var(--sans); font-size: 11px; line-height: 1.4; }
+  .sprint-best { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+  .sprint-best button { width: 100%; justify-content: flex-start; gap: 8px; text-align: left; }
+  .sprint-best .sb-t { width: 30px; color: hsl(var(--h-fg)); }
+  .sprint-best .sb-v { font-variant-numeric: tabular-nums; }
+  .sprint-best .sb-v.none { color: hsl(var(--h-dim)); }
+  /* Report card (sprint result / debrief): right rail top; mobile: Question sheet. */
+  .report-card .rc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
+  .report-card .rc-stat { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .report-card .rc-l { color: hsl(var(--h-muted)); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+  .report-card .rc-v { color: hsl(var(--h-fg)); font-size: 16px; font-variant-numeric: tabular-nums; }
+  .report-card .rc-v.good { color: hsl(var(--h-up)); }
+  .report-card .rc-row { margin-top: 8px; color: hsl(var(--h-fg)); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+  .report-card .rc-row .rc-l { display: block; }
+  .report-card .rc-items { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .report-card .rc-items span { padding: 1px 5px; border: 1px solid hsl(var(--h-border-strong)); font-size: 11px; }
+  .report-card .rc-items span.ok { border-color: hsl(var(--h-up) / .6); color: hsl(var(--h-up)); }
+  .report-card .rc-items span.skip { border-color: hsl(var(--h-down) / .6); color: hsl(var(--h-down)); }
+  .report-card .rc-act { display: flex; gap: 6px; margin-top: 10px; }
+  .report-card .rc-act .hud-btn { flex: 1 1 0; }
+  .report-card .rc-note { margin-top: 6px; color: hsl(var(--h-muted)); font-family: var(--sans); font-size: 11px; line-height: 1.4; }
+
   /* ─── COMMAND PALETTE ────────────────────────────────── */
   .hud-modal.palette-modal { align-items: flex-start; padding-top: 12vh; }
   .palette { width: min(560px, 100%); max-height: min(70vh, 520px); }
@@ -1268,11 +1341,23 @@
     .topics-tracks button { height: 40px; }
     .topics-radar svg { max-width: 280px; }
     .achv-toast { top: 96px; bottom: auto; right: 10px; left: 10px; max-width: none; }
+    /* v4.2: below the practice mode bar (sprint clock) when it is up. */
+    html[data-mode-bar] .achv-toast { top: 146px; }
     .due-btn { width: auto; padding: 0 8px; }
     .m-sheet__body .topic-row { grid-template-columns: 22px minmax(0, 1fr) 70px 40px 40px; }
     .m-sheet__body .topic-row .tb { grid-column: auto; grid-row: auto; margin: 0; }
     .m-sheet__body .achv-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .m-sheet__body .achv .achv-d { display: none; }
+    .terminal-container.has-mode { padding-top: 48px; }
+    .mode-bar { top: 6px; left: 6px; right: 6px; height: 36px; gap: 8px; padding-left: 8px; }
+    .mode-bar .mode-act { height: 32px; min-width: 40px; }
+    .mode-clock { font-size: 14px; min-width: 52px; }
+    .daily-tracks button, .sprint-best button { height: 40px; }
+    .daily-heat i { height: 16px; }
+  }
+  @media (max-width: 430px) {
+    .mode-bar .mode-x { display: none; }
+    .mode-bar .mode-act .btn-text { display: none; }
   }
   @media (max-width: 900px) and (min-width: 721px) {
     .action-btn .kbd { display: none; }
@@ -1330,6 +1415,18 @@
         <div class="hud-panel__body"><div id="mission-map"></div></div>
       </section>
 
+      <section class="hud-panel practice-panel" data-accent="amber" aria-labelledby="lbl-practice" data-sheet="progress">
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-practice"><span class="hud-diamond" aria-hidden="true"></span>Practice</h2><span class="hud-chip" id="daily-chip">Streak 0</span></div>
+        <div class="hud-panel__body">
+          <div class="pr-sub"><span>Daily drill</span><b id="daily-date">—</b></div>
+          <div class="daily-tracks" id="daily-tracks" role="group" aria-label="Today's daily drills"></div>
+          <div class="daily-heat" id="daily-heat" aria-hidden="true"></div>
+          <p class="pr-cap" id="daily-cap">Last 28 days, today on the right. Darker: more tracks drilled.</p>
+          <div class="pr-sub pr-gap"><span>Sprint best</span><span>5 items</span></div>
+          <ul class="sprint-best" id="sprint-best" aria-label="Best sprint per track"></ul>
+        </div>
+      </section>
+
       <section class="hud-panel topics-panel" data-accent="violet" aria-labelledby="lbl-topics" data-sheet="progress">
         <div class="hud-panel__head"><h2 class="rail-label" id="lbl-topics"><span class="hud-diamond" aria-hidden="true"></span>Topics</h2><span class="hud-chip" id="topics-chip">SQL 0%</span></div>
         <div class="hud-panel__body">
@@ -1366,6 +1463,13 @@
     <!-- TERMINAL -->
     <main class="terminal-container hud-panel" id="terminal-panel" data-accent="amber">
       <div id="boot-error" class="boot-error" hidden role="alert"></div>
+      <div class="mode-bar" id="mode-bar" hidden>
+        <span class="mode-k" id="mode-k"></span><span class="mode-t" id="mode-t"></span>
+        <span class="mode-pips" id="mode-pips" aria-hidden="true"></span>
+        <span class="mode-x" id="mode-x"></span>
+        <span class="mode-clock" id="mode-clock" role="timer" aria-live="off" aria-label="Sprint time" hidden></span>
+        <button type="button" class="hud-btn mode-act" id="mode-act" hidden></button>
+      </div>
       <div id="terminal"></div>
       <div id="boot-overlay" class="boot-overlay" hidden aria-hidden="true"><pre class="boot-log" id="boot-log"></pre></div>
     </main>
@@ -1373,6 +1477,16 @@
     <!-- RIGHT RAIL -->
     <aside class="side-rail right" id="right-rail" aria-label="Question">
       <div id="engine-banner" class="engine-banner" role="status"></div>
+      <section class="hud-panel report-card" id="report-card" data-accent="amber" aria-labelledby="report-title" data-sheet="question" hidden>
+        <div class="hud-panel__head"><h2 class="rail-label" id="report-title"><span class="hud-diamond" aria-hidden="true"></span><span id="report-k">Debrief</span></h2><span class="hud-chip" id="report-chip"></span></div>
+        <div class="hud-panel__body">
+          <div id="report-body"></div>
+          <div class="rc-act">
+            <button type="button" class="hud-btn" id="report-save">Save image</button>
+            <button type="button" class="hud-btn" id="report-close">Close</button>
+          </div>
+        </div>
+      </section>
       <div class="rail-tabs" role="tablist" aria-label="Question or cheatsheet" data-sheet="question">
         <button type="button" class="rail-tab active" id="tab-question"
                 role="tab" aria-selected="true" aria-controls="active-question">QUESTION</button>
@@ -1695,7 +1809,7 @@
     introductory: 1, amateur: 2, intermediate: 3, experienced: 4, master: 5,
   };
 
-  const COMMANDS_IDLE = ['help','status','start','schema','rank','review','topics','achievements','settings','clear','reset','export','import','exit'];
+  const COMMANDS_IDLE = ['help','status','start','schema','rank','review','topics','achievements','sprint','daily','scratch','debrief','settings','clear','reset','export','import','exit'];
 
   const PYODIDE_VERSION   = '0.29.5';
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -6133,6 +6247,8 @@
       return this.registry.map((d) => ({ id: d.id, label: d.label, desc: d.desc, at: got[d.id] || 0 }));
     },
     /** Grant `id` once; true when newly earned. opts.quiet: no notice.
+     *  opts.into (array): the entry is pushed there and the caller puts
+     *  it in its own single announcement (and calls notify).
      *  Inside evaluate() the notice is collected for the grade's message. */
     award(id, opts) {
       const d = this.def(id);
@@ -6142,6 +6258,7 @@
       got[id] = Date.now();
       try { PromoStore.set(this.KEY, JSON.stringify({ v: 1, got })); } catch (_) {}
       if (opts && opts.quiet) return true;
+      if (opts && Array.isArray(opts.into)) { opts.into.push(d); return true; }
       if (this._batch) this._batch.push(d);
       else {
         announce(this.text([d]));
@@ -6204,6 +6321,251 @@
         check: (c) => c.review && c.ok },
     ].forEach((d) => Achievements.register(d));
   })();
+
+  /* ============================================================
+     PRACTICE MODES (v4.2): sprint, daily drill, scratch, debrief.
+     Stored through PromoStore (every access guarded, in-memory
+     fallback), never in the versioned ghostTerminal.state:
+       ghost.sprint.v1  best-time board: top 5 finished runs per track
+       ghost.daily.v1   the day's pick per track (frozen once shown) and
+                        the days drills were cleared; 60 days kept
+       reset   clears both keys
+       import  keeps both (they describe practice on this device, not
+               progress)          export  leaves both on this device
+     Scratch keeps nothing; the session debrief lives in memory only.
+     Nothing here grades: sprint and daily items go through the normal
+     engine call and TerminalApp._gradeInput.
+     ============================================================ */
+  const SPRINT_SIZE = 5;
+  const DAILY_KEEP_DAYS = 60;
+  const DAILY_HEAT_DAYS = 28;
+  /** 'YYYY-MM-DD' -> whole days since 1970-01-01. Plain calendar
+   *  arithmetic in UTC, so DST and time zones never shift a step.
+   *  NaN for anything that is not a real date. */
+  function dayNum(key) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key));
+    if (!m) return NaN;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    const t = Date.UTC(y, mo - 1, d);
+    const back = new Date(t);
+    if (back.getUTCFullYear() !== y || back.getUTCMonth() !== mo - 1 || back.getUTCDate() !== d) return NaN;
+    return Math.round(t / 86400000);
+  }
+  function dayKey(n) {
+    const d = new Date(n * 86400000);
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+  /** FNV-1a, 32 bit. */
+  function hash32(s) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return h >>> 0;
+  }
+  /** Small deterministic PRNG (mulberry32): same seed, same sequence. */
+  function mulberry32(seed) {
+    let a = seed | 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  /** Every question the learner can reach in `track`: all tiers up to and
+   *  including the current one, in QUESTIONS order. */
+  function unlockedPool(state, track) {
+    const cur = TIER_ORDER.indexOf(state.getCurrentTier(track));
+    const out = [];
+    TIER_ORDER.forEach((ti, i) => { if (i <= cur) ((QUESTIONS[track] && QUESTIONS[track][ti]) || []).forEach((q) => out.push(q)); });
+    return out;
+  }
+  /** The daily pick for (day, track) over `pool` (qids, in a fixed order):
+   *  a pure function of its arguments. */
+  function dailyPick(day, track, pool) {
+    if (!Array.isArray(pool) || !pool.length) return null;
+    const rnd = mulberry32(hash32('ghost-daily|' + day + '|' + track));
+    rnd();
+    return pool[Math.floor(rnd() * pool.length)];
+  }
+  /** m:ss, or m:ss.t with tenths. */
+  function fmtClock(ms, tenths) {
+    const v = Math.max(0, Math.floor(Number(ms) || 0));
+    const m = Math.floor(v / 60000), s = Math.floor(v / 1000) % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + (tenths ? '.' + Math.floor(v / 100) % 10 : '');
+  }
+
+  /** Sprint best-time board (ghost.sprint.v1):
+   *  { v:1, runs: { track: [ { ms, ok, miss, at } ] } }, top 5 per track,
+   *  ordered by items correct (more first), then time (less first). */
+  const SprintLog = {
+    KEY: 'ghost.sprint.v1',
+    KEEP: 5,
+    _run(r) {
+      if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+      const ms = Math.floor(Number(r.ms)), ok = Math.floor(Number(r.ok)), at = Number(r.at);
+      if (!Number.isFinite(ms) || ms < 0 || ms > 36e6) return null;
+      if (!Number.isFinite(ok) || ok < 0 || ok > SPRINT_SIZE) return null;
+      if (!Number.isFinite(at) || at <= 0 || at > 1e13) return null;
+      const miss = Math.max(0, Math.min(999, Math.floor(Number(r.miss)) || 0));
+      return { ms, ok, miss, at };
+    },
+    _cmp(a, b) { return (b.ok - a.ok) || (a.ms - b.ms) || (a.at - b.at); },
+    read() {
+      const out = {};
+      TRACKS.forEach((t) => { out[t] = []; });
+      let raw = null;
+      try { raw = JSON.parse(PromoStore.get(this.KEY) || 'null'); } catch (_) { raw = null; }
+      if (!raw || typeof raw !== 'object' || raw.v !== 1 || !raw.runs || typeof raw.runs !== 'object') return out;
+      TRACKS.forEach((t) => {
+        const list = Array.isArray(raw.runs[t]) ? raw.runs[t].slice(0, 50) : [];
+        out[t] = list.map((r) => this._run(r)).filter(Boolean).sort((a, b) => this._cmp(a, b)).slice(0, this.KEEP);
+      });
+      return out;
+    },
+    best(track) { return (this.read()[track] || [])[0] || null; },
+    /** Record a finished run: { rank (1-5, 0 = off the board), best, prev }. */
+    add(track, run) {
+      const r = this._run(run);
+      if (!TRACKS.includes(track) || !r) return { rank: 0, best: false, prev: null };
+      const all = this.read();
+      const prev = all[track][0] || null;
+      const list = all[track].concat([r]).sort((a, b) => this._cmp(a, b));
+      const rank = list.indexOf(r) + 1;
+      all[track] = list.slice(0, this.KEEP);
+      try { PromoStore.set(this.KEY, JSON.stringify({ v: 1, runs: all })); } catch (_) {}
+      return { rank: rank <= this.KEEP ? rank : 0, best: rank === 1, prev };
+    },
+    clear() { PromoStore.del(this.KEY); },
+  };
+
+  /** Daily drill record (ghost.daily.v1):
+   *  { v:1, picks: { day: { track: qid } }, done: { day: { track: 1 } } }
+   *  day = local 'YYYY-MM-DD'. A pick is made once per (day, track), the
+   *  first time it is shown, with dailyPick() over the unlocked pool, and
+   *  kept: progress later that day cannot swap the question. Reads keep
+   *  real dates and known qids of the right track, newest 60 days. */
+  const DailyLog = {
+    KEY: 'ghost.daily.v1',
+    _plain(o) { return !!o && typeof o === 'object' && !Array.isArray(o); },
+    read() {
+      const out = { v: 1, picks: {}, done: {} };
+      let raw = null;
+      try { raw = JSON.parse(PromoStore.get(this.KEY) || 'null'); } catch (_) { raw = null; }
+      if (!this._plain(raw) || raw.v !== 1) return out;
+      const days = (src) => (this._plain(src) ? Object.keys(src) : [])
+        .filter((k) => Number.isFinite(dayNum(k)) && this._plain(src[k]))
+        .sort((a, b) => dayNum(a) - dayNum(b)).slice(-DAILY_KEEP_DAYS);
+      days(raw.picks).forEach((d) => {
+        const o = {};
+        TRACKS.forEach((t) => { const x = qIndex(raw.picks[d][t]); if (x && x.track === t) o[t] = raw.picks[d][t]; });
+        if (Object.keys(o).length) out.picks[d] = o;
+      });
+      days(raw.done).forEach((d) => {
+        const o = {};
+        TRACKS.forEach((t) => { if (raw.done[d][t] === 1) o[t] = 1; });
+        if (Object.keys(o).length) out.done[d] = o;
+      });
+      return out;
+    },
+    _prune(o) {
+      ['picks', 'done'].forEach((k) => {
+        const keys = Object.keys(o[k]).sort((a, b) => dayNum(a) - dayNum(b));
+        keys.slice(0, Math.max(0, keys.length - DAILY_KEEP_DAYS)).forEach((d) => { delete o[k][d]; });
+      });
+    },
+    _write(o) { this._prune(o); try { PromoStore.set(this.KEY, JSON.stringify(o)); } catch (_) {} },
+    /** The (day, track) pick, made and stored on first use. */
+    pick(state, track, day) {
+      if (!TRACKS.includes(track)) return null;
+      const d = day || localDay();
+      const o = this.read();
+      const have = o.picks[d] && o.picks[d][track];
+      if (have) return have;
+      const qid = dailyPick(d, track, unlockedPool(state, track).map((q) => q.id));
+      if (!qid) return null;
+      (o.picks[d] || (o.picks[d] = {}))[track] = qid;
+      this._write(o);
+      return qid;
+    },
+    isDone(day, track, src) { const o = src || this.read(); return !!(o.done[day] && o.done[day][track]); },
+    /** Tracks drilled on `day`. */
+    count(day, src) { const o = src || this.read(); return o.done[day] ? Object.keys(o.done[day]).length : 0; },
+    /** Latest day with a cleared drill, as a day number (NaN if none). */
+    lastNum(src) {
+      const o = src || this.read();
+      return Object.keys(o.done).reduce((m, d) => (Number.isFinite(m) ? Math.max(m, dayNum(d)) : dayNum(d)), NaN);
+    },
+    credit(day, track) {
+      if (!Number.isFinite(dayNum(day)) || !TRACKS.includes(track)) return false;
+      const o = this.read();
+      if (o.done[day] && o.done[day][track]) return false;
+      (o.done[day] || (o.done[day] = {}))[track] = 1;
+      this._write(o);
+      return true;
+    },
+    /** Days in a row with at least one drill cleared (any track), ending
+     *  today, or yesterday while today has none yet. If the latest record
+     *  is later than today (the clock or time zone moved back), the count
+     *  ends there instead, so a clock change never breaks a streak. */
+    streak(today, src) {
+      const o = src || this.read();
+      let anchor = dayNum(today || localDay());
+      const last = this.lastNum(o);
+      if (!Number.isFinite(anchor)) return 0;
+      if (Number.isFinite(last) && last > anchor) anchor = last;
+      const has = (n) => this.count(dayKey(n), o) > 0;
+      let n = has(anchor) ? anchor : anchor - 1, s = 0;
+      while (s < 400 && has(n)) { s++; n--; }
+      return s;
+    },
+    /** [{ day, n }] for the `days` days ending `today`, oldest first. */
+    heat(today, days, src) {
+      const o = src || this.read();
+      const end = dayNum(today || localDay());
+      const out = [];
+      for (let n = end - (days - 1); n <= end; n++) out.push({ day: dayKey(n), n: this.count(dayKey(n), o) });
+      return out;
+    },
+    clear() { PromoStore.del(this.KEY); },
+  };
+
+  /** One debrief scope: a track visit (start → exit) or the page session. */
+  function newScope(track, t0) {
+    return { t0: t0 || Date.now(), track: track || null, attempts: 0, correct: 0, run: 0, best: 0,
+             cleared: new Set(), tags: new Map(), tracks: new Set() };
+  }
+  function scopeNote(sc, q, track, ok, cleared) {
+    if (!sc || !q) return;
+    sc.attempts++;
+    if (ok) { sc.correct++; sc.run++; if (sc.run > sc.best) sc.best = sc.run; } else sc.run = 0;
+    if (cleared) sc.cleared.add(q.id);
+    sc.tracks.add(track);
+    (Array.isArray(q.tags) ? q.tags : []).forEach((t) => {
+      const k = track + '|' + t;
+      const e = sc.tags.get(k) || { track, tag: t, n: 0 };
+      e.n++;
+      sc.tags.set(k, e);
+    });
+  }
+
+  // Practice achievements. Grade-earned ones are checks (ctx.practice is
+  // set by TerminalApp._practiceGrade before the checks run), so they
+  // join the grade's one #sr-live message. scratch_run and debrief are
+  // awarded directly by their commands.
+  [
+    { id: 'sprint_done', label: 'Sprint', desc: 'Finish a five-question sprint.',
+      check: (c) => !!(c.practice && c.practice.sprintDone) },
+    { id: 'sprint_clean', label: 'Clean sprint', desc: 'Finish a sprint with all five correct, no misses and no skips.',
+      check: (c) => !!(c.practice && c.practice.sprintDone && c.practice.ok === SPRINT_SIZE && c.practice.miss === 0) },
+    { id: 'daily_first', label: 'Daily drill', desc: 'Clear a daily drill.',
+      check: (c) => !!(c.practice && c.practice.dailyCredited) },
+    { id: 'daily_all', label: 'Full day', desc: 'Clear the daily drill in all four tracks on one day.',
+      check: (c) => !!(c.practice && c.practice.dailyCredited && c.practice.dailyCount >= TRACKS.length) },
+    { id: 'daily_week', label: 'Seven days', desc: 'Clear a daily drill on seven days in a row.',
+      check: (c) => !!(c.practice && c.practice.dailyCredited && c.practice.streak >= 7) },
+    { id: 'scratch_run', label: 'Scratch run', desc: 'Run code in scratch mode.' },
+    { id: 'debrief', label: 'Debrief', desc: 'Read a session debrief.' },
+  ].forEach((d) => Achievements.register(d));
 
   /** {lede, topics} for a tier, read from the content bundle; null when
    *  the bundle (or the tier) is not loaded. */
@@ -7422,7 +7784,7 @@
         return;
       }
       GhostMotion.flash(target, 'up');
-      if (info.review) return;   // a review item: no tier progress moved
+      if (info.review || info.practiceOnDone) return;   // review / re-practice: no tier progress moved
       const track = info.track;
       const before = info.tierBefore;
       const after = app.state.getCurrentTier(track);
@@ -7453,6 +7815,13 @@
     achievements(app, list) { if (list && list.length) GhostLearnUI.toast(list); },
     /** A SQL Run or Submit finished: show the learner's rows in the rail. */
     sqlResult(app, info) { GhostPanels.renderSqlResult(info); },
+    /** v4.2: a sprint, daily drill or scratch session started, moved or
+     *  ended: mode bar, clock and the Practice panel. */
+    practiceChanged(app) { GhostPracticeUI.sync(app); },
+    /** v4.2: a sprint result or a debrief: the report card. */
+    report(app, info) { GhostPracticeUI.showReport(info); },
+    /** v4.2: hide the report card (kind: only if it shows that kind). */
+    reportHide(app, kind) { GhostPracticeUI.hideReport(kind); },
     /** Progress was reset or imported: reseed the sparkline and streak. */
     statsReset(app) {
       this.spark = [];
@@ -7925,6 +8294,7 @@
       safe(() => this.initSheet());
       safe(() => this.initRovingTabs());
       safe(() => GhostLearnUI.init(app));
+      safe(() => GhostPracticeUI.init(app));
       safe(() => this.onRender(app));
     },
 
@@ -7932,8 +8302,10 @@
     onRender(app) {
       this.renderMap();
       try { GhostLearnUI.render(app); } catch (_) {}
+      try { GhostPracticeUI.sync(app); } catch (_) {}
       const sec = document.getElementById('sql-result-section');
-      if (sec && app && app.state && app.state.getActiveTrack() !== 'sql') sec.hidden = true;
+      const trNow = app && app.state ? (app._scratch ? app._scratch.track : app.state.getActiveTrack()) : null;
+      if (sec && app && app.state && trNow !== 'sql') sec.hidden = true;
       // An open cheatsheet follows the active track (it used to keep showing
       // the previous track's sheet after `start <other>`).
       const panC = document.getElementById('cheatsheet-panel');
@@ -8401,7 +8773,30 @@
       const add = (line, desc, group, extra) => items.push(Object.assign({ line, label: line, desc, group }, extra || {}));
       const mode = app.mode;
       const track = app.state.getActiveTrack();
-      if (mode === 'TRACK') {
+      if (mode === 'TRACK' && app._scratch) {
+        // v4.2 scratch: runs only; the rest leaves scratch first.
+        const st = app._scratch.track;
+        add('Run', 'Run the buffer, not graded (Ctrl+Enter)', 'action', { btn: 'btn-run', label: '▶ run' });
+        add('exit', 'Leave scratch', 'scratch');
+        add('help', 'Scratch help', 'scratch');
+        TRACKS_SQL_FIRST.filter((t) => t !== st).forEach((t) => add('scratch ' + t,
+          t === 'rust' ? 'Not available: no Rust compiler in the page' : 'Switch scratch to ' + t, 'scratch'));
+        if (st === 'sql') {
+          add('tables', 'List the tables in the training DB', 'sql');
+          SCHEMA_INFO.tables.forEach((t) => add('describe ' + t.name, 'Columns, types and constraints of ' + t.name, 'sql'));
+          SCHEMA_INFO.tables.forEach((t) => add('peek ' + t.name, 'First 5 rows of ' + t.name, 'sql'));
+        }
+        add('schema', 'SQL database schema overview', 'scratch');
+        add('debrief', 'Summary of this session', 'practice');
+        add('sprint', 'Leave scratch, then start a sprint', 'practice');
+        add('daily', 'Leave scratch, then today\u2019s daily drill', 'practice');
+        add('settings', 'Motion, theme, glow, font size, screen reader', 'scratch');
+        add('clear', 'Clear the screen', 'scratch');
+      } else if (mode === 'TRACK') {
+        if (app._sprintRunning()) {
+          add('skip', 'Move to the next sprint item (counts as not correct)', 'practice');
+          add('Abandon sprint', 'Stop the sprint without saving it (Esc)', 'practice', { btn: 'mode-act', label: 'abandon sprint' });
+        }
         if (app.currentQ) {
           add('Run', 'Run your code without grading (Ctrl+Enter)', 'action', { btn: 'btn-run', label: '▶ run' });
           add('Submit', 'Grade your answer (Ctrl+Shift+Enter)', 'action', { btn: 'btn-submit', label: '✓ submit' });
@@ -8422,6 +8817,7 @@
         }
         add('schema', 'SQL database schema overview', 'track');
         this._palLearn(add, track);
+        this._palPractice(add, track);
         add('rank', 'Repeat the last promotion record', 'track');
         add('settings', 'Motion, theme, glow, font size, screen reader', 'track');
         add('help', 'In-track help', 'track');
@@ -8441,6 +8837,7 @@
         add('rank brief', 'Promotion records as three lines', 'rank');
         add('rank full', 'Full promotion records', 'rank');
         this._palLearn(add, null);
+        this._palPractice(add, null);
         add('settings', 'Motion, theme, glow, font size, screen reader', 'general');
         add('clear', 'Clear the terminal', 'general');
         add('export', 'Print progress as JSON to copy', 'data');
@@ -8463,6 +8860,19 @@
       add('topics', 'Topic mastery for ' + (track || st.getActiveTrack() || 'sql'), 'learn');
       TRACKS_SQL_FIRST.filter((t) => t !== track).forEach((t) => add('topics ' + t, 'Topic mastery for ' + t, 'learn'));
       add('achievements', 'Achievements earned on this device', 'learn');
+    },
+    /** v4.2 practice commands (sprint, daily, scratch, debrief). */
+    _palPractice(add, track) {
+      const app = this.app;
+      const t0 = track || app.state.getActiveTrack() || 'sql';
+      add('sprint', 'Five random unlocked ' + t0 + ' questions against the clock', 'practice');
+      TRACKS_SQL_FIRST.filter((t) => t !== t0).forEach((t) => add('sprint ' + t, 'Sprint in ' + t + (track ? ' (exit ' + track + ' first)' : ''), 'practice'));
+      add('sprint board', 'Best sprint times on this device', 'practice');
+      add('daily', 'Today\u2019s daily drill' + (track ? ' for ' + track : ''), 'practice');
+      TRACKS_SQL_FIRST.filter((t) => t !== track).forEach((t) => add('daily ' + t, 'Today\u2019s ' + t + ' drill', 'practice'));
+      TRACKS_SQL_FIRST.forEach((t) => add('scratch ' + t,
+        t === 'rust' ? 'Not available: no Rust compiler in the page' : 'Free ' + t + ' runs, never graded' + (track ? ' (exit ' + track + ' first)' : ''), 'practice'));
+      add('debrief', track ? 'Summary of this ' + track + ' visit' : 'Summary of this session', 'practice');
     },
     _fuzzy(q, text) {
       const t = String(text).toLowerCase();
@@ -8909,6 +9319,393 @@
     },
   };
 
+  /* ─── v4.2 practice UI: mode bar + sprint clock, Practice panel,
+     report card (sprint result / debrief) with Save image. DOM APIs and
+     textContent only. The clock always shows Date.now() - t0, so a
+     background tab that throttles the timer is right on its next paint. */
+  const GhostPracticeUI = {
+    app: null, _clock: 0, _clockLv: '', _pips: '', _day: '', _dayTimer: 0, _report: null,
+
+    init(app) {
+      this.app = app;
+      const act = document.getElementById('mode-act');
+      if (act) {
+        act.addEventListener('mousedown', (e) => e.preventDefault());
+        act.addEventListener('click', () => {
+          const a = this.app;
+          if (!a || a._busy) return;
+          GhostPanels._focusTerm();
+          if (act.dataset.act === 'abandon') a._sprintAbandon();
+          else if (act.dataset.act === 'leave') Promise.resolve(a.runTyped('exit')).catch(() => {});
+        });
+      }
+      const go = (line) => {
+        const a = this.app;
+        if (!a || a._busy || !(a.mode === 'IDLE' || a.mode === 'TRACK')) return;
+        try { a.ui.promoDismiss(); } catch (_) {}
+        try { if (GhostPanels._sheet) GhostPanels.closeSheet(false); } catch (_) {}
+        GhostPanels._focusTerm();
+        Promise.resolve(a.runTyped(line)).catch(() => {});
+      };
+      const dt = document.getElementById('daily-tracks');
+      if (dt) dt.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('button[data-dtrack]');
+        if (b) go('daily ' + b.dataset.dtrack);
+      });
+      const sb = document.getElementById('sprint-best');
+      if (sb) sb.addEventListener('click', (e) => {
+        const b = e.target.closest && e.target.closest('button[data-strack]');
+        if (b) go('sprint ' + b.dataset.strack);
+      });
+      const save = document.getElementById('report-save');
+      if (save) save.addEventListener('click', () => this.saveImage());
+      const close = document.getElementById('report-close');
+      if (close) close.addEventListener('click', () => { this.hideReport(); GhostPanels._focusTerm(); });
+      // Day rollover (local midnight, a time-zone change, a tab left open
+      // overnight): re-render when the local date differs from the shown one.
+      const roll = () => { if (localDay() !== this._day) this.renderPanel(this.app); };
+      this._dayTimer = setInterval(roll, 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        roll();
+        this._tick();
+      });
+      this.sync(app);
+    },
+
+    sync(app) {
+      if (!app || !app.state) return;
+      try { this.renderBar(app); } catch (_) {}
+      try { this.renderPanel(app); } catch (_) {}
+    },
+
+    /* mode bar */
+    renderBar(app) {
+      const bar = document.getElementById('mode-bar');
+      const panel = document.getElementById('terminal-panel');
+      if (!bar || !panel) return;
+      const P = app._practice, S = app._scratch;
+      const kind = S ? 'scratch' : (P && app.mode === 'TRACK' ? P.kind : null);
+      if (!kind) {
+        bar.hidden = true;
+        panel.classList.remove('has-mode');
+        document.documentElement.removeAttribute('data-mode-bar');
+        this._stopClock();
+        this._pips = '';
+        return;
+      }
+      const $ = (id) => document.getElementById(id);
+      const k = $('mode-k'), t = $('mode-t'), pips = $('mode-pips'), x = $('mode-x'), clock = $('mode-clock'), act = $('mode-act');
+      const wasHidden = bar.hidden;
+      bar.dataset.kind = kind;
+      bar.hidden = false;
+      panel.classList.add('has-mode');
+      document.documentElement.setAttribute('data-mode-bar', kind);
+      const track = (S ? S.track : P.track) || '';
+      t.textContent = track.toUpperCase();
+      const setAct = (what, icon, text, aria) => {
+        if (!what) { act.hidden = true; act.dataset.act = ''; return; }
+        act.hidden = false; act.dataset.act = what;
+        while (act.firstChild) act.removeChild(act.firstChild);
+        act.appendChild(hEl('span', null, icon)).setAttribute('aria-hidden', 'true');
+        act.appendChild(hEl('span', 'btn-text', ' ' + text));
+        act.setAttribute('aria-label', aria);
+      };
+      if (kind === 'sprint') {
+        k.textContent = 'Sprint';
+        const n = P.items.length, done = P.results.length;
+        const sig = [];
+        for (let i = 0; i < n; i++) sig.push(P.results[i] ? (P.results[i].ok ? 'ok' : 'skip') : (i === done && !P.finished ? 'cur' : ''));
+        const joined = sig.join(',');
+        if (joined !== this._pips) {
+          const prev = this._pips.split(',');
+          while (pips.firstChild) pips.removeChild(pips.firstChild);
+          sig.forEach((s, i) => {
+            const el = document.createElement('i');
+            if (s) el.dataset.s = s;
+            pips.appendChild(el);
+            if (this._pips && prev[i] !== s && (s === 'ok' || s === 'skip')) GhostMotion.pop(el);
+          });
+          this._pips = joined;
+        }
+        x.textContent = P.finished ? 'Done' : `${Math.min(done + 1, n)} of ${n} · Esc abandons`;
+        clock.hidden = false;
+        if (P.finished) setAct(null); else setAct('abandon', '✕', 'Abandon', 'Abandon sprint (Esc)');
+        this._startClock();
+      } else {
+        while (pips.firstChild) pips.removeChild(pips.firstChild);
+        this._pips = '';
+        clock.hidden = true;
+        this._stopClock();
+        if (kind === 'daily') {
+          k.textContent = 'Daily';
+          x.textContent = P.day + (P.finished ? ' · done' : ' · a wrong answer stays on this item');
+          setAct(null);
+        } else {
+          k.textContent = 'Scratch';
+          x.textContent = 'not graded · nothing saved';
+          setAct('leave', '⟲', 'Leave', 'Leave scratch');
+        }
+      }
+      if (wasHidden) GhostMotion.reveal(bar, { y: -6, duration: 260 });
+    },
+    _startClock() {
+      const lv = GhostMotion.level();
+      if (this._clock && this._clockLv === lv) { this._tick(); return; }
+      this._stopClock();
+      this._clockLv = lv;
+      // Full motion: tenths, repainted every 100 ms. Reduced / off: whole
+      // seconds, once a second. Either way the value is wall-clock based.
+      this._clock = setInterval(() => this._tick(), lv === 'full' ? 100 : 1000);
+      this._tick();
+    },
+    _stopClock() { if (this._clock) { clearInterval(this._clock); this._clock = 0; } },
+    _tick() {
+      const a = this.app, clock = document.getElementById('mode-clock');
+      const P = a && a._practice;
+      if (!clock || !P || P.kind !== 'sprint' || a._scratch) { this._stopClock(); return; }
+      if (GhostMotion.level() !== this._clockLv && !P.finished) { this._stopClock(); this._startClock(); return; }
+      const ms = P.finished ? P.ms : (P.t0 ? Date.now() - P.t0 : 0);
+      const txt = fmtClock(ms, this._clockLv === 'full' || P.finished);
+      if (clock.textContent !== txt) clock.textContent = txt;
+      const sec = 'Sprint time ' + fmtClock(ms);
+      if (clock.getAttribute('aria-label') !== sec) clock.setAttribute('aria-label', sec);
+      if (P.finished) this._stopClock();
+    },
+
+    /* Practice panel */
+    renderPanel(app) {
+      if (!app || !app.state) return;
+      const today = localDay();
+      this._day = today;
+      let o = { v: 1, picks: {}, done: {} };
+      try { o = DailyLog.read(); } catch (_) {}
+      const streak = DailyLog.streak(today, o);
+      const chip = document.getElementById('daily-chip');
+      if (chip) chip.textContent = 'Streak ' + streak;
+      const date = document.getElementById('daily-date');
+      if (date) date.textContent = today;
+      const dt = document.getElementById('daily-tracks');
+      if (dt) {
+        if (!dt.children.length) {
+          TRACKS_SQL_FIRST.forEach((t) => {
+            const b = hEl('button', null);
+            b.type = 'button'; b.dataset.dtrack = t;
+            dt.appendChild(b);
+          });
+        }
+        Array.from(dt.children).forEach((b) => {
+          const t = b.dataset.dtrack;
+          const done = DailyLog.isDone(today, t, o);
+          b.dataset.done = done ? '1' : '0';
+          b.textContent = PROMO_SHORT[t] + (done ? ' ✓' : '');
+          b.setAttribute('aria-label', t + ' daily drill, ' + (done ? 'done today' : 'open'));
+        });
+      }
+      const heat = document.getElementById('daily-heat');
+      if (heat) {
+        const cells = DailyLog.heat(today, DAILY_HEAT_DAYS, o);
+        while (heat.children.length < cells.length) heat.appendChild(document.createElement('i'));
+        cells.forEach((c, i) => {
+          const el = heat.children[i];
+          el.dataset.n = String(Math.min(4, c.n));
+          el.title = c.day + ': ' + c.n + ' of 4';
+          el.classList.toggle('today', i === cells.length - 1);
+        });
+      }
+      const cap = document.getElementById('daily-cap');
+      if (cap) {
+        const n = DailyLog.count(today, o);
+        cap.textContent = `Today ${n} of 4. Last 28 days, today on the right; darker means more tracks drilled.`;
+      }
+      const sb = document.getElementById('sprint-best');
+      if (sb) {
+        let all = {};
+        try { all = SprintLog.read(); } catch (_) {}
+        if (!sb.children.length) {
+          TRACKS_SQL_FIRST.forEach((t) => {
+            const li = document.createElement('li');
+            const b = hEl('button', null); b.type = 'button'; b.dataset.strack = t;
+            b.appendChild(hEl('span', 'sb-t', PROMO_SHORT[t]));
+            b.appendChild(hEl('span', 'sb-v', ''));
+            li.appendChild(b); sb.appendChild(li);
+          });
+        }
+        Array.from(sb.querySelectorAll('button[data-strack]')).forEach((b) => {
+          const t = b.dataset.strack;
+          const best = (all[t] || [])[0] || null;
+          const v = b.querySelector('.sb-v');
+          v.textContent = best ? `${fmtClock(best.ms, true)} · ${best.ok}/${SPRINT_SIZE}` : 'no run yet';
+          v.classList.toggle('none', !best);
+          b.setAttribute('aria-label', `Start a ${t} sprint. Best: ` + (best ? `${best.ok} of ${SPRINT_SIZE} in ${fmtClock(best.ms)}` : 'none yet'));
+        });
+      }
+    },
+
+    /* report card */
+    showReport(info) {
+      const card = document.getElementById('report-card');
+      const body = document.getElementById('report-body');
+      if (!card || !body || !info) return;
+      this._report = info;
+      const $ = (id) => document.getElementById(id);
+      while (body.firstChild) body.removeChild(body.firstChild);
+      const grid = hEl('div', 'rc-grid');
+      const counters = [];
+      const stat = (label, value, opts) => {
+        const o = opts || {};
+        const s = hEl('div', 'rc-stat');
+        s.appendChild(hEl('span', 'rc-l', label));
+        const v = hEl('span', 'rc-v' + (o.good ? ' good' : ''), value);
+        s.appendChild(v);
+        if (Number.isFinite(o.n)) counters.push([v, o.n, o.fmt]);
+        grid.appendChild(s);
+      };
+      const row = (label, text) => {
+        const r = hEl('div', 'rc-row');
+        r.appendChild(hEl('span', 'rc-l', label));
+        r.appendChild(hEl('span', null, text));
+        body.appendChild(r);
+        return r;
+      };
+      if (info.kind === 'sprint') {
+        $('report-k').textContent = 'Sprint · ' + String(info.track || '').toUpperCase();
+        $('report-chip').textContent = info.day || '';
+        stat('Time', fmtClock(info.ms, true), { n: info.ms, fmt: (n) => fmtClock(n, true), good: info.newBest });
+        stat('Correct', info.ok + '/' + info.n, { n: info.ok, fmt: (n) => Math.round(n) + '/' + info.n });
+        stat('Misses', String(info.miss), { n: info.miss });
+        stat('Best', info.best ? fmtClock(info.best.ms, true) : '—');
+        body.appendChild(grid);
+        const r = hEl('div', 'rc-row');
+        r.appendChild(hEl('span', 'rc-l', 'Items'));
+        const list = hEl('div', 'rc-items');
+        (info.items || []).forEach((it) => list.appendChild(hEl('span', it.skip ? 'skip' : 'ok', it.qid + (it.skip ? ' skipped' : ''))));
+        r.appendChild(list);
+        body.appendChild(r);
+        body.appendChild(hEl('p', 'rc-note', info.newBest ? 'New best on this device.' :
+          (info.rank ? `#${info.rank} on this device's board for ${info.track}.` : 'Not in the top 5 for ' + info.track + '.')));
+      } else {
+        const d = info.data || {};
+        $('report-k').textContent = 'Debrief · ' + (d.title || '');
+        $('report-chip').textContent = d.day || '';
+        stat('Time', fmtClock(d.ms), { n: d.ms, fmt: (n) => fmtClock(n) });
+        stat('Attempts', String(d.attempts || 0), { n: d.attempts || 0 });
+        stat('Accuracy', d.acc === null || d.acc === undefined ? '—' : d.acc + '%', d.acc == null ? {} : { n: d.acc, fmt: (n) => Math.round(n) + '%' });
+        stat('Best streak', String(d.best || 0), { n: d.best || 0 });
+        stat('Cleared', String(d.cleared || 0), { n: d.cleared || 0, good: d.cleared > 0 });
+        body.appendChild(grid);
+        const tp = (d.topics || []);
+        row('Topics practised', tp.length ? tp.slice(0, 6).map((t) => t.label + ' ×' + t.n).join(', ') + (tp.length > 6 ? ', +' + (tp.length - 6) + ' more' : '') : 'none graded yet');
+        if (d.weakest) row('Lowest mastery', `${d.weakest.label} · ${Math.round(d.weakest.score * 100)}% (${d.weakest.cleared}/${d.weakest.n} cleared)`);
+        if (!d.attempts) body.appendChild(hEl('p', 'rc-note', 'No graded submits yet.'));
+      }
+      const was = card.hidden;
+      card.hidden = false;
+      card.dataset.kind = info.kind;
+      if (was) GhostMotion.reveal(card, { y: 8, duration: 360 });
+      counters.forEach(([el, n, fmt]) => GhostMotion.countUp(el, n, { from: 0, format: fmt, duration: 700 }));
+    },
+    hideReport(kind) {
+      const card = document.getElementById('report-card');
+      if (!card || card.hidden) return;
+      if (kind && this._report && this._report.kind !== kind) return;
+      card.hidden = true;
+      this._report = null;
+    },
+
+    /** "Save image": the report card drawn on a <canvas>, saved as PNG
+     *  through an <a download> object URL. Runs only from the button's
+     *  click; everything happens inside that click. */
+    saveImage() {
+      const info = this._report;
+      if (!info) return false;
+      const cs = getComputedStyle(document.documentElement);
+      const tok = (name, a) => {
+        const v = cs.getPropertyValue(name).trim().split(/\s+/);
+        if (v.length < 3) return a == null ? '#888' : 'rgba(136,136,136,' + a + ')';
+        return a == null ? `hsl(${v[0]}, ${v[1]}, ${v[2]})` : `hsla(${v[0]}, ${v[1]}, ${v[2]}, ${a})`;
+      };
+      const mono = (cs.getPropertyValue('--mono') || 'monospace').trim();
+      const W = 640, H = 360, R = 2;
+      const cv = document.createElement('canvas');
+      cv.width = W * R; cv.height = H * R;
+      const g = cv.getContext('2d');
+      if (!g) return false;
+      g.scale(R, R);
+      g.fillStyle = tok('--h-bg'); g.fillRect(0, 0, W, H);
+      g.fillStyle = tok('--h-panel'); g.fillRect(16, 16, W - 32, H - 32);
+      const accent = info.kind === 'sprint' ? '--h-up' : '--h-amber';
+      g.strokeStyle = tok(accent, 0.8); g.lineWidth = 1; g.strokeRect(16.5, 16.5, W - 33, H - 33);
+      g.fillStyle = tok(accent); g.fillRect(16, 16, 4, H - 32);
+      g.textBaseline = 'alphabetic';
+      const text = (s, x, y, size, color, weight) => {
+        g.font = (weight || '400') + ' ' + size + 'px ' + mono;
+        g.fillStyle = color;
+        g.fillText(String(s), x, y);
+      };
+      const fit = (s, max, size) => {
+        g.font = '400 ' + size + 'px ' + mono;
+        let t = String(s);
+        if (g.measureText(t).width <= max) return t;
+        while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1);
+        return t + '…';
+      };
+      let stats = [], rows = [], title = '', day = '';
+      if (info.kind === 'sprint') {
+        title = 'SPRINT · ' + String(info.track || '').toUpperCase(); day = info.day || '';
+        stats = [['TIME', fmtClock(info.ms, true)], ['CORRECT', info.ok + '/' + info.n], ['MISSES', String(info.miss)],
+                 ['BEST', info.best ? fmtClock(info.best.ms, true) : '—']];
+        rows = [['ITEMS', (info.items || []).map((it) => (it.skip ? '· ' : '✓ ') + it.qid).join('   ')],
+                ['', info.newBest ? 'New best on this device.' : (info.rank ? '#' + info.rank + ' on this device\'s board.' : '')]];
+      } else {
+        const d = info.data || {};
+        title = 'DEBRIEF · ' + String(d.title || '').toUpperCase(); day = d.day || '';
+        stats = [['TIME', fmtClock(d.ms)], ['ATTEMPTS', String(d.attempts || 0)], ['ACCURACY', d.acc == null ? '—' : d.acc + '%'],
+                 ['BEST STREAK', String(d.best || 0)], ['CLEARED', String(d.cleared || 0)]];
+        const tp = d.topics || [];
+        rows = [['TOPICS', tp.length ? tp.slice(0, 6).map((t) => t.label + ' ×' + t.n).join(', ') + (tp.length > 6 ? ', +' + (tp.length - 6) + ' more' : '') : 'none graded yet']];
+        if (d.weakest) rows.push(['LOWEST MASTERY', d.weakest.label + ' · ' + Math.round(d.weakest.score * 100) + '%']);
+      }
+      text('GHOST TRAINING', 40, 50, 12, tok('--h-muted'), '500');
+      g.textAlign = 'right'; text(day, W - 40, 50, 12, tok('--h-muted')); g.textAlign = 'left';
+      text(fit(title, W - 80, 22), 40, 84, 22, tok('--h-fg'), '500');
+      g.fillStyle = tok('--h-border-strong'); g.fillRect(40, 100, W - 80, 1);
+      const colW = (W - 80) / stats.length;
+      stats.forEach(([l, v], i) => {
+        const x = 40 + i * colW;
+        text(l, x, 128, 11, tok('--h-muted'));
+        text(fit(v, colW - 10, 26), x, 162, 26, i === 0 ? tok(accent) : tok('--h-fg'), '500');
+      });
+      let y = 204;
+      rows.forEach(([l, v]) => {
+        if (l) { text(l, 40, y, 11, tok('--h-muted')); y += 20; }
+        if (v) { text(fit(v, W - 80, 14), 40, y, 14, tok('--h-fg')); y += 32; }
+      });
+      text('ghost-training · local practice record', 40, H - 34, 11, tok('--h-dim'));
+      let url = '';
+      try {
+        const b64 = cv.toDataURL('image/png').split(',')[1] || '';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+        const a = document.createElement('a');
+        const name = 'ghost-' + (info.kind === 'sprint' ? 'sprint-' + (info.track || '') : 'debrief') + '-' + (day || localDay()) + '.png';
+        a.href = url; a.download = name; a.hidden = true;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 4000);
+        announce('Saved ' + name + '.');
+        return true;
+      } catch (_) {
+        if (url) { try { URL.revokeObjectURL(url); } catch (_) {} }
+        announce('The image could not be saved in this browser.');
+        return false;
+      }
+    },
+  };
+
   /* ============================================================
      UI RENDERERS — left rail, right rail, ticker
      ============================================================ */
@@ -9026,6 +9823,17 @@
 
     /** opts.review: the card is a review item (v4.2); opts.due: items due. */
     renderActiveQuestion(question, track, opts) {
+      if (!question && opts && opts.scratch) {
+        // v4.2 scratch: no question; static text, the track is a known name.
+        const T = String(track || '').toUpperCase();
+        this.activeQ.innerHTML = `
+          <div class="q-card hud-panel scratch-card" data-practice="scratch">
+            <div class="q-tag"><span class="tier-pill">Scr</span><span class="q-tag-text">${esc(T)} · scratch · not graded</span></div>
+            <div class="q-prompt">Free runs. Nothing here is graded or saved, and progress and stats do not change.</div>
+            <div class="q-hint"><code>Ctrl+Enter</code> or Run runs the buffer. <code>Enter</code> adds a line or runs a one-line command. Type <code>exit</code> to leave.</div>
+          </div>`;
+        return;
+      }
       if (!question) {
         this.activeQ.innerHTML = `
           <div class="q-card hud-panel">
@@ -9040,16 +9848,23 @@
         return;
       }
       const review = !!(opts && opts.review);
-      const tier = review ? (tierOfQuestion(track, question.id) || this.state.getCurrentTier(track)) : this.state.getCurrentTier(track);
+      const pr = (opts && opts.practice) || null;
+      const ownTier = review || pr;
+      const tier = ownTier ? (tierOfQuestion(track, question.id) || this.state.getCurrentTier(track)) : this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
-      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> runs your code. <code>Ctrl+Shift+Enter</code> submits it.</div>`;
+      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> runs your code. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
       const tagText = review
         ? `${track.toUpperCase()} · review · ${esc(question.id)}`
-        : `${track.toUpperCase()} · ${done + 1}/${GATE_SIZE} · ${esc(question.id)}`;
+        : pr && pr.kind === 'sprint'
+          ? `${track.toUpperCase()} · sprint ${Number(pr.i) || 1}/${Number(pr.n) || SPRINT_SIZE} · ${TIER_SHORT[tier]} · ${esc(question.id)}`
+          : pr
+            ? `${track.toUpperCase()} · daily ${esc(String(pr.day || ''))} · ${TIER_SHORT[tier]} · ${esc(question.id)}`
+            : `${track.toUpperCase()} · ${done + 1}/${GATE_SIZE} · ${esc(question.id)}`;
+      const pill = review ? 'Rev' : pr ? (pr.kind === 'sprint' ? 'Spr' : 'Day') : TIER_SHORT[tier];
       this.activeQ.innerHTML = `
-        <div class="q-card hud-panel ${tier}" data-tier="${tier}"${review ? ' data-review="1"' : ''}>
+        <div class="q-card hud-panel ${tier}" data-tier="${tier}"${review ? ' data-review="1"' : ''}${pr ? ` data-practice="${pr.kind === 'sprint' ? 'sprint' : 'daily'}"` : ''}>
           <div class="q-tag ${tier}">
-            <span class="tier-pill">${review ? 'Rev' : TIER_SHORT[tier]}</span>
+            <span class="tier-pill">${pill}</span>
             <span class="q-tag-text">${tagText}</span>
           </div>
           <div class="q-prompt">${esc(question.prompt)}</div>
@@ -9337,9 +10152,10 @@
       this.renderActivity();
       this.renderTicker();
       // Active question is handled from app flow
-      if (app && app.currentQ && app.state.getActiveTrack()) {
-        this.renderActiveQuestion(app.currentQ, app.state.getActiveTrack(),
-          { review: !!(app._review && app._review.qid === app.currentQ.id) });
+      if (app && app._scratch) {
+        this.renderActiveQuestion(null, app._scratch.track, { scratch: true });
+      } else if (app && app.currentQ && app.state.getActiveTrack()) {
+        this.renderActiveQuestion(app.currentQ, app.state.getActiveTrack(), app._cardOpts());
       } else {
         this.renderActiveQuestion(null);
       }
@@ -11141,6 +11957,18 @@
       // v4.2: hint rung last shown per question this session ('r:' prefix
       // for a review round, which starts the ladder again).
       this._hintPos = new Map();
+      // v4.2 practice: { kind:'sprint'|'daily', track, qid, … } or null.
+      // Never set together with _review or _scratch.
+      this._practice = null;
+      // v4.2 scratch mode: { track } while `scratch>` is up (mode stays
+      // TRACK so the editor keys work; currentQ is null, nothing grades).
+      this._scratch = null;
+      this._scratchSubmitNote = false;
+      // v4.2 debrief scopes (memory only): the current track visit and the
+      // page session (since load, reset or import).
+      this._visit = null;
+      this._page = newScope(null, state.sessionStart);
+      this._reportKeep = false;
     }
 
     // v4.1: 16-colour SGR so the xterm theme (ghost / paper) decides the
@@ -11400,6 +12228,13 @@
       const rankEl = document.getElementById('hdr-rank');
       // A rank decode still running would overwrite the text set below.
       try { GhostMotion.stop(rankEl, 'decode'); } catch (_) {}
+      if (this._scratch) {
+        document.getElementById('hdr-track').textContent = this._scratch.track.toUpperCase();
+        rankEl.textContent = 'SCRATCH';
+        rankEl.removeAttribute('data-tier');
+        document.getElementById('hdr-progress').textContent = '—';
+        return;
+      }
       document.getElementById('hdr-track').textContent = track ? track.toUpperCase() : '—';
       if (track) {
         const tier = this.state.getCurrentTier(track);
@@ -11477,6 +12312,9 @@
       if (data === '\x1b[3~') { this.deleteForward(); return; } // Delete (forward)
       if (data === '\x1b[1;5C') { this.cursorRight(); return; } // Ctrl+Right (treat as Right for now)
       if (data === '\x1b[1;5D') { this.cursorLeft(); return; }  // Ctrl+Left
+      // v4.2: a lone Esc abandons a running sprint (dialogs handle their
+      // own Esc before it reaches the terminal). Otherwise it is ignored.
+      if (data === '\x1b') { if (this._sprintRunning()) this._sprintAbandon(); return; }
       if (data.length > 1 && data.startsWith('\x1b')) return;   // unknown escape
 
       // Iterate by code point (for..of), not UTF-16 unit, so a pasted or IME
@@ -11714,11 +12552,14 @@
 
     _exitCurrentContext() {
       this.ui.promoDismiss();
+      if (this._sprintRunning()) this.writeln(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
       this.inputBuffer='';
       this.cursorPos = 0;
       this.mode='IDLE';
       this.currentQ=null;
       this._review = null;
+      this._practice = null; this._scratch = null; this._visit = null;
+      this._fx('practiceChanged');
       this.prompt='GHOST> ';
       this.updateHeader();
       this.ui.renderActiveQuestion(null);
@@ -11771,15 +12612,19 @@
       const trimmed = buf.trim();
       if (!trimmed || trimmed.includes('\n')) return null;
       const lower = trimmed.toLowerCase();
-      const track = this.state.getActiveTrack();
+      const track = this._scratch ? this._scratch.track : this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
       const metaWords = ['exit','quit','hint','schema','help','clear','cls',
                          'concepts','cheatsheet','examples','settings','rank',
-                         'review','topics','achievements'];
+                         'review','topics','achievements',
+                         'sprint','daily','scratch','debrief'];
       if (metaWords.includes(lower)) return trimmed;
-      // `topics <track>`: known track names only, like `rank`.
-      const tp = /^topics\s+(\S+)$/.exec(lower);
-      if (tp && TRACKS.includes(tp[1])) return trimmed;
+      // `topics|sprint|daily|scratch <track>`: known track names only, like
+      // `rank`; `sprint board` too. Anything else still goes to the grader.
+      const tp = /^(topics|sprint|daily|scratch)\s+(\S+)$/.exec(lower);
+      if (tp && (TRACKS.includes(tp[2]) || (tp[1] === 'sprint' && tp[2] === 'board'))) return trimmed;
+      // `skip` only while a sprint is running.
+      if (lower === 'skip' && this._sprintRunning()) return trimmed;
       // `rank <track|brief|full>`: only the known arguments, so any other
       // text starting with `rank` still goes to the grader.
       const rk = /^rank\s+(\S+)$/.exec(lower);
@@ -11798,7 +12643,7 @@
 
     /** Run button / Ctrl+Enter: execute current buffer as a preview. */
     async doRun() {
-      if (this.mode !== 'TRACK' || !this.currentQ || this._busy) return;
+      if (this.mode !== 'TRACK' || (!this.currentQ && !this._scratch) || this._busy) return;
       const buf = this.inputBuffer;
       if (!buf.trim()) {
         this.term.write('\r\n');
@@ -11835,6 +12680,8 @@
 
     /** Submit button / Ctrl+Shift+Enter: grade the current buffer. */
     async doSubmit() {
+      // Scratch never grades: Submit runs the code, with a note.
+      if (this.mode === 'TRACK' && this._scratch && !this._busy) { this._scratchSubmitNote = true; return this.doRun(); }
       if (this.mode !== 'TRACK' || !this.currentQ || this._busy) return;
       const buf = this.inputBuffer;
       if (!buf.trim()) {
@@ -11912,13 +12759,13 @@
     /** v4.2: ledger + achievements for one graded submit. Returns the
      *  ledger result and the achievements it earned (announced with the
      *  grade, so a grade still makes exactly one #sr-live message). */
-    _learnGrade(q, track, ok, review) {
+    _learnGrade(q, track, ok, review, practice) {
       let res = {}, earned = [];
       try { res = LearnLog.grade(q.id, ok, review) || {}; } catch (_) {}
       try {
         earned = Achievements.evaluate({
           state: this.state, track, qid: q.id, tier: tierOfQuestion(track, q.id), ok: !!ok, review: !!review,
-          learn: LearnLog.read(), res,
+          learn: LearnLog.read(), res, practice: practice || null,
         });
       } catch (_) { earned = []; }
       return { res, earned };
@@ -11943,6 +12790,9 @@
       if ((result && result.aborted) || this._aborted(seq)) return;
 
       this.state.recordAttempt(result.ok);
+      // v4.2: whether the item was cleared before this submit (a sprint or
+      // daily item can be one; the normal flow never serves one).
+      const wasDone = this.state.isComplete(track, q.id);
       if (track === 'sql') {
         const us = result && result.userSets;
         this._fx('sqlResult', { source: 'submit', qid: q.id, ok: !!result.ok, sets: us || null,
@@ -11950,26 +12800,37 @@
       }
       // v4.2: a review round re-grades a cleared item through the same
       // engine call; it never touches completion or the promotion record.
-      if (this._review && this._review.qid === q.id) { this._gradeReview(q, track, result, userInput, tierBefore); return; }
-      try { PromoLog.grade(track, tierOfQuestion(track, q.id) || tierBefore, q.id, result.ok); } catch (_) {}
+      if (this._review && this._review.qid === q.id) {
+        this._sessGrade(q, track, !!result.ok, false);
+        this._gradeReview(q, track, result, userInput, tierBefore);
+        return;
+      }
+      // v4.2 practice (sprint / daily): the same path as any submit. An
+      // item cleared before is practice only: completion, the promotion
+      // record and the tier line stay as they are, as for a review.
+      const pr = this._practiceGrade(q, track, !!result.ok);
+      const practiceOnDone = pr.active && wasDone;
+      if (!practiceOnDone) { try { PromoLog.grade(track, tierOfQuestion(track, q.id) || tierBefore, q.id, result.ok); } catch (_) {} }
       if (result.ok) {
         // Count on tierBefore: getCurrentTier has already rolled over after
         // the 10th item (and stays 'master' across a master clear).
         const doneBefore = this.state.countCompleteInTier(track, tierBefore);
         this.state.markComplete(track, q.id);
         this.state.logActivity('correct', q.id);
-        const { earned } = this._learnGrade(q, track, true, false);
-        const extra = earned.length ? ' ' + Achievements.text(earned) : '';
+        this._sessGrade(q, track, true, !wasDone);
+        const { earned } = this._learnGrade(q, track, true, false, pr.ctx);
+        const extra = pr.sr + (earned.length ? ' ' + Achievements.text(earned) : '');
         const doneAfter = this.state.countCompleteInTier(track, tierBefore);
         const crossed = doneBefore < GATE_SIZE && doneAfter >= GATE_SIZE;
         const tag = result.degraded ? ' (degraded)' : '';
         this.writeln(this.C.green + '  ✓ Submitted. Correct.' + this.C.reset + this.C.dim + tag + this.C.reset);
-        this.writeln(`  ${this.C.dim}Progress: ${doneAfter}/${GATE_SIZE} in ${TIER_LABELS[tierBefore]}${this.C.reset}`);
+        if (practiceOnDone) this.writeln(`  ${this.C.dim}Cleared before: practice only, progress unchanged.${this.C.reset}`);
+        else this.writeln(`  ${this.C.dim}Progress: ${doneAfter}/${GATE_SIZE} in ${TIER_LABELS[tierBefore]}${this.C.reset}`);
         this.writeln('');
         this._writeEarned(earned);
         if (crossed) {
           this._promote(track, tierBefore, extra);
-          this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore });
+          this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore, practice: pr.kind || undefined, practiceOnDone });
           this._fx('achievements', earned);
           return;
         }
@@ -11979,10 +12840,11 @@
         this.updateActionBar();
         announce('Correct.' + extra);
         this.serveNextQuestion();
-        this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore });
+        this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore, practice: pr.kind || undefined, practiceOnDone });
         this._fx('achievements', earned);
       } else {
-        const { earned } = this._learnGrade(q, track, false, false);
+        this._sessGrade(q, track, false, false);
+        const { earned } = this._learnGrade(q, track, false, false, pr.ctx);
         announce('Incorrect. ' + (result.detail || '') + (earned.length ? ' ' + Achievements.text(earned) : ''));
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
@@ -12052,6 +12914,11 @@
       const per = {};
       due.forEach((qid) => { const x = qIndex(qid); if (x) per[x.track] = (per[x.track] || 0) + 1; });
       const active = st.getActiveTrack();
+      if (this.mode === 'TRACK' && this._practice) {
+        this.writeWrapped(this.C.dim + '  ' + this._practiceBusyText() + this.C.reset);
+        this.writePrompt();
+        return;
+      }
       if (this.mode === 'TRACK') {
         if (per[active]) { this.writeln(''); this._serveReview(); return; }
         this.writeWrapped(this.C.dim + `  Nothing due for review in ${String(active).toUpperCase()}.` + this._reviewElsewhere(per) + this.C.reset);
@@ -12151,6 +13018,535 @@
         this.writeWrapped(`  ${mark} ${d.at ? this.C.reset : this.C.dim}${d.label}${this.C.reset}${when}${this.C.reset}${this.C.dim} · ${d.desc}${this.C.reset}`, { hang: 4 });
       });
       this.writeln('');
+    }
+
+    /* ─── v4.2 practice modes: sprint, daily drill, scratch, debrief ───
+       Sprint and daily items are graded by _gradeInput like any submit;
+       _practiceGrade only records the practice side (and is the source of
+       ctx.practice for the achievement checks), serveNextQuestion hands
+       the next step to _practiceNext. Scratch never grades. */
+    _sprintRunning() {
+      const P = this._practice;
+      return !!(P && P.kind === 'sprint' && !P.finished && this.mode === 'TRACK');
+    }
+    _practiceBusyText() {
+      const P = this._practice;
+      if (!P) return '';
+      return P.kind === 'sprint'
+        ? 'A sprint is running. Finish it, `skip` items, or press Esc to abandon it first.'
+        : 'The daily drill is on screen. Clear it, or `exit`, first.';
+    }
+    _engineFor(track) {
+      return track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust;
+    }
+    /** Question-card options for the item on screen (review / practice). */
+    _cardOpts() {
+      const q = this.currentQ, P = this._practice;
+      if (q && P && P.qid === q.id) {
+        return { practice: P.kind === 'sprint'
+          ? { kind: 'sprint', i: Math.min(P.results.length + 1, P.items.length), n: P.items.length }
+          : { kind: 'daily', day: P.day } };
+      }
+      return { review: !!(this._review && q && this._review.qid === q.id) };
+    }
+    /** Debrief counters, beside recordAttempt. */
+    _sessGrade(q, track, ok, cleared) {
+      try {
+        scopeNote(this._page, q, track, ok, cleared);
+        if (this._visit && this._visit.track === track) scopeNote(this._visit, q, track, ok, cleared);
+      } catch (_) {}
+    }
+
+    /** The practice side of one graded submit. Runs before the ledger and
+     *  the achievement checks; returns { active, kind, ctx, sr } where sr
+     *  is appended to the grade's single #sr-live message. */
+    _practiceGrade(q, track, ok) {
+      const P = this._practice;
+      const out = { active: false, kind: '', ctx: null, sr: '' };
+      if (!P || P.track !== track || P.qid !== q.id || P.finished) return out;
+      out.active = true; out.kind = P.kind;
+      if (P.kind === 'sprint') {
+        out.ctx = { kind: 'sprint' };
+        if (!ok) { P.miss++; return out; }
+        P.results.push({ qid: q.id, ok: true });
+        P.ok++;
+        if (P.results.length >= P.items.length) {
+          this._sprintClose();
+          out.ctx = { kind: 'sprint', sprintDone: true, ok: P.ok, miss: P.miss, ms: P.ms };
+          out.sr = ' ' + this._sprintSrText();
+        }
+        return out;
+      }
+      out.ctx = { kind: 'daily' };
+      if (!ok) return out;
+      const r = this._dailyCredit(P);
+      out.ctx = { kind: 'daily', dailyCredited: r.credited, dailyCount: r.count, streak: r.streak };
+      if (r.credited) out.sr = ` Daily ${track} drill done. Streak: ${r.streak} day${r.streak === 1 ? '' : 's'}.`;
+      return out;
+    }
+    /** After a correct practice grade (from serveNextQuestion). */
+    _practiceNext(opts) {
+      const P = this._practice;
+      if (P.kind === 'sprint' && !P.finished) { this._sprintServe(); return; }
+      try { if (P.kind === 'sprint') this._sprintReport(); else this._dailyReport(); } catch (_) {}
+      this._practice = null;
+      this._fx('practiceChanged');
+      this.serveNextQuestion(Object.assign({}, opts, { plain: true }));
+    }
+    /** Leave TRACK for GHOST> (no prompt). opts.debrief: show the visit's
+     *  debrief when it had graded submits. */
+    _leaveTrack(opts) {
+      const o = opts || {};
+      const track = this.state.getActiveTrack();
+      this.ui.promoDismiss();
+      if (this._sprintRunning()) this.writeln(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
+      this.writeln(this.C.dim + '  Exiting track.' + this.C.reset);
+      if (track) this.state.logActivity('exit', `${track.toUpperCase()}`);
+      this.mode = 'IDLE'; this.currentQ = null; this._review = null; this._practice = null;
+      this.prompt = 'GHOST> ';
+      const visit = this._visit;
+      this._visit = null;
+      this.ui.renderActiveQuestion(null); this.ui.renderAll(this);
+      this.updateActionBar();
+      this._fx('practiceChanged');
+      if (o.debrief && visit && visit.attempts > 0) this._debriefShow(visit, 'visit');
+    }
+
+    /* sprint */
+    async cmdSprint(arg, seq) {
+      const a = String(arg || '').trim().toLowerCase();
+      if (a === 'board') { this.cmdSprintBoard(); this.writePrompt(); return; }
+      if (a && !TRACKS.includes(a)) {
+        this.writeln(this.C.red + '  Usage: sprint [sql|python|javascript|rust] · sprint board' + this.C.reset);
+        this.writePrompt(); return;
+      }
+      const inTrack = this.mode === 'TRACK' && !this._scratch;
+      if (inTrack && this._practice) { this.writeWrapped(this.C.dim + '  ' + this._practiceBusyText() + this.C.reset); this.writePrompt(); return; }
+      const here = inTrack ? this.state.getActiveTrack() : null;
+      const track = a || here || this.state.getActiveTrack() || 'sql';
+      if (inTrack && track === here) { this.writeln(''); this._sprintSetup(track); this._sprintServe(); return; }
+      if (inTrack) this._leaveTrack({ debrief: true });
+      await this.cmdStart(track, seq, { sprint: true });
+    }
+    _sprintSetup(track) {
+      this._review = null;
+      const pool = unlockedPool(this.state, track).map((q) => q.id);
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+      const items = pool.slice(0, SPRINT_SIZE);
+      this._practice = { kind: 'sprint', track, items, results: [], ok: 0, miss: 0, t0: 0, ms: 0, qid: null, finished: false, record: null };
+      const cur = this.state.getCurrentTier(track);
+      const span = cur === TIER_ORDER[0] ? TIER_LABELS[cur] : `${TIER_LABELS[TIER_ORDER[0]]} to ${TIER_LABELS[cur]}`;
+      this.writeWrapped(`  ${this.C.amber}>> SPRINT · ${track.toUpperCase()}${this.C.reset}  ${this.C.dim}${items.length} random questions from your unlocked tiers (${span}). The clock runs until the last one is cleared or skipped.${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.dim}Submit as usual; a cleared question counts toward progress. \`skip\` moves on (not correct). Esc abandons.${this.C.reset}`);
+      this.writeln('');
+      announce(`Sprint started: ${items.length} ${track} questions. Esc abandons.`);
+    }
+    _sprintServe() {
+      const P = this._practice;
+      const qid = P.items[P.results.length];
+      const x = qIndex(qid);
+      if (!x) { P.results.push({ qid, ok: false, skip: true }); return this._practiceNext({}); }
+      const q = x.q;
+      P.qid = qid;
+      this.currentQ = q;
+      try { LearnLog.seen(q.id); } catch (_) {}
+      // The clock starts when the first item is on screen (after any engine load).
+      if (!P.t0) P.t0 = Date.now();
+      const i = P.results.length + 1, n = P.items.length;
+      this.ui.renderActiveQuestion(q, P.track, this._cardOpts());
+      this._fx('questionShown', q);
+      const before = this.state.isComplete(P.track, qid) ? ' · cleared before' : '';
+      this.writeln(`  ${this.C.label}[${P.track.toUpperCase()} / SPRINT ${i}/${n} / ${TIER_LABELS[x.tier].toUpperCase()}${before} · ${fmtClock(Date.now() - P.t0)}]${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
+      this.writeln('');
+      this.prompt = `${P.track}> `;
+      this.updateActionBar();
+      this.writePrompt();
+      this._fx('practiceChanged');
+    }
+    /** Stop the clock and record the run on the board. */
+    _sprintClose() {
+      const P = this._practice;
+      P.finished = true;
+      P.ms = Date.now() - (P.t0 || Date.now());
+      try { P.record = SprintLog.add(P.track, { ms: P.ms, ok: P.ok, miss: P.miss, at: Date.now() }); }
+      catch (_) { P.record = { rank: 0, best: false, prev: null }; }
+      this._fx('practiceChanged');
+    }
+    _sprintSrText() {
+      const P = this._practice;
+      const r = P.record || {};
+      return `Sprint done: ${P.ok} of ${P.items.length} correct in ${fmtClock(P.ms)}.` + (r.best && r.prev ? ' New best.' : '');
+    }
+    _sprintSkip() {
+      const P = this._practice;
+      P.results.push({ qid: P.qid, ok: false, skip: true });
+      this.writeln(this.C.dim + `  Skipped ${P.qid}.` + this.C.reset);
+      if (P.results.length < P.items.length) { this.writeln(''); this._sprintServe(); return; }
+      this._sprintClose();
+      const earned = [];
+      try { Achievements.award('sprint_done', { into: earned }); } catch (_) {}
+      this.writeln('');
+      this._writeEarned(earned);
+      announce(this._sprintSrText() + (earned.length ? ' ' + Achievements.text(earned) : ''));
+      this._fx('achievements', earned);
+      this._practiceNext({});
+    }
+    /** Esc, the mode bar's Abandon button, or the palette. */
+    _sprintAbandon() {
+      if (!this._sprintRunning() || this._busy) return false;
+      const P = this._practice;
+      this._cursorToInputEnd();
+      this.write('\r\n');
+      this.inputBuffer = ''; this.cursorPos = 0; this.renderedLines = 1; this.renderCursorRow = 0;
+      this.writeln(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim +
+        ` ${P.results.length} of ${P.items.length} answered in ${fmtClock(Date.now() - (P.t0 || Date.now()))}. Not saved to the board.` + this.C.reset);
+      this.writeln('');
+      announce('Sprint abandoned.');
+      this._practice = null;
+      this._fx('practiceChanged');
+      this.serveNextQuestion({ plain: true });
+      return true;
+    }
+    _sprintReport() {
+      const P = this._practice, C = this.C;
+      const n = P.items.length;
+      const skipped = P.results.filter((r) => r.skip).length;
+      const board = (SprintLog.read()[P.track]) || [];
+      const best = board[0] || null;
+      const rec = P.record || {};
+      this.writeln('  ' + C.bold + `SPRINT · ${P.track.toUpperCase()} · DONE` + C.reset);
+      this.writeln(C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + C.reset);
+      this.writeWrapped(`  ${C.label}time ${C.reset}${fmtClock(P.ms, true)}   ${C.label}correct ${C.reset}${P.ok}/${n}   ${C.label}misses ${C.reset}${P.miss}` +
+        (skipped ? `   ${C.label}skipped ${C.reset}${skipped}` : ''));
+      if (best) {
+        this.writeWrapped(`  ${C.label}best ${C.reset}${fmtClock(best.ms, true)} (${best.ok}/${SPRINT_SIZE})` +
+          (rec.best && rec.prev ? `${C.green}  new best${C.reset}` : (rec.rank > 1 ? `${C.dim}  this run: #${rec.rank} on the board${C.reset}` : '')));
+      }
+      this.writeWrapped('  ' + P.results.map((r) => (r.ok ? C.green + '✓ ' : C.red + '· ') + C.reset + r.qid + (r.skip ? C.dim + ' skipped' + C.reset : '')).join('  '));
+      this.writeWrapped(C.dim + '  `sprint` runs another; `sprint board` lists the best runs.' + C.reset);
+      this.writeln('');
+      this._fx('report', { kind: 'sprint', track: P.track, ms: P.ms, ok: P.ok, n, miss: P.miss, skipped,
+                            best, newBest: !!(rec.best && rec.prev), rank: rec.rank || 0, items: P.results.slice(), day: localDay() });
+    }
+    cmdSprintBoard() {
+      const C = this.C;
+      let all = {};
+      try { all = SprintLog.read(); } catch (_) {}
+      this.writeln('');
+      this.writeln('  ' + C.bold + 'SPRINT BOARD' + C.reset + C.dim + '  this device · most correct, then fastest' + C.reset);
+      this.writeln(C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + C.reset);
+      TRACKS_SQL_FIRST.forEach((t) => {
+        const list = all[t] || [];
+        const head = C.amber + PROMO_SHORT[t].padEnd(4) + C.reset;
+        if (!list.length) { this.writeln(`  ${head}${C.dim}no finished sprint yet${C.reset}`); return; }
+        list.forEach((r, i) => this.writeln(`  ${i ? '    ' : head}${C.label}${i + 1}.${C.reset} ${fmtClock(r.ms, true)}  ${r.ok}/${SPRINT_SIZE}  ${C.dim}${localDay(r.at)}${C.reset}`));
+      });
+      this.writeln('');
+    }
+
+    /* daily drill */
+    async cmdDaily(arg, seq) {
+      const a = String(arg || '').trim().toLowerCase();
+      if (a && !TRACKS.includes(a)) {
+        this.writeln(this.C.red + '  Usage: daily [sql|python|javascript|rust]' + this.C.reset);
+        this.writePrompt(); return;
+      }
+      const inTrack = this.mode === 'TRACK' && !this._scratch;
+      if (inTrack && this._practice) { this.writeWrapped(this.C.dim + '  ' + this._practiceBusyText() + this.C.reset); this.writePrompt(); return; }
+      const today = localDay();
+      const here = inTrack ? this.state.getActiveTrack() : null;
+      this._dailyBlock(today);
+      const o = DailyLog.read();
+      let track = a || here;
+      if (!track) {
+        const order = [this.state.getActiveTrack()].concat(TRACKS_SQL_FIRST).filter((t, i, arr) => t && arr.indexOf(t) === i);
+        track = order.find((t) => !DailyLog.isDone(today, t, o)) || null;
+      }
+      if (!track) {
+        this.writeWrapped(this.C.dim + '  All four daily drills are done for today. New picks after midnight.' + this.C.reset);
+        this.writePrompt(); return;
+      }
+      if (DailyLog.isDone(today, track, o)) {
+        const open = TRACKS_SQL_FIRST.filter((t) => !DailyLog.isDone(today, t, o));
+        this.writeWrapped(this.C.dim + `  The ${track} drill is done for today.` +
+          (open.length ? ' Open: ' + open.map((t) => '`daily ' + t + '`').join(', ') + '.' : ' All four are done.') + this.C.reset);
+        this.writePrompt(); return;
+      }
+      const qid = DailyLog.pick(this.state, track, today);
+      if (!qid) { this.writeln(this.C.dim + '  No question available for this drill.' + this.C.reset); this.writePrompt(); return; }
+      if (inTrack && track === here) { this._dailySetup(track, qid, today); this._dailyServe(); return; }
+      if (inTrack) this._leaveTrack({ debrief: true });
+      await this.cmdStart(track, seq, { daily: { qid, day: today } });
+    }
+    /** Today's picks (made and kept on first view), streak and 28 days. */
+    _dailyBlock(today) {
+      const C = this.C;
+      const picks = {};
+      TRACKS_SQL_FIRST.forEach((t) => { try { picks[t] = DailyLog.pick(this.state, t, today); } catch (_) { picks[t] = null; } });
+      const o = DailyLog.read();
+      const streak = DailyLog.streak(today, o);
+      this.writeln('');
+      this.writeln('  ' + C.bold + 'DAILY DRILL · ' + today + C.reset + C.dim + `  streak ${streak} day${streak === 1 ? '' : 's'}` + C.reset);
+      this.writeln(C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + C.reset);
+      TRACKS_SQL_FIRST.forEach((t) => {
+        const done = DailyLog.isDone(today, t, o);
+        const x = qIndex(picks[t]);
+        this.writeln(`  ${done ? C.green + '✓' : C.label + '·'}${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(4)}${C.reset}${picks[t] || '—'}` +
+          `${C.dim}${x ? ' · ' + TIER_LABELS[x.tier] : ''}${done ? ' · done' : ''}${C.reset}`);
+      });
+      const G = ['·', '░', '▒', '▓', '█'];
+      const strip = DailyLog.heat(today, DAILY_HEAT_DAYS, o).map((h) => (h.n ? C.green + G[Math.min(4, h.n)] : C.label + G[0])).join('') + C.reset;
+      this.writeln(`  ${C.label}28 days${C.reset} ${strip} ${C.label}today${C.reset}`);
+      const last = DailyLog.lastNum(o);
+      if (Number.isFinite(last) && last > dayNum(today)) {
+        this.writeWrapped(C.dim + `  The device date is earlier than your last drill (${dayKey(last)}), after a date or time-zone change. Drills still run; credit resumes on that date.` + C.reset);
+      }
+      this.writeWrapped(C.dim + '  One question per track, picked by date from your unlocked tiers. The streak counts days with at least one drill cleared.' + C.reset);
+      this.writeln('');
+    }
+    _dailySetup(track, qid, day) {
+      this._review = null;
+      this._practice = { kind: 'daily', track, qid, day, finished: false, credit: null };
+    }
+    _dailyServe() {
+      const P = this._practice;
+      const x = qIndex(P.qid);
+      if (!x || x.track !== P.track) { this._practice = null; this._fx('practiceChanged'); this.serveNextQuestion({ plain: true }); return; }
+      const q = x.q;
+      this.currentQ = q;
+      try { LearnLog.seen(q.id); } catch (_) {}
+      this.ui.renderActiveQuestion(q, P.track, this._cardOpts());
+      this._fx('questionShown', q);
+      const before = this.state.isComplete(P.track, q.id) ? ' · cleared before' : '';
+      this.writeln(`  ${this.C.label}[${P.track.toUpperCase()} / DAILY ${P.day} / ${TIER_LABELS[x.tier].toUpperCase()}${before}]${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
+      this.writeln('');
+      this.prompt = `${P.track}> `;
+      this.updateActionBar();
+      this.writePrompt();
+      this._fx('practiceChanged');
+    }
+    /** Credit a cleared drill to the day it was served, if that is today
+     *  or yesterday (a drill started before midnight still counts) and the
+     *  device date has not moved back past the last record. */
+    _dailyCredit(P) {
+      const today = localDay();
+      const nT = dayNum(today), nS = dayNum(P.day);
+      let reason = '', credited = false;
+      let last = NaN;
+      try { last = DailyLog.lastNum(); } catch (_) {}
+      if ((Number.isFinite(last) && nT < last) || nT < nS) reason = 'clock';
+      else if (nT - nS > 1) reason = 'expired';
+      else { try { credited = DailyLog.credit(P.day, P.track); } catch (_) {} if (!credited) reason = 'done'; }
+      let count = 0, streak = 0;
+      try { const o = DailyLog.read(); count = DailyLog.count(P.day, o); streak = DailyLog.streak(today, o); } catch (_) {}
+      P.finished = true;
+      P.credit = { credited, reason, count, streak, day: P.day };
+      this._fx('practiceChanged');
+      return P.credit;
+    }
+    _dailyReport() {
+      const P = this._practice, C = this.C;
+      const r = P.credit || {};
+      const today = localDay();
+      if (r.credited) {
+        let open = [];
+        try { const o = DailyLog.read(); open = TRACKS_SQL_FIRST.filter((t) => !DailyLog.isDone(today, t, o)); } catch (_) {}
+        this.writeWrapped(`  ${C.green}Daily ${P.track} drill done${r.day !== today ? ' (credited to ' + r.day + ', the day it was served)' : ''}.${C.reset} ` +
+          `${C.dim}Streak: ${r.streak} day${r.streak === 1 ? '' : 's'}.` +
+          (open.length ? ' Open today: ' + open.map((t) => '`daily ' + t + '`').join(', ') + '.' : ' All four done today.') + C.reset);
+      } else if (r.reason === 'expired') {
+        this.writeWrapped(`  ${C.dim}This drill was served on ${P.day}, so it was graded as a normal question with no daily credit. \`daily\` serves today's.${C.reset}`);
+      } else if (r.reason === 'clock') {
+        this.writeWrapped(`  ${C.dim}The device date moved back (date or time-zone change), so this drill was not credited. Your streak is kept.${C.reset}`);
+      } else {
+        this.writeWrapped(`  ${C.dim}This drill was already credited.${C.reset}`);
+      }
+      this.writeln('');
+    }
+
+    /* scratch */
+    async cmdScratch(arg, seq) {
+      const a = String(arg || '').trim().toLowerCase();
+      if (a && !TRACKS.includes(a)) {
+        this.writeln(this.C.red + '  Usage: scratch [sql|python|javascript]' + this.C.reset);
+        this.writePrompt(); return;
+      }
+      if (seq === undefined) seq = this._abortSeq;
+      const track = a || (this._scratch ? this._scratch.track : this.state.getActiveTrack()) || 'sql';
+      if (track === 'rust') {
+        this.writeWrapped(this.C.dim + '  Scratch is not available for Rust. There is no Rust compiler in this page: Rust answers are checked by a pattern checker that compares your code with known answers, and it cannot run free-form code. Pattern checker as a scratch runner: not available.' + this.C.reset);
+        this.writePrompt(); return;
+      }
+      if (this.mode === 'TRACK' && !this._scratch) this._leaveTrack({ debrief: true });
+      const engine = this._engineFor(track);
+      if (!engine.ready && !engine.failed) {
+        this.writeln(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
+        if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB) Ctrl+C cancels.' + this.C.reset);
+        const pending = engine.init();
+        this.updateEngineStatus();
+        await pending;
+        this.updateEngineStatus();
+      }
+      if (this._aborted(seq)) return;
+      if (engine.failed) {
+        this.writeWrapped(this.C.red + `  Scratch needs the ${track} runtime, which is not available (${engine.failReason || 'failed to load'}).` + this.C.reset);
+        if (this._scratch) this._leaveScratch(false);
+        this.writePrompt(); return;
+      }
+      this._scratch = { track };
+      this._practice = null; this._review = null;
+      this.mode = 'TRACK'; this.currentQ = null; this.prompt = 'scratch> ';
+      const T = track.toUpperCase();
+      this.writeln('');
+      this.writeWrapped(`  ${this.C.amber}>> SCRATCH · ${T}${this.C.reset}  ${this.C.dim}Free runs. Nothing is graded, and progress, stats and the ledger are never touched.${this.C.reset}`);
+      this.writeWrapped(this.C.dim + '  ' + this.C.amber + 'Ctrl+Enter' + this.C.reset + this.C.dim + ' or ▶ RUN runs the buffer. Enter adds a line or runs a one-line command. `exit` leaves.' +
+        (track === 'sql' ? ' Each run starts from the seed database.' : '') + this.C.reset);
+      this.writeln('');
+      this.updateHeader(); this.ui.renderAll(this); this.updateActionBar();
+      this._fx('practiceChanged');
+      announce(`Scratch mode, ${track}. Runs are not graded.`);
+      this.writePrompt();
+    }
+    _leaveScratch(say) {
+      if (!this._scratch) return;
+      this._scratch = null;
+      if (say) this.writeln(this.C.dim + '  Left scratch.' + this.C.reset);
+      this.mode = 'IDLE'; this.currentQ = null; this.prompt = 'GHOST> ';
+      this.updateHeader(); this.ui.renderActiveQuestion(null); this.ui.renderAll(this); this.updateActionBar();
+      this._fx('practiceChanged');
+    }
+    /** One scratch run through the engine's preview path. No grade, no
+     *  recordAttempt / logActivity / ledger / promotion record. */
+    async _scratchRun(code, seq) {
+      const track = this._scratch.track;
+      const C = this.C;
+      if (this._scratchSubmitNote) { this._scratchSubmitNote = false; this.writeln(C.dim + '  Scratch does not grade; running it.' + C.reset); }
+      try {
+        if (track === 'sql') {
+          const res = await this.sql.preview(code);
+          if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
+          if (res.error) {
+            this.writeln(C.red + '  SQL error: ' + C.reset + C.dim + res.error + C.reset);
+            this._fx('sqlResult', { source: 'run', qid: null, error: 'SQL error: ' + res.error });
+          } else {
+            const sets = Array.isArray(res.sets) ? res.sets : [{ columns: res.columns, rows: res.rows }];
+            this._fx('sqlResult', { source: 'run', qid: null, sets });
+            if (sets.length > 1) {
+              sets.forEach((set, i) => {
+                this.writeln(C.label + `  result set ${i + 1} of ${sets.length}:` + C.reset);
+                this.renderSqlTable(set.columns, set.rows);
+              });
+            } else this.renderSqlTable(sets[0] && sets[0].columns, sets[0] && sets[0].rows);
+          }
+        } else {
+          const res = track === 'python' ? await this.py.preview(code, null) : await this.js.preview(code, {});
+          if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
+          const out = String((res && res.stdout) || '');
+          if (out) {
+            this.writeln(C.label + '  stdout:' + C.reset);
+            out.replace(/\n$/, '').split('\n').forEach((l) => this.writeln('  ' + C.dim + l + C.reset));
+          }
+          if (res.error) {
+            this.writeln(C.red + '  Error:' + C.reset);
+            String(res.error).split('\n').forEach((l) => this.writeln('  ' + C.dim + l + C.reset));
+          } else if (!out) this.writeln(C.dim + '  (code ran; no output)' + C.reset);
+        }
+      } catch (e) {
+        this.writeln(C.red + `  Engine error: ${e.message || e}` + C.reset);
+      }
+      const earned = [];
+      try { Achievements.award('scratch_run', { into: earned }); } catch (_) {}
+      if (earned.length) {
+        this._writeEarned(earned);
+        announce(Achievements.text(earned));
+        this._fx('achievements', earned);
+      }
+      this.writePrompt();
+      return null;
+    }
+    cmdScratchHelp() {
+      const rows = [
+        ['Ctrl+Enter, ▶ RUN', 'Run the buffer (results only, never graded)'],
+        ['Ctrl+Shift+Enter',  'Also runs: scratch has nothing to grade'],
+        ['Enter',             'New line, or run a one-line command'],
+        ['scratch <track>',   'Switch to sql, python or javascript'],
+        ['exit',              'Leave scratch'],
+        ['debrief',           'Summary of this session'],
+        ['sprint, daily, review', 'Leave scratch and run that command'],
+        ['schema, settings, clear', 'As at GHOST>'],
+      ];
+      if (this._scratch && this._scratch.track === 'sql') rows.push(['tables, describe, peek', 'Inspect the training DB']);
+      this.writeln('');
+      this.writeln('  ' + this.C.bold + 'SCRATCH HELP' + this.C.reset);
+      rows.forEach(([c, d]) => this.writeWrapped(`  ${this.C.amber}${c.padEnd(24)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`, { hang: 26 }));
+      this.writeln('');
+    }
+
+    /* debrief */
+    cmdDebrief() {
+      const inVisit = this.mode === 'TRACK' && !this._scratch && this._visit;
+      this._debriefShow(inVisit ? this._visit : this._page, inVisit ? 'visit' : 'session');
+    }
+    _debriefData(sc, kind) {
+      const t0 = kind === 'session' ? this.state.sessionStart : sc.t0;
+      const ms = Math.max(0, Date.now() - t0);
+      const acc = sc.attempts ? Math.round(sc.correct * 100 / sc.attempts) : null;
+      const multi = sc.tracks.size > 1;
+      const topics = Array.from(sc.tags.values())
+        .sort((a, b) => (b.n - a.n) || a.tag.localeCompare(b.tag))
+        .map((e) => ({ label: (multi ? PROMO_SHORT[e.track] + ' ' : '') + e.tag, n: e.n, track: e.track, tag: e.tag }));
+      // Weakest: the practised topic with the lowest ledger mastery score
+      // (ties: the one practised more). Only topics graded in this scope.
+      let weakest = null;
+      const rowsBy = {};
+      topics.forEach((e) => {
+        let rows = rowsBy[e.track];
+        if (!rows) { try { rows = LearnLog.mastery(this.state, e.track); } catch (_) { rows = []; } rowsBy[e.track] = rows; }
+        const r = rows.find((x) => x.tag === e.tag);
+        if (!r) return;
+        if (!weakest || r.score < weakest.score || (r.score === weakest.score && e.n > weakest.practised)) {
+          weakest = { label: e.label, track: e.track, tag: e.tag, score: r.score, cleared: r.cleared, n: r.n, practised: e.n };
+        }
+      });
+      const title = kind === 'visit' ? (sc.track || '').toUpperCase() + ' visit' : 'This session';
+      return { kind, title, track: sc.track, ms, attempts: sc.attempts, correct: sc.correct, acc, best: sc.best,
+               cleared: sc.cleared.size, topics, weakest, day: localDay() };
+    }
+    _debriefSr(d) {
+      const min = Math.round(d.ms / 60000);
+      return `Debrief, ${d.title}: ${min} minute${min === 1 ? '' : 's'}, ${d.attempts} attempt${d.attempts === 1 ? '' : 's'}` +
+        (d.acc === null ? '' : `, ${d.acc}% accuracy`) + `, best streak ${d.best}, ${d.cleared} cleared.` +
+        (d.weakest ? ` Lowest topic practised: ${d.weakest.label}, ${Math.round(d.weakest.score * 100)}%.` : '');
+    }
+    /** Terminal block + HUD card + one #sr-live message. */
+    _debriefShow(sc, kind) {
+      let d;
+      try { d = this._debriefData(sc, kind); } catch (_) { return; }
+      const C = this.C;
+      this.writeln('');
+      this.writeln('  ' + C.bold + 'DEBRIEF · ' + d.title.toUpperCase() + C.reset + C.dim + '  ' + d.day + C.reset);
+      this.writeln(C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + C.reset);
+      this.writeWrapped(`  ${C.label}time ${C.reset}${fmtClock(d.ms)}   ${C.label}attempts ${C.reset}${d.attempts}   ${C.label}accuracy ${C.reset}${d.acc === null ? '—' : d.acc + '%'}`);
+      this.writeWrapped(`  ${C.label}best streak ${C.reset}${d.best}   ${C.label}cleared ${C.reset}${d.cleared}`);
+      const shown = d.topics.slice(0, 8);
+      this.writeWrapped(`  ${C.label}topics ${C.reset}` + (shown.length
+        ? shown.map((t) => `${t.label} ×${t.n}`).join(', ') + (d.topics.length > shown.length ? `${C.dim}, +${d.topics.length - shown.length} more${C.reset}` : '')
+        : `${C.dim}none graded yet${C.reset}`), { hang: 9 });
+      if (d.weakest) {
+        this.writeWrapped(`  ${C.label}lowest ${C.reset}${d.weakest.label}${C.dim} · ${Math.round(d.weakest.score * 100)}% mastery, ${d.weakest.cleared}/${d.weakest.n} cleared (topics practised here; \`topics\` lists all)${C.reset}`, { hang: 9 });
+      }
+      if (!d.attempts) this.writeWrapped(C.dim + `  No graded submits yet in this ${kind === 'visit' ? 'visit' : 'session'}.` + C.reset);
+      if (isNarrowView()) this.writeWrapped(C.dim + '  The card, with Save image, is in the Question panel.' + C.reset);
+      this.writeln('');
+      this._fx('report', { kind: 'debrief', data: d });
+      this._reportKeep = true;
+      const earned = [];
+      try { Achievements.award('debrief', { into: earned }); } catch (_) {}
+      this._writeEarned(earned);
+      this._fx('achievements', earned);
+      announce(this._debriefSr(d) + (earned.length ? ' ' + Achievements.text(earned) : ''));
     }
 
     /** Cell width of plain text (SGR already stripped by the caller). */
@@ -12311,7 +13707,8 @@
       const status    = document.getElementById('action-status');
       if (!btnRun || !btnSubmit || !btnHint || !status) return;
 
-      btnRun.disabled    = !(inTrack && hasQ);
+      const scratch = inTrack && !!this._scratch;
+      btnRun.disabled    = !(inTrack && (hasQ || scratch));
       btnSubmit.disabled = !(inTrack && hasQ);
       const ladder = hasQ ? hintLadder(this.currentQ) : [];
       btnHint.disabled   = !(inTrack && hasQ && ladder.length);
@@ -12324,14 +13721,21 @@
       }
       // v3.8a: REF is enabled whenever a track is engaged (cheatsheet is per-track,
       // independent of whether a question is currently served).
-      if (btnRef) btnRef.disabled = !inTrack;
+      if (btnRef) btnRef.disabled = !inTrack || scratch;
 
       const startBar = document.getElementById('start-bar');
       const tools = document.getElementById('track-tools');
       if (startBar) startBar.hidden = inTrack;
       if (tools) tools.hidden = !inTrack;
 
-      if (inTrack && hasQ) {
+      const P = this._practice;
+      if (scratch) {
+        status.textContent = `Scratch · ${this._scratch.track.toUpperCase()} · not graded`;
+      } else if (inTrack && hasQ && P && P.qid === this.currentQ.id) {
+        status.textContent = P.kind === 'sprint'
+          ? `${P.track.toUpperCase()} · Sprint · ${Math.min(P.results.length + 1, P.items.length)} of ${P.items.length}`
+          : `${P.track.toUpperCase()} · Daily drill · ${P.day}`;
+      } else if (inTrack && hasQ) {
         const track = this.state.getActiveTrack();
         const tier = this.state.getCurrentTier(track);
         const done = this.state.countCompleteInTier(track, tier);
@@ -12347,6 +13751,7 @@
 
     async handleLine(line, seq) {
       const input = line.trim();
+      this._reportKeep = false;
       if (this.mode === 'IDLE')          await this.handleCommand(input, seq);
       else if (this.mode === 'TRACK')    await this.handleAnswer(input, seq);
       else if (this.mode === 'CONFIRM_RESET') await this.handleConfirmReset(input);
@@ -12366,6 +13771,12 @@
           await this.cmdReview(seq); return;
         case 'topics':  this.cmdTopics(rest.join(' ')); break;
         case 'achievements': this.cmdAchievements(); break;
+        case 'sprint':  await this.cmdSprint(rest.join(' '), seq); return;
+        case 'daily':   await this.cmdDaily(rest.join(' '), seq); return;
+        case 'scratch': await this.cmdScratch(rest.join(' '), seq); return;
+        case 'debrief':
+          if (rest.length) { this.writeln(this.C.red + '  Usage: debrief' + this.C.reset); break; }
+          this.cmdDebrief(); break;
         case 'start':   await this.cmdStart(rest[0], seq); return;
         case 'clear': case 'cls': this.term.clear(); break;
         case 'reset':   this.cmdReset();           return;
@@ -12391,11 +13802,16 @@
         ['review',        'Retry the items due for review (missed, or cleared with a second hint)'],
         ['topics [track]', 'Topic mastery by tag (the Topics radar as a list)'],
         ['achievements',  'Achievements earned on this device'],
+        ['sprint [track]', 'Five random questions from your unlocked tiers against the clock. Esc abandons, `skip` moves on'],
+        ['sprint board',  'Best sprint times on this device'],
+        ['daily [track]', 'Today\'s drill: one question per track, picked by date. The streak counts days with at least one drill cleared'],
+        ['scratch [track]', 'Run SQL, Python or JavaScript freely: nothing is graded or saved (no Rust compiler in the page)'],
+        ['debrief',       'Summary of this session (in a track: this visit); also shown when you exit a track'],
         ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
         ['exit',          '(in-track) return to base terminal'],
         ['clear',         'Clear the terminal'],
-        ['export',        'Dump progress as JSON (promotion records, review queue and achievements stay on this device)'],
+        ['export',        'Dump progress as JSON (promotion records, review queue, achievements, sprint times and daily history stay on this device)'],
         ['import <json>', 'Restore progress from exported JSON'],
         ['reset',         'Wipe all saved progress'],
       ];
@@ -12445,6 +13861,8 @@
     async cmdStart(track, seq, opts) {
       this.ui.promoDismiss();
       this._review = null;
+      this._practice = null;
+      if (this._scratch) this._leaveScratch(false);
       if (!track || !QUESTIONS[track]) {
         this.writeWrapped(this.C.red + '  Usage: start <python|sql|javascript|rust>' + this.C.reset);
         this.writePrompt(); return;
@@ -12475,6 +13893,11 @@
 
       this.state.setActiveTrack(track);
       this.state.logActivity('enter', `${track.toUpperCase()} track`);
+      // v4.2: a new track visit for the debrief (start → exit).
+      this._visit = newScope(track);
+      // An older report card goes; one shown by this same command (the
+      // debrief of the track just left) stays.
+      if (!this._reportKeep) this._fx('reportHide');
       this.updateHeader();
       this.ui.renderAll(this);
 
@@ -12491,6 +13914,8 @@
       // v3.8a: auto-show concepts the first time a (track,tier) is seen this session.
       this._maybeAutoShowConcepts();
       if (opts && opts.review) this._serveReview();
+      else if (opts && opts.sprint) { this._sprintSetup(track); this._sprintServe(); }
+      else if (opts && opts.daily) { this._dailySetup(track, opts.daily.qid, opts.daily.day); this._dailyServe(); }
       else this.serveNextQuestion();
     }
 
@@ -12521,6 +13946,9 @@
 
     /** opts.closed: _promote already printed the track-closed record. */
     serveNextQuestion(opts = {}) {
+      // v4.2: a sprint or daily drill decides what comes next (the grade
+      // path and _promote both end here). opts.plain: the normal question.
+      if (this._practice && !opts.plain) { this._practiceNext(opts); return; }
       this._review = null;
       const track = this.state.getActiveTrack();
       const q     = this.state.getNextQuestion(track);
@@ -12569,18 +13997,30 @@
       // Non-meta input is handled by doRun/doSubmit via buttons or Ctrl+Enter shortcuts.
       const trimmed = input.trim();
       const lower = trimmed.toLowerCase();
-      const track = this.state.getActiveTrack();
+      const track = this._scratch ? this._scratch.track : this.state.getActiveTrack();
+      if (seq === undefined) seq = this._abortSeq;
+      const arg = lower.replace(/^\S+\s*/, '');
 
+      // v4.2 scratch: no question here. exit leaves scratch; the practice
+      // and review commands leave it and run as at GHOST>.
+      if (this._scratch) {
+        if (lower === 'exit' || lower === 'quit') { this._leaveScratch(true); this.writePrompt(); return; }
+        if (lower === 'help') { this.cmdScratchHelp(); this.writePrompt(); return; }
+        if (['hint', 'concepts', 'cheatsheet', 'examples', 'skip'].includes(lower)) {
+          this.writeWrapped(this.C.dim + '  Scratch has no question. `exit` leaves scratch.' + this.C.reset);
+          this.writePrompt(); return;
+        }
+        if (/^(sprint|daily|review)\b/.test(lower)) { this._leaveScratch(false); await this.handleCommand(trimmed, seq); return; }
+      }
       if (lower === 'exit' || lower === 'quit') {
-        this.ui.promoDismiss();
-        this.writeln(this.C.dim + '  Exiting track.' + this.C.reset);
-        this.state.logActivity('exit', `${track.toUpperCase()}`);
-        this.mode = 'IDLE'; this.currentQ = null; this._review = null;
-        this.prompt = 'GHOST> ';
-        this.ui.renderActiveQuestion(null); this.ui.renderAll(this);
-        this.updateActionBar();
+        this._leaveTrack({ debrief: true });
         this.writePrompt(); return;
       }
+      if (lower === 'sprint' || lower.startsWith('sprint ')) { await this.cmdSprint(arg, seq); return; }
+      if (lower === 'daily' || lower.startsWith('daily ')) { await this.cmdDaily(arg, seq); return; }
+      if (lower === 'scratch' || lower.startsWith('scratch ')) { await this.cmdScratch(arg, seq); return; }
+      if (lower === 'debrief') { this.cmdDebrief(); this.writePrompt(); return; }
+      if (lower === 'skip' && this._sprintRunning()) { this._sprintSkip(); return; }
       if (lower === 'hint') { this._hintStep(); this.writePrompt(); return; }
       if (lower === 'review') { if (seq === undefined) seq = this._abortSeq; await this.cmdReview(seq); return; }
       if (lower === 'topics' || /^topics\s/.test(lower)) { this.cmdTopics(lower.slice(6).trim()); this.writePrompt(); return; }
@@ -12620,6 +14060,8 @@
 
     /** Run the user's query/code and display results. Saves input for `submit`. */
     async runPreview(userInput, seq) {
+      if (seq === undefined) seq = this._abortSeq;
+      if (this._scratch) return this._scratchRun(userInput, seq);
       const track = this.state.getActiveTrack();
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       const q = this.currentQ;
@@ -12913,6 +14355,12 @@
         ['review',            'Retry the items due for review in this track'],
         ['topics [track]',    'Topic mastery by tag'],
         ['achievements',      'Achievements earned on this device'],
+        ['sprint [track]',    'Five random unlocked questions against the clock (Esc abandons)'],
+        ['skip',              '(in a sprint) Move to the next sprint item; it counts as not correct'],
+        ['sprint board',      'Best sprint times on this device'],
+        ['daily [track]',     'Today\'s daily drill for this track'],
+        ['scratch [track]',   'Leave the track for free runs that are never graded'],
+        ['debrief',           'Summary of this visit so far'],
         ['concepts',          'Show the current tier concepts (auto-shown on tier entry)'],
         ['cheatsheet',        'Open quick reference (right rail on desktop, inline on mobile)'],
         ['examples',          'Walk through worked examples for the current tier'],
@@ -13059,6 +14507,7 @@
         this.writeWrapped(this.C.dim + '  Type `yes` to clear activity log anyway, anything else to cancel.' + this.C.reset);
       } else {
         this.writeWrapped(this.C.red + `  This wipes ${total} completed question${total === 1 ? '' : 's'} across PYTHON (${pyDone}), SQL (${sqlDone}), JS (${jsDone}), and RUST (${rustDone}).` + this.C.reset);
+        this.writeWrapped(this.C.dim + '  The review queue, achievements, sprint board and daily-drill history on this device are cleared too.' + this.C.reset);
         this.writeWrapped(this.C.dim + '  Type `yes` to confirm, anything else to cancel.' + this.C.reset);
       }
       this.mode = 'CONFIRM_RESET'; this.prompt = 'confirm> '; this.writePrompt();
@@ -13071,6 +14520,11 @@
         PromoSeen.clear(); PromoLog.clear();
         // v4.2: the learning ledger and achievements go with the progress.
         LearnLog.clear(); Achievements.clear();
+        // v4.2 practice: the sprint board and daily history go too; the
+        // session debrief starts again.
+        SprintLog.clear(); DailyLog.clear();
+        this._page = newScope(null, this.state.sessionStart); this._visit = null;
+        this._fx('reportHide');
         this._hintPos.clear(); this._review = null;
         this.ui.promoDismiss(true);
         this._lastPromoInfo = null;
@@ -13115,6 +14569,10 @@
         // grow (progress-proven ones are added without a notice).
         LearnLog.clear();
         try { Achievements.reconcile(this.state); } catch (_) {}
+        // v4.2 practice: the sprint board and daily history describe this
+        // device and are kept; the session debrief starts again.
+        this._page = newScope(null, this.state.sessionStart);
+        this._fx('reportHide');
         this._hintPos.clear(); this._review = null;
         this._lastPromoInfo = null;
         this.writeln(this.C.green + '  ✓ Progress imported.' + this.C.reset);
@@ -13362,7 +14820,8 @@
     window.__ghost = { QUESTIONS, RustEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, PYODIDE_SRI, PYODIDE_INDEX_URL, app,
                        PromoSeen, PromoLog, PromoPrefs, PromoText, tierDigest, promoMotion,
                        GhostPanels, wrapAnsi, SCHEMA_INFO,
-                       LearnLog, Achievements, GhostLearnUI, hintLadder, qIndex, localDay, TAG_VOCAB };
+                       LearnLog, Achievements, GhostLearnUI, hintLadder, qIndex, localDay, TAG_VOCAB,
+                       SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE };
 
     // Clock
     const clock = document.getElementById('footer-clock');
