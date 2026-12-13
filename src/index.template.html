@@ -319,10 +319,11 @@
   .ticker-item.event .val { color: hsl(var(--h-amber)); }
   .ticker-item.up   .sym { color: hsl(var(--h-up)); }
   .ticker-item.down .sym { color: hsl(var(--h-down)); }
-  /* Readers can stop the tape: hover it, or use the pause button (WCAG 2.2.2).
-     (Not :focus-within — the only focusable part is the button itself, and
-     focus parked on it would make "play" look broken.) */
+  /* Readers can stop the tape: hover, keyboard focus, or the pause button
+     (WCAG 2.2.2). An explicit "play" (data-paused="false") wins over focus,
+     so focus left on the button does not keep the tape stopped. */
   .ticker-viewport:hover .ticker-track,
+  .ticker:focus-within:not([data-paused="false"]) .ticker-track,
   .ticker[data-paused="true"] .ticker-track { animation-play-state: paused; }
   @keyframes ticker-scroll {
     0%   { transform: translate3d(0, 0, 0); }
@@ -5012,6 +5013,13 @@
       GhostMotion.reveal(card.querySelector('.q-prompt'), { x: 12, y: 0, duration: 340 });
     },
     openSettings() { GhostSettingsUI.open(); },
+    /** Progress was reset or imported: reseed the sparkline and streak. */
+    statsReset(app) {
+      this.spark = [];
+      if (app.state.accuracy() !== null) this.spark.push(app.state.accuracy());
+      this.renderSpark();
+      this.updateStreak(app, false);
+    },
 
     /* ── pieces ── */
     rankUp(app, track, tier, cleared) {
@@ -9177,7 +9185,9 @@ function cleanError(e) {
         this.writeln(this.C.green + '  Progress wiped.' + this.C.reset);
       } else this.writeln(this.C.dim + '  Reset cancelled.' + this.C.reset);
       this.mode = 'IDLE'; this.prompt = 'GHOST> ';
-      this.updateHeader(); this.ui.renderAll(this); this.writePrompt();
+      this.updateHeader(); this.ui.renderAll(this);
+      this._fx('statsReset');
+      this.writePrompt();
     }
 
     cmdExport() {
@@ -9206,6 +9216,7 @@ function cleanError(e) {
         this.state.importJson(json);
         this.writeln(this.C.green + '  ✓ Progress imported.' + this.C.reset);
         this.updateHeader(); this.ui.renderAll(this);
+        this._fx('statsReset');
       } catch (e) { this.writeln(this.C.red + `  Import failed: ${e.message || e}` + this.C.reset); }
     }
   }
