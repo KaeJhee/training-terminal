@@ -1128,6 +1128,7 @@
     font-variant-numeric: tabular-nums; min-width: 64px; text-align: right;
   }
   .mode-bar .mode-act { height: 24px; padding: 0 8px; }
+  .mode-clock[hidden] + .mode-act { margin-left: auto; }   /* daily / scratch: button on the right */
   /* Practice panel (left rail; mobile: Progress sheet). */
   .pr-sub { display: flex; justify-content: space-between; gap: 6px; margin: 0 0 5px; color: hsl(var(--h-muted)); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
   .pr-sub + .pr-sub, .pr-gap { margin-top: 10px; }
@@ -9655,7 +9656,7 @@
         title = 'SPRINT · ' + String(info.track || '').toUpperCase(); day = info.day || '';
         stats = [['TIME', fmtClock(info.ms, true)], ['CORRECT', info.ok + '/' + info.n], ['MISSES', String(info.miss)],
                  ['BEST', info.best ? fmtClock(info.best.ms, true) : '—']];
-        rows = [['ITEMS', (info.items || []).map((it) => (it.skip ? '· ' : '✓ ') + it.qid).join('   ')],
+        rows = [['ITEMS', (info.items || []).map((it) => (it.skip ? '· ' : '✓ ') + it.qid + (it.skip ? ' skipped' : ''))],
                 ['', info.newBest ? 'New best on this device.' : (info.rank ? '#' + info.rank + ' on this device\'s board.' : '')]];
       } else {
         const d = info.data || {};
@@ -9663,7 +9664,7 @@
         stats = [['TIME', fmtClock(d.ms)], ['ATTEMPTS', String(d.attempts || 0)], ['ACCURACY', d.acc == null ? '—' : d.acc + '%'],
                  ['BEST STREAK', String(d.best || 0)], ['CLEARED', String(d.cleared || 0)]];
         const tp = d.topics || [];
-        rows = [['TOPICS', tp.length ? tp.slice(0, 6).map((t) => t.label + ' ×' + t.n).join(', ') + (tp.length > 6 ? ', +' + (tp.length - 6) + ' more' : '') : 'none graded yet']];
+        rows = [['TOPICS', tp.length ? tp.slice(0, 6).map((t) => t.label + ' ×' + t.n).concat(tp.length > 6 ? ['+' + (tp.length - 6) + ' more'] : []) : ['none graded yet']]];
         if (d.weakest) rows.push(['LOWEST MASTERY', d.weakest.label + ' · ' + Math.round(d.weakest.score * 100) + '%']);
       }
       text('GHOST TRAINING', 40, 50, 12, tok('--h-muted'), '500');
@@ -9676,10 +9677,26 @@
         text(l, x, 128, 11, tok('--h-muted'));
         text(fit(v, colW - 10, 26), x, 162, 26, i === 0 ? tok(accent) : tok('--h-fg'), '500');
       });
+      // A row value is a string or a list of parts, wrapped at part
+      // boundaries onto at most two lines.
+      const wrapParts = (parts, max, size, sep) => {
+        g.font = '400 ' + size + 'px ' + mono;
+        const lines = [''];
+        parts.forEach((p) => {
+          const cur = lines[lines.length - 1];
+          const next = cur ? cur + sep + p : p;
+          if (!cur || g.measureText(next).width <= max) lines[lines.length - 1] = next;
+          else lines.push(p);
+        });
+        if (lines.length > 2) { lines.length = 2; lines[1] = fit(lines[1] + sep + '…', max, size); }
+        return lines.map((l) => fit(l, max, size));
+      };
       let y = 204;
       rows.forEach(([l, v]) => {
         if (l) { text(l, 40, y, 11, tok('--h-muted')); y += 20; }
-        if (v) { text(fit(v, W - 80, 14), 40, y, 14, tok('--h-fg')); y += 32; }
+        if (!v || (Array.isArray(v) && !v.length)) return;
+        const lines = Array.isArray(v) ? wrapParts(v, W - 80, 14, l === 'ITEMS' ? '   ' : ', ') : [fit(v, W - 80, 14)];
+        lines.forEach((ln, i) => { text(ln, 40, y, 14, tok('--h-fg')); y += i === lines.length - 1 ? 32 : 20; });
       });
       text('ghost-training · local practice record', 40, H - 34, 11, tok('--h-dim'));
       let url = '';
@@ -13134,6 +13151,7 @@
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
       const items = pool.slice(0, SPRINT_SIZE);
       this._practice = { kind: 'sprint', track, items, results: [], ok: 0, miss: 0, t0: 0, ms: 0, qid: null, finished: false, record: null };
+      this._fx('reportHide', 'sprint');   // the previous run's card
       const cur = this.state.getCurrentTier(track);
       const span = cur === TIER_ORDER[0] ? TIER_LABELS[cur] : `${TIER_LABELS[TIER_ORDER[0]]} to ${TIER_LABELS[cur]}`;
       this.writeWrapped(`  ${this.C.amber}>> SPRINT · ${track.toUpperCase()}${this.C.reset}  ${this.C.dim}${items.length} random questions from your unlocked tiers (${span}). The clock runs until the last one is cleared or skipped.${this.C.reset}`);
@@ -13225,6 +13243,7 @@
       }
       this.writeWrapped('  ' + P.results.map((r) => (r.ok ? C.green + '✓ ' : C.red + '· ') + C.reset + r.qid + (r.skip ? C.dim + ' skipped' + C.reset : '')).join('  '));
       this.writeWrapped(C.dim + '  `sprint` runs another; `sprint board` lists the best runs.' + C.reset);
+      if (isNarrowView()) this.writeWrapped(C.dim + '  The result card, with Save image, is in the Question panel.' + C.reset);
       this.writeln('');
       this._fx('report', { kind: 'sprint', track: P.track, ms: P.ms, ok: P.ok, n, miss: P.miss, skipped,
                             best, newBest: !!(rec.best && rec.prev), rank: rec.rank || 0, items: P.results.slice(), day: localDay() });

@@ -38,7 +38,9 @@
  *              Rust explained; debrief on exit / `debrief`, one sr message,
  *              Save image is a PNG download; reset / import / export of
  *              ghost.sprint.v1 and ghost.daily.v1; motion levels, 11px floor,
- *              mobile mode bar and sheets; new words in the meta-command check
+ *              mobile mode bar and sheets; a tier crossing mid-sprint, closed
+ *              tracks, ledger kept on cleared items, scratch SQL from the seed,
+ *              Python scratch; new words in the meta-command check
  *   page       no CSP violations, service worker precaches versioned URLs
  *              and serves the app offline
  *
@@ -1418,6 +1420,7 @@ if (!process.env.SKIP_PYTHON) {
     // A clean run: new best, sprint_clean, all in the last grade's one message.
     window.__clock.reset();
     await t.typeLine(app, 'sprint');
+    if (t.vis('report-card')) fails.push('the previous sprint card stayed up in a new sprint');
     for (let i = 0; i < 5; i++) {
       if (i === 4) live = t.liveLog();
       await t.submit(app, t.key(app));
@@ -1874,6 +1877,103 @@ if (!process.env.SKIP_PYTHON) {
     await p4.setViewportSize({ width: 1280, height: 800 });
     return fails;
   })());
+
+  report('practice: tier crossing mid-sprint, closed track, ledger kept on cleared items, scratch SQL starts from the seed', await p4.evaluate(async () => {
+    const g = window.__ghost, { LearnLog, QUESTIONS } = g;
+    const t = window.__t;
+    const fails = [];
+    let app = await t.fresh();
+    // Ledger: a sprint miss + pass on an item cleared earlier leaves its
+    // first-try record, attempts and review state as they were.
+    await t.typeLine(app, 'start sql');
+    const q1 = app.currentQ.id;
+    await t.submit(app, t.key(app));
+    const before = JSON.stringify((({ a, w, f, c, h, r, rv }) => ({ a, w, f, c, h, r, rv }))(LearnLog.get(q1)));
+    await t.typeLine(app, 'sprint');
+    app._practice.items[0] = q1; app._sprintServe();
+    await t.submit(app, 'SELECT 1;');
+    await t.submit(app, g.qIndex(q1).q.expected_query);
+    const after = JSON.stringify((({ a, w, f, c, h, r, rv }) => ({ a, w, f, c, h, r, rv }))(LearnLog.get(q1)));
+    if (before !== after) fails.push('ledger of a cleared item changed: ' + before + ' -> ' + after);
+    if (app._practice.results.length !== 1) fails.push('sprint did not move on after the cleared item');
+    app.onData('\x03'); await t.idle(app);
+    // Tier crossing: the 10th item of the tier is the first sprint item.
+    app = await t.fresh();
+    const tiers = Object.keys(QUESTIONS.sql);
+    const intro = QUESTIONS.sql[tiers[0]];
+    intro.slice(0, 9).forEach((q) => app.state.markComplete('sql', q.id));
+    await t.typeLine(app, 'sprint sql');
+    const tenth = intro[9].id;
+    app._practice.items = [tenth].concat(app._practice.items.filter((x) => x !== tenth)).slice(0, 5);
+    app._sprintServe();
+    app.term.clear();
+    const live = t.liveLog();
+    await t.submit(app, t.key(app));
+    const msgs = await live.stop();
+    const scr = await t.screen(app);
+    if (app.state.getCurrentTier('sql') !== tiers[1]) fails.push('no promotion: ' + app.state.getCurrentTier('sql'));
+    if (!/PROMOTED|AMATEUR/i.test(scr)) fails.push('no promotion record printed');
+    if (!app._practice || app._practice.kind !== 'sprint' || app._practice.results.length !== 1 || !/SPRINT 2\/5/.test(scr)) fails.push('sprint did not continue at 2/5 after the promotion');
+    if (msgs.length !== 1) fails.push('crossing grade sr messages: ' + JSON.stringify(msgs));
+    for (let i = 0; i < 4; i++) await t.submit(app, t.key(app));
+    if (app._practice || !app.currentQ) fails.push('sprint did not finish after a crossing');
+    app.onData('\x03'); await t.idle(app);
+    // A closed track: sprint and daily still serve from every tier; after
+    // them the track is closed again (no question, no error).
+    app = await t.fresh();
+    tiers.forEach((ti, i) => t.completeTier('sql', i));
+    await t.typeLine(app, 'sprint sql');
+    if (!app._practice || app._practice.items.length !== 5) fails.push('no sprint on a closed track');
+    for (let i = 0; i < 5 && app._practice; i++) await t.submit(app, t.key(app));
+    if (app._practice) fails.push('closed-track sprint did not finish');
+    await t.typeLine(app, 'daily sql');
+    if (!app._practice || app._practice.kind !== 'daily') fails.push('no daily on a closed track');
+    else await t.submit(app, t.key(app));
+    if (app._practice) fails.push('closed-track daily did not finish');
+    app.onData('\x03'); await t.idle(app);
+    // Scratch SQL: each run starts from the seed database.
+    app = await t.fresh();
+    await t.typeLine(app, 'scratch sql');
+    await t.run(app, 'DELETE FROM customers;');
+    app.term.clear();
+    await t.run(app, 'SELECT COUNT(*) AS n FROM customers;');
+    const s2 = await t.screen(app);
+    if (!/\bn\b.*\b10\b/.test(s2)) fails.push('a scratch DELETE carried into the next run: ' + s2.slice(0, 200));
+    await t.typeLine(app, 'exit');
+    await t.typeLine(app, 'start sql');
+    const q = app.currentQ.id;
+    await t.submit(app, t.key(app));
+    if (!app.state.isComplete('sql', q)) fails.push('graded SQL after scratch DELETE failed');
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  if (!process.env.SKIP_PYTHON) {
+    report('scratch: python runs through the Python preview path', await p4.evaluate(async () => {
+      const { app } = window.__ghost;
+      const t = window.__t;
+      const fails = [];
+      await t.fresh();
+      const before = JSON.stringify(app.state.state);
+      await t.typeLine(app, 'scratch python');
+      await t.idle(app, 180000);
+      if (!app._scratch || app._scratch.track !== 'python') {
+        const s = await t.screen(app);
+        fails.push('python scratch did not start: ' + s.slice(-300));
+        return fails;
+      }
+      await t.run(app, 'xs = [n * n for n in range(5)]\nprint(sum(xs), "ok")');
+      let scr = await t.screen(app);
+      if (!/30 ok/.test(scr)) fails.push('python scratch output missing: ' + scr.slice(-300));
+      app.term.clear();
+      await t.run(app, 'raise ValueError("scratch boom")');
+      scr = await t.screen(app);
+      if (!/Error:.*ValueError: scratch boom/.test(scr)) fails.push('python error not shown: ' + scr.slice(-300));
+      await t.typeLine(app, 'exit');
+      if (JSON.stringify(app.state.state) !== before) fails.push('python scratch changed progress');
+      return fails;
+    }));
+  }
 
   report('practice page: no CSP violations, no page errors', await p4.evaluate(() => window.__cspViolations.slice()).then((v) => {
     const fails = v.map((x) => 'CSP: ' + x);
