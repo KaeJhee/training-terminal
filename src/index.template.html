@@ -4711,7 +4711,7 @@
       }
       if (kind === 'all') {
         const tt = info.totals || { done: 0, authored: 0 };
-        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + `4 of 4 tracks · ${tt.done}/${tt.authored} items` + R;
+        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + (narrow ? `${tt.done}/${tt.authored} items` : `4 of 4 tracks · ${tt.done}/${tt.authored} items`) + R;
         const fill = W - H.vis(head) - 1;
         rows.push({ id: 'full', s: '  ' + head + (fill >= 2 ? ' ' + A.master + '═'.repeat(fill) + R : '') });
         rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.map((t) => (t === info.track ? A.bold : '') + A.fg + (narrow ? PROMO_SHORT[t] : t.toUpperCase()) + R + ' ' + A.master + '███' + R).join(narrow ? ' ' : '   ') });

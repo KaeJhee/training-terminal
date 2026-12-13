@@ -23,7 +23,7 @@
        'wasm-unsafe-eval'  sql.js / Pyodide compile WebAssembly; needed in
                            browsers that apply the page policy to workers.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gzKZjVWRsT1QFiZFdkFbAYeBLnvix+BW1vTOcySi9oI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0ivdxWdTDd0wthZ5CA2tyR4u+1ECfZSj4yzenwiUj0o=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -4711,7 +4711,7 @@
       }
       if (kind === 'all') {
         const tt = info.totals || { done: 0, authored: 0 };
-        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + `4 of 4 tracks · ${tt.done}/${tt.authored} items` + R;
+        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + (narrow ? `${tt.done}/${tt.authored} items` : `4 of 4 tracks · ${tt.done}/${tt.authored} items`) + R;
         const fill = W - H.vis(head) - 1;
         rows.push({ id: 'full', s: '  ' + head + (fill >= 2 ? ' ' + A.master + '═'.repeat(fill) + R : '') });
         rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.map((t) => (t === info.track ? A.bold : '') + A.fg + (narrow ? PROMO_SHORT[t] : t.toUpperCase()) + R + ' ' + A.master + '███' + R).join(narrow ? ' ' : '   ') });
