@@ -17,6 +17,17 @@
  *              in a question preview is logged
  *   panels     SQL grade object unchanged; the result panel shows only the
  *              learner's rows; one screen-reader message per grade
+ *   learning   (v4.2) hint ladder steps and falls back to the old hint;
+ *              the ledger records attempts / misses / first try and
+ *              survives a throwing localStorage; spaced review queues
+ *              misses, comes due after 6 graded submits or the next day,
+ *              re-grades without touching completion or the promotion
+ *              record; topics radar and list match the ledger and animate
+ *              in full motion only; achievements are earned once, ride in
+ *              the grade's single sr-live message, and the award API and
+ *              registry work; reset / import behaviour of the new keys;
+ *              new commands are meta-commands only with known arguments,
+ *              in help and in the palette; mobile sheet and due badge
  *   page       no CSP violations, service worker precaches versioned URLs
  *              and serves the app offline
  *
@@ -555,10 +566,12 @@ if (!process.env.SKIP_PYTHON) {
     // `rank` takes only known arguments; anything else still goes to the grader.
     app.state.setActiveTrack('sql');
     try {
-      ['rank', 'rank brief', 'RANK Full', 'rank sql', 'rank rust'].forEach((s) => {
+      ['rank', 'rank brief', 'RANK Full', 'rank sql', 'rank rust',
+       'review', 'topics', 'TOPICS sql', 'topics rust', 'achievements'].forEach((s) => {
         if (app._tryMetaCommand(s) === null) fails.push(JSON.stringify(s) + ' is not a meta-command in a track');
       });
-      ['rank constructor', 'rank __proto__', 'rank foo', 'rank brief x', 'rank() over (order by id)'].forEach((s) => {
+      ['rank constructor', 'rank __proto__', 'rank foo', 'rank brief x', 'rank() over (order by id)',
+       'review x', 'reviews', 'topics foo', 'topics constructor', 'topics sql x', 'achievements 1', 'topics()'].forEach((s) => {
         if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s) + ' was caught as a meta-command');
       });
     } finally { app.state.setActiveTrack(saved); }
@@ -710,6 +723,431 @@ if (!process.env.SKIP_PYTHON) {
     return fails;
   }));
   await ctx2.close();
+}
+
+// ------------------------------------------------------ learning layer (v4.2)
+// Own context, fresh storage, motion off: hint ladder, ledger, review,
+// topics, achievements. Grades go through the real doSubmit path.
+{
+  const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx3.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (e) => {
+      window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI);
+    });
+    try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {}
+  });
+  const p3 = await ctx3.newPage();
+  const p3Errors = [];
+  p3.on('pageerror', (e) => p3Errors.push(e.message));
+  await p3.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await p3.waitForFunction(() => window.__ghost && window.__ghost.app && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+  await p3.evaluate(() => {
+    window.__t = {
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      async idle(app, ms = 15000) {
+        const t0 = Date.now();
+        while (app._busy && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 20));
+      },
+      async enterTrack(track) {
+        const { app } = window.__ghost;
+        if (app.mode === 'TRACK') { app.onData('\x03'); await this.idle(app); }
+        await app._runBusy('', (seq) => app.cmdStart(track, seq));
+        await this.idle(app);
+        return app;
+      },
+      async screen(app) {
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active;
+        const out = [];
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)); }
+        return out.join('\n');
+      },
+      async typeLine(app, text) { app.onData(text + '\r'); await this.sleep(30); await this.idle(app); },
+      async submit(app, text) {
+        app.inputBuffer = text; app.cursorPos = text.length; app.redrawInput();
+        await app.doSubmit(); await this.idle(app);
+      },
+      /** Fresh progress and learning keys, at the GHOST> prompt. */
+      async fresh() {
+        const { app, LearnLog, Achievements, PromoLog, PromoSeen } = window.__ghost;
+        if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
+        app.state.resetAll(); PromoLog.clear(); PromoSeen.clear(); LearnLog.clear(); Achievements.clear();
+        app._hintPos.clear(); app._review = null;
+        app.ui.renderAll(app);
+        return app;
+      },
+      liveLog() {
+        const live = document.getElementById('sr-live'); const msgs = [];
+        const mo = new MutationObserver(() => { if (live.textContent) msgs.push(live.textContent); });
+        mo.observe(live, { childList: true, characterData: true, subtree: true });
+        return { msgs, stop: () => mo.disconnect() };
+      },
+    };
+  });
+
+  report('learning: new commands in help, palette and Tab completion; they never grade', await p3.evaluate(async () => {
+    const { app, GhostPanels } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    app.term.clear();
+    await t.typeLine(app, 'help');
+    let scr = await t.screen(app);
+    ['review', 'topics [track]', 'achievements'].forEach((c) => { if (!scr.includes(c)) fails.push('help lacks ' + c); });
+    const idle = GhostPanels.paletteItems().map((i) => i.line);
+    ['review', 'topics', 'topics python', 'achievements'].forEach((c) => { if (!idle.includes(c)) fails.push('IDLE palette lacks ' + c); });
+    app.inputBuffer = 'achie'; app.cursorPos = 5; app.handleTab();
+    if (app.inputBuffer !== 'achievements ') fails.push('Tab completed to ' + JSON.stringify(app.inputBuffer));
+    app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput();
+    await t.typeLine(app, 'topics foo');
+    if (!/Usage: topics/.test(await t.screen(app))) fails.push('`topics foo` printed no usage line');
+    await t.enterTrack('sql');
+    const tr = GhostPanels.paletteItems().map((i) => i.line);
+    ['review', 'topics', 'topics rust', 'achievements', 'hint'].forEach((c) => { if (!tr.includes(c)) fails.push('track palette lacks ' + c); });
+    app.term.clear();
+    await t.typeLine(app, 'help');
+    scr = await t.screen(app);
+    ['review', 'topics [track]', 'achievements'].forEach((c) => { if (!scr.includes(c)) fails.push('in-track help lacks ' + c); });
+    const attempts = app.state.sessionAttempts, qid = app.currentQ.id;
+    for (const c of ['topics', 'topics sql', 'achievements', 'review']) await t.typeLine(app, c);
+    if (app.state.sessionAttempts !== attempts) fails.push('a learning command was graded');
+    if (!app.currentQ || app.currentQ.id !== qid) fails.push('question moved after learning commands (nothing was due)');
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('learning: hint ladder steps 1 to 3, repeats the last with a note, falls back to the old hint', await p3.evaluate(async () => {
+    const { app, LearnLog, PromoLog, QUESTIONS, hintLadder } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.enterTrack('sql');
+    const q = app.currentQ;
+    if (!q || !Array.isArray(q.hints) || q.hints.length !== 3) return ['first SQL question has no 3-step ladder'];
+    app.term.clear();
+    const step = document.getElementById('hint-step');
+    if (step.textContent !== '1/3') fails.push('hint button shows ' + JSON.stringify(step.textContent) + ' before any hint');
+    for (let i = 0; i < 4; i++) await t.typeLine(app, 'hint');
+    const scr = await t.screen(app);
+    ['Hint 1 of 3', 'Hint 2 of 3', 'Hint 3 of 3', 'That was the last hint'].forEach((s) => { if (!scr.includes(s)) fails.push('screen lacks ' + JSON.stringify(s)); });
+    if ((scr.match(/Hint 3 of 3/g) || []).length !== 2) fails.push('the last rung was not repeated once');
+    const flat = scr.replace(/\s+/g, ' ');
+    q.hints.forEach((h, i) => { if (!flat.includes(h.replace(/\s+/g, ' ').slice(0, 40))) fails.push('rung ' + (i + 1) + ' text not shown'); });
+    if (step.textContent !== '3/3') fails.push('hint button shows ' + JSON.stringify(step.textContent) + ' after the last rung');
+    const it = LearnLog.get(q.id);
+    if (!it || it.h !== 3) fails.push('ledger hint level ' + JSON.stringify(it && it.h));
+    const pl = PromoLog.get('sql', 'introductory');
+    if (!pl || !pl.h[q.id]) fails.push('promotion record lost "with hint"');
+    // The HINT button takes the same path.
+    await t.submit(app, q.expected_query);
+    const q2 = app.currentQ;
+    document.getElementById('btn-hint').click(); await t.idle(app);
+    if ((LearnLog.get(q2.id) || {}).h !== 1) fails.push('HINT button did not log level 1');
+    if (step.textContent !== '2/3') fails.push('hint button shows ' + JSON.stringify(step.textContent) + ' after one press');
+    // No `hints`: the old single hint, no "of 3".
+    const q3 = QUESTIONS.sql.introductory.find((x) => x.hint && x.id !== q.id && x.id !== q2.id);
+    const saved = q3.hints;
+    const keepQ = app.currentQ;
+    try {
+      delete q3.hints;
+      app.currentQ = q3;
+      await t.screen(app);      // flush queued writes before clearing
+      app.term.clear();
+      await t.typeLine(app, 'hint');
+      const s3 = await t.screen(app);
+      if (!s3.replace(/\s+/g, ' ').includes(q3.hint.slice(0, 30))) fails.push('fallback hint text not shown');
+      if (/Hint \d of \d/.test(s3)) fails.push('fallback hint labelled as a ladder');
+      if (hintLadder(q3).length !== 1) fails.push('hintLadder fallback length ' + hintLadder(q3).length);
+    } finally { q3.hints = saved; app.currentQ = keepQ; }
+    // Hint text with < > & reaches #sr-live as text, never markup.
+    let lt = null, rung = -1;
+    for (const tr of Object.keys(QUESTIONS)) for (const ti of Object.keys(QUESTIONS[tr])) for (const x of QUESTIONS[tr][ti]) {
+      if (!lt && Array.isArray(x.hints)) { const k = x.hints.findIndex((h) => /[<>&]/.test(h)); if (k >= 0) { lt = x; rung = k; } }
+    }
+    if (!lt) fails.push('no hint with < > & found');
+    else {
+      app.currentQ = lt;
+      try {
+        app._hintPos.set(lt.id, rung);        // the next press shows that rung
+        app._hintStep();
+        app.writePrompt();
+        const live = document.getElementById('sr-live');
+        if (live.children.length || !live.textContent.includes(lt.hints[rung])) fails.push('hint with < > & not announced as plain text: ' + live.textContent.slice(0, 80));
+      } finally { app.currentQ = keepQ; app._hintPos.delete(lt.id); }
+    }
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('learning: ledger records attempts, misses and first try; bad values and a throwing localStorage are survived', await p3.evaluate(async () => {
+    const { app, LearnLog } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.enterTrack('sql');
+    const q1 = app.currentQ;
+    await t.submit(app, 'SELECT id FROM customers');
+    await t.submit(app, q1.expected_query);
+    const a = LearnLog.get(q1.id);
+    if (!a || a.a !== 2 || a.w !== 1 || a.f !== 0 || a.c !== 1 || !a.r) fails.push('missed-then-cleared entry: ' + JSON.stringify(a));
+    const q2 = app.currentQ;
+    await t.submit(app, q2.expected_query);
+    const b = LearnLog.get(q2.id);
+    if (!b || b.a !== 1 || b.w !== 0 || b.f !== 1 || b.c !== 1 || b.r) fails.push('first-try entry: ' + JSON.stringify(b));
+    if (LearnLog.read().n !== 3) fails.push('review clock ' + LearnLog.read().n + ', expected 3');
+    // Junk in storage: unknown qids dropped, numbers clamped, no throw.
+    const keep = localStorage.getItem('ghost.learn.v1');
+    localStorage.setItem('ghost.learn.v1', JSON.stringify({ v: 1, n: 'x', items: { nope: { a: 1 }, constructor: { a: 1 }, sql_intro_01: { a: 1e9, h: 99, r: { d0: '<b>' } } } }));
+    const r = LearnLog.read();
+    if (Object.keys(r.items).join() !== 'sql_intro_01' || r.items.sql_intro_01.a !== 999 || r.items.sql_intro_01.h !== 3 || r.items.sql_intro_01.r || r.n !== 0) fails.push('junk read as ' + JSON.stringify(r));
+    localStorage.setItem('ghost.learn.v1', '{not json');
+    if (Object.keys(LearnLog.read().items).length) fails.push('unparsable value not ignored');
+    localStorage.setItem('ghost.learn.v1', keep);
+    // localStorage refuses the new keys: the grade still completes.
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (/^ghost\.(learn|achv)/.test(k)) throw new DOMException('quota', 'QuotaExceededError');
+      return orig.call(this, k, v);
+    };
+    try {
+      const q3 = app.currentQ;
+      await t.submit(app, q3.expected_query);
+      if (!app.state.isComplete('sql', q3.id)) fails.push('grade did not complete with a throwing setItem');
+      if (!(LearnLog.get(q3.id) || {}).c) fails.push('in-memory fallback lost the ledger entry');
+      app._hintStep(); app.writePrompt();
+    } catch (e) { fails.push('threw: ' + e.message); }
+    finally { Storage.prototype.setItem = orig; }
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('learning: spaced review queues misses, comes due, re-grades without touching completion or the promotion record', await p3.evaluate(async () => {
+    const { app, LearnLog, GhostPanels, Achievements } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.enterTrack('sql');
+    const q1 = app.currentQ;
+    await t.submit(app, 'SELECT 1');
+    await t.submit(app, q1.expected_query);                 // clock 2, queued
+    for (let i = 0; i < 5; i++) await t.submit(app, app.currentQ.expected_query);   // clock 7
+    if (LearnLog.due(app.state).length) fails.push('due after 5 other graded submits');
+    if (!document.getElementById('btn-due').hidden) fails.push('due badge shown with nothing due');
+    await t.submit(app, app.currentQ.expected_query);       // clock 8: 6 since
+    const due = LearnLog.due(app.state);
+    if (due.join() !== q1.id) fails.push('due list ' + JSON.stringify(due) + ', expected ' + q1.id);
+    const btn = document.getElementById('btn-due');
+    if (btn.hidden || document.getElementById('due-n').textContent !== '1') fails.push('due badge: hidden=' + btn.hidden + ' n=' + document.getElementById('due-n').textContent);
+    const cell = document.querySelector('.mmap-cell.due');
+    if (!cell || !/due for review/.test(cell.getAttribute('aria-label') || '')) fails.push('map has no due cell with a label');
+    const pal = GhostPanels.paletteItems().find((i) => i.line === 'review');
+    if (!pal || !/1 due/.test(pal.label)) fails.push('palette review item: ' + JSON.stringify(pal));
+    const doneBefore = app.state.totalCompleted();
+    const promoBefore = localStorage.getItem('ghost.promo.log.v1');
+    const nextQ = app.currentQ.id;
+    await t.typeLine(app, 'review');
+    if (!app.currentQ || app.currentQ.id !== q1.id || !app._review) return fails.concat(['review did not serve ' + q1.id + ' (got ' + (app.currentQ && app.currentQ.id) + ')']);
+    if (!document.querySelector('#active-question .q-card[data-review="1"]')) fails.push('card not marked as review');
+    if (!/Review/.test(document.getElementById('action-status').textContent)) fails.push('status line: ' + document.getElementById('action-status').textContent);
+    const log = t.liveLog();
+    await t.submit(app, 'SELECT 2');
+    if (!app._review || app.currentQ.id !== q1.id) fails.push('a wrong review answer left the item');
+    await t.submit(app, q1.expected_query);
+    log.stop();
+    if (log.msgs.length !== 2) fails.push('sr-live messages for two review grades: ' + JSON.stringify(log.msgs));
+    if (app.state.totalCompleted() !== doneBefore) fails.push('completion changed: ' + doneBefore + ' -> ' + app.state.totalCompleted());
+    if (localStorage.getItem('ghost.promo.log.v1') !== promoBefore) fails.push('promotion record changed by review grades');
+    const it = LearnLog.get(q1.id);
+    if (!it || !it.r || it.rw !== 1 || it.ra !== 2 || it.a !== 2 || it.w !== 1) fails.push('after a missed review: ' + JSON.stringify(it));
+    if (app._review || !app.currentQ || app.currentQ.id !== nextQ) fails.push('did not return to ' + nextQ + ' (at ' + (app.currentQ && app.currentQ.id) + ')');
+    if (LearnLog.due(app.state).length) fails.push('requeued item due at once');
+    if (!Achievements.has('first_review')) fails.push('first_review not earned');
+    // Next calendar day: due again; `review` at GHOST> starts the track.
+    const raw = JSON.parse(localStorage.getItem('ghost.learn.v1'));
+    raw.items[q1.id].r.d0 = '2000-01-01';
+    localStorage.setItem('ghost.learn.v1', JSON.stringify(raw));
+    if (LearnLog.due(app.state).join() !== q1.id) fails.push('not due on a later day');
+    await t.typeLine(app, 'exit');
+    await t.typeLine(app, 'review');
+    if (app.mode !== 'TRACK' || !app._review || app.currentQ.id !== q1.id) fails.push('`review` at GHOST> did not start the review');
+    app.onData('\x03'); await t.idle(app);
+    if (app._review) fails.push('Ctrl+C left the review flag set');
+    await t.typeLine(app, 'review');
+    await t.submit(app, q1.expected_query);
+    const done = LearnLog.get(q1.id);
+    if (!done || done.r || done.rv !== 1) fails.push('clean review did not pass: ' + JSON.stringify(done));
+    if (LearnLog.itemState(app.state, 'sql', q1.id) !== 'reviewed') fails.push('item state ' + LearnLog.itemState(app.state, 'sql', q1.id));
+    // Cleared with the second hint: queued too; one hint is not.
+    const h2 = app.currentQ;
+    await t.typeLine(app, 'hint'); await t.typeLine(app, 'hint');
+    await t.submit(app, h2.expected_query);
+    if (!(LearnLog.get(h2.id) || {}).r) fails.push('cleared with hint 2 but not queued');
+    const h1 = app.currentQ;
+    await t.typeLine(app, 'hint');
+    await t.submit(app, h1.expected_query);
+    if ((LearnLog.get(h1.id) || {}).r) fails.push('cleared with hint 1 but queued');
+    if (LearnLog.itemState(app.state, 'sql', h1.id) !== 'hint') fails.push('hint-1 item state ' + LearnLog.itemState(app.state, 'sql', h1.id));
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('learning: topics radar and list match the ledger; radar animates in full motion only', await p3.evaluate(async () => {
+    const { app, LearnLog, TAG_VOCAB, GhostLearnUI, QUESTIONS } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    GhostLearnUI._track = null;
+    app.ui.renderAll(app);
+    const rows = LearnLog.mastery(app.state, 'sql');
+    if (rows.map((r) => r.tag).join() !== TAG_VOCAB.sql.join()) fails.push('mastery tags differ from TAG_VOCAB.sql');
+    if (!rows.some((r) => r.score > 0)) fails.push('no topic above 0 after clears');
+    const lis = document.querySelectorAll('#topics-list li');
+    if (lis.length !== TAG_VOCAB.sql.length) fails.push('list rows ' + lis.length);
+    rows.forEach((r, i) => {
+      const li = lis[i];
+      if (!li || li.querySelector('.tl').textContent !== r.tag || li.querySelector('.tp').textContent !== Math.round(r.score * 100) + '%') fails.push('row ' + (i + 1) + ' does not match ' + r.tag);
+    });
+    const shape = document.querySelector('#topics-radar .radar-shape');
+    if (!shape || shape.getAttribute('points').trim().split(/\s+/).length !== rows.length) fails.push('radar polygon missing or wrong point count');
+    if (document.querySelectorAll('#topics-radar .radar-num').length !== rows.length) fails.push('radar axis numbers');
+    app.term.clear();
+    await t.typeLine(app, 'topics');
+    const scr = await t.screen(app);
+    rows.forEach((r) => { if (!scr.includes(r.tag)) fails.push('`topics` lacks ' + r.tag); });
+    if (!scr.includes(Math.round(rows[0].score * 100) + '%')) fails.push('`topics` score differs from the panel');
+    document.querySelector('#topics-tracks button[data-ttrack="rust"]').click();
+    if (document.querySelectorAll('#topics-list li').length !== TAG_VOCAB.rust.length) fails.push('track switch did not redraw');
+    if (document.querySelector('#topics-tracks button[data-ttrack="rust"]').getAttribute('aria-pressed') !== 'true') fails.push('track switch aria-pressed');
+    document.querySelector('#topics-tracks button[data-ttrack="sql"]').click();
+    // A change redraws the radar; only full motion animates it.
+    const bump = (lvl) => {
+      document.documentElement.setAttribute('data-motion', lvl);
+      const q = Object.values(QUESTIONS.sql).flat().find((x) => !app.state.isComplete('sql', x.id));
+      app.state.markComplete('sql', q.id);
+      GhostLearnUI.render(app);
+      const g = document.querySelector('#topics-radar .radar-shape-g');
+      return g ? g.getAnimations().length : -1;
+    };
+    const off = bump('off'), red = bump('reduced'), full = bump('full');
+    document.documentElement.setAttribute('data-motion', 'off');
+    if (off !== 0 || red !== 0) fails.push('radar animated with motion off/reduced: ' + off + '/' + red);
+    if (full < 1) fails.push('radar did not animate in full motion');
+    return fails;
+  }));
+
+  report('learning: achievements earned once, inside the grade\'s one sr-live message; award API and registry', await p3.evaluate(async () => {
+    const { app, Achievements, LearnLog, QUESTIONS } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.enterTrack('sql');
+    let log = t.liveLog();
+    await t.submit(app, app.currentQ.expected_query);
+    log.stop();
+    if (log.msgs.length !== 1 || log.msgs[0] !== 'Correct. Achievement: First clear.') fails.push('first clear sr-live: ' + JSON.stringify(log.msgs));
+    const toast = document.getElementById('achv-toast');
+    if (toast.hidden || toast.getAttribute('aria-hidden') !== 'true' || !/First clear/.test(toast.textContent)) fails.push('toast not shown (hidden from AT)');
+    if (!/Achievement: First clear/.test(await t.screen(app))) fails.push('terminal lacks the achievement line');
+    log = t.liveLog();
+    await t.submit(app, app.currentQ.expected_query);
+    log.stop();
+    if (log.msgs.length !== 1 || /Achievement/.test(log.msgs[0])) fails.push('second clear sr-live: ' + JSON.stringify(log.msgs));
+    app.state.streak = 9;
+    await t.submit(app, app.currentQ.expected_query);
+    if (!Achievements.has('streak_10')) fails.push('streak_10 not earned at a streak of ' + app.state.streak);
+    // Tier checks read the ledger.
+    const pool = QUESTIONS.sql.introductory;
+    pool.forEach((q) => app.state.markComplete('sql', q.id));
+    const o = JSON.parse(localStorage.getItem('ghost.learn.v1'));
+    pool.forEach((q) => { o.items[q.id] = { a: 1, w: 0, f: 1, c: 1, h: 0, s: 1, rv: 0, ra: 0, rw: 0 }; });
+    localStorage.setItem('ghost.learn.v1', JSON.stringify(o));
+    const ctx = { state: app.state, track: 'sql', qid: pool[9].id, tier: 'introductory', ok: true, review: false, learn: LearnLog.read() };
+    let got = Achievements.evaluate(ctx).map((d) => d.id);
+    if (!got.includes('tier_first_try') || !got.includes('tier_no_hints')) fails.push('tier achievements: ' + JSON.stringify(got));
+    got = Achievements.evaluate(ctx);
+    if (got.length) fails.push('earned twice: ' + JSON.stringify(got.map((d) => d.id)));
+    if (Achievements.award('nope') !== false) fails.push('award of an unknown id');
+    if (Achievements.register({ id: 'Bad Id', label: 'x' }) !== false) fails.push('bad id registered');
+    if (Achievements.register({ id: 'test_sprint', label: 'Sprint test', desc: 'Test entry.' }) !== true) fails.push('register failed');
+    if (Achievements.register({ id: 'test_sprint', label: 'again' }) !== false) fails.push('duplicate registered');
+    if (Achievements.award('test_sprint') !== true) fails.push('award returned false');
+    if (document.getElementById('sr-live').textContent !== 'Achievement: Sprint test.') fails.push('award() outside a grade not announced: ' + document.getElementById('sr-live').textContent);
+    if (Achievements.award('test_sprint') !== false) fails.push('awarded twice');
+    app.ui.renderAll(app);
+    const lis = document.querySelectorAll('#achv-list li');
+    if (lis.length !== Achievements.registry.length) fails.push('panel rows ' + lis.length + ' vs registry ' + Achievements.registry.length);
+    if (document.querySelectorAll('#achv-list li.earned').length !== Achievements.list().filter((d) => d.at).length) fails.push('earned rows differ');
+    app.term.clear();
+    await t.typeLine(app, 'achievements');
+    if (!/Sprint test/.test(await t.screen(app))) fails.push('`achievements` lacks a registered entry');
+    app.onData('\x03'); await t.idle(app);
+    return fails;
+  }));
+
+  report('learning: reset clears ledger and achievements; import clears the ledger, keeps achievements; export unchanged', await p3.evaluate(async () => {
+    const { app, LearnLog, Achievements } = window.__ghost;
+    const t = window.__t;
+    const fails = [];
+    if (app.mode !== 'IDLE') { app.onData('\x03'); await t.idle(app); }
+    const json = app.state.exportJson();
+    if (/ghost\.|"items"|"got"/.test(json)) fails.push('export carries learning data');
+    if (!Object.keys(LearnLog.read().items).length || !Achievements.list().some((d) => d.at)) fails.push('setup: nothing to clear');
+    const earned = Achievements.list().filter((d) => d.at).map((d) => d.id).sort().join();
+    const log = t.liveLog();
+    app._doImport(json);
+    log.stop();
+    if (Object.keys(LearnLog.read().items).length) fails.push('import kept the ledger');
+    if (Achievements.list().filter((d) => d.at).map((d) => d.id).sort().join() !== earned) fails.push('import changed achievements');
+    if (log.msgs.some((m) => /Achievement/.test(m))) fails.push('import announced an achievement');
+    await t.typeLine(app, 'reset');
+    await t.typeLine(app, 'yes');
+    if (Object.keys(LearnLog.read().items).length) fails.push('reset kept the ledger');
+    if (Achievements.list().some((d) => d.at)) fails.push('reset kept achievements');
+    if (!document.getElementById('btn-due').hidden) fails.push('due badge after reset');
+    return fails;
+  }));
+
+  report('learning: mobile sheet holds the new panels; due badge runs `review`', await (async () => {
+    const fails = [];
+    await p3.evaluate(async () => {
+      const { app, QUESTIONS } = window.__ghost;
+      const t = window.__t;
+      await t.fresh();
+      await t.enterTrack('sql');
+      await t.submit(app, 'SELECT 1');
+      await t.submit(app, QUESTIONS.sql.introductory[0].expected_query);
+      for (let i = 0; i < 6; i++) await t.submit(app, app.currentQ.expected_query);
+    });
+    await p3.setViewportSize({ width: 390, height: 844 });
+    await p3.waitForTimeout(200);
+    await p3.click('[data-sheet-open="progress"]');
+    const inSheet = await p3.evaluate(() => {
+      const b = document.getElementById('m-sheet-body');
+      const svg = b.querySelector('#topics-radar svg');
+      return { topics: !!b.querySelector('.topics-panel #topics-list li'), achv: !!b.querySelector('.achv-panel #achv-list li'),
+               radarW: svg ? svg.getBoundingClientRect().width : 0 };
+    });
+    if (!inSheet.topics || !inSheet.achv) fails.push('progress sheet lacks the new panels: ' + JSON.stringify(inSheet));
+    if (inSheet.radarW < 100) fails.push('radar width in the sheet ' + inSheet.radarW);
+    await p3.keyboard.press('Escape');
+    if (!(await p3.isVisible('#btn-due'))) fails.push('due badge not visible at 390px');
+    else {
+      await p3.click('#btn-due');
+      await p3.waitForTimeout(100);
+      await p3.waitForFunction(() => !window.__ghost.app._busy, null, { timeout: 5000 }).catch(() => {});
+      const r = await p3.evaluate(() => ({ review: !!window.__ghost.app._review, q: window.__ghost.app.currentQ && window.__ghost.app.currentQ.id }));
+      if (!r.review || r.q !== 'sql_intro_01') fails.push('due badge did not start the review: ' + JSON.stringify(r));
+    }
+    await p3.setViewportSize({ width: 1280, height: 800 });
+    return fails;
+  })());
+
+  report('learning page: no CSP violations, no page errors', await p3.evaluate(() => window.__cspViolations.slice()).then((v) => {
+    const fails = v.map((x) => 'CSP: ' + x);
+    p3Errors.forEach((e) => fails.push('pageerror: ' + e));
+    return fails;
+  }));
+  await ctx3.close();
 }
 
 // -------------------------------------------------------------- page level
