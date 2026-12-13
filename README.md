@@ -17,6 +17,19 @@ practice tool, not a brokerage product and not investment advice.
   runs in Pyodide, JavaScript runs in a Web Worker. Rust is checked against
   a canonical form. There is no Rust compiler in the page.
 - Read a short lesson and a language cheatsheet beside the question.
+- Ask for a hint one step at a time: a nudge, then the concept, then the
+  usual near miss.
+- Come back to items you missed, or cleared only after a second hint, with
+  `review` once a few other questions have gone by or the next day.
+  `topics` shows how each topic went (also as a radar in the left rail),
+  and `achievements` lists what you have earned on this device.
+- Practice outside the tier order:
+  - `sprint`: five random questions from the tiers you have unlocked,
+    against the clock, with a best-times board.
+  - `daily`: one question per track, picked by date, with a streak.
+  - `scratch`: free SQL, Python or JavaScript runs that are never graded.
+  - `debrief`: time, attempts, accuracy and topics for the visit or the
+    session.
 - See SQL results as a table, point at the schema for column types and sample
   rows, and click a table or column to insert it at the cursor.
 - Clear a tier to get a promotion record: rank insignia, how each of the ten
@@ -25,8 +38,11 @@ practice tool, not a brokerage product and not investment advice.
 - Track all 200 items on the mission map. Ctrl+K opens a command palette.
 - Settings: motion (full, reduced, off), glow, dark or paper theme, terminal
   font size, screen-reader mode.
-- Progress stays in this browser (`localStorage`). Export and import it as
-  JSON if you want a copy.
+- Progress stays in this browser (`localStorage`). `share` prints a short
+  code (about 50 characters) for your completions and copies it;
+  `import <code>` restores them in another browser. `export` / `import`
+  still work with the full JSON. The code has a checksum to catch typos;
+  it is not a signature and proves nothing about who did the work.
 
 ## How an answer is checked
 
@@ -93,8 +109,11 @@ content-bundle.js           built lessons (committed)
 pyodide-worker.js           Python worker (runs code; the page grades)
 sql-worker.js               SQL worker (sql.js with a time cap)
 sw.js                       repeat-visit cache
+theme-boot.js               sets the saved theme and motion before first paint
 build.py
 src/index.template.html     page, questions, engines
+src/js-worker.js            JavaScript worker source (build.py inlines it)
+src/grade-helpers.js        shared grading helpers (build.py copies them in)
 src/content/{sql,python,javascript,rust}/
 vendor/                     xterm, sql.js, fonts
 tests/                      graders, compile gate, leak check, browser runners
