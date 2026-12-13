@@ -1514,7 +1514,7 @@ def grade_pattern(user_code, question):
     a = question.get('assertion', {})
     if a.get('type') != 'pattern':
         return {'ok': False, 'detail': 'RustEngine requires a pattern assertion.'}
-    tags = question.get('tags', []) or []
+    tags = question.get('grader_tags', []) or []
     forms = user_forms(user_code, a)
     user_norm, user_canon, user_bare = forms['norm'], forms['canon'], forms['bare']
 

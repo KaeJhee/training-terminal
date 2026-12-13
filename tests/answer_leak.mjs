@@ -20,6 +20,13 @@
  * section/example are also tried concatenated, because that is what a learner
  * would paste. SQL blocks are additionally tried one statement at a time.
  *
+ * The same goes for each question's hint ladder (`hints` in QUESTIONS): every
+ * `backtick span`, the spans of one hint joined, the whole hint text (as
+ * written and with backticks dropped), the text up to its second backtick,
+ * and all spans of a question's hints joined are graded against every
+ * question of the track, the hint's own question included. Python joins are
+ * also tried with the fragment after a `...:` fragment indented.
+ *
  * Graders:
  *   SQL     vendor/sql.js in Node + the template's own SqlEngine._compare
  *           (extracted; falls back to a ported copy with a warning)
@@ -51,7 +58,8 @@
  *   node tests/answer_leak.mjs --verbose       # list every unit graded
  *   node tests/answer_leak.mjs --track py --debug tier-amateur.md:27   # per-question result for one block
  *
- * Exit: 0 clean, 1 leaks found (printed as file:line -> qid), 2 harness error.
+ * Exit: 0 clean, 1 leaks found (printed as file:line -> qid; for hints,
+ * template line, hint and the passing code), 2 harness error.
  */
 import fs from 'fs';
 import path from 'path';
@@ -367,6 +375,79 @@ function unitsFor(track) {
     }
   }
   return units;
+}
+
+// ---------------------------------------------------------------------------
+// Hint ladders (QUESTIONS[track][tier][i].hints)
+// ---------------------------------------------------------------------------
+/**
+ * Python: put fragments on separate lines, indenting the one after a
+ * fragment that ends in ':' (`if x:` + `print(x)` is one if-block).
+ */
+function joinFragments(track, frags, indent) {
+  if (!indent || track !== 'python') return frags.join('\n');
+  return frags.map((f, i) => (i > 0 && /:\s*$/.test(frags[i - 1]) ? '    ' + f : f)).join('\n');
+}
+
+/**
+ * Code a learner could copy out of one hint string: each `backtick span`, the
+ * spans joined, the whole text as written and with the backticks dropped, and
+ * (when the hint does not open with a span) the text up to its second
+ * backtick, because a statement whose own code holds backticks (a JS
+ * template literal) is cut short by span extraction.
+ */
+function hintVariants(track, h) {
+  const spans = [...h.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  const out = [];
+  spans.forEach((s) => out.push(['span', s]));
+  if (spans.length > 1) {
+    out.push(['spans joined', joinFragments(track, spans, false)]);
+    out.push(['spans joined, indented', joinFragments(track, spans, true)]);
+  }
+  out.push(['whole hint', h]);
+  out.push(['backticks removed', h.replace(/`/g, '')]);
+  const first = h.indexOf('`');
+  const second = first >= 0 ? h.indexOf('`', first + 1) : -1;
+  if (first > 0 && second > 0) out.push(['leading code', h.slice(0, second + 1)]);
+  return { spans, variants: out };
+}
+
+/**
+ * Grading units for every hint of every question in the track: the variants
+ * of each hint, plus all spans of one question's hints joined, since a
+ * learner can read the whole ladder. Each unit points at its hint's line in
+ * the template. Units are graded against every question of the track, the
+ * hint's own question included.
+ */
+function hintUnitsFor(track) {
+  const units = [];
+  let hints = 0;
+  for (const { tier, q } of questionsFor(track)) {
+    if (!Array.isArray(q.hints)) continue;
+    const idAt = TEMPLATE_TEXT.search(new RegExp(`["']?id["']?\\s*:\\s*["']${q.id}["']`));
+    const qLine = idAt >= 0 ? lineOf(TEMPLATE_TEXT, idAt) : 0;
+    const seen = new Set();
+    const add = (line, scope, variant, code) => {
+      if (!code.trim() || seen.has(code)) return;
+      seen.add(code);
+      units.push({ file: 'src/index.template.html', line, tier, region: 'hints', section: q.id,
+                   qid: q.id, scope, variant, code });
+    };
+    const allSpans = [];
+    q.hints.forEach((h, k) => {
+      hints++;
+      const at = idAt >= 0 ? TEMPLATE_TEXT.indexOf(JSON.stringify(h), idAt) : -1;
+      const line = at >= 0 ? lineOf(TEMPLATE_TEXT, at) : qLine;
+      const { spans, variants } = hintVariants(track, h);
+      allSpans.push(...spans);
+      for (const [variant, code] of variants) add(line, 'hint ' + (k + 1), variant, code);
+    });
+    if (allSpans.length > 1) {
+      add(qLine, 'all hints', 'spans joined', joinFragments(track, allSpans, false));
+      add(qLine, 'all hints', 'spans joined, indented', joinFragments(track, allSpans, true));
+    }
+  }
+  return { units, hints };
 }
 
 // ---------------------------------------------------------------------------
@@ -934,6 +1015,67 @@ async function literalPaste(track, grader) {
   return pairs.filter((_, i) => res[i] && res[i].ok).map((p) => p.q.id);
 }
 
+/**
+ * Grade every unit against every graded question of the track. Returns the
+ * passing pairs (leaks), how many unit variants were unparsable, and the
+ * units whose grading produced no result at all.
+ */
+async function gradeUnits(track, grader, units, questions) {
+  const pairs = [];
+  let unparsable = 0;
+  for (const u of units) {
+    const codes = grader.expand ? grader.expand(u.code) : [u.code];
+    codes.forEach((code, ci) => {
+      if (!grader.prefilter(code)) {
+        unparsable++;
+        if (verbose) console.log(`      unparsable ${u.file}:${u.line} (${u.scope}, ${u.variant}): ` +
+                                 JSON.stringify(code.slice(0, 100)));
+        return;
+      }
+      const label = codes.length > 1 && ci > 0 ? 'statement ' + ci : null;
+      for (const { tier, q } of questions) pairs.push({ unit: u, code, q, tier, label });
+    });
+    if (verbose) console.log(`      unit ${u.file}:${u.line} [${u.region} / ${u.section}] ${u.scope}, ${u.variant}`);
+  }
+  const res = await gradePairs(grader, pairs);
+  if (debugAt) {
+    pairs.forEach((p, i) => {
+      if (!(p.unit.file + ':' + p.unit.line).endsWith(debugAt)) return;
+      console.log(`      debug ${p.unit.file}:${p.unit.line} (${p.unit.scope}, ${p.unit.variant}` +
+                  (p.label ? ', ' + p.label : '') + `) ${p.q.id}: ` +
+                  (res[i] && res[i].ok ? 'PASS' : String((res[i] && res[i].detail) || '').split('\n')[0].slice(0, 160)));
+    });
+  }
+  const leaks = [];
+  const seen = new Set();
+  pairs.forEach((p, i) => {
+    if (!res[i] || !res[i].ok) return;
+    const key = p.unit.file + ':' + p.unit.line + '>' + p.q.id;
+    if (seen.has(key)) return;
+    seen.add(key);
+    leaks.push(p);
+  });
+  const timeouts = res.filter((r) => r && r.timeout).length;
+  if (timeouts) warn(`${track}: ${timeouts} grading round(s) timed out (treated as not passing).`);
+  // A result the harness could not produce is not evidence of "no leak".
+  const broken = new Map();
+  pairs.forEach((p, i) => {
+    if (res[i] && !res[i].harness) return;
+    const where = p.unit.file + ':' + p.unit.line;
+    if (!broken.has(where)) broken.set(where, { n: 0, detail: res[i] ? res[i].detail : 'no result' });
+    broken.get(where).n++;
+  });
+  return { pairs, leaks, unparsable, broken };
+}
+
+function brokenError(track, broken) {
+  for (const [where, b] of broken) {
+    warn(`${track}: harness failed on ${where} (${b.n} grading(s)): ${String(b.detail).split('\n')[0].slice(0, 160)}`);
+  }
+  return `${[...broken.values()].reduce((a, b) => a + b.n, 0)} grading(s) ` +
+         `in ${broken.size} block(s) produced no result, even after a retry`;
+}
+
 async function runTrack(track) {
   const t0 = Date.now();
   let grader;
@@ -944,75 +1086,43 @@ async function runTrack(track) {
     grader = await makePythonGrader();
     if (!grader) {
       warn('python: no python3 executable found; Python track skipped.');
-      return { track, skipped: true, leaks: [] };
+      return { track, skipped: true, leaks: [], hintLeaks: [] };
     }
   }
   try {
     console.log(`----  ${track}`);
     if (!(await sanity(track, grader))) {
-      return { track, harnessError: 'fewer than 90% of reference answers pass; the harness is not grading like the app', leaks: [] };
+      return { track, harnessError: 'fewer than 90% of reference answers pass; the harness is not grading like the app', leaks: [], hintLeaks: [] };
     }
     const questions = questionsFor(track).filter(({ q }) => q.assertion || q.expected_query);
     const units = unitsFor(track);
-    const pairs = [];
-    let unparsable = 0;
-    for (const u of units) {
-      const codes = grader.expand ? grader.expand(u.code) : [u.code];
-      codes.forEach((code, ci) => {
-        if (!grader.prefilter(code)) {
-          unparsable++;
-          if (verbose) console.log(`      unparsable ${u.file}:${u.line} (${u.scope}, ${u.variant}): ` +
-                                   JSON.stringify(code.slice(0, 100)));
-          return;
-        }
-        const label = codes.length > 1 && ci > 0 ? 'statement ' + ci : null;
-        for (const { tier, q } of questions) pairs.push({ unit: u, code, q, tier, label });
-      });
-      if (verbose) console.log(`      unit ${u.file}:${u.line} [${u.region} / ${u.section}] ${u.scope}, ${u.variant}`);
+    const content = await gradeUnits(track, grader, units, questions);
+    const leaks = content.leaks;
+    if (content.broken.size) return { track, harnessError: brokenError(track, content.broken), leaks, hintLeaks: [] };
+    console.log(`      ${units.length} units, ${content.pairs.length} gradings` +
+                (content.unparsable ? `, ${content.unparsable} unit variant(s) skipped as unparsable` : '') +
+                `, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+
+    const t1 = Date.now();
+    const { units: hUnits, hints } = hintUnitsFor(track);
+    const withHints = questionsFor(track).filter(({ q }) => Array.isArray(q.hints)).length;
+    let hintLeaks = [];
+    if (hUnits.length) {
+      const h = await gradeUnits(track, grader, hUnits, questions);
+      hintLeaks = h.leaks;
+      if (h.broken.size) return { track, harnessError: 'hints: ' + brokenError(track, h.broken), leaks, hintLeaks };
+      console.log(`      hints: ${hints} hints on ${withHints} questions, ${hUnits.length} units, ` +
+                  `${h.pairs.length} gradings` +
+                  (h.unparsable ? `, ${h.unparsable} unit variant(s) skipped as unparsable` : '') +
+                  `, ${((Date.now() - t1) / 1000).toFixed(1)}s`);
+    } else {
+      console.log('      hints: none');
     }
-    const res = await gradePairs(grader, pairs);
-    if (debugAt) {
-      pairs.forEach((p, i) => {
-        if (!(p.unit.file + ':' + p.unit.line).endsWith(debugAt)) return;
-        console.log(`      debug ${p.unit.file}:${p.unit.line} (${p.unit.scope}, ${p.unit.variant}` +
-                    (p.label ? ', ' + p.label : '') + `) ${p.q.id}: ` +
-                    (res[i] && res[i].ok ? 'PASS' : String((res[i] && res[i].detail) || '').split('\n')[0].slice(0, 160)));
-      });
-    }
-    const leaks = [];
-    const seen = new Set();
-    pairs.forEach((p, i) => {
-      if (!res[i] || !res[i].ok) return;
-      const key = p.unit.file + ':' + p.unit.line + '>' + p.q.id;
-      if (seen.has(key)) return;
-      seen.add(key);
-      leaks.push(p);
-    });
-    const timeouts = res.filter((r) => r && r.timeout).length;
-    if (timeouts) warn(`${track}: ${timeouts} grading round(s) timed out (treated as not passing).`);
     if (grader.retries && grader.retries()) {
       warn(`${track}: runner failed and was retried for ${grader.retries()} block(s).`);
     }
-    // A result the harness could not produce is not evidence of "no leak".
-    const broken = new Map();
-    pairs.forEach((p, i) => {
-      if (res[i] && !res[i].harness) return;
-      const where = p.unit.file + ':' + p.unit.line;
-      if (!broken.has(where)) broken.set(where, { n: 0, detail: res[i] ? res[i].detail : 'no result' });
-      broken.get(where).n++;
-    });
-    if (broken.size) {
-      for (const [where, b] of broken) {
-        warn(`${track}: harness failed on ${where} (${b.n} grading(s)): ${String(b.detail).split('\n')[0].slice(0, 160)}`);
-      }
-      return { track, harnessError: `${[...broken.values()].reduce((a, b) => a + b.n, 0)} grading(s) ` +
-               `in ${broken.size} block(s) produced no result, even after a retry`, leaks };
-    }
-    console.log(`      ${units.length} units, ${pairs.length} gradings` +
-                (unparsable ? `, ${unparsable} unit variant(s) skipped as unparsable` : '') +
-                `, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
     const literals = await literalPaste(track, grader);
-    return { track, leaks, literals };
+    return { track, leaks, hintLeaks, hintCount: hints, literals };
   } finally {
     if (grader && grader.cleanup) grader.cleanup();
   }
@@ -1029,19 +1139,35 @@ for (const r of results) {
   if (r.harnessError) {
     harness = true;
     console.log(`ERROR ${r.track}: ${r.harnessError}`);
-    if (!r.leaks.length) continue;
+    if (!r.leaks.length && !r.hintLeaks.length) continue;
   }
-  if (!r.leaks.length) { console.log(`PASS  ${r.track}: no content code block passes a graded question`); continue; }
-  console.log(`FAIL  ${r.track}: ${r.leaks.length} leak(s)`);
-  for (const p of r.leaks) {
-    const where = p.unit.region === 'cheatsheet' ? 'cheatsheet' : `${p.unit.region} / ${p.unit.section}`;
-    const how = [p.unit.scope !== 'block' ? p.unit.scope : null,
-                 p.unit.variant !== 'as written' ? p.unit.variant : null, p.label].filter(Boolean).join(', ');
-    console.log(`      ${p.unit.file}:${p.unit.line} -> ${p.q.id}  [${where}]` +
-                (p.tier !== p.unit.tier && p.unit.tier ? `  (question tier: ${p.tier})` : '') +
-                (how ? `  (${how})` : ''));
+  if (!r.leaks.length) {
+    console.log(`PASS  ${r.track}: no content code block passes a graded question`);
+  } else {
+    console.log(`FAIL  ${r.track}: ${r.leaks.length} leak(s)`);
+    for (const p of r.leaks) {
+      const where = p.unit.region === 'cheatsheet' ? 'cheatsheet' : `${p.unit.region} / ${p.unit.section}`;
+      const how = [p.unit.scope !== 'block' ? p.unit.scope : null,
+                   p.unit.variant !== 'as written' ? p.unit.variant : null, p.label].filter(Boolean).join(', ');
+      console.log(`      ${p.unit.file}:${p.unit.line} -> ${p.q.id}  [${where}]` +
+                  (p.tier !== p.unit.tier && p.unit.tier ? `  (question tier: ${p.tier})` : '') +
+                  (how ? `  (${how})` : ''));
+    }
+    leakCount += r.leaks.length;
   }
-  leakCount += r.leaks.length;
+  if (r.harnessError) continue;
+  if (!r.hintLeaks.length) {
+    console.log(`PASS  ${r.track} hints: no hint code passes a graded question (${r.hintCount || 0} hints)`);
+  } else {
+    console.log(`FAIL  ${r.track} hints: ${r.hintLeaks.length} leak(s)`);
+    for (const p of r.hintLeaks) {
+      const how = [p.unit.variant, p.label].filter(Boolean).join(', ');
+      console.log(`      ${p.unit.file}:${p.unit.line} ${p.unit.qid} ${p.unit.scope} -> ${p.q.id}` +
+                  (p.q.id === p.unit.qid ? ' (its own question)' : '') + `  (${how}): ` +
+                  JSON.stringify(p.code.length > 120 ? p.code.slice(0, 117) + '...' : p.code));
+    }
+    leakCount += r.hintLeaks.length;
+  }
 }
 const lit = results.filter((r) => r.literals && r.literals.length);
 if (lit.length) {

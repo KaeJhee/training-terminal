@@ -767,33 +767,133 @@ def warn_deleted_globals_in_js_content(md_text: str, *, file_label: str,
 
 
 def warn_rust_question_tags(template_text: str, *, errors: list[str]) -> None:
-    """v4.0 Stage 2 — verify every tag on a Rust question is in the closed
-    RUST_QUESTION_TAGS set. The Rust questions live between STAGE2 sentinels
-    in src/index.template.html; absence of the block is not an error (Stage 2
-    may be reverted), but any tag outside the closed set is fatal.
+    """v4.0 Stage 2 — verify every grader tag on a Rust question is in the closed
+    RUST_QUESTION_TAGS set. These are `grader_tags` (they pick RustEngine's
+    refined mismatch message); the topic `tags` are checked by
+    warn_question_tags_and_hints against TAG_VOCAB. The Rust questions live
+    between STAGE2 sentinels in src/index.template.html; absence of the block is
+    not an error (Stage 2 may be reverted), but any tag outside the closed set
+    is fatal.
 
-    Tags appear as JSON arrays of double-quoted strings: `"tags":["mutability"]`.
-    We scan inside the marked block and extract every quoted string from every
-    "tags":[...] occurrence.
+    Grader tags appear as JSON arrays of double-quoted strings:
+    `"grader_tags":["mutability"]`. We scan inside the marked block and extract
+    every quoted string from every "grader_tags":[...] occurrence.
     """
     s = template_text.find(RUST_QS_BEGIN)
     e = template_text.find(RUST_QS_END, s + len(RUST_QS_BEGIN) if s >= 0 else 0)
     if s < 0 or e < 0:
         return  # Block not present — Stage 2 not landed; no Rust questions to check.
     block = template_text[s:e]
-    # Find every `"tags":[ ... ]` array body. Tag values are simple identifiers
+    # Find every `"grader_tags":[ ... ]` array body. Tag values are simple identifiers
     # (no nested brackets), so `[^\]]*` is safe inside the array.
-    for m in re.finditer(r'"tags"\s*:\s*\[([^\]]*)\]', block):
+    for m in re.finditer(r'"grader_tags"\s*:\s*\[([^\]]*)\]', block):
         body = m.group(1)
         for tag_m in re.finditer(r'"([^"]+)"', body):
             tag = tag_m.group(1)
             if tag not in RUST_QUESTION_TAGS:
                 line_num = (template_text.count("\n", 0, s + m.start()) + 1)
                 errors.append(
-                    f"src/index.template.html:{line_num}: unknown Rust question tag "
+                    f"src/index.template.html:{line_num}: unknown Rust grader tag "
                     f"'{tag}'. Closed set: {', '.join(sorted(RUST_QUESTION_TAGS))}. "
                     f"Add to RUST_QUESTION_TAGS in build.py first if introducing a new tag."
                 )
+
+
+# Question id prefix -> track, for the topic-tag / hint-ladder lint below.
+QID_TRACK_PREFIX = {"sql_": "sql", "py_": "python", "js_": "javascript", "rs_": "rust"}
+HINT_LADDER_LEN = 3  # nudge, concept, near-miss
+QUESTION_TAGS_RANGE = (1, 3)
+_QID_RE = re.compile(r"""["']?id["']?\s*:\s*["']([a-z0-9_]+)["']""")
+_QTAGS_RE = re.compile(r"""(?<![\w"'])(?:"tags"|'tags'|tags)\s*:\s*(?=\[)""")
+_QHINTS_RE = re.compile(r"""(?<![\w"'])(?:"hints"|'hints'|hints)\s*:\s*(?=\[)""")
+
+
+def warn_question_tags_and_hints(template_text: str, *, errors: list[str]) -> None:
+    """Check each question's topic `tags` against `const TAG_VOCAB` and its
+    `hints` ladder length.
+
+    TAG_VOCAB and both arrays are written as JSON (double-quoted strings), so
+    they are read with json's raw_decode, which copes with `]` inside a hint.
+    A question is the text from its `id:` to the next question's `id:`, the
+    same id regex extract_valid_qids uses; its track comes from the id prefix.
+    Rules: a track listed in TAG_VOCAB needs 1-3 distinct tags per question,
+    all from that track's list; `hints`, when present, is exactly 3 non-empty
+    strings."""
+    dec = json.JSONDecoder()
+    line = lambda i: template_text.count("\n", 0, i) + 1
+    where = lambda i: f"src/index.template.html:{line(i)}"
+
+    m = re.search(r"\bconst\s+TAG_VOCAB\s*=\s*(?=\{)", template_text)
+    vocab: dict = {}
+    if m:
+        try:
+            vocab, _ = dec.raw_decode(template_text, m.end())
+        except ValueError as e:
+            errors.append(f"{where(m.start())}: TAG_VOCAB is not valid JSON ({e})")
+            return
+        if set(vocab) != set(TRACKS):
+            errors.append(f"{where(m.start())}: TAG_VOCAB tracks {sorted(vocab)} "
+                          f"do not match build.py TRACKS {sorted(TRACKS)}")
+        for tr, tags in vocab.items():
+            if (not isinstance(tags, list) or not tags
+                    or not all(isinstance(x, str) and x for x in tags)
+                    or len(set(tags)) != len(tags)):
+                errors.append(f"{where(m.start())}: TAG_VOCAB['{tr}'] must be a "
+                              f"non-empty list of distinct strings")
+
+    q_start = template_text.find("const QUESTIONS")
+    if q_start < 0:
+        return
+    q_end = template_text.find(RUST_QS_END, q_start)
+    q_end = len(template_text) if q_end < 0 else q_end
+    ids = list(_QID_RE.finditer(template_text, q_start, q_end))
+    for k, idm in enumerate(ids):
+        qid = idm.group(1)
+        end = ids[k + 1].start() if k + 1 < len(ids) else q_end
+        track = next((tr for pre, tr in QID_TRACK_PREFIX.items() if qid.startswith(pre)), None)
+
+        def read_array(rx, key):
+            found = list(rx.finditer(template_text, idm.end(), end))
+            if len(found) > 1:
+                errors.append(f"{where(found[1].start())}: {qid} has `{key}` twice")
+            if not found:
+                return None, idm.start()
+            try:
+                val, _ = dec.raw_decode(template_text, found[0].end())
+            except ValueError:
+                errors.append(f"{where(found[0].start())}: {qid} `{key}` must be a JSON "
+                              f"array of double-quoted strings")
+                return None, found[0].start()
+            return val, found[0].start()
+
+        tags, t_at = read_array(_QTAGS_RE, "tags")
+        if tags is None:
+            if track in vocab:
+                errors.append(f"{where(idm.start())}: {qid} has no `tags` "
+                              f"(1-3 from TAG_VOCAB['{track}'])")
+        elif track not in vocab:
+            errors.append(f"{where(t_at)}: {qid} has `tags` but TAG_VOCAB has no "
+                          f"'{track}' list")
+        else:
+            lo, hi = QUESTION_TAGS_RANGE
+            if not isinstance(tags, list) or not lo <= len(tags) <= hi:
+                errors.append(f"{where(t_at)}: {qid} needs {lo}-{hi} tags, "
+                              f"has {len(tags) if isinstance(tags, list) else tags!r}")
+            else:
+                if len(set(tags)) != len(tags):
+                    errors.append(f"{where(t_at)}: {qid} repeats a tag: {tags}")
+                for tag in tags:
+                    if tag not in vocab[track]:
+                        errors.append(f"{where(t_at)}: {qid} tag '{tag}' is not in "
+                                      f"TAG_VOCAB['{track}']")
+
+        hints, h_at = read_array(_QHINTS_RE, "hints")
+        if hints is not None and (
+                not isinstance(hints, list) or len(hints) != HINT_LADDER_LEN
+                or not all(isinstance(h, str) and h.strip() for h in hints)):
+            n = len(hints) if isinstance(hints, list) else type(hints).__name__
+            errors.append(f"{where(h_at)}: {qid} `hints` must be {HINT_LADDER_LEN} "
+                          f"non-empty strings (nudge, concept, near-miss), has {n}")
 
 
 def build_track_bundle(track: str, content_dir: Path, *, valid_qids: set[str],
@@ -1185,6 +1285,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
 
     errors: list[str] = []
     warn_rust_question_tags(template_text, errors=errors)
+    warn_question_tags_and_hints(template_text, errors=errors)
     check_template_tokens(template_text, errors=errors)
     helpers = (repo_root / GRADE_HELPERS_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
     template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), helpers,
