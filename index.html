@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oQKhwHGfvseWL2dhsTKS6jbEmPRmbeQsbmU4QFV+0x4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LxvtFu5ZghGItzfnC/upl8gSzUDys4jOXhGuQsBHK5E=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1808,10 +1808,62 @@
   const GATE_SIZE     = 10;
   const TIER_ORDER    = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
   // Every track, in the order the state, left rail, ticker and mission map use.
-  // build.py --check compares this list with its own TRACKS.
-  const TRACKS        = ['python', 'sql', 'javascript', 'rust'];
-  // The same tracks with SQL first: promotion records and the command palette.
-  const TRACKS_SQL_FIRST = ['sql', ...TRACKS.filter((t) => t !== 'sql')];
+  // build.py --check compares this list with its own TRACKS. Append only:
+  // the GT1 share code's bit positions and active-track byte follow this order.
+  const TRACKS        = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'];
+  // Display order (start rows, rail, ticker, palette, promotion records).
+  const TRACKS_DISPLAY = ['sql', 'python', 'javascript', 'rust', 'cpp', 'cuda'];
+  // v4.2 name for the display order; kept as an alias.
+  const TRACKS_SQL_FIRST = TRACKS_DISPLAY;
+  // label: full display name; short: narrow plates and start rows; engine: the
+  // grader; scratch: the ungraded `scratch` runner exists (false for the
+  // pattern-graded tracks); kind: 'specialization' tracks carry `requires`,
+  // the track and tier that must be cleared first (trackUnlocked).
+  const TRACK_META = {
+    python:     { label: 'Python',     short: 'PY',  engine: 'python',     scratch: true,  kind: 'peer' },
+    sql:        { label: 'SQL',        short: 'SQL', engine: 'sql',        scratch: true,  kind: 'peer' },
+    javascript: { label: 'JavaScript', short: 'JS',  engine: 'javascript', scratch: true,  kind: 'peer' },
+    rust:       { label: 'Rust',       short: 'RS',  engine: 'rust',       scratch: false, kind: 'peer' },
+    cpp:        { label: 'C++',        short: 'C++', engine: 'cpp',        scratch: false, kind: 'peer' },
+    cuda:       { label: 'CUDA',       short: 'CU',  engine: 'cuda',       scratch: false, kind: 'specialization',
+                  requires: { track: 'cpp', tier: 'intermediate' } },
+  };
+  // Typed track names that resolve to a track id (`start c++`, `start cu`).
+  const TRACK_ALIASES = { 'c++': 'cpp', 'cu': 'cuda', 'js': 'javascript', 'py': 'python', 'rs': 'rust' };
+  /** Track id for a typed name or alias (case-insensitive), or null. */
+  function resolveTrack(s) {
+    const k = String(s == null ? '' : s).trim().toLowerCase();
+    if (TRACKS.includes(k)) return k;
+    return Object.prototype.hasOwnProperty.call(TRACK_ALIASES, k) ? TRACK_ALIASES[k] : null;
+  }
+  function trackLabel(t) { const m = TRACK_META[t]; return m ? m.label : String(t || '').toUpperCase(); }
+  function trackShort(t) { const m = TRACK_META[t]; return m ? m.short : String(t || '').toUpperCase(); }
+  /* D15: a specialization is open when its required tier is cleared (the
+     required track's current tier is past it; getCurrentTier is cumulative)
+     or when any of its own items is already complete (sticky, so imported
+     progress and reviews stay reachable). Nothing is stored. `state` is the
+     GameState. */
+  function trackUnlocked(state, t) {
+    const m = TRACK_META[t];
+    if (!m) return false;
+    if (!m.requires) return true;
+    const req = m.requires;
+    if (TIER_ORDER.indexOf(state.getCurrentTier(req.track)) > TIER_ORDER.indexOf(req.tier)) return true;
+    return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).some((q) => state.isComplete(t, q.id)));
+  }
+  /** Why `t` is locked, e.g. "CUDA unlocks after C++ Intermediate (you are on
+      C++ Amateur, 4/10)"; '' when it is open. */
+  function trackLockText(state, t) {
+    const m = TRACK_META[t];
+    if (!m || !m.requires || trackUnlocked(state, t)) return '';
+    const req = m.requires;
+    const cur = state.getCurrentTier(req.track);
+    const n = state.countCompleteInTier(req.track, cur);
+    const head = `${trackLabel(t)} unlocks after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]}`;
+    return cur === req.tier
+      ? `${head} (${trackLabel(req.track)} ${TIER_LABELS[cur]} ${n}/${GATE_SIZE})`
+      : `${head} (you are on ${trackLabel(req.track)} ${TIER_LABELS[cur]}, ${n}/${GATE_SIZE})`;
+  }
   const TIER_LABELS   = {
     introductory: 'Introductory',
     amateur:      'Amateur',
@@ -1852,7 +1904,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"bundle":"51036ebac1a4","pyworker":"c7f41fd49eee","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"bundle":"53cee427ce12","pyworker":"c7f41fd49eee","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -1955,7 +2007,9 @@
     "python": ["variables", "strings", "collections", "control-flow", "functions", "builtins", "comprehensions", "functional", "classes", "stdlib", "generators-iterators", "recursion-memoization"],
     "sql": ["select-basics", "filtering", "pattern-matching", "null-handling", "sorting-limiting", "aggregation", "grouping", "conditional-logic", "joins", "subqueries", "window-functions", "ctes", "set-operations"],
     "javascript": ["variables", "strings", "arrays", "objects", "array-methods", "destructuring", "functions", "closures", "async", "classes", "iteration", "vector-math"],
-    "rust": ["bindings", "collections", "strings-printing", "control-flow", "functions", "option-result", "borrowing", "iterators", "closures", "traits", "generics", "async", "smart-pointers", "unsafe-ffi"]
+    "rust": ["bindings", "collections", "strings-printing", "control-flow", "functions", "option-result", "borrowing", "iterators", "closures", "traits", "generics", "async", "smart-pointers", "unsafe-ffi"],
+    "cpp":  ["variables-types", "io", "control-flow", "functions", "containers", "strings", "references", "algorithms", "lambdas", "classes", "operators", "raii", "templates", "smart-pointers", "move-semantics", "compile-time", "memory-layout", "performance"],
+    "cuda": ["kernels", "thread-indexing", "launch-config", "memory-management", "error-handling", "memory-spaces", "synchronization", "tiling", "coalescing", "warps", "streams-events", "atomics-reductions", "tensor-cores", "performance"]
   };
 
   const QUESTIONS = {
@@ -5515,6 +5569,27 @@
       ],
     },
     /* STAGE2_RUST_QUESTIONS_END */
+    /* C++ and CUDA blocks are pure JSON (quoted keys, no identifiers):
+       build.py's shape lint json.loads each one. */
+    /* CPP_QUESTIONS_BEGIN */
+    "cpp": {
+      "introductory": [],
+      "amateur": [],
+      "intermediate": [],
+      "experienced": [],
+      "master": []
+    },
+    /* CPP_QUESTIONS_END */
+    /* CUDA_QUESTIONS_BEGIN */
+    "cuda": {
+      "introductory": [],
+      "amateur": [],
+      "intermediate": [],
+      "experienced": [],
+      "master": []
+    },
+    /* CUDA_QUESTIONS_END */
+    /* QUESTIONS_END */
   };
 
   /* ============================================================

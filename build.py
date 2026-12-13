@@ -6,23 +6,27 @@ Reads markdown content files from src/content/<track>/ and concatenates them
 into index.html via src/index.template.html.
 
 Usage:
-    python build.py            # build (write index.html, print summary)
-    python build.py --check    # lint only (no write); exit 1 on warnings
+    python build.py                 # build (write index.html, print summary)
+    python build.py --check         # lint only (no write); exit 1 on warnings
+    python build.py --selftest-tags # run the tag-parser probe cases (D28)
 
-Content file format (whole-language reference in src/content/cheatsheet-format.md):
+Content file format:
 
     # Header line                       <- bold amber section header
 
       Two-space-indent line of prose.   <- regular paragraph
-      Inline color tags: [amber]SELECT[/], [dim]aside[/], [bold]emphasis[/].
-      Question references: [qid:sql_intro_03] become clickable links in panel.
+      Inline color tags: <<amber>>SELECT<</amber>>, <<dim>>aside<</dim>>.
+      Question references: <<qid:sql_intro_03>> become clickable links in panel.
 
           Four-space-indent line of code.   <- code block (auto-grouped)
-          [amber]SELECT[/] name [amber]FROM[/] customers;
+          <<amber>>SELECT<</amber>> name <<amber>>FROM<</amber>> customers;
 
-      Tags can [dim]span across
+      Tags can <<dim>>span across
       multiple lines (v3.8b)
-      with paragraph breaks in between.[/]
+      with paragraph breaks in between.<</dim>>
+
+Legacy `[tag]...[/]` syntax is not rendered (v4.3, D28): in prose it is a
+build error, in code lines any `[word]` is literal text.
 
 For tier-<rank>.md files: a horizontal rule (---) divides the concepts section
 from the examples section. Examples are subdivided by top-level `# EXAMPLE N`
@@ -78,7 +82,10 @@ VALID_TAGS = set(ANSI_OPEN.keys())
 TIER_NUMS = {"introductory": 1, "amateur": 2, "intermediate": 3, "experienced": 4, "master": 5}
 # Content tracks, in content-bundle.js key order. `--check` fails if the
 # template's `const TRACKS = [...]` names a different set.
-TRACKS = ("sql", "python", "javascript", "rust")
+TRACKS = ("sql", "python", "javascript", "rust", "cpp", "cuda")
+# Label used in the per-track word-count lines build() prints.
+TRACK_WORDS_LABEL = {"sql": "sql", "python": "py", "javascript": "js", "rust": "rust",
+                     "cpp": "cpp", "cuda": "cuda"}
 TEMPLATE_TRACKS_RE = re.compile(r"\bconst\s+TRACKS\s*=\s*\[([^\]]*)\]")
 
 # v3.9 — JS sandbox deletions. Used for the globalThis-deletion lint that
@@ -148,6 +155,18 @@ RUST_QUESTION_TAGS = frozenset({
 # Marker sentinels around the Stage 2 Rust questions block in the template.
 RUST_QS_BEGIN = "STAGE2_RUST_QUESTIONS_BEGIN"
 RUST_QS_END = "STAGE2_RUST_QUESTIONS_END"
+# v4.3: the C++ and CUDA question blocks. Each is pure JSON (quoted keys, no
+# identifiers) of the form `"cpp": { "introductory": [...], ... }`, so the
+# shape lint can json.loads it. No grader-tag sets for these tracks (D10).
+PATTERN_QS_MARKERS = {
+    "cpp": ("/* CPP_QUESTIONS_BEGIN */", "/* CPP_QUESTIONS_END */"),
+    "cuda": ("/* CUDA_QUESTIONS_BEGIN */", "/* CUDA_QUESTIONS_END */"),
+}
+# Immediately before the closing `};` of QUESTIONS. Search for the whole
+# comment: `QUESTIONS_END` alone is a substring of every per-track END marker.
+QUESTIONS_END = "/* QUESTIONS_END */"
+QUESTIONS_END_FALLBACK_RE = re.compile(r"[A-Z0-9]+_QUESTIONS_END")
+PATTERN_CTX_KINDS = ("fn", "item", "member")
 
 # --------------------------------------------------------------------------------------
 # Tag syntax (v3.10).
@@ -160,9 +179,11 @@ RUST_QS_END = "STAGE2_RUST_QUESTIONS_END"
 # The `<<...>>` form has no such overlap with any of the planned tracks and
 # uses an explicit named closer for unambiguous matching.
 #
-# During the v3.10 sprint the parser accepts BOTH syntaxes (MIXED mode), and
-# a per-file lint warns whenever legacy `[tag]` syntax appears so authors can
-# migrate file-by-file. The `--migrate-tags` tool walks every content file
+# During the v3.10 sprint the parser accepted BOTH syntaxes (MIXED mode), and
+# a per-file lint warned whenever legacy `[tag]` syntax appeared so authors
+# could migrate file-by-file. v4.3 (D28) removed the legacy render branch: the
+# renderer treats `[` as literal text, and the lint (prose lines only) keeps
+# legacy tags a build error. The `--migrate-tags` tool walks every content file
 # and rewrites it from legacy syntax to new syntax in place, using the
 # parser's tag stack so that legacy `[/]` close tokens get rewritten to the
 # correct named `<</tag>>` closer. After all content files are migrated, set
@@ -181,20 +202,24 @@ RUST_QS_END = "STAGE2_RUST_QUESTIONS_END"
 # build failure if they slip back into [tag] syntax.
 TAG_LEGACY_MODE = "error"
 
-# Token regexes for inline parsing — both syntaxes.
-# Legacy open-tag requires 3+ lowercase chars (carries forward the v3.8a rule
-# that prevented `obj[i]` from being misread as a tag); kept for back-compat
-# during the migration window.
+# Legacy token regexes. Used only by `--migrate-tags` and by the prose-only
+# legacy lint (warn_legacy_tag_usage); the renderer no longer reads them.
+# The open tag requires 3+ lowercase chars (the v3.8a rule that kept `obj[i]`
+# from being misread as a tag).
 RE_OPEN_TAG_LEGACY = re.compile(r"\[([a-z]{3,})\]")
 RE_CLOSE_TAG_LEGACY = re.compile(r"\[/\]")
 RE_QID_LEGACY = re.compile(r"\[qid:([a-z0-9_]+)\]")
 
 # v3.10 syntax. Open: `<<TAG>>`. Close: `<</TAG>>` with the matching name —
-# unambiguous closer that doesn't depend on stack inspection. The 1+ chars
-# rule for the tag name is fine because the leading `<<` is itself distinctive
-# (no JS/Rust/Python identifier syntax produces a `<<` digram).
-RE_OPEN_TAG_V310 = re.compile(r"<<([a-z]+)>>")
-RE_CLOSE_TAG_V310 = re.compile(r"<</([a-z]+)>>")
+# unambiguous closer that doesn't depend on stack inspection.
+#
+# `<<` is not unique to the markup: C++ and Rust shift with `a<<b>>c`, and a
+# CUDA launch is `k<<<n>>>(x)`. v4.3 (D28): a tag token may not touch another
+# angle bracket on either side (the lookarounds), so `<<<` / `>>>` runs are
+# never markup, and inside a code line an unknown name (`<<b>>`) is literal
+# text. In prose an unknown name is still a build error, to catch typos.
+RE_OPEN_TAG_V310 = re.compile(r"(?<!<)<<([a-z]+)>>(?!>)")
+RE_CLOSE_TAG_V310 = re.compile(r"(?<!<)<</([a-z]+)>>(?!>)")
 RE_QID_V310 = re.compile(r"<<qid:([a-z0-9_]+)>>")
 
 
@@ -259,15 +284,15 @@ def _esc_html(s: str) -> str:
 
 
 def render_inline(line: str, stack: TagStack, *, errors: list[str], file_label: str,
-                  line_num: int) -> LineRender:
+                  line_num: int, code: bool = False) -> LineRender:
     """Render a single source line's inline tags. Mutates stack across calls so
     multi-line tags work. Returns ANSI and HTML for this line.
 
-    Recognises BOTH the v3.10 `<<tag>>...<</tag>>` syntax and the legacy
-    `[tag]...[/]` syntax during the migration window. Legacy usage is
-    surfaced through warn_legacy_tag_usage() which scans the raw markdown
-    for legacy tokens and emits warnings/errors per TAG_LEGACY_MODE — the
-    parser here just renders both forms identically and records nothing.
+    Only the v3.10 `<<tag>>...<</tag>>` / `<<qid:...>>` syntax is markup.
+    Legacy `[tag]...[/]` is not rendered (v4.3, D28): `[` is always literal
+    here, and warn_legacy_tag_usage() makes a legacy tag in prose a build
+    error. `code` is True for a 4-space code line: there an unknown tag name
+    (`a<<b>>c`) is literal text; in prose it is an error.
 
     Note: ANSI here is the line's *interior* — caller wraps with line-edge close+reopen.
     """
@@ -276,127 +301,78 @@ def render_inline(line: str, stack: TagStack, *, errors: list[str], file_label: 
     i = 0
     n = len(line)
 
-    def _next_token_pos(start: int) -> int:
-        """Return index of the next character that could start a token: either
-        '[' or '<'. Returns n if no more tokens."""
-        nb = line.find("[", start)
-        nl = line.find("<", start)
-        if nb == -1: nb = n
-        if nl == -1: nl = n
-        return min(nb, nl)
+    def literal(text: str) -> None:
+        ansi_parts.append(text)
+        html_parts.append(_esc_html(text))
 
     while i < n:
-        if line[i] not in ("[", "<"):
-            # Plain text run until next potential token start.
-            j = _next_token_pos(i + 1)
-            chunk = line[i:j]
-            ansi_parts.append(chunk)
-            html_parts.append(_esc_html(chunk))
+        if line[i] != "<":
+            # Plain text run until the next '<'.
+            j = line.find("<", i + 1)
+            if j == -1:
+                j = n
+            literal(line[i:j])
             i = j
             continue
 
-        # Try v3.10 syntax first: `<</tag>>`, `<<qid:...>>`, `<<tag>>`.
-        if line[i] == "<":
-            m_close_v = RE_CLOSE_TAG_V310.match(line, i)
-            if m_close_v:
-                tag = m_close_v.group(1)
-                popped = stack.pop()
-                if popped is None:
-                    errors.append(
-                        f"{file_label}:{line_num}: stray <</{tag}>> with no matching <<{tag}>>"
-                    )
-                elif popped != tag:
-                    errors.append(
-                        f"{file_label}:{line_num}: <</{tag}>> closes {popped!r} on stack — "
-                        f"named-closer mismatch (did you mean <</{popped}>>?)"
-                    )
-                    ansi_parts.append(ANSI_CLOSE[popped])
-                    html_parts.append("</span>")
-                else:
-                    ansi_parts.append(ANSI_CLOSE[popped])
-                    html_parts.append("</span>")
-                i = m_close_v.end()
-                continue
-
-            m_qid_v = RE_QID_V310.match(line, i)
-            if m_qid_v:
-                qid = m_qid_v.group(1)
-                ansi_parts.append("\x1b[34m\x1b[4m" + qid + "\x1b[24m\x1b[39m")
-                html_parts.append(
-                    f'<a class="cs-qid" data-qid="{_esc_html(qid)}">{_esc_html(qid)}</a>'
-                )
-                i = m_qid_v.end()
-                continue
-
-            m_open_v = RE_OPEN_TAG_V310.match(line, i)
-            if m_open_v:
-                tag = m_open_v.group(1)
-                if tag not in VALID_TAGS:
-                    errors.append(
-                        f"{file_label}:{line_num}: unknown tag <<{tag}>> "
-                        f"(valid: {', '.join(sorted(VALID_TAGS))})"
-                    )
-                    ansi_parts.append(m_open_v.group(0))
-                    html_parts.append(_esc_html(m_open_v.group(0)))
-                    i = m_open_v.end()
-                    continue
-                stack.push(tag)
-                ansi_parts.append(ANSI_OPEN[tag])
-                html_parts.append(f'<span class="{HTML_CLASS[tag]}">')
-                i = m_open_v.end()
-                continue
-
-            # A '<' that isn't part of any v3.10 token — pass through.
-            ansi_parts.append("<")
-            html_parts.append(_esc_html("<"))
-            i += 1
-            continue
-
-        # line[i] == "[" — try legacy syntax: [/], [qid:...], [tag].
-        m_close = RE_CLOSE_TAG_LEGACY.match(line, i)
-        if m_close:
+        # `<</tag>>`, `<<qid:...>>`, `<<tag>>`.
+        m_close_v = RE_CLOSE_TAG_V310.match(line, i)
+        if m_close_v and (m_close_v.group(1) in VALID_TAGS or not code):
+            tag = m_close_v.group(1)
             popped = stack.pop()
             if popped is None:
                 errors.append(
-                    f"{file_label}:{line_num}: stray [/] with no matching [tag]"
+                    f"{file_label}:{line_num}: stray <</{tag}>> with no matching <<{tag}>>"
                 )
+            elif popped != tag:
+                errors.append(
+                    f"{file_label}:{line_num}: <</{tag}>> closes {popped!r} on stack — "
+                    f"named-closer mismatch (did you mean <</{popped}>>?)"
+                )
+                ansi_parts.append(ANSI_CLOSE[popped])
+                html_parts.append("</span>")
             else:
                 ansi_parts.append(ANSI_CLOSE[popped])
                 html_parts.append("</span>")
-            i = m_close.end()
+            i = m_close_v.end()
             continue
 
-        m_qid = RE_QID_LEGACY.match(line, i)
-        if m_qid:
-            qid = m_qid.group(1)
+        m_qid_v = RE_QID_V310.match(line, i)
+        if m_qid_v:
+            qid = m_qid_v.group(1)
             ansi_parts.append("\x1b[34m\x1b[4m" + qid + "\x1b[24m\x1b[39m")
             html_parts.append(
                 f'<a class="cs-qid" data-qid="{_esc_html(qid)}">{_esc_html(qid)}</a>'
             )
-            i = m_qid.end()
+            i = m_qid_v.end()
             continue
 
-        m_open = RE_OPEN_TAG_LEGACY.match(line, i)
-        if m_open:
-            tag = m_open.group(1)
+        m_open_v = RE_OPEN_TAG_V310.match(line, i)
+        if m_open_v:
+            tag = m_open_v.group(1)
             if tag not in VALID_TAGS:
-                errors.append(
-                    f"{file_label}:{line_num}: unknown tag [{tag}] "
-                    f"(valid: {', '.join(sorted(VALID_TAGS))})"
-                )
-                ansi_parts.append(m_open.group(0))
-                html_parts.append(_esc_html(m_open.group(0)))
-                i = m_open.end()
+                if not code:
+                    errors.append(
+                        f"{file_label}:{line_num}: unknown tag <<{tag}>> "
+                        f"(valid: {', '.join(sorted(VALID_TAGS))})"
+                    )
+                literal(m_open_v.group(0))
+                i = m_open_v.end()
                 continue
             stack.push(tag)
             ansi_parts.append(ANSI_OPEN[tag])
             html_parts.append(f'<span class="{HTML_CLASS[tag]}">')
-            i = m_open.end()
+            i = m_open_v.end()
             continue
 
-        # A '[' that isn't part of any pattern — pass through.
-        ansi_parts.append("[")
-        html_parts.append("[")
+        if m_close_v:
+            # Unknown closer name in a code line (`a<</b>>c`): literal text.
+            literal(m_close_v.group(0))
+            i = m_close_v.end()
+            continue
+
+        # A '<' that isn't part of any token — pass through.
+        literal("<")
         i += 1
 
     return LineRender(ansi="".join(ansi_parts), html="".join(html_parts))
@@ -553,7 +529,7 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
             line_start_open = stack.open_codes_ansi()
             line_render = render_inline(
                 payload, stack, errors=errors,
-                file_label=file_label, line_num=idx,
+                file_label=file_label, line_num=idx, code=True,
             )
             line_end_close = stack.close_codes_ansi()
             ansi_chunks.append(
@@ -697,10 +673,19 @@ def warn_legacy_tag_usage(md_text: str, *, file_label: str,
     Detection is conservative: we look for `[tag]` with a known color/bold
     tag name only — anything else (e.g. `[a-z]{1,2}` or non-color names) is
     treated as literal text and ignored, matching how the parser handles
-    them. `[/]` is detected directly. `[qid:...]` is detected directly.
+    them. `[qid:...]` is detected directly.
+
+    v4.3 (D28): only prose and header lines are scanned. In a 4-space code
+    line every `[word]` is literal text (`sdata[tid]`, `x[red] = 0;`,
+    `[[nodiscard]]`), since the renderer no longer reads legacy tags.
     """
     if TAG_LEGACY_MODE == "off":
         return
+
+    # Blank the code lines, keeping line numbers.
+    md_text = "\n".join(
+        "" if _classify(line)[0] == "code" else line
+        for line in md_text.replace("\r\n", "\n").split("\n"))
 
     findings: list[str] = []
 
@@ -773,6 +758,39 @@ def warn_deleted_globals_in_js_content(md_text: str, *, file_label: str,
                 break  # one finding per API per line
 
 
+RE_LAUNCH = re.compile(r"<<<([^<>]*)>>>")
+RE_TAG_SHAPED = re.compile(r"(?<!<)<</?[a-z]+>>(?!>)")
+
+
+def _strip_valid_tags(code: str) -> str:
+    """A code line without its colour markup and qid links."""
+    code = RE_QID_V310.sub(r"\1", code)
+    keep = lambda m: "" if m.group(1) in VALID_TAGS else m.group(0)
+    return RE_CLOSE_TAG_V310.sub(keep, RE_OPEN_TAG_V310.sub(keep, code))
+
+
+def warn_cpp_launch_and_shift(md_text: str, *, file_label: str,
+                              errors: list[str]) -> None:
+    """v4.3 — C++/CUDA content code lines (spec 3.2, 7):
+    - a `<<<...>>>` launch with no comma (`k<<<n>>>(x)`): write
+      `<<<blocks, threads>>>`;
+    - an unspaced shift that reads as a tag (`a<<b>>c`): it renders as
+      literal text only while `b` is not a colour name; write `a << b >> c`.
+    """
+    for idx, line in enumerate(md_text.replace("\r\n", "\n").split("\n"), start=1):
+        kind, payload = _classify(line)
+        if kind != "code":
+            continue
+        code = _strip_valid_tags(payload)
+        for m in RE_LAUNCH.finditer(code):
+            if "," not in m.group(1):
+                errors.append(f"{file_label}:{idx}: launch `{m.group(0)}` has no comma; "
+                              f"write `<<<blocks, threads>>>`")
+        for m in RE_TAG_SHAPED.finditer(code):
+            errors.append(f"{file_label}:{idx}: `{m.group(0)}` in code reads like a tag; "
+                          f"put spaces around shift operators (`a << b >> c`)")
+
+
 def warn_rust_question_tags(template_text: str, *, errors: list[str]) -> None:
     """v4.0 Stage 2 — verify every grader tag on a Rust question is in the closed
     RUST_QUESTION_TAGS set. These are `grader_tags` (they pick RustEngine's
@@ -807,12 +825,118 @@ def warn_rust_question_tags(template_text: str, *, errors: list[str]) -> None:
 
 
 # Question id prefix -> track, for the topic-tag / hint-ladder lint below.
-QID_TRACK_PREFIX = {"sql_": "sql", "py_": "python", "js_": "javascript", "rs_": "rust"}
+QID_TRACK_PREFIX = {"sql_": "sql", "py_": "python", "js_": "javascript", "rs_": "rust",
+                    "cpp_": "cpp", "cuda_": "cuda"}
 HINT_LADDER_LEN = 3  # nudge, concept, near-miss
 QUESTION_TAGS_RANGE = (1, 3)
-_QID_RE = re.compile(r"""["']?id["']?\s*:\s*["']([a-z0-9_]+)["']""")
+_QID_RE = re.compile(r"""(?<![\w$])["']?id["']?\s*:\s*["']([a-z0-9_]+)["']""")
 _QTAGS_RE = re.compile(r"""(?<![\w"'])(?:"tags"|'tags'|tags)\s*:\s*(?=\[)""")
 _QHINTS_RE = re.compile(r"""(?<![\w"'])(?:"hints"|'hints'|hints)\s*:\s*(?=\[)""")
+
+
+def questions_end(template_text: str, q_start: int) -> int:
+    """Index of the end of the QUESTIONS literal: the `/* QUESTIONS_END */`
+    marker, else the last `*_QUESTIONS_END` marker, else end of text."""
+    at = template_text.find(QUESTIONS_END, q_start)
+    if at >= 0:
+        return at
+    last = None
+    for last in QUESTIONS_END_FALLBACK_RE.finditer(template_text, q_start):
+        pass
+    return last.start() if last else len(template_text)
+
+
+def extract_pattern_block(template_text: str, track: str) -> tuple[int, str] | None:
+    """(offset, text) of the cpp/cuda question block between its markers,
+    or None when a marker is missing."""
+    begin, end = PATTERN_QS_MARKERS[track]
+    s = template_text.find(begin)
+    e = template_text.find(end, s + len(begin)) if s >= 0 else -1
+    if s < 0 or e < 0:
+        return None
+    return s + len(begin), template_text[s + len(begin):e]
+
+
+def warn_pattern_question_shape(template_text: str, *, errors: list[str]) -> None:
+    """v4.3 — shape lint for the cpp and cuda question blocks (spec 2.2/3.2).
+
+    Each block must be pure JSON (`"cpp": {"introductory": [...], ...}`, one
+    trailing comma allowed after the closing brace): no identifiers. Every
+    question needs `ctx` with a valid `kind`, `assertion.type == "pattern"`,
+    a string `structure`, `structure_alts` as a list of strings, and
+    `decl_types` as an object (it may be empty). No `grader_tags` (D10)."""
+    line = lambda i: template_text.count("\n", 0, i) + 1
+    for track in PATTERN_QS_MARKERS:
+        if track not in TRACKS:
+            continue
+        found = extract_pattern_block(template_text, track)
+        if found is None:
+            errors.append(f"src/index.template.html: {track} question markers "
+                          f"{' / '.join(PATTERN_QS_MARKERS[track])} not found")
+            continue
+        at, block = found
+        where = f"src/index.template.html:{line(at)}"
+        body = block.strip()
+        if body.endswith(","):
+            body = body[:-1]
+        try:
+            data = json.loads("{" + body + "}")
+        except ValueError as e:
+            errors.append(f"{where}: the {track} question block is not pure JSON "
+                          f"(quoted keys, no identifiers, no trailing commas): {e}")
+            continue
+        if list(data) != [track]:
+            errors.append(f"{where}: the {track} block must hold one key, \"{track}\", "
+                          f"has {list(data)}")
+            continue
+        tiers = data[track]
+        if not isinstance(tiers, dict) or list(tiers) != list(TIER_NUMS):
+            errors.append(f"{where}: {track} must map each of {list(TIER_NUMS)} "
+                          f"(in order) to a list of questions")
+            continue
+        for tier, qs in tiers.items():
+            if not isinstance(qs, list):
+                errors.append(f"{where}: {track}.{tier} must be a list")
+                continue
+            for k, q in enumerate(qs):
+                qid = q.get("id") if isinstance(q, dict) else None
+                label = f"{where}: {track}.{tier}[{k}] ({qid or 'no id'})"
+                if not isinstance(q, dict):
+                    errors.append(f"{label}: a question must be an object")
+                    continue
+                if not isinstance(qid, str) or not qid.startswith(track + "_"):
+                    errors.append(f"{label}: `id` must be a string starting with `{track}_`")
+                if "grader_tags" in q:
+                    errors.append(f"{label}: `grader_tags` is Rust-only (D10)")
+                ctx = q.get("ctx")
+                if not isinstance(ctx, dict) or ctx.get("kind") not in PATTERN_CTX_KINDS:
+                    errors.append(f"{label}: `ctx` must be an object with `kind` one of "
+                                  f"{', '.join(PATTERN_CTX_KINDS)}")
+                elif not all(isinstance(v, str) for kk, v in ctx.items() if kk != "kind"):
+                    errors.append(f"{label}: `ctx` fields (sig, pre, head, tail, prelude) "
+                                  f"must be strings")
+                a = q.get("assertion")
+                if not isinstance(a, dict):
+                    errors.append(f"{label}: `assertion` must be an object")
+                    continue
+                if a.get("type") != "pattern":
+                    errors.append(f"{label}: `assertion.type` must be \"pattern\"")
+                if not isinstance(a.get("structure"), str) or not a["structure"].strip():
+                    errors.append(f"{label}: `assertion.structure` must be a non-empty string")
+                alts = a.get("structure_alts", [])
+                if not isinstance(alts, list) or not all(isinstance(x, str) and x.strip() for x in alts):
+                    errors.append(f"{label}: `assertion.structure_alts` must be a list of "
+                                  f"non-empty strings")
+                dt = a.get("decl_types")
+                if not isinstance(dt, dict):
+                    errors.append(f"{label}: `assertion.decl_types` must be an object "
+                                  f"(empty when the key declares nothing)")
+                else:
+                    for name, v in dt.items():
+                        if (not isinstance(v, dict) or not isinstance(v.get("type"), str)
+                                or not isinstance(v.get("deduce", ""), str)):
+                            errors.append(f"{label}: decl_types[{name!r}] must be "
+                                          f"{{\"type\": str, \"deduce\"?: str}}")
 
 
 def warn_question_tags_and_hints(template_text: str, *, errors: list[str]) -> None:
@@ -851,8 +975,7 @@ def warn_question_tags_and_hints(template_text: str, *, errors: list[str]) -> No
     q_start = template_text.find("const QUESTIONS")
     if q_start < 0:
         return
-    q_end = template_text.find(RUST_QS_END, q_start)
-    q_end = len(template_text) if q_end < 0 else q_end
+    q_end = questions_end(template_text, q_start)
     ids = list(_QID_RE.finditer(template_text, q_start, q_end))
     for k, idm in enumerate(ids):
         qid = idm.group(1)
@@ -919,6 +1042,8 @@ def build_track_bundle(track: str, content_dir: Path, *, valid_qids: set[str],
     warn_unknown_qids(cs_text, file_label=str(cs_path),
                       valid_qids=valid_qids, errors=errors)
     warn_legacy_tag_usage(cs_text, file_label=str(cs_path), errors=errors)
+    if track in ("cpp", "cuda"):
+        warn_cpp_launch_and_shift(cs_text, file_label=str(cs_path), errors=errors)
     if track == "javascript":
         warn_deleted_globals_in_js_content(cs_text, file_label=str(cs_path),
                                            errors=errors)
@@ -938,6 +1063,8 @@ def build_track_bundle(track: str, content_dir: Path, *, valid_qids: set[str],
         warn_unknown_qids(tier_text, file_label=str(tier_path),
                           valid_qids=valid_qids, errors=errors)
         warn_legacy_tag_usage(tier_text, file_label=str(tier_path), errors=errors)
+        if track in ("cpp", "cuda"):
+            warn_cpp_launch_and_shift(tier_text, file_label=str(tier_path), errors=errors)
         if track == "javascript":
             warn_deleted_globals_in_js_content(tier_text, file_label=str(tier_path),
                                                errors=errors)
@@ -968,12 +1095,13 @@ def build_track_bundle(track: str, content_dir: Path, *, valid_qids: set[str],
 def extract_valid_qids(template_text: str) -> set[str]:
     """Pull the set of valid question ids out of the template's QUESTIONS const.
 
-    Matches both the legacy bare-key single-quote form used by SQL/Python/JS
-    (`id:'sql_intro_01'`) AND the Rust questions' quoted-key double-quote form
-    (`"id":"rs_intro_01"`). The optional quotes around the `id` key plus either
-    quote style on the value cover both; without this the 50 Rust qids would be
-    invisible to `warn_unknown_qids`, so any `<<qid:rs_...>>` reference in Rust
-    content would be flagged as unknown."""
+    Matches both the bare-key single-quote form used by SQL/Python/JS
+    (`id:'sql_intro_01'`) AND the quoted-key double-quote form of the Rust,
+    C++ and CUDA blocks (`"id":"rs_intro_01"`, `"id":"cpp_intro_01"`). The
+    optional quotes around the `id` key plus either quote style on the value
+    cover both; without this the pattern-track qids would be invisible to
+    `warn_unknown_qids`, so a `<<qid:rs_...>>` reference in content would be
+    flagged as unknown."""
     return set(re.findall(r"""["']?id["']?\s*:\s*["']([a-z0-9_]+)["']""", template_text))
 
 
@@ -1323,6 +1451,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     errors: list[str] = []
     warn_rust_question_tags(template_text, errors=errors)
     warn_question_tags_and_hints(template_text, errors=errors)
+    warn_pattern_question_shape(template_text, errors=errors)
     check_template_tokens(template_text, errors=errors)
     helpers = (repo_root / GRADE_HELPERS_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
     template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), helpers,
@@ -1382,34 +1511,110 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     out_path.write_text(output, encoding="utf-8", newline="\n")
 
     md5 = hashlib.md5(output.encode("utf-8")).hexdigest()
-    sql_words = sum(len(re.sub(r"\x1b\[[0-9;]*m", "", v).split())
-                    for v in [bundle["sql"]["cheatsheet"]["ansi"],
-                              *bundle["sql"]["tiers"].values(),
-                              *(s for arr in bundle["sql"]["examples"].values() for s in arr)])
-    py_words = sum(len(re.sub(r"\x1b\[[0-9;]*m", "", v).split())
-                   for v in [bundle["python"]["cheatsheet"]["ansi"],
-                             *bundle["python"]["tiers"].values(),
-                             *(s for arr in bundle["python"]["examples"].values() for s in arr)])
-    js_words = sum(len(re.sub(r"\x1b\[[0-9;]*m", "", v).split())
-                   for v in [bundle["javascript"]["cheatsheet"]["ansi"],
-                             *bundle["javascript"]["tiers"].values(),
-                             *(s for arr in bundle["javascript"]["examples"].values() for s in arr)])
-    rust_words = sum(len(re.sub(r"\x1b\[[0-9;]*m", "", v).split())
-                     for v in [bundle["rust"]["cheatsheet"]["ansi"],
-                               *bundle["rust"]["tiers"].values(),
-                               *(s for arr in bundle["rust"]["examples"].values() for s in arr)])
+    words = {
+        track: sum(len(re.sub(r"\x1b\[[0-9;]*m", "", v).split())
+                   for v in [bundle[track]["cheatsheet"]["ansi"],
+                             *bundle[track]["tiers"].values(),
+                             *(x for arr in bundle[track]["examples"].values() for x in arr)])
+        for track in TRACKS
+    }
     bundle_md5 = hashlib.md5(bundle_js.encode("utf-8")).hexdigest()
     print(f"Built {out_path}")
     print(f"  md5:        {md5}")
     print(f"  size:       {len(output):,} bytes")
     print(f"  bundle:     {bundle_path.name} md5 {bundle_md5} ({len(bundle_js):,} bytes)")
     print(f"  assets:     " + "  ".join(f"{k}={v}" for k, v in sorted(asset_versions.items())))
-    print(f"  sql words:  ~{sql_words}")
-    print(f"  py words:   ~{py_words}")
-    print(f"  js words:   ~{js_words}")
-    print(f"  rust words: ~{rust_words}")
+    for track in TRACKS:
+        print(f"  {(TRACK_WORDS_LABEL[track] + ' words:'):<12}~{words[track]}")
     print(f"  warnings:   {len(errors)}")
     return 1 if errors else 0
+
+
+# --------------------------------------------------------------------------------------
+# Tag-parser self-test (v4.3, D28): `python build.py --selftest-tags`.
+# --------------------------------------------------------------------------------------
+
+# Code lines that must render with no error and every character preserved.
+SELFTEST_CODE_LITERAL = (
+    "sdata[tid] += sdata[tid + s];",
+    "float v = buf[dim];",
+    "auto f = [scale](float x) { return x * scale; };",
+    "[[nodiscard]] int f();",
+    "int s = a<<b>>c;",
+    "fill<<<blocks, threads>>>(out, n);",
+    "k<<<n>>>(x);",
+    "[warp 0] [warp 1]",
+    "x[red] = 0;",
+    "y[dim] = 1;",
+    "auto m = a << b >> c;",
+    "std::vector<std::vector<int>> g;",
+)
+# Prose lines that must be build errors.
+SELFTEST_PROSE_ERRORS = (
+    "[red]warning[/]",        # legacy tag in prose
+    "[qid:rs_intro_01]",      # legacy qid in prose
+    "<<bogus>>typo<</bogus>>",  # unknown tag name in prose
+    "int s = a<<b>>c;",       # unknown tag name in prose
+)
+# Code lines the C++/CUDA content lint must flag, and lines it must not.
+SELFTEST_CPP_LINT_FLAG = ("k<<<n>>>(x);", "int s = a<<b>>c;")
+SELFTEST_CPP_LINT_CLEAN = ("fill<<<blocks, threads>>>(out, n);",
+                           "<<amber>>auto<</amber>> m = a << b >> c;")
+
+
+def _ansi_plain(s: str) -> str:
+    return re.sub(r"\x1b\[[0-9;]*m", "", s)
+
+
+def selftest_tags() -> int:
+    """Run the D28 probes through the same path a content file takes
+    (warn_legacy_tag_usage + render_markdown). Exit 0 when all pass."""
+    failures = 0
+
+    def report(ok: bool, what: str, detail: str = "") -> None:
+        nonlocal failures
+        failures += 0 if ok else 1
+        print(f"  {'PASS' if ok else 'FAIL'}  {what}" + (f"  -- {detail}" if detail and not ok else ""))
+
+    def run(md: str) -> tuple[list[str], str, str]:
+        errs: list[str] = []
+        warn_legacy_tag_usage(md, file_label="probe", errors=errs)
+        ansi, html = render_markdown(md, want_html=True, file_label="probe", errors=errs)
+        return errs, ansi, html
+
+    print("code lines render literally:")
+    for probe in SELFTEST_CODE_LITERAL:
+        errs, ansi, html = run("    " + probe + "\n")
+        want_html = '<pre class="cs-code"><code>' + _esc_html(probe) + "</code></pre>"
+        ok = (not errs and ansi == "    " + probe + "\r\n" and want_html in html)
+        report(ok, f"code  {probe}", f"errors={errs} ansi={ansi!r} html={html!r}")
+
+    print("colour tags in code still render:")
+    errs, ansi, html = run("    <<amber>>for<</amber>> (int i = 0; i < n; ++i) k<<<1, n>>>(x);\n")
+    ok = (not errs and "\x1b[33mfor\x1b[39m" in ansi
+          and _ansi_plain(ansi) == "    for (int i = 0; i < n; ++i) k<<<1, n>>>(x);\r\n"
+          and '<span class="cs-amber">for</span>' in html)
+    report(ok, "code  <<amber>>for<</amber>> ... k<<<1, n>>>(x);", f"errors={errs} ansi={ansi!r}")
+
+    print("prose lines that must fail the build:")
+    for probe in SELFTEST_PROSE_ERRORS:
+        errs, _, _ = run("  " + probe + "\n")
+        report(bool(errs), f"prose {probe}", "no error raised")
+
+    print("C++/CUDA content lint:")
+    for probe in SELFTEST_CPP_LINT_FLAG:
+        errs: list[str] = []
+        warn_cpp_launch_and_shift("    " + probe + "\n", file_label="probe", errors=errs)
+        report(len(errs) == 1, f"flags {probe}", f"errors={errs}")
+    for probe in SELFTEST_CPP_LINT_CLEAN:
+        errs = []
+        warn_cpp_launch_and_shift("    " + probe + "\n", file_label="probe", errors=errs)
+        report(not errs, f"clean {probe}", f"errors={errs}")
+
+    total = (len(SELFTEST_CODE_LITERAL) + 1 + len(SELFTEST_PROSE_ERRORS)
+             + len(SELFTEST_CPP_LINT_FLAG) + len(SELFTEST_CPP_LINT_CLEAN))
+    print(f"\nselftest-tags: {total - failures}/{total} passed")
+    return 1 if failures else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1421,8 +1626,13 @@ def main(argv: list[str] | None = None) -> int:
                    help="rewrite legacy [tag]...[/] syntax to v3.10 <<tag>>...<</tag>> "
                         "syntax in every content file under src/content/. Does not "
                         "build index.html.")
+    p.add_argument("--selftest-tags", action="store_true",
+                   help="run the tag-parser probe cases (code-line literals, prose "
+                        "errors, the C++/CUDA content lint). Does not build.")
     args = p.parse_args(argv)
     repo_root = Path(__file__).resolve().parent
+    if args.selftest_tags:
+        return selftest_tags()
     if args.migrate_tags:
         return migrate_tags(repo_root)
     return build(repo_root, check_only=args.check)
