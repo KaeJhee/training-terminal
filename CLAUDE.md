@@ -7,13 +7,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **v4.0.6 shipped.** Audit fixes: grading moved to the page for JS and Python (workers only return values), SQL runs in a capped worker and accepts one statement, the Rust grader canonicalises answer and key the same way (CI compiles every accepted form), lesson snippets can no longer pass graded questions (`tests/answer_leak.mjs`), terminal input fixes, CSP hashes the inline script, asset URLs are content-hashed. See `CHANGELOG.md`.
 - **v4.0 Rust track is in the product**, graded by pattern match (no in-browser Rust runtime). `PROMPTS.md` is the historical stage plan, not the current status.
 - **v4.1.0 shipped: Ghost HUD.** Reskin (HSL tokens, corner-tick panels, paper theme), `GhostMotion` (every tween snaps to its end state on a timer), settings dialog (`ghost.*` keys), tier promotion records (`PromoSeen`/`PromoLog`/`PromoText`, `rank` command; ceremony state lives in `ghost.promo.*` keys, never in the versioned state), SQL result panel, interactive schema, mission map, Ctrl+K palette, mobile sheets, ANSI-aware word wrap. UI effects hang off `app._fx(name, …)` hooks, each wrapped in try/catch so an animation can never break grading.
-- **v4.2 in progress on `feature/v4.2` (not released; version strings still read v4.1.0, and the CHANGELOG entry is written at release).** On top of v4.1.0:
+- **v4.2.0 shipped: practice and learning.** On top of v4.1.0:
   - Maintenance: one copy of the grade helpers (`src/grade-helpers.js`) and of the JS worker boot source (`src/js-worker.js`), both injected by `build.py`; a `TRACKS` constant.
   - Content: every question has topic `tags` (from `TAG_VOCAB`) and a three-rung `hints` ladder; new lessons in all four tracks.
   - Learning layer: hint ladder, learning ledger, spaced `review`, Topics radar (`topics`), `achievements`.
   - Practice modes: `sprint`, `daily`, `scratch`, `debrief`.
   - `share` (GT1 progress code; `import` takes it), `theme-boot.js` (theme and motion before the first paint), a new `og.png`.
-- The C++ / CUDA tracks planned in `PROMPTS.md` are not on this branch.
+  - Dependencies: sql.js 1.17.0 (SQLite 3.54.1), Pyodide 314.0.8 (Python 3.14, module worker), xterm 6.0.0 + addon-fit 0.11.0.
+- **v4.3 next.** C++ + CUDA, both reusing v4.0's pattern-match infrastructure (planned in `PROMPTS.md`).
 
 ## Commands
 

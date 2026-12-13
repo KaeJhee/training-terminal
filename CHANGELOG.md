@@ -6,9 +6,71 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
-Next milestone candidate is v4.2 (C++ + CUDA). v4.0 proved the pattern-match paradigm end-to-end on Rust; the reusable techniques it produced (see the v4.0 "Documented" section) are what a non-executing C++/CUDA track would build on — but the roadmap is candidate-level, not locked.
+Next milestone candidate is v4.3 (C++ + CUDA). v4.0 proved the pattern-match paradigm end-to-end on Rust; the reusable techniques it produced (see the v4.0 "Documented" section) are what a non-executing C++/CUDA track would build on — but the roadmap is candidate-level, not locked.
 
-- **v4.2 (planned, candidate)** — C++ track + CUDA specialization is the leading candidate: it would reuse v4.0's pattern-match engine, alternatives-library mechanic, and QA harness. Treated as candidate-level in the v4.0 handoff, not a committed roadmap.
+- **v4.3 (planned, candidate)** — C++ track + CUDA specialization is the leading candidate: it would reuse v4.0's pattern-match engine, alternatives-library mechanic, and QA harness. Treated as candidate-level in the v4.0 handoff, not a committed roadmap.
+
+---
+
+## [v4.2.0] — 2026-12-13 — Practice and learning
+
+Adds a learning layer and practice modes, three-step hints and topic tags for all 200 questions, new lessons in every track, and current versions of sql.js, Pyodide and xterm. Grading semantics and answers are unchanged. The C++/CUDA milestone moves to v4.3.
+
+### Build artifact
+
+- **`index.html`** md5: `4e24cc4d0b8a3becfc1877558f91cb26` (864,096 bytes)
+- **`content-bundle.js`** md5: `51036ebac1a470c42ee2a334df16332e` (296,818 bytes)
+- **per-track words:** sql ~4635, python ~4837, javascript ~6689, rust ~4836
+
+### Questions and lessons
+
+- **Topic tags:** every question has 1–3 `tags` from a per-track `TAG_VOCAB` (12–14 topics per track). `build.py --check` validates them.
+- **Hint ladders:** every question has `hints: [nudge, concept, near-miss]`. The near-miss is a worked example on different data. `tests/answer_leak.mjs` now runs every hint's code against every question in its track and fails if any passes.
+- **Rust:** the grader's own field is renamed `grader_tags` (it picks RustEngine's mismatch messages); behaviour unchanged.
+- **New lessons:** SQLite FILTER, LAG/LEAD, JSON `->`/`->>`, RETURNING and UPSERT, STRICT and generated columns; Python 3.10–3.14 (match, walrus, dict union, `pairwise`/`batched`, PEP 695, except*); JavaScript ES2023–2025 (`toSorted` and friends, `findLast`, `Object.groupBy`, `Promise.withResolvers`, Set methods, iterator helpers); Rust Edition 2024 (let chains, `use<..>` precise capturing, `if let` rescoping, never-type fallback).
+
+### Learning layer
+
+- **Hint ladder:** `hint` shows one rung per press ("Hint 2 of 3"); the HINT button shows the next rung.
+- **Learning ledger** (`ghost.learn.v1`): attempts, misses, first try, hint level and review state per question.
+- **Spaced review:** items missed before clearing, or cleared after the second hint, come due after 6 other questions or the next day. `review` serves them without changing completion; a "Due N" badge, palette entry and map rings show what is due.
+- **Topics:** a radar per track (and `topics [track]` in the terminal) scored from the ledger and the tags.
+- **Achievements** (`ghost.achv.v1`): first clear, ten in a row, a tier with no hints, a tier all first try, track closed, all 200, first review, plus sprint and daily ones. `achievements` lists them.
+
+### Practice modes
+
+- **`sprint [track]`:** five random reachable questions against a wall-clock timer, with a local best board (`ghost.sprint.v1`). Esc or `exit` abandons.
+- **`daily`:** one seeded question per track per day, a streak and a 28-day strip (`ghost.daily.v1`).
+- **`scratch [track]`:** run SQL, Python or JavaScript freely without grading; nothing touches progress.
+- **`debrief`** (and on leaving a track): a session summary with time, accuracy, best streak, topics practised and the weakest topic; "Save image" downloads it as a PNG.
+
+### Sharing and polish
+
+- **`share`:** a compact `GT1-` progress code (completion bitset with a CRC32 checksum; a checksum, not a signature). `import` accepts it as well as JSON, both strictly validated.
+- **`theme-boot.js`:** a small same-origin script in `<head>` applies the saved theme and motion setting before the first paint, so paper no longer flashes dark.
+- **`og.png`** regenerated from the current UI.
+
+### Dependencies
+
+- **sql.js 1.14.2 → 1.17.0** (SQLite 3.49.1 → 3.54.1). Identical results on every answer key and lesson snippet. The worker shows each legacy-function deprecation warning once (one per row made large queries much slower).
+- **Pyodide 0.29.5 → 314.0.8** (Python 3.13 → 3.14.2). Pyodide 314 only runs in module workers, so `pyodide-worker.js` is now started with `{type:'module'}`. `pyodide.mjs` and `pyodide.asm.mjs` are fetched with SRI, re-hashed and imported from Blob URLs; the wasm, stdlib and lock file are SRI-checked, any other file under the index URL is refused during boot, and a failed check ends the boot at once. All five `PYODIDE_SRI` hashes recomputed; the CSP only changes its pinned path.
+- **xterm 5.5.0 → 6.0.0, addon-fit 0.10.0 → 0.11.0.** Still the UMD build, still the DOM renderer, no CSP change. Page fixes for 6.0: touch-drag scrolling (an upstream regression), wheel speed, and Alt+Left/Right.
+
+### Maintenance
+
+- One source for the grade helpers (`src/grade-helpers.js`) and the JS worker (`src/js-worker.js`), both inlined by `build.py` (the helpers also into a build-managed region of `pyodide-worker.js`, which CI now diffs). JS grading stays strict and Python keeps its 1e-9 tolerance; a 200,000-pair fuzz against the old copies found no difference.
+- One `TRACKS` constant. `build.py --check` now compares the worker's `SANDBOX_DELETIONS` with `JS_SANDBOX_DELETIONS` (nothing did before).
+
+### Tests
+
+- `tests/engine_regress.mjs` grows to 63 checks: learning layer, practice modes, share codes, review fixes, meta-command capture for every new command word.
+- All suites green: lint, qa_harness (254 / 183), rust_variants (94), rust_engine_parity (2002), secret scan, answer_leak (4 tracks + 600 hints), answer_keys, engine_regress.
+
+### Known limits
+
+- Vendored files (xterm, sql.js) are trusted as same-origin files and carry no integrity check of their own, as before.
+- Achievements and the learning ledger are per device; `share` codes carry completions only.
+- No variables inspector.
 
 ---
 
