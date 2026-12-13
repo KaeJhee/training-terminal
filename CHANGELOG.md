@@ -18,7 +18,7 @@ Adds a learning layer and practice modes, three-step hints and topic tags for al
 
 ### Build artifact
 
-- **`index.html`** md5: `4e24cc4d0b8a3becfc1877558f91cb26` (864,096 bytes)
+- **`index.html`** md5: `d94485eabd7896342b1ddbe55dedca1d` (864,151 bytes)
 - **`content-bundle.js`** md5: `51036ebac1a470c42ee2a334df16332e` (296,818 bytes)
 - **per-track words:** sql ~4635, python ~4837, javascript ~6689, rust ~4836
 

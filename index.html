@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GMTX4fcGXRHuS4oc99IjKzMvNzCUJX9wu2Y1fDC6glU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oQKhwHGfvseWL2dhsTKS6jbEmPRmbeQsbmU4QFV+0x4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -13336,7 +13336,7 @@ function stringifyArg(v) {
 
     _exitCurrentContext() {
       this.ui.promoDismiss();
-      if (this._sprintRunning()) this.writeln(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
+      if (this._sprintRunning()) this.writeWrapped(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
       this.inputBuffer='';
       this.cursorPos = 0;
       this.mode='IDLE';
@@ -13614,7 +13614,7 @@ function stringifyArg(v) {
         const crossed = doneBefore < GATE_SIZE && doneAfter >= GATE_SIZE;
         const tag = result.degraded ? ' (degraded)' : '';
         this.writeln(this.C.green + '  ✓ Submitted. Correct.' + this.C.reset + this.C.dim + tag + this.C.reset);
-        if (practiceOnDone) this.writeln(`  ${this.C.dim}Cleared before: practice only, progress unchanged.${this.C.reset}`);
+        if (practiceOnDone) this.writeWrapped(`  ${this.C.dim}Cleared before: practice only, progress unchanged.${this.C.reset}`);
         else this.writeln(`  ${this.C.dim}Progress: ${doneAfter}/${GATE_SIZE} in ${TIER_LABELS[tierBefore]}${this.C.reset}`);
         this.writeln('');
         this._writeEarned(earned);
@@ -13767,7 +13767,7 @@ function stringifyArg(v) {
     cmdTopics(arg) {
       const a = String(arg || '').toLowerCase();
       if (a && !TRACKS.includes(a)) {
-        this.writeln(this.C.red + '  Usage: topics [sql|python|javascript|rust]' + this.C.reset);
+        this.writeWrapped(this.C.red + '  Usage: topics [sql|python|javascript|rust]' + this.C.reset);
         return;
       }
       const track = a || this.state.getActiveTrack() || 'sql';
@@ -13779,7 +13779,7 @@ function stringifyArg(v) {
       const nameW = Math.max(6, Math.min(nameMax, cols - (2 + 3 + 1 + barW + 1 + 4 + 1 + 5 + 1)));
       const all = rows.reduce((s, r) => s + r.score * r.n, 0), n = rows.reduce((s, r) => s + r.n, 0);
       this.writeln('');
-      this.writeln('  ' + this.C.bold + `${track.toUpperCase()} · TOPIC MASTERY` + this.C.reset + this.C.dim + `  ${n ? Math.round(all * 100 / n) : 0}% overall` + this.C.reset);
+      this.writeWrapped('  ' + this.C.bold + `${track.toUpperCase()} · TOPIC MASTERY` + this.C.reset + this.C.dim + `  ${n ? Math.round(all * 100 / n) : 0}% overall` + this.C.reset);
       this.writeln(this.C.label + '  ' + '─'.repeat(Math.min(40, cols - 4)) + this.C.reset);
       rows.forEach((r, i) => {
         const pct = Math.round(r.score * 100);
@@ -13800,7 +13800,7 @@ function stringifyArg(v) {
       try { list = Achievements.list(); } catch (_) {}
       const got = list.filter((d) => d.at).length;
       this.writeln('');
-      this.writeln('  ' + this.C.bold + 'ACHIEVEMENTS' + this.C.reset + this.C.dim + `  ${got}/${list.length} on this device` + this.C.reset);
+      this.writeWrapped('  ' + this.C.bold + 'ACHIEVEMENTS' + this.C.reset + this.C.dim + `  ${got}/${list.length} on this device` + this.C.reset);
       this.writeln(this.C.label + '  ' + '─'.repeat(Math.min(40, this._cols() - 4)) + this.C.reset);
       list.forEach((d) => {
         const mark = d.at ? this.C.amber + '★' : this.C.label + '·';
@@ -13889,7 +13889,7 @@ function stringifyArg(v) {
       const o = opts || {};
       const track = this.state.getActiveTrack();
       this.ui.promoDismiss();
-      if (this._sprintRunning()) this.writeln(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
+      if (this._sprintRunning()) this.writeWrapped(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
       this.writeln(this.C.dim + '  Exiting track.' + this.C.reset);
       if (track) this.state.logActivity('exit', `${track.toUpperCase()}`);
       this.mode = 'IDLE'; this.currentQ = null; this._review = null; this._practice = null;
@@ -13996,7 +13996,7 @@ function stringifyArg(v) {
       this._cursorToInputEnd();
       this.write('\r\n');
       this.inputBuffer = ''; this.cursorPos = 0; this.renderedLines = 1; this.renderCursorRow = 0;
-      this.writeln(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim +
+      this.writeWrapped(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim +
         ` ${P.results.length} of ${P.items.length} answered in ${fmtClock(Date.now() - (P.t0 || Date.now()))}. Not saved to the board.` + this.C.reset);
       this.writeln('');
       announce('Sprint abandoned.');
@@ -14072,7 +14072,7 @@ function stringifyArg(v) {
         this.writePrompt(); return;
       }
       const qid = DailyLog.pick(this.state, track, today);
-      if (!qid) { this.writeln(this.C.dim + '  No question available for this drill.' + this.C.reset); this.writePrompt(); return; }
+      if (!qid) { this.writeWrapped(this.C.dim + '  No question available for this drill.' + this.C.reset); this.writePrompt(); return; }
       if (inTrack && track === here) { this._dailySetup(track, qid, today); this._dailyServe(); return; }
       if (inTrack) this._leaveTrack({ debrief: true });
       await this.cmdStart(track, seq, { daily: { qid, day: today } });
@@ -14169,7 +14169,7 @@ function stringifyArg(v) {
     async cmdScratch(arg, seq) {
       const a = String(arg || '').trim().toLowerCase();
       if (a && !TRACKS.includes(a)) {
-        this.writeln(this.C.red + '  Usage: scratch [sql|python|javascript]' + this.C.reset);
+        this.writeWrapped(this.C.red + '  Usage: scratch [sql|python|javascript]' + this.C.reset);
         this.writePrompt(); return;
       }
       if (seq === undefined) seq = this._abortSeq;
@@ -14181,7 +14181,7 @@ function stringifyArg(v) {
       if (this.mode === 'TRACK' && !this._scratch) this._leaveTrack({ debrief: true });
       const engine = this._engineFor(track);
       if (!engine.ready && !engine.failed) {
-        this.writeln(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
+        this.writeWrapped(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB) Ctrl+C cancels.' + this.C.reset);
         const pending = engine.init();
         this.updateEngineStatus();
@@ -14679,7 +14679,7 @@ function stringifyArg(v) {
       if (seq === undefined) seq = this._abortSeq;
       const engine = (track === 'python' ? this.py : track === 'sql' ? this.sql : track === 'javascript' ? this.js : this.rust);
       if (!engine.ready && !engine.failed) {
-        this.writeln(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
+        this.writeWrapped(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
         const pending = engine.init();
