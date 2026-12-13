@@ -489,15 +489,20 @@ def generated_forms(q, start_k):
                     k += 1
             # D14: type and deduce asserts, when decl_types is authored.
             dt = decl_types.get(name)
-            if dt and fn_scope and key_kind == 'canonical':
+            # Only statement-level declarations of a fn body: a for-init or
+            # nested-block declaration has no place for the assert block.
+            mb = mask_literals(before)
+            stmt_level = (mb.count('(') == mb.count(')') and mb.count('{') == mb.count('}'))
+            if dt and fn_scope and key_kind == 'canonical' and stmt_level:
                 # decl_types spell types with std:: stripped (2.2), so the
                 # asserts sit in a block with `using namespace std;`.
                 init_txt = args[0] if len(args) == 1 else None
                 checks = []
                 if dt.get('type') and init_txt is not None:
                     # (a) the declaration with auto; the decltype is `type`.
-                    checks.append(('auto %s = %s; static_assert(is_same_v<decltype(%s), %s>, '
-                                   '"D14 type %s");' % (name, init_txt, name, dt['type'], name)))
+                    # The key's own specifiers (const, constexpr) are kept.
+                    checks.append(('%sauto %s = %s; static_assert(is_same_v<decltype(%s), %s>, '
+                                   '"D14 type %s");' % (spec, name, init_txt, name, dt['type'], name)))
                 dat = deduce_as_type(dt.get('deduce') or '')
                 if dat and init_txt is not None:
                     # (b) the initialiser's type and value category is `deduce`.
