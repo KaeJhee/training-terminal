@@ -6,7 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **v4.0.6 shipped.** Audit fixes: grading moved to the page for JS and Python (workers only return values), SQL runs in a capped worker and accepts one statement, the Rust grader canonicalises answer and key the same way (CI compiles every accepted form), lesson snippets can no longer pass graded questions (`tests/answer_leak.mjs`), terminal input fixes, CSP hashes the inline script, asset URLs are content-hashed. See `CHANGELOG.md`.
 - **v4.0 Rust track is in the product**, graded by pattern match (no in-browser Rust runtime). `PROMPTS.md` is the historical stage plan, not the current status.
-- **v4.1 next.** C++ + CUDA, both reusing v4.0's pattern-match infrastructure.
+- **v4.1.0 shipped: Ghost HUD.** Reskin (HSL tokens, corner-tick panels, paper theme), `GhostMotion` (every tween snaps to its end state on a timer), settings dialog (`ghost.*` keys), tier promotion records (`PromoSeen`/`PromoLog`/`PromoText`, `rank` command; ceremony state lives in `ghost.promo.*` keys, never in the versioned state), SQL result panel, interactive schema, mission map, Ctrl+K palette, mobile sheets, ANSI-aware word wrap. UI effects hang off `app._fx(name, …)` hooks, each wrapped in try/catch so an animation can never break grading.
+- **v4.2 next.** C++ + CUDA, both reusing v4.0's pattern-match infrastructure.
 
 ## Commands
 
@@ -126,4 +127,4 @@ This convention exists because v4.0's first attempt fabricated a full `RustEngin
 
 ### v4.0 is shipped
 
-The Rust track, the pattern-match grader, and the QA harness are in the tree. `PROMPTS.md` records how that work was staged. New track work (v4.1 C++ / CUDA) should reuse that grader rather than re-opening the design stages.
+The Rust track, the pattern-match grader, and the QA harness are in the tree. `PROMPTS.md` records how that work was staged. New track work (v4.2 C++ / CUDA) should reuse that grader rather than re-opening the design stages.

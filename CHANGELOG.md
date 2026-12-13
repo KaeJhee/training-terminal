@@ -6,9 +6,71 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
-Next milestone candidate is v4.1 (C++ + CUDA). v4.0 proved the pattern-match paradigm end-to-end on Rust; the reusable techniques it produced (see the v4.0 "Documented" section) are what a non-executing C++/CUDA track would build on — but the roadmap is candidate-level, not locked.
+Next milestone candidate is v4.2 (C++ + CUDA). v4.0 proved the pattern-match paradigm end-to-end on Rust; the reusable techniques it produced (see the v4.0 "Documented" section) are what a non-executing C++/CUDA track would build on — but the roadmap is candidate-level, not locked.
 
-- **v4.1 (planned, candidate)** — C++ track + CUDA specialization is the leading candidate: it would reuse v4.0's pattern-match engine, alternatives-library mechanic, and QA harness. Treated as candidate-level in the v4.0 handoff, not a committed roadmap.
+- **v4.2 (planned, candidate)** — C++ track + CUDA specialization is the leading candidate: it would reuse v4.0's pattern-match engine, alternatives-library mechanic, and QA harness. Treated as candidate-level in the v4.0 handoff, not a committed roadmap.
+
+---
+
+## [v4.1.0] — 2026-12-13 — Ghost HUD
+
+Redesign release. The terminal moves to the Ghost HUD design language used by the Valuation Model, gains a motion system, a settings dialog, a tier promotion experience and new panels. Grading, engines, questions and lessons are unchanged. The C++/CUDA milestone moves to v4.2.
+
+### Build artifact
+
+- **`index.html`** md5: `be60bdcb0f20b01b54c52c9b6e8a91a0` (609,374 bytes)
+- **`content-bundle.js`** md5: `59f68a1d102ad8828f4a051b94640d09` (241,461 bytes, unchanged)
+- **per-track words:** sql ~3775, python ~3919, javascript ~5582, rust ~3938
+
+### Look
+
+- **HUD palette as HSL tokens:** stage `#05090d`, panels `#0b1217`, teal for correct, crimson for wrong, amber as accent, violet and magenta for the upper tiers. The old variable names still work as aliases. Body text is light; amber is no longer the text colour.
+- **Corner-tick panels**, square corners, HUD labels, chips and buttons, and a static grid and scanline stage.
+- **Tier colours:** Introductory teal-dim, Amateur teal, Intermediate amber, Experienced violet, Master magenta with a crimson glow.
+- **xterm themes** to match (ghost and paper), amber block cursor, `minimumContrastRatio` 4.5. Terminal colour codes moved to the 16-colour slots so the theme controls them.
+- **Paper (light) theme.**
+- **No text below 11px**, one `:focus-visible` style.
+
+### Motion
+
+- `html[data-motion]` is full, reduced (short fades only) or off (no animation or transition). Auto follows the OS setting.
+- `GhostMotion` (Web Animations API): `countUp`, `flash`, `decode`, `reveal`, `shake`, `sweep`, `ring`, `grow`, `pop`, `draw`. Every tween also has a timer that snaps it to its end state, so a throttled background tab never leaves a number half-counted.
+- **Moments:** a once-per-session boot log with real engine status (any key skips it), a grading sweep and busy Submit button, a teal flash and count-up on correct, a crimson flash and shake on wrong, a decode on the next question, KPI count-ups and a session accuracy sparkline, a streak chip.
+- **Ticker:** pauses on hover and focus, with a pause/play button (WCAG 2.2.2).
+
+### Tier promotion
+
+Before this release, clearing a tier rolled over silently: the "Rank unlocked" lines only ran at the final Master clear, and the 10th answer printed "Progress: 0/10" in the next tier.
+
+- **The crossing is detected at grading time** (`_gradeInput`, tier captured before `markComplete`). The progress line reads "10/10 in <cleared tier>".
+- **Promotion record in the terminal**, written once and synchronously before the next question: an insignia that escalates by tier (pips, frame, colour), the ten items of the cleared tier marked first try / retried / hint, the item that took the most submits, the next tier's lede and topics. Wide, narrow and brief layouts; nothing wraps on a 390px phone.
+- **Capstones:** clearing Master prints the track's full service record (all 50 items); clearing all four tracks prints FULL CLEARANCE.
+- **HUD echo** above 900px: a corner stamp, a rank decode in the header, a ladder pulse and dot ring. Any key or click finishes it at once; it never takes input or delays the next question.
+- **Once per unlock.** Seen promotions and the per-item ledger live in `ghost.promo.*` keys, outside the versioned state (`STATE_VERSION` stays 4). Reset re-arms them; import marks gates the imported progress already passed. The full ceremony plays the first time you reach a rank in any track, a shorter one after that.
+- **`rank` command:** repeats the last record at the current width; `rank <track>` shows a service record; `rank brief` / `rank full` set the record style.
+- **Teaching flow change:** on promotion the next tier's full concepts block is no longer dumped above the first question; the record shows its lede and topics and `concepts` prints the full notes. `PROMO_SUPPRESS_CONCEPTS = false` restores the old behaviour.
+
+### Panels and interaction
+
+- **SQL result table** under the question card after Run or Submit (your rows only; expected rows never reach the page), 50-row cap.
+- **Interactive schema:** click a table or column to insert it at the cursor; point at it for column types and 3 sample rows (parsed on the page from the seed data); an ER sketch.
+- **Mission map:** all 200 items, tier-coloured, keyboard navigable; click an unlocked cell to preview it.
+- **Command palette** (Ctrl+K or the header button). Commands run through the same path as typing them. Ctrl+K no longer deletes to the end of the line in the terminal; Ctrl+U still deletes to the start.
+- **Settings dialog** (header button, `settings`, Ctrl+,): motion, glow, theme, terminal font size, screen-reader mode, keyboard shortcuts. Stored under `ghost.motion`, `ghost.glow`, `ghost.theme`, `ghost.termFont`, `ghost.sr`.
+- **Screen-reader mode is now off by default.** With it on, xterm drops typed text from IME and emoji input; it is a toggle in settings.
+- **Product nav** links are live and include the Valuation Model.
+- **Mobile:** bottom tabs open Progress / Question / Schema / Activity sheets (focus trapped, swipe down or Esc to close), 40px touch targets, and ANSI-aware word wrap so prose no longer breaks mid-word.
+- **Keyboard:** arrow keys and Home/End on the rail tabs; one `#sr-live` message per grade.
+
+### Tests
+
+- `tests/engine_regress.mjs` adds checks that no answer key is caught as a meta-command (`rank`, `settings`), that `rank` arguments behave, that preview hints are logged, that `rank` reprints at the current width and clears on import, that the SQL grade JSON is unchanged and the result panel shows no expected-only values, one `#sr-live` message per grade, and no CSP violations on the new panels.
+- All suites green: lint, qa_harness (254 accept / 183 reject), rust_variants (94), rust_engine_parity (2002 inputs), secret scan, answer_leak (4 tracks), answer_keys, engine_regress.
+
+### Known limits
+
+- Settings apply when the inline script starts, so a paper-theme user may see one dark frame on load.
+- No variables inspector: it would need the sandboxed workers to return every binding.
 
 ---
 

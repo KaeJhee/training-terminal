@@ -23,7 +23,7 @@
        'wasm-unsafe-eval'  sql.js / Pyodide compile WebAssembly; needed in
                            browsers that apply the page policy to workers.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nzbfrK7GsGtpXUvr9qJ1qVg7oIrUMEP7djBCUr0Gc1I=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cvaQXxpMSWsnHm1O6jLn6DRADkeDzrXar2fQdW4583A=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v0.29.5/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1371,7 +1371,7 @@
     <span class="key" id="footer-engines">engines: booting</span>
     <span class="key"><b>^K</b> commands · <b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
-    <span>v4.0.6</span>
+    <span>v4.1.0</span>
   </div>
 
   <!-- MOBILE SHEET: the rail panels are moved in while it is open -->
@@ -1559,7 +1559,7 @@
   };
 
   /* ============================================================
-     CONTENT BUNDLE (v4.0.6)
+     CONTENT BUNDLE (v4.1.0)
      build.py writes content-bundle.js. This token must stay so the
      build can find the template: external
      ============================================================ */
@@ -10042,9 +10042,9 @@ function cleanError(e) {
       this.writeln('');
       if (isNarrow) {
         // Single-line compact banner for small viewports.
-        this.writeWrapped(this.C.amber + '  >> GHOST TRAINING v4.0.6' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
+        this.writeWrapped(this.C.amber + '  >> GHOST TRAINING v4.1.0' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
       } else {
-        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.0.6' + this.C.reset);
+        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.1.0' + this.C.reset);
         this.writeln(this.C.dim  + '  >> Ghost Strategies LLC' + this.C.reset);
       }
       this.writeln('');

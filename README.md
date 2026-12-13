@@ -1,7 +1,7 @@
 # Ghost Training Terminal
 
 [![CI](https://github.com/KaeJhee/training-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/KaeJhee/training-terminal/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-v4.0.6-e8a020?style=flat-square)
+![version](https://img.shields.io/badge/version-v4.1.0-e8a020?style=flat-square)
 
 **Live demo:** [kaejhee.github.io/training-terminal](https://kaejhee.github.io/training-terminal/)
 
@@ -17,6 +17,14 @@ practice tool, not a brokerage product and not investment advice.
   runs in Pyodide, JavaScript runs in a Web Worker. Rust is checked against
   a canonical form. There is no Rust compiler in the page.
 - Read a short lesson and a language cheatsheet beside the question.
+- See SQL results as a table, point at the schema for column types and sample
+  rows, and click a table or column to insert it at the cursor.
+- Clear a tier to get a promotion record: rank insignia, how each of the ten
+  items went (first try, retried, hint), and what the next tier covers.
+  `rank` repeats it; `rank <track>` shows the whole track.
+- Track all 200 items on the mission map. Ctrl+K opens a command palette.
+- Settings: motion (full, reduced, off), glow, dark or paper theme, terminal
+  font size, screen-reader mode.
 - Progress stays in this browser (`localStorage`). Export and import it as
   JSON if you want a copy.
 
