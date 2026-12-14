@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer for SQL, Python, JavaScript, and Rust. 200 questions, graded in the page. Not investment advice.">
+<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: six tracks (SQL, Python, JavaScript, Rust, C++ and a CUDA specialization), 300 graded questions, graded in the page. Not investment advice.">
 <meta property="og:title" content="Ghost Training Terminal">
-<meta property="og:description" content="Practice SQL, Python, JavaScript, and Rust in a Bloomberg-style terminal. 4 tracks, 200 questions, graded in the browser.">
+<meta property="og:description" content="Practice in a Bloomberg-style terminal: six tracks (SQL, Python, JavaScript, Rust, C++ and a CUDA specialization), 300 graded questions, graded in the browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kaejhee.github.io/training-terminal/">
 <meta property="og:image" content="https://kaejhee.github.io/training-terminal/og.png">
@@ -14,7 +14,7 @@
 <meta property="og:image:alt" content="The training terminal after clearing the SQL Introductory tier: a promotion record to Amateur, the next question, and the progress rails.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ghost Training Terminal">
-<meta name="twitter:description" content="Practice SQL, Python, JavaScript, and Rust in the browser. 200 graded questions.">
+<meta name="twitter:description" content="Six tracks (SQL, Python, JavaScript, Rust, C++ and a CUDA specialization), 300 graded questions, in the browser.">
 <meta name="twitter:image" content="https://kaejhee.github.io/training-terminal/og.png">
 <!-- CSP. build.py fills the two {{…}} tokens: the sha256 of each
      inline script element (so script-src needs no unsafe-inline) and the
@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ZQ5CWNEdX/FqFrPbUKGS8WUsljlstcaOHt7aTo76D6U=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zksJrrXZHOFtaYZjkQfTBc/PPv4alRYbYNh79jhfG/0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -393,6 +393,24 @@
   }
   .track-header.active { color: hsl(var(--h-amber)); }
   .track-header.active::before { content: '▸ '; color: hsl(var(--h-amber)); }
+  /* v4.3: six tracks. Only the active track shows its five-tier block; each
+     other track is one compact row (label, five tier pips, current tier).
+     The zero-height bar keeps .progress-bar-fill for GhostFX.onGraded. */
+  .track-block.compact { margin-bottom: 2px; }
+  .track-row {
+    display: flex; align-items: center; gap: 6px; width: 100%; min-height: 18px; padding: 0;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-align: left;
+    color: hsl(var(--h-muted)); background: transparent; border: 0; border-radius: 0; cursor: pointer;
+  }
+  .track-row:hover .tr-label { color: hsl(var(--h-fg)); }
+  .track-row .tr-label { width: 34px; flex-shrink: 0; letter-spacing: .1em; }
+  .track-row .tr-pips { display: inline-flex; gap: 3px; flex-shrink: 0; }
+  .track-row .tr-pips .tier-dot { width: 5px; height: 5px; }
+  .track-row .tr-pips .tier-dot.todo { --tier: var(--h-border-strong); box-shadow: none; }
+  .track-row .tr-tier { flex: 1; min-width: 0; text-align: right; color: hsl(var(--h-muted)); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-row.locked .tr-label, .track-row.locked .tr-tier { color: hsl(var(--h-dim)); }
+  .track-row.locked .tr-pips { opacity: .45; }
+  .track-block.compact .progress-bar { height: 0; margin: 0; overflow: hidden; border: 0; }
 
   .tier-row {
     display: flex; align-items: center;
@@ -542,6 +560,11 @@
     background: hsl(var(--h-amber) / .12); color: hsl(var(--h-amber));
     box-shadow: 0 0 calc(14px * var(--glow-strength)) hsl(var(--h-amber) / .3);
   }
+  /* v4.3: a locked specialization stays clickable (cmdStart explains the
+     lock) but reads as unavailable. */
+  .start-btn[aria-disabled="true"] { color: hsl(var(--h-dim)); border-color: hsl(var(--h-border-strong)); border-style: dashed; }
+  .start-btn[aria-disabled="true"]:hover { background: transparent; color: hsl(var(--h-muted)); box-shadow: none; }
+  .start-btn .sl-short { display: none; }
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
@@ -1027,12 +1050,16 @@
   .schema-peek td.null { color: hsl(var(--h-dim)); font-style: italic; }
   .schema-peek .pk-note { margin-top: 4px; color: hsl(var(--h-up)); }
 
-  .mmap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; }
-  .mmap-heads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; margin-bottom: 4px; }
+  .mmap { display: grid; grid-template-columns: repeat(var(--map-cols, 4), minmax(0, 1fr)); gap: 0 6px; }
+  #mission-map { --map-cols: 3; }
+  .mmap-heads { display: grid; grid-template-columns: repeat(var(--map-cols, 4), minmax(0, 1fr)); gap: 0 6px; margin-bottom: 4px; }
+  .mmap-heads.band2 { margin-top: 8px; }
+  .mmap-lock { color: hsl(var(--h-dim)); font-size: 11px; letter-spacing: .04em; margin: 0 0 4px; }
+  .mmap-lock[hidden] { display: none; }
   .mmap-head { color: hsl(var(--h-muted)); font-size: 11px; letter-spacing: .08em; text-align: center; }
   .mmap-head.active { color: hsl(var(--h-amber)); }
   .mmap-rows { display: flex; flex-direction: column; gap: 2px; }
-  .mmap-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 6px; }
+  .mmap-row { display: grid; grid-template-columns: repeat(var(--map-cols, 4), minmax(0, 1fr)); gap: 0 6px; }
   .mmap-trk { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
   /* Each cell also carries its tier class (.introductory …), which sets --tier. */
   .mmap-cell {
@@ -1062,7 +1089,7 @@
   .topics-tracks { display: flex; gap: 4px; margin-bottom: 6px; }
   .topics-tracks button {
     flex: 1 1 0; min-width: 0; height: 22px; padding: 0;
-    font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .02em;
     color: hsl(var(--h-muted)); background: transparent; border: 1px solid hsl(var(--h-border-strong)); border-radius: 0; cursor: pointer;
   }
   .topics-tracks button[aria-pressed="true"] { color: hsl(var(--h-violet)); border-color: hsl(var(--h-violet) / .7); background: hsl(var(--h-violet) / .1); }
@@ -1147,13 +1174,14 @@
   .pr-sub { display: flex; justify-content: space-between; gap: 6px; margin: 0 0 5px; color: hsl(var(--h-muted)); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
   .pr-sub + .pr-sub, .pr-gap { margin-top: 10px; }
   .pr-sub b { color: hsl(var(--h-fg)); font-weight: 500; letter-spacing: .04em; }
-  .daily-tracks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .daily-tracks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .daily-tracks button, .sprint-best button {
     display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; height: 24px; padding: 0 4px;
     font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: hsl(var(--h-muted));
     background: transparent; border: 1px solid hsl(var(--h-border-strong)); border-radius: 0; cursor: pointer;
   }
   .daily-tracks button[data-done="1"] { color: hsl(var(--h-blue)); border-color: hsl(var(--h-blue) / .7); background: hsl(var(--h-blue) / .1); }
+  .daily-tracks button[aria-disabled="true"] { color: hsl(var(--h-dim)); border-style: dashed; white-space: nowrap; letter-spacing: 0; padding: 0 2px; }
   .daily-tracks button:hover, .sprint-best button:hover { color: hsl(var(--h-fg)); border-color: hsl(var(--h-fg) / .5); }
   .daily-heat { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 1px; margin-top: 6px; }
   .daily-heat i { display: block; height: 12px; background: hsl(var(--h-border)); }
@@ -1293,7 +1321,10 @@
       flex: 1 1 auto; padding: 0 6px; white-space: nowrap;
       font-family: var(--sans); text-transform: none; letter-spacing: .02em;
     }
-    .action-bar > .start-row { flex: 1; gap: 6px; flex-wrap: nowrap; }
+    .start-btn { min-width: 40px; }
+    .start-btn .sl-long { display: none; }
+    .start-btn .sl-short { display: inline; }
+    .action-bar > .start-row { flex: 1; gap: 6px; flex-wrap: wrap; }
   }
   @media (max-width: 430px) {
     .brand-sub { display: none; }
@@ -1426,7 +1457,7 @@
       </section>
 
       <section class="hud-panel" data-accent="teal" aria-labelledby="lbl-map" data-sheet="progress">
-        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-map"><span class="hud-diamond" aria-hidden="true"></span>Mission Map</h2><span class="hud-chip" id="mmap-total">0/200</span></div>
+        <div class="hud-panel__head"><h2 class="rail-label" id="lbl-map"><span class="hud-diamond" aria-hidden="true"></span>Mission Map</h2><span class="hud-chip" id="mmap-total"></span></div>
         <div class="hud-panel__body"><div id="mission-map"></div></div>
       </section>
 
@@ -1450,6 +1481,8 @@
             <button type="button" data-ttrack="python" aria-pressed="false">PY</button>
             <button type="button" data-ttrack="javascript" aria-pressed="false">JS</button>
             <button type="button" data-ttrack="rust" aria-pressed="false">RS</button>
+            <button type="button" data-ttrack="cpp" aria-pressed="false">C++</button>
+            <button type="button" data-ttrack="cuda" aria-pressed="false">CU</button>
           </div>
           <div class="topics-radar" id="topics-radar"></div>
           <ol class="topic-list" id="topics-list" aria-label="Mastery by topic"></ol>
@@ -1512,10 +1545,12 @@
         <div class="q-card hud-panel">
           <div class="q-empty">Pick a track to start.</div>
           <div class="start-row">
-            <button type="button" class="start-btn" data-track="sql">Start SQL</button>
-            <button type="button" class="start-btn" data-track="python">Start Python</button>
-            <button type="button" class="start-btn" data-track="javascript">Start JavaScript</button>
-            <button type="button" class="start-btn" data-track="rust">Start Rust</button>
+            <button type="button" class="start-btn" data-track="sql"><span class="sl-long">Start SQL</span><span class="sl-short">SQL</span></button>
+            <button type="button" class="start-btn" data-track="python"><span class="sl-long">Start Python</span><span class="sl-short">PY</span></button>
+            <button type="button" class="start-btn" data-track="javascript"><span class="sl-long">Start JavaScript</span><span class="sl-short">JS</span></button>
+            <button type="button" class="start-btn" data-track="rust"><span class="sl-long">Start Rust</span><span class="sl-short">RS</span></button>
+            <button type="button" class="start-btn" data-track="cpp"><span class="sl-long">Start C++</span><span class="sl-short">C++</span></button>
+            <button type="button" class="start-btn" data-track="cuda" aria-disabled="true"><span class="sl-long">Start CUDA</span><span class="sl-short">CUDA</span></button>
           </div>
         </div>
       </div>
@@ -1563,10 +1598,12 @@
   <!-- ACTION BAR (Run / Submit / Hint buttons) -->
   <div class="action-bar" id="action-bar">
     <div id="start-bar" class="start-row">
-      <button type="button" class="start-btn" data-track="sql">Start SQL</button>
-      <button type="button" class="start-btn" data-track="python">Start Python</button>
-      <button type="button" class="start-btn" data-track="javascript">Start JavaScript</button>
-      <button type="button" class="start-btn" data-track="rust">Start Rust</button>
+      <button type="button" class="start-btn" data-track="sql"><span class="sl-long">Start SQL</span><span class="sl-short">SQL</span></button>
+      <button type="button" class="start-btn" data-track="python"><span class="sl-long">Start Python</span><span class="sl-short">PY</span></button>
+      <button type="button" class="start-btn" data-track="javascript"><span class="sl-long">Start JavaScript</span><span class="sl-short">JS</span></button>
+      <button type="button" class="start-btn" data-track="rust"><span class="sl-long">Start Rust</span><span class="sl-short">RS</span></button>
+      <button type="button" class="start-btn" data-track="cpp"><span class="sl-long">Start C++</span><span class="sl-short">C++</span></button>
+      <button type="button" class="start-btn" data-track="cuda" aria-disabled="true"><span class="sl-long">Start CUDA</span><span class="sl-short">CUDA</span></button>
     </div>
     <div id="track-tools" hidden>
     <button type="button" class="action-btn run" id="btn-run" disabled>
@@ -7244,8 +7281,34 @@
   }
 
   /* ============================================================
+     SIX-TRACK PLUMBING (v4.3): display helpers shared by the rail,
+     ticker, map, start rows, practice panel and terminal text.
+     ============================================================ */
+  /** Upper-case display name: PYTHON, SQL, JAVASCRIPT, RUST, C++, CUDA. */
+  function trackUpper(t) { return trackLabel(t).toUpperCase(); }
+  // Three-to-five letter tier stems for one-line rows (the qid stems).
+  const TIER_STEM = { introductory: 'INTRO', amateur: 'AMA', intermediate: 'INT', experienced: 'EXP', master: 'MAS' };
+  /** Tracks open to `state` (trackUnlocked), in display order. */
+  function openTracks(state) { return TRACKS_DISPLAY.filter((t) => trackUnlocked(state, t)); }
+  /** One-line lock note for rows: "LOCKED · C++ INT 7/10" (the required
+      tier and how many of its items are cleared); '' when `t` is open. */
+  function trackLockShort(state, t) {
+    const m = TRACK_META[t];
+    if (!m || !m.requires || trackUnlocked(state, t)) return '';
+    const req = m.requires;
+    return `LOCKED · ${trackShort(req.track)} ${TIER_STEM[req.tier]} ${state.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE}`;
+  }
+  /** "C++ Intermediate 7/10": the required tier and its count. */
+  function trackReqText(state, t) {
+    const m = TRACK_META[t];
+    if (!m || !m.requires) return '';
+    const req = m.requires;
+    return `${trackLabel(req.track)} ${TIER_LABELS[req.tier]} ${state.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE}`;
+  }
+
+  /* ============================================================
      SHARE CODE (v4.2) — progress as a short line: "GT1-" + base64url
-     of 35 bytes (for the 200-question bank):
+     of 48 bytes, 64 characters, for the 300-question bank:
        [0]      format version (1)
        [1]      active track: 0 = none, i + 1 = TRACKS[i]
        [2..3]   question-set tag: low 16 bits of CRC-32 over the
@@ -7263,6 +7326,11 @@
      alphabet-checked, every field validated, and decoding must give
      back the exact same text (canonical form). Error messages never
      repeat the pasted text.
+     v4.3 (D18): still GT1. The body length picks the bank table before
+     any other check: 64 characters = the current bank (TRACKS, 300
+     questions); 47 = LEGACY_4, a v4.2 code over the first four tracks
+     (200 questions; its set tag is recomputed from those ids). A legacy
+     decode carries `legacy: true` and only the four tracks it covers.
      ============================================================ */
   const ShareCode = (() => {
     const PREFIX = 'GT1-';
@@ -7284,10 +7352,13 @@
       return (crc ^ 0xFFFFFFFF) >>> 0;
     }
     function ascii(s) { return Uint8Array.from(String(s), (ch) => ch.charCodeAt(0) & 0xFF); }
-    /** Every question in code order. */
-    function bank() {
+    // The v4.2 track list. TRACKS is append-only, so these ids keep their
+    // bit positions; the first 200 ids must never be renamed or reordered.
+    const LEGACY_4 = ['python', 'sql', 'javascript', 'rust'];
+    /** Every question in code order (over `tracks`, default TRACKS). */
+    function bank(tracks) {
       const out = [];
-      TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => {
+      (tracks || TRACKS).forEach((t) => TIER_ORDER.forEach((ti) => {
         ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).forEach((q) => out.push({ track: t, id: q.id }));
       }));
       return out;
@@ -7316,6 +7387,16 @@
     }
     function byteLength(n) { return 6 + Math.ceil(n / 8) + 4; }
     function b64Length(nBytes) { return Math.floor(nBytes / 3) * 4 + [0, 2, 3][nBytes % 3]; }
+    /** Decode tables keyed by body length: { len: {list, tracks, legacy} }.
+     *  The current bank wins if the two lengths ever coincide. */
+    function tables() {
+      const out = {};
+      const leg = bank(LEGACY_4);
+      out[b64Length(byteLength(leg.length))] = { list: leg, tracks: LEGACY_4, legacy: true };
+      const cur = bank();
+      out[b64Length(byteLength(cur.length))] = { list: cur, tracks: TRACKS, legacy: false };
+      return out;
+    }
     /** The code for a GameState-shaped object ({completed, activeTrack}). */
     function encode(state) {
       const list = bank();
@@ -7344,17 +7425,19 @@
       const fail = (m) => { throw new Error(m); };
       if (typeof text !== 'string') fail('share code must be text');
       const s = text.trim();
-      if (s.length > MAX_LEN) fail('share code is too long (a code is about 50 characters)');
+      if (s.length > MAX_LEN) fail('share code is too long (a code is about 68 characters)');
       const m = /^GT(\d{1,3})-([\s\S]*)$/i.exec(s);
       if (!m) fail('not a share code (codes start with GT1-)');
       if (m[1] !== '1') fail('share code version is not supported here (this page reads GT1 codes)');
       const body = m[2];
       if (!/^[A-Za-z0-9_-]+$/.test(body)) fail('share code has characters that are not part of a code (letters, digits, - and _ only)');
-      const list = bank();
-      const want = byteLength(list.length);
-      if (body.length !== b64Length(want)) {
-        fail('share code is the wrong length: ' + b64Length(want) + ' characters expected after GT1-, got ' + body.length + ' (cut off, or extra characters?)');
+      // D18: the body length selects the bank table, before the length check.
+      const table = tables()[body.length];
+      if (!table) {
+        fail('share code is the wrong length: ' + b64Length(byteLength(bank().length)) + ' characters expected after GT1-, got ' + body.length + ' (cut off, or extra characters?)');
       }
+      const list = table.list;
+      const want = byteLength(list.length);
       const bytes = fromB64(body);
       if (!bytes || bytes.length !== want || toB64(bytes) !== body) fail('share code is not in its canonical form (a character was changed)');
       const at = bytes.length - 4;
@@ -7364,17 +7447,19 @@
       const n = (bytes[4] << 8) | bytes[5];
       if (n !== list.length) fail('share code holds ' + n + ' questions; this page has ' + list.length);
       if (((bytes[2] << 8) | bytes[3]) !== bankTag(list)) fail('share code was made for a different question set');
-      if (bytes[1] > TRACKS.length) fail('share code names an unknown track');
+      if (bytes[1] > table.tracks.length) fail('share code names an unknown track');
       const padBits = Math.ceil(n / 8) * 8 - n;
       if (padBits && (bytes[6 + Math.ceil(n / 8) - 1] & ((1 << padBits) - 1))) fail('share code has bits set past the last question');
       const completed = {};
-      TRACKS.forEach((t) => { completed[t] = {}; });
+      table.tracks.forEach((t) => { completed[t] = {}; });
       list.forEach((q, i) => {
         if (bytes[6 + (i >> 3)] & (0x80 >> (i & 7))) completed[q.track][q.id] = true;
       });
-      return { activeTrack: bytes[1] ? TRACKS[bytes[1] - 1] : null, completed };
+      const out = { activeTrack: bytes[1] ? table.tracks[bytes[1] - 1] : null, completed };
+      if (table.legacy) out.legacy = true;
+      return out;
     }
-    return { PREFIX, MAX_LEN, encode, decode, looks, crc32, bank };
+    return { PREFIX, MAX_LEN, LEGACY_4, encode, decode, looks, crc32, bank };
   })();
 
   /* ============================================================
@@ -7396,7 +7481,7 @@
       return {
         version: STATE_VERSION,
         activeTrack: null,
-        completed: { python: {}, sql: {}, javascript: {}, rust: {} },
+        completed: Object.fromEntries(TRACKS.map((t) => [t, {}])),
         activity: [],
         stats: { attempts: 0, correct: 0, streak: 0 },
       };
@@ -7417,6 +7502,17 @@
           Object.keys(v).forEach(k => { if (v[k] === true) out[k] = true; });
         }
         completed[t] = out;
+      });
+      // D19 forward compatibility: a track this page does not know (saved
+      // by a later version) is carried unchanged when it is a plain object
+      // of qid -> true; anything else under an unknown key is dropped.
+      Object.keys(src).forEach((k) => {
+        if (TRACKS.includes(k) || !/^[a-z][a-z0-9_]{0,23}$/.test(k)) return;
+        const v = src[k];
+        if (!v || typeof v !== 'object' || Array.isArray(v)) return;
+        const ks = Object.keys(v);
+        if (ks.length > 2000 || !ks.every((q) => v[q] === true && /^[A-Za-z0-9_]{1,64}$/.test(q))) return;
+        completed[k] = Object.fromEntries(ks.map((q) => [q, true]));
       });
       const stats = (parsed.stats && typeof parsed.stats === 'object' && !Array.isArray(parsed.stats))
         ? parsed.stats : {};
@@ -7471,7 +7567,8 @@
     _migrate(parsed) {
       // Always rebuild a known shape. A version match used to return the
       // object untouched, which let `{version:3}` through with no completed map.
-      // Older saves only copied python and sql; javascript and rust are kept.
+      // _normalize rebuilds every track in TRACKS (an old save gets empty
+      // cpp / cuda maps) and carries unknown track keys through (D19).
       return this._normalize(parsed);
     }
 
@@ -7579,16 +7676,24 @@
      *  the session counts on this device are kept. Throws on a bad code. */
     importCode(code) {
       const dec = ShareCode.decode(code);
+      // D18: a v4.2 (LEGACY_4) code replaces the four tracks it covers and
+      // keeps this device's completions in every later track.
+      const completed = Object.assign({}, dec.completed);
+      if (dec.legacy) {
+        TRACKS.forEach((t) => { if (!(t in completed)) completed[t] = Object.assign({}, this.state.completed[t] || {}); });
+      }
       const next = this._normalize({
-        version: STATE_VERSION, activeTrack: dec.activeTrack, completed: dec.completed,
+        version: STATE_VERSION, activeTrack: dec.activeTrack, completed,
         activity: [], stats: this.state.stats,
       });
       if (!next) throw new Error('share code could not be read');
       this._adopt(next);
+      return !!dec.legacy;
     }
-    /** `import` accepts either: a share code (GT1-…) or exported JSON. */
+    /** `import` accepts either: a share code (GT1-…) or exported JSON.
+     *  Returns 'code', 'legacy-code' (a v4.2 four-track code) or 'json'. */
     importAny(text) {
-      if (ShareCode.looks(text)) { this.importCode(text); return 'code'; }
+      if (ShareCode.looks(text)) return this.importCode(text) ? 'legacy-code' : 'code';
       this.importJson(text); return 'json';
     }
     _adopt(next) {
@@ -7610,7 +7715,9 @@
      ============================================================ */
   // Display order for track lists in promotion records.
   const PROMO_TRACKS = TRACKS_SQL_FIRST;
-  const PROMO_SHORT = { sql: 'SQL', python: 'PY', javascript: 'JS', rust: 'RS' };
+  const PROMO_SHORT = Object.fromEntries(TRACKS.map((t) => [t, trackShort(t)]));
+  // "of 30 tiers": every (track, tier) gate, CUDA included while locked (D16).
+  const PROMO_GATES = TRACKS.length * TIER_ORDER.length;
   // 16-colour SGR, like TerminalApp.C, so the xterm theme (ghost / paper)
   // picks the actual colour. xterm does not apply minimumContrastRatio to
   // box/block glyphs (U+2500–259F), so fixed 256-colour codes would wash
@@ -7667,7 +7774,11 @@
     },
   };
 
-  const PROMO_SEEN_RE = /^(python|sql|javascript|rust):(amateur|intermediate|experienced|master|closed)$|^all:closed$/;
+  // Seen keys: <track>:<tier promoted into> and <track>:closed; all:closed
+  // (v4.2's four-track capstone: still accepted, no longer written);
+  // all:full (every track closed) and cuda:unlocked (v4.3). mark() filters
+  // through this, so a key it rejects can never be written.
+  const PROMO_SEEN_RE = new RegExp(`^(${TRACKS.join('|')}):(${TIER_ORDER.slice(1).join('|')}|closed)$|^all:closed$|^all:full$|^cuda:unlocked$`);
   /** Promotion keys this device has already shown (ghost.promo.seen). */
   const PromoSeen = {
     KEY: 'ghost.promo.seen',
@@ -7695,7 +7806,9 @@
         for (let i = 1; i <= cur; i++) keys.push(t + ':' + TIER_ORDER[i]);
         if (state.countCompleteInTier(t, 'master') >= GATE_SIZE) { keys.push(t + ':closed'); closed++; }
       });
-      if (closed === PROMO_TRACKS.length) keys.push('all:closed');
+      // v4.3: all:full for every track; all:closed is no longer written.
+      if (closed === PROMO_TRACKS.length) keys.push('all:full');
+      if (trackUnlocked(state, 'cuda')) keys.push('cuda:unlocked');
       if (keys.some((k) => !this.has(k))) this.mark(keys);
     },
   };
@@ -7808,7 +7921,7 @@
     if (!t) return null;
     return TIER_ORDER.find((ti) => (t[ti] || []).some((q) => q.id === qid)) || null;
   }
-  /** (track, tier) gates out of 20 with a full gate. */
+  /** (track, tier) gates out of PROMO_GATES (30) with a full gate. */
   function promoGatesCleared(state) {
     let n = 0;
     PROMO_TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => { if (state.countCompleteInTier(t, ti) >= GATE_SIZE) n++; }));
@@ -7905,7 +8018,7 @@
    *         level in this review round
    *    rv/ra/rw  reviews passed / review submits / review misses (kept
    *         apart from a / w / f, which describe the first clear)
-   *  Only known qids survive a read (that is the size cap, 200 entries);
+   *  Only known qids survive a read (that is the size cap, 300 entries);
    *  numbers are clamped, so a hand-edited value cannot grow it. */
   const LearnLog = {
     KEY: 'ghost.learn.v1',
@@ -8169,8 +8282,17 @@
       { id: 'tier_first_try', label: 'All first try', desc: 'Clear every item in a tier on its first graded submit.',
         check: (c) => c.ok && !c.review && tierAll(c, (it) => it.f === 1) },
       { id: 'track_closed', label: 'Track closed', desc: 'Clear every question in one track.', derive: trackClosed },
-      { id: 'all_clear', label: 'All ' + total, desc: 'Clear every question in every track.',
+      // v4.3 (D17): all_clear keeps its id for the v4.2 four-track capstone.
+      { id: 'all_clear', label: 'Original four', desc: 'Clear every SQL, Python, JavaScript and Rust question.',
+        derive: (s) => ShareCode.LEGACY_4.every((t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; }) },
+      { id: 'full_clear', label: 'All ' + total, desc: 'Clear every question in every track.',
         derive: (s) => s.totalAuthored() > 0 && s.totalCompleted() >= s.totalAuthored() },
+      { id: 'cuda_unlocked', label: 'Specialist', desc: 'Open the CUDA specialization (clear C++ Intermediate).',
+        derive: (s) => trackUnlocked(s, 'cuda') },
+      { id: 'cpp_closed', label: 'C++ closed', desc: 'Clear every C++ question.',
+        derive: (s) => { const it = promoTrackItems(s, 'cpp'); return it.total > 0 && it.done >= it.total; } },
+      { id: 'cuda_closed', label: 'CUDA closed', desc: 'Clear every CUDA question.',
+        derive: (s) => { const it = promoTrackItems(s, 'cuda'); return it.total > 0 && it.done >= it.total; } },
       { id: 'first_review', label: 'First review', desc: 'Answer a review item correctly.',
         check: (c) => c.review && c.ok },
     ].forEach((d) => Achievements.register(d));
@@ -8226,8 +8348,9 @@
     };
   }
   /** Every question the learner can reach in `track`: all tiers up to and
-   *  including the current one, in QUESTIONS order. */
+   *  including the current one, in QUESTIONS order. [] for a locked track. */
   function unlockedPool(state, track) {
+    if (!trackUnlocked(state, track)) return [];
     const cur = TIER_ORDER.indexOf(state.getCurrentTier(track));
     const out = [];
     TIER_ORDER.forEach((ti, i) => { if (i <= cur) ((QUESTIONS[track] && QUESTIONS[track][ti]) || []).forEach((q) => out.push(q)); });
@@ -8240,6 +8363,11 @@
     const rnd = mulberry32(hash32('ghost-daily|' + day + '|' + track));
     rnd();
     return pool[Math.floor(rnd() * pool.length)];
+  }
+  /** Heat level 0-4 for `n` drills on a day with `open` open tracks. */
+  function dailyHeatLevel(n, open) {
+    const v = Number(n) || 0;
+    return v <= 0 ? 0 : Math.min(4, Math.ceil(v / Math.max(1, open) * 4));
   }
   /** m:ss, or m:ss.t with tenths. */
   function fmtClock(ms, tenths) {
@@ -8333,6 +8461,8 @@
     /** The (day, track) pick, made and stored on first use. */
     pick(state, track, day) {
       if (!TRACKS.includes(track)) return null;
+      // A locked track has no drill, and no pick is ever stored for it.
+      if (!trackUnlocked(state, track)) return null;
       const d = day || localDay();
       const o = this.read();
       const pool = unlockedPool(state, track).map((q) => q.id);
@@ -8416,8 +8546,8 @@
       check: (c) => !!(c.practice && c.practice.sprintDone && c.practice.ok === SPRINT_SIZE && c.practice.miss === 0) },
     { id: 'daily_first', label: 'Daily drill', desc: 'Clear a daily drill.',
       check: (c) => !!(c.practice && c.practice.dailyCredited) },
-    { id: 'daily_all', label: 'Full day', desc: 'Clear the daily drill in all four tracks on one day.',
-      check: (c) => !!(c.practice && c.practice.dailyCredited && c.practice.dailyCount >= TRACKS.length) },
+    { id: 'daily_all', label: 'Full day', desc: 'Clear the daily drill in every open track on one day.',
+      check: (c) => !!(c.practice && c.practice.dailyCredited && c.practice.openCount > 0 && c.practice.dailyCount >= c.practice.openCount) },
     { id: 'daily_week', label: 'Seven days', desc: 'Clear a daily drill on seven days in a row.',
       check: (c) => !!(c.practice && c.practice.dailyCredited && c.practice.streak >= 7) },
     { id: 'scratch_run', label: 'Scratch run', desc: 'Run code in scratch mode.' },
@@ -8458,6 +8588,8 @@
    *  shows comes in `info`; widthFn gives the cell width of plain text. */
   const PromoText = (() => {
     const A = PROMO_ANSI, R = A.reset;
+    // v4.3: the row a cpp crossing into Experienced adds (info.unlock).
+    const UNLOCK_TEXT = 'CUDA SPECIALIZATION UNLOCKED · `start cuda`';
     const SGR_RE = /\x1b\[[0-9;]*m/g;
     const strip = (s) => String(s).replace(SGR_RE, '');
 
@@ -8550,38 +8682,41 @@
     }
 
     function srText(info) {
-      const T = String(info.track || '').toUpperCase();
+      const T = trackUpper(info.track || '');
+      const unlock = info.unlock ? ' CUDA specialization unlocked: type start cuda.' : '';
       if (info.kind === 'promote') {
         let s = `Correct. ${TIER_LABELS[info.from]} cleared${info.reclear ? ' again' : ''} on ${T}. Rank is now ${TIER_LABELS[info.to]}, ${TIER_NUM[info.to]} of 5.`;
         if (info.summary && info.summary.recorded) s += ` ${info.summary.first} of ${GATE_SIZE} first try.`;
         s += ` Question ${(Number(info.nextDone) || 0) + 1} of ${GATE_SIZE} is ready.`;
-        return s;
+        return s + unlock;
       }
       if (info.kind === 'closed') {
         return `Correct. ${T} track closed${info.reclear ? ' again' : ''}. All ${(info.items && info.items.total) || 0} items cleared. Type start and a track name to continue.`;
       }
       if (info.kind === 'all') {
         const tt = info.totals || { done: 0, authored: 0 };
-        return `Correct. ${T} track closed. All four tracks closed, ${tt.done} of ${tt.authored} items.`;
+        return `Correct. ${T} track closed. All ${TRACKS.length} tracks closed, ${tt.done} of ${tt.authored} items.`;
       }
       return `${T} service record.`;
     }
 
     function briefRows(info, H) {
-      const T = String(info.track).toUpperCase();
+      const T = trackUpper(info.track);
       const to = info.kind === 'promote' ? info.to : 'master';
       const c = A[to];
       const bar = '  ' + c + '▌' + R;
-      const gates = `${info.gates} of 20 tiers`;
+      const gates = `${info.gates} of ${PROMO_GATES} tiers`;
       if (info.kind === 'promote') {
         const d = info.digest;
         let next;
         if (d && d.topics && d.topics.length) next = 'next: ' + H.topicsLine(d.topics, 40) + ' · `concepts`';
         else next = d ? 'next: `concepts` prints the ' + TIER_LABELS[info.to] + ' notes'
                       : 'next: `concepts` prints the ' + TIER_LABELS[info.to] + ' notes once lessons load';
+        // Unlock row first under the cap: the brief record keeps it.
         return [
           { id: 'head', s: bar + A.fg + (info.reclear ? 'RECLEARED' : 'PROMOTED') + R + '  ' + A.fg + T + ' → ' + R + c + TIER_LABELS[info.to].toUpperCase() + R + '  ' + A.dim + `rank ${TIER_NUM[info.to]} of 5` + R },
-          { id: 'counts', s: bar + A.fg + H.counts(info.summary, true) + R + A.dim + ' · ' + gates + R },
+          info.unlock ? { id: 'unlock', s: bar + A.experienced + UNLOCK_TEXT + R }
+                      : { id: 'counts', s: bar + A.fg + H.counts(info.summary, true) + R + A.dim + ' · ' + gates + R },
           { id: 'next', s: bar + A.dim + next + R },
         ];
       }
@@ -8589,7 +8724,7 @@
       if (info.kind === 'all' && !info.reclear) {
         const tt = info.totals || { done: 0, authored: 0 };
         return [
-          { id: 'head', s: bar + A.fg + 'FULL CLEARANCE' + R + '  ' + A.dim + `4 of 4 tracks · ${tt.done}/${tt.authored} items` + R },
+          { id: 'head', s: bar + A.fg + 'FULL CLEARANCE' + R + '  ' + A.dim + `${TRACKS.length} of ${TRACKS.length} tracks · ${tt.done}/${tt.authored} items` + R },
           { id: 'counts', s: bar + A.fg + T + ' closed' + R + A.dim + ` · ${items.done}/${items.total} items · ${gates}` + R },
           { id: 'next', s: bar + A.dim + '`rank <track>` shows a track record · `export` saves this progress' + R },
         ];
@@ -8603,7 +8738,7 @@
 
     function promoteRows(info, W, narrow, H) {
       const { from, to } = info;
-      const T = String(info.track).toUpperCase();
+      const T = trackUpper(info.track);
       const c = A[to], S = PROMO_STYLE[to];
       const lbl = (s) => A.label + s + R;
       const d = info.digest && (info.digest.lede || (info.digest.topics && info.digest.topics.length)) ? info.digest : null;
@@ -8611,11 +8746,12 @@
       const rows = [];
       const word = info.reclear ? 'RECLEARED' : 'PROMOTED';
       if (!narrow) {
-        rows.push({ id: 'rule1', s: H.titled(c, S.rule, word, T, `${info.gates} of 20 tiers`, W) });
+        rows.push({ id: 'rule1', s: H.titled(c, S.rule, word, T, `${info.gates} of ${PROMO_GATES} tiers`, W) });
         let rank = `rank ${TIER_NUM[to]} of 5 · from ${TIER_LABELS[from]}`;
         if (skipped.length) rank += `, ${skipped.join(', ')} already cleared`;
         rows.push({ id: 'pips', s: '  ' + H.pips(to) + '  ' + c + TIER_LABELS[to].toUpperCase() + R + '   ' + A.dim + rank + R + (S.suffix ? A.crimson + S.suffix + R : '') });
         rows.push({ id: 'items', s: '  ' + lbl('items    ') + H.cellStr(info.cells) + '   ' + A.fg + H.counts(info.summary, false) + R });
+        if (info.unlock) rows.push({ id: 'unlock', s: '  ' + lbl('unlock   ') + A.experienced + UNLOCK_TEXT + R });
         if (from !== 'introductory' && info.summary && info.summary.worst) {
           rows.push({ id: 'most', s: '  ' + lbl('most     ') + A.fg + info.summary.worst.qid + R + A.dim + `: ${info.summary.worst.submits} submits` + R });
         }
@@ -8638,6 +8774,7 @@
       rows.push({ id: 'rank', s: '  ' + c + rank + (S.suffix ? A.crimson + S.suffix + R : '') });
       rows.push({ id: 'items', s: '  ' + H.cellStr(info.cells) });
       rows.push({ id: 'counts', s: '  ' + A.fg + H.counts(info.summary, true) + R });
+      if (info.unlock) rows.push({ id: 'unlock', s: '  ' + A.experienced + H.cutWords(UNLOCK_TEXT, W) + R });
       if (d) {
         const lede = d.lede ? H.wrap('next: ' + d.lede, W, 2) : [];
         if (lede[0]) rows.push({ id: 'lede1', s: '  ' + A.fg + lede[0] + R });
@@ -8654,14 +8791,14 @@
     /** Track closed, full clearance, and `rank <track>` (service record). */
     function recordRows(info, W, narrow, H) {
       const kind = info.kind;
-      const T = String(info.track).toUpperCase();
+      const T = trackUpper(info.track);
       const to = kind === 'record' ? info.to : 'master';
       const c = A[to], S = PROMO_STYLE[to];
       const ch = kind === 'record' ? S.rule : '═';
       const items = info.items || { done: 0, total: 0 };
       const rows = [];
       const title = kind === 'record' ? 'SERVICE RECORD' : (info.reclear ? 'RECLEARED' : 'TRACK CLOSED');
-      rows.push({ id: 'rule1', s: H.titled(c, ch, title, T, narrow ? null : `${info.gates} of 20 tiers`, W) });
+      rows.push({ id: 'rule1', s: H.titled(c, ch, title, T, narrow ? null : `${info.gates} of ${PROMO_GATES} tiers`, W) });
       const rankText = narrow ? '' : `rank ${TIER_NUM[to]} of 5 · ${items.done}/${items.total} items`;
       rows.push({ id: 'pips', s: '  ' + H.pips(to) + '  ' + c + TIER_LABELS[to].toUpperCase() + R + (rankText ? '   ' + A.dim + rankText + R : '') });
       (info.rows || []).forEach((r) => {
@@ -8677,7 +8814,7 @@
         }
       });
       if (kind === 'closed' && info.open && info.open.length) {
-        const parts = info.open.map((o) => `${o.track.toUpperCase()} ${TIER_LABELS[o.tier]} ${o.done}/${GATE_SIZE}`);
+        const parts = info.open.map((o) => `${trackUpper(o.track)} ${TIER_LABELS[o.tier]} ${o.done}/${GATE_SIZE}`);
         const room = W - (narrow ? 5 : 9);
         let s = parts.join(' · ');
         if (H.vis(s) > room) {
@@ -8693,10 +8830,11 @@
       }
       if (kind === 'all') {
         const tt = info.totals || { done: 0, authored: 0 };
-        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + (narrow ? `${tt.done}/${tt.authored} items` : `4 of 4 tracks · ${tt.done}/${tt.authored} items`) + R;
+        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + (narrow ? `${tt.done}/${tt.authored} items` : `${TRACKS.length} of ${TRACKS.length} tracks · ${tt.done}/${tt.authored} items`) + R;
         const fill = W - H.vis(head) - 1;
         rows.push({ id: 'full', s: '  ' + head + (fill >= 2 ? ' ' + A.master + '═'.repeat(fill) + R : '') });
-        rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.map((t) => (t === info.track ? A.bold : '') + A.fg + (narrow ? PROMO_SHORT[t] : t.toUpperCase()) + R + ' ' + A.master + '███' + R).join(narrow ? ' ' : '   ') });
+        // Six plates: labels on a wide row (~71 of 76 cells), short ones narrow.
+        rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.map((t) => (t === info.track ? A.bold : '') + A.fg + (narrow ? PROMO_SHORT[t] : trackLabel(t)) + R + ' ' + A.master + '███' + R).join(narrow ? ' ' : '   ') });
         rows.push({ id: 'point', s: '  ' + A.dim + (narrow ? '`rank <track>` · `export`' : '`rank <track>` shows a track record · `export` saves this progress') + R });
       }
       if (kind === 'record') {
@@ -8721,6 +8859,7 @@
       else if (kind === 'promote') rows = promoteRows(info, W, narrow, H);
       else rows = recordRows(info, W, narrow, H);
       const cap = brief ? 3 : (kind === 'promote' ? (narrow ? 10 : 9) : (kind === 'all' ? 12 : 10));
+      // The unlock row outranks `most` and `lede2` under the cap.
       for (const id of ['most', 'lede2', 'lede1']) {
         if (rows.length <= cap) break;
         rows = rows.filter((r) => r.id !== id);
@@ -8734,7 +8873,7 @@
     /** `  SQL         ║███ ███ ███ ░░░ ░░░║  Intermediate 4/10` */
     function trackLine(track, tier, done, closed, widthFn) {
       const H = make(widthFn);
-      return '  ' + A.fg + track.toUpperCase().padEnd(11) + R + H.pips(tier) + '  ' + A[tier] + TIER_LABELS[tier] + R + ' ' + A.dim + `${done}/${GATE_SIZE}` + (closed ? ' · closed' : '') + R;
+      return '  ' + A.fg + trackUpper(track).padEnd(11) + R + H.pips(tier) + '  ' + A[tier] + TIER_LABELS[tier] + R + ' ' + A.dim + `${done}/${GATE_SIZE}` + (closed ? ' · closed' : '') + R;
     }
 
     return { build, trackLine, strip };
@@ -9772,6 +9911,7 @@
         ['JS SANDBOX', () => app.js.ready ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
         ['PYTHON', () => app.py.ready ? st(true, 'OK') : (app.py.requested ? st(null, 'LOADING') : st(null, 'ON DEMAND'))],
         ['RUST GRADER', () => app.rust.ready ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
+        ['C++ / CUDA GRADER', () => (app.engines && app.engines.cpp && app.engines.cpp.ready) ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
       ];
       const finish = () => {
         if (finished) return;
@@ -10125,7 +10265,10 @@
      paths (insertText, handleLine, cmdGoto); nothing here grades.
      ============================================================ */
   const MAP_TRACKS = TRACKS;
-  const MAP_LABEL = { python: 'PY', sql: 'SQL', javascript: 'JS', rust: 'RS' };
+  // v4.3: two stacked bands of three tracks (5 tiers x 10 rows each). Band 1
+  // keeps the v4.2 order; band 2 is rust, cpp, cuda.
+  const MAP_BANDS = [TRACKS.slice(0, 3), TRACKS.slice(3, 6)];
+  const MAP_LABEL = Object.fromEntries(TRACKS.map((t) => [t, trackShort(t)]));
   const SQL_RESULT_MAX_ROWS = 50;
 
   function hEl(tag, cls, text) {
@@ -10418,37 +10561,52 @@
       const box = document.getElementById('mission-map');
       if (!box) return;
       while (box.firstChild) box.removeChild(box.firstChild);
-      const heads = hEl('div', 'mmap-heads');
-      heads.setAttribute('aria-hidden', 'true');
       this._mapHeads = {};
-      MAP_TRACKS.forEach((t) => { const h = hEl('div', 'mmap-head', MAP_LABEL[t]); heads.appendChild(h); this._mapHeads[t] = h; });
-      box.appendChild(heads);
+      this._mapLocks = {};
+      let total = 0;
+      MAP_TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => { total += ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length; }));
       const grid = hEl('div', 'mmap-rows');
       grid.setAttribute('role', 'grid');
-      grid.setAttribute('aria-label', 'Mission map: 200 questions. Columns are track and tier, rows are items 1 to 10. Arrow keys move, Enter previews.');
+      grid.setAttribute('aria-label', `Mission map: ${total} questions in two bands of three tracks. Columns are track and tier, rows are items 1 to 10. Arrow keys move, Enter previews.`);
+      // _mapCells is 20 rows x 15 columns: ArrowDown from band 1 row 10
+      // moves to band 2 row 1. data-r / data-c are grid coordinates.
       this._mapCells = [];
-      for (let r = 0; r < GATE_SIZE; r++) {
-        const row = hEl('div', 'mmap-row');
-        row.setAttribute('role', 'row');
-        const line = [];
-        MAP_TRACKS.forEach((track) => {
-          const trk = hEl('div', 'mmap-trk');
-          trk.setAttribute('role', 'none');
-          TIER_ORDER.forEach((tier) => {
-            const b = hEl('button', 'mmap-cell ' + tier);
-            b.type = 'button';
-            b.setAttribute('role', 'gridcell');
-            b.tabIndex = -1;
-            b.dataset.mtrack = track; b.dataset.tier = tier; b.dataset.i = String(r);
-            b.dataset.r = String(r); b.dataset.c = String(line.length);
-            trk.appendChild(b);
-            line.push(b);
-          });
-          row.appendChild(trk);
+      MAP_BANDS.forEach((band, bi) => {
+        const heads = hEl('div', 'mmap-heads' + (bi ? ' band2' : ''));
+        heads.setAttribute('aria-hidden', 'true');
+        band.forEach((t) => { const h = hEl('div', 'mmap-head', MAP_LABEL[t]); heads.appendChild(h); this._mapHeads[t] = h; });
+        grid.appendChild(heads);
+        band.forEach((t) => {
+          if (!TRACK_META[t] || !TRACK_META[t].requires) return;
+          const lk = hEl('div', 'mmap-lock');
+          lk.setAttribute('aria-hidden', 'true');
+          lk.hidden = true;
+          grid.appendChild(lk);
+          this._mapLocks[t] = lk;
         });
-        grid.appendChild(row);
-        this._mapCells.push(line);
-      }
+        for (let r = 0; r < GATE_SIZE; r++) {
+          const row = hEl('div', 'mmap-row');
+          row.setAttribute('role', 'row');
+          const line = [];
+          band.forEach((track) => {
+            const trk = hEl('div', 'mmap-trk');
+            trk.setAttribute('role', 'none');
+            TIER_ORDER.forEach((tier) => {
+              const b = hEl('button', 'mmap-cell ' + tier);
+              b.type = 'button';
+              b.setAttribute('role', 'gridcell');
+              b.tabIndex = -1;
+              b.dataset.mtrack = track; b.dataset.tier = tier; b.dataset.i = String(r);
+              b.dataset.r = String(bi * GATE_SIZE + r); b.dataset.c = String(line.length);
+              trk.appendChild(b);
+              line.push(b);
+            });
+            row.appendChild(trk);
+          });
+          grid.appendChild(row);
+          this._mapCells.push(line);
+        }
+      });
       box.appendChild(grid);
       const cap = hEl('div', 'mmap-cap');
       cap.id = 'mmap-cap';
@@ -10520,6 +10678,7 @@
       const q = this._mapQ(b);
       if (!q || !st) return 'empty';
       if (st.isComplete(b.dataset.mtrack, q.id)) return 'done';
+      if (!trackUnlocked(st, b.dataset.mtrack)) return 'locked';   // D15: every cell of a locked track
       const cur = st.getCurrentTier(b.dataset.mtrack);
       if (TIER_ORDER.indexOf(b.dataset.tier) > TIER_ORDER.indexOf(cur)) return 'locked';
       return 'open';
@@ -10561,7 +10720,7 @@
         const cls = 'mmap-cell ' + b.dataset.tier + (s === 'open' ? '' : ' ' + s) + (isNext ? ' next' : '') + (isDue ? ' due' : '');
         if (b.className !== cls) b.className = cls;
         if (!q) { b.setAttribute('aria-hidden', 'true'); return; }
-        const label = q.id + ', ' + b.dataset.mtrack.toUpperCase() + ' ' + TIER_LABELS[b.dataset.tier] + ' ' +
+        const label = q.id + ', ' + trackUpper(b.dataset.mtrack) + ' ' + TIER_LABELS[b.dataset.tier] + ' ' +
           (Number(b.dataset.i) + 1) + ' of ' + GATE_SIZE + ', ' + (s === 'done' ? 'done' : s === 'locked' ? 'locked' : (isNext ? 'next up' : 'open')) +
           (isDue ? ', due for review' : '');
         if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.title = label; }
@@ -10571,6 +10730,18 @@
       }));
       this._mapDone = nowDone;
       MAP_TRACKS.forEach((t) => { const h = this._mapHeads && this._mapHeads[t]; if (h) h.classList.toggle('active', t === active); });
+      // Band caption while a specialization is locked: "CUDA unlocks after
+      // C++ Intermediate (7/10)".
+      Object.keys(this._mapLocks || {}).forEach((t) => {
+        const lk = this._mapLocks[t];
+        const locked = !trackUnlocked(st, t);
+        lk.hidden = !locked;
+        if (locked) {
+          const req = TRACK_META[t].requires;
+          const txt = `${trackLabel(t)} unlocks after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]} (${st.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE})`;
+          if (lk.textContent !== txt) lk.textContent = txt;
+        }
+      });
       const tot = document.getElementById('mmap-total');
       if (tot) tot.textContent = st.totalCompleted() + '/' + st.totalAuthored();
       if (this._mapCap && (!this._mapCap.firstChild || !this._mapCap.querySelector('b'))) this._mapCaptionDefault();
@@ -10638,7 +10809,7 @@
         add('exit', 'Leave scratch', 'scratch');
         add('help', 'Scratch help', 'scratch');
         TRACKS_SQL_FIRST.filter((t) => t !== st).forEach((t) => add('scratch ' + t,
-          !TRACK_META[t].scratch ? 'Not available: no ' + trackLabel(t) + ' compiler in the page' : 'Switch scratch to ' + t, 'scratch'));
+          !TRACK_META[t].scratch ? 'Not available: graded by pattern match' : 'Switch scratch to ' + t, 'scratch'));
         if (st === 'sql') {
           add('tables', 'List the tables in the training DB', 'sql');
           SCHEMA_INFO.tables.forEach((t) => add('describe ' + t.name, 'Columns, types and constraints of ' + t.name, 'sql'));
@@ -10681,13 +10852,13 @@
         add('help', 'In-track help', 'track');
         add('clear', 'Clear the screen', 'track');
         add('exit', 'Return to the GHOST> prompt', 'track');
-        TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t, 'tracks', { seq: ['exit', 'start ' + t] }));
+        TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, this._palLock(t) || (t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t), 'tracks', { seq: ['exit', 'start ' + t] }));
         [['status', 'current track, rank and progress'], ['export', 'print progress as JSON'],
          ['share', 'print a short progress code and copy it'],
          ['import', 'restore progress from a share code or JSON (asks for it)'], ['reset', 'wipe all progress (asks to confirm)']]
           .forEach(([c, d]) => add(c, 'Exit ' + track + ', then ' + d, 'general', { seq: ['exit', c] }));
       } else if (mode === 'IDLE') {
-        TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, 'Begin or resume the ' + t + ' track', 'tracks'));
+        TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, this._palLock(t) || 'Begin or resume the ' + t + ' track', 'tracks'));
         add('help', 'Show the command list', 'general');
         add('status', 'Current track, rank and progress', 'general');
         add('schema', 'SQL training database schema', 'general');
@@ -10709,6 +10880,10 @@
       });
       return items;
     },
+    /** v4.3: a locked track's commands stay listed, described by the lock. */
+    _palLock(t) {
+      try { return trackLockText(this.app.state, t); } catch (_) { return ''; }
+    },
     /** v4.2 learning commands, valid at GHOST> and in a track. */
     _palLearn(add, track) {
       const st = this.app.state;
@@ -10726,12 +10901,12 @@
       const app = this.app;
       const t0 = track || app.state.getActiveTrack() || 'sql';
       add('sprint', 'Five random unlocked ' + t0 + ' questions against the clock', 'practice');
-      TRACKS_SQL_FIRST.filter((t) => t !== t0).forEach((t) => add('sprint ' + t, 'Sprint in ' + t + (track ? ' (exit ' + track + ' first)' : ''), 'practice'));
+      TRACKS_SQL_FIRST.filter((t) => t !== t0).forEach((t) => add('sprint ' + t, this._palLock(t) || 'Sprint in ' + t + (track ? ' (exit ' + track + ' first)' : ''), 'practice'));
       add('sprint board', 'Best sprint times on this device', 'practice');
       add('daily', 'Today\u2019s daily drill' + (track ? ' for ' + track : ''), 'practice');
-      TRACKS_SQL_FIRST.filter((t) => t !== track).forEach((t) => add('daily ' + t, 'Today\u2019s ' + t + ' drill', 'practice'));
+      TRACKS_SQL_FIRST.filter((t) => t !== track).forEach((t) => add('daily ' + t, this._palLock(t) || 'Today\u2019s ' + t + ' drill', 'practice'));
       TRACKS_SQL_FIRST.forEach((t) => add('scratch ' + t,
-        !TRACK_META[t].scratch ? 'Not available: no ' + trackLabel(t) + ' compiler in the page' : 'Free ' + t + ' runs, never graded' + (track ? ' (exit ' + track + ' first)' : ''), 'practice'));
+        !TRACK_META[t].scratch ? 'Not available: graded by pattern match' : 'Free ' + t + ' runs, never graded' + (track ? ' (exit ' + track + ' first)' : ''), 'practice'));
       add('debrief', track ? 'Summary of this ' + track + ' visit' : 'Summary of this session', 'practice');
     },
     _fuzzy(q, text) {
@@ -11269,7 +11444,7 @@
       panel.classList.add('has-mode');
       document.documentElement.setAttribute('data-mode-bar', kind);
       const track = (S ? S.track : P.track) || '';
-      t.textContent = track.toUpperCase();
+      t.textContent = trackUpper(track);
       const setAct = (what, icon, text, aria) => {
         if (!what) { act.hidden = true; act.dataset.act = ''; return; }
         act.hidden = false; act.dataset.act = what;
@@ -11364,26 +11539,30 @@
         Array.from(dt.children).forEach((b) => {
           const t = b.dataset.dtrack;
           const done = DailyLog.isDone(today, t, o);
+          const lock = trackLockText(app.state, t);
           b.dataset.done = done ? '1' : '0';
-          b.textContent = PROMO_SHORT[t] + (done ? ' ✓' : '');
-          b.setAttribute('aria-label', t + ' daily drill, ' + (done ? 'done today' : 'open'));
+          // A locked track stays clickable (cmdStart explains the lock).
+          b.textContent = PROMO_SHORT[t] + (lock ? ' LOCKED' : (done ? ' ✓' : ''));
+          if (lock) { b.setAttribute('aria-disabled', 'true'); b.title = lock; } else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
+          b.setAttribute('aria-label', t + ' daily drill, ' + (lock ? 'locked. ' + lock : (done ? 'done today' : 'open')));
         });
       }
+      const open = Math.max(1, openTracks(app.state).length);
       const heat = document.getElementById('daily-heat');
       if (heat) {
         const cells = DailyLog.heat(today, DAILY_HEAT_DAYS, o);
         while (heat.children.length < cells.length) heat.appendChild(document.createElement('i'));
         cells.forEach((c, i) => {
           const el = heat.children[i];
-          el.dataset.n = String(Math.min(4, c.n));
-          el.title = c.day + ': ' + c.n + ' of 4';
+          el.dataset.n = String(dailyHeatLevel(c.n, open));
+          el.title = c.day + ': ' + c.n + ' of ' + open;
           el.classList.toggle('today', i === cells.length - 1);
         });
       }
       const cap = document.getElementById('daily-cap');
       if (cap) {
         const n = DailyLog.count(today, o);
-        cap.textContent = `Today ${n} of 4. Last 28 days, today on the right; darker means more tracks drilled.`;
+        cap.textContent = `Today ${n} of ${open}. Last 28 days, today on the right; darker means more tracks drilled.`;
       }
       const sb = document.getElementById('sprint-best');
       if (sb) {
@@ -11436,7 +11615,7 @@
         return r;
       };
       if (info.kind === 'sprint') {
-        $('report-k').textContent = 'Sprint · ' + String(info.track || '').toUpperCase();
+        $('report-k').textContent = 'Sprint · ' + trackUpper(info.track || '');
         $('report-chip').textContent = info.day || '';
         stat('Time', fmtClock(info.ms, true), { n: info.ms, fmt: (n) => fmtClock(n, true), good: info.newBest });
         stat('Correct', info.ok + '/' + info.n, { n: info.ok, fmt: (n) => Math.round(n) + '/' + info.n });
@@ -11519,7 +11698,7 @@
       };
       let stats = [], rows = [], title = '', day = '';
       if (info.kind === 'sprint') {
-        title = 'SPRINT · ' + String(info.track || '').toUpperCase(); day = info.day || '';
+        title = 'SPRINT · ' + trackUpper(info.track || ''); day = info.day || '';
         stats = [['TIME', fmtClock(info.ms, true)], ['CORRECT', info.ok + '/' + info.n], ['MISSES', String(info.miss)],
                  ['BEST', info.best ? fmtClock(info.best.ms, true) : '—']];
         rows = [['ITEMS', (info.items || []).map((it) => (it.skip ? '· ' : '✓ ') + it.qid + (it.skip ? ' skipped' : ''))],
@@ -11645,9 +11824,31 @@
     renderLeftRail() {
       const active = this.state.getActiveTrack();
       const pulse = (this.promoPulse && Date.now() < this.promoPulse.until) ? this.promoPulse : null;
-      const html = TRACKS.map(track => {
+      const html = TRACKS_DISPLAY.map(track => {
         const tier = this.state.getCurrentTier(track);
         const isActive = active === track;
+        // v4.3: six tracks. The active track keeps its five-tier block; every
+        // other track is one compact row (a click runs `start <t>` through
+        // the [data-track] delegation). The zero-height bar keeps
+        // .progress-bar-fill for GhostFX.onGraded.
+        if (!isActive) {
+          const lock = trackLockShort(this.state, track);
+          const cnt = this.state.countCompleteInTier(track, tier);
+          const pct = Math.min(100, Math.round((cnt / GATE_SIZE) * 100));
+          const pips = TIER_ORDER.map((ti) => {
+            const n = this.state.countCompleteInTier(track, ti);
+            return `<span class="tier-dot ${n >= GATE_SIZE || ti === tier ? ti : 'todo'}"></span>`;
+          }).join('');
+          const tail = lock || `${TIER_STEM[tier]} ${cnt}/${GATE_SIZE}`;
+          const why = lock ? trackLockText(this.state, track) : `${trackLabel(track)}: ${TIER_LABELS[tier]} ${cnt}/${GATE_SIZE}. Runs start ${track}.`;
+          return `
+          <div class="track-block compact" data-track="${esc(track)}">
+            <button type="button" class="track-row${lock ? ' locked' : ''}" title="${esc(why)}" aria-label="${esc(why)}"${lock ? ' aria-disabled="true"' : ''}>
+              <span class="tr-label">${esc(lock ? trackLabel(track) : trackShort(track))}</span>${lock ? '' : `<span class="tr-pips" aria-hidden="true">${pips}</span>`}<span class="tr-tier">${esc(tail)}</span>
+            </button>
+            <div class="progress-bar ${tier}"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+          </div>`;
+        }
         const rows = TIER_ORDER.map(ti => {
           const count = this.state.countCompleteInTier(track, ti);
           const isDone = count >= GATE_SIZE;
@@ -11681,7 +11882,7 @@
         }).join('');
         return `
           <div class="track-block" data-track="${track}">
-            <div class="track-header ${isActive ? 'active' : ''}">${track.toUpperCase()}</div>
+            <div class="track-header ${isActive ? 'active' : ''}">${esc(trackUpper(track))}</div>
             ${rows}
           </div>
         `;
@@ -11704,11 +11905,43 @@
       document.getElementById('kpi-session').textContent  = fmtDuration(elapsed);
     }
 
+    /** v4.3: the start buttons, built from TRACKS_DISPLAY (start bar and
+     *  the empty question card). A locked specialization is aria-disabled
+     *  with the lock text as its title; its click still reaches cmdStart,
+     *  which explains the lock. Updated in place when the buttons exist. */
+    renderStartRow(container) {
+      if (!container) return;
+      let btns = Array.from(container.querySelectorAll('button.start-btn'));
+      if (btns.length !== TRACKS_DISPLAY.length || btns.some((b, i) => b.dataset.track !== TRACKS_DISPLAY[i])) {
+        while (container.firstChild) container.removeChild(container.firstChild);
+        btns = TRACKS_DISPLAY.map((t) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'start-btn'; b.dataset.track = t;
+          const long = document.createElement('span'); long.className = 'sl-long'; long.textContent = 'Start ' + trackLabel(t);
+          // Phone width: SQL PY JS RS C++ CUDA.
+          const short = document.createElement('span'); short.className = 'sl-short'; short.textContent = t === 'cuda' ? trackLabel(t) : trackShort(t);
+          b.appendChild(long); b.appendChild(short);
+          container.appendChild(b);
+          return b;
+        });
+      }
+      btns.forEach((b) => {
+        const lock = trackLockText(this.state, b.dataset.track);
+        if (lock) {
+          if (b.getAttribute('aria-disabled') !== 'true') b.setAttribute('aria-disabled', 'true');
+          if (b.title !== lock) b.title = lock;
+        } else {
+          b.removeAttribute('aria-disabled');
+          b.removeAttribute('title');
+        }
+      });
+    }
+
     /** opts.review: the card is a review item (v4.2); opts.due: items due. */
     renderActiveQuestion(question, track, opts) {
       if (!question && opts && opts.scratch) {
         // v4.2 scratch: no question; static text, the track is a known name.
-        const T = String(track || '').toUpperCase();
+        const T = trackUpper(track || '');
         this.activeQ.innerHTML = `
           <div class="q-card hud-panel scratch-card" data-practice="scratch">
             <div class="q-tag"><span class="tier-pill">Scr</span><span class="q-tag-text">${esc(T)} · scratch · not graded</span></div>
@@ -11721,13 +11954,9 @@
         this.activeQ.innerHTML = `
           <div class="q-card hud-panel">
             <div class="q-empty">Pick a track to start. You can also type <code>start sql</code> at the prompt.</div>
-            <div class="start-row">
-              <button type="button" class="start-btn" data-track="sql">Start SQL</button>
-              <button type="button" class="start-btn" data-track="python">Start Python</button>
-              <button type="button" class="start-btn" data-track="javascript">Start JavaScript</button>
-              <button type="button" class="start-btn" data-track="rust">Start Rust</button>
-            </div>
+            <div class="start-row"></div>
           </div>`;
+        this.renderStartRow(this.activeQ.querySelector('.start-row'));
         return;
       }
       const review = !!(opts && opts.review);
@@ -11737,12 +11966,12 @@
       const done = this.state.countCompleteInTier(track, tier);
       const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> runs your code. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
       const tagText = review
-        ? `${track.toUpperCase()} · review · ${esc(question.id)}`
+        ? `${esc(trackUpper(track))} · review · ${esc(question.id)}`
         : pr && pr.kind === 'sprint'
-          ? `${track.toUpperCase()} · sprint ${Number(pr.i) || 1}/${Number(pr.n) || SPRINT_SIZE} · ${TIER_SHORT[tier]} · ${esc(question.id)}`
+          ? `${esc(trackUpper(track))} · sprint ${Number(pr.i) || 1}/${Number(pr.n) || SPRINT_SIZE} · ${TIER_SHORT[tier]} · ${esc(question.id)}`
           : pr
-            ? `${track.toUpperCase()} · daily ${esc(String(pr.day || ''))} · ${TIER_SHORT[tier]} · ${esc(question.id)}`
-            : `${track.toUpperCase()} · ${done + 1}/${GATE_SIZE} · ${esc(question.id)}`;
+            ? `${esc(trackUpper(track))} · daily ${esc(String(pr.day || ''))} · ${TIER_SHORT[tier]} · ${esc(question.id)}`
+            : `${esc(trackUpper(track))} · ${done + 1}/${GATE_SIZE} · ${esc(question.id)}`;
       const pill = review ? 'Rev' : pr ? (pr.kind === 'sprint' ? 'Spr' : 'Day') : TIER_SHORT[tier];
       this.activeQ.innerHTML = `
         <div class="q-card hud-panel ${tier}" data-tier="${tier}"${review ? ' data-review="1"' : ''}${pr ? ` data-practice="${pr.kind === 'sprint' ? 'sprint' : 'daily'}"` : ''}>
@@ -11780,28 +12009,31 @@
     renderTicker() {
       // Build ticker items from completions, current state, and recent activity.
       const items = [];
-      TRACKS.forEach(t => {
+      // v4.3: one item per track in display order, "C++ INT 4/10 · 14/50";
+      // a locked specialization reads "CUDA LOCKED · C++ INT 7/10".
+      TRACKS_DISPLAY.forEach(t => {
+        const lock = trackLockShort(this.state, t);
+        if (lock) {
+          items.push(`
+          <div class="ticker-item">
+            <span class="sym">${esc(trackLabel(t))}</span>
+            <span class="val">${esc(lock)}</span>
+          </div>`);
+          return;
+        }
         const tier = this.state.getCurrentTier(t);
         const done = this.state.countCompleteInTier(t, tier);
-        const dir  = done >= GATE_SIZE ? 'up' : (done > 0 ? 'up' : '');
-        items.push(`
-          <div class="ticker-item ${esc(dir)}">
-            <span class="sym">${esc(t.toUpperCase() + '/' + TIER_SHORT[tier].toUpperCase())}</span>
-            <span class="val">${esc(done + '/' + GATE_SIZE)}</span>
-          </div>`);
-      });
-      // Total across all tiers
-      TRACKS.forEach(t => {
+        const dir  = done > 0 ? 'up' : '';
         let total = 0, authored = 0;
         TIER_ORDER.forEach(ti => {
-          const pool = QUESTIONS[t][ti] || [];
+          const pool = (QUESTIONS[t] && QUESTIONS[t][ti]) || [];
           authored += pool.length;
           total += pool.filter(q => this.state.isComplete(t, q.id)).length;
         });
         items.push(`
-          <div class="ticker-item">
-            <span class="sym">${esc(t.toUpperCase())} TOTAL</span>
-            <span class="val">${esc(total + '/' + authored)}</span>
+          <div class="ticker-item ${esc(dir)}">
+            <span class="sym">${esc(trackShort(t) + ' ' + TIER_STEM[tier])}</span>
+            <span class="val">${esc(done + '/' + GATE_SIZE + ' · ' + total + '/' + authored)}</span>
           </div>`);
       });
       // Recent activity as events
@@ -11858,7 +12090,7 @@
     }
 
     /** Chevron insignia: one chevron per rank step; master adds crimson side
-     *  brackets; a closed track (or all four) closes the frame. */
+     *  brackets; a closed track (or every track) closes the frame. */
     _promoInsignia(kind, tier) {
       const NS = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(NS, 'svg');
@@ -11902,7 +12134,7 @@
       const kind = info.kind;
       const tier = kind === 'promote' ? info.to : 'master';
       const tempo = (kind === 'promote' && info.tempo === 'compact') ? 'compact' : 'full';
-      const T = String(info.track).toUpperCase();
+      const T = trackUpper(info.track);
       while (el.firstChild) el.removeChild(el.firstChild);
       el.className = 'hud-panel promo-stamp';
       el.removeAttribute('data-state');
@@ -11932,7 +12164,7 @@
       let meta;
       if (kind === 'promote') meta = `rank ${TIER_NUM[tier]} of 5 · ` + (sm && sm.recorded ? `${sm.first} first try` : 'items not recorded');
       else if (kind === 'closed') meta = `rank 5 of 5 · ${info.items.done}/${info.items.total} items`;
-      else meta = `4 of 4 tracks · ${info.totals.done}/${info.totals.authored}`;
+      else meta = `${TRACKS.length} of ${TRACKS.length} tracks · ${info.totals.done}/${info.totals.authored}`;
       mk('div', 'promo-stamp__meta', txt, meta);
       const cellsBox = mk('div', 'promo-stamp__cells');
       const grid = kind === 'promote' ? [info.cells || []] : (info.rows || []).map((r) => r.cells);
@@ -11952,6 +12184,8 @@
           const p = mk('span', 'promo-plate' + (t === info.track ? ' is-this' : ''), plates, PROMO_SHORT[t]);
           p.style.setProperty('--i', String(i));
         });
+      } else if (info.unlock) {
+        mk('span', 'promo-plate is-this', plates, 'CUDA UNLOCKED').style.setProperty('--i', '0');
       }
       const P = { el, motion, timers: [], settled: false, finals: [[k, kFinal], [rank, rankFinal]] };
       this._promo = P;
@@ -12030,6 +12264,7 @@
 
     renderAll(app) {
       this.renderNav();
+      try { this.renderStartRow(document.getElementById('start-bar')); } catch (_) {}
       this.renderLeftRail();
       this.renderKpis();
       this.renderActivity();
@@ -18765,7 +19000,7 @@ function stringifyArg(v) {
         this.writeln(this.C.dim  + '  >> Ghost Strategies LLC' + this.C.reset);
       }
       this.writeln('');
-      this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (sql / python / javascript / rust) to begin.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (' + TRACKS_DISPLAY.join(' / ') + ') to begin.' + this.C.reset);
 
       if (IS_IOS) {
         this.writeWrapped(this.C.dim + '  iOS detected — Python runtime can take up to 90s on first load.' + this.C.reset);
@@ -18773,10 +19008,14 @@ function stringifyArg(v) {
       }
 
       const saved = this.state.getActiveTrack();
-      if (saved && TRACKS.includes(saved)) {
+      if (saved && TRACKS.includes(saved) && !trackUnlocked(this.state, saved)) {
+        // A saved specialization that is locked again (an import or reset).
+        const req = TRACK_META[saved].requires;
+        this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)}, now locked. ${trackLockText(this.state, saved)}. Type \`start ${req.track}\`.` + this.C.reset);
+      } else if (saved && TRACKS.includes(saved)) {
         const tier = this.state.getCurrentTier(saved);
         const done = this.state.countCompleteInTier(saved, tier);
-        this.writeWrapped(this.C.dim + `  Previous session: ${saved.toUpperCase()} (${TIER_LABELS[tier]}, ${done}/${GATE_SIZE}). Type \`start ${saved}\` to resume.` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)} (${TIER_LABELS[tier]}, ${done}/${GATE_SIZE}). Type \`start ${saved}\` to resume.` + this.C.reset);
       }
       this.writeln('');
       // v4.1: mark gates the saved progress already passed (additive), so an
@@ -18795,13 +19034,13 @@ function stringifyArg(v) {
       // A rank decode still running would overwrite the text set below.
       try { GhostMotion.stop(rankEl, 'decode'); } catch (_) {}
       if (this._scratch) {
-        document.getElementById('hdr-track').textContent = this._scratch.track.toUpperCase();
+        document.getElementById('hdr-track').textContent = trackUpper(this._scratch.track);
         rankEl.textContent = 'SCRATCH';
         rankEl.removeAttribute('data-tier');
         document.getElementById('hdr-progress').textContent = '—';
         return;
       }
-      document.getElementById('hdr-track').textContent = track ? track.toUpperCase() : '—';
+      document.getElementById('hdr-track').textContent = track ? trackUpper(track) : '—';
       if (track) {
         const tier = this.state.getCurrentTier(track);
         const done = this.state.countCompleteInTier(track, tier);
@@ -18825,7 +19064,11 @@ function stringifyArg(v) {
       const sqlLabel = this.sql.ready ? 'ready' : (this.sql.failed ? 'FAILED' : (this.sql.loading ? 'loading' : 'idle'));
       const jsLabel  = this.js.ready  ? 'ready' : (this.js.failed  ? 'FAILED' : 'loading');
       const rustLabel = this.rust.ready ? 'ready' : (this.rust.failed ? 'FAILED' : 'loading');
-      if (foot) foot.textContent = `engines · python: ${pyLabel}  ·  sql: ${sqlLabel}  ·  js: ${jsLabel}  ·  rust: ${rustLabel}`;
+      // v4.3: one pattern grader entry for the three pattern-graded tracks.
+      const pat = TRACKS.filter((t) => !TRACK_META[t].scratch);
+      const patReady = pat.every((t) => { try { return this._engineFor(t).ready; } catch (_) { return false; } });
+      const patLabel = patReady ? 'ready' : (rustLabel === 'FAILED' ? 'FAILED' : 'loading');
+      if (foot) foot.textContent = `engines · python: ${pyLabel}  ·  sql: ${sqlLabel}  ·  js: ${jsLabel}  ·  pattern (${pat.map((t) => trackLabel(t).toLowerCase()).join(', ')}): ${patLabel}`;
       if (!dot || !stat) return;
 
       const sqlLoading = !this.sql.ready && !this.sql.failed;
@@ -18839,7 +19082,8 @@ function stringifyArg(v) {
         bannerText = "Couldn't load the SQL engine" + (this.sql.failReason ? ' (' + this.sql.failReason + ')' : '') + '. The terminal still works. If this persists, the sql.js files in vendor/ failed to load.';
       } else if (this.py.requested && this.py.failed) {
         dot.classList.add('failed'); stat.textContent = 'DEGRADED'; stat.classList.add('amber');
-        bannerText = "Couldn't load Python (" + (this.py.failReason || 'Pyodide') + "). SQL, JavaScript, and Rust still work. Python needs jsDelivr (cdn.jsdelivr.net). On a network that blocks that CDN, use another track or pattern-match mode.";
+        const others = TRACKS_DISPLAY.filter((t) => t !== 'python').map(trackLabel);
+        bannerText = "Couldn't load Python (" + (this.py.failReason || 'Pyodide') + "). " + others.slice(0, -1).join(', ') + ' and ' + others[others.length - 1] + " still work. Python needs jsDelivr (cdn.jsdelivr.net). On a network that blocks that CDN, use another track or pattern-match mode.";
       } else if (this.py.requested && !this.py.ready) {
         dot.classList.add('loading'); stat.textContent = 'LOADING'; stat.classList.add('amber');
       } else {
@@ -19192,13 +19436,13 @@ function stringifyArg(v) {
       // `topics|sprint|daily|scratch <track>`: known track names only, like
       // `rank`; `sprint board` too. Anything else still goes to the grader.
       const tp = /^(topics|sprint|daily|scratch)\s+(\S+)$/.exec(lower);
-      if (tp && (TRACKS.includes(tp[2]) || (tp[1] === 'sprint' && tp[2] === 'board'))) return trimmed;
+      if (tp && (resolveTrack(tp[2]) || (tp[1] === 'sprint' && tp[2] === 'board'))) return trimmed;
       // `skip` only while a sprint is running.
       if (lower === 'skip' && this._sprintRunning()) return trimmed;
       // `rank <track|brief|full>`: only the known arguments, so any other
       // text starting with `rank` still goes to the grader.
       const rk = /^rank\s+(\S+)$/.exec(lower);
-      if (rk && (PROMO_TRACKS.includes(rk[1]) || rk[1] === 'brief' || rk[1] === 'full')) return trimmed;
+      if (rk && (resolveTrack(rk[1]) || rk[1] === 'brief' || rk[1] === 'full')) return trimmed;
       // `next` / `back` / `done` only count as meta-commands while an examples
       // walkthrough is active. Otherwise they fall through to query grading.
       if (this.exState && (lower === 'next' || lower === 'back' || lower === 'done')) {
@@ -19497,7 +19741,7 @@ function stringifyArg(v) {
       }
       if (this.mode === 'TRACK') {
         if (per[active]) { this.writeln(''); this._serveReview(); return; }
-        this.writeWrapped(this.C.dim + `  Nothing due for review in ${String(active).toUpperCase()}.` + this._reviewElsewhere(per) + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Nothing due for review in ${trackUpper(active)}.` + this._reviewElsewhere(per) + this.C.reset);
         this.writePrompt();
         return;
       }
@@ -19526,7 +19770,7 @@ function stringifyArg(v) {
       try { due = LearnLog.due(this.state, track); } catch (_) {}
       const x = due.length ? qIndex(due[0]) : null;
       if (!x) {
-        this.writeWrapped(`  ${this.C.dim}Review done for ${String(track).toUpperCase()}. Back to the next question.${this.C.reset}`);
+        this.writeWrapped(`  ${this.C.dim}Review done for ${trackUpper(track)}. Back to the next question.${this.C.reset}`);
         this.writeln('');
         this.serveNextQuestion();
         return;
@@ -19539,7 +19783,7 @@ function stringifyArg(v) {
       this.ui.renderActiveQuestion(q, track, { review: true, due: due.length });
       this._fx('questionShown', q);
       this._maybeAutoShowConcepts();
-      this.writeWrapped(`  ${this.C.label}[${track.toUpperCase()} / REVIEW / ${TIER_LABELS[x.tier].toUpperCase()} · ${due.length} due]${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.label}[${trackUpper(track)} / REVIEW / ${TIER_LABELS[x.tier].toUpperCase()} · ${due.length} due]${this.C.reset}`);
       this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
       this.writeln('');
       this.prompt = `${track}> `;
@@ -19551,9 +19795,10 @@ function stringifyArg(v) {
     /** v4.2 `topics [track]`: mastery per topic tag as a bar list (the
      *  terminal form of the Topics radar; same numbers). */
     cmdTopics(arg) {
-      const a = String(arg || '').toLowerCase();
-      if (a && !TRACKS.includes(a)) {
-        this.writeWrapped(this.C.red + '  Usage: topics [sql|python|javascript|rust]' + this.C.reset);
+      const raw = String(arg || '').trim().toLowerCase();
+      const a = raw ? resolveTrack(raw) : '';
+      if (raw && !a) {
+        this.writeWrapped(this.C.red + '  Usage: topics [' + TRACKS_DISPLAY.join('|') + ']' + this.C.reset);
         return;
       }
       const track = a || this.state.getActiveTrack() || 'sql';
@@ -19565,7 +19810,7 @@ function stringifyArg(v) {
       const nameW = Math.max(6, Math.min(nameMax, cols - (2 + 3 + 1 + barW + 1 + 4 + 1 + 5 + 1)));
       const all = rows.reduce((s, r) => s + r.score * r.n, 0), n = rows.reduce((s, r) => s + r.n, 0);
       this.writeln('');
-      this.writeWrapped('  ' + this.C.bold + `${track.toUpperCase()} · TOPIC MASTERY` + this.C.reset + this.C.dim + `  ${n ? Math.round(all * 100 / n) : 0}% overall` + this.C.reset);
+      this.writeWrapped('  ' + this.C.bold + `${trackUpper(track)} · TOPIC MASTERY` + this.C.reset + this.C.dim + `  ${n ? Math.round(all * 100 / n) : 0}% overall` + this.C.reset);
       this.writeln(this.C.label + '  ' + '─'.repeat(Math.min(40, cols - 4)) + this.C.reset);
       rows.forEach((r, i) => {
         const pct = Math.round(r.score * 100);
@@ -19662,7 +19907,7 @@ function stringifyArg(v) {
       out.ctx = { kind: 'daily' };
       if (!ok) return out;
       const r = this._dailyCredit(P);
-      out.ctx = { kind: 'daily', dailyCredited: r.credited, dailyCount: r.count, streak: r.streak };
+      out.ctx = { kind: 'daily', dailyCredited: r.credited, dailyCount: r.count, openCount: r.open, streak: r.streak };
       if (r.credited) out.sr = ` Daily ${track} drill done. Streak: ${r.streak} day${r.streak === 1 ? '' : 's'}.`;
       return out;
     }
@@ -19683,7 +19928,7 @@ function stringifyArg(v) {
       this.ui.promoDismiss();
       if (this._sprintRunning()) this.writeWrapped(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
       this.writeln(this.C.dim + '  Exiting track.' + this.C.reset);
-      if (track) this.state.logActivity('exit', `${track.toUpperCase()}`);
+      if (track) this.state.logActivity('exit', `${trackUpper(track)}`);
       this.mode = 'IDLE'; this.currentQ = null; this._review = null; this._practice = null;
       this.prompt = 'GHOST> ';
       const visit = this._visit;
@@ -19696,16 +19941,18 @@ function stringifyArg(v) {
 
     /* sprint */
     async cmdSprint(arg, seq) {
-      const a = String(arg || '').trim().toLowerCase();
-      if (a === 'board') { this.cmdSprintBoard(); this.writePrompt(); return; }
-      if (a && !TRACKS.includes(a)) {
-        this.writeWrapped(this.C.red + '  Usage: sprint [sql|python|javascript|rust] · sprint board' + this.C.reset);
+      const raw = String(arg || '').trim().toLowerCase();
+      if (raw === 'board') { this.cmdSprintBoard(); this.writePrompt(); return; }
+      const a = raw ? resolveTrack(raw) : '';
+      if (raw && !a) {
+        this.writeWrapped(this.C.red + '  Usage: sprint [' + TRACKS_DISPLAY.join('|') + '] · sprint board' + this.C.reset);
         this.writePrompt(); return;
       }
       const inTrack = this.mode === 'TRACK' && !this._scratch;
       if (inTrack && this._practice) { this.writeWrapped(this.C.dim + '  ' + this._practiceBusyText() + this.C.reset); this.writePrompt(); return; }
       const here = inTrack ? this.state.getActiveTrack() : null;
       const track = a || here || this.state.getActiveTrack() || 'sql';
+      if (this._refuseLocked(track)) { this.writePrompt(); return; }
       if (inTrack && track === here) { this.writeln(''); this._sprintSetup(track); this._sprintServe(); return; }
       if (inTrack) this._leaveTrack({ debrief: true });
       await this.cmdStart(track, seq, { sprint: true });
@@ -19719,7 +19966,7 @@ function stringifyArg(v) {
       this._fx('reportHide', 'sprint');   // the previous run's card
       const cur = this.state.getCurrentTier(track);
       const span = cur === TIER_ORDER[0] ? TIER_LABELS[cur] : `${TIER_LABELS[TIER_ORDER[0]]} to ${TIER_LABELS[cur]}`;
-      this.writeWrapped(`  ${this.C.amber}>> SPRINT · ${track.toUpperCase()}${this.C.reset}  ${this.C.dim}${items.length} random questions from your unlocked tiers (${span}). The clock runs until the last one is cleared or skipped.${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.amber}>> SPRINT · ${trackUpper(track)}${this.C.reset}  ${this.C.dim}${items.length} random questions from your unlocked tiers (${span}). The clock runs until the last one is cleared or skipped.${this.C.reset}`);
       this.writeWrapped(`  ${this.C.dim}Submit as usual; a cleared question counts toward progress. \`skip\` moves on (not correct). Esc abandons.${this.C.reset}`);
       this.writeln('');
       this._announceAfterDebrief(`Sprint started: ${items.length} ${track} questions. Esc abandons.`);
@@ -19745,7 +19992,7 @@ function stringifyArg(v) {
       this.ui.renderActiveQuestion(q, P.track, this._cardOpts());
       this._fx('questionShown', q);
       const before = this.state.isComplete(P.track, qid) ? ' · cleared before' : '';
-      this.writeWrapped(`  ${this.C.label}[${P.track.toUpperCase()} / SPRINT ${i}/${n} / ${TIER_LABELS[x.tier].toUpperCase()}${before} · ${fmtClock(Date.now() - P.t0)}]${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.label}[${trackUpper(P.track)} / SPRINT ${i}/${n} / ${TIER_LABELS[x.tier].toUpperCase()}${before} · ${fmtClock(Date.now() - P.t0)}]${this.C.reset}`);
       this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
       this.writeln('');
       this.prompt = `${P.track}> `;
@@ -19804,7 +20051,7 @@ function stringifyArg(v) {
       const board = (SprintLog.read()[P.track]) || [];
       const best = board[0] || null;
       const rec = P.record || {};
-      this.writeln('  ' + C.bold + `SPRINT · ${P.track.toUpperCase()} · DONE` + C.reset);
+      this.writeln('  ' + C.bold + `SPRINT · ${trackUpper(P.track)} · DONE` + C.reset);
       this.writeln(C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + C.reset);
       this.writeWrapped(`  ${C.label}time ${C.reset}${fmtClock(P.ms, true)}   ${C.label}correct ${C.reset}${P.ok}/${n}   ${C.label}misses ${C.reset}${P.miss}` +
         (skipped ? `   ${C.label}skipped ${C.reset}${skipped}` : ''));
@@ -19828,39 +20075,44 @@ function stringifyArg(v) {
       this.writeln(C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + C.reset);
       TRACKS_SQL_FIRST.forEach((t) => {
         const list = all[t] || [];
-        const head = C.amber + PROMO_SHORT[t].padEnd(4) + C.reset;
+        const head = C.amber + PROMO_SHORT[t].padEnd(5) + C.reset;
         if (!list.length) { this.writeln(`  ${head}${C.dim}no finished sprint yet${C.reset}`); return; }
-        list.forEach((r, i) => this.writeln(`  ${i ? '    ' : head}${C.label}${i + 1}.${C.reset} ${fmtClock(r.ms, true)}  ${r.ok}/${SPRINT_SIZE}  ${C.dim}${localDay(r.at)}${C.reset}`));
+        list.forEach((r, i) => this.writeln(`  ${i ? '     ' : head}${C.label}${i + 1}.${C.reset} ${fmtClock(r.ms, true)}  ${r.ok}/${SPRINT_SIZE}  ${C.dim}${localDay(r.at)}${C.reset}`));
       });
       this.writeln('');
     }
 
     /* daily drill */
     async cmdDaily(arg, seq) {
-      const a = String(arg || '').trim().toLowerCase();
-      if (a && !TRACKS.includes(a)) {
-        this.writeWrapped(this.C.red + '  Usage: daily [sql|python|javascript|rust]' + this.C.reset);
+      const raw = String(arg || '').trim().toLowerCase();
+      const a = raw ? resolveTrack(raw) : '';
+      if (raw && !a) {
+        this.writeWrapped(this.C.red + '  Usage: daily [' + TRACKS_DISPLAY.join('|') + ']' + this.C.reset);
         this.writePrompt(); return;
       }
       const inTrack = this.mode === 'TRACK' && !this._scratch;
       if (inTrack && this._practice) { this.writeWrapped(this.C.dim + '  ' + this._practiceBusyText() + this.C.reset); this.writePrompt(); return; }
+      // A locked track has no drill: refused before anything is shown or left.
+      if (this._refuseLocked(a)) { this.writePrompt(); return; }
       const today = localDay();
       const here = inTrack ? this.state.getActiveTrack() : null;
       this._dailyBlock(today);
       const o = DailyLog.read();
+      const openT = openTracks(this.state);
       let track = a || here;
       if (!track) {
-        const order = [this.state.getActiveTrack()].concat(TRACKS_SQL_FIRST).filter((t, i, arr) => t && arr.indexOf(t) === i);
+        // Bare `daily`: the active track, then display order; locked tracks are skipped.
+        const order = [this.state.getActiveTrack()].concat(TRACKS_SQL_FIRST).filter((t, i, arr) => t && arr.indexOf(t) === i && openT.includes(t));
         track = order.find((t) => !DailyLog.isDone(today, t, o)) || null;
       }
       if (!track) {
-        this.writeWrapped(this.C.dim + '  All four daily drills are done for today. New picks after midnight.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Every open daily drill is done for today. New picks after midnight.' + this.C.reset);
         this.writePrompt(); return;
       }
       if (DailyLog.isDone(today, track, o)) {
-        const open = TRACKS_SQL_FIRST.filter((t) => !DailyLog.isDone(today, t, o));
+        const open = openT.filter((t) => !DailyLog.isDone(today, t, o));
         this.writeWrapped(this.C.dim + `  The ${track} drill is done for today.` +
-          (open.length ? ' Open: ' + open.map((t) => '`daily ' + t + '`').join(', ') + '.' : ' All four are done.') + this.C.reset);
+          (open.length ? ' Open: ' + open.map((t) => '`daily ' + t + '`').join(', ') + '.' : ' Every open drill is done.') + this.C.reset);
         this.writePrompt(); return;
       }
       const qid = DailyLog.pick(this.state, track, today);
@@ -19882,11 +20134,16 @@ function stringifyArg(v) {
       TRACKS_SQL_FIRST.forEach((t) => {
         const done = DailyLog.isDone(today, t, o);
         const x = qIndex(picks[t]);
-        this.writeln(`  ${done ? C.green + '✓' : C.label + '·'}${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(4)}${C.reset}${picks[t] || '—'}` +
+        if (!trackUnlocked(this.state, t)) {
+          this.writeln(`  ${C.label}·${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${C.dim}LOCKED · ${trackReqText(this.state, t)}${C.reset}`);
+          return;
+        }
+        this.writeln(`  ${done ? C.green + '✓' : C.label + '·'}${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${picks[t] || '—'}` +
           `${C.dim}${x ? ' · ' + TIER_LABELS[x.tier] : ''}${done ? ' · done' : ''}${C.reset}`);
       });
       const G = ['·', '░', '▒', '▓', '█'];
-      const strip = DailyLog.heat(today, DAILY_HEAT_DAYS, o).map((h) => (h.n ? C.green + G[Math.min(4, h.n)] : C.label + G[0])).join('') + C.reset;
+      const nOpen = Math.max(1, openTracks(this.state).length);
+      const strip = DailyLog.heat(today, DAILY_HEAT_DAYS, o).map((h) => (h.n ? C.green + G[dailyHeatLevel(h.n, nOpen)] : C.label + G[0])).join('') + C.reset;
       // 2 + 7 + 1 + 28 + 1 + 5 = 44 columns; a shorter label on a phone.
       this.writeln(`  ${C.label}${this._cols() >= 46 ? '28 days' : '28d'}${C.reset} ${strip} ${C.label}today${C.reset}`);
       const last = DailyLog.lastNum(o);
@@ -19910,7 +20167,7 @@ function stringifyArg(v) {
       this.ui.renderActiveQuestion(q, P.track, this._cardOpts());
       this._fx('questionShown', q);
       const before = this.state.isComplete(P.track, q.id) ? ' · cleared before' : '';
-      this.writeWrapped(`  ${this.C.label}[${P.track.toUpperCase()} / DAILY ${P.day} / ${TIER_LABELS[x.tier].toUpperCase()}${before}]${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.label}[${trackUpper(P.track)} / DAILY ${P.day} / ${TIER_LABELS[x.tier].toUpperCase()}${before}]${this.C.reset}`);
       this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
       this.writeln('');
       this.prompt = `${P.track}> `;
@@ -19932,8 +20189,11 @@ function stringifyArg(v) {
       else { try { credited = DailyLog.credit(P.day, P.track); } catch (_) {} if (!credited) reason = 'done'; }
       let count = 0, streak = 0;
       try { const o = DailyLog.read(); count = DailyLog.count(P.day, o); streak = DailyLog.streak(today, o); } catch (_) {}
+      // daily_all compares with the tracks open now (a locked one has no drill).
+      let open = TRACKS.length;
+      try { open = openTracks(this.state).length; } catch (_) {}
       P.finished = true;
-      P.credit = { credited, reason, count, streak, day: P.day };
+      P.credit = { credited, reason, count, streak, day: P.day, open };
       this._fx('practiceChanged');
       return P.credit;
     }
@@ -19943,10 +20203,10 @@ function stringifyArg(v) {
       const today = localDay();
       if (r.credited) {
         let open = [];
-        try { const o = DailyLog.read(); open = TRACKS_SQL_FIRST.filter((t) => !DailyLog.isDone(today, t, o)); } catch (_) {}
+        try { const o = DailyLog.read(); open = openTracks(this.state).filter((t) => !DailyLog.isDone(today, t, o)); } catch (_) {}
         this.writeWrapped(`  ${C.green}Daily ${P.track} drill done${r.day !== today ? ' (credited to ' + r.day + ', the day it was served)' : ''}.${C.reset} ` +
           `${C.dim}Streak: ${r.streak} day${r.streak === 1 ? '' : 's'}.` +
-          (open.length ? ' Open today: ' + open.map((t) => '`daily ' + t + '`').join(', ') + '.' : ' All four done today.') + C.reset);
+          (open.length ? ' Open today: ' + open.map((t) => '`daily ' + t + '`').join(', ') + '.' : ' Every open drill done today.') + C.reset);
       } else if (r.reason === 'expired') {
         this.writeWrapped(`  ${C.dim}This drill was served on ${P.day}, so it was graded as a normal question with no daily credit. \`daily\` serves today's.${C.reset}`);
       } else if (r.reason === 'clock') {
@@ -19959,17 +20219,14 @@ function stringifyArg(v) {
 
     /* scratch */
     async cmdScratch(arg, seq) {
-      const a = String(arg || '').trim().toLowerCase();
-      if (a && !TRACKS.includes(a)) {
-        this.writeWrapped(this.C.red + '  Usage: scratch [sql|python|javascript]' + this.C.reset);
+      const raw = String(arg || '').trim().toLowerCase();
+      const a = raw ? resolveTrack(raw) : '';
+      if (raw && !a) {
+        this.writeWrapped(this.C.red + '  Usage: scratch [' + TRACKS_DISPLAY.filter((t) => TRACK_META[t].scratch).join('|') + ']' + this.C.reset);
         this.writePrompt(); return;
       }
       if (seq === undefined) seq = this._abortSeq;
       const track = a || (this._scratch ? this._scratch.track : this.state.getActiveTrack()) || 'sql';
-      if (track === 'rust') {
-        this.writeWrapped(this.C.dim + '  Scratch is not available for Rust. There is no Rust compiler in this page: Rust answers are checked by a pattern checker that compares your code with known answers, and it cannot run free-form code. Pattern checker as a scratch runner: not available.' + this.C.reset);
-        this.writePrompt(); return;
-      }
       if (!TRACK_META[track].scratch) {
         // D29: the pattern-graded tracks have no runner (never the JS worker).
         this.writeWrapped(this.C.dim + `  Scratch is not available for ${trackLabel(track)}: graded by pattern match; no compiler in the page.` + this.C.reset);
@@ -19994,7 +20251,7 @@ function stringifyArg(v) {
       this._scratch = { track };
       this._practice = null; this._review = null;
       this.mode = 'TRACK'; this.currentQ = null; this.prompt = 'scratch> ';
-      const T = track.toUpperCase();
+      const T = trackUpper(track);
       this.writeln('');
       this.writeWrapped(`  ${this.C.amber}>> SCRATCH · ${T}${this.C.reset}  ${this.C.dim}Free runs. Nothing is graded, and progress, stats and the ledger are never touched.${this.C.reset}`);
       this.writeWrapped(this.C.dim + '  ' + this.C.amber + 'Ctrl+Enter' + this.C.reset + this.C.dim + ' or ▶ RUN runs the buffer. Enter adds a line or runs a one-line command. `exit` leaves.' +
@@ -20106,7 +20363,7 @@ function stringifyArg(v) {
           weakest = { label: e.label, track: e.track, tag: e.tag, score: r.score, cleared: r.cleared, n: r.n, practised: e.n };
         }
       });
-      const title = kind === 'visit' ? (sc.track || '').toUpperCase() + ' visit' : 'This session';
+      const title = kind === 'visit' ? trackUpper(sc.track || '') + ' visit' : 'This session';
       return { kind, title, track: sc.track, ms, attempts: sc.attempts, correct: sc.correct, acc, best: sc.best,
                cleared: sc.cleared.size, topics, weakest, day: localDay() };
     }
@@ -20176,8 +20433,13 @@ function stringifyArg(v) {
       } else {
         TIER_ORDER.slice(fi + 1).forEach((t) => keys.push(track + ':' + t));
         keys.push(track + ':closed');
-        if (kind === 'all') keys.push('all:closed');
+        if (kind === 'all') keys.push('all:full');   // v4.3: all:closed is no longer written
       }
+      // v4.3: a C++ crossing into Experienced (or past it) opens CUDA. The
+      // unlock row rides in this record; cuda:unlocked is seen once.
+      const req = TRACK_META.cuda && TRACK_META.cuda.requires;
+      const ri = req ? TIER_ORDER.indexOf(req.tier) : -1;
+      const unlock = !!req && track === req.track && fi <= ri && (kind !== 'promote' || ti > ri) && trackUnlocked(st, 'cuda');
       // Read the seen set BEFORE marking: tempo and RECLEARED depend on it.
       let seen = [];
       try { seen = PromoSeen.list(); } catch (_) {}
@@ -20185,19 +20447,24 @@ function stringifyArg(v) {
       let reclear;
       if (kind === 'promote') reclear = keys.length > 0 && keys.every(has);
       else reclear = has(track + ':closed');
-      if (kind === 'all' && has('all:closed')) {
+      // D17: the capstone is gated on all:full, so a device that only holds
+      // v4.2's all:closed still gets the six-track ceremony.
+      if (kind === 'all' && has('all:full')) {
         if (!reclear) kind = 'closed';   // capstone already shown on this device
       } else if (kind === 'all') {
-        reclear = false;                 // first time all four are closed
+        reclear = false;                 // first time every track is closed
       }
+      const showUnlock = unlock && !has('cuda:unlocked');
+      if (unlock) keys.push('cuda:unlocked');
       const tempo = kind !== 'promote' ? 'full' : (seen.some((k) => k.endsWith(':' + to)) ? 'compact' : 'full');
       try { PromoSeen.mark(keys); } catch (_) {}
-      const T = track.toUpperCase();
+      const T = trackUpper(track);
       if (kind === 'promote') st.logActivity('unlock', `${T} ${TIER_LABELS[to]}`);
       else {
         st.logActivity('unlock', `${T} MASTERED`);
         if (kind === 'all') st.logActivity('unlock', 'ALL TRACKS MASTERED');
       }
+      if (showUnlock) st.logActivity('unlock', 'CUDA UNLOCKED');
       if (PROMO_SUPPRESS_CONCEPTS && kind === 'promote') this.shownConcepts.add(`${track}:${to}`);
 
       const cells = promoCells(st, track, from);
@@ -20209,6 +20476,7 @@ function stringifyArg(v) {
         digest: kind === 'promote' ? tierDigest(track, to) : null,
         nextDone: st.countCompleteInTier(track, to),
         items: promoTrackItems(st, track),
+        unlock: showUnlock,
       };
       if (kind !== 'promote') {
         info.rows = promoTrackRows(st, track);
@@ -20254,22 +20522,23 @@ function stringifyArg(v) {
         this.ui.promoHeader(oldRank, to, motion);
         if (!reclear) {
           this.ui.promoShow({ kind, track, from, to, tempo, cells, summary: info.summary,
-                              rows: info.rows, items: info.items, totals: info.totals }, motion);
+                              rows: info.rows, items: info.items, totals: info.totals, unlock: showUnlock }, motion);
         }
       } catch (_) { /* presentation only */ }
     }
 
     /** `rank [track|brief|full]` — instant, no HUD. */
     cmdRank(arg) {
-      const a = String(arg || '').toLowerCase();
+      const raw = String(arg || '').toLowerCase();
       const wf = (s) => this._promoWidth(s);
-      if (a === 'brief' || a === 'full') {
-        PromoPrefs.set(a);
-        this.writeln(this.C.dim + `  Promotion records: ${a}.` + this.C.reset);
+      if (raw === 'brief' || raw === 'full') {
+        PromoPrefs.set(raw);
+        this.writeln(this.C.dim + `  Promotion records: ${raw}.` + this.C.reset);
         return;
       }
-      if (a && !PROMO_TRACKS.includes(a)) {
-        this.writeln(this.C.red + '  Usage: rank [sql|python|javascript|rust|brief|full]' + this.C.reset);
+      const a = raw ? resolveTrack(raw) : '';
+      if (raw && !a) {
+        this.writeln(this.C.red + '  Usage: rank [' + PROMO_TRACKS.join('|') + '|brief|full]' + this.C.reset);
         return;
       }
       if (!a && this._lastPromoInfo) {
@@ -20332,11 +20601,11 @@ function stringifyArg(v) {
 
       const P = this._practice;
       if (scratch) {
-        status.textContent = `Scratch · ${this._scratch.track.toUpperCase()} · not graded`;
+        status.textContent = `Scratch · ${trackUpper(this._scratch.track)} · not graded`;
       } else if (inTrack && hasQ && P && P.qid === this.currentQ.id) {
         status.textContent = P.kind === 'sprint'
-          ? `${P.track.toUpperCase()} · Sprint · ${Math.min(P.results.length + 1, P.items.length)} of ${P.items.length}`
-          : `${P.track.toUpperCase()} · Daily drill · ${P.day}`;
+          ? `${trackUpper(P.track)} · Sprint · ${Math.min(P.results.length + 1, P.items.length)} of ${P.items.length}`
+          : `${trackUpper(P.track)} · Daily drill · ${P.day}`;
       } else if (inTrack && hasQ) {
         const track = this.state.getActiveTrack();
         const tier = this.state.getCurrentTier(track);
@@ -20344,8 +20613,8 @@ function stringifyArg(v) {
         if (this._review && this._review.qid === this.currentQ.id) {
           let n = 0;
           try { n = LearnLog.due(this.state, track).length; } catch (_) {}
-          status.textContent = `${track.toUpperCase()} · Review · ${n} due`;
-        } else status.textContent = `${track.toUpperCase()} · ${TIER_LABELS[tier]} · Q ${done + 1} of ${GATE_SIZE}`;
+          status.textContent = `${trackUpper(track)} · Review · ${n} due`;
+        } else status.textContent = `${trackUpper(track)} · ${TIER_LABELS[tier]} · Q ${done + 1} of ${GATE_SIZE}`;
       } else {
         status.textContent = 'Pick a track to begin.';
       }
@@ -20400,7 +20669,7 @@ function stringifyArg(v) {
       const rows = [
         ['help',          'Show this command list'],
         ['status',        'Show current track, rank, and progress'],
-        ['start <track>', 'Begin a training track (python | sql | javascript | rust)'],
+        ['start <track>', 'Begin a training track (' + TRACKS_DISPLAY.join(' | ') + '; also c++, cu). cuda: specialization, unlocks after C++ Intermediate'],
         ['schema',        'Show SQL training database schema'],
         ['rank [track]',  'Rank insignia and track record'],
         ['rank brief',    'Promotion records as three lines (`rank full` restores)'],
@@ -20410,7 +20679,7 @@ function stringifyArg(v) {
         ['sprint [track]', 'Five random questions from your unlocked tiers against the clock. Esc abandons, `skip` moves on'],
         ['sprint board',  'Best sprint times on this device'],
         ['daily [track]', 'Today\'s drill: one question per track, picked by date. The streak counts days with at least one drill cleared'],
-        ['scratch [track]', 'Run SQL, Python or JavaScript freely: nothing is graded or saved (no Rust compiler in the page)'],
+        ['scratch [track]', 'Free runs, never graded or saved. scratch: SQL, Python, JavaScript (Rust, C++ and CUDA are pattern-graded; no compiler in the page)'],
         ['debrief',       'Summary of this session (in a track: this visit); also shown when you exit a track'],
         ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
@@ -20440,12 +20709,12 @@ function stringifyArg(v) {
       const track = this.state.getActiveTrack();
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'STATUS' + this.C.reset);
-      if (!track) this.writeWrapped(this.C.dim + '  No active track. Start: start python | sql | javascript | rust' + this.C.reset);
+      if (!track) this.writeWrapped(this.C.dim + '  No active track. Start: start ' + TRACKS_DISPLAY.join(' | ') + this.C.reset);
       else {
         const tier  = this.state.getCurrentTier(track);
         const done  = this.state.countCompleteInTier(track, tier);
-        const total = (QUESTIONS[track][tier] || []).length;
-        this.writeln(`  ${this.C.label}track: ${this.C.reset}${track.toUpperCase()}  ${this.C.label}rank: ${this.C.reset}${TIER_LABELS[tier]}  ${this.C.label}gate: ${this.C.reset}${done}/${GATE_SIZE}  ${this.C.label}authored: ${this.C.reset}${total}`);
+        const total = ((QUESTIONS[track] && QUESTIONS[track][tier]) || []).length;
+        this.writeln(`  ${this.C.label}track: ${this.C.reset}${trackUpper(track)}  ${this.C.label}rank: ${this.C.reset}${TIER_LABELS[tier]}  ${this.C.label}gate: ${this.C.reset}${done}/${GATE_SIZE}  ${this.C.label}authored: ${this.C.reset}${total}`);
       }
       this.writeln('');
     }
@@ -20464,8 +20733,29 @@ function stringifyArg(v) {
       this.writeln('');
     }
 
+    /** v4.3 (D15): print why `track` is locked and return true; false when
+     *  it is open (or not a track). Changes no state. Callers that would
+     *  leave the current track first (sprint, daily) ask before leaving. */
+    _refuseLocked(track) {
+      if (!track || !TRACKS.includes(track) || trackUnlocked(this.state, track)) return false;
+      const req = TRACK_META[track].requires;
+      const why = trackLockText(this.state, track);
+      // A button click arrives with the cursor after `GHOST> `: start the
+      // refusal on its own line so it wraps at words.
+      try { if (this.term.buffer.active.cursorX > 0) this.write('\r\n'); } catch (_) {}
+      this.writeWrapped(this.C.amber + `  ${trackLabel(track)} is a specialization. ${why}. Type \`start ${req.track}\`.` + this.C.reset);
+      announce(`${trackLabel(track)} is locked. ${why}.`);
+      return true;
+    }
+
     async cmdStart(track, seq, opts) {
       this.ui.promoDismiss();
+      // v4.3: `start c++`, `start cu`, … (TRACK_ALIASES).
+      track = resolveTrack(track) || track;
+      // The single gate for every way into a track (review, sprint, daily and
+      // the [data-track] buttons all come here). A locked specialization
+      // changes no state at all.
+      if (this._refuseLocked(track)) { this.writePrompt(); return; }
       this._review = null;
       this._practice = null;
       if (this._scratch) this._leaveScratch(false);
@@ -20498,7 +20788,7 @@ function stringifyArg(v) {
       }
 
       this.state.setActiveTrack(track);
-      this.state.logActivity('enter', `${track.toUpperCase()} track`);
+      this.state.logActivity('enter', `${trackUpper(track)} track`);
       // v4.2: a new track visit for the debrief (start → exit).
       this._visit = newScope(track);
       // An older report card goes; one shown by this same command (the
@@ -20510,7 +20800,7 @@ function stringifyArg(v) {
       const tier = this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
       this.writeln('');
-      this.writeWrapped(`  ${this.C.amber}>> ${track.toUpperCase()} TRACK ENGAGED${this.C.reset}  ${this.C.dim}(${TIER_LABELS[tier]}, ${done}/${GATE_SIZE})${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.amber}>> ${trackUpper(track)} TRACK ENGAGED${this.C.reset}  ${this.C.dim}(${TIER_LABELS[tier]}, ${done}/${GATE_SIZE})${this.C.reset}`);
       this.writeWrapped(this.C.dim + '  ' + this.C.amber + 'Enter' + this.C.reset + this.C.dim + ' runs a one-line command (exit, hint, …) and otherwise inserts a newline.' + this.C.reset);
       this.writeWrapped(this.C.dim + '  ' + this.C.amber + '▶ RUN' + this.C.reset + this.C.dim + ' or Ctrl+Enter previews. ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' or Ctrl+Shift+Enter grades.' + this.C.reset);
       this.writeWrapped(this.C.dim + '  Ctrl+C aborts a running program. 💡 HINT shows the hint (it is not on the card).' + this.C.reset);
@@ -20566,7 +20856,7 @@ function stringifyArg(v) {
           // _promote at the moment it closes, never from `start`.
           if (!opts.closed) {
             const it = promoTrackItems(this.state, track);
-            this.writeWrapped(`  ${this.C.dim}${track.toUpperCase()} track closed (${it.done}/${it.total}). \`rank ${track}\` shows the record.${this.C.reset}`);
+            this.writeWrapped(`  ${this.C.dim}${trackUpper(track)} track closed (${it.done}/${it.total}). \`rank ${track}\` shows the record.${this.C.reset}`);
             this.writeln('');
           }
         } else {
@@ -20590,7 +20880,7 @@ function stringifyArg(v) {
       // clears Introductory and lands directly on Amateur Q1, which used to
       // skip the Amateur concepts block entirely until exit/re-enter.
       this._maybeAutoShowConcepts();
-      this.writeln(`  ${this.C.label}[${track.toUpperCase()} / ${TIER_LABELS[tier].toUpperCase()} / ${done + 1}/${GATE_SIZE}]${this.C.reset}`);
+      this.writeln(`  ${this.C.label}[${trackUpper(track)} / ${TIER_LABELS[tier].toUpperCase()} / ${done + 1}/${GATE_SIZE}]${this.C.reset}`);
       this.writeWrapped(`  ${this.C.bold}${q.prompt}${this.C.reset}`);
       this.writeln('');
       this.prompt = `${track}> `;
@@ -20757,7 +21047,7 @@ function stringifyArg(v) {
       const bundle = this._bundleFor(track);
       const ansi = bundle && bundle.tiers && bundle.tiers[tierNum];
       this.writeln('');
-      this.writeln('  ' + this.C.bold + `${track.toUpperCase()} · ${TIER_LABELS[tier].toUpperCase()} · CONCEPTS` + this.C.reset);
+      this.writeln('  ' + this.C.bold + `${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · CONCEPTS` + this.C.reset);
       this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
       if (!ansi) {
         this.writeln(this.C.dim + '  (concepts content not available for this tier)' + this.C.reset);
@@ -20787,7 +21077,7 @@ function stringifyArg(v) {
       const isNarrow = (window.innerWidth || document.documentElement.clientWidth || 0) < 900;
       if (isNarrow) {
         this.writeln('');
-        this.writeln('  ' + this.C.bold + `${track.toUpperCase()} CHEATSHEET` + this.C.reset);
+        this.writeln('  ' + this.C.bold + `${trackUpper(track)} CHEATSHEET` + this.C.reset);
         this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
         this.term.write('\r\n');
         this.term.write(this._wrap(cheat.ansi));
@@ -20880,7 +21170,7 @@ function stringifyArg(v) {
     _renderCurrentExample() {
       const { track, tier, items, index } = this.exState;
       this.writeln('');
-      this.writeln('  ' + this.C.bold + `${track.toUpperCase()} · ${TIER_LABELS[tier].toUpperCase()} · EXAMPLE ${index + 1} of ${items.length}` + this.C.reset);
+      this.writeln('  ' + this.C.bold + `${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · EXAMPLE ${index + 1} of ${items.length}` + this.C.reset);
       this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
       this.term.write('\r\n');
       this.term.write(this._wrap(items[index]));
@@ -20912,6 +21202,14 @@ function stringifyArg(v) {
       this.writeln('');
       if (!found) {
         this.writeln(this.C.dim + `  Question ${qid} not found.` + this.C.reset);
+        this.writeln('');
+        this.writePrompt();
+        return;
+      }
+      if (!trackUnlocked(this.state, foundTrack)) {
+        // A locked specialization is previewed by name only, never entered.
+        const req = TRACK_META[foundTrack].requires;
+        this.writeWrapped(this.C.dim + `  Locked: ${trackLabel(foundTrack)} opens after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]} (${qid}).` + this.C.reset);
         this.writeln('');
         this.writePrompt();
         return;
@@ -21110,17 +21408,15 @@ function stringifyArg(v) {
 
     cmdReset() {
       // Concrete count so the user sees exactly what they're about to lose.
-      const pyDone  = TIER_ORDER.reduce((sum, ti) => sum + this.state.countCompleteInTier('python',     ti), 0);
-      const sqlDone = TIER_ORDER.reduce((sum, ti) => sum + this.state.countCompleteInTier('sql',        ti), 0);
-      const jsDone  = TIER_ORDER.reduce((sum, ti) => sum + this.state.countCompleteInTier('javascript', ti), 0);
-      const rustDone = TIER_ORDER.reduce((sum, ti) => sum + this.state.countCompleteInTier('rust',      ti), 0);
-      const total = pyDone + sqlDone + jsDone + rustDone;
+      const per = TRACKS_DISPLAY.map((t) => [t, TIER_ORDER.reduce((sum, ti) => sum + this.state.countCompleteInTier(t, ti), 0)]);
+      const total = per.reduce((sum, [, n]) => sum + n, 0);
       if (total === 0) {
         this.writeWrapped(this.C.dim + '  No completed questions yet.' + this.C.reset);
         this.writeWrapped(this.C.dim + '  The activity log, review queue, achievements, sprint board and daily-drill history on this device would be cleared.' + this.C.reset);
         this.writeWrapped(this.C.dim + '  Type `yes` to clear them, anything else to cancel.' + this.C.reset);
       } else {
-        this.writeWrapped(this.C.red + `  This wipes ${total} completed question${total === 1 ? '' : 's'} across PYTHON (${pyDone}), SQL (${sqlDone}), JS (${jsDone}), and RUST (${rustDone}).` + this.C.reset);
+        const list = per.map(([t, n]) => `${trackShort(t)} (${n})`);
+        this.writeWrapped(this.C.red + `  This wipes ${total} completed question${total === 1 ? '' : 's'} across ${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}.` + this.C.reset);
         this.writeWrapped(this.C.dim + '  The review queue, achievements, sprint board and daily-drill history on this device are cleared too.' + this.C.reset);
         this.writeWrapped(this.C.dim + '  Type `yes` to confirm, anything else to cancel.' + this.C.reset);
       }
@@ -21190,10 +21486,12 @@ function stringifyArg(v) {
         this._hintPos.clear(); this._review = null;
         this._lastPromoInfo = null;
         const n = this.state.totalCompleted();
-        const msg = (kind === 'code' ? 'Progress imported from a share code: ' : 'Progress imported: ')
+        const msg = (kind === 'code' || kind === 'legacy-code' ? 'Progress imported from a share code: ' : 'Progress imported: ')
           + n + ' of ' + this.state.totalAuthored() + ' cleared.';
         this.writeWrapped(this.C.green + '  ✓ ' + msg + this.C.reset);
-        if (kind === 'code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
+        // D18: a 47-character v4.2 code covers the first four tracks only.
+        if (kind === 'legacy-code') this.writeWrapped(this.C.dim + '  Imported a v4.2 code: SQL, Python, JavaScript and Rust replaced; C++ and CUDA progress on this device kept.' + this.C.reset);
+        if (kind === 'code' || kind === 'legacy-code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
         announce(msg);
         this.updateHeader(); this.ui.renderAll(this);
         this._fx('statsReset');
@@ -21518,7 +21816,7 @@ function stringifyArg(v) {
                        GhostPanels, wrapAnsi, SCHEMA_INFO,
                        LearnLog, Achievements, GhostLearnUI, hintLadder, qIndex, localDay, TAG_VOCAB,
                        SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE,
-                       ShareCode };
+                       ShareCode, TRACKS, TRACKS_DISPLAY, TRACK_META, trackUnlocked, trackLockText, resolveTrack, STATE_VERSION };
 
     // Clock
     const clock = document.getElementById('footer-clock');
