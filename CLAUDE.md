@@ -42,6 +42,7 @@ python3 tests/secret_scan.py
 node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, data lint, corpus (tests/cpp_variants.mjs), fuzz, feedback leak, reveal, cost bounds, preview
 python3 tests/cpp_compile_gate.py --track cpp  [--godbolt --cache DIR] [--jobs N] [-v]   # g++ (CI) / godbolt g133 (local)
 python3 tests/cpp_compile_gate.py --track cuda [--godbolt --cache DIR] [--jobs N] [-v]   # nvcc 12.9 (CI) / godbolt nvcc129u1 (local)
+python3 tests/cpp_compile_gate.py --track hip  [--godbolt --cache DIR] [--codegen] [--fixtures] [-v]   # ROCm 10.0 amdclang++ gfx942 (CI) / godbolt hipclang-rocm-100000 (local); --fixtures self-tests tests/hip_fixtures/, --codegen adds the device and host code-generation passes; no hip questions: notice, exit 0
 node tests/answer_leak.mjs           # fails if any lesson code block (or hint, reveal_why, reveal key) passes a graded question; CUDA blocks also vs C++
 node tests/redteam.mjs [--track cpp,cuda] [--verbose]  # red-team sets: fails on any false accept, a false reject not in tests/redteam_baseline.json, a case count below the baseline's floors, or an unknown question id
 PLAYWRIGHT_MODULE=… node tests/answer_keys.mjs http://127.0.0.1:8765/     # browser: all answer keys
@@ -50,7 +51,7 @@ PLAYWRIGHT_MODULE=… node tools/og_shot.mjs http://127.0.0.1:8765/ og.png      
 PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/first-screen.png 1440 900   # dev-only: README screenshot (mobile.png is 390 844)
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-bundle.js` and diffs them, runs the Rust harness, the C++/CUDA `pattern_qa`, the C++/CUDA red-team runner (`tests/redteam.mjs`), the answer keys and engine regression checks in headless Chrome, and the answer-leak check. A separate `rust` job runs the compile gate with a real `rustc`; `cpp` (g++) and `cuda` (nvcc 12.9 from NVIDIA's apt repo) run `cpp_compile_gate.py` on one worker per CPU. The built `index.html` and `content-bundle.js` are committed and are what ships. `.gitattributes` keeps text files LF: the CSP pins the inline script's sha256, so a CRLF checkout would break the page.
+GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-bundle.js` and diffs them, runs the Rust harness, the C++/CUDA `pattern_qa`, the C++/CUDA red-team runner (`tests/redteam.mjs`), the answer keys and engine regression checks in headless Chrome, and the answer-leak check. A separate `rust` job runs the compile gate with a real `rustc`; `cpp` (g++) and `cuda` (nvcc 12.9 from NVIDIA's apt repo) run `cpp_compile_gate.py` on one worker per CPU; `hip` installs ROCm 10.0 (`amdrocm-*10.0=10.0.0-4` from AMD's apt repo, .deb files cached) and runs the header probe, `cpp_compile_gate.py --track hip --fixtures`, then `--codegen`, then `pattern_qa` and `redteam` for hip. The built `index.html` and `content-bundle.js` are committed and are what ships. `.gitattributes` keeps text files LF: the CSP pins the inline script's sha256, so a CRLF checkout would break the page.
 
 ## Architecture
 
