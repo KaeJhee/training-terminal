@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MPyq9CWDDTdIqwuE+LnmIYnb+ceHLS6CCkaUfJsNtp0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8y/L76Rnd3hSYMuRpZoT7SoneJA4EXu9Z7N83O5/rSU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -10468,7 +10468,7 @@
      the progress state. Time on task and the accuracy trend need one
      new key, ghost.stats.v1, read and written through PromoStore:
        { v:1, days: { 'YYYY-MM-DD': { track: { a, ok, ms } } },
-         since?, pre? }
+         since?, pre?, sb?, ra? }
          a / ok   graded submits / correct ones that local day (<= 999)
          ms       active time in the track that day (<= 24 h)
          since    ms of the last import: sprint runs, daily drills and
@@ -10476,30 +10476,48 @@
                   (those stores are kept on import as device records)
          pre      tracks whose daily drill was already done on the
                   import day when it happened (same reason)
+         sb       after an import only: the best sprint run per track
+                  since it, { ok, ms, at } (the board keeps its top 5
+                  across an import, so a post-import run can miss it)
+         ra       after an import only: ids of achievements held from
+                  before it whose check passed again since it (a held
+                  id is never awarded twice, so it would never count)
+       A `since` more than a day ahead (the clock was set back after an
+       import, or a hand edit) would hide post-import records until
+       then: a read takes it as now and saves that once.
      Active time: every key, pointer, input or wheel event credits the
      gap since the previous one to the track being worked at that moment,
      capped at STATS_GAP_CAP_MS. Nothing is credited while the page is
-     hidden: hiding drops the mark, showing sets a new one.
+     hidden: hiding drops the mark, showing sets a new one. A gap that
+     crosses local midnight is split between the two days. Time held
+     from before a reset or import (in this tab or another one: the
+     storage event) is dropped, never written into the new record.
      Why 2 minutes: while a question is open the learner types, clicks or
      scrolls every few seconds; reading a prompt or a hint rarely runs
      two minutes without a scroll, and a longer silence with the tab
      still visible usually means they stepped away. Each such gap adds
      at most 2 minutes, so an abandoned visible tab over-counts by at
      most that, once.
-     Size: newest STATS_KEEP_DAYS days, and the stored text is at most
-     STATS_MAX_CHARS (ASCII, so bytes): the writer drops the oldest days
-     until it fits. 90 days x 6 tracks at the clamps is ~23.5 KB, so a
-     saturated record keeps ~57 days; a normal one (1-3 tracks a day)
-     keeps all 90. A read rejects a longer value, junk, a wrong `v`;
-     bad days or entries are dropped one by one; extra fields from a
-     later release are ignored, and a later release's track (an id this
-     build does not know) is carried unchanged in shape.
+     Size: the newest STATS_KEEP_DAYS recorded days up to tomorrow (days
+     further ahead, from a clock that was ahead or was set back, only
+     fill what is left, nearest first, and are dropped first), and the
+     stored text is at most STATS_MAX_CHARS (ASCII, so bytes). 90 days x
+     6 tracks at the clamps is ~23.6 KB, 7 tracks ~27.5 KB, so every
+     day is kept; past that the writer drops days in the order above.
+     A read rejects a longer value, junk, or another `v` (a later
+     release's `v` is discarded and overwritten by the next write); bad
+     days or entries are dropped one by one; extra fields from a later
+     release are ignored, and a later release's track (an id this build
+     does not know) is carried unchanged in shape and exported per day,
+     but not added into the headline (which is the sum of the rows).
+     The ids all / constructor / prototype are never track ids.
        reset   clears it            import  clears it, keeps `since`
+                                            (and `pre`)
      Pending time is held in memory and written on a grade, every
      STATS_FLUSH_MS of credit, when the page hides and on `stats`.
      ============================================================ */
   const STATS_KEEP_DAYS = 90;
-  const STATS_MAX_CHARS = 15000;
+  const STATS_MAX_CHARS = 32768;
   const STATS_GAP_CAP_MS = 120000;
   const STATS_FLUSH_MS = 15000;
   const Stats = {
@@ -10507,8 +10525,11 @@
     TRACK_RE: /^[a-z][a-z0-9_]{0,23}$/,
     MAX_TRACKS: 16,
     DAY_MS: 86400000,
-    _pend: {}, _pendMs: 0, _mark: null,
+    RESERVED: ['all', 'constructor', 'prototype'],
+    ACH_RE: /^[a-z][a-z0-9_]{0,39}$/,
+    _pend: {}, _pendMs: 0, _pendT0: 0, _mark: null,
     _plain(o) { return !!o && typeof o === 'object' && !Array.isArray(o); },
+    _tid(t) { return typeof t === 'string' && this.TRACK_RE.test(t) && !this.RESERVED.includes(t); },
     _int(v, max) { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; },
     _entry(e) {
       if (!this._plain(e)) return null;
@@ -10518,7 +10539,7 @@
     _now() { const t = Number(Date.now()); return Number.isFinite(t) ? t : 0; },
     /** Validated record. Never throws. */
     read() {
-      const out = { v: 1, since: 0, pre: [], days: {} };
+      const out = { v: 1, since: 0, pre: [], days: {}, sb: {}, ra: [] };
       let raw = null;
       try {
         const s = PromoStore.get(this.KEY);
@@ -10526,39 +10547,69 @@
         raw = JSON.parse(s);
       } catch (_) { return out; }
       if (!this._plain(raw) || raw.v !== 1) return out;
+      const now = this._now();
+      let fix = false;
       const since = Number(raw.since);
-      if (Number.isFinite(since) && since > 0 && since <= 1e13) out.since = Math.floor(since);
-      if (Array.isArray(raw.pre)) out.pre = Array.from(new Set(raw.pre.filter((t) => typeof t === 'string' && this.TRACK_RE.test(t)))).slice(0, this.MAX_TRACKS);
+      if (Number.isFinite(since) && since > 0 && since <= 1e13) {
+        if (since > now + this.DAY_MS && now > 0) { out.since = Math.floor(now); fix = true; }
+        else out.since = Math.floor(since);
+      }
+      if (Array.isArray(raw.pre)) out.pre = Array.from(new Set(raw.pre.filter((t) => this._tid(t)))).slice(0, this.MAX_TRACKS);
+      if (out.since && this._plain(raw.sb)) {
+        Object.keys(raw.sb).filter((t) => this._tid(t)).slice(0, this.MAX_TRACKS).forEach((t) => {
+          const r = raw.sb[t];
+          if (!this._plain(r)) return;
+          const at = Math.floor(Number(r.at));
+          if (!(Number.isFinite(at) && at >= out.since && at <= 1e13)) return;
+          out.sb[t] = { ok: this._int(r.ok, 99), ms: this._int(r.ms, 36e6), at };
+        });
+      }
+      if (out.since && Array.isArray(raw.ra)) out.ra = Array.from(new Set(raw.ra.filter((id) => typeof id === 'string' && this.ACH_RE.test(id)))).slice(0, 64);
       const src = this._plain(raw.days) ? raw.days : {};
-      Object.keys(src).filter((d) => Number.isFinite(dayNum(d)) && this._plain(src[d]))
-        .sort((x, y) => dayNum(x) - dayNum(y)).slice(-STATS_KEEP_DAYS)
+      this._keepDays(Object.keys(src).filter((d) => this._plain(src[d])), now)
+        .sort((x, y) => dayNum(x) - dayNum(y))
         .forEach((d) => {
           const o = {};
           // Known tracks first, so junk keys can never push one out.
-          const keys = Object.keys(src[d]).filter((t) => this.TRACK_RE.test(t));
+          const keys = Object.keys(src[d]).filter((t) => this._tid(t));
           keys.sort((x, y) => (TRACKS.includes(y) ? 1 : 0) - (TRACKS.includes(x) ? 1 : 0));
           keys.slice(0, this.MAX_TRACKS).forEach((t) => { const e = this._entry(src[d][t]); if (e) o[t] = e; });
           if (Object.keys(o).length) out.days[d] = o;
         });
+      if (fix) this._write(out);
       return out;
     },
-    /** The text that would be stored: newest days that fit the cap. */
+    /** Valid day keys to keep, in drop order (first = dropped first when
+     *  the text is too long): days more than one day ahead of `now`
+     *  (farthest first) only fill what the newest STATS_KEEP_DAYS days up
+     *  to tomorrow leave free; then those days, oldest first. Not a
+     *  calendar cut: a clock that jumped ahead must not wipe real days. */
+    _keepDays(keys, now) {
+      const lim = dayNum(localDay(now)) + 1;
+      const ok = keys.filter((d) => Number.isFinite(dayNum(d))).sort((x, y) => dayNum(x) - dayNum(y));
+      const real = Number.isFinite(lim) ? ok.filter((d) => dayNum(d) <= lim).slice(-STATS_KEEP_DAYS) : ok.slice(-STATS_KEEP_DAYS);
+      const fut = Number.isFinite(lim) ? ok.filter((d) => dayNum(d) > lim).slice(0, STATS_KEEP_DAYS - real.length) : [];
+      return fut.reverse().concat(real);
+    },
+    /** The text that would be stored: the kept days that fit the cap. */
     _serialize(o) {
-      const keys = Object.keys(o.days).sort((x, y) => dayNum(x) - dayNum(y)).slice(-STATS_KEEP_DAYS);
+      const order = this._keepDays(Object.keys(o.days), this._now());
       const rec = { v: 1, days: {} };
-      keys.forEach((d) => { rec.days[d] = o.days[d]; });
+      order.slice().sort((x, y) => dayNum(x) - dayNum(y)).forEach((d) => { rec.days[d] = o.days[d]; });
       if (o.since) rec.since = o.since;
       if (o.pre && o.pre.length) rec.pre = o.pre;
+      if (o.since && o.sb && Object.keys(o.sb).length) rec.sb = o.sb;
+      if (o.since && o.ra && o.ra.length) rec.ra = o.ra;
       let s = JSON.stringify(rec);
-      while (s.length > STATS_MAX_CHARS && keys.length) {
-        delete rec.days[keys.shift()];
+      while (s.length > STATS_MAX_CHARS && order.length) {
+        delete rec.days[order.shift()];
         s = JSON.stringify(rec);
       }
       return s;
     },
     _write(o) { try { PromoStore.set(this.KEY, this._serialize(o)); } catch (_) {} },
     _add(o, day, track, da, dok, dms) {
-      if (!Number.isFinite(dayNum(day)) || !this.TRACK_RE.test(String(track))) return;
+      if (!Number.isFinite(dayNum(day)) || !this._tid(track)) return;
       const d = o.days[day] || (o.days[day] = {});
       const e = d[track] || { a: 0, ok: 0, ms: 0 };
       e.a = Math.min(999, e.a + da);
@@ -10567,9 +10618,13 @@
       if (e.a || e.ms) d[track] = e;
       if (!Object.keys(d).length) delete o.days[day];
     },
+    _dropPending() { this._pend = {}; this._pendMs = 0; this._pendT0 = 0; },
     _mergePending(o) {
+      // Time held since before an import made in another tab is not a
+      // post-import figure (E2-2): it is dropped, not written.
+      if (o.since && this._pendT0 && this._pendT0 < o.since) { this._dropPending(); return; }
       Object.keys(this._pend).forEach((day) => Object.keys(this._pend[day]).forEach((t) => this._add(o, day, t, 0, 0, this._pend[day][t])));
-      this._pend = {}; this._pendMs = 0;
+      this._dropPending();
     },
     /** Write pending active time. */
     flush() {
@@ -10578,7 +10633,17 @@
         const o = this.read();
         this._mergePending(o);
         this._write(o);
-      } catch (_) { this._pend = {}; this._pendMs = 0; }
+      } catch (_) { this._dropPending(); }
+    },
+    /** The storage event for this key from another tab: a reset there
+     *  (key gone, or the whole store cleared) or an import (a new
+     *  `since`) means the time held here is from before it. */
+    onStorage(key, oldValue, newValue) {
+      try {
+        if (key !== null && key !== this.KEY) return;
+        const since = (v) => { try { const r = JSON.parse(v); return (r && Number(r.since)) || 0; } catch (_) { return 0; } };
+        if (key === null || newValue === null || since(newValue) !== since(oldValue)) { this._dropPending(); this._mark = null; }
+      } catch (_) {}
     },
     /** One graded submit (any path: normal, review, sprint, daily). */
     grade(track, ok) {
@@ -10600,10 +10665,22 @@
         this._mark = t;
         if (!track || !TRACKS.includes(track) || !(gap > 0)) return;
         const add = Math.min(gap, STATS_GAP_CAP_MS);
-        const day = localDay(t);
-        const p = this._pend[day] || (this._pend[day] = {});
-        p[track] = (p[track] || 0) + add;
-        this._pendMs += add;
+        const start = t - add;
+        if (!this._pendT0) this._pendT0 = start;
+        const credit = (day, ms) => {
+          if (!(ms > 0)) return;
+          const p = this._pend[day] || (this._pend[day] = {});
+          p[track] = (p[track] || 0) + ms;
+          this._pendMs += ms;
+        };
+        const d0 = localDay(start), d1 = localDay(t);
+        if (d0 === d1) credit(d1, add);
+        else {
+          // The gap crossed local midnight: each day gets its own part.
+          const mid = new Date(t); mid.setHours(0, 0, 0, 0);
+          const after = Math.max(0, Math.min(add, t - mid.getTime()));
+          credit(d0, add - after); credit(d1, after);
+        }
         if (this._pendMs >= STATS_FLUSH_MS) this.flush();
       } catch (_) {}
     },
@@ -10615,29 +10692,72 @@
     /** reset: no args, the key goes. import: `at` = the import time; the
      *  key then holds only `since` (and `pre`). Pending time goes too. */
     clear(at) {
-      this._pend = {}; this._pendMs = 0; this._mark = null;
+      this._dropPending(); this._mark = null;
+      // Delete first: if the write below fails (quota), the old days must
+      // not survive on disk and come back after a reload.
+      PromoStore.del(this.KEY);
       const t = Number(at);
-      if (!(Number.isFinite(t) && t > 0)) { PromoStore.del(this.KEY); return; }
+      if (!(Number.isFinite(t) && t > 0)) return;
       let pre = [];
       try { const dd = DailyLog.read().done[localDay(t)]; pre = dd ? Object.keys(dd) : []; } catch (_) {}
       this._write({ v: 1, since: Math.floor(t), pre, days: {} });
     },
-    /** Totals over the `n` days ending `today` (inclusive), per track. */
+    /** A finished sprint run (after SprintLog.add). Kept only after an
+     *  import, when it beats the best kept since then. */
+    sprint(track, run) {
+      try {
+        if (!TRACKS.includes(track) || !run) return;
+        const o = this.read();
+        if (!o.since) return;
+        const r = { ok: this._int(run.ok, 99), ms: this._int(run.ms, 36e6), at: Math.floor(Number(run.at)) };
+        if (!(Number.isFinite(r.at) && r.at >= o.since && r.at <= 1e13)) return;
+        const b = o.sb[track];
+        if (b && SprintLog._cmp(r, b) >= 0) return;
+        o.sb[track] = r;
+        this._write(o);
+      } catch (_) {}
+    },
+    /** After a graded submit (same ctx as Achievements.evaluate): an
+     *  achievement held from before the last import whose check passes
+     *  again is counted as earned since the import (`ra`). ghost.achv.v1
+     *  is not touched. */
+    reearn(ctx) {
+      try {
+        const o = this.read();
+        if (!o.since) return;
+        const add = [];
+        Achievements.list().forEach((a) => {
+          if (!a.at || a.at >= o.since || o.ra.includes(a.id) || !this.ACH_RE.test(a.id)) return;
+          const d = Achievements.def(a.id);
+          const fn = d && (d.check || (d.derive ? (c) => d.derive(c.state) : null));
+          let hit = false;
+          try { hit = !!(fn && fn(ctx)); } catch (_) {}
+          if (hit) add.push(a.id);
+        });
+        if (!add.length) return;
+        o.ra = o.ra.concat(add).slice(0, 64);
+        this._mergePending(o);
+        this._write(o);
+      } catch (_) {}
+    },
+    /** Totals over the `n` days ending `today` (inclusive): `by` per
+     *  stored track id, `all` the sum over this build's TRACKS (the rows
+     *  `stats` shows). */
     window(n, today, src) {
       const o = src || this.read();
       const end = dayNum(today || localDay(this._now()));
-      const out = { all: { a: 0, ok: 0, ms: 0 } };
+      const by = Object.create(null), all = { a: 0, ok: 0, ms: 0 };
       Object.keys(o.days).forEach((d) => {
         const k = dayNum(d);
         if (!(k <= end && k > end - n)) return;
         Object.keys(o.days[d]).forEach((t) => {
           const e = o.days[d][t];
-          const r = out[t] || (out[t] = { a: 0, ok: 0, ms: 0 });
+          const r = by[t] || (by[t] = { a: 0, ok: 0, ms: 0 });
           r.a += e.a; r.ok += e.ok; r.ms += e.ms;
-          out.all.a += e.a; out.all.ok += e.ok; out.all.ms += e.ms;
+          if (TRACKS.includes(t)) { all.a += e.a; all.ok += e.ok; all.ms += e.ms; }
         });
       });
-      return out;
+      return { all, by };
     },
     /** DailyLog with drills from before the last import left out. */
     _daily(src) {
@@ -10672,10 +10792,11 @@
           let proved = false;
           try { proved = !!(d && d.derive && d.derive(state)); } catch (_) {}
           // Earned since the last import, or proved by the progress now held.
-          if (a.at && (a.at >= src.since || proved)) got++;
+          if (a.at && (a.at >= src.since || proved || src.ra.includes(a.id))) got++;
         });
       } catch (_) {}
-      const fig = (w, t) => { const r = w[t] || { a: 0, ok: 0, ms: 0 }; return { a: r.a, ok: r.ok, ms: r.ms }; };
+      const fig = (w, t) => { const r = w.by[t] || { a: 0, ok: 0, ms: 0 }; return { a: r.a, ok: r.ok, ms: r.ms }; };
+      const todayN = dayNum(today);
       let dueAll = 0;
       const tracks = TRACKS_DISPLAY.map((track) => {
         const items = promoTrackItems(state, track);
@@ -10719,13 +10840,17 @@
         });
         dueAll += due.length;
         row.review = { due: due.length, waiting, submits: ra, correct: Math.max(0, ra - rw), passed: rv };
-        const best = (runs[track] || []).find((r) => r.at >= src.since) || null;
+        const cands = (runs[track] || []).filter((r) => r.at >= src.since);
+        if (src.sb[track]) cands.push(src.sb[track]);
+        cands.sort((x, y) => SprintLog._cmp(x, y));
+        const best = cands[0] || null;
         row.sprint = best ? { ok: best.ok, of: SPRINT_SIZE, ms: best.ms, day: localDay(best.at) } : null;
-        (runs[track] || []).forEach((r) => { if (r.at >= src.since) seen(dayNum(localDay(r.at))); });
+        cands.forEach((r) => seen(dayNum(localDay(r.at))));
         let lastDaily = NaN;
         Object.keys(daily.done).forEach((d) => { if (daily.done[d][track]) { const k = dayNum(d); seen(k); if (!Number.isFinite(lastDaily) || k > lastDaily) lastDaily = k; } });
         row.daily = Number.isFinite(lastDaily) ? dayKey(lastDaily) : null;
-        Object.keys(src.days).forEach((d) => { if (src.days[d][track]) seen(dayNum(d)); });
+        // A day key after today (a clock that was ahead) is not "last practice".
+        Object.keys(src.days).forEach((d) => { if (src.days[d][track] && !(dayNum(d) > todayN)) seen(dayNum(d)); });
         row.last = Number.isFinite(last) ? dayKey(last) : null;
         row.time = { d7: fig(w7, track).ms, d30: fig(w30, track).ms, d90: fig(w90, track).ms };
         row.acc = { d7: fig(w7, track), d30: fig(w30, track) };
@@ -10750,13 +10875,23 @@
       const s = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
       if (s < 60) return s + 's';
       const m = Math.floor(s / 60), h = Math.floor(m / 60);
-      return h ? h + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm';
+      // U+00A0: the terminal wraps at spaces only, so "1h" and "05m" stay together.
+      return h ? h + 'h\u00a0' + String(m % 60).padStart(2, '0') + 'm' : m + 'm';
+    },
+    /** dur() for the screen reader: "1 hour 5 minutes", "40 seconds". */
+    spoken(ms) {
+      const s = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
+      const u = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+      if (s < 60) return u(s, 'second');
+      const m = Math.floor(s / 60), h = Math.floor(m / 60);
+      return h ? u(h, 'hour') + (m % 60 ? ' ' + u(m % 60, 'minute') : '') : u(m, 'minute');
     },
     /** Day key as today / yesterday / Nd ago / the date. */
     ago(day, today) {
       const n = dayNum(today) - dayNum(day);
       if (!Number.isFinite(n)) return '';
-      return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 30 ? n + 'd ago' : day;
+      // A day after today (a clock that was ahead) shows as its date.
+      return n < 0 ? day : n === 0 ? 'today' : n === 1 ? 'yesterday' : n < 30 ? n + 'd ago' : day;
     },
     /** One CSV cell: formula starters neutralised, then RFC 4180 quoting. */
     csvCell(v) {
