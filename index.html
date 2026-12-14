@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-99LMdhZ4Q2+eUOsLZ9Ljs6vI74/tSel+CbeC6ndXBeE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VB599Y9mc3SdmiTXs/usShtvpCa1PBxSdMZTR7YiXuo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -22036,7 +22036,7 @@ function stringifyArg(v) {
       // gets its unlock rule instead of a name that would be refused.
       const bootOpen = TRACKS_DISPLAY.filter((t) => trackUnlocked(this.state, t));
       const bootLocked = TRACKS_DISPLAY.filter((t) => !bootOpen.includes(t) && TRACK_META[t].requires)
-        .map((t) => ' ' + t + ' unlocks after ' + trackLabel(TRACK_META[t].requires.track) + ' ' + TIER_LABELS[TRACK_META[t].requires.tier] + '.').join('');
+        .map((t) => ' ' + trackLabel(t) + ' unlocks after ' + trackLabel(TRACK_META[t].requires.track) + ' ' + TIER_LABELS[TRACK_META[t].requires.tier] + '.').join('');
       this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (' + bootOpen.join(' / ') + ') to begin.' + bootLocked + this.C.reset);
 
       if (IS_IOS) {

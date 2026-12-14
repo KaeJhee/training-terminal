@@ -21466,7 +21466,7 @@
       // gets its unlock rule instead of a name that would be refused.
       const bootOpen = TRACKS_DISPLAY.filter((t) => trackUnlocked(this.state, t));
       const bootLocked = TRACKS_DISPLAY.filter((t) => !bootOpen.includes(t) && TRACK_META[t].requires)
-        .map((t) => ' ' + t + ' unlocks after ' + trackLabel(TRACK_META[t].requires.track) + ' ' + TIER_LABELS[TRACK_META[t].requires.tier] + '.').join('');
+        .map((t) => ' ' + trackLabel(t) + ' unlocks after ' + trackLabel(TRACK_META[t].requires.track) + ' ' + TIER_LABELS[TRACK_META[t].requires.tier] + '.').join('');
       this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (' + bootOpen.join(' / ') + ') to begin.' + bootLocked + this.C.reset);
 
       if (IS_IOS) {

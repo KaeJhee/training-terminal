@@ -16,7 +16,7 @@ Adds two pattern-graded tracks: C++ (50 questions, C++17) and a CUDA specializat
 
 ### Build artifact
 
-- **`index.html`** md5: `a8ceb119ac97d0e3318704bc01d35698` (1,391,973 bytes)
+- **`index.html`** md5: `36be6c28cf8b5696d9f8072ea451f895` (1,395,123 bytes)
 - **`content-bundle.js`** md5: `9a1290881cc3be65f818849e7634146a` (395,038 bytes)
 - **per-track bundles** (md5 of each track's JSON as it appears in `content-bundle.js`): sql `979fb0af…`, python `bed46e37…`, javascript `579087ca…`, rust `73110347…` (all four byte-identical to the v4.3 branch before the review fixes), cpp `3a3896e6…` (new), cuda `d57fa9be…` (new)
 - **per-track words:** sql ~4635, python ~4837, javascript ~6689, rust ~4836, cpp ~4025, cuda ~3434
