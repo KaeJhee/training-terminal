@@ -61,7 +61,9 @@
  * v4.3 `reveal` (spec §4.6): a question's `reveal_why` is graded like a hint
  * (a). On the pattern tracks (rust, cpp, cuda) each question's
  * assertion.structure, the text `reveal` prints, must pass its own question
- * and no other question of the track (b).
+ * and no other question of the track (b). CUDA lesson code blocks are also
+ * graded against every C++ question with CppEngine (c): CUDA lessons are
+ * C++ plus extensions, so a CUDA example must not answer a C++ item either.
  *
  * Exit: 0 clean, 1 leaks found (printed as file:line -> qid; for hints,
  * template line, hint and the passing code), 2 harness error.
@@ -1184,13 +1186,25 @@ async function runTrack(track) {
     if (grader.retries && grader.retries()) {
       warn(`${track}: runner failed and was retried for ${grader.retries()} block(s).`);
     }
+    // §4.6(c): CUDA lesson blocks against the C++ questions (CppEngine).
+    let cross = null;
+    if (track === 'cuda') {
+      const t2 = Date.now();
+      const cppGrader = await makePatternGrader('cpp');
+      const cppQuestions = questionsFor('cpp').filter(({ q }) => q.assertion);
+      const c = await gradeUnits('cuda->cpp', cppGrader, units, cppQuestions);
+      if (c.broken.size) return { track, harnessError: 'cpp questions: ' + brokenError(track, c.broken), leaks, hintLeaks };
+      cross = { leaks: c.leaks, questions: cppQuestions.length };
+      console.log(`      cpp questions: ${units.length} cuda units x ${cppQuestions.length} questions, ` +
+                  `${c.pairs.length} gradings, ${((Date.now() - t2) / 1000).toFixed(1)}s`);
+    }
     const literals = await literalPaste(track, grader);
     let reveal = null;
     if (track === 'rust' || track === 'cpp' || track === 'cuda') {
       reveal = await revealCrossCheck(track, grader);
       console.log(`      reveal: ${reveal.count} canonical answers, ${reveal.gradings} gradings`);
     }
-    return { track, leaks, hintLeaks, hintCount: hints, literals, reveal };
+    return { track, leaks, hintLeaks, hintCount: hints, literals, reveal, cross };
   } finally {
     if (grader && grader.cleanup) grader.cleanup();
   }
@@ -1235,6 +1249,18 @@ for (const r of results) {
                   JSON.stringify(p.code.length > 120 ? p.code.slice(0, 117) + '...' : p.code));
     }
     leakCount += r.hintLeaks.length;
+  }
+  if (r.cross) {
+    if (!r.cross.leaks.length) {
+      console.log(`PASS  ${r.track} vs cpp: no CUDA content code block passes a C++ question (${r.cross.questions} questions)`);
+    } else {
+      console.log(`FAIL  ${r.track} vs cpp: ${r.cross.leaks.length} leak(s)`);
+      for (const p of r.cross.leaks) {
+        const where = p.unit.region === 'cheatsheet' ? 'cheatsheet' : `${p.unit.region} / ${p.unit.section}`;
+        console.log(`      ${p.unit.file}:${p.unit.line} -> ${p.q.id}  [${where}]` + (p.label ? `  (${p.label})` : ''));
+      }
+      leakCount += r.cross.leaks.length;
+    }
   }
   if (r.reveal) {
     if (!r.reveal.count) console.log(`SKIP  ${r.track} reveal: no questions in the track yet`);
