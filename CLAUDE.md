@@ -31,7 +31,7 @@ python3 build.py --migrate-tags # one-shot legacy [tag] → <<tag>> rewrite over
 python3 build.py --selftest-tags # tag-parser probes (C++ `<<` / CUDA `<<<…>>>` vs color tags)
 python3 build.py --update-vendor-manifest  # regenerate vendor/MANIFEST.json (build.py --check verifies it)
 python3 -m http.server          # serve the built site locally; no bundler / node_modules
-python3 tests/qa_harness.py         # Rust grader accept/reject cases (239/162)
+python3 tests/qa_harness.py         # Rust grader accept/reject cases (254/183)
 python3 tests/rust_variants.py
 python3 tests/rust_compile_gate.py   # compiles every Rust key + accepted variant (rustc, or --playground)
 python3 tests/rust_engine_parity.py  # JS RustEngine vs its Python port
@@ -40,14 +40,14 @@ node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, data lint, c
 python3 tests/cpp_compile_gate.py --track cpp  [--godbolt --cache DIR] [--jobs N] [-v]   # g++ (CI) / godbolt g133 (local)
 python3 tests/cpp_compile_gate.py --track cuda [--godbolt --cache DIR] [--jobs N] [-v]   # nvcc 12.9 (CI) / godbolt nvcc129u1 (local)
 node tests/answer_leak.mjs           # fails if any lesson code block (or hint, reveal_why, reveal key) passes a graded question; CUDA blocks also vs C++
-node tests/redteam.mjs [--track cpp|cuda]  # red-team sets: fails on any false accept or a false reject not in tests/redteam_baseline.json
+node tests/redteam.mjs [--track cpp,cuda] [--verbose]  # red-team sets: fails on any false accept or a false reject not in tests/redteam_baseline.json
 PLAYWRIGHT_MODULE=… node tests/answer_keys.mjs http://127.0.0.1:8765/     # browser: all answer keys
 PLAYWRIGHT_MODULE=… node tests/engine_regress.mjs http://127.0.0.1:8765/  # browser: terminal, sandbox, workers, learning, practice, share, first frame, CSP, SW
 PLAYWRIGHT_MODULE=… node tools/og_shot.mjs http://127.0.0.1:8765/ og.png        # dev-only: regenerate the 1200x630 social card
 PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/first-screen.png 1440 900   # dev-only: README screenshot (mobile.png is 390 844)
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-bundle.js` and diffs them, runs the Rust harness, the C++/CUDA `pattern_qa`, the answer keys and engine regression checks in headless Chrome, and the answer-leak check. A separate `rust` job runs the compile gate with a real `rustc`; `cpp` (g++) and `cuda` (nvcc 12.9 from NVIDIA's apt repo) run `cpp_compile_gate.py` on one worker per CPU. The built `index.html` and `content-bundle.js` are committed and are what ships. `.gitattributes` keeps text files LF: the CSP pins the inline script's sha256, so a CRLF checkout would break the page.
+GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-bundle.js` and diffs them, runs the Rust harness, the C++/CUDA `pattern_qa`, the C++/CUDA red-team runner (`tests/redteam.mjs`), the answer keys and engine regression checks in headless Chrome, and the answer-leak check. A separate `rust` job runs the compile gate with a real `rustc`; `cpp` (g++) and `cuda` (nvcc 12.9 from NVIDIA's apt repo) run `cpp_compile_gate.py` on one worker per CPU. The built `index.html` and `content-bundle.js` are committed and are what ships. `.gitattributes` keeps text files LF: the CSP pins the inline script's sha256, so a CRLF checkout would break the page.
 
 ## Architecture
 
@@ -62,7 +62,7 @@ It also assembles the page from three sources and stamps it:
 - **`const TRACKS`** (`['python','sql','javascript','rust','cpp','cuda']`, append-only: share-code bit positions depend on the order) must match `TRACKS` in `build.py` as a set. Display order is `TRACKS_DISPLAY` (SQL, Python, JavaScript, Rust, C++, CUDA; `TRACKS_SQL_FIRST` is the same list). Per-track facts live in `TRACK_META` (label, short label, engine, `scratch`, `kind`, and `requires` for a specialization); `TRACK_ALIASES` maps `c++` / `cu` / `js` / `py` / `rs`. `--check` compares the template's TRACKS with build.py's.
 - **Question blocks.** The C++ and CUDA banks sit between `/* CPP_QUESTIONS_BEGIN */ … /* CPP_QUESTIONS_END */` and the CUDA pair, as pure JSON (the tests parse them with `JSON.parse`). `QID_TRACK_PREFIX` maps `cpp_` / `cuda_` ids to their tracks for `<<qid:…>>` links. The shape lint checks every cpp/cuda question.
 - **Tag parser (D28).** `<<name>>` / `<</name>>` match only with `(?<!<)` / `(?!>)` lookarounds, and inside code lines an unknown name is literal text (prose still errors). So `a << b`, `k<<<g, b>>>(…)` and `[[nodiscard]]` render as code. `--selftest-tags` runs the probes; `answer_leak.mjs stripTags` mirrors the parser.
-  - Since v4.3.1 the parser also **errors on malformed tag shapes in prose** (a `<<name` with no `>>`, a `<name>>`, a `<<qid:` with no `>>`, a `<</name` with no `>>`), so a typo fails the build instead of rendering as literal text. It is a shape check, not a ban on `<<` / `>>`: C++ `operator<<` / `cout << x` and SQL `<<bold>>->><</bold>>` still build. `--selftest-tags` holds the must-fail probes (`<amber>>x`, `<<qid:js_int_09>`, `<<amber x`) and these must-pass ones.
+  - Since v4.3.1 the parser also **errors on malformed tag shapes in prose** (a `<<name` with no `>>`, a `<name>>`, a `</name>>`, a `<<qid:` with no `>>`, a `<</name` with no `>>`, extra chevrons around a tag, an uppercase tag name, and any tag on a `#` header line), so a typo fails the build instead of rendering as literal text. It is a shape check, not a ban on `<<` / `>>`: C++ `operator<<` / `cout << x` and SQL `<<bold>>->><</bold>>` still build. `--selftest-tags` holds the must-fail probes (`<amber>>x`, `<<qid:js_int_09>`, `<<amber x`) and these must-pass ones.
 - **Asset versions.** `ASSET_V` between `/*@ASSET_V*/ … /*@END_ASSET_V*/` gets the 12-hex md5 of `content-bundle.js`, `pyodide-worker.js`, `sql-worker.js` and `theme-boot.js` (`VERSIONED_WORKERS`).
   - The page loads each one as `<file>?v=<hash>`.
   - The service worker is registered as `sw.js?bundle=…&pyworker=…&sqlworker=…&themeboot=…`, and `sw.js` precaches exactly those URLs.
@@ -92,7 +92,7 @@ If a task says "reframe Q26" or "add a question," the change is in `src/index.te
 
 ### Tag syntax (v3.10+)
 
-Inline color tags use `<<tag>>...<</tag>>` with **named closers**. Valid tags: `bold amber teal green blue purple red dim`. Question references: `<<qid:py_intro_03>>` becomes a clickable link.
+Inline color tags use `<<tag>>...<</tag>>` with **named closers**. Valid tags: `bold amber teal green blue purple red dim`. Question references: `<<qid:py_intro_03>>` is clickable in the cheatsheet panel; underlined text in terminal lessons.
 
 Legacy `[tag]...[/]` syntax is rejected by the build (`TAG_LEGACY_MODE = "error"` in `build.py`). The migration tool stays around for forks. The rationale: legacy `[a-z]{3,}` open-tag regex collided with code identifiers (`[prop]`, `[mut]`, `[Vec]`), and v4.0 Rust authoring would hit this immediately.
 
