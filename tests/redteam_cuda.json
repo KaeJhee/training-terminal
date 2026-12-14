@@ -3771,5 +3771,35 @@
   "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) break;\n    c[i] = a[i] + b[i];\n}",
   "expect": "reject",
   "reason": "break outside a loop (does not compile)"
+ },
+ {
+  "id": "cuda_mas_05.r41",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 1);",
+  "expect": "reject",
+  "reason": "v4.4.0 C16 near miss: fills ones"
+ },
+ {
+  "id": "cuda_mas_05.r42",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.5);",
+  "expect": "reject",
+  "reason": "v4.4.0 C16 near miss: fills 0.5"
+ },
+ {
+  "id": "cuda_mas_05.r43",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, half> c_frag;\nwmma::fill_fragment(c_frag, 0);",
+  "expect": "reject",
+  "reason": "v4.4.0 C16 near miss: a half accumulator, not float"
+ },
+ {
+  "id": "cuda_intro_09.r41",
+  "input": "__host__ __device__ float relu(float x) { return x <= 0.0f ? 0.0f : x; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: relu(NaN) is NaN here and 0.0f in the key"
+ },
+ {
+  "id": "cuda_intro_09.r42",
+  "input": "__host__ __device__ float relu(float x) { return !(x > 0.0f) ? x : 0.0f; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: negated test, branches not swapped"
  }
 ]

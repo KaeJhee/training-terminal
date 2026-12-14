@@ -306,7 +306,7 @@ export const CASES = [
   { qid: 'cuda_intro_04', src: '__global__ void square(float x) {}', expect_ok: false, reason: 'not a device function' },
   { qid: 'cuda_mas_06', src: 'nvcuda::wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);', expect_ok: true, reason: 'using namespace nvcuda' },
   { qid: 'cuda_mas_05', src: 'nvcuda::wmma::fragment<nvcuda::wmma::accumulator, 16, 16, 16, float> c_frag;\nnvcuda::wmma::fill_fragment(c_frag, 0.0f);', expect_ok: true, reason: 'nvcuda:: qualified' },
-  { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0);', expect_ok: false, reason: 'fill value 0 is an int; the key fills 0.0f' },
+  { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0);', expect_ok: true, reason: 'C16 (v4.4.0): 0 converts to the float element type exactly' },
   { qid: 'cuda_exp_03', src: 'cudaStream_t s{nullptr};\ncudaStreamCreate(&s);', expect_ok: true, reason: 'P11: handle braces with nullptr' },
   { qid: 'cuda_exp_09', src: 'float ms{0.0f};\ncudaEventElapsedTime(&ms, start, stop);', expect_ok: true, reason: 'P11 scalar braces' },
   // ---- red-team round (cuda): each new rule with an accept and the edge where it stops
@@ -330,7 +330,7 @@ export const CASES = [
   { qid: 'cuda_exp_09', src: 'float ms = 16777217;\ncudaEventElapsedTime(&ms, start, stop);', expect_ok: false, reason: 'C12 converts only values the float type holds exactly' },
   { qid: 'cuda_intro_09', src: '__host__ __device__ float relu(float x) { return x > 0 ? x : 0; }', expect_ok: true, reason: 'C12: int literal against a float operand / branch' },
   { qid: 'cuda_ama_08', src: '__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 0);\n}', expect_ok: true, reason: 'C12: fmaxf takes floats only' },
-  { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.0);', expect_ok: false, reason: 'C12 has no parameter type for fill_fragment (0.0 is a double)' },
+  { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.0);', expect_ok: true, reason: 'C16 (v4.4.0): the double 0.0 is the float 0.0f exactly' },
   { qid: 'cuda_mas_02', src: 'if (threadIdx.x == 0u) atomicAdd(total, block_count);', expect_ok: true, reason: 'C12: 0u and 0 against an unsigned int' },
   { qid: 'cuda_mas_09', src: 'max_val = __shfl_sync(~0u, max_val, 0);', expect_ok: true, reason: 'C12: ~0u is 0xffffffff' },
   { qid: 'cuda_mas_09', src: 'max_val = __shfl_sync(~0, max_val, 0);', expect_ok: false, reason: 'C12 folds ~ on unsigned literals only (~0 is the int -1)' },
@@ -379,4 +379,33 @@ export const CASES = [
   // template arguments nested past MAX_TPL_NEST stop the parse (no exponential time)
   { qid: 'cpp_intro_01', src: 'std::vector<'.repeat(20) + 'int v;', expect_ok: false, msg: 'too deeply nested', reason: 'parser: template nesting cap' },
   { qid: 'cpp_ama_01', src: 'std::pair<int, '.repeat(18) + 'int m;', expect_ok: false, msg: 'too deeply nested', reason: 'parser: template nesting cap' },
+  // ---- v4.4.0 exact rules (E3-2; spec "Amendments in v4.4.0")
+  // P21: is_same_v is symmetric (the value only)
+  { qid: 'cpp_mas_04', src: 'template <typename T>\nT epsilon() {\n    if constexpr (std::is_same<float, T>::value) return 1e-6f;\n    else return 1e-12;\n}', expect_ok: true, reason: 'P5 then P21' },
+  { qid: 'cpp_mas_04', src: 'template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<float, T>) { return 1e-6f; } else { return 1e-12; }\n}', expect_ok: true, reason: 'P21 and P13' },
+  { qid: 'cpp_mas_04', src: 'template <typename T>\nT epsilon() {\n    if constexpr (std::is_base_of_v<float, T>) return 1e-6f;\n    else return 1e-12;\n}', expect_ok: false, reason: 'P21 is is_same only: is_base_of is not symmetric (and false for float)' },
+  { qid: 'cpp_mas_04', src: 'template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<float, T>) return 1e-12;\n    else return 1e-6f;\n}', expect_ok: false, reason: 'P21 sorts the arguments, never the branches' },
+  // P22: a negated condition swaps the branches (built-in ! only; <= / != for integers only)
+  { qid: 'cpp_intro_10', src: 'int max_of(int a, int b) { return !(a < b) ? a : b; }', expect_ok: true, reason: 'P22: !c ? x : y is c ? y : x' },
+  { qid: 'cpp_intro_10', src: 'int max_of(int a, int b) { return a <= b ? b : a; }', expect_ok: true, reason: 'P22: for ints a <= b is !(b < a)' },
+  { qid: 'cpp_intro_10', src: 'int max_of(int a, int b) { return !!(a > b) ? a : b; }', expect_ok: true, reason: 'P22 repeats: !!c is c for a bool c' },
+  { qid: 'cpp_intro_10', src: 'int max_of(int a, int b) { return !(a < b) ? b : a; }', expect_ok: false, reason: 'P22 swaps the branches with the test: this returns the smaller value' },
+  { qid: 'cpp_mas_04', src: 'template <typename T>\nT epsilon() {\n    if constexpr (!std::is_same_v<float, T>) { return 1e-12; } else { return 1e-6f; }\n}', expect_ok: true, reason: 'P21 and P22 on if constexpr' },
+  { qid: 'cpp_mas_04', src: 'template <typename T>\nT epsilon() {\n    if constexpr (!std::is_same_v<T, float>) return 1e-12;\n    return 1e-6f;\n}', expect_ok: false, reason: 'P22 needs an else: the fall-through return is instantiated for float too' },
+  { qid: 'cuda_intro_09', src: '__host__ __device__ float relu(float x) { return !(x > 0.0f) ? 0.0f : x; }', expect_ok: true, reason: 'P22: ! of a built-in comparison is exact, NaN included' },
+  { qid: 'cuda_intro_09', src: '__host__ __device__ float relu(float x) { return x <= 0.0f ? 0.0f : x; }', expect_ok: false, reason: 'P22 negates <= for integers only: for x = NaN this returns NaN, the key 0.0f' },
+  // P23: learner noexcept on a destructor that is non-throwing anyway
+  { qid: 'cpp_int_06', src: 'struct Logger { ~Logger() noexcept(true) { std::cout << "closed\\n"; } };', expect_ok: true, reason: 'P23: noexcept(true) is noexcept' },
+  { qid: 'cpp_int_06', src: 'struct Logger { ~Logger() noexcept(false) { std::cout << "closed\\n"; } };', expect_ok: false, reason: 'P23 drops only a non-throwing spec' },
+  { qid: 'cpp_int_02', src: 'class Counter {\npublic:\n    Counter(int start) noexcept : count_(start) {}\nprivate:\n    int count_;\n};', expect_ok: false, reason: 'P23 is destructors only: noexcept on a constructor changes its type' },
+  // P24: integer literal suffix against an unsigned operand
+  { qid: 'cpp_mas_02', src: 'static_assert(sizeof(float) == 4ul, "float must be 32-bit");', expect_ok: true, reason: 'P24: size_t == 4ul is size_t == 4' },
+  { qid: 'cpp_mas_02', src: 'static_assert(4u == sizeof(float), "float must be 32-bit");', expect_ok: true, reason: 'P24 and rule 3' },
+  { qid: 'cpp_mas_02', src: 'static_assert(sizeof(float) == 4.0, "float must be 32-bit");', expect_ok: false, reason: 'P24 is integer literals only' },
+  { qid: 'cpp_intro_07', src: 'bool in_stock = stock > 0u;', expect_ok: false, reason: 'P24 needs an unsigned operand: a negative int stock compares as a huge unsigned value' },
+  // C16: fill_fragment value on a float fragment
+  { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0u);', expect_ok: true, reason: 'C16: unsigned 0 is 0.0f' },
+  { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nfill_fragment(c_frag, 0);', expect_ok: true, reason: 'C14 (ADL) then C16' },
+  { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.5);', expect_ok: false, reason: 'C16 keeps the value: 0.5 is not 0' },
+  { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, -0.0f);', expect_ok: false, reason: 'C16 never touches a float literal: -0.0f is not 0.0f' },
 ];

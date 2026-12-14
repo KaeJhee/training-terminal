@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DhiPQcauiRq1Nj/yj8kFrRRiLlNmFBcNxk8CDwbtcGo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9O+Fzr9zRWKuK82hsX9mLA1FMf5xPgfNfd9U2F1B5EA=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -5864,7 +5864,8 @@
             "reject":[
               {"input":"bool in_stock = stock >= 0;", "expect_msg":"first difference near `stock >= 0`", "intentional":"true for 0 too"},
               {"input":"bool in_stock = stock > 0", "expect_msg":"missing `;`", "why":"missing ;"},
-              {"input":"bool in_stock = if (stock > 0);", "expect_msg":"structure mismatch", "why":"if is a statement, not an expression"}
+              {"input":"bool in_stock = if (stock > 0);", "expect_msg":"structure mismatch", "why":"if is a statement, not an expression"},
+              {"input":"bool in_stock = stock > 0u;", "expect_msg":"first difference near `0u`", "intentional":"int stock converts to unsigned: a negative stock becomes a huge value and counts as in stock"}
             ]
           } },
         { "id":"cpp_intro_08",
@@ -5952,12 +5953,14 @@
               "int max_of(int a, int b) { return (a > b) ? a : b; }",
               "int max_of(int a, int b) { return a >= b ? a : b; }",
               "int max_of(int a, int b) {\n    return a > b ? a : b;\n}",
-              "int max_of(const int a, const int b) { return a > b ? a : b; }"
+              "int max_of(const int a, const int b) { return a > b ? a : b; }",
+              "int max_of(int a, int b) { return a < b ? b : a; }"
             ],
             "reject":[
               {"input":"int max_of(int a, int b) { return a > b ? b : a; }", "expect_msg":"structure mismatch", "intentional":"returns the smaller value"},
               {"input":"int max_of(int a, int b) { return std::max(a, b); }", "expect_msg":"first difference near `std::max(a, b)`", "intentional":"the prompt asks for ?:"},
-              {"input":"int max_of(int a, b) { return a > b ? a : b; }", "expect_msg":"structure mismatch", "why":"every parameter needs its own type"}
+              {"input":"int max_of(int a, b) { return a > b ? a : b; }", "expect_msg":"structure mismatch", "why":"every parameter needs its own type"},
+              {"input":"int max_of(int a, int b) { return !(a > b) ? a : b; }", "expect_msg":"structure mismatch", "intentional":"negates the test but keeps the results in place: returns the smaller value"}
             ]
           } }
       ],
@@ -6454,14 +6457,16 @@
               "struct Logger {\n    ~Logger() { std::cout << \"closed\\n\"; }\n};",
               "struct Logger { ~Logger() { std::cout << \"closed\\n\"; } };",
               "struct Logger {\n    ~Logger() { std::cout << \"closed\" << '\\n'; }\n};",
-              "struct Logger {\n    ~Logger() { std::cout << \"closed\" << std::endl; }\n};"
+              "struct Logger {\n    ~Logger() { std::cout << \"closed\" << std::endl; }\n};",
+              "struct Logger {\n    ~Logger() noexcept { std::cout << \"closed\\n\"; }\n};"
             ],
             "reject":[
               {"input":"inline struct Logger {\n    ~Logger() { std::cout << \"closed\\n\"; }\n};", "expect_msg":"`inline` on a struct definition that declares no variable", "why":"inline applies to functions and variables; this declares neither"},
               {"input":"struct Logger { ~Logger { std::cout << \"closed\\n\"; } };", "expect_msg":"structure mismatch", "why":"a destructor still needs ()"},
               {"input":"struct Logger { void ~Logger() { std::cout << \"closed\\n\"; } };", "expect_msg":"first difference near `void ~Logger()`", "why":"destructors have no return type"},
               {"input":"struct Logger { Logger() { std::cout << \"closed\\n\"; } };", "expect_msg":"structure mismatch", "intentional":"that is a constructor"},
-              {"input":"struct Logger {\n    using namespace std;\n    ~Logger() { cout << \"closed\\n\"; }\n};", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed inside a struct body"}
+              {"input":"struct Logger {\n    using namespace std;\n    ~Logger() { cout << \"closed\\n\"; }\n};", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed inside a struct body"},
+              {"input":"struct Logger {\n    ~Logger() noexcept(false) { std::cout << \"closed\\n\"; }\n};", "expect_msg":"first difference near `~Logger() noexcept(false)`", "intentional":"noexcept(false) makes the destructor potentially-throwing; the implicit one is non-throwing"}
             ]
           } },
         { "id":"cpp_int_07",
@@ -6957,7 +6962,8 @@
               "static_assert(sizeof(float) == 4, \"float must be 32-bit\");",
               "static_assert(4 == sizeof(float), \"float must be 32-bit\");",
               "static_assert( sizeof(float) == 4, \"float must be 32-bit\" );",
-              "static_assert(sizeof(float) == 4, u8\"float must be 32-bit\");"
+              "static_assert(sizeof(float) == 4, u8\"float must be 32-bit\");",
+              "static_assert(sizeof(float) == 4u, \"float must be 32-bit\");"
             ],
             "reject":[
               {"input":"assert(sizeof(float) == 4);", "expect_msg":"missing `static_assert`", "why":"a runtime check, not a compile-time one"},
@@ -7018,12 +7024,16 @@
               "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}",
               "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<T, float>) {\n        return 1e-6f;\n    } else {\n        return 1e-12;\n    }\n}",
               "template <class T>\nT epsilon() {\n    if constexpr (std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}",
-              "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same<T, float>::value) return 1e-6f;\n    else return 1e-12;\n}"
+              "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same<T, float>::value) return 1e-6f;\n    else return 1e-12;\n}",
+              "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<float, T>) return 1e-6f;\n    else return 1e-12;\n}",
+              "template <typename T>\nT epsilon() {\n    if constexpr (!std::is_same_v<T, float>) return 1e-12;\n    else return 1e-6f;\n}"
             ],
             "reject":[
               {"input":"template <typename T>\nT epsilon() {\n    if (std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}", "expect_msg":"missing `if constexpr`", "intentional":"a runtime if: both branches are compiled for every T"},
               {"input":"template <typename T>\nT epsilon() {\n    constexpr if (std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}", "expect_msg":"missing `if constexpr`", "why":"the spelling is if constexpr"},
-              {"input":"template <typename T>\nT epsilon() {\n    if constexpr (T == float) return 1e-6f;\n    else return 1e-12;\n}", "expect_msg":"structure mismatch", "why":"types cannot be compared with =="}
+              {"input":"template <typename T>\nT epsilon() {\n    if constexpr (T == float) return 1e-6f;\n    else return 1e-12;\n}", "expect_msg":"structure mismatch", "why":"types cannot be compared with =="},
+              {"input":"template <typename T>\nT epsilon() {\n    if constexpr (!std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}", "expect_msg":"structure mismatch", "intentional":"negates the test but keeps the branches: float gets 1e-12 and double gets 1e-6"},
+              {"input":"template <typename T>\nT epsilon() {\n    if constexpr (std::is_convertible_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}", "expect_msg":"first difference near `std::is_convertible_v<T, float>`", "intentional":"is_convertible is not is_same: double and int convert to float too, so they get 1e-6"}
             ]
           } },
         { "id":"cpp_mas_05",
@@ -8614,12 +8624,14 @@
               "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.0f);",
               "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.f);",
               "nvcuda::wmma::fragment<nvcuda::wmma::accumulator, 16, 16, 16, float> c_frag;\nnvcuda::wmma::fill_fragment(c_frag, 0.0f);",
-              "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag; wmma::fill_fragment(c_frag, 0.0f);"
+              "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag; wmma::fill_fragment(c_frag, 0.0f);",
+              "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0);"
             ],
             "reject":[
               {"input":"wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nc_frag = 0.0f;", "expect_msg":"first difference near `c_frag = 0.0f`", "why":"fragments are filled with fill_fragment"},
               {"input":"wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag);", "expect_msg":"first difference near `wmma::fill_fragment(c_frag)`", "why":"fill_fragment needs the value"},
-              {"input":"wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;", "expect_msg":"structure mismatch", "intentional":"never zeroed: mma_sync accumulates into garbage"}
+              {"input":"wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;", "expect_msg":"structure mismatch", "intentional":"never zeroed: mma_sync accumulates into garbage"},
+              {"input":"wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 1);", "expect_msg":"first difference near `1`", "intentional":"fills ones, not zeros: mma_sync then adds 1 to every output"}
             ]
           } },
         { "id":"cuda_mas_06",
@@ -19877,6 +19889,149 @@ function stringifyArg(v) {
     /** P18: free_names (matched on the printed text, see _freeMatch). */
     static _pass_P18() {}
 
+    /* ---- v4.4.0 exact rules (spec "Amendments in v4.4.0") ---- */
+
+    /** P21: `is_same_v<A, B>` is `is_same_v<B, A>`. std::is_same<T, U> holds
+     *  iff T and U name the same type, a symmetric relation, so the value is
+     *  the same for either order and the two type arguments sort. Only the
+     *  value (`_v`, or `::value` through P5): the type `is_same<A, B>` is a
+     *  different class for each order and is never touched. */
+    static _pass_P21(ast, cx) {
+      const E = this;
+      if (cx.declaredAll.has('is_same_v') || cx.declaredAll.has('is_same')) return;
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'name' || n.global || n.parts.length !== 1) return;
+        const p = n.parts[0];
+        if (p.id !== 'is_same_v' || !p.targs || p.targs.length !== 2 || !p.targs.every((a) => a && a.ty)) return;
+        const ka = E._typeIdStr(p.targs[0].ty, cx), kb = E._typeIdStr(p.targs[1].ty, cx);
+        if (kb < ka) n.parts = [Object.assign({}, p, { targs: [p.targs[1], p.targs[0]] })];
+      });
+    }
+
+    /** P22: a negated condition swaps the branches. `!c ? a : b` is
+     *  `c ? b : a`, and `if (!c) A else B` (also `if constexpr`) is
+     *  `if (c) B else A`, when `!` is the built-in operator (c is a scalar,
+     *  a built-in comparison or logical expression, or a std type-trait
+     *  value). For integer operands `a <= b` is `!(b < a)` and `a != b` is
+     *  `!(a == b)` (no NaN), so those conditions turn into `<` / `==` the
+     *  same way. An `if` with no `else` is never touched. */
+    static _pass_P22(ast, cx) {
+      const E = this;
+      const scalar = (y, scope) => {
+        const t = E._typeOf(y, scope, cx);
+        return !!(t && (E._tyArith(t.t) || E._tyPtr(t.t)) && !E._isDependent(t.t, cx));
+      };
+      const CMP = new Set(['<', '<=', '>', '>=', '==', '!=']);
+      const builtinBool = (c, scope) => {
+        if (!c) return false;
+        if (c.k === 'bool') return true;
+        if (c.k === 'un' && c.op === '!') return builtinBool(c.x, scope) || scalar(c.x, scope);
+        if (c.k === 'bin' && CMP.has(c.op)) return scalar(c.l, scope) && scalar(c.r, scope);
+        if (c.k === 'bin' && (c.op === '&&' || c.op === '||')) return [c.l, c.r].every((y) => builtinBool(y, scope) || scalar(y, scope));
+        if (c.k === 'logic') return c.items.every((y) => builtinBool(y, scope) || scalar(y, scope));
+        if (c.k === 'id' && !c.name.global && c.name.parts.length === 1) {
+          const p = c.name.parts[0];
+          const m = /^(\w+)_v$/.exec(p.id);
+          if (m && p.targs && E.TRAITS_V.has(m[1]) && !cx.declaredAll.has(p.id)) return true;
+        }
+        return scalar(c, scope);
+      };
+      const intCmp = (c, scope) => {
+        if (!c || c.k !== 'bin' || (c.op !== '<=' && c.op !== '!=')) return false;
+        const a = E._typeOf(c.l, scope, cx), b = E._typeOf(c.r, scope, cx);
+        return !!(a && b && E._tyInt(a.t) && E._tyInt(b.t));
+      };
+      // The condition with one negation taken out, or null.
+      const flip = (c, scope) => {
+        if (c && c.k === 'un' && c.op === '!' && c.x && builtinBool(c.x, scope)) return Object.assign({}, c.x, { paren: false });
+        if (intCmp(c, scope)) {
+          return c.op === '<=' ? Object.assign({}, c, { op: '<', l: c.r, r: c.l, paren: false }) : Object.assign({}, c, { op: '==', paren: false });
+        }
+        return null;
+      };
+      E._walk(ast, cx, {
+        expr: (x, scope) => {
+          if (!x || x.k !== 'cond') return x;
+          let y = x;
+          for (let n = 0, c; n < 8 && (c = flip(y.c, scope)); n++) y = Object.assign({}, y, { c, a: y.b, b: y.a });
+          return y;
+        },
+        stmt: (st, scope) => {
+          if (!st || st.k !== 'if' || !st.els) return st;
+          for (let n = 0, c; n < 8 && (c = flip(st.cond, scope)); n++) {
+            const t = st.then;
+            st.cond = c;
+            st.then = st.els;
+            st.els = t;
+          }
+          return st;
+        },
+      });
+    }
+
+    /** P23: a learner `noexcept` (or `noexcept(true)`) on a destructor is
+     *  dropped when the class has no base classes and every non-static data
+     *  member is a scalar or an array of scalars. A destructor without a
+     *  noexcept-specifier is then already non-throwing ([except.spec]: it is
+     *  potentially-throwing only if a subobject's destructor is), so the
+     *  function type is the same. `noexcept(false)`, a templated class and any
+     *  other member function keep what they say. */
+    static _pass_P23(ast, cx) {
+      const E = this;
+      const templated = new Set();
+      E._eachNode(ast, (n) => { if (n.k === 'template' && n.decl) templated.add(n.decl); });
+      const scalarMember = (m) => {
+        if (m.k === 'fndef' || m.k === 'access' || m.k === 'empty' || m.k === 'sassert' || m.k === 'alias' || m.k === 'using') return true;
+        if (m.k !== 'decl') return false;
+        if (m.spec.storage.includes('static') || m.spec.storage.includes('typedef') || m.spec.storage.includes('friend')) return true;
+        return m.ds.every((d) => {
+          if (d.suffix.some((x) => x.k === 'fn')) return true;
+          const t = E._normType(m.spec, d, cx).replace(/(\[[^\]]*\])+$/, '');
+          return !/[<>]/.test(t) && E._isScalarType(t);
+        });
+      };
+      E._eachNode(ast, (cls) => {
+        if (cls.k !== 'class' || !cls.name || cls.key === 'union' || templated.has(cls) || cls.bases.length) return;
+        if (!cls.members.every(scalarMember)) return;
+        const own = '~' + cls.name.parts[cls.name.parts.length - 1].id;
+        for (const m of cls.members) {
+          const d = m.k === 'fndef' ? m.d : (m.k === 'decl' && m.ds.length === 1 ? m.ds[0] : null);
+          if (!d || E._declName(d) !== own) continue;
+          const fs = d.suffix.find((x) => x.k === 'fn');
+          if (fs && fs.noexcept === true) fs.noexcept = null;
+        }
+      });
+    }
+
+    /** P24 (in P14's walk): in a comparison whose other operand has an
+     *  unsigned integer type, an integer literal's suffix does not matter.
+     *  Both operands are non-negative and the usual arithmetic conversions
+     *  keep both values whatever the literal's type, so the result is the
+     *  mathematical comparison: `n == 4u` is `n == 4`. The literal prints as
+     *  the unsuffixed decimal of its value (int, or long past INT_MAX). */
+    static _pass_P24() {}
+
+    static _cmpLiteral(x, scope, cx) {
+      const E = this;
+      if (!x || x.k !== 'bin' || !['<', '<=', '>', '>=', '==', '!='].includes(x.op)) return x;
+      const fix = (lit, other) => {
+        if (!lit || lit.k !== 'lit' || lit.tok.t !== 'num' || !lit.tok.isInt || /^bad:/.test(lit.tok.ty)) return null;
+        const v = lit.tok.big;
+        if (typeof v !== 'bigint' || v < 0n || v >= (1n << 63n)) return null;
+        const t = E._typeOf(other, scope, cx);
+        const ii = t && !E._isDependent(t.t, cx) ? E._tyInt(t.t) : null;
+        if (!ii || ii.signed || ii.bits <= 1) return null;
+        const ty = v < (1n << 31n) ? 'int' : 'long';
+        if (lit.tok.ty === ty) return null;
+        return Object.assign(E._litNode(ty, v, lit.s, lit.e), { paren: lit.paren });
+      };
+      const r = fix(x.r, x.l);
+      if (r) x = Object.assign({}, x, { r });
+      const l = fix(x.l, x.r);
+      if (l) x = Object.assign({}, x, { l });
+      return x;
+    }
+
     /** free_names (Rust semantics): each free name in the key may be any
      *  identifier, the same one at every use, distinct per name. */
     static _freeMatch(learnerText, keyText, freeNames) {
@@ -19974,6 +20129,7 @@ function stringifyArg(v) {
     static _canonExpr(x, scope, cx, kind) {
       const E = this;
       if (x && typeof x === 'object') x = E._profileExpr(x, scope, cx, kind);
+      if (x && typeof x === 'object' && cx.on('P24')) x = E._cmpLiteral(x, scope, cx);
       const on14 = cx.on('P14');
       // On a const object `begin()` already selects the const overload, so
       // `c.cbegin()` is `c.begin()` exactly (likewise cend / crbegin / crend).
@@ -21239,9 +21395,11 @@ function stringifyArg(v) {
     { id: 'P3', desc: 'type spelling and specifier order' },
     { id: 'P4', desc: 'east/west const' },
     { id: 'P5', desc: '_v / _t trait spellings' },
+    { id: 'P21', desc: 'is_same_v<A, B> is is_same_v<B, A> (v4.4.0)' },
     { id: 'P6', desc: 'struct/class access, class == typename in template heads' },
     { id: 'P7', desc: 'trailing return types' },
     { id: 'P8', desc: 'optional specifiers (inline, [[nodiscard]], __restrict__, constexpr functions)' },
+    { id: 'P23', desc: 'learner noexcept on a destructor that is non-throwing anyway (v4.4.0)' },
     { id: 'P9', desc: 'learner-added const on never-written names' },
     { id: 'P10', desc: 'one declaration per declarator' },
     { id: 'P20', desc: 'array parameters are pointers (`float a[]` is `float* a`)' },
@@ -21249,7 +21407,9 @@ function stringifyArg(v) {
     { id: 'P12', desc: 'placeholders and declared types (D14)' },
     { id: 'P19', desc: 'guard / early return in void bodies' },
     { id: 'P13', desc: 'braces on single-statement bodies' },
+    { id: 'P24', desc: 'integer literal suffix in a comparison with an unsigned operand (in P14; v4.4.0)' },
     { id: 'P14', desc: 'expression rules 1-10' },
+    { id: 'P22', desc: 'a negated condition swaps the branches of ?: and if / else (v4.4.0)' },
     { id: 'P15', desc: 'ostream chains' },
     { id: 'P16', desc: 'main()' },
     { id: 'P17', desc: 'trailing commas' },
@@ -21470,6 +21630,18 @@ function stringifyArg(v) {
       return E._floatLit(ty, big, lit.s, lit.e);
     }
 
+    /** C16: a double literal whose value is a float exactly, as that float
+     *  literal (`0.0` -> `0.0f`, `0.5` -> `0.5f`); else null. */
+    static _dblLitToFloat(lit) {
+      if (!lit || lit.k !== 'lit' || lit.tok.t !== 'num' || lit.tok.isInt || lit.tok.ty !== 'double') return null;
+      const fv = lit.tok.fv;
+      if (typeof fv !== 'number' || !Number.isFinite(fv) || Math.fround(fv) !== fv) return null;
+      const txt = String(fv);
+      if (!/^-?\d+(\.\d+)?(e[+-]?\d+)?$/.test(txt)) return null;
+      const raw = (/[.e]/.test(txt) ? txt : txt + '.0') + 'f';
+      return { k: 'lit', tok: { t: 'num', ty: 'float', isInt: false, fv, raw, v: 'float:' + (Object.is(fv, -0) ? '-0' : txt) }, s: lit.s, e: lit.e };
+    }
+
     /** The floating type (float / double / long double) of x, or null. */
     static _floatTypeOf(x, scope, cx) {
       const E = this;
@@ -21563,6 +21735,22 @@ function stringifyArg(v) {
             return cx.funcs.has(id) && !E._lookup(scope, id, cx) ? a.x : a;
           });
           if (args.some((a, k) => a !== x.args[k])) x = Object.assign({}, x, { args });
+        }
+        // C16 (v4.4.0): wmma::fill_fragment(f, v) on a fragment whose element
+        // type is float takes v as `const float&` (a non-deduced parameter),
+        // so an int or double literal holding a float value exactly is the
+        // same float: `fill_fragment(c_frag, 0)` is `fill_fragment(c_frag, 0.0f)`.
+        if (x.k === 'call' && cx.on('C16') && x.args.length === 2 && !cx.declaredAll.has('fill_fragment')) {
+          const cn = E._calleeName(x.f, cx);
+          const full = cn && !cn.obj && !cn.nm.global ? cn.nm.parts.map((p) => p.id).join('::') : '';
+          if (/^(nvcuda::)?wmma::fill_fragment$/.test(full) && !cn.nm.parts.some((p) => p.targs)) {
+            const t = E._typeOf(x.args[0], scope, cx);
+            const tt = t ? E._tyTemplate(E._tyStripRef(t.t).replace(/^const\s+/, '')) : null;
+            if (tt && /^((nvcuda::)?wmma::)?fragment$/.test(tt.name) && tt.args.length >= 5 && tt.args[4] === 'float') {
+              const c = E._litToFloat(x.args[1], 'float') || E._dblLitToFloat(x.args[1]);
+              if (c) x = Object.assign({}, x, { args: [x.args[0], Object.assign(c, { paren: x.args[1].paren })] });
+            }
+          }
         }
       }
       // C5: sizeof(*p) / sizeof *p is sizeof(T) for p of type T*; likewise
@@ -21799,6 +21987,9 @@ function stringifyArg(v) {
 
     /** C13: learner-added default arguments (in _profileExpr). */
     static _pass_C13() {}
+
+    /** C16: fill_fragment value literals (in _profileExpr). */
+    static _pass_C16() {}
 
     /** C15 for declarations (one-directional): `T x = static_cast<T>(e);`
      *  for arithmetic T and e is `T x = e;` (the same conversion), when the
@@ -22106,6 +22297,7 @@ function stringifyArg(v) {
     { id: 'C13', desc: 'learner-added default arguments of runtime calls and __shfl*_sync (one-directional)' },
     { id: 'C14', desc: 'using namespace nvcuda::wmma (WMMA names print qualified)' },
     { id: 'C15', desc: '*(p + i) is p[i]; &kernel as a runtime-call argument; learner-added static_cast<T> in a T init' },
+    { id: 'C16', desc: 'wmma::fill_fragment on a float fragment: an int / double literal holding the float exactly (v4.4.0)' },
   ]);
   /* END_CUDA_ENGINE */
 

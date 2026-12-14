@@ -4048,5 +4048,77 @@
   "input": "static_assert(sizeof(float) == 4, u8\"float must be 32-bit\");",
   "expect": "accept",
   "reason": "[borderline] u8 literal, same message text in C++17"
+ },
+ {
+  "id": "cpp_intro_10#41",
+  "input": "int max_of(int a, int b) { return !(a > b) ? a : b; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: negated test, results not swapped: the smaller value"
+ },
+ {
+  "id": "cpp_intro_10#42",
+  "input": "int max_of(int a, int b) { return a <= b ? a : b; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: the smaller value"
+ },
+ {
+  "id": "cpp_intro_10#43",
+  "input": "int max_of(int a, int b) { return a != b ? a : b; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: returns a whenever they differ"
+ },
+ {
+  "id": "cpp_intro_07#41",
+  "input": "bool in_stock = stock > 0u;",
+  "expect": "reject",
+  "reason": "v4.4.0 P24 near miss: stock is a signed int, so a negative stock compares as a huge unsigned value"
+ },
+ {
+  "id": "cpp_intro_07#42",
+  "input": "bool in_stock = !(stock <= 0u);",
+  "expect": "reject",
+  "reason": "v4.4.0 P24 / P22 near miss: true for a negative stock"
+ },
+ {
+  "id": "cpp_mas_02#41",
+  "input": "static_assert(sizeof(float) >= 4u, \"float must be 32-bit\");",
+  "expect": "reject",
+  "reason": "v4.4.0 P24 near miss: >= also passes an 8-byte float"
+ },
+ {
+  "id": "cpp_mas_02#42",
+  "input": "static_assert(sizeof(float) == 32u, \"float must be 32-bit\");",
+  "expect": "reject",
+  "reason": "v4.4.0 P24 near miss: bits, not bytes (the assertion fails)"
+ },
+ {
+  "id": "cpp_mas_04#41",
+  "input": "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<float, T>) return 1e-12;\n    else return 1e-6f;\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 P21 near miss: arguments swapped and branches swapped: float gets 1e-12"
+ },
+ {
+  "id": "cpp_mas_04#42",
+  "input": "template <typename T>\nT epsilon() {\n    if constexpr (!std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: negated test with the branches unchanged"
+ },
+ {
+  "id": "cpp_mas_04#43",
+  "input": "template <typename T>\nT epsilon() {\n    if constexpr (std::is_convertible_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 P21 near miss: is_convertible is not symmetric and not is_same"
+ },
+ {
+  "id": "cpp_mas_04#44",
+  "input": "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<double, T>) return 1e-12;\n    else return 1e-6f;\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 P21 / P22 near miss: int and long double get 1e-6"
+ },
+ {
+  "id": "cpp_int_06#41",
+  "input": "struct Logger {\n    ~Logger() noexcept(false) { std::cout << \"closed\\n\"; }\n};",
+  "expect": "reject",
+  "reason": "v4.4.0 P23 near miss: noexcept(false) makes the destructor potentially-throwing"
  }
 ]
