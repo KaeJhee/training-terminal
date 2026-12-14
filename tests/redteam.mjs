@@ -2,7 +2,7 @@
 /**
  * Red-team runner for the C++ / CUDA pattern graders (v4.3.1, E1-8).
  *
- *   node tests/redteam.mjs [--track cpp,cuda] [--verbose]
+ *   node tests/redteam.mjs [--track cpp,cuda | --track=cpp,cuda] [--verbose]
  *
  * Grades every case in tests/redteam_<track>.json (written by red-team
  * agents for v4.3: an answer and whether a fair grader should accept or
@@ -21,19 +21,37 @@
  * Also a failure: a case whose question id is not in the bank (a renamed or
  * removed question would otherwise shrink the gate silently), a malformed or
  * duplicate case, a grade() that throws, and a baseline id with no case.
- * Exit 0 when green (warnings allowed), 1 on any failure, 2 on bad usage.
+ *
+ * Case-count floors: tests/redteam_baseline.json "counts" holds, per track,
+ * the number of accept and reject cases graded. Fewer than that is a failure
+ * (cases dropped or relabelled would hollow the 0-false-accept gate); more is
+ * a warning: raise the floor in the baseline. A requested track with no
+ * counts entry is a failure.
+ * Exit 0 when green (warnings allowed), 1 on any failure, 2 on bad usage
+ * (an unknown argument, or a --track with no value or an unknown track).
  */
 import fs from 'fs';
 import path from 'path';
 import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers } from './lib/template_extract.mjs';
 
-const argv = process.argv.slice(2);
-const opt = (name, dflt) => {
-  const k = argv.indexOf(name);
-  return k >= 0 && k + 1 < argv.length ? argv[k + 1] : dflt;
-};
-const VERBOSE = argv.includes('--verbose');
-const TRACKS = String(opt('--track', 'cpp,cuda')).split(',').map((s) => s.trim()).filter(Boolean);
+const USAGE = 'usage: node tests/redteam.mjs [--track cpp,cuda | --track=cpp,cuda] [--verbose]';
+const usage = (msg) => { console.error(msg + '\n' + USAGE); process.exit(2); };
+let VERBOSE = false;
+let trackArg = 'cpp,cuda';
+{
+  const argv = process.argv.slice(2);
+  for (let k = 0; k < argv.length; k++) {
+    const a = argv[k];
+    if (a === '--verbose') VERBOSE = true;
+    else if (a === '--track') {
+      if (k + 1 >= argv.length || argv[k + 1].startsWith('--')) usage('--track: no track given (cpp, cuda)');
+      trackArg = argv[++k];
+    } else if (a.startsWith('--track=')) trackArg = a.slice('--track='.length);
+    else if (a === '-h' || a === '--help') { console.log(USAGE); process.exit(0); }
+    else usage('unknown argument: ' + a);
+  }
+}
+const TRACKS = trackArg.split(',').map((s) => s.trim()).filter(Boolean);
 for (const t of TRACKS) {
   if (t !== 'cpp' && t !== 'cuda') { console.error('unknown track: ' + t + ' (cpp, cuda)'); process.exit(2); }
 }
@@ -48,6 +66,7 @@ const tpl = readTemplate();
 const ENGINES = loadPatternEngines(tpl);
 const ENGINE_OF = { cpp: ENGINES.CppEngine, cuda: ENGINES.CudaEngine };
 const baseline = readJson(BASELINE_FILE);
+const counts = baseline.counts && typeof baseline.counts === 'object' ? baseline.counts : {};
 
 let failures = 0;
 let warnings = 0;
@@ -115,6 +134,25 @@ for (const track of TRACKS) {
       + (c.reason ? '  -- ' + c.reason : '') + (detail ? '\n         grader: ' + show(detail) : ''));
   }
   for (const id of noCase) fail('tests/redteam_baseline.json: ' + track + ' id ' + id + ' has no case in ' + file);
+  const floor = counts[track];
+  const got = { accept: accepts, reject: graded - accepts };
+  if (!floor || typeof floor !== 'object') {
+    fail('tests/redteam_baseline.json: counts.' + track + ' is missing; add {"accept": ' + got.accept
+      + ', "reject": ' + got.reject + '}');
+  } else {
+    for (const kind of ['accept', 'reject']) {
+      const want = floor[kind];
+      if (!Number.isInteger(want) || want < 0) {
+        fail('tests/redteam_baseline.json: counts.' + track + '.' + kind + ' must be a whole number');
+      } else if (got[kind] < want) {
+        fail(track + ': ' + got[kind] + ' ' + kind + ' cases graded, below the floor of ' + want
+          + ' in tests/redteam_baseline.json counts (cases dropped or relabelled?)');
+      } else if (got[kind] > want) {
+        warn(track + ': ' + got[kind] + ' ' + kind + ' cases graded, above the floor of ' + want
+          + '; raise counts.' + track + '.' + kind + ' in tests/redteam_baseline.json to ' + got[kind]);
+      }
+    }
+  }
   if (nowPass.length) {
     warn(nowPass.length + ' baseline false reject(s) now pass; remove them from tests/redteam_baseline.json: '
       + nowPass.join(' '));
