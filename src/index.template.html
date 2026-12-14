@@ -7159,7 +7159,8 @@
               "__global__ void fill(float* out, int n) {}",
               "__global__ void fill(float *out, int n) { }",
               "__global__\nvoid fill(float* out, int n) {}",
-              "void __global__ fill(float* out, int n) {}"
+              "void __global__ fill(float* out, int n) {}",
+              "__global__ void fill(float out[], int n) {}"
             ],
             "reject":[
               {"input":"__device__ void fill(float* out, int n) {}", "expect_msg":"structure mismatch", "intentional":"a __device__ function cannot be launched from the host"},
@@ -7190,7 +7191,8 @@
               "int i = threadIdx.x + blockIdx.x * blockDim.x;",
               "int i = blockDim.x * blockIdx.x + threadIdx.x;",
               "const int i = blockIdx.x * blockDim.x + threadIdx.x;",
-              "int i = (blockIdx.x * blockDim.x) + threadIdx.x;"
+              "int i = (blockIdx.x * blockDim.x) + threadIdx.x;",
+              "int i = static_cast<int>(blockIdx.x * blockDim.x + threadIdx.x);"
             ],
             "reject":[
               {"input":"int i = blockIdx.x + threadIdx.x;", "expect_msg":"first difference near `blockIdx`", "intentional":"block index is not scaled by the block size"},
@@ -7225,7 +7227,9 @@
             "reject":[
               {"input":"fill<<<threads, blocks>>>(out, n);", "expect_msg":"first difference near `threads`", "intentional":"grid size comes first, then block size"},
               {"input":"fill(out, n);", "expect_msg":"first difference near `fill(out, n)`", "why":"a kernel call needs a <<<grid, block>>> configuration"},
-              {"input":"fill<<blocks, threads>>(out, n);", "expect_msg":"first difference near `fill<<blocks, threads>>(out, n)`", "why":"the launch brackets are triple"}
+              {"input":"fill<<blocks, threads>>(out, n);", "expect_msg":"first difference near `fill<<blocks, threads>>(out, n)`", "why":"the launch brackets are triple"},
+              {"input":"fill<<<dim3(blocks, 1, 1, 1), threads>>>(out, n);", "expect_msg":"`dim3` has three components", "why":"no dim3 constructor takes four arguments"},
+              {"input":"std::fill<<<blocks, threads>>>(out, n);", "expect_msg":"first difference near `std::fill`", "why":"std::fill is the algorithm, not the prelude kernel fill"}
             ]
           } },
         { "id":"cuda_intro_04",
@@ -7347,7 +7351,9 @@
             "reject":[
               {"input":"dim3 block(16 * 16);", "expect_msg":"first difference near `16 * 16`", "intentional":"256 x 1 x 1: a flat block, not 16 x 16"},
               {"input":"dim3 block = 256;", "expect_msg":"first difference near `256`", "intentional":"converts to 256 x 1 x 1"},
-              {"input":"dim3 block[16][16];", "expect_msg":"type of `block` should be `dim3`", "intentional":"an array of dim3 values"}
+              {"input":"dim3 block[16][16];", "expect_msg":"type of `block` should be `dim3`", "intentional":"an array of dim3 values"},
+              {"input":"std::dim3 block(16, 16);", "expect_msg":"`dim3` is not in namespace `std`", "why":"dim3 is not a member of std"},
+              {"input":"dim3 block(16, 16, 1, 1);", "expect_msg":"`dim3` has three components", "why":"no dim3 constructor takes four arguments"}
             ]
           } },
         { "id":"cuda_intro_08",
@@ -7403,7 +7409,8 @@
               "__device__ __host__ float relu(float x) { return x > 0.0f ? x : 0.0f; }",
               "__host__ __device__ float relu(float x) { return (x > 0.0f) ? x : 0.0f; }",
               "__host__ __device__ float relu(float x) {\n    return x > 0.0f ? x : 0.0f;\n}",
-              "__host__ __device__ float relu(float x) { return x > 0.f ? x : 0.f; }"
+              "__host__ __device__ float relu(float x) { return x > 0.f ? x : 0.f; }",
+              "__host__ __device__ float relu(float x) { return x > 0 ? x : 0; }"
             ],
             "reject":[
               {"input":"__device__ float relu(float x) { return x > 0.0f ? x : 0.0f; }", "expect_msg":"structure mismatch", "intentional":"device-only: host code cannot call it"},
@@ -7466,7 +7473,8 @@
               "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) {\n        c[i] = a[i] + b[i];\n    }\n}",
               "__global__ void vec_add(const float *a, const float *b, float *c, int n) {\n    int i = threadIdx.x + blockIdx.x * blockDim.x;\n    if (i < n) c[i] = a[i] + b[i];\n}",
               "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = b[i] + a[i];\n}",
-              "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    c[i] = a[i] + b[i];\n}"
+              "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    c[i] = a[i] + b[i];\n}",
+              "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (!(i < n)) return;\n    c[i] = a[i] + b[i];\n}"
             ],
             "reject":[
               {"input":"__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    c[i] = a[i] + b[i];\n}", "expect_msg":"no bounds check: threads past n write out of range", "intentional":"no bounds check: the last block writes past n"},
@@ -7497,7 +7505,9 @@
               "cudaError_t err = cudaMalloc((void**)&d_x, n * sizeof(float));",
               "cudaError_t err = cudaMalloc(&d_x, sizeof(float) * n);",
               "auto err = cudaMalloc(&d_x, n * sizeof(float));",
-              "cudaError_t err = cudaMalloc(reinterpret_cast<void**>(&d_x), n * sizeof(float));"
+              "cudaError_t err = cudaMalloc(reinterpret_cast<void**>(&d_x), n * sizeof(float));",
+              "cudaError_t err = cudaMalloc(&d_x, n * sizeof d_x[0]);",
+              "cudaError_t err = cudaMalloc((float**)&d_x, n * sizeof(float));"
             ],
             "reject":[
               {"input":"cudaError_t err = cudaMalloc(d_x, n * sizeof(float));", "expect_msg":"first difference near `d_x`", "why":"cudaMalloc needs the address of the pointer"},
@@ -7532,7 +7542,8 @@
             "reject":[
               {"input":"cudaMemcpy(h_x, d_x, n * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"copying to the device puts the device pointer first", "why":"destination comes first (and h_x is const)"},
               {"input":"cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyDeviceToHost);", "expect_msg":"first difference near `cudaMemcpyDeviceToHost`", "intentional":"wrong direction"},
-              {"input":"cudaMemcpy(d_x, h_x, n, cudaMemcpyHostToDevice);", "expect_msg":"size is in bytes: multiply by sizeof(float)", "intentional":"n bytes, not n floats"}
+              {"input":"cudaMemcpy(d_x, h_x, n, cudaMemcpyHostToDevice);", "expect_msg":"size is in bytes: multiply by sizeof(float)", "intentional":"n bytes, not n floats"},
+              {"input":"std::cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"`cudaMemcpy` is not in namespace `std`", "why":"cudaMemcpy is not a member of std"}
             ]
           } },
         { "id":"cuda_ama_04",
@@ -7557,7 +7568,8 @@
               "cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyDeviceToHost);",
               "cudaMemcpy(h_out, d_out, sizeof(float) * n, cudaMemcpyDeviceToHost);",
               "cudaError_t err = cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyDeviceToHost);",
-              "cudaMemcpy(h_out, d_out, n * sizeof(*h_out), cudaMemcpyDeviceToHost);"
+              "cudaMemcpy(h_out, d_out, n * sizeof(*h_out), cudaMemcpyDeviceToHost);",
+              "cudaMemcpy(h_out, d_out, n * sizeof h_out[0], cudaMemcpyDeviceToHost);"
             ],
             "reject":[
               {"input":"cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"first difference near `cudaMemcpyHostToDevice`", "intentional":"wrong direction"},
@@ -7588,7 +7600,9 @@
               "auto err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';",
               "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) {\n    std::cerr << cudaGetErrorString(err) << '\\n';\n}",
               "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << std::endl;",
-              "cudaError_t err = cudaGetLastError();\nif (err) std::cerr << cudaGetErrorString(err) << '\\n';"
+              "cudaError_t err = cudaGetLastError();\nif (err) std::cerr << cudaGetErrorString(err) << '\\n';",
+              "cudaError_t err = cudaGetLastError();\nif (cudaSuccess != err) std::cerr << cudaGetErrorString(err) << '\\n';",
+              "cudaError_t err = cudaGetLastError();\nif (err not_eq cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';"
             ],
             "reject":[
               {"input":"cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << err << '\\n';", "expect_msg":"first difference near `err`", "intentional":"prints the enum's number, not its message"},
@@ -7618,7 +7632,8 @@
               "cudaMemset(d_grad, 0, n * sizeof(float));",
               "cudaMemset(d_grad, 0, sizeof(float) * n);",
               "cudaMemset(d_grad, 0, n * sizeof(*d_grad));",
-              "cudaError_t err = cudaMemset(d_grad, 0, n * sizeof(float));"
+              "cudaError_t err = cudaMemset(d_grad, 0, n * sizeof(float));",
+              "cudaMemset(d_grad, 0, n * sizeof d_grad[0]);"
             ],
             "reject":[
               {"input":"cudaMemset(d_grad, 0, n);", "expect_msg":"size is in bytes: multiply by sizeof(float)", "intentional":"n bytes: only a quarter of the floats"},
@@ -7648,7 +7663,8 @@
               "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] *= s;\n}",
               "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] = x[i] * s;\n}",
               "__global__ void scale(float *x, float s, int n) {\n    int i = threadIdx.x + blockIdx.x * blockDim.x;\n    if (i >= n) return;\n    x[i] *= s;\n}",
-              "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) { return; }\n    x[i] = s * x[i];\n}"
+              "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) { return; }\n    x[i] = s * x[i];\n}",
+              "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return; else x[i] *= s;\n}"
             ],
             "reject":[
               {"input":"__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i > n) return;\n    x[i] *= s;\n}", "expect_msg":"first difference near `i > n`", "intentional":"lets i == n through"},
@@ -7678,7 +7694,8 @@
               "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 0.0f);\n}",
               "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(0.0f, x[i]);\n}",
               "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) {\n        x[i] = fmaxf(x[i], 0.0f);\n    }\n}",
-              "__global__ void relu(float *x, int n) {\n    int i = threadIdx.x + blockIdx.x * blockDim.x;\n    if (i < n) x[i] = fmaxf(x[i], 0.f);\n}"
+              "__global__ void relu(float *x, int n) {\n    int i = threadIdx.x + blockIdx.x * blockDim.x;\n    if (i < n) x[i] = fmaxf(x[i], 0.f);\n}",
+              "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 0);\n}"
             ],
             "reject":[
               {"input":"__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    x[i] = fmaxf(x[i], 0.0f);\n}", "expect_msg":"no bounds check: threads past n write out of range", "intentional":"no bounds check"},
@@ -7708,7 +7725,8 @@
               "cudaMallocManaged(&data, n * sizeof(float));",
               "cudaMallocManaged((void**)&data, n * sizeof(float));",
               "cudaMallocManaged(&data, sizeof(float) * n);",
-              "cudaError_t err = cudaMallocManaged(&data, n * sizeof(float));"
+              "cudaError_t err = cudaMallocManaged(&data, n * sizeof(float));",
+              "cudaMallocManaged(&data, n * sizeof(float), cudaMemAttachGlobal);"
             ],
             "reject":[
               {"input":"cudaMalloc(&data, n * sizeof(float));", "expect_msg":"first difference near `cudaMalloc`", "intentional":"device-only memory: the host cannot touch it"},
@@ -7770,7 +7788,8 @@
               "__shared__ float tile[256];",
               "__shared__ float tile[ 256 ];",
               "__shared__ float tile[16 * 16];",
-              "__shared__  float  tile[256];"
+              "__shared__  float  tile[256];",
+              "__shared__ float tile[1 << 8];"
             ],
             "reject":[
               {"input":"__shared__ float tile[256] = {0};", "expect_msg":"first difference near `{0}`", "why":"__shared__ variables cannot have initializers"},
@@ -7799,12 +7818,16 @@
             "accept":[
               "tile[threadIdx.x] = in[i];\n__syncthreads();",
               "tile[threadIdx.x] = in[i]; __syncthreads();",
-              "tile[threadIdx.x] = in[i];\n__syncthreads ();"
+              "tile[threadIdx.x] = in[i];\n__syncthreads ();",
+              "tile[threadIdx.x] = *(in + i);\n__syncthreads();"
             ],
             "reject":[
               {"input":"tile[threadIdx.x] = in[i];", "expect_msg":"expected exactly 1 `__syncthreads()`", "intentional":"no barrier: neighbours may read before the write lands"},
               {"input":"tile[threadIdx.x] = in[i];\n__syncwarp();", "expect_msg":"expected exactly 1 `__syncthreads()`", "intentional":"syncs one warp, not the block"},
-              {"input":"__syncthreads();\ntile[threadIdx.x] = in[i];", "expect_msg":"first difference near `__syncthreads()`", "intentional":"barrier before the write"}
+              {"input":"__syncthreads();\ntile[threadIdx.x] = in[i];", "expect_msg":"first difference near `__syncthreads()`", "intentional":"barrier before the write"},
+              {"input":"tile[threadIdx.x] = in[i];\n#if 0\n__syncthreads();\n#endif", "expect_msg":"code inside `#if` / `#ifdef` blocks may never be compiled", "intentional":"the #if 0 block compiles the barrier out; no __syncthreads() runs"},
+              {"input":"#define __syncthreads()\ntile[threadIdx.x] = in[i];\n__syncthreads();", "expect_msg":"`#define __syncthreads`", "intentional":"the macro expands the barrier call to nothing"},
+              {"input":"tile[threadIdx.x] = in[i];\nstd::__syncthreads();", "expect_msg":"`__syncthreads` is not in namespace `std`", "why":"__syncthreads is not a member of std"}
             ]
           } },
         { "id":"cuda_int_03",
@@ -7859,7 +7882,10 @@
               "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float));",
               "cudaMemcpyToSymbol(conv_w, h_w, sizeof(float) * 9);",
               "cudaMemcpyToSymbol(conv_w, h_w, sizeof(conv_w));",
-              "cudaError_t err = cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float));"
+              "cudaError_t err = cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float));",
+              "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float), 0, cudaMemcpyHostToDevice);",
+              "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(conv_w[0]));",
+              "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float), 0);"
             ],
             "reject":[
               {"input":"cudaMemcpy(conv_w, h_w, 9 * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"first difference near `cudaMemcpy`", "intentional":"conv_w in host code is not a device address"},
@@ -8132,7 +8158,8 @@
               "cudaStream_t s;\ncudaStreamCreate(&s);",
               "cudaStream_t s{};\ncudaStreamCreate(&s);",
               "cudaStream_t s = nullptr;\ncudaStreamCreate(&s);",
-              "cudaStream_t s; cudaStreamCreate(&s);"
+              "cudaStream_t s; cudaStreamCreate(&s);",
+              "cudaStream_t s = {};\ncudaStreamCreate(&s);"
             ],
             "reject":[
               {"input":"cudaStream_t s;\ncudaStreamCreate(s);", "expect_msg":"first difference near `s`", "why":"needs the address of the handle"},
@@ -8161,7 +8188,8 @@
             "accept":[
               "relu<<<blocks, threads, 0, s>>>(x, n);",
               "relu<<< blocks, threads, 0, s >>>(x, n);",
-              "relu<<<dim3(blocks), dim3(threads), 0, s>>>(x, n);"
+              "relu<<<dim3(blocks), dim3(threads), 0, s>>>(x, n);",
+              "relu<<<blocks, threads, 0u, s>>>(x, n);"
             ],
             "reject":[
               {"input":"relu<<<blocks, threads, s>>>(x, n);", "expect_msg":"first difference near `s`", "why":"the third slot is shared-memory bytes"},
@@ -8249,7 +8277,8 @@
           "qa":{
             "accept":[
               "cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 0);",
-              "cudaError_t err = cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 0);"
+              "cudaError_t err = cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 0);",
+              "cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, &relu, 0, 0);"
             ],
             "reject":[
               {"input":"cudaOccupancyMaxPotentialBlockSize(min_grid, block, relu, 0, 0);", "expect_msg":"first difference near `min_grid`", "why":"outputs are written through pointers"},
@@ -8279,7 +8308,8 @@
               "__global__ void __launch_bounds__(256) layer_norm(float* x, int n) {}",
               "__global__ void __launch_bounds__(256)\nlayer_norm(float* x, int n) {}",
               "__global__ void __launch_bounds__(256) layer_norm(float *x, int n) { }",
-              "__global__ void __launch_bounds__(256) layer_norm(float* x, int n)\n{\n}"
+              "__global__ void __launch_bounds__(256) layer_norm(float* x, int n)\n{\n}",
+              "__global__ void __launch_bounds__(16 * 16) layer_norm(float* x, int n) {}"
             ],
             "reject":[
               {"input":"__global__ void layer_norm(float* x, int n) {}", "expect_msg":"structure mismatch", "intentional":"no launch bound"},
@@ -8308,7 +8338,8 @@
             "accept":[
               "float ms = 0.0f;\ncudaEventElapsedTime(&ms, start, stop);",
               "float ms = 0.f;\ncudaEventElapsedTime(&ms, start, stop);",
-              "float ms{};\ncudaEventElapsedTime(&ms, start, stop);"
+              "float ms{};\ncudaEventElapsedTime(&ms, start, stop);",
+              "float ms = 0;\ncudaEventElapsedTime(&ms, start, stop);"
             ],
             "reject":[
               {"input":"float ms = 0.0f;\ncudaEventElapsedTime(&ms, stop, start);", "expect_msg":"first difference near `stop`", "intentional":"start comes before stop: this is negative"},
@@ -8337,7 +8368,8 @@
             "accept":[
               "float4 v = reinterpret_cast<const float4*>(x)[i];",
               "const float4 v = reinterpret_cast<const float4*>(x)[i];",
-              "auto v = reinterpret_cast<const float4*>(x)[i];"
+              "auto v = reinterpret_cast<const float4*>(x)[i];",
+              "float4 v = *(reinterpret_cast<const float4*>(x) + i);"
             ],
             "reject":[
               {"input":"float4 v = x[i];", "expect_msg":"missing `reinterpret_cast`", "why":"a float does not convert to float4"},
@@ -8400,12 +8432,16 @@
               "if (threadIdx.x == 0) atomicAdd(total, block_count);",
               "if (threadIdx.x == 0) { atomicAdd(total, block_count); }",
               "if (threadIdx.x == 0) {\n    atomicAdd(total, block_count);\n}",
-              "if (0 == threadIdx.x) atomicAdd(total, block_count);"
+              "if (0 == threadIdx.x) atomicAdd(total, block_count);",
+              "if (!threadIdx.x) atomicAdd(total, block_count);",
+              "if (threadIdx.x == 0u) atomicAdd(total, block_count);",
+              "if (threadIdx.x == 0) (void)atomicAdd(total, block_count);"
             ],
             "reject":[
               {"input":"if (threadIdx.x == 0) *total += block_count;", "expect_msg":"first difference near `*total += block_count`", "intentional":"a plain read-modify-write races with other blocks"},
               {"input":"atomicAdd(total, block_count);", "expect_msg":"first difference near `atomicAdd(total, block_count);`", "intentional":"every thread adds the block's count"},
-              {"input":"if (threadIdx.x == 0) atomicAdd(*total, block_count);", "expect_msg":"first difference near `*total`", "why":"atomicAdd takes the address"}
+              {"input":"if (threadIdx.x == 0) atomicAdd(*total, block_count);", "expect_msg":"first difference near `*total`", "why":"atomicAdd takes the address"},
+              {"input":"if (threadIdx.x == 0) std::atomicAdd(total, block_count);", "expect_msg":"`atomicAdd` is not in namespace `std`", "why":"atomicAdd is not a member of std"}
             ]
           } },
         { "id":"cuda_mas_03",
@@ -8435,7 +8471,8 @@
             "reject":[
               {"input":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) {\n        sdata[threadIdx.x] += sdata[threadIdx.x + s];\n        __syncthreads();\n    }\n}", "expect_msg":"__syncthreads() must be reached by every thread in the block", "intentional":"barrier inside a divergent branch: undefined behaviour, often a hang"},
               {"input":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n}", "expect_msg":"expected exactly 1 `__syncthreads()`", "intentional":"no barrier: reads race with the previous step's writes"},
-              {"input":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}", "expect_msg":"structure mismatch", "intentional":"upper threads read past the active half"}
+              {"input":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}", "expect_msg":"structure mismatch", "intentional":"upper threads read past the active half"},
+              {"input":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n#ifdef NEVER_DEFINED\n    __syncthreads();\n#endif\n}", "expect_msg":"code inside `#if` / `#ifdef` blocks may never be compiled", "intentional":"NEVER_DEFINED compiles the per-step barrier out: a race between reduction steps"}
             ]
           } },
         { "id":"cuda_mas_04",
@@ -8460,12 +8497,13 @@
               "wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a_frag;",
               "nvcuda::wmma::fragment<nvcuda::wmma::matrix_a, 16, 16, 16, half, nvcuda::wmma::row_major> a_frag;",
               "wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::row_major> a_frag;",
-              "wmma::fragment< wmma::matrix_a, 16, 16, 16, half, wmma::row_major > a_frag;"
+              "wmma::fragment< wmma::matrix_a, 16, 16, 16, half, wmma::row_major > a_frag;",
+              "using namespace nvcuda::wmma;\nfragment<matrix_a, 16, 16, 16, half, row_major> a_frag;"
             ],
             "reject":[
-              {"input":"wmma::fragment<wmma::matrix_a, 16, 16, 16, float, wmma::row_major> a_frag;", "expect_msg":"type of `a_frag` should be `wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::row_major>`", "why":"no float matrix_a fragment at 16 x 16 x 16"},
-              {"input":"wmma::fragment<wmma::matrix_a, 16, 16, 16, half> a_frag;", "expect_msg":"type of `a_frag` should be `wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::row_major>`", "why":"matrix_a fragments need a layout"},
-              {"input":"wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::row_major> a_frag;", "expect_msg":"type of `a_frag` should be `wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::row_major>`", "intentional":"a matrix_b fragment"}
+              {"input":"wmma::fragment<wmma::matrix_a, 16, 16, 16, float, wmma::row_major> a_frag;", "expect_msg":"the type of `a_frag` does not match the prompt: check template argument 5, `float`", "why":"no float matrix_a fragment at 16 x 16 x 16"},
+              {"input":"wmma::fragment<wmma::matrix_a, 16, 16, 16, half> a_frag;", "expect_msg":"the type of `a_frag` does not match the prompt: it has 5 template arguments", "why":"matrix_a fragments need a layout"},
+              {"input":"wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::row_major> a_frag;", "expect_msg":"the type of `a_frag` does not match the prompt: check template argument 1, `wmma::matrix_b`", "intentional":"a matrix_b fragment"}
             ]
           } },
         { "id":"cuda_mas_05",
@@ -8519,7 +8557,9 @@
             "accept":[
               "wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);",
               "nvcuda::wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);",
-              "wmma::mma_sync( c_frag, a_frag, b_frag, c_frag );"
+              "wmma::mma_sync( c_frag, a_frag, b_frag, c_frag );",
+              "mma_sync(c_frag, a_frag, b_frag, c_frag);",
+              "using namespace nvcuda::wmma;\nmma_sync(c_frag, a_frag, b_frag, c_frag);"
             ],
             "reject":[
               {"input":"wmma::mma_sync(c_frag, b_frag, a_frag, c_frag);", "expect_msg":"first difference near `b_frag`", "why":"A and B swapped: the fragment types do not match"},
@@ -8552,8 +8592,8 @@
             ],
             "reject":[
               {"input":"double flops = 2 * n * n * n;", "expect_msg":"first difference near `2 * n * n * n`", "intentional":"int arithmetic: overflows from n = 1024"},
-              {"input":"double flops = n * n * n * 2.0;", "expect_msg":"first difference near `2.0`", "intentional":"n * n * n is still computed in int first"},
-              {"input":"double flops = 2.0 * n * n;", "expect_msg":"first difference near `2.0`", "intentional":"that is n^2"}
+              {"input":"double flops = n * n * n * 2.0;", "expect_msg":"first difference near `n * n * n * 2.0`", "intentional":"n * n * n is still computed in int first"},
+              {"input":"double flops = 2.0 * n * n;", "expect_msg":"first difference near `2.0 * n`", "intentional":"that is n^2"}
             ]
           } },
         { "id":"cuda_mas_08",
@@ -8607,7 +8647,9 @@
             "accept":[
               "max_val = __shfl_sync(0xffffffff, max_val, 0);",
               "max_val = __shfl_sync(0xFFFFFFFF, max_val, 0);",
-              "max_val = __shfl_sync(0xffffffffu, max_val, 0);"
+              "max_val = __shfl_sync(0xffffffffu, max_val, 0);",
+              "max_val = __shfl_sync(0xffffffff, max_val, 0, 32);",
+              "max_val = __shfl_sync(~0u, max_val, 0);"
             ],
             "reject":[
               {"input":"max_val = __shfl_sync(max_val, 0);", "expect_msg":"first difference near `max_val`", "why":"the mask is required"},
@@ -15387,6 +15429,8 @@
       const lx = E.lex(code);
       if (lx.err) return { ok: false, detail: lx.err };
       const toks = lx.toks;
+      const pp = E._ppCheck(toks);
+      if (pp) return { ok: false, detail: pp };
       const raw = E.emit(toks);
       for (const f of (a.forbidden || [])) {
         const fn = E.normalize(f);
@@ -15422,7 +15466,7 @@
           if (!typeFail) typeFail = L.typeIssues[0];
         }
       }
-      if (typeFail) return { ok: false, detail: typeFail.msg };
+      if (typeFail) return { ok: false, detail: E._typeIssueMsg(typeFail, q) };
       const det = E._detect(learner0, keys[0], q, env, toks);
       if (det) return { ok: false, detail: det };
       return { ok: false, detail: E._mismatchDetail(learner0, keys, code, q) };
@@ -15450,6 +15494,36 @@
       if (E._keyCache.map.size > 400) E._keyCache.map.clear();
       E._keyCache.map.set(ck, out);
       return out;
+    }
+
+    /** P1 drops preprocessor lines, so a directive that changes which code
+     *  is compiled cannot be graded: conditional blocks (`#if 0` hides the
+     *  code inside), and a macro the answer itself uses (`#define
+     *  __syncthreads()` empties it). `#include`, `#pragma` and an unused
+     *  `#define` change nothing that is graded. Null if every line is fine. */
+    static _ppCheck(toks) {
+      const E = this;
+      const ids = new Set();
+      for (const t of toks) if (t.t === 'id') ids.add(t.v);
+      for (const t of toks) {
+        if (t.t !== 'pp') continue;
+        const m = /^#\s*([A-Za-z_]\w*)?\s*(.*)$/.exec(t.v) || [];
+        const dir = m[1] || '';
+        if (!dir || dir === 'include' || dir === 'pragma') continue;
+        if (dir === 'define' || dir === 'undef') {
+          const nm = (/^([A-Za-z_]\w*)/.exec(m[2] || '') || [])[1];
+          if (!nm || !ids.has(nm)) continue;
+          if (E.CUDA_CHECK_MACROS && E.CUDA_CHECK_MACROS.has(nm)) {
+            return '`#' + dir + ' ' + nm + '`: leave the macro definition out; `' + nm + '(...)` around the call is accepted as it is';
+          }
+          return '`#' + dir + ' ' + nm + '`: the grader does not expand macros; write the code out without it';
+        }
+        if (/^(if|ifdef|ifndef|elif|elifdef|elifndef|else|endif)$/.test(dir)) {
+          return '`#' + dir + '`: code inside `#if` / `#ifdef` blocks may never be compiled; write the code without the directives';
+        }
+        return '`#' + dir + '` lines are not graded here: remove them';
+      }
+      return null;
     }
 
     static _countSeq(toks, seq) {
@@ -15714,7 +15788,10 @@
         if (/[A-Za-z_$]/.test(c)) {
           let j = i + 1;
           while (j < n && /[A-Za-z0-9_$]/.test(src[j])) j++;
-          toks.push({ t: 'id', v: src.slice(i, j), s: i, e: j, nl: tnl });
+          const word = src.slice(i, j);
+          // [lex.digraph]: the alternative tokens are the operators themselves.
+          if (Object.prototype.hasOwnProperty.call(E.ALT_TOKENS, word)) toks.push({ t: 'punct', v: E.ALT_TOKENS[word], s: i, e: j, nl: tnl });
+          else toks.push({ t: 'id', v: word, s: i, e: j, nl: tnl });
           i = j;
           continue;
         }
@@ -17816,14 +17893,28 @@
     /** P2: strip `std::` (and `nvcuda::` under `using namespace nvcuda;`). */
     static _pass_P2(ast, cx) {
       const nv = !!(cx.env.usingNvcuda || cx.snippetNvcuda);
+      // A declarator's own name keeps its qualifier: `int std::err = 0;`
+      // declares nothing a learner can write in a body.
+      const own = new Set();
+      this._eachNode(ast, (n) => { if (n.k === 'dtor' && n.name) own.add(n.name); });
       this._eachNode(ast, (n) => {
-        if (n.k !== 'name') return;
-        // One leading `std::` only: `std::std::cout` stays wrong.
-        if (n.parts.length > 1 && !n.parts[0].targs && (n.parts[0].id === 'std' || (nv && n.parts[0].id === 'nvcuda'))) {
+        if (n.k !== 'name' || own.has(n)) return;
+        // One leading `std::` only: `std::std::cout` stays wrong. `std::X`
+        // never names an X the context or the answer declares (the prelude
+        // kernel `fill` is not `std::fill`), nor a name std does not have.
+        if (n.parts.length > 1 && !n.parts[0].targs
+          && ((n.parts[0].id === 'std' && !this._keepStd(n.parts[1].id, cx))
+            || (nv && n.parts[0].id === 'nvcuda' && n.parts[1].id === 'wmma'))) {
           n.parts.shift();
           n.global = false;
         }
       });
+    }
+
+    /** True when `std::id` must stay qualified (P2): id is declared by the
+     *  context or the answer. CudaEngine adds the CUDA names. */
+    static _keepStd(id, cx) {
+      return !!(cx && cx.declaredAll && cx.declaredAll.has(id));
     }
 
     static _specRank(s) {
@@ -18108,6 +18199,19 @@
     }
 
     /** P10: one declaration per declarator. */
+    /** P20: a parameter declared `T a[]` or `T a[N]` has type T* ([dcl.fct]),
+     *  so it prints as `T* a`. Only a single array suffix is adjusted. */
+    static _pass_P20(ast) {
+      this._eachNode(ast, (n) => {
+        if (n.k !== 'fn' || !Array.isArray(n.params)) return;
+        for (const p of n.params) {
+          if (p.k !== 'param' || !p.d || p.d.suffix.length !== 1 || p.d.suffix[0].k !== 'arr' || p.d.inner) continue;
+          p.d.suffix = [];
+          p.d.ops = p.d.ops.concat([{ op: '*', cv: [], restrict: false }]);
+        }
+      });
+    }
+
     static _pass_P10(ast) {
       const E = this;
       E._eachList(ast, (list) => {
@@ -18220,6 +18324,8 @@
           }
           const ty = info.ty;
           if (ty && E._isScalarType(ty)) {
+            // `T x = {};` and `T x{};` both value-initialise (zero) a scalar.
+            if (d.init.form === 'eqbrace' && d.init.list && !d.init.list.items.length) { d.init = { form: 'brace', list: d.init.list }; return; }
             if (args.length !== 1 || d.init.form === 'eq' || d.init.form === 'bits') return;
             const e = args[0];
             if (e.k === 'list') return;
@@ -18298,7 +18404,20 @@
           else if (param && E._tyIsRef(kBase)) {
             issue.refParam = true;
             issue.msg = 'parameter `' + nm + '` should be `' + kShow + '`';
-          } else issue.msg = 'type of `' + nm + '` should be `' + kShow + '`';
+          } else {
+            issue.msg = 'type of `' + nm + '` should be `' + kShow + '`';
+            issue.showType = kShow;
+            issue.kType = kBase;
+            issue.lType = lBase;
+            // Only an array bound differs, and the learner's is not a number
+            // (a macro or constexpr name): say so, not "should be float[256]".
+            const bounds = (t) => (String(t).match(/\[[^\]]*\]/g) || []);
+            const lb = bounds(lBase), kb = bounds(kBase);
+            if (lb.length && lb.length === kb.length && lBase.replace(/\[[^\]]*\]/g, '[]') === kBase.replace(/\[[^\]]*\]/g, '[]')) {
+              const odd = lb.find((b, k) => b !== kb[k] && /[A-Za-z_]/.test(b));
+              if (odd) issue.msg = 'the array bound of `' + nm + '` must be the number itself, not `' + odd.slice(1, -1).trim() + '`';
+            }
+          }
           cx.typeIssues.push(issue);
         },
       });
@@ -18320,14 +18439,26 @@
       const E = this;
       const negate = { '<': '>=', '>=': '<', '>': '<=', '<=': '>', '==': '!=', '!=': '==' };
       const isRet = (s) => s && s.k === 'return' && !s.x;
+      const intCmp = (c, scope) => {
+        if (!c || c.k !== 'bin' || !negate[c.op]) return false;
+        const a = E._typeOf(c.l, scope, cx), b = E._typeOf(c.r, scope, cx);
+        return !!(a && b && E._tyInt(a.t) && E._tyInt(b.t));
+      };
+      // The guard's negated condition, or null. `if (!(i < n)) return;`
+      // negates to `i < n` itself.
       const guardOf = (st, scope) => {
-        if (st.k !== 'if' || st.cexpr || st.init || st.els) return null;
+        if (st.k !== 'if' || st.cexpr || st.init) return null;
         const t = st.then;
         if (!(isRet(t) || (t.k === 'block' && t.body.length === 1 && isRet(t.body[0])))) return null;
-        let c = st.cond;
-        if (c.k !== 'bin' || !negate[c.op]) return null;
-        const a = E._typeOf(c.l, scope, cx), b = E._typeOf(c.r, scope, cx);
-        if (!a || !b || !E._tyInt(a.t) || !E._tyInt(b.t)) return null;
+        // `if (c) return; else S` is `if (c) return; S` when S declares
+        // nothing (S's statements then join the rest unchanged).
+        if (st.els) {
+          const body = st.els.k === 'block' ? st.els.body : [st.els];
+          if (body.some((x) => x.k === 'decl' || x.k === 'class' || x.k === 'using' || x.k === 'alias')) return null;
+        }
+        const c = st.cond;
+        if (c.k === 'un' && c.op === '!' && intCmp(c.x, scope)) return Object.assign({}, c.x, { paren: false });
+        if (!intCmp(c, scope)) return null;
         return Object.assign({}, c, { op: negate[c.op], paren: false });
       };
       const unguard = (list, scope) => {
@@ -18335,7 +18466,8 @@
           const nc = guardOf(list[g], scope);
           if (!nc) continue;
           const st = list[g];
-          const rest = unguard(list.slice(g + 1), scope);
+          const els = st.els ? (st.els.k === 'block' ? st.els.body : [st.els]) : [];
+          const rest = unguard(els.concat(list.slice(g + 1)), scope);
           const last = rest.length ? rest[rest.length - 1] : st;
           return list.slice(0, g).concat([{ k: 'if', cexpr: false, init: null, cond: nc, then: { k: 'block', body: rest, s: rest.length ? rest[0].s : st.e, e: last.e }, els: null, s: st.s, e: last.e }]);
         }
@@ -18581,7 +18713,11 @@
       }
       if (x.k === 'bin' && E.COMMUTATIVE_OPS.has(x.op)) {
         const a = ty(x.l), b = ty(x.r);
-        if (a && b && E._tyArith(a) && E._tyArith(b)) {
+        // `==` / `!=` also commute for two operands of one scalar type (an
+        // enum such as cudaError_t, a pointer type): built-in equality is symmetric.
+        const sameScalar = (x.op === '==' || x.op === '!=') && a && b && E._isScalarType(a) && E._isScalarType(b)
+          && E._tyEq(E._tyDropTopConst(E._tyDecay(a)), E._tyDropTopConst(E._tyDecay(b)));
+        if (a && b && ((E._tyArith(a) && E._tyArith(b)) || sameScalar)) {
           const ka = E._sortKey(x.l, cx), kb = E._sortKey(x.r, cx);
           if (kb < ka) return Object.assign({}, x, { l: x.r, r: x.l });
         }
@@ -19177,12 +19313,12 @@
           const lr = li.decls.get(is.name), kr = ki.decls.get(is.name);
           if (!lr || !kr || lr.initText !== kr.initText) continue;
         }
-        return is.msg;
+        return E._typeIssueMsg(is, q);
       }
       // 7b narrowing inside braces (the key's form compiles; this one does not)
       const nw = L.cx && L.cx.flags.narrow;
       if (nw && !(K.cx && K.cx.flags.narrow)) {
-        return '`{}` around the initialiser of `' + nw.name + '` narrows `' + E._displayType(nw.from) + '` to `' + E._displayType(nw.to) + '`: that does not compile';
+        return '`{}` around the initialiser of `' + nw.name + '` narrows `' + E._displayType(nw.from) + '` to `' + E._displayType(nw.to) + '`: ' + E.NARROW_TAIL;
       }
       // 8 const
       for (const [nm, kr] of ki.decls) {
@@ -19207,7 +19343,7 @@
         if (ll && kl.hasReturn && !ll.hasReturn) return 'no `return`: without one the lambda returns void';
       }
       // 12 raw new
-      if (li.flags.hasNew && !ki.flags.hasNew) return 'raw `new`: use `std::make_unique` / `std::make_shared`';
+      if (li.flags.hasNew && !ki.flags.hasNew) return E._rawNewMsg(L, K);
       // 13 C-style cast
       if (li.flags.hasCCast && !ki.flags.hasCCast && ki.flags.castKinds.size) {
         const kind = ki.flags.castKinds.has('static_cast') ? 'static_cast' : Array.from(ki.flags.castKinds)[0];
@@ -19220,6 +19356,29 @@
     }
 
     static _profileDetect() { return null; }
+
+    static _rawNewMsg() { return 'raw `new`: use `std::make_unique` / `std::make_shared`'; }
+
+    /** A declared-type message, unless `T name;` would itself pass: then
+     *  the type is the answer, and the message names the declaration only. */
+    static _typeIssueMsg(is, q) {
+      const E = this;
+      if (!is.showType || E._inLeakGuard || !q) return is.msg;
+      const kt = E._tyTemplate(is.kType || ''), lt = E._tyTemplate(is.lType || '');
+      const sameTemplate = !!(kt && lt && kt.name === lt.name);
+      E._inLeakGuard = true;
+      let leaks = false;
+      try { leaks = !!E.grade(is.showType + ' ' + is.name + ';', q).ok; } finally { E._inLeakGuard = false; }
+      if (!leaks && !(sameTemplate && E.TEMPLATE_ARG_TYPE_MSG)) return is.msg;
+      // Point at the learner's own template argument that differs.
+      const base = 'the type of `' + is.name + '` does not match the prompt';
+      if (sameTemplate) {
+        if (kt.args.length !== lt.args.length) return base + ': it has ' + lt.args.length + ' template arguments, the prompt\'s type has ' + kt.args.length;
+        const k = lt.args.findIndex((a, i) => a !== kt.args[i]);
+        if (k >= 0) return base + ': check template argument ' + (k + 1) + ', `' + E._displayType(lt.args[k]) + '`';
+      }
+      return base;
+    }
 
     /** Detector 22: quote the learner's own text at the first difference
      *  from the closest key. Never quotes the key. */
@@ -19260,7 +19419,35 @@
       let idx = best.k;
       if (idx >= L.pieces.length) idx = L.pieces.length - 1;
       if (idx < 0) return 'structure mismatch: first difference at the start';
-      const node = L.pieces[idx].n;
+      let node = L.pieces[idx].n;
+      // Inside a node whose operands are sorted (rules 1-3, 5), the first
+      // differing operand in print order is often a correct one: quote the
+      // innermost sorted node instead (still the learner's own text).
+      // Only when the differing piece itself also occurs in that key (a
+      // correct operand sorted into another slot).
+      const nodeInKey = () => {
+        if (!node || !E._isNode(node) || /^(decl|expr|if|for|while|do|return|block|fndef|tu)$/.test(node.k)) return false;
+        let t = null;
+        try { t = E._exprPrint(node, L.cx); } catch (e) { return false; }
+        return !!t && (' ' + best.K.text + ' ').indexOf(' ' + t + ' ') !== -1;
+      };
+      if (E.SORTED_PARENT_QUOTE && nodeInKey()) {
+        const stack = [];
+        for (let k = 0; k < idx; k++) {
+          const ps = L.pieces[k].s;
+          if (ps === ')') stack.pop();
+          else if (/^\(/.test(ps) && ps.length > 1) stack.push(L.pieces[k].n);
+        }
+        // A two-operand `*` / `+` that rule 3 sorted but never re-associates
+        // (floating point): `2.0 * (n * n * n)`. Not the `+` that rule 9
+        // builds from a compound assignment (it shares the statement's span).
+        const sorted = (n, up) => n && n.k === 'bin' && (n.op === '*' || n.op === '+') && !(up && up.k === 'assign' && up.s === n.s && up.e === n.e);
+        // Only for an immediate operand of that node (deeper differences
+        // keep their own, more precise quote).
+        const k = stack.length - 1;
+        const n = stack[k];
+        if (k >= 0 && sorted(n, stack[k - 1]) && typeof n.s === 'number' && typeof n.e === 'number' && n.e > n.s) node = n;
+      }
       if (!node || typeof node.s !== 'number' || typeof node.e !== 'number' || node.e <= node.s) {
         return 'structure mismatch: first difference near `' + truncate(E._pieceHint(L.pieces[idx].s), 40) + '`';
       }
@@ -19544,6 +19731,14 @@
     'throw', 'new', 'delete', 'sizeof', 'alignof', 'static_assert', 'using', 'namespace', 'template', 'operator', 'this', 'nullptr', 'true', 'false',
     'public', 'private', 'protected', 'static_cast', 'dynamic_cast', 'reinterpret_cast', 'const_cast', 'typeid', 'noexcept', 'co_await',
     'co_return', 'co_yield', 'requires', 'concept', 'export', 'asm']);
+  CppEngine.NARROW_TAIL = 'that does not compile';
+  /* Type messages for a template type name the learner's differing argument
+   * instead of printing the whole expected type (CUDA: WMMA fragments). */
+  CppEngine.TEMPLATE_ARG_TYPE_MSG = false;
+  /* Fallback quotes the innermost sorted node around the first difference. */
+  CppEngine.SORTED_PARENT_QUOTE = false;
+  CppEngine.ALT_TOKENS = { and: '&&', or: '||', not: '!', not_eq: '!=', bitand: '&', bitor: '|', xor: '^', compl: '~',
+    and_eq: '&=', or_eq: '|=', xor_eq: '^=' };
   CppEngine.KW_NOT_DECLARATOR = new Set(Array.from(CppEngine.KW_NOT_TYPE).concat(['and', 'or', 'not', 'override', 'final']));
   CppEngine.KW_NOT_EXPR = new Set(['if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default', 'break', 'continue', 'goto', 'try', 'catch', 'return',
     'using', 'namespace', 'template', 'typedef', 'public', 'private', 'protected', 'static_assert', 'virtual', 'friend', 'extern', 'register', 'asm']);
@@ -19651,6 +19846,7 @@
     { id: 'P8', desc: 'optional specifiers (inline, [[nodiscard]], __restrict__, constexpr functions)' },
     { id: 'P9', desc: 'learner-added const on never-written names' },
     { id: 'P10', desc: 'one declaration per declarator' },
+    { id: 'P20', desc: 'array parameters are pointers (`float a[]` is `float* a`)' },
     { id: 'P11', desc: 'initialisation forms (D13)' },
     { id: 'P12', desc: 'placeholders and declared types (D14)' },
     { id: 'P19', desc: 'guard / early return in void bodies' },
@@ -19695,6 +19891,14 @@
       else if (x.k === 'bin' && (x.op === '+' || x.op === '-' || x.op === '*')) {
         const a = E._constBound(x.l), b = E._constBound(x.r);
         if (a !== null && b !== null) v = x.op === '+' ? a + b : x.op === '-' ? a - b : a * b;
+      } else if (x.k === 'bin' && x.op === '<<') {
+        // int << int: defined for a non-negative left side and a shift in [0, 31).
+        const a = E._constBound(x.l), b = E._constBound(x.r);
+        if (a !== null && b !== null && a >= 0n && b >= 0n && b < 31n) v = a << b;
+      } else if ((x.k === 'lin' || x.k === 'mul') && x.ty === 'int') {
+        // Already folded by rule 1 / 2 (an int constant with no terms).
+        if (x.k === 'lin' && !x.terms.length) v = x.c;
+        if (x.k === 'mul' && !x.factors.length && x.c !== null) v = x.c;
       }
       // An int expression that overflows is not a constant expression.
       return v !== null && v >= -(1n << 31n) && v < (1n << 31n) ? v : null;
@@ -19730,6 +19934,86 @@
       return super._byValueCall(name) || this.CUDA_BYVALUE.has(name) || /^cuda[A-Z]\w*$/.test(name) || /^__shfl\w*_sync$/.test(name);
     }
 
+    /** P2: the runtime API, intrinsics, builtins and vector types are not in
+     *  namespace std, so `std::cudaMemcpy` stays (and mismatches). */
+    static _keepStd(id, cx) {
+      return super._keepStd(id, cx) || this._cudaName(id);
+    }
+
+    static _cudaName(id) {
+      return /^(cuda[A-Z]\w*|__\w+|atomic[A-Z]\w*|dim3|uint3|threadIdx|blockIdx|blockDim|gridDim|warpSize|nvcuda|wmma|half2?)$/.test(id)
+        || /^(make_)?(u?(char|short|int|long|longlong)|float|double)[1-4]$/.test(id)
+        || this.WMMA_NAMES.has(id) || this.NOT_STD_MATH.has(id);
+    }
+
+    /** D11 plus two CUDA namespace mistakes: `std::` on a CUDA name, and a
+     *  WMMA type name with neither `wmma::` nor a using-directive before it. */
+    static _bareStd(ast, env) {
+      const E = this;
+      const declared = new Set(env.declared);
+      E._collectDeclared(ast, declared);
+      const skip = new Set();
+      E._eachNode(ast, (n) => { if (n.k === 'member' || n.k === 'dtor' || n.k === 'meminit') skip.add(n.name); });
+      let wmmaFrom = env.usingWmma ? -1 : Infinity;
+      let nvFrom = env.usingNvcuda ? -1 : Infinity;
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'using' || !n.ns) return;
+        if (/^(::)?nvcuda$/.test(n.ns)) nvFrom = Math.min(nvFrom, n.s);
+      });
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'using' || !n.ns) return;
+        if (/^(::)?nvcuda::wmma$/.test(n.ns) || (n.ns === 'wmma' && nvFrom < n.s)) wmmaFrom = Math.min(wmmaFrom, n.s);
+      });
+      let bad = null;
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'name' || skip.has(n)) return;
+        const p = n.parts;
+        if (p.length > 1 && p[0].id === 'std' && !p[0].targs && E._cudaName(p[1].id) && !declared.has(p[1].id)) {
+          if (!bad || n.s < bad.s) bad = { s: n.s, msg: '`' + p[1].id + '` is not in namespace `std`: drop the `std::`' };
+        }
+        if (p.length === 1 && !n.global && E.WMMA_TYPE_NAMES.has(p[0].id) && !declared.has(p[0].id) && !(n.s > wmmaFrom)) {
+          if (!bad || n.s < bad.s) bad = { s: n.s, msg: '`' + p[0].id + '` is in `nvcuda::wmma`: write `wmma::' + p[0].id + '`' };
+        }
+      });
+      if (bad) return bad.msg;
+      return super._bareStd(ast, env);
+    }
+
+    /** C14: `using namespace nvcuda::wmma;` (or `using namespace wmma;`
+     *  after `using namespace nvcuda;`) is dropped like P1's directives, and
+     *  the WMMA names after it print qualified, as `wmma::fragment`. */
+    static _pass_P1(ast, cx) {
+      const E = this;
+      if (cx.on('C14')) {
+        let nvFrom = cx.env.usingNvcuda ? -1 : Infinity;
+        E._eachNode(ast, (n) => { if (n.k === 'using' && n.ns && /^(::)?nvcuda$/.test(n.ns)) nvFrom = Math.min(nvFrom, n.s); });
+        if (cx.env.usingWmma) cx.wmmaFrom = -1;
+        E._eachList(ast, (list, owner) => list.filter((st) => {
+          if (owner.k === 'class' || st.k !== 'using' || !st.ns) return true;
+          if (!(/^(::)?nvcuda::wmma$/.test(st.ns) || (st.ns === 'wmma' && nvFrom < st.s))) return true;
+          if (cx.wmmaFrom === undefined || st.s < cx.wmmaFrom) cx.wmmaFrom = st.s;
+          return false;
+        }));
+      }
+      super._pass_P1(ast, cx);
+    }
+
+    static _pass_P2(ast, cx) {
+      const E = this;
+      super._pass_P2(ast, cx);
+      if (cx.wmmaFrom === undefined || !cx.on('C14')) return;
+      const skip = new Set();
+      E._eachNode(ast, (n) => { if (n.k === 'member' || n.k === 'dtor' || n.k === 'meminit') skip.add(n.name); });
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'name' || skip.has(n) || n.global || n.parts.length !== 1 || !(n.s > cx.wmmaFrom)) return;
+        const id = n.parts[0].id;
+        if (!E.WMMA_NAMES.has(id) || cx.declaredAll.has(id)) return;
+        n.parts.unshift({ id: 'wmma' });
+      });
+    }
+
+    static _pass_C14() {}
+
     static _isCudaCall(x) {
       if (!x || x.k !== 'call' || !x.f || x.f.k !== 'id') return null;
       const nm = x.f.name;
@@ -19751,13 +20035,62 @@
       return x.args.slice(1).every((a) => E._isIntLit(a, 1n)) ? x.args[0] : null;
     }
 
+    /** C3: trailing 1s of dim3(x, y, z). dim3 has three components, so a
+     *  longer argument list (which does not compile) is left as written. */
     static _trimOnes(args) {
       const a = args.slice();
+      if (a.length > 3) return a;
       while (a.length > 1 && this._isIntLit(a[a.length - 1], 1n)) a.pop();
       return a;
     }
 
-    /** C2-C5 and C9 on one expression node (children already canonical). */
+    /** An integer literal node whose raw text lexes back to the same type. */
+    static _intLit(ty, big, s, e) {
+      const x = this._litNode(ty, big, s, e);
+      x.tok.raw = this._canonTokText(Object.assign({}, x.tok, { s: s || 0 }));
+      return x;
+    }
+
+    /** A floating literal of type ty for an integer value it holds exactly. */
+    static _floatLit(ty, big, s, e) {
+      const n = Number(big);
+      const fv = ty === 'float' ? Math.fround(n) : n;
+      const txt = String(fv);
+      const raw = (/[.e]/.test(txt) ? txt : txt + '.0') + (ty === 'float' ? 'f' : ty === 'long double' ? 'L' : '');
+      return { k: 'lit', tok: { t: 'num', ty, isInt: false, fv, raw, v: ty + ':' + (Object.is(fv, -0) ? '-0' : txt) }, s, e };
+    }
+
+    /** C12: an integer literal converted to floating type ty, when the value
+     *  is exactly representable there (and so unchanged); else null. */
+    static _litToFloat(lit, ty) {
+      const E = this;
+      if (!E._isIntLit(lit) || !/^(float|double|long double)$/.test(ty)) return null;
+      const big = lit.tok.big;
+      const lim = 1n << 53n;
+      if (big > lim || big < -lim) return null;
+      if (ty === 'float' && Math.fround(Number(big)) !== Number(big)) return null;
+      return E._floatLit(ty, big, lit.s, lit.e);
+    }
+
+    /** The floating type (float / double / long double) of x, or null. */
+    static _floatTypeOf(x, scope, cx) {
+      const E = this;
+      const t = E._typeOf(x, scope, cx);
+      if (!t || !E._tyFloat(t.t)) return null;
+      return E._tyKey(E._tyDecay(t.t)).replace(/^(const|volatile)\s+/, '');
+    }
+
+    /** True when argument a is the default value d (C13 table entry). */
+    static _isDefaultArg(a, d, cx) {
+      const E = this;
+      if (!a) return false;
+      if (d === 'stream0') return E._isIntLit(a, 0n) || a.k === 'nullptr';
+      return d.split('|').some((v) => (/^\d+$/.test(v) ? E._isIntLit(a, BigInt(v))
+        : a.k === 'id' && !a.name.global && a.name.parts.length === 1 && a.name.parts[0].id === v && !cx.declaredAll.has(v)));
+    }
+
+    /** C2-C5, C9 and C12-C15 on one expression node (children already
+     *  canonical, the node itself not yet sorted by the expression rules). */
     static _profileExpr(x, scope, cx) {
       const E = this;
       // C3: trailing 1s of a dim3 constructor call.
@@ -19772,15 +20105,25 @@
         // before a real stream stays (`<<<G, B, 0, s>>>`).
         if (cfg.length === 4 && (E._isIntLit(cfg[3], 0n) || cfg[3].k === 'nullptr')) cfg.length = 3;
         if (cfg.length === 3 && E._isIntLit(cfg[2], 0n)) cfg.length = 2;
+        // C12: the shared-memory size is a size_t, so `0u` and `0` are the same.
+        if (cfg.length >= 3 && cx.on('C12') && E._isIntLit(cfg[2]) && cfg[2].tok.ty !== 'int' && cfg[2].tok.big >= 0n && cfg[2].tok.big < (1n << 31n)) {
+          cfg[2] = E._intLit('int', cfg[2].tok.big, cfg[2].s, cfg[2].e);
+        }
         x = Object.assign({}, x, { cfg });
       }
       if (x.k === 'call') {
         const name = E._plainCallee(x, cx);
-        // C4: the cast on cudaMalloc's first argument.
+        // C4: the cast on cudaMalloc's first argument: to void**, or to the
+        // type the argument already has (`(float**)&d_x` for float* d_x).
         if (name && cx.on('C4') && E.CUDA_ALLOC.has(name) && x.args.length) {
           const a = x.args[0];
-          if ((a.k === 'ccast' || (a.k === 'cast' && a.kind === 'reinterpret_cast')) && E._typeIdStr(a.ty, cx) === 'void**') {
-            x = Object.assign({}, x, { args: [a.x].concat(x.args.slice(1)) });
+          if (a.k === 'ccast' || (a.k === 'cast' && (a.kind === 'reinterpret_cast' || a.kind === 'static_cast'))) {
+            const to = E._typeIdStr(a.ty, cx);
+            const from = E._typeOf(a.x, scope, cx);
+            const same = from && E._tyPtr(to) && E._tyEq(E._tyDecay(from.t), to);
+            if ((to === 'void**' && (a.k === 'ccast' || a.kind === 'reinterpret_cast')) || same) {
+              x = Object.assign({}, x, { args: [a.x].concat(x.args.slice(1)) });
+            }
           }
         }
         // C9: atomicAdd(&p[0], v) is atomicAdd(p, v) for a pointer or array p.
@@ -19791,13 +20134,122 @@
             if (t && (E._tyPtr(t.t) || /\]$/.test(t.t))) x = Object.assign({}, x, { args: [a.x.x].concat(x.args.slice(1)) });
           }
         }
+        // C12: an int literal passed to a float-only math function.
+        if (name && cx.on('C12') && E.FLOAT_ARG_FUNCS.has(name) && !cx.declaredAll.has(name)) {
+          const args = x.args.map((a) => E._litToFloat(a, 'float') || a);
+          if (args.some((a, k) => a !== x.args[k])) x = Object.assign({}, x, { args });
+        }
+        // C13: explicit default arguments the learner added (one-directional:
+        // only down to the key's own argument count for that function).
+        if (name && cx.on('C13') && cx.keyInfo && cx.keyInfo.cuda && Object.prototype.hasOwnProperty.call(E.CUDA_DEFAULT_ARGS, name)
+          && !cx.declaredAll.has(name)) {
+          const defs = E.CUDA_DEFAULT_ARGS[name];
+          const first = Math.min.apply(null, Object.keys(defs).map(Number));
+          const kc = cx.keyInfo.cuda.argc.has(name) ? Math.max(cx.keyInfo.cuda.argc.get(name), first) : first;
+          let n = x.args.length;
+          while (n > kc && Object.prototype.hasOwnProperty.call(defs, n - 1) && E._isDefaultArg(x.args[n - 1], defs[n - 1], cx)) n--;
+          if (n !== x.args.length) x = Object.assign({}, x, { args: x.args.slice(0, n) });
+        }
+        // C14: an unqualified WMMA function called with a fragment argument is
+        // found by argument-dependent lookup in nvcuda::wmma.
+        if (name && cx.on('C14') && E.WMMA_NAMES.has(name) && !E.WMMA_TYPE_NAMES.has(name) && !cx.declaredAll.has(name)
+          && x.args.some((a) => { const t = E._typeOf(a, scope, cx); return !!(t && /^(const\s+)?(wmma::)?fragment</.test(E._tyStripRef(t.t))); })) {
+          const nm = Object.assign({}, x.f.name, { parts: [{ id: 'wmma' }].concat(x.f.name.parts) });
+          x = Object.assign({}, x, { f: Object.assign({}, x.f, { name: nm }) });
+        }
+        // C15: `&kernel` passed to a runtime call is the kernel (by-value T func).
+        if (name && cx.on('C15') && /^cuda[A-Z]\w*$/.test(name)) {
+          const args = x.args.map((a) => {
+            if (a.k !== 'un' || a.op !== '&' || a.paren || !a.x || a.x.k !== 'id' || a.x.name.global || a.x.name.parts.length !== 1) return a;
+            const id = a.x.name.parts[0].id;
+            return cx.funcs.has(id) && !E._lookup(scope, id, cx) ? a.x : a;
+          });
+          if (args.some((a, k) => a !== x.args[k])) x = Object.assign({}, x, { args });
+        }
       }
-      // C5: sizeof(*p) / sizeof *p is sizeof(T) for p of type T*.
-      if (x.k === 'sizeof' && x.op === 'sizeof' && x.x && x.x.k === 'un' && x.x.op === '*' && x.x.x && x.x.x.k === 'id' && cx.on('C5')) {
-        const t = E._typeOf(x.x.x, scope, cx);
-        const p = t && E._tyPtr(t.t);
-        const ty = p && !E._isDependent(p, cx) ? E._typeIdOf(E._tyDropTopConst(p), cx) : null;
+      // C5: sizeof(*p) / sizeof *p is sizeof(T) for p of type T*; likewise
+      // sizeof(p[i]) for a pointer or array p (the operand is not evaluated).
+      if (x.k === 'sizeof' && x.op === 'sizeof' && x.x && cx.on('C5')) {
+        let ty = null;
+        if (x.x.k === 'un' && x.x.op === '*' && x.x.x && x.x.x.k === 'id') {
+          const t = E._typeOf(x.x.x, scope, cx);
+          const p = t && E._tyPtr(t.t);
+          ty = p && !E._isDependent(p, cx) ? E._typeIdOf(E._tyDropTopConst(p), cx) : null;
+        } else if (x.x.k === 'index' && x.x.x && x.x.x.k === 'id') {
+          const b = E._typeOf(x.x.x, scope, cx);
+          const t = b && (E._tyPtr(b.t) || /\]$/.test(b.t)) ? E._typeOf(x.x, scope, cx) : null;
+          const it = t && E._typeOf(x.x.i, scope, cx);
+          const el = t && it && E._tyInt(it.t) ? E._tyDropTopConst(E._tyStripRef(t.t)) : null;
+          ty = el && !E._isDependent(el, cx) ? E._typeIdOf(el, cx) : null;
+        }
         if (ty) x = { k: 'sizeof', op: 'sizeof', ty, s: x.s, e: x.e };
+      }
+      if (cx.on('C12')) x = E._convertLits(x, scope, cx);
+      // C15: `*(p + i)` is `p[i]` for a pointer (or array) p and an integer i.
+      if (cx.on('C15') && x.k === 'un' && x.op === '*' && x.x && x.x.k === 'bin' && x.x.op === '+') {
+        const isP = (y) => { const t = E._typeOf(y, scope, cx); return !!(t && (E._tyPtr(t.t) || /\]$/.test(E._tyStripRef(t.t)))); };
+        const isI = (y) => { const t = E._typeOf(y, scope, cx); return !!(t && E._tyInt(t.t)); };
+        const l = x.x.l, r = x.x.r;
+        if (isP(l) && isI(r)) x = { k: 'index', x: l, i: r, s: x.s, e: x.e };
+        else if (isI(l) && isP(r)) x = { k: 'index', x: r, i: l, s: x.s, e: x.e };
+      }
+      return x;
+    }
+
+    /** C12, literal conversions where the destination type is known:
+     *  - an int literal meeting a floating operand of a binary operator or
+     *    `?:` is that floating type (usual arithmetic conversions);
+     *  - in a comparison with an unsigned int, an int / unsigned literal in
+     *    [0, 2^31) is the same value either way; comparing an integer with
+     *    0 under `==` / `!=` does not depend on the literal's type;
+     *  - `!e` for an integer e is `e == 0`;
+     *  - `~` of an unsigned literal is folded (`~0u` is `0xffffffff`). */
+    static _convertLits(x, scope, cx) {
+      const E = this;
+      const FLT_OPS = new Set(['+', '-', '*', '/', '<', '<=', '>', '>=', '==', '!=']);
+      const CMP = new Set(['<', '<=', '>', '>=', '==', '!=']);
+      if (x.k === 'bin' && FLT_OPS.has(x.op)) {
+        const fl = E._floatTypeOf(x.l, scope, cx), fr = E._floatTypeOf(x.r, scope, cx);
+        if (fl && !fr) { const c = E._litToFloat(x.r, fl); if (c) return Object.assign({}, x, { r: c }); }
+        if (fr && !fl) { const c = E._litToFloat(x.l, fr); if (c) return Object.assign({}, x, { l: c }); }
+      }
+      if (x.k === 'assign' && ['=', '+=', '-=', '*=', '/='].includes(x.op)) {
+        const fl = E._floatTypeOf(x.l, scope, cx);
+        const c = fl ? E._litToFloat(x.r, fl) : null;
+        if (c) return Object.assign({}, x, { r: c });
+      }
+      if (x.k === 'cond') {
+        const fa = E._floatTypeOf(x.a, scope, cx), fb = E._floatTypeOf(x.b, scope, cx);
+        if (fa && !fb) { const c = E._litToFloat(x.b, fa); if (c) return Object.assign({}, x, { b: c }); }
+        if (fb && !fa) { const c = E._litToFloat(x.a, fb); if (c) return Object.assign({}, x, { a: c }); }
+      }
+      if (x.k === 'bin' && CMP.has(x.op)) {
+        const norm = (lit, other) => {
+          if (!E._isIntLit(lit) || lit.tok.ty === 'int') return null;
+          const t = E._typeOf(other, scope, cx);
+          const k = t && E._tyInt(t.t) ? E._tyKey(E._tyDecay(t.t)).replace(/^(const|volatile)\s+/, '') : null;
+          if (!k) return null;
+          const v = lit.tok.big;
+          if (k === 'unsigned int' && /^(int|unsigned int)$/.test(lit.tok.ty) && v >= 0n && v < (1n << 31n)) return E._intLit('int', v, lit.s, lit.e);
+          if ((x.op === '==' || x.op === '!=') && v === 0n && E._tyInt(t.t).bits > 1) return E._intLit('int', 0n, lit.s, lit.e);
+          return null;
+        };
+        const r = norm(x.r, x.l);
+        if (r) return Object.assign({}, x, { r });
+        const l = norm(x.l, x.r);
+        if (l) return Object.assign({}, x, { l });
+      }
+      if (x.k === 'un' && x.op === '!' && x.x) {
+        const t = E._typeOf(x.x, scope, cx);
+        const ii = t && E._tyInt(t.t);
+        if (ii && ii.bits > 1) {
+          const inner = Object.assign({}, x.x, { paren: false });
+          return { k: 'bin', op: '==', l: inner, r: E._intLit('int', 0n, x.e, x.e), s: x.s, e: x.e, paren: x.paren };
+        }
+      }
+      if (x.k === 'un' && x.op === '~' && E._isIntLit(x.x) && /^unsigned /.test(x.x.tok.ty)) {
+        const bits = E.INT_INFO[x.x.tok.ty] && E.INT_INFO[x.x.tok.ty].bits;
+        if (bits) return Object.assign(E._intLit(x.x.tok.ty, ((1n << BigInt(bits)) - 1n) ^ x.x.tok.big, x.s, x.e), { paren: x.paren });
       }
       return x;
     }
@@ -19863,7 +20315,8 @@
         let x = st.x;
         if (x.k === 'call' && x.args.length === 1 && x.f.k === 'id' && x.f.name.parts.length === 1 && !x.f.name.global
           && !x.f.name.parts[0].targs && E.CUDA_CHECK_MACROS.has(x.f.name.parts[0].id) && E._isCudaCall(x.args[0])) x = x.args[0];
-        else if (x.k === 'ccast' && E._typeIdStr(x.ty, cx) === 'void' && E._isCudaCall(x.x)) x = x.x;
+        else if ((x.k === 'ccast' || (x.k === 'cast' && x.kind === 'static_cast')) && E._typeIdStr(x.ty, cx) === 'void'
+          && (E._isCudaCall(x.x) || (x.x && x.x.k === 'call' && E.CUDA_ATOMICS_ALL.has(E._plainCallee(x.x, cx) || '') && !cx.declaredAll.has(E._plainCallee(x.x, cx))))) x = x.x;
         return x === st.x ? st : Object.assign({}, st, { x });
       }));
     }
@@ -19882,7 +20335,9 @@
         if (st.k !== 'decl' || st.ds.length !== 1) return st;
         const d = st.ds[0];
         const nm = E._declName(d);
-        if (!nm || !d.init || d.init.form === 'eqbrace' || d.init.form === 'bits' || uses.get(nm)) return st;
+        // `cudaError_t std::err = ...` is not a local capture (ill-formed).
+        if (!nm || d.name.global || d.name.parts.length !== 1) return st;
+        if (!d.init || d.init.form === 'eqbrace' || d.init.form === 'bits' || uses.get(nm)) return st;
         const args = E._initArgs(d.init);
         const call = args.length === 1 ? E._isCudaCall(args[0]) : null;
         if (!call || keyCaps.has(call)) return st;
@@ -19900,6 +20355,23 @@
      *  type text folds through _boundText; this pass covers P14 off. */
     static _pass_C10(ast, cx) {
       const E = this;
+      // __launch_bounds__(16 * 16) is __launch_bounds__(256): its arguments
+      // are integral constant expressions.
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'spec' || !n.cuda.length) return;
+        n.cuda = n.cuda.map((sp) => {
+          const m = /^__launch_bounds__\((.*)\)$/.exec(sp.replace(/^__launch_bounds__\s*/, '__launch_bounds__'));
+          if (!m) return sp;
+          const lx = E.lex('_lb(' + m[1] + ');');
+          if (lx.err) return sp;
+          let st = null;
+          try { st = E._parse(lx.toks, cx.env, 'fn').ast.body[0]; } catch (e) { return sp; }
+          if (!st || st.k !== 'expr' || !st.x || st.x.k !== 'call' || !st.x.args.length) return sp;
+          const vals = st.x.args.map((a) => E._constBound(a));
+          if (vals.some((v) => v === null)) return sp;
+          return '__launch_bounds__( ' + vals.map((v) => v.toString()).join(' , ') + ' )';
+        });
+      });
       if (cx.on('P14')) return;
       E._eachNode(ast, (n) => {
         if (n.k !== 'decl' || !n.spec.cuda.some((s) => s === '__shared__' || s === '__constant__')) return;
@@ -19913,6 +20385,45 @@
       });
     }
 
+    /** C12 for declarations: `float ms = 0;` is `float ms = 0.0f;` (an int
+     *  literal the floating type holds exactly). Bodies are done in P14. */
+    static _pass_C12(ast, cx) {
+      const E = this;
+      E._walk(ast, cx, {
+        decl: (st, d, scope, info) => {
+          if (st.k !== 'decl' || !d.init || d.init.form !== 'eq' || !info.ty || d.ops.length) return;
+          const ft = E._tyFloat(info.ty) ? E._tyKey(E._tyDecay(info.ty)).replace(/^(const|volatile)\s+/, '') : null;
+          const c = ft ? E._litToFloat(d.init.x, ft) : null;
+          if (c) d.init = Object.assign({}, d.init, { x: c });
+        },
+      });
+    }
+
+    /** C13: learner-added default arguments (in _profileExpr). */
+    static _pass_C13() {}
+
+    /** C15 for declarations (one-directional): `T x = static_cast<T>(e);`
+     *  for arithmetic T and e is `T x = e;` (the same conversion), when the
+     *  key's declaration of x has no cast. `*(p + i)` and `&kernel` are
+     *  done in _profileExpr. */
+    static _pass_C15(ast, cx) {
+      const E = this;
+      if (!cx.keyInfo) return;
+      E._walk(ast, cx, {
+        decl: (st, d, scope, info) => {
+          if (st.k !== 'decl' || !d.init || d.init.form !== 'eq' || !info.ty || info.placeholder) return;
+          const x = d.init.x;
+          if (!x || x.k !== 'cast' || x.kind !== 'static_cast' || !E._tyArith(info.ty)) return;
+          const kr = cx.keyInfo.decls.get(info.name);
+          if (!kr || kr.initText === null || /\bstatic_cast\b/.test(kr.initText)) return;
+          const to = E._typeIdStr(x.ty, cx);
+          const from = E._typeOf(x.x, scope, cx);
+          if (!from || !E._tyArith(from.t) || !E._tyEq(to, E._tyDropTopConst(E._tyDecay(info.ty)))) return;
+          d.init = Object.assign({}, d.init, { x: Object.assign({}, x.x, { paren: false }) });
+        },
+      });
+    }
+
     /** C11: __syncthreads() is never moved, merged or dropped; `counts`
      *  pins how many there are. Nothing to do. */
     static _pass_C11() {}
@@ -19923,7 +20434,7 @@
       const E = this;
       const info = super._collectInfo(ast, cx);
       const cu = { captures: new Set(), kernelNonVoid: false, shortLaunch: false, boundNames: [], cmpNames: new Set(),
-        blockIdx: false, copies: [], sizes: [], syncDivergent: false };
+        blockIdx: false, copies: [], sizes: [], syncDivergent: false, argc: new Map(), dim3Arity: false, allocs: new Set(), ifCmpNames: new Set() };
       const params = new Set(cx.env.fnParams.map((p) => p.name));
       const idsIn = (x, set) => E._eachNode(x, (m) => { if (m.k === 'id' && m.name.parts.length === 1 && !m.name.global) set.add(m.name.parts[0].id); });
       const isCmp = (x) => x && x.k === 'bin' && ['<', '<=', '>', '>=', '==', '!='].includes(x.op);
@@ -19951,7 +20462,18 @@
         }
         if (n.k === 'member' && n.x && n.x.k === 'id' && n.x.name.parts.length === 1 && n.x.name.parts[0].id === 'blockIdx') cu.blockIdx = true;
         if (isCmp(n)) idsIn(n, cu.cmpNames);
+        if (n.k === 'fcast' && n.args.length > 3 && E._typeIdStr(n.ty, cx) === 'dim3') cu.dim3Arity = true;
+        if (n.k === 'decl') {
+          for (const d of n.ds) {
+            if (d.init && E._initArgs(d.init).length > 3 && E._tyKey(E._tyDecay(d.ptype || E._normType(n.spec, d, cx))) === 'dim3') cu.dim3Arity = true;
+          }
+        }
         if (n.k === 'call') {
+          const pc = E._plainCallee(n, cx);
+          if (pc) {
+            cu.argc.set(pc, Math.min(n.args.length, cu.argc.has(pc) ? cu.argc.get(pc) : Infinity));
+            if (E.CUDA_ALLOC.has(pc)) cu.allocs.add(pc);
+          }
           const name = E._isCudaCall(n);
           if (name) {
             n.args.forEach((a, k) => cu.sizes.push({ name, idx: k, has: hasSizeof(a), ty: sizeofType(a) }));
@@ -19967,6 +20489,7 @@
         if (n.k !== 'if') return;
         const ids = new Set();
         E._eachNode(n.cond, (m) => { if (isCmp(m)) idsIn(m, ids); });
+        for (const id of ids) cu.ifCmpNames.add(id);
         for (const id of ids) if (params.has(id) && !cu.boundNames.includes(id)) cu.boundNames.push(id);
       });
       cu.syncDivergent = E._syncDivergent(ast, cx);
@@ -20017,6 +20540,18 @@
       return found;
     }
 
+    /** Detector 12 in CUDA: a key that allocates through the runtime wants
+     *  that allocator, not make_unique. */
+    static _rawNewMsg(L, K) {
+      const ka = K.info && K.info.cuda ? Array.from(K.info.cuda.allocs) : [];
+      const la = L.info && L.info.cuda ? L.info.cuda.allocs : new Set();
+      const want = ka.find((a) => !la.has(a));
+      if (!want) return super._rawNewMsg(L, K);
+      const what = { cudaMalloc: 'device memory', cudaMallocHost: 'pinned host memory', cudaHostAlloc: 'pinned host memory',
+        cudaMallocManaged: 'managed memory', cudaMallocPitch: 'pitched device memory' }[want] || 'this memory';
+      return '`new` allocates pageable host memory, not ' + what + ': use `' + want + '`';
+    }
+
     /** Detectors 14-20 (spec 2.8). The key decides what each one looks for. */
     static _profileDetect(L, K) {
       const li = L.info && L.info.cuda, ki = K.info && K.info.cuda;
@@ -20024,10 +20559,14 @@
       // 14 kernel return
       if (li.kernelNonVoid && !ki.kernelNonVoid) return 'a kernel must return void';
       // 15 launch arity
-      if (li.shortLaunch && !ki.shortLaunch) return 'a launch needs at least <<<grid, block>>>';
+      if (li.shortLaunch && !ki.shortLaunch) return 'a launch takes <<<grid, block>>>: with one argument every block has a single thread';
+      // dim3 has three components
+      if (li.dim3Arity && !ki.dim3Arity) return '`dim3` has three components (x, y, z): pass at most three sizes';
       // 16 bounds
       for (const nm of ki.boundNames) {
-        if (!li.cmpNames.has(nm)) return 'no bounds check: threads past ' + nm + ' write out of range';
+        if (li.cmpNames.has(nm)) continue;
+        if (li.ifCmpNames.size) return 'the bounds check must compare the index with `' + nm + '`: threads past ' + nm + ' write out of range';
+        return 'no bounds check: threads past ' + nm + ' write out of range';
       }
       // 17 blockIdx
       if (ki.blockIdx && !li.blockIdx) return 'every block computes the same indices';
@@ -20042,7 +20581,10 @@
       for (const ks of ki.sizes) {
         if (!ks.has) continue;
         const ls = li.sizes.find((s) => s.name === ks.name && s.idx === ks.idx);
-        if (ls && !ls.has) return 'size is in bytes: multiply by sizeof(' + (ks.ty || 'float') + ')';
+        if (!ls || ls.has) continue;
+        // The learner has a sizeof in another argument: the order is wrong.
+        if (li.sizes.some((s) => s.name === ks.name && s.has)) return 'argument order: the byte count is argument ' + (ks.idx + 1) + ' of `' + ks.name + '`';
+        return 'size is in bytes: multiply by sizeof(' + (ks.ty || 'float') + ')';
       }
       // 20 sync placement
       if (li.syncDivergent && !ki.syncDivergent) return '__syncthreads() must be reached by every thread in the block';
@@ -20051,6 +20593,10 @@
   }
 
   CudaEngine.LANG = 'CUDA';
+  CudaEngine.TEMPLATE_ARG_TYPE_MSG = true;
+  CudaEngine.SORTED_PARENT_QUOTE = true;
+  /* ISO C++ makes a narrowing brace init ill-formed; nvcc 12.9 only warns. */
+  CudaEngine.NARROW_TAIL = 'that is ill-formed C++ (nvcc accepts it with warning #2361-D)';
   CudaEngine.CUDA_LAUNCH = true;
   CudaEngine.CUDA_SPECIFIERS = ['__global__', '__device__', '__host__', '__forceinline__', '__noinline__', '__shared__', '__constant__', '__managed__'];
   /* Builtin variables (uint3 / dim3 members are unsigned int; warpSize is int). */
@@ -20099,6 +20645,39 @@
   CudaEngine.CUDA_CHECK_MACROS = new Set(['CUDA_CHECK', 'CHECK_CUDA', 'cudaCheck', 'checkCudaErrors', 'gpuErrchk', 'CUDA_SAFE_CALL']);
   /* C9 */
   CudaEngine.CUDA_ATOMICS = new Set(['atomicAdd', 'atomicMax', 'atomicMin', 'atomicSub']);
+  /* C6: `(void)` on these is a discarded value (they return the old value). */
+  CudaEngine.CUDA_ATOMICS_ALL = new Set(['atomicAdd', 'atomicSub', 'atomicMax', 'atomicMin', 'atomicExch', 'atomicCAS', 'atomicAnd', 'atomicOr',
+    'atomicXor', 'atomicInc', 'atomicDec']);
+  /* C12: functions whose every parameter is float (no overloads). */
+  CudaEngine.FLOAT_ARG_FUNCS = new Set(['fmaxf', 'fminf', 'expf', 'logf', 'sqrtf', 'fabsf', 'tanhf', 'powf', 'rsqrtf', 'sinf', 'cosf',
+    'exp2f', 'log2f', 'floorf', 'ceilf', 'fmaf', '__expf', '__logf', '__fdividef', '__float2half', '__float2half_rn', '__float2half_rz']);
+  /* C13: trailing parameters with default arguments, by index, as declared
+   * in the CUDA 12.9 headers (checked in `nvcc -E` output of
+   * <cuda_runtime.h>): '0' / '1' / '32' match an integer literal of that
+   * value, 'stream0' is 0 or nullptr, any other value is the name of the
+   * default enumerator or macro. __shfl*_sync's width defaults to the
+   * literal 32, not to warpSize. cudaMemAttachGlobal is 0x01. */
+  CudaEngine.CUDA_DEFAULT_ARGS = {
+    cudaMemcpyToSymbol: { 3: '0', 4: 'cudaMemcpyHostToDevice' },
+    cudaMemcpyFromSymbol: { 3: '0', 4: 'cudaMemcpyDeviceToHost' },
+    cudaMemcpyAsync: { 4: 'stream0' },
+    cudaMemsetAsync: { 3: 'stream0' },
+    cudaEventRecord: { 1: 'stream0' },
+    cudaMallocManaged: { 2: 'cudaMemAttachGlobal|1' },
+    cudaOccupancyMaxPotentialBlockSize: { 3: '0', 4: '0' },
+    __shfl_sync: { 3: '32' },
+    __shfl_up_sync: { 3: '32' },
+    __shfl_down_sync: { 3: '32' },
+    __shfl_xor_sync: { 3: '32' },
+  };
+  /* P2: C89 float math functions the pinned host library does not declare
+   * in std (nvcc 12.9: `namespace "std" has no member "sqrtf"` / "expf";
+   * std::fmaxf does compile, so the C99 additions are not listed). */
+  CudaEngine.NOT_STD_MATH = new Set(['sqrtf', 'expf', 'logf', 'log10f', 'sinf', 'cosf', 'tanf', 'tanhf', 'powf', 'fabsf', 'floorf', 'ceilf',
+    'fmodf', 'atanf', 'asinf', 'acosf', 'atan2f', 'sinhf', 'coshf', 'frexpf', 'ldexpf', 'modff']);
+  /* C14 / D11: names in nvcuda::wmma (types first). */
+  CudaEngine.WMMA_TYPE_NAMES = new Set(['fragment', 'matrix_a', 'matrix_b', 'accumulator', 'row_major', 'col_major', 'mem_row_major', 'mem_col_major']);
+  CudaEngine.WMMA_NAMES = new Set(Array.from(CudaEngine.WMMA_TYPE_NAMES).concat(['layout_t', 'mma_sync', 'load_matrix_sync', 'store_matrix_sync', 'fill_fragment']));
   /* Profile C runs after the C++ passes (spec 2.1). The expression rewrites
    * of C2-C5 and C9 happen inside P14's walk (_profileExpr), before a
    * parent is sorted; each still has its own id, so `off` switches it off. */
@@ -20113,6 +20692,10 @@
     { id: 'C9', desc: 'atomic*(&p[0], v) is atomic*(p, v)' },
     { id: 'C10', desc: '__shared__ / __constant__ bounds fold by rule 2' },
     { id: 'C11', desc: '__syncthreads() never moves (counts pin it)' },
+    { id: 'C12', desc: 'literal conversions at a known destination type (0 -> 0.0f, 0u in comparisons, !e, ~0u)' },
+    { id: 'C13', desc: 'learner-added default arguments of runtime calls and __shfl*_sync (one-directional)' },
+    { id: 'C14', desc: 'using namespace nvcuda::wmma (WMMA names print qualified)' },
+    { id: 'C15', desc: '*(p + i) is p[i]; &kernel as a runtime-call argument; learner-added static_cast<T> in a T init' },
   ]);
   /* END_CUDA_ENGINE */
 
