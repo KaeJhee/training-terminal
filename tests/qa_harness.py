@@ -17,6 +17,14 @@ question's key (`structure`, whitespace removed), any `structure_alts` entry
 or any qa accept. Inputs: every qa reject, every tests/rust_variants.py case,
 and seeded fuzz built from each question's own key, accepts and rejects.
 
+SQL technique checks (v4.4.0, E3-4): an SQL question may carry
+`required: {pattern, label, why}`; SqlEngine.techniqueMiss rejects an answer
+whose rows match but whose query (comments, strings and quoted identifiers
+blanked) lacks the case-insensitive pattern. The Python port below mirrors
+it, and runs each such question's qa cases against the seeded schema with
+the stdlib sqlite3 module (rows compared like SqlEngine._compare), so a
+reject proves it returns the right rows. Their counts join the TOTAL line.
+
 Usage: python3 tests/qa_harness.py                  # qa cases + leak check
        python3 tests/qa_harness.py --feedback-leak  # leak check only
 """
@@ -1785,6 +1793,287 @@ def report_feedback_leaks(questions):
 
 
 # ============================================================
+# SQL technique checks (v4.4.0, E3-4). Mirror of SqlEngine.techniqueText /
+# techniqueMiss in src/index.template.html: change both together.
+# ============================================================
+
+def sql_technique_text(sql):
+    """Comments out, a string literal as '' and a quoted identifier
+    ("x", `x`, [x]) as _q_, so a keyword in a comment or string never counts."""
+    s = str(sql or '')
+    n = len(s)
+    out = []
+    i = 0
+    while i < n:
+        c = s[i]
+        if c == '-' and s[i + 1:i + 2] == '-':
+            j = s.find('\n', i)
+            i = n if j < 0 else j
+            out.append(' ')
+            continue
+        if c == '/' and s[i + 1:i + 2] == '*':
+            j = s.find('*/', i + 2)
+            i = n if j < 0 else j + 2
+            out.append(' ')
+            continue
+        if c in '\'"`[':
+            close = ']' if c == '[' else c
+            j = i + 1
+            while j < n:
+                if s[j] == close:
+                    if close != ']' and s[j + 1:j + 2] == close:
+                        j += 2
+                        continue
+                    break
+                j += 1
+            i = j + 1 if j < n else n
+            out.append(" '' " if c == "'" else ' _q_ ')
+            continue
+        out.append(c)
+        i += 1
+    return ''.join(out)
+
+
+# Shared with the v4.4.0 hygiene block in tests/engine_regress.mjs, which
+# runs the same vectors through SqlEngine.techniqueText in the page.
+SQL_TEXT_VECTORS = (
+    ("SELECT 1 -- (select 2)\nFROM t", "SELECT 1  \nFROM t"),
+    ("SELECT /* with x */ 'it''s (select' AS \"with y\", `z`, [w] FROM t",
+     "SELECT    ''  AS  _q_ ,  _q_ ,  _q_  FROM t"),
+    ("SELECT 'open", "SELECT  '' "),
+)
+
+
+# re.ASCII: a JS RegExp without the `u` flag reads \w and \b as ASCII.
+# JS \s is NOT ASCII (it also matches U+00A0 and other Unicode spaces), so
+# a stored pattern spells whitespace out as [ \t\n\r\f], which is also
+# exactly what SQLite's tokenizer treats as whitespace (run_sql_cases fails
+# on a `\s` in a pattern).
+SQL_RE_FLAGS = re.I | re.ASCII
+
+
+def sql_statement_count(query):
+    """Statements in `query`: `;`-separated pieces of sql_technique_text
+    that are not blank (a `;` in a comment or string does not count)."""
+    return sum(1 for part in sql_technique_text(query).split(';') if part.strip())
+
+
+def sql_statement_miss(query, q):
+    """A question with `required` is graded on one statement: a statement
+    that returns no rows in front of the answer could otherwise carry the
+    technique (or change the data) without being the answer."""
+    if not isinstance(q.get('required'), dict) or sql_statement_count(query) <= 1:
+        return None
+    return 'submit a single statement (one query) for this question'
+
+
+# Shared with the v4.4.0 hygiene block in tests/engine_regress.mjs
+# (SqlEngine.statementCount in the page).
+SQL_STATEMENT_VECTORS = (
+    ("SELECT 1", 1), ("SELECT 1;", 1), ("SELECT 1; -- x; y", 1),
+    ("SELECT ';' AS \"a;b\" /* ; */", 1), ("SELECT 1; SELECT 2", 2), (";;", 0),
+)
+
+
+def sql_technique_miss(query, q):
+    req = q.get('required')
+    if not isinstance(req, dict) or not isinstance(req.get('pattern'), str):
+        return None
+    try:
+        rx = re.compile(req['pattern'], SQL_RE_FLAGS)
+    except re.error:
+        return None
+    if rx.search(sql_technique_text(query)):
+        return None
+    return 'the rows match, but this question asks for %s. %s' % (req.get('label'), req.get('why'))
+
+
+def sql_extra_miss(q):
+    return 'the rows match this data, but not with one more row: %s' % q['required'].get('extra_why')
+
+
+def _sql_template_literal(template, name):
+    m = re.search(r'const\s+' + name + r'\s*=\s*`(.*?)`;', template, re.S)
+    if not m:
+        raise RuntimeError(name + ' not found in the template')
+    return m.group(1)
+
+
+def _sql_field(entry, key):
+    """JSON value of `key:{...}` in one question entry, or None."""
+    m = re.search(r'\b' + key + r'\s*:\s*\{', entry)
+    if not m:
+        return None
+    end = find_balanced_braces(entry, m.end() - 1)
+    if end < 0:
+        raise RuntimeError('unbalanced ' + key + ' field')
+    return json.loads(entry[m.end() - 1:end])
+
+
+def extract_sql_questions(template):
+    """Every SQL question entry as {id, expected_query, order_sensitive,
+    required, qa}. `required` and `qa` are written as strict JSON."""
+    out = []
+    for m in re.finditer(r"\{\s*id:'(sql_[a-z0-9_]+)'", template):
+        end = find_balanced_braces(template, m.start())
+        entry = template[m.start():end]
+        eq = re.search(r'expected_query:"((?:[^"\\]|\\.)*)"', entry)
+        out.append({
+            'id': m.group(1),
+            'expected_query': json.loads('"' + eq.group(1) + '"') if eq else '',
+            'order_sensitive': bool(re.search(r'\border_sensitive\s*:\s*true', entry)),
+            'required': _sql_field(entry, 'required'),
+            'qa': _sql_field(entry, 'qa'),
+        })
+    return out
+
+
+class SqlRunner:
+    """The seeded schema in sqlite3; grade() mirrors SqlEngine.evaluate for
+    one statement: statementMiss, rows like _compare / _compareSet, then
+    techniqueMiss, then the rows again on seed + required.extra_seed."""
+
+    def __init__(self, template):
+        import sqlite3
+        self._sqlite3 = sqlite3
+        self.schema = _sql_template_literal(template, 'SCHEMA_SQL')
+        self.seed = _sql_template_literal(template, 'SEED_SQL')
+
+    def run(self, sql, extra=None):
+        db = self._sqlite3.connect(':memory:')
+        try:
+            db.executescript(self.schema)
+            db.executescript(self.seed)
+            if extra:
+                db.executescript(extra)
+            cur = db.execute(sql)
+            cols = [d[0] for d in (cur.description or [])]
+            return cols, [list(r) for r in cur.fetchall()]
+        finally:
+            db.close()
+
+    @staticmethod
+    def _key(row):
+        return '\x01'.join('\x00' if v is None else str(v) for v in row)
+
+    def compare(self, user, exp, order_sensitive):
+        (uc, ur), (ec, er) = user, exp
+        if len(uc) != len(ec):
+            return 'column count: got %d, expected %d' % (len(uc), len(ec))
+        if len(ur) != len(er):
+            return 'row count: got %d, expected %d' % (len(ur), len(er))
+        if not order_sensitive:
+            ur, er = sorted(ur, key=self._key), sorted(er, key=self._key)
+        for i, (a, b) in enumerate(zip(ur, er)):
+            for x, y in zip(a, b):
+                num = isinstance(x, (int, float)) and isinstance(y, (int, float))
+                if not ((x is None and y is None) or (abs(x - y) < 1e-9 if num else str(x) == str(y))):
+                    return 'row %d differs' % (i + 1)
+        return None
+
+    def grade(self, query, q):
+        one = sql_statement_miss(query, q)
+        if one:
+            return {'ok': False, 'detail': one, 'rows_match': False}
+        try:
+            user = self.run(query)
+        except self._sqlite3.Error as e:
+            return {'ok': False, 'detail': 'SQL error: %s' % e}
+        bad = self.compare(user, self.run(q['expected_query']), q['order_sensitive'])
+        if bad:
+            return {'ok': False, 'detail': bad, 'rows_match': False}
+        miss = sql_technique_miss(query, q)
+        if miss:
+            return {'ok': False, 'detail': miss, 'rows_match': True}
+        extra = (q.get('required') or {}).get('extra_seed')
+        if isinstance(extra, str):
+            try:
+                more = self.run(query, extra)
+            except self._sqlite3.Error:
+                more = None
+            if more is None or self.compare(more, self.run(q['expected_query'], extra), q['order_sensitive']):
+                return {'ok': False, 'detail': sql_extra_miss(q), 'rows_match': True}
+        return {'ok': True}
+
+
+def run_sql_cases(template):
+    """(per-question rows, counts, failures, problems) for SQL questions."""
+    qs = extract_sql_questions(template)
+    runner = SqlRunner(template)
+    per_q, failures, problems = [], [], []
+    for src, want in SQL_TEXT_VECTORS:
+        got = sql_technique_text(src)
+        if got != want:
+            problems.append('sql_technique_text(%r) = %r, want %r' % (src, got, want))
+    for src, want in SQL_STATEMENT_VECTORS:
+        got = sql_statement_count(src)
+        if got != want:
+            problems.append('sql_statement_count(%r) = %r, want %r' % (src, got, want))
+    counts = [0, 0, 0, 0]   # accept pass, accept fail, reject pass, reject fail
+    for q in qs:
+        req = q['required']
+        if req is not None:
+            if not (isinstance(req.get('pattern'), str) and req.get('label') and req.get('why')):
+                problems.append('%s: required needs pattern, label and why' % q['id'])
+                continue
+            try:
+                re.compile(req['pattern'], SQL_RE_FLAGS)
+            except re.error as e:
+                problems.append('%s: required pattern does not compile: %s' % (q['id'], e))
+                continue
+            if re.search(r'\\[sS]', req['pattern']):
+                problems.append('%s: required pattern uses \\s (JS reads it as Unicode whitespace, '
+                                'Python re.ASCII and SQLite do not): spell it [ \\t\\n\\r\\f]' % q['id'])
+            if 'extra_seed' in req:
+                if not (isinstance(req['extra_seed'], str) and req.get('extra_why')):
+                    problems.append('%s: extra_seed needs a SQL string and extra_why' % q['id'])
+                    continue
+                # The extra rows must change the key's answer, or they test nothing.
+                if not runner.compare(runner.run(q['expected_query']),
+                                      runner.run(q['expected_query'], req['extra_seed']), q['order_sensitive']):
+                    problems.append('%s: extra_seed does not change the key\'s rows' % q['id'])
+        # Every key satisfies its own technique check.
+        if not runner.grade(q['expected_query'], q).get('ok'):
+            problems.append('%s: expected_query fails its own grade' % q['id'])
+        if q['qa'] is not None and req is None:
+            problems.append('%s: SQL qa cases need a required field' % q['id'])
+        if req is None:
+            continue
+        qa = q['qa'] or {}
+        if not qa.get('accept') or not qa.get('reject'):
+            problems.append('%s: required needs qa accept and reject cases' % q['id'])
+        a_p = a_f = r_p = r_f = 0
+        needles = [q['expected_query']] + list(qa.get('accept') or [])
+        for src in qa.get('accept') or []:
+            r = runner.grade(src, q)
+            if r.get('ok'):
+                a_p += 1
+            else:
+                a_f += 1
+                failures.append({'qid': q['id'], 'kind': 'accept', 'input': src,
+                                 'actual': 'ok=False, detail=' + str(r.get('detail'))})
+        technique_rejects = 0
+        for rj in qa.get('reject') or []:
+            r = runner.grade(rj['input'], q)
+            want = rj.get('expect_msg', '')
+            leak = next((n for n in needles if _squash(n) and _squash(n) in _squash(r.get('detail'))), None)
+            if r.get('ok') or (want and want not in (r.get('detail') or '')) or leak:
+                r_f += 1
+                failures.append({'qid': q['id'], 'kind': 'reject', 'input': rj['input'],
+                                 'actual': 'ok=%s, detail=%s%s' % (r.get('ok'), r.get('detail'),
+                                                                   ' (quotes a key or accept)' if leak else ''),
+                                 'expected_msg': want})
+            else:
+                r_p += 1
+                technique_rejects += 1 if r.get('rows_match') else 0
+        if not technique_rejects:
+            problems.append('%s: no reject returns the right rows without the technique' % q['id'])
+        counts = [counts[0] + a_p, counts[1] + a_f, counts[2] + r_p, counts[3] + r_f]
+        per_q.append(('sql', q['id'], a_p, a_f, r_p, r_f))
+    return qs, per_q, counts, failures, problems
+
+
+# ============================================================
 # Harness runner.
 # ============================================================
 
@@ -1892,7 +2181,16 @@ def run_harness(leak_only=False):
 
         per_q.append((tier_name, qid, a_pass, a_fail, r_pass, r_fail))
 
-    print('v4.0 Stage 2 QA harness - Rust pattern-match grader')
+    sql_qs, sql_per_q, sql_counts, sql_failures, sql_problems = run_sql_cases(template)
+    rust_counts = (accept_pass, accept_fail, reject_pass, reject_fail)
+    accept_pass += sql_counts[0]
+    accept_fail += sql_counts[1]
+    reject_pass += sql_counts[2]
+    reject_fail += sql_counts[3]
+    failures += sql_failures
+    per_q += sql_per_q
+
+    print('v4.0 Stage 2 QA harness - Rust pattern-match grader (+ v4.4.0 SQL technique checks)')
     print('source: ' + str(TEMPLATE_PATH))
     print('questions: %d  (%d tiers populated)' % (
         len(questions),
@@ -1907,13 +2205,19 @@ def run_harness(leak_only=False):
     print('TOTAL: accept %d pass / %d fail   reject %d pass / %d fail' % (
         accept_pass, accept_fail, reject_pass, reject_fail,
     ))
+    print('  rust: accept %d / %d   reject %d / %d' % rust_counts)
+    print('  sql:  accept %d / %d   reject %d / %d   (%d SQL questions; required on %s)' % (
+        tuple(sql_counts) + (len(sql_qs), ', '.join(q['id'] for q in sql_qs if q['required'] is not None) or 'none')))
+    print('sql data: %d problems' % len(sql_problems))
+    for d in sql_problems:
+        print('  ' + d)
 
     data_problems = check_type_data(questions)
     print('type data: %d binding/closure type problems' % len(data_problems))
     for d in data_problems:
         print('  ' + d)
     leaks = report_feedback_leaks(questions)
-    if data_problems or leaks:
+    if data_problems or leaks or sql_problems:
         return 1
 
     if failures:

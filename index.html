@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-m3UfSopmFJckUIoV5ozsgOwPB9wsgcNokGZq9qF5MEc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9SyITEo31HTslIP6LcHkQponJTYMnu3LYpA0/ILPJU4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2878,7 +2878,26 @@
             "`SELECT make, COUNT(*) FROM vehicles GROUP BY make HAVING COUNT(*) = (SELECT MAX(c) FROM (SELECT COUNT(*) AS c FROM vehicles GROUP BY make));` returns the most common make." ],
           prompt:"Find every mechanic whose total revenue equals the highest mechanic revenue. Return mechanic_id and revenue. Compare against a subquery: ORDER BY ... LIMIT 1 gives the same answer today but would silently drop a mechanic tied for first.",
           hint:"HAVING SUM(total_cost) = (a subquery that finds the largest per-mechanic sum).",
-          expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) = (SELECT MAX(s) FROM (SELECT SUM(total_cost) AS s FROM work_orders GROUP BY mechanic_id))" },
+          expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) = (SELECT MAX(s) FROM (SELECT SUM(total_cost) AS s FROM work_orders GROUP BY mechanic_id))",
+          required:{"pattern": "\\([ \\t\\n\\r\\f]*SELECT\\b", "label": "a subquery", "why": "Find the top total with a nested SELECT and compare each mechanic's total with it; sorting and keeping one row would drop a mechanic tied for first.",
+                    "extra_seed": "INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (3, 3, 'Completed', 1700.00)",
+                    "extra_why": "two mechanics then tie for the highest total, and your query does not return both. Compare each mechanic's total with the top total instead of sorting and keeping one row."},
+          qa:{"accept":[
+            "SELECT mechanic_id, revenue FROM (SELECT mechanic_id, SUM(total_cost) AS revenue, RANK() OVER (ORDER BY SUM(total_cost) DESC) AS r FROM work_orders GROUP BY mechanic_id) WHERE r = 1",
+            "WITH t AS (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) SELECT mechanic_id, revenue FROM t WHERE revenue = (SELECT MAX(revenue) FROM t)",
+            "select mechanic_id, sum(total_cost) as revenue from work_orders group by mechanic_id having sum(total_cost) >= ( select max(t) from (select sum(total_cost) as t from work_orders group by mechanic_id) ) -- ties stay",
+            "SELECT w.mechanic_id, SUM(w.total_cost) AS revenue FROM work_orders w GROUP BY w.mechanic_id HAVING NOT EXISTS (SELECT 1 FROM work_orders x GROUP BY x.mechanic_id HAVING SUM(x.total_cost) > SUM(w.total_cost)); -- one statement, then a comment"],
+           "reject":[
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "asks for a subquery", "why": "right rows today, no subquery"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1 -- (SELECT MAX(...)) would keep ties", "expect_msg": "asks for a subquery", "why": "the subquery is only in a comment"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders WHERE status <> '(select' GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "asks for a subquery", "why": "the subquery is only in a string literal"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id", "expect_msg": "row count", "why": "wrong rows get row feedback before the technique check"},
+            {"input": "WITH t AS (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) SELECT * FROM t ORDER BY revenue DESC LIMIT 1", "expect_msg": "one more row", "why": "LIMIT 1 inside a CTE: a subquery, but a tie is dropped"},
+            {"input": "SELECT * FROM (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) ORDER BY revenue DESC LIMIT 1", "expect_msg": "one more row", "why": "LIMIT 1 over a derived table"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT (SELECT 1)", "expect_msg": "one more row", "why": "the only subquery is the LIMIT count"},
+            {"input": "SELECT mechanic_id, MAX(revenue) AS revenue FROM (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id)", "expect_msg": "one more row", "why": "MAX with a bare column returns one row"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING mechanic_id IN (SELECT 1)", "expect_msg": "one more row", "why": "the top mechanic hard-coded"},
+            {"input": "CREATE TEMP TABLE t AS SELECT (SELECT 1) AS x; SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "single statement", "why": "the subquery is in a statement in front of the answer"}]} },
         { id:'sql_exp_04',
           tags:["window-functions"],
           hints:[
@@ -2952,7 +2971,22 @@
             "`WITH load AS (SELECT mechanic_id, COUNT(*) AS n FROM work_orders GROUP BY mechanic_id) SELECT mechanics.name, load.n FROM mechanics JOIN load ON load.mechanic_id = mechanics.id WHERE load.n > 2;`" ],
           prompt:"Using a CTE, find vehicles that came into the shop more than once. First count work_orders per vehicle_id in the CTE, then join it to vehicles. Columns: make, model, job_count.",
           hint:"Put the per-vehicle COUNT(*) inside WITH name AS (...), then JOIN vehicles to that name and keep counts above 1.",
-          expected_query:"WITH jobs AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT vehicles.make, vehicles.model, jobs.job_count FROM vehicles JOIN jobs ON vehicles.id = jobs.vehicle_id WHERE jobs.job_count > 1" },
+          expected_query:"WITH jobs AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT vehicles.make, vehicles.model, jobs.job_count FROM vehicles JOIN jobs ON vehicles.id = jobs.vehicle_id WHERE jobs.job_count > 1",
+          required:{"pattern": "\\bWITH[ \\t\\n\\r\\f]+(?:RECURSIVE[ \\t\\n\\r\\f]+)?[^ \\t\\n\\r\\f(),;]+[ \\t\\n\\r\\f]*(?:\\([^()]*\\)[ \\t\\n\\r\\f]*)?AS[ \\t\\n\\r\\f]*(?:(?:NOT[ \\t\\n\\r\\f]+)?MATERIALIZED[ \\t\\n\\r\\f]*)?\\(", "label": "a CTE", "why": "Count the work orders per vehicle in a named WITH step first, then join vehicles to that name."},
+          qa:{"accept":[
+            "with \"jobs\"(vid, n) as (select vehicle_id, count(*) from work_orders group by vehicle_id) select v.make, v.model, j.n as job_count from vehicles v join \"jobs\" j on j.vid = v.id where j.n > 1",
+            "-- count the visits first\nWITH visits AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT v.make, v.model, visits.job_count FROM visits JOIN vehicles v ON v.id = visits.vehicle_id WHERE visits.job_count >= 2",
+            "WITH \u00e9t\u00e9 AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT v.make, v.model, \u00e9t\u00e9.job_count FROM vehicles v JOIN \u00e9t\u00e9 ON v.id = \u00e9t\u00e9.vehicle_id WHERE \u00e9t\u00e9.job_count > 1",
+            "WITH RECURSIVE jobs(vehicle_id, job_count) AS MATERIALIZED (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT v.make, v.model, jobs.job_count FROM vehicles v JOIN jobs ON v.id = jobs.vehicle_id WHERE jobs.job_count > 1"],
+           "reject":[
+            {"input": "SELECT vehicles.make, vehicles.model, j.job_count FROM vehicles JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) AS j ON vehicles.id = j.vehicle_id WHERE j.job_count > 1", "expect_msg": "asks for a CTE", "why": "right rows from a derived table, no CTE"},
+            {"input": "SELECT vehicles.make, vehicles.model, COUNT(*) AS job_count FROM vehicles JOIN work_orders ON work_orders.vehicle_id = vehicles.id GROUP BY vehicles.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "right rows from GROUP BY / HAVING, no CTE"},
+            {"input": "/* WITH jobs AS (...) */ SELECT vehicles.make, vehicles.model, j.job_count FROM vehicles JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) AS j ON vehicles.id = j.vehicle_id WHERE j.job_count > 1", "expect_msg": "asks for a CTE", "why": "the CTE is only in a comment"},
+            {"input": "SELECT vehicles.make, vehicles.model, COUNT(*) AS \"with jobs\" FROM vehicles JOIN work_orders ON work_orders.vehicle_id = vehicles.id GROUP BY vehicles.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "WITH only inside a quoted identifier"},
+            {"input": "SELECT v.make, v.model, COUNT(*) AS with FROM vehicles v JOIN work_orders w ON w.vehicle_id = v.id GROUP BY v.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "with as an unquoted column alias"},
+            {"input": "SELECT v.make, v.model, with.job_count FROM vehicles v JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) with ON with.vehicle_id = v.id WHERE with.job_count > 1", "expect_msg": "asks for a CTE", "why": "with as an unquoted table alias"},
+            {"input": "SELECT v.make, v.model, COUNT(*) AS with\u00a0x FROM vehicles v JOIN work_orders w ON w.vehicle_id = v.id GROUP BY v.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "an alias with a no-break space is one identifier to SQLite, not WITH and a name"},
+            {"input": "WITH x AS (SELECT 1) SELECT 1 WHERE 0; SELECT v.make, v.model, j.job_count FROM vehicles v JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) j ON j.vehicle_id = v.id WHERE j.job_count > 1", "expect_msg": "single statement", "why": "the CTE is in a statement in front of the answer"}]} },
         { id:'sql_mas_02',
           tags:["ctes", "aggregation"],
           hints:[
@@ -9504,7 +9538,8 @@
                     the mirror keeps only the ledger items stored now. A
                     reset or import in any v4.3.x tab clears the ledger
                     (v4.3.1 also clears or replaces the mirror first), so
-                    it is never undone. The ledger is judged as stored,
+                    it is not undone (v4.4.0: nor by this tab's memory copy
+                    of a ledger write that failed, see _ledgerText). The ledger is judged as stored,
                     before any mirrored item is put back into it.
        ledger       mirrored items missing from a ledger of the same
                     lineage are put back; a cleared ledger clears them.
@@ -9513,7 +9548,8 @@
      keep only their own known qids; a later release's track (a key this
      build does not know) is carried unchanged in shape, so this build
      never erases another release's mirror. Reads go to localStorage
-     first (PromoStore's memory copy only when the read throws).
+     first (PromoStore's memory copy only when the read throws); since
+     v4.4.0 so does the ledger read behind the lineage proof (_ledgerText).
      Size-capped. Never throws.
      ============================================================ */
   const MIRROR_TRACKS = ['cpp', 'cuda'];
@@ -9533,6 +9569,22 @@
     _get() {
       try { return localStorage.getItem(this.KEY); }
       catch (_) { return PromoStore.get(this.KEY); }
+    },
+    /** v4.4.0 (NEW-2): the stored ghost.learn.v1 text for merge's lineage
+     *  proof and mergeLearn, read like _get(): localStorage first, the
+     *  memory copy only when the read throws. PromoStore.get prefers this
+     *  tab's memory copy once a ledger write here has failed, so a reset or
+     *  import in another tab (ledger removed) would still look like the old
+     *  lineage and its c:1 items would put the cleared work back. When the
+     *  read works, that stale copy is dropped too: this tab's later LearnLog
+     *  reads start from the ledger the proof saw, and its next write cannot
+     *  put the cleared ledger back. */
+    _ledgerText() {
+      const k = LearnLog.KEY;
+      let s;
+      try { s = localStorage.getItem(k); } catch (_) { return PromoStore.get(k); }
+      if (PromoStore.failed[k]) { PromoStore.failed[k] = false; delete PromoStore.mem[k]; }
+      return s;
     },
     read() {
       const out = { v: 1, ln: 0, tracks: {} };
@@ -9668,8 +9720,11 @@
       // The ledger as stored, read before any mirrored item is put back into
       // it: only its own c:1 items count as proof below (the mirror never
       // certifies itself). Same lineage: it exists and n >= the mirror's ln.
-      const present = PromoStore.get(LearnLog.KEY) !== null;
-      const o = LearnLog.read();
+      // Read from localStorage first (_ledgerText), never from a memory copy
+      // older than what another tab stored.
+      const ledger = this._ledgerText();
+      const present = ledger !== null;
+      const o = LearnLog.read(ledger);
       const lineage = present && o.n >= m.ln;
       let stateChanged = false, shrunk = false;
       MIRROR_TRACKS.forEach((t) => {
@@ -9699,6 +9754,24 @@
       // mirror's items describe the old history, so none is put back (now
       // or later, once a new ledger's n has grown past ln); the mirror keeps
       // only what the ledger holds now.
+      // v4.4.0 (NEW-1), why a shrink also drops the items of qids that are
+      // still completed. Storage cannot tell these two apart:
+      //   double-stale  a stale v4.2 ledger write (cpp / cuda items dropped,
+      //                 n bumped) and a stale v4.3.0 state save (newest qid
+      //                 missing) both land before this merge: the missing
+      //                 qid has lost its c:1, so the key reads as a shrink;
+      //   v4.3.0 import the state replaced and the ledger cleared (mirror
+      //                 untouched), then more work in that tab until the new
+      //                 ledger's n reaches ln, so the lineage looks intact.
+      // In the import case a qid the import kept still has its pre-import
+      // item here; filling it back would bring back learning history the
+      // import rule clears. Nothing stored separates the cases (v4.2 and
+      // v4.3.0 writers drop unknown ledger fields, and n only counts), so
+      // the shrink rule stays: double-stale loses ledger items (never a kept
+      // completion), and an import never gets old history back
+      // (engine_regress: E1-9 (d) and the v4.4.0 hygiene block). Still open
+      // (rare): the same import keeping every mirrored qid is no shrink, and
+      // its old items come back once n reaches ln.
       let learnChanged = false;
       if (!lineage || shrunk) MIRROR_TRACKS.forEach((t) => { if (m.tracks[t]) m.tracks[t].learn = {}; });
       if (lineage) {
@@ -9746,8 +9819,9 @@
     /** Storage event on ghost.learn.v1 alone (a stale tab's hint or seen
      *  write): put dropped items back. Returns true when it wrote. */
     mergeLearn() {
-      const present = PromoStore.get(LearnLog.KEY) !== null;
-      const o = LearnLog.read();
+      const ledger = this._ledgerText();
+      const present = ledger !== null;
+      const o = LearnLog.read(ledger);
       const changed = this.fillLearn(o, present);
       if (changed) { PromoStore.set(LearnLog.KEY, JSON.stringify(o)); this.projectLearn(o); }
       return changed;
@@ -10004,10 +10078,12 @@
     KEY: 'ghost.learn.v1',
     _int(v, max) { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; },
     _plain(o) { return !!o && typeof o === 'object' && !Array.isArray(o); },
-    read() {
+    /** `text`: the stored text to read (ProgressMirror's lineage proof
+     *  passes what localStorage holds); omitted, PromoStore's. */
+    read(text) {
       const out = { v: 1, n: 0, items: {} };
       let raw = null;
-      try { raw = JSON.parse(PromoStore.get(this.KEY) || 'null'); } catch (_) { raw = null; }
+      try { raw = JSON.parse((text === undefined ? PromoStore.get(this.KEY) : text) || 'null'); } catch (_) { raw = null; }
       if (!this._plain(raw) || raw.v !== 1) return out;
       out.n = this._int(raw.n, 1e9);
       const src = this._plain(raw.items) ? raw.items : {};
@@ -10043,7 +10119,11 @@
         try { ProgressMirror.fillLearn(o, PromoStore.get(this.KEY) !== null); } catch (_) {}
         const res = fn(o);
         PromoStore.set(this.KEY, JSON.stringify(o));
-        try { ProgressMirror.projectLearn(o); } catch (_) {}
+        // v4.4.0: a write that failed is not mirrored. Its n exists only in
+        // this tab's memory, and a mirror ln above the stored n reads as a
+        // cleared ledger to the next merge (which then drops every mirrored
+        // item).
+        try { if (!PromoStore.failed[this.KEY]) ProgressMirror.projectLearn(o); } catch (_) {}
         return res;
       } catch (_) { return null; }
     },
@@ -11415,7 +11495,32 @@
       if (r.kind !== 'result') return { ok:false, detail:`SQL engine error: ${r.detail || 'unknown'}` };
       if (r.userError !== undefined) return { ok:false, detail:`SQL error: ${r.userError}` };
       if (r.expectedError !== undefined) return { ok:false, detail:`internal expected-query error: ${r.expectedError}` };
-      const graded = this._compare(r.user, r.expected, !!question.order_sensitive);
+      // E3-4 (v4.4.0): a question with `required` is graded on one statement
+      // (a no-row statement in front could carry the technique), then needs
+      // the technique it teaches, checked once the rows match so a wrong
+      // answer still gets row feedback first, and then the same rows with
+      // required.extra_seed added (a tie the seed data does not have).
+      const one = SqlEngine.statementMiss(userQuery, question);
+      let graded = one ? { ok:false, detail: one } : this._compare(r.user, r.expected, !!question.order_sensitive);
+      if (graded.ok) {
+        const miss = SqlEngine.techniqueMiss(userQuery, question);
+        if (miss) graded = { ok:false, detail: miss };
+      }
+      const extra = graded.ok && question.required && question.required.extra_seed;
+      if (typeof extra === 'string') {
+        // The worker rebuilds schema + seed per run; the extra rows go in
+        // front of both queries (an INSERT returns no result set).
+        const x = await this._rpc({
+          kind: 'evaluate', query: extra + ';\n' + userQuery, expected: extra + ';\n' + question.expected_query,
+        }, SQL_EVAL_TIMEOUT_MS);
+        if (x.kind === 'aborted') return { ok:false, aborted:true, detail:'Aborted.' };
+        if (x.kind === 'timeout') graded = { ok:false, detail: x.detail };
+        else if (x.kind !== 'result') graded = { ok:false, detail:`SQL engine error: ${x.detail || 'unknown'}` };
+        else if (x.expectedError !== undefined) graded = { ok:false, detail:`internal expected-query error: ${x.expectedError}` };
+        else if (x.userError !== undefined || !this._compare(x.user, x.expected, !!question.order_sensitive).ok) {
+          graded = { ok:false, detail: SqlEngine.extraMiss(question) };
+        }
+      }
       // The learner's own rows, for the result panel. Non-enumerable, so the
       // grade object reads and compares exactly as before.
       try {
@@ -11424,6 +11529,63 @@
         });
       } catch (_) {}
       return graded;
+    }
+    /** E3-4 (v4.4.0): the query text a `required` pattern is matched
+     *  against. Comments go, a string literal becomes '' and a quoted
+     *  identifier ("x", `x`, [x]) becomes _q_, so a keyword inside a comment
+     *  or a string never counts. Mirrored by sql_technique_text in
+     *  tests/qa_harness.py: change both together. */
+    static techniqueText(sql) {
+      const s = String(sql == null ? '' : sql), n = s.length;
+      let out = '', i = 0;
+      while (i < n) {
+        const c = s[i];
+        if (c === '-' && s[i + 1] === '-') { const j = s.indexOf('\n', i); i = j < 0 ? n : j; out += ' '; continue; }
+        if (c === '/' && s[i + 1] === '*') { const j = s.indexOf('*/', i + 2); i = j < 0 ? n : j + 2; out += ' '; continue; }
+        if (c === "'" || c === '"' || c === '`' || c === '[') {
+          const close = c === '[' ? ']' : c;
+          let j = i + 1;
+          while (j < n) {
+            if (s[j] === close) { if (close !== ']' && s[j + 1] === close) { j += 2; continue; } break; }
+            j++;
+          }
+          i = j < n ? j + 1 : n;
+          out += c === "'" ? " '' " : ' _q_ ';
+          continue;
+        }
+        out += c; i++;
+      }
+      return out;
+    }
+    /** E3-4 (v4.4.0): statements in the query, counted on techniqueText
+     *  (a `;` in a comment or string does not count; a trailing one does
+     *  not start a statement). Mirrored by sql_statement_count. */
+    static statementCount(query) {
+      return SqlEngine.techniqueText(query).split(';').filter((p) => p.trim()).length;
+    }
+    /** E3-4 (v4.4.0): a question with `required` takes one statement. */
+    static statementMiss(query, question) {
+      if (!question || !question.required || SqlEngine.statementCount(query) <= 1) return null;
+      return 'submit a single statement (one query) for this question';
+    }
+    /** E3-4 (v4.4.0): the feedback when the rows stop matching once
+     *  required.extra_seed is added. */
+    static extraMiss(question) {
+      return `the rows match this data, but not with one more row: ${question.required.extra_why}`;
+    }
+    /** E3-4 (v4.4.0): null when `question.required` is absent or its
+     *  pattern (case-insensitive) occurs in the query; else the feedback,
+     *  which names the technique (`label`, `why`) and never the key.
+     *  required: { pattern, label, why, extra_seed?, extra_why? }. A
+     *  pattern spells whitespace [ \t\n\r\f], never \s (JS \s also
+     *  matches U+00A0, which SQLite reads as part of a name). */
+    static techniqueMiss(query, question) {
+      const req = question && question.required;
+      if (!req || typeof req.pattern !== 'string') return null;
+      let re;
+      try { re = new RegExp(req.pattern, 'i'); } catch (_) { return null; }
+      if (re.test(SqlEngine.techniqueText(query))) return null;
+      return `the rows match, but this question asks for ${req.label}. ${req.why}`;
     }
     _compare(user, expected, orderSensitive) {
       const uEmpty = !user.length, eEmpty = !expected.length;
@@ -25724,6 +25886,11 @@ function stringifyArg(v) {
       try {
         if (e.storageArea && e.storageArea !== window.localStorage) return;
         const k = e.key;
+        // v4.4.0: re-read the ledger now, not only at the settle: a failed
+        // ledger write here leaves a memory copy that LearnLog prefers, and a
+        // ledger write in this tab before the settle would put a ledger that
+        // another tab's reset or import cleared back into storage.
+        if (k === null || k === state.storageKey || k === LearnLog.KEY) { try { ProgressMirror._ledgerText(); } catch (_) {} }
         if (k === null || k === state.storageKey) {
           syncState = true;
           const raw = state.reloadFromStorage();
