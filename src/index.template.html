@@ -565,8 +565,10 @@
   .start-btn[aria-disabled="true"] { color: hsl(var(--h-dim)); border-color: hsl(var(--h-border-strong)); border-style: dashed; }
   .start-btn[aria-disabled="true"]:hover { background: transparent; color: hsl(var(--h-muted)); box-shadow: none; }
   .start-btn .sl-short { display: none; }
-  /* Six long labels need about 720px: the bottom bar goes short below that. */
-  @media (max-width: 760px) { #start-bar .start-btn .sl-long { display: none; } #start-bar .start-btn .sl-short { display: inline; } }
+  /* Six long labels need about 720px with DM Mono on Windows and more on the
+     Linux CI runner (two rows at 768px), so the bottom bar goes short with
+     the rest of the mobile layout, at 900px and below. */
+  @media (max-width: 900px) { #start-bar .start-btn .sl-long { display: none; } #start-bar .start-btn .sl-short { display: inline; } }
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
