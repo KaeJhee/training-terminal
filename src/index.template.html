@@ -10388,6 +10388,385 @@
     clear() { PromoStore.del(this.KEY); },
   };
 
+  /* ============================================================
+     LEARNER STATS (E2, v4.4.0): `stats`, `stats export [csv]`.
+     Most figures are computed from the stores above (LearnLog, PromoLog
+     via the ledger it mirrors, SprintLog, DailyLog, Achievements) and
+     the progress state. Time on task and the accuracy trend need one
+     new key, ghost.stats.v1, read and written through PromoStore:
+       { v:1, days: { 'YYYY-MM-DD': { track: { a, ok, ms } } },
+         since?, pre? }
+         a / ok   graded submits / correct ones that local day (<= 999)
+         ms       active time in the track that day (<= 24 h)
+         since    ms of the last import: sprint runs, daily drills and
+                  achievements from before it are not stats figures
+                  (those stores are kept on import as device records)
+         pre      tracks whose daily drill was already done on the
+                  import day when it happened (same reason)
+     Active time: every key, pointer, input or wheel event credits the
+     gap since the previous one to the track being worked at that moment,
+     capped at STATS_GAP_CAP_MS. Nothing is credited while the page is
+     hidden: hiding drops the mark, showing sets a new one.
+     Why 2 minutes: while a question is open the learner types, clicks or
+     scrolls every few seconds; reading a prompt or a hint rarely runs
+     two minutes without a scroll, and a longer silence with the tab
+     still visible usually means they stepped away. Each such gap adds
+     at most 2 minutes, so an abandoned visible tab over-counts by at
+     most that, once.
+     Size: newest STATS_KEEP_DAYS days, and the stored text is at most
+     STATS_MAX_CHARS (ASCII, so bytes): the writer drops the oldest days
+     until it fits. 90 days x 6 tracks at the clamps is ~23.5 KB, so a
+     saturated record keeps ~57 days; a normal one (1-3 tracks a day)
+     keeps all 90. A read rejects a longer value, junk, a wrong `v`;
+     bad days or entries are dropped one by one; extra fields from a
+     later release are ignored, and a later release's track (an id this
+     build does not know) is carried unchanged in shape.
+       reset   clears it            import  clears it, keeps `since`
+     Pending time is held in memory and written on a grade, every
+     STATS_FLUSH_MS of credit, when the page hides and on `stats`.
+     ============================================================ */
+  const STATS_KEEP_DAYS = 90;
+  const STATS_MAX_CHARS = 15000;
+  const STATS_GAP_CAP_MS = 120000;
+  const STATS_FLUSH_MS = 15000;
+  const Stats = {
+    KEY: 'ghost.stats.v1',
+    TRACK_RE: /^[a-z][a-z0-9_]{0,23}$/,
+    MAX_TRACKS: 16,
+    DAY_MS: 86400000,
+    _pend: {}, _pendMs: 0, _mark: null,
+    _plain(o) { return !!o && typeof o === 'object' && !Array.isArray(o); },
+    _int(v, max) { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; },
+    _entry(e) {
+      if (!this._plain(e)) return null;
+      const a = this._int(e.a, 999), ok = Math.min(a, this._int(e.ok, 999)), ms = this._int(e.ms, this.DAY_MS);
+      return (a || ms) ? { a, ok, ms } : null;
+    },
+    _now() { const t = Number(Date.now()); return Number.isFinite(t) ? t : 0; },
+    /** Validated record. Never throws. */
+    read() {
+      const out = { v: 1, since: 0, pre: [], days: {} };
+      let raw = null;
+      try {
+        const s = PromoStore.get(this.KEY);
+        if (typeof s !== 'string' || s.length > STATS_MAX_CHARS) return out;
+        raw = JSON.parse(s);
+      } catch (_) { return out; }
+      if (!this._plain(raw) || raw.v !== 1) return out;
+      const since = Number(raw.since);
+      if (Number.isFinite(since) && since > 0 && since <= 1e13) out.since = Math.floor(since);
+      if (Array.isArray(raw.pre)) out.pre = Array.from(new Set(raw.pre.filter((t) => typeof t === 'string' && this.TRACK_RE.test(t)))).slice(0, this.MAX_TRACKS);
+      const src = this._plain(raw.days) ? raw.days : {};
+      Object.keys(src).filter((d) => Number.isFinite(dayNum(d)) && this._plain(src[d]))
+        .sort((x, y) => dayNum(x) - dayNum(y)).slice(-STATS_KEEP_DAYS)
+        .forEach((d) => {
+          const o = {};
+          // Known tracks first, so junk keys can never push one out.
+          const keys = Object.keys(src[d]).filter((t) => this.TRACK_RE.test(t));
+          keys.sort((x, y) => (TRACKS.includes(y) ? 1 : 0) - (TRACKS.includes(x) ? 1 : 0));
+          keys.slice(0, this.MAX_TRACKS).forEach((t) => { const e = this._entry(src[d][t]); if (e) o[t] = e; });
+          if (Object.keys(o).length) out.days[d] = o;
+        });
+      return out;
+    },
+    /** The text that would be stored: newest days that fit the cap. */
+    _serialize(o) {
+      const keys = Object.keys(o.days).sort((x, y) => dayNum(x) - dayNum(y)).slice(-STATS_KEEP_DAYS);
+      const rec = { v: 1, days: {} };
+      keys.forEach((d) => { rec.days[d] = o.days[d]; });
+      if (o.since) rec.since = o.since;
+      if (o.pre && o.pre.length) rec.pre = o.pre;
+      let s = JSON.stringify(rec);
+      while (s.length > STATS_MAX_CHARS && keys.length) {
+        delete rec.days[keys.shift()];
+        s = JSON.stringify(rec);
+      }
+      return s;
+    },
+    _write(o) { try { PromoStore.set(this.KEY, this._serialize(o)); } catch (_) {} },
+    _add(o, day, track, da, dok, dms) {
+      if (!Number.isFinite(dayNum(day)) || !this.TRACK_RE.test(String(track))) return;
+      const d = o.days[day] || (o.days[day] = {});
+      const e = d[track] || { a: 0, ok: 0, ms: 0 };
+      e.a = Math.min(999, e.a + da);
+      e.ok = Math.min(e.a, e.ok + dok);
+      e.ms = Math.min(this.DAY_MS, e.ms + dms);
+      if (e.a || e.ms) d[track] = e;
+      if (!Object.keys(d).length) delete o.days[day];
+    },
+    _mergePending(o) {
+      Object.keys(this._pend).forEach((day) => Object.keys(this._pend[day]).forEach((t) => this._add(o, day, t, 0, 0, this._pend[day][t])));
+      this._pend = {}; this._pendMs = 0;
+    },
+    /** Write pending active time. */
+    flush() {
+      try {
+        if (!this._pendMs) return;
+        const o = this.read();
+        this._mergePending(o);
+        this._write(o);
+      } catch (_) { this._pend = {}; this._pendMs = 0; }
+    },
+    /** One graded submit (any path: normal, review, sprint, daily). */
+    grade(track, ok) {
+      try {
+        if (!TRACKS.includes(track)) return;
+        const o = this.read();
+        this._mergePending(o);
+        this._add(o, localDay(this._now()), track, 1, ok ? 1 : 0, 0);
+        this._write(o);
+      } catch (_) {}
+    },
+    /** An input event at `ts` while `track` is being worked (null: not in
+     *  a graded track). `hidden`: the page is hidden. */
+    activity(track, ts, hidden) {
+      try {
+        const t = Number(ts);
+        if (hidden || !Number.isFinite(t)) { this._mark = null; return; }
+        const gap = this._mark === null ? 0 : t - this._mark;
+        this._mark = t;
+        if (!track || !TRACKS.includes(track) || !(gap > 0)) return;
+        const add = Math.min(gap, STATS_GAP_CAP_MS);
+        const day = localDay(t);
+        const p = this._pend[day] || (this._pend[day] = {});
+        p[track] = (p[track] || 0) + add;
+        this._pendMs += add;
+        if (this._pendMs >= STATS_FLUSH_MS) this.flush();
+      } catch (_) {}
+    },
+    /** The page was hidden (no time until it shows again) or shown. */
+    visibility(hidden, ts) {
+      if (hidden) { this._mark = null; this.flush(); }
+      else { const t = Number(ts); this._mark = Number.isFinite(t) ? t : null; }
+    },
+    /** reset: no args, the key goes. import: `at` = the import time; the
+     *  key then holds only `since` (and `pre`). Pending time goes too. */
+    clear(at) {
+      this._pend = {}; this._pendMs = 0; this._mark = null;
+      const t = Number(at);
+      if (!(Number.isFinite(t) && t > 0)) { PromoStore.del(this.KEY); return; }
+      let pre = [];
+      try { const dd = DailyLog.read().done[localDay(t)]; pre = dd ? Object.keys(dd) : []; } catch (_) {}
+      this._write({ v: 1, since: Math.floor(t), pre, days: {} });
+    },
+    /** Totals over the `n` days ending `today` (inclusive), per track. */
+    window(n, today, src) {
+      const o = src || this.read();
+      const end = dayNum(today || localDay(this._now()));
+      const out = { all: { a: 0, ok: 0, ms: 0 } };
+      Object.keys(o.days).forEach((d) => {
+        const k = dayNum(d);
+        if (!(k <= end && k > end - n)) return;
+        Object.keys(o.days[d]).forEach((t) => {
+          const e = o.days[d][t];
+          const r = out[t] || (out[t] = { a: 0, ok: 0, ms: 0 });
+          r.a += e.a; r.ok += e.ok; r.ms += e.ms;
+          out.all.a += e.a; out.all.ok += e.ok; out.all.ms += e.ms;
+        });
+      });
+      return out;
+    },
+    /** DailyLog with drills from before the last import left out. */
+    _daily(src) {
+      const d = DailyLog.read();
+      if (!src.since) return d;
+      const s0 = dayNum(localDay(src.since));
+      const out = { v: 1, picks: {}, done: {} };
+      Object.keys(d.done).forEach((day) => {
+        const k = dayNum(day);
+        if (k < s0) return;
+        const o = {};
+        Object.keys(d.done[day]).forEach((t) => { if (k > s0 || !src.pre.includes(t)) o[t] = 1; });
+        if (Object.keys(o).length) out.done[day] = o;
+      });
+      return out;
+    },
+    /** Everything `stats` and the exports show. Pure reads. */
+    summary(state) {
+      const now = this._now();
+      const today = localDay(now);
+      const src = this.read();
+      const learn = LearnLog.read();
+      const daily = this._daily(src);
+      let runs = {};
+      try { runs = SprintLog.read(); } catch (_) { runs = {}; }
+      const w7 = this.window(7, today, src), w30 = this.window(30, today, src), w90 = this.window(STATS_KEEP_DAYS, today, src);
+      let got = 0, of = 0;
+      try {
+        Achievements.list().forEach((a) => {
+          of++;
+          const d = Achievements.def(a.id);
+          let proved = false;
+          try { proved = !!(d && d.derive && d.derive(state)); } catch (_) {}
+          // Earned since the last import, or proved by the progress now held.
+          if (a.at && (a.at >= src.since || proved)) got++;
+        });
+      } catch (_) {}
+      const fig = (w, t) => { const r = w[t] || { a: 0, ok: 0, ms: 0 }; return { a: r.a, ok: r.ok, ms: r.ms }; };
+      let dueAll = 0;
+      const tracks = TRACKS_DISPLAY.map((track) => {
+        const items = promoTrackItems(state, track);
+        const row = { track, label: trackLabel(track), cleared: items.done, total: items.total };
+        if (!trackUnlocked(state, track)) return Object.assign(row, { locked: true, lockText: trackLockText(state, track) });
+        row.locked = false;
+        row.tier = state.getCurrentTier(track);
+        row.unrecorded = 0;
+        let last = NaN;
+        const seen = (k) => { if (Number.isFinite(k) && (!Number.isFinite(last) || k > last)) last = k; };
+        const missed = [];
+        let ra = 0, rw = 0, rv = 0;
+        row.tiers = TIER_ORDER.map((tier) => {
+          const pool = (QUESTIONS[track] && QUESTIONS[track][tier]) || [];
+          let rec = 0, first = 0, hint = 0, tries = 0, touched = 0;
+          pool.forEach((q) => {
+            const it = learn.items[q.id];
+            const done = state.isComplete(track, q.id);
+            if (it) {
+              if (it.a || it.ra || it.h) touched++;
+              if (it.s) seen(dayNum(localDay(it.s)));
+              const miss = it.w + it.rw;
+              if (miss > 0) missed.push({ qid: q.id, n: miss });
+              ra += it.ra; rw += it.rw; rv += it.rv;
+            }
+            if (!done) return;
+            if (!it || it.c !== 1) { row.unrecorded++; return; }
+            rec++; tries += it.a;
+            if (it.f === 1) first++;
+            if (it.h >= 1) hint++;
+          });
+          return { tier, done: state.countCompleteInTier(track, tier), n: pool.length, rec, first, hint, tries, touched };
+        });
+        missed.sort((x, y) => (y.n - x.n) || (x.qid < y.qid ? -1 : 1));
+        row.missed = missed.slice(0, 3);
+        let due = [], waiting = 0;
+        try { due = LearnLog.due(state, track, learn); } catch (_) {}
+        Object.keys(learn.items).forEach((qid) => {
+          const it = learn.items[qid], x = qIndex(qid);
+          if (x && x.track === track && it.r && !due.includes(qid) && state.isComplete(track, qid)) waiting++;
+        });
+        dueAll += due.length;
+        row.review = { due: due.length, waiting, submits: ra, correct: Math.max(0, ra - rw), passed: rv };
+        const best = (runs[track] || []).find((r) => r.at >= src.since) || null;
+        row.sprint = best ? { ok: best.ok, of: SPRINT_SIZE, ms: best.ms, day: localDay(best.at) } : null;
+        (runs[track] || []).forEach((r) => { if (r.at >= src.since) seen(dayNum(localDay(r.at))); });
+        let lastDaily = NaN;
+        Object.keys(daily.done).forEach((d) => { if (daily.done[d][track]) { const k = dayNum(d); seen(k); if (!Number.isFinite(lastDaily) || k > lastDaily) lastDaily = k; } });
+        row.daily = Number.isFinite(lastDaily) ? dayKey(lastDaily) : null;
+        Object.keys(src.days).forEach((d) => { if (src.days[d][track]) seen(dayNum(d)); });
+        row.last = Number.isFinite(last) ? dayKey(last) : null;
+        row.time = { d7: fig(w7, track).ms, d30: fig(w30, track).ms, d90: fig(w90, track).ms };
+        row.acc = { d7: fig(w7, track), d30: fig(w30, track) };
+        row.started = row.cleared > 0 || row.tiers.some((t) => t.touched) || !!row.sprint || !!row.daily || row.time.d90 > 0;
+        return row;
+      });
+      let streak = 0;
+      try { streak = DailyLog.streak(today, daily); } catch (_) {}
+      return {
+        generated: now, today, since: src.since,
+        cleared: state.totalCompleted(), total: state.totalAuthored(),
+        achievements: { got, of }, streak, due: dueAll,
+        time: { d7: w7.all.ms, d30: w30.all.ms, d90: w90.all.ms },
+        acc: { d7: w7.all, d30: w30.all },
+        tracks,
+        days: src.days,
+      };
+    },
+    pct(ok, a) { return a > 0 ? Math.round(ok * 100 / a) : null; },
+    /** "1h 05m", "12m", "40s". */
+    dur(ms) {
+      const s = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
+      if (s < 60) return s + 's';
+      const m = Math.floor(s / 60), h = Math.floor(m / 60);
+      return h ? h + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + 'm';
+    },
+    /** Day key as today / yesterday / Nd ago / the date. */
+    ago(day, today) {
+      const n = dayNum(today) - dayNum(day);
+      if (!Number.isFinite(n)) return '';
+      return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 30 ? n + 'd ago' : day;
+    },
+    /** One CSV cell: formula starters neutralised, then RFC 4180 quoting. */
+    csvCell(v) {
+      let s = v === null || v === undefined ? '' : String(v);
+      if (/^[=+\-@\t\r]/.test(s)) s = '\'' + s;
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    },
+    /** Plain data for the JSON export. */
+    exportObject(sum) {
+      const tracks = {};
+      sum.tracks.forEach((r) => {
+        if (r.locked) { tracks[r.track] = { label: r.label, locked: true, lock: r.lockText, cleared: r.cleared, total: r.total }; return; }
+        tracks[r.track] = {
+          label: r.label, locked: false, cleared: r.cleared, total: r.total, tier: r.tier,
+          tiers: r.tiers.map((t) => ({ tier: t.tier, cleared: t.done, items: t.n, recorded: t.rec,
+            firstTryPct: this.pct(t.first, t.rec), hintPct: this.pct(t.hint, t.rec),
+            triesPerClear: t.rec ? Math.round(t.tries * 10 / t.rec) / 10 : null })),
+          unrecorded: r.unrecorded, mostMissed: r.missed.map((m) => ({ qid: m.qid, misses: m.n })),
+          review: r.review, sprintBest: r.sprint, lastDaily: r.daily, lastPractice: r.last,
+          activeMs: r.time, accuracy: { d7: r.acc.d7, d30: r.acc.d30 },
+        };
+      });
+      return {
+        kind: 'ghost-training-stats', v: 1, generated: new Date(sum.generated).toISOString(), day: sum.today,
+        sinceImport: sum.since ? new Date(sum.since).toISOString() : null,
+        cleared: sum.cleared, total: sum.total, achievements: sum.achievements, dailyStreak: sum.streak,
+        reviewDue: sum.due, activeMs: sum.time, accuracy: sum.acc, tracks, days: sum.days,
+      };
+    },
+    /** Long-format CSV: section,track,tier,day,metric,value. */
+    exportCsv(sum) {
+      const rows = [['section', 'track', 'tier', 'day', 'metric', 'value']];
+      const add = (sec, tr, ti, day, m, v) => rows.push([sec, tr, ti, day, m, v]);
+      const o = this.exportObject(sum);
+      ['cleared', 'total', 'dailyStreak', 'reviewDue'].forEach((k) => add('summary', '', '', '', k, o[k]));
+      add('summary', '', '', '', 'achievements', o.achievements.got);
+      ['d7', 'd30', 'd90'].forEach((k) => add('summary', '', '', '', 'active_ms_' + k, o.activeMs[k]));
+      ['d7', 'd30'].forEach((k) => { add('summary', '', '', '', 'attempts_' + k, o.accuracy[k].a); add('summary', '', '', '', 'correct_' + k, o.accuracy[k].ok); });
+      Object.keys(o.tracks).forEach((t) => {
+        const r = o.tracks[t];
+        add('track', t, '', '', 'locked', r.locked ? 1 : 0);
+        add('track', t, '', '', 'cleared', r.cleared);
+        add('track', t, '', '', 'total', r.total);
+        if (r.locked) return;
+        add('track', t, '', '', 'tier', r.tier);
+        add('track', t, '', '', 'unrecorded', r.unrecorded);
+        ['due', 'waiting', 'submits', 'correct', 'passed'].forEach((k) => add('track', t, '', '', 'review_' + k, r.review[k]));
+        if (r.sprintBest) { add('track', t, '', r.sprintBest.day, 'sprint_best_ok', r.sprintBest.ok); add('track', t, '', r.sprintBest.day, 'sprint_best_ms', r.sprintBest.ms); }
+        add('track', t, '', '', 'last_daily', r.lastDaily || '');
+        add('track', t, '', '', 'last_practice', r.lastPractice || '');
+        ['d7', 'd30', 'd90'].forEach((k) => add('track', t, '', '', 'active_ms_' + k, r.activeMs[k]));
+        ['d7', 'd30'].forEach((k) => { add('track', t, '', '', 'attempts_' + k, r.accuracy[k].a); add('track', t, '', '', 'correct_' + k, r.accuracy[k].ok); });
+        r.mostMissed.forEach((m, i) => { add('track', t, '', '', 'most_missed_' + (i + 1), m.qid); add('track', t, '', '', 'most_missed_' + (i + 1) + '_misses', m.misses); });
+        r.tiers.forEach((x) => ['cleared', 'items', 'recorded', 'firstTryPct', 'hintPct', 'triesPerClear']
+          .forEach((k) => add('tier', t, x.tier, '', k, x[k] === null ? '' : x[k])));
+      });
+      Object.keys(o.days).sort((x, y) => dayNum(x) - dayNum(y)).forEach((d) => Object.keys(o.days[d]).forEach((t) => {
+        const e = o.days[d][t];
+        add('day', t, '', d, 'attempts', e.a); add('day', t, '', d, 'correct', e.ok); add('day', t, '', d, 'active_ms', e.ms);
+      }));
+      return rows.map((r) => r.map((c) => this.csvCell(c)).join(',')).join('\r\n') + '\r\n';
+    },
+    /** Save `text` as a file: Blob + a temporary <a download>, no network.
+     *  Returns the byte size, or 0 when the browser refused. */
+    download(name, text, mime) {
+      let url = '';
+      try {
+        const blob = new Blob([text], { type: mime });
+        url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name; a.hidden = true; a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 4000);
+        return blob.size || 1;
+      } catch (_) {
+        if (url) { try { URL.revokeObjectURL(url); } catch (_) {} }
+        return 0;
+      }
+    },
+  };
+
   /** One debrief scope: a track visit (start → exit) or the page session. */
   function newScope(track, t0) {
     return { t0: t0 || Date.now(), track: track || null, attempts: 0, correct: 0, run: 0, best: 0,
@@ -22524,6 +22903,7 @@
       if ((result && result.aborted) || this._aborted(seq)) return;
 
       this.state.recordAttempt(result.ok);
+      Stats.grade(track, !!result.ok);   // E2-2: per-day attempts (never throws)
       // v4.2: whether the item was cleared before this submit (a sprint or
       // daily item can be one; the normal flow never serves one).
       const wasDone = this.state.isComplete(track, q.id);
@@ -24363,6 +24743,7 @@
         // v4.2 practice: the sprint board and daily history go too; the
         // session debrief starts again.
         SprintLog.clear(); DailyLog.clear();
+        Stats.clear();   // E2-2: ghost.stats.v1 goes with the graded history
         this._page = newScope(null, this.state.sessionStart); this._visit = null;
         this._fx('reportHide');
         this._hintPos.clear(); this._missPos.clear(); this._review = null;
@@ -24408,6 +24789,9 @@
         // v4.2: the ledger describes another history; achievements only
         // grow (progress-proven ones are added without a notice).
         LearnLog.clear();
+        // E2-2: stats describe another history; the import time is kept so
+        // `stats` leaves out the sprint / daily / achievement records kept.
+        Stats.clear(Date.now());
         try { Achievements.reconcile(this.state); } catch (_) {}
         // v4.2 practice: the sprint board and daily history describe this
         // device and are kept; the session debrief starts again.
@@ -24868,6 +25252,17 @@
                        SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE,
                        ShareCode, TRACKS, TRACKS_DISPLAY, TRACK_META, trackUnlocked, trackLockText, resolveTrack, STATE_VERSION,
                        ProgressMirror, MIRROR_TRACKS, PromoStore };
+    // E2-2: learner stats. Active time is credited on input (key, pointer,
+    // text input, wheel) to the graded track being worked, never while the
+    // page is hidden; pending time is written when the page hides.
+    window.__ghost.Stats = Stats;
+    {
+      const statsTrack = () => (app.mode === 'TRACK' && !app._scratch && app.currentQ) ? app.state.getActiveTrack() : null;
+      const statsInput = () => { try { Stats.activity(statsTrack(), Date.now(), document.visibilityState === 'hidden'); } catch (_) {} };
+      ['keydown', 'pointerdown', 'input', 'wheel'].forEach((ev) => document.addEventListener(ev, statsInput, { capture: true, passive: true }));
+      document.addEventListener('visibilitychange', () => { try { Stats.visibility(document.visibilityState === 'hidden', Date.now()); } catch (_) {} });
+      window.addEventListener('pagehide', () => { try { Stats.visibility(true, Date.now()); } catch (_) {} });
+    }
 
     // Clock
     const clock = document.getElementById('footer-clock');
