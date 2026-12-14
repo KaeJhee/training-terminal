@@ -499,10 +499,20 @@ def generated_forms(q, start_k):
                 init_txt = args[0] if len(args) == 1 else None
                 checks = []
                 if dt.get('type') and init_txt is not None:
-                    # (a) the declaration with auto; the decltype is `type`.
-                    # The key's own specifiers (const, constexpr) are kept.
-                    checks.append(('%sauto %s = %s; static_assert(is_same_v<decltype(%s), %s>, '
-                                   '"D14 type %s");' % (spec, name, init_txt, name, dt['type'], name)))
+                    # (a) the decltype of the declared name is `type`. An `auto`
+                    # key is re-declared with auto (its deduction is the type);
+                    # a key with an explicit type keeps its own declaration,
+                    # since `auto` could deduce something else (cpp_mas_06:
+                    # `std::size_t idx = <int expression>`; cpp_exp_06: a
+                    # lock_guard from a mutex). The key's specifiers are kept.
+                    if ty == 'auto':
+                        decl_txt = '%sauto %s = %s;' % (spec, name, init_txt)
+                    else:
+                        decl_txt = key[stmt[0]:stmt[1]].strip()
+                        if not decl_txt.endswith(';'):
+                            decl_txt += ';'
+                    checks.append(('%s static_assert(is_same_v<decltype(%s), %s>, '
+                                   '"D14 type %s");' % (decl_txt, name, dt['type'], name)))
                 dat = deduce_as_type(dt.get('deduce') or '')
                 if dat and init_txt is not None:
                     # (b) the initialiser's type and value category is `deduce`.

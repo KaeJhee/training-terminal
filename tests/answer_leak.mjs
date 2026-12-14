@@ -69,6 +69,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { Worker, MessageChannel } from 'worker_threads';
 import { spawn, spawnSync } from 'child_process';
+import { loadPatternEngines } from './lib/template_extract.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE = path.join(ROOT, 'src', 'index.template.html');
@@ -80,6 +81,7 @@ const VALID_TAGS = new Set(['bold', 'amber', 'teal', 'green', 'blue', 'purple', 
 const TRACK_ALIASES = {
   js: 'javascript', javascript: 'javascript', sql: 'sql',
   py: 'python', python: 'python', rs: 'rust', rust: 'rust',
+  cpp: 'cpp', 'c++': 'cpp', cuda: 'cuda', cu: 'cuda',
 };
 const CONCURRENCY = Math.max(2, Math.min(8, (os.cpus() || []).length || 4));
 
@@ -104,7 +106,7 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === '--verbose' || a === '-v') {
     verbose = true;
   } else if (a === '--help' || a === '-h') {
-    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust] [--verbose]');
+    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda] [--verbose]');
     process.exit(0);
   } else {
     die('unknown argument: ' + a);
@@ -116,7 +118,7 @@ tracks = tracks.length
       if (!k) die('unknown track: ' + t);
       return k;
     }))]
-  : ['sql', 'python', 'javascript', 'rust'];
+  : ['sql', 'python', 'javascript', 'rust', 'cpp', 'cuda'];
 
 function die(msg) {
   console.error('answer_leak: ' + msg);
@@ -941,6 +943,28 @@ async function makeRustGrader() {
 }
 
 // ---------------------------------------------------------------------------
+// C++ / CUDA: the template's CppEngine / CudaEngine (tests/lib/template_extract.mjs)
+// ---------------------------------------------------------------------------
+async function makePatternGrader(track) {
+  let engines;
+  try {
+    engines = loadPatternEngines(TEMPLATE_TEXT);
+  } catch (e) {
+    die(track + ': could not evaluate CppEngine / CudaEngine: ' + e.message);
+  }
+  const engine = new (track === 'cuda' ? engines.CudaEngine : engines.CppEngine)();
+  return {
+    prefilter: () => true,
+    grade: (code, q) => Promise.resolve(engine.evaluate(code, q)).then((r) => r || { ok: false }),
+    references() {
+      const out = [];
+      for (const { q } of questionsFor(track)) for (const code of (q.qa && q.qa.accept) || []) out.push({ q, code });
+      return out;
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Driver
 // ---------------------------------------------------------------------------
 async function gradePairs(grader, pairs) {
@@ -1082,6 +1106,7 @@ async function runTrack(track) {
   if (track === 'javascript') grader = await makeJsGrader();
   else if (track === 'sql') grader = await makeSqlGrader();
   else if (track === 'rust') grader = await makeRustGrader();
+  else if (track === 'cpp' || track === 'cuda') grader = await makePatternGrader(track);
   else if (track === 'python') {
     grader = await makePythonGrader();
     if (!grader) {

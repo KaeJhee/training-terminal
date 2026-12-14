@@ -673,7 +673,7 @@ if (!process.env.SKIP_PYTHON) {
   report('promotion: no answer key is a meta-command in its track', await p2.evaluate((jsSol) => {
     const { app, QUESTIONS } = window.__ghost;
     const fails = [];
-    const keys = { sql: [], python: [], javascript: Object.values(jsSol), rust: [] };
+    const keys = { sql: [], python: [], javascript: Object.values(jsSol), rust: [], cpp: [], cuda: [] };
     for (const track of Object.keys(QUESTIONS)) {
       for (const tier of Object.keys(QUESTIONS[track])) {
         for (const q of QUESTIONS[track][tier]) {
