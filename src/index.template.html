@@ -21250,7 +21250,12 @@
         this.writeln(this.C.dim  + '  >> Ghost Strategies LLC' + this.C.reset);
       }
       this.writeln('');
-      this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (' + TRACKS_DISPLAY.join(' / ') + ') to begin.' + this.C.reset);
+      // v4.3: list the tracks `start` accepts now; a locked specialization
+      // gets its unlock rule instead of a name that would be refused.
+      const bootOpen = TRACKS_DISPLAY.filter((t) => trackUnlocked(this.state, t));
+      const bootLocked = TRACKS_DISPLAY.filter((t) => !bootOpen.includes(t) && TRACK_META[t].requires)
+        .map((t) => ' ' + t + ' unlocks after ' + trackLabel(TRACK_META[t].requires.track) + ' ' + TIER_LABELS[TRACK_META[t].requires.tier] + '.').join('');
+      this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (' + bootOpen.join(' / ') + ') to begin.' + bootLocked + this.C.reset);
 
       if (IS_IOS) {
         this.writeWrapped(this.C.dim + '  iOS detected — Python runtime can take up to 90s on first load.' + this.C.reset);
