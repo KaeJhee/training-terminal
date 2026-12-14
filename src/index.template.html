@@ -1140,6 +1140,16 @@
     box-shadow: 0 0 calc(18px * var(--glow-strength)) hsl(var(--h-magenta) / .3);
   }
   .achv-toast[hidden] { display: none; }
+  /* E1-5: new-version banner (fixed, so it takes no body grid row). */
+  .update-banner {
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 45;
+    display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; max-width: calc(100vw - 20px);
+    font-family: var(--mono); font-size: 12px; color: hsl(var(--h-fg));
+    box-shadow: 0 0 calc(18px * var(--glow-strength)) hsl(var(--h-amber) / .3);
+  }
+  .update-banner[hidden] { display: none; }
+  .update-banner__t { color: hsl(var(--h-amber)); letter-spacing: .04em; }
+  .update-banner__go { color: hsl(var(--h-amber)); border-color: hsl(var(--h-amber) / .7); }
   .achv-toast__k { color: hsl(var(--h-magenta)); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
   .q-card[data-review="1"] .tier-pill { color: hsl(var(--h-amber)); border-color: hsl(var(--h-amber) / .7); }
 
@@ -1417,6 +1427,15 @@
 </style>
 </head>
 <body>
+
+  <!-- E1-5: "new version" banner. Shown by the service-worker
+       controllerchange handler only when this page already had a
+       controller; never reloads by itself. -->
+  <div class="update-banner hud-panel" id="update-banner" data-accent="amber" role="region" aria-labelledby="update-banner-t" hidden>
+    <span class="update-banner__t" id="update-banner-t">New version available. Reload to use it.</span>
+    <button type="button" class="hud-btn update-banner__go" id="update-reload">Reload</button>
+    <button type="button" class="hud-btn hud-btn--icon" id="update-dismiss" aria-label="Dismiss the update notice">✕</button>
+  </div>
 
   <!-- HEADER -->
   <header class="status-bar">
@@ -9237,6 +9256,23 @@
     importAny(text) {
       if (ShareCode.looks(text)) return this.importCode(text) ? 'legacy-code' : 'code';
       this.importJson(text); return 'json';
+    }
+    /** E1-5: another tab wrote ghostTerminal.state. Take its progress and
+     *  activity; this tab keeps its active track and session counts (it may
+     *  be mid-question; a v4.2 writer nulls any track it does not know).
+     *  Never saves. Returns the raw value adopted, or false when the stored
+     *  value is unreadable (then nothing changes). */
+    reloadFromStorage() {
+      let raw = null;
+      try { raw = localStorage.getItem(this.storageKey); } catch (_) { return false; }
+      let next = null;
+      if (raw === null) next = this._defaultState();
+      else { try { next = this._migrate(JSON.parse(raw)); } catch (_) { next = null; } }
+      if (!next) return false;
+      next.activeTrack = this.state.activeTrack;
+      next.stats = this.state.stats;
+      this.state = next;
+      return raw === null ? '' : raw;
     }
     _adopt(next) {
       // E1-9: import replaces the mirror with the imported progress (and an
@@ -24635,8 +24671,66 @@
       // them changes the script URL, which makes the browser install the new
       // service worker.
       const q = new URLSearchParams(ASSET_V).toString();
+      // E1-5: a controllerchange while this page already had a controller
+      // means a new release took over (sw.js calls skipWaiting and
+      // clients.claim). The first install also fires one, from no
+      // controller: no banner then. Read before register().
+      let hadController = false;
+      try { hadController = !!navigator.serviceWorker.controller; } catch (_) {}
+      const onControllerChange = () => {
+        const had = hadController;
+        hadController = true;
+        if (had) showUpdateBanner();
+      };
+      try { navigator.serviceWorker.addEventListener('controllerchange', onControllerChange); } catch (_) {}
       navigator.serviceWorker.register('sw.js?' + q).catch(() => {});
     }
+
+    // E1-5: the update banner. Keyboard reachable (first in tab order),
+    // announced once through #sr-live; focus stays where it is. Reload
+    // happens only when the learner presses Reload.
+    function showUpdateBanner() {
+      const ban = document.getElementById('update-banner');
+      if (!ban || !ban.hidden) return;
+      ban.hidden = false;
+      announce('A new version of the training terminal is available. Use the Reload button at the top of the page to load it, or dismiss the notice.');
+    }
+    {
+      const ban = document.getElementById('update-banner');
+      const go = document.getElementById('update-reload');
+      const no = document.getElementById('update-dismiss');
+      if (go) go.addEventListener('click', () => { try { location.reload(); } catch (_) {} });
+      if (no) no.addEventListener('click', () => {
+        if (ban) ban.hidden = true;
+        announce('Update notice dismissed.');
+        try { term.focus(); } catch (_) {}
+      });
+      if (ban) ban.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); if (no) no.click(); }
+      });
+    }
+
+    // E1-5: another tab wrote progress. Reload it from storage (keeping this
+    // tab's active track and session counts), apply the E1-9 mirror merge
+    // (so a stale writer cannot erase newer-track work here), then redraw
+    // the rails, ticker and map. The terminal and its input line are not
+    // touched. ghost.learn.v1 alone (a stale tab's hint): mirror merge only.
+    window.addEventListener('storage', (e) => {
+      try {
+        if (e.storageArea && e.storageArea !== window.localStorage) return;
+        const k = e.key;
+        if (k === LearnLog.KEY) {
+          if (!ProgressMirror.mergeLearn()) return;
+        } else if (k === null || k === state.storageKey) {
+          const raw = state.reloadFromStorage();
+          if (raw === false) return;
+          ProgressMirror.merge(state, raw);
+          try { PromoSeen.reconcile(state); } catch (_) {}
+          try { Achievements.reconcile(state); } catch (_) {}
+        } else return;
+        app.updateHeader(); app.ui.renderAll(app); app.updateActionBar();
+      } catch (err) { try { console.warn('storage sync:', err); } catch (_) {} }
+    });
 
     window.__ghost = { QUESTIONS, RustEngine, CppEngine, CudaEngine, GameState, PythonEngine, JsEngine, SqlEngine, PYTHON_HIDDEN, PYODIDE_SRI, PYODIDE_INDEX_URL, app,
                        PromoSeen, PromoLog, PromoPrefs, PromoText, tierDigest, promoMotion,
