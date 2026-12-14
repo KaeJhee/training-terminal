@@ -408,6 +408,12 @@ export const CASES = [
   { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nfill_fragment(c_frag, 0);', expect_ok: true, reason: 'C14 (ADL) then C16' },
   { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.5);', expect_ok: false, reason: 'C16 keeps the value: 0.5 is not 0' },
   { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, -0.0f);', expect_ok: false, reason: 'C16 never touches a float literal: -0.0f is not 0.0f' },
+  // ---- v4.4.0 fix round: cpp_intro_07 `? true : false` alternate (verifier 2 M1(a))
+  { qid: 'cpp_intro_07', src: 'bool in_stock = stock > 0 ? true : false;', expect_ok: true, reason: 'v4.4.0 structure_alt: the conditional yields the same bool' },
+  { qid: 'cpp_intro_07', src: 'bool in_stock = !(stock > 0) ? false : true;', expect_ok: true, reason: 'P22 on the alternate: !c ? x : y is c ? y : x' },
+  { qid: 'cpp_intro_07', src: 'bool in_stock = stock > 0 ? false : true;', expect_ok: false, reason: 'swapped branches: the opposite answer' },
+  { qid: 'cpp_intro_07', src: 'bool in_stock = stock >= 0 ? true : false;', expect_ok: false, reason: 'true for 0 too' },
+  { qid: 'cpp_intro_07', src: 'bool in_stock = stock > 0u ? true : false;', expect_ok: false, reason: 'P24 needs an unsigned operand: a negative stock compares as a huge unsigned value' },
   // ---- v4.4.0 fix round: a trailing comma is allowed only before `}` (_trailingComma, P17)
   { qid: 'cpp_intro_01', src: 'int bay_count(4, );', expect_ok: false, msg: 'a comma right before `)` is not C++', reason: 'parenthesised initialiser: no trailing comma ([dcl.init.general])' },
   { qid: 'cpp_intro_09', src: 'double ratio = static_cast<double>(done, ) / total;', expect_ok: false, msg: 'a comma right before `)` is not C++', reason: 'static_cast takes one expression' },

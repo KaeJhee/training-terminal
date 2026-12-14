@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9JRwbZqqmr6EyvhMjXKSmWRPu/9GY/gaK1e0oSXCnAc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8HkhQ3xfsIVeQ3mNJQG8xqbJ1rxAC1EzqG30I7yhXsE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -5848,7 +5848,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"bool in_stock = stock > 0;",
-            "structure_alts":["bool in_stock = stock >= 1;"],
+            "structure_alts":["bool in_stock = stock >= 1;", "bool in_stock = stock > 0 ? true : false;"],
             "required":[], "forbidden":[],
             "decl_types":{"in_stock":{"type":"bool", "deduce":"bool prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -5861,13 +5861,16 @@
               "bool in_stock{stock > 0};",
               "const bool in_stock = stock > 0;",
               "auto in_stock = stock > 0;",
-              "bool in_stock = stock >= 1;"
+              "bool in_stock = stock >= 1;",
+              "bool in_stock = stock > 0 ? true : false;"
             ],
             "reject":[
               {"input":"bool in_stock = stock >= 0;", "expect_msg":"first difference near `0`", "intentional":"true for 0 too"},
               {"input":"bool in_stock = stock > 0", "expect_msg":"missing `;`", "why":"missing ;"},
               {"input":"bool in_stock = if (stock > 0);", "expect_msg":"structure mismatch", "why":"if is a statement, not an expression"},
-              {"input":"bool in_stock = stock > 0u;", "expect_msg":"first difference near `0u`", "intentional":"int stock converts to unsigned: a negative stock becomes a huge value and counts as in stock"}
+              {"input":"bool in_stock = stock > 0u;", "expect_msg":"first difference near `0u`", "intentional":"int stock converts to unsigned: a negative stock becomes a huge value and counts as in stock"},
+              {"input":"bool in_stock = stock > 0 ? false : true;", "expect_msg":"first difference near", "intentional":"the branches are swapped: true when nothing is in stock"},
+              {"input":"bool in_stock = stock >= 0 ? true : false;", "expect_msg":"first difference near", "intentional":"true for 0 too"}
             ]
           } },
         { "id":"cpp_intro_08",

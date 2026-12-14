@@ -4258,5 +4258,23 @@
   "input": "std::vector<int> bays = std::vector<int>{1, 2, 3, };",
   "expect": "accept",
   "reason": "v4.4.0 fix round (B1): a braced list may end in a comma"
+ },
+ {
+  "id": "cpp_intro_07#51",
+  "input": "bool in_stock = stock > 0 ? false : true;",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round alt near miss: branches swapped"
+ },
+ {
+  "id": "cpp_intro_07#52",
+  "input": "bool in_stock = stock >= 0 ? true : false;",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round alt near miss: true for 0 too"
+ },
+ {
+  "id": "cpp_intro_07#53",
+  "input": "bool in_stock = stock > 0u ? true : false;",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round alt near miss: a signed stock against 0u"
  }
 ]
