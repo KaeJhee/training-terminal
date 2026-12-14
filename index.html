@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-L1EJKHAFb1XuiSRpueAObfq4FUF5myeuAWupwG33QEM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CyOyBmYcEfAocMyXrRaqYrLXvvF5hmfGkuIYCHzCEvo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -25241,16 +25241,39 @@ function stringifyArg(v) {
       // them changes the script URL, which makes the browser install the new
       // service worker.
       const q = new URLSearchParams(ASSET_V).toString();
-      // E1-5: a controllerchange while this page already had a controller
-      // means a new release took over (sw.js calls skipWaiting and
-      // clients.claim). The first install also fires one, from no
-      // controller: no banner then. Read before register().
+      // E1-5: sw.js calls skipWaiting and clients.claim, so a deploy fires
+      // controllerchange in every open tab. Two loads must not show the
+      // banner: the first install (no controller before; read it before
+      // register()) and a returning visit whose page is already the new
+      // build (it loaded under the old worker, HTML is network-first, and
+      // its own register() swapped the worker in). So the banner needs a
+      // prior controller AND a new worker that serves another build: a
+      // different script URL (other asset hashes) or a precached
+      // index.html whose inline-script hash (the CSP sha256) is not ours.
       let hadController = false;
       try { hadController = !!navigator.serviceWorker.controller; } catch (_) {}
+      const ownSw = new URL('sw.js?' + q, location.href).href;
+      const shaOf = (text) => (String(text || '').match(/'sha256-[A-Za-z0-9+/=]+'/g) || []).join(' ');
+      let ownSha = '';
+      try { ownSha = shaOf(document.querySelector('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')); } catch (_) {}
+      const servesOtherBuild = async () => {
+        const ctl = navigator.serviceWorker.controller;
+        if (ctl && ctl.scriptURL && ctl.scriptURL !== ownSw) return true;
+        if (!ownSha || !window.caches) return false;
+        try {
+          const res = await caches.match(new URL('index.html', location.href).href);
+          if (!res) return false;
+          const html = await res.text();
+          const m = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(html);
+          const sha = m ? shaOf(m[1]) : '';
+          return !!sha && sha !== ownSha;
+        } catch (_) { return false; }
+      };
       const onControllerChange = () => {
         const had = hadController;
         hadController = true;
-        if (had) showUpdateBanner();
+        if (!had) return;
+        servesOtherBuild().then((other) => { if (other) showUpdateBanner(); }).catch(() => {});
       };
       try { navigator.serviceWorker.addEventListener('controllerchange', onControllerChange); } catch (_) {}
       navigator.serviceWorker.register('sw.js?' + q).catch(() => {});
@@ -25294,9 +25317,12 @@ function stringifyArg(v) {
         } else if (k === null || k === state.storageKey) {
           const raw = state.reloadFromStorage();
           if (raw === false) return;
-          ProgressMirror.merge(state, raw);
-          try { PromoSeen.reconcile(state); } catch (_) {}
-          try { Achievements.reconcile(state); } catch (_) {}
+          // Promotion / achievement keys are reconciled only when the mirror
+          // put progress back (the writing tab runs its own ceremonies).
+          if (ProgressMirror.merge(state, raw)) {
+            try { PromoSeen.reconcile(state); } catch (_) {}
+            try { Achievements.reconcile(state); } catch (_) {}
+          }
         } else return;
         app.updateHeader(); app.ui.renderAll(app); app.updateActionBar();
       } catch (err) { try { console.warn('storage sync:', err); } catch (_) {} }
