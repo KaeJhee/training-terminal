@@ -4566,6 +4566,72 @@ if (!process.env.SKIP_PYTHON) {
   await ctx8.close();
 }
 
+// ---- v4.4.0 grading ----
+// The fix round of Sprint 2 lane "grading": each verifier finding keeps a
+// check here, graded by the engines the page itself runs.
+{
+  const gradeIn = (track, qid, input) => page.evaluate(({ track, qid, input }) => {
+    const { CppEngine, CudaEngine, QUESTIONS } = window.__ghost;
+    const q = Object.values(QUESTIONS[track]).flat().find((x) => x.id === qid);
+    if (!q) return { ok: false, detail: 'setup: no question ' + qid };
+    const r = (track === 'cuda' ? CudaEngine : CppEngine).grade(input, q);
+    return { ok: !!(r && r.ok), detail: String((r && r.detail) || '') };
+  }, { track, qid, input });
+  const gradeSyn = (key, input) => page.evaluate(({ key, input }) => {
+    const { CppEngine } = window.__ghost;
+    const q = { id: 'syn_v440', prompt: '', ctx: { kind: 'item' }, assertion: { type: 'pattern', structure: key, structure_alts: [],
+      required: [], forbidden: [], decl_types: {}, init: {}, counts: {}, free_names: [] } };
+    const r = CppEngine.grade(input, q);
+    return { ok: !!(r && r.ok), detail: String((r && r.detail) || '') };
+  }, { key, input });
+  const expectAll = async (cases, grade) => {
+    const fails = [];
+    for (const c of cases) {
+      const r = await grade(c);
+      if (r.ok !== c.ok) fails.push((c.ok ? 'rejected ' : 'accepted ') + JSON.stringify(c.input) + (r.ok ? '' : ': ' + r.detail));
+      else if (c.msg && !r.detail.includes(c.msg)) fails.push(JSON.stringify(c.input) + ': detail ' + JSON.stringify(r.detail) + ' lacks ' + JSON.stringify(c.msg));
+    }
+    return fails;
+  };
+
+  // B1: a comma before `)` (parenthesised initialiser, cast, call) was dropped by
+  // P11 / cast parsing and graded as correct. Only a braced list may end in one.
+  const TC = 'a comma right before `';
+  report('v4.4.0 grading B1: a trailing comma before ) ] > >>> is rejected with a clean message; a braced list may still end in one',
+    await expectAll([
+      { track: 'cpp', qid: 'cpp_intro_01', input: 'int bay_count(4, );', ok: false, msg: TC + ')`' },
+      { track: 'cpp', qid: 'cpp_intro_09', input: 'double ratio = static_cast<double>(done) / static_cast<double>(total, );', ok: false, msg: TC + ')`' },
+      { track: 'cpp', qid: 'cpp_ama_07', input: 'std::size_t n(std::size(losses), );', ok: false, msg: TC + ')`' },
+      { track: 'cpp', qid: 'cpp_ama_10', input: 'auto comma(line.find(","), );', ok: false, msg: TC + ')`' },
+      { track: 'cpp', qid: 'cpp_exp_06', input: 'std::lock_guard<std::mutex> lock(m, );\n++counter;', ok: false, msg: TC + ')`' },
+      { track: 'cpp', qid: 'cpp_exp_10', input: 'std::transform(weights.begin(), weights.end(), grads.begin(), weights.begin(), [lr, ](float w, float g) { return w - lr * g; });', ok: false, msg: TC + ']`' },
+      { track: 'cuda', qid: 'cuda_mas_08', input: '__half h(__float2half(x), );', ok: false, msg: TC + ')`' },
+      { track: 'cuda', qid: 'cuda_exp_10', input: 'float4 v(reinterpret_cast<const float4*>(x)[i], );', ok: false, msg: TC + ')`' },
+      { track: 'cuda', qid: 'cuda_exp_01', input: 'int lane(threadIdx.x % 32, );\nint warp(threadIdx.x >> 5, );', ok: false, msg: TC + ')`' },
+      { track: 'cuda', qid: 'cuda_intro_07', input: 'dim3 block(16, 16, );', ok: false, msg: TC + ')`' },
+      { track: 'cuda', qid: 'cuda_intro_07', input: 'dim3 block = dim3(16, 16, );', ok: false, msg: TC + ')`' },
+      { track: 'cuda', qid: 'cuda_intro_10', input: 'dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<grid, block, >>>(img, w, h);', ok: false, msg: TC + '>>>`' },
+      { track: 'cpp', qid: 'cpp_intro_01', input: 'int bay_count(4);', ok: true },
+      { track: 'cpp', qid: 'cpp_ama_01', input: 'std::vector<int> bays = std::vector<int>{1, 2, 3, };', ok: true },
+      { track: 'cpp', qid: 'cpp_ama_01', input: 'std::vector<int> bays = {1, 2, 3, };', ok: true },
+      { track: 'cuda', qid: 'cuda_mas_08', input: '__half h{__float2half(x), };', ok: true },
+    ], (c) => gradeIn(c.track, c.qid, c.input)));
+
+  // M1: P22 swapped if/else branches inside a function whose return type is
+  // deduced, so `sum` could be named before its type was deduced.
+  const SUM = 'auto sum(int i) { if (i == 1) return i; else return sum(i - 1) + i; }';
+  report('v4.4.0 grading M1: P22 never swaps return-holding branches of a deduced-return function; non-deduced ones still swap',
+    await expectAll([
+      { key: SUM, input: 'auto sum(int i) { if (i != 1) return sum(i - 1) + i; else return i; }', ok: false },
+      { key: SUM, input: 'auto sum(int i) { if (!(i == 1)) return sum(i - 1) + i; else return i; }', ok: false },
+      { key: 'auto sum(int i) { if (i <= 1) return i; else return sum(i - 1) + i; }', input: 'auto sum(int i) { if (1 < i) return sum(i - 1) + i; else return i; }', ok: false },
+      { key: 'auto fact = [](auto self, int n) { if (n <= 1) return 1; else return n * self(self, n - 1); };', input: 'auto fact = [](auto self, int n) { if (1 < n) return n * self(self, n - 1); else return 1; };', ok: false },
+      { key: 'int sum(int i) { if (i == 1) return i; else return sum(i - 1) + i; }', input: 'int sum(int i) { if (i != 1) return sum(i - 1) + i; else return i; }', ok: true },
+      { key: 'auto sum(int i) -> int { if (i == 1) return i; else return sum(i - 1) + i; }', input: 'auto sum(int i) -> int { if (i != 1) return sum(i - 1) + i; else return i; }', ok: true },
+      { key: 'auto fact = [](auto self, int n) -> int { if (n <= 1) return 1; else return n * self(self, n - 1); };', input: 'auto fact = [](auto self, int n) -> int { if (1 < n) return n * self(self, n - 1); else return 1; };', ok: true },
+    ], (c) => gradeSyn(c.key, c.input)));
+}
+
 // -------------------------------------------------------------- page level
 report('page: no CSP violations, no page errors', await page.evaluate(() => window.__cspViolations.slice()).then((v) => {
   const fails = v.map((x) => 'CSP: ' + x);

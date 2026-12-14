@@ -19441,7 +19441,34 @@
         }
         return null;
       };
+      // A placeholder return type is deduced from the first non-discarded
+      // `return`, and naming the function before that is ill-formed
+      // ([dcl.spec.auto.general]): `auto sum(int i) { if (i == 1) return i;
+      // else return sum(i - 1) + i; }` is valid, the swapped spelling is not.
+      // So an if/else whose branches hold a `return` is never swapped inside
+      // a function or lambda whose return type may be deduced.
+      const AUTO = /\bauto\b/;
+      const deduced = (scope) => {
+        for (let s = scope; s; s = s.parent) {
+          if (s.lambda) return !s.fnRet || AUTO.test(s.fnRet);
+          if (s.p22Ret !== undefined) return s.p22Ret;
+          if (s.fnName) return !s.fnRet || AUTO.test(s.fnRet);
+        }
+        return true;
+      };
+      const hasReturn = (st) => {
+        let found = false;
+        E._eachNode(st, (n) => {
+          if (n.k === 'return' || (n.k === 'opaque' && n.toks.some((t) => t.t === 'id' && t.v === 'return'))) found = true;
+        });
+        return found;
+      };
       E._walk(ast, cx, {
+        fn: (fnd, s2) => {
+          const fs = fnd.d.suffix.find((x) => x.k === 'fn');
+          const tr = fs && fs.trailing ? E._typeIdStr(fs.trailing, cx) : null;
+          s2.p22Ret = AUTO.test(tr || s2.fnRet || '');
+        },
         expr: (x, scope) => {
           if (!x || x.k !== 'cond') return x;
           let y = x;
@@ -19450,6 +19477,7 @@
         },
         stmt: (st, scope) => {
           if (!st || st.k !== 'if' || !st.els) return st;
+          if (deduced(scope) && (hasReturn(st.then) || hasReturn(st.els))) return st;
           for (let n = 0, c; n < 8 && (c = flip(st.cond, scope)); n++) {
             const t = st.then;
             st.cond = c;
