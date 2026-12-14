@@ -85,6 +85,7 @@ for (const track of TRACKS) {
   const qs = new Map(flattenTiers(loadTrackQuestions(tpl, track)).map(({ q }) => [q.id, q]));
   const file = 'tests/redteam_' + track + '.json';
   const cases = readJson(path.join(REPO, file));
+  if (!Array.isArray(cases)) { fail(file + ': must be a JSON list of cases'); continue; }
   // HIP-SPEC 7.7: an empty hip set is allowed until checkpoint C3 (no
   // baseline list or counts entry needed yet).
   if (track === 'hip' && Array.isArray(cases) && !cases.length) {
