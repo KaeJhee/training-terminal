@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9O+Fzr9zRWKuK82hsX9mLA1FMf5xPgfNfd9U2F1B5EA=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Rv5q9bc6358BxMusk4fBQBNEam7JcYa6r/Axjw3j8Wk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -5847,7 +5847,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"bool in_stock = stock > 0;",
-            "structure_alts":[],
+            "structure_alts":["bool in_stock = stock >= 1;"],
             "required":[], "forbidden":[],
             "decl_types":{"in_stock":{"type":"bool", "deduce":"bool prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -5859,10 +5859,11 @@
               "bool in_stock = (stock > 0);",
               "bool in_stock{stock > 0};",
               "const bool in_stock = stock > 0;",
-              "auto in_stock = stock > 0;"
+              "auto in_stock = stock > 0;",
+              "bool in_stock = stock >= 1;"
             ],
             "reject":[
-              {"input":"bool in_stock = stock >= 0;", "expect_msg":"first difference near `stock >= 0`", "intentional":"true for 0 too"},
+              {"input":"bool in_stock = stock >= 0;", "expect_msg":"first difference near `0`", "intentional":"true for 0 too"},
               {"input":"bool in_stock = stock > 0", "expect_msg":"missing `;`", "why":"missing ;"},
               {"input":"bool in_stock = if (stock > 0);", "expect_msg":"structure mismatch", "why":"if is a statement, not an expression"},
               {"input":"bool in_stock = stock > 0u;", "expect_msg":"first difference near `0u`", "intentional":"int stock converts to unsigned: a negative stock becomes a huge value and counts as in stock"}
@@ -5976,7 +5977,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"std::vector<int> bays = {1, 2, 3};",
-            "structure_alts":[],
+            "structure_alts":["std::vector<int> bays = std::vector<int>{1, 2, 3};"],
             "required":[], "forbidden":[],
             "decl_types":{"bays":{"type":"vector<int>"}},
             "init":{"bays":"list"}, "counts":{}, "free_names":[]
@@ -5987,7 +5988,8 @@
               "std::vector<int> bays = {1, 2, 3};",
               "std::vector<int> bays{1, 2, 3};",
               "std::vector<int> bays({1, 2, 3});",
-              "std::vector<int> bays = { 1, 2, 3 };"
+              "std::vector<int> bays = { 1, 2, 3 };",
+              "std::vector<int> bays = std::vector<int>{1, 2, 3};"
             ],
             "reject":[
               {"input":"std::vector<int> bays(1, 2, 3);", "expect_msg":"structure mismatch", "why":"parentheses call a constructor; there is no (int, int, int) one"},
@@ -6006,7 +6008,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"queue.push_back(7);",
-            "structure_alts":["queue.emplace_back(7);"],
+            "structure_alts":["queue.emplace_back(7);", "queue.insert(queue.end(), 7);", "queue.push_back({7});"],
             "required":[], "forbidden":[],
             "decl_types":{},
             "init":{}, "counts":{}, "free_names":[]
@@ -6016,12 +6018,14 @@
             "accept":[
               "queue.push_back(7);",
               "queue.emplace_back(7);",
-              "queue.push_back( 7 );"
+              "queue.push_back( 7 );",
+              "queue.insert(queue.end(), 7);",
+              "queue.push_back({7});"
             ],
             "reject":[
               {"input":"queue.push(7);", "expect_msg":"first difference near `push`", "why":"std::vector has no push"},
               {"input":"queue.append(7);", "expect_msg":"first difference near `append`", "why":"std::vector has no append"},
-              {"input":"queue.insert(queue.begin(), 7);", "expect_msg":"first difference near `insert`", "intentional":"inserts at the front"}
+              {"input":"queue.insert(queue.begin(), 7);", "expect_msg":"first difference near `begin`", "intentional":"inserts at the front"}
             ]
           } },
         { "id":"cpp_ama_03",
@@ -6067,7 +6071,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"for (const auto& name : names) { std::cout << name << '\\n'; }",
-            "structure_alts":[],
+            "structure_alts":["for (const auto& name : names) { std::cout << name; std::cout << '\\n'; }"],
             "required":[], "forbidden":[],
             "decl_types":{"name":{"type":"const string&", "deduce":"const string lvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -6079,7 +6083,8 @@
               "for (const std::string& name : names) { std::cout << name << '\\n'; }",
               "for (auto const& name : names) std::cout << name << '\\n';",
               "for (const auto& name : names) { std::cout << name << \"\\n\"; }",
-              "for (const auto& name : names) {\n    std::cout << name << '\\n';\n}"
+              "for (const auto& name : names) {\n    std::cout << name << '\\n';\n}",
+              "for (const auto& name : names) { std::cout << name; std::cout << '\\n'; }"
             ],
             "reject":[
               {"input":"for (auto name : names) std::cout << name << '\\n';", "expect_msg":"`auto` makes `name` a `std::string`, not `const std::string&`", "intentional":"copies every string"},
@@ -6161,7 +6166,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"std::size_t n = losses.size();",
-            "structure_alts":[],
+            "structure_alts":["std::size_t n = std::size(losses);"],
             "required":[], "forbidden":[],
             "decl_types":{"n":{"type":"size_t", "deduce":"size_t prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -6174,7 +6179,8 @@
               "size_t n = losses.size();",
               "const auto n = losses.size();",
               "const std::size_t n = losses.size();",
-              "decltype(losses.size()) n = losses.size();"
+              "decltype(losses.size()) n = losses.size();",
+              "std::size_t n = std::size(losses);"
             ],
             "reject":[
               {"input":"auto n = losses.length();", "expect_msg":"first difference near `length`", "why":"std::vector has no length()"},
@@ -6193,7 +6199,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"float total = std::accumulate(losses.begin(), losses.end(), 0.0f);",
-            "structure_alts":["float total = std::accumulate(losses.cbegin(), losses.cend(), 0.0f);"],
+            "structure_alts":["float total = std::accumulate(losses.cbegin(), losses.cend(), 0.0f);", "float total = std::accumulate(std::begin(losses), std::end(losses), 0.0f);"],
             "required":[], "forbidden":[],
             "decl_types":{"total":{"type":"float", "deduce":"float prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -6204,7 +6210,8 @@
               "float total = std::accumulate(losses.begin(), losses.end(), 0.0f);",
               "auto total = std::accumulate(losses.begin(), losses.end(), 0.0f);",
               "float total = std::accumulate(losses.cbegin(), losses.cend(), 0.0f);",
-              "float total = std::accumulate(losses.begin(), losses.end(), 0.f);"
+              "float total = std::accumulate(losses.begin(), losses.end(), 0.f);",
+              "float total = std::accumulate(std::begin(losses), std::end(losses), 0.0f);"
             ],
             "reject":[
               {"input":"float total = std::accumulate(losses.begin(), losses.end(), 0);", "expect_msg":"first difference near `0`", "intentional":"an int start value makes an int accumulator: every partial sum is truncated"},
@@ -6223,7 +6230,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"std::vector<float> one_hot(num_classes, 0.0f);\none_hot[label] = 1.0f;",
-            "structure_alts":[],
+            "structure_alts":["std::vector<float> one_hot = std::vector<float>(num_classes, 0.0f);\none_hot[label] = 1.0f;"],
             "required":[], "forbidden":[],
             "decl_types":{"one_hot":{"type":"vector<float>"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -6233,7 +6240,8 @@
             "accept":[
               "std::vector<float> one_hot(num_classes, 0.0f);\none_hot[label] = 1.0f;",
               "std::vector<float> one_hot(num_classes, 0.f);\none_hot[label] = 1.f;",
-              "std::vector<float> one_hot(num_classes, 0.0f); one_hot[label] = 1.0f;"
+              "std::vector<float> one_hot(num_classes, 0.0f); one_hot[label] = 1.0f;",
+              "std::vector<float> one_hot = std::vector<float>(num_classes, 0.0f);\none_hot[label] = 1.0f;"
             ],
             "reject":[
               {"input":"std::vector<float> one_hot{num_classes, 0.0f};\none_hot[label] = 1.0f;", "expect_msg":"structure mismatch", "why":"braces pick the initializer_list constructor (and narrow int to float)"},
@@ -6252,7 +6260,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"auto comma = line.find(',');",
-            "structure_alts":[],
+            "structure_alts":["auto comma = line.find(\",\");", "auto comma = line.find(',', 0);"],
             "required":[], "forbidden":[],
             "decl_types":{"comma":{"type":"size_t", "deduce":"size_t prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -6264,7 +6272,9 @@
               "std::size_t comma = line.find(',');",
               "size_t comma = line.find(',');",
               "const auto comma = line.find(',');",
-              "std::string::size_type comma = line.find(',');"
+              "std::string::size_type comma = line.find(',');",
+              "auto comma = line.find(\",\");",
+              "auto comma = line.find(',', 0);"
             ],
             "reject":[
               {"input":"auto comma = line.index(',');", "expect_msg":"first difference near `index`", "why":"std::string has no index()"},
@@ -6318,7 +6328,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"class Counter {\npublic:\n    Counter(int start) : count_(start) {}\nprivate:\n    int count_;\n};",
-            "structure_alts":["class Counter {\npublic:\n    explicit Counter(int start) : count_(start) {}\nprivate:\n    int count_;\n};"],
+            "structure_alts":["class Counter {\npublic:\n    explicit Counter(int start) : count_(start) {}\nprivate:\n    int count_;\n};", "class Counter {\nprivate:\n    int count_;\npublic:\n    Counter(int start) : count_(start) {}\n};", "class Counter {\nprivate:\n    int count_;\npublic:\n    explicit Counter(int start) : count_(start) {}\n};"],
             "required":[], "forbidden":[],
             "decl_types":{"start":{"type":"int"}, "count_":{"type":"int"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -6329,7 +6339,9 @@
               "class Counter {\npublic:\n    Counter(int start) : count_(start) {}\nprivate:\n    int count_;\n};",
               "class Counter {\npublic:\n    Counter(int start) : count_{start} {}\nprivate:\n    int count_;\n};",
               "class Counter {\npublic:\n    explicit Counter(int start) : count_(start) {}\nprivate:\n    int count_;\n};",
-              "class Counter { public: Counter(int start) : count_(start) {} private: int count_; };"
+              "class Counter { public: Counter(int start) : count_(start) {} private: int count_; };",
+              "class Counter {\nprivate:\n    int count_;\npublic:\n    Counter(int start) : count_(start) {}\n};",
+              "class Counter {\nprivate:\n    int count_;\npublic:\n    explicit Counter(int start) : count_(start) {}\n};"
             ],
             "reject":[
               {"input":"class Counter {\npublic:\n    Counter(int start) { count_ = start; }\nprivate:\n    int count_;\n};", "expect_msg":"first difference near `{ count_ = start; }`", "intentional":"assigns in the body instead of initializing in the member initializer list"},
@@ -6699,7 +6711,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"Buffer(Buffer&& other) noexcept : data(std::move(other.data)) {}",
-            "structure_alts":["Buffer(Buffer&& other) noexcept : data{std::move(other.data)} {}"],
+            "structure_alts":["Buffer(Buffer&& other) noexcept : data{std::move(other.data)} {}", "Buffer(Buffer&& other) noexcept : data(std::move(other).data) {}"],
             "required":["noexcept"], "forbidden":[],
             "decl_types":{"other":{"type":"Buffer&&"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -6712,11 +6724,12 @@
               "Buffer(Buffer &&other) noexcept : data(std::move(other.data)) { }",
               "Buffer(Buffer&& other) noexcept\n    : data(std::move(other.data)) {}",
               "Buffer(Buffer&& other) noexcept(true) : data(std::move(other.data)) {}",
-              "Buffer(Buffer&& other) noexcept : data(std::move(other.data)) {};"
+              "Buffer(Buffer&& other) noexcept : data(std::move(other.data)) {};",
+              "Buffer(Buffer&& other) noexcept : data(std::move(other).data) {}"
             ],
             "reject":[
               {"input":"Buffer(Buffer&& other) : data(std::move(other.data)) {}", "expect_msg":"missing `noexcept`", "intentional":"the prompt asks for noexcept; without it std::vector<Buffer> cannot rely on a nothrow move when it grows (move_if_noexcept)"},
-              {"input":"Buffer(Buffer&& other) noexcept : data(other.data) {}", "expect_msg":"first difference near `other.data`", "intentional":"other.data is an lvalue here: this copies"},
+              {"input":"Buffer(Buffer&& other) noexcept : data(other.data) {}", "expect_msg":"first difference near `other`", "intentional":"other.data is an lvalue here: this copies"},
               {"input":"Buffer(const Buffer&& other) noexcept : data(std::move(other.data)) {}", "expect_msg":"parameter `other` should be `Buffer&&`", "intentional":"moving from const selects the copy constructor"},
               {"input":"using namespace std;\nBuffer(Buffer&& other) noexcept : data(move(other.data)) {}", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed at class scope (g133: expected nested-name-specifier before 'namespace')"},
               {"input":"using std::move;\nBuffer(Buffer&& other) noexcept : data(move(other.data)) {}", "expect_msg":"`using std::move;` is not allowed inside a class", "why":"a class-scope using-declaration must name a base-class member (g133: using-declaration for non-member at class scope)"}
@@ -6793,7 +6806,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T{}); }\n};",
-            "structure_alts":["template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T()); }\n};", "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.cbegin(), data.cend(), T{}); }\n};"],
+            "structure_alts":["template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T()); }\n};", "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.cbegin(), data.cend(), T{}); }\n};", "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(std::begin(data), std::end(data), T{}); }\n};"],
             "required":[], "forbidden":[],
             "decl_types":{"data":{"type":"vector<T>"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -6806,7 +6819,8 @@
               "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T()); }\n};",
               "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.cbegin(), data.cend(), T{}); }\n};",
               "template <typename T>\nclass Tensor {\npublic:\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T{}); }\n};",
-              "template <class T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.cbegin(), data.cend(), T()); }\n};"
+              "template <class T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.cbegin(), data.cend(), T()); }\n};",
+              "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(std::begin(data), std::end(data), T{}); }\n};"
             ],
             "reject":[
               {"input":"template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), 0); }\n};", "expect_msg":"first difference near `0`", "intentional":"an int start value accumulates in int: Tensor<float> truncates"},
@@ -6826,7 +6840,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"layers.push_back(std::move(layer));",
-            "structure_alts":["layers.emplace_back(std::move(layer));"],
+            "structure_alts":["layers.emplace_back(std::move(layer));", "layers.insert(layers.end(), std::move(layer));"],
             "required":[], "forbidden":[],
             "decl_types":{},
             "init":{}, "counts":{}, "free_names":[]
@@ -6836,7 +6850,8 @@
             "accept":[
               "layers.push_back(std::move(layer));",
               "layers.emplace_back(std::move(layer));",
-              "layers.push_back( std::move(layer) );"
+              "layers.push_back( std::move(layer) );",
+              "layers.insert(layers.end(), std::move(layer));"
             ],
             "reject":[
               {"input":"layers.push_back(layer);", "expect_msg":"structure mismatch", "why":"unique_ptr cannot be copied"},
@@ -7013,7 +7028,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}",
-            "structure_alts":[],
+            "structure_alts":["template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<T, float>) return 1e-6f;\n    return 1e-12;\n}"],
             "required":["if constexpr"], "forbidden":[],
             "decl_types":{},
             "init":{}, "counts":{}, "free_names":[]
@@ -7026,7 +7041,8 @@
               "template <class T>\nT epsilon() {\n    if constexpr (std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}",
               "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same<T, float>::value) return 1e-6f;\n    else return 1e-12;\n}",
               "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<float, T>) return 1e-6f;\n    else return 1e-12;\n}",
-              "template <typename T>\nT epsilon() {\n    if constexpr (!std::is_same_v<T, float>) return 1e-12;\n    else return 1e-6f;\n}"
+              "template <typename T>\nT epsilon() {\n    if constexpr (!std::is_same_v<T, float>) return 1e-12;\n    else return 1e-6f;\n}",
+              "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<T, float>) return 1e-6f;\n    return 1e-12;\n}"
             ],
             "reject":[
               {"input":"template <typename T>\nT epsilon() {\n    if (std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}", "expect_msg":"missing `if constexpr`", "intentional":"a runtime if: both branches are compiled for every T"},
@@ -7047,7 +7063,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"struct alignas(32) Lane8 { float v[8]; };",
-            "structure_alts":[],
+            "structure_alts":["struct Lane8 { alignas(32) float v[8]; };"],
             "required":[], "forbidden":[],
             "decl_types":{"v":{"type":"float[8]"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -7059,7 +7075,8 @@
               "struct alignas(32) Lane8 {\n    float v[8];\n};",
               "struct alignas(32) Lane8 {\n    float v[8] ;\n};",
               "struct alignas(0x20) Lane8 { float v[8]; };",
-              "struct alignas(32) Lane8 { float v[0x8]; };"
+              "struct alignas(32) Lane8 { float v[0x8]; };",
+              "struct Lane8 { alignas(32) float v[8]; };"
             ],
             "reject":[
               {"input":"alignas(32) struct Lane8 { float v[8]; };", "expect_msg":"structure mismatch", "intentional":"alignas in front of struct is ignored (only a warning): the type is not aligned"},
@@ -7109,7 +7126,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"std::vector<float> activations;\nactivations.reserve(n);",
-            "structure_alts":["std::vector<float> activations{};\nactivations.reserve(n);"],
+            "structure_alts":["std::vector<float> activations{};\nactivations.reserve(n);", "std::vector<float> activations = {};\nactivations.reserve(n);", "std::vector<float> activations = std::vector<float>();\nactivations.reserve(n);"],
             "required":[], "forbidden":[],
             "decl_types":{"activations":{"type":"vector<float>"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -7119,7 +7136,9 @@
             "accept":[
               "std::vector<float> activations;\nactivations.reserve(n);",
               "std::vector<float> activations{};\nactivations.reserve(n);",
-              "std::vector<float> activations; activations.reserve(n);"
+              "std::vector<float> activations; activations.reserve(n);",
+              "std::vector<float> activations = {};\nactivations.reserve(n);",
+              "std::vector<float> activations = std::vector<float>();\nactivations.reserve(n);"
             ],
             "reject":[
               {"input":"std::vector<float> activations(n);", "expect_msg":"structure mismatch", "intentional":"n zeros already: the push_backs land after them"},
@@ -7424,7 +7443,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"dim3 block(16, 16);",
-            "structure_alts":[],
+            "structure_alts":["dim3 block = {16, 16};"],
             "required":[], "forbidden":[],
             "decl_types":{"block":{"type":"dim3"}},
             "init":{"block":"copy"}, "counts":{}, "free_names":[]
@@ -7435,7 +7454,8 @@
               "dim3 block(16, 16);",
               "dim3 block{16, 16};",
               "dim3 block(16, 16, 1);",
-              "dim3 block = dim3(16, 16);"
+              "dim3 block = dim3(16, 16);",
+              "dim3 block = {16, 16};"
             ],
             "reject":[
               {"input":"dim3 block(16 * 16);", "expect_msg":"first difference near `16 * 16`", "intentional":"256 x 1 x 1: a flat block, not 16 x 16"},
@@ -7995,7 +8015,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"for (int k = 0; k < 16; ++k) sum += As[ty][k] * Bs[k][tx];",
-            "structure_alts":[],
+            "structure_alts":["for (int k = 0; k != 16; ++k) sum += As[ty][k] * Bs[k][tx];"],
             "required":[], "forbidden":[],
             "decl_types":{"k":{"type":"int", "deduce":"int prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -8006,7 +8026,8 @@
               "for (int k = 0; k < 16; ++k) sum += As[ty][k] * Bs[k][tx];",
               "for (int k = 0; k < 16; k++) sum += As[ty][k] * Bs[k][tx];",
               "for (int k = 0; k < 16; ++k) {\n    sum += As[ty][k] * Bs[k][tx];\n}",
-              "for (int k = 0; k < 16; ++k) sum += Bs[k][tx] * As[ty][k];"
+              "for (int k = 0; k < 16; ++k) sum += Bs[k][tx] * As[ty][k];",
+              "for (int k = 0; k != 16; ++k) sum += As[ty][k] * Bs[k][tx];"
             ],
             "reject":[
               {"input":"for (int k = 0; k < 16; ++k) sum += As[ty][k] * Bs[tx][k];", "expect_msg":"first difference near `tx`", "intentional":"reads a row of Bs, not a column"},
@@ -8025,7 +8046,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
-            "structure_alts":[],
+            "structure_alts":["As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[t * 16 * n + ty * n + col];"],
             "required":[], "forbidden":[],
             "decl_types":{},
             "init":{}, "counts":{}, "free_names":[]
@@ -8036,7 +8057,8 @@
               "As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
               "As[ty][tx] = A[row * n + (t * 16 + tx)];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
               "As[ty][tx] = A[t * 16 + tx + row * n];\nBs[ty][tx] = B[col + (t * 16 + ty) * n];",
-              "As[ty][tx] = A[row * n + t * 16 + tx]; Bs[ty][tx] = B[(t * 16 + ty) * n + col];"
+              "As[ty][tx] = A[row * n + t * 16 + tx]; Bs[ty][tx] = B[(t * 16 + ty) * n + col];",
+              "As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[t * 16 * n + ty * n + col];"
             ],
             "reject":[
               {"input":"As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + tx) * n + col];", "expect_msg":"first difference near `tx`", "intentional":"B's row must follow ty, not tx"},
@@ -8178,7 +8200,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"int lane = threadIdx.x % 32;\nint warp = threadIdx.x / 32;",
-            "structure_alts":["int lane = threadIdx.x & 31;\nint warp = threadIdx.x >> 5;", "int lane = threadIdx.x % warpSize;\nint warp = threadIdx.x / warpSize;"],
+            "structure_alts":["int lane = threadIdx.x & 31;\nint warp = threadIdx.x >> 5;", "int lane = threadIdx.x % warpSize;\nint warp = threadIdx.x / warpSize;", "int lane = threadIdx.x % 32;\nint warp = threadIdx.x >> 5;", "int lane = threadIdx.x & 31;\nint warp = threadIdx.x / 32;"],
             "required":[], "forbidden":[],
             "decl_types":{"lane":{"type":"int", "deduce":"unsigned int prvalue"}, "warp":{"type":"int", "deduce":"unsigned int prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -8189,7 +8211,9 @@
               "int lane = threadIdx.x % 32;\nint warp = threadIdx.x / 32;",
               "int lane = threadIdx.x & 31;\nint warp = threadIdx.x >> 5;",
               "int lane = threadIdx.x % warpSize;\nint warp = threadIdx.x / warpSize;",
-              "const int lane = threadIdx.x % 32;\nconst int warp = threadIdx.x / 32;"
+              "const int lane = threadIdx.x % 32;\nconst int warp = threadIdx.x / 32;",
+              "int lane = threadIdx.x % 32;\nint warp = threadIdx.x >> 5;",
+              "int lane = threadIdx.x & 31;\nint warp = threadIdx.x / 32;"
             ],
             "reject":[
               {"input":"int lane = threadIdx.x / 32;\nint warp = threadIdx.x % 32;", "expect_msg":"first difference near `threadIdx.x / 32`", "intentional":"lane and warp swapped"},
@@ -8456,7 +8480,7 @@
             "structure_alts":[],
             "required":["reinterpret_cast"], "forbidden":[],
             "decl_types":{"v":{"type":"float4", "deduce":"const float4 lvalue"}},
-            "init":{}, "counts":{}, "free_names":[]
+            "init":{"v":"copy"}, "counts":{}, "free_names":[]
           },
           "gate_flags":[],
           "qa":{
@@ -8486,7 +8510,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
-            "structure_alts":["for (int offset = 16; offset > 0; offset >>= 1) val += __shfl_down_sync(0xffffffff, val, offset);"],
+            "structure_alts":["for (int offset = 16; offset > 0; offset >>= 1) val += __shfl_down_sync(0xffffffff, val, offset);", "for (int offset = 16; offset >= 1; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);"],
             "required":[], "forbidden":[],
             "decl_types":{"offset":{"type":"int", "deduce":"int prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -8497,7 +8521,8 @@
               "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
               "for (int offset = 16; offset > 0; offset >>= 1) val += __shfl_down_sync(0xffffffff, val, offset);",
               "for (int offset = 16; offset > 0; offset /= 2) {\n    val += __shfl_down_sync(0xffffffff, val, offset);\n}",
-              "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xFFFFFFFF, val, offset);"
+              "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xFFFFFFFF, val, offset);",
+              "for (int offset = 16; offset >= 1; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);"
             ],
             "reject":[
               {"input":"for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down(val, offset);", "expect_msg":"first difference near `val`", "why":"the mask-less shuffles were removed for sm_70 and later"},
@@ -8550,7 +8575,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
-            "structure_alts":["for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}"],
+            "structure_alts":["for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}", "for (unsigned int s = blockDim.x >> 1; s > 0; s >>= 1) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}", "for (unsigned int s = blockDim.x / 2; s != 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}"],
             "required":[], "forbidden":[],
             "decl_types":{"s":{"type":"unsigned int", "deduce":"unsigned int prvalue"}},
             "init":{}, "counts":{"__syncthreads()":1}, "free_names":[]
@@ -8561,7 +8586,9 @@
               "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
               "for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
               "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) {\n        sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    }\n    __syncthreads();\n}",
-              "for (unsigned s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}"
+              "for (unsigned s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+              "for (unsigned int s = blockDim.x >> 1; s > 0; s >>= 1) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+              "for (unsigned int s = blockDim.x / 2; s != 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}"
             ],
             "reject":[
               {"input":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) {\n        sdata[threadIdx.x] += sdata[threadIdx.x + s];\n        __syncthreads();\n    }\n}", "expect_msg":"__syncthreads() must be reached by every thread in the block", "intentional":"barrier inside a divergent branch: undefined behaviour, often a hang"},
@@ -8708,7 +8735,7 @@
             "structure_alts":[],
             "required":[], "forbidden":[],
             "decl_types":{"h":{"type":"__half", "deduce":"__half prvalue"}},
-            "init":{}, "counts":{}, "free_names":[]
+            "init":{"h":"copy"}, "counts":{}, "free_names":[]
           },
           "gate_flags":[],
           "qa":{
@@ -8735,7 +8762,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"max_val = __shfl_sync(0xffffffff, max_val, 0);",
-            "structure_alts":[],
+            "structure_alts":["max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);"],
             "required":[], "forbidden":[],
             "decl_types":{},
             "init":{}, "counts":{}, "free_names":[]
@@ -8747,7 +8774,8 @@
               "max_val = __shfl_sync(0xFFFFFFFF, max_val, 0);",
               "max_val = __shfl_sync(0xffffffffu, max_val, 0);",
               "max_val = __shfl_sync(0xffffffff, max_val, 0, 32);",
-              "max_val = __shfl_sync(~0u, max_val, 0);"
+              "max_val = __shfl_sync(~0u, max_val, 0);",
+              "max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);"
             ],
             "reject":[
               {"input":"max_val = __shfl_sync(max_val, 0);", "expect_msg":"first difference near `max_val`", "why":"the mask is required"},
@@ -8766,7 +8794,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
-            "structure_alts":["for (int offset = 16; offset > 0; offset >>= 1) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));"],
+            "structure_alts":["for (int offset = 16; offset > 0; offset >>= 1) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));", "for (int offset = 16; offset >= 1; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));"],
             "required":[], "forbidden":[],
             "decl_types":{"offset":{"type":"int", "deduce":"int prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -8777,7 +8805,8 @@
               "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
               "for (int offset = 16; offset > 0; offset >>= 1) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
               "for (int offset = 16; offset > 0; offset /= 2) {\n    m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));\n}",
-              "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(__shfl_xor_sync(0xffffffff, m, offset), m);"
+              "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(__shfl_xor_sync(0xffffffff, m, offset), m);",
+              "for (int offset = 16; offset >= 1; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));"
             ],
             "reject":[
               {"input":"for (int offset = 16; offset > 0; offset /= 2) m += __shfl_xor_sync(0xffffffff, m, offset);", "expect_msg":"structure mismatch", "intentional":"a sum, not a max"},
