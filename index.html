@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eQNyrU6Kwk/k619FS10345rLfqEWtao/5agMjEyF5cI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9JRwbZqqmr6EyvhMjXKSmWRPu/9GY/gaK1e0oSXCnAc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -8766,7 +8766,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"max_val = __shfl_sync(0xffffffff, max_val, 0);",
-            "structure_alts":["max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);"],
+            "structure_alts":[],
             "required":[], "forbidden":[],
             "decl_types":{},
             "init":{}, "counts":{}, "free_names":[]
@@ -8778,8 +8778,7 @@
               "max_val = __shfl_sync(0xFFFFFFFF, max_val, 0);",
               "max_val = __shfl_sync(0xffffffffu, max_val, 0);",
               "max_val = __shfl_sync(0xffffffff, max_val, 0, 32);",
-              "max_val = __shfl_sync(~0u, max_val, 0);",
-              "max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);"
+              "max_val = __shfl_sync(~0u, max_val, 0);"
             ],
             "reject":[
               {"input":"max_val = __shfl_sync(max_val, 0);", "expect_msg":"first difference near `max_val`", "why":"the mask is required"},
@@ -22347,7 +22346,12 @@ function stringifyArg(v) {
    * <cuda_runtime.h>): '0' / '1' / '32' match an integer literal of that
    * value, 'stream0' is 0 or nullptr, any other value is the name of the
    * default enumerator or macro. __shfl*_sync's width defaults to the
-   * literal 32, not to warpSize. cudaMemAttachGlobal is 0x01. */
+   * literal 32, not to warpSize: the Programming Guide writes
+   * `int width=warpSize`, but in sm_30_intrinsics.h that `warpSize` is a
+   * header-local macro for 32. An explicit `warpSize` argument is the
+   * built-in variable, so it is not the default and stays a policy reject
+   * (warpSize is never treated as 32; v4.4.0 review). cudaMemAttachGlobal
+   * is 0x01. */
   CudaEngine.CUDA_DEFAULT_ARGS = {
     cudaMemcpyToSymbol: { 3: '0', 4: 'cudaMemcpyHostToDevice' },
     cudaMemcpyFromSymbol: { 3: '0', 4: 'cudaMemcpyDeviceToHost' },

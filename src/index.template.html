@@ -8766,7 +8766,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"max_val = __shfl_sync(0xffffffff, max_val, 0);",
-            "structure_alts":["max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);"],
+            "structure_alts":[],
             "required":[], "forbidden":[],
             "decl_types":{},
             "init":{}, "counts":{}, "free_names":[]
@@ -8778,8 +8778,7 @@
               "max_val = __shfl_sync(0xFFFFFFFF, max_val, 0);",
               "max_val = __shfl_sync(0xffffffffu, max_val, 0);",
               "max_val = __shfl_sync(0xffffffff, max_val, 0, 32);",
-              "max_val = __shfl_sync(~0u, max_val, 0);",
-              "max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);"
+              "max_val = __shfl_sync(~0u, max_val, 0);"
             ],
             "reject":[
               {"input":"max_val = __shfl_sync(max_val, 0);", "expect_msg":"first difference near `max_val`", "why":"the mask is required"},
@@ -21777,7 +21776,12 @@
    * <cuda_runtime.h>): '0' / '1' / '32' match an integer literal of that
    * value, 'stream0' is 0 or nullptr, any other value is the name of the
    * default enumerator or macro. __shfl*_sync's width defaults to the
-   * literal 32, not to warpSize. cudaMemAttachGlobal is 0x01. */
+   * literal 32, not to warpSize: the Programming Guide writes
+   * `int width=warpSize`, but in sm_30_intrinsics.h that `warpSize` is a
+   * header-local macro for 32. An explicit `warpSize` argument is the
+   * built-in variable, so it is not the default and stays a policy reject
+   * (warpSize is never treated as 32; v4.4.0 review). cudaMemAttachGlobal
+   * is 0x01. */
   CudaEngine.CUDA_DEFAULT_ARGS = {
     cudaMemcpyToSymbol: { 3: '0', 4: 'cudaMemcpyHostToDevice' },
     cudaMemcpyFromSymbol: { 3: '0', 4: 'cudaMemcpyDeviceToHost' },

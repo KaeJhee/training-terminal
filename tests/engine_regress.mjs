@@ -4630,6 +4630,14 @@ if (!process.env.SKIP_PYTHON) {
       { key: 'auto sum(int i) -> int { if (i == 1) return i; else return sum(i - 1) + i; }', input: 'auto sum(int i) -> int { if (i != 1) return sum(i - 1) + i; else return i; }', ok: true },
       { key: 'auto fact = [](auto self, int n) -> int { if (n <= 1) return 1; else return n * self(self, n - 1); };', input: 'auto fact = [](auto self, int n) -> int { if (1 < n) return n * self(self, n - 1); else return 1; };', ok: true },
     ], (c) => gradeSyn(c.key, c.input)));
+
+  // M2 / m4: the default `width` of __shfl_sync is the literal 32 (a header
+  // macro), so an explicit `warpSize` is the signed-off policy reject.
+  report('v4.4.0 grading M2: __shfl_sync width warpSize stays a policy reject; the literal 32 (the default) is accepted',
+    await expectAll([
+      { track: 'cuda', qid: 'cuda_mas_09', input: 'max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);', ok: false },
+      { track: 'cuda', qid: 'cuda_mas_09', input: 'max_val = __shfl_sync(0xffffffff, max_val, 0, 32);', ok: true },
+    ], (c) => gradeIn(c.track, c.qid, c.input)));
 }
 
 // -------------------------------------------------------------- page level

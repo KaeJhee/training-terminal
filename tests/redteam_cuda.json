@@ -3863,12 +3863,6 @@
   "reason": "v4.4.0 init-class near miss: rounds toward zero"
  },
  {
-  "id": "cuda_mas_09.r41",
-  "input": "max_val = __shfl_sync(0xffffffff, max_val, 0, 16);",
-  "expect": "reject",
-  "reason": "v4.4.0 alt near miss: width 16 broadcasts within each half-warp"
- },
- {
   "id": "cuda_mas_10.r41",
   "input": "for (int offset = 16; offset >= 2; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
   "expect": "reject",

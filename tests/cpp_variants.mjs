@@ -338,7 +338,7 @@ export const CASES = [
   { qid: 'cuda_int_04', src: 'cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float), 0, cudaMemcpyHostToDevice);', expect_ok: true, reason: 'C13: explicit default arguments' },
   { qid: 'cuda_int_04', src: 'cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float), 0, cudaMemcpyDeviceToDevice);', expect_ok: false, reason: 'C13 drops only the default value' },
   { qid: 'cuda_mas_09', src: 'max_val = __shfl_sync(0xffffffff, max_val, 0, 32);', expect_ok: true, reason: 'C13: width defaults to the literal 32' },
-  { qid: 'cuda_mas_09', src: 'max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);', expect_ok: true, reason: 'v4.4.0 structure_alt: width warpSize is the declared default; C13 itself still drops only 32' },
+  { qid: 'cuda_mas_09', src: 'max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);', expect_ok: false, reason: 'C13: the default is 32, not warpSize (warpSize vs 32 only through alts)' },
   { qid: 'cuda_exp_07', src: 'cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu);', expect_ok: false, msg: 'has 3 arguments, the prompt asks for 5', reason: 'C13 is one-directional: the key passes 0, 0' },
   { qid: 'cuda_int_02', src: '#pragma unroll \\\ntile[threadIdx.x] = in[i];\n__syncthreads();', expect_ok: false, msg: 'joins the next line to the directive', reason: 'P1 gate: a continued directive swallows code' },
   { qid: 'cuda_int_01', src: '#define __shared__\n__shared__ float tile[256];', expect_ok: false, msg: '`#define __shared__`', reason: 'P1 gate: a macro over a keyword or attribute counts as used' },
