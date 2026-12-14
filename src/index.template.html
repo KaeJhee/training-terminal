@@ -1569,7 +1569,8 @@
         <div class="hud-panel__body" id="sql-result-body"></div>
       </section>
 
-      <section class="hud-panel" data-accent="amber" aria-labelledby="lbl-schema" data-sheet="schema">
+      <!-- E1-1: shown only in the SQL track and SQL scratch (GhostPanels.syncSchema) -->
+      <section class="hud-panel" id="schema-section" data-accent="amber" aria-labelledby="lbl-schema" data-sheet="schema" hidden>
         <div class="hud-panel__head"><h2 class="rail-label" id="lbl-schema"><span class="hud-diamond" aria-hidden="true"></span>SQL Schema</h2></div>
         <div class="hud-panel__body" id="schema-panel">
           <div class="schema-row"><span class="tbl">customers</span></div>
@@ -1597,7 +1598,7 @@
   <nav class="m-tabs" id="m-tabs" aria-label="Panels">
     <button type="button" class="m-tab" data-sheet-open="progress" aria-haspopup="dialog" aria-controls="m-sheet" aria-expanded="false"><span class="ic" aria-hidden="true">▦</span>Progress</button>
     <button type="button" class="m-tab" data-sheet-open="question" aria-haspopup="dialog" aria-controls="m-sheet" aria-expanded="false"><span class="ic" aria-hidden="true">?</span>Question</button>
-    <button type="button" class="m-tab" data-sheet-open="schema" aria-haspopup="dialog" aria-controls="m-sheet" aria-expanded="false"><span class="ic" aria-hidden="true">⊞</span>Schema</button>
+    <button type="button" class="m-tab" id="m-tab-schema" data-sheet-open="schema" hidden aria-haspopup="dialog" aria-controls="m-sheet" aria-expanded="false"><span class="ic" aria-hidden="true">⊞</span>Schema</button>
     <button type="button" class="m-tab" data-sheet-open="activity" aria-haspopup="dialog" aria-controls="m-sheet" aria-expanded="false"><span class="ic" aria-hidden="true">≡</span>Activity</button>
   </nav>
 
@@ -11876,6 +11877,7 @@
       const sec = document.getElementById('sql-result-section');
       const trNow = app && app.state ? (app._scratch ? app._scratch.track : app.state.getActiveTrack()) : null;
       if (sec && app && app.state && trNow !== 'sql') sec.hidden = true;
+      this.syncSchema(app);
       // An open cheatsheet follows the active track (it used to keep showing
       // the previous track's sheet after `start <other>`).
       const panC = document.getElementById('cheatsheet-panel');
@@ -11892,11 +11894,33 @@
     },
 
     /* ─── schema panel ─────────────────────────────────────── */
+    /** E1-1: true only in the SQL track or SQL scratch. The schema panel,
+     *  the mobile Schema tab and insertAtCaret all follow this one rule.
+     *  At GHOST> the panel is hidden too: that prompt takes commands only,
+     *  so an inserted table or column name could never be used there, and
+     *  the `schema` command still prints the overview anywhere. */
+    sqlContext(app) {
+      if (!app || app.mode !== 'TRACK' || !app.state) return false;
+      return (app._scratch ? app._scratch.track : app.state.getActiveTrack()) === 'sql';
+    },
+    /** Show or hide the schema section and the mobile Schema tab. Called
+     *  from onRender and from TerminalApp.updateActionBar (cmdStart renders
+     *  before it sets mode = 'TRACK'). */
+    syncSchema(app) {
+      const on = this.sqlContext(app);
+      const sec = document.getElementById('schema-section');
+      if (sec && sec.hidden === on) sec.hidden = !on;
+      const tab = document.getElementById('m-tab-schema');
+      if (tab && tab.hidden === on) tab.hidden = !on;
+      if (!on && this._sheet && this._sheet.kind === 'schema') this.closeSheet(false);
+    },
     /** Insert text at the terminal caret through TerminalApp.insertText,
-     *  the same path typed characters take. Never submits. */
+     *  the same path typed characters take. Never submits. Refused outside
+     *  SQL (E1-1): a hidden or stale schema button cannot put SQL into a
+     *  C++ answer or a GHOST> command. */
     insertAtCaret(text) {
       const app = this.app;
-      if (!app || app._busy || !(app.mode === 'IDLE' || app.mode === 'TRACK')) return false;
+      if (!app || app._busy || !this.sqlContext(app)) return false;
       try { app.ui.promoDismiss(); } catch (_) {}
       const before = app.inputBuffer.slice(0, app.cursorPos);
       const s = (/[A-Za-z0-9_)]$/.test(before) ? ' ' : '') + text;
@@ -23180,6 +23204,8 @@
       } else {
         status.textContent = 'Pick a track to begin.';
       }
+      // E1-1: the schema panel follows the mode (cmdStart renders first).
+      try { GhostPanels.syncSchema(this); } catch (_) {}
     }
 
     async handleLine(line, seq) {
