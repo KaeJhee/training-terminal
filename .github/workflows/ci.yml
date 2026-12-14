@@ -182,6 +182,7 @@ jobs:
       - name: nvcc from NVIDIA apt repo (compiler + headers only)
         shell: bash
         run: |
+          trap 'echo "::error title=cuda apt install::line $LINENO: $BASH_COMMAND"' ERR
           start=$(date +%s)
           mkdir -p "$HOME/cuda-apt/partial"
           cached=$(find "$HOME/cuda-apt" -maxdepth 1 -name "*.deb" | wc -l)
