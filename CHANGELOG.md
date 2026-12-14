@@ -6,7 +6,53 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
-Nothing yet. Candidates recorded in `PROMPTS.md` (post-v4.3 candidate work): an AMD/HIP track, real execution for C++/Rust via wasm, a telemetry command.
+Nothing yet. The plan for the next releases is `docs/AGILE-PLAN.md`: v4.4.0 (learner stats, fairer C++ / CUDA grading), then v4.5.0 (an AMD HIP specialization).
+
+---
+
+## [v4.3.1] — 2026-12-14 — Hardening
+
+Sprint 1 of `docs/AGILE-PLAN.md`. No question, key or grading rule changed; progress and share codes from v4.3.0 load unchanged. Three lanes (build, app, content) were each reviewed, fixed and re-verified before the merge.
+
+### Build artifact
+
+- **`index.html`** md5: `2844dd64d48a5a3ce564447bda56095c` (1,420,772 bytes)
+- **`content-bundle.js`** md5: `b2f605f753b205153e88c024d74e547e` (395,947 bytes)
+- **per-track words:** sql ~4635, python ~4837, javascript ~6689, rust ~4838, cpp ~4039, cuda ~3446 (only the lesson links below changed the text)
+
+### Progress safety (E1-9, E1-5)
+
+- **Progress mirror (`ghost.progress.mirror.v1`).** C++ and CUDA completions and their learning-ledger items are copied to a second key. When a tab running an older release saves progress without the C++ / CUDA keys (v4.2), the mirror puts every mirrored completion back, at once in an open tab and on the next load otherwise. When the keys are present (a v4.3.0 tab opened before newer work), a mirrored completion is restored only if the learning ledger still has the same lineage (present, `n` at least the mirror's `ln`) and holds that question with `c:1`. A reset or import clears the ledger, so it is never undone. `reset` clears the mirror; `import` replaces it (a legacy 47-character code keeps this device's C++ / CUDA completions). A corrupt or rejected stored state at boot no longer wipes the mirror.
+- **Other tabs.** A `storage` listener reloads progress written by another tab and merges the mirror, so two open tabs no longer overwrite each other's work.
+- **New-version banner.** When another build's service worker takes over an open page (including after a hard reload), a banner offers a reload instead of leaving a stale page running.
+
+### Interface (E1-1)
+
+- The SQL schema panel, the mobile Schema tab and click-to-insert only appear in the SQL track; `exit` from SQL closes an open Schema sheet.
+
+### Build and CI (E1-2, E1-6, E1-8)
+
+- **Malformed tags fail the build.** `build.py` now errors on tag typos in prose (`<<amber` with no `>>`, `<amber>>`, `<</amber`, extra chevrons, capitals, digits or underscores in a tag name, bad qid ids) and on any tag in a `#` header line, with a hint for a C++ shift operator written without spaces. C++ `<<` / `>>`, CUDA `<<<...>>>` and SQL `->>` still build. `--selftest-tags` runs 71 probes.
+- **Vendored files are pinned.** `vendor/MANIFEST.json` holds the sha384 of every file under `vendor/` (LF-normalised); `--check` fails on any drift and `--update-vendor-manifest` rewrites it. `.gitattributes` marks every vendored binary type as binary.
+- **Red-team gate in CI.** `tests/redteam.mjs` grades 675 C++ and 628 CUDA red-team cases; it fails on any false accept, a false reject not in `tests/redteam_baseline.json` (31 C++ / 18 CUDA today), a case count below the baseline's floors, or an unknown question id. CI runs it after `pattern_qa`.
+
+### Content and docs (E1-3, E1-4, E1-7)
+
+- **Lesson links:** the C++, CUDA and Rust Experienced lessons and both new cheatsheets link to their questions (`<<qid:...>>`); links are clickable in the cheatsheet panel.
+- **Image scripts:** `tools/og_shot.mjs` and `tools/readme_shot.mjs` regenerate `og.png` and the README screenshots; `og_shot` validates its arguments and exits 1 on a page error or when no promotion shows. Five unused screenshots are removed.
+- **Docs:** CLAUDE.md lists the seven version sites, the rollback rule, the new commands and the mirror key; PROMPTS.md and the authoring notes are brought up to date.
+
+### Tracer bullets (not shipped)
+
+- **AMD HIP: GO.** ROCm 10.0 installs in CI in about 100 s and `amdclang++ -x hip --offload-arch=gfx942 -fsyntax-only` compiled 5/5 seed kernels and rejected the bad one. v4.5.0 builds the HIP specialization.
+- **In-browser C++ compile (clang in wasm): shelved.** Chromium meets the limits (warm check about 0.7 s), but Firefox takes 4-9 s, WebKit ran out of memory after about 14 compiles, `<immintrin.h>` does not compile and exceptions are unsupported.
+
+### Known limits
+
+- Progress that arrived by import has no `c:1` ledger item, so a stale v4.3.0 tab can still drop it.
+- In an open tab, protection against a v4.3.0 reset or import arriving from another tab relies on a 150 ms settle window.
+- Rare: a stale v4.2 ledger write and a stale v4.3.0 state save both landing before a v4.3.1 tab merges clears the mirror's C++ / CUDA ledger items (the completions that survived are kept).
+- Malformed tag shapes the parser still lets through: a few mixed-case or three-chevron typos (`<<aMber x`, `<<amber1>>>x`), and a shift written next to a colour name (`1<<dim`) gets the tag hint.
 
 ---
 

@@ -323,3 +323,4 @@ Rebuild and run the full suite after each merge.
   - **Lanes:** now share the template by region with a merge order.
   - **Fact fixes:** no question uses `throw`; the spec risk 6 citation; qid counts (8 Rust links); six unlinked screenshots; commit attributions; the CI run id.
 - **2026-12-14, sign-off.** The owner approved every §2 recommendation and started Sprint 1.
+- **2026-12-14, Sprint 1 done.** v4.3.1 shipped: E1-1 to E1-9 (18 points). Tracers: T-HIP GO (Sprint 3 stays), T-CLANG NO-GO (E5 shelved). Carry-overs: the minor mirror and tag-shape limits in `CHANGELOG.md` [v4.3.1], plus the ledger proof reading localStorage first. Next: Sprint 2, v4.4.0.

@@ -58,6 +58,7 @@ originally planned — just shipped in the same version.
 | [v3.10](#v310--consolidation-tag-syntax-sql-source-rebuild) | Consolidation: tag syntax migration, SQL source reconstruction, JS calibration fixes | ✅ Shipped 2026-05-06 |
 | [v4.0](#v40--rust-track) | New track: Rust (pattern-match, first of kind) | ✅ Shipped 2026-06-22 (v4.0; patches to v4.0.6) |
 | [v4.3](#v43--c-track--cuda-specialization) | New tracks: C++ (pattern-match) + CUDA (specialization) | ✅ Shipped 2026-12-14 (v4.3.0) |
+| v4.3.1 (Sprint 1) | Hardening: progress mirror, cross-tab sync, malformed-tag lint, vendor manifest, red-team gate | ✅ Shipped 2026-12-14 (see the v4.3.1 retro below) |
 
 ---
 
@@ -1172,6 +1173,21 @@ POST-v4.1 CANDIDATE WORK
 - D20: `reveal` works on every pattern track (not CUDA only) and records a full hint instead of a new field.
 
 **Next:** see `docs/AGILE-PLAN.md` for the backlog after v4.3, the sprint plan (Sprint 1 is v4.3.1 "Hardening"), the Definition of Done and the spike results.
+
+### v4.3.1 retro (Sprint 1)
+*Completed: 2026-12-14.*
+
+**What shipped.** E1-1 to E1-9 (18 points): see `CHANGELOG.md` [v4.3.1]. Tracers: HIP GO, in-browser clang shelved.
+
+**How it ran.** Three lanes (build, app, content) in separate clones, each reviewed by an independent verifier, fixed, then re-verified; merged build → app → content with a rebuild and the full suite after the merge. Only `index.html` conflicted (resolved by rebuilding). The review rounds caught one major (a stale v4.3.0 tab could still erase newer C++ completions) before it merged.
+
+**Went well.** The verifier → fix → re-verify loop caught real problems in all three lanes; mutation checks proved each new guard has a test that goes red.
+
+**Change next time.** Lane briefs should name the exact docs each lane owns (the mirror's CLAUDE.md row fell between lanes). Re-verifiers should differential-test both directions (the tag reader lost a few old detections that nobody checked).
+
+**Carried to the backlog (all minor):** the known limits listed in the CHANGELOG; the ledger proof reads PromoStore's memory copy rather than localStorage first (quota edge, unprobed); shift hints for bracketed operands (`arr[i]<<k`).
+
+**Velocity:** 18 points + 8 tracer points in about 3 agent sessions, as forecast.
 
 ---
 
