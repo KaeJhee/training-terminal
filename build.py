@@ -222,6 +222,19 @@ RE_OPEN_TAG_V310 = re.compile(r"(?<!<)<<([a-z]+)>>(?!>)")
 RE_CLOSE_TAG_V310 = re.compile(r"(?<!<)<</([a-z]+)>>(?!>)")
 RE_QID_V310 = re.compile(r"<<qid:([a-z0-9_]+)>>")
 
+# v4.3.1 (E1-2): malformed tag shapes. Checked in prose only, at a `<` the
+# parser above could not read as a token, so they never disagree with it.
+# A name must touch its brackets, so operator prose (`operator<< is`,
+# `cout << x`, `a chain of << operands`) and a prose CUDA launch
+# (`<<<blocks, threads>>>`, kept out by `(?<!<)`) are not tag shapes.
+#   `<<qid:` that is not a whole `<<qid:id>>` link
+RE_MALFORMED_QID = re.compile(r"<<qid:[^\s<>]*>?")
+#   `<<name` / `<</name` with no `>>` after the name
+RE_MALFORMED_OPEN = re.compile(r"(?<!<)<</?[a-z]+(?![a-z]|>>)")
+#   `<name>>` / `</name>>` (one `<` short). Colour names only, so template
+#   prose such as `std::vector<std::vector<int>>` is not a tag shape.
+RE_MALFORMED_HALF = re.compile(r"(?<!<)</?([a-z]+)>>")
+
 
 # --------------------------------------------------------------------------------------
 # Inline parser. Walks a stream of source characters maintaining a tag stack so that
@@ -231,7 +244,7 @@ RE_QID_V310 = re.compile(r"<<qid:([a-z0-9_]+)>>")
 #   - ANSI: at every line break we emit the close codes for any currently-open tags
 #     and re-emit the open codes at the start of the next line. This keeps terminals
 #     that reset SGR on newline (some xterm modes) rendering consistently.
-#   - HTML: spans stay open across line breaks. We close them only when [/] is seen
+#   - HTML: spans stay open across line breaks. We close them only when <</tag>> is seen
 #     or when a structural boundary (header, code-block, EOF) forces a flush.
 # --------------------------------------------------------------------------------------
 
@@ -267,6 +280,10 @@ class TagStack:
     def close_spans_html(self) -> str:
         return "</span>" * len(self._stack)
 
+    def closers(self) -> str:
+        """The named closers still owed, innermost first (`<</dim>> <</amber>>`)."""
+        return " ".join(f"<</{t}>>" for t in reversed(self._stack))
+
 
 class LineRender:
     """Result of rendering one source line."""
@@ -283,6 +300,23 @@ def _esc_html(s: str) -> str:
              .replace('"', "&quot;"))
 
 
+def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
+    """v4.3.1 (E1-2): the malformed tag shape starting at line[i], if any, as
+    (text, how to fix it). Called by render_inline for prose only, at a `<`
+    that is not a well-formed `<<tag>>` / `<</tag>>` / `<<qid:id>>`."""
+    m = RE_MALFORMED_QID.match(line, i)
+    if m:
+        return m.group(0), "a question link is `<<qid:question_id>>`"
+    m = RE_MALFORMED_OPEN.match(line, i)
+    if m:
+        return m.group(0), f"close the tag with `>>` (`{m.group(0)}>>`)"
+    m = RE_MALFORMED_HALF.match(line, i)
+    if m and m.group(1) in VALID_TAGS:
+        slash = "/" if m.group(0)[1] == "/" else ""
+        return m.group(0), f"a tag opens with `<<` (`<<{slash}{m.group(1)}>>`)"
+    return None
+
+
 def render_inline(line: str, stack: TagStack, *, errors: list[str], file_label: str,
                   line_num: int, code: bool = False) -> LineRender:
     """Render a single source line's inline tags. Mutates stack across calls so
@@ -292,7 +326,9 @@ def render_inline(line: str, stack: TagStack, *, errors: list[str], file_label: 
     Legacy `[tag]...[/]` is not rendered (v4.3, D28): `[` is always literal
     here, and warn_legacy_tag_usage() makes a legacy tag in prose a build
     error. `code` is True for a 4-space code line: there an unknown tag name
-    (`a<<b>>c`) is literal text; in prose it is an error.
+    (`a<<b>>c`) is literal text; in prose it is an error, and so is a
+    malformed tag shape (v4.3.1, E1-2: `<<amber x`, `<amber>>`, `<</amber x`,
+    `<<qid:id>`; see _malformed_tag_at).
 
     Note: ANSI here is the line's *interior* — caller wraps with line-edge close+reopen.
     """
@@ -371,6 +407,17 @@ def render_inline(line: str, stack: TagStack, *, errors: list[str], file_label: 
             i = m_close_v.end()
             continue
 
+        if not code:
+            bad = _malformed_tag_at(line, i)
+            if bad:
+                shape, fix = bad
+                errors.append(
+                    f"{file_label}:{line_num}: malformed tag `{shape}` in prose; {fix}"
+                )
+                literal(shape)
+                i += len(shape)
+                continue
+
         # A '<' that isn't part of any token — pass through.
         literal("<")
         i += 1
@@ -426,7 +473,7 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
     \\r\\n boundary the ANSI emits the close-codes for any still-open tags and
     re-emits the open-codes at the start of the next line, so terminal SGR
     state is always sane after a newline. HTML spans simply stay open across
-    lines until [/] is reached.
+    lines until the named closer <</tag>> is reached.
     """
     raw = md_text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n")
     lines = raw.split("\n")
@@ -502,7 +549,8 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
             if stack.depth:
                 errors.append(
                     f"{file_label}:{idx}: header line `{payload}` while "
-                    f"{stack.depth} inline tag(s) still open — did you forget [/]?"
+                    f"{stack.depth} inline tag(s) still open — did you forget <</tag>>? "
+                    f"Close {stack.closers()} before the header."
                 )
                 while stack.depth:
                     stack.pop()
@@ -550,7 +598,7 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
     if stack.depth:
         errors.append(
             f"{file_label}: EOF reached with {stack.depth} unclosed inline tag(s). "
-            f"Add [/] to balance."
+            f"Add the closing <</tag>> to balance: {stack.closers()}."
         )
         # Don't try to recover — leave the ANSI as emitted; caller's downstream
         # validation will surface this.
@@ -1556,6 +1604,37 @@ SELFTEST_PROSE_ERRORS = (
     "<<bogus>>typo<</bogus>>",  # unknown tag name in prose
     "int s = a<<b>>c;",       # unknown tag name in prose
 )
+# Prose with a malformed tag shape (v4.3.1, E1-2): each is a build error
+# whose message names the shape.
+SELFTEST_PROSE_MALFORMED = (
+    ("<amber>>x", "<amber>>"),                    # `<name>>`: one `<` short
+    ("<<qid:js_int_09>", "<<qid:js_int_09>"),     # qid link without `>>`
+    ("<<amber x", "<<amber"),                     # `<<name` without `>>`
+    ("<<amber>>x<</amber y", "<</amber"),         # `<</name` without `>>`
+    ("<<amber>x<</amber>>", "<<amber"),           # one `>` short
+    ("<<amber>>x</amber>>", "</amber>>"),         # closer one `<` short
+)
+# Prose that must render with no error and its text unchanged: operator
+# prose, a prose CUDA launch, nested templates, and real tags around `->>`.
+SELFTEST_PROSE_CLEAN = (
+    "The stream operator operator<< is a non-member that takes and returns",
+    "Returning the stream is what lets cout << panel << '\\n' keep",
+    "std::cout takes a chain of << operands, from the <iostream> header.",
+    "a launch is kernel<<<blocks, threads>>>(args) in prose",
+    "std::vector<std::vector<int>> and Option<Box<str>> nest",
+    "shift with a >> 2 or 1 << n; compare a < b > c",
+)
+SELFTEST_PROSE_CLEAN_TAGGED = (
+    # (source, plain text after the tags are rendered)
+    ("<<bold>>->><</bold>> (returns a plain SQL value).", "->> (returns a plain SQL value)."),
+    ("see <<qid:js_int_09>> next", "see js_int_09 next"),
+)
+# Unclosed tags at a header and at EOF: the message names `<</tag>>`.
+SELFTEST_UNCLOSED = (
+    ("  <<amber>>open\n# Header\n", "header"),
+    ("  <<amber>>open <<dim>>still\n", "EOF"),
+)
+
 # Code lines the C++/CUDA content lint must flag, and lines it must not.
 SELFTEST_CPP_LINT_FLAG = ("k<<<n>>>(x);", "int s = a<<b>>c;")
 SELFTEST_CPP_LINT_CLEAN = ("fill<<<blocks, threads>>>(out, n);",
@@ -1601,6 +1680,30 @@ def selftest_tags() -> int:
         errs, _, _ = run("  " + probe + "\n")
         report(bool(errs), f"prose {probe}", "no error raised")
 
+    print("prose with a malformed tag shape must fail the build:")
+    for probe, shape in SELFTEST_PROSE_MALFORMED:
+        errs, _, _ = run("  " + probe + "\n")
+        ok = any(f"malformed tag `{shape}`" in e for e in errs)
+        report(ok, f"prose {probe}", f"errors={errs}")
+
+    print("prose that must pass unchanged:")
+    for probe in SELFTEST_PROSE_CLEAN:
+        errs, ansi, html = run("  " + probe + "\n")
+        ok = (not errs and ansi == "  " + probe + "\r\n"
+              and '<p class="cs-prose">' + _esc_html(probe) + "</p>" in html)
+        report(ok, f"prose {probe}", f"errors={errs} ansi={ansi!r}")
+    for probe, plain in SELFTEST_PROSE_CLEAN_TAGGED:
+        errs, ansi, html = run("  " + probe + "\n")
+        ok = not errs and _ansi_plain(ansi) == "  " + plain + "\r\n"
+        report(ok, f"prose {probe}", f"errors={errs} ansi={ansi!r}")
+
+    print("unclosed tags name the <</tag>> closer:")
+    for md, where in SELFTEST_UNCLOSED:
+        errs, _, _ = run(md)
+        ok = (len(errs) == 1 and "<</tag>>" in errs[0] and "<</amber>>" in errs[0]
+              and "[/]" not in errs[0])
+        report(ok, f"unclosed at {where}", f"errors={errs}")
+
     print("C++/CUDA content lint:")
     for probe in SELFTEST_CPP_LINT_FLAG:
         errs: list[str] = []
@@ -1612,6 +1715,8 @@ def selftest_tags() -> int:
         report(not errs, f"clean {probe}", f"errors={errs}")
 
     total = (len(SELFTEST_CODE_LITERAL) + 1 + len(SELFTEST_PROSE_ERRORS)
+             + len(SELFTEST_PROSE_MALFORMED) + len(SELFTEST_PROSE_CLEAN)
+             + len(SELFTEST_PROSE_CLEAN_TAGGED) + len(SELFTEST_UNCLOSED)
              + len(SELFTEST_CPP_LINT_FLAG) + len(SELFTEST_CPP_LINT_CLEAN))
     print(f"\nselftest-tags: {total - failures}/{total} passed")
     return 1 if failures else 0
