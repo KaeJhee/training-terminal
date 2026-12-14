@@ -626,7 +626,11 @@ class LocalBackend:
             p = os.path.join(d, 'gate' + suffix)
             with open(p, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(source)
-            r = subprocess.run([self.exe] + flags + [p], capture_output=True, text=True, cwd=d)
+            # LC_ALL=C: ASCII quotes in diagnostics (g++ prints U+2018/2019
+            # under a UTF-8 locale, which came out as mojibake in CI).
+            r = subprocess.run([self.exe] + flags + [p], capture_output=True, text=True, cwd=d,
+                               encoding='utf-8', errors='replace',
+                               env=dict(os.environ, LC_ALL='C'))
             return {'ok': r.returncode == 0, 'stderr': r.stderr, 'timed_out': False}
 
 
