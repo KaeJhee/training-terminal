@@ -1,0 +1,130 @@
+#!/usr/bin/env node
+/**
+ * Red-team runner for the C++ / CUDA pattern graders (v4.3.1, E1-8).
+ *
+ *   node tests/redteam.mjs [--track cpp,cuda] [--verbose]
+ *
+ * Grades every case in tests/redteam_<track>.json (written by red-team
+ * agents for v4.3: an answer and whether a fair grader should accept or
+ * reject it) through the same CppEngine / CudaEngine the page runs, read
+ * from src/index.template.html by tests/lib/template_extract.mjs. A case id
+ * is `<question id>` plus a `#nn` or `.xn` suffix.
+ *
+ *   false accept   a case expected `reject` that grades ok. Always a failure:
+ *                  the graders must never pass a wrong answer.
+ *   false reject   a case expected `accept` that does not grade ok. Known ones
+ *                  are listed per track in tests/redteam_baseline.json (the
+ *                  fairness work in E3 shrinks it); a false reject whose id is
+ *                  not listed is a failure. A listed id that now passes is a
+ *                  warning: remove it from the baseline.
+ *
+ * Also a failure: a case whose question id is not in the bank (a renamed or
+ * removed question would otherwise shrink the gate silently), a malformed or
+ * duplicate case, a grade() that throws, and a baseline id with no case.
+ * Exit 0 when green (warnings allowed), 1 on any failure, 2 on bad usage.
+ */
+import fs from 'fs';
+import path from 'path';
+import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers } from './lib/template_extract.mjs';
+
+const argv = process.argv.slice(2);
+const opt = (name, dflt) => {
+  const k = argv.indexOf(name);
+  return k >= 0 && k + 1 < argv.length ? argv[k + 1] : dflt;
+};
+const VERBOSE = argv.includes('--verbose');
+const TRACKS = String(opt('--track', 'cpp,cuda')).split(',').map((s) => s.trim()).filter(Boolean);
+for (const t of TRACKS) {
+  if (t !== 'cpp' && t !== 'cuda') { console.error('unknown track: ' + t + ' (cpp, cuda)'); process.exit(2); }
+}
+if (!TRACKS.length) { console.error('--track: no track given (cpp, cuda)'); process.exit(2); }
+
+const TESTS = path.join(REPO, 'tests');
+const BASELINE_FILE = path.join(TESTS, 'redteam_baseline.json');
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const show = (s) => JSON.stringify(String(s).length > 140 ? String(s).slice(0, 137) + '...' : String(s));
+
+const tpl = readTemplate();
+const ENGINES = loadPatternEngines(tpl);
+const ENGINE_OF = { cpp: ENGINES.CppEngine, cuda: ENGINES.CudaEngine };
+const baseline = readJson(BASELINE_FILE);
+
+let failures = 0;
+let warnings = 0;
+const fail = (msg) => { failures++; console.log('  FAIL ' + msg); };
+const warn = (msg) => { warnings++; console.log('  WARN ' + msg); };
+
+for (const track of TRACKS) {
+  const Eng = ENGINE_OF[track];
+  const qs = new Map(flattenTiers(loadTrackQuestions(tpl, track)).map(({ q }) => [q.id, q]));
+  const file = 'tests/redteam_' + track + '.json';
+  const cases = readJson(path.join(REPO, file));
+  const known = baseline[track];
+  console.log(track + ': ' + file);
+  if (!Array.isArray(known) || known.some((id) => typeof id !== 'string')) {
+    fail('tests/redteam_baseline.json: "' + track + '" must be a list of case ids');
+    continue;
+  }
+  const knownSet = new Set(known);
+  if (knownSet.size !== known.length) fail('tests/redteam_baseline.json: "' + track + '" lists an id twice');
+
+  const seen = new Set();
+  const falseAccepts = [];
+  const falseRejects = [];
+  let graded = 0;
+  let accepts = 0;
+  for (const c of cases) {
+    if (!c || typeof c.id !== 'string' || typeof c.input !== 'string'
+        || (c.expect !== 'accept' && c.expect !== 'reject')) {
+      fail('malformed case ' + show(JSON.stringify(c)) + ' (needs id, input, expect accept|reject)');
+      continue;
+    }
+    if (seen.has(c.id)) { fail(c.id + ': duplicate case id'); continue; }
+    seen.add(c.id);
+    const qid = c.id.split(/[#.]/)[0];
+    const q = qs.get(qid);
+    if (!q) { fail(c.id + ': question ' + qid + ' is not in the ' + track + ' bank'); continue; }
+    let r;
+    try {
+      r = Eng.grade(c.input, q);
+    } catch (e) {
+      fail(c.id + ': grade() threw ' + show(e && e.stack ? e.stack.split('\n')[0] : e));
+      continue;
+    }
+    graded++;
+    const ok = !!(r && r.ok);
+    if (c.expect === 'accept') accepts++;
+    if (ok && c.expect === 'reject') falseAccepts.push(c);
+    if (!ok && c.expect === 'accept') falseRejects.push({ c, detail: r && (r.detail || r.message || r.msg) });
+  }
+
+  const newRejects = falseRejects.filter(({ c }) => !knownSet.has(c.id));
+  const rejectIds = new Set(falseRejects.map(({ c }) => c.id));
+  const nowPass = known.filter((id) => seen.has(id) && !rejectIds.has(id));
+  const noCase = known.filter((id) => !seen.has(id));
+
+  console.log('  cases ' + graded + ' (' + accepts + ' accept, ' + (graded - accepts) + ' reject)'
+    + '  false accepts ' + falseAccepts.length
+    + '  false rejects ' + falseRejects.length
+    + ' (' + (falseRejects.length - newRejects.length) + ' in baseline, ' + newRejects.length + ' new)');
+  for (const c of falseAccepts) {
+    fail('false accept ' + c.id + ': ' + show(c.input) + (c.reason ? '  -- ' + c.reason : ''));
+  }
+  for (const { c, detail } of newRejects) {
+    fail('false reject ' + c.id + ' (not in tests/redteam_baseline.json): ' + show(c.input)
+      + (c.reason ? '  -- ' + c.reason : '') + (detail ? '\n         grader: ' + show(detail) : ''));
+  }
+  for (const id of noCase) fail('tests/redteam_baseline.json: ' + track + ' id ' + id + ' has no case in ' + file);
+  if (nowPass.length) {
+    warn(nowPass.length + ' baseline false reject(s) now pass; remove them from tests/redteam_baseline.json: '
+      + nowPass.join(' '));
+  }
+  if (VERBOSE) {
+    for (const { c, detail } of falseRejects) {
+      if (knownSet.has(c.id)) console.log('  known false reject ' + c.id + ': ' + show(c.input) + (detail ? ' -> ' + show(detail) : ''));
+    }
+  }
+}
+
+console.log('\nredteam: ' + (failures ? failures + ' failure(s)' : 'OK') + (warnings ? ', ' + warnings + ' warning(s)' : ''));
+process.exit(failures ? 1 : 0);
