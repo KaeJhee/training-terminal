@@ -414,6 +414,12 @@ export const CASES = [
   { qid: 'cpp_intro_07', src: 'bool in_stock = stock > 0 ? false : true;', expect_ok: false, reason: 'swapped branches: the opposite answer' },
   { qid: 'cpp_intro_07', src: 'bool in_stock = stock >= 0 ? true : false;', expect_ok: false, reason: 'true for 0 too' },
   { qid: 'cpp_intro_07', src: 'bool in_stock = stock > 0u ? true : false;', expect_ok: false, reason: 'P24 needs an unsigned operand: a negative stock compares as a huge unsigned value' },
+  // ---- v4.4.0 fix round: D11 covers std's range access functions called through ADL (verifier 1 m1)
+  { qid: 'cpp_ama_07', src: 'std::size_t n = size(losses);', expect_ok: false, msg: '`size` needs `std::`', reason: 'D11: unqualified size is found only by ADL' },
+  { qid: 'cpp_ama_08', src: 'float total = std::accumulate(begin(losses), end(losses), 0.0f);', expect_ok: false, msg: '`begin` needs `std::`', reason: 'D11: unqualified begin / end' },
+  { qid: 'cpp_ama_07', src: 'using namespace std;\nstd::size_t n = size(losses);', expect_ok: true, reason: 'D11: a using-directive covers size' },
+  { qid: 'cpp_ama_07', src: 'using std::size;\nstd::size_t n = size(losses);', expect_ok: true, reason: 'D11: a using-declaration covers size' },
+  { qid: 'cpp_ama_07', src: 'std::size_t n = losses.size();', expect_ok: true, reason: 'D11 range access: a member call is never flagged' },
   // ---- v4.4.0 fix round: a trailing comma is allowed only before `}` (_trailingComma, P17)
   { qid: 'cpp_intro_01', src: 'int bay_count(4, );', expect_ok: false, msg: 'a comma right before `)` is not C++', reason: 'parenthesised initialiser: no trailing comma ([dcl.init.general])' },
   { qid: 'cpp_intro_09', src: 'double ratio = static_cast<double>(done, ) / total;', expect_ok: false, msg: 'a comma right before `)` is not C++', reason: 'static_cast takes one expression' },

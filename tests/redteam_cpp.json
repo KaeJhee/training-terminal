@@ -4276,5 +4276,29 @@
   "input": "bool in_stock = stock > 0u ? true : false;",
   "expect": "reject",
   "reason": "v4.4.0 fix round alt near miss: a signed stock against 0u"
+ },
+ {
+  "id": "cpp_ama_07#52",
+  "input": "std::size_t n = size(losses);",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (D11): unqualified size found only through ADL"
+ },
+ {
+  "id": "cpp_ama_08#52",
+  "input": "float total = std::accumulate(begin(losses), end(losses), 0.0f);",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (D11): unqualified begin / end found only through ADL"
+ },
+ {
+  "id": "cpp_exp_07#52",
+  "input": "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(begin(data), end(data), T{}); }\n};",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (D11): unqualified begin / end found only through ADL"
+ },
+ {
+  "id": "cpp_ama_07#53",
+  "input": "using std::size;\nstd::size_t n = size(losses);",
+  "expect": "accept",
+  "reason": "v4.4.0 fix round (D11): a using-declaration covers size"
  }
 ]

@@ -4638,6 +4638,26 @@ if (!process.env.SKIP_PYTHON) {
       { track: 'cuda', qid: 'cuda_mas_09', input: 'max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);', ok: false },
       { track: 'cuda', qid: 'cuda_mas_09', input: 'max_val = __shfl_sync(0xffffffff, max_val, 0, 32);', ok: true },
     ], (c) => gradeIn(c.track, c.qid, c.input)));
+
+  // m1: the new std::size / std::begin alternates let unqualified (ADL-only)
+  // calls through; D11 already rejects an unqualified `move` the same way.
+  report('v4.4.0 grading m1: unqualified size / begin / end calls need std:: (D11); using-declarations and member calls still pass',
+    await expectAll([
+      { track: 'cpp', qid: 'cpp_ama_07', input: 'std::size_t n = size(losses);', ok: false, msg: '`size` needs `std::`' },
+      { track: 'cpp', qid: 'cpp_ama_08', input: 'float total = std::accumulate(begin(losses), end(losses), 0.0f);', ok: false, msg: '`begin` needs `std::`' },
+      { track: 'cpp', qid: 'cpp_exp_07', input: 'template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(begin(data), end(data), T{}); }\n};', ok: false, msg: '`begin` needs `std::`' },
+      { track: 'cpp', qid: 'cpp_ama_07', input: 'using std::size;\nstd::size_t n = size(losses);', ok: true },
+      { track: 'cpp', qid: 'cpp_ama_07', input: 'std::size_t n = std::size(losses);', ok: true },
+      { track: 'cpp', qid: 'cpp_ama_07', input: 'std::size_t n = losses.size();', ok: true },
+    ], (c) => gradeIn(c.track, c.qid, c.input)));
+
+  // cpp_intro_07 `? true : false` (verifier 2 M1(a)): accepted; near misses rejected.
+  report('v4.4.0 grading: cpp_intro_07 accepts `stock > 0 ? true : false`; swapped branches and >= 0 stay rejected',
+    await expectAll([
+      { track: 'cpp', qid: 'cpp_intro_07', input: 'bool in_stock = stock > 0 ? true : false;', ok: true },
+      { track: 'cpp', qid: 'cpp_intro_07', input: 'bool in_stock = stock > 0 ? false : true;', ok: false },
+      { track: 'cpp', qid: 'cpp_intro_07', input: 'bool in_stock = stock >= 0 ? true : false;', ok: false },
+    ], (c) => gradeIn(c.track, c.qid, c.input)));
 }
 
 // -------------------------------------------------------------- page level

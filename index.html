@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8HkhQ3xfsIVeQ3mNJQG8xqbJ1rxAC1EzqG30I7yhXsE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-m3UfSopmFJckUIoV5ozsgOwPB9wsgcNokGZq9qF5MEc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -20880,6 +20880,15 @@ function stringifyArg(v) {
             if (!bad || v.s < bad.s) bad = { s: v.s, id: first };
           }
         }
+        // `size(v)` / `begin(v)`: one-argument calls of std's range access
+        // functions found only by argument-dependent lookup (as unqualified
+        // `move` above). Zero-argument calls are member calls in a class.
+        if (v.k === 'call' && v.args.length === 1 && v.f && v.f.k === 'id' && !v.f.name.global && v.f.name.parts.length === 1) {
+          const id = v.f.name.parts[0].id;
+          if (!cov.std && E.STD_ADL_CALLS.has(id) && !declared.has(id) && !cov.names.has(id)) {
+            if (!bad || v.s < bad.s) bad = { s: v.s, id };
+          }
+        }
         const listKey = (v.k === 'tu' || v.k === 'block') ? 'body' : v.k === 'class' ? 'members' : null;
         for (const key of Object.keys(v)) {
           if (key === 'tok' || key === 'toks' || key === 's' || key === 'e') continue;
@@ -21450,6 +21459,11 @@ function stringifyArg(v) {
     'is_integral', 'is_integral_v', 'is_floating_point', 'is_floating_point_v', 'is_arithmetic', 'is_arithmetic_v', 'enable_if',
     'enable_if_t', 'conditional', 'conditional_t', 'remove_reference_t', 'remove_cvref_t', 'decay_t', 'numeric_limits', 'to_string',
     'getline', 'ostream', 'istream', 'initializer_list', 'span', 'byte', 'integral_constant', 'declval', 'make_pair', 'get'];
+  /* D11 (v4.4.0): std's range access functions. Unqualified, they are found
+   * only by argument-dependent lookup (a std container argument), like an
+   * unqualified `move`, so a one-argument call needs `std::` too. */
+  CppEngine.STD_ADL_CALLS = new Set(['begin', 'end', 'cbegin', 'cend', 'rbegin', 'rend', 'crbegin', 'crend', 'size', 'ssize', 'data',
+    'empty']);
   /* Shown with `std::` in messages (decl types). */
   CppEngine.STD_TYPE_DISPLAY = new Set(['string', 'string_view', 'vector', 'array', 'unique_ptr', 'shared_ptr', 'weak_ptr', 'size_t',
     'ptrdiff_t', 'ostream', 'istream', 'mutex', 'lock_guard', 'unique_lock', 'pair', 'tuple', 'optional', 'map', 'unordered_map', 'set',
