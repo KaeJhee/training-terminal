@@ -38,6 +38,7 @@
 
   Runtime calls return <<teal>>cudaError_t<</teal>>; <<amber>>cudaSuccess<</amber>> means no error. A launch
   returns nothing, so ask <<purple>>cudaGetLastError<</purple>>() right after it.
+  See <<qid:cuda_ama_05>>.
 
       <<teal>>cudaError_t<</teal>> st = <<purple>>cudaGetLastError<</purple>>();
       <<amber>>if<</amber>> (st != cudaSuccess) printf(<<green>>"launch: %s\n"<</green>>, <<purple>>cudaGetErrorString<</purple>>(st));

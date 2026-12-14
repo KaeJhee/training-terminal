@@ -76,6 +76,7 @@
   A fallible function returns <<teal>>Result<T, E><</teal>>. The <<amber>>?<</amber>> operator unwraps
   an <<amber>>Ok<</amber>> or returns the <<amber>>Err<</amber>> to the caller — <<red>>it propagates, it does
   not crash<</red>> (that is .unwrap()).
+  See <<qid:rs_exp_10>>.
 
       <<amber>>let<</amber>> n: <<teal>>i32<</teal>> = text.<<purple>>parse<</purple>>()?;
 

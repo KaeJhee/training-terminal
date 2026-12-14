@@ -29,10 +29,12 @@
   with the outermost index, then for each next dimension multiply by its
   size and add its index. An index's <<bold>>stride<</bold>> is the product of the sizes
   inside it.
+  See <<qid:cpp_mas_06>>.
 
   <<purple>>reserve(n)<</purple>> allocates capacity but adds no elements, so the next n
   <<purple>>push_back<</purple>> calls never reallocate. <<purple>>resize(n)<</purple>> creates n elements, so a later <<purple>>push_back<</purple>> lands
   after them.
+  See <<qid:cpp_mas_07>>.
 
 # SIMD AND THE CACHE
 

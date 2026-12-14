@@ -17,6 +17,7 @@
   possible. Consecutive lanes reading consecutive floats need four
   sectors; a column of a row-major matrix needs 32. Give consecutive
   threads consecutive columns, and keep the stride at 1.
+  See <<qid:cuda_exp_02>>.
 
 # STREAMS AND PINNED MEMORY
 

@@ -19,6 +19,7 @@
   initialiser list<</bold>> after the colon builds each member directly; assigning
   in the body would build it first and overwrite it after. Members are
   built in declaration order, whatever order the list uses.
+  See <<qid:cpp_int_02>>.
 
   Mark a one-argument constructor <<amber>>explicit<</amber>> so an <<teal>>int<</teal>> cannot quietly
   convert into your type. The destructor <<amber>>~Name()<</amber>> runs automatically when
