@@ -144,15 +144,18 @@ jobs:
           # without signing in (job logs are not).
           summary=$(grep -E '^  (compiler:|[0-9]+ must-compile|(canonical|alt|accept|init-form|scalar-form|reject) |compiler calls)|^cpp_compile_gate:|^P11 SCALAR' /tmp/gate.out | sed 's/^ *//' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=cpp compile gate::${summary}"
-          if [ "$status" -ne 0 ]; then
-            if grep -q '^PROBLEMS' /tmp/gate.out; then
-              awk '/^PROBLEMS/{p=1; print "::error title=cpp compile gate::" $0; next}
-                   p && /^      /{buf = buf "%0A" substr($0, 7); next}
-                   p {if (buf != "") print "::error title=cpp compile gate::" buf; buf = substr($0, 3)}
-                   END {if (buf != "") print "::error title=cpp compile gate::" buf}' /tmp/gate.out | head -40
-            else
-              tail -25 /tmp/gate.out | sed 's/^/::error title=cpp compile gate::/'
-            fi
+          # Scalar-form findings (non-fatal) become warnings, problems errors;
+          # each item with its indented continuation lines is one annotation.
+          awk -v t="cpp compile gate" '
+            function flush() { if (buf != "") print "::" lvl " title=" t "::" buf; buf = "" }
+            /^P11 SCALAR-FORM FINDINGS/ { flush(); lvl = "warning"; print "::warning title=" t "::" $0; next }
+            /^PROBLEMS/ { flush(); lvl = "error"; print "::error title=" t "::" $0; next }
+            lvl && /^      / { buf = buf "%0A" substr($0, 7); next }
+            lvl && /^  / { flush(); buf = substr($0, 3); next }
+            { flush(); lvl = "" }
+            END { flush() }' /tmp/gate.out
+          if [ "$status" -ne 0 ] && ! grep -q '^PROBLEMS' /tmp/gate.out; then
+            tail -25 /tmp/gate.out | sed 's/^/::error title=cpp compile gate::/'
           fi
           exit $status
 
@@ -181,7 +184,7 @@ jobs:
         run: |
           start=$(date +%s)
           mkdir -p "$HOME/cuda-apt/partial"
-          cached=$(ls "$HOME"/cuda-apt/*.deb 2>/dev/null | wc -l)
+          cached=$(find "$HOME/cuda-apt" -maxdepth 1 -name "*.deb" | wc -l)
           wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
           sudo dpkg -i cuda-keyring_1.1-1_all.deb
           sudo apt-get update -q
@@ -191,7 +194,7 @@ jobs:
           sudo rm -f "$HOME/cuda-apt/lock"
           sudo chown -R "$(id -u):$(id -g)" "$HOME/cuda-apt"
           echo "$CUDA_HOME/bin" >> "$GITHUB_PATH"
-          echo "::notice title=cuda apt install::$(( $(date +%s) - start ))s; $cached .deb files were cached; archive now $(ls "$HOME"/cuda-apt/*.deb | wc -l) files, $(du -sh "$HOME/cuda-apt" | cut -f1)"
+          echo "::notice title=cuda apt install::$(( $(date +%s) - start ))s; $cached .deb files were cached; archive now $(find "$HOME/cuda-apt" -maxdepth 1 -name "*.deb" | wc -l) files, $(du -sh "$HOME/cuda-apt" | cut -f1)"
 
       - name: Check headers the bank needs
         shell: bash
@@ -228,14 +231,17 @@ jobs:
           status=${PIPESTATUS[0]}
           summary=$(grep -E '^  (compiler:|[0-9]+ must-compile|(canonical|alt|accept|init-form|scalar-form|reject) |compiler calls)|^cpp_compile_gate:|^P11 SCALAR' /tmp/gate.out | sed 's/^ *//' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=cuda compile gate::${summary}"
-          if [ "$status" -ne 0 ]; then
-            if grep -q '^PROBLEMS' /tmp/gate.out; then
-              awk '/^PROBLEMS/{p=1; print "::error title=cuda compile gate::" $0; next}
-                   p && /^      /{buf = buf "%0A" substr($0, 7); next}
-                   p {if (buf != "") print "::error title=cuda compile gate::" buf; buf = substr($0, 3)}
-                   END {if (buf != "") print "::error title=cuda compile gate::" buf}' /tmp/gate.out | head -40
-            else
-              tail -25 /tmp/gate.out | sed 's/^/::error title=cuda compile gate::/'
-            fi
+          # Scalar-form findings (non-fatal) become warnings, problems errors;
+          # each item with its indented continuation lines is one annotation.
+          awk -v t="cuda compile gate" '
+            function flush() { if (buf != "") print "::" lvl " title=" t "::" buf; buf = "" }
+            /^P11 SCALAR-FORM FINDINGS/ { flush(); lvl = "warning"; print "::warning title=" t "::" $0; next }
+            /^PROBLEMS/ { flush(); lvl = "error"; print "::error title=" t "::" $0; next }
+            lvl && /^      / { buf = buf "%0A" substr($0, 7); next }
+            lvl && /^  / { flush(); buf = substr($0, 3); next }
+            { flush(); lvl = "" }
+            END { flush() }' /tmp/gate.out
+          if [ "$status" -ne 0 ] && ! grep -q '^PROBLEMS' /tmp/gate.out; then
+            tail -25 /tmp/gate.out | sed 's/^/::error title=cuda compile gate::/'
           fi
           exit $status
