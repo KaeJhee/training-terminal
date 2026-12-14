@@ -342,7 +342,7 @@ jobs:
           status=${PIPESTATUS[0]}
           summary=$(grep -E '^  (compiler:|fixtures:|compiler calls)|^FIXTURES GREEN|^cpp_compile_gate:' /tmp/fixtures.out | sed 's/^ *//' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=hip fixtures::${summary}"
-          grep -E '^  fixture' /tmp/fixtures.out | sed 's/^  /::error title=hip fixtures::/'
+          grep -E '^  fixture ' /tmp/fixtures.out | sed 's/^  /::error title=hip fixtures::/'
           if [ "$status" -ne 0 ] && ! grep -q '^PROBLEMS' /tmp/fixtures.out; then
             tail -25 /tmp/fixtures.out | sed 's/^/::error title=hip fixtures::/'
           fi
