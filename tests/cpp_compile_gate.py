@@ -40,7 +40,9 @@ Backends:
               (hipclang-rocm-100000, filed under language `cuda`) for HIP.
               Local use only, never CI. Only this project's public question
               snippets and fixtures are sent. Requests are spaced at least
-              2.5 s apart and retried with backoff on 429 / 5xx.
+              2.5 s apart and retried with backoff on 429 / 5xx. For hip a
+              request that names no pass gets --cuda-compile-host-device,
+              since Compiler Explorer's hipclang adds --cuda-device-only.
 
   --cache DIR stores every compile result as DIR/<sha256>.json, keyed by
   sha256(compiler id + flags + TU source). A cached TU is never re-sent.
@@ -172,9 +174,9 @@ def codegen_flags(flags, pass_name):
 
 
 # ------------------------------------------------------------------
-# HIP compiler self-test (--fixtures). One row per tests/hip_fixtures/*.hip,
-# from docs/HIP-FACTS.md Appendix A: (fixture stem, flags, expected exit
-# status, phrase). For a failing row the first error must contain the phrase;
+# HIP compiler self-test (--fixtures). One row per tests/hip_fixtures/*.hip
+# (two for h04 and h04b), from docs/HIP-FACTS.md Appendix A: (fixture stem,
+# flags, expected exit status, phrase). For a failing row the first error must contain the phrase;
 # for a passing row with a phrase (a recorded warning) the first warning
 # must; a passing row without one must print no error or warning at all.
 # ------------------------------------------------------------------
@@ -184,16 +186,23 @@ _FX = ['-x', 'hip', '--offload-arch=gfx942', '-std=c++17', '-fsyntax-only']
 _FX_HOST = ['-x', 'hip', '--offload-arch=gfx942', '-std=c++17', '--cuda-host-only', '-S']
 _FX_DEVICE = ['-x', 'hip', '--offload-arch=gfx942', '-std=c++17', '--cuda-device-only', '-S']
 _FX_GFX1100 = ['-x', 'hip', '--offload-arch=gfx1100', '-std=c++17', '-fsyntax-only']
+# What Compiler Explorer ran for the fact sheet: its hipclang compilers add
+# --cuda-device-only to every request, so h04 / h04b compiled there. A real
+# -fsyntax-only checks host code too and rejects them (measured in CI on
+# amdrocm-llvm10.0 10.0.0-4). Both facts are rows below.
+_FX_DEV_SYNTAX = _FX + ['--cuda-device-only']
+_HOST_WARPSIZE = "reference to __device__ function 'operator int' in __host__ function"
 _MASK64 = 'The mask must be a 64-bit integer'
 _NODISCARD = "ignoring return value of type 'hipError_t' declared with 'nodiscard' attribute"
 FIXTURES = [
     ('h01_warpsize_runtime', _FX, 0, None),
     ('h02_warpsize_constexpr', _FX, 1, 'must be initialized by a constant expression'),
     ('h03_warpsize_array_bound', _FX, 1, 'array size is not a constant expression'),
-    ('h04_warpsize_host', _FX, 0, None),
-    ('h04b_warpsize_host_printf', _FX, 0, None),
-    ('h04c_warpsize_host_printf_hostpass', _FX_HOST, 1,
-     "reference to __device__ function 'operator int' in __host__ function"),
+    ('h04_warpsize_host', _FX_DEV_SYNTAX, 0, None),
+    ('h04_warpsize_host', _FX, 1, _HOST_WARPSIZE),
+    ('h04b_warpsize_host_printf', _FX_DEV_SYNTAX, 0, None),
+    ('h04b_warpsize_host_printf', _FX, 1, _HOST_WARPSIZE),
+    ('h04c_warpsize_host_printf_hostpass', _FX_HOST, 1, _HOST_WARPSIZE),
     ('h05_warpsize_auto_min', _FX, 0, None),
     ('h06_warpsize_host_query', _FX, 0, None),
     ('h07_macros_probe', _FX, 0, None),
@@ -848,6 +857,15 @@ class GodboltBackend:
     def __init__(self, track):
         self.track = track
         self.lang, self.cid = GODBOLT_IDS[track]
+        # Compiler Explorer's hipclang compilers prepend `--cuda-device-only`
+        # to every request (their default options), so a -fsyntax-only
+        # request would check device code only, while amdclang++ in CI checks
+        # host and device (host warpSize: FACT h04 on CE vs CI). A request
+        # that names no pass gets `--cuda-compile-host-device` appended (the
+        # last pass flag wins), so Compiler Explorer gates what CI gates. The
+        # cache key names the twin mode, so a device-only result is never reused.
+        self.host_device = track == 'hip'
+        self.cache_cid = self.cid + ('+host-device' if self.host_device else '')
         self.calls = 0
         self.last = 0.0
         self.info = None
@@ -896,6 +914,8 @@ class GodboltBackend:
 
     def compile(self, source, flags):
         self.calls += 1
+        if self.host_device and not {'--cuda-device-only', '--cuda-host-only'} & set(flags):
+            flags = list(flags) + ['--cuda-compile-host-device']
         payload = {
             'source': source, 'lang': self.lang,
             'options': {'userArguments': ' '.join(flags),
@@ -915,7 +935,7 @@ _KEY_LOCKS_GUARD = threading.Lock()
 
 
 def run_compile(backend, cache, source, flags):
-    k = Cache.key(backend.cid, flags, source)
+    k = Cache.key(getattr(backend, 'cache_cid', backend.cid), flags, source)
     # One compile per key at a time: a worker with the same TU waits and then
     # reads the cache, so call and hit counts do not depend on scheduling.
     with _KEY_LOCKS_GUARD:
@@ -1122,7 +1142,8 @@ def run_fixtures(backend, cache, jobs, verbose):
             shown = err or warn
             if shown:
                 print('      %s' % shown[:200])
-    print('  fixtures: %d rows, %d pass, %d fail' % (len(FIXTURES), passed, len(FIXTURES) - passed))
+    print('  fixtures: %d rows over %d files, %d pass, %d fail'
+          % (len(rows), len(set(r[0] for r in rows)), passed, len(rows) - passed))
     return problems
 
 
