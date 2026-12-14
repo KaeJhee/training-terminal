@@ -6,6 +6,9 @@
  *   JavaScript: tests/js_solutions.json, through JsEngine
  *   Rust:     each qa.accept / qa.reject, through the page's RustEngine
  *   C++:      each qa.accept / qa.reject, through the page's CppEngine
+ *   CUDA:     the same through CudaEngine
+ *   HIP:      the same through HipEngine, once the hip bank has questions
+ *             (hasHip); before that a notice (HIP-SPEC section 8, Phase A)
  *
  * Also checks progress validation, the JS sandbox, and Python abort.
  *
@@ -184,6 +187,45 @@ const cppFails = await page.evaluate(async () => {
   return fails;
 });
 failed += report('C++ and CUDA graders (qa cases)', cppFails);
+
+// v4.5 (HIP-SPEC 3.3): hip routes to HipEngine and grades every hip qa case,
+// once the bank has a hip_* question (hasHip). An empty bank (Phase A) has no
+// HipEngine yet: a notice, not a pass.
+const hipRes = await page.evaluate(async () => {
+  const { QUESTIONS, HipEngine, app } = window.__ghost;
+  const bank = QUESTIONS.hip || {};
+  const qs = Object.keys(bank).reduce((a, ti) => a.concat(bank[ti] || []), []);
+  const hasHip = qs.some((q) => q && /^hip_/.test(q.id));
+  if (!hasHip) return { skip: 'no hip questions yet (' + qs.length + ' in the bank)' + (HipEngine ? '' : ', no HipEngine on window.__ghost') };
+  const fails = [];
+  if (!HipEngine) return { fails: ['the bank has ' + qs.length + ' hip questions but HipEngine is not exported on window.__ghost'] };
+  let engine = null;
+  try { engine = app._engineFor('hip'); } catch (e) { fails.push('hip has no engine: ' + e.message); }
+  if (engine && (engine !== app.engines.hip || !(engine instanceof HipEngine))) fails.push('hip does not route to HipEngine');
+  if (!engine) return { fails };
+  let accept = 0;
+  let reject = 0;
+  for (const q of qs) {
+    const qa = q.qa || { accept: [], reject: [] };
+    for (const src of qa.accept || []) {
+      accept++;
+      const r = await engine.evaluate(src, q);
+      if (!r.ok) fails.push(q.id + ' accept ' + JSON.stringify(src) + ' -> ' + (r.detail || ''));
+    }
+    for (const item of qa.reject || []) {
+      reject++;
+      const r = await engine.evaluate(item.input, q);
+      if (r.ok) fails.push(q.id + ' reject was accepted: ' + JSON.stringify(item.input));
+      else if (String(r.detail || '').indexOf(item.expect_msg || '') === -1) {
+        fails.push(q.id + ' reject msg ' + JSON.stringify(r.detail) + ' missing ' + item.expect_msg);
+      }
+    }
+  }
+  if (!accept || !reject) fails.push('no hip qa cases found: accept ' + accept + ' reject ' + reject);
+  return { fails };
+});
+if (hipRes.skip) console.log('NOTE  HIP grader (qa cases): ' + hipRes.skip);
+else failed += report('HIP grader (qa cases)', hipRes.fails);
 
 const stateFails = await page.evaluate(() => {
   const { GameState } = window.__ghost;
