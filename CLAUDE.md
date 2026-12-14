@@ -110,7 +110,9 @@ At worker boot, the following are removed on `globalThis` and on each prototype 
 
 ### Persistence
 
-Progress in `localStorage` under a versioned key, `ghostTerminal.state`. `STATE_VERSION = 4`. `GATE_SIZE = 10` (questions per tier). `TIER_ORDER = ['introductory','amateur','intermediate','experienced','master']`. `load()` and `importJson()` reject a shape that is missing `completed` (object keyed by track) or `activity` (array) and fall back to defaults instead of saving it. Migration keeps python, sql, javascript, and rust. Session attempt counts live in `state.stats` and survive reload; the session clock does not.
+Progress in `localStorage` under a versioned key, `ghostTerminal.state`. `STATE_VERSION = 4`. `GATE_SIZE = 10` (questions per tier). `TIER_ORDER = ['introductory','amateur','intermediate','experienced','master']`. `load()` and `importJson()` reject a shape that is missing `completed` (object keyed by track) or `activity` (array) and fall back to defaults instead of saving it. Migration keeps python, sql, javascript, rust, cpp and cuda: an old save gets empty `cpp` / `cuda` maps, and an unknown track key in `completed` (a forward save) is carried unchanged, not dropped. Session attempt counts live in `state.stats` and survive reload; the session clock does not.
+
+**Track gating (v4.3):** `trackUnlocked(state, track)` is the one rule. `cuda` (`TRACK_META.cuda.requires = {track:'cpp', tier:'intermediate'}`) opens when the C++ current tier is past Intermediate, or when any cuda item is complete (sticky: an import or a later reset of cpp progress never re-locks earned work). Every way in (`start`, `sprint`, `daily`, `review`, the `[data-track]` buttons, map cells, the palette) goes through `cmdStart` / `_refuseLocked`; a refusal changes no state. Totals (`totalAuthored`, map, ticker, share) count locked CUDA in the denominator; the daily drill counts open tracks only.
 
 **Everything added since v4.0 lives in separate `ghost.*` keys, never in `ghostTerminal.state`** (so `STATE_VERSION` stays 4). Rules for these keys:
 
@@ -120,7 +122,7 @@ Progress in `localStorage` under a versioned key, `ghostTerminal.state`. `STATE_
 | Key | Holds | `reset` | `import` (JSON or code) |
 |---|---|---|---|
 | `ghost.motion` `ghost.glow` `ghost.theme` `ghost.termFont` `ghost.sr` | settings (`GhostSettings`; theme/motion/glow also read by `theme-boot.js`) | kept | kept |
-| `ghost.promo.seen` | tiers whose promotion was shown (`PromoSeen`) | cleared | kept, and the imported progress's tiers are added (`reconcile`) |
+| `ghost.promo.seen` | tiers whose promotion was shown (`PromoSeen`); also `all:closed` (v4.2: four tracks), `all:full` (v4.3: every track) and `cuda:unlocked` (`PROMO_SEEN_RE`) | cleared | kept, and the imported progress's tiers, `all:full` and `cuda:unlocked` are added (`reconcile`) |
 | `ghost.promo.log.v1` | per-tier first try / retry / hint record (`PromoLog`) | cleared | cleared |
 | `ghost.promo.prefs` | record style, `rank brief` / `full` (`PromoPrefs`) | kept | kept |
 | `ghost.learn.v1` | learning ledger + review queue (`LearnLog`) | cleared | cleared |
@@ -131,7 +133,8 @@ Progress in `localStorage` under a versioned key, `ghostTerminal.state`. `STATE_
 
 **Export and share:**
 - `export` prints only `ghostTerminal.state` as JSON.
-- `share` prints a **GT1 share code** (`ShareCode`): `"GT1-"` + base64url of version, active track, a 16-bit question-set tag (CRC-32 of the ordered ids), the question count, a bitset of all 200 completions in `TRACKS × TIER_ORDER × pool` order, and a CRC-32. It copies the code to the clipboard when the command is typed or picked in the palette.
+- `share` prints a **GT1 share code** (`ShareCode`): `"GT1-"` + base64url of version, active track, a 16-bit question-set tag (CRC-32 of the ordered ids), the question count, a bitset of all 300 completions in `TRACKS × TIER_ORDER × pool` order, and a CRC-32 (64 characters after `GT1-`).
+- Legacy decode (D18): the body length picks the table. A 47-character body is a v4.2 code over the four original tracks (`LEGACY_4`, 200 questions); its import replaces those four tracks and keeps this device's cpp / cuda completions (`importAny` returns `'legacy-code'`). The encoder only writes the current form. It copies the code to the clipboard when the command is typed or picked in the palette.
 - The CRC is a checksum against typos, not a signature: a code proves nothing.
 - `import` accepts a code or JSON (`GameState.importAny`). A code is untrusted input: it is length-capped, alphabet-checked, then its length, CRC, version, count, set tag, track and canonical form are validated. Error messages never echo the input.
 - A code import replaces completions and the active track, empties the activity log and keeps the session counts. Everything else follows the table above.
@@ -149,6 +152,8 @@ All of them are in `help`, in the Ctrl+K palette (`GhostPanels.paletteItems`) an
 - Exact words, with known track names (or `board`) as the only arguments.
 - `share`, `export`, `import` and `reset` stay GHOST>-only. The in-track palette runs them as `exit` + command.
 - Any new word must be added to the answer-key check in `tests/engine_regress.mjs`, so that no answer key becomes a command.
+
+**`reveal` (v4.3, spec §4).** In a Rust, C++ or CUDA question, after 3 graded incorrect submits on that question in this visit (`_missPos`, session only, keyed like `_hintPos`, cleared on exit / reset / import / each review round; blank submits do not count), `reveal` prints `assertion.structure` verbatim plus `reveal_why` (fallback `hints[1]`), terminal only with one `announce()`. It records a full hint (`LearnLog.hint(qid, 3)`, `PromoLog.hint`) with no new storage, never fills the buffer, and is refused in a sprint. The REVEAL button and the palette entry show only while it is available; help and Tab (`COMMANDS_IDLE`) list it. `tests/answer_leak.mjs` grades `reveal_why` like a hint and checks that each structure passes its own question and no other in its track.
 
 ### UI hooks
 

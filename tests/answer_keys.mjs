@@ -212,6 +212,9 @@ const stateFails = await page.evaluate(() => {
   const migrated = new GameState();
   const m = JSON.parse(migrated.exportJson());
   if (!m.completed.javascript || !m.completed.rust) fails.push('migration dropped javascript or rust');
+  // v4.3: an old save gets empty cpp / cuda maps (D19), in TRACKS order.
+  if (JSON.stringify(m.completed.cpp) !== '{}' || JSON.stringify(m.completed.cuda) !== '{}') fails.push('migration did not add empty cpp / cuda: ' + JSON.stringify(m.completed));
+  if (Object.keys(m.completed).join() !== window.__ghost.TRACKS.join()) fails.push('migrated track keys: ' + Object.keys(m.completed).join());
   if (!m.completed.python.py_intro_01) fails.push('migration dropped existing python progress');
   localStorage.removeItem('ghostTerminal.state');
   return fails;

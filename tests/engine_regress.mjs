@@ -60,6 +60,11 @@
  *              JSON import, bad codes change nothing; JSON import still strict
  *   first frame (v4.2) theme-boot.js puts the stored theme / motion / glow
  *              on <html> before <body> exists; junk and throwing storage
+ *   reveal     (v4.3) `reveal` on rust / cpp / cuda: refused before 3 graded
+ *              misses (blank submits do not count) and in a sprint, prints
+ *              the canonical key and a why, records hint level 3, one sr
+ *              message, buffer never filled, REVEAL button, help / palette /
+ *              Tab, count reset on exit, a clear after it still counts
  *   page       no CSP violations, service worker precaches versioned URLs
  *              (theme-boot.js included) and serves the app offline, with
  *              theme-boot.js applied before <body> on the offline reload
@@ -515,7 +520,7 @@ report('state: imported activity cannot inject markup', await page.evaluate(asyn
   window.__xss = 0;
   const payload = JSON.stringify({
     version: 4,
-    completed: { python: {}, sql: { sql_intro_01: true, evil: '<b>' }, javascript: {}, rust: {} },
+    completed: { python: {}, sql: { sql_intro_01: true, evil: '<b>' }, javascript: {}, rust: {}, cpp: {}, cuda: {} },
     activity: [
       { ts: Date.now(), type: 'correct"><img src=x onerror="window.__xss=1">', detail: 'a' },
       { ts: '"><img src=x onerror="window.__xss=2">', type: 'incorrect', detail: '<img src=x onerror="window.__xss=3">' },
@@ -710,7 +715,9 @@ if (!process.env.SKIP_PYTHON) {
        'review', 'topics', 'TOPICS sql', 'topics rust', 'achievements',
        // v4.2 practice modes
        'sprint', 'sprint sql', 'SPRINT rust', 'sprint board', 'daily', 'daily python', 'Daily JAVASCRIPT',
-       'scratch', 'scratch javascript', 'scratch rust', 'debrief'].forEach((s) => {
+       'scratch', 'scratch javascript', 'scratch rust', 'debrief',
+       // v4.3
+       'reveal', 'REVEAL'].forEach((s) => {
         if (app._tryMetaCommand(s) === null) fails.push(JSON.stringify(s) + ' is not a meta-command in a track');
       });
       ['rank constructor', 'rank __proto__', 'rank foo', 'rank brief x', 'rank() over (order by id)',
@@ -719,7 +726,9 @@ if (!process.env.SKIP_PYTHON) {
        'scratch foo', 'scratch constructor', 'scratch sql x', 'scratchpad', 'debrief()', 'debrief 1', 'debriefs',
        'skip', 'skip 1', 'SKIP',
        // v4.2 share: GHOST> only (the in-track palette runs exit + share)
-       'share', 'SHARE', 'share sql', 'import', 'import GT1-AAAA', 'export'].forEach((s) => {
+       'share', 'SHARE', 'share sql', 'import', 'import GT1-AAAA', 'export',
+       // v4.3 `reveal` takes no argument
+       'reveal x', 'reveal rust', 'reveals', 'reveal()', 'reveal 1'].forEach((s) => {
         if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s) + ' was caught as a meta-command');
       });
       // `skip` only while a sprint is running (and still never with an argument).
@@ -1633,7 +1642,9 @@ if (!process.env.SKIP_PYTHON) {
     if (!P || P.kind !== 'daily' || P.day !== '2026-03-10') { fails.push('daily did not start: ' + JSON.stringify(P)); return fails; }
     if (!scr.includes('DAILY DRILL · 2026-03-10') || !/\[SQL \/ DAILY 2026-03-10 \//.test(scr)) fails.push('daily block / header missing');
     const picks = DailyLog.read().picks['2026-03-10'] || {};
-    if (Object.keys(picks).length !== 4 || picks.sql !== P.qid) fails.push('picks not frozen for all tracks on view: ' + JSON.stringify(picks));
+    // v4.3: one pick per OPEN track (5 while CUDA is locked); none for cuda.
+    const openN = g.TRACKS.filter((tr) => g.trackUnlocked(app.state, tr)).length;
+    if (Object.keys(picks).length !== openN || picks.sql !== P.qid || picks.cuda) fails.push('picks not frozen for all open tracks on view (' + openN + '): ' + JSON.stringify(picks));
     if (document.querySelector('#active-question .q-card').dataset.practice !== 'daily') fails.push('card is not the daily card');
     if (!t.vis('mode-bar') || document.getElementById('mode-bar').dataset.kind !== 'daily' || t.vis('mode-clock')) fails.push('daily mode bar');
     // Wrong stays.
@@ -1695,19 +1706,27 @@ if (!process.env.SKIP_PYTHON) {
     }
     if (document.getElementById('daily-chip').textContent !== 'Streak 7') fails.push('chip: ' + document.getElementById('daily-chip').textContent);
     if (document.querySelector('#daily-tracks button[data-dtrack="sql"]').dataset.done !== '1') fails.push('sql daily button not marked done');
-    // python and javascript done too: a bare `daily` moves to rust.
+    // python and javascript done too: a bare `daily` moves to rust; the
+    // open list continues to cpp and never names locked cuda.
     const o2 = DailyLog.read();
     o2.done['2026-03-16'].python = 1; o2.done['2026-03-16'].javascript = 1;
     localStorage.setItem('ghost.daily.v1', JSON.stringify(o2));
     app.term.clear();
-    await t.typeLine(app, 'daily');   // in sql, done today: says so and lists rust
+    await t.typeLine(app, 'daily');   // in sql, done today: says so and lists rust, cpp
     scr = await t.screen(app);
-    if (!/The sql drill is done for today\. Open: `daily rust`\./.test(scr) || app._practice) fails.push('in-track `daily` on a done track');
+    if (!/The sql drill is done for today\. Open: `daily rust`, `daily cpp`\./.test(scr) || /daily cuda/.test(scr) || app._practice) fails.push('in-track `daily` on a done track');
     app.onData('\x03'); await t.idle(app);
     await t.typeLine(app, 'daily');
     scr = await t.screen(app);
     if (!/28 days [·░▒▓█]{28} today/.test(scr)) fails.push('terminal heat strip missing');
     if (!app._practice || app._practice.track !== 'rust' || app.state.getActiveTrack() !== 'rust') fails.push('`daily` did not move to the open track (rust)');
+    app.onData('\x03'); await t.idle(app);
+    // rust done too: a bare `daily` continues to cpp, never to locked cuda.
+    const o3 = DailyLog.read();
+    o3.done['2026-03-16'].rust = 1;
+    localStorage.setItem('ghost.daily.v1', JSON.stringify(o3));
+    await t.typeLine(app, 'daily');
+    if (!app._practice || app._practice.track !== 'cpp' || app.state.getActiveTrack() !== 'cpp') fails.push('`daily` after rust did not move to cpp: ' + (app._practice && app._practice.track));
     app.onData('\x03'); await t.idle(app);
     // Local midnight while the page is open: the panel follows the date.
     window.__clock.setLocal(2026, 3, 17, 0, 0, 5);
@@ -1773,7 +1792,8 @@ if (!process.env.SKIP_PYTHON) {
     const promo = localStorage.getItem('ghost.promo.log.v1');
     await t.typeLine(app, 'scratch rust');
     let scr = await t.screen(app);
-    if (!/Scratch is not available for Rust\. There is no Rust compiler in this page/.test(scr) || !/Pattern checker as a scratch runner: not available\./.test(scr) || app._scratch || app.mode !== 'IDLE') fails.push('scratch rust');
+    // D29: one message for the pattern-graded tracks (rust, cpp, cuda).
+    if (!/Scratch is not available for Rust: graded by pattern match; no compiler in the page\./.test(scr) || app._scratch || app.mode !== 'IDLE') fails.push('scratch rust');
     await t.typeLine(app, 'scratch sql');
     if (!app._scratch || app._scratch.track !== 'sql' || app.prompt !== 'scratch> ' || app.mode !== 'TRACK' || app.currentQ) fails.push('scratch sql did not start');
     if (document.getElementById('hdr-rank').textContent !== 'SCRATCH') fails.push('header rank: ' + document.getElementById('hdr-rank').textContent);
@@ -2481,7 +2501,7 @@ if (!process.env.SKIP_PYTHON) {
     const total = app.state.totalAuthored();
     if (bank.length !== total) fails.push('bank has ' + bank.length + ' items, page has ' + total);
     if (new Set(bank.map((q) => q.id)).size !== bank.length) fails.push('bank ids are not unique');
-    const TR = ['python', 'sql', 'javascript', 'rust'];
+    const TR = window.__ghost.TRACKS.slice();
     if (bank[0].id !== QUESTIONS[TR[0]].introductory[0].id) fails.push('bit 0 is not the first ' + TR[0] + ' question');
     const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     const bytesOf = (code) => {
@@ -2504,6 +2524,7 @@ if (!process.env.SKIP_PYTHON) {
       const before = fails.length;
       if (!/^GT1-[A-Za-z0-9_-]+$/.test(code)) { fails.push(name + ': bad code shape ' + code); continue; }
       if (code.length !== 4 + Math.ceil((6 + Math.ceil(bank.length / 8) + 4) * 4 / 3)) fails.push(name + ': length ' + code.length);
+      if (bank.length === 300 && code.length !== 68) fails.push(name + ': a 300-question code is ' + code.length + ' characters, not 68');
       const by = bytesOf(code);
       if (by[0] !== 1) fails.push(name + ': version byte ' + by[0]);
       if (((by[4] << 8) | by[5]) !== bank.length) fails.push(name + ': count field ' + ((by[4] << 8) | by[5]));
@@ -2526,7 +2547,7 @@ if (!process.env.SKIP_PYTHON) {
   report('share code: untrusted text is refused with a plain message that never repeats it', await p5.evaluate(() => {
     const { ShareCode } = window.__ghost;
     const fails = [];
-    const TR = ['python', 'sql', 'javascript', 'rust'];
+    const TR = window.__ghost.TRACKS.slice();
     const completed = {}; TR.forEach((t) => { completed[t] = {}; });
     ShareCode.bank().forEach((q, i) => { if (i % 3 === 0) completed[q.track][q.id] = true; });
     const code = ShareCode.encode({ completed, activeTrack: 'sql' });
@@ -2577,7 +2598,7 @@ if (!process.env.SKIP_PYTHON) {
     const lastIdx = B.indexOf(body[body.length - 1]);
     reject('non-canonical tail', 'GT1-' + body.slice(0, -1) + B[lastIdx ^ 1], /canonical|checksum/);
     reject('version byte 2 (re-signed)', resign((by) => { by[0] = 2; }), /version/);
-    reject('count 199 (re-signed)', resign((by) => { by[5] -= 1; }), /holds 199 questions/);
+    reject('count N-1 (re-signed)', resign((by) => { by[5] -= 1; }), new RegExp('holds ' + (ShareCode.bank().length - 1) + ' questions'));
     reject('other question set (re-signed)', resign((by) => { by[2] ^= 0x5a; }), /different question set/);
     reject('track 9 (re-signed)', resign((by) => { by[1] = 9; }), /unknown track/);
     // A well-formed code is accepted (sanity) and prototype names are never keys.
@@ -2601,7 +2622,7 @@ if (!process.env.SKIP_PYTHON) {
     const scr = await t.screen(app);
     const code = app.state.exportCode();
     if (!scr.includes(code)) fails.push('code not printed');
-    if (!/2 of 200 cleared · SQL 1 · PY 0 · JS 0 · RS 1/.test(scr)) fails.push('summary line missing: ' + scr.slice(-400));
+    if (!scr.includes('2 of ' + app.state.totalAuthored() + ' cleared · SQL 1 · PY 0 · JS 0 · RS 1 · C++ 0 · CU 0')) fails.push('summary line missing: ' + scr.slice(-400));
     if (!/checksum against typos; it is not proof of progress/.test(scr)) fails.push('checksum note missing');
     let clip = null; try { clip = await navigator.clipboard.readText(); } catch (e) { clip = 'ERR ' + e.message; }
     if (clip !== code) fails.push('clipboard holds ' + JSON.stringify(clip).slice(0, 80));
@@ -2724,13 +2745,14 @@ if (!process.env.SKIP_PYTHON) {
     if (app.state.state.activity.length !== 0) fails.push('activity not emptied: ' + app.state.state.activity.length);
     if (JSON.stringify(app.state.state.stats) !== stats) fails.push('session stats changed: ' + JSON.stringify(app.state.state.stats));
     if (JSON.stringify(SprintLog.read()) !== sprintBefore) fails.push('sprint board changed on import');
-    if (msgs.length !== 1 || !/share code: 11 of 200 cleared/.test(msgs[0] || '')) fails.push('sr messages: ' + JSON.stringify(msgs));
+    const ofN = ' of ' + app.state.totalAuthored() + ' cleared';   // 300 with every bank loaded
+    if (msgs.length !== 1 || !(msgs[0] || '').includes('share code: 11' + ofN)) fails.push('sr messages: ' + JSON.stringify(msgs));
     let saved = null; try { saved = JSON.parse(localStorage.getItem('ghostTerminal.state')); } catch (_) {}
     if (!saved || saved.version !== 4 || JSON.stringify(saved.completed) !== want) fails.push('saved state not the imported one');
     if (!Achievements.has('first_clear')) fails.push('achievements not reconciled from the imported progress');
     if (PromoLog.get('sql', 'introductory')) fails.push('promotion ledger kept after import');
     const scr = await t.screen(app);
-    if (!/Progress imported from a share code: 11 of 200 cleared/.test(scr)) fails.push('import line missing');
+    if (!scr.includes('Progress imported from a share code: 11' + ofN)) fails.push('import line missing');
     // The import> prompt takes a code too (case preserved).
     await t.fresh();
     await t.typeLine(app, 'import');
@@ -2851,6 +2873,720 @@ if (!process.env.SKIP_PYTHON) {
     [a, b].forEach((r) => { r.errs.forEach((e) => fails.push('pageerror: ' + e)); r.csp.forEach((x) => fails.push('CSP: ' + x)); });
     report('theme-boot: stored theme / motion / glow on <html> before <body>; junk and throwing storage fall back', fails);
   }
+}
+
+// ------------------------------------------------- six tracks (v4.3, A4)
+// Spec §8.5 new checks 1-14 (11 is `reveal`, A5). Checks that
+// need CUDA questions say "needs cuda questions" (and do not fail) while
+// QUESTIONS.cuda is empty; they run in full once the bank is loaded.
+{
+  const ctx7 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx7.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (e) => {
+      window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI);
+    });
+    try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {}
+  });
+  const p7 = await ctx7.newPage();
+  const p7Errors = [];
+  p7.on('pageerror', (e) => p7Errors.push(e.message));
+  await p7.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await p7.waitForFunction(() => window.__ghost && window.__ghost.app && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+  await p7.evaluate(() => {
+    window.__t = {
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      async idle(app, ms = 15000) {
+        const t0 = performance.now();
+        while (app._busy && performance.now() - t0 < ms) await new Promise((r) => setTimeout(r, 20));
+      },
+      async screen(app) {
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active;
+        const out = [];
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)); }
+        return out.join('\n').replace(/\s+/g, ' ');
+      },
+      async typeLine(app, text) {
+        if (app.inputBuffer) { app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput(); }
+        app.onData(text + '\r'); await this.sleep(30); await this.idle(app);
+      },
+      async submit(app, text) {
+        app.inputBuffer = text; app.cursorPos = text.length; app.redrawInput();
+        await app.doSubmit(); await this.idle(app);
+      },
+      /** Answer key of the item on screen: the SQL query, or a pattern
+       *  track's canonical structure. */
+      key(app) {
+        const q = app.currentQ;
+        if (!q) return null;
+        return q.expected_query || (q.assertion && q.assertion.structure) || null;
+      },
+      async fresh() {
+        const g = window.__ghost, app = g.app;
+        if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
+        if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
+        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+        g.SprintLog.clear(); g.DailyLog.clear();
+        app._hintPos.clear(); app._missPos.clear(); app._review = null; app._practice = null; app._scratch = null; app.currentQ = null;
+        app._lastPromoInfo = null;
+        try { app.ui.promoDismiss(true); } catch (_) {}
+        app.ui.renderAll(app);
+        app.term.clear();
+        return app;
+      },
+      liveLog() {
+        const live = document.getElementById('sr-live'); const msgs = [];
+        const mo = new MutationObserver((recs) => recs.forEach((r) => r.addedNodes.forEach((n) => { if (n.textContent) msgs.push(n.textContent); })));
+        mo.observe(live, { childList: true, characterData: true, subtree: true });
+        return { msgs, async stop() { await new Promise((r) => setTimeout(r, 0)); mo.disconnect(); return msgs; } };
+      },
+      /** Mark tier i of `track` complete, leaving the last `leave` items. */
+      completeTier(track, i, leave = 0) {
+        const g = window.__ghost;
+        const tier = Object.keys(g.QUESTIONS[track])[i];
+        const pool = g.QUESTIONS[track][tier];
+        pool.slice(0, pool.length - leave).forEach((q) => g.app.state.markComplete(track, q.id));
+      },
+      /** Progress and practice storage, to prove a refused command changed nothing. */
+      snap(app) {
+        const ls = {};
+        ['ghostTerminal.state', 'ghost.daily.v1', 'ghost.sprint.v1', 'ghost.promo.seen', 'ghost.learn.v1'].forEach((k) => { ls[k] = localStorage.getItem(k); });
+        return JSON.stringify({ st: app.state.state, mode: app.mode, prompt: app.prompt, q: app.currentQ && app.currentQ.id, pr: !!app._practice, ls });
+      },
+      hasCuda() { return ((window.__ghost.QUESTIONS.cuda || {}).introductory || []).length > 0; },
+    };
+  });
+  const notes = [];
+
+  report('v4.3 #1: start / sprint / daily cuda and cuda buttons are refused while locked, with the lock text, and change nothing', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, GhostPanels } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    if (g.trackUnlocked(app.state, 'cuda')) { fails.push('cuda open on a fresh state'); return fails; }
+    const lockRe = /CUDA is a specialization\. CUDA unlocks after C\+\+ Intermediate \(you are on C\+\+ Introductory, 0\/10\)\. Type `start cpp`\./;
+    const before = t.snap(app);
+    for (const cmd of ['start cuda', 'start cu', 'sprint cuda', 'daily cuda', 'daily cu', 'sprint cu']) {
+      app.term.clear();
+      const live = t.liveLog();
+      await t.typeLine(app, cmd);
+      const msgs = await live.stop();
+      const scr = await t.screen(app);
+      const bf = app.term.buffer.active; const lines = [];
+      for (let i = 0; i < bf.length; i++) { const l = bf.getLine(i); if (l) lines.push(l.translateToString(true)); }
+      const at = lines.findIndex((l) => /specialization/.test(l));
+      if (at < 1 || !/^GHOST> /.test(lines[at - 1])) fails.push(cmd + ': refusal not right under the typed line: ' + JSON.stringify(lines.slice(0, at + 1)));
+      if (!lockRe.test(scr)) fails.push(cmd + ': no lock text: ' + scr.slice(0, 240));
+      if (msgs.length !== 1 || !/CUDA is locked/.test(msgs[0])) fails.push(cmd + ': sr ' + JSON.stringify(msgs));
+      if (t.snap(app) !== before) fails.push(cmd + ': state changed');
+    }
+    // Inside a track: `sprint cuda` / `daily cuda` are refused before the
+    // track is left (the visit and the question stay).
+    await t.typeLine(app, 'start sql');
+    const inSql = t.snap(app);
+    for (const cmd of ['sprint cuda', 'daily cuda']) {
+      app.term.clear();
+      await t.typeLine(app, cmd);
+      if (!lockRe.test(await t.screen(app))) fails.push('in sql, ' + cmd + ': no lock text');
+      if (t.snap(app) !== inSql || app.mode !== 'TRACK' || app.state.getActiveTrack() !== 'sql') fails.push('in sql, ' + cmd + ' changed state');
+    }
+    await t.typeLine(app, 'exit');
+    // Buttons: start bar, empty card, rail row and the daily button.
+    await t.fresh();
+    const base = t.snap(app);
+    const sel = ['#start-bar button[data-track="cuda"]', '#active-question .start-row button[data-track="cuda"]', '#tracks-container .track-block[data-track="cuda"] .track-row'];
+    for (const s of sel) {
+      const b = document.querySelector(s);
+      if (!b) { fails.push('missing ' + s); continue; }
+      if (b.getAttribute('aria-disabled') !== 'true') fails.push(s + ' not aria-disabled');
+      if (!/CUDA unlocks after C\+\+ Intermediate/.test(b.title)) fails.push(s + ' title ' + JSON.stringify(b.title));
+      app.term.clear();
+      b.click();
+      await t.sleep(60); await t.idle(app);
+      if (!lockRe.test(await t.screen(app))) fails.push(s + ' click: no lock text');
+      // The refusal starts on its own line (not after `GHOST> `), and a
+      // typed refusal has no blank line before it.
+      const bf = app.term.buffer.active; const lines = [];
+      for (let i = 0; i < bf.length; i++) { const l = bf.getLine(i); if (l) lines.push(l.translateToString(true)); }
+      if (lines.some((l) => /^GHOST>.*specialization/.test(l))) fails.push(s + ' click: refusal printed after the prompt');
+      if (t.snap(app) !== base) fails.push(s + ' click changed state');
+    }
+    const db = document.querySelector('#daily-tracks button[data-dtrack="cuda"]');
+    if (!db || db.getAttribute('aria-disabled') !== 'true' || db.textContent !== 'CU LOCKED') fails.push('daily CU button: ' + (db && db.textContent));
+    else if (db.scrollHeight > db.clientHeight + 1 || db.scrollWidth > db.clientWidth + 1) fails.push('daily CU LOCKED label overflows its button');
+    else {
+      app.term.clear(); db.click(); await t.sleep(60); await t.idle(app);
+      if (!lockRe.test(await t.screen(app)) || t.snap(app) !== base) fails.push('daily CU click not refused cleanly');
+    }
+    // Palette: the locked commands stay listed, described by the lock.
+    const pal = GhostPanels.paletteItems();
+    ['start cuda', 'sprint cuda', 'daily cuda'].forEach((c) => {
+      const it = pal.find((i) => i.line === c);
+      if (!it || !/^CUDA unlocks after C\+\+ Intermediate/.test(it.desc)) fails.push('palette ' + c + ': ' + (it && it.desc));
+    });
+    // The rail row and the ticker say what opens it.
+    const rail = document.querySelector('#tracks-container .track-block[data-track="cuda"]').innerText.replace(/\s+/g, ' ').trim();
+    if (rail !== 'CUDA LOCKED · C++ INT 0/10') fails.push('rail row: ' + rail);
+    if (!/CUDA\s*LOCKED · C\+\+ INT 0\/10/.test(document.getElementById('ticker-track').textContent.replace(/\s+/g, ' '))) fails.push('ticker lacks the CUDA lock item');
+    // Totals keep CUDA in the denominator (D16).
+    if (document.getElementById('kpi-total').textContent !== '0/' + app.state.totalAuthored()) fails.push('KPI total ' + document.getElementById('kpi-total').textContent);
+    return fails;
+  }));
+
+  report('v4.3 #2: `start c++` (alias) enters the C++ track; aliases work for topics and rank', await p7.evaluate(async () => {
+    const g = window.__ghost, { app } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.typeLine(app, 'start c++');
+    if (app.mode !== 'TRACK' || app.state.getActiveTrack() !== 'cpp' || app.prompt !== 'cpp> ' || !app.currentQ || !/^cpp_/.test(app.currentQ.id)) fails.push('start c++: ' + app.mode + ' ' + app.state.getActiveTrack() + ' ' + app.prompt);
+    const scr = await t.screen(app);
+    if (!/>> C\+\+ TRACK ENGAGED/.test(scr) || !/\[C\+\+ \/ INTRODUCTORY \/ 1\/10\]/.test(scr)) fails.push('C++ banner / header: ' + scr.slice(0, 200));
+    if (document.getElementById('hdr-track').textContent !== 'C++') fails.push('header track ' + document.getElementById('hdr-track').textContent);
+    app.term.clear();
+    await t.typeLine(app, 'topics c++');
+    if (!/C\+\+ · TOPIC MASTERY/.test(await t.screen(app))) fails.push('in-track `topics c++`');
+    await t.typeLine(app, 'exit');
+    app.term.clear();
+    await t.typeLine(app, 'rank cpp');
+    if (!/SERVICE RECORD ── C\+\+/.test(await t.screen(app))) fails.push('`rank cpp`');
+    app.term.clear();
+    await t.typeLine(app, 'topics bogus');
+    if (!/Usage: topics \[sql\|python\|javascript\|rust\|cpp\|cuda\]/.test(await t.screen(app))) fails.push('topics usage');
+    return fails;
+  }));
+
+  const r3 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, GhostPanels } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    const cells = GhostPanels._mapCells;
+    if (!cells || cells.length !== 20 || cells.some((l) => l.length !== 15)) fails.push('map is not 20 x 15: ' + (cells && cells.length));
+    if (document.querySelectorAll('#mission-map .mmap-cell').length !== 300) fails.push('map cells ' + document.querySelectorAll('#mission-map .mmap-cell').length);
+    const heads = Array.from(document.querySelectorAll('#mission-map .mmap-heads')).map((h) => h.textContent);
+    if (heads.join('|') !== 'PYSQLJS|RSC++CU') fails.push('band heads ' + JSON.stringify(heads));
+    const lk = document.querySelector('#mission-map .mmap-lock');
+    if (!lk || lk.hidden || lk.textContent !== 'CUDA unlocks after C++ Intermediate (0/10)') fails.push('band caption: ' + (lk && lk.hidden + ' ' + lk.textContent));
+    if (!/^Mission map: \d+ questions in two bands/.test(document.querySelector('#mission-map [role="grid"]').getAttribute('aria-label'))) fails.push('grid aria-label');
+    if (document.getElementById('mmap-total').textContent !== '0/' + app.state.totalAuthored()) fails.push('map chip ' + document.getElementById('mmap-total').textContent);
+    let note = '';
+    const cu = Array.from(document.querySelectorAll('.mmap-cell[data-mtrack="cuda"]'));
+    if (!t.hasCuda()) note = 'needs cuda questions (cell lock state not checked; the band caption was)';
+    else {
+      const bad = cu.filter((b) => !b.classList.contains('locked') || b.getAttribute('aria-disabled') !== 'true');
+      if (bad.length) fails.push(bad.length + ' cuda cells not locked');
+      // Locked cells never preview.
+      app.term.clear(); cu[0].click(); await t.sleep(60); await t.idle(app);
+      if (/PREVIEW · cuda_/.test(await t.screen(app))) fails.push('a locked cuda cell previewed');
+      // `goto` of a locked item: named, not entered.
+      app.term.clear(); app.cmdGoto(g.QUESTIONS.cuda.introductory[0].id); await t.idle(app);
+      const scr = await t.screen(app);
+      if (!/Locked: CUDA opens after C\+\+ Intermediate/.test(scr) || /PREVIEW/.test(scr)) fails.push('goto locked cuda: ' + scr.slice(0, 160));
+    }
+    return { fails, note };
+  });
+  if (r3.note) notes.push('#3 ' + r3.note);
+  report('v4.3 #3: two-band map (20 x 15), CUDA band caption; every cuda cell locked' + (r3.note ? ' [' + r3.note + ']' : ''), r3.fails);
+
+  report('v4.3 #4: clearing C++ Intermediate shows the unlock row, marks cuda:unlocked, one #sr-live message', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, PromoSeen, Achievements } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    t.completeTier('cpp', 0); t.completeTier('cpp', 1); t.completeTier('cpp', 2, 1);
+    PromoSeen.reconcile(app.state);
+    if (PromoSeen.has('cuda:unlocked') || g.trackUnlocked(app.state, 'cuda')) fails.push('cuda open before the crossing');
+    await t.typeLine(app, 'start cpp');
+    if (app.state.getCurrentTier('cpp') !== 'intermediate' || !app.currentQ) { fails.push('setup: not on the last intermediate item'); return fails; }
+    app.term.clear();
+    const live = t.liveLog();
+    await t.submit(app, t.key(app));
+    const msgs = await live.stop();
+    const scr = await t.screen(app);
+    if (app.state.getCurrentTier('cpp') !== 'experienced') fails.push('the canonical key did not clear the item: ' + scr.slice(0, 300));
+    if (!scr.includes('CUDA SPECIALIZATION UNLOCKED · `start cuda`')) fails.push('no unlock row: ' + scr.slice(0, 500));
+    if (!PromoSeen.has('cuda:unlocked')) fails.push('cuda:unlocked not marked');
+    if (msgs.length !== 1 || !/CUDA specialization unlocked/.test(msgs[0] || '') || !/Rank is now Experienced/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
+    const nAct = app.state.state.activity.filter((a) => a.type === 'unlock' && a.detail === 'CUDA UNLOCKED').length;
+    if (nAct !== 1) fails.push('CUDA UNLOCKED activity entries: ' + nAct);
+    if (!Achievements.has('cuda_unlocked')) fails.push('Specialist not earned');
+    if (!g.trackUnlocked(app.state, 'cuda')) fails.push('cuda still locked');
+    const b = document.querySelector('#start-bar button[data-track="cuda"]');
+    if (!b || b.hasAttribute('aria-disabled')) fails.push('start bar cuda still disabled');
+    const lk = document.querySelector('#mission-map .mmap-lock');
+    if (lk && !lk.hidden) fails.push('map band caption still shown');
+    await t.typeLine(app, 'exit');
+    return fails;
+  }));
+
+  const r5 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, LearnLog } = g;
+    const t = window.__t;
+    const fails = [];
+    if (!t.hasCuda()) return { fails, note: 'needs cuda questions' };
+    await t.fresh();
+    const qid = g.QUESTIONS.cuda.introductory[2].id;
+    const json = JSON.stringify({ version: 4, activeTrack: null, completed: { cuda: { [qid]: true } }, activity: [], stats: {} });
+    await t.typeLine(app, 'import ' + json);
+    if (!app.state.isComplete('cuda', qid)) { fails.push('import did not apply'); return { fails }; }
+    if (app.state.countCompleteInTier('cpp', 'introductory') !== 0) fails.push('setup: cpp progress present');
+    if (!g.trackUnlocked(app.state, 'cuda')) fails.push('one cuda completion did not unlock cuda (sticky rule)');
+    if (!g.PromoSeen.has('cuda:unlocked')) fails.push('import reconcile did not mark cuda:unlocked');
+    // Queue the item for review (due since an old day), then `review`.
+    localStorage.setItem('ghost.learn.v1', JSON.stringify({ v: 1, n: 3, items: { [qid]: { a: 2, w: 1, f: 0, c: 1, s: Date.now(), h: 0, r: { q: [], d0: '2000-01-01', m: 0, h: 0 } } } }));
+    if (!LearnLog.due(app.state).includes(qid)) fails.push('setup: item not due');
+    await t.typeLine(app, 'review');
+    if (app.state.getActiveTrack() !== 'cuda' || !app._review || app._review.qid !== qid || !app.currentQ || app.currentQ.id !== qid) fails.push('review did not reach the cuda item: ' + (await t.screen(app)).slice(-300));
+    await t.typeLine(app, 'exit');
+    return { fails };
+  });
+  if (r5.note) notes.push('#5 ' + r5.note);
+  report('v4.3 #5: sticky unlock: a JSON import with one cuda completion and no cpp progress opens CUDA; review reaches the item' + (r5.note ? ' [' + r5.note + ']' : ''), r5.fails);
+
+  const r6 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, ShareCode } = g;
+    const t = window.__t;
+    const fails = [];
+    // Made by v4.2's own encoder (the index.html of commit 9e1aa9e):
+    // sql introductory 1-10, py_intro_02, js_mas_10, rs_intro_01, active rust.
+    const V42 = 'GT1-AQRiTwDIQAAAAAAAP_AAAAAAAAAAAAAABgAAAAAAAJ57gSw';
+    if (V42.length !== 51) fails.push('fixture length');
+    let dec = null;
+    try { dec = ShareCode.decode(V42); } catch (e) { fails.push('legacy code refused: ' + e.message); return { fails }; }
+    if (!dec.legacy || Object.keys(dec.completed).sort().join() !== 'javascript,python,rust,sql') fails.push('decode: ' + JSON.stringify(Object.keys(dec.completed)) + ' legacy ' + dec.legacy);
+    await t.fresh();
+    // This device: SQL / Rust progress the code replaces, C++ / CUDA progress it keeps.
+    app.state.markComplete('sql', 'sql_am_01');
+    app.state.markComplete('rust', 'rs_intro_05');
+    const cppKeep = g.QUESTIONS.cpp.introductory.slice(0, 3).map((q) => q.id);
+    cppKeep.forEach((id) => app.state.markComplete('cpp', id));
+    const cudaKeep = t.hasCuda() ? g.QUESTIONS.cuda.introductory[0].id : null;
+    if (cudaKeep) app.state.markComplete('cuda', cudaKeep);
+    app.state.logActivity('correct', 'old');
+    app.term.clear();
+    const live = t.liveLog();
+    await t.typeLine(app, 'import ' + V42);
+    const msgs = await live.stop();
+    const c = app.state.state.completed;
+    const ids = (tr) => Object.keys(c[tr] || {}).sort().join();
+    if (ids('sql') !== g.QUESTIONS.sql.introductory.map((q) => q.id).sort().join()) fails.push('sql not replaced: ' + ids('sql'));
+    if (ids('python') !== 'py_intro_02' || ids('javascript') !== 'js_mas_10' || ids('rust') !== 'rs_intro_01') fails.push('py/js/rs: ' + ids('python') + ' | ' + ids('javascript') + ' | ' + ids('rust'));
+    if (ids('cpp') !== cppKeep.slice().sort().join()) fails.push('cpp not kept: ' + ids('cpp'));
+    if (cudaKeep && ids('cuda') !== cudaKeep) fails.push('cuda not kept: ' + ids('cuda'));
+    if (app.state.getActiveTrack() !== 'rust') fails.push('active track ' + app.state.getActiveTrack());
+    if (app.state.state.activity.length !== 0) fails.push('activity not emptied');
+    const scr = await t.screen(app);
+    if (!scr.includes('Imported a v4.2 code: SQL, Python, JavaScript and Rust replaced; C++ and CUDA progress on this device kept.')) fails.push('legacy import line missing: ' + scr.slice(0, 300));
+    if (msgs.length !== 1 || !/^Progress imported from a share code: \d+ of \d+ cleared\.$/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
+    // The current encoder never writes a 47-character body.
+    if (app.state.exportCode().length === 51) fails.push('current code has the legacy length');
+    return { fails, note: t.hasCuda() ? '' : 'cuda kept-progress part needs cuda questions (cpp part ran)' };
+  });
+  if (r6.note) notes.push('#6 ' + r6.note);
+  report('v4.3 #6: a v4.2 47-character GT1 code imports, replaces the four tracks and keeps C++ / CUDA' + (r6.note ? ' [' + r6.note + ']' : ''), r6.fails);
+
+  const r7 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, ShareCode } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    const bank = ShareCode.bank();
+    const n = bank.length;
+    const completed = {}; g.TRACKS.forEach((tr) => { completed[tr] = {}; });
+    bank.forEach((q, i) => { if (i % 7 === 3 || (q.track === 'cpp' && i % 2) || (q.track === 'cuda' && i % 3 === 0)) completed[q.track][q.id] = true; });
+    const code = ShareCode.encode({ completed, activeTrack: 'cpp' });
+    const want = 4 + Math.ceil((6 + Math.ceil(n / 8) + 4) * 4 / 3);
+    if (code.length !== want) fails.push('length ' + code.length + ' for ' + n + ' questions');
+    if (n === 300 && code.length !== 68) fails.push('300-question code is not 64 characters after GT1-');
+    const dec = ShareCode.decode(code);
+    if (dec.legacy) fails.push('current code decoded as legacy');
+    g.TRACKS.forEach((tr) => { if (Object.keys(dec.completed[tr]).sort().join() !== Object.keys(completed[tr]).sort().join()) fails.push(tr + ' differs after the round trip'); });
+    if (dec.activeTrack !== 'cpp' || ShareCode.encode(dec) !== code) fails.push('active track / re-encode');
+    await t.typeLine(app, 'import ' + code);
+    if (JSON.stringify(app.state.state.completed) !== JSON.stringify(dec.completed)) fails.push('import of the round-tripped code differs');
+    return { fails, note: n === 300 ? '' : 'needs cuda questions for the 64-character length (round trip ran at ' + n + ' questions, ' + (code.length - 4) + ' characters)' };
+  });
+  if (r7.note) notes.push('#7 ' + r7.note);
+  report('v4.3 #7: a current (64 characters at 300 questions) code round-trips' + (r7.note ? ' [' + r7.note + ']' : ''), r7.fails);
+
+  const r8 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, PromoSeen, Achievements } = g;
+    const t = window.__t;
+    const fails = [];
+    if (!t.hasCuda()) return { fails, note: 'needs cuda questions' };
+    await t.fresh();
+    // A v4.2 device: four tracks closed and all:closed seen.
+    const seen = ['all:closed'];
+    ['python', 'sql', 'javascript', 'rust'].forEach((tr) => { ['amateur', 'intermediate', 'experienced', 'master', 'closed'].forEach((ti) => seen.push(tr + ':' + ti)); });
+    localStorage.setItem('ghost.promo.seen', JSON.stringify(seen));
+    g.TRACKS.forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i, tr === 'sql' && i === 4 ? 1 : 0)));
+    PromoSeen.reconcile(app.state);
+    if (PromoSeen.has('all:full')) fails.push('all:full before the last item');
+    if (!PromoSeen.has('all:closed')) fails.push('all:closed dropped from the seen list');
+    await t.typeLine(app, 'start sql');
+    app.term.clear();
+    const live = t.liveLog();
+    await t.submit(app, t.key(app));
+    const msgs = await live.stop();
+    const scr = await t.screen(app);
+    if (!/FULL CLEARANCE/.test(scr) || !/6 of 6 tracks/.test(scr)) fails.push('no six-track FULL CLEARANCE: ' + scr.slice(0, 400));
+    if (!PromoSeen.has('all:full')) fails.push('all:full not marked');
+    if (msgs.length !== 1 || !/All 6 tracks closed/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
+    if (!Achievements.has('full_clear') || !Achievements.has('all_clear')) fails.push('full_clear / all_clear');
+    if (!app.state.state.activity.some((a) => a.detail === 'ALL TRACKS MASTERED')) fails.push('no ALL TRACKS MASTERED activity');
+    await t.typeLine(app, 'exit');
+    return { fails };
+  });
+  if (r8.note) notes.push('#8 ' + r8.note);
+  report('v4.3 #8: a device holding all:closed gets the six-track FULL CLEARANCE and all:full' + (r8.note ? ' [' + r8.note + ']' : ''), r8.fails);
+
+  // #9 two-band keyboard navigation (real key presses).
+  {
+    const fails = [];
+    await p7.evaluate(async () => { await window.__t.fresh(); });
+    const pos = () => p7.evaluate(() => { const p = window.__ghost.GhostPanels._mapPos; const a = document.activeElement; return { r: p.r, c: p.c, track: a && a.dataset ? a.dataset.mtrack : null }; });
+    await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="9"][data-c="0"]'); b.focus(); });
+    let p = await pos();
+    if (p.r !== 9 || p.c !== 0 || p.track !== 'python') fails.push('setup: focus ' + JSON.stringify(p));
+    await p7.keyboard.press('ArrowDown'); p = await pos();
+    if (p.r !== 10 || p.c !== 0 || p.track !== 'rust') fails.push('ArrowDown from band 1 row 10: ' + JSON.stringify(p));
+    await p7.keyboard.press('ArrowUp'); p = await pos();
+    if (p.r !== 9 || p.c !== 0 || p.track !== 'python') fails.push('ArrowUp back to band 1: ' + JSON.stringify(p));
+    await p7.keyboard.press('ArrowDown');
+    await p7.keyboard.press('End'); p = await pos();
+    if (p.r !== 10 || p.c !== 14) fails.push('End on band 2 row 1: ' + JSON.stringify(p));
+    await p7.keyboard.press('Home'); p = await pos();
+    if (p.r !== 10 || p.c !== 0) fails.push('Home: ' + JSON.stringify(p));
+    await p7.keyboard.press('Control+End'); p = await pos();
+    if (p.r !== 19 || p.c !== 14) fails.push('Ctrl+End: ' + JSON.stringify(p));
+    await p7.keyboard.press('Control+Home'); p = await pos();
+    if (p.r !== 0 || p.c !== 0 || p.track !== 'python') fails.push('Ctrl+Home: ' + JSON.stringify(p));
+    await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="0"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+    await p7.keyboard.press('ArrowDown'); p = await pos();
+    if (p.r !== 19) fails.push('ArrowDown past the last row: ' + JSON.stringify(p));
+    await p7.evaluate(() => document.activeElement && document.activeElement.blur());
+    report('v4.3 #9: two-band map keyboard navigation (ArrowDown crosses bands; Home/End per row; Ctrl+Home/End corners)', fails);
+  }
+
+  // #10 375px: the start bar does not overflow; no topic label is cut off.
+  {
+    const fails = [];
+    await p7.setViewportSize({ width: 375, height: 812 });
+    await p7.waitForTimeout(250);
+    const r = await p7.evaluate(async () => {
+      const t = window.__t; await t.fresh();
+      const out = [];
+      const bar = document.getElementById('start-bar');
+      const btns = Array.from(bar.querySelectorAll('button'));
+      const shown = btns.map((b) => { const s = b.querySelector('.sl-short'); return s && getComputedStyle(s).display !== 'none' ? s.textContent : '?'; }).join(' ');
+      if (shown !== 'SQL PY JS RS C++ CUDA') out.push('short labels: ' + shown);
+      if (bar.scrollWidth > bar.clientWidth + 1) out.push('start bar scrolls: ' + bar.scrollWidth + ' > ' + bar.clientWidth);
+      btns.forEach((b) => {
+        const rc = b.getBoundingClientRect();
+        if (rc.right > window.innerWidth + 0.5 || rc.left < -0.5) out.push(b.dataset.track + ' button off screen');
+        if (rc.width < 40) out.push(b.dataset.track + ' narrower than 40px: ' + rc.width);
+        if (b.scrollWidth > b.clientWidth + 1) out.push(b.dataset.track + ' label cut off');
+      });
+      const top = btns.map((b) => Math.round(b.getBoundingClientRect().top));
+      if (new Set(top).size !== 1) out.push('start buttons wrap to ' + new Set(top).size + ' rows at 375px');
+      return out;
+    });
+    fails.push(...r);
+    await p7.click('[data-sheet-open="progress"]');
+    await p7.waitForTimeout(250);
+    const r2 = await p7.evaluate(async () => {
+      const t = window.__t;
+      const out = [];
+      const bs = Array.from(document.querySelectorAll('#m-sheet-body #topics-tracks button[data-ttrack]'));
+      if (bs.map((b) => b.dataset.ttrack).join() !== 'sql,python,javascript,rust,cpp,cuda') out.push('topic buttons: ' + bs.map((b) => b.dataset.ttrack).join());
+      for (const b of bs) {
+        if (b.scrollWidth > b.clientWidth + 1) out.push('topic button ' + b.textContent + ' cut off');
+        b.click(); await t.sleep(40);
+        document.querySelectorAll('#m-sheet-body .topic-row .tl').forEach((el) => {
+          if (el.getClientRects().length && el.scrollWidth > el.clientWidth + 1) out.push(b.dataset.ttrack + ': ' + el.textContent + ' cut off');
+        });
+      }
+      const rows = Array.from(document.querySelectorAll('#m-sheet-body .track-row'));
+      if (rows.length !== 6) out.push('rail rows in the sheet: ' + rows.length);
+      rows.forEach((row) => { const tl = row.querySelector('.tr-tier'); if (tl && tl.scrollWidth > tl.clientWidth + 1) out.push('rail row ' + row.textContent.replace(/\s+/g, ' ').trim() + ' cut off'); });
+      const dt = Array.from(document.querySelectorAll('#m-sheet-body #daily-tracks button'));
+      dt.forEach((b) => { if (b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1) out.push('daily button ' + b.textContent + ' cut off'); });
+      return out;
+    });
+    fails.push(...r2);
+    await p7.keyboard.press('Escape');
+    // Between phone and desktop: one row, nothing clipped.
+    for (const w of [640, 700, 768, 1024]) {
+      await p7.setViewportSize({ width: w, height: 800 });
+      await p7.waitForTimeout(150);
+      const m = await p7.evaluate(() => {
+        const bar = document.getElementById('start-bar');
+        const bs = Array.from(bar.querySelectorAll('button'));
+        return { rows: new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size, over: bar.scrollWidth > bar.clientWidth + 1, cut: bs.filter((b) => b.scrollWidth > b.clientWidth + 1).length };
+      });
+      if (m.rows !== 1 || m.over || m.cut) fails.push('start bar at ' + w + 'px: ' + JSON.stringify(m));
+    }
+    await p7.setViewportSize({ width: 1280, height: 800 });
+    await p7.waitForTimeout(200);
+    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA) and no topic / rail / daily label is cut off; one row at 640-1024px', fails);
+  }
+
+  const r11 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, GhostPanels, LearnLog, PromoLog } = g;
+    const t = window.__t;
+    const fails = [];
+    const strip = (s) => String(s).replace(/\s+/g, '');
+    const btn = () => document.getElementById('btn-reveal');
+    const pal = () => GhostPanels.paletteItems().map((i) => i.line);
+    const item = (qid) => (LearnLog.read().items || {})[qid] || {};
+    const promoH = (track, qid) => { const x = g.qIndex(qid); const e = x ? PromoLog.get(track, x.tier) : null; return !!(e && e.h && e.h[qid]); };
+    const tracks = ['rust', 'cpp'];
+    if (t.hasCuda()) tracks.push('cuda');
+    for (const track of tracks) {
+      const F = (m) => fails.push(track + ': ' + m);
+      await t.fresh();
+      if (track === 'cuda') app.state.markComplete('cuda', g.QUESTIONS.cuda.introductory[0].id);   // sticky unlock
+      await t.typeLine(app, 'start ' + track);
+      const q = app.currentQ;
+      if (app.state.getActiveTrack() !== track || !q) { F('did not start'); continue; }
+      const key = q.assertion.structure;
+      const bad = q.qa.reject[0].input;
+      const tier = app.state.getCurrentTier(track);
+      const before = t.snap(app) + localStorage.getItem('ghost.promo.log.v1');
+      // Refused before any miss; a blank submit does not count.
+      await t.submit(app, '   ');
+      app.term.clear();
+      await t.typeLine(app, 'reveal');
+      let scr = await t.screen(app);
+      if (!scr.includes('reveal unlocks after 3 tries on this question (0 of 3 so far). Try `hint`.')) F('refusal before misses: ' + scr.slice(-200));
+      if (strip(scr).includes(strip(key))) F('key printed before unlock');
+      if (t.snap(app) + localStorage.getItem('ghost.promo.log.v1') !== before) F('a refused reveal changed state');
+      if (!btn() || !btn().hidden) F('REVEAL button shown before unlock');
+      if (pal().includes('reveal')) F('palette offers reveal before unlock');
+      // Two misses: still refused, with the count; no "Stuck?" line yet.
+      for (let i = 0; i < 2; i++) await t.submit(app, bad);
+      scr = await t.screen(app);
+      if (!/Incorrect/.test(scr)) F('the qa reject did not grade incorrect: ' + JSON.stringify(bad));
+      if (/Stuck\?/.test(scr)) F('"Stuck?" before the 3rd miss');
+      app.term.clear();
+      await t.typeLine(app, 'reveal');
+      scr = await t.screen(app);
+      if (!scr.includes('(2 of 3 so far)')) F('refusal after 2 misses: ' + scr.slice(-200));
+      if (item(q.id).h) F('h set before unlock: ' + item(q.id).h);
+      // Third miss: the dim pointer, the button, the palette entry.
+      app.term.clear();
+      await t.submit(app, bad);
+      scr = await t.screen(app);
+      if (!scr.includes('Stuck? `reveal` shows a canonical answer (counts as a full hint).')) F('no "Stuck?" line after the 3rd miss: ' + scr.slice(-200));
+      if (!btn() || btn().hidden) F('REVEAL button hidden after unlock');
+      if (!pal().includes('reveal')) F('palette lacks reveal after unlock');
+      if (item(q.id).h || promoH(track, q.id)) F('a hint was recorded before reveal');
+      // Typed `reveal`: key + why, one sr message, h = 3, buffer not filled.
+      app.term.clear();
+      const live = t.liveLog();
+      await t.typeLine(app, 'reveal');
+      const msgs = await live.stop();
+      scr = await t.screen(app);
+      if (!scr.includes('CANONICAL ANSWER') || !scr.includes('WHY') || !scr.includes('Type it yourself: submitting still counts, and this item comes back for review.')) F('reveal output: ' + scr.slice(-300));
+      if (!strip(scr).includes(strip(key))) F('the structure is not on screen: ' + JSON.stringify(key).slice(0, 80));
+      const ladder = Array.isArray(q.hints) ? q.hints : [];
+      const why = q.reveal_why || ladder[1];
+      if (why && !strip(scr).includes(strip(why))) F('the why text is not on screen');
+      if (msgs.length !== 1 || !/^Canonical answer: /.test(msgs[0])) F('sr-live messages: ' + JSON.stringify(msgs).slice(0, 200));
+      if (item(q.id).h !== 3) F('LearnLog h = ' + item(q.id).h);
+      if (!promoH(track, q.id)) F('PromoLog has no hint for ' + q.id);
+      if (app.inputBuffer === key || app.inputBuffer.trim()) F('buffer filled: ' + JSON.stringify(app.inputBuffer).slice(0, 80));
+      // `hint` past the last rung points at reveal.
+      app.term.clear();
+      for (let i = 0; i < 4; i++) await t.typeLine(app, 'hint');
+      scr = await t.screen(app);
+      if (!scr.includes('That was the last hint. `concepts` and `cheatsheet` cover the topic. `reveal` shows a canonical answer.')) F('last hint does not mention reveal: ' + scr.slice(-220));
+      // The REVEAL button keeps the typed buffer, like HINT.
+      app.inputBuffer = bad; app.cursorPos = bad.length; app.redrawInput();
+      document.getElementById('btn-reveal').click();
+      await t.idle(app);
+      if (app.inputBuffer !== bad) F('REVEAL button changed the buffer: ' + JSON.stringify(app.inputBuffer).slice(0, 80));
+      // A clear after reveal still counts toward the gate; the item is a hint clear.
+      const doneBefore = app.state.countCompleteInTier(track, tier);
+      await t.submit(app, key);
+      if (!app.state.isComplete(track, q.id)) F('the canonical answer did not clear ' + q.id);
+      if (app.state.countCompleteInTier(track, tier) !== doneBefore + 1) F('the clear did not count toward the gate');
+      const cell = PromoLog.cells(track, tier).find((c) => c.qid === q.id);
+      if (!cell || cell.s !== 'retry' && cell.s !== 'hint') F('promotion cell ' + JSON.stringify(cell));
+      if (LearnLog.waiting(app.state) + LearnLog.due(app.state).length < 1) F('not queued for review after a revealed clear');
+      // The count is per visit: exit and come back, it starts again.
+      const q2 = app.currentQ;
+      if (q2 && q2.qa && q2.qa.reject && q2.qa.reject[0]) {
+        for (let i = 0; i < 3; i++) await t.submit(app, q2.qa.reject[0].input);
+        if (!btn() || btn().hidden) F('REVEAL button hidden after 3 misses on the next item');
+        await t.typeLine(app, 'exit');
+        if (!btn().hidden) F('REVEAL button still shown at GHOST>');
+        await t.typeLine(app, 'start ' + track);
+        if (app.currentQ !== q2) F('re-entry served ' + (app.currentQ && app.currentQ.id) + ', not ' + q2.id);
+        app.term.clear();
+        await t.typeLine(app, 'reveal');
+        scr = await t.screen(app);
+        if (!scr.includes('(0 of 3 so far)')) F('count not reset on exit: ' + scr.slice(-200));
+      } else F('no next item to test the per-visit count');
+      // In-track help lists it.
+      app.term.clear();
+      await t.typeLine(app, 'help');
+      if (!/reveal\s+After 3 tries on this question/.test(await t.screen(app))) F('in-track help lacks reveal');
+      await t.typeLine(app, 'exit');
+    }
+    // Sprint: refused, no pointer line, no button.
+    await t.fresh();
+    await t.typeLine(app, 'sprint rust');
+    if (!app._sprintRunning()) fails.push('sprint rust did not start');
+    else {
+      const q = app.currentQ;
+      app._missPos.set(app._qKey(q), 2);
+      app.term.clear();
+      await t.submit(app, q.qa.reject[0].input);
+      let scr = await t.screen(app);
+      if (/Stuck\?/.test(scr)) fails.push('sprint: "Stuck?" line');
+      app._missPos.set(app._qKey(app.currentQ), 5);
+      app.updateActionBar();
+      if (!btn().hidden) fails.push('sprint: REVEAL button shown');
+      if (pal().includes('reveal')) fails.push('sprint: palette offers reveal');
+      const before = t.snap(app) + localStorage.getItem('ghost.promo.log.v1');
+      app.term.clear();
+      await t.typeLine(app, 'reveal');
+      scr = await t.screen(app);
+      if (!scr.includes('reveal is off during a sprint; `skip` moves on.')) fails.push('sprint refusal: ' + scr.slice(-200));
+      if (strip(scr).includes(strip(app.currentQ.assertion.structure))) fails.push('sprint: key printed');
+      if (t.snap(app) + localStorage.getItem('ghost.promo.log.v1') !== before) fails.push('sprint: refused reveal changed state');
+    }
+    await t.typeLine(app, 'exit');
+    // Not a pattern track: refused. GHOST>: not in a track, Tab completes it, help lists it.
+    await t.fresh();
+    await t.typeLine(app, 'start sql');
+    app._missPos.set(app._qKey(app.currentQ), 3);
+    app.updateActionBar();
+    if (!btn().hidden) fails.push('sql: REVEAL button shown');
+    app.term.clear();
+    await t.typeLine(app, 'reveal');
+    if (!(await t.screen(app)).includes('`reveal` is for the pattern-graded tracks (Rust, C++, CUDA). Try `hint`.')) fails.push('sql: no refusal');
+    await t.typeLine(app, 'exit');
+    app.term.clear();
+    await t.typeLine(app, 'reveal');
+    let scr = await t.screen(app);
+    if (!scr.includes('Not in a track. `reveal` works on a Rust, C++ or CUDA question after 3 tries.')) fails.push('GHOST> reveal: ' + scr.slice(-160));
+    app.inputBuffer = 'reve'; app.cursorPos = 4; app.handleTab();
+    if (app.inputBuffer !== 'reveal ') fails.push('Tab: ' + JSON.stringify(app.inputBuffer));
+    app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput();
+    app.term.clear();
+    await t.typeLine(app, 'help');
+    if (!/reveal\s+\(in-track\) a canonical answer after 3 tries/.test(await t.screen(app))) fails.push('GHOST> help lacks reveal');
+    return { fails, note: t.hasCuda() ? '' : 'cuda part needs cuda questions (rust and cpp ran)' };
+  });
+  if (r11.note) notes.push('#11 ' + r11.note);
+  report('v4.3 #11: `reveal`: refused before 3 misses and in a sprint; prints the key, h = 3, one sr message; button, palette, help, Tab; per-visit count' + (r11.note ? ' [' + r11.note + ']' : ''), r11.fails);
+
+  const r12 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, CppEngine, CudaEngine } = g;
+    const t = window.__t;
+    const fails = [];
+    const ec = app._engineFor('cpp'), eu = app._engineFor('cuda');
+    if (!(ec instanceof CppEngine) || ec instanceof CudaEngine) fails.push('cpp engine is not a plain CppEngine');
+    if (!(eu instanceof CudaEngine)) fails.push('cuda engine is not a CudaEngine');
+    if (ec === eu) fails.push('cpp and cuda share one engine instance');
+    const calls = [];
+    const wrap = (e, name) => { const orig = e.evaluate; e.evaluate = function (...a) { calls.push(name); return orig.apply(this, a); }; return () => { e.evaluate = orig; }; };
+    const un1 = wrap(ec, 'cpp'), un2 = wrap(eu, 'cuda');
+    try {
+      await t.fresh();
+      await t.typeLine(app, 'start cpp');
+      await t.submit(app, t.key(app));
+      if (calls.join() !== 'cpp') fails.push('a cpp submit called: ' + calls.join());
+      await t.typeLine(app, 'exit');
+      if (t.hasCuda()) {
+        calls.length = 0;
+        await t.fresh();
+        app.state.markComplete('cuda', g.QUESTIONS.cuda.introductory[0].id);   // sticky unlock
+        await t.typeLine(app, 'start cuda');
+        if (app.state.getActiveTrack() !== 'cuda' || !app.currentQ) fails.push('start cuda after a sticky unlock');
+        else {
+          await t.submit(app, t.key(app));
+          if (calls.join() !== 'cuda') fails.push('a cuda submit called: ' + calls.join());
+        }
+        await t.typeLine(app, 'exit');
+      }
+    } finally { un1(); un2(); }
+    return { fails, note: t.hasCuda() ? '' : 'cuda submit part needs cuda questions (instances checked)' };
+  });
+  if (r12.note) notes.push('#12 ' + r12.note);
+  report('v4.3 #12: engine identity: cpp graded by CppEngine, cuda by CudaEngine' + (r12.note ? ' [' + r12.note + ']' : ''), r12.fails);
+
+  report('v4.3 #13: STATE_VERSION is still 4; old saves get empty cpp / cuda maps; unknown track keys carried; seen keys; labels', await p7.evaluate(async () => {
+    const g = window.__ghost, { app } = g;
+    const t = window.__t;
+    const fails = [];
+    if (g.STATE_VERSION !== 4) fails.push('STATE_VERSION ' + g.STATE_VERSION);
+    await t.fresh();
+    app.state.markComplete('cpp', g.QUESTIONS.cpp.introductory[0].id);
+    const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+    if (saved.version !== 4) fails.push('saved version ' + saved.version);
+    if (Object.keys(saved.completed).join() !== g.TRACKS.join()) fails.push('saved tracks ' + Object.keys(saved.completed));
+    const n = app.state._normalize({ version: 4, completed: { sql: { sql_intro_01: true } }, activity: [] });
+    if (!n || JSON.stringify(n.completed.cpp) !== '{}' || JSON.stringify(n.completed.cuda) !== '{}') fails.push('old save: ' + JSON.stringify(n && n.completed));
+    const f = app.state._normalize({ version: 4, completed: { zig: { zig_intro_01: true }, junk: { x: 1 } }, activity: [] });
+    if (!f || !f.completed.zig || f.completed.zig.zig_intro_01 !== true || f.completed.junk) fails.push('forward keys: ' + JSON.stringify(f && f.completed));
+    // Carried keys are inert: never counted, never earn anything, never break a render.
+    const zig = {}; for (let i = 0; i < 300; i++) zig['zig_' + i] = true;
+    await t.typeLine(app, 'import ' + JSON.stringify({ version: 4, activeTrack: null, completed: { zig, constructor: { a: true } }, activity: [], stats: {} }));
+    if (!app.state.state.completed.zig) fails.push('setup: forward import not applied');
+    g.Achievements.reconcile(app.state);
+    app.ui.renderAll(app);
+    const N = app.state.totalAuthored();
+    if (app.state.totalCompleted() !== 0 || document.getElementById('kpi-total').textContent !== '0/' + N || document.getElementById('mmap-total').textContent !== '0/' + N) fails.push('carried keys counted');
+    if (g.Achievements.has('full_clear')) fails.push('carried keys earned full_clear');
+    try { if (app.state.exportCode().length < 10) fails.push('exportCode'); } catch (e) { fails.push('exportCode threw: ' + e.message); }
+    for (const cmd of ['status', 'rank', 'achievements', 'topics', 'sprint board']) await t.typeLine(app, cmd);
+    await t.fresh();
+    // Seen keys: v4.2 and v4.3 keys survive a read together.
+    localStorage.setItem('ghost.promo.seen', JSON.stringify(['sql:closed', 'sql:master', 'all:closed', 'all:full', 'cuda:unlocked', 'cpp:amateur']));
+    if (g.PromoSeen.list().length !== 6) fails.push('seen list rejected: ' + JSON.stringify(g.PromoSeen.list()));
+    g.PromoSeen.mark(['cuda:closed', 'all:bogus', 'cpp:introductory']);
+    const L = g.PromoSeen.list();
+    if (!L.includes('cuda:closed') || L.includes('all:bogus') || L.includes('cpp:introductory')) fails.push('mark filter: ' + JSON.stringify(L));
+    g.PromoSeen.clear();
+    // Achievements: relabelled and new ids.
+    const reg = Object.fromEntries(g.Achievements.registry.map((d) => [d.id, d.label]));
+    if (reg.all_clear !== 'Original four' || reg.full_clear !== 'All ' + app.state.totalAuthored() || reg.cuda_unlocked !== 'Specialist' || reg.cpp_closed !== 'C++ closed' || reg.cuda_closed !== 'CUDA closed') fails.push('achievement labels ' + JSON.stringify(reg));
+    return fails;
+  }));
+
+  report('v4.3 #14: `scratch cpp` / `scratch cuda` print the pattern-track message and change nothing', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, GhostPanels } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    const before = t.snap(app);
+    for (const [cmd, label] of [['scratch cpp', 'C\\+\\+'], ['scratch c++', 'C\\+\\+'], ['scratch cuda', 'CUDA'], ['scratch rust', 'Rust']]) {
+      app.term.clear();
+      await t.typeLine(app, cmd);
+      const scr = await t.screen(app);
+      if (!new RegExp('Scratch is not available for ' + label + ': graded by pattern match; no compiler in the page\\.').test(scr)) fails.push(cmd + ': ' + scr.slice(0, 200));
+      if (t.snap(app) !== before || app._scratch) fails.push(cmd + ' changed state');
+    }
+    const pal = GhostPanels.paletteItems();
+    ['scratch rust', 'scratch cpp', 'scratch cuda'].forEach((c) => {
+      const it = pal.find((i) => i.line === c);
+      if (!it || it.desc !== 'Not available: graded by pattern match') fails.push('palette ' + c + ': ' + (it && it.desc));
+    });
+    return fails;
+  }));
+
+  if (notes.length) console.log('      v4.3 checks waiting on the CUDA bank: ' + notes.join('; '));
+  report('v4.3 page: no CSP violations, no page errors', await p7.evaluate(() => window.__cspViolations.slice()).then((v) => {
+    const fails = v.map((x) => 'CSP: ' + x);
+    p7Errors.forEach((e) => fails.push('pageerror: ' + e));
+    return fails;
+  }));
+  await ctx7.close();
 }
 
 // -------------------------------------------------------------- page level

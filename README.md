@@ -7,15 +7,16 @@
 
 ![First screen, with a start button for each track](docs/screenshots/first-screen.png)
 
-A browser trainer for SQL, Python, JavaScript, and Rust. Four tracks, five
-tiers, ten questions each (200 total). It looks like a terminal. It is a
+A browser trainer for SQL, Python, JavaScript, Rust and C++, plus a CUDA
+specialization. Six tracks, five tiers, ten questions each (300 total).
+CUDA opens once you clear C++ Intermediate. It looks like a terminal. It is a
 practice tool, not a brokerage product and not investment advice.
 
 ## What you can do with it
 
 - Pick a track and answer questions in the page. SQL runs in SQLite, Python
-  runs in Pyodide, JavaScript runs in a Web Worker. Rust is checked against
-  a canonical form. There is no Rust compiler in the page.
+  runs in Pyodide, JavaScript runs in a Web Worker. Rust, C++ and CUDA are
+  checked against a canonical form. There is no compiler in the page.
 - Read a short lesson and a language cheatsheet beside the question.
 - Ask for a hint one step at a time: a nudge, then the concept, then the
   usual near miss.
@@ -26,8 +27,9 @@ practice tool, not a brokerage product and not investment advice.
 - Practice outside the tier order:
   - `sprint`: five random questions from the tiers you have unlocked,
     against the clock, with a best-times board.
-  - `daily`: one question per track, picked by date, with a streak.
-  - `scratch`: free SQL, Python or JavaScript runs that are never graded.
+  - `daily`: one question per open track, picked by date, with a streak.
+  - `scratch`: free SQL, Python or JavaScript runs that are never graded
+    (not Rust, C++ or CUDA: those are pattern-graded).
   - `debrief`: time, attempts, accuracy and topics for the visit or the
     session.
 - See SQL results as a table, point at the schema for column types and sample
@@ -35,14 +37,15 @@ practice tool, not a brokerage product and not investment advice.
 - Clear a tier to get a promotion record: rank insignia, how each of the ten
   items went (first try, retried, hint), and what the next tier covers.
   `rank` repeats it; `rank <track>` shows the whole track.
-- Track all 200 items on the mission map. Ctrl+K opens a command palette.
+- Track all 300 items on the mission map. Ctrl+K opens a command palette.
 - Settings: motion (full, reduced, off), glow, dark or paper theme, terminal
   font size, screen-reader mode.
 - Progress stays in this browser (`localStorage`). `share` prints a short
-  code (about 50 characters) for your completions and copies it;
+  code (about 70 characters) for your completions and copies it;
   `import <code>` restores them in another browser. `export` / `import`
   still work with the full JSON. The code has a checksum to catch typos;
-  it is not a signature and proves nothing about who did the work.
+  it is not a signature and proves nothing about who did the work. A v4.2
+  code (four tracks) still imports and leaves C++ and CUDA progress alone.
 
 ## How an answer is checked
 
@@ -52,6 +55,8 @@ practice tool, not a brokerage product and not investment advice.
 | Python | Pyodide 314.0.8 (Python 3.14), in a module worker, loaded when you start Python | A variable, a printed line, or a call matches the expected value. Some questions run a second hidden input so a pasted literal does not pass. |
 | JavaScript | A fresh Web Worker per attempt | Same idea, plus floating-point checks with an explicit tolerance. Questions that ask for a method (no loop, no `await`) refuse the shortcut. |
 | Rust | No execution | Your answer and the key go through the same canonical form (closure parameter names, turbofish vs `let` type, operand order, match-arm order, `where` clauses, inline format args, trailing `;`), then are compared. A type annotation you write must be the right type. Every accepted form is compiled with `rustc` in CI. |
+| C++ | No execution | Pattern match against a canonical form, C++17. `tests/cpp_compile_gate.py` compiles the keys. |
+| CUDA | No execution, no GPU | Pattern match against a canonical form, Ampere-era `sm_80` baseline. A specialization: opens after C++ Intermediate. |
 
 The page grades. A worker only runs your code and reports values back, so
 code in an answer cannot declare itself correct.
