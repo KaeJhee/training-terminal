@@ -11,6 +11,7 @@
   lane ^ m, a butterfly that leaves the result on every lane.
   <<purple>>__shfl_sync<</purple>>(mask, v, src) broadcasts lane src. The mask, usually
   0xffffffff, names the lanes taking part; each of them must make the call.
+  See <<qid:cuda_mas_01>>.
 
 # ATOMICS AND REDUCTIONS
 

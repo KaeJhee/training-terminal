@@ -40,6 +40,7 @@
   destructor, so every exit path unlocks, exceptions included. <<red>>It must
   have a name.<</red>> An unnamed temporary is destroyed at the end of its own
   statement and unlocks immediately.
+  See <<qid:cpp_exp_06>>.
 
 # ALGORITHMS WITH CAPTURES
 

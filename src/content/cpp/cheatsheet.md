@@ -83,7 +83,7 @@
 # RAII, OWNERSHIP AND MOVE
 
   A destructor runs when its object leaves scope, so resources are tied to
-  scopes. Smart pointers and locks are built on that.
+  scopes. Smart pointers and locks are built on that. See <<qid:cpp_exp_06>>.
 
       <<amber>>auto<</amber>> p = <<teal>>std::make_unique<Clock><</teal>>(<<blue>>0<</blue>>);    <<dim>>// sole owner<</dim>>
       <<amber>>auto<</amber>> q = <<teal>>std::make_shared<Clock><</teal>>(<<blue>>0<</blue>>);    <<dim>>// freed with the last copy<</dim>>

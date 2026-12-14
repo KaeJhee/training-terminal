@@ -38,6 +38,7 @@
   Block size is your choice: a multiple of 32, often 128 or 256, at most
   1024. The block count follows from the data, rounded <<bold>>up<</bold>>. Integer
   division rounds down, so add one less than the divisor first.
+  See <<qid:cuda_intro_05>>.
 
       (a + b - 1) / b   <<dim>>ceil(a / b) for positive ints<</dim>>
 

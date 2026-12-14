@@ -33,6 +33,7 @@
   <<red>>Integer division truncates.<</red>> <<blue>>7<</blue>> / <<blue>>2<</blue>> is <<blue>>3<</blue>>, and <<blue>>7<</blue>> % <<blue>>2<</blue>> is the remainder <<blue>>1<</blue>>.
   When either operand is a <<teal>>double<</teal>>, the division is real. <<amber>>static_cast<</amber>>
   converts one operand explicitly, so the intent is visible in the code.
+  See <<qid:cpp_intro_09>>.
 
       <<teal>>double<</teal>> half = <<amber>>static_cast<</amber>><double>(<<blue>>7<</blue>>) / <<blue>>2<</blue>>;   <<dim>>// 3.5<</dim>>
 

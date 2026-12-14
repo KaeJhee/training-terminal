@@ -48,6 +48,7 @@
   from the value you pass last. <<red>>That starting value sets the type<</red>> of
   the running total: start from <<blue>>0<</blue>> and a sum of doubles is truncated to an
   int at every step.
+  See <<qid:cpp_ama_08>>.
 
   NEXT TIER: your own types. <<amber>>struct<</amber>> and <<amber>>class<</amber>> group fields, add
   constructors and member functions, and overload operators.

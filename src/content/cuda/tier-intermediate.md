@@ -44,6 +44,7 @@
   consecutive banks. When threads of a warp hit different addresses in the
   same bank, the accesses serialize. Reading down a column of a 32-wide
   tile does exactly that. One padding column shifts each row by one bank.
+  See <<qid:cuda_int_09>>.
 
 # GRID-STRIDE LOOPS
 

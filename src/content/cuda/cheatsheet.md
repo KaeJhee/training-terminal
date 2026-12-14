@@ -91,6 +91,7 @@
   Runtime calls return <<teal>>cudaError_t<</teal>>. A launch returns nothing:
   <<purple>>cudaGetLastError<</purple>> reports a bad launch, and faults inside the kernel
   surface at the next synchronizing call. Wrap calls in one macro.
+  See <<qid:cuda_ama_05>>.
 
       #define CUDA_CHECK(call) do {                                   \
           cudaError_t rc_ = (call);                                   \
