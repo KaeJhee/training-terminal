@@ -363,6 +363,7 @@ SCALAR_TYPES = {
     'int8_t', 'int16_t', 'int32_t', 'int64_t', 'uint8_t', 'uint16_t', 'uint32_t', 'uint64_t',
     'std::int32_t', 'std::int64_t', 'std::uint32_t', 'std::uint64_t',
     'cudaError_t', 'cudaStream_t', 'cudaEvent_t',
+    '__m128', '__m128d', '__m128i', '__m256', '__m256d', '__m256i',
 }
 DECL_RE = re.compile(
     r'(?P<lead>(?:^|(?<=[;{}(\n]))[ \t]*)'

@@ -5597,7 +5597,8 @@
               "int bay_count{4};",
               "int bay_count = {4};",
               "int bay_count(4);",
-              "auto bay_count = 4;"
+              "auto bay_count = 4;",
+              "int bay_count = 4;;"
             ],
             "reject":[
               {"input":"bay_count = 4;", "expect_msg":"structure mismatch", "why":"no type: not a declaration"},
@@ -5632,7 +5633,7 @@
             ],
             "reject":[
               {"input":"double tax_rate = 0.08;", "expect_msg":"missing `const`", "intentional":"not const: can be reassigned"},
-              {"input":"const float tax_rate = 0.08f;", "expect_msg":"type of `tax_rate` should be `double`", "intentional":"float, not double"},
+              {"input":"const float tax_rate = 0.08f;", "expect_msg":"type of `tax_rate` should be `const double`", "intentional":"float, not double"},
               {"input":"const tax_rate = 0.08;", "expect_msg":"structure mismatch", "why":"no type (implicit int is not C++)"}
             ]
           } },
@@ -5659,7 +5660,8 @@
               "std::cout << \"Shop open\" << '\\n';",
               "std::cout << \"Shop open\" << std::endl;",
               "std::cout << \"Shop open\" << \"\\n\";",
-              "std::cout<<\"Shop open\\n\";"
+              "std::cout<<\"Shop open\\n\";",
+              "std::cout << u8\"Shop open\\n\";"
             ],
             "reject":[
               {"input":"std::cout << 'Shop open\\n';", "expect_msg":"multi-character char literal", "intentional":"single quotes make a multi-character char literal, not a string"},
@@ -5720,7 +5722,8 @@
               "int square(int x) {\n    return x * x;\n}",
               "int square(const int x) { return x * x; }",
               "auto square(int x) -> int { return x * x; }",
-              "int square(int x){return x*x;}"
+              "int square(int x){return x*x;}",
+              "int square(int x) { return x * x; };"
             ],
             "reject":[
               {"input":"int square(int x) { x * x; }", "expect_msg":"no `return`: a non-void function must return a value", "why":"no return statement: undefined behaviour"},
@@ -5750,7 +5753,8 @@
               "void print_total(int total) { std::cout << \"Total: \" << total << '\\n'; }",
               "void print_total(int total) { std::cout << \"Total: \" << total << \"\\n\"; }",
               "void print_total(int total) { std::cout << \"Total: \" << total << std::endl; }",
-              "void print_total(int total) {\n    std::cout << \"Total: \" << total << '\\n';\n}"
+              "void print_total(int total) {\n    std::cout << \"Total: \" << total << '\\n';\n}",
+              "void print_total(int total) { std::cout << \"Total: \" << total << \"\\n\"; return; }"
             ],
             "reject":[
               {"input":"int print_total(int total) { std::cout << \"Total: \" << total << '\\n'; }", "expect_msg":"first difference near `int print_total(int total)`", "why":"declares an int result it never returns"},
@@ -6060,7 +6064,8 @@
               "void increment(int& count) { count++; }",
               "void increment(int& count) { count += 1; }",
               "void increment(int &count) { ++count; }",
-              "void increment(int& count) {\n    ++count;\n}"
+              "void increment(int& count) {\n    ++count;\n}",
+              "void increment(int& count) { ++count; return; }"
             ],
             "reject":[
               {"input":"void increment(int count) { ++count; }", "expect_msg":"parameter `count` should be `int&`", "intentional":"by value: the caller's int is unchanged"},
@@ -6091,7 +6096,8 @@
               "auto n = losses.size();",
               "size_t n = losses.size();",
               "const auto n = losses.size();",
-              "const std::size_t n = losses.size();"
+              "const std::size_t n = losses.size();",
+              "decltype(losses.size()) n = losses.size();"
             ],
             "reject":[
               {"input":"auto n = losses.length();", "expect_msg":"first difference near `length`", "why":"std::vector has no length()"},
@@ -6180,7 +6186,8 @@
               "auto comma = line.find(',');",
               "std::size_t comma = line.find(',');",
               "size_t comma = line.find(',');",
-              "const auto comma = line.find(',');"
+              "const auto comma = line.find(',');",
+              "std::string::size_type comma = line.find(',');"
             ],
             "reject":[
               {"input":"auto comma = line.index(',');", "expect_msg":"first difference near `index`", "why":"std::string has no index()"},
@@ -6274,12 +6281,14 @@
               "size_t size() const { return data.size(); }",
               "auto size() const { return data.size(); }",
               "std::size_t size() const {\n    return data.size();\n}",
-              "auto size() const -> std::size_t { return data.size(); }"
+              "auto size() const -> std::size_t { return data.size(); }",
+              "std::size_t size() const { return this->data.size(); }"
             ],
             "reject":[
               {"input":"std::size_t size() { return data.size(); }", "expect_msg":"member function `size` should be `const`", "intentional":"not const: cannot be called on a const Tensor1D"},
               {"input":"std::size_t size() const { return data.length(); }", "expect_msg":"first difference near `length`", "why":"std::vector has no length()"},
-              {"input":"std::size_t size() const { data.size(); }", "expect_msg":"no `return`: a non-void function must return a value", "why":"no return statement"}
+              {"input":"std::size_t size() const { data.size(); }", "expect_msg":"no `return`: a non-void function must return a value", "why":"no return statement"},
+              {"input":"using namespace std;\nsize_t size() const { return data.size(); }", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed at class scope"}
             ]
           } },
         { "id":"cpp_int_04",
@@ -6335,12 +6344,14 @@
               "float& at(int r, int c) { return data[r * cols + c]; }",
               "float& at(int r, int c) { return data[c + r * cols]; }",
               "float& at(int r, int c) { return data[cols * r + c]; }",
-              "float& at(int r, int c) {\n    return data[r * cols + c];\n}"
+              "float& at(int r, int c) {\n    return data[r * cols + c];\n}",
+              "float& at(int r, int c) { return this->data[r * this->cols + c]; }"
             ],
             "reject":[
               {"input":"float& at(int r, int c) { return data[r * rows + c]; }", "expect_msg":"structure mismatch", "intentional":"row stride is cols, not rows"},
               {"input":"float at(int r, int c) { return data[r * cols + c]; }", "expect_msg":"first difference near `float at(int r, int c)`", "intentional":"returns a copy, so m.at(r, c) = v cannot write"},
-              {"input":"float& at(int r, int c) { return data[r][c]; }", "expect_msg":"first difference near `data[r]`", "why":"data is one flat vector"}
+              {"input":"float& at(int r, int c) { return data[r][c]; }", "expect_msg":"first difference near `data[r]`", "why":"data is one flat vector"},
+              {"input":"using namespace std;\nfloat& at(int r, int c) { return data[r * cols + c]; }", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed at class scope"}
             ]
           } },
         { "id":"cpp_int_06",
@@ -6370,7 +6381,8 @@
             "reject":[
               {"input":"struct Logger { ~Logger { std::cout << \"closed\\n\"; } };", "expect_msg":"structure mismatch", "why":"a destructor still needs ()"},
               {"input":"struct Logger { void ~Logger() { std::cout << \"closed\\n\"; } };", "expect_msg":"first difference near `void ~Logger()`", "why":"destructors have no return type"},
-              {"input":"struct Logger { Logger() { std::cout << \"closed\\n\"; } };", "expect_msg":"structure mismatch", "intentional":"that is a constructor"}
+              {"input":"struct Logger { Logger() { std::cout << \"closed\\n\"; } };", "expect_msg":"structure mismatch", "intentional":"that is a constructor"},
+              {"input":"struct Logger {\n    using namespace std;\n    ~Logger() { cout << \"closed\\n\"; }\n};", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed inside a struct body"}
             ]
           } },
         { "id":"cpp_int_07",
@@ -6426,12 +6438,14 @@
               "Grad& operator*=(float s) {\n    for (auto& x : data) x *= s;\n    return *this;\n}",
               "Grad& operator*=(float s) { for (float& x : data) x *= s; return *this; }",
               "Grad& operator*=(float s) { for (auto& x : data) { x *= s; } return *this; }",
-              "Grad& operator*=(float s) { for (auto& x : data) x = x * s; return *this; }"
+              "Grad& operator*=(float s) { for (auto& x : data) x = x * s; return *this; }",
+              "Grad& operator*=(float s)\n{\n    for (auto& x : this->data) x *= s;\n    return *this;\n}"
             ],
             "reject":[
               {"input":"Grad operator*=(float s) { for (auto& x : data) x *= s; return *this; }", "expect_msg":"first difference near `Grad operator*=(float s)`", "intentional":"returns a copy instead of a reference"},
               {"input":"Grad& operator*=(float s) { for (auto x : data) x *= s; return *this; }", "expect_msg":"`auto` makes `x` a `float`, not `float&`", "intentional":"scales copies; data is unchanged"},
-              {"input":"Grad& operator*=(float s) { for (auto& x : data) x *= s; }", "expect_msg":"no `return`: a non-void function must return a value", "why":"no return: undefined behaviour"}
+              {"input":"Grad& operator*=(float s) { for (auto& x : data) x *= s; }", "expect_msg":"no `return`: a non-void function must return a value", "why":"no return: undefined behaviour"},
+              {"input":"using namespace std;\nGrad& operator*=(float s) { for (auto& x : data) x *= s; return *this; }", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed at class scope"}
             ]
           } },
         { "id":"cpp_int_09",
@@ -6445,7 +6459,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"auto relu = [](float x) { return std::max(0.0f, x); };",
-            "structure_alts":["auto relu = [](float x) { return std::max(x, 0.0f); };", "auto relu = [](float x) -> float { return std::max(0.0f, x); };"],
+            "structure_alts":["auto relu = [](float x) { return std::max(x, 0.0f); };", "auto relu = [](float x) -> float { return std::max(0.0f, x); };", "auto relu = [](float x) -> float { return std::max(x, 0.0f); };"],
             "required":[], "forbidden":[],
             "decl_types":{"x":{"type":"float"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -6457,7 +6471,8 @@
               "auto relu = [](float x) { return std::max(x, 0.0f); };",
               "auto relu = [](float x) -> float { return std::max(0.0f, x); };",
               "const auto relu = [](float x) { return std::max(0.0f, x); };",
-              "auto relu = [](float x) { return std::max(0.f, x); };"
+              "auto relu = [](float x) { return std::max(0.f, x); };",
+              "auto relu = [](float x) -> float { return std::max(x, 0.0f); };"
             ],
             "reject":[
               {"input":"auto relu = [](float x) { return std::max(0, x); };", "expect_msg":"structure mismatch", "why":"std::max(int, float): T cannot be deduced"},
@@ -6493,7 +6508,8 @@
             "reject":[
               {"input":"struct Neuron {\n    float weight;\n    float bias;\n    float forward(float x) { return weight * x + bias; }\n};", "expect_msg":"member function `forward` should be `const`", "intentional":"forward is not const"},
               {"input":"struct Neuron {\n    float weight;\n    float bias;\n    float forward(float x) const { weight * x + bias; }\n};", "expect_msg":"no `return`: a non-void function must return a value", "why":"no return statement"},
-              {"input":"struct Neuron {\n    float weight;\n    float bias;\n    float forward(float x) const { return weight * (x + bias); }\n};", "expect_msg":"first difference near `weight * (x + bias)`", "intentional":"adds bias before scaling"}
+              {"input":"struct Neuron {\n    float weight;\n    float bias;\n    float forward(float x) const { return weight * (x + bias); }\n};", "expect_msg":"first difference near `weight * (x + bias)`", "intentional":"adds bias before scaling"},
+              {"input":"struct Neuron {\n    using namespace std;\n    float weight;\n    float bias;\n    float forward(float x) const { return weight * x + bias; }\n};", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed inside a struct body"}
             ]
           } }
       ],
@@ -6610,12 +6626,16 @@
               "Buffer(Buffer&& other) noexcept : data(std::move(other.data)) {}",
               "Buffer(Buffer&& other) noexcept : data{std::move(other.data)} {}",
               "Buffer(Buffer &&other) noexcept : data(std::move(other.data)) { }",
-              "Buffer(Buffer&& other) noexcept\n    : data(std::move(other.data)) {}"
+              "Buffer(Buffer&& other) noexcept\n    : data(std::move(other.data)) {}",
+              "Buffer(Buffer&& other) noexcept(true) : data(std::move(other.data)) {}",
+              "Buffer(Buffer&& other) noexcept : data(std::move(other.data)) {};"
             ],
             "reject":[
               {"input":"Buffer(Buffer&& other) : data(std::move(other.data)) {}", "expect_msg":"missing `noexcept`", "intentional":"the prompt asks for noexcept; without it std::vector<Buffer> cannot rely on a nothrow move when it grows (move_if_noexcept)"},
               {"input":"Buffer(Buffer&& other) noexcept : data(other.data) {}", "expect_msg":"first difference near `other.data`", "intentional":"other.data is an lvalue here: this copies"},
-              {"input":"Buffer(const Buffer&& other) noexcept : data(std::move(other.data)) {}", "expect_msg":"parameter `other` should be `Buffer&&`", "intentional":"moving from const selects the copy constructor"}
+              {"input":"Buffer(const Buffer&& other) noexcept : data(std::move(other.data)) {}", "expect_msg":"parameter `other` should be `Buffer&&`", "intentional":"moving from const selects the copy constructor"},
+              {"input":"using namespace std;\nBuffer(Buffer&& other) noexcept : data(move(other.data)) {}", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed at class scope (g133: expected nested-name-specifier before 'namespace')"},
+              {"input":"using std::move;\nBuffer(Buffer&& other) noexcept : data(move(other.data)) {}", "expect_msg":"`using std::move;` is not allowed inside a class", "why":"a class-scope using-declaration must name a base-class member (g133: using-declaration for non-member at class scope)"}
             ]
           } },
         { "id":"cpp_exp_05",
@@ -6701,12 +6721,14 @@
               "template <class T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T{}); }\n};",
               "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T()); }\n};",
               "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.cbegin(), data.cend(), T{}); }\n};",
-              "template <typename T>\nclass Tensor {\npublic:\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T{}); }\n};"
+              "template <typename T>\nclass Tensor {\npublic:\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T{}); }\n};",
+              "template <class T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.cbegin(), data.cend(), T()); }\n};"
             ],
             "reject":[
               {"input":"template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), 0); }\n};", "expect_msg":"first difference near `0`", "intentional":"an int start value accumulates in int: Tensor<float> truncates"},
               {"input":"struct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(data.begin(), data.end(), T{}); }\n};", "expect_msg":"structure mismatch", "why":"no template header: T is undeclared"},
-              {"input":"template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() { return std::accumulate(data.begin(), data.end(), T{}); }\n};", "expect_msg":"member function `sum` should be `const`", "intentional":"sum is not const"}
+              {"input":"template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() { return std::accumulate(data.begin(), data.end(), T{}); }\n};", "expect_msg":"member function `sum` should be `const`", "intentional":"sum is not const"},
+              {"input":"template <typename T>\nstruct Tensor {\n    using namespace std;\n    vector<T> data;\n    T sum() const { return accumulate(data.begin(), data.end(), T{}); }\n};", "expect_msg":"`using namespace std;` is not allowed inside a class", "why":"a using-directive is ill-formed inside a class template body"}
             ]
           } },
         { "id":"cpp_exp_08",
@@ -6760,7 +6782,8 @@
               "template <std::size_t N>\nfloat dot(const std::array<float, N>& a, const std::array<float, N>& b) {\n    return std::inner_product(a.begin(), a.end(), b.begin(), 0.0f);\n}",
               "template <size_t N>\nfloat dot(const std::array<float, N>& a, const std::array<float, N>& b) {\n    return std::inner_product(a.begin(), a.end(), b.begin(), 0.0f);\n}",
               "template <std::size_t N>\nfloat dot(const std::array<float, N>& a, const std::array<float, N>& b) { return std::inner_product(a.begin(), a.end(), b.begin(), 0.f); }",
-              "template <std::size_t N>\nfloat dot(const std::array<float, N>& a, const std::array<float, N>& b) {\n    return std::inner_product(a.cbegin(), a.cend(), b.cbegin(), 0.0f);\n}"
+              "template <std::size_t N>\nfloat dot(const std::array<float, N>& a, const std::array<float, N>& b) {\n    return std::inner_product(a.cbegin(), a.cend(), b.cbegin(), 0.0f);\n}",
+              "template <std::size_t N> float dot(const std::array<float, N>& a, const std::array<float, N>& b) { return std::inner_product(a.cbegin(), a.cend(), b.begin(), 0.0f); }"
             ],
             "reject":[
               {"input":"template <std::size_t N>\nfloat dot(const std::array<float, N>& a, const std::array<float, N>& b) {\n    return std::inner_product(a.begin(), a.end(), b.begin(), 0);\n}", "expect_msg":"first difference near `0`", "intentional":"an int start value truncates every partial sum"},
@@ -6854,7 +6877,8 @@
             "accept":[
               "static_assert(sizeof(float) == 4, \"float must be 32-bit\");",
               "static_assert(4 == sizeof(float), \"float must be 32-bit\");",
-              "static_assert( sizeof(float) == 4, \"float must be 32-bit\" );"
+              "static_assert( sizeof(float) == 4, \"float must be 32-bit\" );",
+              "static_assert(sizeof(float) == 4, u8\"float must be 32-bit\");"
             ],
             "reject":[
               {"input":"assert(sizeof(float) == 4);", "expect_msg":"missing `static_assert`", "why":"a runtime check, not a compile-time one"},
@@ -6944,7 +6968,9 @@
             "accept":[
               "struct alignas(32) Lane8 { float v[8]; };",
               "struct alignas(32) Lane8 {\n    float v[8];\n};",
-              "struct alignas(32) Lane8 {\n    float v[8] ;\n};"
+              "struct alignas(32) Lane8 {\n    float v[8] ;\n};",
+              "struct alignas(0x20) Lane8 { float v[8]; };",
+              "struct alignas(32) Lane8 { float v[0x8]; };"
             ],
             "reject":[
               {"input":"alignas(32) struct Lane8 { float v[8]; };", "expect_msg":"structure mismatch", "intentional":"alignas in front of struct is ignored (only a warning): the type is not aligned"},
@@ -7018,7 +7044,7 @@
             "Load both arrays into __m256 registers, add them with the AVX intrinsic, then store.",
             "_mm256_loadu_ps reads 8 floats from any address; _mm256_load_ps needs 32-byte alignment. _mm256_add_ps adds lane by lane and _mm256_storeu_ps writes 8 floats.",
             "`__m256 vx = _mm256_loadu_ps(x); _mm256_storeu_ps(y, _mm256_mul_ps(vx, vx));` squares 8 floats. Yours adds a and b into out." ],
-          "prompt":"Add 8 floats with AVX: given const float* a, const float* b and float* out, load a into __m256 va and b into __m256 vb with _mm256_loadu_ps, then store _mm256_add_ps(va, vb) to out with _mm256_storeu_ps.",
+          "prompt":"Add 8 floats with AVX: given const float* a, const float* b and float* out, load a into __m256 va and b into __m256 vb with _mm256_loadu_ps, then store _mm256_add_ps(va, vb) to out with _mm256_storeu_ps. If you keep the sum in a variable first, make it __m256 vsum.",
           "ctx":{"kind":"fn", "sig":"void _q(const float* a, const float* b, float* out)", "prelude":"#include <immintrin.h>"},
           "assertion":{
             "type":"pattern",
@@ -7035,7 +7061,8 @@
               "const __m256 va = _mm256_loadu_ps(a);\nconst __m256 vb = _mm256_loadu_ps(b);\n_mm256_storeu_ps(out, _mm256_add_ps(va, vb));",
               "auto va = _mm256_loadu_ps(a);\nauto vb = _mm256_loadu_ps(b);\n_mm256_storeu_ps(out, _mm256_add_ps(va, vb));",
               "__m256 va = _mm256_loadu_ps(a);\n__m256 vb = _mm256_loadu_ps(b);\n_mm256_storeu_ps(out, _mm256_add_ps(vb, va));",
-              "__m256 va = _mm256_loadu_ps(a);\n__m256 vb = _mm256_loadu_ps(b);\n__m256 vsum = _mm256_add_ps(va, vb);\n_mm256_storeu_ps(out, vsum);"
+              "__m256 va = _mm256_loadu_ps(a);\n__m256 vb = _mm256_loadu_ps(b);\n__m256 vsum = _mm256_add_ps(va, vb);\n_mm256_storeu_ps(out, vsum);",
+              "__m256 va{_mm256_loadu_ps(a)};\n__m256 vb{_mm256_loadu_ps(b)};\n_mm256_storeu_ps(out, _mm256_add_ps(va, vb));"
             ],
             "reject":[
               {"input":"__m256 va = _mm256_load_ps(a);\n__m256 vb = _mm256_load_ps(b);\n_mm256_storeu_ps(out, _mm256_add_ps(va, vb));", "expect_msg":"first difference near `_mm256_load_ps`", "intentional":"aligned loads fault unless a and b are 32-byte aligned"},
@@ -7094,7 +7121,9 @@
             "accept":[
               "std::size_t count_tokens(std::string_view text) { return std::count(text.begin(), text.end(), ' ') + 1; }",
               "size_t count_tokens(std::string_view text) { return std::count(text.begin(), text.end(), ' ') + 1; }",
-              "std::size_t count_tokens(std::string_view text) {\n    return std::count(text.begin(), text.end(), ' ') + 1;\n}"
+              "std::size_t count_tokens(std::string_view text) {\n    return std::count(text.begin(), text.end(), ' ') + 1;\n}",
+              "std::size_t count_tokens(const std::string_view text) { return std::count(text.begin(), text.end(), ' ') + 1; }",
+              "std::size_t count_tokens(std::string_view text) { return std::count(text.cbegin(), text.cend(), ' ') + 1; }"
             ],
             "reject":[
               {"input":"std::size_t count_tokens(std::string text) { return std::count(text.begin(), text.end(), ' ') + 1; }", "expect_msg":"missing `string_view`", "intentional":"by-value std::string copies the text"},
@@ -13785,7 +13814,7 @@
       const E = this.constructor;
       let text;
       try { text = E.canonicalSource(userCode, question); }
-      catch (e) { text = '(could not normalise: ' + ((e && e.message) || e) + ')'; }
+      catch (e) { text = e instanceof RangeError ? '(too deeply nested to normalise)' : '(could not normalise this answer)'; }
       return { stdout: '(no execution: ' + E.LANG + ' is graded by pattern match)\n' + text, probe: null };
     }
 
@@ -13796,7 +13825,10 @@
       try {
         return this._grade(String(code == null ? '' : code), q || {}, opts || null);
       } catch (e) {
-        return { ok: false, detail: 'could not grade this answer (' + truncate(String((e && e.message) || e), 60) + ')' };
+        // Never show a JS error text to the learner. A RangeError is the
+        // call stack (nesting the bracket cap in lex() does not see).
+        if (e instanceof RangeError) return { ok: false, detail: 'too deeply nested to grade' };
+        return { ok: false, detail: 'could not grade this answer (internal error)' };
       }
     }
 
@@ -13824,7 +13856,7 @@
      *  printer treats as equal (number spelling, parentheses). */
     static _treeJSON(ast) {
       return JSON.stringify(ast, (k, v) => {
-        if (k === 's' || k === 'e' || k === 'nl' || k === 'paren' || k === 'elab' || k === 'implicit') return undefined;
+        if (k === 's' || k === 'e' || k === 'nl' || k === 'paren' || k === 'elab' || k === 'implicit' || k === 'p9const') return undefined;
         if (k === 'tok' && v && typeof v === 'object') return { t: v.t, v: v.v, pre: v.pre || '', multi: !!v.multi };
         if (k === 'toks' && Array.isArray(v)) return v.map((t) => [t.t, t.v]);
         return typeof v === 'bigint' ? 'n' + v.toString() : v;
@@ -13870,6 +13902,8 @@
       const keys = E._keys(q, env, opts);
       // D11 runs on the parsed answer before any pass strips `std::`.
       const pre = E._canon(toks, env, q, keys[0].info, null, Object.assign({}, opts || {}, { parseOnly: true }));
+      const clsUsing = E._classUsing(pre.ast, env);
+      if (clsUsing) return { ok: false, detail: clsUsing };
       const bare = E._bareStd(pre.ast, env);
       if (bare) return { ok: false, detail: bare };
       let typeFail = null;
@@ -13968,6 +14002,22 @@
       if (k.t === 'chr') return (k.pre || '') + "'" + this._quote(k.v).replace(/'/g, "\\'") + "'";
       if (k.t === 'num') return k.raw;
       return k.v;
+    }
+
+    /** An integer literal spelled by value and type (spec 2.4: literals with
+     *  equal value and type are equal), so `0x20`, `32` and `0'32` print
+     *  alike in type text, alignas and attributes. The suffix appears only
+     *  when a plain decimal of that value would have another type. Other
+     *  tokens print as _tokText. */
+    static _canonTokText(k) {
+      if (!k || k.t !== 'num' || !k.isInt || typeof k.ty !== 'string' || /^bad:/.test(k.ty) || k.s === undefined) return this._tokText(k);
+      const big = k.big;
+      const neg = big < 0n;
+      const mag = neg ? -big : big;
+      const SUF = { 'int': '', 'unsigned int': 'u', 'long': 'l', 'unsigned long': 'ul', 'long long': 'll', 'unsigned long long': 'ull' };
+      if (!Object.prototype.hasOwnProperty.call(SUF, k.ty)) return this._tokText(k);
+      const suf = this._intType(mag, 10, '') === k.ty ? '' : SUF[k.ty];
+      return (neg ? '-' : '') + mag.toString() + suf;
     }
 
     static _escape(src, i, quote) {
@@ -14134,7 +14184,11 @@
               if (ch === q) { closed = true; j++; break; }
               if (ch === '\\') {
                 const es = E._escape(src, j, q);
-                if (!es) break;
+                if (!es) {
+                  const c2 = src[j + 1];
+                  if (c2 !== undefined && c2 !== '\n') return { err: 'invalid escape sequence `\\' + c2 + '` in a literal' };
+                  break;
+                }
                 val += es[0];
                 j = es[1];
                 continue;
@@ -14188,6 +14242,12 @@
         toks.push({ t: 'punct', v: p, s: i, e: i + p.length, nl: tnl });
         i += p.length;
       }
+      // C++17 (D25): u8"..." is a const char[N] like "...", and with ASCII
+      // contents it holds the same bytes, so the prefix is dropped. (Not for
+      // character literals, and not under C++20, where it is char8_t.)
+      for (const k of toks) {
+        if (k.t === 'str' && k.pre === 'u8' && /^[\x00-\x7f]*$/.test(k.v)) k.pre = '';
+      }
       // Adjacent string literals concatenate.
       const out = [];
       for (const k of toks) {
@@ -14203,7 +14263,10 @@
       const pairs = { ')': '(', ']': '[', '}': '{' };
       for (const k of out) {
         if (k.t !== 'punct') continue;
-        if (k.v === '(' || k.v === '[' || k.v === '{') stack.push(k.v);
+        if (k.v === '(' || k.v === '[' || k.v === '{') {
+          stack.push(k.v);
+          if (stack.length > E.MAX_NEST) return { err: 'nested more than ' + E.MAX_NEST + ' brackets deep: too deep to grade' };
+        }
         else if (pairs[k.v]) {
           if (!stack.length) return { err: 'unbalanced `' + k.v + '`' };
           const top = stack.pop();
@@ -14288,7 +14351,7 @@
         while (i < T.length && !(depth === 0 && isP(']') && isP(']', 1))) {
           if (isP('(') || isP('[')) depth++;
           if (isP(')') || isP(']')) depth--;
-          parts.push(E._tokText(T[i]));
+          parts.push(E._canonTokText(T[i]));
           i++;
         }
         expect(']'); expect(']');
@@ -14304,7 +14367,7 @@
           else if (isP(')')) depth--;
           i++;
         }
-        return T.slice(s, i).map((k) => E._tokText(k)).join(' ');
+        return T.slice(s, i).map((k) => E._canonTokText(k)).join(' ');
       };
 
       const operatorName = () => {
@@ -14489,7 +14552,13 @@
           if (isId('noexcept')) {
             if (fn.noexcept !== null) fail('duplicate noexcept');
             i++;
-            if (isP('(')) { i++; fn.noexcept = withGT(false, () => parseExpr()); expect(')'); }
+            if (isP('(')) {
+              i++;
+              fn.noexcept = withGT(false, () => parseExpr());
+              expect(')');
+              // noexcept(true) is noexcept by definition.
+              if (fn.noexcept && fn.noexcept.k === 'bool' && fn.noexcept.v === 'true') fn.noexcept = true;
+            }
             else fn.noexcept = true;
             continue;
           }
@@ -15512,7 +15581,7 @@
       if (spec.tn) {
         if (spec.tn.k === 'auto') base = 'auto';
         else if (spec.tn.k === 'decltype') base = 'decltype(' + E._exprText(spec.tn.x, cx) + ')';
-        else if (spec.tn.k === 'name') base = E._nameStr(spec.tn, cx);
+        else if (spec.tn.k === 'name') base = E._memberTypedef(E._nameStr(spec.tn, cx));
         else if (spec.tn.k === 'classdef') base = 'struct ' + (spec.tn.cls.name ? E._nameStr(spec.tn.cls.name, cx) : '');
         else if (spec.tn.k === 'enumdef') base = 'enum ' + (spec.tn.en.name ? E._nameStr(spec.tn.en.name, cx) : '');
         if (spec.words.length) base = E._builtinSpelling(spec.words, cx) + ' ' + base;
@@ -15535,6 +15604,15 @@
         if (sx.k === 'arr') t += '[' + (sx.size ? E._exprText(sx.size, cx) : '') + ']';
       }
       return t.trim();
+    }
+
+    /** `std::X::size_type` / `difference_type` of a standard string or
+     *  container with the default allocator is std::size_t / std::ptrdiff_t
+     *  by definition ([allocator.members], [string.view.template]). */
+    static _memberTypedef(base) {
+      const m = /^(?:typename\s+)?(?:::)?(?:std::)?(string|wstring|string_view|vector<[^<>,]+>|deque<[^<>,]+>|array<[^<>,]+,[^<>,]+>|span<[^<>,]+>)::(size_type|difference_type)$/.exec(base);
+      if (!m) return base;
+      return m[2] === 'size_type' ? 'size_t' : 'ptrdiff_t';
     }
 
     /* ---------------- type classification ---------------- */
@@ -15948,7 +16026,8 @@
       const walkFn = (fnd, scope, clsName) => {
         const fs = fnd.d.suffix.find((x) => x.k === 'fn');
         const fname = E._declName(fnd.d);
-        const s2 = E._scope(scope, { fnRet: E._normType(fnd.spec, { ops: fnd.d.ops, suffix: [] }, cx), fnName: fname, fnCuda: fnd.spec.cuda });
+        const s2 = E._scope(scope, { fnRet: E._normType(fnd.spec, { ops: fnd.d.ops, suffix: [] }, cx), fnName: fname, fnCuda: fnd.spec.cuda,
+          constFn: !!(fs && fs.cv.includes('const')) });
         if (clsName) s2.cls = clsName;
         if (fs) declareParams(fs, s2, fname);
         if (fnd.memInits) for (const mi of fnd.memInits) mi.args = mi.args.map((a) => wx(a, s2));
@@ -16214,10 +16293,16 @@
 
     /* ---------------- passes (spec 2.6), table order ---------------- */
 
-    /** P1: drop preprocessor lines and the std / nvcuda using statements. */
-    static _pass_P1(ast) {
-      const drop = (st) => st.k === 'pp' || (st.k === 'using' && (/^(::)?(std|nvcuda)$/.test(st.ns || '') || /^(::)?std::/.test(st.decl || '')));
-      this._eachList(ast, (list) => list.filter((st) => !drop(st)));
+    /** P1: drop preprocessor lines, empty statements and the std / nvcuda
+     *  using statements (not at class scope, where they are errors). */
+    static _pass_P1(ast, cx) {
+      const memberTu = !!(cx && cx.env && cx.env.kind === 'member');
+      // An empty statement or empty declaration (`;;`, `};` after a function
+      // or an in-class member definition) is nothing; only list entries are
+      // dropped, never the `;` body of an if / for / while.
+      const drop = (st, owner) => st.k === 'pp' || st.k === 'empty' || (st.k === 'using' && !(owner.k === 'class' || (owner.k === 'tu' && memberTu))
+        && (/^(::)?(std|nvcuda)$/.test(st.ns || '') || /^(::)?std::/.test(st.decl || '')));
+      this._eachList(ast, (list, owner) => list.filter((st) => !drop(st, owner)));
     }
 
     /** P2: strip `std::` (and `nvcuda::` under `using namespace nvcuda;`). */
@@ -16407,6 +16492,24 @@
       const w = new Set();
       const add = (x) => { const r = E._rootName(x); if (r) w.add(r); };
       const bare = (x) => (x && x.k === 'id' && x.name.parts.length === 1 ? x.name.parts[0].id : null);
+      // Names declared as std::string_view (by value, through `.`): every
+      // member of string_view is const except these, so other member calls
+      // never write the view (P9 may drop a learner-added const on it).
+      const svNames = new Set();
+      const svType = (spec, d) => !d.ops.length && !d.suffix.length && spec.tn && spec.tn.k === 'name'
+        && /^(std::)?string_view$/.test(E._nameText(spec.tn).replace(/^::/, ''));
+      for (const p of cx.env.fnParams) if (/^(const )?string_view$/.test(p.ty || '')) svNames.add(p.name);
+      const otherNames = new Set();
+      const note = (spec, d) => { if (d && d.name) (svType(spec, d) ? svNames : otherNames).add(E._declName(d)); };
+      E._eachNode(ast, (n) => {
+        if (n.k === 'param' && n.d) note(n.spec, n.d);
+        else if (n.k === 'decl') for (const d of n.ds) note(n.spec, d);
+        else if (n.k === 'rfor') note(n.spec, n.d);
+      });
+      for (const nm of otherNames) svNames.delete(nm);   // the same name with another type: no exemption
+      const SV_MUTATORS = new Set(['remove_prefix', 'remove_suffix', 'swap', 'operator=']);
+      const svRead = (cn) => cn.op === '.' && cn.obj && cn.obj.k === 'id' && cn.obj.name.parts.length === 1
+        && svNames.has(cn.obj.name.parts[0].id) && !SV_MUTATORS.has(cn.name);
       E._eachNode(ast, (n) => {
         if (n.k === 'assign') add(n.l);
         else if ((n.k === 'un' && (n.op === '++' || n.op === '--' || n.op === '&')) || n.k === 'post') add(n.x);
@@ -16414,7 +16517,7 @@
           const cn = E._calleeName(n.f, cx);
           const safe = cn && !cn.obj && (E.BYVALUE_FUNCS.has(cn.name) || E.FUNC_TYPE_PATTERNS.some(([re]) => re.test(cn.name)) && /^_mm/.test(cn.name));
           if (!safe) for (const a of n.args) { const b = bare(a); if (b) w.add(b); }
-          if (cn && cn.obj && !E.CONST_METHODS.has(cn.name)) add(cn.obj);
+          if (cn && cn.obj && !E.CONST_METHODS.has(cn.name) && !svRead(cn)) add(cn.obj);
         } else if (n.k === 'launch') {
           for (const a of n.args) { const b = bare(a); if (b) w.add(b); }
         } else if (n.k === 'rfor') {
@@ -16467,16 +16570,17 @@
         for (const p of fs.params) {
           if (p.k !== 'param' || !p.d.name || p.d.ops.some((o) => o.op !== '*')) continue;
           const nm = E._declName(p.d);
-          if (E._hasTopConst(p.spec, p.d) && keyless(nm, true)) E._dropTopConst(p.spec, p.d);
+          if (E._hasTopConst(p.spec, p.d) && keyless(nm, true)) { E._dropTopConst(p.spec, p.d); p.d.p9const = true; }
         }
       };
       E._eachNode(ast, (n) => {
         if (n.k === 'decl' && n.scope === 'fn') {
           if (n.ds.every((d) => d.name && !d.suffix.some((x) => x.k === 'fn') && E._hasTopConst(n.spec, d) && keyless(E._declName(d), false))) {
-            for (const d of n.ds) E._dropTopConst(n.spec, d);
+            for (const d of n.ds) { E._dropTopConst(n.spec, d); d.p9const = true; }
           }
         } else if (n.k === 'rfor' && n.d.name && E._hasTopConst(n.spec, n.d) && keyless(E._declName(n.d), false)) {
           E._dropTopConst(n.spec, n.d);
+          n.d.p9const = true;
         } else if (n.k === 'fndef') {
           const fs = n.d.suffix.find((x) => x.k === 'fn');
           if (fs) params(fs);
@@ -16601,7 +16705,12 @@
             const e = args[0];
             if (e.k === 'list') return;
             if (d.init.form === 'paren') { if (!isMember) d.init = { form: 'eq', x: e }; return; }
-            if (E._narrowing(e, ty, scope, cx)) return;
+            if (E._narrowing(e, ty, scope, cx)) {
+              // A known arithmetic narrowing inside braces is a compile error (detector 7b).
+              const S = E._typeOf(e, scope, cx);
+              if (S && E._tyArith(S.t) && E._tyArith(ty) && !cx.flags.narrow) cx.flags.narrow = { name: nm, from: E._tyDecay(S.t), to: E._tyDecay(ty) };
+              return;
+            }
             d.init = { form: 'eq', x: e };
             return;
           }
@@ -16632,8 +16741,17 @@
           const nm = info.name;
           const dt = cx.declTypes.get(nm);
           if (!dt || !dt.type) return;
-          const lt = info.ty;
+          let lt = info.ty;
           if (!lt || lt === 'lambda') return;
+          // decltype(c.size()) and the like: the prvalue type of a call whose
+          // return type is a value (never a reference) in FUNC_TYPES.
+          const tn = st.spec && st.spec.tn;
+          if (tn && tn.k === 'decltype' && tn.x && tn.x.k === 'call' && !d.ops.length && !d.suffix.some((x) => x.k === 'arr')) {
+            const cn = E._calleeName(tn.x.f, cx);
+            const valueCall = cn && (cn.obj ? E.VALUE_METHODS.has(cn.name) : Object.prototype.hasOwnProperty.call(E.FUNC_TYPES, cn.name));
+            const r = valueCall ? E._typeOf(tn.x, scope, cx) : null;
+            if (r && r.t && r.cat === 'prvalue' && !E._tyIsRef(r.t)) lt = (st.spec.cv.includes('const') ? 'const ' : '') + r.t;
+          }
           const kBase = E._tyDropTopConst(dt.type);
           const lConst = E._tyTopConst(lt);
           const lBase = E._tyDropTopConst(lt);
@@ -16648,11 +16766,20 @@
           }
           const param = st.k === 'param';
           const issue = { name: nm, param, placeholder: !!info.placeholder };
-          if (info.placeholder) issue.msg = '`' + info.placeholder + '` makes `' + nm + '` a `' + disp(lBase) + '`, not `' + disp(kBase) + '`';
+          // Messages show the key's whole declared type (with its top-level
+          // const) and, for placeholders, the learner's whole deduced type.
+          const kShow = disp(dt.type);
+          if (info.placeholder) {
+            // P9 may have dropped the learner's own const: name the form as written.
+            const back = d.p9const && !/^const\b/.test(info.placeholder);
+            const form = back ? 'const ' + info.placeholder : info.placeholder;
+            const got = back && !E._tyTopConst(lt) ? E._reConst(lt) : lt;
+            issue.msg = '`' + form + '` makes `' + nm + '` a `' + disp(got) + '`, not `' + kShow + '`';
+          }
           else if (param && E._tyIsRef(kBase)) {
             issue.refParam = true;
-            issue.msg = 'parameter `' + nm + '` should be `' + disp(kBase) + '`';
-          } else issue.msg = 'type of `' + nm + '` should be `' + disp(kBase) + '`';
+            issue.msg = 'parameter `' + nm + '` should be `' + kShow + '`';
+          } else issue.msg = 'type of `' + nm + '` should be `' + kShow + '`';
           cx.typeIssues.push(issue);
         },
       });
@@ -16668,7 +16795,8 @@
       return String(t).replace(/(^|[^:\w])([A-Za-z_]\w*)/g, (m, pre, w) => pre + (E.STD_TYPE_DISPLAY.has(w) ? 'std::' + w : w));
     }
 
-    /** P19: `if (c) return; REST` -> `if (!c) { REST }` in void bodies. */
+    /** P19: `if (c) return; REST` -> `if (!c) { REST }` in void bodies; a
+     *  trailing `return;` of a void body is dropped first. */
     static _pass_P19(ast, cx) {
       const E = this;
       const negate = { '<': '>=', '>=': '<', '>': '<=', '<=': '>', '==': '!=', '!=': '==' };
@@ -16694,13 +16822,19 @@
         }
         return list;
       };
+      // A `return;` that ends a void body returns where the body ends anyway.
+      const dropTail = (list) => {
+        let n = list.length;
+        while (n && isRet(list[n - 1])) n--;
+        return n === list.length ? list : list.slice(0, n);
+      };
       E._walk(ast, cx, {
         post: (list, scope, owner) => {
           if (owner && owner.k === 'fndef') {
             if (E._normType(owner.spec, { ops: owner.d.ops, suffix: [] }, cx) !== 'void') return list;
-            return unguard(list, scope);
+            return unguard(dropTail(list), scope);
           }
-          if (owner === ast && cx.env.kind === 'fn' && !cx.inLambda && cx.env.fnRet === 'void') return unguard(list, scope);
+          if (owner === ast && cx.env.kind === 'fn' && !cx.inLambda && cx.env.fnRet === 'void') return unguard(dropTail(list), scope);
           return list;
         },
       });
@@ -16773,7 +16907,11 @@
       const mt = new RegExp('^' + pat + '$').exec(learnerText);
       if (!mt) return false;
       const names = mt.slice(1);
-      return new Set(names).size === names.length;
+      if (new Set(names).size !== names.length) return false;
+      // A free name may not become a name the key already uses for
+      // something else (`__m256 va = ...` would redeclare va) or a keyword.
+      const used = new Set((keyText.match(/[A-Za-z_][A-Za-z0-9_]*/g) || []).filter((w) => !freeNames.includes(w)));
+      return names.every((nm) => !used.has(nm) && !this.KW_NOT_DECLARATOR.has(nm) && !this.KW_BUILTIN.has(nm) && !this.KW_CV.has(nm));
     }
 
     /* ---------------- expression rules (spec 2.5) ---------------- */
@@ -16821,9 +16959,40 @@
       return E._widthClass(t.t);
     }
 
+    /** True when `r` names an object that is const where it is used: a
+     *  const variable or const& parameter, a member inside a const member
+     *  function, or a std::string_view (whose begin/end are const only). */
+    static _constReceiver(r, scope, cx) {
+      const E = this;
+      if (!r || r.k !== 'id' || r.name.parts.length !== 1 || r.name.global) return false;
+      const info = E._lookup(scope, r.name.parts[0].id, cx);
+      if (!info) return false;
+      const t = info.ty ? E._tyStripRef(info.ty) : null;
+      if (t && (E._tyTopConst(t) || E._tyKey(E._tyDecay(t)) === 'string_view')) return true;
+      if (info.member) {
+        for (let s = scope; s; s = s.parent) if (s.fnName !== undefined) return !!s.constFn;
+      }
+      return false;
+    }
+
     static _canonExpr(x, scope, cx, kind) {
       const E = this;
       const on14 = cx.on('P14');
+      // On a const object `begin()` already selects the const overload, so
+      // `c.cbegin()` is `c.begin()` exactly (likewise cend / crbegin / crend).
+      const CB = { cbegin: 'begin', cend: 'end', crbegin: 'rbegin', crend: 'rend' };
+      if (on14 && x && x.k === 'call' && !x.args.length && x.f && x.f.k === 'member' && x.f.op === '.' && x.f.name.parts.length === 1
+        && !x.f.name.parts[0].targs && Object.prototype.hasOwnProperty.call(CB, x.f.name.parts[0].id) && E._constReceiver(x.f.x, scope, cx)) {
+        const nm = Object.assign({}, x.f.name, { parts: [Object.assign({}, x.f.name.parts[0], { id: CB[x.f.name.parts[0].id] })] });
+        x = Object.assign({}, x, { f: Object.assign({}, x.f, { name: nm }) });
+      }
+      // `this->m` is `m` when m is a data member of the enclosing class that
+      // no local or parameter hides (a dependent-base member is not in the
+      // struct table, so it keeps its `this->`).
+      if (on14 && x && x.k === 'member' && x.op === '->' && x.x && x.x.k === 'this' && x.name.parts.length === 1 && !x.name.parts[0].targs) {
+        const info = E._lookup(scope, x.name.parts[0].id, cx);
+        if (info && info.member) x = { k: 'id', name: Object.assign({}, x.name, { global: false }), s: x.s, e: x.e };
+      }
       let r = x;
       if (on14 || cx.on('P15')) r = E._canonNode(x, scope, cx, on14);
       if (on14 && (kind === 'stmt' || kind === 'inc')) {
@@ -17111,6 +17280,14 @@
       }
     }
 
+    /** Source span of an initialiser's contents (for the fallback quote). */
+    static _initSpan(init) {
+      const xs = init.list && typeof init.list.s === 'number' ? [init.list] : this._initArgs(init);
+      const a = xs[0], b = xs[xs.length - 1];
+      if (!a || !b || typeof a.s !== 'number' || typeof b.e !== 'number' || b.e <= a.s) return null;
+      return { k: 'span', s: a.s, e: b.e };
+    }
+
     static _pInit(init, cx, out, n) {
       const E = this;
       const put = (s) => out.push({ s, n });
@@ -17224,7 +17401,7 @@
             if (st.ds.length > 1) put('(d', d);
             put('[' + (d.ptype || E._normType(st.spec, d, cx)) + ']', { k: 'span', s: Math.min(st.spec.s, d.s), e: d.e });
             if (d.name) put(E._nameStr(d.name, cx), d.name);
-            if (d.init) E._pInit(d.init, cx, out, d);
+            if (d.init) E._pInit(d.init, cx, out, E._initSpan(d.init) || d);
             if (st.ds.length > 1) put(')', d);
           }
           put(')');
@@ -17380,17 +17557,32 @@
 
     /* ---------------- D11: bare std names ---------------- */
 
+    /** A `using` at class scope: a using-directive is never allowed there,
+     *  and a using-declaration may only name a base-class member, so
+     *  `using std::move;` (a namespace member) is ill-formed too. */
+    static _classUsing(ast, env) {
+      const E = this;
+      let bad = null;
+      const check = (list) => {
+        for (const st of list) {
+          if (st.k !== 'using') continue;
+          const nsMember = st.decl && /^(::)?[A-Za-z_]\w*::[A-Za-z_]\w*$/.test(st.decl) && /^(::)?(std|nvcuda)::/.test(st.decl);
+          if ((st.ns || nsMember) && (!bad || st.s < bad.s)) bad = st;
+        }
+      };
+      if (env.kind === 'member') check(ast.body);
+      E._eachNode(ast, (n) => { if (n.k === 'class') check(n.members); });
+      if (!bad) return null;
+      if (bad.ns) return '`using namespace ' + bad.ns + ';` is not allowed inside a class: write `' + bad.ns.replace(/^::/, '') + '::` on each name';
+      return '`using ' + bad.decl + ';` is not allowed inside a class: write `' + bad.decl.replace(/^::/, '') + '`';
+    }
+
+    /** D11. A using-directive or using-declaration covers only the names
+     *  after it in the same block or a nested one (namespace or block
+     *  scope; never class scope). ctx.prelude's usings cover everything. */
     static _bareStd(ast, env) {
       const E = this;
-      let covered = env.usingStd;
-      const usingNames = new Set(env.usingNames);
-      E._eachNode(ast, (n) => {
-        if (n.k === 'using') {
-          if (/^(::)?std$/.test(n.ns || '')) covered = true;
-          if (n.decl && /^(::)?std::/.test(n.decl)) usingNames.add(n.last);
-        }
-      });
-      if (covered) return null;
+      const memberTu = env.kind === 'member';
       const declared = new Set(env.declared);
       E._collectDeclared(ast, declared);
       const skip = new Set();
@@ -17401,13 +17593,38 @@
         else if ((n.k === 'class' || n.k === 'enum') && n.name) skip.add(n.name);
       });
       let bad = null;
-      E._eachNode(ast, (n) => {
-        if (n.k !== 'name' || skip.has(n) || n.global) return;
-        const first = n.parts[0].id;
-        if (!E.STD_NAMES.includes(first) || declared.has(first) || usingNames.has(first)) return;
-        if (!bad || n.s < bad.s) bad = { s: n.s, id: first };
-      });
-      return bad ? '`' + bad.id + '` needs `std::` (or `using namespace std;`)' : null;
+      const isUsingStd = (st) => st.k === 'using' && /^(::)?std$/.test(st.ns || '');
+      const usingStdName = (st) => (st.k === 'using' && st.decl && /^(::)?std::/.test(st.decl) ? st.last : null);
+      const visit = (v, cov) => {
+        if (Array.isArray(v)) { for (const x of v) visit(x, cov); return; }
+        if (!v || typeof v !== 'object') return;
+        if (v.k === 'name' && !skip.has(v) && !v.global) {
+          const first = v.parts[0].id;
+          if (!cov.std && E.STD_NAMES.includes(first) && !declared.has(first) && !cov.names.has(first)) {
+            if (!bad || v.s < bad.s) bad = { s: v.s, id: first };
+          }
+        }
+        const listKey = (v.k === 'tu' || v.k === 'block') ? 'body' : v.k === 'class' ? 'members' : null;
+        for (const key of Object.keys(v)) {
+          if (key === 'tok' || key === 'toks' || key === 's' || key === 'e') continue;
+          const c = v[key];
+          if (!c || typeof c !== 'object') continue;
+          if (key === listKey && Array.isArray(c)) {
+            const classScope = v.k === 'class' || (v.k === 'tu' && memberTu);
+            let local = { std: cov.std, names: new Set(cov.names) };
+            for (const st of c) {
+              if (!classScope && isUsingStd(st)) { local = Object.assign({}, local, { std: true }); continue; }
+              const nm = classScope ? null : usingStdName(st);
+              if (nm) { local.names.add(nm); continue; }
+              visit(st, local);
+            }
+          } else visit(c, cov);
+        }
+      };
+      visit(ast, { std: !!env.usingStd, names: new Set(env.usingNames) });
+      if (!bad) return null;
+      // In a member snippet the code sits at class scope, where no `using` is allowed.
+      return '`' + bad.id + '` needs `std::`' + (memberTu ? '' : ' (or `using namespace std;`)');
     }
 
     /* ---------------- detectors (spec 2.8) ---------------- */
@@ -17436,6 +17653,11 @@
           if (!lr || !kr || lr.initText !== kr.initText) continue;
         }
         return is.msg;
+      }
+      // 7b narrowing inside braces (the key's form compiles; this one does not)
+      const nw = L.cx && L.cx.flags.narrow;
+      if (nw && !(K.cx && K.cx.flags.narrow)) {
+        return '`{}` around the initialiser of `' + nw.name + '` narrows `' + E._displayType(nw.from) + '` to `' + E._displayType(nw.to) + '`: that does not compile';
       }
       // 8 const
       for (const [nm, kr] of ki.decls) {
@@ -17517,7 +17739,7 @@
       if (!node || typeof node.s !== 'number' || typeof node.e !== 'number' || node.e <= node.s) {
         return 'structure mismatch: first difference near `' + truncate(E._pieceHint(L.pieces[idx].s), 40) + '`';
       }
-      let quote = src.slice(node.s, node.e).replace(/\s+/g, ' ').trim();
+      let quote = E._squashSrc(src.slice(node.s, node.e));
       quote = truncate(quote, 40);
       const strip = (s) => String(s).replace(/\s+/g, '');
       const sq = strip(quote);
@@ -17535,6 +17757,25 @@
         quote = lx.toks && lx.toks.length ? E._tokText(lx.toks[0]) : '?';
       }
       return 'structure mismatch: first difference near `' + quote + '`';
+    }
+
+    /** Source text with each run of whitespace (and comments) between
+     *  tokens shown as one space. Literals keep their own text exactly:
+     *  collapsing `"Shop  open"` would quote the key's literal instead. */
+    static _squashSrc(text) {
+      const E = this;
+      const lx = E.lex(text);
+      if (lx.err || !lx.toks) return String(text).replace(/\s+/g, ' ').trim();
+      let o = '';
+      let prevE = null;
+      for (const t of lx.toks) {
+        if (prevE !== null && t.s > prevE) o += ' ';
+        const raw = lx.src.slice(t.s, t.e);
+        // A tab inside a literal would read as spaces: show it escaped.
+        o += (t.t === 'str' || t.t === 'chr') && /[\x00-\x08\x09\x0b-\x1f]/.test(raw) && !/^(u8|u|U|L)?R"/.test(raw) ? E._tokText(t) : raw;
+        prevE = t.e;
+      }
+      return o;
     }
 
     static _pieceHint(s) {
@@ -17557,7 +17798,7 @@
         case 'mul': return 14;
         case 'ostream': return 12;
         case 'un': case 'inc': case 'ccast': case 'sizeof': case 'new': case 'delete': return 16;
-        case 'lit': return x.tok.t === 'num' && /^-/.test(String(x.tok.raw)) ? 16 : 20;
+        case 'lit': return x.tok.t === 'num' && /^-/.test(E._canonTokText(x.tok)) ? 16 : 20;
         default: return 20;
       }
     }
@@ -17576,7 +17817,7 @@
       const args = (xs) => xs.map((a) => (a.k === 'list' ? E._unparseExprRaw(a, cx) : u(a, 3))).join(', ');
       const tn = (ty) => E._typeIdStr(ty, cx);
       switch (x.k) {
-        case 'lit': return E._tokText(x.tok);
+        case 'lit': return E._canonTokText(x.tok);
         case 'bool': return x.v;
         case 'nullptr': return 'nullptr';
         case 'this': return 'this';
@@ -17767,6 +18008,7 @@
   }
 
   CppEngine.LANG = 'C++';
+  CppEngine.MAX_NEST = 256;
   CppEngine.CUDA_LAUNCH = false;
   CppEngine.CUDA_SPECIFIERS = [];
   CppEngine.KW_CV = new Set(['const', 'volatile']);
@@ -17809,7 +18051,10 @@
     int8_t: 'signed char', uint8_t: 'unsigned char', int16_t: 'short', uint16_t: 'unsigned short',
     int32_t: 'int', uint32_t: 'unsigned int', int64_t: 'long', uint64_t: 'unsigned long',
   };
-  CppEngine.SCALAR_TYPES = new Set(['nullptr_t']);
+  /* x86 SIMD vector types are builtin (non-class) types: P11 treats them as
+   * scalars, so `__m256 v{e}` == `__m256 v = e` when e is an __m256 (any
+   * other initialiser type counts as narrowing and keeps its form). */
+  CppEngine.SCALAR_TYPES = new Set(['nullptr_t', '__m128', '__m128d', '__m128i', '__m256', '__m256d', '__m256i']);
   CppEngine.CONTAINERS = new Set(['vector', 'array', 'deque', 'span', 'valarray']);
   CppEngine.KNOWN_TYPES = new Set(['string', 'string_view', 'vector', 'array', 'unique_ptr', 'shared_ptr', 'weak_ptr', 'size_t', 'ptrdiff_t',
     'int8_t', 'uint8_t', 'int16_t', 'uint16_t', 'int32_t', 'uint32_t', 'int64_t', 'uint64_t', 'intptr_t', 'uintptr_t', 'ostream', 'istream',
@@ -17864,6 +18109,8 @@
   CppEngine.BYVALUE_FUNCS = new Set(['sqrt', 'exp', 'log', 'fabs', 'pow', 'tanh', 'sin', 'cos', 'floor', 'ceil', 'round', 'fmax', 'fmin',
     'sqrtf', 'expf', 'logf', 'fabsf', 'powf', 'tanhf', 'sinf', 'cosf', 'floorf', 'ceilf', 'fmaxf', 'fminf', 'abs', 'to_string', 'size',
     'max', 'min', 'accumulate', 'inner_product', 'printf', 'static_cast', 'isnan', 'isinf']);
+  /* Member functions that return a value (never a reference): decltype(c.f()) is that type. */
+  CppEngine.VALUE_METHODS = new Set(['size', 'length', 'find', 'rfind', 'capacity']);
   /* Member functions that do not modify their object. */
   CppEngine.CONST_METHODS = new Set(['size', 'length', 'empty', 'capacity', 'find', 'count', 'contains', 'substr', 'c_str', 'compare',
     'starts_with', 'ends_with', 'get', 'cbegin', 'cend']);
