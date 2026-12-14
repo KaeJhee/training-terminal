@@ -53,7 +53,10 @@ def extract_js_engine(template):
     """RustEngine from the template, preceded by the helpers it calls
     (truncate), read from their one source the way build.py pastes them."""
     s = template.index('  class RustEngine {')
-    e = template.index('  class TerminalApp {', s)
+    # v4.3: CppEngine / CudaEngine sit between RustEngine and TerminalApp.
+    e = template.find('  class CppEngine {', s)
+    if e < 0:
+        e = template.index('  class TerminalApp {', s)
     helpers = GRADE_HELPERS_PATH.read_text(encoding='utf-8').replace('\r\n', '\n')
     if 'function truncate(' not in helpers:
         raise RuntimeError('truncate() helper not found in src/grade-helpers.js')
