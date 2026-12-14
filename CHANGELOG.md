@@ -6,9 +6,73 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
-Next milestone candidate is v4.3 (C++ + CUDA). v4.0 proved the pattern-match paradigm end-to-end on Rust; the reusable techniques it produced (see the v4.0 "Documented" section) are what a non-executing C++/CUDA track would build on — but the roadmap is candidate-level, not locked.
+Nothing yet. Candidates recorded in `PROMPTS.md` (post-v4.3 candidate work): an AMD/HIP track, real execution for C++/Rust via wasm, a telemetry command.
 
-- **v4.3 (planned, candidate)** — C++ track + CUDA specialization is the leading candidate: it would reuse v4.0's pattern-match engine, alternatives-library mechanic, and QA harness. Treated as candidate-level in the v4.0 handoff, not a committed roadmap.
+---
+
+## [v4.3.0] — 2026-12-14 — C++ track and CUDA specialization
+
+Adds two pattern-graded tracks: C++ (50 questions, C++17) and a CUDA specialization (50 questions, Ampere-era `sm_80`, CUDA 12 runtime) that opens after C++ Intermediate. Six tracks, 300 questions. The build spec is `docs/CPP-CUDA-SPEC.md`; its "Amendments made at release" block records the rules the release review tightened. SQL, Python, JavaScript and Rust grading is unchanged except that Rust feedback no longer prints the key.
+
+### Build artifact
+
+- **`index.html`** md5: `a8ceb119ac97d0e3318704bc01d35698` (1,391,973 bytes)
+- **`content-bundle.js`** md5: `9a1290881cc3be65f818849e7634146a` (395,038 bytes)
+- **per-track bundles** (md5 of each track's JSON as it appears in `content-bundle.js`): sql `979fb0af…`, python `bed46e37…`, javascript `579087ca…`, rust `73110347…` (all four byte-identical to the v4.3 branch before the review fixes), cpp `3a3896e6…` (new), cuda `d57fa9be…` (new)
+- **per-track words:** sql ~4635, python ~4837, javascript ~6689, rust ~4836, cpp ~4025, cuda ~3434
+
+### C++ and CUDA tracks
+
+- **Questions:** 50 C++ and 50 CUDA, ten per tier, from first declarations and `std::cout` to templates, smart pointers and SIMD intrinsics (C++), and from thread indexing to shared-memory tiling, streams, events, warp shuffles and WMMA fragments (CUDA). Every question has topic tags, a three-rung hint ladder, a compile context (`ctx`) and qa cases.
+- **Lessons:** a cheatsheet and five tier files per track. The CUDA cheatsheet opens with a grid / block / thread diagram that fits a phone terminal.
+- **CUDA is a specialization.** Locked until C++ is past Intermediate, or once any CUDA item is complete (sticky, so an import never re-locks earned work). Locked CUDA stays visible (start bar, map band, palette) with the reason; every way in refuses without changing state.
+
+### Grading: CppEngine and CudaEngine
+
+No compiler runs in the page. The answer and every key go through the same canonical form and are compared as text. `CudaEngine extends CppEngine`; RustEngine is untouched apart from D5.
+
+- **Expression rules (exact):** integer `*` chains of one width fold and sort; one `+ * == != & | ^` node sorts its two operands (floating-point chains are never re-associated); `a > b` is `b < a`; pure `&&` / `||` operands sort; class and unknown types never reorder; redundant parentheses vanish; `fmaxf`-style commutative calls sort (not `std::max` / `std::min`); `x op= e` is `x = x op (e)` for a pure lvalue; `++x` / `x++` / `x += 1` agree as statements only.
+- **C++ tolerance rules (P1-P20):** `#include`s and `using namespace std;` / `using std::X;` dropped; `std::` stripped where a `using` would cover it (a bare `cout` without one is rejected, D11), never in front of a keyword; type spelling and specifier order; east/west `const`; `_v` / `_t` traits; `class` ≡ `typename`, `class X { public:` ≡ `struct X {`; function trailing return types; optional specifiers dropped (`inline` on functions and namespace-scope variables, `__forceinline__`, `[[nodiscard]]`, `[[maybe_unused]]`, `__restrict__`, namespace-scope `static`, function `constexpr` when C++17 could evaluate the body); a learner `constexpr` satisfies a key `const`, never the reverse; a learner-added top-level `const` on an initialised local or a by-value parameter that is never written; one declaration per declarator; init forms (`= e` ≡ `(e)` ≡ `{e}` on scalars, per-question `copy` / `direct` / `list` classes on class types, narrowing braces kept apart); declared types against `decl_types` (an answer's `auto` deduces from its own initialiser); braces on one-statement bodies; ostream chains (`'\n'` ≡ `"\n"` ≡ a final `std::endl`); `int main(void)`; trailing commas in braced lists; guard / early return in void bodies.
+- **CUDA rules (C1-C15):** qualifier order (`__device__ __host__` ≡ `__host__ __device__`); default launch arguments (`<<<g, b, 0, 0>>>` ≡ `<<<g, b>>>`); `dim3` trailing 1s; casts on `cudaMalloc`-family first arguments; `sizeof(*p)` ≡ `sizeof(T)`; error-check macros and `(void)` on runtime calls; an unused status capture when the key has none; `atomicAdd(&p[0], v)` ≡ `atomicAdd(p, v)`; folded array bounds; int literals a float holds exactly; explicit default arguments; `using namespace nvcuda::wmma`; `*(p + i)` ≡ `p[i]`, `&kernel` ≡ `kernel`. `__syncthreads()` is never moved or made optional.
+- **Never accepted:** code the compiler would reject in the answer's context. Placeholders with nothing to deduce from, `auto` on a data member, `std::int`, `const` / `volatile` / `inline` on a class definition with no variable, `inline` inside a function body, a `const` object with no initialiser, a `constexpr` function that calls a non-constexpr function.
+- **Feedback** names one problem (bare `std`, stream direction, declared type, narrowing braces, missing `const`, a missing return, raw `new`, launch arity, and more), or quotes the learner's own text at the first difference. It never prints a key: `pattern_qa` checks every reject, corpus case and fuzz input for that.
+- **Bounded cost.** Template arguments nest at most 8 deep, and the quote guard grades only what the message shows, so a pasted program or nested `std::vector<` input grades in milliseconds.
+
+### Reveal and Rust feedback
+
+- **`reveal`** on Rust, C++ and CUDA questions after 3 graded misses on the question in this visit: prints the canonical answer and a short why in the terminal (long lines break at spaces, never inside a token), records a full hint, and queues the item for review. Off in a sprint; a REVEAL button and palette entry appear only while it is available.
+- **Rust feedback no longer prints the key** (D5, JS and Python grader together). Hints, the first-difference pointer and `reveal` replace it.
+
+### Six-track UI, sharing, achievements
+
+- Start bar (short labels at 900px and below), mission map in two bands, palette, daily grid, topics radar, ticker and help cover six tracks. `start c++` / `start cu` are aliases. `scratch cpp` / `scratch cuda` explain that these tracks are pattern-graded.
+- **Share codes** stay GT1 and now cover 300 questions (64 characters after `GT1-`). A v4.2 code (47 characters, four tracks) still imports and keeps this device's C++ and CUDA progress (D18).
+- **Achievements:** `full_clear` ("All 300"), `cuda_unlocked` ("Specialist"), `cpp_closed`, `cuda_closed`. `all_clear` keeps its id, relabelled "Original four". `daily_all` counts today's drills in the tracks open now.
+- **Build (D28):** the tag parser treats `<<` / `>>` / `<<<…>>>` in code lines as text, so C++ streams and CUDA launches render; prose still errors on an unknown tag. `build.py --selftest-tags` runs 21 probes.
+
+### Release review fixes
+
+Found by a review of the finished branch and fixed before release, each with a regression test: `auto` resolved from the key instead of the answer (`auto ms = 0;` passed a `float` key; the Run preview showed the key's type); `const` dropped on an uninitialised declaration; `std::` stripped before keywords; cv / `inline` on class definitions ignored; function `constexpr` dropped on bodies C++17 cannot evaluate; a pasted 60-line program took about 5 s to grade and deep `std::vector<` nesting minutes (both on the main thread); the palette's `start cuda` inside a track left the track (ending a sprint) before refusing; `daily_all` counted a credit in a track an import had locked again; a locked CUDA map cell did nothing and said nothing; at phone width the grader detail and reveal lines broke mid-word or mid-token and the CUDA grid diagram wrapped; the C++ cheatsheet's struct/class and lambda trailing-return claims.
+
+### CI
+
+- **`cpp` job:** `tests/cpp_compile_gate.py --track cpp` on g++ 13.3 (`-std=c++17 -pedantic-errors`): every key, alternate, accept and generated init form compiles; every reject either fails to compile or carries an `intentional` reason.
+- **`cuda` job:** the same with nvcc 12.9 from NVIDIA's apt repository (`-std=c++17 -arch=sm_80`), after a header probe.
+- **`test` job:** adds `node tests/pattern_qa.mjs --track cpp,cuda`; answer keys and the answer-leak check cover six tracks.
+
+### Tests
+
+- `pattern_qa`: C++ 239 accepts / 169 rejects, CUDA 230 / 169; data lint, reachability, idempotence, variations, 2,000 fuzz mutants per track with no injectivity violation, feedback leak 0, reveal and cross-question 0, cost bounds, preview; corpus `tests/cpp_variants.mjs` 311 cases (194 C++, 117 CUDA).
+- Compile gate (Compiler Explorer g133 / nvcc129u1, same flags as CI): C++ 50 keys, 21 alternates, 168 accepts, 70 init forms, 169 rejects (80 do not compile, 89 intentional); CUDA 50 / 10 / 170 / 36 init forms / 90 scalar forms, 169 rejects (59 / 110). Six generated C++ scalar forms do not compile (informational and unchanged from before the review; the grader rejects all six).
+- `engine_regress.mjs`: 82 checks, including the v4.3 checks #1-#14 with the real CUDA bank and four for the review fixes. `answer_keys.mjs` all six tracks. `answer_leak.mjs`: lessons, 900 hints and the reveal cross-check in six tracks, and CUDA lessons against C++ questions.
+- Unchanged suites green: lint, `--selftest-tags` 21/21, qa_harness (254 / 183), rust_variants (94), rust_engine_parity (2002), secret scan.
+
+### Known limits
+
+- **Pattern grading has false rejects, on purpose.** A blind red-team set of answers written without the keys: C++ 675 cases, CUDA 628, 0 false accepts; 31 C++ and 18 CUDA answers that compile and are correct are still rejected, because no exact rule covers their shape. Rules are only added when they are exact; the fallback is a `structure_alts` entry.
+- **CUDA baseline is Ampere-era** (`sm_80`, CUDA 12): no thread-block clusters, TMA, `wgmma` or FP8. Nothing runs on a GPU; the compile gate proves only that nvcc accepts the code.
+- **Downgrade:** a stale v4.2 page (an offline service-worker copy or a tab left open across the deploy) drops C++ / CUDA completions when it saves, and resets its promotion "seen" list. The HTML is network-first, so the window is small.
+- Screenshots in `docs/screenshots/` and `og.png` still show v4.1; the repo has no script to regenerate them.
 
 ---
 

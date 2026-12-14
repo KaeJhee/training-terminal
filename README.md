@@ -1,7 +1,7 @@
 # Ghost Training Terminal
 
 [![CI](https://github.com/KaeJhee/training-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/KaeJhee/training-terminal/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-v4.2.0-e8a020?style=flat-square)
+![version](https://img.shields.io/badge/version-v4.3.0-e8a020?style=flat-square)
 
 **Live demo:** [kaejhee.github.io/training-terminal](https://kaejhee.github.io/training-terminal/)
 
@@ -9,8 +9,18 @@
 
 A browser trainer for SQL, Python, JavaScript, Rust and C++, plus a CUDA
 specialization. Six tracks, five tiers, ten questions each (300 total).
-CUDA opens once you clear C++ Intermediate. It looks like a terminal. It is a
-practice tool, not a brokerage product and not investment advice.
+It looks like a terminal. It is a practice tool, not a brokerage product and
+not investment advice.
+
+**How CUDA unlocks.** CUDA is a specialization that branches off C++. Its
+start button, map band and palette entries are visible from the start but
+locked: they open once your C++ track is past Intermediate (all ten
+Intermediate questions cleared). Clearing any CUDA question also keeps CUDA
+open for good, so importing older progress never locks work you have done.
+CUDA targets an Ampere-era baseline (`sm_80`) and the CUDA 12 runtime API:
+grids, shared memory, streams and events, warp shuffles and WMMA tensor-core
+fragments. Hopper and Blackwell features (thread-block clusters, TMA,
+`wgmma`, FP8) are not covered.
 
 ## What you can do with it
 
@@ -55,8 +65,8 @@ practice tool, not a brokerage product and not investment advice.
 | Python | Pyodide 314.0.8 (Python 3.14), in a module worker, loaded when you start Python | A variable, a printed line, or a call matches the expected value. Some questions run a second hidden input so a pasted literal does not pass. |
 | JavaScript | A fresh Web Worker per attempt | Same idea, plus floating-point checks with an explicit tolerance. Questions that ask for a method (no loop, no `await`) refuse the shortcut. |
 | Rust | No execution | Your answer and the key go through the same canonical form (closure parameter names, turbofish vs `let` type, operand order, match-arm order, `where` clauses, inline format args, trailing `;`), then are compared. A type annotation you write must be the right type. Every accepted form is compiled with `rustc` in CI. |
-| C++ | No execution | Pattern match against a canonical form, C++17. `tests/cpp_compile_gate.py` compiles the keys. |
-| CUDA | No execution, no GPU | Pattern match against a canonical form, Ampere-era `sm_80` baseline. A specialization: opens after C++ Intermediate. |
+| C++ | No execution | Your answer and the key go through the same canonical form (C++17): `std::` where a `using` covers it, east/west `const`, init forms on scalars, operand order where it is exact, braces on one-statement bodies, `endl` vs `"\n"`, and similar. `auto` must deduce the key's type from your own initialiser. CI compiles every key, alternate and accepted form with g++ 13.3, and checks that each rejected form either fails to compile or carries a reason. |
+| CUDA | No execution, no GPU | The C++ rules plus CUDA ones (qualifier order, default launch arguments, `dim3` trailing 1s, `cudaMalloc` casts, error-check macros). Ampere-era `sm_80`, CUDA 12. CI compiles every accepted form with nvcc 12.9. A specialization: opens after C++ Intermediate. |
 
 The page grades. A worker only runs your code and reports values back, so
 code in an answer cannot declare itself correct.
@@ -72,9 +82,12 @@ engine restarts. With text selected in the terminal, Ctrl+C copies.
   the page Content-Security-Policy limits connections to this site and the
   pinned Pyodide folder on jsDelivr. The JS grader uses `eval`, so
   `'unsafe-eval'` stays in the policy. Do not paste secrets into an answer.
-- **Rust is not compiled in the page.** CI compiles every key and every
-  accepted variant, but a correct program written in a shape the canonical
-  form does not cover can still be marked wrong.
+- **Rust, C++ and CUDA are not compiled in the page.** CI compiles every key
+  and every accepted variant, but a correct program written in a shape the
+  canonical form does not cover can still be marked wrong. After three
+  misses on a question, `reveal` shows a canonical answer (it counts as a
+  full hint).
+- **CUDA never runs on a GPU here,** and stops at Ampere-era features.
 - **Python needs jsDelivr** the first time you open that track (about 10 MB).
   If that CDN is blocked, Python falls back to a strict text match and says
   so. SQL, JavaScript, and the terminal shell are files in this repo.
@@ -99,12 +112,17 @@ python3 tests/rust_variants.py
 python3 tests/rust_compile_gate.py   # needs rustc (or --playground)
 python3 tests/rust_engine_parity.py  # JS RustEngine vs its Python port
 python3 tests/secret_scan.py
+node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, corpus, fuzz, leaks
+python3 tests/cpp_compile_gate.py --track cpp    # needs g++ (or --godbolt)
+python3 tests/cpp_compile_gate.py --track cuda   # needs nvcc (or --godbolt)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
 ```
 
-CI runs those, rebuilds, and in headless Chrome grades every SQL, Python,
-and JavaScript answer key (`tests/answer_keys.mjs`) and runs the engine
-regression checks (`tests/engine_regress.mjs`).
+CI runs those, rebuilds and diffs the built files, and in headless Chrome
+grades every answer key in all six tracks (`tests/answer_keys.mjs`) and runs
+the engine regression checks (`tests/engine_regress.mjs`). Separate jobs run
+the Rust compile gate with `rustc`, the C++ gate with g++, and the CUDA gate
+with nvcc 12.9 from NVIDIA's apt repository.
 
 ## Layout
 
@@ -119,10 +137,10 @@ build.py
 src/index.template.html     page, questions, engines
 src/js-worker.js            JavaScript worker source (build.py inlines it)
 src/grade-helpers.js        shared grading helpers (build.py copies them in)
-src/content/{sql,python,javascript,rust}/
+src/content/{sql,python,javascript,rust,cpp,cuda}/
 vendor/                     xterm, sql.js, fonts
 tests/                      graders, compile gate, leak check, browser runners
-docs/                       how it was built, performance notes
+docs/                       how it was built, performance notes, the C++/CUDA spec
 .github/workflows/ci.yml
 CHANGELOG.md                version history
 PROMPTS.md                  agent work plan (historical)

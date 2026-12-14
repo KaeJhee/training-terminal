@@ -14,7 +14,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - Practice modes: `sprint`, `daily`, `scratch`, `debrief`.
   - `share` (GT1 progress code; `import` takes it), `theme-boot.js` (theme and motion before the first paint), a new `og.png`.
   - Dependencies: sql.js 1.17.0 (SQLite 3.54.1), Pyodide 314.0.8 (Python 3.14, module worker), xterm 6.0.0 + addon-fit 0.11.0.
-- **v4.3 next.** C++ + CUDA, both reusing v4.0's pattern-match infrastructure (planned in `PROMPTS.md`).
+- **v4.3.0 shipped: C++ track + CUDA specialization.** Build spec: `docs/CPP-CUDA-SPEC.md` (its decisions D1-D30, plus the release amendments under D30). On top of v4.2.0:
+  - Two pattern-graded tracks: `cpp` (50 questions, C++17) and `cuda` (50, Ampere-era `sm_80`, CUDA 12), graded by `CppEngine` and `CudaEngine extends CppEngine`. Six tracks, 300 questions.
+  - CUDA is a specialization: locked until C++ is past Intermediate (or any CUDA item is complete). One rule, `trackUnlocked`.
+  - `reveal` on Rust / C++ / CUDA after 3 misses; Rust feedback no longer prints the key (D5).
+  - GT1 share codes cover 300 questions and still decode v4.2 codes (D18). New achievements (`full_clear` "All 300", `cuda_unlocked` "Specialist", `cpp_closed`, `cuda_closed`); `all_clear` is relabelled "Original four".
+  - build.py tag parser change (D28): `<<` / `>>` / `<<<…>>>` in code lines are literal, so C++ and CUDA code renders. `--selftest-tags` probes it.
+  - CI: `cpp` (g++) and `cuda` (nvcc 12.9) compile-gate jobs, and `pattern_qa` in the test job.
 
 ## Commands
 
@@ -29,7 +35,7 @@ python3 tests/rust_variants.py
 python3 tests/rust_compile_gate.py   # compiles every Rust key + accepted variant (rustc, or --playground)
 python3 tests/rust_engine_parity.py  # JS RustEngine vs its Python port
 python3 tests/secret_scan.py
-node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, data lint, corpus (tests/cpp_variants.mjs), fuzz, feedback leak, reveal
+node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, data lint, corpus (tests/cpp_variants.mjs), fuzz, feedback leak, reveal, cost bounds, preview
 python3 tests/cpp_compile_gate.py --track cpp  [--godbolt --cache DIR] [--jobs N] [-v]   # g++ (CI) / godbolt g133 (local)
 python3 tests/cpp_compile_gate.py --track cuda [--godbolt --cache DIR] [--jobs N] [-v]   # nvcc 12.9 (CI) / godbolt nvcc129u1 (local)
 node tests/answer_leak.mjs           # fails if any lesson code block (or hint, reveal_why, reveal key) passes a graded question; CUDA blocks also vs C++
@@ -43,13 +49,15 @@ GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-b
 
 ### Build pipeline
 
-`build.py` is a markdown → ANSI/HTML bundler. It reads `src/content/{sql,python,javascript,rust}/{cheatsheet,tier-*}.md`, renders each file to ANSI (for terminal display) and optionally HTML (cheatsheets only), and writes the JSON dict to `content-bundle.js` (`window.CONTENT_BUNDLE = …`). The `{{CONTENT_BUNDLE_JSON}}` token in `src/index.template.html` is replaced with the word `external` so the shell does not inline the teaching material.
+`build.py` is a markdown → ANSI/HTML bundler. It reads `src/content/{sql,python,javascript,rust,cpp,cuda}/{cheatsheet,tier-*}.md`, renders each file to ANSI (for terminal display) and optionally HTML (cheatsheets only), and writes the JSON dict to `content-bundle.js` (`window.CONTENT_BUNDLE = …`). The `{{CONTENT_BUNDLE_JSON}}` token in `src/index.template.html` is replaced with the word `external` so the shell does not inline the teaching material.
 
 It also assembles the page from three sources and stamps it:
 
 - **`src/grade-helpers.js`** (`deepEq` / `truncate` / `cleanError`) is the one copy of the grading helpers. It replaces the line holding only `/*@GRADE_HELPERS*/` in the template and in `src/js-worker.js`. In `pyodide-worker.js`, a shipped file, it rewrites the `/*@GRADE_HELPERS*/ … /*@END_GRADE_HELPERS*/` region in place. After changing the helpers, run `build.py` and commit `pyodide-worker.js` too: `--check` fails when that region is stale, and CI diffs the file.
 - **`src/js-worker.js`** is `JsEngine.BOOT_SOURCE`. It is escaped for a template literal and put in place of `{{JS_WORKER_SOURCE}}`, so it must not contain `</script`. `--check` lints this.
-- **`const TRACKS`** (`['python','sql','javascript','rust']`, plus `TRACKS_SQL_FIRST` for display order) must match `TRACKS` in `build.py`. `--check` compares the two.
+- **`const TRACKS`** (`['python','sql','javascript','rust','cpp','cuda']`, append-only: share-code bit positions depend on the order) must match `TRACKS` in `build.py` as a set. Display order is `TRACKS_DISPLAY` (SQL, Python, JavaScript, Rust, C++, CUDA; `TRACKS_SQL_FIRST` is the same list). Per-track facts live in `TRACK_META` (label, short label, engine, `scratch`, `kind`, and `requires` for a specialization); `TRACK_ALIASES` maps `c++` / `cu` / `js` / `py` / `rs`. `--check` compares the template's TRACKS with build.py's.
+- **Question blocks.** The C++ and CUDA banks sit between `/* CPP_QUESTIONS_BEGIN */ … /* CPP_QUESTIONS_END */` and the CUDA pair, as pure JSON (the tests parse them with `JSON.parse`). `QID_TRACK_PREFIX` maps `cpp_` / `cuda_` ids to their tracks for `<<qid:…>>` links. The shape lint checks every cpp/cuda question.
+- **Tag parser (D28).** `<<name>>` / `<</name>>` match only with `(?<!<)` / `(?!>)` lookarounds, and inside code lines an unknown name is literal text (prose still errors). So `a << b`, `k<<<g, b>>>(…)` and `[[nodiscard]]` render as code. `--selftest-tags` runs the probes; `answer_leak.mjs stripTags` mirrors the parser.
 - **Asset versions.** `ASSET_V` between `/*@ASSET_V*/ … /*@END_ASSET_V*/` gets the 12-hex md5 of `content-bundle.js`, `pyodide-worker.js`, `sql-worker.js` and `theme-boot.js` (`VERSIONED_WORKERS`).
   - The page loads each one as `<file>?v=<hash>`.
   - The service worker is registered as `sw.js?bundle=…&pyworker=…&sqlworker=…&themeboot=…`, and `sw.js` precaches exactly those URLs.
@@ -61,7 +69,7 @@ It also assembles the page from three sources and stamps it:
   - `theme-boot.js` sits in `<head>`, after the CSP and before the styles;
   - no `on*=` attributes.
 
-The pipeline is symmetric across all four tracks. v3.10 reconstructed the SQL markdown that v3.9 had lost.
+The pipeline is symmetric across all six tracks. v3.10 reconstructed the SQL markdown that v3.9 had lost.
 
 ### The two halves of the content model
 
@@ -71,6 +79,7 @@ The pipeline is symmetric across all four tracks. v3.10 reconstructed the SQL ma
   - `tags: [...]`: 1-3 topic tags from `TAG_VOCAB[track]` (a JSON object in the template, linted by `build.py`). They drive the Topics radar, `topics` and the debrief.
   - `hints: [nudge, concept, nearMiss]`: exactly three non-empty strings; `hint` / the HINT button shows one rung per press. The old single `hint` is still there and is the fallback when `hints` is missing (`hintLadder(q)`).
   - Rust only: `grader_tags` (closed set `RUST_QUESTION_TAGS` in `build.py`; picks RustEngine's mismatch message; this was `tags` before v4.2) and `qa` accept/reject cases.
+  - C++ / CUDA (pure JSON, no `grader_tags`): `ctx` (`{kind: 'fn'|'item'|'member', sig, head/tail, prelude, pre}`: the code around the answer, used by the grader and by the compile gate), `assertion: {type:'pattern', structure, structure_alts, required, forbidden, decl_types: {name: {type, deduce}}, init: {name: 'copy'|'direct'|'list'}, counts, free_names}`, optional `reveal_why`, `gate_flags`, and `qa: {accept: [...], reject: [{input, expect_msg, why | intentional}]}`. A reject that compiles needs `intentional`; one that does not compile carries `why` (the compile gate checks which). `structure_alts` are whole alternate keys, each compile-gated; there is no alternatives library (D7).
   - Hint text contains literal `< > &` (generics): render it with `textContent` or the terminal, never `innerHTML`. `tests/answer_leak.mjs` checks that no hint text (and no lesson snippet) passes a question.
 
 If a task says "reframe Q26" or "add a question," the change is in `src/index.template.html`, not under `src/content/`. If it says "edit cheatsheet" or "add an example," the change is under `src/content/`.
@@ -94,12 +103,13 @@ Soft warning at 15 lines per code block. Long blocks should be split.
 
 ### Execution engines
 
-Four engines, booted from `index.html`:
+Six engines, booted from `index.html`:
 
 - **`SqlEngine`** — vendored sql.js 1.17.0 (WASM SQLite 3.54.1) in `sql-worker.js`. Schema + seed data hard-coded in `SCHEMA_SQL`/`SEED_SQL`. DB is rebuilt before the user query and again before the expected query. A query is capped at `SQL_EVAL_TIMEOUT_MS` (4s); a timeout or Ctrl+C terminates and respawns the worker. More than one result set is rejected ("submit a single statement"). A first load slower than `SQL_INIT_TIMEOUT_MS` fails with a retryable error. Legacy extension functions stay on (sql.js 1.16+ default); the worker shows each legacy-function deprecation warning once, since one per row made big queries ~100x slower. Never set `useOldExtensionFunctions: false` (it changes `log()` and drops `median` etc.).
 - **`PythonEngine`** — Pyodide 314.0.8 (Python 3.14.2) from jsDelivr, loaded only when the Python track starts, inside `pyodide-worker.js`, which the page starts as a **module worker** (`{type:'module'}`; Pyodide 314+ throws in classic workers). The worker runs code and returns stdout and the named value over a private MessagePort with a per-call nonce; the **page** grades. Builtins are restored from a boot snapshot before every run. `pyodide.mjs`/`pyodide.asm.mjs` are fetched with SRI, re-hashed with SubtleCrypto and `import()`ed from Blob URLs; the asm module goes to `loadPyodide` as `createPyodideModule` so Pyodide never imports it from the CDN itself. The wasm, stdlib and lock file are SRI-checked through a fetch wrapper that also refuses any other file under the index URL during boot (`PYODIDE_SRI`, 5 hashes). A failed check ends the boot at once. 5s eval wall; Ctrl+C aborts (an abort during load is not a failure). Falls back to `normPythonSource()` pattern matching if Pyodide fails to load (`degraded:true`, skips hidden checks).
 - **`JsEngine`** — a fresh Web Worker from a Blob URL per round. `JsEngine.BOOT_SOURCE` (source: `src/js-worker.js`, inlined by `build.py`) is one IIFE that captures its primordials before learner code runs, receives a private MessagePort, runs setup + learner code in a sloppy async wrapper, and returns only values (`target.v`, `target.shown`); the **page** grades with `gradeJsResult`. A per-run random seal rejects a top-level `return`; `Error.prepareStackTrace` is locked and `Function.prototype.toString` hides the wrapper source so `fn.caller` cannot reveal the seal. Caps: `JS_EXEC_CAP_MS` 3s after start, `JS_BOOT_CAP_MS` 5s. `forbidden` is token-aware (`jsForbiddenCheck`): member entries like `Math.pow` also refuse computed/aliased access, `eval`, `Function`, `.constructor` and computed global access.
 - **`RustEngine`** — pattern match against a canonical form; no compiler in the page. Answer and key go through the same canonicalisation (literals hidden, `use`/attributes/`pub` dropped, inline format args, turbofish ⇄ `let` annotation, `where` folded, closure params renamed, commutative `*`/`+` sorted, non-overlapping match arms sorted, trailing `;` after unit statements). Annotations the learner writes are checked against the type the code has (`closure_types`, `let` types); `_` matches anything except where inference needs the type. `free_names` lets learners rename identifiers the prompt does not fix. `tests/rust_compile_gate.py` compiles every key/accept and requires an `intentional` reason on any reject that compiles.
+- **`CppEngine`** / **`CudaEngine extends CppEngine`** — pattern match, no compiler in the page; placed after RustEngine, which is not refactored (D4). `grade(code, q)` is pure and synchronous: lex (bracket cap `MAX_NEST` 256), preprocessor gate, `forbidden` / `required` / `counts` on raw text, then parse (template arguments nest at most `MAX_TPL_NEST` 8; deeper input is "too deeply nested to grade"), the class-`using` / bad-specifier / bare-`std` checks (D11) on the parsed answer, then the passes P1-P20 (`CppEngine.PASSES`; CUDA appends C1-C15) on the answer and on every key, and an exact text compare. Declared types are checked against `decl_types` (D14): an answer's `auto` deduces from its own initialiser when its type is known, keys use `deduce`. On a mismatch the detectors (spec §2.8) pick one message; detector 22 quotes the learner's own text near the first difference and never a key (`_quoteHoldsAnswer` grades the shown part of the quote). `preview()` prints the canonicalised answer (the Run button). `CudaEngine` adds launch tokens `<<<` `>>>`, the CUDA qualifiers and C-rules. `tests/pattern_qa.mjs` and `tests/cpp_variants.mjs` test them in Node through `tests/lib/template_extract.mjs`; `tests/cpp_compile_gate.py` compiles every key, alternate, accept and generated init form (g++ 13.3 / nvcc 12.9 in CI, Compiler Explorer `--godbolt` locally) and checks each reject's compile status.
 
 ### JS sandbox (`SANDBOX_DELETIONS` in `src/js-worker.js`, mirrored as `JS_SANDBOX_DELETIONS` in `build.py`)
 
@@ -116,7 +126,7 @@ At worker boot, the following are removed on `globalThis` and on each prototype 
 
 Progress in `localStorage` under a versioned key, `ghostTerminal.state`. `STATE_VERSION = 4`. `GATE_SIZE = 10` (questions per tier). `TIER_ORDER = ['introductory','amateur','intermediate','experienced','master']`. `load()` and `importJson()` reject a shape that is missing `completed` (object keyed by track) or `activity` (array) and fall back to defaults instead of saving it. Migration keeps python, sql, javascript, rust, cpp and cuda: an old save gets empty `cpp` / `cuda` maps, and an unknown track key in `completed` (a forward save) is carried unchanged, not dropped. Session attempt counts live in `state.stats` and survive reload; the session clock does not.
 
-**Track gating (v4.3):** `trackUnlocked(state, track)` is the one rule. `cuda` (`TRACK_META.cuda.requires = {track:'cpp', tier:'intermediate'}`) opens when the C++ current tier is past Intermediate, or when any cuda item is complete (sticky: an import or a later reset of cpp progress never re-locks earned work). Every way in (`start`, `sprint`, `daily`, `review`, the `[data-track]` buttons, map cells, the palette) goes through `cmdStart` / `_refuseLocked`; a refusal changes no state. Totals (`totalAuthored`, map, ticker, share) count locked CUDA in the denominator; the daily drill counts open tracks only.
+**Track gating (v4.3):** `trackUnlocked(state, track)` is the one rule. `cuda` (`TRACK_META.cuda.requires = {track:'cpp', tier:'intermediate'}`) opens when the C++ current tier is past Intermediate, or when any cuda item is complete (sticky: an import or a later reset of cpp progress never re-locks earned work). Every way in (`start`, `sprint`, `daily`, `review`, the `[data-track]` buttons, the palette) goes through `cmdStart` / `_refuseLocked`; a refusal changes no state. In a track, the palette's `start <locked track>` calls `_refuseLocked` in place (no `exit` first). A locked CUDA map cell also prints `_refuseLocked`'s text and announces it (its aria-label names the lock); an open cell previews through `cmdGoto`, and a tier-locked cell does nothing. Totals (`totalAuthored`, map, ticker, share) count locked CUDA in the denominator; the daily drill counts open tracks only, and `daily_all` compares today's credits in open tracks with the number of open tracks (a credit in a track an import has locked again does not count).
 
 **Everything added since v4.0 lives in separate `ghost.*` keys, never in `ghostTerminal.state`** (so `STATE_VERSION` stays 4). Rules for these keys:
 
@@ -157,7 +167,7 @@ All of them are in `help`, in the Ctrl+K palette (`GhostPanels.paletteItems`) an
 - `share`, `export`, `import` and `reset` stay GHOST>-only. The in-track palette runs them as `exit` + command.
 - Any new word must be added to the answer-key check in `tests/engine_regress.mjs`, so that no answer key becomes a command.
 
-**`reveal` (v4.3, spec §4).** In a Rust, C++ or CUDA question, after 3 graded incorrect submits on that question in this visit (`_missPos`, session only, keyed like `_hintPos`, cleared on exit / reset / import / each review round; blank submits do not count), `reveal` prints `assertion.structure` verbatim plus `reveal_why` (fallback `hints[1]`), terminal only with one `announce()`. It records a full hint (`LearnLog.hint(qid, 3)`, `PromoLog.hint`) with no new storage, never fills the buffer, and is refused in a sprint. The REVEAL button and the palette entry show only while it is available; help and Tab (`COMMANDS_IDLE`) list it. `tests/answer_leak.mjs` grades `reveal_why` like a hint and checks that each structure passes its own question and no other in its track.
+**`reveal` (v4.3, spec §4).** In a Rust, C++ or CUDA question, after 3 graded incorrect submits on that question in this visit (`_missPos`, session only, keyed like `_hintPos`, cleared on exit / reset / import / each review round; blank submits do not count), `reveal` prints `assertion.structure` verbatim (a line wider than the terminal breaks at spaces outside literals: `wrapAnsi(…, {code: true})`) plus `reveal_why` (fallback `hints[1]`), terminal only with one `announce()`. It records a full hint (`LearnLog.hint(qid, 3)`, `PromoLog.hint`) with no new storage, never fills the buffer, and is refused in a sprint. The REVEAL button and the palette entry show only while it is available; help and Tab (`COMMANDS_IDLE`) list it. `tests/answer_leak.mjs` grades `reveal_why` like a hint and checks that each structure passes its own question and no other in its track.
 
 ### UI hooks
 
@@ -188,13 +198,14 @@ Motion goes through `GhostMotion` (`html[data-motion=full|reduced|off]`): every 
 
 ### Versioning
 
-Loose SemVer, with patch-style letters (`v3.8a`, `v3.8b`) only when a milestone splits across releases that must ship together. **A version bump touches five places**:
+Loose SemVer, with patch-style letters (`v3.8a`, `v3.8b`) only when a milestone splits across releases that must ship together. **A version bump touches six places** (D30):
 
 1. Footer line in `src/index.template.html`
 2. Mobile boot banner (`TerminalApp.boot()` in template)
 3. Desktop boot banner (same area)
 4. README badge
 5. New `CHANGELOG.md` entry
+6. `CACHE` in `sw.js` (`ghost-training-vX.Y.Z`)
 
 ### CHANGELOG and PROMPTS
 
@@ -223,4 +234,4 @@ This convention exists because v4.0's first attempt fabricated a full `RustEngin
 
 ### v4.0 is shipped
 
-The Rust track, the pattern-match grader, and the QA harness are in the tree. `PROMPTS.md` records how that work was staged. New track work (such as the C++ / CUDA tracks planned in `PROMPTS.md`) should reuse that grader rather than re-opening the design stages.
+The Rust track, the pattern-match grader, and the QA harness are in the tree. `PROMPTS.md` records how that work was staged. The C++ / CUDA tracks (v4.3) did not reuse RustEngine's code (D4) but follow its approach: one canonical form for answer and key, exact tolerance rules, qa cases, a compile gate. New pattern-track work should extend `CppEngine` and its tests the same way.

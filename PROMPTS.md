@@ -57,7 +57,7 @@ originally planned — just shipped in the same version.
 | [v3.9](#v39--javascript-track) | New track: JS (native execution) | ✅ Shipped 2026-04-28 |
 | [v3.10](#v310--consolidation-tag-syntax-sql-source-rebuild) | Consolidation: tag syntax migration, SQL source reconstruction, JS calibration fixes | ✅ Shipped 2026-05-06 |
 | [v4.0](#v40--rust-track) | New track: Rust (pattern-match, first of kind) | Pending |
-| [v4.1](#v41--c-track--cuda-specialization) | New tracks: C++ (pattern-match) + CUDA (specialization) | Pending |
+| [v4.3](#v43--c-track--cuda-specialization) | New tracks: C++ (pattern-match) + CUDA (specialization) | ✅ Shipped 2026-12-14 (v4.3.0) |
 
 ---
 
@@ -1034,7 +1034,9 @@ Recorded as a genuine learning-interest direction, but explicitly NOT at C++/CUD
 
 ---
 
-## v4.1 — C++ track + CUDA specialization
+## v4.3 — C++ track + CUDA specialization
+
+*Planned as v4.1; renumbered to v4.3 after v4.1.0 (Ghost HUD) and v4.2.0 (practice and learning) shipped first. The prompt below is kept as written. The build spec that superseded it is `docs/CPP-CUDA-SPEC.md`.*
 
 **Duration estimate:** 6-10 sessions
 **Risk level:** medium-high (two tracks + extending pattern-match)
@@ -1151,8 +1153,21 @@ POST-v4.1 CANDIDATE WORK
 - Telemetry / analytics command
 ```
 
-### v4.1 handoff notes
-*Completed: —*
+### v4.3 handoff notes
+*Completed: 2026-12-14 (v4.3.0).*
+
+**What shipped.** A C++ track (50 questions, C++17) and a CUDA specialization (50 questions, Ampere-era `sm_80`, CUDA 12 runtime), both pattern-graded by `CppEngine` / `CudaEngine extends CppEngine`; lessons and cheatsheets for both; CUDA gated after C++ Intermediate; `reveal` on Rust, C++ and CUDA after 3 misses; Rust feedback no longer prints the key; GT1 share codes over 300 questions with v4.2 codes still decoding; six-track UI (start bar, map bands, palette, daily, topics); `pattern_qa.mjs`, `cpp_variants.mjs`, `cpp_compile_gate.py`, and `cpp` / `cuda` CI jobs (g++, nvcc 12.9). Details and test counts: `CHANGELOG.md` [v4.3.0].
+
+**Where the design lives.** `docs/CPP-CUDA-SPEC.md` (decisions D1-D30, engine §2, plumbing §3, reveal §4, bank §6, lessons §7, tests §8). Its "Amendments made at release" block, after D30, records the rules the release review tightened (placeholders deduce from the answer's initialiser, function `constexpr`, block-scope `inline`, cv on class definitions, `std::` before keywords, P9 on uninitialised declarations, cost bounds).
+
+**Deviations from the prompt above** (each settled in the spec):
+- D3: CUDA has 10 questions per tier, not 6-8 (`GATE_SIZE` is global).
+- D4: standalone `CppEngine` plus `CudaEngine extends CppEngine`; RustEngine is not refactored into a shared base.
+- D6: no Python port and no parity test for C++/CUDA; the qa cases run in Node against the template's classes.
+- D7: no alternatives library; equivalence comes from exact tolerance rules plus per-question `structure_alts`, each compile-gated. Question blocks are pure JSON.
+- D10: no `grader_tags` for C++/CUDA; the detectors always run, in a fixed order, and compare against the key. Topic tags come from the spec's TAG_VOCAB (§5).
+- D15: CUDA opens when C++ is past Intermediate or any CUDA item is complete (sticky); nothing is stored.
+- D20: `reveal` works on every pattern track (not CUDA only) and records a full hint instead of a new field.
 
 ---
 
