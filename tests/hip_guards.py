@@ -132,14 +132,18 @@ def one_hip_question(text: str) -> str:
 
 def fake_engine(root: Path) -> None:
     """`class HipEngine extends CudaEngine {}`, sliced by template_extract
-    (a stand-in for lanes A1 / A2, in the copy only)."""
+    (a stand-in for lanes A1 / A2, in the copy only). Each half is skipped
+    once the real one exists (A2's class, A1's optional slice)."""
     t = read(root, TEMPLATE)
-    end = "/* END_CUDA_ENGINE */"
-    k = t.index(end) + len(end)
-    t = t[:k] + "\n  class HipEngine extends CudaEngine {\n  }\n  /* END_HIP_ENGINE */" + t[k:]
-    write(root, TEMPLATE, t)
+    if "class HipEngine" not in t:
+        end = "/* END_CUDA_ENGINE */"
+        k = t.index(end) + len(end)
+        t = t[:k] + "\n  class HipEngine extends CudaEngine {\n  }\n  /* END_HIP_ENGINE */" + t[k:]
+        write(root, TEMPLATE, t)
     x = Path("tests") / "lib" / "template_extract.mjs"
     s = read(root, x)
+    if "HipEngine" in s:
+        return
     old = "return new Function('truncate', cpp + '\\n' + cuda + '\\nreturn { CppEngine, CudaEngine };')(truncate);"
     assert old in s, "template_extract.mjs changed; update hip_guards.fake_engine"
     s = s.replace(old, "const hip = extractClassBlock(tpl, 'HipEngine', '/* END_HIP_ENGINE */');\n"
@@ -235,14 +239,14 @@ def pattern_cases() -> None:
     code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"], {"HIP_BANK_FINAL": "1"})
     check(code == 1 and "FAIL [hip-bank] hip full-bank lints" in out,
           "pattern_qa: HIP_BANK_FINAL=1 makes the incomplete bank a failure", tail(out))
-    code, out = run(root, ["python", "build.py", "--check"], {"HIP_BANK_FINAL": "1"})
+    code, out = run(root, [sys.executable, "build.py", "--check"], {"HIP_BANK_FINAL": "1"})
     check(code == 1 and "says the hip bank is final" in out,
           "build.py --check: HIP_BANK_FINAL=1 refuses `\"hip\": {}`", tail(out))
     set_final(root)
     code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"])
     check(code == 1 and "FAIL [hip-bank]" in out,
           "pattern_qa: tests/hip_bank.json final=true makes the incomplete bank a failure", tail(out))
-    code, out = run(root, ["python", "build.py", "--check"])
+    code, out = run(root, [sys.executable, "build.py", "--check"])
     check(code == 1 and "says the hip bank is final" in out,
           "build.py --check: tests/hip_bank.json final=true refuses `\"hip\": {}`", tail(out))
     code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"], {"HIP_BANK_FINAL": "0"})

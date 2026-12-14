@@ -89,7 +89,7 @@ try {
     const root = makeCopy('hip_one');
     const tp = path.join(root, TEMPLATE);
     fs.writeFileSync(tp, oneHipQuestion(fs.readFileSync(tp, 'utf8')));
-    const b = run(root, 'python', ['build.py']);
+    const b = run(root, process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['build.py']);
     check(b.code === 0, 'the one-question copy builds', tail(b.out));
     const { out } = run(root, 'node', ['tests/engine_regress.mjs', url + '.tmp/hip_guards/hip_one/']);
     const lines = out.split('\n').map((l) => l.replace(/\r$/, ''));
