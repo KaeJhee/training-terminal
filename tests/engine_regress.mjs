@@ -67,16 +67,23 @@
  *              Tab, count reset on exit, a clear after it still counts
  *   v4.3.1     E1-1 the SQL schema panel / mobile Schema tab show only in the
  *              SQL track and SQL scratch, insertAtCaret refuses elsewhere;
- *              E1-9 ghost.progress.mirror.v1 is validated on read, a
- *              v4.2-shaped state (no cpp / cuda keys) is restored on reload,
- *              a present key is authoritative, reset and import (GT1, JSON,
- *              legacy 47-char) are never undone; E1-5 a storage write from
- *              another tab (stale v4.2 writer, ledger-only write, a reset)
- *              reloads progress and keeps the input line and active track,
- *              and controllerchange shows the reload banner only when a
- *              prior controller is replaced by another build (a worker with
- *              another URL, or a precached page with another script hash;
- *              never on first install or on a page that is already current),
+ *              E1-9 ghost.progress.mirror.v1 is validated on read (junk
+ *              keys cannot push cpp out; localStorage wins over a failed
+ *              write's memory copy), a v4.2-shaped state (no cpp / cuda
+ *              keys) and a corrupt state are restored on reload, a stale
+ *              v4.3.0-shaped state (cpp key present, newer qid missing) is
+ *              restored when the ledger of the same lineage holds it with
+ *              c:1, a v4.3.0-shaped reset or import (ledger cleared) and a
+ *              v4.3.1 reset or import (GT1, JSON, legacy 47-char) are never
+ *              undone, and their ledger items never come back; E1-5 a
+ *              storage write from another tab (stale v4.2 and v4.3.0
+ *              writers, ledger-only write, v4.3.0 and v4.3.1 resets) reloads
+ *              progress and keeps the input line and active track, and
+ *              controllerchange shows the reload banner only when a prior
+ *              worker (controller, or an active registration after a hard
+ *              reload) is replaced by another build (a worker with another
+ *              URL, or a precached page with another script hash; never on
+ *              first install or on a page that is already current),
  *              announced once, Reload / Dismiss / Esc, no auto-reload
  *   page       no CSP violations, service worker precaches versioned URLs
  *              (theme-boot.js included) and serves the app offline, with
@@ -3753,11 +3760,18 @@ if (!process.env.SKIP_PYTHON) {
 // E1-1  the SQL schema panel and the mobile Schema tab show only in the SQL
 //       track / SQL scratch; insertAtCaret refuses anywhere else.
 // E1-5  controllerchange shows the reload banner only when the page already
-//       had a controller; a storage event from another tab reloads progress,
-//       applies the mirror merge and leaves the input line alone.
+//       had a worker (also after a hard reload); a storage event from
+//       another tab reloads progress, applies the mirror merge once the
+//       writes settle and leaves the input line alone.
 // E1-9  ghost.progress.mirror.v1: a v4.2-shaped writer (no cpp / cuda keys,
-//       ledger without their items) cannot erase C++ / CUDA progress; reset
-//       and import (JSON, GT1, legacy 47-char GT1) are never undone.
+//       ledger without their items) and a stale v4.3.0-shaped writer (key
+//       present, ledger still proving the work) cannot erase C++ / CUDA
+//       progress; resets and imports (v4.3.0-shaped, and v4.3.1 JSON, GT1,
+//       legacy 47-char GT1) are never undone.
+// The stale writers here are hand-written localStorage writes in the shape
+// those releases produce (v4.3.0: state first, then LearnLog.clear()), not
+// the old builds themselves; two pages of one context may share a renderer,
+// so the storage-event cases do not prove the cross-process timing.
 {
   const ctx8 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await ctx8.addInitScript(() => {
@@ -3834,6 +3848,30 @@ if (!process.env.SKIP_PYTHON) {
     }
     localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
   }, extra || null);
+  // What a v4.3.0 tab writes: all six track keys, as that tab holds them.
+  // ledger 'keep': its LearnLog re-reads storage on every call, so a grade
+  // there keeps the cpp / cuda items and bumps n. ledger 'clear': its reset
+  // or import, which writes the state FIRST and then calls LearnLog.clear()
+  // (a reset then writes the state again through logActivity). It knows no
+  // mirror and never touches it.
+  const v430Write = (pg, o) => pg.evaluate((o) => {
+    const st = { version: 4, activeTrack: null,
+                 completed: { python: {}, sql: o.sql || {}, javascript: {}, rust: {}, cpp: o.cpp || {}, cuda: o.cuda || {} },
+                 activity: o.reset ? [] : [{ ts: Date.now(), type: 'correct', detail: o.detail || 'v4.3.0 tab' }],
+                 stats: { attempts: 3, correct: 1, streak: 0 } };
+    if (o.ledger === 'keep') {
+      let led = null; try { led = JSON.parse(localStorage.getItem('ghost.learn.v1')); } catch (_) {}
+      if (led) { led.n = (led.n || 0) + 1; localStorage.setItem('ghost.learn.v1', JSON.stringify(led)); }
+    }
+    localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
+    if (o.ledger === 'clear') {
+      localStorage.removeItem('ghost.learn.v1');
+      if (o.reset) {
+        st.activity = [{ ts: Date.now(), type: 'reset', detail: 'progress wiped' }];
+        localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
+      }
+    }
+  }, o);
   const reload8 = async () => { await p8.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }); await ready8(); };
 
   await p8.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -3905,7 +3943,11 @@ if (!process.env.SKIP_PYTHON) {
   {
     await p8.setViewportSize({ width: 375, height: 812 });
     await p8.waitForTimeout(200);
-    report('v4.3.1 E1-1: at 375px the Schema tab shows in SQL only; leaving SQL closes an open Schema sheet', await p8.evaluate(async () => {
+    // The open sheet makes the terminal inert, so no pointer or keyboard
+    // path leaves SQL while it is up; `exit` is driven through the
+    // terminal's own input handler (app.onData, what xterm calls), which
+    // runs the real exit command and its updateActionBar -> syncSchema.
+    report('v4.3.1 E1-1: at 375px the Schema tab shows in SQL only; the exit command closes an open Schema sheet', await p8.evaluate(async () => {
       const g = window.__ghost, { app, GhostPanels } = g;
       const t = window.__t;
       const fails = [];
@@ -3920,8 +3962,10 @@ if (!process.env.SKIP_PYTHON) {
       if (!shown()) fails.push('Schema tab hidden in sql');
       tab.click();
       if (!GhostPanels._sheet || GhostPanels._sheet.kind !== 'schema') fails.push('Schema sheet did not open');
-      GhostPanels.syncSchema({ mode: 'IDLE', state: app.state });   // as after leaving SQL
+      await t.typeLine(app, 'exit');
+      if (app.mode !== 'IDLE') fails.push('setup: exit did not leave SQL: ' + app.mode);
       if (GhostPanels._sheet) fails.push('Schema sheet still open outside SQL');
+      if (shown()) fails.push('Schema tab shown after exit');
       if (!document.getElementById('schema-section').closest('.side-rail')) fails.push('schema section not returned to the rail');
       app.updateActionBar();
       await t.fresh();
@@ -3964,6 +4008,35 @@ if (!process.env.SKIP_PYTHON) {
     // This build writing the mirror keeps the later release's part.
     app.state.markComplete('cpp', g.QUESTIONS.cpp.introductory[3].id);
     if (!ProgressMirror.read().tracks.hip) fails.push('a write dropped the later-release track');
+    // Junk keys ahead of cpp (16 later-release-looking tracks, and keys
+    // that fail the checks) do not push cpp / cuda out of the read.
+    {
+      const tracks = {};
+      for (let i = 0; i < 20; i++) tracks['zz' + i] = { done: ['zz_q_' + i], learn: {} };
+      for (let i = 0; i < 20; i++) tracks['Bad' + i] = { done: [] };
+      tracks.cpp = { done: [s.cpp[0]], learn: {} };
+      tracks.cuda = { done: [s.cuda], learn: {} };
+      localStorage.setItem('ghost.progress.mirror.v1', JSON.stringify({ v: 1, ln: 0, tracks }));
+      const j = ProgressMirror.read();
+      if (!j.tracks.cpp || j.tracks.cpp.done.join() !== s.cpp[0] || !j.tracks.cuda) fails.push('junk keys pushed cpp / cuda out: ' + Object.keys(j.tracks).join());
+      const carried = Object.keys(j.tracks).filter((k) => !g.MIRROR_TRACKS.includes(k));
+      if (carried.length !== ProgressMirror.MAX_TRACKS || carried.some((k) => !/^zz\d+$/.test(k))) fails.push('carried keys: ' + carried.join());
+    }
+    // A failed write leaves a memory copy in PromoStore; reads still go to
+    // localStorage (another tab's write wins), memory only when it throws.
+    {
+      localStorage.setItem('ghost.progress.mirror.v1', JSON.stringify({ v: 1, ln: 0, tracks: { cpp: { done: [s.cpp[1]], learn: {} } } }));
+      g.PromoStore.failed['ghost.progress.mirror.v1'] = true;
+      g.PromoStore.mem['ghost.progress.mirror.v1'] = JSON.stringify({ v: 1, ln: 0, tracks: { cpp: { done: [s.cpp[2]], learn: {} } } });
+      const r1 = ProgressMirror.read();
+      if (!r1.tracks.cpp || r1.tracks.cpp.done.join() !== s.cpp[1]) fails.push('read served the memory copy over localStorage: ' + JSON.stringify(r1.tracks.cpp));
+      const real = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (k) { if (k === 'ghost.progress.mirror.v1') throw new Error('blocked'); return real.call(this, k); };
+      let r2;
+      try { r2 = ProgressMirror.read(); } finally { Storage.prototype.getItem = real; }
+      if (!r2.tracks.cpp || r2.tracks.cpp.done.join() !== s.cpp[2]) fails.push('memory copy not used when localStorage throws: ' + JSON.stringify(r2.tracks.cpp));
+      g.PromoStore.del('ghost.progress.mirror.v1');
+    }
     localStorage.setItem('ghost.progress.mirror.v1', '{"v":1,"tracks":{"cpp":{"done":["' + s.cpp[0] + '"],"learn":{}}},"pad":"' + 'x'.repeat(270000) + '"}');
     if (Object.keys(ProgressMirror.read().tracks).length) fails.push('oversize mirror read');
     for (const bad of ['nope', '[]', '{"v":2,"tracks":{}}', '{"v":1,"tracks":[]}']) {
@@ -4004,23 +4077,43 @@ if (!process.env.SKIP_PYTHON) {
       if (!LearnLog.get(s.cuda) || LearnLog.get(s.cuda).w !== 1) out.push('cuda ledger item not restored');
       return out;
     }, seeded));
-    // A v4.3.0+ writer knows the tracks: an emptied cpp key is a reset or an
-    // import there, and is never undone.
-    await p8.evaluate(() => {
-      const st = JSON.parse(localStorage.getItem('ghostTerminal.state'));
-      st.completed.cpp = {};
-      localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
-    });
+    // A stale v4.3.0 tab (opened before the newest cpp clear) saves its own
+    // sql clear: cpp key present without that qid, the ledger kept (and its
+    // n bumped). The ledger of the same lineage holds the qid with c:1:
+    // restored, and the writer's own sql progress is adopted.
+    const sorted = seeded.cpp.slice().sort();
+    await v430Write(p8, { cpp: { [sorted[0]]: true, [sorted[1]]: true }, cuda: { [seeded.cuda]: true },
+                          sql: { sql_intro_01: true, sql_intro_02: true }, ledger: 'keep' });
     await reload8();
     fails.push(...await p8.evaluate((s) => {
       const t = window.__t, out = [];
-      if (t.ids('cpp')) out.push('an emptied cpp key (v4.3.0+ writer) was undone: ' + t.ids('cpp'));
-      if (t.ids('cuda') !== s.cuda) out.push('cuda lost: ' + t.ids('cuda'));
+      if (t.ids('cpp') !== s.cpp.slice().sort().join()) out.push('stale v4.3.0 writer: cpp not restored: ' + t.ids('cpp'));
+      if (t.ids('cuda') !== s.cuda) out.push('stale v4.3.0 writer: cuda lost: ' + t.ids('cuda'));
+      if (t.ids('sql') !== 'sql_intro_01,sql_intro_02') out.push('stale v4.3.0 writer: its sql not adopted: ' + t.ids('sql'));
+      const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+      if (Object.keys(saved.completed.cpp || {}).length !== s.cpp.length) out.push('stale v4.3.0 writer: restored cpp not saved');
       const m = window.__ghost.ProgressMirror.read();
-      if (m.tracks.cpp && m.tracks.cpp.done.length) out.push('mirror did not follow the emptied key');
+      if (!m.tracks.cpp || m.tracks.cpp.done.length !== s.cpp.length) out.push('stale v4.3.0 writer: mirror lost the qid');
       return out;
     }, seeded));
-    report('v4.3.1 E1-9 (a): a v4.2-shaped state written over a v4.3.1 one is restored on reload; a present key is authoritative', fails);
+    // The same save, but the ledger is of another lineage (n below the
+    // mirror's ln, though its items are intact): no proof, the key stands.
+    await p8.evaluate(() => {
+      const led = JSON.parse(localStorage.getItem('ghost.learn.v1')); led.n = 0;
+      localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
+    });
+    await v430Write(p8, { cpp: { [sorted[0]]: true, [sorted[1]]: true }, cuda: { [seeded.cuda]: true }, sql: { sql_intro_01: true } });
+    await reload8();
+    fails.push(...await p8.evaluate((s) => {
+      const t = window.__t, out = [];
+      const want = s.cpp.slice().sort().slice(0, 2).join();
+      if (t.ids('cpp') !== want) out.push('ledger of another lineage: cpp ' + t.ids('cpp') + ' (want ' + want + ')');
+      if (t.ids('cuda') !== s.cuda) out.push('ledger of another lineage: cuda lost: ' + t.ids('cuda'));
+      const m = window.__ghost.ProgressMirror.read();
+      if (!m.tracks.cpp || m.tracks.cpp.done.join() !== want) out.push('ledger of another lineage: mirror did not follow the key: ' + JSON.stringify(m.tracks.cpp && m.tracks.cpp.done));
+      return out;
+    }, seeded));
+    report('v4.3.1 E1-9 (a): a v4.2-shaped state and a stale v4.3.0-shaped state (ledger proves the work) are restored on reload; without ledger proof a present key stands', fails);
   }
 
   {
@@ -4077,6 +4170,76 @@ if (!process.env.SKIP_PYTHON) {
     report('v4.3.1 E1-9 (c): after an import without cpp progress (GT1, JSON) cpp does not come back; a legacy code keeps it and drops the ledger', fails);
   }
 
+  {
+    // (d) A v4.3.0-shaped reset (state first, then LearnLog.clear(), then the
+    // reset activity) and a v4.3.0-shaped import (the imported state, then
+    // LearnLog.clear()), mirror untouched. Then that tab goes on and its new
+    // ledger's n grows past the mirror's ln; there the learner has opened
+    // and missed a removed cpp qid again (an item without c:1, which proves
+    // nothing). Nothing comes back: no completion, no old ledger item (also
+    // not on a second reload, and not after a stale v4.2 write).
+    const fails = [];
+    for (const kind of ['reset', 'import']) {
+      const s = await p8.evaluate(async () => { const t = window.__t; await t.fresh(); return t.seedNewTracks(); });
+      const ln = await p8.evaluate(() => window.__ghost.ProgressMirror.read().ln);
+      if (!ln) fails.push(kind + ': setup: mirror ln is 0');
+      const keep = s.cpp.slice().sort()[0], again = s.cpp.slice().sort()[1];
+      await v430Write(p8, kind === 'reset' ? { ledger: 'clear', reset: true }
+                                           : { cpp: { [keep]: true }, sql: { sql_intro_03: true }, ledger: 'clear', detail: 'imported' });
+      await p8.evaluate(({ ln, again }) => localStorage.setItem('ghost.learn.v1', JSON.stringify({ v: 1, n: ln + 4,
+        items: { sql_intro_01: { a: 1, w: 0, s: Date.now(), h: 0, rv: 0, ra: 0, rw: 0, f: 1, c: 1 },
+                 [again]: { a: 1, w: 1, s: Date.now(), h: 0, rv: 0, ra: 0, rw: 0, f: 0 } } })), { ln, again });
+      const want = kind === 'reset' ? { cpp: '', sql: '' } : { cpp: keep, sql: 'sql_intro_03' };
+      const check = (label) => p8.evaluate(({ kind, want, label, again }) => {
+        const t = window.__t, g = window.__ghost, out = [];
+        if (t.ids('cpp') !== want.cpp || t.ids('cuda')) out.push(kind + ' ' + label + ': cpp ' + t.ids('cpp') + ' cuda ' + t.ids('cuda'));
+        if (t.ids('sql') !== want.sql) out.push(kind + ' ' + label + ': sql ' + t.ids('sql'));
+        const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+        if (Object.keys(saved.completed.cpp || {}).sort().join() !== want.cpp) out.push(kind + ' ' + label + ': saved cpp ' + Object.keys(saved.completed.cpp || {}).join());
+        const led = g.LearnLog.read();
+        const back = Object.keys(led.items).filter((q) => /^(cpp|cuda)_/.test(q) && q !== again);
+        if (back.length) out.push(kind + ' ' + label + ': old ledger items came back: ' + back.join());
+        if (led.items[again] && led.items[again].c === 1) out.push(kind + ' ' + label + ': the old c:1 came back on ' + again);
+        const m = g.ProgressMirror.read();
+        if ((m.tracks.cpp ? m.tracks.cpp.done.join() : '') !== want.cpp) out.push(kind + ' ' + label + ': mirror cpp ' + JSON.stringify(m.tracks.cpp));
+        const ml = Object.keys(m.tracks).filter((k) => g.MIRROR_TRACKS.includes(k)).flatMap((k) => Object.keys(m.tracks[k].learn)).filter((q) => q !== again);
+        if (ml.length) out.push(kind + ' ' + label + ': mirror kept old ledger items: ' + ml.join());
+        return out;
+      }, { kind, want, label, again });
+      await reload8();
+      fails.push(...await check('reload'));
+      await reload8();
+      fails.push(...await check('second reload'));
+      await staleWrite(p8, 'after v4.3.0 ' + kind);
+      await reload8();
+      fails.push(...(await check('stale v4.2 write')).filter((f) => !/: sql /.test(f)));
+    }
+    report('v4.3.1 E1-9 (d): a v4.3.0-shaped reset or import (ledger cleared) is never undone, and no old ledger item returns once a new ledger passes ln', fails);
+  }
+
+  {
+    // (e) A corrupt state at boot (rejected shape, unparseable, a null track
+    // value) is replaced by defaults; the mirror puts C++ / CUDA back and the
+    // result is saved.
+    const fails = [];
+    for (const bad of ['{"version":4,"completed":{"cpp":{},"cuda":{}}}', 'nope{',
+                       '{"version":4,"completed":{"cpp":null,"cuda":null},"activity":[]}']) {
+      const s = await p8.evaluate(async () => { const t = window.__t; await t.fresh(); return t.seedNewTracks(); });
+      await p8.evaluate((bad) => localStorage.setItem('ghostTerminal.state', bad), bad);
+      await reload8();
+      fails.push(...await p8.evaluate(({ s, bad }) => {
+        const t = window.__t, out = [];
+        if (t.ids('cpp') !== s.cpp.slice().sort().join() || t.ids('cuda') !== s.cuda) out.push(bad + ': not restored: ' + t.ids('cpp') + ' | ' + t.ids('cuda'));
+        let saved = null; try { saved = JSON.parse(localStorage.getItem('ghostTerminal.state')); } catch (_) {}
+        if (!saved || Object.keys((saved.completed || {}).cpp || {}).length !== s.cpp.length) out.push(bad + ': restored progress not saved');
+        const m = window.__ghost.ProgressMirror.read();
+        if (!m.tracks.cpp || m.tracks.cpp.done.length !== s.cpp.length) out.push(bad + ': mirror wiped');
+        return out;
+      }, { s, bad }));
+    }
+    report('v4.3.1 E1-9 (e): a corrupt state at boot does not wipe the mirror; C++ / CUDA progress is restored', fails);
+  }
+
   // ---- E1-5 storage event
   {
     const fails = [];
@@ -4097,6 +4260,9 @@ if (!process.env.SKIP_PYTHON) {
     try {
       await p8.waitForFunction(() => window.__ghost.app.state.isComplete('sql', 'sql_intro_01'), { timeout: 5000 });
     } catch (_) { fails.push('storage event: state not reloaded'); }
+    // The state is adopted at once; the mirror merge runs once the writes
+    // settle (STORAGE_SETTLE_MS).
+    await p8.waitForTimeout(500);
     fails.push(...await p8.evaluate((b) => {
       const g = window.__ghost, { app, LearnLog } = g, t = window.__t, out = [];
       if (t.ids('cpp') !== b.s.cpp.slice().sort().join()) out.push('cpp not merged back: ' + t.ids('cpp'));
@@ -4126,10 +4292,59 @@ if (!process.env.SKIP_PYTHON) {
       Object.keys(led.items).forEach((q) => { if (/^(cpp|cuda)_/.test(q)) delete led.items[q]; });
       localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
     });
+    // Let the write reach this page and settle, then check the fill-back
+    // (c / f kept), so the check cannot pass on the value from before it.
+    await p8.waitForTimeout(500);
     try {
-      await p8.waitForFunction((q) => { const l = localStorage.getItem('ghost.learn.v1'); return !!(l && JSON.parse(l).items[q]); }, before.s.cpp[0], { timeout: 5000 });
+      await p8.waitForFunction((q) => { const l = localStorage.getItem('ghost.learn.v1'); const it = l && JSON.parse(l).items[q]; return !!(it && it.c === 1); }, before.s.cpp[0], { timeout: 5000 });
     } catch (_) { fails.push('ledger-only stale write not filled back'); }
-    // A v4.3.1 tab's reset (every key present, mirror cleared first) is adopted, not undone.
+    // A stale v4.3.0 tab (opened before this tab's cpp work) saves: cpp key
+    // present but without this tab's newest clears, ledger kept. Merged back
+    // once the writes settle, and saved.
+    {
+      const mine = await p8.evaluate(() => window.__t.ids('cpp'));
+      const older = mine.split(',').slice(0, 1);
+      await v430Write(p8b, { cpp: Object.fromEntries(older.map((q) => [q, true])), cuda: { [before.s.cuda]: true },
+                             sql: { sql_intro_01: true, sql_intro_04: true }, ledger: 'keep', detail: 'v4.3.0 stale tab' });
+      try {
+        await p8.waitForFunction(() => window.__ghost.app.state.isComplete('sql', 'sql_intro_04'), { timeout: 5000 });
+      } catch (_) { fails.push('stale v4.3.0 write: state not reloaded'); }
+      await p8.waitForTimeout(500);
+      fails.push(...await p8.evaluate((mine) => {
+        const t = window.__t, { app } = window.__ghost, out = [];
+        if (t.ids('cpp') !== mine) {
+          const g = window.__ghost, m = g.ProgressMirror.read(), led = JSON.parse(localStorage.getItem('ghost.learn.v1') || 'null');
+          out.push('stale v4.3.0 write: cpp not merged back: ' + t.ids('cpp') + ' (want ' + mine + '); mirror ln ' + m.ln + ' done ' + (m.tracks.cpp ? m.tracks.cpp.done.join() : '-')
+                   + '; ledger n ' + (led && led.n) + ' c ' + (led ? Object.keys(led.items).filter((q) => led.items[q].c === 1).join() : '-'));
+        }
+        const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+        if (Object.keys(saved.completed.cpp || {}).sort().join() !== mine) out.push('stale v4.3.0 write: merged cpp not saved: ' + Object.keys(saved.completed.cpp || {}).join());
+        if (app.state.getActiveTrack() !== 'cpp' || app.mode !== 'TRACK') out.push('stale v4.3.0 write: this tab left its track');
+        return out;
+      }, mine));
+    }
+    // A v4.3.0 tab's reset: state first, then LearnLog.clear(), then the
+    // reset activity; the mirror is left as it is. Adopted, not undone, in
+    // memory and in storage.
+    await v430Write(p8b, { ledger: 'clear', reset: true });
+    try {
+      await p8.waitForFunction(() => !window.__ghost.app.state.isComplete('sql', 'sql_intro_01'), { timeout: 5000 });
+    } catch (_) { fails.push('v4.3.0 reset in another tab not adopted'); }
+    await p8.waitForTimeout(500);
+    fails.push(...await p8.evaluate(() => {
+      const t = window.__t, g = window.__ghost, { app } = g, out = [];
+      if (t.ids('cpp') || t.ids('cuda')) out.push('a v4.3.0 tab’s reset was undone: ' + t.ids('cpp') + ' | ' + t.ids('cuda'));
+      const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+      if (Object.keys(saved.completed.cpp || {}).length || Object.keys(saved.completed.cuda || {}).length) out.push('a v4.3.0 tab’s reset was undone in storage');
+      if (localStorage.getItem('ghost.learn.v1') !== null) out.push('ledger written back after a v4.3.0 reset');
+      const m = g.ProgressMirror.read();
+      if (Object.keys(m.tracks).some((k) => g.MIRROR_TRACKS.includes(k))) out.push('mirror kept progress after a v4.3.0 reset: ' + JSON.stringify(m.tracks));
+      if (app.state.getActiveTrack() !== 'cpp' || app.mode !== 'TRACK') out.push('this tab left its track');
+      return out;
+    }));
+    // Progress again in this tab, then a v4.3.1 tab's reset (every key
+    // present, mirror cleared first): adopted, not undone.
+    await p8.evaluate(() => { window.__t.seedNewTracks(); window.__ghost.app.state.markComplete('sql', 'sql_intro_01'); });
     await p8b.evaluate(() => {
       localStorage.removeItem('ghost.progress.mirror.v1');
       localStorage.setItem('ghostTerminal.state', JSON.stringify({ version: 4, activeTrack: null,
@@ -4251,6 +4466,48 @@ if (!process.env.SKIP_PYTHON) {
       if (await p8.evaluate(() => window.__noReload === 1)) fails.push('Reload button did not reload');
     } else fails.push('Reload not checked: the banner is not up');
     report('v4.3.1 E1-5: reload banner only when a prior controller is replaced by another build (not first install, not a page already current); announced once, keyboard reachable, Reload / Dismiss / Esc, no auto-reload', fails);
+  }
+
+  // ---- E1-5 banner after a hard reload: the page is not controlled (the
+  // reload bypassed the worker) but the registration has an active worker.
+  // Another build's worker taking over still shows the banner. Own context,
+  // so the probe worker does not leak into later checks.
+  {
+    const fails = [];
+    const ctx9 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await ctx9.addInitScript(() => { try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {} });
+    const p9 = await ctx9.newPage();
+    const p9Errors = [];
+    p9.on('pageerror', (e) => p9Errors.push(e.message));
+    const ready9 = () => p9.waitForFunction(() => window.__ghost && window.__ghost.app, { timeout: 30000 });
+    try {
+      await p9.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await ready9();
+      await p9.waitForFunction(() => !!navigator.serviceWorker.controller, { timeout: 15000 });
+      const cdp = await ctx9.newCDPSession(p9);
+      await Promise.all([p9.waitForEvent('load', { timeout: 30000 }), cdp.send('Page.reload', { ignoreCache: true })]);
+      await ready9();
+      fails.push(...await p9.evaluate(async () => {
+        const out = [];
+        const ban = document.getElementById('update-banner');
+        if (navigator.serviceWorker.controller) out.push('setup: hard-reloaded page is controlled');
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg || !reg.active) { out.push('setup: no active registration'); return out; }
+        await new Promise((r) => setTimeout(r, 300));
+        if (!ban.hidden) out.push('banner shown on a hard reload');
+        await navigator.serviceWorker.register(reg.active.scriptURL + '&probe=1');
+        const t0 = performance.now();
+        while (!/probe=1/.test((navigator.serviceWorker.controller || {}).scriptURL || '') && performance.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
+        if (!/probe=1/.test((navigator.serviceWorker.controller || {}).scriptURL || '')) { out.push('setup: probe worker never took over'); return out; }
+        const t1 = performance.now();
+        while (ban.hidden && performance.now() - t1 < 3000) await new Promise((r) => setTimeout(r, 30));
+        if (ban.hidden) out.push('banner not shown after a hard reload when another build took over');
+        return out;
+      }));
+    } catch (e) { fails.push('hard reload case: ' + e.message); }
+    p9Errors.forEach((e) => fails.push('pageerror: ' + e));
+    await ctx9.close();
+    report('v4.3.1 E1-5: after a hard reload (uncontrolled page, active registration) another build taking over still shows the banner', fails);
   }
 
   report('v4.3.1 page: no CSP violations, no page errors', await p8.evaluate(() => window.__cspViolations.slice()).then((v) => {
