@@ -22,18 +22,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 python3 build.py                # build: writes index.html, prints md5 + size + per-track word counts
 python3 build.py --check        # lint only; no write. Exit 1 on warnings.
 python3 build.py --migrate-tags # one-shot legacy [tag] → <<tag>> rewrite over src/content/. Idempotent.
+python3 build.py --selftest-tags # tag-parser probes (C++ `<<` / CUDA `<<<…>>>` vs color tags)
 python3 -m http.server          # serve the built site locally; no bundler / node_modules
 python3 tests/qa_harness.py         # Rust grader accept/reject cases (239/162)
 python3 tests/rust_variants.py
 python3 tests/rust_compile_gate.py   # compiles every Rust key + accepted variant (rustc, or --playground)
 python3 tests/rust_engine_parity.py  # JS RustEngine vs its Python port
 python3 tests/secret_scan.py
-node tests/answer_leak.mjs           # fails if any lesson code block passes a graded question
+node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, data lint, corpus (tests/cpp_variants.mjs), fuzz, feedback leak, reveal
+python3 tests/cpp_compile_gate.py --track cpp  [--godbolt --cache DIR] [--jobs N] [-v]   # g++ (CI) / godbolt g133 (local)
+python3 tests/cpp_compile_gate.py --track cuda [--godbolt --cache DIR] [--jobs N] [-v]   # nvcc 12.9 (CI) / godbolt nvcc129u1 (local)
+node tests/answer_leak.mjs           # fails if any lesson code block (or hint, reveal_why, reveal key) passes a graded question; CUDA blocks also vs C++
 PLAYWRIGHT_MODULE=… node tests/answer_keys.mjs http://127.0.0.1:8765/     # browser: all answer keys
 PLAYWRIGHT_MODULE=… node tests/engine_regress.mjs http://127.0.0.1:8765/  # browser: terminal, sandbox, workers, learning, practice, share, first frame, CSP, SW
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-bundle.js` and diffs them, runs the Rust harness, the answer keys and engine regression checks in headless Chrome, and the answer-leak check. A separate `rust` job runs the compile gate with a real `rustc`. The built `index.html` and `content-bundle.js` are committed and are what ships. `.gitattributes` keeps text files LF: the CSP pins the inline script's sha256, so a CRLF checkout would break the page.
+GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-bundle.js` and diffs them, runs the Rust harness, the C++/CUDA `pattern_qa`, the answer keys and engine regression checks in headless Chrome, and the answer-leak check. A separate `rust` job runs the compile gate with a real `rustc`; `cpp` (g++) and `cuda` (nvcc 12.9 from NVIDIA's apt repo) run `cpp_compile_gate.py` on one worker per CPU. The built `index.html` and `content-bundle.js` are committed and are what ships. `.gitattributes` keeps text files LF: the CSP pins the inline script's sha256, so a CRLF checkout would break the page.
 
 ## Architecture
 
