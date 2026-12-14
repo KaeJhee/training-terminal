@@ -148,38 +148,42 @@ const rustFails = await page.evaluate(async () => {
 });
 failed += report('Rust grader (qa cases + variants)', rustFails);
 
-// v4.3: the page's C++ grader on every cpp qa case (tests/pattern_qa.mjs owns
-// the full checks; this proves the built page wires the same engine).
+// v4.3: the page's C++ and CUDA graders on every cpp / cuda qa case
+// (tests/pattern_qa.mjs owns the full checks; this proves the built page
+// wires the same engines).
 const cppFails = await page.evaluate(async () => {
   const { QUESTIONS, CppEngine, CudaEngine, app } = window.__ghost;
   const fails = [];
   if (!CppEngine || !CudaEngine) return ['CppEngine / CudaEngine not exported on window.__ghost'];
   if (app._engineFor('cpp') !== app.engines.cpp || !(app.engines.cpp instanceof CppEngine)) fails.push('cpp does not route to CppEngine');
-  if (!(app.engines.cuda instanceof CudaEngine)) fails.push('cuda does not route to CudaEngine');
-  let accept = 0;
-  let reject = 0;
-  for (const tier of Object.keys(QUESTIONS.cpp || {})) {
-    for (const q of QUESTIONS.cpp[tier]) {
-      const qa = q.qa || { accept: [], reject: [] };
-      for (const src of qa.accept || []) {
-        accept++;
-        const r = await app.engines.cpp.evaluate(src, q);
-        if (!r.ok) fails.push(q.id + ' accept ' + JSON.stringify(src) + ' -> ' + (r.detail || ''));
-      }
-      for (const item of qa.reject || []) {
-        reject++;
-        const r = await app.engines.cpp.evaluate(item.input, q);
-        if (r.ok) fails.push(q.id + ' reject was accepted: ' + JSON.stringify(item.input));
-        else if (String(r.detail || '').indexOf(item.expect_msg || '') === -1) {
-          fails.push(q.id + ' reject msg ' + JSON.stringify(r.detail) + ' missing ' + item.expect_msg);
+  if (app._engineFor('cuda') !== app.engines.cuda || !(app.engines.cuda instanceof CudaEngine)) fails.push('cuda does not route to CudaEngine');
+  for (const track of ['cpp', 'cuda']) {
+    const engine = app.engines[track];
+    let accept = 0;
+    let reject = 0;
+    for (const tier of Object.keys(QUESTIONS[track] || {})) {
+      for (const q of QUESTIONS[track][tier]) {
+        const qa = q.qa || { accept: [], reject: [] };
+        for (const src of qa.accept || []) {
+          accept++;
+          const r = await engine.evaluate(src, q);
+          if (!r.ok) fails.push(q.id + ' accept ' + JSON.stringify(src) + ' -> ' + (r.detail || ''));
+        }
+        for (const item of qa.reject || []) {
+          reject++;
+          const r = await engine.evaluate(item.input, q);
+          if (r.ok) fails.push(q.id + ' reject was accepted: ' + JSON.stringify(item.input));
+          else if (String(r.detail || '').indexOf(item.expect_msg || '') === -1) {
+            fails.push(q.id + ' reject msg ' + JSON.stringify(r.detail) + ' missing ' + item.expect_msg);
+          }
         }
       }
     }
+    if (!accept || !reject) fails.push('no ' + track + ' qa cases found: accept ' + accept + ' reject ' + reject);
   }
-  if (!accept || !reject) fails.push('no cpp qa cases found: accept ' + accept + ' reject ' + reject);
   return fails;
 });
-failed += report('C++ grader (qa cases)', cppFails);
+failed += report('C++ and CUDA graders (qa cases)', cppFails);
 
 const stateFails = await page.evaluate(() => {
   const { GameState } = window.__ghost;
