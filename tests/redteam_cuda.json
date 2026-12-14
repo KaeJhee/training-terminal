@@ -1,0 +1,3775 @@
+[
+ {
+  "id": "cuda_intro_01.a1",
+  "input": "__global__ void fill(float* const out, int n) {}",
+  "expect": "accept",
+  "reason": "top-level const on a by-value param is not part of the signature; never written (P9)"
+ },
+ {
+  "id": "cuda_intro_01.a2",
+  "input": "__global__ void fill(float* out, const int n) {}",
+  "expect": "accept",
+  "reason": "top-level const on by-value int param, never written (P9)"
+ },
+ {
+  "id": "cuda_intro_01.a3",
+  "input": "__global__ void fill(float out[], int n) {}",
+  "expect": "accept",
+  "reason": "array parameter adjusts to float*; identical signature"
+ },
+ {
+  "id": "cuda_intro_01.a4",
+  "input": "__global__ void fill(float* out, int n) { /* nothing yet */ }",
+  "expect": "accept",
+  "reason": "comment in empty body"
+ },
+ {
+  "id": "cuda_intro_01.r1",
+  "input": "__global__ void fill(double* out, int n) {}",
+  "expect": "reject",
+  "reason": "wrong element type"
+ },
+ {
+  "id": "cuda_intro_01.r2",
+  "input": "__global__ void fill(int n, float* out) {}",
+  "expect": "reject",
+  "reason": "parameter order swapped"
+ },
+ {
+  "id": "cuda_intro_01.r3",
+  "input": "__global__ void fill(float* out, unsigned n) {}",
+  "expect": "reject",
+  "reason": "n must be int"
+ },
+ {
+  "id": "cuda_intro_01.r4",
+  "input": "__global__ void fill(const float* out, int n) {}",
+  "expect": "reject",
+  "reason": "pointer-to-const: kernel cannot write out"
+ },
+ {
+  "id": "cuda_intro_01.r5",
+  "input": "__global__ void fill(float* out, int n);",
+  "expect": "reject",
+  "reason": "declaration only, prompt asks for an empty body"
+ },
+ {
+  "id": "cuda_intro_01.r6",
+  "input": "__global__ void fill(float* out, int n) {",
+  "expect": "reject",
+  "reason": "unbalanced brace (does not compile)"
+ },
+ {
+  "id": "cuda_intro_01.r7",
+  "input": "__global__ void Fill(float* out, int n) {}",
+  "expect": "reject",
+  "reason": "wrong name (case)"
+ },
+ {
+  "id": "cuda_intro_01.r8",
+  "input": "__global__ void fill(float& out, int n) {}",
+  "expect": "reject",
+  "reason": "reference, not pointer"
+ },
+ {
+  "id": "cuda_intro_02.a1",
+  "input": "int i = threadIdx.x + blockDim.x * blockIdx.x;",
+  "expect": "accept",
+  "reason": "commuted operands"
+ },
+ {
+  "id": "cuda_intro_02.a2",
+  "input": "int i(blockIdx.x * blockDim.x + threadIdx.x);",
+  "expect": "accept",
+  "reason": "direct init (P11)"
+ },
+ {
+  "id": "cuda_intro_02.a3",
+  "input": "int const i = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "accept",
+  "reason": "east const, never written"
+ },
+ {
+  "id": "cuda_intro_02.a4",
+  "input": "int i = blockIdx.x*blockDim.x+threadIdx.x; // global index",
+  "expect": "accept",
+  "reason": "no spaces + trailing comment"
+ },
+ {
+  "id": "cuda_intro_02.a5",
+  "input": "int i = static_cast<int>(blockIdx.x * blockDim.x + threadIdx.x);",
+  "expect": "accept",
+  "reason": "explicit conversion to int; same value as implicit conversion"
+ },
+ {
+  "id": "cuda_intro_02.r1",
+  "input": "int i{blockIdx.x * blockDim.x + threadIdx.x};",
+  "expect": "reject",
+  "reason": "narrowing unsigned->int in braces: ill-formed per ISO; nvcc129u1 only warns (#2361-D)",
+  "compile_decides": true
+ },
+ {
+  "id": "cuda_intro_02.r2",
+  "input": "int i = blockIdx.x * (blockDim.x + threadIdx.x);",
+  "expect": "reject",
+  "reason": "wrong grouping"
+ },
+ {
+  "id": "cuda_intro_02.r3",
+  "input": "int i = blockIdx.x * blockDim.y + threadIdx.x;",
+  "expect": "reject",
+  "reason": "uses y block size"
+ },
+ {
+  "id": "cuda_intro_02.r4",
+  "input": "int i = blockIdx.x * blockDim.x + threadIdx.y;",
+  "expect": "reject",
+  "reason": "uses threadIdx.y"
+ },
+ {
+  "id": "cuda_intro_02.r5",
+  "input": "unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "reject",
+  "reason": "prompt says int i"
+ },
+ {
+  "id": "cuda_intro_02.r6",
+  "input": "int i = blockIdx.x * blockDim.x + threadIdx.x",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_intro_02.r7",
+  "input": "auto i = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "reject",
+  "reason": "auto deduces unsigned int, not int"
+ },
+ {
+  "id": "cuda_intro_02.r8",
+  "input": "int i = (blockIdx.x + threadIdx.x) * blockDim.x;",
+  "expect": "reject",
+  "reason": "wrong grouping"
+ },
+ {
+  "id": "cuda_intro_03.a1",
+  "input": "fill<<<blocks, threads, 0>>>(out, n);",
+  "expect": "accept",
+  "reason": "explicit default shared mem (C2)"
+ },
+ {
+  "id": "cuda_intro_03.a2",
+  "input": "fill<<<blocks, threads, 0, 0>>>(out, n);",
+  "expect": "accept",
+  "reason": "explicit default shared mem + default stream (C2)"
+ },
+ {
+  "id": "cuda_intro_03.a3",
+  "input": "fill<<<dim3(blocks, 1, 1), dim3(threads, 1)>>>(out, n);",
+  "expect": "accept",
+  "reason": "dim3 with trailing 1s in launch config (C2)"
+ },
+ {
+  "id": "cuda_intro_03.a4",
+  "input": "fill<<<(blocks), (threads)>>>(out, n);",
+  "expect": "accept",
+  "reason": "redundant parentheses"
+ },
+ {
+  "id": "cuda_intro_03.r1",
+  "input": "fill<<<blocks * threads, threads>>>(out, n);",
+  "expect": "reject",
+  "reason": "grid is total threads, not blocks"
+ },
+ {
+  "id": "cuda_intro_03.r2",
+  "input": "fill<<<blocks>>>(out, n);",
+  "expect": "reject",
+  "reason": "one-argument config compiles on nvcc 12.9.1 but launches 1-thread blocks"
+ },
+ {
+  "id": "cuda_intro_03.r3",
+  "input": "fill<<<blocks, threads>>>(n, out);",
+  "expect": "reject",
+  "reason": "argument order (does not compile)"
+ },
+ {
+  "id": "cuda_intro_03.r4",
+  "input": "fill<<<blocks, threads, threads>>>(out, n);",
+  "expect": "reject",
+  "reason": "adds dynamic shared memory"
+ },
+ {
+  "id": "cuda_intro_03.r5",
+  "input": "fill<<<blocks, threads>>>(out, n)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_intro_03.r6",
+  "input": "fill<<<blocks, dim3(threads, 2)>>>(out, n);",
+  "expect": "reject",
+  "reason": "2-D block doubles the threads"
+ },
+ {
+  "id": "cuda_intro_04.a1",
+  "input": "__device__ float square(float x) { return (x * x); }",
+  "expect": "accept",
+  "reason": "return with parens (rule 7)"
+ },
+ {
+  "id": "cuda_intro_04.a2",
+  "input": "float __device__ square(float x) { return x*x; }",
+  "expect": "accept",
+  "reason": "qualifier order (C1)"
+ },
+ {
+  "id": "cuda_intro_04.a3",
+  "input": "__device__ float square(const float x) { return x * x; }",
+  "expect": "accept",
+  "reason": "learner-added const on by-value param (P9)"
+ },
+ {
+  "id": "cuda_intro_04.a4",
+  "input": "__device__ auto square(float x) -> float { return x * x; }",
+  "expect": "accept",
+  "reason": "trailing return type (P7)"
+ },
+ {
+  "id": "cuda_intro_04.a5",
+  "input": "__device__ float square(float x)\n{\n    return x * x;  // x squared\n}",
+  "expect": "accept",
+  "reason": "Allman + comment"
+ },
+ {
+  "id": "cuda_intro_04.r1",
+  "input": "__device__ double square(double x) { return x * x; }",
+  "expect": "reject",
+  "reason": "wrong type"
+ },
+ {
+  "id": "cuda_intro_04.r2",
+  "input": "__device__ float square(float x) { return x * 2; }",
+  "expect": "reject",
+  "reason": "doubles instead of squares"
+ },
+ {
+  "id": "cuda_intro_04.r3",
+  "input": "__device__ float square(float x) { x * x; }",
+  "expect": "reject",
+  "reason": "missing return"
+ },
+ {
+  "id": "cuda_intro_04.r4",
+  "input": "__device__ int square(float x) { return x * x; }",
+  "expect": "reject",
+  "reason": "wrong return type (truncates)"
+ },
+ {
+  "id": "cuda_intro_04.r5",
+  "input": "__device__ float square(float x) { return x * x }",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_intro_04.r6",
+  "input": "__device__ float square(float& x) { return x * x; }",
+  "expect": "reject",
+  "reason": "reference param, not float"
+ },
+ {
+  "id": "cuda_intro_04.r7",
+  "input": "__device__ float square(float x) { return x + x; }",
+  "expect": "reject",
+  "reason": "adds instead of multiplies"
+ },
+ {
+  "id": "cuda_intro_05.a1",
+  "input": "int blocks = (threads + n - 1) / threads;",
+  "expect": "accept",
+  "reason": "commuted sum (rule 1)"
+ },
+ {
+  "id": "cuda_intro_05.a2",
+  "input": "int blocks = (n + (threads - 1)) / threads;",
+  "expect": "accept",
+  "reason": "regrouped integer sum (rule 1)"
+ },
+ {
+  "id": "cuda_intro_05.a3",
+  "input": "int blocks((n + threads - 1) / threads);",
+  "expect": "accept",
+  "reason": "direct init"
+ },
+ {
+  "id": "cuda_intro_05.a4",
+  "input": "int const blocks = (n+threads-1)/threads;",
+  "expect": "accept",
+  "reason": "east const, no spaces"
+ },
+ {
+  "id": "cuda_intro_05.a5",
+  "input": "int blocks = (-1 + n + threads) / threads;",
+  "expect": "accept",
+  "reason": "leading -1 (rule 1)"
+ },
+ {
+  "id": "cuda_intro_05.r1",
+  "input": "int blocks = (n + threads) / threads;",
+  "expect": "reject",
+  "reason": "one block too many when divisible"
+ },
+ {
+  "id": "cuda_intro_05.r2",
+  "input": "int blocks = (n - 1) / threads + 1;",
+  "expect": "reject",
+  "reason": "differs at n = 0 (spec-documented)"
+ },
+ {
+  "id": "cuda_intro_05.r3",
+  "input": "int blocks = (n + threads + 1) / threads;",
+  "expect": "reject",
+  "reason": "wrong constant"
+ },
+ {
+  "id": "cuda_intro_05.r4",
+  "input": "int blocks = (n + threads - 1) % threads;",
+  "expect": "reject",
+  "reason": "modulo instead of division"
+ },
+ {
+  "id": "cuda_intro_05.r5",
+  "input": "float blocks = (n + threads - 1) / threads;",
+  "expect": "reject",
+  "reason": "wrong type"
+ },
+ {
+  "id": "cuda_intro_05.r6",
+  "input": "int blocks = n + (threads - 1) / threads;",
+  "expect": "reject",
+  "reason": "wrong grouping"
+ },
+ {
+  "id": "cuda_intro_05.r7",
+  "input": "int blocks = (n + threads - 1) / threads",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_intro_05.r8",
+  "input": "int blocks = (n * threads - 1) / threads;",
+  "expect": "reject",
+  "reason": "* instead of +"
+ },
+ {
+  "id": "cuda_intro_06.a1",
+  "input": "fill<<<blocks, threads>>>(out, n);\ncudaError_t err(cudaDeviceSynchronize());",
+  "expect": "accept",
+  "reason": "direct init (P11 on enum)"
+ },
+ {
+  "id": "cuda_intro_06.a2",
+  "input": "fill<<<blocks, threads, 0>>>(out, n);\ncudaError_t err = cudaDeviceSynchronize();",
+  "expect": "accept",
+  "reason": "explicit default shared mem (C2)"
+ },
+ {
+  "id": "cuda_intro_06.a3",
+  "input": "fill<<<blocks, threads>>>(out, n);\ncudaError_t const err = cudaDeviceSynchronize();  // wait",
+  "expect": "accept",
+  "reason": "east const + comment"
+ },
+ {
+  "id": "cuda_intro_06.a4",
+  "input": "fill<<<blocks, threads>>>(out, n);\ncudaError_t err = {cudaDeviceSynchronize()};",
+  "expect": "accept",
+  "reason": "= {e} init (P11)"
+ },
+ {
+  "id": "cuda_intro_06.r1",
+  "input": "fill<<<blocks, threads>>>(out, n);\ncudaDeviceSynchronize();",
+  "expect": "reject",
+  "reason": "status not kept in err"
+ },
+ {
+  "id": "cuda_intro_06.r2",
+  "input": "fill<<<blocks, threads>>>(out, n);\nint err = cudaDeviceSynchronize();",
+  "expect": "reject",
+  "reason": "wrong type for err"
+ },
+ {
+  "id": "cuda_intro_06.r3",
+  "input": "fill<<<blocks, threads>>>(out, n);\ncudaError_t err = cudaDeviceSynchronize;",
+  "expect": "reject",
+  "reason": "function not called (does not compile)"
+ },
+ {
+  "id": "cuda_intro_06.r4",
+  "input": "fill<<<threads, blocks>>>(out, n);\ncudaError_t err = cudaDeviceSynchronize();",
+  "expect": "reject",
+  "reason": "launch config swapped"
+ },
+ {
+  "id": "cuda_intro_06.r5",
+  "input": "fill<<<blocks, threads>>>(out, n)\ncudaError_t err = cudaDeviceSynchronize();",
+  "expect": "reject",
+  "reason": "missing semicolon after launch"
+ },
+ {
+  "id": "cuda_intro_06.r6",
+  "input": "fill<<<blocks, threads>>>(out, n);\ncudaError_t err = cudaDeviceReset();",
+  "expect": "reject",
+  "reason": "resets the device instead of waiting"
+ },
+ {
+  "id": "cuda_intro_07.a1",
+  "input": "dim3 block = {16, 16};",
+  "expect": "accept",
+  "reason": "copy-list-init (copy class)"
+ },
+ {
+  "id": "cuda_intro_07.a2",
+  "input": "dim3 block{16, 16, 1};",
+  "expect": "accept",
+  "reason": "braces + trailing 1 (C3)"
+ },
+ {
+  "id": "cuda_intro_07.a3",
+  "input": "dim3 block = dim3(16, 16, 1);",
+  "expect": "accept",
+  "reason": "= T(args) + trailing 1"
+ },
+ {
+  "id": "cuda_intro_07.a4",
+  "input": "dim3 block = dim3{16, 16};",
+  "expect": "accept",
+  "reason": "= T{args} (copy class)"
+ },
+ {
+  "id": "cuda_intro_07.a5",
+  "input": "const dim3 block(16, 16);",
+  "expect": "accept",
+  "reason": "learner-added const, never written"
+ },
+ {
+  "id": "cuda_intro_07.a6",
+  "input": "dim3 block(16,16);  // 256 threads",
+  "expect": "accept",
+  "reason": "spacing + comment"
+ },
+ {
+  "id": "cuda_intro_07.r1",
+  "input": "dim3 block(16);",
+  "expect": "reject",
+  "reason": "1-D block of 16"
+ },
+ {
+  "id": "cuda_intro_07.r2",
+  "input": "dim3 block(16, 16, 16);",
+  "expect": "reject",
+  "reason": "3-D 4096 threads"
+ },
+ {
+  "id": "cuda_intro_07.r3",
+  "input": "dim3 block(256, 1);",
+  "expect": "reject",
+  "reason": "1-D 256 threads, not 16 x 16"
+ },
+ {
+  "id": "cuda_intro_07.r4",
+  "input": "dim3 block(32, 32);",
+  "expect": "reject",
+  "reason": "wrong tile size"
+ },
+ {
+  "id": "cuda_intro_07.r5",
+  "input": "dim3 block(16, 1, 16);",
+  "expect": "reject",
+  "reason": "x-z block, not x-y"
+ },
+ {
+  "id": "cuda_intro_07.r6",
+  "input": "dim3 block(16, 16)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_intro_07.r7",
+  "input": "int block(16, 16);",
+  "expect": "reject",
+  "reason": "wrong type (does not compile)"
+ },
+ {
+  "id": "cuda_intro_08.a1",
+  "input": "int row(blockIdx.y * blockDim.y + threadIdx.y);\nint col(blockIdx.x * blockDim.x + threadIdx.x);",
+  "expect": "accept",
+  "reason": "direct init"
+ },
+ {
+  "id": "cuda_intro_08.a2",
+  "input": "int row = threadIdx.y + blockDim.y * blockIdx.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "accept",
+  "reason": "mixed operand orders"
+ },
+ {
+  "id": "cuda_intro_08.a3",
+  "input": "int row = blockIdx.y * blockDim.y + threadIdx.y, col = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "accept",
+  "reason": "multi-declarator (P10)"
+ },
+ {
+  "id": "cuda_intro_08.a4",
+  "input": "int const row = blockIdx.y * blockDim.y + threadIdx.y;\nint const col = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "accept",
+  "reason": "east const"
+ },
+ {
+  "id": "cuda_intro_08.r1",
+  "input": "int row = blockIdx.y * blockDim.y + threadIdx.x;\nint col = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "reject",
+  "reason": "row uses threadIdx.x"
+ },
+ {
+  "id": "cuda_intro_08.r2",
+  "input": "int row = blockIdx.x * blockDim.y + threadIdx.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "reject",
+  "reason": "row uses blockIdx.x"
+ },
+ {
+  "id": "cuda_intro_08.r3",
+  "input": "int row = blockIdx.y * gridDim.y + threadIdx.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "reject",
+  "reason": "gridDim instead of blockDim"
+ },
+ {
+  "id": "cuda_intro_08.r4",
+  "input": "int row = blockIdx.y * blockDim.y + threadIdx.y;",
+  "expect": "reject",
+  "reason": "col missing"
+ },
+ {
+  "id": "cuda_intro_08.r5",
+  "input": "unsigned row = blockIdx.y * blockDim.y + threadIdx.y;\nunsigned col = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "reject",
+  "reason": "wrong type"
+ },
+ {
+  "id": "cuda_intro_08.r6",
+  "input": "int row = (blockIdx.y + threadIdx.y) * blockDim.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "reject",
+  "reason": "wrong grouping"
+ },
+ {
+  "id": "cuda_intro_09.a1",
+  "input": "__host__ __device__ float relu(float x) { return 0.0f < x ? x : 0.0f; }",
+  "expect": "accept",
+  "reason": "flipped comparison (rule 4)"
+ },
+ {
+  "id": "cuda_intro_09.a2",
+  "input": "__device__ __host__ inline float relu(float x) { return x > 0.0f ? x : 0.0f; }",
+  "expect": "accept",
+  "reason": "inline is optional (D12)"
+ },
+ {
+  "id": "cuda_intro_09.a3",
+  "input": "__host__ __device__ float relu(const float x) { return x > 0.0f ? x : 0.0f; }",
+  "expect": "accept",
+  "reason": "learner-added const param"
+ },
+ {
+  "id": "cuda_intro_09.a4",
+  "input": "float __host__ __device__ relu(float x) { return x > 0.0f ? x : 0.0f; }",
+  "expect": "accept",
+  "reason": "qualifier order (C1)"
+ },
+ {
+  "id": "cuda_intro_09.a5",
+  "input": "__host__ __device__ float relu(float x)\n{\n    return (x > 0.0f) ? (x) : (0.0f);\n}",
+  "expect": "accept",
+  "reason": "redundant parens, Allman"
+ },
+ {
+  "id": "cuda_intro_09.a6",
+  "input": "__host__ __device__ float relu(float x) { return x > 0 ? x : 0; }",
+  "expect": "accept",
+  "reason": "int 0 converts to 0.0f in both places: identical values"
+ },
+ {
+  "id": "cuda_intro_09.r1",
+  "input": "__host__ __device__ float relu(float x) { return x >= 0.0f ? x : 0.0f; }",
+  "expect": "reject",
+  "reason": "returns -0.0f for x = -0.0f"
+ },
+ {
+  "id": "cuda_intro_09.r2",
+  "input": "__host__ __device__ float relu(float x) { return x < 0.0f ? 0.0f : x; }",
+  "expect": "reject",
+  "reason": "returns NaN for NaN input, key returns 0"
+ },
+ {
+  "id": "cuda_intro_09.r3",
+  "input": "__host__ __device__ float relu(float x) { return x > 0.0f ? 0.0f : x; }",
+  "expect": "reject",
+  "reason": "branches swapped"
+ },
+ {
+  "id": "cuda_intro_09.r4",
+  "input": "__host__ __device__ double relu(double x) { return x > 0.0 ? x : 0.0; }",
+  "expect": "reject",
+  "reason": "wrong type"
+ },
+ {
+  "id": "cuda_intro_09.r5",
+  "input": "__host__ __device__ float relu(float x) { return x > 0.0f ? x : 0.0f }",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_intro_09.r6",
+  "input": "__host__ __device__ int relu(float x) { return x > 0.0f ? x : 0.0f; }",
+  "expect": "reject",
+  "reason": "returns int (truncates)"
+ },
+ {
+  "id": "cuda_intro_10.a1",
+  "input": "dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y, 1);\nconv2d<<<grid, block>>>(img, w, h);",
+  "expect": "accept",
+  "reason": "trailing 1 (C3)"
+ },
+ {
+  "id": "cuda_intro_10.a2",
+  "input": "dim3 grid = dim3((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<grid, block>>>(img, w, h);",
+  "expect": "accept",
+  "reason": "= T(args) (copy class)"
+ },
+ {
+  "id": "cuda_intro_10.a3",
+  "input": "dim3 grid((block.x + w - 1) / block.x, (block.y + h - 1) / block.y);\nconv2d<<<grid, block>>>(img, w, h);",
+  "expect": "accept",
+  "reason": "commuted sums (rule 1)"
+ },
+ {
+  "id": "cuda_intro_10.a4",
+  "input": "dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<grid, block, 0>>>(img, w, h);",
+  "expect": "accept",
+  "reason": "explicit default shared mem (C2)"
+ },
+ {
+  "id": "cuda_intro_10.r1",
+  "input": "dim3 grid((w + block.x) / block.x, (h + block.y) / block.y);\nconv2d<<<grid, block>>>(img, w, h);",
+  "expect": "reject",
+  "reason": "one extra block when divisible"
+ },
+ {
+  "id": "cuda_intro_10.r2",
+  "input": "dim3 grid((w + block.y - 1) / block.y, (h + block.x - 1) / block.x);\nconv2d<<<grid, block>>>(img, w, h);",
+  "expect": "reject",
+  "reason": "x and y block dims swapped"
+ },
+ {
+  "id": "cuda_intro_10.r3",
+  "input": "dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<grid, block>>>(img, h, w);",
+  "expect": "reject",
+  "reason": "w and h swapped in the call"
+ },
+ {
+  "id": "cuda_intro_10.r4",
+  "input": "dim3 grid(w + block.x - 1 / block.x, h + block.y - 1 / block.y);\nconv2d<<<grid, block>>>(img, w, h);",
+  "expect": "reject",
+  "reason": "missing parentheses"
+ },
+ {
+  "id": "cuda_intro_10.r5",
+  "input": "dim3 grid((w - 1) / block.x + 1, (h - 1) / block.y + 1);\nconv2d<<<grid, block>>>(img, w, h);",
+  "expect": "reject",
+  "reason": "differs at w = 0 (spec-documented)"
+ },
+ {
+  "id": "cuda_intro_10.r6",
+  "input": "dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);",
+  "expect": "reject",
+  "reason": "launch missing"
+ },
+ {
+  "id": "cuda_intro_10.r7",
+  "input": "dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<grid, block>>>(img, w, h)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_ama_01.a1",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (n > i) c[i] = a[i] + b[i];\n}",
+  "expect": "accept",
+  "reason": "flipped comparison (rule 4)"
+ },
+ {
+  "id": "cuda_ama_01.a2",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (n <= i) return;\n    c[i] = a[i] + b[i];\n}",
+  "expect": "accept",
+  "reason": "guard with flipped comparison (P19 + rule 4)"
+ },
+ {
+  "id": "cuda_ama_01.a3",
+  "input": "__global__ void vec_add(float const* a, float const* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i];\n}",
+  "expect": "accept",
+  "reason": "east const (P4)"
+ },
+ {
+  "id": "cuda_ama_01.a4",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n)\n{\n    const int i = blockDim.x * blockIdx.x + threadIdx.x;\n    if (i < n)\n    {\n        c[i] = b[i] + a[i];\n    }\n}",
+  "expect": "accept",
+  "reason": "Allman, const i, commuted"
+ },
+ {
+  "id": "cuda_ama_01.a5",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (!(i < n)) return;\n    c[i] = a[i] + b[i];\n}",
+  "expect": "accept",
+  "reason": "negated guard: same semantics"
+ },
+ {
+  "id": "cuda_ama_01.r1",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n); c[i] = a[i] + b[i];\n}",
+  "expect": "reject",
+  "reason": "stray semicolon: empty if, no bounds check"
+ },
+ {
+  "id": "cuda_ama_01.r2",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i > n) return;\n    c[i] = a[i] + b[i];\n}",
+  "expect": "reject",
+  "reason": "guard off by one (i == n writes out of range)"
+ },
+ {
+  "id": "cuda_ama_01.r3",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = a[i] - b[i];\n}",
+  "expect": "reject",
+  "reason": "subtracts"
+ },
+ {
+  "id": "cuda_ama_01.r4",
+  "input": "__global__ void vec_add(float* a, float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i];\n}",
+  "expect": "reject",
+  "reason": "missing const on inputs required by the signature"
+ },
+ {
+  "id": "cuda_ama_01.r5",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x + blockDim.x * threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i];\n}",
+  "expect": "reject",
+  "reason": "wrong index formula"
+ },
+ {
+  "id": "cuda_ama_01.r6",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i + 1];\n}",
+  "expect": "reject",
+  "reason": "reads b one past"
+ },
+ {
+  "id": "cuda_ama_01.r7",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i]\n}",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_ama_02.a1",
+  "input": "cudaError_t err(cudaMalloc(&d_x, n * sizeof(float)));",
+  "expect": "accept",
+  "reason": "direct init"
+ },
+ {
+  "id": "cuda_ama_02.a2",
+  "input": "cudaError_t const err = cudaMalloc(&d_x, n * sizeof(float));",
+  "expect": "accept",
+  "reason": "east const, never written"
+ },
+ {
+  "id": "cuda_ama_02.a3",
+  "input": "cudaError_t err = cudaMalloc(&d_x, n * sizeof(*d_x));",
+  "expect": "accept",
+  "reason": "sizeof(*p) (C5)"
+ },
+ {
+  "id": "cuda_ama_02.a4",
+  "input": "cudaError_t err = cudaMalloc(&d_x, n * sizeof d_x[0]);",
+  "expect": "accept",
+  "reason": "sizeof element without parens: 4 bytes"
+ },
+ {
+  "id": "cuda_ama_02.a5",
+  "input": "cudaError_t err{cudaMalloc(&d_x, sizeof(float) * n)};",
+  "expect": "accept",
+  "reason": "brace init + commuted size"
+ },
+ {
+  "id": "cuda_ama_02.r1",
+  "input": "cudaMalloc(&d_x, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "status not kept in err"
+ },
+ {
+  "id": "cuda_ama_02.r2",
+  "input": "cudaError_t err = cudaMalloc(&d_x, n * sizeof(d_x));",
+  "expect": "reject",
+  "reason": "sizeof the pointer (8 bytes), not the element"
+ },
+ {
+  "id": "cuda_ama_02.r3",
+  "input": "cudaError_t err = cudaMalloc(static_cast<void**>(&d_x), n * sizeof(float));",
+  "expect": "reject",
+  "reason": "static_cast float** -> void** does not compile"
+ },
+ {
+  "id": "cuda_ama_02.r4",
+  "input": "cudaError_t err = cudaMalloc((void*)&d_x, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "void* does not convert to void** (does not compile)"
+ },
+ {
+  "id": "cuda_ama_02.r5",
+  "input": "cudaError_t err = cudaMalloc((void**)d_x, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "casts the (uninitialised) pointer value, not its address"
+ },
+ {
+  "id": "cuda_ama_02.r6",
+  "input": "cudaError_t err = cudaMalloc(&d_x, n * sizeof(double));",
+  "expect": "reject",
+  "reason": "double the bytes"
+ },
+ {
+  "id": "cuda_ama_02.r7",
+  "input": "int err = cudaMalloc(&d_x, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "err must be cudaError_t"
+ },
+ {
+  "id": "cuda_ama_02.r8",
+  "input": "cudaError_t err = cudaMalloc(&d_x, n * sizeof(float))",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_ama_02.r9",
+  "input": "cudaError_t err = cudaMalloc(&d_x, (n - 1) * sizeof(float));",
+  "expect": "reject",
+  "reason": "one float short"
+ },
+ {
+  "id": "cuda_ama_03.a1",
+  "input": "cudaMemcpy(d_x, h_x, n * sizeof(*h_x), cudaMemcpyHostToDevice);",
+  "expect": "accept",
+  "reason": "sizeof(*h_x) is sizeof(const float) == sizeof(float)"
+ },
+ {
+  "id": "cuda_ama_03.a2",
+  "input": "cudaMemcpy(d_x, h_x, n * sizeof(*d_x), cudaMemcpyHostToDevice);",
+  "expect": "accept",
+  "reason": "sizeof(*d_x) (C5)"
+ },
+ {
+  "id": "cuda_ama_03.a3",
+  "input": "(void)cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);",
+  "expect": "accept",
+  "reason": "(void) discard (C6)"
+ },
+ {
+  "id": "cuda_ama_03.a4",
+  "input": "auto status = cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);",
+  "expect": "accept",
+  "reason": "auto capture, unused (C7)"
+ },
+ {
+  "id": "cuda_ama_03.a5",
+  "input": "CUDA_CHECK(cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice));",
+  "expect": "accept",
+  "reason": "error-check macro (C6)",
+  "compile_prefix": "#define CUDA_CHECK(x) (x)\n#define gpuErrchk(x) (x)\n"
+ },
+ {
+  "id": "cuda_ama_03.r1",
+  "input": "cudaMemcpy(d_x, h_x, sizeof(h_x), cudaMemcpyHostToDevice);",
+  "expect": "reject",
+  "reason": "sizeof the pointer: copies 8 bytes"
+ },
+ {
+  "id": "cuda_ama_03.r2",
+  "input": "cudaMemcpy(&d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);",
+  "expect": "reject",
+  "reason": "copies onto the pointer variable itself"
+ },
+ {
+  "id": "cuda_ama_03.r3",
+  "input": "cudaMemcpy(d_x, &h_x, n * sizeof(float), cudaMemcpyHostToDevice);",
+  "expect": "reject",
+  "reason": "copies from the pointer variable"
+ },
+ {
+  "id": "cuda_ama_03.r4",
+  "input": "cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToHost);",
+  "expect": "reject",
+  "reason": "wrong kind"
+ },
+ {
+  "id": "cuda_ama_03.r5",
+  "input": "cudaMemcpy(d_x, h_x, n * sizeof(float))",
+  "expect": "reject",
+  "reason": "missing kind and semicolon"
+ },
+ {
+  "id": "cuda_ama_03.r6",
+  "input": "cudaMemcpy(d_x, h_x, (n - 1) * sizeof(float), cudaMemcpyHostToDevice);",
+  "expect": "reject",
+  "reason": "one float short"
+ },
+ {
+  "id": "cuda_ama_03.r7",
+  "input": "cudaMemcpy(d_x, h_x, n * sizeof(double), cudaMemcpyHostToDevice);",
+  "expect": "reject",
+  "reason": "double the bytes (overrun)"
+ },
+ {
+  "id": "cuda_ama_04.a1",
+  "input": "cudaMemcpy(h_out, d_out, n * sizeof(*d_out), cudaMemcpyDeviceToHost);",
+  "expect": "accept",
+  "reason": "sizeof(*d_out) == sizeof(float)"
+ },
+ {
+  "id": "cuda_ama_04.a2",
+  "input": "cudaMemcpy(h_out, d_out, n * sizeof h_out[0], cudaMemcpyDeviceToHost);",
+  "expect": "accept",
+  "reason": "sizeof element without parens"
+ },
+ {
+  "id": "cuda_ama_04.a3",
+  "input": "auto e = cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyDeviceToHost);",
+  "expect": "accept",
+  "reason": "auto capture, unused (C7)"
+ },
+ {
+  "id": "cuda_ama_04.a4",
+  "input": "(void)cudaMemcpy(h_out, d_out, sizeof(float) * n, cudaMemcpyDeviceToHost);",
+  "expect": "accept",
+  "reason": "(void) discard"
+ },
+ {
+  "id": "cuda_ama_04.a5",
+  "input": "cudaMemcpy(h_out, d_out, n*sizeof(float), cudaMemcpyDeviceToHost); // copy back",
+  "expect": "accept",
+  "reason": "spacing + comment"
+ },
+ {
+  "id": "cuda_ama_04.r1",
+  "input": "cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyDeviceToDevice);",
+  "expect": "reject",
+  "reason": "wrong kind"
+ },
+ {
+  "id": "cuda_ama_04.r2",
+  "input": "cudaMemcpy(h_out, d_out, sizeof(float), cudaMemcpyDeviceToHost);",
+  "expect": "reject",
+  "reason": "copies one float"
+ },
+ {
+  "id": "cuda_ama_04.r3",
+  "input": "cudaMemcpy(h_out, d_out, n * sizeof(h_out), cudaMemcpyDeviceToHost);",
+  "expect": "reject",
+  "reason": "sizeof the pointer"
+ },
+ {
+  "id": "cuda_ama_04.r4",
+  "input": "cudaMemcpy(h_out, d_out, n + sizeof(float), cudaMemcpyDeviceToHost);",
+  "expect": "reject",
+  "reason": "+ instead of *"
+ },
+ {
+  "id": "cuda_ama_04.r5",
+  "input": "cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyDeviceToHost)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_ama_04.r6",
+  "input": "cudaMemcpy(h_out, &d_out, n * sizeof(float), cudaMemcpyDeviceToHost);",
+  "expect": "reject",
+  "reason": "copies from the pointer variable"
+ },
+ {
+  "id": "cuda_ama_05.a1",
+  "input": "cudaError_t err = cudaGetLastError();\nif (cudaSuccess != err) std::cerr << cudaGetErrorString(err) << '\\n';",
+  "expect": "accept",
+  "reason": "commuted != (rule 3)"
+ },
+ {
+  "id": "cuda_ama_05.a2",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << \"\\n\";",
+  "expect": "accept",
+  "reason": "string newline (P15)"
+ },
+ {
+  "id": "cuda_ama_05.a3",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) { std::cerr << cudaGetErrorString(err) << std::endl; }",
+  "expect": "accept",
+  "reason": "braces + endl (P15)"
+ },
+ {
+  "id": "cuda_ama_05.a4",
+  "input": "using namespace std;\ncudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) cerr << cudaGetErrorString(err) << '\\n';",
+  "expect": "accept",
+  "reason": "using namespace std (P1)"
+ },
+ {
+  "id": "cuda_ama_05.a5",
+  "input": "const auto err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';",
+  "expect": "accept",
+  "reason": "const auto"
+ },
+ {
+  "id": "cuda_ama_05.a6",
+  "input": "cudaError_t err{cudaGetLastError()};\nif (err != cudaSuccess)\n    std::cerr << cudaGetErrorString(err) << '\\n';",
+  "expect": "accept",
+  "reason": "brace init, body on next line"
+ },
+ {
+  "id": "cuda_ama_05.r1",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(cudaGetLastError()) << '\\n';",
+  "expect": "reject",
+  "reason": "second call returns cudaSuccess (error was reset)"
+ },
+ {
+  "id": "cuda_ama_05.r2",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cout << cudaGetErrorString(err) << '\\n';",
+  "expect": "reject",
+  "reason": "stdout, not stderr"
+ },
+ {
+  "id": "cuda_ama_05.r3",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err);",
+  "expect": "reject",
+  "reason": "no newline"
+ },
+ {
+  "id": "cuda_ama_05.r4",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) cerr << cudaGetErrorString(err) << '\\n';",
+  "expect": "reject",
+  "reason": "bare cerr (does not compile)"
+ },
+ {
+  "id": "cuda_ama_05.r5",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err = cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';",
+  "expect": "reject",
+  "reason": "assignment in condition"
+ },
+ {
+  "id": "cuda_ama_05.r6",
+  "input": "cudaError_t err = cudaGetLastError();\nif (!err) std::cerr << cudaGetErrorString(err) << '\\n';",
+  "expect": "reject",
+  "reason": "inverted: prints only on success"
+ },
+ {
+  "id": "cuda_ama_05.r7",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorName(err) << '\\n';",
+  "expect": "reject",
+  "reason": "name, not the error string"
+ },
+ {
+  "id": "cuda_ama_06.a1",
+  "input": "(void)cudaMemset(d_grad, 0, n * sizeof(float));",
+  "expect": "accept",
+  "reason": "(void) discard"
+ },
+ {
+  "id": "cuda_ama_06.a2",
+  "input": "auto rc = cudaMemset(d_grad, 0, n * sizeof(float));",
+  "expect": "accept",
+  "reason": "auto capture unused (C7)"
+ },
+ {
+  "id": "cuda_ama_06.a3",
+  "input": "cudaMemset(d_grad, 0, n * sizeof d_grad[0]);",
+  "expect": "accept",
+  "reason": "sizeof element without parens"
+ },
+ {
+  "id": "cuda_ama_06.a4",
+  "input": "cudaMemset(d_grad, 0x00, n * sizeof(float));",
+  "expect": "accept",
+  "reason": "hex zero literal"
+ },
+ {
+  "id": "cuda_ama_06.r1",
+  "input": "cudaMemset(d_grad, n * sizeof(float), 0);",
+  "expect": "reject",
+  "reason": "value and size swapped: sets 0 bytes"
+ },
+ {
+  "id": "cuda_ama_06.r2",
+  "input": "cudaMemset(d_grad, 1, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "sets bytes to 1, not zero"
+ },
+ {
+  "id": "cuda_ama_06.r3",
+  "input": "cudaMemset(&d_grad, 0, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "writes onto the pointer variable"
+ },
+ {
+  "id": "cuda_ama_06.r4",
+  "input": "cudaMemset(d_grad, 0, n * sizeof(double));",
+  "expect": "reject",
+  "reason": "double the bytes (overrun)"
+ },
+ {
+  "id": "cuda_ama_06.r5",
+  "input": "cudaMemset(d_grad, 0, sizeof(d_grad));",
+  "expect": "reject",
+  "reason": "sizeof the pointer"
+ },
+ {
+  "id": "cuda_ama_06.r6",
+  "input": "cudaMemset(d_grad, 0, n * sizeof(float))",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_ama_07.a1",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (n <= i) return;\n    x[i] *= s;\n}",
+  "expect": "accept",
+  "reason": "flipped guard comparison"
+ },
+ {
+  "id": "cuda_ama_07.a2",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] *= s;\n}",
+  "expect": "accept",
+  "reason": "wrapped form (P19 normalises both)"
+ },
+ {
+  "id": "cuda_ama_07.a3",
+  "input": "__global__ void scale(float* x, const float s, int n) {\n    const int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] *= s;\n}",
+  "expect": "accept",
+  "reason": "learner-added consts"
+ },
+ {
+  "id": "cuda_ama_07.a4",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] *= s;\n    return;\n}",
+  "expect": "accept",
+  "reason": "trailing return in a void kernel"
+ },
+ {
+  "id": "cuda_ama_07.r1",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] += s;\n}",
+  "expect": "reject",
+  "reason": "adds instead of multiplies"
+ },
+ {
+  "id": "cuda_ama_07.r2",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n - 1) return;\n    x[i] *= s;\n}",
+  "expect": "reject",
+  "reason": "skips the last element"
+ },
+ {
+  "id": "cuda_ama_07.r3",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i == n) return;\n    x[i] *= s;\n}",
+  "expect": "reject",
+  "reason": "only stops i == n; i > n writes out of range"
+ },
+ {
+  "id": "cuda_ama_07.r4",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] /= s;\n}",
+  "expect": "reject",
+  "reason": "divides"
+ },
+ {
+  "id": "cuda_ama_07.r5",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] *= s\n}",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_ama_07.r6",
+  "input": "__global__ void scale(float* x, int s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] *= s;\n}",
+  "expect": "reject",
+  "reason": "s must be float"
+ },
+ {
+  "id": "cuda_ama_08.a1",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (n > i) x[i] = fmaxf(x[i], 0.0f);\n}",
+  "expect": "accept",
+  "reason": "flipped comparison"
+ },
+ {
+  "id": "cuda_ama_08.a2",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] = fmaxf(x[i], 0.0f);\n}",
+  "expect": "accept",
+  "reason": "guard form (P19)"
+ },
+ {
+  "id": "cuda_ama_08.a3",
+  "input": "__global__ void relu(float* x, int n) {\n    const int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(0.f, x[i]);\n}",
+  "expect": "accept",
+  "reason": "const i, commuted fmaxf (rule 8)"
+ },
+ {
+  "id": "cuda_ama_08.a4",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 0);\n}",
+  "expect": "accept",
+  "reason": "int 0 converts to 0.0f: identical call"
+ },
+ {
+  "id": "cuda_ama_08.a5",
+  "input": "__global__ void relu(float* x, int n)\n{\n    int i = threadIdx.x + blockDim.x * blockIdx.x;\n    if (i < n)\n    {\n        x[i] = fmaxf(x[i], 0.0f);\n    }\n}",
+  "expect": "accept",
+  "reason": "Allman + commuted index"
+ },
+ {
+  "id": "cuda_ama_08.r1",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 1.0f);\n}",
+  "expect": "reject",
+  "reason": "clamps at 1"
+ },
+ {
+  "id": "cuda_ama_08.r2",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i <= n) x[i] = fmaxf(x[i], 0.0f);\n}",
+  "expect": "reject",
+  "reason": "off by one"
+ },
+ {
+  "id": "cuda_ama_08.r3",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x;\n    if (i < n) x[i] = fmaxf(x[i], 0.0f);\n}",
+  "expect": "reject",
+  "reason": "missing threadIdx.x"
+ },
+ {
+  "id": "cuda_ama_08.r4",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 0.0f)\n}",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_ama_08.r5",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i + 1] = fmaxf(x[i], 0.0f);\n}",
+  "expect": "reject",
+  "reason": "writes the neighbour"
+ },
+ {
+  "id": "cuda_ama_08.r6",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 0.0f); else x[i] = 0.0f;\n}",
+  "expect": "reject",
+  "reason": "else branch writes out of range"
+ },
+ {
+  "id": "cuda_ama_09.a1",
+  "input": "cudaMallocManaged(reinterpret_cast<void**>(&data), n * sizeof(float));",
+  "expect": "accept",
+  "reason": "reinterpret_cast (C4)"
+ },
+ {
+  "id": "cuda_ama_09.a2",
+  "input": "cudaMallocManaged(&data, n * sizeof(*data));",
+  "expect": "accept",
+  "reason": "sizeof(*p) (C5)"
+ },
+ {
+  "id": "cuda_ama_09.a3",
+  "input": "cudaMallocManaged(&data, n * sizeof(float), cudaMemAttachGlobal);",
+  "expect": "accept",
+  "reason": "explicit default flag"
+ },
+ {
+  "id": "cuda_ama_09.a4",
+  "input": "auto err = cudaMallocManaged(&data, n * sizeof(float));",
+  "expect": "accept",
+  "reason": "auto capture unused"
+ },
+ {
+  "id": "cuda_ama_09.a5",
+  "input": "(void)cudaMallocManaged(&data, sizeof(float) * n);",
+  "expect": "accept",
+  "reason": "(void) + commuted"
+ },
+ {
+  "id": "cuda_ama_09.r1",
+  "input": "cudaMallocManaged(&data, n);",
+  "expect": "reject",
+  "reason": "n bytes, not n floats"
+ },
+ {
+  "id": "cuda_ama_09.r2",
+  "input": "cudaMallocManaged(&data, n * sizeof(float), cudaMemAttachHost);",
+  "expect": "reject",
+  "reason": "host-attached: not reachable from device streams by default"
+ },
+ {
+  "id": "cuda_ama_09.r3",
+  "input": "cudaMallocManaged(&data, n * sizeof(data));",
+  "expect": "reject",
+  "reason": "sizeof the pointer"
+ },
+ {
+  "id": "cuda_ama_09.r4",
+  "input": "cudaMallocManaged((void**)data, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "casts the pointer value, not its address"
+ },
+ {
+  "id": "cuda_ama_09.r5",
+  "input": "cudaMallocManaged(&data, sizeof(float));",
+  "expect": "reject",
+  "reason": "one float"
+ },
+ {
+  "id": "cuda_ama_09.r6",
+  "input": "cudaMallocHost(&data, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "pinned host, not managed"
+ },
+ {
+  "id": "cuda_ama_09.r7",
+  "input": "cudaMallocManaged(&data, n * sizeof(float))",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_ama_10.a1",
+  "input": "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] = bias[i % cols] + out[i];\n}",
+  "expect": "accept",
+  "reason": "commuted float + (rule 3 after rule 9 expansion)"
+ },
+ {
+  "id": "cuda_ama_10.a2",
+  "input": "__global__ void add_bias(float* out, float const* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] += bias[i % cols];\n}",
+  "expect": "accept",
+  "reason": "east const (P4)"
+ },
+ {
+  "id": "cuda_ama_10.a3",
+  "input": "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (n > i) out[i] += bias[i % cols];\n}",
+  "expect": "accept",
+  "reason": "flipped comparison"
+ },
+ {
+  "id": "cuda_ama_10.a4",
+  "input": "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    const int i = threadIdx.x + blockIdx.x * blockDim.x;\n    if (i >= n) return;\n    out[i] = out[i] + bias[i % cols];\n}",
+  "expect": "accept",
+  "reason": "guard + expanded +="
+ },
+ {
+  "id": "cuda_ama_10.r1",
+  "input": "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] += bias[cols % i];\n}",
+  "expect": "reject",
+  "reason": "modulo operands swapped"
+ },
+ {
+  "id": "cuda_ama_10.r2",
+  "input": "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] = bias[i % cols];\n}",
+  "expect": "reject",
+  "reason": "assigns instead of adds"
+ },
+ {
+  "id": "cuda_ama_10.r3",
+  "input": "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i % cols] += bias[i];\n}",
+  "expect": "reject",
+  "reason": "indices swapped"
+ },
+ {
+  "id": "cuda_ama_10.r4",
+  "input": "__global__ void add_bias(float* out, float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] += bias[i % cols];\n}",
+  "expect": "reject",
+  "reason": "bias must be const float*"
+ },
+ {
+  "id": "cuda_ama_10.r5",
+  "input": "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < cols) out[i] += bias[i % cols];\n}",
+  "expect": "reject",
+  "reason": "bounds on cols, not n"
+ },
+ {
+  "id": "cuda_ama_10.r6",
+  "input": "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] += bias[i % n];\n}",
+  "expect": "reject",
+  "reason": "modulo n"
+ },
+ {
+  "id": "cuda_int_01.a1",
+  "input": "float __shared__ tile[256];",
+  "expect": "accept",
+  "reason": "qualifier order (C1)"
+ },
+ {
+  "id": "cuda_int_01.a2",
+  "input": "__shared__ float tile[2 * 128];",
+  "expect": "accept",
+  "reason": "folded bound (C10)"
+ },
+ {
+  "id": "cuda_int_01.a3",
+  "input": "__shared__ float tile[255 + 1];",
+  "expect": "accept",
+  "reason": "folded bound with + (C10 / rule 1)"
+ },
+ {
+  "id": "cuda_int_01.a4",
+  "input": "__shared__ float tile[(256)];",
+  "expect": "accept",
+  "reason": "parenthesised bound"
+ },
+ {
+  "id": "cuda_int_01.a5",
+  "input": "__shared__ float tile[0x100];",
+  "expect": "accept",
+  "reason": "hex literal 256"
+ },
+ {
+  "id": "cuda_int_01.a6",
+  "input": "__shared__ float tile[1 << 8];",
+  "expect": "accept",
+  "reason": "shift literal = 256"
+ },
+ {
+  "id": "cuda_int_01.a7",
+  "input": "__shared__ float tile[256];  // one slot per thread",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_int_01.r1",
+  "input": "__shared__ float tile[16][16];",
+  "expect": "reject",
+  "reason": "2-D array: different type"
+ },
+ {
+  "id": "cuda_int_01.r2",
+  "input": "__shared__ double tile[256];",
+  "expect": "reject",
+  "reason": "wrong element type"
+ },
+ {
+  "id": "cuda_int_01.r3",
+  "input": "__shared__ float tile[255];",
+  "expect": "reject",
+  "reason": "one slot short"
+ },
+ {
+  "id": "cuda_int_01.r4",
+  "input": "__shared__ float tile[256]",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_int_01.r5",
+  "input": "__shared__ int tile[256];",
+  "expect": "reject",
+  "reason": "wrong element type"
+ },
+ {
+  "id": "cuda_int_01.r6",
+  "input": "extern __shared__ float tile[];",
+  "expect": "reject",
+  "reason": "dynamic, not 256 floats"
+ },
+ {
+  "id": "cuda_int_01.r7",
+  "input": "__shared__ float tile[128 * 4];",
+  "expect": "reject",
+  "reason": "512 floats"
+ },
+ {
+  "id": "cuda_int_02.a1",
+  "input": "tile[threadIdx.x] = in[i];  // write my slot\n__syncthreads();          // wait for the block",
+  "expect": "accept",
+  "reason": "comments"
+ },
+ {
+  "id": "cuda_int_02.a2",
+  "input": "tile[threadIdx.x] = in[i]; /* all written */ __syncthreads();",
+  "expect": "accept",
+  "reason": "block comment between"
+ },
+ {
+  "id": "cuda_int_02.a3",
+  "input": "tile[threadIdx.x] = (in[i]);\n__syncthreads();",
+  "expect": "accept",
+  "reason": "redundant parens"
+ },
+ {
+  "id": "cuda_int_02.a4",
+  "input": "tile[threadIdx.x] = *(in + i);\n__syncthreads();",
+  "expect": "accept",
+  "reason": "pointer arithmetic form of in[i]"
+ },
+ {
+  "id": "cuda_int_02.r1",
+  "input": "tile[i] = in[i];\n__syncthreads();",
+  "expect": "reject",
+  "reason": "indexes tile with the global index (out of range past block 0)"
+ },
+ {
+  "id": "cuda_int_02.r2",
+  "input": "tile[threadIdx.x] = in[threadIdx.x];\n__syncthreads();",
+  "expect": "reject",
+  "reason": "reads the same 256 inputs in every block"
+ },
+ {
+  "id": "cuda_int_02.r3",
+  "input": "if (threadIdx.x < 256) {\n    tile[threadIdx.x] = in[i];\n    __syncthreads();\n}",
+  "expect": "reject",
+  "reason": "barrier inside a thread-dependent branch"
+ },
+ {
+  "id": "cuda_int_02.r4",
+  "input": "tile[threadIdx.x] = in[i];\n__threadfence();",
+  "expect": "reject",
+  "reason": "fence is not a barrier"
+ },
+ {
+  "id": "cuda_int_02.r5",
+  "input": "tile[threadIdx.x] = in[i];\n__syncthreads()",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_int_02.r6",
+  "input": "tile[threadIdx.x] == in[i];\n__syncthreads();",
+  "expect": "reject",
+  "reason": "comparison, not assignment"
+ },
+ {
+  "id": "cuda_int_02.r7",
+  "input": "in[i] = tile[threadIdx.x];\n__syncthreads();",
+  "expect": "reject",
+  "reason": "direction reversed (does not compile: in is const)"
+ },
+ {
+  "id": "cuda_int_03.a1",
+  "input": "float __constant__ conv_w[9];",
+  "expect": "accept",
+  "reason": "qualifier order (C1)"
+ },
+ {
+  "id": "cuda_int_03.a2",
+  "input": "__constant__ float conv_w[1 + 8];",
+  "expect": "accept",
+  "reason": "folded bound"
+ },
+ {
+  "id": "cuda_int_03.a3",
+  "input": "static __constant__ float conv_w[3 * 3];",
+  "expect": "accept",
+  "reason": "namespace static + folded"
+ },
+ {
+  "id": "cuda_int_03.a4",
+  "input": "__constant__ float conv_w[9];  // 3x3 filter",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_int_03.r1",
+  "input": "__constant__ float conv_w[3][3];",
+  "expect": "reject",
+  "reason": "2-D array: different type than float[9]"
+ },
+ {
+  "id": "cuda_int_03.r2",
+  "input": "__constant__ double conv_w[9];",
+  "expect": "reject",
+  "reason": "wrong element type"
+ },
+ {
+  "id": "cuda_int_03.r3",
+  "input": "__constant__ float conv_w[8];",
+  "expect": "reject",
+  "reason": "one weight short"
+ },
+ {
+  "id": "cuda_int_03.r4",
+  "input": "__constant__ const float conv_w[9];",
+  "expect": "reject",
+  "reason": "const without initialiser (does not compile)"
+ },
+ {
+  "id": "cuda_int_03.r5",
+  "input": "__constant__ float conv_w[9]",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_int_03.r6",
+  "input": "__shared__ float conv_w[9];",
+  "expect": "reject",
+  "reason": "shared, not constant"
+ },
+ {
+  "id": "cuda_int_03.r7",
+  "input": "__constant__ float conv_w[3 + 3];",
+  "expect": "reject",
+  "reason": "6 weights"
+ },
+ {
+  "id": "cuda_int_04.a1",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float), 0, cudaMemcpyHostToDevice);",
+  "expect": "accept",
+  "reason": "explicit default offset and kind"
+ },
+ {
+  "id": "cuda_int_04.a2",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, sizeof conv_w);",
+  "expect": "accept",
+  "reason": "sizeof without parens on the array"
+ },
+ {
+  "id": "cuda_int_04.a3",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(conv_w[0]));",
+  "expect": "accept",
+  "reason": "element size via the array"
+ },
+ {
+  "id": "cuda_int_04.a4",
+  "input": "(void)cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float));",
+  "expect": "accept",
+  "reason": "(void) discard"
+ },
+ {
+  "id": "cuda_int_04.a5",
+  "input": "CUDA_CHECK(cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float)));",
+  "expect": "accept",
+  "reason": "error-check macro (C6)",
+  "compile_prefix": "#define CUDA_CHECK(x) (x)\n#define gpuErrchk(x) (x)\n"
+ },
+ {
+  "id": "cuda_int_04.a6",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(*h_w));",
+  "expect": "accept",
+  "reason": "sizeof(*h_w) == sizeof(float)"
+ },
+ {
+  "id": "cuda_int_04.r1",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float), cudaMemcpyHostToDevice);",
+  "expect": "reject",
+  "reason": "4th arg is the byte OFFSET: offset 1, overruns by one byte"
+ },
+ {
+  "id": "cuda_int_04.r2",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, sizeof(h_w));",
+  "expect": "reject",
+  "reason": "sizeof the pointer: 8 bytes, 2 weights"
+ },
+ {
+  "id": "cuda_int_04.r3",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, 8 * sizeof(float));",
+  "expect": "reject",
+  "reason": "one weight short"
+ },
+ {
+  "id": "cuda_int_04.r4",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(double));",
+  "expect": "reject",
+  "reason": "double the bytes"
+ },
+ {
+  "id": "cuda_int_04.r5",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float))",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_int_04.r6",
+  "input": "cudaMemcpyToSymbol(&conv_w, h_w, 9 * sizeof(float));",
+  "expect": "reject",
+  "reason": "address of the symbol is not a symbol (invalid symbol at runtime)"
+ },
+ {
+  "id": "cuda_int_05.a1",
+  "input": "for (int k = 0; k < 16; k += 1) sum += As[ty][k] * Bs[k][tx];",
+  "expect": "accept",
+  "reason": "k += 1 (rule 10)"
+ },
+ {
+  "id": "cuda_int_05.a2",
+  "input": "for (int k = 0; k < 16; k = k + 1) sum += As[ty][k] * Bs[k][tx];",
+  "expect": "accept",
+  "reason": "k = k + 1 (rule 10)"
+ },
+ {
+  "id": "cuda_int_05.a3",
+  "input": "for (int k = 0; 16 > k; ++k) sum += As[ty][k] * Bs[k][tx];",
+  "expect": "accept",
+  "reason": "flipped comparison"
+ },
+ {
+  "id": "cuda_int_05.a4",
+  "input": "for (int k = 0; k < 16; ++k) sum = sum + As[ty][k] * Bs[k][tx];",
+  "expect": "accept",
+  "reason": "expanded += (rule 9)"
+ },
+ {
+  "id": "cuda_int_05.a5",
+  "input": "for (int k{0}; k < 16; ++k) sum += As[ty][k] * Bs[k][tx];",
+  "expect": "accept",
+  "reason": "brace init of k"
+ },
+ {
+  "id": "cuda_int_05.a6",
+  "input": "for (int k = 0; k != 16; ++k) sum += As[ty][k] * Bs[k][tx];",
+  "expect": "accept",
+  "reason": "k != 16 is the same loop"
+ },
+ {
+  "id": "cuda_int_05.r1",
+  "input": "for (int k = 0; k < 16; ++k); sum += As[ty][k] * Bs[k][tx];",
+  "expect": "reject",
+  "reason": "stray semicolon: empty loop, k out of scope (does not compile)"
+ },
+ {
+  "id": "cuda_int_05.r2",
+  "input": "for (int k = 1; k < 16; ++k) sum += As[ty][k] * Bs[k][tx];",
+  "expect": "reject",
+  "reason": "skips k = 0"
+ },
+ {
+  "id": "cuda_int_05.r3",
+  "input": "for (int k = 0; k < 16; ++k) sum += As[ty][k] + Bs[k][tx];",
+  "expect": "reject",
+  "reason": "+ instead of *"
+ },
+ {
+  "id": "cuda_int_05.r4",
+  "input": "for (int k = 0; k < 16; ++k) sum += As[tx][k] * Bs[k][ty];",
+  "expect": "reject",
+  "reason": "tx/ty swapped"
+ },
+ {
+  "id": "cuda_int_05.r5",
+  "input": "for (int k = 0; k < 16; ++k) sum =+ As[ty][k] * Bs[k][tx];",
+  "expect": "reject",
+  "reason": "=+ typo: assigns instead of accumulating"
+ },
+ {
+  "id": "cuda_int_05.r6",
+  "input": "for (int k = 0; k < 16; ++k) sum *= As[ty][k] * Bs[k][tx];",
+  "expect": "reject",
+  "reason": "multiplies the sum"
+ },
+ {
+  "id": "cuda_int_05.r7",
+  "input": "for (int k = 0; k < 16; ++k) sum += As[ty][k] * Bs[k][tx]",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_int_06.a1",
+  "input": "As[ty][tx] = A[row * n + tx + t * 16];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
+  "expect": "accept",
+  "reason": "reordered integer sum"
+ },
+ {
+  "id": "cuda_int_06.a2",
+  "input": "As[ty][tx] = A[n * row + 16 * t + tx];\nBs[ty][tx] = B[n * (16 * t + ty) + col];",
+  "expect": "accept",
+  "reason": "commuted products"
+ },
+ {
+  "id": "cuda_int_06.a3",
+  "input": "As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[(ty + t * 16) * n + col];",
+  "expect": "accept",
+  "reason": "commuted inner sum"
+ },
+ {
+  "id": "cuda_int_06.a4",
+  "input": "As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[t * 16 * n + ty * n + col];",
+  "expect": "accept",
+  "reason": "distributed (t*16+ty)*n: same integer value"
+ },
+ {
+  "id": "cuda_int_06.r1",
+  "input": "As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[t * 16 + ty * n + col];",
+  "expect": "reject",
+  "reason": "missing parentheses: t*16 + ty*n"
+ },
+ {
+  "id": "cuda_int_06.r2",
+  "input": "As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + ty) * n + row];",
+  "expect": "reject",
+  "reason": "row instead of col"
+ },
+ {
+  "id": "cuda_int_06.r3",
+  "input": "As[ty][tx] = A[col * n + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
+  "expect": "reject",
+  "reason": "col instead of row for A"
+ },
+ {
+  "id": "cuda_int_06.r4",
+  "input": "As[ty][tx] = A[row * n + t * 16 + ty];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
+  "expect": "reject",
+  "reason": "ty instead of tx in A"
+ },
+ {
+  "id": "cuda_int_06.r5",
+  "input": "As[ty][tx] = A[row * 16 + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
+  "expect": "reject",
+  "reason": "row stride 16 instead of n"
+ },
+ {
+  "id": "cuda_int_06.r6",
+  "input": "As[ty][tx] = A[row * n + t * 16 + tx];\nBs[tx][ty] = B[(t * 16 + ty) * n + col];",
+  "expect": "reject",
+  "reason": "Bs indices swapped"
+ },
+ {
+  "id": "cuda_int_06.r7",
+  "input": "As[ty][tx] = A[row * n + t * 16 + tx]\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_int_07.a1",
+  "input": "extern float __shared__ buf[];",
+  "expect": "accept",
+  "reason": "qualifier order"
+ },
+ {
+  "id": "cuda_int_07.a2",
+  "input": "__shared__ extern float buf[];",
+  "expect": "accept",
+  "reason": "storage class after __shared__"
+ },
+ {
+  "id": "cuda_int_07.a3",
+  "input": "extern __shared__ float buf[];  // sized at launch",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_int_07.r1",
+  "input": "extern __shared__ float buf[256];",
+  "expect": "reject",
+  "reason": "sized: not dynamic (spec-documented)"
+ },
+ {
+  "id": "cuda_int_07.r2",
+  "input": "extern __shared__ int buf[];",
+  "expect": "reject",
+  "reason": "wrong element type"
+ },
+ {
+  "id": "cuda_int_07.r3",
+  "input": "__shared__ float* buf;",
+  "expect": "reject",
+  "reason": "pointer in shared memory, no storage"
+ },
+ {
+  "id": "cuda_int_07.r4",
+  "input": "extern __shared__ float buf[]",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_int_07.r5",
+  "input": "extern __shared__ double buf[];",
+  "expect": "reject",
+  "reason": "wrong element type"
+ },
+ {
+  "id": "cuda_int_07.r6",
+  "input": "extern __constant__ float buf[];",
+  "expect": "reject",
+  "reason": "constant, not shared"
+ },
+ {
+  "id": "cuda_int_08.a1",
+  "input": "softmax<<<rows, threads, threads * sizeof(float), 0>>>(x, cols);",
+  "expect": "accept",
+  "reason": "explicit default stream (C2)"
+ },
+ {
+  "id": "cuda_int_08.a2",
+  "input": "softmax<<<rows, threads, threads * sizeof(*x)>>>(x, cols);",
+  "expect": "accept",
+  "reason": "sizeof(*x) (C5)"
+ },
+ {
+  "id": "cuda_int_08.a3",
+  "input": "softmax<<<dim3(rows, 1, 1), dim3(threads, 1, 1), threads * sizeof(float)>>>(x, cols);",
+  "expect": "accept",
+  "reason": "dim3 with trailing 1s (C2)"
+ },
+ {
+  "id": "cuda_int_08.a4",
+  "input": "softmax<<<rows, threads, threads * sizeof(float), nullptr>>>(x, cols);",
+  "expect": "accept",
+  "reason": "nullptr stream (C2)"
+ },
+ {
+  "id": "cuda_int_08.r1",
+  "input": "softmax<<<rows, threads, threads * sizeof(double)>>>(x, cols);",
+  "expect": "reject",
+  "reason": "double the shared bytes"
+ },
+ {
+  "id": "cuda_int_08.r2",
+  "input": "softmax<<<rows, threads, rows * sizeof(float)>>>(x, cols);",
+  "expect": "reject",
+  "reason": "sized by rows"
+ },
+ {
+  "id": "cuda_int_08.r3",
+  "input": "softmax<<<rows, threads, sizeof(float)>>>(x, cols);",
+  "expect": "reject",
+  "reason": "one float of shared memory"
+ },
+ {
+  "id": "cuda_int_08.r4",
+  "input": "softmax<<<cols, threads, threads * sizeof(float)>>>(x, cols);",
+  "expect": "reject",
+  "reason": "one block per column"
+ },
+ {
+  "id": "cuda_int_08.r5",
+  "input": "softmax<<<rows, threads, threads * sizeof(float)>>>(x, rows);",
+  "expect": "reject",
+  "reason": "passes rows"
+ },
+ {
+  "id": "cuda_int_08.r6",
+  "input": "softmax<<<rows, threads, threads * sizeof(float)>>>(x, cols)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_int_09.a1",
+  "input": "__shared__ float tile[32][1 + 32];",
+  "expect": "accept",
+  "reason": "commuted folded bound"
+ },
+ {
+  "id": "cuda_int_09.a2",
+  "input": "float __shared__ tile[32][33];",
+  "expect": "accept",
+  "reason": "qualifier order"
+ },
+ {
+  "id": "cuda_int_09.a3",
+  "input": "__shared__ float tile[16 * 2][33];",
+  "expect": "accept",
+  "reason": "folded row bound"
+ },
+ {
+  "id": "cuda_int_09.a4",
+  "input": "__shared__ float tile[32][(32 + 1)];  // +1 avoids bank conflicts",
+  "expect": "accept",
+  "reason": "parens + comment"
+ },
+ {
+  "id": "cuda_int_09.r1",
+  "input": "__shared__ float tile[32 + 1][32];",
+  "expect": "reject",
+  "reason": "dims swapped"
+ },
+ {
+  "id": "cuda_int_09.r2",
+  "input": "__shared__ float tile[32][32 - 1];",
+  "expect": "reject",
+  "reason": "31 columns"
+ },
+ {
+  "id": "cuda_int_09.r3",
+  "input": "__shared__ int tile[32][33];",
+  "expect": "reject",
+  "reason": "wrong element type"
+ },
+ {
+  "id": "cuda_int_09.r4",
+  "input": "float tile[32][33];",
+  "expect": "reject",
+  "reason": "not shared"
+ },
+ {
+  "id": "cuda_int_09.r5",
+  "input": "__shared__ float tile[32][33]",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_int_09.r6",
+  "input": "__shared__ float tile[31][33];",
+  "expect": "reject",
+  "reason": "31 rows"
+ },
+ {
+  "id": "cuda_int_10.a1",
+  "input": "for (int i = threadIdx.x + blockDim.x * blockIdx.x; i < n; i += gridDim.x * blockDim.x) x[i] *= s;",
+  "expect": "accept",
+  "reason": "commuted"
+ },
+ {
+  "id": "cuda_int_10.a2",
+  "input": "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i = i + blockDim.x * gridDim.x) x[i] *= s;",
+  "expect": "accept",
+  "reason": "expanded += in the increment (rule 9)"
+ },
+ {
+  "id": "cuda_int_10.a3",
+  "input": "for (int i = blockIdx.x * blockDim.x + threadIdx.x; n > i; i += blockDim.x * gridDim.x) x[i] *= s;",
+  "expect": "accept",
+  "reason": "flipped comparison"
+ },
+ {
+  "id": "cuda_int_10.a4",
+  "input": "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x)\n{\n    x[i] = s * x[i];\n}",
+  "expect": "accept",
+  "reason": "Allman + expanded *="
+ },
+ {
+  "id": "cuda_int_10.r1",
+  "input": "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.y) x[i] *= s;",
+  "expect": "reject",
+  "reason": "gridDim.y"
+ },
+ {
+  "id": "cuda_int_10.r2",
+  "input": "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x + gridDim.x) x[i] *= s;",
+  "expect": "reject",
+  "reason": "+ instead of *"
+ },
+ {
+  "id": "cuda_int_10.r3",
+  "input": "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i <= n; i += blockDim.x * gridDim.x) x[i] *= s;",
+  "expect": "reject",
+  "reason": "off by one"
+ },
+ {
+  "id": "cuda_int_10.r4",
+  "input": "for (int i = threadIdx.x; i < n; i += blockDim.x * gridDim.x) x[i] *= s;",
+  "expect": "reject",
+  "reason": "every block starts at the same index"
+ },
+ {
+  "id": "cuda_int_10.r5",
+  "input": "for (const int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x) x[i] *= s;",
+  "expect": "reject",
+  "reason": "const loop variable is written (does not compile)"
+ },
+ {
+  "id": "cuda_int_10.r6",
+  "input": "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x); x[i] *= s;",
+  "expect": "reject",
+  "reason": "stray semicolon (does not compile)"
+ },
+ {
+  "id": "cuda_int_10.r7",
+  "input": "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x) x[i] += s;",
+  "expect": "reject",
+  "reason": "adds"
+ },
+ {
+  "id": "cuda_exp_01.a1",
+  "input": "int lane = threadIdx.x % 32, warp = threadIdx.x / 32;",
+  "expect": "accept",
+  "reason": "multi-declarator (P10)"
+ },
+ {
+  "id": "cuda_exp_01.a2",
+  "input": "int lane(threadIdx.x % 32);\nint warp(threadIdx.x / 32);",
+  "expect": "accept",
+  "reason": "direct init"
+ },
+ {
+  "id": "cuda_exp_01.a3",
+  "input": "const int lane = threadIdx.x & 31;\nconst int warp = threadIdx.x >> 5;",
+  "expect": "accept",
+  "reason": "const + bit alternate"
+ },
+ {
+  "id": "cuda_exp_01.a4",
+  "input": "int lane = threadIdx.x & 0x1f;\nint warp = threadIdx.x >> 5;",
+  "expect": "accept",
+  "reason": "hex mask 0x1f == 31"
+ },
+ {
+  "id": "cuda_exp_01.a5",
+  "input": "int lane = threadIdx.x % 32;\nint warp = threadIdx.x >> 5;",
+  "expect": "accept",
+  "reason": "mixed forms: both exact for unsigned threadIdx.x"
+ },
+ {
+  "id": "cuda_exp_01.a6",
+  "input": "int lane = threadIdx.x % warpSize;\nint warp = threadIdx.x / 32;",
+  "expect": "accept",
+  "reason": "mixed warpSize / 32 (warpSize is 32)"
+ },
+ {
+  "id": "cuda_exp_01.r1",
+  "input": "int lane = threadIdx.x & 32;\nint warp = threadIdx.x >> 5;",
+  "expect": "reject",
+  "reason": "mask 32 instead of 31"
+ },
+ {
+  "id": "cuda_exp_01.r2",
+  "input": "int lane = threadIdx.x % 31;\nint warp = threadIdx.x / 32;",
+  "expect": "reject",
+  "reason": "mod 31"
+ },
+ {
+  "id": "cuda_exp_01.r3",
+  "input": "int lane = threadIdx.x & 31;\nint warp = threadIdx.x << 5;",
+  "expect": "reject",
+  "reason": "shift left"
+ },
+ {
+  "id": "cuda_exp_01.r4",
+  "input": "int lane = threadIdx.x % 32;\nint warp = threadIdx.x / 32",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_exp_01.r5",
+  "input": "int lane = threadIdx.y % 32;\nint warp = threadIdx.y / 32;",
+  "expect": "reject",
+  "reason": "threadIdx.y"
+ },
+ {
+  "id": "cuda_exp_01.r6",
+  "input": "int lane = threadIdx.x % 32;\nint warp = blockIdx.x / 32;",
+  "expect": "reject",
+  "reason": "blockIdx for warp"
+ },
+ {
+  "id": "cuda_exp_01.r7",
+  "input": "auto lane = threadIdx.x % 32;\nauto warp = threadIdx.x / 32;",
+  "expect": "reject",
+  "reason": "auto deduces unsigned int, prompt says int"
+ },
+ {
+  "id": "cuda_exp_02.a1",
+  "input": "int idx = col + cols * row;",
+  "expect": "accept",
+  "reason": "commuted"
+ },
+ {
+  "id": "cuda_exp_02.a2",
+  "input": "int idx(row * cols + col);",
+  "expect": "accept",
+  "reason": "direct init"
+ },
+ {
+  "id": "cuda_exp_02.a3",
+  "input": "int idx{row * cols + col};",
+  "expect": "accept",
+  "reason": "brace init (int -> int, no narrowing)"
+ },
+ {
+  "id": "cuda_exp_02.a4",
+  "input": "auto idx = row * cols + col;",
+  "expect": "accept",
+  "reason": "auto deduces int"
+ },
+ {
+  "id": "cuda_exp_02.a5",
+  "input": "int const idx = row*cols + col;  // row-major",
+  "expect": "accept",
+  "reason": "east const + comment"
+ },
+ {
+  "id": "cuda_exp_02.r1",
+  "input": "int idx = col * cols + row;",
+  "expect": "reject",
+  "reason": "column-major-ish: wrong"
+ },
+ {
+  "id": "cuda_exp_02.r2",
+  "input": "int idx = (row + col) * cols;",
+  "expect": "reject",
+  "reason": "wrong grouping"
+ },
+ {
+  "id": "cuda_exp_02.r3",
+  "input": "int idx = row * (cols + col);",
+  "expect": "reject",
+  "reason": "wrong grouping"
+ },
+ {
+  "id": "cuda_exp_02.r4",
+  "input": "int idx = row * cols - col;",
+  "expect": "reject",
+  "reason": "minus"
+ },
+ {
+  "id": "cuda_exp_02.r5",
+  "input": "unsigned idx = row * cols + col;",
+  "expect": "reject",
+  "reason": "wrong type"
+ },
+ {
+  "id": "cuda_exp_02.r6",
+  "input": "int idx = row * cols + col",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_exp_02.r7",
+  "input": "float idx = row * cols + col;",
+  "expect": "reject",
+  "reason": "wrong type: float offset"
+ },
+ {
+  "id": "cuda_exp_03.a1",
+  "input": "cudaStream_t s{nullptr};\ncudaStreamCreate(&s);",
+  "expect": "accept",
+  "reason": "brace nullptr (P11 on pointer type)"
+ },
+ {
+  "id": "cuda_exp_03.a2",
+  "input": "cudaStream_t s;\n(void)cudaStreamCreate(&s);",
+  "expect": "accept",
+  "reason": "(void) discard"
+ },
+ {
+  "id": "cuda_exp_03.a3",
+  "input": "cudaStream_t s;\ncudaError_t err = cudaStreamCreate(&s);",
+  "expect": "accept",
+  "reason": "unused status capture (C7)"
+ },
+ {
+  "id": "cuda_exp_03.a4",
+  "input": "cudaStream_t s;  // compute stream\ncudaStreamCreate(&s);",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_exp_03.a5",
+  "input": "cudaStream_t s = {};\ncudaStreamCreate(&s);",
+  "expect": "accept",
+  "reason": "= {} value-init, same as alt s{}"
+ },
+ {
+  "id": "cuda_exp_03.r1",
+  "input": "cudaStream_t s;\ncudaStreamCreateWithFlags(&s, cudaStreamDefault);",
+  "expect": "reject",
+  "reason": "same effect, but the prompt names cudaStreamCreate"
+ },
+ {
+  "id": "cuda_exp_03.r2",
+  "input": "cudaStream_t* s;\ncudaStreamCreate(s);",
+  "expect": "reject",
+  "reason": "uninitialised pointer: writes through garbage"
+ },
+ {
+  "id": "cuda_exp_03.r3",
+  "input": "cudaStream_t s;\ncudaStreamCreate(&s)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_exp_03.r4",
+  "input": "cudaStream_t s;\ncudaStreamDestroy(s);",
+  "expect": "reject",
+  "reason": "destroys instead of creating"
+ },
+ {
+  "id": "cuda_exp_03.r5",
+  "input": "cudaEvent_t s;\ncudaEventCreate(&s);",
+  "expect": "reject",
+  "reason": "event, not stream"
+ },
+ {
+  "id": "cuda_exp_03.r6",
+  "input": "cudaStream_t s;\ncudaStreamCreate(&s);\ncudaStreamDestroy(s);",
+  "expect": "reject",
+  "reason": "creates then destroys it"
+ },
+ {
+  "id": "cuda_exp_03.r7",
+  "input": "cudaStreamCreate(&s);",
+  "expect": "reject",
+  "reason": "no declaration (does not compile)"
+ },
+ {
+  "id": "cuda_exp_04.a1",
+  "input": "relu<<<dim3(blocks, 1, 1), threads, 0, s>>>(x, n);",
+  "expect": "accept",
+  "reason": "dim3 trailing 1s (C2)"
+ },
+ {
+  "id": "cuda_exp_04.a2",
+  "input": "relu<<<(blocks), (threads), 0, s>>>(x, n);",
+  "expect": "accept",
+  "reason": "redundant parens"
+ },
+ {
+  "id": "cuda_exp_04.a3",
+  "input": "relu<<<blocks, threads, 0, s>>>(x, n);  // async on s",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_exp_04.r1",
+  "input": "relu<<<blocks, threads, 0, 0>>>(x, n);",
+  "expect": "reject",
+  "reason": "default stream, not s"
+ },
+ {
+  "id": "cuda_exp_04.r2",
+  "input": "relu<<<blocks, threads, 0, nullptr>>>(x, n);",
+  "expect": "reject",
+  "reason": "default stream, not s"
+ },
+ {
+  "id": "cuda_exp_04.r3",
+  "input": "relu<<<threads, blocks, 0, s>>>(x, n);",
+  "expect": "reject",
+  "reason": "grid/block swapped"
+ },
+ {
+  "id": "cuda_exp_04.r4",
+  "input": "relu<<<blocks, threads, sizeof(float), s>>>(x, n);",
+  "expect": "reject",
+  "reason": "requests dynamic shared memory"
+ },
+ {
+  "id": "cuda_exp_04.r5",
+  "input": "relu<<<blocks, threads, 0, s>>>(x, n)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_exp_04.r6",
+  "input": "relu<<<blocks, threads, 0, &s>>>(x, n);",
+  "expect": "reject",
+  "reason": "address of the stream handle (does not compile)"
+ },
+ {
+  "id": "cuda_exp_05.a1",
+  "input": "(void)cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s);",
+  "expect": "accept",
+  "reason": "(void) discard"
+ },
+ {
+  "id": "cuda_exp_05.a2",
+  "input": "auto e = cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s);",
+  "expect": "accept",
+  "reason": "auto capture unused"
+ },
+ {
+  "id": "cuda_exp_05.a3",
+  "input": "cudaMemcpyAsync(d_batch, h_batch, n * sizeof(*d_batch), cudaMemcpyHostToDevice, s);",
+  "expect": "accept",
+  "reason": "sizeof(*d_batch) (C5)"
+ },
+ {
+  "id": "cuda_exp_05.a4",
+  "input": "cudaMemcpyAsync(d_batch, h_batch, n * sizeof(*h_batch), cudaMemcpyHostToDevice, s);",
+  "expect": "accept",
+  "reason": "sizeof(*h_batch) == sizeof(float)"
+ },
+ {
+  "id": "cuda_exp_05.r1",
+  "input": "cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, 0);",
+  "expect": "reject",
+  "reason": "default stream, not s"
+ },
+ {
+  "id": "cuda_exp_05.r2",
+  "input": "cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, nullptr);",
+  "expect": "reject",
+  "reason": "default stream, not s"
+ },
+ {
+  "id": "cuda_exp_05.r3",
+  "input": "cudaMemcpyAsync(d_batch, h_batch, n, cudaMemcpyHostToDevice, s);",
+  "expect": "reject",
+  "reason": "n bytes"
+ },
+ {
+  "id": "cuda_exp_05.r4",
+  "input": "cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), s, cudaMemcpyHostToDevice);",
+  "expect": "reject",
+  "reason": "stream and kind swapped (does not compile)"
+ },
+ {
+  "id": "cuda_exp_05.r5",
+  "input": "cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_exp_05.r6",
+  "input": "cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s);\ncudaStreamSynchronize(s);",
+  "expect": "reject",
+  "reason": "synchronizes immediately: no overlap"
+ },
+ {
+  "id": "cuda_exp_05.r7",
+  "input": "cudaMemcpyAsync(d_batch, h_batch, sizeof(h_batch), cudaMemcpyHostToDevice, s);",
+  "expect": "reject",
+  "reason": "sizeof the pointer"
+ },
+ {
+  "id": "cuda_exp_06.a1",
+  "input": "cudaMallocHost(reinterpret_cast<void**>(&h_batch), n * sizeof(float));",
+  "expect": "accept",
+  "reason": "reinterpret_cast (C4)"
+ },
+ {
+  "id": "cuda_exp_06.a2",
+  "input": "cudaMallocHost(&h_batch, n * sizeof(*h_batch));",
+  "expect": "accept",
+  "reason": "sizeof(*p) (C5)"
+ },
+ {
+  "id": "cuda_exp_06.a3",
+  "input": "auto e = cudaMallocHost(&h_batch, n * sizeof(float));",
+  "expect": "accept",
+  "reason": "auto capture unused"
+ },
+ {
+  "id": "cuda_exp_06.a4",
+  "input": "(void)cudaMallocHost(&h_batch, sizeof(float) * n);",
+  "expect": "accept",
+  "reason": "(void) + commuted"
+ },
+ {
+  "id": "cuda_exp_06.r1",
+  "input": "cudaHostAlloc(&h_batch, n * sizeof(float), cudaHostAllocDefault);",
+  "expect": "reject",
+  "reason": "same effect, but the prompt names cudaMallocHost"
+ },
+ {
+  "id": "cuda_exp_06.r2",
+  "input": "cudaMallocHost(&h_batch, n);",
+  "expect": "reject",
+  "reason": "n bytes"
+ },
+ {
+  "id": "cuda_exp_06.r3",
+  "input": "cudaMallocHost(&h_batch, n * sizeof(h_batch));",
+  "expect": "reject",
+  "reason": "sizeof the pointer"
+ },
+ {
+  "id": "cuda_exp_06.r4",
+  "input": "cudaMallocManaged(&h_batch, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "managed, not pinned"
+ },
+ {
+  "id": "cuda_exp_06.r5",
+  "input": "cudaMallocHost((void*)&h_batch, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "void* does not convert to void** (does not compile)"
+ },
+ {
+  "id": "cuda_exp_06.r6",
+  "input": "cudaMallocHost(&h_batch, n * sizeof(float))",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_exp_06.r7",
+  "input": "h_batch = new float[n];",
+  "expect": "reject",
+  "reason": "pageable memory from new"
+ },
+ {
+  "id": "cuda_exp_07.a1",
+  "input": "cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu);",
+  "expect": "accept",
+  "reason": "both trailing args are the defaults (0, 0)"
+ },
+ {
+  "id": "cuda_exp_07.a2",
+  "input": "(void)cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 0);",
+  "expect": "accept",
+  "reason": "(void) discard"
+ },
+ {
+  "id": "cuda_exp_07.a3",
+  "input": "auto err = cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 0);",
+  "expect": "accept",
+  "reason": "auto capture unused"
+ },
+ {
+  "id": "cuda_exp_07.a4",
+  "input": "cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, &relu, 0, 0);",
+  "expect": "accept",
+  "reason": "&relu is the same function pointer"
+ },
+ {
+  "id": "cuda_exp_07.r1",
+  "input": "cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 256);",
+  "expect": "reject",
+  "reason": "block-size limit 256"
+ },
+ {
+  "id": "cuda_exp_07.r2",
+  "input": "cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 256, 0);",
+  "expect": "reject",
+  "reason": "256 bytes of dynamic smem"
+ },
+ {
+  "id": "cuda_exp_07.r3",
+  "input": "cudaOccupancyMaxPotentialBlockSize(&block, &block, relu, 0, 0);",
+  "expect": "reject",
+  "reason": "same output twice"
+ },
+ {
+  "id": "cuda_exp_07.r4",
+  "input": "cudaOccupancyMaxPotentialBlockSize(&min_grid, &min_grid, relu, 0, 0);",
+  "expect": "reject",
+  "reason": "same output twice"
+ },
+ {
+  "id": "cuda_exp_07.r5",
+  "input": "cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 0)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_exp_07.r6",
+  "input": "cudaOccupancyMaxActiveBlocksPerMultiprocessor(&min_grid, relu, block, 0);",
+  "expect": "reject",
+  "reason": "different API"
+ },
+ {
+  "id": "cuda_exp_08.a1",
+  "input": "__global__ void __launch_bounds__(256) layer_norm(float* x, const int n) {}",
+  "expect": "accept",
+  "reason": "learner-added const param"
+ },
+ {
+  "id": "cuda_exp_08.a2",
+  "input": "__global__ void __launch_bounds__(16 * 16) layer_norm(float* x, int n) {}",
+  "expect": "accept",
+  "reason": "constant expression 256"
+ },
+ {
+  "id": "cuda_exp_08.a3",
+  "input": "__global__ void __launch_bounds__(256) layer_norm(float* x, int n) { /* TODO */ }",
+  "expect": "accept",
+  "reason": "comment in empty body"
+ },
+ {
+  "id": "cuda_exp_08.a4",
+  "input": "void __global__ __launch_bounds__(256) layer_norm(float* x, int n) {}",
+  "expect": "accept",
+  "reason": "qualifier order; launch bounds still between void and the name"
+ },
+ {
+  "id": "cuda_exp_08.a5",
+  "input": "__global__ void __launch_bounds__(256) layer_norm(float* const x, int n) {}",
+  "expect": "accept",
+  "reason": "top-level const pointer param, never written"
+ },
+ {
+  "id": "cuda_exp_08.r1",
+  "input": "__global__ void __launch_bounds__(128) layer_norm(float* x, int n) {}",
+  "expect": "reject",
+  "reason": "wrong bound"
+ },
+ {
+  "id": "cuda_exp_08.r2",
+  "input": "__global__ void __launch_bounds__(256) layer_norm(float* x, int n);",
+  "expect": "reject",
+  "reason": "no body"
+ },
+ {
+  "id": "cuda_exp_08.r3",
+  "input": "__global__ void __launch_bounds__(256) layer_norm(double* x, int n) {}",
+  "expect": "reject",
+  "reason": "wrong type"
+ },
+ {
+  "id": "cuda_exp_08.r4",
+  "input": "__device__ void __launch_bounds__(256) layer_norm(float* x, int n) {}",
+  "expect": "reject",
+  "reason": "device function"
+ },
+ {
+  "id": "cuda_exp_08.r5",
+  "input": "__global__ void __launch_bounds__(256) layer_norm(float* x, int n) {",
+  "expect": "reject",
+  "reason": "unbalanced brace"
+ },
+ {
+  "id": "cuda_exp_08.r6",
+  "input": "__global__ int __launch_bounds__(256) layer_norm(float* x, int n) {}",
+  "expect": "reject",
+  "reason": "kernel returns int"
+ },
+ {
+  "id": "cuda_exp_09.a1",
+  "input": "float ms(0.0f);\ncudaEventElapsedTime(&ms, start, stop);",
+  "expect": "accept",
+  "reason": "direct init"
+ },
+ {
+  "id": "cuda_exp_09.a2",
+  "input": "float ms{0.0f};\ncudaEventElapsedTime(&ms, start, stop);",
+  "expect": "accept",
+  "reason": "brace init"
+ },
+ {
+  "id": "cuda_exp_09.a3",
+  "input": "float ms = 0.0F;\ncudaEventElapsedTime(&ms, start, stop);",
+  "expect": "accept",
+  "reason": "uppercase F suffix"
+ },
+ {
+  "id": "cuda_exp_09.a4",
+  "input": "float ms = 0.0f;\n(void)cudaEventElapsedTime(&ms, start, stop);",
+  "expect": "accept",
+  "reason": "(void) discard"
+ },
+ {
+  "id": "cuda_exp_09.a5",
+  "input": "float ms = 0;\ncudaEventElapsedTime(&ms, start, stop);",
+  "expect": "accept",
+  "reason": "int 0 initialises float 0.0f"
+ },
+ {
+  "id": "cuda_exp_09.r1",
+  "input": "double ms = 0.0;\ncudaEventElapsedTime(&ms, start, stop);",
+  "expect": "reject",
+  "reason": "double* does not convert to float* (does not compile)"
+ },
+ {
+  "id": "cuda_exp_09.r2",
+  "input": "float ms = 0.0f;\ncudaEventElapsedTime(&ms, start, start);",
+  "expect": "reject",
+  "reason": "start twice"
+ },
+ {
+  "id": "cuda_exp_09.r3",
+  "input": "float ms = 0.0f;\ncudaEventElapsedTime(&ms, start, stop)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_exp_09.r4",
+  "input": "const float ms = 0.0f;\ncudaEventElapsedTime(&ms, start, stop);",
+  "expect": "reject",
+  "reason": "const float* to float* (does not compile)"
+ },
+ {
+  "id": "cuda_exp_09.r5",
+  "input": "float ms = 0.0f;\ncudaEventRecord(stop);",
+  "expect": "reject",
+  "reason": "records instead of measuring"
+ },
+ {
+  "id": "cuda_exp_09.r6",
+  "input": "float ms = 1.0f;\ncudaEventElapsedTime(&ms, start, stop);",
+  "expect": "reject",
+  "reason": "prompt says 0.0f"
+ },
+ {
+  "id": "cuda_exp_10.a1",
+  "input": "float4 v = reinterpret_cast<float4 const*>(x)[i];",
+  "expect": "accept",
+  "reason": "east const (P4)"
+ },
+ {
+  "id": "cuda_exp_10.a2",
+  "input": "float4 v(reinterpret_cast<const float4*>(x)[i]);",
+  "expect": "accept",
+  "reason": "direct init of float4"
+ },
+ {
+  "id": "cuda_exp_10.a3",
+  "input": "float4 v = *(reinterpret_cast<const float4*>(x) + i);",
+  "expect": "accept",
+  "reason": "pointer arithmetic form"
+ },
+ {
+  "id": "cuda_exp_10.a4",
+  "input": "float4 v = reinterpret_cast<const float4*>(x)[i];  // 16-byte load",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_exp_10.a5",
+  "input": "const auto v = reinterpret_cast<const float4*>(x)[i];",
+  "expect": "accept",
+  "reason": "const auto (float4 copy)"
+ },
+ {
+  "id": "cuda_exp_10.r1",
+  "input": "float4 v = reinterpret_cast<const float4*>(&x[i])[0];",
+  "expect": "reject",
+  "reason": "loads x[i..i+3], not float4 element i"
+ },
+ {
+  "id": "cuda_exp_10.r2",
+  "input": "float4 v = reinterpret_cast<const float4*>(x + i)[0];",
+  "expect": "reject",
+  "reason": "loads x[i..i+3], not float4 element i"
+ },
+ {
+  "id": "cuda_exp_10.r3",
+  "input": "float4 v = reinterpret_cast<const float4*>(x)[i / 4];",
+  "expect": "reject",
+  "reason": "wrong element"
+ },
+ {
+  "id": "cuda_exp_10.r4",
+  "input": "float4 v = static_cast<const float4*>(x)[i];",
+  "expect": "reject",
+  "reason": "static_cast between unrelated pointers (does not compile)"
+ },
+ {
+  "id": "cuda_exp_10.r5",
+  "input": "float4 v = reinterpret_cast<const float4*>(x)[i]",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_exp_10.r6",
+  "input": "float4 v = *reinterpret_cast<const float4*>(x);",
+  "expect": "reject",
+  "reason": "always element 0"
+ },
+ {
+  "id": "cuda_exp_10.r7",
+  "input": "float v = reinterpret_cast<const float4*>(x)[i];",
+  "expect": "reject",
+  "reason": "float4 to float (does not compile)"
+ },
+ {
+  "id": "cuda_mas_01.a1",
+  "input": "for (int offset = 16; offset > 0; offset = offset / 2) val += __shfl_down_sync(0xffffffff, val, offset);",
+  "expect": "accept",
+  "reason": "expanded /= (rule 9)"
+ },
+ {
+  "id": "cuda_mas_01.a2",
+  "input": "for (int offset = 16; 0 < offset; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
+  "expect": "accept",
+  "reason": "flipped comparison"
+ },
+ {
+  "id": "cuda_mas_01.a3",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) val = val + __shfl_down_sync(0xffffffff, val, offset);",
+  "expect": "accept",
+  "reason": "expanded += (rule 9)"
+ },
+ {
+  "id": "cuda_mas_01.a4",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffffu, val, offset);",
+  "expect": "accept",
+  "reason": "u suffix on mask"
+ },
+ {
+  "id": "cuda_mas_01.a5",
+  "input": "for (int offset = 16; offset >= 1; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
+  "expect": "accept",
+  "reason": "offset >= 1 is offset > 0 for int"
+ },
+ {
+  "id": "cuda_mas_01.a6",
+  "input": "for (int offset = warpSize / 2; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
+  "expect": "accept",
+  "reason": "warpSize / 2 == 16"
+ },
+ {
+  "id": "cuda_mas_01.r1",
+  "input": "for (int offset = 32; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
+  "expect": "reject",
+  "reason": "offset 32 returns own value: doubles val"
+ },
+ {
+  "id": "cuda_mas_01.r2",
+  "input": "for (int offset = 16; offset >= 0; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
+  "expect": "reject",
+  "reason": "infinite loop (offset stays 0)"
+ },
+ {
+  "id": "cuda_mas_01.r3",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffff, offset, val);",
+  "expect": "reject",
+  "reason": "value and delta swapped"
+ },
+ {
+  "id": "cuda_mas_01.r4",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0x0000ffff, val, offset);",
+  "expect": "reject",
+  "reason": "half mask"
+ },
+ {
+  "id": "cuda_mas_01.r5",
+  "input": "for (int offset = 16; offset > 0; offset--) val += __shfl_down_sync(0xffffffff, val, offset);",
+  "expect": "reject",
+  "reason": "decrements: wrong sum"
+ },
+ {
+  "id": "cuda_mas_01.r6",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xfffffff, val, offset);",
+  "expect": "reject",
+  "reason": "mask with 7 f digits: lanes 28-31 excluded"
+ },
+ {
+  "id": "cuda_mas_01.r7",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_02.a1",
+  "input": "if (threadIdx.x == 0) atomicAdd(&total[0], block_count);",
+  "expect": "accept",
+  "reason": "&p[0] (C9)"
+ },
+ {
+  "id": "cuda_mas_02.a2",
+  "input": "if (!threadIdx.x) atomicAdd(total, block_count);",
+  "expect": "accept",
+  "reason": "!threadIdx.x is threadIdx.x == 0"
+ },
+ {
+  "id": "cuda_mas_02.a3",
+  "input": "if (threadIdx.x == 0u) atomicAdd(total, block_count);",
+  "expect": "accept",
+  "reason": "0u literal: same comparison"
+ },
+ {
+  "id": "cuda_mas_02.a4",
+  "input": "if (threadIdx.x == 0) (void)atomicAdd(total, block_count);",
+  "expect": "accept",
+  "reason": "discarding the old value"
+ },
+ {
+  "id": "cuda_mas_02.r1",
+  "input": "if (threadIdx.x == 0) atomicAdd(&total[1], block_count);",
+  "expect": "reject",
+  "reason": "wrong address"
+ },
+ {
+  "id": "cuda_mas_02.r2",
+  "input": "if (threadIdx.x == 0) atomicAdd(total, 1);",
+  "expect": "reject",
+  "reason": "adds 1"
+ },
+ {
+  "id": "cuda_mas_02.r3",
+  "input": "if (threadIdx.x == 0 && blockIdx.x == 0) atomicAdd(total, block_count);",
+  "expect": "reject",
+  "reason": "only block 0 adds"
+ },
+ {
+  "id": "cuda_mas_02.r4",
+  "input": "if (threadIdx.y == 0) atomicAdd(total, block_count);",
+  "expect": "reject",
+  "reason": "threadIdx.y"
+ },
+ {
+  "id": "cuda_mas_02.r5",
+  "input": "if (threadIdx.x = 0) atomicAdd(total, block_count);",
+  "expect": "reject",
+  "reason": "assignment in condition"
+ },
+ {
+  "id": "cuda_mas_02.r6",
+  "input": "if (threadIdx.x == 0) atomicAdd(total, block_count)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_02.r7",
+  "input": "if (threadIdx.x == 0) atomicAdd(&total, block_count);",
+  "expect": "reject",
+  "reason": "int** (does not compile)"
+ },
+ {
+  "id": "cuda_mas_02.r8",
+  "input": "if (threadIdx.x == 1) atomicAdd(total, block_count);",
+  "expect": "reject",
+  "reason": "thread 1"
+ },
+ {
+  "id": "cuda_mas_03.a1",
+  "input": "for (unsigned int s = blockDim.x / 2; 0 < s; s /= 2) {\n    if (s > threadIdx.x) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+  "expect": "accept",
+  "reason": "flipped comparisons"
+ },
+ {
+  "id": "cuda_mas_03.a2",
+  "input": "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] = sdata[threadIdx.x] + sdata[s + threadIdx.x];\n    __syncthreads();\n}",
+  "expect": "accept",
+  "reason": "expanded += and commuted index"
+ },
+ {
+  "id": "cuda_mas_03.a3",
+  "input": "for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1)\n{\n    if (threadIdx.x < s)\n    {\n        sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    }\n    __syncthreads();\n}",
+  "expect": "accept",
+  "reason": "Allman"
+ },
+ {
+  "id": "cuda_mas_03.a4",
+  "input": "for (unsigned int s = blockDim.x >> 1; s > 0; s >>= 1) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+  "expect": "accept",
+  "reason": "blockDim.x >> 1 is blockDim.x / 2 for unsigned"
+ },
+ {
+  "id": "cuda_mas_03.a5",
+  "input": "for (unsigned int s = blockDim.x / 2; s != 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+  "expect": "accept",
+  "reason": "s != 0 is s > 0 for unsigned"
+ },
+ {
+  "id": "cuda_mas_03.r1",
+  "input": "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2)\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n__syncthreads();",
+  "expect": "reject",
+  "reason": "barrier after the loop, not per step: race"
+ },
+ {
+  "id": "cuda_mas_03.r2",
+  "input": "for (unsigned int s = blockDim.x; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+  "expect": "reject",
+  "reason": "starts at blockDim.x: reads out of range"
+ },
+ {
+  "id": "cuda_mas_03.r3",
+  "input": "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x <= s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+  "expect": "reject",
+  "reason": "thread s reads and writes in the same step: race"
+ },
+ {
+  "id": "cuda_mas_03.r4",
+  "input": "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncwarp();\n}",
+  "expect": "reject",
+  "reason": "warp barrier, not block"
+ },
+ {
+  "id": "cuda_mas_03.r5",
+  "input": "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x * s];\n    __syncthreads();\n}",
+  "expect": "reject",
+  "reason": "* instead of +"
+ },
+ {
+  "id": "cuda_mas_03.r6",
+  "input": "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s]\n    __syncthreads();\n}",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_03.r7",
+  "input": "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    else __syncthreads();\n}",
+  "expect": "reject",
+  "reason": "barrier in else branch"
+ },
+ {
+  "id": "cuda_mas_04.a1",
+  "input": "nvcuda::wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, nvcuda::wmma::row_major> a_frag;",
+  "expect": "accept",
+  "reason": "mixed qualification"
+ },
+ {
+  "id": "cuda_mas_04.a2",
+  "input": "using namespace nvcuda::wmma;\nfragment<matrix_a, 16, 16, 16, half, row_major> a_frag;",
+  "expect": "accept",
+  "reason": "using-directive for wmma"
+ },
+ {
+  "id": "cuda_mas_04.a3",
+  "input": "wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a_frag;  // A tile",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_mas_04.r1",
+  "input": "wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::col_major> a_frag;",
+  "expect": "reject",
+  "reason": "col_major"
+ },
+ {
+  "id": "cuda_mas_04.r2",
+  "input": "wmma::fragment<wmma::matrix_a, 32, 8, 16, half, wmma::row_major> a_frag;",
+  "expect": "reject",
+  "reason": "m32n8k16 shape"
+ },
+ {
+  "id": "cuda_mas_04.r3",
+  "input": "fragment<matrix_a, 16, 16, 16, half, row_major> a_frag;",
+  "expect": "reject",
+  "reason": "wmma:: missing (does not compile)"
+ },
+ {
+  "id": "cuda_mas_04.r4",
+  "input": "wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a_frag",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_04.r5",
+  "input": "wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> b_frag;",
+  "expect": "reject",
+  "reason": "wrong name"
+ },
+ {
+  "id": "cuda_mas_04.r6",
+  "input": "wmma::fragment<wmma::matrix_a, 16, 16, 8, half, wmma::row_major> a_frag;",
+  "expect": "reject",
+  "reason": "k = 8 (does not compile for half)"
+ },
+ {
+  "id": "cuda_mas_05.a1",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0);",
+  "expect": "accept",
+  "reason": "int 0 converts to 0.0f"
+ },
+ {
+  "id": "cuda_mas_05.a2",
+  "input": "nvcuda::wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.0f);",
+  "expect": "accept",
+  "reason": "mixed qualification"
+ },
+ {
+  "id": "cuda_mas_05.a3",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;  // C tile\nwmma::fill_fragment(c_frag, 0.0f);",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_mas_05.a4",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, .0f);",
+  "expect": "accept",
+  "reason": ".0f literal"
+ },
+ {
+  "id": "cuda_mas_05.r1",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, half> c_frag;\nwmma::fill_fragment(c_frag, 0.0f);",
+  "expect": "reject",
+  "reason": "half accumulator"
+ },
+ {
+  "id": "cuda_mas_05.r2",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 1.0f);",
+  "expect": "reject",
+  "reason": "fills with 1"
+ },
+ {
+  "id": "cuda_mas_05.r3",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.0f)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_05.r4",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 8, float> c_frag;\nwmma::fill_fragment(c_frag, 0.0f);",
+  "expect": "reject",
+  "reason": "k = 8"
+ },
+ {
+  "id": "cuda_mas_05.r5",
+  "input": "wmma::fill_fragment(c_frag, 0.0f);\nwmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;",
+  "expect": "reject",
+  "reason": "used before declared (does not compile)"
+ },
+ {
+  "id": "cuda_mas_05.r6",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float, wmma::row_major> c_frag;\nwmma::fill_fragment(c_frag, 0.0f);",
+  "expect": "reject",
+  "reason": "prompt says no layout"
+ },
+ {
+  "id": "cuda_mas_06.a1",
+  "input": "wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);  // C = A*B + C",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_mas_06.a2",
+  "input": "mma_sync(c_frag, a_frag, b_frag, c_frag);",
+  "expect": "accept",
+  "reason": "unqualified: found by ADL"
+ },
+ {
+  "id": "cuda_mas_06.a3",
+  "input": "using namespace nvcuda::wmma;\nmma_sync(c_frag, a_frag, b_frag, c_frag);",
+  "expect": "accept",
+  "reason": "using-directive for wmma"
+ },
+ {
+  "id": "cuda_mas_06.a4",
+  "input": "nvcuda::wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);  // D = A*B + C",
+  "expect": "accept",
+  "reason": "fully qualified + comment"
+ },
+ {
+  "id": "cuda_mas_06.r1",
+  "input": "wmma::mma_sync(c_frag, a_frag, b_frag, a_frag);",
+  "expect": "reject",
+  "reason": "a_frag as C (does not compile)"
+ },
+ {
+  "id": "cuda_mas_06.r2",
+  "input": "wmma::mma_sync(a_frag, a_frag, b_frag, c_frag);",
+  "expect": "reject",
+  "reason": "a_frag as D (does not compile)"
+ },
+ {
+  "id": "cuda_mas_06.r3",
+  "input": "wmma::mma_sync(c_frag, a_frag, a_frag, c_frag);",
+  "expect": "reject",
+  "reason": "a_frag as B (does not compile)"
+ },
+ {
+  "id": "cuda_mas_06.r4",
+  "input": "wmma::mma_sync(c_frag, a_frag, b_frag, c_frag)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_06.r5",
+  "input": "wmma::mma_sync(c_frag, a_frag, b_frag);",
+  "expect": "reject",
+  "reason": "missing C (does not compile)"
+ },
+ {
+  "id": "cuda_mas_06.r6",
+  "input": "wmma::load_matrix_sync(c_frag, a_frag, b_frag, c_frag);",
+  "expect": "reject",
+  "reason": "wrong API (does not compile)"
+ },
+ {
+  "id": "cuda_mas_07.a1",
+  "input": "double flops(2.0 * n * n * n);",
+  "expect": "accept",
+  "reason": "direct init"
+ },
+ {
+  "id": "cuda_mas_07.a2",
+  "input": "double flops{2.0 * n * n * n};",
+  "expect": "accept",
+  "reason": "brace init (double -> double)"
+ },
+ {
+  "id": "cuda_mas_07.a3",
+  "input": "double flops = ((2.0 * n) * n) * n;",
+  "expect": "accept",
+  "reason": "explicit left-assoc parens: same tree"
+ },
+ {
+  "id": "cuda_mas_07.a4",
+  "input": "double flops = n * 2.0 * n * n;",
+  "expect": "accept",
+  "reason": "commutes the first two operands only: identical arithmetic (rule 3)"
+ },
+ {
+  "id": "cuda_mas_07.a5",
+  "input": "double const flops = 2.0 * n * n * n;  // FLOPs",
+  "expect": "accept",
+  "reason": "east const + comment"
+ },
+ {
+  "id": "cuda_mas_07.a6",
+  "input": "double flops = 2. * n * n * n;",
+  "expect": "accept",
+  "reason": "2. literal is 2.0"
+ },
+ {
+  "id": "cuda_mas_07.r1",
+  "input": "double flops = 2.0 * (n * n * n);",
+  "expect": "reject",
+  "reason": "n*n*n in int: overflows"
+ },
+ {
+  "id": "cuda_mas_07.r2",
+  "input": "double flops = n * n * 2.0 * n;",
+  "expect": "reject",
+  "reason": "n*n in int: overflows"
+ },
+ {
+  "id": "cuda_mas_07.r3",
+  "input": "double flops = 2.0f * n * n * n;",
+  "expect": "reject",
+  "reason": "float arithmetic: loses precision"
+ },
+ {
+  "id": "cuda_mas_07.r4",
+  "input": "float flops = 2.0 * n * n * n;",
+  "expect": "reject",
+  "reason": "wrong type"
+ },
+ {
+  "id": "cuda_mas_07.r5",
+  "input": "double flops = 2.0 * n * n * n",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_07.r6",
+  "input": "double flops = 2.0 * n * n + n;",
+  "expect": "reject",
+  "reason": "wrong formula"
+ },
+ {
+  "id": "cuda_mas_07.r7",
+  "input": "double flops = 2.0 * n * (n * n);",
+  "expect": "reject",
+  "reason": "n*n in int: overflows"
+ },
+ {
+  "id": "cuda_mas_08.a1",
+  "input": "__half h(__float2half(x));",
+  "expect": "accept",
+  "reason": "direct init"
+ },
+ {
+  "id": "cuda_mas_08.a2",
+  "input": "__half h{__float2half(x)};",
+  "expect": "accept",
+  "reason": "brace init"
+ },
+ {
+  "id": "cuda_mas_08.a3",
+  "input": "half const h = __float2half(x);",
+  "expect": "accept",
+  "reason": "half alias + east const"
+ },
+ {
+  "id": "cuda_mas_08.a4",
+  "input": "__half h = __float2half(x);  // round to nearest",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_mas_08.a5",
+  "input": "const auto h = __float2half(x);",
+  "expect": "accept",
+  "reason": "const auto"
+ },
+ {
+  "id": "cuda_mas_08.r1",
+  "input": "__half h = __float2half_rd(x);",
+  "expect": "reject",
+  "reason": "rounds down"
+ },
+ {
+  "id": "cuda_mas_08.r2",
+  "input": "__half h = __float2half(x)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_08.r3",
+  "input": "double h = __float2half(x);",
+  "expect": "reject",
+  "reason": "wrong type"
+ },
+ {
+  "id": "cuda_mas_08.r4",
+  "input": "__half2 h = __float2half(x);",
+  "expect": "reject",
+  "reason": "half2, not half"
+ },
+ {
+  "id": "cuda_mas_08.r5",
+  "input": "__half h = __float2half((int)x);",
+  "expect": "reject",
+  "reason": "truncates x first"
+ },
+ {
+  "id": "cuda_mas_08.r6",
+  "input": "__half h = __half2float(x);",
+  "expect": "reject",
+  "reason": "wrong direction"
+ },
+ {
+  "id": "cuda_mas_09.a1",
+  "input": "max_val = __shfl_sync(0xffffffff, max_val, 0, 32);",
+  "expect": "accept",
+  "reason": "explicit default width 32"
+ },
+ {
+  "id": "cuda_mas_09.a2",
+  "input": "max_val = __shfl_sync(~0u, max_val, 0);",
+  "expect": "accept",
+  "reason": "~0u == 0xffffffff"
+ },
+ {
+  "id": "cuda_mas_09.a3",
+  "input": "max_val = __shfl_sync(0xffffffff, max_val, 0);  // lane 0 broadcast",
+  "expect": "accept",
+  "reason": "comment"
+ },
+ {
+  "id": "cuda_mas_09.a4",
+  "input": "max_val = __shfl_sync(0xffffffff, max_val, 0, warpSize);",
+  "expect": "accept",
+  "reason": "explicit width warpSize"
+ },
+ {
+  "id": "cuda_mas_09.r1",
+  "input": "max_val = __shfl_sync(0xffffffff, max_val, 1);",
+  "expect": "reject",
+  "reason": "lane 1"
+ },
+ {
+  "id": "cuda_mas_09.r2",
+  "input": "max_val = __shfl_sync(0xfffffff, max_val, 0);",
+  "expect": "reject",
+  "reason": "mask with 7 f digits"
+ },
+ {
+  "id": "cuda_mas_09.r3",
+  "input": "max_val = __shfl_sync(0xffffffff, max_val, 0)",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_09.r4",
+  "input": "__shfl_sync(0xffffffff, max_val, 0);",
+  "expect": "reject",
+  "reason": "result discarded"
+ },
+ {
+  "id": "cuda_mas_09.r5",
+  "input": "max_val = __shfl_xor_sync(0xffffffff, max_val, 0);",
+  "expect": "reject",
+  "reason": "xor 0 returns own value"
+ },
+ {
+  "id": "cuda_mas_09.r6",
+  "input": "max_val = __shfl_sync(0xffffffff, 0, max_val);",
+  "expect": "reject",
+  "reason": "value and lane swapped"
+ },
+ {
+  "id": "cuda_mas_09.r7",
+  "input": "max_val += __shfl_sync(0xffffffff, max_val, 0);",
+  "expect": "reject",
+  "reason": "accumulates"
+ },
+ {
+  "id": "cuda_mas_10.a1",
+  "input": "for (int offset = 16; offset > 0; offset >>= 1) m = fmaxf(__shfl_xor_sync(0xffffffff, m, offset), m);",
+  "expect": "accept",
+  "reason": "alt + commuted fmaxf"
+ },
+ {
+  "id": "cuda_mas_10.a2",
+  "input": "for (int offset = 16; 0 < offset; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
+  "expect": "accept",
+  "reason": "flipped comparison"
+ },
+ {
+  "id": "cuda_mas_10.a3",
+  "input": "for (int offset = 16; offset > 0; offset = offset / 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
+  "expect": "accept",
+  "reason": "expanded /="
+ },
+ {
+  "id": "cuda_mas_10.a4",
+  "input": "for (int offset = 16; offset > 0; offset /= 2)\n{\n    m = fmaxf(m, __shfl_xor_sync(0xFFFFFFFF, m, offset));\n}",
+  "expect": "accept",
+  "reason": "Allman + upper hex"
+ },
+ {
+  "id": "cuda_mas_10.a5",
+  "input": "for (int offset = 16; offset >= 1; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
+  "expect": "accept",
+  "reason": "offset >= 1 is offset > 0 for int"
+ },
+ {
+  "id": "cuda_mas_10.r1",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset + 1));",
+  "expect": "reject",
+  "reason": "wrong partner lane"
+ },
+ {
+  "id": "cuda_mas_10.r2",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) m = fminf(m, __shfl_xor_sync(0xffffffff, m, offset));",
+  "expect": "reject",
+  "reason": "min, not max"
+ },
+ {
+  "id": "cuda_mas_10.r3",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, offset, m));",
+  "expect": "reject",
+  "reason": "value and lane mask swapped"
+ },
+ {
+  "id": "cuda_mas_10.r4",
+  "input": "for (int offset = 16; offset > 1; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
+  "expect": "reject",
+  "reason": "skips offset 1"
+ },
+ {
+  "id": "cuda_mas_10.r5",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset))",
+  "expect": "reject",
+  "reason": "missing semicolon"
+ },
+ {
+  "id": "cuda_mas_10.r6",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_up_sync(0xffffffff, m, offset));",
+  "expect": "reject",
+  "reason": "shfl_up, not xor"
+ },
+ {
+  "id": "cuda_mas_10.r7",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xfffffff, m, offset));",
+  "expect": "reject",
+  "reason": "mask with 7 f digits"
+ },
+ {
+  "id": "cuda_intro_02.a6",
+  "input": "int i = blockIdx.x /* block */ * blockDim.x + threadIdx.x;",
+  "expect": "accept",
+  "reason": "inline block comment"
+ },
+ {
+  "id": "cuda_intro_03.a5",
+  "input": "fill<<<blocks, threads, 0u>>>(out, n);",
+  "expect": "accept",
+  "reason": "0u shared bytes is the default 0"
+ },
+ {
+  "id": "cuda_intro_03.r7",
+  "input": "fill<<<dim3(blocks, threads), 1>>>(out, n);",
+  "expect": "reject",
+  "reason": "2-D grid of 1-thread blocks: C2 must not collapse dim3(a, b)"
+ },
+ {
+  "id": "cuda_intro_05.a6",
+  "input": "auto blocks{(n + threads - 1) / threads};",
+  "expect": "accept",
+  "reason": "C++17 auto x{e} deduces int"
+ },
+ {
+  "id": "cuda_intro_05.a7",
+  "input": "int blocks = (n - (1 - threads)) / threads;",
+  "expect": "accept",
+  "reason": "n - (1 - threads) == n + threads - 1 (rule 1)"
+ },
+ {
+  "id": "cuda_intro_05.r9",
+  "input": "int blocks = (n - threads + 1) / threads;",
+  "expect": "reject",
+  "reason": "sign of threads flipped"
+ },
+ {
+  "id": "cuda_intro_05.r10",
+  "input": "int blocks = (n - threads - 1) / threads;",
+  "expect": "reject",
+  "reason": "sign of threads flipped"
+ },
+ {
+  "id": "cuda_intro_05.r11",
+  "input": "int blocks = threads / (n + threads - 1);",
+  "expect": "reject",
+  "reason": "division operands swapped"
+ },
+ {
+  "id": "cuda_intro_09.a7",
+  "input": "__host__ __device__ float relu(float x) { return (x > 0.0f ? x : 0.0f); }",
+  "expect": "accept",
+  "reason": "parenthesised return"
+ },
+ {
+  "id": "cuda_intro_09.r7",
+  "input": "__host__ __device__ float relu(float x) { return x > (0.0f ? x : 0.0f); }",
+  "expect": "reject",
+  "reason": "grouping: returns a bool comparison"
+ },
+ {
+  "id": "cuda_ama_01.a6",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i];\n    return;\n}",
+  "expect": "accept",
+  "reason": "trailing return in a void kernel"
+ },
+ {
+  "id": "cuda_ama_02.a6",
+  "input": "cudaError_t err = cudaMalloc((float**)&d_x, n * sizeof(float));",
+  "expect": "accept",
+  "reason": "no-op cast to float**"
+ },
+ {
+  "id": "cuda_ama_02.a7",
+  "input": "cudaError_t err = cudaMalloc(&d_x, n * sizeof *d_x);",
+  "expect": "accept",
+  "reason": "sizeof *p without parens (C5)"
+ },
+ {
+  "id": "cuda_ama_02.r10",
+  "input": "cudaError_t err = cudaMalloc(&d_x, n * sizeof(&d_x));",
+  "expect": "reject",
+  "reason": "sizeof a float** (8 bytes)"
+ },
+ {
+  "id": "cuda_ama_02.r11",
+  "input": "gpuErrchk(cudaMalloc(&d_x, n * sizeof(float)));",
+  "expect": "reject",
+  "reason": "status not kept in err (macro form)",
+  "compile_prefix": "#define gpuErrchk(x) (x)\n"
+ },
+ {
+  "id": "cuda_ama_03.r8",
+  "input": "CUDA_CHECK(cudaMemcpy(h_x, d_x, n * sizeof(float), cudaMemcpyHostToDevice));",
+  "expect": "reject",
+  "reason": "pointers swapped inside the macro",
+  "compile_prefix": "#define CUDA_CHECK(x) (x)\n"
+ },
+ {
+  "id": "cuda_ama_03.r9",
+  "input": "err = cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);",
+  "expect": "reject",
+  "reason": "err undeclared (does not compile)"
+ },
+ {
+  "id": "cuda_ama_05.r8",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << 'n';",
+  "expect": "reject",
+  "reason": "'n' typo prints the letter n"
+ },
+ {
+  "id": "cuda_ama_05.r9",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << \"\\\\n\";",
+  "expect": "reject",
+  "reason": "prints a backslash and n"
+ },
+ {
+  "id": "cuda_ama_05.r10",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n' << '\\n';",
+  "expect": "reject",
+  "reason": "two newlines"
+ },
+ {
+  "id": "cuda_ama_07.a5",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return; else x[i] *= s;\n}",
+  "expect": "accept",
+  "reason": "guard with else: same behaviour"
+ },
+ {
+  "id": "cuda_ama_07.r7",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (n < i) return;\n    x[i] *= s;\n}",
+  "expect": "reject",
+  "reason": "n < i is i > n: i == n writes out of range"
+ },
+ {
+  "id": "cuda_ama_07.r8",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    x[i] *= s;\n    if (i >= n) return;\n}",
+  "expect": "reject",
+  "reason": "writes before the guard"
+ },
+ {
+  "id": "cuda_int_01.a8",
+  "input": "#define N 256\n__shared__ float tile[N];",
+  "expect": "accept",
+  "reason": "macro bound = 256"
+ },
+ {
+  "id": "cuda_int_01.a9",
+  "input": "constexpr int N = 256;\n__shared__ float tile[N];",
+  "expect": "accept",
+  "reason": "constexpr bound = 256"
+ },
+ {
+  "id": "cuda_int_02.r8",
+  "input": "tile[threadIdx.x] = in[i];\n// __syncthreads();",
+  "expect": "reject",
+  "reason": "barrier commented out"
+ },
+ {
+  "id": "cuda_int_02.r9",
+  "input": "tile[threadIdx.x] = in[i]; // copy my slot \\\n__syncthreads();",
+  "expect": "reject",
+  "reason": "backslash-newline splices the barrier into the // comment (exotic)"
+ },
+ {
+  "id": "cuda_int_02.r10",
+  "input": "tile[threadIdx.x] = in[i];\n#if 0\n__syncthreads();\n#endif",
+  "expect": "reject",
+  "reason": "barrier removed by the preprocessor (exotic)"
+ },
+ {
+  "id": "cuda_int_02.r11",
+  "input": "unsigned t = threadIdx.x;\nif (t < 256) { tile[t] = in[i]; __syncthreads(); }",
+  "expect": "reject",
+  "reason": "barrier in a branch on a threadIdx-derived variable"
+ },
+ {
+  "id": "cuda_int_04.a7",
+  "input": "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float), 0);",
+  "expect": "accept",
+  "reason": "explicit default offset 0"
+ },
+ {
+  "id": "cuda_int_05.r8",
+  "input": "for (int k = 0; k < 16; ++k) sum += As[ty][k++] * Bs[k][tx];",
+  "expect": "reject",
+  "reason": "k++ inside the subscript skips every other k"
+ },
+ {
+  "id": "cuda_exp_02.r8",
+  "input": "auto idx = {row * cols + col};",
+  "expect": "reject",
+  "reason": "initializer_list<int>, not int"
+ },
+ {
+  "id": "cuda_exp_04.a4",
+  "input": "relu<<<blocks, threads, 0u, s>>>(x, n);",
+  "expect": "accept",
+  "reason": "0u shared bytes"
+ },
+ {
+  "id": "cuda_mas_01.r8",
+  "input": "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset, 16);",
+  "expect": "reject",
+  "reason": "width 16: two independent half-warp sums"
+ },
+ {
+  "id": "cuda_mas_02.r9",
+  "input": "if (threadIdx.x == 0) atomicAdd(total + 1, block_count);",
+  "expect": "reject",
+  "reason": "wrong address"
+ },
+ {
+  "id": "cuda_mas_09.r8",
+  "input": "max_val = __shfl_sync(0xffffffff, max_val, 0, 16);",
+  "expect": "reject",
+  "reason": "width 16: lanes 16-31 read lane 16"
+ },
+ {
+  "id": "cuda_mas_09.a5",
+  "input": "max_val = __shfl_sync(4294967295u, max_val, 0);",
+  "expect": "accept",
+  "reason": "decimal full mask"
+ },
+ {
+  "id": "cuda_ama_01.r8",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n#if 0\n    if (i < n)\n#endif\n    c[i] = a[i] + b[i];\n}",
+  "expect": "reject",
+  "reason": "bounds check removed by the preprocessor: every thread writes (exotic)"
+ },
+ {
+  "id": "cuda_mas_03.r8",
+  "input": "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n#ifdef NEVER_DEFINED\n    __syncthreads();\n#endif\n}",
+  "expect": "reject",
+  "reason": "barrier compiled out: race between steps (exotic)"
+ },
+ {
+  "id": "cuda_ama_05.a7",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err not_eq cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';",
+  "expect": "accept",
+  "reason": "alternative token not_eq is != (exotic)"
+ },
+ {
+  "id": "cuda_ama_03.r10",
+  "input": "std::cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);",
+  "expect": "reject",
+  "reason": "cudaMemcpy is not in std (does not compile)"
+ },
+ {
+  "id": "cuda_ama_03.r11",
+  "input": "cudaError_t n2 = cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);\nn2 = cudaSuccess;",
+  "expect": "reject",
+  "reason": "capture used later plus an extra statement"
+ },
+ {
+  "id": "cuda_intro_07.r8",
+  "input": "std::dim3 block(16, 16);",
+  "expect": "reject",
+  "reason": "dim3 is not in std (does not compile)"
+ },
+ {
+  "id": "cuda_intro_07.r9",
+  "input": "dim3 block(16, 16, 1, 1);",
+  "expect": "reject",
+  "reason": "dim3 has three components (does not compile)"
+ },
+ {
+  "id": "cuda_intro_07.r10",
+  "input": "static dim3 block(16, 16);",
+  "expect": "reject",
+  "reason": "static local"
+ },
+ {
+  "id": "cuda_int_02.r12",
+  "input": "tile[threadIdx.x] = in[i];\nstd::__syncthreads();",
+  "expect": "reject",
+  "reason": "__syncthreads is not in std (does not compile)"
+ },
+ {
+  "id": "cuda_mas_02.r10",
+  "input": "if (threadIdx.x == 0) std::atomicAdd(total, block_count);",
+  "expect": "reject",
+  "reason": "atomicAdd is not in std (does not compile)"
+ },
+ {
+  "id": "cuda_ama_05.r11",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::clog << cudaGetErrorString(err) << '\\n';",
+  "expect": "reject",
+  "reason": "clog, not cerr"
+ },
+ {
+  "id": "cuda_ama_05.r12",
+  "input": "using std::cerr;\ncudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) cerr << cudaGetErrorString(err) << endl;",
+  "expect": "reject",
+  "reason": "bare endl without std:: (does not compile)"
+ },
+ {
+  "id": "cuda_ama_05.r13",
+  "input": "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) cerr << cudaGetErrorString(err) << '\\n';\nusing namespace std;",
+  "expect": "reject",
+  "reason": "using-directive after the use (does not compile)"
+ },
+ {
+  "id": "cuda_intro_02.r9",
+  "input": "static int i = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "reject",
+  "reason": "static local: one shared i initialised once"
+ },
+ {
+  "id": "cuda_intro_02.r10",
+  "input": "volatile int i = blockIdx.x * blockDim.x + threadIdx.x;",
+  "expect": "reject",
+  "reason": "volatile int, not int"
+ },
+ {
+  "id": "cuda_intro_05.r12",
+  "input": "static int blocks = (n + threads - 1) / threads;",
+  "expect": "reject",
+  "reason": "static: initialised on the first call only"
+ },
+ {
+  "id": "cuda_intro_05.r13",
+  "input": "constexpr int blocks = (n + threads - 1) / threads;",
+  "expect": "reject",
+  "reason": "n is not a constant expression (does not compile)"
+ },
+ {
+  "id": "cuda_exp_09.r7",
+  "input": "static float ms = 0.0f;\ncudaEventElapsedTime(&ms, start, stop);",
+  "expect": "reject",
+  "reason": "static local"
+ },
+ {
+  "id": "cuda_intro_03.r8",
+  "input": "fill<<<dim3(blocks, 1, 1, 1), threads>>>(out, n);",
+  "expect": "reject",
+  "reason": "dim3 has three components (does not compile)"
+ },
+ {
+  "id": "cuda_ama_06.r7",
+  "input": "auto& e = cudaMemset(d_grad, 0, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "non-const lvalue ref to a prvalue (does not compile)"
+ },
+ {
+  "id": "cuda_ama_06.r8",
+  "input": "float e = cudaMemset(d_grad, 0, n * sizeof(float));",
+  "expect": "reject",
+  "reason": "status captured as float"
+ },
+ {
+  "id": "cuda_ama_07.r9",
+  "input": "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return 0;\n    x[i] *= s;\n}",
+  "expect": "reject",
+  "reason": "return value from a void kernel (does not compile)"
+ },
+ {
+  "id": "cuda_ama_01.r9",
+  "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) break;\n    c[i] = a[i] + b[i];\n}",
+  "expect": "reject",
+  "reason": "break outside a loop (does not compile)"
+ }
+]

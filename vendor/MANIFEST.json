@@ -1,0 +1,46 @@
+{
+  "about": "sha384 of every git-tracked file under vendor/ except this one, over the git blob form (CRLF -> LF for text files). Verified by `python build.py --check`; rewrite with `python build.py --update-vendor-manifest`. See vendor/SOURCES.md.",
+  "algorithm": "sha384",
+  "files": {
+    "vendor/SOURCES.md": {
+      "bytes": 5937,
+      "sha384": "sha384-GquyF4giX8bwXkM+0sWkKU5MJmgOgV8SFNoKvwGgLFRy4I0ZPx9S93GT3jY0njmh"
+    },
+    "vendor/fonts/dm-mono-400.woff2": {
+      "bytes": 14820,
+      "sha384": "sha384-bgsAntM55gGJi6NL7igITP+LX3AWvywL4GDDouTD8pWMk938Qo2W0OHz+OdlWYzm"
+    },
+    "vendor/fonts/dm-mono-500.woff2": {
+      "bytes": 14988,
+      "sha384": "sha384-Wa6M1qCKQzAHOmP4zxRSjIVPnrIYCgs66XQUoYW3tjLI5CXP2Iu2zxOMrMbqsPl1"
+    },
+    "vendor/fonts/dm-sans-latin.woff2": {
+      "bytes": 36932,
+      "sha384": "sha384-peHPb6JvfWdMLW/PEYQq9S2GB30qKCRhW6sS8gOYX0BWM0Asqyz/uKWHjG0grpQm"
+    },
+    "vendor/fonts/fonts.css": {
+      "bytes": 533,
+      "sha384": "sha384-cqjrip2++ohXPO2KaC+eO4ysspsGMysKf1jx6qOlcvlmrscz3M/g98fz576fMmWl"
+    },
+    "vendor/sql.js/sql-wasm.js": {
+      "bytes": 63692,
+      "sha384": "sha384-o9sSRwR4Uvda2Zu4YdRBgsSybZmTPOsq8vagmU5DPs+UOjuqhOnaUwUfH0sTimHM"
+    },
+    "vendor/sql.js/sql-wasm.wasm": {
+      "bytes": 688280,
+      "sha384": "sha384-b2P1OTthx4V8B5/OadI7Wk+QdOLiRywJNk5VedSNeaBpiJXpD9iYRLyagv3EKH8i"
+    },
+    "vendor/xterm/addon-fit.js": {
+      "bytes": 1521,
+      "sha384": "sha384-txoiwu4RR2GD3qySbaj+BbzibkLbSJRcfqGYMu6z1EqHil4A2dyBiBW5dlacG6OR"
+    },
+    "vendor/xterm/xterm.css": {
+      "bytes": 7112,
+      "sha384": "sha384-n2n7twoohnW+d3myBKaUgl7DSiwidw6MkQy9oesGzkPpMjejKRR3XlnD+5yCdtBD"
+    },
+    "vendor/xterm/xterm.js": {
+      "bytes": 488663,
+      "sha384": "sha384-f/1U6Z9wM4D71a5eRXEZnyOTMOvjqxr2XLwh+Go1OvIl3L3tOcvUrzudnhbECwl4"
+    }
+  }
+}

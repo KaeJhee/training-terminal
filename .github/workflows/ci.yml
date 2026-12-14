@@ -40,6 +40,11 @@ jobs:
       - name: C++/CUDA grader (qa, corpus, fuzz, feedback leak)
         run: node tests/pattern_qa.mjs --track cpp,cuda
 
+      # 675 C++ and 628 CUDA red-team cases: fails on any false accept, and
+      # on a false reject not listed in tests/redteam_baseline.json.
+      - name: C++/CUDA red-team sets (false accepts, false rejects vs baseline)
+        run: node tests/redteam.mjs
+
       - name: Secret scan
         run: python3 tests/secret_scan.py
 
