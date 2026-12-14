@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y8TcyXO2O6GnjsMDcED+b1SXT7qKa9TZKWu6fbf/Bts=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MPyq9CWDDTdIqwuE+LnmIYnb+ceHLS6CCkaUfJsNtp0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1953,7 +1953,7 @@
     introductory: 1, amateur: 2, intermediate: 3, experienced: 4, master: 5,
   };
 
-  const COMMANDS_IDLE = ['help','status','start','schema','rank','review','reveal','topics','achievements','sprint','daily','scratch','debrief','settings','clear','reset','export','share','import','exit'];
+  const COMMANDS_IDLE = ['help','status','stats','start','schema','rank','review','reveal','topics','achievements','sprint','daily','scratch','debrief','settings','clear','reset','export','share','import','exit'];
 
   const PYODIDE_VERSION   = '314.0.8';   // Python 3.14
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -13213,6 +13213,7 @@
         }
         add('schema', 'SQL database schema overview', 'scratch');
         add('debrief', 'Summary of this session', 'practice');
+        add('stats', 'Your stats per track and tier', 'learn');
         add('sprint', 'Leave scratch, then start a sprint', 'practice');
         add('daily', 'Leave scratch, then today\u2019s daily drill', 'practice');
         add('settings', 'Motion, theme, glow, font size, screen reader', 'scratch');
@@ -13298,6 +13299,9 @@
       add('topics', 'Topic mastery for ' + (track || st.getActiveTrack() || 'sql'), 'learn');
       TRACKS_SQL_FIRST.filter((t) => t !== track).forEach((t) => add('topics ' + t, 'Topic mastery for ' + t, 'learn'));
       add('achievements', 'Achievements earned on this device', 'learn');
+      add('stats', 'Your stats per track and tier, time on task, 7 / 30-day accuracy', 'learn');
+      add('stats export', 'Download your stats as JSON (stays local)', 'learn');
+      add('stats export csv', 'Download your stats as CSV (stays local)', 'learn');
     },
     /** v4.2 practice commands (sprint, daily, scratch, debrief). */
     _palPractice(add, track) {
@@ -23210,8 +23214,10 @@ function stringifyArg(v) {
       const metaWords = ['exit','quit','hint','reveal','schema','help','clear','cls',
                          'concepts','cheatsheet','examples','settings','rank',
                          'review','topics','achievements',
-                         'sprint','daily','scratch','debrief'];
+                         'sprint','daily','scratch','debrief','stats'];
       if (metaWords.includes(lower)) return trimmed;
+      // E2: `stats export` / `stats export json|csv`, exact forms only.
+      if (/^stats\s+export(\s+(json|csv))?$/.test(lower)) return trimmed;
       // `topics|sprint|daily|scratch <track>`: known track names only, like
       // `rank`; `sprint board` too. Anything else still goes to the grader.
       const tp = /^(topics|sprint|daily|scratch)\s+(\S+)$/.exec(lower);
@@ -23705,6 +23711,102 @@ function stringifyArg(v) {
         this.writeWrapped(`  ${mark} ${d.at ? this.C.reset : this.C.dim}${d.label}${this.C.reset}${when}${this.C.reset}${this.C.dim} · ${d.desc}${this.C.reset}`, { hang: 4 });
       });
       this.writeln('');
+    }
+
+    /** E2 `stats` / `stats export [json|csv]`: the learner's figures per
+     *  track and tier (Stats.summary), terminal text plus ONE announce().
+     *  Lines are built for 41 columns (a 375 px phone) and wrapped at
+     *  words; nothing here writes HTML. */
+    cmdStats(arg) {
+      const C = this.C;
+      const a = String(arg || '').trim().toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+      if (a && a !== 'export' && a !== 'export json' && a !== 'export csv') {
+        this.writeWrapped(C.red + '  Usage: stats | stats export [csv]' + C.reset);
+        return;
+      }
+      Stats.flush();
+      let sum = null;
+      try { sum = Stats.summary(this.state); } catch (_) { sum = null; }
+      if (!sum) {
+        this.writeWrapped(C.red + '  Stats could not be read on this device.' + C.reset);
+        announce('Stats could not be read.');
+        return;
+      }
+      if (a) {
+        const csv = a === 'export csv';
+        let text = '';
+        try { text = csv ? Stats.exportCsv(sum) : JSON.stringify(Stats.exportObject(sum), null, 2) + '\n'; } catch (_) { text = ''; }
+        const name = 'ghost-stats-' + sum.today + (csv ? '.csv' : '.json');
+        const size = text ? Stats.download(name, text, csv ? 'text/csv;charset=utf-8' : 'application/json') : 0;
+        if (size) {
+          const kb = size < 1024 ? size + ' bytes' : (Math.round(size / 102.4) / 10) + ' KB';
+          this.writeWrapped(C.green + '  ✓ Saved ' + name + C.reset + C.dim + ` (${kb}). Made on this device; nothing was sent.` + C.reset);
+          announce('Saved ' + name + '.');
+        } else {
+          this.writeWrapped(C.red + '  This browser would not save the file.' + C.reset);
+          announce('The stats file could not be saved in this browser.');
+        }
+        return;
+      }
+      const cols = this._cols();
+      const rule = C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, cols - 4))) + C.reset;
+      const pct = (ok, n) => { const p = Stats.pct(ok, n); return p === null ? '–' : p + '%'; };
+      const accLine = (acc) => `7d ${pct(acc.d7.ok, acc.d7.a)} of ${acc.d7.a} · 30d ${pct(acc.d30.ok, acc.d30.a)} of ${acc.d30.a}`;
+      const trend = (acc) => {
+        const p7 = Stats.pct(acc.d7.ok, acc.d7.a), p30 = Stats.pct(acc.d30.ok, acc.d30.a);
+        if (p7 === null || p30 === null || acc.d7.a < 5) return '';
+        return p7 - p30 >= 5 ? C.green + ' ↑' + C.reset : p30 - p7 >= 5 ? C.amber + ' ↓' + C.reset : C.label + ' =' + C.reset;
+      };
+      const H = (s) => C.label + s + C.reset;
+      this.writeln('');
+      this.writeWrapped('  ' + C.bold + 'LEARNER STATS' + C.reset + C.dim + '  this device only' + C.reset);
+      this.writeln(rule);
+      this.writeWrapped(`  ${H('cleared')} ${sum.cleared}/${sum.total} ${H('·')} ${H('achievements')} ${sum.achievements.got}/${sum.achievements.of}`, { hang: 4 });
+      this.writeWrapped(`  ${H('time on task')} 7d ${Stats.dur(sum.time.d7)} · 30d ${Stats.dur(sum.time.d30)}`, { hang: 4 });
+      this.writeWrapped(`  ${H('accuracy')} ${accLine(sum.acc)}${trend(sum.acc)}`, { hang: 4 });
+      this.writeWrapped(`  ${H('review')} ${sum.due} due ${H('·')} ${H('daily streak')} ${sum.streak}d`, { hang: 4 });
+      sum.tracks.forEach((r) => {
+        this.writeln('');
+        if (r.locked) {
+          this.writeWrapped(`  ${C.bold}${trackUpper(r.track)}${C.reset} ${H('·')} ${C.amber}locked${C.reset}`);
+          this.writeWrapped(`  ${C.dim}${r.lockText}.${C.reset}`, { hang: 2 });
+          return;
+        }
+        const name = `  ${C.bold}${trackUpper(r.track)}${C.reset} ${H('·')} ${r.cleared}/${r.total} ${H('·')} `;
+        if (!r.started) { this.writeWrapped(name + `${C.dim}not started${C.reset}`); return; }
+        this.writeWrapped(name + TIER_LABELS[r.tier]);
+        const tiers = r.tiers.filter((t) => t.done > 0 || t.touched > 0);
+        if (tiers.length) {
+          this.writeln(H('  tier   clear  1st  hint  tries'));
+          tiers.forEach((t) => {
+            const tries = t.rec ? (Math.round(t.tries * 10 / t.rec) / 10).toFixed(1) : '–';
+            this.writeln(`  ${TIER_SHORT[t.tier].padEnd(5)} ${(t.done + '/' + t.n).padStart(6)} ${pct(t.first, t.rec).padStart(4)} ${pct(t.hint, t.rec).padStart(5)} ${tries.padStart(6)}`);
+          });
+          if (r.unrecorded) this.writeWrapped(`  ${C.dim}${r.unrecorded} cleared before this device kept records: not in the rates.${C.reset}`, { hang: 2 });
+        }
+        if (r.missed.length) this.writeWrapped(`  ${H('most missed')} ${r.missed.map((m) => m.qid + ' ×' + m.n).join(', ')}`, { hang: 4 });
+        const rv = r.review;
+        this.writeWrapped(`  ${H('review')} ${rv.due} due, ${rv.waiting} waiting` + (rv.submits ? `, ${rv.correct}/${rv.submits} right (${pct(rv.correct, rv.submits)})` : ''), { hang: 4 });
+        this.writeWrapped(`  ${H('accuracy')} ${accLine(r.acc)}${trend(r.acc)}`, { hang: 4 });
+        const bits = [H('time') + ' 7d ' + Stats.dur(r.time.d7) + ' · 30d ' + Stats.dur(r.time.d30)];
+        this.writeWrapped('  ' + bits.join(''), { hang: 4 });
+        const prac = [];
+        if (r.sprint) prac.push(H('sprint best') + ` ${r.sprint.ok}/${r.sprint.of} in ${fmtClock(r.sprint.ms, true)}`);
+        if (r.daily) prac.push(H('daily') + ' ' + Stats.ago(r.daily, sum.today));
+        prac.push(H('last practice') + ' ' + (r.last ? Stats.ago(r.last, sum.today) : 'none'));
+        this.writeWrapped('  ' + prac.join(` ${H('·')} `), { hang: 4 });
+      });
+      this.writeln('');
+      this.writeWrapped(C.dim + '  1st = cleared on the first graded submit, no hint. hint = a hint opened before the clear. tries = graded submits per clear. Time counts only while this page is visible, at most ' + Math.round(STATS_GAP_CAP_MS / 60000) + ' min per pause.' + C.reset, { hang: 2 });
+      if (sum.since) this.writeWrapped(C.dim + '  Since the import on ' + localDay(sum.since) + ': earlier sprint runs, daily drills and achievements are left out.' + C.reset, { hang: 2 });
+      this.writeWrapped(C.dim + '  `stats export` saves JSON, `stats export csv` saves CSV.' + C.reset, { hang: 2 });
+      this.writeln('');
+      const p7 = Stats.pct(sum.acc.d7.ok, sum.acc.d7.a), p30 = Stats.pct(sum.acc.d30.ok, sum.acc.d30.a);
+      const open = sum.tracks.filter((r) => !r.locked && r.started).map((r) => r.label);
+      announce(`Stats: ${sum.cleared} of ${sum.total} cleared. `
+        + (p7 === null ? 'No graded submits in the last 7 days. ' : `Accuracy ${p7}% over 7 days` + (p30 === null ? '. ' : `, ${p30}% over 30 days. `))
+        + `Time on task this week ${Stats.dur(sum.time.d7)}. ${sum.due} review${sum.due === 1 ? '' : 's'} due. Daily streak ${sum.streak} day${sum.streak === 1 ? '' : 's'}. `
+        + (open.length ? 'Tracks with activity: ' + open.join(', ') + '.' : 'No track started yet.'));
     }
 
     /* ─── v4.2 practice modes: sprint, daily drill, scratch, debrief ───
@@ -24519,6 +24621,7 @@ function stringifyArg(v) {
           await this.cmdReview(seq); return;
         case 'topics':  this.cmdTopics(rest.join(' ')); break;
         case 'achievements': this.cmdAchievements(); break;
+        case 'stats':   this.cmdStats(rest.join(' ')); break;
         case 'sprint':  await this.cmdSprint(rest.join(' '), seq); return;
         case 'daily':   await this.cmdDaily(rest.join(' '), seq); return;
         case 'scratch': await this.cmdScratch(rest.join(' '), seq); return;
@@ -24554,6 +24657,8 @@ function stringifyArg(v) {
         ['review',        'Retry the items due for review (missed, or cleared with a second hint)'],
         ['topics [track]', 'Topic mastery by tag (the Topics radar as a list)'],
         ['achievements',  'Achievements earned on this device'],
+        ['stats',         'Your stats per track and tier: first try, hints, tries, misses, review, time on task, 7 / 30-day accuracy. Local only'],
+        ['stats export [csv]', 'Download your stats as JSON (or CSV); nothing is sent anywhere'],
         ['sprint [track]', 'Five random questions from your unlocked tiers against the clock. Esc abandons, `skip` moves on'],
         ['sprint board',  'Best sprint times on this device'],
         ['daily [track]', 'Today\'s drill: one question per track, picked by date. The streak counts days with at least one drill cleared'],
@@ -24798,6 +24903,7 @@ function stringifyArg(v) {
       if (lower === 'review') { if (seq === undefined) seq = this._abortSeq; await this.cmdReview(seq); return; }
       if (lower === 'topics' || /^topics\s/.test(lower)) { this.cmdTopics(lower.slice(6).trim()); this.writePrompt(); return; }
       if (lower === 'achievements') { this.cmdAchievements(); this.writePrompt(); return; }
+      if (lower === 'stats' || /^stats\s/.test(lower)) { this.cmdStats(lower.slice(5).trim()); this.writePrompt(); return; }
       if (lower === 'schema') { this.cmdSchema(); this.writePrompt(); return; }
       if (lower === 'settings') { this.cmdSettings(); this.writePrompt(); return; }
       if (lower === 'rank' || /^rank\s/.test(lower)) { this.cmdRank(lower.slice(4).trim()); this.writePrompt(); return; }
@@ -25143,6 +25249,7 @@ function stringifyArg(v) {
         ['review',            'Retry the items due for review in this track'],
         ['topics [track]',    'Topic mastery by tag'],
         ['achievements',      'Achievements earned on this device'],
+        ['stats',             'Your stats per track and tier (`stats export [csv]` downloads them)'],
         ['sprint [track]',    'Five random unlocked questions against the clock (Esc abandons)'],
         ['skip',              '(in a sprint) Move to the next sprint item; it counts as not correct'],
         ['sprint board',      'Best sprint times on this device'],
