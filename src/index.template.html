@@ -1916,14 +1916,19 @@
      or when any of its own items is already complete (sticky, so imported
      progress and reviews stay reachable). Nothing is stored. `state` is the
      GameState. */
+  /* v4.5 Phase A (HIP-SPEC section 8, lane A0): HIP has no questions until
+     its bank lands (lane A2). Delete this and its two uses once it has. */
+  function trackHasQuestions(t) {
+    return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length > 0);
+  }
   function trackUnlocked(state, t) {
     const m = TRACK_META[t];
     if (!m) return false;
     if (!m.requires) return true;
-    // v4.5 Phase A (HIP-SPEC section 8, lane A0): a specialization with no
-    // questions in this build (HIP until its bank lands) stays locked, so
-    // nothing tries to start a track that has no engine and nothing to grade.
-    if (!TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length)) return false;
+    // v4.5 Phase A: a specialization with no questions in this build stays
+    // locked, so nothing tries to start a track that has no engine and
+    // nothing to grade.
+    if (!trackHasQuestions(t)) return false;
     const req = m.requires;
     if (TIER_ORDER.indexOf(state.getCurrentTier(req.track)) > TIER_ORDER.indexOf(req.tier)) return true;
     return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).some((q) => state.isComplete(t, q.id)));
@@ -1935,6 +1940,8 @@
     if (!m || !m.requires || trackUnlocked(state, t)) return '';
     const req = m.requires;
     const cur = state.getCurrentTier(req.track);
+    // v4.5 Phase A: the requirement is met, but there is nothing to start.
+    if (!trackHasQuestions(t) && TIER_ORDER.indexOf(cur) > TIER_ORDER.indexOf(req.tier)) return `${trackLabel(t)} has no questions in this build yet`;
     const n = state.countCompleteInTier(req.track, cur);
     const head = `${trackLabel(t)} unlocks after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]}`;
     return cur === req.tier
@@ -22896,6 +22903,7 @@
       // v4.3: one pattern grader entry for the three pattern-graded tracks.
       // v4.5 Phase A (lane A0): only tracks whose grader exists (HIP gets
       // HipEngine in lane A2), else the entry would read "loading" forever.
+      // A3's U6 rebuild of this line keeps the filter until A2 lands.
       const pat = TRACKS.filter((t) => !TRACK_META[t].scratch && this.engines[TRACK_META[t].engine]);
       const patReady = pat.every((t) => { try { return this._engineFor(t).ready; } catch (_) { return false; } });
       const patLabel = patReady ? 'ready' : (rustLabel === 'FAILED' ? 'FAILED' : 'loading');
