@@ -14,8 +14,8 @@ not investment advice.
 
 **How CUDA unlocks.** CUDA is a specialization that branches off C++. Its
 start button, map band and palette entries are visible from the start but
-locked: they open once your C++ track is past Intermediate (all ten
-Intermediate questions cleared). Clearing any CUDA question also keeps CUDA
+locked: they open once your C++ track is past Intermediate (ten of ten
+cleared in Introductory, Amateur and Intermediate). Clearing any CUDA question also keeps CUDA
 open for good, so importing older progress never locks work you have done.
 CUDA targets an Ampere-era baseline (`sm_80`) and the CUDA 12 runtime API:
 grids, shared memory, streams and events, warp shuffles and WMMA tensor-core
