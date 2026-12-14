@@ -5396,7 +5396,7 @@ if (!process.env.SKIP_PYTHON) {
       await hold();
       await pA.evaluate(() => {
         const S = window.__ghost.Stats;
-        localStorage.setItem(S.KEY, JSON.stringify({ v: 1, days: {}, since: Date.now() + 1 }));   // same tab: no event
+        localStorage.setItem(S.KEY, JSON.stringify({ v: 1, days: {}, since: Date.now() }));   // same tab: no event
         S.flush();
       });
       if (await storedMs(pA)) fails.push('since check: pre-import time written');
