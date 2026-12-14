@@ -466,10 +466,11 @@ def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
             if gt == 2:
                 return None  # a well-formed tag; render_inline reads it first
             return m.group(0), f"{_count(gt - 2)} `>` too many; a tag is {good}"
-        if (lt == 3 and (gt == 2 or gt >= 4)) or lt >= 4:
+        if (lt == 3 and (slash or gt == 2 or gt >= 4)) or lt >= 4:
             # 3/0, 3/1 (PHP `<<<amber`) and 3/3 (CUDA `k<<<amber>>>`) are
             # code; every other run around a colour name is a tag gone wrong
-            # (v4.4.0: 3/4+ and 4+/any too).
+            # (v4.4.0: 3/4+ and 4+/any too, and `<<</amber` with any `>`
+            # count, since no construct starts `<<</`).
             return m.group(0), f"{_chevron_extra(lt, gt)}; a tag is {good}"
         return None
     # Any other name is a tag shape only as `<<name` / `<</name` that starts
@@ -485,7 +486,8 @@ def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
     if base and lt == 2 and gt >= 2 and not name[0].islower():
         # v4.4.0: `<<Amber1>>`, `<<AMBER_X>>`: a colour tag with a capital
         # and a tail (`<<Amber x` with no `>>` stays a heredoc-style name).
-        if gt >= 3 and not slash and _shift_context(line, i):
+        if not slash and _shift_context(line, i):
+            # `px<<RED_SHIFT>>8`: an unspaced shift by a constant.
             return m.group(0), _shift_hint(line, i, name)
         return m.group(0), f"tag names are lowercase letters only (`<<{slash}{base}>>`)"
     # `<</` starts no construct: a closer with any name is a tag shape
@@ -2058,13 +2060,17 @@ SELFTEST_PROSE_MALFORMED = (
     ("<<<<amberX x", "<<<<amberX"),
     ("<<Amber1>>x", "<<Amber1>>"),
     ("<<AMBER_X>>x", "<<AMBER_X>>"),
+    ("<<</amber x", "<<</amber"),                 # v4.4.0 integration: `<<</` + colour
+    ("<<</amber>x", "<<</amber>"),
+    ("<<</amber>>>x", "<<</amber>>>"),
 )
 # Unspaced shift operators in prose read as a tag opener: an error, and the
 # message gives the shift-operator fix, not `<<n>>`.
 SELFTEST_PROSE_SHIFT = ("1<<n", "std::cout<<value", "1<<dim_x", "cout<<dim3",
                         # v4.4.0: a colour name as the right operand, and a
                         # tailed operand before a `>>>` run
-                        "1<<dim", "x<<bold", "1<<red", "a<<b1>>>c")
+                        "1<<dim", "x<<bold", "1<<red", "a<<b1>>>c",
+                        "px<<RED_SHIFT>>8", "c<<GREEN_MASK>>n")
 # v4.4.0: the fix text names the right count and keeps the left operand whole.
 SELFTEST_PROSE_FIX = (
     ("<<amber>>>>x", "two `>` too many"),

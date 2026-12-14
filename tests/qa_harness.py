@@ -1889,7 +1889,7 @@ def sql_technique_miss(query, q):
 
 
 def sql_extra_miss(q):
-    return 'the rows match this data, but not with one more row: %s' % q['required'].get('extra_why')
+    return 'the rows match this data, but not with more rows: %s' % q['required'].get('extra_why')
 
 
 def _sql_template_literal(template, name):

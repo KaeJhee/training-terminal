@@ -2880,7 +2880,7 @@
           hint:"HAVING SUM(total_cost) = (a subquery that finds the largest per-mechanic sum).",
           expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) = (SELECT MAX(s) FROM (SELECT SUM(total_cost) AS s FROM work_orders GROUP BY mechanic_id))",
           required:{"pattern": "\\([ \\t\\n\\r\\f]*SELECT\\b", "label": "a subquery", "why": "Find the top total with a nested SELECT and compare each mechanic's total with it; sorting and keeping one row would drop a mechanic tied for first.",
-                    "extra_seed": "INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (3, 3, 'Completed', 1700.00)",
+                    "extra_seed": "INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 1, 'Completed', 500.00), (3, 3, 'Completed', 2200.00), (7, 2, 'Completed', 6300.00)",
                     "extra_why": "two mechanics then tie for the highest total, and your query does not return both. Compare each mechanic's total with the top total instead of sorting and keeping one row."},
           qa:{"accept":[
             "SELECT mechanic_id, revenue FROM (SELECT mechanic_id, SUM(total_cost) AS revenue, RANK() OVER (ORDER BY SUM(total_cost) DESC) AS r FROM work_orders GROUP BY mechanic_id) WHERE r = 1",
@@ -2892,11 +2892,13 @@
             {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1 -- (SELECT MAX(...)) would keep ties", "expect_msg": "asks for a subquery", "why": "the subquery is only in a comment"},
             {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders WHERE status <> '(select' GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "asks for a subquery", "why": "the subquery is only in a string literal"},
             {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id", "expect_msg": "row count", "why": "wrong rows get row feedback before the technique check"},
-            {"input": "WITH t AS (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) SELECT * FROM t ORDER BY revenue DESC LIMIT 1", "expect_msg": "one more row", "why": "LIMIT 1 inside a CTE: a subquery, but a tie is dropped"},
-            {"input": "SELECT * FROM (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) ORDER BY revenue DESC LIMIT 1", "expect_msg": "one more row", "why": "LIMIT 1 over a derived table"},
-            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT (SELECT 1)", "expect_msg": "one more row", "why": "the only subquery is the LIMIT count"},
-            {"input": "SELECT mechanic_id, MAX(revenue) AS revenue FROM (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id)", "expect_msg": "one more row", "why": "MAX with a bare column returns one row"},
-            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING mechanic_id IN (SELECT 1)", "expect_msg": "one more row", "why": "the top mechanic hard-coded"},
+            {"input": "WITH t AS (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) SELECT * FROM t ORDER BY revenue DESC LIMIT 1", "expect_msg": "with more rows", "why": "LIMIT 1 inside a CTE: a subquery, but a tie is dropped"},
+            {"input": "SELECT * FROM (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) ORDER BY revenue DESC LIMIT 1", "expect_msg": "with more rows", "why": "LIMIT 1 over a derived table"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT (SELECT 1)", "expect_msg": "with more rows", "why": "the only subquery is the LIMIT count"},
+            {"input": "SELECT mechanic_id, MAX(revenue) AS revenue FROM (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id)", "expect_msg": "with more rows", "why": "MAX with a bare column returns one row"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING mechanic_id IN (SELECT 1)", "expect_msg": "with more rows", "why": "the top mechanic hard-coded"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) = (SELECT 11400)", "expect_msg": "with more rows", "why": "the top total hard-coded inside a scalar subquery"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT (SELECT COUNT(*) - 14 FROM work_orders)", "expect_msg": "with more rows", "why": "sort and keep, with a LIMIT that grows with the row count"},
             {"input": "CREATE TEMP TABLE t AS SELECT (SELECT 1) AS x; SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "single statement", "why": "the subquery is in a statement in front of the answer"}]} },
         { id:'sql_exp_04',
           tags:["window-functions"],
@@ -12013,7 +12015,7 @@
     /** E3-4 (v4.4.0): the feedback when the rows stop matching once
      *  required.extra_seed is added. */
     static extraMiss(question) {
-      return `the rows match this data, but not with one more row: ${question.required.extra_why}`;
+      return `the rows match this data, but not with more rows: ${question.required.extra_why}`;
     }
     /** E3-4 (v4.4.0): null when `question.required` is absent or its
      *  pattern (case-insensitive) occurs in the query; else the feedback,
@@ -23786,7 +23788,7 @@
       const rule = C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, cols - 4))) + C.reset;
       const pct = (ok, n) => { const p = Stats.pct(ok, n); return p === null ? '–' : p + '%'; };
       const accLine = (acc) => (acc.d30.a
-        ? `7d ${pct(acc.d7.ok, acc.d7.a)} of ${acc.d7.a} · 30d ${pct(acc.d30.ok, acc.d30.a)} of ${acc.d30.a}`
+        ? `7d\u00a0${pct(acc.d7.ok, acc.d7.a)}\u00a0of\u00a0${acc.d7.a} · 30d\u00a0${pct(acc.d30.ok, acc.d30.a)}\u00a0of\u00a0${acc.d30.a}`
         : C.dim + 'no graded submits in 30 days' + C.reset);
       const trend = (acc) => {
         const p7 = Stats.pct(acc.d7.ok, acc.d7.a), p30 = Stats.pct(acc.d30.ok, acc.d30.a);
@@ -23799,7 +23801,7 @@
       this.writeWrapped('  ' + C.bold + 'LEARNER STATS' + C.reset + C.dim + '  this device only' + C.reset);
       this.writeln(rule);
       this.writeWrapped(`  ${H('cleared')} ${sum.cleared}/${sum.total} ${H('·')} ${H('achievements')} ${sum.achievements.got}/${sum.achievements.of}`, { hang: 4 });
-      this.writeWrapped(`  ${H('time on task')} 7d ${Stats.dur(sum.time.d7)} · 30d ${Stats.dur(sum.time.d30)}`, { hang: 4 });
+      this.writeWrapped(`  ${H('time on task')} 7d\u00a0${Stats.dur(sum.time.d7)} · 30d\u00a0${Stats.dur(sum.time.d30)}`, { hang: 4 });
       this.writeWrapped(`  ${H('accuracy')} ${accLine(sum.acc)}${trend(sum.acc)}`, { hang: 4 });
       this.writeWrapped(`  ${H('review')} ${sum.due} due ${H('·')} ${H('daily streak')} ${sum.streak}d`, { hang: 4 });
       if (!sum.tracks.some((r) => !r.locked && r.started)) this.writeWrapped(`  ${C.dim}Nothing recorded yet. Type \`start sql\` (or any open track) to begin.${C.reset}`, { hang: 2 });
@@ -23837,7 +23839,7 @@
       this.writeln('');
       this.writeWrapped(C.dim + '  1st = cleared on the first graded submit, no hint. hint = a hint opened before the clear. tries = graded submits per clear. ↑ / ↓ = 7-day accuracy at least 5 points above / below the 30-day figure, = within 5 (shown from 5 submits in 7 days). Time counts only while this page is visible, at most ' + Math.round(STATS_GAP_CAP_MS / 60000) + ' min per pause.' + C.reset, { hang: 2 });
       if (sum.since) this.writeWrapped(C.dim + '  Since the import on ' + localDay(sum.since) + ': earlier sprint runs, daily drills and achievements are left out.' + C.reset, { hang: 2 });
-      this.writeWrapped(C.dim + '  `stats export` saves JSON, `stats export csv` saves CSV.' + C.reset, { hang: 2 });
+      this.writeWrapped(C.dim + '  `stats\u00a0export` saves JSON, `stats\u00a0export\u00a0csv` saves CSV.' + C.reset, { hang: 2 });
       this.writeln('');
       const p7 = Stats.pct(sum.acc.d7.ok, sum.acc.d7.a), p30 = Stats.pct(sum.acc.d30.ok, sum.acc.d30.a);
       const open = sum.tracks.filter((r) => !r.locked && r.started).map((r) => r.label);

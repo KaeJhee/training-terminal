@@ -4787,10 +4787,10 @@ if (!process.env.SKIP_PYTHON) {
         // rows or single-statement reject returns the right rows (on the
         // seed); the row-feedback reject does not.
         const rows = await app.sql.evaluate(rj.input, Object.assign({}, q, { required: undefined }));
-        if (/asks for|one more row|single statement/.test(rj.expect_msg)) {
+        if (/asks for|with more rows|single statement/.test(rj.expect_msg)) {
           if (!rows.ok) fails.push(q.id + ': ' + rj.expect_msg + ' reject does not return the right rows: ' + rows.detail);
           if (/asks for/.test(rj.expect_msg) && !String(r.detail).includes(req.label)) fails.push(q.id + ': detail does not name ' + req.label);
-          if (/one more row/.test(rj.expect_msg) && !String(r.detail).includes(req.extra_why)) fails.push(q.id + ': detail lacks extra_why');
+          if (/with more rows/.test(rj.expect_msg) && !String(r.detail).includes(req.extra_why)) fails.push(q.id + ': detail lacks extra_why');
           technique++;
         } else if (rows.ok) fails.push(q.id + ': row-feedback reject returns the right rows');
       }
@@ -5318,7 +5318,7 @@ if (!process.env.SKIP_PYTHON) {
     let scr = await runOnce('CUDA locked', 5);
     const flat = scr.replace(/\n\s+/g, ' ');
     const need = [
-      'LEARNER STATS', 'cleared 5/300', 'achievements 1/', 'accuracy 7d 50% of 2 · 30d 50% of 2', 'daily streak 1d',
+      'LEARNER STATS', 'cleared 5/300', 'achievements 1/', 'accuracy 7d\u00a050%\u00a0of\u00a02 · 30d\u00a050%\u00a0of\u00a02', 'daily streak 1d',
       'SQL · 4/50 · Introductory', 'tier clear 1st hint tries', 'Intro 4/10 50% 25% 1.5',
       'most missed ' + ids[1] + '\u00a0×2', 'review 0 due, 1 waiting', 'sprint best 4/5 in 01:23.0', 'daily today', 'last practice today',
       'PYTHON · 1/50 · Introductory', '1 cleared before this device kept records',
