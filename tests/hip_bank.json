@@ -1,0 +1,4 @@
+{
+  "about": "HIP-SPEC 7.2 / section 8, Checkpoint B switch. While false, the full-bank lints (pattern_qa: 10 per tier, every TAG_VOCAB.hip tag used twice, at least 25 hip_specific; the near-copy, corpus, bounds and preview floors), engine_regress #8 and build.py's empty-bank allowance print a notice on a partial hip bank. The Checkpoint B PR sets final to true: from then on an incomplete hip bank is a hard failure in all three tools. The environment variable HIP_BANK_FINAL=1 can turn it on for one run (it can never turn it off).",
+  "final": false
+}
