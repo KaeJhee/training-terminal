@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DhiPQcauiRq1Nj/yj8kFrRRiLlNmFBcNxk8CDwbtcGo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iixp8cvfMv+IN9OwuV49NO4qA0dZrnqmJH4n9Ylg7cM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2878,7 +2878,17 @@
             "`SELECT make, COUNT(*) FROM vehicles GROUP BY make HAVING COUNT(*) = (SELECT MAX(c) FROM (SELECT COUNT(*) AS c FROM vehicles GROUP BY make));` returns the most common make." ],
           prompt:"Find every mechanic whose total revenue equals the highest mechanic revenue. Return mechanic_id and revenue. Compare against a subquery: ORDER BY ... LIMIT 1 gives the same answer today but would silently drop a mechanic tied for first.",
           hint:"HAVING SUM(total_cost) = (a subquery that finds the largest per-mechanic sum).",
-          expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) = (SELECT MAX(s) FROM (SELECT SUM(total_cost) AS s FROM work_orders GROUP BY mechanic_id))" },
+          expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) = (SELECT MAX(s) FROM (SELECT SUM(total_cost) AS s FROM work_orders GROUP BY mechanic_id))",
+          required:{"pattern": "\\(\\s*SELECT\\b", "label": "a subquery", "why": "Find the top total with a nested SELECT and compare each mechanic's total with it; sorting and keeping one row would drop a mechanic tied for first."},
+          qa:{"accept":[
+            "SELECT mechanic_id, revenue FROM (SELECT mechanic_id, SUM(total_cost) AS revenue, RANK() OVER (ORDER BY SUM(total_cost) DESC) AS r FROM work_orders GROUP BY mechanic_id) WHERE r = 1",
+            "WITH t AS (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) SELECT mechanic_id, revenue FROM t WHERE revenue = (SELECT MAX(revenue) FROM t)",
+            "select mechanic_id, sum(total_cost) as revenue from work_orders group by mechanic_id having sum(total_cost) >= ( select max(t) from (select sum(total_cost) as t from work_orders group by mechanic_id) ) -- ties stay"],
+           "reject":[
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "asks for a subquery", "why": "right rows today, no subquery"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1 -- (SELECT MAX(...)) would keep ties", "expect_msg": "asks for a subquery", "why": "the subquery is only in a comment"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders WHERE status <> '(select' GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "asks for a subquery", "why": "the subquery is only in a string literal"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id", "expect_msg": "row count", "why": "wrong rows get row feedback before the technique check"}]} },
         { id:'sql_exp_04',
           tags:["window-functions"],
           hints:[
@@ -2952,7 +2962,16 @@
             "`WITH load AS (SELECT mechanic_id, COUNT(*) AS n FROM work_orders GROUP BY mechanic_id) SELECT mechanics.name, load.n FROM mechanics JOIN load ON load.mechanic_id = mechanics.id WHERE load.n > 2;`" ],
           prompt:"Using a CTE, find vehicles that came into the shop more than once. First count work_orders per vehicle_id in the CTE, then join it to vehicles. Columns: make, model, job_count.",
           hint:"Put the per-vehicle COUNT(*) inside WITH name AS (...), then JOIN vehicles to that name and keep counts above 1.",
-          expected_query:"WITH jobs AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT vehicles.make, vehicles.model, jobs.job_count FROM vehicles JOIN jobs ON vehicles.id = jobs.vehicle_id WHERE jobs.job_count > 1" },
+          expected_query:"WITH jobs AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT vehicles.make, vehicles.model, jobs.job_count FROM vehicles JOIN jobs ON vehicles.id = jobs.vehicle_id WHERE jobs.job_count > 1",
+          required:{"pattern": "\\bWITH\\s+(?:RECURSIVE\\s+)?\\w+", "label": "a CTE", "why": "Count the work orders per vehicle in a named WITH step first, then join vehicles to that name."},
+          qa:{"accept":[
+            "with \"jobs\"(vid, n) as (select vehicle_id, count(*) from work_orders group by vehicle_id) select v.make, v.model, j.n as job_count from vehicles v join \"jobs\" j on j.vid = v.id where j.n > 1",
+            "-- count the visits first\nWITH visits AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT v.make, v.model, visits.job_count FROM visits JOIN vehicles v ON v.id = visits.vehicle_id WHERE visits.job_count >= 2"],
+           "reject":[
+            {"input": "SELECT vehicles.make, vehicles.model, j.job_count FROM vehicles JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) AS j ON vehicles.id = j.vehicle_id WHERE j.job_count > 1", "expect_msg": "asks for a CTE", "why": "right rows from a derived table, no CTE"},
+            {"input": "SELECT vehicles.make, vehicles.model, COUNT(*) AS job_count FROM vehicles JOIN work_orders ON work_orders.vehicle_id = vehicles.id GROUP BY vehicles.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "right rows from GROUP BY / HAVING, no CTE"},
+            {"input": "/* WITH jobs AS (...) */ SELECT vehicles.make, vehicles.model, j.job_count FROM vehicles JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) AS j ON vehicles.id = j.vehicle_id WHERE j.job_count > 1", "expect_msg": "asks for a CTE", "why": "the CTE is only in a comment"},
+            {"input": "SELECT vehicles.make, vehicles.model, COUNT(*) AS \"with jobs\" FROM vehicles JOIN work_orders ON work_orders.vehicle_id = vehicles.id GROUP BY vehicles.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "WITH only inside a quoted identifier"}]} },
         { id:'sql_mas_02',
           tags:["ctes", "aggregation"],
           hints:[
@@ -11368,7 +11387,14 @@
       if (r.kind !== 'result') return { ok:false, detail:`SQL engine error: ${r.detail || 'unknown'}` };
       if (r.userError !== undefined) return { ok:false, detail:`SQL error: ${r.userError}` };
       if (r.expectedError !== undefined) return { ok:false, detail:`internal expected-query error: ${r.expectedError}` };
-      const graded = this._compare(r.user, r.expected, !!question.order_sensitive);
+      let graded = this._compare(r.user, r.expected, !!question.order_sensitive);
+      // E3-4 (v4.4.0): a question with `required` also needs the technique it
+      // teaches; checked only once the rows match, so a wrong answer still
+      // gets row feedback first.
+      if (graded.ok) {
+        const miss = SqlEngine.techniqueMiss(userQuery, question);
+        if (miss) graded = { ok:false, detail: miss };
+      }
       // The learner's own rows, for the result panel. Non-enumerable, so the
       // grade object reads and compares exactly as before.
       try {
@@ -11377,6 +11403,45 @@
         });
       } catch (_) {}
       return graded;
+    }
+    /** E3-4 (v4.4.0): the query text a `required` pattern is matched
+     *  against. Comments go, a string literal becomes '' and a quoted
+     *  identifier ("x", `x`, [x]) becomes _q_, so a keyword inside a comment
+     *  or a string never counts. Mirrored by sql_technique_text in
+     *  tests/qa_harness.py: change both together. */
+    static techniqueText(sql) {
+      const s = String(sql == null ? '' : sql), n = s.length;
+      let out = '', i = 0;
+      while (i < n) {
+        const c = s[i];
+        if (c === '-' && s[i + 1] === '-') { const j = s.indexOf('\n', i); i = j < 0 ? n : j; out += ' '; continue; }
+        if (c === '/' && s[i + 1] === '*') { const j = s.indexOf('*/', i + 2); i = j < 0 ? n : j + 2; out += ' '; continue; }
+        if (c === "'" || c === '"' || c === '`' || c === '[') {
+          const close = c === '[' ? ']' : c;
+          let j = i + 1;
+          while (j < n) {
+            if (s[j] === close) { if (close !== ']' && s[j + 1] === close) { j += 2; continue; } break; }
+            j++;
+          }
+          i = j < n ? j + 1 : n;
+          out += c === "'" ? " '' " : ' _q_ ';
+          continue;
+        }
+        out += c; i++;
+      }
+      return out;
+    }
+    /** E3-4 (v4.4.0): null when `question.required` is absent or its
+     *  pattern (case-insensitive) occurs in the query; else the feedback,
+     *  which names the technique (`label`, `why`) and never the key.
+     *  required: { pattern, label, why } */
+    static techniqueMiss(query, question) {
+      const req = question && question.required;
+      if (!req || typeof req.pattern !== 'string') return null;
+      let re;
+      try { re = new RegExp(req.pattern, 'i'); } catch (_) { return null; }
+      if (re.test(SqlEngine.techniqueText(query))) return null;
+      return `the rows match, but this question asks for ${req.label}. ${req.why}`;
     }
     _compare(user, expected, orderSensitive) {
       const uEmpty = !user.length, eEmpty = !expected.length;

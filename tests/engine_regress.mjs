@@ -85,6 +85,9 @@
  *              URL, or a precached page with another script hash; never on
  *              first install or on a page that is already current),
  *              announced once, Reload / Dismiss / Esc, no auto-reload
+ *   v4.4.0     hygiene: E3-4 sql_exp_03 / sql_mas_01 enforce their technique
+ *              (qa accepts and rejects through SqlEngine, parity vectors with
+ *              tests/qa_harness.py)
  *   page       no CSP violations, service worker precaches versioned URLs
  *              (theme-boot.js included) and serves the app offline, with
  *              theme-boot.js applied before <body> on the offline reload
@@ -4565,6 +4568,90 @@ if (!process.env.SKIP_PYTHON) {
   }));
   await ctx8.close();
 }
+
+// ---- v4.4.0 hygiene ----
+// E3-4: SQL questions with `required` (a technique pattern) graded through
+// the page's SqlEngine, the same qa cases tests/qa_harness.py runs in
+// sqlite3 (parity). Own context and helpers, so the block does not depend
+// on the v4.3.1 one.
+{
+  const ctxH = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctxH.addInitScript(() => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (e) => {
+      window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI);
+    });
+    try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {}
+  });
+  const pH = await ctxH.newPage();
+  const pHErrors = [];
+  pH.on('pageerror', (e) => pHErrors.push(e.message));
+  const readyH = () => pH.waitForFunction(() => window.__ghost && window.__ghost.app
+    && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+  await pH.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await readyH();
+
+  // ---- E3-4
+  report('v4.4.0 E3-4: sql_exp_03 / sql_mas_01 enforce their technique (qa accepts pass, rejects with the right rows fail with a message naming it, no key quoted); no other SQL question has `required`', await pH.evaluate(async () => {
+    const { QUESTIONS, app, SqlEngine } = window.__ghost;
+    const fails = [];
+    const all = Object.keys(QUESTIONS.sql).flatMap((t) => QUESTIONS.sql[t]);
+    const withReq = all.filter((q) => q.required);
+    const ids = withReq.map((q) => q.id).sort().join();
+    if (ids !== 'sql_exp_03,sql_mas_01') fails.push('required on: ' + ids);
+    const squash = (x) => String(x || '').replace(/\s+/g, '').toLowerCase();
+    for (const q of withReq) {
+      const req = q.required;
+      try { new RegExp(req.pattern, 'i'); } catch (e) { fails.push(q.id + ': pattern does not compile: ' + e.message); continue; }
+      if (!req.label || !req.why) fails.push(q.id + ': required needs label and why');
+      const key = await app.sql.evaluate(q.expected_query, q);
+      if (!key.ok) fails.push(q.id + ': key rejected: ' + key.detail);
+      for (const a of q.qa.accept) {
+        const r = await app.sql.evaluate(a, q);
+        if (!r.ok) fails.push(q.id + ': accept failed: ' + a + ' -> ' + r.detail);
+      }
+      let technique = 0;
+      for (const rj of q.qa.reject) {
+        const r = await app.sql.evaluate(rj.input, q);
+        if (r.ok) { fails.push(q.id + ': reject accepted: ' + rj.input); continue; }
+        if (!String(r.detail).includes(rj.expect_msg)) fails.push(q.id + ': detail ' + JSON.stringify(r.detail) + ' lacks ' + JSON.stringify(rj.expect_msg));
+        if (Object.keys(r).join() !== 'ok,detail' || !Array.isArray(r.userSets) || Object.prototype.propertyIsEnumerable.call(r, 'userSets')) fails.push(q.id + ': grade object shape changed: ' + Object.keys(r).join());
+        if ([q.expected_query, ...q.qa.accept].some((k) => squash(r.detail).includes(squash(k)))) fails.push(q.id + ': feedback quotes a key or accept');
+        // The same input with the technique check off: a technique reject
+        // returns the right rows; the row-feedback reject does not.
+        const rows = await app.sql.evaluate(rj.input, Object.assign({}, q, { required: undefined }));
+        if (/asks for/.test(rj.expect_msg)) {
+          if (!rows.ok) fails.push(q.id + ': technique reject does not return the right rows: ' + rows.detail);
+          if (!String(r.detail).includes(req.label)) fails.push(q.id + ': detail does not name ' + req.label);
+          technique++;
+        } else if (rows.ok) fails.push(q.id + ': row-feedback reject returns the right rows');
+      }
+      if (!technique) fails.push(q.id + ': no technique reject');
+    }
+    // Every other SQL key still grades, and the check is off without `required`.
+    for (const q of all) {
+      if (q.required) continue;
+      if (SqlEngine.techniqueMiss('SELECT 1', q) !== null) fails.push(q.id + ': technique check ran without required');
+    }
+    // techniqueText: comments, strings and quoted identifiers never count
+    // (vectors shared with tests/qa_harness.py's port).
+    const vec = [
+      ["SELECT 1 -- (select 2)\nFROM t", 'SELECT 1  \nFROM t'],
+      ["SELECT /* with x */ 'it''s (select' AS \"with y\", `z`, [w] FROM t", "SELECT    ''  AS  _q_ ,  _q_ ,  _q_  FROM t"],
+      ["SELECT 'open", "SELECT  '' "],
+    ];
+    vec.forEach(([src, want]) => { const got = SqlEngine.techniqueText(src); if (got !== want) fails.push('techniqueText ' + JSON.stringify(src) + ' -> ' + JSON.stringify(got)); });
+    return fails;
+  }));
+
+  report('v4.4.0 hygiene page: no CSP violations, no page errors', await pH.evaluate(() => window.__cspViolations.slice()).then((v) => {
+    const fails = v.map((x) => 'CSP: ' + x);
+    pHErrors.forEach((e) => fails.push('pageerror: ' + e));
+    return fails;
+  }));
+  await ctxH.close();
+}
+// ---- end v4.4.0 hygiene ----
 
 // -------------------------------------------------------------- page level
 report('page: no CSP violations, no page errors', await page.evaluate(() => window.__cspViolations.slice()).then((v) => {
