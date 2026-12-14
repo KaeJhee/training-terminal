@@ -30,15 +30,19 @@
  *   bounds       a pasted program / deep template arguments: bounded grade() calls and time
  *   preview      the Run preview of an `auto` answer never shows the key's type
  * hip only (HIP-SPEC 7.2): per question, a boolean `hip_specific`, 1-3 tags
- * from TAG_VOCAB.hip and three hints within 120 / 220 / 260 characters; the
- * full-bank lints (10 per tier, every tag used at least twice, at least 25
- * `hip_specific`) wait for the full bank (hipComplete: 50 questions, 10 per
- * tier) and print a notice until then. A hip bank with no HipEngine in the
- * template fails; an empty bank with none is a notice (Phase A).
+ * from TAG_VOCAB.hip and three hints within 120 / 220 / 260 characters; a
+ * tier with more than 10 questions always fails. The full-bank lints (10 per
+ * tier, every tag used at least twice, at least 25 `hip_specific`) and the
+ * hip floors (the near-copy check of 7.4, at least 80 corpus cases, bounds
+ * and preview cases) print a notice while the bank is partial, and are hard
+ * failures once tests/hip_bank.json says the bank is final (Checkpoint B;
+ * HIP_BANK_FINAL=1 turns that on for one run). A hip bank with no HipEngine
+ * fails; an empty bank with none is a notice (Phase A).
  * Exit 0 when everything is green, 1 otherwise.
  */
 import fs from 'fs';
-import { readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers, TIER_ORDER } from './lib/template_extract.mjs';
+import path from 'path';
+import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers, TIER_ORDER } from './lib/template_extract.mjs';
 import { CASES as CORPUS } from './cpp_variants.mjs';
 
 const argv = process.argv.slice(2);
@@ -61,6 +65,16 @@ const { CppEngine, CudaEngine } = LOADED;
 // HipEngine is sliced only once the template has it (lane A2; template_extract
 // returns undefined before that).
 const ENGINES = { cpp: CppEngine, cuda: CudaEngine, hip: LOADED.HipEngine };
+// HIP-SPEC 7.2 / section 8: the Checkpoint B switch (tests/hip_bank.json).
+const HIP_FINAL = (() => {
+  if (process.env.HIP_BANK_FINAL === '1') return true;
+  const file = path.join(REPO, 'tests', 'hip_bank.json');
+  if (!fs.existsSync(file)) return false;
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!data || typeof data.final !== 'boolean') { console.error(file + ': needs a boolean `final`'); process.exit(2); }
+  return data.final;
+})();
+const HIP_CORPUS_FLOOR = 80;   // HIP-SPEC 7.5
 const squash = (s) => String(s == null ? '' : s).replace(/\s+/g, '');
 const uniq = (xs) => Array.from(new Set(xs));
 let failures = 0;
@@ -432,17 +446,35 @@ function runTrack(track) {
     + (passIds.map((id) => id + '=' + (stats.ruleUse[id] || 0)).join(' ')));
   console.log('  idempotence: ' + stats.idem + ' unstable   determinism: ' + stats.det + ' differences');
   console.log('  variations: ' + stats.vari + ' verdict changes');
-  console.log('  fuzz: ' + stats.fuzz + ' mutants (seed ' + SEED + '), ' + stats.fuzzPass + ' pass, ' + stats.fuzzInj + ' injectivity violations');
+  console.log('  fuzz: ' + stats.fuzz + ' mutants (seed ' + SEED + (track === 'hip' ? ' + 2' : '') + '), ' + stats.fuzzPass + ' pass, ' + stats.fuzzInj + ' injectivity violations');
   console.log('  feedback leak: ' + stats.leakInputs + ' inputs, ' + stats.leakFailing + ' graded incorrect, ' + stats.leaks + ' details quote a key, structure_alt or accept');
   console.log('  reveal: ' + stats.reveal + ' structures pass another question   cross-question: ' + stats.cross + ' accepts pass another question');
   console.log('  bounds: ' + stats.bounds + ' oversized answers, at most ' + stats.boundsMaxCalls + ' grade calls / ' + stats.boundsMaxMs + ' ms each   preview: '
     + stats.preview + ' placeholder previews checked');
   console.log('  corpus (tests/cpp_variants.mjs): ' + stats.corpus[0] + ' pass / ' + stats.corpus[1] + ' fail of ' + corpus.length + ' ' + track + ' cases');
+  if (track === 'hip') {
+    // HIP-SPEC 3.3 / 7.5: the hip bounds and preview cases and the hip_*
+    // corpus come with the bank (lane A2 and later); say so instead of
+    // reporting an empty list as checked.
+    const short = [];
+    if (!stats.bounds) short.push('no bounds cases');
+    if (!stats.preview) short.push('no preview cases');
+    if (corpus.length < HIP_CORPUS_FLOOR) short.push(corpus.length + ' corpus cases (at least ' + HIP_CORPUS_FLOOR + ')');
+    if (short.length) hipFloor('hip-cases', 'hip bounds / preview / corpus: ' + short.join(', '));
+  }
   return items;
 }
 
+/** A hip check that is a notice while the bank is partial and a failure once
+ *  tests/hip_bank.json says it is final. */
+function hipFloor(section, msg) {
+  if (HIP_FINAL) fail(section, msg + ' (tests/hip_bank.json: the hip bank is final)');
+  else console.log('  NOTICE ' + msg + ' (a failure once tests/hip_bank.json says the hip bank is final)');
+}
+
 /** HIP-SPEC 7.2: hip data lints. Per question always; the full-bank lints
- *  only once the bank is complete (hipComplete), a notice before that. */
+ *  once the bank is complete (hipComplete), a notice before that unless the
+ *  bank is final. */
 const HIP_HINT_MAX = [120, 220, 260];
 const HIP_HS_FLOOR = 25;
 function hipLints(byTier) {
@@ -467,9 +499,16 @@ function hipLints(byTier) {
   }
   console.log('  hip data lint: ' + n + ' problems in ' + items.length + ' questions');
   const perTier = TIER_ORDER.map((ti) => (byTier[ti] || []).length);
+  // A partial bank never holds more than 10 in a tier, so this is a failure
+  // at any stage (an 11/9/10/10/10 bank is 50 questions but not complete).
+  TIER_ORDER.forEach((ti, k) => {
+    if (perTier[k] > 10) fail('hip-bank', 'hip.' + ti + ' has ' + perTier[k] + ' questions (at most 10)');
+  });
+  // HIP-SPEC 7.4: required from the first stub; no section 8 lane owns it yet.
+  if (items.length) hipFloor('near-copy', 'near-copy check (HIP-SPEC 7.4) is not implemented yet');
   const complete = perTier.every((k) => k === 10) && items.every(({ q }) => /^hip_/.test(q.id));
   if (!complete) {
-    console.log('  NOTICE hip full-bank lints (10 per tier, every tag used twice, at least ' + HIP_HS_FLOOR
+    hipFloor('hip-bank', 'hip full-bank lints (10 per tier, every tag used twice, at least ' + HIP_HS_FLOOR
       + ' hip_specific) wait for the full hip bank: ' + items.length + ' of 50 questions (' + perTier.join('/') + ' per tier)');
     return;
   }
@@ -489,7 +528,7 @@ for (const t of TRACKS) {
     const byTier = loadTrackQuestions(tpl, 'hip');
     const n = flattenTiers(byTier).length;
     console.log('\n=== hip: ' + n + ' questions, no HipEngine in the template ===');
-    if (n) fail('engine', 'the hip bank has ' + n + ' questions but the template has no `class HipEngine`');
+    if (n) fail('engine', 'the hip bank has ' + n + ' questions but there is no HipEngine (not in the template, or not sliced by tests/lib/template_extract.mjs)');
     else console.log('  NOTICE no hip questions and no HipEngine yet (Phase A): every per-question check is vacuous');
     hipLints(byTier);
     items = [];
