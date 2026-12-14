@@ -1849,7 +1849,7 @@ def sql_technique_miss(query, q):
     if not isinstance(req, dict) or not isinstance(req.get('pattern'), str):
         return None
     try:
-        rx = re.compile(req['pattern'], re.I)
+        rx = re.compile(req['pattern'], re.I | re.ASCII)  # JS RegExp without `u`: ASCII \w \b \s
     except re.error:
         return None
     if rx.search(sql_technique_text(query)):
@@ -1964,7 +1964,7 @@ def run_sql_cases(template):
                 problems.append('%s: required needs pattern, label and why' % q['id'])
                 continue
             try:
-                re.compile(req['pattern'], re.I)
+                re.compile(req['pattern'], re.I | re.ASCII)  # JS RegExp without `u`: ASCII \w \b \s
             except re.error as e:
                 problems.append('%s: required pattern does not compile: %s' % (q['id'], e))
                 continue
