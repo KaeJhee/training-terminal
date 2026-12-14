@@ -63,7 +63,7 @@
 
       <<teal>>int<</teal>> y = blockIdx.y * blockDim.y + threadIdx.y;
       <<teal>>int<</teal>> x = blockIdx.x * blockDim.x + threadIdx.x;
-      <<teal>>int<</teal>> px = y * width + x;   <<dim>>row-major offset<</dim>>
+      <<teal>>int<</teal>> px = y * img_w + x;   <<dim>>row-major offset<</dim>>
 
 # EXAMPLE 3
 

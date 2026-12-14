@@ -106,7 +106,7 @@
   Promise softmax_row at most 128 threads per block.
 
       <<amber>>__global__<</amber>> <<teal>>void<</teal>> <<amber>>__launch_bounds__<</amber>>(<<blue>>128<</blue>>) softmax_row(<<amber>>const<</amber>> <<teal>>float<</teal>>* x, <<teal>>float<</teal>>* y, <<teal>>int<</teal>> cols) {
-          <<dim>>one block per row<</dim>>
+          <<teal>>int<</teal>> row = blockIdx.x;   <<dim>>one block per row<</dim>>
       }
 
   <<dim>>Launching it with more than 128 threads fails.<</dim>>
