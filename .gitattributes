@@ -4,8 +4,16 @@
 # Keep every text file LF in the working tree on all platforms.
 * text=auto eol=lf
 
+# Binary: never EOL-converted. Keep this list the same as VENDOR_BINARY_EXT
+# in build.py, which hashes these files as they are for vendor/MANIFEST.json.
 *.png   binary
 *.ico   binary
+*.jpg   binary
+*.gif   binary
 *.wasm  binary
+*.woff  binary
 *.woff2 binary
+*.ttf   binary
+*.otf   binary
 *.zip   binary
+*.gz    binary

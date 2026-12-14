@@ -224,18 +224,24 @@ RE_OPEN_TAG_V310 = re.compile(r"(?<!<)<<([a-z]+)>>(?!>)")
 RE_CLOSE_TAG_V310 = re.compile(r"(?<!<)<</([a-z]+)>>(?!>)")
 RE_QID_V310 = re.compile(r"<<qid:([a-z0-9_]+)>>")
 
-# v4.3.1 (E1-2): malformed tag shapes. Checked in prose only, at a `<` the
-# parser above could not read as a token, so they never disagree with it.
+# v4.3.1 (E1-2): malformed tag shapes. Checked in prose (and in header lines,
+# where any tag shape is an error) at a `<` the parser above could not read
+# as a token, so they never disagree with it.
 # A name must touch its brackets, so operator prose (`operator<< is`,
 # `cout << x`, `a chain of << operands`) and a prose CUDA launch
 # (`<<<blocks, threads>>>`, kept out by `(?<!<)`) are not tag shapes.
-#   `<<qid:` that is not a whole `<<qid:id>>` link
-RE_MALFORMED_QID = re.compile(r"<<qid:[^\s<>]*>?")
-#   `<<name` / `<</name` with no `>>` after the name
-RE_MALFORMED_OPEN = re.compile(r"(?<!<)<</?[a-z]+(?![a-z]|>>)")
-#   `<name>>` / `</name>>` (one `<` short). Colour names only, so template
-#   prose such as `std::vector<std::vector<int>>` is not a tag shape.
-RE_MALFORMED_HALF = re.compile(r"(?<!<)</?([a-z]+)>>")
+#   `<<qid:` that is not a whole `<<qid:id>>` link: up to its `>` / `>>`
+#   (`<<qid:ABC>>`, `<<qid: x>>`, at most 40 characters on), else the run of
+#   non-space characters after the colon (`<<qid:foo and more`).
+RE_MALFORMED_QID = re.compile(r"<<qid:(?:[^\s<>]*>{1,2}|[^<>\n]{0,40}?>{1,2}|[^\s<>]*)")
+#   a run of `<`, an optional `/`, a name and a run of `>`, read whole so the
+#   reported shape is the one in the source (`<<amber1>>`, not `<<amber`).
+#   _malformed_tag_at decides from the chevron counts and the name whether it
+#   is a tag shape: `<name>>`, `<<name` with no `>>`, `<<name>>>`, `<<<name>>`,
+#   `<<Name>>`. A non-colour name is a tag shape only as `<<name` / `<</name`
+#   starting lowercase, so `<<EOF`, `x<<1`, `a<<b>>>c` and `Vec<Vec<T>>` are not.
+RE_TAG_SHAPE = re.compile(r"(?<!<)(<+)(/?)([A-Za-z][A-Za-z0-9_]*)(>*)")
+RE_QID_ID = re.compile(r"[a-z0-9_]+")
 
 
 # --------------------------------------------------------------------------------------
@@ -308,15 +314,82 @@ def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
     that is not a well-formed `<<tag>>` / `<</tag>>` / `<<qid:id>>`."""
     m = RE_MALFORMED_QID.match(line, i)
     if m:
-        return m.group(0), "a question link is `<<qid:question_id>>`"
-    m = RE_MALFORMED_OPEN.match(line, i)
-    if m:
-        return m.group(0), f"close the tag with `>>` (`{m.group(0)}>>`)"
-    m = RE_MALFORMED_HALF.match(line, i)
-    if m and m.group(1) in VALID_TAGS:
-        slash = "/" if m.group(0)[1] == "/" else ""
-        return m.group(0), f"a tag opens with `<<` (`<<{slash}{m.group(1)}>>`)"
-    return None
+        shape = m.group(0)
+        qid = shape[len("<<qid:"):].rstrip(">").strip()
+        fix = "a question link is `<<qid:question_id>>`"
+        if qid and not RE_QID_ID.fullmatch(qid):
+            fix += "; ids are lowercase `[a-z0-9_]`"
+        return shape, fix
+    m = RE_TAG_SHAPE.match(line, i)
+    if not m:
+        return None
+    lts, slash, name, gts = m.groups()
+    lt, gt = len(lts), len(gts)
+    lower = name.lower()
+    if lower in VALID_TAGS:
+        # A colour tag name: every chevron count but 2/2 (and a CUDA-style
+        # 3/3, `k<<<amber>>>`) is a tag gone wrong, and so is a capital.
+        good = f"`<<{slash}{lower}>>`"
+        if lt == 1:
+            if gt >= 2 and name == lower:
+                return f"<{slash}{name}>>", f"a tag opens with `<<` ({good})"
+            return None
+        if lt == 2:
+            if gt < 2:
+                if name != lower:
+                    return None
+                return f"<<{slash}{name}", f"close the tag with `>>` ({good})"
+            if name != lower:
+                return m.group(0), f"tag names are lowercase ({good})"
+            if gt == 2:
+                return None  # a well-formed tag; render_inline reads it first
+            return m.group(0), f"one `>` too many; a tag is {good}"
+        if lt == 3 and gt == 2:
+            return m.group(0), f"one `<` too many; a tag is {good}"
+        return None
+    # Any other name is a tag shape only as `<<name` / `<</name` that starts
+    # lowercase and is not a shift run (`a<<b>>>c`).
+    if lt != 2 or not ("a" <= name[0] <= "z") or gt >= 3:
+        return None
+    shape = f"<<{slash}{name}" + (">>" if gt == 2 else "")
+    if name == "qid":
+        return shape, "a question link is `<<qid:question_id>>`"
+    base = re.match(r"[a-z]+", name).group(0)
+    if base in VALID_TAGS:
+        # `<<amber1>>`, `<<amber_x`, `<<amberX>>`: a colour name with a tail.
+        return shape, f"tag names are lowercase letters only (`<<{slash}{base}>>`)"
+    valid = ", ".join(sorted(VALID_TAGS))
+    if gt == 2:
+        return shape, f"`{name}` is not a tag name (valid: {valid})"
+    if slash:
+        return shape, f"a closer is `<</tag>>` with a tag name ({valid})"
+    left = re.search(r"[\w:.\])]*$", line[:i].rstrip()).group(0) or "x"
+    return shape, (f"it reads as a tag opener; for the shift operator write it with "
+                   f"spaces (`{left} << {name}`), or move it to a 4-space code line")
+
+
+def _tag_shapes(line: str) -> list[str]:
+    """v4.3.1 (E1-2): every tag shape in `line`, well-formed (`<<amber>>`,
+    `<</amber>>`, `<<qid:id>>`, any name) or malformed (_malformed_tag_at),
+    read left to right the way render_inline reads prose. Used for header
+    lines, which are plain text: a tag there would ship as literal text."""
+    shapes: list[str] = []
+    i = line.find("<")
+    while i != -1:
+        m = (RE_CLOSE_TAG_V310.match(line, i) or RE_QID_V310.match(line, i)
+             or RE_OPEN_TAG_V310.match(line, i))
+        if m:
+            shapes.append(m.group(0))
+            i = m.end()
+        else:
+            bad = _malformed_tag_at(line, i)
+            if bad:
+                shapes.append(bad[0])
+                i += len(bad[0])
+            else:
+                i += 1
+        i = line.find("<", i)
+    return shapes
 
 
 def render_inline(line: str, stack: TagStack, *, errors: list[str], file_label: str,
@@ -556,6 +629,13 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
                 )
                 while stack.depth:
                     stack.pop()
+            shapes = _tag_shapes(payload)
+            if shapes:
+                errors.append(
+                    f"{file_label}:{idx}: tags are not rendered in a header line "
+                    f"({', '.join(f'`{s}`' for s in shapes)}); a header is plain text, "
+                    f"so remove the tag or move it to the prose below"
+                )
             ansi_chunks.append(
                 ANSI_OPEN["bold"] + ANSI_OPEN["amber"] + payload
                 + ANSI_CLOSE["amber"] + ANSI_CLOSE["bold"] + "\r\n"
@@ -1342,7 +1422,8 @@ def migrate_tags(repo_root: Path) -> int:
 #     `.gitattributes` `text=auto eol=lf` stores; a lone CR is kept);
 #   - a binary file is hashed as it is.
 # Text vs binary is by extension: VENDOR_TEXT_EXT is text, VENDOR_BINARY_EXT is
-# binary, and any other extension falls back to git's own `text=auto` rule (a
+# binary (the same list `.gitattributes` marks `binary`; --check compares the
+# two), and any other extension falls back to git's own `text=auto` rule (a
 # NUL byte in the first 8000 bytes means binary), which a CRLF/LF change cannot
 # flip. The value is `sha384-<base64>`, the same form as an SRI hash and as the
 # tables in vendor/SOURCES.md.
@@ -1395,10 +1476,15 @@ def check_vendor_manifest(repo_root: Path, *, errors: list[str]) -> None:
         errors.append(f"{VENDOR_MANIFEST}: missing; {regen} and commit it")
         return
     try:
-        listed = json.loads(path.read_text(encoding="utf-8"))["files"]
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            raise ValueError(f"top level is {type(doc).__name__}, not an object")
+        if "files" not in doc:
+            raise ValueError("no `files` key")
+        listed = doc["files"]
         if not isinstance(listed, dict):
             raise ValueError("`files` is not an object")
-    except (ValueError, KeyError) as e:
+    except (ValueError, KeyError, TypeError) as e:
         errors.append(f"{VENDOR_MANIFEST}: unreadable ({e}); {regen}")
         return
     on_disk = _vendor_files_on_disk(repo_root)
@@ -1421,6 +1507,26 @@ def check_vendor_manifest(repo_root: Path, *, errors: list[str]) -> None:
                       f"restore it or {regen}")
 
 
+def check_gitattributes_binary(repo_root: Path, *, errors: list[str]) -> None:
+    """The `*.ext binary` lines in .gitattributes must name exactly
+    VENDOR_BINARY_EXT, so git (which stores those files unconverted) and the
+    manifest (which hashes them unconverted) never disagree."""
+    path = repo_root / ".gitattributes"
+    if not path.is_file():
+        return
+    marked = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0].startswith("*.") and "binary" in parts[1:]:
+            marked.add(parts[0][1:].lower())
+    if marked != VENDOR_BINARY_EXT:
+        missing = " ".join(sorted(VENDOR_BINARY_EXT - marked)) or "none"
+        extra = " ".join(sorted(marked - VENDOR_BINARY_EXT)) or "none"
+        errors.append(f".gitattributes: the `binary` extensions differ from VENDOR_BINARY_EXT "
+                      f"in build.py (not marked binary: {missing}; not in "
+                      f"VENDOR_BINARY_EXT: {extra}); keep the two lists the same")
+
+
 def update_vendor_manifest(repo_root: Path) -> int:
     """Rewrite vendor/MANIFEST.json from the git-tracked files under vendor/
     (a disk walk when git is unavailable)."""
@@ -1433,7 +1539,11 @@ def update_vendor_manifest(repo_root: Path) -> int:
         files = _vendor_files_on_disk(repo_root)
         source = "disk walk (git unavailable)"
     entries = {}
+    missing = []
     for rel in files:
+        if not (repo_root / rel).is_file():
+            missing.append(rel)  # tracked (in the index) but deleted from disk
+            continue
         digest, size = vendor_digest(rel, (repo_root / rel).read_bytes())
         entries[rel] = {"bytes": size, "sha384": digest}
     manifest = {
@@ -1453,7 +1563,11 @@ def update_vendor_manifest(repo_root: Path) -> int:
     for rel in extra:
         print(f"  NOTE: {rel} is on disk but not tracked by git; --check will fail "
               f"until it is removed or added and the manifest is rewritten")
-    return 1 if extra else 0
+    for rel in missing:
+        print(f"  NOTE: {rel} is tracked but missing from disk; left out of the "
+              f"manifest. Restore it (`git checkout -- {rel}`) or `git rm` it, then "
+              f"rewrite the manifest")
+    return 1 if extra or missing else 0
 
 
 def short_hash(text: str) -> str:
@@ -1629,6 +1743,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     warn_pattern_question_shape(template_text, errors=errors)
     check_template_tokens(template_text, errors=errors)
     check_vendor_manifest(repo_root, errors=errors)
+    check_gitattributes_binary(repo_root, errors=errors)
     helpers = (repo_root / GRADE_HELPERS_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
     template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), helpers,
                                         label="src/index.template.html", errors=errors)
@@ -1741,7 +1856,24 @@ SELFTEST_PROSE_MALFORMED = (
     ("<<amber>>x<</amber y", "<</amber"),         # `<</name` without `>>`
     ("<<amber>x<</amber>>", "<<amber"),           # one `>` short
     ("<<amber>>x</amber>>", "</amber>>"),         # closer one `<` short
+    ("<<amber>>>x", "<<amber>>>"),                # one `>` too many
+    ("<<<amber>>x", "<<<amber>>"),                # one `<` too many
+    ("<<amber>>x<</amber>>>", "<</amber>>>"),     # closer, one `>` too many
+    ("<<<amber>>x<<</amber>>", "<<</amber>>"),    # closer, one `<` too many
+    ("<<Amber>>x", "<<Amber>>"),                  # capital in a tag name
+    ("<<amber>>x<</AMBER>>", "<</AMBER>>"),       # capitals in a closer
+    ("<<amber1>>x", "<<amber1>>"),                # digit in a tag name
+    ("<<amber_x>>", "<<amber_x>>"),               # underscore in a tag name
+    ("<<qid:ABC>>", "<<qid:ABC>>"),               # qid with capitals
+    ("<<qid:a-b>>", "<<qid:a-b>>"),               # qid with a hyphen
+    ("<<qid: x>>", "<<qid: x>>"),                 # qid with a space
+    ("<<qid:foo and a long tail with no closer at all, none", "<<qid:foo"),
 )
+# Unspaced shift operators in prose read as a tag opener: an error, and the
+# message gives the shift-operator fix, not `<<n>>`.
+SELFTEST_PROSE_SHIFT = ("1<<n", "std::cout<<value")
+# A question id with bad characters: the message says ids are lowercase.
+SELFTEST_PROSE_QID_CASE = ("<<qid:ABC>>", "<<qid:a-b>>")
 # Prose that must render with no error and its text unchanged: operator
 # prose, a prose CUDA launch, nested templates, and real tags around `->>`.
 SELFTEST_PROSE_CLEAN = (
@@ -1751,6 +1883,29 @@ SELFTEST_PROSE_CLEAN = (
     "a launch is kernel<<<blocks, threads>>>(args) in prose",
     "std::vector<std::vector<int>> and Option<Box<str>> nest",
     "shift with a >> 2 or 1 << n; compare a < b > c",
+    "x<<=2 and x<<1 and a heredoc <<EOF or <<-EOF; PHP <<<EOT",
+    "impl<T> From<Vec<T>> and if (a<b>>c) and a<<b>>>c",
+    "a 3/3 launch k<<<n>>>(x) or even k<<<amber>>>(x) is not a tag",
+)
+# Header lines are plain text: any tag shape there, well-formed or not, is
+# a build error ("tags are not rendered in a header line"). The legacy
+# `[red]` form keeps its own error.
+SELFTEST_HEADER_TAGS = (
+    "Head <<amber x",
+    "Head <<qid:js_int_09>",
+    "Head <amber>>x",
+    "Head <<bogus>>",
+    "Head <<amber>>x<</amber>>",
+    "Head <<qid:js_int_09>> link",
+    "Head <<amber>>>x",
+    "Head <<Amber>>x",
+)
+SELFTEST_HEADER_LEGACY = "Head [red]x[/]"
+SELFTEST_HEADER_CLEAN = (
+    "operator<< and operator>>",
+    "Launch with kernel<<<blocks, threads>>>(args)",
+    "std::vector<std::vector<int>> and Option<Box<str>>",
+    "Heredocs: <<EOF and x<<=2",
 )
 SELFTEST_PROSE_CLEAN_TAGGED = (
     # (source, plain text after the tags are rendered)
@@ -1814,6 +1969,30 @@ def selftest_tags() -> int:
         ok = any(f"malformed tag `{shape}`" in e for e in errs)
         report(ok, f"prose {probe}", f"errors={errs}")
 
+    print("unspaced shift operators in prose get the shift-operator fix:")
+    for probe in SELFTEST_PROSE_SHIFT:
+        errs, _, _ = run("  " + probe + "\n")
+        ok = (len(errs) == 1 and "reads as a tag opener" in errs[0]
+              and "shift operator" in errs[0] and "4-space code line" in errs[0])
+        report(ok, f"prose {probe}", f"errors={errs}")
+    for probe in SELFTEST_PROSE_QID_CASE:
+        errs, _, _ = run("  " + probe + "\n")
+        ok = len(errs) == 1 and "ids are lowercase `[a-z0-9_]`" in errs[0]
+        report(ok, f"prose {probe} (qid id case)", f"errors={errs}")
+
+    print("tags in a header line must fail the build:")
+    for probe in SELFTEST_HEADER_TAGS:
+        errs, _, _ = run("# " + probe + "\n")
+        ok = any("tags are not rendered in a header line" in e for e in errs)
+        report(ok, f"header {probe}", f"errors={errs}")
+    errs, _, _ = run("# " + SELFTEST_HEADER_LEGACY + "\n")
+    report(any("legacy" in e for e in errs), f"header {SELFTEST_HEADER_LEGACY}",
+           f"errors={errs}")
+    for probe in SELFTEST_HEADER_CLEAN:
+        errs, _, html = run("# " + probe + "\n")
+        ok = not errs and f'<h4 class="cs-h">{_esc_html(probe)}</h4>' in html
+        report(ok, f"header {probe} (clean)", f"errors={errs} html={html!r}")
+
     print("prose that must pass unchanged:")
     for probe in SELFTEST_PROSE_CLEAN:
         errs, ansi, html = run("  " + probe + "\n")
@@ -1844,6 +2023,8 @@ def selftest_tags() -> int:
 
     total = (len(SELFTEST_CODE_LITERAL) + 1 + len(SELFTEST_PROSE_ERRORS)
              + len(SELFTEST_PROSE_MALFORMED) + len(SELFTEST_PROSE_CLEAN)
+             + len(SELFTEST_PROSE_SHIFT) + len(SELFTEST_PROSE_QID_CASE)
+             + len(SELFTEST_HEADER_TAGS) + 1 + len(SELFTEST_HEADER_CLEAN)
              + len(SELFTEST_PROSE_CLEAN_TAGGED) + len(SELFTEST_UNCLOSED)
              + len(SELFTEST_CPP_LINT_FLAG) + len(SELFTEST_CPP_LINT_CLEAN))
     print(f"\nselftest-tags: {total - failures}/{total} passed")
