@@ -7827,7 +7827,8 @@
               {"input":"__syncthreads();\ntile[threadIdx.x] = in[i];", "expect_msg":"first difference near `__syncthreads()`", "intentional":"barrier before the write"},
               {"input":"tile[threadIdx.x] = in[i];\n#if 0\n__syncthreads();\n#endif", "expect_msg":"code inside `#if` / `#ifdef` blocks may never be compiled", "intentional":"the #if 0 block compiles the barrier out; no __syncthreads() runs"},
               {"input":"#define __syncthreads()\ntile[threadIdx.x] = in[i];\n__syncthreads();", "expect_msg":"`#define __syncthreads`", "intentional":"the macro expands the barrier call to nothing"},
-              {"input":"tile[threadIdx.x] = in[i];\nstd::__syncthreads();", "expect_msg":"`__syncthreads` is not in namespace `std`", "why":"__syncthreads is not a member of std"}
+              {"input":"tile[threadIdx.x] = in[i];\nstd::__syncthreads();", "expect_msg":"`__syncthreads` is not in namespace `std`", "why":"__syncthreads is not a member of std"},
+              {"input":"tile[threadIdx.x] = in[i];\n#define SYNC \\\n__syncthreads();", "expect_msg":"joins the next line to the directive", "intentional":"the backslash splices __syncthreads(); into the unused macro: no barrier runs"}
             ]
           } },
         { "id":"cuda_int_03",
@@ -8222,7 +8223,7 @@
               "cudaError_t err = cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s);"
             ],
             "reject":[
-              {"input":"cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"structure mismatch", "intentional":"no stream: goes on the default stream"},
+              {"input":"cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"the prompt asks for 5", "intentional":"no stream: goes on the default stream"},
               {"input":"cudaMemcpy(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s);", "expect_msg":"first difference near `cudaMemcpy`", "why":"cudaMemcpy takes no stream"},
               {"input":"cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyDeviceToHost, s);", "expect_msg":"first difference near `cudaMemcpyDeviceToHost`", "intentional":"wrong direction"}
             ]
@@ -8283,7 +8284,8 @@
             "reject":[
               {"input":"cudaOccupancyMaxPotentialBlockSize(min_grid, block, relu, 0, 0);", "expect_msg":"first difference near `min_grid`", "why":"outputs are written through pointers"},
               {"input":"cudaOccupancyMaxPotentialBlockSize(&block, &min_grid, relu, 0, 0);", "expect_msg":"first difference near `block`", "intentional":"min grid size comes first"},
-              {"input":"cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu(), 0, 0);", "expect_msg":"first difference near `relu()`", "why":"pass the kernel itself; it is not called"}
+              {"input":"cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu(), 0, 0);", "expect_msg":"first difference near `relu()`", "why":"pass the kernel itself; it is not called"},
+              {"input":"cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu);", "expect_msg":"the prompt asks for 5", "intentional":"compiles with the header defaults, but the prompt asks for 0 bytes and limit 0 written out"}
             ]
           } },
         { "id":"cuda_exp_08",
@@ -15509,6 +15511,9 @@
         if (t.t !== 'pp') continue;
         const m = /^#\s*([A-Za-z_]\w*)?\s*(.*)$/.exec(t.v) || [];
         const dir = m[1] || '';
+        // A trailing backslash splices the next line into the directive,
+        // so that code is never compiled as code.
+        if (t.cont) return '`#' + dir + '`: the line ends in `\\`, which joins the next line to the directive; remove the backslash';
         if (!dir || dir === 'include' || dir === 'pragma') continue;
         if (dir === 'define' || dir === 'undef') {
           const nm = (/^([A-Za-z_]\w*)/.exec(m[2] || '') || [])[1];
@@ -15723,12 +15728,13 @@
         if (c === '#' && lineStart) {
           let j = i;
           let text = '';
+          let cont = false;
           while (j < n && src[j] !== '\n') {
-            if (src[j] === '\\' && src[j + 1] === '\n') { j += 2; text += ' '; continue; }
+            if (src[j] === '\\' && src[j + 1] === '\n') { j += 2; text += ' '; cont = true; continue; }
             text += src[j];
             j++;
           }
-          toks.push({ t: 'pp', v: text.replace(/\s+/g, ' ').trim(), s: i, e: j, nl });
+          toks.push({ t: 'pp', v: text.replace(/\s+/g, ' ').trim(), s: i, e: j, nl, cont });
           i = j;
           nl = false;
           continue;
@@ -20588,6 +20594,16 @@
       }
       // 20 sync placement
       if (li.syncDivergent && !ki.syncDivergent) return '__syncthreads() must be reached by every thread in the block';
+      // A CUDA call that leaves trailing defaulted parameters out where the
+      // prompt writes them (C13 drops only defaults the learner adds). Only
+      // when every omitted position has a default (CUDA_DEFAULT_ARGS).
+      for (const [nm, kn] of ki.argc) {
+        const defs = this.CUDA_DEFAULT_ARGS[nm];
+        if (!defs || !li.argc.has(nm)) continue;
+        const ln = li.argc.get(nm);
+        const first = Math.min(...Object.keys(defs).map(Number));
+        if (ln < kn && ln >= first) return '`' + nm + '` has ' + ln + ' argument' + (ln === 1 ? '' : 's') + ', the prompt asks for ' + kn + ': write out the trailing arguments it names instead of leaving them to the defaults';
+      }
       return null;
     }
   }
