@@ -16,7 +16,7 @@ Adds two pattern-graded tracks: C++ (50 questions, C++17) and a CUDA specializat
 
 ### Build artifact
 
-- **`index.html`** md5: `36be6c28cf8b5696d9f8072ea451f895` (1,395,123 bytes)
+- **`index.html`** md5: `45e2a54d1139e0ca14ad3e0fcbae6bfb` (1,395,177 bytes)
 - **`content-bundle.js`** md5: `9a1290881cc3be65f818849e7634146a` (395,038 bytes)
 - **per-track bundles** (md5 of each track's JSON as it appears in `content-bundle.js`): sql `979fb0af…`, python `bed46e37…`, javascript `579087ca…`, rust `73110347…` (all four byte-identical to the v4.3 branch before the review fixes), cpp `3a3896e6…` (new), cuda `d57fa9be…` (new)
 - **per-track words:** sql ~4635, python ~4837, javascript ~6689, rust ~4836, cpp ~4025, cuda ~3434
@@ -49,6 +49,7 @@ No compiler runs in the page. The answer and every key go through the same canon
 - **Share codes** stay GT1 and now cover 300 questions (64 characters after `GT1-`). A v4.2 code (47 characters, four tracks) still imports and keeps this device's C++ and CUDA progress (D18).
 - **Achievements:** `full_clear` ("All 300"), `cuda_unlocked` ("Specialist"), `cpp_closed`, `cuda_closed`. `all_clear` keeps its id, relabelled "Original four". `daily_all` counts today's drills in the tracks open now.
 - **Build (D28):** the tag parser treats `<<` / `>>` / `<<<…>>>` in code lines as text, so C++ streams and CUDA launches render; prose still errors on an unknown tag. `build.py --selftest-tags` runs 21 probes.
+- **Images:** `og.png` (1200×630 social card: clearing C++ Intermediate, the promotion to Experienced that opens CUDA, six-track rails) and the README screenshots `docs/screenshots/first-screen.png` / `mobile.png` show the six-track page.
 
 ### Release review fixes
 
@@ -72,7 +73,6 @@ Found by a review of the finished branch and fixed before release, each with a r
 - **Pattern grading has false rejects, on purpose.** A blind red-team set of answers written without the keys: C++ 675 cases, CUDA 628, 0 false accepts; 31 C++ and 18 CUDA answers that compile and are correct are still rejected, because no exact rule covers their shape. Rules are only added when they are exact; the fallback is a `structure_alts` entry.
 - **CUDA baseline is Ampere-era** (`sm_80`, CUDA 12): no thread-block clusters, TMA, `wgmma` or FP8. Nothing runs on a GPU; the compile gate proves only that nvcc accepts the code.
 - **Downgrade:** a stale v4.2 page (an offline service-worker copy or a tab left open across the deploy) drops C++ / CUDA completions when it saves, and resets its promotion "seen" list. The HTML is network-first, so the window is small.
-- Screenshots in `docs/screenshots/` still show the v4.1.0 four-track page (`og.png` dates from the same day); the repo has no script to regenerate them, so they are unchanged.
 
 ---
 
