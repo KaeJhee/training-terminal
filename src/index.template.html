@@ -10484,11 +10484,9 @@
       if (Array.isArray(raw.pre)) out.pre = Array.from(new Set(raw.pre.filter((t) => this._tid(t)))).slice(0, this.MAX_TRACKS);
       if (out.since && this._plain(raw.sb)) {
         Object.keys(raw.sb).filter((t) => this._tid(t)).slice(0, this.MAX_TRACKS).forEach((t) => {
-          const r = raw.sb[t];
-          if (!this._plain(r)) return;
-          const at = Math.floor(Number(r.at));
-          if (!(Number.isFinite(at) && at >= out.since && at <= 1e13)) return;
-          out.sb[t] = { ok: this._int(r.ok, 99), ms: this._int(r.ms, 36e6), at };
+          // The board's own run rules (ok <= SPRINT_SIZE, ms <= 10 h), and since the import.
+          const r = SprintLog._run(raw.sb[t]);
+          if (r && r.at >= out.since) out.sb[t] = { ok: r.ok, ms: r.ms, at: r.at };
         });
       }
       if (out.since && Array.isArray(raw.ra)) out.ra = Array.from(new Set(raw.ra.filter((id) => typeof id === 'string' && this.ACH_RE.test(id)))).slice(0, 64);
@@ -10549,7 +10547,9 @@
     _mergePending(o) {
       // Time held since before an import made in another tab is not a
       // post-import figure (E2-2): it is dropped, not written.
-      if (o.since && this._pendT0 && this._pendT0 < o.since) { this._dropPending(); return; }
+      // (A `since` still ahead of the clock, within the day read() allows,
+      // is not an import seen here: held time is kept.)
+      if (o.since && o.since <= this._now() && this._pendT0 && this._pendT0 < o.since) { this._dropPending(); return; }
       Object.keys(this._pend).forEach((day) => Object.keys(this._pend[day]).forEach((t) => this._add(o, day, t, 0, 0, this._pend[day][t])));
       this._dropPending();
     },
@@ -10636,8 +10636,9 @@
         if (!TRACKS.includes(track) || !run) return;
         const o = this.read();
         if (!o.since) return;
-        const r = { ok: this._int(run.ok, 99), ms: this._int(run.ms, 36e6), at: Math.floor(Number(run.at)) };
-        if (!(Number.isFinite(r.at) && r.at >= o.since && r.at <= 1e13)) return;
+        const v = SprintLog._run(run);
+        if (!v || v.at < o.since) return;
+        const r = { ok: v.ok, ms: v.ms, at: v.at };
         const b = o.sb[track];
         if (b && SprintLog._cmp(r, b) >= 0) return;
         o.sb[track] = r;
