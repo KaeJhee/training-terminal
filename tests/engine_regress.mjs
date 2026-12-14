@@ -5300,6 +5300,13 @@ if (!process.env.SKIP_PYTHON) {
     const e = (Stats.read().days[g.localDay(n + 4000)] || {}).sql;
     if (!e || e.ms !== 3000) fails.push('active time after the clamp: ' + JSON.stringify(e));
     if (Stats.summary(app.state).since > Date.now()) fails.push('summary since in the future');
+    // A `since` up to a day ahead is kept as is, and does not drop active time.
+    localStorage.setItem(Stats.KEY, JSON.stringify({ v: 1, days: {}, since: Date.now() + 3600000 }));
+    Stats._mark = null;
+    const n2 = Date.now();
+    Stats.activity('sql', n2 + 1000, false); Stats.activity('sql', n2 + 6000, false); Stats.flush();
+    const e2 = (Stats.read().days[g.localDay(n2 + 6000)] || {}).sql;
+    if (!e2 || e2.ms !== 5000) fails.push('active time under a since 1 h ahead: ' + JSON.stringify(e2));
     g.PromoStore.del(Stats.KEY);
     return fails;
   }));
@@ -5380,7 +5387,7 @@ if (!process.env.SKIP_PYTHON) {
       // 1. Import in tab S while tab A holds 12 s from before it.
       if ((await hold()) !== 12000) fails.push('setup: tab A holds no time');
       await pS.evaluate(async (p) => { await window.__t.typeLine(window.__ghost.app, 'import ' + p); }, payload);
-      await pA.waitForTimeout(200);   // the storage event
+      await pA.waitForFunction(() => window.__ghost.Stats._pendMs === 0, null, { timeout: 5000 }).catch(() => {});   // the storage event (the since check covers a miss)
       await pA.evaluate(() => { window.__ghost.Stats.flush(); window.dispatchEvent(new Event('pagehide')); });
       if (await storedMs(pS)) fails.push('import: tab A wrote ' + (await storedMs(pS)) + ' ms of pre-import time');
       if (await pS.evaluate(() => window.__ghost.Stats.summary(window.__ghost.app.state).time.d7)) fails.push('import: `stats` shows pre-import time');
@@ -5400,7 +5407,7 @@ if (!process.env.SKIP_PYTHON) {
       // 4. Reset in tab S while tab A holds time: nothing comes back.
       await hold();
       await pS.evaluate(async () => { const app = window.__ghost.app; await window.__t.typeLine(app, 'reset'); await window.__t.typeLine(app, 'yes'); });
-      await pA.waitForTimeout(200);
+      await pA.waitForFunction(() => window.__ghost.Stats._pendMs === 0, null, { timeout: 5000 }).catch(() => fails.push('reset: no storage event reached tab A in 5 s'));
       await pA.evaluate(() => window.__ghost.Stats.flush());
       if (await pS.evaluate(() => localStorage.getItem('ghost.stats.v1')) !== null) fails.push('reset: tab A wrote held time back: ' + (await pS.evaluate(() => localStorage.getItem('ghost.stats.v1'))));
     } catch (e) { fails.push('threw: ' + String(e.message).split('\n')[0]); }
@@ -5453,6 +5460,15 @@ if (!process.env.SKIP_PYTHON) {
     localStorage.setItem(Stats.KEY, JSON.stringify({ v: 1, days: {}, sb: { sql: { ok: 5, ms: 1, at: Date.now() } }, ra: ['streak_10'] }));
     const r2 = Stats.read();
     if (Object.keys(r2.sb).length || r2.ra.length) fails.push('sb / ra kept with no since');
+    // An sb run no sprint can produce (ok over SPRINT_SIZE, ms over 10 h) is rejected, not clamped.
+    const sn = Date.now();
+    localStorage.setItem(Stats.KEY, JSON.stringify({ v: 1, days: {}, since: sn - 1000, sb: { sql: { ok: 99, ms: 0, at: sn }, python: { ok: 3, ms: 4e7, at: sn }, rust: { ok: 4, ms: 61000, at: sn } } }));
+    const r3 = Stats.read();
+    if (Object.keys(r3.sb).join() !== 'rust') fails.push('impossible sb runs kept: ' + JSON.stringify(r3.sb));
+    Stats.sprint('sql', { ok: 99, ms: 1, at: Date.now() });
+    if (Stats.read().sb.sql) fails.push('Stats.sprint stored an impossible run');
+    const sp3 = Stats.summary(app.state).tracks.find((x) => x.track === 'sql').sprint;
+    if (sp3 && sp3.ok > sp3.of) fails.push('impossible sprint best shown: ' + JSON.stringify(sp3));
     g.PromoStore.del(Stats.KEY);
     return fails;
   }));
