@@ -45,6 +45,12 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
     (not Rust, C++ or CUDA: those are pattern-graded).
   - `debrief`: time, attempts, accuracy and topics for the visit or the
     session.
+- `stats` shows your own figures per track and tier: first-try rate, hints
+  opened, tries per clear, most-missed items, the review queue, sprint bests,
+  daily drills, time on task (counted only while the page is visible, at most
+  2 minutes per pause) and accuracy over 7 and 30 days. `stats export` saves
+  them as JSON and `stats export csv` as CSV. All of it is made and kept in
+  this browser; nothing is sent anywhere.
 - See SQL results as a table, point at the schema for column types and sample
   rows, and click a table or column to insert it at the cursor.
 - Clear a tier to get a promotion record: rank insignia, how each of the ten
