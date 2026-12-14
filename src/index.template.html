@@ -20894,6 +20894,8 @@
   CudaEngine.FUNC_TYPES = Object.assign({}, CppEngine.FUNC_TYPES, {
     __float2half: '__half', __float2half_rn: '__half', __float2half_rz: '__half', __half2float: 'float',
     __syncthreads: 'void', __syncwarp: 'void', __expf: 'float', __logf: 'float',
+    // Before FUNC_TYPE_PATTERNS' cuda* -> cudaError_t: these return text.
+    cudaGetErrorString: 'const char*', cudaGetErrorName: 'const char*',
     atomicAdd: '#1', atomicSub: '#1', atomicMax: '#1', atomicMin: '#1', atomicExch: '#1',
   });
   CudaEngine.FUNC_TYPE_PATTERNS = CppEngine.FUNC_TYPE_PATTERNS.concat([[/^cuda[A-Z]\w*$/, 'cudaError_t'], [/^__shfl\w*_sync$/, '#1']]);
@@ -22569,7 +22571,7 @@
       if (this.mode === 'TRACK' && !this._scratch) this._leaveTrack({ debrief: true });
       const engine = this._engineFor(track);
       if (!engine.ready && !engine.failed) {
-        this.writeWrapped(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
+        this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB) Ctrl+C cancels.' + this.C.reset);
         const pending = engine.init();
         this.updateEngineStatus();
@@ -23101,7 +23103,7 @@
       if (seq === undefined) seq = this._abortSeq;
       const engine = this._engineFor(track);
       if (!engine.ready && !engine.failed) {
-        this.writeWrapped(this.C.amber + `  >> ${track.toUpperCase()} engine loading…` + this.C.reset);
+        this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
         const pending = engine.init();
