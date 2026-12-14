@@ -13,15 +13,24 @@
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node tools/og_shot.mjs http://127.0.0.1:8765/ og.png
  *
  * Optional third and fourth arguments pick another track and tier to clear
- * (defaults: cpp intermediate). Prints page errors (expect "none") and the
- * start of the page text so the shot can be checked without opening it.
+ * (defaults: cpp intermediate). The track must be one whose answer key the
+ * script knows how to submit (sql, cpp, cuda) and the tier one of the five;
+ * anything else prints usage and exits 2. Prints page errors (expect "none")
+ * and the start of the page text so the shot can be checked without opening
+ * it. Exits 1 if the page threw an error.
  */
 import path from 'path';
 import { pathToFileURL } from 'url';
 
+// Tracks whose answer key field the submit step below knows: SQL keys are
+// expected_query, C++ / CUDA keys are assertion.structure.
+const KEY_TRACKS = ['sql', 'cpp', 'cuda'];
+const TIERS = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
 const [url, out, track = 'cpp', fromTier = 'intermediate'] = process.argv.slice(2);
-if (!url || !out) {
+if (!url || !out || !KEY_TRACKS.includes(track) || !TIERS.includes(fromTier)) {
   console.error('usage: PLAYWRIGHT_MODULE=... node tools/og_shot.mjs <url> <out.png> [track] [tier]');
+  console.error(`  track: ${KEY_TRACKS.join(' | ')} (default cpp)`);
+  console.error(`  tier:  ${TIERS.join(' | ')} (default intermediate)`);
   process.exit(2);
 }
 const modPath = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -81,3 +90,4 @@ const text = await page.evaluate(() => document.body.innerText);
 console.log('errors:', errs.length ? errs : 'none');
 console.log(text.slice(0, 2500));
 await browser.close();
+if (errs.length) process.exit(1);

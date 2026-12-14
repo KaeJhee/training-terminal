@@ -8,8 +8,10 @@
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/first-screen.png 1440 900
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.mjs node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/mobile.png 390 844
  *
- * Width and height default to 1440 x 900. The page is given 4.5 s to finish
- * its boot animation before the shot. Exits 1 if the page threw an error.
+ * Width and height default to 1440 x 900. The shot waits until the app,
+ * the content bundle and the SQL engine are up and the boot overlay has
+ * closed (it hard-stops at 2.8 s), then settles briefly for the panel
+ * fade-in. Exits 1 if the page threw an error.
  */
 import path from 'path';
 import { pathToFileURL } from 'url';
@@ -29,7 +31,12 @@ const page = await browser.newPage({ viewport: { width: +w, height: +h } });
 const errs = [];
 page.on('pageerror', (e) => errs.push(String(e)));
 await page.goto(url);
-await page.waitForTimeout(4500);
+await page.waitForFunction(() => {
+  const g = window.__ghost;
+  const overlay = document.getElementById('boot-overlay');
+  return g && g.app && window.CONTENT_BUNDLE && g.app.sql.ready && (!overlay || overlay.hidden);
+}, null, { timeout: 30000 });
+await page.waitForTimeout(800);
 await page.screenshot({ path: out });
 await browser.close();
 console.log('errors:', errs.length ? errs : 'none');
