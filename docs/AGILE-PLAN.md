@@ -156,6 +156,32 @@ Priority is MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this cycle).
 | T-HIP | On branch `spike/hip`, a throwaway CI job on ubuntu-24.04 installs ROCm 10.0 (`amdrocm-llvm10.0` + `amdrocm-runtime-dev10.0`, or a `dpkg -x` subset). It compiles 5 seed kernels with `--offload-arch=gfx942 -std=c++17 -fsyntax-only`, including a 64-bit-mask `__shfl_down_sync` and a `hipLaunchKernelGGL`. The same 5 compile on Compiler Explorer `hipclang-rocm-100000`. | **GO** if green, install plus compile ≤ 10 min, and disk fits. Record wall time and disk use. **NO-GO** means the lessons-only HIP appendix (3 points) replaces E4. | 3 |
 | T-CLANG | A throwaway page served locally loads YoWASP clang from jsDelivr through an SRI-checked worker. **Sub-gate 1 (fail fast):** the SRI loader works in Chromium; otherwise stop. Then it runs `-fsyntax-only` on 10 C++ keys, and compiles and runs one `main()` under a WASI shim. Timed with Playwright on Chromium, Firefox and WebKit, plus Chromium with mobile emulation (4× CPU throttle) as the phone proxy. A real-phone check is optional and the owner's to run (a one-page script is provided). | **GO** if: cold load ≤ 30 s at 50 Mbit/s; warm check ≤ 3 s on desktop and ≤ 8 s on the phone proxy; no out-of-memory; the SRI loader works; the 10 keys agree with g++. Otherwise E5 is dropped and recorded in `PROMPTS.md`. | 5 |
 
+**Tracer results (2026-12-14):**
+
+- **T-HIP: GO.** [Run 49323546197](https://github.com/KaeJhee/training-terminal/actions/runs/49323546197) passed on `spike/hip`:
+  - ROCm 10.0.0-4 from AMD's `stable` apt repo (deb822 source, `amdrocm.gpg` key).
+  - Download about 386 MiB, installed about 3.3 GB (2 GB of it `amdrocm-llvm-dev10.0`); disk was fine.
+  - Timed path 100 s; whole job 121 s.
+  - `amdclang++ -x hip --offload-arch=gfx942 -std=c++17 -fsyntax-only --rocm-path=/opt/rocm/core-10.0` compiled all 5 seed kernels.
+  - The 32-bit-mask kernel failed with "The mask must be a 64-bit integer".
+  - Compiler Explorer `hipclang-rocm-100000` is the same compiler commit (clang 23.0.0git 8f497e0) and gave the same results.
+- **T-CLANG: NO-GO as written.** E5 is shelved.
+  - **Chromium passes everything:**
+    - cold 5.7 s at 50 Mbit/s;
+    - warm about 0.7 s per check;
+    - phone proxy at most 6.1 s;
+    - the SRI loader works in all three engines.
+  - **Firefox 141 misses:** warm check 4.2–8.6 s, over the 3 s limit.
+  - **Playwright WebKit on Windows misses:** it crashed after about 14 compiles (14–19 GB).
+  - **What any revival must solve:**
+    - The download is 22.4 MB brotli (104 MB raw).
+    - The wasm32 target can't compile `<immintrin.h>`, so `cpp_mas_08` (AVX) can never compile.
+    - The scratch pad must link with `-fno-exceptions`, because libc++abi has no exception support.
+    - The licence is ISC on npm but Apache-2.0 in the README.
+  - **Revival options for the owner:**
+    - a Chromium-only feature flag;
+    - or a re-measure on stock Firefox and real Safari/iOS.
+
 ### E2: Learner stats, local only (Sprint 2)
 
 | ID | Story | Acceptance criteria | Pts | Pri |
@@ -231,7 +257,7 @@ Rebuild and run the full suite after each merge.
 | 1 | **v4.3.1** "Hardening" | E1 (including the progress mirror), plus tracer bullets T-HIP and T-CLANG | 18 + 8 | about 3 |
 | 2 | **v4.4.0** "Stats and fairer grading" | E2, E3 | about 19 | about 3 |
 | 3 | **v4.5.0** "HIP" | E4 (if GO) | about 46 | about 6–7 |
-| 4 | **v4.6.0** "Real C++ diagnostics" | E5 (if GO) | 23 | about 3 |
+| 4 | ~~v4.6.0 "Real C++ diagnostics"~~ | E5: **shelved** (T-CLANG NO-GO) | 0 | 0 |
 
 **Sprint 1 lanes** (each in its own clone, merged in this order):
 
