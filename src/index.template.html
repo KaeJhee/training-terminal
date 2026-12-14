@@ -5675,7 +5675,8 @@
               {"input":"std::int bay_count = 4;", "expect_msg":"`int` is a keyword, not a name in namespace `std`", "why":"int is a keyword, not a member of std"},
               {"input":"bay_count = 4;", "expect_msg":"structure mismatch", "why":"no type: not a declaration"},
               {"input":"int bay_count = 4", "expect_msg":"missing `;`", "why":"missing ;"},
-              {"input":"double bay_count = 4;", "expect_msg":"type of `bay_count` should be `int`", "intentional":"wrong type; the prompt asks for int"}
+              {"input":"double bay_count = 4;", "expect_msg":"type of `bay_count` should be `int`", "intentional":"wrong type; the prompt asks for int"},
+              {"input":"int bay_count(4, );", "expect_msg":"a comma right before `)` is not C++", "why":"a parenthesised initialiser takes no trailing comma; only a braced list may end in one"}
             ]
           } },
         { "id":"cpp_intro_02",
@@ -6185,7 +6186,8 @@
             "reject":[
               {"input":"auto n = losses.length();", "expect_msg":"first difference near `length`", "why":"std::vector has no length()"},
               {"input":"auto n = sizeof(losses);", "expect_msg":"first difference near `sizeof(losses)`", "intentional":"size of the vector object in bytes, not its element count"},
-              {"input":"int n = losses.size();", "expect_msg":"type of `n` should be `std::size_t`", "intentional":"narrows std::size_t to int"}
+              {"input":"int n = losses.size();", "expect_msg":"type of `n` should be `std::size_t`", "intentional":"narrows std::size_t to int"},
+              {"input":"std::size_t n(std::size(losses), );", "expect_msg":"a comma right before `)` is not C++", "why":"a parenthesised initialiser takes no trailing comma"}
             ]
           } },
         { "id":"cpp_ama_08",
@@ -7462,7 +7464,8 @@
               {"input":"dim3 block = 256;", "expect_msg":"first difference near `256`", "intentional":"converts to 256 x 1 x 1"},
               {"input":"dim3 block[16][16];", "expect_msg":"type of `block` should be `dim3`", "intentional":"an array of dim3 values"},
               {"input":"std::dim3 block(16, 16);", "expect_msg":"`dim3` is not in namespace `std`", "why":"dim3 is not a member of std"},
-              {"input":"dim3 block(16, 16, 1, 1);", "expect_msg":"`dim3` has three components", "why":"no dim3 constructor takes four arguments"}
+              {"input":"dim3 block(16, 16, 1, 1);", "expect_msg":"`dim3` has three components", "why":"no dim3 constructor takes four arguments"},
+              {"input":"dim3 block(16, 16, );", "expect_msg":"a comma right before `)` is not C++", "why":"a parenthesised initialiser takes no trailing comma; only dim3 block{16, 16, } may end in one"}
             ]
           } },
         { "id":"cuda_intro_08",
@@ -8748,7 +8751,8 @@
             "reject":[
               {"input":"float h = __float2half(x);", "expect_msg":"type of `h` should be `__half`", "intentional":"converts straight back to float"},
               {"input":"__half h = __float2half_rz(x);", "expect_msg":"first difference near `__float2half_rz`", "intentional":"rounds toward zero; __float2half rounds to nearest"},
-              {"input":"__half h = float2half(x);", "expect_msg":"first difference near `float2half`", "why":"the intrinsic is __float2half"}
+              {"input":"__half h = float2half(x);", "expect_msg":"first difference near `float2half`", "why":"the intrinsic is __float2half"},
+              {"input":"__half h(__float2half(x), );", "expect_msg":"a comma right before `)` is not C++", "why":"a parenthesised initialiser takes no trailing comma"}
             ]
           } },
         { "id":"cuda_mas_09",
@@ -16160,6 +16164,8 @@
       const toks = lx.toks;
       const pp = E._ppCheck(toks);
       if (pp) return { ok: false, detail: pp };
+      const tcm = E._trailingComma(toks);
+      if (tcm) return { ok: false, detail: tcm };
       const raw = E.emit(toks);
       for (const f of (a.forbidden || [])) {
         const fn = E.normalize(f);
@@ -16254,6 +16260,28 @@
           return '`#' + dir + '`: code inside `#if` / `#ifdef` blocks may never be compiled; write the code without the directives';
         }
         return '`#' + dir + '` lines are not graded here: remove them';
+      }
+      return null;
+    }
+
+    /** Only a braced list may end in a comma (`{1, 2, }`). A comma right
+     *  before `)`, `]`, `>`, `>>`, `>>>` or `;` is never C++: a parenthesised
+     *  initialiser, call, cast, parameter list ([dcl.init.general],
+     *  [expr.call], [expr.static.cast], [dcl.fct]), template argument list,
+     *  launch configuration, lambda capture list or declarator list takes no
+     *  trailing comma. Some parse paths drop such a comma and later passes
+     *  rewrite the node, so the check runs on the tokens, before any pass.
+     *  `operator,` (the name) and an attribute list `[[a, ]]` are allowed.
+     *  Null if there is none. */
+    static _trailingComma(toks) {
+      const CLOSE = new Set([')', ']', '>', '>>', '>>>', ';']);
+      for (let k = 0; k + 1 < toks.length; k++) {
+        const t = toks[k], n = toks[k + 1];
+        if (t.t !== 'punct' || t.v !== ',' || n.t !== 'punct' || !CLOSE.has(n.v)) continue;
+        const p = toks[k - 1], nn = toks[k + 2];
+        if (p && p.t === 'id' && p.v === 'operator') continue;
+        if (n.v === ']' && nn && nn.t === 'punct' && (nn.v === ']' || nn.v === ']]')) continue;
+        return 'a comma right before `' + n.v + '` is not C++: only a braced list `{ ..., }` may end in a comma';
       }
       return null;
     }
@@ -19340,9 +19368,14 @@
       }
     }
 
-    /** P17: trailing commas in braced lists and enum bodies. */
+    /** P17: trailing commas in braced lists and enum bodies (v4.4.0: also
+     *  the braced functional cast `T{a, }` and member initialiser `m{a, }`;
+     *  a comma before `)` never gets here, _trailingComma rejects it). */
     static _pass_P17(ast) {
-      this._eachNode(ast, (n) => { if (n.k === 'list' || n.k === 'enum') n.tc = false; });
+      this._eachNode(ast, (n) => {
+        if (n.k === 'list' || n.k === 'enum') n.tc = false;
+        else if ((n.k === 'fcast' && n.brace) || (n.k === 'meminit' && n.form === 'brace')) n.tc = false;
+      });
     }
 
     /** P18: free_names (matched on the printed text, see _freeMatch). */

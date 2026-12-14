@@ -4216,5 +4216,47 @@
   "input": "std::vector<float> activations = std::vector<float>(n);\nactivations.reserve(n);",
   "expect": "reject",
   "reason": "v4.4.0 alt near miss: n zeros already"
+ },
+ {
+  "id": "cpp_intro_01#51",
+  "input": "int bay_count(4, );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): a parenthesised initialiser takes no trailing comma"
+ },
+ {
+  "id": "cpp_intro_09#51",
+  "input": "double ratio = static_cast<double>(done) / static_cast<double>(total, );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): static_cast takes one expression, no trailing comma"
+ },
+ {
+  "id": "cpp_ama_07#51",
+  "input": "std::size_t n(std::size(losses), );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cpp_ama_10#51",
+  "input": "auto comma(line.find(\",\"), );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cpp_exp_06#51",
+  "input": "std::lock_guard<std::mutex> lock(m, );\n++counter;",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cpp_ama_08#51",
+  "input": "float total = std::accumulate(losses.begin(), losses.end(), 0.0f, );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): a call takes no trailing comma"
+ },
+ {
+  "id": "cpp_ama_01#51",
+  "input": "std::vector<int> bays = std::vector<int>{1, 2, 3, };",
+  "expect": "accept",
+  "reason": "v4.4.0 fix round (B1): a braced list may end in a comma"
  }
 ]

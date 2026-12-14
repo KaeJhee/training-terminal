@@ -408,4 +408,16 @@ export const CASES = [
   { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nfill_fragment(c_frag, 0);', expect_ok: true, reason: 'C14 (ADL) then C16' },
   { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.5);', expect_ok: false, reason: 'C16 keeps the value: 0.5 is not 0' },
   { qid: 'cuda_mas_05', src: 'wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, -0.0f);', expect_ok: false, reason: 'C16 never touches a float literal: -0.0f is not 0.0f' },
+  // ---- v4.4.0 fix round: a trailing comma is allowed only before `}` (_trailingComma, P17)
+  { qid: 'cpp_intro_01', src: 'int bay_count(4, );', expect_ok: false, msg: 'a comma right before `)` is not C++', reason: 'parenthesised initialiser: no trailing comma ([dcl.init.general])' },
+  { qid: 'cpp_intro_09', src: 'double ratio = static_cast<double>(done, ) / total;', expect_ok: false, msg: 'a comma right before `)` is not C++', reason: 'static_cast takes one expression' },
+  { qid: 'cpp_ama_08', src: 'float total = std::accumulate(losses.begin(), losses.end(), 0.0f, );', expect_ok: false, msg: 'a comma right before `)` is not C++', reason: 'a call takes no trailing comma' },
+  { qid: 'cpp_exp_10', src: 'std::transform(weights.begin(), weights.end(), grads.begin(), weights.begin(), [lr, ](float w, float g) { return w - lr * g; });', expect_ok: false, msg: 'a comma right before `]` is not C++', reason: 'a lambda capture list takes no trailing comma' },
+  { qid: 'cpp_exp_10', src: 'std::transform(weights.begin(), weights.end(), grads.begin(), weights.begin(), [lr](float w, float g, ) { return w - lr * g; });', expect_ok: false, msg: 'a comma right before `)` is not C++', reason: 'a parameter list takes no trailing comma' },
+  { qid: 'cpp_ama_09', src: 'std::vector<float, > one_hot(num_classes, 0.0f);\none_hot[label] = 1.0f;', expect_ok: false, msg: 'a comma right before `>` is not C++', reason: 'a template argument list takes no trailing comma' },
+  { qid: 'cpp_ama_01', src: 'std::vector<int> bays = std::vector<int>{1, 2, 3, };', expect_ok: true, reason: 'P17: a braced functional cast may end in a comma' },
+  { qid: 'cpp_ama_01', src: 'std::vector<int> bays = {1, 2, 3, };', expect_ok: true, reason: 'P17: a braced list may end in a comma' },
+  { qid: 'cuda_intro_07', src: 'dim3 block(16, 16, );', expect_ok: false, msg: 'a comma right before `)` is not C++', reason: 'parenthesised initialiser: no trailing comma' },
+  { qid: 'cuda_intro_10', src: 'dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<grid, block, >>>(img, w, h);', expect_ok: false, msg: 'a comma right before `>>>` is not C++', reason: 'a launch configuration takes no trailing comma' },
+  { qid: 'cuda_mas_08', src: '__half h{__float2half(x), };', expect_ok: true, reason: 'P17: a braced initialiser may end in a comma' },
 ];
