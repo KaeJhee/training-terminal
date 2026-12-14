@@ -4048,5 +4048,233 @@
   "input": "static_assert(sizeof(float) == 4, u8\"float must be 32-bit\");",
   "expect": "accept",
   "reason": "[borderline] u8 literal, same message text in C++17"
+ },
+ {
+  "id": "cpp_intro_10#41",
+  "input": "int max_of(int a, int b) { return !(a > b) ? a : b; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: negated test, results not swapped: the smaller value"
+ },
+ {
+  "id": "cpp_intro_10#42",
+  "input": "int max_of(int a, int b) { return a <= b ? a : b; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: the smaller value"
+ },
+ {
+  "id": "cpp_intro_10#43",
+  "input": "int max_of(int a, int b) { return a != b ? a : b; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: returns a whenever they differ"
+ },
+ {
+  "id": "cpp_intro_07#42",
+  "input": "bool in_stock = !(stock <= 0u);",
+  "expect": "reject",
+  "reason": "v4.4.0 P24 / P22 near miss: true for a negative stock"
+ },
+ {
+  "id": "cpp_mas_02#41",
+  "input": "static_assert(sizeof(float) >= 4u, \"float must be 32-bit\");",
+  "expect": "reject",
+  "reason": "v4.4.0 P24 near miss: >= also passes an 8-byte float"
+ },
+ {
+  "id": "cpp_mas_02#42",
+  "input": "static_assert(sizeof(float) == 32u, \"float must be 32-bit\");",
+  "expect": "reject",
+  "reason": "v4.4.0 P24 near miss: bits, not bytes (the assertion fails)"
+ },
+ {
+  "id": "cpp_mas_04#41",
+  "input": "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<float, T>) return 1e-12;\n    else return 1e-6f;\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 P21 near miss: arguments swapped and branches swapped: float gets 1e-12"
+ },
+ {
+  "id": "cpp_mas_04#42",
+  "input": "template <typename T>\nT epsilon() {\n    if constexpr (!std::is_same_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: negated test with the branches unchanged"
+ },
+ {
+  "id": "cpp_mas_04#43",
+  "input": "template <typename T>\nT epsilon() {\n    if constexpr (std::is_convertible_v<T, float>) return 1e-6f;\n    else return 1e-12;\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 P21 near miss: is_convertible is not symmetric and not is_same"
+ },
+ {
+  "id": "cpp_mas_04#44",
+  "input": "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<double, T>) return 1e-12;\n    else return 1e-6f;\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 P21 / P22 near miss: int and long double get 1e-6"
+ },
+ {
+  "id": "cpp_int_06#41",
+  "input": "struct Logger {\n    ~Logger() noexcept(false) { std::cout << \"closed\\n\"; }\n};",
+  "expect": "reject",
+  "reason": "v4.4.0 P23 near miss: noexcept(false) makes the destructor potentially-throwing"
+ },
+ {
+  "id": "cpp_intro_07#43",
+  "input": "bool in_stock = stock >= 1u;",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: signed stock against 1u is true for a negative stock"
+ },
+ {
+  "id": "cpp_ama_01#41",
+  "input": "std::vector<int> bays = std::vector<int>(3);",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: three zeros"
+ },
+ {
+  "id": "cpp_ama_02#41",
+  "input": "queue.insert(queue.end() - 1, 7);",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: inserts before the last element"
+ },
+ {
+  "id": "cpp_ama_02#42",
+  "input": "queue.emplace(queue.begin(), 7);",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: inserts at the front"
+ },
+ {
+  "id": "cpp_ama_08#41",
+  "input": "float total = std::accumulate(std::begin(losses), std::end(losses), 0);",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: int accumulator truncates every partial sum"
+ },
+ {
+  "id": "cpp_ama_09#41",
+  "input": "std::vector<float> one_hot = std::vector<float>{num_classes, 0.0f};\none_hot[label] = 1.0f;",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: braces pick the initializer_list constructor (and narrow)"
+ },
+ {
+  "id": "cpp_ama_10#41",
+  "input": "auto comma = line.find(',', 1);",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: skips position 0"
+ },
+ {
+  "id": "cpp_int_02#41",
+  "input": "class Counter {\nprivate:\n    int count_;\n    Counter(int start) : count_(start) {}\n};",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: the constructor is private"
+ },
+ {
+  "id": "cpp_exp_04#41",
+  "input": "Buffer(Buffer&& other) noexcept : data(std::as_const(other).data) {}",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: a const lvalue member: copies"
+ },
+ {
+  "id": "cpp_exp_07#41",
+  "input": "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(std::begin(data), std::end(data), 0); }\n};",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: int start value"
+ },
+ {
+  "id": "cpp_mas_04#45",
+  "input": "template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<T, float>) return 1e-12;\n    return 1e-6f;\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: values swapped"
+ },
+ {
+  "id": "cpp_mas_05#41",
+  "input": "struct Lane8 { alignas(16) float v[8]; };",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: 16-byte alignment"
+ },
+ {
+  "id": "cpp_mas_07#41",
+  "input": "std::vector<float> activations = std::vector<float>(n);\nactivations.reserve(n);",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: n zeros already"
+ },
+ {
+  "id": "cpp_intro_01#51",
+  "input": "int bay_count(4, );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): a parenthesised initialiser takes no trailing comma"
+ },
+ {
+  "id": "cpp_intro_09#51",
+  "input": "double ratio = static_cast<double>(done) / static_cast<double>(total, );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): static_cast takes one expression, no trailing comma"
+ },
+ {
+  "id": "cpp_ama_07#51",
+  "input": "std::size_t n(std::size(losses), );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cpp_ama_10#51",
+  "input": "auto comma(line.find(\",\"), );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cpp_exp_06#51",
+  "input": "std::lock_guard<std::mutex> lock(m, );\n++counter;",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cpp_ama_08#51",
+  "input": "float total = std::accumulate(losses.begin(), losses.end(), 0.0f, );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): a call takes no trailing comma"
+ },
+ {
+  "id": "cpp_ama_01#51",
+  "input": "std::vector<int> bays = std::vector<int>{1, 2, 3, };",
+  "expect": "accept",
+  "reason": "v4.4.0 fix round (B1): a braced list may end in a comma"
+ },
+ {
+  "id": "cpp_intro_07#51",
+  "input": "bool in_stock = stock > 0 ? false : true;",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round alt near miss: branches swapped"
+ },
+ {
+  "id": "cpp_intro_07#52",
+  "input": "bool in_stock = stock >= 0 ? true : false;",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round alt near miss: true for 0 too"
+ },
+ {
+  "id": "cpp_intro_07#53",
+  "input": "bool in_stock = stock > 0u ? true : false;",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round alt near miss: a signed stock against 0u"
+ },
+ {
+  "id": "cpp_ama_07#52",
+  "input": "std::size_t n = size(losses);",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (D11): unqualified size found only through ADL"
+ },
+ {
+  "id": "cpp_ama_08#52",
+  "input": "float total = std::accumulate(begin(losses), end(losses), 0.0f);",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (D11): unqualified begin / end found only through ADL"
+ },
+ {
+  "id": "cpp_exp_07#52",
+  "input": "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(begin(data), end(data), T{}); }\n};",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (D11): unqualified begin / end found only through ADL"
+ },
+ {
+  "id": "cpp_ama_07#53",
+  "input": "using std::size;\nstd::size_t n = size(losses);",
+  "expect": "accept",
+  "reason": "v4.4.0 fix round (D11): a using-declaration covers size"
  }
 ]

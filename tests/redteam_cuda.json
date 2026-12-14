@@ -3771,5 +3771,143 @@
   "input": "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) break;\n    c[i] = a[i] + b[i];\n}",
   "expect": "reject",
   "reason": "break outside a loop (does not compile)"
+ },
+ {
+  "id": "cuda_mas_05.r41",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 1);",
+  "expect": "reject",
+  "reason": "v4.4.0 C16 near miss: fills ones"
+ },
+ {
+  "id": "cuda_mas_05.r42",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.5);",
+  "expect": "reject",
+  "reason": "v4.4.0 C16 near miss: fills 0.5"
+ },
+ {
+  "id": "cuda_mas_05.r43",
+  "input": "wmma::fragment<wmma::accumulator, 16, 16, 16, half> c_frag;\nwmma::fill_fragment(c_frag, 0);",
+  "expect": "reject",
+  "reason": "v4.4.0 C16 near miss: a half accumulator, not float"
+ },
+ {
+  "id": "cuda_intro_09.r41",
+  "input": "__host__ __device__ float relu(float x) { return x <= 0.0f ? 0.0f : x; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: relu(NaN) is NaN here and 0.0f in the key"
+ },
+ {
+  "id": "cuda_intro_09.r42",
+  "input": "__host__ __device__ float relu(float x) { return !(x > 0.0f) ? x : 0.0f; }",
+  "expect": "reject",
+  "reason": "v4.4.0 P22 near miss: negated test, branches not swapped"
+ },
+ {
+  "id": "cuda_intro_07.r41",
+  "input": "dim3 block = {16, 16, 16};",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: 16 x 16 x 16"
+ },
+ {
+  "id": "cuda_intro_07.r42",
+  "input": "dim3 block = {256};",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: a flat 256 x 1 x 1 block"
+ },
+ {
+  "id": "cuda_int_05.r41",
+  "input": "for (int k = 1; k != 16; ++k) sum += As[ty][k] * Bs[k][tx];",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: skips k = 0"
+ },
+ {
+  "id": "cuda_int_06.r41",
+  "input": "As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[t * 16 * n + ty * n + tx];",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: tx instead of col"
+ },
+ {
+  "id": "cuda_exp_01.r41",
+  "input": "int lane = threadIdx.x % 32;\nint warp = threadIdx.x >> 4;",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: >> 4 divides by 16"
+ },
+ {
+  "id": "cuda_exp_10.r41",
+  "input": "float4 v{reinterpret_cast<const float4*>(x)[i * 4]};",
+  "expect": "reject",
+  "reason": "v4.4.0 init-class near miss: the index already counts float4s"
+ },
+ {
+  "id": "cuda_mas_01.r41",
+  "input": "for (int offset = 16; offset >= 2; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: stops before offset 1"
+ },
+ {
+  "id": "cuda_mas_03.r41",
+  "input": "for (unsigned int s = blockDim.x >> 2; s > 0; s >>= 1) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: starts at a quarter of the block"
+ },
+ {
+  "id": "cuda_mas_03.r42",
+  "input": "for (unsigned int s = blockDim.x / 2; s != 1; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: stops before s == 1"
+ },
+ {
+  "id": "cuda_mas_08.r41",
+  "input": "__half h(__float2half_rz(x));",
+  "expect": "reject",
+  "reason": "v4.4.0 init-class near miss: rounds toward zero"
+ },
+ {
+  "id": "cuda_mas_10.r41",
+  "input": "for (int offset = 16; offset >= 2; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
+  "expect": "reject",
+  "reason": "v4.4.0 alt near miss: misses offset 1"
+ },
+ {
+  "id": "cuda_mas_08.r51",
+  "input": "__half h(__float2half(x), );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cuda_exp_10.r51",
+  "input": "float4 v(reinterpret_cast<const float4*>(x)[i], );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cuda_exp_01.r51",
+  "input": "int lane(threadIdx.x % 32, );\nint warp(threadIdx.x >> 5, );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cuda_intro_07.r51",
+  "input": "dim3 block(16, 16, );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): trailing comma in a parenthesised initialiser"
+ },
+ {
+  "id": "cuda_intro_07.r52",
+  "input": "dim3 block = dim3(16, 16, );",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): a functional cast in parentheses takes no trailing comma"
+ },
+ {
+  "id": "cuda_intro_10.r51",
+  "input": "dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<grid, block, >>>(img, w, h);",
+  "expect": "reject",
+  "reason": "v4.4.0 fix round (B1): a launch configuration takes no trailing comma"
+ },
+ {
+  "id": "cuda_mas_08.a51",
+  "input": "__half h{__float2half(x), };",
+  "expect": "accept",
+  "reason": "v4.4.0 fix round (B1): a braced initialiser may end in a comma"
  }
 ]
