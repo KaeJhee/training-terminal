@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * QA for the C++ / CUDA pattern graders (spec 8.2). No Python port, no parity.
+ * QA for the C++ / CUDA / HIP pattern graders (spec 8.2, HIP-SPEC 7.2). No
+ * Python port, no parity.
  *
- *   node tests/pattern_qa.mjs [--track cpp,cuda] [--dump FILE] [--verbose]
+ *   node tests/pattern_qa.mjs [--track cpp,cuda,hip] [--dump FILE] [--verbose]
  *                             [--fuzz N] [--seed S]
  *
  * Reads src/index.template.html directly (no build): the engines through
@@ -28,10 +29,16 @@
  *   corpus       tests/cpp_variants.mjs
  *   bounds       a pasted program / deep template arguments: bounded grade() calls and time
  *   preview      the Run preview of an `auto` answer never shows the key's type
+ * hip only (HIP-SPEC 7.2): per question, a boolean `hip_specific`, 1-3 tags
+ * from TAG_VOCAB.hip and three hints within 120 / 220 / 260 characters; the
+ * full-bank lints (10 per tier, every tag used at least twice, at least 25
+ * `hip_specific`) wait for the full bank (hipComplete: 50 questions, 10 per
+ * tier) and print a notice until then. A hip bank with no HipEngine in the
+ * template fails; an empty bank with none is a notice (Phase A).
  * Exit 0 when everything is green, 1 otherwise.
  */
 import fs from 'fs';
-import { readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers } from './lib/template_extract.mjs';
+import { readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers, TIER_ORDER } from './lib/template_extract.mjs';
 import { CASES as CORPUS } from './cpp_variants.mjs';
 
 const argv = process.argv.slice(2);
@@ -45,12 +52,15 @@ const FUZZ_N = parseInt(opt('--fuzz', '2000'), 10);
 const SEED = parseInt(opt('--seed', '4300'), 10);
 const DUMP = opt('--dump', null);
 for (const t of TRACKS) {
-  if (t !== 'cpp' && t !== 'cuda') { console.error('unknown track: ' + t + ' (cpp, cuda)'); process.exit(2); }
+  if (t !== 'cpp' && t !== 'cuda' && t !== 'hip') { console.error('unknown track: ' + t + ' (cpp, cuda, hip)'); process.exit(2); }
 }
 
 const tpl = readTemplate();
-const { CppEngine, CudaEngine } = loadPatternEngines(tpl);
-const ENGINES = { cpp: CppEngine, cuda: CudaEngine };
+const LOADED = loadPatternEngines(tpl);
+const { CppEngine, CudaEngine } = LOADED;
+// HipEngine is sliced only once the template has it (lane A2; template_extract
+// returns undefined before that).
+const ENGINES = { cpp: CppEngine, cuda: CudaEngine, hip: LOADED.HipEngine };
 const squash = (s) => String(s == null ? '' : s).replace(/\s+/g, '');
 const uniq = (xs) => Array.from(new Set(xs));
 let failures = 0;
@@ -270,7 +280,7 @@ function runTrack(track) {
   }
 
   // ---- fuzz (injectivity regression)
-  const rnd = mulberry32(SEED + (track === 'cuda' ? 1 : 0));
+  const rnd = mulberry32(SEED + { cpp: 0, cuda: 1, hip: 2 }[track]);
   const pool = [];
   for (const { q } of items) for (const src of acceptsOf(q)) pool.push({ q, src });
   const mutants = [];
@@ -359,7 +369,7 @@ function runTrack(track) {
     else { stats.corpus[1]++; fail('corpus', c.qid + ' expect_ok=' + c.expect_ok + ' got ' + JSON.stringify(r) + ' for ' + show(c.src) + ' (' + c.reason + ')'); }
   }
   for (const c of CORPUS) {
-    const tr = c.qid.startsWith('cuda_') ? 'cuda' : 'cpp';
+    const tr = c.qid.startsWith('cuda_') ? 'cuda' : c.qid.startsWith('hip_') ? 'hip' : 'cpp';
     if (tr === track && !byId.has(c.qid)) fail('corpus', 'unknown qid ' + c.qid);
   }
 
@@ -377,7 +387,8 @@ function runTrack(track) {
       return { r, calls, ms: Date.now() - t0 };
     };
     const big = (n) => Array.from({ length: n }, (_, j) => '    int v' + j + ' = ' + j + ';').join('\n');
-    const cases = track === 'cpp'
+    const cases = track === 'hip' ? []   // hip bounds cases come with its bank (lane A2)
+      : track === 'cpp'
       ? [['cpp_intro_03', '#include <iostream>\nint main() {\n' + big(120) + '\n    std::cout << "Shop open\\n";\n    return 0;\n}'],
          ['cpp_intro_01', '{\n' + 'int x = 4;\n'.repeat(200) + '}'],
          ['cpp_intro_01', 'std::vector<'.repeat(20) + 'int v;'],
@@ -400,7 +411,8 @@ function runTrack(track) {
   // ---- preview: the Run preview prints the answer's own declared types,
   // never the key's (a placeholder resolves from its own initialiser).
   {
-    const cases = track === 'cpp'
+    const cases = track === 'hip' ? []   // hip preview cases come with its bank (lane A2)
+      : track === 'cpp'
       ? [['cpp_ama_10', 'auto comma = 5;', 'size_t'], ['cpp_exp_02', 'auto layer = 1;', 'unique_ptr'],
          ['cpp_int_01', 'struct Point { auto x = 1; };', 'float']]
       : [['cuda_mas_08', 'auto h = x;', '__half'], ['cuda_exp_09', 'auto ms = 0;', 'float']];
@@ -429,9 +441,62 @@ function runTrack(track) {
   return items;
 }
 
+/** HIP-SPEC 7.2: hip data lints. Per question always; the full-bank lints
+ *  only once the bank is complete (hipComplete), a notice before that. */
+const HIP_HINT_MAX = [120, 220, 260];
+const HIP_HS_FLOOR = 25;
+function hipLints(byTier) {
+  const items = flattenTiers(byTier);
+  const m = /\bconst\s+TAG_VOCAB\s*=\s*(\{[\s\S]*?\n\s*\});/.exec(tpl);
+  let vocab = null;
+  try { vocab = m ? JSON.parse(m[1]).hip : null; } catch (_) { vocab = null; }
+  if (!Array.isArray(vocab)) { fail('hip-lint', 'TAG_VOCAB.hip not found in the template'); vocab = []; }
+  let n = 0;
+  for (const { q } of items) {
+    const lint = (msg) => { n++; fail('hip-lint', q.id + ': ' + msg); };
+    if (typeof q.hip_specific !== 'boolean') lint('`hip_specific` must be true or false');
+    const tags = Array.isArray(q.tags) ? q.tags : [];
+    if (tags.length < 1 || tags.length > 3) lint(tags.length + ' tags (want 1-3)');
+    for (const tg of tags) if (!vocab.includes(tg)) lint('tag ' + show(tg) + ' is not in TAG_VOCAB.hip');
+    const hints = Array.isArray(q.hints) ? q.hints : [];
+    if (hints.length !== 3) lint(hints.length + ' hints (want 3)');
+    hints.forEach((h, k) => {
+      if (typeof h !== 'string' || !h.trim()) lint('hint ' + (k + 1) + ' is empty');
+      else if (k < 3 && h.length > HIP_HINT_MAX[k]) lint('hint ' + (k + 1) + ' is ' + h.length + ' characters (at most ' + HIP_HINT_MAX[k] + ')');
+    });
+  }
+  console.log('  hip data lint: ' + n + ' problems in ' + items.length + ' questions');
+  const perTier = TIER_ORDER.map((ti) => (byTier[ti] || []).length);
+  const complete = perTier.every((k) => k === 10) && items.every(({ q }) => /^hip_/.test(q.id));
+  if (!complete) {
+    console.log('  NOTICE hip full-bank lints (10 per tier, every tag used twice, at least ' + HIP_HS_FLOOR
+      + ' hip_specific) wait for the full hip bank: ' + items.length + ' of 50 questions (' + perTier.join('/') + ' per tier)');
+    return;
+  }
+  const use = {};
+  for (const { q } of items) for (const tg of q.tags || []) use[tg] = (use[tg] || 0) + 1;
+  for (const tg of vocab) if ((use[tg] || 0) < 2) fail('hip-bank', 'tag ' + show(tg) + ' is used by ' + (use[tg] || 0) + ' question(s) (at least 2)');
+  const hs = items.filter(({ q }) => q.hip_specific === true).length;
+  if (hs < HIP_HS_FLOOR) fail('hip-bank', hs + ' questions are hip_specific (at least ' + HIP_HS_FLOOR + ', HIP-SPEC H5)');
+  console.log('  hip full bank: 50 questions, 10 per tier, ' + hs + ' hip_specific, every TAG_VOCAB.hip tag used at least twice: '
+    + (vocab.every((tg) => (use[tg] || 0) >= 2) && hs >= HIP_HS_FLOOR ? 'ok' : 'FAILED'));
+}
+
 const dump = {};
 for (const t of TRACKS) {
-  const items = runTrack(t);
+  let items;
+  if (t === 'hip' && !ENGINES.hip) {
+    const byTier = loadTrackQuestions(tpl, 'hip');
+    const n = flattenTiers(byTier).length;
+    console.log('\n=== hip: ' + n + ' questions, no HipEngine in the template ===');
+    if (n) fail('engine', 'the hip bank has ' + n + ' questions but the template has no `class HipEngine`');
+    else console.log('  NOTICE no hip questions and no HipEngine yet (Phase A): every per-question check is vacuous');
+    hipLints(byTier);
+    items = [];
+  } else {
+    items = runTrack(t);
+    if (t === 'hip') hipLints(loadTrackQuestions(tpl, 'hip'));
+  }
   dump[t] = items.map(({ q }) => ({
     id: q.id, ctx: q.ctx, structure: q.assertion.structure, structure_alts: q.assertion.structure_alts || [],
     accept: (q.qa && q.qa.accept) || [], reject: (q.qa && q.qa.reject) || [], decl_types: q.assertion.decl_types || {},
