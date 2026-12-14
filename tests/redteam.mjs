@@ -20,7 +20,9 @@
  *
  * Also a failure: a case whose question id is not in the bank (a renamed or
  * removed question would otherwise shrink the gate silently), a malformed or
- * duplicate case, a grade() that throws, and a baseline id with no case.
+ * duplicate case (the same id, or the same question and input up to runs of
+ * whitespace: a copy would pad the case-count floors), a grade() that
+ * throws, and a baseline id with no case.
  *
  * Case-count floors: tests/redteam_baseline.json "counts" holds, per track,
  * the number of accept and reject cases graded. Fewer than that is a failure
@@ -88,6 +90,7 @@ for (const track of TRACKS) {
   if (knownSet.size !== known.length) fail('tests/redteam_baseline.json: "' + track + '" lists an id twice');
 
   const seen = new Set();
+  const inputs = new Map();
   const falseAccepts = [];
   const falseRejects = [];
   let graded = 0;
@@ -101,6 +104,9 @@ for (const track of TRACKS) {
     if (seen.has(c.id)) { fail(c.id + ': duplicate case id'); continue; }
     seen.add(c.id);
     const qid = c.id.split(/[#.]/)[0];
+    const sameKey = qid + '\u0000' + c.input.replace(/\s+/g, ' ').trim();
+    if (inputs.has(sameKey)) { fail(c.id + ': same question and input as ' + inputs.get(sameKey)); continue; }
+    inputs.set(sameKey, c.id);
     const q = qs.get(qid);
     if (!q) { fail(c.id + ': question ' + qid + ' is not in the ' + track + ' bank'); continue; }
     let r;

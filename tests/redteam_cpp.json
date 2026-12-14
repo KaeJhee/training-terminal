@@ -4068,12 +4068,6 @@
   "reason": "v4.4.0 P22 near miss: returns a whenever they differ"
  },
  {
-  "id": "cpp_intro_07#41",
-  "input": "bool in_stock = stock > 0u;",
-  "expect": "reject",
-  "reason": "v4.4.0 P24 near miss: stock is a signed int, so a negative stock compares as a huge unsigned value"
- },
- {
   "id": "cpp_intro_07#42",
   "input": "bool in_stock = !(stock <= 0u);",
   "expect": "reject",
@@ -4146,12 +4140,6 @@
   "reason": "v4.4.0 alt near miss: inserts at the front"
  },
  {
-  "id": "cpp_ama_07#41",
-  "input": "std::size_t n = sizeof(losses) / sizeof(losses[0]);",
-  "expect": "reject",
-  "reason": "v4.4.0 alt near miss: the size of the vector object, not its element count"
- },
- {
   "id": "cpp_ama_08#41",
   "input": "float total = std::accumulate(std::begin(losses), std::end(losses), 0);",
   "expect": "reject",
@@ -4170,12 +4158,6 @@
   "reason": "v4.4.0 alt near miss: skips position 0"
  },
  {
-  "id": "cpp_ama_10#42",
-  "input": "auto comma = line.find(\", \");",
-  "expect": "reject",
-  "reason": "v4.4.0 alt near miss: looks for comma-space"
- },
- {
   "id": "cpp_int_02#41",
   "input": "class Counter {\nprivate:\n    int count_;\n    Counter(int start) : count_(start) {}\n};",
   "expect": "reject",
@@ -4192,12 +4174,6 @@
   "input": "template <typename T>\nstruct Tensor {\n    std::vector<T> data;\n    T sum() const { return std::accumulate(std::begin(data), std::end(data), 0); }\n};",
   "expect": "reject",
   "reason": "v4.4.0 alt near miss: int start value"
- },
- {
-  "id": "cpp_exp_08#41",
-  "input": "layers.insert(layers.begin(), std::move(layer));",
-  "expect": "reject",
-  "reason": "v4.4.0 alt near miss: inserts at the front"
  },
  {
   "id": "cpp_mas_04#45",
