@@ -81,8 +81,6 @@ def main(argv: list[str]) -> int:
             n = both = 0
             render_diff: list[str] = []
             for left, lt, sl, name, gt, tail in itertools.product(LEFTS, LTS, SLASHES, NAMES, GTS, TAILS):
-                if sl and name.startswith("qid"):
-                    continue
                 s = left + lt + sl + name + gt + tail
                 n += 1
                 (eo, ao, ho), (en, an, hn) = shape_errors(old, s, header), shape_errors(new, s, header)

@@ -380,6 +380,19 @@ def _shift_hint(line: str, i: int, name: str) -> str:
     return hint
 
 
+def _colour_base(name: str) -> str:
+    """v4.4.0: the colour name a tag name starts with, in any case, when
+    what follows it does not continue the word in the same case (`amber1`,
+    `amberX`, `AMBER_X`, `dIm3` -> the colour; `ambers`, `REDO`,
+    `Dimension` -> "")."""
+    low = name.lower()
+    for t in sorted(VALID_TAGS, key=len, reverse=True):
+        nxt = name[len(t):len(t) + 1]
+        if low.startswith(t) and not (nxt.isalpha() and nxt.islower() == name[len(t) - 1].islower()):
+            return t
+    return ""
+
+
 def _chevron_extra(lt: int, gt: int) -> str:
     """`two `<` too many and one `>` too many` for a run around a name."""
     parts = []
@@ -463,12 +476,18 @@ def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
     # lowercase and is not a shift run (`a<<b>>>c`). v4.4.0: with three or
     # more `>` it is one when the name is not plain lowercase letters
     # (`<<amber1>>>x`, `<</fOo>>>`), as the first v4.3.1 reader had it.
-    base = re.match(r"[a-z]*", name.lower()).group(0)
-    if base in VALID_TAGS and ((lt == 3 and (gt == 2 or gt >= 4)) or lt >= 4):
+    base = _colour_base(name)
+    if base and ((lt == 3 and (gt == 2 or gt >= 4)) or lt >= 4):
         # v4.4.0: a colour name with a tail behind the same chevron runs
         # (`<<<amber1>>`, `<<<<dim_x`), as the colour branch above.
         return m.group(0), (f"{_chevron_extra(lt, gt)}; tag names are lowercase letters "
                             f"only (`<<{slash}{base}>>`)")
+    if base and lt == 2 and gt >= 2 and not name[0].islower():
+        # v4.4.0: `<<Amber1>>`, `<<AMBER_X>>`: a colour tag with a capital
+        # and a tail (`<<Amber x` with no `>>` stays a heredoc-style name).
+        if gt >= 3 and not slash and _shift_context(line, i):
+            return m.group(0), _shift_hint(line, i, name)
+        return m.group(0), f"tag names are lowercase letters only (`<<{slash}{base}>>`)"
     # `<</` starts no construct: a closer with any name is a tag shape
     # (v4.4.0: `<</foo>>>x`, `<</Amber x`, `<</EOF>>`).
     if lt != 2 or not (slash or "a" <= name[0] <= "z"):
@@ -2035,6 +2054,10 @@ SELFTEST_PROSE_MALFORMED = (
     ("<</qid:foo>>", "<</qid:foo>>"),
     ("<<</qid:foo>>", "<<</qid:foo>>"),
     ("<aMber>>x", "<aMber>>"),
+    ("<<<amberX>>x", "<<<amberX>>"),
+    ("<<<<amberX x", "<<<<amberX"),
+    ("<<Amber1>>x", "<<Amber1>>"),
+    ("<<AMBER_X>>x", "<<AMBER_X>>"),
 )
 # Unspaced shift operators in prose read as a tag opener: an error, and the
 # message gives the shift-operator fix, not `<<n>>`.
@@ -2061,6 +2084,8 @@ SELFTEST_PROSE_FIX = (
     ("<<i32 as Foo>::Bar>", "`i32` is not a tag name; move code to a 4-space code line"),
     ("<<<amber>>>>x", "one `<` too many and two `>` too many"),
     ("<</qid:foo>>", "no `/`"),
+    ("<<amberX>>x", "lowercase letters only (`<<amber>>`)"),
+    ("<<Amber1>>x", "lowercase letters only (`<<amber>>`)"),
 )
 # A question id with bad characters: the message says ids are lowercase.
 SELFTEST_PROSE_QID_CASE = ("<<qid:ABC>>", "<<qid:a-b>>")
