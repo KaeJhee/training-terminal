@@ -153,6 +153,8 @@ All of them are in `help`, in the Ctrl+K palette (`GhostPanels.paletteItems`) an
 - `share`, `export`, `import` and `reset` stay GHOST>-only. The in-track palette runs them as `exit` + command.
 - Any new word must be added to the answer-key check in `tests/engine_regress.mjs`, so that no answer key becomes a command.
 
+**`reveal` (v4.3, spec §4).** In a Rust, C++ or CUDA question, after 3 graded incorrect submits on that question in this visit (`_missPos`, session only, keyed like `_hintPos`, cleared on exit / reset / import / each review round; blank submits do not count), `reveal` prints `assertion.structure` verbatim plus `reveal_why` (fallback `hints[1]`), terminal only with one `announce()`. It records a full hint (`LearnLog.hint(qid, 3)`, `PromoLog.hint`) with no new storage, never fills the buffer, and is refused in a sprint. The REVEAL button and the palette entry show only while it is available; help and Tab (`COMMANDS_IDLE`) list it. `tests/answer_leak.mjs` grades `reveal_why` like a hint and checks that each structure passes its own question and no other in its track.
+
 ### UI hooks
 
 `app._fx(name, …)` calls `GhostFX[name]` inside try/catch, so presentation can never break grading. The hooks:

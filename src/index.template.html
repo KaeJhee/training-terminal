@@ -772,6 +772,8 @@
   /* `outline: none` above hides the default ring; restore one for keyboard users. */
   .action-btn:focus-visible { outline: 2px solid hsl(var(--h-amber)); outline-offset: 2px; }
   .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .action-btn[hidden] { display: none; }
+  .action-btn.reveal { --btn: var(--h-amber); border-style: dashed; }
   .action-btn.run    { --btn: var(--h-amber); border-color: hsl(var(--h-amber) / .5); color: hsl(var(--h-amber)); }
   .action-btn.submit { --btn: var(--h-up);    border-color: hsl(var(--h-up) / .55);   color: hsl(var(--h-up)); }
   .action-btn.ref    { --btn: var(--h-violet); border-color: hsl(var(--h-violet) / .5); color: hsl(var(--h-violet)); }
@@ -1617,6 +1619,9 @@
     <button type="button" class="action-btn" id="btn-hint" disabled>
       💡 HINT<span class="hint-step" id="hint-step"></span>
     </button>
+    <button type="button" class="action-btn reveal" id="btn-reveal" hidden aria-label="Reveal a canonical answer (counts as a full hint)">
+      🔓<span class="btn-text"> REVEAL</span>
+    </button>
     <button type="button" class="action-btn ref" id="btn-ref" disabled>
       📖 REF
     </button>
@@ -1845,6 +1850,10 @@
      ============================================================ */
   const STATE_VERSION = 4;
   const GATE_SIZE     = 10;
+  // v4.3 `reveal` (spec §4): graded misses on one question before it unlocks,
+  // and the engines whose keys it prints (the pattern-graded tracks).
+  const REVEAL_AFTER   = 3;
+  const REVEAL_ENGINES = ['rust', 'cpp', 'cuda'];
   const TIER_ORDER    = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
   // Every track, in the order the state, left rail, ticker and mission map use.
   // build.py --check compares this list with its own TRACKS. Append only:
@@ -1922,7 +1931,7 @@
     introductory: 1, amateur: 2, intermediate: 3, experienced: 4, master: 5,
   };
 
-  const COMMANDS_IDLE = ['help','status','start','schema','rank','review','topics','achievements','sprint','daily','scratch','debrief','settings','clear','reset','export','share','import','exit'];
+  const COMMANDS_IDLE = ['help','status','start','schema','rank','review','reveal','topics','achievements','sprint','daily','scratch','debrief','settings','clear','reset','export','share','import','exit'];
 
   const PYODIDE_VERSION   = '314.0.8';   // Python 3.14
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -10760,6 +10769,7 @@
           add('Submit', 'Grade your answer (Ctrl+Shift+Enter)', 'action', { btn: 'btn-submit', label: '✓ submit' });
         }
         add('hint', 'Show the hint for the current question', 'track');
+        if (app._revealState().open) add('reveal', 'Show a canonical answer (counts as a full hint)', 'track');
         add('concepts', 'Show this tier’s concepts', 'track');
         add('cheatsheet', 'Open the quick reference (REF)', 'track');
         add('examples', 'Walk through worked examples for this tier', 'track');
@@ -18190,6 +18200,9 @@
       // v4.2: hint rung last shown per question this session ('r:' prefix
       // for a review round, which starts the ladder again).
       this._hintPos = new Map();
+      // v4.3 reveal (spec §4.2): graded incorrect submits per question in
+      // this visit, keyed like _hintPos. Session only, never stored.
+      this._missPos = new Map();
       // v4.2 practice: { kind:'sprint'|'daily', track, qid, … } or null.
       // Never set together with _review or _scratch.
       this._practice = null;
@@ -18803,7 +18816,7 @@
       this.cursorPos = 0;
       this.mode='IDLE';
       this.currentQ=null;
-      this._review = null;
+      this._review = null; this._missPos.clear();
       this._practice = null; this._scratch = null; this._visit = null;
       this._fx('practiceChanged');
       this.prompt='GHOST> ';
@@ -18860,7 +18873,7 @@
       const lower = trimmed.toLowerCase();
       const track = this._scratch ? this._scratch.track : this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
-      const metaWords = ['exit','quit','hint','schema','help','clear','cls',
+      const metaWords = ['exit','quit','hint','reveal','schema','help','clear','cls',
                          'concepts','cheatsheet','examples','settings','rank',
                          'review','topics','achievements',
                          'sprint','daily','scratch','debrief'];
@@ -19000,10 +19013,93 @@
       this.writeWrapped(`  ${this.C.dim}${text}${this.C.reset}`);
       let note = '';
       if (prev >= list.length) note = list.length > 1 ? 'That was the last hint. `concepts` and `cheatsheet` cover the topic.' : '';
+      if (prev >= list.length && this._revealState().open) note = (note ? note + ' ' : '') + '`reveal` shows a canonical answer.';
       else if (level < list.length) note = 'Type `hint` again for the next step.';
       if (note) this.writeWrapped(`  ${this.C.label}${note}${this.C.reset}`);
       const last = prev >= list.length && note ? ' ' + note.replace(/`/g, '') : '';
       announce(label.charAt(0).toUpperCase() + label.slice(1) + ': ' + text + last);
+      this.updateActionBar();
+      this._fx('learnChanged');
+    }
+
+    /** v4.3 reveal (spec §4.2): the _hintPos / _missPos key of `q`. */
+    _qKey(q) {
+      return (this._review && q && this._review.qid === q.id ? 'r:' : '') + (q ? q.id : '');
+    }
+    /** v4.3: one graded incorrect submit on the item on screen (blank
+     *  submits never get here). On the third, point at `reveal`: terminal
+     *  only, since the grade already made its one #sr-live message. */
+    _noteMiss(q) {
+      if (!q) return;
+      const key = this._qKey(q);
+      const n = (this._missPos.get(key) || 0) + 1;
+      this._missPos.set(key, n);
+      if (n === REVEAL_AFTER && this._revealState().open) {
+        this.writeWrapped(`  ${this.C.dim}Stuck? \`reveal\` shows a canonical answer (counts as a full hint).${this.C.reset}`);
+      }
+    }
+    /** v4.3: whether `reveal` works now. { open } or { open:false, why:
+     *  'noq' | 'track' | 'sprint' | 'locked', n } (n: misses so far). */
+    _revealState() {
+      const q = this.currentQ;
+      if (this.mode !== 'TRACK' || this._scratch || !q) return { open: false, why: 'noq', n: 0 };
+      const meta = TRACK_META[this.state.getActiveTrack()];
+      if (!meta || !REVEAL_ENGINES.includes(meta.engine) || !q.assertion || typeof q.assertion.structure !== 'string') return { open: false, why: 'track', n: 0 };
+      if (this._sprintRunning()) return { open: false, why: 'sprint', n: 0 };
+      const n = this._missPos.get(this._qKey(q)) || 0;
+      return n >= REVEAL_AFTER ? { open: true, n } : { open: false, why: 'locked', n };
+    }
+    /** REVEAL button: like the HINT button, the typed buffer is kept. */
+    showReveal() {
+      if (this.mode !== 'TRACK' || !this.currentQ || this._busy) return;
+      this.term.write('\r\n');
+      this._revealStep();
+      this.writePrompt();
+      this.cursorPos = this.inputBuffer.length;
+      this.redrawInput();
+    }
+    /** v4.3 `reveal` (spec §4): after REVEAL_AFTER graded misses on this
+     *  question in this visit, on a pattern-graded track, outside a sprint,
+     *  print the canonical key (verbatim) and a short why. It records a
+     *  full hint the way `hint` does (LearnLog h = 3, PromoLog "with
+     *  hint"), so no new storage. Terminal text only, one announce(); the
+     *  input buffer is never filled. */
+    _revealStep() {
+      const C = this.C;
+      const say = (text) => {
+        this.writeWrapped(`  ${C.dim}${text}${C.reset}`);
+        announce(text.replace(/`/g, ''));
+      };
+      const st = this._revealState();
+      if (!st.open) {
+        if (st.why === 'noq') say('No question on screen.');
+        else if (st.why === 'track') say('`reveal` is for the pattern-graded tracks (Rust, C++, CUDA). Try `hint`.');
+        else if (st.why === 'sprint') say('reveal is off during a sprint; `skip` moves on.');
+        else say(`reveal unlocks after ${REVEAL_AFTER} tries on this question (${st.n} of ${REVEAL_AFTER} so far). Try \`hint\`.`);
+        return;
+      }
+      const q = this.currentQ;
+      const track = this.state.getActiveTrack();
+      const key = String(q.assertion.structure);
+      const ladder = hintLadder(q);
+      const why = String(q.reveal_why || ladder[1] || ladder[0] || '');
+      // Same records as the last hint rung: a sprint or daily item cleared
+      // before is practice only; a review round has its own record.
+      const review = !!(this._review && this._review.qid === q.id);
+      let done = false;
+      try { done = this.state.isComplete(track, q.id); } catch (_) {}
+      if (!review && !done) { try { PromoLog.hint(track, tierOfQuestion(track, q.id), q.id); } catch (_) {} }
+      if (review || !done) { try { LearnLog.hint(q.id, 3, review); } catch (_) {} }
+      const tail = 'Type it yourself: submitting still counts, and this item comes back for review.';
+      this.writeln(`  ${C.amber}${C.bold}CANONICAL ANSWER${C.reset}`);
+      // 4-space indent: printed as is (wrapAnsi leaves code lines alone).
+      key.split(/\r?\n/).forEach((l) => this.writeln(`    ${l}`));
+      if (why) {
+        this.writeln(`  ${C.amber}${C.bold}WHY${C.reset}`);
+        this.writeWrapped(`  ${C.dim}${why}${C.reset}`);   // prose: wraps at 2
+      }
+      this.writeWrapped(`  ${C.label}${tail}${C.reset}`);
+      announce('Canonical answer: ' + key.replace(/\s*\r?\n\s*/g, ' ') + (why ? ' Why: ' + why : '') + ' ' + tail);
       this.updateActionBar();
       this._fx('learnChanged');
     }
@@ -19102,6 +19198,7 @@
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
         if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
         this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+        this._noteMiss(q);
         this._writeEarned(earned);
         this._fx('achievements', earned);
         this.inputBuffer = userInput;
@@ -19146,6 +19243,7 @@
       this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
       if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
       this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+      this._noteMiss(q);
       this._writeEarned(earned);
       this._fx('achievements', earned);
       this.inputBuffer = userInput;
@@ -19208,7 +19306,7 @@
         return;
       }
       const q = x.q;
-      if (!this._review || this._review.qid !== q.id) this._hintPos.delete('r:' + q.id);
+      if (!this._review || this._review.qid !== q.id) { this._hintPos.delete('r:' + q.id); this._missPos.delete('r:' + q.id); }
       this._review = { track, qid: q.id };
       this.currentQ = q;
       try { LearnLog.seen(q.id); } catch (_) {}
@@ -19362,6 +19460,7 @@
       this.writeln(this.C.dim + '  Exiting track.' + this.C.reset);
       if (track) this.state.logActivity('exit', `${trackUpper(track)}`);
       this.mode = 'IDLE'; this.currentQ = null; this._review = null; this._practice = null;
+      this._missPos.clear();
       this.prompt = 'GHOST> ';
       const visit = this._visit;
       this._visit = null;
@@ -20015,6 +20114,8 @@
       btnSubmit.disabled = !(inTrack && hasQ);
       const ladder = hasQ ? hintLadder(this.currentQ) : [];
       btnHint.disabled   = !(inTrack && hasQ && ladder.length);
+      const btnReveal = document.getElementById('btn-reveal');
+      if (btnReveal) btnReveal.hidden = !this._revealState().open;
       // Next rung on the button ("1/3"); the last one repeats.
       const step = document.getElementById('hint-step');
       if (step) {
@@ -20089,6 +20190,7 @@
           await this.cmdShare(); break;
         case 'import':  this.cmdImport(rest.join(' ')); return;
         case 'exit':    this.writeln(this.C.dim + '  Not in a track.' + this.C.reset); break;
+        case 'reveal':  this.writeWrapped(this.C.dim + '  Not in a track. `reveal` works on a Rust, C++ or CUDA question after ' + REVEAL_AFTER + ' tries.' + this.C.reset); break;
         case 'settings': this.cmdSettings(); break;
         default:
           this.writeln(this.C.red + `  Unknown command: ${cmd}` + this.C.reset);
@@ -20115,6 +20217,7 @@
         ['debrief',       'Summary of this session (in a track: this visit); also shown when you exit a track'],
         ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
+        ['reveal',        '(in-track) a canonical answer after ' + REVEAL_AFTER + ' tries on a Rust, C++ or CUDA question; counts as a full hint'],
         ['exit',          '(in-track) return to base terminal'],
         ['clear',         'Clear the terminal'],
         ['export',        'Dump progress as JSON (promotion records, review queue, achievements, sprint times and daily history stay on this device)'],
@@ -20331,7 +20434,7 @@
       if (this._scratch) {
         if (lower === 'exit' || lower === 'quit') { this._leaveScratch(true); this.writePrompt(); return; }
         if (lower === 'help') { this.cmdScratchHelp(); this.writePrompt(); return; }
-        if (['hint', 'concepts', 'cheatsheet', 'examples', 'skip'].includes(lower)) {
+        if (['hint', 'reveal', 'concepts', 'cheatsheet', 'examples', 'skip'].includes(lower)) {
           this.writeWrapped(this.C.dim + '  Scratch has no question. `exit` leaves scratch.' + this.C.reset);
           this.writePrompt(); return;
         }
@@ -20347,6 +20450,7 @@
       if (lower === 'debrief') { this.cmdDebrief(); this.writePrompt(); return; }
       if (lower === 'skip' && this._sprintRunning()) { this._sprintSkip(); return; }
       if (lower === 'hint') { this._hintStep(); this.writePrompt(); return; }
+      if (lower === 'reveal') { this._revealStep(); this.writePrompt(); return; }
       if (lower === 'review') { if (seq === undefined) seq = this._abortSeq; await this.cmdReview(seq); return; }
       if (lower === 'topics' || /^topics\s/.test(lower)) { this.cmdTopics(lower.slice(6).trim()); this.writePrompt(); return; }
       if (lower === 'achievements') { this.cmdAchievements(); this.writePrompt(); return; }
@@ -20710,6 +20814,9 @@
         ['exit',              'Return to base terminal'],
         ['clear',             'Clear the screen'],
       ];
+      if (TRACK_META[track] && REVEAL_ENGINES.includes(TRACK_META[track].engine)) {
+        meta.splice(1, 0, ['reveal', 'After ' + REVEAL_AFTER + ' tries on this question: a canonical answer (counts as a full hint; off in a sprint)']);
+      }
       if (track === 'sql') {
         meta.push(
           ['tables',           'List all tables in the training DB'],
@@ -20864,7 +20971,7 @@
         SprintLog.clear(); DailyLog.clear();
         this._page = newScope(null, this.state.sessionStart); this._visit = null;
         this._fx('reportHide');
-        this._hintPos.clear(); this._review = null;
+        this._hintPos.clear(); this._missPos.clear(); this._review = null;
         this.ui.promoDismiss(true);
         this._lastPromoInfo = null;
         this.state.logActivity('reset', 'progress wiped');
@@ -20912,7 +21019,7 @@
         // device and are kept; the session debrief starts again.
         this._page = newScope(null, this.state.sessionStart);
         this._fx('reportHide');
-        this._hintPos.clear(); this._review = null;
+        this._hintPos.clear(); this._missPos.clear(); this._review = null;
         this._lastPromoInfo = null;
         const n = this.state.totalCompleted();
         const msg = (kind === 'code' || kind === 'legacy-code' ? 'Progress imported from a share code: ' : 'Progress imported: ')
@@ -21138,6 +21245,7 @@
     wireBtn('btn-run',    () => { app.doRun();    term.focus(); });
     wireBtn('btn-submit', () => { app.doSubmit(); term.focus(); });
     wireBtn('btn-hint',   () => { app.showHint(); term.focus(); });
+    wireBtn('btn-reveal', () => { app.showReveal(); term.focus(); });
     // v3.8a: REF button toggles cheatsheet panel (or prints inline on mobile).
     wireBtn('btn-ref', () => {
       if (app.mode !== 'TRACK' || app._busy) { term.focus(); return; }

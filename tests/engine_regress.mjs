@@ -60,6 +60,11 @@
  *              JSON import, bad codes change nothing; JSON import still strict
  *   first frame (v4.2) theme-boot.js puts the stored theme / motion / glow
  *              on <html> before <body> exists; junk and throwing storage
+ *   reveal     (v4.3) `reveal` on rust / cpp / cuda: refused before 3 graded
+ *              misses (blank submits do not count) and in a sprint, prints
+ *              the canonical key and a why, records hint level 3, one sr
+ *              message, buffer never filled, REVEAL button, help / palette /
+ *              Tab, count reset on exit, a clear after it still counts
  *   page       no CSP violations, service worker precaches versioned URLs
  *              (theme-boot.js included) and serves the app offline, with
  *              theme-boot.js applied before <body> on the offline reload
@@ -710,7 +715,9 @@ if (!process.env.SKIP_PYTHON) {
        'review', 'topics', 'TOPICS sql', 'topics rust', 'achievements',
        // v4.2 practice modes
        'sprint', 'sprint sql', 'SPRINT rust', 'sprint board', 'daily', 'daily python', 'Daily JAVASCRIPT',
-       'scratch', 'scratch javascript', 'scratch rust', 'debrief'].forEach((s) => {
+       'scratch', 'scratch javascript', 'scratch rust', 'debrief',
+       // v4.3
+       'reveal', 'REVEAL'].forEach((s) => {
         if (app._tryMetaCommand(s) === null) fails.push(JSON.stringify(s) + ' is not a meta-command in a track');
       });
       ['rank constructor', 'rank __proto__', 'rank foo', 'rank brief x', 'rank() over (order by id)',
@@ -719,7 +726,9 @@ if (!process.env.SKIP_PYTHON) {
        'scratch foo', 'scratch constructor', 'scratch sql x', 'scratchpad', 'debrief()', 'debrief 1', 'debriefs',
        'skip', 'skip 1', 'SKIP',
        // v4.2 share: GHOST> only (the in-track palette runs exit + share)
-       'share', 'SHARE', 'share sql', 'import', 'import GT1-AAAA', 'export'].forEach((s) => {
+       'share', 'SHARE', 'share sql', 'import', 'import GT1-AAAA', 'export',
+       // v4.3 `reveal` takes no argument
+       'reveal x', 'reveal rust', 'reveals', 'reveal()', 'reveal 1'].forEach((s) => {
         if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s) + ' was caught as a meta-command');
       });
       // `skip` only while a sprint is running (and still never with an argument).
@@ -2867,7 +2876,7 @@ if (!process.env.SKIP_PYTHON) {
 }
 
 // ------------------------------------------------- six tracks (v4.3, A4)
-// Spec §8.5 new checks 1-10 and 12-14 (11, `reveal`, is A5). Checks that
+// Spec §8.5 new checks 1-14 (11 is `reveal`, A5). Checks that
 // need CUDA questions say "needs cuda questions" (and do not fail) while
 // QUESTIONS.cuda is empty; they run in full once the bank is loaded.
 {
@@ -2919,7 +2928,7 @@ if (!process.env.SKIP_PYTHON) {
         if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
         app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
         g.SprintLog.clear(); g.DailyLog.clear();
-        app._hintPos.clear(); app._review = null; app._practice = null; app._scratch = null; app.currentQ = null;
+        app._hintPos.clear(); app._missPos.clear(); app._review = null; app._practice = null; app._scratch = null; app.currentQ = null;
         app._lastPromoInfo = null;
         try { app.ui.promoDismiss(true); } catch (_) {}
         app.ui.renderAll(app);
@@ -3323,6 +3332,158 @@ if (!process.env.SKIP_PYTHON) {
     await p7.waitForTimeout(200);
     report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA) and no topic / rail / daily label is cut off; one row at 640-1024px', fails);
   }
+
+  const r11 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, GhostPanels, LearnLog, PromoLog } = g;
+    const t = window.__t;
+    const fails = [];
+    const strip = (s) => String(s).replace(/\s+/g, '');
+    const btn = () => document.getElementById('btn-reveal');
+    const pal = () => GhostPanels.paletteItems().map((i) => i.line);
+    const item = (qid) => (LearnLog.read().items || {})[qid] || {};
+    const promoH = (track, qid) => { const x = g.qIndex(qid); const e = x ? PromoLog.get(track, x.tier) : null; return !!(e && e.h && e.h[qid]); };
+    const tracks = ['rust', 'cpp'];
+    if (t.hasCuda()) tracks.push('cuda');
+    for (const track of tracks) {
+      const F = (m) => fails.push(track + ': ' + m);
+      await t.fresh();
+      if (track === 'cuda') app.state.markComplete('cuda', g.QUESTIONS.cuda.introductory[0].id);   // sticky unlock
+      await t.typeLine(app, 'start ' + track);
+      const q = app.currentQ;
+      if (app.state.getActiveTrack() !== track || !q) { F('did not start'); continue; }
+      const key = q.assertion.structure;
+      const bad = q.qa.reject[0].input;
+      const tier = app.state.getCurrentTier(track);
+      const before = t.snap(app) + localStorage.getItem('ghost.promo.log.v1');
+      // Refused before any miss; a blank submit does not count.
+      await t.submit(app, '   ');
+      app.term.clear();
+      await t.typeLine(app, 'reveal');
+      let scr = await t.screen(app);
+      if (!scr.includes('reveal unlocks after 3 tries on this question (0 of 3 so far). Try `hint`.')) F('refusal before misses: ' + scr.slice(-200));
+      if (strip(scr).includes(strip(key))) F('key printed before unlock');
+      if (t.snap(app) + localStorage.getItem('ghost.promo.log.v1') !== before) F('a refused reveal changed state');
+      if (!btn() || !btn().hidden) F('REVEAL button shown before unlock');
+      if (pal().includes('reveal')) F('palette offers reveal before unlock');
+      // Two misses: still refused, with the count; no "Stuck?" line yet.
+      for (let i = 0; i < 2; i++) await t.submit(app, bad);
+      scr = await t.screen(app);
+      if (!/Incorrect/.test(scr)) F('the qa reject did not grade incorrect: ' + JSON.stringify(bad));
+      if (/Stuck\?/.test(scr)) F('"Stuck?" before the 3rd miss');
+      app.term.clear();
+      await t.typeLine(app, 'reveal');
+      scr = await t.screen(app);
+      if (!scr.includes('(2 of 3 so far)')) F('refusal after 2 misses: ' + scr.slice(-200));
+      if (item(q.id).h) F('h set before unlock: ' + item(q.id).h);
+      // Third miss: the dim pointer, the button, the palette entry.
+      app.term.clear();
+      await t.submit(app, bad);
+      scr = await t.screen(app);
+      if (!scr.includes('Stuck? `reveal` shows a canonical answer (counts as a full hint).')) F('no "Stuck?" line after the 3rd miss: ' + scr.slice(-200));
+      if (!btn() || btn().hidden) F('REVEAL button hidden after unlock');
+      if (!pal().includes('reveal')) F('palette lacks reveal after unlock');
+      if (item(q.id).h || promoH(track, q.id)) F('a hint was recorded before reveal');
+      // Typed `reveal`: key + why, one sr message, h = 3, buffer not filled.
+      app.term.clear();
+      const live = t.liveLog();
+      await t.typeLine(app, 'reveal');
+      const msgs = await live.stop();
+      scr = await t.screen(app);
+      if (!scr.includes('CANONICAL ANSWER') || !scr.includes('WHY') || !scr.includes('Type it yourself: submitting still counts, and this item comes back for review.')) F('reveal output: ' + scr.slice(-300));
+      if (!strip(scr).includes(strip(key))) F('the structure is not on screen: ' + JSON.stringify(key).slice(0, 80));
+      const ladder = Array.isArray(q.hints) ? q.hints : [];
+      const why = q.reveal_why || ladder[1];
+      if (why && !strip(scr).includes(strip(why))) F('the why text is not on screen');
+      if (msgs.length !== 1 || !/^Canonical answer: /.test(msgs[0])) F('sr-live messages: ' + JSON.stringify(msgs).slice(0, 200));
+      if (item(q.id).h !== 3) F('LearnLog h = ' + item(q.id).h);
+      if (!promoH(track, q.id)) F('PromoLog has no hint for ' + q.id);
+      if (app.inputBuffer === key || app.inputBuffer.trim()) F('buffer filled: ' + JSON.stringify(app.inputBuffer).slice(0, 80));
+      // `hint` past the last rung points at reveal.
+      app.term.clear();
+      for (let i = 0; i < 4; i++) await t.typeLine(app, 'hint');
+      scr = await t.screen(app);
+      if (!scr.includes('That was the last hint. `concepts` and `cheatsheet` cover the topic. `reveal` shows a canonical answer.')) F('last hint does not mention reveal: ' + scr.slice(-220));
+      // The REVEAL button keeps the typed buffer, like HINT.
+      app.inputBuffer = bad; app.cursorPos = bad.length; app.redrawInput();
+      document.getElementById('btn-reveal').click();
+      await t.idle(app);
+      if (app.inputBuffer !== bad) F('REVEAL button changed the buffer: ' + JSON.stringify(app.inputBuffer).slice(0, 80));
+      // A clear after reveal still counts toward the gate; the item is a hint clear.
+      const doneBefore = app.state.countCompleteInTier(track, tier);
+      await t.submit(app, key);
+      if (!app.state.isComplete(track, q.id)) F('the canonical answer did not clear ' + q.id);
+      if (app.state.countCompleteInTier(track, tier) !== doneBefore + 1) F('the clear did not count toward the gate');
+      const cell = PromoLog.cells(track, tier).find((c) => c.qid === q.id);
+      if (!cell || cell.s !== 'retry' && cell.s !== 'hint') F('promotion cell ' + JSON.stringify(cell));
+      if (LearnLog.waiting(app.state) + LearnLog.due(app.state).length < 1) F('not queued for review after a revealed clear');
+      // The count is per visit: exit and come back, it starts again.
+      const q2 = app.currentQ;
+      if (q2 && q2.qa && q2.qa.reject && q2.qa.reject[0]) {
+        for (let i = 0; i < 3; i++) await t.submit(app, q2.qa.reject[0].input);
+        if (!btn() || btn().hidden) F('REVEAL button hidden after 3 misses on the next item');
+        await t.typeLine(app, 'exit');
+        if (!btn().hidden) F('REVEAL button still shown at GHOST>');
+        await t.typeLine(app, 'start ' + track);
+        if (app.currentQ !== q2) F('re-entry served ' + (app.currentQ && app.currentQ.id) + ', not ' + q2.id);
+        app.term.clear();
+        await t.typeLine(app, 'reveal');
+        scr = await t.screen(app);
+        if (!scr.includes('(0 of 3 so far)')) F('count not reset on exit: ' + scr.slice(-200));
+      } else F('no next item to test the per-visit count');
+      // In-track help lists it.
+      app.term.clear();
+      await t.typeLine(app, 'help');
+      if (!/reveal\s+After 3 tries on this question/.test(await t.screen(app))) F('in-track help lacks reveal');
+      await t.typeLine(app, 'exit');
+    }
+    // Sprint: refused, no pointer line, no button.
+    await t.fresh();
+    await t.typeLine(app, 'sprint rust');
+    if (!app._sprintRunning()) fails.push('sprint rust did not start');
+    else {
+      const q = app.currentQ;
+      app._missPos.set(app._qKey(q), 2);
+      app.term.clear();
+      await t.submit(app, q.qa.reject[0].input);
+      let scr = await t.screen(app);
+      if (/Stuck\?/.test(scr)) fails.push('sprint: "Stuck?" line');
+      app._missPos.set(app._qKey(app.currentQ), 5);
+      app.updateActionBar();
+      if (!btn().hidden) fails.push('sprint: REVEAL button shown');
+      if (pal().includes('reveal')) fails.push('sprint: palette offers reveal');
+      const before = t.snap(app) + localStorage.getItem('ghost.promo.log.v1');
+      app.term.clear();
+      await t.typeLine(app, 'reveal');
+      scr = await t.screen(app);
+      if (!scr.includes('reveal is off during a sprint; `skip` moves on.')) fails.push('sprint refusal: ' + scr.slice(-200));
+      if (strip(scr).includes(strip(app.currentQ.assertion.structure))) fails.push('sprint: key printed');
+      if (t.snap(app) + localStorage.getItem('ghost.promo.log.v1') !== before) fails.push('sprint: refused reveal changed state');
+    }
+    await t.typeLine(app, 'exit');
+    // Not a pattern track: refused. GHOST>: not in a track, Tab completes it, help lists it.
+    await t.fresh();
+    await t.typeLine(app, 'start sql');
+    app._missPos.set(app._qKey(app.currentQ), 3);
+    app.updateActionBar();
+    if (!btn().hidden) fails.push('sql: REVEAL button shown');
+    app.term.clear();
+    await t.typeLine(app, 'reveal');
+    if (!(await t.screen(app)).includes('`reveal` is for the pattern-graded tracks (Rust, C++, CUDA). Try `hint`.')) fails.push('sql: no refusal');
+    await t.typeLine(app, 'exit');
+    app.term.clear();
+    await t.typeLine(app, 'reveal');
+    let scr = await t.screen(app);
+    if (!scr.includes('Not in a track. `reveal` works on a Rust, C++ or CUDA question after 3 tries.')) fails.push('GHOST> reveal: ' + scr.slice(-160));
+    app.inputBuffer = 'reve'; app.cursorPos = 4; app.handleTab();
+    if (app.inputBuffer !== 'reveal ') fails.push('Tab: ' + JSON.stringify(app.inputBuffer));
+    app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput();
+    app.term.clear();
+    await t.typeLine(app, 'help');
+    if (!/reveal\s+\(in-track\) a canonical answer after 3 tries/.test(await t.screen(app))) fails.push('GHOST> help lacks reveal');
+    return { fails, note: t.hasCuda() ? '' : 'cuda part needs cuda questions (rust and cpp ran)' };
+  });
+  if (r11.note) notes.push('#11 ' + r11.note);
+  report('v4.3 #11: `reveal`: refused before 3 misses and in a sprint; prints the key, h = 3, one sr message; button, palette, help, Tab; per-visit count' + (r11.note ? ' [' + r11.note + ']' : ''), r11.fails);
 
   const r12 = await p7.evaluate(async () => {
     const g = window.__ghost, { app, CppEngine, CudaEngine } = g;

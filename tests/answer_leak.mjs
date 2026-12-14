@@ -58,6 +58,11 @@
  *   node tests/answer_leak.mjs --verbose       # list every unit graded
  *   node tests/answer_leak.mjs --track py --debug tier-amateur.md:27   # per-question result for one block
  *
+ * v4.3 `reveal` (spec §4.6): a question's `reveal_why` is graded like a hint
+ * (a). On the pattern tracks (rust, cpp, cuda) each question's
+ * assertion.structure, the text `reveal` prints, must pass its own question
+ * and no other question of the track (b).
+ *
  * Exit: 0 clean, 1 leaks found (printed as file:line -> qid; for hints,
  * template line, hint and the passing code), 2 harness error.
  */
@@ -423,9 +428,10 @@ function hintVariants(track, h) {
  */
 function hintUnitsFor(track) {
   const units = [];
-  let hints = 0;
+  let hints = 0, whys = 0;
   for (const { tier, q } of questionsFor(track)) {
-    if (!Array.isArray(q.hints)) continue;
+    const why = typeof q.reveal_why === 'string' && q.reveal_why.trim() ? q.reveal_why : null;
+    if (!Array.isArray(q.hints) && !why) continue;
     const idAt = TEMPLATE_TEXT.search(new RegExp(`["']?id["']?\\s*:\\s*["']${q.id}["']`));
     const qLine = idAt >= 0 ? lineOf(TEMPLATE_TEXT, idAt) : 0;
     const seen = new Set();
@@ -436,7 +442,7 @@ function hintUnitsFor(track) {
                    qid: q.id, scope, variant, code });
     };
     const allSpans = [];
-    q.hints.forEach((h, k) => {
+    (q.hints || []).forEach((h, k) => {
       hints++;
       const at = idAt >= 0 ? TEMPLATE_TEXT.indexOf(JSON.stringify(h), idAt) : -1;
       const line = at >= 0 ? lineOf(TEMPLATE_TEXT, at) : qLine;
@@ -444,12 +450,44 @@ function hintUnitsFor(track) {
       allSpans.push(...spans);
       for (const [variant, code] of variants) add(line, 'hint ' + (k + 1), variant, code);
     });
+    // v4.3 §4.6a: `reveal` prints reveal_why; it is graded like a hint.
+    if (why) {
+      whys++;
+      const at = idAt >= 0 ? TEMPLATE_TEXT.indexOf(JSON.stringify(why), idAt) : -1;
+      const { spans, variants } = hintVariants(track, why);
+      allSpans.push(...spans);
+      for (const [variant, code] of variants) add(at >= 0 ? lineOf(TEMPLATE_TEXT, at) : qLine, 'reveal_why', variant, code);
+    }
     if (allSpans.length > 1) {
       add(qLine, 'all hints', 'spans joined', joinFragments(track, allSpans, false));
       add(qLine, 'all hints', 'spans joined, indented', joinFragments(track, allSpans, true));
     }
   }
-  return { units, hints };
+  return { units, hints, whys };
+}
+
+/**
+ * v4.3 §4.6b: `reveal` prints assertion.structure. On a pattern track it must
+ * pass its own question (or `reveal` would print a wrong answer) and no other
+ * question of the track (or one reveal would clear two items). Returns the
+ * number of structures checked and the failures.
+ */
+async function revealCrossCheck(track, grader) {
+  const qs = questionsFor(track).filter(({ q }) => q.assertion && typeof q.assertion.structure === 'string');
+  const pairs = [];
+  for (const { q: own } of qs) for (const { q } of qs) pairs.push({ own, q, code: own.assertion.structure });
+  const res = await gradePairs(grader, pairs);
+  const fails = [];
+  pairs.forEach((p, i) => {
+    const ok = !!(res[i] && res[i].ok);
+    if (p.own === p.q && !ok) {
+      fails.push(`${p.own.id}: its structure does not pass its own question: ` +
+                 String((res[i] && res[i].detail) || 'no result').split('\n')[0].slice(0, 140));
+    } else if (p.own !== p.q && ok) {
+      fails.push(`${p.own.id}: its structure also passes ${p.q.id}`);
+    }
+  });
+  return { count: qs.length, gradings: pairs.length, fails };
 }
 
 // ---------------------------------------------------------------------------
@@ -1129,14 +1167,14 @@ async function runTrack(track) {
                 `, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
     const t1 = Date.now();
-    const { units: hUnits, hints } = hintUnitsFor(track);
+    const { units: hUnits, hints, whys } = hintUnitsFor(track);
     const withHints = questionsFor(track).filter(({ q }) => Array.isArray(q.hints)).length;
     let hintLeaks = [];
     if (hUnits.length) {
       const h = await gradeUnits(track, grader, hUnits, questions);
       hintLeaks = h.leaks;
       if (h.broken.size) return { track, harnessError: 'hints: ' + brokenError(track, h.broken), leaks, hintLeaks };
-      console.log(`      hints: ${hints} hints on ${withHints} questions, ${hUnits.length} units, ` +
+      console.log(`      hints: ${hints} hints on ${withHints} questions` + (whys ? ` (+ ${whys} reveal_why)` : '') + `, ${hUnits.length} units, ` +
                   `${h.pairs.length} gradings` +
                   (h.unparsable ? `, ${h.unparsable} unit variant(s) skipped as unparsable` : '') +
                   `, ${((Date.now() - t1) / 1000).toFixed(1)}s`);
@@ -1147,7 +1185,12 @@ async function runTrack(track) {
       warn(`${track}: runner failed and was retried for ${grader.retries()} block(s).`);
     }
     const literals = await literalPaste(track, grader);
-    return { track, leaks, hintLeaks, hintCount: hints, literals };
+    let reveal = null;
+    if (track === 'rust' || track === 'cpp' || track === 'cuda') {
+      reveal = await revealCrossCheck(track, grader);
+      console.log(`      reveal: ${reveal.count} canonical answers, ${reveal.gradings} gradings`);
+    }
+    return { track, leaks, hintLeaks, hintCount: hints, literals, reveal };
   } finally {
     if (grader && grader.cleanup) grader.cleanup();
   }
@@ -1192,6 +1235,16 @@ for (const r of results) {
                   JSON.stringify(p.code.length > 120 ? p.code.slice(0, 117) + '...' : p.code));
     }
     leakCount += r.hintLeaks.length;
+  }
+  if (r.reveal) {
+    if (!r.reveal.count) console.log(`SKIP  ${r.track} reveal: no questions in the track yet`);
+    else if (!r.reveal.fails.length) {
+      console.log(`PASS  ${r.track} reveal: each canonical answer passes its own question and no other (${r.reveal.count} questions)`);
+    } else {
+      console.log(`FAIL  ${r.track} reveal: ${r.reveal.fails.length} problem(s)`);
+      r.reveal.fails.forEach((f) => console.log('      ' + f));
+      leakCount += r.reveal.fails.length;
+    }
   }
 }
 const lit = results.filter((r) => r.literals && r.literals.length);
