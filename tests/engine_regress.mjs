@@ -4220,12 +4220,20 @@ if (!process.env.SKIP_PYTHON) {
   {
     // (e) A corrupt state at boot (rejected shape, unparseable, a null track
     // value) is replaced by defaults; the mirror puts C++ / CUDA back and the
-    // result is saved.
+    // result is saved. The ledger has lost the cpp / cuda items too (a v4.2
+    // ledger write), so only the missing-key rule can restore: a rejected
+    // value that still counted as "knew the track" would lose the progress.
     const fails = [];
     for (const bad of ['{"version":4,"completed":{"cpp":{},"cuda":{}}}', 'nope{',
                        '{"version":4,"completed":{"cpp":null,"cuda":null},"activity":[]}']) {
       const s = await p8.evaluate(async () => { const t = window.__t; await t.fresh(); return t.seedNewTracks(); });
-      await p8.evaluate((bad) => localStorage.setItem('ghostTerminal.state', bad), bad);
+      await p8.evaluate((bad) => {
+        const led = JSON.parse(localStorage.getItem('ghost.learn.v1'));
+        Object.keys(led.items).forEach((q) => { if (/^(cpp|cuda)_/.test(q)) delete led.items[q]; });
+        led.n = (led.n || 0) + 1;
+        localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
+        localStorage.setItem('ghostTerminal.state', bad);
+      }, bad);
       await reload8();
       fails.push(...await p8.evaluate(({ s, bad }) => {
         const t = window.__t, out = [];
