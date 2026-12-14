@@ -4566,6 +4566,623 @@ if (!process.env.SKIP_PYTHON) {
   await ctx8.close();
 }
 
+// ---- v4.4.0 stats ----
+// E2-1 `stats`: figures per track and tier from LearnLog, SprintLog,
+//      DailyLog, Achievements and the progress state; CUDA shows as locked
+//      until it opens; output fits 41 columns (375 px) and 85 (1280 px)
+//      with no xterm soft wraps; one #sr-live message; help, palette, Tab
+//      (`stat` lists stats and status); a meta-command in a track only in
+//      its exact forms, and no answer key is one.
+// E2-2 ghost.stats.v1: per-day attempts / correct / active ms; validated
+//      on read (junk, wrong version, oversized, bad dates, bad numbers,
+//      junk track ids; a later release's fields and tracks tolerated);
+//      the 15 KB cap with 90 days x 6 tracks at the clamps; newest 90 days;
+//      active time capped at 2 min per gap, nothing while hidden or out of
+//      a graded track, written when the page hides; reset clears it;
+//      import clears it and no figure afterwards comes from before it.
+// E2-3 `stats export` / `stats export csv`: a Blob download (download
+//      event), no network request, no CSP violation; CSV cells escaped.
+{
+  const statsJsSol = JSON.parse(fs.readFileSync(new URL('./js_solutions.json', import.meta.url), 'utf8'));
+  const ctxS = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+  const initS = () => {
+    window.__cspViolations = [];
+    document.addEventListener('securitypolicyviolation', (e) => {
+      window.__cspViolations.push(e.violatedDirective + ' ' + e.blockedURI);
+    });
+    try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {}
+  };
+  await ctxS.addInitScript(initS);
+  const pS = await ctxS.newPage();
+  const pSErrors = [];
+  pS.on('pageerror', (e) => pSErrors.push(e.message));
+  // Helpers shared by both pages of this block (desktop and 375 px).
+  const helpersS = () => {
+    window.__t = {
+      sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      async idle(app, ms = 15000) {
+        const t0 = performance.now();
+        while (app._busy && performance.now() - t0 < ms) await new Promise((r) => setTimeout(r, 20));
+      },
+      async typeLine(app, text) {
+        if (app.inputBuffer) { app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput(); }
+        app.onData(text + '\r'); await this.sleep(30); await this.idle(app);
+      },
+      async fresh() {
+        const g = window.__ghost, app = g.app;
+        if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
+        if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
+        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+        g.SprintLog.clear(); g.DailyLog.clear(); g.Stats.clear();
+        app._hintPos.clear(); app._missPos.clear(); app._review = null; app._practice = null; app._scratch = null; app.currentQ = null;
+        app.inputBuffer = ''; app.cursorPos = 0;
+        app.ui.renderAll(app); app.updateActionBar();
+        app.term.clear();
+        return app;
+      },
+      liveLog() {
+        const live = document.getElementById('sr-live'); const msgs = [];
+        const mo = new MutationObserver(() => { if (live.textContent) msgs.push(live.textContent); });
+        mo.observe(live, { childList: true, characterData: true, subtree: true });
+        return { msgs, stop: () => mo.disconnect() };
+      },
+      async screen(app) {
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active; let out = '';
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out += l.translateToString(true) + '\n'; }
+        return out;
+      },
+      /** Lines xterm wrapped itself (a line longer than the terminal). */
+      async softWraps(app) {
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active; const out = [];
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l && l.isWrapped) out.push(i + ': ' + l.translateToString(true)); }
+        return out;
+      },
+      /** Four SQL Introductory clears with known ledger shapes, one Python
+       *  clear with no ledger item, a sprint run and today's SQL drill. */
+      seed() {
+        const g = window.__ghost, app = g.app;
+        const ids = g.QUESTIONS.sql.introductory.slice(0, 4).map((q) => q.id);
+        ids.forEach((id, i) => {
+          if (i === 1) { g.LearnLog.grade(id, false); g.LearnLog.grade(id, false); }
+          if (i === 2) g.LearnLog.hint(id, 1);
+          g.LearnLog.grade(id, true);
+          app.state.markComplete('sql', id);
+        });
+        app.state.markComplete('python', g.QUESTIONS.python.introductory[0].id);
+        g.SprintLog.add('sql', { ms: 83000, ok: 4, miss: 1, at: Date.now() - 1000 });
+        g.DailyLog.credit(g.localDay(), 'sql');
+        return ids;
+      },
+    };
+  };
+  const readyS = async (pg) => {
+    await pg.waitForFunction(() => window.__ghost && window.__ghost.app && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+    await pg.evaluate(helpersS);
+  };
+  await pS.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await readyS(pS);
+
+  report('v4.4.0 stats: help, palette, Tab (`stat` lists stats and status); exact meta forms only; no answer key is a meta-command', await pS.evaluate(async (jsSol) => {
+    const g = window.__ghost, { app, QUESTIONS, GhostPanels } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.typeLine(app, 'help');
+    let scr = await t.screen(app);
+    ['stats ', 'stats export [csv]'].forEach((c) => { if (!scr.includes(c)) fails.push('help lacks ' + c); });
+    const idle = GhostPanels.paletteItems().map((i) => i.line);
+    ['stats', 'stats export', 'stats export csv'].forEach((c) => { if (!idle.includes(c)) fails.push('IDLE palette lacks ' + c); });
+    // Tab: `stat` lists both, `stats` completes.
+    app.term.clear();
+    app.inputBuffer = 'stat'; app.cursorPos = 4; app.handleTab();
+    scr = await t.screen(app);
+    if (!/\bstatus\s+stats\b/.test(scr)) fails.push('Tab on `stat` did not list status and stats: ' + JSON.stringify(scr.slice(-80)));
+    if (app.inputBuffer !== 'stat') fails.push('Tab on `stat` changed the buffer: ' + JSON.stringify(app.inputBuffer));
+    app.inputBuffer = 'stats'; app.cursorPos = 5; app.handleTab();
+    if (app.inputBuffer !== 'stats ') fails.push('Tab did not complete stats: ' + JSON.stringify(app.inputBuffer));
+    app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput();
+    // In a track: exact forms are meta-commands, anything else is an answer.
+    await t.typeLine(app, 'start sql');
+    if (app.mode !== 'TRACK') return fails.concat('could not start sql');
+    ['stats', 'STATS', ' stats ', 'stats export', 'Stats Export CSV', 'stats export json', 'stats  export  csv'].forEach((s) => {
+      if (app._tryMetaCommand(s) === null) fails.push(JSON.stringify(s) + ' is not a meta-command in a track');
+    });
+    ['stats x', 'statsx', 'stats()', 'stats 1', 'stats sql', 'stats export pdf', 'stats export csv x', 'stats exports',
+     'stat', 'stats constructor', 'stats __proto__', 'select stats from t', 'stats\nexport'].forEach((s) => {
+      if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s) + ' was caught as a meta-command');
+    });
+    const track = app.state.getActiveTrack();
+    const tr = GhostPanels.paletteItems().map((i) => i.line);
+    ['stats', 'stats export', 'stats export csv'].forEach((c) => { if (!tr.includes(c)) fails.push('track palette lacks ' + c); });
+    await t.typeLine(app, 'help');
+    scr = await t.screen(app);
+    if (!/\bstats\s+Your stats/.test(scr)) fails.push('in-track help lacks stats');
+    // `stats` typed in a track runs, never grades, keeps the question.
+    const q0 = app.currentQ, a0 = app.state.sessionAttempts;
+    const day = g.localDay();
+    const s0 = JSON.stringify(g.Stats.read().days[day] || {});
+    app.term.clear();
+    await t.typeLine(app, 'stats');
+    scr = await t.screen(app);
+    if (!scr.includes('LEARNER STATS')) fails.push('`stats` in a track printed nothing');
+    // Submit with `stats` in the buffer executes it too.
+    app.inputBuffer = 'stats'; app.cursorPos = 5;
+    await app.doSubmit(); await t.idle(app);
+    if (app.mode !== 'TRACK' || app.currentQ !== q0) fails.push('`stats` left the question');
+    if (app.state.sessionAttempts !== a0) fails.push('`stats` in a track was graded');
+    if (JSON.stringify(g.Stats.read().days[day] || {}) !== s0) fails.push('`stats` in a track changed the attempt record');
+    if (app.inputBuffer) fails.push('buffer after `stats`: ' + JSON.stringify(app.inputBuffer));
+    // Scratch palette offers it, and it runs there.
+    await t.typeLine(app, 'scratch sql');
+    if (app._scratch) {
+      if (!GhostPanels.paletteItems().map((i) => i.line).includes('stats')) fails.push('scratch palette lacks stats');
+      app.term.clear();
+      await t.typeLine(app, 'stats');
+      if (!(await t.screen(app)).includes('LEARNER STATS')) fails.push('`stats` in scratch printed nothing');
+    } else fails.push('could not enter scratch');
+    // No answer key is a meta-command (incl. the new forms), in or out of a sprint.
+    const keys = { sql: [], python: [], javascript: Object.values(jsSol), rust: [], cpp: [], cuda: [] };
+    Object.keys(QUESTIONS).forEach((tk) => Object.keys(QUESTIONS[tk]).forEach((ti) => QUESTIONS[tk][ti].forEach((q) => {
+      if (q.expected_query) keys[tk].push(q.expected_query);
+      if (q.fallback_expected) keys[tk].push(q.fallback_expected);
+      if (q.assertion && typeof q.assertion.structure === 'string') keys[tk].push(q.assertion.structure);
+      if (q.assertion && Array.isArray(q.assertion.structure_alts)) q.assertion.structure_alts.forEach((s) => { if (typeof s === 'string') keys[tk].push(s); });
+      ((q.qa && q.qa.accept) || []).forEach((x) => keys[tk].push(x));
+    })));
+    await t.typeLine(app, 'exit');
+    await t.typeLine(app, 'start sql');
+    const savedP = app._practice, savedEx = app.exState;
+    let n = 0;
+    try {
+      app.exState = null;
+      for (const sprint of [false, true]) {
+        app._practice = sprint ? { kind: 'sprint', track: 'sql', items: [], results: [], finished: false } : null;
+        for (const tk of Object.keys(keys)) {
+          app.state.setActiveTrack(tk);
+          keys[tk].forEach((k) => {
+            n++;
+            if (typeof k !== 'string') return;
+            if (app._tryMetaCommand(k) !== null) fails.push(tk + ' answer is a meta-command: ' + JSON.stringify(k).slice(0, 60));
+            if (/^\s*stats\b/i.test(k)) fails.push(tk + ' answer starts with stats: ' + JSON.stringify(k).slice(0, 60));
+          });
+        }
+      }
+    } finally { app.state.setActiveTrack(track); app._practice = savedP; app.exState = savedEx; }
+    if (n < 600) fails.push('only ' + n + ' answer keys checked');
+    await t.typeLine(app, 'exit');
+    return fails;
+  }, statsJsSol));
+
+  // ---- E2-1 at 1280 and at 375
+  const statsRun = (pg) => pg.evaluate(async () => {
+    const g = window.__ghost, { app } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    const ids = t.seed();
+    g.Stats.grade('sql', true); g.Stats.grade('sql', false);
+    g.Achievements.award('first_clear', { quiet: true });
+    const runOnce = async (label, cleared) => {
+      app.term.clear();
+      const live = t.liveLog();
+      await t.typeLine(app, 'stats');
+      await t.sleep(30);
+      live.stop();
+      const scr = await t.screen(app);
+      const wraps = await t.softWraps(app);
+      if (wraps.length) fails.push(label + ': ' + wraps.length + ' soft-wrapped line(s) at ' + app.term.cols + ' cols, first ' + JSON.stringify(wraps[0]));
+      const want = 'Stats: ' + cleared + ' of 300 cleared. Accuracy 50% over 7 days, 50% over 30 days.';
+      if (live.msgs.length !== 1) fails.push(label + ': ' + live.msgs.length + ' #sr-live messages (want 1): ' + JSON.stringify(live.msgs));
+      else if (!live.msgs[0].startsWith(want)) fails.push(label + ': sr text ' + JSON.stringify(live.msgs[0]));
+      return scr;
+    };
+    let scr = await runOnce('CUDA locked', 5);
+    const flat = scr.replace(/\n\s+/g, ' ');
+    const need = [
+      'LEARNER STATS', 'cleared 5/300', 'achievements 1/', 'accuracy 7d 50% of 2 · 30d 50% of 2', 'daily streak 1d',
+      'SQL · 4/50 · Introductory', 'tier clear 1st hint tries', 'Intro 4/10 50% 25% 1.5',
+      'most missed ' + ids[1] + ' ×2', 'review 0 due, 1 waiting', 'sprint best 4/5 in 01:23.0', 'daily today', 'last practice today',
+      'PYTHON · 1/50 · Introductory', '1 cleared before this device kept records',
+      'JAVASCRIPT · 0/50 · not started', 'C++ · 0/50 · not started',
+      'CUDA · locked', 'CUDA unlocks after C++ Intermediate',
+    ];
+    const squash = (s) => s.replace(/ +/g, ' ');
+    need.forEach((s) => { if (!squash(flat).includes(squash(s))) fails.push('CUDA locked: missing ' + JSON.stringify(s)); });
+    if (!scr.includes('  tier   clear  1st  hint  tries\n  Intro   4/10  50%   25%    1.5\n')) fails.push('tier table not aligned: ' + JSON.stringify(scr.split('\n').filter((l) => /tier|Intro/.test(l))));
+    // Every visible track is listed once, CUDA too.
+    ['SQL ·', 'PYTHON ·', 'JAVASCRIPT ·', 'RUST ·', 'C++ ·', 'CUDA ·'].forEach((s) => {
+      const k = flat.split(s).length - 1; if (k !== 1) fails.push(s + ' appears ' + k + ' times');
+    });
+    // The same figures as the stores say.
+    const sum = g.Stats.summary(app.state);
+    const sq = sum.tracks.find((r) => r.track === 'sql');
+    const it = sq.tiers[0];
+    if (it.rec !== 4 || it.first !== 2 || it.hint !== 1 || it.tries !== 6) fails.push('sql intro figures ' + JSON.stringify(it));
+    if (sq.review.waiting !== 1 || sq.review.due !== 0) fails.push('review ' + JSON.stringify(sq.review));
+    if (!sq.sprint || sq.sprint.ok !== 4 || sq.sprint.ms !== 83000) fails.push('sprint ' + JSON.stringify(sq.sprint));
+    if (sum.streak !== 1 || sum.acc.d7.a !== 2 || sum.acc.d7.ok !== 1) fails.push('totals ' + JSON.stringify({ s: sum.streak, acc: sum.acc }));
+    if (!sum.tracks.find((r) => r.track === 'cuda').locked) fails.push('cuda not locked in the summary');
+    // Open CUDA (C++ past Intermediate): it shows as a track, not locked.
+    ['introductory', 'amateur', 'intermediate'].forEach((ti) => g.QUESTIONS.cpp[ti].forEach((q) => app.state.markComplete('cpp', q.id)));
+    scr = await runOnce('CUDA open', 35);
+    const flat2 = squash(scr.replace(/\n\s+/g, ' '));
+    if (flat2.includes('locked')) fails.push('CUDA open: still says locked');
+    if (!flat2.includes('CUDA · 0/50 · not started')) fails.push('CUDA open: no CUDA line');
+    if (!flat2.includes('C++ · 30/50 · Experienced')) fails.push('CUDA open: no C++ line');
+    return fails.map((f) => '[' + app.term.cols + ' cols] ' + f);
+  });
+  {
+    const fails = await statsRun(pS);
+    const mctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+    await mctx.addInitScript(initS);
+    const mp = await mctx.newPage();
+    const mErr = [];
+    mp.on('pageerror', (e) => mErr.push(e.message));
+    await mp.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await readyS(mp);
+    const cols = await mp.evaluate(() => window.__ghost.app.term.cols);
+    if (cols > 45) fails.push('375 px terminal has ' + cols + ' columns (expected about 41)');
+    (await statsRun(mp)).forEach((f) => fails.push(f));
+    (await mp.evaluate(() => window.__cspViolations.slice())).forEach((v) => fails.push('375: CSP ' + v));
+    mErr.forEach((e) => fails.push('375: pageerror ' + e));
+    await mctx.close();
+    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message', fails);
+  }
+
+  report('v4.4.0 stats E2-2: attempts per day and track from every graded submit; junk, wrong version, oversized and bad entries rejected without throwing; later fields and tracks tolerated', await pS.evaluate(async () => {
+    const g = window.__ghost, { app, Stats, PromoStore } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    const day = g.localDay();
+    // Real grade path: one wrong and one right SQL submit.
+    await t.typeLine(app, 'start sql');
+    const q = app.currentQ;
+    app.inputBuffer = 'SELECT 1 AS nope'; app.cursorPos = app.inputBuffer.length;
+    await app.doSubmit(); await t.idle(app);
+    app.inputBuffer = q.expected_query; app.cursorPos = app.inputBuffer.length;
+    await app.doSubmit(); await t.idle(app);
+    await t.typeLine(app, 'exit');
+    const e = (Stats.read().days[day] || {}).sql;
+    if (!e || e.a !== 2 || e.ok !== 1) fails.push('after two SQL submits: ' + JSON.stringify(e));
+    const raw = (v) => localStorage.setItem(Stats.KEY, v);
+    const empty = (label) => { const r = Stats.read(); if (Object.keys(r.days).length || r.since) fails.push(label + ' not rejected: ' + JSON.stringify(r).slice(0, 120)); };
+    const cases = [
+      ['junk', 'not json{'], ['null', 'null'], ['array', '[1,2]'], ['number', '42'], ['string', '"x"'],
+      ['v2', JSON.stringify({ v: 2, days: { [day]: { sql: { a: 1, ok: 1, ms: 1 } } } })],
+      ['v missing', JSON.stringify({ days: { [day]: { sql: { a: 1, ok: 1, ms: 1 } } } })],
+      ['days array', JSON.stringify({ v: 1, days: [1, 2] })],
+      ['oversized', JSON.stringify({ v: 1, days: { [day]: { sql: { a: 1, ok: 1, ms: 1 } } }, pad: 'x'.repeat(15000) })],
+    ];
+    for (const [label, v] of cases) {
+      raw(v);
+      try { empty(label); Stats.grade('sql', true); Stats.flush(); } catch (err) { fails.push(label + ' threw ' + err.message); }
+      const r = Stats.read();
+      if (!r.days[day] || r.days[day].sql.a !== 1) fails.push(label + ': a grade after it did not start a clean record: ' + JSON.stringify(r.days));
+    }
+    // Bad dates, bad numbers, ok > a, junk track ids, a later release.
+    raw(JSON.stringify({ v: 1, future: { x: 1 }, since: 'soon', pre: 'sql',
+      days: {
+        '2026-02-30': { sql: { a: 1, ok: 1, ms: 1 } }, 'yesterday': { sql: { a: 1 } }, '2026-1-5': { sql: { a: 1 } },
+        [day]: { sql: { a: -5, ok: 'x', ms: 1e12, h: 9 }, python: { a: 1e9, ok: 2e9, ms: -1 }, rust: { a: 3, ok: 7, ms: 50 },
+                 hip: { a: 3, ok: 1, ms: 5000, extra: 1 }, 'Bad Id': { a: 1 }, cpp: 'x', javascript: [1] },
+      } }));
+    let r;
+    try { r = Stats.read(); } catch (err) { return fails.concat('read threw ' + err.message); }
+    const d = r.days[day] || {};
+    if (Object.keys(r.days).join() !== day) fails.push('bad dates kept: ' + Object.keys(r.days).join());
+    if (!d.sql || d.sql.a !== 0 || d.sql.ok !== 0 || d.sql.ms !== 86400000) fails.push('sql not clamped: ' + JSON.stringify(d.sql));
+    if (!d.python || d.python.a !== 999 || d.python.ok !== 999 || d.python.ms !== 0) fails.push('python not clamped: ' + JSON.stringify(d.python));
+    if (!d.rust || d.rust.ok !== 3) fails.push('ok > a not clamped: ' + JSON.stringify(d.rust));
+    if (!d.hip || d.hip.a !== 3 || d.hip.ms !== 5000 || 'extra' in d.hip) fails.push('later track not carried as {a,ok,ms}: ' + JSON.stringify(d.hip));
+    if ('Bad Id' in d || 'cpp' in d || 'javascript' in d) fails.push('junk entries kept: ' + Object.keys(d).join());
+    if (r.since !== 0 || r.pre.length) fails.push('bad since / pre kept: ' + JSON.stringify([r.since, r.pre]));
+    Stats.grade('sql', true);
+    const after = JSON.parse(localStorage.getItem(Stats.KEY));
+    if (!after.days[day].hip || after.days[day].hip.a !== 3) fails.push('a write dropped the later release\'s track');
+    if ('future' in after) fails.push('unknown top-level field written back');
+    // Junk track ids cannot push a known track out.
+    const many = {};
+    for (let i = 0; i < 40; i++) many['zz' + i] = { a: 1, ok: 1, ms: 1 };
+    many.sql = { a: 2, ok: 1, ms: 9 };
+    raw(JSON.stringify({ v: 1, days: { [day]: many } }));
+    r = Stats.read();
+    if (!r.days[day].sql || r.days[day].sql.a !== 2) fails.push('junk ids pushed sql out');
+    if (Object.keys(r.days[day]).length > Stats.MAX_TRACKS) fails.push('more than ' + Stats.MAX_TRACKS + ' tracks a day kept');
+    // `stats` on a corrupt record prints, and a throwing localStorage is survived.
+    raw('{"v":1,"days":{"' + day + '":{"sql":{"a":"NaN"}}}}');
+    app.term.clear();
+    await t.typeLine(app, 'stats');
+    if (!(await t.screen(app)).includes('LEARNER STATS')) fails.push('`stats` on a corrupt record printed nothing');
+    const set = Storage.prototype.setItem, get = Storage.prototype.getItem;
+    try {
+      Storage.prototype.setItem = function () { throw new Error('quota'); };
+      Stats.grade('python', true);
+      Storage.prototype.getItem = function () { throw new Error('denied'); };
+      const m = Stats.read();
+      if (!m.days[day] || !m.days[day].python) fails.push('memory fallback lost the grade: ' + JSON.stringify(m.days));
+      Stats.activity('sql', 1, false); Stats.activity('sql', 2, false); Stats.flush();
+      await t.typeLine(app, 'stats');
+    } catch (err) { fails.push('throwing storage: ' + err.message); }
+    finally { Storage.prototype.setItem = set; Storage.prototype.getItem = get; PromoStore.del(Stats.KEY); }
+    return fails;
+  }));
+
+  report('v4.4.0 stats E2-2: 90 days x 6 tracks at the clamps stays under 15 KB (newest days kept); newest 90 days only', await pS.evaluate(() => {
+    const g = window.__ghost, { Stats, TRACKS, dayNum, dayKey } = g;
+    const fails = [];
+    const end = dayNum(g.localDay());
+    const full = { v: 1, since: Date.now(), pre: TRACKS.slice(), days: {} };
+    for (let i = 0; i < 90; i++) {
+      const d = dayKey(end - i); full.days[d] = {};
+      TRACKS.forEach((tk) => { full.days[d][tk] = { a: 999, ok: 999, ms: 86400000 }; });
+    }
+    const uncapped = JSON.stringify(full).length;
+    Stats._write(full);
+    const s = localStorage.getItem(Stats.KEY);
+    const kept = Object.keys(JSON.parse(s).days).map(dayNum).sort((a, b) => a - b);
+    if (s.length > 15000 || new Blob([s]).size >= 15 * 1024) fails.push('stored ' + s.length + ' chars / ' + new Blob([s]).size + ' bytes');
+    if (kept[kept.length - 1] !== end) fails.push('newest day dropped');
+    if (kept.length < 30) fails.push('only ' + kept.length + ' days kept (want >= 30 so the 30-day trend is whole)');
+    if (kept.some((k, i) => i && k !== kept[i - 1] + 1)) fails.push('kept days are not the newest run');
+    const r = Stats.read();
+    if (Object.keys(r.days).length !== kept.length || r.days[dayKey(end)].cuda.a !== 999) fails.push('read-back differs');
+    // A small record: 120 days in, the newest 90 out (writer and reader).
+    const long = { v: 1, days: {} };
+    for (let i = 0; i < 120; i++) long.days[dayKey(end - i)] = { sql: { a: 1, ok: 1, ms: 1000 } };
+    localStorage.setItem(Stats.KEY, JSON.stringify(long));
+    const r2 = Stats.read();
+    const k2 = Object.keys(r2.days).map(dayNum).sort((a, b) => a - b);
+    if (k2.length !== 90 || k2[0] !== end - 89 || k2[89] !== end) fails.push('reader kept ' + k2.length + ' days from ' + dayKey(k2[0]));
+    Stats._write(long);
+    const k3 = Object.keys(JSON.parse(localStorage.getItem(Stats.KEY)).days);
+    if (k3.length !== 90) fails.push('writer kept ' + k3.length + ' days');
+    g.PromoStore.del(Stats.KEY);
+    window.__statsCap = { uncapped, stored: s.length, days: kept.length };
+    return fails;
+  }));
+  {
+    const cap = await pS.evaluate(() => window.__statsCap || {});
+    console.log('      [size cap] 90 x 6 at the clamps: ' + cap.uncapped + ' chars uncapped -> ' + cap.stored + ' stored, newest ' + cap.days + ' days kept');
+  }
+
+  report('v4.4.0 stats E2-2: active time: 2 min cap per gap, paused while hidden, only in a graded track, written when the page hides', await pS.evaluate(async () => {
+    const g = window.__ghost, { app, Stats } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    await t.typeLine(app, 'start sql');
+    if (!app.currentQ) return ['no SQL question'];
+    const realNow = Date.now;
+    let now = realNow.call(Date);
+    let hidden = false;
+    const setHidden = (h) => { hidden = h; document.dispatchEvent(new Event('visibilitychange')); };
+    const key = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
+    const ms = () => { const e = (Stats.read().days[g.localDay(now)] || {}).sql; return e ? e.ms : 0; };
+    try {
+      Date.now = () => now;
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      Stats._mark = null;
+      key();                         // mark
+      now += 30000; key();           // +30 s
+      now += 10 * 60000; key();      // a 10 min gap counts 2 min
+      // (credit over STATS_FLUSH_MS is written at once, so count both)
+      if (ms() + Stats._pendMs !== 150000) fails.push((ms() + Stats._pendMs) + ' ms after 30 s + capped 10 min (want 150000)');
+      setHidden(true);               // writes, drops the mark
+      if (ms() !== 150000) fails.push('stored ' + ms() + ' ms after hiding (want 150000)');
+      now += 5 * 60000; key();       // input while hidden: nothing
+      now += 60000; key();
+      if (Stats._pendMs) fails.push('time counted while hidden: ' + Stats._pendMs);
+      now += 3600000; setHidden(false);   // an hour hidden: nothing
+      now += 20000; key();           // 20 s after showing again
+      now += 5000; document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      Stats.flush();
+      if (ms() !== 175000) fails.push('stored ' + ms() + ' ms after showing again (want 175000)');
+      // Clock moved back: no credit, no throw.
+      const b0 = JSON.stringify(Stats.read().days);
+      now -= 3600000; key();
+      Stats.flush();
+      if (JSON.stringify(Stats.read().days) !== b0) fails.push('clock moved back changed the record');
+      now += 3600000;
+      // Out of a graded track (GHOST>) nothing counts.
+      await t.typeLine(app, 'exit');
+      const before = JSON.stringify(Stats.read().days);
+      Stats._mark = null;
+      for (let i = 0; i < 4; i++) { now += 60000; key(); }
+      Stats.flush();
+      if (JSON.stringify(Stats.read().days) !== before) fails.push('time counted at GHOST>');
+      // Scratch is not a graded track either.
+      await t.typeLine(app, 'scratch sql');
+      for (let i = 0; i < 3; i++) { now += 30000; key(); }
+      Stats.flush();
+      if (JSON.stringify(Stats.read().days) !== before) fails.push('time counted in scratch');
+      await t.typeLine(app, 'exit');
+      // pagehide writes pending time too.
+      await t.typeLine(app, 'start sql');
+      Stats._mark = null; key(); now += 7000; key();
+      const b2 = ms();
+      window.dispatchEvent(new Event('pagehide'));
+      if (ms() !== b2 + 7000) fails.push('pagehide did not write pending time: ' + (ms() - b2));
+      // `stats` reads it.
+      const sum = Stats.summary(app.state);
+      const sq = sum.tracks.find((r) => r.track === 'sql');
+      if (sq.time.d7 !== ms() || sum.time.d7 < ms()) fails.push('summary time ' + sq.time.d7 + ' vs stored ' + ms());
+      await t.typeLine(app, 'exit');
+    } finally {
+      Date.now = realNow;
+      delete document.visibilityState; delete document.hidden;
+      Stats._mark = null;
+    }
+    if (document.visibilityState !== 'visible' || document.hidden) fails.push('test left visibilityState ' + document.visibilityState);
+    return fails;
+  }));
+
+  report('v4.4.0 stats E2-2: reset clears ghost.stats.v1; JSON and GT1 imports clear it and no stats figure afterwards comes from before the import', await pS.evaluate(async () => {
+    const g = window.__ghost, { app, Stats, Achievements, DailyLog, SprintLog, LearnLog } = g;
+    const t = window.__t;
+    const fails = [];
+    const day = g.localDay();
+    const yest = g.dayKey(g.dayNum(day) - 1);
+    // Pre-import history in every store `stats` reads.
+    const history = () => {
+      t.seed();
+      g.QUESTIONS.cpp.introductory.slice(0, 2).forEach((q) => { LearnLog.grade(q.id, false); LearnLog.grade(q.id, true); app.state.markComplete('cpp', q.id); });
+      DailyLog.credit(yest, 'sql');
+      SprintLog.add('python', { ms: 50000, ok: 5, miss: 0, at: Date.now() - 2000 });
+      Achievements.award('first_review', { quiet: true });   // a check-only badge (no derive)
+      for (let i = 0; i < 5; i++) Stats.grade('sql', i % 2 === 0);
+      const old = Stats.read();
+      Stats._add(old, yest, 'sql', 9, 3, 600000);
+      Stats._write(old);
+      Stats.activity('sql', Date.now() - 1000, false); Stats.activity('sql', Date.now(), false);   // pending, unwritten
+    };
+    // ---- reset
+    await t.fresh();
+    history();
+    await t.typeLine(app, 'reset');
+    await t.typeLine(app, 'yes');
+    if (localStorage.getItem(Stats.KEY) !== null) fails.push('reset kept ghost.stats.v1: ' + localStorage.getItem(Stats.KEY));
+    Stats.flush();
+    if (Object.keys(Stats.read().days).length) fails.push('pending time survived reset');
+    // ---- import (JSON, then GT1)
+    for (const via of ['json', 'code']) {
+      await t.fresh();
+      // The progress to import, made first: one Python clear, nothing else.
+      app.state.markComplete('python', g.QUESTIONS.python.introductory[0].id);
+      const payload = via === 'json' ? app.state.exportJson() : app.state.exportCode();
+      await t.fresh();
+      history();
+      const pre = Stats.summary(app.state);
+      if (!pre.acc.d30.a || !pre.tracks.find((r) => r.track === 'sql').sprint || !pre.streak) fails.push(via + ': test setup: no pre-import figures');
+      await t.sleep(5);
+      await t.typeLine(app, 'import ' + payload);
+      const raw = JSON.parse(localStorage.getItem(Stats.KEY) || 'null');
+      if (!raw || Object.keys(raw.days || {}).length || !(raw.since > 0) || !(raw.pre || []).includes('sql')) fails.push(via + ': stored after import ' + JSON.stringify(raw));
+      Stats.flush();   // the pending pre-import time must be gone
+      const s = Stats.summary(app.state);
+      const bad = [];
+      if (s.cleared !== 1) bad.push('cleared ' + s.cleared);
+      if (s.acc.d7.a || s.acc.d30.a || s.time.d7 || s.time.d30 || s.time.d90 || Object.keys(s.days).length) bad.push('time / accuracy ' + JSON.stringify([s.acc, s.time]));
+      if (s.streak) bad.push('daily streak ' + s.streak);
+      if (s.due) bad.push('review due ' + s.due);
+      const proved = Achievements.list().filter((a) => a.at && Achievements.def(a.id).derive && Achievements.def(a.id).derive(app.state)).length;
+      if (s.achievements.got !== proved) bad.push('achievements ' + s.achievements.got + ' (progress proves ' + proved + ')');
+      s.tracks.forEach((r) => {
+        if (r.locked) return;
+        if (r.sprint || r.daily || r.last || r.missed.length || r.unrecorded !== (r.track === 'python' ? 1 : 0)) bad.push(r.track + ' ' + JSON.stringify({ sp: r.sprint, d: r.daily, l: r.last, m: r.missed, u: r.unrecorded }));
+        if (r.review.due || r.review.waiting || r.review.submits || r.review.passed) bad.push(r.track + ' review ' + JSON.stringify(r.review));
+        if (r.time.d90 || r.acc.d30.a) bad.push(r.track + ' time / accuracy');
+        r.tiers.forEach((x) => { if (x.rec || x.first || x.hint || x.tries || x.touched) bad.push(r.track + ' ' + x.tier + ' ' + JSON.stringify(x)); });
+        if (r.started !== (r.track === 'python')) bad.push(r.track + ' started=' + r.started);
+      });
+      bad.forEach((b) => fails.push(via + ' import: pre-import figure: ' + b));
+      app.term.clear();
+      await t.typeLine(app, 'stats');
+      const scr = (await t.screen(app)).replace(/\n\s+/g, ' ');
+      ['sprint best', 'most missed', 'daily today', 'last practice today'].forEach((w) => { if (scr.includes(w)) fails.push(via + ': `stats` shows ' + w + ' after import'); });
+      if (!scr.includes('Since the import on ' + day)) fails.push(via + ': no since-import note');
+      // The kept device stores still hold their records (rules unchanged).
+      if (!SprintLog.best('sql') || !DailyLog.isDone(day, 'sql')) fails.push(via + ': import changed the sprint / daily stores');
+      // New work after the import counts.
+      Stats.grade('python', true);
+      SprintLog.add('python', { ms: 40000, ok: 5, miss: 0, at: Date.now() + 10 });
+      DailyLog.credit(day, 'python');
+      const s2 = Stats.summary(app.state);
+      const py = s2.tracks.find((r) => r.track === 'python');
+      if (s2.acc.d7.a !== 1 || !py.sprint || py.sprint.ms !== 40000 || py.daily !== day || s2.streak !== 1) fails.push(via + ': post-import work missing ' + JSON.stringify({ acc: s2.acc.d7, sp: py.sprint, d: py.daily, st: s2.streak }));
+      if (s2.tracks.find((r) => r.track === 'sql').daily) fails.push(via + ': the sql drill done before the import counts');
+    }
+    // A reset after an import drops `since` with everything else.
+    await t.typeLine(app, 'reset');
+    await t.typeLine(app, 'yes');
+    if (localStorage.getItem(Stats.KEY) !== null) fails.push('reset after import kept the key');
+    return fails;
+  }));
+
+  {
+    const fails = [];
+    const nonBlob = [];
+    const onReq = (r) => { const u = r.url(); if (!u.startsWith('blob:') && !u.startsWith('data:')) nonBlob.push(r.method() + ' ' + u); };
+    await pS.evaluate(async () => {
+      const g = window.__ghost, t = window.__t;
+      await t.fresh(); t.seed(); g.Stats.grade('sql', true);
+    });
+    await pS.waitForTimeout(300);
+    pS.on('request', onReq);
+    const grab = async (line) => {
+      const [dl] = await Promise.all([
+        pS.waitForEvent('download', { timeout: 10000 }),
+        pS.evaluate((l) => { const { app } = window.__ghost; app.onData(l + '\r'); }, line),
+      ]);
+      await pS.evaluate(() => window.__t.idle(window.__ghost.app));
+      return { name: dl.suggestedFilename(), text: fs.readFileSync(await dl.path(), 'utf8'), url: dl.url() };
+    };
+    try {
+      const j = await grab('stats export');
+      if (!/^ghost-stats-\d{4}-\d\d-\d\d\.json$/.test(j.name)) fails.push('JSON name ' + j.name);
+      if (!j.url.startsWith('blob:')) fails.push('JSON download URL is not a blob: ' + j.url.slice(0, 40));
+      let o = null;
+      try { o = JSON.parse(j.text); } catch (e) { fails.push('JSON does not parse: ' + e.message); }
+      if (o) {
+        if (o.kind !== 'ghost-training-stats' || o.v !== 1) fails.push('JSON kind ' + o.kind);
+        if (!o.tracks || !o.tracks.cuda || o.tracks.cuda.locked !== true) fails.push('JSON cuda not locked');
+        if (!o.tracks.sql || o.tracks.sql.tiers[0].recorded !== 4 || o.tracks.sql.tiers[0].firstTryPct !== 50) fails.push('JSON sql tier ' + JSON.stringify(o.tracks.sql && o.tracks.sql.tiers[0]));
+        const today = await pS.evaluate(() => window.__ghost.localDay());
+        if (!o.days || !o.days[today] || o.days[today].sql.a !== 1) fails.push('JSON days ' + JSON.stringify(o.days));
+      }
+      const c = await grab('stats export csv');
+      if (!/^ghost-stats-\d{4}-\d\d-\d\d\.csv$/.test(c.name)) fails.push('CSV name ' + c.name);
+      const lines = c.text.split('\r\n');
+      if (lines[0] !== 'section,track,tier,day,metric,value') fails.push('CSV header ' + JSON.stringify(lines[0]));
+      if (lines.length < 40 || lines[lines.length - 1] !== '') fails.push('CSV has ' + lines.length + ' lines / no final CRLF');
+      if (!lines.includes('tier,sql,introductory,,firstTryPct,50')) fails.push('CSV lacks the sql intro first-try row');
+      if (c.text.replace(/\r\n/g, '').includes('\n')) fails.push('CSV has a bare LF');
+      // In a track the exact form is a meta-command and downloads too.
+      await pS.evaluate(async () => { await window.__t.typeLine(window.__ghost.app, 'start sql'); });
+      const a0 = await pS.evaluate(() => window.__ghost.app.state.sessionAttempts);
+      const c2 = await grab('stats export csv');
+      const st = await pS.evaluate(() => ({ mode: window.__ghost.app.mode, a: window.__ghost.app.state.sessionAttempts }));
+      if (!c2.name.endsWith('.csv') || st.mode !== 'TRACK' || st.a !== a0) fails.push('in-track export: ' + JSON.stringify([c2.name, st, a0]));
+      await pS.evaluate(async () => { await window.__t.typeLine(window.__ghost.app, 'exit'); });
+    } catch (e) { fails.push('download: ' + e.message); }
+    pS.off('request', onReq);
+    nonBlob.forEach((r) => fails.push('network request during export: ' + r));
+    // Escaping: the cell function and a hostile value through the CSV writer.
+    (await pS.evaluate(() => {
+      const { Stats, app } = window.__ghost;
+      const out = [];
+      const cases = [
+        ['=SUM(A1)', '\'=SUM(A1)'], ['+1', '\'+1'], ['-2', '\'-2'], ['@x', '\'@x'], ['\tx', '\'\tx'],
+        ['a,b', '"a,b"'], ['say "hi"', '"say ""hi"""'], ['line\nbreak', '"line\nbreak"'], ['cr\rx', '"cr\rx"'],
+        ['=a,"b"', '"\'=a,""b"""'], ['\rx', '"\'\rx"'], ['plain', 'plain'], [null, ''], [undefined, ''], [12, '12'], [0, '0'],
+      ];
+      cases.forEach(([v, want]) => { const got = Stats.csvCell(v); if (got !== want) out.push('csvCell(' + JSON.stringify(v) + ') = ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)); });
+      const sum = Stats.summary(app.state);
+      sum.tracks.find((r) => r.track === 'sql').missed = [{ qid: '=HYPERLINK("http://x","y")', n: 2 }, { qid: 'a\r\nb,c', n: 1 }];
+      const csv = Stats.exportCsv(sum);
+      if (!csv.includes('"\'=HYPERLINK(""http://x"",""y"")"')) out.push('hostile formula not neutralised in the CSV');
+      if (!csv.includes('"a\r\nb,c"')) out.push('CRLF / comma value not quoted');
+      if (/(^|,)[=+@]/m.test(csv)) out.push('a cell starts with a formula character');
+      // No HTML insertion anywhere in the stats code.
+      const src = Object.values(Stats).filter((f) => typeof f === 'function').map((f) => f.toString()).join('\n') + app.cmdStats.toString();
+      if (/innerHTML|outerHTML|insertAdjacentHTML/.test(src)) out.push('stats code uses HTML insertion');
+      return out;
+    })).forEach((f) => fails.push(f));
+    (await pS.evaluate(() => window.__cspViolations.slice())).forEach((v) => fails.push('CSP: ' + v));
+    report('v4.4.0 stats E2-3: `stats export` JSON and `stats export csv` download through a Blob (download event), no network, no CSP violation; CSV cells escaped, no innerHTML', fails);
+  }
+
+  report('v4.4.0 stats page: no CSP violations, no page errors', await pS.evaluate(() => window.__cspViolations.slice()).then((v) => {
+    const fails = v.map((x) => 'CSP: ' + x);
+    pSErrors.forEach((e) => fails.push('pageerror: ' + e));
+    return fails;
+  }));
+  await ctxS.close();
+}
+
 // -------------------------------------------------------------- page level
 report('page: no CSP violations, no page errors', await page.evaluate(() => window.__cspViolations.slice()).then((v) => {
   const fails = v.map((x) => 'CSP: ' + x);
