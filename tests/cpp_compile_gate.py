@@ -1205,6 +1205,10 @@ def main():
     if (args.codegen or args.fixtures) and track != 'hip':
         ap.error('--codegen and --fixtures are for --track hip')
     source = args.bank or args.template
+    if args.fixtures and args.dry_run:
+        for stem, flags, want, phrase in FIXTURES:
+            print('%-46s exit %d  %-60s %s' % (stem, want, ' '.join(flags), phrase or '-'))
+        print('%d fixture rows' % len(FIXTURES))
     if args.fixtures and not args.dry_run:
         backend = GodboltBackend(track) if args.godbolt else LocalBackend(track, args.compiler)
         cache = Cache(args.cache)
