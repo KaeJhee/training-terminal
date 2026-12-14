@@ -6,7 +6,8 @@
 # STRUCT AND CLASS
 
   <<amber>>struct<</amber>> and <<amber>>class<</amber>> declare the same thing. The one difference is the
-  default access: <<amber>>struct<</amber>> members are <<amber>>public<</amber>>, <<amber>>class<</amber>> members <<amber>>private<</amber>>.
+  default access, for members and for base classes: <<amber>>public<</amber>> in a <<amber>>struct<</amber>>,
+  <<amber>>private<</amber>> in a <<amber>>class<</amber>>.
   A default member initialiser gives a field
   its value when no constructor sets it.
 

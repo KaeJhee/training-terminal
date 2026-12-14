@@ -54,6 +54,16 @@ Every contradiction between the three reports, and every deviation from PROMPTS 
 | D29 | The scratch preview and `scratch` command are gated on `TRACK_META[t].scratch`, which is false for rust, cpp and cuda. One message: "graded by pattern match; no compiler in the page". | The current else-branch would run C++ in the JS worker. |
 | D30 | Version bump sites: six. Footer, mobile banner, desktop banner, README badge, CHANGELOG, **`sw.js` CACHE**. CLAUDE.md is corrected from "five". | sw.js was missing from the list. |
 
+**Amendments made at release (v4.3.0 review).** The review found answers that the rules above accept but that do not compile. These rules replace the parts of D12, D14, P2, P8 and P9 they contradict:
+
+- **D14 / P12, placeholders.** An answer's placeholder deduces from its own initialiser whenever `_typeOf` knows the initialiser's type; `deduce` is used only when it does not (and always for the keys). `auto ms = 0;` is an `int`, so it no longer matches a `float` key. A placeholder variable needs exactly one initialiser: `auto x;`, `auto x{};`, `auto x(a, b);` are rejected ("cannot deduce"), and `auto x = {a};` is a `std::initializer_list`. A placeholder on a non-static data member is rejected. The Run preview follows the same rule, so it never prints the key's type for an answer whose initialiser says otherwise.
+- **D12 / P8, function `constexpr`.** An answer's function `constexpr` is dropped only when C++17 could evaluate the body: no call other than `std::max` / `std::min`, no stream, `new`, `delete`, `throw` or kernel launch, no `static` or uninitialised local, not virtual, not a destructor. Otherwise it stays and mismatches. Keys still always drop it.
+- **D12, `inline`.** `inline` stays droppable on functions and namespace-scope variables. On a declaration inside a function body it is rejected.
+- **Class definitions.** `const`, `volatile` or `inline` on a class or enum definition that declares no variable is rejected (it was ignored).
+- **P2.** `std::` is never stripped in front of a keyword or builtin type word: `std::int`, `std::auto` are rejected with "`int` is a keyword, not a name in namespace `std`".
+- **P9.** A learner-added top-level `const` is dropped only on a declaration that has an initialiser.
+- **Cost bounds.** Template argument lists nest at most `MAX_TPL_NEST` (8) deep; deeper input is "too deeply nested to grade" (each level was parsed twice, so the cost doubled per level). The detector-22 quote guard grades only the pieces inside the part of the quote that is shown, so a pasted program costs a few dozen nested grades, not one per pair of statements.
+
 ---
 
 ## 2. Engine architecture

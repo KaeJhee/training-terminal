@@ -67,8 +67,9 @@
 
 # CLASSES AND OPERATORS
 
-  <<amber>>struct<</amber>> members are public by default, <<amber>>class<</amber>> members private. That is
-  the only difference.
+  <<amber>>struct<</amber>> members and base classes are public by default, <<amber>>class<</amber>> ones
+  private, so <<amber>>class<</amber>> D : B inherits privately. Default access is the only
+  difference.
 
       <<amber>>class<</amber>> <<teal>>Clock<</teal>> {
       <<amber>>public<</amber>>:
@@ -113,4 +114,5 @@
   namespace std;<</amber>> or <<amber>>using std::cout;<</amber>> in your answer, because without one it
   does not compile. Class template argument deduction (a vector with no
   element type) is not accepted. A trailing return type is accepted on a
-  function, not on a lambda.
+  function. A lambda deduces its return type, so leave <<amber>>-> T<</amber>> off; a few
+  questions also accept it when T is exactly the type the body returns.

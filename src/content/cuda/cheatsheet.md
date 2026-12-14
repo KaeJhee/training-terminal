@@ -8,15 +8,17 @@
 
   A launch creates a <<bold>>grid<</bold>> of blocks; each block is a group of threads.
 
-      grid: gridDim.x = 3 blocks, blockDim.x = 4 threads per block
+      gridDim.x = 3 blocks
+      blockDim.x = 4 threads per block
 
-      +-------------+-------------+-------------+
-      | blk 0       | blk 1       | blk 2       |   blockIdx.x
-      | thr 0 1 2 3 | thr 0 1 2 3 | thr 0 1 2 3 |   threadIdx.x
-      +-------------+-------------+-------------+
-        gid 0..3      gid 4..7      gid 8..11
+            blk 0   blk 1   blk 2
+          +-------+-------+-------+
+      thr |0 1 2 3|0 1 2 3|0 1 2 3|
+          +-------+-------+-------+
+      gid    0..3    4..7   8..11
 
-      blk 1, thr 2:  gid = 1 * 4 + 2 = 6
+      blk: blockIdx.x  thr: threadIdx.x
+      blk 1, thr 2: gid = 1 * 4 + 2 = 6
 
 # EXECUTION SPACES
 

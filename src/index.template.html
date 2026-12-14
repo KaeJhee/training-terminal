@@ -1639,7 +1639,7 @@
     <span class="key" id="footer-engines">engines: booting</span>
     <span class="key"><b>^K</b> commands · <b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
-    <span>v4.2.0</span>
+    <span>v4.3.0</span>
   </div>
 
   <!-- ACHIEVEMENT TOAST: decorative copy of the #sr-live message -->
@@ -1839,7 +1839,7 @@
   };
 
   /* ============================================================
-     CONTENT BUNDLE (v4.2.0)
+     CONTENT BUNDLE (v4.3.0)
      build.py writes content-bundle.js. This token must stay so the
      build can find the template: {{CONTENT_BUNDLE_JSON}}
      ============================================================ */
@@ -5651,6 +5651,8 @@
               "int bay_count = 4;;"
             ],
             "reject":[
+              {"input":"inline int bay_count = 4;", "expect_msg":"`inline` is not allowed on a declaration inside a function body", "why":"inline is not allowed on a block-scope variable"},
+              {"input":"std::int bay_count = 4;", "expect_msg":"`int` is a keyword, not a name in namespace `std`", "why":"int is a keyword, not a member of std"},
               {"input":"bay_count = 4;", "expect_msg":"structure mismatch", "why":"no type: not a declaration"},
               {"input":"int bay_count = 4", "expect_msg":"missing `;`", "why":"missing ;"},
               {"input":"double bay_count = 4;", "expect_msg":"type of `bay_count` should be `int`", "intentional":"wrong type; the prompt asks for int"}
@@ -5768,6 +5770,7 @@
           "gate_flags":[],
           "qa":{
             "accept":[
+              "constexpr int square(int x) { return x * x; }",
               "int square(int x) { return x * x; }",
               "int square(int x) {\n    return x * x;\n}",
               "int square(const int x) { return x * x; }",
@@ -5807,6 +5810,7 @@
               "void print_total(int total) { std::cout << \"Total: \" << total << \"\\n\"; return; }"
             ],
             "reject":[
+              {"input":"constexpr void print_total(int total) { std::cout << \"Total: \" << total << '\\n'; }", "expect_msg":"first difference near `constexpr void print_total", "why":"a C++17 constexpr function cannot call the non-constexpr operator<<"},
               {"input":"int print_total(int total) { std::cout << \"Total: \" << total << '\\n'; }", "expect_msg":"first difference near `int print_total(int total)`", "why":"declares an int result it never returns"},
               {"input":"void print_total(total) { std::cout << \"Total: \" << total << '\\n'; }", "expect_msg":"structure mismatch", "why":"parameter has no type"},
               {"input":"void print_total(int total) { return std::cout << \"Total: \" << total << '\\n'; }", "expect_msg":"structure mismatch", "why":"returns a value from a void function"}
@@ -6273,6 +6277,8 @@
               "struct Point { float x = 0.f; float y = 0.f; };"
             ],
             "reject":[
+              {"input":"const struct Point {\n    float x = 0.0f;\n    float y = 0.0f;\n};", "expect_msg":"`const` on a struct definition that declares no variable", "why":"const applies to objects and functions; this declares no object"},
+              {"input":"struct Point {\n    auto x = 0.0f;\n    auto y = 0.0f;\n};", "expect_msg":"a non-static data member cannot be declared `auto`", "why":"a non-static data member cannot have a placeholder type"},
               {"input":"struct Point { float x = 0.0f; float y = 0.0f; }", "expect_msg":"missing `;`", "why":"a class definition ends with ;"},
               {"input":"class Point { float x = 0.0f; float y = 0.0f; };", "expect_msg":"structure mismatch", "intentional":"class members are private by default"},
               {"input":"struct Point { float x, y; };", "expect_msg":"first difference near `float x, y;`", "intentional":"members are left uninitialized"}
@@ -6335,6 +6341,8 @@
               "std::size_t size() const { return this->data.size(); }"
             ],
             "reject":[
+              {"input":"std::auto size() const { return data.size(); }", "expect_msg":"`auto` is a keyword, not a name in namespace `std`", "why":"auto is a keyword, not a member of std"},
+              {"input":"constexpr std::size_t size() const { return data.size(); }", "expect_msg":"first difference near `constexpr std::size_t size()", "why":"std::vector::size is not constexpr in C++17"},
               {"input":"std::size_t size() { return data.size(); }", "expect_msg":"member function `size` should be `const`", "intentional":"not const: cannot be called on a const Tensor1D"},
               {"input":"std::size_t size() const { return data.length(); }", "expect_msg":"first difference near `length`", "why":"std::vector has no length()"},
               {"input":"std::size_t size() const { data.size(); }", "expect_msg":"no `return`: a non-void function must return a value", "why":"no return statement"},
@@ -6429,6 +6437,7 @@
               "struct Logger {\n    ~Logger() { std::cout << \"closed\" << std::endl; }\n};"
             ],
             "reject":[
+              {"input":"inline struct Logger {\n    ~Logger() { std::cout << \"closed\\n\"; }\n};", "expect_msg":"`inline` on a struct definition that declares no variable", "why":"inline applies to functions and variables; this declares neither"},
               {"input":"struct Logger { ~Logger { std::cout << \"closed\\n\"; } };", "expect_msg":"structure mismatch", "why":"a destructor still needs ()"},
               {"input":"struct Logger { void ~Logger() { std::cout << \"closed\\n\"; } };", "expect_msg":"first difference near `void ~Logger()`", "why":"destructors have no return type"},
               {"input":"struct Logger { Logger() { std::cout << \"closed\\n\"; } };", "expect_msg":"structure mismatch", "intentional":"that is a constructor"},
@@ -7842,6 +7851,7 @@
               "__shared__ float tile[1 << 8];"
             ],
             "reject":[
+              {"input":"const __shared__ float tile[256];", "expect_msg":"type of `tile`", "why":"a const variable needs an initializer"},
               {"input":"__shared__ float tile[256] = {0};", "expect_msg":"first difference near `{0}`", "why":"__shared__ variables cannot have initializers"},
               {"input":"float tile[256];", "expect_msg":"first difference near `float tile[256]`", "intentional":"a per-thread local array, not shared"},
               {"input":"__shared__ std::vector<float> tile(256);", "expect_msg":"type of `tile` should be `float[256]`", "why":"no dynamic containers in shared memory"}
@@ -8388,12 +8398,15 @@
           "gate_flags":[],
           "qa":{
             "accept":[
+              "auto ms = 0.0f;\ncudaEventElapsedTime(&ms, start, stop);",
               "float ms = 0.0f;\ncudaEventElapsedTime(&ms, start, stop);",
               "float ms = 0.f;\ncudaEventElapsedTime(&ms, start, stop);",
               "float ms{};\ncudaEventElapsedTime(&ms, start, stop);",
               "float ms = 0;\ncudaEventElapsedTime(&ms, start, stop);"
             ],
             "reject":[
+              {"input":"auto ms{};\ncudaEventElapsedTime(&ms, start, stop);", "expect_msg":"`auto` cannot deduce the type of `ms`", "why":"auto cannot deduce a type from empty braces"},
+              {"input":"auto ms = 0;\ncudaEventElapsedTime(&ms, start, stop);", "expect_msg":"first difference near `auto ms`", "why":"auto deduces int from 0, so &ms is an int*, not the float* the call needs"},
               {"input":"float ms = 0.0f;\ncudaEventElapsedTime(&ms, stop, start);", "expect_msg":"first difference near `stop`", "intentional":"start comes before stop: this is negative"},
               {"input":"float ms = 0.0f;\ncudaEventElapsedTime(ms, start, stop);", "expect_msg":"first difference near `ms`", "why":"writes through a float*"},
               {"input":"float ms = cudaEventElapsedTime(start, stop);", "expect_msg":"first difference near `cudaEventElapsedTime(start, stop)`", "why":"returns a status; ms comes back through the pointer"}
@@ -8553,6 +8566,7 @@
               "using namespace nvcuda::wmma;\nfragment<matrix_a, 16, 16, 16, half, row_major> a_frag;"
             ],
             "reject":[
+              {"input":"const wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a_frag;", "expect_msg":"first difference near `const wmma::fragment", "why":"a const fragment needs an initializer: fragment has no user-provided default constructor"},
               {"input":"wmma::fragment<wmma::matrix_a, 16, 16, 16, float, wmma::row_major> a_frag;", "expect_msg":"the type of `a_frag` does not match the prompt: check template argument 5, `float`", "why":"no float matrix_a fragment at 16 x 16 x 16"},
               {"input":"wmma::fragment<wmma::matrix_a, 16, 16, 16, half> a_frag;", "expect_msg":"the type of `a_frag` does not match the prompt: it has 5 template arguments", "why":"matrix_a fragments need a layout"},
               {"input":"wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::row_major> a_frag;", "expect_msg":"the type of `a_frag` does not match the prompt: check template argument 1, `wmma::matrix_b`", "intentional":"a matrix_b fragment"}
@@ -11644,6 +11658,43 @@
     for (let i = 0; i < parts.length; i += 2) parts[i] = wrapAnsiLine(parts[i], c, W, o);
     return parts.join('');
   }
+  /** A code line wider than the terminal (opts.code): break only at spaces
+   *  outside string and character literals, so a token such as `<<` is
+   *  never split across rows; continuation rows indent two more. */
+  function wrapCodeLine(line, cols, W, lead) {
+    const hang = Math.min(lead + 2, Math.max(0, cols - 16));
+    const atoms = [];
+    let cur = '';
+    for (let i = lead; i < line.length;) {
+      const ch = line[i];
+      if (ch === '"' || ch === "'") {
+        let j = i + 1;
+        while (j < line.length && line[j] !== ch) j += line[j] === '\\' ? 2 : 1;
+        cur += line.slice(i, j + 1);
+        i = j + 1;
+        continue;
+      }
+      if (ch === ' ') { if (cur) atoms.push(cur); cur = ''; atoms.push(' '); i++; continue; }
+      cur += ch; i++;
+    }
+    if (cur) atoms.push(cur);
+    const wid = (s) => { let w = 0; for (const ch of s) w += W(ch); return w; };
+    let out = line.slice(0, lead), col = lead, gap = 0, begun = false;
+    for (const a of atoms) {
+      if (a === ' ') { if (begun) gap++; else { out += ' '; col++; } continue; }
+      const w = wid(a);
+      if (begun && col + gap + w > cols) { out += '\r\n' + ' '.repeat(hang); col = hang; gap = 0; }
+      out += ' '.repeat(gap); col += gap; gap = 0; begun = true;
+      if (col + w <= cols) { out += a; col += w; continue; }
+      // An atom longer than a row (a long literal): hard-break it.
+      for (const ch of a) {
+        const cw = W(ch);
+        if (col + cw > cols) { out += '\r\n' + ' '.repeat(hang); col = hang; }
+        out += ch; col += cw;
+      }
+    }
+    return out;
+  }
   function wrapAnsiLine(line, cols, W, o) {
     if (!line) return line;
     const plain = ansiStrip(line);
@@ -11651,7 +11702,7 @@
     for (const ch of plain) width += W(ch);
     if (width <= cols) return line;
     const lead = plain.length - plain.replace(/^ +/, '').length;
-    if (lead >= 4) return line;
+    if (lead >= 4) return o.code && line === plain ? wrapCodeLine(line, cols, W, lead) : line;
     let hang = lead;
     if (typeof o.hang === 'number') hang = o.hang;
     else {
@@ -12185,7 +12236,18 @@
     _mapActivate(b) {
       const q = this._mapQ(b);
       const app = this.app;
-      if (!q || !app || b.classList.contains('locked') || app._busy) return;
+      if (!q || !app || app._busy) return;
+      if (b.classList.contains('locked')) {
+        // A locked specialization says why (terminal and #sr-live), the same
+        // refusal `start` gives; no state changes. Tier-locked cells stay quiet.
+        if (!trackUnlocked(app.state, b.dataset.mtrack)) {
+          try { app.ui.promoDismiss(); } catch (_) {}
+          if (this._sheet) this.closeSheet(false);
+          app.runAside(() => { app._refuseLocked(b.dataset.mtrack); app.writePrompt(); });
+          this._focusTerm();
+        }
+        return;
+      }
       try { app.ui.promoDismiss(); } catch (_) {}
       if (this._sheet) this.closeSheet(false);
       app.runAside(() => app.cmdGoto(q.id));
@@ -12239,7 +12301,8 @@
         if (b.className !== cls) b.className = cls;
         if (!q) { b.setAttribute('aria-hidden', 'true'); return; }
         const label = q.id + ', ' + trackUpper(b.dataset.mtrack) + ' ' + TIER_LABELS[b.dataset.tier] + ' ' +
-          (Number(b.dataset.i) + 1) + ' of ' + GATE_SIZE + ', ' + (s === 'done' ? 'done' : s === 'locked' ? 'locked' : (isNext ? 'next up' : 'open')) +
+          (Number(b.dataset.i) + 1) + ' of ' + GATE_SIZE + ', ' + (s === 'done' ? 'done' : s === 'locked'
+            ? (trackUnlocked(st, b.dataset.mtrack) ? 'locked' : 'locked: ' + trackLockText(st, b.dataset.mtrack)) : (isNext ? 'next up' : 'open')) +
           (isDue ? ', due for review' : '');
         if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.title = label; }
         if (s === 'locked') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
@@ -12371,7 +12434,13 @@
         add('help', 'In-track help', 'track');
         add('clear', 'Clear the screen', 'track');
         add('exit', 'Return to the GHOST> prompt', 'track');
-        TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, this._palLock(t) || (t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t), 'tracks', { seq: ['exit', 'start ' + t] }));
+        // A locked track is refused in place: `exit` first would end the
+        // visit (and a sprint) before the refusal (D15: no state change).
+        TRACKS_SQL_FIRST.forEach((t) => {
+          const lock = this._palLock(t);
+          if (lock) add('start ' + t, lock, 'tracks', { refuse: t });
+          else add('start ' + t, t === track ? 'Restart the ' + t + ' track (exit, then start)' : 'Exit ' + track + ', then start ' + t, 'tracks', { seq: ['exit', 'start ' + t] });
+        });
         [['status', 'current track, rank and progress'], ['export', 'print progress as JSON'],
          ['share', 'print a short progress code and copy it'],
          ['import', 'restore progress from a share code or JSON (asks for it)'], ['reset', 'wipe all progress (asks to confirm)']]
@@ -12547,6 +12616,11 @@
       if (it.btn) {
         const b = document.getElementById(it.btn);
         if (b && !b.disabled) b.click();      // the button's own handler
+        return;
+      }
+      if (it.refuse) {
+        // Prints the lock and announces it; the prompt and its draft stay.
+        app.runAside(() => { app._refuseLocked(it.refuse); app.writePrompt(); });
         return;
       }
       Promise.resolve(app.runTyped(it.seq || [it.line])).catch(() => {});
@@ -15702,7 +15776,7 @@
       const keys = E._keys(q, env, opts);
       // D11 runs on the parsed answer before any pass strips `std::`.
       const pre = E._canon(toks, env, q, keys[0].info, null, Object.assign({}, opts || {}, { parseOnly: true }));
-      const clsUsing = E._classUsing(pre.ast, env);
+      const clsUsing = E._classUsing(pre.ast, env) || E._badSpecifier(pre.ast);
       if (clsUsing) return { ok: false, detail: clsUsing };
       const bare = E._bareStd(pre.ast, env);
       if (bare) return { ok: false, detail: bare };
@@ -15738,7 +15812,7 @@
       const out = srcs.map((s) => {
         const lx = E.lex(s);
         if (lx.err) return { text: '(key lex error ' + lx.err + ')', pieces: [], info: E._emptyInfo(), ast: null, typeIssues: [] };
-        const r = E._canon(lx.toks, env, q, null, null, off.length ? { off } : null);
+        const r = E._canon(lx.toks, env, q, null, null, off.length ? { off, asKey: true } : { asKey: true });
         r.src = s;
         return r;
       });
@@ -16261,21 +16335,30 @@
           const nm = parseQualName();
           if (!isKnownTypeName(nm)) return false;
           return true;
-        } catch (e) { return false; } finally { i = save; }
+        } catch (e) { if (e instanceof RangeError) throw e; return false; } finally { i = save; }
       };
 
+      // Template argument lists nested deeper than MAX_TPL_NEST stop the
+      // parse (a RangeError, which no speculative parse swallows): each level
+      // is parsed speculatively and again for real, so the cost doubles
+      // per level and lex()'s bracket cap does not count `<`.
+      let tplDepth = 0;
       const parseTemplateArgs = () => {
         const s = i;
         expect('<');
         const args = [];
         if (closeAngle()) return args;
-        for (;;) {
-          if (looksLikeTypeHere()) args.push({ k: 'targ', ty: withGT(true, () => parseTypeId()) });
-          else args.push({ k: 'targ', x: withGT(true, () => parseBin(4)) });
-          if (eat(',')) continue;
-          if (closeAngle()) break;
-          fail('template argument list');
-        }
+        if (++tplDepth > E.MAX_TPL_NEST) throw new RangeError('template arguments nested too deep');
+        try {
+          for (;;) {
+            if (looksLikeTypeHere()) args.push({ k: 'targ', ty: withGT(true, () => parseTypeId()) });
+            else args.push({ k: 'targ', x: withGT(true, () => parseBin(4)) });
+            if (eat(',')) continue;
+            if (closeAngle()) break;
+            fail('template argument list');
+          }
+        } finally { tplDepth--; }
+        if (E._tplDepthProbe) E._tplDepthProbe(tplDepth + 1);
         void s;
         return args;
       };
@@ -16360,7 +16443,7 @@
           const nx = peek();
           if (isKnownTypeName(nm)) return !!nx && (nx.t === 'id' || (nx.t === 'punct' && ['*', '&', '&&', ',', ')', '[', '...'].includes(nx.v)));
           return !!nx && nx.t === 'id';
-        } catch (e) { return false; } finally { i = save; }
+        } catch (e) { if (e instanceof RangeError) throw e; return false; } finally { i = save; }
       };
 
       const parseFnSuffix = () => {
@@ -16555,7 +16638,7 @@
         const builtin = CV.has(t.v) || BUILTIN.has(t.v);
         if (!builtin && !(t.v === 'typename')) {
           const save = i;
-          try { i++; const nm = parseQualName(); if (!isKnownTypeName(nm)) return false; } catch (e) { return false; } finally { i = save; }
+          try { i++; const nm = parseQualName(); if (!isKnownTypeName(nm)) return false; } catch (e) { if (e instanceof RangeError) throw e; return false; } finally { i = save; }
         }
         const save = i;
         try {
@@ -16570,7 +16653,7 @@
             if (['-', '+', '*', '&'].includes(nx.v)) return builtin;
           }
           return false;
-        } catch (e) { return false; } finally { i = save; }
+        } catch (e) { if (e instanceof RangeError) throw e; return false; } finally { i = save; }
       };
 
       const parseUnary = () => {
@@ -16598,7 +16681,7 @@
             if (isP('(')) {
               const save = i;
               let ty = null;
-              try { i++; if (looksLikeTypeHere()) { ty = withGT(false, () => parseTypeId()); if (!isP(')')) ty = null; } } catch (e) { ty = null; }
+              try { i++; if (looksLikeTypeHere()) { ty = withGT(false, () => parseTypeId()); if (!isP(')')) ty = null; } } catch (e) { if (e instanceof RangeError) throw e; ty = null; }
               if (ty) { i++; return fin({ k: 'sizeof', op: t.v, ty }, s); }
               i = save;
             }
@@ -16797,7 +16880,7 @@
         }
         let name = null;
         if (isId() && !isId('final')) {
-          try { name = parseQualName(); } catch (e) { i = save; return null; }
+          try { name = parseQualName(); } catch (e) { if (e instanceof RangeError) throw e; i = save; return null; }
         }
         let final = false;
         if (isId('final')) { final = true; i++; }
@@ -16885,7 +16968,7 @@
           if (nx.t === 'id') return !E.KW_NOT_DECLARATOR.has(nx.v) || nx.v === 'operator';
           if (nx.t === 'punct' && nx.v === '...') return true;
           return false;
-        } catch (e) { return false; } finally { i = save; }
+        } catch (e) { if (e instanceof RangeError) throw e; return false; } finally { i = save; }
       };
 
       const parseFunctionRest = (spec, d, s, scope) => {
@@ -18046,9 +18129,32 @@
         return E._normType(spec, d, cx);
       }
       info.placeholder = form;
+      // A placeholder on a non-static data member is ill-formed.
+      if (info.member && !spec.storage.includes('static')) {
+        info.badPlaceholder = 'a non-static data member cannot be declared `' + form + '`: write its type';
+        return null;
+      }
       const nm = E._declName(d);
+      // A variable deduces from exactly one initialiser: `auto x;`,
+      // `auto x{};`, `auto x(a, b)` do not compile, and `auto x = {a}` is a
+      // std::initializer_list.
+      if (info.param === false && !info.rangeFor) {
+        const n = init ? E._initArgs(init).length : 0;
+        if (!init || n !== 1 || init.form === 'bits') {
+          info.badPlaceholder = '`' + form + '` cannot deduce the type of `' + nm + '` without one initialiser';
+          return null;
+        }
+        if (init.form === 'eqbrace') {
+          info.badPlaceholder = '`' + form + ' ' + nm + ' = {...}` makes `' + nm + '` a `std::initializer_list`';
+          return null;
+        }
+      }
       const dt = cx.declTypes.get(nm);
-      if (dt && dt.deduce) {
+      // Keys trust decl_types; an answer (and the preview) deduces from its
+      // own initialiser whenever its type is known, so `auto ms = 0;` is an
+      // int even where the key's `float ms = 0.0f;` is meant.
+      const trustKey = !!(cx.opts && cx.opts.asKey);
+      if (dt && dt.deduce && trustKey) {
         const r = E._resolvePlaceholder(form, dt.deduce);
         if (r) return r;
       }
@@ -18058,13 +18164,16 @@
           const rt = E._typeOf(init.x, scope, cx);
           const el = rt ? E._tyElem(rt.t) : null;
           if (el) D = { t: el, cat: 'lvalue' };
-        } else if (init.form === 'eq' || ((init.form === 'paren' || init.form === 'brace') && E._initArgs(init).length === 1)) {
+        } else if (init.form === 'eq' || ((init.form === 'paren' || init.form === 'brace' || init.form === 'cls') && E._initArgs(init).length === 1)) {
           const a = E._initArgs(init)[0];
           if (a && a.k !== 'lambda') D = E._typeOf(a, scope, cx);
           else if (a && a.k === 'lambda') return 'lambda';
         }
       }
-      return D ? E._resolvePlaceholder(form, D) : null;
+      if (D) return E._resolvePlaceholder(form, D);
+      // The initialiser's type is not known here: fall back to the key's.
+      if (dt && dt.deduce && !trustKey) return E._resolvePlaceholder(form, dt.deduce);
+      return null;
     }
 
     static _initArgs(init) {
@@ -18169,7 +18278,14 @@
     /** True when `std::id` must stay qualified (P2): id is declared by the
      *  context or the answer. CudaEngine adds the CUDA names. */
     static _keepStd(id, cx) {
-      return !!(cx && cx.declaredAll && cx.declaredAll.has(id));
+      return this._stdKeyword(id) || !!(cx && cx.declaredAll && cx.declaredAll.has(id));
+    }
+
+    /** A keyword or builtin type word: `std::int` / `std::auto` never compile. */
+    static _stdKeyword(id) {
+      const E = this;
+      return E.KW_BUILTIN.has(id) || E.KW_CV.has(id) || E.KW_STORAGE.has(id) || E.KW_FNSPEC.has(id) || E.KW_NOT_TYPE.has(id)
+        || /^(auto|decltype|typename|struct|class|union|enum|alignas|signed|unsigned)$/.test(id);
     }
 
     static _specRank(s) {
@@ -18313,7 +18429,12 @@
         }
         const isFn = n.k === 'fndef' || (n.k === 'decl' && n.ds.length === 1 && n.ds[0].suffix.some((x) => x.k === 'fn'));
         if (isFn) {
-          n.spec.fnspec = n.spec.fnspec.filter((s) => s !== 'constexpr');
+          // D12, narrowed: an answer's function `constexpr` is dropped only
+          // when C++17 could evaluate the body at compile time (no calls but
+          // std::max / std::min, no streams, new, delete, launches, static or
+          // uninitialised locals). Otherwise it stays and mismatches. Keys
+          // always drop it.
+          if (!cx.keyInfo || n.k !== 'fndef' || E._constexprBodyOk(n, cx)) n.spec.fnspec = n.spec.fnspec.filter((s) => s !== 'constexpr');
           if (n.scope === 'item') n.spec.storage = n.spec.storage.filter((s) => s !== 'static');
         } else if (n.k === 'decl' && n.scope === 'item') {
           n.spec.storage = n.spec.storage.filter((s) => s !== 'static');
@@ -18327,6 +18448,32 @@
           }
         }
       });
+    }
+
+    /** True when a C++17 `constexpr` on this function definition can
+     *  compile (a conservative check: false on anything it cannot vouch for). */
+    static _constexprBodyOk(fnd, cx) {
+      const E = this;
+      if (!fnd.body) return true;
+      if (fnd.spec.fnspec.includes('virtual')) return false;
+      const fname = E._declName(fnd.d);
+      if (/^~/.test(fname || '')) return false;
+      let ok = true;
+      E._eachNode(fnd.body, (n) => {
+        if (!ok || !n || typeof n !== 'object') return;
+        if (n.k === 'call') {
+          const cn = E._calleeName(n.f, cx);
+          if (!cn || cn.obj || !E.CONSTEXPR_CALLS.has(cn.name)) ok = false;
+        } else if (n.k === 'launch' || n.k === 'new' || n.k === 'delete' || n.k === 'opaque' || n.k === 'throw') {
+          ok = false;
+        } else if (n.k === 'id' && n.name && n.name.parts && /^(cout|cerr|clog|cin|printf)$/.test(n.name.parts[n.name.parts.length - 1].id)) {
+          ok = false;
+        } else if (n.k === 'decl' && (n.spec.storage.some((x) => x === 'static' || x === 'thread_local')
+          || n.ds.some((d) => !d.init && !d.suffix.some((x) => x.k === 'fn')))) {
+          ok = false;
+        }
+      });
+      return ok;
     }
 
     static _rootName(x) {
@@ -18438,7 +18585,10 @@
       };
       E._eachNode(ast, (n) => {
         if (n.k === 'decl' && n.scope === 'fn') {
-          if (n.ds.every((d) => d.name && !d.suffix.some((x) => x.k === 'fn') && E._hasTopConst(n.spec, d) && keyless(E._declName(d), false))) {
+          // Only an initialised object: `const T x;` with no initialiser does
+          // not compile for a scalar, an array or a class without a
+          // user-provided default constructor, so that const stays.
+          if (n.ds.every((d) => d.name && d.init && !d.suffix.some((x) => x.k === 'fn') && E._hasTopConst(n.spec, d) && keyless(E._declName(d), false))) {
             for (const d of n.ds) { E._dropTopConst(n.spec, d); d.p9const = true; }
           }
         } else if (n.k === 'rfor' && n.d.name && E._hasTopConst(n.spec, n.d) && keyless(E._declName(n.d), false)) {
@@ -18619,6 +18769,8 @@
       E._walk(ast, cx, {
         decl: (st, d, scope, info) => {
           const nm = info.name;
+          // A placeholder that cannot compile, whatever the key says.
+          if (info.badPlaceholder) { cx.typeIssues.push({ name: nm, placeholder: true, always: true, msg: info.badPlaceholder }); return; }
           const dt = cx.declTypes.get(nm);
           if (!dt || !dt.type) return;
           let lt = info.ty;
@@ -19471,6 +19623,25 @@
       return info;
     }
 
+    /** Specifiers that do not compile where they are written: cv or
+     *  `inline` on a class (or enum) definition that declares no variable,
+     *  and `inline` at block scope. P8 drops `inline` and no pass prints a
+     *  class's cv, so these are checked on the parsed answer. */
+    static _badSpecifier(ast) {
+      const E = this;
+      let bad = null;
+      const note = (s, msg) => { if (!bad || s < bad.s) bad = { s, msg }; };
+      E._eachNode(ast, (n) => {
+        if ((n.k === 'class' || n.k === 'enum') && n.spec) {
+          const w = n.spec.cv[0] || (n.spec.fnspec.includes('inline') ? 'inline' : null);
+          if (w) note(n.s, '`' + w + '` on a ' + (n.k === 'enum' ? 'enum' : n.key || 'class') + ' definition that declares no variable does not compile');
+        } else if (n.k === 'decl' && n.scope === 'fn' && n.spec.fnspec.includes('inline')) {
+          note(n.s, '`inline` is not allowed on a declaration inside a function body');
+        }
+      });
+      return bad ? bad.msg : null;
+    }
+
     /* ---------------- D11: bare std names ---------------- */
 
     /** A `using` at class scope: a using-directive is never allowed there,
@@ -19509,6 +19680,14 @@
         else if ((n.k === 'class' || n.k === 'enum') && n.name) skip.add(n.name);
       });
       let bad = null;
+      // `std::int`, `std::auto`: a keyword is not a member of std.
+      let kw = null;
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'name' || skip.has(n)) return;
+        const p = n.parts;
+        if (p.length > 1 && p[0].id === 'std' && !p[0].targs && E._stdKeyword(p[1].id) && (!kw || n.s < kw.s)) kw = { s: n.s, id: p[1].id };
+      });
+      if (kw) return '`' + kw.id + '` is a keyword, not a name in namespace `std`: drop the `std::`';
       const isUsingStd = (st) => st.k === 'using' && /^(::)?std$/.test(st.ns || '');
       const usingStdName = (st) => (st.k === 'using' && st.decl && /^(::)?std::/.test(st.decl) ? st.last : null);
       const visit = (v, cov) => {
@@ -19564,6 +19743,7 @@
       // 7 declared types (D14)
       for (const is of L.typeIssues) {
         if (is.refParam) continue;
+        if (is.always) return is.msg;
         if (is.placeholder) {
           const lr = li.decls.get(is.name), kr = ki.decls.get(is.name);
           if (!lr || !kr || lr.initText !== kr.initText) continue;
@@ -19639,15 +19819,18 @@
      *  from the closest key. Never quotes the key. */
     /** True when some token-aligned piece of `text` ending in `;` or `}`
      *  would itself be accepted: quoting it could print an answer. */
-    static _quoteHoldsAnswer(text, q) {
+    static _quoteHoldsAnswer(text, q, shownEnd) {
       const E = this;
       if (!q || E._inLeakGuard) return false;
       const lx = E.lex(text);
       if (lx.err || !lx.toks) return false;
       const T = lx.toks;
+      // Only pieces inside the shown part of the quote (shownEnd, an offset
+      // into text) can print an answer.
+      const end = typeof shownEnd === 'number' ? shownEnd : text.length;
       E._inLeakGuard = true;
       try {
-        for (let j = 0; j < T.length; j++) {
+        for (let j = 0; j < T.length && T[j].e <= end; j++) {
           if (!(T[j].t === 'punct' && (T[j].v === ';' || T[j].v === '}'))) continue;
           for (let i = 0; i <= j; i++) {
             const piece = text.slice(T[i].s, T[j].e);
@@ -19719,7 +19902,11 @@
         }
       }
       if (!quote) return 'structure mismatch';
-      if (E._quoteHoldsAnswer(src.slice(node.s, node.e), q)) {
+      // Only the shown part of the quote can print an answer, so only its
+      // pieces are graded (bounded cost: a pasted program is not re-graded
+      // once per pair of its statements).
+      const span = src.slice(node.s, node.e);
+      if (E._quoteHoldsAnswer(span, q, E._shownPrefix(span, 40).length)) {
         const lx = E.lex(src.slice(node.s, node.e));
         quote = lx.toks && lx.toks.length ? E._tokText(lx.toks[0]) : '?';
       }
@@ -19743,6 +19930,26 @@
         prevE = t.e;
       }
       return o;
+    }
+
+    /** The source prefix of `text` whose tokens start inside the part of
+     *  truncate(_squashSrc(text), n) that is shown (before the ellipsis). */
+    static _shownPrefix(text, n) {
+      const E = this;
+      const lx = E.lex(text);
+      if (lx.err || !lx.toks || !lx.toks.length) return text;
+      if (E._squashSrc(text).length <= n) return text;      // shown whole
+      let len = 0;
+      let prevE = null;
+      let end = 0;
+      for (const t of lx.toks) {
+        if (prevE !== null && t.s > prevE) len += 1;
+        if (len >= n - 1) break;
+        len += t.e - t.s;
+        end = t.e;
+        prevE = t.e;
+      }
+      return lx.src.slice(0, end);
     }
 
     static _pieceHint(s) {
@@ -19976,6 +20183,7 @@
 
   CppEngine.LANG = 'C++';
   CppEngine.MAX_NEST = 256;
+  CppEngine.MAX_TPL_NEST = 8;
   CppEngine.CUDA_LAUNCH = false;
   CppEngine.CUDA_SPECIFIERS = [];
   CppEngine.KW_CV = new Set(['const', 'volatile']);
@@ -19987,6 +20195,8 @@
     'public', 'private', 'protected', 'static_cast', 'dynamic_cast', 'reinterpret_cast', 'const_cast', 'typeid', 'noexcept', 'co_await',
     'co_return', 'co_yield', 'requires', 'concept', 'export', 'asm']);
   CppEngine.NARROW_TAIL = 'that does not compile';
+  /* Calls a C++17 constexpr function body may make (P8, D12 narrowed). */
+  CppEngine.CONSTEXPR_CALLS = new Set(['max', 'min']);
   /* Type messages for a template type name the learner's differing argument
    * instead of printing the whole expected type (CUDA: WMMA fragments). */
   CppEngine.TEMPLATE_ARG_TYPE_MSG = false;
@@ -21246,9 +21456,9 @@
       this.writeln('');
       if (isNarrow) {
         // Single-line compact banner for small viewports.
-        this.writeWrapped(this.C.amber + '  >> GHOST TRAINING v4.2.0' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
+        this.writeWrapped(this.C.amber + '  >> GHOST TRAINING v4.3.0' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
       } else {
-        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.2.0' + this.C.reset);
+        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.3.0' + this.C.reset);
         this.writeln(this.C.dim  + '  >> Ghost Strategies LLC' + this.C.reset);
       }
       this.writeln('');
@@ -21904,8 +22114,9 @@
       if (review || !done) { try { LearnLog.hint(q.id, 3, review); } catch (_) {} }
       const tail = 'Type it yourself: submitting still counts, and this item comes back for review.';
       this.writeWrapped(`  ${C.amber}${C.bold}CANONICAL ANSWER${C.reset}`);
-      // 4-space indent: printed as is (wrapAnsi leaves code lines alone).
-      key.split(/\r?\n/).forEach((l) => this.writeWrapped(`    ${l}`));
+      // 4-space indent; a line wider than the terminal breaks at spaces
+      // outside literals (never inside a token such as `<<`).
+      key.split(/\r?\n/).forEach((l) => this.writeWrapped(`    ${l}`, { code: true }));
       if (why) {
         this.writeWrapped(`  ${C.amber}${C.bold}WHY${C.reset}`);
         this.writeWrapped(`  ${C.dim}${why}${C.reset}`);   // prose: wraps at 2
@@ -22008,7 +22219,7 @@
         announce('Incorrect. ' + (result.detail || '') + (earned.length ? ' ' + Achievements.text(earned) : ''));
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
-        if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
+        if (result.detail) this.writeWrapped(`  ${this.C.dim}${result.detail}${this.C.reset}`);
         this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
         this._noteMiss(q);
         this._writeEarned(earned);
@@ -22053,7 +22264,7 @@
       announce('Incorrect. ' + (result.detail || '') + (earned.length ? ' ' + Achievements.text(earned) : ''));
       this.state.logActivity('incorrect', q.id + ' review');
       this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
-      if (result.detail) this.writeln(`  ${this.C.dim}${result.detail}${this.C.reset}`);
+      if (result.detail) this.writeWrapped(`  ${this.C.dim}${result.detail}${this.C.reset}`);
       this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
       this._noteMiss(q);
       this._writeEarned(earned);
@@ -22530,11 +22741,17 @@
       if ((Number.isFinite(last) && nT < last) || nT < nS) reason = 'clock';
       else if (nT - nS > 1) reason = 'expired';
       else { try { credited = DailyLog.credit(P.day, P.track); } catch (_) {} if (!credited) reason = 'done'; }
+      // daily_all compares with the tracks open now (a locked one has no
+      // drill), so only those tracks' credits count: a credit earned in a
+      // track an import has since locked again does not stand in for one.
       let count = 0, streak = 0;
-      try { const o = DailyLog.read(); count = DailyLog.count(P.day, o); streak = DailyLog.streak(today, o); } catch (_) {}
-      // daily_all compares with the tracks open now (a locked one has no drill).
       let open = TRACKS.length;
       try { open = openTracks(this.state).length; } catch (_) {}
+      try {
+        const o = DailyLog.read();
+        count = openTracks(this.state).filter((t) => DailyLog.isDone(P.day, t, o)).length;
+        streak = DailyLog.streak(today, o);
+      } catch (_) {}
       P.finished = true;
       P.credit = { credited, reason, count, streak, day: P.day, open };
       this._fx('practiceChanged');

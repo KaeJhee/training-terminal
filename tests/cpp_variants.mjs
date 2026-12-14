@@ -355,4 +355,28 @@ export const CASES = [
   { qid: 'cuda_int_01', src: '__shared__ float tile[1 << 8];', expect_ok: true, reason: 'C10: << folds in a bound' },
   { qid: 'cuda_exp_08', src: '__global__ void __launch_bounds__(16 * 16) layer_norm(float* x, int n) {}', expect_ok: true, reason: 'C10: __launch_bounds__ arguments fold' },
   { qid: 'cuda_exp_08', src: '__global__ void __launch_bounds__(16 * 8) layer_norm(float* x, int n) {}', expect_ok: false, reason: '128 threads, not 256' },
+  // ---- v4.3.0 review fixes (each a regression for a false accept or a hang)
+  // auto resolves from the answer's own initialiser (D14 narrowed), never from the key
+  { qid: 'cuda_exp_09', src: 'auto ms = 0u;\ncudaEventElapsedTime(&ms, start, stop);', expect_ok: false, reason: 'D14: auto deduces unsigned int from 0u' },
+  { qid: 'cuda_exp_09', src: 'auto ms(0);\ncudaEventElapsedTime(&ms, start, stop);', expect_ok: false, reason: 'D14: auto deduces int from (0)' },
+  { qid: 'cuda_exp_09', src: 'auto ms{0};\ncudaEventElapsedTime(&ms, start, stop);', expect_ok: false, reason: 'D14: auto deduces int from {0}' },
+  { qid: 'cuda_exp_09', src: 'auto ms;\ncudaEventElapsedTime(&ms, start, stop);', expect_ok: false, msg: '`auto` cannot deduce the type of `ms`', reason: 'D14: nothing to deduce from' },
+  { qid: 'cuda_exp_09', src: 'auto ms = {0.0f};\ncudaEventElapsedTime(&ms, start, stop);', expect_ok: false, msg: 'std::initializer_list', reason: 'D14: = {x} deduces std::initializer_list' },
+  { qid: 'cuda_exp_09', src: 'auto ms{0.0f};\ncudaEventElapsedTime(&ms, start, stop);', expect_ok: true, reason: 'D14: auto{0.0f} is float (C++17)' },
+  { qid: 'cpp_ama_10', src: 'auto comma = 5;', expect_ok: false, reason: 'D14: int from 5, and not a find' },
+  { qid: 'cuda_mas_08', src: 'auto h = x;', expect_ok: false, reason: 'D14: auto copies a float, not a __half' },
+  { qid: 'cpp_int_01', src: 'struct Point {\n    auto x{0.0f};\n    float y = 0.0f;\n};', expect_ok: false, msg: 'a non-static data member cannot be declared `auto`', reason: 'D14: no placeholder on a data member' },
+  // P9 keeps a learner const on a declaration with no initialiser
+  { qid: 'cuda_int_09', src: '__shared__ const float tile[32][33];', expect_ok: false, reason: 'P9: a const object needs an initialiser' },
+  // P2 never strips std:: before a keyword
+  { qid: 'cpp_intro_05', src: 'std::int square(std::int x) { return x * x; }', expect_ok: false, msg: '`int` is a keyword', reason: 'P2: std::int is not a type' },
+  // cv / inline on a class definition with no declarator
+  { qid: 'cpp_int_01', src: 'struct Point {\n    float x = 0.0f;\n    float y = 0.0f;\n} const;', expect_ok: false, msg: '`const` on a struct definition', reason: 'cv on a class-only declaration' },
+  { qid: 'cpp_int_06', src: 'volatile struct Logger {\n    ~Logger() { std::cout << "closed\\n"; }\n};', expect_ok: false, msg: '`volatile` on a struct definition', reason: 'cv on a class-only declaration' },
+  { qid: 'cpp_mas_05', src: 'const struct alignas(32) Lane8 { float v[8]; };', expect_ok: false, msg: '`const` on a struct definition', reason: 'cv on a class-only declaration' },
+  // D12 narrowed: function constexpr is dropped only on a body C++17 can evaluate
+  { qid: 'cpp_intro_05', src: 'constexpr int square(int x) { return x * x; }', expect_ok: true, reason: 'P8: constexpr on a constant-evaluable body' },
+  // template arguments nested past MAX_TPL_NEST stop the parse (no exponential time)
+  { qid: 'cpp_intro_01', src: 'std::vector<'.repeat(20) + 'int v;', expect_ok: false, msg: 'too deeply nested', reason: 'parser: template nesting cap' },
+  { qid: 'cpp_ama_01', src: 'std::pair<int, '.repeat(18) + 'int m;', expect_ok: false, msg: 'too deeply nested', reason: 'parser: template nesting cap' },
 ];

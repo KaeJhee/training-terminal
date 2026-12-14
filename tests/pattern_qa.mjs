@@ -26,6 +26,8 @@
  *   reveal       each structure passes only its own question
  *   cross        no accept passes another question of the track
  *   corpus       tests/cpp_variants.mjs
+ *   bounds       a pasted program / deep template arguments: bounded grade() calls and time
+ *   preview      the Run preview of an `auto` answer never shows the key's type
  * Exit 0 when everything is green, 1 otherwise.
  */
 import fs from 'fs';
@@ -155,7 +157,8 @@ function runTrack(track) {
   const items = flattenTiers(loadTrackQuestions(tpl, track));
   console.log('\n=== ' + track + ' (' + E.LANG + '): ' + items.length + ' questions ===');
   const stats = { accept: [0, 0], reject: [0, 0], lint: 0, reach: 0, idem: 0, det: 0, vari: 0, fuzz: 0, fuzzPass: 0, fuzzInj: 0,
-    leakInputs: 0, leakFailing: 0, leaks: 0, reveal: 0, cross: 0, corpus: [0, 0], ruleUse: {} };
+    leakInputs: 0, leakFailing: 0, leaks: 0, reveal: 0, cross: 0, corpus: [0, 0], ruleUse: {},
+    bounds: 0, boundsMaxCalls: 0, boundsMaxMs: 0, preview: 0 };
   if (!items.length) {
     console.log('  (no questions: every check is vacuous)');
   }
@@ -360,6 +363,56 @@ function runTrack(track) {
     if (tr === track && !byId.has(c.qid)) fail('corpus', 'unknown qid ' + c.qid);
   }
 
+  // ---- bounds: a pasted program and deeply nested template arguments grade
+  // in bounded work (v4.3.0 review: the quote guard re-graded every pair of
+  // statements, and each template-argument level was parsed twice).
+  {
+    const countCalls = (fn) => {
+      const orig = E.grade;
+      let calls = 0;
+      E.grade = function (...a) { calls++; return orig.apply(this, a); };
+      const t0 = Date.now();
+      let r;
+      try { r = fn(); } finally { E.grade = orig; }
+      return { r, calls, ms: Date.now() - t0 };
+    };
+    const big = (n) => Array.from({ length: n }, (_, j) => '    int v' + j + ' = ' + j + ';').join('\n');
+    const cases = track === 'cpp'
+      ? [['cpp_intro_03', '#include <iostream>\nint main() {\n' + big(120) + '\n    std::cout << "Shop open\\n";\n    return 0;\n}'],
+         ['cpp_intro_01', '{\n' + 'int x = 4;\n'.repeat(200) + '}'],
+         ['cpp_intro_01', 'std::vector<'.repeat(20) + 'int v;'],
+         ['cpp_intro_01', 'std::vector<'.repeat(30) + 'int' + '>'.repeat(30) + ' v;'],
+         ['cpp_ama_01', 'std::pair<int, '.repeat(24) + 'int m;']]
+      : [['cuda_ama_01', '__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n' + big(120) + '\n}'],
+         ['cuda_intro_02', 'std::vector<'.repeat(20) + 'int v;']];
+    for (const [qid, src] of cases) {
+      const q = byId.get(qid);
+      if (!q) continue;
+      const m = countCalls(() => E.grade(src, q));
+      stats.bounds++;
+      // One outer call; the quote guard adds at most a few hundred small ones.
+      if (m.r.ok || m.calls > 600 || m.ms > 5000) fail('bounds', qid + ' ' + m.calls + ' grade calls, ' + m.ms + ' ms, ok=' + m.r.ok + ' for ' + show(src));
+      stats.boundsMaxCalls = Math.max(stats.boundsMaxCalls, m.calls);
+      stats.boundsMaxMs = Math.max(stats.boundsMaxMs, m.ms);
+    }
+  }
+
+  // ---- preview: the Run preview prints the answer's own declared types,
+  // never the key's (a placeholder resolves from its own initialiser).
+  {
+    const cases = track === 'cpp'
+      ? [['cpp_ama_10', 'auto comma = 5;', 'size_t'], ['cpp_exp_02', 'auto layer = 1;', 'unique_ptr'],
+         ['cpp_int_01', 'struct Point { auto x = 1; };', 'float']]
+      : [['cuda_mas_08', 'auto h = x;', '__half'], ['cuda_exp_09', 'auto ms = 0;', 'float']];
+    for (const [qid, src, bad] of cases) {
+      const q = byId.get(qid);
+      if (!q) continue;
+      stats.preview++;
+      const text = E.canonicalSource(src, q);
+      if (String(text).includes(bad)) fail('preview', qid + ' preview of ' + show(src) + ' shows `' + bad + '`: ' + show(text));
+    }
+  }
+
   // ---- summary
   console.log('\n  TOTAL: accept ' + stats.accept[0] + ' pass / ' + stats.accept[1] + ' fail   reject ' + stats.reject[0] + ' pass / ' + stats.reject[1] + ' fail');
   console.log('  data lint: ' + stats.lint + ' problems');
@@ -370,6 +423,8 @@ function runTrack(track) {
   console.log('  fuzz: ' + stats.fuzz + ' mutants (seed ' + SEED + '), ' + stats.fuzzPass + ' pass, ' + stats.fuzzInj + ' injectivity violations');
   console.log('  feedback leak: ' + stats.leakInputs + ' inputs, ' + stats.leakFailing + ' graded incorrect, ' + stats.leaks + ' details quote a key, structure_alt or accept');
   console.log('  reveal: ' + stats.reveal + ' structures pass another question   cross-question: ' + stats.cross + ' accepts pass another question');
+  console.log('  bounds: ' + stats.bounds + ' oversized answers, at most ' + stats.boundsMaxCalls + ' grade calls / ' + stats.boundsMaxMs + ' ms each   preview: '
+    + stats.preview + ' placeholder previews checked');
   console.log('  corpus (tests/cpp_variants.mjs): ' + stats.corpus[0] + ' pass / ' + stats.corpus[1] + ' fail of ' + corpus.length + ' ' + track + ' cases');
   return items;
 }

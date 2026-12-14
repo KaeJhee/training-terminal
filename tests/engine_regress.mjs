@@ -3580,6 +3580,153 @@ if (!process.env.SKIP_PYTHON) {
     return fails;
   }));
 
+  // v4.3.0 review fixes (state and UI). Each check fails on the code before
+  // the fix: the palette left the track before refusing a locked one; a
+  // daily credit in a re-locked track counted toward daily_all; a locked
+  // CUDA map cell did nothing and said nothing; at phone width the grader
+  // detail and the reveal broke mid-token, and the CUDA grid diagram wrapped.
+  report('v4.3.0 fix: palette `start cuda` (locked) inside a sprint refuses in place: sprint, question, activity and draft kept', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, GhostPanels } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    t.completeTier('cpp', 0);                       // C++ Amateur: CUDA locked
+    await t.typeLine(app, 'sprint cpp');
+    if (!app._sprintRunning || !app._sprintRunning()) { fails.push('setup: no sprint'); return fails; }
+    app.inputBuffer = 'int bay'; app.cursorPos = 7; app.redrawInput();
+    const before = { mode: app.mode, q: app.currentQ && app.currentQ.id, act: app.state.state.activity.length, track: app.state.getActiveTrack() };
+    const it = GhostPanels.paletteItems().find((i) => i.line === 'start cuda');
+    if (!it) { fails.push('no palette item'); return fails; }
+    if (it.seq) fails.push('locked item still leaves the track first: ' + JSON.stringify(it.seq));
+    app.term.clear();
+    const live = t.liveLog();
+    GhostPanels._palRun(it);
+    await t.sleep(60); await t.idle(app);
+    const msgs = await live.stop();
+    const scr = await t.screen(app);
+    if (!/CUDA is a specialization\. CUDA unlocks after C\+\+ Intermediate/.test(scr)) fails.push('no refusal: ' + scr.slice(-200));
+    if (/Sprint abandoned|Exiting track/.test(scr)) fails.push('left the track: ' + scr.slice(-200));
+    if (!app._sprintRunning()) fails.push('sprint ended');
+    const after = { mode: app.mode, q: app.currentQ && app.currentQ.id, act: app.state.state.activity.length, track: app.state.getActiveTrack() };
+    if (JSON.stringify(after) !== JSON.stringify(before)) fails.push('state changed: ' + JSON.stringify(before) + ' -> ' + JSON.stringify(after));
+    if (app.inputBuffer !== 'int bay') fails.push('draft lost: ' + JSON.stringify(app.inputBuffer));
+    if (msgs.length !== 1 || !/^CUDA is locked\./.test(msgs[0])) fails.push('sr-live: ' + JSON.stringify(msgs));
+    app.inputBuffer = ''; app.cursorPos = 0;
+    await t.fresh();
+    return fails;
+  }));
+
+  report('v4.3.0 fix: daily_all counts only drills in tracks open now (a re-locked CUDA credit does not count)', await p7.evaluate(async () => {
+    const g = window.__ghost, { app } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    const ids = (tr, ti) => g.QUESTIONS[tr][ti].map((q) => q.id);
+    const today = g.localDay();
+    // C++ through Intermediate (CUDA open); today's CUDA, SQL, Python and JavaScript drills credited.
+    for (const ti of ['introductory', 'amateur', 'intermediate']) ids('cpp', ti).forEach((id) => app.state.markComplete('cpp', id));
+    for (const tr of ['cuda', 'sql', 'python', 'javascript']) { g.DailyLog.pick(app.state, tr, today); g.DailyLog.credit(today, tr); }
+    // An older export (C++ Introductory only) locks CUDA again; the daily log is kept.
+    const exp = JSON.stringify({ version: 4, completed: { cpp: Object.fromEntries(ids('cpp', 'introductory').map((i) => [i, true])) }, activity: [], activeTrack: null });
+    await t.typeLine(app, 'import ' + exp);
+    if (g.trackUnlocked(app.state, 'cuda')) { fails.push('setup: CUDA still open after the import'); return fails; }
+    await t.typeLine(app, 'daily rust');
+    if (!app.currentQ) { fails.push('setup: no daily rust item'); return fails; }
+    await t.submit(app, t.key(app));
+    const o = g.DailyLog.read();
+    if (!g.DailyLog.isDone(today, 'rust', o)) fails.push('setup: rust drill not credited');
+    if (g.DailyLog.isDone(today, 'cpp', o)) fails.push('setup: cpp drill done');
+    if (g.Achievements.has('daily_all')) fails.push('daily_all granted with the C++ drill still open');
+    await t.fresh();
+    return fails;
+  }));
+
+  report('v4.3.0 fix: a locked CUDA map cell says why (terminal + one sr message, label names the lock) and changes nothing', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, GhostPanels } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    t.completeTier('cpp', 0); t.completeTier('cpp', 1); t.completeTier('cpp', 2, 3);   // C++ Intermediate 7/10
+    app.ui.renderAll(app);
+    const cell = document.querySelector('.mmap-cell[data-mtrack="cuda"]');
+    if (!cell) { fails.push('no cuda map cell'); return fails; }
+    if (!cell.classList.contains('locked')) fails.push('cuda cell not locked');
+    const label = cell.getAttribute('aria-label') || '';
+    if (!/locked: CUDA unlocks after C\+\+ Intermediate/.test(label)) fails.push('aria-label lacks the reason: ' + label);
+    await t.typeLine(app, 'start cpp');
+    app.inputBuffer = 'int x'; app.cursorPos = 5; app.redrawInput();
+    const before = t.snap(app);
+    app.term.clear();
+    const live = t.liveLog();
+    GhostPanels._mapActivate(cell);
+    await t.sleep(30); await t.idle(app);
+    const msgs = await live.stop();
+    const scr = await t.screen(app);
+    if (!/CUDA is a specialization\. CUDA unlocks after C\+\+ Intermediate/.test(scr)) fails.push('nothing printed: ' + scr.slice(-200));
+    if (msgs.length !== 1 || !/^CUDA is locked\./.test(msgs[0])) fails.push('sr-live: ' + JSON.stringify(msgs));
+    if (t.snap(app) !== before) fails.push('state changed');
+    if (app.inputBuffer !== 'int x') fails.push('draft lost: ' + JSON.stringify(app.inputBuffer));
+    app.inputBuffer = ''; app.cursorPos = 0;
+    await t.fresh();
+    return fails;
+  }));
+
+  {
+    await p7.setViewportSize({ width: 375, height: 812 });
+    await p7.waitForTimeout(300);
+    report('v4.3.0 fix: at 375px the grader detail, the reveal key and the CUDA grid diagram wrap at spaces, never inside a word or token', await p7.evaluate(async () => {
+      const g = window.__ghost, { app } = g;
+      const t = window.__t;
+      const fails = [];
+      const sq = (s) => String(s).replace(/\s+/g, ' ').trim();
+      const rows = async () => {
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active; const out = [];
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)); }
+        return out;
+      };
+      const cols = app.term.cols;
+      if (cols > 48) fails.push('setup: ' + cols + ' columns at 375px');
+      await t.fresh();
+      // C++ Intermediate with cpp_int_07 (the operator<< key) up next.
+      t.completeTier('cpp', 0); t.completeTier('cpp', 1);
+      g.QUESTIONS.cpp.intermediate.slice(0, 6).forEach((q) => app.state.markComplete('cpp', q.id));
+      await t.typeLine(app, 'start cpp');
+      const q = app.currentQ;
+      if (!q || q.id !== 'cpp_int_07') { fails.push('setup: current is ' + (q && q.id)); return fails; }
+      // A long detail line (structure mismatch quote).
+      app.term.clear();
+      const wrong = 'std::ostream& operator<<(std::ostream& os, const Vec2& v) { return os << v.x << v.y; }';
+      const r = g.CppEngine.grade(wrong, q);
+      await t.submit(app, wrong);
+      if (r.ok || !r.detail) fails.push('setup: the wrong answer passed');
+      else if (!sq((await rows()).join(' ')).includes(sq(r.detail))) fails.push('detail split mid-word: ' + JSON.stringify(r.detail));
+      for (let i = 0; i < 2; i++) await t.submit(app, wrong);
+      app.term.clear();
+      await t.typeLine(app, 'reveal');
+      const rv = await rows();
+      const joined = sq(rv.join(' '));
+      for (const line of q.assertion.structure.split('\n')) if (!joined.includes(sq(line))) fails.push('reveal key line split mid-token: ' + JSON.stringify(line));
+      for (let i = 0; i + 1 < rv.length; i++) if (/<$/.test(rv[i].trimEnd()) && /^\s*</.test(rv[i + 1])) fails.push('`<<` split across rows ' + i);
+      await t.typeLine(app, 'exit');
+      // CUDA cheatsheet grid diagram: every row on one terminal row.
+      await t.fresh();
+      app.state.markComplete('cuda', g.QUESTIONS.cuda.introductory[0].id);   // sticky unlock
+      await t.typeLine(app, 'start cuda');
+      app.term.clear();
+      await t.typeLine(app, 'cheatsheet');
+      const cs = (await rows()).map((l) => l.trim());
+      for (const want of ['blk 0   blk 1   blk 2', '+-------+-------+-------+', 'thr |0 1 2 3|0 1 2 3|0 1 2 3|', 'gid    0..3    4..7   8..11', 'blk: blockIdx.x  thr: threadIdx.x']) {
+        if (!cs.includes(want)) fails.push('diagram row not on one terminal row: ' + JSON.stringify(want));
+      }
+      await t.typeLine(app, 'exit');
+      await t.fresh();
+      return fails;
+    }));
+    await p7.setViewportSize({ width: 1280, height: 800 });
+    await p7.waitForTimeout(200);
+  }
+
   if (notes.length) console.log('      v4.3 checks waiting on the CUDA bank: ' + notes.join('; '));
   report('v4.3 page: no CSP violations, no page errors', await p7.evaluate(() => window.__cspViolations.slice()).then((v) => {
     const fails = v.map((x) => 'CSP: ' + x);
