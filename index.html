@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VHfGPHD2lSE0d4GH+/EKZVfMZj9WPHYLyEuJM5n0Xxw=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XG7KIQa5ITAxLZ69MlnXyZprei14fn+VEb45Xl/EgRQ=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1920,6 +1920,10 @@
     const m = TRACK_META[t];
     if (!m) return false;
     if (!m.requires) return true;
+    // v4.5 Phase A (HIP-SPEC section 8, lane A0): a specialization with no
+    // questions in this build (HIP until its bank lands) stays locked, so
+    // nothing tries to start a track that has no engine and nothing to grade.
+    if (!TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length)) return false;
     const req = m.requires;
     if (TIER_ORDER.indexOf(state.getCurrentTier(req.track)) > TIER_ORDER.indexOf(req.tier)) return true;
     return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).some((q) => state.isComplete(t, q.id)));
@@ -23460,7 +23464,9 @@ function stringifyArg(v) {
       const jsLabel  = this.js.ready  ? 'ready' : (this.js.failed  ? 'FAILED' : 'loading');
       const rustLabel = this.rust.ready ? 'ready' : (this.rust.failed ? 'FAILED' : 'loading');
       // v4.3: one pattern grader entry for the three pattern-graded tracks.
-      const pat = TRACKS.filter((t) => !TRACK_META[t].scratch);
+      // v4.5 Phase A (lane A0): only tracks whose grader exists (HIP gets
+      // HipEngine in lane A2), else the entry would read "loading" forever.
+      const pat = TRACKS.filter((t) => !TRACK_META[t].scratch && this.engines[TRACK_META[t].engine]);
       const patReady = pat.every((t) => { try { return this._engineFor(t).ready; } catch (_) { return false; } });
       const patLabel = patReady ? 'ready' : (rustLabel === 'FAILED' ? 'FAILED' : 'loading');
       if (foot) foot.textContent = `engines · python: ${pyLabel}  ·  sql: ${sqlLabel}  ·  js: ${jsLabel}  ·  pattern (${pat.map((t) => trackLabel(t).toLowerCase()).join(', ')}): ${patLabel}`;
