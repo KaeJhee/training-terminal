@@ -13,7 +13,12 @@
  *   data lint    decl_types for every key declaration; a type source for every
  *                free identifier of a key; counts tokens in the key; init names
  *                declared; rejects carry exactly one of intentional / why;
- *                structure_alts listed in qa.accept; ctx present
+ *                structure_alts listed in qa.accept; ctx present; (cuda) the
+ *                literal lint of HIP spec 2.1 item 4: CudaEngine's method
+ *                bodies, with comments and WMMA ... END_WMMA regions
+ *                stripped, hold no CUDA API literal (they read statics);
+ *                HipEngine's (when present) hold no `cuda` outside the H-D1
+ *                tables and `.cuda` field reads
  *   reachability which rules (passes) or alternate each accept needs (--verbose);
  *                an accept that only passes through an unlisted alternate fails
  *   idempotence  canonicalForm(printed source) == canonicalForm(source), and the
@@ -152,6 +157,88 @@ function untypedIdentifiers(E, q, src) {
   return uniq(out);
 }
 
+/** Source with JS comments removed (strings, template literals and regex
+ *  literals are kept as they are, so a `//` inside one is not a comment). */
+function stripJsComments(src) {
+  let out = '';
+  let i = 0;
+  let prev = '';   // last significant character outside comments
+  const n = src.length;
+  while (i < n) {
+    const c = src[i], d = src[i + 1];
+    if (c === '/' && d === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+    if (c === '/' && d === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? n : e + 2; out += ' '; continue; }
+    if (c === '"' || c === "'" || c === '`') {
+      let j = i + 1;
+      while (j < n && src[j] !== c) j += src[j] === '\\' ? 2 : 1;
+      out += src.slice(i, j + 1); i = j + 1; prev = c; continue;
+    }
+    if (c === '/' && (prev === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(prev) || /\breturn\s*$/.test(out.slice(-16)))) {
+      let j = i + 1, cls = false;
+      while (j < n && (cls || src[j] !== '/') && src[j] !== '\n') {
+        if (src[j] === '\\') j++;
+        else if (src[j] === '[') cls = true;
+        else if (src[j] === ']') cls = false;
+        j++;
+      }
+      j++;
+      while (j < n && /[a-z]/.test(src[j])) j++;
+      out += src.slice(i, j); i = j; prev = '/'; continue;
+    }
+    out += c;
+    if (!/\s/.test(c)) prev = c;
+    i++;
+  }
+  return out;
+}
+
+/** HIP spec 2.1 item 4: literal lint of the dialect engines' method bodies. */
+function literalLint(tpl) {
+  const problems = [];
+  const cuStart = tpl.indexOf('\n  class CudaEngine extends CppEngine {\n');
+  const cuEnd = cuStart < 0 ? -1 : tpl.indexOf('\n  CudaEngine.LANG =', cuStart);
+  if (cuStart < 0 || cuEnd < 0) return ['CudaEngine block not found (`  class CudaEngine extends CppEngine {` .. `  CudaEngine.LANG =`)'];
+  let body = tpl.slice(cuStart, cuEnd);
+  const opens = (body.match(/\/\* WMMA \*\//g) || []).length, closes = (body.match(/\/\* END_WMMA \*\//g) || []).length;
+  if (opens !== closes || /\/\* WMMA \*\/(?:(?!\/\* END_WMMA \*\/)[\s\S])*\/\* WMMA \*\//.test(body)) {
+    problems.push('CudaEngine: unbalanced or nested /* WMMA */ ... /* END_WMMA */ markers (' + opens + ' open, ' + closes + ' close)');
+  }
+  body = body.replace(/\/\* WMMA \*\/[\s\S]*?\/\* END_WMMA \*\//g, ' ');
+  const code = stripJsComments(body);
+  // The spec's pattern, plus `cuda[A-Z]` (a regex source such as
+  // /^cuda[A-Z]\w*$/, which `\bcuda[A-Z]` does not see).
+  const bad = /\bcuda[A-Z]\w*|cudaError_t|cudaMemcpy\w*|nvcuda|'wmma'|fill_fragment|cuda\[A-Z\]/g;
+  const lines = code.split('\n');
+  lines.forEach((ln) => {
+    const m = ln.match(bad);
+    if (m) problems.push('CudaEngine method body holds ' + Array.from(new Set(m)).map((x) => '`' + x + '`').join(', ') + ': ' + ln.trim().slice(0, 120));
+  });
+  const hiStart = tpl.indexOf('\n  class HipEngine extends CudaEngine {\n');
+  if (hiStart >= 0) {
+    const hiEnd = tpl.indexOf('/* END_HIP_ENGINE */', hiStart);
+    if (hiEnd < 0) problems.push('HipEngine block has no /* END_HIP_ENGINE */');
+    else {
+      let hb = stripJsComments(tpl.slice(hiStart, hiEnd));
+      // The H-D1 tables name CUDA spellings on purpose: drop each assignment
+      // (up to the `;` that ends it at bracket depth 0).
+      hb = hb.replace(/\bHipEngine\.(HIP_PREFIX_SWAPS|HIP_DEPRECATED_SWAPS|HIP_RENAMED)\s*=/g, (m0, nm, off) => '\u0000' + nm + '\u0000');
+      let out = '', k = 0;
+      while (k < hb.length) {
+        if (hb[k] === '\u0000') {
+          let j = hb.indexOf('\u0000', k + 1) + 1, depth = 0;
+          while (j < hb.length && !(depth === 0 && hb[j] === ';')) { if ('([{'.includes(hb[j])) depth++; else if (')]}'.includes(hb[j])) depth--; j++; }
+          k = j + 1; out += ' '; continue;
+        }
+        out += hb[k++];
+      }
+      out.replace(/\.cuda\b/g, '.FIELD').split('\n').forEach((ln) => {
+        if (/\bcuda/.test(ln)) problems.push('HipEngine holds a `cuda` name outside HIP_PREFIX_SWAPS / HIP_DEPRECATED_SWAPS / HIP_RENAMED and `.cuda` field reads: ' + ln.trim().slice(0, 120));
+      });
+    }
+  }
+  return problems;
+}
+
 function runTrack(track) {
   const E = ENGINES[track];
   const items = flattenTiers(loadTrackQuestions(tpl, track));
@@ -220,6 +307,7 @@ function runTrack(track) {
     });
     for (const s of a.structure_alts || []) if (!(q.qa.accept || []).includes(s)) lint('structure_alt not in qa.accept: ' + show(s));
   }
+  if (track === 'cuda') for (const m of literalLint(tpl)) { stats.lint++; fail('lint', 'literal lint: ' + m); }
 
   // ---- reachability (which rules / alternate each accept needs)
   const passIds = E.PASSES.map((p) => p.id);
