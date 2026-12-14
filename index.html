@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CyOyBmYcEfAocMyXrRaqYrLXvvF5hmfGkuIYCHzCEvo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Biqq88RWT/1FkCucA5Ae/Sb4MJZtWSB9z7yexo5awkA=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9171,9 +9171,10 @@
     }
 
     load() {
-      // E1-9: what was read, for ProgressMirror.merge at boot (a failed
-      // load below saves defaults, which must not count as a writer that
-      // knew every track).
+      // E1-9: what was read, for ProgressMirror.merge at boot. A rejected or
+      // unreadable value goes back to null (a writer that knew no track), so
+      // the defaults saved below never count as a writer that knew every
+      // track and the mirror puts its progress back.
       this._loadedRaw = null;
       try {
         const raw = localStorage.getItem(this.storageKey);
@@ -9182,6 +9183,7 @@
         const next = this._migrate(JSON.parse(raw));
         if (!next) {
           console.warn('GameState stored value failed validation; resetting.');
+          this._loadedRaw = null;
           this.state = this._defaultState();
           this.save();
           return;
@@ -9189,6 +9191,7 @@
         this.state = next;
       } catch (e) {
         console.warn('GameState load failed:', e);
+        this._loadedRaw = null;
         this.state = this._defaultState();
         try { this.save(); } catch (_) {}
       }
@@ -9440,19 +9443,31 @@
        { v:1, ln, tracks: { <track>: { done: [qid], learn: { qid: item } } } }
      ln = the ledger's `n` when the mirror last saw it: `n` only grows
      until the ledger is cleared, so a smaller one means it was cleared.
-     Merge (boot and the storage event):
-       completions  a track KEY missing from the stored `completed` means
-                    the writer did not know the track: its mirrored qids
-                    are put back. A key that is present (even empty) is
-                    authoritative and the mirror follows it, so a reset or
-                    import in any v4.3+ tab is never undone.
+     Merge (boot and, after a short settle, the storage event):
+       completions  a track KEY missing from the stored `completed` (or
+                    not an object) means the writer did not know the
+                    track (v4.2): its mirrored qids are put back. A key
+                    that is present was written by a v4.3.0+ tab, which
+                    may still be stale (opened before newer work): a
+                    mirrored qid it lacks is put back only when the
+                    ledger proves it, i.e. ghost.learn.v1 exists, has the
+                    same lineage (n >= ln) and still holds the qid with
+                    c:1. Otherwise the key stands and the mirror follows
+                    it; such a drop means a reset or import elsewhere, so
+                    the mirror keeps only the ledger items stored now. A
+                    reset or import in any v4.3.x tab clears the ledger
+                    (v4.3.1 also clears or replaces the mirror first), so
+                    it is never undone. The ledger is judged as stored,
+                    before any mirrored item is put back into it.
        ledger       mirrored items missing from a ledger of the same
                     lineage are put back; a cleared ledger clears them.
      reset clears the mirror; import replaces it with the imported
      progress (ledger part empty). Every read is validated: known tracks
      keep only their own known qids; a later release's track (a key this
      build does not know) is carried unchanged in shape, so this build
-     never erases another release's mirror. Size-capped. Never throws.
+     never erases another release's mirror. Reads go to localStorage
+     first (PromoStore's memory copy only when the read throws).
+     Size-capped. Never throws.
      ============================================================ */
   const MIRROR_TRACKS = ['cpp', 'cuda'];
   const MIRROR_MAX_CHARS = 262144;
@@ -9465,21 +9480,36 @@
     _plain(o) { return !!o && typeof o === 'object' && !Array.isArray(o); },
     _own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); },
     _known(t) { return (q) => { const x = qIndex(q); return !!x && x.track === t; }; },
+    /** The stored text: localStorage first, so a write another tab made is
+     *  seen even after this tab's own write failed; PromoStore's memory
+     *  copy only when localStorage cannot be read. */
+    _get() {
+      try { return localStorage.getItem(this.KEY); }
+      catch (_) { return PromoStore.get(this.KEY); }
+    },
     read() {
       const out = { v: 1, ln: 0, tracks: {} };
       let raw = null;
       try {
-        const s = PromoStore.get(this.KEY);
+        const s = this._get();
         if (typeof s === 'string' && s.length <= MIRROR_MAX_CHARS) raw = JSON.parse(s);
       } catch (_) { raw = null; }
       if (!this._plain(raw) || raw.v !== 1 || !this._plain(raw.tracks)) return out;
       out.ln = LearnLog._int(raw.ln, 1e9);
-      Object.keys(raw.tracks).slice(0, this.MAX_TRACKS).forEach((t) => {
+      // MIRROR_TRACKS first, then at most MAX_TRACKS carried keys, counting
+      // only keys that pass the checks: junk keys cannot push cpp out.
+      const keys = MIRROR_TRACKS.filter((t) => this._own(raw.tracks, t));
+      let carried = 0;
+      for (const t of Object.keys(raw.tracks)) {
+        if (carried >= this.MAX_TRACKS) break;
+        // A track every live release knows is not mirrored.
+        if (TRACKS.includes(t) || !this.TRACK_RE.test(t) || !this._plain(raw.tracks[t])) continue;
+        keys.push(t); carried++;
+      }
+      keys.forEach((t) => {
         const src = raw.tracks[t];
         if (!this.TRACK_RE.test(t) || !this._plain(src)) return;
         const mine = MIRROR_TRACKS.includes(t);
-        // A track every live release knows is not mirrored.
-        if (!mine && TRACKS.includes(t)) return;
         const ok = mine ? this._known(t) : (q) => this.QID_RE.test(q);
         const keepQ = mine ? qIndex : (q) => this.QID_RE.test(q);
         const done = Array.isArray(src.done)
@@ -9500,7 +9530,7 @@
     _write(m) {
       const s = JSON.stringify(m);
       if (s.length > MIRROR_MAX_CHARS) return;
-      if (PromoStore.get(this.KEY) !== s) PromoStore.set(this.KEY, s);
+      if (this._get() !== s) PromoStore.set(this.KEY, s);
     },
     _track(m, t) { return m.tracks[t] || (m.tracks[t] = { done: [], learn: {} }); },
     /** GameState.markComplete. */
@@ -9539,7 +9569,7 @@
       const m = this.read();
       Object.keys(m.tracks).forEach((t) => { m.tracks[t].learn = {}; });
       m.ln = 0;
-      if (PromoStore.get(this.KEY) !== null) this._write(m);
+      if (this._get() !== null) this._write(m);
     },
     /** Put mirrored ledger items missing from `o` (LearnLog.read() shape)
      *  back into it; `present`: ghost.learn.v1 exists. A cleared ledger
@@ -9550,7 +9580,7 @@
       if (!present || o.n < m.ln) {
         let had = false;
         MIRROR_TRACKS.forEach((t) => { const tr = m.tracks[t]; if (tr && Object.keys(tr.learn).length) { tr.learn = {}; had = true; } });
-        if (had || m.ln !== o.n) { m.ln = o.n; if (PromoStore.get(this.KEY) !== null) this._write(m); }
+        if (had || m.ln !== o.n) { m.ln = o.n; if (this._get() !== null) this._write(m); }
         return false;
       }
       let changed = false;
@@ -9564,7 +9594,8 @@
       return changed;
     },
     /** After a ledger write: upsert its MIRROR_TRACKS items (items only
-     *  leave the mirror through reset, import or a cleared ledger). */
+     *  leave the mirror through reset, import, a cleared ledger, or a
+     *  merge in which a present track key drops their qid). */
     projectLearn(o) {
       const m = this.read();
       Object.keys(o.items).forEach((q) => {
@@ -9574,7 +9605,7 @@
       });
       m.ln = o.n;
       // Nothing to mirror yet: do not create the key.
-      if (!Object.keys(m.tracks).length && PromoStore.get(this.KEY) === null) return;
+      if (!Object.keys(m.tracks).length && this._get() === null) return;
       this._write(m);
     },
     /** Boot (with GameState._loadedRaw) and the storage event (with the
@@ -9587,28 +9618,49 @@
       try { const p = raw ? JSON.parse(raw) : null; if (this._plain(p) && this._plain(p.completed)) src = p.completed; } catch (_) {}
       const m = this.read();
       const before = JSON.stringify(m);
-      let stateChanged = false;
+      // The ledger as stored, read before any mirrored item is put back into
+      // it: only its own c:1 items count as proof below (the mirror never
+      // certifies itself). Same lineage: it exists and n >= the mirror's ln.
+      const present = PromoStore.get(LearnLog.KEY) !== null;
+      const o = LearnLog.read();
+      const lineage = present && o.n >= m.ln;
+      let stateChanged = false, shrunk = false;
       MIRROR_TRACKS.forEach((t) => {
         const cur = gs.state.completed[t] || (gs.state.completed[t] = {});
         const tr = this._track(m, t);
-        if (this._own(src, t)) {
-          // The writer knew this track: the mirror follows it.
-          tr.done = Object.keys(cur).filter((q) => cur[q] === true && this._known(t)(q)).sort();
+        if (this._own(src, t) && this._plain(src[t])) {
+          // The writer knew this track (v4.3.0+). A stale tab's save keeps
+          // the ledger, which still proves the newer work: put back what it
+          // holds with c:1. A reset or import cleared the ledger: the key
+          // stands and the mirror follows it.
+          if (lineage) {
+            tr.done.forEach((q) => {
+              const it = o.items[q];
+              if (cur[q] !== true && it && it.c === 1) { cur[q] = true; stateChanged = true; }
+            });
+          }
+          const next = Object.keys(cur).filter((q) => cur[q] === true && this._known(t)(q)).sort();
+          if (tr.done.some((q) => !next.includes(q))) shrunk = true;
+          tr.done = next;
         } else {
           tr.done.forEach((q) => { if (cur[q] !== true) { cur[q] = true; stateChanged = true; } });
         }
       });
-      // Ledger: put dropped items back, then mirror what is there now.
+      // Ledger: put dropped items back, then mirror what is there now. A
+      // present key that dropped a mirrored qid the ledger does not prove
+      // means a reset or import elsewhere, and both clear the ledger: the
+      // mirror's items describe the old history, so none is put back (now
+      // or later, once a new ledger's n has grown past ln); the mirror keeps
+      // only what the ledger holds now.
       let learnChanged = false;
-      const present = PromoStore.get(LearnLog.KEY) !== null;
-      const o = LearnLog.read();
-      if (!present || o.n < m.ln) {
-        MIRROR_TRACKS.forEach((t) => { if (m.tracks[t]) m.tracks[t].learn = {}; });
-      } else {
-        MIRROR_TRACKS.forEach((t) => {
-          const tr = m.tracks[t];
-          Object.keys(tr.learn).forEach((q) => { if (!o.items[q]) { o.items[q] = tr.learn[q]; learnChanged = true; } });
-        });
+      if (!lineage || shrunk) MIRROR_TRACKS.forEach((t) => { if (m.tracks[t]) m.tracks[t].learn = {}; });
+      if (lineage) {
+        if (!shrunk) {
+          MIRROR_TRACKS.forEach((t) => {
+            const tr = m.tracks[t];
+            Object.keys(tr.learn).forEach((q) => { if (!o.items[q]) { o.items[q] = tr.learn[q]; learnChanged = true; } });
+          });
+        }
         Object.keys(o.items).forEach((q) => {
           const x = qIndex(q);
           if (x && MIRROR_TRACKS.includes(x.track)) this._track(m, x.track).learn[q] = o.items[q];
@@ -9617,7 +9669,7 @@
       m.ln = o.n;
       MIRROR_TRACKS.forEach((t) => { const tr = m.tracks[t]; if (tr && !tr.done.length && !Object.keys(tr.learn).length) delete m.tracks[t]; });
       if (JSON.stringify(m) !== before) {
-        if (Object.keys(m.tracks).length || PromoStore.get(this.KEY) !== null) this._write(m);
+        if (Object.keys(m.tracks).length || this._get() !== null) this._write(m);
       }
       if (learnChanged) PromoStore.set(LearnLog.KEY, JSON.stringify(o));
       if (stateChanged) gs.save();
@@ -25243,15 +25295,19 @@ function stringifyArg(v) {
       const q = new URLSearchParams(ASSET_V).toString();
       // E1-5: sw.js calls skipWaiting and clients.claim, so a deploy fires
       // controllerchange in every open tab. Two loads must not show the
-      // banner: the first install (no controller before; read it before
+      // banner: the first install (no worker before; read it before
       // register()) and a returning visit whose page is already the new
       // build (it loaded under the old worker, HTML is network-first, and
       // its own register() swapped the worker in). So the banner needs a
-      // prior controller AND a new worker that serves another build: a
+      // prior worker AND a new worker that serves another build: a
       // different script URL (other asset hashes) or a precached
       // index.html whose inline-script hash (the CSP sha256) is not ours.
+      // A prior worker is this page's controller, or an active registration
+      // when the page is not controlled (a hard reload bypasses the worker).
       let hadController = false;
       try { hadController = !!navigator.serviceWorker.controller; } catch (_) {}
+      const priorWorker = hadController ? Promise.resolve(true)
+        : navigator.serviceWorker.getRegistration().then((r) => !!(r && r.active)).catch(() => false);
       const ownSw = new URL('sw.js?' + q, location.href).href;
       const shaOf = (text) => (String(text || '').match(/'sha256-[A-Za-z0-9+/=]+'/g) || []).join(' ');
       let ownSha = '';
@@ -25272,11 +25328,15 @@ function stringifyArg(v) {
       const onControllerChange = () => {
         const had = hadController;
         hadController = true;
-        if (!had) return;
-        servesOtherBuild().then((other) => { if (other) showUpdateBanner(); }).catch(() => {});
+        priorWorker.then((prior) => {
+          if (!had && !prior) return;
+          return servesOtherBuild().then((other) => { if (other) showUpdateBanner(); });
+        }).catch(() => {});
       };
       try { navigator.serviceWorker.addEventListener('controllerchange', onControllerChange); } catch (_) {}
-      navigator.serviceWorker.register('sw.js?' + q).catch(() => {});
+      // register() waits for the registration lookup, so its own first
+      // install can never be counted as a prior worker.
+      priorWorker.then(() => navigator.serviceWorker.register('sw.js?' + q)).catch(() => {});
     }
 
     // E1-5: the update banner. Keyboard reachable (first in tab order),
@@ -25303,18 +25363,25 @@ function stringifyArg(v) {
       });
     }
 
-    // E1-5: another tab wrote progress. Reload it from storage (keeping this
-    // tab's active track and session counts), apply the E1-9 mirror merge
-    // (so a stale writer cannot erase newer-track work here), then redraw
-    // the rails, ticker and map. The terminal and its input line are not
-    // touched. ghost.learn.v1 alone (a stale tab's hint): mirror merge only.
-    window.addEventListener('storage', (e) => {
+    // E1-5: another tab wrote progress. Adopt it at once (keeping this tab's
+    // active track and session counts), so a save here cannot write back
+    // an older state over it. The E1-9 mirror merge waits until the writes
+    // settle: a v4.3.0 reset or import writes ghostTerminal.state before
+    // it clears ghost.learn.v1, and its events can arrive one by one, so
+    // a merge on the first event could still see the old ledger and undo
+    // the reset. After STORAGE_SETTLE_MS without another event: re-adopt,
+    // merge (so a stale writer cannot erase newer-track work here), then
+    // redraw the rails, ticker and map. The terminal and its input line
+    // are not touched. ghost.learn.v1 alone (a stale tab's hint): ledger
+    // merge only.
+    const STORAGE_SETTLE_MS = 150;
+    let syncTimer = 0, syncState = false;
+    const settleSync = () => {
+      syncTimer = 0;
+      const full = syncState;
+      syncState = false;
       try {
-        if (e.storageArea && e.storageArea !== window.localStorage) return;
-        const k = e.key;
-        if (k === LearnLog.KEY) {
-          if (!ProgressMirror.mergeLearn()) return;
-        } else if (k === null || k === state.storageKey) {
+        if (full) {
           const raw = state.reloadFromStorage();
           if (raw === false) return;
           // Promotion / achievement keys are reconciled only when the mirror
@@ -25323,8 +25390,20 @@ function stringifyArg(v) {
             try { PromoSeen.reconcile(state); } catch (_) {}
             try { Achievements.reconcile(state); } catch (_) {}
           }
-        } else return;
+        } else if (!ProgressMirror.mergeLearn()) return;
         app.updateHeader(); app.ui.renderAll(app); app.updateActionBar();
+      } catch (err) { try { console.warn('storage sync:', err); } catch (_) {} }
+    };
+    window.addEventListener('storage', (e) => {
+      try {
+        if (e.storageArea && e.storageArea !== window.localStorage) return;
+        const k = e.key;
+        if (k === null || k === state.storageKey) {
+          syncState = true;
+          state.reloadFromStorage();
+        } else if (k !== LearnLog.KEY) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(settleSync, STORAGE_SETTLE_MS);
       } catch (err) { try { console.warn('storage sync:', err); } catch (_) {} }
     });
 
@@ -25334,7 +25413,7 @@ function stringifyArg(v) {
                        LearnLog, Achievements, GhostLearnUI, hintLadder, qIndex, localDay, TAG_VOCAB,
                        SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE,
                        ShareCode, TRACKS, TRACKS_DISPLAY, TRACK_META, trackUnlocked, trackLockText, resolveTrack, STATE_VERSION,
-                       ProgressMirror, MIRROR_TRACKS };
+                       ProgressMirror, MIRROR_TRACKS, PromoStore };
 
     // Clock
     const clock = document.getElementById('footer-clock');
