@@ -73,9 +73,11 @@
  *              legacy 47-char) are never undone; E1-5 a storage write from
  *              another tab (stale v4.2 writer, ledger-only write, a reset)
  *              reloads progress and keeps the input line and active track,
- *              and controllerchange shows the reload banner only when the
- *              page already had a controller (announced once, Reload /
- *              Dismiss / Esc, no auto-reload)
+ *              and controllerchange shows the reload banner only when a
+ *              prior controller is replaced by another build (a worker with
+ *              another URL, or a precached page with another script hash;
+ *              never on first install or on a page that is already current),
+ *              announced once, Reload / Dismiss / Esc, no auto-reload
  *   page       no CSP violations, service worker precaches versioned URLs
  *              (theme-boot.js included) and serves the app offline, with
  *              theme-boot.js applied before <body> on the offline reload
@@ -4159,19 +4161,36 @@ if (!process.env.SKIP_PYTHON) {
     if (!first8.reg || !first8.ctl) fails.push('setup: the first load never got a controller: ' + JSON.stringify(first8));
     if (!first8.hidden) fails.push('banner shown on first install (controllerchange from no controller)');
     await reload8();
+    // Page and worker are the same build: a controllerchange shows nothing.
     fails.push(...await p8.evaluate(async () => {
       const out = [];
       const ban = document.getElementById('update-banner');
       if (!navigator.serviceWorker.controller) out.push('setup: reloaded page not controlled');
       if (!ban.hidden) out.push('banner shown on a plain reload');
+      navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
+      await new Promise((r) => setTimeout(r, 300));
+      if (!ban.hidden) out.push('banner shown although the worker serves this build');
+      return out;
+    }));
+    // A worker with another script URL (another release's asset hashes)
+    // takes over this controlled page: the banner shows.
+    fails.push(...await p8.evaluate(async () => {
+      const out = [];
+      const ban = document.getElementById('update-banner');
       window.__noReload = 1;
       const live = document.getElementById('sr-live'); const msgs = [];
       const mo = new MutationObserver(() => { if (live.textContent) msgs.push(live.textContent); });
       mo.observe(live, { childList: true, characterData: true, subtree: true });
       const focusBefore = document.activeElement;
-      navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
-      await new Promise((r) => setTimeout(r, 50));
-      if (ban.hidden || !ban.getClientRects().length) out.push('banner not shown after controllerchange');
+      const own = navigator.serviceWorker.controller.scriptURL;
+      window.__ownSw = own;
+      await navigator.serviceWorker.register(own + '&probe=1');
+      const t0 = performance.now();
+      while (!/probe=1/.test((navigator.serviceWorker.controller || {}).scriptURL || '') && performance.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
+      if (!/probe=1/.test((navigator.serviceWorker.controller || {}).scriptURL || '')) { out.push('setup: probe worker never took over'); mo.disconnect(); return out; }
+      const t1 = performance.now();
+      while (ban.hidden && performance.now() - t1 < 3000) await new Promise((r) => setTimeout(r, 30));
+      if (ban.hidden || !ban.getClientRects().length) out.push('banner not shown after another build took over');
       if (!/new version/i.test(ban.textContent || '')) out.push('banner text: ' + ban.textContent);
       if (msgs.length !== 1 || !/new version/i.test(msgs[0])) out.push('sr-live: ' + JSON.stringify(msgs));
       if (document.activeElement !== focusBefore) out.push('banner stole focus');
@@ -4183,9 +4202,8 @@ if (!process.env.SKIP_PYTHON) {
       if (order.indexOf(go) > order.indexOf(document.getElementById('btn-palette'))) out.push('banner after the header in tab order');
       // A second change while it is up does not announce again.
       navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
-      await new Promise((r) => setTimeout(r, 30));
-      if (msgs.length !== 1) out.push('second controllerchange announced again');
       await new Promise((r) => setTimeout(r, 300));
+      if (msgs.length !== 1) out.push('second controllerchange announced again');
       if (window.__noReload !== 1) out.push('page reloaded by itself');
       // Esc on the banner dismisses it.
       go.focus();
@@ -4193,18 +4211,46 @@ if (!process.env.SKIP_PYTHON) {
       if (!ban.hidden) out.push('Escape did not dismiss');
       // Show again, dismiss with the button.
       navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
+      await new Promise((r) => setTimeout(r, 300));
       if (ban.hidden) out.push('banner not shown the second time');
       no.click();
       if (!ban.hidden) out.push('Dismiss did not hide the banner');
       mo.disconnect();
-      // Show again for the Reload check below.
-      navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
       return out;
     }));
-    await Promise.all([p8.waitForEvent('load', { timeout: 20000 }).catch(() => null), p8.click('#update-reload')]);
-    await ready8();
-    if (await p8.evaluate(() => window.__noReload === 1)) fails.push('Reload button did not reload');
-    report('v4.3.1 E1-5: controllerchange banner only with a prior controller; announced once, keyboard reachable, Reload / Dismiss / Esc, no auto-reload', fails);
+    // The returning-visit case: this page loads under the probe worker (an
+    // "old" controller), and its own register() swaps its own worker in.
+    // The page is already that build: no banner.
+    await reload8();
+    fails.push(...await p8.evaluate(async () => {
+      const out = [];
+      const ban = document.getElementById('update-banner');
+      const t0 = performance.now();
+      while (/probe=1/.test((navigator.serviceWorker.controller || {}).scriptURL || '') && performance.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
+      if (/probe=1/.test((navigator.serviceWorker.controller || {}).scriptURL || '')) { out.push('setup: own worker never took over again'); return out; }
+      await new Promise((r) => setTimeout(r, 400));
+      if (!ban.hidden) out.push('banner shown on a page that is already the new build');
+      // Same worker URL, but the precached index.html is another build (a
+      // template-only release): the banner shows.
+      const url = new URL('index.html', location.href).href;
+      const res = await caches.match(url);
+      if (!res) { out.push('setup: no precached index.html'); return out; }
+      const html = (await res.text()).replace(/'sha256-[A-Za-z0-9+/=]+'/, "'sha256-AAAAotherbuildAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='");
+      const names = await caches.keys();
+      for (const n of names) { const c = await caches.open(n); if (await c.match(url)) await c.put(url, new Response(html, { headers: { 'Content-Type': 'text/html' } })); }
+      window.__noReload = 1;
+      navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
+      const t1 = performance.now();
+      while (ban.hidden && performance.now() - t1 < 3000) await new Promise((r) => setTimeout(r, 30));
+      if (ban.hidden) out.push('banner not shown when the precached page is another build');
+      return out;
+    }));
+    if (await p8.evaluate(() => !document.getElementById('update-banner').hidden)) {
+      await Promise.all([p8.waitForEvent('load', { timeout: 20000 }).catch(() => null), p8.click('#update-reload', { timeout: 5000 })]);
+      await ready8();
+      if (await p8.evaluate(() => window.__noReload === 1)) fails.push('Reload button did not reload');
+    } else fails.push('Reload not checked: the banner is not up');
+    report('v4.3.1 E1-5: reload banner only when a prior controller is replaced by another build (not first install, not a page already current); announced once, keyboard reachable, Reload / Dismiss / Esc, no auto-reload', fails);
   }
 
   report('v4.3.1 page: no CSP violations, no page errors', await p8.evaluate(() => window.__cspViolations.slice()).then((v) => {
