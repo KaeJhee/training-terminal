@@ -10,6 +10,20 @@ engine work when a CDN is blocked. Upstream licenses apply (MIT).
 | `sql.js/sql-wasm.js`, `sql.js/sql-wasm.wasm` | [sql.js](https://github.com/sql-js/sql.js) | 1.17.0 (SQLite 3.54.1) |
 | `fonts/*` | [DM Sans](https://fonts.google.com/specimen/DM+Sans), [DM Mono](https://fonts.google.com/specimen/DM+Mono) (SIL Open Font License) | latin subsets |
 
+**Integrity manifest.** [`MANIFEST.json`](MANIFEST.json) lists a sha384
+(`sha384-<base64>`, the SRI form) for every git-tracked file under `vendor/`,
+fonts and this file included; only the manifest itself is left out. The
+hash is over the git blob form: text files (`.js .mjs .css .md .json .txt
+.html .svg`) have CRLF turned into LF first, binary files (`.woff2 .wasm`
+...) are hashed as they are, and any other extension is text unless it
+has a NUL byte in its first 8000 bytes (git's `text=auto` rule). So a CRLF
+checkout on Windows or OneDrive and an LF checkout in CI give the same
+hashes. `python build.py --check` (and every build) fails on a changed
+file, a listed file that is missing, or a file under `vendor/` that the
+manifest does not list. After an intended change to a vendored file,
+record it below, change `sw.js`, and run
+`python build.py --update-vendor-manifest`.
+
 xterm 6.0.0 and addon-fit 0.11.0 are the packages' `lib/*.js` and `css/`
 files, byte-identical to the registry tarballs (`dist.integrity` sha512
 verified) and to jsDelivr's listed sha256 per file:

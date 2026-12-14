@@ -9,6 +9,7 @@ Usage:
     python build.py                 # build (write index.html, print summary)
     python build.py --check         # lint only (no write); exit 1 on warnings
     python build.py --selftest-tags # run the tag-parser probe cases (D28)
+    python build.py --update-vendor-manifest  # rewrite vendor/MANIFEST.json
 
 Content file format:
 
@@ -39,6 +40,7 @@ import base64
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Iterable
@@ -1329,6 +1331,131 @@ def migrate_tags(repo_root: Path) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------------------
+# Vendored-file manifest (v4.3.1, E1-6). vendor/MANIFEST.json holds a sha384 of
+# every git-tracked file under vendor/ except itself; `build.py` / `--check`
+# verify it and `--update-vendor-manifest` rewrites it.
+#
+# Hashes are over the git blob form, so a CRLF checkout (OneDrive, Windows with
+# core.autocrlf) and an LF one (CI) agree:
+#   - a text file has every CRLF turned into LF before hashing (what
+#     `.gitattributes` `text=auto eol=lf` stores; a lone CR is kept);
+#   - a binary file is hashed as it is.
+# Text vs binary is by extension: VENDOR_TEXT_EXT is text, VENDOR_BINARY_EXT is
+# binary, and any other extension falls back to git's own `text=auto` rule (a
+# NUL byte in the first 8000 bytes means binary), which a CRLF/LF change cannot
+# flip. The value is `sha384-<base64>`, the same form as an SRI hash and as the
+# tables in vendor/SOURCES.md.
+# --------------------------------------------------------------------------------------
+
+VENDOR_DIR = "vendor"
+VENDOR_MANIFEST = "vendor/MANIFEST.json"
+VENDOR_TEXT_EXT = frozenset({".js", ".mjs", ".css", ".md", ".json", ".txt", ".html", ".svg"})
+VENDOR_BINARY_EXT = frozenset({".woff2", ".woff", ".ttf", ".otf", ".wasm", ".png", ".ico",
+                               ".jpg", ".gif", ".zip", ".gz"})
+# OS litter (OneDrive / Explorer / Finder) that is never part of the vendored set.
+VENDOR_IGNORE_NAMES = frozenset({"desktop.ini", "Thumbs.db", ".DS_Store"})
+
+
+def _vendor_is_text(rel: str, data: bytes) -> bool:
+    ext = Path(rel).suffix.lower()
+    if ext in VENDOR_TEXT_EXT:
+        return True
+    if ext in VENDOR_BINARY_EXT:
+        return False
+    return b"\0" not in data[:8000]
+
+
+def vendor_digest(rel: str, data: bytes) -> tuple[str, int]:
+    """(`sha384-<base64>`, size) of a vendor file's git blob form."""
+    if _vendor_is_text(rel, data):
+        data = data.replace(b"\r\n", b"\n")
+    return "sha384-" + base64.b64encode(hashlib.sha384(data).digest()).decode("ascii"), len(data)
+
+
+def _vendor_files_on_disk(repo_root: Path) -> list[str]:
+    root = repo_root / VENDOR_DIR
+    out = []
+    for f in root.rglob("*"):
+        if not f.is_file() or f.name in VENDOR_IGNORE_NAMES:
+            continue
+        rel = f.relative_to(repo_root).as_posix()
+        if rel != VENDOR_MANIFEST:
+            out.append(rel)
+    return sorted(out)
+
+
+def check_vendor_manifest(repo_root: Path, *, errors: list[str]) -> None:
+    """Every file under vendor/ (on disk, so no git needed) must be listed in
+    vendor/MANIFEST.json with a matching sha384, and every listed file must
+    exist."""
+    regen = "run `python build.py --update-vendor-manifest`"
+    path = repo_root / VENDOR_MANIFEST
+    if not path.is_file():
+        errors.append(f"{VENDOR_MANIFEST}: missing; {regen} and commit it")
+        return
+    try:
+        listed = json.loads(path.read_text(encoding="utf-8"))["files"]
+        if not isinstance(listed, dict):
+            raise ValueError("`files` is not an object")
+    except (ValueError, KeyError) as e:
+        errors.append(f"{VENDOR_MANIFEST}: unreadable ({e}); {regen}")
+        return
+    on_disk = _vendor_files_on_disk(repo_root)
+    for rel in on_disk:
+        entry = listed.get(rel)
+        if entry is None:
+            errors.append(f"{rel}: not in {VENDOR_MANIFEST} (an untracked extra file?). "
+                          f"Remove it, or `git add` it, record its source in "
+                          f"vendor/SOURCES.md and {regen}")
+            continue
+        digest, size = vendor_digest(rel, (repo_root / rel).read_bytes())
+        want = entry.get("sha384") if isinstance(entry, dict) else None
+        if digest != want:
+            errors.append(f"{rel}: sha384 does not match {VENDOR_MANIFEST} "
+                          f"(file {digest} {size:,} bytes, manifest {want}); the vendored "
+                          f"file was changed. Restore it, or if the change is intended, "
+                          f"record it in vendor/SOURCES.md, change sw.js and {regen}")
+    for rel in sorted(set(listed) - set(on_disk)):
+        errors.append(f"{rel}: listed in {VENDOR_MANIFEST} but missing from disk; "
+                      f"restore it or {regen}")
+
+
+def update_vendor_manifest(repo_root: Path) -> int:
+    """Rewrite vendor/MANIFEST.json from the git-tracked files under vendor/
+    (a disk walk when git is unavailable)."""
+    try:
+        out = subprocess.run(["git", "ls-files", "-z", "--", VENDOR_DIR], cwd=repo_root,
+                             capture_output=True, check=True).stdout
+        files = sorted(p for p in out.decode("utf-8").split("\0") if p and p != VENDOR_MANIFEST)
+        source = "git ls-files"
+    except (OSError, subprocess.CalledProcessError):
+        files = _vendor_files_on_disk(repo_root)
+        source = "disk walk (git unavailable)"
+    entries = {}
+    for rel in files:
+        digest, size = vendor_digest(rel, (repo_root / rel).read_bytes())
+        entries[rel] = {"bytes": size, "sha384": digest}
+    manifest = {
+        "about": "sha384 of every git-tracked file under vendor/ except this one, over "
+                 "the git blob form (CRLF -> LF for text files). Verified by "
+                 "`python build.py --check`; rewrite with "
+                 "`python build.py --update-vendor-manifest`. See vendor/SOURCES.md.",
+        "algorithm": "sha384",
+        "files": entries,
+    }
+    text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
+    (repo_root / VENDOR_MANIFEST).write_text(text, encoding="utf-8", newline="\n")
+    print(f"Wrote {VENDOR_MANIFEST}: {len(entries)} files (from {source})")
+    for rel, e in entries.items():
+        print(f"  {e['sha384']}  {e['bytes']:>9,}  {rel}")
+    extra = sorted(set(_vendor_files_on_disk(repo_root)) - set(entries))
+    for rel in extra:
+        print(f"  NOTE: {rel} is on disk but not tracked by git; --check will fail "
+              f"until it is removed or added and the manifest is rewritten")
+    return 1 if extra else 0
+
+
 def short_hash(text: str) -> str:
     """md5 of LF-normalized UTF-8 text, 12 hex chars. Normalizing line endings
     keeps the stamp identical on a Windows (autocrlf) checkout and in CI."""
@@ -1501,6 +1628,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     warn_question_tags_and_hints(template_text, errors=errors)
     warn_pattern_question_shape(template_text, errors=errors)
     check_template_tokens(template_text, errors=errors)
+    check_vendor_manifest(repo_root, errors=errors)
     helpers = (repo_root / GRADE_HELPERS_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
     template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), helpers,
                                         label="src/index.template.html", errors=errors)
@@ -1734,8 +1862,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--selftest-tags", action="store_true",
                    help="run the tag-parser probe cases (code-line literals, prose "
                         "errors, the C++/CUDA content lint). Does not build.")
+    p.add_argument("--update-vendor-manifest", action="store_true",
+                   help="rewrite vendor/MANIFEST.json (sha384 of every git-tracked file "
+                        "under vendor/). Does not build.")
     args = p.parse_args(argv)
     repo_root = Path(__file__).resolve().parent
+    if args.update_vendor_manifest:
+        return update_vendor_manifest(repo_root)
     if args.selftest_tags:
         return selftest_tags()
     if args.migrate_tags:
