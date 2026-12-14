@@ -48,6 +48,11 @@ Input (first that applies):
                    gate_flags}]}`;
   --template FILE  the CPP/CUDA_QUESTIONS blocks of src/index.template.html
                    (default when --bank is not given).
+  --bank-fallback FILE
+                   transitional: the template, unless its block for the
+                   track is missing or empty, then this bank (CI uses
+                   tests/fixtures/cpp_cuda_bank.json until the v4.3 question
+                   blocks land; remove at integration).
 
 Usage:
   python3 tests/cpp_compile_gate.py --track cpp|cuda [--godbolt] [--cache DIR]
@@ -207,6 +212,14 @@ def load_template(path, track):
     body = body.rstrip().rstrip(',')
     val = json.loads(body)
     return [from_template_question(q, tier) for tier, q in _questions_from_track_value(val)]
+
+
+def template_has_questions(path, track):
+    """False when the track's block is absent or holds no questions."""
+    try:
+        return bool(load_template(path, track))
+    except SystemExit:
+        return False
 
 
 # ------------------------------------------------------------------
@@ -614,7 +627,11 @@ class LocalBackend:
             p = os.path.join(d, 'gate' + suffix)
             with open(p, 'w', encoding='utf-8', newline='\n') as f:
                 f.write(source)
-            r = subprocess.run([self.exe] + flags + [p], capture_output=True, text=True, cwd=d)
+            # LC_ALL=C: ASCII quotes in diagnostics (g++ prints U+2018/2019
+            # under a UTF-8 locale, which came out as mojibake in CI).
+            r = subprocess.run([self.exe] + flags + [p], capture_output=True, text=True, cwd=d,
+                               encoding='utf-8', errors='replace',
+                               env=dict(os.environ, LC_ALL='C'))
             return {'ok': r.returncode == 0, 'stderr': r.stderr, 'timed_out': False}
 
 
@@ -804,6 +821,9 @@ def main():
     ap.add_argument('--track', required=True, choices=('cpp', 'cuda'))
     ap.add_argument('--bank', help='bank JSON {cpp:[...], cuda:[...]} or a pattern_qa.mjs --dump file')
     ap.add_argument('--template', default=str(TEMPLATE_PATH))
+    ap.add_argument('--bank-fallback', metavar='FILE',
+                    help='transitional: use this bank when the template block for the track '
+                         'is missing or empty (CI until the v4.3 question blocks land)')
     ap.add_argument('--godbolt', action='store_true')
     ap.add_argument('--compiler', help='local compiler executable (default g++ / nvcc)')
     ap.add_argument('--cache', help='directory of cached compile results (sha256 keyed)')
@@ -816,7 +836,18 @@ def main():
     args = ap.parse_args()
 
     track = args.track
-    questions = load_bank_file(args.bank, track) if args.bank else load_template(args.template, track)
+    source = args.bank or args.template
+    if args.bank:
+        questions = load_bank_file(args.bank, track)
+    elif args.bank_fallback and not template_has_questions(args.template, track):
+        # Transitional (v4.3 integration): CI gates the frozen bank until the
+        # template's block for this track is filled. Remove with the flag.
+        print('cpp_compile_gate: %s has no %s questions yet; gating --bank-fallback %s'
+              % (args.template, track, args.bank_fallback))
+        source = args.bank_fallback
+        questions = load_bank_file(args.bank_fallback, track)
+    else:
+        questions = load_template(args.template, track)
     if args.only:
         keep = set(args.only.split(','))
         questions = [q for q in questions if q['id'] in keep]
@@ -834,7 +865,7 @@ def main():
     backend = GodboltBackend(track) if args.godbolt else LocalBackend(track, args.compiler)
     cache = Cache(args.cache)
     print('C++/CUDA compile gate: track %s, %d questions, source %s' % (
-        track, len(questions), args.bank or args.template))
+        track, len(questions), source))
     print('  compiler: %s' % backend.version())
     print('  flags: %s' % ' '.join(FLAGS[track]))
 
