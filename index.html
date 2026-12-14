@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zksJrrXZHOFtaYZjkQfTBc/PPv4alRYbYNh79jhfG/0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tV7b9gO/RzXo4iFJaUQRNgkAcZXEhwQQfNfO1X06EdA=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -565,6 +565,8 @@
   .start-btn[aria-disabled="true"] { color: hsl(var(--h-dim)); border-color: hsl(var(--h-border-strong)); border-style: dashed; }
   .start-btn[aria-disabled="true"]:hover { background: transparent; color: hsl(var(--h-muted)); box-shadow: none; }
   .start-btn .sl-short { display: none; }
+  /* Six long labels need about 720px: the bottom bar goes short below that. */
+  @media (max-width: 760px) { #start-bar .start-btn .sl-long { display: none; } #start-bar .start-btn .sl-short { display: inline; } }
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
@@ -20740,9 +20742,6 @@ function stringifyArg(v) {
       if (!track || !TRACKS.includes(track) || trackUnlocked(this.state, track)) return false;
       const req = TRACK_META[track].requires;
       const why = trackLockText(this.state, track);
-      // A button click arrives with the cursor after `GHOST> `: start the
-      // refusal on its own line so it wraps at words.
-      try { if (this.term.buffer.active.cursorX > 0) this.write('\r\n'); } catch (_) {}
       this.writeWrapped(this.C.amber + `  ${trackLabel(track)} is a specialization. ${why}. Type \`start ${req.track}\`.` + this.C.reset);
       announce(`${trackLabel(track)} is locked. ${why}.`);
       return true;
@@ -21792,6 +21791,8 @@ function stringifyArg(v) {
       // A half-typed line at the prompt would otherwise stay in the buffer,
       // invisible, under the track banner.
       if (app.inputBuffer) { app._cursorToInputEnd(); app.write('\r\n'); app.inputBuffer = ''; app.cursorPos = 0; }
+      // A locked track's refusal prints at the prompt: put it on its own line.
+      else if (!trackUnlocked(app.state, resolveTrack(track) || track)) app.write('\r\n');
       app._runBusy('', (seq) => app.cmdStart(track, seq));
     });
     const warmPython = (e) => {

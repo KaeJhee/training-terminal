@@ -2964,6 +2964,10 @@ if (!process.env.SKIP_PYTHON) {
       await t.typeLine(app, cmd);
       const msgs = await live.stop();
       const scr = await t.screen(app);
+      const bf = app.term.buffer.active; const lines = [];
+      for (let i = 0; i < bf.length; i++) { const l = bf.getLine(i); if (l) lines.push(l.translateToString(true)); }
+      const at = lines.findIndex((l) => /specialization/.test(l));
+      if (at < 1 || !/^GHOST> /.test(lines[at - 1])) fails.push(cmd + ': refusal not right under the typed line: ' + JSON.stringify(lines.slice(0, at + 1)));
       if (!lockRe.test(scr)) fails.push(cmd + ': no lock text: ' + scr.slice(0, 240));
       if (msgs.length !== 1 || !/CUDA is locked/.test(msgs[0])) fails.push(cmd + ': sr ' + JSON.stringify(msgs));
       if (t.snap(app) !== before) fails.push(cmd + ': state changed');
@@ -2992,6 +2996,11 @@ if (!process.env.SKIP_PYTHON) {
       b.click();
       await t.sleep(60); await t.idle(app);
       if (!lockRe.test(await t.screen(app))) fails.push(s + ' click: no lock text');
+      // The refusal starts on its own line (not after `GHOST> `), and a
+      // typed refusal has no blank line before it.
+      const bf = app.term.buffer.active; const lines = [];
+      for (let i = 0; i < bf.length; i++) { const l = bf.getLine(i); if (l) lines.push(l.translateToString(true)); }
+      if (lines.some((l) => /^GHOST>.*specialization/.test(l))) fails.push(s + ' click: refusal printed after the prompt');
       if (t.snap(app) !== base) fails.push(s + ' click changed state');
     }
     const db = document.querySelector('#daily-tracks button[data-dtrack="cuda"]');
@@ -3299,9 +3308,20 @@ if (!process.env.SKIP_PYTHON) {
     });
     fails.push(...r2);
     await p7.keyboard.press('Escape');
+    // Between phone and desktop: one row, nothing clipped.
+    for (const w of [640, 700, 768, 1024]) {
+      await p7.setViewportSize({ width: w, height: 800 });
+      await p7.waitForTimeout(150);
+      const m = await p7.evaluate(() => {
+        const bar = document.getElementById('start-bar');
+        const bs = Array.from(bar.querySelectorAll('button'));
+        return { rows: new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size, over: bar.scrollWidth > bar.clientWidth + 1, cut: bs.filter((b) => b.scrollWidth > b.clientWidth + 1).length };
+      });
+      if (m.rows !== 1 || m.over || m.cut) fails.push('start bar at ' + w + 'px: ' + JSON.stringify(m));
+    }
     await p7.setViewportSize({ width: 1280, height: 800 });
     await p7.waitForTimeout(200);
-    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA) and no topic / rail / daily label is cut off', fails);
+    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA) and no topic / rail / daily label is cut off; one row at 640-1024px', fails);
   }
 
   const r12 = await p7.evaluate(async () => {
@@ -3353,6 +3373,18 @@ if (!process.env.SKIP_PYTHON) {
     if (!n || JSON.stringify(n.completed.cpp) !== '{}' || JSON.stringify(n.completed.cuda) !== '{}') fails.push('old save: ' + JSON.stringify(n && n.completed));
     const f = app.state._normalize({ version: 4, completed: { zig: { zig_intro_01: true }, junk: { x: 1 } }, activity: [] });
     if (!f || !f.completed.zig || f.completed.zig.zig_intro_01 !== true || f.completed.junk) fails.push('forward keys: ' + JSON.stringify(f && f.completed));
+    // Carried keys are inert: never counted, never earn anything, never break a render.
+    const zig = {}; for (let i = 0; i < 300; i++) zig['zig_' + i] = true;
+    await t.typeLine(app, 'import ' + JSON.stringify({ version: 4, activeTrack: null, completed: { zig, constructor: { a: true } }, activity: [], stats: {} }));
+    if (!app.state.state.completed.zig) fails.push('setup: forward import not applied');
+    g.Achievements.reconcile(app.state);
+    app.ui.renderAll(app);
+    const N = app.state.totalAuthored();
+    if (app.state.totalCompleted() !== 0 || document.getElementById('kpi-total').textContent !== '0/' + N || document.getElementById('mmap-total').textContent !== '0/' + N) fails.push('carried keys counted');
+    if (g.Achievements.has('full_clear')) fails.push('carried keys earned full_clear');
+    try { if (app.state.exportCode().length < 10) fails.push('exportCode'); } catch (e) { fails.push('exportCode threw: ' + e.message); }
+    for (const cmd of ['status', 'rank', 'achievements', 'topics', 'sprint board']) await t.typeLine(app, cmd);
+    await t.fresh();
     // Seen keys: v4.2 and v4.3 keys survive a read together.
     localStorage.setItem('ghost.promo.seen', JSON.stringify(['sql:closed', 'sql:master', 'all:closed', 'all:full', 'cuda:unlocked', 'cpp:amateur']));
     if (g.PromoSeen.list().length !== 6) fails.push('seen list rejected: ' + JSON.stringify(g.PromoSeen.list()));
