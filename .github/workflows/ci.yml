@@ -111,3 +111,131 @@ jobs:
 
       - name: RustEngine JS/Python parity
         run: python3 tests/rust_engine_parity.py
+
+  # C++ and CUDA compile gates (spec 8.3 / 8.7, D23 / D24). Each compiles
+  # every canonical answer, alternate and accept of its track, every init
+  # form rule P11 generates, and every reject (a reject that compiles needs
+  # a reason). Independent of the browser `test` job.
+  #
+  # TRANSITIONAL: `--bank-fallback tests/fixtures/cpp_cuda_bank.json` gates
+  # the frozen bank while a track's block in src/index.template.html is
+  # still empty. Once both blocks are filled, drop the flag here and delete
+  # tests/fixtures/cpp_cuda_bank.json (and the flag in the gate).
+  cpp:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: g++ version
+        run: g++ --version
+
+      - name: C++ compile gate (g++, C++17)
+        shell: bash
+        run: |
+          set +e
+          python3 tests/cpp_compile_gate.py --track cpp -v \
+            --bank-fallback tests/fixtures/cpp_cuda_bank.json 2>&1 | tee /tmp/gate.out
+          status=${PIPESTATUS[0]}
+          # Summary and failures become annotations, which are readable
+          # without signing in (job logs are not).
+          summary=$(grep -E '^  (compiler:|[0-9]+ must-compile|(canonical|alt|accept|init-form|scalar-form|reject) |compiler calls)|^cpp_compile_gate:|^P11 SCALAR' /tmp/gate.out | sed 's/^ *//' | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=cpp compile gate::${summary}"
+          if [ "$status" -ne 0 ]; then
+            if grep -q '^PROBLEMS' /tmp/gate.out; then
+              awk '/^PROBLEMS/{p=1; print "::error title=cpp compile gate::" $0; next}
+                   p && /^      /{buf = buf "%0A" substr($0, 7); next}
+                   p {if (buf != "") print "::error title=cpp compile gate::" buf; buf = substr($0, 3)}
+                   END {if (buf != "") print "::error title=cpp compile gate::" buf}' /tmp/gate.out | head -40
+            else
+              tail -25 /tmp/gate.out | sed 's/^/::error title=cpp compile gate::/'
+            fi
+          fi
+          exit $status
+
+  cuda:
+    runs-on: ubuntu-24.04
+    env:
+      CUDA_PKG: '12-9'
+      CUDA_HOME: /usr/local/cuda-12.9
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # The .deb files apt downloads (about 80 MB), so a warm run skips the
+      # download. apt-get update and dpkg still run every time.
+      - name: Cache CUDA apt downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/cuda-apt
+          key: cuda-apt-ubuntu2404-${{ env.CUDA_PKG }}-v1
+
+      - name: nvcc from NVIDIA apt repo (compiler + headers only)
+        shell: bash
+        run: |
+          start=$(date +%s)
+          mkdir -p "$HOME/cuda-apt/partial"
+          cached=$(ls "$HOME"/cuda-apt/*.deb 2>/dev/null | wc -l)
+          wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i cuda-keyring_1.1-1_all.deb
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/cuda-apt" \
+            cuda-nvcc-$CUDA_PKG cuda-cudart-dev-$CUDA_PKG cuda-cccl-$CUDA_PKG
+          # actions/cache runs as the runner user: hand the archive back.
+          sudo rm -f "$HOME/cuda-apt/lock"
+          sudo chown -R "$(id -u):$(id -g)" "$HOME/cuda-apt"
+          echo "$CUDA_HOME/bin" >> "$GITHUB_PATH"
+          echo "::notice title=cuda apt install::$(( $(date +%s) - start ))s; $cached .deb files were cached; archive now $(ls "$HOME"/cuda-apt/*.deb | wc -l) files, $(du -sh "$HOME/cuda-apt" | cut -f1)"
+
+      - name: Check headers the bank needs
+        shell: bash
+        run: |
+          nvcc --version
+          missing=0
+          for h in cuda_runtime.h cuda_fp16.h mma.h; do
+            if [ ! -f "$CUDA_HOME/include/$h" ]; then
+              echo "::error title=cuda headers::missing $CUDA_HOME/include/$h"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            find /usr/local/cuda* /usr/include -name 'mma.h' -o -name 'cuda_fp16.h' 2>/dev/null | head
+            exit 1
+          fi
+          # One TU with the gate's flags: fails here, not halfway through
+          # the gate, if nvcc and the host g++ disagree.
+          printf '#include <cuda_runtime.h>\n#include <cuda_fp16.h>\n#include <mma.h>\n__global__ void probe(float *p) { p[threadIdx.x] = __half2float(__float2half(1.0f)); }\n' > "$RUNNER_TEMP/probe.cu"
+          nvcc -std=c++17 -arch=sm_80 -c -x cu -o /dev/null "$RUNNER_TEMP/probe.cu" 2>&1 | tee "$RUNNER_TEMP/probe.out"
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            tail -20 "$RUNNER_TEMP/probe.out" | sed 's/^/::error title=nvcc probe::/'
+          fi
+          echo "::notice title=nvcc::$(nvcc --version | tail -2 | head -1); host $(g++ --version | head -1)"
+          exit $status
+
+      - name: CUDA compile gate (nvcc 12.9, sm_80)
+        shell: bash
+        run: |
+          set +e
+          python3 tests/cpp_compile_gate.py --track cuda -v \
+            --bank-fallback tests/fixtures/cpp_cuda_bank.json 2>&1 | tee /tmp/gate.out
+          status=${PIPESTATUS[0]}
+          summary=$(grep -E '^  (compiler:|[0-9]+ must-compile|(canonical|alt|accept|init-form|scalar-form|reject) |compiler calls)|^cpp_compile_gate:|^P11 SCALAR' /tmp/gate.out | sed 's/^ *//' | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=cuda compile gate::${summary}"
+          if [ "$status" -ne 0 ]; then
+            if grep -q '^PROBLEMS' /tmp/gate.out; then
+              awk '/^PROBLEMS/{p=1; print "::error title=cuda compile gate::" $0; next}
+                   p && /^      /{buf = buf "%0A" substr($0, 7); next}
+                   p {if (buf != "") print "::error title=cuda compile gate::" buf; buf = substr($0, 3)}
+                   END {if (buf != "") print "::error title=cuda compile gate::" buf}' /tmp/gate.out | head -40
+            else
+              tail -25 /tmp/gate.out | sed 's/^/::error title=cuda compile gate::/'
+            fi
+          fi
+          exit $status
