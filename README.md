@@ -7,6 +7,9 @@
 
 ![First screen, with a start button for each track](docs/screenshots/first-screen.png)
 
+On a phone the same page is one terminal with tabbed sheets:
+[mobile screenshot](docs/screenshots/mobile.png) (390 x 844).
+
 A browser trainer for SQL, Python, JavaScript, Rust and C++, plus a CUDA
 specialization. Six tracks, five tiers, ten questions each (300 total).
 It looks like a terminal. It is a practice tool, not a brokerage product and
@@ -124,6 +127,25 @@ the engine regression checks (`tests/engine_regress.mjs`). Separate jobs run
 the Rust compile gate with `rustc`, the C++ gate with g++, and the CUDA gate
 with nvcc 12.9 from NVIDIA's apt repository.
 
+## Regenerating images
+
+`og.png` (the 1200 x 630 social card) and the two README screenshots come
+from scripts in `tools/`. They are dev-only: like the browser tests they
+need Playwright with Chromium (point `PLAYWRIGHT_MODULE` at its
+`index.mjs`) and a served copy of the built site. Nothing in the build uses
+them.
+
+```bash
+python3 -m http.server 8765 --bind 127.0.0.1
+PLAYWRIGHT_MODULE=… node tools/og_shot.mjs http://127.0.0.1:8765/ og.png
+PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/first-screen.png 1440 900
+PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/mobile.png 390 844
+```
+
+`og_shot.mjs` fills progress in every track and clears C++ Intermediate,
+so the card shows a promotion and CUDA opening; the answer key is never on
+screen. Each script prints `errors: none` when the page loaded cleanly.
+
 ## Layout
 
 ```
@@ -140,6 +162,7 @@ src/grade-helpers.js        shared grading helpers (build.py copies them in)
 src/content/{sql,python,javascript,rust,cpp,cuda}/
 vendor/                     xterm, sql.js, fonts
 tests/                      graders, compile gate, leak check, browser runners
+tools/                      og.png and README screenshot scripts (dev-only)
 docs/                       how it was built, performance notes, the C++/CUDA spec
 .github/workflows/ci.yml
 CHANGELOG.md                version history
