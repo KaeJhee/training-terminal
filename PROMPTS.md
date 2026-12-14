@@ -56,7 +56,7 @@ originally planned — just shipped in the same version.
 | [v3.8b](#v38b--sqlpython-learning-content) | Author SQL and Python learning content | ✅ Shipped 2026-04-26 |
 | [v3.9](#v39--javascript-track) | New track: JS (native execution) | ✅ Shipped 2026-04-28 |
 | [v3.10](#v310--consolidation-tag-syntax-sql-source-rebuild) | Consolidation: tag syntax migration, SQL source reconstruction, JS calibration fixes | ✅ Shipped 2026-05-06 |
-| [v4.0](#v40--rust-track) | New track: Rust (pattern-match, first of kind) | Pending |
+| [v4.0](#v40--rust-track) | New track: Rust (pattern-match, first of kind) | ✅ Shipped 2026-06-22 (v4.0; patches to v4.0.6) |
 | [v4.3](#v43--c-track--cuda-specialization) | New tracks: C++ (pattern-match) + CUDA (specialization) | ✅ Shipped 2026-12-14 (v4.3.0) |
 
 ---
@@ -766,7 +766,7 @@ Intermediate ratio moves from v3.9's actual 60/0/40 (P/A/E) toward the 30/30/40 
 
 **Known issues / follow-ups for v4.0** (low-priority sweep candidates, not blocking):
 
-- Cross-references in tier markdown are now slightly imprecise. JS Intermediate's JSON section says "See `<<qid:js_int_09>>`" but Q29 is no longer specifically about JSON.parse — it's now about async error handling against a Promise that may reject or resolve to invalid logits. JS Master's THE THIS BINDING GOTCHA section says "See `<<qid:js_mas_07>>`" but Q47 is no longer specifically about this-binding — it's about parameter shadowing inside `.then` callbacks. Both references stay defensible (broader skill family: try/catch around async work; lexical-scope-in-callbacks). Edits to surrounding teaching prose were out of scope for v3.10's "no content sweeps" non-goal. Sweep candidate during v4.0 authoring when new Rust content gives a natural reason to revisit JS teaching prose.
+- **Resolved in v4.0.6 (recorded 2026-12-14):** 7f9710c moved the `<<qid:js_int_09>>` link to `# ERROR HANDLING` (try/catch) and f46b993 moved the `<<qid:js_mas_07>>` link to `# ARROW VS FUNCTION CALLBACKS`. Original note: Cross-references in tier markdown are now slightly imprecise. JS Intermediate's JSON section says "See `<<qid:js_int_09>>`" but Q29 is no longer specifically about JSON.parse — it's now about async error handling against a Promise that may reject or resolve to invalid logits. JS Master's THE THIS BINDING GOTCHA section says "See `<<qid:js_mas_07>>`" but Q47 is no longer specifically about this-binding — it's about parameter shadowing inside `.then` callbacks. Both references stay defensible (broader skill family: try/catch around async work; lexical-scope-in-callbacks). Edits to surrounding teaching prose were out of scope for v3.10's "no content sweeps" non-goal. Sweep candidate during v4.0 authoring when new Rust content gives a natural reason to revisit JS teaching prose.
 - Master tier ML-flavor still at 40/10/50 vs the 10/10/80 target. Generators/Proxy/this-binding sections justify pure-JS framing. Defensible as-is; revisit only if explicit-ML coverage feels thin in user feedback.
 
 **What I'd do differently next time:**
@@ -1002,9 +1002,9 @@ Three tiers dead-on, Master dead-on, Experienced the one divergence — and *for
 **Known issues / follow-ups for v4.1** (none blocking):
 
 - **2-of-5 library coverage.** `RESULT_PROPAGATION` is mis-scoped (it equates `?` with the panic-forms `.unwrap()`/`.expect()`; rename to `RESULT_VALUE_EXTRACTION` or split). `STRING_TYPE_VARIANTS` / `ITER_COLLECT_VARIANTS` unused — no question's prompt scope needed them; not forced in.
-- **qid cross-references deferred.** Regex now accepts `<<qid:rs_...>>`, but Rust content ships without them. Post-v4.0 polish.
+- **qid cross-references deferred.** Regex now accepts `<<qid:rs_...>>`, but Rust content ships without them. Post-v4.0 polish. **Resolved:** the Rust lessons gained 8 links (7 ids) after v4.0, all but Experienced; v4.3.1 (E1-4) added `<<qid:rs_exp_10>>` to `tier-experienced.md`, so every Rust tier file now links at least one question.
 - **Math-operator errors → "structure mismatch."** Grammar-lite has no arithmetic-intent rule; a documented boundary of pattern-match grading, not a gap.
-- **JS-prose cross-ref sweep still deferred (carried from v3.10, verified still present).** v3.10 reframed Q29/Q47 but left two now-imprecise content cross-refs, flagged then as a v4.0 sweep candidate; v4.0 focused on Rust and didn't do it. Still live: `tier-intermediate.md` cites `<<qid:js_int_09>>` under its `# JSON` heading though Q29 is now about async error-handling, not JSON.parse; `tier-master.md` cites `<<qid:js_mas_07>>` under `THE THIS BINDING GOTCHA` though Q47 is now parameter-shadowing. Refs stay defensible (broader skill family); the headings are imprecise. (Distinct from task 10's README refresh, which is the only README content v4.0 touches.)
+- **Resolved in v4.0.6:** 7f9710c moved `js_int_09` and f46b993 fixed `js_mas_07` (see the v3.10 note). Original note: **JS-prose cross-ref sweep still deferred (carried from v3.10, verified still present).** v3.10 reframed Q29/Q47 but left two now-imprecise content cross-refs, flagged then as a v4.0 sweep candidate; v4.0 focused on Rust and didn't do it. Still live: `tier-intermediate.md` cites `<<qid:js_int_09>>` under its `# JSON` heading though Q29 is now about async error-handling, not JSON.parse; `tier-master.md` cites `<<qid:js_mas_07>>` under `THE THIS BINDING GOTCHA` though Q47 is now parameter-shadowing. Refs stay defensible (broader skill family); the headings are imprecise. (Distinct from task 10's README refresh, which is the only README content v4.0 touches.)
 
 **What I'd do differently next time:**
 
@@ -1153,6 +1153,8 @@ POST-v4.1 CANDIDATE WORK
 - Telemetry / analytics command
 ```
 
+**Superseded (2026-12-14).** The "POST-v4.1 CANDIDATE WORK" list above is historical. Review mode shipped in v4.2.0. HIP, in-page C++ compilation, Rust execution and analytics were re-assessed in Sprint 0 and are planned (or rejected) in `docs/AGILE-PLAN.md`.
+
 ### v4.3 handoff notes
 *Completed: 2026-12-14 (v4.3.0).*
 
@@ -1168,6 +1170,8 @@ POST-v4.1 CANDIDATE WORK
 - D10: no `grader_tags` for C++/CUDA; the detectors always run, in a fixed order, and compare against the key. Topic tags come from the spec's TAG_VOCAB (§5).
 - D15: CUDA opens when C++ is past Intermediate or any CUDA item is complete (sticky); nothing is stored.
 - D20: `reveal` works on every pattern track (not CUDA only) and records a full hint instead of a new field.
+
+**Next:** see `docs/AGILE-PLAN.md` for the backlog after v4.3, the sprint plan (Sprint 1 is v4.3.1 "Hardening"), the Definition of Done and the spike results.
 
 ---
 
