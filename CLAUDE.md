@@ -29,6 +29,7 @@ python3 build.py                # build: writes index.html, prints md5 + size + 
 python3 build.py --check        # lint only; no write. Exit 1 on warnings.
 python3 build.py --migrate-tags # one-shot legacy [tag] → <<tag>> rewrite over src/content/. Idempotent.
 python3 build.py --selftest-tags # tag-parser probes (C++ `<<` / CUDA `<<<…>>>` vs color tags)
+python3 build.py --update-vendor-manifest  # regenerate vendor/MANIFEST.json (build.py --check verifies it)
 python3 -m http.server          # serve the built site locally; no bundler / node_modules
 python3 tests/qa_harness.py         # Rust grader accept/reject cases (239/162)
 python3 tests/rust_variants.py
@@ -39,8 +40,11 @@ node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, data lint, c
 python3 tests/cpp_compile_gate.py --track cpp  [--godbolt --cache DIR] [--jobs N] [-v]   # g++ (CI) / godbolt g133 (local)
 python3 tests/cpp_compile_gate.py --track cuda [--godbolt --cache DIR] [--jobs N] [-v]   # nvcc 12.9 (CI) / godbolt nvcc129u1 (local)
 node tests/answer_leak.mjs           # fails if any lesson code block (or hint, reveal_why, reveal key) passes a graded question; CUDA blocks also vs C++
+node tests/redteam.mjs [--track cpp|cuda]  # red-team sets: fails on any false accept or a false reject not in tests/redteam_baseline.json
 PLAYWRIGHT_MODULE=… node tests/answer_keys.mjs http://127.0.0.1:8765/     # browser: all answer keys
 PLAYWRIGHT_MODULE=… node tests/engine_regress.mjs http://127.0.0.1:8765/  # browser: terminal, sandbox, workers, learning, practice, share, first frame, CSP, SW
+PLAYWRIGHT_MODULE=… node tools/og_shot.mjs http://127.0.0.1:8765/ og.png        # dev-only: regenerate the 1200x630 social card
+PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/first-screen.png 1440 900   # dev-only: README screenshot (mobile.png is 390 844)
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) rebuilds `index.html` and `content-bundle.js` and diffs them, runs the Rust harness, the C++/CUDA `pattern_qa`, the answer keys and engine regression checks in headless Chrome, and the answer-leak check. A separate `rust` job runs the compile gate with a real `rustc`; `cpp` (g++) and `cuda` (nvcc 12.9 from NVIDIA's apt repo) run `cpp_compile_gate.py` on one worker per CPU. The built `index.html` and `content-bundle.js` are committed and are what ships. `.gitattributes` keeps text files LF: the CSP pins the inline script's sha256, so a CRLF checkout would break the page.
@@ -58,11 +62,13 @@ It also assembles the page from three sources and stamps it:
 - **`const TRACKS`** (`['python','sql','javascript','rust','cpp','cuda']`, append-only: share-code bit positions depend on the order) must match `TRACKS` in `build.py` as a set. Display order is `TRACKS_DISPLAY` (SQL, Python, JavaScript, Rust, C++, CUDA; `TRACKS_SQL_FIRST` is the same list). Per-track facts live in `TRACK_META` (label, short label, engine, `scratch`, `kind`, and `requires` for a specialization); `TRACK_ALIASES` maps `c++` / `cu` / `js` / `py` / `rs`. `--check` compares the template's TRACKS with build.py's.
 - **Question blocks.** The C++ and CUDA banks sit between `/* CPP_QUESTIONS_BEGIN */ … /* CPP_QUESTIONS_END */` and the CUDA pair, as pure JSON (the tests parse them with `JSON.parse`). `QID_TRACK_PREFIX` maps `cpp_` / `cuda_` ids to their tracks for `<<qid:…>>` links. The shape lint checks every cpp/cuda question.
 - **Tag parser (D28).** `<<name>>` / `<</name>>` match only with `(?<!<)` / `(?!>)` lookarounds, and inside code lines an unknown name is literal text (prose still errors). So `a << b`, `k<<<g, b>>>(…)` and `[[nodiscard]]` render as code. `--selftest-tags` runs the probes; `answer_leak.mjs stripTags` mirrors the parser.
+  - Since v4.3.1 the parser also **errors on malformed tag shapes in prose** (a `<<name` with no `>>`, a `<name>>`, a `<<qid:` with no `>>`, a `<</name` with no `>>`), so a typo fails the build instead of rendering as literal text. It is a shape check, not a ban on `<<` / `>>`: C++ `operator<<` / `cout << x` and SQL `<<bold>>->><</bold>>` still build. `--selftest-tags` holds the must-fail probes (`<amber>>x`, `<<qid:js_int_09>`, `<<amber x`) and these must-pass ones.
 - **Asset versions.** `ASSET_V` between `/*@ASSET_V*/ … /*@END_ASSET_V*/` gets the 12-hex md5 of `content-bundle.js`, `pyodide-worker.js`, `sql-worker.js` and `theme-boot.js` (`VERSIONED_WORKERS`).
   - The page loads each one as `<file>?v=<hash>`.
   - The service worker is registered as `sw.js?bundle=…&pyworker=…&sqlworker=…&themeboot=…`, and `sw.js` precaches exactly those URLs.
   - `theme-boot.js` is a static `<script src>` in `<head>` that runs before `ASSET_V` exists, so its hash goes in through the `{{THEME_BOOT_V}}` token.
   - A new file loaded by URL needs an entry in `VERSIONED_WORKERS`, in `ASSET_V`'s template default, and in `VERSIONED` / `PRECACHE` in `sw.js`.
+- **Vendor manifest (v4.3.1).** `vendor/MANIFEST.json` (referenced from `vendor/SOURCES.md`) records a sha384 for every file under `vendor/`, fonts included, hashed over the git blob form (LF-normalised text) so Windows and OneDrive checkouts match. `build.py --check` verifies it; a one-byte change to any vendored file fails the check. After a deliberate vendor change, run `build.py --update-vendor-manifest` and commit the manifest.
 - **CSP.** The sha256 of the one inline `<script>` replaces `{{CSP_SCRIPT_HASHES}}` last. `--check` requires:
   - exactly one inline script;
   - every other `<script>` is a plain same-origin `src`;
@@ -143,6 +149,7 @@ Progress in `localStorage` under a versioned key, `ghostTerminal.state`. `STATE_
 | `ghost.achv.v1` | achievements (`Achievements`) | cleared | kept; progress-proven ones added silently (`reconcile`) |
 | `ghost.sprint.v1` | top-5 sprint runs per track (`SprintLog`) | cleared | kept (device data) |
 | `ghost.daily.v1` | daily picks and completions, newest 60 days (`DailyLog`) | cleared | kept |
+| `ghost.progress.mirror.v1` | C++ / CUDA completions and their learning-ledger entries, restored if an older page drops them (`MIRROR_TRACKS`) | cleared | replaced by the imported progress |
 | `ghost.booted` (sessionStorage) | boot animation already shown this tab | — | — |
 
 **Export and share:**
@@ -198,14 +205,17 @@ Motion goes through `GhostMotion` (`html[data-motion=full|reduced|off]`): every 
 
 ### Versioning
 
-Loose SemVer, with patch-style letters (`v3.8a`, `v3.8b`) only when a milestone splits across releases that must ship together. **A version bump touches six places** (D30):
+Loose SemVer, with patch-style letters (`v3.8a`, `v3.8b`) only when a milestone splits across releases that must ship together. **A version bump touches seven places** (D30 listed six; the bundle comment had always been bumped by hand, so it is on the list now):
 
 1. Footer line in `src/index.template.html`
-2. Mobile boot banner (`TerminalApp.boot()` in template)
-3. Desktop boot banner (same area)
-4. README badge
-5. New `CHANGELOG.md` entry
-6. `CACHE` in `sw.js` (`ghost-training-vX.Y.Z`)
+2. `CONTENT BUNDLE (vX.Y.Z)` comment in `src/index.template.html` (above the `{{CONTENT_BUNDLE_JSON}}` token)
+3. Mobile boot banner (`TerminalApp.boot()` in template)
+4. Desktop boot banner (same area)
+5. README badge
+6. New `CHANGELOG.md` entry (with the build md5s)
+7. `CACHE` in `sw.js` (`ghost-training-vX.Y.Z`)
+
+**Rollback rule.** A bad release is rolled back by reverting on `main` and shipping vX.Y.Z+1 with a **new** `sw.js` `CACHE` name. Never re-deploy an old `CACHE` name. The service worker calls `skipWaiting` and `clients.claim`, so every open tab picks up whatever ships; a new name makes the fix a fresh install whose `activate` deletes every other cache, including the bad release's cache-first vendor files (they are not content-hashed).
 
 ### CHANGELOG and PROMPTS
 
@@ -217,7 +227,7 @@ Loose SemVer, with patch-style letters (`v3.8a`, `v3.8b`) only when a milestone 
 - Don't author or accept legacy `[tag]` syntax — `build.py` will block the build.
 - Don't add the SQL `cheatsheet.html` to the repo; HTML is regenerated from the markdown source by every build.
 - Don't introduce build dependencies (no node_modules, no bundler, no transpiler). The site is built by one Python script. CI may install Playwright; that is not a build dependency.
-- xterm is vendored: `@xterm/xterm` 6.0.0 + `@xterm/addon-fit` 0.11.0 (UMD `lib/*.js`, plain `<script>` tags; bump them together, fit 0.10 does not work with xterm 6). The page patches two 6.0.0 gaps only when `.xterm-scrollable-element` exists: `scrollSensitivity: 2` (wheel parity with 5.5) and a `touchmove` scroller (touch scrolling is broken upstream until 7.0, xterm.js #5489). Do not set `reflowCursorLine: true` (5.5 left the input line alone on resize; the redraw anchor assumes that). `tests/engine_regress.mjs` checks Alt/Ctrl+Arrow, wheel and touch scrolling. After changing any file under `vendor/`, change `sw.js` too (its "Vendored:" line): vendor files are not content-hashed and the service worker serves them cache-first.
+- xterm is vendored: `@xterm/xterm` 6.0.0 + `@xterm/addon-fit` 0.11.0 (UMD `lib/*.js`, plain `<script>` tags; bump them together, fit 0.10 does not work with xterm 6). The page patches two 6.0.0 gaps only when `.xterm-scrollable-element` exists: `scrollSensitivity: 2` (wheel parity with 5.5) and a `touchmove` scroller (touch scrolling is broken upstream until 7.0, xterm.js #5489). Do not set `reflowCursorLine: true` (5.5 left the input line alone on resize; the redraw anchor assumes that). `tests/engine_regress.mjs` checks Alt/Ctrl+Arrow, wheel and touch scrolling. After changing any file under `vendor/`, change `sw.js` too (its "Vendored:" line): vendor files are not content-hashed and the service worker serves them cache-first. Then run `python3 build.py --update-vendor-manifest`, or `--check` fails on the changed hash.
 - Pyodide stays on jsDelivr (`PYODIDE_VERSION`, `PYODIDE_SRI`). sql.js is vendored. If you bump Pyodide, recompute **all five** sha384 hashes in `PYODIDE_SRI` (`pyodide.mjs`, `pyodide.asm.mjs`, `pyodide.asm.wasm`, `python_stdlib.zip`, `pyodide-lock.json`; see `vendor/SOURCES.md`) and re-run `tests/answer_keys.mjs` and `tests/engine_regress.mjs`. The CSP's pinned jsDelivr path is substituted from `PYODIDE_VERSION` by `build.py`. Keep `pyodide-worker.js` free of static `import`/`export` so a browser that ignores `type:'module'` still parses it and falls back. Do not add `blob:` to `script-src`: the worker gets its policy from its own response, not the page's meta tag.
 - Don't add inline event handlers (`onclick=` …) or a second inline `<script>`: the CSP allows only the hashed inline script, and `build.py --check` lints for both.
 - Don't hand-edit the built `index.html`: its CSP hash would no longer match and the browser blocks the script. Rebuild instead.
