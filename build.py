@@ -230,16 +230,21 @@ RE_QID_V310 = re.compile(r"<<qid:([a-z0-9_]+)>>")
 # A name must touch its brackets, so operator prose (`operator<< is`,
 # `cout << x`, `a chain of << operands`) and a prose CUDA launch
 # (`<<<blocks, threads>>>`, kept out by `(?<!<)`) are not tag shapes.
-#   `<<qid:` that is not a whole `<<qid:id>>` link: up to its `>` / `>>`
-#   (`<<qid:ABC>>`, `<<qid: x>>`, at most 40 characters on), else the run of
-#   non-space characters after the colon (`<<qid:foo and more`).
-RE_MALFORMED_QID = re.compile(r"<<qid:(?:[^\s<>]*>{1,2}|[^<>\n]{0,40}?>{1,2}|[^\s<>]*)")
+#   `<<qid:` that is not a whole `<<qid:id>>` link: up to its `>` run
+#   (`<<qid:ABC>>`, `<<qid: x>>`, `<<qid:foo>>>`, at most 40 characters on),
+#   else the run of non-space characters after the colon (`<<qid:foo and
+#   more`). v4.4.0: read with every `<` in front of it (`<<<qid:foo>>`), so
+#   extra chevrons around a link are a shape too.
+RE_MALFORMED_QID = re.compile(r"(?<!<)<{2,}qid:(?:[^\s<>]*>+|[^<>\n]{0,40}?>+|[^\s<>]*)")
 #   a run of `<`, an optional `/`, a name and a run of `>`, read whole so the
 #   reported shape is the one in the source (`<<amber1>>`, not `<<amber`).
 #   _malformed_tag_at decides from the chevron counts and the name whether it
 #   is a tag shape: `<name>>`, `<<name` with no `>>`, `<<name>>>`, `<<<name>>`,
-#   `<<Name>>`. A non-colour name is a tag shape only as `<<name` / `<</name`
-#   starting lowercase, so `<<EOF`, `x<<1`, `a<<b>>>c` and `Vec<Vec<T>>` are not.
+#   `<<Name>>`, `<<aMber` (v4.4.0: a colour name in mixed case that starts
+#   lowercase). A non-colour name is a tag shape only as `<<name` / `<</name`
+#   starting lowercase, or (v4.4.0) as `<<name>>>` / `<</name>>>` when the
+#   name is not plain lowercase letters (`<<amber1>>>x`, `<<fOo>>>`), so
+#   `<<EOF`, `x<<1`, `a<<b>>>c` and `Vec<Vec<T>>` are not.
 RE_TAG_SHAPE = re.compile(r"(?<!<)(<+)(/?)([A-Za-z][A-Za-z0-9_]*)(>*)")
 RE_QID_ID = re.compile(r"[a-z0-9_]+")
 
@@ -308,6 +313,52 @@ def _esc_html(s: str) -> str:
              .replace('"', "&quot;"))
 
 
+_COUNT_WORDS = {1: "one", 2: "two", 3: "three"}
+
+
+def _count(n: int) -> str:
+    return _COUNT_WORDS.get(n, str(n))
+
+
+def _left_operand(before: str) -> str:
+    """v4.4.0: the left operand of a shift that ends where `before` ends:
+    identifier characters, `::` / `.`, and whole bracketed groups, so
+    `arr[i]` and `f(x)` stay whole (v4.3.1 cut them to `i]` / `x)`)."""
+    j = len(before)
+    while j > 0:
+        c = before[j - 1]
+        if c.isalnum() or c in "_:.":
+            j -= 1
+            continue
+        if c not in ")]":
+            break
+        depth, k = 0, j - 1
+        while k >= 0:
+            if before[k] in ")]":
+                depth += 1
+            elif before[k] in "([":
+                depth -= 1
+                if depth == 0:
+                    break
+            k -= 1
+        if k < 0:
+            break
+        j = k
+    return before[j:]
+
+
+def _shift_context(line: str, i: int) -> bool:
+    """A `<<` at line[i] written right after an operand (`1<<dim`,
+    `x<<bold`, `arr[i]<<k`): it reads as a shift, not a tag."""
+    return i > 0 and (line[i - 1].isalnum() or line[i - 1] in "_)]")
+
+
+def _shift_hint(line: str, i: int, name: str) -> str:
+    left = _left_operand(line[:i].rstrip()) or "x"
+    return (f"it reads as a tag opener; for the shift operator write it with "
+            f"spaces (`{left} << {name}`), or move it to a 4-space code line")
+
+
 def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
     """v4.3.1 (E1-2): the malformed tag shape starting at line[i], if any, as
     (text, how to fix it). Called by render_inline for prose only, at a `<`
@@ -315,10 +366,20 @@ def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
     m = RE_MALFORMED_QID.match(line, i)
     if m:
         shape = m.group(0)
-        qid = shape[len("<<qid:"):].rstrip(">").strip()
+        lts = len(shape) - len(shape.lstrip("<"))
+        body = shape[lts + len("qid:"):]
+        gts = len(body) - len(body.rstrip(">"))
+        qid = body.rstrip(">").strip()
+        if lts == 2 and gts == 2 and RE_QID_ID.fullmatch(body.rstrip(">")):
+            return None  # a well-formed link; render_inline reads it first
         fix = "a question link is `<<qid:question_id>>`"
         if qid and not RE_QID_ID.fullmatch(qid):
             fix += "; ids are lowercase `[a-z0-9_]`"
+        extra = [f"{_count(lts - 2)} `<` too many"] if lts > 2 else []
+        if gts > 2:
+            extra.append(f"{_count(gts - 2)} `>` too many")
+        if extra:
+            fix = " and ".join(extra) + "; " + fix
         return shape, fix
     m = RE_TAG_SHAPE.match(line, i)
     if not m:
@@ -336,56 +397,88 @@ def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
             return None
         if lt == 2:
             if gt < 2:
-                if name != lower:
+                # `<<Amber x` (a capital first, like `<<EOF`) is not a tag
+                # shape; `<<aMber x` is (v4.4.0).
+                if not name[0].islower():
                     return None
-                return f"<<{slash}{name}", f"close the tag with `>>` ({good})"
+                shape = f"<<{slash}{name}"
+                if not slash and gt == 0 and _shift_context(line, i):
+                    # `1<<dim`, `x<<bold`: a shift whose right operand is a
+                    # colour name (v4.4.0: the shift hint, not the tag one).
+                    return shape, _shift_hint(line, i, name)
+                if name != lower:
+                    return shape, f"tag names are lowercase, and a tag closes with `>>` ({good})"
+                return shape, f"close the tag with `>>` ({good})"
             if name != lower:
                 return m.group(0), f"tag names are lowercase ({good})"
             if gt == 2:
                 return None  # a well-formed tag; render_inline reads it first
-            return m.group(0), f"one `>` too many; a tag is {good}"
+            return m.group(0), f"{_count(gt - 2)} `>` too many; a tag is {good}"
         if lt == 3 and gt == 2:
             return m.group(0), f"one `<` too many; a tag is {good}"
+        if lt >= 4 and gt >= 2:
+            extra = f"{_count(lt - 2)} `<` too many"
+            if gt > 2:
+                extra += f" and {_count(gt - 2)} `>` too many"
+            return m.group(0), f"{extra}; a tag is {good}"
         return None
     # Any other name is a tag shape only as `<<name` / `<</name` that starts
-    # lowercase and is not a shift run (`a<<b>>>c`).
-    if lt != 2 or not ("a" <= name[0] <= "z") or gt >= 3:
+    # lowercase and is not a shift run (`a<<b>>>c`). v4.4.0: with three or
+    # more `>` it is one when the name is not plain lowercase letters
+    # (`<<amber1>>>x`, `<</fOo>>>`), as the first v4.3.1 reader had it.
+    if lt != 2 or not ("a" <= name[0] <= "z"):
         return None
-    shape = f"<<{slash}{name}" + (">>" if gt == 2 else "")
+    plain = re.fullmatch(r"[a-z]+", name) is not None
+    if gt >= 3:
+        if plain:
+            return None
+        if not slash and _shift_context(line, i):
+            return m.group(0), _shift_hint(line, i, name)
+        shape = m.group(0)
+    else:
+        shape = f"<<{slash}{name}" + (">>" if gt == 2 else "")
     if name == "qid":
         return shape, "a question link is `<<qid:question_id>>`"
     base = re.match(r"[a-z]+", name).group(0)
-    if gt == 2 and base in VALID_TAGS:
+    if gt >= 2 and base in VALID_TAGS:
         # `<<amber1>>`, `<<amber_x>>`, `<<amberX>>`: a colour name with a tail.
         # Without the `>>` (`1<<dim_x`, `cout<<dim3`) it is a shift operand.
         return shape, f"tag names are lowercase letters only (`<<{slash}{base}>>`)"
     valid = ", ".join(sorted(VALID_TAGS))
-    if gt == 2:
+    if gt >= 2:
         return shape, f"`{name}` is not a tag name (valid: {valid})"
     if slash:
         return shape, f"a closer is `<</tag>>` with a tag name ({valid})"
-    left = re.search(r"[\w:.\])]*$", line[:i].rstrip()).group(0) or "x"
-    return shape, (f"it reads as a tag opener; for the shift operator write it with "
-                   f"spaces (`{left} << {name}`), or move it to a 4-space code line")
+    return shape, _shift_hint(line, i, name)
 
 
-def _tag_shapes(line: str) -> list[str]:
+def _qid_link_at(line: str, i: int) -> re.Match | None:
+    """A whole `<<qid:id>>` link at line[i] with no extra chevron on either
+    side (v4.4.0: `<<qid:foo>>>` and `<<<qid:foo>>` are malformed shapes)."""
+    m = RE_QID_V310.match(line, i)
+    if m and (line.startswith(">", m.end()) or (i > 0 and line[i - 1] == "<")):
+        return None
+    return m
+
+
+def _tag_shapes(line: str) -> list[tuple[str, str | None]]:
     """v4.3.1 (E1-2): every tag shape in `line`, well-formed (`<<amber>>`,
     `<</amber>>`, `<<qid:id>>`, any name) or malformed (_malformed_tag_at),
-    read left to right the way render_inline reads prose. Used for header
-    lines, which are plain text: a tag there would ship as literal text."""
-    shapes: list[str] = []
+    read left to right the way render_inline reads prose, as (shape, fix);
+    fix is None for a well-formed one. Used for header lines, which are
+    plain text: a tag there would ship as literal text."""
+    shapes: list[tuple[str, str | None]] = []
     i = line.find("<")
     while i != -1:
-        m = (RE_CLOSE_TAG_V310.match(line, i) or RE_QID_V310.match(line, i)
+        m = (RE_CLOSE_TAG_V310.match(line, i) or _qid_link_at(line, i)
              or RE_OPEN_TAG_V310.match(line, i))
         if m:
-            shapes.append(m.group(0))
+            shapes.append((m.group(0), None))
             i = m.end()
         else:
             bad = _malformed_tag_at(line, i)
             if bad:
-                shapes.append(bad[0])
+                shapes.append(bad)
                 i += len(bad[0])
             else:
                 i += 1
@@ -449,7 +542,7 @@ def render_inline(line: str, stack: TagStack, *, errors: list[str], file_label: 
             i = m_close_v.end()
             continue
 
-        m_qid_v = RE_QID_V310.match(line, i)
+        m_qid_v = RE_QID_V310.match(line, i) if code else _qid_link_at(line, i)
         if m_qid_v:
             qid = m_qid_v.group(1)
             ansi_parts.append("\x1b[34m\x1b[4m" + qid + "\x1b[24m\x1b[39m")
@@ -632,10 +725,13 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
                     stack.pop()
             shapes = _tag_shapes(payload)
             if shapes:
+                # v4.4.0: an unspaced shift (`1<<n`) keeps its shift hint here.
+                shift = [fix.split("; ", 1)[-1] for _, fix in shapes if fix and "shift operator" in fix]
                 errors.append(
                     f"{file_label}:{idx}: tags are not rendered in a header line "
-                    f"({', '.join(f'`{s}`' for s in shapes)}); a header is plain text, "
+                    f"({', '.join(f'`{s}`' for s, _ in shapes)}); a header is plain text, "
                     f"so remove the tag or move it to the prose below"
+                    + "".join(f"; {h}" for h in shift)
                 )
             ansi_chunks.append(
                 ANSI_OPEN["bold"] + ANSI_OPEN["amber"] + payload
@@ -1869,10 +1965,34 @@ SELFTEST_PROSE_MALFORMED = (
     ("<<qid:a-b>>", "<<qid:a-b>>"),               # qid with a hyphen
     ("<<qid: x>>", "<<qid: x>>"),                 # qid with a space
     ("<<qid:foo and a long tail with no closer at all, none", "<<qid:foo"),
+    # v4.4.0: shapes the first v4.3.1 reader caught and the shipped one let
+    # through (tests/tag_grid_diff.py), and extra chevrons around a link.
+    ("<<aMber x", "<<aMber"),                     # mixed case, lowercase first
+    ("<<aMber>x", "<<aMber"),
+    ("<<amber>>x<</aMber", "<</aMber"),
+    ("<<amber1>>>x", "<<amber1>>>"),              # tailed name, 3+ `>`
+    ("<<amber>>x<</amber1>>>", "<</amber1>>>"),
+    ("<<fOo>>>x", "<<fOo>>>"),
+    ("<<qid:foo>>>", "<<qid:foo>>>"),             # link, one `>` too many
+    ("<<<qid:foo>>", "<<<qid:foo>>"),             # link, one `<` too many
+    ("<<<<amber>>x", "<<<<amber>>"),              # two `<` too many
 )
 # Unspaced shift operators in prose read as a tag opener: an error, and the
 # message gives the shift-operator fix, not `<<n>>`.
-SELFTEST_PROSE_SHIFT = ("1<<n", "std::cout<<value", "1<<dim_x", "cout<<dim3")
+SELFTEST_PROSE_SHIFT = ("1<<n", "std::cout<<value", "1<<dim_x", "cout<<dim3",
+                        # v4.4.0: a colour name as the right operand, and a
+                        # tailed operand before a `>>>` run
+                        "1<<dim", "x<<bold", "1<<red", "a<<b1>>>c")
+# v4.4.0: the fix text names the right count and keeps the left operand whole.
+SELFTEST_PROSE_FIX = (
+    ("<<amber>>>>x", "two `>` too many"),
+    ("<<<<amber>>x", "two `<` too many"),
+    ("<<qid:foo>>>", "one `>` too many"),
+    ("<<<qid:foo>>", "one `<` too many"),
+    ("arr[i]<<k", "(`arr[i] << k`)"),
+    ("f(x)<<y", "(`f(x) << y`)"),
+    ("g(a[1]).n<<k", "(`g(a[1]).n << k`)"),
+)
 # A question id with bad characters: the message says ids are lowercase.
 SELFTEST_PROSE_QID_CASE = ("<<qid:ABC>>", "<<qid:a-b>>")
 # Prose that must render with no error and its text unchanged: operator
@@ -1887,6 +2007,9 @@ SELFTEST_PROSE_CLEAN = (
     "x<<=2 and x<<1 and a heredoc <<EOF or <<-EOF; PHP <<<EOT",
     "impl<T> From<Vec<T>> and if (a<b>>c) and a<<b>>>c",
     "a 3/3 launch k<<<n>>>(x) or even k<<<amber>>>(x) is not a tag",
+    # v4.4.0: a prose launch whose first argument is a colour name, and a
+    # capitalised heredoc-style name with no `>>`
+    "kernel<<<dim, threads>>>(x), then cat <<Amber x",
 )
 # Header lines are plain text: any tag shape there, well-formed or not, is
 # a build error ("tags are not rendered in a header line"). The legacy
@@ -1902,6 +2025,8 @@ SELFTEST_HEADER_TAGS = (
     "Head <<Amber>>x",
 )
 SELFTEST_HEADER_LEGACY = "Head [red]x[/]"
+# v4.4.0: an unspaced shift in a header keeps the shift-operator fix.
+SELFTEST_HEADER_SHIFT = (("Shifts: 1<<n", "`1 << n`"), ("Masks with 1<<dim", "`1 << dim`"))
 SELFTEST_HEADER_CLEAN = (
     "operator<< and operator>>",
     "Launch with kernel<<<blocks, threads>>>(args)",
@@ -1980,12 +2105,21 @@ def selftest_tags() -> int:
         errs, _, _ = run("  " + probe + "\n")
         ok = len(errs) == 1 and "ids are lowercase `[a-z0-9_]`" in errs[0]
         report(ok, f"prose {probe} (qid id case)", f"errors={errs}")
+    for probe, want in SELFTEST_PROSE_FIX:
+        errs, _, _ = run("  " + probe + "\n")
+        ok = len(errs) == 1 and want in errs[0]
+        report(ok, f"prose {probe} (fix names {want})", f"errors={errs}")
 
     print("tags in a header line must fail the build:")
     for probe in SELFTEST_HEADER_TAGS:
         errs, _, _ = run("# " + probe + "\n")
         ok = any("tags are not rendered in a header line" in e for e in errs)
         report(ok, f"header {probe}", f"errors={errs}")
+    for probe, want in SELFTEST_HEADER_SHIFT:
+        errs, _, _ = run("# " + probe + "\n")
+        ok = (len(errs) == 1 and "tags are not rendered in a header line" in errs[0]
+              and "shift operator" in errs[0] and want in errs[0])
+        report(ok, f"header {probe} (shift fix)", f"errors={errs}")
     errs, _, _ = run("# " + SELFTEST_HEADER_LEGACY + "\n")
     report(any("legacy" in e for e in errs), f"header {SELFTEST_HEADER_LEGACY}",
            f"errors={errs}")
@@ -2025,6 +2159,7 @@ def selftest_tags() -> int:
     total = (len(SELFTEST_CODE_LITERAL) + 1 + len(SELFTEST_PROSE_ERRORS)
              + len(SELFTEST_PROSE_MALFORMED) + len(SELFTEST_PROSE_CLEAN)
              + len(SELFTEST_PROSE_SHIFT) + len(SELFTEST_PROSE_QID_CASE)
+             + len(SELFTEST_PROSE_FIX) + len(SELFTEST_HEADER_SHIFT)
              + len(SELFTEST_HEADER_TAGS) + 1 + len(SELFTEST_HEADER_CLEAN)
              + len(SELFTEST_PROSE_CLEAN_TAGGED) + len(SELFTEST_UNCLOSED)
              + len(SELFTEST_CPP_LINT_FLAG) + len(SELFTEST_CPP_LINT_CLEAN))
