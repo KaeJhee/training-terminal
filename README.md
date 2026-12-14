@@ -119,7 +119,7 @@ node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, corpus, fuzz
 python3 tests/cpp_compile_gate.py --track cpp    # needs g++ (or --godbolt)
 python3 tests/cpp_compile_gate.py --track cuda   # needs nvcc (or --godbolt)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
-node tests/redteam.mjs               # C++/CUDA red-team sets: no false accepts, no new false rejects
+node tests/redteam.mjs               # C++/CUDA red-team sets: no false accepts, no new false rejects, case counts at their floors
 ```
 
 CI runs those, rebuilds and diffs the built files, and in headless Chrome

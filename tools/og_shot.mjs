@@ -17,7 +17,7 @@
  * script knows how to submit (sql, cpp, cuda) and the tier one of the five;
  * anything else prints usage and exits 2. Prints page errors (expect "none")
  * and the start of the page text so the shot can be checked without opening
- * it. Exits 1 if the page threw an error.
+ * it. Exits 1 if the page threw an error or no promotion shows on screen.
  */
 import path from 'path';
 import { pathToFileURL } from 'url';
@@ -55,10 +55,17 @@ await page.evaluate(async ([track, fromTier]) => {
   const fill = (t, spec) => {
     for (const [tier, n] of Object.entries(spec)) QUESTIONS[t][tier].slice(0, n).forEach((q) => app.state.markComplete(t, q.id));
   };
-  fill('sql', { introductory: 10, amateur: 10, intermediate: 6 });
-  fill('python', { introductory: 10, amateur: 7 });
-  fill('javascript', { introductory: 10, amateur: 4 });
-  fill('rust', { introductory: 10, amateur: 3 });
+  // Background progress on the other tracks (never the chosen one, so its
+  // tiers start empty), and C++ through Intermediate when CUDA is chosen,
+  // since CUDA only opens after that.
+  const base = {
+    sql: { introductory: 10, amateur: 10, intermediate: 6 },
+    python: { introductory: 10, amateur: 7 },
+    javascript: { introductory: 10, amateur: 4 },
+    rust: { introductory: 10, amateur: 3 },
+  };
+  if (track === 'cuda') base.cpp = { introductory: 10, amateur: 10, intermediate: 10 };
+  for (const [t, spec] of Object.entries(base)) if (t !== track) fill(t, spec);
   // Every tier before fromTier complete, and nine of fromTier's ten.
   const order = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
   const spec = {};
@@ -91,3 +98,8 @@ console.log('errors:', errs.length ? errs : 'none');
 console.log(text.slice(0, 2500));
 await browser.close();
 if (errs.length) process.exit(1);
+// The card must show the promotion; otherwise the shot is of a plain answer.
+if (!/PROMOTED|UNLOCKED/.test(text)) {
+  console.error('no PROMOTED or UNLOCKED line on screen: the submit did not promote');
+  process.exit(1);
+}

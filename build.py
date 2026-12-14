@@ -1509,9 +1509,10 @@ def check_vendor_manifest(repo_root: Path, *, errors: list[str]) -> None:
 
 
 def check_gitattributes_binary(repo_root: Path, *, errors: list[str]) -> None:
-    """The `*.ext binary` lines in .gitattributes must name exactly
-    VENDOR_BINARY_EXT, so git (which stores those files unconverted) and the
-    manifest (which hashes them unconverted) never disagree."""
+    """Every VENDOR_BINARY_EXT extension must have a `*.ext binary` line in
+    .gitattributes, so git (which stores those files unconverted) and the
+    manifest (which hashes them unconverted) never disagree. Other binary
+    lines are allowed."""
     path = repo_root / ".gitattributes"
     if not path.is_file():
         return
@@ -1520,12 +1521,11 @@ def check_gitattributes_binary(repo_root: Path, *, errors: list[str]) -> None:
         parts = line.split()
         if len(parts) >= 2 and parts[0].startswith("*.") and "binary" in parts[1:]:
             marked.add(parts[0][1:].lower())
-    if marked != VENDOR_BINARY_EXT:
-        missing = " ".join(sorted(VENDOR_BINARY_EXT - marked)) or "none"
-        extra = " ".join(sorted(marked - VENDOR_BINARY_EXT)) or "none"
-        errors.append(f".gitattributes: the `binary` extensions differ from VENDOR_BINARY_EXT "
-                      f"in build.py (not marked binary: {missing}; not in "
-                      f"VENDOR_BINARY_EXT: {extra}); keep the two lists the same")
+    missing = VENDOR_BINARY_EXT - marked
+    if missing:
+        errors.append(f".gitattributes: VENDOR_BINARY_EXT in build.py lists extensions "
+                      f"that are not marked binary ({' '.join(sorted(missing))}); add a "
+                      f"`*.ext binary` line for each")
 
 
 def update_vendor_manifest(repo_root: Path) -> int:
