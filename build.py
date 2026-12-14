@@ -355,8 +355,9 @@ def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
     if name == "qid":
         return shape, "a question link is `<<qid:question_id>>`"
     base = re.match(r"[a-z]+", name).group(0)
-    if base in VALID_TAGS:
-        # `<<amber1>>`, `<<amber_x`, `<<amberX>>`: a colour name with a tail.
+    if gt == 2 and base in VALID_TAGS:
+        # `<<amber1>>`, `<<amber_x>>`, `<<amberX>>`: a colour name with a tail.
+        # Without the `>>` (`1<<dim_x`, `cout<<dim3`) it is a shift operand.
         return shape, f"tag names are lowercase letters only (`<<{slash}{base}>>`)"
     valid = ", ".join(sorted(VALID_TAGS))
     if gt == 2:
@@ -1871,7 +1872,7 @@ SELFTEST_PROSE_MALFORMED = (
 )
 # Unspaced shift operators in prose read as a tag opener: an error, and the
 # message gives the shift-operator fix, not `<<n>>`.
-SELFTEST_PROSE_SHIFT = ("1<<n", "std::cout<<value")
+SELFTEST_PROSE_SHIFT = ("1<<n", "std::cout<<value", "1<<dim_x", "cout<<dim3")
 # A question id with bad characters: the message says ids are lowercase.
 SELFTEST_PROSE_QID_CASE = ("<<qid:ABC>>", "<<qid:a-b>>")
 # Prose that must render with no error and its text unchanged: operator
