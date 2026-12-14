@@ -1,4 +1,6 @@
 # THROWAWAY spike (AGILE-PLAN.md E0, T-HIP). Never merge.
+# Key numbers are echoed as ::notice:: annotations so they are readable
+# without auth at /repos/<o>/<r>/check-runs/<job_id>/annotations.
 name: spike-hip
 
 on:
@@ -15,40 +17,37 @@ jobs:
       - name: Disk before
         run: |
           echo "T0=$(date +%s)" >> "$GITHUB_ENV"
+          echo "USED0=$(df -k --output=used / | tail -1)" >> "$GITHUB_ENV"
           df -h /
-          echo "::notice title=disk-before::$(df -h / | awk 'NR==2{print "size "$2" used "$3" avail "$4}')"
+          echo "::notice title=disk-before::$(df -h / | awk 'NR==2{print "size "$2" used "$3" avail "$4}'); nproc $(nproc); $(lsb_release -ds)"
 
       - name: Add AMD ROCm 10.0 apt repo (stable.repo.amd.com, ubuntu2404)
         run: |
           s=$(date +%s)
           sudo mkdir --parents --mode=0755 /etc/apt/keyrings
           wget -q https://stable.repo.amd.com/rocm/gpg/packages.gpg -O - | gpg --dearmor | sudo tee /etc/apt/keyrings/amdrocm.gpg > /dev/null
-          sudo tee /etc/apt/sources.list.d/amdrocm-stable.sources << 'SRC'
-          X-Repo-Id: amdrocm-stable
-          Types: deb
-          URIs: https://stable.repo.amd.com/rocm/core/packages/ubuntu2404/
-          Suites: stable
-          Components: main
-          Architectures: amd64
-          Signed-By: /etc/apt/keyrings/amdrocm.gpg
-          Enabled: yes
-          SRC
-          sudo sed -i 's/^ *//' /etc/apt/sources.list.d/amdrocm-stable.sources
-          cat /etc/apt/sources.list.d/amdrocm-stable.sources
-          time sudo apt-get update -q
-          apt-cache policy amdrocm-llvm10.0 amdrocm-runtime-dev10.0
-          echo "::notice title=time-repo::apt repo + update $(( $(date +%s) - s ))s"
+          printf '%s\n' 'X-Repo-Id: amdrocm-stable' 'Types: deb' \
+            'URIs: https://stable.repo.amd.com/rocm/core/packages/ubuntu2404/' \
+            'Suites: stable' 'Components: main' 'Architectures: amd64' \
+            'Signed-By: /etc/apt/keyrings/amdrocm.gpg' 'Enabled: yes' \
+            | sudo tee /etc/apt/sources.list.d/amdrocm-stable.sources
+          sudo apt-get update -q 2>&1 | tee /tmp/apt-update.log
+          apt-cache policy amdrocm-llvm10.0 amdrocm-runtime-dev10.0 | tee -a /tmp/apt-update.log
+          echo "::notice title=time-repo::key + repo + apt update $(( $(date +%s) - s ))s"
 
       - name: Install amdrocm-llvm10.0 + amdrocm-runtime-dev10.0
         run: |
+          set -o pipefail
           s=$(date +%s)
-          time sudo apt-get install -y -q --no-install-recommends libatomic1 libquadmath0 amdrocm-llvm10.0 amdrocm-runtime-dev10.0
+          sudo apt-get install -y -q --no-install-recommends libatomic1 libquadmath0 amdrocm-llvm10.0 amdrocm-runtime-dev10.0 2>&1 | tee /tmp/apt-install.log
           d=$(( $(date +%s) - s ))
+          used1=$(df -k --output=used / | tail -1)
           df -h /
-          dpkg-query -W -f='${Installed-Size}\t${Package}\n' 'amdrocm*' | sort -n
-          kb=$(dpkg-query -W -f='${Installed-Size}\n' 'amdrocm*' | awk '{s+=$1} END{print s}')
-          echo "::notice title=time-install::apt install ${d}s; amdrocm* Installed-Size $((kb/1024)) MiB; $(df -h / | awk 'NR==2{print "disk used "$3" avail "$4}')"
-          ls /var/cache/apt/archives/*.deb 2>/dev/null | wc -l; du -sh /var/cache/apt/archives || true
+          dpkg-query -W -f='${Installed-Size}\t${Package}\n' 'amdrocm*' | sort -n | tee /tmp/pkgs.txt
+          kb=$(awk '{s+=$1} END{print s}' /tmp/pkgs.txt)
+          debs=$(du -sm /var/cache/apt/archives | cut -f1)
+          echo "::notice title=time-install::apt install ${d}s; disk delta $(( (used1-USED0)/1024 )) MiB (incl. ${debs} MiB .deb cache); amdrocm* Installed-Size $((kb/1024)) MiB; $(df -h / | awk 'NR==2{print "used "$3" avail "$4}')"
+          echo "::notice title=packages::$(awk '{printf "%s=%dMiB ", $2, $1/1024}' /tmp/pkgs.txt)"
 
       - name: Locate hipcc / amdclang++
         run: |
@@ -59,16 +58,23 @@ jobs:
           AMDCLANG=$(dpkg -L amdrocm-llvm10.0 | grep -E '/bin/amdclang\+\+$' | head -1)
           HDR=$(dpkg -L amdrocm-runtime-dev10.0 amdrocm-runtime10.0 | grep -E '/include/hip/hip_runtime\.h$' | head -1)
           ROCM=${HDR%/include/hip/hip_runtime.h}
-          echo "HIPCC=$HIPCC AMDCLANG=$AMDCLANG ROCM=$ROCM"
+          FOUND=$(find /opt /usr -maxdepth 7 \( -name hipcc -o -name 'amdclang++' -o -name hip_runtime.h \) 2>/dev/null | head -8 | tr '\n' ' ')
           { echo "HIPCC=$HIPCC"; echo "AMDCLANG=$AMDCLANG"; echo "ROCM=$ROCM"; } >> "$GITHUB_ENV"
-          [ -n "$AMDCLANG" ] && "$AMDCLANG" --version | head -3
-          [ -n "$HIPCC" ] && ROCM_PATH=$ROCM "$HIPCC" --version | head -5
-          echo "::notice title=paths::hipcc=$HIPCC amdclang++=$AMDCLANG rocm=$ROCM"
+          VER=$([ -n "$AMDCLANG" ] && "$AMDCLANG" --version 2>&1 | head -1)
+          HVER=$([ -n "$HIPCC" ] && ROCM_PATH=$ROCM "$HIPCC" --version 2>&1 | grep -m1 -i 'HIP version')
+          echo "$VER / $HVER"
+          echo "::notice title=paths::hipcc=$HIPCC | amdclang++=$AMDCLANG | rocm=$ROCM | $VER | $HVER | find: $FOUND"
 
-      - name: Compile seeds (amdclang++ -x hip)
+      - name: Compile seeds (amdclang++ -x hip --rocm-path)
         id: amdclang
         continue-on-error: true
         run: bash spike/hip/compile.sh amdclang "$AMDCLANG" --rocm-path="$ROCM"
+
+      - name: Compile seeds (amdclang++ fallback --hip-path -nogpulib)
+        id: amdclang2
+        if: steps.amdclang.outcome != 'success'
+        continue-on-error: true
+        run: bash spike/hip/compile.sh amdclang-nogpulib "$AMDCLANG" --rocm-path="$ROCM" --hip-path="$ROCM" -nogpulib
 
       - name: Compile seeds (hipcc)
         id: hipcc
@@ -80,6 +86,29 @@ jobs:
       - name: Verdict
         run: |
           tot=$(( $(date +%s) - T0 ))
+          used=$(df -k --output=used / | tail -1)
           df -h /
-          echo "::notice title=total::repo+install+compile ${tot}s; amdclang=${{ steps.amdclang.outcome }} hipcc=${{ steps.hipcc.outcome }}"
-          [ "${{ steps.amdclang.outcome }}" = success ] || [ "${{ steps.hipcc.outcome }}" = success ]
+          echo "::notice title=total::repo+install+compile ${tot}s; disk delta $(( (used-USED0)/1024 )) MiB; amdclang=${{ steps.amdclang.outcome }} amdclang-nogpulib=${{ steps.amdclang2.outcome }} hipcc=${{ steps.hipcc.outcome }}"
+          [ "${{ steps.amdclang.outcome }}" = success ] || [ "${{ steps.amdclang2.outcome }}" = success ] || [ "${{ steps.hipcc.outcome }}" = success ]
+
+      # Optional, untimed: what a lean dpkg -x subset (no amdrocm-llvm-dev) costs.
+      - name: Lean dpkg -x subset (data point only)
+        continue-on-error: true
+        run: |
+          s=$(date +%s)
+          mkdir -p /tmp/lean/debs /tmp/lean/root && cd /tmp/lean/debs
+          apt-get download amdrocm-llvm10.0 amdrocm-runtime10.0 amdrocm-runtime-dev10.0 amdrocm-base10.0 amdrocm-sysdeps10.0 2>&1 | tail -2
+          for d in *.deb; do dpkg -x "$d" /tmp/lean/root; done
+          L=$(find /tmp/lean/root -name 'amdclang++' -path '*/bin/*' | head -1)
+          H=$(find /tmp/lean/root -name hip_runtime.h -path '*/include/hip/*' | head -1); LR=${H%/include/hip/hip_runtime.h}
+          echo "lean clang=$L rocm=$LR"
+          r=fail; [ -n "$L" ] && bash "$GITHUB_WORKSPACE/spike/hip/compile.sh" lean "$L" --rocm-path="$LR" && r=pass
+          echo "::notice title=lean::dpkg -x of llvm+runtime+runtime-dev+base+sysdeps: debs $(du -sm /tmp/lean/debs | cut -f1) MiB, tree $(du -sm /tmp/lean/root | cut -f1) MiB, $(( $(date +%s) - s ))s, compile=$r"
+
+      - name: Surface failure detail
+        if: failure()
+        run: |
+          for f in /tmp/apt-update.log /tmp/apt-install.log; do
+            [ -f "$f" ] && echo "::error title=$(basename $f)::$(grep -E '^(E|W):|rror' "$f" | tail -6 | tr '\n' ' ' | cut -c1-900) | tail: $(tail -4 "$f" | tr '\n' ' ' | cut -c1-400)"
+          done
+          true
