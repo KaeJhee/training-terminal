@@ -45,7 +45,7 @@ jobs:
           df -h /
           dpkg-query -W -f='${Installed-Size}\t${Package}\n' 'amdrocm*' | sort -n | tee /tmp/pkgs.txt
           kb=$(awk '{s+=$1} END{print s}' /tmp/pkgs.txt)
-          debs=$(du -sm /var/cache/apt/archives | cut -f1)
+          debs=$(sudo du -sm /var/cache/apt/archives 2>/dev/null | cut -f1 || echo NA)
           echo "::notice title=time-install::apt install ${d}s; disk delta $(( (used1-USED0)/1024 )) MiB (incl. ${debs} MiB .deb cache); amdrocm* Installed-Size $((kb/1024)) MiB; $(df -h / | awk 'NR==2{print "used "$3" avail "$4}')"
           echo "::notice title=packages::$(awk '{printf "%s=%dMiB ", $2, $1/1024}' /tmp/pkgs.txt)"
 
@@ -109,6 +109,6 @@ jobs:
         if: failure()
         run: |
           for f in /tmp/apt-update.log /tmp/apt-install.log; do
-            [ -f "$f" ] && echo "::error title=$(basename $f)::$(grep -E '^(E|W):|rror' "$f" | tail -6 | tr '\n' ' ' | cut -c1-900) | tail: $(tail -4 "$f" | tr '\n' ' ' | cut -c1-400)"
+            [ -f "$f" ] && echo "::error title=$(basename $f)::$(grep -E '^(E|W):|^dpkg: error' "$f" | tail -6 | tr '\n' ' ' | cut -c1-900) | tail: $(tail -4 "$f" | tr '\n' ' ' | cut -c1-400)"
           done
           true
