@@ -87,7 +87,12 @@
  *              announced once, Reload / Dismiss / Esc, no auto-reload
  *   v4.4.0     hygiene: E3-4 sql_exp_03 / sql_mas_01 enforce their technique
  *              (qa accepts and rejects through SqlEngine, parity vectors with
- *              tests/qa_harness.py)
+ *              tests/qa_harness.py); NEW-2 after a failed ledger write in
+ *              this tab, a v4.3.0-shaped reset in another tab is not undone
+ *              (the mirror's ledger proof reads localStorage first); NEW-1
+ *              double-stale keeps kept completions (documented: their ledger
+ *              items are not filled back), and a v4.3.0-shaped import that
+ *              keeps some qids never gets pre-import ledger items back
  *   page       no CSP violations, service worker precaches versioned URLs
  *              (theme-boot.js included) and serves the app offline, with
  *              theme-boot.js applied before <body> on the offline reload
@@ -4572,8 +4577,10 @@ if (!process.env.SKIP_PYTHON) {
 // ---- v4.4.0 hygiene ----
 // E3-4: SQL questions with `required` (a technique pattern) graded through
 // the page's SqlEngine, the same qa cases tests/qa_harness.py runs in
-// sqlite3 (parity). Own context and helpers, so the block does not depend
-// on the v4.3.1 one.
+// sqlite3 (parity). NEW-2 / NEW-1 (v4.3.1 carry-overs): ProgressMirror's
+// ledger proof. Own context and helpers, so the block does not depend on
+// the v4.3.1 one; the stale writers are hand-written localStorage writes in
+// the shape those releases produce, as in the v4.3.1 block.
 {
   const ctxH = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await ctxH.addInitScript(() => {
@@ -4586,8 +4593,58 @@ if (!process.env.SKIP_PYTHON) {
   const pH = await ctxH.newPage();
   const pHErrors = [];
   pH.on('pageerror', (e) => pHErrors.push(e.message));
-  const readyH = () => pH.waitForFunction(() => window.__ghost && window.__ghost.app
-    && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+  const readyH = async () => {
+    await pH.waitForFunction(() => window.__ghost && window.__ghost.app
+      && (window.__ghost.app.sql.ready || window.__ghost.app.sql.failed), { timeout: 30000 });
+    await pH.evaluate(() => {
+      window.__h = {
+        async fresh() {
+          const g = window.__ghost, app = g.app;
+          if (app.mode !== 'IDLE') { app.onData('\x03'); await new Promise((r) => setTimeout(r, 50)); }
+          if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
+          app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+          g.SprintLog.clear(); g.DailyLog.clear(); app.currentQ = null;
+          app.ui.renderAll(app); app.updateActionBar();
+        },
+        ids(tr) { return Object.keys(window.__ghost.app.state.state.completed[tr] || {}).sort().join(); },
+        /** C++ Introductory 1-3 and a CUDA item complete, each with a c:1
+         *  ledger item (mirrored). Returns the qids (cpp sorted). */
+        seed() {
+          const g = window.__ghost, app = g.app;
+          const cpp = g.QUESTIONS.cpp.introductory.slice(0, 3).map((q) => q.id).sort();
+          const cuda = g.QUESTIONS.cuda.introductory[0].id;
+          cpp.forEach((id) => { g.LearnLog.grade(id, true); app.state.markComplete('cpp', id); });
+          g.LearnLog.grade(cuda, true); app.state.markComplete('cuda', cuda);
+          return { cpp, cuda };
+        },
+        oldItems(qids) {
+          let led = null; try { led = JSON.parse(localStorage.getItem('ghost.learn.v1')); } catch (_) {}
+          return qids.filter((q) => led && led.items && led.items[q] && led.items[q].c === 1);
+        },
+      };
+    });
+  };
+  const reloadH = async () => { await pH.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }); await readyH(); };
+  // A v4.3.0 tab's state save (all six keys, as that tab holds them), with
+  // its ledger kept (n bumped), cleared, or left alone.
+  const v430State = (pg, o) => pg.evaluate((o) => {
+    const st = { version: 4, activeTrack: null,
+                 completed: { python: {}, sql: o.sql || {}, javascript: {}, rust: {}, cpp: o.cpp || {}, cuda: o.cuda || {} },
+                 activity: o.reset ? [] : [{ ts: Date.now(), type: 'correct', detail: 'v4.3.0 tab' }],
+                 stats: { attempts: 3, correct: 1, streak: 0 } };
+    if (o.ledger === 'keep') {
+      const led = JSON.parse(localStorage.getItem('ghost.learn.v1'));
+      led.n = (led.n || 0) + 1; localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
+    }
+    localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
+    if (o.ledger === 'clear') {
+      localStorage.removeItem('ghost.learn.v1');
+      if (o.reset) {
+        st.activity = [{ ts: Date.now(), type: 'reset', detail: 'progress wiped' }];
+        localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
+      }
+    }
+  }, o);
   await pH.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await readyH();
 
@@ -4643,6 +4700,126 @@ if (!process.env.SKIP_PYTHON) {
     vec.forEach(([src, want]) => { const got = SqlEngine.techniqueText(src); if (got !== want) fails.push('techniqueText ' + JSON.stringify(src) + ' -> ' + JSON.stringify(got)); });
     return fails;
   }));
+
+  // ---- NEW-2: this tab's ledger write failed (PromoStore keeps a memory
+  // copy and reads it first); another tab then does a v4.3.0-shaped reset
+  // (state, then the ledger removed; mirror untouched). The settle merge's
+  // lineage proof must read localStorage (no ledger: no proof), so nothing
+  // comes back, and this tab's next ledger write cannot restore the old one.
+  {
+    const fails = [];
+    const pH2 = await ctxH.newPage();
+    await pH2.goto(new URL('favicon.svg', pageUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    const s = await pH.evaluate(async () => {
+      const h = window.__h, g = window.__ghost, out = [];
+      await h.fresh();
+      const s = h.seed();
+      const real = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === 'ghost.learn.v1') throw new DOMException('quota', 'QuotaExceededError');
+        return real.call(this, k, v);
+      };
+      try { g.LearnLog.seen(s.cpp[0]); } finally { Storage.prototype.setItem = real; }
+      if (!g.PromoStore.failed['ghost.learn.v1']) out.push('setup: the ledger write did not fail');
+      if (!(g.LearnLog.get(s.cpp[0]) || {}).c) out.push('setup: no c:1 item in the memory copy');
+      const m = g.ProgressMirror.read();
+      if (!m.tracks.cpp || m.tracks.cpp.done.join() !== s.cpp.join()) out.push('setup: mirror lacks cpp');
+      return { s, out };
+    });
+    fails.push(...s.out);
+    await v430State(pH2, { ledger: 'clear', reset: true });
+    try {
+      await pH.waitForFunction((q) => !window.__ghost.app.state.isComplete('cpp', q), s.s.cpp[0], { timeout: 5000 });
+    } catch (_) { fails.push('the v4.3.0 reset was not adopted'); }
+    await pH.waitForTimeout(600);   // past STORAGE_SETTLE_MS: the merge has run
+    fails.push(...await pH.evaluate((s) => {
+      const h = window.__h, g = window.__ghost, out = [];
+      if (h.ids('cpp') || h.ids('cuda')) out.push('the reset was undone in memory: ' + h.ids('cpp') + ' | ' + h.ids('cuda'));
+      const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+      if (Object.keys(saved.completed.cpp || {}).length || Object.keys(saved.completed.cuda || {}).length) out.push('the reset was undone in storage');
+      if (localStorage.getItem('ghost.learn.v1') !== null) out.push('ledger written back: ' + localStorage.getItem('ghost.learn.v1').slice(0, 80));
+      const m = g.ProgressMirror.read();
+      g.MIRROR_TRACKS.forEach((t) => { if (m.tracks[t]) out.push('mirror kept ' + t + ': ' + JSON.stringify(m.tracks[t]).slice(0, 80)); });
+      if (g.PromoStore.failed['ghost.learn.v1']) out.push('the stale memory copy is still preferred');
+      // This tab writes the ledger again: the old items stay gone.
+      g.LearnLog.seen(g.QUESTIONS.sql.introductory[0].id);
+      const back = h.oldItems(s.cpp.concat(s.cuda));
+      if (back.length) out.push('a later write here put old ledger items back: ' + back.join());
+      if (h.ids('cpp') || h.ids('cuda')) out.push('a later write here put completions back');
+      return out;
+    }, s.s));
+    await pH2.close();
+    report('v4.4.0 NEW-2: after a failed ledger write in this tab, a v4.3.0-shaped reset in another tab is not undone (the lineage proof reads localStorage first)', fails);
+  }
+
+  // ---- NEW-1 (a) double-stale: a stale v4.2 ledger write (cpp / cuda
+  // items dropped, n bumped) and a stale v4.3.0 state save (newest cpp qid
+  // missing, ledger kept) both land before this build merges (at boot).
+  // Kept completions stay; the dropped qid has no proof left. The ledger
+  // items of the kept qids are not filled back: the documented trade-off
+  // (ProgressMirror.merge, "v4.4.0 (NEW-1)"), pinned so a change is a
+  // decision. (b) is why.
+  {
+    const fails = [];
+    const s = await pH.evaluate(async () => { await window.__h.fresh(); return window.__h.seed(); });
+    await pH.evaluate(() => {
+      const led = JSON.parse(localStorage.getItem('ghost.learn.v1'));
+      Object.keys(led.items).forEach((q) => { if (/^(cpp|cuda)_/.test(q)) delete led.items[q]; });
+      led.n = (led.n || 0) + 1;
+      localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
+    });
+    await v430State(pH, { cpp: { [s.cpp[0]]: true, [s.cpp[1]]: true }, cuda: { [s.cuda]: true }, sql: { sql_intro_01: true }, ledger: 'keep' });
+    await reloadH();
+    fails.push(...await pH.evaluate((s) => {
+      const h = window.__h, g = window.__ghost, out = [];
+      const kept = s.cpp.slice(0, 2).join();
+      if (h.ids('cpp') !== kept) out.push('cpp ' + h.ids('cpp') + ' (want the kept ' + kept + ')');
+      if (h.ids('cuda') !== s.cuda) out.push('cuda lost: ' + h.ids('cuda'));
+      const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+      if (Object.keys(saved.completed.cpp || {}).sort().join() !== kept) out.push('saved cpp ' + Object.keys(saved.completed.cpp || {}).join());
+      const m = g.ProgressMirror.read();
+      if (!m.tracks.cpp || m.tracks.cpp.done.join() !== kept) out.push('mirror did not follow the key: ' + JSON.stringify(m.tracks.cpp));
+      const back = h.oldItems(s.cpp.concat(s.cuda));
+      if (back.length) out.push('ledger items filled back (the documented trade-off changed): ' + back.join());
+      return out;
+    }, s));
+    report('v4.4.0 NEW-1 (a): double-stale (v4.2 ledger write + v4.3.0 state save) keeps every kept completion; their ledger items are not filled back (documented)', fails);
+  }
+
+  // ---- NEW-1 (b): a v4.3.0-shaped import that keeps two of three mirrored
+  // cpp qids (state replaced, ledger cleared, mirror untouched), then that
+  // tab's new ledger grows past the mirror's ln with no cpp items. The kept
+  // qids' pre-import items are still in the mirror: filling back "items of
+  // completions that were kept" would put them into the new ledger. None
+  // comes back, on reload or on the next ledger write.
+  {
+    const fails = [];
+    const s = await pH.evaluate(async () => { await window.__h.fresh(); return window.__h.seed(); });
+    const ln = await pH.evaluate(() => window.__ghost.ProgressMirror.read().ln);
+    if (!ln) fails.push('setup: mirror ln is 0');
+    await v430State(pH, { cpp: { [s.cpp[0]]: true, [s.cpp[1]]: true }, sql: { sql_intro_03: true }, ledger: 'clear' });
+    await pH.evaluate((ln) => localStorage.setItem('ghost.learn.v1', JSON.stringify({ v: 1, n: ln + 4,
+      items: { sql_intro_03: { a: 1, w: 0, s: Date.now(), h: 0, rv: 0, ra: 0, rw: 0, f: 1, c: 1 } } })), ln);
+    await reloadH();
+    const check = (label) => pH.evaluate(({ s, label }) => {
+      const h = window.__h, g = window.__ghost, out = [];
+      const kept = s.cpp.slice(0, 2).join();
+      if (h.ids('cpp') !== kept || h.ids('cuda')) out.push(label + ': cpp ' + h.ids('cpp') + ' cuda ' + h.ids('cuda'));
+      const back = h.oldItems(s.cpp.concat(s.cuda));
+      if (back.length) out.push(label + ': pre-import ledger items came back: ' + back.join());
+      const m = g.ProgressMirror.read();
+      const ml = g.MIRROR_TRACKS.filter((t) => m.tracks[t]).flatMap((t) => Object.keys(m.tracks[t].learn));
+      if (ml.length) out.push(label + ': mirror kept pre-import items: ' + ml.join());
+      return out;
+    }, { s, label });
+    fails.push(...await check('reload'));
+    await pH.evaluate(() => window.__ghost.LearnLog.seen(window.__ghost.QUESTIONS.sql.introductory[0].id));
+    fails.push(...await check('ledger write'));
+    await reloadH();
+    fails.push(...await check('second reload'));
+    await pH.evaluate(async () => { await window.__h.fresh(); });
+    report('v4.4.0 NEW-1 (b): a v4.3.0-shaped import that keeps some mirrored qids, then a new ledger past ln: no pre-import ledger item returns for the kept qids', fails);
+  }
 
   report('v4.4.0 hygiene page: no CSP violations, no page errors', await pH.evaluate(() => window.__cspViolations.slice()).then((v) => {
     const fails = v.map((x) => 'CSP: ' + x);

@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iixp8cvfMv+IN9OwuV49NO4qA0dZrnqmJH4n9Ylg7cM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VB77ShzfO+laV7E0I3cwSY7ENjC7eZ4RloWUZ21d42Q=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9485,7 +9485,8 @@
      keep only their own known qids; a later release's track (a key this
      build does not know) is carried unchanged in shape, so this build
      never erases another release's mirror. Reads go to localStorage
-     first (PromoStore's memory copy only when the read throws).
+     first (PromoStore's memory copy only when the read throws); since
+     v4.4.0 so does the ledger read behind the lineage proof (_ledgerText).
      Size-capped. Never throws.
      ============================================================ */
   const MIRROR_TRACKS = ['cpp', 'cuda'];
@@ -9505,6 +9506,22 @@
     _get() {
       try { return localStorage.getItem(this.KEY); }
       catch (_) { return PromoStore.get(this.KEY); }
+    },
+    /** v4.4.0 (NEW-2): the stored ghost.learn.v1 text for merge's lineage
+     *  proof and mergeLearn, read like _get(): localStorage first, the
+     *  memory copy only when the read throws. PromoStore.get prefers this
+     *  tab's memory copy once a ledger write here has failed, so a reset or
+     *  import in another tab (ledger removed) would still look like the old
+     *  lineage and its c:1 items would put the cleared work back. When the
+     *  read works, that stale copy is dropped too: this tab's later LearnLog
+     *  reads start from the ledger the proof saw, and its next write cannot
+     *  put the cleared ledger back. */
+    _ledgerText() {
+      const k = LearnLog.KEY;
+      let s;
+      try { s = localStorage.getItem(k); } catch (_) { return PromoStore.get(k); }
+      if (PromoStore.failed[k]) { PromoStore.failed[k] = false; delete PromoStore.mem[k]; }
+      return s;
     },
     read() {
       const out = { v: 1, ln: 0, tracks: {} };
@@ -9640,8 +9657,11 @@
       // The ledger as stored, read before any mirrored item is put back into
       // it: only its own c:1 items count as proof below (the mirror never
       // certifies itself). Same lineage: it exists and n >= the mirror's ln.
-      const present = PromoStore.get(LearnLog.KEY) !== null;
-      const o = LearnLog.read();
+      // Read from localStorage first (_ledgerText), never from a memory copy
+      // older than what another tab stored.
+      const ledger = this._ledgerText();
+      const present = ledger !== null;
+      const o = LearnLog.read(ledger);
       const lineage = present && o.n >= m.ln;
       let stateChanged = false, shrunk = false;
       MIRROR_TRACKS.forEach((t) => {
@@ -9671,6 +9691,24 @@
       // mirror's items describe the old history, so none is put back (now
       // or later, once a new ledger's n has grown past ln); the mirror keeps
       // only what the ledger holds now.
+      // v4.4.0 (NEW-1), why a shrink also drops the items of qids that are
+      // still completed. Storage cannot tell these two apart:
+      //   double-stale  a stale v4.2 ledger write (cpp / cuda items dropped,
+      //                 n bumped) and a stale v4.3.0 state save (newest qid
+      //                 missing) both land before this merge: the missing
+      //                 qid has lost its c:1, so the key reads as a shrink;
+      //   v4.3.0 import the state replaced and the ledger cleared (mirror
+      //                 untouched), then more work in that tab until the new
+      //                 ledger's n reaches ln, so the lineage looks intact.
+      // In the import case a qid the import kept still has its pre-import
+      // item here; filling it back would bring back learning history the
+      // import rule clears. Nothing stored separates the cases (v4.2 and
+      // v4.3.0 writers drop unknown ledger fields, and n only counts), so
+      // the shrink rule stays: double-stale loses ledger items (never a kept
+      // completion), and an import never gets old history back
+      // (engine_regress: E1-9 (d) and the v4.4.0 hygiene block). Still open
+      // (rare): the same import keeping every mirrored qid is no shrink, and
+      // its old items come back once n reaches ln.
       let learnChanged = false;
       if (!lineage || shrunk) MIRROR_TRACKS.forEach((t) => { if (m.tracks[t]) m.tracks[t].learn = {}; });
       if (lineage) {
@@ -9718,8 +9756,9 @@
     /** Storage event on ghost.learn.v1 alone (a stale tab's hint or seen
      *  write): put dropped items back. Returns true when it wrote. */
     mergeLearn() {
-      const present = PromoStore.get(LearnLog.KEY) !== null;
-      const o = LearnLog.read();
+      const ledger = this._ledgerText();
+      const present = ledger !== null;
+      const o = LearnLog.read(ledger);
       const changed = this.fillLearn(o, present);
       if (changed) { PromoStore.set(LearnLog.KEY, JSON.stringify(o)); this.projectLearn(o); }
       return changed;
@@ -9976,10 +10015,12 @@
     KEY: 'ghost.learn.v1',
     _int(v, max) { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0; },
     _plain(o) { return !!o && typeof o === 'object' && !Array.isArray(o); },
-    read() {
+    /** `text`: the stored text to read (ProgressMirror's lineage proof
+     *  passes what localStorage holds); omitted, PromoStore's. */
+    read(text) {
       const out = { v: 1, n: 0, items: {} };
       let raw = null;
-      try { raw = JSON.parse(PromoStore.get(this.KEY) || 'null'); } catch (_) { raw = null; }
+      try { raw = JSON.parse((text === undefined ? PromoStore.get(this.KEY) : text) || 'null'); } catch (_) { raw = null; }
       if (!this._plain(raw) || raw.v !== 1) return out;
       out.n = this._int(raw.n, 1e9);
       const src = this._plain(raw.items) ? raw.items : {};
