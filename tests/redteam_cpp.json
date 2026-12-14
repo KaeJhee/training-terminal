@@ -4276,5 +4276,11 @@
   "input": "using std::size;\nstd::size_t n = size(losses);",
   "expect": "accept",
   "reason": "v4.4.0 fix round (D11): a using-declaration covers size"
+ },
+ {
+  "id": "cpp_intro_01#52",
+  "input": "using namespace nvcuda;\nint bay_count = 4;",
+  "expect": "reject",
+  "reason": "v4.5.0 E4-1b: namespace nvcuda is not declared in C++ (g++ rejects the directive); P1 dropped it in every engine before VENDOR_NS"
  }
 ]

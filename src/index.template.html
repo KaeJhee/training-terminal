@@ -21537,8 +21537,9 @@
   /* The dialect's vendor namespace (HIP spec 2.1): P1 drops `using namespace
    * <VENDOR_NS>;`, P2 strips `<VENDOR_NS>::wmma::` under it, and D11 / the
    * class-scope using check treat it like std. null: none (_vendorNsRe()
-   * returns null and every site skips it). */
-  CppEngine.VENDOR_NS = 'nvcuda';
+   * returns null and every site skips it). C++ has none (E4-1b): g++ rejects
+   * `using namespace nvcuda;`, so it must not be dropped as if it compiled. */
+  CppEngine.VENDOR_NS = null;
   /* H31 hooks (HIP spec 2.1), false = today's behaviour. BOUND_FOLD_SIZEOF:
    * CudaEngine._constBound also asks _constBoundMore (null here) for a bound
    * shape it does not fold. BOUND_MSG_HIDES_KEY: detector 7 says a bound-only
@@ -22478,6 +22479,8 @@
    * a dialect subclass replaces tables, not methods; the WMMA code stays in
    * the method bodies between WMMA / END_WMMA comments, behind HAS_WMMA. */
   CudaEngine.LANG = 'CUDA';
+  /* CUDA's vendor namespace (CppEngine.VENDOR_NS is null since E4-1b). */
+  CudaEngine.VENDOR_NS = 'nvcuda';
   CudaEngine.TEMPLATE_ARG_TYPE_MSG = true;
   CudaEngine.SORTED_PARENT_QUOTE = true;
   /* ISO C++ makes a narrowing brace init ill-formed; nvcc 12.9 only warns. */
