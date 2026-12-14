@@ -37,8 +37,14 @@ jobs:
           python3 tests/qa_harness.py
           python3 tests/rust_variants.py
 
-      - name: C++/CUDA grader (qa, corpus, fuzz, feedback leak)
+      - name: C++/CUDA grader (qa, corpus, fuzz, feedback leak, literal lint)
         run: node tests/pattern_qa.mjs --track cpp,cuda
+
+      # HIP spec 2.1 item 3: every CUDA-API static renamed cuda -> hip must
+      # grade renamed inputs alike, so no CUDA literal hides in a method
+      # body (about 1 s, no git history needed).
+      - name: CudaEngine rename-isomorphism
+        run: node tests/engine_diff.mjs --rename-only
 
       # 675 C++ and 628 CUDA red-team cases: fails on any false accept, and
       # on a false reject not listed in tests/redteam_baseline.json.
@@ -89,6 +95,48 @@ jobs:
       - name: Answer-leak check
         if: ${{ !cancelled() }}
         run: node tests/answer_leak.mjs
+
+  # HIP spec 2.1 (E4-1 / E4-1b, Checkpoint A): the old CppEngine / CudaEngine
+  # (git show <base>:src/index.template.html) and the working tree's grade
+  # about 60k inputs; any record that differs and is not listed in
+  # tests/engine_diff_expected.json fails. Needs the history (fetch-depth: 0).
+  # Runs only when a change touches the template, the grade helpers or the
+  # harness (pull requests: against the base; pushes: against the previous
+  # head, or always when there is none). Removed at C6 (v4.5.0).
+  engine-diff:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Changed files
+        id: changed
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then base="$PR_BASE"; else base="$PUSH_BEFORE"; fi
+          run=true
+          if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ] \
+             && files=$(git diff --name-only "$base" "$GITHUB_SHA" 2>/dev/null); then
+            if ! printf '%s\n' "$files" | grep -qxE 'src/index\.template\.html|src/grade-helpers\.js|tests/engine_diff\.mjs|tests/engine_diff_expected\.json|tests/lib/template_extract\.mjs'; then
+              run=false
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "::notice title=engine-diff::base ${base:-none}; run=$run"
+
+      - uses: actions/setup-node@v4
+        if: steps.changed.outputs.run == 'true'
+        with:
+          node-version: '22'
+
+      - name: Engine differential vs v4.4.0 (8b47c90)
+        if: steps.changed.outputs.run == 'true'
+        run: node tests/engine_diff.mjs --base 8b47c90078e614ffe54104a5658f05908575e480 --out "$RUNNER_TEMP/engine_diff"
 
   rust:
     # Compiles every canonical Rust answer and every accepted variant with a
