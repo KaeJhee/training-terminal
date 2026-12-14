@@ -4621,6 +4621,21 @@ if (!process.env.SKIP_PYTHON) {
           let led = null; try { led = JSON.parse(localStorage.getItem('ghost.learn.v1')); } catch (_) {}
           return qids.filter((q) => led && led.items && led.items[q] && led.items[q].c === 1);
         },
+        /** Run fn with every ghost.learn.v1 write throwing (quota); true
+         *  when PromoStore recorded the failure. */
+        failLedger(fn) {
+          const real = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (k, v) {
+            if (k === 'ghost.learn.v1') throw new DOMException('quota', 'QuotaExceededError');
+            return real.call(this, k, v);
+          };
+          try { fn(); } finally { Storage.prototype.setItem = real; }
+          return !!window.__ghost.PromoStore.failed['ghost.learn.v1'];
+        },
+        mirrorLearn() {
+          const g = window.__ghost, m = g.ProgressMirror.read();
+          return g.MIRROR_TRACKS.filter((t) => m.tracks[t]).flatMap((t) => Object.keys(m.tracks[t].learn)).sort();
+        },
       };
     });
   };
@@ -4819,6 +4834,152 @@ if (!process.env.SKIP_PYTHON) {
     fails.push(...await check('second reload'));
     await pH.evaluate(async () => { await window.__h.fresh(); });
     report('v4.4.0 NEW-1 (b): a v4.3.0-shaped import that keeps some mirrored qids, then a new ledger past ln: no pre-import ledger item returns for the kept qids', fails);
+  }
+
+  // ---- Fix round (verifier findings). A v4.2 tab's ledger write: it
+  // keeps only the qids it knows, so every cpp / cuda item goes; n is
+  // bumped for a grade and left alone for a seen / hint.
+  const v42Ledger = (pg, o) => pg.evaluate((o) => {
+    const led = JSON.parse(localStorage.getItem('ghost.learn.v1'));
+    Object.keys(led.items).forEach((q) => { if (/^(cpp|cuda)_/.test(q)) delete led.items[q]; });
+    led.items[o.sql] = { a: 0, w: 0, s: Date.now(), h: 0, rv: 0, ra: 0, rw: 0 };
+    if (o.bump) led.n = (led.n || 0) + 1;
+    localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
+  }, o);
+
+  // V1-M1: a GRADE write fails here (n bumped only in memory), then a v4.2
+  // tab writes the ledger. The mirror must not have taken the memory n as
+  // its ln: stored n < ln reads as "ledger cleared" and every mirrored
+  // cpp / cuda item would be dropped. The items come back (settle), stay
+  // after this tab's next write, and after a reload.
+  for (const bump of [false, true]) {
+    const fails = [];
+    const pH2 = await ctxH.newPage();
+    await pH2.goto(new URL('favicon.svg', pageUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    const s = await pH.evaluate(async () => {
+      const h = window.__h, g = window.__ghost;
+      await h.fresh();
+      const s = h.seed();
+      s.extra = g.QUESTIONS.cpp.introductory[3].id;
+      s.sql = g.QUESTIONS.sql.introductory[0].id;
+      const n0 = JSON.parse(localStorage.getItem('ghost.learn.v1')).n;
+      s.failed = h.failLedger(() => { g.LearnLog.grade(s.extra, true); g.app.state.markComplete('cpp', s.extra); });
+      s.lnAhead = g.ProgressMirror.read().ln > n0;
+      return s;
+    });
+    if (!s.failed) fails.push('setup: the ledger write did not fail');
+    if (s.lnAhead) fails.push('the mirror took the failed write\'s n (ln > stored n)');
+    await v42Ledger(pH2, { sql: s.sql, bump });
+    await pH.waitForTimeout(600);
+    const want = s.cpp.concat(s.cuda).sort().join();
+    const check = (label) => pH.evaluate(({ s, label, want }) => {
+      const h = window.__h, out = [];
+      const st = h.oldItems(s.cpp.concat(s.cuda)).sort().join();
+      if (st !== want) out.push(label + ': stored cpp/cuda c:1 items ' + JSON.stringify(st) + ', want ' + want);
+      const ml = h.mirrorLearn().filter((q) => q !== s.extra).join();
+      if (ml !== want) out.push(label + ': mirror items ' + JSON.stringify(ml) + ', want ' + want);
+      if (!s.cpp.every((q) => window.__ghost.app.state.isComplete('cpp', q))) out.push(label + ': a cpp completion was lost');
+      return out;
+    }, { s, label, want });
+    fails.push(...await check('after the v4.2 write'));
+    await pH.evaluate((s) => window.__ghost.LearnLog.seen(s.sql), s);
+    fails.push(...await check('after a later write here'));
+    await reloadH();
+    fails.push(...await check('after reload'));
+    await pH2.close();
+    report(`v4.4.0 fix V1-M1: a failed grade write, then a v4.2 ledger write (n ${bump ? 'bumped' : 'kept'}), keeps every mirrored cpp / cuda ledger item`, fails);
+  }
+
+  // V1-m1: the race. A ledger write here fails; another tab does a
+  // v4.3.0-shaped reset; this tab writes the ledger again on the removal
+  // event, before the settle. The listener re-reads the ledger first, so
+  // that write starts from the cleared ledger, not the memory copy.
+  {
+    const fails = [];
+    const pH2 = await ctxH.newPage();
+    await pH2.goto(new URL('favicon.svg', pageUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    const s = await pH.evaluate(async () => {
+      const h = window.__h, g = window.__ghost;
+      await h.fresh();
+      const s = h.seed();
+      s.sql = g.QUESTIONS.sql.introductory[0].id;
+      s.failed = h.failLedger(() => g.LearnLog.seen(s.cpp[0]));
+      window.__raced = false;
+      window.__race = (e) => { if (e.key === 'ghost.learn.v1' && e.newValue === null) { g.LearnLog.seen(s.sql); window.__raced = true; } };
+      window.addEventListener('storage', window.__race);
+      return s;
+    });
+    if (!s.failed) fails.push('setup: the ledger write did not fail');
+    await v430State(pH2, { ledger: 'clear', reset: true });
+    await pH.waitForTimeout(600);
+    fails.push(...await pH.evaluate((s) => {
+      const h = window.__h, out = [];
+      window.removeEventListener('storage', window.__race);
+      if (!window.__raced) out.push('setup: the race write did not run');
+      const back = h.oldItems(s.cpp.concat(s.cuda));
+      if (back.length) out.push('the race write put old ledger items back: ' + back.join());
+      if (h.ids('cpp') || h.ids('cuda')) out.push('the reset was undone: ' + h.ids('cpp') + ' | ' + h.ids('cuda'));
+      if (h.mirrorLearn().length) out.push('mirror kept old items: ' + h.mirrorLearn().join());
+      return out;
+    }, s));
+    await pH2.close();
+    report('v4.4.0 fix V1-m1: a ledger write here between another tab\'s reset and the settle does not restore the cleared ledger', fails);
+  }
+
+  // V1-m4: mergeLearn itself reads storage, not the memory copy (the
+  // listener's early re-read also covers the event path, so this calls it
+  // directly). A ledger write here fails; the ledger is then removed with
+  // no event (another tab's reset, seen before the event is delivered).
+  {
+    const fails = [];
+    fails.push(...await pH.evaluate(async () => {
+      const h = window.__h, g = window.__ghost, out = [];
+      await h.fresh();
+      const s = h.seed();
+      if (!h.failLedger(() => g.LearnLog.seen(s.cpp[0]))) out.push('setup: the ledger write did not fail');
+      localStorage.removeItem('ghost.learn.v1');
+      const wrote = g.ProgressMirror.mergeLearn();
+      if (wrote) out.push('mergeLearn wrote');
+      if (localStorage.getItem('ghost.learn.v1') !== null) out.push('mergeLearn put the cleared ledger back');
+      if (h.mirrorLearn().length) out.push('mirror kept items of the cleared ledger: ' + h.mirrorLearn().join());
+      if (g.PromoStore.failed['ghost.learn.v1'] || 'ghost.learn.v1' in g.PromoStore.mem) out.push('the stale memory copy was kept');
+      return out;
+    }));
+    report('v4.4.0 fix V1-m4: mergeLearn reads the stored ledger (a failed write\'s memory copy cannot refill a cleared ledger)', fails);
+  }
+
+  // V1-m2, pinned (declined): a GRADE write fails here, so the new qid's
+  // c:1 item exists only in this tab's memory; a stale v4.3.0 tab then
+  // saves its state without that qid. The proof reads the stored ledger,
+  // which never held the item, so the completion is dropped (v4.3.1 kept
+  // it by trusting the memory copy: the copy that NEW-2 shows can undo a
+  // reset). The three stored completions and their items stay.
+  {
+    const fails = [];
+    const pH2 = await ctxH.newPage();
+    await pH2.goto(new URL('favicon.svg', pageUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    const s = await pH.evaluate(async () => {
+      const h = window.__h, g = window.__ghost;
+      await h.fresh();
+      const s = h.seed();
+      s.extra = g.QUESTIONS.cpp.introductory[3].id;
+      s.failed = h.failLedger(() => { g.LearnLog.grade(s.extra, true); g.app.state.markComplete('cpp', s.extra); });
+      return s;
+    });
+    if (!s.failed) fails.push('setup: the ledger write did not fail');
+    await v430State(pH2, { cpp: Object.fromEntries(s.cpp.map((q) => [q, true])), cuda: { [s.cuda]: true } });
+    await pH.waitForTimeout(600);
+    fails.push(...await pH.evaluate((s) => {
+      const h = window.__h, out = [];
+      if (h.ids('cpp') !== s.cpp.join()) out.push('cpp ' + h.ids('cpp') + ' (documented: the three stored ones, without ' + s.extra + ')');
+      if (h.ids('cuda') !== s.cuda) out.push('cuda ' + h.ids('cuda'));
+      const st = h.oldItems(s.cpp.concat(s.cuda)).sort().join();
+      if (st !== s.cpp.concat(s.cuda).sort().join()) out.push('stored items ' + st);
+      return out;
+    }, s));
+    await pH2.close();
+    await pH.evaluate(async () => { await window.__h.fresh(); });
+    report('v4.4.0 fix V1-m2 (pinned trade-off): a completion whose ledger write failed is dropped by a stale v4.3.0 save; stored completions stay', fails);
   }
 
   report('v4.4.0 hygiene page: no CSP violations, no page errors', await pH.evaluate(() => window.__cspViolations.slice()).then((v) => {

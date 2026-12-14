@@ -9403,7 +9403,8 @@
                     the mirror keeps only the ledger items stored now. A
                     reset or import in any v4.3.x tab clears the ledger
                     (v4.3.1 also clears or replaces the mirror first), so
-                    it is never undone. The ledger is judged as stored,
+                    it is not undone (v4.4.0: nor by this tab's memory copy
+                    of a ledger write that failed, see _ledgerText). The ledger is judged as stored,
                     before any mirrored item is put back into it.
        ledger       mirrored items missing from a ledger of the same
                     lineage are put back; a cleared ledger clears them.
@@ -9983,7 +9984,11 @@
         try { ProgressMirror.fillLearn(o, PromoStore.get(this.KEY) !== null); } catch (_) {}
         const res = fn(o);
         PromoStore.set(this.KEY, JSON.stringify(o));
-        try { ProgressMirror.projectLearn(o); } catch (_) {}
+        // v4.4.0: a write that failed is not mirrored. Its n exists only in
+        // this tab's memory, and a mirror ln above the stored n reads as a
+        // cleared ledger to the next merge (which then drops every mirrored
+        // item).
+        try { if (!PromoStore.failed[this.KEY]) ProgressMirror.projectLearn(o); } catch (_) {}
         return res;
       } catch (_) { return null; }
     },
@@ -24957,6 +24962,11 @@
       try {
         if (e.storageArea && e.storageArea !== window.localStorage) return;
         const k = e.key;
+        // v4.4.0: re-read the ledger now, not only at the settle: a failed
+        // ledger write here leaves a memory copy that LearnLog prefers, and a
+        // ledger write in this tab before the settle would put a ledger that
+        // another tab's reset or import cleared back into storage.
+        if (k === null || k === state.storageKey || k === LearnLog.KEY) { try { ProgressMirror._ledgerText(); } catch (_) {} }
         if (k === null || k === state.storageKey) {
           syncState = true;
           const raw = state.reloadFromStorage();

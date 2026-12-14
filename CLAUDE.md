@@ -141,7 +141,7 @@ Progress in `localStorage` under a versioned key, `ghostTerminal.state`. `STATE_
 
 - Promotion, learning and practice keys are read and written only through `PromoStore`, which catches storage errors and falls back to memory. Settings use their own guarded `GhostSettings` / `theme-boot.js` reads.
 - Every read validates the stored value. A new key needs a reset rule and an import rule.
-- `ProgressMirror`'s ledger proof (v4.4.0) reads `ghost.learn.v1` from `localStorage` first (`_ledgerText`), and then drops a failed write's memory copy, so a reset or import in another tab is never undone by this tab's stale copy.
+- `ProgressMirror`'s ledger proof (v4.4.0) reads `ghost.learn.v1` from `localStorage` first (`_ledgerText`), and then drops a failed write's memory copy. The storage listener does that re-read at once on every progress or ledger event, not only at the settle, and a ledger write that failed is not mirrored (its `n` exists only in memory). So this tab's stale copy does not undo a reset or import made in another tab. Trade-off (pinned in `engine_regress`): a completion whose ledger write failed has no stored proof, so a stale v4.3.0 save drops it.
 
 | Key | Holds | `reset` | `import` (JSON or code) |
 |---|---|---|---|

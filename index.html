@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VB77ShzfO+laV7E0I3cwSY7ENjC7eZ4RloWUZ21d42Q=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+NMoHRd6eyvItFkI2qxjd7ygrgajb5nDNkbdx96VTt4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9476,7 +9476,8 @@
                     the mirror keeps only the ledger items stored now. A
                     reset or import in any v4.3.x tab clears the ledger
                     (v4.3.1 also clears or replaces the mirror first), so
-                    it is never undone. The ledger is judged as stored,
+                    it is not undone (v4.4.0: nor by this tab's memory copy
+                    of a ledger write that failed, see _ledgerText). The ledger is judged as stored,
                     before any mirrored item is put back into it.
        ledger       mirrored items missing from a ledger of the same
                     lineage are put back; a cleared ledger clears them.
@@ -10056,7 +10057,11 @@
         try { ProgressMirror.fillLearn(o, PromoStore.get(this.KEY) !== null); } catch (_) {}
         const res = fn(o);
         PromoStore.set(this.KEY, JSON.stringify(o));
-        try { ProgressMirror.projectLearn(o); } catch (_) {}
+        // v4.4.0: a write that failed is not mirrored. Its n exists only in
+        // this tab's memory, and a mirror ln above the stored n reads as a
+        // cleared ledger to the next merge (which then drops every mirrored
+        // item).
+        try { if (!PromoStore.failed[this.KEY]) ProgressMirror.projectLearn(o); } catch (_) {}
         return res;
       } catch (_) { return null; }
     },
@@ -25527,6 +25532,11 @@ function stringifyArg(v) {
       try {
         if (e.storageArea && e.storageArea !== window.localStorage) return;
         const k = e.key;
+        // v4.4.0: re-read the ledger now, not only at the settle: a failed
+        // ledger write here leaves a memory copy that LearnLog prefers, and a
+        // ledger write in this tab before the settle would put a ledger that
+        // another tab's reset or import cleared back into storage.
+        if (k === null || k === state.storageKey || k === LearnLog.KEY) { try { ProgressMirror._ledgerText(); } catch (_) {} }
         if (k === null || k === state.storageKey) {
           syncState = true;
           const raw = state.reloadFromStorage();
