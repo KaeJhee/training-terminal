@@ -29,9 +29,10 @@ python3 build.py                # build: writes index.html, prints md5 + size + 
 python3 build.py --check        # lint only; no write. Exit 1 on warnings.
 python3 build.py --migrate-tags # one-shot legacy [tag] → <<tag>> rewrite over src/content/. Idempotent.
 python3 build.py --selftest-tags # tag-parser probes (C++ `<<` / CUDA `<<<…>>>` vs color tags)
+python3 tests/tag_grid_diff.py [OLD] [NEW]  # dev-only: tag-shape reader grid differential (git rev or path; default 114e279 vs this tree); exit 1 on a lost detection
 python3 build.py --update-vendor-manifest  # regenerate vendor/MANIFEST.json (build.py --check verifies it)
 python3 -m http.server          # serve the built site locally; no bundler / node_modules
-python3 tests/qa_harness.py         # Rust grader accept/reject cases (254/183)
+python3 tests/qa_harness.py         # Rust grader accept/reject cases + SQL `required` technique cases in sqlite3 (259/191: rust 254/183, sql 5/8)
 python3 tests/rust_variants.py
 python3 tests/rust_compile_gate.py   # compiles every Rust key + accepted variant (rustc, or --playground)
 python3 tests/rust_engine_parity.py  # JS RustEngine vs its Python port
@@ -63,6 +64,7 @@ It also assembles the page from three sources and stamps it:
 - **Question blocks.** The C++ and CUDA banks sit between `/* CPP_QUESTIONS_BEGIN */ … /* CPP_QUESTIONS_END */` and the CUDA pair, as pure JSON (the tests parse them with `JSON.parse`). `QID_TRACK_PREFIX` maps `cpp_` / `cuda_` ids to their tracks for `<<qid:…>>` links. The shape lint checks every cpp/cuda question.
 - **Tag parser (D28).** `<<name>>` / `<</name>>` match only with `(?<!<)` / `(?!>)` lookarounds, and inside code lines an unknown name is literal text (prose still errors). So `a << b`, `k<<<g, b>>>(…)` and `[[nodiscard]]` render as code. `--selftest-tags` runs the probes; `answer_leak.mjs stripTags` mirrors the parser.
   - Since v4.3.1 the parser also **errors on malformed tag shapes in prose** (a `<<name` with no `>>`, a `<name>>`, a `</name>>`, a `<<qid:` with no `>>`, a `<</name` with no `>>`, extra chevrons around a tag, a tag name with capitals, digits or underscores, a qid id outside `[a-z0-9_]`, and any tag on a `#` header line), so a typo fails the build instead of rendering as literal text. It is a shape check, not a ban on `<<` / `>>`: C++ `operator<<` / `cout << x` and SQL `<<bold>>->><</bold>>` still build. `--selftest-tags` holds the must-fail probes (`<amber>>x`, `<<qid:js_int_09>`, `<<amber x`) and these must-pass ones.
+  - v4.4.0 restores shapes the shipped v4.3.1 reader let through (a colour name in mixed case that starts lowercase with no `>>`, `<<aMber x`; a tailed name with 3+ `>`, `<<amber1>>>x`, `<</fOo>>>`) and adds extra chevrons around a link (`<<qid:foo>>>`, `<<<qid:foo>>`) and 4+ `<` on a colour tag. A shift written next to its operand (`1<<dim`, `arr[i]<<k`, also in a header) gets the shift hint with the whole left operand. `a<<b>>>c`, `k<<<amber>>>`, `<<EOF`, `<<Amber x` still build. `tests/tag_grid_diff.py` compares two readers over a 45,120-input grid.
 - **Asset versions.** `ASSET_V` between `/*@ASSET_V*/ … /*@END_ASSET_V*/` gets the 12-hex md5 of `content-bundle.js`, `pyodide-worker.js`, `sql-worker.js` and `theme-boot.js` (`VERSIONED_WORKERS`).
   - The page loads each one as `<file>?v=<hash>`.
   - The service worker is registered as `sw.js?bundle=…&pyworker=…&sqlworker=…&themeboot=…`, and `sw.js` precaches exactly those URLs.
@@ -86,6 +88,7 @@ The pipeline is symmetric across all six tracks. v3.10 reconstructed the SQL mar
   - `hints: [nudge, concept, nearMiss]`: exactly three non-empty strings; `hint` / the HINT button shows one rung per press. The old single `hint` is still there and is the fallback when `hints` is missing (`hintLadder(q)`).
   - Rust only: `grader_tags` (closed set `RUST_QUESTION_TAGS` in `build.py`; picks RustEngine's mismatch message; this was `tags` before v4.2) and `qa` accept/reject cases.
   - C++ / CUDA (pure JSON, no `grader_tags`): `ctx` (`{kind: 'fn'|'item'|'member', sig, head/tail, prelude, pre}`: the code around the answer, used by the grader and by the compile gate), `assertion: {type:'pattern', structure, structure_alts, required, forbidden, decl_types: {name: {type, deduce}}, init: {name: 'copy'|'direct'|'list'}, counts, free_names}`, optional `reveal_why`, `gate_flags`, and `qa: {accept: [...], reject: [{input, expect_msg, why | intentional}]}`. A reject that compiles needs `intentional`; one that does not compile carries `why` (the compile gate checks which). `structure_alts` are whole alternate keys, each compile-gated; there is no alternatives library (D7).
+  - SQL only (v4.4.0, E3-4): optional `required: {pattern, label, why}` and `qa: {accept, reject: [{input, expect_msg, why}]}`, both written as strict JSON (`tests/qa_harness.py` parses them). Once the rows match, `SqlEngine.techniqueMiss` rejects a query without the case-insensitive `pattern` (matched after `SqlEngine.techniqueText` drops comments and blanks strings and quoted identifiers) with "the rows match, but this question asks for <label>. <why>". On `sql_exp_03` (a subquery) and `sql_mas_01` (a CTE). `qa_harness.py` mirrors the check in sqlite3 and needs a reject that returns the right rows without the technique.
   - Hint text contains literal `< > &` (generics): render it with `textContent` or the terminal, never `innerHTML`. `tests/answer_leak.mjs` checks that no hint text (and no lesson snippet) passes a question.
 
 If a task says "reframe Q26" or "add a question," the change is in `src/index.template.html`, not under `src/content/`. If it says "edit cheatsheet" or "add an example," the change is under `src/content/`.
@@ -138,6 +141,7 @@ Progress in `localStorage` under a versioned key, `ghostTerminal.state`. `STATE_
 
 - Promotion, learning and practice keys are read and written only through `PromoStore`, which catches storage errors and falls back to memory. Settings use their own guarded `GhostSettings` / `theme-boot.js` reads.
 - Every read validates the stored value. A new key needs a reset rule and an import rule.
+- `ProgressMirror`'s ledger proof (v4.4.0) reads `ghost.learn.v1` from `localStorage` first (`_ledgerText`), and then drops a failed write's memory copy, so a reset or import in another tab is never undone by this tab's stale copy.
 
 | Key | Holds | `reset` | `import` (JSON or code) |
 |---|---|---|---|
