@@ -4689,12 +4689,14 @@ if (!process.env.SKIP_PYTHON) {
         if (!String(r.detail).includes(rj.expect_msg)) fails.push(q.id + ': detail ' + JSON.stringify(r.detail) + ' lacks ' + JSON.stringify(rj.expect_msg));
         if (Object.keys(r).join() !== 'ok,detail' || !Array.isArray(r.userSets) || Object.prototype.propertyIsEnumerable.call(r, 'userSets')) fails.push(q.id + ': grade object shape changed: ' + Object.keys(r).join());
         if ([q.expected_query, ...q.qa.accept].some((k) => squash(r.detail).includes(squash(k)))) fails.push(q.id + ': feedback quotes a key or accept');
-        // The same input with the technique check off: a technique reject
-        // returns the right rows; the row-feedback reject does not.
+        // The same input with the technique check off: a technique, extra-
+        // rows or single-statement reject returns the right rows (on the
+        // seed); the row-feedback reject does not.
         const rows = await app.sql.evaluate(rj.input, Object.assign({}, q, { required: undefined }));
-        if (/asks for/.test(rj.expect_msg)) {
-          if (!rows.ok) fails.push(q.id + ': technique reject does not return the right rows: ' + rows.detail);
-          if (!String(r.detail).includes(req.label)) fails.push(q.id + ': detail does not name ' + req.label);
+        if (/asks for|one more row|single statement/.test(rj.expect_msg)) {
+          if (!rows.ok) fails.push(q.id + ': ' + rj.expect_msg + ' reject does not return the right rows: ' + rows.detail);
+          if (/asks for/.test(rj.expect_msg) && !String(r.detail).includes(req.label)) fails.push(q.id + ': detail does not name ' + req.label);
+          if (/one more row/.test(rj.expect_msg) && !String(r.detail).includes(req.extra_why)) fails.push(q.id + ': detail lacks extra_why');
           technique++;
         } else if (rows.ok) fails.push(q.id + ': row-feedback reject returns the right rows');
       }
@@ -4704,7 +4706,20 @@ if (!process.env.SKIP_PYTHON) {
     for (const q of all) {
       if (q.required) continue;
       if (SqlEngine.techniqueMiss('SELECT 1', q) !== null) fails.push(q.id + ': technique check ran without required');
+      if (SqlEngine.statementMiss('SELECT 1; SELECT 2', q) !== null) fails.push(q.id + ': single-statement check ran without required');
     }
+    // Fix round (verifier 1, M2 / m3 / m5). No stored pattern uses \s (JS
+    // reads U+00A0 as whitespace, SQLite reads it as part of a name).
+    withReq.forEach((q) => { if (/\\[sS]/.test(q.required.pattern)) fails.push(q.id + ': pattern uses \\s'); });
+    // extra_seed changes the key's rows in the page's engine too (a tie row
+    // that went stale would test nothing).
+    for (const q of withReq.filter((x) => typeof x.required.extra_seed === 'string')) {
+      const a = await app.sql.preview(q.expected_query), b = await app.sql.preview(q.required.extra_seed + ';\n' + q.expected_query);
+      if (a.error || b.error || JSON.stringify(a.rows) === JSON.stringify(b.rows)) fails.push(q.id + ': extra_seed does not change the key\'s rows: ' + (a.error || b.error || ''));
+    }
+    // statementCount: a `;` in a comment or string, or a trailing one, is not a statement.
+    [["SELECT 1", 1], ["SELECT 1;", 1], ["SELECT 1; -- x; y", 1], ["SELECT ';' AS \"a;b\" /* ; */", 1], ["SELECT 1; SELECT 2", 2], [";;", 0]]
+      .forEach(([src, want]) => { const got = SqlEngine.statementCount(src); if (got !== want) fails.push('statementCount ' + JSON.stringify(src) + ' = ' + got); });
     // techniqueText: comments, strings and quoted identifiers never count
     // (vectors shared with tests/qa_harness.py's port).
     const vec = [

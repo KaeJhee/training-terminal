@@ -2879,16 +2879,25 @@
           prompt:"Find every mechanic whose total revenue equals the highest mechanic revenue. Return mechanic_id and revenue. Compare against a subquery: ORDER BY ... LIMIT 1 gives the same answer today but would silently drop a mechanic tied for first.",
           hint:"HAVING SUM(total_cost) = (a subquery that finds the largest per-mechanic sum).",
           expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) = (SELECT MAX(s) FROM (SELECT SUM(total_cost) AS s FROM work_orders GROUP BY mechanic_id))",
-          required:{"pattern": "\\(\\s*SELECT\\b", "label": "a subquery", "why": "Find the top total with a nested SELECT and compare each mechanic's total with it; sorting and keeping one row would drop a mechanic tied for first."},
+          required:{"pattern": "\\([ \\t\\n\\r\\f]*SELECT\\b", "label": "a subquery", "why": "Find the top total with a nested SELECT and compare each mechanic's total with it; sorting and keeping one row would drop a mechanic tied for first.",
+                    "extra_seed": "INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (3, 3, 'Completed', 1700.00)",
+                    "extra_why": "two mechanics then tie for the highest total, and your query does not return both. Compare each mechanic's total with the top total instead of sorting and keeping one row."},
           qa:{"accept":[
             "SELECT mechanic_id, revenue FROM (SELECT mechanic_id, SUM(total_cost) AS revenue, RANK() OVER (ORDER BY SUM(total_cost) DESC) AS r FROM work_orders GROUP BY mechanic_id) WHERE r = 1",
             "WITH t AS (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) SELECT mechanic_id, revenue FROM t WHERE revenue = (SELECT MAX(revenue) FROM t)",
-            "select mechanic_id, sum(total_cost) as revenue from work_orders group by mechanic_id having sum(total_cost) >= ( select max(t) from (select sum(total_cost) as t from work_orders group by mechanic_id) ) -- ties stay"],
+            "select mechanic_id, sum(total_cost) as revenue from work_orders group by mechanic_id having sum(total_cost) >= ( select max(t) from (select sum(total_cost) as t from work_orders group by mechanic_id) ) -- ties stay",
+            "SELECT w.mechanic_id, SUM(w.total_cost) AS revenue FROM work_orders w GROUP BY w.mechanic_id HAVING NOT EXISTS (SELECT 1 FROM work_orders x GROUP BY x.mechanic_id HAVING SUM(x.total_cost) > SUM(w.total_cost)); -- one statement, then a comment"],
            "reject":[
             {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "asks for a subquery", "why": "right rows today, no subquery"},
             {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1 -- (SELECT MAX(...)) would keep ties", "expect_msg": "asks for a subquery", "why": "the subquery is only in a comment"},
             {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders WHERE status <> '(select' GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "asks for a subquery", "why": "the subquery is only in a string literal"},
-            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id", "expect_msg": "row count", "why": "wrong rows get row feedback before the technique check"}]} },
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id", "expect_msg": "row count", "why": "wrong rows get row feedback before the technique check"},
+            {"input": "WITH t AS (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) SELECT * FROM t ORDER BY revenue DESC LIMIT 1", "expect_msg": "one more row", "why": "LIMIT 1 inside a CTE: a subquery, but a tie is dropped"},
+            {"input": "SELECT * FROM (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id) ORDER BY revenue DESC LIMIT 1", "expect_msg": "one more row", "why": "LIMIT 1 over a derived table"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT (SELECT 1)", "expect_msg": "one more row", "why": "the only subquery is the LIMIT count"},
+            {"input": "SELECT mechanic_id, MAX(revenue) AS revenue FROM (SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id)", "expect_msg": "one more row", "why": "MAX with a bare column returns one row"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING mechanic_id IN (SELECT 1)", "expect_msg": "one more row", "why": "the top mechanic hard-coded"},
+            {"input": "CREATE TEMP TABLE t AS SELECT (SELECT 1) AS x; SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id ORDER BY revenue DESC LIMIT 1", "expect_msg": "single statement", "why": "the subquery is in a statement in front of the answer"}]} },
         { id:'sql_exp_04',
           tags:["window-functions"],
           hints:[
@@ -2963,15 +2972,21 @@
           prompt:"Using a CTE, find vehicles that came into the shop more than once. First count work_orders per vehicle_id in the CTE, then join it to vehicles. Columns: make, model, job_count.",
           hint:"Put the per-vehicle COUNT(*) inside WITH name AS (...), then JOIN vehicles to that name and keep counts above 1.",
           expected_query:"WITH jobs AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT vehicles.make, vehicles.model, jobs.job_count FROM vehicles JOIN jobs ON vehicles.id = jobs.vehicle_id WHERE jobs.job_count > 1",
-          required:{"pattern": "\\bWITH\\s+(?:RECURSIVE\\s+)?\\w+", "label": "a CTE", "why": "Count the work orders per vehicle in a named WITH step first, then join vehicles to that name."},
+          required:{"pattern": "\\bWITH[ \\t\\n\\r\\f]+(?:RECURSIVE[ \\t\\n\\r\\f]+)?[^ \\t\\n\\r\\f(),;]+[ \\t\\n\\r\\f]*(?:\\([^()]*\\)[ \\t\\n\\r\\f]*)?AS[ \\t\\n\\r\\f]*(?:(?:NOT[ \\t\\n\\r\\f]+)?MATERIALIZED[ \\t\\n\\r\\f]*)?\\(", "label": "a CTE", "why": "Count the work orders per vehicle in a named WITH step first, then join vehicles to that name."},
           qa:{"accept":[
             "with \"jobs\"(vid, n) as (select vehicle_id, count(*) from work_orders group by vehicle_id) select v.make, v.model, j.n as job_count from vehicles v join \"jobs\" j on j.vid = v.id where j.n > 1",
-            "-- count the visits first\nWITH visits AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT v.make, v.model, visits.job_count FROM visits JOIN vehicles v ON v.id = visits.vehicle_id WHERE visits.job_count >= 2"],
+            "-- count the visits first\nWITH visits AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT v.make, v.model, visits.job_count FROM visits JOIN vehicles v ON v.id = visits.vehicle_id WHERE visits.job_count >= 2",
+            "WITH \u00e9t\u00e9 AS (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT v.make, v.model, \u00e9t\u00e9.job_count FROM vehicles v JOIN \u00e9t\u00e9 ON v.id = \u00e9t\u00e9.vehicle_id WHERE \u00e9t\u00e9.job_count > 1",
+            "WITH RECURSIVE jobs(vehicle_id, job_count) AS MATERIALIZED (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) SELECT v.make, v.model, jobs.job_count FROM vehicles v JOIN jobs ON v.id = jobs.vehicle_id WHERE jobs.job_count > 1"],
            "reject":[
             {"input": "SELECT vehicles.make, vehicles.model, j.job_count FROM vehicles JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) AS j ON vehicles.id = j.vehicle_id WHERE j.job_count > 1", "expect_msg": "asks for a CTE", "why": "right rows from a derived table, no CTE"},
             {"input": "SELECT vehicles.make, vehicles.model, COUNT(*) AS job_count FROM vehicles JOIN work_orders ON work_orders.vehicle_id = vehicles.id GROUP BY vehicles.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "right rows from GROUP BY / HAVING, no CTE"},
             {"input": "/* WITH jobs AS (...) */ SELECT vehicles.make, vehicles.model, j.job_count FROM vehicles JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) AS j ON vehicles.id = j.vehicle_id WHERE j.job_count > 1", "expect_msg": "asks for a CTE", "why": "the CTE is only in a comment"},
-            {"input": "SELECT vehicles.make, vehicles.model, COUNT(*) AS \"with jobs\" FROM vehicles JOIN work_orders ON work_orders.vehicle_id = vehicles.id GROUP BY vehicles.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "WITH only inside a quoted identifier"}]} },
+            {"input": "SELECT vehicles.make, vehicles.model, COUNT(*) AS \"with jobs\" FROM vehicles JOIN work_orders ON work_orders.vehicle_id = vehicles.id GROUP BY vehicles.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "WITH only inside a quoted identifier"},
+            {"input": "SELECT v.make, v.model, COUNT(*) AS with FROM vehicles v JOIN work_orders w ON w.vehicle_id = v.id GROUP BY v.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "with as an unquoted column alias"},
+            {"input": "SELECT v.make, v.model, with.job_count FROM vehicles v JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) with ON with.vehicle_id = v.id WHERE with.job_count > 1", "expect_msg": "asks for a CTE", "why": "with as an unquoted table alias"},
+            {"input": "SELECT v.make, v.model, COUNT(*) AS with\u00a0x FROM vehicles v JOIN work_orders w ON w.vehicle_id = v.id GROUP BY v.id HAVING COUNT(*) > 1", "expect_msg": "asks for a CTE", "why": "an alias with a no-break space is one identifier to SQLite, not WITH and a name"},
+            {"input": "WITH x AS (SELECT 1) SELECT 1 WHERE 0; SELECT v.make, v.model, j.job_count FROM vehicles v JOIN (SELECT vehicle_id, COUNT(*) AS job_count FROM work_orders GROUP BY vehicle_id) j ON j.vehicle_id = v.id WHERE j.job_count > 1", "expect_msg": "single statement", "why": "the CTE is in a statement in front of the answer"}]} },
         { id:'sql_mas_02',
           tags:["ctes", "aggregation"],
           hints:[
@@ -11360,13 +11375,31 @@
       if (r.kind !== 'result') return { ok:false, detail:`SQL engine error: ${r.detail || 'unknown'}` };
       if (r.userError !== undefined) return { ok:false, detail:`SQL error: ${r.userError}` };
       if (r.expectedError !== undefined) return { ok:false, detail:`internal expected-query error: ${r.expectedError}` };
-      let graded = this._compare(r.user, r.expected, !!question.order_sensitive);
-      // E3-4 (v4.4.0): a question with `required` also needs the technique it
-      // teaches; checked only once the rows match, so a wrong answer still
-      // gets row feedback first.
+      // E3-4 (v4.4.0): a question with `required` is graded on one statement
+      // (a no-row statement in front could carry the technique), then needs
+      // the technique it teaches, checked once the rows match so a wrong
+      // answer still gets row feedback first, and then the same rows with
+      // required.extra_seed added (a tie the seed data does not have).
+      const one = SqlEngine.statementMiss(userQuery, question);
+      let graded = one ? { ok:false, detail: one } : this._compare(r.user, r.expected, !!question.order_sensitive);
       if (graded.ok) {
         const miss = SqlEngine.techniqueMiss(userQuery, question);
         if (miss) graded = { ok:false, detail: miss };
+      }
+      const extra = graded.ok && question.required && question.required.extra_seed;
+      if (typeof extra === 'string') {
+        // The worker rebuilds schema + seed per run; the extra rows go in
+        // front of both queries (an INSERT returns no result set).
+        const x = await this._rpc({
+          kind: 'evaluate', query: extra + ';\n' + userQuery, expected: extra + ';\n' + question.expected_query,
+        }, SQL_EVAL_TIMEOUT_MS);
+        if (x.kind === 'aborted') return { ok:false, aborted:true, detail:'Aborted.' };
+        if (x.kind === 'timeout') graded = { ok:false, detail: x.detail };
+        else if (x.kind !== 'result') graded = { ok:false, detail:`SQL engine error: ${x.detail || 'unknown'}` };
+        else if (x.expectedError !== undefined) graded = { ok:false, detail:`internal expected-query error: ${x.expectedError}` };
+        else if (x.userError !== undefined || !this._compare(x.user, x.expected, !!question.order_sensitive).ok) {
+          graded = { ok:false, detail: SqlEngine.extraMiss(question) };
+        }
       }
       // The learner's own rows, for the result panel. Non-enumerable, so the
       // grade object reads and compares exactly as before.
@@ -11404,10 +11437,28 @@
       }
       return out;
     }
+    /** E3-4 (v4.4.0): statements in the query, counted on techniqueText
+     *  (a `;` in a comment or string does not count; a trailing one does
+     *  not start a statement). Mirrored by sql_statement_count. */
+    static statementCount(query) {
+      return SqlEngine.techniqueText(query).split(';').filter((p) => p.trim()).length;
+    }
+    /** E3-4 (v4.4.0): a question with `required` takes one statement. */
+    static statementMiss(query, question) {
+      if (!question || !question.required || SqlEngine.statementCount(query) <= 1) return null;
+      return 'submit a single statement (one query) for this question';
+    }
+    /** E3-4 (v4.4.0): the feedback when the rows stop matching once
+     *  required.extra_seed is added. */
+    static extraMiss(question) {
+      return `the rows match this data, but not with one more row: ${question.required.extra_why}`;
+    }
     /** E3-4 (v4.4.0): null when `question.required` is absent or its
      *  pattern (case-insensitive) occurs in the query; else the feedback,
      *  which names the technique (`label`, `why`) and never the key.
-     *  required: { pattern, label, why } */
+     *  required: { pattern, label, why, extra_seed?, extra_why? }. A
+     *  pattern spells whitespace [ \t\n\r\f], never \s (JS \s also
+     *  matches U+00A0, which SQLite reads as part of a name). */
     static techniqueMiss(query, question) {
       const req = question && question.required;
       if (!req || typeof req.pattern !== 'string') return null;

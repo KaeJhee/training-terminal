@@ -1844,17 +1844,52 @@ SQL_TEXT_VECTORS = (
 )
 
 
+# re.ASCII: a JS RegExp without the `u` flag reads \w and \b as ASCII.
+# JS \s is NOT ASCII (it also matches U+00A0 and other Unicode spaces), so
+# a stored pattern spells whitespace out as [ \t\n\r\f], which is also
+# exactly what SQLite's tokenizer treats as whitespace (run_sql_cases fails
+# on a `\s` in a pattern).
+SQL_RE_FLAGS = re.I | re.ASCII
+
+
+def sql_statement_count(query):
+    """Statements in `query`: `;`-separated pieces of sql_technique_text
+    that are not blank (a `;` in a comment or string does not count)."""
+    return sum(1 for part in sql_technique_text(query).split(';') if part.strip())
+
+
+def sql_statement_miss(query, q):
+    """A question with `required` is graded on one statement: a statement
+    that returns no rows in front of the answer could otherwise carry the
+    technique (or change the data) without being the answer."""
+    if not isinstance(q.get('required'), dict) or sql_statement_count(query) <= 1:
+        return None
+    return 'submit a single statement (one query) for this question'
+
+
+# Shared with the v4.4.0 hygiene block in tests/engine_regress.mjs
+# (SqlEngine.statementCount in the page).
+SQL_STATEMENT_VECTORS = (
+    ("SELECT 1", 1), ("SELECT 1;", 1), ("SELECT 1; -- x; y", 1),
+    ("SELECT ';' AS \"a;b\" /* ; */", 1), ("SELECT 1; SELECT 2", 2), (";;", 0),
+)
+
+
 def sql_technique_miss(query, q):
     req = q.get('required')
     if not isinstance(req, dict) or not isinstance(req.get('pattern'), str):
         return None
     try:
-        rx = re.compile(req['pattern'], re.I | re.ASCII)  # JS RegExp without `u`: ASCII \w \b \s
+        rx = re.compile(req['pattern'], SQL_RE_FLAGS)
     except re.error:
         return None
     if rx.search(sql_technique_text(query)):
         return None
     return 'the rows match, but this question asks for %s. %s' % (req.get('label'), req.get('why'))
+
+
+def sql_extra_miss(q):
+    return 'the rows match this data, but not with one more row: %s' % q['required'].get('extra_why')
 
 
 def _sql_template_literal(template, name):
@@ -1895,7 +1930,8 @@ def extract_sql_questions(template):
 
 class SqlRunner:
     """The seeded schema in sqlite3; grade() mirrors SqlEngine.evaluate for
-    one statement: rows like _compare / _compareSet, then techniqueMiss."""
+    one statement: statementMiss, rows like _compare / _compareSet, then
+    techniqueMiss, then the rows again on seed + required.extra_seed."""
 
     def __init__(self, template):
         import sqlite3
@@ -1903,11 +1939,13 @@ class SqlRunner:
         self.schema = _sql_template_literal(template, 'SCHEMA_SQL')
         self.seed = _sql_template_literal(template, 'SEED_SQL')
 
-    def run(self, sql):
+    def run(self, sql, extra=None):
         db = self._sqlite3.connect(':memory:')
         try:
             db.executescript(self.schema)
             db.executescript(self.seed)
+            if extra:
+                db.executescript(extra)
             cur = db.execute(sql)
             cols = [d[0] for d in (cur.description or [])]
             return cols, [list(r) for r in cur.fetchall()]
@@ -1934,6 +1972,9 @@ class SqlRunner:
         return None
 
     def grade(self, query, q):
+        one = sql_statement_miss(query, q)
+        if one:
+            return {'ok': False, 'detail': one, 'rows_match': False}
         try:
             user = self.run(query)
         except self._sqlite3.Error as e:
@@ -1944,6 +1985,14 @@ class SqlRunner:
         miss = sql_technique_miss(query, q)
         if miss:
             return {'ok': False, 'detail': miss, 'rows_match': True}
+        extra = (q.get('required') or {}).get('extra_seed')
+        if isinstance(extra, str):
+            try:
+                more = self.run(query, extra)
+            except self._sqlite3.Error:
+                more = None
+            if more is None or self.compare(more, self.run(q['expected_query'], extra), q['order_sensitive']):
+                return {'ok': False, 'detail': sql_extra_miss(q), 'rows_match': True}
         return {'ok': True}
 
 
@@ -1956,6 +2005,10 @@ def run_sql_cases(template):
         got = sql_technique_text(src)
         if got != want:
             problems.append('sql_technique_text(%r) = %r, want %r' % (src, got, want))
+    for src, want in SQL_STATEMENT_VECTORS:
+        got = sql_statement_count(src)
+        if got != want:
+            problems.append('sql_statement_count(%r) = %r, want %r' % (src, got, want))
     counts = [0, 0, 0, 0]   # accept pass, accept fail, reject pass, reject fail
     for q in qs:
         req = q['required']
@@ -1964,10 +2017,21 @@ def run_sql_cases(template):
                 problems.append('%s: required needs pattern, label and why' % q['id'])
                 continue
             try:
-                re.compile(req['pattern'], re.I | re.ASCII)  # JS RegExp without `u`: ASCII \w \b \s
+                re.compile(req['pattern'], SQL_RE_FLAGS)
             except re.error as e:
                 problems.append('%s: required pattern does not compile: %s' % (q['id'], e))
                 continue
+            if re.search(r'\\[sS]', req['pattern']):
+                problems.append('%s: required pattern uses \\s (JS reads it as Unicode whitespace, '
+                                'Python re.ASCII and SQLite do not): spell it [ \\t\\n\\r\\f]' % q['id'])
+            if 'extra_seed' in req:
+                if not (isinstance(req['extra_seed'], str) and req.get('extra_why')):
+                    problems.append('%s: extra_seed needs a SQL string and extra_why' % q['id'])
+                    continue
+                # The extra rows must change the key's answer, or they test nothing.
+                if not runner.compare(runner.run(q['expected_query']),
+                                      runner.run(q['expected_query'], req['extra_seed']), q['order_sensitive']):
+                    problems.append('%s: extra_seed does not change the key\'s rows' % q['id'])
         # Every key satisfies its own technique check.
         if not runner.grade(q['expected_query'], q).get('ok'):
             problems.append('%s: expected_query fails its own grade' % q['id'])
