@@ -9602,6 +9602,27 @@
       if (stateChanged) gs.save();
       return stateChanged || learnChanged;
     },
+    /** The storage event, at once (before the settle): a stored state
+     *  without a MIRROR_TRACKS key (or not an object there) came from a
+     *  writer that did not know the track, so its mirrored qids go back
+     *  into gs now and are saved. Needs no ledger, so it cannot race with
+     *  one; without it, a save in this tab before the settle would write
+     *  the track key itself and the settle merge would read that as a
+     *  shrink. Touches neither the mirror nor the ledger. Returns true
+     *  when progress changed. */
+    restoreMissing(gs, raw) {
+      let src = {};
+      try { const p = raw ? JSON.parse(raw) : null; if (this._plain(p) && this._plain(p.completed)) src = p.completed; } catch (_) {}
+      const m = this.read();
+      let changed = false;
+      MIRROR_TRACKS.forEach((t) => {
+        if ((this._own(src, t) && this._plain(src[t])) || !m.tracks[t]) return;
+        const cur = gs.state.completed[t] || (gs.state.completed[t] = {});
+        m.tracks[t].done.forEach((q) => { if (cur[q] !== true) { cur[q] = true; changed = true; } });
+      });
+      if (changed) gs.save();
+      return changed;
+    },
     /** Storage event on ghost.learn.v1 alone (a stale tab's hint or seen
      *  write): put dropped items back. Returns true when it wrote. */
     mergeLearn() {
@@ -24795,7 +24816,9 @@
 
     // E1-5: another tab wrote progress. Adopt it at once (keeping this tab's
     // active track and session counts), so a save here cannot write back
-    // an older state over it. The E1-9 mirror merge waits until the writes
+    // an older state over it, and put back at once what a writer without a
+    // track key dropped (ProgressMirror.restoreMissing; it needs no ledger).
+    // The rest of the E1-9 mirror merge waits until the writes
     // settle: a v4.3.0 reset or import writes ghostTerminal.state before
     // it clears ghost.learn.v1, and its events can arrive one by one, so
     // a merge on the first event could still see the old ledger and undo
@@ -24805,18 +24828,18 @@
     // are not touched. ghost.learn.v1 alone (a stale tab's hint): ledger
     // merge only.
     const STORAGE_SETTLE_MS = 150;
-    let syncTimer = 0, syncState = false;
+    let syncTimer = 0, syncState = false, syncRestored = false;
     const settleSync = () => {
       syncTimer = 0;
-      const full = syncState;
-      syncState = false;
+      const full = syncState, restored = syncRestored;
+      syncState = false; syncRestored = false;
       try {
         if (full) {
           const raw = state.reloadFromStorage();
           if (raw === false) return;
           // Promotion / achievement keys are reconciled only when the mirror
           // put progress back (the writing tab runs its own ceremonies).
-          if (ProgressMirror.merge(state, raw)) {
+          if (ProgressMirror.merge(state, raw) || restored) {
             try { PromoSeen.reconcile(state); } catch (_) {}
             try { Achievements.reconcile(state); } catch (_) {}
           }
@@ -24830,7 +24853,8 @@
         const k = e.key;
         if (k === null || k === state.storageKey) {
           syncState = true;
-          state.reloadFromStorage();
+          const raw = state.reloadFromStorage();
+          if (raw !== false && ProgressMirror.restoreMissing(state, raw)) syncRestored = true;
         } else if (k !== LearnLog.KEY) return;
         clearTimeout(syncTimer);
         syncTimer = setTimeout(settleSync, STORAGE_SETTLE_MS);

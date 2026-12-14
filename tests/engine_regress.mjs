@@ -4370,6 +4370,46 @@ if (!process.env.SKIP_PYTHON) {
     report('v4.3.1 E1-5: a storage write from another tab reloads progress, merges the mirror (stale v4.2 writer), keeps the input line; a reset there is adopted', fails);
   }
 
+  // ---- E1-5 storage event: this tab saves before the settle
+  {
+    // A stale v4.2 write (no cpp / cuda keys, ledger without their items)
+    // arrives, and this tab saves right after it (exit, start, an activity
+    // line), before the settle merge. The missing-key restore runs at once,
+    // so that save keeps C++ / CUDA and the settle sees no shrink.
+    const fails = [];
+    const p8c = await ctx8.newPage();
+    await p8c.goto(new URL('favicon.svg', pageUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    const s = await p8.evaluate(async () => {
+      const t = window.__t; await t.fresh();
+      const s = t.seedNewTracks();
+      window.addEventListener('storage', function h(e) {
+        if (e.key !== 'ghostTerminal.state') return;
+        window.removeEventListener('storage', h);
+        window.__ghost.app.state.save();
+      });
+      return s;
+    });
+    await staleWrite(p8c, 'stale tab, early save');
+    try {
+      await p8.waitForFunction(() => window.__ghost.app.state.isComplete('sql', 'sql_intro_01'), { timeout: 5000 });
+    } catch (_) { fails.push('state not reloaded'); }
+    await p8.waitForTimeout(600);
+    fails.push(...await p8.evaluate((s) => {
+      const t = window.__t, g = window.__ghost, out = [];
+      const want = s.cpp.slice().sort().join();
+      if (t.ids('cpp') !== want || t.ids('cuda') !== s.cuda) out.push('in memory: ' + t.ids('cpp') + ' | ' + t.ids('cuda'));
+      const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+      if (Object.keys(saved.completed.cpp || {}).sort().join() !== want || !(saved.completed.cuda || {})[s.cuda]) out.push('in storage: ' + JSON.stringify(saved.completed.cpp) + ' | ' + JSON.stringify(saved.completed.cuda));
+      const m = g.ProgressMirror.read();
+      if (!m.tracks.cpp || m.tracks.cpp.done.join() !== want || !m.tracks.cuda) out.push('mirror: ' + JSON.stringify(m.tracks));
+      if (!g.LearnLog.get(s.cpp[0]) || g.LearnLog.get(s.cpp[0]).c !== 1) out.push('ledger item not filled back');
+      return out;
+    }, s));
+    await p8.evaluate(async () => { await window.__t.fresh(); });
+    await p8c.close();
+    report('v4.3.1 E1-5: a save in this tab right after a stale v4.2 write (before the settle) keeps C++ / CUDA', fails);
+  }
+
   // ---- E1-5 controllerchange
   {
     const fails = [];
