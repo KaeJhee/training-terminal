@@ -106,6 +106,17 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 
 const pageUrl = process.argv[2] || 'http://127.0.0.1:8765/';
+// HIP-SPEC 7.2 / section 8: the Checkpoint B switch. Once tests/hip_bank.json
+// says the hip bank is final (or HIP_BANK_FINAL=1 for one run), a row that
+// waits for the full hip bank fails instead of printing a note.
+const HIP_FINAL = (() => {
+  if (process.env.HIP_BANK_FINAL === '1') return true;
+  const file = new URL('./hip_bank.json', import.meta.url);
+  if (!fs.existsSync(file)) return false;
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!data || typeof data.final !== 'boolean') { console.error('tests/hip_bank.json: needs a boolean `final`'); process.exit(1); }
+  return data.final;
+})();
 const modPath = process.env.PLAYWRIGHT_MODULE || 'playwright';
 const pw = await import(path.isAbsolute(modPath) ? pathToFileURL(modPath).href : modPath);
 const chromium = (pw.chromium) || (pw.default && pw.default.chromium);
@@ -706,7 +717,10 @@ if (!process.env.SKIP_PYTHON) {
   report('promotion: no answer key is a meta-command in its track', await p2.evaluate((jsSol) => {
     const { app, QUESTIONS } = window.__ghost;
     const fails = [];
-    const keys = { sql: [], python: [], javascript: Object.values(jsSol), rust: [], cpp: [], cuda: [] };
+    // One list per track in the bank (HIP-SPEC 7.6: a hip question must not
+    // need an edit here).
+    const keys = Object.fromEntries(Object.keys(QUESTIONS).map((tk) => [tk, []]));
+    keys.javascript = (keys.javascript || []).concat(Object.values(jsSol));
     for (const track of Object.keys(QUESTIONS)) {
       for (const tier of Object.keys(QUESTIONS[track])) {
         for (const q of QUESTIONS[track][tier]) {
@@ -1463,12 +1477,13 @@ if (!process.env.SKIP_PYTHON) {
         return { msgs, async stop() { await new Promise((r) => setTimeout(r, 0)); mo.disconnect(); return msgs; } };
       },
       vis(id) { const el = document.getElementById(id); return !!el && !el.hidden && el.getClientRects().length > 0; },
-      /** Mark tier i of `track` complete. A track without that tier (HIP
-       *  while its bank is empty, HIP-SPEC 7.6) is skipped. */
+      /** Mark tier i of `track` complete. HIP without that tier (its bank
+       *  is empty or partial, HIP-SPEC 7.6) is skipped; any other missing
+       *  tier is a test bug and throws. */
       completeTier(track, i) {
         const g = window.__ghost;
         const tier = Object.keys(g.QUESTIONS[track] || {})[i];
-        if (!tier) return;
+        if (!tier) { if (track === 'hip') return; throw new Error('completeTier: no tier ' + i + ' in ' + track); }
         g.QUESTIONS[track][tier].forEach((q) => g.app.state.markComplete(track, q.id));
       },
     };
@@ -2972,13 +2987,13 @@ if (!process.env.SKIP_PYTHON) {
         mo.observe(live, { childList: true, characterData: true, subtree: true });
         return { msgs, async stop() { await new Promise((r) => setTimeout(r, 0)); mo.disconnect(); return msgs; } };
       },
-      /** Mark tier i of `track` complete, leaving the last `leave` items. A
-       *  track without that tier (HIP while its bank is empty or partial,
-       *  HIP-SPEC 7.6) is skipped. */
+      /** Mark tier i of `track` complete, leaving the last `leave` items.
+       *  HIP without that tier (its bank is empty or partial, HIP-SPEC 7.6)
+       *  is skipped; any other missing tier is a test bug and throws. */
       completeTier(track, i, leave = 0) {
         const g = window.__ghost;
         const tier = Object.keys(g.QUESTIONS[track] || {})[i];
-        if (!tier) return;
+        if (!tier) { if (track === 'hip') return; throw new Error('completeTier: no tier ' + i + ' in ' + track); }
         const pool = g.QUESTIONS[track][tier];
         pool.slice(0, pool.length - leave).forEach((q) => g.app.state.markComplete(track, q.id));
       },
@@ -3251,18 +3266,27 @@ if (!process.env.SKIP_PYTHON) {
     if (dec.activeTrack !== 'cpp' || ShareCode.encode(dec) !== code) fails.push('active track / re-encode');
     await t.typeLine(app, 'import ' + code);
     if (JSON.stringify(app.state.state.completed) !== JSON.stringify(dec.completed)) fails.push('import of the round-tripped code differs');
-    return { fails, note: n === 300 ? '' : 'needs cuda questions for the 64-character length (round trip ran at ' + n + ' questions, ' + (code.length - 4) + ' characters)' };
+    return { fails, note: n === 300 ? ''
+      : (n < 300 ? 'needs cuda questions for the 64-character length' : 'the 64-character pin is for the 300-question bank')
+        + ' (round trip ran at ' + n + ' questions, ' + (code.length - 4) + ' characters)' };
   });
   if (r7.note) notes.push('#7 ' + r7.note);
   report('v4.3 #7: a current (64 characters at 300 questions) code round-trips' + (r7.note ? ' [' + r7.note + ']' : ''), r7.fails);
 
-  const r8 = await p7.evaluate(async () => {
+  const r8 = await p7.evaluate(async (hipFinal) => {
     const g = window.__ghost, { app, PromoSeen, Achievements } = g;
     const t = window.__t;
     const fails = [];
     if (!t.hasCuda()) return { fails, note: 'needs cuda questions' };
     // HIP-SPEC 7.6 / section 8: closing every track needs 10 HIP master items.
-    if (!t.hipComplete()) return { fails, note: 'needs the full hip bank' };
+    // Once tests/hip_bank.json says the bank is final, that is a failure.
+    if (!t.hipComplete()) {
+      if (!hipFinal) return { fails, note: 'needs the full hip bank' };
+      const h = g.QUESTIONS.hip || {};
+      return { fails: ['tests/hip_bank.json says the hip bank is final, but it holds '
+        + ['introductory', 'amateur', 'intermediate', 'experienced', 'master'].map((ti) => (h[ti] || []).length).join('/')
+        + ' questions per tier (want 10 each)'] };
+    }
     await t.fresh();
     // A v4.2 device: four tracks closed and all:closed seen.
     const seen = ['all:closed'];
@@ -3285,7 +3309,7 @@ if (!process.env.SKIP_PYTHON) {
     if (!app.state.state.activity.some((a) => a.detail === 'ALL TRACKS MASTERED')) fails.push('no ALL TRACKS MASTERED activity');
     await t.typeLine(app, 'exit');
     return { fails };
-  });
+  }, HIP_FINAL);
   if (r8.note) notes.push('#8 ' + r8.note);
   report('v4.3 #8: a device holding all:closed gets the six-track FULL CLEARANCE and all:full' + (r8.note ? ' [' + r8.note + ']' : ''), r8.fails);
 
@@ -3773,6 +3797,50 @@ if (!process.env.SKIP_PYTHON) {
     await p7.setViewportSize({ width: 1280, height: 800 });
     await p7.waitForTimeout(200);
   }
+
+  // v4.5 Phase A (HIP-SPEC section 8, lane A0): with HIP in TRACKS and an
+  // empty bank, HIP stays locked even past CUDA Intermediate, the lock text
+  // says why, nothing reaches the missing HipEngine (no page error, checked
+  // by the row below) and the footer lists only graders that exist. A no-op
+  // once the bank has questions (lane A2 deletes the guard with this row).
+  report('v4.5 Phase A: an empty HIP bank stays locked past CUDA Intermediate, says so, refuses start / sprint / daily and its buttons, footer not stuck', await p7.evaluate(async () => {
+    const g = window.__ghost, { app } = g;
+    const t = window.__t;
+    const fails = [];
+    // completeTier skips only HIP's missing tiers; a typo still throws.
+    try { t.completeTier('cdua', 0); fails.push('completeTier on an unknown track did not throw'); } catch (_) {}
+    if (t.hasHip() || !t.hasCuda()) return fails;
+    await t.fresh();
+    ['cpp', 'cuda'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
+    app.ui.renderAll(app);
+    if (app.state.getCurrentTier('cuda') !== 'experienced') fails.push('setup: cuda is on ' + app.state.getCurrentTier('cuda'));
+    if (g.trackUnlocked(app.state, 'hip')) fails.push('hip is open with no questions');
+    const why = g.trackLockText(app.state, 'hip');
+    if (why !== 'HIP has no questions in this build yet') fails.push('lock text ' + JSON.stringify(why));
+    const before = t.snap(app);
+    for (const cmd of ['start hip', 'sprint hip', 'daily hip']) {
+      app.term.clear();
+      await t.typeLine(app, cmd);
+      const scr = await t.screen(app);
+      if (!/HIP has no questions in this build yet/.test(scr) || /unlocks after/.test(scr)) fails.push(cmd + ': ' + JSON.stringify(scr.slice(0, 240)));
+      if (app.mode === 'TRACK') { fails.push(cmd + ' entered a track'); await t.typeLine(app, 'exit'); }
+      if (t.snap(app) !== before) fails.push(cmd + ': state changed');
+    }
+    for (const s of ['#start-bar button[data-track="hip"]', '#daily-tracks button[data-dtrack="hip"]']) {
+      const b = document.querySelector(s);
+      if (!b) { fails.push('missing ' + s); continue; }
+      app.term.clear();
+      b.click();
+      await t.sleep(60); await t.idle(app);
+      if (app.mode === 'TRACK') { fails.push(s + ' click entered a track'); await t.typeLine(app, 'exit'); }
+      if (t.snap(app) !== before) fails.push(s + ' click changed state');
+    }
+    app.updateEngineStatus();
+    const foot = (document.getElementById('footer-engines') || {}).textContent || '';
+    if (!/pattern \(rust, c\+\+, cuda\): /.test(foot)) fails.push('footer ' + JSON.stringify(foot));
+    await t.fresh();
+    return fails;
+  }));
 
   if (notes.length) console.log('      v4.3 checks waiting on a bank (CUDA, or the full HIP bank): ' + notes.join('; '));
   report('v4.3 page: no CSP violations, no page errors', await p7.evaluate(() => window.__cspViolations.slice()).then((v) => {
@@ -5279,7 +5347,8 @@ if (!process.env.SKIP_PYTHON) {
       if (!(await t.screen(app)).includes('LEARNER STATS')) fails.push('`stats` in scratch printed nothing');
     } else fails.push('could not enter scratch');
     // No answer key is a meta-command (incl. the new forms), in or out of a sprint.
-    const keys = { sql: [], python: [], javascript: Object.values(jsSol), rust: [], cpp: [], cuda: [] };
+    const keys = Object.fromEntries(Object.keys(QUESTIONS).map((tk) => [tk, []]));
+    keys.javascript = (keys.javascript || []).concat(Object.values(jsSol));
     Object.keys(QUESTIONS).forEach((tk) => Object.keys(QUESTIONS[tk]).forEach((ti) => QUESTIONS[tk][ti].forEach((q) => {
       if (q.expected_query) keys[tk].push(q.expected_query);
       if (q.fallback_expected) keys[tk].push(q.fallback_expected);
