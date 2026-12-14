@@ -48,15 +48,17 @@ Input (first that applies):
                    gate_flags}]}`;
   --template FILE  the CPP/CUDA_QUESTIONS blocks of src/index.template.html
                    (default when --bank is not given).
-  --bank-fallback FILE
-                   transitional: the template, unless its block for the
-                   track is missing or empty, then this bank (CI uses
-                   tests/fixtures/cpp_cuda_bank.json until the v4.3 question
-                   blocks land; remove at integration).
+
+Parallelism: the local backend compiles batches and rejects on a pool of
+--jobs worker threads (default: os.cpu_count()); --godbolt always uses one,
+so its requests stay spaced. Each work item logs into its own buffer and the
+buffers are printed in submission order, so the output does not depend on
+the job count or on scheduling.
 
 Usage:
   python3 tests/cpp_compile_gate.py --track cpp|cuda [--godbolt] [--cache DIR]
-          [--bank FILE | --template FILE] [--report FILE] [--strict-forms] [-v]
+          [--bank FILE | --template FILE] [--report FILE] [--strict-forms]
+          [--jobs N] [-v]
 """
 from __future__ import annotations
 
@@ -69,9 +71,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -212,14 +216,6 @@ def load_template(path, track):
     body = body.rstrip().rstrip(',')
     val = json.loads(body)
     return [from_template_question(q, tier) for tier, q in _questions_from_track_value(val)]
-
-
-def template_has_questions(path, track):
-    """False when the track's block is absent or holds no questions."""
-    try:
-        return bool(load_template(path, track))
-    except SystemExit:
-        return False
 
 
 # ------------------------------------------------------------------
@@ -585,6 +581,7 @@ class Cache:
         if self.dir:
             self.dir.mkdir(parents=True, exist_ok=True)
         self.hits = 0
+        self._lock = threading.Lock()
 
     @staticmethod
     def key(cid, flags, source):
@@ -595,13 +592,14 @@ class Cache:
             return None
         p = self.dir / (k + '.json')
         if p.exists():
-            self.hits += 1
+            with self._lock:
+                self.hits += 1
             return json.loads(p.read_text(encoding='utf-8'))
         return None
 
     def put(self, k, val):
         if self.dir:
-            tmp = self.dir / (k + '.tmp')
+            tmp = self.dir / ('%s.%d.tmp' % (k, threading.get_ident()))
             tmp.write_text(json.dumps(val), encoding='utf-8')
             os.replace(tmp, self.dir / (k + '.json'))
 
@@ -612,6 +610,7 @@ class LocalBackend:
         self.exe = exe or ('nvcc' if track == 'cuda' else 'g++')
         self.cid = 'local-' + os.path.basename(self.exe)
         self.calls = 0
+        self._lock = threading.Lock()
         if not shutil.which(self.exe):
             raise SystemExit('cpp_compile_gate: %s not found (use --godbolt locally)' % self.exe)
 
@@ -620,7 +619,8 @@ class LocalBackend:
         return (r.stdout or r.stderr).strip()
 
     def compile(self, source, flags):
-        self.calls += 1
+        with self._lock:
+            self.calls += 1
         suffix = '.cu' if self.track == 'cuda' else '.cpp'
         flags = [os.devnull if f == '/dev/null' else f for f in flags]
         with tempfile.TemporaryDirectory() as d:
@@ -703,15 +703,24 @@ class GodboltBackend:
                 'timed_out': bool(d.get('timedOut'))}
 
 
+_KEY_LOCKS = {}
+_KEY_LOCKS_GUARD = threading.Lock()
+
+
 def run_compile(backend, cache, source, flags):
     k = Cache.key(backend.cid, flags, source)
-    hit = cache.get(k)
-    if hit is not None:
-        return hit
-    res = backend.compile(source, flags)
-    if not res.get('timed_out'):
-        cache.put(k, res)
-    return res
+    # One compile per key at a time: a worker with the same TU waits and then
+    # reads the cache, so call and hit counts do not depend on scheduling.
+    with _KEY_LOCKS_GUARD:
+        lock = _KEY_LOCKS.setdefault(k, threading.Lock())
+    with lock:
+        hit = cache.get(k)
+        if hit is not None:
+            return hit
+        res = backend.compile(source, flags)
+        if not res.get('timed_out'):
+            cache.put(k, res)
+        return res
 
 
 # ------------------------------------------------------------------
@@ -759,7 +768,7 @@ def flags_for(track, extra):
     return base
 
 
-def check_batch(track, backend, cache, snippets, verbose, label):
+def check_batch(track, backend, cache, snippets, verbose, label, log):
     pending = [s for s in snippets if s.compiles is None]
     for s in pending:
         if not balanced(s.src):
@@ -783,9 +792,9 @@ def check_batch(track, backend, cache, snippets, verbose, label):
         names = {s.name for s in pending}
         errs = attribute(res['stderr'], names)
         if verbose:
-            print('    %s round %d: %d snippets, %d attributed failures%s'
-                  % (label, rounds, len(pending), len(errs),
-                     ' (timed out)' if res.get('timed_out') else ''))
+            log.append('    %s round %d: %d snippets, %d attributed failures%s'
+                       % (label, rounds, len(pending), len(errs),
+                          ' (timed out)' if res.get('timed_out') else ''))
         if not errs:
             if len(pending) == 1:
                 pending[0].compiles = False
@@ -794,8 +803,8 @@ def check_batch(track, backend, cache, snippets, verbose, label):
                 return
             # Unattributed: split the batch and check the halves.
             mid = len(pending) // 2
-            check_batch(track, backend, cache, pending[:mid], verbose, label + 'a')
-            check_batch(track, backend, cache, pending[mid:], verbose, label + 'b')
+            check_batch(track, backend, cache, pending[:mid], verbose, label + 'a', log)
+            check_batch(track, backend, cache, pending[mid:], verbose, label + 'b', log)
             return
         for s in pending:
             if s.name in errs:
@@ -821,9 +830,6 @@ def main():
     ap.add_argument('--track', required=True, choices=('cpp', 'cuda'))
     ap.add_argument('--bank', help='bank JSON {cpp:[...], cuda:[...]} or a pattern_qa.mjs --dump file')
     ap.add_argument('--template', default=str(TEMPLATE_PATH))
-    ap.add_argument('--bank-fallback', metavar='FILE',
-                    help='transitional: use this bank when the template block for the track '
-                         'is missing or empty (CI until the v4.3 question blocks land)')
     ap.add_argument('--godbolt', action='store_true')
     ap.add_argument('--compiler', help='local compiler executable (default g++ / nvcc)')
     ap.add_argument('--cache', help='directory of cached compile results (sha256 keyed)')
@@ -831,23 +837,16 @@ def main():
     ap.add_argument('--strict-forms', action='store_true',
                     help='a generated scalar P11 form that does not compile fails the gate')
     ap.add_argument('--only', help='comma-separated question ids (debugging)')
+    ap.add_argument('--jobs', type=int, default=0,
+                    help='parallel compiles for the local backend (default: CPU count; '
+                         '--godbolt always uses 1)')
     ap.add_argument('--dry-run', action='store_true', help='list the snippets; compile nothing')
     ap.add_argument('-v', '--verbose', action='store_true')
     args = ap.parse_args()
 
     track = args.track
     source = args.bank or args.template
-    if args.bank:
-        questions = load_bank_file(args.bank, track)
-    elif args.bank_fallback and not template_has_questions(args.template, track):
-        # Transitional (v4.3 integration): CI gates the frozen bank until the
-        # template's block for this track is filled. Remove with the flag.
-        print('cpp_compile_gate: %s has no %s questions yet; gating --bank-fallback %s'
-              % (args.template, track, args.bank_fallback))
-        source = args.bank_fallback
-        questions = load_bank_file(args.bank_fallback, track)
-    else:
-        questions = load_template(args.template, track)
+    questions = load_bank_file(args.bank, track) if args.bank else load_template(args.template, track)
     if args.only:
         keep = set(args.only.split(','))
         questions = [q for q in questions if q['id'] in keep]
@@ -878,25 +877,43 @@ def main():
     groups = {}
     for s in must:
         groups.setdefault((s.q['tier'], s.flags_extra, s.kind in ('init-form', 'scalar-form')), []).append(s)
+    work = []
     for (tier, fx, gen), grp in sorted(groups.items(), key=lambda kv: (TIERS.index(kv[0][0]) if kv[0][0] in TIERS else 9, kv[0][1], kv[0][2])):
         for i in range(0, len(grp), BATCH_MAX):
-            chunk = grp[i:i + BATCH_MAX]
-            label = '%s%s%s#%d' % (tier, ''.join(fx), '/forms' if gen else '', i // BATCH_MAX)
-            check_batch(track, backend, cache, chunk, args.verbose, label)
-            # A batch failure is confirmed alone, so a misattributed
-            # diagnostic can never fail the wrong snippet.
-            if len(chunk) > 1:
-                for s in chunk:
-                    if s.compiles is False:
-                        s.compiles = None
-                        check_single(track, backend, cache, s)
-            if args.verbose:
-                print('  batch %-28s %3d snippets, %3d fail' % (
-                    label, len(chunk), sum(1 for s in chunk if s.compiles is False)))
-    for i, s in enumerate(rejects):
-        check_single(track, backend, cache, s)
-        if args.verbose and (i + 1) % 25 == 0:
-            print('  rejects: %d/%d' % (i + 1, len(rejects)))
+            work.append((grp[i:i + BATCH_MAX], '%s%s%s#%d' % (tier, ''.join(fx), '/forms' if gen else '', i // BATCH_MAX)))
+
+    def run_batch(item):
+        chunk, label = item
+        log = []
+        check_batch(track, backend, cache, chunk, args.verbose, label, log)
+        # A batch failure is confirmed alone, so a misattributed
+        # diagnostic can never fail the wrong snippet.
+        if len(chunk) > 1:
+            for s in chunk:
+                if s.compiles is False:
+                    s.compiles = None
+                    check_single(track, backend, cache, s)
+        if args.verbose:
+            log.append('  batch %-28s %3d snippets, %3d fail' % (
+                label, len(chunk), sum(1 for s in chunk if s.compiles is False)))
+        return log
+
+    # Every work item touches only its own snippets. Batches are queued
+    # first (the longest compiles), then the rejects; results and logs are
+    # read back in submission order, so the output is the same for any
+    # job count.
+    jobs = 1 if args.godbolt else max(1, args.jobs or os.cpu_count() or 1)
+    print('  jobs: %d' % jobs)
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        batch_futs = [pool.submit(run_batch, item) for item in work]
+        reject_futs = [pool.submit(check_single, track, backend, cache, s) for s in rejects]
+        for f in batch_futs:
+            for line in f.result():
+                print(line)
+        for i, f in enumerate(reject_futs):
+            f.result()
+            if args.verbose and (i + 1) % 25 == 0:
+                print('  rejects: %d/%d' % (i + 1, len(rejects)))
 
     problems = list(problems_early)
     findings = []

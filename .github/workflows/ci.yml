@@ -28,17 +28,20 @@ jobs:
           python3 build.py
           git diff --exit-code -- index.html content-bundle.js pyodide-worker.js
 
-      - name: Rust grader
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Rust grader (pattern)
         run: |
           python3 tests/qa_harness.py
           python3 tests/rust_variants.py
 
+      - name: C++/CUDA grader (qa, corpus, fuzz, feedback leak)
+        run: node tests/pattern_qa.mjs --track cpp,cuda
+
       - name: Secret scan
         run: python3 tests/secret_scan.py
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
 
       - name: Install Playwright
         run: |
@@ -116,11 +119,8 @@ jobs:
   # every canonical answer, alternate and accept of its track, every init
   # form rule P11 generates, and every reject (a reject that compiles needs
   # a reason). Independent of the browser `test` job.
-  #
-  # TRANSITIONAL: `--bank-fallback tests/fixtures/cpp_cuda_bank.json` gates
-  # the frozen bank while a track's block in src/index.template.html is
-  # still empty. Once both blocks are filled, drop the flag here and delete
-  # tests/fixtures/cpp_cuda_bank.json (and the flag in the gate).
+  # The gate reads both banks from src/index.template.html and compiles on
+  # one worker per CPU (--jobs; output order does not depend on it).
   cpp:
     runs-on: ubuntu-24.04
     steps:
@@ -137,12 +137,11 @@ jobs:
         shell: bash
         run: |
           set +e
-          python3 tests/cpp_compile_gate.py --track cpp -v \
-            --bank-fallback tests/fixtures/cpp_cuda_bank.json 2>&1 | tee /tmp/gate.out
+          python3 tests/cpp_compile_gate.py --track cpp -v 2>&1 | tee /tmp/gate.out
           status=${PIPESTATUS[0]}
           # Summary and failures become annotations, which are readable
           # without signing in (job logs are not).
-          summary=$(grep -E '^  (compiler:|[0-9]+ must-compile|(canonical|alt|accept|init-form|scalar-form|reject) |compiler calls)|^cpp_compile_gate:|^P11 SCALAR' /tmp/gate.out | sed 's/^ *//' | awk '{printf "%s%%0A", $0}')
+          summary=$(grep -E '^  (compiler:|jobs:|[0-9]+ must-compile|(canonical|alt|accept|init-form|scalar-form|reject) |compiler calls)|^cpp_compile_gate:|^P11 SCALAR' /tmp/gate.out | sed 's/^ *//' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=cpp compile gate::${summary}"
           # Scalar-form findings (non-fatal) become warnings, problems errors;
           # each item with its indented continuation lines is one annotation.
@@ -227,10 +226,9 @@ jobs:
         shell: bash
         run: |
           set +e
-          python3 tests/cpp_compile_gate.py --track cuda -v \
-            --bank-fallback tests/fixtures/cpp_cuda_bank.json 2>&1 | tee /tmp/gate.out
+          python3 tests/cpp_compile_gate.py --track cuda -v 2>&1 | tee /tmp/gate.out
           status=${PIPESTATUS[0]}
-          summary=$(grep -E '^  (compiler:|[0-9]+ must-compile|(canonical|alt|accept|init-form|scalar-form|reject) |compiler calls)|^cpp_compile_gate:|^P11 SCALAR' /tmp/gate.out | sed 's/^ *//' | awk '{printf "%s%%0A", $0}')
+          summary=$(grep -E '^  (compiler:|jobs:|[0-9]+ must-compile|(canonical|alt|accept|init-form|scalar-form|reject) |compiler calls)|^cpp_compile_gate:|^P11 SCALAR' /tmp/gate.out | sed 's/^ *//' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=cuda compile gate::${summary}"
           # Scalar-form findings (non-fatal) become warnings, problems errors;
           # each item with its indented continuation lines is one annotation.
