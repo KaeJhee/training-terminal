@@ -19091,11 +19091,11 @@
       if (!review && !done) { try { PromoLog.hint(track, tierOfQuestion(track, q.id), q.id); } catch (_) {} }
       if (review || !done) { try { LearnLog.hint(q.id, 3, review); } catch (_) {} }
       const tail = 'Type it yourself: submitting still counts, and this item comes back for review.';
-      this.writeln(`  ${C.amber}${C.bold}CANONICAL ANSWER${C.reset}`);
+      this.writeWrapped(`  ${C.amber}${C.bold}CANONICAL ANSWER${C.reset}`);
       // 4-space indent: printed as is (wrapAnsi leaves code lines alone).
-      key.split(/\r?\n/).forEach((l) => this.writeln(`    ${l}`));
+      key.split(/\r?\n/).forEach((l) => this.writeWrapped(`    ${l}`));
       if (why) {
-        this.writeln(`  ${C.amber}${C.bold}WHY${C.reset}`);
+        this.writeWrapped(`  ${C.amber}${C.bold}WHY${C.reset}`);
         this.writeWrapped(`  ${C.dim}${why}${C.reset}`);   // prose: wraps at 2
       }
       this.writeWrapped(`  ${C.label}${tail}${C.reset}`);
@@ -20395,7 +20395,7 @@
           this.writeWrapped(`  ${this.C.dim}No more questions authored for ${TIER_LABELS[tier]}.${this.C.reset}`);
           this.writeln('');
         }
-        this.mode = 'IDLE'; this.prompt = 'GHOST> '; this.currentQ = null;
+        this.mode = 'IDLE'; this.prompt = 'GHOST> '; this.currentQ = null; this._missPos.clear();
         this.updateHeader(); this.ui.renderAll(this);
         this.updateActionBar();
         this.writePrompt();

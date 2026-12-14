@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CQJ/yVPUly4fgpLUc4uG/uNlPLUo0c9Ya6vsEOX2aTg=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TNh4C1lMOqmFp7kKwGx0YalPicjzbTFyhxBfWbJ70no=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -19661,11 +19661,11 @@ function stringifyArg(v) {
       if (!review && !done) { try { PromoLog.hint(track, tierOfQuestion(track, q.id), q.id); } catch (_) {} }
       if (review || !done) { try { LearnLog.hint(q.id, 3, review); } catch (_) {} }
       const tail = 'Type it yourself: submitting still counts, and this item comes back for review.';
-      this.writeln(`  ${C.amber}${C.bold}CANONICAL ANSWER${C.reset}`);
+      this.writeWrapped(`  ${C.amber}${C.bold}CANONICAL ANSWER${C.reset}`);
       // 4-space indent: printed as is (wrapAnsi leaves code lines alone).
-      key.split(/\r?\n/).forEach((l) => this.writeln(`    ${l}`));
+      key.split(/\r?\n/).forEach((l) => this.writeWrapped(`    ${l}`));
       if (why) {
-        this.writeln(`  ${C.amber}${C.bold}WHY${C.reset}`);
+        this.writeWrapped(`  ${C.amber}${C.bold}WHY${C.reset}`);
         this.writeWrapped(`  ${C.dim}${why}${C.reset}`);   // prose: wraps at 2
       }
       this.writeWrapped(`  ${C.label}${tail}${C.reset}`);
@@ -20965,7 +20965,7 @@ function stringifyArg(v) {
           this.writeWrapped(`  ${this.C.dim}No more questions authored for ${TIER_LABELS[tier]}.${this.C.reset}`);
           this.writeln('');
         }
-        this.mode = 'IDLE'; this.prompt = 'GHOST> '; this.currentQ = null;
+        this.mode = 'IDLE'; this.prompt = 'GHOST> '; this.currentQ = null; this._missPos.clear();
         this.updateHeader(); this.ui.renderAll(this);
         this.updateActionBar();
         this.writePrompt();
