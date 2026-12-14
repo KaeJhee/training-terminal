@@ -7136,11 +7136,1516 @@
     /* CPP_QUESTIONS_END */
     /* CUDA_QUESTIONS_BEGIN */
     "cuda": {
-      "introductory": [],
-      "amateur": [],
-      "intermediate": [],
-      "experienced": [],
-      "master": []
+      "introductory": [
+        { "id":"cuda_intro_01",
+          "tags":["kernels"],
+          "hints":[
+            "Kernels need a qualifier that makes them launchable from the host, and they return void.",
+            "__global__ marks a kernel: it runs on the GPU and is launched from host code. __device__ helpers run on the GPU but cannot be launched. A kernel returns void.",
+            "`__global__ void zero(int* buf, int len) {}` declares an empty kernel over ints. Yours is fill, over floats." ],
+          "prompt":"Declare a kernel named fill that takes float* out and int n, with an empty body.",
+          "ctx":{"kind":"item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__global__ void fill(float* out, int n) {}",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"out":{"type":"float*"}, "n":{"type":"int"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__global__ void fill(float* out, int n) {}",
+              "__global__ void fill(float *out, int n) { }",
+              "__global__\nvoid fill(float* out, int n) {}",
+              "void __global__ fill(float* out, int n) {}"
+            ],
+            "reject":[
+              {"input":"__device__ void fill(float* out, int n) {}", "expect_msg":"structure mismatch", "intentional":"a __device__ function cannot be launched from the host"},
+              {"input":"__global__ float fill(float* out, int n) {}", "expect_msg":"a kernel must return void", "why":"a kernel must return void"},
+              {"input":"void fill(float* out, int n) {}", "expect_msg":"first difference near `void fill(float* out, int n)`", "intentional":"an ordinary host function"}
+            ]
+          } },
+        { "id":"cuda_intro_02",
+          "tags":["thread-indexing"],
+          "hints":[
+            "Each block holds blockDim.x threads. Skip the blocks before this one, then add the thread's position.",
+            "blockIdx.x is the block number, blockDim.x the threads per block and threadIdx.x the position inside the block. gridDim.x counts blocks, not threads.",
+            "`int row = blockIdx.y * blockDim.y + threadIdx.y;` is the same formula on the y axis. Yours is the 1-D x index, named i." ],
+          "prompt":"Inside a kernel, declare int i as this thread's global index in a 1-D grid: block index times block size plus thread index.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(float* out, int n)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int i = blockIdx.x * blockDim.x + threadIdx.x;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"i":{"type":"int", "deduce":"unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int i = blockIdx.x * blockDim.x + threadIdx.x;",
+              "int i = threadIdx.x + blockIdx.x * blockDim.x;",
+              "int i = blockDim.x * blockIdx.x + threadIdx.x;",
+              "const int i = blockIdx.x * blockDim.x + threadIdx.x;",
+              "int i = (blockIdx.x * blockDim.x) + threadIdx.x;"
+            ],
+            "reject":[
+              {"input":"int i = blockIdx.x + threadIdx.x;", "expect_msg":"first difference near `blockIdx`", "intentional":"block index is not scaled by the block size"},
+              {"input":"int i = blockIdx.x * gridDim.x + threadIdx.x;", "expect_msg":"first difference near `blockIdx`", "intentional":"gridDim is the number of blocks, not threads per block"},
+              {"input":"int i = threadIdx;", "expect_msg":"every block computes the same indices", "why":"threadIdx is a uint3; use .x"}
+            ]
+          } },
+        { "id":"cuda_intro_03",
+          "tags":["launch-config", "kernels"],
+          "hints":[
+            "The launch configuration sits between triple angle brackets: grid first, then block.",
+            "kernel<<<grid, block>>>(args) starts grid times block threads. The first value is how many blocks, the second how many threads per block.",
+            "`zero<<<groups, width>>>(buf, len);` launches zero. Launch fill with blocks and threads, passing out and n." ],
+          "prompt":"Launch kernel fill with blocks blocks of threads threads each, passing out and n.",
+          "ctx":{"kind":"fn", "sig":"void _q(float* out, int n, int blocks, int threads)", "prelude":"__global__ void fill(float* out, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"fill<<<blocks, threads>>>(out, n);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "fill<<<blocks, threads>>>(out, n);",
+              "fill<<< blocks, threads >>>(out, n);",
+              "fill<<<dim3(blocks), dim3(threads)>>>(out, n);",
+              "fill <<<blocks, threads>>> (out, n);"
+            ],
+            "reject":[
+              {"input":"fill<<<threads, blocks>>>(out, n);", "expect_msg":"first difference near `threads`", "intentional":"grid size comes first, then block size"},
+              {"input":"fill(out, n);", "expect_msg":"first difference near `fill(out, n)`", "why":"a kernel call needs a <<<grid, block>>> configuration"},
+              {"input":"fill<<blocks, threads>>(out, n);", "expect_msg":"first difference near `fill<<blocks, threads>>(out, n)`", "why":"the launch brackets are triple"}
+            ]
+          } },
+        { "id":"cuda_intro_04",
+          "tags":["kernels"],
+          "hints":[
+            "A GPU-side helper that kernels call needs a qualifier, but it is not a kernel.",
+            "__device__ functions run on the GPU and are called from kernels or other device functions. They may return values; only __global__ must return void.",
+            "`__device__ float twice(float v) { return v + v; }` doubles a value on the device. Yours squares x." ],
+          "prompt":"Define a __device__ function named square that takes float x and returns x * x.",
+          "ctx":{"kind":"item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__device__ float square(float x) { return x * x; }",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"x":{"type":"float"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__device__ float square(float x) { return x * x; }",
+              "__device__ float square(float x) {\n    return x * x;\n}",
+              "__device__ inline float square(float x) { return x * x; }",
+              "__device__ __forceinline__ float square(float x) { return x * x; }"
+            ],
+            "reject":[
+              {"input":"__global__ float square(float x) { return x * x; }", "expect_msg":"a kernel must return void", "why":"kernels return void and are launched, not called"},
+              {"input":"float square(float x) { return x * x; }", "expect_msg":"first difference near `float square(float x)`", "intentional":"host-only: kernels cannot call it"},
+              {"input":"__device__ float square(float x) { return x ^ 2; }", "expect_msg":"first difference near `x ^ 2`", "why":"^ is XOR and needs integer operands"}
+            ]
+          } },
+        { "id":"cuda_intro_05",
+          "tags":["launch-config"],
+          "hints":[
+            "Integer division rounds down. Add enough before dividing so a partial block still counts.",
+            "Ceiling division in integers adds divisor - 1 to the dividend first. n / threads drops the tail, and n / threads + 1 adds a spare block when n divides evenly.",
+            "`int pages = (lines + 49) / 50;` rounds up for 50 lines a page. Yours divides n by threads, a variable." ],
+          "prompt":"Given int n elements and int threads per block, declare int blocks as the smallest block count that covers all n, with integer ceiling division.",
+          "ctx":{"kind":"fn", "sig":"void _q(int n, int threads)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int blocks = (n + threads - 1) / threads;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"blocks":{"type":"int", "deduce":"int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int blocks = (n + threads - 1) / threads;",
+              "const int blocks = (n + threads - 1) / threads;",
+              "auto blocks = (n + threads - 1) / threads;",
+              "int blocks = (n - 1 + threads) / threads;",
+              "int blocks{(n + threads - 1) / threads};"
+            ],
+            "reject":[
+              {"input":"int blocks = n / threads;", "expect_msg":"first difference near `n`", "intentional":"drops the tail when n is not a multiple of threads"},
+              {"input":"int blocks = ceil(n / threads);", "expect_msg":"first difference near `ceil(n / threads)`", "intentional":"n / threads is already integer division: ceil sees a whole number"},
+              {"input":"int blocks = n / threads + 1;", "expect_msg":"first difference near `n / threads + 1`", "intentional":"one block too many when n divides evenly"},
+              {"input":"int blocks = n + threads - 1 / threads;", "expect_msg":"first difference near `n + threads - 1 / threads`", "intentional":"precedence: only 1 is divided by threads"}
+            ]
+          } },
+        { "id":"cuda_intro_06",
+          "tags":["synchronization", "error-handling"],
+          "hints":[
+            "Kernel launches are asynchronous. Which runtime call blocks the host until the GPU is done?",
+            "cudaDeviceSynchronize() waits for all earlier GPU work and returns any error from it, including faults inside the kernel. __syncthreads() is a barrier inside a block, not a host call.",
+            "`zero<<<groups, width>>>(buf, len); cudaError_t status = cudaDeviceSynchronize();` waits for zero. Yours launches fill and keeps the result in err." ],
+          "prompt":"Launch fill<<<blocks, threads>>>(out, n), then wait for the GPU to finish with cudaDeviceSynchronize, keeping its return value in cudaError_t err (kernel faults surface there).",
+          "ctx":{"kind":"fn", "sig":"void _q(float* out, int n, int blocks, int threads)", "prelude":"__global__ void fill(float* out, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"fill<<<blocks, threads>>>(out, n);\ncudaError_t err = cudaDeviceSynchronize();",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"err":{"type":"cudaError_t", "deduce":"cudaError_t prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "fill<<<blocks, threads>>>(out, n);\ncudaError_t err = cudaDeviceSynchronize();",
+              "fill<<<blocks, threads>>>(out, n);\nauto err = cudaDeviceSynchronize();",
+              "fill<<<blocks, threads>>>(out, n);\nconst cudaError_t err = cudaDeviceSynchronize();",
+              "fill<<<blocks, threads>>>(out, n);\ncudaError_t err{cudaDeviceSynchronize()};"
+            ],
+            "reject":[
+              {"input":"fill<<<blocks, threads>>>(out, n);\n__syncthreads();", "expect_msg":"first difference near `__syncthreads();`", "why":"__syncthreads is a device-side barrier inside a block"},
+              {"input":"fill<<<blocks, threads>>>(out, n);\ncudaError_t err = cudaGetLastError();", "expect_msg":"first difference near `cudaGetLastError`", "intentional":"reports launch errors but does not wait for the kernel"},
+              {"input":"cudaError_t err = cudaDeviceSynchronize();\nfill<<<blocks, threads>>>(out, n);", "expect_msg":"structure mismatch", "intentional":"waits before the launch, not after"}
+            ]
+          } },
+        { "id":"cuda_intro_07",
+          "tags":["launch-config"],
+          "hints":[
+            "dim3 takes up to three sizes: x, y, z. Unspecified ones are 1.",
+            "dim3 b(x, y) describes an x by y by 1 block. A single number makes a flat block: dim3(256) is 256 by 1 by 1, not 16 by 16.",
+            "`dim3 tile(8, 8);` is an 8 x 8 block. Yours is 16 x 16 and named block." ],
+          "prompt":"Declare a dim3 named block describing a 16 x 16 thread block (one thread per pixel of a 16 x 16 image tile).",
+          "ctx":{"kind":"fn", "sig":"void _q()"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"dim3 block(16, 16);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"block":{"type":"dim3"}},
+            "init":{"block":"copy"}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "dim3 block(16, 16);",
+              "dim3 block{16, 16};",
+              "dim3 block(16, 16, 1);",
+              "dim3 block = dim3(16, 16);"
+            ],
+            "reject":[
+              {"input":"dim3 block(16 * 16);", "expect_msg":"first difference near `16 * 16`", "intentional":"256 x 1 x 1: a flat block, not 16 x 16"},
+              {"input":"dim3 block = 256;", "expect_msg":"first difference near `256`", "intentional":"converts to 256 x 1 x 1"},
+              {"input":"dim3 block[16][16];", "expect_msg":"type of `block` should be `dim3`", "intentional":"an array of dim3 values"}
+            ]
+          } },
+        { "id":"cuda_intro_08",
+          "tags":["thread-indexing"],
+          "hints":[
+            "y components give the row, x components give the column. Same formula, two axes.",
+            "Each axis has its own block index, block size and thread index. Never mix .x and .y in one formula; that is the classic 2-D indexing bug.",
+            "`int z = blockIdx.z * blockDim.z + threadIdx.z;` indexes depth. Yours declares row from y, then col from x." ],
+          "prompt":"In a 2-D kernel over a matrix, declare int row from the y components (blockIdx.y, blockDim.y, threadIdx.y), then int col from the x components.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(float* img, int w, int h)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int row = blockIdx.y * blockDim.y + threadIdx.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"row":{"type":"int", "deduce":"unsigned int prvalue"}, "col":{"type":"int", "deduce":"unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int row = blockIdx.y * blockDim.y + threadIdx.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;",
+              "int row = threadIdx.y + blockIdx.y * blockDim.y;\nint col = threadIdx.x + blockIdx.x * blockDim.x;",
+              "const int row = blockIdx.y * blockDim.y + threadIdx.y;\nconst int col = blockIdx.x * blockDim.x + threadIdx.x;",
+              "int row = blockDim.y * blockIdx.y + threadIdx.y;\nint col = blockDim.x * blockIdx.x + threadIdx.x;"
+            ],
+            "reject":[
+              {"input":"int row = blockIdx.x * blockDim.x + threadIdx.x;\nint col = blockIdx.y * blockDim.y + threadIdx.y;", "expect_msg":"first difference near `threadIdx.x`", "intentional":"row and col swapped: x is the column"},
+              {"input":"int row = blockIdx.y * blockDim.x + threadIdx.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;", "expect_msg":"first difference near `blockDim.x`", "intentional":"row scales by blockDim.x"},
+              {"input":"int row = threadIdx.y;\nint col = threadIdx.x;", "expect_msg":"every block computes the same indices", "intentional":"block-local only: every block computes the same cells"}
+            ]
+          } },
+        { "id":"cuda_intro_09",
+          "tags":["kernels"],
+          "hints":[
+            "One function, two kinds of caller: CPU code and GPU code. Combine qualifiers.",
+            "__host__ __device__ compiles a function for both sides, so host code and kernels can call it. __device__ alone is GPU-only, and __global__ is for kernels.",
+            "`__host__ __device__ float clamp01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }` works on both sides. Yours is relu, with one comparison." ],
+          "prompt":"Define relu so it can be called from both host and device code: it takes float x and returns x > 0.0f ? x : 0.0f.",
+          "ctx":{"kind":"item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__host__ __device__ float relu(float x) { return x > 0.0f ? x : 0.0f; }",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"x":{"type":"float"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__host__ __device__ float relu(float x) { return x > 0.0f ? x : 0.0f; }",
+              "__device__ __host__ float relu(float x) { return x > 0.0f ? x : 0.0f; }",
+              "__host__ __device__ float relu(float x) { return (x > 0.0f) ? x : 0.0f; }",
+              "__host__ __device__ float relu(float x) {\n    return x > 0.0f ? x : 0.0f;\n}",
+              "__host__ __device__ float relu(float x) { return x > 0.f ? x : 0.f; }"
+            ],
+            "reject":[
+              {"input":"__device__ float relu(float x) { return x > 0.0f ? x : 0.0f; }", "expect_msg":"structure mismatch", "intentional":"device-only: host code cannot call it"},
+              {"input":"__global__ float relu(float x) { return x > 0.0f ? x : 0.0f; }", "expect_msg":"a kernel must return void", "why":"kernels return void"},
+              {"input":"__host__ float relu(float x) { return x > 0.0f ? x : 0.0f; }", "expect_msg":"structure mismatch", "intentional":"host-only"}
+            ]
+          } },
+        { "id":"cuda_intro_10",
+          "tags":["launch-config", "thread-indexing"],
+          "hints":[
+            "Ceiling-divide each image dimension by the matching block dimension, then launch grid before block.",
+            "dim3 grid(gx, gy) holds the block count per axis: x from the width, y from the height. The launch takes grid first, then block.",
+            "`dim3 g((n + b.x - 1) / b.x); scan<<<g, b>>>(v, n);` covers a 1-D array. Yours covers w and h, then launches conv2d." ],
+          "prompt":"Given int w, int h and dim3 block (16 x 16), declare dim3 grid covering a w x h image (x from w and block.x, y from h and block.y, each by ceiling division), then launch conv2d<<<grid, block>>>(img, w, h).",
+          "ctx":{"kind":"fn", "sig":"void _q(float* img, int w, int h, dim3 block)", "prelude":"__global__ void conv2d(float* img, int w, int h) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<grid, block>>>(img, w, h);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"grid":{"type":"dim3"}},
+            "init":{"grid":"copy"}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<grid, block>>>(img, w, h);",
+              "dim3 grid{(w + block.x - 1) / block.x, (h + block.y - 1) / block.y};\nconv2d<<<grid, block>>>(img, w, h);",
+              "dim3 grid((w - 1 + block.x) / block.x, (h - 1 + block.y) / block.y);\nconv2d<<<grid, block>>>(img, w, h);",
+              "dim3 grid((w + block.x - 1) / block.x,\n          (h + block.y - 1) / block.y);\nconv2d<<< grid, block >>>(img, w, h);"
+            ],
+            "reject":[
+              {"input":"dim3 grid((h + block.y - 1) / block.y, (w + block.x - 1) / block.x);\nconv2d<<<grid, block>>>(img, w, h);", "expect_msg":"first difference near `block.y`", "intentional":"x and y swapped: wrong for non-square images"},
+              {"input":"dim3 grid(w / block.x, h / block.y);\nconv2d<<<grid, block>>>(img, w, h);", "expect_msg":"first difference near `w`", "intentional":"floor division misses the edge pixels"},
+              {"input":"dim3 grid((w + block.x - 1) / block.x, (h + block.y - 1) / block.y);\nconv2d<<<block, grid>>>(img, w, h);", "expect_msg":"first difference near `block`", "intentional":"grid and block swapped in the launch"}
+            ]
+          } }
+      ],
+      "amateur": [
+        { "id":"cuda_ama_01",
+          "tags":["kernels", "thread-indexing"],
+          "hints":[
+            "Compute the global index, then guard it before touching memory.",
+            "Grids round up to whole blocks, so the last block has threads past n. if (i < n) keeps them out of range; i <= n lets one extra thread through.",
+            "`__global__ void vec_sub(const float* a, const float* b, float* c, int n)` would set c[i] = a[i] - b[i] behind the same guard. Yours adds." ],
+          "prompt":"Define kernel vec_add(const float* a, const float* b, float* c, int n): declare int i as the global index, and if i < n set c[i] = a[i] + b[i].",
+          "ctx":{"kind":"item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i];\n}",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"a":{"type":"const float*"}, "b":{"type":"const float*"}, "c":{"type":"float*"}, "n":{"type":"int"}, "i":{"type":"int", "deduce":"unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i];\n}",
+              "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) {\n        c[i] = a[i] + b[i];\n    }\n}",
+              "__global__ void vec_add(const float *a, const float *b, float *c, int n) {\n    int i = threadIdx.x + blockIdx.x * blockDim.x;\n    if (i < n) c[i] = a[i] + b[i];\n}",
+              "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) c[i] = b[i] + a[i];\n}",
+              "__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    c[i] = a[i] + b[i];\n}"
+            ],
+            "reject":[
+              {"input":"__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    c[i] = a[i] + b[i];\n}", "expect_msg":"no bounds check: threads past n write out of range", "intentional":"no bounds check: the last block writes past n"},
+              {"input":"__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i <= n) c[i] = a[i] + b[i];\n}", "expect_msg":"first difference near `i <= n`", "intentional":"i == n is out of bounds"},
+              {"input":"__global__ void vec_add(const float* a, const float* b, float* c, int n) {\n    int i = threadIdx.x;\n    if (i < n) c[i] = a[i] + b[i];\n}", "expect_msg":"every block computes the same indices", "intentional":"block-local index: every block writes the first blockDim.x elements"}
+            ]
+          } },
+        { "id":"cuda_ama_02",
+          "tags":["memory-management", "error-handling"],
+          "hints":[
+            "cudaMalloc writes the new device address into your pointer, so pass the pointer's address.",
+            "cudaMalloc(&p, bytes) allocates bytes on the device and stores the address in p. The size is in bytes, so multiply the count by sizeof(float). It returns a cudaError_t.",
+            "`cudaError_t st = cudaMalloc(&d_idx, m * sizeof(int));` allocates m ints. Yours allocates n floats into d_x and keeps err." ],
+          "prompt":"Given float* d_x (declared) and int n, allocate room for n floats on the device with cudaMalloc, keeping the returned status in cudaError_t err.",
+          "ctx":{"kind":"fn", "sig":"void _q(int n)", "pre":"float* d_x;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaError_t err = cudaMalloc(&d_x, n * sizeof(float));",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"err":{"type":"cudaError_t", "deduce":"cudaError_t prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaError_t err = cudaMalloc(&d_x, n * sizeof(float));",
+              "cudaError_t err = cudaMalloc((void**)&d_x, n * sizeof(float));",
+              "cudaError_t err = cudaMalloc(&d_x, sizeof(float) * n);",
+              "auto err = cudaMalloc(&d_x, n * sizeof(float));",
+              "cudaError_t err = cudaMalloc(reinterpret_cast<void**>(&d_x), n * sizeof(float));"
+            ],
+            "reject":[
+              {"input":"cudaError_t err = cudaMalloc(d_x, n * sizeof(float));", "expect_msg":"first difference near `d_x`", "why":"cudaMalloc needs the address of the pointer"},
+              {"input":"cudaError_t err = cudaMalloc(&d_x, n);", "expect_msg":"size is in bytes: multiply by sizeof(float)", "intentional":"n bytes, not n floats"},
+              {"input":"float* d_y = cudaMalloc(n * sizeof(float));", "expect_msg":"first difference near `float* d_y`", "why":"cudaMalloc returns a status, not a pointer"}
+            ]
+          } },
+        { "id":"cuda_ama_03",
+          "tags":["memory-management"],
+          "hints":[
+            "cudaMemcpy takes the destination first, then the source, the bytes and a direction.",
+            "cudaMemcpy(dst, src, bytes, kind) follows memcpy's argument order. Uploading input uses cudaMemcpyHostToDevice, and the size is in bytes.",
+            "`cudaMemcpy(d_ids, h_ids, m * sizeof(int), cudaMemcpyHostToDevice);` uploads ints. Yours uploads n floats from h_x to d_x." ],
+          "prompt":"Copy the input batch, n floats, from host pointer h_x to device pointer d_x with cudaMemcpy.",
+          "ctx":{"kind":"fn", "sig":"void _q(float* d_x, const float* h_x, int n)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);",
+              "cudaMemcpy(d_x, h_x, sizeof(float) * n, cudaMemcpyHostToDevice);",
+              "cudaMemcpy( d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice );",
+              "cudaError_t err = cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyHostToDevice);"
+            ],
+            "reject":[
+              {"input":"cudaMemcpy(h_x, d_x, n * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"copying to the device puts the device pointer first", "why":"destination comes first (and h_x is const)"},
+              {"input":"cudaMemcpy(d_x, h_x, n * sizeof(float), cudaMemcpyDeviceToHost);", "expect_msg":"first difference near `cudaMemcpyDeviceToHost`", "intentional":"wrong direction"},
+              {"input":"cudaMemcpy(d_x, h_x, n, cudaMemcpyHostToDevice);", "expect_msg":"size is in bytes: multiply by sizeof(float)", "intentional":"n bytes, not n floats"}
+            ]
+          } },
+        { "id":"cuda_ama_04",
+          "tags":["memory-management"],
+          "hints":[
+            "Same call as an upload, but now the host pointer is the destination.",
+            "Downloading results uses cudaMemcpyDeviceToHost with the host buffer first. Plain memcpy cannot read device memory.",
+            "`cudaMemcpy(h_ids, d_ids, m * sizeof(int), cudaMemcpyDeviceToHost);` downloads ints. Yours copies n floats from d_out to h_out." ],
+          "prompt":"Copy the model's n predictions back from device pointer d_out to host pointer h_out with cudaMemcpy.",
+          "ctx":{"kind":"fn", "sig":"void _q(float* h_out, const float* d_out, int n)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyDeviceToHost);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyDeviceToHost);",
+              "cudaMemcpy(h_out, d_out, sizeof(float) * n, cudaMemcpyDeviceToHost);",
+              "cudaError_t err = cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyDeviceToHost);",
+              "cudaMemcpy(h_out, d_out, n * sizeof(*h_out), cudaMemcpyDeviceToHost);"
+            ],
+            "reject":[
+              {"input":"cudaMemcpy(h_out, d_out, n * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"first difference near `cudaMemcpyHostToDevice`", "intentional":"wrong direction"},
+              {"input":"cudaMemcpy(d_out, h_out, n * sizeof(float), cudaMemcpyDeviceToHost);", "expect_msg":"copying to the host puts the host pointer first", "why":"destination comes first (and d_out is const)"},
+              {"input":"memcpy(h_out, d_out, n * sizeof(float));", "expect_msg":"first difference near `memcpy`", "intentional":"host memcpy cannot read device memory"}
+            ]
+          } },
+        { "id":"cuda_ama_05",
+          "tags":["error-handling"],
+          "hints":[
+            "Launch errors are reported by a runtime call made after the launch. Turn the code into text before printing.",
+            "cudaGetLastError() returns the error from the most recent launch. cudaGetErrorString(err) gives readable text; printing err itself shows only a number.",
+            "`cudaError_t st = cudaDeviceSynchronize(); if (st != cudaSuccess) std::cerr << \"sync failed\\n\";` checks a sync. Yours checks the launch and prints the error string." ],
+          "prompt":"Right after a launch, store cudaGetLastError() in cudaError_t err and, if err is not cudaSuccess, print cudaGetErrorString(err) and a newline to std::cerr.",
+          "ctx":{"kind":"fn", "sig":"void _q(float* out, int n, int blocks, int threads)", "pre":"fill<<<blocks, threads>>>(out, n);", "prelude":"__global__ void fill(float* out, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';",
+            "structure_alts":["cudaError_t err = cudaGetLastError();\nif (err) std::cerr << cudaGetErrorString(err) << '\\n';"],
+            "required":[], "forbidden":[],
+            "decl_types":{"err":{"type":"cudaError_t", "deduce":"cudaError_t prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';",
+              "auto err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';",
+              "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) {\n    std::cerr << cudaGetErrorString(err) << '\\n';\n}",
+              "cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << std::endl;",
+              "cudaError_t err = cudaGetLastError();\nif (err) std::cerr << cudaGetErrorString(err) << '\\n';"
+            ],
+            "reject":[
+              {"input":"cudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << err << '\\n';", "expect_msg":"first difference near `err`", "intentional":"prints the enum's number, not its message"},
+              {"input":"cudaError_t err = cudaGetLastError();\nif (err == cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';", "expect_msg":"first difference near `err == cudaSuccess`", "intentional":"prints only on success"},
+              {"input":"cudaError_t err = cudaGetLastError;\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';", "expect_msg":"first difference near `cudaGetLastError`", "why":"names the function without calling it"}
+            ]
+          } },
+        { "id":"cuda_ama_06",
+          "tags":["memory-management"],
+          "hints":[
+            "There is a device counterpart of memset. Its size is in bytes too.",
+            "cudaMemset(ptr, value, bytes) sets every byte of a device buffer. All-zero bytes make 0.0f floats, so value 0 works. Host memset cannot touch device memory.",
+            "`cudaMemset(d_mask, 0, m * sizeof(int));` clears m ints. Yours clears n floats in d_grad." ],
+          "prompt":"Zero the gradient buffer d_grad (n floats, on the device) with cudaMemset.",
+          "ctx":{"kind":"fn", "sig":"void _q(float* d_grad, int n)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaMemset(d_grad, 0, n * sizeof(float));",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaMemset(d_grad, 0, n * sizeof(float));",
+              "cudaMemset(d_grad, 0, sizeof(float) * n);",
+              "cudaMemset(d_grad, 0, n * sizeof(*d_grad));",
+              "cudaError_t err = cudaMemset(d_grad, 0, n * sizeof(float));"
+            ],
+            "reject":[
+              {"input":"cudaMemset(d_grad, 0, n);", "expect_msg":"size is in bytes: multiply by sizeof(float)", "intentional":"n bytes: only a quarter of the floats"},
+              {"input":"memset(d_grad, 0, n * sizeof(float));", "expect_msg":"first difference near `memset`", "intentional":"host memset on a device pointer"},
+              {"input":"cudaMemset(d_grad, n * sizeof(float));", "expect_msg":"first difference near `n * sizeof(float)`", "why":"the byte value argument is missing"}
+            ]
+          } },
+        { "id":"cuda_ama_07",
+          "tags":["kernels", "thread-indexing"],
+          "hints":[
+            "Leave the kernel immediately when the thread has no element, then do the work.",
+            "An early return is the mirror image of wrapping the work in if (i < n). Test with >=: i == n is already out of range.",
+            "`if (i >= n) return; y[i] += a;` shifts y by a after the same guard. Yours multiplies x[i] by s inside the kernel scale." ],
+          "prompt":"Define kernel scale(float* x, float s, int n) that scales activations in place: declare int i as the global index, return early if i >= n, then multiply x[i] by s.",
+          "ctx":{"kind":"item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] *= s;\n}",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"x":{"type":"float*"}, "s":{"type":"float"}, "n":{"type":"int"}, "i":{"type":"int", "deduce":"unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] *= s;\n}",
+              "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    x[i] = x[i] * s;\n}",
+              "__global__ void scale(float *x, float s, int n) {\n    int i = threadIdx.x + blockIdx.x * blockDim.x;\n    if (i >= n) return;\n    x[i] *= s;\n}",
+              "__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) { return; }\n    x[i] = s * x[i];\n}"
+            ],
+            "reject":[
+              {"input":"__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i > n) return;\n    x[i] *= s;\n}", "expect_msg":"first difference near `i > n`", "intentional":"lets i == n through"},
+              {"input":"__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) return;\n    x[i] *= s;\n}", "expect_msg":"first difference near `i < n`", "intentional":"inverted guard: in-range threads quit"},
+              {"input":"__global__ void scale(float* x, float s, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    x[i] *= s;\n}", "expect_msg":"no bounds check: threads past n write out of range", "intentional":"no bounds check"}
+            ]
+          } },
+        { "id":"cuda_ama_08",
+          "tags":["kernels"],
+          "hints":[
+            "Guard the index, then replace each element with the larger of itself and zero.",
+            "fmaxf(a, b) is the float maximum in device code. ReLU keeps positives and turns negatives into 0; fminf would do the opposite.",
+            "`if (i < n) x[i] = fminf(x[i], 6.0f);` caps values at 6, the top half of ReLU6. Yours floors at 0 with fmaxf." ],
+          "prompt":"Define kernel relu(float* x, int n) that applies ReLU in place: declare int i as the global index and, if i < n, set x[i] = fmaxf(x[i], 0.0f).",
+          "ctx":{"kind":"item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 0.0f);\n}",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"x":{"type":"float*"}, "n":{"type":"int"}, "i":{"type":"int", "deduce":"unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 0.0f);\n}",
+              "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(0.0f, x[i]);\n}",
+              "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) {\n        x[i] = fmaxf(x[i], 0.0f);\n    }\n}",
+              "__global__ void relu(float *x, int n) {\n    int i = threadIdx.x + blockIdx.x * blockDim.x;\n    if (i < n) x[i] = fmaxf(x[i], 0.f);\n}"
+            ],
+            "reject":[
+              {"input":"__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    x[i] = fmaxf(x[i], 0.0f);\n}", "expect_msg":"no bounds check: threads past n write out of range", "intentional":"no bounds check"},
+              {"input":"__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x = fmaxf(x, 0.0f);\n}", "expect_msg":"first difference near `x`", "why":"x is the pointer, not the element"},
+              {"input":"__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fminf(x[i], 0.0f);\n}", "expect_msg":"first difference near `fminf`", "intentional":"fminf keeps the negatives"}
+            ]
+          } },
+        { "id":"cuda_ama_09",
+          "tags":["memory-management"],
+          "hints":[
+            "Unified memory has its own allocator, called the same way as cudaMalloc.",
+            "cudaMallocManaged(&p, bytes) returns one pointer valid on host and device; the driver migrates pages on demand. cudaMalloc memory is device-only.",
+            "`cudaMallocManaged(&counts, m * sizeof(int));` makes m managed ints. Yours allocates n floats into data." ],
+          "prompt":"Given float* data (declared) and int n, allocate n floats of unified (managed) memory, reachable from host and device, with cudaMallocManaged.",
+          "ctx":{"kind":"fn", "sig":"void _q(int n)", "pre":"float* data;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaMallocManaged(&data, n * sizeof(float));",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaMallocManaged(&data, n * sizeof(float));",
+              "cudaMallocManaged((void**)&data, n * sizeof(float));",
+              "cudaMallocManaged(&data, sizeof(float) * n);",
+              "cudaError_t err = cudaMallocManaged(&data, n * sizeof(float));"
+            ],
+            "reject":[
+              {"input":"cudaMalloc(&data, n * sizeof(float));", "expect_msg":"first difference near `cudaMalloc`", "intentional":"device-only memory: the host cannot touch it"},
+              {"input":"data = (float*)malloc(n * sizeof(float));", "expect_msg":"first difference near `data = (float*)malloc(n * sizeof(float))`", "intentional":"host-only memory"},
+              {"input":"cudaMallocManaged(data, n * sizeof(float));", "expect_msg":"first difference near `data`", "why":"needs the address of the pointer"}
+            ]
+          } },
+        { "id":"cuda_ama_10",
+          "tags":["kernels", "thread-indexing"],
+          "hints":[
+            "In a row-major matrix, the column of flat index i is its remainder by cols.",
+            "i / cols is the row and i % cols the column. A bias is per column, so index it by the column, and keep the i < n guard.",
+            "`if (i < n) out[i] *= scale[i / cols];` scales each row by its own factor. Yours adds a per-column bias." ],
+          "prompt":"Define kernel add_bias(float* out, const float* bias, int n, int cols): out holds n values of a row-major matrix with cols columns. Declare int i as the global index and, if i < n, add bias[i % cols] to out[i].",
+          "ctx":{"kind":"item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] += bias[i % cols];\n}",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"out":{"type":"float*"}, "bias":{"type":"const float*"}, "n":{"type":"int"}, "cols":{"type":"int"}, "i":{"type":"int", "deduce":"unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] += bias[i % cols];\n}",
+              "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] = out[i] + bias[i % cols];\n}",
+              "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) {\n        out[i] += bias[i % cols];\n    }\n}",
+              "__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i >= n) return;\n    out[i] += bias[i % cols];\n}"
+            ],
+            "reject":[
+              {"input":"__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] += bias[i / cols];\n}", "expect_msg":"first difference near `i / cols`", "intentional":"i / cols is the row; bias is per column"},
+              {"input":"__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) out[i] += bias[i];\n}", "expect_msg":"first difference near `i`", "intentional":"bias has only cols entries"},
+              {"input":"__global__ void add_bias(float* out, const float* bias, int n, int cols) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    out[i] += bias[i % cols];\n}", "expect_msg":"no bounds check: threads past n write out of range", "intentional":"no bounds check"}
+            ]
+          } }
+      ],
+      "intermediate": [
+        { "id":"cuda_int_01",
+          "tags":["memory-spaces", "tiling"],
+          "hints":[
+            "One qualifier puts an array in on-chip memory shared by the whole block.",
+            "__shared__ variables exist once per block and every thread in it sees them. They cannot have initialisers. Without the qualifier the array belongs to each thread.",
+            "`__shared__ int hist[64];` gives each block 64 shared counters. Yours holds 256 floats named tile." ],
+          "prompt":"Inside a kernel, declare a shared-memory array named tile of 256 floats, shared by every thread of the block.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* in)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__shared__ float tile[256];",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"tile":{"type":"float[256]"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__shared__ float tile[256];",
+              "__shared__ float tile[ 256 ];",
+              "__shared__ float tile[16 * 16];",
+              "__shared__  float  tile[256];"
+            ],
+            "reject":[
+              {"input":"__shared__ float tile[256] = {0};", "expect_msg":"first difference near `{0}`", "why":"__shared__ variables cannot have initializers"},
+              {"input":"float tile[256];", "expect_msg":"first difference near `float tile[256]`", "intentional":"a per-thread local array, not shared"},
+              {"input":"__shared__ std::vector<float> tile(256);", "expect_msg":"type of `tile` should be `float[256]`", "why":"no dynamic containers in shared memory"}
+            ]
+          } },
+        { "id":"cuda_int_02",
+          "tags":["memory-spaces", "synchronization"],
+          "hints":[
+            "Write your slot first, then make every thread wait before anyone reads.",
+            "__syncthreads() is a block-wide barrier: no thread passes until all arrive, so writes before it are visible after it. __syncwarp() covers only 32 threads.",
+            "`buf[threadIdx.x] = src[g]; __syncthreads();` stages src into buf. Yours copies in[i] into tile." ],
+          "prompt":"Given __shared__ float tile[256], int i (global index) and const float* in, copy in[i] into tile[threadIdx.x], then place a block-wide barrier so no thread reads the tile before every thread has written its slot.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* in)", "pre":"__shared__ float tile[256];\nint i = blockIdx.x * blockDim.x + threadIdx.x;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"tile[threadIdx.x] = in[i];\n__syncthreads();",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{"__syncthreads()":1}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "tile[threadIdx.x] = in[i];\n__syncthreads();",
+              "tile[threadIdx.x] = in[i]; __syncthreads();",
+              "tile[threadIdx.x] = in[i];\n__syncthreads ();"
+            ],
+            "reject":[
+              {"input":"tile[threadIdx.x] = in[i];", "expect_msg":"expected exactly 1 `__syncthreads()`", "intentional":"no barrier: neighbours may read before the write lands"},
+              {"input":"tile[threadIdx.x] = in[i];\n__syncwarp();", "expect_msg":"expected exactly 1 `__syncthreads()`", "intentional":"syncs one warp, not the block"},
+              {"input":"__syncthreads();\ntile[threadIdx.x] = in[i];", "expect_msg":"first difference near `__syncthreads()`", "intentional":"barrier before the write"}
+            ]
+          } },
+        { "id":"cuda_int_03",
+          "tags":["memory-spaces"],
+          "hints":[
+            "Small read-only data that every thread reads goes in a special file-scope memory space.",
+            "__constant__ arrays live in cached device constant memory, broadcast when a warp reads one address. Declare them at file scope with a fixed size.",
+            "`__constant__ int offsets[4];` holds four read-only ints. Yours holds 9 floats named conv_w." ],
+          "prompt":"At file scope, declare a __constant__ array named conv_w of 9 floats: the weights of a 3 x 3 convolution filter, read by every thread.",
+          "ctx":{"kind":"item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__constant__ float conv_w[9];",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"conv_w":{"type":"float[9]"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__constant__ float conv_w[9];",
+              "__constant__ float conv_w[3 * 3];",
+              "__constant__ float conv_w[ 9 ];",
+              "static __constant__ float conv_w[9];"
+            ],
+            "reject":[
+              {"input":"const float conv_w[9];", "expect_msg":"type of `conv_w` should be `float[9]`", "why":"a const host array (and needs an initializer)"},
+              {"input":"__constant__ float conv_w[];", "expect_msg":"type of `conv_w` should be `float[9]`", "why":"constant memory needs a size"},
+              {"input":"__device__ float conv_w[9];", "expect_msg":"first difference near `__device__ float conv_w[9];`", "intentional":"global memory, not the constant cache"}
+            ]
+          } },
+        { "id":"cuda_int_04",
+          "tags":["memory-management", "memory-spaces"],
+          "hints":[
+            "Constant memory is filled from the host with a symbol-aware copy, not plain cudaMemcpy.",
+            "cudaMemcpyToSymbol(symbol, src, bytes) copies host data into a __constant__ or __device__ variable. The symbol comes first and the size is in bytes.",
+            "`cudaMemcpyToSymbol(offsets, h_off, 4 * sizeof(int));` uploads four ints. Yours uploads 9 floats from h_w into conv_w." ],
+          "prompt":"Upload the 9 filter weights from host array const float* h_w into the __constant__ array conv_w with cudaMemcpyToSymbol.",
+          "ctx":{"kind":"fn", "sig":"void _q(const float* h_w)", "prelude":"__constant__ float conv_w[9];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float));",
+            "structure_alts":["cudaMemcpyToSymbol(conv_w, h_w, sizeof(conv_w));"],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float));",
+              "cudaMemcpyToSymbol(conv_w, h_w, sizeof(float) * 9);",
+              "cudaMemcpyToSymbol(conv_w, h_w, sizeof(conv_w));",
+              "cudaError_t err = cudaMemcpyToSymbol(conv_w, h_w, 9 * sizeof(float));"
+            ],
+            "reject":[
+              {"input":"cudaMemcpy(conv_w, h_w, 9 * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"first difference near `cudaMemcpy`", "intentional":"conv_w in host code is not a device address"},
+              {"input":"cudaMemcpyToSymbol(conv_w, h_w, 9);", "expect_msg":"size is in bytes: multiply by sizeof(float)", "intentional":"9 bytes, not 9 floats"},
+              {"input":"cudaMemcpyToSymbol(h_w, conv_w, 9 * sizeof(float));", "expect_msg":"first difference near `h_w`", "intentional":"symbol first, then the host source"}
+            ]
+          } },
+        { "id":"cuda_int_05",
+          "tags":["tiling"],
+          "hints":[
+            "Walk k across the tile: a row of As times a column of Bs.",
+            "Each output element is the dot product of a row of A's tile and a column of B's tile. The shared index k is the column of As and the row of Bs. Accumulate with +=.",
+            "`for (int k = 0; k < 8; ++k) acc += P[ty][k] * Q[k][tx];` uses 8 x 8 tiles named P and Q. Yours uses 16 x 16 tiles As and Bs, into sum." ],
+          "prompt":"Tiled matmul, inner step: given __shared__ float As[16][16] and Bs[16][16], int tx, ty and float sum, loop int k from 0 while k < 16, adding As[ty][k] * Bs[k][tx] to sum.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q()", "pre":"__shared__ float As[16][16];\n__shared__ float Bs[16][16];\nint tx = threadIdx.x, ty = threadIdx.y;\nfloat sum = 0.0f;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"for (int k = 0; k < 16; ++k) sum += As[ty][k] * Bs[k][tx];",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"k":{"type":"int", "deduce":"int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "for (int k = 0; k < 16; ++k) sum += As[ty][k] * Bs[k][tx];",
+              "for (int k = 0; k < 16; k++) sum += As[ty][k] * Bs[k][tx];",
+              "for (int k = 0; k < 16; ++k) {\n    sum += As[ty][k] * Bs[k][tx];\n}",
+              "for (int k = 0; k < 16; ++k) sum += Bs[k][tx] * As[ty][k];"
+            ],
+            "reject":[
+              {"input":"for (int k = 0; k < 16; ++k) sum += As[ty][k] * Bs[tx][k];", "expect_msg":"first difference near `tx`", "intentional":"reads a row of Bs, not a column"},
+              {"input":"for (int k = 0; k <= 16; ++k) sum += As[ty][k] * Bs[k][tx];", "expect_msg":"first difference near `k <= 16`", "intentional":"k == 16 is out of bounds"},
+              {"input":"for (int k = 0; k < 16; ++k) sum = As[ty][k] * Bs[k][tx];", "expect_msg":"first difference near `As[ty][k] * Bs[k][tx]`", "intentional":"overwrites instead of accumulating"}
+            ]
+          } },
+        { "id":"cuda_int_06",
+          "tags":["tiling", "coalescing"],
+          "hints":[
+            "A's tile slides along the row; B's tile slides down the column. t picks which tile.",
+            "Tile t covers columns t * 16 to t * 16 + 15 of A and the same rows of B. Each thread loads one element of each, so consecutive tx touch consecutive addresses.",
+            "`Ts[ty][tx] = M[r * w + t * 8 + tx];` loads an 8-wide tile from M. Yours loads both As and Bs with 16-wide tiles." ],
+          "prompt":"Load tile t of an n x n row-major matmul: As[ty][tx] gets A at (row, t * 16 + tx) and Bs[ty][tx] gets B at (t * 16 + ty, col). Write the two assignments, As first.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* A, const float* B, int n, int t)", "pre":"__shared__ float As[16][16];\n__shared__ float Bs[16][16];\nint tx = threadIdx.x, ty = threadIdx.y;\nint row = blockIdx.y * 16 + ty;\nint col = blockIdx.x * 16 + tx;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
+              "As[ty][tx] = A[row * n + (t * 16 + tx)];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];",
+              "As[ty][tx] = A[t * 16 + tx + row * n];\nBs[ty][tx] = B[col + (t * 16 + ty) * n];",
+              "As[ty][tx] = A[row * n + t * 16 + tx]; Bs[ty][tx] = B[(t * 16 + ty) * n + col];"
+            ],
+            "reject":[
+              {"input":"As[ty][tx] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + tx) * n + col];", "expect_msg":"first difference near `tx`", "intentional":"B's row must follow ty, not tx"},
+              {"input":"As[tx][ty] = A[row * n + t * 16 + tx];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];", "expect_msg":"first difference near `tx`", "intentional":"stores A's tile transposed"},
+              {"input":"As[ty][tx] = A[row][t * 16 + tx];\nBs[ty][tx] = B[t * 16 + ty][col];", "expect_msg":"first difference near `A[row]`", "why":"A and B are flat pointers"},
+              {"input":"As[ty][tx] = A[(row * n + t) * 16 + tx];\nBs[ty][tx] = B[(t * 16 + ty) * n + col];", "expect_msg":"first difference near `row * n + t`", "intentional":"regroups: (row * n + t) * 16 is not row * n + t * 16"}
+            ]
+          } },
+        { "id":"cuda_int_07",
+          "tags":["memory-spaces"],
+          "hints":[
+            "Dynamic shared memory has no size in the declaration. It is declared extern.",
+            "extern __shared__ T name[]; declares an unsized shared array whose bytes come from the launch's third value. There is one such buffer per kernel; carve it up yourself.",
+            "`extern __shared__ int scratch[];` gives a dynamically sized int buffer. Yours holds floats and is named buf." ],
+          "prompt":"Inside a kernel, declare a dynamically sized shared-memory float array named buf whose byte size is set by the launch.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"extern __shared__ float buf[];",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"buf":{"type":"float[]"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "extern __shared__ float buf[];",
+              "extern __shared__ float buf[ ];",
+              "extern  __shared__  float buf[];",
+              "extern __shared__ float buf [];"
+            ],
+            "reject":[
+              {"input":"__shared__ float buf[];", "expect_msg":"first difference near `__shared__ float buf[];`", "why":"an unsized shared array must be extern"},
+              {"input":"extern __shared__ float* buf;", "expect_msg":"type of `buf` should be `float[]`", "intentional":"a pointer variable, not the dynamic shared array"},
+              {"input":"extern float buf[];", "expect_msg":"first difference near `extern float buf[];`", "intentional":"not shared memory"}
+            ]
+          } },
+        { "id":"cuda_int_08",
+          "tags":["launch-config", "memory-spaces"],
+          "hints":[
+            "The dynamic shared-memory size is the third value of the launch configuration, in bytes.",
+            "kernel<<<grid, block, bytes>>> reserves bytes of extern __shared__ memory per block. One float per thread needs threads times sizeof(float) bytes.",
+            "`scan<<<groups, width, width * sizeof(int)>>>(v, n);` reserves one int per thread. Yours launches softmax with rows blocks of threads floats." ],
+          "prompt":"Launch softmax with one block per row (rows blocks of threads threads) and threads * sizeof(float) bytes of dynamic shared memory, passing x and cols.",
+          "ctx":{"kind":"fn", "sig":"void _q(float* x, int rows, int cols, int threads)", "prelude":"__global__ void softmax(float* x, int cols) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"softmax<<<rows, threads, threads * sizeof(float)>>>(x, cols);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "softmax<<<rows, threads, threads * sizeof(float)>>>(x, cols);",
+              "softmax<<<rows, threads, sizeof(float) * threads>>>(x, cols);",
+              "softmax<<< rows, threads, threads * sizeof(float) >>>(x, cols);",
+              "softmax<<<dim3(rows), dim3(threads), threads * sizeof(float)>>>(x, cols);"
+            ],
+            "reject":[
+              {"input":"softmax<<<rows, threads>>>(x, cols);", "expect_msg":"first difference near `softmax<<<rows, threads>>>(x, cols)`", "intentional":"no dynamic shared memory: buf has 0 bytes"},
+              {"input":"softmax<<<rows, threads, threads>>>(x, cols);", "expect_msg":"size is in bytes: multiply by sizeof(float)", "intentional":"the third argument is bytes, not floats"},
+              {"input":"softmax<<<threads, rows, threads * sizeof(float)>>>(x, cols);", "expect_msg":"first difference near `threads`", "intentional":"grid and block swapped"}
+            ]
+          } },
+        { "id":"cuda_int_09",
+          "tags":["memory-spaces", "performance"],
+          "hints":[
+            "Add one column of padding so a column read does not hit the same bank 32 times.",
+            "Shared memory has 32 four-byte banks. With 32 columns, every element of a column sits in one bank; a row length of 33 spreads a column over all 32 banks.",
+            "`__shared__ float t8[8][9];` is the same padding trick for an 8 x 8 tile. Yours pads a 32 x 32 tile named tile." ],
+          "prompt":"For a 32 x 32 matrix transpose, declare a shared tile of floats named tile with 32 rows and 33 columns: the extra column keeps column reads free of bank conflicts.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__shared__ float tile[32][33];",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"tile":{"type":"float[32][33]"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__shared__ float tile[32][33];",
+              "__shared__ float tile[32][32 + 1];",
+              "__shared__ float tile[32][ 33 ];",
+              "__shared__  float tile[32][33];"
+            ],
+            "reject":[
+              {"input":"__shared__ float tile[32][32];", "expect_msg":"type of `tile` should be `float[32][33]`", "intentional":"no padding: a column read hits one bank 32 times"},
+              {"input":"__shared__ float tile[33][32];", "expect_msg":"type of `tile` should be `float[32][33]`", "intentional":"pads rows; the row stride is still 32"},
+              {"input":"__shared__ float tile[32 * 33];", "expect_msg":"type of `tile` should be `float[32][33]`", "intentional":"flat array; the prompt asks for 32 rows and 33 columns"}
+            ]
+          } },
+        { "id":"cuda_int_10",
+          "tags":["thread-indexing", "performance"],
+          "hints":[
+            "Start at the global index, then jump by the whole grid's thread count each step.",
+            "A grid-stride loop lets any grid cover any n: each thread handles i, i + stride, i + 2 * stride and so on, where the stride is every thread in the grid. Stepping by blockDim.x alone overlaps blocks.",
+            "`for (int r = blockIdx.y * blockDim.y + threadIdx.y; r < rows; r += blockDim.y * gridDim.y) v[r] = 0.0f;` strides on y. Yours strides on x and scales x[i] by s." ],
+          "prompt":"Grid-stride loop: given float* x, float s and int n, start int i at the thread's global index and step it by the grid's total thread count (blockDim.x * gridDim.x) while i < n, scaling each x[i] by s.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(float* x, float s, int n)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x) x[i] *= s;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"i":{"type":"int", "deduce":"unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x) x[i] *= s;",
+              "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x) {\n    x[i] *= s;\n}",
+              "for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += gridDim.x * blockDim.x) x[i] *= s;",
+              "for (int i = threadIdx.x + blockIdx.x * blockDim.x; i < n; i += blockDim.x * gridDim.x) x[i] = x[i] * s;"
+            ],
+            "reject":[
+              {"input":"for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x) x[i] *= s;", "expect_msg":"first difference near `blockDim.x`", "intentional":"steps by one block: blocks overlap and scale elements twice"},
+              {"input":"for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += gridDim.x) x[i] *= s;", "expect_msg":"first difference near `gridDim.x`", "intentional":"steps by the block count"},
+              {"input":"for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i++) x[i] *= s;", "expect_msg":"first difference near `i++`", "intentional":"every thread walks to the end"}
+            ]
+          } }
+      ],
+      "experienced": [
+        { "id":"cuda_exp_01",
+          "tags":["warps", "thread-indexing"],
+          "hints":[
+            "A warp is 32 threads. The remainder gives the position inside it; the quotient gives which warp.",
+            "threadIdx.x % 32 is the lane, 0 to 31, and threadIdx.x / 32 the warp's index within the block. The built-in warpSize is 32 on every current GPU.",
+            "`int quad = threadIdx.x % 4; int group = threadIdx.x / 4;` splits a block into groups of 4. Yours splits it into warps of 32." ],
+          "prompt":"Declare int lane, this thread's position within its warp, as threadIdx.x % 32, then int warp, which warp of the block it is in, as threadIdx.x / 32.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int lane = threadIdx.x % 32;\nint warp = threadIdx.x / 32;",
+            "structure_alts":["int lane = threadIdx.x & 31;\nint warp = threadIdx.x >> 5;", "int lane = threadIdx.x % warpSize;\nint warp = threadIdx.x / warpSize;"],
+            "required":[], "forbidden":[],
+            "decl_types":{"lane":{"type":"int", "deduce":"unsigned int prvalue"}, "warp":{"type":"int", "deduce":"unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int lane = threadIdx.x % 32;\nint warp = threadIdx.x / 32;",
+              "int lane = threadIdx.x & 31;\nint warp = threadIdx.x >> 5;",
+              "int lane = threadIdx.x % warpSize;\nint warp = threadIdx.x / warpSize;",
+              "const int lane = threadIdx.x % 32;\nconst int warp = threadIdx.x / 32;"
+            ],
+            "reject":[
+              {"input":"int lane = threadIdx.x / 32;\nint warp = threadIdx.x % 32;", "expect_msg":"first difference near `threadIdx.x / 32`", "intentional":"lane and warp swapped"},
+              {"input":"int lane = threadIdx.x % 16;\nint warp = threadIdx.x / 16;", "expect_msg":"first difference near `16`", "intentional":"a warp is 32 threads"},
+              {"input":"int lane = threadIdx % 32;\nint warp = threadIdx / 32;", "expect_msg":"first difference near `threadIdx`", "why":"threadIdx is a uint3; use .x"}
+            ]
+          } },
+        { "id":"cuda_exp_02",
+          "tags":["coalescing"],
+          "hints":[
+            "Neighbouring threads have neighbouring col, so col should be the fastest-changing part of the offset.",
+            "A warp's loads coalesce when consecutive threads read consecutive addresses. In row-major storage the column is the unit-stride index and the row is scaled by the row length.",
+            "`int start = plane * (rows * cols) + row * cols;` is where a row begins in a 3-D array. Yours is the element offset of (row, col)." ],
+          "prompt":"Threads of a warp have consecutive col values. Declare int idx, the offset of (row, col) in a row-major rows x cols matrix, so the warp's loads in[idx] are coalesced.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* in, int rows, int cols)", "pre":"int row = blockIdx.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int idx = row * cols + col;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"idx":{"type":"int", "deduce":"int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int idx = row * cols + col;",
+              "int idx = col + row * cols;",
+              "int idx = cols * row + col;",
+              "const int idx = row * cols + col;"
+            ],
+            "reject":[
+              {"input":"int idx = col * rows + row;", "expect_msg":"first difference near `col`", "intentional":"column-major: neighbouring threads are rows apart"},
+              {"input":"int idx = row * rows + col;", "expect_msg":"first difference near `row`", "intentional":"row stride is cols"},
+              {"input":"int idx = row + col;", "expect_msg":"first difference near `col`", "intentional":"not a 2-D offset"}
+            ]
+          } },
+        { "id":"cuda_exp_03",
+          "tags":["streams-events"],
+          "hints":[
+            "Declare the handle, then let the runtime fill it by passing its address.",
+            "cudaStream_t is an opaque handle. cudaStreamCreate(&s) creates a new stream and writes it into s. Stream 0 is the legacy default stream, not a new one.",
+            "`cudaEvent_t done; cudaEventCreate(&done);` creates an event the same way. Yours creates a stream named s." ],
+          "prompt":"Declare a cudaStream_t named s and create it with cudaStreamCreate.",
+          "ctx":{"kind":"fn", "sig":"void _q()"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaStream_t s;\ncudaStreamCreate(&s);",
+            "structure_alts":["cudaStream_t s{};\ncudaStreamCreate(&s);", "cudaStream_t s = nullptr;\ncudaStreamCreate(&s);"],
+            "required":[], "forbidden":[],
+            "decl_types":{"s":{"type":"cudaStream_t"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaStream_t s;\ncudaStreamCreate(&s);",
+              "cudaStream_t s{};\ncudaStreamCreate(&s);",
+              "cudaStream_t s = nullptr;\ncudaStreamCreate(&s);",
+              "cudaStream_t s; cudaStreamCreate(&s);"
+            ],
+            "reject":[
+              {"input":"cudaStream_t s;\ncudaStreamCreate(s);", "expect_msg":"first difference near `s`", "why":"needs the address of the handle"},
+              {"input":"cudaStream_t s = cudaStreamCreate();", "expect_msg":"first difference near `cudaStreamCreate()`", "why":"returns a status; the handle comes back through the pointer"},
+              {"input":"cudaStream_t s = 0;", "expect_msg":"first difference near `0`", "intentional":"the legacy default stream, not a new one"}
+            ]
+          } },
+        { "id":"cuda_exp_04",
+          "tags":["streams-events", "launch-config"],
+          "hints":[
+            "A launch takes up to four configuration values: grid, block, shared bytes, stream.",
+            "kernel<<<grid, block, bytes, stream>>> queues the launch on that stream. To name a stream you must also give the shared-memory bytes, here 0.",
+            "`scale<<<groups, width, 0, copy_stream>>>(v, n);` queues scale on copy_stream. Yours queues relu on s." ],
+          "prompt":"Launch relu on stream s, with no dynamic shared memory, using blocks blocks of threads threads and passing x and n.",
+          "ctx":{"kind":"fn", "sig":"void _q(float* x, int n, int blocks, int threads, cudaStream_t s)", "prelude":"__global__ void relu(float* x, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"relu<<<blocks, threads, 0, s>>>(x, n);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "relu<<<blocks, threads, 0, s>>>(x, n);",
+              "relu<<< blocks, threads, 0, s >>>(x, n);",
+              "relu<<<dim3(blocks), dim3(threads), 0, s>>>(x, n);"
+            ],
+            "reject":[
+              {"input":"relu<<<blocks, threads, s>>>(x, n);", "expect_msg":"first difference near `s`", "why":"the third slot is shared-memory bytes"},
+              {"input":"relu<<<blocks, threads>>>(x, n);", "expect_msg":"first difference near `relu<<<blocks, threads>>>(x, n)`", "intentional":"runs on the default stream"},
+              {"input":"relu<<<blocks, threads, s, 0>>>(x, n);", "expect_msg":"first difference near `s`", "why":"stream is the fourth slot"}
+            ]
+          } },
+        { "id":"cuda_exp_05",
+          "tags":["streams-events", "memory-management"],
+          "hints":[
+            "The async copy takes the same arguments as cudaMemcpy, plus a stream at the end.",
+            "cudaMemcpyAsync(dst, src, bytes, kind, stream) returns at once and runs in stream order, overlapping work in other streams. It only overlaps when the host buffer is pinned.",
+            "`cudaMemcpyAsync(h_out, d_out, m * sizeof(float), cudaMemcpyDeviceToHost, s2);` downloads on s2. Yours uploads the next batch on s." ],
+          "prompt":"Copy the next batch, n floats from pinned host buffer h_batch to d_batch, asynchronously on stream s so it overlaps the current kernel.",
+          "ctx":{"kind":"fn", "sig":"void _q(float* d_batch, const float* h_batch, int n, cudaStream_t s)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s);",
+              "cudaMemcpyAsync(d_batch, h_batch, sizeof(float) * n, cudaMemcpyHostToDevice, s);",
+              "cudaMemcpyAsync( d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s );",
+              "cudaError_t err = cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s);"
+            ],
+            "reject":[
+              {"input":"cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice);", "expect_msg":"structure mismatch", "intentional":"no stream: goes on the default stream"},
+              {"input":"cudaMemcpy(d_batch, h_batch, n * sizeof(float), cudaMemcpyHostToDevice, s);", "expect_msg":"first difference near `cudaMemcpy`", "why":"cudaMemcpy takes no stream"},
+              {"input":"cudaMemcpyAsync(d_batch, h_batch, n * sizeof(float), cudaMemcpyDeviceToHost, s);", "expect_msg":"first difference near `cudaMemcpyDeviceToHost`", "intentional":"wrong direction"}
+            ]
+          } },
+        { "id":"cuda_exp_06",
+          "tags":["memory-management", "performance"],
+          "hints":[
+            "Pinned host memory comes from a CUDA allocator, not malloc.",
+            "cudaMallocHost(&p, bytes) allocates page-locked host memory the GPU can copy from directly, which async copies need to overlap. Free it with cudaFreeHost.",
+            "`cudaMallocHost(&h_ids, m * sizeof(int));` pins m ints. Yours pins n floats in h_batch." ],
+          "prompt":"Given float* h_batch (declared) and int n, allocate n floats of page-locked (pinned) host memory into h_batch with cudaMallocHost, so async copies from it can overlap compute.",
+          "ctx":{"kind":"fn", "sig":"void _q(int n)", "pre":"float* h_batch;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaMallocHost(&h_batch, n * sizeof(float));",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaMallocHost(&h_batch, n * sizeof(float));",
+              "cudaMallocHost((void**)&h_batch, n * sizeof(float));",
+              "cudaMallocHost(&h_batch, sizeof(float) * n);",
+              "cudaError_t err = cudaMallocHost(&h_batch, n * sizeof(float));"
+            ],
+            "reject":[
+              {"input":"h_batch = (float*)malloc(n * sizeof(float));", "expect_msg":"structure mismatch", "intentional":"pageable memory: async copies fall back to synchronous staging"},
+              {"input":"cudaMalloc(&h_batch, n * sizeof(float));", "expect_msg":"first difference near `cudaMalloc`", "intentional":"device memory, not pinned host memory"},
+              {"input":"cudaMallocHost(h_batch, n * sizeof(float));", "expect_msg":"first difference near `h_batch`", "why":"needs the address of the pointer"}
+            ]
+          } },
+        { "id":"cuda_exp_07",
+          "tags":["launch-config", "performance"],
+          "hints":[
+            "The occupancy helper writes two results through pointers: the minimum grid size, then the block size.",
+            "cudaOccupancyMaxPotentialBlockSize(&minGrid, &blockSize, kernel, smemBytes, blockLimit) suggests the block size with the best occupancy. Pass the kernel by name; do not call it.",
+            "`cudaOccupancyMaxPotentialBlockSize(&g, &b, scale, 1024, 0);` sizes scale with 1 KB of shared memory. Yours sizes relu with 0 bytes into min_grid and block." ],
+          "prompt":"Given int min_grid and int block, let the occupancy API choose relu's block size: call cudaOccupancyMaxPotentialBlockSize with &min_grid, &block, relu, 0 bytes of dynamic shared memory and no block-size limit (0).",
+          "ctx":{"kind":"fn", "sig":"void _q()", "pre":"int min_grid = 0, block = 0;", "prelude":"__global__ void relu(float* x, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 0);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 0);",
+              "cudaError_t err = cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu, 0, 0);"
+            ],
+            "reject":[
+              {"input":"cudaOccupancyMaxPotentialBlockSize(min_grid, block, relu, 0, 0);", "expect_msg":"first difference near `min_grid`", "why":"outputs are written through pointers"},
+              {"input":"cudaOccupancyMaxPotentialBlockSize(&block, &min_grid, relu, 0, 0);", "expect_msg":"first difference near `block`", "intentional":"min grid size comes first"},
+              {"input":"cudaOccupancyMaxPotentialBlockSize(&min_grid, &block, relu(), 0, 0);", "expect_msg":"first difference near `relu()`", "why":"pass the kernel itself; it is not called"}
+            ]
+          } },
+        { "id":"cuda_exp_08",
+          "tags":["launch-config", "performance"],
+          "hints":[
+            "The bound is a qualifier on the kernel itself, written between void and the name.",
+            "__launch_bounds__(maxThreads) promises the kernel never runs with more threads per block, so the compiler can budget registers. A second argument would be minimum blocks per SM.",
+            "`__global__ void __launch_bounds__(128) softmax_row(float* x, int cols) {}` caps at 128 threads. Yours is layer_norm, capped at 256." ],
+          "prompt":"Declare a kernel layer_norm taking float* x and int n, with an empty body, that promises at most 256 threads per block with __launch_bounds__(256) placed between void and the name.",
+          "ctx":{"kind":"item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__global__ void __launch_bounds__(256) layer_norm(float* x, int n) {}",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"x":{"type":"float*"}, "n":{"type":"int"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__global__ void __launch_bounds__(256) layer_norm(float* x, int n) {}",
+              "__global__ void __launch_bounds__(256)\nlayer_norm(float* x, int n) {}",
+              "__global__ void __launch_bounds__(256) layer_norm(float *x, int n) { }",
+              "__global__ void __launch_bounds__(256) layer_norm(float* x, int n)\n{\n}"
+            ],
+            "reject":[
+              {"input":"__global__ void layer_norm(float* x, int n) {}", "expect_msg":"structure mismatch", "intentional":"no launch bound"},
+              {"input":"__global__ void layer_norm(float* x, int n) __launch_bounds__(256) {}", "expect_msg":"structure mismatch", "why":"the bound goes before the name"},
+              {"input":"__global__ void __launch_bounds__(256, 1024) layer_norm(float* x, int n) {}", "expect_msg":"structure mismatch", "intentional":"the second argument is min blocks per SM, not a thread count"}
+            ]
+          } },
+        { "id":"cuda_exp_09",
+          "tags":["streams-events", "performance"],
+          "hints":[
+            "The elapsed-time call writes milliseconds through a pointer and takes start before stop.",
+            "cudaEventElapsedTime(&ms, start, stop) stores the time between two recorded events. Both must be recorded and stop synchronized; swapping them gives a negative time.",
+            "`float t_ms = 0.0f; cudaEventElapsedTime(&t_ms, t0, t1);` times t0 to t1. Yours declares ms and times start to stop." ],
+          "prompt":"Time the forward pass: events start and stop were recorded around it and stop has been synchronized. Declare float ms = 0.0f, then fill it with cudaEventElapsedTime.",
+          "ctx":{"kind":"fn", "sig":"void _q(cudaEvent_t start, cudaEvent_t stop)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"float ms = 0.0f;\ncudaEventElapsedTime(&ms, start, stop);",
+            "structure_alts":["float ms{};\ncudaEventElapsedTime(&ms, start, stop);"],
+            "required":[], "forbidden":[],
+            "decl_types":{"ms":{"type":"float", "deduce":"float prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "float ms = 0.0f;\ncudaEventElapsedTime(&ms, start, stop);",
+              "float ms = 0.f;\ncudaEventElapsedTime(&ms, start, stop);",
+              "float ms{};\ncudaEventElapsedTime(&ms, start, stop);"
+            ],
+            "reject":[
+              {"input":"float ms = 0.0f;\ncudaEventElapsedTime(&ms, stop, start);", "expect_msg":"first difference near `stop`", "intentional":"start comes before stop: this is negative"},
+              {"input":"float ms = 0.0f;\ncudaEventElapsedTime(ms, start, stop);", "expect_msg":"first difference near `ms`", "why":"writes through a float*"},
+              {"input":"float ms = cudaEventElapsedTime(start, stop);", "expect_msg":"first difference near `cudaEventElapsedTime(start, stop)`", "why":"returns a status; ms comes back through the pointer"}
+            ]
+          } },
+        { "id":"cuda_exp_10",
+          "tags":["coalescing", "performance"],
+          "hints":[
+            "View the float array as an array of float4 and index it once.",
+            "reinterpret_cast<const float4*>(p)[k] loads 16 bytes in one instruction: floats 4k to 4k + 3. The index already counts float4s, so do not multiply it by 4. Keep the const.",
+            "`int2 pair = reinterpret_cast<const int2*>(ids)[j];` loads two ints at once. Yours loads a float4 from x at i." ],
+          "prompt":"Vectorized load: given const float* x and int i, use reinterpret_cast to view x as const float4* and load its element i into float4 v (four floats in one 16-byte transaction).",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* x, int i)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"float4 v = reinterpret_cast<const float4*>(x)[i];",
+            "structure_alts":[],
+            "required":["reinterpret_cast"], "forbidden":[],
+            "decl_types":{"v":{"type":"float4", "deduce":"const float4 lvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "float4 v = reinterpret_cast<const float4*>(x)[i];",
+              "const float4 v = reinterpret_cast<const float4*>(x)[i];",
+              "auto v = reinterpret_cast<const float4*>(x)[i];"
+            ],
+            "reject":[
+              {"input":"float4 v = x[i];", "expect_msg":"missing `reinterpret_cast`", "why":"a float does not convert to float4"},
+              {"input":"float4 v = reinterpret_cast<float4*>(x)[i];", "expect_msg":"first difference near `float4*`", "why":"reinterpret_cast cannot drop const"},
+              {"input":"float4 v = reinterpret_cast<const float4*>(x)[i * 4];", "expect_msg":"first difference near `i * 4`", "intentional":"the index already counts float4s"},
+              {"input":"float4 v = ((const float4*)x)[i];", "expect_msg":"missing `reinterpret_cast`", "intentional":"the prompt asks for reinterpret_cast"}
+            ]
+          } }
+      ],
+      "master": [
+        { "id":"cuda_mas_01",
+          "tags":["warps", "atomics-reductions"],
+          "hints":[
+            "Halve the shuffle distance each step and add the value held by the lane that far away.",
+            "__shfl_down_sync(mask, v, d) returns v from lane + d. Adding it at d = 16, 8, 4, 2, 1 folds 32 values into lane 0. The full mask 0xffffffff means every lane takes part.",
+            "`for (int d = 16; d > 0; d /= 2) best = fmaxf(best, __shfl_down_sync(0xffffffff, best, d));` leaves a max in lane 0. Yours sums val, stepping offset." ],
+          "prompt":"Warp-sum a partial loss float val: loop int offset from 16, halving while offset > 0, adding __shfl_down_sync(0xffffffff, val, offset) to val. Lane 0 ends with the warp's total.",
+          "ctx":{"kind":"fn", "sig":"__device__ void _q(float val)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
+            "structure_alts":["for (int offset = 16; offset > 0; offset >>= 1) val += __shfl_down_sync(0xffffffff, val, offset);"],
+            "required":[], "forbidden":[],
+            "decl_types":{"offset":{"type":"int", "deduce":"int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);",
+              "for (int offset = 16; offset > 0; offset >>= 1) val += __shfl_down_sync(0xffffffff, val, offset);",
+              "for (int offset = 16; offset > 0; offset /= 2) {\n    val += __shfl_down_sync(0xffffffff, val, offset);\n}",
+              "for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down_sync(0xFFFFFFFF, val, offset);"
+            ],
+            "reject":[
+              {"input":"for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down(val, offset);", "expect_msg":"first difference near `val`", "why":"the mask-less shuffles were removed for sm_70 and later"},
+              {"input":"for (int offset = 16; offset > 0; offset /= 2) val += __shfl_up_sync(0xffffffff, val, offset);", "expect_msg":"first difference near `__shfl_up_sync`", "intentional":"shuffling up leaves the total in lane 31"},
+              {"input":"for (int offset = 16; offset > 0; offset /= 2) val = __shfl_down_sync(0xffffffff, val, offset);", "expect_msg":"structure mismatch", "intentional":"overwrites instead of adding"}
+            ]
+          } },
+        { "id":"cuda_mas_02",
+          "tags":["atomics-reductions"],
+          "hints":[
+            "Many blocks update one counter. The update must be atomic, and only one thread per block should do it.",
+            "atomicAdd(addr, v) is a read-modify-write that no other thread can interleave. Guarding it with threadIdx.x == 0 makes one add per block instead of one per thread.",
+            "`if (threadIdx.x == 0) atomicMax(best, block_max);` keeps the largest block value. Yours adds block_count into total." ],
+          "prompt":"Thread 0 of each block adds the block's count of positive values, int block_count, to the global counter int* total with atomicAdd.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(int* total, int block_count)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"if (threadIdx.x == 0) atomicAdd(total, block_count);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "if (threadIdx.x == 0) atomicAdd(total, block_count);",
+              "if (threadIdx.x == 0) { atomicAdd(total, block_count); }",
+              "if (threadIdx.x == 0) {\n    atomicAdd(total, block_count);\n}",
+              "if (0 == threadIdx.x) atomicAdd(total, block_count);"
+            ],
+            "reject":[
+              {"input":"if (threadIdx.x == 0) *total += block_count;", "expect_msg":"first difference near `*total += block_count`", "intentional":"a plain read-modify-write races with other blocks"},
+              {"input":"atomicAdd(total, block_count);", "expect_msg":"first difference near `atomicAdd(total, block_count);`", "intentional":"every thread adds the block's count"},
+              {"input":"if (threadIdx.x == 0) atomicAdd(*total, block_count);", "expect_msg":"first difference near `*total`", "why":"atomicAdd takes the address"}
+            ]
+          } },
+        { "id":"cuda_mas_03",
+          "tags":["atomics-reductions", "synchronization"],
+          "hints":[
+            "Halve the active threads each step, and put the barrier where every thread reaches it.",
+            "Each step, the lower half adds in the upper half's values. __syncthreads() goes outside the if: a barrier that only some threads reach is undefined and can hang.",
+            "`for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) { if (threadIdx.x < s) smax[threadIdx.x] = fmaxf(smax[threadIdx.x], smax[threadIdx.x + s]); __syncthreads(); }` reduces to a max. Yours sums sdata." ],
+          "prompt":"Block-sum the partial losses in extern __shared__ float sdata[]: loop unsigned int s from blockDim.x / 2, halving while s > 0. Threads with threadIdx.x < s add sdata[threadIdx.x + s] into sdata[threadIdx.x]; then every thread hits __syncthreads() before the next step.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q()", "pre":"extern __shared__ float sdata[];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+            "structure_alts":["for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}"],
+            "required":[], "forbidden":[],
+            "decl_types":{"s":{"type":"unsigned int", "deduce":"unsigned int prvalue"}},
+            "init":{}, "counts":{"__syncthreads()":1}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+              "for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}",
+              "for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) {\n        sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    }\n    __syncthreads();\n}",
+              "for (unsigned s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}"
+            ],
+            "reject":[
+              {"input":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) {\n        sdata[threadIdx.x] += sdata[threadIdx.x + s];\n        __syncthreads();\n    }\n}", "expect_msg":"__syncthreads() must be reached by every thread in the block", "intentional":"barrier inside a divergent branch: undefined behaviour, often a hang"},
+              {"input":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];\n}", "expect_msg":"expected exactly 1 `__syncthreads()`", "intentional":"no barrier: reads race with the previous step's writes"},
+              {"input":"for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) {\n    sdata[threadIdx.x] += sdata[threadIdx.x + s];\n    __syncthreads();\n}", "expect_msg":"structure mismatch", "intentional":"upper threads read past the active half"}
+            ]
+          } },
+        { "id":"cuda_mas_04",
+          "tags":["tensor-cores"],
+          "hints":[
+            "A WMMA fragment's template arguments are: use, M, N, K, element type, layout.",
+            "A matrix_a fragment holds a warp's share of the 16 x 16 A tile. Tensor Core inputs here are half, and the layout says how the tile is stored in memory.",
+            "`wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::col_major> b_frag;` is the B operand, column-major. Yours is the A operand, row-major, named a_frag." ],
+          "prompt":"Declare a WMMA fragment named a_frag for Tensor Core input A: matrix_a, 16 x 16 x 16, half elements, row_major. (nvcuda::wmma is available as wmma.)",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q()", "prelude":"#include <mma.h>\n#include <cuda_fp16.h>\nusing namespace nvcuda;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a_frag;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"a_frag":{"type":"wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::row_major>"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a_frag;",
+              "nvcuda::wmma::fragment<nvcuda::wmma::matrix_a, 16, 16, 16, half, nvcuda::wmma::row_major> a_frag;",
+              "wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::row_major> a_frag;",
+              "wmma::fragment< wmma::matrix_a, 16, 16, 16, half, wmma::row_major > a_frag;"
+            ],
+            "reject":[
+              {"input":"wmma::fragment<wmma::matrix_a, 16, 16, 16, float, wmma::row_major> a_frag;", "expect_msg":"type of `a_frag` should be `wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::row_major>`", "why":"no float matrix_a fragment at 16 x 16 x 16"},
+              {"input":"wmma::fragment<wmma::matrix_a, 16, 16, 16, half> a_frag;", "expect_msg":"type of `a_frag` should be `wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::row_major>`", "why":"matrix_a fragments need a layout"},
+              {"input":"wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::row_major> a_frag;", "expect_msg":"type of `a_frag` should be `wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::row_major>`", "intentional":"a matrix_b fragment"}
+            ]
+          } },
+        { "id":"cuda_mas_05",
+          "tags":["tensor-cores"],
+          "hints":[
+            "Accumulator fragments take no layout argument, and they start uninitialised.",
+            "An accumulator fragment holds the C tile, here in float. wmma::fill_fragment(frag, v) sets every element; without it mma_sync adds into garbage.",
+            "`wmma::fragment<wmma::accumulator, 16, 16, 16, half> h_acc;` declares a half accumulator. Yours is float, named c_frag, and zeroed with wmma::fill_fragment." ],
+          "prompt":"Declare the float accumulator fragment c_frag (accumulator, 16 x 16 x 16, float, no layout) and zero it with wmma::fill_fragment.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q()", "prelude":"#include <mma.h>\nusing namespace nvcuda;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.0f);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"c_frag":{"type":"wmma::fragment<wmma::accumulator, 16, 16, 16, float>"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.0f);",
+              "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.f);",
+              "nvcuda::wmma::fragment<nvcuda::wmma::accumulator, 16, 16, 16, float> c_frag;\nnvcuda::wmma::fill_fragment(c_frag, 0.0f);",
+              "wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag; wmma::fill_fragment(c_frag, 0.0f);"
+            ],
+            "reject":[
+              {"input":"wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nc_frag = 0.0f;", "expect_msg":"first difference near `c_frag = 0.0f`", "why":"fragments are filled with fill_fragment"},
+              {"input":"wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag);", "expect_msg":"first difference near `wmma::fill_fragment(c_frag)`", "why":"fill_fragment needs the value"},
+              {"input":"wmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;", "expect_msg":"structure mismatch", "intentional":"never zeroed: mma_sync accumulates into garbage"}
+            ]
+          } },
+        { "id":"cuda_mas_06",
+          "tags":["tensor-cores"],
+          "hints":[
+            "mma_sync takes the destination first, then A, B, and the accumulator to add.",
+            "wmma::mma_sync(d, a, b, c) computes d = a x b + c on the warp's 16 x 16 tiles. Passing the same fragment as d and c accumulates in place; swapping a and b multiplies in the wrong order.",
+            "`wmma::mma_sync(out_frag, a_frag, b_frag, zero_frag);` writes a x b + 0 into a separate fragment. Yours accumulates into c_frag." ],
+          "prompt":"Given WMMA fragments a_frag (matrix_a), b_frag (matrix_b) and c_frag (accumulator), run one Tensor Core multiply-accumulate c_frag = a_frag x b_frag + c_frag with wmma::mma_sync.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q()", "pre":"wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a_frag;\nwmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::col_major> b_frag;\nwmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;", "prelude":"#include <mma.h>\n#include <cuda_fp16.h>\nusing namespace nvcuda;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);",
+              "nvcuda::wmma::mma_sync(c_frag, a_frag, b_frag, c_frag);",
+              "wmma::mma_sync( c_frag, a_frag, b_frag, c_frag );"
+            ],
+            "reject":[
+              {"input":"wmma::mma_sync(c_frag, b_frag, a_frag, c_frag);", "expect_msg":"first difference near `b_frag`", "why":"A and B swapped: the fragment types do not match"},
+              {"input":"c_frag = a_frag * b_frag + c_frag;", "expect_msg":"first difference near `c_frag = a_frag * b_frag + c_frag`", "why":"fragments have no arithmetic operators"},
+              {"input":"wmma::mma_sync(a_frag, b_frag, c_frag);", "expect_msg":"first difference near `a_frag`", "why":"the destination comes first, and C is passed twice"}
+            ]
+          } },
+        { "id":"cuda_mas_07",
+          "tags":["performance"],
+          "hints":[
+            "Start the product with a double literal so no step is done in int.",
+            "Multiplication runs left to right, so 2.0 * n converts n to double before the next step. An int product first overflows: n * n * n passes INT_MAX once n is above 1290.",
+            "`double bytes = 4.0 * n * n;` counts the bytes of an n x n float matrix in double. Yours counts 2 * n^3 FLOPs." ],
+          "prompt":"Profiling intuition: an n x n x n matmul does one multiply and one add per inner step. Given int n, declare double flops as 2 * n^3, computed in double from the first operation (start with the literal 2.0) so it cannot overflow int.",
+          "ctx":{"kind":"fn", "sig":"void _q(int n)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"double flops = 2.0 * n * n * n;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"flops":{"type":"double", "deduce":"double prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "double flops = 2.0 * n * n * n;",
+              "auto flops = 2.0 * n * n * n;",
+              "const double flops = 2.0 * n * n * n;"
+            ],
+            "reject":[
+              {"input":"double flops = 2 * n * n * n;", "expect_msg":"first difference near `2 * n * n * n`", "intentional":"int arithmetic: overflows from n = 1024"},
+              {"input":"double flops = n * n * n * 2.0;", "expect_msg":"first difference near `2.0`", "intentional":"n * n * n is still computed in int first"},
+              {"input":"double flops = 2.0 * n * n;", "expect_msg":"first difference near `2.0`", "intentional":"that is n^2"}
+            ]
+          } },
+        { "id":"cuda_mas_08",
+          "tags":["tensor-cores"],
+          "hints":[
+            "There is a conversion intrinsic from float to half precision that rounds to nearest.",
+            "__half is CUDA's 16-bit float, and half is an alias for it. __float2half(x) rounds to nearest even; the _rz variant rounds toward zero. Both come from <cuda_fp16.h>.",
+            "`float back = __half2float(h_in);` converts the other way. Yours converts x into a __half named h." ],
+          "prompt":"Given float x, convert it to a half-precision value named h with __float2half.",
+          "ctx":{"kind":"fn", "sig":"__global__ void _q(float x)", "prelude":"#include <cuda_fp16.h>"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__half h = __float2half(x);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"h":{"type":"__half", "deduce":"__half prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__half h = __float2half(x);",
+              "half h = __float2half(x);",
+              "auto h = __float2half(x);",
+              "const __half h = __float2half(x);"
+            ],
+            "reject":[
+              {"input":"float h = __float2half(x);", "expect_msg":"type of `h` should be `__half`", "intentional":"converts straight back to float"},
+              {"input":"__half h = __float2half_rz(x);", "expect_msg":"first difference near `__float2half_rz`", "intentional":"rounds toward zero; __float2half rounds to nearest"},
+              {"input":"__half h = float2half(x);", "expect_msg":"first difference near `float2half`", "why":"the intrinsic is __float2half"}
+            ]
+          } },
+        { "id":"cuda_mas_09",
+          "tags":["warps"],
+          "hints":[
+            "__shfl_sync reads a value from one source lane. Which lane holds the max?",
+            "__shfl_sync(mask, v, src) gives every lane src's copy of v, so src = 0 broadcasts lane 0. The _down variant takes a relative offset instead of a lane number.",
+            "`total = __shfl_sync(0xffffffff, total, 31);` broadcasts lane 31's total. Yours broadcasts lane 0's max_val." ],
+          "prompt":"Softmax needs the row max on every lane: given float max_val, broadcast lane 0's max_val to the whole warp with __shfl_sync and the full mask 0xffffffff, assigning the result back to max_val.",
+          "ctx":{"kind":"fn", "sig":"__device__ void _q(float max_val)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"max_val = __shfl_sync(0xffffffff, max_val, 0);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "max_val = __shfl_sync(0xffffffff, max_val, 0);",
+              "max_val = __shfl_sync(0xFFFFFFFF, max_val, 0);",
+              "max_val = __shfl_sync(0xffffffffu, max_val, 0);"
+            ],
+            "reject":[
+              {"input":"max_val = __shfl_sync(max_val, 0);", "expect_msg":"first difference near `max_val`", "why":"the mask is required"},
+              {"input":"max_val = __shfl_down_sync(0xffffffff, max_val, 0);", "expect_msg":"first difference near `__shfl_down_sync`", "intentional":"a 0 offset returns each lane's own value"},
+              {"input":"max_val = __shfl_sync(0xffffffff, max_val, threadIdx.x);", "expect_msg":"first difference near `threadIdx.x`", "intentional":"every lane reads itself"}
+            ]
+          } },
+        { "id":"cuda_mas_10",
+          "tags":["warps", "atomics-reductions"],
+          "hints":[
+            "XOR shuffles pair lanes symmetrically, so every lane ends with the result, not just lane 0.",
+            "__shfl_xor_sync(mask, v, d) exchanges v with lane ^ d. Taking fmaxf at d = 16, 8, 4, 2, 1 leaves the warp max in every lane; shfl_down leaves it only in lane 0.",
+            "`for (int d = 16; d > 0; d /= 2) s += __shfl_xor_sync(0xffffffff, s, d);` gives every lane the warp sum. Yours keeps the max in m." ],
+          "prompt":"Butterfly max for softmax: given float m, loop int offset from 16, halving while offset > 0, setting m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset)). Every lane ends with the warp max.",
+          "ctx":{"kind":"fn", "sig":"__device__ void _q(float m)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
+            "structure_alts":["for (int offset = 16; offset > 0; offset >>= 1) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));"],
+            "required":[], "forbidden":[],
+            "decl_types":{"offset":{"type":"int", "deduce":"int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
+              "for (int offset = 16; offset > 0; offset >>= 1) m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));",
+              "for (int offset = 16; offset > 0; offset /= 2) {\n    m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset));\n}",
+              "for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(__shfl_xor_sync(0xffffffff, m, offset), m);"
+            ],
+            "reject":[
+              {"input":"for (int offset = 16; offset > 0; offset /= 2) m += __shfl_xor_sync(0xffffffff, m, offset);", "expect_msg":"structure mismatch", "intentional":"a sum, not a max"},
+              {"input":"for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_xor_sync(m, offset));", "expect_msg":"first difference near `m`", "why":"the mask is required"},
+              {"input":"for (int offset = 16; offset > 0; offset /= 2) m = fmaxf(m, __shfl_down_sync(0xffffffff, m, offset));", "expect_msg":"first difference near `__shfl_down_sync`", "intentional":"shfl_down leaves the max only in lane 0"}
+            ]
+          } }
+      ]
     },
     /* CUDA_QUESTIONS_END */
     /* QUESTIONS_END */
@@ -15601,10 +17106,13 @@
         } else t += op.op;
       }
       for (const sx of (d && d.suffix) || []) {
-        if (sx.k === 'arr') t += '[' + (sx.size ? E._exprText(sx.size, cx) : '') + ']';
+        if (sx.k === 'arr') t += '[' + (sx.size ? E._boundText(sx.size, cx) : '') + ']';
       }
       return t.trim();
     }
+
+    /** An array bound inside type text. CudaEngine folds constant bounds (C10). */
+    static _boundText(x, cx) { return this._exprText(x, cx); }
 
     /** `std::X::size_type` / `difference_type` of a standard string or
      *  container with the default allocator is std::size_t / std::ptrdiff_t
@@ -16486,6 +17994,15 @@
       return null;
     }
 
+    /** A call that never writes a bare-name argument (P9 write analysis). */
+    static _byValueCall(name) {
+      return this.BYVALUE_FUNCS.has(name) || (this.FUNC_TYPE_PATTERNS.some(([re]) => re.test(name)) && /^_mm/.test(name));
+    }
+
+    /** True when a braced class initialiser `{args}` of type `ty` is known to
+     *  narrow (ill-formed). Unknown constructors: false. CudaEngine knows dim3. */
+    static _braceNarrows() { return false; }
+
     /** Names that may be written anywhere in the snippet (P9). */
     static _writtenNames(ast, cx) {
       const E = this;
@@ -16515,7 +18032,7 @@
         else if ((n.k === 'un' && (n.op === '++' || n.op === '--' || n.op === '&')) || n.k === 'post') add(n.x);
         else if (n.k === 'call') {
           const cn = E._calleeName(n.f, cx);
-          const safe = cn && !cn.obj && (E.BYVALUE_FUNCS.has(cn.name) || E.FUNC_TYPE_PATTERNS.some(([re]) => re.test(cn.name)) && /^_mm/.test(cn.name));
+          const safe = cn && !cn.obj && E._byValueCall(cn.name);
           if (!safe) for (const a of n.args) { const b = bare(a); if (b) w.add(b); }
           if (cn && cn.obj && !E.CONST_METHODS.has(cn.name) && !svRead(cn)) add(cn.obj);
         } else if (n.k === 'launch') {
@@ -16663,7 +18180,9 @@
       const E = this;
       const initCls = (cx.q && cx.q.assertion && cx.q.assertion.init) || {};
       const fcastOf = (e, ty) => (e && e.k === 'fcast' && ty && E._tyEq(E._typeIdStr(e.ty, cx), E._tyDecay(ty)) ? e : null);
-      const classForm = (cls, init, ty) => {
+      const classForm = (cls, init, ty, scope) => {
+        // A braced form that narrows does not compile, so it keeps its own form.
+        const narrows = (a) => E._braceNarrows(ty, a, scope, cx);
         const f = init.form;
         const args = E._initArgs(init);
         const mk = (a) => ({ form: 'cls', args: a });
@@ -16673,17 +18192,17 @@
           return init;
         }
         if (f === 'paren' && args.length) return mk(args);
-        if (f === 'brace') return mk(args);
+        if (f === 'brace') return narrows(args) ? init : mk(args);
         if (f === 'eq') {
           const fc = fcastOf(init.x, ty);
           if (fc && !fc.brace) return mk(fc.args);
           if (cls === 'copy') {
-            if (fc && fc.brace) return mk(fc.args);
+            if (fc && fc.brace) return narrows(fc.args) ? init : mk(fc.args);
             return mk([init.x]);
           }
           return init;
         }
-        if (f === 'eqbrace' && cls === 'copy' && args.length === 1) return mk(args);
+        if (f === 'eqbrace' && cls === 'copy' && args.length === 1) return narrows(args) ? init : mk(args);
         return init;
       };
       const h = {
@@ -16695,7 +18214,7 @@
           const cls = Object.prototype.hasOwnProperty.call(initCls, nm) ? initCls[nm] : null;
           if (info.placeholder) {
             if (d.init.form === 'eqbrace') return;
-            if (cls) { d.init = classForm(cls, d.init, info.ty); return; }
+            if (cls) { d.init = classForm(cls, d.init, info.ty, scope); return; }
             if (args.length === 1 && (d.init.form === 'paren' || d.init.form === 'brace')) d.init = { form: 'eq', x: args[0] };
             return;
           }
@@ -16714,7 +18233,7 @@
             d.init = { form: 'eq', x: e };
             return;
           }
-          if (cls && !isMember) d.init = classForm(cls, d.init, ty);
+          if (cls && !isMember) d.init = classForm(cls, d.init, ty, scope);
         },
         fn: (fnd, scope) => {
           if (!fnd.memInits || !scope.cls) return;
@@ -16975,8 +18494,14 @@
       return false;
     }
 
+    /** Profile rewrites of one expression node, applied before the
+     *  expression rules see it (its children are already canonical, its
+     *  parent is not yet sorted). C++ has none; CudaEngine adds C2-C10. */
+    static _profileExpr(x) { return x; }
+
     static _canonExpr(x, scope, cx, kind) {
       const E = this;
+      if (x && typeof x === 'object') x = E._profileExpr(x, scope, cx, kind);
       const on14 = cx.on('P14');
       // On a const object `begin()` already selects the const overload, so
       // `c.cbegin()` is `c.begin()` exactly (likewise cend / crbegin / crend).
@@ -18138,25 +19663,457 @@
   ];
   /* END_CPP_ENGINE */
 
-  /* CUDA profile (spec 2.10): grows in Phase B. Same grader, CUDA lexer
-   * flag, specifiers and built-in structs. */
+  /* ============================================================
+     CUDA profile (spec 2.7): CppEngine's grader with the CUDA lexer
+     (launch tokens), qualifiers, builtin variables and runtime types,
+     plus passes C1-C11 and detectors 14-20. Like CppEngine it uses only
+     `truncate` and its own statics (through `this` / `super`).
+     ============================================================ */
   class CudaEngine extends CppEngine {
+    /** The ctx plus the members of the builtin vector types (dim3, uint3,
+     *  float4 ...), so `block.x` has a type like `blockDim.x`. */
+    static _env(q) {
+      const env = super._env(q);
+      for (const nm of Object.keys(this.BUILTIN_TYPE_MEMBERS)) {
+        if (env.structs.has(nm)) continue;
+        const m = this.BUILTIN_TYPE_MEMBERS[nm];
+        env.structs.set(nm, { members: new Map(Object.keys(m).map((k) => [k, m[k]])), methods: new Map() });
+      }
+      return env;
+    }
+
+    static _isIntLit(x, v) {
+      return !!x && x.k === 'lit' && x.tok.t === 'num' && x.tok.isInt && !/^bad:/.test(x.tok.ty) && (v === undefined || x.tok.big === v);
+    }
+
+    /** Value of a constant int bound (`16 * 16`, `32 + 1`), or null. */
+    static _constBound(x) {
+      const E = this;
+      if (!x) return null;
+      let v = null;
+      if (x.k === 'lit') v = E._isIntLit(x) && x.tok.ty === 'int' ? x.tok.big : null;
+      else if (x.k === 'bin' && (x.op === '+' || x.op === '-' || x.op === '*')) {
+        const a = E._constBound(x.l), b = E._constBound(x.r);
+        if (a !== null && b !== null) v = x.op === '+' ? a + b : x.op === '-' ? a - b : a * b;
+      }
+      // An int expression that overflows is not a constant expression.
+      return v !== null && v >= -(1n << 31n) && v < (1n << 31n) ? v : null;
+    }
+
+    /** C10 in type text: `float[16 * 16]` is `float[256]`. */
+    static _boundText(x, cx) {
+      const v = this._constBound(x);
+      return v === null ? super._boundText(x, cx) : v.toString();
+    }
+
+    /** P11 for dim3: `{args}` narrows when an argument narrows to unsigned int. */
+    static _braceNarrows(ty, args, scope, cx) {
+      const E = this;
+      if (!ty || E._tyKey(E._tyDecay(ty)) !== 'dim3' || !scope) return false;
+      return args.some((a) => !a || a.k === 'list' || E._narrowing(a, 'unsigned int', scope, cx));
+    }
+
+    /** P11: a stream / event handle is a pointer typedef, so `{nullptr}` and
+     *  a handle of the same type do not narrow. */
+    static _narrowing(e, T, scope, cx) {
+      const E = this;
+      const t = E._tyKey(E._tyDecay(T));
+      if (E.HANDLE_TYPES.has(t)) {
+        const S = E._typeOf(e, scope, cx);
+        const s = S ? E._tyKey(E._tyDecay(S.t)) : null;
+        if (s === 'nullptr_t' || s === t) return false;
+      }
+      return super._narrowing(e, T, scope, cx);
+    }
+
+    static _byValueCall(name) {
+      return super._byValueCall(name) || this.CUDA_BYVALUE.has(name) || /^cuda[A-Z]\w*$/.test(name) || /^__shfl\w*_sync$/.test(name);
+    }
+
+    static _isCudaCall(x) {
+      if (!x || x.k !== 'call' || !x.f || x.f.k !== 'id') return null;
+      const nm = x.f.name;
+      if (nm.global || nm.parts.length !== 1 || nm.parts[0].targs) return null;
+      return /^cuda[A-Z]\w*$/.test(nm.parts[0].id) ? nm.parts[0].id : null;
+    }
+
+    static _plainCallee(x, cx) {
+      if (!x || x.k !== 'call') return null;
+      const cn = this._calleeName(x.f, cx);
+      return cn && !cn.obj && cn.nm.parts.length === 1 && !cn.nm.global ? cn.name : null;
+    }
+
+    /** `dim3(e)`, `dim3(e, 1)`, `dim3(e, 1, 1)` (parentheses) -> e. */
+    static _dim3Arg(x, cx) {
+      const E = this;
+      if (!x || x.k !== 'fcast' || x.brace || x.tc || !x.args.length || x.args.length > 3) return null;
+      if (E._typeIdStr(x.ty, cx) !== 'dim3') return null;
+      return x.args.slice(1).every((a) => E._isIntLit(a, 1n)) ? x.args[0] : null;
+    }
+
+    static _trimOnes(args) {
+      const a = args.slice();
+      while (a.length > 1 && this._isIntLit(a[a.length - 1], 1n)) a.pop();
+      return a;
+    }
+
+    /** C2-C5 and C9 on one expression node (children already canonical). */
+    static _profileExpr(x, scope, cx) {
+      const E = this;
+      // C3: trailing 1s of a dim3 constructor call.
+      if (x.k === 'fcast' && !x.tc && cx.on('C3') && E._typeIdStr(x.ty, cx) === 'dim3') {
+        const a = E._trimOnes(x.args);
+        if (a.length !== x.args.length) x = Object.assign({}, x, { args: a });
+      }
+      // C2: launch configuration.
+      if (x.k === 'launch' && cx.on('C2')) {
+        const cfg = x.cfg.map((c, k) => (k < 2 ? (E._dim3Arg(c, cx) || c) : c));
+        // Trailing defaults: the stream 0 / nullptr, then shared bytes 0. A 0
+        // before a real stream stays (`<<<G, B, 0, s>>>`).
+        if (cfg.length === 4 && (E._isIntLit(cfg[3], 0n) || cfg[3].k === 'nullptr')) cfg.length = 3;
+        if (cfg.length === 3 && E._isIntLit(cfg[2], 0n)) cfg.length = 2;
+        x = Object.assign({}, x, { cfg });
+      }
+      if (x.k === 'call') {
+        const name = E._plainCallee(x, cx);
+        // C4: the cast on cudaMalloc's first argument.
+        if (name && cx.on('C4') && E.CUDA_ALLOC.has(name) && x.args.length) {
+          const a = x.args[0];
+          if ((a.k === 'ccast' || (a.k === 'cast' && a.kind === 'reinterpret_cast')) && E._typeIdStr(a.ty, cx) === 'void**') {
+            x = Object.assign({}, x, { args: [a.x].concat(x.args.slice(1)) });
+          }
+        }
+        // C9: atomicAdd(&p[0], v) is atomicAdd(p, v) for a pointer or array p.
+        if (name && cx.on('C9') && E.CUDA_ATOMICS.has(name) && x.args.length >= 2) {
+          const a = x.args[0];
+          if (a.k === 'un' && a.op === '&' && a.x.k === 'index' && E._isIntLit(a.x.i, 0n)) {
+            const t = E._typeOf(a.x.x, scope, cx);
+            if (t && (E._tyPtr(t.t) || /\]$/.test(t.t))) x = Object.assign({}, x, { args: [a.x.x].concat(x.args.slice(1)) });
+          }
+        }
+      }
+      // C5: sizeof(*p) / sizeof *p is sizeof(T) for p of type T*.
+      if (x.k === 'sizeof' && x.op === 'sizeof' && x.x && x.x.k === 'un' && x.x.op === '*' && x.x.x && x.x.x.k === 'id' && cx.on('C5')) {
+        const t = E._typeOf(x.x.x, scope, cx);
+        const p = t && E._tyPtr(t.t);
+        const ty = p && !E._isDependent(p, cx) ? E._typeIdOf(E._tyDropTopConst(p), cx) : null;
+        if (ty) x = { k: 'sizeof', op: 'sizeof', ty, s: x.s, e: x.e };
+      }
+      return x;
+    }
+
+    /** A typeid node for a type written as text (C5), or null. */
+    static _typeIdOf(text, cx) {
+      const E = this;
+      const lx = E.lex('sizeof(' + text + ');');
+      if (lx.err) return null;
+      try {
+        const p = E._parse(lx.toks, cx.env, 'fn');
+        const st = p.ast.body[0];
+        return st && st.k === 'expr' && st.x.k === 'sizeof' && st.x.ty ? st.x.ty : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    /** Same canonical text as CppEngine; a member access is quoted whole
+     *  (`blockIdx.y`, `block.x`) when the fallback points at its name. */
+    static _pExpr(x, cx, out) {
+      if (!x || x.k !== 'member') return super._pExpr(x, cx, out);
+      out.push({ s: '(' + x.op, n: x });
+      this._pExpr(x.x, cx, out);
+      out.push({ s: this._nameStr(x.name, cx), n: x });
+      out.push({ s: ')', n: x });
+    }
+
+    /* ---------------- passes C1-C11 (spec 2.7) ---------------- */
+
+    /** C1: CUDA qualifiers join the P3 specifier sort (SPEC_ORDER); P8 drops
+     *  __forceinline__ and namespace-scope static. Nothing is left to do. */
+    static _pass_C1() {}
+
+    /** C2: launch configuration (in _profileExpr, during P14). */
+    static _pass_C2() {}
+
+    /** C3: dim3 trailing 1s. Expressions are trimmed in _profileExpr; this
+     *  trims declarations (after P11 picked the init class). */
+    static _pass_C3(ast, cx) {
+      const E = this;
+      E._walk(ast, cx, {
+        decl: (st, d, scope, info) => {
+          if (st.k !== 'decl' || !d.init || !info.ty || E._tyKey(E._tyDecay(info.ty)) !== 'dim3') return;
+          const init = d.init;
+          if ((init.form === 'paren' || init.form === 'cls') && init.args && !init.tc) init.args = E._trimOnes(init.args);
+          else if (init.form === 'brace' && init.list && !init.list.tc) init.list.items = E._trimOnes(init.list.items);
+        },
+      });
+    }
+
+    /** C4: cast on cudaMalloc's first argument (in _profileExpr). */
+    static _pass_C4() {}
+
+    /** C5: sizeof(*p) (in _profileExpr). */
+    static _pass_C5() {}
+
+    /** C6: `CUDA_CHECK(cudaX(...));` and `(void)cudaX(...);` are `cudaX(...);`. */
+    static _pass_C6(ast, cx) {
+      const E = this;
+      E._eachList(ast, (list) => list.map((st) => {
+        if (st.k !== 'expr' || !st.x) return st;
+        let x = st.x;
+        if (x.k === 'call' && x.args.length === 1 && x.f.k === 'id' && x.f.name.parts.length === 1 && !x.f.name.global
+          && !x.f.name.parts[0].targs && E.CUDA_CHECK_MACROS.has(x.f.name.parts[0].id) && E._isCudaCall(x.args[0])) x = x.args[0];
+        else if (x.k === 'ccast' && E._typeIdStr(x.ty, cx) === 'void' && E._isCudaCall(x.x)) x = x.x;
+        return x === st.x ? st : Object.assign({}, st, { x });
+      }));
+    }
+
+    /** C7: an unused status capture of a cuda* call is the bare call, when
+     *  the key does not capture that call (one-directional). */
+    static _pass_C7(ast, cx) {
+      const E = this;
+      if (!cx.keyInfo) return;
+      const keyCaps = (cx.keyInfo.cuda && cx.keyInfo.cuda.captures) || new Set();
+      const uses = new Map();
+      E._eachNode(ast, (n) => {
+        if (n.k === 'id' && n.name.parts.length === 1 && !n.name.global) uses.set(n.name.parts[0].id, (uses.get(n.name.parts[0].id) || 0) + 1);
+      });
+      E._eachList(ast, (list) => list.map((st) => {
+        if (st.k !== 'decl' || st.ds.length !== 1) return st;
+        const d = st.ds[0];
+        const nm = E._declName(d);
+        if (!nm || !d.init || d.init.form === 'eqbrace' || d.init.form === 'bits' || uses.get(nm)) return st;
+        const args = E._initArgs(d.init);
+        const call = args.length === 1 ? E._isCudaCall(args[0]) : null;
+        if (!call || keyCaps.has(call)) return st;
+        const ty = E._normType(st.spec, d, cx).replace(/^const\s+/, '');
+        if (ty !== 'cudaError_t' && ty !== 'auto') return st;
+        return { k: 'expr', x: args[0], semi: st.semi, s: st.s, e: st.e };
+      }));
+    }
+
+    /** C9: atomic &p[0] (in _profileExpr). */
+    static _pass_C9() {}
+
+    /** C10: __shared__ / __constant__ array bounds fold by rule 2. P14
+     *  already folds every bound (walkDecl visits it as an expression), and
+     *  type text folds through _boundText; this pass covers P14 off. */
+    static _pass_C10(ast, cx) {
+      const E = this;
+      if (cx.on('P14')) return;
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'decl' || !n.spec.cuda.some((s) => s === '__shared__' || s === '__constant__')) return;
+        for (const d of n.ds) {
+          for (const sx of d.suffix) {
+            if (sx.k !== 'arr' || !sx.size) continue;
+            const v = E._constBound(sx.size);
+            if (v !== null) sx.size = E._litNode('int', v, sx.size.s, sx.size.e);
+          }
+        }
+      });
+    }
+
+    /** C11: __syncthreads() is never moved, merged or dropped; `counts`
+     *  pins how many there are. Nothing to do. */
+    static _pass_C11() {}
+
+    /* ---------------- facts for detectors 14-20 ---------------- */
+
+    static _collectInfo(ast, cx) {
+      const E = this;
+      const info = super._collectInfo(ast, cx);
+      const cu = { captures: new Set(), kernelNonVoid: false, shortLaunch: false, boundNames: [], cmpNames: new Set(),
+        blockIdx: false, copies: [], sizes: [], syncDivergent: false };
+      const params = new Set(cx.env.fnParams.map((p) => p.name));
+      const idsIn = (x, set) => E._eachNode(x, (m) => { if (m.k === 'id' && m.name.parts.length === 1 && !m.name.global) set.add(m.name.parts[0].id); });
+      const isCmp = (x) => x && x.k === 'bin' && ['<', '<=', '>', '>=', '==', '!='].includes(x.op);
+      const hasSizeof = (x) => { let f = false; E._eachNode(x, (m) => { if (m.k === 'sizeof') f = true; }); return f; };
+      const sizeofType = (x) => {
+        let t = null;
+        E._eachNode(x, (m) => { if (!t && m.k === 'sizeof' && m.ty) t = E._typeIdStr(m.ty, cx); });
+        return t;
+      };
+      E._eachNode(ast, (n) => {
+        if (n.k === 'fndef' || (n.k === 'decl' && n.ds.length === 1 && n.ds[0].suffix.some((x) => x.k === 'fn'))) {
+          const d = n.k === 'fndef' ? n.d : n.ds[0];
+          if (n.spec.cuda.includes('__global__') && E._normType(n.spec, { ops: d.ops, suffix: [] }, cx) !== 'void') cu.kernelNonVoid = true;
+          const fs = d.suffix.find((x) => x.k === 'fn');
+          if (fs) for (const p of fs.params) if (p.k === 'param' && p.d && p.d.name) params.add(E._declName(p.d));
+        }
+        if (n.k === 'decl' && n.ds.length === 1) {
+          const a = E._initArgs(n.ds[0].init);
+          const c = a.length === 1 ? E._isCudaCall(a[0]) : null;
+          if (c) cu.captures.add(c);
+        }
+        if (n.k === 'launch') {
+          if (n.cfg.length < 2) cu.shortLaunch = true;
+          if (n.cfg.length >= 3) cu.sizes.push({ name: '<<<>>>', idx: 2, has: hasSizeof(n.cfg[2]), ty: sizeofType(n.cfg[2]) });
+        }
+        if (n.k === 'member' && n.x && n.x.k === 'id' && n.x.name.parts.length === 1 && n.x.name.parts[0].id === 'blockIdx') cu.blockIdx = true;
+        if (isCmp(n)) idsIn(n, cu.cmpNames);
+        if (n.k === 'call') {
+          const name = E._isCudaCall(n);
+          if (name) {
+            n.args.forEach((a, k) => cu.sizes.push({ name, idx: k, has: hasSizeof(a), ty: sizeofType(a) }));
+            if ((name === 'cudaMemcpy' || name === 'cudaMemcpyAsync') && n.args.length >= 4) {
+              const kind = n.args[3].k === 'id' ? E._nameStr(n.args[3].name, cx) : null;
+              cu.copies.push({ name, a0: E._exprPrint(n.args[0], cx), a1: E._exprPrint(n.args[1], cx), kind });
+            }
+          }
+        }
+      });
+      // Detector 16: names the key's `if` conditions compare (parameters only).
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'if') return;
+        const ids = new Set();
+        E._eachNode(n.cond, (m) => { if (isCmp(m)) idsIn(m, ids); });
+        for (const id of ids) if (params.has(id) && !cu.boundNames.includes(id)) cu.boundNames.push(id);
+      });
+      cu.syncDivergent = E._syncDivergent(ast, cx);
+      info.cuda = cu;
+      return info;
+    }
+
+    /** True when a __syncthreads() sits under a branch or loop whose
+     *  condition reads threadIdx (directly or through a variable set from it). */
+    static _syncDivergent(ast, cx) {
+      const E = this;
+      const tid = new Set();
+      const reads = (x) => {
+        let r = false;
+        E._eachNode(x, (m) => {
+          if (m.k === 'id' && m.name.parts.length === 1 && (m.name.parts[0].id === 'threadIdx' || tid.has(m.name.parts[0].id))) r = true;
+        });
+        return r;
+      };
+      const all = { k: 'tu', body: (cx.env.preStmts || []).concat(ast.body) };
+      for (let round = 0; round < 8; round++) {
+        const before = tid.size;
+        E._eachNode(all, (n) => {
+          if (n.k === 'decl') for (const d of n.ds) { const nm = E._declName(d); if (nm && d.init && E._initArgs(d.init).some(reads)) tid.add(nm); }
+          if (n.k === 'assign' && n.l && n.l.k === 'id' && n.l.name.parts.length === 1 && reads(n.r)) tid.add(n.l.name.parts[0].id);
+        });
+        if (tid.size === before) break;
+      }
+      let found = false;
+      const go = (v, div) => {
+        if (found || !v || typeof v !== 'object') return;
+        if (Array.isArray(v)) { for (const y of v) go(y, div); return; }
+        if (div && v.k === 'call' && E._plainCallee(v, cx) === '__syncthreads') { found = true; return; }
+        if (v.k === 'if') { go(v.cond, div); const d2 = div || reads(v.cond); go(v.then, d2); go(v.els, d2); return; }
+        if (v.k === 'for' || v.k === 'while' || v.k === 'do') {
+          if (v.init) go(v.init, div);
+          const d2 = div || (!!v.cond && reads(v.cond));
+          go(v.cond, div); go(v.inc, d2); go(v.body, d2);
+          return;
+        }
+        for (const key of Object.keys(v)) {
+          if (key === 'tok' || key === 'toks' || key === 's' || key === 'e') continue;
+          const c = v[key];
+          if (c && typeof c === 'object') go(c, div);
+        }
+      };
+      go(ast.body, false);
+      return found;
+    }
+
+    /** Detectors 14-20 (spec 2.8). The key decides what each one looks for. */
+    static _profileDetect(L, K) {
+      const li = L.info && L.info.cuda, ki = K.info && K.info.cuda;
+      if (!li || !ki) return null;
+      // 14 kernel return
+      if (li.kernelNonVoid && !ki.kernelNonVoid) return 'a kernel must return void';
+      // 15 launch arity
+      if (li.shortLaunch && !ki.shortLaunch) return 'a launch needs at least <<<grid, block>>>';
+      // 16 bounds
+      for (const nm of ki.boundNames) {
+        if (!li.cmpNames.has(nm)) return 'no bounds check: threads past ' + nm + ' write out of range';
+      }
+      // 17 blockIdx
+      if (ki.blockIdx && !li.blockIdx) return 'every block computes the same indices';
+      // 18 memcpy order
+      for (const lc of li.copies) {
+        const kc = ki.copies.find((c) => c.name === lc.name && c.a0 === lc.a1 && c.a1 === lc.a0 && c.a0 !== c.a1);
+        if (!kc) continue;
+        if (kc.kind === 'cudaMemcpyHostToDevice') return 'copying to the device puts the device pointer first';
+        if (kc.kind === 'cudaMemcpyDeviceToHost') return 'copying to the host puts the host pointer first';
+      }
+      // 19 bytes
+      for (const ks of ki.sizes) {
+        if (!ks.has) continue;
+        const ls = li.sizes.find((s) => s.name === ks.name && s.idx === ks.idx);
+        if (ls && !ls.has) return 'size is in bytes: multiply by sizeof(' + (ks.ty || 'float') + ')';
+      }
+      // 20 sync placement
+      if (li.syncDivergent && !ki.syncDivergent) return '__syncthreads() must be reached by every thread in the block';
+      return null;
+    }
   }
 
   CudaEngine.LANG = 'CUDA';
   CudaEngine.CUDA_LAUNCH = true;
   CudaEngine.CUDA_SPECIFIERS = ['__global__', '__device__', '__host__', '__forceinline__', '__noinline__', '__shared__', '__constant__', '__managed__'];
+  /* Builtin variables (uint3 / dim3 members are unsigned int; warpSize is int). */
   CudaEngine.BUILTIN_STRUCTS = {
     threadIdx: { x: 'unsigned int', y: 'unsigned int', z: 'unsigned int' },
     blockIdx: { x: 'unsigned int', y: 'unsigned int', z: 'unsigned int' },
     blockDim: { x: 'unsigned int', y: 'unsigned int', z: 'unsigned int' },
     gridDim: { x: 'unsigned int', y: 'unsigned int', z: 'unsigned int' },
   };
-  CudaEngine.GLOBAL_VARS = Object.assign({}, CppEngine.GLOBAL_VARS, { warpSize: 'int' });
-  CudaEngine.KNOWN_TYPES = new Set(Array.from(CppEngine.KNOWN_TYPES).concat(['dim3', '__half', 'half', '__half2', 'cudaError_t', 'cudaStream_t', 'float4', 'float2', 'int4']));
-  CudaEngine.FUNC_TYPES = Object.assign({}, CppEngine.FUNC_TYPES, { __float2half: '__half', __half2float: 'float' });
+  /* Members of the builtin vector types (for variables of these types). */
+  CudaEngine.BUILTIN_TYPE_MEMBERS = {
+    dim3: { x: 'unsigned int', y: 'unsigned int', z: 'unsigned int' },
+    uint3: { x: 'unsigned int', y: 'unsigned int', z: 'unsigned int' },
+    float2: { x: 'float', y: 'float' },
+    float4: { x: 'float', y: 'float', z: 'float', w: 'float' },
+    int2: { x: 'int', y: 'int' },
+    int4: { x: 'int', y: 'int', z: 'int', w: 'int' },
+  };
+  CudaEngine.GLOBAL_VARS = Object.assign({}, CppEngine.GLOBAL_VARS, {
+    warpSize: 'int', cudaSuccess: 'cudaError_t',
+    cudaMemcpyHostToDevice: 'cudaMemcpyKind', cudaMemcpyDeviceToHost: 'cudaMemcpyKind', cudaMemcpyHostToHost: 'cudaMemcpyKind',
+    cudaMemcpyDeviceToDevice: 'cudaMemcpyKind', cudaMemcpyDefault: 'cudaMemcpyKind',
+  });
+  CudaEngine.KNOWN_TYPES = new Set(Array.from(CppEngine.KNOWN_TYPES).concat(['dim3', 'uint3', '__half', 'half', '__half2', 'cudaError_t',
+    'cudaStream_t', 'cudaEvent_t', 'cudaMemcpyKind', 'float2', 'float4', 'int2', 'int4', 'fragment', 'matrix_a', 'matrix_b', 'accumulator',
+    'row_major', 'col_major']));
+  CudaEngine.KNOWN_TEMPLATES = new Set(Array.from(CppEngine.KNOWN_TEMPLATES).concat(['fragment']));
+  /* P11 scalars: the runtime's enum and handle types. */
+  CudaEngine.SCALAR_TYPES = new Set(Array.from(CppEngine.SCALAR_TYPES).concat(['cudaError_t', 'cudaStream_t', 'cudaEvent_t', 'cudaMemcpyKind']));
+  /* Device code has ::max / ::min overloads, so they never need `std::` here. */
+  CudaEngine.STD_NAMES = CppEngine.STD_NAMES.filter((n) => n !== 'max' && n !== 'min');
+  CudaEngine.FUNC_TYPES = Object.assign({}, CppEngine.FUNC_TYPES, {
+    __float2half: '__half', __float2half_rn: '__half', __float2half_rz: '__half', __half2float: 'float',
+    __syncthreads: 'void', __syncwarp: 'void', __expf: 'float', __logf: 'float',
+    atomicAdd: '#1', atomicSub: '#1', atomicMax: '#1', atomicMin: '#1', atomicExch: '#1',
+  });
   CudaEngine.FUNC_TYPE_PATTERNS = CppEngine.FUNC_TYPE_PATTERNS.concat([[/^cuda[A-Z]\w*$/, 'cudaError_t'], [/^__shfl\w*_sync$/, '#1']]);
-  CudaEngine.PASSES = CppEngine.PASSES.concat([]);
+  /* Device intrinsics that never write a bare-name argument (P9). */
+  CudaEngine.CUDA_BYVALUE = new Set(['__float2half', '__float2half_rn', '__float2half_rz', '__half2float', '__expf', '__logf', 'rsqrtf',
+    'atomicAdd', 'atomicSub', 'atomicMax', 'atomicMin', 'atomicExch']);
+  /* Opaque handle typedefs (pointers to driver structs). */
+  CudaEngine.HANDLE_TYPES = new Set(['cudaStream_t', 'cudaEvent_t']);
+  /* C4: allocation calls whose first argument may carry a (void**) cast. */
+  CudaEngine.CUDA_ALLOC = new Set(['cudaMalloc', 'cudaMallocManaged', 'cudaMallocHost', 'cudaHostAlloc', 'cudaMallocPitch']);
+  /* C6: the closed set of error-check macros. */
+  CudaEngine.CUDA_CHECK_MACROS = new Set(['CUDA_CHECK', 'CHECK_CUDA', 'cudaCheck', 'checkCudaErrors', 'gpuErrchk', 'CUDA_SAFE_CALL']);
+  /* C9 */
+  CudaEngine.CUDA_ATOMICS = new Set(['atomicAdd', 'atomicMax', 'atomicMin', 'atomicSub']);
+  /* Profile C runs after the C++ passes (spec 2.1). The expression rewrites
+   * of C2-C5 and C9 happen inside P14's walk (_profileExpr), before a
+   * parent is sorted; each still has its own id, so `off` switches it off. */
+  CudaEngine.PASSES = CppEngine.PASSES.concat([
+    { id: 'C1', desc: 'CUDA qualifiers in the specifier sort (done by P3 / P8)' },
+    { id: 'C2', desc: 'launch config: default shared bytes / stream, dim3(e) in config slots' },
+    { id: 'C3', desc: 'dim3 constructor arguments: trailing 1s' },
+    { id: 'C4', desc: 'cudaMalloc family: (void**) cast on the first argument' },
+    { id: 'C5', desc: 'sizeof(*p) is sizeof(T)' },
+    { id: 'C6', desc: 'error-check macros and (void) around cuda* calls' },
+    { id: 'C7', desc: 'unused status capture (one-directional)' },
+    { id: 'C9', desc: 'atomic*(&p[0], v) is atomic*(p, v)' },
+    { id: 'C10', desc: '__shared__ / __constant__ bounds fold by rule 2' },
+    { id: 'C11', desc: '__syncthreads() never moves (counts pin it)' },
+  ]);
   /* END_CUDA_ENGINE */
 
   class TerminalApp {
