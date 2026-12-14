@@ -59,6 +59,7 @@ originally planned — just shipped in the same version.
 | [v4.0](#v40--rust-track) | New track: Rust (pattern-match, first of kind) | ✅ Shipped 2026-06-22 (v4.0; patches to v4.0.6) |
 | [v4.3](#v43--c-track--cuda-specialization) | New tracks: C++ (pattern-match) + CUDA (specialization) | ✅ Shipped 2026-12-14 (v4.3.0) |
 | v4.3.1 (Sprint 1) | Hardening: progress mirror, cross-tab sync, malformed-tag lint, vendor manifest, red-team gate | ✅ Shipped 2026-12-14 (see the v4.3.1 retro below) |
+| v4.4.0 (Sprint 2) | Learner stats, fairer C++ / CUDA grading, SQL technique checks | ✅ Shipped 2026-12-14 (see the v4.4.0 retro below) |
 
 ---
 
@@ -1188,6 +1189,21 @@ POST-v4.1 CANDIDATE WORK
 **Carried to the backlog (all minor):** the known limits listed in the CHANGELOG; the ledger proof reads PromoStore's memory copy rather than localStorage first (quota edge, unprobed); shift hints for bracketed operands (`arr[i]<<k`).
 
 **Velocity:** 18 points + 8 tracer points in about 3 agent sessions, as forecast.
+
+### v4.4.0 retro (Sprint 2)
+*Completed: 2026-12-14.*
+
+**What shipped.** E2-1 to E2-3 (stats), E3-1 / E3-2 (fairer C++ / CUDA grading), E3-4 (SQL technique checks) and the v4.3.1 carry-overs. See `CHANGELOG.md` [v4.4.0].
+
+**How it ran.** Three lanes (grading, hygiene, stats), each: build → two verifiers with different lenses (grading: false accepts / gates; stats: correctness / UX; hygiene: SQL+mirror / tag shapes) → fix → re-verify. All three re-verified SHIP-WITH-NOTES. Merged grading → hygiene → stats; `engine_regress.mjs` needed hand-merging (git interleaved the lanes' end blocks), the template merged cleanly.
+
+**Went well.** The false-accept verifier found a real hole that predates the sprint (a trailing comma inside parentheses was accepted since v4.3) and a P22 counterexample; both were fixed before the merge. The SQL re-verifier found hard-coded-answer queries that passed `sql_exp_03`; the integration fixed the seed.
+
+**Change next time.** Lanes appending to `engine_regress.mjs` should each add a separate file under `tests/` loaded by the runner, so the merge cannot interleave. Red-team labels for policy cases (D11 `move` vs `size`) should be decided in the plan before the lane starts.
+
+**Carried:** E3-5 (`cuda_int_01.a9` constant folding); the known limits in the CHANGELOG.
+
+**Velocity:** about 22 points in 3 parallel lanes, one workflow run.
 
 ---
 

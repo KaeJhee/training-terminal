@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Z1NkVQOc8pDNcMSpUYz+h1viBF5WkK3KA6uS3Pq0w+U=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zm6+KePE1zyp41JentGU81ZgSVQEnBKPGS7lqiazt0M=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1659,7 +1659,7 @@
     <span class="key" id="footer-engines">engines: booting</span>
     <span class="key"><b>^K</b> commands · <b>TAB</b> indent/complete · <b>⇧TAB</b> leave terminal · <b>↑↓</b> history · <b>^C</b> abort</span>
     <span id="footer-clock">— —</span>
-    <span>v4.3.1</span>
+    <span>v4.4.0</span>
   </div>
 
   <!-- ACHIEVEMENT TOAST: decorative copy of the #sr-live message -->
@@ -1859,7 +1859,7 @@
   };
 
   /* ============================================================
-     CONTENT BUNDLE (v4.3.1)
+     CONTENT BUNDLE (v4.4.0)
      build.py writes content-bundle.js. This token must stay so the
      build can find the template: external
      ============================================================ */
@@ -23375,9 +23375,9 @@ function stringifyArg(v) {
       this.writeln('');
       if (isNarrow) {
         // Single-line compact banner for small viewports.
-        this.writeWrapped(this.C.amber + '  >> GHOST TRAINING v4.3.1' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
+        this.writeWrapped(this.C.amber + '  >> GHOST TRAINING v4.4.0' + this.C.reset + this.C.dim + '  //  Ghost Strategies LLC' + this.C.reset);
       } else {
-        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.3.1' + this.C.reset);
+        this.writeln(this.C.amber + '  >> GHOST TRAINING TERMINAL v4.4.0' + this.C.reset);
         this.writeln(this.C.dim  + '  >> Ghost Strategies LLC' + this.C.reset);
       }
       this.writeln('');

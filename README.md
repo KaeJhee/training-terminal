@@ -1,7 +1,7 @@
 # Ghost Training Terminal
 
 [![CI](https://github.com/KaeJhee/training-terminal/actions/workflows/ci.yml/badge.svg)](https://github.com/KaeJhee/training-terminal/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-v4.3.1-e8a020?style=flat-square)
+![version](https://img.shields.io/badge/version-v4.4.0-e8a020?style=flat-square)
 
 **Live demo:** [kaejhee.github.io/training-terminal](https://kaejhee.github.io/training-terminal/)
 

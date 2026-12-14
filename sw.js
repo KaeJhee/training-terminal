@@ -16,7 +16,7 @@
    the browser re-installs a worker whose bytes changed, and install
    re-fetches every PRECACHE entry with cache:'reload'.
    Vendored: @xterm/xterm 6.0.0, @xterm/addon-fit 0.11.0, sql.js 1.17.0. */
-const CACHE = 'ghost-training-v4.3.1';
+const CACHE = 'ghost-training-v4.4.0';
 
 const PARAMS = new URL(self.location.href).searchParams;
 const VERSIONED = {

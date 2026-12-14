@@ -6,7 +6,53 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
-Nothing yet. The plan for the next releases is `docs/AGILE-PLAN.md`: v4.4.0 (learner stats, fairer C++ / CUDA grading), then v4.5.0 (an AMD HIP specialization).
+Nothing yet. Next in `docs/AGILE-PLAN.md`: v4.5.0, an AMD HIP specialization (Sprint 3).
+
+---
+
+## [v4.4.0] — 2026-12-14 — Stats and fairer grading
+
+Sprint 2 of `docs/AGILE-PLAN.md`. Three lanes (grading, hygiene, stats); each was built, reviewed by two independent adversarial verifiers, fixed and re-verified before the merge. Progress, share codes and every v4.3.1 key load unchanged; one new key, `ghost.stats.v1`.
+
+### Build artifact
+
+- **`index.html`** md5: `e8e536f3176d61036cb8412a4ebbc349` (1,496,762 bytes)
+- **`content-bundle.js`** md5: `b2f605f753b205153e88c024d74e547e` (395,947 bytes; lessons unchanged since v4.3.1)
+
+### Learner stats (E2)
+
+- **`stats`** shows your own figures per track and tier, built from what the page already records: first-try rate, hint dependence, tries per clear, the three most-missed items, the review backlog and review accuracy, sprint best, last daily drill and last practice, plus cleared totals, achievements and the daily streak. Locked CUDA is listed as locked with its reason. The output fits a 41-column phone terminal and desktop, and makes one screen-reader announcement. During a running sprint `stats` prints one line, so the question stays on screen.
+- **Time on task and accuracy trend.** A new key, `ghost.stats.v1` (`{v:1, days:{date:{track:{a,ok,ms}}}}`), records graded submits, correct ones and active time per local day and track. Active time counts only while the page is visible and in a graded track, at most 2 minutes per pause between inputs, split at local midnight. `stats` shows time and accuracy over 7 and 30 days with a trend mark.
+- **Storage rules.** The newest 90 recorded days, in at most 32,768 characters (90 days of six or seven tracks fit whole). Junk, another version and oversized values are rejected without throwing; a later release's tracks are carried. `reset` clears it; `import` deletes it and keeps only the import time, so `stats` leaves out everything from before an import.
+- **`stats export`** downloads JSON and **`stats export csv`** downloads CSV (long format), made in the page with a Blob: no network. CSV cells starting with `=`, `+`, `-`, `@`, a tab or CR are prefixed with `'` against formula injection, then quoted per RFC 4180.
+- `stats` is in `help`, the Ctrl+K palette and Tab completion (`stat` lists `status` and `stats`). In a track, `stats` and the exact `stats export` forms are meta-commands; any other text starting with `stats` is graded as an answer.
+
+### Fairer C++ / CUDA grading (E3-1, E3-2)
+
+- **36 of 49 known false rejects now pass, with still 0 false accepts** (red-team: C++ 31 → 7, CUDA 18 → 6). The 13 kept are listed with a category each in `docs/CPP-CUDA-SPEC.md`.
+- **New exact rules,** each with a written proof in the spec ("Amendments in v4.4.0"): P21 `is_same_v` argument order; P22 a negated condition with swapped `?:` / `if-else` branches (never return-holding branches of a function with a deduced return type); P23 a learner `noexcept` on a destructor that is already non-throwing; P24 an integer literal's suffix against an unsigned operand; C16 `wmma::fill_fragment(frag, 0)` on a float fragment.
+- **29 new equivalent alternates and 2 init classes** accept common idioms (`std::begin` / `std::end` / `std::size`, `insert(end(), x)`, `= T(...)` / `= {}`, `>= 1` / `!= 0` loop bounds, shift-for-divide in unsigned reductions, `cond ? true : false`), all compile-gated on g++ 13.3 and nvcc 12.9.1.
+- **Fixed: a trailing comma inside parentheses was accepted** (since v4.3), for example `int n(4, );` or `dim3 block(16, 16, );`. It is now rejected; a braced list such as `std::vector<int>{1, 2, 3, }` is still accepted.
+- **Unqualified `size(v)` / `begin(v)` / `end(v)` now need `std::`,** like `move` (D11).
+- **Tests:** 58 new near-miss red-team rejects and 3 accepts (floors C++ 275 / 438, CUDA 249 / 402); `tests/redteam.mjs` fails on a duplicate case; qa and corpus cases for every rule.
+
+### SQL technique checks (E3-4)
+
+- `sql_exp_03` needs a subquery and `sql_mas_01` a CTE. An answer that returns the right rows another way (`ORDER BY … LIMIT 1`, a derived table instead of a CTE) is told which technique the question asks for, without the key. The check ignores comments, strings and quoted identifiers; these questions take a single statement.
+- `sql_exp_03` is graded again with extra work orders that tie two mechanics at a new top total, so sort-and-keep answers with a fixed `LIMIT`, and a hard-coded top value, fail.
+- No other SQL question's grading changed. `tests/qa_harness.py` runs the new cases in sqlite3 (262 accept / 203 reject in all) and `engine_regress` runs them in the page.
+
+### Progress mirror and build hygiene (v4.3.1 carry-overs)
+
+- The mirror's ledger-lineage proof reads `ghost.learn.v1` from localStorage first, and a ledger write that failed (storage full) is no longer mirrored, so a reset or import in another tab can no longer be undone after a failed write.
+- **Tag shapes:** the build again rejects the typo shapes v4.3.1 let through (`<<aMber x`, `<<amber1>>>x`) and now also any `<</` closer, extra chevrons around a link, colour runs such as `<<<amber>>>>` and `<<</amber`, and capitalised tailed colour names. CUDA `k<<<amber>>>`, PHP `<<<amber` and `a<<b>>>c` still build. Shift hints keep bracketed operands whole (`arr[i] << k`) and cover colour-named operands (`1<<dim`, `px<<RED_SHIFT>>8`). `--selftest-tags` runs 124 probes; `tests/tag_grid_diff.py` (dev-only) compares two readers.
+
+### Known limits
+
+- The SQL technique check is a pattern match.
+- 13 C++ / CUDA false rejects remain: 12 policy rejects (listed in the spec) and `cuda_int_01.a9`, which needs a constant-folding rule (backlog).
+- After a mirror shrink, ledger items of completions that were kept are not put back (putting them back could restore pre-import history after a v4.3.0 import). A v4.3.0 import that keeps every mirrored qid, followed by enough new work before a newer tab merges, can bring old ledger items back (rare, pre-existing).
+- `stats` counts achievements re-earned after an import only when their check passes again on a graded submit.
 
 ---
 

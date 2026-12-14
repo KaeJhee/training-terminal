@@ -200,6 +200,7 @@ Priority is MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this cycle).
 | E3-2 | Same, for shapes that need an exact rule. | Up to 6 new exact rules, each with a written equivalence proof, qa cases and corpus entries: `is_same_v` symmetry, `!c ? a : b`, a learner-added `noexcept` on a destructor, the literal-suffix rule in C++, `fill_fragment(…, 0)`, if-constexpr else-after-return. Each rule's criteria name the red-team ids it flips. No existing qa result changes. | 3 | S |
 | E3-3 | *(moved to Sprint 1 as E1-9)* | | 0 | |
 | E3-4 | SQL `exp_03` / `mas_01` enforce the technique they teach. | Optional `required` pattern, with qa accept and reject cases. | 1 | C |
+| E3-5 | *(new after Sprint 2)* `cuda_int_01.a9` accepted through a constant-folding rule. | A written equivalence proof, qa accept plus near-miss rejects, red-team id removed from the baseline, 0 false accepts. | 2 | C |
 
 **Sprint 2 total (E2 + E3):** about 19 points, released as **v4.4.0**.
 
@@ -255,7 +256,7 @@ Rebuild and run the full suite after each merge.
 | Sprint | Release | Scope | Points | Agent sessions |
 |---|---|---|---|---|
 | 1 | **v4.3.1** "Hardening" | E1 (including the progress mirror), plus tracer bullets T-HIP and T-CLANG | 18 + 8 | about 3 |
-| 2 | **v4.4.0** "Stats and fairer grading" | E2, E3 | about 19 | about 3 |
+| 2 | **v4.4.0** "Stats and fairer grading" | E2, E3, plus v4.3.1 carry-overs: **shipped 2026-12-14** | about 19 + 3 | 3 lanes × (build, 2 verifiers, fix, re-verify) |
 | 3 | **v4.5.0** "HIP" | E4 (if GO) | about 46 | about 6–7 |
 | 4 | ~~v4.6.0 "Real C++ diagnostics"~~ | E5: **shelved** (T-CLANG NO-GO) | 0 | 0 |
 
@@ -300,6 +301,7 @@ Rebuild and run the full suite after each merge.
 ## 7. Metrics tracked every sprint review
 - False accepts on the red-team sets: must be **0**.
 - False rejects, from `tests/redteam.mjs`: C++ 31 / CUDA 18 today. The target after Sprint 2 is ≤ 11 + (exact rules from E3-2 not shipped); the 11 are the policy rejects.
+  - **After Sprint 2 (v4.4.0): C++ 7 / CUDA 6 = 13, against the target of 12.** Decision (scrum master, recorded for the PO): `cpp_int_03#04` (`size() const noexcept`) is reclassified as a policy reject, because `noexcept` changes the function type and the value of `noexcept(t.size())`, so it is not an equivalence. That makes 12 policy rejects. `cuda_int_01.a9` needs a constant-folding rule E3-2 never scoped; it goes to the backlog as E3-5. The target is now ≤ 12 policy + open rules (1). Labelling note: unqualified `move` red-team cases are labelled accept (borderline) while the new unqualified `size` / `begin` / `end` cases are labelled reject; both are D11 policy, and neither labelling hides a false accept.
 - CI wall time, with 5m27s today as the baseline.
 - First-load bytes for a learner who never opts into the C++ toolchain: must not grow by more than a few KB.
 - Live check passed, and page errors: 0.
@@ -324,3 +326,4 @@ Rebuild and run the full suite after each merge.
   - **Fact fixes:** no question uses `throw`; the spec risk 6 citation; qid counts (8 Rust links); six unlinked screenshots; commit attributions; the CI run id.
 - **2026-12-14, sign-off.** The owner approved every §2 recommendation and started Sprint 1.
 - **2026-12-14, Sprint 1 done.** v4.3.1 shipped: E1-1 to E1-9 (18 points). Tracers: T-HIP GO (Sprint 3 stays), T-CLANG NO-GO (E5 shelved). Carry-overs: the minor mirror and tag-shape limits in `CHANGELOG.md` [v4.3.1], plus the ledger proof reading localStorage first. Next: Sprint 2, v4.4.0.
+- **2026-12-14, Sprint 2 done.** v4.4.0 shipped: E2-1 to E2-3, E3-1, E3-2, E3-4 and the v4.3.1 carry-overs (mirror lineage read, tag shapes). Red-team false rejects 49 → 13, false accepts 0. §7 records the reclassified policy reject and the new E3-5. Next: Sprint 3, v4.5.0 HIP.
