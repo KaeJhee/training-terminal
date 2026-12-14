@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zm6+KePE1zyp41JentGU81ZgSVQEnBKPGS7lqiazt0M=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VHfGPHD2lSE0d4GH+/EKZVfMZj9WPHYLyEuJM5n0Xxw=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1875,14 +1875,14 @@
   // v4.3 `reveal` (spec §4): graded misses on one question before it unlocks,
   // and the engines whose keys it prints (the pattern-graded tracks).
   const REVEAL_AFTER   = 3;
-  const REVEAL_ENGINES = ['rust', 'cpp', 'cuda'];
+  const REVEAL_ENGINES = ['rust', 'cpp', 'cuda', 'hip'];
   const TIER_ORDER    = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
   // Every track, in the order the state, left rail, ticker and mission map use.
   // build.py --check compares this list with its own TRACKS. Append only:
   // the GT1 share code's bit positions and active-track byte follow this order.
-  const TRACKS        = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'];
+  const TRACKS        = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda', 'hip'];
   // Display order (start rows, rail, ticker, palette, promotion records).
-  const TRACKS_DISPLAY = ['sql', 'python', 'javascript', 'rust', 'cpp', 'cuda'];
+  const TRACKS_DISPLAY = ['sql', 'python', 'javascript', 'rust', 'cpp', 'cuda', 'hip'];
   // v4.2 name for the display order; kept as an alias.
   const TRACKS_SQL_FIRST = TRACKS_DISPLAY;
   // label: full display name; short: narrow plates and start rows; engine: the
@@ -1897,6 +1897,9 @@
     cpp:        { label: 'C++',        short: 'C++', engine: 'cpp',        scratch: false, kind: 'peer' },
     cuda:       { label: 'CUDA',       short: 'CU',  engine: 'cuda',       scratch: false, kind: 'specialization',
                   requires: { track: 'cpp', tier: 'intermediate' } },
+    // v4.5 (HIP-SPEC H1): a specialization of CUDA, as CUDA is of C++.
+    hip:        { label: 'HIP',        short: 'HIP', engine: 'hip',        scratch: false, kind: 'specialization',
+                  requires: { track: 'cuda', tier: 'intermediate' } },
   };
   // Typed track names that resolve to a track id (`start c++`, `start cu`).
   const TRACK_ALIASES = { 'c++': 'cpp', 'cu': 'cuda', 'js': 'javascript', 'py': 'python', 'rs': 'rust' };
@@ -1974,7 +1977,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"bundle":"b2f605f753b2","pyworker":"c7f41fd49eee","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"bundle":"61eefa4f5ca3","pyworker":"c7f41fd49eee","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -2079,7 +2082,8 @@
     "javascript": ["variables", "strings", "arrays", "objects", "array-methods", "destructuring", "functions", "closures", "async", "classes", "iteration", "vector-math"],
     "rust": ["bindings", "collections", "strings-printing", "control-flow", "functions", "option-result", "borrowing", "iterators", "closures", "traits", "generics", "async", "smart-pointers", "unsafe-ffi"],
     "cpp":  ["variables-types", "io", "control-flow", "functions", "containers", "strings", "references", "algorithms", "lambdas", "classes", "operators", "raii", "templates", "smart-pointers", "move-semantics", "compile-time", "memory-layout", "performance"],
-    "cuda": ["kernels", "thread-indexing", "launch-config", "memory-management", "error-handling", "memory-spaces", "synchronization", "tiling", "coalescing", "warps", "streams-events", "atomics-reductions", "tensor-cores", "performance"]
+    "cuda": ["kernels", "thread-indexing", "launch-config", "memory-management", "error-handling", "memory-spaces", "synchronization", "tiling", "coalescing", "warps", "streams-events", "atomics-reductions", "tensor-cores", "performance"],
+    "hip": ["porting", "kernels", "thread-indexing", "launch", "memory-management", "error-handling", "lds", "synchronization", "wavefronts", "lane-masks", "warp-intrinsics", "streams-events", "atomics-reductions", "device-query", "hipify", "cooperative-groups", "performance"]
   };
 
   const QUESTIONS = {
@@ -8859,6 +8863,11 @@
       ]
     },
     /* CUDA_QUESTIONS_END */
+    /* v4.5 HIP (HIP-SPEC K5): pure JSON like the C++ and CUDA blocks; the
+       empty object until the bank is authored (section 8, lanes A2, B1-B3). */
+    /* HIP_QUESTIONS_BEGIN */
+    "hip": {},
+    /* HIP_QUESTIONS_END */
     /* QUESTIONS_END */
   };
 

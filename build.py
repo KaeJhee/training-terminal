@@ -84,10 +84,10 @@ VALID_TAGS = set(ANSI_OPEN.keys())
 TIER_NUMS = {"introductory": 1, "amateur": 2, "intermediate": 3, "experienced": 4, "master": 5}
 # Content tracks, in content-bundle.js key order. `--check` fails if the
 # template's `const TRACKS = [...]` names a different set.
-TRACKS = ("sql", "python", "javascript", "rust", "cpp", "cuda")
+TRACKS = ("sql", "python", "javascript", "rust", "cpp", "cuda", "hip")
 # Label used in the per-track word-count lines build() prints.
 TRACK_WORDS_LABEL = {"sql": "sql", "python": "py", "javascript": "js", "rust": "rust",
-                     "cpp": "cpp", "cuda": "cuda"}
+                     "cpp": "cpp", "cuda": "cuda", "hip": "hip"}
 TEMPLATE_TRACKS_RE = re.compile(r"\bconst\s+TRACKS\s*=\s*\[([^\]]*)\]")
 
 # v3.9 — JS sandbox deletions. Used for the globalThis-deletion lint that
@@ -157,13 +157,27 @@ RUST_QUESTION_TAGS = frozenset({
 # Marker sentinels around the Stage 2 Rust questions block in the template.
 RUST_QS_BEGIN = "STAGE2_RUST_QUESTIONS_BEGIN"
 RUST_QS_END = "STAGE2_RUST_QUESTIONS_END"
-# v4.3: the C++ and CUDA question blocks. Each is pure JSON (quoted keys, no
-# identifiers) of the form `"cpp": { "introductory": [...], ... }`, so the
-# shape lint can json.loads it. No grader-tag sets for these tracks (D10).
+# v4.3: the C++ and CUDA question blocks; v4.5 adds HIP (HIP-SPEC H11). Each
+# is pure JSON (quoted keys, no identifiers) of the form
+# `"cpp": { "introductory": [...], ... }`, so the shape lint can json.loads
+# it. No grader-tag sets for these tracks (D10).
 PATTERN_QS_MARKERS = {
     "cpp": ("/* CPP_QUESTIONS_BEGIN */", "/* CPP_QUESTIONS_END */"),
     "cuda": ("/* CUDA_QUESTIONS_BEGIN */", "/* CUDA_QUESTIONS_END */"),
+    "hip": ("/* HIP_QUESTIONS_BEGIN */", "/* HIP_QUESTIONS_END */"),
 }
+# Pattern tracks whose bank may still be the empty object `"hip": {}` (the
+# Phase A skeleton, HIP-SPEC section 8 lane A0). Once a tier is authored the
+# block must list all five tiers in order, as for cpp and cuda.
+PATTERN_QS_MAY_BE_EMPTY = ("hip",)
+# Pattern tracks whose content gets the launch / shift lint
+# (warn_cpp_launch_and_shift).
+PATTERN_CONTENT_TRACKS = ("cpp", "cuda", "hip")
+# v4.5 (HIP-SPEC 5.1, 7.1): hip-only question fields. `hip_specific` (a
+# boolean on every hip question; pattern_qa's HS floor counts the true ones)
+# and, on a qa reject that does not compile (`why`), `fails_in`: the gate pass
+# that must reject it.
+HIP_FAILS_IN = ("syntax", "device", "host")
 # Immediately before the closing `};` of QUESTIONS. Search for the whole
 # comment: `QUESTIONS_END` alone is a substring of every per-track END marker.
 QUESTIONS_END = "/* QUESTIONS_END */"
@@ -1067,7 +1081,7 @@ def _strip_valid_tags(code: str) -> str:
 
 def warn_cpp_launch_and_shift(md_text: str, *, file_label: str,
                               errors: list[str]) -> None:
-    """v4.3 — C++/CUDA content code lines (spec 3.2, 7):
+    """v4.3 — C++/CUDA/HIP content code lines (spec 3.2, 7; HIP-SPEC 3.2):
     - a `<<<...>>>` launch with no comma (`k<<<n>>>(x)`): write
       `<<<blocks, threads>>>`;
     - an unspaced shift that reads as a tag (`a<<b>>c`): it renders as
@@ -1122,7 +1136,7 @@ def warn_rust_question_tags(template_text: str, *, errors: list[str]) -> None:
 
 # Question id prefix -> track, for the topic-tag / hint-ladder lint below.
 QID_TRACK_PREFIX = {"sql_": "sql", "py_": "python", "js_": "javascript", "rs_": "rust",
-                    "cpp_": "cpp", "cuda_": "cuda"}
+                    "cpp_": "cpp", "cuda_": "cuda", "hip_": "hip"}
 HINT_LADDER_LEN = 3  # nudge, concept, near-miss
 QUESTION_TAGS_RANGE = (1, 3)
 _QID_RE = re.compile(r"""(?<![\w$])["']?id["']?\s*:\s*["']([a-z0-9_]+)["']""")
@@ -1143,7 +1157,7 @@ def questions_end(template_text: str, q_start: int) -> int:
 
 
 def extract_pattern_block(template_text: str, track: str) -> tuple[int, str] | None:
-    """(offset, text) of the cpp/cuda question block between its markers,
+    """(offset, text) of the cpp/cuda/hip question block between its markers,
     or None when a marker is missing."""
     begin, end = PATTERN_QS_MARKERS[track]
     s = template_text.find(begin)
@@ -1154,13 +1168,18 @@ def extract_pattern_block(template_text: str, track: str) -> tuple[int, str] | N
 
 
 def warn_pattern_question_shape(template_text: str, *, errors: list[str]) -> None:
-    """v4.3 — shape lint for the cpp and cuda question blocks (spec 2.2/3.2).
+    """v4.3 — shape lint for the cpp, cuda and hip question blocks (spec
+    2.2/3.2; HIP-SPEC 3.2).
 
     Each block must be pure JSON (`"cpp": {"introductory": [...], ...}`, one
     trailing comma allowed after the closing brace): no identifiers. Every
     question needs `ctx` with a valid `kind`, `assertion.type == "pattern"`,
     a string `structure`, `structure_alts` as a list of strings, and
-    `decl_types` as an object (it may be empty). No `grader_tags` (D10)."""
+    `decl_types` as an object (it may be empty). No `grader_tags` (D10).
+    A track in PATTERN_QS_MAY_BE_EMPTY may hold `{}` (no questions yet).
+    hip only: every question has a boolean `hip_specific`, and a qa reject
+    may carry `fails_in` (one of HIP_FAILS_IN) when it does not compile
+    (`why`, not `intentional`). Neither field is allowed in another track."""
     line = lambda i: template_text.count("\n", 0, i) + 1
     for track in PATTERN_QS_MARKERS:
         if track not in TRACKS:
@@ -1186,6 +1205,8 @@ def warn_pattern_question_shape(template_text: str, *, errors: list[str]) -> Non
                           f"has {list(data)}")
             continue
         tiers = data[track]
+        if track in PATTERN_QS_MAY_BE_EMPTY and tiers == {}:
+            continue
         if not isinstance(tiers, dict) or list(tiers) != list(TIER_NUMS):
             errors.append(f"{where}: {track} must map each of {list(TIER_NUMS)} "
                           f"(in order) to a list of questions")
@@ -1204,6 +1225,25 @@ def warn_pattern_question_shape(template_text: str, *, errors: list[str]) -> Non
                     errors.append(f"{label}: `id` must be a string starting with `{track}_`")
                 if "grader_tags" in q:
                     errors.append(f"{label}: `grader_tags` is Rust-only (D10)")
+                if track == "hip":
+                    if not isinstance(q.get("hip_specific"), bool):
+                        errors.append(f"{label}: `hip_specific` must be true or false "
+                                      f"(HIP-SPEC 5.1)")
+                elif "hip_specific" in q:
+                    errors.append(f"{label}: `hip_specific` is hip-only")
+                qa = q.get("qa")
+                rejects = qa.get("reject") if isinstance(qa, dict) else None
+                for rk, rj in enumerate(rejects if isinstance(rejects, list) else []):
+                    if not isinstance(rj, dict) or "fails_in" not in rj:
+                        continue
+                    if track != "hip":
+                        errors.append(f"{label}: qa.reject[{rk}] `fails_in` is hip-only")
+                    elif rj["fails_in"] not in HIP_FAILS_IN:
+                        errors.append(f"{label}: qa.reject[{rk}] `fails_in` must be one of "
+                                      f"{', '.join(HIP_FAILS_IN)}, has {rj['fails_in']!r}")
+                    elif "why" not in rj or "intentional" in rj:
+                        errors.append(f"{label}: qa.reject[{rk}] `fails_in` is for a reject "
+                                      f"that does not compile (`why`, not `intentional`)")
                 ctx = q.get("ctx")
                 if not isinstance(ctx, dict) or ctx.get("kind") not in PATTERN_CTX_KINDS:
                     errors.append(f"{label}: `ctx` must be an object with `kind` one of "
@@ -1338,7 +1378,7 @@ def build_track_bundle(track: str, content_dir: Path, *, valid_qids: set[str],
     warn_unknown_qids(cs_text, file_label=str(cs_path),
                       valid_qids=valid_qids, errors=errors)
     warn_legacy_tag_usage(cs_text, file_label=str(cs_path), errors=errors)
-    if track in ("cpp", "cuda"):
+    if track in PATTERN_CONTENT_TRACKS:
         warn_cpp_launch_and_shift(cs_text, file_label=str(cs_path), errors=errors)
     if track == "javascript":
         warn_deleted_globals_in_js_content(cs_text, file_label=str(cs_path),
@@ -1359,7 +1399,7 @@ def build_track_bundle(track: str, content_dir: Path, *, valid_qids: set[str],
         warn_unknown_qids(tier_text, file_label=str(tier_path),
                           valid_qids=valid_qids, errors=errors)
         warn_legacy_tag_usage(tier_text, file_label=str(tier_path), errors=errors)
-        if track in ("cpp", "cuda"):
+        if track in PATTERN_CONTENT_TRACKS:
             warn_cpp_launch_and_shift(tier_text, file_label=str(tier_path), errors=errors)
         if track == "javascript":
             warn_deleted_globals_in_js_content(tier_text, file_label=str(tier_path),
@@ -1393,7 +1433,7 @@ def extract_valid_qids(template_text: str) -> set[str]:
 
     Matches both the bare-key single-quote form used by SQL/Python/JS
     (`id:'sql_intro_01'`) AND the quoted-key double-quote form of the Rust,
-    C++ and CUDA blocks (`"id":"rs_intro_01"`, `"id":"cpp_intro_01"`). The
+    C++, CUDA and HIP blocks (`"id":"rs_intro_01"`, `"id":"cpp_intro_01"`). The
     optional quotes around the `id` key plus either quote style on the value
     cover both; without this the pattern-track qids would be invisible to
     `warn_unknown_qids`, so a `<<qid:rs_...>>` reference in content would be
@@ -2147,7 +2187,7 @@ SELFTEST_UNCLOSED = (
     ("  <<amber>>open <<dim>>still\n", "EOF"),
 )
 
-# Code lines the C++/CUDA content lint must flag, and lines it must not.
+# Code lines the C++/CUDA/HIP content lint must flag, and lines it must not.
 SELFTEST_CPP_LINT_FLAG = ("k<<<n>>>(x);", "int s = a<<b>>c;")
 SELFTEST_CPP_LINT_CLEAN = ("fill<<<blocks, threads>>>(out, n);",
                            "<<amber>>auto<</amber>> m = a << b >> c;")
@@ -2250,7 +2290,7 @@ def selftest_tags() -> int:
               and "[/]" not in errs[0])
         report(ok, f"unclosed at {where}", f"errors={errs}")
 
-    print("C++/CUDA content lint:")
+    print("C++/CUDA/HIP content lint:")
     for probe in SELFTEST_CPP_LINT_FLAG:
         errs: list[str] = []
         warn_cpp_launch_and_shift("    " + probe + "\n", file_label="probe", errors=errs)
@@ -2282,7 +2322,7 @@ def main(argv: list[str] | None = None) -> int:
                         "build index.html.")
     p.add_argument("--selftest-tags", action="store_true",
                    help="run the tag-parser probe cases (code-line literals, prose "
-                        "errors, the C++/CUDA content lint). Does not build.")
+                        "errors, the C++/CUDA/HIP content lint). Does not build.")
     p.add_argument("--update-vendor-manifest", action="store_true",
                    help="rewrite vendor/MANIFEST.json (sha384 of every git-tracked file "
                         "under vendor/). Does not build.")
