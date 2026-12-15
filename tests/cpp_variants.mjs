@@ -662,6 +662,19 @@ export const CASES = [
   { qid: 'hip_intro_02', src: '#define hipLaunchKernelGGL_unused 1\nsaxpy<<<blocks, threads>>>(a, x, y, n);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a longer name in a #define' },
   { qid: 'hip_ama_05', src: '#pragma hipLaunchKernelGGL\npair_sum<<<blocks, 256, 2 * 256 * sizeof(float), s>>>(a, b, out, n);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a word in a #pragma' },
   { qid: 'hip_mas_02', src: '#pragma hipLaunchKernelGGL\nfill<float, 4><<<blocks, 256>>>(out);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a word in a #pragma' },
+  // ---- verifier 1 blocker 2: only a literal 0 (or nullptr) is the default
+  // stream; `1 - 1` folds to 0 but is not a null pointer constant, so it does
+  // not convert to hipStream_t and the launch does not compile.
+  { qid: 'hip_intro_02', src: 'hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 1 - 1, a, x, y, n);', expect_ok: false, msg: 'the shared-memory and stream slots look missing', reason: 'H-P1 / C2: a folded 0 is not a null pointer constant' },
+  { qid: 'hip_intro_02', src: 'hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0 * 1, a, x, y, n);', expect_ok: false, reason: 'C2: a folded 0 stream' },
+  { qid: 'hip_intro_02', src: 'hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 2 - 2, a, x, y, n);', expect_ok: false, reason: 'C2: a folded 0 stream' },
+  { qid: 'hip_intro_02', src: 'hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0 + 0, a, x, y, n);', expect_ok: false, reason: 'C2: a folded 0 stream' },
+  { qid: 'hip_intro_02', src: 'hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0x0, a, x, y, n);', expect_ok: true, reason: 'C2 guard: 0x0 is an integer literal 0' },
+  { qid: 'hip_intro_02', src: 'hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, (0), a, x, y, n);', expect_ok: true, reason: 'C2 guard: a parenthesised literal 0' },
+  { qid: 'hip_intro_02', src: 'hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0u, a, x, y, n);', expect_ok: true, reason: 'C2 guard: 0u' },
+  { qid: 'hip_syn_launch', src: 'saxpy<<<blocks, threads, 0, 1 - 1>>>(a, x, y, n);', expect_ok: false, reason: 'C2 in chevrons: a folded 0 stream' },
+  { qid: 'hip_syn_launch', src: 'saxpy<<<blocks, threads, 0, 0>>>(a, x, y, n);', expect_ok: true, reason: 'C2 guard: literal defaults' },
+  { qid: 'hip_syn_launch', src: 'hipLaunchKernelGGL(saxpy, blocks, threads, 1 - 1, 0, a, x, y, n);', expect_ok: true, reason: 'C2: a folded 0 is fine in the size_t shared-memory slot' },
 ];
 
 /**
@@ -688,6 +701,8 @@ export const HIP_SYNTH = Object.fromEntries([
   synQ('hip_syn_int_09', {"kind":"fn","sig":"__device__ void _q(float total)"}, 'total = __shfl(total, warpSize - 1);'),
   synQ('hip_syn_exp_03', {"kind":"fn","sig":"__global__ void _q(int* out)","pre":"int lane = threadIdx.x % warpSize;"}, 'unsigned long long my_bit = 1ull << lane;', {"structure_alts":["unsigned long long my_bit = uint64_t{1} << lane;","unsigned long long my_bit = 1llu << lane;"],"decl_types":{"my_bit":{"type":"unsigned long long","deduce":"unsigned long long prvalue"}}}),
   synQ('hip_syn_exp_08', {"kind":"fn","sig":"__global__ void _q(const float* t, float limit)","pre":"float temp = t[blockIdx.x * blockDim.x + threadIdx.x];"}, 'unsigned long long hot = __ballot_sync(~0ull, temp > limit);', {"decl_types":{"hot":{"type":"unsigned long long","deduce":"unsigned long long prvalue"}}}),
+  // Made up: a chevron launch with no `required` (C2 and H-P1 in both directions).
+  synQ('hip_syn_launch', { kind: 'fn', sig: 'void _q(float a, const float* x, float* y, int n, int blocks, int threads)', pre: '__global__ void saxpy(float a, const float* x, float* y, int n) {}' }, 'saxpy<<<blocks, threads>>>(a, x, y, n);'),
   // Made up: H-D10 needs a key that copies warpSize into an int.
   synQ('hip_syn_w', { kind: 'fn', sig: '__global__ void _q(float* out)' }, 'int w = warpSize;', { decl_types: { w: { type: 'int', deduce: 'int prvalue' } } }),
   // Made up: C6 / C7 on a call with no `required` wrapper.

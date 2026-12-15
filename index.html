@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wU6sklJktFFjDoMLcm7jl9/j8orGAjiig1Z5CaNR68I=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AMClxFZl+YlWbd5HiktB5N47n5VnmjzBhqJehYQsrk4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -23645,6 +23645,15 @@ function stringifyArg(v) {
         const sp = E._hipSplit(x, cx.ast && cx.ast._hipToks);
         if (sp && sp.count === 1) return Object.assign({}, x.args[0], { paren: false });
       }
+      // C2 drops a stream that is the integer 0, but the children are
+      // already folded, so `1 - 1` reads as 0 too. Only an integer literal
+      // (or nullptr) is a null pointer constant ([conv.ptr]/1): any other
+      // stream that folds to 0 does not convert to hipStream_t, so it stays
+      // in the configuration (under a unary `+`, which C2 does not drop).
+      if (x.k === 'launch' && x.cfg.length === 4 && E._isIntLit(x.cfg[3], 0n) && !E._hipLiteralZero(x.cfg[3], cx.ast && cx.ast._hipToks)) {
+        const st = x.cfg[3];
+        x = Object.assign({}, x, { cfg: x.cfg.slice(0, 3).concat([{ k: 'un', op: '+', x: st, s: st.s, e: st.e }]) });
+      }
       x = super._profileExpr(x, scope, cx);
       if (x.k === 'call' && cx.on('H-P3') && x.args.length) {
         const nm = E._plainCallee(x, cx);
@@ -23654,6 +23663,17 @@ function stringifyArg(v) {
         }
       }
       return x;
+    }
+
+    /** True when node x was written as one integer literal (in any base,
+     *  with any suffix, in any number of parentheses), read from the raw
+     *  tokens it spans. Without tokens or spans: true (CudaEngine's reading). */
+    static _hipLiteralZero(x, toks) {
+      if (!toks || !x || typeof x.s !== 'number' || typeof x.e !== 'number') return true;
+      let span = toks.filter((t) => t.t !== 'pp' && t.s >= x.s && t.e <= x.e);
+      const isP = (t, v) => t && t.t === 'punct' && t.v === v;
+      while (span.length >= 3 && isP(span[0], '(') && isP(span[span.length - 1], ')')) span = span.slice(1, -1);
+      return span.length === 1 && span[0].t === 'num' && !!span[0].isInt && span[0].big === 0n;
     }
 
     /** True when x (paren-insensitive) is spelled with an 8-byte unsigned
