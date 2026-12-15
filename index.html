@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/OQLjpCG9dZRn5r2VrpfPbwjQ/qDX+uAkVNtf78lMH4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FysftvprrfGsvhGHEEtnVc2BhSTwX4gKOQoUgfrPSHo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9668,7 +9668,7 @@
             ],
             "reject":[
               {"input": "cg::thread_block_tile<32> wave = cg::tiled_partition<32>(cg::this_thread_block());", "expect_msg": "the type of `wave` does not match the prompt: check template argument 1, `32`", "intentional": "half a gfx942 wavefront"},
-              {"input": "cg::thread_block_tile<warpSize> wave = cg::tiled_partition<warpSize>(cg::this_thread_block());", "expect_msg": "the type of `wave` does not match the prompt: check template argument 1, `warpSize`", "why": "a template argument must be a constant"},
+              {"input": "cg::thread_block_tile<warpSize> wave = cg::tiled_partition<warpSize>(cg::this_thread_block());", "expect_msg": "`warpSize` is not a constant expression in HIP (ROCm 7 and later)", "why": "a template argument must be a constant"},
               {"input": "cg::thread_group wave = cg::tiled_partition(cg::this_thread_block(), 64);", "expect_msg": "type of `wave` should be `cg::thread_block_tile<64>`", "intentional": "a run-time tile: a different type with no shfl members"}
             ]
           } },
@@ -25430,6 +25430,11 @@ function stringifyArg(v) {
         if (F.gglSlots) return 'the shared-memory and stream slots look missing: `' + G + '` needs both before the kernel\'s arguments (write `0, 0` for none)';
       }
       const m = super._detect(L, K, q, env, toks);
+      // Detector 7's template-argument text defers to H-D9 when the differing
+      // argument is the learner's `warpSize` (not a constant in HIP, and not
+      // declared by the answer: F.wsConst), so the reason the type cannot
+      // even be formed is named (Sprint 3 B3 fix round, verifier 1 n2).
+      if (typeof m === 'string' && toks && E.HIP_TARG_WARP_RE.test(m) && E._hipFacts(toks, env, q).wsConst) return E.HIP_D9_MSG;
       // The warpSize object converts to int (narrowing messages).
       return typeof m === 'string' ? m.split(E.HIP_WARP_TYPE).join('int') : m;
     }
@@ -25497,7 +25502,7 @@ function stringifyArg(v) {
         }
       }
       // H-D9 warpSize in a constant expression; H-D11 in host code.
-      if (F.wsConst) return '`warpSize` is not a constant expression in HIP (ROCm 7 and later)';
+      if (F.wsConst) return E.HIP_D9_MSG;
       if (F.wsHost) return '`warpSize` exists only in device code: on the host read `hipDeviceProp_t::warpSize` or `hipDeviceAttributeWarpSize`';
       // H-D12 hard-coded wave size at the first differing piece.
       const wave = E._hipWaveLiteral(L, K);
@@ -25782,6 +25787,8 @@ function stringifyArg(v) {
     '__match_any_sync']);
   HipEngine.HIP_POPC32 = new Set(['__popc', '__ffs']);
   HipEngine.HIP_POPC_NAME = '__popc';
+  HipEngine.HIP_D9_MSG = '`warpSize` is not a constant expression in HIP (ROCm 7 and later)';
+  HipEngine.HIP_TARG_WARP_RE = /^the type of `[^`]+` does not match the prompt: check template argument \d+, `warpSize`$/;
   /* H-D11 / H-D12 / H-D13. */
   HipEngine.HIP_DEVICE_SPECIFIERS = new Set(['__global__', '__device__']);
   HipEngine.HIP_WAVE_LITERALS = new Set([16, 31, 32, 63, 64]);

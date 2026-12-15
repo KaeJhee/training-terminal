@@ -908,6 +908,12 @@ export const CASES = [
   { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc((unsigned int)active));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'guard: an explicit 32-bit cast is not H-D7 (it compiles)' },
   { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc((unsigned long)active));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'guard: unsigned long is 4 bytes on LLP64, not H-D7' },
   { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc(rank));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'guard: a 32-bit argument is not H-D7' },
+  // ---- verifier 1 n2: detector 7's template-argument text defers to H-D9 when
+  // the differing argument is `warpSize`.
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<warpSize> wave = cg::tiled_partition<warpSize>(cg::this_thread_block());', expect_ok: false, msg: '`warpSize` is not a constant expression in HIP (ROCm 7 and later)', reason: 'H-D9 for a warpSize template argument' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<warpSize> wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: false, msg: '`warpSize` is not a constant expression in HIP', reason: 'H-D9: warpSize in the declared type only' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<32> wave = cg::tiled_partition<32>(cg::this_thread_block());', expect_ok: false, msg: 'check template argument 1, `32`', reason: 'guard: another argument keeps detector 7\'s text' },
+  { qid: 'hip_mas_03', src: 'constexpr int warpSize = 64;\ncg::thread_block_tile<warpSize> wave = cg::tiled_partition<warpSize>(cg::this_thread_block());', expect_ok: false, msg: 'check template argument 1, `warpSize`', reason: 'guard: a warpSize the answer declares is a constant, so no H-D9 text' },
   // ---- verifier 2 M1: `thread_block_tile` is a known type, so `= T(args)` is a
   // functional cast and D13's copy class admits it (the gate compiles it).
   { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<64>(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: true, reason: 'D13 copy class: = T(args)' },
