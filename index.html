@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-V3st8tCgiHPRSA+rVimcEADyRvXx3Q8+K5hS1ANYbeM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tvvQp6ipehcbEzldtWID/8QY7TCcM8yngyeImkpqV1c=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9203,7 +9203,10 @@
       const list = bank();
       const n = list.length;
       const bytes = new Uint8Array(byteLength(n));
-      const ti = TRACKS.indexOf(state && state.activeTrack);
+      // Fix round (persistence n3): an active track with no questions in
+      // this bank (an empty HIP bank) is not written; decode rejects it.
+      const active = state && state.activeTrack;
+      const ti = list.some((q) => q.track === active) ? TRACKS.indexOf(active) : -1;
       const tag = bankTag(list);
       bytes[0] = VERSION;
       bytes[1] = ti + 1;
@@ -9255,11 +9258,16 @@
       const table = cands.find((c) => c.list.length === n && bankTag(c.list) === tag);
       if (!table) {
         const tagged = cands.find((c) => bankTag(c.list) === tag);
-        if (tagged || !cands.some((c) => c.list.length === n)) fail('share code holds ' + n + ' questions; this page has ' + (tagged || cands[0]).list.length);
+        // Fix round (persistence n4): a legacy table names its own size and
+        // the page's (a 64-character v4.3 code on a 350-question page).
+        const ref = tagged || cands[0], have = bank().length;
+        if (tagged || !cands.some((c) => c.list.length === n)) fail('share code holds ' + n + ' questions; ' + (ref.legacy ? 'a ' + ref.legacy + ' code holds ' + ref.list.length + ' (this page has ' + have + ')' : 'this page has ' + have));
         fail('share code was made for a different question set');
       }
       const list = table.list;
-      if (bytes[1] > table.tracks.length) fail('share code names an unknown track');
+      // Fix round (persistence n3): the active-track byte must name a track
+      // with questions in the table (an empty HIP bank ties with LEGACY_6).
+      if (bytes[1] > table.tracks.length || (bytes[1] && !list.some((q) => q.track === table.tracks[bytes[1] - 1]))) fail('share code names an unknown track');
       const padBits = Math.ceil(n / 8) * 8 - n;
       if (padBits && (bytes[6 + Math.ceil(n / 8) - 1] & ((1 << padBits) - 1))) fail('share code has bits set past the last question');
       const completed = {};

@@ -2649,6 +2649,40 @@ if (!process.env.SKIP_PYTHON) {
     reject('count N-1 (re-signed)', resign((by) => { by[5] -= 1; }), new RegExp('holds ' + (ShareCode.bank().length - 1) + ' questions'));
     reject('other question set (re-signed)', resign((by) => { by[2] ^= 0x5a; }), /different question set/);
     reject('track 9 (re-signed)', resign((by) => { by[1] = 9; }), /unknown track/);
+    // Fix round (persistence n3): the active-track byte must name a track
+    // with questions in the table. With an empty HIP bank the current table
+    // ties with LEGACY_6, and byte 7 (hip) used to decode as active "hip".
+    const hasHipQ = ShareCode.bank().some((q) => q.track === 'hip');
+    const hipIdx = TR.indexOf('hip') + 1;
+    const h7 = resign((by) => { by[1] = hipIdx; });
+    if (!hasHipQ) reject('track hip with no hip questions (re-signed)', h7, /unknown track/);
+    else { try { if (ShareCode.decode(h7).activeTrack !== 'hip') fails.push('track hip: not decoded as hip'); } catch (e) { fails.push('track hip rejected with hip questions: ' + e.message); } }
+    // ... and encode never writes it: a page with no hip questions and an
+    // active hip writes no active track, so the page reads its own code.
+    try {
+      const own = ShareCode.decode(ShareCode.encode({ completed, activeTrack: 'hip' }));
+      if (own.activeTrack !== (hasHipQ ? 'hip' : null)) fails.push('encode with active hip: decoded active ' + own.activeTrack);
+    } catch (e) { fails.push('own code with active hip rejected: ' + e.message); }
+    // Fix round (persistence n4): a 64-character (v4.3 / v4.4) code with a
+    // wrong count names what codes of that length hold, and this page's size
+    // when that differs.
+    {
+      const L = ShareCode.bank(ShareCode.LEGACY_6);
+      const nb = 6 + Math.ceil(L.length / 8) + 4;
+      const by = new Array(nb).fill(0);
+      const tag = ShareCode.crc32(Uint8Array.from(L.map((q) => q.id).join(','), (ch) => ch.charCodeAt(0) & 255)) & 0xFFFF;
+      const n = L.length + 1;
+      by[0] = 1; by[2] = tag >> 8; by[3] = tag & 255; by[4] = n >> 8; by[5] = n & 255;
+      const crc = ShareCode.crc32(Uint8Array.from(by.slice(0, -4)));
+      by[nb - 4] = crc >>> 24; by[nb - 3] = (crc >>> 16) & 255; by[nb - 2] = (crc >>> 8) & 255; by[nb - 1] = crc & 255;
+      const have = ShareCode.bank().length;
+      // At 300 the current table ties with LEGACY_6 and is picked first.
+      const want = have === L.length
+        ? 'share code holds ' + n + ' questions; this page has ' + have
+        : 'share code holds ' + n + ' questions; a v4.3 code holds ' + L.length + ' (this page has ' + have + ')';
+      try { ShareCode.decode('GT1-' + toB64(by)); fails.push('v4.3 code with count ' + n + ': accepted'); }
+      catch (e) { if (String(e.message) !== want) fails.push('v4.3 code with count ' + n + ': ' + JSON.stringify(String(e.message)) + ' (want ' + JSON.stringify(want) + ')'); }
+    }
     // A well-formed code is accepted (sanity) and prototype names are never keys.
     try {
       const d = ShareCode.decode(code);
