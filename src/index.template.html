@@ -9582,6 +9582,36 @@
       ],
       "experienced": [],
       "master": [
+        { "id":"hip_mas_01",
+          "tags":["atomics-reductions", "lane-masks"],
+          "hip_specific":true,
+          "hints":[
+            "One lane reserves room for the whole wave, then shares where the room starts.",
+            "Instead of one atomic per lane, the leader adds the active count once and gets the old value back. __shfl(base, leader) copies it to every lane, which then writes at base + rank.",
+            "`if (rank == 0) start = atomicAdd(tail, __popcll(active) * 2); start = __shfl(start, leader);` reserves two slots per lane. Yours reserves one into base." ],
+          "prompt":"Wave-aggregated append. Given unsigned long long active, int rank (active lanes below this one), int leader (lowest active lane), int* counter and int base = 0: the lane with rank 0 adds __popcll(active) to *counter with atomicAdd and keeps the old value in base; then every lane reads base from lane leader with __shfl.",
+          "ctx":{"kind": "fn", "sig": "__device__ void _q(int* counter, unsigned long long active, int rank, int leader)", "pre": "int base = 0;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"if (rank == 0) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "if (rank == 0) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader);",
+              "if (rank == 0) { base = atomicAdd(counter, __popcll(active)); }\nbase = __shfl(base, leader);",
+              "if (0 == rank) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader, warpSize);"
+            ],
+            "reject":[
+              {"input": "if (rank == 0) base = atomicAdd(counter, __popc(active));\nbase = __shfl(base, leader);", "expect_msg": "first difference near `__popc`", "why": "__popc drops lanes 32-63"},
+              {"input": "if (rank == 0) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, 0);", "expect_msg": "first difference near `0`", "intentional": "lane 0 may be inactive; the leader holds base"},
+              {"input": "if (rank == 0) base = atomicAdd(counter, __popcll(active));", "expect_msg": "first difference near `if (rank == 0) base", "intentional": "only the leader learns base"}
+            ]
+          } },
         { "id":"hip_mas_02",
           "tags":["launch", "hipify"],
           "hip_specific":true,
@@ -9610,6 +9640,252 @@
               {"input": "hipLaunchKernelGGL(fill<float, 4>, dim3(blocks), dim3(256), 0, 0, out);", "expect_msg": "the comma in `fill<float, 4>` splits the macro's arguments: wrap that argument in parentheses or `HIP_KERNEL_NAME(...)`", "why": "the comma splits fill<float, 4> into two macro arguments (H-D5, the pre-grade split check)"},
               {"input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), out);", "expect_msg": "`hipLaunchKernelGGL` takes the kernel, grid, block, shared-memory bytes and stream before the kernel's arguments (write `0, 0` for none)", "why": "LDS and stream slots missing"},
               {"input": "fill<float, 4><<<blocks, 256>>>(out);", "expect_msg": "missing `hipLaunchKernelGGL`", "intentional": "the same launch, but the prompt asks for the HIP macro (required)"}
+            ]
+          } },
+        { "id":"hip_mas_03",
+          "tags":["cooperative-groups", "wavefronts"],
+          "hip_specific":true,
+          "hints":[
+            "A compile-time tile size goes in the template argument, and the tile is cut from the block.",
+            "cg::tiled_partition<N>(parent) returns a thread_block_tile<N> whose shfl, ballot and sync members act on N threads. With N = 64 on gfx942 that is one whole wavefront.",
+            "`cg::thread_block_tile<16> quad = cg::tiled_partition<16>(cg::this_thread_block());` makes 16-thread tiles. Yours makes the 64-thread tile named wave." ],
+          "prompt":"With cooperative groups (namespace cg), declare cg::thread_block_tile<64> wave as a 64-thread tile of this block (cg::this_thread_block()) made with cg::tiled_partition<64>. On gfx942 that tile is exactly one wavefront.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out)", "prelude": "#include <hip/hip_cooperative_groups.h>\nnamespace cg = cooperative_groups;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"wave": {"type": "cg::thread_block_tile<64>"}},
+            "init":{"wave": "copy"}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());",
+              "cg::thread_block_tile<64> wave(cg::tiled_partition<64>(cg::this_thread_block()));",
+              "cg::thread_block_tile<64> wave{cg::tiled_partition<64>(cg::this_thread_block())};"
+            ],
+            "reject":[
+              {"input": "cg::thread_block_tile<32> wave = cg::tiled_partition<32>(cg::this_thread_block());", "expect_msg": "the type of `wave` does not match the prompt: check template argument 1, `32`", "intentional": "half a gfx942 wavefront"},
+              {"input": "cg::thread_block_tile<warpSize> wave = cg::tiled_partition<warpSize>(cg::this_thread_block());", "expect_msg": "the type of `wave` does not match the prompt: check template argument 1, `warpSize`", "why": "a template argument must be a constant"},
+              {"input": "cg::thread_group wave = cg::tiled_partition(cg::this_thread_block(), 64);", "expect_msg": "type of `wave` should be `cg::thread_block_tile<64>`", "intentional": "a run-time tile: a different type with no shfl members"}
+            ]
+          } },
+        { "id":"hip_mas_04",
+          "tags":["cooperative-groups", "lane-masks"],
+          "hip_specific":true,
+          "hints":[
+            "The tile votes like a wave, into one bit per lane. The lanes below you are the bits under your own.",
+            "thread_block_tile<64>::ballot(p) returns an unsigned long long. (1ull << r) - 1 sets bits 0 to r - 1; the 1 must be 64-bit because r reaches 63. __popcll counts the bits.",
+            "`unsigned long long cold = quad.ballot(t < 0.0f);\nunsigned int above = __popcll(cold >> (quad.thread_rank() + 1));` counts voters above you in a 16-tile. Yours counts voters below you in wave." ],
+          "prompt":"Given the 64-lane tile wave (cg::thread_block_tile<64>) and float v, compute each lane's compaction slot: declare unsigned long long hot, the tile's vote on v > 1.0f from wave.ballot, then unsigned int below, the number of voting lanes with a lower wave.thread_rank(): __popcll of hot masked with (1ull << wave.thread_rank()) - 1.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out)", "prelude": "#include <hip/hip_cooperative_groups.h>\nnamespace cg = cooperative_groups;", "pre": "cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());\nfloat v = in[blockIdx.x * blockDim.x + threadIdx.x];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));",
+            "structure_alts":[],
+            "required":["wave.ballot"], "forbidden":[],
+            "decl_types":{"hot": {"type": "unsigned long long", "deduce": "unsigned long long prvalue"}, "below": {"type": "unsigned int", "deduce": "unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));",
+              "auto hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));",
+              "const unsigned long long hot = wave.ballot(v > 1.0f);\nconst unsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));"
+            ],
+            "reject":[
+              {"input": "unsigned hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));", "expect_msg": "type of `hot` should be `unsigned long long`", "why": "keeps lanes 0-31 of the vote only (-Werror=shorten-64-to-32; detector H-D7)"},
+              {"input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1u << wave.thread_rank()) - 1));", "expect_msg": "`1u << wave.thread_rank()` is 32-bit: on a wave64 GPU the shift count reaches 63, past its width", "intentional": "a 32-bit 1 shifted by thread_rank, which reaches 63 (detector H-D8)"},
+              {"input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & (1ull << wave.thread_rank()));", "expect_msg": "first difference near `1ull << wave.thread_rank()`", "intentional": "counts only this lane's own bit (0 or 1)"},
+              {"input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popc(hot & ((1ull << wave.thread_rank()) - 1));", "expect_msg": "`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count", "why": "__popc counts 32 bits (-Werror=shorten-64-to-32; detector H-D7)"}
+            ]
+          } },
+        { "id":"hip_mas_05",
+          "tags":["hipify", "lane-masks", "atomics-reductions"],
+          "hip_specific":true,
+          "hints":[
+            "hipify-perl changes names only. Every 32 here is a wave32 assumption: mask, vote type, count and lane test.",
+            "On gfx942 a ballot is 64 bits: keep it in an unsigned long long, pass ~0ull and count with __popcll. Pick one lane per wave with threadIdx.x % warpSize == 0, and vote before that branch so every lane takes part.",
+            "`unsigned long long busy = __ballot_sync(~0ull, q > 0);\nif (threadIdx.x % warpSize == 0) atomicAdd(idle, __popcll(~busy));` counts idle lanes. Yours counts lanes where ok holds, into total." ],
+          "prompt":"hipify-perl does not fix wave-width assumptions, so this CUDA code needs a hand port: unsigned votes = __ballot_sync(0xffffffff, ok); if ((threadIdx.x & 31) == 0) atomicAdd(total, __popc(votes)); Rewrite both lines for any wave width: unsigned long long votes from __ballot_sync with the 64-bit full mask ~0ull, then, if threadIdx.x % warpSize == 0, add __popcll(votes) to *total with atomicAdd.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(unsigned int* total, const float* x)", "pre": "bool ok = x[blockIdx.x * blockDim.x + threadIdx.x] > 0.0f;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"votes": {"type": "unsigned long long", "deduce": "unsigned long long prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
+              "auto votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
+              "const unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) { atomicAdd(total, __popcll(votes)); }"
+            ],
+            "reject":[
+              {"input": "unsigned votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popc(votes));", "expect_msg": "type of `votes` should be `unsigned long long`", "why": "keeps lanes 0-31 of the ballot only (-Werror=shorten-64-to-32; detector H-D7)"},
+              {"input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif ((threadIdx.x & 31) == 0) atomicAdd(total, __popcll(votes));", "expect_msg": "hard-coded wave size `31`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 lane test: on gfx942 lanes 0 and 32 both add the whole wave's count (detector H-D12)"},
+              {"input": "unsigned long long votes = __ballot_sync(0xffffffff, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));", "expect_msg": "a HIP lane mask is 64-bit: `0xffffffff` is a 32-bit `unsigned int` (the header static_asserts sizeof == 8)", "why": "32-bit mask (detector H-D6)"},
+              {"input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popc(votes));", "expect_msg": "`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count", "why": "__popc counts 32 bits (-Werror=shorten-64-to-32; detector H-D7)"},
+              {"input": "if (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(__ballot_sync(~0ull, ok)));", "expect_msg": "first difference near `if (threadIdx.x % warpSize == 0)", "intentional": "the ballot runs inside the lane-0 branch, so the other lanes never vote"}
+            ]
+          } },
+        { "id":"hip_mas_06",
+          "tags":["lane-masks", "warp-intrinsics"],
+          "hip_specific":true,
+          "hints":[
+            "One intrinsic compares a value across lanes and returns who matches you.",
+            "__match_any_sync(mask, v) returns, to each lane, the 64-bit mask of lanes in mask whose v equals its own. Lanes with the same bucket can then elect a leader and do one atomic.",
+            "`int all_same; unsigned long long m = __match_all_sync(__activemask(), row, &all_same);` asks whether every active lane has the same row. Yours finds the lanes that share this lane's bucket." ],
+          "prompt":"Group lanes by bucket: declare unsigned long long peers, the mask of active lanes whose int bucket equals this lane's, with __match_any_sync and __activemask().",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(const int* keys)", "pre": "int bucket = keys[blockIdx.x * blockDim.x + threadIdx.x];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"unsigned long long peers = __match_any_sync(__activemask(), bucket);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"peers": {"type": "unsigned long long", "deduce": "unsigned long long prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "unsigned long long peers = __match_any_sync(__activemask(), bucket);",
+              "auto peers = __match_any_sync(__activemask(), bucket);",
+              "const unsigned long long peers = __match_any_sync(__activemask(), bucket);"
+            ],
+            "reject":[
+              {"input": "unsigned peers = __match_any_sync(__activemask(), bucket);", "expect_msg": "type of `peers` should be `unsigned long long`", "why": "truncates the 64-bit mask"},
+              {"input": "unsigned long long peers = __match_any_sync(0xffffffff, bucket);", "expect_msg": "a HIP lane mask is 64-bit: `0xffffffff` is a 32-bit `unsigned int` (the header static_asserts sizeof == 8)", "why": "32-bit mask"},
+              {"input": "unsigned long long peers = __ballot(bucket != 0);", "expect_msg": "first difference near `__ballot`", "intentional": "lanes with any nonzero bucket, not lanes with my bucket"}
+            ]
+          } },
+        { "id":"hip_mas_07",
+          "tags":["warp-intrinsics", "atomics-reductions"],
+          "hip_specific":true,
+          "hints":[
+            "There is a single intrinsic that adds a value across the lanes named by a mask.",
+            "__reduce_add_sync(mask, v) returns the sum of v over the lanes in mask, to each of them. Like every HIP *_sync call it static_asserts a 64-bit mask.",
+            "`unsigned int most = __reduce_max_sync(~0ull, load);` takes the wave maximum. Yours takes the sum of hits." ],
+          "prompt":"Sum unsigned int hits over the full wavefront in one call: declare unsigned int total with __reduce_add_sync and the 64-bit full mask ~0ull.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(const unsigned int* h)", "pre": "unsigned int hits = h[blockIdx.x * blockDim.x + threadIdx.x];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"unsigned int total = __reduce_add_sync(~0ull, hits);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"total": {"type": "unsigned int", "deduce": "unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "unsigned int total = __reduce_add_sync(~0ull, hits);",
+              "unsigned total = __reduce_add_sync(~0ull, hits);",
+              "auto total = __reduce_add_sync(~0ull, hits);",
+              "unsigned int total = __reduce_add_sync(0xffffffffffffffffull, hits);"
+            ],
+            "reject":[
+              {"input": "unsigned int total = __reduce_add_sync(0xffffffff, hits);", "expect_msg": "a HIP lane mask is 64-bit: `0xffffffff` is a 32-bit `unsigned int` (the header static_asserts sizeof == 8)", "why": "32-bit mask"},
+              {"input": "unsigned int total = __reduce_max_sync(~0ull, hits);", "expect_msg": "first difference near `__reduce_max_sync`", "intentional": "the maximum, not the sum"},
+              {"input": "unsigned int total = __reduce_add_sync(~0ull, hits) / warpSize;", "expect_msg": "first difference near `__reduce_add_sync(~0ull, hits) /", "intentional": "the average, not the sum"}
+            ]
+          } },
+        { "id":"hip_mas_08",
+          "tags":["warp-intrinsics", "wavefronts"],
+          "hip_specific":true,
+          "hints":[
+            "Double the distance each step until it reaches the wave width. Every lane must take part in each shuffle.",
+            "A Hillis-Steele scan adds the value from lane - d for d = 1, 2, 4, ... while d < warpSize (6 steps on wave64). Shuffle first, unconditionally, then add only where lane >= d.",
+            "`for (int d = 1; d < warpSize; d *= 2) { int u = __shfl_up(c, d); if (lane >= d) c += u; }` scans an int count. Yours scans float v." ],
+          "prompt":"Inclusive wavefront scan of float v, given int lane (threadIdx.x % warpSize): for int d from 1 while d < warpSize, doubling, read float t = __shfl_up(v, d), then if lane >= d add t to v.",
+          "ctx":{"kind": "fn", "sig": "__device__ void _q(float v, int lane)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}",
+            "structure_alts":["for (int d = 1; d < warpSize; d <<= 1) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}"],
+            "required":[], "forbidden":[],
+            "decl_types":{"d": {"type": "int", "deduce": "int prvalue"}, "t": {"type": "float", "deduce": "float prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}",
+              "for (int d = 1; d < warpSize; d *= 2) {\n    const float t = __shfl_up(v, d);\n    if (d <= lane) v += t;\n}",
+              "for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up(v, d, warpSize);\n    if (lane >= d) { v += t; }\n}",
+              "for (int d = 1; d < warpSize; d <<= 1) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}"
+            ],
+            "reject":[
+              {"input": "for (int d = 1; d < 32; d *= 2) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}", "expect_msg": "hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "stops at 32: lanes 32-63 miss the lower half"},
+              {"input": "for (int d = 1; d < warpSize; d *= 2) {\n    if (lane >= d) v += __shfl_up(v, d);\n}", "expect_msg": "first difference near `if (lane >= d) v +=", "intentional": "shuffle inside the branch: lanes below d skip the shuffle, so the lanes that read from them get no defined value"},
+              {"input": "for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up(v, d);\n    if (lane > d) v += t;\n}", "expect_msg": "first difference near `lane > d`", "intentional": "off by one: lane d misses lane 0"}
+            ]
+          } },
+        { "id":"hip_mas_09",
+          "tags":["launch", "lds"],
+          "hip_specific":true,
+          "hints":[
+            "Grid, block, LDS bytes, stream, then the kernel arguments. The LDS size is two tiles in bytes.",
+            "Two 64 x 64 float tiles are 2 * 64 * 64 * 4 = 32768 bytes, half of gfx942's 64 KiB of LDS per CU. Asking for more than a workgroup may have makes the launch fail with hipErrorInvalidValue.",
+            "`hipLaunchKernelGGL(conv, dim3(w / 32, h / 32), dim3(32, 8), 34 * 34 * sizeof(float), side, in, out, w);` stages one halo tile. Yours stages two 64 x 64 tiles for tile_gemm on s." ],
+          "prompt":"Launch tile_gemm with hipLaunchKernelGGL on stream s: grid dim3(n / 64, n / 64), block dim3(16, 16), dynamic LDS for two 64 x 64 float tiles (2 * 64 * 64 * sizeof(float) bytes: 32 KiB of gfx942's 64 KiB), passing A, B, C and n.",
+          "ctx":{"kind": "fn", "sig": "void _q(const float* A, const float* B, float* C, int n, hipStream_t s)", "prelude": "__global__ void tile_gemm(const float* A, const float* B, float* C, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
+            "structure_alts":[],
+            "required":["hipLaunchKernelGGL"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
+              "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16, 1), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
+              "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64, 1), dim3(16, 16), 8192 * sizeof(float), s, A, B, C, n);"
+            ],
+            "reject":[
+              {"input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * 64 * 64, s, A, B, C, n);", "expect_msg": "size is in bytes: multiply by sizeof(float)", "intentional": "elements, not bytes"},
+              {"input": "hipLaunchKernelGGL(tile_gemm, dim3(16, 16), dim3(n / 64, n / 64), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);", "expect_msg": "first difference near `16`", "intentional": "grid and block swapped"},
+              {"input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 8 * 64 * 64 * sizeof(float), s, A, B, C, n);", "expect_msg": "first difference near `8 * 64 * 64 * sizeof(float)`", "intentional": "128 KiB: over gfx942's 64 KiB, so the launch fails with hipErrorInvalidValue"}
+            ]
+          } },
+        { "id":"hip_mas_10",
+          "tags":["atomics-reductions", "synchronization"],
+          "hip_specific":true,
+          "hints":[
+            "Each writer fences its own writes; a barrier then makes sure all have done so before one thread publishes.",
+            "__threadfence_system() orders the calling thread's writes for every observer, the host included, so every writer calls it. After __syncthreads(), thread 0 publishes with atomicAdd_system; atomicAdd is device scope.",
+            "`__threadfence();\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd(tickets, 1u);` publishes to other blocks on the GPU only. Yours publishes to the host through done." ],
+          "prompt":"Each thread has written out[i] to mapped pinned memory, and the host reads out after it sees unsigned int* done change. Publish the block's completion: every thread makes its own writes visible system-wide with __threadfence_system(), the block waits at __syncthreads(), then thread 0 adds 1u to *done with the system-scope atomic atomicAdd_system.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out, unsigned int* done)", "pre": "int i = blockIdx.x * blockDim.x + threadIdx.x;\nout[i] = 2.0f * in[i];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__threadfence_system();\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd_system(done, 1u);",
+            "structure_alts":[],
+            "required":["__threadfence_system", "__syncthreads", "atomicAdd_system"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__threadfence_system();\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd_system(done, 1u);",
+              "__threadfence_system();\n__syncthreads();\nif (threadIdx.x == 0) { atomicAdd_system(done, 1u); }",
+              "__threadfence_system();\n__syncthreads();\nif (0 == threadIdx.x) atomicAdd_system(&done[0], 1u);"
+            ],
+            "reject":[
+              {"input": "__threadfence_system();\nif (threadIdx.x == 0) atomicAdd_system(done, 1u);", "expect_msg": "missing `__syncthreads`", "intentional": "no barrier: thread 0 may publish before the other threads have written and fenced"},
+              {"input": "__threadfence_system();\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd(done, 1u);", "expect_msg": "missing `atomicAdd_system`", "intentional": "device-scope atomic: the prompt asks for the system-scope atomic the host can observe (required)"},
+              {"input": "__threadfence();\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd_system(done, 1u);", "expect_msg": "missing `__threadfence_system`", "intentional": "__threadfence orders writes for the GPU (device scope), not for the CPU"},
+              {"input": "__threadfence_system();\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd_block(done, 1u);", "expect_msg": "missing `atomicAdd_system`", "why": "HIP has no _block atomics"}
             ]
           } }
       ]
