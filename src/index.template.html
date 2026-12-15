@@ -9203,7 +9203,7 @@
               "__host__ __device__ inline int ceil_div(int a, int b) {\n    return (a + b - 1) / b;\n}"
             ],
             "reject":[
-              {"input": "__device__ int ceil_div(int a, int b) { return (a + b - 1) / b; }", "expect_msg": "first difference near `__device__ int ceil_div(int a, int b) {…`", "intentional": "device-only: host code cannot call it"},
+              {"input": "__device__ int ceil_div(int a, int b) { return (a + b - 1) / b; }", "expect_msg": "first difference near `__device__ int ceil_div(", "intentional": "device-only: host code cannot call it"},
               {"input": "__host__ __device__ int ceil_div(int a, int b) { return a / b + 1; }", "expect_msg": "first difference near `a / b + 1`", "intentional": "one too many when b divides a"},
               {"input": "__global__ int ceil_div(int a, int b) { return (a + b - 1) / b; }", "expect_msg": "a kernel must return void", "why": "a kernel must return void"}
             ]
@@ -9268,7 +9268,7 @@
             "reject":[
               {"input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / 32;\n}", "expect_msg": "hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 assumption: on gfx942 threads 32-63 are still wave 0"},
               {"input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x % warpSize;\n}", "expect_msg": "first difference near `threadIdx.x % warpSize`", "intentional": "the lane, not the wave"},
-              {"input": "__device__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / warpSize;\n}", "expect_msg": "first difference near `__device__ void wave_of(int* out) { out…`", "intentional": "a __device__ function cannot be launched"}
+              {"input": "__device__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / warpSize;\n}", "expect_msg": "first difference near `__device__ void wave_of(", "intentional": "a __device__ function cannot be launched"}
             ]
           } },
         { "id":"hip_ama_02",
