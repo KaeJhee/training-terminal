@@ -857,6 +857,9 @@ export const CASES = [
   { qid: 'hip_ama_04', src: 'HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nhipError_t HIP_CHECK = hipMemPrefetchAsync(counts, n * sizeof(int), dev, s);', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: a variable named HIP_CHECK is not a call' },
   { qid: 'hip_ama_04', src: 'hipMallocManaged(&counts, n * sizeof(int));\nhipMemPrefetchAsync(counts, n * sizeof(int), dev, s);', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required comes before counts' },
   { qid: 'hip_ama_04', src: 'HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK (hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));', expect_ok: true, reason: 'counts guard: two calls, one with a space before `(`' },
+  { qid: 'hip_syn_counts', src: 'HIP_CHECK(hipFree(d));\nhipError_t HIP_CHECK = hipFree(e);', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts with no required: a variable named HIP_CHECK is not a call' },
+  { qid: 'hip_syn_counts', src: 'HIP_CHECK(hipFree(d));\nhipFree(e);', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts with no required: one call bare' },
+  { qid: 'hip_syn_counts', src: 'HIP_CHECK(hipFree(d));\nHIP_CHECK(hipFree(e));', expect_ok: true, reason: 'counts guard: the key' },
   // ---- verifier 1 blocker 2: only a literal 0 (or nullptr) is the default
   // stream; `1 - 1` folds to 0 but is not a null pointer constant, so it does
   // not convert to hipStream_t and the launch does not compile.
@@ -927,4 +930,7 @@ export const HIP_SYNTH = Object.fromEntries([
   synQ('hip_syn_w', { kind: 'fn', sig: '__global__ void _q(float* out)' }, 'int w = warpSize;', { decl_types: { w: { type: 'int', deduce: 'int prvalue' } } }),
   // Made up: C6 / C7 on a call with no `required` wrapper.
   synQ('hip_syn_free', { kind: 'fn', sig: 'void _q()', pre: 'float* d = nullptr;' }, 'HIP_CHECK(hipFree(d));'),
+  // Made up: `counts` with no `required` (B1 fix round: HipEngine's counts
+  // call rule also runs when `required` is empty).
+  synQ('hip_syn_counts', { kind: 'fn', sig: 'void _q()', pre: 'float* d = nullptr;\nfloat* e = nullptr;' }, 'HIP_CHECK(hipFree(d));\nHIP_CHECK(hipFree(e));', { counts: { HIP_CHECK: 2 } }),
 ].map((q) => [q.id, q]));
