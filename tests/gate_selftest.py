@@ -277,7 +277,8 @@ def main():
     check('v2 n1 one grep per macro',
           'for mac in hipLaunchKernelGGL HIP_SYMBOL HIP_KERNEL_NAME; do' in probe
           and "for fn in 'hipMemcpyToSymbol' 'hipMallocManaged('; do" in probe)
-    check('v2 n2 every amdrocm package at the pin', 'is not at $ROCM_VER' in hip_job)
+    check('v2 n2 every amdrocm package at the pin', 'is not at $ROCM_VER' in hip_job
+          and '*"=$ROCM_VER" | *=) ;;' in hip_job)
     check('v2 n3 no unused AMDCLANG export', 'AMDCLANG=' not in hip_job)
     check('v2 n5 gate runs after a red fixture step',
           "if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}" in hip_job

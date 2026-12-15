@@ -330,10 +330,11 @@ jobs:
               *) echo "::error title=rocm pin::$p is not installed ($installed)"; exit 1 ;;
             esac
           done
-          # Any other amdrocm package apt pulled in must carry the pin too.
+          # Any other amdrocm package apt pulled in must carry the pin too
+          # (an empty version is a name dpkg only knows, not installed).
           for p in $installed; do
             case "$p" in
-              *"=$ROCM_VER") ;;
+              *"=$ROCM_VER" | *=) ;;
               *) echo "::error title=rocm pin::$p is not at $ROCM_VER ($installed)"; exit 1 ;;
             esac
           done
