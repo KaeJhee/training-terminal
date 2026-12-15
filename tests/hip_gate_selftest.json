@@ -1,0 +1,409 @@
+{
+ "_about": [
+  "Compile-gate self-test bank (HIP-SPEC 7.1 / 7.8), not learner content.",
+  "CI's hip job runs `cpp_compile_gate.py --track hip --bank tests/hip_gate_selftest.json --codegen`",
+  "on every push, so the gate, both code-generation passes and both fails_in passes compile real",
+  "HIP even while the template's HIP block is empty. Questions hip_intro_01/02/08, hip_ama_05,",
+  "hip_int_05, hip_mas_02 and hip_exp_10 are copied from docs/HIP-SPEC.md 5.3; hip_mas_98 is",
+  "synthetic: fixture h32b (LDS over 64 KiB) as a fails_in device reject."
+ ],
+ "hip": [
+  {
+   "id": "hip_intro_01",
+   "tier": "introductory",
+   "tags": [
+    "porting",
+    "memory-management"
+   ],
+   "hs": false,
+   "point": "hipMalloc is a prefix swap; HIP_CHECK wraps a [[nodiscard]] hipError_t",
+   "near": "cuda_ama_02 (float, status captured in `cudaError_t err`): different element type, names and error idiom (wrapper, no capture). Not a near-copy. Measured (7.4): plain mapping nearest cuda_ama_09 0.75; any mapping nearest cuda_ama_09 0.75 (plain, key); statement level cuda_ama_09 (0.75, plain, CUDA key); CudaEngine accepts 0.",
+   "prompt": "Ported from CUDA: given double* d_w (declared) and int m, allocate room for m doubles on the GPU with hipMalloc, wrapped in HIP_CHECK.",
+   "ctx": {
+    "kind": "fn",
+    "sig": "void _q(int m)",
+    "pre": "double* d_w = nullptr;"
+   },
+   "canonical": "HIP_CHECK(hipMalloc(&d_w, m * sizeof(double)));",
+   "alts": [],
+   "accept": [
+    "HIP_CHECK(hipMalloc(&d_w, sizeof(double) * m));",
+    "HIP_CHECK(hipMalloc((void**)&d_w, m * sizeof(double)));",
+    "HIP_CHECK(hipMalloc(reinterpret_cast<void**>(&d_w), m * sizeof(double)));"
+   ],
+   "reject": [
+    {
+     "input": "hipMalloc(&d_w, m * sizeof(double));",
+     "why": "status dropped: the prompt asks for HIP_CHECK (a bare call only warns: [[nodiscard]] hipError_t)",
+     "compiles": true,
+     "ev": "h22"
+    },
+    {
+     "input": "HIP_CHECK(cudaMalloc(&d_w, m * sizeof(double)));",
+     "why": "CUDA leftover: cudaMalloc is undeclared in HIP",
+     "compiles": false,
+     "ev": "h33"
+    },
+    {
+     "input": "HIP_CHECK(hipMalloc(&d_w, m));",
+     "why": "m bytes, not m doubles",
+     "compiles": true
+    }
+   ],
+   "hints": [
+    "Same allocation call as CUDA with a hip prefix. The size is in bytes.",
+    "hipMalloc(&ptr, bytes) returns a [[nodiscard]] hipError_t. HIP_CHECK(e) evaluates e once and aborts with the error name if it is not hipSuccess. Bytes are count * sizeof(element).",
+    "`HIP_CHECK(hipMalloc(&d_idx, k * sizeof(int)));` allocates k ints into d_idx. Yours allocates m doubles into d_w."
+   ],
+   "grading": {
+    "required": [
+     "HIP_CHECK"
+    ],
+    "decl_types": {}
+   }
+  },
+  {
+   "id": "hip_intro_02",
+   "tier": "introductory",
+   "tags": [
+    "launch",
+    "porting"
+   ],
+   "hs": true,
+   "point": "hipLaunchKernelGGL: five config slots, shared memory and stream are mandatory",
+   "near": "cuda_intro_03 (`fill<<<blocks, threads>>>(out, n)`): different kernel and arguments; the graded point is the macro (required), which CUDA does not have. Not a near-copy. Measured (7.4): plain mapping nearest cuda_exp_04 0.40; any mapping nearest cuda_exp_04 0.40 (plain, key); statement level cuda_exp_04 (0.40, plain, CUDA key); CudaEngine accepts 0.",
+   "prompt": "Launch kernel saxpy with hipLaunchKernelGGL: dim3(blocks) blocks of dim3(threads) threads, no dynamic shared memory (0), the default stream (0), passing a, x, y and n.",
+   "ctx": {
+    "kind": "fn",
+    "sig": "void _q(float a, const float* x, float* y, int n, int blocks, int threads)",
+    "prelude": "__global__ void saxpy(float a, const float* x, float* y, int n) {}"
+   },
+   "canonical": "hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);",
+   "alts": [],
+   "accept": [
+    "hipLaunchKernelGGL(saxpy, blocks, threads, 0, 0, a, x, y, n);",
+    "hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, nullptr, a, x, y, n);",
+    "hipLaunchKernelGGL(saxpy, dim3(blocks, 1, 1), dim3(threads), 0, 0, a, x, y, n);"
+   ],
+   "reject": [
+    {
+     "input": "saxpy<<<blocks, threads>>>(a, x, y, n);",
+     "why": "the same launch, but the prompt asks for the HIP macro (required)",
+     "compiles": true
+    },
+    {
+     "input": "hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), a, x, y, n);",
+     "why": "shared-memory and stream slots left out: a becomes the byte count and x the stream (detector H-D4b)",
+     "compiles": false
+    },
+    {
+     "input": "hipLaunchKernelGGL(saxpy, dim3(threads), dim3(blocks), 0, 0, a, x, y, n);",
+     "why": "grid and block swapped",
+     "compiles": true
+    }
+   ],
+   "hints": [
+    "HIP's launch macro takes the kernel, the grid, the block, the shared-memory bytes and the stream, then the arguments.",
+    "hipLaunchKernelGGL(k, grid, block, shmem, stream, args...) expands to k<<<grid, block, shmem, stream>>>(args...). Unlike <<<>>>, the shared-memory and stream slots cannot be left out.",
+    "`hipLaunchKernelGGL(zero, dim3(g), dim3(128), 0, 0, buf, len);` launches zero with g blocks of 128. Yours launches saxpy with blocks and threads."
+   ],
+   "grading": {
+    "required": [
+     "hipLaunchKernelGGL"
+    ],
+    "decl_types": {}
+   }
+  },
+  {
+   "id": "hip_ama_05",
+   "tier": "amateur",
+   "tags": [
+    "launch",
+    "lds"
+   ],
+   "hs": true,
+   "point": "hipLaunchKernelGGL argument order: grid, block, LDS bytes, stream",
+   "near": "cuda_int_08 (`softmax<<<rows, threads, threads * sizeof(float)>>>(x, cols)`) and cuda_exp_04 (stream launch): different kernel, LDS expression and arguments, and the macro form is required. Not a near-copy. Measured (7.4): plain mapping nearest cuda_exp_05 0.53; any mapping nearest cuda_exp_05 0.53 (lane32, key); statement level cuda_exp_05 (0.53, lane32, CUDA key); CudaEngine accepts 0.",
+   "prompt": "Launch pair_sum with hipLaunchKernelGGL: dim3(blocks) blocks of dim3(256) threads, dynamic LDS for two 256-float arrays (2 * 256 * sizeof(float) bytes), on stream s, passing a, b, out and n.",
+   "ctx": {
+    "kind": "fn",
+    "sig": "void _q(const float* a, const float* b, float* out, int n, int blocks, hipStream_t s)",
+    "prelude": "__global__ void pair_sum(const float* a, const float* b, float* out, int n) {}"
+   },
+   "canonical": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2 * 256 * sizeof(float), s, a, b, out, n);",
+   "alts": [],
+   "accept": [
+    "hipLaunchKernelGGL(pair_sum, blocks, 256, 2 * 256 * sizeof(float), s, a, b, out, n);",
+    "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256, 1, 1), 2 * 256 * sizeof(float), s, a, b, out, n);"
+   ],
+   "reject": [
+    {
+     "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), s, 2 * 256 * sizeof(float), a, b, out, n);",
+     "why": "LDS bytes and stream swapped",
+     "compiles": false
+    },
+    {
+     "input": "pair_sum<<<blocks, 256, 2 * 256 * sizeof(float), s>>>(a, b, out, n);",
+     "why": "the same launch, but the prompt asks for the HIP macro (required)",
+     "compiles": true
+    },
+    {
+     "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2 * 256, s, a, b, out, n);",
+     "why": "512 bytes, not 512 floats",
+     "compiles": true
+    }
+   ],
+   "hints": [
+    "The macro's fourth and fifth slots are the LDS bytes and the stream, in that order.",
+    "hipLaunchKernelGGL(k, grid, block, ldsBytes, stream, args...). Dynamic LDS (extern __shared__) is sized in bytes by the launch, so two arrays of 256 floats need 2 * 256 * sizeof(float).",
+    "`hipLaunchKernelGGL(scan, dim3(g), dim3(128), 128 * sizeof(int), side, v, len);` gives scan 128 ints of LDS on side. Yours launches pair_sum."
+   ],
+   "grading": {
+    "required": [
+     "hipLaunchKernelGGL"
+    ],
+    "decl_types": {}
+   }
+  },
+  {
+   "id": "hip_int_05",
+   "tier": "intermediate",
+   "tags": [
+    "lane-masks",
+    "warp-intrinsics"
+   ],
+   "hs": true,
+   "point": "*_sync masks must be 64-bit: __activemask() passes, 0xffffffff and -1 fail",
+   "near": "none: no CUDA item uses __any_sync. Measured (7.4): plain mapping nearest cuda_mas_09 0.33; any mapping nearest cuda_mas_09 0.33 (lane32, key); statement level cuda_mas_09 (0.33, lane32, CUDA key); CudaEngine accepts 0.",
+   "prompt": "Declare int any_bad: nonzero when any active lane of the wavefront has bad != 0, using __any_sync with __activemask() as the mask.",
+   "ctx": {
+    "kind": "fn",
+    "sig": "__global__ void _q(const int* flags)",
+    "pre": "int bad = flags[blockIdx.x * blockDim.x + threadIdx.x];"
+   },
+   "canonical": "int any_bad = __any_sync(__activemask(), bad != 0);",
+   "alts": [],
+   "accept": [
+    "const int any_bad = __any_sync(__activemask(), bad != 0);",
+    "int any_bad = __any_sync(__activemask(), 0 != bad);",
+    "auto any_bad = __any_sync(__activemask(), bad != 0);"
+   ],
+   "reject": [
+    {
+     "input": "int any_bad = __any_sync(0xffffffff, bad != 0);",
+     "why": "32-bit mask: static_assert \"The mask must be a 64-bit integer\" (detector H-D6)",
+     "compiles": false,
+     "ev": "h10"
+    },
+    {
+     "input": "int any_bad = __any_sync(-1, bad != 0);",
+     "why": "-1 is an int: same static_assert",
+     "compiles": false,
+     "ev": "h11"
+    },
+    {
+     "input": "int any_bad = __all_sync(__activemask(), bad != 0);",
+     "why": "all, not any",
+     "compiles": true
+    }
+   ],
+   "hints": [
+    "A vote across the wave. The mask names the lanes taking part, and HIP wants it 64 bits wide.",
+    "Every HIP *_sync intrinsic static_asserts that its mask is an 8-byte integer, on wave32 targets too. __activemask() returns unsigned long long, so it always fits; 0xffffffff and -1 do not.",
+    "`int all_done = __all_sync(__activemask(), left == 0);` asks whether every lane is done. Yours asks whether any lane is bad."
+   ],
+   "grading": {
+    "required": [],
+    "decl_types": {
+     "any_bad": {
+      "type": "int",
+      "deduce": "int prvalue"
+     }
+    }
+   }
+  },
+  {
+   "id": "hip_mas_02",
+   "tier": "master",
+   "tags": [
+    "launch",
+    "hipify"
+   ],
+   "hs": true,
+   "point": "a template kernel with a comma breaks the macro: HIP_KERNEL_NAME (or parentheses)",
+   "near": "none: the CUDA bank launches no template kernel. Measured (7.4): plain mapping nearest cuda_exp_04 0.26; any mapping nearest cuda_exp_04 0.26 (plain, key); statement level cuda_exp_04 (0.26, plain, CUDA key); CudaEngine accepts 0.",
+   "prompt": "Launch the template kernel fill<float, 4> with hipLaunchKernelGGL (dim3(blocks) blocks of dim3(256), no LDS, the default stream, passing out). The comma in the template arguments would split the macro's arguments, so wrap the kernel in HIP_KERNEL_NAME, as hipify does.",
+   "ctx": {
+    "kind": "fn",
+    "sig": "void _q(float* out, int blocks)",
+    "prelude": "template <typename T, int N> __global__ void fill(T* p) { p[threadIdx.x] = T(N); }"
+   },
+   "canonical": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), 0, 0, out);",
+   "alts": [],
+   "accept": [
+    "hipLaunchKernelGGL((fill<float, 4>), dim3(blocks), dim3(256), 0, 0, out);",
+    "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), blocks, 256, 0, 0, out);"
+   ],
+   "reject": [
+    {
+     "input": "hipLaunchKernelGGL(fill<float, 4>, dim3(blocks), dim3(256), 0, 0, out);",
+     "why": "the comma splits fill<float, 4> into two macro arguments (H-D5, the pre-grade split check)",
+     "compiles": false,
+     "ev": "h20"
+    },
+    {
+     "input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), out);",
+     "why": "LDS and stream slots missing",
+     "compiles": false,
+     "ev": "h36"
+    },
+    {
+     "input": "fill<float, 4><<<blocks, 256>>>(out);",
+     "why": "the same launch, but the prompt asks for the HIP macro (required)",
+     "compiles": true
+    }
+   ],
+   "hints": [
+    "A preprocessor macro splits its arguments at every top-level comma, including the one inside <...>.",
+    "HIP_KERNEL_NAME(...) expands to its arguments, so hipLaunchKernelGGL sees fill<float, 4> as one argument. hipify-perl adds it to templated kernels when it writes the macro form.",
+    "`hipLaunchKernelGGL(HIP_KERNEL_NAME(scale<double, 2>), dim3(g), dim3(64), 0, 0, p);` launches another template. Yours launches fill<float, 4> with blocks of 256."
+   ],
+   "grading": {
+    "required": [
+     "hipLaunchKernelGGL"
+    ],
+    "decl_types": {}
+   }
+  },
+  {
+   "id": "hip_intro_08",
+   "tier": "introductory",
+   "tags": [
+    "device-query",
+    "wavefronts"
+   ],
+   "hs": true,
+   "point": "host code queries the wave size: hipDeviceAttributeWarpSize (not hipDevAttr*, never warpSize)",
+   "near": "none: the CUDA bank has no device-attribute item. Measured (7.4): plain mapping nearest cuda_exp_09 0.52; any mapping nearest cuda_exp_09 0.52 (lane32, key); statement level cuda_exp_09 (0.67, plain, CUDA key); CudaEngine accepts 0.",
+   "prompt": "Host code cannot read warpSize: it is a device-side object. Given int dev and int w, fill w with the wavefront size of device dev using hipDeviceGetAttribute and hipDeviceAttributeWarpSize, wrapped in HIP_CHECK.",
+   "ctx": {
+    "kind": "fn",
+    "sig": "void _q(int dev)",
+    "pre": "int w = 0;"
+   },
+   "canonical": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, dev));",
+   "alts": [],
+   "accept": [
+    "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, dev) );",
+    "HIP_CHECK(hipDeviceGetAttribute(&w,\n                              hipDeviceAttributeWarpSize, dev));"
+   ],
+   "reject": [
+    {
+     "input": "w = warpSize;",
+     "why": "warpSize in host code: passes -fsyntax-only, fails host codegen and detector H-D11",
+     "compiles": false,
+     "ev": "A.5, h04c",
+     "fails_in": "host"
+    },
+    {
+     "input": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDevAttrWarpSize, dev));",
+     "why": "CUDA-style enum name: HIP spells it hipDeviceAttributeWarpSize",
+     "compiles": false
+    },
+    {
+     "input": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, 0));",
+     "why": "queries device 0, not dev",
+     "compiles": true
+    }
+   ],
+   "hints": [
+    "Ask the runtime for one device attribute. The attribute names start hipDeviceAttribute.",
+    "hipDeviceGetAttribute(&value, attribute, device) fills one int. CUDA's cudaDevAttrX becomes hipDeviceAttributeX. On the host this is how you learn the wave size; warpSize only exists in device code.",
+    "`HIP_CHECK(hipDeviceGetAttribute(&cus, hipDeviceAttributeMultiprocessorCount, gpu));` reads the compute-unit count. Yours reads the wave size of dev into w."
+   ],
+   "grading": {
+    "required": [
+     "HIP_CHECK"
+    ],
+    "decl_types": {}
+   }
+  },
+  {
+   "id": "hip_exp_10",
+   "tier": "experienced",
+   "tags": [
+    "device-query",
+    "wavefronts"
+   ],
+   "hs": true,
+   "point": "host code reads the wave size from hipDeviceProp_t::warpSize",
+   "near": "cuda_intro_05 (ceil division of n by threads): same idiom, different operands; the point is the host-side wave size. Not a near-copy. Measured (7.4): plain mapping nearest cuda_intro_05 0.71; any mapping nearest cuda_intro_05 0.71 (check, key); statement level cuda_intro_05 (0.71, check, CUDA key); CudaEngine accepts 0.",
+   "prompt": "Host code sizing work in wavefronts: given a filled hipDeviceProp_t prop and int threads, declare int waves = threads / prop.warpSize rounded up. (Host code reads the wave size from prop; warpSize is device-only.)",
+   "ctx": {
+    "kind": "fn",
+    "sig": "void _q(const hipDeviceProp_t& prop, int threads)"
+   },
+   "canonical": "int waves = (threads + prop.warpSize - 1) / prop.warpSize;",
+   "alts": [],
+   "accept": [
+    "const int waves = (threads + prop.warpSize - 1) / prop.warpSize;",
+    "int waves = (prop.warpSize - 1 + threads) / prop.warpSize;"
+   ],
+   "reject": [
+    {
+     "input": "int waves = (threads + warpSize - 1) / warpSize;",
+     "why": "warpSize in host code: passes -fsyntax-only, fails host codegen and detector H-D11",
+     "compiles": false,
+     "ev": "A.5, h04c",
+     "fails_in": "host"
+    },
+    {
+     "input": "int waves = threads / prop.warpSize;",
+     "why": "rounds down",
+     "compiles": true
+    },
+    {
+     "input": "int waves = (threads + 63) / 64;",
+     "why": "hard-coded wave size (policy H20)",
+     "compiles": true
+    }
+   ],
+   "hints": [
+    "Same ceiling division as on the device, but the wave width comes from the properties struct.",
+    "warpSize exists only in device code; on the host it fails at code generation. hipDeviceProp_t::warpSize (or hipDeviceAttributeWarpSize) gives 64 on gfx942.",
+    "`int groups = (items + prop.maxThreadsPerBlock - 1) / prop.maxThreadsPerBlock;` rounds up by block size. Yours rounds threads up by the wave size."
+   ],
+   "grading": {
+    "required": [],
+    "decl_types": {
+     "waves": {
+      "type": "int",
+      "deduce": "int prvalue"
+     }
+    }
+   }
+  },
+  {
+   "id": "hip_mas_98",
+   "tier": "master",
+   "ctx": {
+    "kind": "item"
+   },
+   "canonical": "__global__ void warp_sum(const float* in, float* out) {\n  float v = in[blockIdx.x * blockDim.x + threadIdx.x];\n  for (int off = warpSize / 2; off > 0; off >>= 1)\n    v += __shfl_down(v, off);\n  unsigned lane = threadIdx.x % warpSize;\n  if (lane == 0) out[(blockIdx.x * blockDim.x + threadIdx.x) / warpSize] = v;\n}",
+   "alts": [],
+   "accept": [],
+   "reject": [
+    {
+     "input": "__global__ void too_big(float* out) {\n  __shared__ float lds[16384 + 1];\n  lds[threadIdx.x] = out[threadIdx.x];\n  __syncthreads();\n  out[threadIdx.x] = lds[16384 - threadIdx.x];\n}",
+     "why": "LDS over 64 KiB (h32b)",
+     "compiles": false,
+     "fails_in": "device"
+    }
+   ],
+   "grading": {
+    "required": [],
+    "decl_types": {}
+   }
+  }
+ ]
+}
