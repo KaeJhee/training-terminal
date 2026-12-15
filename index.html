@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dhUP97svwKm60qb+jaAmVczx2AiwfSYt5rHN7FsuQyk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9WzXaPQbzCoelmerDunKNaIbuqWrB7IWcxMXAcrIbO8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9506,7 +9506,13 @@
   // Display order for track lists in promotion records.
   const PROMO_TRACKS = TRACKS_SQL_FIRST;
   const PROMO_SHORT = Object.fromEntries(TRACKS.map((t) => [t, trackShort(t)]));
-  // "of 30 tiers": every (track, tier) gate, CUDA included while locked (D16).
+  // v4.5 (HIP-SPEC H7, H8): the tracks of the seven-track capstone, an
+  // explicit list (never TRACKS), so an eighth track cannot move it. The
+  // six-track meaning of all:full and full_clear is ShareCode.LEGACY_6.
+  const PROMO_FULL7 = ShareCode.LEGACY_6.concat(['hip']);
+  // Specializations (TRACK_META.requires): CUDA, HIP.
+  const PROMO_SPECS = TRACKS.filter((t) => TRACK_META[t] && TRACK_META[t].requires);
+  // "of 35 tiers": every (track, tier) gate, CUDA / HIP included while locked (D16).
   const PROMO_GATES = TRACKS.length * TIER_ORDER.length;
   // 16-colour SGR, like TerminalApp.C, so the xterm theme (ghost / paper)
   // picks the actual colour. xterm does not apply minimumContrastRatio to
@@ -9881,9 +9887,14 @@
 
   // Seen keys: <track>:<tier promoted into> and <track>:closed; all:closed
   // (v4.2's four-track capstone: still accepted, no longer written);
-  // all:full (every track closed) and cuda:unlocked (v4.3). mark() filters
-  // through this, so a key it rejects can never be written.
-  const PROMO_SEEN_RE = new RegExp(`^(${TRACKS.join('|')}):(${TIER_ORDER.slice(1).join('|')}|closed)$|^all:closed$|^all:full$|^cuda:unlocked$`);
+  // all:full (v4.3: the six original tracks closed; the meaning is kept)
+  // and cuda:unlocked (v4.3); v4.5 (S1): all:full7 (all seven closed, gates
+  // the FULL CLEARANCE ceremony), <spec>:unlocked for every specialization
+  // (hip:unlocked) and <spec>:announced (hip:announced, the one-time "New
+  // in v4.5" boot line). mark() filters through this, so a key it rejects
+  // can never be written, and list() returns [] if any stored key fails it:
+  // keep every key an older release wrote.
+  const PROMO_SEEN_RE = new RegExp(`^(${TRACKS.join('|')}):(${TIER_ORDER.slice(1).join('|')}|closed)$|^all:closed$|^all:full$|^all:full7$|^(${PROMO_SPECS.join('|')}):(unlocked|announced)$`);
   /** Promotion keys this device has already shown (ghost.promo.seen). */
   const PromoSeen = {
     KEY: 'ghost.promo.seen',
@@ -9905,15 +9916,18 @@
      *  upgrade or an import never replays old promotions. Never fires one. */
     reconcile(state) {
       const keys = [];
-      let closed = 0;
+      const isClosed = (t) => state.countCompleteInTier(t, 'master') >= GATE_SIZE;
       PROMO_TRACKS.forEach((t) => {
         const cur = TIER_ORDER.indexOf(state.getCurrentTier(t));
         for (let i = 1; i <= cur; i++) keys.push(t + ':' + TIER_ORDER[i]);
-        if (state.countCompleteInTier(t, 'master') >= GATE_SIZE) { keys.push(t + ':closed'); closed++; }
+        if (isClosed(t)) keys.push(t + ':closed');
       });
-      // v4.3: all:full for every track; all:closed is no longer written.
-      if (closed === PROMO_TRACKS.length) keys.push('all:full');
-      if (trackUnlocked(state, 'cuda')) keys.push('cuda:unlocked');
+      // H8: all:full keeps its v4.3 / v4.4 meaning (the six original tracks
+      // closed); all:full7 is all seven. all:closed is no longer written.
+      if (ShareCode.LEGACY_6.every(isClosed)) keys.push('all:full');
+      if (PROMO_FULL7.every(isClosed)) keys.push('all:full7');
+      // U3: every open specialization (cuda:unlocked, hip:unlocked), silently.
+      PROMO_SPECS.forEach((sp) => { if (trackUnlocked(state, sp)) keys.push(sp + ':unlocked'); });
       if (keys.some((k) => !this.has(k))) this.mark(keys);
     },
   };
@@ -10392,9 +10406,8 @@
       const o = c.learn || LearnLog.read();
       return pool.every((q) => { const it = o.items[q.id]; return !!it && it.c === 1 && pred(it); });
     };
-    const trackClosed = (s) => TRACKS.some((t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; });
-    let total = 0;
-    TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => { total += ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length; }));
+    const closed1 = (s, t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; };
+    const trackClosed = (s) => TRACKS.some((t) => closed1(s, t));
     [
       { id: 'first_clear', label: 'First clear', desc: 'Clear a question.',
         check: (c) => c.ok && !c.review, derive: (s) => s.totalCompleted() > 0 },
@@ -10408,14 +10421,24 @@
       // v4.3 (D17): all_clear keeps its id for the v4.2 four-track capstone.
       { id: 'all_clear', label: 'Original four', desc: 'Clear every SQL, Python, JavaScript and Rust question.',
         derive: (s) => ShareCode.LEGACY_4.every((t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; }) },
-      { id: 'full_clear', label: 'All ' + total, desc: 'Clear every question in every track.',
-        derive: (s) => s.totalAuthored() > 0 && s.totalCompleted() >= s.totalAuthored() },
+      // v4.5 (H7): full_clear keeps its id, pinned to the six original
+      // tracks; full_clear7 is all seven (an explicit list, never TRACKS).
+      // Every track of a list must have questions (an empty HIP bank never
+      // counts as closed).
+      { id: 'full_clear', label: 'All 300 (six)', desc: 'Clear every question in the six original tracks.',
+        derive: (s) => ShareCode.LEGACY_6.every((t) => closed1(s, t)) },
+      { id: 'full_clear7', label: 'All 350', desc: 'Clear every question in all seven tracks.',
+        derive: (s) => PROMO_FULL7.every((t) => closed1(s, t)) },
       { id: 'cuda_unlocked', label: 'Specialist', desc: 'Open the CUDA specialization (clear C++ Intermediate).',
         derive: (s) => trackUnlocked(s, 'cuda') },
+      { id: 'hip_unlocked', label: 'Porter', desc: 'Open the HIP track (clear CUDA Intermediate).',
+        derive: (s) => trackUnlocked(s, 'hip') },
       { id: 'cpp_closed', label: 'C++ closed', desc: 'Clear every C++ question.',
         derive: (s) => { const it = promoTrackItems(s, 'cpp'); return it.total > 0 && it.done >= it.total; } },
       { id: 'cuda_closed', label: 'CUDA closed', desc: 'Clear every CUDA question.',
         derive: (s) => { const it = promoTrackItems(s, 'cuda'); return it.total > 0 && it.done >= it.total; } },
+      { id: 'hip_closed', label: 'HIP closed', desc: 'Clear every HIP question.',
+        derive: (s) => closed1(s, 'hip') },
       { id: 'first_review', label: 'First review', desc: 'Answer a review item correctly.',
         check: (c) => c.review && c.ok },
     ].forEach((d) => Achievements.register(d));
@@ -11226,8 +11249,9 @@
    *  shows comes in `info`; widthFn gives the cell width of plain text. */
   const PromoText = (() => {
     const A = PROMO_ANSI, R = A.reset;
-    // v4.3: the row a cpp crossing into Experienced adds (info.unlock).
-    const UNLOCK_TEXT = 'CUDA SPECIALIZATION UNLOCKED · `start cuda`';
+    // v4.3: the row a crossing that opens a specialization adds; v4.5 (U2):
+    // info.unlock is the opened track's id (cuda, hip).
+    const unlockText = (u) => `${trackUpper(u)} SPECIALIZATION UNLOCKED · \`start ${u}\``;
     const SGR_RE = /\x1b\[[0-9;]*m/g;
     const strip = (s) => String(s).replace(SGR_RE, '');
 
@@ -11321,7 +11345,7 @@
 
     function srText(info) {
       const T = trackUpper(info.track || '');
-      const unlock = info.unlock ? ' CUDA specialization unlocked: type start cuda.' : '';
+      const unlock = info.unlock ? ` ${trackLabel(info.unlock)} specialization unlocked: type start ${info.unlock}.` : '';
       if (info.kind === 'promote') {
         let s = `Correct. ${TIER_LABELS[info.from]} cleared${info.reclear ? ' again' : ''} on ${T}. Rank is now ${TIER_LABELS[info.to]}, ${TIER_NUM[info.to]} of 5.`;
         if (info.summary && info.summary.recorded) s += ` ${info.summary.first} of ${GATE_SIZE} first try.`;
@@ -11333,7 +11357,7 @@
       }
       if (info.kind === 'all') {
         const tt = info.totals || { done: 0, authored: 0 };
-        return `Correct. ${T} track closed. All ${TRACKS.length} tracks closed, ${tt.done} of ${tt.authored} items.`;
+        return `Correct. ${T} track closed. All ${PROMO_FULL7.length} tracks closed, ${tt.done} of ${tt.authored} items.`;
       }
       return `${T} service record.`;
     }
@@ -11353,7 +11377,7 @@
         // Unlock row first under the cap: the brief record keeps it.
         return [
           { id: 'head', s: bar + A.fg + (info.reclear ? 'RECLEARED' : 'PROMOTED') + R + '  ' + A.fg + T + ' → ' + R + c + TIER_LABELS[info.to].toUpperCase() + R + '  ' + A.dim + `rank ${TIER_NUM[info.to]} of 5` + R },
-          info.unlock ? { id: 'unlock', s: bar + A.experienced + UNLOCK_TEXT + R }
+          info.unlock ? { id: 'unlock', s: bar + A.experienced + unlockText(info.unlock) + R }
                       : { id: 'counts', s: bar + A.fg + H.counts(info.summary, true) + R + A.dim + ' · ' + gates + R },
           { id: 'next', s: bar + A.dim + next + R },
         ];
@@ -11362,7 +11386,7 @@
       if (info.kind === 'all' && !info.reclear) {
         const tt = info.totals || { done: 0, authored: 0 };
         return [
-          { id: 'head', s: bar + A.fg + 'FULL CLEARANCE' + R + '  ' + A.dim + `${TRACKS.length} of ${TRACKS.length} tracks · ${tt.done}/${tt.authored} items` + R },
+          { id: 'head', s: bar + A.fg + 'FULL CLEARANCE' + R + '  ' + A.dim + `${PROMO_FULL7.length} of ${PROMO_FULL7.length} tracks · ${tt.done}/${tt.authored} items` + R },
           { id: 'counts', s: bar + A.fg + T + ' closed' + R + A.dim + ` · ${items.done}/${items.total} items · ${gates}` + R },
           { id: 'next', s: bar + A.dim + '`rank <track>` shows a track record · `export` saves this progress' + R },
         ];
@@ -11389,7 +11413,7 @@
         if (skipped.length) rank += `, ${skipped.join(', ')} already cleared`;
         rows.push({ id: 'pips', s: '  ' + H.pips(to) + '  ' + c + TIER_LABELS[to].toUpperCase() + R + '   ' + A.dim + rank + R + (S.suffix ? A.crimson + S.suffix + R : '') });
         rows.push({ id: 'items', s: '  ' + lbl('items    ') + H.cellStr(info.cells) + '   ' + A.fg + H.counts(info.summary, false) + R });
-        if (info.unlock) rows.push({ id: 'unlock', s: '  ' + lbl('unlock   ') + A.experienced + UNLOCK_TEXT + R });
+        if (info.unlock) rows.push({ id: 'unlock', s: '  ' + lbl('unlock   ') + A.experienced + unlockText(info.unlock) + R });
         if (from !== 'introductory' && info.summary && info.summary.worst) {
           rows.push({ id: 'most', s: '  ' + lbl('most     ') + A.fg + info.summary.worst.qid + R + A.dim + `: ${info.summary.worst.submits} submits` + R });
         }
@@ -11412,7 +11436,7 @@
       rows.push({ id: 'rank', s: '  ' + c + rank + (S.suffix ? A.crimson + S.suffix + R : '') });
       rows.push({ id: 'items', s: '  ' + H.cellStr(info.cells) });
       rows.push({ id: 'counts', s: '  ' + A.fg + H.counts(info.summary, true) + R });
-      if (info.unlock) rows.push({ id: 'unlock', s: '  ' + A.experienced + H.cutWords(UNLOCK_TEXT, W) + R });
+      if (info.unlock) rows.push({ id: 'unlock', s: '  ' + A.experienced + H.cutWords(unlockText(info.unlock), W) + R });
       if (d) {
         const lede = d.lede ? H.wrap('next: ' + d.lede, W, 2) : [];
         if (lede[0]) rows.push({ id: 'lede1', s: '  ' + A.fg + lede[0] + R });
@@ -11468,11 +11492,21 @@
       }
       if (kind === 'all') {
         const tt = info.totals || { done: 0, authored: 0 };
-        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + (narrow ? `${tt.done}/${tt.authored} items` : `${TRACKS.length} of ${TRACKS.length} tracks · ${tt.done}/${tt.authored} items`) + R;
+        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + (narrow ? `${tt.done}/${tt.authored} items` : `${PROMO_FULL7.length} of ${PROMO_FULL7.length} tracks · ${tt.done}/${tt.authored} items`) + R;
         const fill = W - H.vis(head) - 1;
         rows.push({ id: 'full', s: '  ' + head + (fill >= 2 ? ' ' + A.master + '═'.repeat(fill) + R : '') });
-        // Six plates: labels on a wide row (~71 of 76 cells), short ones narrow.
-        rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.map((t) => (t === info.track ? A.bold : '') + A.fg + (narrow ? PROMO_SHORT[t] : trackLabel(t)) + R + ' ' + A.master + '███' + R).join(narrow ? ' ' : '   ') });
+        // P1: seven plates. Wide: labels joined by two spaces (75 of 78
+        // cells), short labels if that still does not fit W + 2. Narrow: two
+        // rows, SQL PY JS RS (30 cells) and C++ CU HIP (24).
+        const plate = (t, lab) => (t === info.track ? A.bold : '') + A.fg + lab + R + ' ' + A.master + '███' + R;
+        if (!narrow) {
+          let row = '  ' + PROMO_TRACKS.map((t) => plate(t, trackLabel(t))).join('  ');
+          if (H.vis(row) > W + 2) row = '  ' + PROMO_TRACKS.map((t) => plate(t, PROMO_SHORT[t])).join('  ');
+          rows.push({ id: 'plates', s: row });
+        } else {
+          rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.slice(0, 4).map((t) => plate(t, PROMO_SHORT[t])).join(' ') });
+          rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.slice(4).map((t) => plate(t, PROMO_SHORT[t])).join(' ') });
+        }
         rows.push({ id: 'point', s: '  ' + A.dim + (narrow ? '`rank <track>` · `export`' : '`rank <track>` shows a track record · `export` saves this progress') + R });
       }
       if (kind === 'record') {
@@ -14993,7 +15027,7 @@
           p.style.setProperty('--i', String(i));
         });
       } else if (info.unlock) {
-        mk('span', 'promo-plate is-this', plates, 'CUDA UNLOCKED').style.setProperty('--i', '0');
+        mk('span', 'promo-plate is-this', plates, trackUpper(info.unlock) + ' UNLOCKED').style.setProperty('--i', '0');
       }
       const P = { el, motion, timers: [], settled: false, finals: [[k, kFinal], [rank, rankFinal]] };
       this._promo = P;
@@ -23542,6 +23576,15 @@ function stringifyArg(v) {
         const done = this.state.countCompleteInTier(saved, tier);
         this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)} (${TIER_LABELS[tier]}, ${done}/${GATE_SIZE}). Type \`start ${saved}\` to resume.` + this.C.reset);
       }
+      // v4.5 (H13, U7): a learner already past CUDA Intermediate is told
+      // once that HIP is open (seen key hip:announced; _promote marks it
+      // with hip:unlocked, so an in-session unlock never repeats it here).
+      try {
+        if (trackUnlocked(this.state, 'hip') && !PromoSeen.has('hip:announced')) {
+          this.writeWrapped(this.C.amber + '  New in v4.5: HIP track open (type start hip).' + this.C.reset);
+          PromoSeen.mark(['hip:announced']);
+        }
+      } catch (_) {}
       this.writeln('');
       // v4.1: mark gates the saved progress already passed (additive), so an
       // upgrade never replays old promotions. Nothing fires from here.
@@ -25152,7 +25195,10 @@ function stringifyArg(v) {
       const to = st.getCurrentTier(track);
       const nextQ = st.getNextQuestion(track);
       const isClosed = (t) => st.countCompleteInTier(t, 'master') >= GATE_SIZE;
-      const allClosed = PROMO_TRACKS.every(isClosed);
+      // H8 / A1: the capstone needs all seven (PROMO_FULL7); the six original
+      // tracks closed only mark all:full (silently, with a `closed` record).
+      const sixClosed = ShareCode.LEGACY_6.every(isClosed);
+      const allClosed = PROMO_FULL7.every(isClosed);
       let kind = (!nextQ && isClosed(track)) ? (allClosed ? 'all' : 'closed') : 'promote';
       const fi = TIER_ORDER.indexOf(from);
       const ti = TIER_ORDER.indexOf(to);
@@ -25162,13 +25208,19 @@ function stringifyArg(v) {
       } else {
         TIER_ORDER.slice(fi + 1).forEach((t) => keys.push(track + ':' + t));
         keys.push(track + ':closed');
-        if (kind === 'all') keys.push('all:full');   // v4.3: all:closed is no longer written
+        // all:full (the six original tracks) whenever they are all closed,
+        // all:full7 with the capstone. all:closed is no longer written.
+        if (sixClosed) keys.push('all:full');
+        if (kind === 'all') keys.push('all:full7');
       }
-      // v4.3: a C++ crossing into Experienced (or past it) opens CUDA. The
-      // unlock row rides in this record; cuda:unlocked is seen once.
-      const req = TRACK_META.cuda && TRACK_META.cuda.requires;
-      const ri = req ? TIER_ORDER.indexOf(req.tier) : -1;
-      const unlock = !!req && track === req.track && fi <= ri && (kind !== 'promote' || ti > ri) && trackUnlocked(st, 'cuda');
+      // v4.3: a crossing of a specialization's required tier (C++ into
+      // Experienced opens CUDA; v4.5 U1: CUDA into Experienced opens HIP).
+      // The unlock row rides in this record; <spec>:unlocked is seen once.
+      const unlock = PROMO_SPECS.find((sp) => {
+        const req = TRACK_META[sp].requires;
+        const ri = TIER_ORDER.indexOf(req.tier);
+        return track === req.track && fi <= ri && (kind !== 'promote' || ti > ri) && trackUnlocked(st, sp);
+      }) || null;
       // Read the seen set BEFORE marking: tempo and RECLEARED depend on it.
       let seen = [];
       try { seen = PromoSeen.list(); } catch (_) {}
@@ -25176,15 +25228,18 @@ function stringifyArg(v) {
       let reclear;
       if (kind === 'promote') reclear = keys.length > 0 && keys.every(has);
       else reclear = has(track + ':closed');
-      // D17: the capstone is gated on all:full, so a device that only holds
-      // v4.2's all:closed still gets the six-track ceremony.
-      if (kind === 'all' && has('all:full')) {
+      // D17 / H8: the capstone is gated on all:full7, so a device that holds
+      // v4.2's all:closed or v4.3 / v4.4's all:full still gets the
+      // seven-track ceremony.
+      if (kind === 'all' && has('all:full7')) {
         if (!reclear) kind = 'closed';   // capstone already shown on this device
       } else if (kind === 'all') {
         reclear = false;                 // first time every track is closed
       }
-      const showUnlock = unlock && !has('cuda:unlocked');
-      if (unlock) keys.push('cuda:unlocked');
+      const showUnlock = !!unlock && !has(unlock + ':unlocked');
+      if (unlock) keys.push(unlock + ':unlocked');
+      // U7: the learner saw HIP open here, so no "New in v4.5" boot line.
+      if (unlock === 'hip') keys.push('hip:announced');
       const tempo = kind !== 'promote' ? 'full' : (seen.some((k) => k.endsWith(':' + to)) ? 'compact' : 'full');
       try { PromoSeen.mark(keys); } catch (_) {}
       const T = trackUpper(track);
@@ -25193,7 +25248,7 @@ function stringifyArg(v) {
         st.logActivity('unlock', `${T} MASTERED`);
         if (kind === 'all') st.logActivity('unlock', 'ALL TRACKS MASTERED');
       }
-      if (showUnlock) st.logActivity('unlock', 'CUDA UNLOCKED');
+      if (showUnlock) st.logActivity('unlock', trackUpper(unlock) + ' UNLOCKED');
       if (PROMO_SUPPRESS_CONCEPTS && kind === 'promote') this.shownConcepts.add(`${track}:${to}`);
 
       const cells = promoCells(st, track, from);
@@ -25205,7 +25260,7 @@ function stringifyArg(v) {
         digest: kind === 'promote' ? tierDigest(track, to) : null,
         nextDone: st.countCompleteInTier(track, to),
         items: promoTrackItems(st, track),
-        unlock: showUnlock,
+        unlock: showUnlock ? unlock : null,
       };
       if (kind !== 'promote') {
         info.rows = promoTrackRows(st, track);
@@ -25215,7 +25270,8 @@ function stringifyArg(v) {
           if (r.summary.recorded) ts.recorded = true;
         });
         info.trackSummary = ts;
-        info.open = PROMO_TRACKS.filter((t) => t !== track && !isClosed(t)).map((t) => {
+        // Tracks the learner can start (a locked specialization is not open).
+        info.open = PROMO_TRACKS.filter((t) => t !== track && !isClosed(t) && trackUnlocked(st, t)).map((t) => {
           const tier = st.getCurrentTier(t);
           return { track: t, tier, done: st.countCompleteInTier(t, tier) };
         });

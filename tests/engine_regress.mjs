@@ -3359,30 +3359,50 @@ if (!process.env.SKIP_PYTHON) {
         + ' questions per tier (want 10 each)'] };
     }
     await t.fresh();
-    // A v4.2 device: four tracks closed and all:closed seen.
+    // HIP-SPEC 7.6 / A1 / H8 (lane A3): a v4.4 device. v4.2's four tracks
+    // and all:closed seen, then C++ / CUDA closed and all:full and
+    // full_clear held (what v4.3 / v4.4 wrote for six tracks), HIP open.
     const seen = ['all:closed'];
     ['python', 'sql', 'javascript', 'rust'].forEach((tr) => { ['amateur', 'intermediate', 'experienced', 'master', 'closed'].forEach((ti) => seen.push(tr + ':' + ti)); });
     localStorage.setItem('ghost.promo.seen', JSON.stringify(seen));
-    g.TRACKS.forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i, tr === 'sql' && i === 4 ? 1 : 0)));
+    // Leave the last SQL and the last HIP master item.
+    g.TRACKS.forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i, (tr === 'sql' || tr === 'hip') && i === 4 ? 1 : 0)));
     PromoSeen.reconcile(app.state);
-    if (PromoSeen.has('all:full')) fails.push('all:full before the last item');
+    if (PromoSeen.has('all:full') || PromoSeen.has('all:full7')) fails.push('all:full / all:full7 before the last items');
     if (!PromoSeen.has('all:closed')) fails.push('all:closed dropped from the seen list');
+    if (!g.trackUnlocked(app.state, 'hip')) fails.push('setup: hip locked');
+    // 1. The sixth original track closes while HIP is open but not closed:
+    //    a TRACK CLOSED record, all:full and full_clear silently, no capstone.
     await t.typeLine(app, 'start sql');
     app.term.clear();
-    const live = t.liveLog();
+    let live = t.liveLog();
     await t.submit(app, t.key(app));
-    const msgs = await live.stop();
-    const scr = await t.screen(app);
-    if (!/FULL CLEARANCE/.test(scr) || !/6 of 6 tracks/.test(scr)) fails.push('no six-track FULL CLEARANCE: ' + scr.slice(0, 400));
-    if (!PromoSeen.has('all:full')) fails.push('all:full not marked');
-    if (msgs.length !== 1 || !/All 6 tracks closed/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
-    if (!Achievements.has('full_clear') || !Achievements.has('all_clear')) fails.push('full_clear / all_clear');
+    let msgs = await live.stop();
+    let scr = await t.screen(app);
+    if (/FULL CLEARANCE/.test(scr) || !/TRACK CLOSED/.test(scr)) fails.push('sixth original track: ' + scr.slice(0, 400));
+    if (!PromoSeen.has('all:full') || PromoSeen.has('all:full7')) fails.push('sixth original track: all:full ' + PromoSeen.has('all:full') + ', all:full7 ' + PromoSeen.has('all:full7'));
+    if (msgs.length !== 1 || /All \d+ tracks closed/.test(msgs[0] || '')) fails.push('sixth original track sr: ' + JSON.stringify(msgs));
+    if (!Achievements.has('full_clear') || Achievements.has('full_clear7')) fails.push('full_clear / full_clear7 after six');
+    if (app.state.state.activity.some((a) => a.detail === 'ALL TRACKS MASTERED')) fails.push('ALL TRACKS MASTERED after six');
+    await t.typeLine(app, 'exit');
+    // 2. The last HIP item: FULL CLEARANCE, 7 of 7 tracks, all:full7, on a
+    //    device that already holds all:full and full_clear.
+    await t.typeLine(app, 'start hip');
+    app.term.clear();
+    live = t.liveLog();
+    await t.submit(app, t.key(app));
+    msgs = await live.stop();
+    scr = await t.screen(app);
+    if (!/FULL CLEARANCE/.test(scr) || !/7 of 7 tracks/.test(scr)) fails.push('no seven-track FULL CLEARANCE: ' + scr.slice(0, 400));
+    if (!PromoSeen.has('all:full7') || !PromoSeen.has('all:full')) fails.push('all:full7 / all:full not marked');
+    if (msgs.length !== 1 || !/All 7 tracks closed/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
+    if (!Achievements.has('full_clear7') || !Achievements.has('hip_closed') || !Achievements.has('all_clear')) fails.push('full_clear7 / hip_closed / all_clear');
     if (!app.state.state.activity.some((a) => a.detail === 'ALL TRACKS MASTERED')) fails.push('no ALL TRACKS MASTERED activity');
     await t.typeLine(app, 'exit');
     return { fails };
   }, HIP_FINAL);
   if (r8.note) notes.push('#8 ' + r8.note);
-  report('v4.3 #8: a device holding all:closed gets the six-track FULL CLEARANCE and all:full' + (r8.note ? ' [' + r8.note + ']' : ''), r8.fails);
+  report('v4.3 #8 (v4.5 A1): the sixth original track closes with HIP open: all:full silently; the last HIP item: seven-track FULL CLEARANCE and all:full7 on a device holding all:full' + (r8.note ? ' [' + r8.note + ']' : ''), r8.fails);
 
   // #9 two-band keyboard navigation (real key presses).
   {
@@ -3697,7 +3717,9 @@ if (!process.env.SKIP_PYTHON) {
     g.PromoSeen.clear();
     // Achievements: relabelled and new ids.
     const reg = Object.fromEntries(g.Achievements.registry.map((d) => [d.id, d.label]));
-    if (reg.all_clear !== 'Original four' || reg.full_clear !== 'All ' + app.state.totalAuthored() || reg.cuda_unlocked !== 'Specialist' || reg.cpp_closed !== 'C++ closed' || reg.cuda_closed !== 'CUDA closed') fails.push('achievement labels ' + JSON.stringify(reg));
+    if (reg.all_clear !== 'Original four' || reg.full_clear !== 'All 300 (six)' || reg.cuda_unlocked !== 'Specialist' || reg.cpp_closed !== 'C++ closed' || reg.cuda_closed !== 'CUDA closed') fails.push('achievement labels ' + JSON.stringify(reg));
+    // v4.5 (A2): the HIP achievements.
+    if (reg.full_clear7 !== 'All 350' || reg.hip_unlocked !== 'Porter' || reg.hip_closed !== 'HIP closed') fails.push('v4.5 achievement labels ' + JSON.stringify(reg));
     return fails;
   }));
 
@@ -3912,6 +3934,150 @@ if (!process.env.SKIP_PYTHON) {
     await t.fresh();
     return fails;
   }));
+
+  // ---------------------------------------------- v4.5 plumbing (lane A3)
+  report('v4.5 S1: PROMO_SEEN_RE accepts hip:unlocked, hip:announced, all:full7 and still all:full, all:closed, cuda:unlocked; mark() filters the rest', await p7.evaluate(async () => {
+    const g = window.__ghost, { PromoSeen } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    const keys = ['hip:unlocked', 'hip:announced', 'all:full7', 'all:full', 'all:closed', 'cuda:unlocked', 'hip:amateur', 'hip:closed', 'sql:master'];
+    localStorage.setItem('ghost.promo.seen', JSON.stringify(keys));
+    if (PromoSeen.list().slice().sort().join() !== keys.slice().sort().join()) fails.push('list(): ' + JSON.stringify(PromoSeen.list()));
+    PromoSeen.mark(['hip:bogus', 'all:full8', 'sql:unlocked', 'python:announced', 'hip:introductory', 'cuda:closed']);
+    const L = PromoSeen.list();
+    ['hip:bogus', 'all:full8', 'sql:unlocked', 'python:announced', 'hip:introductory'].forEach((k) => { if (L.includes(k)) fails.push('mark() wrote ' + k); });
+    if (!L.includes('cuda:closed') || L.length !== keys.length + 1) fails.push('mark(): ' + JSON.stringify(L));
+    // A v4.4 list (no v4.5 keys) still reads.
+    localStorage.setItem('ghost.promo.seen', JSON.stringify(['all:full', 'cuda:unlocked', 'cpp:closed']));
+    if (PromoSeen.list().length !== 3) fails.push('v4.4 list rejected');
+    await t.fresh();
+    return fails;
+  }));
+
+  report('v4.5 A2/H8: 21 achievements (All 300 (six), All 350, Porter, HIP closed); six original tracks closed earn full_clear and all:full but not full_clear7 / all:full7', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, PromoSeen, Achievements } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    if (Achievements.registry.length !== 21) fails.push('registry has ' + Achievements.registry.length + ' achievements (want 21)');
+    app.ui.renderAll(app);
+    const lis = document.querySelectorAll('#achv-list li');
+    if (lis.length !== 21) fails.push('panel rows ' + lis.length);
+    const chip = (document.getElementById('achv-chip') || {}).textContent;
+    if (chip !== '0/21') fails.push('achievements chip ' + JSON.stringify(chip));
+    if (!t.hasCuda()) return fails;
+    ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'].forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i)));
+    PromoSeen.reconcile(app.state);
+    Achievements.reconcile(app.state);
+    if (!Achievements.has('full_clear') || !Achievements.has('all_clear') || !Achievements.has('cuda_closed')) fails.push('six closed: full_clear / all_clear / cuda_closed not derived');
+    if (Achievements.has('full_clear7') || Achievements.has('hip_closed')) fails.push('six closed: full_clear7 / hip_closed derived with HIP not closed');
+    if (!PromoSeen.has('all:full') || PromoSeen.has('all:full7')) fails.push('six closed: all:full ' + PromoSeen.has('all:full') + ', all:full7 ' + PromoSeen.has('all:full7'));
+    const hipOpen = g.trackUnlocked(app.state, 'hip');
+    if (Achievements.has('hip_unlocked') !== hipOpen || PromoSeen.has('hip:unlocked') !== hipOpen) fails.push('hip_unlocked / hip:unlocked do not follow trackUnlocked (' + hipOpen + ')');
+    if (t.hasHip() && !hipOpen) fails.push('hip locked with CUDA closed');
+    await t.fresh();
+    return fails;
+  }));
+
+  const rU1 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, PromoSeen, Achievements } = g;
+    const t = window.__t;
+    const fails = [];
+    if (!t.hasHip() || !t.hasCuda()) return { fails, note: 'needs hip questions' };
+    await t.fresh();
+    t.completeTier('cpp', 0); t.completeTier('cpp', 1); t.completeTier('cpp', 2);
+    t.completeTier('cuda', 0); t.completeTier('cuda', 1); t.completeTier('cuda', 2, 1);
+    PromoSeen.reconcile(app.state); Achievements.reconcile(app.state);
+    if (PromoSeen.has('hip:unlocked') || g.trackUnlocked(app.state, 'hip') || Achievements.has('hip_unlocked')) fails.push('hip open before the crossing');
+    await t.typeLine(app, 'start cuda');
+    if (app.state.getCurrentTier('cuda') !== 'intermediate' || !app.currentQ) { fails.push('setup: not on the last cuda intermediate item'); return { fails }; }
+    app.term.clear();
+    const live = t.liveLog();
+    await t.submit(app, t.key(app));
+    const msgs = await live.stop();
+    const scr = await t.screen(app);
+    if (app.state.getCurrentTier('cuda') !== 'experienced') fails.push('the canonical key did not clear the item: ' + scr.slice(0, 300));
+    if (!scr.includes('HIP SPECIALIZATION UNLOCKED · `start hip`')) fails.push('no unlock row: ' + scr.slice(0, 500));
+    if (/CUDA SPECIALIZATION UNLOCKED/.test(scr)) fails.push('the CUDA unlock row again');
+    if (!PromoSeen.has('hip:unlocked') || !PromoSeen.has('hip:announced')) fails.push('hip:unlocked / hip:announced not marked');
+    if (msgs.length !== 1 || !/HIP specialization unlocked: type start hip/.test(msgs[0] || '') || !/Rank is now Experienced/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
+    if (!/Porter/.test(msgs[0] || '')) fails.push('Porter not in the grade\'s sr message: ' + JSON.stringify(msgs));
+    const nAct = app.state.state.activity.filter((a) => a.type === 'unlock' && a.detail === 'HIP UNLOCKED').length;
+    if (nAct !== 1) fails.push('HIP UNLOCKED activity entries: ' + nAct);
+    if (!Achievements.has('hip_unlocked')) fails.push('Porter not earned');
+    const b = document.querySelector('#start-bar button[data-track="hip"]');
+    if (!b || b.hasAttribute('aria-disabled')) fails.push('start bar hip still disabled');
+    await t.typeLine(app, 'exit');
+    await t.fresh();
+    return { fails };
+  });
+  if (rU1.note) notes.push('U1 ' + rU1.note);
+  report('v4.5 U1: crossing CUDA Intermediate shows HIP SPECIALIZATION UNLOCKED · `start hip`, marks hip:unlocked (and hip:announced), awards Porter, one sr message' + (rU1.note ? ' [' + rU1.note + ']' : ''), rU1.fails);
+
+  // U7 / H13: the one-time boot line. A second page of this context boots
+  // on the same localStorage.
+  {
+    const fails = [];
+    let note = '';
+    const can = await p7.evaluate(() => window.__t.hasHip() && window.__t.hasCuda());
+    const bootScreen = async () => {
+      const pg = await ctx7.newPage();
+      const errs = [];
+      pg.on('pageerror', (e) => errs.push(e.message));
+      await pg.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await pg.waitForFunction(() => window.__ghost && window.__ghost.app && window.__ghost.app.mode === 'IDLE', { timeout: 30000 });
+      await pg.waitForTimeout(150);
+      const scr = await pg.evaluate(async () => {
+        const app = window.__ghost.app;
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active; const out = [];
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)); }
+        return out.join('\n');
+      });
+      await pg.close();
+      errs.forEach((e) => fails.push('boot pageerror: ' + e));
+      return scr;
+    };
+    const LINE = 'New in v4.5: HIP track open (type start hip).';
+    if (!can) {
+      note = 'needs hip questions';
+      // Locked HIP: never announced.
+      await p7.evaluate(async () => { await window.__t.fresh(); });
+      const scr = await bootScreen();
+      if (scr.includes(LINE)) fails.push('banner with HIP locked');
+    } else {
+      // An upgrader past CUDA Intermediate whose seen list predates v4.5.
+      await p7.evaluate(async () => {
+        const t = window.__t, g = window.__ghost;
+        await t.fresh();
+        ['cpp', 'cuda'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
+        localStorage.setItem('ghost.promo.seen', JSON.stringify(['cpp:amateur', 'cpp:intermediate', 'cpp:experienced', 'cuda:unlocked']));
+        g.Achievements.clear();
+      });
+      const s1 = await bootScreen();
+      if ((s1.split(LINE).length - 1) !== 1) fails.push('first boot: banner shown ' + (s1.split(LINE).length - 1) + ' times');
+      const after = await p7.evaluate(() => ({ ann: window.__ghost.PromoSeen.has('hip:announced'), un: window.__ghost.PromoSeen.has('hip:unlocked'), ach: window.__ghost.Achievements.has('hip_unlocked') }));
+      if (!after.ann || !after.un || !after.ach) fails.push('after the first boot: ' + JSON.stringify(after));
+      const s2 = await bootScreen();
+      if (s2.includes(LINE)) fails.push('second boot: banner shown again');
+      // In-session unlock (the ceremony marks hip:announced): no banner next boot.
+      await p7.evaluate(async () => {
+        const t = window.__t, g = window.__ghost, app = g.app;
+        await t.fresh();
+        ['cpp'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
+        t.completeTier('cuda', 0); t.completeTier('cuda', 1); t.completeTier('cuda', 2, 1);
+        await t.typeLine(app, 'start cuda');
+        await t.submit(app, t.key(app));
+        await t.typeLine(app, 'exit');
+      });
+      const s3 = await bootScreen();
+      if (s3.includes(LINE)) fails.push('boot after an in-session unlock: banner shown');
+      await p7.evaluate(async () => { await window.__t.fresh(); });
+    }
+    if (note) notes.push('U7 ' + note);
+    report('v4.5 U7/H13: "New in v4.5: HIP track open" shows once at boot for an upgrader, not again, not after an in-session unlock' + (note ? ' [' + note + ']' : ''), fails);
+  }
 
   if (notes.length) console.log('      v4.3 checks waiting on a bank (CUDA, or the full HIP bank): ' + notes.join('; '));
   report('v4.3 page: no CSP violations, no page errors', await p7.evaluate(() => window.__cspViolations.slice()).then((v) => {
