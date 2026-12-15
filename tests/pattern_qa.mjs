@@ -36,7 +36,7 @@
  *   bounds       a pasted program / deep template arguments: bounded grade() calls and time
  *   preview      the Run preview of an `auto` answer never shows the key's type
  * hip only (HIP-SPEC 7.2): per question, a boolean `hip_specific`, 1-3 tags
- * from TAG_VOCAB.hip and three hints within 120 / 220 / 260 characters; a
+ * from TAG_VOCAB.hip and three one-line hints within 120 / 220 / 260 characters; a
  * tier with more than 10 questions always fails. The near-copy check of 7.4
  * (tests/lib/near_copy.mjs: 0 CudaEngine accepts of the four CUDA spellings,
  * masked bigram similarity under each bar less the 0.05 margin, the 50/50
@@ -535,6 +535,9 @@ function hipLints(byTier) {
     hints.forEach((h, k) => {
       if (typeof h !== 'string' || !h.trim()) lint('hint ' + (k + 1) + ' is empty');
       else if (k < 3 && h.length > HIP_HINT_MAX[k]) lint('hint ' + (k + 1) + ' is ' + h.length + ' characters (at most ' + HIP_HINT_MAX[k] + ')');
+      // The terminal indents a hint's first row only (_hintStep, wrapAnsi):
+      // a line break would print the rest flush left (Sprint 3 B3 fix round).
+      if (typeof h === 'string' && /[\r\n]/.test(h)) lint('hint ' + (k + 1) + ' has a line break: write the code on one line');
     });
   }
   console.log('  hip data lint: ' + n + ' problems in ' + items.length + ' questions');

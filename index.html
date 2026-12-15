@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sYZ9wVD47QUe98IFjfDurI9t89kMt9UrS5W7PBKZPuQ=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2KiyXJKuAdIlNL8FvRzVMRG3S9DG2RDy5KxDwVgp8fY=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9678,7 +9678,7 @@
           "hints":[
             "The tile votes like a wave, into one bit per lane. The lanes below you are the bits under your own.",
             "thread_block_tile<64>::ballot(p) returns an unsigned long long. (1ull << r) - 1 sets bits 0 to r - 1; the 1 must be 64-bit because r reaches 63. __popcll counts the bits.",
-            "`unsigned long long cold = quad.ballot(t < 0.0f);\nunsigned int above = __popcll(cold >> (quad.thread_rank() + 1));` counts voters above you in a 16-tile. Yours counts voters below you in wave." ],
+            "`unsigned long long cold = quad.ballot(t < 0.0f); unsigned int above = __popcll(cold >> (quad.thread_rank() + 1));` counts voters above you in a 16-tile. Yours counts voters below you in wave." ],
           "prompt":"Given the 64-lane tile wave (cg::thread_block_tile<64>) and float v, compute each lane's compaction slot: declare unsigned long long hot, the tile's vote on v > 1.0f from wave.ballot, then unsigned int below, the number of voting lanes with a lower wave.thread_rank(): __popcll of hot masked with (1ull << wave.thread_rank()) - 1.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out)", "prelude": "#include <hip/hip_cooperative_groups.h>\nnamespace cg = cooperative_groups;", "pre": "cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());\nfloat v = in[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
@@ -9697,7 +9697,7 @@
               "const unsigned long long hot = wave.ballot(v > 1.0f);\nconst unsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));"
             ],
             "reject":[
-              {"input": "unsigned hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));", "expect_msg": "type of `hot` should be `unsigned long long`", "why": "keeps lanes 0-31 of the vote only (-Werror=shorten-64-to-32; detector H-D7)"},
+              {"input": "unsigned hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));", "expect_msg": "type of `hot` should be `unsigned long long`", "why": "keeps lanes 0-31 of the vote only (-Werror=shorten-64-to-32; H-D7's case, but detector 7's type check fires first: the prompt states the type)"},
               {"input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1u << wave.thread_rank()) - 1));", "expect_msg": "`1u << wave.thread_rank()` is 32-bit: on a wave64 GPU the shift count reaches 63, past its width", "intentional": "a 32-bit 1 shifted by thread_rank, which reaches 63 (detector H-D8)"},
               {"input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & (1ull << wave.thread_rank()));", "expect_msg": "first difference near `1ull << wave.thread_rank()`", "intentional": "counts only this lane's own bit (0 or 1)"},
               {"input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popc(hot & ((1ull << wave.thread_rank()) - 1));", "expect_msg": "`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count", "why": "__popc counts 32 bits (-Werror=shorten-64-to-32; detector H-D7)"}
@@ -9709,7 +9709,7 @@
           "hints":[
             "hipify-perl changes names only. Every 32 here is a wave32 assumption: mask, vote type, count and lane test.",
             "On gfx942 a ballot is 64 bits: keep it in an unsigned long long, pass ~0ull and count with __popcll. Pick one lane per wave with threadIdx.x % warpSize == 0, and vote before that branch so every lane takes part.",
-            "`unsigned long long busy = __ballot_sync(~0ull, q > 0);\nif (threadIdx.x % warpSize == 0) atomicAdd(idle, __popcll(~busy));` counts idle lanes. Yours counts lanes where ok holds, into total." ],
+            "`unsigned long long busy = __ballot_sync(~0ull, q > 0); if (threadIdx.x % warpSize == 0) atomicAdd(idle, __popcll(~busy));` counts idle lanes. Yours counts lanes where ok holds, into total." ],
           "prompt":"hipify-perl does not fix wave-width assumptions, so this CUDA code needs a hand port: unsigned votes = __ballot_sync(0xffffffff, ok); if ((threadIdx.x & 31) == 0) atomicAdd(total, __popc(votes)); Rewrite both lines for any wave width: unsigned long long votes from __ballot_sync with the 64-bit full mask ~0ull, then, if threadIdx.x % warpSize == 0, add __popcll(votes) to *total with atomicAdd.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(unsigned int* total, const float* x)", "pre": "bool ok = x[blockIdx.x * blockDim.x + threadIdx.x] > 0.0f;"},
           "assertion":{
@@ -9728,7 +9728,7 @@
               "const unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) { atomicAdd(total, __popcll(votes)); }"
             ],
             "reject":[
-              {"input": "unsigned votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popc(votes));", "expect_msg": "type of `votes` should be `unsigned long long`", "why": "keeps lanes 0-31 of the ballot only (-Werror=shorten-64-to-32; detector H-D7)"},
+              {"input": "unsigned votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popc(votes));", "expect_msg": "type of `votes` should be `unsigned long long`", "why": "keeps lanes 0-31 of the ballot only (-Werror=shorten-64-to-32; H-D7's case, but detector 7's type check fires first: the prompt states the type)"},
               {"input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif ((threadIdx.x & 31) == 0) atomicAdd(total, __popcll(votes));", "expect_msg": "hard-coded wave size `31`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 lane test: on gfx942 lanes 0 and 32 both add the whole wave's count (detector H-D12)"},
               {"input": "unsigned long long votes = __ballot_sync(0xffffffff, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));", "expect_msg": "a HIP lane mask is 64-bit: `0xffffffff` is a 32-bit `unsigned int` (the header static_asserts sizeof == 8)", "why": "32-bit mask (detector H-D6)"},
               {"input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popc(votes));", "expect_msg": "`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count", "why": "__popc counts 32 bits (-Werror=shorten-64-to-32; detector H-D7)"},
@@ -9863,7 +9863,7 @@
           "hints":[
             "Each writer fences its own writes; a barrier then makes sure all have done so before one thread publishes.",
             "__threadfence_system() orders the calling thread's writes for every observer, the host included, so every writer calls it. After __syncthreads(), thread 0 publishes with atomicAdd_system; atomicAdd is device scope.",
-            "`__threadfence();\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd(tickets, 1u);` publishes to other blocks on the GPU only. Yours publishes to the host through done." ],
+            "`__threadfence(); __syncthreads(); if (threadIdx.x == 0) atomicAdd(tickets, 1u);` publishes to other blocks on the GPU only. Yours publishes to the host through done." ],
           "prompt":"Each thread has written out[i] to mapped pinned memory, and the host reads out after it sees unsigned int* done change. Publish the block's completion: every thread makes its own writes visible system-wide with __threadfence_system(), the block waits at __syncthreads(), then thread 0 adds 1u to *done with the system-scope atomic atomicAdd_system.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out, unsigned int* done)", "pre": "int i = blockIdx.x * blockDim.x + threadIdx.x;\nout[i] = 2.0f * in[i];"},
           "assertion":{
