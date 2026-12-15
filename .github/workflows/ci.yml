@@ -283,3 +283,203 @@ jobs:
             tail -25 /tmp/gate.out | sed 's/^/::error title=cuda compile gate::/'
           fi
           exit $status
+
+  # HIP compile gate (HIP-SPEC 7.1 / 7.8, D-C): ROCm 10.0 HIP-Clang for
+  # gfx942 from AMD's apt repo, compiler and headers only, no GPU. Derived
+  # from spike/hip:.github/workflows/spike-hip.yml (T-HIP). The fixture
+  # self-test turns red first if a header fact the HIP grader relies on
+  # moves; the gate compiles every HIP key, alternate, accept and reject,
+  # then every key and alternate in a device and a host code-generation
+  # pass. Runs in parallel with `test`.
+  hip:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # AMD's package scripts run as root in this job: no write token.
+    permissions:
+      contents: read
+    env:
+      ROCM_PKG: '10.0'
+      # Pinned so a point release cannot move the compiler away from its
+      # Compiler Explorer twin (hipclang-rocm-100000). 10.0.0-4 is the only
+      # version of every amdrocm-*10.0 package in the repo's index (Release
+      # dated 2026-11-12), so it is what the unpinned spike installed on
+      # 2026-12-14. All six packages are pinned, dependencies included.
+      ROCM_VER: '10.0.0-4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # No compiler needed: a fake backend drives the gate's own logic.
+      - name: Compile-gate self-test (offline)
+        run: python3 tests/gate_selftest.py
+
+      # The .deb files apt downloads (about 386 MiB on the spike), so a warm
+      # run skips the download. apt-get update and dpkg still run every time.
+      - name: Cache ROCm apt downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/rocm-apt
+          key: rocm-apt-ubuntu2404-${{ env.ROCM_VER }}-v1
+
+      - name: ROCm 10.0 from AMD apt repo (compiler + HIP headers only)
+        id: rocm
+        shell: bash
+        run: |
+          trap 'echo "::error title=rocm apt install::line $LINENO: $BASH_COMMAND"' ERR
+          start=$(date +%s)
+          mkdir -p "$HOME/rocm-apt/partial"
+          cached=$(find "$HOME/rocm-apt" -maxdepth 1 -name "*.deb" | wc -l)
+          sudo mkdir --parents --mode=0755 /etc/apt/keyrings
+          wget -q --tries=3 --waitretry=5 --retry-connrefused https://stable.repo.amd.com/rocm/gpg/packages.gpg -O - | gpg --dearmor | sudo tee /etc/apt/keyrings/amdrocm.gpg > /dev/null
+          printf '%s\n' 'X-Repo-Id: amdrocm-stable' 'Types: deb' \
+            'URIs: https://stable.repo.amd.com/rocm/core/packages/ubuntu2404/' \
+            'Suites: stable' 'Components: main' 'Architectures: amd64' \
+            'Signed-By: /etc/apt/keyrings/amdrocm.gpg' 'Enabled: yes' \
+            | sudo tee /etc/apt/sources.list.d/amdrocm-stable.sources
+          sudo apt-get update -q -o Acquire::Retries=3
+          # Job logs need a sign-in; annotations do not.
+          policy=$(apt-cache policy "amdrocm-llvm$ROCM_PKG" "amdrocm-runtime-dev$ROCM_PKG")
+          echo "$policy"
+          echo "::notice title=rocm apt-cache policy::$(echo "$policy" | awk '{gsub(/%/, "%25"); printf "%s%%0A", $0}')"
+          pkgs=()
+          for p in llvm llvm-dev runtime runtime-dev base sysdeps; do pkgs+=("amdrocm-$p$ROCM_PKG=$ROCM_VER"); done
+          sudo apt-get install -y -q --no-install-recommends -o Acquire::Retries=3 -o Dir::Cache::Archives="$HOME/rocm-apt" \
+            libatomic1 libquadmath0 "${pkgs[@]}"
+          # actions/cache runs as the runner user: hand the archive back.
+          sudo rm -f "$HOME/rocm-apt/lock"
+          sudo chown -R "$(id -u):$(id -g)" "$HOME/rocm-apt"
+          installed=$(dpkg-query -W -f='${Package}=${Version} ' 'amdrocm*')
+          for p in "${pkgs[@]}"; do
+            case " $installed" in
+              *" $p "*) ;;
+              *) echo "::error title=rocm pin::$p is not installed ($installed)"; exit 1 ;;
+            esac
+          done
+          # Any other amdrocm package apt pulled in must carry the pin too
+          # (an empty version is a name dpkg only knows, not installed).
+          for p in $installed; do
+            case "$p" in
+              *"=$ROCM_VER" | *=) ;;
+              *) echo "::error title=rocm pin::$p is not at $ROCM_VER ($installed)"; exit 1 ;;
+            esac
+          done
+          # sed, not head: with pipefail an early-closing reader can SIGPIPE dpkg.
+          amdclang=$(dpkg -L "amdrocm-llvm$ROCM_PKG" | grep -E '/bin/amdclang\+\+$' | sed -n 1p)
+          HDR=$(dpkg -L "amdrocm-runtime-dev$ROCM_PKG" | grep -E '/include/hip/hip_runtime\.h$' | sed -n 1p)
+          echo "ROCM_PATH=${HDR%/include/hip/hip_runtime.h}" >> "$GITHUB_ENV"
+          dirname "$amdclang" >> "$GITHUB_PATH"
+          echo "::notice title=rocm apt install::$(( $(date +%s) - start ))s; $cached .deb files were cached; archive now $(find "$HOME/rocm-apt" -maxdepth 1 -name "*.deb" | wc -l) files, $(du -sh "$HOME/rocm-apt" | cut -f1); ${installed}; $("$amdclang" --version | sed -n 1p); ROCM_PATH=${HDR%/include/hip/hip_runtime.h}"
+
+      - name: Header probe and fixture self-test (facts the engine tables rely on)
+        shell: bash
+        run: |
+          trap 'echo "::error title=hip header probe::line $LINENO: $BASH_COMMAND"' ERR
+          inc="$ROCM_PATH/include/hip/amd_detail"
+          grep -n -m3 'The mask must be a 64-bit integer' "$inc/amd_warp_sync_functions.h"
+          grep -n -m4 -A3 'warpSize' "$inc/amd_warp_functions.h"
+          # One grep per fact; a missing one is named in its own annotation.
+          for mac in hipLaunchKernelGGL HIP_SYMBOL HIP_KERNEL_NAME; do
+            grep -n -m1 "define $mac\\b" "$inc/amd_hip_runtime.h" ||
+              { echo "::error title=hip header probe::no '#define $mac' in amd_hip_runtime.h"; exit 1; }
+          done
+          for fn in 'hipMemcpyToSymbol' 'hipMallocManaged('; do
+            grep -n -m4 -F "$fn" "$ROCM_PATH/include/hip/hip_runtime_api.h" ||
+              { echo "::error title=hip header probe::no '$fn' in hip_runtime_api.h"; exit 1; }
+          done
+          ls -l "$ROCM_PATH/include/hip/hip_fp16.h"
+          # From here a non-zero status is reported by the lines below.
+          trap - ERR
+          set +e
+          python3 tests/cpp_compile_gate.py --track hip --fixtures -v 2>&1 | tee /tmp/fixtures.out
+          status=${PIPESTATUS[0]}
+          summary=$(grep -E '^  (compiler:|fixtures:|compiler calls)|^FIXTURES GREEN|^cpp_compile_gate:' /tmp/fixtures.out | sed 's/^ *//' | awk '{gsub(/%/, "%25"); printf "%s%%0A", $0}')
+          echo "::notice title=hip fixtures::${summary}"
+          grep -E '^  fixture ' /tmp/fixtures.out | sed 's/%/%25/g; s/^  /::error title=hip fixtures::/'
+          if [ "$status" -ne 0 ] && ! grep -q '^PROBLEMS' /tmp/fixtures.out; then
+            tail -25 /tmp/fixtures.out | sed 's/%/%25/g; s/^/::error title=hip fixtures::/'
+          fi
+          exit $status
+
+      # Two gate runs. The self-test bank (tests/hip_gate_selftest.json)
+      # always has questions, so the syntax check, both code-generation
+      # passes and both fails_in passes compile real HIP on every push; then
+      # the template's HIP bank, which is empty until lane A2 lands.
+      - name: HIP compile gate (ROCm 10.0 HIP-Clang, gfx942)
+        if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}
+        shell: bash
+        run: |
+          set +e
+          gate() {  # gate <annotation title> <output file> <gate args...>
+            local t=$1 out=$2 status summary
+            shift 2
+            python3 tests/cpp_compile_gate.py --track hip --codegen -v "$@" 2>&1 | tee "$out"
+            status=${PIPESTATUS[0]}
+            summary=$(grep -E '^  (compiler:|jobs:|[0-9]+ must-compile|(canonical|alt|accept|init-form|scalar-form|reject|codegen-dev|codegen-hos) |compiler calls)|^cpp_compile_gate:|^P11 SCALAR|^COMPILE GATE' "$out" | sed 's/^ *//' | awk '{gsub(/%/, "%25"); printf "%s%%0A", $0}')
+            echo "::notice title=$t::${summary}"
+            # Scalar-form findings (non-fatal) become warnings, problems
+            # errors; each item with its indented continuation lines is one
+            # annotation.
+            awk -v t="$t" '
+              function esc(s) { gsub(/%/, "%25", s); return s }
+              function flush() { if (buf != "") print "::" lvl " title=" t "::" buf; buf = "" }
+              /^P11 SCALAR-FORM FINDINGS/ { flush(); lvl = "warning"; print "::warning title=" t "::" esc($0); next }
+              /^PROBLEMS/ { flush(); lvl = "error"; print "::error title=" t "::" esc($0); next }
+              lvl && /^      / { buf = buf "%0A" esc(substr($0, 7)); next }
+              lvl && /^  / { flush(); buf = esc(substr($0, 3)); next }
+              { flush(); lvl = "" }
+              END { flush() }' "$out"
+            if [ "$status" -ne 0 ] && ! grep -q '^PROBLEMS' "$out"; then
+              tail -25 "$out" | sed 's/%/%25/g; s/^/::error title='"$t"'::/'
+            fi
+            return $status
+          }
+          gate 'hip compile gate (self-test bank)' /tmp/gate_selftest.out --bank tests/hip_gate_selftest.json
+          s1=$?
+          if [ "$s1" -eq 0 ] && ! grep -qE '^  codegen-dev compile +[1-9]' /tmp/gate_selftest.out; then
+            echo "::error title=hip compile gate (self-test bank)::the device code-generation pass compiled nothing"
+            s1=1
+          fi
+          gate 'hip compile gate' /tmp/gate.out
+          s2=$?
+          if grep -q 'no hip questions' /tmp/gate.out; then
+            echo "::warning title=hip compile gate::the template has no HIP questions yet; only the self-test bank was compiled"
+          fi
+          [ "$s1" -eq 0 ] && [ "$s2" -eq 0 ]
+
+      # pattern_qa and redteam learn the hip track in lane A0 (HIP-SPEC 8),
+      # which also appends 'hip' to the template's TRACKS (append-only) and
+      # adds the markers and tests/redteam_hip.json. Before that these two
+      # steps skip with a notice; after it they always run, and a missing
+      # tests/redteam_hip.json is an error.
+      - name: HIP grader (pattern_qa)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if ! grep -qE "const TRACKS *= *\[[^]]*'hip'" src/index.template.html; then
+            echo "::notice title=hip pattern_qa::skipped: the template's TRACKS has no 'hip' yet (lane A0)"
+            exit 0
+          fi
+          node tests/pattern_qa.mjs --track hip
+
+      - name: HIP red-team
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if ! grep -qE "const TRACKS *= *\[[^]]*'hip'" src/index.template.html; then
+            echo "::notice title=hip red-team::skipped: the template's TRACKS has no 'hip' yet (lane A0)"
+            exit 0
+          fi
+          if [ ! -f tests/redteam_hip.json ]; then
+            echo "::error title=hip red-team::TRACKS has 'hip' but tests/redteam_hip.json is missing"
+            exit 1
+          fi
+          node tests/redteam.mjs --track hip
