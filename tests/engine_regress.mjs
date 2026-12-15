@@ -2570,7 +2570,9 @@ if (!process.env.SKIP_PYTHON) {
       const before = fails.length;
       if (!/^GT1-[A-Za-z0-9_-]+$/.test(code)) { fails.push(name + ': bad code shape ' + code); continue; }
       if (code.length !== 4 + Math.ceil((6 + Math.ceil(bank.length / 8) + 4) * 4 / 3)) fails.push(name + ': length ' + code.length);
-      if (bank.length === 300 && code.length !== 68) fails.push(name + ': a 300-question code is ' + code.length + ' characters, not 68');
+      // HIP-SPEC 7.6: the length is computed from the bank while the HIP bank
+      // is partial (the line above); the full 350-question bank is 76.
+      if (bank.length === 350 && code.length !== 76) fails.push(name + ': a 350-question code is ' + code.length + ' characters, not 76');
       const by = bytesOf(code);
       if (by[0] !== 1) fails.push(name + ': version byte ' + by[0]);
       if (((by[4] << 8) | by[5]) !== bank.length) fails.push(name + ': count field ' + ((by[4] << 8) | by[5]));
@@ -3238,10 +3240,21 @@ if (!process.env.SKIP_PYTHON) {
     if (app.state.getActiveTrack() !== 'rust') fails.push('active track ' + app.state.getActiveTrack());
     if (app.state.state.activity.length !== 0) fails.push('activity not emptied');
     const scr = await t.screen(app);
-    if (!scr.includes('Imported a v4.2 code: SQL, Python, JavaScript and Rust replaced; C++ and CUDA progress on this device kept.')) fails.push('legacy import line missing: ' + scr.slice(0, 300));
+    if (!scr.includes('Imported a v4.2 code: SQL, Python, JavaScript and Rust replaced; C++, CUDA and HIP progress on this device kept.')) fails.push('legacy import line missing: ' + scr.slice(0, 300));
     if (msgs.length !== 1 || !/^Progress imported from a share code: \d+ of \d+ cleared\.$/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
-    // The current encoder never writes a 47-character body.
+    // The current encoder never writes a 47-character body, nor (once the
+    // bank is not the v4.4 one) a 64-character one.
     if (app.state.exportCode().length === 51) fails.push('current code has the legacy length');
+    if (ShareCode.bank().length !== 300 && app.state.exportCode().length === 68) fails.push('current code has the v4.3 / v4.4 length');
+    // C3: importCode / importAny return {kind, legacy, tracks}.
+    {
+      const r = app.state.importAny(V42);
+      if (!r || r.kind !== 'code' || r.legacy !== 'v4.2' || r.tracks.join() !== 'python,sql,javascript,rust') fails.push('importAny(v4.2 code) returned ' + JSON.stringify(r));
+      const cur = app.state.importAny(app.state.exportCode());
+      if (!cur || cur.kind !== 'code' || cur.legacy !== false || cur.tracks.join() !== g.TRACKS.join()) fails.push('importAny(current code) returned ' + JSON.stringify(cur));
+      const js = app.state.importAny(app.state.exportJson());
+      if (!js || js.kind !== 'json' || js.legacy !== false || js.tracks.join() !== g.TRACKS.join()) fails.push('importAny(json) returned ' + JSON.stringify(js));
+    }
     return { fails, note: t.hasCuda() ? '' : 'cuda kept-progress part needs cuda questions (cpp part ran)' };
   });
   if (r6.note) notes.push('#6 ' + r6.note);
@@ -3259,19 +3272,77 @@ if (!process.env.SKIP_PYTHON) {
     const code = ShareCode.encode({ completed, activeTrack: 'cpp' });
     const want = 4 + Math.ceil((6 + Math.ceil(n / 8) + 4) * 4 / 3);
     if (code.length !== want) fails.push('length ' + code.length + ' for ' + n + ' questions');
-    if (n === 300 && code.length !== 68) fails.push('300-question code is not 64 characters after GT1-');
+    if (n === 350 && code.length !== 76) fails.push('350-question code is not 72 characters after GT1-');
     const dec = ShareCode.decode(code);
     if (dec.legacy) fails.push('current code decoded as legacy');
     g.TRACKS.forEach((tr) => { if (Object.keys(dec.completed[tr]).sort().join() !== Object.keys(completed[tr]).sort().join()) fails.push(tr + ' differs after the round trip'); });
     if (dec.activeTrack !== 'cpp' || ShareCode.encode(dec) !== code) fails.push('active track / re-encode');
     await t.typeLine(app, 'import ' + code);
     if (JSON.stringify(app.state.state.completed) !== JSON.stringify(dec.completed)) fails.push('import of the round-tripped code differs');
-    return { fails, note: n === 300 ? ''
-      : (n < 300 ? 'needs cuda questions for the 64-character length' : 'the 64-character pin is for the 300-question bank')
+    // HIP-SPEC 7.6: the length is computed from the bank while the HIP bank
+    // is partial; the 72-character pin applies to the full 350-question bank.
+    return { fails, note: n === 350 ? ''
+      : (n < 300 ? 'needs cuda questions for the full-bank length' : 'the 72-character pin is for the 350-question bank')
         + ' (round trip ran at ' + n + ' questions, ' + (code.length - 4) + ' characters)' };
   });
   if (r7.note) notes.push('#7 ' + r7.note);
-  report('v4.3 #7: a current (64 characters at 300 questions) code round-trips' + (r7.note ? ' [' + r7.note + ']' : ''), r7.fails);
+  report('v4.3 #7: a current (72 characters at 350 questions) code round-trips' + (r7.note ? ' [' + r7.note + ']' : ''), r7.fails);
+
+  // HIP-SPEC 7.6 (lane A3): the V44 fixture, made by v4.4.0's own encoder:
+  // sql_intro_01..10, cpp_intro_01..03, cuda_intro_01, cuda_mas_10, active
+  // cuda. With HIP questions in the bank it is a v4.3 / v4.4 (LEGACY_6)
+  // code: the import replaces the six original tracks and keeps HIP. With
+  // an empty HIP bank the current id list IS LEGACY_6 and the code decodes
+  // as current (C1).
+  const r7b = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, ShareCode } = g;
+    const t = window.__t;
+    const fails = [];
+    const V44 = 'GT1-AQbZYwEsAAAAAAAAP_AAAAAAAAAAAAAAAAAAAAAAAOAAAAAAACAAAAAAABCgcVAQ';
+    if (V44.length !== 68) fails.push('fixture length');
+    if (!t.hasCuda()) return { fails, note: 'needs cuda questions' };
+    const hip = t.hasHip();
+    const Q = g.QUESTIONS;
+    const want = {
+      sql: Q.sql.introductory.map((q) => q.id).sort().join(),
+      cpp: Q.cpp.introductory.slice(0, 3).map((q) => q.id).sort().join(),
+      cuda: [Q.cuda.introductory[0].id, Q.cuda.master[9].id].sort().join(),
+    };
+    let dec = null;
+    try { dec = ShareCode.decode(V44); } catch (e) { fails.push('v4.4 code refused: ' + e.message); return { fails }; }
+    const six = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'];
+    if (hip ? dec.legacy !== 'v4.3' : dec.legacy !== false) fails.push('decode legacy ' + JSON.stringify(dec.legacy) + ' (hip questions: ' + hip + ')');
+    if (dec.tracks.join() !== (hip ? six.join() : g.TRACKS.join())) fails.push('decode tracks ' + dec.tracks.join());
+    ['sql', 'cpp', 'cuda'].forEach((tr) => { if (Object.keys(dec.completed[tr] || {}).sort().join() !== want[tr]) fails.push('decode ' + tr + ': ' + Object.keys(dec.completed[tr] || {}).join()); });
+    if (dec.activeTrack !== 'cuda') fails.push('decode active ' + dec.activeTrack);
+    await t.fresh();
+    app.state.markComplete('sql', 'sql_am_01');
+    app.state.markComplete('rust', 'rs_intro_05');
+    const hipKeep = hip ? ['introductory', 'amateur', 'intermediate', 'experienced', 'master'].map((ti) => (Q.hip[ti] || [])[0]).filter(Boolean)[0].id : null;
+    if (hipKeep) app.state.markComplete('hip', hipKeep);
+    app.term.clear();
+    const live = t.liveLog();
+    await t.typeLine(app, 'import ' + V44);
+    const msgs = await live.stop();
+    const ids = (tr) => Object.keys(app.state.state.completed[tr] || {}).sort().join();
+    ['sql', 'cpp', 'cuda'].forEach((tr) => { if (ids(tr) !== want[tr]) fails.push(tr + ' after import: ' + ids(tr)); });
+    if (ids('rust') || ids('python') || ids('javascript')) fails.push('rust / python / js not replaced: ' + ids('rust') + ' | ' + ids('python') + ' | ' + ids('javascript'));
+    if (hipKeep && ids('hip') !== hipKeep) fails.push('HIP not kept: ' + ids('hip'));
+    if (app.state.getActiveTrack() !== 'cuda') fails.push('active track ' + app.state.getActiveTrack());
+    const scr = await t.screen(app);
+    const line = 'Imported a v4.3/v4.4 code: SQL, Python, JavaScript, Rust, C++ and CUDA replaced; HIP progress on this device kept.';
+    if (hip ? !scr.includes(line) : /Imported a v4/.test(scr)) fails.push('import line: ' + scr.slice(0, 400));
+    const cleared = hipKeep ? 16 : 15;
+    if (msgs.length !== 1 || msgs[0] !== 'Progress imported from a share code: ' + cleared + ' of ' + app.state.totalAuthored() + ' cleared.') fails.push('sr: ' + JSON.stringify(msgs));
+    const n = ShareCode.bank().length;
+    const len = app.state.exportCode().length;
+    if (len !== 4 + Math.ceil((6 + Math.ceil(n / 8) + 4) * 4 / 3)) fails.push('exportCode length ' + len + ' at ' + n + ' questions');
+    if (n === 350 && len !== 76) fails.push('exportCode at 350 questions is ' + len + ' characters, not 76');
+    await t.fresh();
+    return { fails, note: hip ? '' : 'the kept-HIP part waits for hip questions (decode, replace and length ran)' };
+  });
+  if (r7b.note) notes.push('V44 ' + r7b.note);
+  report('v4.5 V44: a v4.4.0 64-character code imports, replaces the six original tracks, keeps HIP, says "v4.3/v4.4 code"; the current code is longer' + (r7b.note ? ' [' + r7b.note + ']' : ''), r7b.fails);
 
   const r8 = await p7.evaluate(async (hipFinal) => {
     const g = window.__ghost, { app, PromoSeen, Achievements } = g;

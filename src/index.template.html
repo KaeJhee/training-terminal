@@ -8963,7 +8963,7 @@
 
   /* ============================================================
      SHARE CODE (v4.2) — progress as a short line: "GT1-" + base64url
-     of 48 bytes, 64 characters, for the 300-question bank:
+     of 54 bytes, 72 characters, for the 350-question bank (v4.5):
        [0]      format version (1)
        [1]      active track: 0 = none, i + 1 = TRACKS[i]
        [2..3]   question-set tag: low 16 bits of CRC-32 over the
@@ -8982,10 +8982,19 @@
      back the exact same text (canonical form). Error messages never
      repeat the pasted text.
      v4.3 (D18): still GT1. The body length picks the bank table before
-     any other check: 64 characters = the current bank (TRACKS, 300
-     questions); 47 = LEGACY_4, a v4.2 code over the first four tracks
-     (200 questions; its set tag is recomputed from those ids). A legacy
-     decode carries `legacy: true` and only the four tracks it covers.
+     any other check: 47 characters = LEGACY_4, a v4.2 code over the
+     first four tracks (200 questions); 64 = LEGACY_6, a v4.3 / v4.4 code
+     over the six original tracks (300 questions); the current bank
+     (TRACKS, 350 questions with HIP: 72 characters) is the third table.
+     Each legacy table recomputes its set tag from its own ids.
+     v4.5 (HIP-SPEC H9, C1): two tables can share a body length (a bank
+     of 301-304 questions is 64 characters too, and while the HIP bank is
+     empty the current list IS LEGACY_6). decode keeps the tables whose
+     question count equals the header's N and whose set tag equals the
+     header's tag (both covered by the CRC); tables that remain have the
+     same id list, and the current one is taken. A decode carries
+     `legacy: 'v4.2' | 'v4.3' | false` and `tracks`, the table's track
+     list (completed holds only those tracks).
      ============================================================ */
   const ShareCode = (() => {
     const PREFIX = 'GT1-';
@@ -9007,9 +9016,12 @@
       return (crc ^ 0xFFFFFFFF) >>> 0;
     }
     function ascii(s) { return Uint8Array.from(String(s), (ch) => ch.charCodeAt(0) & 0xFF); }
-    // The v4.2 track list. TRACKS is append-only, so these ids keep their
-    // bit positions; the first 200 ids must never be renamed or reordered.
+    // The v4.2 and v4.3 / v4.4 track lists. TRACKS is append-only, so these
+    // ids keep their bit positions; the first 300 ids (200 for LEGACY_4)
+    // must never be renamed or reordered, since each legacy table's set tag
+    // is recomputed from its own ids.
     const LEGACY_4 = ['python', 'sql', 'javascript', 'rust'];
+    const LEGACY_6 = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'];
     /** Every question in code order (over `tracks`, default TRACKS). */
     function bank(tracks) {
       const out = [];
@@ -9042,14 +9054,19 @@
     }
     function byteLength(n) { return 6 + Math.ceil(n / 8) + 4; }
     function b64Length(nBytes) { return Math.floor(nBytes / 3) * 4 + [0, 2, 3][nBytes % 3]; }
-    /** Decode tables keyed by body length: { len: {list, tracks, legacy} }.
-     *  The current bank wins if the two lengths ever coincide. */
+    /** Decode tables keyed by body length: { len: [{list, tracks, legacy}] },
+     *  the current bank first in its list. Two tables may share a length;
+     *  decode picks by the header's question count and set tag (C1). */
     function tables() {
       const out = {};
-      const leg = bank(LEGACY_4);
-      out[b64Length(byteLength(leg.length))] = { list: leg, tracks: LEGACY_4, legacy: true };
-      const cur = bank();
-      out[b64Length(byteLength(cur.length))] = { list: cur, tracks: TRACKS, legacy: false };
+      const add = (tracks, legacy) => {
+        const list = bank(tracks);
+        const len = b64Length(byteLength(list.length));
+        (out[len] || (out[len] = [])).push({ list, tracks, legacy });
+      };
+      add(TRACKS, false);
+      add(LEGACY_6, 'v4.3');
+      add(LEGACY_4, 'v4.2');
       return out;
     }
     /** The code for a GameState-shaped object ({completed, activeTrack}). */
@@ -9080,19 +9097,19 @@
       const fail = (m) => { throw new Error(m); };
       if (typeof text !== 'string') fail('share code must be text');
       const s = text.trim();
-      if (s.length > MAX_LEN) fail('share code is too long (a code is about 68 characters)');
+      if (s.length > MAX_LEN) fail('share code is too long (a code is about 76 characters)');
       const m = /^GT(\d{1,3})-([\s\S]*)$/i.exec(s);
       if (!m) fail('not a share code (codes start with GT1-)');
       if (m[1] !== '1') fail('share code version is not supported here (this page reads GT1 codes)');
       const body = m[2];
       if (!/^[A-Za-z0-9_-]+$/.test(body)) fail('share code has characters that are not part of a code (letters, digits, - and _ only)');
-      // D18: the body length selects the bank table, before the length check.
-      const table = tables()[body.length];
-      if (!table) {
+      // D18: the body length selects the bank tables, before the length check.
+      const cands = tables()[body.length];
+      if (!cands) {
         fail('share code is the wrong length: ' + b64Length(byteLength(bank().length)) + ' characters expected after GT1-, got ' + body.length + ' (cut off, or extra characters?)');
       }
-      const list = table.list;
-      const want = byteLength(list.length);
+      // Every table of one body length has the same byte length.
+      const want = byteLength(cands[0].list.length);
       const bytes = fromB64(body);
       if (!bytes || bytes.length !== want || toB64(bytes) !== body) fail('share code is not in its canonical form (a character was changed)');
       const at = bytes.length - 4;
@@ -9100,8 +9117,16 @@
       if (crc32(bytes.subarray(0, at)) !== stored) fail('share code checksum does not match (a character was mistyped or changed)');
       if (bytes[0] !== VERSION) fail('share code version is not supported here (this page reads GT1 codes)');
       const n = (bytes[4] << 8) | bytes[5];
-      if (n !== list.length) fail('share code holds ' + n + ' questions; this page has ' + list.length);
-      if (((bytes[2] << 8) | bytes[3]) !== bankTag(list)) fail('share code was made for a different question set');
+      // C1: keep the tables whose count and set tag match the header (both
+      // under the CRC); the current table comes first, so it wins among
+      // tables with the same id list. The messages name the first table of
+      // this length (the current one when it has this length).
+      const byN = cands.filter((c) => c.list.length === n);
+      if (!byN.length) fail('share code holds ' + n + ' questions; this page has ' + cands[0].list.length);
+      const tag = (bytes[2] << 8) | bytes[3];
+      const table = byN.find((c) => bankTag(c.list) === tag);
+      if (!table) fail('share code was made for a different question set');
+      const list = table.list;
       if (bytes[1] > table.tracks.length) fail('share code names an unknown track');
       const padBits = Math.ceil(n / 8) * 8 - n;
       if (padBits && (bytes[6 + Math.ceil(n / 8) - 1] & ((1 << padBits) - 1))) fail('share code has bits set past the last question');
@@ -9110,11 +9135,10 @@
       list.forEach((q, i) => {
         if (bytes[6 + (i >> 3)] & (0x80 >> (i & 7))) completed[q.track][q.id] = true;
       });
-      const out = { activeTrack: bytes[1] ? table.tracks[bytes[1] - 1] : null, completed };
-      if (table.legacy) out.legacy = true;
-      return out;
+      return { activeTrack: bytes[1] ? table.tracks[bytes[1] - 1] : null, completed,
+               legacy: table.legacy, tracks: table.tracks.slice() };
     }
-    return { PREFIX, MAX_LEN, LEGACY_4, encode, decode, looks, crc32, bank };
+    return { PREFIX, MAX_LEN, LEGACY_4, LEGACY_6, encode, decode, looks, crc32, bank };
   })();
 
   /* ============================================================
@@ -9340,11 +9364,14 @@
     exportCode()     { return ShareCode.encode(this.state); }
     /** v4.2: replace progress from a share code. The code carries only
      *  completions and the active track: the activity log starts empty and
-     *  the session counts on this device are kept. Throws on a bad code. */
+     *  the session counts on this device are kept. Throws on a bad code.
+     *  v4.5 (C3): returns {legacy: 'v4.2' | 'v4.3' | false, tracks}, the
+     *  tracks the code replaced. */
     importCode(code) {
       const dec = ShareCode.decode(code);
-      // D18: a v4.2 (LEGACY_4) code replaces the four tracks it covers and
-      // keeps this device's completions in every later track.
+      // D18: a legacy code (v4.2 LEGACY_4, v4.3 / v4.4 LEGACY_6) replaces
+      // the tracks it covers and keeps this device's completions in every
+      // later track.
       const completed = Object.assign({}, dec.completed);
       if (dec.legacy) {
         TRACKS.forEach((t) => { if (!(t in completed)) completed[t] = Object.assign({}, this.state.completed[t] || {}); });
@@ -9355,13 +9382,15 @@
       });
       if (!next) throw new Error('share code could not be read');
       this._adopt(next);
-      return !!dec.legacy;
+      return { legacy: dec.legacy || false, tracks: dec.tracks.slice() };
     }
     /** `import` accepts either: a share code (GT1-…) or exported JSON.
-     *  Returns 'code', 'legacy-code' (a v4.2 four-track code) or 'json'. */
+     *  Returns {kind: 'code' | 'json', legacy: 'v4.2' | 'v4.3' | false,
+     *  tracks}: `tracks` are the tracks the import replaced (every track
+     *  for JSON and a current code). */
     importAny(text) {
-      if (ShareCode.looks(text)) return this.importCode(text) ? 'legacy-code' : 'code';
-      this.importJson(text); return 'json';
+      if (ShareCode.looks(text)) return Object.assign({ kind: 'code' }, this.importCode(text));
+      this.importJson(text); return { kind: 'json', legacy: false, tracks: TRACKS.slice() };
     }
     /** E1-5: another tab wrote ghostTerminal.state. Take its progress and
      *  activity; this tab keeps its active track and session counts (it may
@@ -25620,7 +25649,7 @@
     _doImport(json) {
       this.ui.promoDismiss();
       try {
-        const kind = this.state.importAny(json);
+        const res = this.state.importAny(json);
         // The ledger describes another history; seen keys only ever grow.
         PromoLog.clear();
         try { PromoSeen.reconcile(this.state); } catch (_) {}
@@ -25638,12 +25667,20 @@
         this._hintPos.clear(); this._missPos.clear(); this._review = null;
         this._lastPromoInfo = null;
         const n = this.state.totalCompleted();
-        const msg = (kind === 'code' || kind === 'legacy-code' ? 'Progress imported from a share code: ' : 'Progress imported: ')
+        const msg = (res.kind === 'code' ? 'Progress imported from a share code: ' : 'Progress imported: ')
           + n + ' of ' + this.state.totalAuthored() + ' cleared.';
         this.writeWrapped(this.C.green + '  ✓ ' + msg + this.C.reset);
-        // D18: a 47-character v4.2 code covers the first four tracks only.
-        if (kind === 'legacy-code') this.writeWrapped(this.C.dim + '  Imported a v4.2 code: SQL, Python, JavaScript and Rust replaced; C++ and CUDA progress on this device kept.' + this.C.reset);
-        if (kind === 'code' || kind === 'legacy-code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
+        // D18 / C3: a legacy code (47 characters: v4.2, four tracks; 64:
+        // v4.3 / v4.4, six tracks) replaces only the tracks it covers.
+        if (res.legacy) {
+          const and = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs.join(''));
+          const lbl = (xs) => and(xs.map((t) => trackLabel(t)));
+          const done = TRACKS_DISPLAY.filter((t) => res.tracks.includes(t));
+          const kept = TRACKS_DISPLAY.filter((t) => !res.tracks.includes(t));
+          this.writeWrapped(this.C.dim + '  Imported a ' + (res.legacy === 'v4.3' ? 'v4.3/v4.4' : res.legacy) + ' code: ' + lbl(done) + ' replaced'
+            + (kept.length ? '; ' + lbl(kept) + ' progress on this device kept' : '') + '.' + this.C.reset);
+        }
+        if (res.kind === 'code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
         announce(msg);
         this.updateHeader(); this.ui.renderAll(this);
         this._fx('statsReset');
