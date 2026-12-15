@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cGmL53DKv1F8CDVJra/jryLcwiptVHRDg+ktT8Vrs6g=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+4iguFmGFSjP34kCrdulYBjDthq7lil04IjN44jyeTg=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9241,6 +9241,129 @@
           } }
       ],
       "amateur": [
+        { "id":"hip_ama_01",
+          "tags":["kernels", "thread-indexing", "wavefronts"],
+          "hip_specific":true,
+          "hints":[
+            "A HIP kernel looks exactly like a CUDA one. Wave numbers come from dividing by the wave width.",
+            "__global__ void, blockIdx / blockDim / threadIdx and the global index formula port unchanged. Within a block, threads 0 to warpSize - 1 are wave 0, the next warpSize are wave 1, and so on.",
+            "`__global__ void lane_of(int* out) { out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x % warpSize; }` stores lanes. Yours stores wave numbers, named wave_of." ],
+          "prompt":"Kernel syntax ports to HIP unchanged. Define kernel wave_of(int* out), launched with exactly one thread per element of out, whose body stores in out[blockIdx.x * blockDim.x + threadIdx.x] the index of this thread's wavefront within its block, threadIdx.x / warpSize.",
+          "ctx":{"kind": "item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / warpSize;\n}",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"out": {"type": "int*"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / warpSize;\n}",
+              "__global__ void wave_of(int* out) { out[blockDim.x * blockIdx.x + threadIdx.x] = threadIdx.x / warpSize; }",
+              "__global__ void wave_of(int* out) {\n    out[threadIdx.x + blockIdx.x * blockDim.x] = threadIdx.x / warpSize;\n}"
+            ],
+            "reject":[
+              {"input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / 32;\n}", "expect_msg": "hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 assumption: on gfx942 threads 32-63 are still wave 0"},
+              {"input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x % warpSize;\n}", "expect_msg": "first difference near `threadIdx.x % warpSize`", "intentional": "the lane, not the wave"},
+              {"input": "__device__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / warpSize;\n}", "expect_msg": "first difference near `__device__ void wave_of(int* out) { out…`", "intentional": "a __device__ function cannot be launched"}
+            ]
+          } },
+        { "id":"hip_ama_02",
+          "tags":["lane-masks", "wavefronts"],
+          "hip_specific":true,
+          "hints":[
+            "The active-lane mask has one bit per lane. How many lanes can a gfx942 wavefront have?",
+            "Every HIP lane mask is a 64-bit unsigned long long, also on wave32 targets. A 32-bit unsigned silently drops lanes 32-63 of a wave64.",
+            "`unsigned long long voters = __ballot(ok);` stores a 64-bit ballot. Yours stores the active-lane mask in active." ],
+          "prompt":"Inside a kernel, record which lanes of this wavefront are active: declare unsigned long long active from __activemask(). HIP lane masks are 64-bit, even on wave32 GPUs.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"unsigned long long active = __activemask();",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"active": {"type": "unsigned long long", "deduce": "unsigned long long prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "unsigned long long active = __activemask();",
+              "const unsigned long long active = __activemask();",
+              "auto active = __activemask();",
+              "unsigned long long active{__activemask()};",
+              "long long unsigned active = __activemask();"
+            ],
+            "reject":[
+              {"input": "unsigned active = __activemask();", "expect_msg": "type of `active` should be `unsigned long long`", "why": "keeps lanes 0-31 only (-Werror=shorten-64-to-32; detector H-D7)"},
+              {"input": "unsigned int active{__activemask()};", "expect_msg": "type of `active` should be `unsigned long long`", "why": "brace narrowing from unsigned long long"},
+              {"input": "unsigned long long active = __activemask;", "expect_msg": "first difference near `__activemask`", "why": "names the function instead of calling it"}
+            ]
+          } },
+        { "id":"hip_ama_03",
+          "tags":["lane-masks", "warp-intrinsics"],
+          "hip_specific":true,
+          "hints":[
+            "A ballot gives one bit per lane; counting the set bits counts the lanes.",
+            "__ballot(p) returns a 64-bit mask of the lanes where p is true. __popc counts 32 bits and __popcll counts 64, so only __popcll sees all of a wave64.",
+            "`int idle = __popcll(__ballot(work == 0));` counts idle lanes. Yours counts lanes whose score is above 0.5f." ],
+          "prompt":"Given float score (this thread's), declare int voters: the number of lanes in the wavefront with score > 0.5f, from __ballot and the 64-bit population count __popcll.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* scores)", "pre": "float score = scores[blockIdx.x * blockDim.x + threadIdx.x];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int voters = __popcll(__ballot(score > 0.5f));",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"voters": {"type": "int", "deduce": "unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int voters = __popcll(__ballot(score > 0.5f));",
+              "const int voters = __popcll(__ballot(score > 0.5f));",
+              "int voters = __popcll(__ballot(0.5f < score));"
+            ],
+            "reject":[
+              {"input": "int voters = __popc(__ballot(score > 0.5f));", "expect_msg": "`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count", "why": "__popc takes 32 bits: lanes 32-63 are dropped (gate -Werror=shorten-64-to-32; detector H-D7)"},
+              {"input": "int voters = __popcll(__ballot_sync(0xffffffff, score > 0.5f));", "expect_msg": "a HIP lane mask is 64-bit: `0xffffffff` is a 32-bit `unsigned int` (the header static_asserts sizeof == 8)", "why": "32-bit mask: HIP static_asserts a 64-bit mask"},
+              {"input": "int voters = __popcll(__ballot(score >= 0.5f));", "expect_msg": "first difference near `score >= 0.5f`", "intentional": ">= counts 0.5f too"},
+              {"input": "auto voters = __popcll(__ballot(score > 0.5f));", "expect_msg": "`auto` makes `voters` a `unsigned int`, not `int`", "intentional": "__popcll returns unsigned int in HIP, so auto does not make voters an int (D14)"}
+            ]
+          } },
+        { "id":"hip_ama_04",
+          "tags":["memory-management", "streams-events"],
+          "hip_specific":false,
+          "hints":[
+            "Allocate first, then move the pages to the GPU before the kernel needs them.",
+            "hipMallocManaged gives one pointer valid on host and device (flags default to hipMemAttachGlobal). hipMemPrefetchAsync(ptr, bytes, device, stream) migrates the pages ahead of use.",
+            "`HIP_CHECK(hipMallocManaged(&ids, k * sizeof(long)));` then `HIP_CHECK(hipMemPrefetchAsync(ids, k * sizeof(long), gpu, side));` stages k longs. Yours stages n ints on s." ],
+          "prompt":"Given int* counts (declared), int n, int dev and hipStream_t s: allocate n ints of managed memory with hipMallocManaged, then prefetch them to device dev on stream s with hipMemPrefetchAsync. Wrap both calls in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(int n, int dev, hipStream_t s)", "pre": "int* counts = nullptr;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));",
+            "structure_alts":[],
+            "required":["HIP_CHECK"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));",
+              "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int), hipMemAttachGlobal));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));",
+              "HIP_CHECK(hipMallocManaged(&counts, sizeof(int) * n));\nHIP_CHECK(hipMemPrefetchAsync(counts, sizeof(int) * n, dev, s));"
+            ],
+            "reject":[
+              {"input": "HIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));\nHIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));", "expect_msg": "first difference near `hipMemPrefetchAsync`", "intentional": "prefetches before the allocation exists"},
+              {"input": "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, 0));", "expect_msg": "first difference near `0`", "intentional": "prefetches on the null stream, not s"},
+              {"input": "HIP_CHECK(hipMalloc(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));", "expect_msg": "first difference near `hipMalloc`", "intentional": "device memory is not managed: the host cannot touch it"}
+            ]
+          } },
         { "id":"hip_ama_05",
           "tags":["launch", "lds"],
           "hip_specific":true,
@@ -9269,6 +9392,158 @@
               {"input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), s, 2 * 256 * sizeof(float), a, b, out, n);", "expect_msg": "the shared-memory and stream slots look missing: `hipLaunchKernelGGL` needs both before the kernel's arguments (write `0, 0` for none)", "why": "LDS bytes and stream swapped"},
               {"input": "pair_sum<<<blocks, 256, 2 * 256 * sizeof(float), s>>>(a, b, out, n);", "expect_msg": "missing `hipLaunchKernelGGL`", "intentional": "the same launch, but the prompt asks for the HIP macro (required)"},
               {"input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2 * 256, s, a, b, out, n);", "expect_msg": "size is in bytes: multiply by sizeof(float)", "intentional": "512 bytes, not 512 floats"}
+            ]
+          } },
+        { "id":"hip_ama_06",
+          "tags":["wavefronts", "launch"],
+          "hip_specific":true,
+          "hints":[
+            "Ceiling-divide the block size by the wave width.",
+            "A block of blockDim.x threads runs as ceil(blockDim.x / warpSize) wavefronts: 4 for 256 threads on gfx942, 8 on RDNA. Integer ceiling division adds divisor - 1 first.",
+            "`int tiles = (len + width - 1) / width;` rounds up for tiles of width. Yours divides blockDim.x by warpSize." ],
+          "prompt":"Inside a kernel, declare int waves: how many wavefronts the block has, rounding up, from blockDim.x and warpSize.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(float* out)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int waves = (blockDim.x + warpSize - 1) / warpSize;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"waves": {"type": "int", "deduce": "unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int waves = (blockDim.x + warpSize - 1) / warpSize;",
+              "const int waves = (blockDim.x + warpSize - 1) / warpSize;",
+              "int waves = (warpSize - 1 + blockDim.x) / warpSize;",
+              "int waves = (blockDim.x - 1 + warpSize) / warpSize;"
+            ],
+            "reject":[
+              {"input": "int waves = blockDim.x / warpSize;", "expect_msg": "first difference near `blockDim.x`", "intentional": "rounds down: a partial wave is lost"},
+              {"input": "int waves = (blockDim.x + 63) / 64;", "expect_msg": "hard-coded wave size `63`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "hard-coded wave size (policy H20)"},
+              {"input": "int waves = (blockDim.x + 31) / 32;", "expect_msg": "hard-coded wave size `31`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 assumption: twice the count on gfx942"}
+            ]
+          } },
+        { "id":"hip_ama_07",
+          "tags":["memory-management", "streams-events"],
+          "hip_specific":false,
+          "hints":[
+            "The async memset takes the same three arguments as hipMemset, plus a stream.",
+            "hipMemsetAsync(ptr, byteValue, bytes, stream) queues the fill on stream, so it runs in order with that stream's kernels and copies. The size is in bytes.",
+            "`HIP_CHECK(hipMemsetAsync(d_flags, 0, k * sizeof(int), side));` clears k ints on side. Yours clears bins unsigned ints on s." ],
+          "prompt":"Zero the device histogram d_hist (bins unsigned ints) asynchronously on stream s with hipMemsetAsync, wrapped in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(unsigned int* d_hist, int bins, hipStream_t s)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipMemsetAsync(d_hist, 0, bins * sizeof(unsigned int), s));",
+            "structure_alts":[],
+            "required":["HIP_CHECK"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipMemsetAsync(d_hist, 0, bins * sizeof(unsigned int), s));",
+              "HIP_CHECK(hipMemsetAsync(d_hist, 0, sizeof(unsigned int) * bins, s));",
+              "HIP_CHECK(hipMemsetAsync(d_hist, 0, bins * sizeof(unsigned), s));"
+            ],
+            "reject":[
+              {"input": "HIP_CHECK(hipMemsetAsync(d_hist, 0, bins, s));", "expect_msg": "size is in bytes: multiply by sizeof(unsigned int)", "intentional": "bins bytes, not bins unsigned ints"},
+              {"input": "HIP_CHECK(hipMemset(d_hist, 0, bins * sizeof(unsigned int)));", "expect_msg": "first difference near `hipMemset`", "intentional": "not ordered on s"},
+              {"input": "HIP_CHECK(hipMemsetAsync(d_hist, 0, bins * sizeof(unsigned int)));", "expect_msg": "`hipMemsetAsync` has 3 arguments, the prompt asks for 4: write out the trailing arguments it names instead of leaving them to the defaults", "intentional": "the stream defaults to the null stream, not s"}
+            ]
+          } },
+        { "id":"hip_ama_08",
+          "tags":["porting", "memory-management"],
+          "hip_specific":true,
+          "hints":[
+            "A __constant__ variable is set through the symbol API, not hipMemcpy. The source is a host address.",
+            "hipMemcpyToSymbol(symbol, src, bytes) copies host bytes into a device symbol. HIP_SYMBOL(x) is defined as x; hipify adds it so code also builds on the NVIDIA path.",
+            "`HIP_CHECK(hipMemcpyFromSymbol(&h_scale, HIP_SYMBOL(scale), sizeof(double)));` reads a double back to the host. Yours copies the other way, into eps from h_eps." ],
+          "prompt":"Set the __constant__ float eps from host float h_eps with hipMemcpyToSymbol, naming the symbol through HIP_SYMBOL as hipify writes it (HIP_SYMBOL expands to its argument), wrapped in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(float h_eps)", "prelude": "__constant__ float eps;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float)));",
+            "structure_alts":[],
+            "required":["HIP_CHECK"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float)));",
+              "HIP_CHECK(hipMemcpyToSymbol(eps, &h_eps, sizeof(float)));",
+              "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float), 0, hipMemcpyHostToDevice));"
+            ],
+            "reject":[
+              {"input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), h_eps, sizeof(float)));", "expect_msg": "first difference near `h_eps`", "why": "passes the float, not its address"},
+              {"input": "HIP_CHECK(hipMemcpy(&eps, &h_eps, sizeof(float), hipMemcpyHostToDevice));", "expect_msg": "first difference near `hipMemcpy`", "intentional": "host code's &eps is not the device address of the symbol"},
+              {"input": "HIP_CHECK(hipMemcpyFromSymbol(&h_eps, HIP_SYMBOL(eps), sizeof(float)));", "expect_msg": "first difference near `hipMemcpyFromSymbol`", "intentional": "copies the wrong way"}
+            ]
+          } },
+        { "id":"hip_ama_09",
+          "tags":["atomics-reductions", "lds"],
+          "hip_specific":true,
+          "hints":[
+            "Many threads may hit the same bin. Use the atomic add, and pass the bin's address.",
+            "HIP provides atomicAdd and the _system variants but no _block ones. An atomic on __shared__ (LDS) memory is only visible inside the block anyway, so plain atomicAdd is the port.",
+            "`atomicAdd(&counts[k], 2u);` adds 2 to bin k. Yours adds 1 to bins[b]." ],
+          "prompt":"Given __shared__ unsigned int bins[256] and int b (this thread's bin), add 1 to bins[b] atomically. CUDA code often writes atomicAdd_block here; HIP has no _block variants, and atomicAdd on LDS already stays inside the block.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(const unsigned char* in)", "pre": "__shared__ unsigned int bins[256];\nint b = in[blockIdx.x * blockDim.x + threadIdx.x];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"atomicAdd(&bins[b], 1u);",
+            "structure_alts":["atomicAdd(&bins[b], 1);"],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "atomicAdd(&bins[b], 1u);",
+              "(void)atomicAdd(&bins[b], 1u);",
+              "atomicAdd(&bins[b], 1U);",
+              "atomicAdd(&bins[b], 1);"
+            ],
+            "reject":[
+              {"input": "atomicAdd_block(&bins[b], 1u);", "expect_msg": "first difference near `atomicAdd_block`", "why": "HIP has no _block atomics"},
+              {"input": "bins[b] += 1;", "expect_msg": "first difference near `bins[b] += 1`", "intentional": "a data race between threads with the same bin"},
+              {"input": "atomicAdd(bins[b], 1u);", "expect_msg": "first difference near `bins[b]`", "why": "passes the value, not its address"}
+            ]
+          } },
+        { "id":"hip_ama_10",
+          "tags":["wavefronts", "lds", "thread-indexing"],
+          "hip_specific":true,
+          "hints":[
+            "One lane per wavefront writes, into the slot numbered by its wavefront.",
+            "Lane 0 of wave w is the thread with threadIdx.x % warpSize == 0, and w = threadIdx.x / warpSize. Writing 32 instead of warpSize picks the wrong lanes on gfx942.",
+            "`if (threadIdx.x % warpSize == warpSize - 1) tails[threadIdx.x / warpSize] = s;` lets each wave's last lane write. Yours lets the first lane write v into partial." ],
+          "prompt":"After a wavefront reduction, float v holds the wave's sum in the wave's first lane. If threadIdx.x % warpSize == 0, write v to partial[threadIdx.x / warpSize] (partial is a __shared__ array).",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(float v)", "pre": "__shared__ float partial[32];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"if (threadIdx.x % warpSize == 0) partial[threadIdx.x / warpSize] = v;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "if (threadIdx.x % warpSize == 0) partial[threadIdx.x / warpSize] = v;",
+              "if (threadIdx.x % warpSize == 0) { partial[threadIdx.x / warpSize] = v; }",
+              "if (0 == threadIdx.x % warpSize) partial[threadIdx.x / warpSize] = v;"
+            ],
+            "reject":[
+              {"input": "if (threadIdx.x % 32 == 0) partial[threadIdx.x / 32] = v;", "expect_msg": "hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 assumption: on gfx942 lane 32 is mid-wave and holds no sum"},
+              {"input": "if (threadIdx.x == 0) partial[threadIdx.x / warpSize] = v;", "expect_msg": "first difference near `threadIdx.x`", "intentional": "only wave 0 writes"},
+              {"input": "partial[threadIdx.x / warpSize] = v;", "expect_msg": "first difference near `partial[threadIdx.x / warpSize] = v;`", "intentional": "every lane writes, most of them a partial value"}
             ]
           } }
       ],
