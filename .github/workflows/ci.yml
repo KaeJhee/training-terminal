@@ -352,12 +352,14 @@ jobs:
           inc="$ROCM_PATH/include/hip/amd_detail"
           grep -n -m3 'The mask must be a 64-bit integer' "$inc/amd_warp_sync_functions.h"
           grep -n -m4 -A3 'warpSize' "$inc/amd_warp_functions.h"
-          # One grep per fact, so each missing one fails on its own line.
+          # One grep per fact; a missing one is named in its own annotation.
           for mac in hipLaunchKernelGGL HIP_SYMBOL HIP_KERNEL_NAME; do
-            grep -n -m1 "define $mac\\b" "$inc/amd_hip_runtime.h"
+            grep -n -m1 "define $mac\\b" "$inc/amd_hip_runtime.h" ||
+              { echo "::error title=hip header probe::no '#define $mac' in amd_hip_runtime.h"; exit 1; }
           done
           for fn in 'hipMemcpyToSymbol' 'hipMallocManaged('; do
-            grep -n -m4 -F "$fn" "$ROCM_PATH/include/hip/hip_runtime_api.h"
+            grep -n -m4 -F "$fn" "$ROCM_PATH/include/hip/hip_runtime_api.h" ||
+              { echo "::error title=hip header probe::no '$fn' in hip_runtime_api.h"; exit 1; }
           done
           ls -l "$ROCM_PATH/include/hip/hip_fp16.h"
           # From here a non-zero status is reported by the lines below.

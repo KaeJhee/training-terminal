@@ -315,6 +315,9 @@ def run_all(tmp):
     check('v2 n1 one grep per macro',
           'for mac in hipLaunchKernelGGL HIP_SYMBOL HIP_KERNEL_NAME; do' in probe
           and "for fn in 'hipMemcpyToSymbol' 'hipMallocManaged('; do" in probe)
+    check('NEW-3 a missing header fact is named in its annotation',
+          "no '#define $mac' in amd_hip_runtime.h" in probe and "no '$fn' in hip_runtime_api.h" in probe
+          and 'fails on its own line' not in probe)
     check('v2 n2 every amdrocm package at the pin', 'is not at $ROCM_VER' in hip_job
           and '*"=$ROCM_VER" | *=) ;;' in hip_job)
     check('v2 n3 no unused AMDCLANG export', 'AMDCLANG=' not in hip_job)
