@@ -3175,7 +3175,16 @@ if (!process.env.SKIP_PYTHON) {
     const t = window.__t;
     const fails = [];
     await t.fresh();
-    t.completeTier('cpp', 0); t.completeTier('cpp', 1); t.completeTier('cpp', 2, 1);
+    // A promotion with no unlock shows a stamp with no plate.
+    t.completeTier('cpp', 0, 1);
+    PromoSeen.reconcile(app.state);
+    await t.typeLine(app, 'start cpp');
+    await t.submit(app, t.key(app));
+    if (app.state.getCurrentTier('cpp') !== 'amateur') fails.push('setup: cpp introductory not cleared');
+    else if (!document.querySelector('.promo-stamp:not([hidden])')) fails.push('no stamp for the cpp amateur promotion');
+    else if (document.querySelectorAll('.promo-stamp .promo-plate').length) fails.push('a plate on a promotion with no unlock: ' + document.querySelector('.promo-stamp__plates').textContent);
+    await t.typeLine(app, 'exit');
+    t.completeTier('cpp', 1); t.completeTier('cpp', 2, 1);
     PromoSeen.reconcile(app.state);
     if (PromoSeen.has('cuda:unlocked') || g.trackUnlocked(app.state, 'cuda')) fails.push('cuda open before the crossing');
     await t.typeLine(app, 'start cpp');
@@ -3191,6 +3200,10 @@ if (!process.env.SKIP_PYTHON) {
     if (msgs.length !== 1 || !/CUDA specialization unlocked/.test(msgs[0] || '') || !/Rank is now Experienced/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
     const nAct = app.state.state.activity.filter((a) => a.type === 'unlock' && a.detail === 'CUDA UNLOCKED').length;
     if (nAct !== 1) fails.push('CUDA UNLOCKED activity entries: ' + nAct);
+    // v4.5 fix round (UX B1): the HUD stamp (1280px, motion off: settled at
+    // once, held 4s) names the opened track, never "TRUE UNLOCKED".
+    const plates = Array.from(document.querySelectorAll('.promo-stamp .promo-plate')).map((p) => p.textContent);
+    if (plates.length !== 1 || plates[0] !== 'CUDA UNLOCKED') fails.push('stamp plates ' + JSON.stringify(plates));
     if (!Achievements.has('cuda_unlocked')) fails.push('Specialist not earned');
     if (!g.trackUnlocked(app.state, 'cuda')) fails.push('cuda still locked');
     const b = document.querySelector('#start-bar button[data-track="cuda"]');
@@ -4072,6 +4085,8 @@ if (!process.env.SKIP_PYTHON) {
     if (!/Porter/.test(msgs[0] || '')) fails.push('Porter not in the grade\'s sr message: ' + JSON.stringify(msgs));
     const nAct = app.state.state.activity.filter((a) => a.type === 'unlock' && a.detail === 'HIP UNLOCKED').length;
     if (nAct !== 1) fails.push('HIP UNLOCKED activity entries: ' + nAct);
+    const plates = Array.from(document.querySelectorAll('.promo-stamp .promo-plate')).map((p) => p.textContent);
+    if (plates.length !== 1 || plates[0] !== 'HIP UNLOCKED') fails.push('stamp plates ' + JSON.stringify(plates));
     if (!Achievements.has('hip_unlocked')) fails.push('Porter not earned');
     const b = document.querySelector('#start-bar button[data-track="hip"]');
     if (!b || b.hasAttribute('aria-disabled')) fails.push('start bar hip still disabled');

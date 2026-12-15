@@ -24873,7 +24873,7 @@
         this.ui.promoHeader(oldRank, to, motion);
         if (!reclear) {
           this.ui.promoShow({ kind, track, from, to, tempo, cells, summary: info.summary,
-                              rows: info.rows, items: info.items, totals: info.totals, unlock: showUnlock }, motion);
+                              rows: info.rows, items: info.items, totals: info.totals, unlock: info.unlock }, motion);
         }
       } catch (_) { /* presentation only */ }
     }

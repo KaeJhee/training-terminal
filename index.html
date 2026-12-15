@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qsmWN0F2UZZnnOgfccN4Fl2vWKU3zEQN7AKQwbS1xs0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EaDwH8asN0Zw6R6XNDZq1nQv1u89z0zMW2epQyH9LgQ=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -25443,7 +25443,7 @@ function stringifyArg(v) {
         this.ui.promoHeader(oldRank, to, motion);
         if (!reclear) {
           this.ui.promoShow({ kind, track, from, to, tempo, cells, summary: info.summary,
-                              rows: info.rows, items: info.items, totals: info.totals, unlock: showUnlock }, motion);
+                              rows: info.rows, items: info.items, totals: info.totals, unlock: info.unlock }, motion);
         }
       } catch (_) { /* presentation only */ }
     }
