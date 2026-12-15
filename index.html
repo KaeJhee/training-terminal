@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9WzXaPQbzCoelmerDunKNaIbuqWrB7IWcxMXAcrIbO8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aJLWb+nP1iQFjH9J0brh0hcKkCzQExT3ObtL9jNk9wM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1911,42 +1911,83 @@
   }
   function trackLabel(t) { const m = TRACK_META[t]; return m ? m.label : String(t || '').toUpperCase(); }
   function trackShort(t) { const m = TRACK_META[t]; return m ? m.short : String(t || '').toUpperCase(); }
+  /** "A, B and C" / "A, B or C" (help and usage texts built from lists). */
+  function andList(xs) { return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs.join(''); }
+  function orList(xs) { return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' or ' + xs[xs.length - 1] : xs.join(''); }
   /* D15: a specialization is open when its required tier is cleared (the
      required track's current tier is past it; getCurrentTier is cumulative)
      or when any of its own items is already complete (sticky, so imported
      progress and reviews stay reachable). Nothing is stored. `state` is the
      GameState. */
-  /* v4.5 Phase A (HIP-SPEC section 8, lane A0): HIP has no questions until
-     its bank lands (lane A2). Delete this and its two uses once it has. */
+  /* A track with no questions in this build (HIP while its bank is being
+     authored, HIP-SPEC section 8) stays locked even when its requirement is
+     met: nothing may start a track with nothing to grade. A no-op once the
+     track has questions. */
   function trackHasQuestions(t) {
     return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length > 0);
+  }
+  /** D15 / H3: the requirement alone (tier cleared, or a sticky item). */
+  function trackReqMet(state, t) {
+    const m = TRACK_META[t];
+    if (!m) return false;
+    if (!m.requires) return true;
+    const req = m.requires;
+    if (TIER_ORDER.indexOf(state.getCurrentTier(req.track)) > TIER_ORDER.indexOf(req.tier)) return true;
+    return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).some((q) => state.isComplete(t, q.id)));
   }
   function trackUnlocked(state, t) {
     const m = TRACK_META[t];
     if (!m) return false;
     if (!m.requires) return true;
-    // v4.5 Phase A: a specialization with no questions in this build stays
-    // locked, so nothing tries to start a track that has no engine and
-    // nothing to grade.
-    if (!trackHasQuestions(t)) return false;
-    const req = m.requires;
-    if (TIER_ORDER.indexOf(state.getCurrentTier(req.track)) > TIER_ORDER.indexOf(req.tier)) return true;
-    return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).some((q) => state.isComplete(t, q.id)));
+    return trackHasQuestions(t) && trackReqMet(state, t);
+  }
+  /** v4.5 (U4, U5): the step the learner can work on now for a locked `t`.
+      Walks the requires chain up while the required track is itself locked
+      (HIP needs CUDA, which needs C++) and returns the specialization whose
+      requirement is open to work on: `t` itself when its required track is
+      open, `cuda` for HIP while CUDA is locked. */
+  function trackLockStep(state, t) {
+    let s = t;
+    for (let i = 0; i < TRACKS.length; i++) {
+      const r = TRACK_META[s] && TRACK_META[s].requires;
+      if (!r || trackUnlocked(state, r.track)) return s;
+      s = r.track;
+    }
+    return s;
+  }
+  /** True when `t` is locked only because this build has no questions for it. */
+  function trackLockedEmpty(state, t) {
+    return !!(TRACK_META[t] && TRACK_META[t].requires) && !trackHasQuestions(t) && trackReqMet(state, t);
   }
   /** Why `t` is locked, e.g. "CUDA unlocks after C++ Intermediate (you are on
-      C++ Amateur, 4/10)"; '' when it is open. */
+      C++ Amateur, 4/10)"; '' when it is open. U4: when the required track is
+      itself locked, its lock is named instead of its progress: "HIP unlocks
+      after CUDA Intermediate (CUDA opens after C++ Intermediate first)". */
   function trackLockText(state, t) {
     const m = TRACK_META[t];
     if (!m || !m.requires || trackUnlocked(state, t)) return '';
     const req = m.requires;
     const cur = state.getCurrentTier(req.track);
-    // v4.5 Phase A: the requirement is met, but there is nothing to start.
-    if (!trackHasQuestions(t) && TIER_ORDER.indexOf(cur) > TIER_ORDER.indexOf(req.tier)) return `${trackLabel(t)} has no questions in this build yet`;
-    const n = state.countCompleteInTier(req.track, cur);
+    if (trackLockedEmpty(state, t)) return `${trackLabel(t)} has no questions in this build yet`;
     const head = `${trackLabel(t)} unlocks after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]}`;
+    const step = trackLockStep(state, t);
+    if (step !== t) {
+      const sr = TRACK_META[step].requires;
+      return `${head} (${trackLabel(step)} opens after ${trackLabel(sr.track)} ${TIER_LABELS[sr.tier]} first)`;
+    }
+    const n = state.countCompleteInTier(req.track, cur);
     return cur === req.tier
       ? `${head} (${trackLabel(req.track)} ${TIER_LABELS[cur]} ${n}/${GATE_SIZE})`
       : `${head} (you are on ${trackLabel(req.track)} ${TIER_LABELS[cur]}, ${n}/${GATE_SIZE})`;
+  }
+  /** The track `start` should point a learner at for a locked `t` (U5):
+      the first open ancestor (C++ for HIP while CUDA is locked); null when
+      `t` is locked only because it has no questions in this build. */
+  function trackLockStart(state, t) {
+    if (trackLockedEmpty(state, t)) return null;
+    const step = trackLockStep(state, t);
+    const r = TRACK_META[step] && TRACK_META[step].requires;
+    return r ? r.track : null;
   }
   const TIER_LABELS   = {
     introductory: 'Introductory',
@@ -9019,18 +9060,24 @@
   /** Tracks open to `state` (trackUnlocked), in display order. */
   function openTracks(state) { return TRACKS_DISPLAY.filter((t) => trackUnlocked(state, t)); }
   /** One-line lock note for rows: "LOCKED · C++ INT 7/10" (the required
-      tier and how many of its items are cleared); '' when `t` is open. */
+      tier and how many of its items are cleared); '' when `t` is open.
+      U4: the requirement of the first locked step up the chain (HIP with
+      CUDA locked: "LOCKED · C++ INT 7/10"); "LOCKED · NO ITEMS" for a
+      track with no questions in this build. */
   function trackLockShort(state, t) {
     const m = TRACK_META[t];
     if (!m || !m.requires || trackUnlocked(state, t)) return '';
-    const req = m.requires;
+    if (trackLockedEmpty(state, t)) return 'LOCKED · NO ITEMS';
+    const req = TRACK_META[trackLockStep(state, t)].requires;
     return `LOCKED · ${trackShort(req.track)} ${TIER_STEM[req.tier]} ${state.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE}`;
   }
-  /** "C++ Intermediate 7/10": the required tier and its count. */
+  /** "C++ Intermediate 7/10": the required tier and its count (U4: of the
+      first locked step up the chain, as trackLockShort). */
   function trackReqText(state, t) {
     const m = TRACK_META[t];
     if (!m || !m.requires) return '';
-    const req = m.requires;
+    if (trackLockedEmpty(state, t)) return 'no questions in this build yet';
+    const req = TRACK_META[trackUnlocked(state, t) ? t : trackLockStep(state, t)].requires;
     return `${trackLabel(req.track)} ${TIER_LABELS[req.tier]} ${state.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE}`;
   }
 
@@ -12665,7 +12712,7 @@
         ['JS SANDBOX', () => app.js.ready ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
         ['PYTHON', () => app.py.ready ? st(true, 'OK') : (app.py.requested ? st(null, 'LOADING') : st(null, 'ON DEMAND'))],
         ['RUST GRADER', () => app.rust.ready ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
-        ['C++ / CUDA GRADER', () => (app.engines && app.engines.cpp && app.engines.cpp.ready) ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
+        [REVEAL_ENGINES.filter((e) => e !== 'rust').map(trackLabel).join(' / ') + ' GRADER', () => (app.engines && app.engines.cpp && app.engines.cpp.ready) ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
       ];
       const finish = () => {
         if (finished) return;
@@ -13564,7 +13611,12 @@
         lk.hidden = !locked;
         if (locked) {
           const req = TRACK_META[t].requires;
-          const txt = `${trackLabel(t)} unlocks after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]} (${st.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE})`;
+          const step = trackLockStep(st, t);
+          const sr = TRACK_META[step].requires;
+          // U4: a chained lock names the step that opens first.
+          const txt = trackLockedEmpty(st, t) ? trackLockText(st, t)
+            : step !== t ? trackLockText(st, t)
+            : `${trackLabel(t)} unlocks after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]} (${st.countCompleteInTier(sr.track, sr.tier)}/${GATE_SIZE})`;
           if (lk.textContent !== txt) lk.textContent = txt;
         }
       });
@@ -23569,8 +23621,8 @@ function stringifyArg(v) {
       const saved = this.state.getActiveTrack();
       if (saved && TRACKS.includes(saved) && !trackUnlocked(this.state, saved)) {
         // A saved specialization that is locked again (an import or reset).
-        const req = TRACK_META[saved].requires;
-        this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)}, now locked. ${trackLockText(this.state, saved)}. Type \`start ${req.track}\`.` + this.C.reset);
+        const go = trackLockStart(this.state, saved);
+        this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)}, now locked. ${trackLockText(this.state, saved)}.` + (go ? ` Type \`start ${go}\`.` : '') + this.C.reset);
       } else if (saved && TRACKS.includes(saved)) {
         const tier = this.state.getCurrentTier(saved);
         const done = this.state.countCompleteInTier(saved, tier);
@@ -24201,7 +24253,7 @@ function stringifyArg(v) {
       const st = this._revealState();
       if (!st.open) {
         if (st.why === 'noq') say('No question on screen.');
-        else if (st.why === 'track') say('`reveal` is for the pattern-graded tracks (Rust, C++, CUDA). Try `hint`.');
+        else if (st.why === 'track') say('`reveal` is for the pattern-graded tracks (' + REVEAL_ENGINES.map(trackLabel).join(', ') + '). Try `hint`.');
         else if (st.why === 'sprint') say('reveal is off during a sprint; `skip` moves on.');
         else say(`reveal unlocks after ${REVEAL_AFTER} tries on this question (${st.n} of ${REVEAL_AFTER} so far). Try \`hint\`.`);
         return;
@@ -25447,7 +25499,7 @@ function stringifyArg(v) {
           await this.cmdShare(); break;
         case 'import':  this.cmdImport(rest.join(' ')); return;
         case 'exit':    this.writeln(this.C.dim + '  Not in a track.' + this.C.reset); break;
-        case 'reveal':  this.writeWrapped(this.C.dim + '  Not in a track. `reveal` works on a Rust, C++ or CUDA question after ' + REVEAL_AFTER + ' tries.' + this.C.reset); break;
+        case 'reveal':  this.writeWrapped(this.C.dim + '  Not in a track. `reveal` works on a ' + orList(REVEAL_ENGINES.map(trackLabel)) + ' question after ' + REVEAL_AFTER + ' tries.' + this.C.reset); break;
         case 'settings': this.cmdSettings(); break;
         default:
           this.writeln(this.C.red + `  Unknown command: ${cmd}` + this.C.reset);
@@ -25460,7 +25512,8 @@ function stringifyArg(v) {
       const rows = [
         ['help',          'Show this command list'],
         ['status',        'Show current track, rank, and progress'],
-        ['start <track>', 'Begin a training track (' + TRACKS_DISPLAY.join(' | ') + '; also c++, cu). cuda: specialization, unlocks after C++ Intermediate'],
+        ['start <track>', 'Begin a training track (' + TRACKS_DISPLAY.join(' | ') + '; also c++, cu). '
+          + PROMO_SPECS.map((sp, i) => { const r = TRACK_META[sp].requires; return sp + (i ? '' : ' unlocks') + ' after ' + trackLabel(r.track) + ' ' + TIER_LABELS[r.tier]; }).join('; ')],
         ['schema',        'Show SQL training database schema'],
         ['rank [track]',  'Rank insignia and track record'],
         ['rank brief',    'Promotion records as three lines (`rank full` restores)'],
@@ -25472,11 +25525,12 @@ function stringifyArg(v) {
         ['sprint [track]', 'Five random questions from your unlocked tiers against the clock. Esc abandons, `skip` moves on'],
         ['sprint board',  'Best sprint times on this device'],
         ['daily [track]', 'Today\'s drill: one question per track, picked by date. The streak counts days with at least one drill cleared'],
-        ['scratch [track]', 'Free runs, never graded or saved. scratch: SQL, Python, JavaScript (Rust, C++ and CUDA are pattern-graded; no compiler in the page)'],
+        ['scratch [track]', 'Free runs, never graded or saved. scratch: ' + TRACKS_DISPLAY.filter((t) => TRACK_META[t].scratch).map(trackLabel).join(', ')
+          + ' (' + andList(TRACKS_DISPLAY.filter((t) => !TRACK_META[t].scratch).map(trackLabel)) + ' are pattern-graded; no compiler in the page)'],
         ['debrief',       'Summary of this session (in a track: this visit); also shown when you exit a track'],
         ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
-        ['reveal',        '(in-track) a canonical answer after ' + REVEAL_AFTER + ' tries on a Rust, C++ or CUDA question; counts as a full hint'],
+        ['reveal',        '(in-track) a canonical answer after ' + REVEAL_AFTER + ' tries on a ' + orList(REVEAL_ENGINES.map(trackLabel)) + ' question; counts as a full hint'],
         ['exit',          '(in-track) return to base terminal'],
         ['clear',         'Clear the terminal'],
         ['export',        'Dump progress as JSON (promotion records, review queue, achievements, sprint times and daily history stay on this device)'],
@@ -25503,7 +25557,7 @@ function stringifyArg(v) {
       const track = this.state.getActiveTrack();
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'STATUS' + this.C.reset);
-      if (!track) this.writeWrapped(this.C.dim + '  No active track. Start: start ' + TRACKS_DISPLAY.join(' | ') + this.C.reset);
+      if (!track) this.writeWrapped(this.C.dim + '  No active track. Start: start ' + openTracks(this.state).join(' | ') + this.C.reset);
       else {
         const tier  = this.state.getCurrentTier(track);
         const done  = this.state.countCompleteInTier(track, tier);
@@ -25532,9 +25586,11 @@ function stringifyArg(v) {
      *  leave the current track first (sprint, daily) ask before leaving. */
     _refuseLocked(track) {
       if (!track || !TRACKS.includes(track) || trackUnlocked(this.state, track)) return false;
-      const req = TRACK_META[track].requires;
       const why = trackLockText(this.state, track);
-      this.writeWrapped(this.C.amber + `  ${trackLabel(track)} is a specialization. ${why}. Type \`start ${req.track}\`.` + this.C.reset);
+      // U5: point at the first open ancestor (`start cpp` for HIP while CUDA
+      // is locked); nothing to start when the track has no questions yet.
+      const go = trackLockStart(this.state, track);
+      this.writeWrapped(this.C.amber + `  ${trackLabel(track)} is a specialization. ${why}.` + (go ? ` Type \`start ${go}\`.` : '') + this.C.reset);
       announce(`${trackLabel(track)} is locked. ${why}.`);
       return true;
     }
@@ -25551,7 +25607,7 @@ function stringifyArg(v) {
       this._practice = null;
       if (this._scratch) this._leaveScratch(false);
       if (!track || !TRACKS.includes(track)) {
-        this.writeWrapped(this.C.red + '  Usage: start <python|sql|javascript|rust|cpp|cuda>' + this.C.reset);
+        this.writeWrapped(this.C.red + '  Usage: start <' + TRACKS.join('|') + '>' + this.C.reset);
         this.writePrompt(); return;
       }
       if (seq === undefined) seq = this._abortSeq;

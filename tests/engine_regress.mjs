@@ -3630,12 +3630,12 @@ if (!process.env.SKIP_PYTHON) {
     if (!btn().hidden) fails.push('sql: REVEAL button shown');
     app.term.clear();
     await t.typeLine(app, 'reveal');
-    if (!(await t.screen(app)).includes('`reveal` is for the pattern-graded tracks (Rust, C++, CUDA). Try `hint`.')) fails.push('sql: no refusal');
+    if (!(await t.screen(app)).includes('`reveal` is for the pattern-graded tracks (Rust, C++, CUDA, HIP). Try `hint`.')) fails.push('sql: no refusal');
     await t.typeLine(app, 'exit');
     app.term.clear();
     await t.typeLine(app, 'reveal');
     let scr = await t.screen(app);
-    if (!scr.includes('Not in a track. `reveal` works on a Rust, C++ or CUDA question after 3 tries.')) fails.push('GHOST> reveal: ' + scr.slice(-160));
+    if (!scr.includes('Not in a track. `reveal` works on a Rust, C++, CUDA or HIP question after 3 tries.')) fails.push('GHOST> reveal: ' + scr.slice(-160));
     app.inputBuffer = 'reve'; app.cursorPos = 4; app.handleTab();
     if (app.inputBuffer !== 'reveal ') fails.push('Tab: ' + JSON.stringify(app.inputBuffer));
     app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput();
@@ -3915,7 +3915,7 @@ if (!process.env.SKIP_PYTHON) {
       app.term.clear();
       await t.typeLine(app, cmd);
       const scr = await t.screen(app);
-      if (!/HIP has no questions in this build yet/.test(scr) || /unlocks after/.test(scr)) fails.push(cmd + ': ' + JSON.stringify(scr.slice(0, 240)));
+      if (!/HIP has no questions in this build yet/.test(scr) || /unlocks after/.test(scr) || /Type `start/.test(scr)) fails.push(cmd + ': ' + JSON.stringify(scr.slice(0, 240)));
       if (app.mode === 'TRACK') { fails.push(cmd + ' entered a track'); await t.typeLine(app, 'exit'); }
       if (t.snap(app) !== before) fails.push(cmd + ': state changed');
     }
@@ -3928,6 +3928,9 @@ if (!process.env.SKIP_PYTHON) {
       if (app.mode === 'TRACK') { fails.push(s + ' click entered a track'); await t.typeLine(app, 'exit'); }
       if (t.snap(app) !== before) fails.push(s + ' click changed state');
     }
+    // A3 (m1 residue): the rail, ticker and stats say why, not "CU INT 10/10".
+    const rail = document.querySelector('#tracks-container .track-block[data-track="hip"]');
+    if (!rail || rail.innerText.replace(/\s+/g, ' ').trim() !== 'HIP LOCKED · NO ITEMS') fails.push('rail row ' + JSON.stringify(rail && rail.innerText));
     app.updateEngineStatus();
     const foot = (document.getElementById('footer-engines') || {}).textContent || '';
     if (!/pattern \(rust, c\+\+, cuda\): /.test(foot)) fails.push('footer ' + JSON.stringify(foot));
@@ -4014,6 +4017,69 @@ if (!process.env.SKIP_PYTHON) {
   });
   if (rU1.note) notes.push('U1 ' + rU1.note);
   report('v4.5 U1: crossing CUDA Intermediate shows HIP SPECIALIZATION UNLOCKED · `start hip`, marks hip:unlocked (and hip:announced), awards Porter, one sr message' + (rU1.note ? ' [' + rU1.note + ']' : ''), rU1.fails);
+
+  report('v4.5 U4/U5/U6: chained lock (C++ below Intermediate): start hip says `start cpp`, trackLockText names the CUDA lock, rail / ticker / start bar / palette name C++ Intermediate; help and usage built from TRACK_META', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, GhostPanels } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    t.completeTier('cpp', 0); t.completeTier('cpp', 1, 3);
+    app.ui.renderAll(app);
+    const why = g.trackLockText(app.state, 'hip');
+    if (why !== 'HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first)') fails.push('trackLockText(hip) ' + JSON.stringify(why));
+    const whyCu = g.trackLockText(app.state, 'cuda');
+    if (whyCu !== 'CUDA unlocks after C++ Intermediate (you are on C++ Amateur, 7/10)') fails.push('trackLockText(cuda) ' + JSON.stringify(whyCu));
+    const before = t.snap(app);
+    for (const cmd of ['start hip', 'sprint hip', 'daily hip']) {
+      app.term.clear();
+      const live = t.liveLog();
+      await t.typeLine(app, cmd);
+      const msgs = await live.stop();
+      const scr = await t.screen(app);
+      if (!scr.includes('HIP is a specialization. HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first). Type `start cpp`.')) fails.push(cmd + ': ' + scr.slice(0, 300));
+      if (/start cuda/.test(scr)) fails.push(cmd + ' points at the locked CUDA track');
+      if (msgs.length !== 1 || !/HIP is locked/.test(msgs[0] || '')) fails.push(cmd + ' sr ' + JSON.stringify(msgs));
+      if (t.snap(app) !== before) fails.push(cmd + ' changed state');
+    }
+    const rail = document.querySelector('#tracks-container .track-block[data-track="hip"]').innerText.replace(/\s+/g, ' ').trim();
+    if (rail !== 'HIP LOCKED · C++ INT 0/10') fails.push('rail row: ' + rail);
+    if (!/HIP\s*LOCKED · C\+\+ INT 0\/10/.test(document.getElementById('ticker-track').textContent.replace(/\s+/g, ' '))) fails.push('ticker lacks the chained HIP lock: ' + document.getElementById('ticker-track').textContent.replace(/\s+/g, ' ').slice(0, 400));
+    const hb = document.querySelector('#start-bar button[data-track="hip"]');
+    if (!hb || hb.getAttribute('aria-disabled') !== 'true' || !/CUDA opens after C\+\+ Intermediate first/.test(hb.title)) fails.push('start bar hip ' + (hb && hb.title));
+    const pal = GhostPanels.paletteItems().find((i) => i.line === 'start hip');
+    if (!pal || !/^HIP unlocks after CUDA Intermediate/.test(pal.desc)) fails.push('palette start hip: ' + (pal && pal.desc));
+    // The saved active track is a locked HIP: the boot line points at C++.
+    // (U5; boot() is what a reload runs.)
+    app.term.clear();
+    app.state.state.activeTrack = 'hip';
+    app.boot();
+    await t.sleep(30);
+    const bscr = await t.screen(app);
+    if (!bscr.includes('Previous session: HIP, now locked. HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first). Type `start cpp`.')) fails.push('boot resume: ' + bscr.slice(0, 600));
+    app.state.state.activeTrack = null; app.state.save();
+    // `stats` names the chained requirement.
+    app.term.clear();
+    await t.typeLine(app, 'stats');
+    const sscr = (await t.screen(app)).replace(/\s+/g, ' ');
+    if (!/HIP · locked/.test(sscr)) fails.push('stats: no HIP locked line');
+    // U6: help and usage come from TRACK_META / TRACKS.
+    app.term.clear();
+    await t.typeLine(app, 'help');
+    const h = (await t.screen(app)).replace(/\s+/g, ' ');
+    if (!h.includes('cuda unlocks after C++ Intermediate; hip after CUDA Intermediate')) fails.push('help start row: ' + h.slice(0, 400));
+    if (!h.includes('scratch: SQL, Python, JavaScript (Rust, C++, CUDA and HIP are pattern-graded')) fails.push('help scratch row');
+    if (!h.includes('tries on a Rust, C++, CUDA or HIP question')) fails.push('help reveal row');
+    app.term.clear();
+    await app.cmdStart('nope');
+    if (!(await t.screen(app)).includes('Usage: start <python|sql|javascript|rust|cpp|cuda|hip>')) fails.push('start usage');
+    app.term.clear();
+    await t.typeLine(app, 'status');
+    const st = (await t.screen(app)).replace(/\s+/g, ' ');
+    if (!st.includes('No active track. Start: start sql | python | javascript | rust | cpp')) fails.push('status: ' + st.slice(0, 200));
+    if (/\| cuda|\| hip/.test(st)) fails.push('status lists a locked track: ' + st.slice(0, 200));
+    await t.fresh();
+    return fails;
+  }));
 
   // U7 / H13: the one-time boot line. A second page of this context boots
   // on the same localStorage.
@@ -5635,7 +5701,8 @@ if (!process.env.SKIP_PYTHON) {
       const scr = await t.screen(app);
       const wraps = await t.softWraps(app);
       if (wraps.length) fails.push(label + ': ' + wraps.length + ' soft-wrapped line(s) at ' + app.term.cols + ' cols, first ' + JSON.stringify(wraps[0]));
-      const want = 'Stats: ' + cleared + ' of 300 cleared. Accuracy 50% over 7 days, 50% over 30 days.';
+      // v4.5: 350 with the full HIP bank; the bank's size while it is partial.
+      const want = 'Stats: ' + cleared + ' of ' + app.state.totalAuthored() + ' cleared. Accuracy 50% over 7 days, 50% over 30 days.';
       if (live.msgs.length !== 1) fails.push(label + ': ' + live.msgs.length + ' #sr-live messages (want 1): ' + JSON.stringify(live.msgs));
       else if (!live.msgs[0].startsWith(want)) fails.push(label + ': sr text ' + JSON.stringify(live.msgs[0]));
       return scr;
@@ -5643,7 +5710,7 @@ if (!process.env.SKIP_PYTHON) {
     let scr = await runOnce('CUDA locked', 5);
     const flat = scr.replace(/\n\s+/g, ' ');
     const need = [
-      'LEARNER STATS', 'cleared 5/300', 'achievements 1/', 'accuracy 7d\u00a050%\u00a0of\u00a02 · 30d\u00a050%\u00a0of\u00a02', 'daily streak 1d',
+      'LEARNER STATS', 'cleared 5/' + app.state.totalAuthored(), 'achievements 1/', 'accuracy 7d\u00a050%\u00a0of\u00a02 · 30d\u00a050%\u00a0of\u00a02', 'daily streak 1d',
       'SQL · 4/50 · Introductory', 'tier clear 1st hint tries', 'Intro 4/10 50% 25% 1.5',
       'most missed ' + ids[1] + '\u00a0×2', 'review 0 due, 1 waiting', 'sprint best 4/5 in 01:23.0', 'daily today', 'last practice today',
       'PYTHON · 1/50 · Introductory', '1 cleared before this device kept records',
