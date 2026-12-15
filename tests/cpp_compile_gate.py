@@ -627,6 +627,8 @@ VALUE_CAT = {'lvalue': '&', 'xvalue': '&&', 'prvalue': ''}
 
 
 def deduce_as_type(deduce):
+    if not isinstance(deduce, str):
+        return None
     m = re.match(r'^(.*\S)\s+(lvalue|xvalue|prvalue)$', deduce.strip())
     if not m:
         return None
@@ -733,9 +735,11 @@ def hip_checks(q):
     its check after the key, in declaration order (A.2's shape); one nested
     in a block gets it right after the declaration, in that block, so the
     init's names are in scope; a for-init declaration (a loop start value)
-    gets none. Any other `deduce` entry that yields no check (unparsable,
-    no matching declaration in the key, not one initialiser, or a non-fn
-    ctx) is a problem rather than a silent skip.
+    gets a note. Every declaration of the name is handled this way, so a
+    shadowing or later re-declaration gets its own check. Any other
+    `deduce` entry that yields no check (unparsable or not a string, no
+    declaration of the name in the key, a declaration with not one
+    initialiser, or a non-fn ctx) is a problem rather than a silent skip.
     Returns (key text with the checks, [notes], [problems])."""
     key = q['structure']
     wanted = {n: e.get('deduce') for n, e in (q.get('decl_types') or {}).items()
@@ -746,16 +750,18 @@ def hip_checks(q):
         return None, [], ['decl_types deduce for `%s` gives no check: ctx.kind is %r, not fn'
                           % (n, q['ctx'].get('kind', 'item')) for n in sorted(wanted)]
     tail, inserts, notes, problems = [], [], [], []
-    handled = set()
+    bad, declared = set(), set()
     for n in sorted(wanted):
         if not deduce_as_type(wanted[n]):
-            handled.add(n)
+            bad.add(n)
             problems.append('decl_types deduce for `%s` gives no check: %r is not '
                             '"<type> lvalue|xvalue|prvalue"' % (n, wanted[n]))
     for m, ty, ptr, name, kind, args in find_decls(key):
-        if name not in wanted or name in handled:
+        if name not in wanted or name in bad:
             continue
-        handled.add(name)
+        # Mark the name, but keep going: every declaration of it yields a
+        # check, a note or a problem (verifier NEW-1).
+        declared.add(name)
         dat = deduce_as_type(wanted[name])
         if len(args) != 1:
             problems.append('decl_types deduce for `%s` gives no check: its declaration has '
@@ -776,7 +782,7 @@ def hip_checks(q):
         else:
             inserts.append((m.end(), line))
             notes.append('check after the nested declaration of `%s`: %s' % (name, line))
-    for n in sorted(set(wanted) - handled):
+    for n in sorted(set(wanted) - bad - declared):
         problems.append('decl_types deduce for `%s` gives no check: no declaration of `%s` '
                         'with an initialiser in the key' % (n, n))
     if not tail and not inserts:

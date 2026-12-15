@@ -12,6 +12,7 @@ import io
 import json
 import re
 import sys
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -116,6 +117,14 @@ def check(label, cond, detail=''):
 
 def main():
     tmp = Path(tempfile.mkdtemp(prefix='gate_selftest_'))
+    try:
+        return run_all(tmp)
+    finally:
+        # Verifier NEW-5: no temp dir left behind.
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def run_all(tmp):
 
     def write(name, text):
         p = tmp / name
@@ -211,6 +220,35 @@ def main():
                                decl_types={'i': {'deduce': 'int prvalue'}})])
     rc, out, err = run('--track', 'hip', '--bank', b, '--dry-run')
     check('v1 m3 for-init deduce: a note, no problem', 'for-init' in out and 'PROBLEM' not in out, out)
+
+    # ---- re-verify NEW-1: every declaration of a deduce name is handled,
+    # not only the first one (a for-init must not hide a later declaration).
+    b = bank('dt_forthen.json', [q('hip_intro_01', 'for (int i = 0; i < 3; ++i) {}\nint i = 5;\n(void)i;',
+                                   decl_types={'i': {'deduce': 'int prvalue'}})])
+    rc, out, err = run('--track', 'hip', '--bank', b, '--dry-run')
+    check('NEW-1 for-init then a declaration: note and a check',
+          'for-init' in out and 'check after the key' in out and '"deduce i"' in out
+          and 'PROBLEM' not in out, out)
+    b = bank('dt_dup.json', [q('hip_intro_01', 'int a = 1;\n{ int a = 2; (void)a; }\n(void)a;',
+                               decl_types={'a': {'deduce': 'int prvalue'}})])
+    rc, out, err = run('--track', 'hip', '--bank', b, '--dry-run')
+    check('NEW-1 shadowed declaration: two checks',
+          'check after the key' in out and 'check after the nested declaration of `a`' in out
+          and 'PROBLEM' not in out, out)
+    b = bank('dt_dup2.json', [q('hip_intro_01', 'int a = 1;\n{ int a{2, 3}; }',
+                                decl_types={'a': {'deduce': 'int prvalue'}})])
+    rc, out, err = run('--track', 'hip', '--bank', b, '--dry-run')
+    check('NEW-1 a bad later declaration is still a problem',
+          'check after the key' in out and 'PROBLEM: ' in out and '2 initialisers' in out, out)
+
+    # ---- re-verify NEW-2: a non-string deduce is a problem, not a traceback.
+    b = bank('dt_nonstr.json', [q('hip_intro_01', 'int a = 1;', decl_types={'a': {'deduce': 5}})])
+    rc, out, err = run('--track', 'hip', '--bank', b, '--dry-run')
+    check('NEW-2 non-string deduce: noted in the dry-run',
+          'Traceback' not in err and 'PROBLEM: ' in out and '5 is not' in out, out + err)
+    rc, out, err = run('--track', 'hip', '--bank', b)
+    check('NEW-2 non-string deduce: gate fails', rc == 1 and any('5 is not' in p for p in problems_of(out)),
+          out + err)
 
     # ---- verifier 1 n2: a key that fails the syntax check is reported once.
     b = bank('broken.json', [q('hip_intro_01', 'int a = 1;'), q('hip_intro_02', 'int b = FAKE_ERR;')])
