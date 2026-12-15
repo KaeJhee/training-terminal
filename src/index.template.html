@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: six tracks (SQL, Python, JavaScript, Rust, C++ and a CUDA specialization), 300 graded questions, graded in the page. Not investment advice.">
+<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, graded in the page. Not investment advice.">
 <meta property="og:title" content="Ghost Training Terminal">
-<meta property="og:description" content="Practice in a Bloomberg-style terminal: six tracks (SQL, Python, JavaScript, Rust, C++ and a CUDA specialization), 300 graded questions, graded in the browser.">
+<meta property="og:description" content="Practice in a Bloomberg-style terminal: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, graded in the browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kaejhee.github.io/training-terminal/">
 <meta property="og:image" content="https://kaejhee.github.io/training-terminal/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The training terminal after clearing the C++ Intermediate tier: a promotion record to Experienced that opens the CUDA specialization, the next question, and progress rails for all six tracks.">
+<meta property="og:image:alt" content="The training terminal after clearing the C++ Intermediate tier: a promotion record to Experienced that opens the CUDA specialization, the next question, and progress rails for all seven tracks.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ghost Training Terminal">
-<meta name="twitter:description" content="Six tracks (SQL, Python, JavaScript, Rust, C++ and a CUDA specialization), 300 graded questions, in the browser.">
+<meta name="twitter:description" content="Seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, in the browser.">
 <meta name="twitter:image" content="https://kaejhee.github.io/training-terminal/og.png">
 <!-- CSP. build.py fills the two {{…}} tokens: the sha256 of each
      inline script element (so script-src needs no unsafe-inline) and the
@@ -393,7 +393,7 @@
   }
   .track-header.active { color: hsl(var(--h-amber)); }
   .track-header.active::before { content: '▸ '; color: hsl(var(--h-amber)); }
-  /* v4.3: six tracks. Only the active track shows its five-tier block; each
+  /* v4.3: six tracks (v4.5: seven). Only the active track shows its five-tier block; each
      other track is one compact row (label, five tier pips, current tier).
      The zero-height bar keeps .progress-bar-fill for GhostFX.onGraded. */
   .track-block.compact { margin-bottom: 2px; }
@@ -565,10 +565,12 @@
   .start-btn[aria-disabled="true"] { color: hsl(var(--h-dim)); border-color: hsl(var(--h-border-strong)); border-style: dashed; }
   .start-btn[aria-disabled="true"]:hover { background: transparent; color: hsl(var(--h-muted)); box-shadow: none; }
   .start-btn .sl-short { display: none; }
-  /* Six long labels need about 720px with DM Mono on Windows and more on the
-     Linux CI runner (two rows at 768px), so the bottom bar goes short with
-     the rest of the mobile layout, at 900px and below. */
-  @media (max-width: 900px) { #start-bar .start-btn .sl-long { display: none; } #start-bar .start-btn .sl-short { display: inline; } }
+  /* Seven long labels need about 824px with DM Mono on Windows Chromium
+     (v4.5, H15: measured, buttons and gaps) against 877px of room at 901px,
+     and more on the Linux CI runner (six labels went to two rows at 768px),
+     which this build cannot measure. So the bottom bar keeps short labels
+     up to 1100px (HIP-SPEC H15's fallback), where the room is 1076px. */
+  @media (max-width: 1100px) { #start-bar .start-btn .sl-long { display: none; } #start-bar .start-btn .sl-short { display: inline; } }
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
@@ -899,6 +901,10 @@
     color: hsl(var(--h-magenta)); letter-spacing: .1em;
   }
   .promo-plate.is-this { background: hsl(var(--h-magenta) / .16); }
+  /* Fix round (UX n8): seven capstone plates fit the 248px stamp on one
+     row (about 194 of 222px measured on Windows Chromium). */
+  .promo-stamp[data-kind="all"] .promo-stamp__plates { gap: 3px; }
+  .promo-stamp[data-kind="all"] .promo-plate { padding: 1px 3px; letter-spacing: .04em; }
   /* Full motion only (keyed on the setting, so "Full" wins over the OS). */
   html[data-motion="full"] .promo-stamp.is-run .promo-ins__chev,
   html[data-motion="full"] .promo-stamp.is-run .promo-ins__side,
@@ -1059,7 +1065,7 @@
   .mmap { display: grid; grid-template-columns: repeat(var(--map-cols, 4), minmax(0, 1fr)); gap: 0 6px; }
   #mission-map { --map-cols: 3; }
   .mmap-heads { display: grid; grid-template-columns: repeat(var(--map-cols, 4), minmax(0, 1fr)); gap: 0 6px; margin-bottom: 4px; }
-  .mmap-heads.band2 { margin-top: 8px; }
+  .mmap-heads.bandn { margin-top: 8px; }
   .mmap-lock { color: hsl(var(--h-dim)); font-size: 11px; letter-spacing: .04em; margin: 0 0 4px; }
   .mmap-lock[hidden] { display: none; }
   .mmap-head { color: hsl(var(--h-muted)); font-size: 11px; letter-spacing: .08em; text-align: center; }
@@ -1508,6 +1514,7 @@
             <button type="button" data-ttrack="rust" aria-pressed="false">RS</button>
             <button type="button" data-ttrack="cpp" aria-pressed="false">C++</button>
             <button type="button" data-ttrack="cuda" aria-pressed="false">CU</button>
+            <button type="button" data-ttrack="hip" aria-pressed="false">HIP</button>
           </div>
           <div class="topics-radar" id="topics-radar"></div>
           <ol class="topic-list" id="topics-list" aria-label="Mastery by topic"></ol>
@@ -1576,6 +1583,7 @@
             <button type="button" class="start-btn" data-track="rust"><span class="sl-long">Start Rust</span><span class="sl-short">RS</span></button>
             <button type="button" class="start-btn" data-track="cpp"><span class="sl-long">Start C++</span><span class="sl-short">C++</span></button>
             <button type="button" class="start-btn" data-track="cuda" aria-disabled="true"><span class="sl-long">Start CUDA</span><span class="sl-short">CUDA</span></button>
+            <button type="button" class="start-btn" data-track="hip" aria-disabled="true"><span class="sl-long">Start HIP</span><span class="sl-short">HIP</span></button>
           </div>
         </div>
       </div>
@@ -1630,6 +1638,7 @@
       <button type="button" class="start-btn" data-track="rust"><span class="sl-long">Start Rust</span><span class="sl-short">RS</span></button>
       <button type="button" class="start-btn" data-track="cpp"><span class="sl-long">Start C++</span><span class="sl-short">C++</span></button>
       <button type="button" class="start-btn" data-track="cuda" aria-disabled="true"><span class="sl-long">Start CUDA</span><span class="sl-short">CUDA</span></button>
+      <button type="button" class="start-btn" data-track="hip" aria-disabled="true"><span class="sl-long">Start HIP</span><span class="sl-short">HIP</span></button>
     </div>
     <div id="track-tools" hidden>
     <button type="button" class="action-btn run" id="btn-run" disabled>
@@ -1911,42 +1920,83 @@
   }
   function trackLabel(t) { const m = TRACK_META[t]; return m ? m.label : String(t || '').toUpperCase(); }
   function trackShort(t) { const m = TRACK_META[t]; return m ? m.short : String(t || '').toUpperCase(); }
+  /** "A, B and C" / "A, B or C" (help and usage texts built from lists). */
+  function andList(xs) { return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs.join(''); }
+  function orList(xs) { return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' or ' + xs[xs.length - 1] : xs.join(''); }
   /* D15: a specialization is open when its required tier is cleared (the
      required track's current tier is past it; getCurrentTier is cumulative)
      or when any of its own items is already complete (sticky, so imported
      progress and reviews stay reachable). Nothing is stored. `state` is the
      GameState. */
-  /* v4.5 Phase A (HIP-SPEC section 8, lane A0): HIP has no questions until
-     its bank lands (lane A2). Delete this and its two uses once it has. */
+  /* A track with no questions in this build (HIP while its bank is being
+     authored, HIP-SPEC section 8) stays locked even when its requirement is
+     met: nothing may start a track with nothing to grade. A no-op once the
+     track has questions. */
   function trackHasQuestions(t) {
     return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length > 0);
+  }
+  /** D15 / H3: the requirement alone (tier cleared, or a sticky item). */
+  function trackReqMet(state, t) {
+    const m = TRACK_META[t];
+    if (!m) return false;
+    if (!m.requires) return true;
+    const req = m.requires;
+    if (TIER_ORDER.indexOf(state.getCurrentTier(req.track)) > TIER_ORDER.indexOf(req.tier)) return true;
+    return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).some((q) => state.isComplete(t, q.id)));
   }
   function trackUnlocked(state, t) {
     const m = TRACK_META[t];
     if (!m) return false;
     if (!m.requires) return true;
-    // v4.5 Phase A: a specialization with no questions in this build stays
-    // locked, so nothing tries to start a track that has no engine and
-    // nothing to grade.
-    if (!trackHasQuestions(t)) return false;
-    const req = m.requires;
-    if (TIER_ORDER.indexOf(state.getCurrentTier(req.track)) > TIER_ORDER.indexOf(req.tier)) return true;
-    return TIER_ORDER.some((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).some((q) => state.isComplete(t, q.id)));
+    return trackHasQuestions(t) && trackReqMet(state, t);
+  }
+  /** v4.5 (U4, U5): the step the learner can work on now for a locked `t`.
+      Walks the requires chain up while the required track is itself locked
+      (HIP needs CUDA, which needs C++) and returns the specialization whose
+      requirement is open to work on: `t` itself when its required track is
+      open, `cuda` for HIP while CUDA is locked. */
+  function trackLockStep(state, t) {
+    let s = t;
+    for (let i = 0; i < TRACKS.length; i++) {
+      const r = TRACK_META[s] && TRACK_META[s].requires;
+      if (!r || trackUnlocked(state, r.track)) return s;
+      s = r.track;
+    }
+    return s;
+  }
+  /** True when `t` is locked only because this build has no questions for it. */
+  function trackLockedEmpty(state, t) {
+    return !!(TRACK_META[t] && TRACK_META[t].requires) && !trackHasQuestions(t) && trackReqMet(state, t);
   }
   /** Why `t` is locked, e.g. "CUDA unlocks after C++ Intermediate (you are on
-      C++ Amateur, 4/10)"; '' when it is open. */
+      C++ Amateur, 4/10)"; '' when it is open. U4: when the required track is
+      itself locked, its lock is named instead of its progress: "HIP unlocks
+      after CUDA Intermediate (CUDA opens after C++ Intermediate first)". */
   function trackLockText(state, t) {
     const m = TRACK_META[t];
     if (!m || !m.requires || trackUnlocked(state, t)) return '';
     const req = m.requires;
     const cur = state.getCurrentTier(req.track);
-    // v4.5 Phase A: the requirement is met, but there is nothing to start.
-    if (!trackHasQuestions(t) && TIER_ORDER.indexOf(cur) > TIER_ORDER.indexOf(req.tier)) return `${trackLabel(t)} has no questions in this build yet`;
-    const n = state.countCompleteInTier(req.track, cur);
+    if (trackLockedEmpty(state, t)) return `${trackLabel(t)} has no questions in this build yet`;
     const head = `${trackLabel(t)} unlocks after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]}`;
+    const step = trackLockStep(state, t);
+    if (step !== t) {
+      const sr = TRACK_META[step].requires;
+      return `${head} (${trackLabel(step)} opens after ${trackLabel(sr.track)} ${TIER_LABELS[sr.tier]} first)`;
+    }
+    const n = state.countCompleteInTier(req.track, cur);
     return cur === req.tier
       ? `${head} (${trackLabel(req.track)} ${TIER_LABELS[cur]} ${n}/${GATE_SIZE})`
       : `${head} (you are on ${trackLabel(req.track)} ${TIER_LABELS[cur]}, ${n}/${GATE_SIZE})`;
+  }
+  /** The track `start` should point a learner at for a locked `t` (U5):
+      the first open ancestor (C++ for HIP while CUDA is locked); null when
+      `t` is locked only because it has no questions in this build. */
+  function trackLockStart(state, t) {
+    if (trackLockedEmpty(state, t)) return null;
+    const step = trackLockStep(state, t);
+    const r = TRACK_META[step] && TRACK_META[step].requires;
+    return r ? r.track : null;
   }
   const TIER_LABELS   = {
     introductory: 'Introductory',
@@ -8936,34 +8986,40 @@
   }
 
   /* ============================================================
-     SIX-TRACK PLUMBING (v4.3): display helpers shared by the rail,
-     ticker, map, start rows, practice panel and terminal text.
+     TRACK PLUMBING (v4.3, seven tracks since v4.5): display helpers shared
+     by the rail, ticker, map, start rows, practice panel and terminal text.
      ============================================================ */
-  /** Upper-case display name: PYTHON, SQL, JAVASCRIPT, RUST, C++, CUDA. */
+  /** Upper-case display name: PYTHON, SQL, JAVASCRIPT, RUST, C++, CUDA, HIP. */
   function trackUpper(t) { return trackLabel(t).toUpperCase(); }
   // Three-to-five letter tier stems for one-line rows (the qid stems).
   const TIER_STEM = { introductory: 'INTRO', amateur: 'AMA', intermediate: 'INT', experienced: 'EXP', master: 'MAS' };
   /** Tracks open to `state` (trackUnlocked), in display order. */
   function openTracks(state) { return TRACKS_DISPLAY.filter((t) => trackUnlocked(state, t)); }
   /** One-line lock note for rows: "LOCKED · C++ INT 7/10" (the required
-      tier and how many of its items are cleared); '' when `t` is open. */
+      tier and how many of its items are cleared); '' when `t` is open.
+      U4: the requirement of the first locked step up the chain (HIP with
+      CUDA locked: "LOCKED · C++ INT 7/10"); "LOCKED · NO ITEMS" for a
+      track with no questions in this build. */
   function trackLockShort(state, t) {
     const m = TRACK_META[t];
     if (!m || !m.requires || trackUnlocked(state, t)) return '';
-    const req = m.requires;
+    if (trackLockedEmpty(state, t)) return 'LOCKED · NO ITEMS';
+    const req = TRACK_META[trackLockStep(state, t)].requires;
     return `LOCKED · ${trackShort(req.track)} ${TIER_STEM[req.tier]} ${state.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE}`;
   }
-  /** "C++ Intermediate 7/10": the required tier and its count. */
+  /** "C++ Intermediate 7/10": the required tier and its count (U4: of the
+      first locked step up the chain, as trackLockShort). */
   function trackReqText(state, t) {
     const m = TRACK_META[t];
     if (!m || !m.requires) return '';
-    const req = m.requires;
+    if (trackLockedEmpty(state, t)) return 'no questions in this build yet';
+    const req = TRACK_META[trackUnlocked(state, t) ? t : trackLockStep(state, t)].requires;
     return `${trackLabel(req.track)} ${TIER_LABELS[req.tier]} ${state.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE}`;
   }
 
   /* ============================================================
      SHARE CODE (v4.2) — progress as a short line: "GT1-" + base64url
-     of 48 bytes, 64 characters, for the 300-question bank:
+     of 54 bytes, 72 characters, for the 350-question bank (v4.5):
        [0]      format version (1)
        [1]      active track: 0 = none, i + 1 = TRACKS[i]
        [2..3]   question-set tag: low 16 bits of CRC-32 over the
@@ -8982,10 +9038,19 @@
      back the exact same text (canonical form). Error messages never
      repeat the pasted text.
      v4.3 (D18): still GT1. The body length picks the bank table before
-     any other check: 64 characters = the current bank (TRACKS, 300
-     questions); 47 = LEGACY_4, a v4.2 code over the first four tracks
-     (200 questions; its set tag is recomputed from those ids). A legacy
-     decode carries `legacy: true` and only the four tracks it covers.
+     any other check: 47 characters = LEGACY_4, a v4.2 code over the
+     first four tracks (200 questions); 64 = LEGACY_6, a v4.3 / v4.4 code
+     over the six original tracks (300 questions); the current bank
+     (TRACKS, 350 questions with HIP: 72 characters) is the third table.
+     Each legacy table recomputes its set tag from its own ids.
+     v4.5 (HIP-SPEC H9, C1): two tables can share a body length (a bank
+     of 301-304 questions is 64 characters too, and while the HIP bank is
+     empty the current list IS LEGACY_6). decode keeps the tables whose
+     question count equals the header's N and whose set tag equals the
+     header's tag (both covered by the CRC); tables that remain have the
+     same id list, and the current one is taken. A decode carries
+     `legacy: 'v4.2' | 'v4.3' | false` and `tracks`, the table's track
+     list (completed holds only those tracks).
      ============================================================ */
   const ShareCode = (() => {
     const PREFIX = 'GT1-';
@@ -9007,9 +9072,12 @@
       return (crc ^ 0xFFFFFFFF) >>> 0;
     }
     function ascii(s) { return Uint8Array.from(String(s), (ch) => ch.charCodeAt(0) & 0xFF); }
-    // The v4.2 track list. TRACKS is append-only, so these ids keep their
-    // bit positions; the first 200 ids must never be renamed or reordered.
+    // The v4.2 and v4.3 / v4.4 track lists. TRACKS is append-only, so these
+    // ids keep their bit positions; the first 300 ids (200 for LEGACY_4)
+    // must never be renamed or reordered, since each legacy table's set tag
+    // is recomputed from its own ids.
     const LEGACY_4 = ['python', 'sql', 'javascript', 'rust'];
+    const LEGACY_6 = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'];
     /** Every question in code order (over `tracks`, default TRACKS). */
     function bank(tracks) {
       const out = [];
@@ -9042,14 +9110,19 @@
     }
     function byteLength(n) { return 6 + Math.ceil(n / 8) + 4; }
     function b64Length(nBytes) { return Math.floor(nBytes / 3) * 4 + [0, 2, 3][nBytes % 3]; }
-    /** Decode tables keyed by body length: { len: {list, tracks, legacy} }.
-     *  The current bank wins if the two lengths ever coincide. */
+    /** Decode tables keyed by body length: { len: [{list, tracks, legacy}] },
+     *  the current bank first in its list. Two tables may share a length;
+     *  decode picks by the header's question count and set tag (C1). */
     function tables() {
       const out = {};
-      const leg = bank(LEGACY_4);
-      out[b64Length(byteLength(leg.length))] = { list: leg, tracks: LEGACY_4, legacy: true };
-      const cur = bank();
-      out[b64Length(byteLength(cur.length))] = { list: cur, tracks: TRACKS, legacy: false };
+      const add = (tracks, legacy) => {
+        const list = bank(tracks);
+        const len = b64Length(byteLength(list.length));
+        (out[len] || (out[len] = [])).push({ list, tracks, legacy });
+      };
+      add(TRACKS, false);
+      add(LEGACY_6, 'v4.3');
+      add(LEGACY_4, 'v4.2');
       return out;
     }
     /** The code for a GameState-shaped object ({completed, activeTrack}). */
@@ -9057,7 +9130,10 @@
       const list = bank();
       const n = list.length;
       const bytes = new Uint8Array(byteLength(n));
-      const ti = TRACKS.indexOf(state && state.activeTrack);
+      // Fix round (persistence n3): an active track with no questions in
+      // this bank (an empty HIP bank) is not written; decode rejects it.
+      const active = state && state.activeTrack;
+      const ti = list.some((q) => q.track === active) ? TRACKS.indexOf(active) : -1;
       const tag = bankTag(list);
       bytes[0] = VERSION;
       bytes[1] = ti + 1;
@@ -9080,19 +9156,19 @@
       const fail = (m) => { throw new Error(m); };
       if (typeof text !== 'string') fail('share code must be text');
       const s = text.trim();
-      if (s.length > MAX_LEN) fail('share code is too long (a code is about 68 characters)');
+      if (s.length > MAX_LEN) fail('share code is too long (a code is about 76 characters)');
       const m = /^GT(\d{1,3})-([\s\S]*)$/i.exec(s);
       if (!m) fail('not a share code (codes start with GT1-)');
       if (m[1] !== '1') fail('share code version is not supported here (this page reads GT1 codes)');
       const body = m[2];
       if (!/^[A-Za-z0-9_-]+$/.test(body)) fail('share code has characters that are not part of a code (letters, digits, - and _ only)');
-      // D18: the body length selects the bank table, before the length check.
-      const table = tables()[body.length];
-      if (!table) {
+      // D18: the body length selects the bank tables, before the length check.
+      const cands = tables()[body.length];
+      if (!cands) {
         fail('share code is the wrong length: ' + b64Length(byteLength(bank().length)) + ' characters expected after GT1-, got ' + body.length + ' (cut off, or extra characters?)');
       }
-      const list = table.list;
-      const want = byteLength(list.length);
+      // Every table of one body length has the same byte length.
+      const want = byteLength(cands[0].list.length);
       const bytes = fromB64(body);
       if (!bytes || bytes.length !== want || toB64(bytes) !== body) fail('share code is not in its canonical form (a character was changed)');
       const at = bytes.length - 4;
@@ -9100,9 +9176,25 @@
       if (crc32(bytes.subarray(0, at)) !== stored) fail('share code checksum does not match (a character was mistyped or changed)');
       if (bytes[0] !== VERSION) fail('share code version is not supported here (this page reads GT1 codes)');
       const n = (bytes[4] << 8) | bytes[5];
-      if (n !== list.length) fail('share code holds ' + n + ' questions; this page has ' + list.length);
-      if (((bytes[2] << 8) | bytes[3]) !== bankTag(list)) fail('share code was made for a different question set');
-      if (bytes[1] > table.tracks.length) fail('share code names an unknown track');
+      // C1: keep the table whose count and set tag both match the header
+      // (the CRC covers both). The tables are in TRACKS, LEGACY_6, LEGACY_4
+      // order, so identical lists (an empty HIP bank) resolve to the current
+      // one. When none matches, say which field is off: a set tag that names
+      // a table of this length means a wrong count, else a different set.
+      const tag = (bytes[2] << 8) | bytes[3];
+      const table = cands.find((c) => c.list.length === n && bankTag(c.list) === tag);
+      if (!table) {
+        const tagged = cands.find((c) => bankTag(c.list) === tag);
+        // Fix round (persistence n4): a legacy table names its own size and
+        // the page's (a 64-character v4.3 code on a 350-question page).
+        const ref = tagged || cands[0], have = bank().length;
+        if (tagged || !cands.some((c) => c.list.length === n)) fail('share code holds ' + n + ' questions; ' + (ref.legacy ? 'a ' + ref.legacy + ' code holds ' + ref.list.length + ' (this page has ' + have + ')' : 'this page has ' + have));
+        fail('share code was made for a different question set');
+      }
+      const list = table.list;
+      // Fix round (persistence n3): the active-track byte must name a track
+      // with questions in the table (an empty HIP bank ties with LEGACY_6).
+      if (bytes[1] > table.tracks.length || (bytes[1] && !list.some((q) => q.track === table.tracks[bytes[1] - 1]))) fail('share code names an unknown track');
       const padBits = Math.ceil(n / 8) * 8 - n;
       if (padBits && (bytes[6 + Math.ceil(n / 8) - 1] & ((1 << padBits) - 1))) fail('share code has bits set past the last question');
       const completed = {};
@@ -9110,11 +9202,10 @@
       list.forEach((q, i) => {
         if (bytes[6 + (i >> 3)] & (0x80 >> (i & 7))) completed[q.track][q.id] = true;
       });
-      const out = { activeTrack: bytes[1] ? table.tracks[bytes[1] - 1] : null, completed };
-      if (table.legacy) out.legacy = true;
-      return out;
+      return { activeTrack: bytes[1] ? table.tracks[bytes[1] - 1] : null, completed,
+               legacy: table.legacy, tracks: table.tracks.slice() };
     }
-    return { PREFIX, MAX_LEN, LEGACY_4, encode, decode, looks, crc32, bank };
+    return { PREFIX, MAX_LEN, LEGACY_4, LEGACY_6, encode, decode, looks, crc32, bank };
   })();
 
   /* ============================================================
@@ -9236,7 +9327,12 @@
     }
 
     save() {
-      try { localStorage.setItem(this.storageKey, JSON.stringify(this.state)); }
+      // v4.5 (H10, R2): the writer marker. `tracks` names every track this
+      // build knows, so ProgressMirror.merge can tell a stale v4.4 tab's
+      // `hip` map (no marker) from a v4.5 save. Written here only, never
+      // exported; _normalize does not keep it (older builds drop it too,
+      // which is the point). Reset and import save, so both rewrite it.
+      try { localStorage.setItem(this.storageKey, JSON.stringify(Object.assign({}, this.state, { tracks: TRACKS.slice() }))); }
       catch (e) { console.warn('GameState save failed:', e); }
     }
 
@@ -9340,11 +9436,14 @@
     exportCode()     { return ShareCode.encode(this.state); }
     /** v4.2: replace progress from a share code. The code carries only
      *  completions and the active track: the activity log starts empty and
-     *  the session counts on this device are kept. Throws on a bad code. */
+     *  the session counts on this device are kept. Throws on a bad code.
+     *  v4.5 (C3): returns {legacy: 'v4.2' | 'v4.3' | false, tracks}, the
+     *  tracks the code replaced. */
     importCode(code) {
       const dec = ShareCode.decode(code);
-      // D18: a v4.2 (LEGACY_4) code replaces the four tracks it covers and
-      // keeps this device's completions in every later track.
+      // D18: a legacy code (v4.2 LEGACY_4, v4.3 / v4.4 LEGACY_6) replaces
+      // the tracks it covers and keeps this device's completions in every
+      // later track.
       const completed = Object.assign({}, dec.completed);
       if (dec.legacy) {
         TRACKS.forEach((t) => { if (!(t in completed)) completed[t] = Object.assign({}, this.state.completed[t] || {}); });
@@ -9355,13 +9454,15 @@
       });
       if (!next) throw new Error('share code could not be read');
       this._adopt(next);
-      return !!dec.legacy;
+      return { legacy: dec.legacy || false, tracks: dec.tracks.slice() };
     }
     /** `import` accepts either: a share code (GT1-…) or exported JSON.
-     *  Returns 'code', 'legacy-code' (a v4.2 four-track code) or 'json'. */
+     *  Returns {kind: 'code' | 'json', legacy: 'v4.2' | 'v4.3' | false,
+     *  tracks}: `tracks` are the tracks the import replaced (every track
+     *  for JSON and a current code). */
     importAny(text) {
-      if (ShareCode.looks(text)) return this.importCode(text) ? 'legacy-code' : 'code';
-      this.importJson(text); return 'json';
+      if (ShareCode.looks(text)) return Object.assign({ kind: 'code' }, this.importCode(text));
+      this.importJson(text); return { kind: 'json', legacy: false, tracks: TRACKS.slice() };
     }
     /** E1-5: another tab wrote ghostTerminal.state. Take its progress and
      *  activity; this tab keeps its active track and session counts (it may
@@ -9404,7 +9505,13 @@
   // Display order for track lists in promotion records.
   const PROMO_TRACKS = TRACKS_SQL_FIRST;
   const PROMO_SHORT = Object.fromEntries(TRACKS.map((t) => [t, trackShort(t)]));
-  // "of 30 tiers": every (track, tier) gate, CUDA included while locked (D16).
+  // v4.5 (HIP-SPEC H7, H8): the tracks of the seven-track capstone, an
+  // explicit list (never TRACKS), so an eighth track cannot move it. The
+  // six-track meaning of all:full and full_clear is ShareCode.LEGACY_6.
+  const PROMO_FULL7 = ShareCode.LEGACY_6.concat(['hip']);
+  // Specializations (TRACK_META.requires): CUDA, HIP.
+  const PROMO_SPECS = TRACKS.filter((t) => TRACK_META[t] && TRACK_META[t].requires);
+  // "of 35 tiers": every (track, tier) gate, CUDA / HIP included while locked (D16).
   const PROMO_GATES = TRACKS.length * TIER_ORDER.length;
   // 16-colour SGR, like TerminalApp.C, so the xterm theme (ghost / paper)
   // picks the actual colour. xterm does not apply minimumContrastRatio to
@@ -9492,6 +9599,31 @@
                     before any mirrored item is put back into it.
        ledger       mirrored items missing from a ledger of the same
                     lineage are put back; a cleared ledger clears them.
+     v4.5 (HIP-SPEC H10, R1-R3): hip is mirrored too. cpp and cuda (in
+     ShareCode.LEGACY_6) keep the rules above exactly. For a mirrored track
+     outside LEGACY_6 (hip) the writer's `tracks` marker (GameState.save,
+     R2) decides: a writer whose marker names the track knew it, and the
+     c:1 proof rule above applies. A parsed state without such a marker
+     came from a writer that did not know the track (a v4.4 or v4.3.0 tab,
+     whose `hip` map may be stale; a v4.2 / v4.1 tab, or a reset in any
+     older release, which writes no hip key): whether the key is there or
+     not, its mirrored qids come back only when the lineage holds (ledger
+     present, n >= ln), never by per-qid proof. When the lineage fails (a
+     reset or import there cleared the ledger), the track's mirrored done
+     list is cleared before ln moves, so a later ledger write cannot make
+     the lineage hold again and bring the reset work back, provided a v4.5
+     merge sees the cleared ledger before the old tab's new ledger reaches
+     ln again. Still open (rare): an older tab's reset that no v4.5 tab
+     sees, followed by enough graded answers there (n >= ln; one after a
+     v4.5 import, which sets ln to 0), puts the mirrored HIP qids back at
+     the next v4.5 merge (fix round, persistence m1; pinned in
+     engine_regress). A missing or unreadable state (no writer) keeps the
+     key-absent rule: its qids come back. restoreMissing (storage event, no
+     ledger) handles LEGACY_6 tracks only; for hip the storage listener
+     remembers which tracks the adopted writers did not know and passes
+     them to the settle merge (opts.unknown), so a save in this tab before
+     the settle (which writes this tab's marker) does not count as a writer
+     that knew hip.
      reset clears the mirror; import replaces it with the imported
      progress (ledger part empty). Every read is validated: known tracks
      keep only their own known qids; a later release's track (a key this
@@ -9501,7 +9633,7 @@
      v4.4.0 so does the ledger read behind the lineage proof (_ledgerText).
      Size-capped. Never throws.
      ============================================================ */
-  const MIRROR_TRACKS = ['cpp', 'cuda'];
+  const MIRROR_TRACKS = ['cpp', 'cuda', 'hip'];
   const MIRROR_MAX_CHARS = 262144;
   const ProgressMirror = {
     KEY: 'ghost.progress.mirror.v1',
@@ -9661,9 +9793,14 @@
      *  ghostTerminal.state text: an absent or unreadable one counts as a
      *  writer that knew no track. Saves the state and the ledger only when
      *  something was put back. Returns true when progress changed. */
-    merge(gs, raw) {
+    merge(gs, raw, opts) {
       let src = {};
-      try { const p = raw ? JSON.parse(raw) : null; if (this._plain(p) && this._plain(p.completed)) src = p.completed; } catch (_) {}
+      let parsed = false;
+      try { const p = raw ? JSON.parse(raw) : null; if (this._plain(p) && this._plain(p.completed)) { src = p.completed; parsed = true; } } catch (_) {}
+      // R3: for a mirrored track outside LEGACY_6, did the writer know it?
+      const knew = this.writerTracks(raw);
+      const unknown = (opts && opts.unknown) || null;
+      const writerKnew = (t) => !!knew && knew.includes(t) && !(unknown && unknown.has(t));
       const m = this.read();
       const before = JSON.stringify(m);
       // The ledger as stored, read before any mirrored item is put back into
@@ -9679,7 +9816,19 @@
       MIRROR_TRACKS.forEach((t) => {
         const cur = gs.state.completed[t] || (gs.state.completed[t] = {});
         const tr = this._track(m, t);
-        if (this._own(src, t) && this._plain(src[t])) {
+        if (!ShareCode.LEGACY_6.includes(t) && (parsed || (unknown && unknown.has(t))) && !writerKnew(t)) {
+          // R3: the writer did not know this track. Lineage holds: put every
+          // mirrored qid back (its ledger items follow below). Lineage
+          // fails: a reset or import there; the mirror follows the state,
+          // and its done list is cleared first so nothing comes back later.
+          if (lineage) {
+            tr.done.forEach((q) => { if (cur[q] !== true) { cur[q] = true; stateChanged = true; } });
+          } else {
+            if (tr.done.length) shrunk = true;
+            tr.done = [];
+          }
+          tr.done = Object.keys(cur).filter((q) => cur[q] === true && this._known(t)(q)).sort();
+        } else if (this._own(src, t) && this._plain(src[t])) {
           // The writer knew this track (v4.3.0+). A stale tab's save keeps
           // the ledger, which still proves the newer work: put back what it
           // holds with c:1. A reset or import cleared the ledger: the key
@@ -9758,12 +9907,32 @@
       const m = this.read();
       let changed = false;
       MIRROR_TRACKS.forEach((t) => {
+        // v4.5 (R3): hip waits for the settle merge (it needs the ledger).
+        if (!ShareCode.LEGACY_6.includes(t)) return;
         if ((this._own(src, t) && this._plain(src[t])) || !m.tracks[t]) return;
         const cur = gs.state.completed[t] || (gs.state.completed[t] = {});
         m.tracks[t].done.forEach((q) => { if (cur[q] !== true) { cur[q] = true; changed = true; } });
       });
       if (changed) gs.save();
       return changed;
+    },
+    /** v4.5 (R2): the `tracks` marker of a stored state text, validated (an
+     *  array of at most MAX_TRACKS * 2 track-shaped strings); null when there
+     *  is none or it fails, which reads as a writer older than v4.5. */
+    writerTracks(raw) {
+      try {
+        const p = raw ? JSON.parse(raw) : null;
+        const a = this._plain(p) ? p.tracks : null;
+        if (!Array.isArray(a) || !a.length || a.length > this.MAX_TRACKS * 2) return null;
+        if (!a.every((x) => typeof x === 'string' && this.TRACK_RE.test(x))) return null;
+        return a.slice();
+      } catch (_) { return null; }
+    },
+    /** v4.5 (R3): mirrored tracks outside LEGACY_6 that the writer of `raw`
+     *  did not know (the storage listener collects them over the settle). */
+    unknownTracks(raw) {
+      const k = this.writerTracks(raw);
+      return MIRROR_TRACKS.filter((t) => !ShareCode.LEGACY_6.includes(t) && !(k && k.includes(t)));
     },
     /** Storage event on ghost.learn.v1 alone (a stale tab's hint or seen
      *  write): put dropped items back. Returns true when it wrote. */
@@ -9779,9 +9948,14 @@
 
   // Seen keys: <track>:<tier promoted into> and <track>:closed; all:closed
   // (v4.2's four-track capstone: still accepted, no longer written);
-  // all:full (every track closed) and cuda:unlocked (v4.3). mark() filters
-  // through this, so a key it rejects can never be written.
-  const PROMO_SEEN_RE = new RegExp(`^(${TRACKS.join('|')}):(${TIER_ORDER.slice(1).join('|')}|closed)$|^all:closed$|^all:full$|^cuda:unlocked$`);
+  // all:full (v4.3: the six original tracks closed; the meaning is kept)
+  // and cuda:unlocked (v4.3); v4.5 (S1): all:full7 (all seven closed, gates
+  // the FULL CLEARANCE ceremony), <spec>:unlocked for every specialization
+  // (hip:unlocked) and <spec>:announced (hip:announced, the one-time "New
+  // in v4.5" boot line). mark() filters through this, so a key it rejects
+  // can never be written, and list() returns [] if any stored key fails it:
+  // keep every key an older release wrote.
+  const PROMO_SEEN_RE = new RegExp(`^(${TRACKS.join('|')}):(${TIER_ORDER.slice(1).join('|')}|closed)$|^all:closed$|^all:full$|^all:full7$|^(${PROMO_SPECS.join('|')}):(unlocked|announced)$`);
   /** Promotion keys this device has already shown (ghost.promo.seen). */
   const PromoSeen = {
     KEY: 'ghost.promo.seen',
@@ -9803,15 +9977,18 @@
      *  upgrade or an import never replays old promotions. Never fires one. */
     reconcile(state) {
       const keys = [];
-      let closed = 0;
+      const isClosed = (t) => state.countCompleteInTier(t, 'master') >= GATE_SIZE;
       PROMO_TRACKS.forEach((t) => {
         const cur = TIER_ORDER.indexOf(state.getCurrentTier(t));
         for (let i = 1; i <= cur; i++) keys.push(t + ':' + TIER_ORDER[i]);
-        if (state.countCompleteInTier(t, 'master') >= GATE_SIZE) { keys.push(t + ':closed'); closed++; }
+        if (isClosed(t)) keys.push(t + ':closed');
       });
-      // v4.3: all:full for every track; all:closed is no longer written.
-      if (closed === PROMO_TRACKS.length) keys.push('all:full');
-      if (trackUnlocked(state, 'cuda')) keys.push('cuda:unlocked');
+      // H8: all:full keeps its v4.3 / v4.4 meaning (the six original tracks
+      // closed); all:full7 is all seven. all:closed is no longer written.
+      if (ShareCode.LEGACY_6.every(isClosed)) keys.push('all:full');
+      if (PROMO_FULL7.every(isClosed)) keys.push('all:full7');
+      // U3: every open specialization (cuda:unlocked, hip:unlocked), silently.
+      PROMO_SPECS.forEach((sp) => { if (trackUnlocked(state, sp)) keys.push(sp + ':unlocked'); });
       if (keys.some((k) => !this.has(k))) this.mark(keys);
     },
   };
@@ -10021,7 +10198,8 @@
    *         level in this review round
    *    rv/ra/rw  reviews passed / review submits / review misses (kept
    *         apart from a / w / f, which describe the first clear)
-   *  Only known qids survive a read (that is the size cap, 300 entries);
+   *  Only known qids survive a read (that is the size cap: one entry per
+   *  question in the bank);
    *  numbers are clamped, so a hand-edited value cannot grow it. */
   const LearnLog = {
     KEY: 'ghost.learn.v1',
@@ -10290,9 +10468,8 @@
       const o = c.learn || LearnLog.read();
       return pool.every((q) => { const it = o.items[q.id]; return !!it && it.c === 1 && pred(it); });
     };
-    const trackClosed = (s) => TRACKS.some((t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; });
-    let total = 0;
-    TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => { total += ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length; }));
+    const closed1 = (s, t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; };
+    const trackClosed = (s) => TRACKS.some((t) => closed1(s, t));
     [
       { id: 'first_clear', label: 'First clear', desc: 'Clear a question.',
         check: (c) => c.ok && !c.review, derive: (s) => s.totalCompleted() > 0 },
@@ -10306,14 +10483,24 @@
       // v4.3 (D17): all_clear keeps its id for the v4.2 four-track capstone.
       { id: 'all_clear', label: 'Original four', desc: 'Clear every SQL, Python, JavaScript and Rust question.',
         derive: (s) => ShareCode.LEGACY_4.every((t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; }) },
-      { id: 'full_clear', label: 'All ' + total, desc: 'Clear every question in every track.',
-        derive: (s) => s.totalAuthored() > 0 && s.totalCompleted() >= s.totalAuthored() },
+      // v4.5 (H7): full_clear keeps its id, pinned to the six original
+      // tracks; full_clear7 is all seven (an explicit list, never TRACKS).
+      // Every track of a list must have questions (an empty HIP bank never
+      // counts as closed).
+      { id: 'full_clear', label: 'All 300 (six)', desc: 'Clear every question in the six original tracks.',
+        derive: (s) => ShareCode.LEGACY_6.every((t) => closed1(s, t)) },
+      { id: 'full_clear7', label: 'All 350', desc: 'Clear every question in all seven tracks.',
+        derive: (s) => PROMO_FULL7.every((t) => closed1(s, t)) },
       { id: 'cuda_unlocked', label: 'Specialist', desc: 'Open the CUDA specialization (clear C++ Intermediate).',
         derive: (s) => trackUnlocked(s, 'cuda') },
+      { id: 'hip_unlocked', label: 'Porter', desc: 'Open the HIP track (clear CUDA Intermediate).',
+        derive: (s) => trackUnlocked(s, 'hip') },
       { id: 'cpp_closed', label: 'C++ closed', desc: 'Clear every C++ question.',
         derive: (s) => { const it = promoTrackItems(s, 'cpp'); return it.total > 0 && it.done >= it.total; } },
       { id: 'cuda_closed', label: 'CUDA closed', desc: 'Clear every CUDA question.',
         derive: (s) => { const it = promoTrackItems(s, 'cuda'); return it.total > 0 && it.done >= it.total; } },
+      { id: 'hip_closed', label: 'HIP closed', desc: 'Clear every HIP question.',
+        derive: (s) => closed1(s, 'hip') },
       { id: 'first_review', label: 'First review', desc: 'Answer a review item correctly.',
         check: (c) => c.review && c.ok },
     ].forEach((d) => Achievements.register(d));
@@ -11124,8 +11311,15 @@
    *  shows comes in `info`; widthFn gives the cell width of plain text. */
   const PromoText = (() => {
     const A = PROMO_ANSI, R = A.reset;
-    // v4.3: the row a cpp crossing into Experienced adds (info.unlock).
-    const UNLOCK_TEXT = 'CUDA SPECIALIZATION UNLOCKED · `start cuda`';
+    // v4.3: the row a crossing that opens a specialization adds; v4.5 (U2):
+    // info.unlock is the opened track's id (cuda, hip).
+    const unlockText = (u) => `${trackUpper(u)} SPECIALIZATION UNLOCKED · \`start ${u}\``;
+    // Fix round (UX n7): the narrow layout (41 columns) cut the long text
+    // to "… · `start…", losing the command; there it drops SPECIALIZATION.
+    const unlockFit = (u, W, H) => {
+      const long = unlockText(u);
+      return long.length <= W ? long : H.cutWords(`${trackUpper(u)} UNLOCKED · \`start ${u}\``, W);
+    };
     const SGR_RE = /\x1b\[[0-9;]*m/g;
     const strip = (s) => String(s).replace(SGR_RE, '');
 
@@ -11219,7 +11413,7 @@
 
     function srText(info) {
       const T = trackUpper(info.track || '');
-      const unlock = info.unlock ? ' CUDA specialization unlocked: type start cuda.' : '';
+      const unlock = info.unlock ? ` ${trackLabel(info.unlock)} specialization unlocked: type start ${info.unlock}.` : '';
       if (info.kind === 'promote') {
         let s = `Correct. ${TIER_LABELS[info.from]} cleared${info.reclear ? ' again' : ''} on ${T}. Rank is now ${TIER_LABELS[info.to]}, ${TIER_NUM[info.to]} of 5.`;
         if (info.summary && info.summary.recorded) s += ` ${info.summary.first} of ${GATE_SIZE} first try.`;
@@ -11231,7 +11425,7 @@
       }
       if (info.kind === 'all') {
         const tt = info.totals || { done: 0, authored: 0 };
-        return `Correct. ${T} track closed. All ${TRACKS.length} tracks closed, ${tt.done} of ${tt.authored} items.`;
+        return `Correct. ${T} track closed. All ${PROMO_FULL7.length} tracks closed, ${tt.done} of ${tt.authored} items.`;
       }
       return `${T} service record.`;
     }
@@ -11251,7 +11445,7 @@
         // Unlock row first under the cap: the brief record keeps it.
         return [
           { id: 'head', s: bar + A.fg + (info.reclear ? 'RECLEARED' : 'PROMOTED') + R + '  ' + A.fg + T + ' → ' + R + c + TIER_LABELS[info.to].toUpperCase() + R + '  ' + A.dim + `rank ${TIER_NUM[info.to]} of 5` + R },
-          info.unlock ? { id: 'unlock', s: bar + A.experienced + UNLOCK_TEXT + R }
+          info.unlock ? { id: 'unlock', s: bar + A.experienced + unlockText(info.unlock) + R }
                       : { id: 'counts', s: bar + A.fg + H.counts(info.summary, true) + R + A.dim + ' · ' + gates + R },
           { id: 'next', s: bar + A.dim + next + R },
         ];
@@ -11260,7 +11454,7 @@
       if (info.kind === 'all' && !info.reclear) {
         const tt = info.totals || { done: 0, authored: 0 };
         return [
-          { id: 'head', s: bar + A.fg + 'FULL CLEARANCE' + R + '  ' + A.dim + `${TRACKS.length} of ${TRACKS.length} tracks · ${tt.done}/${tt.authored} items` + R },
+          { id: 'head', s: bar + A.fg + 'FULL CLEARANCE' + R + '  ' + A.dim + `${PROMO_FULL7.length} of ${PROMO_FULL7.length} tracks · ${tt.done}/${tt.authored} items` + R },
           { id: 'counts', s: bar + A.fg + T + ' closed' + R + A.dim + ` · ${items.done}/${items.total} items · ${gates}` + R },
           { id: 'next', s: bar + A.dim + '`rank <track>` shows a track record · `export` saves this progress' + R },
         ];
@@ -11287,7 +11481,7 @@
         if (skipped.length) rank += `, ${skipped.join(', ')} already cleared`;
         rows.push({ id: 'pips', s: '  ' + H.pips(to) + '  ' + c + TIER_LABELS[to].toUpperCase() + R + '   ' + A.dim + rank + R + (S.suffix ? A.crimson + S.suffix + R : '') });
         rows.push({ id: 'items', s: '  ' + lbl('items    ') + H.cellStr(info.cells) + '   ' + A.fg + H.counts(info.summary, false) + R });
-        if (info.unlock) rows.push({ id: 'unlock', s: '  ' + lbl('unlock   ') + A.experienced + UNLOCK_TEXT + R });
+        if (info.unlock) rows.push({ id: 'unlock', s: '  ' + lbl('unlock   ') + A.experienced + unlockText(info.unlock) + R });
         if (from !== 'introductory' && info.summary && info.summary.worst) {
           rows.push({ id: 'most', s: '  ' + lbl('most     ') + A.fg + info.summary.worst.qid + R + A.dim + `: ${info.summary.worst.submits} submits` + R });
         }
@@ -11310,7 +11504,7 @@
       rows.push({ id: 'rank', s: '  ' + c + rank + (S.suffix ? A.crimson + S.suffix + R : '') });
       rows.push({ id: 'items', s: '  ' + H.cellStr(info.cells) });
       rows.push({ id: 'counts', s: '  ' + A.fg + H.counts(info.summary, true) + R });
-      if (info.unlock) rows.push({ id: 'unlock', s: '  ' + A.experienced + H.cutWords(UNLOCK_TEXT, W) + R });
+      if (info.unlock) rows.push({ id: 'unlock', s: '  ' + A.experienced + unlockFit(info.unlock, W, H) + R });
       if (d) {
         const lede = d.lede ? H.wrap('next: ' + d.lede, W, 2) : [];
         if (lede[0]) rows.push({ id: 'lede1', s: '  ' + A.fg + lede[0] + R });
@@ -11366,11 +11560,21 @@
       }
       if (kind === 'all') {
         const tt = info.totals || { done: 0, authored: 0 };
-        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + (narrow ? `${tt.done}/${tt.authored} items` : `${TRACKS.length} of ${TRACKS.length} tracks · ${tt.done}/${tt.authored} items`) + R;
+        const head = A.master + '══' + R + ' ' + A.master + 'FULL CLEARANCE' + R + ' ' + A.master + '══' + R + ' ' + A.dim + (narrow ? `${tt.done}/${tt.authored} items` : `${PROMO_FULL7.length} of ${PROMO_FULL7.length} tracks · ${tt.done}/${tt.authored} items`) + R;
         const fill = W - H.vis(head) - 1;
         rows.push({ id: 'full', s: '  ' + head + (fill >= 2 ? ' ' + A.master + '═'.repeat(fill) + R : '') });
-        // Six plates: labels on a wide row (~71 of 76 cells), short ones narrow.
-        rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.map((t) => (t === info.track ? A.bold : '') + A.fg + (narrow ? PROMO_SHORT[t] : trackLabel(t)) + R + ' ' + A.master + '███' + R).join(narrow ? ' ' : '   ') });
+        // P1: seven plates. Wide: labels joined by two spaces (75 of 78
+        // cells), short labels if that still does not fit W + 2. Narrow: two
+        // rows, SQL PY JS RS (30 cells) and C++ CU HIP (24).
+        const plate = (t, lab) => (t === info.track ? A.bold : '') + A.fg + lab + R + ' ' + A.master + '███' + R;
+        if (!narrow) {
+          let row = '  ' + PROMO_TRACKS.map((t) => plate(t, trackLabel(t))).join('  ');
+          if (H.vis(row) > W + 2) row = '  ' + PROMO_TRACKS.map((t) => plate(t, PROMO_SHORT[t])).join('  ');
+          rows.push({ id: 'plates', s: row });
+        } else {
+          rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.slice(0, 4).map((t) => plate(t, PROMO_SHORT[t])).join(' ') });
+          rows.push({ id: 'plates', s: '  ' + PROMO_TRACKS.slice(4).map((t) => plate(t, PROMO_SHORT[t])).join(' ') });
+        }
         rows.push({ id: 'point', s: '  ' + A.dim + (narrow ? '`rank <track>` · `export`' : '`rank <track>` shows a track record · `export` saves this progress') + R });
       }
       if (kind === 'record') {
@@ -12529,8 +12733,9 @@
         ['JS SANDBOX', () => app.js.ready ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
         ['PYTHON', () => app.py.ready ? st(true, 'OK') : (app.py.requested ? st(null, 'LOADING') : st(null, 'ON DEMAND'))],
         ['RUST GRADER', () => app.rust.ready ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
-        ['C++ / CUDA GRADER', () => (app.engines && app.engines.cpp && app.engines.cpp.ready) ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
+        [REVEAL_ENGINES.filter((e) => e !== 'rust').map(trackLabel).join(' / ') + ' GRADER', () => (app.engines && app.engines.cpp && app.engines.cpp.ready) ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
       ];
+      const padTo = Math.max(22, ...lines.filter((l) => l[1]).map((l) => l[0].length + 3));
       const finish = () => {
         if (finished) return;
         finished = true;
@@ -12561,7 +12766,9 @@
         const lab = document.createElement('span');
         if (!statusFn) lab.className = 'hd';
         row.appendChild(lab);
-        const full = statusFn ? (label + ' ').padEnd(22, '.') + ' ' : label;
+        // Fix round (UX n1): pad to the longest status label, so "C++ / CUDA
+        // / HIP GRADER" (23) keeps a dot leader and the OK column lines up.
+        const full = statusFn ? (label + ' ').padEnd(padTo, '.') + ' ' : label;
         const done = () => {
           lab.textContent = full;
           if (statusFn) {
@@ -12920,9 +13127,10 @@
      paths (insertText, handleLine, cmdGoto); nothing here grades.
      ============================================================ */
   const MAP_TRACKS = TRACKS;
-  // v4.3: two stacked bands of three tracks (5 tiers x 10 rows each). Band 1
-  // keeps the v4.2 order; band 2 is rust, cpp, cuda.
-  const MAP_BANDS = [TRACKS.slice(0, 3), TRACKS.slice(3, 6)];
+  // v4.3: stacked bands of three tracks (5 tiers x 10 rows each). Band 1
+  // keeps the v4.2 order; band 2 is rust, cpp, cuda. v4.5 (H12 option A,
+  // M1): band 3 is hip alone, in the first of the three columns.
+  const MAP_BANDS = [TRACKS.slice(0, 3), TRACKS.slice(3, 6), TRACKS.slice(6)];
   const MAP_LABEL = Object.fromEntries(TRACKS.map((t) => [t, trackShort(t)]));
   const SQL_RESULT_MAX_ROWS = 50;
 
@@ -13245,12 +13453,15 @@
       MAP_TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => { total += ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length; }));
       const grid = hEl('div', 'mmap-rows');
       grid.setAttribute('role', 'grid');
-      grid.setAttribute('aria-label', `Mission map: ${total} questions in two bands of three tracks. Columns are track and tier, rows are items 1 to 10. Arrow keys move, Enter previews.`);
-      // _mapCells is 20 rows x 15 columns: ArrowDown from band 1 row 10
-      // moves to band 2 row 1. data-r / data-c are grid coordinates.
+      const nb = ['one', 'two', 'three', 'four', 'five'][MAP_BANDS.length - 1] || String(MAP_BANDS.length);
+      grid.setAttribute('aria-label', `Mission map: ${total} questions in ${nb} bands of up to three tracks. Columns are track and tier, rows are items 1 to 10. Arrow keys move, Enter previews.`);
+      // _mapCells is 30 rows: 15 columns in bands 1 and 2, 5 in band 3 (M2).
+      // ArrowDown from a band's row 10 moves to the next band's row 1;
+      // _mapKey clamps the column to the row it lands on. data-r / data-c
+      // are grid coordinates.
       this._mapCells = [];
       MAP_BANDS.forEach((band, bi) => {
-        const heads = hEl('div', 'mmap-heads' + (bi ? ' band2' : ''));
+        const heads = hEl('div', 'mmap-heads' + (bi ? ' bandn band' + (bi + 1) : ''));
         heads.setAttribute('aria-hidden', 'true');
         band.forEach((t) => { const h = hEl('div', 'mmap-head', MAP_LABEL[t]); heads.appendChild(h); this._mapHeads[t] = h; });
         grid.appendChild(heads);
@@ -13322,14 +13533,20 @@
       const b = e.target.closest && e.target.closest('.mmap-cell');
       if (!b || !this._mapCells) return;
       let r = Number(b.dataset.r), c = Number(b.dataset.c);
-      const R = this._mapCells.length, C = this._mapCells[0].length;
+      // v4.5 (M3): rows differ in length (band 3 has 5 cells), so every
+      // move uses the length of the row it lands on.
+      const R = this._mapCells.length;
+      const len = (row) => this._mapCells[row].length;
+      // dr / dc: the way to keep looking when the target cell is .empty
+      // (an unauthored HIP item: visibility hidden, cannot take focus).
+      let dr = 0, dc = 0;
       switch (e.key) {
-        case 'ArrowRight': c = Math.min(C - 1, c + 1); break;
-        case 'ArrowLeft':  c = Math.max(0, c - 1); break;
-        case 'ArrowDown':  r = Math.min(R - 1, r + 1); break;
-        case 'ArrowUp':    r = Math.max(0, r - 1); break;
-        case 'Home': c = 0; if (e.ctrlKey) r = 0; break;
-        case 'End':  c = C - 1; if (e.ctrlKey) r = R - 1; break;
+        case 'ArrowRight': c = Math.min(len(r) - 1, c + 1); dc = 1; break;
+        case 'ArrowLeft':  c = Math.max(0, c - 1); dc = -1; break;
+        case 'ArrowDown':  r = Math.min(R - 1, r + 1); dr = 1; break;
+        case 'ArrowUp':    r = Math.max(0, r - 1); dr = -1; break;
+        case 'Home': c = 0; dc = 1; if (e.ctrlKey) { r = 0; dr = 1; } break;
+        case 'End':  if (e.ctrlKey) { r = R - 1; dr = -1; } c = len(r) - 1; dc = -1; break;
         case 'Enter': case ' ':
           // Handle activation here so the key never reaches xterm.
           e.preventDefault();
@@ -13338,7 +13555,28 @@
         default: return;
       }
       e.preventDefault();
-      const n = this._mapCells[r][c];
+      c = Math.min(c, len(r) - 1);
+      // Fix round (UX m2): never move the roving tab stop onto an .empty
+      // cell. A horizontal move keeps going the same way along its row; a
+      // move that changes rows takes the nearest filled cell of the row it
+      // lands on (towards the row start first), else keeps going row by
+      // row. No filled cell that way: focus and the tab stop stay put.
+      const filled = (rr, cc) => !this._mapCells[rr][cc].classList.contains('empty');
+      const nearest = (rr, cc) => {
+        for (let k = cc; k >= 0; k--) if (filled(rr, k)) return k;
+        for (let k = cc + 1; k < len(rr); k++) if (filled(rr, k)) return k;
+        return -1;
+      };
+      let n = null;
+      if (dr === 0) {
+        for (let k = c; k >= 0 && k < len(r); k += dc) if (filled(r, k)) { n = this._mapCells[r][k]; break; }
+      } else {
+        for (let rr = r; rr >= 0 && rr < R; rr += dr) {
+          const k = nearest(rr, e.key === 'End' ? len(rr) - 1 : Math.min(c, len(rr) - 1));
+          if (k >= 0) { n = this._mapCells[rr][k]; break; }
+        }
+      }
+      if (!n || n === b) return;
       this._mapRove(n);
       n.focus();
     },
@@ -13428,7 +13666,12 @@
         lk.hidden = !locked;
         if (locked) {
           const req = TRACK_META[t].requires;
-          const txt = `${trackLabel(t)} unlocks after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]} (${st.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE})`;
+          const step = trackLockStep(st, t);
+          const sr = TRACK_META[step].requires;
+          // U4: a chained lock names the step that opens first.
+          const txt = trackLockedEmpty(st, t) ? trackLockText(st, t)
+            : step !== t ? trackLockText(st, t)
+            : `${trackLabel(t)} unlocks after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]} (${st.countCompleteInTier(sr.track, sr.tier)}/${GATE_SIZE})`;
           if (lk.textContent !== txt) lk.textContent = txt;
         }
       });
@@ -14222,6 +14465,21 @@
     },
 
     /* Practice panel */
+    /** v4.5 (H14): a locked daily label wider than its cell (HIP LOCKED in
+     *  the 210px rail) reads "HIP ⊘"; the aria-label and title say why.
+     *  Measured from the long label each time, so it also re-fits when the
+     *  window is resized (fix round UX m1: called from onResize). A hidden
+     *  panel measures 0 and keeps the long label. */
+    fitDaily() {
+      const dt = document.getElementById('daily-tracks');
+      if (!dt) return;
+      Array.from(dt.children).forEach((b) => {
+        const t = b.dataset.dtrack;
+        if (b.getAttribute('aria-disabled') !== 'true' || !PROMO_SHORT[t]) return;
+        b.textContent = PROMO_SHORT[t] + ' LOCKED';
+        if (b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 1) b.textContent = PROMO_SHORT[t] + ' ⊘';
+      });
+    },
     renderPanel(app) {
       if (!app || !app.state) return;
       const today = localDay();
@@ -14252,6 +14510,7 @@
           if (lock) { b.setAttribute('aria-disabled', 'true'); b.title = lock; } else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
           b.setAttribute('aria-label', t + ' daily drill, ' + (lock ? 'locked. ' + lock : (done ? 'done today' : 'open')));
         });
+        this.fitDaily();
       }
       const open = Math.max(1, openTracks(app.state).length);
       const heat = document.getElementById('daily-heat');
@@ -14533,7 +14792,7 @@
       const html = TRACKS_DISPLAY.map(track => {
         const tier = this.state.getCurrentTier(track);
         const isActive = active === track;
-        // v4.3: six tracks. The active track keeps its five-tier block; every
+        // v4.3: six tracks (v4.5: seven). The active track keeps its five-tier block; every
         // other track is one compact row (a click runs `start <t>` through
         // the [data-track] delegation). The zero-height bar keeps
         // .progress-bar-fill for GhostFX.onGraded.
@@ -14870,7 +15129,7 @@
       let meta;
       if (kind === 'promote') meta = `rank ${TIER_NUM[tier]} of 5 · ` + (sm && sm.recorded ? `${sm.first} first try` : 'items not recorded');
       else if (kind === 'closed') meta = `rank 5 of 5 · ${info.items.done}/${info.items.total} items`;
-      else meta = `${TRACKS.length} of ${TRACKS.length} tracks · ${info.totals.done}/${info.totals.authored}`;
+      else meta = `${PROMO_FULL7.length} of ${PROMO_FULL7.length} tracks · ${info.totals.done}/${info.totals.authored}`;
       mk('div', 'promo-stamp__meta', txt, meta);
       const cellsBox = mk('div', 'promo-stamp__cells');
       const grid = kind === 'promote' ? [info.cells || []] : (info.rows || []).map((r) => r.cells);
@@ -14891,7 +15150,7 @@
           p.style.setProperty('--i', String(i));
         });
       } else if (info.unlock) {
-        mk('span', 'promo-plate is-this', plates, 'CUDA UNLOCKED').style.setProperty('--i', '0');
+        mk('span', 'promo-plate is-this', plates, trackUpper(info.unlock) + ' UNLOCKED').style.setProperty('--i', '0');
       }
       const P = { el, motion, timers: [], settled: false, finals: [[k, kFinal], [rank, rankFinal]] };
       this._promo = P;
@@ -22781,6 +23040,9 @@
      * long lines desync the redraw. Deferred-wrap aware: exactly `cols` chars
      * sit on one row (the wrap fires only when the next char is written). */
     _cols() { return (this.term && this.term.cols) ? this.term.cols : 80; }
+    /** v4.5 (D1): a lesson divider that fits the terminal: 40 cells at 44+
+     *  columns, cols - 4 below (37 at 41 columns, 375px), never under 10. */
+    _rule() { return this.C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + this.C.reset; }
     _prefixLen(row) { return row === 0 ? this.prompt.length : 5; } // '...> ' = 5
     /** Cell width of one code point: 0 (combining), 1, or 2 (CJK / wide emoji).
      *  Prefers xterm's own table (the private unicodeService of the vendored
@@ -22924,7 +23186,9 @@
       // v4.3: list the tracks `start` accepts now; a locked specialization
       // gets its unlock rule instead of a name that would be refused.
       const bootOpen = TRACKS_DISPLAY.filter((t) => trackUnlocked(this.state, t));
-      const bootLocked = TRACKS_DISPLAY.filter((t) => !bootOpen.includes(t) && TRACK_META[t].requires)
+      // Fix round (UX n3): a track with no questions in this build (an empty
+      // HIP bank) is not announced; its rail row says NO ITEMS.
+      const bootLocked = TRACKS_DISPLAY.filter((t) => !bootOpen.includes(t) && TRACK_META[t].requires && !trackLockedEmpty(this.state, t))
         .map((t) => ' ' + trackLabel(t) + ' unlocks after ' + trackLabel(TRACK_META[t].requires.track) + ' ' + TIER_LABELS[TRACK_META[t].requires.tier] + '.').join('');
       this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (' + bootOpen.join(' / ') + ') to begin.' + bootLocked + this.C.reset);
 
@@ -22936,13 +23200,22 @@
       const saved = this.state.getActiveTrack();
       if (saved && TRACKS.includes(saved) && !trackUnlocked(this.state, saved)) {
         // A saved specialization that is locked again (an import or reset).
-        const req = TRACK_META[saved].requires;
-        this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)}, now locked. ${trackLockText(this.state, saved)}. Type \`start ${req.track}\`.` + this.C.reset);
+        const go = trackLockStart(this.state, saved);
+        this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)}, now locked. ${trackLockText(this.state, saved)}.` + (go ? ` Type \`start ${go}\`.` : '') + this.C.reset);
       } else if (saved && TRACKS.includes(saved)) {
         const tier = this.state.getCurrentTier(saved);
         const done = this.state.countCompleteInTier(saved, tier);
         this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)} (${TIER_LABELS[tier]}, ${done}/${GATE_SIZE}). Type \`start ${saved}\` to resume.` + this.C.reset);
       }
+      // v4.5 (H13, U7): a learner already past CUDA Intermediate is told
+      // once that HIP is open (seen key hip:announced; _promote marks it
+      // with hip:unlocked, so an in-session unlock never repeats it here).
+      try {
+        if (trackUnlocked(this.state, 'hip') && !PromoSeen.has('hip:announced')) {
+          this.writeWrapped(this.C.amber + '  New in v4.5: HIP track open (type start hip).' + this.C.reset);
+          PromoSeen.mark(['hip:announced']);
+        }
+      } catch (_) {}
       this.writeln('');
       // v4.1: mark gates the saved progress already passed (additive), so an
       // upgrade never replays old promotions. Nothing fires from here.
@@ -23559,7 +23832,7 @@
       const st = this._revealState();
       if (!st.open) {
         if (st.why === 'noq') say('No question on screen.');
-        else if (st.why === 'track') say('`reveal` is for the pattern-graded tracks (Rust, C++, CUDA). Try `hint`.');
+        else if (st.why === 'track') say('`reveal` is for the pattern-graded tracks (' + REVEAL_ENGINES.map(trackLabel).join(', ') + '). Try `hint`.');
         else if (st.why === 'sprint') say('reveal is off during a sprint; `skip` moves on.');
         else say(`reveal unlocks after ${REVEAL_AFTER} tries on this question (${st.n} of ${REVEAL_AFTER} so far). Try \`hint\`.`);
         return;
@@ -24259,7 +24532,11 @@
         const done = DailyLog.isDone(today, t, o);
         const x = qIndex(picks[t]);
         if (!trackUnlocked(this.state, t)) {
-          this.writeln(`  ${C.label}·${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${C.dim}LOCKED · ${trackReqText(this.state, t)}${C.reset}`);
+          // Fix round 2 (N1): wrapped at a space, continuation rows under
+          // "LOCKED" (2 + 1 + 1 + 5 = 9 cells), so a long reason (an empty
+          // HIP bank: "no questions in this build yet") is not cut mid-word
+          // on a 375px phone. A row that fits is written byte-identical.
+          this.writeWrapped(`  ${C.label}·${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${C.dim}LOCKED · ${trackReqText(this.state, t)}${C.reset}`, { hang: 9 });
           return;
         }
         this.writeln(`  ${done ? C.green + '✓' : C.label + '·'}${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${picks[t] || '—'}` +
@@ -24553,7 +24830,10 @@
       const to = st.getCurrentTier(track);
       const nextQ = st.getNextQuestion(track);
       const isClosed = (t) => st.countCompleteInTier(t, 'master') >= GATE_SIZE;
-      const allClosed = PROMO_TRACKS.every(isClosed);
+      // H8 / A1: the capstone needs all seven (PROMO_FULL7); the six original
+      // tracks closed only mark all:full (silently, with a `closed` record).
+      const sixClosed = ShareCode.LEGACY_6.every(isClosed);
+      const allClosed = PROMO_FULL7.every(isClosed);
       let kind = (!nextQ && isClosed(track)) ? (allClosed ? 'all' : 'closed') : 'promote';
       const fi = TIER_ORDER.indexOf(from);
       const ti = TIER_ORDER.indexOf(to);
@@ -24563,13 +24843,19 @@
       } else {
         TIER_ORDER.slice(fi + 1).forEach((t) => keys.push(track + ':' + t));
         keys.push(track + ':closed');
-        if (kind === 'all') keys.push('all:full');   // v4.3: all:closed is no longer written
+        // all:full (the six original tracks) whenever they are all closed,
+        // all:full7 with the capstone. all:closed is no longer written.
+        if (sixClosed) keys.push('all:full');
+        if (kind === 'all') keys.push('all:full7');
       }
-      // v4.3: a C++ crossing into Experienced (or past it) opens CUDA. The
-      // unlock row rides in this record; cuda:unlocked is seen once.
-      const req = TRACK_META.cuda && TRACK_META.cuda.requires;
-      const ri = req ? TIER_ORDER.indexOf(req.tier) : -1;
-      const unlock = !!req && track === req.track && fi <= ri && (kind !== 'promote' || ti > ri) && trackUnlocked(st, 'cuda');
+      // v4.3: a crossing of a specialization's required tier (C++ into
+      // Experienced opens CUDA; v4.5 U1: CUDA into Experienced opens HIP).
+      // The unlock row rides in this record; <spec>:unlocked is seen once.
+      const unlock = PROMO_SPECS.find((sp) => {
+        const req = TRACK_META[sp].requires;
+        const ri = TIER_ORDER.indexOf(req.tier);
+        return track === req.track && fi <= ri && (kind !== 'promote' || ti > ri) && trackUnlocked(st, sp);
+      }) || null;
       // Read the seen set BEFORE marking: tempo and RECLEARED depend on it.
       let seen = [];
       try { seen = PromoSeen.list(); } catch (_) {}
@@ -24577,15 +24863,18 @@
       let reclear;
       if (kind === 'promote') reclear = keys.length > 0 && keys.every(has);
       else reclear = has(track + ':closed');
-      // D17: the capstone is gated on all:full, so a device that only holds
-      // v4.2's all:closed still gets the six-track ceremony.
-      if (kind === 'all' && has('all:full')) {
+      // D17 / H8: the capstone is gated on all:full7, so a device that holds
+      // v4.2's all:closed or v4.3 / v4.4's all:full still gets the
+      // seven-track ceremony.
+      if (kind === 'all' && has('all:full7')) {
         if (!reclear) kind = 'closed';   // capstone already shown on this device
       } else if (kind === 'all') {
         reclear = false;                 // first time every track is closed
       }
-      const showUnlock = unlock && !has('cuda:unlocked');
-      if (unlock) keys.push('cuda:unlocked');
+      const showUnlock = !!unlock && !has(unlock + ':unlocked');
+      if (unlock) keys.push(unlock + ':unlocked');
+      // U7: the learner saw HIP open here, so no "New in v4.5" boot line.
+      if (unlock === 'hip') keys.push('hip:announced');
       const tempo = kind !== 'promote' ? 'full' : (seen.some((k) => k.endsWith(':' + to)) ? 'compact' : 'full');
       try { PromoSeen.mark(keys); } catch (_) {}
       const T = trackUpper(track);
@@ -24594,7 +24883,7 @@
         st.logActivity('unlock', `${T} MASTERED`);
         if (kind === 'all') st.logActivity('unlock', 'ALL TRACKS MASTERED');
       }
-      if (showUnlock) st.logActivity('unlock', 'CUDA UNLOCKED');
+      if (showUnlock) st.logActivity('unlock', trackUpper(unlock) + ' UNLOCKED');
       if (PROMO_SUPPRESS_CONCEPTS && kind === 'promote') this.shownConcepts.add(`${track}:${to}`);
 
       const cells = promoCells(st, track, from);
@@ -24606,7 +24895,7 @@
         digest: kind === 'promote' ? tierDigest(track, to) : null,
         nextDone: st.countCompleteInTier(track, to),
         items: promoTrackItems(st, track),
-        unlock: showUnlock,
+        unlock: showUnlock ? unlock : null,
       };
       if (kind !== 'promote') {
         info.rows = promoTrackRows(st, track);
@@ -24616,7 +24905,8 @@
           if (r.summary.recorded) ts.recorded = true;
         });
         info.trackSummary = ts;
-        info.open = PROMO_TRACKS.filter((t) => t !== track && !isClosed(t)).map((t) => {
+        // Tracks the learner can start (a locked specialization is not open).
+        info.open = PROMO_TRACKS.filter((t) => t !== track && !isClosed(t) && trackUnlocked(st, t)).map((t) => {
           const tier = st.getCurrentTier(t);
           return { track: t, tier, done: st.countCompleteInTier(t, tier) };
         });
@@ -24652,7 +24942,7 @@
         this.ui.promoHeader(oldRank, to, motion);
         if (!reclear) {
           this.ui.promoShow({ kind, track, from, to, tempo, cells, summary: info.summary,
-                              rows: info.rows, items: info.items, totals: info.totals, unlock: showUnlock }, motion);
+                              rows: info.rows, items: info.items, totals: info.totals, unlock: info.unlock }, motion);
         }
       } catch (_) { /* presentation only */ }
     }
@@ -24686,6 +24976,10 @@
         };
         const { lines } = PromoText.build(info, this._cols(), wf, PromoPrefs.get());
         this.write('\r\n' + lines.map((l) => l + '\r\n').join('') + '\r\n');
+        // Fix round (UX n7): the record of a locked specialization reads
+        // "in progress 0/10"; say that the track is locked, and why.
+        const lock = trackLockText(st, track);
+        if (lock) { this.writeWrapped(this.C.dim + `  ${trackLabel(track)} is locked. ${lock}.` + this.C.reset); this.writeln(''); }
         return;
       }
       this.writeln('');
@@ -24792,7 +25086,7 @@
           await this.cmdShare(); break;
         case 'import':  this.cmdImport(rest.join(' ')); return;
         case 'exit':    this.writeln(this.C.dim + '  Not in a track.' + this.C.reset); break;
-        case 'reveal':  this.writeWrapped(this.C.dim + '  Not in a track. `reveal` works on a Rust, C++ or CUDA question after ' + REVEAL_AFTER + ' tries.' + this.C.reset); break;
+        case 'reveal':  this.writeWrapped(this.C.dim + '  Not in a track. `reveal` works on a ' + orList(REVEAL_ENGINES.map(trackLabel)) + ' question after ' + REVEAL_AFTER + ' tries.' + this.C.reset); break;
         case 'settings': this.cmdSettings(); break;
         default:
           this.writeln(this.C.red + `  Unknown command: ${cmd}` + this.C.reset);
@@ -24805,7 +25099,8 @@
       const rows = [
         ['help',          'Show this command list'],
         ['status',        'Show current track, rank, and progress'],
-        ['start <track>', 'Begin a training track (' + TRACKS_DISPLAY.join(' | ') + '; also c++, cu). cuda: specialization, unlocks after C++ Intermediate'],
+        ['start <track>', 'Begin a training track (' + TRACKS_DISPLAY.join(' | ') + '; also c++, cu). '
+          + PROMO_SPECS.map((sp, i) => { const r = TRACK_META[sp].requires; return sp + (i ? '' : ' unlocks') + ' after ' + trackLabel(r.track) + ' ' + TIER_LABELS[r.tier]; }).join('; ')],
         ['schema',        'Show SQL training database schema'],
         ['rank [track]',  'Rank insignia and track record'],
         ['rank brief',    'Promotion records as three lines (`rank full` restores)'],
@@ -24817,11 +25112,12 @@
         ['sprint [track]', 'Five random questions from your unlocked tiers against the clock. Esc abandons, `skip` moves on'],
         ['sprint board',  'Best sprint times on this device'],
         ['daily [track]', 'Today\'s drill: one question per track, picked by date. The streak counts days with at least one drill cleared'],
-        ['scratch [track]', 'Free runs, never graded or saved. scratch: SQL, Python, JavaScript (Rust, C++ and CUDA are pattern-graded; no compiler in the page)'],
+        ['scratch [track]', 'Free runs, never graded or saved. scratch: ' + TRACKS_DISPLAY.filter((t) => TRACK_META[t].scratch).map(trackLabel).join(', ')
+          + ' (' + andList(TRACKS_DISPLAY.filter((t) => !TRACK_META[t].scratch).map(trackLabel)) + ' are pattern-graded; no compiler in the page)'],
         ['debrief',       'Summary of this session (in a track: this visit); also shown when you exit a track'],
         ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
-        ['reveal',        '(in-track) a canonical answer after ' + REVEAL_AFTER + ' tries on a Rust, C++ or CUDA question; counts as a full hint'],
+        ['reveal',        '(in-track) a canonical answer after ' + REVEAL_AFTER + ' tries on a ' + orList(REVEAL_ENGINES.map(trackLabel)) + ' question; counts as a full hint'],
         ['exit',          '(in-track) return to base terminal'],
         ['clear',         'Clear the terminal'],
         ['export',        'Dump progress as JSON (promotion records, review queue, achievements, sprint times and daily history stay on this device)'],
@@ -24848,12 +25144,12 @@
       const track = this.state.getActiveTrack();
       this.writeln('');
       this.writeln('  ' + this.C.bold + 'STATUS' + this.C.reset);
-      if (!track) this.writeWrapped(this.C.dim + '  No active track. Start: start ' + TRACKS_DISPLAY.join(' | ') + this.C.reset);
+      if (!track) this.writeWrapped(this.C.dim + '  No active track. Start: start ' + openTracks(this.state).join(' | ') + this.C.reset);
       else {
         const tier  = this.state.getCurrentTier(track);
         const done  = this.state.countCompleteInTier(track, tier);
         const total = ((QUESTIONS[track] && QUESTIONS[track][tier]) || []).length;
-        this.writeln(`  ${this.C.label}track: ${this.C.reset}${trackUpper(track)}  ${this.C.label}rank: ${this.C.reset}${TIER_LABELS[tier]}  ${this.C.label}gate: ${this.C.reset}${done}/${GATE_SIZE}  ${this.C.label}authored: ${this.C.reset}${total}`);
+        this.writeWrapped(`  ${this.C.label}track: ${this.C.reset}${trackUpper(track)}  ${this.C.label}rank: ${this.C.reset}${TIER_LABELS[tier]}  ${this.C.label}gate: ${this.C.reset}${done}/${GATE_SIZE}  ${this.C.label}authored: ${this.C.reset}${total}`);
       }
       this.writeln('');
     }
@@ -24877,9 +25173,11 @@
      *  leave the current track first (sprint, daily) ask before leaving. */
     _refuseLocked(track) {
       if (!track || !TRACKS.includes(track) || trackUnlocked(this.state, track)) return false;
-      const req = TRACK_META[track].requires;
       const why = trackLockText(this.state, track);
-      this.writeWrapped(this.C.amber + `  ${trackLabel(track)} is a specialization. ${why}. Type \`start ${req.track}\`.` + this.C.reset);
+      // U5: point at the first open ancestor (`start cpp` for HIP while CUDA
+      // is locked); nothing to start when the track has no questions yet.
+      const go = trackLockStart(this.state, track);
+      this.writeWrapped(this.C.amber + `  ${trackLabel(track)} is a specialization. ${why}.` + (go ? ` Type \`start ${go}\`.` : '') + this.C.reset);
       announce(`${trackLabel(track)} is locked. ${why}.`);
       return true;
     }
@@ -24896,7 +25194,16 @@
       this._practice = null;
       if (this._scratch) this._leaveScratch(false);
       if (!track || !TRACKS.includes(track)) {
-        this.writeWrapped(this.C.red + '  Usage: start <python|sql|javascript|rust|cpp|cuda>' + this.C.reset);
+        // Fix round (UX m3): the one-token track list cannot wrap at a
+        // space; where it does not fit (41 columns), name the tracks on a
+        // line of their own that wraps between them. Fix round 2 (N3):
+        // comma-separated, so a wrapped row never starts with a separator.
+        const usage = '  Usage: start <' + TRACKS.join('|') + '>';
+        if (usage.length <= this._cols()) this.writeWrapped(this.C.red + usage + this.C.reset);
+        else {
+          this.writeWrapped(this.C.red + '  Usage: start <track>' + this.C.reset);
+          this.writeWrapped(this.C.red + '  tracks: ' + TRACKS.join(', ') + this.C.reset);
+        }
         this.writePrompt(); return;
       }
       if (seq === undefined) seq = this._abortSeq;
@@ -25192,7 +25499,7 @@
       const ansi = bundle && bundle.tiers && bundle.tiers[tierNum];
       this.writeln('');
       this.writeln('  ' + this.C.bold + `${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · CONCEPTS` + this.C.reset);
-      this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
+      this.writeln(this._rule());
       if (!ansi) {
         this.writeln(this.C.dim + '  (concepts content not available for this tier)' + this.C.reset);
       } else {
@@ -25222,7 +25529,7 @@
       if (isNarrow) {
         this.writeln('');
         this.writeln('  ' + this.C.bold + `${trackUpper(track)} CHEATSHEET` + this.C.reset);
-        this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
+        this.writeln(this._rule());
         this.term.write('\r\n');
         this.term.write(this._wrap(cheat.ansi));
         this.writeln('');
@@ -25315,7 +25622,7 @@
       const { track, tier, items, index } = this.exState;
       this.writeln('');
       this.writeln('  ' + this.C.bold + `${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · EXAMPLE ${index + 1} of ${items.length}` + this.C.reset);
-      this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
+      this.writeln(this._rule());
       this.term.write('\r\n');
       this.term.write(this._wrap(items[index]));
       this.writeln('');
@@ -25352,15 +25659,23 @@
       }
       if (!trackUnlocked(this.state, foundTrack)) {
         // A locked specialization is previewed by name only, never entered.
+        // U4: a chained lock (HIP behind a locked CUDA) names the step that
+        // opens first; an empty bank says so.
         const req = TRACK_META[foundTrack].requires;
-        this.writeWrapped(this.C.dim + `  Locked: ${trackLabel(foundTrack)} opens after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]} (${qid}).` + this.C.reset);
+        const step = trackLockStep(this.state, foundTrack);
+        const sr = TRACK_META[step].requires;
+        const why = trackLockedEmpty(this.state, foundTrack) ? trackLockText(this.state, foundTrack)
+          : `${trackLabel(foundTrack)} opens after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]}` + (step !== foundTrack ? `; ${trackLabel(step)} opens after ${trackLabel(sr.track)} ${TIER_LABELS[sr.tier]} first` : '');
+        this.writeWrapped(this.C.dim + `  Locked: ${why} (${qid}).` + this.C.reset);
         this.writeln('');
         this.writePrompt();
         return;
       }
-      this.writeln('  ' + this.C.bold + `PREVIEW · ${qid}` + this.C.reset
+      // Fix round (UX m4): wrapped, so "(sql, Introductory)" breaks at a
+      // space on a 375px phone instead of soft-wrapping mid-word.
+      this.writeWrapped('  ' + this.C.bold + `PREVIEW · ${qid}` + this.C.reset
                    + this.C.dim + `  (${foundTrack}, ${TIER_LABELS[foundTier]})` + this.C.reset);
-      this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
+      this.writeln(this._rule());
       this.writeWrapped('  ' + found.prompt);
       const isComplete = this.state.isComplete(foundTrack, qid);
       const ladder = hintLadder(found);
@@ -25620,7 +25935,7 @@
     _doImport(json) {
       this.ui.promoDismiss();
       try {
-        const kind = this.state.importAny(json);
+        const res = this.state.importAny(json);
         // The ledger describes another history; seen keys only ever grow.
         PromoLog.clear();
         try { PromoSeen.reconcile(this.state); } catch (_) {}
@@ -25638,12 +25953,20 @@
         this._hintPos.clear(); this._missPos.clear(); this._review = null;
         this._lastPromoInfo = null;
         const n = this.state.totalCompleted();
-        const msg = (kind === 'code' || kind === 'legacy-code' ? 'Progress imported from a share code: ' : 'Progress imported: ')
+        const msg = (res.kind === 'code' ? 'Progress imported from a share code: ' : 'Progress imported: ')
           + n + ' of ' + this.state.totalAuthored() + ' cleared.';
         this.writeWrapped(this.C.green + '  ✓ ' + msg + this.C.reset);
-        // D18: a 47-character v4.2 code covers the first four tracks only.
-        if (kind === 'legacy-code') this.writeWrapped(this.C.dim + '  Imported a v4.2 code: SQL, Python, JavaScript and Rust replaced; C++ and CUDA progress on this device kept.' + this.C.reset);
-        if (kind === 'code' || kind === 'legacy-code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
+        // D18 / C3: a legacy code (47 characters: v4.2, four tracks; 64:
+        // v4.3 / v4.4, six tracks) replaces only the tracks it covers.
+        if (res.legacy) {
+          const and = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs.join(''));
+          const lbl = (xs) => and(xs.map((t) => trackLabel(t)));
+          const done = TRACKS_DISPLAY.filter((t) => res.tracks.includes(t));
+          const kept = TRACKS_DISPLAY.filter((t) => !res.tracks.includes(t));
+          this.writeWrapped(this.C.dim + '  Imported a ' + (res.legacy === 'v4.3' ? 'v4.3/v4.4' : res.legacy) + ' code: ' + lbl(done) + ' replaced'
+            + (kept.length ? '; ' + lbl(kept) + ' progress on this device kept' : '') + '.' + this.C.reset);
+        }
+        if (res.kind === 'code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
         announce(msg);
         this.updateHeader(); this.ui.renderAll(this);
         this._fx('statsReset');
@@ -25762,8 +26085,14 @@
     // ResizeObserver catches layout shifts from CSS breakpoints (rail hide/show),
     // not just window resize. Falls back to the resize event where unsupported.
     const termEl = document.querySelector('.terminal-container');
+    let dailyFitFrame = 0;
     const onResize = () => {
       try { fitAddon.fit(); } catch (_) {}
+      // Fix round (UX m1): re-fit the daily grid's locked labels (H14) on
+      // the next frame, once per frame however many resizes arrive.
+      if (!dailyFitFrame) {
+        dailyFitFrame = requestAnimationFrame(() => { dailyFitFrame = 0; try { GhostPracticeUI.fitDaily(); } catch (_) {} });
+      }
       // v4.0.4: fit() reflows wrapped lines to the new width; xterm re-lays the
       // input in place (the screen stays correct), but the app's redraw anchor is
       // now stale. Re-sync it to the cursor's TRUE physical row at the new width
@@ -26050,18 +26379,20 @@
     // are not touched. ghost.learn.v1 alone (a stale tab's hint): ledger
     // merge only.
     const STORAGE_SETTLE_MS = 150;
-    let syncTimer = 0, syncState = false, syncRestored = false;
+    // v4.5 (R3): mirrored tracks (hip) that a writer adopted in this
+    // settle window did not know; the settle merge judges them by lineage.
+    let syncTimer = 0, syncState = false, syncRestored = false, syncUnknown = new Set();
     const settleSync = () => {
       syncTimer = 0;
-      const full = syncState, restored = syncRestored;
-      syncState = false; syncRestored = false;
+      const full = syncState, restored = syncRestored, unknown = syncUnknown;
+      syncState = false; syncRestored = false; syncUnknown = new Set();
       try {
         if (full) {
           const raw = state.reloadFromStorage();
           if (raw === false) return;
           // Promotion / achievement keys are reconciled only when the mirror
           // put progress back (the writing tab runs its own ceremonies).
-          if (ProgressMirror.merge(state, raw) || restored) {
+          if (ProgressMirror.merge(state, raw, { unknown }) || restored) {
             try { PromoSeen.reconcile(state); } catch (_) {}
             try { Achievements.reconcile(state); } catch (_) {}
           }
@@ -26082,6 +26413,8 @@
           syncState = true;
           const raw = state.reloadFromStorage();
           if (raw !== false && ProgressMirror.restoreMissing(state, raw)) syncRestored = true;
+          // A removed or unreadable state (raw null) is not a writer.
+          if (raw) { try { ProgressMirror.unknownTracks(raw).forEach((t) => syncUnknown.add(t)); } catch (_) {} }
         } else if (k !== LearnLog.KEY) return;
         clearTimeout(syncTimer);
         syncTimer = setTimeout(settleSync, STORAGE_SETTLE_MS);

@@ -154,7 +154,17 @@ await page.waitForFunction(() => window.__ghost && window.__ghost.app, { timeout
 await page.waitForFunction(() => window.__ghost.app.sql.ready || window.__ghost.app.sql.failed, { timeout: 20000 });
 
 let failed = 0;
+// Fix round (persistence n1): every row whose label ends in a bracketed
+// note ("[needs hip questions]", "[... waits for hip questions ...]") ran
+// in part only; they are all listed at the end, so a skip (such as v4.5
+// R1/R3 on a build with no HIP questions) is never silent.
+const waitingAll = [];
 function report(label, fails) {
+  const wm = /\[([^\[\]]+)\]\s*$/.exec(label);
+  if (wm) {
+    const id = (/^(?:v[\d.]+ )?([^\s:]+)/.exec(label) || [])[1] || label.slice(0, 20);
+    waitingAll.push(id + ' (' + wm[1] + ')');
+  }
   if (!fails.length) { console.log(`PASS  ${label}`); return; }
   failed += fails.length;
   console.log(`FAIL  ${label} (${fails.length})`);
@@ -2570,7 +2580,9 @@ if (!process.env.SKIP_PYTHON) {
       const before = fails.length;
       if (!/^GT1-[A-Za-z0-9_-]+$/.test(code)) { fails.push(name + ': bad code shape ' + code); continue; }
       if (code.length !== 4 + Math.ceil((6 + Math.ceil(bank.length / 8) + 4) * 4 / 3)) fails.push(name + ': length ' + code.length);
-      if (bank.length === 300 && code.length !== 68) fails.push(name + ': a 300-question code is ' + code.length + ' characters, not 68');
+      // HIP-SPEC 7.6: the length is computed from the bank while the HIP bank
+      // is partial (the line above); the full 350-question bank is 76.
+      if (bank.length === 350 && code.length !== 76) fails.push(name + ': a 350-question code is ' + code.length + ' characters, not 76');
       const by = bytesOf(code);
       if (by[0] !== 1) fails.push(name + ': version byte ' + by[0]);
       if (((by[4] << 8) | by[5]) !== bank.length) fails.push(name + ': count field ' + ((by[4] << 8) | by[5]));
@@ -2647,6 +2659,40 @@ if (!process.env.SKIP_PYTHON) {
     reject('count N-1 (re-signed)', resign((by) => { by[5] -= 1; }), new RegExp('holds ' + (ShareCode.bank().length - 1) + ' questions'));
     reject('other question set (re-signed)', resign((by) => { by[2] ^= 0x5a; }), /different question set/);
     reject('track 9 (re-signed)', resign((by) => { by[1] = 9; }), /unknown track/);
+    // Fix round (persistence n3): the active-track byte must name a track
+    // with questions in the table. With an empty HIP bank the current table
+    // ties with LEGACY_6, and byte 7 (hip) used to decode as active "hip".
+    const hasHipQ = ShareCode.bank().some((q) => q.track === 'hip');
+    const hipIdx = TR.indexOf('hip') + 1;
+    const h7 = resign((by) => { by[1] = hipIdx; });
+    if (!hasHipQ) reject('track hip with no hip questions (re-signed)', h7, /unknown track/);
+    else { try { if (ShareCode.decode(h7).activeTrack !== 'hip') fails.push('track hip: not decoded as hip'); } catch (e) { fails.push('track hip rejected with hip questions: ' + e.message); } }
+    // ... and encode never writes it: a page with no hip questions and an
+    // active hip writes no active track, so the page reads its own code.
+    try {
+      const own = ShareCode.decode(ShareCode.encode({ completed, activeTrack: 'hip' }));
+      if (own.activeTrack !== (hasHipQ ? 'hip' : null)) fails.push('encode with active hip: decoded active ' + own.activeTrack);
+    } catch (e) { fails.push('own code with active hip rejected: ' + e.message); }
+    // Fix round (persistence n4): a 64-character (v4.3 / v4.4) code with a
+    // wrong count names what codes of that length hold, and this page's size
+    // when that differs.
+    {
+      const L = ShareCode.bank(ShareCode.LEGACY_6);
+      const nb = 6 + Math.ceil(L.length / 8) + 4;
+      const by = new Array(nb).fill(0);
+      const tag = ShareCode.crc32(Uint8Array.from(L.map((q) => q.id).join(','), (ch) => ch.charCodeAt(0) & 255)) & 0xFFFF;
+      const n = L.length + 1;
+      by[0] = 1; by[2] = tag >> 8; by[3] = tag & 255; by[4] = n >> 8; by[5] = n & 255;
+      const crc = ShareCode.crc32(Uint8Array.from(by.slice(0, -4)));
+      by[nb - 4] = crc >>> 24; by[nb - 3] = (crc >>> 16) & 255; by[nb - 2] = (crc >>> 8) & 255; by[nb - 1] = crc & 255;
+      const have = ShareCode.bank().length;
+      // At 300 the current table ties with LEGACY_6 and is picked first.
+      const want = have === L.length
+        ? 'share code holds ' + n + ' questions; this page has ' + have
+        : 'share code holds ' + n + ' questions; a v4.3 code holds ' + L.length + ' (this page has ' + have + ')';
+      try { ShareCode.decode('GT1-' + toB64(by)); fails.push('v4.3 code with count ' + n + ': accepted'); }
+      catch (e) { if (String(e.message) !== want) fails.push('v4.3 code with count ' + n + ': ' + JSON.stringify(String(e.message)) + ' (want ' + JSON.stringify(want) + ')'); }
+    }
     // A well-formed code is accepted (sanity) and prototype names are never keys.
     try {
       const d = ShareCode.decode(code);
@@ -3122,14 +3168,45 @@ if (!process.env.SKIP_PYTHON) {
     const t = window.__t;
     const fails = [];
     await t.fresh();
+    // v4.5 (M1-M3): three bands, 30 rows; band 3 (HIP) has 5 cells a row.
     const cells = GhostPanels._mapCells;
-    if (!cells || cells.length !== 20 || cells.some((l) => l.length !== 15)) fails.push('map is not 20 x 15: ' + (cells && cells.length));
-    if (document.querySelectorAll('#mission-map .mmap-cell').length !== 300) fails.push('map cells ' + document.querySelectorAll('#mission-map .mmap-cell').length);
+    if (!cells || cells.length !== 30 || cells.some((l, r) => l.length !== (r < 20 ? 15 : 5))) fails.push('map is not 20 x 15 + 10 x 5: ' + (cells && cells.map((l) => l.length).join()));
+    if (document.querySelectorAll('#mission-map .mmap-cell').length !== 350) fails.push('map cells ' + document.querySelectorAll('#mission-map .mmap-cell').length);
     const heads = Array.from(document.querySelectorAll('#mission-map .mmap-heads')).map((h) => h.textContent);
-    if (heads.join('|') !== 'PYSQLJS|RSC++CU') fails.push('band heads ' + JSON.stringify(heads));
-    const lk = document.querySelector('#mission-map .mmap-lock');
-    if (!lk || lk.hidden || lk.textContent !== 'CUDA unlocks after C++ Intermediate (0/10)') fails.push('band caption: ' + (lk && lk.hidden + ' ' + lk.textContent));
-    if (!/^Mission map: \d+ questions in two bands/.test(document.querySelector('#mission-map [role="grid"]').getAttribute('aria-label'))) fails.push('grid aria-label');
+    if (heads.join('|') !== 'PYSQLJS|RSC++CU|HIP') fails.push('band heads ' + JSON.stringify(heads));
+    const lks = Array.from(document.querySelectorAll('#mission-map .mmap-lock')).map((l) => (l.hidden ? 'hidden:' : '') + l.textContent);
+    if (lks.join('|') !== 'CUDA unlocks after C++ Intermediate (0/10)|HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first)') fails.push('band captions: ' + JSON.stringify(lks));
+    if (!/^Mission map: \d+ questions in three bands/.test(document.querySelector('#mission-map [role="grid"]').getAttribute('aria-label'))) fails.push('grid aria-label');
+    // Keys: every move lands on a cell (M3 clamp), nothing throws.
+    const errs = [];
+    const onErr = (e) => errs.push(e.message);
+    window.addEventListener('error', onErr);
+    const key = (from, k, ctrl) => {
+      const el = cells[from.r][from.c];
+      GhostPanels._mapRove(el);
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: k, ctrlKey: !!ctrl, bubbles: true, cancelable: true }));
+      const p = GhostPanels._mapPos || {};
+      return p.r + ',' + p.c;
+    };
+    const full = [[{ r: 19, c: 14 }, 'ArrowDown', false, '20,4'], [{ r: 19, c: 2 }, 'ArrowDown', false, '20,2'], [{ r: 20, c: 4 }, 'ArrowRight', false, '20,4'],
+      [{ r: 20, c: 4 }, 'ArrowUp', false, '19,4'], [{ r: 25, c: 0 }, 'End', false, '25,4'], [{ r: 3, c: 0 }, 'End', false, '3,14'],
+      [{ r: 0, c: 0 }, 'End', true, '29,4'], [{ r: 29, c: 4 }, 'Home', true, '0,0'], [{ r: 29, c: 4 }, 'ArrowDown', false, '29,4']];
+    // Fix round (UX m2): an .empty cell (unauthored HIP item) is never a
+    // target. No HIP bank: band 3 is all empty, so moves into it stay put
+    // and Ctrl+End stops at band 2's corner. A partial bank: every move
+    // from a filled cell lands on a filled cell.
+    const nHip = document.querySelectorAll('.mmap-cell[data-mtrack="hip"]:not(.empty)').length;
+    const none = [[{ r: 19, c: 14 }, 'ArrowDown', false, '19,14'], [{ r: 19, c: 2 }, 'ArrowDown', false, '19,2'], [{ r: 3, c: 0 }, 'End', false, '3,14'],
+      [{ r: 0, c: 0 }, 'End', true, '19,14'], [{ r: 19, c: 14 }, 'Home', true, '0,0']];
+    const moves = nHip === 50 ? full : (nHip === 0 ? none : full.filter(([f]) => !cells[f.r][f.c].classList.contains('empty')).map((m) => [m[0], m[1], m[2], null]));
+    moves.forEach(([from, k, ctrl, want]) => {
+      const got = key(from, k, ctrl);
+      const [gr, gc] = got.split(',').map(Number);
+      if (want ? got !== want : (!cells[gr] || !cells[gr][gc] || cells[gr][gc].classList.contains('empty'))) fails.push(`${k}${ctrl ? '+ctrl' : ''} from ${from.r},${from.c}: ${got} (want ${want || 'a filled cell'})`);
+    });
+    window.removeEventListener('error', onErr);
+    errs.forEach((e) => fails.push('map key error: ' + e));
+    if (document.querySelectorAll('.mmap-cell[data-mtrack="hip"]:not(.locked):not(.empty)').length && t.hasHip()) fails.push('hip cells not locked');
     if (document.getElementById('mmap-total').textContent !== '0/' + app.state.totalAuthored()) fails.push('map chip ' + document.getElementById('mmap-total').textContent);
     let note = '';
     const cu = Array.from(document.querySelectorAll('.mmap-cell[data-mtrack="cuda"]'));
@@ -3148,14 +3225,23 @@ if (!process.env.SKIP_PYTHON) {
     return { fails, note };
   });
   if (r3.note) notes.push('#3 ' + r3.note);
-  report('v4.3 #3: two-band map (20 x 15), CUDA band caption; every cuda cell locked' + (r3.note ? ' [' + r3.note + ']' : ''), r3.fails);
+  report('v4.3 #3 (v4.5 M1-M3): three-band map (20 x 15 + 10 x 5), CUDA and chained HIP band captions, keys clamp to the row; every cuda cell locked' + (r3.note ? ' [' + r3.note + ']' : ''), r3.fails);
 
   report('v4.3 #4: clearing C++ Intermediate shows the unlock row, marks cuda:unlocked, one #sr-live message', await p7.evaluate(async () => {
     const g = window.__ghost, { app, PromoSeen, Achievements } = g;
     const t = window.__t;
     const fails = [];
     await t.fresh();
-    t.completeTier('cpp', 0); t.completeTier('cpp', 1); t.completeTier('cpp', 2, 1);
+    // A promotion with no unlock shows a stamp with no plate.
+    t.completeTier('cpp', 0, 1);
+    PromoSeen.reconcile(app.state);
+    await t.typeLine(app, 'start cpp');
+    await t.submit(app, t.key(app));
+    if (app.state.getCurrentTier('cpp') !== 'amateur') fails.push('setup: cpp introductory not cleared');
+    else if (!document.querySelector('.promo-stamp:not([hidden])')) fails.push('no stamp for the cpp amateur promotion');
+    else if (document.querySelectorAll('.promo-stamp .promo-plate').length) fails.push('a plate on a promotion with no unlock: ' + document.querySelector('.promo-stamp__plates').textContent);
+    await t.typeLine(app, 'exit');
+    t.completeTier('cpp', 1); t.completeTier('cpp', 2, 1);
     PromoSeen.reconcile(app.state);
     if (PromoSeen.has('cuda:unlocked') || g.trackUnlocked(app.state, 'cuda')) fails.push('cuda open before the crossing');
     await t.typeLine(app, 'start cpp');
@@ -3171,6 +3257,16 @@ if (!process.env.SKIP_PYTHON) {
     if (msgs.length !== 1 || !/CUDA specialization unlocked/.test(msgs[0] || '') || !/Rank is now Experienced/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
     const nAct = app.state.state.activity.filter((a) => a.type === 'unlock' && a.detail === 'CUDA UNLOCKED').length;
     if (nAct !== 1) fails.push('CUDA UNLOCKED activity entries: ' + nAct);
+    // v4.5 fix round (UX B1): the HUD stamp (1280px, motion off: settled at
+    // once, held 4s) names the opened track, never "TRUE UNLOCKED".
+    const plates = Array.from(document.querySelectorAll('.promo-stamp .promo-plate')).map((p) => p.textContent);
+    if (plates.length !== 1 || plates[0] !== 'CUDA UNLOCKED') fails.push('stamp plates ' + JSON.stringify(plates));
+    // Fix round (UX n7): at 41 columns the unlock row keeps the command.
+    const nar = g.PromoText.build(app._lastPromoInfo, 41, (x) => app._promoWidth(x), { style: 'full' }).lines.map(g.PromoText.strip);
+    const ur = nar.filter((l) => /UNLOCKED/.test(l));
+    if (ur.length !== 1 || ur[0].trim() !== 'CUDA UNLOCKED · `start cuda`') fails.push('41 cols unlock row ' + JSON.stringify(ur));
+    const wide = g.PromoText.build(app._lastPromoInfo, 80, (x) => app._promoWidth(x), { style: 'full' }).lines.map(g.PromoText.strip);
+    if (!wide.some((l) => l.includes('CUDA SPECIALIZATION UNLOCKED · `start cuda`'))) fails.push('80 cols: the long unlock text is gone');
     if (!Achievements.has('cuda_unlocked')) fails.push('Specialist not earned');
     if (!g.trackUnlocked(app.state, 'cuda')) fails.push('cuda still locked');
     const b = document.querySelector('#start-bar button[data-track="cuda"]');
@@ -3238,10 +3334,23 @@ if (!process.env.SKIP_PYTHON) {
     if (app.state.getActiveTrack() !== 'rust') fails.push('active track ' + app.state.getActiveTrack());
     if (app.state.state.activity.length !== 0) fails.push('activity not emptied');
     const scr = await t.screen(app);
-    if (!scr.includes('Imported a v4.2 code: SQL, Python, JavaScript and Rust replaced; C++ and CUDA progress on this device kept.')) fails.push('legacy import line missing: ' + scr.slice(0, 300));
+    if (!scr.includes('Imported a v4.2 code: SQL, Python, JavaScript and Rust replaced; C++, CUDA and HIP progress on this device kept.')) fails.push('legacy import line missing: ' + scr.slice(0, 300));
     if (msgs.length !== 1 || !/^Progress imported from a share code: \d+ of \d+ cleared\.$/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
-    // The current encoder never writes a 47-character body.
+    // The current encoder never writes a 47-character body, nor (once the
+    // bank is not the v4.4 one) a 64-character one.
     if (app.state.exportCode().length === 51) fails.push('current code has the legacy length');
+    // C1: 301-304 questions tie with the v4.3 / v4.4 length (the header's
+    // count tells them apart); past that the lengths differ.
+    if (Math.ceil(ShareCode.bank().length / 8) !== Math.ceil(300 / 8) && app.state.exportCode().length === 68) fails.push('current code has the v4.3 / v4.4 length');
+    // C3: importCode / importAny return {kind, legacy, tracks}.
+    {
+      const r = app.state.importAny(V42);
+      if (!r || r.kind !== 'code' || r.legacy !== 'v4.2' || r.tracks.join() !== 'python,sql,javascript,rust') fails.push('importAny(v4.2 code) returned ' + JSON.stringify(r));
+      const cur = app.state.importAny(app.state.exportCode());
+      if (!cur || cur.kind !== 'code' || cur.legacy !== false || cur.tracks.join() !== g.TRACKS.join()) fails.push('importAny(current code) returned ' + JSON.stringify(cur));
+      const js = app.state.importAny(app.state.exportJson());
+      if (!js || js.kind !== 'json' || js.legacy !== false || js.tracks.join() !== g.TRACKS.join()) fails.push('importAny(json) returned ' + JSON.stringify(js));
+    }
     return { fails, note: t.hasCuda() ? '' : 'cuda kept-progress part needs cuda questions (cpp part ran)' };
   });
   if (r6.note) notes.push('#6 ' + r6.note);
@@ -3259,19 +3368,77 @@ if (!process.env.SKIP_PYTHON) {
     const code = ShareCode.encode({ completed, activeTrack: 'cpp' });
     const want = 4 + Math.ceil((6 + Math.ceil(n / 8) + 4) * 4 / 3);
     if (code.length !== want) fails.push('length ' + code.length + ' for ' + n + ' questions');
-    if (n === 300 && code.length !== 68) fails.push('300-question code is not 64 characters after GT1-');
+    if (n === 350 && code.length !== 76) fails.push('350-question code is not 72 characters after GT1-');
     const dec = ShareCode.decode(code);
     if (dec.legacy) fails.push('current code decoded as legacy');
     g.TRACKS.forEach((tr) => { if (Object.keys(dec.completed[tr]).sort().join() !== Object.keys(completed[tr]).sort().join()) fails.push(tr + ' differs after the round trip'); });
     if (dec.activeTrack !== 'cpp' || ShareCode.encode(dec) !== code) fails.push('active track / re-encode');
     await t.typeLine(app, 'import ' + code);
     if (JSON.stringify(app.state.state.completed) !== JSON.stringify(dec.completed)) fails.push('import of the round-tripped code differs');
-    return { fails, note: n === 300 ? ''
-      : (n < 300 ? 'needs cuda questions for the 64-character length' : 'the 64-character pin is for the 300-question bank')
+    // HIP-SPEC 7.6: the length is computed from the bank while the HIP bank
+    // is partial; the 72-character pin applies to the full 350-question bank.
+    return { fails, note: n === 350 ? ''
+      : (n < 300 ? 'needs cuda questions for the full-bank length' : 'the 72-character pin is for the 350-question bank')
         + ' (round trip ran at ' + n + ' questions, ' + (code.length - 4) + ' characters)' };
   });
   if (r7.note) notes.push('#7 ' + r7.note);
-  report('v4.3 #7: a current (64 characters at 300 questions) code round-trips' + (r7.note ? ' [' + r7.note + ']' : ''), r7.fails);
+  report('v4.3 #7: a current (72 characters at 350 questions) code round-trips' + (r7.note ? ' [' + r7.note + ']' : ''), r7.fails);
+
+  // HIP-SPEC 7.6 (lane A3): the V44 fixture, made by v4.4.0's own encoder:
+  // sql_intro_01..10, cpp_intro_01..03, cuda_intro_01, cuda_mas_10, active
+  // cuda. With HIP questions in the bank it is a v4.3 / v4.4 (LEGACY_6)
+  // code: the import replaces the six original tracks and keeps HIP. With
+  // an empty HIP bank the current id list IS LEGACY_6 and the code decodes
+  // as current (C1).
+  const r7b = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, ShareCode } = g;
+    const t = window.__t;
+    const fails = [];
+    const V44 = 'GT1-AQbZYwEsAAAAAAAAP_AAAAAAAAAAAAAAAAAAAAAAAOAAAAAAACAAAAAAABCgcVAQ';
+    if (V44.length !== 68) fails.push('fixture length');
+    if (!t.hasCuda()) return { fails, note: 'needs cuda questions' };
+    const hip = t.hasHip();
+    const Q = g.QUESTIONS;
+    const want = {
+      sql: Q.sql.introductory.map((q) => q.id).sort().join(),
+      cpp: Q.cpp.introductory.slice(0, 3).map((q) => q.id).sort().join(),
+      cuda: [Q.cuda.introductory[0].id, Q.cuda.master[9].id].sort().join(),
+    };
+    let dec = null;
+    try { dec = ShareCode.decode(V44); } catch (e) { fails.push('v4.4 code refused: ' + e.message); return { fails }; }
+    const six = ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'];
+    if (hip ? dec.legacy !== 'v4.3' : dec.legacy !== false) fails.push('decode legacy ' + JSON.stringify(dec.legacy) + ' (hip questions: ' + hip + ')');
+    if (dec.tracks.join() !== (hip ? six.join() : g.TRACKS.join())) fails.push('decode tracks ' + dec.tracks.join());
+    ['sql', 'cpp', 'cuda'].forEach((tr) => { if (Object.keys(dec.completed[tr] || {}).sort().join() !== want[tr]) fails.push('decode ' + tr + ': ' + Object.keys(dec.completed[tr] || {}).join()); });
+    if (dec.activeTrack !== 'cuda') fails.push('decode active ' + dec.activeTrack);
+    await t.fresh();
+    app.state.markComplete('sql', 'sql_am_01');
+    app.state.markComplete('rust', 'rs_intro_05');
+    const hipKeep = hip ? ['introductory', 'amateur', 'intermediate', 'experienced', 'master'].map((ti) => (Q.hip[ti] || [])[0]).filter(Boolean)[0].id : null;
+    if (hipKeep) app.state.markComplete('hip', hipKeep);
+    app.term.clear();
+    const live = t.liveLog();
+    await t.typeLine(app, 'import ' + V44);
+    const msgs = await live.stop();
+    const ids = (tr) => Object.keys(app.state.state.completed[tr] || {}).sort().join();
+    ['sql', 'cpp', 'cuda'].forEach((tr) => { if (ids(tr) !== want[tr]) fails.push(tr + ' after import: ' + ids(tr)); });
+    if (ids('rust') || ids('python') || ids('javascript')) fails.push('rust / python / js not replaced: ' + ids('rust') + ' | ' + ids('python') + ' | ' + ids('javascript'));
+    if (hipKeep && ids('hip') !== hipKeep) fails.push('HIP not kept: ' + ids('hip'));
+    if (app.state.getActiveTrack() !== 'cuda') fails.push('active track ' + app.state.getActiveTrack());
+    const scr = await t.screen(app);
+    const line = 'Imported a v4.3/v4.4 code: SQL, Python, JavaScript, Rust, C++ and CUDA replaced; HIP progress on this device kept.';
+    if (hip ? !scr.includes(line) : /Imported a v4/.test(scr)) fails.push('import line: ' + scr.slice(0, 400));
+    const cleared = hipKeep ? 16 : 15;
+    if (msgs.length !== 1 || msgs[0] !== 'Progress imported from a share code: ' + cleared + ' of ' + app.state.totalAuthored() + ' cleared.') fails.push('sr: ' + JSON.stringify(msgs));
+    const n = ShareCode.bank().length;
+    const len = app.state.exportCode().length;
+    if (len !== 4 + Math.ceil((6 + Math.ceil(n / 8) + 4) * 4 / 3)) fails.push('exportCode length ' + len + ' at ' + n + ' questions');
+    if (n === 350 && len !== 76) fails.push('exportCode at 350 questions is ' + len + ' characters, not 76');
+    await t.fresh();
+    return { fails, note: hip ? '' : 'the kept-HIP part waits for hip questions (decode, replace and length ran)' };
+  });
+  if (r7b.note) notes.push('V44 ' + r7b.note);
+  report('v4.5 V44: a v4.4.0 64-character code imports, replaces the six original tracks, keeps HIP, says "v4.3/v4.4 code"; the current code is longer' + (r7b.note ? ' [' + r7b.note + ']' : ''), r7b.fails);
 
   const r8 = await p7.evaluate(async (hipFinal) => {
     const g = window.__ghost, { app, PromoSeen, Achievements } = g;
@@ -3288,36 +3455,72 @@ if (!process.env.SKIP_PYTHON) {
         + ' questions per tier (want 10 each)'] };
     }
     await t.fresh();
-    // A v4.2 device: four tracks closed and all:closed seen.
+    // HIP-SPEC 7.6 / A1 / H8 (lane A3): a v4.4 device. v4.2's four tracks
+    // and all:closed seen, then C++ / CUDA closed and all:full and
+    // full_clear held (what v4.3 / v4.4 wrote for six tracks), HIP open.
     const seen = ['all:closed'];
     ['python', 'sql', 'javascript', 'rust'].forEach((tr) => { ['amateur', 'intermediate', 'experienced', 'master', 'closed'].forEach((ti) => seen.push(tr + ':' + ti)); });
     localStorage.setItem('ghost.promo.seen', JSON.stringify(seen));
-    g.TRACKS.forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i, tr === 'sql' && i === 4 ? 1 : 0)));
+    // Leave the last C++ and the last HIP master item (C++ is not closed in
+    // the seen list, so closing it is a first clear, not a re-clear).
+    g.TRACKS.forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i, (tr === 'cpp' || tr === 'hip') && i === 4 ? 1 : 0)));
     PromoSeen.reconcile(app.state);
-    if (PromoSeen.has('all:full')) fails.push('all:full before the last item');
+    if (PromoSeen.has('all:full') || PromoSeen.has('all:full7')) fails.push('all:full / all:full7 before the last items');
     if (!PromoSeen.has('all:closed')) fails.push('all:closed dropped from the seen list');
-    await t.typeLine(app, 'start sql');
+    if (!g.trackUnlocked(app.state, 'hip')) fails.push('setup: hip locked');
+    // 1. The sixth original track closes while HIP is open but not closed:
+    //    a TRACK CLOSED record, all:full and full_clear silently, no capstone.
+    await t.typeLine(app, 'start cpp');
     app.term.clear();
-    const live = t.liveLog();
+    let live = t.liveLog();
     await t.submit(app, t.key(app));
-    const msgs = await live.stop();
-    const scr = await t.screen(app);
-    if (!/FULL CLEARANCE/.test(scr) || !/6 of 6 tracks/.test(scr)) fails.push('no six-track FULL CLEARANCE: ' + scr.slice(0, 400));
-    if (!PromoSeen.has('all:full')) fails.push('all:full not marked');
-    if (msgs.length !== 1 || !/All 6 tracks closed/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
-    if (!Achievements.has('full_clear') || !Achievements.has('all_clear')) fails.push('full_clear / all_clear');
+    let msgs = await live.stop();
+    let scr = await t.screen(app);
+    if (/FULL CLEARANCE/.test(scr) || !/TRACK CLOSED/.test(scr)) fails.push('sixth original track: ' + scr.slice(0, 400));
+    if (!PromoSeen.has('all:full') || PromoSeen.has('all:full7')) fails.push('sixth original track: all:full ' + PromoSeen.has('all:full') + ', all:full7 ' + PromoSeen.has('all:full7'));
+    if (msgs.length !== 1 || /All \d+ tracks closed/.test(msgs[0] || '')) fails.push('sixth original track sr: ' + JSON.stringify(msgs));
+    if (!Achievements.has('full_clear') || Achievements.has('full_clear7')) fails.push('full_clear / full_clear7 after six');
+    if (app.state.state.activity.some((a) => a.detail === 'ALL TRACKS MASTERED')) fails.push('ALL TRACKS MASTERED after six');
+    await t.typeLine(app, 'exit');
+    // 2. The last HIP item: FULL CLEARANCE, 7 of 7 tracks, all:full7, on a
+    //    device that already holds all:full and full_clear.
+    await t.typeLine(app, 'start hip');
+    app.term.clear();
+    live = t.liveLog();
+    await t.submit(app, t.key(app));
+    msgs = await live.stop();
+    scr = await t.screen(app);
+    if (!/FULL CLEARANCE/.test(scr) || !/7 of 7 tracks/.test(scr)) fails.push('no seven-track FULL CLEARANCE: ' + scr.slice(0, 400));
+    if (!PromoSeen.has('all:full7') || !PromoSeen.has('all:full')) fails.push('all:full7 / all:full not marked');
+    if (msgs.length !== 1 || !/All 7 tracks closed/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
+    if (!Achievements.has('full_clear7') || !Achievements.has('hip_closed') || !Achievements.has('all_clear')) fails.push('full_clear7 / hip_closed / all_clear');
     if (!app.state.state.activity.some((a) => a.detail === 'ALL TRACKS MASTERED')) fails.push('no ALL TRACKS MASTERED activity');
     await t.typeLine(app, 'exit');
     return { fails };
   }, HIP_FINAL);
   if (r8.note) notes.push('#8 ' + r8.note);
-  report('v4.3 #8: a device holding all:closed gets the six-track FULL CLEARANCE and all:full' + (r8.note ? ' [' + r8.note + ']' : ''), r8.fails);
+  report('v4.3 #8 (v4.5 A1): the sixth original track closes with HIP open: all:full silently; the last HIP item: seven-track FULL CLEARANCE and all:full7 on a device holding all:full' + (r8.note ? ' [' + r8.note + ']' : ''), r8.fails);
 
   // #9 two-band keyboard navigation (real key presses).
   {
     const fails = [];
     await p7.evaluate(async () => { await window.__t.fresh(); });
-    const pos = () => p7.evaluate(() => { const p = window.__ghost.GhostPanels._mapPos; const a = document.activeElement; return { r: p.r, c: p.c, track: a && a.dataset ? a.dataset.mtrack : null }; });
+    // v4.5 fix round (UX m2): no CSS override. While the HIP bank is partial
+    // its unauthored cells are .empty (visibility hidden); the keys must
+    // never park the roving tab stop on one. After every key: exactly one
+    // cell has tabIndex 0, it is filled, and it has focus.
+    const pos = () => p7.evaluate(() => {
+      const p = window.__ghost.GhostPanels._mapPos; const a = document.activeElement;
+      const stops = Array.from(document.querySelectorAll('#mission-map .mmap-cell')).filter((x) => x.tabIndex === 0);
+      return { r: p.r, c: p.c, track: a && a.dataset ? a.dataset.mtrack : null,
+               stops: stops.map((x) => x.dataset.r + ',' + x.dataset.c + (x.classList.contains('empty') ? '(empty)' : '')),
+               focused: !!(a && stops.length === 1 && a === stops[0]) };
+    });
+    const inv = (label, p) => { if (p.stops.length !== 1 || /empty/.test(p.stops[0]) || !p.focused) fails.push(label + ': tab stop ' + JSON.stringify(p)); };
+    // The filled HIP cells in reading order (none on a build with no HIP bank).
+    const hipCells = await p7.evaluate(() => Array.from(document.querySelectorAll('.mmap-cell[data-mtrack="hip"]:not(.empty)'))
+      .map((x) => [Number(x.dataset.r), Number(x.dataset.c)]).sort((x, y) => x[0] - y[0] || x[1] - y[1]));
+    const hipFull = hipCells.length === 50;
     await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="9"][data-c="0"]'); b.focus(); });
     let p = await pos();
     if (p.r !== 9 || p.c !== 0 || p.track !== 'python') fails.push('setup: focus ' + JSON.stringify(p));
@@ -3331,14 +3534,47 @@ if (!process.env.SKIP_PYTHON) {
     await p7.keyboard.press('Home'); p = await pos();
     if (p.r !== 10 || p.c !== 0) fails.push('Home: ' + JSON.stringify(p));
     await p7.keyboard.press('Control+End'); p = await pos();
-    if (p.r !== 19 || p.c !== 14) fails.push('Ctrl+End: ' + JSON.stringify(p));
+    inv('Ctrl+End', p);
+    // The last filled cell in reading order: band 3's corner when the HIP
+    // bank is full, band 2's when it is empty.
+    const last = hipCells.length ? hipCells[hipCells.length - 1] : [19, 14];
+    if (p.r !== last[0] || p.c !== last[1]) fails.push('Ctrl+End (v4.5: the last filled cell, ' + last + '): ' + JSON.stringify(p));
+    if (hipFull && (p.r !== 29 || p.c !== 4 || p.track !== 'hip')) fails.push('Ctrl+End (full bank: band 3, 5 cells): ' + JSON.stringify(p));
     await p7.keyboard.press('Control+Home'); p = await pos();
     if (p.r !== 0 || p.c !== 0 || p.track !== 'python') fails.push('Ctrl+Home: ' + JSON.stringify(p));
-    await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="0"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+    // v4.5 (M3): band 2's last column down into band 3 clamps to its 5th
+    // cell (full bank); with no filled cell below, focus stays put.
+    await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="14"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
     await p7.keyboard.press('ArrowDown'); p = await pos();
-    if (p.r !== 19) fails.push('ArrowDown past the last row: ' + JSON.stringify(p));
-    await p7.evaluate(() => document.activeElement && document.activeElement.blur());
-    report('v4.3 #9: two-band map keyboard navigation (ArrowDown crosses bands; Home/End per row; Ctrl+Home/End corners)', fails);
+    inv('ArrowDown from 19,14', p);
+    if (!hipCells.length && (p.r !== 19 || p.c !== 14)) fails.push('ArrowDown into an empty band 3 moved: ' + JSON.stringify(p));
+    if (hipCells.length && p.track !== 'hip') fails.push('ArrowDown into a partly filled band 3 did not reach a HIP cell: ' + JSON.stringify(p));
+    // The map stays in the Tab order: Shift+Tab out, Tab back, same cell.
+    const at = [p.r, p.c];
+    await p7.keyboard.press('Shift+Tab'); await p7.keyboard.press('Tab'); p = await pos();
+    if (p.r !== at[0] || p.c !== at[1] || !p.focused) fails.push('Shift+Tab, Tab did not come back to ' + at + ': ' + JSON.stringify(p));
+    if (hipFull) {
+      await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="14"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+      await p7.keyboard.press('ArrowDown'); p = await pos();
+      if (p.r !== 20 || p.c !== 4 || p.track !== 'hip') fails.push('ArrowDown from band 2 column 15 into band 3: ' + JSON.stringify(p));
+      await p7.keyboard.press('ArrowRight'); p = await pos();
+      if (p.r !== 20 || p.c !== 4) fails.push('ArrowRight at the end of a band 3 row: ' + JSON.stringify(p));
+      await p7.keyboard.press('End'); p = await pos();
+      if (p.r !== 20 || p.c !== 4) fails.push('End on a band 3 row: ' + JSON.stringify(p));
+      await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="29"][data-c="0"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+      await p7.keyboard.press('ArrowDown'); p = await pos();
+      if (p.r !== 29) fails.push('ArrowDown past the last row: ' + JSON.stringify(p));
+    } else {
+      await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="0"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+      await p7.keyboard.press('ArrowDown'); p = await pos(); inv('ArrowDown from 19,0', p);
+      await p7.keyboard.press('ArrowDown'); p = await pos(); inv('ArrowDown again', p);
+      await p7.keyboard.press('End'); p = await pos(); inv('End', p);
+      await p7.keyboard.press('ArrowRight'); p = await pos(); inv('ArrowRight', p);
+      await p7.keyboard.press('Control+End'); p = await pos(); inv('Ctrl+End again', p);
+      await p7.keyboard.press('Shift+Tab'); await p7.keyboard.press('Tab'); p = await pos(); inv('Shift+Tab, Tab', p);
+    }
+    await p7.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+    report('v4.3 #9 (v4.5 M3, fix round UX m2): three-band map keyboard navigation (ArrowDown crosses bands and clamps into band 3; Home/End per row; Ctrl+Home/End corners; the tab stop never lands on an empty cell and the map stays in the Tab order)', fails);
   }
 
   // #10 375px: the start bar does not overflow; no topic label is cut off.
@@ -3371,7 +3607,7 @@ if (!process.env.SKIP_PYTHON) {
       const t = window.__t;
       const out = [];
       const bs = Array.from(document.querySelectorAll('#m-sheet-body #topics-tracks button[data-ttrack]'));
-      if (bs.map((b) => b.dataset.ttrack).join() !== 'sql,python,javascript,rust,cpp,cuda') out.push('topic buttons: ' + bs.map((b) => b.dataset.ttrack).join());
+      if (bs.map((b) => b.dataset.ttrack).join() !== 'sql,python,javascript,rust,cpp,cuda,hip') out.push('topic buttons: ' + bs.map((b) => b.dataset.ttrack).join());
       for (const b of bs) {
         if (b.scrollWidth > b.clientWidth + 1) out.push('topic button ' + b.textContent + ' cut off');
         b.click(); await t.sleep(40);
@@ -3389,19 +3625,70 @@ if (!process.env.SKIP_PYTHON) {
     fails.push(...r2);
     await p7.keyboard.press('Escape');
     // Between phone and desktop: one row, nothing clipped.
-    for (const w of [640, 700, 768, 1024]) {
+    // v4.5 (L1-L4, H14, H15): seven buttons, one row; long labels above
+    // 1100px (H15's fallback: CI renders wider than the measured Windows
+    // 824px); the 210px rail's daily grid lays out 3 + 3 + 1 and a locked
+    // label that does not fit reads "HIP ⊘" (never cut off).
+    for (const w of [640, 700, 768, 900, 901, 1024, 1100, 1101, 1280]) {
       await p7.setViewportSize({ width: w, height: 800 });
       await p7.waitForTimeout(150);
       const m = await p7.evaluate(() => {
+        const g = window.__ghost, app = g.app;
+        app.ui.renderAll(app);
         const bar = document.getElementById('start-bar');
         const bs = Array.from(bar.querySelectorAll('button'));
-        return { rows: new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size, over: bar.scrollWidth > bar.clientWidth + 1, cut: bs.filter((b) => b.scrollWidth > b.clientWidth + 1).length };
+        const long = bs.length && getComputedStyle(bs[0].querySelector('.sl-long')).display !== 'none';
+        const dt = Array.from(document.querySelectorAll('#daily-tracks button')).filter((b) => b.getClientRects().length);
+        const dRows = new Set(dt.map((b) => Math.round(b.getBoundingClientRect().top))).size;
+        const dCut = dt.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent);
+        const hip = dt.find((b) => b.dataset.dtrack === 'hip');
+        return { n: bs.length, long, rows: new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size, over: bar.scrollWidth > bar.clientWidth + 1, cut: bs.filter((b) => b.scrollWidth > b.clientWidth + 1).length,
+                 dRows: dt.length ? dRows : 0, dCut, hip: hip ? hip.textContent : null, hipAria: hip ? hip.getAttribute('aria-label') : null };
       });
-      if (m.rows !== 1 || m.over || m.cut) fails.push('start bar at ' + w + 'px: ' + JSON.stringify(m));
+      if (m.n !== 7 || m.rows !== 1 || m.over || m.cut) fails.push('start bar at ' + w + 'px: ' + JSON.stringify(m));
+      if (m.long !== (w > 1100)) fails.push('start bar labels at ' + w + 'px: ' + (m.long ? 'long' : 'short'));
+      if (m.dRows && (m.dRows !== 3 || m.dCut.length)) fails.push('daily grid at ' + w + 'px: ' + JSON.stringify(m));
+      if (m.hip !== null && !['HIP LOCKED', 'HIP ⊘'].includes(m.hip)) fails.push('daily HIP label at ' + w + 'px: ' + m.hip);
+      if (m.hip !== null && !/^hip daily drill, locked\. /.test(m.hipAria || '')) fails.push('daily HIP aria-label: ' + m.hipAria);
+      // M1: the map's band 3 at 768 and 900 (in the Progress sheet there) and
+      // at 1280 (in the rail): HIP cells as wide as the others, no overflow.
+      if ([768, 900, 1280].includes(w)) {
+        const sheet = w <= 900;
+        if (sheet) { await p7.click('[data-sheet-open="progress"]'); await p7.waitForTimeout(250); }
+        const mp = await p7.evaluate(() => {
+          const m = document.getElementById('mission-map');
+          const gr = m && m.querySelector('[role="grid"]');
+          const cw = (t) => { const c = document.querySelector('#mission-map .mmap-cell[data-mtrack="' + t + '"]'); return c ? Math.round(c.getBoundingClientRect().width * 10) / 10 : 0; };
+          return { vis: !!(m && m.getClientRects().length), over: gr ? gr.scrollWidth > gr.clientWidth + 1 : true, py: cw('python'), hip: cw('hip'),
+                   heads: Array.from(document.querySelectorAll('#mission-map .mmap-heads')).map((h) => h.textContent).join('|') };
+        });
+        if (!mp.vis || mp.over || !mp.hip || mp.hip !== mp.py || mp.heads !== 'PYSQLJS|RSC++CU|HIP') fails.push('map at ' + w + 'px: ' + JSON.stringify(mp));
+        if (sheet) { await p7.keyboard.press('Escape'); await p7.waitForTimeout(150); }
+      }
+    }
+    // Fix round (UX m1): H14 re-fits on a real resize, with no renderAll
+    // and no command in between (1280 -> 1024 -> 901 -> 1280).
+    await p7.setViewportSize({ width: 1280, height: 800 });
+    await p7.waitForTimeout(150);
+    await p7.evaluate(() => { const app = window.__ghost.app; app.ui.renderAll(app); });
+    for (const w of [1024, 901, 1280]) {
+      await p7.setViewportSize({ width: w, height: 800 });
+      await p7.waitForTimeout(200);
+      const d = await p7.evaluate(() => Array.from(document.querySelectorAll('#daily-tracks button')).filter((b) => b.getClientRects().length)
+        .map((b) => ({ t: b.dataset.dtrack, text: b.textContent, cw: b.clientWidth, sw: b.scrollWidth, locked: b.getAttribute('aria-disabled') === 'true' })));
+      const hip = d.find((b) => b.t === 'hip');
+      if (!hip) { fails.push('resize to ' + w + 'px: no daily HIP button'); continue; }
+      d.filter((b) => b.locked && b.sw > b.cw + 1).forEach((b) => fails.push('resize to ' + w + 'px without a re-render: ' + b.text + ' cut off (' + b.cw + '/' + b.sw + ')'));
+      if (hip.locked && !['HIP LOCKED', 'HIP ⊘'].includes(hip.text)) fails.push('resize to ' + w + 'px: daily HIP label ' + hip.text);
+      // Wider again: the long label comes back where it fits.
+      if (hip.locked && hip.text === 'HIP ⊘') {
+        const fits = await p7.evaluate(() => { const b = document.querySelector('#daily-tracks button[data-dtrack="hip"]'); const k = b.textContent; b.textContent = 'HIP LOCKED'; const ok = b.scrollWidth <= b.clientWidth + 1; b.textContent = k; return ok; });
+        if (fits) fails.push('resize to ' + w + 'px: HIP ⊘ kept where HIP LOCKED fits');
+      }
     }
     await p7.setViewportSize({ width: 1280, height: 800 });
     await p7.waitForTimeout(200);
-    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA HIP) and no topic / rail / daily label is cut off; one row at 640-1024px', fails);
+    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA HIP) and no topic / rail / daily label is cut off; one row at 640-1280px (seven buttons, long labels above 1100px); daily grid 3 + 3 + 1 with HIP LOCKED or HIP ⊘; three-band map at 768, 900 and 1280px; the locked daily label re-fits on resize (fix round UX m1)', fails);
   }
 
   const r11 = await p7.evaluate(async () => {
@@ -3539,12 +3826,12 @@ if (!process.env.SKIP_PYTHON) {
     if (!btn().hidden) fails.push('sql: REVEAL button shown');
     app.term.clear();
     await t.typeLine(app, 'reveal');
-    if (!(await t.screen(app)).includes('`reveal` is for the pattern-graded tracks (Rust, C++, CUDA). Try `hint`.')) fails.push('sql: no refusal');
+    if (!(await t.screen(app)).includes('`reveal` is for the pattern-graded tracks (Rust, C++, CUDA, HIP). Try `hint`.')) fails.push('sql: no refusal');
     await t.typeLine(app, 'exit');
     app.term.clear();
     await t.typeLine(app, 'reveal');
     let scr = await t.screen(app);
-    if (!scr.includes('Not in a track. `reveal` works on a Rust, C++ or CUDA question after 3 tries.')) fails.push('GHOST> reveal: ' + scr.slice(-160));
+    if (!scr.includes('Not in a track. `reveal` works on a Rust, C++, CUDA or HIP question after 3 tries.')) fails.push('GHOST> reveal: ' + scr.slice(-160));
     app.inputBuffer = 'reve'; app.cursorPos = 4; app.handleTab();
     if (app.inputBuffer !== 'reveal ') fails.push('Tab: ' + JSON.stringify(app.inputBuffer));
     app.inputBuffer = ''; app.cursorPos = 0; app.redrawInput();
@@ -3626,7 +3913,9 @@ if (!process.env.SKIP_PYTHON) {
     g.PromoSeen.clear();
     // Achievements: relabelled and new ids.
     const reg = Object.fromEntries(g.Achievements.registry.map((d) => [d.id, d.label]));
-    if (reg.all_clear !== 'Original four' || reg.full_clear !== 'All ' + app.state.totalAuthored() || reg.cuda_unlocked !== 'Specialist' || reg.cpp_closed !== 'C++ closed' || reg.cuda_closed !== 'CUDA closed') fails.push('achievement labels ' + JSON.stringify(reg));
+    if (reg.all_clear !== 'Original four' || reg.full_clear !== 'All 300 (six)' || reg.cuda_unlocked !== 'Specialist' || reg.cpp_closed !== 'C++ closed' || reg.cuda_closed !== 'CUDA closed') fails.push('achievement labels ' + JSON.stringify(reg));
+    // v4.5 (A2): the HIP achievements.
+    if (reg.full_clear7 !== 'All 350' || reg.hip_unlocked !== 'Porter' || reg.hip_closed !== 'HIP closed') fails.push('v4.5 achievement labels ' + JSON.stringify(reg));
     return fails;
   }));
 
@@ -3822,7 +4111,7 @@ if (!process.env.SKIP_PYTHON) {
       app.term.clear();
       await t.typeLine(app, cmd);
       const scr = await t.screen(app);
-      if (!/HIP has no questions in this build yet/.test(scr) || /unlocks after/.test(scr)) fails.push(cmd + ': ' + JSON.stringify(scr.slice(0, 240)));
+      if (!/HIP has no questions in this build yet/.test(scr) || /unlocks after/.test(scr) || /Type `start/.test(scr)) fails.push(cmd + ': ' + JSON.stringify(scr.slice(0, 240)));
       if (app.mode === 'TRACK') { fails.push(cmd + ' entered a track'); await t.typeLine(app, 'exit'); }
       if (t.snap(app) !== before) fails.push(cmd + ': state changed');
     }
@@ -3835,12 +4124,330 @@ if (!process.env.SKIP_PYTHON) {
       if (app.mode === 'TRACK') { fails.push(s + ' click entered a track'); await t.typeLine(app, 'exit'); }
       if (t.snap(app) !== before) fails.push(s + ' click changed state');
     }
+    // A3 (m1 residue): the rail, ticker and stats say why, not "CU INT 10/10".
+    const rail = document.querySelector('#tracks-container .track-block[data-track="hip"]');
+    if (!rail || rail.innerText.replace(/\s+/g, ' ').trim() !== 'HIP LOCKED · NO ITEMS') fails.push('rail row ' + JSON.stringify(rail && rail.innerText));
     app.updateEngineStatus();
     const foot = (document.getElementById('footer-engines') || {}).textContent || '';
     if (!/pattern \(rust, c\+\+, cuda\): /.test(foot)) fails.push('footer ' + JSON.stringify(foot));
     await t.fresh();
     return fails;
   }));
+
+  // ---------------------------------------------- v4.5 plumbing (lane A3)
+  report('v4.5 S1: PROMO_SEEN_RE accepts hip:unlocked, hip:announced, all:full7 and still all:full, all:closed, cuda:unlocked; mark() filters the rest', await p7.evaluate(async () => {
+    const g = window.__ghost, { PromoSeen } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    const keys = ['hip:unlocked', 'hip:announced', 'all:full7', 'all:full', 'all:closed', 'cuda:unlocked', 'hip:amateur', 'hip:closed', 'sql:master'];
+    localStorage.setItem('ghost.promo.seen', JSON.stringify(keys));
+    if (PromoSeen.list().slice().sort().join() !== keys.slice().sort().join()) fails.push('list(): ' + JSON.stringify(PromoSeen.list()));
+    PromoSeen.mark(['hip:bogus', 'all:full8', 'sql:unlocked', 'python:announced', 'hip:introductory', 'cuda:closed']);
+    const L = PromoSeen.list();
+    ['hip:bogus', 'all:full8', 'sql:unlocked', 'python:announced', 'hip:introductory'].forEach((k) => { if (L.includes(k)) fails.push('mark() wrote ' + k); });
+    if (!L.includes('cuda:closed') || L.length !== keys.length + 1) fails.push('mark(): ' + JSON.stringify(L));
+    // A v4.4 list (no v4.5 keys) still reads.
+    localStorage.setItem('ghost.promo.seen', JSON.stringify(['all:full', 'cuda:unlocked', 'cpp:closed']));
+    if (PromoSeen.list().length !== 3) fails.push('v4.4 list rejected');
+    await t.fresh();
+    return fails;
+  }));
+
+  report('v4.5 A2/H8: 21 achievements (All 300 (six), All 350, Porter, HIP closed); six original tracks closed earn full_clear and all:full but not full_clear7 / all:full7', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, PromoSeen, Achievements } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    if (Achievements.registry.length !== 21) fails.push('registry has ' + Achievements.registry.length + ' achievements (want 21)');
+    app.ui.renderAll(app);
+    const lis = document.querySelectorAll('#achv-list li');
+    if (lis.length !== 21) fails.push('panel rows ' + lis.length);
+    const chip = (document.getElementById('achv-chip') || {}).textContent;
+    if (chip !== '0/21') fails.push('achievements chip ' + JSON.stringify(chip));
+    if (!t.hasCuda()) return fails;
+    ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'].forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i)));
+    PromoSeen.reconcile(app.state);
+    Achievements.reconcile(app.state);
+    if (!Achievements.has('full_clear') || !Achievements.has('all_clear') || !Achievements.has('cuda_closed')) fails.push('six closed: full_clear / all_clear / cuda_closed not derived');
+    if (Achievements.has('full_clear7') || Achievements.has('hip_closed')) fails.push('six closed: full_clear7 / hip_closed derived with HIP not closed');
+    if (!PromoSeen.has('all:full') || PromoSeen.has('all:full7')) fails.push('six closed: all:full ' + PromoSeen.has('all:full') + ', all:full7 ' + PromoSeen.has('all:full7'));
+    const hipOpen = g.trackUnlocked(app.state, 'hip');
+    if (Achievements.has('hip_unlocked') !== hipOpen || PromoSeen.has('hip:unlocked') !== hipOpen) fails.push('hip_unlocked / hip:unlocked do not follow trackUnlocked (' + hipOpen + ')');
+    if (t.hasHip() && !hipOpen) fails.push('hip locked with CUDA closed');
+    await t.fresh();
+    return fails;
+  }));
+
+  const rU1 = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, PromoSeen, Achievements } = g;
+    const t = window.__t;
+    const fails = [];
+    if (!t.hasHip() || !t.hasCuda()) return { fails, note: 'needs hip questions' };
+    await t.fresh();
+    t.completeTier('cpp', 0); t.completeTier('cpp', 1); t.completeTier('cpp', 2);
+    t.completeTier('cuda', 0); t.completeTier('cuda', 1); t.completeTier('cuda', 2, 1);
+    PromoSeen.reconcile(app.state); Achievements.reconcile(app.state);
+    if (PromoSeen.has('hip:unlocked') || g.trackUnlocked(app.state, 'hip') || Achievements.has('hip_unlocked')) fails.push('hip open before the crossing');
+    await t.typeLine(app, 'start cuda');
+    if (app.state.getCurrentTier('cuda') !== 'intermediate' || !app.currentQ) { fails.push('setup: not on the last cuda intermediate item'); return { fails }; }
+    app.term.clear();
+    const live = t.liveLog();
+    await t.submit(app, t.key(app));
+    const msgs = await live.stop();
+    const scr = await t.screen(app);
+    if (app.state.getCurrentTier('cuda') !== 'experienced') fails.push('the canonical key did not clear the item: ' + scr.slice(0, 300));
+    if (!scr.includes('HIP SPECIALIZATION UNLOCKED · `start hip`')) fails.push('no unlock row: ' + scr.slice(0, 500));
+    if (/CUDA SPECIALIZATION UNLOCKED/.test(scr)) fails.push('the CUDA unlock row again');
+    if (!PromoSeen.has('hip:unlocked') || !PromoSeen.has('hip:announced')) fails.push('hip:unlocked / hip:announced not marked');
+    if (msgs.length !== 1 || !/HIP specialization unlocked: type start hip/.test(msgs[0] || '') || !/Rank is now Experienced/.test(msgs[0] || '')) fails.push('sr: ' + JSON.stringify(msgs));
+    if (!/Porter/.test(msgs[0] || '')) fails.push('Porter not in the grade\'s sr message: ' + JSON.stringify(msgs));
+    const nAct = app.state.state.activity.filter((a) => a.type === 'unlock' && a.detail === 'HIP UNLOCKED').length;
+    if (nAct !== 1) fails.push('HIP UNLOCKED activity entries: ' + nAct);
+    const plates = Array.from(document.querySelectorAll('.promo-stamp .promo-plate')).map((p) => p.textContent);
+    if (plates.length !== 1 || plates[0] !== 'HIP UNLOCKED') fails.push('stamp plates ' + JSON.stringify(plates));
+    if (!Achievements.has('hip_unlocked')) fails.push('Porter not earned');
+    const b = document.querySelector('#start-bar button[data-track="hip"]');
+    if (!b || b.hasAttribute('aria-disabled')) fails.push('start bar hip still disabled');
+    await t.typeLine(app, 'exit');
+    await t.fresh();
+    return { fails };
+  });
+  if (rU1.note) notes.push('U1 ' + rU1.note);
+  report('v4.5 U1: crossing CUDA Intermediate shows HIP SPECIALIZATION UNLOCKED · `start hip`, marks hip:unlocked (and hip:announced), awards Porter, one sr message' + (rU1.note ? ' [' + rU1.note + ']' : ''), rU1.fails);
+
+  report('v4.5 U4/U5/U6: chained lock (C++ below Intermediate): start hip says `start cpp`, trackLockText names the CUDA lock, rail / ticker / start bar / palette name C++ Intermediate; help and usage built from TRACK_META; `rank` of a locked track says so; goto of a chained-locked HIP item (fix round UX n2, n7)', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, GhostPanels } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    t.completeTier('cpp', 0); t.completeTier('cpp', 1, 3);
+    app.ui.renderAll(app);
+    const why = g.trackLockText(app.state, 'hip');
+    if (why !== 'HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first)') fails.push('trackLockText(hip) ' + JSON.stringify(why));
+    const whyCu = g.trackLockText(app.state, 'cuda');
+    if (whyCu !== 'CUDA unlocks after C++ Intermediate (you are on C++ Amateur, 7/10)') fails.push('trackLockText(cuda) ' + JSON.stringify(whyCu));
+    const before = t.snap(app);
+    for (const cmd of ['start hip', 'sprint hip', 'daily hip']) {
+      app.term.clear();
+      const live = t.liveLog();
+      await t.typeLine(app, cmd);
+      const msgs = await live.stop();
+      const scr = await t.screen(app);
+      if (!scr.includes('HIP is a specialization. HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first). Type `start cpp`.')) fails.push(cmd + ': ' + scr.slice(0, 300));
+      if (/start cuda/.test(scr)) fails.push(cmd + ' points at the locked CUDA track');
+      if (msgs.length !== 1 || !/HIP is locked/.test(msgs[0] || '')) fails.push(cmd + ' sr ' + JSON.stringify(msgs));
+      if (t.snap(app) !== before) fails.push(cmd + ' changed state');
+    }
+    const rail = document.querySelector('#tracks-container .track-block[data-track="hip"]').innerText.replace(/\s+/g, ' ').trim();
+    if (rail !== 'HIP LOCKED · C++ INT 0/10') fails.push('rail row: ' + rail);
+    if (!/HIP\s*LOCKED · C\+\+ INT 0\/10/.test(document.getElementById('ticker-track').textContent.replace(/\s+/g, ' '))) fails.push('ticker lacks the chained HIP lock: ' + document.getElementById('ticker-track').textContent.replace(/\s+/g, ' ').slice(0, 400));
+    const hb = document.querySelector('#start-bar button[data-track="hip"]');
+    if (!hb || hb.getAttribute('aria-disabled') !== 'true' || !/CUDA opens after C\+\+ Intermediate first/.test(hb.title)) fails.push('start bar hip ' + (hb && hb.title));
+    const pal = GhostPanels.paletteItems().find((i) => i.line === 'start hip');
+    if (!pal || !/^HIP unlocks after CUDA Intermediate/.test(pal.desc)) fails.push('palette start hip: ' + (pal && pal.desc));
+    // The saved active track is a locked HIP: the boot line points at C++.
+    // (U5; boot() is what a reload runs.)
+    app.term.clear();
+    app.state.state.activeTrack = 'hip';
+    app.boot();
+    await t.sleep(30);
+    const bscr = await t.screen(app);
+    if (!bscr.includes('Previous session: HIP, now locked. HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first). Type `start cpp`.')) fails.push('boot resume: ' + bscr.slice(0, 600));
+    app.state.state.activeTrack = null; app.state.save();
+    // `stats` names the chained requirement.
+    app.term.clear();
+    await t.typeLine(app, 'stats');
+    const sscr = (await t.screen(app)).replace(/\s+/g, ' ');
+    if (!/HIP · locked/.test(sscr)) fails.push('stats: no HIP locked line');
+    // U6: help and usage come from TRACK_META / TRACKS.
+    app.term.clear();
+    await t.typeLine(app, 'help');
+    const h = (await t.screen(app)).replace(/\s+/g, ' ');
+    if (!h.includes('cuda unlocks after C++ Intermediate; hip after CUDA Intermediate')) fails.push('help start row: ' + h.slice(0, 400));
+    if (!h.includes('scratch: SQL, Python, JavaScript (Rust, C++, CUDA and HIP are pattern-graded')) fails.push('help scratch row');
+    if (!h.includes('tries on a Rust, C++, CUDA or HIP question')) fails.push('help reveal row');
+    app.term.clear();
+    await app.cmdStart('nope');
+    if (!(await t.screen(app)).includes('Usage: start <python|sql|javascript|rust|cpp|cuda|hip>')) fails.push('start usage');
+    app.term.clear();
+    await t.typeLine(app, 'status');
+    const st = (await t.screen(app)).replace(/\s+/g, ' ');
+    if (!st.includes('No active track. Start: start sql | python | javascript | rust | cpp')) fails.push('status: ' + st.slice(0, 200));
+    if (/\| cuda|\| hip/.test(st)) fails.push('status lists a locked track: ' + st.slice(0, 200));
+    // trackReqText (the daily block's locked rows) names C++ Intermediate.
+    app.term.clear();
+    await t.typeLine(app, 'daily');
+    const dscr = (await t.screen(app)).replace(/\s+/g, ' ');
+    if (!dscr.includes('HIP LOCKED · C++ Intermediate 0/10') || !dscr.includes('CU LOCKED · C++ Intermediate 0/10')) fails.push('daily block locked rows: ' + dscr.slice(0, 500));
+    if (app.mode !== 'IDLE') await t.typeLine(app, 'exit');
+    // Fix round (UX n7): `rank hip` / `rank cuda` on a locked track say so.
+    for (const [tr, want] of [['hip', 'HIP is locked. HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first).'], ['cuda', 'CUDA is locked. CUDA unlocks after C++ Intermediate (you are on C++ Amateur, 7/10).']]) {
+      app.term.clear();
+      await t.typeLine(app, 'rank ' + tr);
+      const rs = (await t.screen(app)).replace(/\s+/g, ' ');
+      if (!rs.includes(want)) fails.push('rank ' + tr + ': ' + rs.slice(0, 400));
+    }
+    app.term.clear();
+    await t.typeLine(app, 'rank cpp');
+    if (/is locked/.test(await t.screen(app))) fails.push('rank cpp says locked');
+    // Fix round (UX n2): goto of a chained-locked HIP item, one parenthetical.
+    if (t.hasHip()) {
+      const hq = g.QUESTIONS.hip.introductory[0].id;
+      app.term.clear(); app.cmdGoto(hq); await t.idle(app);
+      const gs = (await t.screen(app)).replace(/\s+/g, ' ');
+      if (!gs.includes('Locked: HIP opens after CUDA Intermediate; CUDA opens after C++ Intermediate first (' + hq + ').') || /PREVIEW/.test(gs)) fails.push('goto locked hip: ' + gs.slice(0, 300));
+    }
+    // Fix round (UX n3): the boot "System ready" line names the HIP rule
+    // while CUDA is locked, and never a track with no questions in this
+    // build (the rail says NO ITEMS there).
+    if (!bscr.replace(/\s+/g, ' ').includes('HIP unlocks after CUDA Intermediate.')) fails.push('boot ready line lacks the HIP rule: ' + bscr.slice(0, 400));
+    ['cpp', 'cuda'].forEach((tr) => ['introductory', 'amateur', 'intermediate'].forEach((ti) => (g.QUESTIONS[tr][ti] || []).forEach((q) => app.state.markComplete(tr, q.id))));
+    app.term.clear(); app.boot(); await t.sleep(30);
+    const b2 = (await t.screen(app)).replace(/\s+/g, ' ');
+    const emptyHip = !t.hasHip();
+    if (emptyHip && /HIP unlocks after/.test(b2)) fails.push('boot ready line names HIP with no HIP questions: ' + b2.slice(0, 400));
+    if (!emptyHip && t.hasCuda() && !/\/ hip\)/.test(b2)) fails.push('boot ready line: hip not listed as open: ' + b2.slice(0, 400));
+    await t.fresh();
+    return fails;
+  }));
+
+  report('v4.5 P1: FULL CLEARANCE plates: seven on one row of at most 78 cells at 80 columns; two rows (SQL PY JS RS / C++ CU HIP) at 41; nothing cut; the 1280px stamp has its seven plates on one row (fix round UX n8)', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, PromoText, PromoPrefs } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    // A real TRACK CLOSED record (SQL), rebuilt as the seven-track capstone.
+    [0, 1, 2, 3, 4].forEach((i) => t.completeTier('sql', i, i === 4 ? 1 : 0));
+    await t.typeLine(app, 'start sql');
+    await t.submit(app, t.key(app));
+    await t.typeLine(app, 'exit');
+    const base = app._lastPromoInfo;
+    if (!base || base.kind !== 'closed') { fails.push('setup: no TRACK CLOSED info (' + (base && base.kind) + ')'); return fails; }
+    const info = Object.assign({}, base, { kind: 'all', reclear: false });
+    const wf = (x) => app._promoWidth(x);
+    const plates = (cols) => PromoText.build(info, cols, wf, { style: 'full' }).lines.map(PromoText.strip).filter((l) => /^\s+(SQL|C\+\+) ███/.test(l));
+    const wide = plates(80);
+    if (wide.length !== 1) fails.push('80 cols: ' + wide.length + ' plate rows ' + JSON.stringify(wide));
+    else {
+      const w = wf(wide[0]);
+      if (w > 78) fails.push('80 cols: plate row is ' + w + ' cells');
+      if (wide[0].trim() !== 'SQL ███  Python ███  JavaScript ███  Rust ███  C++ ███  CUDA ███  HIP ███') fails.push('80 cols: ' + JSON.stringify(wide[0]));
+    }
+    const nar = plates(41);
+    if (nar.map((l) => l.trim()).join('|') !== 'SQL ███ PY ███ JS ███ RS ███|C++ ███ CU ███ HIP ███') fails.push('41 cols: ' + JSON.stringify(nar));
+    [80, 41].forEach((c) => {
+      const all = PromoText.build(info, c, wf, { style: 'full' }).lines.map(PromoText.strip);
+      if (all.some((l) => /…/.test(l) && /███/.test(l))) fails.push(c + ' cols: a plate row is cut');
+      if (!all.some((l) => /FULL CLEARANCE/.test(l))) fails.push(c + ' cols: no FULL CLEARANCE head');
+      if (c === 80 && !all.some((l) => /7 of 7 tracks/.test(l))) fails.push('80 cols: no "7 of 7 tracks"');
+    });
+    // Fix round (UX n8, n4): the HUD stamp (1280px) shows the seven plates on
+    // one row, and its meta counts PROMO_FULL7.
+    app.ui.promoShow(Object.assign({}, info), 'off');
+    const ps = Array.from(document.querySelectorAll('.promo-stamp .promo-stamp__plates .promo-plate'));
+    const prow = new Set(ps.map((p) => Math.round(p.getBoundingClientRect().top))).size;
+    if (ps.map((p) => p.textContent).join(' ') !== 'SQL PY JS RS C++ CU HIP' || prow !== 1) fails.push('stamp plates: ' + ps.map((p) => p.textContent).join(' ') + ' on ' + prow + ' rows');
+    const meta = (document.querySelector('.promo-stamp .promo-stamp__meta') || {}).textContent || '';
+    if (!/^7 of 7 tracks · /.test(meta)) fails.push('stamp meta ' + JSON.stringify(meta));
+    try { app.ui.promoDismiss(); } catch (_) {}
+    await t.fresh();
+    return fails;
+  }));
+
+  // Fix round (UX n1): the boot overlay's status rows (reduced motion: all
+  // rows at once) each keep a dot leader and line up their status column,
+  // "C++ / CUDA / HIP GRADER" (23 characters) included.
+  {
+    const fails = [];
+    const bctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await bctx.addInitScript(() => { try { localStorage.setItem('ghost.motion', 'reduced'); } catch (_) {} });
+    const bp = await bctx.newPage();
+    const bErr = [];
+    bp.on('pageerror', (e) => bErr.push(e.message));
+    await bp.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await bp.waitForFunction(() => document.querySelectorAll('#boot-log > div').length >= 6, null, { timeout: 30000 });
+    const rows = await bp.evaluate(() => Array.from(document.querySelectorAll('#boot-log > div')).map((d) => {
+      const sp = d.querySelectorAll('span');
+      const last = sp[sp.length - 1];
+      return { lab: sp[0] ? sp[0].textContent : '', st: sp[1] ? sp[1].textContent : null,
+               cut: d.scrollWidth > d.clientWidth + 1 || (last ? last.getBoundingClientRect().right > window.innerWidth + 0.5 : false) };
+    }));
+    // The wider pad must not clip a row on a 375px phone.
+    rows.filter((r) => r.cut).forEach((r) => fails.push('row cut at 375px: ' + JSON.stringify(r.lab + (r.st || ''))));
+    const st = rows.filter((r) => r.st !== null);
+    if (st.length !== 5) fails.push('status rows: ' + JSON.stringify(rows));
+    st.forEach((r) => { if (!/^\S.* \.+ $/.test(r.lab)) fails.push('no dot leader: ' + JSON.stringify(r.lab)); });
+    if (new Set(st.map((r) => r.lab.length)).size !== 1) fails.push('status column not aligned: ' + st.map((r) => r.lab.length).join());
+    if (!st.some((r) => /^C\+\+ \/ CUDA \/ HIP GRADER \./.test(r.lab))) fails.push('no C++ / CUDA / HIP GRADER row: ' + JSON.stringify(st.map((r) => r.lab)));
+    bErr.forEach((e) => fails.push('pageerror ' + e));
+    await bctx.close();
+    report('v4.5 U6 boot overlay (fix round UX n1): every status row keeps a dot leader and the status column lines up (C++ / CUDA / HIP GRADER)', fails);
+  }
+
+  // U7 / H13: the one-time boot line. A second page of this context boots
+  // on the same localStorage.
+  {
+    const fails = [];
+    let note = '';
+    const can = await p7.evaluate(() => window.__t.hasHip() && window.__t.hasCuda());
+    const bootScreen = async () => {
+      const pg = await ctx7.newPage();
+      const errs = [];
+      pg.on('pageerror', (e) => errs.push(e.message));
+      await pg.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await pg.waitForFunction(() => window.__ghost && window.__ghost.app && window.__ghost.app.mode === 'IDLE', { timeout: 30000 });
+      await pg.waitForTimeout(150);
+      const scr = await pg.evaluate(async () => {
+        const app = window.__ghost.app;
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active; const out = [];
+        for (let i = 0; i < b.length; i++) { const l = b.getLine(i); if (l) out.push(l.translateToString(true)); }
+        return out.join('\n');
+      });
+      await pg.close();
+      errs.forEach((e) => fails.push('boot pageerror: ' + e));
+      return scr;
+    };
+    const LINE = 'New in v4.5: HIP track open (type start hip).';
+    if (!can) {
+      note = 'needs hip questions';
+      // Locked HIP: never announced.
+      await p7.evaluate(async () => { await window.__t.fresh(); });
+      const scr = await bootScreen();
+      if (scr.includes(LINE)) fails.push('banner with HIP locked');
+    } else {
+      // An upgrader past CUDA Intermediate whose seen list predates v4.5.
+      await p7.evaluate(async () => {
+        const t = window.__t, g = window.__ghost;
+        await t.fresh();
+        ['cpp', 'cuda'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
+        localStorage.setItem('ghost.promo.seen', JSON.stringify(['cpp:amateur', 'cpp:intermediate', 'cpp:experienced', 'cuda:unlocked']));
+        g.Achievements.clear();
+      });
+      const s1 = await bootScreen();
+      if ((s1.split(LINE).length - 1) !== 1) fails.push('first boot: banner shown ' + (s1.split(LINE).length - 1) + ' times');
+      const after = await p7.evaluate(() => ({ ann: window.__ghost.PromoSeen.has('hip:announced'), un: window.__ghost.PromoSeen.has('hip:unlocked'), ach: window.__ghost.Achievements.has('hip_unlocked') }));
+      if (!after.ann || !after.un || !after.ach) fails.push('after the first boot: ' + JSON.stringify(after));
+      const s2 = await bootScreen();
+      if (s2.includes(LINE)) fails.push('second boot: banner shown again');
+      // In-session unlock (the ceremony marks hip:announced): no banner next boot.
+      await p7.evaluate(async () => {
+        const t = window.__t, g = window.__ghost, app = g.app;
+        await t.fresh();
+        ['cpp'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
+        t.completeTier('cuda', 0); t.completeTier('cuda', 1); t.completeTier('cuda', 2, 1);
+        await t.typeLine(app, 'start cuda');
+        await t.submit(app, t.key(app));
+        await t.typeLine(app, 'exit');
+      });
+      const s3 = await bootScreen();
+      if (s3.includes(LINE)) fails.push('boot after an in-session unlock: banner shown');
+      await p7.evaluate(async () => { await window.__t.fresh(); });
+    }
+    if (note) notes.push('U7 ' + note);
+    report('v4.5 U7/H13: "New in v4.5: HIP track open" shows once at boot for an upgrader, not again, not after an in-session unlock' + (note ? ' [' + note + ']' : ''), fails);
+  }
 
   if (notes.length) console.log('      v4.3 checks waiting on a bank (CUDA, or the full HIP bank): ' + notes.join('; '));
   report('v4.3 page: no CSP violations, no page errors', await p7.evaluate(() => window.__cspViolations.slice()).then((v) => {
@@ -4658,6 +5265,222 @@ if (!process.env.SKIP_PYTHON) {
     p8Errors.forEach((e) => fails.push('pageerror: ' + e));
     return fails;
   }));
+  // ---- v4.5 (HIP-SPEC H10, R1-R3, 7.6; lane A3): the writer marker and
+  // the hip mirror. What a v4.4.0 tab writes: seven track keys (its `hip` map
+  // stale), no `tracks` marker, and a ledger that dropped every hip_* item
+  // with n + 1 (ledger 'keep'); 'clear' is its reset or import (state first,
+  // then the ledger removed); 'new' is its first ledger write after that
+  // (n = 1). v4.3.0's writer (v430Write) has no hip key at all.
+  const v44Write = (pg, o) => pg.evaluate((o) => {
+    const st = { version: 4, activeTrack: null,
+                 completed: { python: {}, sql: o.sql || {}, javascript: {}, rust: {}, cpp: o.cpp || {}, cuda: o.cuda || {}, hip: o.hip || {} },
+                 activity: o.reset ? [] : [{ ts: Date.now(), type: 'correct', detail: o.detail || 'v4.4 tab' }],
+                 stats: { attempts: 3, correct: 1, streak: 0 } };
+    if (o.ledger === 'keep') {
+      let led = null; try { led = JSON.parse(localStorage.getItem('ghost.learn.v1')); } catch (_) {}
+      if (led && led.items) {
+        Object.keys(led.items).forEach((q) => { if (/^hip_/.test(q)) delete led.items[q]; });
+        led.n = (led.n || 0) + 1;
+        localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
+      }
+    }
+    if (o.ledger === 'new') localStorage.setItem('ghost.learn.v1', JSON.stringify({ v: 1, n: 1, items: {} }));
+    localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
+    if (o.ledger === 'clear') {
+      localStorage.removeItem('ghost.learn.v1');
+      if (o.reset) { st.activity = [{ ts: Date.now(), type: 'reset', detail: 'progress wiped' }]; localStorage.setItem('ghostTerminal.state', JSON.stringify(st)); }
+    }
+  }, o);
+  report('v4.5 R1/R2: MIRROR_TRACKS is cpp, cuda, hip; every save writes the `tracks` marker (TRACKS); export leaves it out; a junk marker reads as an old writer', await p8.evaluate(async () => {
+    const g = window.__ghost, { app, ProgressMirror } = g, t = window.__t;
+    const fails = [];
+    await t.fresh();
+    app.state.save();
+    const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+    if (JSON.stringify(saved.tracks) !== JSON.stringify(g.TRACKS)) fails.push('saved marker ' + JSON.stringify(saved.tracks));
+    if ('tracks' in app.state.state) fails.push('marker kept in memory');
+    let exp = null;
+    try { exp = JSON.parse(app.state.exportJson()); } catch (_) {}
+    if (exp && 'tracks' in exp) fails.push('export carries the marker');
+    // Reset (and boot defaults) rewrite it.
+    app.state.resetAll();
+    if (!Array.isArray(JSON.parse(localStorage.getItem('ghostTerminal.state')).tracks)) fails.push('reset save lacks the marker');
+    const base = { version: 4, completed: {}, activity: [] };
+    const W = (tr) => JSON.stringify(Object.assign({}, base, tr === undefined ? {} : { tracks: tr }));
+    const cases = [[undefined, null], ['hip', null], [[], null], [['python', 1], null], [['python', 'Bad Track'], null],
+      [Array.from({ length: 40 }, (_, i) => 't' + i), null], [g.TRACKS, g.TRACKS]];
+    cases.forEach(([tr, want]) => {
+      const got = ProgressMirror.writerTracks(W(tr));
+      if (JSON.stringify(got) !== JSON.stringify(want)) fails.push('writerTracks(' + JSON.stringify(tr) + ') ' + JSON.stringify(got));
+    });
+    if (g.MIRROR_TRACKS.join() !== 'cpp,cuda,hip') fails.push('MIRROR_TRACKS ' + g.MIRROR_TRACKS.join());
+    if (ProgressMirror.writerTracks('{not json') !== null || ProgressMirror.writerTracks(null) !== null) fails.push('writerTracks on junk text');
+    if (ProgressMirror.unknownTracks(W(undefined)).join() !== 'hip') fails.push('unknownTracks without a marker ' + ProgressMirror.unknownTracks(W(undefined)));
+    if (ProgressMirror.unknownTracks(W(g.TRACKS)).length) fails.push('unknownTracks with a v4.5 marker');
+    if (ProgressMirror.unknownTracks(W(g.TRACKS.slice(0, 6))).join() !== 'hip') fails.push('unknownTracks with a six-track marker');
+    // The loaded state never keeps the marker (a fixed shape).
+    localStorage.setItem('ghostTerminal.state', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('ghostTerminal.state')), { tracks: ['x'] })));
+    if (app.state.reloadFromStorage() === false || 'tracks' in app.state.state) fails.push('reload kept the marker');
+    await t.fresh();
+    return fails;
+  }));
+  {
+    const fails = [];
+    const limitFails = [];
+    let note = '';
+    const hip = await p8.evaluate(() => {
+      const Q = window.__ghost.QUESTIONS.hip || {};
+      return ['introductory', 'amateur', 'intermediate', 'experienced', 'master'].flatMap((ti) => (Q[ti] || []).map((q) => q.id));
+    });
+    if (hip.length < 2) note = 'needs hip questions';
+    else {
+      // Seed: C++ / CUDA (a sticky CUDA item) and two HIP items with ledger
+      // items, all mirrored.
+      const seed = () => p8.evaluate(async (hip) => {
+        const t = window.__t, g = window.__ghost, { app, LearnLog } = g;
+        await t.fresh();
+        const s = t.seedNewTracks();
+        hip.slice(0, 2).forEach((id) => { LearnLog.grade(id, true); app.state.markComplete('hip', id); });
+        return s;
+      }, hip);
+      const state8 = (label) => p8.evaluate(({ hip, label }) => {
+        const g = window.__ghost, { app, LearnLog, ProgressMirror } = g;
+        const m = ProgressMirror.read();
+        return { label, hip: Object.keys(app.state.state.completed.hip || {}).sort().join(), led: hip.slice(0, 2).map((q) => !!LearnLog.get(q)),
+                 mirror: ((m.tracks.hip || {}).done || []).join(), cpp: Object.keys(app.state.state.completed.cpp || {}).length };
+      }, { hip, label });
+      const want2 = hip.slice(0, 2).sort().join();
+      // (a) A stale v4.4 tab saves over HIP work (hip map stale, ledger items
+      // dropped, n + 1): boot puts HIP completions and ledger items back.
+      let s = await seed();
+      await v44Write(p8, { cpp: Object.fromEntries(s.cpp.map((q) => [q, true])), cuda: { [s.cuda]: true }, hip: { [hip[0]]: true }, ledger: 'keep' });
+      await reload8();
+      let r = await state8('v44Write');
+      if (r.hip !== want2 || r.led.includes(false)) fails.push('v4.4 stale write: HIP not restored ' + JSON.stringify(r));
+      // The restored state was saved with this build's marker.
+      const mk = await p8.evaluate(() => JSON.parse(localStorage.getItem('ghostTerminal.state')).tracks);
+      if (!Array.isArray(mk) || !mk.includes('hip')) fails.push('restored save lacks the marker ' + JSON.stringify(mk));
+      // (b) A v4.5 writer that dropped a HIP qid: proof by c:1 only. Drop the
+      // second qid's ledger item first, so nothing proves it.
+      await p8.evaluate((hip) => {
+        const led = JSON.parse(localStorage.getItem('ghost.learn.v1'));
+        delete led.items[hip[1]];
+        localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
+        const st = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+        st.completed.hip = {};
+        localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
+      }, hip);
+      await reload8();
+      r = await state8('v4.5 drop');
+      if (r.hip !== hip[0]) fails.push('v4.5 writer (marker with hip): want only the c:1-proved ' + hip[0] + ', got ' + JSON.stringify(r));
+      // (c) After a v4.5 reset, a stale v4.4 save brings nothing back.
+      await seed();
+      await p8.evaluate(() => window.__ghost.app.state.resetAll());
+      await v44Write(p8, { hip: { [hip[0]]: true }, ledger: 'keep' });
+      await reload8();
+      r = await state8('after v4.5 reset');
+      if (r.hip !== hip[0] || r.mirror !== hip[0]) fails.push('v4.5 reset then v4.4 save: ' + JSON.stringify(r));
+      // (d) A v4.4-shaped reset (state, then ledger removed), then its first
+      // ledger write (n = 1): HIP stays gone, the mirror's done list too.
+      await seed();
+      await v44Write(p8, { ledger: 'clear', reset: true });
+      await reload8();
+      r = await state8('v4.4 reset');
+      if (r.hip || r.mirror || r.cpp) fails.push('v4.4 reset: progress came back ' + JSON.stringify(r));
+      await v44Write(p8, { ledger: 'new' });
+      await reload8();
+      r = await state8('v4.4 reset + n=1');
+      if (r.hip || r.mirror) fails.push('v4.4 reset then a ledger write: HIP came back ' + JSON.stringify(r));
+      // (e) A v4.3.0-tab reset (no hip key; lineage fails, done cleared),
+      // then one more v4.4-shaped ledger write (n = 1): HIP stays gone.
+      await seed();
+      await v430Write(p8, { ledger: 'clear', reset: true });
+      await reload8();
+      r = await state8('v4.3.0 reset');
+      if (r.hip || r.mirror) fails.push('v4.3.0 reset: HIP came back ' + JSON.stringify(r));
+      await v44Write(p8, { ledger: 'new' });
+      await reload8();
+      r = await state8('v4.3.0 reset + n=1');
+      if (r.hip || r.mirror) fails.push('v4.3.0 reset then a ledger write: HIP came back ' + JSON.stringify(r));
+      // (e2) Known limit (fix round, persistence m1; CLAUDE.md "Still open
+      // (rare)"): the same v4.3.0 reset that NO v4.5 tab sees, then enough
+      // answers graded there that its new ledger reaches n >= ln, before the
+      // next v4.5 merge. The lineage holds again, so the mirrored HIP qids
+      // come back (cpp / cuda follow their present, empty keys). This pins
+      // today's behaviour: if a fix lands, update the docs and this check.
+      await seed();
+      const ln = await p8.evaluate(() => window.__ghost.ProgressMirror.read().ln);
+      await v430Write(p8, { ledger: 'clear', reset: true });
+      await p8.evaluate((n) => localStorage.setItem('ghost.learn.v1', JSON.stringify({ v: 1, n: Math.max(1, n), items: {} })), ln);
+      await reload8();
+      r = await state8('v4.3.0 reset unseen + n >= ln');
+      if (r.hip !== want2 || r.cpp) limitFails.push('known limit changed: ' + JSON.stringify(r) + ' (want HIP ' + want2 + ' back, cpp 0); if this is a fix, update CLAUDE.md, the ProgressMirror comment and this check');
+      // (c2) After a v4.5 import (one HIP item), a stale v4.4 save brings
+      // back nothing from before the import. (The import cleared the ledger,
+      // so the lineage fails and the imported item itself is not protected
+      // from that stale save either: the trade-off cpp / cuda have with a
+      // stale v4.3.0 tab, documented in CLAUDE.md.)
+      await seed();
+      await p8.evaluate((hip) => {
+        const app = window.__ghost.app;
+        const st = JSON.parse(app.state.exportJson());
+        Object.keys(st.completed).forEach((k) => { st.completed[k] = {}; });
+        st.completed.hip = { [hip[1]]: true };
+        app._doImport(JSON.stringify(st));
+      }, hip);
+      await v44Write(p8, { hip: {}, ledger: 'keep' });
+      await reload8();
+      r = await state8('after v4.5 import');
+      if (r.hip.split(',').includes(hip[0]) || r.mirror.split(',').includes(hip[0])) fails.push('v4.5 import then v4.4 save: a pre-import HIP item came back ' + JSON.stringify(r));
+      // (d2) A v4.4-shaped import (state replaced without HIP, then the
+      // ledger removed), then its first ledger write: HIP stays gone.
+      await seed();
+      await v44Write(p8, { sql: { sql_intro_01: true }, ledger: 'clear', detail: 'v4.4 import' });
+      await reload8();
+      r = await state8('v4.4 import');
+      if (r.hip || r.mirror) fails.push('v4.4 import: HIP came back ' + JSON.stringify(r));
+      await v44Write(p8, { sql: { sql_intro_01: true }, ledger: 'new' });
+      await reload8();
+      r = await state8('v4.4 import + n=1');
+      if (r.hip || r.mirror) fails.push('v4.4 import then a ledger write: HIP came back ' + JSON.stringify(r));
+      // (f) A v4.2 / v4.3.0 stale save (no hip key, ledger kept): HIP back.
+      s = await seed();
+      await v430Write(p8, { cpp: Object.fromEntries(s.cpp.map((q) => [q, true])), cuda: { [s.cuda]: true }, ledger: 'keep' });
+      await reload8();
+      r = await state8('v4.3.0 stale');
+      if (r.hip !== want2) fails.push('v4.3.0 stale save: HIP not restored ' + JSON.stringify(r));
+      // (g) The storage-event path: a v4.4 tab writes while this tab saves
+      // between the event and the settle (the save writes this tab's own
+      // marker, which must not count as a writer that knew hip).
+      s = await seed();
+      const pB = await ctx8.newPage();
+      await pB.goto(new URL('favicon.svg', pageUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await p8.evaluate(() => {
+        window.__saveOnce = true;
+        window.addEventListener('storage', (e) => {
+          if (e.key === 'ghostTerminal.state' && window.__saveOnce) { window.__saveOnce = false; window.__ghost.app.state.save(); }
+        });
+      });
+      await v44Write(pB, { cpp: Object.fromEntries(s.cpp.map((q) => [q, true])), cuda: { [s.cuda]: true }, hip: {}, ledger: 'keep', detail: 'v4.4 storage' });
+      try { await p8.waitForFunction(() => /v4\.4 storage/.test(JSON.stringify(window.__ghost.app.state.state.activity)), { timeout: 5000 }); }
+      catch (_) { fails.push('storage event: v4.4 state not adopted'); }
+      await p8.waitForTimeout(500);
+      r = await state8('storage');
+      if (r.hip !== want2 || r.led.includes(false)) fails.push('storage event: HIP not restored after the settle ' + JSON.stringify(r));
+      const savedHip = await p8.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ghostTerminal.state')).completed.hip || {}).length);
+      if (savedHip !== 2) fails.push('storage event: restored HIP not saved (' + savedHip + ')');
+      // ... and a v4.4-shaped reset delivered as events: HIP stays gone.
+      await v44Write(pB, { ledger: 'clear', reset: true });
+      await p8.waitForTimeout(500);
+      r = await state8('storage reset');
+      if (r.hip || r.mirror) fails.push('storage event: a v4.4 reset was undone ' + JSON.stringify(r));
+      await pB.close();
+      await p8.evaluate(async () => { await window.__t.fresh(); });
+    }
+    report('v4.5 R1/R3: a stale v4.4 / v4.3.0 save cannot drop HIP progress (boot and storage event); a v4.5 writer needs c:1 proof; v4.5, v4.4 and v4.3.0 resets and v4.5 / v4.4 imports stay as they left it' + (note ? ' [' + note + ']' : ''), fails);
+    report('v4.5 R3 known limit (fix round, persistence m1): a v4.3.0 reset no v4.5 tab sees, then n >= ln there, brings the mirrored HIP qids back (documented, pinned)' + (note ? ' [' + note + ']' : ''), limitFails);
+  }
+
   await ctx8.close();
 }
 
@@ -5398,7 +6221,8 @@ if (!process.env.SKIP_PYTHON) {
       const scr = await t.screen(app);
       const wraps = await t.softWraps(app);
       if (wraps.length) fails.push(label + ': ' + wraps.length + ' soft-wrapped line(s) at ' + app.term.cols + ' cols, first ' + JSON.stringify(wraps[0]));
-      const want = 'Stats: ' + cleared + ' of 300 cleared. Accuracy 50% over 7 days, 50% over 30 days.';
+      // v4.5: 350 with the full HIP bank; the bank's size while it is partial.
+      const want = 'Stats: ' + cleared + ' of ' + app.state.totalAuthored() + ' cleared. Accuracy 50% over 7 days, 50% over 30 days.';
       if (live.msgs.length !== 1) fails.push(label + ': ' + live.msgs.length + ' #sr-live messages (want 1): ' + JSON.stringify(live.msgs));
       else if (!live.msgs[0].startsWith(want)) fails.push(label + ': sr text ' + JSON.stringify(live.msgs[0]));
       return scr;
@@ -5406,7 +6230,7 @@ if (!process.env.SKIP_PYTHON) {
     let scr = await runOnce('CUDA locked', 5);
     const flat = scr.replace(/\n\s+/g, ' ');
     const need = [
-      'LEARNER STATS', 'cleared 5/300', 'achievements 1/', 'accuracy 7d\u00a050%\u00a0of\u00a02 · 30d\u00a050%\u00a0of\u00a02', 'daily streak 1d',
+      'LEARNER STATS', 'cleared 5/' + app.state.totalAuthored(), 'achievements 1/', 'accuracy 7d\u00a050%\u00a0of\u00a02 · 30d\u00a050%\u00a0of\u00a02', 'daily streak 1d',
       'SQL · 4/50 · Introductory', 'tier clear 1st hint tries', 'Intro 4/10 50% 25% 1.5',
       'most missed ' + ids[1] + '\u00a0×2', 'review 0 due, 1 waiting', 'sprint best 4/5 in 01:23.0', 'daily today', 'last practice today',
       'PYTHON · 1/50 · Introductory', '1 cleared before this device kept records',
@@ -5436,6 +6260,8 @@ if (!process.env.SKIP_PYTHON) {
     if (flat2.includes('CUDA · locked') || flat2.includes('CUDA unlocks after')) fails.push('CUDA open: still says locked');
     if (!flat2.includes('CUDA · 0/50 · not started')) fails.push('CUDA open: no CUDA line');
     if (!flat2.includes('C++ · 30/50 · Experienced')) fails.push('CUDA open: no C++ line');
+    // v4.5: HIP stays locked behind CUDA Intermediate.
+    if (!flat2.includes('HIP · locked') || !flat2.includes('HIP unlocks after CUDA Intermediate')) fails.push('CUDA open: no HIP locked line');
     return fails.map((f) => '[' + app.term.cols + ' cols] ' + f);
   });
   {
@@ -5450,10 +6276,132 @@ if (!process.env.SKIP_PYTHON) {
     const cols = await mp.evaluate(() => window.__ghost.app.term.cols);
     if (cols > 45) fails.push('375 px terminal has ' + cols + ' columns (expected about 41)');
     (await statsRun(mp)).forEach((f) => fails.push(f));
+    // v4.5 (HIP-SPEC D1): every lesson / panel divider fits 41 columns. The
+    // four that printed a fixed 40 (concepts, cheatsheet, examples, goto)
+    // now use _rule(); six of the seven that already clamped (topics,
+    // achievements, stats, sprint board, daily, debrief) are run as well.
+    // The seventh, the end-of-sprint report, uses the same clamp and needs
+    // a finished sprint; it is not run here.
+    const d1 = await mp.evaluate(async () => {
+      const g = window.__ghost, { app } = g, t = window.__t, out = [];
+      await t.fresh();
+      const rules = [];
+      const run = async (label, fn) => {
+        app.term.clear();
+        await fn();
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active;
+        let seen = 0;
+        for (let i = 0; i < b.length; i++) {
+          const l = b.getLine(i); if (!l) continue;
+          const tx = l.translateToString(true);
+          if (/^\s*─{10,}\s*$/.test(tx) || (l.isWrapped && /^─+\s*$/.test(tx))) { seen++; rules.push(label + ':' + tx.trim().length); }
+          if (l.isWrapped && /─/.test(tx)) out.push(label + ': a divider soft-wraps at ' + app.term.cols + ' cols');
+        }
+        if (!seen) out.push(label + ': no divider printed');
+      };
+      const sqlId = g.QUESTIONS.sql.introductory[1].id;
+      await run('topics', () => t.typeLine(app, 'topics sql'));
+      await run('achievements', () => t.typeLine(app, 'achievements'));
+      await run('stats', () => t.typeLine(app, 'stats'));
+      await run('sprint board', () => t.typeLine(app, 'sprint board'));
+      await run('debrief', () => t.typeLine(app, 'debrief'));
+      await run('daily', () => t.typeLine(app, 'daily'));
+      if (app.mode !== 'IDLE') await t.typeLine(app, 'exit');
+      // goto is the map's preview (a cell click), not a typed command.
+      await run('goto', async () => { app.cmdGoto(sqlId); await t.sleep(30); await t.idle(app); });
+      // Fix round (UX m4): the whole goto preview is soft-wrap free at 375px
+      // (the PREVIEW heading wrapped mid-word), and so are `start` usage
+      // (UX m3: the track list split mid-token), the in-track `status`
+      // line and `rank` of a locked track. Lesson code lines (concepts,
+      // cheatsheet, examples) are content and may wrap: dividers only there.
+      const noWrap = async (label, fn) => {
+        app.term.clear(); await fn();
+        const w = await t.softWraps(app);
+        if (w.length) out.push(label + ': soft-wraps at ' + app.term.cols + ' cols: ' + w.join(' | '));
+        return t.screen(app);
+      };
+      const gp = await noWrap('goto', async () => { app.cmdGoto(sqlId); await t.sleep(30); await t.idle(app); });
+      if (!/PREVIEW · /.test(gp) || !/\(sql, Introductory\)/.test(gp.replace(/\s+/g, ' '))) out.push('goto heading: ' + gp.slice(0, 200));
+      const us = await noWrap('start usage', () => app.cmdStart('nope'));
+      if (!us.includes('Usage: start <track>') || !us.replace(/\s+/g, ' ').includes('tracks: python, sql, javascript, rust, cpp, cuda, hip')) out.push('start usage at 375px: ' + us.slice(0, 300));
+      await noWrap('rank hip', () => t.typeLine(app, 'rank hip'));
+      await t.typeLine(app, 'start sql');
+      const sp = await noWrap('status', async () => { app.cmdStatus(); });
+      if (!/track: SQL/.test(sp) || !/authored: 10/.test(sp.replace(/\s+/g, ' '))) out.push('status: ' + sp.slice(0, 200));
+      await run('concepts', () => t.typeLine(app, 'concepts'));
+      await run('cheatsheet', () => t.typeLine(app, 'cheatsheet'));
+      await run('examples', () => t.typeLine(app, 'examples'));
+      await t.typeLine(app, 'exit');
+      // The same in HIP, opened by a fixture (C++ and CUDA through
+      // Intermediate), once the bank has HIP questions. A HIP lesson may not
+      // print a divider yet (concepts land with the bank): only wraps count.
+      const Q = g.QUESTIONS;
+      let hipEngine = true;
+      try { app._engineFor('hip'); } catch (_) { hipEngine = false; }   // lane A2 adds it
+      if (hipEngine && ((Q.hip || {}).introductory || []).length && ((Q.cuda || {}).introductory || []).length) {
+        ['cpp', 'cuda'].forEach((tr) => ['introductory', 'amateur', 'intermediate'].forEach((ti) => (Q[tr][ti] || []).forEach((q) => app.state.markComplete(tr, q.id))));
+        if (!g.trackUnlocked(app.state, 'hip')) out.push('hip fixture: still locked');
+        await t.typeLine(app, 'start hip');
+        if (app.state.getActiveTrack() !== 'hip') out.push('start hip did not enter the track');
+        for (const cmd of ['concepts', 'examples', 'cheatsheet']) {
+          app.term.clear();
+          await t.typeLine(app, cmd);
+          const w = await t.softWraps(app);
+          w.filter((x) => /─/.test(x)).forEach((x) => out.push('hip ' + cmd + ': a divider soft-wraps: ' + x));
+        }
+        await t.typeLine(app, 'exit');
+      }
+      // Each divider is 2 + 37 cells at 41 columns (39 < 41).
+      const long = rules.filter((r) => Number(r.split(':').pop()) > app.term.cols - 2);
+      if (long.length) out.push('dividers wider than ' + (app.term.cols - 2) + ' cells: ' + long.join(', '));
+      // _rule() itself: 40 at 80 columns, cols - 4 at 41, never under 10.
+      const C = app.C, strip = (x) => x.split(C.label).join('').split(C.reset).join('');
+      if (strip(app._rule()) !== '  ' + '─'.repeat(Math.max(10, Math.min(40, app.term.cols - 4)))) out.push('_rule() ' + JSON.stringify(strip(app._rule())));
+      // Fix round 2 (N3): from 35 to 90 columns `start` usage never
+      // soft-wraps and no row starts with a list separator; the whole
+      // track list is printed. (N1): from 41 columns up (the 28-day strip
+      // row needs 40) the daily block's locked rows wrap
+      // at a space, continuation under "LOCKED". With the HIP gate met
+      // (C++ and CUDA through Intermediate) an empty bank gives the long
+      // "no questions in this build yet" reason; a bank opens HIP instead.
+      const cols0 = app.term.cols, rows0 = app.term.rows;
+      const tierFix = ['introductory', 'amateur', 'intermediate'];
+      ['cpp', 'cuda'].forEach((tr) => tierFix.forEach((ti) => ((g.QUESTIONS[tr] || {})[ti] || []).forEach((q) => app.state.markComplete(tr, q.id))));
+      // Gate met: HIP is locked only when the bank has no HIP questions.
+      const hipEmpty = !g.trackUnlocked(app.state, 'hip');
+      if (!hipEmpty && !((g.QUESTIONS.hip || {}).introductory || []).length) out.push('daily N1 fixture: HIP open with no questions');
+      for (let c = 35; c <= 90; c++) {
+        app.term.resize(c, rows0);
+        app.term.clear(); app.cmdStart('nope');
+        let sc = await t.screen(app), w = await t.softWraps(app);
+        if (w.length) out.push('start usage soft-wraps at ' + c + ' cols: ' + w.join(' | '));
+        const lead = sc.split('\n').filter((l) => /^\s*[|,]/.test(l));
+        if (lead.length) out.push('start usage row starts with a separator at ' + c + ' cols: ' + lead.join(' / '));
+        if (!sc.replace(/\s+/g, ' ').includes(c >= 56 ? 'start <python|sql|javascript|rust|cpp|cuda|hip>' : 'tracks: python, sql, javascript, rust, cpp, cuda, hip')) out.push('start usage at ' + c + ' cols: ' + sc.trim().slice(0, 200));
+        // The daily block's 28-day strip row is 40 cells (v4.4): it is
+        // checked from 41 columns (375px) up, as D1 is.
+        if (c < 41) continue;
+        app.term.clear(); app._dailyBlock(g.localDay());
+        sc = await t.screen(app); w = await t.softWraps(app);
+        if (w.length) out.push('daily soft-wraps at ' + c + ' cols: ' + w.join(' | '));
+        if (hipEmpty) {
+          const rows = sc.split('\n');
+          const i = rows.findIndex((l) => /^ {2}· HIP {2}LOCKED · /.test(l));
+          const flat = i < 0 ? '' : rows.slice(i, i + 3).join(' ').replace(/\s+/g, ' ');
+          if (!flat.includes('HIP LOCKED · no questions in this build yet')) out.push('daily HIP row at ' + c + ' cols: ' + JSON.stringify(rows.slice(Math.max(0, i), i + 3)));
+          else if (rows[i + 1] && rows[i + 1].trim() && !/^ {2}(?:[·✓] |28)/.test(rows[i + 1]) && !/^ {9}\S/.test(rows[i + 1])) out.push('daily HIP continuation not under LOCKED at ' + c + ' cols: ' + JSON.stringify(rows[i + 1]));
+        }
+      }
+      app.term.resize(cols0, rows0);
+      await t.fresh();
+      return out;
+    });
+    d1.forEach((f) => fails.push('375 D1: ' + f));
     (await mp.evaluate(() => window.__cspViolations.slice())).forEach((v) => fails.push('375: CSP ' + v));
     mErr.forEach((e) => fails.push('375: pageerror ' + e));
     await mctx.close();
-    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message', fails);
+    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message; v4.5 D1: no divider soft-wraps at 375 px (concepts, cheatsheet, examples, goto, topics, achievements, stats, sprint board, debrief, daily); no soft wrap at all in goto, start usage, status and rank hip (fix round UX m3, m4); start usage wrap-free with no separator-led row from 35 to 90 cols, the daily block from 41 to 90 (fix round 2 N1, N3)', fails);
   }
 
   report('v4.4.0 stats E2-2: attempts per day and track from every graded submit; junk, wrong version, oversized and bad entries rejected without throwing; later fields and tracks tolerated', await pS.evaluate(async () => {
@@ -5604,7 +6552,11 @@ if (!process.env.SKIP_PYTHON) {
     let hidden = false;
     const setHidden = (h) => { hidden = h; document.dispatchEvent(new Event('visibilitychange')); };
     const key = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
-    const ms = () => { const e = (Stats.read().days[g.localDay(now)] || {}).sql; return e ? e.ms : 0; };
+    // Summed over every recorded day: the faked clock runs about 2 h 20 min
+    // ahead, so a run started after about 21:40 local crosses midnight and
+    // its time lands on two days (fix round: this check failed every
+    // evening, at a013fc2 too).
+    const ms = () => Object.values(Stats.read().days).reduce((a, d) => a + ((d && d.sql && d.sql.ms) || 0), 0);
     try {
       Date.now = () => now;
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
@@ -6217,6 +7169,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 }
 
 await browser.close();
+if (waitingAll.length) console.log('\nRows that ran in part, waiting on a bank (' + waitingAll.length + '): ' + waitingAll.join('; '));
 if (failed) {
   console.log('\n' + failed + ' failure(s)');
   process.exit(1);

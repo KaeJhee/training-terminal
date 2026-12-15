@@ -10,8 +10,8 @@
 On a phone the same page is one terminal with tabbed sheets:
 [mobile screenshot](docs/screenshots/mobile.png) (390 x 844).
 
-A browser trainer for SQL, Python, JavaScript, Rust and C++, plus a CUDA
-specialization. Six tracks, five tiers, ten questions each (300 total).
+A browser trainer for SQL, Python, JavaScript, Rust and C++, plus CUDA and
+HIP specializations. Seven tracks, five tiers, ten questions each (350 total).
 It looks like a terminal. It is a practice tool, not a brokerage product and
 not investment advice.
 
@@ -20,6 +20,8 @@ start button, map band and palette entries are visible from the start but
 locked: they open once your C++ track is past Intermediate (ten of ten
 cleared in Introductory, Amateur and Intermediate). Clearing any CUDA question also keeps CUDA
 open for good, so importing older progress never locks work you have done.
+HIP opens the same way after CUDA Intermediate; while CUDA is still locked,
+`start hip` points you at C++ first.
 CUDA targets an Ampere-era baseline (`sm_80`) and the CUDA 12 runtime API:
 grids, shared memory, streams and events, warp shuffles and WMMA tensor-core
 fragments. Hopper and Blackwell features (thread-block clusters, TMA,
@@ -56,15 +58,17 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
 - Clear a tier to get a promotion record: rank insignia, how each of the ten
   items went (first try, retried, hint), and what the next tier covers.
   `rank` repeats it; `rank <track>` shows the whole track.
-- Track all 300 items on the mission map. Ctrl+K opens a command palette.
+- Track every item on the mission map (three bands; HIP has its own). Ctrl+K opens a command palette.
 - Settings: motion (full, reduced, off), glow, dark or paper theme, terminal
   font size, screen-reader mode.
 - Progress stays in this browser (`localStorage`). `share` prints a short
-  code (about 70 characters) for your completions and copies it;
+  code (76 characters with the `GT1-` prefix) for your completions and copies it;
   `import <code>` restores them in another browser. `export` / `import`
   still work with the full JSON. The code has a checksum to catch typos;
-  it is not a signature and proves nothing about who did the work. A v4.2
-  code (four tracks) still imports and leaves C++ and CUDA progress alone.
+  it is not a signature and proves nothing about who did the work. Older
+  codes still import: a v4.2 code (four tracks) leaves C++, CUDA and HIP
+  progress alone, a v4.3 / v4.4 code (six tracks) leaves HIP progress alone,
+  and the terminal says which tracks it replaced.
 
 ## How an answer is checked
 
@@ -126,12 +130,14 @@ python3 tests/cpp_compile_gate.py --track cpp    # needs g++ (or --godbolt)
 python3 tests/cpp_compile_gate.py --track cuda   # needs nvcc (or --godbolt)
 python3 tests/cpp_compile_gate.py --track hip --fixtures --codegen   # needs ROCm 10.0 amdclang++ (or --godbolt)
 python3 tests/gate_selftest.py       # HIP compile gate logic, offline (no compiler)
+python3 tests/hip_guards.py          # the HIP bank guards catch their mutations (throwaway copies)
+node tests/hip_guards_browser.mjs http://127.0.0.1:8765/   # the same for engine_regress (needs PLAYWRIGHT_MODULE)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
 node tests/redteam.mjs               # C++/CUDA red-team sets: no false accepts, no new false rejects, case counts at their floors
 ```
 
 CI runs those, rebuilds and diffs the built files, and in headless Chrome
-grades every answer key in all six tracks (`tests/answer_keys.mjs`) and runs
+grades every answer key in all seven tracks (`tests/answer_keys.mjs`) and runs
 the engine regression checks (`tests/engine_regress.mjs`). Separate jobs run
 the Rust compile gate with `rustc`, the C++ gate with g++, and the CUDA gate
 with nvcc 12.9 from NVIDIA's apt repository.

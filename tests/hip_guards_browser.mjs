@@ -99,7 +99,7 @@ try {
       && lines.some((l) => l.startsWith('PASS  v4.4.0 stats: help, palette, Tab'))
       && (last === 'ALL ENGINE REGRESSION CHECKS GREEN' || /^\d+ failure\(s\)$/.test(last)),
     'engine_regress with one hip question runs to its summary; both answer-key rows pass', tail(out, 12));
-    check(out.includes('#7 the 64-character pin is for the 300-question bank (round trip ran at 301 questions'),
+    check(out.includes('#7 the 72-character pin is for the 350-question bank (round trip ran at 301 questions'),
       'engine_regress: the #7 note names the bank size, not cuda', tail(out, 4));
     console.log('      (rows still red with one hip question, for A3 / A2: '
       + (lines.filter((l) => l.startsWith('FAIL')).map((l) => l.slice(6, 90)).join(' ; ') || 'none') + ')');
