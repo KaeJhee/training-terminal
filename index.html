@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2KiyXJKuAdIlNL8FvRzVMRG3S9DG2RDy5KxDwVgp8fY=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/OQLjpCG9dZRn5r2VrpfPbwjQ/qDX+uAkVNtf78lMH4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9607,7 +9607,7 @@
               "if (0 == rank) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader, warpSize);"
             ],
             "reject":[
-              {"input": "if (rank == 0) base = atomicAdd(counter, __popc(active));\nbase = __shfl(base, leader);", "expect_msg": "first difference near `__popc`", "why": "__popc drops lanes 32-63"},
+              {"input": "if (rank == 0) base = atomicAdd(counter, __popc(active));\nbase = __shfl(base, leader);", "expect_msg": "`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count", "why": "__popc drops lanes 32-63"},
               {"input": "if (rank == 0) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, 0);", "expect_msg": "first difference near `0`", "intentional": "lane 0 may be inactive; the leader holds base"},
               {"input": "if (rank == 0) base = atomicAdd(counter, __popcll(active));", "expect_msg": "first difference near `if (rank == 0) base", "intentional": "only the leader learns base"}
             ]
@@ -25258,6 +25258,11 @@ function stringifyArg(v) {
         return false;
       };
       const intBits = (t) => { const ii = t ? E._hipTyInt(t) : null; return ii ? ii.bits : 0; };
+      const wide64 = (y, scope) => {
+        const t = E._typeOf(y, scope, cx);
+        const d = t ? String(E._tyDropTopConst(E._tyDecay(E._tyStripRef(t.t)))).trim() : '';
+        return !!d && intBits(d) === 64 && !/^(unsigned\s+)?long(\s+int)?$/.test(d);
+      };
       for (const st of (env.preStmts || [])) {
         if (st.k !== 'decl') continue;
         for (const d of st.ds) { const nm = E._declName(d); const a = d.init ? E._initArgs(d.init) : []; if (nm && a.length === 1 && isMaskVal(a[0])) maskVars.add(nm); }
@@ -25297,7 +25302,11 @@ function stringifyArg(v) {
             const ty = E._typeOf(a, scope, cx) || (E._hipParenCastMinus(strip(a), scope, cx) ? { t: 'unsigned long long', cat: 'prvalue' } : null);
             F.masks.push({ name: pc, node: a, text: E._hipSrc(a, toks), ty, full: E._hipFullMaskRaw(a, scope, cx), scope, cx });
           }
-          if (pc && E.HIP_POPC32.has(pc) && x.args.length && isMaskVal(x.args[0]) && !F.popc) F.popc = pc;
+          // H-D7's `__popc` / `__ffs` branch: a lane mask, or any value whose
+          // type is 8 bytes on LP64 and LLP64 alike (a mask parameter such as
+          // hip_mas_01's `active`; -Werror=shorten-64-to-32 rejects every such
+          // call). `long` / `unsigned long` are 4 bytes on LLP64: not here.
+          if (pc && E.HIP_POPC32.has(pc) && x.args.length && !F.popc && (isMaskVal(x.args[0]) || wide64(x.args[0], scope))) F.popc = pc;
           if (x.k === 'assign' && x.op === '=' && isMaskVal(x.r) && !F.store32) {
             const lt = E._typeOf(x.l, scope, cx);
             const bits = lt ? intBits(lt.t) : 0;

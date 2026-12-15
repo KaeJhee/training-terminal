@@ -900,6 +900,14 @@ export const CASES = [
   { qid: 'hip_mas_03', src: 'auto wave(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: false, msg: 'makes `wave` a `cg::thread_block_tile<64, cg::thread_block>`', reason: 'D14: a parenthesised placeholder, the same' },
   { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64, cg::thread_block> wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: false, msg: 'the type of `wave` does not match the prompt', reason: 'the prompt names thread_block_tile<64>' },
   { qid: 'hip_mas_03', src: 'const cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: true, reason: 'O1 guard: P9 learner const on the explicit type' },
+  // ---- verifier 1 m3 / verifier 2 m4: H-D7's `__popc` / `__ffs` text for a
+  // value of an 8-byte type on both host models (hip_mas_01's mask parameter).
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc(active));\nbase = __shfl(base, leader);', expect_ok: false, msg: '`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count', reason: 'H-D7 on an unsigned long long parameter' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, (int)__popc(active));\nbase = __shfl(base, leader);', expect_ok: false, msg: '`__popc` counts 32 bits', reason: 'H-D7 inside a cast' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __ffs(active));\nbase = __shfl(base, leader);', expect_ok: false, msg: '`__ffs` reads 32 bits: a HIP lane mask needs the 64-bit form', reason: 'H-D7 __ffs on the parameter' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc((unsigned int)active));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'guard: an explicit 32-bit cast is not H-D7 (it compiles)' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc((unsigned long)active));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'guard: unsigned long is 4 bytes on LLP64, not H-D7' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc(rank));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'guard: a 32-bit argument is not H-D7' },
   // ---- verifier 2 M1: `thread_block_tile` is a known type, so `= T(args)` is a
   // functional cast and D13's copy class admits it (the gate compiles it).
   { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<64>(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: true, reason: 'D13 copy class: = T(args)' },
