@@ -3263,7 +3263,9 @@ if (!process.env.SKIP_PYTHON) {
     // The current encoder never writes a 47-character body, nor (once the
     // bank is not the v4.4 one) a 64-character one.
     if (app.state.exportCode().length === 51) fails.push('current code has the legacy length');
-    if (ShareCode.bank().length !== 300 && app.state.exportCode().length === 68) fails.push('current code has the v4.3 / v4.4 length');
+    // C1: 301-304 questions tie with the v4.3 / v4.4 length (the header's
+    // count tells them apart); past that the lengths differ.
+    if (Math.ceil(ShareCode.bank().length / 8) !== Math.ceil(300 / 8) && app.state.exportCode().length === 68) fails.push('current code has the v4.3 / v4.4 length');
     // C3: importCode / importAny return {kind, legacy, tracks}.
     {
       const r = app.state.importAny(V42);
@@ -3383,15 +3385,16 @@ if (!process.env.SKIP_PYTHON) {
     const seen = ['all:closed'];
     ['python', 'sql', 'javascript', 'rust'].forEach((tr) => { ['amateur', 'intermediate', 'experienced', 'master', 'closed'].forEach((ti) => seen.push(tr + ':' + ti)); });
     localStorage.setItem('ghost.promo.seen', JSON.stringify(seen));
-    // Leave the last SQL and the last HIP master item.
-    g.TRACKS.forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i, (tr === 'sql' || tr === 'hip') && i === 4 ? 1 : 0)));
+    // Leave the last C++ and the last HIP master item (C++ is not closed in
+    // the seen list, so closing it is a first clear, not a re-clear).
+    g.TRACKS.forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i, (tr === 'cpp' || tr === 'hip') && i === 4 ? 1 : 0)));
     PromoSeen.reconcile(app.state);
     if (PromoSeen.has('all:full') || PromoSeen.has('all:full7')) fails.push('all:full / all:full7 before the last items');
     if (!PromoSeen.has('all:closed')) fails.push('all:closed dropped from the seen list');
     if (!g.trackUnlocked(app.state, 'hip')) fails.push('setup: hip locked');
     // 1. The sixth original track closes while HIP is open but not closed:
     //    a TRACK CLOSED record, all:full and full_clear silently, no capstone.
-    await t.typeLine(app, 'start sql');
+    await t.typeLine(app, 'start cpp');
     app.term.clear();
     let live = t.liveLog();
     await t.submit(app, t.key(app));
@@ -4123,6 +4126,40 @@ if (!process.env.SKIP_PYTHON) {
     const st = (await t.screen(app)).replace(/\s+/g, ' ');
     if (!st.includes('No active track. Start: start sql | python | javascript | rust | cpp')) fails.push('status: ' + st.slice(0, 200));
     if (/\| cuda|\| hip/.test(st)) fails.push('status lists a locked track: ' + st.slice(0, 200));
+    await t.fresh();
+    return fails;
+  }));
+
+  report('v4.5 P1: FULL CLEARANCE plates: seven on one row of at most 78 cells at 80 columns; two rows (SQL PY JS RS / C++ CU HIP) at 41; nothing cut', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, PromoText, PromoPrefs } = g;
+    const t = window.__t;
+    const fails = [];
+    await t.fresh();
+    // A real TRACK CLOSED record (SQL), rebuilt as the seven-track capstone.
+    [0, 1, 2, 3, 4].forEach((i) => t.completeTier('sql', i, i === 4 ? 1 : 0));
+    await t.typeLine(app, 'start sql');
+    await t.submit(app, t.key(app));
+    await t.typeLine(app, 'exit');
+    const base = app._lastPromoInfo;
+    if (!base || base.kind !== 'closed') { fails.push('setup: no TRACK CLOSED info (' + (base && base.kind) + ')'); return fails; }
+    const info = Object.assign({}, base, { kind: 'all', reclear: false });
+    const wf = (x) => app._promoWidth(x);
+    const plates = (cols) => PromoText.build(info, cols, wf, { style: 'full' }).lines.map(PromoText.strip).filter((l) => /^\s+(SQL|C\+\+) ███/.test(l));
+    const wide = plates(80);
+    if (wide.length !== 1) fails.push('80 cols: ' + wide.length + ' plate rows ' + JSON.stringify(wide));
+    else {
+      const w = wf(wide[0]);
+      if (w > 78) fails.push('80 cols: plate row is ' + w + ' cells');
+      if (wide[0].trim() !== 'SQL ███  Python ███  JavaScript ███  Rust ███  C++ ███  CUDA ███  HIP ███') fails.push('80 cols: ' + JSON.stringify(wide[0]));
+    }
+    const nar = plates(41);
+    if (nar.map((l) => l.trim()).join('|') !== 'SQL ███ PY ███ JS ███ RS ███|C++ ███ CU ███ HIP ███') fails.push('41 cols: ' + JSON.stringify(nar));
+    [80, 41].forEach((c) => {
+      const all = PromoText.build(info, c, wf, { style: 'full' }).lines.map(PromoText.strip);
+      if (all.some((l) => /…/.test(l) && /███/.test(l))) fails.push(c + ' cols: a plate row is cut');
+      if (!all.some((l) => /FULL CLEARANCE/.test(l))) fails.push(c + ' cols: no FULL CLEARANCE head');
+      if (c === 80 && !all.some((l) => /7 of 7 tracks/.test(l))) fails.push('80 cols: no "7 of 7 tracks"');
+    });
     await t.fresh();
     return fails;
   }));
@@ -5959,6 +5996,8 @@ if (!process.env.SKIP_PYTHON) {
     if (flat2.includes('CUDA · locked') || flat2.includes('CUDA unlocks after')) fails.push('CUDA open: still says locked');
     if (!flat2.includes('CUDA · 0/50 · not started')) fails.push('CUDA open: no CUDA line');
     if (!flat2.includes('C++ · 30/50 · Experienced')) fails.push('CUDA open: no C++ line');
+    // v4.5: HIP stays locked behind CUDA Intermediate.
+    if (!flat2.includes('HIP · locked') || !flat2.includes('HIP unlocks after CUDA Intermediate')) fails.push('CUDA open: no HIP locked line');
     return fails.map((f) => '[' + app.term.cols + ' cols] ' + f);
   });
   {
@@ -6008,6 +6047,25 @@ if (!process.env.SKIP_PYTHON) {
       await run('cheatsheet', () => t.typeLine(app, 'cheatsheet'));
       await run('examples', () => t.typeLine(app, 'examples'));
       await t.typeLine(app, 'exit');
+      // The same in HIP, opened by a fixture (C++ and CUDA through
+      // Intermediate), once the bank has HIP questions. A HIP lesson may not
+      // print a divider yet (concepts land with the bank): only wraps count.
+      const Q = g.QUESTIONS;
+      let hipEngine = true;
+      try { app._engineFor('hip'); } catch (_) { hipEngine = false; }   // lane A2 adds it
+      if (hipEngine && ((Q.hip || {}).introductory || []).length && ((Q.cuda || {}).introductory || []).length) {
+        ['cpp', 'cuda'].forEach((tr) => ['introductory', 'amateur', 'intermediate'].forEach((ti) => (Q[tr][ti] || []).forEach((q) => app.state.markComplete(tr, q.id))));
+        if (!g.trackUnlocked(app.state, 'hip')) out.push('hip fixture: still locked');
+        await t.typeLine(app, 'start hip');
+        if (app.state.getActiveTrack() !== 'hip') out.push('start hip did not enter the track');
+        for (const cmd of ['concepts', 'examples', 'cheatsheet']) {
+          app.term.clear();
+          await t.typeLine(app, cmd);
+          const w = await t.softWraps(app);
+          w.filter((x) => /─/.test(x)).forEach((x) => out.push('hip ' + cmd + ': a divider soft-wraps: ' + x));
+        }
+        await t.typeLine(app, 'exit');
+      }
       // Each divider is 2 + 37 cells at 41 columns (39 < 41).
       const long = rules.filter((r) => Number(r.split(':').pop()) > app.term.cols - 2);
       if (long.length) out.push('dividers wider than ' + (app.term.cols - 2) + ' cells: ' + long.join(', '));
