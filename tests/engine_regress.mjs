@@ -4294,11 +4294,11 @@ if (!process.env.SKIP_PYTHON) {
   // five-question sprint", so a sprint over a pool of fewer than five (the
   // stub's two HIP introductory items) does not earn it; a five-item HIP
   // sprint (the full bank) does. Both branches are real checks.
-  report('v4.5 sprint hip: finishing a HIP sprint earns Sprint only when it had five items, by grading and by skipping', await p7.evaluate(async () => {
+  const rSp = await p7.evaluate(async () => {
     const g = window.__ghost, { app, Achievements, SPRINT_SIZE } = g;
     const t = window.__t;
     const fails = [];
-    if (!t.hasHip() || !t.hasCuda()) return fails;
+    if (!t.hasHip() || !t.hasCuda()) return { fails, note: 'needs hip questions' };
     for (const how of ['skip', 'grade']) {
       await t.fresh();
       ['cpp', 'cuda'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
@@ -4317,8 +4317,10 @@ if (!process.env.SKIP_PYTHON) {
       if (app.mode === 'TRACK') await t.typeLine(app, 'exit');
     }
     await t.fresh();
-    return fails;
-  }));
+    return { fails };
+  });
+  if (rSp.note) notes.push('sprint hip ' + rSp.note);
+  report('v4.5 sprint hip: finishing a HIP sprint earns Sprint only when it had five items, by grading and by skipping' + (rSp.note ? ' [' + rSp.note + ']' : ''), rSp.fails);
 
   report('v4.5 U1b: with HIP open, clicking the start-bar and daily-drill HIP buttons enters HIP on a hip question with the hip> prompt' + (rU1b.note ? ' [' + rU1b.note + ']' : ''), rU1b.fails);
 
