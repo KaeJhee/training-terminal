@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o+usP7zDqmXxVg7iT8xYOL1kokwO1N/M8cdKHhg2mME=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cGmL53DKv1F8CDVJra/jryLcwiptVHRDg+ktT8Vrs6g=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -8989,6 +8989,254 @@
               {"input": "saxpy<<<blocks, threads>>>(a, x, y, n);", "expect_msg": "missing `hipLaunchKernelGGL`", "intentional": "the same launch, but the prompt asks for the HIP macro (required)"},
               {"input": "hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), a, x, y, n);", "expect_msg": "the shared-memory and stream slots look missing: `hipLaunchKernelGGL` needs both before the kernel's arguments (write `0, 0` for none)", "why": "shared-memory and stream slots left out: a becomes the byte count and x the stream (detector H-D4b)"},
               {"input": "hipLaunchKernelGGL(saxpy, dim3(threads), dim3(blocks), 0, 0, a, x, y, n);", "expect_msg": "first difference near `threads`", "intentional": "grid and block swapped"}
+            ]
+          } },
+        { "id":"hip_intro_03",
+          "tags":["porting", "memory-management"],
+          "hip_specific":true,
+          "hints":[
+            "HIP has more than one pinned-memory allocator. The one the prompt names takes flags with its own prefix.",
+            "hipHostMalloc(&ptr, bytes, flags) allocates pinned host memory; its mapped flag is hipHostMallocMapped. cudaHostAlloc also ports as hipHostAlloc; cudaMallocHost's swap hipMallocHost is deprecated.",
+            "`HIP_CHECK(hipHostMalloc(&h_rows, len, hipHostMallocPortable));` pins len bytes for all contexts. Yours maps bytes into h_stage." ],
+          "prompt":"Port this CUDA line to HIP: cudaHostAlloc(&h_stage, bytes, cudaHostAllocMapped); (float* h_stage is declared). Call hipHostMalloc, whose flags are spelled hipHostMalloc*, keep the mapped flag explicit as hipHostMallocMapped, and wrap the call in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(size_t bytes)", "pre": "float* h_stage = nullptr;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipHostMalloc(&h_stage, bytes, hipHostMallocMapped));",
+            "structure_alts":[],
+            "required":["HIP_CHECK", "hipHostMalloc", "hipHostMallocMapped"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipHostMalloc(&h_stage, bytes, hipHostMallocMapped));",
+              "HIP_CHECK(hipHostMalloc((void**)&h_stage, bytes, hipHostMallocMapped));",
+              "HIP_CHECK(hipHostMalloc(reinterpret_cast<void**>(&h_stage), bytes, hipHostMallocMapped));"
+            ],
+            "reject":[
+              {"input": "HIP_CHECK(hipHostMalloc(&h_stage, bytes));", "expect_msg": "missing `hipHostMallocMapped`", "intentional": "the mapped flag is dropped: the prompt asks for the explicit hipHostMallocMapped (required). On AMD the default allocation is already mapped into every GPU's address space, so this is a prompt requirement, not a bug"},
+              {"input": "HIP_CHECK(hipHostAlloc(&h_stage, bytes, hipHostAllocMapped));", "expect_msg": "missing `hipHostMalloc`", "intentional": "compiles and is the same allocation (hipHostAllocMapped equals hipHostMallocMapped), but the prompt asks for hipHostMalloc (required)"},
+              {"input": "HIP_CHECK(hipMallocHost((void**)&h_stage, bytes));", "expect_msg": "missing `hipHostMalloc`", "intentional": "hipMallocHost is deprecated (\"use hipHostMalloc instead\") and takes no flags"},
+              {"input": "HIP_CHECK(cudaHostAlloc(&h_stage, bytes, cudaHostAllocMapped));", "expect_msg": "`cudaHostAlloc` is a CUDA name: HIP spells it `hipHostAlloc`", "why": "CUDA leftover"}
+            ]
+          } },
+        { "id":"hip_intro_04",
+          "tags":["wavefronts", "thread-indexing"],
+          "hip_specific":true,
+          "hints":[
+            "A lane number is the flattened thread index modulo the wavefront width. HIP gives you the width as a name.",
+            "Waves are cut from the flattened index y * blockDim.x + x. warpSize is 64 on gfx942 (CDNA3) and 32 on RDNA GPUs; code that writes 32 or 64 is right on one family only.",
+            "`int wave_in_block = (threadIdx.y * blockDim.x + threadIdx.x) / warpSize;` numbers the waves. Yours numbers the lanes, named lane_in_wave." ],
+          "prompt":"A kernel runs with 2-D blocks, and its wavefronts are cut from the flattened thread index threadIdx.y * blockDim.x + threadIdx.x. Declare int lane_in_wave, this thread's position in its wavefront: that index modulo warpSize. A gfx942 wavefront has 64 lanes and an RDNA one 32, so never write the number.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(float* out)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % warpSize;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"lane_in_wave": {"type": "int", "deduce": "unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % warpSize;",
+              "const int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % warpSize;",
+              "int lane_in_wave((threadIdx.y * blockDim.x + threadIdx.x) % warpSize);",
+              "int lane_in_wave = (threadIdx.x + threadIdx.y * blockDim.x) % warpSize;"
+            ],
+            "reject":[
+              {"input": "int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % 32;", "expect_msg": "hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 assumption: on gfx942 lanes 32-63 alias lanes 0-31 (detector H-D12)"},
+              {"input": "int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % 64;", "expect_msg": "hard-coded wave size `64`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "hard-coded wave size: right on gfx942 only (policy H20, detector H-D12)"},
+              {"input": "int lane_in_wave{(threadIdx.y * blockDim.x + threadIdx.x) % warpSize};", "expect_msg": "`{}` around the initialiser of `lane_in_wave` narrows `unsigned int` to `int`: that does not compile (HIP-Clang rejects narrowing in braces)", "why": "narrowing in braces: unsigned int to int is a hard error in HIP-Clang"},
+              {"input": "int lane_in_wave = threadIdx.x % warpSize;", "expect_msg": "first difference near `threadIdx.x`", "intentional": "ignores threadIdx.y: in a 2-D block the waves are cut from the flattened index"}
+            ]
+          } },
+        { "id":"hip_intro_05",
+          "tags":["error-handling", "porting"],
+          "hip_specific":true,
+          "hints":[
+            "A cast can tell the compiler that throwing a value away is deliberate.",
+            "HIP declares hipError_t as an enum marked [[nodiscard]] (C++17), so every runtime call that is not checked warns. Casting the call to void silences that one warning on purpose.",
+            "`(void)hipStreamDestroy(side);` ignores a destroy result on purpose. Yours frees d_tmp." ],
+          "prompt":"Cleanup code frees d_tmp and deliberately ignores the result. hipError_t is [[nodiscard]] in HIP, so a bare call warns. Call hipFree on d_tmp with the result cast to void.",
+          "ctx":{"kind": "fn", "sig": "void _q()", "pre": "float* d_tmp = nullptr;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"(void)hipFree(d_tmp);",
+            "structure_alts":["static_cast<void>(hipFree(d_tmp));"],
+            "required":["void"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "(void)hipFree(d_tmp);",
+              "(void) hipFree(d_tmp);",
+              "(void)hipFree(d_tmp); // cleanup: result ignored on purpose",
+              "static_cast<void>(hipFree(d_tmp));"
+            ],
+            "reject":[
+              {"input": "hipFree(d_tmp);", "expect_msg": "missing `void`", "intentional": "the bare call warns (ignoring a [[nodiscard]] hipError_t); the prompt asks for the void cast (required `void`)"},
+              {"input": "(void)hipFree(&d_tmp);", "expect_msg": "first difference near `&d_tmp`", "intentional": "frees the address of the pointer variable, not the buffer"},
+              {"input": "(void)cudaFree(d_tmp);", "expect_msg": "`cudaFree` is a CUDA name: HIP spells it `hipFree`", "why": "CUDA leftover"}
+            ]
+          } },
+        { "id":"hip_intro_06",
+          "tags":["error-handling", "synchronization"],
+          "hip_specific":false,
+          "hints":[
+            "Two checks: one for the launch itself, one for the kernel run. Order matters.",
+            "A launch returns nothing. hipGetLastError returns the last launch or API error in this thread and resets it to hipSuccess; hipDeviceSynchronize waits and returns faults from inside the kernel.",
+            "A checker that only needs one stream finishes with `HIP_CHECK(hipStreamSynchronize(side));`. Yours checks the launch status first, then waits for the whole device." ],
+          "prompt":"Right after the launch, check it with the call that returns and clears the last error, then wait for the kernel to finish. Wrap each call in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(float* x, int n)", "pre": "scale<<<(n + 255) / 256, 256>>>(x, 2.0f, n);", "prelude": "__global__ void scale(float* x, float a, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipGetLastError());\nHIP_CHECK(hipDeviceSynchronize());",
+            "structure_alts":[],
+            "required":["HIP_CHECK"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{"HIP_CHECK": 2}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipGetLastError());\nHIP_CHECK(hipDeviceSynchronize());",
+              "HIP_CHECK(hipGetLastError());\n  HIP_CHECK(hipDeviceSynchronize());",
+              "HIP_CHECK( hipGetLastError() );\nHIP_CHECK( hipDeviceSynchronize() );"
+            ],
+            "reject":[
+              {"input": "HIP_CHECK(hipDeviceSynchronize());", "expect_msg": "expected exactly 2 `HIP_CHECK`", "intentional": "a bad launch configuration is reported by hipGetLastError, not by the sync"},
+              {"input": "HIP_CHECK(hipPeekAtLastError());\nHIP_CHECK(hipDeviceSynchronize());", "expect_msg": "first difference near `hipPeekAtLastError`", "intentional": "Peek leaves the error set; the prompt asks for the call that clears it"},
+              {"input": "HIP_CHECK(hipGetLastError);\nHIP_CHECK(hipDeviceSynchronize());", "expect_msg": "first difference near `HIP_CHECK`", "why": "names the function instead of calling it"}
+            ]
+          } },
+        { "id":"hip_intro_07",
+          "tags":["wavefronts"],
+          "hip_specific":true,
+          "hints":[
+            "Divide the wave width HIP gives you. Do not ask the compiler to treat it as a constant.",
+            "Before ROCm 7.0 warpSize was constexpr. Now it is a device-side object read at run time (still folded early), so constexpr int w = warpSize no longer compiles. A plain int works.",
+            "`int quarter = warpSize / 4;` is a quarter wave. Yours is half a wave, named half_wave." ],
+          "prompt":"warpSize is a runtime value in HIP, not a constexpr. Inside a kernel, declare int half_wave as warpSize / 2.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(float* out)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int half_wave = warpSize / 2;",
+            "structure_alts":["int half_wave = warpSize >> 1;"],
+            "required":[], "forbidden":[],
+            "decl_types":{"half_wave": {"type": "int", "deduce": "int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int half_wave = warpSize / 2;",
+              "const int half_wave = warpSize / 2;",
+              "auto half_wave = warpSize / 2;",
+              "int half_wave{warpSize / 2};",
+              "int half_wave = warpSize >> 1;"
+            ],
+            "reject":[
+              {"input": "constexpr int half_wave = warpSize / 2;", "expect_msg": "`warpSize` is not a constant expression in HIP (ROCm 7 and later)", "why": "warpSize is not a constant expression since ROCm 7.0"},
+              {"input": "int half_wave = 16;", "expect_msg": "hard-coded wave size `16`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "half of a wave32; gfx942 waves have 64 lanes"},
+              {"input": "int half_wave = 32;", "expect_msg": "hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "right on gfx942 only (policy H20: no hard-coded wave size)"}
+            ]
+          } },
+        { "id":"hip_intro_08",
+          "tags":["device-query", "wavefronts"],
+          "hip_specific":true,
+          "hints":[
+            "Ask the runtime for one device attribute. The attribute names start hipDeviceAttribute.",
+            "hipDeviceGetAttribute(&value, attribute, device) fills one int. CUDA's cudaDevAttrX becomes hipDeviceAttributeX. On the host this is how you learn the wave size; warpSize only exists in device code.",
+            "`HIP_CHECK(hipDeviceGetAttribute(&cus, hipDeviceAttributeMultiprocessorCount, gpu));` reads the compute-unit count. Yours reads the wave size of dev into w." ],
+          "prompt":"Host code cannot read warpSize: it is a device-side object. Given int dev and int w, fill w with the wavefront size of device dev using hipDeviceGetAttribute and hipDeviceAttributeWarpSize, wrapped in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(int dev)", "pre": "int w = 0;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, dev));",
+            "structure_alts":[],
+            "required":["HIP_CHECK"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, dev));",
+              "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, dev) );",
+              "HIP_CHECK(hipDeviceGetAttribute(&w,\n                              hipDeviceAttributeWarpSize, dev));"
+            ],
+            "reject":[
+              {"input": "w = warpSize;", "expect_msg": "missing `HIP_CHECK`", "why": "warpSize in host code: passes -fsyntax-only, fails host codegen and detector H-D11", "fails_in": "host"},
+              {"input": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDevAttrWarpSize, dev));", "expect_msg": "first difference near `hipDevAttrWarpSize`", "why": "CUDA-style enum name: HIP spells it hipDeviceAttributeWarpSize"},
+              {"input": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, 0));", "expect_msg": "first difference near `0`", "intentional": "queries device 0, not dev"}
+            ]
+          } },
+        { "id":"hip_intro_09",
+          "tags":["kernels", "launch"],
+          "hip_specific":false,
+          "hints":[
+            "One function, two kinds of caller. Combine the two execution-space qualifiers.",
+            "__host__ __device__ compiles a function for the CPU and the GPU. HIP keeps CUDA's qualifiers unchanged. Ceiling division adds b - 1 before dividing.",
+            "`__host__ __device__ int round_up(int v, int m) { return (v + m - 1) / m * m; }` rounds v up to a multiple. Yours returns the count, named ceil_div." ],
+          "prompt":"Grid sizing is shared by host code and kernels. Define ceil_div so both can call it: it takes int a and int b and returns (a + b - 1) / b.",
+          "ctx":{"kind": "item"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"__host__ __device__ int ceil_div(int a, int b) { return (a + b - 1) / b; }",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"a": {"type": "int"}, "b": {"type": "int"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "__host__ __device__ int ceil_div(int a, int b) { return (a + b - 1) / b; }",
+              "__device__ __host__ int ceil_div(int a, int b) { return (a + b - 1) / b; }",
+              "__host__ __device__ int ceil_div(int a, int b) { return (b - 1 + a) / b; }",
+              "__host__ __device__ inline int ceil_div(int a, int b) {\n    return (a + b - 1) / b;\n}"
+            ],
+            "reject":[
+              {"input": "__device__ int ceil_div(int a, int b) { return (a + b - 1) / b; }", "expect_msg": "first difference near `__device__ int ceil_div(int a, int b) {…`", "intentional": "device-only: host code cannot call it"},
+              {"input": "__host__ __device__ int ceil_div(int a, int b) { return a / b + 1; }", "expect_msg": "first difference near `a / b + 1`", "intentional": "one too many when b divides a"},
+              {"input": "__global__ int ceil_div(int a, int b) { return (a + b - 1) / b; }", "expect_msg": "a kernel must return void", "why": "a kernel must return void"}
+            ]
+          } },
+        { "id":"hip_intro_10",
+          "tags":["porting", "memory-management"],
+          "hip_specific":true,
+          "hints":[
+            "Pinned memory is freed by the partner of the call that allocated it.",
+            "The pinned-host pair in HIP is hipHostMalloc / hipHostFree (CUDA: cudaMallocHost / cudaFreeHost). hipFreeHost is an older spelling that still compiles; hipFree is only for device memory.",
+            "`HIP_CHECK(hipFree(d_rows));` releases a device buffer. Pinned host memory goes back through its own call, which is not a prefix swap of cudaFreeHost." ],
+          "prompt":"Free the pinned host buffer h_stage that hipHostMalloc allocated, with HIP's name for cudaFreeHost, wrapped in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(float* h_stage)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipHostFree(h_stage));",
+            "structure_alts":["HIP_CHECK(hipFreeHost(h_stage));"],
+            "required":["HIP_CHECK"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipHostFree(h_stage));",
+              "HIP_CHECK( hipHostFree(h_stage) );",
+              "HIP_CHECK(hipHostFree(h_stage)); // pinned buffer released",
+              "HIP_CHECK(hipFreeHost(h_stage));"
+            ],
+            "reject":[
+              {"input": "HIP_CHECK(hipFree(h_stage));", "expect_msg": "first difference near `hipFree`", "intentional": "hipFree is for device allocations; pinned host memory goes back through hipHostFree"},
+              {"input": "HIP_CHECK(cudaFreeHost(h_stage));", "expect_msg": "`cudaFreeHost` is a CUDA name: HIP spells it `hipFreeHost`", "why": "CUDA leftover"},
+              {"input": "free(h_stage);", "expect_msg": "missing `HIP_CHECK`", "intentional": "the C allocator did not allocate it"}
             ]
           } }
       ],
