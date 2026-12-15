@@ -4369,8 +4369,12 @@ if (!process.env.SKIP_PYTHON) {
     await bp.waitForFunction(() => document.querySelectorAll('#boot-log > div').length >= 6, null, { timeout: 30000 });
     const rows = await bp.evaluate(() => Array.from(document.querySelectorAll('#boot-log > div')).map((d) => {
       const sp = d.querySelectorAll('span');
-      return { lab: sp[0] ? sp[0].textContent : '', st: sp[1] ? sp[1].textContent : null };
+      const last = sp[sp.length - 1];
+      return { lab: sp[0] ? sp[0].textContent : '', st: sp[1] ? sp[1].textContent : null,
+               cut: d.scrollWidth > d.clientWidth + 1 || (last ? last.getBoundingClientRect().right > window.innerWidth + 0.5 : false) };
     }));
+    // The wider pad must not clip a row on a 375px phone.
+    rows.filter((r) => r.cut).forEach((r) => fails.push('row cut at 375px: ' + JSON.stringify(r.lab + (r.st || ''))));
     const st = rows.filter((r) => r.st !== null);
     if (st.length !== 5) fails.push('status rows: ' + JSON.stringify(rows));
     st.forEach((r) => { if (!/^\S.* \.+ $/.test(r.lab)) fails.push('no dot leader: ' + JSON.stringify(r.lab)); });
