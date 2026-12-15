@@ -125,6 +125,7 @@ node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, corpus, fuzz
 python3 tests/cpp_compile_gate.py --track cpp    # needs g++ (or --godbolt)
 python3 tests/cpp_compile_gate.py --track cuda   # needs nvcc (or --godbolt)
 python3 tests/cpp_compile_gate.py --track hip --fixtures --codegen   # needs ROCm 10.0 amdclang++ (or --godbolt)
+python3 tests/gate_selftest.py       # HIP compile gate logic, offline (no compiler)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
 node tests/redteam.mjs               # C++/CUDA red-team sets: no false accepts, no new false rejects, case counts at their floors
 ```
