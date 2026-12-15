@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tvvQp6ipehcbEzldtWID/8QY7TCcM8yngyeImkpqV1c=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PDk28NoNQreLbrGl9iesZXm7OpNNg+ZWWoGGFlHtdFU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9059,10 +9059,10 @@
   }
 
   /* ============================================================
-     SIX-TRACK PLUMBING (v4.3): display helpers shared by the rail,
-     ticker, map, start rows, practice panel and terminal text.
+     TRACK PLUMBING (v4.3, seven tracks since v4.5): display helpers shared
+     by the rail, ticker, map, start rows, practice panel and terminal text.
      ============================================================ */
-  /** Upper-case display name: PYTHON, SQL, JAVASCRIPT, RUST, C++, CUDA. */
+  /** Upper-case display name: PYTHON, SQL, JAVASCRIPT, RUST, C++, CUDA, HIP. */
   function trackUpper(t) { return trackLabel(t).toUpperCase(); }
   // Three-to-five letter tier stems for one-line rows (the qid stems).
   const TIER_STEM = { introductory: 'INTRO', amateur: 'AMA', intermediate: 'INT', experienced: 'EXP', master: 'MAS' };
@@ -9677,14 +9677,20 @@
      outside LEGACY_6 (hip) the writer's `tracks` marker (GameState.save,
      R2) decides: a writer whose marker names the track knew it, and the
      c:1 proof rule above applies. A parsed state without such a marker
-     came from a writer that did not know the track (a v4.4 tab, whose
-     `hip` map is stale; a v4.2 or v4.3 tab, which writes no hip key):
-     whether the key is there or not, its mirrored qids come back only when
-     the lineage holds (ledger present, n >= ln), never by per-qid proof.
-     When the lineage fails (a reset or import there cleared the ledger),
-     the track's mirrored done list is cleared before ln moves, so a later
-     ledger write cannot make the lineage hold again and bring the reset
-     work back. A missing or unreadable state (no writer) keeps the
+     came from a writer that did not know the track (a v4.4 or v4.3.0 tab,
+     whose `hip` map may be stale; a v4.2 / v4.1 tab, or a reset in any
+     older release, which writes no hip key): whether the key is there or
+     not, its mirrored qids come back only when the lineage holds (ledger
+     present, n >= ln), never by per-qid proof. When the lineage fails (a
+     reset or import there cleared the ledger), the track's mirrored done
+     list is cleared before ln moves, so a later ledger write cannot make
+     the lineage hold again and bring the reset work back, provided a v4.5
+     merge sees the cleared ledger before the old tab's new ledger reaches
+     ln again. Still open (rare): an older tab's reset that no v4.5 tab
+     sees, followed by enough graded answers there (n >= ln; one after a
+     v4.5 import, which sets ln to 0), puts the mirrored HIP qids back at
+     the next v4.5 merge (fix round, persistence m1; pinned in
+     engine_regress). A missing or unreadable state (no writer) keeps the
      key-absent rule: its qids come back. restoreMissing (storage event, no
      ledger) handles LEGACY_6 tracks only; for hip the storage listener
      remembers which tracks the adopted writers did not know and passes
@@ -10265,7 +10271,8 @@
    *         level in this review round
    *    rv/ra/rw  reviews passed / review submits / review misses (kept
    *         apart from a / w / f, which describe the first clear)
-   *  Only known qids survive a read (that is the size cap, 300 entries);
+   *  Only known qids survive a read (that is the size cap: one entry per
+   *  question in the bank);
    *  numbers are clamped, so a hand-edited value cannot grow it. */
   const LearnLog = {
     KEY: 'ghost.learn.v1',

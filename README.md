@@ -10,8 +10,8 @@
 On a phone the same page is one terminal with tabbed sheets:
 [mobile screenshot](docs/screenshots/mobile.png) (390 x 844).
 
-A browser trainer for SQL, Python, JavaScript, Rust and C++, plus a CUDA
-specialization. Six tracks, five tiers, ten questions each (300 total).
+A browser trainer for SQL, Python, JavaScript, Rust and C++, plus CUDA and
+HIP specializations. Seven tracks, five tiers, ten questions each (350 total).
 It looks like a terminal. It is a practice tool, not a brokerage product and
 not investment advice.
 
@@ -137,7 +137,7 @@ node tests/redteam.mjs               # C++/CUDA red-team sets: no false accepts,
 ```
 
 CI runs those, rebuilds and diffs the built files, and in headless Chrome
-grades every answer key in all six tracks (`tests/answer_keys.mjs`) and runs
+grades every answer key in all seven tracks (`tests/answer_keys.mjs`) and runs
 the engine regression checks (`tests/engine_regress.mjs`). Separate jobs run
 the Rust compile gate with `rustc`, the C++ gate with g++, and the CUDA gate
 with nvcc 12.9 from NVIDIA's apt repository.

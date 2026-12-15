@@ -154,7 +154,17 @@ await page.waitForFunction(() => window.__ghost && window.__ghost.app, { timeout
 await page.waitForFunction(() => window.__ghost.app.sql.ready || window.__ghost.app.sql.failed, { timeout: 20000 });
 
 let failed = 0;
+// Fix round (persistence n1): every row whose label ends in a bracketed
+// note ("[needs hip questions]", "[... waits for hip questions ...]") ran
+// in part only; they are all listed at the end, so a skip (such as v4.5
+// R1/R3 on a build with no HIP questions) is never silent.
+const waitingAll = [];
 function report(label, fails) {
+  const wm = /\[([^\[\]]+)\]\s*$/.exec(label);
+  if (wm) {
+    const id = (/^(?:v[\d.]+ )?([^\s:]+)/.exec(label) || [])[1] || label.slice(0, 20);
+    waitingAll.push(id + ' (' + wm[1] + ')');
+  }
   if (!fails.length) { console.log(`PASS  ${label}`); return; }
   failed += fails.length;
   console.log(`FAIL  ${label} (${fails.length})`);
@@ -5286,6 +5296,7 @@ if (!process.env.SKIP_PYTHON) {
   }));
   {
     const fails = [];
+    const limitFails = [];
     let note = '';
     const hip = await p8.evaluate(() => {
       const Q = window.__ghost.QUESTIONS.hip || {};
@@ -5361,6 +5372,19 @@ if (!process.env.SKIP_PYTHON) {
       await reload8();
       r = await state8('v4.3.0 reset + n=1');
       if (r.hip || r.mirror) fails.push('v4.3.0 reset then a ledger write: HIP came back ' + JSON.stringify(r));
+      // (e2) Known limit (fix round, persistence m1; CLAUDE.md "Still open
+      // (rare)"): the same v4.3.0 reset that NO v4.5 tab sees, then enough
+      // answers graded there that its new ledger reaches n >= ln, before the
+      // next v4.5 merge. The lineage holds again, so the mirrored HIP qids
+      // come back (cpp / cuda follow their present, empty keys). This pins
+      // today's behaviour: if a fix lands, update the docs and this check.
+      await seed();
+      const ln = await p8.evaluate(() => window.__ghost.ProgressMirror.read().ln);
+      await v430Write(p8, { ledger: 'clear', reset: true });
+      await p8.evaluate((n) => localStorage.setItem('ghost.learn.v1', JSON.stringify({ v: 1, n: Math.max(1, n), items: {} })), ln);
+      await reload8();
+      r = await state8('v4.3.0 reset unseen + n >= ln');
+      if (r.hip !== want2 || r.cpp) limitFails.push('known limit changed: ' + JSON.stringify(r) + ' (want HIP ' + want2 + ' back, cpp 0); if this is a fix, update CLAUDE.md, the ProgressMirror comment and this check');
       // (c2) After a v4.5 import (one HIP item), a stale v4.4 save brings
       // back nothing from before the import. (The import cleared the ledger,
       // so the lineage fails and the imported item itself is not protected
@@ -5424,6 +5448,7 @@ if (!process.env.SKIP_PYTHON) {
       await p8.evaluate(async () => { await window.__t.fresh(); });
     }
     report('v4.5 R1/R3: a stale v4.4 / v4.3.0 save cannot drop HIP progress (boot and storage event); a v4.5 writer needs c:1 proof; v4.5, v4.4 and v4.3.0 resets and v4.5 / v4.4 imports stay as they left it' + (note ? ' [' + note + ']' : ''), fails);
+    report('v4.5 R3 known limit (fix round, persistence m1): a v4.3.0 reset no v4.5 tab sees, then n >= ln there, brings the mirrored HIP qids back (documented, pinned)' + (note ? ' [' + note + ']' : ''), limitFails);
   }
 
   await ctx8.close();
@@ -6461,7 +6486,11 @@ if (!process.env.SKIP_PYTHON) {
     let hidden = false;
     const setHidden = (h) => { hidden = h; document.dispatchEvent(new Event('visibilitychange')); };
     const key = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true }));
-    const ms = () => { const e = (Stats.read().days[g.localDay(now)] || {}).sql; return e ? e.ms : 0; };
+    // Summed over every recorded day: the faked clock runs about 2 h 20 min
+    // ahead, so a run started after about 21:40 local crosses midnight and
+    // its time lands on two days (fix round: this check failed every
+    // evening, at a013fc2 too).
+    const ms = () => Object.values(Stats.read().days).reduce((a, d) => a + ((d && d.sql && d.sql.ms) || 0), 0);
     try {
       Date.now = () => now;
       Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (hidden ? 'hidden' : 'visible') });
@@ -7074,6 +7103,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 }
 
 await browser.close();
+if (waitingAll.length) console.log('\nRows that ran in part, waiting on a bank (' + waitingAll.length + '): ' + waitingAll.join('; '));
 if (failed) {
   console.log('\n' + failed + ' failure(s)');
   process.exit(1);
