@@ -892,6 +892,20 @@ export const CASES = [
   { qid: 'hip_syn_if_launch', src: 'if (n <= 0) return;\nelse hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);', expect_ok: true, reason: 'H-P1 in an unbraced else body (the inverted early return is the same code)' },
   { qid: 'hip_syn_for_launch', src: 'for (int r = 0; r < 2; ++r) hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);', expect_ok: true, reason: 'H-P1 in an unbraced for body' },
   { qid: 'hip_syn_for_launch', src: 'for (int r = 0; r < 2; ++r) { saxpy<<<blocks, threads>>>(a, x, y, n); }', expect_ok: true, reason: 'braced chevrons' },
+  // ---- Sprint 3 B3 fix round, verifier 2 O1: `tiled_partition<64>(this_thread_block())`
+  // is `thread_block_tile<64, thread_block>` (measured, HIP-SPEC A.2 hip_mas_03),
+  // so a placeholder declares another type than the prompt's (D14).
+  { qid: 'hip_mas_03', src: 'auto wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: false, msg: '`auto` makes `wave` a `cg::thread_block_tile<64, cg::thread_block>`, not `cg::thread_block_tile<64>`', reason: 'D14: auto deduces the parented tile type (A.2)' },
+  { qid: 'hip_mas_03', src: 'const auto wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: false, msg: '`const auto` makes `wave`', reason: 'D14: const auto, the same' },
+  { qid: 'hip_mas_03', src: 'auto wave(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: false, msg: 'makes `wave` a `cg::thread_block_tile<64, cg::thread_block>`', reason: 'D14: a parenthesised placeholder, the same' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64, cg::thread_block> wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: false, msg: 'the type of `wave` does not match the prompt', reason: 'the prompt names thread_block_tile<64>' },
+  { qid: 'hip_mas_03', src: 'const cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: true, reason: 'O1 guard: P9 learner const on the explicit type' },
+  // ---- verifier 2 M1: `thread_block_tile` is a known type, so `= T(args)` is a
+  // functional cast and D13's copy class admits it (the gate compiles it).
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<64>(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: true, reason: 'D13 copy class: = T(args)' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<64>{cg::tiled_partition<64>(cg::this_thread_block())};', expect_ok: true, reason: 'D13 copy class: = T{args}' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = {cg::tiled_partition<64>(cg::this_thread_block())};', expect_ok: true, reason: 'D13 copy class: = {e}' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<32>(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: false, reason: 'M1 guard: a cast to another tile type is not folded' },
 ];
 
 /**

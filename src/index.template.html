@@ -9647,7 +9647,7 @@
           "hip_specific":true,
           "hints":[
             "A compile-time tile size goes in the template argument, and the tile is cut from the block.",
-            "cg::tiled_partition<N>(parent) returns a thread_block_tile<N> whose shfl, ballot and sync members act on N threads. With N = 64 on gfx942 that is one whole wavefront.",
+            "cg::tiled_partition<N>(parent) returns a tile of N threads that converts to thread_block_tile<N>; its shfl, ballot and sync members act on those N threads. With N = 64 on gfx942 that is one whole wavefront.",
             "`cg::thread_block_tile<16> quad = cg::tiled_partition<16>(cg::this_thread_block());` makes 16-thread tiles. Yours makes the 64-thread tile named wave." ],
           "prompt":"With cooperative groups (namespace cg), declare cg::thread_block_tile<64> wave as a 64-thread tile of this block (cg::this_thread_block()) made with cg::tiled_partition<64>. On gfx942 that tile is exactly one wavefront.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out)", "prelude": "#include <hip/hip_cooperative_groups.h>\nnamespace cg = cooperative_groups;"},
@@ -9656,7 +9656,7 @@
             "structure":"cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());",
             "structure_alts":[],
             "required":[], "forbidden":[],
-            "decl_types":{"wave": {"type": "cg::thread_block_tile<64>"}},
+            "decl_types":{"wave": {"type": "cg::thread_block_tile<64>", "deduce": "cg::thread_block_tile<64, cg::thread_block> prvalue"}},
             "init":{"wave": "copy"}, "counts":{}, "free_names":[]
           },
           "gate_flags":[],
@@ -24544,9 +24544,16 @@
           const last = parts[1];
           if (last.id === 'this_thread_block' && !last.targs && !x.args.length) return T(parts[0].id + '::' + E.HIP_CG_TYPES.block);
           if (last.id === 'tiled_partition' && last.targs && last.targs.length === 1 && x.args.length === 1) {
+            // `thread_block_tile<N, Parent>`, Parent deduced from the
+            // argument (measured, A.2 hip_mas_03: `tiled_partition<64>(
+            // this_thread_block())` is `thread_block_tile<64, thread_block>`,
+            // not the `thread_block_tile<64>` a declaration names). Unknown
+            // parent type: unknown.
             const full = E._nameStr(cn.nm, cx);
             const m = /^(.*)::tiled_partition<(.*)>$/.exec(full);
-            return m ? T(m[1] + '::' + E.HIP_CG_TYPES.tile + '<' + m[2] + '>') : null;
+            const pt = E._typeOf(x.args[0], scope, cx);
+            const p = pt ? E._tyDropTopConst(E._tyDecay(E._tyStripRef(pt.t))) : null;
+            return m && p ? T(m[1] + '::' + E.HIP_CG_TYPES.tile + '<' + m[2] + ', ' + p + '>') : null;
           }
           return null;
         }
@@ -25081,7 +25088,7 @@
   });
   HipEngine.KNOWN_TYPES = new Set(Array.from(CppEngine.KNOWN_TYPES).concat(['dim3', 'uint3', '__half', 'half', '__half2', 'float2', 'float4',
     'int2', 'int4', 'hipError_t', 'hipStream_t', 'hipEvent_t', 'hipMemcpyKind', 'hipDeviceProp_t', 'hipDeviceAttribute_t', 'thread_block',
-    'thread_group']));
+    'thread_group', 'thread_block_tile']));
   HipEngine.KNOWN_TEMPLATES = new Set(Array.from(CppEngine.KNOWN_TEMPLATES).concat(['thread_block_tile', 'tiled_partition']));
   /* Cooperative groups (HIP-SPEC 2.2): the type names the factories return. */
   HipEngine.HIP_CG_TYPES = { block: 'thread_block', tile: 'thread_block_tile', group: 'thread_group' };
