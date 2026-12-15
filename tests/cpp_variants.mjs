@@ -714,6 +714,25 @@ export const CASES = [
   { qid: 'hip_syn_launch', src: 'saxpy<<<blocks, threads, 0, 1 - 1>>>(a, x, y, n);', expect_ok: false, reason: 'C2 in chevrons: a folded 0 stream' },
   { qid: 'hip_syn_launch', src: 'saxpy<<<blocks, threads, 0, 0>>>(a, x, y, n);', expect_ok: true, reason: 'C2 guard: literal defaults' },
   { qid: 'hip_syn_launch', src: 'hipLaunchKernelGGL(saxpy, blocks, threads, 1 - 1, 0, a, x, y, n);', expect_ok: true, reason: 'C2: a folded 0 is fine in the size_t shared-memory slot' },
+  // ---- verifier 1 minor 1 / verifier 2 m1: only a comma in the kernel, grid,
+  // block, shared-memory or stream slot splits the macro; the kernel's own
+  // arguments are __VA_ARGS__, re-joined with their commas.
+  { qid: 'hip_syn_kp', src: 'hipLaunchKernelGGL(kp, dim3(blocks), dim3(threads), 0, 0, float2{1.0f, 2.0f});', expect_ok: true, reason: 'H-D5 / H-P1: a brace comma in a kernel argument' },
+  { qid: 'hip_syn_kp', src: 'kp<<<blocks, threads>>>(float2{1.0f, 2.0f});', expect_ok: true, reason: 'H-P1: the chevron form' },
+  { qid: 'hip_syn_kp', src: 'hipLaunchKernelGGL(kp, blocks, threads, 0, 0, std::array<float, 2>{1.0f, 2.0f}[0] > 0 ? float2{1.0f, 2.0f} : float2{});', expect_ok: false, reason: 'a template comma in a kernel argument is fine for H-D5; the argument differs' },
+  { qid: 'hip_syn_kp', src: 'hipLaunchKernelGGL(kp, dim3{blocks, 1}, dim3(threads), 0, 0, float2{1.0f, 2.0f});', expect_ok: false, msg: 'the comma in `dim3{blocks, 1}` splits the macro\'s arguments', reason: 'H-D5 still guards the grid slot' },
+  { qid: 'hip_syn_kp', src: 'hipLaunchKernelGGL(kp, dim3(blocks), dim3(threads), std::integral_constant<int, 0>::value, 0, float2{1.0f, 2.0f});', expect_ok: false, msg: 'the comma in `std::integral_constant<int, 0>::value` splits', reason: 'H-D5 still guards the shared-memory slot' },
+  // ---- verifier 2 m2: H-P1 also rewrites a launch that is the single
+  // statement of an if / else / for / while / do body.
+  { qid: 'hip_syn_if_ggl', src: 'if (n > 0) { hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n); }', expect_ok: true, reason: 'H-P1: the same launch, braced' },
+  { qid: 'hip_syn_if_ggl', src: 'if (n > 0) hipLaunchKernelGGL(saxpy, blocks, threads, 0, 0, a, x, y, n);', expect_ok: true, reason: 'H-P1 + C2 in an unbraced body' },
+  { qid: 'hip_syn_if_ggl', src: 'if (n > 0) saxpy<<<blocks, threads>>>(a, x, y, n);', expect_ok: true, reason: 'H16: chevrons for the macro, unbraced' },
+  { qid: 'hip_syn_if_ggl', src: 'if (n > 0) hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, 2 * n);', expect_ok: false, msg: 'first difference near', reason: 'm2 guard: a different argument (and no H-D3 text: it is a statement)' },
+  { qid: 'hip_syn_if_launch', src: 'if (n > 0) hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);', expect_ok: true, reason: 'H-P1 in an unbraced if body' },
+  { qid: 'hip_syn_if_launch', src: 'if (n > 0) { hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n); }', expect_ok: true, reason: 'H-P1 braced' },
+  { qid: 'hip_syn_if_launch', src: 'if (n <= 0) return;\nelse hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);', expect_ok: true, reason: 'H-P1 in an unbraced else body (the inverted early return is the same code)' },
+  { qid: 'hip_syn_for_launch', src: 'for (int r = 0; r < 2; ++r) hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);', expect_ok: true, reason: 'H-P1 in an unbraced for body' },
+  { qid: 'hip_syn_for_launch', src: 'for (int r = 0; r < 2; ++r) { saxpy<<<blocks, threads>>>(a, x, y, n); }', expect_ok: true, reason: 'braced chevrons' },
 ];
 
 /**
@@ -742,6 +761,12 @@ export const HIP_SYNTH = Object.fromEntries([
   synQ('hip_syn_exp_08', {"kind":"fn","sig":"__global__ void _q(const float* t, float limit)","pre":"float temp = t[blockIdx.x * blockDim.x + threadIdx.x];"}, 'unsigned long long hot = __ballot_sync(~0ull, temp > limit);', {"decl_types":{"hot":{"type":"unsigned long long","deduce":"unsigned long long prvalue"}}}),
   // Made up: a chevron launch with no `required` (C2 and H-P1 in both directions).
   synQ('hip_syn_launch', { kind: 'fn', sig: 'void _q(float a, const float* x, float* y, int n, int blocks, int threads)', pre: '__global__ void saxpy(float a, const float* x, float* y, int n) {}' }, 'saxpy<<<blocks, threads>>>(a, x, y, n);'),
+  // Made up: a kernel whose argument holds a brace comma (H-D5 tail, m1).
+  synQ('hip_syn_kp', { kind: 'fn', sig: 'void _q(int blocks, int threads)', pre: '__global__ void kp(float2 v) {}' }, 'hipLaunchKernelGGL(kp, dim3(blocks), dim3(threads), 0, 0, float2{1.0f, 2.0f});'),
+  // Made up: launches as the single statement of a body (H-P1, m2).
+  synQ('hip_syn_if_ggl', { kind: 'fn', sig: 'void _q(float a, const float* x, float* y, int n, int blocks, int threads)', pre: '__global__ void saxpy(float a, const float* x, float* y, int n) {}' }, 'if (n > 0) hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);'),
+  synQ('hip_syn_if_launch', { kind: 'fn', sig: 'void _q(float a, const float* x, float* y, int n, int blocks, int threads)', pre: '__global__ void saxpy(float a, const float* x, float* y, int n) {}' }, 'if (n > 0) saxpy<<<blocks, threads>>>(a, x, y, n);'),
+  synQ('hip_syn_for_launch', { kind: 'fn', sig: 'void _q(float a, const float* x, float* y, int n, int blocks, int threads)', pre: '__global__ void saxpy(float a, const float* x, float* y, int n) {}' }, 'for (int r = 0; r < 2; ++r) saxpy<<<blocks, threads>>>(a, x, y, n);'),
   // Made up: H-D10 needs a key that copies warpSize into an int.
   synQ('hip_syn_w', { kind: 'fn', sig: '__global__ void _q(float* out)' }, 'int w = warpSize;', { decl_types: { w: { type: 'int', deduce: 'int prvalue' } } }),
   // Made up: C6 / C7 on a call with no `required` wrapper.

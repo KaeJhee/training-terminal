@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Fykl4l3BjpZ/D9erBN+ey3A2hLDUN+00LqJNoSwRsQs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9pr4hkgI+ZmmX+maH2X/1c6Tl+tbt5JDP353t63U7KM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -23538,6 +23538,28 @@ function stringifyArg(v) {
       return out;
     }
 
+    /** Where the preprocessor's split of call n (sp, from _hipSplit) breaks
+     *  the parser's arguments: null when it does not, else the index of the
+     *  parser argument a separating comma falls inside (-1 when the counts
+     *  differ and no single argument holds the comma). For
+     *  hipLaunchKernelGGL only the first five parameters are named
+     *  (kernel, grid, block, shared bytes, stream); the kernel's own
+     *  arguments are `__VA_ARGS__`, pasted with every comma into
+     *  `kernelName<<<...>>>(__VA_ARGS__)` ([cpp.replace]/12), so a comma
+     *  inside argument 6 or later (`float2{1.0f, 2.0f}`) splits nothing
+     *  (A2 fix round, verifier 1 minor 1 / verifier 2 m1; HIP-SPEC 2.5's
+     *  "the counts differ" read for those slots only). */
+    static _hipSplitArg(n, sp, mac) {
+      const inside = (a) => !!a && sp.commas.some((c) => c > a.s && c < a.e);
+      if (mac === this.HIP_LAUNCH_MACRO) {
+        const k = n.args.findIndex(inside);
+        if (k >= 0) return k < 5 ? k : null;
+        return sp.count === n.args.length ? null : -1;
+      }
+      if (sp.count === n.args.length) return null;
+      return n.args.findIndex(inside);
+    }
+
     static _hipSplitCheck(ast, env) {
       const E = this;
       const toks = ast && ast._hipToks;
@@ -23551,8 +23573,8 @@ function stringifyArg(v) {
         if (!mac || mac === E.HIP_KERNEL_NAME_MACRO) return;
         if (mac === E.HIP_SYMBOL_MACRO && n.args.length !== 1) { bad = '`' + mac + '` takes exactly one argument'; return; }
         const sp = E._hipSplit(n, toks);
-        if (!sp || sp.count === n.args.length) return;
-        const k = n.args.findIndex((a) => a && sp.commas.some((c) => c > a.s && c < a.e));
+        const k = sp ? E._hipSplitArg(n, sp, mac) : null;
+        if (k === null) return;
         if (k < 0) { bad = 'a comma inside an argument of `' + mac + '` splits the macro\'s arguments: wrap that argument in parentheses'; return; }
         const kernelSlot = mac === E.HIP_LAUNCH_MACRO && k === 0;
         bad = 'the comma in `' + E._hipSrc(n.args[k], toks) + '` splits the macro\'s arguments: wrap that argument in parentheses'
@@ -23594,12 +23616,12 @@ function stringifyArg(v) {
       const E = this;
       const toks = cx.ast && cx.ast._hipToks;
       if (!toks) return;
-      E._eachList(ast, (list) => list.map((st) => {
-        if (st.k !== 'expr' || !st.x || st.x.k !== 'call' || st.x.paren) return st;
+      const rewrite = (st) => {
+        if (!st || st.k !== 'expr' || !st.x || st.x.k !== 'call' || st.x.paren) return st;
         const x = st.x;
         if (E._hipMacroCall(x, cx.declaredAll) !== E.HIP_LAUNCH_MACRO || x.args.length < 5) return st;
         const sp = E._hipSplit(x, toks);
-        if (!sp || sp.count !== x.args.length) return st;
+        if (!sp || E._hipSplitArg(x, sp, E.HIP_LAUNCH_MACRO) !== null) return st;
         let k = x.args[0];
         let unwrapped = false, deparen = false;
         for (let step = 0; step < 2 && k; step++) {
@@ -23615,7 +23637,15 @@ function stringifyArg(v) {
         if (!k) return st;
         const launch = { k: 'launch', f: k, cfg: x.args.slice(1, 5), args: x.args.slice(5), tc: x.tc, s: x.s, e: x.e };
         return Object.assign({}, st, { x: launch });
-      }));
+      };
+      E._eachList(ast, (list) => list.map(rewrite));
+      // The single statement of an unbraced if / else / for / while / do
+      // body is a statement position too (`if (c) do { X; } while (0);` is
+      // `if (c) X;`; A2 fix round, verifier 2 m2).
+      E._eachNode(ast, (n) => {
+        if (n.k === 'if') { n.then = rewrite(n.then); if (n.els) n.els = rewrite(n.els); }
+        else if (n.k === 'for' || n.k === 'rfor' || n.k === 'while' || n.k === 'do') n.body = rewrite(n.body);
+      });
     }
 
     /** H-P2 and H-P3 run inside P14's walk (_profileExpr). */
