@@ -23531,7 +23531,14 @@
           // folded value outside 0 .. 2^31-1 depends on the model: unknown.
           const t = toks && toks.find((u) => u.s === x.s);
           const fits = big >= 0n && big < (info.signed ? 1n << 31n : 1n << 32n);
-          if (t && t.t === 'num' && t.e === x.e) bits = fits ? 32 : 64;
+          if (t && t.t === 'num' && t.e === x.e) {
+            bits = fits ? 32 : 64;
+            // [lex.icon]: a hexadecimal, octal or binary literal with an `l`
+            // suffix tries long, then unsigned long, so on LLP64 a value in
+            // 2^31 .. 2^32-1 (`0xffffffffl`) is a 4-byte unsigned long, not
+            // a long long. (Checkpoint A HipEngine re-verify.)
+            if (!fits && info.signed && big < (1n << 32n) && /^0[0-7xXbB']/.test(String(t.raw || ''))) return red(big, { bits: 32, signed: false });
+          }
           else if (big >= 0n && big < (1n << 31n)) bits = 32;
           else return null;
         }
