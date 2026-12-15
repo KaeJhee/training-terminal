@@ -57,6 +57,13 @@ jobs:
       - name: C++/CUDA red-team sets (false accepts, false rejects vs baseline)
         run: node tests/redteam.mjs
 
+      # HIP Phase A guards (lane A0): the hip shape lint, pattern_qa's
+      # tier-count / final-bank switch (tests/hip_bank.json), answer_leak's
+      # HIP lesson cross-checks and redteam's list check, each on a mutated
+      # copy under .tmp/hip_guards/ (a few seconds, no browser).
+      - name: HIP Phase A guards
+        run: python3 tests/hip_guards.py
+
       - name: Secret scan
         run: python3 tests/secret_scan.py
 
