@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sCe9w67eXgFUAc1EZpvKBXDdmtzGme7H3xbf7RwDp/M=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dmXs8qDpTlYgBSTsE0kAEpyEbxQIld9sBjEcegv5k+w=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -24168,7 +24168,32 @@ function stringifyArg(v) {
       if (ids.length > 2) return null;
       const id = ids[ids.length - 1];
       if (!E.HIP_U64_NAMES.has(id) || cx.declaredAll.has(id) || E._lookup(scope, id, cx)) return null;
+      // The cast binds only the unary operand after the minus: in
+      // `(uint64_t)-1u * 1ull` the parser's right side is `1u * 1ull`, but
+      // C++ computes `(uint64_t)(-1u) * 1ull`, which is 2^32-1. Only a right
+      // side written as one operand (unary operators, then a name, a number
+      // or one parenthesised group) is read as the cast's operand.
+      // (Checkpoint A HipEngine re-verify.)
+      if (!E._hipSingleOperand(x.r, cx.ast && cx.ast._hipToks)) return null;
       return { k: 'un', op: '-', x: x.r, s: x.s, e: x.e };
+    }
+
+    /** True when node y's source tokens are unary `-` / `+` / `~` followed by
+     *  one name, one number or one parenthesised group. Without tokens or
+     *  spans: false. */
+    static _hipSingleOperand(y, toks) {
+      if (!toks || !y || typeof y.s !== 'number' || typeof y.e !== 'number') return false;
+      let span = toks.filter((t) => t.t !== 'pp' && t.s >= y.s && t.e <= y.e);
+      const isP = (t, v) => t && t.t === 'punct' && t.v === v;
+      while (span.length && (isP(span[0], '-') || isP(span[0], '+') || isP(span[0], '~'))) span = span.slice(1);
+      if (span.length === 1) return span[0].t === 'num' || span[0].t === 'id';
+      if (!isP(span[0], '(') || !isP(span[span.length - 1], ')')) return false;
+      let d = 0;
+      for (let i = 0; i < span.length; i++) {
+        if (isP(span[i], '(')) d++;
+        else if (isP(span[i], ')')) { d--; if (d === 0 && i !== span.length - 1) return false; }
+      }
+      return d === 0;
     }
 
     /** H-P3's family test on a canonical argument node (see _profileExpr):

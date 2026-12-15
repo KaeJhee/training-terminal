@@ -751,6 +751,13 @@ export const CASES = [
   { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~unsigned long long(0), v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): a functional cast takes one simple-type-specifier ([expr.type.conv]); `unsigned long long(...)` does not compile' },
   { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(unsigned long long(~0ull), v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): a functional cast takes one simple-type-specifier ([expr.type.conv]); `unsigned long long(...)` does not compile' },
   { qid: 'hip_syn_exp_08', src: 'unsigned long long hot = __ballot_sync(unsigned long long(-1), temp > limit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): a functional cast takes one simple-type-specifier ([expr.type.conv]); `unsigned long long(...)` does not compile' },
+  // Checkpoint A HipEngine re-verify: `(uint64_t)-X * Y` casts only -X ([expr.cast] binds tighter than `*`).
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((uint64_t)-1u * 1ull, v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): the cast binds only `-1u`, so this is (uint64_t)(-1u) times the rest, not the full mask' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((uint64_t)-641 * 6700417, v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): (uint64_t)(-641) * 6700417 is 0xfffffffeffffffff (641 * 6700417 = 2^32 + 1)' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((uint64_t)-1ul * 1ull, v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): the cast binds only `-1ul`, 2^32-1 on Windows HIP (LLP64)' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((uint64_t)-0x1u * 0x1ull, v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): the cast binds only `-1u`, so this is (uint64_t)(-1u) times the rest, not the full mask' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((uint64_t)-(1), v, bit);', expect_ok: true, reason: 'H-P3 (Checkpoint A re-verify): a parenthesised operand after the minus is the operand of the cast: 2^64-1' },
+  { qid: 'hip_syn_exp_08', src: 'unsigned long long hot = __ballot_sync((uint64_t)-1u * 1ull, temp > limit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): the cast binds only `-1u`, so this is (uint64_t)(-1u) times the rest, not the full mask' },
   // hip_syn_free (made up): HIP_CHECK(hipFree(d));  C6 / C7 with no `required`
   { qid: 'hip_syn_free', src: 'CHECK_HIP(hipFree(d));', expect_ok: true, reason: 'C6 (H25): CHECK_HIP' },
   { qid: 'hip_syn_free', src: 'hipCheck(hipFree(d));', expect_ok: true, reason: 'C6: hipCheck' },
