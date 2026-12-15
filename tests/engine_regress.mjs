@@ -3837,7 +3837,8 @@ if (!process.env.SKIP_PYTHON) {
     }
     app.updateEngineStatus();
     const foot = (document.getElementById('footer-engines') || {}).textContent || '';
-    if (!/pattern \(rust, c\+\+, cuda\): /.test(foot)) fails.push('footer ' + JSON.stringify(foot));
+    // HipEngine exists from lane A2, so HIP is listed even with an empty bank.
+    if (!/pattern \(rust, c\+\+, cuda(, hip)?\): /.test(foot)) fails.push('footer ' + JSON.stringify(foot));
     await t.fresh();
     return fails;
   }));
