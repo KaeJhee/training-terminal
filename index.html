@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PDk28NoNQreLbrGl9iesZXm7OpNNg+ZWWoGGFlHtdFU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GOJBKp1A4YQhCe0YmiS3UYw8eX5YTCBlOhaer7Zppu8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -25102,7 +25102,11 @@ function stringifyArg(v) {
         const done = DailyLog.isDone(today, t, o);
         const x = qIndex(picks[t]);
         if (!trackUnlocked(this.state, t)) {
-          this.writeln(`  ${C.label}·${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${C.dim}LOCKED · ${trackReqText(this.state, t)}${C.reset}`);
+          // Fix round 2 (N1): wrapped at a space, continuation rows under
+          // "LOCKED" (2 + 1 + 1 + 5 = 9 cells), so a long reason (an empty
+          // HIP bank: "no questions in this build yet") is not cut mid-word
+          // on a 375px phone. A row that fits is written byte-identical.
+          this.writeWrapped(`  ${C.label}·${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${C.dim}LOCKED · ${trackReqText(this.state, t)}${C.reset}`, { hang: 9 });
           return;
         }
         this.writeln(`  ${done ? C.green + '✓' : C.label + '·'}${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${picks[t] || '—'}` +
@@ -25762,12 +25766,13 @@ function stringifyArg(v) {
       if (!track || !TRACKS.includes(track)) {
         // Fix round (UX m3): the one-token track list cannot wrap at a
         // space; where it does not fit (41 columns), name the tracks on a
-        // line of their own that wraps between them.
+        // line of their own that wraps between them. Fix round 2 (N3):
+        // comma-separated, so a wrapped row never starts with a separator.
         const usage = '  Usage: start <' + TRACKS.join('|') + '>';
         if (usage.length <= this._cols()) this.writeWrapped(this.C.red + usage + this.C.reset);
         else {
           this.writeWrapped(this.C.red + '  Usage: start <track>' + this.C.reset);
-          this.writeWrapped(this.C.red + '  tracks: ' + TRACKS.join(' | ') + this.C.reset);
+          this.writeWrapped(this.C.red + '  tracks: ' + TRACKS.join(', ') + this.C.reset);
         }
         this.writePrompt(); return;
       }

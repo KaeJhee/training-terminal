@@ -24532,7 +24532,11 @@
         const done = DailyLog.isDone(today, t, o);
         const x = qIndex(picks[t]);
         if (!trackUnlocked(this.state, t)) {
-          this.writeln(`  ${C.label}·${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${C.dim}LOCKED · ${trackReqText(this.state, t)}${C.reset}`);
+          // Fix round 2 (N1): wrapped at a space, continuation rows under
+          // "LOCKED" (2 + 1 + 1 + 5 = 9 cells), so a long reason (an empty
+          // HIP bank: "no questions in this build yet") is not cut mid-word
+          // on a 375px phone. A row that fits is written byte-identical.
+          this.writeWrapped(`  ${C.label}·${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${C.dim}LOCKED · ${trackReqText(this.state, t)}${C.reset}`, { hang: 9 });
           return;
         }
         this.writeln(`  ${done ? C.green + '✓' : C.label + '·'}${C.reset} ${C.amber}${PROMO_SHORT[t].padEnd(5)}${C.reset}${picks[t] || '—'}` +
@@ -25192,12 +25196,13 @@
       if (!track || !TRACKS.includes(track)) {
         // Fix round (UX m3): the one-token track list cannot wrap at a
         // space; where it does not fit (41 columns), name the tracks on a
-        // line of their own that wraps between them.
+        // line of their own that wraps between them. Fix round 2 (N3):
+        // comma-separated, so a wrapped row never starts with a separator.
         const usage = '  Usage: start <' + TRACKS.join('|') + '>';
         if (usage.length <= this._cols()) this.writeWrapped(this.C.red + usage + this.C.reset);
         else {
           this.writeWrapped(this.C.red + '  Usage: start <track>' + this.C.reset);
-          this.writeWrapped(this.C.red + '  tracks: ' + TRACKS.join(' | ') + this.C.reset);
+          this.writeWrapped(this.C.red + '  tracks: ' + TRACKS.join(', ') + this.C.reset);
         }
         this.writePrompt(); return;
       }
