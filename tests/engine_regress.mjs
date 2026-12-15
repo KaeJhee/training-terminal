@@ -6218,6 +6218,8 @@ if (!process.env.SKIP_PYTHON) {
     const total = 300 + hipN;
     const hipFull = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'].every((ti) => ((g.QUESTIONS.hip || {})[ti] || []).length === 10);
     if (hipFull && total !== 350) fails.push('the full bank should hold 350 questions, not ' + total);
+    // A3's pin read the app's own count; keep it as a cross-check.
+    if (app.state.totalAuthored() !== total) fails.push('totalAuthored() ' + app.state.totalAuthored() + ', the bank holds ' + total);
     g.Stats.grade('sql', true); g.Stats.grade('sql', false);
     g.Achievements.award('first_clear', { quiet: true });
     const runOnce = async (label, cleared) => {
