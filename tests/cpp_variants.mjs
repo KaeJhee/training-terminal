@@ -643,6 +643,25 @@ export const CASES = [
   { qid: 'hip_syn_free', src: 'int e = hipFree(d);', expect_ok: false, reason: 'C7 guard: not a hipError_t capture' },
   { qid: 'hip_syn_free', src: 'HIP_CHECK((void)hipFree(d));', expect_ok: false, reason: 'C6 guard: a void argument to HIP_CHECK' },
   { qid: 'hip_syn_intro_10', src: 'HIP_CHECK(hipFreeHost(h_stage));', expect_ok: true, reason: 'structure_alts: hipFreeHost' },
+  // ---- A2 fix round, verifier 1 blocker 1: a `required` token counts only as
+  // code (not in a preprocessor line or inside a longer name), and a name the
+  // key calls must be called.
+  { qid: 'hip_intro_01', src: '#pragma HIP_CHECK\nhipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: a word in a #pragma is not the call' },
+  { qid: 'hip_intro_01', src: '#define UNUSED HIP_CHECK\nhipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: an unused #define' },
+  { qid: 'hip_intro_01', src: '#define X(e) HIP_CHECK(e)\nhipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: a call inside an unused #define' },
+  { qid: 'hip_intro_01', src: '#pragma message("HIP_CHECK")\nhipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: a string in a #pragma' },
+  { qid: 'hip_intro_01', src: 'hipMalloc(&d_w, m * sizeof(double));\n#pragma HIP_CHECK', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: a #pragma after the code' },
+  { qid: 'hip_intro_01', src: '#include "HIP_CHECK.h"\nhipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: an #include name' },
+  { qid: 'hip_intro_01', src: 'hipError_t HIP_CHECK_rc = hipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: a longer name is not the macro (C7 drops the capture)' },
+  { qid: 'hip_intro_01', src: 'auto HIP_CHECK_rc = hipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: a longer name' },
+  { qid: 'hip_intro_01', src: 'hipError_t HIP_CHECKED = hipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: a longer name' },
+  { qid: 'hip_intro_01', src: 'hipError_t HIP_CHECK = hipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: the key calls HIP_CHECK; a variable of that name is not a call' },
+  { qid: 'hip_intro_01', src: '[[maybe_unused]] hipError_t HIP_CHECK = hipMalloc(&d_w, m * sizeof(double));', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required: not a call' },
+  { qid: 'hip_intro_01', src: '#pragma once\nHIP_CHECK (hipMalloc(&d_w, m * sizeof(double)));', expect_ok: true, reason: 'required guard: the call, with a space before `(` and a harmless #pragma' },
+  { qid: 'hip_intro_02', src: '#pragma hipLaunchKernelGGL\nsaxpy<<<blocks, threads>>>(a, x, y, n);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a word in a #pragma' },
+  { qid: 'hip_intro_02', src: '#define hipLaunchKernelGGL_unused 1\nsaxpy<<<blocks, threads>>>(a, x, y, n);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a longer name in a #define' },
+  { qid: 'hip_ama_05', src: '#pragma hipLaunchKernelGGL\npair_sum<<<blocks, 256, 2 * 256 * sizeof(float), s>>>(a, b, out, n);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a word in a #pragma' },
+  { qid: 'hip_mas_02', src: '#pragma hipLaunchKernelGGL\nfill<float, 4><<<blocks, 256>>>(out);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a word in a #pragma' },
 ];
 
 /**

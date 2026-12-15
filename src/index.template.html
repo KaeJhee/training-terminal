@@ -22832,6 +22832,57 @@
       return p;
     }
 
+    /* ---------------- `required` as code ---------------- */
+
+    /** CppEngine._grade tests each `required` entry as a substring of the
+     *  emitted answer, preprocessor lines included, so `#pragma HIP_CHECK`
+     *  or a variable `HIP_CHECK_rc` satisfied it while the answer dropped the
+     *  status. Here an entry must be a token sequence of the code outside
+     *  preprocessor lines, and a single name that the key calls must be
+     *  called (its next token is `(`), so `hipError_t HIP_CHECK = ...` does
+     *  not count either. The stages CppEngine runs before `required` (lex,
+     *  the preprocessor and trailing-comma checks, `forbidden`) are
+     *  repeated first, so their messages keep their order; when this check
+     *  passes, CppEngine's own (weaker) check passes too. */
+    static _grade(code, q, opts) {
+      const E = this;
+      const a = (q && q.assertion) || {};
+      const req = a.required || [];
+      if (a.type === 'pattern' && req.length) {
+        const lx = E.lex(code);
+        if (!lx.err && !E._ppCheck(lx.toks) && !E._trailingComma(lx.toks)) {
+          const raw = E.emit(lx.toks);
+          const forbidden = (a.forbidden || []).some((f) => { const fn = E.normalize(f); return !!fn && raw.indexOf(fn) !== -1; });
+          const miss = forbidden ? null : E._hipMissingRequired(lx.toks, req, a.structure);
+          if (miss !== null) return { ok: false, detail: 'missing `' + miss + '`' };
+        }
+      }
+      return super._grade(code, q, opts);
+    }
+
+    /** The first `required` entry the answer's code tokens lack, or null. */
+    static _hipMissingRequired(toks, req, keySrc) {
+      const E = this;
+      const code = toks.filter((t) => t.t !== 'pp');
+      const calledAt = (ts, i) => !!ts[i + 1] && ts[i + 1].t === 'punct' && ts[i + 1].v === '(';
+      let keyToks = null;
+      for (const r of req) {
+        const rl = E.lex(String(r));
+        if (rl.err || !rl.toks.length) continue;
+        const seq = rl.toks;
+        if (seq.length === 1 && seq[0].t === 'id') {
+          if (keyToks === null) {
+            const kl = E.lex(String(keySrc || ''));
+            keyToks = kl.err ? [] : kl.toks.filter((t) => t.t !== 'pp');
+          }
+          const nm = seq[0].v;
+          const keyCalls = keyToks.some((t, i) => t.t === 'id' && t.v === nm && calledAt(keyToks, i));
+          if (!code.some((t, i) => t.t === 'id' && t.v === nm && (!keyCalls || calledAt(code, i)))) return r;
+        } else if (!E._countSeq(code, seq)) return r;
+      }
+      return null;
+    }
+
     /* ---------------- pre-grade detectors (HIP-SPEC 2.5) ---------------- */
 
     /** H-D1 and H-D2 on raw tokens right after lex, then the inherited
