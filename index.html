@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AMClxFZl+YlWbd5HiktB5N47n5VnmjzBhqJehYQsrk4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zYgBsixvQjba5gRK9P12PBFpWuEt5mkN6jLMSZe62Jo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -23703,19 +23703,103 @@ function stringifyArg(v) {
       return null;
     }
 
-    /** H-P3's family test on a canonical argument node (see _profileExpr). */
+    /** Value of the integer constant expression x as C++ computes it on
+     *  one data model ('lp64': Linux; 'llp64': Windows HIP, where `long` and
+     *  `unsigned long` are 4 bytes): { v, bits, signed }, or null when x is
+     *  not such an expression (or its value is not known on that model).
+     *  Literals take their own type; unary + - ~ promote and wrap in it;
+     *  binary + - * use the usual arithmetic conversions. A literal folded by
+     *  the passes keeps the type of the expression it came from, and its
+     *  value unreduced: `-1u` folds to an `unsigned int` -1, which is
+     *  4294967295. (A2 fix round, verifier 1 blocker 3: H-P3 used to read
+     *  that as -1, so `uint64_t(-1u)` passed as the full mask.) */
+    static _hipTyped(x, model, toks) {
+      const E = this;
+      if (!x) return null;
+      const red = (v, t) => ({ v: t.signed ? BigInt.asIntN(t.bits, v) : BigInt.asUintN(t.bits, v), bits: t.bits, signed: t.signed });
+      const prom = (t) => (t.bits < 32 ? { bits: 32, signed: true } : t);
+      if (x.k === 'lit') {
+        if (!E._isIntLit(x)) return null;
+        const info = E.INT_INFO[x.tok.ty];
+        if (!info || info.bits < 2) return null;
+        const big = x.tok.big;
+        let bits = info.bits;
+        if (model === 'llp64' && (x.tok.ty === 'long' || x.tok.ty === 'unsigned long')) {
+          // 4 bytes on LLP64. A literal written as a number that does not
+          // fit takes the next (8-byte) type there, with the same value; a
+          // folded value outside 0 .. 2^31-1 depends on the model: unknown.
+          const t = toks && toks.find((u) => u.s === x.s);
+          const fits = big >= 0n && big < (info.signed ? 1n << 31n : 1n << 32n);
+          if (t && t.t === 'num' && t.e === x.e) bits = fits ? 32 : 64;
+          else if (big >= 0n && big < (1n << 31n)) bits = 32;
+          else return null;
+        }
+        return red(big, { bits, signed: info.signed });
+      }
+      if (x.k === 'un' && (x.op === '-' || x.op === '+' || x.op === '~')) {
+        const o = E._hipTyped(x.x, model, toks);
+        if (!o) return null;
+        const t = prom(o);
+        return red(x.op === '-' ? -o.v : x.op === '~' ? -o.v - 1n : o.v, t);
+      }
+      if (x.k === 'bin' && (x.op === '+' || x.op === '-' || x.op === '*')) {
+        const l = E._hipTyped(x.l, model, toks), r = E._hipTyped(x.r, model, toks);
+        if (!l || !r) return null;
+        const a = prom(l), b = prom(r);
+        let t;
+        if (a.signed === b.signed) t = { bits: Math.max(a.bits, b.bits), signed: a.signed };
+        else {
+          const u = a.signed ? b : a, sg = a.signed ? a : b;
+          t = u.bits >= sg.bits ? { bits: u.bits, signed: false } : { bits: sg.bits, signed: true };
+        }
+        const v = x.op === '+' ? l.v + r.v : x.op === '-' ? l.v - r.v : l.v * r.v;
+        return red(v, t);
+      }
+      return null;
+    }
+
+    /** x converted to an 8-byte unsigned type, when that value is the same
+     *  on LP64 and LLP64: the value, else null. */
+    static _hipU64Of(x, toks) {
+      const a = this._hipTyped(x, 'lp64', toks), b = this._hipTyped(x, 'llp64', toks);
+      if (!a || !b) return null;
+      const va = BigInt.asUintN(64, a.v), vb = BigInt.asUintN(64, b.v);
+      return va === vb ? va : null;
+    }
+
+    /** `(uint64_t)-1`: the parser (unchanged, HIP-SPEC 2.3) reads it as the
+     *  subtraction `uint64_t - 1`. The operand after the minus, when x is
+     *  that shape: a parenthesised 8-byte unsigned type name that is not a
+     *  variable, minus an integer constant expression. Else null. */
+    static _hipParenCastMinus(x, scope, cx) {
+      const E = this;
+      if (!x || x.k !== 'bin' || x.op !== '-' || !x.l || x.l.k !== 'id' || !x.l.paren) return null;
+      const nm = x.l.name;
+      if (nm.global || nm.parts.some((p) => p.targs)) return null;
+      const ids = nm.parts.map((p) => p.id);
+      if (ids.length === 2 && ids[0] !== 'std') return null;
+      if (ids.length > 2) return null;
+      const id = ids[ids.length - 1];
+      if (!E.HIP_U64_NAMES.has(id) || cx.declaredAll.has(id) || E._lookup(scope, id, cx)) return null;
+      return { k: 'un', op: '-', x: x.r, s: x.s, e: x.e };
+    }
+
+    /** H-P3's family test on a canonical argument node (see _profileExpr):
+     *  an integral constant expression of an 8-byte unsigned type whose
+     *  value is 2^64-1 on both LP64 and LLP64 (H19). */
     static _hipFullMask(a, scope, cx) {
       const E = this;
       if (!a) return false;
       const ALL = E.HIP_ALL_ONES;
+      const toks = cx.ast && cx.ast._hipToks;
       if (a.k === 'lit') {
-        if (!E._isIntLit(a) || a.tok.big !== ALL) return false;
-        if (a.tok.ty === 'unsigned long long') return true;
-        if (a.tok.ty !== 'unsigned long') return false;
+        if (!E._isIntLit(a)) return false;
+        // `-1ull` and `0ull - 1` fold to an unsigned long long -1.
+        if (a.tok.ty === 'unsigned long long') return BigInt.asUintN(64, a.tok.big) === ALL;
+        if (a.tok.ty !== 'unsigned long' || a.tok.big !== ALL) return false;
         // An `unsigned long` all-ones literal is in the family only as
         // written (hex or u-suffixed decimal, 8 bytes on LLP64 too), not as
         // C12's fold of `~0ul` (4 bytes on LLP64): its first token is `~`.
-        const toks = cx.ast && cx.ast._hipToks;
         const t = toks && toks.find((u) => u.s === a.s);
         return !!t && t.t === 'num';
       }
@@ -23727,19 +23811,18 @@ function stringifyArg(v) {
         if (!y) return null;
         if ((y.k === 'ccast' || (y.k === 'cast' && y.kind === 'static_cast')) && E._hipU64Name(y.ty, cx)) return y.x;
         if (y.k === 'fcast' && !y.tc && y.args.length === 1 && E._hipU64Name(y.ty, cx)) return y.args[0];
-        return null;
+        return E._hipParenCastMinus(y, scope, cx);
       };
       const inner = castOf(a);
-      if (inner) {
-        const v = E._hipConstVal(inner);
-        return v !== null && BigInt.asUintN(64, v) === ALL;
-      }
+      if (inner) return E._hipU64Of(inner, toks) === ALL;
       if (a.k === 'un' && a.op === '~') {
         const z = castOf(a.x);
-        if (z) return E._hipConstVal(z) === 0n;
+        if (z) return E._hipU64Of(z, toks) === 0n;
         return E._isIntLit(a.x, 0n) && a.x.tok.ty === 'unsigned long long';
       }
-      return false;
+      // Unfolded spellings (the raw parse of H-D6's facts): `-1ull`.
+      const l = E._hipTyped(a, 'lp64', toks), w = E._hipTyped(a, 'llp64', toks);
+      return !!l && !!w && !l.signed && !w.signed && l.bits === 64 && w.bits === 64 && BigInt.asUintN(64, l.v) === ALL && BigInt.asUintN(64, w.v) === ALL;
     }
 
     /* ---------------- types (HIP-SPEC 2.2) ---------------- */
@@ -23919,7 +24002,10 @@ function stringifyArg(v) {
           }
           if (pc && E.HIP_MASK_SYNC_RE.test(pc) && x.args.length) {
             const a = x.args[0];
-            F.masks.push({ name: pc, node: a, text: E._hipSrc(a, toks), ty: E._typeOf(a, scope, cx), full: E._hipFullMaskRaw(a, scope, cx), scope, cx });
+            // `(uint64_t)-1u` parses as a subtraction with no type: it is a
+            // cast to that 8-byte unsigned type.
+            const ty = E._typeOf(a, scope, cx) || (E._hipParenCastMinus(strip(a), scope, cx) ? { t: 'unsigned long long', cat: 'prvalue' } : null);
+            F.masks.push({ name: pc, node: a, text: E._hipSrc(a, toks), ty, full: E._hipFullMaskRaw(a, scope, cx), scope, cx });
           }
           if (pc && E.HIP_POPC32.has(pc) && x.args.length && isMaskVal(x.args[0]) && !F.popc) F.popc = pc;
           if (x.k === 'assign' && x.op === '=' && isMaskVal(x.r) && !F.store32) {
@@ -24074,7 +24160,7 @@ function stringifyArg(v) {
         if (mk.full || !mk.ty) continue;
         const ii = E._tyInt(mk.ty.t);
         if (!ii || ii.bits !== 64) continue;
-        const v0 = E._hipMaskConst(mk.node, mk.scope);
+        const v0 = E._hipMaskConst(mk.node, mk.scope, mk.cx);
         if (v0 === null) continue;
         const v = BigInt.asUintN(64, v0);
         if (v === ALL || !KF.masks.some((k) => k.name === mk.name && k.full)) continue;
@@ -24088,7 +24174,7 @@ function stringifyArg(v) {
           return '`' + mk.text + '` is an `unsigned long`: 8 bytes on Linux but 4 on Windows HIP (LLP64); a lane mask needs an `unsigned long long`';
         }
         const ii = E._tyInt(mk.ty.t);
-        const v0 = ii && ii.bits === 64 && ii.signed ? E._hipMaskConst(mk.node, mk.scope) : null;
+        const v0 = ii && ii.bits === 64 && ii.signed ? E._hipMaskConst(mk.node, mk.scope, mk.cx) : null;
         if (v0 !== null && BigInt.asUintN(64, v0) === ALL) return '`' + mk.text + '` is signed: write a lane mask as an unsigned 64-bit value';
       }
       // H-D7 lane-mask truncation (H23, first half).
@@ -24119,15 +24205,19 @@ function stringifyArg(v) {
     /** Value of a mask argument written as a constant (literals, `~` / `-`
      *  on them, casts of them, UINT64_MAX / ULLONG_MAX), as its type holds
      *  it, or null. */
-    static _hipMaskConst(a, scope) {
+    static _hipMaskConst(a, scope, cx) {
       const E = this;
       const y = a && a.paren ? Object.assign({}, a, { paren: false }) : a;
       if (!y) return null;
       if (y.k === 'id' && y.name.parts.length === 1 && E.HIP_FULL_MASK_NAMES.has(y.name.parts[0].id) && !(scope && scope.vars && scope.vars.has(y.name.parts[0].id))) return E.HIP_ALL_ONES;
-      if ((y.k === 'ccast' || (y.k === 'cast' && y.kind === 'static_cast')) && y.x) return E._hipConstVal(y.x);
-      if (y.k === 'fcast' && y.args && y.args.length === 1) return E._hipConstVal(y.args[0]);
+      // A cast (H-D6 has checked that its type is 8 bytes): the operand's
+      // value as 64 bits when LP64 and LLP64 agree (`uint64_t(-1u)` is
+      // 2^32-1, `uint64_t(-1ul)` depends on the model: null).
+      const castIn = (y.k === 'ccast' || (y.k === 'cast' && y.kind === 'static_cast')) ? y.x
+        : y.k === 'fcast' && y.args && y.args.length === 1 ? y.args[0] : (cx ? E._hipParenCastMinus(y, scope, cx) : null);
+      if (castIn) return E._hipU64Of(castIn, cx && cx.ast && cx.ast._hipToks);
       if (y.k === 'un' && y.op === '~' && y.x && y.x.k !== 'lit') {
-        const z = E._hipMaskConst(y.x, scope);
+        const z = E._hipMaskConst(y.x, scope, cx);
         return z === null ? null : -z - 1n;
       }
       return E._hipConstVal(y);
