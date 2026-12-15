@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FysftvprrfGsvhGHEEtnVc2BhSTwX4gKOQoUgfrPSHo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Pn4Wvu0irJoJs+/mhuKASzV/7nV2hkuOSpJSI05BcsE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -25393,6 +25393,35 @@ function stringifyArg(v) {
       if (!y) return false;
       if (y.k === 'un' && y.op === '~' && E._isIntLit(y.x, 0n)) return y.x.tok.ty === 'unsigned long long';
       return E._hipFullMask(y, scope, cx);
+    }
+
+    /** Detector 16 (bounds) reads the key's `if` comparisons of parameters.
+     *  In HIP keys such an `if` also picks a leader lane (`rank == 0`) or a
+     *  scan step (`lane >= d`), where "threads past rank write out of range"
+     *  is false. A parameter stays a bound only when an `if` comparing it
+     *  guards an array access (an index in a branch) or leaves early
+     *  (`return` / `break` / `continue` in a branch). Sprint 3 B3 fix round,
+     *  verifier 2 m3; HipEngine only. */
+    static _collectInfo(ast, cx) {
+      const E = this;
+      const info = super._collectInfo(ast, cx);
+      const cu = info && info.cuda;
+      if (!cu || !cu.boundNames.length) return info;
+      const isCmp = (x) => x && x.k === 'bin' && ['<', '<=', '>', '>=', '==', '!='].includes(x.op);
+      const keep = new Set();
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'if') return;
+        let guards = false;
+        for (const br of [n.then, n.els]) {
+          if (br) E._eachNode(br, (m) => { if (m.k === 'index' || m.k === 'return' || m.k === 'break' || m.k === 'continue') guards = true; });
+        }
+        if (!guards) return;
+        E._eachNode(n.cond, (m) => {
+          if (isCmp(m)) E._eachNode(m, (y) => { if (y.k === 'id' && y.name.parts.length === 1 && !y.name.global) keep.add(y.name.parts[0].id); });
+        });
+      });
+      cu.boundNames = cu.boundNames.filter((nm) => keep.has(nm));
+      return info;
     }
 
     /** The key's facts (parsed once per canonical key object). */
