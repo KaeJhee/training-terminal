@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-H7vv36zHaErSs7n9XnJDdfszfp5Cvfv4r4JYwSywoi8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wwGwVjrR8CchJPnJ+PWfK9OLnRENo9h6upxvMr2/Ptk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -23721,8 +23721,10 @@ function stringifyArg(v) {
           // The passes have folded `-1l` and `~0ull + 0ul` into literals of
           // one type, which loses the 4-byte `long` of LLP64; the raw node
           // (H-D6's facts, the same tokens unpassed) still has each
-          // literal's own type. (A2 fix round 2, re-verify N2.)
-          const raw = E._hipRawMask(a, nm, cx);
+          // literal's own type. Only a span that holds a `long` / `unsigned
+          // long` literal is read raw; every other mask keeps the folded
+          // reading. (A2 fix round 2, re-verify N2.)
+          const raw = E._hipSpanHasLong(a, cx) ? E._hipRawMask(a, nm, cx) : null;
           if (raw ? raw.full : E._hipFullMask(a, scope, cx)) {
             x = Object.assign({}, x, { args: [E._intLit('unsigned long long', E.HIP_ALL_ONES, a.s, a.e)].concat(x.args.slice(1)) });
           } else if (E._isIntLit(a) && BigInt.asUintN(64, a.tok.big) === E.HIP_ALL_ONES) {
@@ -23734,6 +23736,14 @@ function stringifyArg(v) {
         }
       }
       return x;
+    }
+
+    /** True when node a's source span holds an integer literal of type
+     *  `long` or `unsigned long` (4 bytes on LLP64). */
+    static _hipSpanHasLong(a, cx) {
+      const toks = cx.ast && cx.ast._hipToks;
+      if (!toks || !a || typeof a.s !== 'number' || typeof a.e !== 'number') return false;
+      return toks.some((u) => u.t === 'num' && u.isInt && u.s >= a.s && u.e <= a.e && (u.ty === 'long' || u.ty === 'unsigned long'));
     }
 
     /** The raw (unpassed) mask argument H-D6's facts hold for argument
@@ -23915,11 +23925,19 @@ function stringifyArg(v) {
         if (y.k === 'fcast' && !y.tc && y.args.length === 1 && E._hipU64Name(y.ty, cx)) return y.args[0];
         return E._hipParenCastMinus(y, scope, cx);
       };
+      // `uint64_t{-1}` narrows a negative constant ([dcl.init.list]/7):
+      // ill-formed, so a braced cast is in the family only when its operand
+      // is not negative in its own type on either model. (A2 fix round 2:
+      // the raw reading made `uint64_t{-1l}` pass; `{-1}` passed before.)
+      const narrows = (y, z) => y && y.k === 'fcast' && y.brace && ['lp64', 'llp64'].some((md) => {
+        const t = E._hipTyped(z, md, toks);
+        return !t || t.v < 0n;
+      });
       const inner = castOf(a);
-      if (inner) return E._hipU64Of(inner, toks) === ALL;
+      if (inner) return !narrows(a, inner) && E._hipU64Of(inner, toks) === ALL;
       if (a.k === 'un' && a.op === '~') {
         const z = castOf(a.x);
-        if (z) return E._hipU64Of(z, toks) === 0n;
+        if (z) return !narrows(a.x, z) && E._hipU64Of(z, toks) === 0n;
         return E._isIntLit(a.x, 0n) && a.x.tok.ty === 'unsigned long long';
       }
       // Unfolded spellings (the raw parse of H-D6's facts): `-1ull`.
