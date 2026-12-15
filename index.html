@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yHPfb5TgzHQf8JHBPejTm9fzSEwL+DsZfYHvBUNxKIU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-z/PRtVLeduUNuYVLDVzWaiUcG9wSt1PEK9tgAhNSUYk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9172,7 +9172,7 @@
               "HIP_CHECK(hipDeviceGetAttribute(&w,\n                              hipDeviceAttributeWarpSize, dev));"
             ],
             "reject":[
-              {"input": "w = warpSize;", "expect_msg": "missing `HIP_CHECK`", "why": "warpSize in host code: passes -fsyntax-only, fails host codegen and detector H-D11", "fails_in": "host"},
+              {"input": "w = warpSize;", "expect_msg": "missing `HIP_CHECK`", "why": "warpSize in host code: passes -fsyntax-only only when device code alone is checked, fails host + device -fsyntax-only and host codegen; H-D11 names it, but the required HIP_CHECK check fires first on this input", "fails_in": "host"},
               {"input": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDevAttrWarpSize, dev));", "expect_msg": "first difference near `hipDevAttrWarpSize`", "why": "CUDA-style enum name: HIP spells it hipDeviceAttributeWarpSize"},
               {"input": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, 0));", "expect_msg": "first difference near `0`", "intentional": "queries device 0, not dev"}
             ]
@@ -9214,7 +9214,7 @@
           "hints":[
             "Pinned memory is freed by the partner of the call that allocated it.",
             "The pinned-host pair in HIP is hipHostMalloc / hipHostFree (CUDA: cudaMallocHost / cudaFreeHost). hipFreeHost is an older spelling that still compiles; hipFree is only for device memory.",
-            "`HIP_CHECK(hipFree(d_rows));` releases a device buffer. Pinned host memory goes back through its own call, which is not a prefix swap of cudaFreeHost." ],
+            "`HIP_CHECK(hipFree(d_rows));` releases a device buffer. Pinned host memory goes back through the partner of hipHostMalloc, not through hipFree." ],
           "prompt":"Free the pinned host buffer h_stage that hipHostMalloc allocated, with HIP's name for cudaFreeHost, wrapped in HIP_CHECK.",
           "ctx":{"kind": "fn", "sig": "void _q(float* h_stage)"},
           "assertion":{
@@ -9298,7 +9298,7 @@
               "long long unsigned active = __activemask();"
             ],
             "reject":[
-              {"input": "unsigned active = __activemask();", "expect_msg": "type of `active` should be `unsigned long long`", "why": "keeps lanes 0-31 only (-Werror=shorten-64-to-32; detector H-D7)"},
+              {"input": "unsigned active = __activemask();", "expect_msg": "type of `active` should be `unsigned long long`", "why": "keeps lanes 0-31 only (-Werror=shorten-64-to-32; H-D7's case, but detector 7's type check fires first: the prompt states the type)"},
               {"input": "unsigned int active{__activemask()};", "expect_msg": "type of `active` should be `unsigned long long`", "why": "brace narrowing from unsigned long long"},
               {"input": "unsigned long long active = __activemask;", "expect_msg": "first difference near `__activemask`", "why": "names the function instead of calling it"}
             ]

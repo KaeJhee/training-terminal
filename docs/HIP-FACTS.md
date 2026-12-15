@@ -42,7 +42,7 @@ These change how the spec must write the compile gate, the engine detectors, or 
 
 1. **`-fsyntax-only` does not emit HIP deferred diagnostics or backend checks.** The gate flags cannot catch either of these:
    - **`warpSize` in a `__host__` function.**
-     - It passes `-fsyntax-only` (h04, h04b, both exit 0).
+     - It passes `-fsyntax-only` when only device code is checked (h04, h04b, both exit 0: Compiler Explorer's hipclang compilers add `--cuda-device-only` to every request). With host and device checked (`-fsyntax-only --cuda-compile-host-device`, what amdclang++ does in CI and what `cpp_compile_gate.py` asks Compiler Explorer for) it fails with the same error as h04c (the `--fixtures` table expects both modes; Sprint 3 B1 measured the host+device mode on `w = warpSize;`, hip_intro_08.r0).
      - Host codegen rejects it. With `--cuda-host-only -S` (h04c) the error is `error: reference to __device__ function 'operator int' in __host__ function`.
    - **LDS over 64 KiB.**
      - `__shared__ float lds[16385]` passes `-fsyntax-only` (h32).
@@ -150,7 +150,7 @@ Each item exits with code 0 under the gate flags.
 | W1 | `__popc(__ballot(p))` | `__ballot` returns `unsigned long long`, and `__popc(unsigned int)` silently drops lanes 32-63. Use `__popcll`. | [CE h13]; [HDR] `CLR`amd_device_functions.h#L48-L53 (`__popc(unsigned int)`, `__popcll(unsigned long long)`) Gate-catchable with `-Werror=shorten-64-to-32` [CE h13s]. |
 | W2 | `unsigned m = __ballot(p);` or `unsigned m = __activemask();` | Silent truncation. It only becomes a compile error once `m` is passed to a `*_sync` call (h14). | [CE h13, h14] Gate-catchable with `-Werror=shorten-64-to-32` [CE h13s]. |
 | W3 | `#if __AMDGCN_WAVEFRONT_SIZE == 64` | The macro is undefined in 10.0, so the wave32 branch is taken. | [CE h08, h08b] |
-| W4 | `warpSize` used in host code | Passes `-fsyntax-only`, fails at host codegen. | [CE h04/h04b/h04c] |
+| W4 | `warpSize` used in host code | Passes `-fsyntax-only --cuda-device-only`; fails `-fsyntax-only` on host and device and at host codegen. | [CE h04/h04b/h04c] |
 | W5 | `__shared__` larger than 64 KiB on gfx942 | Passes `-fsyntax-only`, fails in the backend. | [CE h32/h32b] |
 | W6 | A hard-coded 32: `threadIdx.x % 32`, `for (off = 16; ...)`, `__shfl_down(v, 16)` as the first step of a "full warp" reduction | Reduces only half of a 64-lane wavefront. Compiles fine. | [DOC] porting guide §warpSize: "Code should not assume a warp size of 32 or 64" |
 | W7 | `1 << lane` or `1u << lane` building a lane mask | Undefined or zero for lane ≥ 32. The porting guide's "Lane masks bit-shift" section prescribes a 64-bit type (`lane_mask_t{1} << ...`). | [DOC] porting guide; not CE-tested, because it compiles by construction |
