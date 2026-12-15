@@ -4355,6 +4355,32 @@ if (!process.env.SKIP_PYTHON) {
     return fails;
   }));
 
+  // Fix round (UX n1): the boot overlay's status rows (reduced motion: all
+  // rows at once) each keep a dot leader and line up their status column,
+  // "C++ / CUDA / HIP GRADER" (23 characters) included.
+  {
+    const fails = [];
+    const bctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    await bctx.addInitScript(() => { try { localStorage.setItem('ghost.motion', 'reduced'); } catch (_) {} });
+    const bp = await bctx.newPage();
+    const bErr = [];
+    bp.on('pageerror', (e) => bErr.push(e.message));
+    await bp.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await bp.waitForFunction(() => document.querySelectorAll('#boot-log > div').length >= 6, null, { timeout: 30000 });
+    const rows = await bp.evaluate(() => Array.from(document.querySelectorAll('#boot-log > div')).map((d) => {
+      const sp = d.querySelectorAll('span');
+      return { lab: sp[0] ? sp[0].textContent : '', st: sp[1] ? sp[1].textContent : null };
+    }));
+    const st = rows.filter((r) => r.st !== null);
+    if (st.length !== 5) fails.push('status rows: ' + JSON.stringify(rows));
+    st.forEach((r) => { if (!/^\S.* \.+ $/.test(r.lab)) fails.push('no dot leader: ' + JSON.stringify(r.lab)); });
+    if (new Set(st.map((r) => r.lab.length)).size !== 1) fails.push('status column not aligned: ' + st.map((r) => r.lab.length).join());
+    if (!st.some((r) => /^C\+\+ \/ CUDA \/ HIP GRADER \./.test(r.lab))) fails.push('no C++ / CUDA / HIP GRADER row: ' + JSON.stringify(st.map((r) => r.lab)));
+    bErr.forEach((e) => fails.push('pageerror ' + e));
+    await bctx.close();
+    report('v4.5 U6 boot overlay (fix round UX n1): every status row keeps a dot leader and the status column lines up (C++ / CUDA / HIP GRADER)', fails);
+  }
+
   // U7 / H13: the one-time boot line. A second page of this context boots
   // on the same localStorage.
   {
