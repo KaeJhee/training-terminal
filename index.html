@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aJLWb+nP1iQFjH9J0brh0hcKkCzQExT3ObtL9jNk9wM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tNG2Hkz9Sn3g4MOpOtLRzkju2xYFR+diUxYYiJ1VSsM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9380,7 +9380,12 @@
     }
 
     save() {
-      try { localStorage.setItem(this.storageKey, JSON.stringify(this.state)); }
+      // v4.5 (H10, R2): the writer marker. `tracks` names every track this
+      // build knows, so ProgressMirror.merge can tell a stale v4.4 tab's
+      // `hip` map (no marker) from a v4.5 save. Written here only, never
+      // exported; _normalize does not keep it (older builds drop it too,
+      // which is the point). Reset and import save, so both rewrite it.
+      try { localStorage.setItem(this.storageKey, JSON.stringify(Object.assign({}, this.state, { tracks: TRACKS.slice() }))); }
       catch (e) { console.warn('GameState save failed:', e); }
     }
 
@@ -9647,6 +9652,25 @@
                     before any mirrored item is put back into it.
        ledger       mirrored items missing from a ledger of the same
                     lineage are put back; a cleared ledger clears them.
+     v4.5 (HIP-SPEC H10, R1-R3): hip is mirrored too. cpp and cuda (in
+     ShareCode.LEGACY_6) keep the rules above exactly. For a mirrored track
+     outside LEGACY_6 (hip) the writer's `tracks` marker (GameState.save,
+     R2) decides: a writer whose marker names the track knew it, and the
+     c:1 proof rule above applies. A parsed state without such a marker
+     came from a writer that did not know the track (a v4.4 tab, whose
+     `hip` map is stale; a v4.2 or v4.3 tab, which writes no hip key):
+     whether the key is there or not, its mirrored qids come back only when
+     the lineage holds (ledger present, n >= ln), never by per-qid proof.
+     When the lineage fails (a reset or import there cleared the ledger),
+     the track's mirrored done list is cleared before ln moves, so a later
+     ledger write cannot make the lineage hold again and bring the reset
+     work back. A missing or unreadable state (no writer) keeps the
+     key-absent rule: its qids come back. restoreMissing (storage event, no
+     ledger) handles LEGACY_6 tracks only; for hip the storage listener
+     remembers which tracks the adopted writers did not know and passes
+     them to the settle merge (opts.unknown), so a save in this tab before
+     the settle (which writes this tab's marker) does not count as a writer
+     that knew hip.
      reset clears the mirror; import replaces it with the imported
      progress (ledger part empty). Every read is validated: known tracks
      keep only their own known qids; a later release's track (a key this
@@ -9656,7 +9680,7 @@
      v4.4.0 so does the ledger read behind the lineage proof (_ledgerText).
      Size-capped. Never throws.
      ============================================================ */
-  const MIRROR_TRACKS = ['cpp', 'cuda'];
+  const MIRROR_TRACKS = ['cpp', 'cuda', 'hip'];
   const MIRROR_MAX_CHARS = 262144;
   const ProgressMirror = {
     KEY: 'ghost.progress.mirror.v1',
@@ -9816,9 +9840,14 @@
      *  ghostTerminal.state text: an absent or unreadable one counts as a
      *  writer that knew no track. Saves the state and the ledger only when
      *  something was put back. Returns true when progress changed. */
-    merge(gs, raw) {
+    merge(gs, raw, opts) {
       let src = {};
-      try { const p = raw ? JSON.parse(raw) : null; if (this._plain(p) && this._plain(p.completed)) src = p.completed; } catch (_) {}
+      let parsed = false;
+      try { const p = raw ? JSON.parse(raw) : null; if (this._plain(p) && this._plain(p.completed)) { src = p.completed; parsed = true; } } catch (_) {}
+      // R3: for a mirrored track outside LEGACY_6, did the writer know it?
+      const knew = this.writerTracks(raw);
+      const unknown = (opts && opts.unknown) || null;
+      const writerKnew = (t) => !!knew && knew.includes(t) && !(unknown && unknown.has(t));
       const m = this.read();
       const before = JSON.stringify(m);
       // The ledger as stored, read before any mirrored item is put back into
@@ -9834,7 +9863,19 @@
       MIRROR_TRACKS.forEach((t) => {
         const cur = gs.state.completed[t] || (gs.state.completed[t] = {});
         const tr = this._track(m, t);
-        if (this._own(src, t) && this._plain(src[t])) {
+        if (!ShareCode.LEGACY_6.includes(t) && (parsed || (unknown && unknown.has(t))) && !writerKnew(t)) {
+          // R3: the writer did not know this track. Lineage holds: put every
+          // mirrored qid back (its ledger items follow below). Lineage
+          // fails: a reset or import there; the mirror follows the state,
+          // and its done list is cleared first so nothing comes back later.
+          if (lineage) {
+            tr.done.forEach((q) => { if (cur[q] !== true) { cur[q] = true; stateChanged = true; } });
+          } else {
+            if (tr.done.length) shrunk = true;
+            tr.done = [];
+          }
+          tr.done = Object.keys(cur).filter((q) => cur[q] === true && this._known(t)(q)).sort();
+        } else if (this._own(src, t) && this._plain(src[t])) {
           // The writer knew this track (v4.3.0+). A stale tab's save keeps
           // the ledger, which still proves the newer work: put back what it
           // holds with c:1. A reset or import cleared the ledger: the key
@@ -9913,12 +9954,32 @@
       const m = this.read();
       let changed = false;
       MIRROR_TRACKS.forEach((t) => {
+        // v4.5 (R3): hip waits for the settle merge (it needs the ledger).
+        if (!ShareCode.LEGACY_6.includes(t)) return;
         if ((this._own(src, t) && this._plain(src[t])) || !m.tracks[t]) return;
         const cur = gs.state.completed[t] || (gs.state.completed[t] = {});
         m.tracks[t].done.forEach((q) => { if (cur[q] !== true) { cur[q] = true; changed = true; } });
       });
       if (changed) gs.save();
       return changed;
+    },
+    /** v4.5 (R2): the `tracks` marker of a stored state text, validated (an
+     *  array of at most MAX_TRACKS * 2 track-shaped strings); null when there
+     *  is none or it fails, which reads as a writer older than v4.5. */
+    writerTracks(raw) {
+      try {
+        const p = raw ? JSON.parse(raw) : null;
+        const a = this._plain(p) ? p.tracks : null;
+        if (!Array.isArray(a) || !a.length || a.length > this.MAX_TRACKS * 2) return null;
+        if (!a.every((x) => typeof x === 'string' && this.TRACK_RE.test(x))) return null;
+        return a.slice();
+      } catch (_) { return null; }
+    },
+    /** v4.5 (R3): mirrored tracks outside LEGACY_6 that the writer of `raw`
+     *  did not know (the storage listener collects them over the settle). */
+    unknownTracks(raw) {
+      const k = this.writerTracks(raw);
+      return MIRROR_TRACKS.filter((t) => !ShareCode.LEGACY_6.includes(t) && !(k && k.includes(t)));
     },
     /** Storage event on ghost.learn.v1 alone (a stale tab's hint or seen
      *  write): put dropped items back. Returns true when it wrote. */
@@ -26769,18 +26830,20 @@ function stringifyArg(v) {
     // are not touched. ghost.learn.v1 alone (a stale tab's hint): ledger
     // merge only.
     const STORAGE_SETTLE_MS = 150;
-    let syncTimer = 0, syncState = false, syncRestored = false;
+    // v4.5 (R3): mirrored tracks (hip) that a writer adopted in this
+    // settle window did not know; the settle merge judges them by lineage.
+    let syncTimer = 0, syncState = false, syncRestored = false, syncUnknown = new Set();
     const settleSync = () => {
       syncTimer = 0;
-      const full = syncState, restored = syncRestored;
-      syncState = false; syncRestored = false;
+      const full = syncState, restored = syncRestored, unknown = syncUnknown;
+      syncState = false; syncRestored = false; syncUnknown = new Set();
       try {
         if (full) {
           const raw = state.reloadFromStorage();
           if (raw === false) return;
           // Promotion / achievement keys are reconciled only when the mirror
           // put progress back (the writing tab runs its own ceremonies).
-          if (ProgressMirror.merge(state, raw) || restored) {
+          if (ProgressMirror.merge(state, raw, { unknown }) || restored) {
             try { PromoSeen.reconcile(state); } catch (_) {}
             try { Achievements.reconcile(state); } catch (_) {}
           }
@@ -26801,6 +26864,8 @@ function stringifyArg(v) {
           syncState = true;
           const raw = state.reloadFromStorage();
           if (raw !== false && ProgressMirror.restoreMissing(state, raw)) syncRestored = true;
+          // A removed or unreadable state (raw null) is not a writer.
+          if (raw) { try { ProgressMirror.unknownTracks(raw).forEach((t) => syncUnknown.add(t)); } catch (_) {} }
         } else if (k !== LearnLog.KEY) return;
         clearTimeout(syncTimer);
         syncTimer = setTimeout(settleSync, STORAGE_SETTLE_MS);

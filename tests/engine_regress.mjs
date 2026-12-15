@@ -4961,6 +4961,179 @@ if (!process.env.SKIP_PYTHON) {
     p8Errors.forEach((e) => fails.push('pageerror: ' + e));
     return fails;
   }));
+  // ---- v4.5 (HIP-SPEC H10, R1-R3, 7.6; lane A3): the writer marker and
+  // the hip mirror. What a v4.4.0 tab writes: seven track keys (its `hip` map
+  // stale), no `tracks` marker, and a ledger that dropped every hip_* item
+  // with n + 1 (ledger 'keep'); 'clear' is its reset or import (state first,
+  // then the ledger removed); 'new' is its first ledger write after that
+  // (n = 1). v4.3.0's writer (v430Write) has no hip key at all.
+  const v44Write = (pg, o) => pg.evaluate((o) => {
+    const st = { version: 4, activeTrack: null,
+                 completed: { python: {}, sql: o.sql || {}, javascript: {}, rust: {}, cpp: o.cpp || {}, cuda: o.cuda || {}, hip: o.hip || {} },
+                 activity: o.reset ? [] : [{ ts: Date.now(), type: 'correct', detail: o.detail || 'v4.4 tab' }],
+                 stats: { attempts: 3, correct: 1, streak: 0 } };
+    if (o.ledger === 'keep') {
+      let led = null; try { led = JSON.parse(localStorage.getItem('ghost.learn.v1')); } catch (_) {}
+      if (led && led.items) {
+        Object.keys(led.items).forEach((q) => { if (/^hip_/.test(q)) delete led.items[q]; });
+        led.n = (led.n || 0) + 1;
+        localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
+      }
+    }
+    if (o.ledger === 'new') localStorage.setItem('ghost.learn.v1', JSON.stringify({ v: 1, n: 1, items: {} }));
+    localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
+    if (o.ledger === 'clear') {
+      localStorage.removeItem('ghost.learn.v1');
+      if (o.reset) { st.activity = [{ ts: Date.now(), type: 'reset', detail: 'progress wiped' }]; localStorage.setItem('ghostTerminal.state', JSON.stringify(st)); }
+    }
+  }, o);
+  report('v4.5 R1/R2: MIRROR_TRACKS is cpp, cuda, hip; every save writes the `tracks` marker (TRACKS); export leaves it out; a junk marker reads as an old writer', await p8.evaluate(async () => {
+    const g = window.__ghost, { app, ProgressMirror } = g, t = window.__t;
+    const fails = [];
+    await t.fresh();
+    app.state.save();
+    const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+    if (JSON.stringify(saved.tracks) !== JSON.stringify(g.TRACKS)) fails.push('saved marker ' + JSON.stringify(saved.tracks));
+    if ('tracks' in app.state.state) fails.push('marker kept in memory');
+    let exp = null;
+    try { exp = JSON.parse(app.state.exportJson()); } catch (_) {}
+    if (exp && 'tracks' in exp) fails.push('export carries the marker');
+    // Reset (and boot defaults) rewrite it.
+    app.state.resetAll();
+    if (!Array.isArray(JSON.parse(localStorage.getItem('ghostTerminal.state')).tracks)) fails.push('reset save lacks the marker');
+    const base = { version: 4, completed: {}, activity: [] };
+    const W = (tr) => JSON.stringify(Object.assign({}, base, tr === undefined ? {} : { tracks: tr }));
+    const cases = [[undefined, null], ['hip', null], [[], null], [['python', 1], null], [['python', 'Bad Track'], null],
+      [Array.from({ length: 40 }, (_, i) => 't' + i), null], [g.TRACKS, g.TRACKS]];
+    cases.forEach(([tr, want]) => {
+      const got = ProgressMirror.writerTracks(W(tr));
+      if (JSON.stringify(got) !== JSON.stringify(want)) fails.push('writerTracks(' + JSON.stringify(tr) + ') ' + JSON.stringify(got));
+    });
+    if (g.MIRROR_TRACKS.join() !== 'cpp,cuda,hip') fails.push('MIRROR_TRACKS ' + g.MIRROR_TRACKS.join());
+    if (ProgressMirror.writerTracks('{not json') !== null || ProgressMirror.writerTracks(null) !== null) fails.push('writerTracks on junk text');
+    if (ProgressMirror.unknownTracks(W(undefined)).join() !== 'hip') fails.push('unknownTracks without a marker ' + ProgressMirror.unknownTracks(W(undefined)));
+    if (ProgressMirror.unknownTracks(W(g.TRACKS)).length) fails.push('unknownTracks with a v4.5 marker');
+    if (ProgressMirror.unknownTracks(W(g.TRACKS.slice(0, 6))).join() !== 'hip') fails.push('unknownTracks with a six-track marker');
+    // The loaded state never keeps the marker (a fixed shape).
+    localStorage.setItem('ghostTerminal.state', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('ghostTerminal.state')), { tracks: ['x'] })));
+    if (app.state.reloadFromStorage() === false || 'tracks' in app.state.state) fails.push('reload kept the marker');
+    await t.fresh();
+    return fails;
+  }));
+  {
+    const fails = [];
+    let note = '';
+    const hip = await p8.evaluate(() => {
+      const Q = window.__ghost.QUESTIONS.hip || {};
+      return ['introductory', 'amateur', 'intermediate', 'experienced', 'master'].flatMap((ti) => (Q[ti] || []).map((q) => q.id));
+    });
+    if (hip.length < 2) note = 'needs hip questions';
+    else {
+      // Seed: C++ / CUDA (a sticky CUDA item) and two HIP items with ledger
+      // items, all mirrored.
+      const seed = () => p8.evaluate(async (hip) => {
+        const t = window.__t, g = window.__ghost, { app, LearnLog } = g;
+        await t.fresh();
+        const s = t.seedNewTracks();
+        hip.slice(0, 2).forEach((id) => { LearnLog.grade(id, true); app.state.markComplete('hip', id); });
+        return s;
+      }, hip);
+      const state8 = (label) => p8.evaluate(({ hip, label }) => {
+        const g = window.__ghost, { app, LearnLog, ProgressMirror } = g;
+        const m = ProgressMirror.read();
+        return { label, hip: Object.keys(app.state.state.completed.hip || {}).sort().join(), led: hip.slice(0, 2).map((q) => !!LearnLog.get(q)),
+                 mirror: ((m.tracks.hip || {}).done || []).join(), cpp: Object.keys(app.state.state.completed.cpp || {}).length };
+      }, { hip, label });
+      const want2 = hip.slice(0, 2).sort().join();
+      // (a) A stale v4.4 tab saves over HIP work (hip map stale, ledger items
+      // dropped, n + 1): boot puts HIP completions and ledger items back.
+      let s = await seed();
+      await v44Write(p8, { cpp: Object.fromEntries(s.cpp.map((q) => [q, true])), cuda: { [s.cuda]: true }, hip: { [hip[0]]: true }, ledger: 'keep' });
+      await reload8();
+      let r = await state8('v44Write');
+      if (r.hip !== want2 || r.led.includes(false)) fails.push('v4.4 stale write: HIP not restored ' + JSON.stringify(r));
+      // The restored state was saved with this build's marker.
+      const mk = await p8.evaluate(() => JSON.parse(localStorage.getItem('ghostTerminal.state')).tracks);
+      if (!Array.isArray(mk) || !mk.includes('hip')) fails.push('restored save lacks the marker ' + JSON.stringify(mk));
+      // (b) A v4.5 writer that dropped a HIP qid: proof by c:1 only. Drop the
+      // second qid's ledger item first, so nothing proves it.
+      await p8.evaluate((hip) => {
+        const led = JSON.parse(localStorage.getItem('ghost.learn.v1'));
+        delete led.items[hip[1]];
+        localStorage.setItem('ghost.learn.v1', JSON.stringify(led));
+        const st = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+        st.completed.hip = {};
+        localStorage.setItem('ghostTerminal.state', JSON.stringify(st));
+      }, hip);
+      await reload8();
+      r = await state8('v4.5 drop');
+      if (r.hip !== hip[0]) fails.push('v4.5 writer (marker with hip): want only the c:1-proved ' + hip[0] + ', got ' + JSON.stringify(r));
+      // (c) After a v4.5 reset, a stale v4.4 save brings nothing back.
+      await seed();
+      await p8.evaluate(() => window.__ghost.app.state.resetAll());
+      await v44Write(p8, { hip: { [hip[0]]: true }, ledger: 'keep' });
+      await reload8();
+      r = await state8('after v4.5 reset');
+      if (r.hip !== hip[0] || r.mirror !== hip[0]) fails.push('v4.5 reset then v4.4 save: ' + JSON.stringify(r));
+      // (d) A v4.4-shaped reset (state, then ledger removed), then its first
+      // ledger write (n = 1): HIP stays gone, the mirror's done list too.
+      await seed();
+      await v44Write(p8, { ledger: 'clear', reset: true });
+      await reload8();
+      r = await state8('v4.4 reset');
+      if (r.hip || r.mirror || r.cpp) fails.push('v4.4 reset: progress came back ' + JSON.stringify(r));
+      await v44Write(p8, { ledger: 'new' });
+      await reload8();
+      r = await state8('v4.4 reset + n=1');
+      if (r.hip || r.mirror) fails.push('v4.4 reset then a ledger write: HIP came back ' + JSON.stringify(r));
+      // (e) A v4.3.0-tab reset (no hip key; lineage fails, done cleared),
+      // then one more v4.4-shaped ledger write (n = 1): HIP stays gone.
+      await seed();
+      await v430Write(p8, { ledger: 'clear', reset: true });
+      await reload8();
+      r = await state8('v4.3.0 reset');
+      if (r.hip || r.mirror) fails.push('v4.3.0 reset: HIP came back ' + JSON.stringify(r));
+      await v44Write(p8, { ledger: 'new' });
+      await reload8();
+      r = await state8('v4.3.0 reset + n=1');
+      if (r.hip || r.mirror) fails.push('v4.3.0 reset then a ledger write: HIP came back ' + JSON.stringify(r));
+      // (f) A v4.2 / v4.3.0 stale save (no hip key, ledger kept): HIP back.
+      s = await seed();
+      await v430Write(p8, { cpp: Object.fromEntries(s.cpp.map((q) => [q, true])), cuda: { [s.cuda]: true }, ledger: 'keep' });
+      await reload8();
+      r = await state8('v4.3.0 stale');
+      if (r.hip !== want2) fails.push('v4.3.0 stale save: HIP not restored ' + JSON.stringify(r));
+      // (g) The storage-event path: a v4.4 tab writes while this tab saves
+      // between the event and the settle (the save writes this tab's own
+      // marker, which must not count as a writer that knew hip).
+      s = await seed();
+      const pB = await ctx8.newPage();
+      await pB.goto(new URL('favicon.svg', pageUrl).href, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await p8.evaluate(() => {
+        window.__saveOnce = true;
+        window.addEventListener('storage', (e) => {
+          if (e.key === 'ghostTerminal.state' && window.__saveOnce) { window.__saveOnce = false; window.__ghost.app.state.save(); }
+        });
+      });
+      await v44Write(pB, { cpp: Object.fromEntries(s.cpp.map((q) => [q, true])), cuda: { [s.cuda]: true }, hip: {}, ledger: 'keep', detail: 'v4.4 storage' });
+      try { await p8.waitForFunction(() => /v4\.4 storage/.test(JSON.stringify(window.__ghost.app.state.state.activity)), { timeout: 5000 }); }
+      catch (_) { fails.push('storage event: v4.4 state not adopted'); }
+      await p8.waitForTimeout(500);
+      r = await state8('storage');
+      if (r.hip !== want2 || r.led.includes(false)) fails.push('storage event: HIP not restored after the settle ' + JSON.stringify(r));
+      const savedHip = await p8.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('ghostTerminal.state')).completed.hip || {}).length);
+      if (savedHip !== 2) fails.push('storage event: restored HIP not saved (' + savedHip + ')');
+      // ... and a v4.4-shaped reset delivered as events: HIP stays gone.
+      await v44Write(pB, { ledger: 'clear', reset: true });
+      await p8.waitForTimeout(500);
+      r = await state8('storage reset');
+      if (r.hip || r.mirror) fails.push('storage event: a v4.4 reset was undone ' + JSON.stringify(r));
+      await pB.close();
+      await p8.evaluate(async () => { await window.__t.fresh(); });
+    }
+    report('v4.5 R1/R3: a stale v4.4 / v4.3.0 save cannot drop HIP progress (boot and storage event); a v4.5 writer needs c:1 proof; v4.5, v4.4 and v4.3.0 resets stay reset' + (note ? ' [' + note + ']' : ''), fails);
+  }
+
   await ctx8.close();
 }
 
