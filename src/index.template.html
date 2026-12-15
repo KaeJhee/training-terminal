@@ -22864,7 +22864,18 @@
     static _hipMissingRequired(toks, req, keySrc) {
       const E = this;
       const code = toks.filter((t) => t.t !== 'pp');
-      const calledAt = (ts, i) => !!ts[i + 1] && ts[i + 1].t === 'punct' && ts[i + 1].v === '(';
+      // Called: `(` follows, and the name is not a declarator (`hipError_t
+      // HIP_CHECK(...)` declares a variable): what precedes it is the
+      // start, `return` / `else` / `do`, or punctuation other than a
+      // declarator's or a member access's.
+      const NOT_BEFORE = new Set(['.', '->', '::', '>', '>>', '*', '&', '&&', '~']);
+      const calledAt = (ts, i) => {
+        if (!ts[i + 1] || ts[i + 1].t !== 'punct' || ts[i + 1].v !== '(') return false;
+        const p = ts[i - 1];
+        if (!p) return true;
+        if (p.t === 'punct') return !NOT_BEFORE.has(p.v);
+        return p.t === 'id' && (p.v === 'return' || p.v === 'else' || p.v === 'do');
+      };
       let keyToks = null;
       for (const r of req) {
         const rl = E.lex(String(r));
