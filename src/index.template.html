@@ -10631,7 +10631,12 @@
       const o = c.learn || LearnLog.read();
       return pool.every((q) => { const it = o.items[q.id]; return !!it && it.c === 1 && pred(it); });
     };
-    const closed1 = (s, t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; };
+    // A track counts as closed only with every tier at GATE_SIZE questions
+    // (the bank's full size), so a partial bank (the v4.5 Phase A HIP stub)
+    // never awards a permanent "HIP closed" / "Track closed" / "All 350"
+    // while isClosed() says the track is open. A no-op for a full track.
+    const fullBank = (t) => TIER_ORDER.every((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length >= GATE_SIZE);
+    const closed1 = (s, t) => { if (!fullBank(t)) return false; const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; };
     const trackClosed = (s) => TRACKS.some((t) => closed1(s, t));
     [
       { id: 'first_clear', label: 'First clear', desc: 'Clear a question.',

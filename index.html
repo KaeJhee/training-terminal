@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mHWqoE5ox0FBdaaB6+6DLI/1oKADl5xOsrh8HZwuA1c=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+34fk5uXkl+/iD8UX7swiptRSwOhSW6+yRcrP6+Ev4k=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -10704,7 +10704,12 @@
       const o = c.learn || LearnLog.read();
       return pool.every((q) => { const it = o.items[q.id]; return !!it && it.c === 1 && pred(it); });
     };
-    const closed1 = (s, t) => { const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; };
+    // A track counts as closed only with every tier at GATE_SIZE questions
+    // (the bank's full size), so a partial bank (the v4.5 Phase A HIP stub)
+    // never awards a permanent "HIP closed" / "Track closed" / "All 350"
+    // while isClosed() says the track is open. A no-op for a full track.
+    const fullBank = (t) => TIER_ORDER.every((ti) => ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length >= GATE_SIZE);
+    const closed1 = (s, t) => { if (!fullBank(t)) return false; const it = promoTrackItems(s, t); return it.total > 0 && it.done >= it.total; };
     const trackClosed = (s) => TRACKS.some((t) => closed1(s, t));
     [
       { id: 'first_clear', label: 'First clear', desc: 'Clear a question.',

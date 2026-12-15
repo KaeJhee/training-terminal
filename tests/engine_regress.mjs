@@ -4180,6 +4180,40 @@ if (!process.env.SKIP_PYTHON) {
     return fails;
   }));
 
+  // Checkpoint A fix round (tests lens m3, journeys lens m1): a track counts
+  // as closed for the achievements only with every tier at 10 questions, so a
+  // partial HIP bank never awards a permanent HIP closed / Track closed /
+  // All 350. Both halves are asserted: not derived on a partial bank, derived
+  // on the full one (that half waits for the bank and says so).
+  const rCl = await p7.evaluate(async () => {
+    const g = window.__ghost, { app, Achievements, PromoSeen } = g;
+    const t = window.__t;
+    const fails = [];
+    if (!t.hasHip() || !t.hasCuda()) return { fails, note: 'needs hip questions' };
+    const full = t.hipComplete();
+    await t.fresh();
+    ['cpp', 'cuda'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
+    [0, 1, 2, 3, 4].forEach((i) => t.completeTier('hip', i));
+    const hipIds = Object.values(g.QUESTIONS.hip).flat().map((q) => q.id);
+    if (!hipIds.every((id) => app.state.isComplete('hip', id))) fails.push('setup: not every hip item is complete');
+    PromoSeen.reconcile(app.state);
+    Achievements.reconcile(app.state);
+    // The graded-submit path derives the same way.
+    try { Achievements.evaluate({ state: app.state, ok: true, track: 'hip', review: false }); } catch (e) { fails.push('evaluate threw ' + e.message); }
+    for (const id of ['hip_closed', 'track_closed']) {
+      if (Achievements.has(id) !== full) fails.push(id + (full ? ' not derived on the full bank' : ' derived on a partial bank (' + hipIds.length + ' questions)'));
+    }
+    ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'].forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i)));
+    Achievements.reconcile(app.state);
+    if (!Achievements.has('full_clear') || !Achievements.has('track_closed')) fails.push('six closed: full_clear / track_closed not derived');
+    if (Achievements.has('full_clear7') !== full) fails.push('full_clear7 ' + (full ? 'not derived on the full bank' : 'derived on a partial bank'));
+    if (Achievements.has('hip_closed') !== full) fails.push('hip_closed after the six: ' + Achievements.has('hip_closed'));
+    await t.fresh();
+    return { fails, note: full ? null : 'needs the full hip bank' };
+  });
+  if (rCl.note) notes.push('A2b ' + rCl.note);
+  report('v4.5 A2b: HIP closed, Track closed and All 350 need every tier at 10 questions: none is derived on a partial bank, all are on the full one (Checkpoint A fix round)' + (rCl.note ? ' [' + rCl.note + ']' : ''), rCl.fails);
+
   const rU1 = await p7.evaluate(async () => {
     const g = window.__ghost, { app, PromoSeen, Achievements } = g;
     const t = window.__t;
