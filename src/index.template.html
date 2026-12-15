@@ -23427,6 +23427,18 @@
       return x;
     }
 
+    /** True for a decimal integer literal token with no `u` suffix whose
+     *  value is 2^63 .. 2^64-1 (`18446744073709551615`): no signed type
+     *  holds it, which is the only kind a decimal literal without `u` may
+     *  take ([lex.icon]), so ISO C++ gives it no type (clang reads it as
+     *  unsigned with a warning). Like a literal too wide for any type (N1),
+     *  it has no mask value. (Checkpoint A HipEngine re-verify m2.) */
+    static _hipDecTooBig(u) {
+      if (!u || u.t !== 'num' || !u.isInt || typeof u.big !== 'bigint') return false;
+      const raw = String(u.raw || '');
+      return /^[1-9]/.test(raw) && !/[uU]/.test(raw) && u.big >= (1n << 63n) && u.big < (1n << 64n);
+    }
+
     /** True when node a's source span holds an integer literal of type
      *  `long` or `unsigned long` (4 bytes on LLP64). */
     static _hipSpanHasLong(a, cx) {
@@ -23524,7 +23536,7 @@
         // (A2 fix round 2, re-verify N1.)
         const TOO_WIDE = 1n << 64n;
         if (toks && typeof x.s === 'number' && typeof x.e === 'number') {
-          if (toks.some((u) => u.t === 'num' && u.isInt && u.s >= x.s && u.e <= x.e && u.big >= TOO_WIDE)) return null;
+          if (toks.some((u) => u.t === 'num' && u.isInt && u.s >= x.s && u.e <= x.e && (u.big >= TOO_WIDE || E._hipDecTooBig(u)))) return null;
         } else if (big >= TOO_WIDE) return null;
         // A folded literal of another type whose source held a `long` /
         // `unsigned long` literal below 2^32 (`0ull + ~0ul`) has another
@@ -23830,7 +23842,7 @@
         if (y.k === 'un' && y.op === '~') return isMaskVal(y.x);
         return false;
       };
-      const intBits = (t) => { const ii = t ? E._tyInt(t) : null; return ii ? ii.bits : 0; };
+      const intBits = (t) => { const ii = t ? E._hipTyInt(t) : null; return ii ? ii.bits : 0; };
       for (const st of (env.preStmts || [])) {
         if (st.k !== 'decl') continue;
         for (const d of st.ds) { const nm = E._declName(d); const a = d.init ? E._initArgs(d.init) : []; if (nm && a.length === 1 && isMaskVal(a[0])) maskVars.add(nm); }
@@ -23855,7 +23867,7 @@
             else if (x.args.length < 5) F.gglShort = true;
             else {
               const s = E._typeOf(x.args[3], scope, cx), t = E._typeOf(x.args[4], scope, cx);
-              const sBad = !!s && !E._tyInt(s.t);
+              const sBad = !!s && !E._hipTyInt(s.t);
               const a4 = strip(x.args[4]);
               const tKey = t ? E._tyKey(E._tyDecay(t.t)).replace(/^const\s+/, '') : null;
               const nullish = a4 && (E._isIntLit(a4, 0n) || a4.k === 'nullptr' || (a4.k === 'id' && a4.name.parts.length === 1 && a4.name.parts[0].id === 'NULL' && !declared.has('NULL')));
@@ -24009,10 +24021,17 @@
       const KF = E._hipKeyFacts(K, env, q) || { masks: [], shift64: false, warp: false, sharedBytes: 0 };
       const ALL = E.HIP_ALL_ONES;
       const tyShow = (t) => E._displayType(E._tyDropTopConst(E._tyDecay(t)));
+      // A decimal mask literal no signed type holds (see _hipDecTooBig): say
+      // so, not "is signed" (Checkpoint A HipEngine re-verify m2).
+      for (const mk of F.masks) {
+        if (mk.full || !mk.node || typeof mk.node.s !== 'number') continue;
+        const big = toks.find((u) => u.s >= mk.node.s && u.e <= mk.node.e && E._hipDecTooBig(u));
+        if (big) return '`' + big.raw + '` does not fit in `long long`, the widest type a decimal literal without `u` can take: write a lane mask as an unsigned 64-bit value';
+      }
       // H-D6 mask width (H18): a known type that is not an 8-byte integer.
       for (const mk of F.masks) {
         if (!mk.ty || mk.full) continue;
-        const ii = E._tyInt(mk.ty.t);
+        const ii = E._hipTyInt(mk.ty.t);
         if (ii && ii.bits === 64) continue;
         const what = ii ? 'a ' + Math.max(ii.bits, 8) + '-bit `' + tyShow(mk.ty.t) + '`' : 'a `' + tyShow(mk.ty.t) + '`, not an integer';
         return 'a HIP lane mask is 64-bit: `' + mk.text + '` is ' + what + ' (the header static_asserts sizeof == 8)';
@@ -24021,7 +24040,7 @@
       // mask, the learner's another 8-byte constant.
       for (const mk of F.masks) {
         if (mk.full || !mk.ty) continue;
-        const ii = E._tyInt(mk.ty.t);
+        const ii = E._hipTyInt(mk.ty.t);
         if (!ii || ii.bits !== 64) continue;
         const v0 = E._hipMaskConst(mk.node, mk.scope, mk.cx);
         if (v0 === null) continue;
@@ -24033,10 +24052,11 @@
       // all-ones constant (policy).
       for (const mk of F.masks) {
         if (mk.full || !mk.ty) continue;
-        if (E._hipSpelledLong(mk.node, mk.scope, mk.cx)) {
-          return '`' + mk.text + '` is an `unsigned long`: 8 bytes on Linux but 4 on Windows HIP (LLP64); a lane mask needs an `unsigned long long`';
+        const lg = E._hipSpelledLong(mk.node, mk.scope, mk.cx);
+        if (lg) {
+          return '`' + mk.text + '` is ' + (lg === 'long' ? 'a `long`' : 'an `unsigned long`') + ': 8 bytes on Linux but 4 on Windows HIP (LLP64); a lane mask needs an `unsigned long long`';
         }
-        const ii = E._tyInt(mk.ty.t);
+        const ii = E._hipTyInt(mk.ty.t);
         const v0 = ii && ii.bits === 64 && ii.signed ? E._hipMaskConst(mk.node, mk.scope, mk.cx) : null;
         if (v0 !== null && BigInt.asUintN(64, v0) === ALL) return '`' + mk.text + '` is signed: write a lane mask as an unsigned 64-bit value';
       }
@@ -24076,7 +24096,7 @@
       // 2, N1): no lane text for `18446744073709551616`.
       const toks = cx && cx.ast && cx.ast._hipToks;
       if (toks && typeof y.s === 'number' && typeof y.e === 'number'
-        && toks.some((u) => u.t === 'num' && u.isInt && u.s >= y.s && u.e <= y.e && u.big >= (1n << 64n))) return null;
+        && toks.some((u) => u.t === 'num' && u.isInt && u.s >= y.s && u.e <= y.e && (u.big >= (1n << 64n) || E._hipDecTooBig(u)))) return null;
       if (y.k === 'id' && y.name.parts.length === 1 && E.HIP_FULL_MASK_NAMES.has(y.name.parts[0].id) && !(scope && scope.vars && scope.vars.has(y.name.parts[0].id))) return E.HIP_ALL_ONES;
       // A cast (H-D6 has checked that its type is 8 bytes): the operand's
       // value as 64 bits when LP64 and LLP64 agree (`uint64_t(-1u)` is
@@ -24105,25 +24125,42 @@
       return '`' + text + '` sets ' + (lo === hi ? 'lane ' + lo : 'lanes ' + lo + '-' + hi) + ' only' + tail;
     }
 
-    /** True when the mask argument's 8-byte type is spelled `long` /
-     *  `unsigned long` (4 bytes on LLP64): a variable or cast of that
-     *  type, or an l-suffixed literal (or `~` of one) whose value fits in
-     *  32 bits. */
+    /** _tyInt for HIP's detectors, also for a `std::`-qualified typedef
+     *  (`std::uint64_t`, `std::size_t`): the inherited key substitutes the
+     *  typedef but keeps the `std::`, so it found no integer type and H-D6
+     *  called an 8-byte `std::uint64_t` mask "not an integer" (Checkpoint A
+     *  tests lens m1). Messages only; no pass reads it. */
+    static _hipTyInt(t) {
+      const E = this;
+      const ii = E._tyInt(t);
+      if (ii || !t) return ii;
+      const u = String(t).replace(/\bstd\s*::\s*([A-Za-z_][A-Za-z0-9_]*)\b/g, (m, w) => (E.TYPEDEFS[w] ? w : m));
+      return u === String(t) ? null : E._tyInt(u);
+    }
+
+    /** The spelling, `long` or `unsigned long`, when the mask argument's
+     *  8-byte type is spelled so (4 bytes on LLP64): a variable or cast of
+     *  that type, or an l-suffixed literal (or `~` of one) whose value fits
+     *  in 32 bits. Else false. (Checkpoint A HipEngine re-verify m3: H-D6c
+     *  named every such mask an `unsigned long`.) */
     static _hipSpelledLong(a, scope, cx) {
       const E = this;
       let y = a && a.paren ? Object.assign({}, a, { paren: false }) : a;
       if (!y) return false;
-      const longName = (t) => /^(const\s+)?(unsigned\s+)?long(\s+int)?$/.test(String(t || '').trim());
+      const longName = (t) => {
+        const m = /^(const\s+)?(unsigned\s+)?long(\s+int)?$/.exec(String(t || '').trim());
+        return m ? (m[2] ? 'unsigned long' : 'long') : false;
+      };
       if (y.k === 'un' && y.op === '~') y = y.x && y.x.paren ? Object.assign({}, y.x, { paren: false }) : y.x;
       if (!y) return false;
       if (y.k === 'lit') {
         if (!E._isIntLit(y) || !/^(unsigned )?long$/.test(y.tok.ty)) return false;
         const raw = String(y.tok.raw || E._tokText(y.tok) || '');
-        return !/ll/i.test(raw) && y.tok.big < (1n << 32n);
+        return !/ll/i.test(raw) && y.tok.big < (1n << 32n) ? y.tok.ty : false;
       }
       if (y.k === 'id' && y.name.parts.length === 1 && scope) {
         const v = cx ? E._lookup(scope, y.name.parts[0].id, cx) : null;
-        return !!(v && longName(v.ty));
+        return v ? longName(v.ty) : false;
       }
       if (y.k === 'ccast' || y.k === 'cast' || y.k === 'fcast') {
         let t = null;
