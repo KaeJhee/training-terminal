@@ -23630,56 +23630,87 @@
      *  status. Here an entry must be a token sequence of the code outside
      *  preprocessor lines, and a single name that the key calls must be
      *  called (its next token is `(`), so `hipError_t HIP_CHECK = ...` does
-     *  not count either. The stages CppEngine runs before `required` (lex,
-     *  the preprocessor and trailing-comma checks, `forbidden`) are
-     *  repeated first, so their messages keep their order; when this check
-     *  passes, CppEngine's own (weaker) check passes too. */
+     *  not count either. `counts` gets the same rule (Sprint 3 B1 fix round):
+     *  CppEngine counts every token, so `hipError_t HIP_CHECK = call();`
+     *  made up for a dropped `HIP_CHECK(call());`; a single name that the
+     *  key calls counts only where it is called. The stages CppEngine runs
+     *  before `required` (lex, the preprocessor and trailing-comma checks,
+     *  `forbidden`) are repeated first, so their messages keep their order,
+     *  and `required` is checked before `counts`, as in CppEngine. When these
+     *  checks pass, CppEngine's own checks see the same answer. */
     static _grade(code, q, opts) {
       const E = this;
       const a = (q && q.assertion) || {};
       const req = a.required || [];
-      if (a.type === 'pattern' && req.length) {
+      const counts = a.counts || {};
+      if (a.type === 'pattern' && (req.length || Object.keys(counts).length)) {
         const lx = E.lex(code);
         if (!lx.err && !E._ppCheck(lx.toks) && !E._trailingComma(lx.toks)) {
           const raw = E.emit(lx.toks);
           const forbidden = (a.forbidden || []).some((f) => { const fn = E.normalize(f); return !!fn && raw.indexOf(fn) !== -1; });
-          const miss = forbidden ? null : E._hipMissingRequired(lx.toks, req, a.structure);
-          if (miss !== null) return { ok: false, detail: 'missing `' + miss + '`' };
+          if (!forbidden) {
+            const miss = req.length ? E._hipMissingRequired(lx.toks, req, a.structure) : null;
+            if (miss !== null) return { ok: false, detail: 'missing `' + miss + '`' };
+            const off = E._hipCountsOff(lx.toks, counts, a.structure);
+            if (off !== null) return { ok: false, detail: 'expected exactly ' + counts[off] + ' `' + off + '`' };
+          }
         }
       }
       return super._grade(code, q, opts);
+    }
+
+    /** Called: `(` follows, and the name is not a declarator (`hipError_t
+     *  HIP_CHECK(...)` declares a variable): what precedes it is the start,
+     *  `return` / `else` / `do`, or punctuation other than a declarator's or
+     *  a member access's. `ts` holds code tokens only (no `pp`). */
+    static _hipCalledAt(ts, i) {
+      if (!ts[i + 1] || ts[i + 1].t !== 'punct' || ts[i + 1].v !== '(') return false;
+      const p = ts[i - 1];
+      if (!p) return true;
+      if (p.t === 'punct') return !this.HIP_NOT_CALL_BEFORE.has(p.v);
+      return p.t === 'id' && (p.v === 'return' || p.v === 'else' || p.v === 'do');
+    }
+
+    /** The key's code tokens (no preprocessor lines); [] when it does not lex. */
+    static _hipKeyCodeToks(keySrc) {
+      const kl = this.lex(String(keySrc || ''));
+      return kl.err ? [] : kl.toks.filter((t) => t.t !== 'pp');
     }
 
     /** The first `required` entry the answer's code tokens lack, or null. */
     static _hipMissingRequired(toks, req, keySrc) {
       const E = this;
       const code = toks.filter((t) => t.t !== 'pp');
-      // Called: `(` follows, and the name is not a declarator (`hipError_t
-      // HIP_CHECK(...)` declares a variable): what precedes it is the
-      // start, `return` / `else` / `do`, or punctuation other than a
-      // declarator's or a member access's.
-      const NOT_BEFORE = new Set(['.', '->', '::', '>', '>>', '*', '&', '&&', '~']);
-      const calledAt = (ts, i) => {
-        if (!ts[i + 1] || ts[i + 1].t !== 'punct' || ts[i + 1].v !== '(') return false;
-        const p = ts[i - 1];
-        if (!p) return true;
-        if (p.t === 'punct') return !NOT_BEFORE.has(p.v);
-        return p.t === 'id' && (p.v === 'return' || p.v === 'else' || p.v === 'do');
-      };
       let keyToks = null;
       for (const r of req) {
         const rl = E.lex(String(r));
         if (rl.err || !rl.toks.length) continue;
         const seq = rl.toks;
         if (seq.length === 1 && seq[0].t === 'id') {
-          if (keyToks === null) {
-            const kl = E.lex(String(keySrc || ''));
-            keyToks = kl.err ? [] : kl.toks.filter((t) => t.t !== 'pp');
-          }
+          if (keyToks === null) keyToks = E._hipKeyCodeToks(keySrc);
           const nm = seq[0].v;
-          const keyCalls = keyToks.some((t, i) => t.t === 'id' && t.v === nm && calledAt(keyToks, i));
-          if (!code.some((t, i) => t.t === 'id' && t.v === nm && (!keyCalls || calledAt(code, i)))) return r;
+          const keyCalls = keyToks.some((t, i) => t.t === 'id' && t.v === nm && E._hipCalledAt(keyToks, i));
+          if (!code.some((t, i) => t.t === 'id' && t.v === nm && (!keyCalls || E._hipCalledAt(code, i)))) return r;
         } else if (!E._countSeq(code, seq)) return r;
+      }
+      return null;
+    }
+
+    /** The first `counts` entry that is a single name the key calls and
+     *  that the answer calls a different number of times, or null. Other
+     *  entries are left to CppEngine's token count. */
+    static _hipCountsOff(toks, counts, keySrc) {
+      const E = this;
+      const code = toks.filter((t) => t.t !== 'pp');
+      let keyToks = null;
+      for (const c of Object.keys(counts)) {
+        const cl = E.lex(String(c));
+        if (cl.err || cl.toks.length !== 1 || cl.toks[0].t !== 'id') continue;
+        if (keyToks === null) keyToks = E._hipKeyCodeToks(keySrc);
+        const nm = cl.toks[0].v;
+        if (!keyToks.some((t, i) => t.t === 'id' && t.v === nm && E._hipCalledAt(keyToks, i))) continue;
+        const n = code.filter((t, i) => t.t === 'id' && t.v === nm && E._hipCalledAt(code, i)).length;
+        if (n !== counts[c]) return c;
       }
       return null;
     }
@@ -24875,6 +24906,9 @@
   HipEngine.HIP_SYMBOL_MACRO = 'HIP_SYMBOL';
   HipEngine.HIP_KERNEL_NAME_MACRO = 'HIP_KERNEL_NAME';
   HipEngine.HIP_STREAM_TYPE = 'hipStream_t';
+  /* `required` / `counts` as calls (_hipCalledAt): a name after one of these
+   * is a declarator or a member, not a call. */
+  HipEngine.HIP_NOT_CALL_BEFORE = new Set(['.', '->', '::', '>', '>>', '*', '&', '&&', '~']);
   /* H18 / H19: the intrinsics whose first argument is a 64-bit lane mask
    * (__syncwarp only when called with one). */
   HipEngine.HIP_MASK_SYNC_RE = /^(__shfl\w*_sync|__ballot_sync|__any_sync|__all_sync|__match_any_sync|__match_all_sync|__reduce_\w+_sync|__syncwarp)$/;

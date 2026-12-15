@@ -200,7 +200,7 @@ All quote only the learner's own text, or text the prompt already gives (never a
 | H-D11 | post, after H-D9 | host warpSize | `warpSize` read in a ctx whose function is neither `__global__` nor `__device__` (and in no lambda marked `__device__`) | ``` `warpSize` exists only in device code: on the host read `hipDeviceProp_t::warpSize` or `hipDeviceAttributeWarpSize` ``` (both host questions name these in their prompts) |
 | H-D12 | post, after H-D11 | hard-coded wave size | at the first differing node the key's subtree mentions `warpSize` and the learner's has an integer literal in {16, 31, 32, 63, 64} and no `warpSize` | ``hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize` `` |
 | H-D13 | post, after H-D12 | LDS budget | the static `__shared__` bytes declared in the answer plus ctx (known element sizes, folded bounds) exceed 65536 | `` `__shared__` total 262144 bytes exceeds the 65536-byte LDS of a gfx942 workgroup `` |
-| 21-22 | as CUDA | counts, fallback | | unchanged |
+| 21-22 | as CUDA | counts, fallback | | unchanged, except that a `counts` entry that is a single name the key calls (`HIP_CHECK`) counts only the places where the answer calls it, as `required` does, so `hipError_t HIP_CHECK = ...;` does not count (Sprint 3 B1 fix round) |
 
 `NARROW_TAIL` (H22) changes the tail of the existing narrowing message. `_rawNewMsg` uses `ALLOC_WHAT`.
 
