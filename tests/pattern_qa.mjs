@@ -36,7 +36,7 @@
  *   bounds       a pasted program / deep template arguments: bounded grade() calls and time
  *   preview      the Run preview of an `auto` answer never shows the key's type
  * hip only (HIP-SPEC 7.2): per question, a boolean `hip_specific`, 1-3 tags
- * from TAG_VOCAB.hip and three hints within 120 / 220 / 260 characters; a
+ * from TAG_VOCAB.hip and three one-line hints within 120 / 220 / 260 characters; a
  * tier with more than 10 questions always fails. The near-copy check of 7.4
  * (tests/lib/near_copy.mjs: 0 CudaEngine accepts of the four CUDA spellings,
  * masked bigram similarity under each bar less the 0.05 margin, the 50/50
@@ -47,11 +47,16 @@
  * and preview cases) print a notice while the bank is partial, and are hard
  * failures once tests/hip_bank.json says the bank is final (Checkpoint B;
  * HIP_BANK_FINAL=1 turns that on for one run). A hip bank with no HipEngine
- * fails; an empty bank with none is a notice (Phase A).
+ * fails; an empty bank with none is a notice (Phase A). hip gate forms
+ * (Sprint 3 B3 fix round): every P11 / D13 init form that
+ * `cpp_compile_gate.py --track hip --dry-run` generates (the gate compiles
+ * them as must-compile snippets) passes its question; a notice when no
+ * Python 3 is found.
  * Exit 0 when everything is green, 1 otherwise.
  */
 import fs from 'fs';
 import path from 'path';
+import { spawnSync } from 'child_process';
 import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers, TIER_ORDER } from './lib/template_extract.mjs';
 import { CASES as CORPUS, HIP_SYNTH } from './cpp_variants.mjs';
 import { literalLint } from './lib/literal_lint.mjs';
@@ -530,6 +535,9 @@ function hipLints(byTier) {
     hints.forEach((h, k) => {
       if (typeof h !== 'string' || !h.trim()) lint('hint ' + (k + 1) + ' is empty');
       else if (k < 3 && h.length > HIP_HINT_MAX[k]) lint('hint ' + (k + 1) + ' is ' + h.length + ' characters (at most ' + HIP_HINT_MAX[k] + ')');
+      // The terminal indents a hint's first row only (_hintStep, wrapAnsi):
+      // a line break would print the rest flush left (Sprint 3 B3 fix round).
+      if (typeof h === 'string' && /[\r\n]/.test(h)) lint('hint ' + (k + 1) + ' has a line break: write the code on one line');
     });
   }
   console.log('  hip data lint: ' + n + ' problems in ' + items.length + ' questions');
@@ -583,6 +591,46 @@ function nearCopyCheck(items) {
     + '  statement ' + f2(max.statement.v) + ' (' + (max.statement.q || '-') + ' vs ' + at(max.statement) + ', limit ' + L.statement.toFixed(2) + ')');
 }
 
+/** Sprint 3 B3 fix round (verifier 2 M1): the gate compiles every P11 / D13
+ *  init form of an `init` declaration (`T x(a)`, `T x{a}`, `T x = T(a)`,
+ *  `T x = T{a}`, `T x = {a}`) as a must-compile snippet, so the engine must
+ *  accept each one. The forms come from the gate itself (--dry-run, no
+ *  compiler); an `auto` key's forms spell the type `std::decay_t<decltype(..)>`,
+ *  which no learner writes, and D14 asserts are not answers. */
+function findPython() {
+  const names = process.platform === 'win32' ? ['python', 'python3', 'py'] : ['python3', 'python'];
+  for (const n of names) {
+    const r = spawnSync(n, ['-c', 'import sys; print(sys.version_info[0])'], { encoding: 'utf8' });
+    if (r.status === 0 && String(r.stdout).trim() === '3') return n;
+  }
+  return null;
+}
+function hipGateForms(items) {
+  const E = ENGINES.hip;
+  if (!E || !items.length) return;
+  const py = findPython();
+  if (!py) { console.log('  NOTICE hip gate forms: no Python 3 found, so tests/cpp_compile_gate.py --dry-run did not run'); return; }
+  const r = spawnSync(py, [path.join(REPO, 'tests', 'cpp_compile_gate.py'), '--track', 'hip', '--dry-run'], { encoding: 'utf8', cwd: REPO, maxBuffer: 1 << 28 });
+  if (r.status !== 0) { fail('gate-forms', 'cpp_compile_gate.py --track hip --dry-run exited ' + r.status + ': ' + show(String(r.stderr || '').slice(-300))); return; }
+  const byId = new Map(items.map(({ q }) => [q.id, q]));
+  const sn = [];
+  for (const ln of String(r.stdout).split(/\r?\n/)) {
+    const m = /^(\S+)\s+(canonical|alt|accept|init-form|scalar-form|reject)\s+(".*")$/.exec(ln);
+    if (m) { sn.push({ qid: m[1].replace(/\.\d+$/, ''), kind: m[2], src: JSON.parse(m[3]), note: null }); continue; }
+    if (sn.length && sn[sn.length - 1].note === null && /^\s+\S/.test(ln)) sn[sn.length - 1].note = ln.trim();
+  }
+  let n = 0, bad = 0;
+  for (const s of sn) {
+    if (s.kind !== 'init-form' || !/^P11 /.test(s.note || '') || s.src.includes('std::decay_t<decltype(')) continue;
+    const q = byId.get(s.qid);
+    if (!q) { fail('gate-forms', 'gate snippet for unknown question ' + s.qid); continue; }
+    n++;
+    const g = E.grade(s.src, q);
+    if (!g.ok) { bad++; fail('gate-forms', s.qid + ' rejects the gate\'s init form ' + show(s.src) + ' -> ' + show(g.detail) + ' (' + s.note + ')'); }
+  }
+  console.log('  hip gate forms (P11 / D13): ' + n + ' init forms from cpp_compile_gate.py --dry-run (' + sn.length + ' snippets), ' + bad + ' rejected');
+}
+
 const dump = {};
 for (const t of TRACKS) {
   let items;
@@ -596,7 +644,7 @@ for (const t of TRACKS) {
     items = [];
   } else {
     items = runTrack(t);
-    if (t === 'hip') hipLints(loadTrackQuestions(tpl, 'hip'));
+    if (t === 'hip') { hipLints(loadTrackQuestions(tpl, 'hip')); hipGateForms(items); }
   }
   dump[t] = items.map(({ q }) => ({
     id: q.id, ctx: q.ctx, structure: q.assertion.structure, structure_alts: q.assertion.structure_alts || [],

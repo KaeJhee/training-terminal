@@ -892,6 +892,45 @@ export const CASES = [
   { qid: 'hip_syn_if_launch', src: 'if (n <= 0) return;\nelse hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);', expect_ok: true, reason: 'H-P1 in an unbraced else body (the inverted early return is the same code)' },
   { qid: 'hip_syn_for_launch', src: 'for (int r = 0; r < 2; ++r) hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);', expect_ok: true, reason: 'H-P1 in an unbraced for body' },
   { qid: 'hip_syn_for_launch', src: 'for (int r = 0; r < 2; ++r) { saxpy<<<blocks, threads>>>(a, x, y, n); }', expect_ok: true, reason: 'braced chevrons' },
+  // ---- Sprint 3 B3 fix round, verifier 2 O1: `tiled_partition<64>(this_thread_block())`
+  // is `thread_block_tile<64, thread_block>` (measured, HIP-SPEC A.2 hip_mas_03),
+  // so a placeholder declares another type than the prompt's (D14).
+  { qid: 'hip_mas_03', src: 'auto wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: false, msg: '`auto` makes `wave` a `cg::thread_block_tile<64, cg::thread_block>`, not `cg::thread_block_tile<64>`', reason: 'D14: auto deduces the parented tile type (A.2)' },
+  { qid: 'hip_mas_03', src: 'const auto wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: false, msg: '`const auto` makes `wave`', reason: 'D14: const auto, the same' },
+  { qid: 'hip_mas_03', src: 'auto wave(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: false, msg: 'makes `wave` a `cg::thread_block_tile<64, cg::thread_block>`', reason: 'D14: a parenthesised placeholder, the same' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64, cg::thread_block> wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: false, msg: 'the type of `wave` does not match the prompt', reason: 'the prompt names thread_block_tile<64>' },
+  { qid: 'hip_mas_03', src: 'const cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: true, reason: 'O1 guard: P9 learner const on the explicit type' },
+  // ---- verifier 1 m3 / verifier 2 m4: H-D7's `__popc` / `__ffs` text for a
+  // value of an 8-byte type on both host models (hip_mas_01's mask parameter).
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc(active));\nbase = __shfl(base, leader);', expect_ok: false, msg: '`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count', reason: 'H-D7 on an unsigned long long parameter' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, (int)__popc(active));\nbase = __shfl(base, leader);', expect_ok: false, msg: '`__popc` counts 32 bits', reason: 'H-D7 inside a cast' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __ffs(active));\nbase = __shfl(base, leader);', expect_ok: false, msg: '`__ffs` reads 32 bits: a HIP lane mask needs the 64-bit form', reason: 'H-D7 __ffs on the parameter' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc((unsigned int)active));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'guard: an explicit 32-bit cast is not H-D7 (it compiles)' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc((unsigned long)active));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'guard: unsigned long is 4 bytes on LLP64, not H-D7' },
+  { qid: 'hip_mas_01', src: 'if (rank == 0) base = atomicAdd(counter, __popc(rank));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'guard: a 32-bit argument is not H-D7' },
+  // ---- verifier 1 n2: detector 7's template-argument text defers to H-D9 when
+  // the differing argument is `warpSize`.
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<warpSize> wave = cg::tiled_partition<warpSize>(cg::this_thread_block());', expect_ok: false, msg: '`warpSize` is not a constant expression in HIP (ROCm 7 and later)', reason: 'H-D9 for a warpSize template argument' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<warpSize> wave = cg::tiled_partition<64>(cg::this_thread_block());', expect_ok: false, msg: '`warpSize` is not a constant expression in HIP', reason: 'H-D9: warpSize in the declared type only' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<32> wave = cg::tiled_partition<32>(cg::this_thread_block());', expect_ok: false, msg: 'check template argument 1, `32`', reason: 'guard: another argument keeps detector 7\'s text' },
+  { qid: 'hip_mas_03', src: 'constexpr int warpSize = 64;\ncg::thread_block_tile<warpSize> wave = cg::tiled_partition<warpSize>(cg::this_thread_block());', expect_ok: false, msg: 'check template argument 1, `warpSize`', reason: 'guard: a warpSize the answer declares is a constant, so no H-D9 text' },
+  // ---- verifier 2 m3: detector 16's bounds text only where the key's `if`
+  // guards an array access or returns early (HipEngine). A leader-lane or
+  // scan-step `if` gets the structural message.
+  { qid: 'hip_mas_01', src: 'base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near', reason: 'no `if`: not a bounds check (was "no bounds check: threads past rank")' },
+  { qid: 'hip_mas_01', src: 'if (leader == 0) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader);', expect_ok: false, msg: 'first difference near `leader`', reason: 'the wrong lane compared: not a bounds check' },
+  { qid: 'hip_mas_08', src: 'for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up(v, d);\n    v += t;\n}', expect_ok: false, msg: 'first difference near `v += t;`', reason: 'scan step without its guard: not a bounds check' },
+  { qid: 'hip_mas_08', src: 'for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up(v, d);\n    if (threadIdx.x >= d) v += t;\n}', expect_ok: false, msg: 'first difference near `threadIdx.x`', reason: 'threadIdx.x for lane: not a bounds check' },
+  { qid: 'hip_syn_bounds', src: 'x[i] *= s;', expect_ok: false, msg: 'no bounds check: threads past n write out of range', reason: 'guard: detector 16 still fires on a real bounds check' },
+  { qid: 'hip_syn_bounds', src: 'if (i < 1024) x[i] *= s;', expect_ok: false, msg: 'the bounds check must compare the index with `n`', reason: 'guard: the bound compared with a constant' },
+  { qid: 'hip_syn_bounds', src: 'if (i < n) x[i] *= s;', expect_ok: true, reason: 'guard: the key' },
+  { qid: 'hip_syn_bounds_ret', src: 'x[i] *= s;', expect_ok: false, msg: 'no bounds check: threads past n write out of range', reason: 'guard: an early-return bounds check' },
+  // ---- verifier 2 M1: `thread_block_tile` is a known type, so `= T(args)` is a
+  // functional cast and D13's copy class admits it (the gate compiles it).
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<64>(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: true, reason: 'D13 copy class: = T(args)' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<64>{cg::tiled_partition<64>(cg::this_thread_block())};', expect_ok: true, reason: 'D13 copy class: = T{args}' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = {cg::tiled_partition<64>(cg::this_thread_block())};', expect_ok: true, reason: 'D13 copy class: = {e}' },
+  { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<32>(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: false, reason: 'M1 guard: a cast to another tile type is not folded' },
 ];
 
 /**
@@ -933,4 +972,9 @@ export const HIP_SYNTH = Object.fromEntries([
   // Made up: `counts` with no `required` (B1 fix round: HipEngine's counts
   // call rule also runs when `required` is empty).
   synQ('hip_syn_counts', { kind: 'fn', sig: 'void _q()', pre: 'float* d = nullptr;\nfloat* e = nullptr;' }, 'HIP_CHECK(hipFree(d));\nHIP_CHECK(hipFree(e));', { counts: { HIP_CHECK: 2 } }),
+  // Made up: a bounds check on a parameter, plain and as an early return
+  // (B3 fix round: HipEngine keeps detector 16 for an `if` that guards an
+  // array access or returns early).
+  synQ('hip_syn_bounds', { kind: 'fn', sig: '__global__ void _q(float* x, float s, int n)', pre: 'int i = blockIdx.x * blockDim.x + threadIdx.x;' }, 'if (i < n) x[i] *= s;'),
+  synQ('hip_syn_bounds_ret', { kind: 'fn', sig: '__global__ void _q(float* x, float s, int n)', pre: 'int i = blockIdx.x * blockDim.x + threadIdx.x;' }, 'if (i >= n) return;\nx[i] *= s;'),
 ].map((q) => [q.id, q]));
