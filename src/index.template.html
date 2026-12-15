@@ -23220,6 +23220,18 @@
         if (!info || info.bits < 2) return null;
         const big = x.tok.big;
         let bits = info.bits;
+        // An integer literal no integer type can hold (`0xfffffffffffffffff`,
+        // 17 digits) makes the program ill-formed ([lex.icon]): no value, on
+        // either model, whether the node is that literal or a fold whose
+        // source holds one (`0x10000000000000000ull - 1`). Read from the
+        // source tokens: a fold keeps its value unreduced, so a legal wrap
+        // (`-1ull`, `0xffffffffffffffffull * 2`) may lie outside 0 .. 2^64-1.
+        // Without tokens or a span, a value at or above 2^64 is unknown.
+        // (A2 fix round 2, re-verify N1.)
+        const TOO_WIDE = 1n << 64n;
+        if (toks && typeof x.s === 'number' && typeof x.e === 'number') {
+          if (toks.some((u) => u.t === 'num' && u.isInt && u.s >= x.s && u.e <= x.e && u.big >= TOO_WIDE)) return null;
+        } else if (big >= TOO_WIDE) return null;
         // A folded literal of another type whose source held a `long` /
         // `unsigned long` literal below 2^32 (`0ull + ~0ul`) has another
         // value on LLP64: unknown there.
@@ -23726,6 +23738,11 @@
       const E = this;
       const y = a && a.paren ? Object.assign({}, a, { paren: false }) : a;
       if (!y) return null;
+      // A literal too wide for any integer type has no value (A2 fix round
+      // 2, N1): no lane text for `18446744073709551616`.
+      const toks = cx && cx.ast && cx.ast._hipToks;
+      if (toks && typeof y.s === 'number' && typeof y.e === 'number'
+        && toks.some((u) => u.t === 'num' && u.isInt && u.s >= y.s && u.e <= y.e && u.big >= (1n << 64n))) return null;
       if (y.k === 'id' && y.name.parts.length === 1 && E.HIP_FULL_MASK_NAMES.has(y.name.parts[0].id) && !(scope && scope.vars && scope.vars.has(y.name.parts[0].id))) return E.HIP_ALL_ONES;
       // A cast (H-D6 has checked that its type is 8 bytes): the operand's
       // value as 64 bits when LP64 and LLP64 agree (`uint64_t(-1u)` is

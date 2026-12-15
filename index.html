@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zuyw8aVWMq4Lte2HWd70g/IjKtdVHNYnaW2irrlU0MM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-E5Dck8PUR2NSwqUsmSO9b7x1nfgIZ6q/71EuwuZ3iHk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -23790,6 +23790,18 @@ function stringifyArg(v) {
         if (!info || info.bits < 2) return null;
         const big = x.tok.big;
         let bits = info.bits;
+        // An integer literal no integer type can hold (`0xfffffffffffffffff`,
+        // 17 digits) makes the program ill-formed ([lex.icon]): no value, on
+        // either model, whether the node is that literal or a fold whose
+        // source holds one (`0x10000000000000000ull - 1`). Read from the
+        // source tokens: a fold keeps its value unreduced, so a legal wrap
+        // (`-1ull`, `0xffffffffffffffffull * 2`) may lie outside 0 .. 2^64-1.
+        // Without tokens or a span, a value at or above 2^64 is unknown.
+        // (A2 fix round 2, re-verify N1.)
+        const TOO_WIDE = 1n << 64n;
+        if (toks && typeof x.s === 'number' && typeof x.e === 'number') {
+          if (toks.some((u) => u.t === 'num' && u.isInt && u.s >= x.s && u.e <= x.e && u.big >= TOO_WIDE)) return null;
+        } else if (big >= TOO_WIDE) return null;
         // A folded literal of another type whose source held a `long` /
         // `unsigned long` literal below 2^32 (`0ull + ~0ul`) has another
         // value on LLP64: unknown there.
@@ -24296,6 +24308,11 @@ function stringifyArg(v) {
       const E = this;
       const y = a && a.paren ? Object.assign({}, a, { paren: false }) : a;
       if (!y) return null;
+      // A literal too wide for any integer type has no value (A2 fix round
+      // 2, N1): no lane text for `18446744073709551616`.
+      const toks = cx && cx.ast && cx.ast._hipToks;
+      if (toks && typeof y.s === 'number' && typeof y.e === 'number'
+        && toks.some((u) => u.t === 'num' && u.isInt && u.s >= y.s && u.e <= y.e && u.big >= (1n << 64n))) return null;
       if (y.k === 'id' && y.name.parts.length === 1 && E.HIP_FULL_MASK_NAMES.has(y.name.parts[0].id) && !(scope && scope.vars && scope.vars.has(y.name.parts[0].id))) return E.HIP_ALL_ONES;
       // A cast (H-D6 has checked that its type is 8 bytes): the operand's
       // value as 64 bits when LP64 and LLP64 agree (`uint64_t(-1u)` is
