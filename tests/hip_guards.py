@@ -152,6 +152,20 @@ def fake_engine(root: Path) -> None:
     write(root, x, s)
 
 
+def no_hip_cases(root: Path) -> None:
+    """Drop the hip corpus, bounds and preview cases (lane A2) in the copy:
+    they name the stub bank's questions, which the copy replaces."""
+    import re
+    v = Path("tests") / "cpp_variants.mjs"
+    write(root, v, "".join(l for l in read(root, v).splitlines(True) if "qid: 'hip_" not in l))
+    p = Path("tests") / "pattern_qa.mjs"
+    s, n = re.subn(r"const cases = track === 'hip'\s*\?.*?\n(\s*): track === 'cpp'",
+                   lambda m: "const cases = track === 'hip' ? []\n" + m.group(1) + ": track === 'cpp'",
+                   read(root, p), flags=re.S)
+    assert n == 2, "pattern_qa.mjs hip case lists changed; update hip_guards.no_hip_cases"
+    write(root, p, s)
+
+
 def set_final(root: Path) -> None:
     p = Path("tests") / "hip_bank.json"
     data = json.loads(read(root, p))
@@ -233,6 +247,8 @@ def pattern_cases() -> None:
           "pattern_qa: an 11/9/10/10/10 bank fails on the tier count", tail(out))
 
     root = make_copy("empty_final")
+    write(root, TEMPLATE, store_bank(read(root, TEMPLATE), "hip", {}))   # `{}` whatever the tree holds (A2 adds a stub)
+    no_hip_cases(root)
     code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"])
     check(code == 0 and "NOTICE hip full-bank lints" in out,
           "pattern_qa: the empty bank is a notice while it is partial", tail(out))
@@ -255,6 +271,7 @@ def pattern_cases() -> None:
     root = make_copy("stub_engine")
     write(root, TEMPLATE, one_hip_question(read(root, TEMPLATE)))
     fake_engine(root)
+    no_hip_cases(root)
     code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"])
     check(code == 0 and "NOTICE near-copy check (HIP-SPEC 7.4) is not implemented yet" in out
           and "NOTICE hip bounds / preview / corpus: no bounds cases, no preview cases, 0 corpus cases" in out,

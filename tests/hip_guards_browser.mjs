@@ -8,14 +8,15 @@
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.js \
  *     node tests/hip_guards_browser.mjs http://127.0.0.1:8841/ [--keep]
  *
- * The URL must serve this checkout's root (the one-question copy is loaded
- * from <URL>.tmp/hip_guards/hip_one/).
+ * The URL must serve this checkout's root (the copies are loaded from
+ * <URL>.tmp/hip_guards/<name>/).
  *   hip_one   one hip question (no HipEngine): engine_regress runs to its
  *             summary, both "no answer key is a meta-command" rows pass (they
  *             threw a TypeError on a track missing from a pinned map), and
  *             the #7 note names the bank size, not cuda.
- *   final_er  tests/hip_bank.json final=true with the empty bank: #8 fails,
- *             and nothing else does.
+ *   final_er  tests/hip_bank.json final=true with the empty bank (`{}` in the
+ *             copy, built and loaded from <URL>.tmp/hip_guards/final_er/): #8
+ *             fails, and nothing else does.
  * Exit 0 when both behave, 1 otherwise.
  */
 import fs from 'fs';
@@ -106,9 +107,15 @@ try {
   }
   {
     const root = makeCopy('final_er');
+    // `{}` whatever the tree holds (lane A2 adds a five-question stub), built
+    // and served from the copy, so the page and the tests see the same bank.
+    const tp = path.join(root, TEMPLATE);
+    fs.writeFileSync(tp, storeBank(fs.readFileSync(tp, 'utf8'), 'hip', {}));
+    const b = run(root, process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3'), ['build.py']);
+    check(b.code === 0, 'the empty-bank copy builds', tail(b.out));
     const sw = path.join(root, 'tests', 'hip_bank.json');
     fs.writeFileSync(sw, JSON.stringify({ ...JSON.parse(fs.readFileSync(sw, 'utf8')), final: true }, null, 2) + '\n');
-    const { code, out } = run(root, 'node', ['tests/engine_regress.mjs', url]);
+    const { code, out } = run(root, 'node', ['tests/engine_regress.mjs', url + '.tmp/hip_guards/final_er/']);
     const fails = out.split('\n').filter((l) => l.startsWith('FAIL'));
     check(code === 1 && fails.length === 1 && fails[0].includes('#8')
       && out.includes('says the hip bank is final, but it holds 0/0/0/0/0'),
