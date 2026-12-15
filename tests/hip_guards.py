@@ -15,9 +15,12 @@ Cases:
             and, once tests/hip_bank.json says the bank is final, `{}` and a
             tier that is not 10 questions.
   pattern   pattern_qa: a tier over 10 fails at any stage; the full-bank
-            lints, the near-copy check and the hip bounds / preview / corpus
-            floors are a notice on a partial bank and a failure once the bank
-            is final (by the file or by HIP_BANK_FINAL=1).
+            lints and the hip bounds / preview / corpus floors are a notice
+            on a partial bank and a failure once the bank is final (by the
+            file or by HIP_BANK_FINAL=1); the near-copy check (HIP-SPEC 7.4)
+            runs on the stand-in and fails on the stub bank when an
+            alternate is a CUDA key in HIP spelling (an engine accept) or a
+            superseded design draft of HIP-SPEC A.4 (similarity 0.85, plain).
   leak      answer_leak: with no hip questions, a CUDA key in a HIP lesson
             still fails the hip -> cuda cross-check.
   redteam   redteam: tests/redteam_hip.json that is not a list fails.
@@ -273,12 +276,38 @@ def pattern_cases() -> None:
     fake_engine(root)
     no_hip_cases(root)
     code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"])
-    check(code == 0 and "NOTICE near-copy check (HIP-SPEC 7.4) is not implemented yet" in out
+    # The stand-in is a CUDA question renamed, so the near-copy check (hard
+    # from the first hip question) flags it, and nothing else fails.
+    fails = [l for l in out.splitlines() if l.strip().startswith("FAIL [")]
+    check(code == 1 and "near-copy (HIP-SPEC 7.4): 1 questions" in out and "control 50/50" in out
+          and fails and all(l.strip().startswith("FAIL [near-copy] hip_intro_01") for l in fails)
           and "NOTICE hip bounds / preview / corpus: no bounds cases, no preview cases, 0 corpus cases" in out,
-          "pattern_qa: with a HipEngine, the empty hip case lists and the near-copy gap are notices", tail(out, 14))
+          "pattern_qa: with a HipEngine, the near-copy check runs (and flags the renamed-CUDA stand-in); the empty hip case lists are notices",
+          tail(out, 14))
     code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"], {"HIP_BANK_FINAL": "1"})
-    check(code == 1 and "FAIL [hip-cases]" in out and "FAIL [near-copy]" in out,
+    check(code == 1 and "FAIL [hip-cases]" in out,
           "pattern_qa: ... and failures once the bank is final", tail(out, 14))
+
+    # HIP-SPEC 7.4 is hard from the first stub (Checkpoint A fix round,
+    # journeys lens M1): one alternate each, on the real stub bank.
+    for name, alt, want in [
+        ("near_copy_engine", "HIP_CHECK(hipMallocManaged(&data, n * sizeof(float)));",
+         "CudaEngine accepts it for cuda_ama_09"),
+        ("near_copy_dice", "HIP_CHECK(hipHostMalloc(&h_stage, n * sizeof(float), hipHostMallocMapped));",
+         "plain similarity 0.85 against cuda_exp_06"),
+    ]:
+        root = make_copy(name)
+        t = read(root, TEMPLATE)
+        bank = load_bank(t, "hip")
+        q = next((x for x in bank.get("introductory", []) if x["id"] == "hip_intro_01"), None)
+        if q is None:
+            check(False, "pattern_qa near-copy (" + name + "): the stub bank has no hip_intro_01")
+            continue
+        q["assertion"]["structure_alts"] = list(q["assertion"].get("structure_alts") or []) + [alt]
+        write(root, TEMPLATE, store_bank(t, "hip", bank))
+        code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"])
+        check(code == 1 and "FAIL [near-copy] hip_intro_01" in out and want in out,
+              "pattern_qa: the near-copy check fails on " + json.dumps(alt) + " (" + want + ")", tail(out, 14))
 
 
 def leak_cases() -> None:

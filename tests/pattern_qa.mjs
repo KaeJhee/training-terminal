@@ -37,9 +37,13 @@
  *   preview      the Run preview of an `auto` answer never shows the key's type
  * hip only (HIP-SPEC 7.2): per question, a boolean `hip_specific`, 1-3 tags
  * from TAG_VOCAB.hip and three hints within 120 / 220 / 260 characters; a
- * tier with more than 10 questions always fails. The full-bank lints (10 per
+ * tier with more than 10 questions always fails. The near-copy check of 7.4
+ * (tests/lib/near_copy.mjs: 0 CudaEngine accepts of the four CUDA spellings,
+ * masked bigram similarity under each bar less the 0.05 margin, the 50/50
+ * control) is a hard failure from the first hip question; --verbose prints
+ * each question's nearest CUDA item. The full-bank lints (10 per
  * tier, every tag used at least twice, at least 25 `hip_specific`) and the
- * hip floors (the near-copy check of 7.4, at least 80 corpus cases, bounds
+ * hip floors (at least 80 corpus cases, bounds
  * and preview cases) print a notice while the bank is partial, and are hard
  * failures once tests/hip_bank.json says the bank is final (Checkpoint B;
  * HIP_BANK_FINAL=1 turns that on for one run). A hip bank with no HipEngine
@@ -51,6 +55,7 @@ import path from 'path';
 import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers, TIER_ORDER } from './lib/template_extract.mjs';
 import { CASES as CORPUS, HIP_SYNTH } from './cpp_variants.mjs';
 import { literalLint } from './lib/literal_lint.mjs';
+import { nearCopy, MAPPINGS } from './lib/near_copy.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -534,8 +539,8 @@ function hipLints(byTier) {
   TIER_ORDER.forEach((ti, k) => {
     if (perTier[k] > 10) fail('hip-bank', 'hip.' + ti + ' has ' + perTier[k] + ' questions (at most 10)');
   });
-  // HIP-SPEC 7.4: required from the first stub; no section 8 lane owns it yet.
-  if (items.length) hipFloor('near-copy', 'near-copy check (HIP-SPEC 7.4) is not implemented yet');
+  // HIP-SPEC 7.2 / 7.4: the near-copy check, hard from the first stub.
+  if (items.length) nearCopyCheck(items);
   const complete = perTier.every((k) => k === 10) && items.every(({ q }) => /^hip_/.test(q.id));
   if (!complete) {
     hipFloor('hip-bank', 'hip full-bank lints (10 per tier, every tag used twice, at least ' + HIP_HS_FLOOR
@@ -549,6 +554,33 @@ function hipLints(byTier) {
   if (hs < HIP_HS_FLOOR) fail('hip-bank', hs + ' questions are hip_specific (at least ' + HIP_HS_FLOOR + ', HIP-SPEC H5)');
   console.log('  hip full bank: 50 questions, 10 per tier, ' + hs + ' hip_specific, every TAG_VOCAB.hip tag used at least twice: '
     + (vocab.every((tg) => (use[tg] || 0) >= 2) && hs >= HIP_HS_FLOOR ? 'ok' : 'FAILED'));
+}
+
+/** HIP-SPEC 7.4 (H6): each hip structure and alternate, mapped to CUDA four
+ *  ways, is accepted by no CUDA question and stays under the similarity bars
+ *  less the 0.05 margin; control: every CUDA key passes its own question. */
+function nearCopyCheck(items) {
+  const cudaItems = flattenTiers(loadTrackQuestions(tpl, 'cuda'));
+  if (!CudaEngine || !cudaItems.length) { fail('near-copy', 'needs CudaEngine and the CUDA bank'); return; }
+  const res = nearCopy({ CudaEngine, hipItems: items, cudaItems });
+  const f2 = (x) => (x < 0 ? '-' : x.toFixed(2));
+  const at = (b) => (b.id ? b.id + (b.mp && b.mp !== 'plain' ? ' ' + b.mp : '') : 'none');
+  const max = { plain: { v: -1 }, any: { v: -1 }, statement: { v: -1 } };
+  for (const r of res.rows) {
+    for (const k of Object.keys(max)) if (r.best[k].v > max[k].v) max[k] = Object.assign({ q: r.id }, r.best[k]);
+    if (VERBOSE) {
+      console.log('    ' + r.id.padEnd(14) + ' engine ' + r.accepts + '   plain ' + f2(r.best.plain.v) + ' ' + at(r.best.plain).padEnd(14)
+        + ' any ' + f2(r.best.any.v) + ' ' + at(r.best.any).padEnd(20) + ' statement ' + f2(r.best.statement.v) + ' ' + at(r.best.statement));
+    }
+  }
+  for (const msg of res.failures) fail('near-copy', msg);
+  const L = res.limits;
+  console.log('  near-copy (HIP-SPEC 7.4): ' + items.length + ' questions x ' + MAPPINGS.length + ' CUDA spellings vs ' + cudaItems.length
+    + ' CUDA questions: engine accepts ' + res.rows.reduce((n, r) => n + r.accepts, 0) + ', control ' + res.control.ok + '/' + res.control.n
+    + ' CUDA keys pass their own question');
+  console.log('  near-copy maxima: plain ' + f2(max.plain.v) + ' (' + (max.plain.q || '-') + ' vs ' + at(max.plain) + ', limit ' + L.plain.toFixed(2) + ')'
+    + '  any mapping ' + f2(max.any.v) + ' (' + (max.any.q || '-') + ' vs ' + at(max.any) + ', limit ' + L.any.toFixed(2) + ')'
+    + '  statement ' + f2(max.statement.v) + ' (' + (max.statement.q || '-') + ' vs ' + at(max.statement) + ', limit ' + L.statement.toFixed(2) + ')');
 }
 
 const dump = {};
