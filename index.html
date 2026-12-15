@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EaDwH8asN0Zw6R6XNDZq1nQv1u89z0zMW2epQyH9LgQ=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-C2Pybm7yoH8wj6MNwNI4jRq59taFKU3NG9l5/HQ2jBc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -13582,13 +13582,16 @@
       // move uses the length of the row it lands on.
       const R = this._mapCells.length;
       const len = (row) => this._mapCells[row].length;
+      // dr / dc: the way to keep looking when the target cell is .empty
+      // (an unauthored HIP item: visibility hidden, cannot take focus).
+      let dr = 0, dc = 0;
       switch (e.key) {
-        case 'ArrowRight': c = Math.min(len(r) - 1, c + 1); break;
-        case 'ArrowLeft':  c = Math.max(0, c - 1); break;
-        case 'ArrowDown':  r = Math.min(R - 1, r + 1); break;
-        case 'ArrowUp':    r = Math.max(0, r - 1); break;
-        case 'Home': c = 0; if (e.ctrlKey) r = 0; break;
-        case 'End':  if (e.ctrlKey) r = R - 1; c = len(r) - 1; break;
+        case 'ArrowRight': c = Math.min(len(r) - 1, c + 1); dc = 1; break;
+        case 'ArrowLeft':  c = Math.max(0, c - 1); dc = -1; break;
+        case 'ArrowDown':  r = Math.min(R - 1, r + 1); dr = 1; break;
+        case 'ArrowUp':    r = Math.max(0, r - 1); dr = -1; break;
+        case 'Home': c = 0; dc = 1; if (e.ctrlKey) { r = 0; dr = 1; } break;
+        case 'End':  if (e.ctrlKey) { r = R - 1; dr = -1; } c = len(r) - 1; dc = -1; break;
         case 'Enter': case ' ':
           // Handle activation here so the key never reaches xterm.
           e.preventDefault();
@@ -13598,7 +13601,27 @@
       }
       e.preventDefault();
       c = Math.min(c, len(r) - 1);
-      const n = this._mapCells[r][c];
+      // Fix round (UX m2): never move the roving tab stop onto an .empty
+      // cell. A horizontal move keeps going the same way along its row; a
+      // move that changes rows takes the nearest filled cell of the row it
+      // lands on (towards the row start first), else keeps going row by
+      // row. No filled cell that way: focus and the tab stop stay put.
+      const filled = (rr, cc) => !this._mapCells[rr][cc].classList.contains('empty');
+      const nearest = (rr, cc) => {
+        for (let k = cc; k >= 0; k--) if (filled(rr, k)) return k;
+        for (let k = cc + 1; k < len(rr); k++) if (filled(rr, k)) return k;
+        return -1;
+      };
+      let n = null;
+      if (dr === 0) {
+        for (let k = c; k >= 0 && k < len(r); k += dc) if (filled(r, k)) { n = this._mapCells[r][k]; break; }
+      } else {
+        for (let rr = r; rr >= 0 && rr < R; rr += dr) {
+          const k = nearest(rr, e.key === 'End' ? len(rr) - 1 : Math.min(c, len(rr) - 1));
+          if (k >= 0) { n = this._mapCells[rr][k]; break; }
+        }
+      }
+      if (!n || n === b) return;
       this._mapRove(n);
       n.focus();
     },
@@ -14487,6 +14510,21 @@
     },
 
     /* Practice panel */
+    /** v4.5 (H14): a locked daily label wider than its cell (HIP LOCKED in
+     *  the 210px rail) reads "HIP ⊘"; the aria-label and title say why.
+     *  Measured from the long label each time, so it also re-fits when the
+     *  window is resized (fix round UX m1: called from onResize). A hidden
+     *  panel measures 0 and keeps the long label. */
+    fitDaily() {
+      const dt = document.getElementById('daily-tracks');
+      if (!dt) return;
+      Array.from(dt.children).forEach((b) => {
+        const t = b.dataset.dtrack;
+        if (b.getAttribute('aria-disabled') !== 'true' || !PROMO_SHORT[t]) return;
+        b.textContent = PROMO_SHORT[t] + ' LOCKED';
+        if (b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 1) b.textContent = PROMO_SHORT[t] + ' ⊘';
+      });
+    },
     renderPanel(app) {
       if (!app || !app.state) return;
       const today = localDay();
@@ -14515,12 +14553,9 @@
           // A locked track stays clickable (cmdStart explains the lock).
           b.textContent = PROMO_SHORT[t] + (lock ? ' LOCKED' : (done ? ' ✓' : ''));
           if (lock) { b.setAttribute('aria-disabled', 'true'); b.title = lock; } else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
-          // v4.5 (H14): a locked label wider than its cell (HIP LOCKED in
-          // the 210px rail) reads "HIP ⊘"; the aria-label and title say why.
-          // A hidden panel measures 0 and keeps the long label.
-          if (lock && b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 1) b.textContent = PROMO_SHORT[t] + ' ⊘';
           b.setAttribute('aria-label', t + ' daily drill, ' + (lock ? 'locked. ' + lock : (done ? 'done today' : 'open')));
         });
+        this.fitDaily();
       }
       const open = Math.max(1, openTracks(app.state).length);
       const heat = document.getElementById('daily-heat');
@@ -26571,8 +26606,14 @@ function stringifyArg(v) {
     // ResizeObserver catches layout shifts from CSS breakpoints (rail hide/show),
     // not just window resize. Falls back to the resize event where unsupported.
     const termEl = document.querySelector('.terminal-container');
+    let dailyFitFrame = 0;
     const onResize = () => {
       try { fitAddon.fit(); } catch (_) {}
+      // Fix round (UX m1): re-fit the daily grid's locked labels (H14) on
+      // the next frame, once per frame however many resizes arrive.
+      if (!dailyFitFrame) {
+        dailyFitFrame = requestAnimationFrame(() => { dailyFitFrame = 0; try { GhostPracticeUI.fitDaily(); } catch (_) {} });
+      }
       // v4.0.4: fit() reflows wrapped lines to the new width; xterm re-lays the
       // input in place (the screen stays correct), but the app's redraw anchor is
       // now stale. Re-sync it to the cursor's TRUE physical row at the new width

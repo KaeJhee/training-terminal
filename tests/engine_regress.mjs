@@ -3139,14 +3139,27 @@ if (!process.env.SKIP_PYTHON) {
     window.addEventListener('error', onErr);
     const key = (from, k, ctrl) => {
       const el = cells[from.r][from.c];
+      GhostPanels._mapRove(el);
       el.dispatchEvent(new KeyboardEvent('keydown', { key: k, ctrlKey: !!ctrl, bubbles: true, cancelable: true }));
       const p = GhostPanels._mapPos || {};
       return p.r + ',' + p.c;
     };
-    const moves = [[{ r: 19, c: 14 }, 'ArrowDown', false, '20,4'], [{ r: 19, c: 2 }, 'ArrowDown', false, '20,2'], [{ r: 20, c: 4 }, 'ArrowRight', false, '20,4'],
+    const full = [[{ r: 19, c: 14 }, 'ArrowDown', false, '20,4'], [{ r: 19, c: 2 }, 'ArrowDown', false, '20,2'], [{ r: 20, c: 4 }, 'ArrowRight', false, '20,4'],
       [{ r: 20, c: 4 }, 'ArrowUp', false, '19,4'], [{ r: 25, c: 0 }, 'End', false, '25,4'], [{ r: 3, c: 0 }, 'End', false, '3,14'],
       [{ r: 0, c: 0 }, 'End', true, '29,4'], [{ r: 29, c: 4 }, 'Home', true, '0,0'], [{ r: 29, c: 4 }, 'ArrowDown', false, '29,4']];
-    moves.forEach(([from, k, ctrl, want]) => { const got = key(from, k, ctrl); if (got !== want) fails.push(`${k}${ctrl ? '+ctrl' : ''} from ${from.r},${from.c}: ${got} (want ${want})`); });
+    // Fix round (UX m2): an .empty cell (unauthored HIP item) is never a
+    // target. No HIP bank: band 3 is all empty, so moves into it stay put
+    // and Ctrl+End stops at band 2's corner. A partial bank: every move
+    // from a filled cell lands on a filled cell.
+    const nHip = document.querySelectorAll('.mmap-cell[data-mtrack="hip"]:not(.empty)').length;
+    const none = [[{ r: 19, c: 14 }, 'ArrowDown', false, '19,14'], [{ r: 19, c: 2 }, 'ArrowDown', false, '19,2'], [{ r: 3, c: 0 }, 'End', false, '3,14'],
+      [{ r: 0, c: 0 }, 'End', true, '19,14'], [{ r: 19, c: 14 }, 'Home', true, '0,0']];
+    const moves = nHip === 50 ? full : (nHip === 0 ? none : full.filter(([f]) => !cells[f.r][f.c].classList.contains('empty')).map((m) => [m[0], m[1], m[2], null]));
+    moves.forEach(([from, k, ctrl, want]) => {
+      const got = key(from, k, ctrl);
+      const [gr, gc] = got.split(',').map(Number);
+      if (want ? got !== want : (!cells[gr] || !cells[gr][gc] || cells[gr][gc].classList.contains('empty'))) fails.push(`${k}${ctrl ? '+ctrl' : ''} from ${from.r},${from.c}: ${got} (want ${want || 'a filled cell'})`);
+    });
     window.removeEventListener('error', onErr);
     errs.forEach((e) => fails.push('map key error: ' + e));
     if (document.querySelectorAll('.mmap-cell[data-mtrack="hip"]:not(.locked):not(.empty)').length && t.hasHip()) fails.push('hip cells not locked');
@@ -3442,11 +3455,22 @@ if (!process.env.SKIP_PYTHON) {
   {
     const fails = [];
     await p7.evaluate(async () => { await window.__t.fresh(); });
-    // v4.5: while the HIP bank is partial its unauthored cells are .empty
-    // (visibility: hidden) and cannot take focus; show them for this row so
-    // the keys are what is tested.
-    await p7.evaluate(() => { const st = document.createElement('style'); st.id = 'er9-show-empty'; st.textContent = '.mmap-cell.empty { visibility: visible !important; }'; document.head.appendChild(st); });
-    const pos = () => p7.evaluate(() => { const p = window.__ghost.GhostPanels._mapPos; const a = document.activeElement; return { r: p.r, c: p.c, track: a && a.dataset ? a.dataset.mtrack : null }; });
+    // v4.5 fix round (UX m2): no CSS override. While the HIP bank is partial
+    // its unauthored cells are .empty (visibility hidden); the keys must
+    // never park the roving tab stop on one. After every key: exactly one
+    // cell has tabIndex 0, it is filled, and it has focus.
+    const pos = () => p7.evaluate(() => {
+      const p = window.__ghost.GhostPanels._mapPos; const a = document.activeElement;
+      const stops = Array.from(document.querySelectorAll('#mission-map .mmap-cell')).filter((x) => x.tabIndex === 0);
+      return { r: p.r, c: p.c, track: a && a.dataset ? a.dataset.mtrack : null,
+               stops: stops.map((x) => x.dataset.r + ',' + x.dataset.c + (x.classList.contains('empty') ? '(empty)' : '')),
+               focused: !!(a && stops.length === 1 && a === stops[0]) };
+    });
+    const inv = (label, p) => { if (p.stops.length !== 1 || /empty/.test(p.stops[0]) || !p.focused) fails.push(label + ': tab stop ' + JSON.stringify(p)); };
+    // The filled HIP cells in reading order (none on a build with no HIP bank).
+    const hipCells = await p7.evaluate(() => Array.from(document.querySelectorAll('.mmap-cell[data-mtrack="hip"]:not(.empty)'))
+      .map((x) => [Number(x.dataset.r), Number(x.dataset.c)]).sort((x, y) => x[0] - y[0] || x[1] - y[1]));
+    const hipFull = hipCells.length === 50;
     await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="9"][data-c="0"]'); b.focus(); });
     let p = await pos();
     if (p.r !== 9 || p.c !== 0 || p.track !== 'python') fails.push('setup: focus ' + JSON.stringify(p));
@@ -3460,22 +3484,47 @@ if (!process.env.SKIP_PYTHON) {
     await p7.keyboard.press('Home'); p = await pos();
     if (p.r !== 10 || p.c !== 0) fails.push('Home: ' + JSON.stringify(p));
     await p7.keyboard.press('Control+End'); p = await pos();
-    if (p.r !== 29 || p.c !== 4 || p.track !== 'hip') fails.push('Ctrl+End (v4.5: band 3, 5 cells): ' + JSON.stringify(p));
+    inv('Ctrl+End', p);
+    // The last filled cell in reading order: band 3's corner when the HIP
+    // bank is full, band 2's when it is empty.
+    const last = hipCells.length ? hipCells[hipCells.length - 1] : [19, 14];
+    if (p.r !== last[0] || p.c !== last[1]) fails.push('Ctrl+End (v4.5: the last filled cell, ' + last + '): ' + JSON.stringify(p));
+    if (hipFull && (p.r !== 29 || p.c !== 4 || p.track !== 'hip')) fails.push('Ctrl+End (full bank: band 3, 5 cells): ' + JSON.stringify(p));
     await p7.keyboard.press('Control+Home'); p = await pos();
     if (p.r !== 0 || p.c !== 0 || p.track !== 'python') fails.push('Ctrl+Home: ' + JSON.stringify(p));
-    // v4.5 (M3): band 2's last column down into band 3 clamps to its 5th cell.
+    // v4.5 (M3): band 2's last column down into band 3 clamps to its 5th
+    // cell (full bank); with no filled cell below, focus stays put.
     await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="14"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
     await p7.keyboard.press('ArrowDown'); p = await pos();
-    if (p.r !== 20 || p.c !== 4 || p.track !== 'hip') fails.push('ArrowDown from band 2 column 15 into band 3: ' + JSON.stringify(p));
-    await p7.keyboard.press('ArrowRight'); p = await pos();
-    if (p.r !== 20 || p.c !== 4) fails.push('ArrowRight at the end of a band 3 row: ' + JSON.stringify(p));
-    await p7.keyboard.press('End'); p = await pos();
-    if (p.r !== 20 || p.c !== 4) fails.push('End on a band 3 row: ' + JSON.stringify(p));
-    await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="29"][data-c="0"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
-    await p7.keyboard.press('ArrowDown'); p = await pos();
-    if (p.r !== 29) fails.push('ArrowDown past the last row: ' + JSON.stringify(p));
-    await p7.evaluate(() => { document.activeElement && document.activeElement.blur(); const st = document.getElementById('er9-show-empty'); if (st) st.remove(); });
-    report('v4.3 #9 (v4.5 M3): three-band map keyboard navigation (ArrowDown crosses bands and clamps into band 3; Home/End per row; Ctrl+Home/End corners)', fails);
+    inv('ArrowDown from 19,14', p);
+    if (!hipCells.length && (p.r !== 19 || p.c !== 14)) fails.push('ArrowDown into an empty band 3 moved: ' + JSON.stringify(p));
+    if (hipCells.length && p.track !== 'hip') fails.push('ArrowDown into a partly filled band 3 did not reach a HIP cell: ' + JSON.stringify(p));
+    // The map stays in the Tab order: Shift+Tab out, Tab back, same cell.
+    const at = [p.r, p.c];
+    await p7.keyboard.press('Shift+Tab'); await p7.keyboard.press('Tab'); p = await pos();
+    if (p.r !== at[0] || p.c !== at[1] || !p.focused) fails.push('Shift+Tab, Tab did not come back to ' + at + ': ' + JSON.stringify(p));
+    if (hipFull) {
+      await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="14"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+      await p7.keyboard.press('ArrowDown'); p = await pos();
+      if (p.r !== 20 || p.c !== 4 || p.track !== 'hip') fails.push('ArrowDown from band 2 column 15 into band 3: ' + JSON.stringify(p));
+      await p7.keyboard.press('ArrowRight'); p = await pos();
+      if (p.r !== 20 || p.c !== 4) fails.push('ArrowRight at the end of a band 3 row: ' + JSON.stringify(p));
+      await p7.keyboard.press('End'); p = await pos();
+      if (p.r !== 20 || p.c !== 4) fails.push('End on a band 3 row: ' + JSON.stringify(p));
+      await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="29"][data-c="0"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+      await p7.keyboard.press('ArrowDown'); p = await pos();
+      if (p.r !== 29) fails.push('ArrowDown past the last row: ' + JSON.stringify(p));
+    } else {
+      await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="0"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+      await p7.keyboard.press('ArrowDown'); p = await pos(); inv('ArrowDown from 19,0', p);
+      await p7.keyboard.press('ArrowDown'); p = await pos(); inv('ArrowDown again', p);
+      await p7.keyboard.press('End'); p = await pos(); inv('End', p);
+      await p7.keyboard.press('ArrowRight'); p = await pos(); inv('ArrowRight', p);
+      await p7.keyboard.press('Control+End'); p = await pos(); inv('Ctrl+End again', p);
+      await p7.keyboard.press('Shift+Tab'); await p7.keyboard.press('Tab'); p = await pos(); inv('Shift+Tab, Tab', p);
+    }
+    await p7.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+    report('v4.3 #9 (v4.5 M3, fix round UX m2): three-band map keyboard navigation (ArrowDown crosses bands and clamps into band 3; Home/End per row; Ctrl+Home/End corners; the tab stop never lands on an empty cell and the map stays in the Tab order)', fails);
   }
 
   // #10 375px: the start bar does not overflow; no topic label is cut off.
@@ -3567,9 +3616,29 @@ if (!process.env.SKIP_PYTHON) {
         if (sheet) { await p7.keyboard.press('Escape'); await p7.waitForTimeout(150); }
       }
     }
+    // Fix round (UX m1): H14 re-fits on a real resize, with no renderAll
+    // and no command in between (1280 -> 1024 -> 901 -> 1280).
+    await p7.setViewportSize({ width: 1280, height: 800 });
+    await p7.waitForTimeout(150);
+    await p7.evaluate(() => { const app = window.__ghost.app; app.ui.renderAll(app); });
+    for (const w of [1024, 901, 1280]) {
+      await p7.setViewportSize({ width: w, height: 800 });
+      await p7.waitForTimeout(200);
+      const d = await p7.evaluate(() => Array.from(document.querySelectorAll('#daily-tracks button')).filter((b) => b.getClientRects().length)
+        .map((b) => ({ t: b.dataset.dtrack, text: b.textContent, cw: b.clientWidth, sw: b.scrollWidth, locked: b.getAttribute('aria-disabled') === 'true' })));
+      const hip = d.find((b) => b.t === 'hip');
+      if (!hip) { fails.push('resize to ' + w + 'px: no daily HIP button'); continue; }
+      d.filter((b) => b.locked && b.sw > b.cw + 1).forEach((b) => fails.push('resize to ' + w + 'px without a re-render: ' + b.text + ' cut off (' + b.cw + '/' + b.sw + ')'));
+      if (hip.locked && !['HIP LOCKED', 'HIP ⊘'].includes(hip.text)) fails.push('resize to ' + w + 'px: daily HIP label ' + hip.text);
+      // Wider again: the long label comes back where it fits.
+      if (hip.locked && hip.text === 'HIP ⊘') {
+        const fits = await p7.evaluate(() => { const b = document.querySelector('#daily-tracks button[data-dtrack="hip"]'); const k = b.textContent; b.textContent = 'HIP LOCKED'; const ok = b.scrollWidth <= b.clientWidth + 1; b.textContent = k; return ok; });
+        if (fits) fails.push('resize to ' + w + 'px: HIP ⊘ kept where HIP LOCKED fits');
+      }
+    }
     await p7.setViewportSize({ width: 1280, height: 800 });
     await p7.waitForTimeout(200);
-    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA HIP) and no topic / rail / daily label is cut off; one row at 640-1280px (seven buttons, long labels above 1100px); daily grid 3 + 3 + 1 with HIP LOCKED or HIP ⊘; three-band map at 768, 900 and 1280px', fails);
+    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA HIP) and no topic / rail / daily label is cut off; one row at 640-1280px (seven buttons, long labels above 1100px); daily grid 3 + 3 + 1 with HIP LOCKED or HIP ⊘; three-band map at 768, 900 and 1280px; the locked daily label re-fits on resize (fix round UX m1)', fails);
   }
 
   const r11 = await p7.evaluate(async () => {
