@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: six tracks (SQL, Python, JavaScript, Rust, C++ and a CUDA specialization), 300 graded questions, graded in the page. Not investment advice.">
+<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, graded in the page. Not investment advice.">
 <meta property="og:title" content="Ghost Training Terminal">
-<meta property="og:description" content="Practice in a Bloomberg-style terminal: six tracks (SQL, Python, JavaScript, Rust, C++ and a CUDA specialization), 300 graded questions, graded in the browser.">
+<meta property="og:description" content="Practice in a Bloomberg-style terminal: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, graded in the browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kaejhee.github.io/training-terminal/">
 <meta property="og:image" content="https://kaejhee.github.io/training-terminal/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The training terminal after clearing the C++ Intermediate tier: a promotion record to Experienced that opens the CUDA specialization, the next question, and progress rails for all six tracks.">
+<meta property="og:image:alt" content="The training terminal after clearing the C++ Intermediate tier: a promotion record to Experienced that opens the CUDA specialization, the next question, and progress rails for all seven tracks.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ghost Training Terminal">
-<meta name="twitter:description" content="Six tracks (SQL, Python, JavaScript, Rust, C++ and a CUDA specialization), 300 graded questions, in the browser.">
+<meta name="twitter:description" content="Seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, in the browser.">
 <meta name="twitter:image" content="https://kaejhee.github.io/training-terminal/og.png">
 <!-- CSP. build.py fills the two {{…}} tokens: the sha256 of each
      inline script element (so script-src needs no unsafe-inline) and the
@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tNG2Hkz9Sn3g4MOpOtLRzkju2xYFR+diUxYYiJ1VSsM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gEDAR544CFeWl8l/cfNPpTx6y+IYOigMPYXZPHAjY4o=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -393,7 +393,7 @@
   }
   .track-header.active { color: hsl(var(--h-amber)); }
   .track-header.active::before { content: '▸ '; color: hsl(var(--h-amber)); }
-  /* v4.3: six tracks. Only the active track shows its five-tier block; each
+  /* v4.3: six tracks (v4.5: seven). Only the active track shows its five-tier block; each
      other track is one compact row (label, five tier pips, current tier).
      The zero-height bar keeps .progress-bar-fill for GhostFX.onGraded. */
   .track-block.compact { margin-bottom: 2px; }
@@ -565,9 +565,12 @@
   .start-btn[aria-disabled="true"] { color: hsl(var(--h-dim)); border-color: hsl(var(--h-border-strong)); border-style: dashed; }
   .start-btn[aria-disabled="true"]:hover { background: transparent; color: hsl(var(--h-muted)); box-shadow: none; }
   .start-btn .sl-short { display: none; }
-  /* Six long labels need about 720px with DM Mono on Windows and more on the
-     Linux CI runner (two rows at 768px), so the bottom bar goes short with
-     the rest of the mobile layout, at 900px and below. */
+  /* Seven long labels need about 810px (v4.5, H15: measured 776px of the
+     824px bar with DM Mono on Windows Chromium, one row at 901px) and more
+     on the Linux CI runner (two rows at 768px), so the bottom bar goes
+     short with the rest of the mobile layout, at 900px and below.
+     engine_regress #10 checks one row at 901px; if that fails on CI, raise
+     this breakpoint to 1100px (HIP-SPEC H15 / Q6). */
   @media (max-width: 900px) { #start-bar .start-btn .sl-long { display: none; } #start-bar .start-btn .sl-short { display: inline; } }
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -1059,7 +1062,7 @@
   .mmap { display: grid; grid-template-columns: repeat(var(--map-cols, 4), minmax(0, 1fr)); gap: 0 6px; }
   #mission-map { --map-cols: 3; }
   .mmap-heads { display: grid; grid-template-columns: repeat(var(--map-cols, 4), minmax(0, 1fr)); gap: 0 6px; margin-bottom: 4px; }
-  .mmap-heads.band2 { margin-top: 8px; }
+  .mmap-heads.bandn { margin-top: 8px; }
   .mmap-lock { color: hsl(var(--h-dim)); font-size: 11px; letter-spacing: .04em; margin: 0 0 4px; }
   .mmap-lock[hidden] { display: none; }
   .mmap-head { color: hsl(var(--h-muted)); font-size: 11px; letter-spacing: .08em; text-align: center; }
@@ -1508,6 +1511,7 @@
             <button type="button" data-ttrack="rust" aria-pressed="false">RS</button>
             <button type="button" data-ttrack="cpp" aria-pressed="false">C++</button>
             <button type="button" data-ttrack="cuda" aria-pressed="false">CU</button>
+            <button type="button" data-ttrack="hip" aria-pressed="false">HIP</button>
           </div>
           <div class="topics-radar" id="topics-radar"></div>
           <ol class="topic-list" id="topics-list" aria-label="Mastery by topic"></ol>
@@ -1576,6 +1580,7 @@
             <button type="button" class="start-btn" data-track="rust"><span class="sl-long">Start Rust</span><span class="sl-short">RS</span></button>
             <button type="button" class="start-btn" data-track="cpp"><span class="sl-long">Start C++</span><span class="sl-short">C++</span></button>
             <button type="button" class="start-btn" data-track="cuda" aria-disabled="true"><span class="sl-long">Start CUDA</span><span class="sl-short">CUDA</span></button>
+            <button type="button" class="start-btn" data-track="hip" aria-disabled="true"><span class="sl-long">Start HIP</span><span class="sl-short">HIP</span></button>
           </div>
         </div>
       </div>
@@ -1630,6 +1635,7 @@
       <button type="button" class="start-btn" data-track="rust"><span class="sl-long">Start Rust</span><span class="sl-short">RS</span></button>
       <button type="button" class="start-btn" data-track="cpp"><span class="sl-long">Start C++</span><span class="sl-short">C++</span></button>
       <button type="button" class="start-btn" data-track="cuda" aria-disabled="true"><span class="sl-long">Start CUDA</span><span class="sl-short">CUDA</span></button>
+      <button type="button" class="start-btn" data-track="hip" aria-disabled="true"><span class="sl-long">Start HIP</span><span class="sl-short">HIP</span></button>
     </div>
     <div id="track-tools" hidden>
     <button type="button" class="action-btn run" id="btn-run" disabled>
@@ -13164,9 +13170,10 @@
      paths (insertText, handleLine, cmdGoto); nothing here grades.
      ============================================================ */
   const MAP_TRACKS = TRACKS;
-  // v4.3: two stacked bands of three tracks (5 tiers x 10 rows each). Band 1
-  // keeps the v4.2 order; band 2 is rust, cpp, cuda.
-  const MAP_BANDS = [TRACKS.slice(0, 3), TRACKS.slice(3, 6)];
+  // v4.3: stacked bands of three tracks (5 tiers x 10 rows each). Band 1
+  // keeps the v4.2 order; band 2 is rust, cpp, cuda. v4.5 (H12 option A,
+  // M1): band 3 is hip alone, in the first of the three columns.
+  const MAP_BANDS = [TRACKS.slice(0, 3), TRACKS.slice(3, 6), TRACKS.slice(6)];
   const MAP_LABEL = Object.fromEntries(TRACKS.map((t) => [t, trackShort(t)]));
   const SQL_RESULT_MAX_ROWS = 50;
 
@@ -13489,12 +13496,15 @@
       MAP_TRACKS.forEach((t) => TIER_ORDER.forEach((ti) => { total += ((QUESTIONS[t] && QUESTIONS[t][ti]) || []).length; }));
       const grid = hEl('div', 'mmap-rows');
       grid.setAttribute('role', 'grid');
-      grid.setAttribute('aria-label', `Mission map: ${total} questions in two bands of three tracks. Columns are track and tier, rows are items 1 to 10. Arrow keys move, Enter previews.`);
-      // _mapCells is 20 rows x 15 columns: ArrowDown from band 1 row 10
-      // moves to band 2 row 1. data-r / data-c are grid coordinates.
+      const nb = ['one', 'two', 'three', 'four', 'five'][MAP_BANDS.length - 1] || String(MAP_BANDS.length);
+      grid.setAttribute('aria-label', `Mission map: ${total} questions in ${nb} bands of up to three tracks. Columns are track and tier, rows are items 1 to 10. Arrow keys move, Enter previews.`);
+      // _mapCells is 30 rows: 15 columns in bands 1 and 2, 5 in band 3 (M2).
+      // ArrowDown from a band's row 10 moves to the next band's row 1;
+      // _mapKey clamps the column to the row it lands on. data-r / data-c
+      // are grid coordinates.
       this._mapCells = [];
       MAP_BANDS.forEach((band, bi) => {
-        const heads = hEl('div', 'mmap-heads' + (bi ? ' band2' : ''));
+        const heads = hEl('div', 'mmap-heads' + (bi ? ' bandn band' + (bi + 1) : ''));
         heads.setAttribute('aria-hidden', 'true');
         band.forEach((t) => { const h = hEl('div', 'mmap-head', MAP_LABEL[t]); heads.appendChild(h); this._mapHeads[t] = h; });
         grid.appendChild(heads);
@@ -13566,14 +13576,17 @@
       const b = e.target.closest && e.target.closest('.mmap-cell');
       if (!b || !this._mapCells) return;
       let r = Number(b.dataset.r), c = Number(b.dataset.c);
-      const R = this._mapCells.length, C = this._mapCells[0].length;
+      // v4.5 (M3): rows differ in length (band 3 has 5 cells), so every
+      // move uses the length of the row it lands on.
+      const R = this._mapCells.length;
+      const len = (row) => this._mapCells[row].length;
       switch (e.key) {
-        case 'ArrowRight': c = Math.min(C - 1, c + 1); break;
+        case 'ArrowRight': c = Math.min(len(r) - 1, c + 1); break;
         case 'ArrowLeft':  c = Math.max(0, c - 1); break;
         case 'ArrowDown':  r = Math.min(R - 1, r + 1); break;
         case 'ArrowUp':    r = Math.max(0, r - 1); break;
         case 'Home': c = 0; if (e.ctrlKey) r = 0; break;
-        case 'End':  c = C - 1; if (e.ctrlKey) r = R - 1; break;
+        case 'End':  if (e.ctrlKey) r = R - 1; c = len(r) - 1; break;
         case 'Enter': case ' ':
           // Handle activation here so the key never reaches xterm.
           e.preventDefault();
@@ -13582,6 +13595,7 @@
         default: return;
       }
       e.preventDefault();
+      c = Math.min(c, len(r) - 1);
       const n = this._mapCells[r][c];
       this._mapRove(n);
       n.focus();
@@ -14499,6 +14513,10 @@
           // A locked track stays clickable (cmdStart explains the lock).
           b.textContent = PROMO_SHORT[t] + (lock ? ' LOCKED' : (done ? ' ✓' : ''));
           if (lock) { b.setAttribute('aria-disabled', 'true'); b.title = lock; } else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
+          // v4.5 (H14): a locked label wider than its cell (HIP LOCKED in
+          // the 210px rail) reads "HIP ⊘"; the aria-label and title say why.
+          // A hidden panel measures 0 and keeps the long label.
+          if (lock && b.clientWidth > 0 && b.scrollWidth > b.clientWidth + 1) b.textContent = PROMO_SHORT[t] + ' ⊘';
           b.setAttribute('aria-label', t + ' daily drill, ' + (lock ? 'locked. ' + lock : (done ? 'done today' : 'open')));
         });
       }
@@ -14782,7 +14800,7 @@
       const html = TRACKS_DISPLAY.map(track => {
         const tier = this.state.getCurrentTier(track);
         const isActive = active === track;
-        // v4.3: six tracks. The active track keeps its five-tier block; every
+        // v4.3: six tracks (v4.5: seven). The active track keeps its five-tier block; every
         // other track is one compact row (a click runs `start <t>` through
         // the [data-track] delegation). The zero-height bar keeps
         // .progress-bar-fill for GhostFX.onGraded.
@@ -23527,6 +23545,9 @@ function stringifyArg(v) {
      * long lines desync the redraw. Deferred-wrap aware: exactly `cols` chars
      * sit on one row (the wrap fires only when the next char is written). */
     _cols() { return (this.term && this.term.cols) ? this.term.cols : 80; }
+    /** v4.5 (D1): a lesson divider that fits the terminal: 40 cells at 44+
+     *  columns, cols - 4 below (37 at 41 columns, 375px), never under 10. */
+    _rule() { return this.C.label + '  ' + '─'.repeat(Math.max(10, Math.min(40, this._cols() - 4))) + this.C.reset; }
     _prefixLen(row) { return row === 0 ? this.prompt.length : 5; } // '...> ' = 5
     /** Cell width of one code point: 0 (combining), 1, or 2 (CJK / wide emoji).
      *  Prefers xterm's own table (the private unicodeService of the vendored
@@ -25964,7 +25985,7 @@ function stringifyArg(v) {
       const ansi = bundle && bundle.tiers && bundle.tiers[tierNum];
       this.writeln('');
       this.writeln('  ' + this.C.bold + `${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · CONCEPTS` + this.C.reset);
-      this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
+      this.writeln(this._rule());
       if (!ansi) {
         this.writeln(this.C.dim + '  (concepts content not available for this tier)' + this.C.reset);
       } else {
@@ -25994,7 +26015,7 @@ function stringifyArg(v) {
       if (isNarrow) {
         this.writeln('');
         this.writeln('  ' + this.C.bold + `${trackUpper(track)} CHEATSHEET` + this.C.reset);
-        this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
+        this.writeln(this._rule());
         this.term.write('\r\n');
         this.term.write(this._wrap(cheat.ansi));
         this.writeln('');
@@ -26087,7 +26108,7 @@ function stringifyArg(v) {
       const { track, tier, items, index } = this.exState;
       this.writeln('');
       this.writeln('  ' + this.C.bold + `${trackUpper(track)} · ${TIER_LABELS[tier].toUpperCase()} · EXAMPLE ${index + 1} of ${items.length}` + this.C.reset);
-      this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
+      this.writeln(this._rule());
       this.term.write('\r\n');
       this.term.write(this._wrap(items[index]));
       this.writeln('');
@@ -26124,15 +26145,21 @@ function stringifyArg(v) {
       }
       if (!trackUnlocked(this.state, foundTrack)) {
         // A locked specialization is previewed by name only, never entered.
+        // U4: a chained lock (HIP behind a locked CUDA) names the step that
+        // opens first; an empty bank says so.
         const req = TRACK_META[foundTrack].requires;
-        this.writeWrapped(this.C.dim + `  Locked: ${trackLabel(foundTrack)} opens after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]} (${qid}).` + this.C.reset);
+        const step = trackLockStep(this.state, foundTrack);
+        const sr = TRACK_META[step].requires;
+        const why = trackLockedEmpty(this.state, foundTrack) ? trackLockText(this.state, foundTrack)
+          : `${trackLabel(foundTrack)} opens after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]}` + (step !== foundTrack ? ` (${trackLabel(step)} opens after ${trackLabel(sr.track)} ${TIER_LABELS[sr.tier]} first)` : '');
+        this.writeWrapped(this.C.dim + `  Locked: ${why} (${qid}).` + this.C.reset);
         this.writeln('');
         this.writePrompt();
         return;
       }
       this.writeln('  ' + this.C.bold + `PREVIEW · ${qid}` + this.C.reset
                    + this.C.dim + `  (${foundTrack}, ${TIER_LABELS[foundTier]})` + this.C.reset);
-      this.writeln(this.C.label + '  ' + '─'.repeat(40) + this.C.reset);
+      this.writeln(this._rule());
       this.writeWrapped('  ' + found.prompt);
       const isComplete = this.state.isComplete(foundTrack, qid);
       const ladder = hintLadder(found);

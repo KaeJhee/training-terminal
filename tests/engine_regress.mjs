@@ -3124,14 +3124,32 @@ if (!process.env.SKIP_PYTHON) {
     const t = window.__t;
     const fails = [];
     await t.fresh();
+    // v4.5 (M1-M3): three bands, 30 rows; band 3 (HIP) has 5 cells a row.
     const cells = GhostPanels._mapCells;
-    if (!cells || cells.length !== 20 || cells.some((l) => l.length !== 15)) fails.push('map is not 20 x 15: ' + (cells && cells.length));
-    if (document.querySelectorAll('#mission-map .mmap-cell').length !== 300) fails.push('map cells ' + document.querySelectorAll('#mission-map .mmap-cell').length);
+    if (!cells || cells.length !== 30 || cells.some((l, r) => l.length !== (r < 20 ? 15 : 5))) fails.push('map is not 20 x 15 + 10 x 5: ' + (cells && cells.map((l) => l.length).join()));
+    if (document.querySelectorAll('#mission-map .mmap-cell').length !== 350) fails.push('map cells ' + document.querySelectorAll('#mission-map .mmap-cell').length);
     const heads = Array.from(document.querySelectorAll('#mission-map .mmap-heads')).map((h) => h.textContent);
-    if (heads.join('|') !== 'PYSQLJS|RSC++CU') fails.push('band heads ' + JSON.stringify(heads));
-    const lk = document.querySelector('#mission-map .mmap-lock');
-    if (!lk || lk.hidden || lk.textContent !== 'CUDA unlocks after C++ Intermediate (0/10)') fails.push('band caption: ' + (lk && lk.hidden + ' ' + lk.textContent));
-    if (!/^Mission map: \d+ questions in two bands/.test(document.querySelector('#mission-map [role="grid"]').getAttribute('aria-label'))) fails.push('grid aria-label');
+    if (heads.join('|') !== 'PYSQLJS|RSC++CU|HIP') fails.push('band heads ' + JSON.stringify(heads));
+    const lks = Array.from(document.querySelectorAll('#mission-map .mmap-lock')).map((l) => (l.hidden ? 'hidden:' : '') + l.textContent);
+    if (lks.join('|') !== 'CUDA unlocks after C++ Intermediate (0/10)|HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first)') fails.push('band captions: ' + JSON.stringify(lks));
+    if (!/^Mission map: \d+ questions in three bands/.test(document.querySelector('#mission-map [role="grid"]').getAttribute('aria-label'))) fails.push('grid aria-label');
+    // Keys: every move lands on a cell (M3 clamp), nothing throws.
+    const errs = [];
+    const onErr = (e) => errs.push(e.message);
+    window.addEventListener('error', onErr);
+    const key = (from, k, ctrl) => {
+      const el = cells[from.r][from.c];
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: k, ctrlKey: !!ctrl, bubbles: true, cancelable: true }));
+      const p = GhostPanels._mapPos || {};
+      return p.r + ',' + p.c;
+    };
+    const moves = [[{ r: 19, c: 14 }, 'ArrowDown', false, '20,4'], [{ r: 19, c: 2 }, 'ArrowDown', false, '20,2'], [{ r: 20, c: 4 }, 'ArrowRight', false, '20,4'],
+      [{ r: 20, c: 4 }, 'ArrowUp', false, '19,4'], [{ r: 25, c: 0 }, 'End', false, '25,4'], [{ r: 3, c: 0 }, 'End', false, '3,14'],
+      [{ r: 0, c: 0 }, 'End', true, '29,4'], [{ r: 29, c: 4 }, 'Home', true, '0,0'], [{ r: 29, c: 4 }, 'ArrowDown', false, '29,4']];
+    moves.forEach(([from, k, ctrl, want]) => { const got = key(from, k, ctrl); if (got !== want) fails.push(`${k}${ctrl ? '+ctrl' : ''} from ${from.r},${from.c}: ${got} (want ${want})`); });
+    window.removeEventListener('error', onErr);
+    errs.forEach((e) => fails.push('map key error: ' + e));
+    if (document.querySelectorAll('.mmap-cell[data-mtrack="hip"]:not(.locked):not(.empty)').length && t.hasHip()) fails.push('hip cells not locked');
     if (document.getElementById('mmap-total').textContent !== '0/' + app.state.totalAuthored()) fails.push('map chip ' + document.getElementById('mmap-total').textContent);
     let note = '';
     const cu = Array.from(document.querySelectorAll('.mmap-cell[data-mtrack="cuda"]'));
@@ -3150,7 +3168,7 @@ if (!process.env.SKIP_PYTHON) {
     return { fails, note };
   });
   if (r3.note) notes.push('#3 ' + r3.note);
-  report('v4.3 #3: two-band map (20 x 15), CUDA band caption; every cuda cell locked' + (r3.note ? ' [' + r3.note + ']' : ''), r3.fails);
+  report('v4.3 #3 (v4.5 M1-M3): three-band map (20 x 15 + 10 x 5), CUDA and chained HIP band captions, keys clamp to the row; every cuda cell locked' + (r3.note ? ' [' + r3.note + ']' : ''), r3.fails);
 
   report('v4.3 #4: clearing C++ Intermediate shows the unlock row, marks cuda:unlocked, one #sr-live message', await p7.evaluate(async () => {
     const g = window.__ghost, { app, PromoSeen, Achievements } = g;
@@ -3408,6 +3426,10 @@ if (!process.env.SKIP_PYTHON) {
   {
     const fails = [];
     await p7.evaluate(async () => { await window.__t.fresh(); });
+    // v4.5: while the HIP bank is partial its unauthored cells are .empty
+    // (visibility: hidden) and cannot take focus; show them for this row so
+    // the keys are what is tested.
+    await p7.evaluate(() => { const st = document.createElement('style'); st.id = 'er9-show-empty'; st.textContent = '.mmap-cell.empty { visibility: visible !important; }'; document.head.appendChild(st); });
     const pos = () => p7.evaluate(() => { const p = window.__ghost.GhostPanels._mapPos; const a = document.activeElement; return { r: p.r, c: p.c, track: a && a.dataset ? a.dataset.mtrack : null }; });
     await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="9"][data-c="0"]'); b.focus(); });
     let p = await pos();
@@ -3422,14 +3444,22 @@ if (!process.env.SKIP_PYTHON) {
     await p7.keyboard.press('Home'); p = await pos();
     if (p.r !== 10 || p.c !== 0) fails.push('Home: ' + JSON.stringify(p));
     await p7.keyboard.press('Control+End'); p = await pos();
-    if (p.r !== 19 || p.c !== 14) fails.push('Ctrl+End: ' + JSON.stringify(p));
+    if (p.r !== 29 || p.c !== 4 || p.track !== 'hip') fails.push('Ctrl+End (v4.5: band 3, 5 cells): ' + JSON.stringify(p));
     await p7.keyboard.press('Control+Home'); p = await pos();
     if (p.r !== 0 || p.c !== 0 || p.track !== 'python') fails.push('Ctrl+Home: ' + JSON.stringify(p));
-    await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="0"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+    // v4.5 (M3): band 2's last column down into band 3 clamps to its 5th cell.
+    await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="19"][data-c="14"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
     await p7.keyboard.press('ArrowDown'); p = await pos();
-    if (p.r !== 19) fails.push('ArrowDown past the last row: ' + JSON.stringify(p));
-    await p7.evaluate(() => document.activeElement && document.activeElement.blur());
-    report('v4.3 #9: two-band map keyboard navigation (ArrowDown crosses bands; Home/End per row; Ctrl+Home/End corners)', fails);
+    if (p.r !== 20 || p.c !== 4 || p.track !== 'hip') fails.push('ArrowDown from band 2 column 15 into band 3: ' + JSON.stringify(p));
+    await p7.keyboard.press('ArrowRight'); p = await pos();
+    if (p.r !== 20 || p.c !== 4) fails.push('ArrowRight at the end of a band 3 row: ' + JSON.stringify(p));
+    await p7.keyboard.press('End'); p = await pos();
+    if (p.r !== 20 || p.c !== 4) fails.push('End on a band 3 row: ' + JSON.stringify(p));
+    await p7.evaluate(() => { const b = document.querySelector('.mmap-cell[data-r="29"][data-c="0"]'); window.__ghost.GhostPanels._mapRove(b); b.focus(); });
+    await p7.keyboard.press('ArrowDown'); p = await pos();
+    if (p.r !== 29) fails.push('ArrowDown past the last row: ' + JSON.stringify(p));
+    await p7.evaluate(() => { document.activeElement && document.activeElement.blur(); const st = document.getElementById('er9-show-empty'); if (st) st.remove(); });
+    report('v4.3 #9 (v4.5 M3): three-band map keyboard navigation (ArrowDown crosses bands and clamps into band 3; Home/End per row; Ctrl+Home/End corners)', fails);
   }
 
   // #10 375px: the start bar does not overflow; no topic label is cut off.
@@ -3462,7 +3492,7 @@ if (!process.env.SKIP_PYTHON) {
       const t = window.__t;
       const out = [];
       const bs = Array.from(document.querySelectorAll('#m-sheet-body #topics-tracks button[data-ttrack]'));
-      if (bs.map((b) => b.dataset.ttrack).join() !== 'sql,python,javascript,rust,cpp,cuda') out.push('topic buttons: ' + bs.map((b) => b.dataset.ttrack).join());
+      if (bs.map((b) => b.dataset.ttrack).join() !== 'sql,python,javascript,rust,cpp,cuda,hip') out.push('topic buttons: ' + bs.map((b) => b.dataset.ttrack).join());
       for (const b of bs) {
         if (b.scrollWidth > b.clientWidth + 1) out.push('topic button ' + b.textContent + ' cut off');
         b.click(); await t.sleep(40);
@@ -3480,19 +3510,35 @@ if (!process.env.SKIP_PYTHON) {
     fails.push(...r2);
     await p7.keyboard.press('Escape');
     // Between phone and desktop: one row, nothing clipped.
-    for (const w of [640, 700, 768, 1024]) {
+    // v4.5 (L1-L4, H14, H15): seven buttons; long labels from 901px (one
+    // row: H15 measured, the 900px breakpoint stays); the 210px rail's daily
+    // grid lays out 3 + 3 + 1 and a locked label that does not fit reads
+    // "HIP ⊘" (never cut off).
+    for (const w of [640, 700, 768, 900, 901, 1024, 1280]) {
       await p7.setViewportSize({ width: w, height: 800 });
       await p7.waitForTimeout(150);
       const m = await p7.evaluate(() => {
+        const g = window.__ghost, app = g.app;
+        app.ui.renderAll(app);
         const bar = document.getElementById('start-bar');
         const bs = Array.from(bar.querySelectorAll('button'));
-        return { rows: new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size, over: bar.scrollWidth > bar.clientWidth + 1, cut: bs.filter((b) => b.scrollWidth > b.clientWidth + 1).length };
+        const long = bs.length && getComputedStyle(bs[0].querySelector('.sl-long')).display !== 'none';
+        const dt = Array.from(document.querySelectorAll('#daily-tracks button')).filter((b) => b.getClientRects().length);
+        const dRows = new Set(dt.map((b) => Math.round(b.getBoundingClientRect().top))).size;
+        const dCut = dt.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent);
+        const hip = dt.find((b) => b.dataset.dtrack === 'hip');
+        return { n: bs.length, long, rows: new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size, over: bar.scrollWidth > bar.clientWidth + 1, cut: bs.filter((b) => b.scrollWidth > b.clientWidth + 1).length,
+                 dRows: dt.length ? dRows : 0, dCut, hip: hip ? hip.textContent : null, hipAria: hip ? hip.getAttribute('aria-label') : null };
       });
-      if (m.rows !== 1 || m.over || m.cut) fails.push('start bar at ' + w + 'px: ' + JSON.stringify(m));
+      if (m.n !== 7 || m.rows !== 1 || m.over || m.cut) fails.push('start bar at ' + w + 'px: ' + JSON.stringify(m));
+      if (m.long !== (w > 900)) fails.push('start bar labels at ' + w + 'px: ' + (m.long ? 'long' : 'short'));
+      if (m.dRows && (m.dRows !== 3 || m.dCut.length)) fails.push('daily grid at ' + w + 'px: ' + JSON.stringify(m));
+      if (m.hip !== null && !['HIP LOCKED', 'HIP ⊘'].includes(m.hip)) fails.push('daily HIP label at ' + w + 'px: ' + m.hip);
+      if (m.hip !== null && !/^hip daily drill, locked\. /.test(m.hipAria || '')) fails.push('daily HIP aria-label: ' + m.hipAria);
     }
     await p7.setViewportSize({ width: 1280, height: 800 });
     await p7.waitForTimeout(200);
-    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA HIP) and no topic / rail / daily label is cut off; one row at 640-1024px', fails);
+    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA HIP) and no topic / rail / daily label is cut off; one row at 640-1280px (seven buttons, long labels from 901px); daily grid 3 + 3 + 1 with HIP LOCKED or HIP ⊘', fails);
   }
 
   const r11 = await p7.evaluate(async () => {
@@ -5927,10 +5973,55 @@ if (!process.env.SKIP_PYTHON) {
     const cols = await mp.evaluate(() => window.__ghost.app.term.cols);
     if (cols > 45) fails.push('375 px terminal has ' + cols + ' columns (expected about 41)');
     (await statsRun(mp)).forEach((f) => fails.push(f));
+    // v4.5 (HIP-SPEC D1): every lesson / panel divider fits 41 columns. The
+    // four that printed a fixed 40 (concepts, cheatsheet, examples, goto)
+    // now use _rule(); the seven that already clamped (topics, achievements,
+    // stats, sprint board, daily, debrief, sprint report) are run as well.
+    const d1 = await mp.evaluate(async () => {
+      const g = window.__ghost, { app } = g, t = window.__t, out = [];
+      await t.fresh();
+      const rules = [];
+      const run = async (label, fn) => {
+        app.term.clear();
+        await fn();
+        await new Promise((r) => app.term.write('', r));
+        const b = app.term.buffer.active;
+        let seen = 0;
+        for (let i = 0; i < b.length; i++) {
+          const l = b.getLine(i); if (!l) continue;
+          const tx = l.translateToString(true);
+          if (/^\s*─{10,}\s*$/.test(tx) || (l.isWrapped && /^─+\s*$/.test(tx))) { seen++; rules.push(label + ':' + tx.trim().length); }
+          if (l.isWrapped && /─/.test(tx)) out.push(label + ': a divider soft-wraps at ' + app.term.cols + ' cols');
+        }
+        if (!seen) out.push(label + ': no divider printed');
+      };
+      const sqlId = g.QUESTIONS.sql.introductory[1].id;
+      await run('topics', () => t.typeLine(app, 'topics sql'));
+      await run('achievements', () => t.typeLine(app, 'achievements'));
+      await run('stats', () => t.typeLine(app, 'stats'));
+      await run('sprint board', () => t.typeLine(app, 'sprint board'));
+      await run('debrief', () => t.typeLine(app, 'debrief'));
+      // goto is the map's preview (a cell click), not a typed command.
+      await run('goto', async () => { app.cmdGoto(sqlId); await t.sleep(30); await t.idle(app); });
+      await t.typeLine(app, 'start sql');
+      await run('concepts', () => t.typeLine(app, 'concepts'));
+      await run('cheatsheet', () => t.typeLine(app, 'cheatsheet'));
+      await run('examples', () => t.typeLine(app, 'examples'));
+      await t.typeLine(app, 'exit');
+      // Each divider is 2 + 37 cells at 41 columns (39 < 41).
+      const long = rules.filter((r) => Number(r.split(':').pop()) > app.term.cols - 2);
+      if (long.length) out.push('dividers wider than ' + (app.term.cols - 2) + ' cells: ' + long.join(', '));
+      // _rule() itself: 40 at 80 columns, cols - 4 at 41, never under 10.
+      const C = app.C, strip = (x) => x.split(C.label).join('').split(C.reset).join('');
+      if (strip(app._rule()) !== '  ' + '─'.repeat(Math.max(10, Math.min(40, app.term.cols - 4)))) out.push('_rule() ' + JSON.stringify(strip(app._rule())));
+      await t.fresh();
+      return out;
+    });
+    d1.forEach((f) => fails.push('375 D1: ' + f));
     (await mp.evaluate(() => window.__cspViolations.slice())).forEach((v) => fails.push('375: CSP ' + v));
     mErr.forEach((e) => fails.push('375: pageerror ' + e));
     await mctx.close();
-    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message', fails);
+    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message; v4.5 D1: no divider soft-wraps at 375 px (concepts, cheatsheet, examples, goto, topics, achievements, stats, sprint board, debrief)', fails);
   }
 
   report('v4.4.0 stats E2-2: attempts per day and track from every graded submit; junk, wrong version, oversized and bad entries rejected without throwing; later fields and tracks tolerated', await pS.evaluate(async () => {
