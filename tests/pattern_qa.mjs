@@ -13,7 +13,13 @@
  *   data lint    decl_types for every key declaration; a type source for every
  *                free identifier of a key; counts tokens in the key; init names
  *                declared; rejects carry exactly one of intentional / why;
- *                structure_alts listed in qa.accept; ctx present
+ *                structure_alts listed in qa.accept; ctx present; (once,
+ *                in the first of cuda / hip) the literal lint of HIP spec
+ *                2.1 item 4 (tests/lib/literal_lint.mjs): CudaEngine's
+ *                method bodies, with comments and WMMA ... END_WMMA regions
+ *                stripped, hold no CUDA API literal (they read statics);
+ *                HipEngine's (when present) hold no `cuda` outside the H-D1
+ *                tables and `.cuda` field reads
  *   reachability which rules (passes) or alternate each accept needs (--verbose);
  *                an accept that only passes through an unlisted alternate fails
  *   idempotence  canonicalForm(printed source) == canonicalForm(source), and the
@@ -33,6 +39,7 @@
 import fs from 'fs';
 import { readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers } from './lib/template_extract.mjs';
 import { CASES as CORPUS } from './cpp_variants.mjs';
+import { literalLint } from './lib/literal_lint.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -152,6 +159,8 @@ function untypedIdentifiers(E, q, src) {
   return uniq(out);
 }
 
+let literalLintDone = false;
+
 function runTrack(track) {
   const E = ENGINES[track];
   const items = flattenTiers(loadTrackQuestions(tpl, track));
@@ -219,6 +228,12 @@ function runTrack(track) {
       if (typeof rj.expect_msg !== 'string' || !rj.expect_msg) lint('reject #' + k + ' has no expect_msg');
     });
     for (const s of a.structure_alts || []) if (!(q.qa.accept || []).includes(s)) lint('structure_alt not in qa.accept: ' + show(s));
+  }
+  // The literal lint covers CudaEngine and HipEngine: once per run, in the
+  // first dialect track (cuda or hip) that runs.
+  if ((track === 'cuda' || track === 'hip') && !literalLintDone) {
+    literalLintDone = true;
+    for (const m of literalLint(tpl)) { stats.lint++; fail('lint', 'literal lint: ' + m); }
   }
 
   // ---- reachability (which rules / alternate each accept needs)

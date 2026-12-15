@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zm6+KePE1zyp41JentGU81ZgSVQEnBKPGS7lqiazt0M=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uReJmu+xOEyacUoey7FMzrkMZ4gSInZwS9BrKH7B740=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -19047,12 +19047,29 @@ function stringifyArg(v) {
     }
 
     static _scanUsing(ast, env) {
+      const vr = this._vendorNsRe();
       for (const st of ast.body) {
         if (st.k !== 'using') continue;
         if (st.ns === 'std' || st.ns === '::std') env.usingStd = true;
-        if (st.ns === 'nvcuda' || st.ns === '::nvcuda') env.usingNvcuda = true;
+        if (vr && vr.ns.test(st.ns || '')) env.usingNvcuda = true;
         if (st.decl && /^(::)?std::/.test(st.decl)) env.usingNames.add(st.last);
       }
+    }
+
+    /** The VENDOR_NS regexes (`ns`: the namespace itself, `::` optional;
+     *  `member`: a using-declaration naming one of its members; `wmma`: its
+     *  `wmma` namespace), built once per engine class. null when the dialect
+     *  has no vendor namespace (VENDOR_NS null). */
+    static _vendorNsRe() {
+      const E = this;
+      const ns = E.VENDOR_NS;
+      if (!ns) return null;
+      if (!Object.prototype.hasOwnProperty.call(E, '_vendorNsCache') || E._vendorNsCache.ns !== ns) {
+        const q = ns.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        E._vendorNsCache = { ns, re: { ns: new RegExp('^(::)?' + q + '$'), member: new RegExp('^(::)?' + q + '::'),
+          wmma: new RegExp('^(::)?' + q + '::wmma$') } };
+      }
+      return E._vendorNsCache.re;
     }
 
     static _declName(d) {
@@ -19905,7 +19922,8 @@ function stringifyArg(v) {
       const ast = p.ast;
       cx.ast = ast;
       E._collectDeclared(ast, cx.declaredAll);
-      E._eachNode(ast, (n) => { if (n.k === 'using' && /^(::)?nvcuda$/.test(n.ns || '')) cx.snippetNvcuda = true; });
+      const vr = E._vendorNsRe();
+      if (vr) E._eachNode(ast, (n) => { if (n.k === 'using' && vr.ns.test(n.ns || '')) cx.snippetNvcuda = true; });
       if (opts.parseOnly) return { ast, cx };
       cx.flags.missingSemi = false;
       E._eachNode(ast, (n) => { if (n.semi === false) cx.flags.missingSemi = true; });
@@ -19929,19 +19947,21 @@ function stringifyArg(v) {
 
     /* ---------------- passes (spec 2.6), table order ---------------- */
 
-    /** P1: drop preprocessor lines, empty statements and the std / nvcuda
+    /** P1: drop preprocessor lines, empty statements and the std / VENDOR_NS
      *  using statements (not at class scope, where they are errors). */
     static _pass_P1(ast, cx) {
       const memberTu = !!(cx && cx.env && cx.env.kind === 'member');
+      const vr = this._vendorNsRe();
       // An empty statement or empty declaration (`;;`, `};` after a function
       // or an in-class member definition) is nothing; only list entries are
       // dropped, never the `;` body of an if / for / while.
       const drop = (st, owner) => st.k === 'pp' || st.k === 'empty' || (st.k === 'using' && !(owner.k === 'class' || (owner.k === 'tu' && memberTu))
-        && (/^(::)?(std|nvcuda)$/.test(st.ns || '') || /^(::)?std::/.test(st.decl || '')));
+        && (/^(::)?std$/.test(st.ns || '') || (!!vr && vr.ns.test(st.ns || '')) || /^(::)?std::/.test(st.decl || '')));
       this._eachList(ast, (list, owner) => list.filter((st) => !drop(st, owner)));
     }
 
-    /** P2: strip `std::` (and `nvcuda::` under `using namespace nvcuda;`). */
+    /** P2: strip `std::` (and `nvcuda::` under `using namespace nvcuda;`,
+     *  for the dialect's VENDOR_NS). */
     static _pass_P2(ast, cx) {
       const nv = !!(cx.env.usingNvcuda || cx.snippetNvcuda);
       // A declarator's own name keeps its qualifier: `int std::err = 0;`
@@ -19955,7 +19975,7 @@ function stringifyArg(v) {
         // kernel `fill` is not `std::fill`), nor a name std does not have.
         if (n.parts.length > 1 && !n.parts[0].targs
           && ((n.parts[0].id === 'std' && !this._keepStd(n.parts[1].id, cx))
-            || (nv && n.parts[0].id === 'nvcuda' && n.parts[1].id === 'wmma'))) {
+            || (nv && n.parts[0].id === this.VENDOR_NS && n.parts[1].id === 'wmma'))) {
           n.parts.shift();
           n.global = false;
         }
@@ -20508,8 +20528,15 @@ function stringifyArg(v) {
             const bounds = (t) => (String(t).match(/\[[^\]]*\]/g) || []);
             const lb = bounds(lBase), kb = bounds(kBase);
             if (lb.length && lb.length === kb.length && lBase.replace(/\[[^\]]*\]/g, '[]') === kBase.replace(/\[[^\]]*\]/g, '[]')) {
-              const odd = lb.find((b, k) => b !== kb[k] && /[A-Za-z_]/.test(b));
-              if (odd) issue.msg = 'the array bound of `' + nm + '` must be the number itself, not `' + odd.slice(1, -1).trim() + '`';
+              if (E.BOUND_MSG_HIDES_KEY) {
+                // H31 hook (off unless a dialect sets it): name the bound,
+                // never the key's type, and skip the leak re-grade.
+                issue.msg = 'the array bound of `' + nm + '` is not the size the prompt asks for';
+                delete issue.showType;
+              } else {
+                const odd = lb.find((b, k) => b !== kb[k] && /[A-Za-z_]/.test(b));
+                if (odd) issue.msg = 'the array bound of `' + nm + '` must be the number itself, not `' + odd.slice(1, -1).trim() + '`';
+              }
             }
           }
           cx.typeIssues.push(issue);
@@ -21514,10 +21541,12 @@ function stringifyArg(v) {
     static _classUsing(ast, env) {
       const E = this;
       let bad = null;
+      const vr = E._vendorNsRe();
       const check = (list) => {
         for (const st of list) {
           if (st.k !== 'using') continue;
-          const nsMember = st.decl && /^(::)?[A-Za-z_]\w*::[A-Za-z_]\w*$/.test(st.decl) && /^(::)?(std|nvcuda)::/.test(st.decl);
+          const nsMember = st.decl && /^(::)?[A-Za-z_]\w*::[A-Za-z_]\w*$/.test(st.decl)
+            && (/^(::)?std::/.test(st.decl) || (!!vr && vr.member.test(st.decl)));
           if ((st.ns || nsMember) && (!bad || st.s < bad.s)) bad = st;
         }
       };
@@ -22075,6 +22104,18 @@ function stringifyArg(v) {
   CppEngine.TEMPLATE_ARG_TYPE_MSG = false;
   /* Fallback quotes the innermost sorted node around the first difference. */
   CppEngine.SORTED_PARENT_QUOTE = false;
+  /* The dialect's vendor namespace (HIP spec 2.1): P1 drops `using namespace
+   * <VENDOR_NS>;`, P2 strips `<VENDOR_NS>::wmma::` under it, and D11 / the
+   * class-scope using check treat it like std. null: none (_vendorNsRe()
+   * returns null and every site skips it). C++ has none (E4-1b): g++ rejects
+   * `using namespace nvcuda;`, so it must not be dropped as if it compiled. */
+  CppEngine.VENDOR_NS = null;
+  /* H31 hooks (HIP spec 2.1), false = today's behaviour. BOUND_FOLD_SIZEOF:
+   * CudaEngine._constBound also asks _constBoundMore (null here) for a bound
+   * shape it does not fold. BOUND_MSG_HIDES_KEY: detector 7 says a bound-only
+   * type difference without printing the key's type. */
+  CppEngine.BOUND_FOLD_SIZEOF = false;
+  CppEngine.BOUND_MSG_HIDES_KEY = false;
   CppEngine.ALT_TOKENS = { and: '&&', or: '||', not: '!', not_eq: '!=', bitand: '&', bitor: '|', xor: '^', compl: '~',
     and_eq: '&=', or_eq: '|=', xor_eq: '^=' };
   CppEngine.KW_NOT_DECLARATOR = new Set(Array.from(CppEngine.KW_NOT_TYPE).concat(['and', 'or', 'not', 'override', 'final']));
@@ -22246,10 +22287,17 @@ function stringifyArg(v) {
         // Already folded by rule 1 / 2 (an int constant with no terms).
         if (x.k === 'lin' && !x.terms.length) v = x.c;
         if (x.k === 'mul' && !x.factors.length && x.c !== null) v = x.c;
+      } else if (E.BOUND_FOLD_SIZEOF) {
+        // H31 hook: a shape the rules above do not fold (null: not a constant).
+        v = E._constBoundMore(x);
       }
       // An int expression that overflows is not a constant expression.
       return v !== null && v >= -(1n << 31n) && v < (1n << 31n) ? v : null;
     }
+
+    /** BOUND_FOLD_SIZEOF hook: the value of a bound shape _constBound does
+     *  not fold, or null. None here; a dialect that sets the flag overrides it. */
+    static _constBoundMore() { return null; }
 
     /** C10 in type text: `float[16 * 16]` is `float[256]`. */
     static _boundText(x, cx) {
@@ -22278,7 +22326,7 @@ function stringifyArg(v) {
     }
 
     static _byValueCall(name) {
-      return super._byValueCall(name) || this.CUDA_BYVALUE.has(name) || /^cuda[A-Z]\w*$/.test(name) || /^__shfl\w*_sync$/.test(name);
+      return super._byValueCall(name) || this.CUDA_BYVALUE.has(name) || this.API_CALL_RE.test(name) || this.SHFL_SYNC_RE.test(name);
     }
 
     /** P2: the runtime API, intrinsics, builtins and vector types are not in
@@ -22288,8 +22336,7 @@ function stringifyArg(v) {
     }
 
     static _cudaName(id) {
-      return /^(cuda[A-Z]\w*|__\w+|atomic[A-Z]\w*|dim3|uint3|threadIdx|blockIdx|blockDim|gridDim|warpSize|nvcuda|wmma|half2?)$/.test(id)
-        || /^(make_)?(u?(char|short|int|long|longlong)|float|double)[1-4]$/.test(id)
+      return this.NOT_STD_RE.test(id) || this.VECTOR_TYPE_RE.test(id)
         || this.WMMA_NAMES.has(id) || this.NOT_STD_MATH.has(id);
     }
 
@@ -22302,15 +22349,19 @@ function stringifyArg(v) {
       const skip = new Set();
       E._eachNode(ast, (n) => { if (n.k === 'member' || n.k === 'dtor' || n.k === 'meminit') skip.add(n.name); });
       let wmmaFrom = env.usingWmma ? -1 : Infinity;
-      let nvFrom = env.usingNvcuda ? -1 : Infinity;
-      E._eachNode(ast, (n) => {
-        if (n.k !== 'using' || !n.ns) return;
-        if (/^(::)?nvcuda$/.test(n.ns)) nvFrom = Math.min(nvFrom, n.s);
-      });
-      E._eachNode(ast, (n) => {
-        if (n.k !== 'using' || !n.ns) return;
-        if (/^(::)?nvcuda::wmma$/.test(n.ns) || (n.ns === 'wmma' && nvFrom < n.s)) wmmaFrom = Math.min(wmmaFrom, n.s);
-      });
+      /* WMMA */
+      if (E.HAS_WMMA) {
+        let nvFrom = env.usingNvcuda ? -1 : Infinity;
+        E._eachNode(ast, (n) => {
+          if (n.k !== 'using' || !n.ns) return;
+          if (/^(::)?nvcuda$/.test(n.ns)) nvFrom = Math.min(nvFrom, n.s);
+        });
+        E._eachNode(ast, (n) => {
+          if (n.k !== 'using' || !n.ns) return;
+          if (/^(::)?nvcuda::wmma$/.test(n.ns) || (n.ns === 'wmma' && nvFrom < n.s)) wmmaFrom = Math.min(wmmaFrom, n.s);
+        });
+      }
+      /* END_WMMA */
       let bad = null;
       E._eachNode(ast, (n) => {
         if (n.k !== 'name' || skip.has(n)) return;
@@ -22318,9 +22369,11 @@ function stringifyArg(v) {
         if (p.length > 1 && p[0].id === 'std' && !p[0].targs && E._cudaName(p[1].id) && !declared.has(p[1].id)) {
           if (!bad || n.s < bad.s) bad = { s: n.s, msg: '`' + p[1].id + '` is not in namespace `std`: drop the `std::`' };
         }
-        if (p.length === 1 && !n.global && E.WMMA_TYPE_NAMES.has(p[0].id) && !declared.has(p[0].id) && !(n.s > wmmaFrom)) {
+        /* WMMA */
+        if (E.HAS_WMMA && p.length === 1 && !n.global && E.WMMA_TYPE_NAMES.has(p[0].id) && !declared.has(p[0].id) && !(n.s > wmmaFrom)) {
           if (!bad || n.s < bad.s) bad = { s: n.s, msg: '`' + p[0].id + '` is in `nvcuda::wmma`: write `wmma::' + p[0].id + '`' };
         }
+        /* END_WMMA */
       });
       if (bad) return bad.msg;
       return super._bareStd(ast, env);
@@ -22331,24 +22384,28 @@ function stringifyArg(v) {
      *  the WMMA names after it print qualified, as `wmma::fragment`. */
     static _pass_P1(ast, cx) {
       const E = this;
-      if (cx.on('C14')) {
+      const vr = E._vendorNsRe();
+      /* WMMA */
+      if (E.HAS_WMMA && vr && cx.on('C14')) {
         let nvFrom = cx.env.usingNvcuda ? -1 : Infinity;
-        E._eachNode(ast, (n) => { if (n.k === 'using' && n.ns && /^(::)?nvcuda$/.test(n.ns)) nvFrom = Math.min(nvFrom, n.s); });
+        E._eachNode(ast, (n) => { if (n.k === 'using' && n.ns && vr.ns.test(n.ns)) nvFrom = Math.min(nvFrom, n.s); });
         if (cx.env.usingWmma) cx.wmmaFrom = -1;
         E._eachList(ast, (list, owner) => list.filter((st) => {
           if (owner.k === 'class' || st.k !== 'using' || !st.ns) return true;
-          if (!(/^(::)?nvcuda::wmma$/.test(st.ns) || (st.ns === 'wmma' && nvFrom < st.s))) return true;
+          if (!(vr.wmma.test(st.ns) || (st.ns === 'wmma' && nvFrom < st.s))) return true;
           if (cx.wmmaFrom === undefined || st.s < cx.wmmaFrom) cx.wmmaFrom = st.s;
           return false;
         }));
       }
+      /* END_WMMA */
       super._pass_P1(ast, cx);
     }
 
     static _pass_P2(ast, cx) {
       const E = this;
       super._pass_P2(ast, cx);
-      if (cx.wmmaFrom === undefined || !cx.on('C14')) return;
+      /* WMMA */
+      if (!E.HAS_WMMA || cx.wmmaFrom === undefined || !cx.on('C14')) return;
       const skip = new Set();
       E._eachNode(ast, (n) => { if (n.k === 'member' || n.k === 'dtor' || n.k === 'meminit') skip.add(n.name); });
       E._eachNode(ast, (n) => {
@@ -22357,6 +22414,7 @@ function stringifyArg(v) {
         if (!E.WMMA_NAMES.has(id) || cx.declaredAll.has(id)) return;
         n.parts.unshift({ id: 'wmma' });
       });
+      /* END_WMMA */
     }
 
     static _pass_C14() {}
@@ -22365,7 +22423,7 @@ function stringifyArg(v) {
       if (!x || x.k !== 'call' || !x.f || x.f.k !== 'id') return null;
       const nm = x.f.name;
       if (nm.global || nm.parts.length !== 1 || nm.parts[0].targs) return null;
-      return /^cuda[A-Z]\w*$/.test(nm.parts[0].id) ? nm.parts[0].id : null;
+      return this.API_CALL_RE.test(nm.parts[0].id) ? nm.parts[0].id : null;
     }
 
     static _plainCallee(x, cx) {
@@ -22509,15 +22567,17 @@ function stringifyArg(v) {
           while (n > kc && Object.prototype.hasOwnProperty.call(defs, n - 1) && E._isDefaultArg(x.args[n - 1], defs[n - 1], cx)) n--;
           if (n !== x.args.length) x = Object.assign({}, x, { args: x.args.slice(0, n) });
         }
+        /* WMMA */
         // C14: an unqualified WMMA function called with a fragment argument is
         // found by argument-dependent lookup in nvcuda::wmma.
-        if (name && cx.on('C14') && E.WMMA_NAMES.has(name) && !E.WMMA_TYPE_NAMES.has(name) && !cx.declaredAll.has(name)
+        if (E.HAS_WMMA && name && cx.on('C14') && E.WMMA_NAMES.has(name) && !E.WMMA_TYPE_NAMES.has(name) && !cx.declaredAll.has(name)
           && x.args.some((a) => { const t = E._typeOf(a, scope, cx); return !!(t && /^(const\s+)?(wmma::)?fragment</.test(E._tyStripRef(t.t))); })) {
           const nm = Object.assign({}, x.f.name, { parts: [{ id: 'wmma' }].concat(x.f.name.parts) });
           x = Object.assign({}, x, { f: Object.assign({}, x.f, { name: nm }) });
         }
+        /* END_WMMA */
         // C15: `&kernel` passed to a runtime call is the kernel (by-value T func).
-        if (name && cx.on('C15') && /^cuda[A-Z]\w*$/.test(name)) {
+        if (name && cx.on('C15') && E.API_CALL_RE.test(name)) {
           const args = x.args.map((a) => {
             if (a.k !== 'un' || a.op !== '&' || a.paren || !a.x || a.x.k !== 'id' || a.x.name.global || a.x.name.parts.length !== 1) return a;
             const id = a.x.name.parts[0].id;
@@ -22525,11 +22585,12 @@ function stringifyArg(v) {
           });
           if (args.some((a, k) => a !== x.args[k])) x = Object.assign({}, x, { args });
         }
+        /* WMMA */
         // C16 (v4.4.0): wmma::fill_fragment(f, v) on a fragment whose element
         // type is float takes v as `const float&` (a non-deduced parameter),
         // so an int or double literal holding a float value exactly is the
         // same float: `fill_fragment(c_frag, 0)` is `fill_fragment(c_frag, 0.0f)`.
-        if (x.k === 'call' && cx.on('C16') && x.args.length === 2 && !cx.declaredAll.has('fill_fragment')) {
+        if (E.HAS_WMMA && x.k === 'call' && cx.on('C16') && x.args.length === 2 && !cx.declaredAll.has('fill_fragment')) {
           const cn = E._calleeName(x.f, cx);
           const full = cn && !cn.obj && !cn.nm.global ? cn.nm.parts.map((p) => p.id).join('::') : '';
           if (/^(nvcuda::)?wmma::fill_fragment$/.test(full) && !cn.nm.parts.some((p) => p.targs)) {
@@ -22541,6 +22602,7 @@ function stringifyArg(v) {
             }
           }
         }
+        /* END_WMMA */
       }
       // C5: sizeof(*p) / sizeof *p is sizeof(T) for p of type T*; likewise
       // sizeof(p[i]) for a pointer or array p (the operand is not evaluated).
@@ -22717,7 +22779,7 @@ function stringifyArg(v) {
         const call = args.length === 1 ? E._isCudaCall(args[0]) : null;
         if (!call || keyCaps.has(call)) return st;
         const ty = E._normType(st.spec, d, cx).replace(/^const\s+/, '');
-        if (ty !== 'cudaError_t' && ty !== 'auto') return st;
+        if (ty !== E.API_ERROR_TYPE && ty !== 'auto') return st;
         return { k: 'expr', x: args[0], semi: st.semi, s: st.s, e: st.e };
       }));
     }
@@ -22855,7 +22917,7 @@ function stringifyArg(v) {
           const name = E._isCudaCall(n);
           if (name) {
             n.args.forEach((a, k) => cu.sizes.push({ name, idx: k, has: hasSizeof(a), ty: sizeofType(a) }));
-            if ((name === 'cudaMemcpy' || name === 'cudaMemcpyAsync') && n.args.length >= 4) {
+            if (E.API_COPY_CALLS.has(name) && n.args.length >= 4) {
               const kind = n.args[3].k === 'id' ? E._nameStr(n.args[3].name, cx) : null;
               cu.copies.push({ name, a0: E._exprPrint(n.args[0], cx), a1: E._exprPrint(n.args[1], cx), kind });
             }
@@ -22925,8 +22987,7 @@ function stringifyArg(v) {
       const la = L.info && L.info.cuda ? L.info.cuda.allocs : new Set();
       const want = ka.find((a) => !la.has(a));
       if (!want) return super._rawNewMsg(L, K);
-      const what = { cudaMalloc: 'device memory', cudaMallocHost: 'pinned host memory', cudaHostAlloc: 'pinned host memory',
-        cudaMallocManaged: 'managed memory', cudaMallocPitch: 'pitched device memory' }[want] || 'this memory';
+      const what = (Object.prototype.hasOwnProperty.call(this.ALLOC_WHAT, want) && this.ALLOC_WHAT[want]) || 'this memory';
       return '`new` allocates pageable host memory, not ' + what + ': use `' + want + '`';
     }
 
@@ -22952,8 +23013,8 @@ function stringifyArg(v) {
       for (const lc of li.copies) {
         const kc = ki.copies.find((c) => c.name === lc.name && c.a0 === lc.a1 && c.a1 === lc.a0 && c.a0 !== c.a1);
         if (!kc) continue;
-        if (kc.kind === 'cudaMemcpyHostToDevice') return 'copying to the device puts the device pointer first';
-        if (kc.kind === 'cudaMemcpyDeviceToHost') return 'copying to the host puts the host pointer first';
+        if (kc.kind === this.API_COPY_H2D) return 'copying to the device puts the device pointer first';
+        if (kc.kind === this.API_COPY_D2H) return 'copying to the host puts the host pointer first';
       }
       // 19 bytes
       for (const ks of ki.sizes) {
@@ -22980,13 +23041,42 @@ function stringifyArg(v) {
     }
   }
 
+  /* CudaEngine's statics. Read every CUDA_* name (CUDA_ALLOC, CUDA_CHECK_MACROS,
+   * CUDA_DEFAULT_ARGS, CUDA_BYVALUE, CUDA_ATOMICS*, CUDA_LAUNCH,
+   * CUDA_SPECIFIERS) and the `.cuda` fields (spec.cuda, info.cuda,
+   * keyInfo.cuda) as "the CUDA-dialect family (CUDA and HIP)". Every
+   * dialect literal a method needs is a static here (HIP spec 2.1, E4-1), so
+   * a dialect subclass replaces tables, not methods; the WMMA code stays in
+   * the method bodies between WMMA / END_WMMA comments, behind HAS_WMMA. */
   CudaEngine.LANG = 'CUDA';
+  /* CUDA's vendor namespace (CppEngine.VENDOR_NS is null since E4-1b). */
+  CudaEngine.VENDOR_NS = 'nvcuda';
   CudaEngine.TEMPLATE_ARG_TYPE_MSG = true;
   CudaEngine.SORTED_PARENT_QUOTE = true;
   /* ISO C++ makes a narrowing brace init ill-formed; nvcc 12.9 only warns. */
   CudaEngine.NARROW_TAIL = 'that is ill-formed C++ (nvcc accepts it with warning #2361-D)';
   CudaEngine.CUDA_LAUNCH = true;
   CudaEngine.CUDA_SPECIFIERS = ['__global__', '__device__', '__host__', '__forceinline__', '__noinline__', '__shared__', '__constant__', '__managed__'];
+  /* Runtime API calls: by value for P9, C6 / C7 / C15 / detectors, and the
+   * cudaError_t return type in FUNC_TYPE_PATTERNS. */
+  CudaEngine.API_CALL_RE = /^cuda[A-Z]\w*$/;
+  /* __shfl*_sync: by value for P9; returns the type of argument 1. */
+  CudaEngine.SHFL_SYNC_RE = /^__shfl\w*_sync$/;
+  /* _cudaName: names that are not in namespace std (P2 keeps `std::` on them,
+   * D11 says to drop it): runtime API, intrinsics, builtins, vector types. */
+  CudaEngine.NOT_STD_RE = /^(cuda[A-Z]\w*|__\w+|atomic[A-Z]\w*|dim3|uint3|threadIdx|blockIdx|blockDim|gridDim|warpSize|nvcuda|wmma|half2?)$/;
+  CudaEngine.VECTOR_TYPE_RE = /^(make_)?(u?(char|short|int|long|longlong)|float|double)[1-4]$/;
+  /* C7: the status type a runtime call returns. */
+  CudaEngine.API_ERROR_TYPE = 'cudaError_t';
+  /* Detector 18: the copy calls and the two directions it names. */
+  CudaEngine.API_COPY_CALLS = new Set(['cudaMemcpy', 'cudaMemcpyAsync']);
+  CudaEngine.API_COPY_H2D = 'cudaMemcpyHostToDevice';
+  CudaEngine.API_COPY_D2H = 'cudaMemcpyDeviceToHost';
+  /* Detector 12 (_rawNewMsg): what each allocator returns. */
+  CudaEngine.ALLOC_WHAT = { cudaMalloc: 'device memory', cudaMallocHost: 'pinned host memory', cudaHostAlloc: 'pinned host memory',
+    cudaMallocManaged: 'managed memory', cudaMallocPitch: 'pitched device memory' };
+  /* C14, C16 and D11's WMMA branch run only when true. */
+  CudaEngine.HAS_WMMA = true;
   /* Builtin variables (uint3 / dim3 members are unsigned int; warpSize is int). */
   CudaEngine.BUILTIN_STRUCTS = {
     threadIdx: { x: 'unsigned int', y: 'unsigned int', z: 'unsigned int' },
@@ -23023,7 +23113,7 @@ function stringifyArg(v) {
     cudaGetErrorString: 'const char*', cudaGetErrorName: 'const char*',
     atomicAdd: '#1', atomicSub: '#1', atomicMax: '#1', atomicMin: '#1', atomicExch: '#1',
   });
-  CudaEngine.FUNC_TYPE_PATTERNS = CppEngine.FUNC_TYPE_PATTERNS.concat([[/^cuda[A-Z]\w*$/, 'cudaError_t'], [/^__shfl\w*_sync$/, '#1']]);
+  CudaEngine.FUNC_TYPE_PATTERNS = CppEngine.FUNC_TYPE_PATTERNS.concat([[CudaEngine.API_CALL_RE, CudaEngine.API_ERROR_TYPE], [CudaEngine.SHFL_SYNC_RE, '#1']]);
   /* Device intrinsics that never write a bare-name argument (P9). */
   CudaEngine.CUDA_BYVALUE = new Set(['__float2half', '__float2half_rn', '__float2half_rz', '__half2float', '__expf', '__logf', 'rsqrtf',
     'atomicAdd', 'atomicSub', 'atomicMax', 'atomicMin', 'atomicExch']);

@@ -4,7 +4,9 @@
  *   readTemplate()                      the template text (LF)
  *   extractClassBlock(tpl, cls, end)    `  class <cls> ...` up to the END marker
  *   loadGradeHelpers()                  { deepEq, truncate, cleanError } from src/grade-helpers.js
- *   loadPatternEngines(tpl)             { CppEngine, CudaEngine } evaluated with `truncate` only
+ *   loadPatternEngines(tpl)             { CppEngine, CudaEngine, HipEngine } evaluated with
+ *                                       `truncate` only; HipEngine is undefined when the
+ *                                       template has no `  class HipEngine` (8b47c90, v4.4)
  *   loadTrackQuestions(tpl, track)      { tier: [questions] } from the pure-JSON
  *                                       <TRACK>_QUESTIONS_BEGIN/END block (cpp, cuda)
  *   flattenTiers(byTier)                [{ tier, q }] in TIER_ORDER
@@ -40,13 +42,20 @@ export function loadGradeHelpers() {
   return new Function(src + '\nreturn { deepEq, truncate, cleanError };')();
 }
 
-/** CppEngine and CudaEngine, self-contained apart from `truncate` (spec 2.1). */
+/** CppEngine, CudaEngine and (optionally, HIP spec 2.2) HipEngine, self-contained
+ *  apart from `truncate` (spec 2.1). HipEngine is sliced through
+ *  the END_HIP_ENGINE marker when `  class HipEngine` is in the template, and is
+ *  undefined otherwise, so an older template (tests/engine_diff.mjs loads
+ *  8b47c90) still loads. */
 export function loadPatternEngines(tpl = readTemplate()) {
   const cpp = extractClassBlock(tpl, 'CppEngine', '/* END_CPP_ENGINE */');
   const cuda = extractClassBlock(tpl, 'CudaEngine', '/* END_CUDA_ENGINE */');
+  const hasHip = /^  class HipEngine( extends \w+)? \{$/m.test(tpl);
+  const hip = hasHip ? extractClassBlock(tpl, 'HipEngine', '/* END_HIP_ENGINE */') : '';
   const { truncate } = loadGradeHelpers();
   // eslint-disable-next-line no-new-func
-  return new Function('truncate', cpp + '\n' + cuda + '\nreturn { CppEngine, CudaEngine };')(truncate);
+  return new Function('truncate', cpp + '\n' + cuda + '\n' + hip
+    + '\nreturn { CppEngine, CudaEngine, HipEngine: ' + (hasHip ? 'HipEngine' : 'undefined') + ' };')(truncate);
 }
 
 /** The `"<track>": {tier: [...]}` block between the markers, parsed as JSON (D7). */

@@ -37,8 +37,20 @@ jobs:
           python3 tests/qa_harness.py
           python3 tests/rust_variants.py
 
-      - name: C++/CUDA grader (qa, corpus, fuzz, feedback leak)
+      - name: C++/CUDA grader (qa, corpus, fuzz, feedback leak, literal lint)
         run: node tests/pattern_qa.mjs --track cpp,cuda
+
+      # HIP spec 2.1 item 3: every CUDA-API static renamed cuda -> hip must
+      # grade renamed inputs alike, so no CUDA literal hides in a method
+      # body (about 1 s, no git history needed).
+      - name: CudaEngine rename-isomorphism
+        run: node tests/engine_diff.mjs --rename-only
+
+      # The HIP-facing switches (HAS_WMMA, VENDOR_NS, BOUND_*, SHFL_SYNC_RE)
+      # each move a fixed probe; the differential's own guards; the literal
+      # lint's regression cases; this file's engine-diff job (a few seconds).
+      - name: engine_diff self-tests (switches, harness guards, literal lint cases)
+        run: node tests/engine_diff.mjs --selftest
 
       # 675 C++ and 628 CUDA red-team cases: fails on any false accept, and
       # on a false reject not listed in tests/redteam_baseline.json.
@@ -89,6 +101,28 @@ jobs:
       - name: Answer-leak check
         if: ${{ !cancelled() }}
         run: node tests/answer_leak.mjs
+
+  # HIP spec 2.1 (E4-1 / E4-1b, Checkpoint A): the old CppEngine / CudaEngine
+  # (git show <base>:src/index.template.html) and the working tree's engines
+  # each grade about 65k inputs; any record that differs and is not listed
+  # in tests/engine_diff_expected.json fails. Needs the history
+  # (fetch-depth: 0). Runs on every push and pull request (about 2 minutes),
+  # so no changed-files list can miss one of its inputs. Removed at C6
+  # (v4.5.0).
+  engine-diff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Engine differential vs v4.4.0 (8b47c90)
+        run: node tests/engine_diff.mjs --base 8b47c90078e614ffe54104a5658f05908575e480 --out "$RUNNER_TEMP/engine_diff"
 
   rust:
     # Compiles every canonical Rust answer and every accepted variant with a
