@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-C2Pybm7yoH8wj6MNwNI4jRq59taFKU3NG9l5/HQ2jBc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-V3st8tCgiHPRSA+rVimcEADyRvXx3Q8+K5hS1ANYbeM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -901,6 +901,10 @@
     color: hsl(var(--h-magenta)); letter-spacing: .1em;
   }
   .promo-plate.is-this { background: hsl(var(--h-magenta) / .16); }
+  /* Fix round (UX n8): seven capstone plates fit the 248px stamp on one
+     row (about 194 of 222px measured on Windows Chromium). */
+  .promo-stamp[data-kind="all"] .promo-stamp__plates { gap: 3px; }
+  .promo-stamp[data-kind="all"] .promo-plate { padding: 1px 3px; letter-spacing: .04em; }
   /* Full motion only (keyed on the setting, so "Full" wins over the OS). */
   html[data-motion="full"] .promo-stamp.is-run .promo-ins__chev,
   html[data-motion="full"] .promo-stamp.is-run .promo-ins__side,
@@ -11368,6 +11372,12 @@
     // v4.3: the row a crossing that opens a specialization adds; v4.5 (U2):
     // info.unlock is the opened track's id (cuda, hip).
     const unlockText = (u) => `${trackUpper(u)} SPECIALIZATION UNLOCKED · \`start ${u}\``;
+    // Fix round (UX n7): the narrow layout (41 columns) cut the long text
+    // to "… · `start…", losing the command; there it drops SPECIALIZATION.
+    const unlockFit = (u, W, H) => {
+      const long = unlockText(u);
+      return long.length <= W ? long : H.cutWords(`${trackUpper(u)} UNLOCKED · \`start ${u}\``, W);
+    };
     const SGR_RE = /\x1b\[[0-9;]*m/g;
     const strip = (s) => String(s).replace(SGR_RE, '');
 
@@ -11552,7 +11562,7 @@
       rows.push({ id: 'rank', s: '  ' + c + rank + (S.suffix ? A.crimson + S.suffix + R : '') });
       rows.push({ id: 'items', s: '  ' + H.cellStr(info.cells) });
       rows.push({ id: 'counts', s: '  ' + A.fg + H.counts(info.summary, true) + R });
-      if (info.unlock) rows.push({ id: 'unlock', s: '  ' + A.experienced + H.cutWords(unlockText(info.unlock), W) + R });
+      if (info.unlock) rows.push({ id: 'unlock', s: '  ' + A.experienced + unlockFit(info.unlock, W, H) + R });
       if (d) {
         const lede = d.lede ? H.wrap('next: ' + d.lede, W, 2) : [];
         if (lede[0]) rows.push({ id: 'lede1', s: '  ' + A.fg + lede[0] + R });
@@ -12783,6 +12793,7 @@
         ['RUST GRADER', () => app.rust.ready ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
         [REVEAL_ENGINES.filter((e) => e !== 'rust').map(trackLabel).join(' / ') + ' GRADER', () => (app.engines && app.engines.cpp && app.engines.cpp.ready) ? st(true, 'OK') : st(false, 'UNAVAILABLE')],
       ];
+      const padTo = Math.max(22, ...lines.filter((l) => l[1]).map((l) => l[0].length + 3));
       const finish = () => {
         if (finished) return;
         finished = true;
@@ -12813,7 +12824,9 @@
         const lab = document.createElement('span');
         if (!statusFn) lab.className = 'hd';
         row.appendChild(lab);
-        const full = statusFn ? (label + ' ').padEnd(22, '.') + ' ' : label;
+        // Fix round (UX n1): pad to the longest status label, so "C++ / CUDA
+        // / HIP GRADER" (23) keeps a dot leader and the OK column lines up.
+        const full = statusFn ? (label + ' ').padEnd(padTo, '.') + ' ' : label;
         const done = () => {
           lab.textContent = full;
           if (statusFn) {
@@ -15174,7 +15187,7 @@
       let meta;
       if (kind === 'promote') meta = `rank ${TIER_NUM[tier]} of 5 · ` + (sm && sm.recorded ? `${sm.first} first try` : 'items not recorded');
       else if (kind === 'closed') meta = `rank 5 of 5 · ${info.items.done}/${info.items.total} items`;
-      else meta = `${TRACKS.length} of ${TRACKS.length} tracks · ${info.totals.done}/${info.totals.authored}`;
+      else meta = `${PROMO_FULL7.length} of ${PROMO_FULL7.length} tracks · ${info.totals.done}/${info.totals.authored}`;
       mk('div', 'promo-stamp__meta', txt, meta);
       const cellsBox = mk('div', 'promo-stamp__cells');
       const grid = kind === 'promote' ? [info.cells || []] : (info.rows || []).map((r) => r.cells);
@@ -23728,7 +23741,9 @@ function stringifyArg(v) {
       // v4.3: list the tracks `start` accepts now; a locked specialization
       // gets its unlock rule instead of a name that would be refused.
       const bootOpen = TRACKS_DISPLAY.filter((t) => trackUnlocked(this.state, t));
-      const bootLocked = TRACKS_DISPLAY.filter((t) => !bootOpen.includes(t) && TRACK_META[t].requires)
+      // Fix round (UX n3): a track with no questions in this build (an empty
+      // HIP bank) is not announced; its rail row says NO ITEMS.
+      const bootLocked = TRACKS_DISPLAY.filter((t) => !bootOpen.includes(t) && TRACK_META[t].requires && !trackLockedEmpty(this.state, t))
         .map((t) => ' ' + trackLabel(t) + ' unlocks after ' + trackLabel(TRACK_META[t].requires.track) + ' ' + TIER_LABELS[TRACK_META[t].requires.tier] + '.').join('');
       this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (' + bootOpen.join(' / ') + ') to begin.' + bootLocked + this.C.reset);
 
@@ -25512,6 +25527,10 @@ function stringifyArg(v) {
         };
         const { lines } = PromoText.build(info, this._cols(), wf, PromoPrefs.get());
         this.write('\r\n' + lines.map((l) => l + '\r\n').join('') + '\r\n');
+        // Fix round (UX n7): the record of a locked specialization reads
+        // "in progress 0/10"; say that the track is locked, and why.
+        const lock = trackLockText(st, track);
+        if (lock) { this.writeWrapped(this.C.dim + `  ${trackLabel(track)} is locked. ${lock}.` + this.C.reset); this.writeln(''); }
         return;
       }
       this.writeln('');
@@ -25681,7 +25700,7 @@ function stringifyArg(v) {
         const tier  = this.state.getCurrentTier(track);
         const done  = this.state.countCompleteInTier(track, tier);
         const total = ((QUESTIONS[track] && QUESTIONS[track][tier]) || []).length;
-        this.writeln(`  ${this.C.label}track: ${this.C.reset}${trackUpper(track)}  ${this.C.label}rank: ${this.C.reset}${TIER_LABELS[tier]}  ${this.C.label}gate: ${this.C.reset}${done}/${GATE_SIZE}  ${this.C.label}authored: ${this.C.reset}${total}`);
+        this.writeWrapped(`  ${this.C.label}track: ${this.C.reset}${trackUpper(track)}  ${this.C.label}rank: ${this.C.reset}${TIER_LABELS[tier]}  ${this.C.label}gate: ${this.C.reset}${done}/${GATE_SIZE}  ${this.C.label}authored: ${this.C.reset}${total}`);
       }
       this.writeln('');
     }
@@ -25726,7 +25745,15 @@ function stringifyArg(v) {
       this._practice = null;
       if (this._scratch) this._leaveScratch(false);
       if (!track || !TRACKS.includes(track)) {
-        this.writeWrapped(this.C.red + '  Usage: start <' + TRACKS.join('|') + '>' + this.C.reset);
+        // Fix round (UX m3): the one-token track list cannot wrap at a
+        // space; where it does not fit (41 columns), name the tracks on a
+        // line of their own that wraps between them.
+        const usage = '  Usage: start <' + TRACKS.join('|') + '>';
+        if (usage.length <= this._cols()) this.writeWrapped(this.C.red + usage + this.C.reset);
+        else {
+          this.writeWrapped(this.C.red + '  Usage: start <track>' + this.C.reset);
+          this.writeWrapped(this.C.red + '  tracks: ' + TRACKS.join(' | ') + this.C.reset);
+        }
         this.writePrompt(); return;
       }
       if (seq === undefined) seq = this._abortSeq;
@@ -26188,13 +26215,15 @@ function stringifyArg(v) {
         const step = trackLockStep(this.state, foundTrack);
         const sr = TRACK_META[step].requires;
         const why = trackLockedEmpty(this.state, foundTrack) ? trackLockText(this.state, foundTrack)
-          : `${trackLabel(foundTrack)} opens after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]}` + (step !== foundTrack ? ` (${trackLabel(step)} opens after ${trackLabel(sr.track)} ${TIER_LABELS[sr.tier]} first)` : '');
+          : `${trackLabel(foundTrack)} opens after ${trackLabel(req.track)} ${TIER_LABELS[req.tier]}` + (step !== foundTrack ? `; ${trackLabel(step)} opens after ${trackLabel(sr.track)} ${TIER_LABELS[sr.tier]} first` : '');
         this.writeWrapped(this.C.dim + `  Locked: ${why} (${qid}).` + this.C.reset);
         this.writeln('');
         this.writePrompt();
         return;
       }
-      this.writeln('  ' + this.C.bold + `PREVIEW · ${qid}` + this.C.reset
+      // Fix round (UX m4): wrapped, so "(sql, Introductory)" breaks at a
+      // space on a 375px phone instead of soft-wrapping mid-word.
+      this.writeWrapped('  ' + this.C.bold + `PREVIEW · ${qid}` + this.C.reset
                    + this.C.dim + `  (${foundTrack}, ${TIER_LABELS[foundTier]})` + this.C.reset);
       this.writeln(this._rule());
       this.writeWrapped('  ' + found.prompt);

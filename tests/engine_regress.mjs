@@ -3217,6 +3217,12 @@ if (!process.env.SKIP_PYTHON) {
     // once, held 4s) names the opened track, never "TRUE UNLOCKED".
     const plates = Array.from(document.querySelectorAll('.promo-stamp .promo-plate')).map((p) => p.textContent);
     if (plates.length !== 1 || plates[0] !== 'CUDA UNLOCKED') fails.push('stamp plates ' + JSON.stringify(plates));
+    // Fix round (UX n7): at 41 columns the unlock row keeps the command.
+    const nar = g.PromoText.build(app._lastPromoInfo, 41, (x) => app._promoWidth(x), { style: 'full' }).lines.map(g.PromoText.strip);
+    const ur = nar.filter((l) => /UNLOCKED/.test(l));
+    if (ur.length !== 1 || ur[0].trim() !== 'CUDA UNLOCKED · `start cuda`') fails.push('41 cols unlock row ' + JSON.stringify(ur));
+    const wide = g.PromoText.build(app._lastPromoInfo, 80, (x) => app._promoWidth(x), { style: 'full' }).lines.map(g.PromoText.strip);
+    if (!wide.some((l) => l.includes('CUDA SPECIALIZATION UNLOCKED · `start cuda`'))) fails.push('80 cols: the long unlock text is gone');
     if (!Achievements.has('cuda_unlocked')) fails.push('Specialist not earned');
     if (!g.trackUnlocked(app.state, 'cuda')) fails.push('cuda still locked');
     const b = document.querySelector('#start-bar button[data-track="cuda"]');
@@ -4166,7 +4172,7 @@ if (!process.env.SKIP_PYTHON) {
   if (rU1.note) notes.push('U1 ' + rU1.note);
   report('v4.5 U1: crossing CUDA Intermediate shows HIP SPECIALIZATION UNLOCKED · `start hip`, marks hip:unlocked (and hip:announced), awards Porter, one sr message' + (rU1.note ? ' [' + rU1.note + ']' : ''), rU1.fails);
 
-  report('v4.5 U4/U5/U6: chained lock (C++ below Intermediate): start hip says `start cpp`, trackLockText names the CUDA lock, rail / ticker / start bar / palette name C++ Intermediate; help and usage built from TRACK_META', await p7.evaluate(async () => {
+  report('v4.5 U4/U5/U6: chained lock (C++ below Intermediate): start hip says `start cpp`, trackLockText names the CUDA lock, rail / ticker / start bar / palette name C++ Intermediate; help and usage built from TRACK_META; `rank` of a locked track says so; goto of a chained-locked HIP item (fix round UX n2, n7)', await p7.evaluate(async () => {
     const g = window.__ghost, { app, GhostPanels } = g;
     const t = window.__t;
     const fails = [];
@@ -4231,11 +4237,38 @@ if (!process.env.SKIP_PYTHON) {
     const dscr = (await t.screen(app)).replace(/\s+/g, ' ');
     if (!dscr.includes('HIP LOCKED · C++ Intermediate 0/10') || !dscr.includes('CU LOCKED · C++ Intermediate 0/10')) fails.push('daily block locked rows: ' + dscr.slice(0, 500));
     if (app.mode !== 'IDLE') await t.typeLine(app, 'exit');
+    // Fix round (UX n7): `rank hip` / `rank cuda` on a locked track say so.
+    for (const [tr, want] of [['hip', 'HIP is locked. HIP unlocks after CUDA Intermediate (CUDA opens after C++ Intermediate first).'], ['cuda', 'CUDA is locked. CUDA unlocks after C++ Intermediate (you are on C++ Amateur, 7/10).']]) {
+      app.term.clear();
+      await t.typeLine(app, 'rank ' + tr);
+      const rs = (await t.screen(app)).replace(/\s+/g, ' ');
+      if (!rs.includes(want)) fails.push('rank ' + tr + ': ' + rs.slice(0, 400));
+    }
+    app.term.clear();
+    await t.typeLine(app, 'rank cpp');
+    if (/is locked/.test(await t.screen(app))) fails.push('rank cpp says locked');
+    // Fix round (UX n2): goto of a chained-locked HIP item, one parenthetical.
+    if (t.hasHip()) {
+      const hq = g.QUESTIONS.hip.introductory[0].id;
+      app.term.clear(); app.cmdGoto(hq); await t.idle(app);
+      const gs = (await t.screen(app)).replace(/\s+/g, ' ');
+      if (!gs.includes('Locked: HIP opens after CUDA Intermediate; CUDA opens after C++ Intermediate first (' + hq + ').') || /PREVIEW/.test(gs)) fails.push('goto locked hip: ' + gs.slice(0, 300));
+    }
+    // Fix round (UX n3): the boot "System ready" line names the HIP rule
+    // while CUDA is locked, and never a track with no questions in this
+    // build (the rail says NO ITEMS there).
+    if (!bscr.replace(/\s+/g, ' ').includes('HIP unlocks after CUDA Intermediate.')) fails.push('boot ready line lacks the HIP rule: ' + bscr.slice(0, 400));
+    ['cpp', 'cuda'].forEach((tr) => ['introductory', 'amateur', 'intermediate'].forEach((ti) => (g.QUESTIONS[tr][ti] || []).forEach((q) => app.state.markComplete(tr, q.id))));
+    app.term.clear(); app.boot(); await t.sleep(30);
+    const b2 = (await t.screen(app)).replace(/\s+/g, ' ');
+    const emptyHip = !t.hasHip();
+    if (emptyHip && /HIP unlocks after/.test(b2)) fails.push('boot ready line names HIP with no HIP questions: ' + b2.slice(0, 400));
+    if (!emptyHip && t.hasCuda() && !/\/ hip\)/.test(b2)) fails.push('boot ready line: hip not listed as open: ' + b2.slice(0, 400));
     await t.fresh();
     return fails;
   }));
 
-  report('v4.5 P1: FULL CLEARANCE plates: seven on one row of at most 78 cells at 80 columns; two rows (SQL PY JS RS / C++ CU HIP) at 41; nothing cut', await p7.evaluate(async () => {
+  report('v4.5 P1: FULL CLEARANCE plates: seven on one row of at most 78 cells at 80 columns; two rows (SQL PY JS RS / C++ CU HIP) at 41; nothing cut; the 1280px stamp has its seven plates on one row (fix round UX n8)', await p7.evaluate(async () => {
     const g = window.__ghost, { app, PromoText, PromoPrefs } = g;
     const t = window.__t;
     const fails = [];
@@ -4265,6 +4298,15 @@ if (!process.env.SKIP_PYTHON) {
       if (!all.some((l) => /FULL CLEARANCE/.test(l))) fails.push(c + ' cols: no FULL CLEARANCE head');
       if (c === 80 && !all.some((l) => /7 of 7 tracks/.test(l))) fails.push('80 cols: no "7 of 7 tracks"');
     });
+    // Fix round (UX n8, n4): the HUD stamp (1280px) shows the seven plates on
+    // one row, and its meta counts PROMO_FULL7.
+    app.ui.promoShow(Object.assign({}, info), 'off');
+    const ps = Array.from(document.querySelectorAll('.promo-stamp .promo-stamp__plates .promo-plate'));
+    const prow = new Set(ps.map((p) => Math.round(p.getBoundingClientRect().top))).size;
+    if (ps.map((p) => p.textContent).join(' ') !== 'SQL PY JS RS C++ CU HIP' || prow !== 1) fails.push('stamp plates: ' + ps.map((p) => p.textContent).join(' ') + ' on ' + prow + ' rows');
+    const meta = (document.querySelector('.promo-stamp .promo-stamp__meta') || {}).textContent || '';
+    if (!/^7 of 7 tracks · /.test(meta)) fails.push('stamp meta ' + JSON.stringify(meta));
+    try { app.ui.promoDismiss(); } catch (_) {}
     await t.fresh();
     return fails;
   }));
@@ -6179,7 +6221,25 @@ if (!process.env.SKIP_PYTHON) {
       if (app.mode !== 'IDLE') await t.typeLine(app, 'exit');
       // goto is the map's preview (a cell click), not a typed command.
       await run('goto', async () => { app.cmdGoto(sqlId); await t.sleep(30); await t.idle(app); });
+      // Fix round (UX m4): the whole goto preview is soft-wrap free at 375px
+      // (the PREVIEW heading wrapped mid-word), and so are `start` usage
+      // (UX m3: the track list split mid-token), the in-track `status`
+      // line and `rank` of a locked track. Lesson code lines (concepts,
+      // cheatsheet, examples) are content and may wrap: dividers only there.
+      const noWrap = async (label, fn) => {
+        app.term.clear(); await fn();
+        const w = await t.softWraps(app);
+        if (w.length) out.push(label + ': soft-wraps at ' + app.term.cols + ' cols: ' + w.join(' | '));
+        return t.screen(app);
+      };
+      const gp = await noWrap('goto', async () => { app.cmdGoto(sqlId); await t.sleep(30); await t.idle(app); });
+      if (!/PREVIEW · /.test(gp) || !/\(sql, Introductory\)/.test(gp.replace(/\s+/g, ' '))) out.push('goto heading: ' + gp.slice(0, 200));
+      const us = await noWrap('start usage', () => app.cmdStart('nope'));
+      if (!us.includes('Usage: start <track>') || !us.replace(/\s+/g, ' ').includes('tracks: python | sql | javascript | rust | cpp | cuda | hip')) out.push('start usage at 375px: ' + us.slice(0, 300));
+      await noWrap('rank hip', () => t.typeLine(app, 'rank hip'));
       await t.typeLine(app, 'start sql');
+      const sp = await noWrap('status', async () => { app.cmdStatus(); });
+      if (!/track: SQL/.test(sp) || !/authored: 10/.test(sp.replace(/\s+/g, ' '))) out.push('status: ' + sp.slice(0, 200));
       await run('concepts', () => t.typeLine(app, 'concepts'));
       await run('cheatsheet', () => t.typeLine(app, 'cheatsheet'));
       await run('examples', () => t.typeLine(app, 'examples'));
@@ -6216,7 +6276,7 @@ if (!process.env.SKIP_PYTHON) {
     (await mp.evaluate(() => window.__cspViolations.slice())).forEach((v) => fails.push('375: CSP ' + v));
     mErr.forEach((e) => fails.push('375: pageerror ' + e));
     await mctx.close();
-    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message; v4.5 D1: no divider soft-wraps at 375 px (concepts, cheatsheet, examples, goto, topics, achievements, stats, sprint board, debrief, daily)', fails);
+    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message; v4.5 D1: no divider soft-wraps at 375 px (concepts, cheatsheet, examples, goto, topics, achievements, stats, sprint board, debrief, daily); no soft wrap at all in goto, start usage, status and rank hip (fix round UX m3, m4)', fails);
   }
 
   report('v4.4.0 stats E2-2: attempts per day and track from every graded submit; junk, wrong version, oversized and bad entries rejected without throwing; later fields and tracks tolerated', await pS.evaluate(async () => {
