@@ -838,14 +838,25 @@ export const CASES = [
   { qid: 'hip_intro_02', src: '#define hipLaunchKernelGGL_unused 1\nsaxpy<<<blocks, threads>>>(a, x, y, n);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a longer name in a #define' },
   { qid: 'hip_ama_05', src: '#pragma hipLaunchKernelGGL\npair_sum<<<blocks, 256, 2 * 256 * sizeof(float), s>>>(a, b, out, n);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a word in a #pragma' },
   { qid: 'hip_mas_02', src: '#pragma hipLaunchKernelGGL\nfill<float, 4><<<blocks, 256>>>(out);', expect_ok: false, msg: 'missing `hipLaunchKernelGGL`', reason: 'required: a word in a #pragma' },
-  // ---- Sprint 3 B1 fix round (verifier 2 blocker 2): a `counts` name the key
-  // calls counts only where it is called (as `required`).
+  // ---- Sprint 3 B1 fix round (verifier 2 blockers 1-2): a `counts` name the
+  // key calls counts only where it is called (as `required`), and hip_ama_04
+  // counts its two HIP_CHECK calls (HIP-SPEC 5.3 amended).
   { qid: 'hip_intro_06', src: 'HIP_CHECK(hipGetLastError());\nhipError_t HIP_CHECK = hipDeviceSynchronize();', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: a variable named HIP_CHECK is not a call (C7 drops the capture)' },
   { qid: 'hip_intro_06', src: 'HIP_CHECK(hipGetLastError());\nauto HIP_CHECK = hipDeviceSynchronize();', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: an auto variable named HIP_CHECK' },
   { qid: 'hip_intro_06', src: 'HIP_CHECK(hipGetLastError());\n[[maybe_unused]] hipError_t HIP_CHECK = hipDeviceSynchronize();', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: not a call' },
   { qid: 'hip_intro_06', src: 'HIP_CHECK(hipGetLastError());\nhipError_t HIP_CHECK(hipDeviceSynchronize());', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: a declarator with a parenthesised initialiser is not a call' },
   { qid: 'hip_intro_06', src: 'hipError_t HIP_CHECK = hipGetLastError();\nHIP_CHECK(hipDeviceSynchronize());', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: the variable first, the call second' },
   { qid: 'hip_intro_06', src: 'HIP_CHECK(hipGetLastError());\nHIP_CHECK (hipDeviceSynchronize());', expect_ok: true, reason: 'counts guard: two calls, one with a space before `(`' },
+  { qid: 'hip_ama_04', src: 'HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nhipMemPrefetchAsync(counts, n * sizeof(int), dev, s);', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts (B1 fix round): the prefetch is not wrapped' },
+  { qid: 'hip_ama_04', src: 'hipMallocManaged(&counts, n * sizeof(int));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: the allocation is not wrapped' },
+  { qid: 'hip_ama_04', src: 'HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\n(void)hipMemPrefetchAsync(counts, n * sizeof(int), dev, s);', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: a (void) cast drops the status (C6 strips it)' },
+  { qid: 'hip_ama_04', src: '(void)hipMallocManaged(&counts, n * sizeof(int));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: a (void) cast on the allocation' },
+  { qid: 'hip_ama_04', src: 'hipError_t e = hipMallocManaged(&counts, n * sizeof(int));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: an unchecked capture (C7 drops it)' },
+  { qid: 'hip_ama_04', src: 'HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nauto st = hipMemPrefetchAsync(counts, n * sizeof(int), dev, s);', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: an unchecked auto capture' },
+  { qid: 'hip_ama_04', src: 'CHECK_HIP(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: C6 strips CHECK_HIP, but the prompt names HIP_CHECK for both calls' },
+  { qid: 'hip_ama_04', src: 'HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nhipError_t HIP_CHECK = hipMemPrefetchAsync(counts, n * sizeof(int), dev, s);', expect_ok: false, msg: 'expected exactly 2 `HIP_CHECK`', reason: 'counts: a variable named HIP_CHECK is not a call' },
+  { qid: 'hip_ama_04', src: 'hipMallocManaged(&counts, n * sizeof(int));\nhipMemPrefetchAsync(counts, n * sizeof(int), dev, s);', expect_ok: false, msg: 'missing `HIP_CHECK`', reason: 'required comes before counts' },
+  { qid: 'hip_ama_04', src: 'HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK (hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));', expect_ok: true, reason: 'counts guard: two calls, one with a space before `(`' },
   // ---- verifier 1 blocker 2: only a literal 0 (or nullptr) is the default
   // stream; `1 - 1` folds to 0 but is not a null pointer constant, so it does
   // not convert to hipStream_t and the launch does not compile.
