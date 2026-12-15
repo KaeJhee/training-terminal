@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9pr4hkgI+ZmmX+maH2X/1c6Tl+tbt5JDP353t63U7KM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-B9+JWhXsEIU72ZZOMpW4pBMbl84FYQuA5/Agf6ICxzE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -23465,6 +23465,10 @@ function stringifyArg(v) {
       const E = this;
       const R = E.HIP_RENAMED;
       const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+      // A name in none of the tables may be one the answer declares itself
+      // (`hipError_t cudaErr = ...` compiles): those wait for the parse
+      // (_hipFallbackCheck, right after it). A2 fix round, verifier 2 m6.
+      const later = [];
       for (const t of toks) {
         if (t.t !== 'id' || !R.vendorName.test(t.v)) continue;
         const nm = t.v;
@@ -23475,8 +23479,10 @@ function stringifyArg(v) {
         if (R.names.has(nm) || R.prefixes.some((p) => nm.startsWith(p) && nm.length > p.length)) {
           return '`' + nm + '` is a CUDA name, and HIP renames it: see the porting table (type `cheatsheet`)';
         }
-        return '`' + nm + '` is a CUDA name with no HIP equivalent in this track';
+        if (R.checkMacros.has(nm)) return '`' + nm + '` is a CUDA error-check macro: HIP code checks with `HIP_CHECK`';
+        if (!later.includes(nm)) later.push(nm);
       }
+      Object.defineProperty(toks, '_hipLater', { value: later, configurable: true, writable: true });
       for (const t of toks) {
         if ((t.t === 'id' && t.v === E.HIP_WAVE_MACRO) || (t.t === 'pp' && String(t.v).includes(E.HIP_WAVE_MACRO))) {
           return '`' + E.HIP_WAVE_MACRO + '` was removed in ROCm 7.2 (deprecated since 6.4): read `warpSize`';
@@ -23485,10 +23491,22 @@ function stringifyArg(v) {
       return null;
     }
 
+    /** H-D1's fallback, right after parsing: the first CUDA-shaped name
+     *  that no table knows and that neither the ctx nor the answer declares. */
+    static _hipFallbackCheck(ast, env) {
+      const toks = ast && ast._hipToks;
+      const later = toks && toks._hipLater;
+      if (!later || !later.length) return null;
+      const declared = new Set(env.declared);
+      this._collectDeclared(ast, declared);
+      const nm = later.find((v) => !declared.has(v));
+      return nm ? '`' + nm + '` is a CUDA name with no HIP equivalent in this track' : null;
+    }
+
     /** H-D5 runs right after parsing (the first call after the parse-only
      *  _canon in _grade), before any pass and before matching. */
     static _classUsing(ast, env) {
-      return this._hipSplitCheck(ast, env) || super._classUsing(ast, env);
+      return this._hipFallbackCheck(ast, env) || this._hipSplitCheck(ast, env) || super._classUsing(ast, env);
     }
 
     /** 'hipLaunchKernelGGL' / 'HIP_SYMBOL' when call x is the macro (plain,
@@ -24451,7 +24469,7 @@ function stringifyArg(v) {
       'cudaOccupancyMaxActiveBlocksPerMultiprocessor', 'cudaHostGetDevicePointer', 'cudaStreamNonBlocking', 'cudaStreamDefault',
       'cudaEventDisableTiming', 'cudaMemAttachGlobal', 'cudaSuccess', 'cudaError_t', 'cudaStream_t', 'cudaEvent_t', 'cudaMemcpyKind',
       'cudaMemcpyHostToDevice', 'cudaMemcpyDeviceToHost', 'cudaMemcpyHostToHost', 'cudaMemcpyDeviceToDevice', 'cudaMemcpyDefault',
-      'cudaErrorInvalidValue', 'cudaErrorNotReady', 'cudaCheck']) out[nm] = 'hip' + nm.slice(4);
+      'cudaErrorInvalidValue', 'cudaErrorNotReady']) out[nm] = 'hip' + nm.slice(4);
     return out;
   })();
   /* The swap compiles but is deprecated [HDR hip_runtime_api.h:293-295, 340-342, 4002]. */
@@ -24461,7 +24479,17 @@ function stringifyArg(v) {
    * hipDeviceAttribute*). `vendorName` is H-D1's trigger: a raw identifier
    * of this shape is a CUDA spelling (kept here, with the other CUDA
    * spellings, for the literal lint). */
-  HipEngine.HIP_RENAMED = { names: new Set(['cudaDeviceProp']), prefixes: ['cudaDevAttr'], vendorName: /^cuda[A-Z]\w*$/ };
+  HipEngine.HIP_RENAMED = {
+    /* cudaError, cudaDeviceAttr and the two cudaHostAlloc flags have HIP
+     * spellings under other names (HIP-FACTS 3: hipError_t,
+     * hipDeviceAttribute_t, hipHostMallocDefault, hipHostMallocPortable). */
+    names: new Set(['cudaDeviceProp', 'cudaError', 'cudaDeviceAttr', 'cudaHostAllocDefault', 'cudaHostAllocPortable']),
+    prefixes: ['cudaDevAttr'],
+    /* A CUDA project's own error-check macro (CudaEngine's C6 set), not an
+     * API name: there is no `hip` swap for it. */
+    checkMacros: new Set(['cudaCheck']),
+    vendorName: /^cuda[A-Z]\w*$/,
+  };
   /* H-D1b: the deprecated HIP spellings themselves. */
   HipEngine.HIP_DEPRECATED_ALIASES = new Set(['hipMallocHost', 'hipErrorMemoryAllocation', 'hipErrorInvalidResourceHandle']);
   /* H-D2 (H27). */

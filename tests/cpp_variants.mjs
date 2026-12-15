@@ -682,6 +682,20 @@ export const CASES = [
   { qid: 'hip_syn_free', src: 'int e = hipFree(d);', expect_ok: false, reason: 'C7 guard: not a hipError_t capture' },
   { qid: 'hip_syn_free', src: 'HIP_CHECK((void)hipFree(d));', expect_ok: false, reason: 'C6 guard: a void argument to HIP_CHECK' },
   { qid: 'hip_syn_intro_10', src: 'HIP_CHECK(hipFreeHost(h_stage));', expect_ok: true, reason: 'structure_alts: hipFreeHost' },
+  // ---- verifier 2 m5(b): CUDA names HIP-FACTS 3 gives a HIP spelling for
+  // are "renamed", not "no HIP equivalent".
+  { qid: 'hip_intro_01', src: 'cudaError e = hipMalloc(&d_w, m * sizeof(double));\nHIP_CHECK(e);', expect_ok: false, msg: '`cudaError` is a CUDA name, and HIP renames it: see the porting table (type `cheatsheet`)', reason: 'H-D1 renamed (HIP-FACTS 3: hipError_t)' },
+  { qid: 'hip_intro_01', src: 'cudaDeviceAttr attr;\nHIP_CHECK(hipMalloc(&d_w, m * sizeof(double)));', expect_ok: false, msg: '`cudaDeviceAttr` is a CUDA name, and HIP renames it', reason: 'H-D1 renamed (hipDeviceAttribute_t)' },
+  { qid: 'hip_intro_01', src: 'HIP_CHECK(hipHostMalloc(&d_w, m * sizeof(double), cudaHostAllocDefault));', expect_ok: false, msg: '`cudaHostAllocDefault` is a CUDA name, and HIP renames it', reason: 'H-D1 renamed (hipHostMallocDefault)' },
+  { qid: 'hip_intro_01', src: 'HIP_CHECK(hipHostMalloc(&d_w, m * sizeof(double), cudaHostAllocPortable));', expect_ok: false, msg: '`cudaHostAllocPortable` is a CUDA name, and HIP renames it', reason: 'H-D1 renamed (hipHostMallocPortable)' },
+  // ---- verifier 2 n1: cudaCheck is a user check macro, not a CUDA API name.
+  { qid: 'hip_intro_01', src: 'cudaCheck(hipMalloc(&d_w, m * sizeof(double)));', expect_ok: false, msg: '`cudaCheck` is a CUDA error-check macro: HIP code checks with `HIP_CHECK`', reason: 'n1: no `hipCheck` advice' },
+  // ---- verifier 2 m6: a `cuda...` name the answer declares itself compiles.
+  { qid: 'hip_syn_free', src: 'hipError_t cudaErr = hipFree(d);', expect_ok: true, reason: 'm6: a learner-declared cudaErr (C7 drops the unused capture)' },
+  { qid: 'hip_syn_free', src: 'hipError_t cudaStatus{hipFree(d)};', expect_ok: true, reason: 'm6: brace capture named cudaStatus' },
+  { qid: 'hip_syn_free', src: 'hipFree(d);\nint z = cudaErr;', expect_ok: false, msg: '`cudaErr` is a CUDA name with no HIP equivalent in this track', reason: 'm6 guard: used, never declared' },
+  { qid: 'hip_syn_free', src: 'cudaGraph_t g;\nHIP_CHECK(hipFree(d));', expect_ok: false, msg: '`cudaGraph_t` is a CUDA name with no HIP equivalent in this track', reason: 'm6 guard: an undeclared CUDA type' },
+  { qid: 'hip_syn_free', src: 'hipError_t cudaMalloc = hipFree(d);', expect_ok: false, msg: '`cudaMalloc` is a CUDA name: HIP spells it `hipMalloc`', reason: 'm6 guard: table names still fire before parsing' },
   // ---- A2 fix round, verifier 1 blocker 1: a `required` token counts only as
   // code (not in a preprocessor line or inside a longer name), and a name the
   // key calls must be called.
