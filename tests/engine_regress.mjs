@@ -3513,11 +3513,11 @@ if (!process.env.SKIP_PYTHON) {
     fails.push(...r2);
     await p7.keyboard.press('Escape');
     // Between phone and desktop: one row, nothing clipped.
-    // v4.5 (L1-L4, H14, H15): seven buttons; long labels from 901px (one
-    // row: H15 measured, the 900px breakpoint stays); the 210px rail's daily
-    // grid lays out 3 + 3 + 1 and a locked label that does not fit reads
-    // "HIP ⊘" (never cut off).
-    for (const w of [640, 700, 768, 900, 901, 1024, 1280]) {
+    // v4.5 (L1-L4, H14, H15): seven buttons, one row; long labels above
+    // 1100px (H15's fallback: CI renders wider than the measured Windows
+    // 824px); the 210px rail's daily grid lays out 3 + 3 + 1 and a locked
+    // label that does not fit reads "HIP ⊘" (never cut off).
+    for (const w of [640, 700, 768, 900, 901, 1024, 1100, 1101, 1280]) {
       await p7.setViewportSize({ width: w, height: 800 });
       await p7.waitForTimeout(150);
       const m = await p7.evaluate(() => {
@@ -3534,14 +3534,29 @@ if (!process.env.SKIP_PYTHON) {
                  dRows: dt.length ? dRows : 0, dCut, hip: hip ? hip.textContent : null, hipAria: hip ? hip.getAttribute('aria-label') : null };
       });
       if (m.n !== 7 || m.rows !== 1 || m.over || m.cut) fails.push('start bar at ' + w + 'px: ' + JSON.stringify(m));
-      if (m.long !== (w > 900)) fails.push('start bar labels at ' + w + 'px: ' + (m.long ? 'long' : 'short'));
+      if (m.long !== (w > 1100)) fails.push('start bar labels at ' + w + 'px: ' + (m.long ? 'long' : 'short'));
       if (m.dRows && (m.dRows !== 3 || m.dCut.length)) fails.push('daily grid at ' + w + 'px: ' + JSON.stringify(m));
       if (m.hip !== null && !['HIP LOCKED', 'HIP ⊘'].includes(m.hip)) fails.push('daily HIP label at ' + w + 'px: ' + m.hip);
       if (m.hip !== null && !/^hip daily drill, locked\. /.test(m.hipAria || '')) fails.push('daily HIP aria-label: ' + m.hipAria);
+      // M1: the map's band 3 at 768 and 900 (in the Progress sheet there) and
+      // at 1280 (in the rail): HIP cells as wide as the others, no overflow.
+      if ([768, 900, 1280].includes(w)) {
+        const sheet = w <= 900;
+        if (sheet) { await p7.click('[data-sheet-open="progress"]'); await p7.waitForTimeout(250); }
+        const mp = await p7.evaluate(() => {
+          const m = document.getElementById('mission-map');
+          const gr = m && m.querySelector('[role="grid"]');
+          const cw = (t) => { const c = document.querySelector('#mission-map .mmap-cell[data-mtrack="' + t + '"]'); return c ? Math.round(c.getBoundingClientRect().width * 10) / 10 : 0; };
+          return { vis: !!(m && m.getClientRects().length), over: gr ? gr.scrollWidth > gr.clientWidth + 1 : true, py: cw('python'), hip: cw('hip'),
+                   heads: Array.from(document.querySelectorAll('#mission-map .mmap-heads')).map((h) => h.textContent).join('|') };
+        });
+        if (!mp.vis || mp.over || !mp.hip || mp.hip !== mp.py || mp.heads !== 'PYSQLJS|RSC++CU|HIP') fails.push('map at ' + w + 'px: ' + JSON.stringify(mp));
+        if (sheet) { await p7.keyboard.press('Escape'); await p7.waitForTimeout(150); }
+      }
     }
     await p7.setViewportSize({ width: 1280, height: 800 });
     await p7.waitForTimeout(200);
-    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA HIP) and no topic / rail / daily label is cut off; one row at 640-1280px (seven buttons, long labels from 901px); daily grid 3 + 3 + 1 with HIP LOCKED or HIP ⊘', fails);
+    report('v4.3 #10: at 375px the start bar does not overflow (SQL PY JS RS C++ CUDA HIP) and no topic / rail / daily label is cut off; one row at 640-1280px (seven buttons, long labels above 1100px); daily grid 3 + 3 + 1 with HIP LOCKED or HIP ⊘; three-band map at 768, 900 and 1280px', fails);
   }
 
   const r11 = await p7.evaluate(async () => {
@@ -4126,6 +4141,12 @@ if (!process.env.SKIP_PYTHON) {
     const st = (await t.screen(app)).replace(/\s+/g, ' ');
     if (!st.includes('No active track. Start: start sql | python | javascript | rust | cpp')) fails.push('status: ' + st.slice(0, 200));
     if (/\| cuda|\| hip/.test(st)) fails.push('status lists a locked track: ' + st.slice(0, 200));
+    // trackReqText (the daily block's locked rows) names C++ Intermediate.
+    app.term.clear();
+    await t.typeLine(app, 'daily');
+    const dscr = (await t.screen(app)).replace(/\s+/g, ' ');
+    if (!dscr.includes('HIP LOCKED · C++ Intermediate 0/10') || !dscr.includes('CU LOCKED · C++ Intermediate 0/10')) fails.push('daily block locked rows: ' + dscr.slice(0, 500));
+    if (app.mode !== 'IDLE') await t.typeLine(app, 'exit');
     await t.fresh();
     return fails;
   }));
@@ -5180,6 +5201,34 @@ if (!process.env.SKIP_PYTHON) {
       await reload8();
       r = await state8('v4.3.0 reset + n=1');
       if (r.hip || r.mirror) fails.push('v4.3.0 reset then a ledger write: HIP came back ' + JSON.stringify(r));
+      // (c2) After a v4.5 import (one HIP item), a stale v4.4 save brings
+      // back nothing from before the import. (The import cleared the ledger,
+      // so the lineage fails and the imported item itself is not protected
+      // from that stale save either: the trade-off cpp / cuda have with a
+      // stale v4.3.0 tab, documented in CLAUDE.md.)
+      await seed();
+      await p8.evaluate((hip) => {
+        const app = window.__ghost.app;
+        const st = JSON.parse(app.state.exportJson());
+        Object.keys(st.completed).forEach((k) => { st.completed[k] = {}; });
+        st.completed.hip = { [hip[1]]: true };
+        app._doImport(JSON.stringify(st));
+      }, hip);
+      await v44Write(p8, { hip: {}, ledger: 'keep' });
+      await reload8();
+      r = await state8('after v4.5 import');
+      if (r.hip.split(',').includes(hip[0]) || r.mirror.split(',').includes(hip[0])) fails.push('v4.5 import then v4.4 save: a pre-import HIP item came back ' + JSON.stringify(r));
+      // (d2) A v4.4-shaped import (state replaced without HIP, then the
+      // ledger removed), then its first ledger write: HIP stays gone.
+      await seed();
+      await v44Write(p8, { sql: { sql_intro_01: true }, ledger: 'clear', detail: 'v4.4 import' });
+      await reload8();
+      r = await state8('v4.4 import');
+      if (r.hip || r.mirror) fails.push('v4.4 import: HIP came back ' + JSON.stringify(r));
+      await v44Write(p8, { sql: { sql_intro_01: true }, ledger: 'new' });
+      await reload8();
+      r = await state8('v4.4 import + n=1');
+      if (r.hip || r.mirror) fails.push('v4.4 import then a ledger write: HIP came back ' + JSON.stringify(r));
       // (f) A v4.2 / v4.3.0 stale save (no hip key, ledger kept): HIP back.
       s = await seed();
       await v430Write(p8, { cpp: Object.fromEntries(s.cpp.map((q) => [q, true])), cuda: { [s.cuda]: true }, ledger: 'keep' });
@@ -5214,7 +5263,7 @@ if (!process.env.SKIP_PYTHON) {
       await pB.close();
       await p8.evaluate(async () => { await window.__t.fresh(); });
     }
-    report('v4.5 R1/R3: a stale v4.4 / v4.3.0 save cannot drop HIP progress (boot and storage event); a v4.5 writer needs c:1 proof; v4.5, v4.4 and v4.3.0 resets stay reset' + (note ? ' [' + note + ']' : ''), fails);
+    report('v4.5 R1/R3: a stale v4.4 / v4.3.0 save cannot drop HIP progress (boot and storage event); a v4.5 writer needs c:1 proof; v4.5, v4.4 and v4.3.0 resets and v4.5 / v4.4 imports stay as they left it' + (note ? ' [' + note + ']' : ''), fails);
   }
 
   await ctx8.close();
@@ -6014,8 +6063,10 @@ if (!process.env.SKIP_PYTHON) {
     (await statsRun(mp)).forEach((f) => fails.push(f));
     // v4.5 (HIP-SPEC D1): every lesson / panel divider fits 41 columns. The
     // four that printed a fixed 40 (concepts, cheatsheet, examples, goto)
-    // now use _rule(); the seven that already clamped (topics, achievements,
-    // stats, sprint board, daily, debrief, sprint report) are run as well.
+    // now use _rule(); six of the seven that already clamped (topics,
+    // achievements, stats, sprint board, daily, debrief) are run as well.
+    // The seventh, the end-of-sprint report, uses the same clamp and needs
+    // a finished sprint; it is not run here.
     const d1 = await mp.evaluate(async () => {
       const g = window.__ghost, { app } = g, t = window.__t, out = [];
       await t.fresh();
@@ -6040,6 +6091,8 @@ if (!process.env.SKIP_PYTHON) {
       await run('stats', () => t.typeLine(app, 'stats'));
       await run('sprint board', () => t.typeLine(app, 'sprint board'));
       await run('debrief', () => t.typeLine(app, 'debrief'));
+      await run('daily', () => t.typeLine(app, 'daily'));
+      if (app.mode !== 'IDLE') await t.typeLine(app, 'exit');
       // goto is the map's preview (a cell click), not a typed command.
       await run('goto', async () => { app.cmdGoto(sqlId); await t.sleep(30); await t.idle(app); });
       await t.typeLine(app, 'start sql');
@@ -6079,7 +6132,7 @@ if (!process.env.SKIP_PYTHON) {
     (await mp.evaluate(() => window.__cspViolations.slice())).forEach((v) => fails.push('375: CSP ' + v));
     mErr.forEach((e) => fails.push('375: pageerror ' + e));
     await mctx.close();
-    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message; v4.5 D1: no divider soft-wraps at 375 px (concepts, cheatsheet, examples, goto, topics, achievements, stats, sprint board, debrief)', fails);
+    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message; v4.5 D1: no divider soft-wraps at 375 px (concepts, cheatsheet, examples, goto, topics, achievements, stats, sprint board, debrief, daily)', fails);
   }
 
   report('v4.4.0 stats E2-2: attempts per day and track from every graded submit; junk, wrong version, oversized and bad entries rejected without throwing; later fields and tracks tolerated', await pS.evaluate(async () => {
