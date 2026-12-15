@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqLY19XUt6tkQlhhpPS355sTrRmjoQN9m76tiAtBKWI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pVQAjFDAmQvp+QH43o1ri24TDfMLJeI53MoF4dPcYsI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -8877,7 +8877,170 @@
     /* v4.5 HIP (HIP-SPEC K5): pure JSON like the C++ and CUDA blocks; the
        empty object until the bank is authored (section 8, lanes A2, B1-B3). */
     /* HIP_QUESTIONS_BEGIN */
-    "hip": {},
+    "hip": {
+      "introductory": [
+        { "id":"hip_intro_01",
+          "tags":["porting", "memory-management"],
+          "hip_specific":false,
+          "hints":[
+            "Same allocation call as CUDA with a hip prefix. The size is in bytes.",
+            "hipMalloc(&ptr, bytes) returns a [[nodiscard]] hipError_t. HIP_CHECK(e) evaluates e once and aborts with the error name if it is not hipSuccess. Bytes are count * sizeof(element).",
+            "`HIP_CHECK(hipMalloc(&d_idx, k * sizeof(int)));` allocates k ints into d_idx. Yours allocates m doubles into d_w." ],
+          "prompt":"Ported from CUDA: given double* d_w (declared) and int m, allocate room for m doubles on the GPU with hipMalloc, wrapped in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(int m)", "pre": "double* d_w = nullptr;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipMalloc(&d_w, m * sizeof(double)));",
+            "structure_alts":[],
+            "required":["HIP_CHECK"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipMalloc(&d_w, m * sizeof(double)));",
+              "HIP_CHECK(hipMalloc(&d_w, sizeof(double) * m));",
+              "HIP_CHECK(hipMalloc((void**)&d_w, m * sizeof(double)));",
+              "HIP_CHECK(hipMalloc(reinterpret_cast<void**>(&d_w), m * sizeof(double)));"
+            ],
+            "reject":[
+              {"input": "hipMalloc(&d_w, m * sizeof(double));", "expect_msg": "missing `HIP_CHECK`", "intentional": "status dropped: the prompt asks for HIP_CHECK (a bare call only warns: [[nodiscard]] hipError_t)"},
+              {"input": "HIP_CHECK(cudaMalloc(&d_w, m * sizeof(double)));", "expect_msg": "`cudaMalloc` is a CUDA name: HIP spells it `hipMalloc`", "why": "CUDA leftover: cudaMalloc is undeclared in HIP"},
+              {"input": "HIP_CHECK(hipMalloc(&d_w, m));", "expect_msg": "size is in bytes: multiply by sizeof(double)", "intentional": "m bytes, not m doubles"}
+            ]
+          } },
+        { "id":"hip_intro_02",
+          "tags":["launch", "porting"],
+          "hip_specific":true,
+          "hints":[
+            "HIP's launch macro takes the kernel, the grid, the block, the shared-memory bytes and the stream, then the arguments.",
+            "hipLaunchKernelGGL(k, grid, block, shmem, stream, args...) expands to k<<<grid, block, shmem, stream>>>(args...). Unlike <<<>>>, the shared-memory and stream slots cannot be left out.",
+            "`hipLaunchKernelGGL(zero, dim3(g), dim3(128), 0, 0, buf, len);` launches zero with g blocks of 128. Yours launches saxpy with blocks and threads." ],
+          "prompt":"Launch kernel saxpy with hipLaunchKernelGGL: dim3(blocks) blocks of dim3(threads) threads, no dynamic shared memory (0), the default stream (0), passing a, x, y and n.",
+          "ctx":{"kind": "fn", "sig": "void _q(float a, const float* x, float* y, int n, int blocks, int threads)", "prelude": "__global__ void saxpy(float a, const float* x, float* y, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);",
+            "structure_alts":[],
+            "required":["hipLaunchKernelGGL"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);",
+              "hipLaunchKernelGGL(saxpy, blocks, threads, 0, 0, a, x, y, n);",
+              "hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, nullptr, a, x, y, n);",
+              "hipLaunchKernelGGL(saxpy, dim3(blocks, 1, 1), dim3(threads), 0, 0, a, x, y, n);"
+            ],
+            "reject":[
+              {"input": "saxpy<<<blocks, threads>>>(a, x, y, n);", "expect_msg": "missing `hipLaunchKernelGGL`", "intentional": "the same launch, but the prompt asks for the HIP macro (required)"},
+              {"input": "hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), a, x, y, n);", "expect_msg": "the shared-memory and stream slots look missing: `hipLaunchKernelGGL` needs both before the kernel's arguments (write `0, 0` for none)", "why": "shared-memory and stream slots left out: a becomes the byte count and x the stream (detector H-D4b)"},
+              {"input": "hipLaunchKernelGGL(saxpy, dim3(threads), dim3(blocks), 0, 0, a, x, y, n);", "expect_msg": "first difference near `threads`", "intentional": "grid and block swapped"}
+            ]
+          } }
+      ],
+      "amateur": [
+        { "id":"hip_ama_05",
+          "tags":["launch", "lds"],
+          "hip_specific":true,
+          "hints":[
+            "The macro's fourth and fifth slots are the LDS bytes and the stream, in that order.",
+            "hipLaunchKernelGGL(k, grid, block, ldsBytes, stream, args...). Dynamic LDS (extern __shared__) is sized in bytes by the launch, so two arrays of 256 floats need 2 * 256 * sizeof(float).",
+            "`hipLaunchKernelGGL(scan, dim3(g), dim3(128), 128 * sizeof(int), side, v, len);` gives scan 128 ints of LDS on side. Yours launches pair_sum." ],
+          "prompt":"Launch pair_sum with hipLaunchKernelGGL: dim3(blocks) blocks of dim3(256) threads, dynamic LDS for two 256-float arrays (2 * 256 * sizeof(float) bytes), on stream s, passing a, b, out and n.",
+          "ctx":{"kind": "fn", "sig": "void _q(const float* a, const float* b, float* out, int n, int blocks, hipStream_t s)", "prelude": "__global__ void pair_sum(const float* a, const float* b, float* out, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2 * 256 * sizeof(float), s, a, b, out, n);",
+            "structure_alts":[],
+            "required":["hipLaunchKernelGGL"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2 * 256 * sizeof(float), s, a, b, out, n);",
+              "hipLaunchKernelGGL(pair_sum, blocks, 256, 2 * 256 * sizeof(float), s, a, b, out, n);",
+              "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256, 1, 1), 2 * 256 * sizeof(float), s, a, b, out, n);"
+            ],
+            "reject":[
+              {"input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), s, 2 * 256 * sizeof(float), a, b, out, n);", "expect_msg": "the shared-memory and stream slots look missing: `hipLaunchKernelGGL` needs both before the kernel's arguments (write `0, 0` for none)", "why": "LDS bytes and stream swapped"},
+              {"input": "pair_sum<<<blocks, 256, 2 * 256 * sizeof(float), s>>>(a, b, out, n);", "expect_msg": "missing `hipLaunchKernelGGL`", "intentional": "the same launch, but the prompt asks for the HIP macro (required)"},
+              {"input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2 * 256, s, a, b, out, n);", "expect_msg": "size is in bytes: multiply by sizeof(float)", "intentional": "512 bytes, not 512 floats"}
+            ]
+          } }
+      ],
+      "intermediate": [
+        { "id":"hip_int_05",
+          "tags":["lane-masks", "warp-intrinsics"],
+          "hip_specific":true,
+          "hints":[
+            "A vote across the wave. The mask names the lanes taking part, and HIP wants it 64 bits wide.",
+            "Every HIP *_sync intrinsic static_asserts that its mask is an 8-byte integer, on wave32 targets too. __activemask() returns unsigned long long, so it always fits; 0xffffffff and -1 do not.",
+            "`int all_done = __all_sync(__activemask(), left == 0);` asks whether every lane is done. Yours asks whether any lane is bad." ],
+          "prompt":"Declare int any_bad: nonzero when any active lane of the wavefront has bad != 0, using __any_sync with __activemask() as the mask.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(const int* flags)", "pre": "int bad = flags[blockIdx.x * blockDim.x + threadIdx.x];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int any_bad = __any_sync(__activemask(), bad != 0);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"any_bad": {"type": "int", "deduce": "int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int any_bad = __any_sync(__activemask(), bad != 0);",
+              "const int any_bad = __any_sync(__activemask(), bad != 0);",
+              "int any_bad = __any_sync(__activemask(), 0 != bad);",
+              "auto any_bad = __any_sync(__activemask(), bad != 0);"
+            ],
+            "reject":[
+              {"input": "int any_bad = __any_sync(0xffffffff, bad != 0);", "expect_msg": "a HIP lane mask is 64-bit: `0xffffffff` is a 32-bit `unsigned int` (the header static_asserts sizeof == 8)", "why": "32-bit mask: static_assert \"The mask must be a 64-bit integer\" (detector H-D6)"},
+              {"input": "int any_bad = __any_sync(-1, bad != 0);", "expect_msg": "a HIP lane mask is 64-bit: `-1` is a 32-bit `int` (the header static_asserts sizeof == 8)", "why": "-1 is an int: same static_assert"},
+              {"input": "int any_bad = __all_sync(__activemask(), bad != 0);", "expect_msg": "first difference near `__all_sync`", "intentional": "all, not any"}
+            ]
+          } }
+      ],
+      "experienced": [],
+      "master": [
+        { "id":"hip_mas_02",
+          "tags":["launch", "hipify"],
+          "hip_specific":true,
+          "hints":[
+            "A preprocessor macro splits its arguments at every top-level comma, including the one inside <...>.",
+            "HIP_KERNEL_NAME(...) expands to its arguments, so hipLaunchKernelGGL sees fill<float, 4> as one argument. hipify-perl adds it to templated kernels when it writes the macro form.",
+            "`hipLaunchKernelGGL(HIP_KERNEL_NAME(scale<double, 2>), dim3(g), dim3(64), 0, 0, p);` launches another template. Yours launches fill<float, 4> with blocks of 256." ],
+          "prompt":"Launch the template kernel fill<float, 4> with hipLaunchKernelGGL (dim3(blocks) blocks of dim3(256), no LDS, the default stream, passing out). The comma in the template arguments would split the macro's arguments, so wrap the kernel in HIP_KERNEL_NAME, as hipify does.",
+          "ctx":{"kind": "fn", "sig": "void _q(float* out, int blocks)", "prelude": "template <typename T, int N> __global__ void fill(T* p) { p[threadIdx.x] = T(N); }"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), 0, 0, out);",
+            "structure_alts":[],
+            "required":["hipLaunchKernelGGL"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), 0, 0, out);",
+              "hipLaunchKernelGGL((fill<float, 4>), dim3(blocks), dim3(256), 0, 0, out);",
+              "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), blocks, 256, 0, 0, out);"
+            ],
+            "reject":[
+              {"input": "hipLaunchKernelGGL(fill<float, 4>, dim3(blocks), dim3(256), 0, 0, out);", "expect_msg": "the comma in `fill<float, 4>` splits the macro's arguments: wrap that argument in parentheses or `HIP_KERNEL_NAME(...)`", "why": "the comma splits fill<float, 4> into two macro arguments (H-D5, the pre-grade split check)"},
+              {"input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), out);", "expect_msg": "`hipLaunchKernelGGL` takes the kernel, grid, block, shared-memory bytes and stream before the kernel's arguments (write `0, 0` for none)", "why": "LDS and stream slots missing"},
+              {"input": "fill<float, 4><<<blocks, 256>>>(out);", "expect_msg": "missing `hipLaunchKernelGGL`", "intentional": "the same launch, but the prompt asks for the HIP macro (required)"}
+            ]
+          } }
+      ]
+    },
     /* HIP_QUESTIONS_END */
     /* QUESTIONS_END */
   };
