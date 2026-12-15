@@ -5388,6 +5388,13 @@ if (!process.env.SKIP_PYTHON) {
     const fails = [];
     await t.fresh();
     const ids = t.seed();
+    // HIP-SPEC 8 (Phase A): a pin that depends on the bank size is computed
+    // from the bank while the hip bank is partial: the six v4.4 tracks' 300
+    // plus the hip questions the page holds (350 at Checkpoint B).
+    const hipN = Object.values(g.QUESTIONS.hip || {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0);
+    const total = 300 + hipN;
+    const hipFull = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'].every((ti) => ((g.QUESTIONS.hip || {})[ti] || []).length === 10);
+    if (hipFull && total !== 350) fails.push('the full bank should hold 350 questions, not ' + total);
     g.Stats.grade('sql', true); g.Stats.grade('sql', false);
     g.Achievements.award('first_clear', { quiet: true });
     const runOnce = async (label, cleared) => {
@@ -5399,7 +5406,7 @@ if (!process.env.SKIP_PYTHON) {
       const scr = await t.screen(app);
       const wraps = await t.softWraps(app);
       if (wraps.length) fails.push(label + ': ' + wraps.length + ' soft-wrapped line(s) at ' + app.term.cols + ' cols, first ' + JSON.stringify(wraps[0]));
-      const want = 'Stats: ' + cleared + ' of 300 cleared. Accuracy 50% over 7 days, 50% over 30 days.';
+      const want = 'Stats: ' + cleared + ' of ' + total + ' cleared. Accuracy 50% over 7 days, 50% over 30 days.';
       if (live.msgs.length !== 1) fails.push(label + ': ' + live.msgs.length + ' #sr-live messages (want 1): ' + JSON.stringify(live.msgs));
       else if (!live.msgs[0].startsWith(want)) fails.push(label + ': sr text ' + JSON.stringify(live.msgs[0]));
       return scr;
@@ -5407,7 +5414,7 @@ if (!process.env.SKIP_PYTHON) {
     let scr = await runOnce('CUDA locked', 5);
     const flat = scr.replace(/\n\s+/g, ' ');
     const need = [
-      'LEARNER STATS', 'cleared 5/300', 'achievements 1/', 'accuracy 7d\u00a050%\u00a0of\u00a02 · 30d\u00a050%\u00a0of\u00a02', 'daily streak 1d',
+      'LEARNER STATS', 'cleared 5/' + total, 'achievements 1/', 'accuracy 7d\u00a050%\u00a0of\u00a02 · 30d\u00a050%\u00a0of\u00a02', 'daily streak 1d',
       'SQL · 4/50 · Introductory', 'tier clear 1st hint tries', 'Intro 4/10 50% 25% 1.5',
       'most missed ' + ids[1] + '\u00a0×2', 'review 0 due, 1 waiting', 'sprint best 4/5 in 01:23.0', 'daily today', 'last practice today',
       'PYTHON · 1/50 · Introductory', '1 cleared before this device kept records',
