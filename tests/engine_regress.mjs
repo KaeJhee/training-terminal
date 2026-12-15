@@ -6324,7 +6324,7 @@ if (!process.env.SKIP_PYTHON) {
       const gp = await noWrap('goto', async () => { app.cmdGoto(sqlId); await t.sleep(30); await t.idle(app); });
       if (!/PREVIEW · /.test(gp) || !/\(sql, Introductory\)/.test(gp.replace(/\s+/g, ' '))) out.push('goto heading: ' + gp.slice(0, 200));
       const us = await noWrap('start usage', () => app.cmdStart('nope'));
-      if (!us.includes('Usage: start <track>') || !us.replace(/\s+/g, ' ').includes('tracks: python | sql | javascript | rust | cpp | cuda | hip')) out.push('start usage at 375px: ' + us.slice(0, 300));
+      if (!us.includes('Usage: start <track>') || !us.replace(/\s+/g, ' ').includes('tracks: python, sql, javascript, rust, cpp, cuda, hip')) out.push('start usage at 375px: ' + us.slice(0, 300));
       await noWrap('rank hip', () => t.typeLine(app, 'rank hip'));
       await t.typeLine(app, 'start sql');
       const sp = await noWrap('status', async () => { app.cmdStatus(); });
@@ -6358,6 +6358,42 @@ if (!process.env.SKIP_PYTHON) {
       // _rule() itself: 40 at 80 columns, cols - 4 at 41, never under 10.
       const C = app.C, strip = (x) => x.split(C.label).join('').split(C.reset).join('');
       if (strip(app._rule()) !== '  ' + '─'.repeat(Math.max(10, Math.min(40, app.term.cols - 4)))) out.push('_rule() ' + JSON.stringify(strip(app._rule())));
+      // Fix round 2 (N3): from 35 to 90 columns `start` usage never
+      // soft-wraps and no row starts with a list separator; the whole
+      // track list is printed. (N1): from 41 columns up (the 28-day strip
+      // row needs 40) the daily block's locked rows wrap
+      // at a space, continuation under "LOCKED". With the HIP gate met
+      // (C++ and CUDA through Intermediate) an empty bank gives the long
+      // "no questions in this build yet" reason; a bank opens HIP instead.
+      const cols0 = app.term.cols, rows0 = app.term.rows;
+      const tierFix = ['introductory', 'amateur', 'intermediate'];
+      ['cpp', 'cuda'].forEach((tr) => tierFix.forEach((ti) => ((g.QUESTIONS[tr] || {})[ti] || []).forEach((q) => app.state.markComplete(tr, q.id))));
+      // Gate met: HIP is locked only when the bank has no HIP questions.
+      const hipEmpty = !g.trackUnlocked(app.state, 'hip');
+      if (!hipEmpty && !((g.QUESTIONS.hip || {}).introductory || []).length) out.push('daily N1 fixture: HIP open with no questions');
+      for (let c = 35; c <= 90; c++) {
+        app.term.resize(c, rows0);
+        app.term.clear(); app.cmdStart('nope');
+        let sc = await t.screen(app), w = await t.softWraps(app);
+        if (w.length) out.push('start usage soft-wraps at ' + c + ' cols: ' + w.join(' | '));
+        const lead = sc.split('\n').filter((l) => /^\s*[|,]/.test(l));
+        if (lead.length) out.push('start usage row starts with a separator at ' + c + ' cols: ' + lead.join(' / '));
+        if (!sc.replace(/\s+/g, ' ').includes(c >= 56 ? 'start <python|sql|javascript|rust|cpp|cuda|hip>' : 'tracks: python, sql, javascript, rust, cpp, cuda, hip')) out.push('start usage at ' + c + ' cols: ' + sc.trim().slice(0, 200));
+        // The daily block's 28-day strip row is 40 cells (v4.4): it is
+        // checked from 41 columns (375px) up, as D1 is.
+        if (c < 41) continue;
+        app.term.clear(); app._dailyBlock(g.localDay());
+        sc = await t.screen(app); w = await t.softWraps(app);
+        if (w.length) out.push('daily soft-wraps at ' + c + ' cols: ' + w.join(' | '));
+        if (hipEmpty) {
+          const rows = sc.split('\n');
+          const i = rows.findIndex((l) => /^ {2}· HIP {2}LOCKED · /.test(l));
+          const flat = i < 0 ? '' : rows.slice(i, i + 3).join(' ').replace(/\s+/g, ' ');
+          if (!flat.includes('HIP LOCKED · no questions in this build yet')) out.push('daily HIP row at ' + c + ' cols: ' + JSON.stringify(rows.slice(Math.max(0, i), i + 3)));
+          else if (rows[i + 1] && rows[i + 1].trim() && !/^ {2}(?:[·✓] |28)/.test(rows[i + 1]) && !/^ {9}\S/.test(rows[i + 1])) out.push('daily HIP continuation not under LOCKED at ' + c + ' cols: ' + JSON.stringify(rows[i + 1]));
+        }
+      }
+      app.term.resize(cols0, rows0);
       await t.fresh();
       return out;
     });
@@ -6365,7 +6401,7 @@ if (!process.env.SKIP_PYTHON) {
     (await mp.evaluate(() => window.__cspViolations.slice())).forEach((v) => fails.push('375: CSP ' + v));
     mErr.forEach((e) => fails.push('375: pageerror ' + e));
     await mctx.close();
-    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message; v4.5 D1: no divider soft-wraps at 375 px (concepts, cheatsheet, examples, goto, topics, achievements, stats, sprint board, debrief, daily); no soft wrap at all in goto, start usage, status and rank hip (fix round UX m3, m4)', fails);
+    report('v4.4.0 stats E2-1: per track and tier from the stores; CUDA locked then open; fits 1280 and 375 px (' + cols + ' cols) with no soft wraps; one sr message; v4.5 D1: no divider soft-wraps at 375 px (concepts, cheatsheet, examples, goto, topics, achievements, stats, sprint board, debrief, daily); no soft wrap at all in goto, start usage, status and rank hip (fix round UX m3, m4); start usage wrap-free with no separator-led row from 35 to 90 cols, the daily block from 41 to 90 (fix round 2 N1, N3)', fails);
   }
 
   report('v4.4.0 stats E2-2: attempts per day and track from every graded submit; junk, wrong version, oversized and bad entries rejected without throwing; later fields and tracks tolerated', await pS.evaluate(async () => {
