@@ -4290,6 +4290,36 @@ if (!process.env.SKIP_PYTHON) {
     return { fails };
   });
   if (rU1b.note) notes.push('U1b ' + rU1b.note);
+  // Checkpoint A fix round (tests lens n1): "Sprint" says "Finish a
+  // five-question sprint", so a sprint over a pool of fewer than five (the
+  // stub's two HIP introductory items) does not earn it; a five-item HIP
+  // sprint (the full bank) does. Both branches are real checks.
+  report('v4.5 sprint hip: finishing a HIP sprint earns Sprint only when it had five items, by grading and by skipping', await p7.evaluate(async () => {
+    const g = window.__ghost, { app, Achievements, SPRINT_SIZE } = g;
+    const t = window.__t;
+    const fails = [];
+    if (!t.hasHip() || !t.hasCuda()) return fails;
+    for (const how of ['skip', 'grade']) {
+      await t.fresh();
+      ['cpp', 'cuda'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
+      app.ui.renderAll(app);
+      await t.typeLine(app, 'sprint hip');
+      const P = app._practice;
+      if (!P || P.kind !== 'sprint' || P.track !== 'hip') { fails.push(how + ': sprint hip did not start'); continue; }
+      const n = P.items.length;
+      for (let k = 0; k < n && app._practice; k++) {
+        if (how === 'skip') await t.typeLine(app, 'skip');
+        else await t.submit(app, t.key(app));
+        await t.idle(app);
+      }
+      if (app._practice && !app._practice.finished) fails.push(how + ': the sprint did not finish after ' + n + ' items');
+      if (Achievements.has('sprint_done') !== (n >= SPRINT_SIZE)) fails.push(how + ': ' + n + '-item sprint, sprint_done ' + Achievements.has('sprint_done'));
+      if (app.mode === 'TRACK') await t.typeLine(app, 'exit');
+    }
+    await t.fresh();
+    return fails;
+  }));
+
   report('v4.5 U1b: with HIP open, clicking the start-bar and daily-drill HIP buttons enters HIP on a hip question with the hip> prompt' + (rU1b.note ? ' [' + rU1b.note + ']' : ''), rU1b.fails);
 
   report('v4.5 U4/U5/U6: chained lock (C++ below Intermediate): start hip says `start cpp`, trackLockText names the CUDA lock, rail / ticker / start bar / palette name C++ Intermediate; help and usage built from TRACK_META; `rank` of a locked track says so; goto of a chained-locked HIP item (fix round UX n2, n7)', await p7.evaluate(async () => {

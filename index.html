@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+34fk5uXkl+/iD8UX7swiptRSwOhSW6+yRcrP6+Ev4k=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AkAAYEOBkkzKYMDB5v4cnlERZmEt1+iVEkwfovNAv2o=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -11504,8 +11504,11 @@
   // join the grade's one #sr-live message. scratch_run and debrief are
   // awarded directly by their commands.
   [
+    // A sprint over a pool of fewer than five (a partial bank: the v4.5
+    // Phase A HIP stub's two introductory items) is not a five-question
+    // sprint (Checkpoint A fix round, tests lens n1).
     { id: 'sprint_done', label: 'Sprint', desc: 'Finish a five-question sprint.',
-      check: (c) => !!(c.practice && c.practice.sprintDone) },
+      check: (c) => !!(c.practice && c.practice.sprintDone && !(c.practice.n < SPRINT_SIZE)) },
     { id: 'sprint_clean', label: 'Clean sprint', desc: 'Finish a sprint with all five correct, no misses and no skips.',
       check: (c) => !!(c.practice && c.practice.sprintDone && c.practice.ok === SPRINT_SIZE && c.practice.miss === 0) },
     { id: 'daily_first', label: 'Daily drill', desc: 'Clear a daily drill.',
@@ -26371,7 +26374,7 @@ function stringifyArg(v) {
         P.ok++;
         if (P.results.length >= P.items.length) {
           this._sprintClose();
-          out.ctx = { kind: 'sprint', sprintDone: true, ok: P.ok, miss: P.miss, ms: P.ms };
+          out.ctx = { kind: 'sprint', sprintDone: true, ok: P.ok, miss: P.miss, ms: P.ms, n: P.items.length };
           out.sr = ' ' + this._sprintSrText();
         }
         return out;
@@ -26496,7 +26499,7 @@ function stringifyArg(v) {
       if (P.results.length < P.items.length) { this.writeln(''); this._sprintServe(); return; }
       this._sprintClose();
       const earned = [];
-      try { Achievements.award('sprint_done', { into: earned }); } catch (_) {}
+      if (P.items.length >= SPRINT_SIZE) { try { Achievements.award('sprint_done', { into: earned }); } catch (_) {} }
       this.writeln('');
       this._writeEarned(earned);
       announce(this._sprintSrText() + (earned.length ? ' ' + Achievements.text(earned) : ''));
