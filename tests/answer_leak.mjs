@@ -65,6 +65,13 @@
  * graded against every C++ question with CppEngine (c): CUDA lessons are
  * C++ plus extensions, so a CUDA example must not answer a C++ item either.
  *
+ * v4.5 HIP (HIP-SPEC 7.3): hip is graded by the template's HipEngine (never
+ * CppEngine). HIP lesson blocks are also graded against every CUDA and C++
+ * question (porting lessons show CUDA code), and CUDA lesson blocks against
+ * every HIP question once the hip bank has one. While the hip bank is empty
+ * (Phase A) the hip track is skipped with a notice; hip questions with no
+ * HipEngine in the template are a harness error.
+ *
  * Exit: 0 clean, 1 leaks found (printed as file:line -> qid; for hints,
  * template line, hint and the passing code), 2 harness error.
  */
@@ -88,7 +95,7 @@ const VALID_TAGS = new Set(['bold', 'amber', 'teal', 'green', 'blue', 'purple', 
 const TRACK_ALIASES = {
   js: 'javascript', javascript: 'javascript', sql: 'sql',
   py: 'python', python: 'python', rs: 'rust', rust: 'rust',
-  cpp: 'cpp', 'c++': 'cpp', cuda: 'cuda', cu: 'cuda',
+  cpp: 'cpp', 'c++': 'cpp', cuda: 'cuda', cu: 'cuda', hip: 'hip',
 };
 const CONCURRENCY = Math.max(2, Math.min(8, (os.cpus() || []).length || 4));
 
@@ -113,7 +120,7 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === '--verbose' || a === '-v') {
     verbose = true;
   } else if (a === '--help' || a === '-h') {
-    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda] [--verbose]');
+    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda|hip] [--verbose]');
     process.exit(0);
   } else {
     die('unknown argument: ' + a);
@@ -125,7 +132,7 @@ tracks = tracks.length
       if (!k) die('unknown track: ' + t);
       return k;
     }))]
-  : ['sql', 'python', 'javascript', 'rust', 'cpp', 'cuda'];
+  : ['sql', 'python', 'javascript', 'rust', 'cpp', 'cuda', 'hip'];
 
 function die(msg) {
   console.error('answer_leak: ' + msg);
@@ -983,7 +990,8 @@ async function makeRustGrader() {
 }
 
 // ---------------------------------------------------------------------------
-// C++ / CUDA: the template's CppEngine / CudaEngine (tests/lib/template_extract.mjs)
+// C++ / CUDA / HIP: the template's CppEngine / CudaEngine / HipEngine
+// (tests/lib/template_extract.mjs; HipEngine once lane A2 adds it)
 // ---------------------------------------------------------------------------
 async function makePatternGrader(track) {
   let engines;
@@ -992,7 +1000,9 @@ async function makePatternGrader(track) {
   } catch (e) {
     die(track + ': could not evaluate CppEngine / CudaEngine: ' + e.message);
   }
-  const engine = new (track === 'cuda' ? engines.CudaEngine : engines.CppEngine)();
+  const Engine = { cpp: engines.CppEngine, cuda: engines.CudaEngine, hip: engines.HipEngine }[track];
+  if (!Engine) die(track + ': the template has no engine for this track (HipEngine is added in lane A2)');
+  const engine = new Engine();
   return {
     prefilter: () => true,
     grade: (code, q) => Promise.resolve(engine.evaluate(code, q)).then((r) => r || { ok: false }),
@@ -1140,13 +1150,41 @@ function brokenError(track, broken) {
          `in ${broken.size} block(s) produced no result, even after a retry`;
 }
 
+/** HIP-SPEC 7.3 cross-checks: `track`'s lesson units against the questions
+ *  of each track in `against` (graded by that track's engine). */
+async function crossChecks(track, units, against) {
+  const cross = [];
+  for (const other of against) {
+    const t2 = Date.now();
+    const otherGrader = await makePatternGrader(other);
+    const otherQuestions = questionsFor(other).filter(({ q }) => q.assertion);
+    const c = await gradeUnits(track + '->' + other, otherGrader, units, otherQuestions);
+    if (c.broken.size) return { harnessError: other + ' questions: ' + brokenError(track, c.broken), cross };
+    cross.push({ against: other, leaks: c.leaks, questions: otherQuestions.length });
+    console.log(`      ${other} questions: ${units.length} ${track} units x ${otherQuestions.length} questions, ` +
+                `${c.pairs.length} gradings, ${((Date.now() - t2) / 1000).toFixed(1)}s`);
+  }
+  return { cross };
+}
+
 async function runTrack(track) {
   const t0 = Date.now();
   let grader;
   if (track === 'javascript') grader = await makeJsGrader();
   else if (track === 'sql') grader = await makeSqlGrader();
   else if (track === 'rust') grader = await makeRustGrader();
-  else if (track === 'cpp' || track === 'cuda') grader = await makePatternGrader(track);
+  else if (track === 'hip' && !questionsFor('hip').length) {
+    // HIP-SPEC section 8: the bank is `{}` until lane A2's stub. Nothing of
+    // its own to grade, but the HIP lesson blocks are still graded against
+    // the CUDA and C++ questions (7.3), which need no HipEngine.
+    console.log('----  hip');
+    console.log('      no hip questions yet (Phase A): only the lesson cross-checks run');
+    const units = unitsFor('hip');
+    const c = await crossChecks('hip', units, ['cuda', 'cpp']);
+    if (c.harnessError) return { track, crossOnly: true, harnessError: c.harnessError, leaks: [], hintLeaks: [] };
+    return { track, crossOnly: true, why: 'no hip questions yet', leaks: [], hintLeaks: [], cross: c.cross };
+  }
+  else if (track === 'cpp' || track === 'cuda' || track === 'hip') grader = await makePatternGrader(track);
   else if (track === 'python') {
     grader = await makePythonGrader();
     if (!grader) {
@@ -1186,21 +1224,16 @@ async function runTrack(track) {
     if (grader.retries && grader.retries()) {
       warn(`${track}: runner failed and was retried for ${grader.retries()} block(s).`);
     }
-    // §4.6(c): CUDA lesson blocks against the C++ questions (CppEngine).
-    let cross = null;
-    if (track === 'cuda') {
-      const t2 = Date.now();
-      const cppGrader = await makePatternGrader('cpp');
-      const cppQuestions = questionsFor('cpp').filter(({ q }) => q.assertion);
-      const c = await gradeUnits('cuda->cpp', cppGrader, units, cppQuestions);
-      if (c.broken.size) return { track, harnessError: 'cpp questions: ' + brokenError(track, c.broken), leaks, hintLeaks };
-      cross = { leaks: c.leaks, questions: cppQuestions.length };
-      console.log(`      cpp questions: ${units.length} cuda units x ${cppQuestions.length} questions, ` +
-                  `${c.pairs.length} gradings, ${((Date.now() - t2) / 1000).toFixed(1)}s`);
-    }
+    // §4.6(c): CUDA lesson blocks against the C++ questions (CppEngine);
+    // HIP-SPEC 7.3: HIP lesson blocks against the CUDA and C++ questions, and
+    // CUDA lesson blocks against the HIP questions once there are any.
+    const against = { cuda: ['cpp'].concat(questionsFor('hip').length ? ['hip'] : []), hip: ['cuda', 'cpp'] }[track] || [];
+    const cc = await crossChecks(track, units, against);
+    if (cc.harnessError) return { track, harnessError: cc.harnessError, leaks, hintLeaks };
+    const cross = cc.cross;
     const literals = await literalPaste(track, grader);
     let reveal = null;
-    if (track === 'rust' || track === 'cpp' || track === 'cuda') {
+    if (track === 'rust' || track === 'cpp' || track === 'cuda' || track === 'hip') {
       reveal = await revealCrossCheck(track, grader);
       console.log(`      reveal: ${reveal.count} canonical answers, ${reveal.gradings} gradings`);
     }
@@ -1217,13 +1250,16 @@ let leakCount = 0;
 let harness = false;
 console.log('');
 for (const r of results) {
-  if (r.skipped) { console.log(`SKIP  ${r.track}`); continue; }
+  if (r.skipped) { console.log(`SKIP  ${r.track}` + (r.why ? ': ' + r.why : '')); continue; }
+  if (r.crossOnly && !r.harnessError) console.log(`SKIP  ${r.track}: ${r.why} (lesson cross-checks ran)`);
   if (r.harnessError) {
     harness = true;
     console.log(`ERROR ${r.track}: ${r.harnessError}`);
     if (!r.leaks.length && !r.hintLeaks.length) continue;
   }
-  if (!r.leaks.length) {
+  if (r.crossOnly) {
+    // no questions of its own: only the cross-checks below
+  } else if (!r.leaks.length) {
     console.log(`PASS  ${r.track}: no content code block passes a graded question`);
   } else {
     console.log(`FAIL  ${r.track}: ${r.leaks.length} leak(s)`);
@@ -1238,7 +1274,9 @@ for (const r of results) {
     leakCount += r.leaks.length;
   }
   if (r.harnessError) continue;
-  if (!r.hintLeaks.length) {
+  if (r.crossOnly) {
+    // no hints of its own
+  } else if (!r.hintLeaks.length) {
     console.log(`PASS  ${r.track} hints: no hint code passes a graded question (${r.hintCount || 0} hints)`);
   } else {
     console.log(`FAIL  ${r.track} hints: ${r.hintLeaks.length} leak(s)`);
@@ -1250,16 +1288,17 @@ for (const r of results) {
     }
     leakCount += r.hintLeaks.length;
   }
-  if (r.cross) {
-    if (!r.cross.leaks.length) {
-      console.log(`PASS  ${r.track} vs cpp: no CUDA content code block passes a C++ question (${r.cross.questions} questions)`);
+  const LABEL = { cpp: 'C++', cuda: 'CUDA', hip: 'HIP' };
+  for (const x of r.cross || []) {
+    if (!x.leaks.length) {
+      console.log(`PASS  ${r.track} vs ${x.against}: no ${LABEL[r.track]} content code block passes a ${LABEL[x.against]} question (${x.questions} questions)`);
     } else {
-      console.log(`FAIL  ${r.track} vs cpp: ${r.cross.leaks.length} leak(s)`);
-      for (const p of r.cross.leaks) {
+      console.log(`FAIL  ${r.track} vs ${x.against}: ${x.leaks.length} leak(s)`);
+      for (const p of x.leaks) {
         const where = p.unit.region === 'cheatsheet' ? 'cheatsheet' : `${p.unit.region} / ${p.unit.section}`;
         console.log(`      ${p.unit.file}:${p.unit.line} -> ${p.q.id}  [${where}]` + (p.label ? `  (${p.label})` : ''));
       }
-      leakCount += r.cross.leaks.length;
+      leakCount += x.leaks.length;
     }
   }
   if (r.reveal) {

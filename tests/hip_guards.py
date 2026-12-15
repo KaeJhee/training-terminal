@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""Regression tests for the v4.5 Phase A HIP guards (HIP-SPEC section 8,
+lane A0, fix round). Each case applies one mutation to a throwaway copy of
+the tracked tree and checks that the tool reports it. Nothing in the
+checkout is changed.
+
+    python tests/hip_guards.py [--keep]
+
+The engine_regress cases are in tests/hip_guards_browser.mjs (Playwright is
+started from Node there). Copies are written under .tmp/hip_guards/, which
+git ignores, and removed afterwards unless --keep.
+
+Cases:
+  shape     build.py's hip shape lint: unknown question / qa / reject keys,
+            and, once tests/hip_bank.json says the bank is final, `{}` and a
+            tier that is not 10 questions.
+  pattern   pattern_qa: a tier over 10 fails at any stage; the full-bank
+            lints, the near-copy check and the hip bounds / preview / corpus
+            floors are a notice on a partial bank and a failure once the bank
+            is final (by the file or by HIP_BANK_FINAL=1).
+  leak      answer_leak: with no hip questions, a CUDA key in a HIP lesson
+            still fails the hip -> cuda cross-check.
+  redteam   redteam: tests/redteam_hip.json that is not a list fails.
+Exit 0 when every case behaves, 1 otherwise.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+WORK = REPO / ".tmp" / "hip_guards"
+TEMPLATE = Path("src") / "index.template.html"
+TIERS = ["introductory", "amateur", "intermediate", "experienced", "master"]
+SHORT = {"introductory": "intro", "amateur": "ama", "intermediate": "int",
+         "experienced": "exp", "master": "mas"}
+
+failures = 0
+
+
+def check(ok: bool, label: str, detail: str = "") -> None:
+    global failures
+    if ok:
+        print(f"PASS  {label}")
+    else:
+        failures += 1
+        print(f"FAIL  {label}" + (f"\n      {detail}" if detail else ""))
+
+
+# ---------------------------------------------------------------- the copy
+
+def make_copy(name: str) -> Path:
+    """A fresh copy of the working tree (tracked files and new files git
+    does not ignore) under .tmp/hip_guards/<name>."""
+    dest = WORK / name
+    if dest.exists():
+        shutil.rmtree(dest)
+    files = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=REPO, check=True,
+                           capture_output=True).stdout.decode("utf-8").split("\0")
+    for rel in filter(None, files):
+        src = REPO / rel
+        if not src.is_file():
+            continue
+        out = dest / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, out)
+    return dest
+
+
+def read(root: Path, rel) -> str:
+    return (root / rel).read_text(encoding="utf-8")
+
+
+def write(root: Path, rel, text: str) -> None:
+    (root / rel).write_bytes(text.encode("utf-8"))
+
+
+def block(text: str, track: str) -> tuple[int, int]:
+    b, e = f"/* {track.upper()}_QUESTIONS_BEGIN */", f"/* {track.upper()}_QUESTIONS_END */"
+    return text.index(b) + len(b), text.index(e)
+
+
+def load_bank(text: str, track: str):
+    i, j = block(text, track)
+    return json.loads("{" + text[i:j].strip().rstrip(",") + "}")[track]
+
+
+def store_bank(text: str, track: str, bank) -> str:
+    i, j = block(text, track)
+    body = json.dumps({track: bank}, indent=1)[1:-1].strip()
+    return text[:i] + "\n    " + body + ",\n    " + text[j:]
+
+
+def hipify(q: dict, qid: str) -> dict:
+    """A cuda question as a hip one: valid hip tags, hints and fields."""
+    x = copy.deepcopy(q)
+    x["id"] = qid
+    x["tags"] = ["kernels"]
+    x["hip_specific"] = False
+    x["hints"] = [x["hints"][0][:110], x["hints"][1][:200], x["hints"][2][:250]]
+    return x
+
+
+def hip_bank(text: str, counts: list[int]) -> str:
+    cuda = load_bank(text, "cuda")
+    flat = [q for t in TIERS for q in cuda[t]]
+    bank, pos = {}, 0
+    for t, k in zip(TIERS, counts):
+        bank[t] = [hipify(flat[(pos + j) % len(flat)], f"hip_{SHORT[t]}_{j + 1:02d}") for j in range(k)]
+        pos += k
+    return store_bank(text, "hip", bank)
+
+
+def one_hip_question(text: str) -> str:
+    """One hip question whose key passes under CudaEngine (a stand-in)."""
+    cuda = load_bank(text, "cuda")
+    q = hipify(cuda["introductory"][0], "hip_intro_01")
+    q["assertion"]["structure"] = "__global__ void fill_hip(float* out, int n) {}"
+    q["assertion"]["structure_alts"] = []
+    q["qa"] = {"accept": ["__global__ void fill_hip(float* out, int n) {}"], "reject": []}
+    bank = {t: [] for t in TIERS}
+    bank["introductory"] = [q]
+    return store_bank(text, "hip", bank)
+
+
+def fake_engine(root: Path) -> None:
+    """`class HipEngine extends CudaEngine {}`, sliced by template_extract
+    (a stand-in for lanes A1 / A2, in the copy only). Each half is skipped
+    once the real one exists (A2's class, A1's optional slice)."""
+    t = read(root, TEMPLATE)
+    if "class HipEngine" not in t:
+        end = "/* END_CUDA_ENGINE */"
+        k = t.index(end) + len(end)
+        t = t[:k] + "\n  class HipEngine extends CudaEngine {\n  }\n  /* END_HIP_ENGINE */" + t[k:]
+        write(root, TEMPLATE, t)
+    x = Path("tests") / "lib" / "template_extract.mjs"
+    s = read(root, x)
+    if "HipEngine" in s:
+        return
+    old = "return new Function('truncate', cpp + '\\n' + cuda + '\\nreturn { CppEngine, CudaEngine };')(truncate);"
+    assert old in s, "template_extract.mjs changed; update hip_guards.fake_engine"
+    s = s.replace(old, "const hip = extractClassBlock(tpl, 'HipEngine', '/* END_HIP_ENGINE */');\n"
+                       "  return new Function('truncate', cpp + '\\n' + cuda + '\\n' + hip + "
+                       "'\\nreturn { CppEngine, CudaEngine, HipEngine };')(truncate);")
+    write(root, x, s)
+
+
+def set_final(root: Path) -> None:
+    p = Path("tests") / "hip_bank.json"
+    data = json.loads(read(root, p))
+    data["final"] = True
+    write(root, p, json.dumps(data, indent=2) + "\n")
+
+
+def run(root: Path, cmd: list[str], env: dict | None = None, timeout: int = 900):
+    e = dict(os.environ)
+    e.pop("HIP_BANK_FINAL", None)
+    e.update(env or {})
+    r = subprocess.run(cmd, cwd=root, capture_output=True, timeout=timeout, env=e)
+    out = (r.stdout + r.stderr).decode("utf-8", "replace")
+    return r.returncode, out
+
+
+def tail(out: str, n: int = 8) -> str:
+    return " | ".join(out.strip().splitlines()[-n:])
+
+
+# ------------------------------------------------------------------ shape
+
+def shape_cases() -> None:
+    spec = importlib.util.spec_from_file_location("ghost_build", REPO / "build.py")
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    base = (REPO / TEMPLATE).read_text(encoding="utf-8")
+    good = load_bank(one_hip_question(base), "hip")
+
+    def lint(bank, final=False) -> list[str]:
+        errors: list[str] = []
+        build.warn_pattern_question_shape(store_bank(base, "hip", bank), errors=errors, hip_final=final)
+        return errors
+
+    def variant(fn):
+        b = copy.deepcopy(good)
+        fn(b["introductory"][0])
+        return b
+
+    def rj(q, **kw):
+        q["qa"]["reject"] = [dict({"input": "__device__ void fill_hip(float* out, int n) {}",
+                                   "expect_msg": "x"}, **kw)]
+
+    cases = [
+        ("a valid hip question lints clean", good, False, None),
+        ("`{}` is allowed while the bank is partial", {}, False, None),
+        ("fails_in on a `why` reject lints clean", variant(lambda q: rj(q, why="w", fails_in="host")), False, None),
+        ("reveal_why on a hip question lints clean", variant(lambda q: q.__setitem__("reveal_why", "w")), False, None),
+        ("reject key typo `fail_in` is an error",
+         variant(lambda q: rj(q, why="w", fail_in="host")), False, "unknown key `fail_in`"),
+        ("question-level `fails_in` is an error",
+         variant(lambda q: q.__setitem__("fails_in", "host")), False, "unknown question key `fails_in`"),
+        ("an unknown question key is an error",
+         variant(lambda q: q.__setitem__("extra", 1)), False, "unknown question key `extra`"),
+        ("an unknown qa key is an error",
+         variant(lambda q: q["qa"].__setitem__("accepts", [])), False, "unknown `qa` key `accepts`"),
+        ("`{}` is an error once the bank is final", {}, True, "says the hip bank is final"),
+        ("a tier that is not 10 is an error once the bank is final", good, True, "the final hip bank has 10 per tier"),
+    ]
+    for label, bank, final, want in cases:
+        errs = lint(bank, final)
+        if want is None:
+            check(not errs, "shape: " + label, "; ".join(errs))
+        else:
+            check(any(want in e for e in errs), "shape: " + label, "; ".join(errs) or "no error")
+    # cpp / cuda are untouched by the hip allow-lists.
+    errs: list[str] = []
+    build.warn_pattern_question_shape(base, errors=errs, hip_final=False)
+    check(not errs, "shape: the committed template lints clean", "; ".join(errs))
+
+
+# -------------------------------------------------------------- node tools
+
+def pattern_cases() -> None:
+    root = make_copy("bank_11_9")
+    write(root, TEMPLATE, hip_bank(read(root, TEMPLATE), [11, 9, 10, 10, 10]))
+    code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"])
+    check(code == 1 and "FAIL [hip-bank] hip.introductory has 11 questions (at most 10)" in out,
+          "pattern_qa: an 11/9/10/10/10 bank fails on the tier count", tail(out))
+
+    root = make_copy("empty_final")
+    code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"])
+    check(code == 0 and "NOTICE hip full-bank lints" in out,
+          "pattern_qa: the empty bank is a notice while it is partial", tail(out))
+    code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"], {"HIP_BANK_FINAL": "1"})
+    check(code == 1 and "FAIL [hip-bank] hip full-bank lints" in out,
+          "pattern_qa: HIP_BANK_FINAL=1 makes the incomplete bank a failure", tail(out))
+    code, out = run(root, [sys.executable, "build.py", "--check"], {"HIP_BANK_FINAL": "1"})
+    check(code == 1 and "says the hip bank is final" in out,
+          "build.py --check: HIP_BANK_FINAL=1 refuses `\"hip\": {}`", tail(out))
+    set_final(root)
+    code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"])
+    check(code == 1 and "FAIL [hip-bank]" in out,
+          "pattern_qa: tests/hip_bank.json final=true makes the incomplete bank a failure", tail(out))
+    code, out = run(root, [sys.executable, "build.py", "--check"])
+    check(code == 1 and "says the hip bank is final" in out,
+          "build.py --check: tests/hip_bank.json final=true refuses `\"hip\": {}`", tail(out))
+    code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"], {"HIP_BANK_FINAL": "0"})
+    check(code == 1, "pattern_qa: HIP_BANK_FINAL=0 cannot turn the switch off", tail(out))
+
+    root = make_copy("stub_engine")
+    write(root, TEMPLATE, one_hip_question(read(root, TEMPLATE)))
+    fake_engine(root)
+    code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"])
+    check(code == 0 and "NOTICE near-copy check (HIP-SPEC 7.4) is not implemented yet" in out
+          and "NOTICE hip bounds / preview / corpus: no bounds cases, no preview cases, 0 corpus cases" in out,
+          "pattern_qa: with a HipEngine, the empty hip case lists and the near-copy gap are notices", tail(out, 14))
+    code, out = run(root, ["node", "tests/pattern_qa.mjs", "--track", "hip"], {"HIP_BANK_FINAL": "1"})
+    check(code == 1 and "FAIL [hip-cases]" in out and "FAIL [near-copy]" in out,
+          "pattern_qa: ... and failures once the bank is final", tail(out, 14))
+
+
+def leak_cases() -> None:
+    root = make_copy("leak")
+    cuda = load_bank(read(root, TEMPLATE), "cuda")
+    key = cuda["introductory"][0]["assertion"]["structure"]
+    p = Path("src") / "content" / "hip" / "tier-introductory.md"
+    write(root, p, read(root, p) + "\n" + "\n".join("    " + l for l in key.split("\n")) + "\n")
+    code, out = run(root, ["node", "tests/answer_leak.mjs", "--track", "hip"])
+    check(code == 1 and "FAIL  hip vs cuda: 1 leak(s)" in out and "cuda_intro_01" in out,
+          "answer_leak: a CUDA key in a HIP lesson fails with no hip questions", tail(out))
+
+
+def redteam_cases() -> None:
+    root = make_copy("redteam")
+    write(root, Path("tests") / "redteam_hip.json", "{}\n")
+    code, out = run(root, ["node", "tests/redteam.mjs", "--track", "hip"])
+    check(code == 1 and "must be a JSON list of cases" in out,
+          "redteam: tests/redteam_hip.json = {} fails as not a list", tail(out))
+
+
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--keep", action="store_true", help="keep .tmp/hip_guards/ for inspection")
+    args = ap.parse_args()
+    try:
+        shape_cases()
+        pattern_cases()
+        leak_cases()
+        redteam_cases()
+        print("NOTE  the engine_regress cases are in tests/hip_guards_browser.mjs")
+    finally:
+        if not args.keep and WORK.exists():
+            shutil.rmtree(WORK, ignore_errors=True)
+    print(f"\nhip_guards: {failures} failure(s)" if failures else "\nhip_guards: ALL GREEN")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

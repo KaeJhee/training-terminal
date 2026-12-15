@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Red-team runner for the C++ / CUDA pattern graders (v4.3.1, E1-8).
+ * Red-team runner for the C++ / CUDA / HIP pattern graders (v4.3.1, E1-8;
+ * HIP-SPEC 7.7).
  *
- *   node tests/redteam.mjs [--track cpp,cuda | --track=cpp,cuda] [--verbose]
+ *   node tests/redteam.mjs [--track cpp,cuda,hip | --track=cpp,cuda,hip] [--verbose]
  *
  * Grades every case in tests/redteam_<track>.json (written by red-team
  * agents for v4.3: an answer and whether a fair grader should accept or
@@ -29,6 +30,10 @@
  * (cases dropped or relabelled would hollow the 0-false-accept gate); more is
  * a warning: raise the floor in the baseline. A requested track with no
  * counts entry is a failure.
+ * hip (HIP-SPEC 7.7): until checkpoint C3 tests/redteam_hip.json is the empty
+ * list, and `--track hip` prints "hip: no cases yet" and passes. The default
+ * stays cpp,cuda until then. HipEngine is read from the template once lane A2
+ * adds it; hip cases with no HipEngine fail.
  * Exit 0 when green (warnings allowed), 1 on any failure, 2 on bad usage
  * (an unknown argument, or a --track with no value or an unknown track).
  */
@@ -36,7 +41,7 @@ import fs from 'fs';
 import path from 'path';
 import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers } from './lib/template_extract.mjs';
 
-const USAGE = 'usage: node tests/redteam.mjs [--track cpp,cuda | --track=cpp,cuda] [--verbose]';
+const USAGE = 'usage: node tests/redteam.mjs [--track cpp,cuda,hip | --track=cpp,cuda,hip] [--verbose]';
 const usage = (msg) => { console.error(msg + '\n' + USAGE); process.exit(2); };
 let VERBOSE = false;
 let trackArg = 'cpp,cuda';
@@ -46,7 +51,7 @@ let trackArg = 'cpp,cuda';
     const a = argv[k];
     if (a === '--verbose') VERBOSE = true;
     else if (a === '--track') {
-      if (k + 1 >= argv.length || argv[k + 1].startsWith('--')) usage('--track: no track given (cpp, cuda)');
+      if (k + 1 >= argv.length || argv[k + 1].startsWith('--')) usage('--track: no track given (cpp, cuda, hip)');
       trackArg = argv[++k];
     } else if (a.startsWith('--track=')) trackArg = a.slice('--track='.length);
     else if (a === '-h' || a === '--help') { console.log(USAGE); process.exit(0); }
@@ -55,9 +60,9 @@ let trackArg = 'cpp,cuda';
 }
 const TRACKS = trackArg.split(',').map((s) => s.trim()).filter(Boolean);
 for (const t of TRACKS) {
-  if (t !== 'cpp' && t !== 'cuda') { console.error('unknown track: ' + t + ' (cpp, cuda)'); process.exit(2); }
+  if (t !== 'cpp' && t !== 'cuda' && t !== 'hip') { console.error('unknown track: ' + t + ' (cpp, cuda, hip)'); process.exit(2); }
 }
-if (!TRACKS.length) { console.error('--track: no track given (cpp, cuda)'); process.exit(2); }
+if (!TRACKS.length) { console.error('--track: no track given (cpp, cuda, hip)'); process.exit(2); }
 
 const TESTS = path.join(REPO, 'tests');
 const BASELINE_FILE = path.join(TESTS, 'redteam_baseline.json');
@@ -66,7 +71,7 @@ const show = (s) => JSON.stringify(String(s).length > 140 ? String(s).slice(0, 1
 
 const tpl = readTemplate();
 const ENGINES = loadPatternEngines(tpl);
-const ENGINE_OF = { cpp: ENGINES.CppEngine, cuda: ENGINES.CudaEngine };
+const ENGINE_OF = { cpp: ENGINES.CppEngine, cuda: ENGINES.CudaEngine, hip: ENGINES.HipEngine };
 const baseline = readJson(BASELINE_FILE);
 const counts = baseline.counts && typeof baseline.counts === 'object' ? baseline.counts : {};
 
@@ -80,8 +85,16 @@ for (const track of TRACKS) {
   const qs = new Map(flattenTiers(loadTrackQuestions(tpl, track)).map(({ q }) => [q.id, q]));
   const file = 'tests/redteam_' + track + '.json';
   const cases = readJson(path.join(REPO, file));
+  if (!Array.isArray(cases)) { fail(file + ': must be a JSON list of cases'); continue; }
+  // HIP-SPEC 7.7: an empty hip set is allowed until checkpoint C3 (no
+  // baseline list or counts entry needed yet).
+  if (track === 'hip' && Array.isArray(cases) && !cases.length) {
+    console.log('hip: no cases yet (' + file + ' is empty until checkpoint C3)');
+    continue;
+  }
   const known = baseline[track];
   console.log(track + ': ' + file);
+  if (!Eng) { fail(file + ': ' + cases.length + ' case(s) but the template has no engine for ' + track); continue; }
   if (!Array.isArray(known) || known.some((id) => typeof id !== 'string')) {
     fail('tests/redteam_baseline.json: "' + track + '" must be a list of case ids');
     continue;
