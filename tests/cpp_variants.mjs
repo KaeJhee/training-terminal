@@ -653,6 +653,15 @@ export const CASES = [
   { qid: 'hip_syn_int_01', src: '__shared__ float lds[65536 / 4];', expect_ok: true, reason: 'H31: exact /' },
   { qid: 'hip_syn_int_01', src: '__shared__ float lds[8192];', expect_ok: false, msg: 'the array bound of `lds` is not the size the prompt asks for', reason: 'H31: a wrong bound, no type printed' },
   { qid: 'hip_syn_int_02', src: '__shared__ float wave_sums[2 * 4];', expect_ok: true, reason: 'bound fold' },
+  // verifier 2 M1: a declared-type message never prints the key's array type
+  // (its bound is the computed answer; H31 hides it for a bound-only change).
+  { qid: 'hip_syn_int_01', src: '__shared__ double lds[8192];', expect_ok: false, msg: 'the type of `lds` does not match the prompt', reason: 'M1: element type differs too; no `float[16384]`' },
+  { qid: 'hip_syn_int_01', src: '__shared__ char lds[65536];', expect_ok: false, msg: 'the type of `lds` does not match the prompt', reason: 'M1' },
+  { qid: 'hip_syn_int_01', src: '__shared__ float lds[128][128];', expect_ok: false, msg: 'the type of `lds` does not match the prompt', reason: 'M1: rank differs' },
+  { qid: 'hip_syn_int_01', src: '__shared__ float* lds;', expect_ok: false, msg: 'the type of `lds` does not match the prompt', reason: 'M1: a pointer' },
+  { qid: 'hip_syn_int_02', src: '__shared__ int wave_sums[4];', expect_ok: false, msg: 'the type of `wave_sums` does not match the prompt', reason: 'M1: no `float[8]`' },
+  { qid: 'hip_syn_int_02', src: '__shared__ int wave_sums[8];', expect_ok: false, msg: 'the type of `wave_sums` does not match the prompt', reason: 'M1: element type only' },
+  { qid: 'hip_syn_exp_03', src: 'unsigned my_bit = 1ull << lane;', expect_ok: false, msg: 'type of `my_bit` should be `unsigned long long`', reason: 'M1 guard: a scalar type is still named' },
   // hip_syn_exp_08: the mask on __ballot_sync
   { qid: 'hip_syn_exp_08', src: 'unsigned long long hot = __ballot_sync(UINT64_MAX, temp > limit);', expect_ok: true, reason: 'H-P3 on __ballot_sync' },
   { qid: 'hip_syn_exp_08', src: 'unsigned long long hot = __ballot_sync(0xffffffffull, temp > limit);', expect_ok: false, msg: 'sets lanes 0-31 only', reason: 'H-D6b on __ballot_sync' },

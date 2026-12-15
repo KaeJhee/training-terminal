@@ -23346,6 +23346,19 @@
       }
     }
 
+    /** Detector 7 never prints the key's type when it is an array (A2 fix
+     *  round, verifier 2 M1): its bound is often the computed answer
+     *  (`float[16384]` for 64 KiB of floats), and H31's bound-only hook did
+     *  not cover an element type or rank that differs too. CppEngine's leak
+     *  re-grade builds `float[16384] lds;`, which never parses, so it did not
+     *  catch this. The message names the declaration only. */
+    static _typeIssueMsg(is, q) {
+      if (is && typeof is.msg === 'string' && /\[/.test(String(is.kType || '')) && /\[/.test(is.msg)) {
+        return 'the type of `' + is.name + '` does not match the prompt';
+      }
+      return super._typeIssueMsg(is, q);
+    }
+
     /* ---------------- facts for the HIP detectors ---------------- */
 
     /** Facts of one answer (or key) from its own parse, before any pass:

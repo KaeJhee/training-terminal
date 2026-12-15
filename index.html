@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zYgBsixvQjba5gRK9P12PBFpWuEt5mkN6jLMSZe62Jo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Fykl4l3BjpZ/D9erBN+ey3A2hLDUN+00LqJNoSwRsQs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -23914,6 +23914,19 @@ function stringifyArg(v) {
         if (!is || typeof is.msg !== 'string' || !is.msg.includes(W)) continue;
         is.msg = is.msg.split('a `const ' + W + '`').join('a const copy of the warpSize object').split('a `' + W + '`').join('the warpSize object');
       }
+    }
+
+    /** Detector 7 never prints the key's type when it is an array (A2 fix
+     *  round, verifier 2 M1): its bound is often the computed answer
+     *  (`float[16384]` for 64 KiB of floats), and H31's bound-only hook did
+     *  not cover an element type or rank that differs too. CppEngine's leak
+     *  re-grade builds `float[16384] lds;`, which never parses, so it did not
+     *  catch this. The message names the declaration only. */
+    static _typeIssueMsg(is, q) {
+      if (is && typeof is.msg === 'string' && /\[/.test(String(is.kType || '')) && /\[/.test(is.msg)) {
+        return 'the type of `' + is.name + '` does not match the prompt';
+      }
+      return super._typeIssueMsg(is, q);
     }
 
     /* ---------------- facts for the HIP detectors ---------------- */
