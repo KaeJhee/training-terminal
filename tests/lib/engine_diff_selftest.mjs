@@ -157,7 +157,18 @@ export function runSwitches(engines, cudaQs) {
 export function lintCases() {
   const at = '    static _isCudaCall(x) {\n';
   const inj = (line) => (tpl) => { if (!tpl.includes(at)) throw new Error('anchor not found: ' + at.trim()); return tpl.replace(at, () => at + line + '\n'); };
+  // The spliced block stands in for the template's HipEngine: once the real
+  // one exists (lane A2) it is cut out first, or the lint would anchor on
+  // the real block and H4 / H5 would read green.
   const hip = (block) => (tpl) => {
+    const s = /^  class HipEngine extends CudaEngine \{$/m.exec(tpl);
+    if (s) {
+      const endM = '/* END_HIP_ENGINE */';
+      const e = tpl.indexOf(endM, s.index);
+      if (e < 0) throw new Error('/* END_HIP_ENGINE */ not found after class HipEngine');
+      tpl = tpl.slice(0, s.index) + tpl.slice(e + endM.length);
+    }
+    if (/^[ \t]*class HipEngine\b/m.test(tpl)) throw new Error('a class HipEngine line is left after the cut');
     const m = '  /* END_CUDA_ENGINE */';
     const k = tpl.indexOf(m);
     if (k < 0) throw new Error('/* END_CUDA_ENGINE */ not found');
