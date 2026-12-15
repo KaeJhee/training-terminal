@@ -56,15 +56,21 @@ HIP only (docs/HIP-SPEC.md 7.1, A.1):
     key's own unit (A.2's `checks` lines);
   * a reject may carry `fails_in`: "syntax" (default), "device" or "host";
     it is compiled singly in that pass;
-  --codegen   also compiles every key and alternate in one TU with
-              --cuda-device-only -S, then with --cuda-host-only -S (host
-              warpSize and used LDS over 64 KiB are code-generation errors);
+  --codegen   also compiles every key and alternate that passed the syntax
+              check in one TU with --cuda-device-only -S, then with
+              --cuda-host-only -S (used LDS over 64 KiB is caught only by
+              device code generation; Compiler Explorer's device-only default
+              would also miss host warpSize, see GodboltBackend);
   --fixtures  compiler self-test: compiles tests/hip_fixtures/*.hip with the
               flags of docs/HIP-FACTS.md Appendix A (FIXTURES below) and
               checks each exit status and first diagnostic. On its own it
               stops there; with --codegen the bank gate runs afterwards.
-  With no HIP questions (the bank has not landed) the gate prints a notice
-  and exits 0.
+              With --dry-run it lists the table (and the bank's snippets
+              only with --codegen).
+  Before lane A0 the template's TRACKS has no 'hip': the gate prints a
+  notice and exits 0. Once TRACKS has 'hip' (append-only), missing or
+  misspelt HIP markers are an error as for cpp / cuda; a present but empty
+  block (`"hip": {}`, before lane A2) prints a notice and exits 0.
 
 Input (first that applies):
   --bank FILE      bank JSON `{cpp:[...], cuda:[...], hip:[...]}` (spec 6.3,
@@ -150,8 +156,14 @@ FLAGS = {
 }
 # Keys and alternates only (H24): a discarded [[nodiscard]] status is an error.
 STRICT_EXTRA = {'hip': ['-Werror=unused-value']}
-# --codegen passes and `fails_in` rejects: -fsyntax-only misses host warpSize
-# and LDS over 64 KiB (FACT h04c, h32b), so these generate code.
+# --codegen passes and `fails_in` rejects generate code: -fsyntax-only misses
+# used LDS over 64 KiB (FACT h32b). (Plain -fsyntax-only on amdclang++ does
+# reject host warpSize, CI run 49410868671; only Compiler Explorer's
+# device-only default misses it, which GodboltBackend undoes.)
+# No -O level is pinned: Compiler Explorer's default options add -O3, CI's
+# amdclang++ runs at its default -O0. No result differed (full bank 63/63 on
+# CI, stub 5/5 on Compiler Explorer); pinning one would change the flags the
+# CI proof measured.
 CODEGEN = {'device': ['--cuda-device-only', '-S', '-o', '/dev/null'],
            'host': ['--cuda-host-only', '-S', '-o', '/dev/null']}
 GODBOLT_IDS = {'cpp': ('c++', 'g133'), 'cuda': ('cuda', 'nvcc129u1'),
@@ -354,17 +366,30 @@ def load_bank_file(path, track):
     return out
 
 
+def template_tracks(text):
+    """The ids in the template's `const TRACKS = [...]`, or None if absent."""
+    m = re.search(r'\bconst\s+TRACKS\s*=\s*\[([^\]]*)\]', text)
+    return re.findall(r'[\'"](\w+)[\'"]', m.group(1)) if m else None
+
+
 def load_template(path, track):
     """The block between /* CPP_QUESTIONS_BEGIN */ and /* CPP_QUESTIONS_END */
     (CUDA_ for cuda, HIP_ for hip) is pure JSON by D7, apart from the `cpp:`
     key and the trailing comma of the enclosing QUESTIONS object literal.
-    A template without the HIP markers (before lane A0) has no HIP questions."""
+    Only a template whose TRACKS has no 'hip' (before lane A0) may lack the
+    HIP markers; TRACKS is append-only, so once lane A0 has landed a missing
+    or misspelt marker is an error, as for cpp / cuda."""
     text = Path(path).read_text(encoding='utf-8')
     tag = track.upper()
     m = re.search(r'/\*\s*%s_QUESTIONS_BEGIN\s*\*/(.*?)/\*\s*%s_QUESTIONS_END\s*\*/' % (tag, tag),
                   text, re.S)
     if not m and track == 'hip':
-        return []
+        tracks = template_tracks(text)
+        if tracks is not None and 'hip' not in tracks:
+            return []
+        raise SystemExit('cpp_compile_gate: no HIP_QUESTIONS_BEGIN/END block in %s, but %s'
+                         % (path, 'its TRACKS has \'hip\'' if tracks is not None
+                            else 'it has no `const TRACKS` either (not the template?)'))
     if not m:
         raise SystemExit('cpp_compile_gate: no %s_QUESTIONS_BEGIN/END block in %s '
                          '(use --bank FILE before Phase A lands)' % (tag, path))
@@ -708,14 +733,33 @@ def hip_checks(q):
     its check after the key, in declaration order (A.2's shape); one nested
     in a block gets it right after the declaration, in that block, so the
     init's names are in scope; a for-init declaration (a loop start value)
-    gets none. Returns (key text with the checks, [notes])."""
+    gets none. Any other `deduce` entry that yields no check (unparsable,
+    no matching declaration in the key, not one initialiser, or a non-fn
+    ctx) is a problem rather than a silent skip.
+    Returns (key text with the checks, [notes], [problems])."""
     key = q['structure']
-    if q['ctx'].get('kind') != 'fn' or not q.get('decl_types'):
-        return None, []
-    tail, inserts, notes = [], [], []
+    wanted = {n: e.get('deduce') for n, e in (q.get('decl_types') or {}).items()
+              if isinstance(e, dict) and e.get('deduce')}
+    if not wanted:
+        return None, [], []
+    if q['ctx'].get('kind') != 'fn':
+        return None, [], ['decl_types deduce for `%s` gives no check: ctx.kind is %r, not fn'
+                          % (n, q['ctx'].get('kind', 'item')) for n in sorted(wanted)]
+    tail, inserts, notes, problems = [], [], [], []
+    handled = set()
+    for n in sorted(wanted):
+        if not deduce_as_type(wanted[n]):
+            handled.add(n)
+            problems.append('decl_types deduce for `%s` gives no check: %r is not '
+                            '"<type> lvalue|xvalue|prvalue"' % (n, wanted[n]))
     for m, ty, ptr, name, kind, args in find_decls(key):
-        dat = deduce_as_type((q['decl_types'].get(name) or {}).get('deduce') or '')
-        if not dat or len(args) != 1:
+        if name not in wanted or name in handled:
+            continue
+        handled.add(name)
+        dat = deduce_as_type(wanted[name])
+        if len(args) != 1:
+            problems.append('decl_types deduce for `%s` gives no check: its declaration has '
+                            '%d initialisers, not one' % (name, len(args)))
             continue
         if dat.endswith('&'):
             line = 'static_assert(std::is_same<decltype((%s)), %s>::value, "deduce %s");' % (
@@ -732,14 +776,17 @@ def hip_checks(q):
         else:
             inserts.append((m.end(), line))
             notes.append('check after the nested declaration of `%s`: %s' % (name, line))
+    for n in sorted(set(wanted) - handled):
+        problems.append('decl_types deduce for `%s` gives no check: no declaration of `%s` '
+                        'with an initialiser in the key' % (n, n))
     if not tail and not inserts:
-        return None, notes
+        return None, notes, problems
     out = key
     for pos, line in sorted(inserts, reverse=True):
         out = out[:pos] + '\n' + line + out[pos:]
     if tail:
         out += '\n' + '\n'.join(tail)
-    return out, notes
+    return out, notes, problems
 
 
 # ------------------------------------------------------------------
@@ -765,9 +812,10 @@ def collect(questions, track=None):
             k += 1
         add('canonical', q['structure'])
         if track == 'hip':
-            tu_src, notes = hip_checks(q)
+            tu_src, notes, probs = hip_checks(q)
             out[-1].tu_src = tu_src
-            out[-1].note = '\n'.join(notes)
+            out[-1].note = '\n'.join(notes + ['PROBLEM: ' + p for p in probs])
+            problems_early.extend('%s: %s' % (q['id'], p) for p in probs)
         for s in q['structure_alts']:
             add('alt', s)
         for s in q['accept']:
@@ -992,6 +1040,9 @@ def attribute(stderr, names, clang=False):
                         m3 = RE_CLANG_REQUESTED.match(nxt)
                         if m3 and '%s.%s' % (m3.group(1), m3.group(2)) in names:
                             owner = '%s.%s' % (m3.group(1), m3.group(2))
+                            # The header line alone does not say where in
+                            # the snippet: keep the snippet's own note.
+                            line = line.strip() + '\n      ' + nxt.strip()
                             break
                 if owner:
                     errs.setdefault(owner, line.strip())
@@ -1122,8 +1173,10 @@ def run_fixtures(backend, cache, jobs, verbose):
         err, warn = first_diag(res['stderr'], 'error'), first_diag(res['stderr'], 'warning')
         bad = []
         if got != want:
-            bad.append('exit status %d, expected %d' % (got, want))
-        if want:
+            # The diagnostic checks below assume the expected exit status.
+            bad.append('exit status %d, expected %d; first diagnostic %r'
+                       % (got, want, err or warn or '(none)'))
+        elif want:
             if not err or (phrase and phrase not in err):
                 bad.append('first error %r does not contain %r' % (err, phrase))
         elif phrase:
@@ -1150,10 +1203,12 @@ def run_fixtures(backend, cache, jobs, verbose):
 def run_codegen(track, backend, cache, snippets, verbose):
     """--codegen: every key and alternate (without the decl_types checks), in
     one TU per pass, with -fsyntax-only replaced by the pass's flags (A.1).
-    A failing TU drops the snippets the diagnostics name and is rebuilt, and
-    each failure is confirmed alone. Returns a list of problems."""
+    A key that already failed the syntax check is reported there and skipped
+    here. A failing TU drops the snippets the diagnostics name and is
+    rebuilt, and each failure is confirmed alone. Returns a list of problems."""
     problems = []
-    keys = [s for s in snippets if s.kind in ('canonical', 'alt')]
+    keys = [s for s in snippets if s.kind in ('canonical', 'alt') and s.compiles]
+    skipped = sum(1 for s in snippets if s.kind in ('canonical', 'alt') and not s.compiles)
     for pass_name in ('device', 'host'):
         flags = codegen_flags(flags_for(track, ()), pass_name)
         copies = [Snippet(s.q, 'codegen-' + pass_name, s.src, s.k) for s in keys]
@@ -1168,8 +1223,9 @@ def run_codegen(track, backend, cache, snippets, verbose):
         for line in log:
             print(line)
         fails = [c for c in copies if not c.compiles]
-        print('  %-11s compile %4d   fail %4d   (%s)' % (
-            'codegen-' + pass_name[:3], len(copies) - len(fails), len(fails), ' '.join(flags)))
+        print('  %-11s compile %4d   fail %4d   (%s)%s' % (
+            'codegen-' + pass_name[:3], len(copies) - len(fails), len(fails), ' '.join(flags),
+            ('   %d skipped: failed the syntax check' % skipped) if skipped else ''))
         for c in fails:
             problems.append('%s fails the %s code-generation pass: %r\n      %s'
                             % (c.qid, pass_name, c.src, c.error))
@@ -1208,12 +1264,15 @@ def main():
     if args.fixtures and args.dry_run:
         for stem, flags, want, phrase in FIXTURES:
             print('%-46s exit %d  %-60s %s' % (stem, want, ' '.join(flags), phrase or '-'))
-        print('%d fixture rows' % len(FIXTURES))
+        print('%d fixture rows over %d files' % (len(FIXTURES), len(set(r[0] for r in FIXTURES))))
+        if not args.codegen:
+            return 0
     if args.fixtures and not args.dry_run:
         backend = GodboltBackend(track) if args.godbolt else LocalBackend(track, args.compiler)
         cache = Cache(args.cache)
         jobs = 1 if args.godbolt else max(1, args.jobs or os.cpu_count() or 1)
-        print('HIP compiler self-test: %d fixtures in %s' % (len(FIXTURES), FIXTURE_DIR))
+        print('HIP compiler self-test: %d fixture rows over %d files in %s'
+              % (len(FIXTURES), len(set(r[0] for r in FIXTURES)), FIXTURE_DIR))
         print('  compiler: %s' % backend.version())
         fx_problems = run_fixtures(backend, cache, jobs, args.verbose)
         print('  compiler calls: %d   cache hits: %d' % (backend.calls, cache.hits))
@@ -1229,15 +1288,26 @@ def main():
             return 0
         print('')
     questions = load_bank_file(args.bank, track) if args.bank else load_template(args.template, track)
+    if track == 'hip' and not questions:
+        # HIP-SPEC 8: the bank lands in lanes A0 (TRACKS, markers) and A2
+        # (stub). load_template has already refused missing markers once
+        # TRACKS has 'hip'.
+        if args.bank:
+            why = 'its "hip" value is empty'
+        elif 'hip' in (template_tracks(Path(args.template).read_text(encoding='utf-8')) or ()):
+            why = 'the HIP_QUESTIONS block is empty: the HIP bank has not landed'
+        else:
+            why = "its TRACKS has no 'hip' yet: before lane A0"
+        print('cpp_compile_gate: notice: no hip questions in %s (%s); nothing to compile.'
+              % (source, why))
+        return 0
     if args.only:
         keep = set(args.only.split(','))
+        unknown = sorted(keep - {q['id'] for q in questions})
+        if unknown:
+            ap.error('--only: no question with id %s in %s' % (', '.join(unknown), source))
         questions = [q for q in questions if q['id'] in keep]
     measured = any(r['compiles'] is not None for q in questions for r in q['reject'])
-    if track == 'hip' and not questions:
-        # HIP-SPEC 8: the bank lands in lanes A0 (markers) and A2 (stub).
-        print('cpp_compile_gate: notice: no hip questions in %s (the HIP bank has not landed); '
-              'nothing to compile.' % source)
-        return 0
     if args.dry_run:
         snippets = collect(questions, track)
         for s in snippets:
