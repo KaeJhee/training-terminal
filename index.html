@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fJfBFuyImg0LD+IA5tEV27YoBzirCv358u5wwNG8F3s=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sCe9w67eXgFUAc1EZpvKBXDdmtzGme7H3xbf7RwDp/M=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -24005,6 +24005,15 @@ function stringifyArg(v) {
       return toks.some((u) => u.t === 'num' && u.isInt && u.s >= a.s && u.e <= a.e && (u.ty === 'long' || u.ty === 'unsigned long'));
     }
 
+    /** False for a functional cast spelled with more than one type
+     *  keyword (`unsigned long long(-1)`, `unsigned long long{0}`): the
+     *  functional notation takes one simple-type-specifier ([expr.type.conv]),
+     *  so such an answer does not compile and has no mask value. */
+    static _hipFcastOk(y) {
+      const w = y && y.ty && y.ty.spec && y.ty.spec.words;
+      return !Array.isArray(w) || w.length <= 1;
+    }
+
     /** The raw (unpassed) mask argument H-D6's facts hold for argument
      *  node a of a call to nm: the one entry with the same name and source
      *  span, else null. */
@@ -24188,7 +24197,7 @@ function stringifyArg(v) {
       const castOf = (y) => {
         if (!y) return null;
         if ((y.k === 'ccast' || (y.k === 'cast' && y.kind === 'static_cast')) && E._hipU64Name(y.ty, cx)) return y.x;
-        if (y.k === 'fcast' && !y.tc && y.args.length === 1 && E._hipU64Name(y.ty, cx)) return y.args[0];
+        if (y.k === 'fcast' && !y.tc && y.args.length === 1 && E._hipFcastOk(y) && E._hipU64Name(y.ty, cx)) return y.args[0];
         return E._hipParenCastMinus(y, scope, cx);
       };
       // `uint64_t{-1}` narrows a negative constant ([dcl.init.list]/7):
@@ -24618,7 +24627,8 @@ function stringifyArg(v) {
       // value as 64 bits when LP64 and LLP64 agree (`uint64_t(-1u)` is
       // 2^32-1, `uint64_t(-1ul)` depends on the model: null).
       const castIn = (y.k === 'ccast' || (y.k === 'cast' && y.kind === 'static_cast')) ? y.x
-        : y.k === 'fcast' && y.args && y.args.length === 1 ? y.args[0] : (cx ? E._hipParenCastMinus(y, scope, cx) : null);
+        : y.k === 'fcast' && y.args && y.args.length === 1 ? (E._hipFcastOk(y) ? y.args[0] : null) : (cx ? E._hipParenCastMinus(y, scope, cx) : null);
+      if (y.k === 'fcast' && !E._hipFcastOk(y)) return null;
       if (castIn) return E._hipU64Of(castIn, cx && cx.ast && cx.ast._hipToks);
       if (y.k === 'un' && y.op === '~' && y.x && y.x.k !== 'lit') {
         const z = E._hipMaskConst(y.x, scope, cx);

@@ -745,6 +745,12 @@ export const CASES = [
   { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0xfffffffful + 0xffffffff00000000ull, v, bit);', expect_ok: true, reason: 'H-P3 (Checkpoint A re-verify): 2^64-1 of an 8-byte unsigned type on LP64 and LLP64' },
   { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0xffffffffffffffffl, v, bit);', expect_ok: true, reason: 'H-P3 (Checkpoint A re-verify): 2^64-1 of an 8-byte unsigned type on LP64 and LLP64' },
   { qid: 'hip_syn_exp_08', src: 'unsigned long long hot = __ballot_sync(~0xffffffffl + 0xffffffffull, temp > limit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): a hex `l` literal in 2^31 .. 2^32-1 is a 4-byte unsigned long on LLP64 ([lex.icon]), so this is 2^32-1 or 0xfffffffeffffffff on Windows HIP' },
+  // Checkpoint A HipEngine re-verify: multi-word functional casts.
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(unsigned long long(-1), v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): a functional cast takes one simple-type-specifier ([expr.type.conv]); `unsigned long long(...)` does not compile' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(unsigned long long{0xffffffffffffffff}, v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): a functional cast takes one simple-type-specifier ([expr.type.conv]); `unsigned long long(...)` does not compile' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~unsigned long long(0), v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): a functional cast takes one simple-type-specifier ([expr.type.conv]); `unsigned long long(...)` does not compile' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(unsigned long long(~0ull), v, bit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): a functional cast takes one simple-type-specifier ([expr.type.conv]); `unsigned long long(...)` does not compile' },
+  { qid: 'hip_syn_exp_08', src: 'unsigned long long hot = __ballot_sync(unsigned long long(-1), temp > limit);', expect_ok: false, reason: 'H-P3 guard (Checkpoint A re-verify): a functional cast takes one simple-type-specifier ([expr.type.conv]); `unsigned long long(...)` does not compile' },
   // hip_syn_free (made up): HIP_CHECK(hipFree(d));  C6 / C7 with no `required`
   { qid: 'hip_syn_free', src: 'CHECK_HIP(hipFree(d));', expect_ok: true, reason: 'C6 (H25): CHECK_HIP' },
   { qid: 'hip_syn_free', src: 'hipCheck(hipFree(d));', expect_ok: true, reason: 'C6: hipCheck' },

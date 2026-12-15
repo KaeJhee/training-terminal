@@ -23435,6 +23435,15 @@
       return toks.some((u) => u.t === 'num' && u.isInt && u.s >= a.s && u.e <= a.e && (u.ty === 'long' || u.ty === 'unsigned long'));
     }
 
+    /** False for a functional cast spelled with more than one type
+     *  keyword (`unsigned long long(-1)`, `unsigned long long{0}`): the
+     *  functional notation takes one simple-type-specifier ([expr.type.conv]),
+     *  so such an answer does not compile and has no mask value. */
+    static _hipFcastOk(y) {
+      const w = y && y.ty && y.ty.spec && y.ty.spec.words;
+      return !Array.isArray(w) || w.length <= 1;
+    }
+
     /** The raw (unpassed) mask argument H-D6's facts hold for argument
      *  node a of a call to nm: the one entry with the same name and source
      *  span, else null. */
@@ -23618,7 +23627,7 @@
       const castOf = (y) => {
         if (!y) return null;
         if ((y.k === 'ccast' || (y.k === 'cast' && y.kind === 'static_cast')) && E._hipU64Name(y.ty, cx)) return y.x;
-        if (y.k === 'fcast' && !y.tc && y.args.length === 1 && E._hipU64Name(y.ty, cx)) return y.args[0];
+        if (y.k === 'fcast' && !y.tc && y.args.length === 1 && E._hipFcastOk(y) && E._hipU64Name(y.ty, cx)) return y.args[0];
         return E._hipParenCastMinus(y, scope, cx);
       };
       // `uint64_t{-1}` narrows a negative constant ([dcl.init.list]/7):
@@ -24048,7 +24057,8 @@
       // value as 64 bits when LP64 and LLP64 agree (`uint64_t(-1u)` is
       // 2^32-1, `uint64_t(-1ul)` depends on the model: null).
       const castIn = (y.k === 'ccast' || (y.k === 'cast' && y.kind === 'static_cast')) ? y.x
-        : y.k === 'fcast' && y.args && y.args.length === 1 ? y.args[0] : (cx ? E._hipParenCastMinus(y, scope, cx) : null);
+        : y.k === 'fcast' && y.args && y.args.length === 1 ? (E._hipFcastOk(y) ? y.args[0] : null) : (cx ? E._hipParenCastMinus(y, scope, cx) : null);
+      if (y.k === 'fcast' && !E._hipFcastOk(y)) return null;
       if (castIn) return E._hipU64Of(castIn, cx && cx.ast && cx.ast._hipToks);
       if (y.k === 'un' && y.op === '~' && y.x && y.x.k !== 'lit') {
         const z = E._hipMaskConst(y.x, scope, cx);
