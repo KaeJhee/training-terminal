@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oDvmiTPZrUiFvagFSblzuXi3QyHgo3bJJ1Gn/nVNUHI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zuyw8aVWMq4Lte2HWd70g/IjKtdVHNYnaW2irrlU0MM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -23716,9 +23716,16 @@ function stringifyArg(v) {
       x = super._profileExpr(x, scope, cx);
       if (x.k === 'call' && cx.on('H-P3') && x.args.length) {
         const nm = E._plainCallee(x, cx);
-        if (nm && E.HIP_MASK_SYNC_RE.test(nm) && !cx.declaredAll.has(nm) && E._hipFullMask(x.args[0], scope, cx)) {
+        if (nm && E.HIP_MASK_SYNC_RE.test(nm) && !cx.declaredAll.has(nm)) {
           const a = x.args[0];
-          x = Object.assign({}, x, { args: [E._intLit('unsigned long long', E.HIP_ALL_ONES, a.s, a.e)].concat(x.args.slice(1)) });
+          if (E._hipFullMask(a, scope, cx)) {
+            x = Object.assign({}, x, { args: [E._intLit('unsigned long long', E.HIP_ALL_ONES, a.s, a.e)].concat(x.args.slice(1)) });
+          } else if (E._isIntLit(a) && BigInt.asUintN(64, a.tok.big) === E.HIP_ALL_ONES) {
+            // The passes folded it to all ones (LP64 arithmetic), but it is
+            // not that value on LLP64 (`0ull + ~0ul`): keep it from printing
+            // as the full mask (under a unary `+`).
+            x = Object.assign({}, x, { args: [{ k: 'un', op: '+', x: a, s: a.s, e: a.e }].concat(x.args.slice(1)) });
+          }
         }
       }
       return x;
@@ -23783,6 +23790,14 @@ function stringifyArg(v) {
         if (!info || info.bits < 2) return null;
         const big = x.tok.big;
         let bits = info.bits;
+        // A folded literal of another type whose source held a `long` /
+        // `unsigned long` literal below 2^32 (`0ull + ~0ul`) has another
+        // value on LLP64: unknown there.
+        if (model === 'llp64' && toks && typeof x.s === 'number' && typeof x.e === 'number') {
+          const span = toks.filter((u) => u.t !== 'pp' && u.s >= x.s && u.e <= x.e);
+          const single = span.length === 1 && span[0].t === 'num';
+          if (!single && span.some((u) => u.t === 'num' && u.isInt && (u.ty === 'long' || u.ty === 'unsigned long') && u.big < (1n << 32n))) return null;
+        }
         if (model === 'llp64' && (x.tok.ty === 'long' || x.tok.ty === 'unsigned long')) {
           // 4 bytes on LLP64. A literal written as a number that does not
           // fit takes the next (8-byte) type there, with the same value; a
@@ -23854,7 +23869,7 @@ function stringifyArg(v) {
       if (a.k === 'lit') {
         if (!E._isIntLit(a)) return false;
         // `-1ull` and `0ull - 1` fold to an unsigned long long -1.
-        if (a.tok.ty === 'unsigned long long') return BigInt.asUintN(64, a.tok.big) === ALL;
+        if (a.tok.ty === 'unsigned long long') return E._hipU64Of(a, toks) === ALL;
         if (a.tok.ty !== 'unsigned long' || a.tok.big !== ALL) return false;
         // An `unsigned long` all-ones literal is in the family only as
         // written (hex or u-suffixed decimal, 8 bytes on LLP64 too), not as

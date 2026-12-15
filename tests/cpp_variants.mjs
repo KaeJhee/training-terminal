@@ -616,6 +616,13 @@ export const CASES = [
   { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((uint64_t)-1u, v, bit);', expect_ok: false, msg: 'sets lanes 0-31 only', reason: 'H-P3 guard: (uint64_t)-1u is 2^32-1' },
   { qid: 'hip_syn_int_06', src: 'unsigned long long uint64_t = 0;\nv += __shfl_xor_sync((uint64_t)-1, v, bit);', expect_ok: false, reason: 'H-P3 guard: uint64_t is a variable here, so this is a subtraction' },
   { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(uint64_t(~0ul), v, bit);', expect_ok: false, reason: 'H-P3 guard: ~0ul is 4 bytes on LLP64' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0ull + ~0ul, v, bit);', expect_ok: false, reason: 'H-P3: a folded unsigned long long built from a 4-byte-on-LLP64 unsigned long is 2^32-1 on Windows HIP' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~0ul * 1ull, v, bit);', expect_ok: false, reason: 'H-P3: a folded unsigned long long built from a 4-byte-on-LLP64 unsigned long is 2^32-1 on Windows HIP' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(1ull * -1ul, v, bit);', expect_ok: false, reason: 'H-P3: a folded unsigned long long built from a 4-byte-on-LLP64 unsigned long is 2^32-1 on Windows HIP' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0ull - 1ul, v, bit);', expect_ok: false, reason: 'H-P3: a folded unsigned long long built from a 4-byte-on-LLP64 unsigned long is 2^32-1 on Windows HIP' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(-1ul + 0ull, v, bit);', expect_ok: false, reason: 'H-P3: a folded unsigned long long built from a 4-byte-on-LLP64 unsigned long is 2^32-1 on Windows HIP' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(uint64_t(0ull + ~0ul), v, bit);', expect_ok: false, reason: 'H-P3: a folded unsigned long long built from a 4-byte-on-LLP64 unsigned long is 2^32-1 on Windows HIP' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0ull + ~0ull, v, bit);', expect_ok: true, reason: 'H-P3 guard: an all-ull fold' },
   // hip_syn_intro_07: int half_wave = warpSize / 2;
   { qid: 'hip_syn_intro_07', src: 'auto half_wave = warpSize / 2;', expect_ok: true, reason: 'H20c: warpSize / 2 is an int, so auto deduces int' },
   { qid: 'hip_syn_intro_07', src: 'const int half_wave = warpSize / 2;', expect_ok: true, reason: 'P9: added const' },
