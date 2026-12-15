@@ -3379,7 +3379,10 @@ if (!process.env.SKIP_PYTHON) {
     // is partial; the 72-character pin applies to the full 350-question bank.
     return { fails, note: n === 350 ? ''
       : (n < 300 ? 'needs cuda questions for the full-bank length' : 'the 72-character pin is for the 350-question bank')
-        + ' (round trip ran at ' + n + ' questions, ' + (code.length - 4) + ' characters)' };
+        + ' (round trip ran at ' + n + ' questions, ' + (code.length - 4) + ' characters)'
+        // Checkpoint A fix round (journeys lens n8): a grep for the HIP wait
+        // phrase finds this row too.
+        + (n >= 300 ? '; needs the full hip bank' : '') };
   });
   if (r7.note) notes.push('#7 ' + r7.note);
   report('v4.3 #7: a current (72 characters at 350 questions) code round-trips' + (r7.note ? ' [' + r7.note + ']' : ''), r7.fails);
@@ -4090,9 +4093,15 @@ if (!process.env.SKIP_PYTHON) {
   // v4.5 Phase A (HIP-SPEC section 8, lane A0): with HIP in TRACKS and an
   // empty bank, HIP stays locked even past CUDA Intermediate, the lock text
   // says why, nothing reaches the missing HipEngine (no page error, checked
-  // by the row below) and the footer lists only graders that exist. A no-op
-  // once the bank has questions (lane A2 deletes the guard with this row).
-  report('v4.5 Phase A: an empty HIP bank stays locked past CUDA Intermediate, says so, refuses start / sprint / daily and its buttons, footer not stuck', await p7.evaluate(async () => {
+  // by the row below) and the footer lists only graders that exist. Once the
+  // bank has questions only the completeTier check runs here, and the label
+  // says so (Checkpoint A fix round, tests lens m2); the empty-bank checks
+  // still run in tests/hip_guards_browser.mjs's final_er copy (an empty
+  // bank), where this row must pass.
+  const emptyBank = await p7.evaluate(() => !window.__t.hasHip() && window.__t.hasCuda());
+  report(emptyBank
+    ? 'v4.5 Phase A: an empty HIP bank stays locked past CUDA Intermediate, says so, refuses start / sprint / daily and its buttons, footer not stuck'
+    : 'v4.5 Phase A: completeTier still throws on an unknown track (the empty-bank lock checks of this row run only on a build with an empty third band: tests/hip_guards_browser.mjs final_er)', await p7.evaluate(async () => {
     const g = window.__ghost, { app } = g;
     const t = window.__t;
     const fails = [];
@@ -4250,6 +4259,38 @@ if (!process.env.SKIP_PYTHON) {
   });
   if (rU1.note) notes.push('U1 ' + rU1.note);
   report('v4.5 U1: crossing CUDA Intermediate shows HIP SPECIALIZATION UNLOCKED · `start hip`, marks hip:unlocked (and hip:announced), awards Porter, one sr message' + (rU1.note ? ' [' + rU1.note + ']' : ''), rU1.fails);
+
+  // Checkpoint A fix round (tests lens m2): with HIP open, the start-bar and
+  // daily-drill HIP buttons enter HIP when clicked (U1 above checks only that
+  // the start-bar button is enabled).
+  const rU1b = await p7.evaluate(async () => {
+    const g = window.__ghost, { app } = g;
+    const t = window.__t;
+    const fails = [];
+    if (!t.hasHip() || !t.hasCuda()) return { fails, note: 'needs hip questions' };
+    await t.fresh();
+    ['cpp', 'cuda'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
+    app.ui.renderAll(app);
+    if (!g.trackUnlocked(app.state, 'hip')) { fails.push('setup: hip locked'); return { fails }; }
+    for (const [sel, what] of [['#start-bar button[data-track="hip"]', 'start bar'], ['#daily-tracks button[data-dtrack="hip"]', 'daily drill']]) {
+      const b = document.querySelector(sel);
+      if (!b) { fails.push('missing ' + sel); continue; }
+      if (b.disabled || b.getAttribute('aria-disabled') === 'true') fails.push(what + ' HIP button disabled');
+      app.term.clear();
+      b.click();
+      await t.sleep(60); await t.idle(app);
+      const scr = await t.screen(app);
+      if (app.mode !== 'TRACK' || !app.currentQ || !/^hip_/.test(app.currentQ.id)) fails.push(what + ' click: mode ' + app.mode + ', question ' + (app.currentQ && app.currentQ.id) + ': ' + scr.slice(0, 200));
+      if (app.state.state.activeTrack !== 'hip') fails.push(what + ' click: active track ' + app.state.state.activeTrack);
+      if (!/hip>/.test(scr)) fails.push(what + ' click: no hip> prompt');
+      if (app.mode === 'TRACK') await t.typeLine(app, 'exit');
+      await t.idle(app);
+    }
+    await t.fresh();
+    return { fails };
+  });
+  if (rU1b.note) notes.push('U1b ' + rU1b.note);
+  report('v4.5 U1b: with HIP open, clicking the start-bar and daily-drill HIP buttons enters HIP on a hip question with the hip> prompt' + (rU1b.note ? ' [' + rU1b.note + ']' : ''), rU1b.fails);
 
   report('v4.5 U4/U5/U6: chained lock (C++ below Intermediate): start hip says `start cpp`, trackLockText names the CUDA lock, rail / ticker / start bar / palette name C++ Intermediate; help and usage built from TRACK_META; `rank` of a locked track says so; goto of a chained-locked HIP item (fix round UX n2, n7)', await p7.evaluate(async () => {
     const g = window.__ghost, { app, GhostPanels } = g;
