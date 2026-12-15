@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-E5Dck8PUR2NSwqUsmSO9b7x1nfgIZ6q/71EuwuZ3iHk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-H7vv36zHaErSs7n9XnJDdfszfp5Cvfv4r4JYwSywoi8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -23718,7 +23718,12 @@ function stringifyArg(v) {
         const nm = E._plainCallee(x, cx);
         if (nm && E.HIP_MASK_SYNC_RE.test(nm) && !cx.declaredAll.has(nm)) {
           const a = x.args[0];
-          if (E._hipFullMask(a, scope, cx)) {
+          // The passes have folded `-1l` and `~0ull + 0ul` into literals of
+          // one type, which loses the 4-byte `long` of LLP64; the raw node
+          // (H-D6's facts, the same tokens unpassed) still has each
+          // literal's own type. (A2 fix round 2, re-verify N2.)
+          const raw = E._hipRawMask(a, nm, cx);
+          if (raw ? raw.full : E._hipFullMask(a, scope, cx)) {
             x = Object.assign({}, x, { args: [E._intLit('unsigned long long', E.HIP_ALL_ONES, a.s, a.e)].concat(x.args.slice(1)) });
           } else if (E._isIntLit(a) && BigInt.asUintN(64, a.tok.big) === E.HIP_ALL_ONES) {
             // The passes folded it to all ones (LP64 arithmetic), but it is
@@ -23729,6 +23734,17 @@ function stringifyArg(v) {
         }
       }
       return x;
+    }
+
+    /** The raw (unpassed) mask argument H-D6's facts hold for argument
+     *  node a of a call to nm: the one entry with the same name and source
+     *  span, else null. */
+    static _hipRawMask(a, nm, cx) {
+      const toks = cx.ast && cx.ast._hipToks;
+      if (!toks || !cx.env || !a || typeof a.s !== 'number' || typeof a.e !== 'number') return null;
+      const F = this._hipFacts(toks, cx.env, cx.q);
+      const hits = F.masks.filter((mk) => mk.name === nm && mk.node && mk.node.s === a.s && mk.node.e === a.e);
+      return hits.length === 1 ? hits[0] : null;
     }
 
     /** True when node x was written as one integer literal (in any base,
