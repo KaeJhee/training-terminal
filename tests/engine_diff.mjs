@@ -5,6 +5,7 @@
  *   node tests/engine_diff.mjs [--base REV] [--track cpp,cuda] [--mutants N] [--seed S]
  *                              [--out DIR] [--write-expected] [--verbose]
  *   node tests/engine_diff.mjs --rename-only
+ *   node tests/engine_diff.mjs --selftest
  *
  * 1. Differential harness. Loads CppEngine / CudaEngine twice in one
  *    process: the old ones from `git show REV:src/index.template.html`
@@ -38,13 +39,20 @@
  *               a probe copy of that question for every other allocator in
  *               CUDA_ALLOC (qid `<id>~<allocator>`), so every detector-12
  *               table entry is read even when no key calls it
+ *      lower    each qa accept and reject with one `cuda<Capital>` name
+ *               lowercased (`cudaMalloc` -> `cudamalloc`, one occurrence at
+ *               a time and all at once), and each structure after a
+ *               `cudaError_t e0 = cudamalloc(&p, 4);` line, so the case of
+ *               the API-name statics (API_CALL_RE, ...) is read
  *      cross    each structure and accept graded against every other
  *               question of the track
  *      off      each qa accept and reject once per pass id, opts.off = [id]
  *    Each input is recorded as {qid, input, opts, grade, form, source,
  *    preview}: grade(code, q[, opts]), canonicalForm(code, q[, opts]),
- *    canonicalSource(code, q) and `await new E().preview(code, q)` stdout (the
- *    last two only without opts); a throw is recorded as {throw: e.name}.
+ *    canonicalSource(code, q) and the whole `await new E().preview(code, q)`
+ *    object (the last two only without opts); a throw is recorded as
+ *    {throw: 'Name: message'}. A track with fewer than INPUT_FLOOR inputs
+ *    fails (a vacuous run is not a proof).
  *    Old and new records are compared input by input. A differing record
  *    must be listed in tests/engine_diff_expected.json, a list of
  *    {track, input_sha, before, after} (input_sha: sha256 of qid, opts and
@@ -52,10 +60,14 @@
  *    is printed, old and new, and the run exits 1. A listed record that no
  *    longer differs fails too, and so does a listed record outside
  *    EXPECTED_CLASS (E4-1b's one intended class: cpp records whose input
- *    holds `nvcuda`; a later intended change edits it with its listing). The sorted JSON lines of both sides go to
+ *    holds `nvcuda` and that does not turn a reject into an accept; a later
+ *    intended change edits it with its listing). The sorted JSON lines of both sides go to
  *    --out (default: the OS temp directory) with their sha256.
  *    --write-expected rewrites tests/engine_diff_expected.json with the
- *    differences found (to record an intended change; review the file).
+ *    differences found (to record an intended change; review the file). It
+ *    needs every track (a subset would drop the other tracks' listings), so
+ *    it refuses --track. A run of a track subset says PARTIAL and names the
+ *    listings it did not check.
  *
  * 2. Rename-isomorphism (also alone with --rename-only, which needs no git
  *    history; the CI test job runs it beside pattern_qa). `Renamed extends
@@ -73,7 +85,16 @@
  *    literal left in a method body shows up as a difference. Inputs that
  *    already hold a hip / HIP / Hip name are skipped (f would merge names).
  *
- * The literal lint (spec 2.1 item 4) is part of pattern_qa's data lint.
+ * 3. --selftest (no git history; the CI test job runs it beside
+ *    --rename-only): tests/lib/engine_diff_selftest.mjs. The HIP-facing
+ *    switches (HAS_WMMA, VENDOR_NS, BOUND_MSG_HIDES_KEY, BOUND_FOLD_SIZEOF,
+ *    SHFL_SYNC_RE) each change a fixed probe when a subclass flips them; the
+ *    harness guards (EXPECTED_CLASS, throw records, input floor, --track /
+ *    --write-expected refusals, the lower family's power); the literal lint's
+ *    regression cases; the engine-diff CI job's shape.
+ *
+ * The literal lint (spec 2.1 item 4, tests/lib/literal_lint.mjs) is part of
+ * pattern_qa's data lint.
  * Exit 0 green, 1 on a difference or failed precondition, 2 on bad usage.
  */
 import fs from 'fs';
@@ -85,9 +106,11 @@ import { REPO, GRADE_HELPERS, readTemplate, loadPatternEngines, loadTrackQuestio
 import { CASES as CORPUS } from './cpp_variants.mjs';
 
 const USAGE = 'usage: node tests/engine_diff.mjs [--base REV] [--track cpp,cuda] [--mutants N] [--seed S] [--out DIR] [--write-expected] [--verbose]\n'
-  + '       node tests/engine_diff.mjs --rename-only';
-const args = { base: '8b47c90', track: 'cpp,cuda', mutants: 5000, seed: 4511, out: path.join(os.tmpdir(), 'engine_diff'),
-  writeExpected: false, verbose: false, renameOnly: false };
+  + '       node tests/engine_diff.mjs --rename-only\n'
+  + '       node tests/engine_diff.mjs --selftest';
+const ALL_TRACKS = ['cpp', 'cuda'];
+const args = { base: '8b47c90', track: 'cpp,cuda', trackGiven: false, mutants: 5000, seed: 4511, out: path.join(os.tmpdir(), 'engine_diff'),
+  writeExpected: false, verbose: false, renameOnly: false, selftest: false };
 {
   const argv = process.argv.slice(2);
   const val = (k) => {
@@ -97,20 +120,30 @@ const args = { base: '8b47c90', track: 'cpp,cuda', mutants: 5000, seed: 4511, ou
   for (let k = 0; k < argv.length; k++) {
     const a = argv[k];
     if (a === '--base') args.base = val(k++);
-    else if (a === '--track') args.track = val(k++);
+    else if (a === '--track') { args.track = val(k++); args.trackGiven = true; }
     else if (a === '--mutants') args.mutants = parseInt(val(k++), 10);
     else if (a === '--seed') args.seed = parseInt(val(k++), 10);
     else if (a === '--out') args.out = val(k++);
     else if (a === '--write-expected') args.writeExpected = true;
     else if (a === '--verbose') args.verbose = true;
     else if (a === '--rename-only') args.renameOnly = true;
+    else if (a === '--selftest') args.selftest = true;
     else if (a === '-h' || a === '--help') { console.log(USAGE); process.exit(0); }
     else { console.error('unknown argument: ' + a + '\n' + USAGE); process.exit(2); }
   }
   if (!Number.isInteger(args.mutants) || args.mutants < 0 || !Number.isInteger(args.seed)) { console.error(USAGE); process.exit(2); }
 }
-const TRACKS = args.track.split(',').map((s) => s.trim()).filter(Boolean);
-for (const t of TRACKS) if (t !== 'cpp' && t !== 'cuda') { console.error('unknown track: ' + t + ' (cpp, cuda)'); process.exit(2); }
+const TRACKS = Array.from(new Set(args.track.split(',').map((s) => s.trim()).filter(Boolean)));
+for (const t of TRACKS) if (!ALL_TRACKS.includes(t)) { console.error('unknown track: ' + t + ' (cpp, cuda)'); process.exit(2); }
+// A run with no track grades nothing and would pass vacuously.
+if (!TRACKS.length) { console.error('--track names no track\n' + USAGE); process.exit(2); }
+// --write-expected rewrites the whole list: with a track subset it would
+// drop the other tracks' listings.
+if (args.writeExpected && args.trackGiven && ALL_TRACKS.some((t) => !TRACKS.includes(t))) {
+  console.error('--write-expected needs every track (' + ALL_TRACKS.join(',') + '): a subset would drop the other tracks\' listings');
+  process.exit(2);
+}
+if (args.renameOnly && args.selftest) { console.error('--rename-only and --selftest are separate runs\n' + USAGE); process.exit(2); }
 
 const EXPECTED_FILE = path.join(REPO, 'tests', 'engine_diff_expected.json');
 const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
@@ -278,6 +311,62 @@ function renameIsomorphism(engines) {
   return diffs.length === 0 && checked > 0;
 }
 
+/* ------------------------------------------------------------------------
+ * Shared by the differential and --selftest
+ * ---------------------------------------------------------------------- */
+
+/* The only class of difference E4-1b may list (HIP spec 2.1): cpp records
+ * whose input holds `nvcuda`, none of them turning a reject into an accept. */
+const isOk = (rec) => !!(rec && rec.grade && rec.grade.ok === true);
+const EXPECTED_CLASS = {
+  about: 'cpp records whose input holds `nvcuda`, never reject -> accept (E4-1b)',
+  ok: (x) => x.track === 'cpp' && /nvcuda/.test(String(x.before && x.before.input)) && /nvcuda/.test(String(x.after && x.after.input))
+    && !(isOk(x.after) && !isOk(x.before)),
+};
+/** A track graded on fewer inputs is not a proof (V1-m3). */
+const INPUT_FLOOR = 1000;
+const floorProblem = (track, n) => (n < INPUT_FLOOR ? track + ': only ' + n + ' inputs (at least ' + INPUT_FLOOR + ' expected)' : null);
+
+/** A throw as `Name: message`, so two different throws never compare equal. */
+const throwRec = (e) => ({ throw: e && e.name ? e.name + ': ' + String(e.message) : String(e) });
+async function record(E, q, it) {
+  const cap = (fn) => { try { return fn(); } catch (e) { return throwRec(e); } };
+  const rec = { qid: it.qid, input: it.code, opts: it.opts };
+  rec.grade = cap(() => E.grade(it.code, q, it.opts || undefined));
+  rec.form = cap(() => E.canonicalForm(it.code, q, it.opts || undefined));
+  if (!it.opts) {
+    rec.source = cap(() => E.canonicalSource(it.code, q));
+    try { rec.preview = await new E().preview(it.code, q); } catch (e) { rec.preview = throwRec(e); }
+  }
+  return rec;
+}
+const recJSON = (r) => JSON.stringify(r, (k, v) => (typeof v === 'bigint' ? 'n' + v : v));
+
+/** The `lower` family: `cuda<Capital>` names lowercased, one occurrence at a
+ *  time and all at once, in every qa accept / reject (and key), plus each
+ *  structure after a lowercased-API line. [qid, code] pairs. */
+function lowerInputs(qs) {
+  const out = [];
+  const re = /\bcuda([A-Z])/g;
+  for (const q of qs) {
+    const xs = acceptsOf(q).concat(((q.qa && q.qa.reject) || []).map((r) => r.input));
+    for (const s of xs) {
+      const hits = Array.from(String(s).matchAll(re));
+      hits.forEach((m) => out.push([q.id, s.slice(0, m.index) + 'cuda' + m[1].toLowerCase() + s.slice(m.index + 5)]));
+      if (hits.length > 1) out.push([q.id, s.replace(re, (m0, c) => 'cuda' + c.toLowerCase())]);
+    }
+    out.push([q.id, 'cudaError_t e0 = cudamalloc(&p, 4);\n' + q.assertion.structure]);
+  }
+  return out;
+}
+
+if (args.selftest) {
+  const { runSelftest } = await import('./lib/engine_diff_selftest.mjs');
+  const ok = await runSelftest({ NEW, newTpl, questionsOf, acceptsOf, EXPECTED_CLASS, INPUT_FLOOR, floorProblem, record, recJSON, lowerInputs, renameIsomorphism });
+  console.log(ok ? 'engine_diff --selftest: OK' : 'engine_diff --selftest: FAIL');
+  process.exit(ok ? 0 : 1);
+}
+
 if (args.renameOnly) {
   const ok = renameIsomorphism(NEW);
   console.log(ok ? 'engine_diff --rename-only: OK' : 'engine_diff --rename-only: FAIL');
@@ -326,8 +415,6 @@ try {
 if (!Array.isArray(expected) || expected.some((x) => !x || typeof x.track !== 'string' || typeof x.input_sha !== 'string' || !('before' in x) || !('after' in x))) {
   die('tests/engine_diff_expected.json must be a list of {track, input_sha, before, after}');
 }
-/* The only class of difference E4-1b may list (HIP spec 2.1). */
-const EXPECTED_CLASS = { about: 'cpp records whose input holds `nvcuda` (E4-1b)', ok: (x) => x.track === 'cpp' && /nvcuda/.test(String(x.before && x.before.input)) && /nvcuda/.test(String(x.after && x.after.input)) };
 const outside = expected.filter((x) => !EXPECTED_CLASS.ok(x));
 if (outside.length) die('tests/engine_diff_expected.json lists ' + outside.length + ' record(s) outside the expected class (' + EXPECTED_CLASS.about + '), first: ' + outside[0].track + ' ' + outside[0].input_sha);
 const expectedBy = new Map(expected.map((x) => [x.track + ':' + x.input_sha, x]));
@@ -476,6 +563,7 @@ function inputsFor(track, E, qs) {
       });
     }
   }
+  for (const [qid, code] of lowerInputs(qs)) add('lower', qid, code);
   for (const q of qs) for (const o of qs) if (o !== q) for (const src of acceptsOf(q)) add('cross', o.id, src);
   const ids = E.PASSES.map((p) => p.id);
   for (const q of qs) {
@@ -485,18 +573,6 @@ function inputsFor(track, E, qs) {
   return { list, counts };
 }
 
-async function record(E, q, it) {
-  const cap = (fn) => { try { return fn(); } catch (e) { return { throw: e && e.name ? e.name : String(e) }; } };
-  const rec = { qid: it.qid, input: it.code, opts: it.opts };
-  rec.grade = cap(() => E.grade(it.code, q, it.opts || undefined));
-  rec.form = cap(() => E.canonicalForm(it.code, q, it.opts || undefined));
-  if (!it.opts) {
-    rec.source = cap(() => E.canonicalSource(it.code, q));
-    try { rec.preview = (await new E().preview(it.code, q)).stdout; } catch (e) { rec.preview = { throw: e && e.name ? e.name : String(e) }; }
-  }
-  return rec;
-}
-const recJSON = (r) => JSON.stringify(r, (k, v) => (typeof v === 'bigint' ? 'n' + v : v));
 
 const t0 = Date.now();
 console.log('engine_diff: base ' + args.base + ' vs working tree; src/grade-helpers.js unchanged; ' + TRACKS.join('/') + ' question JSON identical');
@@ -511,6 +587,8 @@ for (const track of TRACKS) {
   const qs = questionsOf(newTpl, track);
   const byId = new Map(qs.map((q) => [q.id, q]));
   const { list, counts } = inputsFor(track, Eo, qs);
+  const fp = floorProblem(track, list.length);
+  if (fp) die(fp);
   let diffs = 0, listed = 0;
   const tt = Date.now();
   for (const it of list) {
@@ -572,4 +650,7 @@ if (!args.writeExpected && missing.length) {
 
 const renameOk = renameIsomorphism(NEW);
 if (!renameOk) { console.log('\nengine_diff: FAIL rename-isomorphism'); process.exit(1); }
-console.log('\nengine_diff: OK (' + found.length + ' differing records, all listed; ' + expected.length + ' listed)');
+const notRun = ALL_TRACKS.filter((t) => !TRACKS.includes(t));
+const unchecked = expected.filter((x) => notRun.includes(x.track)).length;
+console.log('\nengine_diff: OK (' + found.length + ' differing records, all listed; ' + expected.length + ' listed)'
+  + (notRun.length ? ' PARTIAL: track ' + notRun.join(',') + ' not run, ' + unchecked + ' of its listings unchecked' : ''));
