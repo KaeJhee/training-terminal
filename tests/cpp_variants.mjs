@@ -549,4 +549,128 @@ export const CASES = [
   { qid: 'hip_mas_02', src: 'hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), out, 0, 0);', expect_ok: false, msg: 'the shared-memory and stream slots look missing', reason: 'H-D4b' },
   { qid: 'hip_mas_02', src: 'hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), out);', expect_ok: false, msg: 'shared-memory bytes and stream before the kernel', reason: 'H-D4' },
   { qid: 'hip_mas_02', src: 'auto k = HIP_KERNEL_NAME(fill<float, 4>);\nhipLaunchKernelGGL(k, dim3(blocks), dim3(256), 0, 0, out);', expect_ok: false, reason: 'a function pointer variable, not the kernel name' },
+  // ---- Synthetic questions (HIP_SYNTH below, A2 fix round M2): the H passes and
+  // detectors the stub cannot host, on HIP-SPEC 5.3 keys.
+  // hip_syn_int_06: v += __shfl_xor_sync(~0ull, v, bit);  H-P3 family (H19)
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~0ULL, v, bit);', expect_ok: true, reason: 'H-P3: ~0ULL' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~0llu, v, bit);', expect_ok: true, reason: 'H-P3: ~0llu' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~0LLU, v, bit);', expect_ok: true, reason: 'H-P3: ~0LLU' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0xffffffffffffffff, v, bit);', expect_ok: true, reason: 'H-P3: unsuffixed hex, 8 bytes on LP64 and LLP64' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0xffffffffffffffffu, v, bit);', expect_ok: true, reason: 'H-P3: hex u' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0xffffffffffffffffull, v, bit);', expect_ok: true, reason: 'H-P3: hex ull' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0xFFFFFFFFFFFFFFFFUL, v, bit);', expect_ok: true, reason: 'H-P3: hex UL (does not fit 32 bits, so 8 bytes on LLP64 too)' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(18446744073709551615ull, v, bit);', expect_ok: true, reason: 'H-P3: decimal ull' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(UINT64_MAX, v, bit);', expect_ok: true, reason: 'H-P3: UINT64_MAX' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(ULLONG_MAX, v, bit);', expect_ok: true, reason: 'H-P3: ULLONG_MAX' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((unsigned long long)-1, v, bit);', expect_ok: true, reason: 'H-P3: (unsigned long long)-1' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(uint64_t(-1), v, bit);', expect_ok: true, reason: 'H-P3: uint64_t(-1)' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(std::uint64_t(-1), v, bit);', expect_ok: true, reason: 'H-P3: std::uint64_t(-1)' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~uint64_t{0}, v, bit);', expect_ok: true, reason: 'H-P3: ~uint64_t{0}' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~uint64_t(0), v, bit);', expect_ok: true, reason: 'H-P3: ~uint64_t(0)' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(static_cast<unsigned long long>(-1), v, bit);', expect_ok: true, reason: 'H-P3: static_cast of -1' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(static_cast<uint64_t>(-1), v, bit);', expect_ok: true, reason: 'H-P3: static_cast<uint64_t>(-1)' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~(unsigned long long)0, v, bit);', expect_ok: true, reason: 'H-P3: ~ of a cast zero' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((~0ull), v, bit);', expect_ok: true, reason: 'H-P3: parenthesised' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~0ull, v, bit, warpSize);', expect_ok: true, reason: 'C13 / H21: an explicit warpSize width is the default' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~0ull, v, bit, 64);', expect_ok: false, reason: 'H21: width 64 is not the default warpSize' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~0ull, v, bit, 32);', expect_ok: false, reason: 'H21: width 32 is not the default warpSize' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0xffffffff, v, bit);', expect_ok: false, msg: 'a HIP lane mask is 64-bit: `0xffffffff` is a 32-bit `unsigned int`', reason: 'H-D6' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~0ul, v, bit);', expect_ok: false, msg: '`~0ul` is an `unsigned long`: 8 bytes on Linux but 4 on Windows HIP (LLP64)', reason: 'H-D6c' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((unsigned long)-1, v, bit);', expect_ok: false, msg: 'is an `unsigned long`: 8 bytes on Linux but 4 on Windows HIP', reason: 'H-D6c on a cast' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(~0ll, v, bit);', expect_ok: false, msg: '`~0ll` is signed: write a lane mask as an unsigned 64-bit value', reason: 'H-D6c signed' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(-1ll, v, bit);', expect_ok: false, msg: '`-1ll` is signed', reason: 'H-D6c signed' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync((long long)-1, v, bit);', expect_ok: false, msg: '`(long long)-1` is signed', reason: 'H-D6c signed cast' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0xffffffffull, v, bit);', expect_ok: false, msg: '`0xffffffffull` sets lanes 0-31 only: a full wave64 mask has all 64 bits set', reason: 'H-D6b' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0xffffffff00000000ull, v, bit);', expect_ok: false, msg: 'sets lanes 32-63 only', reason: 'H-D6b upper half' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0ull, v, bit);', expect_ok: false, msg: '`0ull` sets no lanes', reason: 'H-D6b empty mask' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(0x5ull, v, bit);', expect_ok: false, msg: '`0x5ull` does not set every lane', reason: 'H-D6b non-contiguous' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(__activemask(), v, bit);', expect_ok: false, msg: 'first difference near', reason: '__activemask() is not the full mask' },
+  { qid: 'hip_syn_int_06', src: 'v += __shfl_xor_sync(size_t(-1), v, bit);', expect_ok: false, reason: 'size_t is unsigned long on LP64: not in the family' },
+  // hip_syn_intro_07: int half_wave = warpSize / 2;
+  { qid: 'hip_syn_intro_07', src: 'auto half_wave = warpSize / 2;', expect_ok: true, reason: 'H20c: warpSize / 2 is an int, so auto deduces int' },
+  { qid: 'hip_syn_intro_07', src: 'const int half_wave = warpSize / 2;', expect_ok: true, reason: 'P9: added const' },
+  { qid: 'hip_syn_intro_07', src: 'int half_wave = 32;', expect_ok: false, msg: 'hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`', reason: 'H-D12' },
+  { qid: 'hip_syn_intro_07', src: 'int half_wave = 64 / 2;', expect_ok: false, msg: 'hard-coded wave size `64`', reason: 'H-D12 on a folded literal' },
+  { qid: 'hip_syn_intro_07', src: 'constexpr int half_wave = warpSize / 2;', expect_ok: false, msg: '`warpSize` is not a constant expression in HIP', reason: 'H-D9 constexpr' },
+  // hip_syn_w (made up): int w = warpSize;  H-D10
+  { qid: 'hip_syn_w', src: 'int w{warpSize};', expect_ok: true, reason: 'P11: braces' },
+  { qid: 'hip_syn_w', src: 'auto w = warpSize;', expect_ok: false, msg: '`auto` makes `w` the warpSize object, not `int`', reason: 'H-D10 (H20c)' },
+  { qid: 'hip_syn_w', src: 'const auto w = warpSize;', expect_ok: false, msg: 'warpSize object', reason: 'H-D10 with const' },
+  { qid: 'hip_syn_w', src: 'int w = 64;', expect_ok: false, msg: 'hard-coded wave size `64`', reason: 'H-D12' },
+  // hip_syn_ama_08: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float)));  H-P2 (H17)
+  { qid: 'hip_syn_ama_08', src: 'HIP_CHECK(hipMemcpyToSymbol(eps, &h_eps, sizeof(float)));', expect_ok: true, reason: 'H-P2: HIP_SYMBOL(x) is x' },
+  { qid: 'hip_syn_ama_08', src: 'HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL((eps)), &h_eps, sizeof(float)));', expect_ok: true, reason: 'H-P2 with parentheses' },
+  { qid: 'hip_syn_ama_08', src: 'HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float), 0, hipMemcpyHostToDevice));', expect_ok: true, reason: 'C13 defaults' },
+  { qid: 'hip_syn_ama_08', src: 'HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(&eps), &h_eps, sizeof(float)));', expect_ok: false, reason: 'H17: compiles, copies to the wrong place' },
+  { qid: 'hip_syn_ama_08', src: 'HIP_CHECK(hipMemcpyToSymbol("eps", &h_eps, sizeof(float)));', expect_ok: false, reason: 'H17: a string is not the symbol' },
+  { qid: 'hip_syn_ama_08', src: 'HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float), 4));', expect_ok: false, reason: 'C13 guard: offset 4 is not the default' },
+  // hip_syn_int_03 / hip_syn_int_09: shuffle width (H21) and H-D12
+  { qid: 'hip_syn_int_03', src: 'for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off, warpSize);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}', expect_ok: true, reason: 'C13 / H21: explicit warpSize width' },
+  { qid: 'hip_syn_int_03', src: 'for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off, 64);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}', expect_ok: false, reason: 'H21: width 64' },
+  { qid: 'hip_syn_int_03', src: 'for (int off = 32; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}', expect_ok: false, msg: 'hard-coded wave size `32`', reason: 'H-D12' },
+  { qid: 'hip_syn_int_09', src: 'total = __shfl(total, warpSize - 1, warpSize);', expect_ok: true, reason: 'C13 / H21' },
+  { qid: 'hip_syn_int_09', src: 'total = __shfl(total, warpSize - 1, 64);', expect_ok: false, msg: 'hard-coded wave size `64`', reason: 'H-D12 on the width' },
+  { qid: 'hip_syn_int_09', src: 'total = __shfl(total, 63);', expect_ok: false, msg: 'hard-coded wave size `63`', reason: 'H-D12' },
+  // hip_syn_exp_03: unsigned long long my_bit = 1ull << lane;  H-D8
+  { qid: 'hip_syn_exp_03', src: 'unsigned long long my_bit = 1llu << lane;', expect_ok: true, reason: 'alternate 1llu' },
+  { qid: 'hip_syn_exp_03', src: 'unsigned long long my_bit = uint64_t{1} << lane;', expect_ok: true, reason: 'alternate uint64_t{1}' },
+  { qid: 'hip_syn_exp_03', src: 'const unsigned long long my_bit = 1ULL << lane;', expect_ok: true, reason: 'P9 const, ULL spelling' },
+  { qid: 'hip_syn_exp_03', src: 'unsigned long long my_bit = 1u << lane;', expect_ok: false, msg: '`1u << lane` is 32-bit: on a wave64 GPU lane reaches 63, past its width', reason: 'H-D8' },
+  { qid: 'hip_syn_exp_03', src: 'unsigned long long my_bit = 1 << lane;', expect_ok: false, msg: '`1 << lane` is 32-bit', reason: 'H-D8' },
+  { qid: 'hip_syn_exp_03', src: 'unsigned long long my_bit = 1ul << lane;', expect_ok: false, msg: '`1ul` is 8 bytes on Linux but 4 on Windows HIP (LLP64), where lanes 32-63 shift past its width', reason: 'H-D8 LLP64' },
+  // hip_syn_int_01 / hip_syn_int_02: H31 bounds
+  { qid: 'hip_syn_int_01', src: '__shared__ float lds[65536 / sizeof(float)];', expect_ok: true, reason: 'H31: sizeof and exact /' },
+  { qid: 'hip_syn_int_01', src: '__shared__ float lds[65536 / 4];', expect_ok: true, reason: 'H31: exact /' },
+  { qid: 'hip_syn_int_01', src: '__shared__ float lds[8192];', expect_ok: false, msg: 'the array bound of `lds` is not the size the prompt asks for', reason: 'H31: a wrong bound, no type printed' },
+  { qid: 'hip_syn_int_02', src: '__shared__ float wave_sums[2 * 4];', expect_ok: true, reason: 'bound fold' },
+  // hip_syn_exp_08: the mask on __ballot_sync
+  { qid: 'hip_syn_exp_08', src: 'unsigned long long hot = __ballot_sync(UINT64_MAX, temp > limit);', expect_ok: true, reason: 'H-P3 on __ballot_sync' },
+  { qid: 'hip_syn_exp_08', src: 'unsigned long long hot = __ballot_sync(0xffffffffull, temp > limit);', expect_ok: false, msg: 'sets lanes 0-31 only', reason: 'H-D6b on __ballot_sync' },
+  // hip_syn_free (made up): HIP_CHECK(hipFree(d));  C6 / C7 with no `required`
+  { qid: 'hip_syn_free', src: 'CHECK_HIP(hipFree(d));', expect_ok: true, reason: 'C6 (H25): CHECK_HIP' },
+  { qid: 'hip_syn_free', src: 'hipCheck(hipFree(d));', expect_ok: true, reason: 'C6: hipCheck' },
+  { qid: 'hip_syn_free', src: 'HIPCHECK(hipFree(d));', expect_ok: true, reason: 'C6: HIPCHECK' },
+  { qid: 'hip_syn_free', src: 'checkHipErrors(hipFree(d));', expect_ok: true, reason: 'C6: checkHipErrors' },
+  { qid: 'hip_syn_free', src: 'gpuErrchk(hipFree(d));', expect_ok: true, reason: 'C6: gpuErrchk' },
+  { qid: 'hip_syn_free', src: '(void)hipFree(d);', expect_ok: true, reason: 'C6: (void)' },
+  { qid: 'hip_syn_free', src: 'static_cast<void>(hipFree(d));', expect_ok: true, reason: 'C6: static_cast<void>' },
+  { qid: 'hip_syn_free', src: 'hipFree(d);', expect_ok: true, reason: 'C6: bare call' },
+  { qid: 'hip_syn_free', src: 'auto e = hipFree(d);', expect_ok: true, reason: 'C7: unused auto capture' },
+  { qid: 'hip_syn_free', src: 'hipError_t e = hipFree(d);', expect_ok: true, reason: 'C7: unused hipError_t capture' },
+  { qid: 'hip_syn_free', src: 'hipError_t e{hipFree(d)};', expect_ok: true, reason: 'C7: brace capture' },
+  { qid: 'hip_syn_free', src: 'CUDA_CHECK(hipFree(d));', expect_ok: false, reason: 'C6: CUDA_CHECK is not in the HIP set' },
+  { qid: 'hip_syn_free', src: 'auto e = hipFree(d);\nHIP_CHECK(e);', expect_ok: false, reason: 'C7 guard: the capture is used' },
+  { qid: 'hip_syn_free', src: 'int e = hipFree(d);', expect_ok: false, reason: 'C7 guard: not a hipError_t capture' },
+  { qid: 'hip_syn_free', src: 'HIP_CHECK((void)hipFree(d));', expect_ok: false, reason: 'C6 guard: a void argument to HIP_CHECK' },
+  { qid: 'hip_syn_intro_10', src: 'HIP_CHECK(hipFreeHost(h_stage));', expect_ok: true, reason: 'structure_alts: hipFreeHost' },
 ];
+
+/**
+ * Synthetic HIP questions (`hip_syn_*`) for the corpus rows of the H passes and
+ * detectors that the five-question stub bank cannot host (A2 fix round,
+ * verifier finding M2). Each copies a HIP-SPEC 5.3 line's ctx and grading
+ * (the qid after `hip_syn_`) unless its comment says it is made up for one
+ * rule. pattern_qa runs these rows in its corpus and feedback-leak checks
+ * only; when Phase B adds the real question, move the rows to its qid.
+ */
+const synQ = (id, ctx, structure, more) => ({
+  id, ctx, assertion: Object.assign({ type: 'pattern', structure, structure_alts: [], required: [], forbidden: [], decl_types: {}, init: {},
+    counts: {}, free_names: [] }, more || {}),
+});
+export const HIP_SYNTH = Object.fromEntries([
+  synQ('hip_syn_intro_05', {"kind":"fn","sig":"void _q()","pre":"float* d_tmp = nullptr;"}, '(void)hipFree(d_tmp);', {"structure_alts":["static_cast<void>(hipFree(d_tmp));"],"required":["void"]}),
+  synQ('hip_syn_intro_07', {"kind":"fn","sig":"__global__ void _q(float* out)"}, 'int half_wave = warpSize / 2;', {"structure_alts":["int half_wave = warpSize >> 1;"],"decl_types":{"half_wave":{"type":"int","deduce":"int prvalue"}}}),
+  synQ('hip_syn_intro_10', {"kind":"fn","sig":"void _q(float* h_stage)"}, 'HIP_CHECK(hipHostFree(h_stage));', {"structure_alts":["HIP_CHECK(hipFreeHost(h_stage));"],"required":["HIP_CHECK"]}),
+  synQ('hip_syn_ama_08', {"kind":"fn","sig":"void _q(float h_eps)","prelude":"__constant__ float eps;"}, 'HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float)));', {"required":["HIP_CHECK"]}),
+  synQ('hip_syn_int_01', {"kind":"fn","sig":"__global__ void _q(float* out)"}, '__shared__ float lds[16384];', {"decl_types":{"lds":{"type":"float[16384]"}}}),
+  synQ('hip_syn_int_02', {"kind":"fn","sig":"__global__ void _q(const float* in)"}, '__shared__ float wave_sums[8];', {"structure_alts":["__shared__ float wave_sums[256 / 32];"],"decl_types":{"wave_sums":{"type":"float[8]"}}}),
+  synQ('hip_syn_int_03', {"kind":"fn","sig":"__device__ void _q(float lo, int at)"}, 'for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}', {"structure_alts":["for (int off = warpSize / 2; off > 0; off >>= 1) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}"],"decl_types":{"off":{"type":"int","deduce":"int prvalue"},"o":{"type":"float","deduce":"float prvalue"},"o_at":{"type":"int","deduce":"int prvalue"}}}),
+  synQ('hip_syn_int_06', {"kind":"fn","sig":"__device__ void _q(float v, int bit)"}, 'v += __shfl_xor_sync(~0ull, v, bit);'),
+  synQ('hip_syn_int_09', {"kind":"fn","sig":"__device__ void _q(float total)"}, 'total = __shfl(total, warpSize - 1);'),
+  synQ('hip_syn_exp_03', {"kind":"fn","sig":"__global__ void _q(int* out)","pre":"int lane = threadIdx.x % warpSize;"}, 'unsigned long long my_bit = 1ull << lane;', {"structure_alts":["unsigned long long my_bit = uint64_t{1} << lane;","unsigned long long my_bit = 1llu << lane;"],"decl_types":{"my_bit":{"type":"unsigned long long","deduce":"unsigned long long prvalue"}}}),
+  synQ('hip_syn_exp_08', {"kind":"fn","sig":"__global__ void _q(const float* t, float limit)","pre":"float temp = t[blockIdx.x * blockDim.x + threadIdx.x];"}, 'unsigned long long hot = __ballot_sync(~0ull, temp > limit);', {"decl_types":{"hot":{"type":"unsigned long long","deduce":"unsigned long long prvalue"}}}),
+  // Made up: H-D10 needs a key that copies warpSize into an int.
+  synQ('hip_syn_w', { kind: 'fn', sig: '__global__ void _q(float* out)' }, 'int w = warpSize;', { decl_types: { w: { type: 'int', deduce: 'int prvalue' } } }),
+  // Made up: C6 / C7 on a call with no `required` wrapper.
+  synQ('hip_syn_free', { kind: 'fn', sig: 'void _q()', pre: 'float* d = nullptr;' }, 'HIP_CHECK(hipFree(d));'),
+].map((q) => [q.id, q]));

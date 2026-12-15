@@ -49,7 +49,7 @@
 import fs from 'fs';
 import path from 'path';
 import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers, TIER_ORDER } from './lib/template_extract.mjs';
-import { CASES as CORPUS } from './cpp_variants.mjs';
+import { CASES as CORPUS, HIP_SYNTH } from './cpp_variants.mjs';
 import { literalLint } from './lib/literal_lint.mjs';
 
 const argv = process.argv.slice(2);
@@ -355,7 +355,11 @@ function runTrack(track) {
   }
 
   // ---- feedback leak (spec 4.1)
-  const corpus = CORPUS.filter((c) => byId.has(c.qid));
+  // A corpus row names a bank question, or (hip only) one of the synthetic
+  // questions in cpp_variants.mjs's HIP_SYNTH (`hip_syn_*`, spec keys the
+  // stub bank does not hold yet): corpus and leak checks only.
+  const qOf = (qid) => byId.get(qid) || (track === 'hip' && HIP_SYNTH && Object.prototype.hasOwnProperty.call(HIP_SYNTH, qid) ? HIP_SYNTH[qid] : null);
+  const corpus = CORPUS.filter((c) => qOf(c.qid));
   const leakInputs = [];
   for (const { q } of items) {
     const key = q.assertion.structure;
@@ -363,7 +367,7 @@ function runTrack(track) {
     leakInputs.push([q, key + ' x'], [q, key + key], [q, key.slice(0, -1)], [q, key.slice(0, Math.floor(key.length / 2))], [q, 'x' + key]);
   }
   for (const m of mutants) leakInputs.push([m.q, m.src]);
-  for (const c of corpus) leakInputs.push([byId.get(c.qid), c.src]);
+  for (const c of corpus) leakInputs.push([qOf(c.qid), c.src]);
   for (const [q, inp] of leakInputs) {
     stats.leakInputs++;
     const r = E.grade(inp, q);
@@ -391,7 +395,7 @@ function runTrack(track) {
 
   // ---- corpus
   for (const c of corpus) {
-    const q = byId.get(c.qid);
+    const q = qOf(c.qid);
     const r = E.grade(c.src, q);
     const good = r.ok === c.expect_ok && (c.expect_ok || !c.msg || String(r.detail || '').includes(c.msg));
     if (good) stats.corpus[0]++;
@@ -399,7 +403,13 @@ function runTrack(track) {
   }
   for (const c of CORPUS) {
     const tr = c.qid.startsWith('cuda_') ? 'cuda' : c.qid.startsWith('hip_') ? 'hip' : 'cpp';
-    if (tr === track && !byId.has(c.qid)) fail('corpus', 'unknown qid ' + c.qid);
+    if (tr === track && !qOf(c.qid)) fail('corpus', 'unknown qid ' + c.qid);
+  }
+  if (track === 'hip') {
+    for (const id of Object.keys(HIP_SYNTH || {})) {
+      if (!/^hip_syn_/.test(id) || HIP_SYNTH[id].id !== id) fail('corpus', 'HIP_SYNTH entry ' + id + ' must be named hip_syn_* and carry its own id');
+      if (byId.has(id)) fail('corpus', 'HIP_SYNTH entry ' + id + ' shadows a bank question');
+    }
   }
 
   // ---- bounds: a pasted program and deeply nested template arguments grade
