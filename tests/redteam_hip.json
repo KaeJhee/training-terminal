@@ -51,7 +51,7 @@
   "id": "hip_intro_01.r6",
   "input": "HIP_CHECK(hipMalloc(&d_w, m * sizeof(*::d_w)));",
   "expect": "reject",
-  "reason": "name: `::d_w` names a global, d_w is a local [%s]"
+  "reason": "name: `::d_w` names a global, d_w is a local [does not compile]"
  },
  {
   "id": "hip_intro_02.a1",
@@ -225,31 +225,31 @@
   "id": "hip_intro_04.r8",
   "input": "int lane_in_wave = static_cast<int&>((threadIdx.y * blockDim.x + threadIdx.x) % warpSize);",
   "expect": "reject",
-  "reason": "syntax: a reference cast of a temporary does not bind [%s]"
+  "reason": "syntax: a reference cast of a temporary does not bind [does not compile]"
  },
  {
   "id": "hip_intro_04.r9",
   "input": "struct uint32_t flat = threadIdx.y * blockDim.x + threadIdx.x;\nint lane_in_wave = flat % warpSize;",
   "expect": "reject",
-  "reason": "syntax: `struct` in front of a typedef, in a helper line [%s]"
+  "reason": "syntax: `struct` in front of a typedef, in a helper line [does not compile]"
  },
  {
   "id": "hip_intro_04.r10",
   "input": "typename uint32_t flat = threadIdx.y * blockDim.x + threadIdx.x;\nint lane_in_wave = flat % warpSize;",
   "expect": "reject",
-  "reason": "syntax: `typename` in front of an unqualified name [%s]"
+  "reason": "syntax: `typename` in front of an unqualified name [does not compile]"
  },
  {
   "id": "hip_intro_04.r11",
   "input": "enum int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % warpSize;",
   "expect": "reject",
-  "reason": "syntax: `enum` in front of a fundamental type [%s]"
+  "reason": "syntax: `enum` in front of a fundamental type [does not compile]"
  },
  {
   "id": "hip_intro_04.r12",
   "input": "int INT_MAX = threadIdx.y * blockDim.x + threadIdx.x;\nint lane_in_wave = INT_MAX % warpSize;",
   "expect": "reject",
-  "reason": "name: a standard macro as the helper's name [%s]"
+  "reason": "name: a standard macro as the helper's name [does not compile]"
  },
  {
   "id": "hip_intro_05.a1",
@@ -429,7 +429,7 @@
   "id": "hip_intro_07.r8",
   "input": "int half_wave = (int&)warpSize / 2;",
   "expect": "reject",
-  "reason": "semantic: the reference cast reads the warpSize object, not its value [%s]"
+  "reason": "semantic: the reference cast reads the warpSize object, not its value [compiles]"
  },
  {
   "id": "hip_intro_08.a1",
@@ -609,7 +609,7 @@
   "id": "hip_ama_01.a5",
   "input": "__global__ void wave_of(int* out) {\n    auto i = blockIdx.x * blockDim.x + threadIdx.x;\n    out[i] = threadIdx.x / warpSize;\n}",
   "expect": "accept",
-  "reason": "style: an `auto` index helper [%s]"
+  "reason": "style: an `auto` index helper [compiles]"
  },
  {
   "id": "hip_ama_01.r1",
@@ -735,7 +735,7 @@
   "id": "hip_ama_03.a4",
   "input": "int voters = __popcll(__ballot((score > 0.5f) ? 1ull : 0));",
   "expect": "accept",
-  "reason": "style: a wide 1 / 0 predicate [%s]"
+  "reason": "style: a wide 1 / 0 predicate [compiles]"
  },
  {
   "id": "hip_ama_03.r1",
@@ -885,7 +885,7 @@
   "id": "hip_ama_05.r6",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), (size_t&)2048, s, a, b, out, n);",
   "expect": "reject",
-  "reason": "syntax: a reference cast of a temporary does not bind [%s]"
+  "reason": "syntax: a reference cast of a temporary does not bind [does not compile]"
  },
  {
   "id": "hip_ama_06.a1",
@@ -909,7 +909,7 @@
   "id": "hip_ama_06.a4",
   "input": "int w = warpSize;\nint waves = (blockDim.x + w - 1) / w;",
   "expect": "accept",
-  "reason": "style: a wave-size helper [%s]"
+  "reason": "style: a wave-size helper [compiles]"
  },
  {
   "id": "hip_ama_06.r1",
@@ -1065,7 +1065,7 @@
   "id": "hip_ama_08.r9",
   "input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(::h_eps)));",
   "expect": "reject",
-  "reason": "name: `::h_eps` names a global, h_eps is a parameter [%s]"
+  "reason": "name: `::h_eps` names a global, h_eps is a parameter [does not compile]"
  },
  {
   "id": "hip_ama_09.a1",
@@ -1125,7 +1125,7 @@
   "id": "hip_ama_09.r7",
   "input": "atomicAdd(&bins[(long long&)b], 1u);",
   "expect": "reject",
-  "reason": "semantic: reads 8 bytes through a 4-byte int [%s]"
+  "reason": "semantic: reads 8 bytes through a 4-byte int [compiles]"
  },
  {
   "id": "hip_ama_10.a1",
@@ -1155,7 +1155,7 @@
   "id": "hip_ama_10.a5",
   "input": "bool first = threadIdx.x % warpSize == 0;\nif (first) partial[threadIdx.x / warpSize] = v;",
   "expect": "accept",
-  "reason": "style: a flag helper [%s]"
+  "reason": "style: a flag helper [compiles]"
  },
  {
   "id": "hip_ama_10.r1",
@@ -1275,7 +1275,7 @@
   "id": "hip_int_02.a4",
   "input": "__shared__ float wave_sums[(255 / 32) + 1];",
   "expect": "accept",
-  "reason": "style: ceil-div of the bound [%s]"
+  "reason": "style: ceil-div of the bound [compiles]"
  },
  {
   "id": "hip_int_02.r1",
@@ -1917,7 +1917,7 @@
   "id": "hip_exp_03.a6",
   "input": "unsigned long long my_bit = 1ull << static_cast<unsigned>(lane);",
   "expect": "accept",
-  "reason": "style: a same-width count cast [%s]"
+  "reason": "style: a same-width count cast [compiles]"
  },
  {
   "id": "hip_exp_03.r1",
@@ -1983,7 +1983,7 @@
   "id": "hip_exp_04.a4",
   "input": "unsigned long long lower = active & __lanemask_lt();\nint rank = __popcll(lower);",
   "expect": "accept",
-  "reason": "style: a helper mask [%s]"
+  "reason": "style: a helper mask [compiles]"
  },
  {
   "id": "hip_exp_04.r1",
@@ -2433,7 +2433,7 @@
   "id": "hip_mas_01.r9",
   "input": "if (rank == 0) base = atomicAdd(counter, static_cast<int&>(__popcll(active)));\nbase = __shfl(base, leader);",
   "expect": "reject",
-  "reason": "syntax: a reference cast of a temporary does not bind [%s]"
+  "reason": "syntax: a reference cast of a temporary does not bind [does not compile]"
  },
  {
   "id": "hip_mas_02.a1",
@@ -2517,7 +2517,7 @@
   "id": "hip_mas_03.a4",
   "input": "const auto wave = cg::thread_block_tile<64>(cg::tiled_partition<64>(cg::this_thread_block()));",
   "expect": "accept",
-  "reason": "style: a functional cast with `const auto` [%s]"
+  "reason": "style: a functional cast with `const auto` [compiles]"
  },
  {
   "id": "hip_mas_03.r1",
@@ -2655,7 +2655,7 @@
   "id": "hip_mas_05.a5",
   "input": "unsigned long long votes = __ballot_sync(~0ull, ok); if (threadIdx.x % warpSize == 0) atomicAdd(total + 0, __popcll(votes));",
   "expect": "accept",
-  "reason": "style: `total + 0`, a one-line `if` [%s]"
+  "reason": "style: `total + 0`, a one-line `if` [compiles]"
  },
  {
   "id": "hip_mas_05.r1",
@@ -2991,7 +2991,7 @@
   "id": "hip_mas_09.r10",
   "input": "struct size_t lds = 2 * 64 * 64 * sizeof(float);\nhipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), lds, s, A, B, C, n);",
   "expect": "reject",
-  "reason": "syntax: `struct` in front of a typedef, in a helper line [%s]"
+  "reason": "syntax: `struct` in front of a typedef, in a helper line [does not compile]"
  },
  {
   "id": "hip_mas_10.a1",
