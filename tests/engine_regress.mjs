@@ -8194,8 +8194,20 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       f.eq(out, 'and the right one clears the tier', [f.at(), window.__ghost.begState(app.state, 'python')], ['TRACK', 'done']);
       return out;
     });
-    net.cdn = true;
     await pP.context().close();
+    // Straight to item 10, and Ctrl+C while Python loads.
+    const pC = await newFlow();
+    fails.push(...await pC.evaluate(async () => {
+      const f = window.__f, { app } = window.__ghost, out = [];
+      f.fresh(); f.upTo(9, 'python');
+      app.onData('start python\r'); await new Promise((r) => setTimeout(r, 400));
+      f.eq(out, 'waiting', [app._busy, app.mode], [true, 'IDLE']);
+      await f.send('\x03'); await new Promise((r) => setTimeout(r, 200));
+      f.eq(out, 'Ctrl+C while Python loads', [app._busy, app.mode, app.prompt, app._beg], [false, 'IDLE', 'GHOST> ', null]);
+      return out;
+    }));
+    await pC.context().close();
+    net.cdn = true;
     report('v5.0 E12, L-9: with jsDelivr slow and then blocked, Python shows its first screen in under 1 s and items 1-9 need no engine; item 10 says what it does', fails);
   }
 

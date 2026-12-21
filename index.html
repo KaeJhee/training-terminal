@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-N26s/3zwRCM4NaxrY+vBo2IML76IQ/lYLVLnu+ALlUo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XL7QVaR8he/B4E37Bc+UpJ5pYdZUPSafTzFGc2w9UzM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -12662,8 +12662,9 @@
     },
     /** { page, n }, { item, n }, or {} for the first screen. */
     here(app) { return app._beg.path[app._beg.pos] || {}; },
+    _writes(at) { return !!at.item && at.item.fmt === 'write'; },
     /** Is Enter a new line? */
-    typing(app) { const it = this.here(app).item; return !!it && it.fmt === 'write'; },
+    typing(app) { return this._writes(this.here(app)); },
 
     async enter(app, track, want, seq) {
       const C = app.C, T = trackUpper(track);
@@ -12699,6 +12700,8 @@
         if (want.n && pos !== undone) note = `Item ${want.n} opens after item ${path[undone].n}. Here is item ${path[undone].n}.`;
         pos = !want.n && page && page.page && !r.includes(page.n) ? undone - 1 : undone;
       }
+      // Before the mode changes, so Ctrl+C ends at GHOST>.
+      if (this._writes(path[pos]) && !(await this._engine(app, track, seq))) return;
       app._beg = { track, mode: 'tier', path, pos: -1 };
       app.mode = 'TRACK';
       this._mark(app);
@@ -12722,8 +12725,8 @@
 
     /** Go to path[pos]. `said` leads the one live message of this step. */
     async _go(app, pos, seq, said) {
-      const B = app._beg, to = B.path[pos];
-      if (to.item && to.item.fmt === 'write' && !(await this._engine(app, B.track, seq))) return;
+      const B = app._beg;
+      if (this._writes(B.path[pos]) && !(await this._engine(app, B.track, seq))) return;
       this._show(app, pos);
       this._draw(app);
       this._ready(app, (said ? said + ' ' : '') + this._sr(app));
@@ -12739,7 +12742,6 @@
         app.updateEngineStatus();
         if (app._aborted(seq)) return false;
       }
-      if (e.failed && track === 'python') this._say(app, 'Python did not load. Your answer is compared with the expected text instead.');
       return true;
     },
     /** Set the place and draw everything but the terminal. */
@@ -12809,6 +12811,7 @@
       if (at.page) { this._page(app, at.page); this._say(app, 'Press Enter to go on.', C.label); return; }
       this._tag(app, `${at.n}/${BEG_SIZE}`);
       this._say(app, app.currentQ.prompt, C.bold);
+      if (this.typing(app) && B.track === 'python' && app.py.failed) this._say(app, 'Python did not load. Your answer is compared with the expected text instead.');
       if (BegLog.get(B.track).d.includes(at.n)) this._say(app, 'You did this one already. `next` goes on.');
       this._drawCode(app);
     },
