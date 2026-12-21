@@ -264,7 +264,7 @@
       "hints": [
         "Read each name in two parts: block, thread or grid, and then Idx or Dim.",
         "Idx says which one, Dim says how many. How many of what does each line ask for?",
-        "`int seats_in_row = hallDim.x;` would be a slip of the same kind: hallDim.x counts the rows of the hall, not the seats of a row."
+        "`int teams_in_all = gridDim.x;` would be right, because that line wants the number of teams. Ask the same of each line above: which number does it want?"
       ],
       "proof": "gridDim.x is the number of blocks, blockDim.x the threads in each block. Line 3 compiles; the gate prints both numbers on the CPU.",
       "run": {
