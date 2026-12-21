@@ -831,12 +831,12 @@ A [[comparison]] puts a sign between two values and gives you true or false.
 Watch the edge. Is 200 above 200? No. Is it at least 200? Yes. Many wrong programs are wrong by exactly that one step. When a task says "above", "at least" or "up to", stop for a second and try the edge itself.
 
 ```widget predict id=on-the-edge
-prompt: Five eggs, three questions. What does this print?
+prompt: Five cups of tea, three questions. What does this print?
 code:
-  int eggs = 5;
-  if (eggs > 4) { std::cout << "A"; }
-  if (eggs > 5) { std::cout << "B"; }
-  if (eggs >= 5) { std::cout << "C"; }
+  int tea = 5;
+  if (tea > 4) { std::cout << "A"; }
+  if (tea > 5) { std::cout << "B"; }
+  if (tea >= 5) { std::cout << "C"; }
 option: A
   why: A is right. Now read the last sign again: it says at least.
 option: ABC
