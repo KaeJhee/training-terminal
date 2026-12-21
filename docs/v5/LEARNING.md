@@ -740,7 +740,7 @@ Then page 1:
 |---|---|---|
 | L-50 | Enter changes its meaning at the first `write` item, and the learner is told. Item 10 of every track ends its prompt with the two sentences of `cpp_beg_10` ("This time Enter only starts a new line ... press CHECK or Ctrl+Enter."). The first core question repeats it for RUN and SUBMIT (`ENGINEERING.md` E36). | Lint on the 7 prompts; browser test on item 10 and on `cpp_intro_01`. |
 | L-17 | `cpp_intro_01` differs from item 10 only in name and value. | Replace `tire_count` with `bay_count` and `8` with `4` in the item 10 key; the result is the `cpp_intro_01` key. |
-| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. |
+| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. Rust: `tests/coach_rows/rust.json`, run by `tests/beginner_rust.py`. |
 | L-19 | Item 10 accepts all six `qa.accept` spellings of `cpp_intro_01`, renamed. | `pattern_qa`-style loop. |
 | L-20 | At least 4 of 5 people who have never coded finish the tier alone, then answer `cpp_intro_01` in at most 2 tries. | A hallway test before release, notes in the PR. If it was not done, the release notes say so. |
 
@@ -910,7 +910,7 @@ Concepts: `program`, `run-order`, `println` (the `!`), `string-literal` (double 
 | 2 | predict (choose) | run-order | two `println!` lines. Answer: two lines on the screen |
 | 3 | fill_gap | println, semicolon | `println[[1]]("Lights on")[[2]]`. Answer: `!`, `;` |
 | 4 | type_along | binding, let | `let door_count = 2;` |
-| 5 | spot_mistake | println, compiler | `println!("Open");` / `println("Late");` / `println!("Closed");`. Answer: line 2. T: no `!` |
+| 5 | spot_mistake | println, compiler | `println!("Bay open");` / `println("Car is in");` / `println!("Bay closed");` (item 2 has the lines Open and Late, L-42). Answer: line 2. T: no `!` |
 | 6 | fill_gap | immutable, mut | "Make a box that can change, then replace the 10 with 30." `let [[1]] fuel = 10;` / `fuel [[2]] 30;`. Answer: `mut`, `=`. `+=` gets "That adds 30 to the 10. The task says replace." |
 | 7 | predict (choose) | placeholder | `let bays = 3;` then `println!("bays: {}", bays);`. Answer: bays: 3 |
 | 8 | predict (type) | assignment, arithmetic-operator | `let mut cars = 2;`, `cars = 5;`, `cars = cars + 1;`, `println!("{}", cars);`. Answer: `6` |

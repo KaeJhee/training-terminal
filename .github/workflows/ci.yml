@@ -184,6 +184,16 @@ jobs:
       - name: RustEngine JS/Python parity
         run: python3 tests/rust_engine_parity.py
 
+      # v5.0 (E94): compiles and runs every item of the Rust beginner tier,
+      # then its pages, glossary and rows of wrong answers.
+      - name: Rust beginner code gate (rustc, compile and run)
+        if: ${{ !cancelled() }}
+        run: python3 tests/beginner_gate.py --track rust
+
+      - name: Beginner Rust tier
+        if: ${{ !cancelled() }}
+        run: python3 tests/beginner_rust.py
+
   # C++ and CUDA compile gates (spec 8.3 / 8.7, D23 / D24). Each compiles
   # every canonical answer, alternate and accept of its track, every init
   # form rule P11 generates, and every reject (a reject that compiles needs

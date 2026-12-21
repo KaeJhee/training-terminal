@@ -58,6 +58,7 @@ node tests/guided_qa.mjs [--verbose]  # GuidedEngine (v5 beginner formats): acce
 python3 tests/beginner_gate.py [--track cpp,python] [--godbolt --cache DIR] [--dry-run]   # runs the code of every beginner item and exam question that has `run` (docs/v5/ENGINEERING.md E94): g++ and CPython in CI, godbolt g133 locally for C++; self-test first; a new track adds a runner to RUNNERS
 python3 tests/beginner_tiers.py       # every tier in `ready`: concepts explained before they are needed, each needed by an item and an exam question, no word of another language (glossary of a track without a book included), pages have colour tags
 python3 tests/beginner_python.py      # the Python tier by a real CPython: pages, glossary, coach rows (tests/coach_rows/python.json), core questions against every piece of code
+python3 tests/beginner_rust.py        # the Rust tier: pages, glossary, coach rows (tests/coach_rows/rust.json); needs rustc and node, or --godbolt --cache DIR
 node tests/answer_leak.mjs --beginner DIR [--track cpp]   # only the beginner tiers in DIR; a normal run checks src/content/beginner too
 python3 tests/beginner_guards.py     # v5 beginner content and books: each lint of docs/v5/ENGINEERING.md E77 on a broken copy, size budgets, the empty `open` build, the install step of `sw.js` (`tests/lib/sw_selfcheck.mjs`); then GuidedEngine grades the fixture and the built bundle, and its E66 verdicts must equal build.py's
 python3 build.py --dump-book cpp [--content DIR]   # the parsed C++ book as JSON for the gates; exit 1 on a lint error

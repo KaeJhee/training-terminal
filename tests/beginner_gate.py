@@ -13,13 +13,14 @@ has `run` as `pre + code + post`, with a real compiler or interpreter:
   choose        with `code`: that code prints `run.stdout`. Without: the right option does, and every
                 other option stops or prints something else. With `"run": {"stops": true}` it is the
                 other way round: the right option stops, and every other one runs
-  write         C++ through tests/cpp_compile_gate.py --bank; Python runs its own key
+  write         C++ through tests/cpp_compile_gate.py --bank; Python and Rust run their own key
 
   python tests/beginner_gate.py [--track cpp,python]     g++ and CPython (CI)
   python tests/beginner_gate.py --track cpp --godbolt [--cache DIR]    Compiler Explorer, gcc 13.3
+  python tests/beginner_gate.py --track rust [--godbolt [--cache DIR]]    rustc (CI), or Compiler Explorer, rustc 1.99
   python tests/beginner_gate.py --dry-run                 lists the programs, runs none
 
-A final newline that Python's print adds need not be in `run.stdout`; in C++ it counts. A track in
+A final newline that Python's print or Rust's println! adds need not be in `run.stdout`; in C++ it counts. A track in
 `ready` without a runner here is an error: the chunk that writes the track adds one to RUNNERS.
 First comes a self-test: items with one mistake each that the gate has to refuse. Exit 0 when
 all is well, 1 otherwise.
@@ -113,6 +114,70 @@ class Python:
 
 
 RUNNERS = {'cpp': Cpp, 'python': Python}
+
+
+# Rust: rustc, edition 2024, or Compiler Explorer with --godbolt. Warnings never count: a tier line such
+# as `let door_count = 2;` leaves a box unused, and item 8 replaces a value that nobody read.
+
+class LocalRust:
+    cid = 'local-rustc'
+
+    def version(self):
+        try:
+            return subprocess.run(['rustc', '--version'], capture_output=True, text=True, check=True).stdout.strip()
+        except FileNotFoundError:
+            raise SystemExit('beginner_gate: rustc not found (use --godbolt locally)') from None
+
+    def compile(self, source, flags):
+        with tempfile.TemporaryDirectory() as d:
+            src, exe = Path(d) / 'item.rs', Path(d) / 'item.exe'
+            src.write_text(source, encoding='utf-8')
+            c = subprocess.run(['rustc', *(f for f in flags if f != book.RUN), '-o', str(exe), str(src)], capture_output=True, encoding='utf-8')
+            out = {'ok': c.returncode == 0, 'stderr': c.stderr, 'timed_out': False}
+            if out['ok']:
+                try:
+                    r = subprocess.run([str(exe)], capture_output=True, encoding='utf-8', timeout=20, stdin=subprocess.DEVNULL)
+                    out.update(code=r.returncode, stdout=r.stdout, run_stderr=r.stderr)
+                except subprocess.TimeoutExpired:
+                    out.update(code=-1, stdout='', run_stderr='no end after 20 s')
+        return out
+
+
+class GodboltRust(book.GodboltRunner):
+    def __init__(self):
+        super().__init__('cpp')
+        self.track, self.lang, self.cid, self.cache_cid = 'rust', 'rust', 'r1990', 'r1990'
+
+
+class Rust:
+    adds_newline = True
+    END = Cpp.END
+
+    def __init__(self, args):
+        self.backend = GodboltRust() if args.godbolt else LocalRust()
+        self.cache, self.jobs = gate.Cache(args.cache), 1 if args.godbolt else args.jobs
+        self.name = self.backend.version().split('\n')[0]
+
+    def run(self, pre, code, post, strict):
+        front = ['#![allow(warnings)]', 'fn main() {', *pre]
+        source = '\n'.join([*front, *code, *post, f'print!("{self.END}");', '}', ''])
+        res = gate.run_compile(self.backend, self.cache, source, ['--edition', '2024', book.RUN])
+        if res['timed_out']:
+            raise SystemExit('beginner_gate: the compiler ran out of time')
+        if not res['ok']:
+            text = book.ANSI_RE.sub('', res['stderr'])
+            first = re.search(r'^(?:<source>:[\d:]+: )?error(?:\[E\d+\])?: .*$', text, re.M)
+            at = re.search(r'^\s*--> .*?:(\d+):\d+', text[first.start():], re.M) if first else None
+            return {'ok': False, 'stdout': '', 'line': int(at.group(1)) - len(front) if at else None,
+                    'error': first.group(0) if first else text.strip()[:300]}
+        return {'ok': res['code'] == 0, 'stdout': res['stdout'].removesuffix(self.END), 'line': None, 'error': res['run_stderr'].strip()[:300]}
+
+    def write(self, q):
+        r = self.run([], q['assertion']['structure'].split('\n'), [], True)
+        return None if r['ok'] else 'the key stops: ' + r['error']
+
+
+RUNNERS['rust'] = Rust
 
 
 # ------------------------------------------------------------------ rules
@@ -211,6 +276,8 @@ def selftest_items(track):
     cpp = track == 'cpp'
     show = (lambda x: f'std::cout << {x};') if cpp else (lambda x: f'print({x})')
     put = (lambda n, v: f'int {n} = {v};') if cpp else (lambda n, v: f'{n} = {v}')
+    if track == 'rust':
+        show, put = lambda x: f'println!("{{}}", {x});', lambda n, v: f'let {n} = {v};'
     gap = {'fmt': 'fill_gap', 'code': [put('a', '[[1]]')], 'blanks': [{'accept': ['4']}], 'run': {'post': [show('a')], 'stdout': '4'}}
     see = {'fmt': 'predict', 'code': [put('a', 4), show('a')], 'expect': '4', 'run': {'stdout': '4'}}
     pick = {**{k: v for k, v in see.items() if k != 'expect'}, 'options': [{'text': '4', 'ok': True}, {'text': '5'}]}
