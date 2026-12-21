@@ -527,7 +527,7 @@ def _malformed_tag_at(line: str, i: int) -> tuple[str, str] | None:
         return shape, fix
     m = RE_MALFORMED_SEC.match(line, i)
     if m:
-        return m.group(0), ("a section link is `<<sec:track:section-id>>` or `<<sec:track:section-id|text>>`, "
+        return m.group(0), ("[R65] a section link is `<<sec:track:section-id>>` or `<<sec:track:section-id|text>>`, "
                             "with no closer")
     m = RE_TAG_SHAPE.match(line, i)
     if not m:
@@ -4184,11 +4184,12 @@ def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, va
                               valid_qids=valid_qids | item_ids, links=links, errors=errors, notices=notices)
         if part:
             bundle["tracks"][t] = part
-        if t not in books:          # E87: an entry or alias for each concept that the tier teaches
-            taught = [c for k in ("pages", "items") for x in (part or {}).get(k, []) for c in x["concepts"]]
-            homes = {i: k for k, i in enumerate(sorted(item_ids | page_ids)) if i.startswith(BEG_PREFIX[t] + "_")}
-            read_glossary(t, content_dir / "glossary" / t, homes, {}, BookLint(f"glossary/{t}", t in ready, errors, notices),
-                          has_book=False, concepts=dict.fromkeys(taught))
+    for t in (t for t in TRACKS if t not in books):      # E87: an entry or alias for each concept that the tier teaches
+        part = bundle["tracks"].get(t, {})
+        taught = [c for k in ("pages", "items") for x in part.get(k, []) for c in x["concepts"]]
+        homes = {i: k for k, i in enumerate(sorted(item_ids | page_ids)) if i.startswith(BEG_PREFIX[t] + "_")}
+        read_glossary(t, content_dir / "glossary" / t, homes, {}, BookLint(f"glossary/{t}", t in ready, errors, notices),
+                      has_book=False, concepts=dict.fromkeys(taught))
     texts = {t: read_book(t, b, content_dir, links, valid_qids=valid_qids | item_ids, concepts=concepts.get(t, {}),
                           errors=errors, notices=notices) for t, b in books.items()}
 
@@ -4515,6 +4516,25 @@ SELFTEST_PROSE_CLEAN_TAGGED = (
     ("<<bold>>->><</bold>> (returns a plain SQL value).", "->> (returns a plain SQL value)."),
     ("see <<qid:js_int_09>> next", "see js_int_09 next"),
 )
+# v5.0 (R65): links to a book section and to a glossary entry, as (source, where,
+# text on the terminal, part of the HTML). Outside a book `[[` means nothing.
+SELFTEST_LINKS = Links({"cpp": {"beg.variables": ("1.4", "What a variable is")}}, "cuda")
+SELFTEST_BOOK_LINKS = Links(SELFTEST_LINKS.sections, "cpp", {"variable": "variable", "local-name": "variable"})
+SELFTEST_LINKS_CLEAN = (
+    ("see <<sec:cpp:beg.variables>>.", "lesson", "see 1.4 What a variable is (type `book cpp 1.4`).", 'data-sec="cpp:beg.variables"'),
+    ("see <<sec:cpp:beg.variables|this one>>.", "lesson", "see this one (type `book cpp 1.4`).", ">this one</a>"),
+    ("<<amber>><<sec:cpp:beg.variables>><</amber>>", "lesson", "1.4 What a variable is (type `book cpp 1.4`)", "cs-sec"),
+    ("m[[1]] and [[nodiscard]]", "lesson", "m[[1]] and [[nodiscard]]", "[[nodiscard]]"),
+    ("a [[variable]] here", "book", None, 'data-r-term="variable">variable</a>'),
+    ("a [[local-name|local]] here", "book", None, 'data-r-term="variable">local</a>'),
+    ("see <<sec:cpp:beg.variables>>", "book", None, 'data-r-sec="cpp:beg.variables"'),
+    ("try <<qid:cpp_intro_01>>", "book", None, 'data-r-qid="cpp_intro_01"'),
+)
+SELFTEST_LINKS_BAD = (
+    ("<<sec:cpp:beg.varables>>", "lesson"), ("<<sec:cxx:beg.variables>>", "lesson"), ("<<sec:beg.variables>>", "lesson"),
+    ("<<sec:cpp:beg.variables>", "lesson"), ("<<sec:cpp:beg.variables|>>", "lesson"), ("<<sec:cpp:beg.variables>>x<</sec>>", "lesson"),
+    ("[[varable]]", "book"), ("[[variable|]]", "book"),
+)
 # Unclosed tags at a header and at EOF: the message names `<</tag>>`.
 SELFTEST_UNCLOSED = (
     ("  <<amber>>open\n# Header\n", "header"),
@@ -4541,10 +4561,10 @@ def selftest_tags() -> int:
         failures += 0 if ok else 1
         print(f"  {'PASS' if ok else 'FAIL'}  {what}" + (f"  -- {detail}" if detail and not ok else ""))
 
-    def run(md: str) -> tuple[list[str], str, str]:
+    def run(md: str, links: Links | None = None) -> tuple[list[str], str, str]:
         errs: list[str] = []
         warn_legacy_tag_usage(md, file_label="probe", errors=errs)
-        ansi, html = render_markdown(md, want_html=True, file_label="probe", errors=errs)
+        ansi, html = render_markdown(md, want_html=True, file_label="probe", errors=errs, links=links)
         return errs, ansi, html
 
     print("code lines render literally:")
@@ -4624,6 +4644,18 @@ def selftest_tags() -> int:
         ok = not errs and _ansi_plain(ansi) == "  " + plain + "\r\n"
         report(ok, f"prose {probe}", f"errors={errs} ansi={ansi!r}")
 
+    print("links to the book and the glossary (R65):")
+    for probe, where, plain, part in SELFTEST_LINKS_CLEAN:
+        errs, ansi, html = run("  " + probe + "\n", SELFTEST_BOOK_LINKS if where == "book" else SELFTEST_LINKS)
+        ok = not errs and part in html and (plain is None or _ansi_plain(ansi) == "  " + plain + "\r\n")
+        report(ok, f"{where} {probe}", f"errors={errs} ansi={ansi!r} html={html!r}")
+        errs, ansi, _ = run("    " + probe + "\n", SELFTEST_BOOK_LINKS)
+        # (colour tags and question links are read in code too)
+        report(bool(re.search("<<(?:amber|qid)", probe)) != (_ansi_plain(ansi) == "    " + probe + "\r\n"), f"code {probe} stays as it is", f"ansi={ansi!r}")
+    for probe, where in SELFTEST_LINKS_BAD:
+        errs, _, _ = run("  " + probe + "\n", SELFTEST_BOOK_LINKS if where == "book" else SELFTEST_LINKS)
+        report(bool(errs), f"{where} {probe} fails the build", "no error raised")
+
     print("unclosed tags name the <</tag>> closer:")
     for md, where in SELFTEST_UNCLOSED:
         errs, _, _ = run(md)
@@ -4647,6 +4679,7 @@ def selftest_tags() -> int:
              + len(SELFTEST_PROSE_FIX) + len(SELFTEST_HEADER_SHIFT)
              + len(SELFTEST_HEADER_TAGS) + 1 + len(SELFTEST_HEADER_CLEAN)
              + len(SELFTEST_PROSE_CLEAN_TAGGED) + len(SELFTEST_UNCLOSED)
+             + 2 * len(SELFTEST_LINKS_CLEAN) + len(SELFTEST_LINKS_BAD)
              + len(SELFTEST_CPP_LINT_FLAG) + len(SELFTEST_CPP_LINT_CLEAN))
     print(f"\nselftest-tags: {total - failures}/{total} passed")
     return 1 if failures else 0

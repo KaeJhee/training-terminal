@@ -52,7 +52,7 @@ failures = 0
 def check(ok: bool, label: str, detail: str = "") -> None:
     global failures
     failures += not ok
-    print(("PASS  " if ok else "FAIL  ") + label + (f"\n      {detail[:900]}" if detail and not ok else ""))
+    print(("PASS  " if ok else "FAIL  ") + label + (f"\n      {detail[:2400]}" if detail and not ok else ""))
 
 
 def read(rel) -> str:
@@ -174,6 +174,7 @@ MUTATIONS = [
     ("E77.1", "two options with the same text", lambda i, x: at(i, 8).update(options=options("int a = 6;", "int b;", "int a = 6;"))),
     ("E77.1", "two options that differ by a space", lambda i, x: at(i, 8).update(options=options("int a = 6;", "int a  = 6; "))),
     ("E77.1", "options of one letter that move", lambda i, x: at(i, 8).update(options=options("b", "a", "c"))),
+    ("E77.1", "options of one letter in backticks or quote marks that move", lambda i, x: at(i, 8).update(options=options("`b`", "'a'", "c"))),
     ("E77.1", "options of one letter at another letter's place", lambda i, x: at(i, 8).update(fixed=True, options=options("b)", "a)", "c)"))),
     ("E77.1", "seven `tokens`", lambda i, x: pieces(at(i, 4), "int", "van_count", "=", ";", "nt", "van", "count")),
     ("E77.1", "the same token twice", lambda i, x: pieces(at(i, 4), "int", "=", "int")),

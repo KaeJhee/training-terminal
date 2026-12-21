@@ -98,20 +98,28 @@ function* runsOf(code) {
   for (let i = 0; i < lines.length; i++) for (let j = i + 1; j <= lines.length; j++) yield lines.slice(i, j).join('\n');
 }
 
+/** maskedTokens, which keeps the name in `std::vector<int> v(3)` because it looks called: a variable is masked here too. */
+function masked(E, code) {
+  let m = null;
+  try { m = maskedTokens(E, code); } catch (e) { /* half a literal: no answer either */ }
+  if (!m) return null;
+  const vars = new Set(declaredNames(E, code).filter((d) => d.kind === 'var').map((d) => d.name));
+  return m.texts.map((x, i) => (m.toks[i].t === 'id' && vars.has(x) ? 'ID' : x));
+}
+
 /** B31. `keys`: [{ id, src }]. Returns the worst run per piece and key over the bar. */
 export function bookNearCopies(E, codes, keys) {
-  const long = keys.map((k) => ({ ...k, m: maskedTokens(E, k.src) })).filter((k) => k.m && k.m.texts.length >= KEY_MIN_TOKENS);
+  const long = keys.map((k) => ({ ...k, m: masked(E, k.src) })).filter((k) => k.m && k.m.length >= KEY_MIN_TOKENS);
   const over = new Map(), seen = new Set();
   let top = { v: 0 }, runs = 0;
   for (const c of codes.filter((x) => x.whole)) for (const code of runsOf(c.code)) {
     if (seen.has(code)) continue;
     seen.add(code);
-    let m = null;
-    try { m = maskedTokens(E, code); } catch (e) { /* half a literal: no answer either */ }
-    if (!m || m.texts.length < STATEMENT_MIN_TOKENS) continue;
+    const m = masked(E, code);
+    if (!m || m.length < STATEMENT_MIN_TOKENS) continue;
     runs++;
     for (const k of long) {
-      const v = dice(m.texts, k.m.texts);
+      const v = dice(m, k.m);
       const hit = { v, where: `${c.where}:${c.line}`, scope: c.scope, id: k.id, code: code.replace(/\s+/g, ' ') };
       if (v > top.v) top = hit;
       const at = hit.where + '>' + k.id;
@@ -175,9 +183,17 @@ export function declaredNames(E, code) {
       } else if (x === '::') known = true;
       else if (angle === 0 && !['*', '&', '&&', '...'].includes(x)) { good = false; break; }
     }
+    // `T name(...)` is a variable when a `;` follows and the parentheses hold values, not parameters.
+    let shut = i + 1, params = v(i + 2) === ')';
+    for (let d = 0; n === '(' && shut < toks.length; shut++) {
+      d += { '(': 1, ')': -1 }[v(shut)] || 0;
+      if (d === 0) break;
+      params = params || (isId(shut) && (CPP_TYPES.has(v(shut)) || v(shut) === 'const' || isId(shut - 1)));
+    }
+    const direct = n === '(' && v(shut + 1) === ';' && !params;
     const inParens = open[open.length - 1] === '(';
     if (!good || !types || angle > 0 || (!known && (inParens || !isId(i - 1)))) continue;
-    out.push({ name: t.v, kind: inParens ? 'param' : n !== '(' ? 'var' : open[open.length - 1] === 'S' ? 'method' : 'fn' });
+    out.push({ name: t.v, kind: inParens ? 'param' : n !== '(' || direct ? 'var' : open[open.length - 1] === 'S' ? 'method' : 'fn' });
   }
   return out;
 }
@@ -216,7 +232,10 @@ export function promptLeaks({ codes, texts }, prompts, exam, E) {
   const out = [], grams = new Map();
   for (const { id, prompt } of prompts) {
     const w = words(prompt);
-    for (let i = 0; i + PROMPT_RUN <= w.length; i++) grams.set(w.slice(i, i + PROMPT_RUN).join(' '), id);
+    for (let i = 0; i + PROMPT_RUN <= w.length; i++) {
+      const gram = w.slice(i, i + PROMPT_RUN).join(' ');
+      if (!grams.has(gram)) grams.set(gram, id);
+    }
   }
   for (const t of texts) {
     const w = words(t.text);
