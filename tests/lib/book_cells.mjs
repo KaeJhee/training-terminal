@@ -5,6 +5,8 @@
  *   task  `key` and every `accept` pass; each `reject` fails with its part of the engine's
  *         message; in the chapters beg and intro a coach line or `miss` answers each reject,
  *         so the reader never sees the engine's own words.
+ *         tests/fixtures/book_replies.json holds what readers typed into the cells of chapter 1, right
+ *         and wrong, and the start of the reply each must get (chunk 15's reviews, B51 and B52).
  *   vary  the code lexes for every slot value that the gate runs, and with one `;` taken out.
  *
  * One problem per line; exit 1 when there is any, or when nothing was graded.
@@ -13,6 +15,7 @@ import fs from 'fs';
 import { loadPatternEngines } from './template_extract.mjs';
 
 const { CppEngine } = loadPatternEngines();
+const REPLIES = JSON.parse(fs.readFileSync(new URL('../fixtures/book_replies.json', import.meta.url), 'utf8'));
 const problems = [];
 let graded = 0;
 
@@ -49,6 +52,10 @@ for (const w of JSON.parse(fs.readFileSync(0, 'utf8'))) {
     if (r.ok !== false) say(`[B48] the reject ${JSON.stringify(code)} must fail, got: ${JSON.stringify(r)}`);
     else if (!String(r.detail).includes(part)) say(`[B48] the reject ${JSON.stringify(code)} fails with ${JSON.stringify(r.detail)}, without ${JSON.stringify(part)}`);
     else if (early && (text === r.detail || /\bstructure\b/i.test(text))) say(`[R81] ${JSON.stringify(code)} would show the engine's words: ${JSON.stringify(text)}`);
+  }
+  for (const [code, want] of Object.entries(REPLIES[id] || {})) {
+    const r = grade(code), got = r.ok === true ? 'Yes' : r.ok === false ? shown(d, code, r.detail) : `no verdict: ${r.detail}`;
+    if (!got.startsWith(want)) say(`[R81] ${JSON.stringify(code)} must get ${JSON.stringify(want)}, got: ${JSON.stringify(got)}`);
   }
 }
 problems.forEach((p) => console.log(p));

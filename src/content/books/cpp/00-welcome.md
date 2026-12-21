@@ -1,8 +1,8 @@
 Come in. The ovens are warm.
 
-You need no experience. We explain each word before we use it. Each section takes about five minutes, and you try something in every one. By the last page you can read and write the kind of C++ this track asks for.
+You need no experience. We explain each word before we use it. Each section takes a few minutes, and you try something in every one. By the last page you can read and write the kind of C++ this track asks for.
 
-The book is set in a small bakery. You will meet loaves, trays, an oven, and a baker who does exactly what he is told. No baking is needed on your side.
+The book is set in a small bakery. You will meet loaves, trays, an oven, and a baker who does exactly what he is told. No baking is needed on your side. There is nothing to install either. You type right here on the page.
 
 Some words have a dotted line under them. Tap one, and a small card says what it means. Other parts of a page come alive, ask you something, or let you type. Try them all. Nobody keeps score here, and a wrong guess often teaches more than a lucky one.
 

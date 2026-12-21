@@ -12,7 +12,7 @@ id: compiler
 term: compiler
 also: compile, compiling, g++
 section: beg.program
-def: The program that reads your text, checks it, and builds a program the computer can run. It checks all of it first, so one mistake anywhere means that nothing runs.
+def: The program that reads your text, checks it, and builds a program the computer can run. It checks all of it first, so one mistake that it finds means that nothing runs.
 example:
   std::cout << "Checked, then run\n";
 see: compile-error, warning, program
@@ -24,7 +24,7 @@ section: beg.printing
 def: One complete instruction, usually ending in a semicolon. Statements run in the order in which they stand.
 example:
   std::cout << "Open\n";
-  int trays = 4;
+  std::cout << "Fresh bread\n";
 see: semicolon, program, expression
 
 id: semicolon
@@ -33,8 +33,8 @@ also: ;
 section: beg.printing
 def: The `;` that ends a statement, as a full stop ends a sentence. Forgetting it is a very common typo. An [[include|#include]] line takes none.
 example:
-  int buns = 6;
-  std::cout << buns;
+  std::cout << "One, ";
+  std::cout << "two\n";
 see: statement, compile-error, include
 
 id: cout
@@ -61,7 +61,7 @@ id: string-literal
 term: string literal
 also: text in quotes, quoted text, quotes
 section: beg.printing
-def: Text between quotes, taken exactly as it stands. The quotes mark where it starts and stops, and are not printed.
+def: Text between quotes, taken as it stands, apart from signs such as `\n`. The quotes mark where it starts and stops, and are not printed.
 example:
   std::cout << "Rye bread";
 see: newline, char, literal
@@ -112,9 +112,9 @@ term: braces
 also: brace, curly brackets, { }
 section: beg.first-program
 def: The signs `{` and `}`. They hold together the lines that belong to one thing, such as main or an if. Each one that opens must also close.
+kind: item
 example:
-  int guests = 2;
-  if (guests > 0) {
+  int main() {
       std::cout << "Set the table\n";
   }
 see: main-function, if-else, block-scope
@@ -125,8 +125,8 @@ also: comments, //
 section: beg.first-program
 def: A note for people, which the compiler skips. It starts with two slashes and goes on to the end of the line.
 example:
-  // The price is in coins
-  int price = 3;
+  // The sign on the door
+  std::cout << "Come in!\n";
 see: compiler, statement
 
 id: variable
@@ -175,7 +175,6 @@ section: beg.variables
 def: A line that tells the compiler a name exists and what type it has. `int loaves = 12;` declares loaves. A [[function]] can be declared first and written later.
 example:
   int loaves = 12;
-  int count_rolls(int trays);
 see: initialisation, function
 
 id: initialisation
@@ -185,7 +184,6 @@ section: beg.variables
 def: Giving a variable its first value, on the line that makes it. Without one, an int made in main holds nothing you can rely on.
 example:
   int rolls = 30;
-  int trays{4};
 see: declaration, assignment, undefined-behaviour
 
 id: keyword
@@ -194,10 +192,7 @@ also: keywords, reserved word
 section: beg.variables
 def: A word that C++ keeps for itself, such as int or if. It cannot be the name of a variable.
 example:
-  int if_needed = 2;
-  if (if_needed > 1) {
-      std::cout << "Fetch more\n";
-  }
+  int trays = 4;   // int is the keyword
 see: name, type, if-else
 
 id: task-words

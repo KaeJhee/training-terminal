@@ -347,6 +347,16 @@ def shipped_cases() -> None:
             taught = {t for t in terms.get(sid, {})} | {a for also in terms.get(sid, {}).values() for a in also if "@" not in a}
             check(planned <= taught and taught - planned <= {"keyword", "run-time"}, f"B63: {sid} teaches what section 3 lists",
                   f"missing {sorted(planned - taught)}, extra {sorted(taught - planned)}")
+    # What readers typed (tests/fixtures/book_replies.json) goes to cells that are there; the gate checks the replies.
+    _, _, out = lint(texts, final=True, qids=items)
+    cells = [w for w in out["dump"]["widgets"] if w["kind"] == "cell" and w["d"]["form"] == "task"]
+    typed = json.loads((REPO / "tests" / "fixtures" / "book_replies.json").read_text(encoding="utf-8"))
+    check(set(typed) == {f"{w['section']}/{w['id']}" for w in cells if w["section"].startswith("beg.")},
+          "R81: every task cell of chapter 1 has answers that readers typed", str(sorted(typed)))
+    broken = [{**w, "d": {**w["d"], "coach": [[r">=" if "200" in r and ">=" in r else r, s] for r, s in w["d"]["coach"]]}} for w in cells]
+    r = subprocess.run(["node", "tests/lib/book_cells.mjs"], cwd=REPO, input=json.dumps(broken).encode(), capture_output=True)
+    check(r.returncode == 1 and b"[R81]" in r.stdout and b">= 230" in r.stdout, "R81: a reply that is not true of what was typed is red",
+          r.stdout.decode("utf-8", "replace"))
     # Must fail, on the chapter that ships.
     for what, rel, old, new, says in (
             ("a section without its checkpoint", BEG, "```checkpoint", "```text", "[B14]"),
@@ -354,7 +364,7 @@ def shipped_cases() -> None:
             ("a word that is never shown in its section", BEG, "[[braces]]", "braces", "[[braces]]"),
             ("a word before its section", BEG, "The shop is open\n```", "The shop is open\n```\n\nA variable.", "[B11] 'variable'"),
             ("a recap line without a link", BEG, ": <<sec:cpp:beg.errors|When the compiler says no>>", "", "[B15]"),
-            ("a link to an item that is not there", BEG, "<<qid:cpp_beg_02>>", "<<qid:cpp_beg_11>>", "[R65]"),
+            ("a link to an item that is not there", BEG, "<<qid:cpp_beg_01>>", "<<qid:cpp_beg_11>>", "[R65]"),
             ("an entry that is missing", G + "beg.md", "id: braces", "id: bracess", "the entry braces is not written"),
             ("a section that is missing", BEG, "{#beg.math}", "{#beg.maths}", "sections not written: beg.math")):
         check(old in texts[rel], f"the shipped {rel} still holds {old!r}")

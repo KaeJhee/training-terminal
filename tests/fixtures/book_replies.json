@@ -1,0 +1,81 @@
+{
+ "beg.printing/good-morning": {
+  "std::cout << \"Good morning\"; std::cout << \"\\n\";": "Yes",
+  "std::cout << \"Good morning\";\nstd::cout << \"\\n\";": "Yes",
+  "std::cout << \"Good morning\"; std::cout << \"Good morning\\n\";": "Go from left",
+  "std::cout << \"Good morning\"; std::cout << \"\\n\\n\";": "Go from left",
+  "std::cout << \"Good morning\"; std::cout << \"\\n\"": "One mark is missing at the very end.",
+  "std::cout << \"Good morning\\n\"": "One mark is missing at the very end.",
+  "std::cout << \"Good evening\\n\"": "Go from left",
+  "std::cout \"Good morning\\n\"": "Go from left",
+  "std::cout << \"Good morning\"\\n;": "The words are there.",
+  "std::cout << \"Good morning\"": "The words are there.",
+  "std::cout << \"good morning\";": "Capitals count",
+  "std::cout << \"Good Morning\\n\";": "Capitals count",
+  "std::cout << Good morning\\n;": "Text needs quotes",
+  "std::cout << 'Good morning\\n';": "Text takes double quotes.",
+  "std::cout << \"Good morning\" << '\\n'": "One mark is missing at the very end.",
+  "std:cout << \"Good morning\\n\";": "Two colons"
+ },
+ "beg.variables/make-trays": {
+  "int Trays = 6;": "Letter for letter",
+  "int tray = 6;": "Letter for letter",
+  "Int trays = 6;": "Letter for letter",
+  "int trays = 6": "One mark is missing at the very end.",
+  "int trays = 7;": "Fill this"
+ },
+ "beg.types/weigh-flour": {
+  "double flour_kg = 2.5": "One mark is missing at the very end.",
+  "double flour_kg = 12.5": "Fill this",
+  "double flour = 2.5": "Fill this",
+  "float flour_kg = 2.5;": "C++ knows that word",
+  "auto flour_kg = 2.5;": "C++ knows that word",
+  "bool flour_kg = 2.5;": "That box has no room"
+ },
+ "beg.changing/more-eggs": {
+  "eggs = eggs + 5;": "Yes",
+  "eggs = 5 + eggs;": "Yes",
+  "eggs = 5 + eggs": "One mark is missing at the very end.",
+  "eggs = eggs + 5": "One mark is missing at the very end.",
+  "eggs += 5": "One mark is missing at the very end.",
+  "eggs += 6": "Fill this",
+  "eggs = 17;": "That throws the 12 away.",
+  "eggs = 12 + 5;": "That throws the 12 away.",
+  "eggs + = 5;": "No space inside",
+  "eggs + 5;": "That works out 17"
+ },
+ "beg.math/buns-and-cake": {
+  "int cost = 3 * bun cake": "The ; at the end is missing. Check the sum too.",
+  "int cost = 3 * bun + cake": "The ; at the end is missing.",
+  "int cost = 3 * 2 + 9;": "Right for today",
+  "int cost = 3 * 2 + 1;": "Write int cost",
+  "int cost = 3 bun + cake;": "Times is a star",
+  "cost = 15;": "Start the line"
+ },
+ "beg.decisions/hot-oven": {
+  "if (degrees >= 201) { std::cout << \"hot\"; }": "Yes",
+  "if (201 <= degrees) { std::cout << \"hot\"; }": "Yes",
+  "if (degrees >= 200) { std::cout << \"hot\"; }": "That lets 200 itself through.",
+  "if (200 <= degrees) { std::cout << \"hot\"; }": "That lets 200 itself through.",
+  "if (degrees >= 230) { std::cout << \"hot\"; }": "Fill this in",
+  "if (degrees >= 0201) { std::cout << \"hot\"; }": "Fill this in",
+  "if (degrees >= -201) { std::cout << \"hot\"; }": "Fill this in",
+  "if (degrees >= 201 || 1) { std::cout << \"hot\"; }": "Fill this in",
+  "if (degrees >= 201); { std::cout << \"hot\"; }": "A ; right after",
+  "if (degrees >= 201 { std::cout << \"hot\"; }": "Fill this in",
+  "if (!degrees >= 201) { std::cout << \"hot\"; }": "Fill this in",
+  "if (degrees <= 200) { std::cout << \"hot\"; }": "That is true at 200 and below.",
+  "if (degrees < 200) { std::cout << \"hot\"; }": "That asks",
+  "if (200 > degrees) { std::cout << \"hot\"; }": "That asks",
+  "if (degrees = 200) { std::cout << \"hot\"; }": "One = stores.",
+  "if (degrees > 200) { print(\"hot\"); }": "Fill this in",
+  "if (degrees > 200); { std::cout << \"hot\"; }": "A ; right after",
+  "if (degrees > 200) { std::cout << hot; }": "Without quotes",
+  "if (degrees > 200) { std::cout << \"Hot\"; }": "Small letters",
+  "if (degrees > 200) { cout << \"hot\"; }": "Put std::",
+  "if (degrees > 200) {\n    std::cout << \"hot\";": "The { has no partner",
+  "if (degrees > 200) { std::cout << \"hot\" }": "The print line needs",
+  "if (degrees > 200) std::cout << \"hot\"": "The print line needs",
+  "if (degrees > 200) { std::cout << \"hot\"; } else { std::cout << \"no\"; }": "The task needs no else"
+ }
+}

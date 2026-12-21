@@ -14,7 +14,6 @@ section: beg.variables
 def: A line that tells the compiler a name exists and what type it has. `int loaves = 12;` declares loaves. A [[function]] can be declared first and written later.
 example:
   int loaves = 12;
-  int count_rolls(int trays);
 see: initialisation, function
 
 id: type
