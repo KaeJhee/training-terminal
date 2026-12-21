@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JGp2NLfKCimxjU5I9eNrkuTLlu1UM2VJkUspLxxMcpE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+WWszH+KcajnxRvsnVM46ca99GthjVFFOX++7a+nRjU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9754,7 +9754,7 @@
             "structure_alts":["hipDeviceProp_t prop{};\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));"],
             "required":["HIP_CHECK"], "forbidden":[],
             "decl_types":{"prop": {"type": "hipDeviceProp_t"}},
-            "init":{}, "counts":{}, "free_names":[]
+            "init":{"prop": "list"}, "counts":{}, "free_names":[]
           },
           "gate_flags":[],
           "qa":{
@@ -9762,6 +9762,7 @@
               "hipDeviceProp_t prop;\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));",
               "hipDeviceProp_t prop;\nHIP_CHECK( hipGetDeviceProperties(&prop, dev) );",
               "hipDeviceProp_t prop; // filled by the runtime\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));",
+              "hipDeviceProp_t prop = {};\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));",
               "hipDeviceProp_t prop{};\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));"
             ],
             "reject":[
@@ -9937,7 +9938,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"unsigned long long my_bit = 1ull << lane;",
-            "structure_alts":["unsigned long long my_bit = uint64_t{1} << lane;", "unsigned long long my_bit = 1llu << lane;"],
+            "structure_alts":["unsigned long long my_bit = uint64_t{1} << lane;", "unsigned long long my_bit = 1llu << lane;", "unsigned long long my_bit = uint64_t(1) << lane;", "unsigned long long my_bit = static_cast<uint64_t>(1) << lane;", "unsigned long long my_bit = static_cast<unsigned long long>(1) << lane;", "unsigned long long my_bit = (uint64_t)1 << lane;", "unsigned long long my_bit = (unsigned long long)1 << lane;"],
             "required":[], "forbidden":[],
             "decl_types":{"my_bit": {"type": "unsigned long long", "deduce": "unsigned long long prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -9950,7 +9951,12 @@
               "auto my_bit = 1ull << lane;",
               "unsigned long long my_bit = 1ULL << lane;",
               "unsigned long long my_bit = uint64_t{1} << lane;",
-              "unsigned long long my_bit = 1llu << lane;"
+              "unsigned long long my_bit = 1llu << lane;",
+              "unsigned long long my_bit = uint64_t(1) << lane;",
+              "unsigned long long my_bit = static_cast<uint64_t>(1) << lane;",
+              "unsigned long long my_bit = static_cast<unsigned long long>(1) << lane;",
+              "unsigned long long my_bit = (uint64_t)1 << lane;",
+              "unsigned long long my_bit = (unsigned long long)1 << lane;"
             ],
             "reject":[
               {"input": "unsigned long long my_bit = 1u << lane;", "expect_msg": "`1u << lane` is 32-bit: on a wave64 GPU lane reaches 63, past its width", "intentional": "a 32-bit 1 shifted by 32 or more is undefined (detector H-D8)"},

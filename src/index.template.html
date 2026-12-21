@@ -9754,7 +9754,7 @@
             "structure_alts":["hipDeviceProp_t prop{};\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));"],
             "required":["HIP_CHECK"], "forbidden":[],
             "decl_types":{"prop": {"type": "hipDeviceProp_t"}},
-            "init":{}, "counts":{}, "free_names":[]
+            "init":{"prop": "list"}, "counts":{}, "free_names":[]
           },
           "gate_flags":[],
           "qa":{
@@ -9762,6 +9762,7 @@
               "hipDeviceProp_t prop;\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));",
               "hipDeviceProp_t prop;\nHIP_CHECK( hipGetDeviceProperties(&prop, dev) );",
               "hipDeviceProp_t prop; // filled by the runtime\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));",
+              "hipDeviceProp_t prop = {};\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));",
               "hipDeviceProp_t prop{};\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));"
             ],
             "reject":[
@@ -9937,7 +9938,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"unsigned long long my_bit = 1ull << lane;",
-            "structure_alts":["unsigned long long my_bit = uint64_t{1} << lane;", "unsigned long long my_bit = 1llu << lane;"],
+            "structure_alts":["unsigned long long my_bit = uint64_t{1} << lane;", "unsigned long long my_bit = 1llu << lane;", "unsigned long long my_bit = uint64_t(1) << lane;", "unsigned long long my_bit = static_cast<uint64_t>(1) << lane;", "unsigned long long my_bit = static_cast<unsigned long long>(1) << lane;", "unsigned long long my_bit = (uint64_t)1 << lane;", "unsigned long long my_bit = (unsigned long long)1 << lane;"],
             "required":[], "forbidden":[],
             "decl_types":{"my_bit": {"type": "unsigned long long", "deduce": "unsigned long long prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -9950,7 +9951,12 @@
               "auto my_bit = 1ull << lane;",
               "unsigned long long my_bit = 1ULL << lane;",
               "unsigned long long my_bit = uint64_t{1} << lane;",
-              "unsigned long long my_bit = 1llu << lane;"
+              "unsigned long long my_bit = 1llu << lane;",
+              "unsigned long long my_bit = uint64_t(1) << lane;",
+              "unsigned long long my_bit = static_cast<uint64_t>(1) << lane;",
+              "unsigned long long my_bit = static_cast<unsigned long long>(1) << lane;",
+              "unsigned long long my_bit = (uint64_t)1 << lane;",
+              "unsigned long long my_bit = (unsigned long long)1 << lane;"
             ],
             "reject":[
               {"input": "unsigned long long my_bit = 1u << lane;", "expect_msg": "`1u << lane` is 32-bit: on a wave64 GPU lane reaches 63, past its width", "intentional": "a 32-bit 1 shifted by 32 or more is undefined (detector H-D8)"},
