@@ -35,6 +35,8 @@
  *   corpus       tests/cpp_variants.mjs
  *   bounds       a pasted program / deep template arguments: bounded grade() calls and time
  *   preview      the Run preview of an `auto` answer never shows the key's type
+ *   write        the key of the beginner tier's `write` item passes it and no other
+ *                question, and no answer of the bank passes that item (v5.0, E86)
  * hip only (HIP-SPEC 7.2): per question, a boolean `hip_specific`, 1-3 tags
  * from TAG_VOCAB.hip and three one-line hints within 120 / 220 / 260 characters; a
  * tier with more than 10 questions always fails. The near-copy check of 7.4
@@ -200,7 +202,7 @@ function runTrack(track) {
   const items = flattenTiers(loadTrackQuestions(tpl, track));
   console.log('\n=== ' + track + ' (' + E.LANG + '): ' + items.length + ' questions ===');
   const stats = { accept: [0, 0], reject: [0, 0], lint: 0, reach: 0, idem: 0, det: 0, vari: 0, fuzz: 0, fuzzPass: 0, fuzzInj: 0,
-    leakInputs: 0, leakFailing: 0, leaks: 0, reveal: 0, cross: 0, corpus: [0, 0], ruleUse: {},
+    leakInputs: 0, leakFailing: 0, leaks: 0, reveal: 0, cross: 0, write: 0, corpus: [0, 0], ruleUse: {},
     bounds: 0, boundsMaxCalls: 0, boundsMaxMs: 0, preview: 0 };
   if (!items.length) {
     console.log('  (no questions: every check is vacuous)');
@@ -403,6 +405,18 @@ function runTrack(track) {
     }
   }
 
+  // ---- the `write` item of the Absolute Beginner tier (v5.0, E86)
+  const tier = path.join(REPO, 'src', 'content', 'beginner', track, 'items.json');
+  for (const it of fs.existsSync(tier) ? JSON.parse(fs.readFileSync(tier, 'utf8')).items.filter((x) => x.fmt === 'write') : []) {
+    stats.write++;
+    for (const src of keysOf(it.q)) {
+      const r = E.grade(src, it.q);
+      if (!r.ok) fail('write', it.id + ' refuses its own key ' + show(src) + ': ' + r.detail);
+      for (const { q: o } of items) if (E.grade(src, o).ok) fail('write', 'the key of ' + it.id + ' passes ' + o.id);
+    }
+    for (const { q: o } of items) for (const src of keysOf(o).concat(acceptsOf(o))) if (E.grade(src, it.q).ok) fail('write', 'an answer of ' + o.id + ' passes ' + it.id + ': ' + show(src));
+  }
+
   // ---- corpus
   for (const c of corpus) {
     const q = qOf(c.qid);
@@ -488,7 +502,7 @@ function runTrack(track) {
   console.log('  variations: ' + stats.vari + ' verdict changes');
   console.log('  fuzz: ' + stats.fuzz + ' mutants (seed ' + SEED + (track === 'hip' ? ' + 2' : '') + '), ' + stats.fuzzPass + ' pass, ' + stats.fuzzInj + ' injectivity violations');
   console.log('  feedback leak: ' + stats.leakInputs + ' inputs, ' + stats.leakFailing + ' graded incorrect, ' + stats.leaks + ' details quote a key, structure_alt or accept');
-  console.log('  reveal: ' + stats.reveal + ' structures pass another question   cross-question: ' + stats.cross + ' accepts pass another question');
+  console.log('  reveal: ' + stats.reveal + ' structures pass another question   cross-question: ' + stats.cross + ' accepts pass another question   beginner `write` items: ' + stats.write);
   console.log('  bounds: ' + stats.bounds + ' oversized answers, at most ' + stats.boundsMaxCalls + ' grade calls / ' + stats.boundsMaxMs + ' ms each   preview: '
     + stats.preview + ' placeholder previews checked');
   console.log('  corpus (tests/cpp_variants.mjs): ' + stats.corpus[0] + ' pass / ' + stats.corpus[1] + ' fail of ' + corpus.length + ' ' + track + ' cases');

@@ -22,7 +22,7 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { examCopies } from './lib/exam_copies.mjs';
-import { REPO, readTemplate, extractClassBlock, loadGuidedEngine, loadPatternEngines } from './lib/template_extract.mjs';
+import { REPO, readTemplate, extractClassBlock, loadGuidedEngine, loadPatternEngines, loadTrackQuestions } from './lib/template_extract.mjs';
 
 const VERBOSE = process.argv.includes('--verbose');
 const tpl = readTemplate();
@@ -498,6 +498,16 @@ section('fixture', () => {
   const copies = ITEMS.filter((x) => x.from.startsWith('tests/fixtures/beginner/cpp/'));
   check(copies.length === spec.size, 'the C++ fixture has every item of LEARNING.md', copies.length);
   for (const { it } of copies) check(JSON.stringify(it) === spec.get(it.id), `${it.id} is the same in the fixture and in LEARNING.md`);
+  // What learners get: the same ten items, four pages and first twelve questions. Pages may add colour tags.
+  const real = ITEMS.filter((x) => x.from.startsWith('src/content/beginner/cpp/') && spec.has(x.it.id));
+  check(real.length === spec.size, 'the C++ tier has every item of LEARNING.md', real.length);
+  for (const { it } of real) check(JSON.stringify(it) === spec.get(it.id), `${it.id} is the same in src/content and in LEARNING.md`);
+  const bare = (s) => s.replace(/\r\n?/g, '\n').replace(/<<\/?(?:bold|amber|teal|green|blue|purple|red|dim)>>/g, '').trim();
+  const pages = [...LEARNING.matchAll(/^```text\n(# [\s\S]*?)^```$/gm)].map((m) => bare(m[1]));
+  check(pages.length === 4, '4 pages in LEARNING.md', pages.length);
+  for (const root of ['tests/fixtures/beginner/cpp', 'src/content/beginner/cpp']) pages.forEach((text, k) => {
+    check(bare(fs.readFileSync(path.join(REPO, root, `page-${k + 1}.md`), 'utf8')) === text, `${root}/page-${k + 1}.md is the page of LEARNING.md`);
+  });
 });
 // Is `answer` in `text` as whole words? The rule of E67's acceptance check.
 function states(text, answer) {
@@ -616,6 +626,12 @@ section('coach', () => {
   }
   for (const m of part.slice(0, part.indexOf('| Typed')).split('Accepted:')[1].split('The engine also')[0].matchAll(/`(.+?)`/g)) check(CppEngine.grade(m[1], ten.q).ok, `2.12 accepted: ${m[1]}`);
 
+  // L-17, L-19: the first core question is item 10 with another name and value, and item 10 takes each of its spellings.
+  const first = loadTrackQuestions(tpl, 'cpp').introductory[0], as = (t, ...pairs) => pairs.reduce((x, [from, to]) => x.replace(new RegExp(`\\b${from}\\b`, 'g'), to), t);
+  check(first.id === 'cpp_intro_01' && as(ten.q.assertion.structure, ['tire_count', 'bay_count'], ['8', '4']) === first.assertion.structure, 'L-17: item 10 leads to cpp_intro_01', first.assertion.structure);
+  check(first.qa.accept.length >= 6, 'L-19: 6 spellings', first.qa.accept.length);
+  for (const x of first.qa.accept) check(CppEngine.grade(as(x, ['bay_count', 'tire_count'], ['4', '8']), ten.q).ok, `L-19: item 10 accepts ${x}, renamed`);
+
   // L-48: [item, a text that says a part is right, near misses with the text each must get]
   const c1 = Object.fromEntries(byId.cpp_beg_01.coach), c4 = Object.fromEntries(byId.cpp_beg_04.coach);
   const say = (item, start) => { const s = [...item.coach.map((c) => c[1]), item.miss].find((x) => x.startsWith(start)); if (!s) throw new Error('no text: ' + start); return s; };
@@ -628,17 +644,34 @@ section('coach', () => {
     [ten, 'Good, that is what a full program', [['int domain(8);', say(ten, 'Check the name')], ['int tire_main = 8;', say(ten, 'Check the name')], ['main = 8;', ten.miss], ['int main = 8;', say(ten, 'Check the name')], ['remain(8);', ten.miss]]],
     [ten, 'Your first line is right.', [['int tire_count = 4;\nint x;', say(ten, 'The shape is right')], ['int tire_counts = 8;\nx', say(ten, 'Check the name')], ['int tire_count = 8\nx', ten.miss], ['Int tire_count = 8;\nx', say(ten, 'The line starts')], ['int tire_count == 8;\nx', say(ten, 'One = is enough')], ['int tire_count = 80;\nx', say(ten, 'The shape is right')]]],
     [ten, 'The name and the value are right.', [['tire_count = 4;', say(ten, 'The box does not exist yet, so start the line with its type. Then')], ['tire_counts = 8;', ten.miss], ['tire_count = 80;', say(ten, 'The box does not exist yet, so start the line with its type. Then')], ['Tire_count = 8;', ten.miss], ['tire_count 8;', say(ten, 'The type comes first')], ['tire_count = 8.0;', say(ten, 'The box does not exist yet, so start the line with its type. Then')]]],
-    [ten, 'The shape is right.', [['int tire_count 4;', say(ten, 'The sign that puts')], ['int tire_count: 4;', say(ten, 'Good order')], ['int tire_count;', say(ten, 'You made the box')], ['double tire_count = 4;', say(ten, 'That is a real type')], ['int tire_count == 4;', say(ten, 'One = is enough')], ['int tires = 4;', say(ten, 'Check the name')]]],
+    [ten, 'The shape is right.', [['int tire_count 4;', say(ten, 'The sign that puts')], ['int tire_count: 4;', say(ten, 'Good order')], ['int tire_count;', say(ten, 'You made the box')], ['double tire_count = 4;', say(ten, 'That is a real type')], ['int tire_count == 4;', say(ten, 'One = is enough')], ['int tires = 4;', say(ten, 'Check the name')],
+      ["int tire_count = '8';", say(ten, '8 is a number')], ["int tire_count = '6';", say(ten, 'No quote marks')], ['int tire_count = 6', ten.miss], ['int tire_count = {8;', ten.miss], ['int tire_count = (8;', ten.miss], ['int tire_count = [8];', ten.miss], ['int tire_count = #8;', ten.miss],
+      ['int tire_count = = 8;', ten.miss], ['int tire_count =, 8;', ten.miss], ['int tire_count = 8 8;', ten.miss], ['int tire_count = int 8;', ten.miss], ['string tire_count = 6;', ten.miss], ['cout tire_count = 6;', ten.miss]]],
     [ten, 'The type is in the right place.', [['Int = 8;', say(ten, 'The line starts')], ['integer = 8;', say(ten, 'The line starts')], ['int x = 8;', say(ten, 'Check the name')], ['int 8 = x;', say(ten, 'The box goes')], ['= 8;', ten.miss]]],
   ];
   for (const [item, start, near] of NEAR) {
     const text = say(item, start);
+    if (item === ten) for (const [input] of near) check(!CppEngine.grade(input, ten.q).ok, `L-48: ${input} is refused`);
     check(near.length >= 5, `L-48: 5 near misses for "${start}"`);
     for (const [input, want] of near) {
       const got = item.fmt === 'write' ? G.coachText(item, input) : G.grade(item, input, { lang: 'cpp' }).detail;
       check(got === want && got !== text, `L-48: ${input}   must not get "${start}"`, got);
     }
   }
+  // A text that names the wrong mark is as false as praise: [item, a text, input that must not get it].
+  const eight = byId.cpp_beg_08, py = Object.fromEntries(ITEMS.filter((x) => /^py_beg/.test(x.it.id)).map((x) => [x.it.id, x.it])), pyOne = py.py_beg_01;
+  for (const [item, start, inputs] of [
+    [one, 'The text has no opening', ['std::cout <<< "Hello, garage!";', 'std::cout << << "Hello, garage!";', 'std::cout << ("Hello, garage!");', 'std::cout << std::endl << "Hello, garage!";', 'std::cout << the "Hello, garage!";', 'std::cout << Hello, "garage!";']],
+    [pyOne, 'Text needs quote marks.', ['print()', 'print( )']], [pyOne, 'The text has no opening', ["print()'Hello, garage!'", "print(Hello, 'garage!')"]],
+    [ten, 'Everything after //', ['// tires\nint tire_count = 6;']],
+  ]) {
+    const text = say(item, start);
+    for (const input of inputs) { const got = item.fmt === 'write' ? G.coachText(item, input) : G.grade(item, input, { lang: langOf(item.id) }).detail; check(got && got !== text, `L-48: ${input}   must not get "${start}"`, got); }
+  }
+  check(G.grade(one, 'std::cout << Hello, garage!";', { lang: 'cpp' }).detail === say(one, 'The text has no opening'), 'the slip itself still gets its text');
+  // The right result in another dress is not told to start over.
+  for (const [item, inputs] of [[eight, ['cars = 6;', 'cars=6;', '6 cars', '6;', '2,5,6', 'error', 'nothing']], [py.py_beg_08, ['cars: 6', 'cars 6', '6;', '2,5,6']]])
+    for (const input of inputs) { const r = G.grade(item, input, { lang: langOf(item.id) }); check(!r.ok && r.detail !== item.miss, `${item.id}: ${input} gets a text of its own`, r.detail); }
   // no such text without its near misses
   const praise = /\b(is|are) right\b|Everything is|Good, that is|in the right place/;
   for (const it of [one, four, ten]) for (const [, s] of it.coach) if (praise.test(s)) check(NEAR.some(([i, start]) => i === it && s.startsWith(start)), `L-48: near misses for "${s}"`);
@@ -851,6 +884,9 @@ section('copies', () => {
   refused('one line of a pool item', as(by('cpp_bx_01'), 'cpp_bx_90', (it) => { it.code = ['int fuel = 9;', 'std::cout << "Z";', 'std::cout << fuel;']; }), 'cpp_bx_09', 'line');
   refused('a pool item with another text on the screen', sub(by('cpp_bx_03'), ['cpp_bx_03', 'cpp_bx_90'], ['Wash bay free', 'Gate two shut']), 'cpp_bx_03', 'near');
   refused('a pool item with other letters', as(sub(by('cpp_bx_01'), ['\\"C\\"', '\\"X\\"'], ['\\"A\\"', '\\"Y\\"'], ['\\"B\\"', '\\"Z\\"']), 'cpp_bx_90', () => {}), 'cpp_bx_01', 'near');
+  // Python's shortest whole line has three tokens.
+  const tierPy = tierOf(path.join(base, 'python')), copied = { ...tierPy.pool[0], id: 'py_bx_90', prompt: 'Which line stops Python?', code: ['door_count = 7', '3 = keys'] };
+  check(examCopies([copied], tierPy.others, tierPy.texts, G, 'python').some((x) => x.where === 'py_beg_04' && x.why === 'line'), 'REFUSED: a Python line of three tokens from the tier');
   // Must pass: a standard question about other code.
   const fine = as(by('cpp_bx_09'), 'cpp_bx_90', (it) => { it.code = ['int keys = 3;', 'int doors = keys;', 'keys = 8;', 'std::cout << doors + keys;']; });
   check(!run([...fx.pool, fine]).length, 'accepted: the same standard question about other code', run([...fx.pool, fine]).map(say));

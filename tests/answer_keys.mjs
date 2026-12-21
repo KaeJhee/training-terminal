@@ -10,6 +10,8 @@
  *   HIP:      the same through HipEngine, once the hip bank has questions
  *             (hasHip); before that a notice (HIP-SPEC section 8, Phase A)
  *
+ *   Beginner: the key of each tier's `write` item, through its track's engine (v5.0)
+ *
  * Also checks progress validation, the JS sandbox, and Python abort.
  *
  * Usage:
@@ -366,6 +368,25 @@ const pyFails = await page.evaluate(async () => {
 });
 console.log('Python grading took ' + ((Date.now() - pyStart) / 1000).toFixed(1) + 's');
 failed += report('Python reference answers + Master unlock', pyFails);
+
+// v5.0 (E90): the key of every beginner tier's `write` item, through the engine the page uses.
+const beg = await page.evaluate(async (sols) => {
+  const { app } = window.__ghost, tracks = (window.BEGINNER_BUNDLE || {}).tracks, fails = [], seen = [];
+  if (!tracks) return { fails: ['beginner-bundle.js did not load'], seen };
+  for (const track of Object.keys(tracks)) {
+    for (const it of tracks[track].items.filter((x) => x.fmt === 'write')) {
+      const a = it.q.assertion || {}, key = it.q.expected_query || it.q.fallback_expected || a.structure || sols[it.id];
+      if (!key) { fails.push(it.id + ': no key'); continue; }
+      const r = await app._engineFor(track).evaluate(key, it.q);
+      if (!r.ok) fails.push(it.id + ' refuses its own key: ' + (r.detail || ''));
+      const none = await app._engineFor(track).evaluate(key.replace(/\w+/, 'zzz'), it.q);
+      if (none.ok) fails.push(it.id + ' accepts its key with another first word');
+      seen.push(it.id);
+    }
+  }
+  return { fails, seen };
+}, solutions);
+failed += report('Beginner `write` items: ' + (beg.seen.join(', ') || 'none written yet'), beg.fails);
 
 const abortFails = await page.evaluate(async () => {
   const { app } = window.__ghost;

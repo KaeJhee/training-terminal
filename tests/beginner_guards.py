@@ -17,6 +17,10 @@ the C++ fixture tests/fixtures/beginner/ installed as if it were real content.
   switch     `open` fills BEG_TRACKS; `"open": []` is the rollback build (E101); sw.js
              installs without beginner-bundle.js (tests/lib/sw_selfcheck.mjs).
   book       `"final": false` gives a notice, `true` an error; B60 and B65 mutations.
+  leaks      answer_leak.mjs --beginner: a core key on a page, item 10's answer in a hint
+             or in an exam question is red.
+  tiers      with every shipped tier at once: all of `ready` in `open` is clean and fills
+             BEG_TRACKS; a tier without its glossary, or with an entry missing, is red (E87).
   size       every budget of E83 that applies now fails when it is exceeded.
   E66        tables of code lines the token rule can and cannot grade; build.py and
              GuidedEngine.problems give the same verdict on them and on every line
@@ -90,8 +94,12 @@ def make_tree() -> None:
 
 
 def install(items: dict, exam: dict, *, ready: bool = True, opened: bool = False, concepts: bool = True) -> None:
-    """The fixture as src/content/beginner/cpp, and nothing else in that folder."""
+    """The fixture as src/content/beginner/cpp, and nothing else in that folder. The glossary of a
+    track without a book names its beginner pages (B23), so it goes too."""
     shutil.rmtree(TREE / CONTENT / "beginner")
+    for d in (TREE / CONTENT / "glossary").iterdir():
+        if not (TREE / CONTENT / "books" / d.name).is_dir():
+            shutil.rmtree(d)
     for f in FIXTURE.glob("cpp/page-*.md"):
         write(CPP / f.name, f.read_text(encoding="utf-8"))
     write_json(CPP / "items.json", items)
@@ -210,6 +218,9 @@ MUTATIONS = [
     ("E77.1", "a typed predict with `options` too", lambda i, x: at(i, 7).update(options=at(i, 6)["options"])),
     ("E77.1", "`run.stdout` that is not `expect`", lambda i, x: at(i, 7)["run"].update(stdout="7")),
     ("E77.1", "an item with code and no `run`", lambda i, x: at(i, 1).pop("run")),
+    ("E77.1", "`run.stops` on a `predict`", lambda i, x: at(i, 1).update(run={"stops": True})),
+    ("E77.1", "`run.stops` beside `stdout`", lambda i, x: at(i, 8).update(run={"stops": True, "stdout": ""})),
+    ("E77.1", "`run.stops` that is not `true`", lambda i, x: at(i, 8).update(run={"stops": 1.5})),
     ("E77.1", "`proof` in C++", lambda i, x: at(i, 1).update(proof="Checked by hand, twice.")),
     ("E77.1", "a coach regex that does not compile", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, "(int")),
     ("E77.1", "a coach regex with a nested quantifier", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, r"(\s*int)+x")),
@@ -614,6 +625,60 @@ def grader_cases() -> None:
     write_json(Path(fx) / "items.json", ITEMS)
 
 
+def leak_cases() -> None:
+    fx = Path("tests/fixtures/beginner/cpp")
+
+    def run() -> tuple[int, str]:
+        r = subprocess.run(["node", "tests/answer_leak.mjs", "--track", "cpp", "--beginner", "tests/fixtures/beginner"],
+                           cwd=TREE, capture_output=True)
+        return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")
+
+    code, out = run()
+    check(code == 0 and "PASS  cpp beginner tier: 0 leak(s)" in out, "leaks: the fixture shows no answer", out)
+    page = read(fx / "page-4.md")
+    write(fx / "page-4.md", page + "\n      int bay_count = 4;   <<dim>>// 4<</dim>>\n")
+    code, out = run()
+    check(code == 1 and "page-4.md" in out and "passes cpp_intro_01" in out, "leaks: a core key on a page is red", out)
+    write(fx / "page-4.md", page)
+    hint, line = copy.deepcopy(ITEMS), copy.deepcopy(EXAM)
+    hint["items"][5]["hints"][2] = "Write `int tire_count = 8;` with your own name."
+    write_json(fx / "items.json", hint)
+    code, out = run()
+    check(code == 1 and "passes cpp_beg_10" in out, "leaks: item 10's answer in the hint of another item is red", out)
+    write_json(fx / "items.json", ITEMS)
+    line["items"][10].update(code=["int [[1]] = [[2]];"], blanks=[{"accept": ["tire_count"], "label": "a"}, {"accept": ["8"], "label": "b"}])
+    write_json(fx / "exam.json", line)
+    code, out = run()
+    check(code == 1 and "exam.json" in out and "passes cpp_beg_10" in out, "leaks: item 10's answer in filled gaps is red", out)
+    write_json(fx / "exam.json", EXAM)
+
+
+def shipped_cases() -> None:
+    """The tiers as they are shipped, all together, before a fixture takes their place."""
+    index = json.loads(read(CONTENT / "beginner" / "index.json"))
+    ready, was = index["ready"], read("index.html")
+    write_json(CONTENT / "beginner" / "index.json", {**index, "open": ready})
+    code, out = build()
+    page = re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html"))
+    check(code == 0 and bool(page) and json.loads(page.group(1)) == ready, f"tiers: {ready} can be opened together", out)
+    code, out = build("--check")
+    check(code == 0, "tiers: and --check is clean", out)
+    write_json(CONTENT / "beginner" / "index.json", index)
+    write("index.html", was)
+    for t in ready:
+        if (TREE / CONTENT / "books" / t).is_dir():
+            continue                                   # a track with a book: B62 and book_guards.py
+        rel = CONTENT / "glossary" / t / "beg.md"
+        text = read(rel)
+        write(rel, re.sub(r"(?ms)^id: variable\n.*?^(?=id:)", "", text, count=1).replace(", variable\n", "\n").replace("see: variable, ", "see: "))
+        code, out = build("--check")
+        check(code == 1 and "no entry or alias for the concept 'variable'" in out and "B28" in tags(out), f"tiers: {t}, a glossary without an entry is red", out)
+        (TREE / rel).unlink()
+        code, out = build("--check")
+        check(code == 1 and "B28" in tags(out), f"tiers: {t} without a glossary is red", out)
+        write(rel, text)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--keep", action="store_true", help="keep .tmp/beginner_guards/")
@@ -624,12 +689,14 @@ def main() -> int:
         index = json.loads(read(CONTENT / "beginner" / "index.json"))
         shipped = json.loads(re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html")).group(1))
         check(code == 0 and shipped == index["open"], f"shipped: lints clean, BEG_TRACKS is {index['open']}", out)
+        shipped_cases()
         fixture_cases()
         file_cases()
         switch_cases()
         book_cases()
         size_cases()
         e66_cases()
+        leak_cases()
         grader_cases()
     finally:
         if not args.keep:

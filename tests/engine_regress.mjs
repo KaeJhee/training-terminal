@@ -8027,7 +8027,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 // page has no open tier, so none of this can be seen in it.
 {
   const built = await (await fetch(pageUrl)).text(), open = openBeginner(built, ['python', 'cpp', 'cuda']), none = openBeginner(built, []), bundle = fixtureBundle();
-  const fErrors = [], net = { cdn: true, bundle: true, page: open };   // bundle: true, false (blocked) or a wrong body
+  const fErrors = [], net = { cdn: true, bundle: true, page: open, real: false };   // bundle: true, false (blocked) or another body; real: that body is the shipped one
   const newFlow = async (opts, settings = {}) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block', ...opts });
     await ctx.addInitScript((s) => {
@@ -8054,10 +8054,10 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
   };
   /** After every load of the page: the tiers and window.__f. */
   const setUp = async (p) => {
-    await p.waitForFunction((b) => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready && (!b || window.BEGINNER_BUNDLE), net.bundle === true, { timeout: 30000 });
-    await p.evaluate(() => {
+    await p.waitForFunction((b) => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready && (!b || window.BEGINNER_BUNDLE), net.bundle === true || net.real, { timeout: 30000 });
+    await p.evaluate((real) => {
       const g = window.__ghost, app = g.app;
-      if (window.BEGINNER_BUNDLE) {
+      if (window.BEGINNER_BUNDLE && !real) {
         // A pool of 36: each item three times, with an id and a prompt of its own. Fresh
         // text for `why`, so that a search for it (E74) cannot find the page's own words.
         const tiers = window.BEGINNER_BUNDLE.tracks, x = tiers.cpp.exam;
@@ -8135,7 +8135,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         focus: () => { const e = document.activeElement; return e === app.term.textarea ? 'terminal' : e.id || e.dataset.beg || e.tagName; },
       };
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.data && n.data.trim()) F.said.push(n.data); }))).observe(document.getElementById('sr-live'), { childList: true });
-    });
+    }, net.real);
   };
   const LESSON = 'C++ · INTRODUCTORY · CONCEPTS';   // printed once above the Introductory lesson
   const p = await newFlow();
@@ -9564,6 +9564,94 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     f.eq(fails, 'with room', JSON.parse(localStorage.getItem(KEY)).t.cpp.d, [1]);
     return fails;
   }));
+
+  // The tiers that are really in the page, all of `ready` open at once: the rows above run on
+  // the fixture under every name. L-9 (jsDelivr dead), L-11 (each item), L-45, and what two
+  // tiers in one browser must not mix up.
+  {
+    const real = await (await fetch(new URL('beginner-bundle.js', pageUrl))).text(), box = {};
+    new Function('window', real)(box);
+    const ready = Object.keys(box.BEGINNER_BUNDLE.tracks);
+    Object.assign(net, { real: true, bundle: real, page: openBeginner(built, ready), cdn: false });
+    const pT = await newFlow();
+    for (const track of ready) {
+      report(`v5.0 L-9, L-11: the ${track} tier as shipped, jsDelivr dead: two misses on every item, then \`show\`, then the answer; it ends at the first core question`, await pT.evaluate(async (track) => {
+        const f = window.__f, { app, BegLog, QUESTIONS, begState } = window.__ghost, fails = [], met = [];
+        const one = (s) => s.replace(/\s+/g, ' ').trim(), tier = window.BEGINNER_BUNDLE.tracks[track];
+        f.fresh(); await f.start(track);
+        for (let i = 0; i < 40 && app._beg; i++) {
+          const B = app._beg, x = B.path[B.pos], at = f.at(), it = x && x.item;
+          if (!it) { if (x) met.push(at); await f.out(() => f.solve()); continue; }
+          const left = [it.steps && 'The line has `', it.miss, ...(it.coach || []).map((c) => c[1]), ...(it.whys || []), ...(it.options || []).map((o) => o.why), ...(it.blanks || []).map((b) => b.miss)].filter(Boolean).map(one);
+          met.push(at);
+          for (let k = 0; k < (it.steps || [0]).length; k++) {
+            let out = await f.out(() => f.miss());
+            if (!left.some((t) => out.includes(t))) fails.push(at + ', a wrong answer gets no text of the item: ' + out.slice(-300));
+            if (!k) f.has(fails, at + ', show after one miss', await f.send('show\r'), 'One more try first.');
+            await f.out(() => f.miss());
+            out = await f.send('show\r');
+            f.has(fails, at + ', show', out, 'The answer', ...f.right().filter((t) => !/^\d$/.test(t) || it.fmt !== 'spot_mistake').flatMap((t) => t.split('\n').map(one)), one(it.why));
+            f.eq(fails, at + ' is not done', [f.at(), BegLog.get(track).d.includes(x.n)], [at, false]);
+            out = await f.out(() => f.solve());
+            if (k === (it.steps || [0]).length - 1) f.has(fails, at + ', right', out, one(it.why));
+          }
+        }
+        const pages = (n) => tier.pages.map((p, k) => (p.before === n ? 'page ' + (k + 1) : '')).filter(Boolean);
+        f.eq(fails, 'the way', met, tier.items.flatMap((_, k) => [...pages(k + 1), 'item ' + (k + 1)]));
+        f.eq(fails, 'the end', [app.mode, begState(app.state, track), app.currentQ && app.currentQ.id], ['TRACK', 'done', QUESTIONS[track].introductory[0].id]);
+        return fails;
+      }, track));
+    }
+    report('v5.0 L-48: Python item 10 with jsDelivr dead: lines that Python cannot read, and that only look like the answer, get the coach text and end nothing; the good spellings pass', await pT.evaluate(async () => {
+      const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
+      const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
+      const open = async () => { f.fresh(); f.upTo(9, 'python'); await f.start('python'); for (let i = 0; i < 4 && f.at() !== 'item 10'; i++) await f.send('\r'); f.eq(fails, 'place', f.at(), 'item 10'); };
+      await open();
+      for (const [typed, want] of [['tire_brand = \'Apex"', 'starts with one kind of quote mark'], ['tire_brand = "Apex\'', 'starts with one kind of quote mark'], ["tire_brand =\n'Apex'", 'Keep the whole instruction on one line'], ["tire_brand\n= 'Apex'", 'Keep the whole instruction on one line'],
+        ["tire_brand = 'Apex';;", 'Something stands after the text'], ["tire_brand = 'Apex'; ;", 'Something stands after the text']]) {
+        f.has(fails, typed, await put(typed), 'Not quite.', want);
+        f.eq(fails, typed + ' ends nothing', [f.at(), BegLog.get('python').d.includes(10)], ['item 10', false]);
+      }
+      for (const typed of ["tire_brand = 'Apex'", 'tire_brand = "Apex"', "tire_brand='Apex';", "  tire_brand  =  'Apex'  "]) {
+        if (f.at() !== 'item 10') await open();
+        f.has(fails, typed, await put(typed), 'Correct.');
+        f.eq(fails, typed + ' is done', BegLog.get('python').d.includes(10), true);
+      }
+      return fails;
+    }));
+    report('v5.0 L-45: the exams as shipped, ' + ready.join(' and ') + ' in one browser: 12 of 12 opens that track alone, 0 of 12 names its own groups; no `why` on the way; a tier left half way keeps its place', await pT.evaluate(async (ready) => {
+      const f = window.__f, { app, BegLog, begState, QUESTIONS } = window.__ghost, fails = [], tiers = window.BEGINNER_BUNDLE.tracks;
+      const one = (s) => s.replace(/\s+/g, ' ').trim(), states = () => ready.map((t) => begState(app.state, t));
+      f.fresh();
+      for (const [k, t] of ready.entries()) {                 // each to another item, in turn
+        await f.start(t);
+        for (let i = 0; i < 40 && app._beg && f.at() !== 'item ' + (3 + k % 5); i++) await f.solve();
+      }
+      const place = {};
+      for (const [k, t] of ready.entries()) { await f.start(t); place[t] = f.at(); f.eq(fails, 'back in ' + t, [place[t], BegLog.get(t).d.length], ['item ' + (3 + k % 5), 2 + k % 5]); }
+      for (const t of ready) {
+        const whys = tiers[t].exam.map((x) => one(x.why)), quiet = (out) => whys.filter((w) => out.includes(w)).forEach((w) => fails.push(t + ' shows a why: ' + w));
+        await f.exam(1, t);
+        const ids = app._beg.path.map((x) => x.item.id);
+        if (new Set(ids).size !== 12 || !ids.every((id) => tiers[t].exam.some((x) => x.id === id))) fails.push(t + ': its questions are ' + ids);
+        let out = await f.out(() => f.answers('x'.repeat(12)));
+        quiet(out); f.has(fails, t + ', all wrong', out, '0 of 12 right.', ...tiers[t].groups.map((g) => g.label + ':'));
+        f.eq(fails, t + ' is not open', states()[ready.indexOf(t)] === 'tested', false);
+        await f.start(t); f.eq(fails, t + ' after a failed exam', f.at(), place[t]);
+      }
+      for (const [k, t] of ready.entries()) {
+        for (let n = 0; n < 4; n++) {                         // four draws, all right
+          await f.exam(1, t); const out = await f.out(() => f.answers('o'.repeat(12)));
+          f.has(fails, t + ', all right', out, '12 of 12 right. You passed.');
+        }
+        f.eq(fails, 'open after ' + t, states().map((s) => s === 'tested'), ready.map((_, i) => i <= k));
+        await f.start(t); f.eq(fails, 'the core of ' + t, app.currentQ && app.currentQ.id, QUESTIONS[t].introductory[0].id);
+      }
+      return fails;
+    }, ready));
+    await pT.context().close();
+    Object.assign(net, { real: false, bundle: true, page: open, cdn: true });
+  }
 
   report('v5.0 beginner flow: no page errors; `_beg` and `_practice` never both set', fErrors);
   await p.context().close();

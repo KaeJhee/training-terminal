@@ -1,0 +1,382 @@
+{
+  "v": 1,
+  "track": "cpp",
+  "groups": [
+    {"id": "steps", "label": "How a program runs",
+     "concepts": ["program", "run-order", "statement", "compiler"],
+     "read": [{"kind": "book", "ref": "beg.program"}, {"kind": "book", "ref": "beg.first-program"}, {"kind": "beg", "ref": "cpp_beg_r1"}, {"kind": "beg", "ref": "cpp_beg_r2"}, {"kind": "beg", "ref": "cpp_beg_01"}, {"kind": "beg", "ref": "cpp_beg_02"}, {"kind": "beg", "ref": "cpp_beg_05"}]},
+    {"id": "printing", "label": "Showing text",
+     "concepts": ["cout", "insertion-operator", "string-literal", "newline", "std-prefix"],
+     "read": [{"kind": "book", "ref": "beg.printing"}, {"kind": "beg", "ref": "cpp_beg_r1"}, {"kind": "beg", "ref": "cpp_beg_01"}, {"kind": "beg", "ref": "cpp_beg_03"}]},
+    {"id": "making", "label": "Making a variable",
+     "concepts": ["variable", "type", "int", "initialisation", "semicolon"],
+     "read": [{"kind": "book", "ref": "beg.variables"}, {"kind": "beg", "ref": "cpp_beg_r2"}, {"kind": "beg", "ref": "cpp_beg_04"}, {"kind": "beg", "ref": "cpp_beg_05"}, {"kind": "beg", "ref": "cpp_beg_06"}]},
+    {"id": "names", "label": "Names and values",
+     "concepts": ["name", "int", "string-literal"],
+     "read": [{"kind": "book", "ref": "beg.variables"}, {"kind": "book", "ref": "beg.types"}, {"kind": "beg", "ref": "cpp_beg_r2"}, {"kind": "beg", "ref": "cpp_beg_04"}, {"kind": "beg", "ref": "cpp_beg_07"}]},
+    {"id": "changing", "label": "Using and changing a value",
+     "concepts": ["variable-use", "assignment", "arithmetic-operator"],
+     "read": [{"kind": "book", "ref": "beg.changing"}, {"kind": "book", "ref": "beg.math"}, {"kind": "beg", "ref": "cpp_beg_r3"}, {"kind": "beg", "ref": "cpp_beg_07"}, {"kind": "beg", "ref": "cpp_beg_08"}]},
+    {"id": "tasks", "label": "Reading a task",
+     "concepts": ["task-words", "declaration", "initialisation"],
+     "read": [{"kind": "book", "ref": "beg.variables"}, {"kind": "beg", "ref": "cpp_beg_r4"}, {"kind": "beg", "ref": "cpp_beg_09"}, {"kind": "beg", "ref": "cpp_beg_10"}]}
+  ],
+  "pages": [
+    {"id": "cpp_beg_r1", "file": "page-1.md", "before": 1, "title": "What a program is",
+     "concepts": ["program", "run-order", "statement", "cout", "insertion-operator", "string-literal", "semicolon"]},
+    {"id": "cpp_beg_r2", "file": "page-2.md", "before": 4, "title": "A variable is a labelled box",
+     "concepts": ["compiler", "variable", "type", "int", "initialisation", "name"]},
+    {"id": "cpp_beg_r3", "file": "page-3.md", "before": 7, "title": "Using the box",
+     "concepts": ["variable-use", "assignment", "arithmetic-operator", "comment"]},
+    {"id": "cpp_beg_r4", "file": "page-4.md", "before": 9, "title": "Reading a task",
+     "concepts": ["task-words", "declaration", "task-given"]}
+  ],
+  "items": [
+    {
+      "id": "cpp_beg_01",
+      "fmt": "type_along",
+      "concepts": ["program", "statement"],
+      "assumes": ["cout", "insertion-operator", "string-literal", "semicolon", "std-prefix"],
+      "prompt": "Your first line of C++. Type it exactly as shown, then press Enter.",
+      "steps": [
+        {
+          "line": "std::cout << \"Hello, garage!\";",
+          "parts": [
+            ["std::cout", "the screen. std:: means it comes from the standard toolbox that every C++ has"],
+            ["<<", "send what follows to the screen"],
+            ["\"Hello, garage!\"", "the text to show, between straight double quotes"],
+            [";", "the end of the statement"]
+          ]
+        }
+      ],
+      "coach": [
+        ["^\\s*S(td|TD)|Cout|COUT", "Small letters all the way: std::cout. Big and small letters are different in C++."],
+        ["^\\s*cout\\b", "Good, that is the right word. It lives in the standard toolbox, so it needs std:: in front."],
+        ["std\\s*(:|;;|;)\\s*cout", "Two colons sit between std and cout, with no space."],
+        [">>", "The arrows point the other way. They point at the screen, because the text travels to it: <<"],
+        ["cout\\s*<\\s*\"", "One arrow is missing. It is two < signs side by side: <<"],
+        ["'", "Text goes between double quotes, the mark with two strokes: \""],
+        ["cout\\s*\"", "The two arrows are missing. They go between std::cout and the text: <<"],
+        ["<<\\s*\"[^\"]*$", "The text has no closing quote mark. Put one right after the !"],
+        ["^[^\"]*<<\\s*[A-Za-z][^\"<(]*\"[^\"]*$", "The text has no opening quote mark. Put one right before the H."],
+        ["^\\s*std::cout\\s*<<\\s*\"Hello, garage!\"\\s*$", "Everything is right except the very end. What closes a statement?"]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "That is a real C++ statement. In a program it shows Hello, garage! on the screen.",
+      "hints": [
+        "Work from left to right. There are four pieces, and each one has a label above.",
+        "The text needs a quote mark on both sides, and the line ends with a semicolon.",
+        "`std::cout << \"Good morning\";` has the same four pieces, with other words inside the quotes."
+      ],
+      "run": {"stdout": "Hello, garage!"}
+    },
+    {
+      "id": "cpp_beg_02",
+      "fmt": "predict",
+      "concepts": ["run-order"],
+      "assumes": ["cout", "insertion-operator", "string-literal", "statement"],
+      "prompt": "Two statements this time. What will the screen show? Take a guess first. A wrong guess teaches just as much.",
+      "code": ["std::cout << \"Open\";", "std::cout << \"Late\";"],
+      "options": [
+        {
+          "text": "Open, then Late on a new line",
+          "why": "Many people expect this. The order is right, but C++ does not start a new line by itself. Where does the second text land?"
+        },
+        {"text": "OpenLate", "ok": true},
+        {"text": "LateOpen", "why": "The computer works from the top line down, so Open is sent first. What comes right after it?"},
+        {"text": "Late", "why": "Both lines run. The second one does not wipe the first; it adds to it. So what do you see in the end?"}
+      ],
+      "why": "Yes. Top line first, then the next, with no space or new line unless you ask for one. The next item shows how to ask.",
+      "hints": [
+        "Pretend you are the computer. Do line 1 completely, then line 2.",
+        "The screen shows exactly what sits between the quotes. Is there a space or a new line in there?",
+        "`std::cout << \"Tea\";` and then `std::cout << \"pot\";` would show Teapot."
+      ],
+      "run": {"stdout": "OpenLate"}
+    },
+    {
+      "id": "cpp_beg_03",
+      "fmt": "fill_gap",
+      "concepts": ["newline", "semicolon"],
+      "assumes": ["cout", "insertion-operator", "string-literal"],
+      "prompt": "To move to the next line, put \\n inside the quotes. It is a backslash and a small n, short for new line. It is not shown; it only moves you down.\nFill the two gaps, so this shows Lights on and then moves to a new line.",
+      "code": ["std::cout << \"Lights on[[1]]\"[[2]]"],
+      "blanks": [
+        {
+          "accept": ["\\n"],
+          "label": "new line mark",
+          "raw": true,
+          "wrong": [
+            {"input": "/n", "say": "So close. The slash leans the other way: a backslash goes from top left to bottom right."},
+            {"input": "n", "say": "A plain n would be shown as the letter n. Put a backslash in front to give it its special meaning."},
+            {"input": "\\N", "say": "The backslash is right. Now a small n, not a capital one."},
+            {"input": "\\", "say": "Good start. The backslash needs its letter: n, for new line."}
+          ],
+          "miss": "This gap needs the two characters that mean new line: a backslash, then a small n."
+        },
+        {
+          "accept": [";"],
+          "label": "end mark",
+          "wrong": [
+            {"input": ":", "say": "That is a colon, two dots. The end of a statement is a dot above a comma."},
+            {"input": [".", ","], "say": "Good thinking: a sentence would end that way. C++ uses another mark for it, the semicolon."}
+          ],
+          "miss": "This gap is the end of the statement. Which mark closes every statement?"
+        }
+      ],
+      "why": "Right. The next thing printed will start on a fresh line, because you asked for it.",
+      "hints": [
+        "Gap 1 is inside the quotes, gap 2 is at the very end of the line.",
+        "New line is a backslash followed by n. A statement always ends with the same mark.",
+        "`std::cout << \"Closed\\n\";` shows Closed and moves down. Look at what sits just before the last quote mark, and just after it."
+      ],
+      "run": {"stdout": "Lights on\n"}
+    },
+    {
+      "id": "cpp_beg_04",
+      "fmt": "type_along",
+      "concepts": ["variable", "int"],
+      "assumes": ["initialisation", "name", "semicolon", "type"],
+      "prompt": "Make your first box. Type this line, and read what each piece does as you go.",
+      "steps": [
+        {
+          "line": "int door_count = 2;",
+          "parts": [
+            ["int", "the type: this box holds a whole number"],
+            ["door_count", "the name, so you can find the box again"],
+            ["=", "put the value on the right into the box"],
+            ["2", "the value that goes in"],
+            [";", "the end of the statement"]
+          ]
+        }
+      ],
+      "coach": [
+        ["^\\s*I(nt|NT)\\b", "The type is written in small letters: int."],
+        ["door\\s+count|door-count", "A name is one word, with no space or dash. The underscore _ joins the two parts: door_count."],
+        ["==", "Just one = here. One = puts a value in the box."],
+        ["\"|two", "Write the number as a plain digit, with no quote marks."],
+        ["^\\s*int\\s+door_count\\s*=\\s*2\\s*$", "Everything is there except the end of the statement."]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "You made a variable. From this line on, door_count means 2 in the program.",
+      "hints": [
+        "Five pieces: the type, the name, =, the value, and the end mark.",
+        "On most keyboards the underscore _ is on the dash key: hold Shift.",
+        "`int window_count = 9;` makes another box. The shape is the same; only the name and the value change."
+      ],
+      "run": {"post": ["std::cout << door_count;"], "stdout": "2"}
+    },
+    {
+      "id": "cpp_beg_05",
+      "fmt": "spot_mistake",
+      "concepts": ["compiler", "semicolon"],
+      "assumes": ["variable", "int", "initialisation", "name", "type"],
+      "prompt": "You are the compiler now. Two of these lines are fine and one has a mistake. Type the number of the line with the mistake.",
+      "code": ["int lift_count = 3;", "int tool_count = 12", "int van_count = 1;"],
+      "target": "line",
+      "answer": 2,
+      "fix": "int tool_count = 12;",
+      "whys": [
+        "Line 1 has all five pieces: type, name, =, value and the end mark. Look for a line where one of the five is missing.",
+        null,
+        "Line 3 is complete. It is short only because the number is short. Count the pieces in each line, up to the last one."
+      ],
+      "why": "Good eye. Line 2 has no semicolon, so the compiler thinks the statement is still going. It often points at the line after, so when a message looks odd, check the line above it.",
+      "hints": [
+        "Do not look at the numbers or the names. Look at the shape of each line.",
+        "Each line needs five pieces: type, name, =, value, end mark.",
+        "In `int fan_count = 4` the last piece is missing. One line above has the same problem."
+      ],
+      "run": {"post": ["std::cout << tool_count;"], "stdout": "12"}
+    },
+    {
+      "id": "cpp_beg_06",
+      "fmt": "fill_gap",
+      "concepts": ["int", "initialisation"],
+      "assumes": ["variable", "name", "type"],
+      "prompt": "The car has 5 seats, a whole number. Fill the gaps to make the box and put 5 in it.",
+      "code": ["[[1]] seat_count [[2]] 5;"],
+      "blanks": [
+        {
+          "accept": ["int"],
+          "label": "the type",
+          "wrong": [
+            {"input": ["Int", "INT"], "say": "Right word. Write it in small letters."},
+            {"input": ["integer", "Integer", "number", "whole"], "say": "Right idea. C++ uses the short form of integer, three letters long."},
+            {
+              "input": ["box", "variable", "var", "let"],
+              "say": "It is a box, yes. But C++ wants to know what kind of thing goes in. Which type holds whole numbers?"
+            },
+            {"input": ["std::cout", "cout"], "say": "That one shows things on the screen. Here you are making a box, so start with its type."}
+          ],
+          "miss": "Gap 1 is the type: what kind of thing fits in the box. Here it is a whole number."
+        },
+        {
+          "accept": ["="],
+          "label": "the sign that fills the box",
+          "wrong": [
+            {"input": "==", "say": "One = is enough. One = puts the value in. Two together ask a question, and you will meet that later."},
+            {"input": [":", "<<", "<-"], "say": "Good thinking: something goes into the box. C++ writes that with the sign you know from maths."},
+            {"input": ["is", "equals"], "say": "Said out loud, yes. In C++ it is one sign on your keyboard."}
+          ],
+          "miss": "Gap 2 puts the 5 into the box. Which sign did that in the lines you saw before?"
+        }
+      ],
+      "why": "Exactly. Say it like this: make a whole-number box called seat_count and put 5 in it.",
+      "hints": [
+        "Gap 1 says what fits in the box. Gap 2 puts the value in.",
+        "The type for whole numbers has three letters. The sign in the middle is an action, not a fact.",
+        "`int mirror_count = 3;` has both missing pieces, in the same places."
+      ],
+      "run": {"post": ["std::cout << seat_count;"], "stdout": "5"}
+    },
+    {
+      "id": "cpp_beg_07",
+      "fmt": "predict",
+      "concepts": ["variable-use", "string-literal"],
+      "assumes": ["variable", "cout", "insertion-operator", "initialisation"],
+      "prompt": "Look closely at the second line. What will the screen show?",
+      "code": ["int lift_count = 3;", "std::cout << \"lift_count\";"],
+      "options": [
+        {"text": "3", "why": "It would be 3 without the quote marks. With them, C++ does not look in the box. It treats what is inside as plain text."},
+        {"text": "lift_count", "ok": true},
+        {
+          "text": "\"lift_count\", quote marks included",
+          "why": "Nearly. The quote marks only say where the text starts and stops. They never reach the screen."
+        },
+        {"text": "Nothing", "why": "Something does show. std::cout sends whatever follows << to the screen, and here that is text."}
+      ],
+      "why": "Yes. Quote marks mean: show these letters. No quote marks means: look in the box. Mixing them up is a very common slip.",
+      "hints": [
+        "Is lift_count on line 2 the name of a box, or is it text?",
+        "Anything between double quotes is shown letter by letter.",
+        "`std::cout << \"key\";` shows key, even when there is a box called key."
+      ],
+      "run": {"stdout": "lift_count"}
+    },
+    {
+      "id": "cpp_beg_08",
+      "fmt": "predict",
+      "concepts": ["assignment", "arithmetic-operator"],
+      "assumes": ["run-order", "variable-use", "initialisation", "cout", "insertion-operator"],
+      "prompt": "Follow the box line by line. Type what the screen shows at the end.",
+      "code": ["int cars = 2;", "cars = 5;", "cars = cars + 1;", "std::cout << cars;"],
+      "expect": "6",
+      "wrong": [
+        {
+          "input": "2",
+          "say": "2 was the first value. Line 2 put something else in, and there is room for only one thing. What is in the box after line 2?"
+        },
+        {"input": "5", "say": "Right up to line 2. Line 3 changes the box once more: read it, add 1, put the answer back."},
+        {"input": "3", "say": "You added 1 to the first value. By the time line 3 runs, line 2 has already replaced it."},
+        {"input": ["7", "8"], "say": "It looks as if you added the 2 and the 5. The box does not collect values. Each new one replaces the old one."},
+        {"input": "1", "say": "Line 3 does more than put 1 in. It reads the box first, then adds 1 to what it finds."},
+        {"input": "cars", "say": "There are no quote marks around cars on line 4, so C++ looks in the box. What is in there?"},
+        {"input": ["cars = 6", "cars = 6;", "cars=6", "cars=6;", "cars: 6", "cars 6", "6 cars"], "say": "You followed the box all the way. The screen shows only what is inside it, never its name."},
+        {"input": "6;", "say": "The semicolon ends the statement in the code. It never reaches the screen, so leave it out."},
+        {"input": ["error", "Error", "an error", "error message", "an error message", "An error message", "nothing", "Nothing"], "say": "C++ can read all four lines. A box may get a new value as often as you like. What is in it at the end?"},
+        {"input": ["six", "Six"], "say": "Write it the way the screen shows it: with a digit, not as a word."},
+        {"input": ["5+1", "5 + 1", "51", "cars + 1", "cars+1"], "say": "The adding is done before the box is filled, so one number comes out. Which one?"},
+        {
+          "input": ["256", "2 5 6", "2, 5, 6", "2,5,6"],
+          "say": "You followed every step correctly. But only the last line prints, and it prints once. What is in the box by then?"
+        }
+      ],
+      "miss": "Take some paper and draw one box. After each line, cross out the old number and write the new one. What is left?",
+      "why": "Yes: 2, then 5, then 6. Following values line by line is called tracing, and you will use it every day.",
+      "hints": [
+        "Draw one box on paper. Update it after every line.",
+        "The box holds one value. On line 3, do the right side first, then put the answer back in.",
+        "With `int fans = 1;` then `fans = 8;` then `fans = fans + 1;` the box ends up holding 9."
+      ],
+      "run": {"stdout": "6"}
+    },
+    {
+      "id": "cpp_beg_09",
+      "fmt": "choose",
+      "concepts": ["task-words", "name"],
+      "assumes": ["int", "initialisation", "string-literal", "type", "declaration"],
+      "prompt": "The task says: Declare an int variable named car_count and initialize it to 6.\nWhich line does that?",
+      "options": [
+        {"text": "car_count int = 6;", "why": "All the right pieces, in another order. C++ wants the type first, then the name."},
+        {
+          "text": "int car_count = \"6\";",
+          "why": "The quote marks turn 6 into text, and an int box holds only whole numbers. How do you write a plain number?"
+        },
+        {"text": "int car_count = 6;", "ok": true},
+        {"text": "int 6 = car_count;", "why": "= moves the right side into the left side. So the box has to be on the left and the value on the right."}
+      ],
+      "why": "Yes. Type, name, =, value, semicolon. Next you write one yourself, and you have seen every piece of it.",
+      "hints": [
+        "Find the type in the task first. It is the first thing in the line.",
+        "The order is type, name, =, value, semicolon. Numbers have no quote marks.",
+        "Declare an int variable named fan_count and initialize it to 2 becomes `int fan_count = 2;`."
+      ],
+      "run": {"post": ["std::cout << car_count;"], "stdout": "6"}
+    },
+    {
+      "id": "cpp_beg_10",
+      "fmt": "write",
+      "concepts": ["task-words"],
+      "assumes": ["int", "name", "initialisation", "semicolon", "type", "declaration"],
+      "q": {
+        "id": "cpp_beg_10",
+        "prompt": "Your turn, with no help on the line. Declare an int variable named tire_count and initialize it to 8.\nThis time Enter only starts a new line, because real code can have many. When you are done, press CHECK or Ctrl+Enter.",
+        "ctx": {"kind": "fn", "sig": "void _q()"},
+        "assertion": {
+          "type": "pattern",
+          "structure": "int tire_count = 8;",
+          "structure_alts": [],
+          "required": [],
+          "forbidden": [],
+          "decl_types": {"tire_count": {"type": "int", "deduce": "int prvalue"}},
+          "init": {},
+          "counts": {},
+          "free_names": []
+        },
+        "hints": [
+          "Read the task again and pick out three things: the type, the name, the value.",
+          "The order is type, name, =, value, semicolon. The task does not mention the semicolon, but C++ needs it.",
+          "`int belt_count = 3;` does the same job for another box. Change the name and the value."
+        ]
+      },
+      "coach": [
+        ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. This task needs no quotes, and the semicolon is the plain one."],
+        ["^\\s*//[^\\n]*\\s*$", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
+        ["\\bmain\\s*\\(", "Good, that is what a full program looks like. Here, type only the line inside the braces."],
+        ["^\\s*int\\s+tire_count\\s*=\\s*8\\s*;\\s*\\S", "Your first line is right. Send only that line."],
+        ["==", "One = is enough. One = puts the value in the box."],
+        ["[\"']\\s*8|8\\s*[\"']", "8 is a number, so it needs no quote marks. An int box holds whole numbers, not text."],
+        ["[\"']", "No quote marks in this line. Only text gets them, never a type or a name."],
+        [
+          "^\\s*tire_count\\s*=\\s*8\\s*;?\\s*$",
+          "The name and the value are right. But the box does not exist yet, so start the line with its type. Which type holds whole numbers?"
+        ],
+        ["^\\s*tire_count\\s*=", "The box does not exist yet, so start the line with its type. Then check the value."],
+        ["^\\s*tire_count\\b", "The type comes first, then the name. What is the type in this task?"],
+        [
+          "^\\s*(Int|INT|integer|Integer|number|let|var|declare|Declare)\\b",
+          "The line starts with the type, and C++ spells this one int, in small letters."
+        ],
+        ["^\\s*(double|float|long|short|char|bool)\\b", "That is a real type, but the task asks for an int."],
+        ["^\\s*int\\s*=", "The type is in the right place. The name is missing. What name does the task give?"],
+        ["^\\s*(?:int\\s+\\d|\\d+\\s*=)", "The box goes on the left of = and the value on the right. Turn them around."],
+        ["^\\s*int\\s+tire(\\s+|-)count", "A name cannot have a space or a dash in it. Join the two words with an underscore, as the task does."],
+        [
+          "^\\s*int\\s+tire_count\\s*;?\\s*$",
+          "You made the box, but you have not put a value in it. The task also says initialize: put the first value in, on the same line."
+        ],
+        ["^\\s*int\\s+tire_count\\s*;", "Close. The task wants one statement: make the box and put the value in on the same line."],
+        ["^\\s*int\\s+tire_count\\s+\\d", "The sign that puts the value in the box is missing: ="],
+        ["^\\s*int\\s+(?!tire_count\\b)[A-Za-z_]", "Check the name. It has to match the task letter for letter, small letters and underscore included."],
+        ["^\\s*int\\s+tire_count\\s*:", "Good order. The sign between the name and the value is =, not a colon."],
+        ["=\\s*(?!int\\b)[A-Za-z]", "Write the number with a digit."],
+        ["[:,.]\\s*$", "Look at the very last mark. A statement ends with a semicolon, the dot above a comma."],
+        ["^\\s*int\\s+tire_count\\s*=\\s*(?!8\\s*;)-?\\d[\\w.]*\\s*;", "The shape is right. Check the value: copy the whole number from the task."],
+        ["^\\s*int\\s+tire_count\\s*=\\s*8\\s*$", "Nearly there. One mark is missing at the very end. What closes every statement?"]
+      ],
+      "miss": "Not yet. Use this pattern and fill it from left to right: type name = value;",
+      "why": "You wrote C++ from a plain sentence, with no help. The next tier starts with a task just like this one."
+    }
+  ]
+}

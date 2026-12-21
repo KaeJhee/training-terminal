@@ -1,0 +1,374 @@
+{
+  "v": 1,
+  "track": "python",
+  "groups": [
+    {"id": "steps", "label": "How a program runs",
+     "concepts": ["program", "run-order", "line-end", "error-message"],
+     "read": [{"kind": "beg", "ref": "py_beg_r1"}, {"kind": "beg", "ref": "py_beg_02"}, {"kind": "beg", "ref": "py_beg_05"}]},
+    {"id": "printing", "label": "Showing text",
+     "concepts": ["print", "string-literal"],
+     "read": [{"kind": "beg", "ref": "py_beg_r1"}, {"kind": "beg", "ref": "py_beg_01"}, {"kind": "beg", "ref": "py_beg_03"}]},
+    {"id": "making", "label": "Making a variable",
+     "concepts": ["variable", "initialisation", "number"],
+     "read": [{"kind": "beg", "ref": "py_beg_r2"}, {"kind": "beg", "ref": "py_beg_04"}, {"kind": "beg", "ref": "py_beg_06"}]},
+    {"id": "names", "label": "Names, numbers and text",
+     "concepts": ["name", "number", "text-vs-number"],
+     "read": [{"kind": "beg", "ref": "py_beg_r2"}, {"kind": "beg", "ref": "py_beg_r3"}, {"kind": "beg", "ref": "py_beg_06"}, {"kind": "beg", "ref": "py_beg_09"}]},
+    {"id": "changing", "label": "Using and changing a value",
+     "concepts": ["variable-use", "assignment", "arithmetic-operator"],
+     "read": [{"kind": "beg", "ref": "py_beg_r3"}, {"kind": "beg", "ref": "py_beg_07"}, {"kind": "beg", "ref": "py_beg_08"}]},
+    {"id": "tasks", "label": "Reading a task",
+     "concepts": ["task-words", "initialisation", "print"],
+     "read": [{"kind": "beg", "ref": "py_beg_r4"}, {"kind": "beg", "ref": "py_beg_09"}, {"kind": "beg", "ref": "py_beg_10"}]}
+  ],
+  "pages": [
+    {"id": "py_beg_r1", "file": "page-1.md", "before": 1, "title": "What a program is",
+     "concepts": ["program", "run-order", "print", "string-literal", "line-end", "error-message"]},
+    {"id": "py_beg_r2", "file": "page-2.md", "before": 4, "title": "A variable is a labelled box",
+     "concepts": ["variable", "initialisation", "name", "number"]},
+    {"id": "py_beg_r3", "file": "page-3.md", "before": 7, "title": "Using the box",
+     "concepts": ["variable-use", "assignment", "arithmetic-operator", "text-vs-number", "comment"]},
+    {"id": "py_beg_r4", "file": "page-4.md", "before": 9, "title": "Reading a task",
+     "concepts": ["task-words"]}
+  ],
+  "items": [
+    {
+      "id": "py_beg_01",
+      "fmt": "type_along",
+      "concepts": ["print", "string-literal"],
+      "assumes": ["program", "line-end"],
+      "prompt": "Your first line of Python. Type it exactly as shown, then press Enter.",
+      "steps": [
+        {
+          "line": "print('Hello, garage!')",
+          "parts": [
+            ["print", "the instruction: show something on the screen"],
+            ["(", "an opening bracket. What you want to show comes next"],
+            ["'Hello, garage!'", "the text to show, between two straight quote marks"],
+            [")", "a closing bracket. The line stops here, with no other mark"]
+          ]
+        }
+      ],
+      "coach": [
+        ["^\\s*P(rint|RINT)\\b", "Small letters all the way: print. Big and small letters are different in Python."],
+        ["^\\s*print\\s*[\\[{<]", "Those brackets have the wrong shape for this job. print takes the round ones: ( and )"],
+        ["''|\"\"", "The text gets one quote mark on each side. Somewhere there are two side by side."],
+        ["[`´]", "That slanted mark is not a quote mark in Python. Use the straight one: '"],
+        ["^\\s*print\\s*['\"]", "An opening bracket goes between print and the text: ("],
+        ["^\\s*print\\s*\\(\\s*[^'\"\\s()][^'\"]*$", "Text needs quote marks. Put one right before the H and one right after the !"],
+        ["^\\s*print\\s*\\(\\s*[^'\"\\s()][^'\"]*['\"][^'\"]*$", "The text has no opening quote mark. Put one right before the H."],
+        ["\\(\\s*'[^']*\"|\\(\\s*\"[^\"]*'", "The text starts with one kind of quote mark and stops with the other. Use the same one on both sides."],
+        ["\\(\\s*'[^']*$|\\(\\s*\"[^\"]*$", "The text has no closing quote mark. Put one right after the !"],
+        ["['\"]\\s*hello", "Big and small letters count inside the text too. Hello starts with a big H."],
+        ["[;:.,]\\s*$", "Python needs no mark at the end of a line. Take the last one away."],
+        ["^\\s*print\\s*\\(\\s*'Hello, garage!'\\s*$", "Everything is there except the very end. The bracket is still open. What closes it?"]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "That is a real line of Python. In a program it shows Hello, garage! on the screen.",
+      "hints": [
+        "Work from left to right. There are four pieces, and each one has a label above.",
+        "The text needs a quote mark on both sides, and the bracket that you open must be closed again.",
+        "`print('Good morning')` has the same four pieces, with other words between the quote marks."
+      ],
+      "run": {"stdout": "Hello, garage!"}
+    },
+    {
+      "id": "py_beg_02",
+      "fmt": "predict",
+      "concepts": ["run-order"],
+      "assumes": ["print", "string-literal"],
+      "prompt": "Two lines this time. What will the screen show? Take a guess first. A wrong guess teaches just as much.",
+      "code": ["print('Open')", "print('Late')"],
+      "options": [
+        {
+          "text": "OpenLate, side by side",
+          "why": "The order is right. But print does one more small job after it shows the text. Where does it leave you for the next text?"
+        },
+        {"text": "Open, then Late on a new line", "ok": true},
+        {"text": "Late, then Open on a new line", "why": "The computer works from the top line down. Which text stands on the top line?"},
+        {"text": "Only Late", "why": "Both lines run. The second one does not wipe the first, it adds to it. So what do you see in the end?"}
+      ],
+      "why": "Yes. The top line runs first, then the next one. After each text, print moves down to a new line by itself.",
+      "hints": [
+        "Pretend you are the computer. Do line 1 completely, then line 2.",
+        "print always moves down one line when it is done.",
+        "`print('Tea')` and then `print('Milk')` would show Tea, and Milk on the line below it."
+      ],
+      "run": {"stdout": "Open\nLate"}
+    },
+    {
+      "id": "py_beg_03",
+      "fmt": "fill_gap",
+      "concepts": ["print"],
+      "assumes": ["string-literal"],
+      "prompt": "This line should show Lights on, but two small pieces are missing. Fill the two gaps.",
+      "code": ["print[[1]]'Lights on'[[2]]"],
+      "blanks": [
+        {
+          "accept": ["("],
+          "label": "before the text",
+          "wrong": [
+            {"input": ["[", "{", "<"], "say": "A bracket is the right idea. print takes the round kind."},
+            {"input": ")", "say": "That one closes. Here, before the text, you need the one that opens."},
+            {"input": "()", "say": "That is the pair in one place. The text goes between them, so gap 1 takes only the first of the two."},
+            {"input": ["('", "(\"", "'("], "say": "The text has its quote marks already. Gap 1 takes only one mark."},
+            {"input": ["'", "\""], "say": "The text has its quote marks already. What else holds the text you want to show?"},
+            {"input": ["=", ":"], "say": "That sign has another job. Here you need the mark that opens a space for the text."}
+          ],
+          "miss": "Gap 1 sits between print and the text. Look at the first line you typed: what stood there?"
+        },
+        {
+          "accept": [")"],
+          "label": "after the text",
+          "wrong": [
+            {"input": ["]", "}", ">"], "say": "A bracket is the right idea. print takes the round kind."},
+            {"input": "(", "say": "That one opens. Here, after the text, you need the one that closes."},
+            {"input": "()", "say": "That is the pair in one place. The text goes between them, so gap 2 takes only the second of the two."},
+            {"input": ["')", "\")", ")'"], "say": "The text has its quote marks already. Gap 2 takes only one mark."},
+            {"input": ["'", "\""], "say": "The text has its quote marks already. Something else is still open at this point."},
+            {"input": [";", ".", ":", "!"], "say": "Python needs no end mark. But something you opened in gap 1 has to be closed."}
+          ],
+          "miss": "Gap 2 is the very end of the line. What you open in gap 1 has to be closed here."
+        }
+      ],
+      "why": "Right. Whatever stands between the two brackets is what print shows.",
+      "hints": [
+        "Gap 1 is right after print. Gap 2 is at the very end of the line.",
+        "The two missing pieces are a pair. One opens, the other closes.",
+        "`print('Engine off')` has both pieces. Look at what sits just before the first quote mark, and just after the last."
+      ],
+      "run": {"stdout": "Lights on"}
+    },
+    {
+      "id": "py_beg_04",
+      "fmt": "type_along",
+      "concepts": ["variable", "initialisation"],
+      "assumes": ["name", "number", "line-end"],
+      "prompt": "Make your first box. Type this line, and read what each piece does as you go.",
+      "steps": [
+        {
+          "line": "door_count = 2",
+          "parts": [
+            ["door_count", "the name, so you can find the box again"],
+            ["=", "put the value on the right into the box"],
+            ["2", "the value that goes in, a whole number"]
+          ]
+        }
+      ],
+      "coach": [
+        ["^\\s*(int|let|var|const)\\b", "Python needs no word in front of the name. It looks at the value and knows what kind it is."],
+        ["door\\s+count|door-count", "A name is one word, with no space or dash. The underscore _ joins the two parts: door_count."],
+        ["==", "Just one = here. One = puts a value in the box."],
+        [":", "No colon here. The = does the job on its own."],
+        ["^\\s*['\"]?(2|two)\\b.*=", "The box goes on the left of = and the value on the right. Turn them around."],
+        ["['\"]\\s*door_count|door_count\\s*['\"]\\s*=", "A name has no quote marks. Only text gets them."],
+        ["=\\s*['\"]|two", "Write the number as a plain digit, with no quote marks."],
+        ["[;,.]\\s*$", "Python needs no mark at the end of a line. Take the last one away."],
+        ["^\\s+door_count\\s*=\\s*2\\s*$", "Take away the space in front. This line starts at the very left."]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "You made a variable. From this line on, door_count means 2 in the program.",
+      "hints": [
+        "Three pieces: the name, the = sign and the value.",
+        "On most keyboards the underscore _ is on the dash key: hold Shift.",
+        "`window_count = 9` makes another box. The shape is the same; only the name and the value change."
+      ],
+      "run": {"post": ["print(door_count)"], "stdout": "2"}
+    },
+    {
+      "id": "py_beg_05",
+      "fmt": "spot_mistake",
+      "concepts": ["string-literal", "error-message"],
+      "assumes": ["variable", "initialisation", "name", "number"],
+      "prompt": "You are Python now, and you read a program before it runs. Two of these lines are fine and one has a mistake. Type the number of the line with the mistake.",
+      "code": ["bay = 3", "shop_city = 'Reno", "van = 1"],
+      "target": "line",
+      "answer": 2,
+      "fix": "shop_city = 'Reno'",
+      "whys": [
+        "Line 1 has all it needs: a name, = and a value. The value is a number, so no quote marks are missing. Which line starts something and never finishes it?",
+        null,
+        "Line 3 is short, but it is complete: a name, = and a number. Look at the right side of = in each line."
+      ],
+      "why": "Good eye. The text on line 2 has no closing quote mark, so Python cannot tell where it stops. The error message names line 2.",
+      "hints": [
+        "Do not think about what the names mean. Look at the shape of each line.",
+        "Numbers stand alone. Text needs a quote mark where it starts and another one where it stops.",
+        "In `car_colour = 'Red` one quote mark is missing at the end. One line above has the same problem."
+      ],
+      "run": {"post": ["print(shop_city)"], "stdout": "Reno"}
+    },
+    {
+      "id": "py_beg_06",
+      "fmt": "fill_gap",
+      "concepts": ["initialisation", "number"],
+      "assumes": ["variable", "name"],
+      "prompt": "The car has 5 seats. Fill the gaps to make the box and put the whole number 5 in it.",
+      "code": ["seat_count [[1]] [[2]]"],
+      "blanks": [
+        {
+          "accept": ["="],
+          "label": "the sign that fills the box",
+          "wrong": [
+            {"input": "==", "say": "One is enough. One puts the value in. Two together ask a question, and you will meet that later."},
+            {"input": [":", ":=", "<-", "<", "->", "=>"], "say": "Good thinking: something goes into the box. Python writes that with one sign, the one you know from maths."},
+            {"input": ["is", "equals", "equal", "to"], "say": "Said out loud, yes. In Python it is one sign on your keyboard."},
+            {"input": ["5", "=5", "= 5"], "say": "The number goes in gap 2. Gap 1 takes only the sign that stands in front of it."}
+          ],
+          "miss": "Gap 1 puts the value into the box. Which sign did that in the lines you saw before?"
+        },
+        {
+          "accept": ["5"],
+          "label": "the value",
+          "wrong": [
+            {"input": ["'5'", "\"5\"", "'5", "5'"], "say": "Quote marks make it text. The task asks for a whole number. How do you write a plain number?"},
+            {"input": ["five", "Five", "'five'", "\"five\""], "say": "Right number. Write it with a digit, not in letters."},
+            {"input": ["5.0", "5."], "say": "That has a decimal point in it. A whole number is only digits."},
+            {"input": ["5;", "5,"], "say": "The number is right. Python needs no mark after it."},
+            {"input": ["seat_count", "seats", "5 seats"], "say": "The box has its name already. Only the number goes in here."}
+          ],
+          "miss": "Gap 2 is the value that goes into the box: the number of seats, as a plain digit."
+        }
+      ],
+      "why": "Exactly. Say it like this: put 5 in the box called seat_count. Python makes the box for you.",
+      "hints": [
+        "Gap 1 is the sign that puts something in the box. Gap 2 is what goes in.",
+        "The sign is an action here, not a fact. A whole number has no quote marks.",
+        "`mirror_count = 3` has both missing pieces, in the same places."
+      ],
+      "run": {"post": ["print(seat_count)"], "stdout": "5"}
+    },
+    {
+      "id": "py_beg_07",
+      "fmt": "predict",
+      "concepts": ["variable-use", "string-literal"],
+      "assumes": ["variable", "print", "initialisation"],
+      "prompt": "Look closely at the second line. What will the screen show?",
+      "code": ["cars = 3", "print('cars')"],
+      "options": [
+        {"text": "3", "why": "It would be 3 without the quote marks. With them, Python does not look in the box. It treats what is inside as plain text."},
+        {"text": "cars", "ok": true},
+        {
+          "text": "'cars', quote marks included",
+          "why": "Nearly. The quote marks only say where the text starts and stops. They never reach the screen."
+        },
+        {"text": "An error message", "why": "Python can read both lines. Text between quote marks may be any word, so there is nothing to complain about."}
+      ],
+      "why": "Yes. Quote marks mean: show these letters. No quote marks means: look in the box. Mixing them up is a very common slip.",
+      "hints": [
+        "Is cars on line 2 the name of a box, or is it text?",
+        "Anything between quote marks is shown letter by letter.",
+        "`print('key')` shows key, even when there is a box called key."
+      ],
+      "run": {"stdout": "cars"}
+    },
+    {
+      "id": "py_beg_08",
+      "fmt": "predict",
+      "concepts": ["assignment", "arithmetic-operator"],
+      "assumes": ["run-order", "variable-use", "initialisation", "print"],
+      "prompt": "Follow the box line by line. Type what the screen shows at the end.",
+      "code": ["cars = 2", "cars = 5", "cars = cars + 1", "print(cars)"],
+      "expect": "6",
+      "wrong": [
+        {
+          "input": "2",
+          "say": "2 was the first value. Line 2 put something else in, and there is room for only one thing. What is in the box after line 2?"
+        },
+        {"input": "5", "say": "Right up to line 2. Line 3 changes the box once more: read it, add 1, put the answer back."},
+        {"input": "3", "say": "You added 1 to the first value. By the time line 3 runs, line 2 has already replaced it."},
+        {"input": ["7", "8"], "say": "It looks as if you added the 2 and the 5. The box does not collect values. Each new one replaces the old one."},
+        {"input": "1", "say": "Line 3 does more than put 1 in. It reads the box first, then adds 1 to what it finds."},
+        {"input": "cars", "say": "There are no quote marks around cars on line 4, so Python looks in the box. What is in there?"},
+        {"input": ["5+1", "5 + 1", "51", "cars + 1", "cars+1"], "say": "The adding is done before the box is filled, so one number comes out. Which one?"},
+        {
+          "input": ["256", "2 5 6", "2, 5, 6", "2,5,6"],
+          "say": "You followed every step correctly. But only the last line prints, and it prints once. What is in the box by then?"
+        },
+        {
+          "input": ["error", "Error", "an error", "error message", "an error message", "An error message", "nothing", "Nothing"],
+          "say": "Python can read all four lines. A box may get a new value as often as you like. What is in it at the end?"
+        },
+        {"input": ["six", "Six"], "say": "Nearly. The screen shows a digit, not a word."},
+        {"input": ["print(6)", "cars = 6", "cars=6", "cars: 6", "cars 6", "6 cars", "(6)", "6;"], "say": "Type only what the screen shows, with nothing around it."}
+      ],
+      "miss": "Take some paper and draw one box. After each line, cross out the old number and write the new one. What is left?",
+      "why": "Yes: 2, then 5, then 6. Following values line by line is called tracing, and you will use it every day.",
+      "hints": [
+        "Draw one box on paper. Update it after every line.",
+        "The box holds one value. On line 3, do the right side first, then put the answer back in.",
+        "With `fans = 1` then `fans = 8` then `fans = fans + 1` the box ends up holding 9."
+      ],
+      "run": {"stdout": "6"}
+    },
+    {
+      "id": "py_beg_09",
+      "fmt": "choose",
+      "concepts": ["text-vs-number", "task-words"],
+      "assumes": ["name", "number", "initialisation", "string-literal"],
+      "prompt": "The task says: Set lift_count to the number 7.\nWhich line does that?",
+      "options": [
+        {"text": "lift_count = '7'", "why": "The box and the sign are fine. But the quote marks turn 7 into text, and the task asks for a number."},
+        {"text": "7 = lift_count", "why": "= moves the right side into the left side. So the box has to be on the left and the value on the right."},
+        {"text": "lift_count = 7", "ok": true},
+        {"text": "lift count = 7", "why": "Nearly. A name is one word, and this one has a space in it. Look at how the task writes the name."}
+      ],
+      "why": "Yes. Name, =, value, and no quote marks around a number. Next you write a line yourself, and you have seen every piece of it.",
+      "hints": [
+        "Find two things in the task first: the name and the value.",
+        "The name goes on the left, copied exactly. A number has no quote marks.",
+        "Set fan_count to the number 2 becomes `fan_count = 2`."
+      ],
+      "run": {"post": ["print(lift_count * 2)"], "stdout": "14"}
+    },
+    {
+      "id": "py_beg_10",
+      "fmt": "write",
+      "concepts": ["task-words", "name"],
+      "assumes": ["variable", "initialisation", "string-literal", "line-end"],
+      "q": {
+        "id": "py_beg_10",
+        "prompt": "Your turn, with no help on the line. Define a variable tire_brand and set it to 'Apex'.\nThis time Enter only starts a new line, because real code can have many. When you are done, press CHECK or Ctrl+Enter.",
+        "fallback_expected": "tire_brand = 'Apex'",
+        "assertion": {"type": "binding", "name": "tire_brand", "value": "Apex"},
+        "hints": [
+          "Read the task again and pick out two things: the name and the value.",
+          "The order is name, =, value. This value is text, and its quote marks belong to it.",
+          "`belt_brand = 'Volta'` does the same job for another box. Change the name and the text."
+        ]
+      },
+      "coach": [
+        ["[‘’“”„‟＂＇]", "Your keyboard typed curly quote marks. Python knows only the straight ones: ' or \""],
+        ["[`´]", "That slanted mark is not a quote mark in Python. Use the straight one: ' or \""],
+        ["^\\s*#[^\\n]*$", "Everything after # is a note that Python skips. Take the # away and your line counts."],
+        ["^tire_brand\\s*=\\s*(['\"])Apex\\1[ \\t]*\\r?\\n\\s*\\S", "Your first line is right. Send only that line."],
+        ["\\bprint\\b", "print shows something on the screen. This task only asks for a box with a value in it."],
+        ["=\\s*=", "One = is enough. One = puts the value in the box."],
+        ["^\\s*(?!tire_brand\\b)[^=]*=\\s*['\"]?tire_brand\\b", "The box goes on the left of = and the value on the right. Turn them around."],
+        ["^\\s*['\"]\\s*[Tt]ire", "The name has no quote marks. Only the text gets them."],
+        ["^\\s*[Aa]pex\\s*$", "That is what goes into the box. First comes the name of the box, then =, then this text in quote marks."],
+        ["^\\s*['\"]", "That is a value with no box to go in. Start the line with the name from the task, then the = sign."],
+        ["^\\s*(define|Define|set|Set|assign|store|let|var|const|str|string|variable|def)\\s+[A-Za-z]", "Python needs no word in front of the name. Start the line with the name itself."],
+        ["^\\s*[Tt]ire(\\s+|-)[Bb]rand", "A name cannot have a space or a dash in it. Join the two words with an underscore, as the task does."],
+        ["^\\s*(?!tire_brand\\b)(?![Aa]pex\\s*$)[A-Za-z_]", "Check the name. It has to match the task letter for letter, small letters and underscore included."],
+        ["^\\s*tire_brand\\s*:", "No colon here. After the name comes the = sign on its own."],
+        ["^\\s*tire_brand\\s*$", "That is the name. Now put the value in the box: after the name comes =, then the text."],
+        ["^\\s*tire_brand\\s*=\\s*$", "Good start. What goes into the box? Look for the text in the task."],
+        ["^\\s*tire_brand\\s*(['\"]|[A-Za-z<>-])", "Only the = sign puts a value in the box. It goes between the name and the text."],
+        ["=\\s*\\n|\\n\\s*=", "Keep the whole instruction on one line: the name, the = sign and the text."],
+        ["['\"]['\"]\\s*Apex", "The text gets one quote mark on each side, not two."],
+        ["=\\s*'[^'\"]*\"\\s*;?\\s*$|=\\s*\"[^'\"]*'\\s*;?\\s*$", "The text starts with one kind of quote mark and stops with the other. Use the same one on both sides."],
+        ["=\\s*(['\"])[^'\"]*$", "The text has no closing quote mark. Put one right after the last letter."],
+        ["=\\s*\\w[^'\"]*['\"]\\s*$", "The text has no opening quote mark. Put one right before the first letter."],
+        ["=\\s*[A-Za-z]\\w*\\s*[;,.]?\\s*$", "With no quote marks, Python takes that word for the name of a box. Text needs a quote mark on both sides."],
+        ["[()\\[\\]{}]", "This line needs no brackets. It is only the name, the = sign and the text."],
+        ["=\\s*(['\"])(\\s+Apex\\s*|Apex\\s+)\\1", "There is a space between the quote marks. Spaces count as part of the text, so take it out."],
+        ["=\\s*(['\"])Apex\\1\\s*(?:[^\\s;]|;\\s*;)", "Something stands after the text. Python needs no mark at the end of a line."],
+        ["=\\s*(['\"])(?!Apex\\1)[^'\"]*\\1", "Check the text between the quote marks. Copy it from the task letter for letter, the capital included."],
+        ["=\\s*[\\d.+-]", "This box should hold text, not a number. Copy the text from the task, quote marks included."]
+      ],
+      "miss": "Not yet. Use this pattern and fill it from left to right: name = 'text'",
+      "why": "You wrote Python from a plain sentence, with no help. The next tier starts with a task just like this one."
+    }
+  ]
+}
