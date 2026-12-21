@@ -1,0 +1,323 @@
+{
+"039885c10d994ac367dddef6e09161aac46ece3c8796b3c4475814041500370a": {
+"code": 1,
+"ok": true,
+"run_stderr": "\u001b[1mbook:3:17:\u001b[1m\u001b[31m runtime error: \u001b[1m\u001b[0m\u001b[1mindex 2 out of bounds for typ",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"1928ff7a3b81869fb0ed288dd79f6df38a50f0e380d57faf71ef41edfdaacd83": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:1: error: 'real' was not declared in this scope",
+"timed_out": false
+},
+"1a8ae9cba46fa9b43d70a3f2f58aeee5b9470822c94cbcbf0f08acf3474980b9": {
+"ok": true,
+"stderr": "book: In function 'int main()':\nbook:2:3: warning: statement has no effect [-Wunused-value]",
+"timed_out": false
+},
+"24f17cb9cb79b8eafeaf6e5d401e0c23048f5b51607f63f0ad9bb8084e3e37df": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"2c79b1172059dc48d10e79b7a8b8f32db6f141445597f54e2a78a5b37b09dbb6": {
+"ok": true,
+"stderr": "book: In function 'int main()':\nbook:2:14: warning: 'n' is used uninitialized [-Wuninitialized]\nbook:1:5: note: 'n' was declared here",
+"timed_out": false
+},
+"3132ef7567c149a8431899c921905d76ad952a115bdbb7b4daf4db6f4a57bbd8": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"33032cab01f27fb9667d8ba913a29093fd5ddcac554959e07fdb61b9b629fe48": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6",
+"timed_out": false
+},
+"3535e394a7aac743fc7830addc0c018c2dfb7768a8785d11a5c9dc06f670a4bc": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "2",
+"timed_out": false
+},
+"3edf787e0fbb473479d8a55acf43b3ca048668492358792c126b0f37497c7071": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"443d9334b787e334c0b282692f50ac035c5668fec3358051b34090d33bbf9705": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3.5",
+"timed_out": false
+},
+"566499092d19373333efc6c7734f19469f785dd2220ad0eeb84ce8a20e507242": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "27",
+"timed_out": false
+},
+"56884696f6718654e99475de8b984fffafa00c1624af8143542c840e814b091e": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:31: error: AVX vector return without AVX enabled changes the ABI [-Werror=psabi]\n/cefs/22/22e6cdc013c8541ce3d1548e_consolidated/compilers_c++_x86_gcc_13.3.0/lib/gcc/x86_64-linux-gnu/13.3.0/include/avxintrin.h:511:1: error: inlining failed in call to 'always_inline' 'float _mm256_cvtss_f32(__m256)': target specific option mismatch\nbook:2:32: note: called from here\n/cefs/22/22e6cdc013c8541ce3d1548e_consolidated/compilers_c++_x86_gcc_13.3.0/lib/gcc/x86_64-linux-gnu/13.3.0/include/avxintrin.h:1327:1: error: inlining failed in call to 'always_inline' '__m256 _mm256_set1_ps(float)': target specific option mismatch\nbook:1:26: note: called from here\ncc1plus: all warnings being treated as errors",
+"timed_out": false
+},
+"58b7d5e2cf30dbf39176b9c93db4e9a6feb0d6d820b52d1a4958ef6cd4993d28": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"5caf813894086570027fbd3e7bed36bd75d9273eb0c1a3ce9fd5e5e54b63a671": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"5f8bedd229ec7fa056b3a089314f6ea32757ee9d29a090731fdb670f6c851d8d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "\n@8",
+"timed_out": false
+},
+"690a84e9ce946e0353429b2ba0f1e5a477bb14f3753d5c124979a0ddfbc7e9b3": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"69b8f0e7984e53b67f3b8ea077906a13fce0a0f93401abd5c4c6dac1a9ed829a": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"6bbbf196185b37dde323eced32bb5b243b87e880622895a19406de675b0836ef": {
+"ok": false,
+"stderr": "book:1:6: error: 'map' in namespace 'std' does not name a template type\nbook:1:1: note: 'std::map' is defined in header '<map>'; did you forget to '#include <map>'?",
+"timed_out": false
+},
+"6d9e9b2d7395a56e33f338c04812cb64513be8eb620255c8aca8f61c06bb385a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"78bc2169b9dddb52e5a5cb5379b6aa26a913da789c0a1c49fcc1d7682d7dc1a2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "15",
+"timed_out": false
+},
+"78faf6912f0b2ff0e7f25011aa98033d22bb9a6ad2f741a978183f7712288313": {
+"ok": true,
+"stderr": "",
+"timed_out": false,
+"unchecked": true
+},
+"7c1374d4b1f678c7fe93356169c318cf7b23ede18ba47cfe50e0078f22c121b2": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"7d2da6dd46ce8f46355faae57c1a9343cc75a8fc251d67f17d86c3eda8537c9f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"8cc466f037fb00f34cb9509980650141554bab053831825445e919092426d1f7": {
+"ok": true,
+"stderr": "",
+"timed_out": false,
+"unchecked": true
+},
+"9506a68c3267aa6e5359ab7b50409cf5b802fab5be0f8b9cf75131a534e6b409": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"991d68a38d3d6ae9b884d702c3fc74fca164a25edb04943ed56910130de498df": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:3: error: statement has no effect [-Werror=unused-value]\ncc1plus: all warnings being treated as errors",
+"timed_out": false
+},
+"a3b3809552c815efcf76770e4fae7193bb7782c3244a2fcde937fe0e15f4edfa": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "44",
+"timed_out": false
+},
+"a9e7691d111c86e534212f5449828f863adab87ef70b3f6ac62058d32b8e6928": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"ae5ae378cf96c076e32bba10f5bf19bef5cf1e16ee44acce7e0135b9a44cfa71": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"bab87d0adcceade45e7c922000168b5ab19085d6e2503ff3002dcbf0b1b1e7dc": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"bce17f26daac4acafbd9f830c202e1422ea1aa1565f28e900915e35e5aa9bbdc": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"c03aa8259b5662e623faad592d72b2a309dcaf0c9c7d59838c380d5909ca0ce5": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:5: error: expected unqualified-id before numeric constant\nbook:3:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"c1643a9529dff25108f8907a5608d67537385b54ecb41d75c11d9bcbfd0c83fd": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:3: error: statement has no effect [-Werror=unused-value]\ncc1plus: all warnings being treated as errors",
+"timed_out": false
+},
+"c36cd5e6f16d1469119b6b8426529eef3c53337729c47a908c8c55948c342b2a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8",
+"timed_out": false
+},
+"c40fb348185356acb5c4e6d73b9a97777e81793b8c0dc78f310729948ca82e7e": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:1: error: expected ',' or ';' before '}' token",
+"timed_out": false
+},
+"c6fd89c4e8449bd35a9a44f4a82a9e15f4ed3d4a09d0a0e2155311e2da1805a1": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"cab4757b0df9ea734718fca4d4903aba6a1f2a2f430da93f1868991925668642": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"da1fcea5e0120a521eb9a0ab3e7ee018d9e104cfb3e7a0439eac77caf3767baf": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"dc265e2c034443ffe974fedbea806902fc2d4f18d7a22a4c77681b8672badf79": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1.5",
+"timed_out": false
+},
+"e4f3848abd4ab2873da7c145111a83e8776efe2afaf9d8ca6180f49aaa70abc3": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"e80d951d2796eab18f2c9f30d7ab333c960af8503e106557fba8cf8c5753535b": {
+"ok": false,
+"stderr": "book: In function 'void _q()':\nbook:1:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"eb0f6e1ab9b6ccbceda1cbb912d1ffe0e8fd6d12547d242c776fd86801579052": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"ebf26cf383ee8fd53e08f50ddce10f7391b0fd638bfdb3dd1ebaff9449f68177": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"ec8d760364eba44c7849f8a3fd09f20f783199d84b04aa795d6c3289c5719af9": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"f08a571f389a2725d75c8b58f5e3c54ff1c9ca874c496dc9fb1bd9cfa033e05c": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:18: error: a function-definition is not allowed here before '{' token",
+"timed_out": false
+},
+"f109bdd7bb206487eb882be4a25f626bd883e2805e7b46641535577a56043e95": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:1: error: 'loaves' was not declared in this scope",
+"timed_out": false
+},
+"f1b783560daa6e39a67f999d4c90c789f33b0ff79e45a4e27ab19556283fb084": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:8: error: 'cout' is not a member of 'std'\nbook:1:1: note: 'std::cout' is defined in header '<iostream>'; did you forget to '#include <iostream>'?",
+"timed_out": false
+},
+"f686cd47a121a0eb8aaa6cc7647e2e7385522788e96f88f23d2681314d609b4c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"fe4a64e3ba7bbe4176e48b0872c635b2cfd9c28c9def4b9c2995108957390975": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"fe4d2cde61979533113235c1e603cc30a0c26e3f45720394a3bfb7ae428b7424": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+}
+}

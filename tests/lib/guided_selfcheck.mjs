@@ -9,6 +9,7 @@
  *
  *   node tests/lib/guided_selfcheck.mjs <folder with items.json and exam.json> ...
  *   node tests/lib/guided_selfcheck.mjs beginner-bundle.js     the same for the items as shipped
+ *   node tests/lib/guided_selfcheck.mjs --sets < [{track, exam, items}, ...]   the questions of the book
  *   node tests/lib/guided_selfcheck.mjs --problems < [[language, line], ...]
  *
  *   node tests/lib/guided_selfcheck.mjs --folded   the code points that _fold changes, as JSON
@@ -124,6 +125,7 @@ function targets(item) {
 
 /** [{ track, exam, items }] of a folder with the sources, or of a built bundle. */
 function sets(at) {
+  if (at === '--sets') return JSON.parse(fs.readFileSync(0, 'utf8'));
   if (at.endsWith('.js')) {
     const { tracks } = JSON.parse(/^window\.BEGINNER_BUNDLE = (.*);\n$/.exec(fs.readFileSync(at, 'utf8'))[1]);
     return Object.entries(tracks).flatMap(([track, t]) => [{ track, exam: false, items: t.items }, { track, exam: true, items: t.exam }]);

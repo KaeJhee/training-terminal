@@ -121,7 +121,7 @@ given:
 start: auto mixer =
 key: auto mixer = std::make_unique<Mixer>(3);
 accept: std::unique_ptr<Mixer> mixer = std::make_unique<Mixer>(3);
-reject: Mixer* mixer = new Mixer(3); => missing `make_unique`
+reject: Mixer* mixer = new Mixer(3); => raw `new`
 hint: The type to build goes in angle brackets, and the 3 goes in the round ones.
 ```
 
