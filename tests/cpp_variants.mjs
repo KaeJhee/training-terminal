@@ -942,6 +942,36 @@ export const CASES = [
   { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<64>{cg::tiled_partition<64>(cg::this_thread_block())};', expect_ok: true, reason: 'D13 copy class: = T{args}' },
   { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = {cg::tiled_partition<64>(cg::this_thread_block())};', expect_ok: true, reason: 'D13 copy class: = {e}' },
   { qid: 'hip_mas_03', src: 'cg::thread_block_tile<64> wave = cg::thread_block_tile<32>(cg::tiled_partition<64>(cg::this_thread_block()));', expect_ok: false, reason: 'M1 guard: a cast to another tile type is not folded' },
+  // ---- Sprint 3 B2 fix round, verifier 1 m1: H-D12 when the key reads the
+  // properties member `prop.warpSize` (host code).
+  { qid: 'hip_exp_10', src: 'int waves = (threads + 63) / 64;', expect_ok: false, msg: 'hard-coded wave size `63`: a gfx942 wavefront has 64 lanes and RDNA 32; on the host read `hipDeviceProp_t::warpSize`', reason: 'H-D12 host text' },
+  { qid: 'hip_exp_10', src: 'int waves = (threads + 64 - 1) / 64;', expect_ok: false, msg: 'hard-coded wave size `63`: a gfx942 wavefront has 64 lanes and RDNA 32; on the host read `hipDeviceProp_t::warpSize`', reason: 'H-D12 host text on a folded literal' },
+  { qid: 'hip_exp_10', src: 'int waves = (threads + 31) / 32;', expect_ok: false, msg: 'hard-coded wave size `31`: a gfx942 wavefront has 64 lanes and RDNA 32; on the host read `hipDeviceProp_t::warpSize`', reason: 'H-D12 host text, the RDNA width' },
+  { qid: 'hip_exp_10', src: 'int waves = threads / 64;', expect_ok: false, msg: 'hard-coded wave size `64`: a gfx942 wavefront has 64 lanes and RDNA 32; on the host read `hipDeviceProp_t::warpSize`', reason: 'H-D12 host text, rounding down too' },
+  { qid: 'hip_exp_10', src: 'int waves = (threads + prop.warpSize - 1) / 64;', expect_ok: false, msg: 'hard-coded wave size `64`: a gfx942 wavefront has 64 lanes and RDNA 32; on the host read `hipDeviceProp_t::warpSize`', reason: 'H-D12 host text on the divisor only' },
+  { qid: 'hip_exp_10', src: 'int waves = threads / prop.warpSize;', expect_ok: false, msg: 'first difference near', reason: 'guard: the member is read, so not H-D12' },
+  { qid: 'hip_exp_10', src: 'int waves = (threads + 99) / 100;', expect_ok: false, msg: 'first difference near', reason: 'guard: 99 and 100 are not wave sizes' },
+  { qid: 'hip_exp_10', src: 'int waves = (threads + warpSize - 1) / warpSize;', expect_ok: false, msg: '`warpSize` exists only in device code', reason: 'guard: H-D11 still first' },
+  { qid: 'hip_ama_06', src: 'int waves = (blockDim.x + 63) / 64;', expect_ok: false, msg: 'RDNA 32; write it from `warpSize`', reason: 'guard: the device text does not move' },
+  // ---- verifier 1 m2 / verifier 2 minor 3: detector 7's array-bound text defers
+  // to H-D9 when a constant expression in the answer reads `warpSize`.
+  { qid: 'hip_int_02', src: '__shared__ float wave_sums[warpSize];', expect_ok: false, msg: '`warpSize` is not a constant expression in HIP (ROCm 7 and later)', reason: 'H-D9 for a bare warpSize bound' },
+  { qid: 'hip_int_02', src: '__shared__ float wave_sums[256 / warpSize];', expect_ok: false, msg: '`warpSize` is not a constant expression in HIP (ROCm 7 and later)', reason: 'H-D9 for a bound computed from warpSize' },
+  { qid: 'hip_int_02', src: 'constexpr int W = warpSize;\n__shared__ float wave_sums[256 / W];', expect_ok: false, msg: '`warpSize` is not a constant expression in HIP (ROCm 7 and later)', reason: 'H-D9 through a constexpr name' },
+  { qid: 'hip_int_01', src: '__shared__ float lds[256 * warpSize];', expect_ok: false, msg: '`warpSize` is not a constant expression in HIP (ROCm 7 and later)', reason: 'H-D9 on another array question' },
+  { qid: 'hip_int_02', src: '__shared__ float wave_sums[4];', expect_ok: false, msg: 'the array bound of `wave_sums` is not the size the prompt asks for', reason: 'guard: a wrong number keeps the array-bound text' },
+  { qid: 'hip_int_02', src: 'constexpr int warpSize = 32;\n__shared__ float wave_sums[512 / warpSize];', expect_ok: false, msg: 'the array bound of `wave_sums` is not the size the prompt asks for', reason: 'guard: a warpSize the answer declares itself' },
+  // ---- verifier 2 nit 1: a function type (or a declaration specifier) in the
+  // type of a sizeof or a cast does not compile (H-D5b).
+  { qid: 'hip_exp_07', src: 'HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(float()), h));', expect_ok: false, msg: '`sizeof(float())` does not compile: `float()` is a function type, which has no size', reason: 'H-D5b' },
+  { qid: 'hip_exp_07', src: 'HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(float(int)), h));', expect_ok: false, msg: '`sizeof(float(int))` does not compile: `float(int)` is a function type, which has no size', reason: 'H-D5b' },
+  { qid: 'hip_exp_07', src: 'HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(float(void)), h));', expect_ok: false, msg: '`sizeof(float(void))` does not compile: `float(void)` is a function type, which has no size', reason: 'H-D5b' },
+  { qid: 'hip_exp_07', src: 'HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(float), h));', expect_ok: true, reason: 'H-D5b guard: the object type' },
+  { qid: 'hip_exp_07', src: 'HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(float*), h));', expect_ok: false, msg: 'first difference near `float*`', reason: 'H-D5b guard: a pointer type is another size, not this text' },
+  { qid: 'hip_intro_01', src: 'double* d_w = nullptr;\nHIP_CHECK(hipMalloc(&d_w, m * sizeof(double(int))));', expect_ok: false, msg: 'is a function type, which has no size', reason: 'H-D5b on another question' },
+  // ---- verifier 2 nit 3: "an 8-bit".
+  { qid: 'hip_int_05', src: 'int any_bad = __any_sync(!0ull, bad != 0);', expect_ok: false, msg: '`!0ull` is an 8-bit `bool`', reason: 'H-D6 grammar' },
+  { qid: 'hip_exp_08', src: 'unsigned long long hot = __ballot_sync(temp > limit, ~0ull);', expect_ok: false, msg: '`temp > limit` is an 8-bit `bool`', reason: 'H-D6 grammar, arguments swapped' },
 ];
 
 /**

@@ -9609,8 +9609,8 @@
             "reject":[
               {"input": "__shared__ float wave_sums[4];", "expect_msg": "the array bound of `wave_sums` is not the size the prompt asks for", "intentional": "enough for wave64 only: a wave32 block of 256 has 8 waves"},
               {"input": "__shared__ float wave_sums[16];", "expect_msg": "the array bound of `wave_sums` is not the size the prompt asks for", "intentional": "fits, but twice the slots any target needs: the prompt asks for the smallest constant"},
-              {"input": "__shared__ float wave_sums[warpSize];", "expect_msg": "the array bound of `wave_sums` is not the size the prompt asks for", "why": "warpSize is not a constant expression"},
-              {"input": "__shared__ float wave_sums[256 / warpSize];", "expect_msg": "the array bound of `wave_sums` is not the size the prompt asks for", "why": "warpSize is not a constant expression"}
+              {"input": "__shared__ float wave_sums[warpSize];", "expect_msg": "`warpSize` is not a constant expression in HIP (ROCm 7 and later)", "why": "warpSize is not a constant expression"},
+              {"input": "__shared__ float wave_sums[256 / warpSize];", "expect_msg": "`warpSize` is not a constant expression in HIP (ROCm 7 and later)", "why": "warpSize is not a constant expression"}
             ]
           } },
         { "id":"hip_int_03",
@@ -10173,7 +10173,7 @@
             "reject":[
               {"input": "int waves = (threads + warpSize - 1) / warpSize;", "expect_msg": "`warpSize` exists only in device code: on the host read `hipDeviceProp_t::warpSize` or `hipDeviceAttributeWarpSize`", "why": "warpSize in host code: passes -fsyntax-only only when device code alone is checked, fails host + device -fsyntax-only and host codegen (detector H-D11)", "fails_in": "host"},
               {"input": "int waves = threads / prop.warpSize;", "expect_msg": "first difference near `threads`", "intentional": "rounds down"},
-              {"input": "int waves = (threads + 63) / 64;", "expect_msg": "first difference near `threads`", "intentional": "hard-coded wave size (policy H20)"}
+              {"input": "int waves = (threads + 63) / 64;", "expect_msg": "hard-coded wave size `63`: a gfx942 wavefront has 64 lanes and RDNA 32; on the host read `hipDeviceProp_t::warpSize`", "intentional": "hard-coded wave size (policy H20)"}
             ]
           } }
       ],
@@ -24637,10 +24637,34 @@
       return nm ? '`' + nm + '` is a CUDA name with no HIP equivalent in this track' : null;
     }
 
+    /** H-D5b: a type-id no operand or cast can have. `sizeof(float())` and
+     *  `static_cast<uint64_t(int)>(1)` name a function type ([expr.sizeof]/1,
+     *  [expr.static.cast]), and `(unsigned static long)1` puts a declaration
+     *  specifier in a type-id ([dcl.name]): none compiles. The type printer
+     *  drops the parameter list and the specifier, so without this check
+     *  they would match the plain type (Sprint 3 B2 fix round, verifier 2
+     *  nit 1). */
+    static _hipTypeIdCheck(ast) {
+      const toks = ast && ast._hipToks;
+      if (!toks) return null;
+      let bad = null;
+      this._eachNode(ast, (n) => {
+        if (bad || !this.HIP_TYPEID_NODES.has(n.k) || !n.ty || !n.ty.d) return;
+        const sp = n.ty.spec || {};
+        const extra = [].concat(sp.storage || [], sp.fnspec || [], sp.cuda || [])[0];
+        if (extra) bad = '`' + this._hipSrc(n, toks) + '` does not compile: `' + extra + '` belongs in a declaration, not in this type';
+        else if ((n.ty.d.suffix || []).some((x) => x.k === 'fn')) {
+          bad = '`' + this._hipSrc(n, toks) + '` does not compile: `' + this._hipSrc(n.ty, toks) + '` is a function type, which '
+            + (n.k === 'sizeof' ? 'has no size' : 'no cast can make');
+        }
+      });
+      return bad;
+    }
+
     /** H-D5 runs right after parsing (the first call after the parse-only
      *  _canon in _grade), before any pass and before matching. */
     static _classUsing(ast, env) {
-      return this._hipFallbackCheck(ast, env) || this._hipSplitCheck(ast, env) || super._classUsing(ast, env);
+      return this._hipFallbackCheck(ast, env) || this._hipSplitCheck(ast, env) || this._hipTypeIdCheck(ast) || super._classUsing(ast, env);
     }
 
     /** 'hipLaunchKernelGGL' / 'HIP_SYMBOL' when call x is the macro (plain,
@@ -25488,8 +25512,11 @@
       // Detector 7's template-argument text defers to H-D9 when the differing
       // argument is the learner's `warpSize` (not a constant in HIP, and not
       // declared by the answer: F.wsConst), so the reason the type cannot
-      // even be formed is named (Sprint 3 B3 fix round, verifier 1 n2).
-      if (typeof m === 'string' && toks && E.HIP_TARG_WARP_RE.test(m) && E._hipFacts(toks, env, q).wsConst) return E.HIP_D9_MSG;
+      // even be formed is named (Sprint 3 B3 fix round, verifier 1 n2). Its
+      // array-bound text (H31) defers the same way: `wave_sums[256 / warpSize]`
+      // is not a wrong size, it does not compile (B2 fix round).
+      if (typeof m === 'string' && toks && (E.HIP_TARG_WARP_RE.test(m) || E.HIP_BOUND_RE.test(m))
+        && E._hipFacts(toks, env, q).wsConst) return E.HIP_D9_MSG;
       // The warpSize object converts to int (narrowing messages).
       return typeof m === 'string' ? m.split(E.HIP_WARP_TYPE).join('int') : m;
     }
@@ -25517,7 +25544,7 @@
         if (!mk.ty || mk.full) continue;
         const ii = E._hipTyInt(mk.ty.t);
         if (ii && ii.bits === 64) continue;
-        const what = ii ? 'a ' + Math.max(ii.bits, 8) + '-bit `' + tyShow(mk.ty.t) + '`' : 'a `' + tyShow(mk.ty.t) + '`, not an integer';
+        const what = ii ? (ii.bits <= 8 ? 'an 8' : 'a ' + ii.bits) + '-bit `' + tyShow(mk.ty.t) + '`' : 'a `' + tyShow(mk.ty.t) + '`, not an integer';
         return 'a HIP lane mask is 64-bit: `' + mk.text + '` is ' + what + ' (the header static_asserts sizeof == 8)';
       }
       // H-D6b partial full mask: the key's mask (same intrinsic) is the full
@@ -25561,7 +25588,10 @@
       if (F.wsHost) return '`warpSize` exists only in device code: on the host read `hipDeviceProp_t::warpSize` or `hipDeviceAttributeWarpSize`';
       // H-D12 hard-coded wave size at the first differing piece.
       const wave = E._hipWaveLiteral(L, K);
-      if (wave !== null) return 'hard-coded wave size `' + wave + '`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`';
+      if (wave !== null) {
+        return 'hard-coded wave size `' + wave.lit + '`: a gfx942 wavefront has 64 lanes and RDNA 32; '
+          + (wave.host ? 'on the host read `hipDeviceProp_t::warpSize`' : 'write it from `warpSize`');
+      }
       // H-D13 LDS budget.
       if (F.sharedBytes > E.HIP_LDS_BYTES && KF.sharedBytes <= E.HIP_LDS_BYTES) {
         return '`__shared__` total ' + F.sharedBytes + ' bytes exceeds the ' + E.HIP_LDS_BYTES + '-byte LDS of a gfx942 workgroup';
@@ -25656,7 +25686,10 @@
 
     /** H-D12: at the first piece where the learner's canonical text leaves
      *  the key's, the key's node mentions warpSize and the learner's holds
-     *  a wave-size literal and no warpSize. The literal, or null. */
+     *  a wave-size literal and no warpSize. `{ lit, host }`, or null; host
+     *  is true when the key reads only the properties struct's member
+     *  (`prop.warpSize`, hip_exp_10), where the device-only `warpSize`
+     *  would be wrong advice (Sprint 3 B2 fix round, verifier 1 m1). */
     static _hipWaveLiteral(L, K) {
       const E = this;
       if (!L || !K || !L.pieces || !K.pieces) return null;
@@ -25664,18 +25697,29 @@
       while (i < L.pieces.length && i < K.pieces.length && L.pieces[i].s === K.pieces[i].s) i++;
       const ln = L.pieces[i] && L.pieces[i].n, kn = K.pieces[i] && K.pieces[i].n;
       if (!ln || !kn) return null;
-      const W = E.HIP_WARP_NAME;
-      let kWarp = false, lWarp = false, lit = null;
-      E._eachNode(kn, (n) => { if (n.k === 'id' && n.name.parts.length === 1 && n.name.parts[0].id === W) kWarp = true; });
-      if (kn.k === 'id' && kn.name && kn.name.parts.length === 1 && kn.name.parts[0].id === W) kWarp = true;
+      const named = (n, k) => n.k === k && !!n.name && n.name.parts.length === 1 && n.name.parts[0].id === E.HIP_WARP_NAME;
+      let kDev = false, kHost = false, lWarp = false, lit = null;
+      const seeK = (n) => { if (named(n, 'id')) kDev = true; else if (named(n, 'member')) kHost = true; };
       const seeL = (n) => {
-        if (n.k === 'id' && n.name.parts.length === 1 && n.name.parts[0].id === W) lWarp = true;
+        if (named(n, 'id') || named(n, 'member')) lWarp = true;
         if (lit === null && n.k === 'lit' && E._isIntLit(n) && E.HIP_WAVE_LITERALS.has(Number(n.tok.big))) lit = Number(n.tok.big);
         if (lit === null && (n.k === 'lin' || n.k === 'mul') && n.c !== null && E.HIP_WAVE_LITERALS.has(Number(n.c))) lit = Number(n.c);
       };
+      seeK(kn);
+      E._eachNode(kn, seeK);
       seeL(ln);
       E._eachNode(ln, seeL);
-      return kWarp && !lWarp && lit !== null ? lit : null;
+      // A sum prints its terms in sorted order, and `prop.warpSize` sorts
+      // before `threads`: the pieces that differ first are then those two
+      // terms, not the literal. In the host case look at the rest of the
+      // learner's text as well.
+      if (kHost && !kDev && lit === null) {
+        for (let j = i + 1; j < L.pieces.length; j++) {
+          const n = L.pieces[j].n;
+          if (n) { seeL(n); E._eachNode(n, seeL); }
+        }
+      }
+      return (kDev || kHost) && !lWarp && lit !== null ? { lit, host: !kDev } : null;
     }
   }
 
@@ -25844,6 +25888,8 @@
   HipEngine.HIP_POPC_NAME = '__popc';
   HipEngine.HIP_D9_MSG = '`warpSize` is not a constant expression in HIP (ROCm 7 and later)';
   HipEngine.HIP_TARG_WARP_RE = /^the type of `[^`]+` does not match the prompt: check template argument \d+, `warpSize`$/;
+  HipEngine.HIP_TYPEID_NODES = new Set(['sizeof', 'cast', 'ccast', 'fcast']);
+  HipEngine.HIP_BOUND_RE = /^the array bound of `[^`]+` is not the size the prompt asks for$/;
   /* H-D11 / H-D12 / H-D13. */
   HipEngine.HIP_DEVICE_SPECIFIERS = new Set(['__global__', '__device__']);
   HipEngine.HIP_WAVE_LITERALS = new Set([16, 31, 32, 63, 64]);
