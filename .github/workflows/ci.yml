@@ -79,6 +79,12 @@ jobs:
       - name: Beginner content guards
         run: python3 tests/beginner_guards.py
 
+      # v5.0: the Python tier: its pages and glossary run, no snippet answers a
+      # core question, each listed wrong answer fails and gets its coach text;
+      # every rule is shown red on a broken copy (a few seconds, no browser).
+      - name: Beginner Python tier
+        run: python3 tests/beginner_python.py
+
       # v5.0: the C++ book. Each of its lints on one broken copy under
       # .tmp/book_guards/, then every check of the book that needs no
       # compiler. The job `cpp` compiles and runs its code.

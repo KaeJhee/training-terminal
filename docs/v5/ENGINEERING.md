@@ -523,6 +523,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/guided_qa.mjs` (new, Node) | a case per rule of 5.1 and row of 5.2; each item's own answers accepted; feedback leak; `drawExam` properties; 20,000 seeded mutations | `test` |
 | `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` | red-team set (11.2) | `test` |
 | `tests/beginner_gate.py` (new) | the code is real (11.3) | `test` (python, sql, javascript), `rust`, `cpp`, `cuda`, `hip` |
+| `tests/beginner_python.py` (new) | the Python tier by a real CPython: pages and glossary examples run, L-7, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/python.json`, order of concepts; each rule red on a broken copy | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
 | `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples | `test` |

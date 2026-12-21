@@ -739,7 +739,7 @@ Then page 1:
 |---|---|---|
 | L-50 | Enter changes its meaning at the first `write` item, and the learner is told. Item 10 of every track ends its prompt with the two sentences of `cpp_beg_10` ("This time Enter only starts a new line ... press CHECK or Ctrl+Enter."). The first core question repeats it for RUN and SUBMIT (`ENGINEERING.md` E36). | Lint on the 7 prompts; browser test on item 10 and on `cpp_intro_01`. |
 | L-17 | `cpp_intro_01` differs from item 10 only in name and value. | Replace `tire_count` with `bay_count` and `8` with `4` in the item 10 key; the result is the `cpp_intro_01` key. |
-| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. |
+| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. |
 | L-19 | Item 10 accepts all six `qa.accept` spellings of `cpp_intro_01`, renamed. | `pattern_qa`-style loop. |
 | L-20 | At least 4 of 5 people who have never coded finish the tier alone, then answer `cpp_intro_01` in at most 2 tries. | A hallway test before release, notes in the PR. If it was not done, the release notes say so. |
 
