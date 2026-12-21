@@ -1,0 +1,442 @@
+{
+  "v": 1,
+  "track": "hip",
+  "groups": [
+    {"id": "gpu", "label": "The GPU, its threads and HIP",
+     "concepts": ["cpu-gpu", "thread", "same-code", "hip-name"],
+     "read": [{"kind": "beg", "ref": "hip_beg_r1"}, {"kind": "beg", "ref": "hip_beg_01"}]},
+    {"id": "numbers", "label": "Rows of numbers and pointers",
+     "concepts": ["data-row", "pointer"],
+     "read": [{"kind": "beg", "ref": "hip_beg_r2"}, {"kind": "beg", "ref": "hip_beg_03"}, {"kind": "beg", "ref": "hip_beg_04"}]},
+    {"id": "kernels", "label": "Writing a kernel",
+     "concepts": ["kernel", "global", "task-words"],
+     "read": [{"kind": "beg", "ref": "hip_beg_r1"}, {"kind": "beg", "ref": "hip_beg_r2"}, {"kind": "beg", "ref": "hip_beg_02"}, {"kind": "beg", "ref": "hip_beg_10"}]},
+    {"id": "teams", "label": "Blocks, the grid and waves",
+     "concepts": ["block", "grid", "block-size", "grid-size", "wave"],
+     "read": [{"kind": "beg", "ref": "hip_beg_r3"}, {"kind": "beg", "ref": "hip_beg_05"}, {"kind": "beg", "ref": "hip_beg_07"}, {"kind": "beg", "ref": "hip_beg_09"}]},
+    {"id": "index", "label": "Finding your own place",
+     "concepts": ["block-index", "thread-index", "component", "global-index"],
+     "read": [{"kind": "beg", "ref": "hip_beg_r4"}, {"kind": "beg", "ref": "hip_beg_08"}]},
+    {"id": "launch", "label": "Host, device and launch",
+     "concepts": ["host-device", "launch-read"],
+     "read": [{"kind": "beg", "ref": "hip_beg_r3"}, {"kind": "beg", "ref": "hip_beg_06"}]}
+  ],
+  "pages": [
+    {"id": "hip_beg_r1", "file": "page-1.md", "before": 1, "title": "A crew of thousands",
+     "concepts": ["cpu-gpu", "thread", "kernel", "same-code", "hip-name", "global"]},
+    {"id": "hip_beg_r2", "file": "page-2.md", "before": 3, "title": "A row of numbers",
+     "concepts": ["data-row", "pointer"]},
+    {"id": "hip_beg_r3", "file": "page-3.md", "before": 5, "title": "Blocks, the grid and waves",
+     "concepts": ["block", "grid", "host-device", "launch-read", "wave"]},
+    {"id": "hip_beg_r4", "file": "page-4.md", "before": 7, "title": "Which one is mine?",
+     "concepts": ["block-index", "thread-index", "block-size", "grid-size", "component", "global-index", "task-words"]}
+  ],
+  "items": [
+    {
+      "id": "hip_beg_01",
+      "fmt": "choose",
+      "concepts": ["kernel", "same-code"],
+      "assumes": ["thread", "cpu-gpu", "hip-name"],
+      "prompt": "You will write many kernels in HIP. What is a kernel?",
+      "options": [
+        {"text": "One function that the GPU runs in many threads at once", "ok": true},
+        {
+          "text": "One of the thousands of workers on the GPU",
+          "why": "Such a worker is called a thread. A kernel is what all the workers are given to do. What is that?"
+        },
+        {
+          "text": "The toolbox from AMD, with the compiler in it",
+          "why": "That toolbox is ROCm. A kernel is something that you write yourself, and the GPU runs it. What is it?"
+        },
+        {
+          "text": "A program that one fast worker of the CPU goes through once",
+          "why": "Your C++ programs so far were like that. A kernel is made for the other chip, the one with thousands of workers. How many of them run it?"
+        }
+      ],
+      "why": "Yes. You write the function once. Then thousands of threads run it at the same time, each on its own piece of the data.",
+      "hints": [
+        "Think of the parked cars. Every thread did the same job there. What is that job called?",
+        "A kernel is not a chip and not a worker. It is code, and all the workers run the same one.",
+        "In a kitchen, the cooks are the threads. The kernel is the one recipe that all of them follow."
+      ]
+    },
+    {
+      "id": "hip_beg_02",
+      "fmt": "type_along",
+      "concepts": ["kernel", "global"],
+      "assumes": [],
+      "prompt": "Time to write a kernel of your own. It has no work to do yet. Type it exactly as shown.",
+      "steps": [
+        {
+          "line": "__global__ void warm_lights() {}",
+          "parts": [
+            ["__global__", "makes this function a kernel. Two underscores on each side"],
+            ["void", "it gives nothing back"],
+            ["warm_lights", "the name of the kernel"],
+            ["()", "what it takes: nothing"],
+            ["{}", "the body. The work will go in here"]
+          ]
+        }
+      ],
+      "coach": [
+        ["^\\s*_*(Global|GLOBAL)", "Write global in small letters, with two underscores on each side."],
+        ["^\\s*_*[Kk]ernel_*\\b", "People say kernel, but the code has another word for it. Copy the first word of the line above."],
+        ["^\\s*__(device|host)__", "That word is for another kind of function. The line above starts with the word for a kernel."],
+        ["^\\s*-+\\s*global", "Those are dashes. You need the low line, the underscore: on most keyboards hold Shift and press the dash key."],
+        ["^\\s*_*\\s+_*\\s*global|^\\s*_*global\\s+_", "No spaces inside this word: the underscores touch each other and the letters."],
+        ["^\\s*(?!__global__(?!_))_*global_*(?![A-Za-z0-9])", "Count the underscores. The word global has two on each side."],
+        ["^\\s*void\\b", "In this line something stands in front of void. That word makes the function a kernel."],
+        ["^\\s*__global__\\s+(int|float|double|bool)\\b", "A kernel gives nothing back, so void stands there."],
+        ["\\bwarm\\s+lights\\b|warm-lights|[Ww]arm[Ll]ights", "The name is one word, in small letters, with an underscore in the middle: warm_lights."],
+        ["\\(\\s*\\)\\s*[(\\[<]", "The body stands between curly braces: { and }"],
+        ["\\)\\s*;\\s*\\{", "No semicolon before the body. The { comes right after the )."],
+        ["\\)\\s*;", "This line ends with a body, not with a semicolon. The body is empty: { and }"],
+        ["\\}\\s*;", "No semicolon at the end. The } closes the kernel."],
+        ["^\\s*__global__\\s+void\\s+warm_lights\\s*\\(\\s*\\)\\s*$", "Everything is there except the body. It is empty, but it still needs { and }."]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "The compiler takes this as a finished kernel. Its body is empty, so a thread that runs it has nothing to do yet.",
+      "hints": [
+        "Look for the underscore _ on the dash key: on most keyboards you hold Shift.",
+        "Say the five pieces as you type: the word for a kernel, void, the name, round brackets, curly braces.",
+        "`__global__ void test_horn() {}` is another kernel of the same shape. Only its name is different."
+      ],
+      "run": {"post": ["int main() {", "warm_lights<<<1, 2>>>();", "std::cout << \"ok\";", "}"], "stdout": "ok"}
+    },
+    {
+      "id": "hip_beg_03",
+      "fmt": "predict",
+      "concepts": ["data-row", "pointer"],
+      "assumes": [],
+      "prompt": "float* temps says where a row starts. The row holds the temperatures of four cars: 21, 19, 30 and 24, in this order.\nWhat is temps[3]? Type only the number.",
+      "expect": "24",
+      "wrong": [
+        {
+          "input": "30",
+          "say": "30 is the third number. But the first place has the number 0, so the third number stands at place 2. Count again from 0."
+        },
+        {"input": "21", "say": "21 is where the row starts, at place 0. Which place does temps[3] ask for?"},
+        {"input": "19", "say": "19 stands at place 1. Which place does temps[3] ask for?"},
+        {"input": "3", "say": "3 is the number of the place. What stands there, when you count the places from 0?"},
+        {"input": ["63", "57", "90", "72", "94"], "say": "There is no sum to work out here. The square brackets pick one place in the row. What stands at place 3?"},
+        {"input": ["24.0", "24.0f", "24f", "24;", "24.", "24 degrees", "twenty-four", "Twenty-four", "twenty four", "temps[3] = 24", "temps[3]=24", "temps[3] = 24;"], "say": "You found the right place. Type only the number, in digits, the way the row shows it."},
+        {"input": ["21, 19, 30", "21 19 30", "21, 19, 30, 24", "21 19 30 24"], "say": "temps[3] is one number from the row. Which one stands at place 3?"}
+      ],
+      "miss": "Write the row on paper. Under it, write the places from the left: 0, 1, 2, 3. Which number stands above the 3?",
+      "why": "Yes, the last car of the row. Four numbers have the places 0, 1, 2 and 3.",
+      "hints": [
+        "Put a finger on the first number and say zero. Then move one number to the right, and count on.",
+        "The number between the [ ] is the number of a place. It is one less than when you count first, second, third.",
+        "If `tolls` points to a row with 5, 8 and 2, then `tolls[2]` is 2 and `tolls[0]` is 5."
+      ],
+      "proof": "The row is {21, 19, 30, 24} and places start at 0. tests/beginner_gate.py also runs it as C++.",
+      "run": {"pre": ["float row[] = {21, 19, 30, 24};", "float* temps = row;", "std::cout << temps[3];"], "stdout": "24"}
+    },
+    {
+      "id": "hip_beg_04",
+      "fmt": "fill_gap",
+      "concepts": ["global", "pointer"],
+      "assumes": ["kernel", "data-row"],
+      "prompt": "This should be a kernel that looks up the temperature of the first car in the row.\nGap 1 is the word that makes it a kernel. Gap 2 is the number of the first place.",
+      "code": ["[[1]] void cool(float* temps) {", "    float first = temps[[[2]]]; }"],
+      "blanks": [
+        {
+          "accept": ["__global__"],
+          "label": "the word for a kernel",
+          "wrong": [
+            {"input": ["_global_", "__global", "global__", "_global__", "__global_", "___global___"], "say": "The right word. Now count the underscores: there are two on each side."},
+            {"input": "global", "say": "The right word, but its underscores are missing. There are two on each side."},
+            {"input": ["__Global__", "__GLOBAL__", "Global", "GLOBAL"], "say": "Write global in small letters, with two underscores on each side."},
+            {"input": ["--global--", "-global-"], "say": "Those are dashes. You need the low line, the underscore: on most keyboards hold Shift and press the dash key."},
+            {"input": ["__ global __", "_ _global_ _"], "say": "No spaces inside this word: the underscores touch each other and the letters."},
+            {"input": ["kernel", "__kernel__", "Kernel"], "say": "People say kernel, but the code has another word for it. You typed that word in your first kernel."},
+            {"input": ["__device__", "__host__"], "say": "That word is for another kind of function. Which word did your first kernel start with?"},
+            {"input": "void", "say": "void is in the line already. Which word stands in front of it in a kernel?"},
+            {"input": "__global__ void", "say": "The first word is the one you need. void is in the line already, so leave it out."},
+            {"input": ["HIP", "hip", "ROCm"], "say": "That is a name for people, not a word of the code. Which word did your first kernel start with?"}
+          ],
+          "miss": "Look at the kernel you typed a moment ago. What was its very first word? Copy it, with all its underscores."
+        },
+        {
+          "accept": ["0"],
+          "label": "the first place",
+          "wrong": [
+            {"input": "1", "say": "Places start at 0, so place 1 holds the second car. Which number does the first place have?"},
+            {"input": ["o", "O"], "say": "That is a letter. The place is a digit, the zero."},
+            {"input": ["[0]", "0]", "[0"], "say": "The number is good. The square brackets are there already, so type the number alone."},
+            {"input": "0;", "say": "The number is good. The semicolon is in the line already, so leave it out."},
+            {"input": ["zero", "Zero", "0.0", "0f"], "say": "Zero is the right place. Write it as one digit, with nothing around it."},
+            {"input": "first", "say": "first is only the name of the box on the left. Between the [ ] goes the number of the place."},
+            {"input": "temps[0]", "say": "You have the right place. But temps and the brackets are in the line already, so type the number alone."},
+            {"input": ["2", "3", "4"], "say": "That place lies further along the row. The first car stands right at the start. Which number does that place have?"},
+            {"input": "-1", "say": "That would be one place before the row starts. Which number does the first place have?"}
+          ],
+          "miss": "Think of the four cars in a row. Each place had a number. Which number did the first one have?"
+        }
+      ],
+      "why": "The pointer says where the row starts, and place 0 is right there. That is how a kernel gets at numbers that somebody else has put into a row.",
+      "hints": [
+        "Two different things are missing: a word with underscores, and one digit.",
+        "Every kernel starts with the same word. And counting places does not start at 1.",
+        "`int oldest = years[0];` takes the first number out of a row called years."
+      ],
+      "run": {"post": ["int main() {", "float row[] = {21, 19};", "cool<<<1, 1>>>(row);", "std::cout << \"ok\";", "}"], "stdout": "ok"}
+    },
+    {
+      "id": "hip_beg_05",
+      "fmt": "predict",
+      "concepts": ["block", "grid"],
+      "assumes": ["thread"],
+      "prompt": "Tonight a job runs in 6 blocks. Every block has 64 threads. How many threads work in the whole grid? Type only the number.",
+      "expect": "384",
+      "wrong": [
+        {"input": "70", "say": "You added 6 and 64. But every one of the 6 blocks brings 64 threads of its own. How do you work that out?"},
+        {"input": "64", "say": "That is one block. How many blocks are in the grid?"},
+        {"input": "6", "say": "That is the number of blocks. Now count the threads in all of them."},
+        {"input": ["10", "11", "10.6", "10.67"], "say": "You shared 64 threads out over 6 blocks. But each block has 64 threads already. How do you work that out?"},
+        {"input": "128", "say": "That is 2 blocks. The grid has more of them."},
+        {"input": "192", "say": "That is 3 blocks. The grid has more of them."},
+        {"input": "256", "say": "That is 4 blocks. The grid has more of them."},
+        {"input": "320", "say": "That is 5 blocks. Count them once more: how many does the grid have?"},
+        {"input": "448", "say": "That is 7 blocks, one too many."},
+        {"input": ["6 * 64", "6*64", "6 x 64", "6x64", "64 * 6", "64*6", "64 x 6", "64x6"], "say": "That is the right way. Now work it out, and type the answer as one number."},
+        {"input": ["384 threads", "384.0", "384;", "384.", "three hundred eighty-four", "three hundred and eighty-four", "6 * 64 = 384", "6*64=384", "6 * 64 = 384;"], "say": "You worked it out. Type only the number, with nothing around it."}
+      ],
+      "miss": "Think of 6 buses with 64 people in each. How many people is that together?",
+      "why": "Yes, 6 times 64. All blocks have the same size, so blocks times threads in each block gives you the whole grid.",
+      "hints": [
+        "Start small: how many threads do the first two blocks have together?",
+        "All the blocks are the same size, so one sum is enough. You do not have to count them one by one.",
+        "4 blocks with 50 threads in each block make a grid of 200 threads."
+      ],
+      "proof": "6 * 64 = 384. tests/beginner_gate.py also counts them with one step per thread on the CPU.",
+      "run": {
+        "pre": ["__global__ void tally(int* sum) { atomicAdd(sum, 1); }", "int main() {", "int sum = 0;", "tally<<<6, 64>>>(&sum);", "std::cout << sum;", "}"],
+        "stdout": "384"
+      }
+    },
+    {
+      "id": "hip_beg_06",
+      "fmt": "choose",
+      "concepts": ["host-device", "launch-read"],
+      "assumes": ["kernel", "global", "cpu-gpu"],
+      "prompt": "flash is a kernel. evening is a normal C++ function. Which of these runs on the CPU?",
+      "code": ["__global__ void flash(int* lamps) {", "    lamps[0] = 1;", "}", "void evening(int* lamps) {", "    flash<<<2, 64>>>(lamps);", "}"],
+      "options": [
+        {
+          "text": "The line lamps[0] = 1;",
+          "why": "That line stands in the body of the kernel, so the threads of the GPU run it. Which line starts the kernel?"
+        },
+        {"text": "The line that launches flash, with <<< and >>>", "ok": true},
+        {
+          "text": "Both lines, one after the other",
+          "why": "One of them stands in a kernel, and a kernel runs on the device. Which one stands in the normal function?"
+        },
+        {
+          "text": "No line, because HIP code runs only on the GPU",
+          "why": "A HIP program has two sides. The GPU does the work, but somebody has to give the order. Which line does that?"
+        }
+      ],
+      "why": "Yes. The host is the CPU. It gives the order with one line, and then the device does the work.",
+      "hints": [
+        "One of the two functions has __global__ in front, the other has not. What does that word tell you?",
+        "The body of a kernel runs on the device. A normal function runs on the host.",
+        "It is like a taxi office: the call is made in the office, but the driving is done out on the road."
+      ],
+      "run": {"post": ["int main() {", "int lamps[1] = {};", "evening(lamps);", "std::cout << lamps[0];", "}"], "stdout": "1"}
+    },
+    {
+      "id": "hip_beg_07",
+      "fmt": "spot_mistake",
+      "concepts": ["block-size", "grid-size"],
+      "assumes": ["block-index", "thread-index", "component"],
+      "prompt": "These lines stand in a kernel. A block is a team, so each thread collects three facts: its team, its seat in the team, and how many threads the team has.\nOne line reads the wrong number. Type the number of that line.",
+      "code": ["int team = blockIdx.x;", "int seat = threadIdx.x;", "int team_size = gridDim.x;"],
+      "target": "line",
+      "answer": 3,
+      "fix": "int team_size = blockDim.x;",
+      "whys": [
+        "Line 1 is right. Idx says which one, and blockIdx.x is the number of this thread's block. Read the other two in the same way.",
+        "Line 2 is right. threadIdx.x is the place of this thread in its own block. Read the other two in the same way.",
+        null
+      ],
+      "why": "Good eye. gridDim.x says how many blocks the grid has. The size of one block is blockDim.x.",
+      "hints": [
+        "Read each name in two parts: block, thread or grid, and then Idx or Dim.",
+        "Idx says which one, Dim says how many. How many of what does each line ask for?",
+        "`int teams_in_all = gridDim.x;` would be right, because that line wants the number of teams. Ask the same of each line above: which number does it want?"
+      ],
+      "proof": "gridDim.x is the number of blocks, blockDim.x the threads in each block. Line 3 compiles; the gate prints both numbers on the CPU.",
+      "run": {
+        "pre": ["__global__ void facts(int* out) {"],
+        "post": ["if (team == 1 && seat == 5) *out = team_size;", "}", "int main() {", "int out = 0;", "facts<<<4, 64>>>(&out);", "std::cout << out;", "}"],
+        "stdout": "64"
+      }
+    },
+    {
+      "id": "hip_beg_08",
+      "fmt": "fill_gap",
+      "concepts": ["global-index"],
+      "assumes": ["block-index", "thread-index", "component", "block-size"],
+      "prompt": "Every thread should work out its own place in the whole row, in one go: skip the blocks before it, then add its place in its own block.\nGap 1 is the number of its block. Gap 2 is its place in that block.",
+      "code": ["int spot = [[1]] * blockDim.x", "    + [[2]];"],
+      "blanks": [
+        {
+          "accept": ["blockIdx.x"],
+          "label": "which block I am in",
+          "wrong": [
+            {"input": "blockIdx", "say": "The right bundle. Now pick one number out of it: a dot and the name of the number."},
+            {"input": ["blockIdx.y", "blockIdx.z"], "say": "The right bundle, but another number in it. A single row needs the one called x."},
+            {"input": ["blockidx.x", "BlockIdx.x", "Blockidx.x", "blockIDX.x", "blockIDx.x", "blockIdx.X"], "say": "Big and small letters count. Compare it with the names on the page you read last."},
+            {"input": ["block_idx.x", "blockIdx x", "blockIdx,x", "blockIdxx", "blockIdx->x", "blockIdx[0]"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["blockId.x", "blockIndex.x", "blockID.x"], "say": "Nearly. The code has a shorter way to write index, with three letters."},
+            {"input": "blockDim.x", "say": "That is how big a block is, and it stands in the line already. Here you need which block you are in."},
+            {"input": "threadIdx.x", "say": "That is your place in the block. It comes last, in gap 2. First skip the blocks before yours."},
+            {"input": "gridDim.x", "say": "That is how many blocks there are in all. You want to skip only the ones before yours, so ask which block you are in."},
+            {"input": ["blockIdx.x;", "blockIdx.x *", "(blockIdx.x)"], "say": "The name is good. Take away the extra marks around it, because the line has all the others already."},
+            {"input": ["0", "1", "2"], "say": "That would be right for one block only. All threads run this line, so each one has to ask for its block by name."}
+          ],
+          "miss": "Gap 1 says which block. The name has two parts: the word block, and the short word for index. Then come a dot and an x."
+        },
+        {
+          "accept": ["threadIdx.x"],
+          "label": "my place in the block",
+          "wrong": [
+            {"input": "threadIdx", "say": "The right bundle. Now pick one number out of it: a dot and the name of the number."},
+            {"input": ["threadIdx.y", "threadIdx.z"], "say": "The right bundle, but another number in it. A single row needs the one called x."},
+            {"input": ["threadidx.x", "ThreadIdx.x", "Threadidx.x", "threadIDX.x", "threadIDx.x", "threadIdx.X"], "say": "Big and small letters count. Compare it with the names on the page you read last."},
+            {"input": ["thread_idx.x", "threadIdx x", "threadIdx,x", "threadIdxx", "threadIdx->x", "threadIdx[0]"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["threadId.x", "threadIndex.x", "threadID.x"], "say": "Nearly. The code has a shorter way to write index, with three letters."},
+            {"input": "blockIdx.x", "say": "That says which block you are in, and line 1 has used it already. Here you need your own place in the block."},
+            {"input": "blockDim.x", "say": "That is the size of a whole block, so you would land in the next one. How far do you go into your own block?"},
+            {"input": "threadDim.x", "say": "The word thread fits. But Dim says how many, and here you need to know which one you are."},
+            {"input": "gridDim.x", "say": "That counts the blocks of the grid. Here you need your own place in the block."},
+            {"input": ["threadIdx.x;", "+ threadIdx.x", "(threadIdx.x)"], "say": "The name is good. Take away the extra marks around it, because the line has all the others already."},
+            {"input": ["0", "1", "30"], "say": "That would be right for one thread of each block only. All threads run this line, so each one has to ask for its place by name."}
+          ],
+          "miss": "Gap 2 says which thread of the block. The name has two parts: the word thread, and the short word for index. Then come a dot and an x."
+        }
+      ],
+      "why": "Yes. Two threads never get the same spot, so each one can work on a number of its own. Many kernels start with a line like this.",
+      "hints": [
+        "Say it in words first: my block, times the size of a block, plus my place in it.",
+        "Both gaps ask which one, not how many. Which short word stands for that, Idx or Dim?",
+        "In a car park: `int bay = level * bays_per_level + step;` skips the full levels first, then goes a few steps on."
+      ],
+      "run": {
+        "pre": ["__global__ void stand(int* row) {"],
+        "post": ["row[spot] = spot;", "}", "int main() {", "int row[12] = {};", "stand<<<4, 3>>>(row);", "for (int v : row) std::cout << v << ' ';", "}"],
+        "stdout": "0 1 2 3 4 5 6 7 8 9 10 11"
+      }
+    },
+    {
+      "id": "hip_beg_09",
+      "fmt": "predict",
+      "concepts": ["wave"],
+      "assumes": ["block", "thread"],
+      "prompt": "On the GPU of this track, a wave has 64 threads. A block has 256 threads. How many waves is that? Type only the number.",
+      "expect": "4",
+      "wrong": [
+        {"input": "64", "say": "That is the size of one wave. How many groups of that size fit into the block?"},
+        {"input": "256", "say": "That is the size of the block. How many groups of 64 fit into it?"},
+        {"input": "192", "say": "You took 64 away once. How often can you do that, until nobody is left?"},
+        {"input": "320", "say": "You added the two numbers. But the waves are parts of the block. How many parts of 64 make 256?"},
+        {"input": "16384", "say": "You multiplied. But the 256 threads are all there already. Here you share them out into groups of 64."},
+        {"input": "2", "say": "2 waves are only 128 threads. The block has more."},
+        {"input": "3", "say": "3 waves are only 192 threads. Some threads would be left."},
+        {"input": "5", "say": "5 waves would be 320 threads. The block has fewer."},
+        {"input": "8", "say": "8 would be right for waves of 32, and some other AMD GPUs have those. On the GPU of this track a wave has 64 threads."},
+        {"input": ["256 / 64", "256/64", "256 : 64", "256:64"], "say": "That is the right way. Now work it out, and type the answer as one number."},
+        {"input": ["4 waves", "four", "Four", "4.0", "4;", "4.", "256 / 64 = 4", "256/64=4", "256 / 64 = 4;"], "say": "You worked it out. Type only the number, in digits, with nothing around it."}
+      ],
+      "miss": "Count up in steps of 64 until you reach 256. How many steps are that?",
+      "why": "Yes. You choose the size of a block, but the size of a wave comes with the GPU. The threads of one wave move in step.",
+      "hints": [
+        "The block is the big team, a wave is a smaller group inside it. Which number do you have to share out?",
+        "Two waves make 128 threads. Is the block bigger than that?",
+        "On the same GPU, a block of 512 threads has 8 waves, because 8 times 64 is 512."
+      ],
+      "proof": "256 / 64 = 4, with waves of 64 threads on gfx942, the GPU of this track (docs/HIP-FACTS.md). No code: the size of a wave is a fact of the chip."
+    },
+    {
+      "id": "hip_beg_10",
+      "fmt": "write",
+      "concepts": ["kernel", "task-words"],
+      "assumes": ["global", "pointer"],
+      "q": {
+        "id": "hip_beg_10",
+        "prompt": "Now you write one from a sentence. Declare a kernel named park that takes int* slots, with an empty body.\nThis time Enter only starts a new line, because real code can have many. When you are done, press CHECK or Ctrl+Enter.",
+        "ctx": {"kind": "item"},
+        "assertion": {
+          "type": "pattern",
+          "structure": "__global__ void park(int* slots) {}",
+          "structure_alts": [],
+          "required": [],
+          "forbidden": ["'", "\"", "return}", "[-"],
+          "decl_types": {"slots": {"type": "int*"}},
+          "init": {},
+          "counts": {},
+          "free_names": []
+        },
+        "gate_flags": [],
+        "hip_specific": false,
+        "hints": [
+          "Start from the kernel that you typed in this tier. The new one has another name, and this time it takes something.",
+          "From left to right: the word for a kernel, the word for giving nothing back, the name, the ( ) and the { }.",
+          "`__global__ void honk(float* horns) {}` answers a task like this one, with another name and another row."
+        ]
+      },
+      "coach": [
+        ["[“”‘’；（）｛｝]", "Your keyboard typed a curly quote or a wide mark. This task needs no quotes, and only plain marks: ( ) { }"],
+        ["[\"'`]", "No quote marks in this line. Only text gets them."],
+        ["^\\s*//[^\\n]*\\s*$", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
+        ["\\bmain\\s*\\(", "Here you do not need a whole program. Type only the kernel."],
+        ["\\bhipLaunch", "That starts a kernel that exists already. This task asks you to write the kernel itself."],
+        ["<<<|>>>", "The signs <<< and >>> start a kernel that exists already. This task asks you to write the kernel itself."],
+        ["^\\s*(declare|Declare|create|make|new|define)\\b", "The task says declare, but that word is for you, not for the compiler. Start with the word that makes a kernel."],
+        ["^\\s*_*(Global|GLOBAL)", "Write global in small letters, with two underscores on each side."],
+        ["^\\s*_*\\s+_*\\s*global|^\\s*_*global\\s+_", "No spaces inside this word: the underscores touch each other and the letters."],
+        ["^\\s*(void\\s+)?(?!__global__(?!_))_*global_*(?![A-Za-z0-9])", "Count the underscores. The word global has two on each side."],
+        ["^\\s*_*[Kk]ernel_*\\b", "People say kernel, but the code has another word for it, with underscores around it. You typed that word in your first kernel."],
+        ["\\b__(device|host)__", "That word is for another kind of function. Which word marks a kernel?"],
+        ["^\\s*[-—–]+\\s*global", "Those are dashes. You need the low line, the underscore: on most keyboards hold Shift and press the dash key."],
+        ["^\\s*__global__\\s+_*kernel", "__global__ says already that this is a kernel. Take the word kernel out."],
+        ["^\\s*__global__[A-Za-z]|\\bvoidpark\\b", "Two words stand side by side with no space between them. Put one there."],
+        ["^\\s*__(?!global__)\\w+__\\s", "Check the first word letter by letter. You typed it in your first kernel."],
+        ["^\\s*__global__\\s+(Void|VOID)\\b", "Write void in small letters."],
+        ["^\\s*void\\s+(?!__global__)", "Without a word in front, this is a normal function for the CPU. Which word makes it a kernel?"],
+        ["^\\s*park\\b", "Start with the two words that stand in front of every kernel's name. Look at the kernels you read and typed."],
+        ["^\\s*__global__\\s+(int|float|double|bool|auto|long)\\b", "A kernel gives nothing back. Which word says that?"],
+        ["^\\s*__global__\\s+park\\b", "One word is missing between __global__ and the name. It says that the kernel gives nothing back."],
+        ["\\bvoid\\s*\\(", "The name is missing. What does the task call the kernel?"],
+        ["\\bvoid\\s+(?!park\\b|__global__)\\w", "Check the name of the kernel. It has to match the task letter for letter."],
+        ["\\bpark\\s*[{;]|\\bpark\\s*$|\\bpark\\s+\\w", "What the kernel takes goes between ( and ), right after its name."],
+        ["\\bpark\\s*[\\[<]", "What the kernel takes goes between round brackets: ( and )"],
+        ["\\bpark\\s*\\(\\s*\\)", "This kernel takes nothing. The task says that it takes int* slots, so put that between the ( )."],
+        ["\\(\\s*const\\b|\\(\\s*int\\s+const\\b", "The task says int* slots, without const. With const, the kernel could not change the row."],
+        ["\\(\\s*int\\s+slots\\s*\\)", "int slots is one number. The task wants a row, so the pointer needs its *, right after int."],
+        ["\\(\\s*int\\s+slots\\s*\\*", "The * belongs to the type. It goes right after int, before the name."],
+        ["\\(\\s*int\\s*\\*?\\s*\\)|\\(\\s*\\*\\s*\\)", "Two things go between the ( ): the type of the pointer and its name. One of them is missing."],
+        ["\\(\\s*\\*?\\s*slots\\b", "Between the ( ) the type comes first, then the name. Which type does the task give?"],
+        ["\\(\\s*int\\s*&", "The sign for a pointer is a *, not &."],
+        ["\\(\\s*int\\s*\\[", "A pointer has a * right after the type: int*. Then comes its name."],
+        ["\\(\\s*(?!int\\b)\\w+\\s*[*&\\w]", "Check what stands between the ( ). The task says int* slots, a row of whole numbers."],
+        ["\\(\\s*int\\s*\\*\\s*\\*", "One * is enough. It says that slots points to the start of a row."],
+        ["\\(\\s*int\\s*\\*\\s*(?!slots\\b)\\w", "Check the name between the ( ). The task gives it, letter for letter."],
+        ["\\(\\s*int\\s*\\*\\s*slots\\s*,", "This kernel takes one thing only. Take out what comes after slots."],
+        ["\\([^)]*\\bslots\\s*[\\]}>]", "Close the bracket after slots with a round one: )"],
+        ["\\([^)]*\\bslots\\s*[{;]|\\([^)]*\\bslots\\s*$", "The bracket after slots is still open. Close it with )."],
+        ["\\)\\s*\\{\\s*$", "The body is still open. Close it with }."],
+        ["\\)\\s*\\{\\s*[^\\s}]", "The task wants an empty body: nothing between { and }."],
+        ["\\{\\s*\\}\\s*\\S", "Your kernel ends at the }. Send only that, with nothing after it."],
+        ["\\)\\s*\\}", "The body opens with a { first. Put one right before the }."],
+        ["\\)\\s*;\\s*\\{", "No semicolon before the body. The { comes right after the )."],
+        ["\\)\\s*;", "This line ends with a semicolon where the body should be. It is empty, but it still needs { and }."],
+        ["\\)\\s*[(\\[]", "The body stands between curly braces: { and }"],
+        ["\\)\\s*$|\\)\\s*//", "The body is missing. It is empty, but it still needs { and }."]
+      ],
+      "miss": "Not yet. Build it from left to right: the word for a kernel, void, the name, what it takes between ( ), and the empty { }.",
+      "why": "You read a sentence and wrote a kernel. The next tier goes on from there: you move CUDA code over to HIP, one line at a time."
+    }
+  ]
+}

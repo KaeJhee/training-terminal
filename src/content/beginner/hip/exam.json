@@ -1,0 +1,392 @@
+{
+  "v": 1,
+  "track": "hip",
+  "items": [
+    {
+      "id": "hip_bx_01", "group": "gpu", "fmt": "predict", "concepts": ["same-code"], "assumes": ["thread", "kernel", "data-row"],
+      "prompt": "A row holds eight numbers. Six threads run a kernel. The kernel takes 3 away from the thread's own number, and no two threads have the same one.\nHow many numbers of the row stay as they were? Type only the number.",
+      "expect": "2",
+      "why": "Each thread changes its own piece and nothing else. Six threads change six numbers, so two are left alone.",
+      "proof": "8 numbers less 6 threads leaves 2. The gate runs it on the CPU and counts the numbers that did not change.",
+      "run": {
+        "pre": ["__global__ void lower(int* coins) { coins[threadIdx.x] = coins[threadIdx.x] - 3; }", "int main() {", "int coins[] = {9, 9, 9, 9, 9, 9, 9, 9};", "lower<<<1, 6>>>(coins);",
+                "int same = 0;", "for (int c : coins) same += c == 9;", "std::cout << same;", "}"],
+        "stdout": "2"
+      }
+    },
+    {
+      "id": "hip_bx_02", "group": "gpu", "fmt": "choose", "concepts": ["cpu-gpu"], "assumes": ["thread"],
+      "prompt": "A fast worker of the CPU checks one car in 1 second. A thread of the GPU is slower: it needs 5 seconds for a car.\nThere are 3000 cars. One CPU worker does them all, one by one. On the GPU, 3000 threads start together, with one car each. Which chip is done first?",
+      "options": [
+        {"text": "The CPU, because its worker is five times as fast"},
+        {"text": "The GPU, because no car has to wait for its turn", "ok": true},
+        {"text": "The GPU, because each of its threads beats the CPU worker"},
+        {"text": "Both, because they have the same number of cars to check"}
+      ],
+      "why": "The GPU needs 5 seconds for all cars, the CPU worker 3000. Many slow workers win when each has a piece of its own."
+    },
+    {
+      "id": "hip_bx_03", "group": "numbers", "fmt": "predict", "concepts": ["data-row"], "assumes": [],
+      "prompt": "A row holds the numbers 50, 60, 70, 80 and 90, in this order. What is the number of the place where the 80 stands? Type only the number.",
+      "expect": "3",
+      "why": "The places are counted from 0: the 50 stands at place 0, so the 80 stands at place 3.",
+      "proof": "50, 60, 70 and 80 have the places 0, 1, 2 and 3. The gate walks along the row until it finds the 80.",
+      "run": {"pre": ["int row[] = {50, 60, 70, 80, 90};", "int at = 0;", "while (row[at] != 80) ++at;", "std::cout << at;"], "stdout": "3"}
+    },
+    {
+      "id": "hip_bx_04", "group": "numbers", "fmt": "choose", "concepts": ["pointer"], "assumes": ["data-row", "kernel"],
+      "prompt": "A kernel has to work on a whole row of floats, called fees. What do you write between its ( )?",
+      "options": [
+        {"text": "float fees"},
+        {"text": "fees float*"},
+        {"text": "float* fees", "ok": true},
+        {"text": "fees[0]"}
+      ],
+      "why": "float* makes fees a pointer: it says where the row starts. Without the *, fees would be one single number.",
+      "run": {
+        "pre": ["__global__ void charge("],
+        "post": [") { fees[0] = 1.5f; }", "int main() {", "float row[2] = {};", "charge<<<1, 1>>>(row);", "std::cout << row[0];", "}"],
+        "stdout": "1.5"
+      }
+    },
+    {
+      "id": "hip_bx_05", "group": "kernels", "fmt": "fill_gap", "concepts": ["global", "kernel"], "assumes": [],
+      "prompt": "sweep should be a kernel, but the two words in front of its name are gone.\nGap 1 is the word that makes it a kernel. Gap 2 says that it gives nothing back.",
+      "code": ["[[1]] [[2]] sweep() {}"],
+      "blanks": [{"accept": ["__global__"], "label": "the word for a kernel"}, {"accept": ["void"], "label": "gives nothing back"}],
+      "why": "Every kernel starts with these two words. __global__ marks it, and void says that nothing comes back.",
+      "run": {"post": ["int main() {", "sweep<<<1, 2>>>();", "std::cout << \"ok\";", "}"], "stdout": "ok"}
+    },
+    {
+      "id": "hip_bx_06", "group": "kernels", "fmt": "spot_mistake", "concepts": ["kernel"], "assumes": ["global", "pointer", "data-row"],
+      "prompt": "The compiler stops at this kernel, because one line does something that a kernel cannot do. Which line?",
+      "code": ["__global__ void heat(float* seats) {", "    seats[0] = 20.5f;", "    return seats[0];", "}"],
+      "target": "line", "answer": 3, "fix": "    seats[1] = 20.5f;",
+      "why": "A kernel is void, so it cannot give a number back. What it works out stays in the row.",
+      "run": {"post": ["int main() {", "float row[2] = {};", "heat<<<1, 1>>>(row);", "std::cout << row[1];", "}"], "stdout": "20.5"}
+    },
+    {
+      "id": "hip_bx_07", "group": "teams", "fmt": "predict", "concepts": ["grid-size"], "assumes": ["launch-read", "component", "thread"],
+      "prompt": "This line starts the kernel trim. One of its threads reads gridDim.x. Which number does it get? Type only the number.",
+      "code": ["trim<<<9, 128>>>(hedges);"],
+      "expect": "9",
+      "why": "gridDim.x is the number of blocks in the grid, and the launch asks for 9 of them.",
+      "proof": "The first number of a launch is the number of blocks, 9, and gridDim.x reads it. The gate prints it on the CPU.",
+      "run": {
+        "pre": ["__global__ void trim(int* hedges) { hedges[0] = gridDim.x; }", "int main() {", "int hedges[1] = {};"],
+        "post": ["std::cout << hedges[0];", "}"],
+        "stdout": "9"
+      }
+    },
+    {
+      "id": "hip_bx_08", "group": "teams", "fmt": "choose", "concepts": ["wave"], "assumes": ["block", "thread"],
+      "prompt": "What is a wave, on the GPU that this track uses?",
+      "options": [
+        {"text": "All the blocks of one job together"},
+        {"text": "A team whose size you choose in the launch"},
+        {"text": "One thread that tells the others what to do"},
+        {"text": "64 threads of a block that move in step", "ok": true}
+      ],
+      "why": "The GPU splits each block into waves. You choose the size of a block, but not the size of a wave."
+    },
+    {
+      "id": "hip_bx_09", "group": "index", "fmt": "predict", "concepts": ["block-index", "global-index"], "assumes": ["block", "data-row"],
+      "prompt": "A long row is shared out over blocks of 50 threads, one place for each thread. Block 0 has the places 0 to 49.\nAt which place does block 3 start? Type only the number.",
+      "expect": "150",
+      "why": "Blocks 0, 1 and 2 come first. That makes 3 times 50 threads to skip.",
+      "proof": "3 * 50 = 150. The gate asks the first thread of block 3 on the CPU.",
+      "run": {
+        "pre": ["__global__ void begin(int* at) {", "if (blockIdx.x == 3 && threadIdx.x == 0) *at = blockIdx.x * blockDim.x + threadIdx.x;", "}", "int main() {", "int at = 0;", "begin<<<5, 50>>>(&at);", "std::cout << at;", "}"],
+        "stdout": "150"
+      }
+    },
+    {
+      "id": "hip_bx_10", "group": "index", "fmt": "choose", "concepts": ["thread-index", "block-index"], "assumes": ["block", "component"],
+      "prompt": "Two different threads belong to the same launch. Both read threadIdx.x, and both get 4. How can that be?",
+      "options": [
+        {"text": "They stand in two different blocks", "ok": true},
+        {"text": "They run two different kernels"},
+        {"text": "They share place 4 of one block"},
+        {"text": "One of them has made a mistake"}
+      ],
+      "why": "threadIdx.x counts from 0 again in every block. So each block with more than 4 threads has a thread number 4."
+    },
+    {
+      "id": "hip_bx_11", "group": "launch", "fmt": "predict", "concepts": ["launch-read"], "assumes": ["block", "thread", "grid"],
+      "prompt": "How many threads does this line start, all of them together? Type only the number.",
+      "code": ["spray<<<8, 40>>>(roofs);"],
+      "expect": "320",
+      "why": "8 blocks with 40 threads in each block make 320 threads.",
+      "proof": "8 * 40 = 320. The gate counts one step per thread on the CPU.",
+      "run": {
+        "pre": ["__global__ void spray(int* roofs) { atomicAdd(roofs, 1); }", "int main() {", "int roofs[1] = {};"],
+        "post": ["std::cout << roofs[0];", "}"],
+        "stdout": "320"
+      }
+    },
+    {
+      "id": "hip_bx_12", "group": "launch", "fmt": "choose", "concepts": ["host-device"], "assumes": ["kernel", "launch-read", "cpu-gpu"],
+      "prompt": "Who starts a kernel?",
+      "options": [
+        {"text": "The GPU, as soon as it has nothing else to do"},
+        {"text": "The first thread of the first block"},
+        {"text": "A line of your normal program, on the host", "ok": true},
+        {"text": "Nobody, a kernel starts by itself when the program starts"}
+      ],
+      "why": "Your normal program runs on the CPU, the host. Its launch line sends the kernel to the device."
+    },
+    {
+      "id": "hip_bx_13", "group": "gpu", "fmt": "predict", "concepts": ["hip-name"], "assumes": ["cpu-gpu"],
+      "prompt": "HIP comes with a toolbox from AMD, and the compiler is in it. What is that toolbox called? Type only its name.",
+      "expect": "ROCm",
+      "accept": ["ROCM", "rocm", "Rocm", "RocM", "RoCm"],
+      "why": "ROCm is the toolbox around HIP. HIP is the C++ that you write.",
+      "proof": "A name, with no code to run: ROCm is AMD's software platform with the compiler and the HIP runtime (docs/HIP-FACTS.md)."
+    },
+    {
+      "id": "hip_bx_14", "group": "gpu", "fmt": "predict", "concepts": ["thread", "same-code"], "assumes": ["kernel"],
+      "prompt": "500 threads are started, and all of them run the same kernel. Look at one of them, thread number 7. How many times does it run the kernel? Type only the number.",
+      "expect": "1",
+      "why": "Every thread runs the whole kernel once, from start to end. The kernel is run 500 times, but by 500 different threads.",
+      "proof": "One thread runs its kernel once. The gate counts the runs of thread 7 among 500 on the CPU.",
+      "run": {
+        "pre": ["__global__ void visit(int* runs) { if (threadIdx.x == 7) atomicAdd(runs, 1); }", "int main() {", "int runs = 0;", "visit<<<1, 500>>>(&runs);", "std::cout << runs;", "}"],
+        "stdout": "1"
+      }
+    },
+    {
+      "id": "hip_bx_15", "group": "gpu", "fmt": "choose", "concepts": ["hip-name"], "assumes": ["cpu-gpu", "thread", "kernel"],
+      "prompt": "What is HIP?",
+      "options": [
+        {"text": "A chip with thousands of workers"},
+        {"text": "AMD's C++ for GPUs", "ok": true},
+        {"text": "One worker of the GPU"},
+        {"text": "The first kernel that a program starts"}
+      ],
+      "why": "HIP is the C++ you know with a few new words for the GPU. The chip is the GPU, and its worker is a thread."
+    },
+    {
+      "id": "hip_bx_16", "group": "gpu", "fmt": "spot_mistake", "concepts": ["same-code", "thread"], "assumes": ["kernel"],
+      "prompt": "Somebody took these notes about one launch. One note is wrong. Which one?",
+      "code": ["A thread is one worker.", "The threads work at the same time.", "Each thread runs another kernel.", "Each thread has its own piece."],
+      "target": "line", "answer": 3, "fix": "They all run the same kernel.",
+      "why": "All threads of a launch run one and the same function. What differs is the piece of data that each one works on.",
+      "proof": "Sentences, not code. A launch names one kernel, and every thread of the grid runs it: HIP documentation, programming model."
+    },
+    {
+      "id": "hip_bx_17", "group": "numbers", "fmt": "fill_gap", "concepts": ["pointer"], "assumes": ["kernel", "global", "data-row"],
+      "prompt": "This kernel changes a row of whole numbers. doors has to say where that row starts. Which type is missing in front of it?",
+      "code": ["__global__ void lock([[1]] doors) {", "    doors[2] = 1; }"],
+      "blanks": [{"accept": ["int*"], "label": "a pointer to whole numbers"}],
+      "why": "int is a whole number, and the * right after it makes a pointer. So doors points to a row of whole numbers.",
+      "run": {"post": ["int main() {", "int row[3] = {};", "lock<<<1, 1>>>(row);", "std::cout << row[0] << row[1] << row[2];", "}"], "stdout": "001"}
+    },
+    {
+      "id": "hip_bx_18", "group": "numbers", "fmt": "predict", "concepts": ["data-row", "pointer"], "assumes": [],
+      "prompt": "int* bolts says where a row starts, and the row holds 20, 5 and 7. Which number ends up in both? Type only the number.",
+      "code": ["int both = bolts[0] + bolts[2];"],
+      "expect": "27",
+      "why": "Place 0 holds the 20 and place 2 holds the 7. The 5 stands between them, at place 1.",
+      "proof": "bolts[0] + bolts[2] is 20 + 7 = 27. The gate runs it as C++.",
+      "run": {"pre": ["int row[] = {20, 5, 7};", "int* bolts = row;"], "post": ["std::cout << both;"], "stdout": "27"}
+    },
+    {
+      "id": "hip_bx_19", "group": "numbers", "fmt": "spot_mistake", "concepts": ["data-row"], "assumes": ["pointer"],
+      "prompt": "vents points to a row of five numbers. These lines should put a 9 into the first three places. One line picks the wrong place. Which one?",
+      "code": ["vents[0] = 9;", "vents[1] = 9;", "vents[3] = 9;"],
+      "target": "line", "answer": 3, "fix": "vents[2] = 9;",
+      "why": "The first three places are 0, 1 and 2. Place 3 is the fourth one.",
+      "proof": "Places count from 0, so the first three are 0, 1 and 2. All lines compile; the gate prints the row both ways.",
+      "run": {"pre": ["int vents[5] = {};"], "post": ["for (int v : vents) std::cout << v;"], "stdout": "99900"}
+    },
+    {
+      "id": "hip_bx_20", "group": "numbers", "fmt": "predict", "concepts": ["data-row"], "assumes": ["pointer"],
+      "prompt": "trays points to a row that holds 8, 3 and 1. Then this line runs. What does the row hold now?",
+      "code": ["trays[1] = 6;"],
+      "options": [
+        {"text": "6, 3, 1"},
+        {"text": "8, 6, 3, 1"},
+        {"text": "8, 6, 1", "ok": true},
+        {"text": "8, 9, 1"}
+      ],
+      "why": "Place 1 is the second one. The new number takes the place of the old one, and the row stays as long as it was.",
+      "proof": "trays[1] is the second of {8, 3, 1}, and = replaces it. The gate prints the row.",
+      "run": {"pre": ["int trays[] = {8, 3, 1};"], "post": ["std::cout << trays[0] << \", \" << trays[1] << \", \" << trays[2];"], "stdout": "8, 6, 1"}
+    },
+    {
+      "id": "hip_bx_21", "group": "kernels", "fmt": "fill_gap", "concepts": ["task-words", "kernel"], "assumes": ["global"],
+      "prompt": "The task: Declare a kernel named idle with an empty body. Everything is there except the body. Type it.",
+      "code": ["__global__ void idle() [[1]]"],
+      "blanks": [{"accept": ["{}"], "label": "the empty body"}],
+      "why": "Empty does not mean missing. The two curly braces have to be there, with nothing between them.",
+      "run": {"post": ["int main() {", "idle<<<1, 2>>>();", "std::cout << \"ok\";", "}"], "stdout": "ok"}
+    },
+    {
+      "id": "hip_bx_22", "group": "kernels", "fmt": "fill_gap", "concepts": ["kernel"], "assumes": ["pointer", "data-row", "global"],
+      "prompt": "This kernel should put a 0 into the first place of the row that it takes. Which name is missing in the body?",
+      "code": ["__global__ void clear(int* bays) {", "    [[1]][0] = 0;", "}"],
+      "blanks": [{"accept": ["bays"], "label": "the name of the pointer"}],
+      "why": "What a kernel takes has a name between the ( ). The body uses that name to reach the row.",
+      "run": {"post": ["int main() {", "int row[] = {5, 5};", "clear<<<1, 1>>>(row);", "std::cout << row[0] << row[1];", "}"], "stdout": "05"}
+    },
+    {
+      "id": "hip_bx_23", "group": "kernels", "fmt": "choose", "concepts": ["global"], "assumes": ["kernel", "launch-read"],
+      "prompt": "You read a function that starts with __global__ void. What does the word __global__ tell the compiler?",
+      "options": [
+        {"text": "This function is a kernel", "ok": true},
+        {"text": "This function starts right away"},
+        {"text": "This function runs on the CPU"},
+        {"text": "This function is for every program on the computer"}
+      ],
+      "why": "__global__ marks a kernel, a function that the GPU runs. A launch line on the host starts it later."
+    },
+    {
+      "id": "hip_bx_24", "group": "kernels", "fmt": "choose", "concepts": ["task-words"], "assumes": ["kernel", "global", "pointer"],
+      "prompt": "Somebody wrote this line as the answer to a task. Which task was it?",
+      "code": ["__global__ void drain(float* tank) {}"],
+      "options": [
+        {"text": "Declare a kernel named tank that takes float* drain, with an empty body."},
+        {"text": "Launch the kernel drain, and give it float* tank."},
+        {"text": "Declare a kernel named drain that takes nothing, with an empty body."},
+        {"text": "Declare a kernel named drain that takes float* tank, with an empty body.", "ok": true}
+      ],
+      "why": "The name stands after void. What the kernel takes stands between the ( ), and here the { } hold nothing.",
+      "run": {"post": ["int main() {", "drain<<<1, 2>>>(nullptr);", "std::cout << \"ok\";", "}"], "stdout": "ok"}
+    },
+    {
+      "id": "hip_bx_25", "group": "teams", "fmt": "fill_gap", "concepts": ["block-size"], "assumes": ["grid-size", "grid", "component", "block"],
+      "prompt": "This line stands in a kernel. helpers has to be the number of threads in the whole grid, whatever sizes the launch asked for. Which name is missing?",
+      "code": ["int helpers = gridDim.x * [[1]];"],
+      "blanks": [{"accept": ["blockDim.x"], "label": "threads in each block"}],
+      "why": "gridDim.x counts the blocks and blockDim.x counts the threads in each block. Multiply them, and you have the whole grid.",
+      "run": {
+        "pre": ["__global__ void ask(int* out) {"],
+        "post": ["*out = helpers;", "}", "int main() {", "int out = 0;", "ask<<<7, 30>>>(&out);", "std::cout << out;", "}"],
+        "stdout": "210"
+      }
+    },
+    {
+      "id": "hip_bx_26", "group": "teams", "fmt": "predict", "concepts": ["wave", "block"], "assumes": ["thread"],
+      "prompt": "The GPU of this track splits a block into exactly 5 waves, and all of them are full. How many threads does the block have? Type only the number.",
+      "expect": "320",
+      "why": "A wave has 64 threads on this GPU, and 5 times 64 is 320.",
+      "proof": "5 * 64 = 320, with waves of 64 threads on gfx942, the GPU of this track (docs/HIP-FACTS.md)."
+    },
+    {
+      "id": "hip_bx_27", "group": "teams", "fmt": "choose", "concepts": ["block", "grid"], "assumes": ["thread"],
+      "prompt": "Three blocks belong to one grid. Which list can be the numbers of their threads?",
+      "options": [
+        {"text": "32, 64 and 128"},
+        {"text": "96, 96 and 96", "ok": true},
+        {"text": "100, 100 and 50"},
+        {"text": "1, 2 and 3"}
+      ],
+      "why": "All blocks of a grid have the same size. The launch gives one number for it, and that number is for every block."
+    },
+    {
+      "id": "hip_bx_28", "group": "teams", "fmt": "spot_mistake", "concepts": ["grid", "block"], "assumes": ["launch-read", "thread", "grid-size", "block-size", "component"],
+      "prompt": "These notes belong to this launch:\nfog<<<7, 64>>>(windows);\nOne note is wrong. Which one?",
+      "code": ["The grid has 7 blocks.", "Each block has 64 threads.", "The grid has 71 threads.", "gridDim.x is 7."],
+      "target": "line", "answer": 3, "fix": "The grid has 448 threads.",
+      "why": "Every one of the 7 blocks has 64 threads of its own. So the grid has 7 times 64 threads, not 7 plus 64.",
+      "proof": "Sentences, not code. 7 * 64 = 448; 71 is 7 + 64. The other three notes read the launch line."
+    },
+    {
+      "id": "hip_bx_29", "group": "index", "fmt": "predict", "concepts": ["thread-index"], "assumes": ["global-index", "block-index", "block-size", "data-row"],
+      "prompt": "Every block has 100 threads. The threads take the places of a long row one after the other, block 0 first. Blocks and places are counted from 0.\nOne thread has place 235 of the row. What is its threadIdx.x? Type only the number.",
+      "expect": "35",
+      "why": "Blocks 0 and 1 take the first 200 places. So place 235 belongs to block 2, and there it is place 35.",
+      "proof": "2 * 100 + 35 = 235. The gate asks the thread that owns place 235 on the CPU.",
+      "run": {
+        "pre": ["__global__ void find(int* seat) {", "if (blockIdx.x * blockDim.x + threadIdx.x == 235) *seat = threadIdx.x;", "}", "int main() {", "int seat = 0;", "find<<<4, 100>>>(&seat);", "std::cout << seat;", "}"],
+        "stdout": "35"
+      }
+    },
+    {
+      "id": "hip_bx_30", "group": "index", "fmt": "fill_gap", "concepts": ["component"], "assumes": ["block-index"],
+      "prompt": "my_team should be the number of this thread's block. But blockIdx is a whole bundle of numbers. Type the two characters that pick the right one for a single row.",
+      "code": ["int my_team = blockIdx[[1]];"],
+      "blanks": [{"accept": [".x"], "label": "the dot and the x"}],
+      "why": "The dot picks one number out of the bundle. For a single row, that is the number called x.",
+      "run": {
+        "pre": ["__global__ void join(int* out) {"],
+        "post": ["out[blockIdx.x * blockDim.x + threadIdx.x] = my_team;", "}", "int main() {", "int out[6] = {};", "join<<<3, 2>>>(out);", "for (int v : out) std::cout << v;", "}"],
+        "stdout": "001122"
+      }
+    },
+    {
+      "id": "hip_bx_31", "group": "index", "fmt": "spot_mistake", "concepts": ["global-index"], "assumes": ["block-index", "thread-index", "block-size", "grid-size", "component"],
+      "prompt": "A launch has 4 blocks of 100 threads. Every thread should get its own place in a row of 400. But threads from different blocks land on the same places. Which line is wrong?",
+      "code": ["int skip = blockIdx.x * gridDim.x;", "int step = threadIdx.x;", "int goal = skip + step;"],
+      "target": "line", "answer": 1, "fix": "int skip = blockIdx.x * blockDim.x;",
+      "why": "To skip the blocks before, count their threads: blockDim.x for each block. gridDim.x is only the number of blocks.",
+      "proof": "Line 1 skips 4 places for each block, not 100, so places meet. All lines compile; the gate prints the places of a smaller launch.",
+      "run": {
+        "pre": ["__global__ void walk(int* out) {"],
+        "post": ["out[blockIdx.x * blockDim.x + threadIdx.x] = goal;", "}", "int main() {", "int out[8] = {};", "walk<<<2, 4>>>(out);", "for (int v : out) std::cout << v;", "}"],
+        "stdout": "01234567"
+      }
+    },
+    {
+      "id": "hip_bx_32", "group": "index", "fmt": "choose", "concepts": ["component", "block-index"], "assumes": ["thread-index", "block-size", "global-index"],
+      "prompt": "One of these is the same number for every thread of a launch. Which one?",
+      "options": [
+        {"text": "blockIdx.x"},
+        {"text": "threadIdx.x"},
+        {"text": "The thread's place in the whole row"},
+        {"text": "blockDim.x", "ok": true}
+      ],
+      "why": "All blocks have the same size, so blockDim.x is the same everywhere. The others say which thread you are, or which block."
+    },
+    {
+      "id": "hip_bx_33", "group": "launch", "fmt": "fill_gap", "concepts": ["launch-read"], "assumes": ["kernel", "pointer", "host-device"],
+      "prompt": "The kernel is called scan, and it takes the row plates. Start it on the device: 2 blocks of 64 threads. Gap 1 and gap 2 are one word each.",
+      "code": ["[[1]]<<<2, 64>>>([[2]]);"],
+      "blanks": [{"accept": ["scan"], "label": "the kernel to start"}, {"accept": ["plates"], "label": "what the kernel gets"}],
+      "why": "The name of the kernel comes first. What the kernel gets stands between the ( ), at the end.",
+      "run": {
+        "pre": ["__global__ void scan(int* list) { atomicAdd(list, 1); }", "int main() {", "int plates[1] = {};"],
+        "post": ["std::cout << plates[0];", "}"],
+        "stdout": "128"
+      }
+    },
+    {
+      "id": "hip_bx_34", "group": "launch", "fmt": "predict", "concepts": ["host-device"], "assumes": ["cpu-gpu"],
+      "prompt": "In a HIP program, the CPU is called the host. What is the GPU called? Type only that one word.",
+      "expect": "device",
+      "accept": ["Device", "DEVICE", "the device", "The device"],
+      "why": "The host gives the orders, and the device does the work of the kernels.",
+      "proof": "A name, with no code to run: host is the CPU, device is the GPU, in the HIP documentation and on page 3."
+    },
+    {
+      "id": "hip_bx_35", "group": "launch", "fmt": "choose", "concepts": ["launch-read"], "assumes": ["block", "thread", "grid"],
+      "prompt": "Somebody changes the 3 in this line to a 6. What is different now?",
+      "code": ["beep<<<3, 128>>>(horns);"],
+      "options": [
+        {"text": "There are 6 blocks, and they are as big as before", "ok": true},
+        {"text": "Each block has twice as many threads"},
+        {"text": "Every thread beeps twice"},
+        {"text": "The same threads are shared out over smaller blocks"}
+      ],
+      "why": "The first number is the number of blocks. The second one, 128 threads in each block, stays the same.",
+      "run": {
+        "pre": ["__global__ void beep(int* horns) { horns[0] = gridDim.x; horns[1] = blockDim.x; }", "int main() {", "int horns[2] = {};"],
+        "post": ["std::cout << horns[0] << ' ' << horns[1];", "}"],
+        "stdout": "3 128"
+      }
+    },
+    {
+      "id": "hip_bx_36", "group": "launch", "fmt": "spot_mistake", "concepts": ["launch-read"], "assumes": ["block", "thread", "kernel"],
+      "prompt": "Three kernels should start here, one after the other. But the compiler stops, because some signs are not complete. Which line is it?",
+      "code": ["sand<<<2, 96>>>(beams);", "oil<<4, 96>>(hinges);", "fill<<<6, 96>>>(tubes);"],
+      "target": "line", "answer": 2, "fix": "oil<<<4, 96>>>(hinges);",
+      "why": "A launch has three < signs before the numbers and three > signs after them. Line 2 has only two of each.",
+      "run": {
+        "pre": ["__global__ void sand(int* beams) { atomicAdd(beams, 1); }", "__global__ void oil(int* hinges) { atomicAdd(hinges, 1); }", "__global__ void fill(int* tubes) { atomicAdd(tubes, 1); }",
+                "int main() {", "int beams[1] = {};", "int hinges[1] = {};", "int tubes[1] = {};"],
+        "post": ["std::cout << beams[0] << ' ' << hinges[0] << ' ' << tubes[0];", "}"],
+        "stdout": "192 384 576"
+      }
+    }
+  ]
+}
