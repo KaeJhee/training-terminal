@@ -11,7 +11,9 @@
  *   options   the same set of answers, in any order; numbers aside when there are words
  *   shown     a code line of the item stands in a page, a hint or another text
  *   near      the question and its code, with names and numbers masked, are the same for
- *             more than BARS.statement (0.90) of their bigrams, from 14 tokens up
+ *             more than BARS.statement (0.90) of their bigrams, from 14 tokens up. Two
+ *             questions of one kind (pick an answer, or type it) also with the texts in
+ *             quotes masked: other words on the screen do not make another question
  */
 import { BARS, dice } from './near_copy.mjs';
 
@@ -62,13 +64,17 @@ export function examParts(it, G, lang) {
   const words = prompt.match(/[A-Za-z_][\w]*/g) || [];
   const stock = !!codes.length && words.length <= STOCK_MAX_WORDS && !/[\d"`_]/.test(prompt) && !words.some((w) => w.length > 3 && new RegExp(`\\b${w}\\b`).test(own));
   const opts = (it.options || []).map((o) => String(o.text)), letters = opts.some((o) => /[A-Za-z]/.test(o));
-  const mask = (c) => toks(c.join('\n')).map((t) => (/^[A-Za-z_]\w*$/.test(t) && !KEEP.has(t) && !KEEP.has(t.toLowerCase()) ? 'ID' : num(t)));
+  const mask = (c, str) => toks(c.join('\n')).map((t) => (/^[A-Za-z_]\w*$/.test(t) && !KEEP.has(t) && !KEEP.has(t.toLowerCase()) ? 'ID' : str && /^["'`]/.test(t) ? 'STR' : num(t)));
   // What is asked, names masked: words that also stand in the code or look like a name.
   const asked = (prompt.match(/[A-Za-z_]\w*|\d+/g) || []).map((w) => (/^\d/.test(w) ? '#' : /_/.test(w) || new RegExp(`\\b${w}\\b`).test(own) ? 'ID' : w.toLowerCase()));
+  const near = (ask, str) => (codes.length ? codes : [[]]).map((c) => [...ask, '|', ...mask(c, str)]).concat(opts.length ? [[...ask, '|', ...opts.flatMap((o) => mask([o], str))]] : []).filter((t) => t.length >= NEAR_MIN_TOKENS);
+  // The question without the texts of the code: "Make this line show Wash bay free".
+  const quoted = new Set((own.match(/"[^"\n]*"|'[^'\n]*'/g) || []).join(' ').toLowerCase().match(/[a-z_]\w*|\d+/g) || []);
+  const bare = (prompt.match(/[A-Za-z_]\w*|\d+/g) || []).map((w, i) => (quoted.has(w.toLowerCase()) ? '' : asked[i])).filter(Boolean);
   return {
-    id: it.id, prompt: plain(prompt), stock, lines,
+    id: it.id, prompt: plain(prompt), stock, lines, pick: !!opts.length,
     options: opts.length ? opts.map((o) => (letters ? plain(o) : o.trim())).sort().join('\n') : '',
-    near: (codes.length ? codes : [[]]).map((c) => [...asked, '|', ...mask(c)]).concat(opts.length ? [[...asked, '|', ...opts.flatMap((o) => mask([o]))]] : []).filter((t) => t.length >= NEAR_MIN_TOKENS),
+    near: near(asked), said: near(bare, true),
     texts: textsOf(it).map(flat),
   };
 }
@@ -82,6 +88,7 @@ function shared(a, b) {
   for (const l of a.lines) if (b.texts.some((t) => t.includes(l))) out.push(['shown', l]);
   let best = 0;
   for (const x of a.near) for (const y of b.near) best = Math.max(best, dice(x, y));
+  if (a.pick === b.pick) for (const x of a.said) for (const y of b.said) best = Math.max(best, dice(x, y));
   if (best > BARS.statement) out.push(['near', best.toFixed(3)]);
   return out;
 }

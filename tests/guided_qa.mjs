@@ -849,6 +849,8 @@ section('copies', () => {
   refused('the line of a page', as(by('cpp_bx_07'), 'cpp_bx_90', (it) => { it.prompt = 'What goes in the gap?'; it.code = ['std::[[1]] << "Lights on";']; it.blanks = [{ accept: ['cout'], label: 'the screen' }]; }), 'page-1.md', 'shown');
   refused('the line of a hint', as(by('cpp_bx_06'), 'cpp_bx_90', (it) => { it.code = ['int a_x = 1;', 'int 4 = b_x;', 'int belt_count = 0;']; it.answer = 2; it.fix = 'int b_x = 4;'; }), 'cpp_beg_10', 'shown');
   refused('one line of a pool item', as(by('cpp_bx_01'), 'cpp_bx_90', (it) => { it.code = ['int fuel = 9;', 'std::cout << "Z";', 'std::cout << fuel;']; }), 'cpp_bx_09', 'line');
+  refused('a pool item with another text on the screen', sub(by('cpp_bx_03'), ['cpp_bx_03', 'cpp_bx_90'], ['Wash bay free', 'Gate two shut']), 'cpp_bx_03', 'near');
+  refused('a pool item with other letters', as(sub(by('cpp_bx_01'), ['\\"C\\"', '\\"X\\"'], ['\\"A\\"', '\\"Y\\"'], ['\\"B\\"', '\\"Z\\"']), 'cpp_bx_90', () => {}), 'cpp_bx_01', 'near');
   // Must pass: a standard question about other code.
   const fine = as(by('cpp_bx_09'), 'cpp_bx_90', (it) => { it.code = ['int keys = 3;', 'int doors = keys;', 'keys = 8;', 'std::cout << doors + keys;']; });
   check(!run([...fx.pool, fine]).length, 'accepted: the same standard question about other code', run([...fx.pool, fine]).map(say));
