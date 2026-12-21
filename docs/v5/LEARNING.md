@@ -740,7 +740,7 @@ Then page 1:
 |---|---|---|
 | L-50 | Enter changes its meaning at the first `write` item, and the learner is told. Item 10 of every track ends its prompt with the two sentences of `cpp_beg_10` ("This time Enter only starts a new line ... press CHECK or Ctrl+Enter."). The first core question repeats it for RUN and SUBMIT (`ENGINEERING.md` E36). | Lint on the 7 prompts; browser test on item 10 and on `cpp_intro_01`. |
 | L-17 | `cpp_intro_01` differs from item 10 only in name and value. | Replace `tire_count` with `bay_count` and `8` with `4` in the item 10 key; the result is the `cpp_intro_01` key. |
-| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. Rust: `tests/coach_rows/rust.json`, run by `tests/beginner_rust.py`. |
+| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. Rust: `tests/coach_rows/rust.json`, run by `tests/beginner_rust.py`. CUDA: `tests/coach_rows/cuda.json`, run by `tests/beginner_cuda.mjs`. |
 | L-19 | Item 10 accepts all six `qa.accept` spellings of `cpp_intro_01`, renamed. | `pattern_qa`-style loop. |
 | L-20 | At least 4 of 5 people who have never coded finish the tier alone, then answer `cpp_intro_01` in at most 2 tries. | A hallway test before release, notes in the PR. If it was not done, the release notes say so. |
 
@@ -938,7 +938,7 @@ Concepts: `cpu-gpu`, `thread` (one worker), `same-code` (every worker runs the s
 | 4 | type_along | kernel, global | `__global__ void warm_up() {}` |
 | 5 | spot_mistake | global | `__global__ void fade() {}` / `_global_ void dim_all() {}` / `__global__ void glow() {}`. Answer: line 2, two underscores on each side |
 | 6 | predict (type) | block, grid | 4 blocks of 128 threads. How many threads? Answer: `512` |
-| 7 | predict (type) | global-index | "Blocks and places are counted from 0. You are in block number 2, place number 5, with 128 threads per block. Which element is yours?" Answer: `261`. T: `133` means counting blocks from 1 |
+| 7 | predict (type) | global-index | "You are in block number 2, at place number 5 of that block. Each block has 128 threads. Blocks and places are counted from 0. Which place in the whole row is yours?" ("element" is not taught.) Answer: `261`. T: `133` means counting blocks from 1 |
 | 8 | fill_gap | block-size, thread-index (assumes block-index, component) | `int spot = blockIdx.x * [[1]]` / `+ [[2]];`. Answer: `blockDim.x`, `threadIdx.x` |
 | 9 | choose | launch-read, host-device | `polish<<<6, 256>>>(out, n);` is one line of the program on the host. What does it do? Answer: it starts polish on the device, with 6 blocks of 256 threads each. Not "6 threads", not "runs polish 6 times on the CPU" |
 | 10 | write | kernel, task-words | "Declare a kernel named reset that takes int* data, with an empty body." Answer: `__global__ void reset(int* data) {}` |
