@@ -9,6 +9,8 @@ lints each file by itself; this reads a tier in the order a learner meets it:
   voice   no text of a tier, nor the glossary of a track without a book, names another language or its print statement: tiers are written next to
           each other, and a sentence is easily copied with one word too many. CUDA and HIP are C++.
   colour  each page has colour tags, as the pages of the other tiers do
+  CI      ci.yml runs beginner_gate.py for each track in `ready`: every job names its tracks, so a
+          tier that no job names would never be compiled, and nothing else would say so
 
 Then each rule is shown to be red on a broken copy. Usage: python3 tests/beginner_tiers.py
 Exit 0 clean, 1 problems.
@@ -110,6 +112,12 @@ def selftest(track: str, data: dict) -> list[str]:
     return out
 
 
+def ci_problems(ready: list[str], ci: str) -> list[str]:
+    named = {t for line in ci.splitlines() if not line.lstrip().startswith("#")
+             for m in re.finditer(r"beginner_gate\.py --track ([a-z,]+)", line) for t in m.group(1).split(",")}
+    return [f"[CI] {t}: no step in ci.yml runs beginner_gate.py --track {t}" for t in ready if t not in named]
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ready = json.loads((BEGINNER / "index.json").read_text(encoding="utf-8"))["ready"]
@@ -118,6 +126,13 @@ def main() -> int:
         data = load(track)
         found = check(track, data)
         problems += found or selftest(track, data)
+    ci = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    problems += ci_problems(ready, ci)
+    for track in ready:                     # its step gone, or only a comment
+        for change in ("", "# "):
+            broken = re.sub(rf"(?m)^(.*beginner_gate\.py --track )(.*\b{track}\b)", rf"{change and '# '}\1" + (r"\2" if change else "none"), ci)
+            if not ci_problems([track], broken):
+                problems.append(f"[selftest] {track}: without its step in ci.yml it must be red with [CI]")
     for p in problems[:60]:
         print("FAIL " + p)
     print("beginner_tiers:", "RED" if problems else f"clean: {', '.join(ready)}; 9 broken copies each, all red")

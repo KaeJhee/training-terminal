@@ -9664,6 +9664,46 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       }
       return fails;
     }, ready));
+    report('v5.0 L-18, L-48: Rust and CUDA as shipped, one after the other in one page: CUDA stays shut until C++ is far enough; `{}`, `__global__` and `<<<6, 256>>>` stand in the terminal and the panel letter by letter; item 10 of each coaches, takes only its own language, and opens its own core', await pT.evaluate(async () => {
+      const f = window.__f, { app, BegLog, QUESTIONS } = window.__ghost, fails = [], tiers = window.BEGINNER_BUNDLE.tracks;
+      const raw = async () => { await new Promise((r) => app.term.write('', r)); const b = app.term.buffer.active, out = []; for (let i = 0; i < b.length; i++) out.push(b.getLine(i).translateToString(true)); return out; };
+      const to = async (t, n) => { f.before(t); await f.start(t); for (let i = 0; i < 4 && f.at() !== 'item ' + n; i++) await f.send('\r'); f.eq(fails, 'place in ' + t, f.at(), 'item ' + n); };
+      const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
+      f.fresh();
+      f.has(fails, 'a new learner', await f.start('cuda'), 'CUDA unlocks after C++ Intermediate');
+      f.eq(fails, 'a new learner stays outside', [f.at(), BegLog.any()], ['IDLE', false]);
+      for (const [t, n] of [['rust', 5], ['cuda', 5], ['rust', 7], ['cuda', 8], ['cuda', 9]]) {
+        app.term.reset(); f.upTo(n - 1, t); await to(t, n);
+        const code = tiers[t].items[n - 1].code.map((c) => c.replace(/\[\[(\d)\]\]/g, '__$1__')), lines = await raw(), flat = (s) => s.replace(/\s+/g, ' ').trim();
+        for (const c of code) if (!lines.some((l) => flat(l).endsWith(flat(c)))) fails.push(t + ' item ' + n + ', terminal: ' + c + ' in ' + lines.filter(Boolean).slice(-12).join('\n'));
+        const panel = document.querySelector('.q-card.beginner');
+        for (const c of code) if (!panel || !panel.textContent.includes(c.trim())) fails.push(t + ' item ' + n + ', panel: ' + c + ' in ' + (panel && panel.textContent));
+      }
+      const page = tiers.cuda.pages.findIndex((x) => x.id === 'cuda_beg_r3');
+      f.fresh(); f.before('cuda'); f.upTo(tiers.cuda.pages[page].before - 1, 'cuda');
+      const shown = await f.start('cuda');
+      f.eq(fails, 'the page on launches', f.at(), 'page ' + (page + 1));
+      f.has(fails, 'the page on launches', shown, 'wash<<<4, 128>>>(out, n);', '<<< open: the size follows', '>>> close');
+      const RUST = 'let spare_count = 8;', CUDA = '__global__ void reset(int* data) {}', nl = '\n';
+      const nine = (t) => { BegLog.clear(); f.upTo(t === 'cuda' ? 10 : 9, 'rust'); f.upTo(9, 'cuda'); };      // Rust first, then CUDA
+      f.fresh();
+      for (const [t, wrong, right] of [
+        ['rust', [[CUDA, 'Not quite.'], ['spare_count = 8;', 'Which small word makes a new box?'], ["let spare_count = 8';", 'it needs no quote marks'], ['let spare_count = 8', 'One mark is missing at the very end.']], ['let' + nl + '  spare_count = 8;', RUST]],
+        ['cuda', [[RUST, 'Not quite.'], ['_global_ void reset(int* data) {}', 'Count the underscores.'], ['reset<<<1, 1>>>(data);', 'This task asks you to write the kernel itself.'], ['__global__ void reset(int data) {}', 'the pointer needs its *']], ['__global__ void reset(int* data)' + nl + '{' + nl + '}', CUDA]]]) {
+        nine(t); await to(t, 10);
+        for (const [typed, want] of wrong) {
+          f.has(fails, t + ': ' + typed, await put(typed), 'Not quite.', want);
+          f.eq(fails, t + ': ' + typed + ' ends nothing', [f.at(), BegLog.get(t).d.length], ['item 10', 9]);
+        }
+        for (const typed of right) {
+          if (f.at() !== 'item 10') { nine(t); await to(t, 10); }
+          f.has(fails, t + ': ' + typed, await put(typed), 'Correct.');
+        }
+        await f.send('\r');
+        f.eq(fails, t + ' is done and opens its core', [BegLog.get('rust').d.length, BegLog.get('cuda').d.length, app.currentQ && app.currentQ.id], [10, t === 'rust' ? 9 : 10, QUESTIONS[t].introductory[0].id]);
+      }
+      return fails;
+    }));
     await pT.context().close();
     Object.assign(net, { real: false, bundle: true, page: open, cdn: true });
   }
