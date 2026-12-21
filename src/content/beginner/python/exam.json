@@ -117,14 +117,14 @@
     },
     {
       "id": "py_bx_13", "group": "making", "fmt": "fill_gap", "concepts": ["variable", "initialisation"], "assumes": ["name", "number"],
-      "prompt": "Make a variable called ramp_total that starts at 11.",
-      "code": ["[[1]] [[2]] 11"],
+      "prompt": "Make a variable called rack_total that starts at 17.",
+      "code": ["[[1]] [[2]] 17"],
       "blanks": [
-        {"accept": ["ramp_total"], "label": "the label on the box"},
+        {"accept": ["rack_total"], "label": "the label on the box"},
         {"accept": ["="], "label": "the sign that fills the box"}
       ],
       "why": "The name comes first, then =, then the value.",
-      "run": {"post": ["print(ramp_total)"], "stdout": "11"}
+      "run": {"post": ["print(rack_total)"], "stdout": "17"}
     },
     {
       "id": "py_bx_14", "group": "making", "fmt": "fill_gap", "concepts": ["number"], "assumes": ["variable", "initialisation"],
@@ -285,14 +285,14 @@
     },
     {
       "id": "py_bx_31", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words", "name"], "assumes": ["initialisation", "number"],
-      "prompt": "Store the number 30 in a variable named nut_count.",
+      "prompt": "Store the number 55 in a variable named pin_count.",
       "code": ["[[1]] = [[2]]"],
       "blanks": [
-        {"accept": ["nut_count"], "label": "left of the sign"},
-        {"accept": ["30"], "label": "right of the sign"}
+        {"accept": ["pin_count"], "label": "left of the sign"},
+        {"accept": ["55"], "label": "right of the sign"}
       ],
       "why": "The task says the value first, but in the line the name goes on the left.",
-      "run": {"post": ["print(nut_count)"], "stdout": "30"}
+      "run": {"post": ["print(pin_count)"], "stdout": "55"}
     },
     {
       "id": "py_bx_32", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words", "string-literal"], "assumes": ["initialisation"],

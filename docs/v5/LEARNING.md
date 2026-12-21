@@ -740,7 +740,7 @@ Then page 1:
 |---|---|---|
 | L-50 | Enter changes its meaning at the first `write` item, and the learner is told. Item 10 of every track ends its prompt with the two sentences of `cpp_beg_10` ("This time Enter only starts a new line ... press CHECK or Ctrl+Enter."). The first core question repeats it for RUN and SUBMIT (`ENGINEERING.md` E36). | Lint on the 7 prompts; browser test on item 10 and on `cpp_intro_01`. |
 | L-17 | `cpp_intro_01` differs from item 10 only in name and value. | Replace `tire_count` with `bay_count` and `8` with `4` in the item 10 key; the result is the `cpp_intro_01` key. |
-| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. |
+| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. SQL: `tests/coach_rows/sql.json`, run by `tests/beginner_sql.py`. JavaScript: `tests/coach_rows/javascript.json`, run by `tests/beginner_javascript.mjs`. |
 | L-19 | Item 10 accepts all six `qa.accept` spellings of `cpp_intro_01`, renamed. | `pattern_qa`-style loop. |
 | L-20 | At least 4 of 5 people who have never coded finish the tier alone, then answer `cpp_intro_01` in at most 2 tries. | A hallway test before release, notes in the PR. If it was not done, the release notes say so. |
 
@@ -864,8 +864,8 @@ Concepts: `table` (a grid of facts), `row`, `column`, `query` (a question that g
 | 6 | spot_mistake | keywords | Three whole queries: `SELECT make FROM vehicles;` / `SELECT phone FORM customers;` / `SELECT * FROM mechanics;`. Answer: line 2, FROM is misspelled. No WHERE yet: page 3 explains it |
 | 7 | predict (type) | where, equals | How many rows of `tools` pass `WHERE price = 20`? Answer: `2` |
 | 8 | fill_gap | where, string-literal (assumes clause-order) | `SELECT * FROM mechanics` / `WHERE specialty = [[1]]Brakes[[2]];`. Answer: `'`, `'`. T: capitals inside the quotes count |
-| 9 | choose | number, task-words (assumes string-literal) | "Find vehicles from the year 1998." Answer: `WHERE year = 1998`, not `WHERE 1998`, not `WHERE year = '98'` |
-| 10 | write | task-words | "Select only the model column from the vehicles table." Answer: `SELECT model FROM vehicles;` |
+| 9 | choose | number, task-words (assumes string-literal) | "Find all vehicles from the year 1998. Show all columns." Which test comes after `SELECT * FROM vehicles`? Answer: `WHERE year = 1998`, not `WHERE 1998`, not `WHERE year = '98'` |
+| 10 | write | task-words | "Select only the model column from the vehicles table." Answer: `SELECT model FROM vehicles;`. `SELECT model make FROM vehicles;` is refused, though SQLite returns the same rows: the second name is a heading there, and the learner asked for two columns |
 
 Checked in sqlite3 at the base commit: none of the queries in items 2, 4, 5, 8 and 10 returns the rows of any of the 50 SQL keys.
 
@@ -887,11 +887,11 @@ Concepts: `program`, `run-order`, `console-log` (the dot: `log` belongs to `cons
 | 3 | fill_gap | console-log | `console.[[1]]('Lights on'[[2]]`. Answer: `log`, `)`. T: `print` gets "JavaScript has another word for it. It is on page 1, after the dot." |
 | 4 | type_along | variable, const | `const door_count = 2` |
 | 5 | spot_mistake | const, name | `const bays = 3` / `Const vans = 1` / `const lifts = 2`. Answer: line 2, the capital C |
-| 6 | fill_gap | initialisation, number | `[[1]] seat_count = [[2]]`, five seats. Answer: `const` or `let`; `5`. `var` gets "That works in old code. Today we use const or let." |
+| 6 | fill_gap | initialisation, number | `[[1]] seat_count = [[2]]`, five seats. Answer: `const` or `let`; `5`. `var` gets "That works, and you will see it in old code. Today we use one of the two words from page 2." |
 | 7 | predict (choose) | variable-use, string-literal | `const cars = 3` then `console.log('cars')`. Answer: cars |
 | 8 | predict (type) | assignment, arithmetic-operator (assumes let) | `let cars = 2`, `cars = 5`, `cars = cars + 1`, `console.log(cars)`. Answer: `6` |
 | 9 | choose | let, const | "The number of open jobs changes all day." Which line starts it right? Answer: `let open_jobs = 4` |
-| 10 | write | task-words | "Define a variable tire_brand and set it to 'Apex'." Answer: `const tire_brand = 'Apex'` (`let` too) |
+| 10 | write | task-words | "Define a variable tire_brand and set it to 'Apex'." Answer: `const tire_brand = 'Apex'` (`let` and `var` too). Without one of them it is refused with a text of its own: the page would run it, but define means a new box |
 
 ### 3.4 Rust (`rs_beg_*`, bare ids)
 
@@ -1330,7 +1330,7 @@ Reading the lessons for 4.4 already found these. The C++ audit lane starts here.
 |---|---|---|
 | L-40 | Each track has 36 pool items: 6 groups of 6, and in each group 3 typed (`fill_gap`, or `predict` with `expect`) and 3 with options (`choose`, `predict` with `options`, `spot_mistake`). C5 asks for 30; 36 is what makes 6 even groups and a fresh retake. | Lint. |
 | L-41 | Every concept of the tier that is not `aware` is needed by at least one pool item. | Concept test, K4. |
-| L-42 | A pool item shares no prompt, no code line and no option set with a tier item, a page, a hint, a book checkpoint or another pool item. New numbers alone do not make it new: change the names, the values and what is asked. Another text in quotes does not make it new either. A short standard question that names nothing of the code ("What does the screen show?") may come again with other code. | Text test, plus the near-copy tool at 0.90: `tests/lib/exam_copies.mjs`, run by `guided_qa` (section 11; a note until the track is `ready`) and, against the book's checkpoints, by `answer_leak`. |
+| L-42 | A pool item shares no prompt, no code line and no option set with a tier item, a page, a hint, a book checkpoint or another pool item. New numbers alone do not make it new: change the names, the values and what is asked. Another text in quotes does not make it new either. A short standard question that names nothing of the code ("What does the screen show?") may come again with other code. This holds between tracks too: a question whose names, values and texts are those of another track's question is not written for this language (L-22), and who learns both has answered it already. | Text test, plus the near-copy tool at 0.90, and between the ready tracks at most 70% of the names, values and texts in common: `tests/lib/exam_copies.mjs`, run by `guided_qa` (section 11; a note until the track is `ready`) and, against the book's checkpoints, by `answer_leak`. |
 | L-43 | A pool item needs nothing that the tier did not teach, and tests one idea. A learner who fails it must know which idea it was. | Concept test; review. |
 | L-44 | One right answer: the prompt rules out every other answer that would also work, or `accept` lists it. No trick: no two options that a careful learner could both defend, no mistake that hides in look-alike letters (`l` and `1`). | A second reader answers all 36 without the key; any miss is discussed. |
 | L-45 | No hints and no per-item feedback. `why` is still written: a later release can show it, and it forces the author to say what is tested. It is never shown in v5.0.0. | Lint; browser test. |

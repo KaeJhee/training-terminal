@@ -1,0 +1,361 @@
+{
+  "v": 1,
+  "track": "javascript",
+  "items": [
+    {
+      "id": "js_bx_01", "group": "steps", "fmt": "predict", "concepts": ["run-order"], "assumes": ["let", "assignment", "console-log", "variable-use"],
+      "prompt": "What does the screen show?",
+      "code": ["let ticket = 3", "ticket = 7", "console.log(ticket)", "ticket = 9"],
+      "expect": "7",
+      "why": "Line 3 prints before line 4 runs, so the box still holds 7 at that moment.",
+      "run": {"stdout": "7"}
+    },
+    {
+      "id": "js_bx_02", "group": "steps", "fmt": "fill_gap", "concepts": ["run-order"], "assumes": ["console-log", "string-literal"],
+      "prompt": "The screen should show three days in order, one below the other: Monday, Tuesday, Wednesday. Fill the gap. Write the day with its quote marks.",
+      "code": ["console.log('Monday')", "console.log([[1]])", "console.log('Wednesday')"],
+      "blanks": [{"accept": ["'Tuesday'", "\"Tuesday\""], "label": "what line 2 shows"}],
+      "why": "Lines run from top to bottom, so the middle line shows the middle day. A word needs quote marks.",
+      "run": {"stdout": "Monday\nTuesday\nWednesday"}
+    },
+    {
+      "id": "js_bx_03", "group": "steps", "fmt": "fill_gap", "concepts": ["line-end"], "assumes": ["const", "initialisation"],
+      "prompt": "Two instructions share one line here. That works only with the right mark between them: the one that ends an instruction. Type that mark.",
+      "code": ["const plugs = 4[[1]] const wires = 3"],
+      "blanks": [{"accept": [";"], "label": "the mark that ends an instruction"}],
+      "why": "The semicolon ends an instruction. You may leave it out when each instruction has a line of its own.",
+      "run": {"post": ["console.log(plugs + wires)"], "stdout": "7"}
+    },
+    {
+      "id": "js_bx_04", "group": "steps", "fmt": "choose", "concepts": ["program", "run-order"], "assumes": ["line-end"],
+      "prompt": "A program has 12 lines, with one instruction on each. When does the computer do line 5?",
+      "options": [
+        {"text": "Right after line 4", "ok": true},
+        {"text": "First, if it matters most"},
+        {"text": "At the same time as all the others"},
+        {"text": "Whenever it makes the most sense"}
+      ],
+      "why": "The computer works from the top line down, one line at a time. It does not look for a better order."
+    },
+    {
+      "id": "js_bx_05", "group": "steps", "fmt": "predict", "concepts": ["run-order", "console-log"], "assumes": ["let", "assignment", "variable-use", "string-literal"],
+      "prompt": "What does the screen show?",
+      "code": ["let door_sign = 'Open'", "console.log(door_sign)", "door_sign = 'Shut'", "console.log(door_sign)"],
+      "options": [
+        {"text": "One line: Shut"},
+        {"text": "Two lines: Open, then Shut", "ok": true},
+        {"text": "Two lines: Shut, then Shut"},
+        {"text": "Two lines: Open, then Open"}
+      ],
+      "why": "Line 2 prints what is in the box at that moment. Then line 3 changes the box, and line 4 prints the new value.",
+      "run": {"stdout": "Open\nShut"}
+    },
+    {
+      "id": "js_bx_06", "group": "steps", "fmt": "spot_mistake", "concepts": ["line-end"], "assumes": ["let", "assignment", "console-log"],
+      "prompt": "This program does not even start. Which line is the problem?",
+      "code": ["let bulbs = 8", "bulbs = 6 console.log(bulbs)", "const fuses = 5", "console.log(fuses)"],
+      "target": "line", "answer": 2, "fix": "bulbs = 6; console.log(bulbs)",
+      "why": "Line 2 holds two instructions with nothing between them. They need a semicolon in between, or a line each.",
+      "run": {"stdout": "6\n5"}
+    },
+    {
+      "id": "js_bx_07", "group": "printing", "fmt": "fill_gap", "concepts": ["console-log"], "assumes": ["string-literal"],
+      "prompt": "This line should show Tow truck is back on the screen. The two words that do the job are missing, one on each side of the dot. Fill both gaps.",
+      "code": ["[[1]].[[2]]('Tow truck is back')"],
+      "blanks": [
+        {"accept": ["console"], "label": "before the dot"},
+        {"accept": ["log"], "label": "after the dot"}
+      ],
+      "why": "console comes first, then the dot, then log. Both words have small letters.",
+      "run": {"stdout": "Tow truck is back"}
+    },
+    {
+      "id": "js_bx_08", "group": "printing", "fmt": "fill_gap", "concepts": ["string-literal"], "assumes": ["console-log"],
+      "prompt": "A sign on the door says 24/7. The screen should show the same: 24/7. Write everything that goes between the brackets.",
+      "code": ["console.log([[1]])"],
+      "blanks": [{"accept": ["'24/7'", "\"24/7\""], "label": "between the brackets"}],
+      "why": "With a quote mark on both sides it is text and stays as it is. Without them, JavaScript would take it for a sum and work it out.",
+      "run": {"stdout": "24/7"}
+    },
+    {
+      "id": "js_bx_09", "group": "printing", "fmt": "predict", "concepts": ["string-literal"], "assumes": ["console-log"],
+      "prompt": "What appears on the screen when this line runs? Type it exactly, spaces and all.",
+      "code": ["console.log('const x = 5')"],
+      "expect": "const x = 5",
+      "why": "The quote marks make it text, even though it looks like an instruction. No box is made, and the marks are not shown.",
+      "run": {"stdout": "const x = 5"}
+    },
+    {
+      "id": "js_bx_10", "group": "printing", "fmt": "predict", "concepts": ["string-literal", "console-log"], "assumes": ["program"],
+      "prompt": "Read this line slowly. What appears on the screen?",
+      "code": ["console.log('log the miles')"],
+      "options": [
+        {"text": "the miles"},
+        {"text": "log the miles", "ok": true},
+        {"text": "'log the miles'"},
+        {"text": "log('the miles')"}
+      ],
+      "why": "Everything between the quote marks is text, the word log included. The quote marks themselves are not shown.",
+      "run": {"stdout": "log the miles"}
+    },
+    {
+      "id": "js_bx_11", "group": "printing", "fmt": "choose", "concepts": ["console-log", "string-literal"], "assumes": [],
+      "prompt": "You want the words Lunch is here on the screen. Which line does it?",
+      "options": [
+        {"text": "console('Lunch is here')"},
+        {"text": "console.log(Lunch is here)"},
+        {"text": "console.log('Lunch is here')", "ok": true},
+        {"text": "log.console('Lunch is here')"}
+      ],
+      "why": "First console, then the dot, then log. The brackets hold the text, and the text has its quote marks.",
+      "run": {"stdout": "Lunch is here"}
+    },
+    {
+      "id": "js_bx_12", "group": "printing", "fmt": "spot_mistake", "concepts": ["string-literal"], "assumes": ["console-log"],
+      "prompt": "Three of these lines are complete. Which one is not?",
+      "code": ["console.log('Gloves')", "console.log('Boots)", "console.log('Masks')", "console.log('Coats')"],
+      "target": "line", "answer": 2, "fix": "console.log('Boots')",
+      "why": "The text on line 2 has no closing quote mark, so JavaScript cannot tell where it stops.",
+      "run": {"stdout": "Gloves\nBoots\nMasks\nCoats"}
+    },
+    {
+      "id": "js_bx_13", "group": "making", "fmt": "fill_gap", "concepts": ["variable", "initialisation"], "assumes": ["const", "let", "name", "number"],
+      "prompt": "Make a new variable called wiper_sets, with 26 in it from the start. Each gap is one word.",
+      "code": ["[[1]] [[2]] = 26"],
+      "blanks": [
+        {"accept": ["const", "let", "var"], "label": "the word that makes a box"},
+        {"accept": ["wiper_sets"], "label": "the name on the box"}
+      ],
+      "why": "First the word that makes a box, then the name, then = and the value.",
+      "run": {"post": ["console.log(wiper_sets)"], "stdout": "26"}
+    },
+    {
+      "id": "js_bx_14", "group": "making", "fmt": "fill_gap", "concepts": ["let"], "assumes": ["initialisation", "assignment", "console-log"],
+      "prompt": "The price of fuel changes on line 2. Which word has to make the box on line 1?",
+      "code": ["[[1]] fuel_price = 52", "fuel_price = 60", "console.log(fuel_price)"],
+      "blanks": [{"accept": ["let", "var"], "label": "the word that makes the box"}],
+      "why": "let makes a box that may get a new value later. A const box would stop the program on line 2.",
+      "run": {"stdout": "60"}
+    },
+    {
+      "id": "js_bx_15", "group": "making", "fmt": "fill_gap", "concepts": ["const"], "assumes": ["let", "initialisation", "number"],
+      "prompt": "The shop opened in 1987, and that will never change. Two words can make a box. Type the one for a value that stays the same.",
+      "code": ["[[1]] opening_year = 1987"],
+      "blanks": [{"accept": ["const"], "label": "the word for a value that stays"}],
+      "why": "const makes a box whose value stays the same. let is for a value that may change.",
+      "run": {"post": ["console.log(opening_year)"], "stdout": "1987"}
+    },
+    {
+      "id": "js_bx_16", "group": "making", "fmt": "spot_mistake", "concepts": ["initialisation"], "assumes": ["const", "variable", "number", "console-log"],
+      "prompt": "JavaScript cannot read one of these lines. Which one?",
+      "code": ["const drums = 0", "console.log(drums)", "const 18 = clamps", "console.log(clamps)"],
+      "target": "line", "answer": 3, "fix": "const clamps = 18",
+      "why": "The box goes on the left of = and the value on the right. Zero on line 1 is a perfectly good value.",
+      "run": {"stdout": "0\n18"}
+    },
+    {
+      "id": "js_bx_17", "group": "making", "fmt": "choose", "concepts": ["variable", "initialisation"], "assumes": ["const", "console-log", "name"],
+      "prompt": "What does this line do?",
+      "code": ["const trolley = 5"],
+      "options": [
+        {"text": "It compares trolley with 5"},
+        {"text": "It prints a 5"},
+        {"text": "It makes a new box called 5, and trolley goes in"},
+        {"text": "It makes a new box called trolley, and 5 goes in", "ok": true}
+      ],
+      "why": "const makes the box, and = puts the value on the right into it. Nothing is shown.",
+      "run": {"post": ["console.log(trolley)"], "stdout": "5"}
+    },
+    {
+      "id": "js_bx_18", "group": "making", "fmt": "spot_mistake", "concepts": ["const", "let"], "assumes": ["assignment", "initialisation"],
+      "prompt": "The computer starts at the top, but on one line it has to stop the program. Which line is that?",
+      "code": ["let hats = 4", "const belts = 6", "hats = 5", "belts = 7"],
+      "target": "line", "answer": 4, "fix": "hats = 7",
+      "why": "belts is a const box, so it takes no new value. The let box on line 3 may change.",
+      "run": {"post": ["console.log(hats)"], "stdout": "7"}
+    },
+    {
+      "id": "js_bx_19", "group": "names", "fmt": "fill_gap", "concepts": ["name"], "assumes": ["variable-use", "console-log", "const"],
+      "prompt": "The screen should show the word lost. Which name goes into the gap on line 3?",
+      "code": ["const Key_1 = 'here'", "const Key_2 = 'lost'", "console.log([[1]])"],
+      "blanks": [{"accept": ["Key_2"], "label": "the name of the box"}],
+      "why": "The word lost is in the box Key_2. A name must match letter for letter, capitals and underscore included, and has no quote marks.",
+      "run": {"stdout": "lost"}
+    },
+    {
+      "id": "js_bx_20", "group": "names", "fmt": "predict", "concepts": ["name"], "assumes": ["variable-use", "console-log", "const"],
+      "prompt": "Three boxes, and their names look alike. What does the screen show?",
+      "code": ["const Tray = 5", "const tray = 12", "const TRAY = 9", "console.log(tray)"],
+      "expect": "12",
+      "why": "Tray, tray and TRAY are three different boxes, because capital letters count.",
+      "run": {"stdout": "12"}
+    },
+    {
+      "id": "js_bx_21", "group": "names", "fmt": "predict", "concepts": ["text-vs-number"], "assumes": ["let", "assignment", "arithmetic-operator", "console-log"],
+      "prompt": "Is it a number or a text? Look at line 1, then type what the screen shows.",
+      "code": ["let crate = '4'", "crate = crate + 1", "console.log(crate)"],
+      "expect": "41",
+      "why": "The quote marks make 4 a text. With text, + joins the two sides, so 4 and 1 stand next to each other.",
+      "run": {"stdout": "41"}
+    },
+    {
+      "id": "js_bx_22", "group": "names", "fmt": "choose", "concepts": ["name"], "assumes": ["variable", "const"],
+      "prompt": "Four lines with four different names. Only one of the names is allowed. Which line is it?",
+      "options": [
+        {"text": "const 3rd_bay = 1"},
+        {"text": "const third bay = 1"},
+        {"text": "const third_bay = 1", "ok": true},
+        {"text": "const third-bay = 1"}
+      ],
+      "why": "No digit at the start, no space, no dash. The underscore is allowed.",
+      "run": {"post": ["console.log(third_bay)"], "stdout": "1"}
+    },
+    {
+      "id": "js_bx_23", "group": "names", "fmt": "spot_mistake", "concepts": ["text-vs-number"], "assumes": ["const", "arithmetic-operator", "console-log"],
+      "prompt": "The bill should be 12, because 5 and 7 make 12. The screen shows 57. Which line has the mistake?",
+      "code": ["const parts = 5", "const labour = '7'", "console.log(parts + labour)"],
+      "target": "line", "answer": 2, "fix": "const labour = 7",
+      "why": "The quote marks turn 7 into text. With text, + joins instead of adding.",
+      "run": {"stdout": "12"}
+    },
+    {
+      "id": "js_bx_24", "group": "names", "fmt": "choose", "concepts": ["text-vs-number", "number"], "assumes": ["const", "string-literal", "arithmetic-operator"],
+      "prompt": "The box gauge has to hold the number 18, so that you can do sums with it. Which line does that?",
+      "options": [
+        {"text": "const gauge = '18'"},
+        {"text": "const gauge = eighteen"},
+        {"text": "const gauge = 18", "ok": true},
+        {"text": "const gauge = 'eighteen'"}
+      ],
+      "why": "A number is written in digits, with no quote marks. With them it would be text, and + would join instead of adding.",
+      "run": {"post": ["console.log(gauge + 1)"], "stdout": "19"}
+    },
+    {
+      "id": "js_bx_25", "group": "changing", "fmt": "predict", "concepts": ["arithmetic-operator"], "assumes": ["let", "const", "assignment", "variable-use", "console-log"],
+      "prompt": "Work it out line by line. What does the screen show?",
+      "code": ["const per_box = 6", "let bolts = per_box * 3", "bolts = bolts - 4", "console.log(bolts)"],
+      "expect": "14",
+      "why": "6 times 3 is 18, and 18 minus 4 is 14. Line 3 reads the box and puts the answer back.",
+      "run": {"stdout": "14"}
+    },
+    {
+      "id": "js_bx_26", "group": "changing", "fmt": "predict", "concepts": ["variable-use", "arithmetic-operator"], "assumes": ["let", "assignment", "console-log"],
+      "prompt": "Line 3 needs both boxes. Which number is on the screen at the end?",
+      "code": ["let front = 4", "let rear = 7", "front = rear - front", "console.log(front)"],
+      "expect": "3",
+      "why": "Line 3 reads both boxes first: 7 minus 4 is 3. Then it puts the 3 in the box called front.",
+      "run": {"stdout": "3"}
+    },
+    {
+      "id": "js_bx_27", "group": "changing", "fmt": "predict", "concepts": ["assignment"], "assumes": ["let", "const", "variable-use", "console-log"],
+      "prompt": "The box called lift gets a new value on the way. What is printed?",
+      "code": ["let lift = 8", "const next_lift = 3", "lift = next_lift", "console.log(lift)"],
+      "expect": "3",
+      "why": "Line 3 reads next_lift and puts its 3 into lift. There is room for only one value, so the 8 is gone.",
+      "run": {"stdout": "3"}
+    },
+    {
+      "id": "js_bx_28", "group": "changing", "fmt": "predict", "concepts": ["variable-use", "string-literal"], "assumes": ["let", "assignment", "console-log"],
+      "prompt": "What does the screen show?",
+      "code": ["let speed = 30", "console.log('speed')", "speed = 50", "console.log(speed)"],
+      "options": [
+        {"text": "Two lines: 30, then 50"},
+        {"text": "Two lines: speed, then 50", "ok": true},
+        {"text": "Two lines: speed, then 30"},
+        {"text": "Two lines: speed, then speed"}
+      ],
+      "why": "Line 2 has quote marks, so it shows the word. Line 4 shows what is in the box, and by then that is 50.",
+      "run": {"stdout": "speed\n50"}
+    },
+    {
+      "id": "js_bx_29", "group": "changing", "fmt": "choose", "concepts": ["assignment", "arithmetic-operator"], "assumes": ["let", "variable-use"],
+      "prompt": "The box points is there already. let made it, and it holds 7. Which line doubles the number and keeps the answer in that box?",
+      "options": [
+        {"text": "points = points * 2", "ok": true},
+        {"text": "points * 2"},
+        {"text": "let points = points * 2"},
+        {"text": "points = 2"}
+      ],
+      "why": "The right side reads the box and works out 14. The = puts the answer back. No let: the box is there already.",
+      "run": {"pre": ["let points = 7"], "post": ["console.log(points)"], "stdout": "14"}
+    },
+    {
+      "id": "js_bx_30", "group": "changing", "fmt": "spot_mistake", "concepts": ["assignment"], "assumes": ["let", "variable-use", "arithmetic-operator", "console-log", "string-literal"],
+      "prompt": "There were 12 chairs and 2 of them broke. The last number on the screen should be 10, but it is still 12. Which line is wrong?",
+      "code": ["let chairs = 12", "console.log('Chairs left:')", "chairs - 2", "console.log(chairs)"],
+      "target": "line", "answer": 3, "fix": "chairs = chairs - 2",
+      "why": "Line 3 works out 10, but puts it nowhere. The answer has to go back into the box, and = does that.",
+      "run": {"stdout": "Chairs left:\n10"}
+    },
+    {
+      "id": "js_bx_31", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words", "name"], "assumes": ["const", "initialisation", "number"],
+      "prompt": "Define a variable clip_count and set it to 45.",
+      "code": ["const [[1]] = [[2]]"],
+      "blanks": [
+        {"accept": ["clip_count"], "label": "left of the sign"},
+        {"accept": ["45"], "label": "right of the sign"}
+      ],
+      "why": "The name goes on the left of =, the value on the right.",
+      "run": {"post": ["console.log(clip_count)"], "stdout": "45"}
+    },
+    {
+      "id": "js_bx_32", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words", "assignment"], "assumes": ["let", "variable"],
+      "prompt": "The variable hand_tools is provided. Set it to 14.",
+      "code": ["[[1]] [[2]] 14"],
+      "blanks": [
+        {"accept": ["hand_tools"], "label": "the name"},
+        {"accept": ["="], "label": "the sign that fills the box"}
+      ],
+      "why": "is provided means that the box is there already, so the line starts with the name.",
+      "run": {"pre": ["let hand_tools = 2"], "post": ["console.log(hand_tools)"], "stdout": "14"}
+    },
+    {
+      "id": "js_bx_33", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words", "const"], "assumes": ["let", "variable-use", "initialisation", "console-log"],
+      "prompt": "Define a variable wax_price and set it to 18. Then print the variable. Each gap is one word.",
+      "code": ["[[1]] wax_price = 18", "console.log([[2]])"],
+      "blanks": [
+        {"accept": ["const", "let", "var"], "label": "the word that makes a box"},
+        {"accept": ["wax_price"], "label": "what to print"}
+      ],
+      "why": "define means a new box, so the first word is const or let. To print what is in the box, use its name.",
+      "run": {"stdout": "18"}
+    },
+    {
+      "id": "js_bx_34", "group": "tasks", "fmt": "choose", "concepts": ["task-words"], "assumes": ["let", "initialisation", "name"],
+      "prompt": "Which task does this line answer?",
+      "code": ["let tank_size = 60"],
+      "options": [
+        {"text": "Print the value of tank_size."},
+        {"text": "tank_size is provided. Add 60 to it."},
+        {"text": "Define a variable tank_size and set it to 60.", "ok": true},
+        {"text": "Define a variable 60 and set it to tank_size."}
+      ],
+      "why": "The let at the front makes a new box, and = puts 60 in it. It shows nothing and adds nothing.",
+      "run": {"post": ["console.log(tank_size)"], "stdout": "60"}
+    },
+    {
+      "id": "js_bx_35", "group": "tasks", "fmt": "choose", "concepts": ["task-words", "console-log"], "assumes": ["variable-use", "string-literal", "const"],
+      "prompt": "The variable wash_fee is provided, with a number in it. The task says: Print wash_fee.\nWhich line does that?",
+      "options": [
+        {"text": "console.log(wash_fee)", "ok": true},
+        {"text": "console.log('wash_fee')"},
+        {"text": "print wash_fee"},
+        {"text": "console.log = wash_fee"}
+      ],
+      "why": "print is a word of the task. In JavaScript that is console.log, and a name without quote marks means the value in the box.",
+      "run": {"pre": ["const wash_fee = 15"], "stdout": "15"}
+    },
+    {
+      "id": "js_bx_36", "group": "tasks", "fmt": "choose", "concepts": ["task-words", "initialisation"], "assumes": ["const", "string-literal", "console-log"],
+      "prompt": "Someone asks you: Define a variable gear_type and set it to 'Manual'. What do you write?",
+      "options": [
+        {"text": "const 'Manual' = gear_type"},
+        {"text": "define gear_type = 'Manual'"},
+        {"text": "const gear_type = 'Manual'", "ok": true},
+        {"text": "const gear_type = Manual"}
+      ],
+      "why": "define is a word of the task, not of JavaScript. const makes the box, and a value that is text needs its quote marks.",
+      "run": {"post": ["console.log(gear_type)"], "stdout": "Manual"}
+    }
+  ]
+}

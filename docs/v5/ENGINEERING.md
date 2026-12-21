@@ -80,7 +80,7 @@ function drawExam(pool, seed, last) // 7.1, pure; and begOrder(item, seed), the 
 | Id | Place | Today | Change | Accept |
 |---|---|---|---|---|
 | E18 | `_hintStep`, `hintLadder`, `showHint` | writes `PromoLog` and `LearnLog` | In BEG: same ladder display, recorded in `ghost.beg.v1` only. Exam: refused | `ghost.learn.v1` is byte-identical after a BEG run |
-| E19 | `_revealState`, `_revealStep`, `#btn-reveal` | pattern tracks only, after 3 misses | In BEG the word is `show`, after 2 misses, for all formats and tracks; `reveal` is its alias. Before that: "One more try first. `hint` gives you a nudge." It prints the answer and why, then asks the learner to type it. The item still counts. Exam: refused | Button reads "SHOW ME" |
+| E19 | `_revealState`, `_revealStep`, `#btn-reveal` | pattern tracks only, after 3 misses | In BEG the word is `show`, after 2 misses, for all formats and tracks; `reveal` is its alias. Before that: "One more try first. `hint` gives you a nudge." Before the first miss, in a gap whose `wrong` list has the word (`SHOW` for SELECT), it is an answer and gets its text. It prints the answer and why, then asks the learner to type it. The item still counts. Exam: refused | Button reads "SHOW ME" |
 | E35 | `cmdConcepts`, `cmdExamples`, `cmdCheatsheet`, `_maybeAutoShowConcepts` | current tier's notes | In BEG: `concepts` reprints the last read page; `examples` says they start in Introductory; `cheatsheet` works; auto-show is off until the tier is cleared (E36). Exam: all three refused | |
 | E41 | `_tryMetaCommand` | exact words | With `_beg`: adds `next`, `back`, `show`, `exam`, `skip`, and `book`, `glossary <term>`. Outside BEG only the last two are new. The page prints commands, so in BEG they work as printed: `start <known track> ...` goes to `cmdStart`, and one pair of backticks around a whole command is dropped. In an exam, where a slip cannot be taken back, `book` and `glossary` take READER.md R21's words, and `exam new` and `start` without a known track are commands too. Lint E77.5 keeps every accepted answer off this list | Existing answer-is-not-a-command check extended |
 
@@ -117,7 +117,7 @@ function drawExam(pool, seed, last) // 7.1, pure; and begOrder(item, seed), the 
 |---|---|---|---|---|
 | E38 | `paletteItems` | `start <t>` rows | Per open track: `start <t> beginner` and `start <t> beginner exam`. In BEG: `check`, `hint`, `show` (after two misses), `next`, `back`, `concepts`, `cheatsheet`, `exam`, the rows of every track (help, settings, clear, exit) and the other tracks; no sprint, daily or scratch. In an exam: `skip` and `exit` only. With an exam paused, its row says "Your exam goes on at question 5 of 12", and the exam rows of the other tracks say that they drop it | |
 | E39 | `COMMANDS_IDLE`, `handleTab` | completes the first word only | Add `book` and `glossary`. Complete `start <partial track>`, then `beginner`, then `exam` | `start c` + Tab lists cpp, cuda |
-| E40 | `cmdHelp`, `cmdInTrackHelp` | rows | Add `start <track> beginner`, `start <track> beginner exam`, `book`, `glossary`; a BEG help with the keys of section 5.3. The `share` row also names Absolute Beginner progress once a tier is on | |
+| E40 | `cmdHelp`, `cmdInTrackHelp` | rows | Add `start <track> beginner`, `start <track> beginner exam`, `book`, `glossary`; a BEG help with the keys of section 5.3, in SQL with `schema`. The `share` row also names Absolute Beginner progress once a tier is on | |
 | E42 | `ShareCode`, `importAny`, `importJson`, `_doImport`, `cmdShare`, `cmdExport` | completions only | Section 8 | |
 | E43 | `cmdReset`, `handleConfirmReset` | counts core items | When there is such progress or an exam run, the text adds "and your Absolute Beginner progress"; clears the four new keys (section 8.1) | |
 | E52 | Texts that name the code: `cmdHelp`'s import row, `cmdImport`'s prompt, `ShareCode.decode`'s "codes start with GT1-" | "GT1-…" | "GT1-… or GT2-…", and "codes start with GT1- or GT2-" | grep: no user text names GT1 alone |
@@ -182,7 +182,7 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 | `prompt` | all; a `write` item has it in `q.prompt` | plain text, `\n` allowed |
 | `why` | all | 1-3 sentences, shown after a correct answer. Required on exam items too, never shown there (LEARNING.md L-45) |
 | `hints` | tier items | exactly 3 (L-5). None on exam items. A `write` item has them in `q.hints` |
-| `code` | as below | array of at most 8 lines, each at most 37 characters (the phone terminal has 41 columns, less a 4-space indent). Longer is an error, `steps[].line` and accepted answers included |
+| `code` | as below | array of at most 8 lines, each at most 37 characters (the phone terminal has 41 columns, less a 4-space indent). Longer is an error, `steps[].line` and accepted answers included. A drawn table (SQL) has its name on the first line, the column names on the next and a line such as `-----+----` below them. Its lines have no numbers on the screen, a query below it stands apart by an empty line, a screen reader skips the `-----+----` line and hears a stop after the name and each row, and no gap or mistake may be in it |
 | `concepts`, `assumes` | all | ids from `concepts.json`; at most 2 in `concepts` (L-4) |
 | `run` | items with `code` or `steps`, except `choose` (optional there) and items with `proof` | `{"pre":[...], "post":[...], "stdout":"..."}`: how the code gate executes the item (section 11.3). On a `choose` without `code` the right option is the program, and every other option must stop or print something else; `{"stops":true}` is for a question that asks which line does not compile or run: the right option must stop and every other one must run. `stdout` is optional in CUDA and HIP |
 | `coach` | `type_along`, `write` | `[[regex, say], ...]`, tried in order: on `write` against the text as typed, on `type_along` against the folded text of 5.1 (L-12) |
@@ -197,7 +197,7 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 | `spot_mistake` | `code`, and `target:"line"`, or `target:"token"` with 2-6 `tokens`; `answer` (1-based); `fix` (the corrected line); `whys`, one entry per line or token, `null` for the right one (L-16) |
 | `predict` | `code` (optional with `proof`: some CUDA and HIP items ask about numbers in words), and either `options`, or `expect` with optional `accept` and `wrong`, and `miss` (typed; one line of output only) |
 | `choose` | `options: [{"text":"...","ok":true,"why":"..."}]`, 2-5 of them, exactly one `ok`; `fixed:true` stops shuffling (in a `predict` too). `code` is optional: SQL draws its small table there |
-| `write` | `q`: a question in the bank's own shape for that track, with 3 `hints` and without `tags`. Python may add `q.hidden`, in the shape of `PYTHON_HIDDEN` |
+| `write` | `q`: a question in the bank's own shape for that track, with 3 `hints` and without `tags`. JavaScript, whose bank has no keys, adds `fallback_expected`: `show` prints it. Python may add `q.hidden`, in the shape of `PYTHON_HIDDEN` |
 
 **Labels of gaps.** `blanks[].label` is for authors and checks. The page does not show it (`gap 1 of 2>`), so every `fill_gap` prompt has to say by itself what goes in, and two gaps never touch in new items (`__2____3__` reads as one).
 
@@ -285,7 +285,7 @@ A throwaway prototype of these rules, without rule 7, gave the intended verdict 
 | `type_along` | the first `coach` text that matches the folded text (what was graded), else the first different token: "You typed `Int`. The line has `int`: capital letters matter." or "The `;` at the end is missing." The line is on the screen, so this gives nothing away. `miss` is for the rare case where no difference can be named |
 | `fill_gap`, typed `predict` | the matching `wrong[].say`, else `miss`. It never prints an accepted answer or its length |
 | Option formats | the chosen option's own `why`. It never says which one is right |
-| Typed `predict`, before `wrong` | right but for added quotes: "Leave out the quote marks: only the text inside is printed." With another text inside the quotes, `wrong` is looked up for that text. Right but for capitals: "Nearly: check the capital letters." |
+| Typed `predict`, before `wrong` | right but for added quotes: "Leave out the quote marks: only the text inside is printed." (SQL: "type only what stands inside them.") With another text inside the quotes, `wrong` is looked up for that text. Right but for capitals: "Nearly: check the capital letters." |
 | A gap where spaces count (`raw`, or inside quote marks, `{...}` or `<...>`), right but for a space around it | "Nearly: take away the space before or after it." Phone keyboards add one after a word |
 | Second miss on an item | one more line, when `ctx.misses` is 1 or more: "Type `show` to see the answer." The book leaves `misses` out |
 | Exam | only "Saved. Question 6 of 12." |
@@ -294,7 +294,7 @@ Every text follows C9: no blame, no unexplained word. *Accept:* `guided_qa.mjs` 
 
 ### 5.3 Keyboard and terminal
 
-The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `output> `, `read> `. `write` keeps the track prompt.
+The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `output> `, `read> `. `write` keeps the track prompt. SQL prints nothing, so its typed `predict` says `answer> `.
 
 | Input | Result |
 |---|---|
@@ -524,6 +524,8 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` | red-team set (11.2) | `test` |
 | `tests/beginner_gate.py` (new) | the code is real (11.3) | `test` (python, sql, javascript), `rust`, `cpp`, `cuda`, `hip` |
 | `tests/beginner_python.py` (new) | the Python tier by a real CPython: pages and glossary examples run, L-7, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/python.json`; each rule red on a broken copy | `test` |
+| `tests/beginner_sql.py` (new) | the same for the SQL tier in sqlite3, with L-23 and the rows of `tests/coach_rows/sql.json`; numbers and names that a text states about the tables are true | `test` |
+| `tests/beginner_javascript.mjs` (new) | the same for the JavaScript tier through `src/js-worker.js` and the page's grader, with `tests/coach_rows/javascript.json`; L-7 for its glossary only, since `answer_leak` has the rest | `test` |
 | `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`: what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
@@ -550,8 +552,9 @@ The set is written by an agent that sees the items but not the engine. At least 
 
 For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, sqlite3 with the site's seed, `rustc`, `g++`), and compare stdout with `run.stdout`, which must equal `expect`. No wrong option of a `predict` may be the output. Where the right option says it in words, the gate lists the item for a reader (LEARNING.md 2.2). A final newline counts in C++; the one that Python's `print` adds need not be in `run.stdout`.
 
-`tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++ and Python; the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
+`tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++, Python, SQL and JavaScript (`node` in sloppy mode, like the page's worker); the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
 
+- SQL: the tables are the site's own and those drawn in `code` or `run.pre`. The answer counts as stdout: one line per row, values joined with ` | `, NULL as `NULL`. For a question about a number, `.count` in `run.pre` prints how many rows the answer has and `.columns` how many columns.
 - `fill_gap`: every accepted combination runs and gives the same output.
 - `choose` with `"stops": true`: the right option alone fails, each other option alone runs.
 - `spot_mistake`: the code as shown, without `post`, must fail to build, with the first message about the marked line or the one below, or give the wrong output. It must be right with `fix`.

@@ -21,7 +21,7 @@
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
-import { examCopies } from './lib/exam_copies.mjs';
+import { examCopies, examTwins } from './lib/exam_copies.mjs';
 import { REPO, readTemplate, extractClassBlock, loadGuidedEngine, loadPatternEngines, loadTrackQuestions } from './lib/template_extract.mjs';
 
 const VERBOSE = process.argv.includes('--verbose');
@@ -440,6 +440,7 @@ section('feedback', () => {
   const t = (item, input, ctx) => G.grade(item, input, { lang: 'cpp', ...ctx }).detail;
   const eq = (got, want, label) => { builtIn.add(got); check(got === want, label, got); };
   eq(t({ fmt: 'predict', expect: '6' }, '"6"'), 'Leave out the quote marks: only the text inside is printed.', 'quotes text');
+  eq(t({ fmt: 'predict', expect: '6' }, '"6"', { lang: 'sql' }), 'Leave out the quote marks: type only what stands inside them.', 'quotes text in SQL, which prints nothing');
   eq(t({ fmt: 'predict', expect: 'Oil' }, 'oil'), 'Nearly: check the capital letters.', 'capitals text');
   eq(t({ fmt: 'predict', expect: 'Oil', wrong: [{ input: 'oil', say: 'S' }] }, "'Oil'"), 'Leave out the quote marks: only the text inside is printed.', 'quotes come before wrong');
   eq(t(OPTS, 'd'), 'Not that one. Read the question once more.', 'an option with no why');
@@ -743,7 +744,9 @@ section('fuzz', () => {
       const k = int(own.length), b = it.blanks[k], x = Array.from({ length: 1 + int(4) }, () => pick(pool)).join('');
       if (!x.trim()) continue;
       const l = it.code.find((c) => c.includes(`[[${k + 1}]]`)).replace(G.MARKER, (m, d) => own[d - 1]);
-      const want = b.accept.some((a) => (b.raw ? x === a : x.trim() === a)) || squeeze(x) === squeeze(l);
+      // one JavaScript `;` at the end of a line is optional (5.1, rule 7)
+      const cut = langOf(it.id) === 'javascript' && !b.raw ? (s) => s.trim().replace(/\s*;$/, '') : (s) => s.trim(), last = it.code.some((c) => c.endsWith(`[[${k + 1}]]`));
+      const want = b.accept.some((a) => (b.raw ? x === a : x.trim() === a || (last && cut(x) === a))) || squeeze(cut(x)) === squeeze(cut(l));
       const r = G.grade(it, own.map((v, j) => (j === k ? x : v)), { lang: langOf(it.id) });
       gaps++;
       check(r.ok === want, `fuzz gap ${it.id}: ${JSON.stringify(x)}`, r);
@@ -867,6 +870,9 @@ section('copies', () => {
     if (ready.includes(t)) check(pool.length === 36 && others.length === 10, `${t}: 36 questions and 10 items were read`);
     for (const x of examCopies(pool, others, texts, G, t)) ready.includes(t) ? check(false, 'L-42 ' + say(x)) : notes.push('L-42 ' + say(x));
   }
+  // Between tracks: the same question with other keywords around it.
+  const pools = ready.map((t) => [t, tierOf(path.join(base, t)).pool]);
+  pools.forEach(([, a], i) => pools.slice(0, i).forEach(([, b]) => examTwins(a, b).forEach((x) => check(false, `L-42 ${x.id} is ${x.where} in another language: ${x.what}`))));
   // Must fail: copies as a tired author makes them.
   const by = (id) => JSON.parse(JSON.stringify(fx.pool.concat(fx.others.map((o) => o.it)).find((it) => it.id === id)));
   const as = (it, id, change) => { const out = { ...it, id, group: 'steps' }; change(out); return out; };
@@ -887,6 +893,9 @@ section('copies', () => {
   // Python's shortest whole line has three tokens.
   const tierPy = tierOf(path.join(base, 'python')), copied = { ...tierPy.pool[0], id: 'py_bx_90', prompt: 'Which line stops Python?', code: ['door_count = 7', '3 = keys'] };
   check(examCopies([copied], tierPy.others, tierPy.texts, G, 'python').some((x) => x.where === 'py_beg_04' && x.why === 'line'), 'REFUSED: a Python line of three tokens from the tier');
+  const fuelPy = { id: 'py_bx_90', code: ['fuel = 40', 'fuel = fuel - 10', 'fuel = fuel - 5', 'print(fuel)'] };
+  check(examTwins([fuelPy], fx.pool).some((x) => x.where === 'cpp_bx_09'), 'REFUSED: a question of the C++ pool in Python');
+  check(!examTwins([{ ...fuelPy, code: ['water = 9', 'print(water)', 'water = water + 6'] }], fx.pool).length, 'accepted: another question in Python');
   // Must pass: a standard question about other code.
   const fine = as(by('cpp_bx_09'), 'cpp_bx_90', (it) => { it.code = ['int keys = 3;', 'int doors = keys;', 'keys = 8;', 'std::cout << doors + keys;']; });
   check(!run([...fx.pool, fine]).length, 'accepted: the same standard question about other code', run([...fx.pool, fine]).map(say));

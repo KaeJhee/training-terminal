@@ -1374,7 +1374,7 @@ async function checkTier(track, grader) {
     leaks.push(...g.leaks.filter((p) => p.unit.own !== p.q.id));
   }
   // The harness sees an answer when there is one: the key of the `write` item passes its own question.
-  const blind = tierWrites(items).filter(({ q }) => q.assertion && q.assertion.structure).map(({ q }) => ({ q, code: q.assertion.structure }));
+  const blind = tierWrites(items).map(({ q }) => ({ q, code: (q.assertion && q.assertion.structure) || q.expected_query })).filter(({ code }) => code);
   const seen = await gradePairs(grader, blind);
   if (seen.some((r) => !r || !r.ok) || !units.length) return { harnessError: 'the key of the `write` item does not pass its own question, or there is nothing to grade' };
   return { leaks, line: `${units.length} pieces of code against ${targets.reduce((n, [, q]) => n + q.length, 0)} questions, ${graded} gradings` };

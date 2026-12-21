@@ -1,5 +1,5 @@
 /**
- * What tests/beginner_python.py needs from JavaScript, as JSON on stdout:
+ * What tests/beginner_python.py and beginner_sql.py need from JavaScript, as JSON on stdout:
  *   node tests/lib/beg_bank.mjs python < [{"item": {...}, "input": "..."}, ...]
  *     { questions: [...], hidden: {id: [checks]}, texts: [the text a learner reads for each input] }
  * `questions` is the track's core bank in order. The text of a `write` item comes from its

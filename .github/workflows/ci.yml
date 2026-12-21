@@ -90,6 +90,14 @@ jobs:
       - name: Beginner Python tier
         run: python3 tests/beginner_python.py
 
+      # v5.0: the same for SQL, in sqlite3 with the site's own tables.
+      - name: Beginner SQL tier
+        run: python3 tests/beginner_sql.py
+
+      # The same for JavaScript, through src/js-worker.js and the page's grader.
+      - name: Beginner JavaScript tier
+        run: node tests/beginner_javascript.mjs
+
       # v5.0: the C++ book. Each of its lints on one broken copy under
       # .tmp/book_guards/, then every check of the book that needs no
       # compiler. The job `cpp` compiles and runs its code.
@@ -99,10 +107,11 @@ jobs:
       - name: Book gate, offline checks
         run: python3 tests/book_gate.py --book cpp --dry-run
 
-      # v5.0 (E94): the code of the beginner tiers that need only CPython is
-      # run and compared with what the items say. The job `cpp` does C++.
-      - name: Beginner code gate (Python)
-        run: python3 tests/beginner_gate.py --track python
+      # v5.0 (E94): the code of the beginner tiers that need only CPython,
+      # its sqlite3 or node is run and compared with what the items say. The job
+      # `cpp` does C++.
+      - name: Beginner code gate (Python, SQL, JavaScript)
+        run: python3 tests/beginner_gate.py --track python,sql,javascript
 
       - name: Secret scan
         run: python3 tests/secret_scan.py

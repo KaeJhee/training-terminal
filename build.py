@@ -2105,7 +2105,7 @@ BEG_WRITE_KEYS = {
     "python": (("id", "prompt", "hints", "assertion", "fallback_expected", "setup", "hidden"),
                ("type", "name", "value", "call", "expression", "expected")),
     "sql": (("id", "prompt", "hints", "expected_query", "order_sensitive", "required"), ()),
-    "javascript": (("id", "prompt", "hints", "assertion", "setup"),
+    "javascript": (("id", "prompt", "hints", "assertion", "fallback_expected", "setup"),
                    ("type", "name", "value", "call", "expression", "expected", "tol", "forbidden")),
     "rust": (("id", "prompt", "hints", "assertion", "grader_tags", "forbid_reason"),
              ("type", "structure", "required", "forbidden", "alternatives", "binding_types",
@@ -2126,6 +2126,7 @@ _JS_OPEN_WORDS_RE = re.compile(
 BEG_NOT_SHIPPED = ("assumes", "run", "proof")
 CONCEPT_ID_RE = re.compile(r"[a-z][a-z0-9-]{1,23}")
 BLANK_RE = re.compile(r"\[\[([1-3])\]\]")
+BEG_RULER_RE = re.compile(r"-+(?:\+-+)+")       # the line under the column names of a drawn table
 # LEARNING.md 7.3. "just" is banned in one sense only, so it is left to the reviewer.
 BEG_BANNED_RE = re.compile(
     r"\b(simply|obviously|easy|trivial|of course|incorrect|invalid|syntax|literals?|"
@@ -2297,8 +2298,9 @@ def beg_targets(item: dict) -> list[str]:
     fmt = item["fmt"]
     if fmt == "type_along":
         return [s["line"] for s in item["steps"]]
-    if fmt == "fill_gap":
-        return list(dict.fromkeys(x for f in beg_fillings(item) for x in beg_fill(item["code"], f)))
+    if fmt == "fill_gap":       # the ruler of a drawn table (SQL) is no code, though `--` starts a comment
+        return list(dict.fromkeys(x for f in beg_fillings(item) for x in beg_fill(item["code"], f)
+                                  if not BEG_RULER_RE.fullmatch(x)))
     return [item["fix"]] if fmt == "spot_mistake" else []
 
 
@@ -2429,8 +2431,9 @@ def core_declared_names(track: str, bank: str, repo_root: Path) -> set[str]:
             names |= declared_names(track, dec.raw_decode(q, km.end())[0])
         names |= set(re.findall(r"\btype:\s*'binding',\s*name:\s*'(\w+)'", q))
     if track == "javascript":
-        for code in json.loads((repo_root / "tests" / "js_solutions.json").read_text(encoding="utf-8")).values():
-            names |= declared_names(track, code if isinstance(code, str) else "")
+        for qid, code in json.loads((repo_root / "tests" / "js_solutions.json").read_text(encoding="utf-8")).items():
+            if "_beg_" not in qid:      # the beginner `write` key stands there too
+                names |= declared_names(track, code if isinstance(code, str) else "")
     return names
 
 
@@ -2709,7 +2712,7 @@ def _lint_write(l: BegLint, where: str, item: dict, track: str) -> None:
         found.append("`q.assertion` must be a pattern with a `structure`")
     elif track in ("python", "javascript") and not (isinstance(a, dict) and isinstance(a.get("type"), str)):
         found.append("`q.assertion` must be an object with a `type`")
-    key = {"sql": "expected_query", "python": "fallback_expected"}.get(track)
+    key = {"sql": "expected_query", "python": "fallback_expected", "javascript": "fallback_expected"}.get(track)   # `show` prints it
     if key and not isinstance(q.get(key), str):
         found.append(f"`q.{key}` must be a text")
     for e in found:
