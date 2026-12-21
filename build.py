@@ -2728,6 +2728,8 @@ def _lint_run(l: BegLint, where: str, item: dict, track: str) -> None:
         l.text(f"{where} proof", item["proof"], 12, 260)
     elif gpu and fmt == "predict":
         l("E77.1", where, "a CUDA or HIP `predict` needs `proof`")
+    if gpu and fmt == "predict" and re.fullmatch(r"-?\d+", str(item.get("expect", ""))) and "Type only" not in str(item.get("prompt", "")):
+        l("E77.1", where, "a number to type: the prompt ends with `Type only the number.` (L-44)")
     if "run" not in item:
         if ("code" in item or "steps" in item) and fmt != "choose" and "proof" not in item:
             l("E77.1", where, "an item with code needs `run`")

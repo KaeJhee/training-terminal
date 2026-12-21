@@ -65,7 +65,7 @@
       "fmt": "predict",
       "concepts": ["data-row", "pointer"],
       "assumes": [],
-      "prompt": "float* out says where a row starts. The row holds 4, 7, 9 and 1, in this order.\nWhich number is out[2]? Type it.",
+      "prompt": "float* out says where a row starts. The row holds 4, 7, 9 and 1, in this order.\nWhich number is out[2]? Type only the number.",
       "expect": "9",
       "wrong": [
         {
@@ -200,7 +200,7 @@
       "fmt": "predict",
       "concepts": ["block", "grid"],
       "assumes": ["thread"],
-      "prompt": "A grid has 4 blocks, and there are 128 threads in each block. How many threads is that in all? Type the number.",
+      "prompt": "A grid has 4 blocks, and there are 128 threads in each block. How many threads is that in all? Type only the number.",
       "expect": "512",
       "wrong": [
         {"input": "132", "say": "You added 4 and 128. But every one of the 4 blocks brings 128 threads of its own. How do you work that out?"},
@@ -230,7 +230,7 @@
       "fmt": "predict",
       "concepts": ["global-index"],
       "assumes": ["block-index", "thread-index", "block", "data-row"],
-      "prompt": "You are one of the threads. You are in block number 2, at place number 5 of that block. Each block has 128 threads.\nBlocks and places are counted from 0. Which place in the whole row is yours? Type the number.",
+      "prompt": "You are one of the threads. You are in block number 2, at place number 5 of that block. Each block has 128 threads.\nBlocks and places are counted from 0. Which place in the whole row is yours? Type only the number.",
       "expect": "261",
       "wrong": [
         {
