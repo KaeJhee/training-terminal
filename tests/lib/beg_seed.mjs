@@ -9,6 +9,8 @@
  *                  `share` prints a GT1 code and `export` has no `beginner` field)
  *   openBeginner   the built page with the tier switched on for exactly these tracks,
  *                  whatever index.json has in `open`; serve it through page.route
+ *   fixtureBundle  beginner-bundle.js with the C++ fixture tier in it (needs Python,
+ *                  as build.py does); serve it through page.route
  *
  *   await context.addInitScript(begSeed);
  *   await context.route(pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(html, ['cpp']) }));
@@ -16,6 +18,8 @@
  * A test about new learners must not use begSeed.
  */
 import { createHash } from 'crypto';
+import { spawnSync } from 'child_process';
+import { fileURLToPath } from 'url';
 
 export function begSeed() {
   const KEY = 'ghost.beg.v1', AT = 1700000000000;
@@ -38,4 +42,15 @@ export function openBeginner(html, tracks) {
   if (!list.test(html) || !html.includes(was)) throw new Error('the page has no BEG_TRACKS list, or its script hash is not in the CSP');
   const open = html.replace(list, () => '/*@BEG_TRACKS*/' + JSON.stringify(tracks) + '/*@END_BEG_TRACKS*/');
   return open.replace(was, () => hash(open));
+}
+
+export function fixtureBundle() {
+  const script = fileURLToPath(new URL('./beg_fixture.py', import.meta.url));
+  let last = '';
+  for (const python of process.platform === 'win32' ? ['python', 'python3'] : ['python3', 'python']) {
+    const r = spawnSync(python, [script], { encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, PYTHONIOENCODING: 'utf-8' } });
+    if (r.status === 0) return r.stdout;
+    last = r.error ? String(r.error) : r.stderr;
+  }
+  throw new Error('no fixture bundle: ' + last);
 }
