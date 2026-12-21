@@ -9647,6 +9647,31 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       }
       return fails;
     }));
+    report('v5.0 L-18, L-48: JavaScript as shipped, right after SQL in the same page: code has line numbers again and the prompt says `output> `; item 10 in the real worker: a line without const or let does not end it, nor does it spoil the good line after it', await pT.evaluate(async () => {
+      const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
+      const raw = async () => { await new Promise((r) => app.term.write('', r)); const b = app.term.buffer.active, out = []; for (let i = 0; i < b.length; i++) out.push(b.getLine(i).translateToString(true)); return out; };
+      const to = async (t, n) => { await f.start(t); for (let i = 0; i < 4 && f.at() !== 'item ' + n; i++) await f.send('\r'); f.eq(fails, 'place in ' + t, f.at(), 'item ' + n); };
+      f.fresh(); f.upTo(6, 'sql'); f.upTo(7, 'javascript');
+      await to('sql', 7); f.eq(fails, 'the prompt in SQL', app.prompt, 'answer> ');
+      await to('javascript', 8); f.eq(fails, 'the prompt in JavaScript', app.prompt, 'output> ');
+      if (!(await raw()).some((l) => /^\s*4 +console\.log\(cars\)$/.test(l)) || document.querySelectorAll('.gq-code li.n').length !== 4 || document.querySelector('.gq-code li.below')) fails.push('item 8 has no line numbers');
+      f.has(fails, 'quote marks around the output', await f.out(async () => { app._replaceBuffer("'6'"); await app.doSubmit(); }), 'only the text inside is printed');
+      const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
+      const open = async () => { f.fresh(); f.upTo(9, 'javascript'); await to('javascript', 10); };
+      await open();
+      for (const [typed, want] of [["tire_brand = 'Apex'", 'Which word goes in front?'], ["globalThis.tire_brand = 'Apex'", 'Not quite.'], ['const tire_brand = Apex', 'JavaScript takes that word for the name of a box'],
+        ["const tire_brand = 'apex'", 'the capital included'], ["Const tire_brand = 'Apex'", 'Write the first word in small letters'], ["const tire_brand = 'Apex'\nprint(tire_brand)", 'Send only that line']]) {
+        f.has(fails, typed, await put(typed), 'Not quite.', want);
+        f.eq(fails, typed + ' ends nothing', [f.at(), BegLog.get('javascript').d.includes(10)], ['item 10', false]);
+      }
+      for (const typed of ["const tire_brand = 'Apex'", 'let tire_brand = "Apex";', "var tire_brand = 'Apex'", "\nconst tire_brand='Apex'\n"]) {
+        if (f.at() !== 'item 10') await open();
+        f.has(fails, typed, await put(typed), 'Correct.');
+        f.eq(fails, typed + ' is done', BegLog.get('javascript').d.includes(10), true);
+        f.eq(fails, 'the other tiers after ' + typed, ['cpp', 'python', 'sql'].map((t) => BegLog.get(t).d.length), [0, 0, 0]);
+      }
+      return fails;
+    }));
     report('v5.0 L-45: the exams as shipped, ' + ready.join(' and ') + ' in one browser: 12 of 12 opens that track alone, 0 of 12 names its own groups; no `why` on the way; a tier left half way keeps its place', await pT.evaluate(async (ready) => {
       const f = window.__f, { app, BegLog, begState, QUESTIONS } = window.__ghost, fails = [], tiers = window.BEGINNER_BUNDLE.tracks;
       const one = (s) => s.replace(/\s+/g, ' ').trim(), states = () => ready.map((t) => begState(app.state, t));
