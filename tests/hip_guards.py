@@ -22,7 +22,11 @@ Cases:
             alternate is a CUDA key in HIP spelling (an engine accept) or a
             superseded design draft of HIP-SPEC A.4 (similarity 0.85, plain).
   leak      answer_leak: with no hip questions, a CUDA key in a HIP lesson
-            still fails the hip -> cuda cross-check.
+            still fails the hip -> cuda cross-check; a cheatsheet
+            HIP_CHECK one space off the gate prelude fails; a HIP key with
+            its variables renamed in a lesson fails the near-copy check.
+  lessons   facts and layout of src/content/hip/ that a review corrected,
+            each with a mutation the check must catch.
   redteam   redteam: tests/redteam_hip.json that is not a list fails.
 Exit 0 when every case behaves, 1 otherwise.
 """
@@ -33,6 +37,7 @@ import copy
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -320,6 +325,92 @@ def leak_cases() -> None:
     check(code == 1 and "FAIL  hip vs cuda: 1 leak(s)" in out and "cuda_intro_01" in out,
           "answer_leak: a CUDA key in a HIP lesson fails with no hip questions", tail(out))
 
+    root = make_copy("leak_check")
+    p = Path("src") / "content" / "hip" / "cheatsheet.md"
+    good = read(root, p)
+    code, out = run(root, ["node", "tests/answer_leak.mjs", "--track", "hip"])
+    check(code == 0 and "PASS  hip HIP_CHECK" in out,
+          "answer_leak: the cheatsheet's HIP_CHECK equals the gate prelude", tail(out))
+    write(root, p, good.replace("(expr);  ", "(expr); ", 1))
+    code, out = run(root, ["node", "tests/answer_leak.mjs", "--track", "hip"])
+    check(code == 1 and "FAIL  hip HIP_CHECK" in out and "differs from the gate prelude" in out,
+          "answer_leak: a HIP_CHECK one space off the gate prelude fails", tail(out))
+
+    # hip_mas_07's key with other names and `int`: no question accepts it, the
+    # near-copy check still does not let a lesson print it.
+    write(root, p, good)
+    m = Path("src") / "content" / "hip" / "tier-master.md"
+    write(root, m, read(root, m) + "\n# EXTRA\n\n    // HIP\n    int sum = __reduce_add_sync(~0ull,\n        len);\n")
+    code, out = run(root, ["node", "tests/answer_leak.mjs", "--track", "hip"])
+    check(code == 1 and "PASS  hip: no content code block" in out
+          and "FAIL  hip near-copy: 1 lesson snippet(s)" in out and "-> hip_mas_07" in out,
+          "answer_leak: a HIP key with other variable names in a lesson fails", tail(out))
+
+
+def lesson_problems(files: dict[str, str]) -> list[str]:
+    """Rules for the HIP lessons that no other gate checks (B4 fix round).
+    files: name -> text with the colour tags in."""
+    bad = []
+    plain = {n: re.sub(r"<<qid:([a-z0-9_]+)>>", r"\1", re.sub(r"<</?[a-z]+>>", "", t)) for n, t in files.items()}
+    for name, text in plain.items():
+        flat = re.sub(r"\s+", " ", text)
+        # HIP-FACTS 5: only the HIP header declares __lanemask_lt/gt/eq.
+        for b in re.findall(r"(?m)(?:^    .*\n)+", text):
+            if "__lanemask_" in b and re.match(r"\s*// CUDA", b):
+                bad.append(f"{name}: a block labelled CUDA uses __lanemask_*, which is HIP only")
+        # HIP-FACTS 4: since ROCm 7.0 a bad stream crashes; no error code.
+        if re.search(r"bad stream (or|and) [^.]*hipErrorInvalidHandle", flat):
+            bad.append(f"{name}: says a bad stream gives hipErrorInvalidHandle; it crashes")
+        if re.search(r"\d KB\b", text):
+            bad.append(f"{name}: a size in KB; the lessons write KiB")
+        for h in re.findall(r"(?m)^# (.*)$", text):
+            if re.search(r"\bHIP[A-Z]+_T\b", h):
+                bad.append(f"{name}: heading {h!r} prints a type name in upper case")
+        if "<<<dim3(" in files[name]:
+            bad.append(f"{name}: dim3 right after <<< cannot be coloured; break the line")
+        if name.startswith("tier-"):
+            # A 375 px phone has 41 columns; a longer code line soft-wraps.
+            bad += [f"{name}:{i}: a code line of {len(ln)} columns, over 41"
+                    for i, ln in enumerate(text.split("\n"), 1) if ln.startswith("    ") and len(ln) > 41]
+            concepts = text.split("\n---\n")[0]
+            last = re.sub(r"\s+", " ", concepts.rstrip().split("\n\n")[-1]).strip()
+            if not (last.startswith("Type examples ") and "this tier's questions" in last):
+                bad.append(f"{name}: the concepts do not end by saying where the question list is")
+    ama = plain["tier-amateur.md"]
+    i = ama.find("__activemask();")
+    if i < 0 or "// CUDA" not in ama[ama.rfind("\n\n", 0, i):i]:
+        bad.append("tier-amateur.md: __activemask is not shown in a CUDA block first (HIP-SPEC 6)")
+    cheat = files["cheatsheet.md"]
+    if re.search(r"(?m)^    →", cheat):
+        bad.append("cheatsheet.md: an arrow without its colour")
+    if "did you mean" not in plain["cheatsheet.md"]:
+        bad.append("cheatsheet.md: the did-you-mean note on deprecated aliases is missing (HIP-SPEC 6.1)")
+    return bad
+
+
+def lesson_cases() -> None:
+    d = REPO / "src" / "content" / "hip"
+    files = {f.name: f.read_text(encoding="utf-8") for f in sorted(d.glob("*.md"))}
+    bad = lesson_problems(files)
+    check(not bad, "lessons: src/content/hip/ keeps the reviewed facts and layout", "; ".join(bad))
+    for name, old, new, want in [
+        ("tier-experienced.md", "// HIP: lane 3 of 8", "// CUDA and HIP: lane 3 of 8", "HIP only"),
+        ("tier-intermediate.md", "a bad event handle", "a bad stream or event handle", "it crashes"),
+        ("cheatsheet.md", "48 KiB static", "48 KB static", "KiB"),
+        ("tier-introductory.md", "# ERRORS: STATUS VALUES", "# ERRORS: HIPERROR_T", "upper case"),
+        ("tier-master.md", "relax3d<<<\n        <<teal>>dim3<</teal>>(", "relax3d<<<dim3(", "coloured"),
+        ("tier-master.md", "  Type <<purple>>examples<</purple>> for", "  See the", "question list"),
+        ("tier-master.md", "(full,\n                      t > deadline);", "(full, t > deadline);", "over 41"),
+        ("tier-amateur.md", "// CUDA: inside the branch", "// HIP: inside the branch", "HIP-SPEC 6"),
+        ("cheatsheet.md", "    <<teal>>→<</teal>> hipSuccess", "    → hipSuccess", "colour"),
+        ("cheatsheet.md", '"did you mean"', "other", "did-you-mean"),
+    ]:
+        if files[name].count(old) != 1:
+            check(False, f"lessons: mutation target {old!r} in {name}", f"found {files[name].count(old)} times")
+            continue
+        got = lesson_problems({**files, name: files[name].replace(old, new)})
+        check(len(got) == 1 and want in got[0], f"lessons: {new.strip()!r} in {name} is caught", "; ".join(got) or "nothing reported")
+
 
 def redteam_cases() -> None:
     root = make_copy("redteam")
@@ -339,6 +430,7 @@ def main() -> int:
         shape_cases()
         pattern_cases()
         leak_cases()
+        lesson_cases()
         redteam_cases()
         print("NOTE  the engine_regress cases are in tests/hip_guards_browser.mjs")
     finally:

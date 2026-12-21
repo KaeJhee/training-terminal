@@ -68,11 +68,17 @@
  * v4.5 HIP (HIP-SPEC 7.3): hip is graded by the template's HipEngine (never
  * CppEngine). HIP lesson blocks are also graded against every CUDA and C++
  * question (porting lessons show CUDA code), and CUDA lesson blocks against
- * every HIP question once the hip bank has one. While the hip bank is empty
+ * every HIP question once the hip bank has one. The HIP cheatsheet's
+ * `#define HIP_CHECK` block must equal PRELUDE['hip'] of
+ * tests/cpp_compile_gate.py character for character (H25), so the macro a
+ * learner reads is the one every key compiles with. A HIP lesson may not show
+ * a HIP key under other variable names either: every run of whole lines in a
+ * HIP block is compared with every HIP key and alternate by the masked
+ * similarity of HIP-SPEC 7.4, at most 0.90. While the hip bank is empty
  * (Phase A) the hip track is skipped with a notice; hip questions with no
  * HipEngine in the template are a harness error.
  *
- * Exit: 0 clean, 1 leaks found (printed as file:line -> qid; for hints,
+ * Exit: 0 clean, 1 leaks or near-copies found or HIP_CHECK differs (printed as file:line -> qid; for hints,
  * template line, hint and the passing code), 2 harness error.
  */
 import fs from 'fs';
@@ -84,6 +90,7 @@ import { createRequire } from 'module';
 import { Worker, MessageChannel } from 'worker_threads';
 import { spawn, spawnSync } from 'child_process';
 import { loadPatternEngines } from './lib/template_extract.mjs';
+import { BARS, STATEMENT_MIN_TOKENS, maskedTokens, dice } from './lib/near_copy.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE = path.join(ROOT, 'src', 'index.template.html');
@@ -1167,6 +1174,75 @@ async function crossChecks(track, units, against) {
   return { cross };
 }
 
+/** HIP-SPEC 7.3 / H25: the cheatsheet prints the gate's HIP_CHECK exactly.
+ *  Both texts are read raw (no tag stripping, no trimming): a space after a
+ *  line's final backslash would break the macro. Returns null or the problem. */
+function hipCheckMismatch() {
+  const py = fs.readFileSync(path.join(ROOT, 'tests', 'cpp_compile_gate.py'), 'utf8').replace(/\r\n?/g, '\n');
+  const m = /^PRELUDE = \{\n\s*'hip': r'''([\s\S]*?)''',/m.exec(py);
+  if (!m) die("hip: PRELUDE['hip'] not found in tests/cpp_compile_gate.py; update hipCheckMismatch().");
+  const rel = 'src/content/hip/cheatsheet.md';
+  const lines = fs.readFileSync(path.join(CONTENT, 'hip', 'cheatsheet.md'), 'utf8').replace(/\r\n?/g, '\n').split('\n');
+  const at = lines.flatMap((l, i) => (/^ {4,}#define HIP_CHECK\b/.test(l) ? [i] : []));
+  if (at.length !== 1) return `${rel}: expected one HIP_CHECK definition, found ${at.length}`;
+  const want = m[1].split('\n');
+  let end = at[0];
+  while (end < lines.length && /^ {4}/.test(lines[end])) end++;
+  const got = lines.slice(at[0], end).map((l) => l.slice(4));
+  const n = Math.max(want.length, got.length);
+  for (let i = 0; i < n; i++) {
+    if (got[i] !== want[i]) {
+      return `${rel}:${at[0] + 1 + i}: HIP_CHECK differs from the gate prelude: ` +
+             `${JSON.stringify(got[i])}, expected ${JSON.stringify(want[i])}`;
+    }
+  }
+  return null;
+}
+
+/** A HIP lesson line (or run of lines) that is a HIP key with the variables
+ *  renamed: it grades as wrong only because of the names, so gradeUnits
+ *  cannot see it. Same measure and bar as HIP-SPEC 7.4 (variables masked,
+ *  bigram Dice). Returns the worst run per block and question over the bar,
+ *  and the highest similarity seen. */
+function lessonNearCopies() {
+  const E = loadPatternEngines(TEMPLATE_TEXT).HipEngine;
+  const keys = [];
+  for (const { q } of questionsFor('hip')) {
+    if (!q.assertion) continue;
+    for (const src of [q.assertion.structure].concat(q.assertion.structure_alts || [])) {
+      const m = maskedTokens(E, src);
+      if (!m) die('hip: the key of ' + q.id + ' does not lex');
+      keys.push({ id: q.id, texts: m.texts });
+    }
+  }
+  const over = new Map();
+  let top = { v: 0 }, runs = 0;
+  for (const name of contentFiles('hip')) {
+    for (const b of parseContentFile('hip', name)) {
+      const lines = stripTags(b.raw).split('\n').map((l) => l.replace(/\/\/.*$/, ''));
+      for (let i = 0; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
+        for (let j = i + 1; j <= lines.length; j++) {
+          if (!lines[j - 1].trim()) continue;
+          const code = lines.slice(i, j).join('\n').trim();
+          const m = maskedTokens(E, code);
+          if (!m || m.texts.length < STATEMENT_MIN_TOKENS) continue;
+          runs++;
+          for (const k of keys) {
+            const v = dice(m.texts, k.texts);
+            const hit = { v, where: b.file + ':' + (b.line + i), id: k.id, code: code.replace(/\s+/g, ' ') };
+            if (v > top.v) top = hit;
+            if (v <= BARS.statement + 1e-9) continue;
+            const at = b.file + ':' + b.line + '>' + k.id;
+            if (!over.has(at) || v > over.get(at).v) over.set(at, hit);
+          }
+        }
+      }
+    }
+  }
+  return { over: [...over.values()], top, runs, keys: keys.length };
+}
+
 async function runTrack(track) {
   const t0 = Date.now();
   let grader;
@@ -1309,6 +1385,22 @@ for (const r of results) {
       console.log(`FAIL  ${r.track} reveal: ${r.reveal.fails.length} problem(s)`);
       r.reveal.fails.forEach((f) => console.log('      ' + f));
       leakCount += r.reveal.fails.length;
+    }
+  }
+}
+if (tracks.includes('hip')) {
+  const bad = hipCheckMismatch();
+  if (bad) { leakCount++; console.log('FAIL  hip HIP_CHECK: ' + bad); }
+  else console.log("PASS  hip HIP_CHECK: the cheatsheet's definition is the compile gate's prelude, character for character");
+  if (questionsFor('hip').length) {
+    const n = lessonNearCopies();
+    if (!n.runs || !n.keys) { harness = true; console.log('ERROR hip near-copy: nothing compared'); }
+    else if (n.over.length) {
+      leakCount += n.over.length;
+      console.log(`FAIL  hip near-copy: ${n.over.length} lesson snippet(s) are a HIP key with other names (over ${BARS.statement.toFixed(2)})`);
+      for (const o of n.over) console.log(`      ${o.where} -> ${o.id}  ${o.v.toFixed(2)}  ${JSON.stringify(o.code)}`);
+    } else {
+      console.log(`PASS  hip near-copy: ${n.runs} lesson snippets against ${n.keys} keys and alternates, highest ${n.top.v.toFixed(2)} (${n.top.where} vs ${n.top.id}), bar ${BARS.statement.toFixed(2)}`);
     }
   }
 }

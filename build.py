@@ -747,7 +747,9 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
     Consecutive non-blank prose lines (no blank line between them) merge into
     one paragraph: a single <p class="cs-prose"> in HTML and one ANSI line.
     A blank line starts a new paragraph. Code lines collapse into one
-    <pre class="cs-code"><code>...</code></pre> block per consecutive run.
+    <pre class="cs-code"><code>...</code></pre> block per consecutive run. A
+    run with a multi-line macro (a `#define` line ending in a backslash) also
+    gets the class cs-macro: it scrolls sideways instead of wrapping.
 
     Inline tags can span multiple source lines (v3.8b infra fix #1). On every
     \\r\\n boundary the ANSI emits the close-codes for any still-open tags and
@@ -784,7 +786,10 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
         if not code_html_lines:
             return
         if want_html:
-            html_chunks.append('<pre class="cs-code"><code>'
+            macro = any(ln.lstrip().startswith("#define ") and ln.endswith("\\")
+                        for ln in code_html_lines)
+            html_chunks.append(('<pre class="cs-code cs-macro" tabindex="0"><code>' if macro
+                                else '<pre class="cs-code"><code>')
                                + "\n".join(code_html_lines)
                                + '</code></pre>')
         code_html_lines = []
@@ -2287,6 +2292,13 @@ def selftest_tags() -> int:
           and '<span class="cs-amber">for</span>' in html)
     report(ok, "code  <<amber>>for<</amber>> ... k<<<1, n>>>(x);", f"errors={errs} ansi={ansi!r}")
 
+    # v4.5: a multi-line macro keeps its lines whole; a shell line does not count.
+    errs, ansi, html = run("    #define M(x) \\\n      f(x)\n")
+    ok = (not errs and ansi == "    #define M(x) \\\r\n      f(x)\r\n"
+          and '<pre class="cs-code cs-macro" tabindex="0"><code>#define M(x) \\\n' in html
+          and "cs-macro" not in run("    cc -x hip \\\n      -O2\n")[2])
+    report(ok, "code  #define M(x) \\ ... is a cs-macro block", f"errors={errs} html={html!r}")
+
     print("prose lines that must fail the build:")
     for probe in SELFTEST_PROSE_ERRORS:
         errs, _, _ = run("  " + probe + "\n")
@@ -2360,7 +2372,7 @@ def selftest_tags() -> int:
         warn_cpp_launch_and_shift("    " + probe + "\n", file_label="probe", errors=errs)
         report(not errs, f"clean {probe}", f"errors={errs}")
 
-    total = (len(SELFTEST_CODE_LITERAL) + 1 + len(SELFTEST_PROSE_ERRORS)
+    total = (len(SELFTEST_CODE_LITERAL) + 2 + len(SELFTEST_PROSE_ERRORS)
              + len(SELFTEST_PROSE_MALFORMED) + len(SELFTEST_PROSE_CLEAN)
              + len(SELFTEST_PROSE_SHIFT) + len(SELFTEST_PROSE_QID_CASE)
              + len(SELFTEST_PROSE_FIX) + len(SELFTEST_HEADER_SHIFT)
