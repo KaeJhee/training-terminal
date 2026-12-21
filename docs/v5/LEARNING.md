@@ -1427,7 +1427,7 @@ Two per group, one typed and one with options. Together they are one valid exam.
   {
     "id": "cpp_bx_06", "group": "making", "fmt": "spot_mistake", "concepts": ["initialisation", "type"], "assumes": ["int", "name", "semicolon"],
     "prompt": "One line has a mistake. Which one?",
-    "code": ["int jack_count = 4;", "int belt_count = 0;", "int 15 = hose_count;", "int lamp_count = 22;"],
+    "code": ["int jack_count = 4;", "int fuse_count = 0;", "int 15 = hose_count;", "int lamp_count = 22;"],
     "target": "line", "answer": 3, "fix": "int hose_count = 15;",
     "why": "The box goes on the left of = and the value on the right. Zero on line 2 is a perfectly good value.",
     "run": {"post": ["std::cout << hose_count;"], "stdout": "15"}
