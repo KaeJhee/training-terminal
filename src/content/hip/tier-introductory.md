@@ -110,8 +110,8 @@
 
 # ERRORS: HIPERROR_T AND HIP_CHECK
 
-  Every runtime call returns a <<teal>>hipError_t<</teal>>; <<amber>>hipSuccess<</amber>> means it
-  worked. CUDA lets you ignore a status in silence. HIP does not: its
+  Almost every runtime call returns a <<teal>>hipError_t<</teal>>; <<amber>>hipSuccess<</amber>> means
+  it worked. CUDA lets you ignore a status in silence. HIP does not: its
   error type is marked <<bold>>nodiscard<</bold>>, a C++17 mark that makes the
   compiler warn when a returned value is thrown away.
 

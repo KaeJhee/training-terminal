@@ -68,11 +68,14 @@
  * v4.5 HIP (HIP-SPEC 7.3): hip is graded by the template's HipEngine (never
  * CppEngine). HIP lesson blocks are also graded against every CUDA and C++
  * question (porting lessons show CUDA code), and CUDA lesson blocks against
- * every HIP question once the hip bank has one. While the hip bank is empty
+ * every HIP question once the hip bank has one. The HIP cheatsheet's
+ * `#define HIP_CHECK` block must equal PRELUDE['hip'] of
+ * tests/cpp_compile_gate.py character for character (H25), so the macro a
+ * learner reads is the one every key compiles with. While the hip bank is empty
  * (Phase A) the hip track is skipped with a notice; hip questions with no
  * HipEngine in the template are a harness error.
  *
- * Exit: 0 clean, 1 leaks found (printed as file:line -> qid; for hints,
+ * Exit: 0 clean, 1 leaks found or HIP_CHECK differs (printed as file:line -> qid; for hints,
  * template line, hint and the passing code), 2 harness error.
  */
 import fs from 'fs';
@@ -1167,6 +1170,31 @@ async function crossChecks(track, units, against) {
   return { cross };
 }
 
+/** HIP-SPEC 7.3 / H25: the cheatsheet prints the gate's HIP_CHECK exactly.
+ *  Both texts are read raw (no tag stripping, no trimming): a space after a
+ *  line's final backslash would break the macro. Returns null or the problem. */
+function hipCheckMismatch() {
+  const py = fs.readFileSync(path.join(ROOT, 'tests', 'cpp_compile_gate.py'), 'utf8').replace(/\r\n?/g, '\n');
+  const m = /^PRELUDE = \{\n\s*'hip': r'''([\s\S]*?)''',/m.exec(py);
+  if (!m) die("hip: PRELUDE['hip'] not found in tests/cpp_compile_gate.py; update hipCheckMismatch().");
+  const rel = 'src/content/hip/cheatsheet.md';
+  const lines = fs.readFileSync(path.join(CONTENT, 'hip', 'cheatsheet.md'), 'utf8').replace(/\r\n?/g, '\n').split('\n');
+  const at = lines.flatMap((l, i) => (/^ {4,}#define HIP_CHECK\b/.test(l) ? [i] : []));
+  if (at.length !== 1) return `${rel}: expected one HIP_CHECK definition, found ${at.length}`;
+  const want = m[1].split('\n');
+  let end = at[0];
+  while (end < lines.length && /^ {4}/.test(lines[end])) end++;
+  const got = lines.slice(at[0], end).map((l) => l.slice(4));
+  const n = Math.max(want.length, got.length);
+  for (let i = 0; i < n; i++) {
+    if (got[i] !== want[i]) {
+      return `${rel}:${at[0] + 1 + i}: HIP_CHECK differs from the gate prelude: ` +
+             `${JSON.stringify(got[i])}, expected ${JSON.stringify(want[i])}`;
+    }
+  }
+  return null;
+}
+
 async function runTrack(track) {
   const t0 = Date.now();
   let grader;
@@ -1311,6 +1339,11 @@ for (const r of results) {
       leakCount += r.reveal.fails.length;
     }
   }
+}
+if (tracks.includes('hip')) {
+  const bad = hipCheckMismatch();
+  if (bad) { leakCount++; console.log('FAIL  hip HIP_CHECK: ' + bad); }
+  else console.log("PASS  hip HIP_CHECK: the cheatsheet's definition is the compile gate's prelude, character for character");
 }
 const lit = results.filter((r) => r.literals && r.literals.length);
 if (lit.length) {

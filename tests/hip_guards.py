@@ -22,7 +22,8 @@ Cases:
             alternate is a CUDA key in HIP spelling (an engine accept) or a
             superseded design draft of HIP-SPEC A.4 (similarity 0.85, plain).
   leak      answer_leak: with no hip questions, a CUDA key in a HIP lesson
-            still fails the hip -> cuda cross-check.
+            still fails the hip -> cuda cross-check; a cheatsheet
+            HIP_CHECK one space off the gate prelude fails.
   redteam   redteam: tests/redteam_hip.json that is not a list fails.
 Exit 0 when every case behaves, 1 otherwise.
 """
@@ -319,6 +320,17 @@ def leak_cases() -> None:
     code, out = run(root, ["node", "tests/answer_leak.mjs", "--track", "hip"])
     check(code == 1 and "FAIL  hip vs cuda: 1 leak(s)" in out and "cuda_intro_01" in out,
           "answer_leak: a CUDA key in a HIP lesson fails with no hip questions", tail(out))
+
+    root = make_copy("leak_check")
+    p = Path("src") / "content" / "hip" / "cheatsheet.md"
+    good = read(root, p)
+    code, out = run(root, ["node", "tests/answer_leak.mjs", "--track", "hip"])
+    check(code == 0 and "PASS  hip HIP_CHECK" in out,
+          "answer_leak: the cheatsheet's HIP_CHECK equals the gate prelude", tail(out))
+    write(root, p, good.replace("(expr);  ", "(expr); ", 1))
+    code, out = run(root, ["node", "tests/answer_leak.mjs", "--track", "hip"])
+    check(code == 1 and "FAIL  hip HIP_CHECK" in out and "differs from the gate prelude" in out,
+          "answer_leak: a HIP_CHECK one space off the gate prelude fails", tail(out))
 
 
 def redteam_cases() -> None:

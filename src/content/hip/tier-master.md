@@ -82,8 +82,8 @@
 
   The size is a template argument, so it must be a constant and cannot be
   <<amber>>warpSize<</amber>>. A tile of 64 threads is exactly one wavefront on gfx942 and
-  two on RDNA; it is the one place in this track where the number is
-  written down, and the question says which GPU it is for.
+  two on RDNA. Tiles are the one place in this track where an answer
+  writes the wave size as a number, and the question names the GPU.
 
   A tile can also vote. Its <<purple>>ballot<</purple>> returns 64 bits in HIP, with bit k
   for the thread of rank k in the tile.

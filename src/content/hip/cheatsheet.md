@@ -185,7 +185,7 @@
 
   HIP does not ship this macro. Questions that ask for <<purple>>HIP_CHECK<</purple>> mean
   this one: it runs the call once and, on an error, prints it and exits.
-  See <<qid:hip_intro_01>>.
+  It needs the headers cstdio and cstdlib. See <<qid:hip_intro_01>>.
 
     #define HIP_CHECK(expr)                                                     \
       do {                                                                      \

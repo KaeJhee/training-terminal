@@ -110,7 +110,7 @@
 # MANAGED MEMORY AND PREFETCH
 
   <<bold>>Managed memory<</bold>> is one pointer that works on the host and on the
-  device; the runtime moves its pages to whichever side touches them.
+  device; the runtime can move its pages to the side that uses them.
   Moving a page at the moment of use makes the kernel wait, so a
   <<bold>>prefetch<</bold>> moves the pages ahead of time.
 

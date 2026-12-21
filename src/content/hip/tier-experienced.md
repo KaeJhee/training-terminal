@@ -213,9 +213,8 @@
 # WAVE ARITHMETIC ON THE HOST
 
   Host code often sizes blocks in waves. It cannot read <<amber>>warpSize<</amber>>, which
-  lives in device code: using it on the host is an error that shows up
-  only when host code is generated. The filled <<teal>>hipDeviceProp_t<</teal>> has a
-  field of the same name.
+  lives in device code: host code that names it does not compile. The
+  filled <<teal>>hipDeviceProp_t<</teal>> has a field of the same name.
 
     <<dim>>// CUDA: 32 is always right<</dim>>
     <<teal>>int<</teal>> odd_lanes = tpb % <<blue>>32<</blue>>;
