@@ -26,8 +26,8 @@ with tempfile.TemporaryDirectory() as tmp:
     shutil.copytree(REPO / "src" / "content" / "books", content / "books")
     # Not in `ready`: the fixture's exam has 12 items, not the pool of 36.
     (content / "beginner" / "index.json").write_text('{"v": 1, "ready": [], "open": []}', encoding="utf-8")
-    bundle, _ = build.build_beginner(REPO, content, template, valid_qids=build.extract_valid_qids(template),
-                                     errors=errors, notices=[])
+    bundle, _, _ = build.build_beginner(REPO, content, template, valid_qids=build.extract_valid_qids(template),
+                                        links=build.Links(build.book_titles(content)), errors=errors, notices=[])
 if errors or not re.search(r'"cpp_beg_10"', build.compact_json(bundle)):
     sys.exit("\n".join(["beg_fixture: the fixture did not build", *errors]))
 sys.stdout.write("window.BEGINNER_BUNDLE = " + build.compact_json(bundle) + ";\n")
