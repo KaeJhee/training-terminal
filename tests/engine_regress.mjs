@@ -8114,6 +8114,12 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         /** Keys as a keyboard sends them: Enter comes by itself, unlike in a paste. */
         type(keys) { const m = /^([^\r]+)\r$/.exec(keys); if (m) { app.onData(m[1]); app.onData('\r'); } else app.onData(keys); },
         send: (keys) => F.out(() => F.type(keys)),
+        /** The tracks that `track` waits for are finished, and no other track has a core answer. */
+        before(track) {
+          const done = app.state.state.completed;
+          Object.keys(done).forEach((t) => { done[t] = {}; });
+          ({ cuda: ['cpp'], hip: ['cpp', 'cuda'] }[track] || []).forEach((t) => ['introductory', 'amateur', 'intermediate'].forEach((tier) => g.QUESTIONS[t][tier].forEach((q) => app.state.markComplete(t, q.id))));
+        },
         async start(words) { if (app.mode !== 'IDLE') app._exitCurrentContext(); return F.send('start ' + words + '\r'); },
         at() {
           const B = app._beg, x = B && B.path[B.pos];
@@ -9586,7 +9592,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       report(`v5.0 L-9, L-11: the ${track} tier as shipped, jsDelivr dead: two misses on every item, then \`show\`, then the answer; it ends at the first core question`, await pT.evaluate(async (track) => {
         const f = window.__f, { app, BegLog, QUESTIONS, begState } = window.__ghost, fails = [], met = [];
         const one = (s) => s.replace(/\s+/g, ' ').trim(), tier = window.BEGINNER_BUNDLE.tracks[track];
-        f.fresh(); await f.start(track);
+        f.fresh(); f.before(track); await f.start(track);
         for (let i = 0; i < 40 && app._beg; i++) {
           const B = app._beg, x = B.path[B.pos], at = f.at(), it = x && x.item;
           if (!it) { if (x) met.push(at); await f.out(() => f.solve()); continue; }
@@ -9632,14 +9638,14 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       const one = (s) => s.replace(/\s+/g, ' ').trim(), states = () => ready.map((t) => begState(app.state, t));
       f.fresh();
       for (const [k, t] of ready.entries()) {                 // each to another item, in turn
-        await f.start(t);
+        f.before(t); await f.start(t);
         for (let i = 0; i < 40 && app._beg && f.at() !== 'item ' + (3 + k % 5); i++) await f.solve();
       }
       const place = {};
-      for (const [k, t] of ready.entries()) { await f.start(t); place[t] = f.at(); f.eq(fails, 'back in ' + t, [place[t], BegLog.get(t).d.length], ['item ' + (3 + k % 5), 2 + k % 5]); }
+      for (const [k, t] of ready.entries()) { f.before(t); await f.start(t); place[t] = f.at(); f.eq(fails, 'back in ' + t, [place[t], BegLog.get(t).d.length], ['item ' + (3 + k % 5), 2 + k % 5]); }
       for (const t of ready) {
         const whys = tiers[t].exam.map((x) => one(x.why)), quiet = (out) => whys.filter((w) => out.includes(w)).forEach((w) => fails.push(t + ' shows a why: ' + w));
-        await f.exam(1, t);
+        f.before(t); await f.exam(1, t);
         const ids = app._beg.path.map((x) => x.item.id);
         if (new Set(ids).size !== 12 || !ids.every((id) => tiers[t].exam.some((x) => x.id === id))) fails.push(t + ': its questions are ' + ids);
         let out = await f.out(() => f.answers('x'.repeat(12)));
@@ -9648,6 +9654,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         await f.start(t); f.eq(fails, t + ' after a failed exam', f.at(), place[t]);
       }
       for (const [k, t] of ready.entries()) {
+        f.before(t);
         for (let n = 0; n < 4; n++) {                         // four draws, all right
           await f.exam(1, t); const out = await f.out(() => f.answers('o'.repeat(12)));
           f.has(fails, t + ', all right', out, '12 of 12 right. You passed.');
