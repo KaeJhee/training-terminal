@@ -477,7 +477,7 @@ The bundle is `{"v":1, "tracks":{"cpp":{"groups", "pages", "items", "exam"}}, "b
 
 **E81, hashes.** `ASSET_V` gains `beginner`, `reader`, `readercss`, `book_cpp` and one entry per glossary (template default, `stamp_output`, the `sw.js` registration query, `VERSIONED` in `sw.js`). `beginner` came in chunk 1; each other key comes with its file, and `check_template_tokens` fails when the template and `build.py` disagree about the keys. The hash of a book or glossary that is not built is empty. `check_template_tokens` learns the `BEG_TRACKS` and `BOOKS_ON` markers. `VERSIONED_WORKERS` gains the hand-written two. CI's rebuild step adds `beginner-bundle.js` and `books/` to its `git diff --exit-code` list.
 
-**E82, offline.** `beginner-bundle.js` is stored at install too, but in its own list, `PRECACHE_OPTIONAL`: each file there is added by itself, and the install waits for it at most 5 s, so one that fails or hangs costs nothing but itself (`tests/lib/sw_selfcheck.mjs`). `versionedFirst` stores it on a later visit. The reader's two files, books and glossaries are cached by `versionedFirst` when first opened, because `cache.addAll` fails the whole install on one bad file and v5.1 will have seven books. Opening an uncached book offline says "Connect once to download this book".
+**E82, offline.** `beginner-bundle.js` is stored at install too, but in its own list, `PRECACHE_OPTIONAL`: each file there is added by itself, and the install waits for it at most 5 s, so one that fails or hangs costs nothing but itself (`tests/lib/sw_selfcheck.mjs`). `versionedFirst` stores it on a later visit. The reader's two files, books and glossaries are cached by `versionedFirst` when first opened (never an answer of the type HTML, such as the sign-in page of a network, and without the `&r=<n>` of a second try, READER.md R46), because `cache.addAll` fails the whole install on one bad file and v5.1 will have seven books. Opening an uncached book offline says "Connect once to download this book".
 
 `activate` in `sw.js` deletes every other cache, so a new release removes all four files a book needs. When `ghost.book.v1` or `ghost.gloss.v1` shows that they were used, the page fetches them again when idle after boot: `book-reader.js`, `book-reader.css`, and the book and glossary of the last track read. *Accept:* open the book, install a build with another `CACHE` name, load once online and wait for idle, go offline: book, glossary card and glossary page open.
 
@@ -502,7 +502,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 
 | File | Raw | Gzip |
 |---|---|---|
-| `index.html`, growth over v4.5.0: engine and flow, and the reader's host part (12 KB / 4 KB) | 130 KB | 40 KB (raised from 80 / 22 after chunk 2: the guided engine and the state code alone measured 16.5 KB; the page stays within 10% of v4.5.0) |
+| `index.html`, growth over v4.5.0: engine and flow, and the reader's host part (measured after chunk 13: 22 KB / 6.7 KB, history and loading cost more than the 12 / 4 first planned; the page has about 0.6 KB gzipped left, so a later chunk that adds to it trims or raises this row) | 130 KB | 40 KB (raised from 80 / 22 after chunk 2: the guided engine and the state code alone measured 16.5 KB; the page stays within 10% of v4.5.0) |
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
 | `book-reader.js` | 96 KB | 28 KB |
 | `book-reader.css` | 28 KB | 7 KB |
