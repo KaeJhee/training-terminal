@@ -79,6 +79,15 @@ jobs:
       - name: Beginner content guards
         run: python3 tests/beginner_guards.py
 
+      # v5.0: the C++ book. Each of its lints on one broken copy under
+      # .tmp/book_guards/, then every check of the book that needs no
+      # compiler. The job `cpp` compiles and runs its code.
+      - name: Book guards
+        run: python3 tests/book_guards.py
+
+      - name: Book gate, offline checks
+        run: python3 tests/book_gate.py --book cpp --dry-run
+
       - name: Secret scan
         run: python3 tests/secret_scan.py
 
@@ -195,6 +204,25 @@ jobs:
           if [ "$status" -ne 0 ] && ! grep -q '^PROBLEMS' /tmp/gate.out; then
             tail -25 /tmp/gate.out | sed 's/^/::error title=cpp compile gate::/'
           fi
+          exit $status
+
+      # v5.0: compiles and runs every block, widget and glossary example of
+      # the C++ book, with sanitizers (docs/v5/BOOK-CPP.md 8). Runs even
+      # after a failed question gate. Problems become annotations.
+      - uses: actions/setup-node@v4
+        if: ${{ !cancelled() }}
+        with:
+          node-version: '22'
+
+      - name: C++ book gate (g++, compile and run)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set +e
+          python3 tests/book_gate.py --book cpp 2>&1 | tee /tmp/book.out
+          status=${PIPESTATUS[0]}
+          grep -E '^(compiler:|book_gate:|[a-z/-]+: [0-9]+ sections)' /tmp/book.out | sed 's/^/::notice title=cpp book gate::/'
+          [ "$status" -ne 0 ] && { grep '^PROBLEM' /tmp/book.out || tail -5 /tmp/book.out; } | head -40 | sed 's/^/::error title=cpp book gate::/'
           exit $status
 
   cuda:

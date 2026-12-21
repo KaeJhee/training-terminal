@@ -142,7 +142,7 @@ Exit is shorter: 160 ms opacity, shell visible underneath from the first frame. 
 ### 5.1 Common grammar
 
 ````
-```widget <kind> id=<slug> [follows=<block id>]
+```widget <kind> id=<slug> [follows=<block id>] [uses=<item ids>]
 key: value
 key:
   indented lines, two spaces, taken literally
@@ -153,11 +153,11 @@ key:
 
 | id | Lint (build error; the check is one broken fixture each) |
 |---|---|
-| R70 | unknown kind, unknown or repeated key, missing required key, tab characters, a line that is neither a key nor indented |
-| R71 | `id` not `[a-z0-9-]{2,40}`, or used twice in one section |
+| R70 | unknown kind, unknown or repeated key, missing required key, tab characters, a line that is neither a key nor indented, a link inside a widget |
+| R71 | `id` not `[a-z0-9-]{2,40}`, used twice in one section, or `check-1` and the like, which belong to the checkpoint |
 | R72 | every kind has a `title:` or a default title: anatomy "Tap a piece to see what it does", scene (required), predict "What does this print?", spot "Find the mistake", cell "Your turn" |
-| R73 | code line over 60 characters is an error, over 37 a notice that never fails the build (E85; 375 px shows 37 at 15 px without scrolling). Tier and exam items are stricter: E 4.1 |
-| R74 | text in a widget obeys the voice lints B10, B11 and B13 |
+| R73 | code line over 60 characters is an error (blocks, widget code, `given`, `start`, `key`; not `accept` and `reject`, which nobody reads), over 37 a notice that never fails the build (E85; 375 px shows 37 at 15 px without scrolling). Tier and exam items are stricter: E 4.1 |
+| R74 | text in a widget obeys the voice lints B10, B11 and B13; for `coach` and `wrong` replies B11 does not count, since the reader has typed the word they explain |
 
 Common behaviour of all kinds:
 
@@ -186,7 +186,7 @@ Three forms. The build picks one from the keys and rejects mixtures.
 |---|---|---|
 | R81 | **task** asks `host.grade(track, code, item)`, which calls the track engine's `grade` on a throwaway question: `ctx` as given, `assertion.structure` = `key`, `assertion.structure_alts` = the `accept` lines, every other assertion field empty. So a spelling that is not listed is refused: `std::unique_ptr<Mixer> mixer = ...` passes against an `auto` key only because it is an `accept` line. Never `recordAttempt`. **Right** gives "Yes", `says`, and, if there is an `output`, "A real compiler prints:" and the text. **Wrong** gives "Not yet" and the first `coach` text whose regex matches the code as typed, else `miss`, else the engine's message. In the chapters `beg` and `intro`, `miss` and at least one `coach` are required, so the engine's message is never shown there (LD3); `reject` checks it in the gate only. A form the engine does not know gives "I can't tell. This page checks code by its shape, and I don't know this one." and never "wrong C++" (B48). | `key` and every `accept` pass, each `reject` fails with its part of the engine's message, in Node and in the page; a `beg` cell without `miss` fails the build; `trays = 6;` and `auto trays = 6;` in cell `make-trays` show no text with "structure" in it |
 | R82 | **vary** cuts the learner's code into tokens with `CppEngine.lex` and compares it with the original, token by token; spaces and comments do not matter. Slot values in range: fill in `output`. Otherwise, in this order: a lexer error in words; one missing `;`: "C++ would stop here: a `;` is missing."; else "I can't show that one. This page has no C++ compiler. It knows what this program prints for any whole number from 0 to 999." Never an invented output. | in range, both ends, out of range, renamed variable, missing `;` |
-| R83 | The book gate compiles and runs a `vary` cell at the lowest, highest and a middle value of each slot, and compares with `output`. Sums must stay in `int`. | B40-B48 plus this row |
+| R83 | The book gate compiles and runs a `vary` cell at the lowest value of each slot, the one above it (so odd and even both occur), a middle one and the highest, and compares with `output`. Sums must stay in `int`. | B40-B48 plus this row |
 | R84 | The first cell in the book says: "This page reads your code; it does not run it. Outputs were recorded from a real compiler." The header of each cell names the language. | text present in the first section that has a cell, `beg.printing` |
 | R85 | **run** goes through one queue in the host, because `JsEngine` has a single cancel slot and Python's abort ends its worker. Calls: `PythonEngine.preview(code, null)`, `JsEngine.preview(code, {})` (null throws), `SqlEngine.preview(query)`. Limits are the engines' own: Python 5 s, JavaScript 3 s, SQL 4 s. While running: the button reads Stop, `aria-busy`, after 1 s "Still running". Timeout: "It ran for 5 seconds without finishing. Is there a loop that never ends?" | endless loop in each language; two cells clicked fast run in order |
 | R86 | Python is not loaded until asked: "Run (loads Python once, about 10 MB)". Progress text during the load, limit `PYODIDE_TIMEOUT_MS`. A failure offers Try again. Reading and all other widgets go on meanwhile. | no Pyodide request on opening a Python fixture |
@@ -203,7 +203,7 @@ code: int loaves = 12;
 piece: int | the type | Says what kind of value fits in the box.
 ```
 
-`piece: text | name | meaning`, 2 to 12 pieces. `code` may have several lines. Text that contains `|` writes it as `\|`.
+`piece: text | name | meaning`, 2 to 12 pieces. `code` may have several lines. Text that contains `|` writes it as `\|`. For the gate only (B53), and not shown: `uses=` on the fence and `given:` put code in front of it, and `because: fragment` marks code that cannot compile on its own.
 
 | id | Rule | Acceptance check |
 |---|---|---|
@@ -260,7 +260,7 @@ step: make_unique builds an OvenTimer on the heap. timer points at it and owns i
 | `expr <text with {part}>` | one line of code, the part in braces lit | sums, conditions |
 | `fork <question> yes`, `no` or `open` | two roads, one lit | `if` |
 | `tile <name> [text]` | plain labelled piece | compiler, candidates |
-| `screen <text>` | what the program has printed so far | output |
+| `screen <text>` | the line the program printed last | output |
 | `table <name>` with rows, and `where <column> <op> <value>` | rows that fail the test fade and leave | **SQL filter** |
 
 Marks, one or two at the end of a part: `new`, `read`, `write`, `gone`, `wait`. On a cell: `4!read`. Text with spaces goes in double quotes.
@@ -279,7 +279,7 @@ These parts cover all 51 scenes planned in BOOK-CPP.md section 3:
 
 | id | Rule | Acceptance check |
 |---|---|---|
-| R100 | 2 to 8 steps; at most 8 parts a step (a `grid` counts as one, 64 cells at most; a `row` 12). Each caption is at most 30 words. Unknown part, mark, target or a name used twice in one step fails the build. | lints with one bad fixture each |
+| R100 | 2 to 8 steps; at most 8 parts a step (a `grid` counts as one, 64 cells at most; a `row` 12). Each caption is at most 30 words. Unknown part, mark, target or a name used twice in one step fails the build, and so does an `at` outside its `grid` (rows and columns count from 0) or a `meter` that is more than full. | lints with one bad fixture each |
 | R101 | Player: Back, Next, Play or Pause, and "Step 2 of 4". Next is off at the last step. Left and Right work while focus is in the player. Play advances every 1.8 s, only after a press, and stops at the end, on Pause, on any other control, when the widget leaves the screen, and when the tab is hidden. | no motion without a press |
 | R102 | The caption is the `role="status"`. The stage is `role="img"`; its name is a sentence built from the parts: "loaves, int, holds 12. rolls, int, holds 30, new." During Play each caption is announced once. | names for one scene of each part kind |
 | R103 | Full motion: a part moves or changes in 240 ms, new parts fade in, `gone` parts fade out, arrows draw with `GhostMotion.draw`; at most 400 ms a step. Next during a move snaps to its end. Reduced: 120 ms fade, no travel, Play becomes a plain slide change. Off: jump. | part positions at 0, 120 and 400 ms at each motion level; Next pressed at 100 ms |
@@ -306,7 +306,7 @@ fill: Fill the gap so the box named buns holds 8.
 
 | id | Rule | Acceptance check |
 |---|---|---|
-| R110 | Built to GuidedEngine items (`choose`, `predict`, `fill_gap`, `spot_mistake`), graded as in R95. Extra answers: more `blank:` texts split by ` or `. `given:` is allowed, as in a cell. | the BOOK-CPP.md samples and the `fill` above build and grade their own answers right |
+| R110 | Built to GuidedEngine items (`choose`, `predict`, `fill_gap`, `spot_mistake`), graded as in R95. Extra answers: more `blank:` texts split by ` or `. `wrong 2:` and `miss 2:` belong to the second blank, which must be there; each blank has at most one `miss`. `given:` is allowed, as in a cell. | the BOOK-CPP.md samples and the `fill` above build and grade their own answers right |
 | R111 | Always last in the section; each question has its own Check and result. Wrong: the reason for that choice and another try; it never gives the answer unasked. After two tries: "Show me". A shown question can be tried again and then counts. | after a wrong answer the page text does not contain the right one marked as such; Show me appears after the second |
 | R112 | When all are right: "Section done." the contents mark fills, `chapter_done` and `bookworm` are checked, and focus stays where it is. No stamp, no sound, no score. | one live message, including any achievement |
 
@@ -428,7 +428,7 @@ File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book
 | T18 | Other six tracks: message, lessons, no `first_page` | R23 |
 | T19 | Fresh visitor and returning learner with Ctrl+K over the reader; update banner clickable | R36, R39 |
 
-Lints run in `build.py --check`, one broken fixture each in `tests/beginner_guards.py` style: R65, R70-R73, R90, R100, R125.
+Lints run in `build.py --check`, one broken fixture each in `tests/book_guards.py`: R65, R70-R74, R81-R83, R90, R95, R100, R105, R110, R125, and the rules of BOOK-CPP.md.
 `answer_leak.mjs` reads `--dump-book` (B30), and includes `vary` cells filled at three values.
 
 ## 10. Build order

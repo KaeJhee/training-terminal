@@ -496,7 +496,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
 | `book-reader.js` | 96 KB | 28 KB |
 | `book-reader.css` | 28 KB | 7 KB |
-| `books/book-cpp.json` | 400 KB | 115 KB |
+| `books/book-cpp.json` (from the two samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
 | `books/glossary-cpp.json` | 120 KB | 35 KB |
 | each other `books/glossary-<track>.json` | 30 KB | 9 KB |
 
@@ -512,7 +512,8 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` | red-team set (11.2) | `test` |
 | `tests/beginner_gate.py` (new) | the code is real (11.3) | `test` (python, sql, javascript), `rust`, `cpp`, `cuda`, `hip` |
 | `tests/concept_check.py` (new) | E64 | `test` |
-| `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book` | `cpp` |
+| `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
+| `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples | `test` |
 | `tests/reader.mjs` (new) | READER.md section 9 | `test` |
 | `tests/beginner_guards.py` (new) | one mutation per lint; notices do not fail; an empty `open` list builds and behaves as v4.5.0 | `test` |
 | `tests/answer_leak.mjs` | BEG pages, `code`, `line`, filled gaps, `write` keys, hints and book cells pass no core question of their track; CUDA and HIP also against C++, as today | `test` |

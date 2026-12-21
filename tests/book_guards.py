@@ -1,0 +1,497 @@
+#!/usr/bin/env python3
+"""tests/book_guards.py - the lints of the C++ book are seen to fail (docs/v5/READER.md 4, 5; BOOK-CPP.md 2, 6-8).
+
+The two sample sections under tests/fixtures/book are broken in one way at a time:
+
+  parser   build.py must name the rule (R65, R70-R74, R81-R83, R90, R95, R100, R105, R110, B10-B62)
+  build    with the samples as src/content, `python build.py` writes books/book-cpp.json; without
+           them the page gets nothing new
+  gate     tests/book_gate.py --dry-run finds cells, scenes and questions that are wrong (B48, B49, R95)
+  leak     tests/answer_leak.mjs finds copied, renamed and quoted answers (B30-B35)
+
+It works in .tmp/book_guards/, a copy of the repo. Exit 0 when every case behaves, 1 otherwise.
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import shutil
+import subprocess
+import sys
+
+import beginner_guards as bg
+from beginner_guards import REPO, check
+
+bg.TREE = REPO / ".tmp" / "book_guards"
+FIXTURE = REPO / "tests" / "fixtures" / "book"
+TEXTS = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
+         for f in sorted(FIXTURE.rglob("*.md"))}
+BEG, EXP = "books/cpp/01-beg.md", "books/cpp/05-exp.md"
+G, WELCOME = "glossary/cpp/", "books/cpp/00-welcome.md"
+
+spec = importlib.util.spec_from_file_location("ghost_build", REPO / "build.py")
+b = importlib.util.module_from_spec(spec)
+sys.modules["ghost_build"] = b
+spec.loader.exec_module(b)
+
+SRC = REPO / "src" / "content"
+TITLES = b.book_titles(SRC)
+CORE = list(dict.fromkeys(re.findall(
+    r'"id":\s*"(cpp_(?:intro|ama|int|exp|mas)_\d+)"', (REPO / "src" / "index.template.html").read_text(encoding="utf-8"))))
+
+SHELF = "  box rolls int 30\n  screen 12\n"
+LONG = "one " * 31
+RECAP = ("## Chapter recap {#beg.recap}\n\n" + "".join(f"- A box: <<sec:cpp:beg.{s}>>.\n" for s in (
+    "program", "printing", "variables", "first-program", "arithmetic")) + "- Try next: <<qid:cpp_intro_01>>.\n")
+
+FILL = ("fill: Fill it.\n  code: int [[1]] = 1;\n  blank: eggs | the name\n  why: It is a name.\n"
+        "choose: Which?\n  (x) one | Yes.\n  ( ) two | That is not it.\n")
+CHECK = TEXTS[BEG][TEXTS[BEG].index("choose: In `int eggs"):].removesuffix("```\n")
+WORDS = "A few words are taken."
+
+NO_QUESTIONS = ("## What a variable is {#beg.variables}\n\nWords.\n\n```widget cell id=aa\ntask: Make it.\nkey: int a = 4;\n"
+                r"coach: ^\s*\s*\s*\s*\s*\s*\s*auto\b => Write the type." + "\nmiss: Try again.\n```\n")
+
+# (rule, what is broken, file, old text, new text[, part of the message]); an old text of "" appends. The part of
+# the message is there where the same broken text would also break another check with the same tag.
+MUTATIONS = [
+    ("R65", "a glossary id that does not exist", BEG, "[[variable]]", "[[varable]]"),
+    ("R65", "a section that does not exist", BEG, "<<qid:cpp_intro_01>>", "<<sec:cpp:beg.varables>>"),
+    ("R65", "a section link without a track", BEG, "<<qid:cpp_intro_01>>", "<<sec:beg.printing>>"),
+    ("R65", "a question that does not exist", BEG, "<<qid:cpp_intro_01>>", "<<qid:cpp_intro_99>>"),
+    ("R65", "a backtick without its partner", BEG, "write `burnt_loaves`, not", "write `burnt_loaves, not"),
+    ("R65", "a glossary id in a piece", BEG, "a whole number.\npiece: loaves", "a whole number. | intt\npiece: loaves"),
+    ("R70", "an unknown widget kind", BEG, "```widget anatomy", "```widget anatmy"),
+    ("R70", "an unknown key", BEG, "prompt: What does the second", "question: What does the second", "unknown key `question`"),
+    ("R70", "a key twice", BEG, "ctx: fn void _q()\n", "ctx: fn void _q()\nctx: item\n"),
+    ("R70", "a key that is missing", BEG, "prompt: What does the second line print?\n", "", "missing key `prompt`"),
+    ("R70", "a tab", BEG, "  box loaves int 12 new", "\tbox loaves int 12 new"),
+    ("R70", "a line that is neither key nor indented", BEG, "start: int\n", "start: int\nMake it.\n"),
+    ("R70", "a cell that mixes two forms", BEG, "start: int\n", "start: int\ncode: int a = 1;\n"),
+    ("R70", "a fence that never closes", BEG, "match a name.\n```", "match a name.\n"),
+    ("R70", "a fence that never closes, at the end", BEG, "", "\n```text\nwords\n", "never closes"),
+    ("R70", "a link inside a widget", BEG, "You choose it.\npiece", "You choose it, see [[name]].\npiece"),
+    ("R71", "an id in capitals", BEG, "id=loaves-line", "id=Loaves"),
+    ("R71", "an id twice in a section", BEG, "id=quotes", "id=two-boxes"),
+    ("R70", "a scene without a title (R72)", BEG, "title: Two boxes on a shelf\n", ""),
+    ("R71", "an id of the checkpoint", BEG, "id=quotes", "id=check-1", "belongs to a question"),
+    ("R73", "a code line of 61 characters", BEG, "int rolls = 30;\nstd", "int rolls = 30;" + " " * 40 + "// ten\nstd"),
+    ("B13", "a banned word in a widget (R74)", BEG, "That is what the box holds.", "That is simply what it holds."),
+    ("B11", "a later term in a widget (R74)", BEG, "That is what the box holds.", "That is what the pointer holds."),
+    ("R81", "a first cell without `miss`", BEG, "miss: Fill this from left to right: type name = value;\n", ""),
+    ("R81", "a coach pattern that can hang", BEG, r"^\s*auto\b", r"^(\w+)+!"),
+    ("R70", "a value on the line and below it", BEG, "start: int\n", "start: int\n  trays\n", "one line, or a block"),
+    ("R70", "a number on a key that takes none", BEG, "start: int\n", "start 2: int\n", "takes no number"),
+    ("R70", "a second line where one is allowed", BEG, "ctx: fn void _q()\n", "ctx: fn void _q()\n  more\n", "takes one line of text"),
+    ("R70", "a step without its caption", BEG, "step: The second line makes another box. The first one has not changed.", "step:", "has no text"),
+    ("R70", "four hints", BEG, "hint: Type, name", "hint: One.\nhint: Two.\nhint: Three.\nhint: Type, name", "at most 3 hints"),
+    ("R70", "an attribute twice", BEG, "body id=first-box", "body id=first-box id=box-two", "there twice"),
+    ("R70", "an attribute that nobody knows", BEG, "body id=first-box", "body size=2 id=first-box", "size= is unknown"),
+    ("R70", "`=>` without its text", BEG, "reject: trays = 6; => structure mismatch", "reject: trays = 6;", "typed => text"),
+    ("R70", "`ctx` of another kind", BEG, "ctx: fn void _q()\n", "ctx: main\n", "`ctx` is"),
+    ("R82", "a slot without a range", BEG, "{{n:int 0..999=12}}", "{{n:int}}"),
+    ("R82", "a first value outside its range", BEG, "0..999=12", "20..999=12"),
+    ("R83", "an output with a division", BEG, "output: {{n}}", "output: {{n/2}}"),
+    ("R83", "a sum that leaves int", BEG, "output: {{n}}", "output: {{n*3000000}}"),
+    ("R90", "a semicolon with no piece", BEG, "piece: ; | the semicolon | Ends the statement, like a full stop.\n", ""),
+    ("R90", "pieces out of order", BEG, "piece: 12 | the value", "piece: 13 | the value"),
+    ("R90", "one piece", BEG, TEXTS[BEG][TEXTS[BEG].index("piece: int |"):TEXTS[BEG].index("```\n\nThe [[name]]")],
+     "piece: int loaves = 12; | the line | Makes a box.\n", "1 pieces"),
+    ("R90", "`because` with another word", BEG, "code: int loaves = 12;\npiece", "because: danger\ncode: int loaves = 12;\npiece", "fragment"),
+    ("R70", "a piece without its meaning", BEG, "piece: = | the equals sign | Puts the value on the right into the box on the left.",
+     "piece: = | the equals sign", "a piece is"),
+    ("R95", "a predict without an answer", BEG, "std::cout << cakes;\n  answer: 3\n", "std::cout << cakes;\n", "choices or an `answer`"),
+    ("R95", "a right choice without its reason", BEG, "(x) eggs | Yes. The name is the label.", "(x) eggs", "no `why`"),
+    ("R70", "a loose line in a checkpoint", BEG, "predict: What does this print?", "Words.\npredict: What does this print?", "a checkpoint holds"),
+    ("R70", "a blank without its name", BEG, CHECK, FILL.replace("eggs | the name", "eggs"), "a blank is"),
+    ("R110", "a filled line that the page cannot compare", BEG, CHECK, FILL.replace("[[1]] = 1;", "[[1]] = 1;  // so"), "E66"),
+    ("R95", "two right choices", BEG, "option: 12\n", "option: 12 (x)\n"),
+    ("R95", "a mistake on a line that is not there", BEG, "answer: 2\n  why: A name", "answer: 4\n  why: A name"),
+    ("E77.1", "two choices with one text", BEG, "option: Nothing, it is an error", "option: 12"),
+    ("R100", "a name twice in one step", BEG, SHELF, SHELF.replace("rolls", "loaves")),
+    ("R100", "an unknown part", BEG, SHELF, SHELF.replace("box rolls", "bag rolls")),
+    ("R100", "a box without its value", BEG, SHELF, SHELF.replace("int 30", "30")),
+    ("R100", "nine parts", BEG, SHELF, SHELF + "".join(f"  box b{k} int {k}\n" for k in range(6))),
+    ("R100", "a caption of 31 words", BEG, "step: The last line looks inside loaves.", "step: " + LONG),
+    ("R100", "a scene of one step", BEG, TEXTS[BEG][TEXTS[BEG].index("step: The second line"):TEXTS[BEG].index("  screen 12\n") + 12], "",
+     "1 steps"),
+    ("R100", "a grid with a place outside it", BEG, SHELF, SHELF + "  grid shelf 3x4 at=9,9\n", "not a whole part"),
+    ("R100", "a meter that is more than full", BEG, SHELF, SHELF + "  meter shelf 9/3\n", "not a whole part"),
+    ("R100", "an arrow to nothing", EXP, "stack timer -> A new", "stack timer -> B new"),
+    ("R100", "a table before the SQL book (R107)", BEG, SHELF, SHELF + "  table rolls\n"),
+    ("R105", "a scene that follows nothing", BEG, "follows=two-lines", "follows=two-line", "only a scene follows"),
+    ("R105", "a `line` that the block does not have", BEG, SHELF, SHELF + "  line: 4\n", "`line:`"),
+    ("R110", "a checkpoint of one question", EXP, TEXTS[EXP][TEXTS[EXP].index("spot: Which line"):].removesuffix("```\n"), ""),
+    ("R110", "a checkpoint of four questions", BEG, "spot: Which name", "choose: Which?\n  (x) one | Yes.\n  ( ) two | That is not it.\n"
+     "spot: Which name", "4 questions"),
+    ("R110", "a blank with no mark", BEG, CHECK, FILL.replace("[[1]]", "eggs"), "must hold [[1]]"),
+    ("R110", "`wrong 2` for the only blank", BEG, CHECK, FILL.replace("  why: It is", "  wrong 2: egg => One letter is missing.\n  why: It is"),
+     "name one of the 1 blanks"),
+    ("R110", "two `miss` for one blank", BEG, CHECK, FILL.replace("  why: It is", "  miss: One.\n  miss 1: Two.\n  why: It is"),
+     "one `miss`"),
+    ("B40", "`output` under a `danger` block", BEG, "std::cout << rolls;\n```", "std::cout << rolls;\n```\n\n```output\n0\n```"),
+    ("B40", "an unknown block kind", BEG, "cpp body id=first-box", "cpp main id=first-box", "the kind of a block"),
+    ("B40", "`warn` without `danger`", BEG, "cpp body id=first-box", 'cpp body warn="x" id=first-box', "`warn=`"),
+    ("B40", "an empty block", BEG, "int loaves = 12;\nstd::cout << loaves;\n```\n\n```output", "```\n\n```output", "empty"),
+    ("B41", "`uses` of a piece widget that is no item", EXP, "id=make-line uses=oven-timer", "id=make-line uses=one-owner"),
+    ("B41", "`uses` on another widget", BEG, "widget predict id=quotes", "widget predict id=quotes uses=first-box", "`uses=` is for"),
+    ("B43", "a flag that nobody knows", BEG, "cpp body id=first-box", "cpp body flags=avx512 id=first-box"),
+    ("B41", "`uses` of a block that is no item", EXP, "id=no-copy uses=oven-timer", "id=no-copy uses=one-owner"),
+    ("B42", "a fence that nothing compiles", BEG, "```cpp body id=first-box", "```c++ body id=first-box"),
+    ("B45", "a comment with a result that no output shows", BEG, "int rolls = 30;\n", "int rolls = 30;  // 31\n"),
+    *(("B45", f"the comment {c} over a block that prints 12", BEG, "int loaves = 12;\nstd::cout << loaves;\n```\n\n```output",
+       f"int loaves = 12;\nstd::cout << loaves;  {c}\n```\n\n```output")
+      for c in ("/* 31 */", "// now 31", "// is 31", "// == 31", "// result: 31", "// {1, 2}", "// .5", "// nullptr", "// loaves is 31",
+                "// prints 31", "// prints the total")),
+    ("B45", "a result in the code of a `predict`", BEG, 'std::cout << "loaves";', 'std::cout << "loaves";  // prints loaves', "nothing here checks"),
+    ("B45", "a result in the code of a `spot`", BEG, "int Oven = 1;", "int Oven = 1;  // 99", "nothing here checks"),
+    ("B45", "a result in a piece widget", BEG, "code: int loaves = 12;\npiece", "code: int loaves = 12; // 12\npiece", "nothing here checks"),
+    ("B45", "a result in a `vary` cell", BEG, "std::cout << loaves;\noutput: {{n}}", "std::cout << loaves; // 12\noutput: {{n}}", "nothing here checks"),
+    ("B45", "a result in the key of a cell", BEG, "key: int trays = 6;", "key: int trays = 6; // 6", "nothing here checks"),
+    ("B47", "`because` without the corrected line", EXP, "  answer: 2\n", "  answer: 2\n  because: danger\n"),
+    ("B48", "a cell with output inside another function", EXP, "ctx: fn void _q()\n", "ctx: fn void _r()\noutput: 3\n"),
+    ("B13", "a banned word", BEG, "A few words are taken.", "Of course, a few words are taken."),
+    ("B13", "a banned word in a heading", BEG, "### Quotes change everything", "### Quotes simply change everything"),
+    ("B13", "a banned word in `def`", G + "beg.md", "def: A line that tells", "def: Simply a line that tells"),
+    ("B11", "a later term in a heading", BEG, "### Quotes change everything", "### Quotes and a pointer"),
+    ("B11", "a later term in the plural of a word in s", BEG, WORDS, "A few words, like classes, are taken.", "'class'"),
+    ("B11", "a later term in the plural of a word in y", BEG, WORDS, "Two temporaries are made.", "'temporary'"),
+    ("B36", "\"correct answer\" beside a question in a heading", BEG, "### Quotes change everything",
+     "### The correct answer to <<qid:cpp_intro_01>>"),
+    ("R65", "an unclosed colour in a heading", BEG, "### Quotes change", "### Quotes <<amber>>change", "unclosed"),
+    ("R65", "an unclosed colour in a paragraph", BEG, WORDS, "A <<amber>>few words are taken.", "unclosed"),
+    ("R65", "an unclosed colour in `def`", G + "beg.md", "def: A line that tells", "def: A <<amber>>line that tells", "unclosed"),
+    ("B11", "a later term without a link", BEG, "A few words are taken.", "A few words, like pointer, are taken."),
+    ("B11", "a home section that never links its term", BEG, "Making a box is called a [[declaration]].", "Making a box."),
+    ("B14", "a section without its checkpoint", EXP, "```checkpoint", "```text"),
+    ("B14", "a section without \"You can now\"", BEG, "You can now make", "You make"),
+    ("B14", "text behind the checkpoint", BEG, "", "\nOne more line.\n"),
+    ("B15", "a recap of four reminders", BEG, "", "\n" + RECAP.replace("- A box: <<sec:cpp:beg.printing>>.\n", "")),
+    ("B15", "a recap with code", BEG, "", "\n" + RECAP + "\n```cpp body id=aa\nint a = 1;\n```\n"),
+    ("B36", "\"correct answer\" beside a question", BEG, "asks for exactly this:", "has this correct answer:"),
+    ("B60", "another title than book.json", BEG, "## What a variable is {", "## What a variable does {"),
+    ("B60", "a section of another chapter", BEG, "{#beg.variables}", "{#intro.output}"),
+    ("B60", "a section twice", BEG, "", "\n## What a variable is {#beg.variables}\n"),
+    ("B60", "a table", BEG, "Tap each piece", "| a | b |\n\nTap each piece"),
+    ("B60", "text before the first section", BEG, "## What a variable is {", "Hello there.\n\n## What a variable is {", "before the first"),
+    ("B60", "a heading before the first section", BEG, "## What a variable is {", "### Hello\n\n## What a variable is {", "before the first"),
+    ("B60", "a chapter in the wrong order", BEG, "", "\n## Putting words on the screen {#beg.printing}\n", "after a section that follows it"),
+    *(("B60", f"{what} that the page would show as typed", BEG, WORDS, text, part) for what, text, part in (
+        ("bold", "A few **words** are taken.", "as typed"), ("italics", "A few *words* are taken.", "as typed"),
+        ("a link", "A few [words](x.html) are taken.", "as typed"), ("a numbered list", "Do this:\n\n1. one\n2. two", "1. one"),
+        ("a rule", "One.\n\n---\n\nTwo.", "---"), ("another fence", "~~~\nint a;\n~~~", "~~~"),
+        ("a list in a list", "- one\n  - two", "  - two"), ("an indented fence", "- one\n  ```cpp body id=zz\n  int a;\n  ```", "```cpp"))),
+    ("B60", "bold in a widget", BEG, "That is what the box holds.", "That is what the **box** holds.", "as typed"),
+    ("B60", "bold in `def`", G + "beg.md", "def: A line that tells", "def: A **line** that tells"),
+    ("B20", "an entry twice", G + "beg.md", "id: declaration", "id: variable"),
+    ("B22", "an alias of two entries", G + "beg.md", "also: declare,", "also: declare, variable,"),
+    ("B22", "an alias at home before its entry", G + "exp.md", "also: move\n", "also: move @ beg.variables\n"),
+    ("B23", "an entry in no section", G + "ama.md", "section: ama.pointers", "section: ama.pointer"),
+    ("B24", "a definition of 60 words", G + "ama.md", "id: pointer\nterm: pointer", "id: pointer\nterm: pointer"),
+    ("B25", "an example of five lines", G + "exp.md", "    guests += 1;\n", "    guests += 1;\n    guests += 1;\n"),
+    ("B27", "`see` to no entry", G + "beg.md", "see: initialisation, function", "see: initialisation, functoin"),
+    ("B27", "`see` to four entries", G + "beg.md", "see: initialisation, function", "see: initialisation, function, int, char"),
+    ("B27", "`see` to one entry twice", G + "beg.md", "see: initialisation, function", "see: function, function"),
+    ("B45", "a result in a `danger` example", G + "beg.md", "// undefined behaviour", "// 99", "danger"),
+    ("B45", "an example result in words", G + "mas.md", "// 120", "// is 120"),
+    ("B45", "an example result in another form", G + "mas.md", "constexpr int oven_time = to_seconds(2);", "to_seconds(2);"),
+    ("B61", "an entry in another chapter's file", G + "ama.md", "section: ama.pointers", "section: beg.variables", "so to beg.md"),
+    ("B61", "an entry that is not planned", G + "ama.md", "id: pointer\n", "id: pointer-two\n", "terms.json"),
+    ("R70", "an entry without a definition", G + "beg.md", "def: A line that tells", "dif: A line that tells"),
+    ("R125", "a line before the first entry", G + "beg.md", "id: variable", "Words.\n\nid: variable"),
+    ("R65", "a definition that links nowhere", G + "beg.md", "[[function]]", "[[functoin]]"),
+]
+
+
+def lint(texts: dict[str, str], *, final: bool = False, common: list[str] | None = None,
+         concepts: dict | None = None) -> tuple[list, list, dict]:
+    """(errors, notices, what read_book gives) for the samples in `texts`."""
+    root = bg.TREE / "mutated"
+    if root.exists():
+        shutil.rmtree(root)
+    for rel, text in texts.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(text.encode("utf-8"))
+    errors: list[str] = []
+    notices: list[str] = []
+    book = b.lint_book("cpp", SRC / "books" / "cpp", core_ids=CORE, errors=errors, notices=[])
+    book["final"] = final
+    if common is not None:
+        book["common_words"] = common
+    out = b.read_book("cpp", book, root, b.Links(TITLES), valid_qids=set(CORE), concepts=concepts or {}, errors=errors, notices=notices,
+                      fallback=SRC)
+    return errors, notices, out
+
+
+def changed(*rows: tuple[str, str, str]) -> dict[str, str]:
+    texts = dict(TEXTS)
+    for rel, old, new in rows:
+        if old not in texts[rel]:
+            check(False, f"the sample {rel} still holds {old!r}")
+        texts[rel] = texts[rel].replace(old, new, 1) if old else texts[rel] + new
+    return texts
+
+
+def parser_cases() -> None:
+    errors, notices, out = lint(TEXTS)
+    check(not errors and out["written"], "the samples are clean", "\n".join(errors))
+    check(any("[R73]" in n and "a phone shows 37" in n for n in notices), "R73: a line of 38 to 60 characters is a notice")
+    check(any("[B62]" in n for n in notices), "B62: sections not written are a notice")
+    for rule, what, rel, old, new, *part in MUTATIONS:
+        if rule == "B24":
+            old, new = "def: ", "def: " + "word " * 60
+        errors, _, _ = lint(changed((rel, old, new)))
+        check(any(f"[{rule}]" in e and all(x in e for x in part) for e in errors), f"{rule}: {what} is red", "\n".join(errors) or "no error")
+    errors, _, _ = lint({**TEXTS, G + "other.md": TEXTS[G + "ama.md"]})
+    check(any("[B61]" in e and "named after its chapter" in e for e in errors), "B61: a glossary part of no chapter is red", "\n".join(errors))
+    # What only a finished book must have: a notice now, an error with `final`.
+    whole = {f"books/cpp/{k:02d}-{stem}.md": "".join(
+        f"## {title} {{#{sid}}}\n\nOne line.\n\n" for sid, (_, title) in TITLES["cpp"].items() if sid.startswith(stem + "."))
+        for k, stem in enumerate(b.BOOK_CHAPTERS, 1)}
+    fine = lint({**TEXTS, WELCOME: "Hello. " + "You can read this page. " * 30})
+    check(not fine[0] and not any("welcome:" in n for n in fine[1]) and ["0", "welcome", 151, 0, 4.9] in fine[2]["words"]
+          and fine[2]["page"]["welcome"], "B2, B3: a welcome page of 151 words is clean and counted", "\n".join(fine[0] + fine[1]))
+    for rule, what, text, part in (
+            ("B13", "a banned word", "Of course.", "Of course"), ("B11", "a later term", "Like a pointer.", "the welcome page"),
+            ("B60", "a fence", "```text\nx\n```", "outside a section"), ("B60", "a section", "## Hello {#beg.hello}", "no sections")):
+        errors, _, _ = lint({**TEXTS, WELCOME: text})
+        check(any(f"[{rule}]" in e and part in e for e in errors), f"{rule}: {what} on the welcome page is red", "\n".join(errors))
+    for rule, what, rows in (("B62", "a section that is not written", []),
+                             ("B10", "a sentence of 31 words", [(BEG, "A few words are taken.", LONG + ".")]),
+                             ("B2", "a section of half its planned words", [(BEG, TEXTS[BEG][TEXTS[BEG].index("### Quotes"):
+                                                                            TEXTS[BEG].index("### Your turn")], "")])):
+        now, later = lint(changed(*rows)), lint(changed(*rows), final=True)
+        check(not any(f"[{rule}]" in e for e in now[0]) and any(f"[{rule}]" in n for n in now[1])
+              and any(f"[{rule}]" in e for e in later[0]), f"{rule}: {what} is a notice, and red in a finished book",
+              "\n".join(now[0] + later[0]))
+    # The same for rules that need more than one changed line: (rule, what, texts, concepts, part of the message).
+    long_miss = ("Fill this from left to right. " * 70).strip()
+    for rule, what, texts, concepts, part in (
+            ("B10", "a sentence of 32 words with a colon in it", changed((BEG, WORDS, "one " * 16 + "end: " + "two " * 14 + "end.")), {},
+             "a sentence of 32"),
+            ("B10", "a section with 25 words in most sentences", changed((BEG, WORDS, ("one " * 24 + "end. ") * 40)), {}, "words a sentence"),
+            ("B10", "a welcome page with long sentences", {**TEXTS, WELCOME: ("one " * 24 + "end. ") * 6}, {}, "welcome: [B10]"),
+            ("B2", "a welcome page of 25 words", {**TEXTS, WELCOME: "one " * 25}, {}, "welcome: [B2]"),
+            ("B2", "a chapter of a few words", whole, {}, "the chapter has"),
+            ("B2", "a book of a few words", whole, {}, "words, must be 14000"),
+            ("B3", "a section with more text in widgets than outside", changed(
+                (BEG, "miss: Fill this from left to right: type name = value;", "miss: " + long_miss)), {}, "in widgets"),
+            ("B28", "a concept without an entry", TEXTS, {"no-such-idea": {}}, "'no-such-idea'"),
+            ("B62", "the other sections of a chapter", TEXTS, {}, "sections not written: beg.program"),
+            ("B62", "entries that are not written", TEXTS, {}, "planned entries"),
+            ("B62", "a link to a section that is not written", changed((BEG, "<<qid:cpp_intro_01>>", "<<sec:cpp:beg.printing>>")), {},
+             "links to beg.printing")):
+        now, later = lint(texts, concepts=concepts), lint(texts, final=True, concepts=concepts)
+        has = lambda rows: any(f"[{rule}]" in x and part in x for x in rows)
+        check(not has(now[0]) and has(now[1]) and has(later[0]), f"{rule}: {what} is a notice, and red in a finished book",
+              "\n".join(now[0] + later[0]))
+    everyday = changed((BEG, "A few words are taken.", "A copy of a few words is taken."))
+    check(not lint(everyday)[0] and any("[B11] 'copy'" in e for e in lint(everyday, common=[])[0]),
+          "B11: everyday words pass only while they are in `common_words`")
+    page = out["page"]
+    sections = [s for c in page["chapters"] for s in c["sections"]]
+    blocks = [x for s in sections for x in s["blocks"]]
+    titles = {x["kind"]: x["title"] for x in blocks if x["t"] == "w"}
+    check(page["schema"] == 1 and len(page["chapters"]) == 6 and len(sections) == 60 and sum(bool(s["blocks"]) for s in sections) == 2,
+          "R60: the page JSON has 6 chapters and 60 sections, 2 of them written")
+    check(titles["anatomy"] == "Tap a piece to see what it does" and titles["predict"] == "What does this print?"
+          and titles["scene"] in ("Two boxes on a shelf", "One key, one cupboard"), "R72: every widget has a title", str(titles))
+    check(all(x["text"].strip() for x in blocks if x["t"] in ("w", "check")), "R64: every widget has its plain text")
+    text = json.dumps(page)
+    check(not re.search(r'missing `;`|structure mismatch|data-qid|<script|"reject"|"file"', text),
+          "R25, R81: no engine message, gate field or data-qid is in the page JSON")
+    whys = [q["whys"] for x in blocks if x["t"] == "check" for q in x["d"] if q["fmt"] == "spot_mistake"]
+    check(all(None in w and b.WHY_OTHER_LINE in w for w in whys) and len(whys) == 2, "R95: lines without a `why` get the default")
+
+
+def build_cases() -> None:
+    page = json.loads(read_or("books/book-cpp.json", "null"))
+    code, out = bg.build()
+    check(code == 0 and not page and not (bg.TREE / "books" / "book-cpp.json").exists(), "E80: without text there is no book file", out)
+    shipped = bg.read("index.html")
+    for rel, text in TEXTS.items():
+        bg.write(bg.CONTENT / rel, text)
+    code, out = bg.build()
+    page = json.loads(read_or("books/book-cpp.json", "null"))
+    check(code == 0 and page and page["track"] == "cpp" and "beg.variables" in out and "words in widgets" in out,
+          "E80, B3: with the samples the build writes books/book-cpp.json and prints the word table", out)
+    check(bg.read("index.html") == shipped, "the page itself does not change with the text of the book")
+    first = (bg.TREE / "books" / "book-cpp.json").read_bytes()
+    bg.build()
+    check(first == (bg.TREE / "books" / "book-cpp.json").read_bytes() and b"\r" not in first, "E91: the same input gives the same bytes")
+    src = bg.read("build.py")
+    bg.write("build.py", src.replace('"books/book-cpp.json": (620, 180)', '"books/book-cpp.json": (4, 180)'))
+    code, out = bg.build("--check")
+    check(code == 1 and bg.tags(out) == {"E83"}, "E83: a book over its budget is red", out)
+    bg.write("build.py", src)
+    for f in (bg.TREE / bg.CONTENT / "books" / "cpp").glob("*.md"):
+        f.unlink()
+    code, out = bg.build("--check")
+    check(code == 1 and "left over" in out, "E80: the file of a book that has no text now is red", out)
+    code, out = bg.build()
+    check(code == 0 and not (bg.TREE / "books" / "book-cpp.json").exists(), "E80: the build takes that file away", out)
+    for rel, text in TEXTS.items():
+        bg.write(bg.CONTENT / rel, text)
+    code, out = bg.build("--content", "tests/fixtures/book")
+    check(code == 2, "--content without --dump-book is refused", out)
+    sql = bg.CONTENT / "glossary" / "sql" / "beg.md"
+    bg.write(sql, "id: where\nterm: WHERE\nsection: sql_beg_99\ndef: Keeps some rows.\nexample: SELECT 1;\n")
+    code, out = bg.build("--check")
+    check(code == 1 and "B23" in bg.tags(out), "B23: an entry of a track without a book names a beginner item", out)
+    (bg.TREE / sql).unlink()
+
+
+def read_or(rel: str, default: str) -> str:
+    return bg.read(rel) if (bg.TREE / rel).is_file() else default
+
+
+def in_tree(*command: str) -> tuple[int, str]:
+    r = subprocess.run(command, cwd=bg.TREE, capture_output=True)
+    return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")
+
+
+def write_book(texts: dict[str, str]) -> str:
+    shutil.rmtree(bg.TREE / "mutated", ignore_errors=True)
+    for rel, text in texts.items():
+        bg.write("mutated/" + rel, text)
+    return "mutated"
+
+
+def gate_cases() -> None:
+    for rule, what, rows, says in (
+            ("B48", "an accept line that does not pass", [(BEG, "accept: int trays{6};", "accept: int trays{6;")], "must pass"),
+            ("B48", "a reject that passes", [(BEG, "reject: trays = 6;", "reject: int trays = 6;")], "must fail"),
+            ("B48", "a reject with another message", [(BEG, "=> missing `;`", "=> wrong type")], "without"),
+            ("R81", "a reject that no coach line or `miss` answers in plain words",
+             [(BEG, "The box does not exist yet.", "The structure is off.")], "the engine's words"),
+            ("B48", "a starting text that is the answer", [(BEG, "start: int\n", "start: int trays = 6;\n")], "the answer already"),
+            ("B49", "a screen line that the block never prints", [(BEG, "  screen 12\n", "  screen 30\n")], "no line of the output"),
+            ("B49", "a scene that stops before the last line", [(EXP, "  screen kitchen closed\n", "  screen timer gone after 25\n")],
+             "not the last line"),
+            ("B49", "screen lines in another order", [(EXP, "  screen baking for 25\n", "  screen timer gone after 25\n"),
+                                                      (EXP, "minutes=25 gone\n  screen timer gone after 25\n", "minutes=25 gone\n  screen baking for 25\n")],
+             "no line of the output here"),
+            ("R81", "a coach pattern that hangs, in a book without questions", None, "ms"),
+            ("E77.4", "a typed answer that is also listed as wrong", [(BEG, "  answer: 3\n", "  answer: 3\n  wrong: 3 => No, that is the other one.\n")],
+             "should be wrong")):
+        texts = changed(*rows) if rows else {BEG: NO_QUESTIONS}
+        code, out = in_tree(sys.executable, "tests/book_gate.py", "--dry-run", "--content", write_book(texts))
+        check(code == 1 and says in out, f"{rule}: {what} is red in the gate", out)
+    code, out = in_tree(sys.executable, "tests/book_gate.py", "--dry-run", "--content", write_book(TEXTS))
+    check(code == 0 and "no compiler" not in out, "the samples pass the gate's offline checks", out)
+    keep = (REPO / "docs" / "v5" / "BOOK-CPP.md").read_text(encoding="utf-8").replace("\r\n", "\n")      # the copy has no docs/
+    bg.write("docs/v5/BOOK-CPP.md", keep.replace("piece: = | the equals sign", "piece: = | the equal sign", 1).replace(
+        "  int eggs = 24;\n  double flour_kg", "  int eggs = 25;\n  double flour_kg", 1))
+    code, out = in_tree(sys.executable, "tests/book_gate.py", "--dry-run")
+    check(code == 1 and "is not sample A" in out and "is not the fifteen entries" in out and "is not sample B" not in out,
+          "a sample that differs from the text of the spec is red", out)
+    recorded = "tests/fixtures/book_gate_selftest.json"
+    keep = bg.read(recorded)
+    bg.write(recorded, "{}\n")
+    code, out = in_tree(sys.executable, "tests/book_gate.py", "--dry-run", "--content", write_book(TEXTS))
+    check(code == 1 and "no recorded result" in out, "B50: a self-test without its recorded results is red", out)
+    bg.write(recorded, keep)
+
+
+def leak_cases() -> None:
+    """Books with every kind of leak, in every place that the page shows."""
+    template = bg.read(bg.TEMPLATE)
+    question = lambda qid: json.JSONDecoder().raw_decode(template, template.rindex("{", 0, template.index(f'"id":"{qid}"')))[0]
+    key = lambda qid: question(qid)["assertion"]["structure"]
+    prompt = lambda qid: " ".join(question(qid)["prompt"].replace("`", "").split()[:9])
+    bg.install(bg.ITEMS, bg.POOL)
+    write_item = next(i for i in bg.ITEMS["items"] if i["fmt"] == "write")
+    secret = next(i for i in bg.POOL["items"] if len(i.get("code", [])) and len(" ".join(i["code"]).split()) > 5)
+
+    def leaks(*rows: tuple[str, str, str]) -> tuple:
+        code, out = in_tree("node", "tests/answer_leak.mjs", "--book", write_book(changed(*rows)))
+        lines = [x.strip() for x in out.split("\n") if re.match(r"\s+B3\d ", x)]
+        return code, "\n".join(lines) or out, lambda *parts: any(all(p in x for p in parts) for x in lines)
+
+    one_hot = key("cpp_ama_09")
+    for old, new in (("one_hot", "tray_row"), ("label", "spot"), ("num_classes", "slots")):
+        one_hot = re.sub(rf"\b{old}\b", new, one_hot)
+    larger = re.sub(r"\bmax_of\b", "bigger_tray", key("cpp_intro_10"))
+    full = key("cpp_ama_03").split(" = ")
+    code, out, found = leaks((BEG, "\n```checkpoint\n", (
+        f"\nThe line is `{key('cpp_intro_01')}` here. It reads: {prompt('cpp_intro_01')}.\n\n"
+        f"### Now `{key('cpp_intro_02')}` and {prompt('cpp_intro_02')}\n\n"
+        f"```text\n{key('cpp_intro_04')}\n{prompt('cpp_intro_04')}\n```\n\n"
+        f"A pair of `{full[0]} =` and `{full[1]}` spans.\n\n"
+        f"Inline: `{' '.join(secret['code'])}`, and `int epsilon = 9;` too.\n\n"
+        f"```cpp body id=copy-one\n{write_item['q']['assertion']['structure']}\n```\n\n"
+        f"```cpp body id=copy-two\n{one_hot}\n```\n\n```cpp item id=copy-three\n{larger}\n```\n\n"
+        "```cpp item id=names\nstruct Crate {\n  int size() const { return 3; }\n};\nint tile_count = 2;\nint pans = 1, scale = 2;\n"
+        "#define ratio 4\ntypedef int owned;\nenum Shelf { top, full };\n```\n\n"
+        f"```cpp body id=same-line\nif (queue.empty()) {{ {key('cpp_ama_02')} }}\n```\n\n"
+        f"```cpp body id=in-lines\nint pans = 3;\n{key('cpp_ama_07')}  // {prompt('cpp_ama_07')}\nint more = 4;\n```\n\n"
+        f"```cpp body id=printed\nint pans = 3;\n```\n\n```output\n{key('cpp_intro_05')}\n```\n\n"
+        "```cpp body id=secret\n" + "\n".join(secret["code"]) + "\n```\n\n```checkpoint\n")))
+    check(code == 1 and found("B30", "inline code", "cpp_intro_01"), "B30: an answer in backticks is found", out)
+    check(found("B35", "cpp_intro_01"), "B35: a quoted prompt is found", out)
+    check(found("B30", "cpp_intro_02") and found("B35", "cpp_intro_02"), "B30, B35: a key and a prompt in a heading are found", out)
+    check(found("B30", "text fence", "cpp_intro_04") and found("B35", "cpp_intro_04"), "B30, B35: the same in a `text` fence", out)
+    check(found("B30", "the output of printed", "cpp_intro_05"), "B30: an answer in an output is found", out)
+    check(found("B30", "inline code joined", "cpp_ama_03"), "B30: an answer in two pairs of backticks is found", out)
+    check(found("B30", write_item["id"]), "B30: the answer of a beginner `write` item is found", out)
+    check(found("B30", "cpp_ama_02", "same-line", "one statement"), "B30: an answer beside other code on its line is found", out)
+    check(found("B30", "cpp_ama_07", "in-lines"), "B30: an answer between other lines is found", out)
+    check(found("B35", "cpp_ama_07"), "B35: a prompt in a comment is found", out)
+    check(found("B31", "cpp_ama_09") and not found("B30", "cpp_ama_09"), "B31: a key under other names is found", out)
+    check(found("B31", "cpp_intro_10"), "B31, B33: a key whose function has another name is found", out)
+    check(all(found("B32", f"`{n}`") for n in ("tile_count", "size", "scale", "ratio", "owned", "full")),
+          "B32: reserved names are found, also behind a comma and in #define, typedef and enum", out)
+    check(found("B32", "inline code", "`epsilon`"), "B32: a reserved name in inline code is found", out)
+    places = {re.search(r"B34 (\S+):", x).group(1) for x in out.split("\n") if x.startswith("B34 ") and secret["id"] in x}
+    check(len(places) == 2, "B34: the code of an exam item is found, in a block and in inline code", out)
+    code, out, found = leaks(
+        (BEG, "title: Two boxes on a shelf", "title: " + prompt("cpp_intro_01")),
+        (BEG, "accept: int trays{6};", "accept: " + key("cpp_intro_01")),
+        (BEG, "start: int\n", "start: " + key("cpp_intro_02") + "\n"),
+        (BEG, 'std::cout << "loaves";', key("cpp_intro_04")),
+        (BEG, "    int jam_jars = 4;", "    " + key("cpp_ama_07")),
+        (BEG, "```cpp body id=first-box\n", f"```cpp body id=half-one\n{full[0]} =\n```\n\n```cpp body id=half-two\n{full[1]}\n```\n\n"
+              "```cpp body id=first-box\n"),
+        (G + "beg.md", "example:\n  int eggs = 24;", "example:\n  " + key("cpp_ama_02")),
+        (EXP, "code: auto timer = std::make_unique<OvenTimer>(25);", "given: " + key("cpp_intro_05").replace("\n", " ")
+              + "\ncode: auto timer = std::make_unique<OvenTimer>(25);"))
+    check(found("B35", "cpp_intro_01"), "B35: a prompt in the title of a widget is found", out)
+    check(found("B30", "(cell,", "cpp_intro_01") and found("B30", "(cell,", "cpp_intro_02"), "B30: answers in `accept` and `start` are found", out)
+    check(found("B30", "(question,", "cpp_intro_04"), "B30: an answer in the code of a `predict` is found", out)
+    check(found("B30", "(question,", "cpp_ama_07"), "B30: an answer in a checkpoint is found", out)
+    check(found("B30", "blocks of the section joined", "cpp_ama_03"), "B30: an answer in two blocks is found", out)
+    check(found("B30", "glossary/cpp/beg.md", "(example,", "cpp_ama_02"), "B30: an answer in a glossary example is found", out)
+    check(found("(anatomy", "cpp_intro_05"), "B30: an answer in the `given` of a piece widget is found", out)
+    code, out = in_tree("node", "tests/answer_leak.mjs", "--book", write_book(TEXTS))
+    check(code == 0 and "PASS  cpp book" in out, "the samples leak nothing, also beside the beginner fixture", out)
+    code, out = in_tree("node", "tests/answer_leak.mjs", "--book", "no/such/dir")
+    check(code == 2 and "no such folder" in out, "a folder that is not there is an error", out)
+    names = in_tree("node", "--input-type=module", "-e", """
+import { loadPatternEngines, readTemplate, loadTrackQuestions, flattenTiers } from './tests/lib/template_extract.mjs';
+import { reservedNames } from './tests/lib/book_leak.mjs';
+const t = readTemplate();
+console.log([...reservedNames(loadPatternEngines(t).CppEngine, flattenTiers(loadTrackQuestions(t, 'cpp')).map((x) => x.q)).keys()].join(' '));""")[1]
+    listed = re.search(r"\| B32 \| Reserved names\. The book declares nothing named: `([^`]+)`",
+                       (REPO / "docs" / "v5" / "BOOK-CPP.md").read_text(encoding="utf-8")).group(1)
+    check(set(names.split()) == set(listed.split()), "B32: the names found in the bank are the list of the spec",
+          str(set(names.split()) ^ set(listed.split())))
+
+
+def main() -> int:
+    bg.make_tree()
+    try:
+        parser_cases()
+        build_cases()
+        gate_cases()
+        leak_cases()
+    finally:
+        if "--keep" not in sys.argv:
+            shutil.rmtree(bg.TREE, ignore_errors=True)
+    print(f"\nbook_guards: {bg.failures} failure(s)" if bg.failures else "\nbook_guards: all green")
+    return 1 if bg.failures else 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())

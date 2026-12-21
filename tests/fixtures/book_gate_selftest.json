@@ -1,0 +1,575 @@
+{
+"0158936352fa60760197d902a3440d8c2ce94d0c648c9ff43741acd72688bf3d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"03639622bf5eba0a5e2fcb983eaab85d2732c13ce44a6e4790c7301bd952b996": {
+"ok": false,
+"stderr": "book: In function 'int twice(int)':\nbook:1:32: error: expected ';' before '}' token",
+"timed_out": false
+},
+"039885c10d994ac367dddef6e09161aac46ece3c8796b3c4475814041500370a": {
+"code": 1,
+"ok": true,
+"run_stderr": "\u001b[1mbook:3:17:\u001b[1m\u001b[31m runtime error: \u001b[1m\u001b[0m\u001b[1mindex 2 out of bounds for typ",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"071095e638209a5fde1758498845e6b3620bc80fe0fe0aef57ee87d5abcfd7d7": {
+"ok": false,
+"stderr": "book: In function 'Oven operator+(Oven, Oven)':\nbook:2:58: error: expected ';' before '}' token",
+"timed_out": false
+},
+"087b204caf186b869e5da30c92225d91b28db09975c352622de6525614db4b28": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"0ad48923319c7b3cfb77f48453a422d4ccceb1c717b33a18658a0b061bf12e3e": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"0ca40ebd35113bfbcfbd14c550e24cc9543fbbed97e5c2f1ff8c886ba1dd2229": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"0e5c13a9196a438e102f2021f4b9b86f91f95cdeb83774ebb87a566369d42641": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"107a080a4fd2c513078c3cd0bee71f07f89767e6c9d7ca8329d42ae77bd02d21": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:9: error: expected unqualified-id before '=' token",
+"timed_out": false
+},
+"12d050431be7086bea4bb5de7714c2dec440ac01af3063dafb12cde88d26c54a": {
+"code": 3,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"1717dfc70a3cbda1de6370c75dbb074209a9526e56a8e8e21b8f85e538bdc71a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 2 3 \n4",
+"timed_out": false
+},
+"1928ff7a3b81869fb0ed288dd79f6df38a50f0e380d57faf71ef41edfdaacd83": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:1: error: 'real' was not declared in this scope",
+"timed_out": false
+},
+"1a8ae9cba46fa9b43d70a3f2f58aeee5b9470822c94cbcbf0f08acf3474980b9": {
+"ok": true,
+"stderr": "book: In function 'int main()':\nbook:2:3: warning: statement has no effect [-Wunused-value]",
+"timed_out": false
+},
+"24f17cb9cb79b8eafeaf6e5d401e0c23048f5b51607f63f0ad9bb8084e3e37df": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"2c79b1172059dc48d10e79b7a8b8f32db6f141445597f54e2a78a5b37b09dbb6": {
+"ok": true,
+"stderr": "book: In function 'int main()':\nbook:2:14: warning: 'n' is used uninitialized [-Wuninitialized]\nbook:1:5: note: 'n' was declared here",
+"timed_out": false
+},
+"3132ef7567c149a8431899c921905d76ad952a115bdbb7b4daf4db6f4a57bbd8": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"33032cab01f27fb9667d8ba913a29093fd5ddcac554959e07fdb61b9b629fe48": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "6",
+"timed_out": false
+},
+"3535e394a7aac743fc7830addc0c018c2dfb7768a8785d11a5c9dc06f670a4bc": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "2",
+"timed_out": false
+},
+"355fb19fcc17fa41790093a0a2111ec60d1e9a6ee0ab47552cc64fac32d70c6f": {
+"ok": false,
+"stderr": "book: In function 'Oven operator+(Oven, Oven)':\nbook:2:58: error: expected ';' before '}' token",
+"timed_out": false
+},
+"37f50919ce36235b8ba10636acc81cbc74685b4d14b35153754b2294fcfdc7df": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"3ab8bc8271165cd02ceb6aed1babc9d8163b7ff2b16dbf777178f623b12a11a0": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"3edf787e0fbb473479d8a55acf43b3ca048668492358792c126b0f37497c7071": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"443d9334b787e334c0b282692f50ac035c5668fec3358051b34090d33bbf9705": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3.5",
+"timed_out": false
+},
+"46ff8cffb458fb7d69a888479e8fb1c88fd6c4b98412ff1e8f0b65dd7f240985": {
+"ok": false,
+"stderr": "book: In function 'int twice(int)':\nbook:1:32: error: expected ';' before '}' token",
+"timed_out": false
+},
+"48b757abdb62f3d8eb5b75ed97cd072e06678753c94168703227f1b99ae7b574": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"49e8d689d545086634f7de46f5b70632713e24d81157f5353fa3ec7c1c75b42e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "50",
+"timed_out": false
+},
+"566499092d19373333efc6c7734f19469f785dd2220ad0eeb84ce8a20e507242": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "27",
+"timed_out": false
+},
+"56884696f6718654e99475de8b984fffafa00c1624af8143542c840e814b091e": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:31: error: AVX vector return without AVX enabled changes the ABI [-Werror=psabi]\n/cefs/22/22e6cdc013c8541ce3d1548e_consolidated/compilers_c++_x86_gcc_13.3.0/lib/gcc/x86_64-linux-gnu/13.3.0/include/avxintrin.h:511:1: error: inlining failed in call to 'always_inline' 'float _mm256_cvtss_f32(__m256)': target specific option mismatch\nbook:2:32: note: called from here\n/cefs/22/22e6cdc013c8541ce3d1548e_consolidated/compilers_c++_x86_gcc_13.3.0/lib/gcc/x86_64-linux-gnu/13.3.0/include/avxintrin.h:1327:1: error: inlining failed in call to 'always_inline' '__m256 _mm256_set1_ps(float)': target specific option mismatch\nbook:1:26: note: called from here\ncc1plus: all warnings being treated as errors",
+"timed_out": false
+},
+"58b7d5e2cf30dbf39176b9c93db4e9a6feb0d6d820b52d1a4958ef6cd4993d28": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"5caf813894086570027fbd3e7bed36bd75d9273eb0c1a3ce9fd5e5e54b63a671": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"5f63f8c701cc4857a3f96d0abd89c2d0f216aec449c2e61f81da8b8d98857654": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0",
+"timed_out": false
+},
+"5f8bedd229ec7fa056b3a089314f6ea32757ee9d29a090731fdb670f6c851d8d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "\n@8",
+"timed_out": false
+},
+"63df8c217a0fd1926c7f34592753690f94a56926215f579d41cccf0ed553132c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "2",
+"timed_out": false
+},
+"684b14062b63258ff2d4a4f4ca80aacbf61880773bc80022993ad30b6487b54b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "100",
+"timed_out": false
+},
+"690a84e9ce946e0353429b2ba0f1e5a477bb14f3753d5c124979a0ddfbc7e9b3": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"69b8f0e7984e53b67f3b8ea077906a13fce0a0f93401abd5c4c6dac1a9ed829a": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"6bbbf196185b37dde323eced32bb5b243b87e880622895a19406de675b0836ef": {
+"ok": false,
+"stderr": "book:1:6: error: 'map' in namespace 'std' does not name a template type\nbook:1:1: note: 'std::map' is defined in header '<map>'; did you forget to '#include <map>'?",
+"timed_out": false
+},
+"6d9e9b2d7395a56e33f338c04812cb64513be8eb620255c8aca8f61c06bb385a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"74da29935f37dba63ba9febdc897281393663c13d600da0a7808710ef609f224": {
+"ok": false,
+"stderr": "collect2: error: ld returned 1 exit status",
+"timed_out": false
+},
+"775d17a774a0bdabd59d150f8b275eb99c89300f053e4b08d9f93b40b77e45cc": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:5: error: redeclaration of 'int loaves'\nbook:1:5: note: 'int loaves' previously declared here",
+"timed_out": false
+},
+"78bc2169b9dddb52e5a5cb5379b6aa26a913da789c0a1c49fcc1d7682d7dc1a2": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "15",
+"timed_out": false
+},
+"78faf6912f0b2ff0e7f25011aa98033d22bb9a6ad2f741a978183f7712288313": {
+"ok": true,
+"stderr": "",
+"timed_out": false,
+"unchecked": true
+},
+"7c1374d4b1f678c7fe93356169c318cf7b23ede18ba47cfe50e0078f22c121b2": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"7d2da6dd46ce8f46355faae57c1a9343cc75a8fc251d67f17d86c3eda8537c9f": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"879c7e2582e9fcb577f16bab2e6087a70faac9a651e10b3bb894ea88e6628a2b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": " 7",
+"timed_out": false
+},
+"8cc466f037fb00f34cb9509980650141554bab053831825445e919092426d1f7": {
+"ok": true,
+"stderr": "",
+"timed_out": false,
+"unchecked": true
+},
+"9506a68c3267aa6e5359ab7b50409cf5b802fab5be0f8b9cf75131a534e6b409": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"978ac9c0176b6304820db8aa85caa2260299d6ebe2cf044c8f17447523bc7a81": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0",
+"timed_out": false
+},
+"991d68a38d3d6ae9b884d702c3fc74fca164a25edb04943ed56910130de498df": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:3: error: statement has no effect [-Werror=unused-value]\ncc1plus: all warnings being treated as errors",
+"timed_out": false
+},
+"992d70f48f7b7257805600097318fba138aae2a76d460b0cc1f44890c6c79ae8": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "error: oven cold",
+"timed_out": false
+},
+"a284cfca4c501c9e2b083d878d3550bcdb6ee0b62a96f8ab13df25ad8076223b": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"a30ccd21f2fa314ceb4db57c56961ca973541a27b940e260b41c7acbf8004f2c": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"a3b3809552c815efcf76770e4fae7193bb7782c3244a2fcde937fe0e15f4edfa": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "44",
+"timed_out": false
+},
+"a76da6c2d01a157a84dd73d8a50e1a8a34c3182a5196bd873077bc4ab5a8264b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "error: oven hot",
+"timed_out": false
+},
+"a7d622d76ce94ff403d55160b9d2e79cbcd1861fa9b7d85ff903b7af4a63be12": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"a9e7691d111c86e534212f5449828f863adab87ef70b3f6ac62058d32b8e6928": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"ae5ae378cf96c076e32bba10f5bf19bef5cf1e16ee44acce7e0135b9a44cfa71": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"b017fd15a8e4c594e0ed1c670d453e657adf994cbc7390bfa64d7b739fc306ed": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:1: error: expected ',' or ';' before '}' token",
+"timed_out": false
+},
+"b7b397d50edab02f5da5eff8ea999e151417606f89e8388fb2e3e8655447b5e0": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"bab87d0adcceade45e7c922000168b5ab19085d6e2503ff3002dcbf0b1b1e7dc": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"bce17f26daac4acafbd9f830c202e1422ea1aa1565f28e900915e35e5aa9bbdc": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"c03aa8259b5662e623faad592d72b2a309dcaf0c9c7d59838c380d5909ca0ce5": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:5: error: expected unqualified-id before numeric constant\nbook:3:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"c05617e11127970faa0decad9c56041ba114501d2c5d6e14862efc5091089f36": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:3: error: assignment of read-only variable 'a'",
+"timed_out": false
+},
+"c1643a9529dff25108f8907a5608d67537385b54ecb41d75c11d9bcbfd0c83fd": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:3: error: statement has no effect [-Werror=unused-value]\ncc1plus: all warnings being treated as errors",
+"timed_out": false
+},
+"c1b36759babe3f59076d8adc35594d3a4650983a9bc806886f194b9d85f7bf0f": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:1: error: expected primary-expression before '}' token",
+"timed_out": false
+},
+"c36cd5e6f16d1469119b6b8426529eef3c53337729c47a908c8c55948c342b2a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "8",
+"timed_out": false
+},
+"c40fb348185356acb5c4e6d73b9a97777e81793b8c0dc78f310729948ca82e7e": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:1: error: expected ',' or ';' before '}' token",
+"timed_out": false
+},
+"c6fd89c4e8449bd35a9a44f4a82a9e15f4ed3d4a09d0a0e2155311e2da1805a1": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"cab4757b0df9ea734718fca4d4903aba6a1f2a2f430da93f1868991925668642": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"da1fcea5e0120a521eb9a0ab3e7ee018d9e104cfb3e7a0439eac77caf3767baf": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"da7bb6da11f744ddeadeee1023fc6c37010f5da644ec51c7819ce119f190ca17": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:1: error: expected ',' or ';' before 'int'",
+"timed_out": false
+},
+"dc265e2c034443ffe974fedbea806902fc2d4f18d7a22a4c77681b8672badf79": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1.5",
+"timed_out": false
+},
+"dda4a72065bd1496d7e967fe3c18f51959c07dd34caa8e01949e06b535a3ded6": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"df8a3227186ac28bbb0576234902d08ba0e67d0ad04e52ba84fbc3044b08d854": {
+"ok": false,
+"stderr": "collect2: error: ld returned 1 exit status",
+"timed_out": false
+},
+"e05e43a8a44b9efa0318f3c80882c3a86ff22161d6569949f2d0c0855183d8c9": {
+"ok": false,
+"stderr": "collect2: error: ld returned 1 exit status",
+"timed_out": false
+},
+"e0fc86e34cc984453bb1fde08d17723069ed68474d5ef88264ab81cf5117e019": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"e4a2d2541ef68df0b0af8ff932c3ad1b2facfb561e52bd92db1afe333d14c0dc": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "Rye",
+"timed_out": false
+},
+"e4f3848abd4ab2873da7c145111a83e8776efe2afaf9d8ca6180f49aaa70abc3": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"e51a168eb2203e5f6ced804a9df780bc8bc68bf87387e7bc08c4b12ef101f260": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"e80d951d2796eab18f2c9f30d7ab333c960af8503e106557fba8cf8c5753535b": {
+"ok": false,
+"stderr": "book: In function 'void _q()':\nbook:1:5: error: expected unqualified-id before numeric constant",
+"timed_out": false
+},
+"eb0f6e1ab9b6ccbceda1cbb912d1ffe0e8fd6d12547d242c776fd86801579052": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "3",
+"timed_out": false
+},
+"ebc65f52e5c88b4e5dc6ed0a6e46d79f4703c7295db965ced8fe472c5d0c306c": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"ebf26cf383ee8fd53e08f50ddce10f7391b0fd638bfdb3dd1ebaff9449f68177": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"ec8d760364eba44c7849f8a3fd09f20f783199d84b04aa795d6c3289c5719af9": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"f08a571f389a2725d75c8b58f5e3c54ff1c9ca874c496dc9fb1bd9cfa033e05c": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:18: error: a function-definition is not allowed here before '{' token",
+"timed_out": false
+},
+"f109bdd7bb206487eb882be4a25f626bd883e2805e7b46641535577a56043e95": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:1: error: 'loaves' was not declared in this scope",
+"timed_out": false
+},
+"f1b783560daa6e39a67f999d4c90c789f33b0ff79e45a4e27ab19556283fb084": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:8: error: 'cout' is not a member of 'std'\nbook:1:1: note: 'std::cout' is defined in header '<iostream>'; did you forget to '#include <iostream>'?",
+"timed_out": false
+},
+"f686cd47a121a0eb8aaa6cc7647e2e7385522788e96f88f23d2681314d609b4c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "4",
+"timed_out": false
+},
+"f8d4174bcfb53076231bc68a5c8b30703d20617f9cbfc7eaadc33359b0129d19": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7\n\n8",
+"timed_out": false
+},
+"f96e4e4bbed3501d1247136394fd29201fcc5a077afa5ca743e964bf5e13b330": {
+"ok": true,
+"stderr": "book: In function 'int main()':\nbook:2:14: warning: 'loaves' is used uninitialized [-Wuninitialized]\nbook:1:5: note: 'loaves' was declared here",
+"timed_out": false
+},
+"fe4a64e3ba7bbe4176e48b0872c635b2cfd9c28c9def4b9c2995108957390975": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"fe4d2cde61979533113235c1e603cc30a0c26e3f45720394a3bfb7ae428b7424": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+}
+}

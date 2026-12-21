@@ -78,6 +78,13 @@
  * (Phase A) the hip track is skipped with a notice; hip questions with no
  * HipEngine in the template are a harness error.
  *
+ * The C++ book (docs/v5/BOOK-CPP.md 7): `--track cpp` also reads `build.py --dump-book cpp`,
+ * for src/content and for the samples in tests/fixtures/book. No piece of its code passes a
+ * C++, CUDA or HIP question or a `write` item of the C++ beginner tier (B30); none is a C++ key
+ * of 14 tokens or more under other names (B31); none declares a name of the bank (B32); none is
+ * the code of an exam item (B34); no text quotes 8 words of a prompt (B34, B35). The rules are in
+ * tests/lib/book_leak.mjs. `--book DIR` checks only the book in that folder.
+ *
  * Exit: 0 clean, 1 leaks or near-copies found or HIP_CHECK differs (printed as file:line -> qid; for hints,
  * template line, hint and the passing code), 2 harness error.
  */
@@ -90,6 +97,7 @@ import { createRequire } from 'module';
 import { Worker, MessageChannel } from 'worker_threads';
 import { spawn, spawnSync } from 'child_process';
 import { loadPatternEngines } from './lib/template_extract.mjs';
+import { bookPieces, gradingUnits, bookNearCopies, reservedNames, reservedInBook, promptLeaks } from './lib/book_leak.mjs';
 import { BARS, STATEMENT_MIN_TOKENS, maskedTokens, dice } from './lib/near_copy.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -113,6 +121,7 @@ const argv = process.argv.slice(2);
 let tracks = [];
 let verbose = false;
 let debugAt = null;
+let bookDirs = null;
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === '--track' || a === '-t') {
@@ -124,10 +133,13 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === '--debug') {
     debugAt = argv[++i];
     if (!debugAt) die('--debug needs file:line');
+  } else if (a === '--book') {
+    if (!argv[i + 1]) die('--book needs a folder');
+    bookDirs = [...(bookDirs || []), argv[++i]];
   } else if (a === '--verbose' || a === '-v') {
     verbose = true;
   } else if (a === '--help' || a === '-h') {
-    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda|hip] [--verbose]');
+    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda|hip] [--book DIR] [--verbose]');
     process.exit(0);
   } else {
     die('unknown argument: ' + a);
@@ -309,6 +321,7 @@ function classify(line) {
 function stripTags(s) {
   return s
     .replace(/<<qid:([a-z0-9_]+)>>/g, '$1')
+    .replace(/<<sec:[a-z]+:[a-z0-9.-]+(?:\|([^<>|]+))?>>/g, (all, text) => text || '')
     .replace(/<<\/?([a-z]+)>>/g, (all, t) => (VALID_TAGS.has(t) ? '' : all));
 }
 
@@ -1243,6 +1256,44 @@ function lessonNearCopies() {
   return { over: [...over.values()], top, runs, keys: keys.length };
 }
 
+/** The book in `dir`: one line per finding, or { harnessError }. */
+async function checkBook(dir) {
+  const t0 = Date.now(), py = findPython(), root = path.resolve(ROOT, dir);
+  if (!['books', 'glossary'].some((d) => fs.existsSync(path.join(root, d)))) return { dir, harnessError: 'no such folder with books/ or glossary/ in it' };
+  if (!py) return { dir, skipped: 'no python3 to run build.py --dump-book' };
+  const r = spawnSync(py, ['build.py', '--dump-book', 'cpp', '--content', root], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (!r.stdout || r.status === 2) return { dir, harnessError: 'build.py --dump-book cpp: ' + (r.stderr || 'no output').trim().slice(0, 400) };
+  const pieces = bookPieces(JSON.parse(r.stdout));
+  if (!pieces.codes.length && !pieces.texts.length) return { dir, skipped: 'nothing written yet' };
+  const units = gradingUnits(pieces.codes);
+  const bank = questionsFor('cpp').map(({ q }) => q);
+  const tier = path.join(CONTENT, 'beginner', 'cpp');
+  const load = (f) => (fs.existsSync(path.join(tier, f)) ? JSON.parse(fs.readFileSync(path.join(tier, f), 'utf8')).items : []);
+  const items = load('items.json'), exam = load('exam.json');
+  const writes = [...items, ...exam].filter((it) => it.fmt === 'write' && it.q).map((it) => ({ tier: 'beginner', q: { ...it.q, id: it.id } }));
+  const found = [];
+  const targets = { cpp: [...questionsFor('cpp').filter(({ q }) => q.assertion), ...writes] };
+  for (const t of ['cuda', 'hip']) targets[t] = questionsFor(t).filter(({ q }) => q.assertion);
+  for (const [t, questions] of Object.entries(targets)) {
+    if (!questions.length) continue;
+    const g = await gradeUnits('book->' + t, await makePatternGrader(t), units, questions);
+    if (g.broken.size) return { dir, harnessError: brokenError('book', g.broken) };
+    g.leaks.forEach((p) => found.push(`B30 ${p.unit.file}:${p.unit.line} (${p.unit.scope}, ${p.unit.variant}) passes ${p.q.id}: ${JSON.stringify(p.code.slice(0, 120))}`));
+  }
+  const E = loadPatternEngines(TEMPLATE_TEXT).CppEngine;
+  const keys = bank.filter((q) => q.assertion).flatMap((q) => [q.assertion.structure, ...(q.assertion.structure_alts || [])].map((src) => ({ id: q.id, src })));
+  const near = bookNearCopies(E, pieces.codes, keys);
+  near.over.forEach((o) => found.push(`B31 ${o.where} (${o.scope}) is the key of ${o.id} with other names, ${o.v.toFixed(2)}: ${JSON.stringify(o.code)}`));
+  const reserved = reservedNames(E, bank);
+  reservedInBook(E, pieces.codes, reserved).forEach((x) => found.push(`B32 ${x.where} (${x.scope}) declares \`${x.name}\`, a name reserved for ${x.of}`));
+  const prompts = [...bank, ...items, ...exam].map((q) => ({ id: q.id, prompt: q.prompt || '' }));
+  promptLeaks(pieces, prompts, exam, E).forEach((x) => found.push(`${exam.some((e) => e.id === x.id) ? 'B34' : 'B35'} ${x.where}: ${x.id}, ${x.why}`));
+  if (!units.length || !near.keys || reserved.size < 40) return { dir, harnessError: 'nothing was compared' };
+  return { dir, found, line: `${units.length} pieces against ${Object.values(targets).reduce((n, q) => n + q.length, 0)} questions, ` +
+    `${near.runs} runs of lines against ${near.keys} long keys (highest ${near.top.v.toFixed(2)}), ${reserved.size} reserved names, ` +
+    `${pieces.texts.length} texts, ${((Date.now() - t0) / 1000).toFixed(1)}s` };
+}
+
 async function runTrack(track) {
   const t0 = Date.now();
   let grader;
@@ -1320,7 +1371,9 @@ async function runTrack(track) {
 }
 
 const results = [];
-for (const t of tracks) results.push(await runTrack(t));
+if (!bookDirs) for (const t of tracks) results.push(await runTrack(t));
+const books = [];
+for (const dir of bookDirs || (tracks.includes('cpp') ? ['src/content', 'tests/fixtures/book'] : [])) books.push(await checkBook(dir));
 
 let leakCount = 0;
 let harness = false;
@@ -1388,7 +1441,16 @@ for (const r of results) {
     }
   }
 }
-if (tracks.includes('hip')) {
+for (const b of books) {
+  if (b.harnessError) { harness = true; console.log(`ERROR cpp book ${b.dir}: ${b.harnessError}`); }
+  else if (b.skipped) console.log(`SKIP  cpp book ${b.dir}: ${b.skipped}`);
+  else {
+    console.log(`${b.found.length ? 'FAIL' : 'PASS'}  cpp book ${b.dir}: ${b.found.length} finding(s); ${b.line}`);
+    b.found.forEach((f) => console.log('      ' + f));
+    leakCount += b.found.length;
+  }
+}
+if (!bookDirs && tracks.includes('hip')) {
   const bad = hipCheckMismatch();
   if (bad) { leakCount++; console.log('FAIL  hip HIP_CHECK: ' + bad); }
   else console.log("PASS  hip HIP_CHECK: the cheatsheet's definition is the compile gate's prelude, character for character");
