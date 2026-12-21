@@ -740,7 +740,7 @@ Then page 1:
 |---|---|---|
 | L-50 | Enter changes its meaning at the first `write` item, and the learner is told. Item 10 of every track ends its prompt with the two sentences of `cpp_beg_10` ("This time Enter only starts a new line ... press CHECK or Ctrl+Enter."). The first core question repeats it for RUN and SUBMIT (`ENGINEERING.md` E36). | Lint on the 7 prompts; browser test on item 10 and on `cpp_intro_01`. |
 | L-17 | `cpp_intro_01` differs from item 10 only in name and value. | Replace `tire_count` with `bay_count` and `8` with `4` in the item 10 key; the result is the `cpp_intro_01` key. |
-| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. SQL: `tests/coach_rows/sql.json`, run by `tests/beginner_sql.py`. JavaScript: `tests/coach_rows/javascript.json`, run by `tests/beginner_javascript.mjs`. Rust: `tests/coach_rows/rust.json`, run by `tests/beginner_rust.py`. CUDA: `tests/coach_rows/cuda.json`, run by `tests/beginner_cuda.mjs`. |
+| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. SQL: `tests/coach_rows/sql.json`, run by `tests/beginner_sql.py`. JavaScript: `tests/coach_rows/javascript.json`, run by `tests/beginner_javascript.mjs`. Rust: `tests/coach_rows/rust.json`, run by `tests/beginner_rust.py`. CUDA: `tests/coach_rows/cuda.json`, run by `tests/beginner_cuda.mjs`. HIP: `tests/coach_rows/hip.json`, run by `tests/beginner_hip.mjs`. |
 | L-19 | Item 10 accepts all six `qa.accept` spellings of `cpp_intro_01`, renamed. | `pattern_qa`-style loop. |
 | L-20 | At least 4 of 5 people who have never coded finish the tier alone, then answer `cpp_intro_01` in at most 2 tries. | A hallway test before release, notes in the PR. If it was not done, the release notes say so. |
 
@@ -951,10 +951,10 @@ Concepts: `cpu-gpu`, `thread`, `same-code`, `data-row`, `pointer`, `hip-name` (H
 
 | Page | Before | Outline |
 |---|---|---|
-| 1 A crew of thousands | 1 | CPU and GPU; thread; kernel; what HIP and ROCm are |
+| 1 A crew of thousands | 1 | CPU and GPU; thread; kernel; what HIP and ROCm are; a very small kernel in labelled pieces, because item 2 types one |
 | 2 A row of numbers | 3 | as CUDA page 2, with temperatures of parked cars, the note on `*` included |
-| 3 Blocks, the grid and waves | 5 | teams, all teams (`gridDim.x` says how many), and the groups of 64 that move in step; host and device, and the one line on the host that starts the kernel, with other names and numbers than CUDA page 3: `cool<<<3, 192>>>(temps, n);`, 3 teams of 192 |
-| 4 Which one is mine? | 7 | the dot, as on CUDA page 4; the index worked out for one thread, then as code |
+| 3 Blocks, the grid and waves | 5 | teams, all teams, and the groups of 64 that move in step, said to be a fact of this track's GPU (some other AMD GPUs have waves of 32); host and device, and the one line on the host that starts the kernel, with other names and numbers than CUDA page 3: `cool<<<3, 192>>>(temps, n);`, 3 teams of 192 |
+| 4 Which one is mine? | 7 | the four names, `gridDim.x` with them (not on page 3: the dot is explained here); the dot, as on CUDA page 4; the index worked out for one thread, then as code |
 
 | Item | Format | Concept | Task, and answer |
 |---|---|---|---|
@@ -969,7 +969,7 @@ Concepts: `cpu-gpu`, `thread`, `same-code`, `data-row`, `pointer`, `hip-name` (H
 | 9 | predict (type) | wave | a block of 256 threads, waves of 64. How many waves? Answer: `4` |
 | 10 | write | kernel, task-words | "Declare a kernel named park that takes int* slots, with an empty body." Answer: `__global__ void park(int* slots) {}` |
 
-HIP Introductory starts with porting (`hipMalloc`, `HIP_CHECK`) and assumes CUDA Intermediate, which the unlock rule guarantees. The beginner tier therefore ends at a kernel, not at `hip_intro_01`. This is the one track where item 10 does not resemble the first core question.
+HIP Introductory starts with porting (`hipMalloc`, `HIP_CHECK`) and assumes CUDA Intermediate, which the unlock rule guarantees. The beginner tier therefore ends at a kernel, not at `hip_intro_01`. This is the one track where item 10 does not resemble the first core question. `tests/beginner_hip.mjs` checks instead that its key, with the names changed, is that of CUDA's item 10.
 
 Checked with `CudaEngine`, `HipEngine` and `CppEngine` at the base commit: none of the full lines in 3.5 and 3.6 passes a CUDA, HIP or C++ core question.
 
