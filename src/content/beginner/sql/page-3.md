@@ -1,8 +1,9 @@
 # KEEPING SOME ROWS
 
   So far, every row came back. To keep
-  only some of them, add a test with
-  <<amber>>WHERE<</amber>>. It comes after the table:
+  only some of them, add a test with the
+  keyword <<amber>>WHERE<</amber>>. It comes after the
+  table:
 
       <<amber>>SELECT<</amber>> name <<amber>>FROM<</amber>> tools
       <<amber>>WHERE<</amber>> price = <<blue>>8<</blue>>;

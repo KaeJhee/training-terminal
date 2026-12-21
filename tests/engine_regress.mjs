@@ -9619,7 +9619,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       }
       return fails;
     }));
-    report('v5.0 L-18, 4.1: SQL as shipped: a drawn table has no line numbers and code has them; the prompt says `answer> `; `schema` lists the real tables and changes nothing; item 10 is graded by the real engine, with its texts', await pT.evaluate(async () => {
+    report('v5.0 L-18, 4.1, E19: SQL as shipped: a drawn table has no line numbers and code has them, and is read row by row; `SHOW` in a gap is an answer, until the answer may be shown; the prompt says `answer> `; `schema` lists the real tables and changes nothing; item 10 is graded by the real engine, with its texts', await pT.evaluate(async () => {
       const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
       const open = async (n) => { f.fresh(); f.upTo(n - 1, 'sql'); await f.start('sql'); for (let i = 0; i < 4 && f.at() !== 'item ' + n; i++) await f.send('\r'); f.eq(fails, 'place', f.at(), 'item ' + n); };
       const raw = async () => { await new Promise((r) => app.term.write('', r)); const b = app.term.buffer.active, out = []; for (let i = 0; i < b.length; i++) out.push(b.getLine(i).translateToString(true)); return out; };
@@ -9632,15 +9632,25 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       await open(6);
       if (!(await raw()).some((l) => /^\s*2 .*SELECT phone FORM/.test(l))) fails.push('item 6 has no line numbers');
       f.has(fails, 'schema', await f.send('schema\r'), 'mechanics', 'specialty', 'work_orders');
+      f.has(fails, 'help', await f.send('help\r'), 'schema      The tables of the garage');
+      await open(1);
+      f.has(fails, 'item 1, read aloud', f.said.join(' '), 'name | price | shelf. Jack | 20 | A. Wrench | 8 | B. Lamp');
+      await open(7);
+      f.has(fails, 'item 7, read aloud', f.said.join(' '), 'Lamp | 20 | B. SELECT name FROM tools WHERE price = 20;');
+      await open(4);
+      for (const w of ['SHOW', 'show']) { await f.send(w + '\r'); f.has(fails, w + ' in gap 1', await f.send('FROM\r'), 'Not quite.', 'SQL has its own word for it'); }
+      f.has(fails, 'show after two misses', await f.send('show\r'), 'SELECT status FROM work_orders;');
+      await open(6);
       f.eq(fails, 'after schema', [f.at(), BegLog.get('sql').d.includes(6)], ['item 6', false]);
       await open(10);
       const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
       for (const [typed, want] of [['SELECT * FROM vehicles;', 'The star brings every column.'], ['SELECT model FORM vehicles;', 'Look at the word between the column and the table'],
-        ['SELECT model FROM vehicles WHERE year = 1998;', 'This task has no test'], ['SELECT vehicles FROM model;', 'The two names have changed places.'], ['SELECT model FROM vehicles; SELECT 1;', 'What comes after the first ;']]) {
+        ['SELECT model FROM vehicles WHERE year = 1998;', 'This task has no test'], ['SELECT vehicles FROM model;', 'The two names have changed places.'], ['SELECT model FROM vehicles; SELECT 1;', 'What comes after the first ;'],
+        ['SELECT model make FROM vehicles;', 'Two names stand after SELECT.'], ['SELECT model AS make FROM vehicles;', 'Two names stand after SELECT.'], ['SELECT model vehicles FROM vehicles;', 'Two names stand after SELECT.']]) {
         f.has(fails, typed, await put(typed), 'Not quite.', want);
         f.eq(fails, typed + ' ends nothing', [f.at(), BegLog.get('sql').d.includes(10)], ['item 10', false]);
       }
-      for (const typed of ['SELECT model FROM vehicles;', 'select model from vehicles', 'SELECT model\nFROM vehicles;', 'SELECT model FROM vehicles ORDER BY model;']) {
+      for (const typed of ['SELECT model FROM vehicles;', 'select model from vehicles', 'SELECT model\nFROM vehicles;', 'SELECT model FROM vehicles ORDER BY model;', 'SELECT v.model FROM vehicles v;', 'SELECT "model" FROM vehicles;', 'SELECT (Model) FROM vehicles']) {
         if (f.at() !== 'item 10') await open(10);
         f.has(fails, typed, await put(typed), 'Correct.');
         f.eq(fails, typed + ' is done', BegLog.get('sql').d.includes(10), true);
@@ -9657,6 +9667,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       if (!(await raw()).some((l) => /^\s*4 +console\.log\(cars\)$/.test(l)) || document.querySelectorAll('.gq-code li.n').length !== 4 || document.querySelector('.gq-code li.below')) fails.push('item 8 has no line numbers');
       f.has(fails, 'quote marks around the output', await f.out(async () => { app._replaceBuffer("'6'"); await app.doSubmit(); }), 'only the text inside is printed');
       const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
+      f.fresh(); f.upTo(2, 'javascript'); await to('javascript', 3);
+      await put('show'); f.has(fails, 'show in gap 1', await put(')'), 'Not quite.', 'JavaScript has another word for it.');
       const open = async () => { f.fresh(); f.upTo(9, 'javascript'); await to('javascript', 10); };
       await open();
       for (const [typed, want] of [["tire_brand = 'Apex'", 'Which word goes in front?'], ["globalThis.tire_brand = 'Apex'", 'Not quite.'], ['const tire_brand = Apex', 'JavaScript takes that word for the name of a box'],

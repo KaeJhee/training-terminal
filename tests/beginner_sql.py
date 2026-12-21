@@ -80,6 +80,14 @@ def passes(code: str, q: dict) -> bool:
         len(a[0]) == len(b[0]) and rows(a[1]) == rows(b[1]) for a, b in zip(got, want))
 
 
+def item_passes(code: str, q: dict) -> bool:
+    """As item 10 is graded: BeginnerFlow also wants each column under the name in the key, because
+    `SELECT model make` is one column with a new heading for SQLite."""
+    names = re.findall(r"\w+", re.split(r"\bfrom\b", q["expected_query"].lower())[0])[1:]
+    return passes(code, q) and all(
+        re.sub(r"^\w+\s*\.|\W", "", c.lower()) in names for columns, _ in answers(code) for c in columns)
+
+
 def shown(answer) -> str:
     return "\n".join(" | ".join("NULL" if v is None else str(v) for v in r) for r in answer[1])
 
@@ -163,10 +171,10 @@ def check(repo: Path, data: dict) -> tuple[list[str], str]:
     for i, x, want in rows["refused"]:
         if not said[i, x].startswith(want) or not want:
             out.append(f"[L-18] {i}: {x!r} should get {want!r}, gets {said[i, x]!r}")
-        if i == ten["id"] and passes(x, ten["q"]):
+        if i == ten["id"] and item_passes(x, ten["q"]):
             out.append(f"[L-18] {i}: {x!r} is listed as wrong, but it passes")
     for x in rows["accepted"]:
-        if not passes(x, ten["q"]):
+        if not item_passes(x, ten["q"]):
             out.append(f"[L-19] {ten['id']}: {x!r} is refused")
     for i, x, text in rows["not"]:
         if not any(t.startswith(text) for _, t in items[i]["coach"]):
@@ -229,6 +237,7 @@ def selftest(repo: Path, data: dict) -> tuple[list[str], int]:
         ("L-18", "a missing coach text", lambda d: item(d, 10)["coach"].pop(3)),
         ("L-18", "a right answer listed as wrong", lambda d: d["rows"]["refused"].append(["sql_beg_10", "select model from vehicles", "Not yet."])),
         ("L-18", "a coach text that nothing gets", lambda d: item(d, 5)["coach"].append(["^zzz$", "This text belongs to nobody."])),
+        ("L-19", "two names for one column listed as accepted", lambda d: d["rows"]["accepted"].append("SELECT model make FROM vehicles;")),
         ("L-19", "a wrong answer listed as accepted", lambda d: d["rows"]["accepted"].append("SELECT make FROM vehicles;")),
         ("L-48", "a text for what it does not fit", lambda d: item(d, 10)["coach"].insert(0, ["\\S", item(d, 10)["coach"][-3][1]])),
         ("L-48", "praise without near misses", lambda d: item(d, 2)["coach"][0].__setitem__(1, "The order is right. Take the quote marks away.")),

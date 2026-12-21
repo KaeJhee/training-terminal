@@ -278,13 +278,13 @@
         {"input": "8", "say": "8 is the price of a tool that fails the test. How many tools pass it?"},
         {"input": "4", "say": "The line with the column names is no row, so leave it out. Then ask each row: is your price 20?"},
         {
-          "input": ["Jack and Lamp", "Jack, Lamp", "Jack Lamp", "Jack,Lamp", "jack and lamp", "jack, lamp", "jack lamp", "Lamp and Jack", "Lamp, Jack", "Jack and Lamp."],
+          "input": ["Jack and Lamp", "Jack, Lamp", "Jack Lamp", "Jack,Lamp", "jack and lamp", "jack, lamp", "jack lamp", "Lamp and Jack", "Lamp, Jack", "Jack and Lamp.", "Jack & Lamp", "jack & lamp", "Jack and the lamp", "the jack and the lamp", "The jack and the lamp"],
           "say": "Those are the tools that pass. How many rows is that? Type the number."
         },
         {"input": ["Jack", "Lamp", "jack", "lamp"], "say": "That tool passes the test. Is it the only one? Count them all and type the number."},
         {"input": ["Wrench", "wrench"], "say": "The wrench has another price. Look for the tools that cost 20, then type how many there are."},
-        {"input": ["two", "Two", "TWO", "both", "Both", "two rows", "Two rows"], "say": "Nearly. Type it as a digit, not as a word."},
-        {"input": ["2 rows", "2 rows stay", "2 names", "2 tools", "2.", "2,", "2;"], "say": "Nearly. Type only the number, with nothing after it."}
+        {"input": ["two", "Two", "TWO", "both", "Both", "two rows", "Two rows", "two rows.", "Two rows.", "two rows stay"], "say": "Nearly. Type it as a digit, not as a word."},
+        {"input": ["2 rows", "2 rows.", "2 rows stay", "2 names", "2 tools", "2.", "2,", "2;", "2!", "= 2", "=2", "02"], "say": "Nearly. Type only the number, with nothing around it."}
       ],
       "miss": "Go down the column price with a finger, one row at a time. Is it 20? Count each yes.",
       "why": "Yes: the jack and the lamp stay. The wrench costs 8, so its row is left out.",
@@ -397,13 +397,17 @@
           "\\b([Ff][Oo][Rr][Mm]|[Ff][Rr][Mm]|[Ff][Oo][Mm]|[Ff][Rr][Oo][Nn]|[Ff][Rr][Oo][Mm][Mm]|[Ff][Rr][Mm][Oo]|[Ff][Rr][Oo]|[Rr][Ff][Oo][Mm])\\b",
           "Look at the word between the column and the table, letter by letter. The keyword is FROM."
         ],
-        ["[A-Za-z0-9_,][Ff][Rr][Oo][Mm]\\b|\\b[Ff][Rr][Oo][Mm][A-Za-z0-9_]", "A space is missing next to FROM. Keywords and names need a space between them."],
+        ["[A-Za-z0-9_][Ff][Rr][Oo][Mm]\\b|\\b[Ff][Rr][Oo][Mm][A-Za-z0-9_]", "A space is missing next to FROM. Keywords and names need a space between them."],
         ["^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s+[Ff][Rr][Oo][Mm]\\b", "Between SELECT and FROM something is missing: the column that the task names."],
         [
           "^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s+[Vv][Ee][Hh][Ii][Cc][Ll][Ee][Ss]?\\s+[Ff][Rr][Oo][Mm]\\s+[Mm][Oo][Dd][Ee][Ll][Ss]?\\b",
           "The two names have changed places. The column comes after SELECT, the table after FROM."
         ],
         ["^(?![\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b)", "The query does not say yet where to look. After the column comes FROM, then the table."],
+        ["^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s*[:.,-]", "The mark right after SELECT does not belong there. A space is enough."],
+        ["^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s+[Mm][Oo][Dd][Ee][Ll]\\s*[:.-]\\s*[Ff][Rr][Oo][Mm]\\b", "The mark in front of FROM does not belong there. A space is enough."],
+        ["^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s+(?!(?:[Ff][Rr][Oo][Mm]|[Aa][Ss]|[Aa][Ll][Ll]|[Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt])\\b)[\\w.]+\\s+(?:[Aa][Ss]\\s+)?(?!(?:[Ff][Rr][Oo][Mm]|[Aa][Ss])\\b)\\w+\\s+[Ff][Rr][Oo][Mm]\\b", "Two names stand after SELECT. The task wants only one column. Which one does it name?"],
+        ["\\u00a0", "One of your spaces is a special one that SQL cannot read. Delete the spaces and type them again."],
         [",\\s*[Ff][Rr][Oo][Mm]\\b", "A comma says that another column follows. Here none does, so take it away."],
         ["^[^;]*,[\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b", "The task says only: one column and no other. Which one does it name?"],
         ["^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s+(?![Mm][Oo][Dd][Ee][Ll]\\s)", "Check the column. It has to match the name in the task letter for letter."],
