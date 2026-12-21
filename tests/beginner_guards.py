@@ -19,6 +19,8 @@ the C++ fixture tests/fixtures/beginner/ installed as if it were real content.
   book       `"final": false` gives a notice, `true` an error; B60 and B65 mutations.
   leaks      answer_leak.mjs --beginner: a core key on a page, item 10's answer in a hint
              or in an exam question is red.
+  tiers      with every shipped tier at once: all of `ready` in `open` is clean and fills
+             BEG_TRACKS; a tier without its glossary, or with an entry missing, is red (E87).
   size       every budget of E83 that applies now fails when it is exceeded.
   E66        tables of code lines the token rule can and cannot grade; build.py and
              GuidedEngine.problems give the same verdict on them and on every line
@@ -648,6 +650,32 @@ def leak_cases() -> None:
     write_json(fx / "exam.json", EXAM)
 
 
+def shipped_cases() -> None:
+    """The tiers as they are shipped, all together, before a fixture takes their place."""
+    index = json.loads(read(CONTENT / "beginner" / "index.json"))
+    ready, was = index["ready"], read("index.html")
+    write_json(CONTENT / "beginner" / "index.json", {**index, "open": ready})
+    code, out = build()
+    page = re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html"))
+    check(code == 0 and bool(page) and json.loads(page.group(1)) == ready, f"tiers: {ready} can be opened together", out)
+    code, out = build("--check")
+    check(code == 0, "tiers: and --check is clean", out)
+    write_json(CONTENT / "beginner" / "index.json", index)
+    write("index.html", was)
+    for t in ready:
+        if (TREE / CONTENT / "books" / t).is_dir():
+            continue                                   # a track with a book: B62 and book_guards.py
+        rel = CONTENT / "glossary" / t / "beg.md"
+        text = read(rel)
+        write(rel, re.sub(r"(?ms)^id: variable\n.*?^(?=id:)", "", text, count=1).replace(", variable\n", "\n").replace("see: variable, ", "see: "))
+        code, out = build("--check")
+        check(code == 1 and "no entry or alias for the concept 'variable'" in out and "B28" in tags(out), f"tiers: {t}, a glossary without an entry is red", out)
+        (TREE / rel).unlink()
+        code, out = build("--check")
+        check(code == 1 and "B28" in tags(out), f"tiers: {t} without a glossary is red", out)
+        write(rel, text)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--keep", action="store_true", help="keep .tmp/beginner_guards/")
@@ -658,6 +686,7 @@ def main() -> int:
         index = json.loads(read(CONTENT / "beginner" / "index.json"))
         shipped = json.loads(re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html")).group(1))
         check(code == 0 and shipped == index["open"], f"shipped: lints clean, BEG_TRACKS is {index['open']}", out)
+        shipped_cases()
         fixture_cases()
         file_cases()
         switch_cases()

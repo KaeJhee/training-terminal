@@ -4111,7 +4111,7 @@ def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict
     if unwritten:
         l.soft("B62", "glossary", f"{len(unwritten)} planned entries not written")
     for c in concepts:
-        if (has_book or entries) and term_key(c) not in keys:
+        if (has_book or entries or l.soft.ready) and term_key(c) not in keys:
             l.soft("B28", "glossary", f"no entry or alias for the concept {c!r}")
     return entries, resolve
 
