@@ -773,10 +773,10 @@ coach: \(\s*(bun\s*\+\s*cake|cake\s*\+\s*bun)\s*\) => These parentheses buy thre
 coach: ^\s*cost\b => Start the line with the type of the new box.
 coach: =\s*(15|3\s*\*\s*2\s*\+\s*9)\s*; => Right for today, but not when a bun gets dearer.
 coach: \d\s*x?\s*bun|bun\s*x\s*\d => Times is a star in C++: *
-coach: ^\s*int\s+cost\s*=\s*((3\s*\*\s*bun|bun\s*\*\s*3)\s*\+\s*cake|cake\s*\+\s*(3\s*\*\s*bun|bun\s*\*\s*3))\s*$ => One mark is missing at the very end.
-coach: \b(cake|bun|\d+)\)*\s*$ => The ; at the end is missing. Check the sum too.
+coach: ^\s*int\s+cost\s*=\s*((3\s*\*\s*bun|bun\s*\*\s*3)\s*\+\s*cake|cake\s*\+\s*(3\s*\*\s*bun|bun\s*\*\s*3))\s*$ => Only the ; is missing.
+coach: \b(cake|bun|\d+)\)*\s*$ => The ; is missing. Check the sum too.
 miss: Write int cost = and then the sum: 3 times bun, plus cake.
-hint: Use the names of the boxes, not the numbers inside them.
+hint: Use the names of the boxes, not their numbers.
 says: The box now holds 15.
 ```
 
@@ -923,7 +923,7 @@ reject: if (degrees = 200) { std::cout << "hot"; } => `=` assigns
 coach: ^\s*if\s*[^\s(] => The question needs round brackets: if ( ... )
 coach: \(\s*degrees\s*=\s*\d => One = stores. Ask with >
 coach: >=\s*200\b|\b200\s*<= => That lets 200 itself through. The task says above.
-coach: \(\s*(degrees\s*<=\s*200\b|200\s*>=\s*degrees) => That is true at 200 and below.
+coach: ^\s*if\s*\(\s*(degrees\s*<=\s*200\b|200\s*>=\s*degrees) => That is true at 200 and below.
 coach: degrees\s*<\s*200\b|\b200\s*>\s*degrees => That asks: is it below 200?
 coach: ^\s*if\s*\([^()]*\)\s*; => A ; right after the question ends it there.
 coach: \belse\b => The task needs no else.

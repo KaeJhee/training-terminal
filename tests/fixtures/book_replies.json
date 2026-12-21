@@ -45,9 +45,9 @@
   "eggs + 5;": "That works out 17"
  },
  "beg.math/buns-and-cake": {
-  "int cost = 3 * bun cake": "The ; at the end is missing. Check the sum too.",
-  "int cost = 3 * bun + cake": "One mark is missing at the very end.",
-  "int cost = cake + bun * 3": "One mark is missing at the very end.",
+  "int cost = 3 * bun cake": "The ; is missing. Check the sum too.",
+  "int cost = 3 * bun + cake": "Only the ; is missing.",
+  "int cost = cake + bun * 3": "Only the ; is missing.",
   "int cost = 3 * 2 + 9;": "Right for today",
   "int cost = 3 * 2 + 1;": "Write int cost",
   "int cost = 3 bun + cake;": "Times is a star",
