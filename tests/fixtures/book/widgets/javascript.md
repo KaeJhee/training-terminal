@@ -22,6 +22,12 @@ code:
   }
 ```
 
+```widget cell id=words
+title: Quotes in a text
+code:
+  console.log(`hi`);
+```
+
 ```widget cell id=broken
 title: A name that is not there
 code:

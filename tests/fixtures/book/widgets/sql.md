@@ -17,6 +17,12 @@ code:
   SELECT COUNT(*) FROM n;
 ```
 
+```widget cell id=long
+title: A very long text
+code:
+  SELECT hex(zeroblob(1000000)) AS h, 7 AS n;
+```
+
 ```widget cell id=many
 title: Sixty rows
 task: Count to 60.

@@ -13526,8 +13526,14 @@
         const go = (what) => this.layer === el && on(what) !== false;
         if (!go(e.ready ? 'run' : 'load')) return { aborted: true };
         this.now = e;
+        const { failed, requested } = e;
+        // A load that failed before is tried again.
+        if (failed && e._kill) { e._kill(); e.failed = false; }
         await e.init();
-        return this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : null) : { aborted: true };
+        const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : null) : { aborted: true };
+        // A load that failed here is no reason for the Python track to give up.
+        if (t === 'python' && e.failed && !failed) { Object.assign(e, { failed: false, requested }); e._changed(); }
+        return r;
       }).catch((x) => ({ error: String(x) })).finally(() => { this.now = null; });
     },
     abort() { const e = this.now; this.now = null; if (e) e.abort(); },

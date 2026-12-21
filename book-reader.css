@@ -1,6 +1,5 @@
 /* The look of the book reader (docs/v5/READER.md 3, docs/v5/mock-reader.html).
-   Loaded with book-reader.js. Colours are the tokens of index.html; only
-   --h-control, the outline of controls, is new (R58). --r-* are the same tokens as colours. */
+   Colours are the tokens of index.html; only --h-control, the outline of controls, is new (R58). */
 .reader { --h-control: 182 16% 42%; display: grid; grid-template: 48px 2px minmax(0, 1fr) auto / minmax(0, 1fr); font-family: var(--sans);
   --r-control: hsl(var(--h-control)); --r-muted: hsl(var(--h-muted)); --r-amber: hsl(var(--h-amber)); --r-up: hsl(var(--h-up)); --r-fg: hsl(var(--h-fg)); --r-panel: hsl(var(--h-panel)); --r-panel2: hsl(var(--h-panel-2)); --r-bg: hsl(var(--h-bg)); --r-line: hsl(var(--h-border)); --r-line2: hsl(var(--h-border-strong)); --r-down: hsl(var(--h-down)); --r-dim: hsl(var(--h-dim)); --r-blue: hsl(var(--h-blue)); --r-violet: hsl(var(--h-violet)); --r-edge: 1px solid var(--r-control); --r-rule: 1px solid var(--r-line); --r-rule2: 1px solid var(--r-line2); --r-ease: cubic-bezier(.2, .8, .2, 1); --r-tint: hsl(var(--h-amber) / .12) }
 html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
@@ -117,7 +116,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
 .rd-col .rd-lead + .rd-code { margin-bottom: 8px }
 .reader .rd-all { display: none }
 
-/* widgets (READER.md 5): the colour of the diamond is the kind of the widget */
+/* widgets (READER.md 5): the diamond shows the kind */
 [data-r-kind="anatomy"] { --panel-accent: var(--h-blue) }
 [data-r-kind="scene"] { --panel-accent: var(--h-violet) }
 [data-r-kind="cell"] { --panel-accent: var(--h-up) }
@@ -157,7 +156,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45% }
 .reader .rd-parts button { position: relative; min-width: 36px; min-height: 44px; max-width: 100%; padding: 4px 9px; font: 19px/1.3 var(--mono); border: var(--r-edge); background: var(--r-bg) }
 .reader .rd-parts button:hover { border-color: var(--r-up) }
 .reader .rd-parts button[aria-pressed="true"] { border-color: var(--r-amber); background: var(--r-tint); border-bottom-width: 4px; padding-bottom: 1px }
-.rd-parts .is-seen::after { content: ''; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--r-up) }
+.is-seen::after { content: ''; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--r-up) }
 html[data-motion="full"] .rd-parts button { transition: background-color .12s, border-color .12s }
 [data-r-kind="anatomy"] :is(.rd-say, .rd-size) > code:first-child { font-weight: 500; color: var(--r-amber); margin-right: 2px }
 .rd-word { min-height: 24px }
@@ -205,7 +204,7 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-table th { text-align: left; font-weight: 500; color: var(--r-muted); border-bottom: var(--r-edge) }
 .rd-table .is-null { color: var(--r-muted); font-style: italic }
 
-/* scenes: all steps lie in one place, so the stage is as high as the highest */
+/* scenes: all steps in one place, as high as the highest */
 .rd-walk { font: 15px/1.75 var(--mono); tab-size: 4; margin-bottom: 12px; overflow-x: auto; display: grid }
 .rd-walk > span { white-space: pre; padding: 0 12px; border-left: 3px solid transparent }
 .is-lit { background: var(--r-tint) }
@@ -273,7 +272,7 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-group.is-framed { padding: 8px 10px 10px; border: var(--r-edge) }
 .rd-group small { display: block; margin-bottom: 6px }
 .rd-gs { display: grid; gap: 4px; overflow-x: auto }
-.rd-g { min-width: 22px; height: 34px; font: 14px/1 var(--mono); border: var(--r-edge); color: var(--r-muted) }
+.rd-g { position: relative; min-width: 22px; height: 34px; font: 14px/1 var(--mono); border: var(--r-edge); color: var(--r-muted) }
 .rd-g.is-seen { background: hsl(var(--h-blue) / .16); color: var(--r-fg) }
 .rd-g.is-on { background: hsl(var(--h-up) / .2); border-color: var(--r-up); color: var(--r-fg) }
 .rd-opt.is-tried, .rd-road.is-dark, .rd-g.is-off { border-style: dashed }
@@ -364,7 +363,7 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 /* the next view is slow (R45) */
 .reader[data-busy]::before { content: attr(data-busy); position: absolute; z-index: 6; top: 58px; right: 12px; padding: 10px 14px; font: 15px/1.45 var(--sans); color: var(--r-fg); background: var(--r-panel2); border: 1px solid var(--r-up) }
 
-/* the opening: see READER.md 2.1; the scan itself is GhostMotion.scan */
+/* the opening (READER.md 2.1) */
 @keyframes rd-fade { from { opacity: 0; } }
 @keyframes rd-rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes rd-grow { from { transform: scaleX(0); } }
@@ -376,6 +375,8 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 @media (forced-colors: active) {
   .rd-st.is-read, .rd-st.is-done { background: CanvasText }
   .rd-prog i { background: Highlight }
+  .is-seen::after, .rd-dot { background: CanvasText }
+  .rd-wires path { stroke: CanvasText }
 }
 @media print {
   body:has(> .reader) > :not(.reader) { display: none !important }

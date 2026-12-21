@@ -216,6 +216,21 @@ wrong: 33 => That would be the two texts side by side.
 why: 3 and 3 make 6.
 ```
 
+```widget predict id=pair
+title: What does `printf` print?
+prompt: What does `printf` print?
+code:
+  std::printf("%d %d", 5, 5);
+option: 5
+  why: There are two numbers in the text.
+option: 5 5 (x)
+  why: Each %d takes the next number.
+option: 10 10
+  why: Nothing is added here.
+option: Nothing (it is an error)
+  why: This compiles.
+```
+
 ```widget spot id=missing
 prompt: Which line has the mistake?
 code:
