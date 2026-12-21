@@ -24588,8 +24588,10 @@
     }
 
     /** H-L2: with `namespace cg = cooperative_groups;` in the ctx, the two
-     *  names (and `::` in front of either) denote one namespace
-     *  ([namespace.alias]), so `cooperative_groups::x` reads as `cg::x`. Only
+     *  names denote one namespace ([namespace.alias]), so
+     *  `cooperative_groups::x` and `::cooperative_groups::x` read as `cg::x`.
+     *  `::cg::x` stays: the alias may be inside a namespace (the compile
+     *  gate puts it in one, and rejects that spelling). Only
      *  while every use of both names in the answer is a qualifier: an answer
      *  that declares one of them is left alone. */
     static _hipNsAlias(toks, env) {
@@ -24602,7 +24604,7 @@
       const out = [];
       let hit = false;
       toks.forEach((t, i) => {
-        if (p(t, '::') && toks[i + 1] && is(toks[i + 1]) && this._hipGlobalAt(toks, i)) { hit = true; return; }
+        if (p(t, '::') && toks[i + 1] && toks[i + 1].t === 'id' && toks[i + 1].v === 'cooperative_groups' && this._hipGlobalAt(toks, i)) { hit = true; return; }
         const b = toks[i - 1];
         const start = !p(b, '.') && !p(b, '->') && (!p(b, '::') || this._hipGlobalAt(toks, i - 1));
         if (is(t) && t.v !== to && start) { hit = true; out.push(Object.assign({}, t, { v: to })); return; }
