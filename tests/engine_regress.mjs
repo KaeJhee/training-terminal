@@ -8037,7 +8037,11 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     }, settings);
     await ctx.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: open }));
     await ctx.route('**/beginner-bundle.js*', (r) => (net.bundle ? r.fulfill({ contentType: 'text/javascript', body: bundle }) : r.abort()));
-    await ctx.route('https://cdn.jsdelivr.net/**', (r) => (net.cdn ? r.continue() : r.abort()));
+    await ctx.route('https://cdn.jsdelivr.net/**', async (r) => {
+      if (net.cdn) return r.continue();
+      await new Promise((x) => setTimeout(x, 3000));       // slow, then dead: whoever waits for Python shows it
+      return r.abort().catch(() => {});
+    });
     const p = await ctx.newPage();
     p.on('pageerror', (e) => fErrors.push('pageerror: ' + e.message));
     p.on('console', (m) => { if (/_beg and _practice/.test(m.text())) fErrors.push(m.text()); });
@@ -8179,9 +8183,11 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       while (f.at() !== 'first' && performance.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 5));
       if (performance.now() - t0 > 1000) out.push('the first screen took ' + Math.round(performance.now() - t0) + ' ms');
       await f.idle();
-      for (let i = 0; i < 40 && app._beg && f.fmt() !== 'write'; i++) await f.solve();
-      f.eq(out, 'items 1-9 without Python', [f.at(), BegLog.get('python').d.length], ['item 10', 9]);
-      f.has(out, 'item 10', await f.text(), 'Python did not load. Your answer is compared with the expected text instead.');
+      for (let i = 0; i < 40 && app._beg && f.at() !== 'item 9'; i++) await f.solve();
+      f.eq(out, 'items 1-8 while Python loads', [f.at(), BegLog.get('python').d.length, app.py.ready || app.py.failed || false], ['item 9', 8, false]);
+      await f.solve();
+      f.eq(out, 'item 10', [f.at(), app.py.failed], ['item 10', true]);
+      f.has(out, 'item 10', await f.text(), 'PYTHON engine loading… Ctrl+C cancels.', 'Python did not load. Your answer is compared with the expected text instead.');
       app._replaceBuffer('tire_count = 7'); await app.doSubmit();
       f.eq(out, 'a wrong answer still counts as one', [f.at(), (BegLog.get('python').i[10] || {}).w], ['item 10', 1]);
       await f.solve();
@@ -8190,7 +8196,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     });
     net.cdn = true;
     await pP.context().close();
-    report('v5.0 E12, L-9: with jsDelivr blocked, Python shows its first screen in under 1 s and items 1-9 need no engine; item 10 says what it does', fails);
+    report('v5.0 E12, L-9: with jsDelivr slow and then blocked, Python shows its first screen in under 1 s and items 1-9 need no engine; item 10 says what it does', fails);
   }
 
   // Keyboard only (E70, E72): real keys, from `start cpp` to the graded first core
