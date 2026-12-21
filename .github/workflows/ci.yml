@@ -60,6 +60,12 @@ jobs:
       - name: C++/CUDA/HIP red-team sets (false accepts, false rejects vs baseline)
         run: node tests/redteam.mjs
 
+      # v5.0: the grader of the guided beginner formats: accept and refuse rows
+      # for seven languages, the C++ items of docs/v5/LEARNING.md, 20,000
+      # seeded mutations, hostile input (about a second, no browser).
+      - name: GuidedEngine checks
+        run: node tests/guided_qa.mjs
+
       # HIP Phase A guards (lane A0): the hip shape lint, pattern_qa's
       # tier-count / final-bank switch (tests/hip_bank.json), answer_leak's
       # HIP lesson cross-checks and redteam's list check, each on a mutated
