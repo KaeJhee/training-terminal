@@ -60,6 +60,7 @@ originally planned — just shipped in the same version.
 | [v4.3](#v43--c-track--cuda-specialization) | New tracks: C++ (pattern-match) + CUDA (specialization) | ✅ Shipped 2026-12-14 (v4.3.0) |
 | v4.3.1 (Sprint 1) | Hardening: progress mirror, cross-tab sync, malformed-tag lint, vendor manifest, red-team gate | ✅ Shipped 2026-12-14 (see the v4.3.1 retro below) |
 | v4.4.0 (Sprint 2) | Learner stats, fairer C++ / CUDA grading, SQL technique checks | ✅ Shipped 2026-12-14 (see the v4.4.0 retro below) |
+| v4.5.0 (Sprint 3) | HIP specialization: 50 questions, lessons, `HipEngine`, AMD compile gate | ✅ Shipped 2026-12-20 (see the v4.5.0 retro below) |
 
 ---
 
@@ -1204,6 +1205,19 @@ POST-v4.1 CANDIDATE WORK
 **Carried:** E3-5 (`cuda_int_01.a9` constant folding); the known limits in the CHANGELOG.
 
 **Velocity:** about 22 points in 3 parallel lanes, one workflow run.
+
+### v4.5.0 retro (Sprint 3)
+*Completed: 2026-12-20.*
+
+**What shipped.** The HIP track. See `CHANGELOG.md` [v4.5.0].
+
+**How it ran.** Researched and reviewed spec first (`docs/HIP-SPEC.md`), then Phase A (engine and plumbing, six lanes in a fixed order), Phase B (four content lanes) and Phase C (blind red team, two independent reviews, one fixer, one re-verify). Paused twice at the usage limits and resumed from `feature/v4.5`.
+
+**Went well.** Compiling every spec line before writing the bank: no key changed afterwards. A red-team author who had not seen the grader found 39 unfair rejects and no false accept. The final re-verify caught a false accept that the fixes themselves had introduced.
+
+**Change next time.** A leniency rule that removes a statement must first check the statement is valid; attack each new rule with malformed input in the same change. Guard scripts that copy the tree must set every switch they depend on.
+
+**Carried:** helper variables for C++ and CUDA; 4 policy false rejects.
 
 ---
 

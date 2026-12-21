@@ -257,7 +257,7 @@ Rebuild and run the full suite after each merge.
 |---|---|---|---|---|
 | 1 | **v4.3.1** "Hardening" | E1 (including the progress mirror), plus tracer bullets T-HIP and T-CLANG | 18 + 8 | about 3 |
 | 2 | **v4.4.0** "Stats and fairer grading" | E2, E3, plus v4.3.1 carry-overs: **shipped 2026-12-14** | about 19 + 3 | 3 lanes × (build, 2 verifiers, fix, re-verify) |
-| 3 | **v4.5.0** "HIP" | E4 (if GO) | about 46 | about 6–7 |
+| 3 | **v4.5.0** "HIP" | E4: **shipped 2026-12-20** | about 55-60 | spec, 6 Phase A lanes, 4 content lanes, 1 review round |
 | 4 | ~~v4.6.0 "Real C++ diagnostics"~~ | E5: **shelved** (T-CLANG NO-GO) | 0 | 0 |
 
 **Sprint 1 lanes** (each in its own clone, merged in this order):
@@ -327,3 +327,4 @@ Rebuild and run the full suite after each merge.
 - **2026-12-14, sign-off.** The owner approved every §2 recommendation and started Sprint 1.
 - **2026-12-14, Sprint 1 done.** v4.3.1 shipped: E1-1 to E1-9 (18 points). Tracers: T-HIP GO (Sprint 3 stays), T-CLANG NO-GO (E5 shelved). Carry-overs: the minor mirror and tag-shape limits in `CHANGELOG.md` [v4.3.1], plus the ledger proof reading localStorage first. Next: Sprint 2, v4.4.0.
 - **2026-12-14, Sprint 2 done.** v4.4.0 shipped: E2-1 to E2-3, E3-1, E3-2, E3-4 and the v4.3.1 carry-overs (mirror lineage read, tag shapes). Red-team false rejects 49 → 13, false accepts 0. §7 records the reclassified policy reject and the new E3-5. Next: Sprint 3, v4.5.0 HIP.
+- **2026-12-20, Sprint 3 done.** v4.5.0 shipped: E4-1 to E4-7 plus E4-1b and lane A0. 50 HIP questions, red-team 0 false accepts and 4 policy false rejects. The final re-verify found one new false accept (a helper line without its `;`), fixed before release. Follow-up: helper variables for C++ and CUDA (HIP-SPEC H-P6). Next: v5.0.0 "Foundations" (`docs/v5/`).

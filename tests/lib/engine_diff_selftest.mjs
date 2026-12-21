@@ -19,8 +19,8 @@
  *   lint      the literal lint is green on the template and red on each
  *             injected CUDA literal, WMMA-region misuse, comment trick and
  *             bad HipEngine block (tests/lib/literal_lint.mjs)
- *   ci        the engine-diff job runs unconditionally with fetch-depth: 0
- *             and a timeout; the test job runs --rename-only and --selftest
+ *   ci        the test job runs --rename-only and --selftest (the engine-diff
+ *             job ended with v4.5.0, HIP-SPEC C6)
  *
  * Prints one line per failed check and a count per group; exit status is the
  * caller's.
@@ -298,13 +298,7 @@ export async function runSelftest(ctx) {
   const c = makeChecker('ci');
   const yml = fs.readFileSync(path.join(REPO, '.github', 'workflows', 'ci.yml'), 'utf8').replace(/\r\n?/g, '\n');
   const job = (name) => { const m = new RegExp('^  ' + name + ':\\n([\\s\\S]*?)(?=^  [A-Za-z][\\w-]*:\\n|(?![\\s\\S]))', 'm').exec(yml); return m ? m[1] : null; };
-  const ed = job('engine-diff'), test = job('test');
-  if (c.check('ci.yml has an engine-diff job', !!ed)) {
-    c.check('engine-diff: fetch-depth: 0', /fetch-depth: 0/.test(ed));
-    c.check('engine-diff: timeout-minutes', /^    timeout-minutes: \d+$/m.test(ed));
-    c.check('engine-diff: runs the differential with a full-sha base', /node tests\/engine_diff\.mjs --base [0-9a-f]{40}\b/.test(ed));
-    c.check('engine-diff: no step is skipped by a changed-files gate', !/^\s+if:/m.test(ed) && !/grep -q/.test(ed), 'the job must run on every push and pull request');
-  }
+  const test = job('test');
   if (c.check('ci.yml has a test job', !!test)) {
     c.check('test job: engine_diff --rename-only', /node tests\/engine_diff\.mjs --rename-only/.test(test));
     c.check('test job: engine_diff --selftest', /node tests\/engine_diff\.mjs --selftest/.test(test));

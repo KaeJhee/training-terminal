@@ -22,7 +22,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - build.py tag parser change (D28): `<<` / `>>` / `<<<…>>>` in code lines are literal, so C++ and CUDA code renders. `--selftest-tags` probes it.
   - CI: `cpp` (g++) and `cuda` (nvcc 12.9) compile-gate jobs, and `pattern_qa` in the test job.
 - **v4.3.1 shipped: Hardening (Sprint 1 of `docs/AGILE-PLAN.md`).** Progress mirror `ghost.progress.mirror.v1` (stale tabs cannot erase C++ / CUDA work), cross-tab `storage` sync, new-version banner, SQL schema only in SQL, malformed-tag lint, `vendor/MANIFEST.json`, red-team gate `tests/redteam.mjs` in CI, `tools/og_shot.mjs` / `tools/readme_shot.mjs`.
-- **v4.4.0 shipped: stats and fairer grading (Sprint 2).** `stats` / `stats export [json|csv]` with `ghost.stats.v1` (local only); exact passes P21-P24 and C16 plus 29 compile-gated alternates (red-team false rejects 49 -> 13, false accepts 0); trailing commas inside parentheses rejected; SQL `required` technique checks on `sql_exp_03` / `sql_mas_01`; mirror lineage read from localStorage first; stricter tag shapes. Next: Sprint 3, the HIP specialization (v4.5.0).
+- **v4.4.0 shipped: stats and fairer grading (Sprint 2).** `stats` / `stats export [json|csv]` with `ghost.stats.v1` (local only); exact passes P21-P24 and C16 plus 29 compile-gated alternates (red-team false rejects 49 -> 13, false accepts 0); trailing commas inside parentheses rejected; SQL `required` technique checks on `sql_exp_03` / `sql_mas_01`; mirror lineage read from localStorage first; stricter tag shapes.
+- **v4.5.0 shipped: HIP specialization (Sprint 3).** Build spec: `docs/HIP-SPEC.md` (decisions H1-H31), facts: `docs/HIP-FACTS.md`. Seven tracks, 350 questions.
+  - `hip` (50 questions, 39 `hip_specific`; ROCm 10.0, `gfx942`, wave64), graded by `HipEngine extends CudaEngine`; opens after CUDA Intermediate.
+  - Share codes are 72 characters after `GT1-` and still decode the 64- and 47-character forms. Achievements `full_clear7` ("All 350"), `hip_unlocked` ("Porter"), `hip_closed`; `full_clear` is relabelled "All 300 (six)".
+  - A JSON export without a `hip` key keeps this device's HIP progress on import.
+  - CI `hip` job (AMD's compiler), `tests/redteam_hip.json` (509 cases, 0 false accepts), near-copy check against the CUDA bank. `tests/engine_diff.mjs` is a local tool now (base 43a2c1f).
+  - Rollback rule: hide HIP with a v4.5.1 (CHANGELOG), never revert to v4.4 code.
+  - Next: v5.0.0 "Foundations", spec in `docs/v5/README.md`.
 
 ## Commands
 

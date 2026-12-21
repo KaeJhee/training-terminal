@@ -6,7 +6,53 @@ The format is loosely based on [Keep a Changelog](https://keepachangelog.com/en/
 
 ## [Unreleased]
 
-Nothing yet. Next in `docs/AGILE-PLAN.md`: v4.5.0, an AMD HIP specialization (Sprint 3).
+Nothing yet. Next: v5.0.0 "Foundations" (`docs/v5/README.md`): an Absolute Beginner tier in every track, a test-out exam, and the first interactive book (C++).
+
+---
+
+## [v4.5.0] — 2026-12-20 — HIP: AMD GPU programming
+
+Sprint 3 of `docs/AGILE-PLAN.md`. A seventh track. Build spec: `docs/HIP-SPEC.md`; the platform facts it rests on: `docs/HIP-FACTS.md`. Progress, share codes and every v4.4.0 key load unchanged.
+
+### Build artifact
+
+- **`index.html`** md5: `5fa807b62141fbb13cfe6d6571059307` (1,787,320 bytes)
+- **`content-bundle.js`** md5: `578188859bdf82cb3c8fcefe556d4b34` (499,348 bytes; the HIP lessons are new, the other tracks' text is unchanged)
+
+### The HIP track
+
+- **50 questions, 10 per tier,** 39 of them about something HIP does differently from CUDA. Seven tracks, 350 questions. Target: ROCm 10.0, `gfx942` (MI300), 64-lane wavefronts.
+- **Porting is the subject:** renamed calls and error codes, `hipLaunchKernelGGL`, 64-bit lane masks, `warpSize` that is not a compile-time constant, the LDS budget, and code that must not assume 32 lanes.
+- **HIP opens after CUDA Intermediate,** as CUDA opens after C++ Intermediate. A lock names the first step that opens. Learners who already qualify see one line at boot.
+- **Five lessons and a CUDA-to-HIP porting cheatsheet** (about 9,600 words).
+- **Graded by pattern** (`HipEngine`, on top of `CudaEngine`): nothing is compiled or run in the page. CI compiles every key, alternate and accepted answer with AMD's compiler, device and host code included.
+- **Messages for porting slips:** a CUDA name left behind, a 32-bit mask, a hard-coded wave size, swapped launch slots, a missing `HIP_CHECK`.
+- **Red team:** 509 cases written without sight of the grader. 0 false accepts, 4 known false rejects (policy, listed in the spec).
+
+### Around it
+
+- **Share codes** are 72 characters after `GT1-` and cover 350 questions. v4.2 (47) and v4.3 / v4.4 (64) codes still import and leave the tracks they do not cover alone.
+- **`import` of JSON** exported by v4.4 or older keeps this device's HIP progress and says so.
+- **Achievements:** Porter, HIP closed and All 350. "All 300" is now "All 300 (six)" and stays earned.
+- The map, stats, daily drill, topics, sprint, palette and progress panels hold seven tracks, on phones too. `rank` fits one row per track at 375 px.
+- An older tab left open cannot erase HIP progress (progress mirror).
+
+### Fixed
+
+- At exactly 900 px wide, `cheatsheet` and REF opened a panel the layout hides. They print in the terminal now.
+- Dividers no longer wrap on a 375 px phone.
+- C++ questions no longer ignore a `using namespace nvcuda;` line, which does not compile there.
+
+### Known limits
+
+- HIP code is checked against patterns, not run; there is no AMD GPU in the browser.
+- The Matrix Core (WMMA) style extensions of the CUDA track have no HIP counterpart here.
+- HIP accepts a helper variable that only names part of an answer; C++ and CUDA do not yet.
+
+### Downgrading and rolling back
+
+- **A v4.4 page** (for example a tab that was never reloaded) keeps HIP completions but drops the HIP daily drills, so a day with only a HIP drill leaves the streak. It refuses 72-character codes. After it has run, the "New in v4.5" line can show once more.
+- **Rollback rule:** ship v4.5.1 with a new `sw.js` `CACHE` name that hides HIP (`TRACK_META.hip.hidden`); keep `hip` in `TRACKS`, `PROMO_SEEN_RE`, the 72-character decoder, the mirror and the achievement ids. Do not revert to v4.4 code: its reader rejects the new promotion keys.
 
 ---
 

@@ -9,8 +9,8 @@
  *
  * 1. Differential harness. Loads CppEngine / CudaEngine twice in one
  *    process: the old ones from `git show REV:src/index.template.html`
- *    (default REV 8b47c90, v4.4.0; needs git history, so CI checks out with
- *    fetch-depth: 0) and the new ones from the working tree. Both are
+ *    (default REV 43a2c1f, whose CppEngine / CudaEngine are v4.5.0's; needs
+ *    git history. Local only since v4.5.0: the CI job was for the HIP refactor) and the new ones from the working tree. Both are
  *    evaluated with the working tree's src/grade-helpers.js, so the harness
  *    first checks that file is unchanged since REV, and that the cpp / cuda
  *    question JSON is byte-identical in both templates. Questions come from
@@ -109,7 +109,7 @@ const USAGE = 'usage: node tests/engine_diff.mjs [--base REV] [--track cpp,cuda]
   + '       node tests/engine_diff.mjs --rename-only\n'
   + '       node tests/engine_diff.mjs --selftest';
 const ALL_TRACKS = ['cpp', 'cuda'];
-const args = { base: '8b47c90', track: 'cpp,cuda', trackGiven: false, mutants: 5000, seed: 4511, out: path.join(os.tmpdir(), 'engine_diff'),
+const args = { base: '43a2c1f', track: 'cpp,cuda', trackGiven: false, mutants: 5000, seed: 4511, out: path.join(os.tmpdir(), 'engine_diff'),
   writeExpected: false, verbose: false, renameOnly: false, selftest: false };
 {
   const argv = process.argv.slice(2);
