@@ -216,7 +216,7 @@ MUTATIONS = [
 
 
 def lint(texts: dict[str, str], *, final: bool = False, common: list[str] | None = None,
-         concepts: dict | None = None) -> tuple[list, list, dict]:
+         concepts: dict | None = None, qids: set[str] = frozenset()) -> tuple[list, list, dict]:
     """(errors, notices, what read_book gives) for the samples in `texts`."""
     root = bg.TREE / "mutated"
     if root.exists():
@@ -230,8 +230,8 @@ def lint(texts: dict[str, str], *, final: bool = False, common: list[str] | None
     book["final"] = final
     if common is not None:
         book["common_words"] = common
-    out = b.read_book("cpp", book, root, b.Links(TITLES), valid_qids=set(CORE), concepts=concepts or {}, errors=errors, notices=notices,
-                      fallback=SRC)
+    out = b.read_book("cpp", book, root, b.Links(TITLES), valid_qids={*CORE, *qids}, concepts=concepts or {}, errors=errors,
+                      notices=notices, fallback=SRC)
     return errors, notices, out
 
 
@@ -314,6 +314,52 @@ def parser_cases() -> None:
           "R25, R81: no engine message, gate field or data-qid is in the page JSON")
     whys = [q["whys"] for x in blocks if x["t"] == "check" for q in x["d"] if q["fmt"] == "spot_mistake"]
     check(all(None in w and b.WHY_OTHER_LINE in w for w in whys) and len(whys) == 2, "R95: lines without a `why` get the default")
+
+
+def shipped_cases() -> None:
+    """The chapters under src/content that are written: whole, inside the limits, and teaching the concepts of
+    BOOK-CPP.md section 3, none missing and none extra (B63)."""
+    texts = {f.relative_to(SRC).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
+             for part in ("books", "glossary") for f in sorted((SRC / part / "cpp").glob("*.md"))}
+    items = b.beginner_item_ids(SRC)
+    terms = json.loads((SRC / "glossary" / "cpp" / "terms.json").read_text(encoding="utf-8"))
+    written = [stem for k, stem in enumerate(b.BOOK_CHAPTERS, 1) if f"books/cpp/{k:02d}-{stem}.md" in texts]
+    # Of another chapter, or of the book as a whole: open until that part is written.
+    later = re.compile(r"links to (\w+)\.|sections not written: (\w+)\.|planned entries not written|book: \[B2\]")
+
+    def faults(now: dict[str, str]) -> list[str]:
+        errors, _, out = lint(now, final=True, qids=items)
+        rows = [e for e in errors if not ((m := later.search(e)) and not set(filter(None, m.groups())) & set(written))]
+        have = {e["id"] for e in out["dump"]["glossary"]}
+        for stem in written:
+            for sid in (s for s in TITLES["cpp"] if s.startswith(stem + ".")):
+                text = " ".join(x["text"] for x in out["dump"]["prose"] if x["section"] == sid)
+                rows += [f"{sid}: no words" for _ in range(not text)]
+                rows += [f"{sid}: the entry {t} is not written" for t in terms.get(sid, {}) if t not in have]
+        return rows
+
+    check("beg" in written and WELCOME in texts, "B60: the welcome page and chapter 1 are written")
+    check(not (rows := faults(texts)), "B62: the written chapters pass every rule of a finished book", "\n".join(rows))
+    spec = (REPO / "docs" / "v5" / "BOOK-CPP.md").read_text(encoding="utf-8")
+    for sid, cell in re.findall(r"^\| \d\.\d+ \| `([a-z.-]+)`<br>[^|]*\|[^|]*\| ([^|]*) \|", spec, re.M):
+        if sid.partition(".")[0] in written:
+            planned = set() if cell == "none new" else set(cell.split(", "))
+            taught = {t for t in terms.get(sid, {})} | {a for also in terms.get(sid, {}).values() for a in also if "@" not in a}
+            check(planned <= taught and taught - planned <= {"keyword", "run-time"}, f"B63: {sid} teaches what section 3 lists",
+                  f"missing {sorted(planned - taught)}, extra {sorted(taught - planned)}")
+    # Must fail, on the chapter that ships.
+    for what, rel, old, new, says in (
+            ("a section without its checkpoint", BEG, "```checkpoint", "```text", "[B14]"),
+            ("a section that never says what you can do now", BEG, "You can now say what", "Now you can say what", "[B14]"),
+            ("a word that is never shown in its section", BEG, "[[braces]]", "braces", "[[braces]]"),
+            ("a word before its section", BEG, "The shop is open\n```", "The shop is open\n```\n\nA variable.", "[B11] 'variable'"),
+            ("a recap line without a link", BEG, ": <<sec:cpp:beg.errors|When the compiler says no>>", "", "[B15]"),
+            ("a link to an item that is not there", BEG, "<<qid:cpp_beg_02>>", "<<qid:cpp_beg_11>>", "[R65]"),
+            ("an entry that is missing", G + "beg.md", "id: braces", "id: bracess", "the entry braces is not written"),
+            ("a section that is missing", BEG, "{#beg.math}", "{#beg.maths}", "sections not written: beg.math")):
+        check(old in texts[rel], f"the shipped {rel} still holds {old!r}")
+        rows = faults({**texts, rel: texts[rel].replace(old, new, 1)})
+        check(any(says in x for x in rows), f"{says}: {what} is red in the shipped chapter", "\n".join(rows) or "no error")
 
 
 def build_cases() -> None:
@@ -510,8 +556,13 @@ console.log([...reservedNames(loadPatternEngines(t).CppEngine, flattenTiers(load
 
 def main() -> int:
     bg.make_tree()
+    for part in ("books", "glossary"):      # the copy starts without the text of the C++ book: the samples take its place
+        for f in (bg.TREE / bg.CONTENT / part / "cpp").glob("*.md"):
+            f.unlink()
+        (bg.TREE / "books" / f"{part.removesuffix('s')}-cpp.json").unlink(missing_ok=True)
     try:
         parser_cases()
+        shipped_cases()
         build_cases()
         gate_cases()
         leak_cases()

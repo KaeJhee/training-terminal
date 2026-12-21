@@ -69,7 +69,8 @@ export function examParts(it, G, lang) {
   const words = prompt.match(/[A-Za-z_][\w]*/g) || [];
   const stock = !!codes.length && words.length <= STOCK_MAX_WORDS && !/[\d"`_]/.test(prompt) && !words.some((w) => w.length > 3 && new RegExp(`\\b${w}\\b`).test(own));
   const opts = (it.options || []).map((o) => String(o.text)), letters = opts.some((o) => /[A-Za-z]/.test(o));
-  const mask = (c, str) => toks(c.join('\n')).map((t) => (/^[A-Za-z_]\w*$/.test(t) && !KEEP.has(t) && !KEEP.has(t.toLowerCase()) ? 'ID' : str && /^["'`]/.test(t) ? 'STR' : num(t)));
+  // Line by line, as the page reads code: an `#include` is one line to the tokeniser.
+  const mask = (c, str) => c.flatMap(toks).map((t) => (/^[A-Za-z_]\w*$/.test(t) && !KEEP.has(t) && !KEEP.has(t.toLowerCase()) ? 'ID' : str && /^["'`]/.test(t) ? 'STR' : num(t)));
   // What is asked, names masked: words that also stand in the code or look like a name.
   const asked = (prompt.match(/[A-Za-z_]\w*|\d+/g) || []).map((w) => (/^\d/.test(w) ? '#' : /_/.test(w) || new RegExp(`\\b${w}\\b`).test(own) ? 'ID' : w.toLowerCase()));
   const near = (ask, str) => (codes.length ? codes : [[]]).map((c) => [...ask, '|', ...mask(c, str)]).concat(opts.length ? [[...ask, '|', ...opts.flatMap((o) => mask([o], str))]] : []).filter((t) => t.length >= NEAR_MIN_TOKENS);
