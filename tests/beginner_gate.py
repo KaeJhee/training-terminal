@@ -425,7 +425,8 @@ def redteam_problems(item, case, runner):
         if item['fmt'] == 'spot_mistake':
             same = re.sub(r'\D', ' ', said).split() == [str(item['answer'])]
         elif 'options' in item:
-            same = bool(re.fullmatch(r'\(?[A-Za-z][).]?', said)) and item['options'][ord(said.strip('().').upper()) - 65].get('ok') is True
+            at = ord(said.strip('().').upper()) - 65 if re.fullmatch(r'\(?[A-Za-z][).]?', said) else -1
+            same = 0 <= at < len(item['options']) and item['options'][at].get('ok') is True
         else:       # its own check has run the code and compared the screen with `expect` and `accept`
             same = said in (item['expect'], *item.get('accept', []))
         return [f'the answer is {"wrong" if right else "right"}'] if same != right else []
