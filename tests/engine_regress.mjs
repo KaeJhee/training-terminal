@@ -8021,8 +8021,9 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 }
 
 // ------------------------------------------- Absolute Beginner: flow (v5.0)
-// E12-E18, E36, E45 and E68-E72 of docs/v5/ENGINEERING.md, on the C++ fixture tier
-// (tests/lib/beg_fixture.py) and on a Python one made from it here. The shipped
+// E12-E46, E51, E61 and E68-E74 of docs/v5/ENGINEERING.md, on the C++ fixture tier
+// (tests/lib/beg_fixture.py) and on copies of it for the other tracks made here;
+// its 12 exam items are tripled to a pool of 36. The shipped
 // page has no open tier, so none of this can be seen in it.
 {
   const built = await (await fetch(pageUrl)).text(), open = openBeginner(built, ['python', 'cpp', 'cuda']), none = openBeginner(built, []), bundle = fixtureBundle();
@@ -8046,15 +8047,29 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     p.on('pageerror', (e) => fErrors.push('pageerror: ' + e.message));
     p.on('console', (m) => { if (/_beg and _practice/.test(m.text())) fErrors.push(m.text()); });
     await p.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await setUp(p);
+    return p;
+  };
+  /** After every load of the page: the tiers and window.__f. */
+  const setUp = async (p) => {
     await p.waitForFunction((b) => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready && (!b || window.BEGINNER_BUNDLE), net.bundle === true, { timeout: 30000 });
     await p.evaluate(() => {
       const g = window.__ghost, app = g.app;
       if (window.BEGINNER_BUNDLE) {
-        // A Python tier: the same items under Python ids, `write` with a Python question.
-        const py = JSON.parse(JSON.stringify(window.BEGINNER_BUNDLE.tracks.cpp).replace(/cpp_beg_/g, 'py_beg_'));
-        Object.assign(py.items[9].q, { assertion: { type: 'stdout_equals' }, fallback_expected: 'tire_count = 8\nprint(tire_count)' });
-        delete py.items[9].q.ctx;
-        window.BEGINNER_BUNDLE.tracks.python = py;
+        // A pool of 36: each item three times, with an id and a prompt of its own. Fresh
+        // text for `why`, so that a search for it (E74) cannot find the page's own words.
+        const tiers = window.BEGINNER_BUNDLE.tracks, x = tiers.cpp.exam;
+        tiers.cpp.exam = [0, 1, 2].flatMap((k) => x.map((it, i) => {
+          const n = String(k * 12 + i + 1).padStart(2, '0');
+          return { ...JSON.parse(JSON.stringify(it)), id: 'cpp_bx_' + n, prompt: it.prompt + (k ? ' [' + (k + 1) + ']' : ''), why: 'WHY-' + n + ': ' + it.why };
+        }));
+        // The other tracks: the same items under their ids, `write` with a Python question.
+        const text = JSON.stringify(tiers.cpp);
+        for (const [t, id] of Object.entries({ python: 'py', sql: 'sql', javascript: 'js', rust: 'rs', cuda: 'cuda', hip: 'hip' })) {
+          const it = tiers[t] = JSON.parse(text.replace(/cpp_(beg|bx)_/g, id + '_$1_'));
+          Object.assign(it.items[9].q, { assertion: { type: 'stdout_equals' }, fallback_expected: 'tire_count = 8\nprint(tire_count)' });
+          delete it.items[9].q.ctx;
+        }
       }
       const F = window.__f = {
         said: [],
@@ -8100,11 +8115,19 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         },
         async solve() { for (const t of F.right()) { app._replaceBuffer(t); await app.doSubmit(); } },
         async finish() { for (let i = 0; i < 60 && app._beg; i++) await F.solve(); },
+        /** As right(), but not right: another letter, line or text. */
+        wrong: () => F.right().map((x) => (/^[A-E]$/.test(x) ? (x === 'A' ? 'B' : 'A') : F.fmt() === 'spot_mistake' ? (x === '1' ? '2' : '1') : 'zz9')),
+        async miss() { for (const t of F.wrong()) { app._replaceBuffer(t); await app.doSubmit(); } },
+        /** Exam questions, right or wrong: 'ox' is one of each. */
+        async answers(marks) { for (const m of marks) await (m === 'o' ? F.solve() : F.miss()); },
+        /** A fresh exam at question n, everything before it right. */
+        async exam(n, track = 'cpp') { const out = await F.start(track + ' beginner exam new'); await F.answers('o'.repeat(n - 1)); await F.idle(); return out; },
+        run: () => g.ExamRun.read(),
+        question() { const B = app._beg; return B && B.mode === 'exam' ? [B.pos + 1, B.path[B.pos].item.id, B.order.join('')] : null; },
         focus: () => { const e = document.activeElement; return e === app.term.textarea ? 'terminal' : e.id || e.dataset.beg || e.tagName; },
       };
       new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.data && n.data.trim()) F.said.push(n.data); }))).observe(document.getElementById('sr-live'), { childList: true });
     });
-    return p;
   };
   const LESSON = 'C++ · INTRODUCTORY · CONCEPTS';   // printed once above the Introductory lesson
   const p = await newFlow();
@@ -8447,18 +8470,18 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
   }));
 
   report('v5.0 E36, 6.4, 6.5: after the exam: TESTED OUT, the lesson once, then cpp_intro_01; a revisit changes nothing and ends at GHOST>', await p.evaluate(async (LESSON) => {
-    const f = window.__f, { app, BegLog, BeginnerFlow } = window.__ghost, fails = [];
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
     f.fresh(); f.upTo(1);
     app.shownConcepts.add('cpp:introductory');                            // as after a look at the lesson in this visit
-    await f.start('cpp');
+    await f.start('cpp'); await f.send('exam\r'); await f.answers('xooooooxooo');
     f.said.length = 0;
-    BegLog.exam('cpp', 11, [], []);
-    const out = await f.out(() => app._runBusy('', (seq) => BeginnerFlow.clear(app, 'TESTED OUT', seq)));
-    f.has(fails, 'record', out, 'ABSOLUTE BEGINNER · C++ · TESTED OUT', 'Introductory is open.', LESSON);
+    const out = await f.out(() => f.solve());
+    f.has(fails, 'record', out, '10 of 12 right. You passed.', 'Achievement: Tested out', 'ABSOLUTE BEGINNER · C++ · TESTED OUT', 'Introductory is open.', LESSON);
     f.eq(fails, 'the lesson, once', out.split(LESSON).length, 2);
     f.eq(fails, 'then the first question', [app.currentQ.id, app._beg], ['cpp_intro_01', null]);
     f.eq(fails, 'one live message', f.said.length, 1);
-    f.has(fails, 'live', f.said[0] || '', 'tested out', 'Introductory is open');
+    f.has(fails, 'live', f.said[0] || '', '10 of 12 right. You passed.', 'tested out', 'Introductory is open');
+    f.eq(fails, 'state, run, core', [window.__ghost.begState(app.state, 'cpp'), f.run(), Object.keys(app.state.state.completed.cpp || {})], ['tested', null, []]);
     f.eq(fails, 'activity', app.state.state.activity.filter((a) => /unlock/.test(JSON.stringify(a))).length, 1);
     await f.start('cpp beginner 1');
     const before = JSON.stringify(BegLog.get('cpp').i[1] || null);
@@ -8470,18 +8493,19 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     return fails;
   }, LESSON));
 
-  // E45: the eight ways out, from an item and from exam mode (the exam is chunk 4;
-  // the mode is set by hand). A cleared tier, because sprint, daily and review need it.
+  // E45: the eight ways out, from an item and from exam question 5. A cleared tier, because
+  // sprint, daily and review need it. In the exam these three and `scratch` are refused
+  // (7.2), so there the palette's own call starts them.
   report('v5.0 E45: every way out of the tier: `_beg` is null and the next answer belongs to the new mode', await p.evaluate(async () => {
     const f = window.__f, { app, BegLog, LearnLog } = window.__ghost, fails = [];
     const core = () => !!app.currentQ && !app.currentQ.beg, idle = () => app.mode === 'IDLE' && app.prompt === 'GHOST> ' && !app.currentQ;
     const ways = {
       exit: [() => f.type('exit\r'), idle],
       'Ctrl+C': [() => app.onData('\x03'), idle],
-      sprint: [() => f.type('sprint cpp\r'), () => app._sprintRunning() && core()],
-      daily: [() => f.type('daily cpp\r'), () => app._practice && app._practice.kind === 'daily' && core()],
-      review: [() => f.type('review\r'), () => app._review && core()],
-      scratch: [() => f.type('scratch sql\r'), () => app._scratch && !app.currentQ],
+      sprint: [(x) => (x ? app._runBusy('', (seq) => app.cmdSprint('cpp', seq)) : f.type('sprint cpp\r')), () => app._sprintRunning() && core()],
+      daily: [(x) => (x ? app._runBusy('', (seq) => app.cmdDaily('cpp', seq)) : f.type('daily cpp\r')), () => app._practice && app._practice.kind === 'daily' && core()],
+      review: [(x) => (x ? app._runBusy('', (seq) => app.cmdReview(seq)) : f.type('review\r')), () => app._review && core()],
+      scratch: [(x) => (x ? app._runBusy('', (seq) => app.cmdScratch('sql', seq)) : f.type('scratch sql\r')), () => app._scratch && !app.currentQ],
       'Start SQL': [() => app._runBusy('', (seq) => app.cmdStart('sql', seq)), () => app.mode === 'TRACK' && app.currentQ.id === 'sql_intro_01'],
       'the core of the same track': [() => app._runBusy('', (seq) => app.cmdStart('cpp', seq)), () => app.mode === 'TRACK' && app.currentQ.id === 'cpp_intro_02'],
     };
@@ -8493,8 +8517,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       if (!LearnLog.due(app.state).includes('cpp_intro_01')) { fails.push('nothing is due'); break; }
       await f.start('cpp beginner 5');
       if (f.at() !== 'item 5') { fails.push(label + ': not at item 5: ' + f.at()); continue; }
-      if (mode === 'exam') { app._beg.mode = 'exam'; app._beg.pos = 4; }
-      const out = await f.out(act);
+      if (mode === 'exam') await f.exam(5);
+      const was5 = f.question(), out = await f.out(() => act(mode === 'exam'));
       if (app._beg) fails.push(label + ': _beg is still set');
       if (!ok()) fails.push(label + ': ' + JSON.stringify([app.mode, app.prompt, app.currentQ && app.currentQ.id]) + out.slice(-300));
       if (out.includes('Paused at question 5 of 12.') !== (mode === 'exam')) fails.push(label + ': the pause line: ' + out.slice(0, 300));
@@ -8506,6 +8530,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         if (JSON.stringify(BegLog.get('cpp')) !== was || app.state.sessionAttempts !== n + 1) fails.push(label + ': the next answer was not graded there');
       }
       while (app.mode !== 'IDLE') app._exitCurrentContext();
+      if (mode === 'exam') { await f.start('cpp beginner exam'); f.eq(fails, label + ': the exam goes on', f.question(), was5); f.eq(fails, label + ': four answers', f.run().a, [1, 1, 1, 1]); }
     }
     return fails;
   }));
@@ -8525,7 +8550,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     f.upTo(10); app.ui.renderAll(app); app.updateActionBar();
     f.eq(fails, 'title after the tier', title('cpp'), '');
     if (/Finish Absolute/.test(await go('cpp_intro_03'))) fails.push('still gated after the tier');
-    await f.start('cpp beginner 2'); app._beg.mode = 'exam';
+    await f.exam(2);
     f.has(fails, 'during the exam', await go('cpp_intro_03'), 'Not during the exam. `exit` pauses it.');
     f.eq(fails, 'and the exam goes on', app._beg && app._beg.mode, 'exam');
     await f.send('\x03');
@@ -8572,7 +8597,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await cmd('start cpp beginner 2', 'item 2'); await cmd('`start cpp beginner 3`', 'item 3', '(Absolute Beginner, 3/10)');
     await cmd('start cpp', 'item 4'); await cmd('START C++ please', 'item 4');
     await cmd('start cuda', 'item 4', 'is a specialization.');               // locked: the place is kept
-    await cmd('start cpp beginner exam', 'IDLE'); await f.start('cpp');
+    await cmd('start cpp beginner exam', 'item 1', '12 questions. 10 right opens'); f.eq(fails, 'the exam', app._beg.mode, 'exam');
+    await cmd('start cpp', 'item 4', 'Paused at question 1 of 12.'); f.eq(fails, 'the tier', app._beg.mode, 'tier');
     await cmd('`hint`', 'item 4', 'Hint 1 of 3'); await cmd('`show`', 'item 4', 'One more try first.');
     await cmd('` next `', 'item 4', 'Answer this one first.'); await cmd('`back`', 'page 2'); await cmd('`next`', 'item 4');
     // Only a whole command: everything else is an answer.
