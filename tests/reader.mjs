@@ -12,7 +12,8 @@ import { pathToFileURL } from 'url';
 import { begSeed } from './lib/beg_seed.mjs';
 import { bookSite } from './lib/book_site.mjs';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
+const pw = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
+const chromium = pw.chromium || pw.default.chromium;   // index.mjs, or index.js as in CI
 const only = process.argv.slice(2);
 const site = await bookSite(), begSite = await bookSite({ beg: ['cpp'] });
 site.files.set('/shipped.html', fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'));

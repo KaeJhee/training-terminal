@@ -123,9 +123,16 @@ jobs:
             node tests/answer_keys.mjs http://127.0.0.1:8765/
 
       - name: Book reader (docs/v5/READER.md 9, on the fixture book)
+        shell: bash
         run: |
+          set +e
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
-            node tests/reader.mjs
+            node tests/reader.mjs 2>&1 | tee /tmp/reader.out
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            { grep -A2 '^FAIL' /tmp/reader.out || tail -25 /tmp/reader.out; } | head -60 | sed 's/^/::error title=reader::/'
+          fi
+          exit $status
 
       - name: Engine regression checks (terminal, JS sandbox, SQL/Python workers, CSP, service worker)
         shell: bash
