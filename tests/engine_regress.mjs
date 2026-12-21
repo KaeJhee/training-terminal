@@ -8474,13 +8474,13 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     f.fresh(); f.upTo(1);
     app.shownConcepts.add('cpp:introductory');                            // as after a look at the lesson in this visit
     await f.start('cpp'); await f.send('exam\r'); await f.answers('xooooooxooo');
-    f.said.length = 0;
+    f.said.length = 0; const enters = f.right().length;                   // a question with gaps takes one for each
     const out = await f.out(() => f.solve());
     f.has(fails, 'record', out, '10 of 12 right. You passed.', 'Achievement: Tested out', 'ABSOLUTE BEGINNER · C++ · TESTED OUT', 'Introductory is open.', LESSON);
     f.eq(fails, 'the lesson, once', out.split(LESSON).length, 2);
     f.eq(fails, 'then the first question', [app.currentQ.id, app._beg], ['cpp_intro_01', null]);
-    f.eq(fails, 'one live message', f.said.length, 1);
-    f.has(fails, 'live', f.said[0] || '', '10 of 12 right. You passed.', 'tested out', 'Introductory is open');
+    f.eq(fails, 'one live message for each Enter', f.said.length, enters);
+    f.has(fails, 'live', f.said[enters - 1] || '', '10 of 12 right. You passed.', 'tested out', 'Introductory is open');
     f.eq(fails, 'state, run, core', [window.__ghost.begState(app.state, 'cpp'), f.run(), Object.keys(app.state.state.completed.cpp || {})], ['tested', null, []]);
     f.eq(fails, 'activity', app.state.state.activity.filter((a) => /unlock/.test(JSON.stringify(a))).length, 1);
     await f.start('cpp beginner 1');

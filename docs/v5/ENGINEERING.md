@@ -52,6 +52,9 @@ function begCleared(state, track)   // tier off || any known core qid complete |
 function begState(state, track)     // 'off' | 'done' | 'tested' | 'skipped' | 'progress' | 'new', tested in that order
 function begTail(state, track)      // 'BEG 6/10' | 'BEG 10/10' | 'TESTED OUT' | 'SKIPPED' | ''
 function coreOpen(state, track)
+function begNow(state, track)       // '6/10' while the tier comes first, else ''
+function drillTracks(state)         // E22
+function drawExam(pool, seed, last) // 7.1, pure; and begOrder(item, seed), the order of its options
 ```
 
 `skipped` is derived from core progress and never stored. `begCleared` reads core progress from the known ids of `QUESTIONS[track]`, so junk in `completed` clears nothing.
@@ -92,7 +95,7 @@ function coreOpen(state, track)
 | E24 | `cmdScratch`, `cmdTopics`, radar | open to all; 350 items | No change | |
 | E25 | `cmdDebrief`, `scopeNote`, `newScope` | tags drive topics | BEG tier answers call `_sessGrade`; they have no `tags`, so no topic line. Exam answers are not noted | A BEG-only visit shows attempts and no topics |
 | E26 | `recordAttempt`, KPIs, streak chip, sparkline | every graded submit | BEG tier answers call it with `{streak:false}`: attempts and accuracy move, `streak` stays as it is, up or down, because `streak_10` reads it at the next core grade. Exam answers do not call it: a moving accuracy figure would give the result away | Ten right BEG answers and one core answer do not award `streak_10`; a BEG miss leaves a core streak of 7 at 7; KPI text unchanged during an exam |
-| E27 | `Stats.grade`, `Stats.activity`, `Stats.summary`, `cmdStats`, stats export | attempts, correct and time per day | Time counts. `Stats.grade` is not called, so 7 and 30-day accuracy stays core-only. `summary` rows gain `beg: {state, done, of:10}`; `stats` prints one `BEG` line; the JSON export carries it; CSV is unchanged | CSV header identical to v4.5.0 |
+| E27 | `Stats.grade`, `Stats.activity`, `Stats.summary`, `cmdStats`, stats export | attempts, correct and time per day | Time counts. `Stats.grade` is not called, so 7 and 30-day accuracy stays core-only. `summary` rows gain `beg: {state, done, of:10}` while the track's tier is on, and count as started with beginner progress; `stats` prints one `BEG` line; the JSON export carries it; CSV is unchanged | CSV header identical to v4.5.0 |
 
 **Display**
 
@@ -103,7 +106,7 @@ function coreOpen(state, track)
 | E31 | map: `_mapState`, `_mapCaption`, `renderMap`, `_mapActivate` | tier lock from `getCurrentTier` | Gated track: every cell `locked`, label "locked: finish Absolute Beginner first", no `next` cell; activating it prints the `_refuseBeginner` line. Grid, cell count and `mmap-total` unchanged. `begCleared` is computed once per track per render | 350 cells; at most 7 `BegLog.read` calls per render |
 | E32 | `updateHeader` | rank from `getCurrentTier` | Uncleared or in BEG: rank `BEGINNER`, `data-tier="beginner"`, progress `6/10`. Exam: rank `EXAM`, progress `5/12` | |
 | E33 | `updateActionBar`, `_cardOpts`, `renderActiveQuestion` | text from the tier and `Q n of 10` | BEG card and bar (section 5.4) | |
-| E34 | `cmdStatus`, `cmdRank`, `PromoText.trackLine`, `boot` | "Introductory 0/10" for a new track | Uncleared: "Absolute Beginner 6/10". The `rank` insignia stays 1 of 5. Since v4.5.0 `PromoText.trackLine` has a short form below 62 columns (`TIER_STEM`, one row per track): there it reads "BEG 6/10". `boot` says "Previous session: C++ (Absolute Beginner, 6/10)", or names a paused exam | |
+| E34 | `cmdStatus`, `cmdRank`, `PromoText.trackLine`, `boot` | "Introductory 0/10" for a new track | Uncleared: "Absolute Beginner 6/10". The `rank` insignia stays 1 of 5, with one more line below the record of the track: "C++ is in Absolute Beginner, 6/10. Introductory comes after it." Since v4.5.0 `PromoText.trackLine` has a short form below 62 columns (`TIER_STEM`, one row per track): there it reads "BEG 6/10". `boot` says "Previous session: C++ (Absolute Beginner, 6/10)", or names a paused exam | |
 | E37 | `trackLockText` | "you are on C++ Introductory, 0/10" | If the required track is uncleared: "you are on C++ Absolute Beginner, 6/10" | |
 | E46 | `GhostFX.onGraded`, `questionShown` | grows the tier bar | In BEG: flash and shake only. Exam: not called | |
 | E47 | CSS `--tier` ladder | five classes | Add `.beginner { --tier: var(--h-blue); }`; no tier uses `--h-blue` today (the daily drill does, so the BEG card also carries its label in words) | 4.5:1 text contrast in both themes |
@@ -112,7 +115,7 @@ function coreOpen(state, track)
 
 | Id | Place | Today | Change | Accept |
 |---|---|---|---|---|
-| E38 | `paletteItems` | `start <t>` rows | Per open track: `start <t> beginner` and `start <t> beginner exam`. In BEG: `check`, `hint`, `show`, `next`, `back`, `exam`. In an exam: `skip` and `exit` only | |
+| E38 | `paletteItems` | `start <t>` rows | Per open track: `start <t> beginner` and `start <t> beginner exam`. In BEG: `check`, `hint`, `show` (after two misses), `next`, `back`, `concepts`, `cheatsheet`, `exam`, the rows of every track (help, settings, clear, exit) and the other tracks; no sprint, daily or scratch. In an exam: `skip` and `exit` only | |
 | E39 | `COMMANDS_IDLE`, `handleTab` | completes the first word only | Add `book` and `glossary`. Complete `start <partial track>`, then `beginner`, then `exam` | `start c` + Tab lists cpp, cuda |
 | E40 | `cmdHelp`, `cmdInTrackHelp` | rows | Add `start <track> beginner`, `start <track> beginner exam`, `book`, `glossary`; a BEG help with the keys of section 5.3. The `share` row also names Absolute Beginner progress once a tier is on | |
 | E42 | `ShareCode`, `importAny`, `importJson`, `_doImport`, `cmdShare`, `cmdExport` | completions only | Section 8 | |
@@ -308,7 +311,7 @@ The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `outp
 
 ### 5.4 Touch and screen reader
 
-- **E68.** `#guided-bar` sits in the action bar. Option and spot formats show one real `<button>` per choice (letter or number, `aria-label` with the full text), at least 40 by 40 px below 900 px. RUN is hidden for guided items; SUBMIT reads "CHECK"; a read page shows "NEXT". A tap runs the same path as typing the letter and Enter, and prints it in the terminal. Below 900 px, and for any touch, a tap does not call `term.focus()`, so the device's keyboard stays down; a mouse click or Enter on a wide screen does, so typing goes on. The second click of a mouse double click within 350 ms of a new step is ignored. If focus was inside the group, it moves to the group's first button afterwards, or to CHECK or NEXT when the next step has no buttons. For the same reason a tap on a Start button puts the focus on NEXT below 900 px, not into the terminal. At 320 px the Start row makes the action bar two rows high at GHOST>; until v4.5.0 its second row was cut off.
+- **E68.** `#guided-bar` sits in the action bar. Option and spot formats show one real `<button>` per choice (letter or number, `aria-label` with the full text), at least 40 by 40 px at 900 px and below. RUN is hidden for guided items; SUBMIT reads "CHECK"; a read page shows "NEXT". A tap runs the same path as typing the letter and Enter, and prints it in the terminal. At 900 px and below, and for any touch, a tap does not call `term.focus()`, so the device's keyboard stays down; a mouse click or Enter on a wide screen does, so typing goes on. The second click of a mouse double click within 350 ms of a new step is ignored, also when that step was the last one and RUN, SUBMIT or a Start button now stands there. An Enter that is held down from the tier into the core counts once. If focus was inside the group, it moves to the group's first button afterwards, or to CHECK or NEXT when the next step has no buttons. For the same reason a tap on a Start button puts the focus on NEXT at 900 px and below, not into the terminal. At 320 px the Start row makes the action bar two rows high at GHOST>; until v4.5.0 its second row was cut off.
 - **E69.** The question card shows the item as HTML built with `hEl` and `textContent`: prompt, numbered code lines, options as buttons. Page HTML comes only from `build.py`'s renderer, like the cheatsheet.
 - **E70.** One `#sr-live` message per step, holding the verdict, the feedback and the next item: "Correct. ... Item 4 of 10. Choose one. A: ... B: ...". Code over 300 characters is replaced by "The code is in the Question panel".
 
@@ -324,7 +327,7 @@ The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `outp
 2. **First screen,** while the tier is `new`. The track banner, one sentence on what the tier is, "Know the basics already? Type `exam`: 12 questions, 10 right opens Introductory.", and last the help block of LEARNING.md L-49, which ends with "Press Enter to start." It is a screen of its own and waits for Enter: page 1 is about 26 rows and would push the block out of sight. When this device already has beginner progress, only "Press Enter to start." is left of the block.
    A step that is taller than the terminal is shown from its first line, and a page then says "scroll down for the rest".
 3. **Bundle missing** after a 4 s wait, as in `_ensureBundle`: "The beginner lessons did not load. Check the connection and type `start cpp` again." No state change. The next `start` fetches the file again, also when something else came in its place.
-4. **Clearing.** When `begCleared` goes from false to true: a record of at most 6 lines ("ABSOLUTE BEGINNER · C++ · CLEARED" or "TESTED OUT", 10 cells, "Introductory is open"), activity type `unlock`, the HUD stamp through `GhostMotion` (none with motion off), one live message, then the Introductory lesson, the key lines and the first Introductory question (E36). Shown once per track, marked by `c` in `ghost.beg.v1`. A learner who was `skipped` gets one line instead and returns to GHOST>.
+4. **Clearing.** When `begCleared` goes from false to true: a record of at most 6 lines ("ABSOLUTE BEGINNER · C++ · CLEARED" or "TESTED OUT", 10 cells unless no item is done, "Introductory is open"), activity type `unlock`, the HUD stamp through `GhostMotion` (none with motion off), one live message, then the Introductory lesson, the key lines and the first Introductory question (E36). Shown once per track, marked by `c` in `ghost.beg.v1`. A learner who was `skipped` gets one line instead and returns to GHOST>.
 5. **Revisit.** Re-answering a done item changes no record. After item 10 a cleared tier ends at GHOST>; if another tab started the tier again, item 10 leads to the first undone item instead.
 
 **E72.** *Accept:* a keyboard run from `start cpp` through the lesson to the first Introductory question; reset; the same through the exam.
@@ -333,12 +336,12 @@ The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `outp
 
 ### 7.1 Draw
 
-`drawExam(track, seed, last)` is pure and uses the existing `hash32` and `mulberry32`.
+`drawExam(pool, seed, last)` is pure and uses the existing `mulberry32`; `pool` is the track's list of exam items. The order of an item's options is `begOrder(item, hash32(seed + id))`, so nothing but the seed is stored.
 
 1. Per group: shuffle its items, then move items of the previous attempt (`last`) to the back.
 2. Shuffle the group order. Take one item per group in rounds until there are 12.
 3. While fewer than 5 are typed: replace a non-typed item by an unused typed item of the same group.
-4. Shuffle the 12. Shuffle each item's options unless `fixed`.
+4. Shuffle the 12. Shuffle each item's options unless `fixed`. *Accept:* `guided_qa` section 10, 200 seeds each on six shapes of pool, and six draws with one rule taken out that must fail.
 
 Simulated for 6 to 12 groups at the lint-minimum pool, 20,000 consecutive attempts each: always 12 distinct items, at most 1 item difference between groups, 5 or more typed, **at least 9 of 12 different from the previous attempt**, and every pool item reached.
 
@@ -350,19 +353,21 @@ The seed is 32 random bits from `crypto`, stored with the run.
 
 | State | Event | Next | Effect |
 |---|---|---|---|
-| none | `start <t> beginner exam`, or `exam` in the tier | running(1) | draw, write `ghost.exam.v1`, print the rules in 4 lines |
+| none | `start <t> beginner exam`, or `exam` in the tier | running(1) | draw, write `ghost.exam.v1`, print the rules in 4 lines, close an open cheatsheet |
 | none | the same, for a locked track | none | `_refuseLocked` |
 | running(i) | a graded answer | running(i+1), or scored after 12 | store right or wrong; "Saved." only |
 | running(i) | blank or unknown letter | running(i) | not graded |
 | running(i) | `skip` | running(i+1), or scored after 12 | counts as not correct; asks for confirmation once per run |
+| running(i) | `back` in gap 2 or 3 of a question | running(i) | the gap before, as in the tier; nothing is graded before the last gap |
+| running(i) | `exam`; `help` | running(i) | shows the question again; the keys, and what the exam is (7.3) |
 | running(i) | hint, show, reveal, concepts, examples, cheatsheet, glossary, book, next, back, sprint, daily, review, scratch, a map cell, a qid link, REF | running(i) | "Not during the exam. `exit` pauses it." |
-| running(i) | `exit`, Ctrl+C, a track button | paused(i) | "Paused at question 5 of 12." |
+| running(i) | `exit`, Ctrl+C, a track button or `start ...` | paused(i) | "Paused at question 5 of 12. `start sql beginner exam` goes on." The number is the stored one, so a tab that is behind says where the run is |
 | running(i) | reload, tab closed, crash | paused(i) | the run was stored before question i was shown |
 | paused(i) | `start <t> beginner exam` | running(i) | the same question, the same option order |
 | paused(i) | `start <t> beginner exam new`, or an exam in another track | running(1) | the old run is dropped and not counted, after one line saying so |
 | running or paused | reset or import, any tab | none | the run is deleted |
 
-**Scored.** Delete the run and update `x`. *Pass (10 or more):* score, `tested_out`, the clearing record. *Fail:* score, then one line per group with a miss, giving its label and `read` references (book sections first when a book exists, else "`start sql beginner 3`"), then "Try again any time: the questions change." It never lists the missed questions or their answers.
+**Scored.** Delete the run and update `x`. *Pass (10 or more):* score, `tested_out`, the clearing record; for a tier that was open already, one line instead of the record. *Fail:* score, then one line per group with a miss, giving its label and its `read` references: pages and items by number, and "`start sql beginner 3`" for the first of them the learner may open now (book sections come first once the reader exists, chunk 13). Then what `start sql beginner` does, and "Try the exam again any time: the questions change." It never lists the missed questions or their answers.
 
 **Two tabs.** Each run has a random `id`. Before grading, the tab reads the key again. If the `id` differs it prints "This exam was replaced in another tab" and leaves without counting; the same, with "ended", when no run is there (finished, reset or import elsewhere). `ExamRun.check(id, at)` and `answer(id, at, v)` say which case it is. (`answer` stores 1 for `1` or `true`, 2 for `2`, and 0 for anything else; `start` returns null for a run that could not be read back and leaves the paused one.) If the `id` is the same but `a.length` is not the number of the question on screen minus 1, another tab has gone on: the answer is not graded, the run is loaded again and its current question is shown with "You went on in another tab. Here is where you are." **A changed pool** (an update between two visits): a stored item id that no longer exists drops the run with one line and draws again.
 
