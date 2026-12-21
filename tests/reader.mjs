@@ -838,7 +838,7 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
   p = await widgetsOf(DOING); w = box(p, 'What does this print?'); const field = w.locator('.rd-field'); check(await off(button(w, 'Check')), 'typed: Check is off'); await field.fill('33'); await field.press('Enter'); t = await words(w);
   check(/It prints 6 That would be the two texts side by side\. 3 and 3 make 6\./.test(t), 'R95: a typed guess with its own reply', t); await button(w, 'Try again').click(); check(await field.inputValue() === '' && await field.evaluate((e) => e === document.activeElement), 'typed: Try again'); await field.fill(' 6 '); await field.press('Enter'); check(/Yes 3 and 3 make 6\./.test(await words(w)), 'typed: right', await words(w));
   w = box(p, 'Find the mistake'); check(await w.getByRole('radio').count() === 3 && await w.locator('label').first().innerText().then(flat).then((x) => /^1 ?: ?int jam = 4$/.test(x)), 'R97: a line with its number', await w.locator('label').first().innerText());
-  await w.locator('label').nth(1).click(); await button(w, 'Check').click(); t = await words(w); check(/It is line 1\. Line 2: This line is fine\. The ; at the end is missing\. Put right: int jam = 4;/.test(t) && !/Look at another/.test(t), 'R96: the spot widget', t); await p.context().close();
+  await w.locator('label').nth(1).click(); await button(w, 'Check').click(); t = await words(w); check(/It is line 1\. Line 2: That line is fine\. The ; at the end is missing\. Put right: int jam = 4;/.test(t) && !/Look at another/.test(t), 'R96: the spot widget', t); await p.context().close();
 
   // Checkpoints (R110-R112): a wrong answer gives nothing away, the last right one ends the section.
   p = await widgetsOf(DOING); w = box(p, 'Check yourself'); const fill = w.locator('.rd-ck').first(), gaps = fill.locator('input'); await gaps.nth(0).fill('int'); await gaps.nth(1).fill('Buns'); await gaps.nth(1).press('Enter'); t = await words(fill);
@@ -862,7 +862,8 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
   const texts = {};
   for (const motion of ['full', 'reduced', 'off']) {
     p = await widgetsOf(CPP + BEG, { motion, viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
-    await box(p, 'Tap a piece to see what it does').locator('.rd-parts button').nth(4).tap(); await button(box(p, 'Two boxes on a shelf'), 'Next').tap(); await button(box(p, 'Two boxes on a shelf'), 'Next').tap();
+    w = box(p, 'Tap a piece to see what it does'); const high = [await tall(w)]; for (let i = 0; i < 5; i++) { await w.locator('.rd-parts button').nth(i).tap(); high.push(await tall(w)); }
+    check(new Set(high).size === 1, 'R91: the page does not jump at 375, ' + motion, high); await button(box(p, 'Two boxes on a shelf'), 'Next').tap(); await button(box(p, 'Two boxes on a shelf'), 'Next').tap();
     w = box(p, 'Change the 12. What will the screen show?'); await w.locator('textarea').fill('int loaves = 40;\nstd::cout << loaves;'); await button(w, 'Show output').tap(); w = box(p, 'Your turn'); await button(w, 'Hint').tap(); await w.locator('textarea').fill('int trays = 6;'); await button(w, 'Check').tap();
     w = box(p, 'What does this print?'); await w.locator('label').first().tap(); await button(w, 'Check').tap(); await p.waitForTimeout(700); texts[motion] = (await p.locator('.rd-w').evaluateAll((l) => l.map((x) => x.innerText).join('\n'))).replace(/\s+/g, ' ');
     check(['The semicolon.', 'Step 3 of 3', 'It prints 40', 'Hint. Type, name', 'Yes That does what', 'Your guess'].every((x) => texts[motion].includes(x)), 'R75: every kind by touch, ' + motion, texts[motion]); await p.context().close();

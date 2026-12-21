@@ -224,7 +224,6 @@ code:
   int all = jam + tea;
 answer: 1
 why: The ; at the end is missing.
-why 2: This line is fine.
 fixed: int jam = 4;
 ```
 
