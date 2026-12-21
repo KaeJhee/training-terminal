@@ -8815,6 +8815,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         const [one, two] = f.right();
         f.eq(fails, 'gap prompt', app.prompt, `gap 1 of ${gaps}> `);
         await f.send('zz9\r'); f.eq(fails, 'a wrong gap 1 says nothing', [app.prompt, a()], [`gap 2 of ${gaps}> `, want]); await f.send('back\r');
+        // The tier takes the whole line in gap 1. Here that would say it is right.
+        if (it.code.length === 1) { await f.send(it.code[0].replace(/\[\[(\d)\]\]/g, (_, k) => f.right()[k - 1]) + '\r'); f.eq(fails, 'the whole line in gap 1', [app.prompt, a()], [`gap 2 of ${gaps}> `, want]); await f.send('back\r'); }
         await f.send(one + '\r'); f.eq(fails, 'gap 2', app.prompt, `gap 2 of ${gaps}> `);
         await f.send('\r'); f.eq(fails, 'an empty gap 2', app.prompt, `gap 2 of ${gaps}> `);
         await f.send('back\r'); f.eq(fails, 'back', [app.prompt, f.at()], [`gap 1 of ${gaps}> `, 'item ' + n]);
