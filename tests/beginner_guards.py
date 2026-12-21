@@ -95,11 +95,12 @@ def make_tree() -> None:
 
 def install(items: dict, exam: dict, *, ready: bool = True, opened: bool = False, concepts: bool = True) -> None:
     """The fixture as src/content/beginner/cpp, and nothing else in that folder. The glossary of a
-    track without a book names its beginner pages (B23), so it goes too."""
+    track without a book names its beginner pages (B23), so it goes too, and so does its built file (E80)."""
     shutil.rmtree(TREE / CONTENT / "beginner")
     for d in (TREE / CONTENT / "glossary").iterdir():
         if not (TREE / CONTENT / "books" / d.name).is_dir():
             shutil.rmtree(d)
+            (TREE / "books" / f"glossary-{d.name}.json").unlink(missing_ok=True)
     for f in FIXTURE.glob("cpp/page-*.md"):
         write(CPP / f.name, f.read_text(encoding="utf-8"))
     write_json(CPP / "items.json", items)
@@ -671,9 +672,13 @@ def shipped_cases() -> None:
             continue                                   # a track with a book: B62 and book_guards.py
         rel = CONTENT / "glossary" / t / "beg.md"
         text = read(rel)
-        write(rel, re.sub(r"(?ms)^id: variable\n.*?^(?=id:)", "", text, count=1).replace(", variable\n", "\n").replace("see: variable, ", "see: "))
+        pages = json.loads(read(CONTENT / "beginner" / t / "items.json"))["pages"]
+        gone = next(c for p in pages for c in p["concepts"] if f"id: {c}\n" in text)
+        entries = [e for e in re.split(r"(?m)^(?=id: )", text) if not e.startswith(f"id: {gone}\n")]
+        others = lambda m: ", ".join(x for x in m.group(1).split(", ") if x != gone)
+        write(rel, re.sub(r"(?m)^see: (.*)\n", lambda m: f"see: {others(m)}\n" if others(m) else "", "".join(entries)))
         code, out = build("--check")
-        check(code == 1 and "no entry or alias for the concept 'variable'" in out and "B28" in tags(out), f"tiers: {t}, a glossary without an entry is red", out)
+        check(code == 1 and f"no entry or alias for the concept '{gone}'" in out and "B28" in tags(out), f"tiers: {t}, a glossary without an entry is red", out)
         (TREE / rel).unlink()
         code, out = build("--check")
         check(code == 1 and "B28" in tags(out), f"tiers: {t} without a glossary is red", out)
