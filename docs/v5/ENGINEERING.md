@@ -116,7 +116,7 @@ function coreOpen(state, track)
 | E39 | `COMMANDS_IDLE`, `handleTab` | completes the first word only | Add `book` and `glossary`. Complete `start <partial track>`, then `beginner`, then `exam` | `start c` + Tab lists cpp, cuda |
 | E40 | `cmdHelp`, `cmdInTrackHelp` | rows | Add `start <track> beginner`, `start <track> beginner exam`, `book`, `glossary`; a BEG help with the keys of section 5.3 | |
 | E42 | `ShareCode`, `importAny`, `importJson`, `_doImport`, `cmdShare`, `cmdExport` | completions only | Section 8 | |
-| E43 | `cmdReset`, `handleConfirmReset` | counts core items | Text adds "and Absolute Beginner progress"; clears the new keys (section 8.1) | |
+| E43 | `cmdReset`, `handleConfirmReset` | counts core items | When there is such progress or an exam run, the text adds "and your Absolute Beginner progress"; clears the four new keys (section 8.1) | |
 | E52 | Texts that name the code: `cmdHelp`'s import row, `cmdImport`'s prompt, `ShareCode.decode`'s "codes start with GT1-" | "GT1-…" | "GT1-… or GT2-…", and "codes start with GT1- or GT2-" | grep: no user text names GT1 alone |
 | E44 | `storage` listener | state and ledger keys | On `ghost.beg.v1` or `ghost.exam.v1`: re-render rail, header, map and bar; no settle, no merge | Two-tab test |
 | E48 | `theme-boot.js` | theme and motion | No change | |
@@ -361,7 +361,7 @@ The seed is 32 random bits from `crypto`, stored with the run.
 
 **Scored.** Delete the run and update `x`. *Pass (10 or more):* score, `tested_out`, the clearing record. *Fail:* score, then one line per group with a miss, giving its label and `read` references (book sections first when a book exists, else "`start sql beginner 3`"), then "Try again any time: the questions change." It never lists the missed questions or their answers.
 
-**Two tabs.** Each run has a random `id`. Before grading, the tab reads the key again. If the `id` differs it prints "This exam was replaced in another tab" and leaves without counting. If the `id` is the same but `a.length` is not the number of the question on screen minus 1, another tab has gone on: the answer is not graded, the run is loaded again and its current question is shown with "You went on in another tab. Here is where you are." **A changed pool** (an update between two visits): a stored item id that no longer exists drops the run with one line and draws again.
+**Two tabs.** Each run has a random `id`. Before grading, the tab reads the key again. If the `id` differs it prints "This exam was replaced in another tab" and leaves without counting; the same, with "ended", when no run is there (finished, reset or import elsewhere). `ExamRun.check(id, at)` and `answer(id, at, v)` say which case it is. If the `id` is the same but `a.length` is not the number of the question on screen minus 1, another tab has gone on: the answer is not graded, the run is loaded again and its current question is shown with "You went on in another tab. Here is where you are." **A changed pool** (an update between two visits): a stored item id that no longer exists drops the run with one line and draws again.
 
 **E73.** *Accept:* one test per row; reload at question 5 shows the same item id and option order; two pages of one browser for the tab rules, among them: both show question 5, A answers, B answers; `a` has 5 entries, and B shows question 6.
 
@@ -379,14 +379,14 @@ All reads and writes go through `PromoStore`. Every read validates; every write 
 
 | Key | Shape | Caps | `reset` | `import` |
 |---|---|---|---|---|
-| `ghost.beg.v1` | `{v:1, n:1?, t:{cpp:{d:[1,3], r:[1], i:{"3":{w:2,h:1,s:1}}, x:{n:4,b:9,at:ms,p:ms,l:[ids],g:[groups]}, c:1?}}}` | 32,768 characters; `d` 1-10; `w` 99, `h` 3, `n` 999; `l` 12 ids; `g` 12; 16 tracks | cleared | section 8.2 |
+| `ghost.beg.v1` | `{v:1, n:1?, t:{cpp:{d:[1,3], r:[1], i:{"3":{w:2,h:1,s:1}}, x:{n:4,b:9,at:ms,p:ms,l:[ids],g:[groups]}, c:1?}}}` | 32,768 characters; `d` 1-10; `r` 1-4; `w` 99, `h` 3, `n` 999; `l` 12 ids; `g` 12; 16 tracks | cleared | section 8.2 |
 | `ghost.exam.v1` | `{v:1, id, track, seed, q:[12 ids], a:[0, 1 or 2, ...], t0}`; 1 right, 0 wrong, 2 skipped | 2,048 characters; one run per browser | cleared | cleared |
 | `ghost.book.v1` | reading progress, position, bookmarks, checkpoints; fields are READER.md's | `v:1`, 65,536 characters, ids `[a-z0-9.-]{1,60}`, 200 sections per book, 50 bookmarks | cleared | kept (device history, like `ghost.daily.v1`) |
 | `ghost.gloss.v1` | `{v:1, t:{cpp:["variable", ...]}}`, distinct terms looked up, oldest first | 65,536 characters, 400 terms per track; a write that would go over drops the oldest terms of the longest list first, so a value we wrote is never too big to read | cleared | kept |
 
 Fields of `ghost.beg.v1`: `d` done items; `r` read pages; `i` per item misses, hint level and shown; `x` exam attempts, best score, last time, time passed (0 if not), last item ids, groups missed; `c` clearing record shown; top-level `n` "New in v5.0" line shown.
 
-**E75, validation.** Not an object, another `v`, or over the cap: read as empty. A bad entry is dropped alone. `d` and `r` keep integers in range, sorted and unique. "Passed" needs `x.p > 0`. Unknown tracks are carried when the key is track-shaped and the value validates. Parsed results are cached by the raw text, so repeated reads in one render parse once.
+**E75, validation.** Not an object, another `v`, or over the cap: read as empty. A bad entry is dropped alone. `d` and `r` keep integers in range, sorted and unique. A count over its cap is the cap, so a later release may raise one. "Passed" needs `x.p > 0`. Unknown tracks are carried when the key is track-shaped and the value validates. Parsed results are cached by the raw text, so repeated reads in one render parse once.
 
 **Merging.** Within one write, `d` and `r` are unions and `p` keeps the first time, so two v5 tabs do not undo each other. Only reset, and an import that carries BEG data, remove entries.
 
@@ -396,10 +396,10 @@ Fields of `ghost.beg.v1`: `d` done items; `r` read pages; `i` per item misses, h
 
 **E76.** `exportJson` adds `beginner: {v:1, t:{cpp:{d:[...], p:1}}}` when there is any. It never includes the exam run, `i`, `n`, `l` or `g`.
 
-- `importJson` with a valid `beginner` field replaces `d` and the pass flag for all tracks (`p` becomes the import time).
+- `importJson` with a valid `beginner` field replaces each track's whole record: `d` and the pass flag come from the file (`p` becomes the import time), pages, misses and exam counts go, and `c` is set for a cleared track, so no old clearing record is shown later. `n` stays, and so does a track this page does not know unless the file names it. The same for GT2.
 - An invalid field fails the import with the shape message and changes nothing.
 - Since v4.5.0 `importJson` keeps the completions of a track that a file does not name (a v4.4 file has no `hip` key) and returns the tracks it replaced; `_doImport` prints a line about the kept ones. The BEG line comes after it.
-- **No `beginner` field** (every file from v4.5 or earlier): this device's BEG progress is kept, with the line "Absolute Beginner progress on this device kept."
+- **No `beginner` field** (every file from v4.5 or earlier): this device's BEG progress is kept, with the line "Absolute Beginner progress on this device kept." when there is any.
 - Older releases drop the field. Checked by running `_normalize` of v4.2.0, v4.3.0, v4.3.1, v4.4.0 and d6ea028 on such a file: each returns only its own five fields.
 
 ### 8.3 Share code
@@ -412,7 +412,7 @@ Fields of `ghost.beg.v1`: `d` done items; `r` read pages; `i` per item misses, h
 | 1 | active track, as GT1 |
 | 2-3, 4-5 | core set tag and N = 350, as GT1 |
 | 6-49 | the core bitset, **same bit positions as GT1** |
-| 50-51 | BEG set tag: low 16 bits of CRC-32 over the BEG id list |
+| 50-51 | BEG set tag: low 16 bits of CRC-32 over the 77 names of the bits, joined with commas: `py_beg_01` to `py_beg_10`, `py_beg_exam`, `sql_beg_01`, ... |
 | 52 | B = 77 |
 | 53-62 | BEG bitset: per track in `TRACKS` order, items 1-10 then "exam passed"; 3 zero pad bits |
 | 63-66 | CRC-32 |
@@ -426,9 +426,9 @@ Fields of `ghost.beg.v1`: `d` done items; `r` read pages; `i` per item misses, h
 | GT1, 47 characters | `LEGACY_4`, 200 questions | device's BEG kept |
 | GT1, 64 characters | `LEGACY_6`, 300 | kept |
 | GT1, 72 characters | current table, 350 | kept |
-| GT2, 90 characters | current table and 77 BEG bits | replaced; `i` and the `x` counters cleared, `p` = import time when the bit is set |
+| GT2, 90 characters | current table and 77 BEG bits | replaced, as in 8.2; `p` = import time when the bit is set |
 
-All existing checks (canonical form, CRC, counts, set tags, pad bits, no echo of the input) apply to both sections. The version error becomes "this page reads GT1 and GT2 codes" (other texts: E52). `MAX_LEN` stays 160. The import message adds "Absolute Beginner: 14 items, 2 tracks tested out" or the "kept" line; `cmdShare` prints the same.
+All existing checks (canonical form, CRC, counts, set tags, pad bits, no echo of the input) apply to both sections. A GT2 code with no BEG bit set is refused: the encoder never writes one. The version error becomes "this page reads GT1 and GT2 codes" (other texts: E52). `MAX_LEN` stays 160. The import message adds "Absolute Beginner: 14 items, 2 tracks tested out" or the "kept" line; `cmdShare` prints the same.
 
 **An older release given a GT2 code.** Checked by running each release's own `ShareCode`: v4.2.0, v4.3.0, v4.3.1, v4.4.0 and d6ea028 all recognise it as a code and refuse it with "share code version is not supported here (this page reads GT1 codes)", changing nothing. The same content sent as a longer GT1 code makes d6ea028 say "72 characters expected after GT1-, got 90 (cut off, or extra characters?)", which is why it is not used.
 
@@ -436,7 +436,7 @@ All existing checks (canonical form, CRC, counts, set tags, pad bits, no echo of
 
 ## 9. Achievements
 
-**E79.** Six new entries, appended after the present 21 (27 in all; `Achievements.MAX` is 64). None of the 21 changes. BEG answers do not run `Achievements.evaluate` and do not touch `streak` (E26), so `streak_10`, `first_clear`, `tier_no_hints` and `tier_first_try` stay core-only.
+**E79.** Six new entries, appended after the present 21 (27 in all; `Achievements.MAX` is 64). None of the 21 changes. BEG answers do not run `Achievements.evaluate` and do not touch `streak` (E26), so `streak_10`, `first_clear`, `tier_no_hints` and `tier_first_try` stay core-only. The other way round, a core grade never awards one of the six (`own`): the tier, the exam and the reader do, and `derive` adds what is proven at boot and after an import. The panel, the chip and `achievements` list one of the six only when it can be earned on this page (the first two: `BEG_TRACKS` is not empty; the book's four: `BOOKS_ON`, which chunk 13 sets) or is already earned, so an unfinished tier or book is not advertised.
 
 | id | Label | Exact condition | Checked | `derive` |
 |---|---|---|---|---|
@@ -447,7 +447,7 @@ All existing checks (canonical form, CRC, counts, set tags, pad bits, no echo of
 | `bookworm` | Bookworm | every chapter of one book done | last checkpoint | yes |
 | `lexicon` | Lexicon | 25 distinct terms in `ghost.gloss.v1`, all tracks together. A term counts when its card or `glossary <term>` output is shown; the index list does not | on lookup | yes |
 
-Award with `into`, so the notice rides in the step's one live message. Older tabs carry the new ids unchanged. *Accept:* the count row becomes 27; each entry has one test just below and one at its threshold.
+Award with `into`, so the notice rides in the step's one live message. Older tabs carry the new ids unchanged. *Accept:* the registry holds 27, and the panel 21 while nothing is switched on, 23 with a tier, 27 with the reader too; each entry has one test just below and one at its threshold.
 
 ## 10. build.py, files, service worker, size
 
@@ -520,7 +520,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/engine_regress.mjs` | flow, exam table, storage, share, gate table E61, keyboard, tap, screen reader, offline | `test` |
 | `tests/pattern_qa.mjs` | also reads the cpp, cuda and hip `write` questions from `items.json` | `test`, `hip` |
 
-**E92, fixture.** A fresh browser is now gated, so every existing row that starts a track from empty storage would land in BEG. `tests/lib/beg_seed.mjs` exports a script that marks all tracks as passed; each of the seven `fresh()` helpers in `engine_regress` and each raw new context runs it. Rows about BEG start from truly empty storage. This lands in the same PR as the gate.
+**E92, fixture.** A fresh browser is now gated, so every existing row that starts a track from empty storage would land in BEG. `tests/lib/beg_seed.mjs` exports a script that marks all tracks as passed; each of the `fresh()` helpers in `engine_regress` and each raw new context runs it. Rows about BEG start from truly empty storage. A passed exam makes `share` write GT2 and `export` add `beginner`, so the rows about GT1 codes and v4.5 files call `__begSeed(false)`; they have core progress, which clears the tier by itself. The same file has `openBeginner(html, tracks)`, the built page with the tier switched on, for tests.
 
 ### 11.2 Red-team floors (E93)
 
