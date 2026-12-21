@@ -331,6 +331,22 @@ def fixture_cases() -> None:
     write_json(CONTENT / "concepts.json", cmap)
     code, out = build("--check")
     check(code == 1 and tags(out) == {"E84"}, "E84: a tier item whose first concept has no section is red", out)
+    # A map that this build cannot read is an error with a name, not a crash.
+    for what, change in (("a concept that is a text", lambda m: m["tracks"]["cpp"].update({"int": "whole numbers"})),
+                         ("a place without a ref", lambda m: m["tracks"]["cpp"]["int"]["taught"][0].pop("ref")),
+                         ("a question that assumes a text", lambda m: m.update(assumes={"cpp_beg_01": "program"}))):
+        cmap = json.loads((FIXTURE / "concepts.json").read_text(encoding="utf-8"))
+        change(cmap)
+        write_json(CONTENT / "concepts.json", cmap)
+        code, out = build("--check")
+        check(code == 1 and "E77.7" in tags(out) and "Traceback" not in out, f"E77.7: concepts.json with {what} is red", out)
+    # E77.7 with the real map: a typing mistake in a tier item, now that the map and not the tier says what exists.
+    write(CONTENT / "concepts.json", (REPO / CONTENT / "concepts.json").read_text(encoding="utf-8"))
+    items = copy.deepcopy(ITEMS)
+    items["items"][3]["assumes"] = [*items["items"][3]["assumes"], "semi-colon"]
+    write_json(CPP / "items.json", items)
+    code, out = build("--check")
+    check(code == 1 and tags(out) == {"E77.7"}, "E77.7: an id that the real concepts.json does not have is red", out)
 
 
 def file_cases() -> None:
