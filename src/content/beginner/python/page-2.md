@@ -2,19 +2,19 @@
 
   Programs need to remember things: how
   many cars came in, how many are done.
-  Each fact goes into a variable.
+  Each fact goes into a <<bold>>variable<</bold>>.
 
   Picture a box with a label on the front
   and room for one thing inside.
 
-      van_total = 6
+      van_total = <<blue>>6<</blue>>
 
       van_total   the label
       =           put in the box
-      6           the thing inside
+      <<blue>>6<</blue>>           the thing inside
 
-  The label is also called the name. The
-  thing inside is called the value.
+  The label is also called the <<bold>>name<</bold>>. The
+  thing inside is called the <<bold>>value<</bold>>.
 
   In maths, = says two things are equal.
   Here it is an action: put the value on
@@ -26,7 +26,7 @@
   and no quote marks. Text can go into a
   box too. It needs its quote marks:
 
-      van_driver = 'Kim'
+      van_driver = <<green>>'Kim'<</green>>
 
   You choose the name, with a few rules:
 

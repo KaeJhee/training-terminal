@@ -3,14 +3,14 @@
   To use what is in a box, write its name
   without quote marks.
 
-      key_total = 4
-      print(key_total)   # 4
+      key_total = <<blue>>4<</blue>>
+      <<amber>>print<</amber>>(key_total)   <<dim>># 4<</dim>>
 
   With quote marks it is only text, and
   you would see the word key_total
   instead.
 
-  See the # above? It starts a comment, a
+  See the # above? It starts a <<bold>>comment<</bold>>, a
   note for people. Python skips the rest
   of that line. Here, comments show you
   the result.
@@ -18,7 +18,7 @@
   You can put a new value in the same
   box:
 
-      key_total = 9
+      key_total = <<blue>>9<</blue>>
 
   There is room for one thing, so 9 goes
   in and the old 4 is gone.
@@ -26,7 +26,7 @@
   The right side is always worked out
   first:
 
-      key_total = key_total + 1
+      key_total = key_total + <<blue>>1<</blue>>
 
   Read the box (9), add 1, put the answer
   (10) back in. + adds, - takes away and

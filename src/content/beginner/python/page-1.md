@@ -1,6 +1,6 @@
 # WHAT A PROGRAM IS
 
-  A program is a list of instructions for
+  A <<bold>>program<</bold>> is a list of instructions for
   a computer, like a job card for a
   mechanic. The computer does the first
   line, then the next one, from top to
@@ -10,15 +10,15 @@
   You will write in Python. Here is one
   instruction:
 
-      print('Lights on')
+      <<amber>>print<</amber>>(<<green>>'Lights on'<</green>>)
 
   It shows the words Lights on.
-  Programmers call that printing, but no
+  Programmers call that <<bold>>printing<</bold>>, but no
   paper is used.
 
-      print         show on the screen
+      <<amber>>print<</amber>>         show on the screen
       (  )          hold what to show
-      'Lights on'   the text to show
+      <<green>>'Lights on'<</green>>   the text to show
 
   The quote marks say where the text
   starts and stops. They are not shown.
@@ -30,6 +30,6 @@
 
   Python reads the whole program first.
   If it cannot read a line, nothing runs.
-  You get an error message that names the
+  You get an <<bold>>error message<</bold>> that names the
   line. That happens to every programmer.
   The message is there to help you.

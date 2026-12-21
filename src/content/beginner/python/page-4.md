@@ -3,11 +3,11 @@
   From here on you get tasks in words. A
   few words come back again and again.
 
-      define   make a new box
-      set      put a value in a box
-      assign   the same as set
-      store    the same as set
-      print    show it: print( )
+      <<bold>>define<</bold>>   make a new box
+      <<bold>>set<</bold>>      put a value in a box
+      <<bold>>assign<</bold>>   the same as set
+      <<bold>>store<</bold>>    the same as set
+      <<bold>>print<</bold>>    show it: <<amber>>print<</amber>>( )
 
   In Python the first four all lead to
   one kind of line: name = value.
@@ -18,16 +18,16 @@
   it to 5.
 
       mirror_count   the name
-      5              the value
+      <<blue>>5<</blue>>              the value
 
-      mirror_count = 5
+      mirror_count = <<blue>>5<</blue>>
 
   Some tasks say the value first:
 
   Store 'Monday' in a variable named
   wash_day.
 
-      wash_day = 'Monday'
+      wash_day = <<green>>'Monday'<</green>>
 
   The name still goes on the left. The
   quote marks belong to the text, so copy
