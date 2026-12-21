@@ -271,8 +271,8 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-group { min-width: 0 }
 .rd-group.is-framed { padding: 8px 10px 10px; border: var(--r-edge) }
 .rd-group small { display: block; margin-bottom: 6px }
-.rd-gs { display: grid; gap: 4px; overflow-x: auto }
-.rd-g { position: relative; min-width: 22px; height: 34px; font: 14px/1 var(--mono); border: var(--r-edge); color: var(--r-muted) }
+.rd-gs { display: grid; gap: 4px; padding: 1px; overflow-x: auto }
+.rd-g { position: relative; height: 34px; font: 14px/1 var(--mono); border: var(--r-edge); color: var(--r-muted) }
 .rd-g.is-seen { background: hsl(var(--h-blue) / .16); color: var(--r-fg) }
 .rd-g.is-on { background: hsl(var(--h-up) / .2); border-color: var(--r-up); color: var(--r-fg) }
 .rd-opt.is-tried, .rd-road.is-dark, .rd-g.is-off { border-style: dashed }
@@ -376,7 +376,7 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
   .rd-st.is-read, .rd-st.is-done { background: CanvasText }
   .rd-prog i { background: Highlight }
   .is-seen::after, .rd-dot { background: CanvasText }
-  .rd-wires path { stroke: CanvasText }
+  .rd-wires path, .rd-ptr path { stroke: CanvasText }
 }
 @media print {
   body:has(> .reader) > :not(.reader) { display: none !important }

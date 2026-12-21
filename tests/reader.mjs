@@ -781,7 +781,8 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
   w = box(p, 'Twelve lanes');
   const seenIn = (sel) => w.locator('.is-now').evaluate((l, s) => { const c = l.querySelector('.rd-cells, .rd-gs').getBoundingClientRect(), x = l.querySelector(s).getBoundingClientRect(); return x.left >= c.left - 1 && x.right <= c.right + 1; }, sel);
   check(await seenIn('.is-write'), 'R104: the last cell is in view'); await button(w, 'Next').click(); check(await seenIn('.is-read'), 'R104: then the first');
-  w = box(p, 'Threads in one long line'); check(await seenIn('.is-at'), 'R104: a wide grid too'); await button(w, 'Next').click(); check(await seenIn('.is-at'), 'R104: and back');
+  w = box(p, 'Threads in one long line'); check(await seenIn('.is-at'), 'R104: a wide grid too');
+  const near = await p.locator('.is-now .rd-gs').evaluateAll((l) => l.map((g) => Math.min(...[...g.children].map((c, i, all) => { const a = c.getBoundingClientRect(), n = all[i + 1] && all[i + 1].getBoundingClientRect(); return n && n.top === a.top ? n.left - a.right : 4; })))); check(near.every((x) => x > 3), 'R104: no cell of a grid lies over the next', near); await button(w, 'Next').click(); check(await seenIn('.is-at'), 'R104: and back');
   check(await p.evaluate(() => document.querySelector('.rd-page').scrollWidth <= document.querySelector('.rd-page').clientWidth + 1), 'R104: the page itself does not scroll sideways');
   await p.context().close();
 
@@ -841,7 +842,7 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
   m = await moves('Arrows', 2); check(m.some((a) => a.at === 'B' && /^0 /.test(a.from)) && m.filter((a) => a.at === 'path').length >= 2 && Math.max(...m.map((a) => a.end)) <= 400, 'R103: a new object fades in, and its arrow draws itself', m);
   m = await moves('Calling a function', 3); await button(w, 'Next').click(); await p.waitForTimeout(500); m = await moves('A label walks along a row', 2); check(m.some((a) => /rd-label/.test(a.cls) && /translate/.test(a.from)), 'R103: a label slides', m);
   await button(box(p, 'Calling a function'), 'Back').click(); await p.waitForTimeout(500); await button(box(p, 'Calling a function'), 'Back').click(); await p.waitForTimeout(500); m = await moves('Calling a function', 2); check(m.some((a) => a.gone && /^1/.test(a.from) && /^0/.test(a.to) && a.end === 200), 'R103: what is gone fades out', m);
-  m = await moves('Threads in warps', 2); check(m.length === 8 && m.every((a) => /rd-g is-off/.test(a.cls) && /^0\.2/.test(a.from) && a.end <= 400), 'R103: the threads that change place light up', m);
+  m = await moves('Threads in warps', 2); check(m.length === 8 && m.every((a) => /rd-g is-off/.test(a.cls) && /^0\.35/.test(a.from) && a.end <= 400), 'R103: the threads that change place light up', m);
   m = await moves('Row by row', 2); check(m.length === 6 && m.every((a) => /rd-g/.test(a.cls)), 'R103: only the cells that change', m);
   m = await moves('One question, two roads', 2); check(m.filter((a) => /rd-road/.test(a.cls)).length === 2 && m.some((a) => /rd-p-expr/.test(a.cls)), 'R103: the roads and the lit part', m);
   await p.context().close();

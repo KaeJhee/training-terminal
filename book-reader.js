@@ -1032,7 +1032,7 @@
       const one = (i) => named(el('span', 'rd-g' + (on.has(i) ? ' is-on' : p.on ? ' is-off' : '') + (seen.has(i) ? ' is-seen' : '') + (i === at ? ' is-at' : ''), String(i)), `${p.name}[${i}]`);
       const groups = Array.from({ length: Math.ceil(n / per) }, (_, g) => {
         const cells = el('div', 'rd-gs', ...Array.from({ length: Math.min(per, n - g * per) }, (x, i) => one(g * per + i)));
-        cells.style.gridTemplateColumns = `repeat(${inner}, minmax(0, 40px))`;
+        cells.style.gridTemplateColumns = `repeat(${inner}, minmax(26px, 40px))`;
         return el('div', 'rd-group' + (p.groups ? ' is-framed' : ''), p.groups ? el('small', '', `${p.as || 'group'} ${g}`) : null, cells);
       });
       const wrap = el('div', 'rd-groups', ...groups);
@@ -1135,7 +1135,7 @@
       moved.set(e, [dx, dy]);
       if (Math.abs(dx - px) > 1 || Math.abs(dy - py) > 1) jobs.push([e, [{ transform: `translate(${dx - px}px, ${dy - py}px)` }, { transform: 'none' }], TWEEN, 0]);
       // A cell, a road or a lit part changes where it is.
-      if (e.matches('.rd-g, .rd-road, .rd-p-expr') && !e.isEqualNode(was)) jobs.push([e, [{ opacity: 0.2 }, { opacity: 1 }], TWEEN, Math.min(120, 8 * [...e.parentNode.children].indexOf(e) * e.matches('.rd-g'))]);
+      if (e.matches('.rd-g, .rd-road, .rd-p-expr') && !e.isEqualNode(was)) jobs.push([e, [{ opacity: 0.35 }, { opacity: 1 }], TWEEN, Math.min(120, 8 * [...e.parentNode.children].indexOf(e) * e.matches('.rd-g'))]);
       const v = text(e), w = text(was);
       if (v && w && v.textContent !== w.textContent) jobs.push([v, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], TWEEN, 40, k]);
       const bar = e.matches('.rd-gauge') && e.firstChild;
