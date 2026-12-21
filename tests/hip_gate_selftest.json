@@ -300,7 +300,7 @@
    "reject": [
     {
      "input": "w = warpSize;",
-     "why": "warpSize in host code: passes -fsyntax-only, fails host codegen and detector H-D11",
+     "why": "warpSize in host code: passes -fsyntax-only only when device code alone is checked, fails host + device -fsyntax-only and host codegen; H-D11 names it, but the required HIP_CHECK check fires first on this input",
      "compiles": false,
      "ev": "A.5, h04c",
      "fails_in": "host"
@@ -352,7 +352,7 @@
    "reject": [
     {
      "input": "int waves = (threads + warpSize - 1) / warpSize;",
-     "why": "warpSize in host code: passes -fsyntax-only, fails host codegen and detector H-D11",
+     "why": "warpSize in host code: passes -fsyntax-only only when device code alone is checked, fails host + device -fsyntax-only and host codegen (detector H-D11)",
      "compiles": false,
      "ev": "A.5, h04c",
      "fails_in": "host"
