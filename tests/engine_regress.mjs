@@ -2837,7 +2837,7 @@ if (!process.env.SKIP_PYTHON) {
     if (app.state.state.activity.length !== 0) fails.push('activity not emptied: ' + app.state.state.activity.length);
     if (JSON.stringify(app.state.state.stats) !== stats) fails.push('session stats changed: ' + JSON.stringify(app.state.state.stats));
     if (JSON.stringify(SprintLog.read()) !== sprintBefore) fails.push('sprint board changed on import');
-    const ofN = ' of ' + app.state.totalAuthored() + ' cleared';   // 300 with every bank loaded
+    const ofN = ' of ' + app.state.totalAuthored() + ' cleared';   // 350 with every bank loaded
     if (msgs.length !== 1 || !(msgs[0] || '').includes('share code: 11' + ofN)) fails.push('sr messages: ' + JSON.stringify(msgs));
     let saved = null; try { saved = JSON.parse(localStorage.getItem('ghostTerminal.state')); } catch (_) {}
     if (!saved || saved.version !== 4 || JSON.stringify(saved.completed) !== want) fails.push('saved state not the imported one');
@@ -3310,6 +3310,48 @@ if (!process.env.SKIP_PYTHON) {
   });
   if (r5.note) notes.push('#5 ' + r5.note);
   report('v4.3 #5: sticky unlock: a JSON import with one cuda completion and no cpp progress opens CUDA; review reaches the item' + (r5.note ? ' [' + r5.note + ']' : ''), r5.fails);
+
+  // v4.5 (C4): JSON exported by v4.4 has no `hip` key. It replaces the six
+  // tracks it holds; HIP progress on this device stays, and the terminal
+  // says so. JSON with a `hip` key replaces HIP too.
+  report('v4.5 C4: importing v4.4 JSON (no hip key) keeps this device\'s HIP progress, in memory and in storage, and says so; v4.5 JSON replaces it', await p7.evaluate(async () => {
+    const g = window.__ghost, { app } = g, t = window.__t, fails = [];
+    const hipQs = (g.QUESTIONS.hip || {}).introductory || [];
+    if (!hipQs.length) return fails;
+    const ids = (tr) => Object.keys(app.state.state.completed[tr] || {}).sort().join();
+    await t.fresh();
+    app.state.markComplete('sql', 'sql_am_01');
+    const old = JSON.parse(app.state.exportJson());
+    delete old.completed.hip; delete old.tracks;
+    const now = app.state.exportJson();
+    const keep = hipQs.slice(0, 2).map((q) => q.id).sort().join();
+    const LINE = 'This export has no HIP data: HIP progress on this device kept.';
+    await t.fresh();
+    app.state.markComplete('sql', 'sql_am_02');
+    app.state.markComplete('cuda', g.QUESTIONS.cuda.introductory[0].id);
+    hipQs.slice(0, 2).forEach((q) => app.state.markComplete('hip', q.id));
+    const res = app.state.importAny(JSON.stringify(old));
+    if (res.kind !== 'json' || res.tracks.includes('hip') || res.tracks.length !== g.TRACKS.length - 1) fails.push('importAny returned ' + JSON.stringify(res));
+    app.term.clear();
+    await t.typeLine(app, 'import');
+    app.inputBuffer = JSON.stringify(old); app.cursorPos = app.inputBuffer.length;
+    await app._onEnter(); await t.idle(app);
+    if (ids('sql') !== 'sql_am_01' || ids('cuda') !== '') fails.push('the six tracks were not replaced: ' + ids('sql') + ' | ' + ids('cuda'));
+    if (ids('hip') !== keep) fails.push('hip: ' + ids('hip'));
+    const saved = JSON.parse(localStorage.getItem('ghostTerminal.state'));
+    if (Object.keys(saved.completed.hip || {}).sort().join() !== keep) fails.push('stored hip: ' + JSON.stringify(saved.completed.hip));
+    const scr = (await t.screen(app)).replace(/\s+/g, ' ');
+    if (!scr.includes(LINE)) fails.push('line missing: ' + scr.slice(0, 300));
+    // Current JSON (hip: {}) replaces every track, without the line.
+    app.term.clear();
+    await t.typeLine(app, 'import');
+    app.inputBuffer = now; app.cursorPos = now.length;
+    await app._onEnter(); await t.idle(app);
+    if (ids('hip') !== '') fails.push('v4.5 JSON did not replace hip: ' + ids('hip'));
+    if ((await t.screen(app)).replace(/\s+/g, ' ').includes('This export has no')) fails.push('line shown for v4.5 JSON');
+    await t.fresh();
+    return fails;
+  }));
 
   const r6 = await p7.evaluate(async () => {
     const g = window.__ghost, { app, ShareCode } = g;
@@ -4098,6 +4140,38 @@ if (!process.env.SKIP_PYTHON) {
     }));
     await p7.setViewportSize({ width: 1280, height: 800 });
     await p7.waitForTimeout(200);
+    // v4.5 (C4): the phone layout starts at 900 px in the CSS and in
+    // cmdCheatsheet: there the command and the REF button print the
+    // cheatsheet in the terminal; from 901 px both use the side panel.
+    for (const [width, inline] of [[900, true], [901, false]]) {
+      await p7.setViewportSize({ width, height: 800 });
+      await p7.waitForTimeout(200);
+      report('v4.5 C4: at ' + width + ' px `cheatsheet` and REF ' + (inline ? 'print the cheatsheet in the terminal' : 'open the side panel'), await p7.evaluate(async (inline) => {
+        const g = window.__ghost, { app } = g, t = window.__t, fails = [];
+        await t.fresh();
+        const tr = ((g.QUESTIONS.hip || {}).introductory || []).length ? 'hip' : 'cpp';
+        app.state.markComplete(tr, g.QUESTIONS[tr].introductory[0].id);   // sticky unlock
+        await t.typeLine(app, 'start ' + tr);
+        const panel = document.getElementById('cheatsheet-panel');
+        const open = () => panel.classList.contains('active') && panel.getClientRects().length > 0;
+        const head = tr.toUpperCase() + ' CHEATSHEET';
+        const steps = { command: () => t.typeLine(app, 'cheatsheet'), REF: async () => { document.getElementById('btn-ref').click(); await t.sleep(50); await t.idle(app); } };
+        for (const [name, go] of Object.entries(steps)) {
+          app.toggleCheatsheet(false);
+          app.term.clear();
+          await go();
+          const printed = (await t.screen(app)).includes(head);
+          if (printed !== inline) fails.push(name + ': ' + (printed ? 'printed' : 'did not print') + ' the cheatsheet in the terminal');
+          if (open() === inline) fails.push(name + ': side panel ' + (inline ? 'opened' : 'not opened'));
+        }
+        app.toggleCheatsheet(false);
+        await t.typeLine(app, 'exit');
+        await t.fresh();
+        return fails;
+      }, inline));
+    }
+    await p7.setViewportSize({ width: 1280, height: 800 });
+    await p7.waitForTimeout(200);
     // v4.5 (B4 fix round): in the side panel the CUDA_CHECK / HIP_CHECK
     // definition keeps one visual row per source line and scrolls inside its
     // own block (HIP_CHECK's 10 lines took 24 rows, most a lone backslash).
@@ -4589,10 +4663,22 @@ if (!process.env.SKIP_PYTHON) {
       });
       const s3 = await bootScreen();
       if (s3.includes(LINE)) fails.push('boot after an in-session unlock: banner shown');
+      // A learner with HIP answers whose seen list has no hip:* key (an
+      // import on a new device, a v4.4 tab): not news, but marked.
+      await p7.evaluate(async () => {
+        const t = window.__t, g = window.__ghost;
+        await t.fresh();
+        ['cpp', 'cuda'].forEach((tr) => [0, 1, 2].forEach((i) => t.completeTier(tr, i)));
+        g.app.state.markComplete('hip', g.QUESTIONS.hip.introductory[0].id);
+        localStorage.setItem('ghost.promo.seen', JSON.stringify(['cpp:amateur', 'cuda:unlocked']));
+      });
+      const s4 = await bootScreen();
+      if (s4.includes(LINE)) fails.push('banner shown to a learner with HIP answers');
+      if (!await p7.evaluate(() => window.__ghost.PromoSeen.has('hip:announced'))) fails.push('hip:announced not marked for a learner with HIP answers');
       await p7.evaluate(async () => { await window.__t.fresh(); });
     }
     if (note) notes.push('U7 ' + note);
-    report('v4.5 U7/H13: "New in v4.5: HIP track open" shows once at boot for an upgrader, not again, not after an in-session unlock' + (note ? ' [' + note + ']' : ''), fails);
+    report('v4.5 U7/H13: "New in v4.5: HIP track open" shows once at boot for an upgrader, not again, not after an in-session unlock, not to a learner with HIP answers' + (note ? ' [' + note + ']' : ''), fails);
   }
 
   if (notes.length) console.log('      v4.3 checks waiting on a bank (CUDA, or the full HIP bank): ' + notes.join('; '));
@@ -6483,6 +6569,12 @@ if (!process.env.SKIP_PYTHON) {
       const us = await noWrap('start usage', () => app.cmdStart('nope'));
       if (!us.includes('Usage: start <track>') || !us.replace(/\s+/g, ' ').includes('tracks: python, sql, javascript, rust, cpp, cuda, hip')) out.push('start usage at 375px: ' + us.slice(0, 300));
       await noWrap('rank hip', () => t.typeLine(app, 'rank hip'));
+      // `rank` with no track lists all seven (short labels on a phone).
+      const act = app.state.state.activeTrack, last = app._lastPromoInfo;
+      app.state.state.activeTrack = null; app._lastPromoInfo = null;
+      const rk = await noWrap('rank', () => t.typeLine(app, 'rank'));
+      app.state.state.activeTrack = act; app._lastPromoInfo = last;
+      if (!/\n\s*HIP\s+\S.* INTRO 0\/10/.test(rk)) out.push('rank at 375px has no short HIP row: ' + rk.slice(0, 300));
       await t.typeLine(app, 'start sql');
       const sp = await noWrap('status', async () => { app.cmdStatus(); });
       if (!/track: SQL/.test(sp) || !/authored: 10/.test(sp.replace(/\s+/g, ' '))) out.push('status: ' + sp.slice(0, 200));

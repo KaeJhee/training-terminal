@@ -1,8 +1,9 @@
 {
-  "about": "Known false rejects of tests/redteam.mjs: red-team cases a fair grader should accept that CppEngine / CudaEngine reject today. A false reject not listed here fails the runner; remove an id once it passes (the runner warns). Never add a false accept here: the runner has no allowance for them. `counts` is the floor of accept and reject cases graded per track: fewer fails the runner, more warns (raise the floor).",
+  "about": "Known false rejects of tests/redteam.mjs: red-team cases a fair grader should accept that CppEngine / CudaEngine / HipEngine reject today. A false reject not listed here fails the runner; remove an id once it passes (the runner warns). Never add a false accept here: the runner has no allowance for them. `counts` is the floor of accept and reject cases graded per track: fewer fails the runner, more warns (raise the floor).",
   "counts": {
     "cpp": { "accept": 275, "reject": 439 },
-    "cuda": { "accept": 249, "reject": 402 }
+    "cuda": { "accept": 249, "reject": 402 },
+    "hip": { "accept": 170, "reject": 339 }
   },
   "cpp": [
     "cpp_ama_03#07",
@@ -20,5 +21,11 @@
     "cuda_mas_09.a4",
     "cuda_int_01.a8",
     "cuda_int_01.a9"
+  ],
+  "hip": [
+    "hip_intro_04.a3",
+    "hip_int_09.a3",
+    "hip_exp_08.a4",
+    "hip_mas_07.a4"
   ]
 }

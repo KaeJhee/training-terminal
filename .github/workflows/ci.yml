@@ -52,9 +52,10 @@ jobs:
       - name: engine_diff self-tests (switches, harness guards, literal lint cases)
         run: node tests/engine_diff.mjs --selftest
 
-      # 675 C++ and 628 CUDA red-team cases: fails on any false accept, and
-      # on a false reject not listed in tests/redteam_baseline.json.
-      - name: C++/CUDA red-team sets (false accepts, false rejects vs baseline)
+      # The C++, CUDA and HIP red-team cases: fails on any false accept, on a
+      # false reject not listed in tests/redteam_baseline.json, and on fewer
+      # cases than the baseline's counts (or none).
+      - name: C++/CUDA/HIP red-team sets (false accepts, false rejects vs baseline)
         run: node tests/redteam.mjs
 
       # HIP Phase A guards (lane A0): the hip shape lint, pattern_qa's
@@ -465,8 +466,8 @@ jobs:
       # pattern_qa and redteam learn the hip track in lane A0 (HIP-SPEC 8),
       # which also appends 'hip' to the template's TRACKS (append-only) and
       # adds the markers and tests/redteam_hip.json. Before that these two
-      # steps skip with a notice; after it they always run, and a missing
-      # tests/redteam_hip.json is an error.
+      # steps skip with a notice; after it they always run, and a missing or
+      # empty tests/redteam_hip.json is an error.
       - name: HIP grader (pattern_qa)
         if: ${{ !cancelled() }}
         shell: bash

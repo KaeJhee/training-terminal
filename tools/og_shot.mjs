@@ -1,7 +1,7 @@
 /**
  * og.png: the 1200x630 social card.
  *
- * Fills progress across all six tracks, clears the last item of C++
+ * Fills progress across all seven tracks, clears the last item of C++
  * Intermediate (the promotion to Experienced that also opens CUDA) and takes
  * the screenshot. Motion is off, and the terminal is cleared before the
  * submit, so the answer key is never echoed into the image.
@@ -14,7 +14,7 @@
  *
  * Optional third and fourth arguments pick another track and tier to clear
  * (defaults: cpp intermediate). The track must be one whose answer key the
- * script knows how to submit (sql, cpp, cuda) and the tier one of the five;
+ * script knows how to submit (sql, cpp, cuda, hip) and the tier one of the five;
  * anything else prints usage and exits 2. Prints page errors (expect "none")
  * and the start of the page text so the shot can be checked without opening
  * it. Exits 1 if the page threw an error or no promotion shows on screen.
@@ -23,8 +23,8 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 
 // Tracks whose answer key field the submit step below knows: SQL keys are
-// expected_query, C++ / CUDA keys are assertion.structure.
-const KEY_TRACKS = ['sql', 'cpp', 'cuda'];
+// expected_query, C++ / CUDA / HIP keys are assertion.structure.
+const KEY_TRACKS = ['sql', 'cpp', 'cuda', 'hip'];
 const TIERS = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];
 const [url, out, track = 'cpp', fromTier = 'intermediate'] = process.argv.slice(2);
 if (!url || !out || !KEY_TRACKS.includes(track) || !TIERS.includes(fromTier)) {
@@ -56,15 +56,17 @@ await page.evaluate(async ([track, fromTier]) => {
     for (const [tier, n] of Object.entries(spec)) QUESTIONS[t][tier].slice(0, n).forEach((q) => app.state.markComplete(t, q.id));
   };
   // Background progress on the other tracks (never the chosen one, so its
-  // tiers start empty), and C++ through Intermediate when CUDA is chosen,
-  // since CUDA only opens after that.
+  // tiers start empty), C++ through Intermediate when CUDA or HIP is chosen,
+  // and CUDA through Intermediate for HIP: each opens only after that.
   const base = {
     sql: { introductory: 10, amateur: 10, intermediate: 6 },
     python: { introductory: 10, amateur: 7 },
     javascript: { introductory: 10, amateur: 4 },
     rust: { introductory: 10, amateur: 3 },
   };
-  if (track === 'cuda') base.cpp = { introductory: 10, amateur: 10, intermediate: 10 };
+  const open = { introductory: 10, amateur: 10, intermediate: 10 };
+  if (track === 'cuda' || track === 'hip') base.cpp = open;
+  if (track === 'hip') base.cuda = open;
   for (const [t, spec] of Object.entries(base)) if (t !== track) fill(t, spec);
   // Every tier before fromTier complete, and nine of fromTier's ten.
   const order = ['introductory', 'amateur', 'intermediate', 'experienced', 'master'];

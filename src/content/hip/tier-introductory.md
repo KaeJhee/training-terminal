@@ -184,8 +184,7 @@
     <<dim>>// gfx942: 1, and the lane is 36<</dim>>
     <<dim>>// RDNA:   3, and the lane is 4<</dim>>
 
-  The lane is the remainder of the same division. See
-  <<qid:hip_intro_04>>.
+  The lane is the remainder of the same division.
 
   <<amber>>warpSize<</amber>> is a <<bold>>run-time value<</bold>>: the compiler does not treat it as a
   constant, so it cannot be an array size, a template argument or the
@@ -206,7 +205,8 @@
     <<teal>>int<</teal>> wave_no = flat / warpSize;
 
   In a block 16 threads wide, the thread at x = 3, y = 5 has flat index
-  5 * 16 + 3 = 83. On gfx942 that is wave 1, lane 19.
+  5 * 16 + 3 = 83. On gfx942 that is wave 1, lane 19. See
+  <<qid:hip_intro_04>>.
 
 # ASKING FROM THE HOST
 
@@ -327,7 +327,8 @@
 
 # EXAMPLE 5
 
-  A pinned buffer that any CUDA context or HIP device may use.
+  A pinned buffer that every GPU in the machine may use, not only the
+  one that was current when it was allocated.
 
     <<dim>>// CUDA<</dim>>
     <<purple>>cudaHostAlloc<</purple>>(&h_log, len,
