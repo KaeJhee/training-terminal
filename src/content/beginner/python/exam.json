@@ -1,0 +1,357 @@
+{
+  "v": 1,
+  "track": "python",
+  "items": [
+    {
+      "id": "py_bx_01", "group": "steps", "fmt": "predict", "concepts": ["run-order"], "assumes": ["print", "variable-use", "initialisation"],
+      "prompt": "What does the screen show?",
+      "code": ["wash_bay = 2", "print(wash_bay)", "wash_bay = 8"],
+      "expect": "2",
+      "why": "Line 2 prints before line 3 runs, so the box still holds 2 at that moment.",
+      "run": {"stdout": "2"}
+    },
+    {
+      "id": "py_bx_02", "group": "steps", "fmt": "fill_gap", "concepts": ["run-order"], "assumes": ["print", "string-literal"],
+      "prompt": "The screen should count in words, one below the other: one, two, three. Fill the gap.",
+      "code": ["print('one')", "print([[1]])", "print('three')"],
+      "blanks": [{"accept": ["'two'", "\"two\""], "label": "what line 2 shows"}],
+      "why": "Lines run from top to bottom, so the middle line shows the middle word. A word needs quote marks.",
+      "run": {"stdout": "one\ntwo\nthree"}
+    },
+    {
+      "id": "py_bx_03", "group": "steps", "fmt": "predict", "concepts": ["run-order"], "assumes": ["assignment", "print"],
+      "prompt": "A mechanic writes these five lines. What does she see on the screen?",
+      "code": ["job = 30", "job = 10", "job = 20", "print(job)", "job = 40"],
+      "expect": "20",
+      "why": "Line 3 is the last one that fills the box before line 4 prints. Line 5 comes too late.",
+      "run": {"stdout": "20"}
+    },
+    {
+      "id": "py_bx_04", "group": "steps", "fmt": "choose", "concepts": ["error-message"], "assumes": ["program", "string-literal"],
+      "prompt": "A program has 12 lines. On line 5 the text has no closing quote mark. What happens when you run it?",
+      "options": [
+        {"text": "Lines 1 to 4 run, then it stops"},
+        {"text": "Nothing runs, and an error message names line 5", "ok": true},
+        {"text": "Line 5 is skipped and the rest runs"},
+        {"text": "Python adds the quote mark itself"}
+      ],
+      "why": "Python reads the whole program first. If it cannot read a line, nothing runs, and the message names that line."
+    },
+    {
+      "id": "py_bx_05", "group": "steps", "fmt": "predict", "concepts": ["run-order", "print"], "assumes": ["variable-use", "string-literal"],
+      "prompt": "What does the screen show?",
+      "code": ["on_lift = 'Van'", "print('Now on the lift')", "print(on_lift)"],
+      "options": [
+        {"text": "One line: Now on the lift Van"},
+        {"text": "Two lines: Van, then Now on the lift"},
+        {"text": "Two lines: Now on the lift, then Van", "ok": true},
+        {"text": "Two lines: Now on the lift, then on_lift"}
+      ],
+      "why": "Line 1 only fills the box. Line 2 prints its text, and line 3 prints what is in the box on a new line.",
+      "run": {"stdout": "Now on the lift\nVan"}
+    },
+    {
+      "id": "py_bx_06", "group": "steps", "fmt": "spot_mistake", "concepts": ["line-end"], "assumes": ["initialisation", "print", "error-message"],
+      "prompt": "Python cannot read this program. Which line is the problem?",
+      "code": ["wheels = 4", "print(wheels)", "jacks = 2 ramps = 1", "print(jacks)"],
+      "target": "line", "answer": 3, "fix": "jacks = 2",
+      "why": "Two instructions stand on line 3. Each instruction needs a line of its own.",
+      "run": {"stdout": "4\n2"}
+    },
+    {
+      "id": "py_bx_07", "group": "printing", "fmt": "fill_gap", "concepts": ["print"], "assumes": ["string-literal"],
+      "prompt": "This line should show Keys in the drawer on the screen. What is missing?",
+      "code": ["[[1]]('Keys in the drawer')"],
+      "blanks": [{"accept": ["print"], "label": "the missing word"}],
+      "why": "print is the instruction that shows something on the screen. It is written in small letters.",
+      "run": {"stdout": "Keys in the drawer"}
+    },
+    {
+      "id": "py_bx_08", "group": "printing", "fmt": "fill_gap", "concepts": ["string-literal"], "assumes": ["print"],
+      "prompt": "The screen should show the word Brakes. Write what goes between the brackets.",
+      "code": ["print([[1]])"],
+      "blanks": [{"accept": ["'Brakes'", "\"Brakes\""], "label": "between the brackets"}],
+      "why": "Text needs a quote mark on both sides. Without them, Python looks for a box called Brakes.",
+      "run": {"stdout": "Brakes"}
+    },
+    {
+      "id": "py_bx_09", "group": "printing", "fmt": "predict", "concepts": ["string-literal"], "assumes": ["print"],
+      "prompt": "Type exactly what this line puts on the screen.",
+      "code": ["print('10-4')"],
+      "expect": "10-4",
+      "why": "The quote marks make it text, so Python shows it letter by letter and works nothing out. The marks are not shown.",
+      "run": {"stdout": "10-4"}
+    },
+    {
+      "id": "py_bx_10", "group": "printing", "fmt": "predict", "concepts": ["string-literal", "print"], "assumes": ["line-end"],
+      "prompt": "Read this line slowly. What appears on the screen?",
+      "code": ["print('print the bill')"],
+      "options": [
+        {"text": "the bill"},
+        {"text": "print the bill", "ok": true},
+        {"text": "'print the bill'"},
+        {"text": "An error message"}
+      ],
+      "why": "Everything between the quote marks is text, the word print included. The quote marks themselves are not shown.",
+      "run": {"stdout": "print the bill"}
+    },
+    {
+      "id": "py_bx_11", "group": "printing", "fmt": "choose", "concepts": ["print", "string-literal"], "assumes": ["initialisation"],
+      "prompt": "You want the words Coffee is ready on the screen. Which line does it?",
+      "options": [
+        {"text": "print(Coffee is ready)"},
+        {"text": "print 'Coffee is ready'"},
+        {"text": "print = 'Coffee is ready'"},
+        {"text": "print('Coffee is ready')", "ok": true}
+      ],
+      "why": "print needs its brackets, and the text needs its quote marks. With = nothing is shown: that only fills a box.",
+      "run": {"stdout": "Coffee is ready"}
+    },
+    {
+      "id": "py_bx_12", "group": "printing", "fmt": "spot_mistake", "concepts": ["print"], "assumes": ["string-literal", "error-message"],
+      "prompt": "Three of these lines are complete. Which one is not?",
+      "code": ["print('Doors')", "print('Lamps')", "print('Seats')", "print('Horn'"],
+      "target": "line", "answer": 4, "fix": "print('Horn')",
+      "why": "Line 4 opens a bracket and never closes it.",
+      "run": {"stdout": "Doors\nLamps\nSeats\nHorn"}
+    },
+    {
+      "id": "py_bx_13", "group": "making", "fmt": "fill_gap", "concepts": ["variable", "initialisation"], "assumes": ["name", "number"],
+      "prompt": "Make a variable called ramp_total that starts at 11.",
+      "code": ["[[1]] [[2]] 11"],
+      "blanks": [
+        {"accept": ["ramp_total"], "label": "the label on the box"},
+        {"accept": ["="], "label": "the sign that fills the box"}
+      ],
+      "why": "The name comes first, then =, then the value.",
+      "run": {"post": ["print(ramp_total)"], "stdout": "11"}
+    },
+    {
+      "id": "py_bx_14", "group": "making", "fmt": "fill_gap", "concepts": ["number"], "assumes": ["variable", "initialisation"],
+      "prompt": "A tray holds twenty-four bolts. Put that whole number in the box.",
+      "code": ["tray_bolts = [[1]]"],
+      "blanks": [{"accept": ["24"], "label": "the value"}],
+      "why": "A whole number is written with digits and has no quote marks.",
+      "run": {"post": ["print(tray_bolts)"], "stdout": "24"}
+    },
+    {
+      "id": "py_bx_15", "group": "making", "fmt": "fill_gap", "concepts": ["initialisation", "string-literal"], "assumes": ["variable", "print"],
+      "prompt": "Line 2 should show the word Blue. What has to go into the box first?",
+      "code": ["paint = [[1]]", "print(paint)"],
+      "blanks": [{"accept": ["'Blue'", "\"Blue\""], "label": "what goes in"}],
+      "why": "The box holds text, so its value needs quote marks. print shows the value without them.",
+      "run": {"stdout": "Blue"}
+    },
+    {
+      "id": "py_bx_16", "group": "making", "fmt": "spot_mistake", "concepts": ["initialisation"], "assumes": ["variable", "number"],
+      "prompt": "One line has a mistake. Which one?",
+      "code": ["pumps = 4", "15 = hoses", "lamps = 0", "fans = 22"],
+      "target": "line", "answer": 2, "fix": "hoses = 15",
+      "why": "The box goes on the left of = and the value on the right. Zero on line 3 is a perfectly good value.",
+      "run": {"post": ["print(hoses)"], "stdout": "15"}
+    },
+    {
+      "id": "py_bx_17", "group": "making", "fmt": "choose", "concepts": ["variable", "initialisation"], "assumes": ["print", "name"],
+      "prompt": "What does this line do?",
+      "code": ["bench = 2"],
+      "options": [
+        {"text": "It asks if bench and 2 are equal"},
+        {"text": "It shows a 2 on the screen"},
+        {"text": "It puts bench in a box called 2"},
+        {"text": "It puts 2 in a box called bench", "ok": true}
+      ],
+      "why": "= is an action. The value on the right goes into the box on the left, and nothing is shown.",
+      "run": {"post": ["print(bench)"], "stdout": "2"}
+    },
+    {
+      "id": "py_bx_18", "group": "making", "fmt": "spot_mistake", "concepts": ["initialisation"], "assumes": ["name", "number", "error-message"],
+      "prompt": "Four boxes, but the program does not run. Which line does the error message name?",
+      "code": ["cups = 6", "mats = 9", "trays 3", "spare_pens = 12"],
+      "target": "line", "answer": 3, "fix": "trays = 3",
+      "why": "Line 3 has a name and a value, but no = to put the value in the box.",
+      "run": {"post": ["print(trays)"], "stdout": "3"}
+    },
+    {
+      "id": "py_bx_19", "group": "names", "fmt": "fill_gap", "concepts": ["name"], "assumes": ["variable-use", "print"],
+      "prompt": "Line 2 should show what is in the box. Write the name of the box in the gap.",
+      "code": ["Left_Door = 'shut'", "print([[1]])"],
+      "blanks": [{"accept": ["Left_Door"], "label": "what to show"}],
+      "why": "A name must match letter for letter, capitals and underscore included, and has no quote marks.",
+      "run": {"stdout": "shut"}
+    },
+    {
+      "id": "py_bx_20", "group": "names", "fmt": "predict", "concepts": ["name"], "assumes": ["variable-use", "print"],
+      "prompt": "Look at every letter. What does the screen show?",
+      "code": ["Shelf = 3", "shelf = 8", "print(Shelf)"],
+      "expect": "3",
+      "why": "Shelf and shelf are two different boxes, because capital letters count.",
+      "run": {"stdout": "3"}
+    },
+    {
+      "id": "py_bx_21", "group": "names", "fmt": "fill_gap", "concepts": ["text-vs-number", "number"], "assumes": ["arithmetic-operator", "assignment", "print"],
+      "prompt": "The screen should show 7. Which value must the box start with, so that Python can add 1 to it?",
+      "code": ["pack = [[1]]", "pack = pack + 1", "print(pack)"],
+      "blanks": [{"accept": ["6"], "label": "the first value"}],
+      "why": "6 and 1 make 7. With quote marks it would be text, and Python cannot add 1 to text.",
+      "run": {"stdout": "7"}
+    },
+    {
+      "id": "py_bx_22", "group": "names", "fmt": "choose", "concepts": ["name"], "assumes": ["variable"],
+      "prompt": "Which of these can be the name of a variable?",
+      "options": [
+        {"text": "2nd_row"},
+        {"text": "second row"},
+        {"text": "second_row", "ok": true},
+        {"text": "second-row"}
+      ],
+      "why": "No digit at the start, no space, no dash. The underscore is allowed."
+    },
+    {
+      "id": "py_bx_23", "group": "names", "fmt": "spot_mistake", "concepts": ["text-vs-number"], "assumes": ["number", "string-literal", "initialisation"],
+      "prompt": "All three boxes should hold a number, because we want to add them up later. Which line is wrong?",
+      "code": ["nuts = 8", "washers = 80", "rods = '8'"],
+      "target": "line", "answer": 3, "fix": "rods = 8",
+      "why": "The quote marks turn 8 into text, and text cannot be added to a number.",
+      "run": {"post": ["print(rods * 2)"], "stdout": "16"}
+    },
+    {
+      "id": "py_bx_24", "group": "names", "fmt": "choose", "concepts": ["text-vs-number"], "assumes": ["initialisation", "string-literal"],
+      "prompt": "One of these boxes gets text and the others get a number. Which one gets text?",
+      "options": [
+        {"text": "gear = 5"},
+        {"text": "gear = '5'", "ok": true},
+        {"text": "gear = 555"},
+        {"text": "gear = 0"}
+      ],
+      "why": "Quote marks make it text, even when there is only a digit between them.",
+      "run": {"post": ["print(gear * 2)"], "stdout": "55"}
+    },
+    {
+      "id": "py_bx_25", "group": "changing", "fmt": "predict", "concepts": ["arithmetic-operator"], "assumes": ["assignment", "variable-use", "print"],
+      "prompt": "What does the screen show?",
+      "code": ["coins = 3", "coins = coins * 4", "coins = coins - 2", "print(coins)"],
+      "expect": "10",
+      "why": "3, then 12, then 10. Each line reads the box and puts the answer back.",
+      "run": {"stdout": "10"}
+    },
+    {
+      "id": "py_bx_26", "group": "changing", "fmt": "predict", "concepts": ["variable-use", "arithmetic-operator"], "assumes": ["assignment", "print"],
+      "prompt": "Two boxes this time. Which number is shown?",
+      "code": ["red = 2", "blue = 6", "red = red + blue", "print(red)"],
+      "expect": "8",
+      "why": "Line 3 reads both boxes, adds 2 and 6, and puts 8 in the box called red.",
+      "run": {"stdout": "8"}
+    },
+    {
+      "id": "py_bx_27", "group": "changing", "fmt": "predict", "concepts": ["assignment"], "assumes": ["arithmetic-operator", "variable-use", "print"],
+      "prompt": "Follow the value of queue to the end. What is printed?",
+      "code": ["queue = 9", "queue = queue - 2", "queue = 1", "print(queue)"],
+      "expect": "1",
+      "why": "Line 3 puts a new value in, and there is room for only one. The 7 from line 2 is gone.",
+      "run": {"stdout": "1"}
+    },
+    {
+      "id": "py_bx_28", "group": "changing", "fmt": "predict", "concepts": ["variable-use", "string-literal"], "assumes": ["assignment", "print"],
+      "prompt": "What does the screen show?",
+      "code": ["level = 1", "level = 6", "print('level')", "print(level)"],
+      "options": [
+        {"text": "Two lines: level, then 1"},
+        {"text": "Two lines: 6, then 6"},
+        {"text": "Two lines: level, then 6", "ok": true},
+        {"text": "Two lines: level, then level"}
+      ],
+      "why": "Line 3 shows text, line 4 shows what is in the box, and by then that is 6.",
+      "run": {"stdout": "level\n6"}
+    },
+    {
+      "id": "py_bx_29", "group": "changing", "fmt": "choose", "concepts": ["assignment", "arithmetic-operator"], "assumes": ["variable-use"],
+      "prompt": "The box stock holds 10. Which line takes 3 away and keeps the answer in the box?",
+      "options": [
+        {"text": "stock - 3"},
+        {"text": "stock = 3"},
+        {"text": "stock = stock - 3", "ok": true},
+        {"text": "stock = 3 - stock"}
+      ],
+      "why": "The right side reads the box and takes 3 away. The = puts the answer back in the box.",
+      "run": {"pre": ["stock = 10"], "post": ["print(stock)"], "stdout": "7"}
+    },
+    {
+      "id": "py_bx_30", "group": "changing", "fmt": "spot_mistake", "concepts": ["assignment"], "assumes": ["variable-use", "arithmetic-operator", "print"],
+      "prompt": "There are 4 mops and one more arrives, so the screen should show 5. It shows 1. Which line is wrong?",
+      "code": ["mops = 4", "mops = 1", "print(mops)"],
+      "target": "line", "answer": 2, "fix": "mops = mops + 1",
+      "why": "Line 2 throws the 4 away. To add one, it has to read the box first: mops + 1.",
+      "run": {"stdout": "5"}
+    },
+    {
+      "id": "py_bx_31", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words", "name"], "assumes": ["initialisation", "number"],
+      "prompt": "Store the number 30 in a variable named nut_count.",
+      "code": ["[[1]] = [[2]]"],
+      "blanks": [
+        {"accept": ["nut_count"], "label": "left of the sign"},
+        {"accept": ["30"], "label": "right of the sign"}
+      ],
+      "why": "The task says the value first, but in the line the name goes on the left.",
+      "run": {"post": ["print(nut_count)"], "stdout": "30"}
+    },
+    {
+      "id": "py_bx_32", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words", "string-literal"], "assumes": ["initialisation"],
+      "prompt": "Set first_job to 'Oil' and next_job to 'Lights'. Two boxes, two lines.",
+      "code": ["[[1]] = 'Oil'", "next_job = [[2]]"],
+      "blanks": [
+        {"accept": ["first_job"], "label": "line 1, the name"},
+        {"accept": ["'Lights'", "\"Lights\""], "label": "line 2, the value"}
+      ],
+      "why": "set ... to puts the value in the box with that name. A value that is text keeps its quote marks.",
+      "run": {"post": ["print(first_job)", "print(next_job)"], "stdout": "Oil\nLights"}
+    },
+    {
+      "id": "py_bx_33", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words", "print"], "assumes": ["variable-use", "initialisation"],
+      "prompt": "Assign 12 to the variable oil_price. Then print the variable.",
+      "code": ["oil_price = [[1]]", "[[2]](oil_price)"],
+      "blanks": [
+        {"accept": ["12"], "label": "the value"},
+        {"accept": ["print"], "label": "the instruction"}
+      ],
+      "why": "assign puts a value in the box. print shows what is in it.",
+      "run": {"stdout": "12"}
+    },
+    {
+      "id": "py_bx_34", "group": "tasks", "fmt": "choose", "concepts": ["task-words"], "assumes": ["initialisation", "name"],
+      "prompt": "Which task does this line answer?",
+      "code": ["wheel_size = 16"],
+      "options": [
+        {"text": "Print the value of wheel_size."},
+        {"text": "Add 16 to wheel_size."},
+        {"text": "Set wheel_size to 16.", "ok": true},
+        {"text": "Define a variable named 16."}
+      ],
+      "why": "The line puts 16 in the box called wheel_size. It shows nothing and adds nothing.",
+      "run": {"post": ["print(wheel_size)"], "stdout": "16"}
+    },
+    {
+      "id": "py_bx_35", "group": "tasks", "fmt": "choose", "concepts": ["task-words", "print"], "assumes": ["variable-use", "string-literal"],
+      "prompt": "The box tow_fee has a number in it already. The task says: Print the value of tow_fee.\nWhich line does that?",
+      "options": [
+        {"text": "print(tow_fee)", "ok": true},
+        {"text": "print('tow_fee')"},
+        {"text": "print = tow_fee"},
+        {"text": "tow_fee = 0"}
+      ],
+      "why": "The name without quote marks means the value in the box, and print shows it.",
+      "run": {"pre": ["tow_fee = 90"], "stdout": "90"}
+    },
+    {
+      "id": "py_bx_36", "group": "tasks", "fmt": "choose", "concepts": ["task-words", "initialisation"], "assumes": ["print", "string-literal"],
+      "prompt": "Someone asks you: Assign 'Diesel' to a variable named tank_type. What do you write?",
+      "options": [
+        {"text": "'Diesel' = tank_type"},
+        {"text": "assign tank_type = 'Diesel'"},
+        {"text": "tank_type = 'Diesel'", "ok": true},
+        {"text": "print('Diesel')"}
+      ],
+      "why": "assign is a word of the task, not of Python. The name goes on the left, the text on the right.",
+      "run": {"pre": ["tank_type = 'Petrol'"], "post": ["print(tank_type)"], "stdout": "Diesel"}
+    }
+  ]
+}
