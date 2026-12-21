@@ -49,6 +49,10 @@
   "int cost = 3 * bun + cake": "Only the ; is missing.",
   "int cost = cake + bun * 3": "Only the ; is missing.",
   "int cost = 3 * 2 + 9;": "Right for today",
+  "int cost = 3 * (bun + cake);": "These parentheses",
+  "int cost = (cake + bun) * 3;": "These parentheses",
+  "int cost = 2 * bun + (bun + cake);": "Yes",
+  "int cost = (bun + cake);": "Write int cost",
   "int cost = 3 * 2 + 1;": "Write int cost",
   "int cost = 3 bun + cake;": "Times is a star",
   "cost = 15;": "Start the line"

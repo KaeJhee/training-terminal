@@ -100,7 +100,7 @@ int rolls;
 std::cout << rolls;
 ```
 
-You might hope for 0. C++ does not promise that. The box holds whatever was left there before, so the result can be any number, or worse. Always give a new variable its first value.
+You might hope for 0. C++ does not promise that, or anything else. You may see any number, a different one tomorrow, or worse. Always give a new variable its first value.
 
 ### Your turn
 

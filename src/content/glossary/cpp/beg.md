@@ -213,7 +213,7 @@ section: beg.types
 def: The type for numbers with a decimal point, such as 1.5. Write a point, never a comma. It usually keeps about 15 digits, so some results are a tiny bit off.
 example:
   double flour_kg = 1.5;
-  double price = 0.8;
+  double oven_hours = 0.8;
 see: int, float, literal
 
 id: bool
@@ -230,7 +230,7 @@ id: char
 term: char
 also: single character
 section: beg.types
-def: The type for one single character: a letter, a digit or a sign. It stands between single quotes. Double quotes make a text, even around one letter.
+def: The type for one simple character, such as B, 7 or !. It stands between single quotes. Double quotes make a text, even around one letter.
 example:
   char shelf = 'B';
   char mark = '!';
@@ -282,7 +282,7 @@ id: precedence
 term: precedence
 also: operator precedence, order of operations, round brackets
 section: beg.math
-def: The ranking that says which sign goes first. `*` and `/` go before `+` and `-`, and parentheses go before all of them. Equal ranks go from left to right.
+def: The ranking that says which sign goes first. `*` and `/` go before `+` and `-`, and parentheses go before all of them. `10 - 4 - 3` goes from left to right.
 example:
   int plain = 2 + 3 * 4;     // 14
   int forced = (2 + 3) * 4;   // 20
@@ -328,8 +328,8 @@ also: compiler error, error message, syntax error
 section: beg.errors
 def: A message that a rule of C++ is broken, so no program is built. It names the file and the line. Start with the first one, since the others may be its echo.
 example:
-  // Leave out a ; here and the
-  // compiler stops at this line.
+  // Leave out the ; here and the
+  // compiler may name the next line.
   int rolls = 20;
 see: compiler, warning, semicolon
 

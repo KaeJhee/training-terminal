@@ -257,7 +257,7 @@ option: bake
 
 ### Not every line gets a semicolon
 
-It is tempting to put `;` after everything, to be safe. Statements need one. The `#include` line, the comment and the braces here do not. Now be the compiler:
+It is tempting to put `;` after everything, to be safe. Most statements need one. The `#include` line, the comment and the braces here do not. Now be the compiler:
 
 ```widget spot id=first-hunt
 title: Find the missing semicolon
@@ -400,7 +400,7 @@ int rolls;
 std::cout << rolls;
 ```
 
-You might hope for 0. C++ does not promise that. The box holds whatever was left there before, so the result can be any number, or worse. Always give a new variable its first value.
+You might hope for 0. C++ does not promise that, or anything else. You may see any number, a different one tomorrow, or worse. Always give a new variable its first value.
 
 ### Your turn
 
@@ -469,7 +469,7 @@ A 1? There were 1.5 kilos a moment ago. Hold that thought. First the new boxes.
 
 - A [[double]] holds a number with a decimal point. Write a point, never a comma: `1.5`.
 - A [[bool]] holds a yes or a no. C++ calls them `true` and `false`. The name honours George Boole, who did sums with yes and no.
-- A [[char]] holds one single character: a letter, a digit or a sign. It takes single quotes: `'B'`. Text of any length keeps its double quotes.
+- A [[char]] holds one simple character, such as `B`, `7` or `!`. It takes single quotes: `'B'`. Text of any length keeps its double quotes.
 
 A value that you write straight into the code, like `12`, `1.5`, `true` or `'B'`, is called a [[literal]]. You have used them since the first page.
 
@@ -551,8 +551,8 @@ hint: The type for a number with a point is double.
 You can now choose between `int`, `double`, `bool` and `char`. The Introductory tier starts with such boxes: <<qid:cpp_intro_01>> and <<qid:cpp_intro_02>>.
 
 ```checkpoint
-choose: A bun costs 1.20. Which type holds that price?
-  ( ) int | It would drop the 20 cents. The baker would mind.
+choose: A bag weighs 1.2 kilos. Which type holds that?
+  ( ) int | It would drop the .2. The baker would mind.
   (x) double | Yes. It has room for what comes after the point.
   ( ) bool | That one only knows true and false.
 choose: Which type answers "Is the oven on?"
@@ -698,7 +698,7 @@ std::cout << bill;
 9
 ```
 
-The part `2 * loaf + 1` is an [[expression]]. That is any piece of code that C++ works out until a single value is left. It can stand wherever a value can stand: behind the `=` of a new box, or behind the `<<` of a print line. C++ does the sum on the spot, and only the result travels on.
+The part `2 * loaf + 1` is an [[expression]]. That is any piece of code that C++ works out until a single value is left. It can stand where a value can: behind the `=` of a new box, or behind `<<`, where some need parentheses around them. C++ does the sum on the spot, and only the result travels on.
 
 The signs are the [[arithmetic-operator|arithmetic operators]]. `+` and `-` look as they do in school. Times is a star, `*`, because a keyboard has no times sign, and an x could be the name of a box. `/` divides. With whole numbers it holds a surprise, and that surprise has its own section: <<sec:cpp:intro.division>>.
 
@@ -763,13 +763,14 @@ accept: int cost = cake + (3 * bun);
 accept: int cost = cake + (bun * 3);
 accept: int cost = 3 * bun + 1 * cake;
 accept: int cost = bun + bun + bun + cake;
+accept: int cost = 2 * bun + (bun + cake);
 accept: int cost{3 * bun + cake};
 reject: int cost = 15; => structure mismatch
 reject: int cost = 3 * (bun + cake); => structure mismatch
 reject: int cost = 3 x bun + cake; => structure mismatch
 reject: cost = 3 * bun + cake; => structure mismatch
 reject: int cost = 3 * bun + cake => missing `;`
-coach: \(\s*(bun\s*\+\s*cake|cake\s*\+\s*bun)\s*\) => These parentheses buy three cakes as well.
+coach: 3\s*\*\s*\(\s*(bun\s*\+\s*cake|cake\s*\+\s*bun)\s*\)|\(\s*(bun\s*\+\s*cake|cake\s*\+\s*bun)\s*\)\s*\*\s*3 => These parentheses buy three cakes as well.
 coach: ^\s*cost\b => Start the line with the type of the new box.
 coach: =\s*(15|3\s*\*\s*2\s*\+\s*9)\s*; => Right for today, but not when a bun gets dearer.
 coach: \d\s*x?\s*bun|bun\s*x\s*\d => Times is a star in C++: *
