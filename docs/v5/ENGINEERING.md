@@ -531,10 +531,10 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`: what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page; a step of `ci.yml` runs `beginner_gate.py` for each track | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
-| `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples | `test` |
+| `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples | `content` |
 | `tests/reader.mjs` (new) | READER.md section 9 | `test` |
-| `tests/beginner_guards.py` (new) | one mutation per lint; notices do not fail; an empty `open` list builds and behaves as v4.5.0 | `test` |
-| `tests/answer_leak.mjs` | BEG pages, `code`, `line`, filled gaps, `write` keys, hints and book cells pass no core question of their track; CUDA and HIP also against C++, as today | `test` |
+| `tests/beginner_guards.py` (new) | one mutation per lint; notices do not fail; an empty `open` list builds and behaves as v4.5.0 | `content` |
+| `tests/answer_leak.mjs` | BEG pages, `code`, `line`, filled gaps, `write` keys, hints and book cells pass no core question of their track; CUDA and HIP also against C++, as today | `content` |
 | `tests/answer_keys.mjs` | every `write` item's key grades right in the browser | `test` |
 | `tests/engine_regress.mjs` | flow, exam table, storage, share, gate table E61, keyboard, tap, screen reader, offline | `test` |
 | `tests/pattern_qa.mjs` | also reads the cpp, cuda and hip `write` questions from `items.json` | `test`, `hip` |
