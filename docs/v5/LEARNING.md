@@ -986,7 +986,7 @@ Checked with `CudaEngine`, `HipEngine` and `CppEngine` at the base commit: none 
 |---|---|
 | `tier` | the first tier where a place inside the terminal teaches it (page, item or lesson). Checked against `taught`, not trusted. |
 | `taught` | every place that explains it: `page`, `beg` (an item), `lesson` (tier and header), `book`. |
-| `probe` | a text that must appear in that place. It stops a map from claiming what the text does not say. Required on every entry. |
+| `probe` | a text that must appear in that place, line breaks read as spaces. It stops a map from claiming what the text does not say. Required on every entry. |
 | `jargon` (top level) | word to concept id, the list K7 uses (7.3). |
 | `tokens` | optional: code tokens that prove a key needs this concept (4.5, K5). |
 | `assumes` | per question or item: everything a learner must already know to read the prompt and write the answer. |
