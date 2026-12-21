@@ -201,7 +201,7 @@
     },
     {
       "id": "cpp_bx_20", "group": "printing", "fmt": "spot_mistake", "concepts": ["insertion-operator"], "assumes": ["cout", "string-literal", "semicolon", "std-prefix"],
-      "prompt": "This line should show Fast lane, but one piece of it has a mistake. Which piece?",
+      "prompt": "This line should show Fast lane, but it does not. Which piece is wrong?",
       "code": ["std::cout >> \"Fast lane\";"],
       "target": "token", "tokens": ["std::cout", ">>", "\"Fast lane\"", ";"], "answer": 2, "fix": "std::cout << \"Fast lane\";",
       "why": "The text travels to the screen, so the arrows point at std::cout: <<",
