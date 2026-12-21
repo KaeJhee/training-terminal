@@ -308,7 +308,8 @@ def run_all(tmp):
     check('v2 m2 job permissions read-only', '    permissions:\n      contents: read\n' in hip_job)
     check('v2 m2 checkout without persisted credentials', 'persist-credentials: false' in hip_job)
     check('v2 m3 apt retries', hip_job.count('-o Acquire::Retries=3') == 2)
-    check('v2 m3 key download retries', 'wget -q --tries=3' in hip_job)
+    check('v2 m3 key download retries, also on server errors',
+          'wget -q --tries=6' in hip_job and '--retry-on-http-error=429,500,502,503,504' in hip_job)
     check('v2 m5 probe ERR trap', "trap 'echo \"::error title=hip header probe::" in probe)
     check('v2 m5 trap cleared before set +e',
           'trap - ERR' in probe and probe.index('trap - ERR') < probe.index('set +e'))
