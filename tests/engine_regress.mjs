@@ -768,6 +768,14 @@ if (!process.env.SKIP_PYTHON) {
       }
     } finally { app.state.setActiveTrack(saved); app.exState = savedEx; app._practice = savedP; app.mode = savedMode; }
     if (n < 600) fails.push('only ' + n + ' answer keys checked');
+    // v5.0: nor once a book is out (`book`, `glossary`; tests/reader.mjs has the rest).
+    const host = window.__ghost.BookHost, on = host.on;
+    host.on = () => true;
+    try {
+      Object.values(keys).flat().forEach((k) => { if (host.parse(k.trim())) fails.push('an answer opens the book: ' + JSON.stringify(k).slice(0, 80)); });
+      ['book', 'BOOK cpp', 'book 1.4', 'glossary', 'glossary std::move'].forEach((s) => { if (!host.parse(s)) fails.push(JSON.stringify(s) + ' is not a word of the book'); });
+      ['book = 4', 'book(1)', 'book foo', 'books', 'glossary(x)', 'glossary = {}'].forEach((s) => { if (host.parse(s)) fails.push(JSON.stringify(s) + ' was caught as a word of the book'); });
+    } finally { host.on = on; }
     // `rank` takes only known arguments; anything else still goes to the grader.
     app.state.setActiveTrack('sql');
     try {

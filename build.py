@@ -138,9 +138,12 @@ INLINE_SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.S)
 # Files referenced as `<name>?v=<hash>` by the page and sw.js. The keys go
 # into ASSET_V and into the service worker's registration query.
 VERSIONED_WORKERS = {"pyworker": "pyodide-worker.js", "sqlworker": "sql-worker.js",
-                     "themeboot": "theme-boot.js"}
+                     "themeboot": "theme-boot.js", "reader": "book-reader.js", "readercss": "book-reader.css"}
 # Outputs of build() that the page loads as `<name>?v=<hash>`, by ASSET_V key.
 VERSIONED_BUNDLES = {"bundle": "content-bundle.js", "beginner": "beginner-bundle.js"}
+# The same for books and glossaries: files that exist from their first text on. Until then the hash is "".
+VERSIONED_TEXTS = {"book_cpp": "books/book-cpp.json",
+                   **{f"gloss_{t}": f"books/glossary-{t}.json" for t in TRACKS}}
 # v4.2: theme-boot.js is a blocking <script src> in <head> that sets
 # <html data-theme / data-motion> before the first paint. The page cannot
 # read ASSET_V that early, so its ?v= is a build token in the tag itself.
@@ -373,24 +376,27 @@ class LineRender:
 class Links:
     """What `<<sec:...>>` and `[[...]]` may point at. `sections` maps a track with a book to
     {section id: (number, title)}. `terms` holds the glossary ids and aliases of the book
-    that is being read; None (lessons and pages) leaves `[[` alone."""
+    that is being read; None (lessons and pages) leaves `[[` alone. A lesson or page may only
+    point at a book that learners can open: `out` lists the tracks whose book is final."""
 
     def __init__(self, sections: dict[str, dict[str, tuple[str, str]]], track: str = "",
-                 terms: dict[str, str] | None = None) -> None:
-        self.sections, self.track, self.terms = sections, track, terms
+                 terms: dict[str, str] | None = None, out: tuple[str, ...] = ()) -> None:
+        self.sections, self.track, self.terms, self.out = sections, track, terms, out
 
     def section(self, m: re.Match) -> tuple[str, str] | str:
         """(ansi, html) of a RE_SEC_LINK match, or what is wrong with it."""
         track, sid, text = m.groups()
         if sid not in self.sections.get(track, {}):
             return f"no section {sid!r} in a {track} book"
+        if self.terms is None and track not in self.out:
+            return f"the {track} book is not final yet, so a learner cannot open it"
         number, title = self.sections[track][sid]
-        shown, ref = text or f"{number} {title}", f"{track}:{sid}"
+        shown = text or f"{number} {title}"
         where = f"book {number}" if track == self.track else f"book {track} {number}"
         ansi = f"\x1b[34m\x1b[4m{shown}\x1b[24m\x1b[39m (type `{where}`)"
         if self.terms is None:
-            return ansi, f'<a class="cs-sec" data-sec="{ref}">{_esc_html(shown)}</a>'
-        return ansi, (f'<a class="bk-sec" href="#book/{track}/{sid}" data-r-sec="{ref}">{_esc_html(shown)}</a>')
+            return ansi, f'<a class="cs-sec" href="#book/{track}/{sid}">{_esc_html(shown)}</a>'
+        return ansi, (f'<a class="bk-sec" href="#book/{track}/{sid}" data-r-sec="{track}:{sid}">{_esc_html(shown)}</a>')
 
     def term(self, m: re.Match) -> tuple[str, str] | str:
         """The same for a RE_TERM_LINK match."""
@@ -1941,12 +1947,15 @@ def check_template_tokens(template_text: str, *, errors: list[str]) -> None:
         errors.append("template: missing `/*@ASSET_V*/{...}/*@END_ASSET_V*/` asset-version marker")
     else:
         keys = set(re.findall(r'"(\w+)":', ASSET_V_RE.search(template_text).group(0)))
-        want = {*VERSIONED_BUNDLES, *VERSIONED_WORKERS}
+        want = {*VERSIONED_BUNDLES, *VERSIONED_WORKERS, *VERSIONED_TEXTS}
         if keys != want:
             errors.append(f"template: ASSET_V has the keys {sorted(keys)}, build.py stamps {sorted(want)}")
     if len(re.findall(r"\bconst BEG_TRACKS = /\*@BEG_TRACKS\*/\[\]/\*@END_BEG_TRACKS\*/;", template_text)) != 1:
         errors.append("template: expected one `const BEG_TRACKS = /*@BEG_TRACKS*/[]/*@END_BEG_TRACKS*/;` "
                       "(build.py fills it from src/content/beginner/index.json)")
+    if len(re.findall(r"\bconst BOOKS_ON = /\*@BOOKS_ON\*/\[\]/\*@END_BOOKS_ON\*/;", template_text)) != 1:
+        errors.append("template: expected one `const BOOKS_ON = /*@BOOKS_ON*/[]/*@END_BOOKS_ON*/;` "
+                      "(build.py fills it with the books that are `final`)")
     if CSP_HASHES_TOKEN not in template_text:
         errors.append(f"template: missing {CSP_HASHES_TOKEN} in the CSP meta tag")
     if PYODIDE_VERSION_TOKEN not in template_text:
@@ -2074,6 +2083,7 @@ def inline_js_worker(template_text: str, worker_src: str) -> str:
 # --------------------------------------------------------------------------------------
 
 BEG_BUNDLE = "beginner-bundle.js"
+BOOKS_ON_RE = re.compile(r"/\*@BOOKS_ON\*/.*?/\*@END_BOOKS_ON\*/", re.S)
 BEG_TRACKS_RE = re.compile(r"/\*@BEG_TRACKS\*/.*?/\*@END_BEG_TRACKS\*/", re.S)
 BEG_PREFIX = {"python": "py", "sql": "sql", "javascript": "js", "rust": "rs",
               "cpp": "cpp", "cuda": "cuda", "hip": "hip"}
@@ -2139,7 +2149,9 @@ SECTION_ID_RE = re.compile(r"(beg|intro|ama|int|exp|mas)\.[a-z0-9-]+")
 # differ by about 1% at level 9, so leave that much room.
 KB = 1024
 INDEX_BASE = (1_787_320, 432_595)
-SIZE_BUDGETS = {"index.html": (130, 40), BEG_BUNDLE: (420, 110), "books/book-cpp.json": (620, 180)}
+SIZE_BUDGETS = {"index.html": (160, 48), BEG_BUNDLE: (420, 110), "books/book-cpp.json": (620, 180),
+                "book-reader.js": (96, 28), "book-reader.css": (28, 7),
+                **{f"books/glossary-{t}.json": (120, 35) if t == "cpp" else (30, 9) for t in TRACKS}}
 QUESTION_INDEX_BUDGET = (8, 3)
 
 
@@ -4120,6 +4132,31 @@ def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict
     return entries, resolve
 
 
+def glossary_page(track: str, entries: list[dict], links: Links, planned: dict, assumes: dict) -> dict:
+    """books/glossary-<track>.json (R125): what a card, the glossary page and `glossary <word>` show.
+    `def` is for the terminal, `h` the same as HTML; `keys` are the concepts that were folded into the
+    entry, which lead to it too; `q` are the core questions that need the word (B26)."""
+    folded = {e["id"]: [a.partition("@")[0].strip() for a in planned.get(e["section"], {}).get(e["id"], [])]
+              for e in entries}
+    leads = {term_key(w): e["id"] for e in entries for w in [e["id"], e["term"], *e["also"], *folded[e["id"]]]}
+    need: dict[str, list[str]] = {}
+    for qid, concepts in assumes.items() if isinstance(assumes, dict) else []:
+        if re.fullmatch(BEG_PREFIX[track] + "_(?:intro|ama|int|exp|mas)_[0-9]+", qid):
+            for eid in dict.fromkeys(leads.get(term_key(c)) for c in concepts):
+                need.setdefault(eid, []).append(qid)
+    order = lambda qid: (list(BOOK_CHAPTERS).index(qid.split("_")[1]), qid)
+    p, out = BookParser(track, BookLint(f"glossary/{track}", False, [], []), links, set()), []
+    for e in sorted(entries, key=lambda e: e["term"].lower()):
+        code = e["example"].split("\n")
+        out.append({"id": e["id"], "term": e["term"], "also": e["also"], "keys": folded[e["id"]], "section": e["section"],
+                    "def": p.plain(e["def"]), "h": p.closed(f"{e['file']}:{e['line']}", e["def"]),
+                    "example": e["example"],
+                    "x": "\n".join(colour_code(code) if track in PATTERN_CONTENT_TRACKS else
+                                   map(_esc_html, code)),
+                    "see": e["see"], "q": sorted(need.get(e["id"], []), key=order)})
+    return {"schema": BOOK_SCHEMA, "track": track, "entries": out}
+
+
 def word_forms(word: str) -> str:
     """A pattern for `word` and its plural: class, classes; copy, copies; box, boxes."""
     if re.search(r"[^aeiou\W]y$", word):
@@ -4152,9 +4189,9 @@ def lint_first_use(l: BookLint, p: BookParser, entries: list[dict], planned: dic
 
 
 def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_qids: set[str], concepts: dict,
-              errors: list[str], notices: list[str], fallback: Path | None = None) -> dict:
-    """The text and glossary of `track` under content_dir. Returns {"page": what the reader loads, "dump":
-    what the gates read, "words": the table of B3}. `book` comes from lint_book."""
+              errors: list[str], notices: list[str], fallback: Path | None = None, assumes: dict | None = None) -> dict:
+    """The text and glossary of `track` under content_dir. Returns {"page": what the reader loads, "glossary":
+    the same for its words, "dump": what the gates read, "words": the table of B3}. `book` comes from lint_book."""
     l = BookLint(f"books/{track}", book["final"], errors, notices)
     gl = BookLint(f"glossary/{track}", book["final"], errors, notices)
     homes = {sid: k for k, (sid, _) in enumerate(book["sections"])}
@@ -4199,7 +4236,8 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
              for s, i in p.info.items()]
     if p.welcome["words"]:
         table.insert(0, ["0", "welcome", p.welcome["words"], 0, round(p.welcome["average"], 1)])
-    return {"page": page, "written": bool(p.info), "words": table, "dump": {
+    return {"page": page, "written": bool(p.info), "final": book["final"], "words": table,
+            "glossary": glossary_page(track, entries, links, planned, assumes or {}), "dump": {
         "schema": BOOK_SCHEMA, "track": track, "final": book["final"], "page": page, "blocks": p.blocks,
         "widgets": p.widgets, "items": p.items, "prose": p.prose, "texts": p.texts, "glossary": entries, "words": table}}
 
@@ -4216,6 +4254,16 @@ def book_titles(content_dir: Path) -> dict[str, dict[str, tuple[str, str]]]:
         except (ValueError, KeyError, TypeError):
             pass
     return out
+
+
+def final_books(content_dir: Path) -> tuple[str, ...]:
+    """The tracks whose book.json says `final` (B62): only those reach learners."""
+    def final(f: Path) -> bool:
+        try:
+            return json.loads(f.read_text(encoding="utf-8")).get("final") is True
+        except (ValueError, AttributeError):
+            return False
+    return tuple(f.parent.name for f in sorted((content_dir / "books").glob("*/book.json")) if final(f))
 
 
 def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
@@ -4245,13 +4293,16 @@ def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
 def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, valid_qids: set[str], links: Links,
                    errors: list[str], notices: list[str]) -> tuple[dict, list[str], dict[str, dict]]:
     """Read and lint the beginner tiers, the books and the glossaries. Returns the contents of
-    beginner-bundle.js, the list for BEG_TRACKS, and what read_book gives for each book."""
+    beginner-bundle.js, the list for BEG_TRACKS, and what read_book gives for each book (for a track
+    that has only a glossary: that)."""
     root = content_dir / "beginner"
     bundle: dict = {"v": 1, "tracks": {}, "books": {}}
     concepts: dict = {}
+    assumes: dict = {}
     if (content_dir / "concepts.json").is_file():
         doc = read_strict_json(content_dir / "concepts.json", label="concepts.json", errors=errors) or {}
         concepts = doc["tracks"] if isinstance(doc.get("tracks"), dict) else {}
+        assumes = doc.get("assumes", {})
 
     bank = question_bank(template_text)
     core = list(dict.fromkeys(_QID_RE.findall(bank)))
@@ -4297,14 +4348,19 @@ def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, va
                               valid_qids=valid_qids | item_ids, links=links, errors=errors, notices=notices)
         if part:
             bundle["tracks"][t] = part
+    texts: dict[str, dict] = {}
     for t in (t for t in TRACKS if t not in books):      # E87: an entry or alias for each concept that the tier teaches
         part = bundle["tracks"].get(t, {})
         taught = [c for k in ("pages", "items") for x in part.get(k, []) for c in x["concepts"]]
         homes = {i: k for k, i in enumerate(sorted(item_ids | page_ids)) if i.startswith(BEG_PREFIX[t] + "_")}
-        read_glossary(t, content_dir / "glossary" / t, homes, {}, BookLint(f"glossary/{t}", t in ready, errors, notices),
-                      has_book=False, concepts=dict.fromkeys(taught))
-    texts = {t: read_book(t, b, content_dir, links, valid_qids=valid_qids | item_ids, concepts=concepts.get(t, {}),
-                          errors=errors, notices=notices) for t, b in books.items()}
+        entries, resolve = read_glossary(t, content_dir / "glossary" / t, homes, {},
+                                         BookLint(f"glossary/{t}", t in ready, errors, notices),
+                                         has_book=False, concepts=dict.fromkeys(taught))
+        if entries:
+            texts[t] = {"written": False, "final": False, "words": [], "glossary": glossary_page(
+                t, entries, Links(links.sections, t, resolve), {}, assumes)}
+    texts |= {t: read_book(t, b, content_dir, links, valid_qids=valid_qids | item_ids, concepts=concepts.get(t, {}),
+                           errors=errors, notices=notices, assumes=assumes) for t, b in books.items()}
 
     # E84: the section of each question, so the page can name it before a book is opened.
     for t, book in books.items():
@@ -4324,15 +4380,18 @@ def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, va
     return bundle, [t for t in lists["open"] if t in bundle["tracks"]], texts
 
 
-def stamp_output(template_text: str, *, asset_versions: dict[str, str], beg_tracks: list[str]) -> str:
+def stamp_output(template_text: str, *, asset_versions: dict[str, str], beg_tracks: list[str],
+                 books_on: list[str]) -> str:
     """Fill the output-stage tokens: content bundle mode, asset hashes, the tracks
-    whose beginner tier is switched on, Pyodide version in the CSP, and the
-    sha256 of every inline script."""
+    whose beginner tier is switched on, the finished books, Pyodide version in the
+    CSP, and the sha256 of every inline script."""
     output = template_text.replace(PLACEHOLDER, "external")
     asset_json = json.dumps(asset_versions, sort_keys=True, separators=(",", ":"))
     output = ASSET_V_RE.sub(lambda _m: "/*@ASSET_V*/" + asset_json + "/*@END_ASSET_V*/", output, count=1)
     output = BEG_TRACKS_RE.sub(lambda _m: "/*@BEG_TRACKS*/" + compact_json(beg_tracks) + "/*@END_BEG_TRACKS*/",
                                output, count=1)
+    output = BOOKS_ON_RE.sub(lambda _m: "/*@BOOKS_ON*/" + compact_json(books_on) + "/*@END_BOOKS_ON*/",
+                             output, count=1)
     m = PYODIDE_VERSION_RE.search(output)
     if not m:
         raise SystemExit("FATAL: PYODIDE_VERSION not found in template")
@@ -4387,16 +4446,16 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     if check_only and py_worker_new != py_worker_old:
         errors.append(f"{PY_WORKER}: grade helpers differ from {GRADE_HELPERS_SRC.as_posix()}; "
                       f"run `python build.py` to refresh them")
-    sections = book_titles(content_dir)
+    sections, final = book_titles(content_dir), final_books(content_dir)
     bundle = {
         track: build_track_bundle(
-            track, content_dir, valid_qids=valid_qids, errors=errors, links=Links(sections, track),
+            track, content_dir, valid_qids=valid_qids, errors=errors, links=Links(sections, track, out=final),
         )
         for track in TRACKS
     }
     notices: list[str] = []
     beginner, beg_tracks, books = build_beginner(repo_root, content_dir, template_text, valid_qids=valid_qids,
-                                                 links=Links(sections), errors=errors, notices=notices)
+                                                 links=Links(sections, out=final), errors=errors, notices=notices)
 
     # Both JSON bundles are separate files, so the first prompt does not parse them.
     # ensure_ascii so they only use ASCII (matches the v3.8a style, which used \uNNNN
@@ -4405,22 +4464,28 @@ def build(repo_root: Path, *, check_only: bool) -> int:
                BEG_BUNDLE: "window.BEGINNER_BUNDLE = " + compact_json(beginner) + ";\n"}
     # A book is a file of its own, from its first written section on (E80).
     outputs.update({f"books/book-{t}.json": compact_json(b["page"]) + "\n" for t, b in books.items() if b["written"]})
-    stale = [f for t in TRACKS if f"books/book-{t}.json" not in outputs
-             and (f := repo_root / "books" / f"book-{t}.json").is_file()]
+    outputs.update({f"books/glossary-{t}.json": compact_json(b["glossary"]) + "\n" for t, b in books.items()
+                    if b["glossary"]["entries"]})
+    stale = [f for t in TRACKS for k in ("book", "glossary") if f"books/{k}-{t}.json" not in outputs
+             and (f := repo_root / "books" / f"{k}-{t}.json").is_file()]
     if check_only:
-        errors += [f"books/{f.name}: [E80] left over from a book that has no text now; run `python build.py`" for f in stale]
+        errors += [f"books/{f.name}: [E80] left over from a text that is gone; run `python build.py`" for f in stale]
     asset_versions = {key: short_hash(outputs[name]) for key, name in VERSIONED_BUNDLES.items()}
     for key, name in VERSIONED_WORKERS.items():
         if (repo_root / name).is_file():
             text = py_worker_new if name == PY_WORKER else (repo_root / name).read_text(encoding="utf-8")
             asset_versions[key] = short_hash(text)
+    asset_versions.update({key: short_hash(outputs[name]) if name in outputs else ""
+                           for key, name in VERSIONED_TEXTS.items()})
     # A page with a missing marker cannot be stamped: report the marker instead.
     if not errors or not check_only:
         outputs["index.html"] = stamp_output(inline_js_worker(template_text, worker_src),
-                                             asset_versions=asset_versions, beg_tracks=beg_tracks)
+                                             asset_versions=asset_versions, beg_tracks=beg_tracks,
+                                             books_on=[t for t, b in books.items() if b["written"] and b["final"]])
     for name, budget in SIZE_BUDGETS.items():
-        if name in outputs:
-            check_size(name, outputs[name].encode("utf-8"), budget, errors=errors,
+        if name in outputs or (repo_root / name).is_file():
+            data = outputs[name] if name in outputs else (repo_root / name).read_text(encoding="utf-8")
+            check_size(name, data.encode("utf-8"), budget, errors=errors,
                        base=INDEX_BASE if name == "index.html" else (0, 0))
 
     for t, b in books.items():      # B3
@@ -4455,7 +4520,7 @@ def build(repo_root: Path, *, check_only: bool) -> int:
         (repo_root / name).write_text(text, encoding="utf-8", newline="\n")
     for f in stale:
         f.unlink()
-        print(f"Removed books/{f.name}: its book has no text now")
+        print(f"Removed books/{f.name}: its text is gone")
     if py_worker_new != py_worker_old:
         py_worker_path.write_text(py_worker_new, encoding="utf-8", newline="\n")
     output = outputs["index.html"]
@@ -4638,10 +4703,10 @@ SELFTEST_PROSE_CLEAN_TAGGED = (
 )
 # v5.0 (R65): links to a book section and to a glossary entry, as (source, where,
 # text on the terminal, part of the HTML). Outside a book `[[` means nothing.
-SELFTEST_LINKS = Links({"cpp": {"beg.variables": ("1.4", "What a variable is")}}, "cuda")
+SELFTEST_LINKS = Links({"cpp": {"beg.variables": ("1.4", "What a variable is")}}, "cuda", out=("cpp",))
 SELFTEST_BOOK_LINKS = Links(SELFTEST_LINKS.sections, "cpp", {"variable": "variable", "local-name": "variable"})
 SELFTEST_LINKS_CLEAN = (
-    ("see <<sec:cpp:beg.variables>>.", "lesson", "see 1.4 What a variable is (type `book cpp 1.4`).", 'data-sec="cpp:beg.variables"'),
+    ("see <<sec:cpp:beg.variables>>.", "lesson", "see 1.4 What a variable is (type `book cpp 1.4`).", 'href="#book/cpp/beg.variables"'),
     ("see <<sec:cpp:beg.variables|this one>>.", "lesson", "see this one (type `book cpp 1.4`).", ">this one</a>"),
     ("<<amber>><<sec:cpp:beg.variables>><</amber>>", "lesson", "1.4 What a variable is (type `book cpp 1.4`)", "cs-sec"),
     ("m[[1]] and [[nodiscard]]", "lesson", "m[[1]] and [[nodiscard]]", "[[nodiscard]]"),

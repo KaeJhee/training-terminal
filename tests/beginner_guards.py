@@ -410,6 +410,7 @@ def switch_cases() -> None:
 
     t = read(TEMPLATE)
     for what, new in (("no BEG_TRACKS marker", t.replace("/*@BEG_TRACKS*/[]/*@END_BEG_TRACKS*/", "[]")),
+                      ("no BOOKS_ON marker", t.replace("/*@BOOKS_ON*/[]/*@END_BOOKS_ON*/", "[]")),
                       ("no `beginner` in ASSET_V", t.replace('"beginner":"dev",', ""))):
         write(TEMPLATE, new)
         code, out = build("--check")
@@ -461,7 +462,7 @@ def size_cases() -> None:
     src = read("build.py")
     for name, old, new in (("beginner-bundle.js", "BEG_BUNDLE: (420, 110)", "BEG_BUNDLE: (10, 110)"),
                            ("beginner-bundle.js (gzip)", "BEG_BUNDLE: (420, 110)", "BEG_BUNDLE: (420, 1)"),
-                           ("index.html", '"index.html": (130, 40)', '"index.html": (0, 40)'),
+                           ("index.html", '"index.html": (160, 48)', '"index.html": (0, 40)'),
                            ("question index (E84)", "QUESTION_INDEX_BUDGET = (8, 3)", "QUESTION_INDEX_BUDGET = (1, 3)")):
         write("build.py", src.replace(old, new))
         code, out = build("--check")

@@ -19,6 +19,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import beginner_guards as bg
 from beginner_guards import REPO, check
@@ -316,7 +318,15 @@ def build_cases() -> None:
     page = json.loads(read_or("books/book-cpp.json", "null"))
     check(code == 0 and page and page["track"] == "cpp" and "beg.variables" in out and "words in widgets" in out,
           "E80, B3: with the samples the build writes books/book-cpp.json and prints the word table", out)
-    check(bg.read("index.html") == shipped, "the page itself does not change with the text of the book")
+    bare = lambda s: re.sub(r"'sha256-[^']+'|/\*@ASSET_V\*/.*?/\*@END_ASSET_V\*/", "", s)
+    now = bg.read("index.html")
+    check(now != shipped and bare(now) == bare(shipped) and "/*@BOOKS_ON*/[]/*@END_BOOKS_ON*/" in now,
+          "E79, E81: the text of a book changes only hashes in the page, and a book that is not `final` stays off")
+    words = json.loads(read_or("books/glossary-cpp.json", "null"))
+    entry = next((e for e in (words or {}).get("entries", []) if e["id"] == "variable"), {})
+    check(words and words["schema"] == 1 and set(entry) == {"id", "term", "also", "keys", "section", "def", "h", "example", "x", "see", "q"}
+          and entry["section"] == "beg.variables" and "variable-use" in entry["keys"] and "<" not in entry["def"],
+          "R125: the glossary file has what the page and `glossary <word>` show", str(entry))
     first = (bg.TREE / "books" / "book-cpp.json").read_bytes()
     bg.build()
     check(first == (bg.TREE / "books" / "book-cpp.json").read_bytes() and b"\r" not in first, "E91: the same input gives the same bytes")
@@ -330,7 +340,7 @@ def build_cases() -> None:
     code, out = bg.build("--check")
     check(code == 1 and "left over" in out, "E80: the file of a book that has no text now is red", out)
     code, out = bg.build()
-    check(code == 0 and not (bg.TREE / "books" / "book-cpp.json").exists(), "E80: the build takes that file away", out)
+    check(code == 0 and not list((bg.TREE / "books").glob("book-*")), "E80: the build takes that file away", out)
     for rel, text in TEXTS.items():
         bg.write(bg.CONTENT / rel, text)
     code, out = bg.build("--content", "tests/fixtures/book")
@@ -340,6 +350,17 @@ def build_cases() -> None:
     code, out = bg.build("--check")
     check(code == 1 and "B23" in bg.tags(out), "B23: an entry of a track without a book names a beginner item", out)
     (bg.TREE / sql).unlink()
+    sheet = bg.CONTENT / "cpp" / "cheatsheet.md"
+    keep = bg.read(sheet)
+    bg.write(sheet, keep + "\nMore: <<sec:cpp:beg.variables>>.\n")
+    code, out = bg.build("--check")
+    check(code == 1 and "the cpp book is not final yet" in out, "R17: a lesson that links to a book which is not out is red", out)
+    bg.write(sheet, keep)
+    with tempfile.TemporaryDirectory() as d:
+        for track, text in (("cpp", '{"final": true}'), ("sql", '{"final": false}'), ("rust", "["), ("hip", "[]"), ("cuda", '{"final": 1}')):
+            (Path(d) / "books" / track).mkdir(parents=True)
+            (Path(d) / "books" / track / "book.json").write_text(text, encoding="utf-8")
+        check(b.final_books(Path(d)) == ("cpp",), "R17: only `final: true` lets lessons link to a book", str(b.final_books(Path(d))))
 
 
 def read_or(rel: str, default: str) -> str:
