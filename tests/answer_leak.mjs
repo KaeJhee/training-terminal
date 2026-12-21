@@ -1306,7 +1306,7 @@ async function checkBook(dir) {
     .forEach((x) => found.push(`L-42 ${x.where}: ${x.id}, ${x.why}: ${x.what}`));
   if (!units.length || !near.keys || reserved.size < 40) return { dir, harnessError: 'nothing was compared' };
   return { dir, found, line: `${units.length} pieces against ${Object.values(targets).reduce((n, q) => n + q.length, 0)} questions, ` +
-    `${near.runs} runs of lines against ${near.keys} long keys (highest ${near.top.v.toFixed(2)}), ${reserved.size} reserved names, ` +
+    `${near.runs} runs of lines against ${near.keys} long keys (highest ${near.top.v.toFixed(2)}${near.top.id ? `, ${near.top.where} against ${near.top.id}` : ''}), ${reserved.size} reserved names, ` +
     `${pieces.texts.length} texts, ${((Date.now() - t0) / 1000).toFixed(1)}s` };
 }
 

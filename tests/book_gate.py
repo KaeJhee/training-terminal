@@ -675,13 +675,15 @@ def main():
             continue
         problems += [f'{where}: {x}' for x in offline(dump)]
         todo = cases(dump)
-        judged = [] if args.dry_run else judge_all(todo, backend, cache, jobs)[0]
+        judged, results = ([], []) if args.dry_run else judge_all(todo, backend, cache, jobs)
+        ran = sum(RUN in c.flags and bool(r and r['ok']) for (c, _), r in zip(judged, results))
+        refused = sum(p is None and bool(r) and not r['ok'] and not c.unchecked for (c, p), r in zip(judged, results))
         problems += [f'{where}: {c.name}: {p}' for c, p in judged if p]
         by_hand = sum(w['kind'] == 'scene' and not w['follows'] for w in dump['widgets'])
         fragments = sum(w['kind'] == 'anatomy' and bool(w['because']) for w in dump['widgets'])
         print(f"{where}: {len(dump['words'])} sections, {len(dump['blocks'])} blocks, {len(dump['widgets'])} widgets, "
               f"{len(dump['items'])} questions, {len(dump['glossary'])} glossary entries; {len(todo)} programs "
-              f"{'not run (--dry-run)' if args.dry_run else 'compiled'}; {by_hand} scenes and {fragments} fragments to check by hand"
+              f"{'not run (--dry-run)' if args.dry_run else f'compiled, {ran} of them run, {refused} refused as they must be'}; {by_hand} scenes and {fragments} fragments to check by hand"
               + (f"; {left} programs left to CI" if (left := sum(c.unchecked for c, _ in judged)) else ''))
         if content and not todo:
             problems.append(f'{where}: nothing to check')

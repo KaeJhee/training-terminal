@@ -23,7 +23,8 @@ with tempfile.TemporaryDirectory() as tmp:
     content = Path(tmp)
     shutil.copytree(FIXTURE / "cpp", content / "beginner" / "cpp")
     shutil.copyfile(FIXTURE / "concepts.json", content / "concepts.json")
-    shutil.copytree(REPO / "src" / "content" / "books", content / "books")
+    # The titles of the sections only: the text of a book needs its glossary, and no test here reads it.
+    shutil.copytree(REPO / "src" / "content" / "books", content / "books", ignore=shutil.ignore_patterns("*.md"))
     # Not in `ready`: the fixture's exam has 12 items, not the pool of 36.
     (content / "beginner" / "index.json").write_text('{"v": 1, "ready": [], "open": []}', encoding="utf-8")
     bundle, _, _ = build.build_beginner(REPO, content, template, valid_qids=build.extract_valid_qids(template),

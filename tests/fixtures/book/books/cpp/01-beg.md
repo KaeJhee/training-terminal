@@ -113,6 +113,7 @@ accept: int trays{6};
 reject: int trays = 6 => missing `;`
 reject: trays = 6; => structure mismatch
 coach: ^\s*trays\s*= => The box does not exist yet. Start the line with its type.
+coach: \b([Tt]ray|Trays|Int|INT)\b => Letter for letter: int, trays. Capitals count.
 coach: ^\s*auto\b => auto is a real C++ word, and you will meet it later. Here, write the type: int.
 coach: ^\s*int\s+trays\s*=\s*6\s*$ => One mark is missing at the very end.
 coach: ^\s*int\s+trays\s*;?\s*$ => You made the box. Now give it its first value, on the same line.

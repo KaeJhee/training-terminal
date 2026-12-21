@@ -4254,7 +4254,7 @@ def read_book(track: str, book: dict, content_dir: Path, links: Links, *, valid_
     page = {"schema": BOOK_SCHEMA, "track": track, "title": book["title"], "final": book["final"], "welcome": welcome,
             "chapters": chapters}
     table = [[links.sections[track][s][0], s, i["words"], i["widget_words"], round(i["average"], 1)]
-             for s, i in p.info.items()]
+             for s, i in p.info.items() if s in homes]       # an unknown id is an error already (B60)
     if p.welcome["words"]:
         table.insert(0, ["0", "welcome", p.welcome["words"], 0, round(p.welcome["average"], 1)])
     return {"page": page, "written": bool(p.info), "final": book["final"], "words": table,
@@ -4287,6 +4287,13 @@ def final_books(content_dir: Path) -> tuple[str, ...]:
     return tuple(f.parent.name for f in sorted((content_dir / "books").glob("*/book.json")) if final(f))
 
 
+def beginner_item_ids(content_dir: Path) -> set[str]:
+    """The ids of the ten items of every beginner tier that is there: a book may link to them (B15)."""
+    root = content_dir / "beginner"
+    return {f"{BEG_PREFIX[t]}_beg_{k:02d}" for t in TRACKS if (root / t / "items.json").is_file()
+            for k in range(1, BEG_SIZE + 1)}
+
+
 def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
     """`--dump-book <track> [--content DIR]`: the parsed book as JSON for the gates (BOOK-CPP.md 8.1).
     A DIR without its own book.json or terms.json (the fixture) uses those of src/content."""
@@ -4300,8 +4307,8 @@ def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
     core = [q for q in _QID_RE.findall(question_bank(template)) if q.startswith(BEG_PREFIX[track] + "_")]
     book = lint_book(track, home / "books" / track, core_ids=list(dict.fromkeys(core)), errors=errors, notices=[])
     if book:
-        out = read_book(track, book, content_dir, Links(book_titles(home)), valid_qids=extract_valid_qids(template),
-                        concepts={}, errors=errors, notices=[], fallback=src)
+        out = read_book(track, book, content_dir, Links(book_titles(home)), concepts={},
+                        valid_qids=extract_valid_qids(template) | beginner_item_ids(src), errors=errors, notices=[], fallback=src)
         sys.stdout.buffer.write((json.dumps(out["dump"], ensure_ascii=True) + "\n").encode("ascii"))
         sys.stdout.flush()
     for e in errors:
@@ -4360,7 +4367,7 @@ def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, va
         if d.name != "index.json" and (d.name not in TRACKS or not d.is_dir()):
             l("E77.8", d.name, "unknown file or folder (index.json and one folder per track)")
 
-    item_ids = {f"{BEG_PREFIX[t]}_beg_{k:02d}" for t in tracks for k in range(1, BEG_SIZE + 1)}
+    item_ids = beginner_item_ids(content_dir)
     page_ids = {f"{BEG_PREFIX[t]}_beg_r{f.stem[-1]}" for t in tracks for f in (root / t).glob("page-?.md")}
     words = meta_command_words(template_text, errors=errors)
     for t in tracks:
