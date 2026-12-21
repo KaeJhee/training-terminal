@@ -7794,7 +7794,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     let r = await run('import ' + code);
     has('import code', r.scr, 'Absolute Beginner: 14 items, 2 tracks tested out.'); has('import code', r.scr, 'on this device kept', false);
     has('import code', r.scr, 'A share code carries completions, Absolute Beginner progress and the active track only; the activity log starts empty.');
-    eq(fails, 'import code, live', r.said, ['Progress imported from a share code: 1 of 350 cleared. Absolute Beginner: 14 items, 2 tracks tested out.']);
+    eq(fails, 'import code, live', r.said, ['Progress imported from a share code: 1 of 350 cleared. Absolute Beginner: 14 items, 2 tracks tested out. Your paused exam has ended.']);
     eq(fails, 'import code ends the exam', ExamRun.read(), null);
     if (!Achievements.has('tested_out') || !Achievements.has('basic_training')) fails.push('an import did not bring the two achievements');
     fresh(); r = await run('import ' + json);
