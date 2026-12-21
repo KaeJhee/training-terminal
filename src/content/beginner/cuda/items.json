@@ -210,7 +210,7 @@
         {"input": "256", "say": "That is 2 blocks. How many blocks are there?"},
         {"input": "384", "say": "That is 3 blocks. How many blocks are there?"},
         {"input": ["4 * 128", "4*128", "4 x 128", "4x128", "128 * 4", "128*4", "128 x 4", "128x4"], "say": "That is the right way. Now work it out, and type the answer as one number."},
-        {"input": ["512 threads", "512.0", "five hundred twelve", "five hundred and twelve", "512;", "512.", "4 * 128 = 512", "4*128=512", "4 * 128 = 512;"], "say": "You worked it out. Type only the number, with nothing around it."}
+        {"input": ["512 threads", "512.0", "five hundred twelve", "five hundred and twelve", "512;", "512.", "4 * 128 = 512", "4*128=512", "4 * 128 = 512;", "4 x 128 = 512", "4x128=512", "128 * 4 = 512", "128 x 4 = 512", "512,"], "say": "You worked it out. Type only the number, with nothing around it."}
       ],
       "miss": "Think of 4 teams with 128 people in each. How many people is that together?",
       "why": "Yes, 4 times 128. The blocks all have the same size, so you can always multiply: blocks times threads in each block.",
@@ -245,7 +245,7 @@
         {"input": ["260", "262"], "say": "You are one off. Your block starts at 2 * 128, and place 0 stands right there. Where is place 5?"},
         {"input": "642", "say": "You took 5 as the block and 2 as the place. You are in block 2, at place 5."},
         {"input": ["2 * 128 + 5", "2*128+5", "2 x 128 + 5", "256 + 5", "256+5", "5 + 2 * 128"], "say": "That is the right way. Now work it out, and type the answer as one number."},
-        {"input": ["261;", "261.0", "261st", "two hundred sixty-one", "two hundred and sixty-one", "261.", "place 261", "out[261]", "2 * 128 + 5 = 261", "2*128+5=261", "256 + 5 = 261"], "say": "You worked it out. Type only the number, with nothing around it."}
+        {"input": ["261;", "261.0", "261st", "two hundred sixty-one", "two hundred and sixty-one", "261.", "place 261", "out[261]", "2 * 128 + 5 = 261", "2*128+5=261", "256 + 5 = 261", "2 x 128 + 5 = 261", "261,"], "say": "You worked it out. Type only the number, with nothing around it."}
       ],
       "miss": "Two steps. First skip all threads of the blocks before yours. Then add your place in your own block.",
       "why": "Yes. Two blocks of 128 come before yours, which makes 256, and then your own 5. No other thread gets this number.",
@@ -281,7 +281,8 @@
             {"input": "blockDim", "say": "That is the bundle. Now pick one number out of it, with a dot."},
             {"input": ["blockDim.y", "blockDim.z"], "say": "The right bundle, but another number in it. For a single row you need the one called x."},
             {"input": ["blockdim.x", "BlockDim.x", "Blockdim.x", "blockDIM.x", "blockDim.X"], "say": "Big and small letters count. Compare it with the names on the page you read last."},
-            {"input": ["block_dim.x", "blockDim x", "blockDim,x", "blockDimx", "blockDim->x", "blockDim[0]"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["block_dim.x"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["blockDim x", "blockDim,x", "blockDimx", "blockDim->x", "blockDim[0]"], "say": "The name is right. After it come a dot and an x, and nothing else."},
             {"input": "blockIdx.x", "say": "That says which block you are in. Here you need how big a block is. Which short word stands for a size?"},
             {"input": "threadIdx.x", "say": "That is your place in the block. It comes at the end of the sum. Here you need how big a block is."},
             {"input": ["blockDim.x;", "blockDim.x +", "(blockDim.x)"], "say": "The name is good. Take away the extra marks around it, because the line has all the others already."},
@@ -298,7 +299,8 @@
             {"input": "threadIdx", "say": "That is the bundle. Now pick one number out of it, with a dot."},
             {"input": ["threadIdx.y", "threadIdx.z"], "say": "The right bundle, but another number in it. For a single row you need the one called x."},
             {"input": ["threadidx.x", "ThreadIdx.x", "Threadidx.x", "threadIDX.x", "threadIDx.x", "threadIdx.X"], "say": "Big and small letters count. Compare it with the names on the page you read last."},
-            {"input": ["thread_idx.x", "threadIdx x", "threadIdx,x", "threadIdxx", "threadIdx->x", "threadIdx[0]"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["thread_idx.x"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["threadIdx x", "threadIdx,x", "threadIdxx", "threadIdx->x", "threadIdx[0]"], "say": "The name is right. After it come a dot and an x, and nothing else."},
             {"input": ["threadId.x", "threadIndex.x", "threadID.x"], "say": "Nearly. CUDA has a shorter way to write index, with three letters."},
             {"input": "blockIdx.x", "say": "That says which block you are in, and the sum has it already. Here you need your own place in the block."},
             {"input": "blockDim.x", "say": "That is how big a block is. Add it, and you land one whole block too far. Which name says where you are in your block?"},
@@ -403,6 +405,7 @@
         ["^\\s*__global__\\s+(int|float|double|bool|auto|long)\\b", "A kernel gives nothing back. Which word says that?"],
         ["^\\s*__global__\\s+reset\\b", "One word is missing between __global__ and the name. It says that the kernel gives nothing back."],
         ["\\bvoid\\s*\\(", "The name is missing. What does the task call the kernel?"],
+        ["\\bvoid\\s+void\\b", "The word void is there twice. Once is enough."],
         ["\\bvoid\\s+(?!reset\\b|__global__)\\w", "Check the name of the kernel. It has to match the task letter for letter."],
         ["\\breset\\s*[{;]|\\breset\\s*$|\\breset\\s+\\w", "What the kernel takes goes between ( and ), right after its name."],
         ["\\breset\\s*[\\[<]", "What the kernel takes goes between round brackets: ( and )"],

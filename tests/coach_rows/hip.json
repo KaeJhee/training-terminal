@@ -67,6 +67,7 @@
  ["hip_beg_02", "__global__ void warm__lights() {}", "You typed `warm__lights`. The line has `warm_lights`."],
  ["hip_beg_02", "__global void warm_lights() {}", "Count the underscores. The word global has two on each side."],
  ["hip_beg_02", "global__ void warm_lights() {}", "Count the underscores. The word global has two on each side."],
+ ["hip_beg_10", "__global__ void void park(int* slots) {}", "The word void is there twice. Once is enough."],
  ["hip_beg_10", "extern \"C\" __global__ void park(int* slots) {}", "No quote marks in this line. Only text gets them."],
  ["hip_beg_10", "template <int N>\n__global__ void park(int* slots) {}", "Not yet. Build it from left to right: the word for a kernel, void, the name, what it takes between ( ), and the empty { }."],
  ["hip_beg_10", "__global__ void park(int* slots)", "The body is missing. It is empty, but it still needs { and }."],
@@ -199,5 +200,13 @@
  ["hip_beg_10", "__global__ void park(int* slots) { slots[0] = 0; }", "The task wants an empty body: nothing between { and }."],
  ["hip_beg_10", "__global__ void slots(int* park) {}", "Check the name of the kernel. It has to match the task letter for letter."],
  ["hip_beg_10", "__global__ void park(int* slots, int n) {}", "This kernel takes one thing only. Take out what comes after slots."],
- ["hip_beg_10", "hipLaunchKernelGGL(park, 1, 1, 0, 0, slots);", "That starts a kernel that exists already. This task asks you to write the kernel itself."]]
+ ["hip_beg_10", "hipLaunchKernelGGL(park, 1, 1, 0, 0, slots);", "That starts a kernel that exists already. This task asks you to write the kernel itself."],
+ ["hip_beg_05", "6 x 64 = 384", "You worked it out. Type only the number, with nothing around it."],
+ ["hip_beg_05", "384,", "You worked it out. Type only the number, with nothing around it."],
+ ["hip_beg_05", "64 x 6 = 384", "You worked it out. Type only the number, with nothing around it."],
+ ["hip_beg_08", ["blockIdx->x", "threadIdx.x"], "The name is right. After it come a dot and an x, and nothing else."],
+ ["hip_beg_08", ["blockIdx[0]", "threadIdx.x"], "The name is right. After it come a dot and an x, and nothing else."],
+ ["hip_beg_08", ["blockIdx.x", "threadIdx,x"], "The name is right. After it come a dot and an x, and nothing else."],
+ ["hip_beg_08", ["block_idx.x", "threadIdx.x"], "The name is one word with a capital in the middle. After it come a dot and an x."],
+ ["hip_beg_09", "4,", "You worked it out. Type only the number, in digits, with nothing around it."]]
 }

@@ -200,7 +200,7 @@
         {"input": "320", "say": "That is 5 blocks. Count them once more: how many does the grid have?"},
         {"input": "448", "say": "That is 7 blocks, one too many."},
         {"input": ["6 * 64", "6*64", "6 x 64", "6x64", "64 * 6", "64*6", "64 x 6", "64x6"], "say": "That is the right way. Now work it out, and type the answer as one number."},
-        {"input": ["384 threads", "384.0", "384;", "384.", "three hundred eighty-four", "three hundred and eighty-four", "6 * 64 = 384", "6*64=384", "6 * 64 = 384;"], "say": "You worked it out. Type only the number, with nothing around it."}
+        {"input": ["384 threads", "384.0", "384;", "384.", "three hundred eighty-four", "three hundred and eighty-four", "6 * 64 = 384", "6*64=384", "6 * 64 = 384;", "6 x 64 = 384", "6x64=384", "64 * 6 = 384", "64 x 6 = 384", "384,"], "say": "You worked it out. Type only the number, with nothing around it."}
       ],
       "miss": "Think of 6 buses with 64 people in each. How many people is that together?",
       "why": "Yes, 6 times 64. All blocks have the same size, so blocks times threads in each block gives you the whole grid.",
@@ -288,7 +288,8 @@
             {"input": "blockIdx", "say": "The right bundle. Now pick one number out of it: a dot and the name of the number."},
             {"input": ["blockIdx.y", "blockIdx.z"], "say": "The right bundle, but another number in it. A single row needs the one called x."},
             {"input": ["blockidx.x", "BlockIdx.x", "Blockidx.x", "blockIDX.x", "blockIDx.x", "blockIdx.X"], "say": "Big and small letters count. Compare it with the names on the page you read last."},
-            {"input": ["block_idx.x", "blockIdx x", "blockIdx,x", "blockIdxx", "blockIdx->x", "blockIdx[0]"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["block_idx.x"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["blockIdx x", "blockIdx,x", "blockIdxx", "blockIdx->x", "blockIdx[0]"], "say": "The name is right. After it come a dot and an x, and nothing else."},
             {"input": ["blockId.x", "blockIndex.x", "blockID.x"], "say": "Nearly. The code has a shorter way to write index, with three letters."},
             {"input": "blockDim.x", "say": "That is how big a block is, and it stands in the line already. Here you need which block you are in."},
             {"input": "threadIdx.x", "say": "That is your place in the block. It comes last, in gap 2. First skip the blocks before yours."},
@@ -305,7 +306,8 @@
             {"input": "threadIdx", "say": "The right bundle. Now pick one number out of it: a dot and the name of the number."},
             {"input": ["threadIdx.y", "threadIdx.z"], "say": "The right bundle, but another number in it. A single row needs the one called x."},
             {"input": ["threadidx.x", "ThreadIdx.x", "Threadidx.x", "threadIDX.x", "threadIDx.x", "threadIdx.X"], "say": "Big and small letters count. Compare it with the names on the page you read last."},
-            {"input": ["thread_idx.x", "threadIdx x", "threadIdx,x", "threadIdxx", "threadIdx->x", "threadIdx[0]"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["thread_idx.x"], "say": "The name is one word with a capital in the middle. After it come a dot and an x."},
+            {"input": ["threadIdx x", "threadIdx,x", "threadIdxx", "threadIdx->x", "threadIdx[0]"], "say": "The name is right. After it come a dot and an x, and nothing else."},
             {"input": ["threadId.x", "threadIndex.x", "threadID.x"], "say": "Nearly. The code has a shorter way to write index, with three letters."},
             {"input": "blockIdx.x", "say": "That says which block you are in, and line 1 has used it already. Here you need your own place in the block."},
             {"input": "blockDim.x", "say": "That is the size of a whole block, so you would land in the next one. How far do you go into your own block?"},
@@ -347,7 +349,7 @@
         {"input": "5", "say": "5 waves would be 320 threads. The block has fewer."},
         {"input": "8", "say": "8 would be right for waves of 32, and some other AMD GPUs have those. On the GPU of this track a wave has 64 threads."},
         {"input": ["256 / 64", "256/64", "256 : 64", "256:64"], "say": "That is the right way. Now work it out, and type the answer as one number."},
-        {"input": ["4 waves", "four", "Four", "4.0", "4;", "4.", "256 / 64 = 4", "256/64=4", "256 / 64 = 4;"], "say": "You worked it out. Type only the number, in digits, with nothing around it."}
+        {"input": ["4 waves", "four", "Four", "4.0", "4;", "4.", "256 / 64 = 4", "256/64=4", "256 / 64 = 4;", "256 / 64 = 4.", "4,"], "say": "You worked it out. Type only the number, in digits, with nothing around it."}
       ],
       "miss": "Count up in steps of 64 until you reach 256. How many steps are that?",
       "why": "Yes. You choose the size of a block, but the size of a wave comes with the GPU. The threads of one wave move in step.",
@@ -409,6 +411,7 @@
         ["^\\s*__global__\\s+(int|float|double|bool|auto|long)\\b", "A kernel gives nothing back. Which word says that?"],
         ["^\\s*__global__\\s+park\\b", "One word is missing between __global__ and the name. It says that the kernel gives nothing back."],
         ["\\bvoid\\s*\\(", "The name is missing. What does the task call the kernel?"],
+        ["\\bvoid\\s+void\\b", "The word void is there twice. Once is enough."],
         ["\\bvoid\\s+(?!park\\b|__global__)\\w", "Check the name of the kernel. It has to match the task letter for letter."],
         ["\\bpark\\s*[{;]|\\bpark\\s*$|\\bpark\\s+\\w", "What the kernel takes goes between ( and ), right after its name."],
         ["\\bpark\\s*[\\[<]", "What the kernel takes goes between round brackets: ( and )"],
