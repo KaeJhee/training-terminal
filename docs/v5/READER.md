@@ -28,11 +28,11 @@ Code is cited by function or constant name in `src/index.template.html` unless a
 | R13 | `glossary` | the glossary page of the active or last track, at the term last looked up | page open, search focused on desktop, list focused on touch |
 | R14 | `glossary <term>` | **prints the entry in the terminal**: term, meaning, example, "Taught in 1.4". Last line: "Type `glossary` for the whole list." The learner stays on the question | 4-10 lines; prompt back; no overlay; one `#sr-live` message; no hint recorded |
 | R15 | Palette (`paletteItems`) | "Open the C++ book", "Book: more on this question", "Open the glossary". With the reader open: every section title, "Open the glossary", "Close the book" | typing `pointer` lists section 3.7 |
-| R16 | Rail and question card | a `BOOK` button beside `REF`, and one line on the card: "Read more: 1.4 What a variable is". At 900 px and below, the same line is in the Question sheet. Number and title come from E84; no entry, no line | visible at 375, 768, 1280 |
+| R16 | Rail and question card | a `BOOK` button beside `REF` (in a track that has a book), and one line on the card: "Read more: 1.4 What a variable is". At 900 px and below, the same line is in the Question sheet. Number and title come from E84; no entry, no line | visible at 375, 768, 1280 |
 | R17 | Links in lessons and pages: `<<sec:cpp:beg.variables>>` | the section. In ANSI output it prints "1.4 What a variable is (type `book 1.4`)", because the terminal has no clickable links today | link in the HTML form, text in the ANSI form |
 | R18 | Wrong answers | from the second miss on a question, one last line: "Still stuck? `book` opens 1.4 What a variable is." (E84). Once per question visit. In BEG it follows the `show` line of E67 | not on the first miss; not in a sprint or exam |
 | R19 | Exam result | each weak group lists its sections as buttons on the card and as text in the terminal (the group's `read` references, titles from E84) | a failed exam shows at least one book link for C++ |
-| R20 | Address: `#book/cpp/beg.variables`, `#glossary/cpp/variable` | opens after boot, without the boot animation. An unknown address is ignored and removed | cold load of each form |
+| R20 | Address: `#book/cpp/beg.variables`, `#glossary/cpp/variable` | opens after boot, without the boot animation. An unknown address is ignored and removed; a glossary address with an unknown word shows the list | cold load of each form |
 
 | id | Rule | Acceptance check |
 |---|---|---|
@@ -48,9 +48,9 @@ Code is cited by function or constant name in `src/index.template.html` unless a
 |---|---|---|
 | R30 | **Same question, same text.** The reader never writes to `app.mode`, `currentQ`, `inputBuffer`, the cursor or the xterm buffer. The shell under it is `inert`, not hidden, and keeps its layout, because the terminal's `ResizeObserver` calls `fit()` on any size change. | type `int bay_cou`, open, read two sections, press Esc, type `nt = 4;`: the buffer is `int bay_count = 4;`. Also with a three-line draft. (A probe on the built page already did the one-line case.) |
 | R31 | **Esc** closes the innermost open thing: glossary card, then contents drawer, then the reader. In a text field with text it does the same; the field's text is kept in memory for the session. | four Esc tests |
-| R32 | **History.** Opening pushes one entry `{ghostBook:1, d:1, track, id}`; each move to a section, to the glossary or to a term pushes one with `d+1`. `popstate` renders the entry, or closes the reader when there is none. Esc and the Terminal button call `history.go(-d)`. If no `popstate` follows in 300 ms, the reader closes anyway and calls `replaceState` without the hash. Forward opens the book again (R22 allowing). A reload keeps the entries underneath, so the reader takes `d` from `history.state` when that holds `ghostBook`. | Back from the third section gives the second, first, then the question; Forward returns; Esc from the third section returns in one step and leaves no hash; reload in the third section, Esc, Back: the book does not open again |
+| R32 | **History.** Opening pushes one entry with the state `{ghostBook:1, d:1}` (track and id are in its address, R20); each move to a section, to the glossary or to a term pushes one with `d+1`. `popstate` renders the entry, or closes the reader when there is none. Esc and the Terminal button call `history.go(-d)`. If no `popstate` follows in 300 ms, the reader closes anyway and calls `replaceState` without the hash. Forward opens the book again (R22 allowing). A reload keeps the entries underneath, so the reader takes `d` from `history.state` when that holds `ghostBook`. | Back from the third section gives the second, first, then the question; Forward returns; Esc from the third section returns in one step and leaves no hash; reload in the third section, Esc, Back: the book does not open again |
 | R33 | A cold start from an address, with no `ghostBook` in `history.state`, has `d:0`. Leaving then replaces the entry, so the reader never sends the person off the site. | deep link, Esc: still on the page, `GHOST>` shown |
-| R34 | **Focus returns** to the control that opened the reader if it is still in the page and visible; else to the terminal. Opening from a typed command returns to the terminal. | three cases |
+| R34 | **Focus returns** to the control that opened the reader if it was used by keyboard and is still in the page and visible; else to the terminal, as after every other mouse click on the page. Opening from a typed command returns to the terminal. | three cases |
 | R35 | `closePalette(true)` and `GhostSettingsUI.close` call `term.focus()`. With the shell inert that leaves focus on `body` (seen in a probe). Both must ask the host where focus belongs: the reader if it is open. | open the palette over the book, Esc: focus is where it was in the book |
 | R36 | The palette (Ctrl+K) and Settings work over the reader. A terminal command chosen there closes the book first, then runs. | `start sql` from the palette over the book |
 | R37 | Closing aborts a running cell, stops autoplay, and saves the place. | Python fixture cell with an endless loop, Esc: engine free, terminal responsive |
@@ -66,12 +66,12 @@ Code is cited by function or constant name in `src/index.template.html` unless a
 | Time (ms) | What moves | How |
 |---|---|---|
 | 0 | the layer is in the DOM, shell inert, focus on the page's `h1` (its `tabindex="-1"`, no visible ring for this focus) | screen readers hear the title at once |
-| 0-200 | terminal scans out: a 2 px teal line runs down; what it has passed is gone | new helper `GhostMotion.scan(el, {duration:200})`: `clip-path: inset(t 0 0 0)`, curve `cubic-bezier(.4,0,.8,1)` |
+| 0-200 | terminal scans out: a 2 px teal line runs down; what it has passed is gone | new helper `GhostMotion.scan(el)`: the reader's layer, still empty, is clipped in from the top (`clip-path: inset(0 0 t 0)`), curve `cubic-bezier(.4,0,.8,1)`. It looks the same as clipping the terminal out, and leaves nothing on the terminal to undo |
 | 200-320 | reader header and frame appear | opacity |
-| 220-580 | progress line grows from the left to its value | `GhostMotion.grow` (scaleX) |
+| 220-580 | progress line fades in at its value | with the frame |
 | 240-620 | contents rows, 16 ms apart, first 14 rows; the rest arrive with the 14th | opacity and 6 px rise, 160 ms each |
 | 260-620 | page blocks in reading order, 30 ms apart, first 7; the rest with the 7th | same, 180 ms each |
-| 620 | end; all inline motion styles removed | |
+| 620 | end; all inline motion styles removed | The rows and blocks are CSS animations under one class, `rd-in`; a timer takes the class off at 660 ms |
 
 Exit is shorter: 160 ms opacity, shell visible underneath from the first frame. Moving between sections: 120 ms opacity on the page column only, scroll at the top, contents and header stay still.
 
@@ -79,7 +79,7 @@ Exit is shorter: 160 ms opacity, shell visible underneath from the first frame. 
 
 | id | Rule | Acceptance check |
 |---|---|---|
-| R40 | Reuse: `GhostMotion.level`, `grow`, `stop`, and the timer-backed end that every tween has. Add only `scan`. `sweep` cannot be used: it is an endless back-and-forth loop. | one new export in `GhostMotion`, with the same "snap by timer" test as the others |
+| R40 | Reuse: `GhostMotion.level`, `stop`, and the timer-backed end that every tween has. Add only `scan`. `sweep` cannot be used: it is an endless back-and-forth loop. | one new export in `GhostMotion`, with the same "snap by timer" test as the others |
 | R41 | `data-motion="reduced"` (setting or system): a 180 ms opacity change, no travel, no line. `off`: none. | computed animations list: only opacity; empty |
 | R42 | Any key, tap or wheel finishes it at once, listen-only as in `promoSkip`, so the key also does its normal job. Esc during it closes. A second open request during it changes the target. A hidden tab ends it. | four tests at 100 ms |
 | R43 | 700 ms after opening, with timers throttled or animation frames stopped, the page is fully visible and has no clip or transform. | test with `requestAnimationFrame` replaced by a no-op |
@@ -325,8 +325,8 @@ fill: Fill the gap so the box named buns holds 8.
 
 | id | Rule | Acceptance check |
 |---|---|---|
-| R125 | Source: the part files in `src/content/glossary/<track>/` (E section 4). Entries start with `id:` at column 0, then the fields of BOOK-CPP.md section 6 in the same `key: value` grammar as widgets. For the other six tracks `section` holds a BEG id (`sql_beg_02`, E87), and "Taught in" names that item and runs `start sql beginner 2`. Output `books/glossary-<track>.json` with `schema`, entries, resolved `see`, and question ids. | duplicate alias, unknown `see` or `section` fails the build |
-| R126 | Search box on top, labelled "Find a word". Matches term, aliases and meaning after dropping case, spaces, `-`, `_` and a leading `std::`. Order: exact, starts with, contains, meaning. Count below: "12 of 161 words". None: "No word like that yet. Try a shorter part of it." with a Clear button. | `unique_ptr`, `std::unique_ptr`, `uniqueptr` find one entry |
+| R125 | Source: the part files in `src/content/glossary/<track>/` (E section 4). Entries start with `id:` at column 0, then the fields of BOOK-CPP.md section 6 in the same `key: value` grammar as widgets. For the other six tracks `section` holds a BEG id (`sql_beg_02`, E87), and "Taught in" names that item and runs `start sql beginner 2`. Output `books/glossary-<track>.json`: `{schema, track, entries}`, an entry `{id, term, also, keys, section, def, h, example, x, see, q}`: `def` and `example` are plain, `h` and `x` the same as HTML, `keys` the concepts folded into the entry (they lead to it as aliases do), `q` the core questions that need the word. | duplicate alias, unknown `see` or `section` fails the build |
+| R126 | Search box on top, labelled "Find a word". Matches term, id and aliases after dropping case, spaces, `-`, `_` and a leading `std::`, and the meaning as words. Order: exact, starts with, contains, meaning. Count below: "12 of 161 words". None: "No word like that yet. Try a shorter part of it." with a Clear button. | `unique_ptr`, `std::unique_ptr`, `uniqueptr` find one entry |
 | R127 | Above 1000 px: list left (grouped by letter, symbols first), entry right. At 1000 and below: list, then the entry with "All words". Down from the search box goes to the first result; the list has one Tab stop; Enter opens. | keyboard run at 1280, tap run at 375 |
 | R128 | Entry: `h1` term, meaning, example with colours, "Also called", "Taught in" (section link with number), "Used in" (questions, at most 8, then "and 5 more"; locked ones as text), "See also". | an entry with 13 questions shows 8 and "and 5 more"; a locked question is not a link |
 | R129 | **Links both ways:** card to entry, entry to section, section aside to entries; a section opened from an entry scrolls to the first use of the term and marks it for 2 s. Back returns to the entry with the search text kept. | round trip |
@@ -374,19 +374,23 @@ Why separate: the inline script is parsed on every visit (1.74 MB page today), a
 | R164 | `books/glossary-<track>.json` | built, seven files |
 
 - **R165.** Hashes, caching and size budgets of these files are E81, E82 and E83. The question index of E84 is in `beginner-bundle.js`. *Check:* first load requests none of R161-R164; the second offline visit opens the book, also after a release (E82).
-- **R166.** One contract between host and reader. `book-reader.js` sets `window.GhostReader = { api: 1, open, close, isOpen }` and receives `host`; it touches no other global of the app. The host checks `api` before the first `open`. If it is not the number the page knows, because an old tab got a newer file, the reader is not opened and the message of R63 is shown with its Reload button. *Check:* a fixture reader with `api: 2`: the message, no error, the question unchanged.
+- **R166.** One contract between host and reader. `book-reader.js` sets `window.GhostReader = { api: 1, schema: 1, open, close, isOpen, find }` and receives `host` (`open(el, host, view, {data, back, after})`; a view is `{k: 'book' or 'glossary', t, id, d}`; `find(glossary, word)` serves `glossary <term>`); it touches no other global of the app. The host checks `api` before the first `open`. If it is not the number the page knows, because an old tab got a newer file, the reader is not opened and the message of R63 is shown with its Reload button. *Check:* a fixture reader with `api: 2`: the message, no error, the question unchanged.
 
 | `host.` | Does |
 |---|---|
 | `grade(track, code, item)`, `guided(item, input, ctx)` | the engines' verdicts, no records |
-| `run(track, code)`, `abort()` | the queue of R85 |
-| `gotoFromBook(qid)`, `questionState(qid)` | R24; `next`, `open`, `done` or `locked` |
+| `run(track, code)`, `abort()` | the queue of R85 (chunk 14 adds both) |
+| `go(view)` | opens another view through the history (R32) |
+| `data(kind, track)`, `glossaries`, `section(track, id)` | the JSON of a book or glossary, once; the tracks that have a glossary; `{no, title}` from the index of E84 |
+| `looked(track, id)` | a word was looked up (R120) |
+| `gotoFromBook(qid, sure)`, `questionState(qid)` | R24; the second returns `{state, why, t, q}` with `next`, `open`, `done` or `locked`. The first returns the state, or `ask` when typed text would be cleared and `sure` is not set |
 | `store.read(key)`, `store.update(key, fn)` | `PromoStore`, two keys only, validated |
-| `announce(text)`, `award(event)` | `#sr-live`; `Achievements` |
-| `motion` | `level`, `scan`, `grow`, `draw`, `stop` |
+| `announce(text)`, `award()` | `#sr-live`; `Achievements` for what the records now prove, returned as text |
+| `motion` | `GhostMotion` |
 | `lex(track, code)` | tokens for R82 |
 | `onClose(reason)` | focus and history end here |
 
+- **Before a book is out.** `BOOKS_ON` in the template lists the tracks whose book is written and `final`; `build.py` fills it. While it is empty the host part adds no command, help line, Tab word, palette row, button, card line, address or listener, and loads nothing. *Check:* the part `SHIPPED` of `tests/reader.mjs`.
 - **R167. Out of grading.** The reader cannot reach `recordAttempt`, `GameState`, `LearnLog`, `Stats` or `PromoLog`: they are not on `host`. Every host call from the reader is inside `try`; a reader error closes the reader, restores the shell and prints "The book closed because of a problem. Your question is as you left it." *Check:* a fixture reader that throws in `open`, in a click and in `close`; then an answer is graded as usual.
 - **R168. Speed**, on a mid-range phone (Playwright, 4x CPU, 4G): warm open to readable text 700 ms, cold 2.5 s, section change 100 ms, interaction 100 ms, JSON parse 50 ms. One section is in the DOM at a time. `index.html` parse time grows by no more than 2%.
 
@@ -404,7 +408,7 @@ Keys and caps are E's (section 8.1 there): `ghost.book.v1` 65,536 characters, cl
 
 ## 9. Tests
 
-File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book `tests/fixtures/book/` built by `build.py` and served through `page.route`, so tests do not depend on the prose. Widths 375, 768, 1280, 1920; themes ghost and paper.
+File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book `tests/fixtures/book/` built by `tests/lib/book_fixture.py` and served by `tests/lib/book_site.mjs`, a small server that also switches the book on in the page (`page.route` does not see the service worker), so tests do not depend on the prose. By hand: `node tests/lib/book_site.mjs --serve 9300`. Widths 375, 768, 1280, 1920; themes ghost and paper.
 
 | # | Test | Covers |
 |---|---|---|
