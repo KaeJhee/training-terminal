@@ -2434,8 +2434,9 @@ def meta_command_words(template_text: str, *, errors: list[str]) -> set[str]:
 
 
 def is_command(answer: str, words: set[str]) -> bool:
-    first, *rest = answer.lower().split() or [""]
-    return (first in words and not rest) or (first in BEG_COMMANDS_WITH_WORD and len(rest) == 1)
+    first, *rest = answer.lower().strip(" `").split() or [""]
+    return ((first in words and not rest) or (first in BEG_COMMANDS_WITH_WORD and len(rest) == 1)
+            or (first == "start" and bool(rest)))
 
 
 # ------------------------------------------------------------- E77.1: shapes

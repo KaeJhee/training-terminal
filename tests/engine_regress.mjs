@@ -104,7 +104,7 @@
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
-import { begSeed, openBeginner } from './lib/beg_seed.mjs';
+import { begSeed, fixtureBundle, openBeginner } from './lib/beg_seed.mjs';
 
 const pageUrl = process.argv[2] || 'http://127.0.0.1:8765/';
 // HIP-SPEC 7.2 / section 8: the Checkpoint B switch. Once tests/hip_bank.json
@@ -8018,6 +8018,800 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
   }
   report('v5.0 beginner state: no page errors', gErrors.map((e) => 'pageerror: ' + e));
   await ctxG.close();
+}
+
+// ------------------------------------------- Absolute Beginner: flow (v5.0)
+// E12-E18, E36, E45 and E68-E72 of docs/v5/ENGINEERING.md, on the C++ fixture tier
+// (tests/lib/beg_fixture.py) and on a Python one made from it here. The shipped
+// page has no open tier, so none of this can be seen in it.
+{
+  const built = await (await fetch(pageUrl)).text(), open = openBeginner(built, ['python', 'cpp', 'cuda']), none = openBeginner(built, []), bundle = fixtureBundle();
+  const fErrors = [], net = { cdn: true, bundle: true, page: open };   // bundle: true, false (blocked) or a wrong body
+  const newFlow = async (opts, settings = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block', ...opts });
+    await ctx.addInitScript((s) => {
+      try {
+        sessionStorage.setItem('ghost.booted', '1');
+        Object.entries({ 'ghost.motion': 'off', ...s }).forEach(([k, v]) => localStorage.setItem(k, v));
+      } catch (_) {}
+    }, settings);
+    await ctx.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: net.page }));
+    await ctx.route('**/beginner-bundle.js*', (r) => (net.bundle ? r.fulfill({ contentType: 'text/javascript', body: net.bundle === true ? bundle : net.bundle }) : r.abort()));
+    await ctx.route('https://cdn.jsdelivr.net/**', async (r) => {
+      if (net.cdn) return r.continue();
+      await new Promise((x) => setTimeout(x, 3000));       // slow, then dead: whoever waits for Python shows it
+      return r.abort().catch(() => {});
+    });
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => fErrors.push('pageerror: ' + e.message));
+    p.on('console', (m) => { if (/_beg and _practice/.test(m.text())) fErrors.push(m.text()); });
+    await p.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction((b) => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready && (!b || window.BEGINNER_BUNDLE), net.bundle === true, { timeout: 30000 });
+    await p.evaluate(() => {
+      const g = window.__ghost, app = g.app;
+      if (window.BEGINNER_BUNDLE) {
+        // A Python tier: the same items under Python ids, `write` with a Python question.
+        const py = JSON.parse(JSON.stringify(window.BEGINNER_BUNDLE.tracks.cpp).replace(/cpp_beg_/g, 'py_beg_'));
+        Object.assign(py.items[9].q, { assertion: { type: 'stdout_equals' }, fallback_expected: 'tire_count = 8\nprint(tire_count)' });
+        delete py.items[9].q.ctx;
+        window.BEGINNER_BUNDLE.tracks.python = py;
+      }
+      const F = window.__f = {
+        said: [],
+        eq(fails, label, got, want) { if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(label + ': ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)); },
+        has(fails, label, text, ...parts) { parts.forEach((x) => { if (!text.includes(x)) fails.push(label + ': no ' + JSON.stringify(x) + ' in ' + JSON.stringify(text.slice(-700))); }); },
+        fresh() {
+          if (app.mode !== 'IDLE') app._exitCurrentContext();
+          app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear(); g.BegLog.clear(); g.ExamRun.clear();
+          app.history = []; app.historyIdx = 0; app.shownConcepts.clear(); app._hintPos.clear();
+          app.term.reset(); app.writePrompt(); F.said.length = 0;
+        },
+        /** Items 1 to n and their pages are done. */
+        upTo(n, track = 'cpp') {
+          for (let i = 1; i <= n; i++) g.BegLog.done(track, i);
+          window.BEGINNER_BUNDLE.tracks[track].pages.forEach((p, i) => { if (p.before <= n) g.BegLog.page(track, i + 1); });
+        },
+        async idle() { await new Promise((r) => setTimeout(r, 25)); for (let i = 0; app._busy && i < 900; i++) await new Promise((r) => setTimeout(r, 15)); await new Promise((r) => app.term.write('', r)); },
+        async text() {
+          await new Promise((r) => app.term.write('', r));
+          const b = app.term.buffer.active, out = [];
+          for (let i = 0; i < b.length; i++) out.push((b.getLine(i).isWrapped ? '' : ' ') + b.getLine(i).translateToString(true));
+          return out.join('').replace(/\s+/g, ' ');
+        },
+        /** Do something; returns what was printed meanwhile. */
+        async out(fn) { const n = (await F.text()).trimEnd().length; await fn(); await F.idle(); return (await F.text()).slice(n); },
+        /** Keys as a keyboard sends them: Enter comes by itself, unlike in a paste. */
+        type(keys) { const m = /^([^\r]+)\r$/.exec(keys); if (m) { app.onData(m[1]); app.onData('\r'); } else app.onData(keys); },
+        send: (keys) => F.out(() => F.type(keys)),
+        async start(words) { if (app.mode !== 'IDLE') app._exitCurrentContext(); return F.send('start ' + words + '\r'); },
+        at() {
+          const B = app._beg, x = B && B.path[B.pos];
+          return !B ? app.mode : !x ? 'first' : x.page ? 'page ' + x.n : 'item ' + x.n;
+        },
+        fmt() { const B = app._beg, x = B && B.path[B.pos]; return x && x.item ? x.item.fmt : ''; },
+        /** What a learner who knows types now: one entry for each Enter. */
+        right() {
+          const B = app._beg, it = (B.path[B.pos] || {}).item;
+          if (!it) return [''];
+          if (it.steps) return [it.steps[B.step].line];
+          if (it.blanks) return it.sets ? it.sets[0] : it.blanks.map((b) => b.accept[0]);
+          if (it.options) return ['ABCDE'[B.order.indexOf(it.options.findIndex((o) => o.ok))]];
+          return [it.q ? it.q.assertion.structure || it.q.fallback_expected : it.fmt === 'predict' ? it.expect : String(it.answer)];
+        },
+        async solve() { for (const t of F.right()) { app._replaceBuffer(t); await app.doSubmit(); } },
+        async finish() { for (let i = 0; i < 60 && app._beg; i++) await F.solve(); },
+        focus: () => { const e = document.activeElement; return e === app.term.textarea ? 'terminal' : e.id || e.dataset.beg || e.tagName; },
+      };
+      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.data && n.data.trim()) F.said.push(n.data); }))).observe(document.getElementById('sr-live'), { childList: true });
+    });
+    return p;
+  };
+  const LESSON = 'C++ · INTRODUCTORY · CONCEPTS';   // printed once above the Introductory lesson
+  const p = await newFlow();
+  const settled = (pg) => pg.evaluate(() => window.__f.idle());
+
+  report('v5.0 E12, L-49: `start cpp` as a new learner: the first screen with the help block, then page 1; the block never again', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
+    const HELP = 'You type at the bottom and press Enter. Three words always work here: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. Press Enter to start.';
+    f.fresh();
+    let out = await f.send('start cpp\r');
+    f.has(fails, 'first screen', out, '>> C++ TRACK ENGAGED (Absolute Beginner, 0/10)', 'These are the first steps in C++. Ten short items', 'Know the basics already? Type `exam`: 12 questions, 10 right opens Introductory.', HELP);
+    f.eq(fails, 'one live message', f.said.length, 1);
+    f.has(fails, 'live message', f.said[0] || '', 'You cannot break anything');
+    f.eq(fails, 'place, prompt, track', [f.at(), app.prompt, app.state.getActiveTrack(), app.currentQ.beg], ['first', 'read> ', 'cpp', 'page']);
+    f.eq(fails, 'header', ['hdr-track', 'hdr-rank', 'hdr-progress'].map((id) => document.getElementById(id).textContent), ['C++', 'BEGINNER', '0/10']);
+    out = await f.send('back\r');
+    f.has(fails, 'back on the first screen', out, 'This is the first page.');
+    if (BegLog.any()) fails.push('progress was written before Enter');
+    out = await f.send('\r');
+    f.has(fails, 'page 1', out, '[C++ / BEGINNER / READ', 'A program is a list of instructions', 'Press Enter to go on.');
+    f.eq(fails, 'on page 1', f.at(), 'page 1');
+    out = await f.send('\r');
+    f.eq(fails, 'then item 1, page 1 read', [f.at(), BegLog.get('cpp').r], ['item 1', [1]]);
+    f.has(fails, 'item 1', out, '[C++ / BEGINNER / 1/10]', 'std::cout << "Hello, garage!";', 'the end of the statement');
+    out = await f.start('python');
+    if (out.includes('You cannot break')) fails.push('the help block came twice');
+    f.has(fails, 'another track', out, 'first steps in Python', 'Press Enter to start.');
+    f.eq(fails, 'another track', f.at(), 'first');
+    out = await f.start('cpp');
+    f.eq(fails, 'cpp again', f.at(), 'item 1');
+    f.has(fails, 'cpp again', out, '(Absolute Beginner, 0/10)');
+    return fails;
+  }));
+
+  report('v5.0 E12: the words after `start <track>`; which item opens', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog, BeginnerFlow } = window.__ghost, fails = [];
+    const parse = (s) => { const x = BeginnerFlow.parse(s.split(' ')); return x && [x.n, x.exam, x.fresh]; };
+    for (const [s, want] of [['', null], ['now', null], ['4', null], ['beginner', [0, false, false]], ['BEG', [0, false, false]], ['beginner 4', [4, false, false]], ['beg 10', [10, false, false]],
+      ['beginner 11', [0, false, false]], ['beginner 0', [0, false, false]], ['beginner 4x', [0, false, false]], ['beginner exam', [0, true, false]], ['beg Exam NEW', [0, true, true]]]) f.eq(fails, 'parse ' + s, parse(s), want);
+    const go = async (words, want, ...says) => {
+      const out = await f.start(words);
+      f.eq(fails, 'start ' + words, f.at(), want);
+      f.has(fails, 'start ' + words, out, ...says);
+      return out;
+    };
+    f.fresh();
+    await go('cpp beginner 7', 'first');                        // still new: the first screen, not a refusal
+    f.upTo(3);
+    await go('cpp', 'page 2', '(Absolute Beginner, 3/10)');
+    BegLog.page('cpp', 2);
+    await go('cpp', 'item 4');
+    await go('cpp please', 'item 4');
+    await go('cpp beginner 4', 'item 4');
+    await go('cpp beg 2', 'item 2', 'You did this one already. `next` goes on.');
+    const out = await go('C++ BEGINNER 7', 'item 4', 'Item 7 opens after item 4. Here is item 4.');
+    if (/not quite/i.test(out)) fails.push('a refusal reads like a mistake');
+    BegLog.exam('cpp', 10, [], []);
+    await go('cpp', 'TRACK', 'Introductory, 0/10');              // cleared: straight to the core
+    f.eq(fails, 'core question', app.currentQ.id, 'cpp_intro_01');
+    await go('cpp beginner', 'page 1');                          // a revisit starts at the top
+    await go('cpp beginner 10', 'item 10');
+    await go('sql beginner', 'TRACK', 'The Absolute Beginner tier of SQL is not open right now.', 'Introductory, 0/10');
+    await go('klingon beginner', 'IDLE');
+    await go('cuda beginner', 'IDLE');                           // locked comes first
+    f.eq(fails, 'a locked track leaves the active one alone', app.state.getActiveTrack(), 'sql');
+    return fails;
+  }));
+
+  // L-9: nothing before a `write` item waits for an engine.
+  {
+    net.cdn = false;
+    const pP = await newFlow();
+    const fails = await pP.evaluate(async () => {
+      const f = window.__f, { app, BegLog } = window.__ghost, out = [];
+      f.fresh();
+      const t0 = performance.now();
+      app.onData('start python\r');
+      while (f.at() !== 'first' && performance.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 5));
+      if (performance.now() - t0 > 1000) out.push('the first screen took ' + Math.round(performance.now() - t0) + ' ms');
+      await f.idle();
+      for (let i = 0; i < 40 && app._beg && f.at() !== 'item 9'; i++) await f.solve();
+      f.eq(out, 'items 1-8 while Python loads', [f.at(), BegLog.get('python').d.length, app.py.ready || app.py.failed || false], ['item 9', 8, false]);
+      await f.solve();
+      f.eq(out, 'item 10', [f.at(), app.py.failed], ['item 10', true]);
+      f.has(out, 'item 10', await f.text(), 'PYTHON engine loading… Ctrl+C cancels.', 'Python did not load. Your answer is compared with the expected text instead.');
+      app._replaceBuffer('tire_count = 7'); await app.doSubmit();
+      f.eq(out, 'a wrong answer still counts as one', [f.at(), (BegLog.get('python').i[10] || {}).w], ['item 10', 1]);
+      await f.solve();
+      f.eq(out, 'and the right one clears the tier', [f.at(), window.__ghost.begState(app.state, 'python')], ['TRACK', 'done']);
+      return out;
+    });
+    await pP.context().close();
+    // Straight to item 10, and Ctrl+C while Python loads.
+    const pC = await newFlow();
+    fails.push(...await pC.evaluate(async () => {
+      const f = window.__f, { app } = window.__ghost, out = [];
+      f.fresh(); f.upTo(9, 'python');
+      app.onData('start python\r'); await new Promise((r) => setTimeout(r, 400));
+      f.eq(out, 'waiting', [app._busy, app.mode], [true, 'IDLE']);
+      await f.send('\x03'); await new Promise((r) => setTimeout(r, 200));
+      f.eq(out, 'Ctrl+C while Python loads', [app._busy, app.mode, app.prompt, app._beg], [false, 'IDLE', 'GHOST> ', null]);
+      // From a core question of another track: it is still that question, and that track grades it.
+      f.fresh(); f.upTo(9, 'python'); f.upTo(10); await f.start('cpp');
+      f.eq(out, 'the core question', app.currentQ.id, 'cpp_intro_01');
+      app.py.init = () => new Promise(() => {}); app.py.ready = app.py.failed = false;
+      app._runBusy('', (seq) => app.cmdStart('python', seq)); await new Promise((r) => setTimeout(r, 100));
+      f.eq(out, 'waiting again', app._busy, true);
+      await f.send('\x03');
+      f.eq(out, 'Ctrl+C leaves the question', [app._busy, app.mode, app.prompt, app.state.getActiveTrack(), app.currentQ.id], [false, 'TRACK', 'cpp> ', 'cpp', 'cpp_intro_01']);
+      app._replaceBuffer('int bay_count = 4;'); await app.doSubmit(); await f.idle();
+      f.eq(out, 'graded as C++', Object.keys(app.state.state.completed.cpp || {}), ['cpp_intro_01']);
+      return out;
+    }));
+    await pC.context().close();
+    net.cdn = true;
+    report('v5.0 E12, L-9: with jsDelivr slow and then blocked, Python shows its first screen in under 1 s and items 1-9 need no engine; item 10 says what it does', fails);
+  }
+
+  // Keyboard only (E70, E72): real keys, from `start cpp` to the graded first core
+  // question, with one wrong answer in every format.
+  for (const sr of ['0', '1']) {
+    const pK = await newFlow({}, { 'ghost.sr': sr }), fails = [], formats = new Set();
+    const send = async (text, key) => { await pK.keyboard.type(text); await pK.keyboard.press(key); await settled(pK); };
+    const look = () => pK.evaluate(() => { const f = window.__f, B = window.__ghost.app._beg; return { at: f.at(), fmt: f.fmt(), step: B && B.step, right: B ? f.right() : null, said: f.said.splice(0) }; });
+    const one = (label, said, ...parts) => {
+      if (said.length !== 1) fails.push(label + ': ' + said.length + ' live messages: ' + JSON.stringify(said).slice(0, 400));
+      parts.forEach((x) => { if (!(said[said.length - 1] || '').includes(x)) fails.push(label + ': the live message has no ' + JSON.stringify(x) + ': ' + JSON.stringify(said).slice(0, 500)); });
+    };
+    await pK.evaluate(() => { window.__f.fresh(); window.__ghost.app.term.focus(); });
+    const seen0 = await pK.evaluate(() => localStorage.getItem('ghost.promo.seen'));
+    await send('start cpp', 'Enter');
+    let s = await look(), steps = 0;
+    one('first screen', s.said, 'Press Enter to start.');
+    const WRONG = { type_along: 'x', fill_gap: 'zzz', write: 'int x = 3;' };
+    while (s.at !== 'TRACK' && steps++ < 60) {
+      const was = s, key = s.fmt === 'write' ? 'Control+Enter' : 'Enter';
+      if (s.fmt && !formats.has(s.fmt)) {
+        formats.add(s.fmt);
+        if (s.right.length > 1) { await send(s.right[0], key); await look(); }
+        await send(WRONG[s.fmt] || (/[1-9]/.test(s.right[0]) ? '123' : 'ABC').split('').find((c) => c !== s.right[0]), key);
+        s = await look();
+        one('wrong ' + was.fmt, s.said, 'Not quite.');
+        if (s.at !== was.at) fails.push('a wrong ' + was.fmt + ' moved on to ' + s.at);
+      }
+      // Gap 1 was right and stays filled after the wrong gap 2.
+      const todo = s.right;
+      for (const [i, t] of (was === s ? todo : todo.slice(await pK.evaluate(() => window.__ghost.app._beg.gaps.length))).entries()) {
+        await send(t, key);
+        s = await look();
+        if (was.right.length > 1 && s.at === was.at) one('gap ' + (i + 1), s.said, 'gap ' + (i + 2));
+        else one('right at ' + was.at, s.said, was.fmt ? 'Correct.' : '', s.at === 'TRACK' ? 'Introductory is open' : /^item/.test(s.at) ? 'Item ' + s.at.slice(5) + ' of 10.' : 'Read it in the Question panel');
+      }
+      if (s.at === was.at && s.step === was.step) { fails.push('stuck at ' + s.at); break; }
+    }
+    if (formats.size < 5) fails.push('formats met: ' + [...formats].join(', '));
+    const end = await pK.evaluate(async () => ({ text: await window.__f.text(), q: window.__ghost.app.currentQ && window.__ghost.app.currentQ.id, focus: window.__f.focus(), seen: localStorage.getItem('ghost.promo.seen'), state: window.__ghost.begState(window.__ghost.app.state, 'cpp') }));
+    if (end.q !== 'cpp_intro_01' || end.state !== 'done' || end.focus !== 'terminal') fails.push('ended at ' + JSON.stringify({ ...end, text: '' }));
+    const order = ['ABSOLUTE BEGINNER · C++ · CLEARED', 'Introductory is open.', 'Read this first. It teaches what the next ten questions need. Type `concepts` to see it again.', LESSON, 'or Ctrl+Enter previews.', 'Declare an int variable named bay_count'];
+    const pos = order.map((x) => end.text.indexOf(x));
+    if (pos.some((x, i) => x < 0 || (i && x < pos[i - 1])) || end.text.split(LESSON).length !== 2) fails.push('order at the end: ' + pos);
+    if (end.text.split('TRACK ENGAGED').length !== 2) fails.push('the track banner was printed again');
+    if (end.seen !== seen0) fails.push('ghost.promo.seen changed: ' + end.seen);
+    // The next answer is a core answer: Ctrl+Shift+Enter grades it.
+    await send('int bay_count = 4;', 'Control+Shift+Enter');
+    const q2 = await pK.evaluate(() => [window.__ghost.app.currentQ.id, Object.keys(window.__ghost.app.state.state.completed.cpp || {})]);
+    if (JSON.stringify(q2) !== '["cpp_intro_02",["cpp_intro_01"]]') fails.push('the first core answer: ' + JSON.stringify(q2));
+    await pK.context().close();
+    report('v5.0 E36, E70, E72: keyboard only' + (sr === '1' ? ', screen-reader mode on' : '') + ': from `start cpp` through the tier and the lesson to a graded core question; one live message per step', fails);
+  }
+
+  // Tap only (E68): a phone, with the keyboard out only where text has to be typed.
+  {
+    const pT = await newFlow({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true }), fails = [], formats = new Set();
+    await pT.evaluate(() => window.__f.fresh());
+    const look = () => pT.evaluate(() => {
+      const f = window.__f, g = window.__ghost, B = g.app._beg, bar = document.getElementById('action-bar').getBoundingClientRect(), bad = [];
+      const vis = [...document.querySelectorAll('#action-bar button')].filter((b) => b.offsetParent).map((b) => ({ id: b.id || b.dataset.beg, r: b.getBoundingClientRect(), label: b.getAttribute('aria-label'), beg: 'beg' in b.dataset }));
+      vis.forEach((b, i) => {
+        if (b.r.width < 40 || b.r.height < 40) bad.push(b.id + ' is ' + Math.round(b.r.width) + 'x' + Math.round(b.r.height));
+        if (b.r.left < 0 || b.r.right > innerWidth || b.r.top < bar.top || b.r.bottom > bar.bottom) bad.push(b.id + ' leaves the bar');
+        vis.slice(i + 1).forEach((c) => { if (b.r.left < c.r.right && c.r.left < b.r.right && b.r.top < c.r.bottom && c.r.top < b.r.bottom) bad.push(b.id + ' overlaps ' + c.id); });
+      });
+      if (document.documentElement.scrollWidth > innerWidth) bad.push('sideways scroll');
+      return { at: f.at(), fmt: f.fmt(), focus: f.focus(), right: B ? f.right() : null, bad, ids: vis.map((b) => b.id), labels: vis.filter((b) => b.beg).map((b) => b.label),
+        choices: f.fmt() ? g.BeginnerFlow._choices(B, B.path[B.pos].item).map((c) => c.key + ': ' + c.text) : [], submit: document.getElementById('btn-submit').textContent };
+    });
+    const tap = async (sel) => { await pT.locator(sel).tap(); await settled(pT); };
+    await tap('#start-bar [data-track="cpp"]');
+    let s = await look(), n = 0;
+    if (s.at !== 'first' || s.focus === 'terminal') fails.push('after a tap on Start C++: ' + JSON.stringify([s.at, s.focus]));
+    while (s.at !== 'TRACK' && n++ < 40) {
+      const was = s;
+      s.bad.forEach((x) => fails.push(s.at + ': ' + x));
+      if (s.ids.includes('btn-run')) fails.push('RUN shows at ' + s.at);
+      if (!s.submit.includes(s.fmt ? 'CHECK' : 'NEXT')) fails.push(s.at + ': the button says ' + s.submit);
+      if (s.choices.length) {
+        if (JSON.stringify(s.labels) !== JSON.stringify(s.choices)) fails.push('labels ' + JSON.stringify(s.labels));
+        if (!formats.has(s.fmt)) {
+          await tap(`#guided-bar [data-beg="${s.choices.map((c) => c[0]).find((c) => c !== s.right[0])}"]`);
+          const w = await look();
+          if (w.at !== s.at || w.focus === 'terminal') fails.push('a wrong tap: ' + JSON.stringify([w.at, w.focus]));
+        }
+        await tap(`#guided-bar [data-beg="${s.right[0]}"]`);
+      } else if (!s.fmt) await tap('#btn-submit');
+      else {
+        for (const t of s.right) {
+          await pT.locator('.xterm-screen').tap();
+          await pT.keyboard.type(t);
+          await tap('#btn-submit');
+        }
+        await pT.evaluate(() => document.activeElement.blur());   // the phone's keyboard is put away
+      }
+      if (s.fmt) formats.add(s.fmt);
+      s = await look();
+      if (was.choices.length && s.focus === 'terminal') fails.push('a tap at ' + was.at + ' gave the terminal the focus');
+      if (s.at === was.at) { fails.push('stuck at ' + s.at); break; }
+    }
+    if (formats.size < 5) fails.push('formats met: ' + [...formats].join(', '));
+    if (s.at !== 'TRACK' || !s.ids.includes('btn-run') || !s.submit.includes('SUBMIT')) fails.push('the core bar is not back: ' + JSON.stringify([s.at, s.ids, s.submit]));
+    // The same from the question sheet: it closes, and the letter shows in the terminal.
+    await pT.evaluate(() => { const f = window.__f; f.fresh(); f.upTo(1); return f.start('cpp'); });
+    await pT.locator('[data-sheet-open="question"]').tap();
+    const key = await pT.evaluate(() => window.__f.right()[0]);
+    await tap(`#gq-opts [data-beg="${key}"]`);
+    const sheet = await pT.evaluate(async () => [window.__f.at(), !!window.__ghost.GhostPanels._sheet, window.__f.focus() === 'terminal', await window.__f.text()]);
+    if (sheet[0] !== 'item 3' || sheet[1] || sheet[2] || !sheet[3].includes(`A-D> ${key} ✓ Correct.`)) fails.push('from the sheet: ' + JSON.stringify(sheet.slice(0, 3)) + sheet[3].slice(-300));
+    // A tablet is wider than 900 px and has the same keyboard.
+    await pT.setViewportSize({ width: 1024, height: 768 });
+    await pT.evaluate(async () => { const f = window.__f; f.fresh(); await f.start('cpp'); document.activeElement.blur(); });
+    await tap('#btn-submit');
+    const tablet = await pT.evaluate(() => [window.__f.at(), window.__f.focus() === 'terminal']);
+    if (JSON.stringify(tablet) !== '["page 1",false]') fails.push('NEXT on a tablet: ' + JSON.stringify(tablet));
+    await pT.context().close();
+    report('v5.0 E68: tap only at 375 x 812: every format, 40 px buttons, no overlap or sideways scroll; an answer never opens the phone keyboard', fails);
+  }
+
+  report('v5.0 E15, 5.3: every key that checks; blanks, gaps, a whole line, paste, Up, `show` after two misses', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [], w = (n) => (BegLog.get('cpp').i[n] || {}).w || 0;
+    f.fresh(); BegLog.page('cpp', 1);
+    await f.start('cpp');
+    let out = await f.send('\r'); f.has(fails, 'blank', out, 'Type your answer, then Enter');
+    out = await f.send('next\r'); f.has(fails, 'next', out, 'Answer this one first. `hint` gives you a nudge.');
+    out = await f.send('show\r'); f.has(fails, 'show too early', out, 'One more try first. `hint` gives you a nudge.');
+    f.eq(fails, 'nothing counted yet', [w(1), app.state.sessionAttempts, document.getElementById('btn-reveal').hidden], [0, 0, true]);
+    const bad = 'std::cout << "Hello, garage!"';
+    out = await f.send(bad + '\r');
+    f.has(fails, 'miss 1', out, '✗ Not quite.', 'What closes a statement?', 'Up brings your line back.');
+    if (out.includes('Type `show`')) fails.push('show was offered after one miss');
+    f.eq(fails, 'empty buffer', app.inputBuffer, '');
+    await f.send('\x1b[A'); f.eq(fails, 'Up', app.inputBuffer, bad);
+    app._replaceBuffer('');
+    out = await f.send('hint\r'); f.has(fails, 'hint', out, 'Hint 1 of 3', 'Work from left to right');
+    out = await f.out(async () => { app.onData('std::cout'); await app.doRun(); });   // Ctrl+Enter
+    f.eq(fails, 'Ctrl+Enter checks', w(1), 2);
+    f.has(fails, 'miss 2', out, 'Type `show` to see the answer.');
+    out = await f.send('next\r'); f.has(fails, 'next after two', out, 'Answer this one first, or type `show`.');
+    f.eq(fails, 'SHOW ME is there', document.getElementById('btn-reveal').hidden, false);
+    out = await f.send('show\r'); f.has(fails, 'show', out, 'std::cout << "Hello, garage!";', 'Now enter it yourself. The item still counts.');
+    f.eq(fails, 'two misses, one hint, shown, still item 1', [w(1), BegLog.get('cpp').i[1].h, BegLog.get('cpp').i[1].s, f.at(), app.inputBuffer], [2, 1, 1, 'item 1', '']);
+    f.eq(fails, 'answers stay out of the history', app.history.filter((h) => h.includes('std')), []);
+    await f.solve();                                                                  // CHECK and Ctrl+Shift+Enter
+    f.eq(fails, 'done', [f.at(), BegLog.get('cpp').d], ['item 2', [1]]);
+    out = await f.send('Q\r'); f.has(fails, 'an unknown letter', out, 'A to D');
+    f.eq(fails, 'is not a miss', w(2), 0);
+    await f.solve();
+    // Two gaps, one Enter each.
+    f.eq(fails, 'gap prompt', [f.at(), app.prompt], ['item 3', 'gap 1 of 2> ']);
+    await f.send('\\n\r');
+    f.eq(fails, 'gap 2', [app.prompt, w(3)], ['gap 2 of 2> ', 0]);
+    f.has(fails, 'the card has gap 1', document.getElementById('active-question').textContent, 'Lights on\\n"__2__');
+    await f.send('back\r'); f.eq(fails, 'back', [app.prompt, f.at()], ['gap 1 of 2> ', 'item 3']);
+    await f.send('\x1b[A'); f.eq(fails, 'Up after back', app.inputBuffer, '\\n'); app._replaceBuffer('');
+    await f.send('\\n\r'); await f.send(':\r');
+    f.eq(fails, 'a wrong gap 2 keeps gap 1', [app.prompt, w(3)], ['gap 2 of 2> ', 1]);
+    await f.send('back\r'); await f.send('/n\r'); await f.send(';\r');
+    f.eq(fails, 'a wrong gap 1 asks for gap 1', [app.prompt, w(3)], ['gap 1 of 2> ', 2]);
+    await f.send('std::cout << "Lights on\\n";\r');
+    f.eq(fails, 'the whole line in gap 1', f.at(), 'page 2');
+    for (const word of ['hint', 'show', 'hello']) { out = await f.send(word + '\r'); f.has(fails, word + ' on a page', out, 'There is nothing to answer here. Press Enter.'); }
+    f.eq(fails, 'still the page', f.at(), 'page 2');
+    await f.send('next\r');
+    out = await f.send('int door_count = 2;\nint b = 3;\n');
+    f.has(fails, 'paste', out, 'only the first line was pasted.');
+    f.eq(fails, 'the first line, not sent', [app.inputBuffer, f.at(), w(4)], ['int door_count = 2;', 'item 4', 0]);
+    await f.send('\r'); f.eq(fails, 'then Enter sends it', f.at(), 'item 5');
+    // `write`: Enter is a new line.
+    f.upTo(9); await f.start('cpp beginner 10');
+    f.has(fails, 'L-50', app.currentQ.prompt, 'This time Enter only starts a new line');
+    f.eq(fails, 'prompt', app.prompt, 'cpp> ');
+    const three = 'int tire_count\n  =\n  9;';
+    await f.send('int tire_count\r'); await f.send('  =\r'); await f.send('  9;');
+    f.eq(fails, 'three lines', [app.inputBuffer, w(10)], [three, 0]);
+    await app.doRun(); await f.idle();
+    f.eq(fails, 'Ctrl+Enter checks a write', [w(10), app.inputBuffer], [1, '']);
+    await f.send('\x1b[A'); f.eq(fails, 'Up with three lines', app.inputBuffer, three);
+    await app.doSubmit(); await f.idle();
+    out = await f.send('show\r'); f.has(fails, 'show for a write', out, 'int tire_count = 8;');
+    if (/declaration|token|structure|expected/i.test(out)) fails.push('engine words: ' + out);
+    await app.doSubmit(); await f.idle();
+    f.eq(fails, 'a blank write is not a miss', [w(10), f.at()], [2, 'item 10']);
+    return fails;
+  }));
+
+  report('v5.0 E14, E18, E26: a run with a hint and a miss on every item moves no core record, no streak and no core stats', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog, Stats } = window.__ghost, fails = [], calls = [];
+    f.fresh();
+    app.state.streak = 7;
+    const store = () => ['ghost.learn.v1', 'ghost.promo.log', 'ghost.promo.seen'].map((k) => localStorage.getItem(k)), was = store();
+    const real = [app.state.markComplete, Stats.grade];
+    app.state.markComplete = (...a) => { calls.push('markComplete ' + a[1]); return real[0].apply(app.state, a); };
+    Stats.grade = (...a) => { calls.push('Stats.grade'); return real[1].apply(Stats, a); };
+    try {
+      await f.start('cpp');
+      for (let i = 0; i < 60 && app._beg; i++) {
+        const n = f.at().slice(5), r = f.right()[0];
+        if (f.fmt() && !(BegLog.get('cpp').i[n] || {}).w) {
+          await f.send('hint\r');
+          app._replaceBuffer(/^[A-E]$/.test(r) ? (r === 'A' ? 'B' : 'A') : /^\d$/.test(r) ? (r === '1' ? '2' : '1') : 'zz');
+          await app.doSubmit();
+          if (app.prompt.startsWith('gap 2')) { app._replaceBuffer('zz'); await app.doSubmit(); }
+        }
+        await f.solve();
+      }
+    } finally { app.state.markComplete = real[0]; Stats.grade = real[1]; }
+    f.eq(fails, 'calls', calls, []);
+    f.eq(fails, 'streak', app.state.streak, 7);
+    f.eq(fails, 'completed', Object.keys(app.state.state.completed.cpp || {}), []);
+    const now = store();
+    // Clearing the tier serves the first core question, which the ledger notes as seen.
+    if (now[0] && JSON.stringify(Object.keys(JSON.parse(now[0]).items || {})) !== '["cpp_intro_01"]') fails.push('ghost.learn.v1: ' + now[0]);
+    f.eq(fails, 'promotion log and seals', now.slice(1), was.slice(1));
+    const e = BegLog.get('cpp');
+    f.eq(fails, 'a miss and a hint on every item', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [(e.i[n] || {}).w, (e.i[n] || {}).h].join()), Array(10).fill('1,1'));
+    f.eq(fails, 'cleared', window.__ghost.begState(app.state, 'cpp'), 'done');
+    // The same without the clearing: the ledger is byte for byte what it was.
+    f.fresh(); const l0 = localStorage.getItem('ghost.learn.v1');
+    await f.start('cpp'); for (let i = 0; i < 12; i++) { await f.send('hint\r'); if (f.at() !== 'item 10') await f.solve(); }
+    f.eq(fails, 'ghost.learn.v1', localStorage.getItem('ghost.learn.v1'), l0);
+    return fails;
+  }));
+
+  report('v5.0 E36, 6.4, 6.5: after the exam: TESTED OUT, the lesson once, then cpp_intro_01; a revisit changes nothing and ends at GHOST>', await p.evaluate(async (LESSON) => {
+    const f = window.__f, { app, BegLog, BeginnerFlow } = window.__ghost, fails = [];
+    f.fresh(); f.upTo(1);
+    app.shownConcepts.add('cpp:introductory');                            // as after a look at the lesson in this visit
+    await f.start('cpp');
+    f.said.length = 0;
+    BegLog.exam('cpp', 11, [], []);
+    const out = await f.out(() => app._runBusy('', (seq) => BeginnerFlow.clear(app, 'TESTED OUT', seq)));
+    f.has(fails, 'record', out, 'ABSOLUTE BEGINNER · C++ · TESTED OUT', 'Introductory is open.', LESSON);
+    f.eq(fails, 'the lesson, once', out.split(LESSON).length, 2);
+    f.eq(fails, 'then the first question', [app.currentQ.id, app._beg], ['cpp_intro_01', null]);
+    f.eq(fails, 'one live message', f.said.length, 1);
+    f.has(fails, 'live', f.said[0] || '', 'tested out', 'Introductory is open');
+    f.eq(fails, 'activity', app.state.state.activity.filter((a) => /unlock/.test(JSON.stringify(a))).length, 1);
+    await f.start('cpp beginner 1');
+    const before = JSON.stringify(BegLog.get('cpp').i[1] || null);
+    await f.send('zz\r');
+    const end = await f.out(() => f.finish());
+    f.has(fails, 'end', end, 'That was the last item. Type `start cpp` for your questions.');
+    if (end.includes('ABSOLUTE BEGINNER ·')) fails.push('the record came twice');
+    f.eq(fails, 'item 1 as it was; GHOST>', [JSON.stringify(BegLog.get('cpp').i[1] || null), app.mode, app.prompt], [before, 'IDLE', 'GHOST> ']);
+    return fails;
+  }, LESSON));
+
+  // E45: the eight ways out, from an item and from exam mode (the exam is chunk 4;
+  // the mode is set by hand). A cleared tier, because sprint, daily and review need it.
+  report('v5.0 E45: every way out of the tier: `_beg` is null and the next answer belongs to the new mode', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog, LearnLog } = window.__ghost, fails = [];
+    const core = () => !!app.currentQ && !app.currentQ.beg, idle = () => app.mode === 'IDLE' && app.prompt === 'GHOST> ' && !app.currentQ;
+    const ways = {
+      exit: [() => f.type('exit\r'), idle],
+      'Ctrl+C': [() => app.onData('\x03'), idle],
+      sprint: [() => f.type('sprint cpp\r'), () => app._sprintRunning() && core()],
+      daily: [() => f.type('daily cpp\r'), () => app._practice && app._practice.kind === 'daily' && core()],
+      review: [() => f.type('review\r'), () => app._review && core()],
+      scratch: [() => f.type('scratch sql\r'), () => app._scratch && !app.currentQ],
+      'Start SQL': [() => app._runBusy('', (seq) => app.cmdStart('sql', seq)), () => app.mode === 'TRACK' && app.currentQ.id === 'sql_intro_01'],
+      'the core of the same track': [() => app._runBusy('', (seq) => app.cmdStart('cpp', seq)), () => app.mode === 'TRACK' && app.currentQ.id === 'cpp_intro_02'],
+    };
+    for (const [name, [act, ok]] of Object.entries(ways)) for (const mode of ['tier', 'exam']) {
+      const label = name + ' from ' + mode;
+      f.fresh(); f.upTo(10); BegLog.cleared('cpp');
+      app.state.markComplete('cpp', 'cpp_intro_01');
+      [[1, false], [1, true], [2, false], [3, false], [4, false], [5, false], [6, false], [7, false]].forEach(([n, ok]) => LearnLog.grade('cpp_intro_0' + n, ok));
+      if (!LearnLog.due(app.state).includes('cpp_intro_01')) { fails.push('nothing is due'); break; }
+      await f.start('cpp beginner 5');
+      if (f.at() !== 'item 5') { fails.push(label + ': not at item 5: ' + f.at()); continue; }
+      if (mode === 'exam') { app._beg.mode = 'exam'; app._beg.pos = 4; }
+      const out = await f.out(act);
+      if (app._beg) fails.push(label + ': _beg is still set');
+      if (!ok()) fails.push(label + ': ' + JSON.stringify([app.mode, app.prompt, app.currentQ && app.currentQ.id]) + out.slice(-300));
+      if (out.includes('Paused at question 5 of 12.') !== (mode === 'exam')) fails.push(label + ': the pause line: ' + out.slice(0, 300));
+      if (app.mode === 'TRACK' && !app._scratch && document.getElementById('btn-run').hidden) fails.push(label + ': RUN is hidden');
+      if (!document.getElementById('guided-bar').hidden) fails.push(label + ': the answer buttons are still there');
+      if (app.mode === 'TRACK' && app.currentQ) {
+        const was = JSON.stringify(BegLog.get('cpp')), n = app.state.sessionAttempts;
+        app._replaceBuffer(app.state.getActiveTrack() === 'sql' ? 'SELECT 1 AS nope' : 'int zz = 0;'); await app.doSubmit(); await f.idle();
+        if (JSON.stringify(BegLog.get('cpp')) !== was || app.state.sessionAttempts !== n + 1) fails.push(label + ': the next answer was not graded there');
+      }
+      while (app.mode !== 'IDLE') app._exitCurrentContext();
+    }
+    return fails;
+  }));
+
+  report('v5.0 E13, E16, E40: the Start button, map cells and links, and the `share` help row', await p.evaluate(async () => {
+    const f = window.__f, { app, LearnLog } = window.__ghost, fails = [];
+    const title = (t) => document.querySelector(`#start-bar [data-track="${t}"]`).title, go = (qid) => f.out(() => app.cmdGoto(qid));
+    f.fresh(); app.ui.renderAll(app); app.updateActionBar();
+    f.eq(fails, 'titles of a new learner', [title('cpp'), title('sql')], ['Starts at Absolute Beginner', '']);
+    f.has(fails, 'a beginner id', await go('cpp_beg_03'), 'C++ Absolute Beginner, item 3 of 10. Type `start cpp beginner 3`.');
+    let out = await go('cpp_intro_03');
+    f.has(fails, 'a core id behind the tier', out, 'Finish Absolute Beginner in C++ first, or test out with `start cpp beginner exam`.');
+    if (/hint/i.test(out)) fails.push('a hint was shown: ' + out);
+    f.eq(fails, 'no ledger entry', LearnLog.get('cpp_intro_03'), null);
+    if (/Finish Absolute/.test(await go('sql_intro_03'))) fails.push('a track without the tier is gated');
+    if (/Finish Absolute/.test(await go('cuda_intro_03'))) fails.push('a locked track: the tier before the lock');
+    f.upTo(10); app.ui.renderAll(app); app.updateActionBar();
+    f.eq(fails, 'title after the tier', title('cpp'), '');
+    if (/Finish Absolute/.test(await go('cpp_intro_03'))) fails.push('still gated after the tier');
+    await f.start('cpp beginner 2'); app._beg.mode = 'exam';
+    f.has(fails, 'during the exam', await go('cpp_intro_03'), 'Not during the exam. `exit` pauses it.');
+    f.eq(fails, 'and the exam goes on', app._beg && app._beg.mode, 'exam');
+    await f.send('\x03');
+    f.has(fails, 'help', await f.send('help\r'), 'Print a short progress code (completions, Absolute Beginner progress and active track) and copy it');
+    return fails;
+  }));
+
+  report('v5.0 6: help, concepts, examples, next and back in the tier; typed text is never HTML; time on a page counts for the track', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog, Stats } = window.__ghost, fails = [];
+    f.fresh(); f.upTo(2); await f.start('cpp');
+    let out = await f.send('help\r'); f.has(fails, 'help', out, 'Ctrl+Enter', 'The answer, after two tries', 'Your progress is kept');
+    if (/scratch|sprint|RUN/.test(out)) fails.push('core help: ' + out);
+    out = await f.send('concepts\r'); f.has(fails, 'concepts', out, 'A program is a list of instructions'); f.eq(fails, 'still item 3', f.at(), 'item 3');
+    f.has(fails, 'examples', await f.send('examples\r'), 'Examples start in Introductory.');
+    await f.send('back\r'); f.eq(fails, 'back', f.at(), 'item 2');
+    await f.send('back\r'); await f.send('back\r'); f.eq(fails, 'back to the page', f.at(), 'page 1');
+    await f.send('next\r'); await f.send('skip\r'); await f.send('next\r'); f.eq(fails, 'and forward', f.at(), 'item 3');
+    f.eq(fails, 'the prompt of a gap', app.prompt, 'gap 1 of 2> ');
+    await f.send('<img src=x onerror=window.__xss=1>\r');
+    await new Promise((r) => setTimeout(r, 50));
+    const q = document.getElementById('active-question');
+    if (window.__xss || q.querySelector('img')) fails.push('typed text became HTML');
+    f.has(fails, 'as text', q.textContent, '<img src=x');
+    await f.send('back\r'); await f.send('\\n\r'); await f.send(';\r'); f.eq(fails, 'page 2', f.at(), 'page 2');
+    // 20 s of reading, on a clock of our own.
+    const real = Date.now, t0 = real() + 60000, sum = () => { Stats.flush(); return Object.values(Stats.read().days).reduce((n, d) => n + (d.cpp ? d.cpp.ms : 0), 0); };
+    const press = (ms) => { Date.now = () => t0 + ms; document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', bubbles: true })); };
+    try { press(0); const n = sum(); press(20000); f.eq(fails, 'time on a page', sum() - n, 20000); } finally { Date.now = real; Stats._mark = null; }
+    await f.send('\x03'); f.eq(fails, 'Ctrl+C', [app.mode, app.prompt], ['IDLE', 'GHOST> ']);
+    return fails;
+  }));
+
+  report('v5.0 E12, E41: in the tier `start ...` and a command in backticks work as the page prints them, and are no wrong answers', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [], w = (n) => (BegLog.get('cpp').i[n] || {}).w || 0;
+    f.fresh(); f.upTo(3); BegLog.page('cpp', 2);
+    await f.start('cpp'); f.eq(fails, 'place', f.at(), 'item 4');
+    let miss = 0;
+    const cmd = async (t, at, ...says) => {
+      const out = await f.send(t + '\r');
+      f.eq(fails, t, [f.at(), w(4), w(10)], [at, miss, 0]);
+      f.has(fails, t, out, ...says);
+      if (/not quite/i.test(out)) fails.push(t + ' was graded');
+    };
+    await cmd('start cpp beginner 2', 'item 2'); await cmd('`start cpp beginner 3`', 'item 3', '(Absolute Beginner, 3/10)');
+    await cmd('start cpp', 'item 4'); await cmd('START C++ please', 'item 4');
+    await cmd('start cuda', 'item 4', 'is a specialization.');               // locked: the place is kept
+    await cmd('start cpp beginner exam', 'IDLE'); await f.start('cpp');
+    await cmd('`hint`', 'item 4', 'Hint 1 of 3'); await cmd('`show`', 'item 4', 'One more try first.');
+    await cmd('` next `', 'item 4', 'Answer this one first.'); await cmd('`back`', 'page 2'); await cmd('`next`', 'item 4');
+    // Only a whole command: everything else is an answer.
+    const near = ['`zz`', '`hint', 'hint`', '`hint` `show`', '``hint``', '`', '``', 'start', 'start 4', 'start = 2', 'start klingon', '`start`', 'startcpp', 'int start cpp'];
+    for (const t of near) { await f.send(t + '\r'); f.eq(fails, 'an answer: ' + t, [f.at(), w(4)], ['item 4', ++miss]); }
+    // A `write` item: the same words, and Enter still starts a new line after anything else.
+    f.upTo(9); await f.start('cpp beginner 10');
+    await cmd('`back`', 'item 9'); await cmd('next', 'item 10');
+    await f.send('start = 2\r'); f.eq(fails, 'a line of code', [app.inputBuffer, f.at()], ['start = 2\n', 'item 10']);
+    await f.send('`hint`\r'); f.eq(fails, 'and a second line', [app.inputBuffer, w(10)], ['start = 2\n`hint`\n', 0]);
+    // Outside the tier nothing changes: both are lines of an answer.
+    f.fresh(); f.upTo(10); await f.start('cpp');
+    f.eq(fails, 'core', [app._tryMetaCommand('`hint`'), app._tryMetaCommand('start cpp'), app._tryMetaCommand('hint')], [null, null, 'hint']);
+    return fails;
+  }));
+
+  report('v5.0 5.3: a paste is never an Enter: a line break at its start or end is dropped, and only a second line gets a note', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
+    f.fresh(); f.upTo(3); BegLog.page('cpp', 2); await f.start('cpp');
+    for (const [data, note] of [['int x = 3;\r', 0], ['\rint x = 3;', 0], ['\r\r  \rint x = 3;\r\r', 0], ['int x = 3;\nint y = 4;', 1], ['\rint x = 3;\rint y = 4;\r', 1]]) {
+      const out = await f.out(() => app.onData(data)), label = JSON.stringify(data);
+      f.eq(fails, label, [app.inputBuffer, f.at(), BegLog.get('cpp').i[4] || null], ['int x = 3;', 'item 4', null]);
+      if (out.includes('only the first line') !== !!note) fails.push(label + ': the note: ' + out);
+      app._replaceBuffer('');
+    }
+    await f.out(() => app.onData('\r\r')); f.eq(fails, 'only line breaks', [app.inputBuffer, f.at()], ['', 'item 4']);
+    await f.out(() => app.onData('int x = 3;\r')); await f.send('\r');
+    f.eq(fails, 'then Enter checks', (BegLog.get('cpp').i[4] || {}).w, 1);
+    f.upTo(9); await f.start('cpp beginner 10');
+    await f.out(() => app.onData('int a = 1;\rint b = 2;\r')); f.eq(fails, 'a write item takes every line', app.inputBuffer, 'int a = 1;\nint b = 2;\n');
+    return fails;
+  }));
+
+  report('v5.0 6, E71: another tab starts the tier again: the last item leads to what is undone, and the record still comes at the real end', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
+    f.fresh(); f.upTo(8); await f.start('cpp beginner 9');
+    BegLog.clear();
+    await f.solve(); f.eq(fails, 'on', f.at(), 'item 10');
+    let out = await f.out(() => f.solve());
+    f.eq(fails, 'to page 1', [f.at(), BegLog.get('cpp').d, !!BegLog.get('cpp').c], ['page 1', [9, 10], false]);
+    if (out.includes('That was the last item')) fails.push('it said the tier was over');
+    out = await f.out(() => f.finish());
+    f.has(fails, 'the end', out, 'ABSOLUTE BEGINNER · C++ · CLEARED');
+    f.eq(fails, 'core', app.currentQ.id, 'cpp_intro_01');
+    return fails;
+  }));
+
+  // Mouse and keyboard on a desktop: the keyboard is never lost, and one gesture is one step.
+  {
+    const fails = [], at = () => p.evaluate(() => [window.__f.at(), window.__f.focus()]);
+    const eq = (label, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(label + ': ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)); };
+    const open = (n, extra) => p.evaluate(async ([n, x]) => { const f = window.__f; f.fresh(); f.upTo(n - 1); if (x) f.upTo(x); await f.start('cpp beginner ' + n); window.__ghost.app.term.focus(); return f.right()[0]; }, [n, extra]);
+    const misses = (n) => p.evaluate((n) => (window.__ghost.BegLog.get('cpp').i[n] || {}).w || 0, n);
+    const wrong = async (n) => { const ok = await open(n); return ['A', 'B'].find((k) => k !== ok); };
+    await p.evaluate(async () => { const f = window.__f; f.fresh(); await f.start('cpp'); window.__ghost.app.term.focus(); });
+    await p.keyboard.press('Enter'); await settled(p);
+    await p.locator('#active-question .q-tag').click();
+    await p.locator('#btn-submit').click(); await settled(p);
+    eq('click the card, then NEXT', await at(), ['item 1', 'terminal']);
+    await p.keyboard.type('std::'); eq('and type', await p.evaluate(() => window.__ghost.app.inputBuffer), 'std::');
+    let key = await open(7);
+    await p.locator('#active-question .q-prompt').click();
+    await p.locator(`#gq-opts [data-beg="${key}"]`).click(); await settled(p);
+    eq('click the prompt, then the right option', await at(), ['item 8', 'terminal']);
+    await p.locator('#active-question .q-prompt').click(); await p.locator('#btn-hint').click(); await settled(p);
+    eq('HINT', await at(), ['item 8', 'terminal']);
+    // Focus inside a group stays with the group (E68), then goes to CHECK.
+    for (const box of ['gq-opts', 'guided-bar']) {
+      key = await wrong(7);
+      const where = () => p.evaluate((box) => { const e = document.activeElement; return [e.parentNode.id === box, e.dataset.beg || e.id]; }, box);
+      await p.locator(`#${box} [data-beg="${key}"]`).focus(); await p.keyboard.press('Enter'); await settled(p);
+      eq(box + ': after a miss', await where(), [true, 'A']);
+      const ok = await p.evaluate(() => window.__f.right()[0]);
+      await p.locator(`#${box} [data-beg="${ok}"]`).focus(); await p.keyboard.press('Enter'); await settled(p);
+      eq(box + ': item 8 has no buttons', (await where())[1], 'btn-submit');
+    }
+    // A double click and a held Enter.
+    await open(8); await p.keyboard.type('6'); await p.locator('#btn-submit').dblclick(); await settled(p);
+    eq('double click on CHECK', [await at(), await p.evaluate(() => window.__ghost.BegLog.get('cpp').r)], [['page 4', 'terminal'], [1, 2, 3]]);
+    key = await wrong(7); await p.locator(`#gq-opts [data-beg="${key}"]`).dblclick(); await settled(p);
+    eq('double click on a wrong option', [await at(), await misses(7)], [['item 7', 'terminal'], 1]);
+    await p.waitForTimeout(400); await p.locator(`#gq-opts [data-beg="${key}"]`).click(); await settled(p);
+    eq('a later click counts', await misses(7), 2);
+    const hold = async () => { for (let i = 0; i < 6; i++) { await p.keyboard.down('Enter'); await settled(p); } await p.keyboard.up('Enter'); await settled(p); };
+    key = await wrong(7); await p.locator(`#gq-opts [data-beg="${key}"]`).focus(); await hold();
+    eq('Enter held on a wrong option', await misses(7), 1);
+    await open(8); await p.keyboard.type('6'); await hold();
+    eq('Enter held in the terminal', [await at(), await p.evaluate(() => window.__ghost.BegLog.get('cpp').r)], [['page 4', 'terminal'], [1, 2, 3]]);
+    // The Enter that ends an input method's word (a synthetic event).
+    await open(4); await p.keyboard.type('int door');
+    await p.evaluate(() => { for (const o of [{ key: 'Process', keyCode: 229, isComposing: true }, { key: 'Enter', keyCode: 229 }]) window.__ghost.app.term.textarea.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true, cancelable: true, ...o })); });
+    await settled(p);
+    eq('an Enter of the input method', [await misses(4), await p.evaluate(() => window.__ghost.app.inputBuffer)], [0, 'int door']);
+    await p.keyboard.press('Enter'); await settled(p); eq('a real one', await misses(4), 1);
+    report('v5.0 E68: mouse and keyboard at 1280 px: typing goes on after a click; a double click, a held Enter or an input method is not a second answer', fails);
+  }
+
+  report('v5.0 E69, E70: letters, texts and key agree on the card, the buttons and in the terminal; numbered code; long code; one message for hint and show', await p.evaluate(async () => {
+    const f = window.__f, { app, BeginnerFlow } = window.__ghost, fails = [], $$ = (q) => [...document.querySelectorAll(q)];
+    f.fresh(); f.upTo(9); let mixed = 0;
+    for (let round = 0; round < 6; round++) for (const n of [2, 7, 9]) {
+      const out = await f.start('cpp beginner ' + n), B = app._beg, it = B.path[B.pos].item;
+      const want = B.order.map((o, i) => ['ABCDE'[i], it.options[o].text]);
+      if (B.order.some((o, i) => o !== i)) mixed++;
+      f.eq(fails, 'the card', $$('#gq-opts button').map((b) => [b.dataset.beg, b.querySelector('span').textContent]), want);
+      f.eq(fails, 'the bar', $$('#guided-bar button').map((b) => b.getAttribute('aria-label')), want.map((x) => x.join(': ')));
+      f.has(fails, 'the terminal', out, ...want.map((x) => x.join(' ')));
+      f.eq(fails, 'the right letter', it.options[B.order['ABCDE'.indexOf(f.right()[0])]].ok, true);
+      f.eq(fails, 'numbered lines', $$('#active-question ol li').map((li) => [li.className, li.textContent]), (it.code || []).map((l) => [it.code.length > 1 ? 'n' : '', l]));
+    }
+    if (!mixed) fails.push('the options were never shuffled');
+    await f.start('cpp beginner 2');
+    const it = app._beg.path[app._beg.pos].item, code = it.code;
+    f.has(fails, 'short code is read', BeginnerFlow._sr(app), 'Line 1: ' + code[0]);
+    it.code = [code[0], '// ' + 'x'.repeat(300)];
+    const sr = BeginnerFlow._sr(app); it.code = code;
+    f.has(fails, 'long code', sr, 'The code is in the Question panel.', 'A: ');
+    if (sr.includes('xxx')) fails.push('long code is read out');
+    f.fresh(); f.upTo(1); await f.start('cpp');
+    const wrong = f.right()[0] === 'A' ? 'B' : 'A';
+    for (const [t, start] of [['hint', 'Hint 1 of 3 '], ['show', 'One more try first.'], [wrong, 'Not quite.'], [wrong, 'Not quite.'], ['show', 'The answer ']]) {
+      f.said.length = 0; await f.send(t + '\r');
+      if (f.said.length !== 1 || !f.said[0].startsWith(start)) fails.push(t + ': live messages: ' + JSON.stringify(f.said));
+    }
+    return fails;
+  }));
+
+  report('v5.0 E12, E71: the tier entered from scratch, a sprint and a review ends them', await p.evaluate(async () => {
+    const f = window.__f, { app, LearnLog } = window.__ghost, fails = [];
+    const start = () => f.out(() => app._runBusy('', (seq) => app.cmdStart('cpp', seq, { beg: { n: 5 } })));
+    const ways = { scratch: ['scratch sql', () => app._scratch], sprint: ['sprint sql', () => app._sprintRunning()], review: ['review', () => app._review] };
+    for (const [name, [words, on]] of Object.entries(ways)) {
+      f.fresh(); f.upTo(4);
+      app.state.markComplete('sql', 'sql_intro_01');
+      [[1, false], [1, true], [2, false], [3, false], [4, false], [5, false], [6, false], [7, false]].forEach(([n, ok]) => LearnLog.grade('sql_intro_0' + n, ok));
+      await f.send(words + '\r');
+      if (!on()) { fails.push(name + ' did not start'); continue; }
+      await start();
+      f.eq(fails, name, [f.at(), !!app._scratch, !!app._practice, !!app._review, app.state.getActiveTrack()], ['item 5', false, false, false, 'cpp']);
+      app._replaceBuffer('2'); await app.doSubmit(); await f.idle();
+      f.eq(fails, name + ': the answer counts here', f.at(), 'item 6');
+    }
+    return fails;
+  }));
+
+  // 6.4 with motion on: the ten cells, the stamp, once per track.
+  {
+    const pS = await newFlow({}, { 'ghost.motion': 'full' });
+    const fails = await pS.evaluate(async () => {
+      const f = window.__f, { app, BegLog, BeginnerFlow } = window.__ghost, out = [], stamps = [];
+      const real = app.ui.promoShow;
+      app.ui.promoShow = function (info, m) { stamps.push(info); return real.call(this, info, m); };
+      f.fresh(); BegLog.miss('cpp', 3); BegLog.hint('cpp', 4, 1); BegLog.miss('cpp', 5); BegLog.hint('cpp', 5, 1); f.upTo(9);
+      await f.start('cpp');
+      const cells = ['first', 'first', 'retry', 'hint', 'retry', 'first', 'first', 'first', 'first', 'first'];
+      const text = await f.out(() => f.solve());
+      f.has(out, 'the cells', text, 'CLEARED █ █ ▌ ▓ ▌ █ █ █ █ █ Introductory is open.');
+      f.eq(out, 'the stamp', stamps.map((x) => [x.kind, x.track, x.to, x.k, x.meta, x.cells]), [['promote', 'cpp', 'introductory', 'BEGINNER CLEARED · C++', 'now open', cells]]);
+      if (!document.querySelector('.promo-stamp') || !/BEGINNER/.test(document.querySelector('.promo-stamp').textContent)) out.push('no stamp on screen');
+      // Again, as from a second tab: no second record and no second stamp.
+      await f.start('cpp beginner 1');
+      const again = await f.out(() => app._runBusy('', (seq) => BeginnerFlow.clear(app, 'CLEARED', seq)));
+      if (again.includes('ABSOLUTE BEGINNER ·') || stamps.length !== 1) out.push('the record came twice');
+      // A learner with core progress never gets it: one line, GHOST>, and the mark.
+      f.fresh(); app.state.markComplete('cpp', 'cpp_intro_01');
+      await f.start('cpp beginner 10');
+      f.has(out, 'skipped', await f.out(() => f.solve()), 'That was the last item. Type `start cpp` for your questions.');
+      f.eq(out, 'skipped: GHOST>, marked', [app.mode, !!BegLog.get('cpp').c, stamps.length], ['IDLE', true, 1]);
+      return out;
+    });
+    await pS.context().close();
+    report('v5.0 6.4: the clearing record: ten cells and the stamp, once per track; learners who skipped the tier get one line', fails);
+  }
+
+  // The shipped page until the first tier opens.
+  {
+    net.page = none;
+    const pZ = await newFlow();
+    const fails = await pZ.evaluate(async () => {
+      const f = window.__f, out = [];
+      f.fresh();
+      for (const words of ['cpp beginner', 'cpp beg 3', 'cpp beginner exam', 'cpp']) {
+        const t = await f.start(words);
+        f.eq(out, words, [f.at(), window.__ghost.app.currentQ.id], ['TRACK', 'cpp_intro_01']);
+        if (/absolute|beginner tier/i.test(t)) out.push('start ' + words + ': ' + t);
+      }
+      await f.send('\x03');
+      const help = await f.send('help\r');
+      f.has(out, 'help', help, 'Print a short progress code (completions and active track) and copy it');
+      if (/beginner/i.test(help + document.getElementById('start-bar').innerHTML)) out.push('help or the Start row names the tier');
+      return out;
+    });
+    await pZ.context().close(); net.page = open;
+    report('v5.0: with no tier open, `start cpp beginner`, `help` and the Start row are as in v4.5.0', fails);
+  }
+
+  // 6.3: the bundle does not load; then it does.
+  {
+    net.bundle = false;
+    const pN = await newFlow();
+    const look = () => pN.evaluate(async () => { const o = await window.__f.start('cpp'); return [window.__f.at(), window.__ghost.app.state.getActiveTrack(), window.__ghost.BegLog.any(), window.__ghost.app.prompt, o]; });
+    const a = await look();
+    net.bundle = true;
+    const b = await look(), fails = [];
+    // Status 200, but not the bundle: a login page of the network, say.
+    net.bundle = '<html>login</html>';
+    const errs = fErrors.length, pL = await newFlow();
+    fErrors.splice(errs);                                    // its syntax error is the point
+    net.bundle = true;
+    const c = await pL.evaluate(async () => { await window.__f.start('cpp'); return window.__f.at(); });
+    if (c !== 'first') fails.push('a wrong body was never fetched again: ' + c);
+    await pL.context().close();
+    if (JSON.stringify(a.slice(0, 4)) !== '["IDLE",null,false,"GHOST> "]' || !a[4].includes('The beginner lessons did not load. Check the connection and type `start cpp` again.')) fails.push('blocked: ' + JSON.stringify(a));
+    if (b[0] !== 'first') fails.push('the next `start` did not load it: ' + JSON.stringify(b));
+    await pN.context().close();
+    report('v5.0 6.3: without its bundle the tier says so and changes nothing; the next `start` fetches it again', fails);
+  }
+
+  // An import on full storage must not cost the progress that is stored.
+  report('v5.0 E79: BegLog.replace on full storage: this tab shows the import, storage keeps the old progress, the other tabs still hear of a restart', await p.evaluate(async () => {
+    const f = window.__f, { BegLog, PromoStore } = window.__ghost, fails = [], KEY = 'ghost.beg.v1', real = Storage.prototype.setItem;
+    f.fresh(); f.upTo(6);
+    const old = localStorage.getItem(KEY), wrote = [], all = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    Storage.prototype.setItem = function (k, v) {
+      if (k === KEY) { wrote.push(v.length); if (v.length > old.length) throw new DOMException('quota', 'QuotaExceededError'); }
+      return real.call(this, k, v);
+    };
+    try { BegLog.replace(Object.fromEntries(['cpp', 'python', 'sql', 'rust', 'cuda', 'hip', 'javascript'].map((t) => [t, { d: t === 'cpp' ? [1] : all, p: 1 }]))); } finally { Storage.prototype.setItem = real; }
+    f.eq(fails, 'storage', localStorage.getItem(KEY), old);
+    f.eq(fails, 'this tab', [BegLog.get('python').d.length, BegLog.get('cpp').d], [10, [1]]);
+    if (!(wrote[0] < 40) || wrote[wrote.length - 1] !== old.length || !(Math.max(...wrote) > old.length)) fails.push('writes: ' + wrote);
+    delete PromoStore.failed[KEY]; delete PromoStore.mem[KEY];
+    BegLog.replace({ cpp: { d: [1], p: 1 } });
+    f.eq(fails, 'with room', JSON.parse(localStorage.getItem(KEY)).t.cpp.d, [1]);
+    return fails;
+  }));
+
+  report('v5.0 beginner flow: no page errors; `_beg` and `_practice` never both set', fErrors);
+  await p.context().close();
 }
 
 // v5.0 E80, E83, E84: beginner-bundle.js holds the question index of the books

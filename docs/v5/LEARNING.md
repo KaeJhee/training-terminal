@@ -186,7 +186,7 @@ Where an option describes the screen in words ("Two lines: Oil, then TiresBrakes
 
 ### 2.3 The first screen, and page 1 before item 1: `cpp_beg_r1`
 
-**L-49.** This block comes before page 1, in every track, the first time a learner enters a beginner tier on this device. `ENGINEERING.md` E71 says where it sits on the first screen. *Accept:* browser test: the block is printed once, before any page, and each of its three words works on item 1.
+**L-49.** This block comes before page 1, in every track, the first time a learner enters a beginner tier on this device. `ENGINEERING.md` E71 says where it sits on the first screen. Leaving before page 1 is read stores nothing, so the block comes again next time. *Accept:* browser test: the block is printed once, before any page, and each of its three words works on item 1.
 
 ```text
   You type at the bottom and press Enter.

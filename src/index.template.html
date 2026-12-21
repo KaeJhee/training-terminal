@@ -425,6 +425,7 @@
     box-shadow: 0 0 calc(6px * var(--glow-strength)) hsl(var(--tier) / .8);
   }
   /* Tier ladder: teal-dim → teal → amber → violet → magenta (crimson glow). */
+  .beginner     { --tier: var(--h-blue); }
   .introductory { --tier: var(--h-teal-dim); }
   .amateur      { --tier: var(--h-up); }
   .intermediate { --tier: var(--h-amber); }
@@ -534,6 +535,24 @@
     line-height: 1.5;
   }
   .q-empty code { color: hsl(var(--h-amber)); }
+  /* v5.0: the card of an Absolute Beginner page or item. */
+  .gq-code, .gq-parts { list-style: none; }
+  ol.gq-code { margin: 10px 0 0; font-size: 12px; counter-reset: gq; }
+  .gq-code b { color: hsl(var(--h-amber)); font-weight: 500; }
+  .gq-code .n { counter-increment: gq; padding-left: 2ch; text-indent: -2ch; }
+  .gq-code .n::before { content: counter(gq) ' '; color: hsl(var(--h-dim)); }
+  .gq-parts { margin-top: 10px; color: hsl(var(--h-muted)); line-height: 1.55; }
+  .gq-parts li + li { margin-top: 4px; }
+  .gq-parts b { color: hsl(var(--h-amber)); font-weight: 500; }
+  .gq-page .cs-prose, .gq-page .cs-code { font-size: 12px; }
+  .gq-opts { display: grid; gap: 6px; margin-top: 10px; }
+  .gq-opt {
+    display: flex; gap: 10px; min-height: 32px; padding: 6px 10px; align-items: baseline;
+    font: inherit; font-size: 12px; line-height: 1.5; text-align: left; overflow-wrap: anywhere;
+    color: hsl(var(--h-fg)); background: hsl(var(--h-panel-2)); border: 1px solid hsl(var(--h-border-strong)); cursor: pointer;
+  }
+  .gq-opt b, #guided-bar b { color: hsl(var(--h-blue)); font-weight: 500; }
+  .gq-opt:hover { border-color: hsl(var(--h-blue) / .8); }
   /* Sweep line while a submission is graded (motion: full only). */
   .gm-sweep {
     position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none; z-index: 2;
@@ -750,6 +769,8 @@
   #track-tools { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
   #track-tools[hidden] { display: none; }
   .action-bar > .start-row { margin-top: 0; }
+  #guided-bar { display: flex; gap: 6px; }
+  #guided-bar .action-btn { --btn: var(--h-blue); justify-content: center; min-width: 40px; border-color: hsl(var(--h-blue) / .6); }
   .action-btn {
     display: inline-flex; align-items: center; gap: 6px;
     height: 30px;
@@ -837,6 +858,7 @@
 
   /* ─── PROMOTION (tier crossing) ─────────────────────── */
   /* Header rank takes the colour of the tier it names. */
+  #hdr-rank[data-tier="beginner"]     { color: hsl(var(--h-blue)); }
   #hdr-rank[data-tier="introductory"] { color: hsl(var(--h-teal-dim)); }
   #hdr-rank[data-tier="amateur"]      { color: hsl(var(--h-up)); }
   #hdr-rank[data-tier="intermediate"] { color: hsl(var(--h-amber)); }
@@ -1370,7 +1392,13 @@
   /* Mobile: bottom tab bar above the action bar opens a sheet over the
      terminal; every touch target is at least 40px. */
   @media (max-width: 900px) {
-    body { grid-template-rows: 48px 41px minmax(0, 1fr) 48px 52px 24px; }
+    body { grid-template-rows: 48px 41px minmax(0, 1fr) 48px minmax(52px, auto) 24px; }
+    /* v5.0: the answer buttons get a row of their own above the tools. */
+    .action-bar { flex-wrap: wrap; row-gap: 0; }
+    #track-tools { min-height: 51px; }
+    #guided-bar { flex: 1 0 100%; padding-top: 6px; }
+    #guided-bar .action-btn { flex: 1 1 40px; font-size: 13px; }
+    .gq-opt { min-height: 40px; align-items: center; }
     .m-tabs {
       display: flex; align-items: stretch;
       background: hsl(var(--h-panel) / .95);
@@ -1643,6 +1671,7 @@
       <button type="button" class="start-btn" data-track="cuda" aria-disabled="true"><span class="sl-long">Start CUDA</span><span class="sl-short">CUDA</span></button>
       <button type="button" class="start-btn" data-track="hip" aria-disabled="true"><span class="sl-long">Start HIP</span><span class="sl-short">HIP</span></button>
     </div>
+    <div id="guided-bar" role="group" aria-label="Answers" hidden></div>
     <div id="track-tools" hidden>
     <button type="button" class="action-btn run" id="btn-run" disabled>
       ▶ RUN<span class="kbd">Ctrl+Enter</span>
@@ -11041,10 +11070,11 @@
       return total;
     }
 
-    recordAttempt(ok) {
+    /** opts.streak false (E26): the streak stays as it is, up or down. */
+    recordAttempt(ok, opts) {
       this.sessionAttempts += 1;
-      if (ok) { this.sessionCorrect += 1; this.streak += 1; }
-      else    { this.streak = 0; }
+      if (ok) this.sessionCorrect += 1;
+      if (!opts || opts.streak !== false) this.streak = ok ? this.streak + 1 : 0;
       if (!this.state.stats) this.state.stats = { attempts: 0, correct: 0, streak: 0 };
       this.state.stats.attempts = this.sessionAttempts;
       this.state.stats.correct = this.sessionCorrect;
@@ -12378,9 +12408,13 @@
     /** An import: `carried` is what there is now. The rest of each record
      *  (pages, misses, exam counts) told another story and goes. A cleared
      *  track is marked as shown, so no old ceremony follows. A track this
-     *  page does not know stays, unless `carried` names it. */
+     *  page does not know stays, unless `carried` names it. When storage is
+     *  full, this tab goes on from memory and storage keeps the old progress;
+     *  the other tabs have seen the restart all the same. */
     replace(carried) {
       const now = Date.now();
+      let old = null;
+      try { old = localStorage.getItem(this.KEY); } catch (_) {}
       this._update((o) => {
         begRestart(this.KEY);
         TRACKS.forEach((k) => { delete o.t[k]; });
@@ -12389,6 +12423,7 @@
           o.t[k] = { d: d.slice(), x: { p: p ? now : 0 }, c: p || d.length >= BEG_SIZE ? 1 : 0 };
         });
       });
+      if (old !== null && PromoStore.failed[this.KEY]) { try { localStorage.setItem(this.KEY, old); } catch (_) {} }
     },
     /** "Absolute Beginner: 14 items, 2 tracks tested out" */
     text() {
@@ -12518,6 +12553,492 @@
     { id: 'lexicon', label: 'Lexicon', desc: 'Look up 25 different words in the glossary.', book: true,
       derive: () => new Set([].concat(...bookRecords('ghost.gloss.v1', 't').map(([, v]) => bookIds(v)))).size >= 25 },
   ].map((d) => Object.assign({ own: true, when: () => (d.book ? BOOKS_ON : BEG_TRACKS.length > 0) }, d));
+
+  /* The tier's flow; fields of `app._beg` and rules: docs/v5/ENGINEERING.md 5.3,
+     5.4 and 6. TerminalApp has one-line hooks into it. The exam (chunk 4) fills
+     exam() and branches on mode 'exam' in answer(), command(), _show(), _draw(), _sr(). */
+  const BEG_ABOUT = 'Ten short items, with a page to read before each new idea.', BEG_NOTHING = 'There is nothing to answer here. Press Enter.';
+  const BeginnerFlow = {
+    WORDS: ['next', 'back', 'show', 'exam', 'skip'],
+    _loadFailed: false,
+    _top: null,
+
+    load(done) {
+      const s = document.createElement('script');
+      s.src = 'beginner-bundle.js?v=' + encodeURIComponent(ASSET_V.beginner);
+      s.async = true;
+      this._loadFailed = false;
+      // Something else can come with status 200, such as a login page.
+      s.onload = () => { if (!window.BEGINNER_BUNDLE) this._loadFailed = true; else if (done) done(); };
+      s.onerror = () => { this._loadFailed = true; };
+      document.body.appendChild(s);
+    },
+    init(app) {
+      const btn = (e) => e.target && e.target.closest && e.target.closest('[data-beg]');
+      document.addEventListener('mousedown', (e) => { if (btn(e)) e.preventDefault(); });
+      document.addEventListener('keydown', (e) => { if (app._beg && e.repeat && e.key === 'Enter') e.preventDefault(); });   // Enter held on a button
+      document.addEventListener('click', (e) => { const b = btn(e); if (b && !this.twice(app, e)) this.pick(app, b.dataset.beg, b.parentNode.id, e); });
+    },
+    /** The second half of a double click: it was not meant for the new step. */
+    twice(app, e) { return !!app._beg && e.detail > 1 && e.pointerType === 'mouse' && e.timeStamp - app._beg.t < 350; },
+    /** Would the focus open a keyboard over the page? */
+    quiet: (e) => isNarrowView() || e.pointerType === 'touch',
+    _tier(track) {
+      const t = window.BEGINNER_BUNDLE && window.BEGINNER_BUNDLE.tracks;
+      return (t && Object.prototype.hasOwnProperty.call(t, track) && t[track]) || null;
+    },
+    /** The words after `start <track>`: null, or { n, exam, fresh }; n 0 is "where I was". */
+    parse(words) {
+      const w = words.map((x) => x.toLowerCase());
+      if (w[0] !== 'beginner' && w[0] !== 'beg') return null;
+      return { n: /^([1-9]|10)$/.test(w[1] || '') ? Number(w[1]) : 0, exam: w[1] === 'exam', fresh: w[2] === 'new' };
+    },
+    /** { page, n }, { item, n }, or {} for the first screen. */
+    here(app) { return app._beg.path[app._beg.pos] || {}; },
+    _writes(at) { return !!at.item && at.item.fmt === 'write'; },
+    /** Is Enter a new line? */
+    typing(app) { return this._writes(this.here(app)); },
+
+    async enter(app, track, want, seq) {
+      const C = app.C, T = trackUpper(track);
+      if (!this._tier(track)) {
+        if (this._loadFailed) this.load();
+        this._say(app, 'Loading the lessons…', C.amber);
+        await app._ensureBundle('BEGINNER_BUNDLE');
+        if (app._aborted(seq)) return;
+      }
+      const tier = this._tier(track);
+      if (!tier) { this._tell(app, `The beginner lessons did not load. Check the connection and type \`start ${track}\` again.`); return; }
+      if (want.exam) { this.exam(app, track, want.fresh); return; }
+      const st = app.state, cleared = begCleared(st, track), isNew = begState(st, track) === 'new', first = !BegLog.any();
+      // Only item 10 waits for it (L-9).
+      const engine = app._engineFor(track);
+      if (!engine.ready && !engine.failed) { Promise.resolve(engine.init()).catch(() => {}); app.updateEngineStatus(); }
+
+      const path = [];
+      tier.items.forEach((item, i) => {
+        tier.pages.filter((p) => p.before === i + 1).forEach((page) => path.push({ page, n: Number(page.id.slice(-1)) }));
+        path.push({ item, n: i + 1 });
+      });
+      const { d } = BegLog.get(track), at = (n) => path.findIndex((p) => p.item && p.n === n);
+      let pos = want.n ? at(want.n) : 0, note = '';
+      if (!cleared && !d.includes(want.n)) {
+        const undone = path.findIndex((p) => p.item && !d.includes(p.n));
+        if (want.n && pos !== undone) note = `Item ${want.n} opens after item ${path[undone].n}. Here is item ${path[undone].n}.`;
+        pos = want.n ? undone : this._todo(path, track);
+      }
+      // Before any state changes, so Ctrl+C leaves things as they were.
+      if (this._writes(path[pos]) && !(await this._engine(app, track, seq))) return;
+      app._review = null; app._practice = null;
+      if (app._scratch) app._leaveScratch(false);
+      st.setActiveTrack(track);
+      st.logActivity('enter', `${T} track`);
+      app._visit = newScope(track);
+      if (!app._reportKeep) app._fx('reportHide');
+      app._beg = { track, mode: 'tier', path, pos: -1 };
+      app.mode = 'TRACK';
+      this._mark(app);
+      app.writeln('');
+      app.writeWrapped(`  ${C.amber}>> ${T} TRACK ENGAGED${C.reset}  ${C.dim}(Absolute Beginner, ${d.length}/${BEG_SIZE})${C.reset}`);
+      if (note) this._say(app, note);
+      if (isNew && !cleared) {
+        // Waits for Enter: page 1 would push it out of sight.
+        const lines = [`These are the first steps in ${trackLabel(track)}. ${BEG_ABOUT}`,
+          `Know the basics already? Type \`exam\`: ${BEG_EXAM_N} questions, ${BEG_EXAM_PASS} right opens Introductory.`,
+          (first ? 'You type at the bottom and press Enter. Three words always work here: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. ' : '') + 'Press Enter to start.'];
+        this._show(app, -1);
+        lines.forEach((t) => { app.writeln(''); this._say(app, t, C.reset); });
+        app.writeln('');
+        this._ready(app, lines.join(' '));
+      } else { app.writeln(''); await this._go(app, pos, seq, note); }
+      // A phone keeps its keyboard down: the page or the buttons come first.
+      if (app._beg && isNarrowView() && document.activeElement !== app.term.textarea) document.getElementById('btn-submit').focus();
+    },
+    /** The first undone item, or the page before it while that is unread. */
+    _todo(path, track) {
+      const { d, r } = BegLog.get(track), i = path.findIndex((p) => p.item && !d.includes(p.n)), page = path[i - 1];
+      return page && page.page && !r.includes(page.n) ? i - 1 : i;
+    },
+    exam(app, track, fresh) { this._tell(app, 'The exam is not open yet.'); },
+
+    /** Go to path[pos]. `said` leads the one live message of this step. */
+    async _go(app, pos, seq, said) {
+      const B = app._beg;
+      if (this._writes(B.path[pos]) && !(await this._engine(app, B.track, seq))) return;
+      this._show(app, pos);
+      this._draw(app);
+      this._ready(app, (said ? said + ' ' : '') + this._sr(app));
+    },
+    /** False after Ctrl+C. */
+    async _engine(app, track, seq) {
+      const e = app._engineFor(track);
+      if (!e.ready && !e.failed) {
+        this._say(app, `>> ${trackUpper(track)} engine loading… Ctrl+C cancels.`, app.C.amber);
+        const pending = e.init();
+        app.updateEngineStatus();
+        await pending;
+        app.updateEngineStatus();
+        if (app._aborted(seq)) return false;
+      }
+      return true;
+    },
+    /** Set the place and draw everything but the terminal. */
+    _show(app, pos) {
+      const B = app._beg, to = B.path[pos] || {}, it = to.item, e = BegLog.get(B.track);
+      const order = it && it.options ? it.options.map((_, i) => i) : [];
+      if (it && !it.fixed) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+      const misses = it && !e.d.includes(to.n) && e.i[to.n] ? e.i[to.n].w || 0 : 0;
+      Object.assign(B, { pos, step: 0, gaps: [], tried: [], misses, order });
+      app.currentQ = it ? Object.assign({ id: it.id, prompt: (it.q || it).prompt, beg: 'item' }, it.q ? { q: it.q } : null)
+        : { id: to.page ? to.page.id : begId(B.track, 0), prompt: to.page ? to.page.title : 'Welcome', beg: 'page' };
+      this._refresh(app);
+      app._fx('questionShown', app.currentQ);
+    },
+    _refresh(app) {
+      const B = app._beg, it = this.here(app).item;
+      app.prompt = !it ? 'read> ' : it.steps ? 'type> ' : it.fmt === 'write' ? B.track + '> '
+        : it.blanks ? (it.blanks.length > 1 ? `gap ${B.gaps.length + 1} of ${it.blanks.length}> ` : 'gap> ')
+          : it.options ? `A-${'ABCDE'[it.options.length - 1]}> ` : it.fmt === 'predict' ? 'output> ' : it.target === 'token' ? 'piece> ' : 'line> ';
+      app.updateHeader();
+      app.ui.renderAll(app);
+      app.updateActionBar();
+    },
+    _choices(B, it) {
+      if (it.options) return B.order.map((o, i) => ({ key: 'ABCDE'[i], text: it.options[o].text }));
+      return it.fmt === 'spot_mistake' ? (it.target === 'token' ? it.tokens : it.code).map((text, i) => ({ key: String(i + 1), text })) : [];
+    },
+    _code(B, it) { return it.steps ? [it.steps[B.step].line] : it.target === 'line' ? [] : it.code || []; },
+    /** A code line with gap(k) in place of gap k. */
+    _fill(line, gap) { return line.replace(GuidedEngine.MARKER, (m, k) => gap(Number(k))); },
+    _how(B, it) {
+      return it.steps ? 'Type the line, then press Enter.' : it.blanks ? `Type what goes into gap ${B.gaps.length + 1}, then press Enter.`
+        : it.fmt === 'write' ? 'Enter starts a new line. CHECK or Ctrl+Enter checks your answer.'
+          : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : 'Type what the screen shows, then press Enter.';
+    },
+
+    _say(app, text, colour) {
+      String(text).split('\n').forEach((l) => app.writeWrapped(`  ${colour || app.C.dim}${l}${app.C.reset}`));
+    },
+    _tell(app, text) { this._say(app, text); this._ready(app, text); },
+    /** The end of every step: one live message, the prompt, and the view: from
+     *  the step's first line when it is taller than the terminal. */
+    _ready(app, said, prompted) {
+      const term = app.term, top = this._top || {};
+      this._top = null;
+      if (app._beg) app._beg.t = performance.now();
+      announce(said.replace(/`/g, ''));
+      if (!prompted) app.writePrompt();
+      term.write('', () => {
+        const b = term.buffer.active, m = top.mark;
+        if (m && m.line >= 0 && b.baseY + b.cursorY - m.line >= term.rows) term.scrollToLine(m.line);
+        else term.scrollToBottom();
+        if (m) m.dispose();
+      });
+    },
+    _mark(app) {
+      const top = this._top = {};
+      app.term.write('', () => { top.mark = app.term.registerMarker(0); });
+    },
+    _tag(app, text) { app.writeWrapped(`  ${app.C.label}[${trackUpper(app._beg.track)} / BEGINNER / ${text}]${app.C.reset}`); },
+    _page(app, page) {
+      const text = app._wrap(page.ansi), tall = text.split('\n').length + 4 > app.term.rows;
+      this._tag(app, 'READ' + (tall ? ' · scroll down for the rest' : ''));
+      app.write('\r\n' + text + '\r\n');
+    },
+    _draw(app) {
+      const B = app._beg, C = app.C, at = this.here(app);
+      if (at.page) { this._page(app, at.page); this._say(app, 'Press Enter to go on.', C.label); return; }
+      this._tag(app, `${at.n}/${BEG_SIZE}`);
+      this._say(app, app.currentQ.prompt, C.bold);
+      if (this.typing(app) && B.track === 'python' && app.py.failed) this._say(app, 'Python did not load. Your answer is compared with the expected text instead.');
+      if (BegLog.get(B.track).d.includes(at.n)) this._say(app, 'You did this one already. `next` goes on.');
+      this._drawCode(app);
+    },
+    _drawCode(app) {
+      const B = app._beg, C = app.C, it = this.here(app).item, code = this._code(B, it), list = this._choices(B, it);
+      app.writeln('');
+      code.forEach((l, i) => app.writeln((code.length > 1 ? `  ${C.label}${i + 1}${C.reset} ` : '    ') + this._fill(l, (k) => `${C.amber}__${k}__${C.reset}`)));
+      if (code.length) app.writeln('');
+      list.forEach((c) => app.writeWrapped(`  ${C.amber}${c.key}${C.reset}${it.options ? '  ' : ' '}${c.text}`, { hang: 5 }));
+      if (list.length) app.writeln('');
+      if (!it.steps) return;
+      const parts = it.steps[B.step].parts, wide = app._cols() < 60 ? 0 : Math.max(...parts.map((p) => p[0].length));
+      parts.forEach(([t, says]) => app.writeWrapped(`  ${C.amber}${t.padEnd(wide)}${C.reset}  ${C.dim}${says}${C.reset}`, { hang: 4 + wide }));
+      app.writeln('');
+    },
+    /** The step for a screen reader. */
+    _sr(app) {
+      const B = app._beg, at = this.here(app), it = at.item;
+      if (!it) return `Page: ${at.page.title}. Read it in the Question panel. Press Enter to go on.`;
+      const list = this._choices(B, it).map((c) => `${c.key}: ${c.text}`), lines = this._code(B, it);
+      let code = (it.options ? lines : lines.concat(list)).map((l, i) => (lines.length > 1 ? `Line ${i + 1}: ` : '') + this._fill(l, (k) => ` gap ${k} `)).join(' ');
+      if (code.length > 300) code = 'The code is in the Question panel.';
+      return `Item ${at.n} of ${BEG_SIZE}. ${app.currentQ.prompt} ${code} ${it.options ? list.join(' ') : ''} ${this._how(B, it)}`.replace(/\s+/g, ' ');
+    },
+
+    /** Enter, CHECK, NEXT or a tap. */
+    async answer(app, input, seq) {
+      const B = app._beg, C = app.C, at = this.here(app), it = at.item, st = app.state, track = B.track;
+      this._mark(app);
+      if (!it) {
+        if (input.trim()) { this._tell(app, BEG_NOTHING); return; }
+        if (at.page) BegLog.page(track, at.n);
+        await this._go(app, B.pos + 1, seq);
+        return;
+      }
+      const typed = B.gaps.concat(input);
+      let r;
+      if (it.fmt !== 'write') r = GuidedEngine.grade(it, it.blanks ? typed : input, { lang: track, step: B.step, order: B.order, misses: B.misses });
+      else if (!input.trim()) r = { detail: 'Type your answer first. Then press CHECK or Ctrl+Enter.' };
+      else {
+        const e = app._engineFor(track);
+        try { r = await e.evaluate(input, it.q); } catch (_) { r = {}; }
+        if (r.aborted || app._aborted(seq)) return;
+        if (!r.ok && e.failed && track !== 'python') r = { detail: 'The page could not check this. Reload it and try again.' };
+        // The engine's own words are for people who code (LD3).
+        else r = { ok: !!r.ok, graded: true, detail: r.ok ? 'Correct.\n' + it.why : GuidedEngine.coachText(it, input) + (B.misses ? '\nType `show` to see the answer.' : '') };
+      }
+      if (!r.graded) {
+        if (!(r.blank > typed.length)) { this._tell(app, r.detail); return; }
+        B.gaps = typed;
+        this._refresh(app);
+        this._ready(app, this._how(B, it));
+        return;
+      }
+      const cleared = begCleared(st, track), last = r.ok && (!it.steps || B.step >= it.steps.length - 1);
+      st.recordAttempt(r.ok, { streak: false });
+      app._sessGrade(app.currentQ, track, r.ok, last && !BegLog.get(track).d.includes(at.n));
+      const [head, ...rest] = r.ok ? r.detail.split('\n') : ['Not quite.', ...r.detail.split('\n')];
+      if (!r.ok && (it.steps || it.q)) rest.push('Up brings your line back.');
+      this._say(app, (r.ok ? '✓ ' : '✗ ') + head, r.ok ? C.green : C.amber);
+      if (rest.length) this._say(app, rest.join('\n'), C.reset);
+      let said = [head, ...rest].join(' ');
+      if (!last) {
+        if (r.ok) { B.step++; B.tried = []; said += ' Next line: ' + it.steps[B.step].line; this._drawCode(app); }
+        else { BegLog.miss(track, at.n); B.misses++; B.tried = typed; B.gaps = typed.slice(0, (r.blank || 1) - 1); }
+        this._refresh(app);
+        app._fx('onGraded', { ok: r.ok, beg: true });
+        this._ready(app, said);
+        return;
+      }
+      BegLog.done(track, at.n);
+      app.writeln('');
+      const earned = [];
+      if (begState(st, track) === 'done') Achievements.award('basic_training', { into: earned });
+      if (earned.length) { app._writeEarned(earned); said += ' ' + Achievements.text(earned); }
+      if (!cleared && begCleared(st, track)) await this.clear(app, 'CLEARED', seq, said);
+      else if (B.pos + 1 < B.path.length) await this._go(app, B.pos + 1, seq, said);
+      else await this._end(app, seq, said);
+      app._fx('onGraded', { ok: true, beg: true });
+      app._fx('achievements', earned);
+    },
+    /** After the last item of a tier that was cleared before: back to GHOST>. */
+    async _end(app, seq, said) {
+      const { track, path } = app._beg;
+      // Not cleared: another tab started the tier again.
+      if (!begCleared(app.state, track)) { await this._go(app, this._todo(path, track), seq, said); return; }
+      const text = `That was the last item. Type \`start ${track}\` for your questions.`;
+      this._say(app, text);
+      BegLog.cleared(track);
+      app._leaveTrack({});
+      this._ready(app, (said ? said + ' ' : '') + text);
+    },
+    /** `how`: 'CLEARED' or 'TESTED OUT'. The record, once per track, then the
+     *  Introductory lesson and the first question (E36). */
+    async clear(app, how, seq, said) {
+      const track = app._beg.track, C = app.C, e = BegLog.get(track), first = BegLog.cleared(track);
+      const cells = Array.from({ length: BEG_SIZE }, (_, i) => {
+        const x = e.i[i + 1] || {};
+        return !e.d.includes(i + 1) ? 'todo' : x.w ? 'retry' : x.h ? 'hint' : 'first';
+      });
+      if (first) {
+        this._say(app, `ABSOLUTE BEGINNER · ${trackUpper(track)} · ${how}`, C.amber + C.bold);
+        app.writeln('  ' + cells.map((s) => PROMO_CELL[s][1] + PROMO_CELL[s][0]).join(' ') + C.reset);
+        this._say(app, 'Introductory is open.', C.green);
+        app.state.logActivity('unlock', `${trackUpper(track)} ${TIER_LABELS.introductory}`);
+      }
+      app.shownConcepts.delete(track + ':introductory');
+      await app.cmdStart(track, seq, { fromBeg: true });
+      if (app.mode !== 'TRACK' || app._aborted(seq)) return;
+      this._ready(app, `${said ? said + ' ' : ''}Absolute Beginner in ${trackLabel(track)}: ${how.toLowerCase()}. Introductory is open. Read the lesson first, then question 1.`, true);
+      const motion = promoMotion();
+      if (!first || motion === 'off') return;
+      try {
+        app.ui.promoHeader('', 'introductory', motion);
+        app.ui.promoShow({ kind: 'promote', track, to: 'introductory', tempo: 'full', cells, k: `BEGINNER ${how} · ${trackUpper(track)}`, meta: 'now open' }, motion);
+      } catch (_) { /* presentation only */ }
+    },
+
+    /** False: not a command of the tier. */
+    async command(app, word, seq) {
+      const B = app._beg, C = app.C, at = this.here(app);
+      if (/^start\s/.test(word)) await app.handleCommand(word, seq);
+      else if (word === 'next' || word === 'skip') {
+        this._mark(app);
+        if (!at.item) await this.answer(app, '', seq);
+        else if (!BegLog.get(B.track).d.includes(at.n) && !begCleared(app.state, B.track)) {
+          this._tell(app, this.canShow(app) ? 'Answer this one first, or type `show`.' : 'Answer this one first. `hint` gives you a nudge.');
+        } else if (B.pos + 1 < B.path.length) await this._go(app, B.pos + 1, seq);
+        else await this._end(app, seq);
+      } else if (word === 'back') {
+        this._mark(app);
+        if (B.gaps.length) { B.tried = B.gaps; B.gaps = B.gaps.slice(0, -1); this._refresh(app); this._ready(app, this._how(B, at.item)); }
+        else if (B.pos > 0) await this._go(app, B.pos - 1, seq);
+        else this._tell(app, 'This is the first page.');
+      } else if (word === 'show') { this.show(app); app.writePrompt(); }
+      else if (word === 'exam') this.exam(app, B.track, false);
+      else if (word === 'concepts') {
+        const p = B.path.slice(0, B.pos + 1).reverse().find((x) => x.page);
+        if (!p) { this._tell(app, 'Press Enter for the first page.'); return true; }
+        this._mark(app);
+        this._page(app, p.page);
+        this._ready(app, `Page: ${p.page.title}. It is in the terminal.`);
+      } else if (word === 'examples') this._tell(app, 'Examples start in Introductory. `hint` helps with this item.');
+      else if (word === 'help') {
+        app.writeln('');
+        [['Enter', 'Checks the answer, or goes on from a page. In item 10 it starts a new line'], ['Ctrl+Enter', 'Checks the answer, in every item'],
+          ['hint', 'A nudge, three for each item'], ['show', 'The answer, after two tries'], ['next, back', 'Move between the pages and items you have done'],
+          ['concepts', 'The last page again'], ['exam', 'Test out: 12 questions, 10 right opens Introductory'], ['exit', 'Leave. Your progress is kept'],
+        ].forEach(([c, d]) => app.writeWrapped(`  ${C.amber}${c.padEnd(10)}${C.reset}  ${C.dim}${d}${C.reset}`, { hang: 14 }));
+        app.writeln('');
+        app.writePrompt();
+      } else return false;
+      return true;
+    },
+    canShow(app) { return !!this.here(app).item && app._beg.misses >= 2; },
+    /** The caller writes the prompt and puts the draft back. */
+    _help(app, head, lines, tail) {
+      if (head) this._say(app, head, app.C.amber);
+      lines.forEach((l) => this._say(app, l, app.C.reset));
+      if (tail) this._say(app, tail, app.C.label);
+      announce([head, ...lines, tail].filter(Boolean).join(' ').replace(/💡 |`/g, ''));
+      app._beg.t = performance.now();
+      app.updateActionBar();
+      app.term.write('', () => app.term.scrollToBottom());
+    },
+    hint(app) {
+      const at = this.here(app), it = at.item;
+      if (!it) { this._help(app, '', [BEG_NOTHING]); return; }
+      const list = hintLadder(it.q || it), n = Math.min((app._hintPos.get(it.id) || 0) + 1, list.length);
+      app._hintPos.set(it.id, n);
+      BegLog.hint(app._beg.track, at.n, n);
+      this._help(app, `💡 Hint ${n} of ${list.length}`, [list[n - 1]], n < list.length ? 'Type `hint` again for the next one.'
+        : 'That was the last hint.' + (this.canShow(app) ? ' `show` shows the answer.' : ''));
+    },
+    show(app) {
+      const B = app._beg, at = this.here(app), it = at.item;
+      if (!it || !this.canShow(app)) { this._help(app, '', [it ? 'One more try first. `hint` gives you a nudge.' : BEG_NOTHING]); return; }
+      BegLog.shown(B.track, at.n);
+      let lines;
+      if (it.steps) lines = [it.steps[B.step].line];
+      else if (it.blanks) {
+        const a = it.sets ? it.sets[0] : it.blanks.map((b) => b.accept[0]);
+        lines = it.code.map((l) => this._fill(l, (k) => a[k - 1])).concat(a.length > 1 ? a.map((x, i) => `gap ${i + 1}:  ${x}`) : []);
+      } else if (it.options) { const o = it.options.findIndex((x) => x.ok); lines = [`${'ABCDE'[B.order.indexOf(o)]}  ${it.options[o].text}`]; }
+      else if (it.q) lines = String((it.q.assertion && it.q.assertion.structure) || it.q.expected_query || it.q.fallback_expected).split('\n');
+      else lines = it.fmt === 'predict' ? [it.expect] : [`${it.answer}. Put right, it reads:`, it.fix];
+      this._help(app, 'The answer', lines.map((l) => '  ' + l).concat(it.why), 'Now enter it yourself. The item still counts.');
+    },
+    /** Up: first the last wrong answer, which is not in the history. */
+    recall(app) {
+      const last = app._beg.tried[app._beg.gaps.length];
+      if (last === undefined || app.inputBuffer || app.historyIdx < app.history.length) return false;
+      app._replaceBuffer(last);
+      return true;
+    },
+    paste(app, data) {
+      if (data.length < 2 || !/[\r\n]/.test(data) || this.typing(app)) return data;   // one character is a key
+      const lines = data.split(/[\r\n]+/).filter((l) => l.trim());
+      if (lines.length > 1) app.runAside(() => this._tell(app, 'One line at a time: only the first line was pasted.'));
+      return lines[0] || '';
+    },
+    /** What a map cell or link says in place of a preview, or ''. */
+    goto(app, qid) {
+      if (app._beg && app._beg.mode === 'exam') return 'Not during the exam. `exit` pauses it.';
+      const m = /^([a-z]+)_beg_(0[1-9]|10)$/.exec(qid), t = m && BEG_TRACKS.find((x) => BEG_PREFIX[x] === m[1]);
+      if (t) return `${trackLabel(t)} Absolute Beginner, item ${Number(m[2])} of ${BEG_SIZE}. Type \`start ${t} beginner ${Number(m[2])}\`.`;
+      const x = qIndex(qid);
+      return !x || !trackUnlocked(app.state, x.track) || begCleared(app.state, x.track) ? ''
+        : `Finish Absolute Beginner in ${trackLabel(x.track)} first, or test out with \`start ${x.track} beginner exam\`.`;
+    },
+
+    /** Types an answer and Enter. On a phone the terminal does not get the focus. */
+    async pick(app, key, box, e) {
+      if (app._busy || !app._beg) return;
+      const inside = 'beg' in document.activeElement.dataset;
+      app.ui.promoDismiss();
+      if (GhostPanels._sheet) GhostPanels.closeSheet(false);
+      app._replaceBuffer(key);
+      await app.doSubmit();
+      if (inside) ([box, 'guided-bar'].map((id) => document.querySelector(`#${id} [data-beg]`)).find((b) => b && b.offsetParent) || document.getElementById('btn-submit')).focus();
+      else if (!this.quiet(e)) app.term.focus();
+    },
+    _buttons(box, list, cls, full) {
+      list.forEach((c) => {
+        const b = hEl('button', cls);
+        b.type = 'button'; b.dataset.beg = c.key;
+        b.appendChild(hEl('b', '', c.key));
+        if (full) b.appendChild(hEl('span', '', c.text));
+        else b.setAttribute('aria-label', `${c.key}: ${c.text}`);
+        box.appendChild(b);
+      });
+    },
+    bar(app) {
+      const $ = (id) => document.getElementById(id), B = app.mode === 'TRACK' ? app._beg : null, box = $('guided-bar');
+      const at = B ? this.here(app) : {}, it = at.item, sub = $('btn-submit'), rev = $('btn-reveal');
+      const [text, kbd] = !B ? ['✓ SUBMIT', 'Ctrl+Shift+Enter'] : !it ? ['NEXT ›', 'Enter'] : ['✓ CHECK', it.q ? 'Ctrl+Enter' : 'Enter'];
+      sub.firstChild.data = text;
+      sub.querySelector('.kbd').textContent = kbd;
+      $('btn-run').hidden = !!B;
+      rev.querySelector('.btn-text').textContent = B ? ' SHOW ME' : ' REVEAL';
+      rev.setAttribute('aria-label', B ? 'Show me the answer' : 'Reveal a canonical answer (counts as a full hint)');
+      const list = it ? this._choices(B, it) : [], key = JSON.stringify(list);
+      if (box.dataset.key !== key) { box.dataset.key = key; box.textContent = ''; this._buttons(box, list, 'action-btn', false); }
+      box.hidden = !list.length;
+      if (!B) return;
+      rev.hidden = !this.canShow(app);
+      $('btn-hint').disabled = false;
+      $('hint-step').textContent = it ? `${Math.min((app._hintPos.get(it.id) || 0) + 1, 3)}/3` : '';
+      $('action-status').textContent = `${trackUpper(B.track)} · Absolute Beginner · ${it ? `${at.n} of ${BEG_SIZE}` : 'Reading'}`;
+    },
+    /** The Question panel. Text only; a page is HTML that build.py made. */
+    card(el, B, q) {
+      const at = B.path[B.pos] || {}, it = at.item, key = JSON.stringify([B.track, B.pos, B.step, B.gaps, B.order]);
+      if (el.firstChild && el.firstChild._beg === key) return;
+      const card = hEl('div', 'q-card hud-panel beginner'), tag = hEl('div', 'q-tag');
+      const add = (name, cls, text) => card.appendChild(hEl(name, cls, text));
+      card._beg = key;
+      card.dataset.tier = 'beginner';
+      tag.append(hEl('span', 'tier-pill', 'Beg'), hEl('span', 'q-tag-text', trackUpper(B.track) + (it ? ` · ${at.n}/${BEG_SIZE} · ${it.id}` : at.page ? ` · page ${at.n}` : ' · absolute beginner')));
+      card.appendChild(tag);
+      if (at.page) add('div', 'gq-page').innerHTML = at.page.html;
+      else add('div', 'q-prompt', it ? q.prompt : BEG_ABOUT);
+      if (it) {
+        const code = this._code(B, it), list = this._choices(B, it);
+        if (code.length) {
+          const ol = add('ol', 'cs-code gq-code');
+          code.forEach((l) => {
+            const li = ol.appendChild(hEl('li', code.length > 1 ? 'n' : ''));
+            l.split(GuidedEngine.MARKER).forEach((x, i) => li.append(i % 2 ? hEl('b', '', B.gaps[x - 1] || `__${x}__`) : x));
+          });
+        }
+        if (it.steps) {
+          const ul = add('ul', 'gq-parts');
+          it.steps[B.step].parts.forEach(([t, says]) => { const li = hEl('li'); li.append(hEl('b', '', t), ' ' + says); ul.appendChild(li); });
+        }
+        if (list.length) {
+          const box = add('div', 'gq-opts');
+          box.id = 'gq-opts';
+          box.setAttribute('role', 'group');
+          box.setAttribute('aria-label', 'Answers');
+          this._buttons(box, list, 'gq-opt', true);
+        }
+      }
+      add('div', 'q-hint', it ? this._how(B, it) : 'Press Enter or NEXT to go on.');
+      el.textContent = '';
+      el.appendChild(card);
+    },
+  };
   /* BEGINNER_END */
 
   /* ============================================================
@@ -14620,12 +15141,13 @@
       if (!info.ok) {
         GhostMotion.flash(target, 'down');
         GhostMotion.shake(target);
+        if (info.beg) return;
         const card = document.querySelector('#active-question .q-card');
         if (card) card.setAttribute('data-result', 'incorrect');
         return;
       }
       GhostMotion.flash(target, 'up');
-      if (info.review || info.practiceOnDone) return;   // review / re-practice: no tier progress moved
+      if (info.review || info.practiceOnDone || info.beg) return;   // review / re-practice / beginner: no tier progress moved
       const track = info.track;
       const before = info.tierBefore;
       const after = app.state.getCurrentTier(track);
@@ -16926,13 +17448,15 @@
           if (b.title !== lock) b.title = lock;
         } else {
           b.removeAttribute('aria-disabled');
-          b.removeAttribute('title');
+          if (begCleared(this.state, b.dataset.track)) b.removeAttribute('title');
+          else b.title = 'Starts at Absolute Beginner';
         }
       });
     }
 
     /** opts.review: the card is a review item (v4.2); opts.due: items due. */
     renderActiveQuestion(question, track, opts) {
+      if (question && opts && opts.beg) { BeginnerFlow.card(this.activeQ, opts.beg, question); return; }
       if (!question && opts && opts.scratch) {
         // v4.2 scratch: no question; static text, the track is a known name.
         const T = trackUpper(track || '');
@@ -17146,7 +17670,7 @@
       const scans = mk('i', 'promo-stamp__scans');
       mk('i', 'promo-stamp__scan', scans);
       mk('i', 'promo-stamp__scan promo-stamp__scan--b', scans);
-      const kStart = kind === 'promote' ? `PROMOTED · ${T}` : `TRACK CLOSED · ${T}`;
+      const kStart = info.k || (kind === 'promote' ? `PROMOTED · ${T}` : `TRACK CLOSED · ${T}`);   // k, meta: the beginner tier's
       const kFinal = kind === 'all' ? 'FULL CLEARANCE' : kStart;
       const k = mk('div', 'promo-stamp__k', el, kStart);
       const body = mk('div', 'promo-stamp__body');
@@ -17156,7 +17680,8 @@
       const rank = mk('div', 'promo-stamp__rank', txt, rankFinal);
       const sm = info.summary;
       let meta;
-      if (kind === 'promote') meta = `rank ${TIER_NUM[tier]} of 5 · ` + (sm && sm.recorded ? `${sm.first} first try` : 'items not recorded');
+      if (info.meta) meta = info.meta;
+      else if (kind === 'promote') meta = `rank ${TIER_NUM[tier]} of 5 · ` + (sm && sm.recorded ? `${sm.first} first try` : 'items not recorded');
       else if (kind === 'closed') meta = `rank 5 of 5 · ${info.items.done}/${info.items.total} items`;
       else meta = `${PROMO_FULL7.length} of ${PROMO_FULL7.length} tracks · ${info.totals.done}/${info.totals.authored}`;
       mk('div', 'promo-stamp__meta', txt, meta);
@@ -27744,6 +28269,9 @@
       // TRACK so the editor keys work; currentQ is null, nothing grades).
       this._scratch = null;
       this._scratchSubmitNote = false;
+      // v5.0: the learner's place in the Absolute Beginner tier, or null
+      // (BeginnerFlow). Never set together with the three above.
+      this._beg = null;
       // v4.2 debrief scopes (memory only): the current track visit and the
       // page session (since load, reset or import).
       this._visit = null;
@@ -28043,7 +28571,11 @@
         return;
       }
       document.getElementById('hdr-track').textContent = track ? trackUpper(track) : '—';
-      if (track) {
+      if (track && (this._beg || !begCleared(this.state, track))) {
+        rankEl.textContent = 'BEGINNER';
+        rankEl.setAttribute('data-tier', 'beginner');
+        document.getElementById('hdr-progress').textContent = `${BegLog.get(track).d.length}/${BEG_SIZE}`;
+      } else if (track) {
         const tier = this.state.getCurrentTier(track);
         const done = this.state.countCompleteInTier(track, tier);
         rankEl.textContent = TIER_LABELS[tier].toUpperCase();
@@ -28112,6 +28644,7 @@
         if (data.indexOf('\x03') !== -1) this._abort();
         return;
       }
+      if (this._beg) data = BeginnerFlow.paste(this, data);
       // Handle full ANSI sequences first (arrow keys, Home/End, Delete, etc.)
       // These arrive as multi-byte sequences. Order matters — check before per-char loop.
       if (data === '\x1b[A') { this.historyPrev(); return; }   // Up
@@ -28283,6 +28816,7 @@
       this.historyStash = ''; // submitted: no working line to restore
     }
     historyPrev() {
+      if (this._beg && BeginnerFlow.recall(this)) return;
       if (!this.history.length || this.historyIdx <= 0) return;
       // Leaving the working line (bottom of history): stash it so Down restores it.
       if (this.historyIdx === this.history.length) this.historyStash = this.inputBuffer;
@@ -28369,8 +28903,18 @@
     }
     _aborted(seq) { return seq !== this._abortSeq; }
 
+    /** v5.0 (E45): every way out of the Absolute Beginner tier, before it sets
+     *  its own state. True when there was something to leave. */
+    _leaveBeginner() {
+      const B = this._beg;
+      if (B && B.mode === 'exam') this.writeWrapped(`  ${this.C.dim}Paused at question ${B.pos + 1} of ${BEG_EXAM_N}.${this.C.reset}`);
+      this._beg = null;
+      return !!B;
+    }
+
     _exitCurrentContext() {
       this.ui.promoDismiss();
+      this._leaveBeginner();
       if (this._sprintRunning()) this.writeWrapped(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
       this.inputBuffer='';
       this.cursorPos = 0;
@@ -28392,6 +28936,7 @@
      *  - IDLE / other modes: Enter submits the line. */
     _onEnter() {
       if (this._busy) return;
+      if (this._beg && !BeginnerFlow.typing(this)) { this.doSubmit(); return; }
       if (this.mode === 'TRACK') {
         const meta = this._tryMetaCommand(this.inputBuffer);
         if (meta) {
@@ -28428,7 +28973,8 @@
     /** Return the trimmed meta-command text if `buf` is a recognized
      *  single-line meta-command for the current track, else null. */
     _tryMetaCommand(buf) {
-      const trimmed = buf.trim();
+      let trimmed = buf.trim();
+      if (this._beg) trimmed = trimmed.replace(/^`(.*)`$/, '$1').trim();   // typed as the page prints it
       if (!trimmed || trimmed.includes('\n')) return null;
       const lower = trimmed.toLowerCase();
       const track = this._scratch ? this._scratch.track : this.state.getActiveTrack();
@@ -28438,6 +28984,8 @@
                          'review','topics','achievements',
                          'sprint','daily','scratch','debrief','stats'];
       if (metaWords.includes(lower)) return trimmed;
+      const st = this._beg && /^start\s+(\S+)/.exec(lower);
+      if (this._beg && (BeginnerFlow.WORDS.includes(lower) || (st && resolveTrack(st[1])))) return trimmed;
       // E2: `stats export` / `stats export json|csv`, exact forms only.
       if (/^stats\s+export(\s+(json|csv))?$/.test(lower)) return trimmed;
       // `topics|sprint|daily|scratch <track>`: known track names only, like
@@ -28464,6 +29012,7 @@
 
     /** Run button / Ctrl+Enter: execute current buffer as a preview. */
     async doRun() {
+      if (this._beg) return this.doSubmit();
       if (this.mode !== 'TRACK' || (!this.currentQ && !this._scratch) || this._busy) return;
       const buf = this.inputBuffer;
       if (!buf.trim()) {
@@ -28505,7 +29054,7 @@
       if (this.mode === 'TRACK' && this._scratch && !this._busy) { this._scratchSubmitNote = true; return this.doRun(); }
       if (this.mode !== 'TRACK' || !this.currentQ || this._busy) return;
       const buf = this.inputBuffer;
-      if (!buf.trim()) {
+      if (!buf.trim() && !this._beg) {
         this.term.write('\r\n');
         this.writeWrapped(this.C.dim + '  Type your answer first, then Submit.' + this.C.reset);
         this.writePrompt();
@@ -28549,6 +29098,7 @@
      *  old single `hint`. Logged to PromoLog (the promotion record's "with
      *  hint") and to LearnLog (highest level). Terminal text only. */
     _hintStep() {
+      if (this._beg) { BeginnerFlow.hint(this); return; }
       const q = this.currentQ;
       const track = this.state.getActiveTrack();
       const list = hintLadder(q);
@@ -28627,6 +29177,7 @@
      *  hint"), so no new storage. Terminal text only, one announce(); the
      *  input buffer is never filled. */
     _revealStep() {
+      if (this._beg) { BeginnerFlow.show(this); return; }
       const C = this.C;
       const say = (text) => {
         this.writeWrapped(`  ${C.dim}${text}${C.reset}`);
@@ -28691,6 +29242,8 @@
     }
 
     async _gradeInput(userInput, seq) {
+      console.assert(!(this._beg && this._practice), '_beg and _practice are both set');
+      if (this._beg) return BeginnerFlow.answer(this, userInput, seq === undefined ? this._abortSeq : seq);
       const track = this.state.getActiveTrack();
       const engine = this._engineFor(track);
       const q = this.currentQ;
@@ -28861,6 +29414,7 @@
     /** Put the first due item of the active track on screen, or go back to
      *  the normal question when none is left. */
     _serveReview() {
+      this._leaveBeginner();
       const track = this.state.getActiveTrack();
       let due = [];
       try { due = LearnLog.due(this.state, track); } catch (_) {}
@@ -29066,6 +29620,7 @@
     /** Question-card options for the item on screen (review / practice). */
     _cardOpts() {
       const q = this.currentQ, P = this._practice;
+      if (this._beg) return { beg: this._beg };
       if (q && P && P.qid === q.id) {
         return { practice: P.kind === 'sprint'
           ? { kind: 'sprint', i: Math.min(P.results.length + 1, P.items.length), n: P.items.length }
@@ -29123,6 +29678,7 @@
       const o = opts || {};
       const track = this.state.getActiveTrack();
       this.ui.promoDismiss();
+      this._leaveBeginner();
       if (this._sprintRunning()) this.writeWrapped(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
       this.writeln(this.C.dim + '  Exiting track.' + this.C.reset);
       if (track) this.state.logActivity('exit', `${trackUpper(track)}`);
@@ -29156,6 +29712,7 @@
       await this.cmdStart(track, seq, { sprint: true });
     }
     _sprintSetup(track) {
+      this._leaveBeginner();
       this._review = null;
       const pool = unlockedPool(this.state, track).map((q) => q.id);
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
@@ -29358,6 +29915,7 @@
       this.writeln('');
     }
     _dailySetup(track, qid, day) {
+      this._leaveBeginner();
       this._review = null;
       this._practice = { kind: 'daily', track, qid, day, finished: false, credit: null };
     }
@@ -29458,6 +30016,7 @@
         if (this._scratch) this._leaveScratch(false);
         this.writePrompt(); return;
       }
+      this._leaveBeginner();
       this._scratch = { track };
       this._practice = null; this._review = null;
       this.mode = 'TRACK'; this.currentQ = null; this.prompt = 'scratch> ';
@@ -29847,6 +30406,7 @@
       } else {
         status.textContent = 'Pick a track to begin.';
       }
+      BeginnerFlow.bar(this);
       // E1-1: the schema panel follows the mode (cmdStart renders first).
       try { GhostPanels.syncSchema(this); } catch (_) {}
     }
@@ -29880,7 +30440,7 @@
         case 'debrief':
           if (rest.length) { this.writeln(this.C.red + '  Usage: debrief' + this.C.reset); break; }
           this.cmdDebrief(); break;
-        case 'start':   await this.cmdStart(rest[0], seq); return;
+        case 'start':   await this.cmdStart(rest[0], seq, { beg: BeginnerFlow.parse(rest.slice(1)) }); return;
         case 'clear': case 'cls': this.term.clear(); break;
         case 'reset':   this.cmdReset();           return;
         case 'export':  this.cmdExport();          break;
@@ -29924,7 +30484,7 @@
         ['exit',          '(in-track) return to base terminal'],
         ['clear',         'Clear the terminal'],
         ['export',        'Dump progress as JSON (promotion records, review queue, achievements, sprint times and daily history stay on this device)'],
-        ['share',         'Print a short progress code (completions and active track) and copy it'],
+        ['share',         'Print a short progress code (completions' + (BEG_TRACKS.length ? ', Absolute Beginner progress' : '') + ' and active track) and copy it'],
         ['import <code|json>', 'Restore progress from a share code (GT1-… or GT2-…) or exported JSON'],
         ['reset',         'Wipe all saved progress'],
       ];
@@ -29993,6 +30553,15 @@
       // the [data-track] buttons all come here). A locked specialization
       // changes no state at all.
       if (this._refuseLocked(track)) { this.writePrompt(); return; }
+      const want = (opts && opts.beg) || null, fromBeg = !!(opts && opts.fromBeg);
+      if (this._leaveBeginner()) {   // and so Ctrl+C while something loads ends at GHOST>
+        this.mode = 'IDLE'; this.currentQ = null; this.prompt = 'GHOST> ';
+        this.ui.renderActiveQuestion(null); this.updateActionBar();
+      }
+      if (BEG_TRACKS.includes(track) && (want || !begCleared(this.state, track))) {
+        await BeginnerFlow.enter(this, track, want || {}, seq === undefined ? this._abortSeq : seq); return;
+      }
+      if (want && BEG_TRACKS.length && TRACKS.includes(track)) this.writeWrapped(`  ${this.C.dim}The Absolute Beginner tier of ${trackLabel(track)} is not open right now.${this.C.reset}`);
       this._review = null;
       this._practice = null;
       if (this._scratch) this._leaveScratch(false);
@@ -30034,9 +30603,11 @@
       }
 
       this.state.setActiveTrack(track);
-      this.state.logActivity('enter', `${trackUpper(track)} track`);
-      // v4.2: a new track visit for the debrief (start → exit).
-      this._visit = newScope(track);
+      if (!fromBeg) {
+        this.state.logActivity('enter', `${trackUpper(track)} track`);
+        // v4.2: a new track visit for the debrief (start → exit).
+        this._visit = newScope(track);
+      }
       // An older report card goes; one shown by this same command (the
       // debrief of the track just left) stays.
       if (!this._reportKeep) this._fx('reportHide');
@@ -30045,16 +30616,23 @@
 
       const tier = this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
+      const keys = () => {
+        this.writeWrapped(this.C.dim + '  ' + this.C.amber + 'Enter' + this.C.reset + this.C.dim + ' runs a one-line command (exit, hint, …) and otherwise inserts a newline.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  ' + this.C.amber + '▶ RUN' + this.C.reset + this.C.dim + ' or Ctrl+Enter previews. ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' or Ctrl+Shift+Enter grades.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Ctrl+C aborts a running program. 💡 HINT shows the hint (it is not on the card).' + this.C.reset);
+        this.writeln('');
+      };
       this.writeln('');
-      this.writeWrapped(`  ${this.C.amber}>> ${trackUpper(track)} TRACK ENGAGED${this.C.reset}  ${this.C.dim}(${TIER_LABELS[tier]}, ${done}/${GATE_SIZE})${this.C.reset}`);
-      this.writeWrapped(this.C.dim + '  ' + this.C.amber + 'Enter' + this.C.reset + this.C.dim + ' runs a one-line command (exit, hint, …) and otherwise inserts a newline.' + this.C.reset);
-      this.writeWrapped(this.C.dim + '  ' + this.C.amber + '▶ RUN' + this.C.reset + this.C.dim + ' or Ctrl+Enter previews. ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' or Ctrl+Shift+Enter grades.' + this.C.reset);
-      this.writeWrapped(this.C.dim + '  Ctrl+C aborts a running program. 💡 HINT shows the hint (it is not on the card).' + this.C.reset);
-      this.writeln('');
+      if (fromBeg) this.writeWrapped(`  ${this.C.amber}Read this first. It teaches what the next ten questions need. Type \`concepts\` to see it again.${this.C.reset}`);
+      else {
+        this.writeWrapped(`  ${this.C.amber}>> ${trackUpper(track)} TRACK ENGAGED${this.C.reset}  ${this.C.dim}(${TIER_LABELS[tier]}, ${done}/${GATE_SIZE})${this.C.reset}`);
+        keys();
+      }
       this.mode = 'TRACK';
       this.updateActionBar();
       // v3.8a: auto-show concepts the first time a (track,tier) is seen this session.
       this._maybeAutoShowConcepts();
+      if (fromBeg) keys();   // the beginner tier has other keys
       if (opts && opts.review) this._serveReview();
       else if (opts && opts.sprint) { this._sprintSetup(track); this._sprintServe(); }
       else if (opts && opts.daily) { this._dailySetup(track, opts.daily.qid, opts.daily.day); this._dailyServe(); }
@@ -30064,12 +30642,12 @@
     /** v3.8a: print the current tier's concepts block if we haven't already
      *  auto-shown it for this (track,tier) in this session. Manual `concepts`
      *  command still works to re-show. */
-    async _ensureBundle() {
-      if (window.CONTENT_BUNDLE) return;
+    async _ensureBundle(name = 'CONTENT_BUNDLE') {
+      if (window[name]) return;
       await new Promise((resolve) => {
         const started = Date.now();
         const timer = setInterval(() => {
-          if (window.CONTENT_BUNDLE || Date.now() - started > 4000) {
+          if (window[name] || Date.now() - started > 4000) {
             clearInterval(timer);
             resolve();
           }
@@ -30088,6 +30666,8 @@
 
     /** opts.closed: _promote already printed the track-closed record. */
     serveNextQuestion(opts = {}) {
+      console.assert(!(this._beg && this._practice), '_beg and _practice are both set');
+      if (this._beg) return BeginnerFlow.command(this, 'next', this._abortSeq);
       // v4.2: a sprint or daily drill decides what comes next (the grade
       // path and _promote both end here). opts.plain: the normal question.
       if (this._practice && !opts.plain) { this._practiceNext(opts); return; }
@@ -30143,6 +30723,7 @@
       if (seq === undefined) seq = this._abortSeq;
       const arg = lower.replace(/^\S+\s*/, '');
 
+      if (this._beg && await BeginnerFlow.command(this, lower, seq)) return;
       // v4.2 scratch: no question here. exit leaves scratch; the practice
       // and review commands leave it and run as at GHOST>.
       if (this._scratch) {
@@ -30454,6 +31035,8 @@
         if (found) break;
       }
       this.writeln('');
+      const gate = BeginnerFlow.goto(this, qid);   // v5.0 (E16)
+      if (gate) { this.writeWrapped(`  ${this.C.dim}${gate}${this.C.reset}`); this.writeln(''); this.writePrompt(); return; }
       if (!found) {
         this.writeln(this.C.dim + `  Question ${qid} not found.` + this.C.reset);
         this.writeln('');
@@ -30983,6 +31566,10 @@
 
       // In IDLE/CONFIRM/IMPORT modes, let xterm handle Enter normally (onData \r → submit line).
       if (app.mode !== 'TRACK') return true;
+      // The beginner tier grades on Enter: not on one that ends an input
+      // method's word, and once for a key held down.
+      if (app._beg && (e.isComposing || e.keyCode === 229)) return false;
+      if (app._beg && e.repeat) { e.preventDefault(); return false; }
 
       // Full suppression: we own this key in TRACK mode.
       e.preventDefault();
@@ -31005,12 +31592,15 @@
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('mousedown', e => e.preventDefault());
-      el.addEventListener('click', () => { app.ui.promoDismiss(); fn(); });
+      el.addEventListener('click', (e) => { if (BeginnerFlow.twice(app, e)) return; app.ui.promoDismiss(); fn(e); });
     };
     wireBtn('btn-run',    () => { app.doRun();    term.focus(); });
-    wireBtn('btn-submit', () => { app.doSubmit(); term.focus(); });
-    wireBtn('btn-hint',   () => { app.showHint(); term.focus(); });
-    wireBtn('btn-reveal', () => { app.showReveal(); term.focus(); });
+    // In the beginner tier NEXT must not open a phone's keyboard over the page.
+    const refocus = (e) => { if (!app._beg || !BeginnerFlow.quiet(e)) term.focus(); };
+    wireBtn('btn-submit', (e) => { app.doSubmit(); refocus(e); });
+    wireBtn('btn-hint',   (e) => { app.showHint(); refocus(e); });
+    wireBtn('btn-reveal', (e) => { app.showReveal(); refocus(e); });
+    BeginnerFlow.init(app);
     // v3.8a: REF button toggles cheatsheet panel (or prints inline on mobile).
     wireBtn('btn-ref', () => {
       if (app.mode !== 'TRACK' || app._busy) { term.focus(); return; }
@@ -31076,12 +31666,8 @@
     // v5.0: the beginner tier and the question index of the books. Nothing
     // waits for it: without it only the beginner tier and the "Read more"
     // lines are missing (ENGINEERING.md E80, E84).
-    const beginner = document.createElement('script');
-    beginner.src = 'beginner-bundle.js?v=' + encodeURIComponent(ASSET_V.beginner);
-    beginner.async = true;
     // The two achievements for finished chapters need its question index (E79).
-    beginner.onload = () => { try { Achievements.reconcile(state); GhostLearnUI.render(app); } catch (_) {} };
-    document.body.appendChild(beginner);
+    BeginnerFlow.load(() => { try { Achievements.reconcile(state); GhostLearnUI.render(app); } catch (_) {} });
 
     // SQL wasm starts after first paint. Python stays idle until that track opens.
     const prewarm = () => { sql.init().finally(() => app.updateEngineStatus()); };
@@ -31098,7 +31684,8 @@
       // The track list also lives in the mobile Progress sheet. Close it
       // first: while it is open the terminal is inert and cannot take focus.
       try { if (GhostPanels._sheet) GhostPanels.closeSheet(false); } catch (_) {}
-      term.focus();
+      // A phone's keyboard would cover the first page of the beginner tier.
+      if (!isNarrowView() || begCleared(app.state, track)) term.focus();
       if (app._busy) return;
       // A half-typed line at the prompt would otherwise stay in the buffer,
       // invisible, under the track banner.
@@ -31260,7 +31847,7 @@
                        SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE,
                        ShareCode, TRACKS, TRACKS_DISPLAY, TRACK_META, trackUnlocked, trackLockText, resolveTrack, STATE_VERSION,
                        ProgressMirror, MIRROR_TRACKS, PromoStore,
-                       BEG_TRACKS, BEG_PREFIX, BegLog, ExamRun, begId, begCleared, begState, begTail, coreOpen };
+                       BEG_TRACKS, BEG_PREFIX, BegLog, ExamRun, BeginnerFlow, begId, begCleared, begState, begTail, coreOpen };
     // E2-2: learner stats. Active time is credited on input (key, pointer,
     // text input, wheel) to the graded track being worked, never while the
     // page is hidden; pending time is written when the page hides.
