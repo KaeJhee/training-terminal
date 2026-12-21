@@ -721,7 +721,7 @@ option: 10 - 2 * 3
   why: No quotes, so C++ works it out.
 ```
 
-When a sum makes you stop and think, put parentheses in, even if C++ does not need them. The next reader will be grateful, and that reader is often you.
+When a sum makes you stop and think, put parentheses in, even if C++ does not need them. They cost nothing and nobody will laugh. The next reader will be grateful, and that reader is often you.
 
 ```widget cell id=buns-and-cake
 title: Three buns and one cake
@@ -1039,7 +1039,7 @@ choose: A program looks in a box that never got a value. What does C++ promise?
 
 One chapter ago, a semicolon was half a smiley.
 
-- The compiler checks all of your text before anything runs: <<sec:cpp:beg.program|What a program is>>.
+- The compiler checks your whole text first: <<sec:cpp:beg.program|What a program is>>.
 - `std::cout` prints, and `\n` goes down a line: <<sec:cpp:beg.printing|Putting words on the screen>>.
 - The computer starts at `main`: <<sec:cpp:beg.first-program|Your first program>>.
 - A variable is a labelled box with a type, a name and a value: <<sec:cpp:beg.variables|What a variable is>>.
@@ -1048,7 +1048,7 @@ One chapter ago, a semicolon was half a smiley.
 - `if` takes one road, `else` the other: <<sec:cpp:beg.decisions|Asking a question>>.
 - Fix the first error first: <<sec:cpp:beg.errors|When the compiler says no>>.
 
-Now put it to work. The Absolute Beginner tier has ten short exercises and an exam. Start here:
+The Absolute Beginner tier has ten short exercises and an exam. Start here:
 
 - <<qid:cpp_beg_01>>
 - <<qid:cpp_beg_02>>

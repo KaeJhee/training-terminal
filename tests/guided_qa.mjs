@@ -892,7 +892,7 @@ section('copies', () => {
   refused('a pool item with other letters', as(sub(by('cpp_bx_01'), ['\\"C\\"', '\\"X\\"'], ['\\"A\\"', '\\"Y\\"'], ['\\"B\\"', '\\"Z\\"']), 'cpp_bx_90', () => {}), 'cpp_bx_01', 'near');
   // A whole program, as the checkpoints of the book show it: an #include line is no obstacle.
   const whole = (text) => ({ id: 'cpp_bx_90', prompt: 'What does this whole program print?', code: ['#include <iostream>', '', 'int main() {', `    std::cout << "${text}";`, '}'], answer: 1 });
-  check(run([whole('Hi')], [{ where: 'beg.a', it: whole('Yo') }], []).some((x) => x.why === 'prompt'), 'REFUSED: a whole program asked twice');
+  check(run([whole('Hi')], [{ where: 'beg.a', it: whole('Yo') }], []).some((x) => x.why === 'near'), 'REFUSED: a whole program asked twice');
   // Python's shortest whole line has three tokens.
   const tierPy = tierOf(path.join(base, 'python')), copied = { ...tierPy.pool[0], id: 'py_bx_90', prompt: 'Which line stops Python?', code: ['door_count = 7', '3 = keys'] };
   check(examCopies([copied], tierPy.others, tierPy.texts, G, 'python').some((x) => x.where === 'py_beg_04' && x.why === 'line'), 'REFUSED: a Python line of three tokens from the tier');
