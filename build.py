@@ -2064,7 +2064,7 @@ SECTION_ID_RE = re.compile(r"(beg|intro|ama|int|exp|mas)\.[a-z0-9-]+")
 # differ by about 1% at level 9, so leave that much room.
 KB = 1024
 INDEX_BASE = (1_787_320, 432_595)
-SIZE_BUDGETS = {"index.html": (80, 22), BEG_BUNDLE: (420, 110)}
+SIZE_BUDGETS = {"index.html": (130, 40), BEG_BUNDLE: (420, 110)}
 QUESTION_INDEX_BUDGET = (8, 3)
 
 

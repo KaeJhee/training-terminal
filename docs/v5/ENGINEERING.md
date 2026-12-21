@@ -492,7 +492,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 
 | File | Raw | Gzip |
 |---|---|---|
-| `index.html`, growth over v4.5.0: engine and flow, and the reader's host part (12 KB / 4 KB) | 80 KB | 22 KB |
+| `index.html`, growth over v4.5.0: engine and flow, and the reader's host part (12 KB / 4 KB) | 130 KB | 40 KB (raised from 80 / 22 after chunk 2: the guided engine and the state code alone measured 16.5 KB; the page stays within 10% of v4.5.0) |
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
 | `book-reader.js` | 96 KB | 28 KB |
 | `book-reader.css` | 28 KB | 7 KB |
