@@ -11020,7 +11020,14 @@
       if (!next) {
         throw new Error('progress JSON needs completed (object keyed by track) and activity (array)');
       }
+      // v4.5: an export made before a track existed says nothing about it (a
+      // v4.4 one has no `hip` key), so this device's completions there stay,
+      // as they do for a legacy share code. The six v4.3 tracks are replaced
+      // as before. Returns the tracks the JSON replaced.
+      const kept = TRACKS.filter((t) => !ShareCode.LEGACY_6.includes(t) && !Object.prototype.hasOwnProperty.call(parsed.completed, t));
+      kept.forEach((t) => { next.completed[t] = Object.assign({}, this.state.completed[t] || {}); });
       this._adopt(next);
+      return TRACKS.filter((t) => !kept.includes(t));
     }
     /** v4.2: the share code for the current progress (completions + active track). */
     exportCode()     { return ShareCode.encode(this.state); }
@@ -11049,10 +11056,10 @@
     /** `import` accepts either: a share code (GT1-…) or exported JSON.
      *  Returns {kind: 'code' | 'json', legacy: 'v4.2' | 'v4.3' | false,
      *  tracks}: `tracks` are the tracks the import replaced (every track
-     *  for JSON and a current code). */
+     *  for a current code, and for JSON unless it predates a track). */
     importAny(text) {
       if (ShareCode.looks(text)) return Object.assign({ kind: 'code' }, this.importCode(text));
-      this.importJson(text); return { kind: 'json', legacy: false, tracks: TRACKS.slice() };
+      return { kind: 'json', legacy: false, tracks: this.importJson(text) };
     }
     /** E1-5: another tab wrote ghostTerminal.state. Take its progress and
      *  activity; this tab keeps its active track and session counts (it may
@@ -13208,10 +13215,14 @@
       return { lines, sr: srText(info) };
     }
 
-    /** `  SQL         ║███ ███ ███ ░░░ ░░░║  Intermediate 4/10` */
-    function trackLine(track, tier, done, closed, widthFn) {
+    /** `  SQL         ║███ ███ ███ ░░░ ░░░║  Intermediate 4/10`; under 62
+     *  columns `  SQL  ║███ ███ ███ ░░░ ░░░║  INT 4/10`, so a phone shows one
+     *  row per track. */
+    function trackLine(track, tier, done, closed, widthFn, cols) {
       const H = make(widthFn);
-      return '  ' + A.fg + trackUpper(track).padEnd(11) + R + H.pips(tier) + '  ' + A[tier] + TIER_LABELS[tier] + R + ' ' + A.dim + `${done}/${GATE_SIZE}` + (closed ? ' · closed' : '') + R;
+      const narrow = Number(cols) < 62;
+      return '  ' + A.fg + (narrow ? trackShort(track).padEnd(5) : trackUpper(track).padEnd(11)) + R + H.pips(tier) + '  '
+        + A[tier] + (narrow ? TIER_STEM[tier] : TIER_LABELS[tier]) + R + ' ' + A.dim + `${done}/${GATE_SIZE}` + (closed ? ' · closed' : '') + R;
     }
 
     return { build, trackLine, strip };
@@ -27066,7 +27077,11 @@
       // with hip:unlocked, so an in-session unlock never repeats it here).
       try {
         if (trackUnlocked(this.state, 'hip') && !PromoSeen.has('hip:announced')) {
-          this.writeWrapped(this.C.amber + '  New in v4.5: HIP track open (type start hip).' + this.C.reset);
+          // Not news to a learner with HIP answers (an import on a new
+          // device, or a v4.4 tab that dropped the seen key).
+          if (!Object.keys(this.state.state.completed.hip || {}).length) {
+            this.writeWrapped(this.C.amber + '  New in v4.5: HIP track open (type start hip).' + this.C.reset);
+          }
           PromoSeen.mark(['hip:announced']);
         }
       } catch (_) {}
@@ -28840,7 +28855,7 @@
       PROMO_TRACKS.forEach((t) => {
         const tier = this.state.getCurrentTier(t);
         const closed = this.state.countCompleteInTier(t, 'master') >= GATE_SIZE;
-        this.writeln(PromoText.trackLine(t, tier, this.state.countCompleteInTier(t, tier), closed, wf));
+        this.writeln(PromoText.trackLine(t, tier, this.state.countCompleteInTier(t, tier), closed, wf, this._cols()));
       });
       this.writeln('');
     }
@@ -29811,14 +29826,17 @@
           + n + ' of ' + this.state.totalAuthored() + ' cleared.';
         this.writeWrapped(this.C.green + '  ✓ ' + msg + this.C.reset);
         // D18 / C3: a legacy code (47 characters: v4.2, four tracks; 64:
-        // v4.3 / v4.4, six tracks) replaces only the tracks it covers.
+        // v4.3 / v4.4, six tracks) replaces only the tracks it covers. So
+        // does JSON from a release that had no HIP track.
+        const and = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs.join(''));
+        const lbl = (xs) => and(xs.map((t) => trackLabel(t)));
+        const done = TRACKS_DISPLAY.filter((t) => res.tracks.includes(t));
+        const kept = TRACKS_DISPLAY.filter((t) => !res.tracks.includes(t));
         if (res.legacy) {
-          const and = (xs) => (xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : xs.join(''));
-          const lbl = (xs) => and(xs.map((t) => trackLabel(t)));
-          const done = TRACKS_DISPLAY.filter((t) => res.tracks.includes(t));
-          const kept = TRACKS_DISPLAY.filter((t) => !res.tracks.includes(t));
           this.writeWrapped(this.C.dim + '  Imported a ' + (res.legacy === 'v4.3' ? 'v4.3/v4.4' : res.legacy) + ' code: ' + lbl(done) + ' replaced'
             + (kept.length ? '; ' + lbl(kept) + ' progress on this device kept' : '') + '.' + this.C.reset);
+        } else if (kept.some((t) => Object.keys(this.state.state.completed[t] || {}).length)) {
+          this.writeWrapped(this.C.dim + '  This export has no ' + lbl(kept) + ' data: ' + lbl(kept) + ' progress on this device kept.' + this.C.reset);
         }
         if (res.kind === 'code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
         announce(msg);

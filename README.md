@@ -30,8 +30,8 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
 ## What you can do with it
 
 - Pick a track and answer questions in the page. SQL runs in SQLite, Python
-  runs in Pyodide, JavaScript runs in a Web Worker. Rust, C++ and CUDA are
-  checked against a canonical form. There is no compiler in the page.
+  runs in Pyodide, JavaScript runs in a Web Worker. Rust, C++, CUDA and HIP
+  are checked against a canonical form. There is no compiler in the page.
 - Read a short lesson and a language cheatsheet beside the question.
 - Ask for a hint one step at a time: a nudge, then the concept, then the
   usual near miss.
@@ -44,7 +44,7 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
     against the clock, with a best-times board.
   - `daily`: one question per open track, picked by date, with a streak.
   - `scratch`: free SQL, Python or JavaScript runs that are never graded
-    (not Rust, C++ or CUDA: those are pattern-graded).
+    (not Rust, C++, CUDA or HIP: those are pattern-graded).
   - `debrief`: time, attempts, accuracy and topics for the visit or the
     session.
 - `stats` shows your own figures per track and tier: first-try rate, hints
@@ -80,6 +80,7 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
 | Rust | No execution | Your answer and the key go through the same canonical form (closure parameter names, turbofish vs `let` type, operand order, match-arm order, `where` clauses, inline format args, trailing `;`), then are compared. A type annotation you write must be the right type. Every accepted form is compiled with `rustc` in CI. |
 | C++ | No execution | Your answer and the key go through the same canonical form (C++17): `std::` where a `using` covers it, east/west `const`, init forms on scalars, operand order where it is exact, braces on one-statement bodies, `endl` vs `"\n"`, and similar. `auto` must deduce the key's type from your own initialiser. CI compiles every key, alternate and accepted form with g++ 13.3, and checks that each rejected form either fails to compile or carries a reason. |
 | CUDA | No execution, no GPU | The C++ rules plus CUDA ones (qualifier order, default launch arguments, `dim3` trailing 1s, `cudaMalloc` casts, error-check macros). Ampere-era `sm_80`, CUDA 12. CI compiles every accepted form with nvcc 12.9. A specialization: opens after C++ Intermediate. |
+| HIP | No execution, no GPU | The CUDA rules with HIP's names, plus HIP ones (`hipLaunchKernelGGL` as a launch, 64-bit lane masks, `warpSize` as the wave width, `HIP_SYMBOL`). ROCm 10.0, `gfx942`, wave64. CI compiles every accepted form with AMD's `amdclang++`. A specialization: opens after CUDA Intermediate. |
 
 The page grades. A worker only runs your code and reports values back, so
 code in an answer cannot declare itself correct.
@@ -95,12 +96,13 @@ engine restarts. With text selected in the terminal, Ctrl+C copies.
   the page Content-Security-Policy limits connections to this site and the
   pinned Pyodide folder on jsDelivr. The JS grader uses `eval`, so
   `'unsafe-eval'` stays in the policy. Do not paste secrets into an answer.
-- **Rust, C++ and CUDA are not compiled in the page.** CI compiles every key
+- **Rust, C++, CUDA and HIP are not compiled in the page.** CI compiles every key
   and every accepted variant, but a correct program written in a shape the
   canonical form does not cover can still be marked wrong. After three
   misses on a question, `reveal` shows a canonical answer (it counts as a
   full hint).
-- **CUDA never runs on a GPU here,** and stops at Ampere-era features.
+- **CUDA and HIP never run on a GPU here.** CUDA stops at Ampere-era
+  features, and HIP leaves out WMMA.
 - **Python needs jsDelivr** the first time you open that track (about 10 MB).
   If that CDN is blocked, Python falls back to a strict text match and says
   so. SQL, JavaScript, and the terminal shell are files in this repo.
@@ -125,7 +127,7 @@ python3 tests/rust_variants.py
 python3 tests/rust_compile_gate.py   # needs rustc (or --playground)
 python3 tests/rust_engine_parity.py  # JS RustEngine vs its Python port
 python3 tests/secret_scan.py
-node tests/pattern_qa.mjs --track cpp,cuda   # C++/CUDA grader: qa, corpus, fuzz, leaks
+node tests/pattern_qa.mjs --track cpp,cuda,hip   # C++/CUDA/HIP grader: qa, corpus, fuzz, leaks
 python3 tests/cpp_compile_gate.py --track cpp    # needs g++ (or --godbolt)
 python3 tests/cpp_compile_gate.py --track cuda   # needs nvcc (or --godbolt)
 python3 tests/cpp_compile_gate.py --track hip --fixtures --codegen   # needs ROCm 10.0 amdclang++ (or --godbolt)
@@ -133,14 +135,15 @@ python3 tests/gate_selftest.py       # HIP compile gate logic, offline (no compi
 python3 tests/hip_guards.py          # the HIP bank guards catch their mutations (throwaway copies)
 node tests/hip_guards_browser.mjs http://127.0.0.1:8765/   # the same for engine_regress (needs PLAYWRIGHT_MODULE)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
-node tests/redteam.mjs               # C++/CUDA red-team sets: no false accepts, no new false rejects, case counts at their floors
+node tests/redteam.mjs               # C++/CUDA/HIP red-team sets: no false accepts, no new false rejects, case counts at their floors
 ```
 
 CI runs those, rebuilds and diffs the built files, and in headless Chrome
 grades every answer key in all seven tracks (`tests/answer_keys.mjs`) and runs
 the engine regression checks (`tests/engine_regress.mjs`). Separate jobs run
-the Rust compile gate with `rustc`, the C++ gate with g++, and the CUDA gate
-with nvcc 12.9 from NVIDIA's apt repository.
+the Rust compile gate with `rustc`, the C++ gate with g++, the CUDA gate with
+nvcc 12.9 from NVIDIA's apt repository, and the HIP gate with ROCm 10.0's
+`amdclang++` from AMD's.
 
 ## Regenerating images
 
@@ -174,11 +177,11 @@ build.py
 src/index.template.html     page, questions, engines
 src/js-worker.js            JavaScript worker source (build.py inlines it)
 src/grade-helpers.js        shared grading helpers (build.py copies them in)
-src/content/{sql,python,javascript,rust,cpp,cuda}/
+src/content/{sql,python,javascript,rust,cpp,cuda,hip}/
 vendor/                     xterm, sql.js, fonts
 tests/                      graders, compile gate, leak check, browser runners
 tools/                      og.png and README screenshot scripts (dev-only)
-docs/                       how it was built, performance notes, the C++/CUDA spec
+docs/                       how it was built, performance notes, the C++/CUDA and HIP specs
 .github/workflows/ci.yml
 CHANGELOG.md                version history
 PROMPTS.md                  agent work plan (historical)
