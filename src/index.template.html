@@ -28413,6 +28413,8 @@
         const typed = item.fmt === 'fill_gap'
           ? item.blanks.map((b, k) => this._text(Array.isArray(input) ? input[k] : k ? '' : input))
           : [this._text(input)];
+        // A text in backticks with nothing special in it is the text in quote marks.
+        if (item.fmt === 'fill_gap' && c.lang === 'javascript') typed.forEach((t, k) => { typed[k] = t.replace(/^(\s*)`([^`'"\\$]*)`(\s*;?\s*)$/, "$1'$2'$3"); });
         if (typed.some((t) => t.length > this.MAX_INPUT)) return this._no('long', 'That is longer than one line. Type only the answer.');
         if (typed.some((t) => /[\n\r\u2028\u2029]/.test(t))) return this._no('lines', 'One line at a time.');
         if (item.fmt !== 'fill_gap' && !this._trim(this._fold(typed[0]))) return this._no('blank', 'Type your answer, then Enter.');

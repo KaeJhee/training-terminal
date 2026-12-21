@@ -462,7 +462,7 @@ Then page 1:
   "code": ["[[1]] seat_count [[2]] 5;"],
   "blanks": [
     {
-      "accept": ["int"],
+      "accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int"],
       "label": "the type",
       "wrong": [
         {"input": ["Int", "INT"], "say": "Right word. Write it in small letters."},
@@ -887,7 +887,7 @@ Concepts: `program`, `run-order`, `console-log` (the dot: `log` belongs to `cons
 | 3 | fill_gap | console-log | `console.[[1]]('Lights on'[[2]]`. Answer: `log`, `)`. T: `print` gets "JavaScript has another word for it. It is on page 1, after the dot." |
 | 4 | type_along | variable, const | `const door_count = 2` |
 | 5 | spot_mistake | const, name | `const bays = 3` / `Const vans = 1` / `const lifts = 2`. Answer: line 2, the capital C |
-| 6 | fill_gap | initialisation, number | `[[1]] seat_count = [[2]]`, five seats. Answer: `const` or `let`; `5`. `var` gets "That works, and you will see it in old code. Today we use one of the two words from page 2." |
+| 6 | fill_gap | initialisation, number | `[[1]] seat_count = [[2]]`, five seats. Answer: `const`, `let` or `var`; `5`. Page 2 teaches the first two; `var` works, and item 10 and the exam take it too, so it is not a miss. |
 | 7 | predict (choose) | variable-use, string-literal | `const cars = 3` then `console.log('cars')`. Answer: cars |
 | 8 | predict (type) | assignment, arithmetic-operator (assumes let) | `let cars = 2`, `cars = 5`, `cars = cars + 1`, `console.log(cars)`. Answer: `6` |
 | 9 | choose | let, const | "The number of open jobs changes all day." Which line starts it right? Answer: `let open_jobs = 4` |
@@ -1334,7 +1334,7 @@ Reading the lessons for 4.4 already found these. The C++ audit lane starts here.
 | L-43 | A pool item needs nothing that the tier did not teach, and tests one idea. A learner who fails it must know which idea it was. | Concept test; review. |
 | L-44 | One right answer: the prompt rules out every other answer that would also work, or `accept` lists it. No trick: no two options that a careful learner could both defend, no mistake that hides in look-alike letters (`l` and `1`). | A second reader answers all 36 without the key; any miss is discussed. |
 | L-45 | No hints and no per-item feedback. `why` is still written: a later release can show it, and it forces the author to say what is tested. It is never shown in v5.0.0. | Lint; browser test. |
-| L-46 | Typed answers are at most 12 characters, so the exam is not a typing test. | Lint. |
+| L-46 | Every typed answer can be given in at most 12 characters, so the exam is not a typing test. A gap may also accept a longer spelling, such as `long long int`. | Lint. |
 
 **Can someone pass by guessing?** No. The draw has at least 5 typed items, so at most 7 with options, and a pass needs 10.
 
@@ -1430,7 +1430,7 @@ Two per group, one typed and one with options. Together they are one valid exam.
     "prompt": "Make a whole-number variable called ramp_total that starts at 11.",
     "code": ["[[1]] ramp_total [[2]] 11[[3]]"],
     "blanks": [
-      {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto"], "label": "the type"},
+      {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int"], "label": "the type"},
       {"accept": ["="], "label": "the sign that fills the box"},
       {"accept": [";"], "label": "the end mark"}
     ],

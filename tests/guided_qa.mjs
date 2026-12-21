@@ -298,6 +298,12 @@ section('formats', () => {
   const js = gap('[[1]] seat_count = [[2]]', [['const', 'let'], ['5']]);
   is('JavaScript gap', G.grade(js, ['let', '5'], { lang: 'javascript' }), OK);
   is('JavaScript `;` in the last gap', G.grade(js, ['const', '5;'], { lang: 'javascript' }), OK);
+  // backticks round a plain text are a third kind of quote marks (red team, js_bx_02.a3)
+  const day = { fmt: 'fill_gap', code: ['console.log([[1]])'], blanks: [{ accept: ["'Tue'", '"Tue"'] }] };
+  for (const [x, ok] of [['`Tue`', true], [' `Tue` ', true], ['`Tue', false], ['`tue`', false], ['` Tue`', false], ['`T${1}`', false], ['x`Tue`', false],
+    ['`Tue``', false], ['`Tue"', false], ['(`Tue`)', false]]) check(G.grade(day, x, { lang: 'javascript' }).ok === ok, 'JavaScript backticks: ' + x);
+  for (const lang of ['python', 'cpp', 'rust']) check(!G.grade(day, '`Tue`', { lang }).ok, 'backticks are JavaScript only: ' + lang);
+  is('backticks round a number are text', G.grade(js, ['let', '`5`'], { lang: 'javascript' }), { ...WRONG, blank: 2 });
   is('JavaScript `;` in the first gap', G.grade(js, ['const;', '5'], { lang: 'javascript' }), { ...WRONG, blank: 1 });
   is('JavaScript whole line', G.grade(js, ['let seat_count = 5;', ''], { lang: 'javascript' }), OK);
   is('JavaScript `;` before more code', G.grade(gap('f([[1]])', [['5']]), ['5;'], { lang: 'javascript' }), WRONG);
