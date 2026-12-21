@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-L5U6T90iAtQa5Xteq9vvJ/JLuifFopS+vqD44+Q2/Zs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YRhN7fJMpiHZu2nCyJljtZo/5cV957filNuqALbtFok=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2041,7 +2041,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"bundle":"d32616ae387b","pyworker":"c7f41fd49eee","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"bundle":"578188859bdf","pyworker":"c7f41fd49eee","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -25041,9 +25041,11 @@ function stringifyArg(v) {
 
   /* ============================================================
      HIP profile (HIP-SPEC 2.2-2.5): CudaEngine's grader with HIP's
-     tables (rebuilt from CppEngine, so no CUDA name leaks in), three
-     passes (H-P1 hipLaunchKernelGGL -> launch, H-P2 HIP_SYMBOL(x) -> x,
-     H-P3 the 64-bit full lane mask) and detectors H-D1..H-D13. Like
+     tables (rebuilt from CppEngine, so no CUDA name leaks in), the token
+     rules H-L1 and H-L2 (redundant qualifiers), eight passes (H-P1
+     hipLaunchKernelGGL -> launch, H-P2 HIP_SYMBOL(x) -> x, H-P3 the 64-bit
+     full lane mask, H-P4..H-P8 redundant casts, vote predicates, helper
+     locals, `auto x = T(e)`, LDS byte counts) and detectors H-D1..H-D14. Like
      CudaEngine it uses only `truncate` and its own statics (through
      `this` / `super`). The CUDA spellings H-D1 names live only in
      HIP_PREFIX_SWAPS / HIP_DEPRECATED_SWAPS / HIP_RENAMED (literal lint).
@@ -25068,9 +25070,81 @@ function stringifyArg(v) {
      *  the root (not enumerable, so tree JSON and the node walks never see
      *  them) for H-D5's split check and H-P1 / H-P2. */
     static _parse(toks, env, mode) {
+      toks = this._hipNsAlias(toks, env);
       const p = super._parse(toks, env, mode);
       if (p && p.ast && typeof p.ast === 'object') Object.defineProperty(p.ast, '_hipToks', { value: toks, configurable: true, writable: true });
       return p;
+    }
+
+    /* ---------------- two names for one thing (HIP-SPEC 2.4) ---------------- */
+
+    /** H-L1: a qualifier that names what the plain name names already.
+     *  - `::hipX(...)` is `hipX(...)`: the runtime's functions are declared at
+     *    global scope [HDR hip_runtime_api.h], so both lookups find the same
+     *    function unless the answer declares the name itself, and then the
+     *    `::` stays (every use must be a call). The launch macro is not a
+     *    function: `::hipLaunchKernelGGL(...)` does not compile and stays.
+     *  - `hipDeviceAttribute_t::hipDeviceAttributeWarpSize` is
+     *    `hipDeviceAttributeWarpSize`: an unscoped enumerator may be named
+     *    through its enum ([dcl.enum]/11). Only for an enumerator of that enum.
+     *  Done on the tokens, so `required`, `counts` and every detector read the
+     *  plain name. Offsets are kept, so messages still quote the answer. */
+    static lex(src) {
+      const lx = super.lex(src);
+      if (!lx || lx.err || !lx.toks) return lx;
+      const E = this;
+      const T = lx.toks;
+      const p = (t, v) => !!t && t.t === 'punct' && t.v === v;
+      if (!T.some((t) => p(t, '::'))) return lx;
+      const drop = new Set();
+      for (let i = 0; i + 1 < T.length; i++) {
+        if (!p(T[i], '::')) continue;
+        const prev = T[i - 1], nm = T[i + 1];
+        if (nm.t !== 'id') continue;
+        if (prev && prev.t === 'id' && Object.prototype.hasOwnProperty.call(E.HIP_ENUM_OF, prev.v)) {
+          const b = T[i - 2];
+          if (E.HIP_ENUM_OF[prev.v].test(nm.v) && !p(b, '::') && !p(b, '.') && !p(b, '->')) { drop.add(i - 1); drop.add(i); }
+          continue;
+        }
+        if (!E.API_CALL_RE.test(nm.v) || E.HIP_FUNCTION_MACRO_RE.test(nm.v) || !E._hipGlobalAt(T, i)) continue;
+        if (T.every((t, j) => t.t !== 'id' || t.v !== nm.v || p(T[j + 1], '('))) drop.add(i);
+      }
+      if (drop.size) lx.toks = T.filter((t, i) => !drop.has(i));
+      return lx;
+    }
+
+    /** True when the `::` at toks[i] starts a name (it is not part of a
+     *  longer one, and what precedes it is not a declarator's or a member
+     *  access's punctuation: HIP_NOT_CALL_BEFORE). */
+    static _hipGlobalAt(toks, i) {
+      const prev = toks[i - 1];
+      if (!prev) return true;
+      if (prev.t === 'punct') return !this.HIP_NOT_CALL_BEFORE.has(prev.v);
+      return prev.t === 'pp' || (prev.t === 'id' && (prev.v === 'return' || prev.v === 'else' || prev.v === 'do'));
+    }
+
+    /** H-L2: with `namespace cg = cooperative_groups;` in the ctx, the two
+     *  names (and `::` in front of either) denote one namespace
+     *  ([namespace.alias]), so `cooperative_groups::x` reads as `cg::x`. Only
+     *  while every use of both names in the answer is a qualifier: an answer
+     *  that declares one of them is left alone. */
+    static _hipNsAlias(toks, env) {
+      const ns = env && env.hipCgNs;
+      if (!ns || ns.size < 2) return toks;
+      const p = (t, v) => !!t && t.t === 'punct' && t.v === v;
+      const is = (t) => t.t === 'id' && ns.has(t.v);
+      if (!toks.some(is) || !toks.every((t, i) => !is(t) || p(toks[i + 1], '::'))) return toks;
+      const to = Array.from(ns).find((n) => n !== 'cooperative_groups');
+      const out = [];
+      let hit = false;
+      toks.forEach((t, i) => {
+        if (p(t, '::') && toks[i + 1] && is(toks[i + 1]) && this._hipGlobalAt(toks, i)) { hit = true; return; }
+        const b = toks[i - 1];
+        const start = !p(b, '.') && !p(b, '->') && (!p(b, '::') || this._hipGlobalAt(toks, i - 1));
+        if (is(t) && t.v !== to && start) { hit = true; out.push(Object.assign({}, t, { v: to })); return; }
+        out.push(t);
+      });
+      return hit ? out : toks;
     }
 
     /* ---------------- `required` as code ---------------- */
@@ -25224,12 +25298,26 @@ function stringifyArg(v) {
      *  they would match the plain type (Sprint 3 B2 fix round, verifier 2
      *  nit 1). */
     static _hipTypeIdCheck(ast) {
+      const E = this;
       const toks = ast && ast._hipToks;
       if (!toks) return null;
       let bad = null;
       this._eachNode(ast, (n) => {
         if (bad || !this.HIP_TYPEID_NODES.has(n.k) || !n.ty || !n.ty.d) return;
         const sp = n.ty.spec || {};
+        // `struct uint64_t`, `enum double` and `typename uint64_t`: an
+        // elaborated specifier cannot name a typedef or a fundamental type
+        // ([dcl.type.elab]/2), and `typename` needs a qualified name
+        // ([temp.res]). The type printer drops the keyword.
+        const kw = sp.tn && (sp.tn.elab || (sp.tn.typename ? 'typename' : ''));
+        if (kw && sp.tn.parts && sp.tn.parts.length) {
+          const last = sp.tn.parts[sp.tn.parts.length - 1].id;
+          const plain = sp.tn.parts.length === 1 && !sp.tn.global;
+          if (kw === 'typename' ? plain : (!!E.TYPEDEFS[last] || E.KW_BUILTIN.has(last) || (kw !== 'enum' && E.SCALAR_TYPES.has(last)))) {
+            bad = '`' + E._hipSrc(n, toks) + '` does not compile: drop the `' + kw + '` in front of `' + last + '`';
+            return;
+          }
+        }
         const extra = [].concat(sp.storage || [], sp.fnspec || [], sp.cuda || [])[0];
         if (extra) bad = '`' + this._hipSrc(n, toks) + '` does not compile: `' + extra + '` belongs in a declaration, not in this type';
         else if ((n.ty.d.suffix || []).some((x) => x.k === 'fn')) {
@@ -25439,7 +25527,13 @@ function stringifyArg(v) {
         const st = x.cfg[3];
         x = Object.assign({}, x, { cfg: x.cfg.slice(0, 3).concat([{ k: 'un', op: '+', x: st, s: st.s, e: st.e }]) });
       }
+      if (cx.on('H-P4')) x = E._hipDropCasts(x, scope, cx);
+      if (x.k === 'call') x = E._hipCallForms(x, scope, cx);
       x = super._profileExpr(x, scope, cx);
+      if (x.k === 'launch' && cx.on('H-P8') && x.cfg.length >= 3) {
+        const v = E._hipByteConst(x.cfg[2], cx);
+        if (v !== null) x = Object.assign({}, x, { cfg: x.cfg.map((c, k) => (k === 2 ? E._intLit('int', v, c.s, c.e) : c)) });
+      }
       if (x.k === 'call' && cx.on('H-P3') && x.args.length) {
         const nm = E._plainCallee(x, cx);
         if (nm && E.HIP_MASK_SYNC_RE.test(nm) && !cx.declaredAll.has(nm)) {
@@ -25462,6 +25556,536 @@ function stringifyArg(v) {
         }
       }
       return x;
+    }
+
+    /* ---------------- H-P4 .. H-P8 (HIP-SPEC 2.4) ---------------- */
+
+    /** H-P4, H-P5 and H-P8 run inside P14's walk (_profileExpr) and C15. */
+    static ['_pass_H-P4']() {}
+    static ['_pass_H-P5']() {}
+    static ['_pass_H-P8']() {}
+
+    /** A value cast as { t, x } (its type text and operand), else null:
+     *  static_cast<T>(e), (T)e, and T(e) with a one-word T. A braced cast is
+     *  left alone (it also rejects a narrowing operand). */
+    static _hipCastOf(y, cx) {
+      const E = this;
+      if (!y) return null;
+      let x = null;
+      if (y.k === 'ccast' || (y.k === 'cast' && y.kind === 'static_cast')) x = y.x;
+      else if (y.k === 'fcast' && !y.brace && !y.tc && y.args.length === 1 && E._hipFcastOk(y)) x = y.args[0];
+      if (!x || x.k === 'list') return null;
+      return { t: E._typeIdStr(y.ty, cx), x: Object.assign({}, x, { paren: false }) };
+    }
+
+    /** The arithmetic type of x without reference and top-level const, or null. */
+    static _hipArith(x, scope, cx) {
+      const t = this._typeOf(x, scope, cx);
+      return t && this._tyArith(t.t) ? this._tyDropTopConst(this._tyDecay(this._tyStripRef(t.t))) : null;
+    }
+
+    static _hipIsWarp(x, cx) {
+      return !!x && x.k === 'id' && !x.name.global && x.name.parts.length === 1 && x.name.parts[0].id === this.HIP_WARP_NAME
+        && !cx.declaredAll.has(this.HIP_WARP_NAME);
+    }
+
+    /** H-P4 where a value is converted to arithmetic type T anyway: the cast
+     *  `(S)e` around it goes when S is T (one conversion instead of the same
+     *  one written out), or when S, T and e are integers and S is at least as
+     *  wide as T (both conversions keep e modulo 2^bits(T), [conv.integral]). */
+    static _hipConvDrop(T, y, scope, cx) {
+      const E = this;
+      for (let n = 0; n < 4; n++) {
+        const c = E._hipCastOf(y, cx);
+        if (!c || !E._tyArith(T) || !E._tyArith(c.t)) return y;
+        const from = E._hipArith(c.x, scope, cx);
+        if (!from) return y;
+        const ti = E._tyInt(T), ci = E._tyInt(c.t), fi = E._tyInt(from);
+        if (!(E._tyEq(c.t, T) || (ti && ci && fi && ti.bits > 1 && ci.bits >= ti.bits))) return y;
+        y = c.x;
+      }
+      return y;
+    }
+
+    /** An upper bound of a non-negative thread-index expression (threadIdx,
+     *  blockDim, warpSize, literals; + * / %), or null. A gfx942 or RDNA
+     *  workgroup has at most 1024 threads, so each coordinate and dimension
+     *  is at most 1024. With `idx`, blockIdx and gridDim are read too, as 0:
+     *  see H-P4's subscript rule. */
+    static _hipBoundOf(x, cx, idx) {
+      const E = this;
+      const go = (y) => {
+        if (!y) return null;
+        if (E._isIntLit(y)) return y.tok.big >= 0n && y.tok.big <= 1024n ? y.tok.big : null;
+        if (E._hipIsWarp(y, cx)) return 64n;
+        if (y.k === 'member' && y.op === '.' && y.x.k === 'id' && y.x.name.parts.length === 1 && !cx.declaredAll.has(y.x.name.parts[0].id)) {
+          const id = y.x.name.parts[0].id;
+          if (id === 'threadIdx' || id === 'blockDim') return 1024n;
+          if (idx && (id === 'blockIdx' || id === 'gridDim')) return 0n;
+          return null;
+        }
+        if (y.k === 'lin') {
+          if (y.c < 0n) return null;
+          let v = y.c;
+          for (const t of y.terms) { const b = t.neg ? null : go(t.x); if (b === null) return null; v += b; }
+          return v;
+        }
+        if (y.k === 'mul') {
+          let v = y.c === null ? 1n : y.c;
+          if (v < 0n) return null;
+          for (const f of y.factors) { const b = go(f); if (b === null) return null; v *= b; }
+          return v;
+        }
+        if (y.k === 'bin' && ['+', '*', '/', '%'].includes(y.op)) {
+          const a = go(y.l), b = go(y.r);
+          if (a === null || b === null) return null;
+          return y.op === '+' ? a + b : y.op === '*' ? a * b : a;
+        }
+        return null;
+      };
+      const v = go(x);
+      return v !== null && v < (1n << 31n) ? v : null;
+    }
+
+    /** H-P4: a cast that changes nothing is dropped (static_cast<T>(e), (T)e
+     *  or T(e)). Each rule names why the value is the same:
+     *  - (a) T is the type of the prvalue e;
+     *  - (b) `(int)warpSize` as an operand: every built-in operator converts
+     *    the warpSize object to int itself [HDR: operator int];
+     *  - (c) `(size_t)n * sizeof(T)`: the other operand is a 64-bit unsigned
+     *    integer, so the usual arithmetic conversions convert n the same way;
+     *  - (d) the right side of `=`, the value of an atomic (`atomicAdd(T*, T)`:
+     *    the pointer selects the overload), a lane number (an int parameter)
+     *    and __popcll's operand are converted to a known type: _hipConvDrop;
+     *  - (e) a shift count, or a comparison with a literal under == / !=, by
+     *    a same-width integer cast: a count is only defined below the width,
+     *    and equality modulo 2^32 is equality;
+     *  - (f) `/`, `%` and a subscript read a thread-index expression, which is
+     *    below 2^31 (_hipBoundOf), so int and unsigned int hold one value. In
+     *    a subscript blockIdx counts too: `int i = blockIdx.x * blockDim.x +
+     *    threadIdx.x; a[i]` is the bank's own index convention (the ctx of
+     *    hip_mas_10, the lessons), good below 2^31 elements;
+     *  - (g) `(void*)p` for a `void*` parameter (HIP_VOID_PARAMS): the
+     *    implicit pointer conversion ([conv.ptr]); p must not point to const
+     *    unless the parameter does. */
+    static _hipDropCasts(x, scope, cx) {
+      const E = this;
+      const ii = (t) => (t ? E._tyInt(t) : null);
+      const same = E._hipCastOf(x, cx);
+      if (same && E.HIP_SAME_CAST.has(same.t) && !E._isIntLit(same.x)) {
+        const t = E._typeOf(same.x, scope, cx);
+        if (t && t.cat === 'prvalue' && E._tyEq(E._tyDecay(t.t), same.t)) return Object.assign({}, same.x, { s: x.s, e: x.e });
+      }
+      if (x.k === 'bin') {
+        const other = { l: 'r', r: 'l' };
+        for (const side of ['l', 'r']) {
+          const c = E._hipCastOf(x[side], cx);
+          if (!c) continue;
+          const o = x[other[side]];
+          let ok = E._hipIsWarp(c.x, cx) && E._tyEq(c.t, 'int') && E.HIP_ARITH_OPS.has(x.op) && !!E._hipArith(o, scope, cx);
+          const ct = ii(c.t), from = ii(E._hipArith(c.x, scope, cx)), ot = ii(E._hipArith(o, scope, cx));
+          if (!ok && ct && from && ot && ct.bits > 1 && from.bits > 1) {
+            if (x.op === '*') ok = ct.bits === 64 && !ct.signed && ot.bits === 64 && !ot.signed;
+            else if (x.op === '<<' || x.op === '>>') ok = side === 'r' && ct.bits === from.bits;
+            else if (x.op === '==' || x.op === '!=') ok = ct.bits === 32 && from.bits === 32 && E._isIntLit(o);
+            else if (x.op === '/' || x.op === '%') {
+              ok = ct.bits >= 32 && from.bits === 32 && E._hipBoundOf(c.x, cx, false) !== null && E._hipBoundOf(o, cx, false) !== null;
+            }
+          }
+          if (ok) x = Object.assign({}, x, { [side]: c.x });
+        }
+        return x;
+      }
+      if (x.k === 'index') {
+        const c = E._hipCastOf(x.i, cx);
+        const ct = c && ii(c.t), from = c && ii(E._hipArith(c.x, scope, cx));
+        if (ct && from && from.bits === 32 && ct.bits >= 32
+          && ((ct.bits === 64 && (!from.signed || ct.signed)) || E._hipBoundOf(c.x, cx, true) !== null)) return Object.assign({}, x, { i: c.x });
+        return x;
+      }
+      if (x.k === 'assign' && x.op === '=') {
+        const t = E._hipArith(x.l, scope, cx);
+        const r = t ? E._hipConvDrop(t, x.r, scope, cx) : x.r;
+        return r === x.r ? x : Object.assign({}, x, { r });
+      }
+      const nm = x.k === 'call' ? E._plainCallee(x, cx) : null;
+      if (!nm || cx.declaredAll.has(nm)) return x;
+      const set = (k, a) => { if (a !== x.args[k]) x = Object.assign({}, x, { args: x.args.map((y, j) => (j === k ? a : y)) }); };
+      if (E.CUDA_ATOMICS_ALL.has(nm) && x.args.length >= 2) {
+        const t = E._typeOf(x.args[0], scope, cx);
+        const el = t ? E._tyElem(E._tyStripRef(t.t)) : null;
+        if (el && E._tyArith(el)) set(1, E._hipConvDrop(E._tyDropTopConst(el), x.args[1], scope, cx));
+      }
+      const lane = /^__shfl/.test(nm) ? (/_sync$/.test(nm) ? 2 : 1) : -1;
+      if (lane > 0 && x.args[lane]) set(lane, E._hipConvDrop('int', x.args[lane], scope, cx));
+      if (nm === '__popcll' && x.args.length === 1) set(0, E._hipConvDrop('unsigned long long', x.args[0], scope, cx));
+      const vp = Object.prototype.hasOwnProperty.call(E.HIP_VOID_PARAMS, nm) ? E.HIP_VOID_PARAMS[nm] : {};
+      for (const k of Object.keys(vp).map(Number)) {
+        const a = x.args[k];
+        if (!a || !(a.k === 'ccast' || (a.k === 'cast' && (a.kind === 'static_cast' || a.kind === 'reinterpret_cast')))) continue;
+        const to = E._typeIdStr(a.ty, cx);
+        const t = E._typeOf(a.x, scope, cx);
+        const el = t ? E._tyPtr(E._tyDecay(t.t)) : null;
+        if (!el || E._tyPtr(el) || /\bvolatile\b/.test(el)) continue;
+        const cst = /^const\b/.test(el);
+        if ((to === 'void*' && !cst) || (to === 'const void*' && vp[k] === 'const void*')) set(k, Object.assign({}, a.x, { paren: false }));
+      }
+      return x;
+    }
+
+    /** H-P5 and the call forms that go with C5 / C9 / C15:
+     *  - H-P5: the vote intrinsics read their `int predicate` only as true or
+     *    false [HDR: __ballot, `!!predicate` in __syncthreads_count], so in
+     *    that slot `p ? 1 : 0` (or `? true : false`) is `p`, and `e != 0` is
+     *    `e` for an integer e of at most 32 bits (a wider one would be cut to
+     *    int first, so it is left alone);
+     *  - `p + i` as an atomic's address is `&p[i]` ([expr.sub]);
+     *  - `&a[0]` as an argument of printf's `...` is the pointer `a` decays to;
+     *  - sizeof(v) as the byte count of a symbol copy, for an arithmetic
+     *    variable v, is sizeof(its type). */
+    static _hipCallForms(x, scope, cx) {
+      const E = this;
+      const set = (k, a) => Object.assign({}, x, { args: x.args.map((y, j) => (j === k ? a : y)) });
+      const cn = E._calleeName(x.f, cx);
+      const nm = E._plainCallee(x, cx);
+      if (cx.on('H-P5')) {
+        let k = -1;
+        if (nm && !cx.declaredAll.has(nm) && Object.prototype.hasOwnProperty.call(E.HIP_VOTE_SLOT, nm)) k = E.HIP_VOTE_SLOT[nm];
+        else if (cn && cn.name === 'ballot' && E._hipIsTile(cn.obj, scope, cx)) k = 0;
+        if (k >= 0 && x.args[k]) {
+          const a = E._hipVote(x.args[k], scope, cx);
+          if (a !== x.args[k]) x = set(k, a);
+        }
+      }
+      if (nm && cx.on('C9') && E.CUDA_ATOMICS_ALL.has(nm) && !cx.declaredAll.has(nm) && x.args.length >= 2) {
+        const a = x.args[0];
+        if (a.k === 'bin' && a.op === '+') {
+          const isP = (y) => { const t = E._typeOf(y, scope, cx); return !!(t && (E._tyPtr(t.t) || /\]$/.test(E._tyStripRef(t.t)))); };
+          const isI = (y) => { const t = E._typeOf(y, scope, cx); return !!(t && E._tyInt(t.t)); };
+          const at = (p, i) => set(0, { k: 'un', op: '&', x: { k: 'index', x: p, i: Object.assign({}, i, { paren: false }), s: a.s, e: a.e }, s: a.s, e: a.e });
+          if (isP(a.l) && isI(a.r)) x = at(a.l, a.r);
+          else if (isI(a.l) && isP(a.r)) x = at(a.r, a.l);
+        }
+      }
+      if (cx.on('C15') && E._hipIsPrintf(x, cx)) {
+        const args = x.args.map((a, k) => {
+          if (!k || a.k !== 'un' || a.op !== '&' || !a.x || a.x.k !== 'index' || !E._isIntLit(a.x.i, 0n)) return a;
+          const t = E._typeOf(a.x.x, scope, cx);
+          return t && (E._tyPtr(t.t) || /\]$/.test(E._tyStripRef(t.t))) ? a.x.x : a;
+        });
+        if (args.some((a, k) => a !== x.args[k])) x = Object.assign({}, x, { args });
+      }
+      if (cx.on('C5') && (nm === 'hipMemcpyToSymbol' || nm === 'hipMemcpyFromSymbol') && x.args[2]) {
+        const z = x.args[2];
+        const id = z.k === 'sizeof' && z.op === 'sizeof' && z.x && z.x.k === 'id' ? E._hipArith(z.x, scope, cx) : null;
+        const ty = id && !E._tyEq(id, E.HIP_WARP_TYPE) ? E._typeIdOf(id, cx) : null;
+        if (ty) x = set(2, { k: 'sizeof', op: 'sizeof', ty, s: z.s, e: z.e });
+      }
+      return x;
+    }
+
+    static _hipIsTile(obj, scope, cx) {
+      const t = obj ? this._typeOf(obj, scope, cx) : null;
+      return !!t && /^((::)?\w+::)*thread_block_tile</.test(this._tyDecay(this._tyStripRef(t.t)).replace(/^const\s+/, ''));
+    }
+
+    static _hipVote(a, scope, cx) {
+      const E = this;
+      let y = a;
+      const yes = (v) => E._isIntLit(v, 1n) || (v.k === 'bool' && String(v.v) === 'true');
+      const no = (v) => E._isIntLit(v, 0n) || (v.k === 'bool' && String(v.v) === 'false');
+      if (y.k === 'cond' && yes(y.a) && no(y.b) && E._hipArith(y.c, scope, cx)) y = Object.assign({}, y.c, { paren: false });
+      if (y.k === 'bin' && y.op === '!=') {
+        const e = E._isIntLit(y.r, 0n) ? y.l : E._isIntLit(y.l, 0n) ? y.r : null;
+        const t = e && E._hipArith(e, scope, cx);
+        const ti = t && E._tyInt(t);
+        if (ti && ti.bits <= 32 && !E._tyEq(t, E.HIP_WARP_TYPE)) y = Object.assign({}, e, { paren: false });
+      }
+      return y;
+    }
+
+    static _hipIsPrintf(x, cx) {
+      if (!x || x.k !== 'call' || !x.f || x.f.k !== 'id' || cx.declaredAll.has('printf')) return false;
+      const ids = x.f.name.parts.map((p) => p.id).join('::');
+      return !x.f.name.parts.some((p) => p.targs) && (ids === 'printf' || ids === 'std::printf');
+    }
+
+    /** H-P8: the dynamic LDS size of a launch is one size_t value, so a
+     *  product of integer literals and sizeof(T) (SIZEOF) prints as its value:
+     *  `2 * 256 * sizeof(float)`, `512 * 4` and `2048` are one launch. The
+     *  children are canonical already (a literal, a sizeof, or a product of
+     *  those). null when the slot is anything else. */
+    static _hipByteConst(x, cx) {
+      const E = this;
+      const go = (y) => {
+        if (!y) return null;
+        if (E._isIntLit(y)) return y.tok.big > 0n ? y.tok.big : null;
+        if (y.k === 'sizeof') return E._constBoundMore(y);
+        if (y.k === 'mul' || (y.k === 'bin' && y.op === '*')) {
+          let v = y.k === 'mul' && y.c !== null ? y.c : 1n;
+          for (const f of (y.k === 'mul' ? y.factors : [y.l, y.r])) { const w = go(f); if (w === null) return null; v *= w; }
+          return v > 0n ? v : null;
+        }
+        const c = E._hipCastOf(y, cx);
+        const ct = c && E._tyInt(c.t);
+        return ct && ct.bits >= 32 ? go(c.x) : null;
+      };
+      const v = go(x);
+      return v !== null && v < (1n << 31n) ? v : null;
+    }
+
+    /** By value too: every hip* runtime call (a C API; its C++ overloads take
+     *  `T**` or `const T&` [HDR hip_runtime_api.h]), so a name passed bare is
+     *  not written. */
+    static _byValueCall(name) {
+      return this.API_CALL_RE.test(name) || super._byValueCall(name);
+    }
+
+    /** P9 on `int* const out`: `out[i] = v` writes what the pointer points
+     *  at, not the pointer. A pointer parameter counts as written only when
+     *  its own name is assigned, stepped, has its address taken, or is passed
+     *  where it could be. */
+    static _writtenNames(ast, cx) {
+      const E = this;
+      const w = super._writtenNames(ast, cx);
+      const ptr = new Set();
+      let lambda = false;
+      E._eachNode(ast, (n) => {
+        if (n.k === 'param' && n.d && n.d.name && n.d.ops.length && n.d.ops.every((o) => o.op === '*') && !n.d.suffix.length) ptr.add(E._declName(n.d));
+        if (n.k === 'lambda') lambda = true;
+      });
+      if (lambda || !ptr.size) return w;
+      const direct = new Set();
+      const bare = (x) => { if (x && x.k === 'id' && x.name.parts.length === 1) direct.add(x.name.parts[0].id); };
+      E._eachNode(ast, (n) => {
+        if (n.k === 'assign') bare(n.l);
+        else if (n.k === 'post' || (n.k === 'un' && (n.op === '++' || n.op === '--' || n.op === '&'))) bare(n.x);
+        else if (n.k === 'call' || n.k === 'launch') n.args.forEach(bare);
+        else if (n.k === 'decl') for (const d of n.ds) if (d.ops.some((o) => o.op === '&' || o.op === '&&')) E._initArgs(d.init).forEach(bare);
+      });
+      for (const nm of ptr) if (!direct.has(nm)) w.delete(nm);
+      return w;
+    }
+
+    /** P11: `hipDeviceProp_t p = hipDeviceProp_t{};` (or `()`) is
+     *  `hipDeviceProp_t p{};`: the prvalue initialises p itself ([dcl.init]/17,
+     *  C++17), and both forms zero this plain struct. */
+    static _pass_P11(ast, cx) {
+      const E = this;
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'decl' || n.ds.length !== 1) return;
+        const d = n.ds[0];
+        const x = d.init && d.init.form === 'eq' ? d.init.x : null;
+        if (!x || x.k !== 'fcast' || x.args.length || d.ops.length || d.suffix.length || !n.spec.tn || n.spec.tn.k !== 'name') return;
+        const t = String(E._normType(n.spec, { ops: [], suffix: [] }, cx)).replace(/^const\s+/, '');
+        if (!E.HIP_PLAIN_STRUCTS.has(t) || E._typeIdStr(x.ty, cx) !== t) return;
+        d.init = { form: 'brace', list: { k: 'list', items: [], s: x.s, e: x.e } };
+      });
+      super._pass_P11(ast, cx);
+    }
+
+    /** C6 also for printf: `(void)printf(...);` discards the count that
+     *  `printf(...);` discards anyway ([stmt.expr], [expr.static.cast]/6). */
+    static _pass_C6(ast, cx) {
+      const E = this;
+      super._pass_C6(ast, cx);
+      E._eachList(ast, (list) => list.map((st) => {
+        const x = st.k === 'expr' ? st.x : null;
+        if (!x || !(x.k === 'ccast' || (x.k === 'cast' && x.kind === 'static_cast')) || E._typeIdStr(x.ty, cx) !== 'void' || !E._hipIsPrintf(x.x, cx)) return st;
+        return Object.assign({}, st, { x: Object.assign({}, x.x, { paren: false }) });
+      }));
+    }
+
+    /** C15 / H-P4 for declarations: `T x = (T)e;` and `T x = T(e);` as the
+     *  static_cast form, and a wider integer cast (_hipConvDrop), when the
+     *  key's x has no cast. */
+    static _pass_C15(ast, cx) {
+      const E = this;
+      super._pass_C15(ast, cx);
+      if (!cx.keyInfo || !cx.on('H-P4')) return;
+      E._walk(ast, cx, {
+        decl: (st, d, scope, info) => {
+          if (st.k !== 'decl' || !d.init || d.init.form !== 'eq' || !info.ty || info.placeholder || !E._tyArith(info.ty)) return;
+          const kr = cx.keyInfo.decls.get(info.name);
+          if (!kr || kr.initText === null || /\bstatic_cast\b/.test(kr.initText)) return;
+          const x = E._hipConvDrop(E._tyDropTopConst(E._tyDecay(info.ty)), d.init.x, scope, cx);
+          if (x !== d.init.x) d.init = Object.assign({}, d.init, { x });
+        },
+      });
+    }
+
+    /** H-P7: `auto x = T(e);` (also `T{e}`, `(T)e`, `static_cast<T>(e)`) is
+     *  `T x = T(e);`: auto deduces T from a prvalue of type T
+     *  ([dcl.type.auto.deduct]), and the same prvalue initialises x. Runs
+     *  before P11, which rewrites the initialiser. T must be written without
+     *  &, [], cv or a parameter list. */
+    static ['_pass_H-P7'](ast) {
+      const E = this;
+      E._eachNode(ast, (n) => {
+        if (n.k !== 'decl' || n.ds.length !== 1 || !n.spec.tn || n.spec.tn.k !== 'auto' || n.spec.words.length) return;
+        const d = n.ds[0];
+        if (d.ops.length || d.suffix.length || !d.init || d.init.form !== 'eq') return;
+        const x = d.init.x;
+        if (!x || !(x.k === 'ccast' || (x.k === 'cast' && x.kind === 'static_cast') || (x.k === 'fcast' && (!x.args.length || (x.args.length === 1 && E._hipFcastOk(x)))))) return;
+        const ty = x.ty;
+        if (!ty || !ty.spec || !ty.d || (ty.d.ops && ty.d.ops.length) || (ty.d.suffix && ty.d.suffix.length) || ty.d.inner || ty.spec.cv.length) return;
+        const sp = E._clone(ty.spec);
+        n.spec = Object.assign({}, n.spec, { tn: sp.tn, words: sp.words });
+      });
+    }
+
+    /** H-P6: a local that only names a sub-expression is written out where it
+     *  is read: `int i = E; out[i] = v;` is `out[(int)E] = v;`, and H-P4 then
+     *  decides whether the conversion to the local's type changes anything.
+     *  One-directional: only locals the key does not declare. Exact because:
+     *  - the local is a plain (or const) arithmetic object with one `=` or
+     *    `()` initialiser, is never written, has a name used for nothing else,
+     *    and is read only by later statements of its own list;
+     *  - every name in E has one declaration, so it means the same object at
+     *    the read;
+     *  - E has no side effects and reads no memory through a pointer or
+     *    subscript, and nothing it reads is written in the answer, so it has
+     *    the same value at the read as at the declaration;
+     *  - a cross-lane call in E (HIP_CROSS_LANE: its result depends on which
+     *    lanes run it) moves only into the next statement, read once and
+     *    unconditionally, so the same lanes run it;
+     *  - an initialiser with a `long` literal stays (H-P3 reads that literal
+     *    from its own tokens), and so do `auto w = warpSize;` (H-D10) and
+     *    `unsigned long long full = -1;` (not a spelling that H19 lists). */
+    static ['_pass_H-P6'](ast, cx) {
+      if (!cx.keyInfo) return;
+      for (let n = 0; n < 6; n++) if (!this._hipInlineOne(ast, cx)) return;
+    }
+
+    static _hipInlineOne(ast, cx) {
+      const E = this;
+      const declCount = new Map();
+      let skip = false;
+      const bump = (d) => { const nm = d && d.name ? E._declName(d) : null; if (nm) declCount.set(nm, (declCount.get(nm) || 0) + 1); };
+      E._eachNode(ast, (n) => {
+        if (n.k === 'param' || n.k === 'rfor') bump(n.d);
+        else if (n.k === 'decl') n.ds.forEach(bump);
+        else if (n.k === 'lambda' || n.k === 'class') skip = true;
+      });
+      if (skip) return false;
+      const writes = E._writtenNames(ast, cx);
+      const toks = cx.ast && cx.ast._hipToks;
+      const cands = [];
+      E._walk(ast, cx, {
+        decl: (st, d, scope, info) => {
+          if (st.k !== 'decl' || st.scope !== 'fn' || st.ds.length !== 1 || !info.ty || !info.name) return;
+          const nm = info.name;
+          if (cx.keyInfo.decls.has(nm) || cx.env.declared.has(nm) || declCount.get(nm) !== 1 || writes.has(nm)) return;
+          const sp = st.spec;
+          if (sp.storage.length || sp.fnspec.length || sp.cuda.length || sp.attrs.length || sp.pre.length || sp.cv.some((c) => c !== 'const')) return;
+          if (d.ops.length || d.suffix.length || !d.init || d.init.form !== 'eq' || !d.init.x || d.init.x.k === 'list') return;
+          if (d.name.global || d.name.parts.length !== 1 || (info.placeholder && !/^(const )?auto$/.test(info.placeholder))) return;
+          const e = d.init.x;
+          const T = E._tyDropTopConst(E._tyDecay(info.ty));
+          const S = E._hipArith(e, scope, cx);
+          if (!S || !E._tyArith(T) || E._tyEq(T, E.HIP_WARP_TYPE)) return;
+          const eq = E._tyEq(S, T);
+          const si = E._tyInt(S), ti = E._tyInt(T);
+          if (!eq && !(si && ti && si.bits > 1 && ti.bits > 1)) return;
+          const pr = E._hipPure(e, scope, cx, writes);
+          if (!pr) return;
+          if (toks && toks.some((u) => u.t === 'num' && u.isInt && u.s >= e.s && u.e <= e.e && (u.ty === 'long' || u.ty === 'unsigned long'))) return;
+          let one = true, names = 0, neg = false;
+          E._eachNode(e, (y) => {
+            if (y.k === 'un' && (y.op === '-' || y.op === '~')) neg = true;
+            if (y.k !== 'id') return;
+            names++;
+            const id = y.name.parts[0].id;
+            if ((declCount.get(id) || 0) + (cx.env.declared.has(id) ? 1 : 0) > 1) one = false;
+          });
+          if (!one || (!eq && neg && !names)) return;
+          const ty = eq ? null : E._typeIdOf(T, cx);
+          if (!eq && !ty) return;
+          cands.push({ st, nm, e, ty, cross: pr === 2 });
+        },
+      });
+      const isUse = (y, nm) => y.k === 'id' && !y.name.global && y.name.parts.length === 1 && y.name.parts[0].id === nm;
+      const uses = (v, nm) => { let c = 0; E._eachNode(v, (y) => { if (isUse(y, nm)) c++; }); return c; };
+      let done = false;
+      for (const cd of cands) {
+        if (done) break;
+        const total = uses(ast, cd.nm);
+        E._eachList(ast, (list) => {
+          const k = done ? -1 : list.indexOf(cd.st);
+          if (k < 0) return list;
+          const rest = list.slice(k + 1);
+          const n = uses({ k: 'block', body: rest }, cd.nm);
+          if (!n || n !== total) return list;
+          if (cd.cross && !(n === 1 && E._hipReadAtOnce(rest[0], (y) => isUse(y, cd.nm)))) return list;
+          const val = () => {
+            const e = Object.assign({}, E._clone(cd.e), { paren: !cd.ty });
+            return cd.ty ? { k: 'cast', kind: 'static_cast', ty: E._clone(cd.ty), x: e, s: cd.e.s, e: cd.e.e } : e;
+          };
+          const sub = (v) => {
+            if (!v || typeof v !== 'object') return v;
+            if (Array.isArray(v)) return v.map(sub);
+            if (isUse(v, cd.nm)) return val();
+            for (const key of Object.keys(v)) if (key !== 'tok' && key !== 'toks' && key !== 'name') v[key] = sub(v[key]);
+            return v;
+          };
+          done = true;
+          return list.slice(0, k).concat(rest.map(sub));
+        });
+      }
+      return done;
+    }
+
+    /** 1: x has no side effects and reads only names the answer never writes;
+     *  2: the same, with a cross-lane call in it; 0: neither. */
+    static _hipPure(x, scope, cx, writes) {
+      const E = this;
+      let cross = false;
+      const go = (y) => {
+        if (!y) return false;
+        switch (y.k) {
+          case 'lit': case 'bool': return true;
+          case 'id': return y.name.parts.length === 1 && !y.name.global && !y.name.parts[0].targs && !writes.has(y.name.parts[0].id);
+          case 'member': return y.op === '.' && go(y.x);
+          case 'un': return ['-', '+', '~', '!'].includes(y.op) && go(y.x);
+          case 'bin': return y.op !== ',' && !!E._hipArith(y.l, scope, cx) && !!E._hipArith(y.r, scope, cx) && go(y.l) && go(y.r);
+          case 'cond': return go(y.c) && go(y.a) && go(y.b);
+          case 'sizeof': return true;
+          case 'cast': return y.kind === 'static_cast' && !!E._hipArith(y, scope, cx) && go(y.x);
+          case 'ccast': return !!E._hipArith(y, scope, cx) && go(y.x);
+          case 'fcast': return !y.brace && y.args.length === 1 && !!E._hipArith(y, scope, cx) && go(y.args[0]);
+          case 'call': {
+            const nm = E._plainCallee(y, cx);
+            if (nm && !cx.declaredAll.has(nm)) {
+              if (E.HIP_PURE_CALLS.has(nm)) return y.args.every(go);
+              if (E.HIP_CROSS_LANE.test(nm)) { cross = true; return y.args.every(go); }
+              return false;
+            }
+            // A tile's rank is fixed when the tile is made.
+            const cn = E._calleeName(y.f, cx);
+            return !!cn && !!cn.obj && cn.obj.k === 'id' && cn.name === 'thread_rank' && !y.args.length && E._hipIsTile(cn.obj, scope, cx);
+          }
+          default: return false;
+        }
+      };
+      return go(x) ? (cross ? 2 : 1) : 0;
+    }
+
+    /** True when statement st evaluates the node that `hit` picks once and
+     *  unconditionally: in an initialiser, an expression statement or an `if`
+     *  condition, outside `?:`, `&&`, `||` and lambdas. */
+    static _hipReadAtOnce(st, hit) {
+      const E = this;
+      const roots = !st ? [] : st.k === 'decl' ? st.ds.map((d) => E._initArgs(d.init)) : st.k === 'expr' ? [st.x] : st.k === 'if' && !st.init ? [st.cond] : [];
+      let ok = false;
+      const go = (v) => {
+        if (!v || typeof v !== 'object') return;
+        if (Array.isArray(v)) { v.forEach(go); return; }
+        if (v.k === 'cond' || v.k === 'lambda' || v.k === 'logic' || (v.k === 'bin' && (v.op === '&&' || v.op === '||'))) return;
+        if (v.k && hit(v)) { ok = true; return; }
+        for (const key of Object.keys(v)) if (key !== 'tok' && key !== 'toks' && key !== 'name') go(v[key]);
+      };
+      roots.forEach(go);
+      return ok;
     }
 
     /** True for a decimal integer literal token with no `u` suffix whose
@@ -25778,6 +26402,61 @@ function stringifyArg(v) {
       return super._callType(x, scope, cx);
     }
 
+    /** H31: a bound written from integer literals (any suffix), sizeof(T),
+     *  casts and + - * / % << >> has the value C++ gives it, when LP64 and
+     *  LLP64 agree: `(256 + 31) / 32`, `256 >> 5`, `8u` and
+     *  `65536u / sizeof(float)` are sizes. Other shapes (forms the passes have
+     *  folded) keep CudaEngine's reading. */
+    static _constBound(x) {
+      const E = this;
+      const a = E._hipBoundVal(x, 'lp64');
+      if (a === undefined) return super._constBound(x);
+      const b = a && E._hipBoundVal(x, 'llp64');
+      return a && b && a.v === b.v && a.v >= -(1n << 31n) && a.v < (1n << 31n) ? a.v : null;
+    }
+
+    /** { v, bits, signed } of a constant bound expression on one data model;
+     *  null when it has no value (signed overflow, a division by zero, a shift
+     *  out of range); undefined when a part of it is not of these shapes. */
+    static _hipBoundVal(x, model) {
+      const E = this;
+      if (!x) return undefined;
+      const L = model === 'llp64' ? 32 : 64;
+      const TY = { int: [32, true], 'unsigned int': [32, false], 'long long': [64, true], 'unsigned long long': [64, false],
+        size_t: [64, false], long: [L, true], 'unsigned long': [L, false] };
+      const has = (t) => Object.prototype.hasOwnProperty.call(TY, t);
+      const mk = (v, bits, signed) => {
+        if (!signed) return { v: BigInt.asUintN(bits, v), bits, signed };
+        return BigInt.asIntN(bits, v) === v ? { v, bits, signed } : null;
+      };
+      if (x.k === 'lit') return E._isIntLit(x) && has(x.tok.ty) ? mk(x.tok.big, TY[x.tok.ty][0], TY[x.tok.ty][1]) : undefined;
+      if (x.k === 'sizeof') { const v = E._constBoundMore(x); return v === null ? undefined : { v, bits: 64, signed: false }; }
+      const c = E._hipCastOf(x, null);
+      if (c) {
+        const v = has(c.t) ? E._hipBoundVal(c.x, model) : undefined;
+        return v ? { v: TY[c.t][1] ? BigInt.asIntN(TY[c.t][0], v.v) : BigInt.asUintN(TY[c.t][0], v.v), bits: TY[c.t][0], signed: TY[c.t][1] } : v;
+      }
+      if (x.k === 'un' && (x.op === '-' || x.op === '+' || x.op === '~')) {
+        const o = E._hipBoundVal(x.x, model);
+        return o ? mk(x.op === '-' ? -o.v : x.op === '~' ? -o.v - 1n : o.v, o.bits, o.signed) : o;
+      }
+      if (x.k !== 'bin' || !['+', '-', '*', '/', '%', '<<', '>>'].includes(x.op)) return undefined;
+      const l = E._hipBoundVal(x.l, model), r = E._hipBoundVal(x.r, model);
+      if (l === undefined || r === undefined) return undefined;
+      if (!l || !r) return null;
+      if (x.op === '<<' || x.op === '>>') {
+        if (r.v < 0n || r.v >= BigInt(l.bits) || l.v < 0n) return null;
+        return mk(x.op === '<<' ? l.v << r.v : l.v >> r.v, l.bits, l.signed);
+      }
+      // The usual arithmetic conversions: the signed type wins only when it
+      // is wider.
+      let bits = Math.max(l.bits, r.bits), signed = l.signed && r.signed;
+      if (l.signed !== r.signed) { const u = l.signed ? r : l, g = l.signed ? l : r; signed = g.bits > u.bits; bits = signed ? g.bits : u.bits; }
+      const a = signed ? l.v : BigInt.asUintN(bits, l.v), b = signed ? r.v : BigInt.asUintN(bits, r.v);
+      if ((x.op === '/' || x.op === '%') && b === 0n) return null;
+      return mk(x.op === '+' ? a + b : x.op === '-' ? a - b : x.op === '*' ? a * b : x.op === '/' ? a / b : a % b, bits, signed);
+    }
+
     /** H31: the bound shapes CudaEngine._constBound does not fold:
      *  sizeof(T) for a scalar T of known size (SIZEOF; `long` is not, it is
      *  4 bytes on LLP64), `/` when it divides exactly, and folded linear /
@@ -25817,7 +26496,15 @@ function stringifyArg(v) {
       super._pass_P12(ast, cx);
       const W = this.HIP_WARP_TYPE;
       for (const is of cx.typeIssues) {
-        if (!is || typeof is.msg !== 'string' || !is.msg.includes(W)) continue;
+        if (!is || typeof is.msg !== 'string') continue;
+        // A bound the grader cannot work out (a named constant) is not a
+        // wrong size: say what to write.
+        const bs = this.HIP_BOUND_RE.test(is.msg) ? String(is.lType || '').match(/\[[^\]]*\]/g) || [] : [];
+        if (bs.some((b) => /[A-Za-z_]/.test(b.replace(/sizeof *\([^()]*\)|\b\d\w*/g, '')))) {
+          is.msg = 'write the array bound of `' + is.name + '` from numbers: the grader does not work out a named constant';
+          continue;
+        }
+        if (!is.msg.includes(W)) continue;
         is.msg = is.msg.split('a `const ' + W + '`').join('a const copy of the warpSize object').split('a `' + W + '`').join('the warpSize object');
       }
     }
@@ -26035,6 +26722,14 @@ function stringifyArg(v) {
       const E = this;
       const info = super._collectInfo(ast, cx);
       const cu = info && info.cuda;
+      if (cu) {
+        E._hipSizes(ast, cx, cu);
+        // The stream slot of a launch: `NULL`, or left at its default.
+        cu.stream = '';
+        E._eachNode(ast, (n) => {
+          if (n.k === 'launch') cu.stream = n.cfg.length < 4 ? 'default' : E._exprPrint(n.cfg[3], cx) === 'NULL' ? 'NULL' : 'other';
+        });
+      }
       if (!cu || !cu.boundNames.length) return info;
       const isCmp = (x) => x && x.k === 'bin' && ['<', '<=', '>', '>=', '==', '!='].includes(x.op);
       const keep = new Set();
@@ -26051,6 +26746,62 @@ function stringifyArg(v) {
       });
       cu.boundNames = cu.boundNames.filter((nm) => keep.has(nm));
       return info;
+    }
+
+    /** Detector 19's entries (one per runtime-call argument and launch byte
+     *  slot, in CudaEngine's order) plus what H-P8 folds away and what the
+     *  message needs: `txt`, the argument as printed, and `bare`, the same
+     *  argument with its sizeof factor taken out. */
+    static _hipSizes(ast, cx, cu) {
+      const E = this;
+      const toks = cx.ast && cx.ast._hipToks;
+      const szTok = (a) => {
+        if (!toks || typeof a.s !== 'number') return null;
+        const i = toks.findIndex((t) => t.t === 'id' && t.v === 'sizeof' && t.s >= a.s && t.e <= a.e);
+        if (i < 0) return null;
+        const out = [];
+        for (let j = i + 2; j < toks.length && !(toks[j].t === 'punct' && toks[j].v === ')'); j++) out.push(toks[j].v);
+        return out.join(' ');
+      };
+      const bareOf = (a, ty) => {
+        if (E._isIntLit(a)) return ty && E.SIZEOF[ty] && a.tok.big % BigInt(E.SIZEOF[ty]) === 0n ? (a.tok.big / BigInt(E.SIZEOF[ty])).toString() : null;
+        if (a.k === 'sizeof') return '1';
+        const fs = a.k === 'mul' ? a.factors : a.k === 'bin' && a.op === '*' ? [a.l, a.r] : [];
+        const rest = fs.filter((f) => f.k !== 'sizeof');
+        if (!fs.length || rest.length === fs.length) return null;
+        const c = a.k === 'mul' ? a.c : null;
+        if (!rest.length) return (c === null ? 1n : c).toString();
+        return c === null && rest.length === 1 ? show(rest[0]) : null;
+      };
+      const show = (a) => (E._isIntLit(a) ? a.tok.big.toString() : E._exprPrint(a, cx));
+      const args = [];
+      E._eachNode(ast, (n) => {
+        if (n.k === 'launch') { if (n.cfg.length >= 3) args.push(n.cfg[2]); }
+        else if (n.k === 'call' && E._isCudaCall(n)) args.push(...n.args);
+      });
+      if (args.length !== cu.sizes.length) return;
+      cu.sizes.forEach((z, k) => {
+        const a = args[k];
+        if (z.name === '<<<>>>' && !z.has) { const ty = szTok(a); if (ty) { z.has = true; z.ty = ty; } }
+        z.txt = show(a);
+        z.bare = z.has ? bareOf(a, z.ty) : null;
+      });
+    }
+
+    /** Detector 19 is right only when the answer's argument is the key's with
+     *  the sizeof factor left out. Another argument may be a byte count
+     *  already (`32768`, a local), and "multiply by sizeof(float)" would make
+     *  it four times too large. */
+    static _hipBytesMsgOk(L, K) {
+      const li = L.info && L.info.cuda, ki = K.info && K.info.cuda;
+      if (!li || !ki) return false;
+      for (const ks of ki.sizes) {
+        if (!ks.has) continue;
+        const ls = li.sizes.find((s) => s.name === ks.name && s.idx === ks.idx);
+        if (!ls || ls.has) continue;
+        return !!ks.bare && ls.txt === ks.bare;
+      }
+      return false;
     }
 
     /** The key's facts (parsed once per canonical key object). */
@@ -26105,7 +26856,11 @@ function stringifyArg(v) {
     static _profileDetect(L, K, q, env, toks) {
       const E = this;
       const m = super._profileDetect(L, K, q, env, toks);
-      if (m) return m === E.HIP_D15_FROM ? E.HIP_D15_TO : m;
+      if (m && !(E.HIP_BYTES_RE.test(m) && !E._hipBytesMsgOk(L, K))) return m === E.HIP_D15_FROM ? E.HIP_D15_TO : m;
+      // Policy (H26): the default stream is `0` or `nullptr`. The fallback
+      // would point at the shared-memory `0` before it.
+      const st = (x) => (x.info && x.info.cuda ? x.info.cuda.stream : '');
+      if (st(L) === 'NULL' && st(K) === 'default') return 'write the default stream as `0` or `nullptr`: the grader does not take `NULL` in the stream slot';
       if (!toks || !K) return null;
       const F = E._hipFacts(toks, env, q);
       const KF = E._hipKeyFacts(K, env, q) || { masks: [], shift64: false, warp: false, sharedBytes: 0 };
@@ -26168,7 +26923,10 @@ function stringifyArg(v) {
       // H-D12 hard-coded wave size at the first differing piece.
       const wave = E._hipWaveLiteral(L, K);
       if (wave !== null) {
-        return 'hard-coded wave size `' + wave.lit + '`: a gfx942 wavefront has 64 lanes and RDNA 32; '
+        // The passes fold `64 - 1` to 63: quote a number the answer has.
+        const has = (v) => toks.some((u) => u.t === 'num' && u.isInt && Number(u.big) === v);
+        const lit = has(wave.lit) ? wave.lit : Array.from(E.HIP_WAVE_LITERALS).reverse().find(has);
+        return 'hard-coded wave size' + (lit === undefined ? '' : ' `' + lit + '`') + ': a gfx942 wavefront has 64 lanes and RDNA 32; '
           + (wave.host ? 'on the host read `hipDeviceProp_t::warpSize`' : 'write it from `warpSize`');
       }
       // H-D13 LDS budget.
@@ -26468,10 +27226,31 @@ function stringifyArg(v) {
   HipEngine.HIP_D9_MSG = '`warpSize` is not a constant expression in HIP (ROCm 7 and later)';
   HipEngine.HIP_TARG_WARP_RE = /^the type of `[^`]+` does not match the prompt: check template argument \d+, `warpSize`$/;
   HipEngine.HIP_TYPEID_NODES = new Set(['sizeof', 'cast', 'ccast', 'fcast']);
-  HipEngine.HIP_BOUND_RE = /^the array bound of `[^`]+` is not the size the prompt asks for$/;
+  HipEngine.HIP_BOUND_RE = /^(the array bound of `[^`]+` is not the size the prompt asks for|write the array bound of `[^`]+` from numbers: .*)$/;
   /* H-D11 / H-D12 / H-D13. */
   HipEngine.HIP_DEVICE_SPECIFIERS = new Set(['__global__', '__device__']);
   HipEngine.HIP_WAVE_LITERALS = new Set([16, 31, 32, 63, 64]);
+  /* H-L1: enums whose enumerators may be written `Enum::enumerator`, and the
+   * hip* names that are function-like macros. */
+  HipEngine.HIP_ENUM_OF = { hipDeviceAttribute_t: /^hipDeviceAttribute[A-Z]\w*$/, hipError_t: /^hip(Success|Error[A-Z]\w*)$/,
+    hipMemcpyKind: /^hipMemcpy(HostToHost|HostToDevice|DeviceToHost|DeviceToDevice|Default)$/ };
+  HipEngine.HIP_FUNCTION_MACRO_RE = /^hipLaunchKernelGGL/;
+  /* H-P4: (a)'s types, (b)'s operators, and (g)'s `void*` parameters by index
+   * [HDR hip_runtime_api.h]. */
+  HipEngine.HIP_SAME_CAST = new Set(['int', 'unsigned int', 'float']);
+  HipEngine.HIP_ARITH_OPS = new Set(['+', '-', '*', '/', '%', '<', '<=', '>', '>=', '==', '!=', '<<', '>>', '&', '|', '^']);
+  HipEngine.HIP_VOID_PARAMS = { hipFree: { 0: 'void*' }, hipHostFree: { 0: 'void*' }, hipFreeHost: { 0: 'void*' },
+    hipMemset: { 0: 'void*' }, hipMemsetAsync: { 0: 'void*' }, hipMemPrefetchAsync: { 0: 'const void*' },
+    hipMemcpyToSymbol: { 1: 'const void*' } };
+  /* H-P5: where a vote's `int predicate` is. */
+  HipEngine.HIP_VOTE_SLOT = { __ballot: 0, __ballot_sync: 1, __any_sync: 1, __all_sync: 1, __syncthreads_count: 0 };
+  /* H-P6: calls whose result depends only on their arguments, and calls whose
+   * result also depends on which lanes run them. */
+  HipEngine.HIP_PURE_CALLS = new Set(['__popc', '__popcll', '__ffs', '__ffsll']);
+  HipEngine.HIP_CROSS_LANE = /^(__ballot|__ballot_sync|__activemask|__lanemask_(lt|gt|eq)|__match_any_sync|__shfl\w*)$/;
+  /* P11: plain structs of the runtime (no constructors). */
+  HipEngine.HIP_PLAIN_STRUCTS = new Set(['hipDeviceProp_t']);
+  HipEngine.HIP_BYTES_RE = /^size is in bytes: multiply by sizeof\(/;
   HipEngine.HIP_LDS_BYTES = 65536;
   /* Detector 15 names the macro form too (HIP-SPEC 2.5). */
   HipEngine.HIP_D15_FROM = 'a launch takes <<<grid, block>>>: with one argument every block has a single thread';
@@ -26489,6 +27268,8 @@ function stringifyArg(v) {
     for (const p of CppEngine.PASSES) {
       out.push(p.id === 'P2' ? { id: 'P2', desc: 'strip std::' } : p);
       if (p.id === 'P2') out.push({ id: 'H-P1', desc: 'hipLaunchKernelGGL(k, G, B, S, St, a...); is k<<<G, B, S, St>>>(a...); (statement only)' });
+      if (p.id === 'P20') out.push({ id: 'H-P7', desc: 'auto x = T(e); is T x = T(e);' });
+      if (p.id === 'P12') out.push({ id: 'H-P6', desc: 'a learner-added local that names a pure sub-expression is written out (one-directional)' });
     }
     return out.concat([
       { id: 'C1', desc: 'device qualifiers in the specifier sort (done by P3 / P8)' },
@@ -26506,6 +27287,9 @@ function stringifyArg(v) {
       { id: 'C15', desc: '*(p + i) is p[i]; &kernel as a runtime-call argument; learner-added static_cast<T> in a T init' },
       { id: 'H-P2', desc: 'HIP_SYMBOL(x) is x' },
       { id: 'H-P3', desc: 'the 64-bit full lane mask family is ~0ull (first argument of *_sync intrinsics)' },
+      { id: 'H-P4', desc: 'a cast that changes nothing (int, warpSize, size_t in a byte count, void* parameters)' },
+      { id: 'H-P5', desc: 'a vote predicate: p ? 1 : 0 and e != 0' },
+      { id: 'H-P8', desc: 'the constant LDS byte count of a launch prints as its value' },
     ]);
   })();
   /* END_HIP_ENGINE */
