@@ -28572,7 +28572,7 @@
         this.writeln(this.C.dim + '  (cheatsheet not available for this track)' + this.C.reset);
         return;
       }
-      const isNarrow = (window.innerWidth || document.documentElement.clientWidth || 0) < 900;
+      const isNarrow = (window.innerWidth || document.documentElement.clientWidth || 0) <= 900;  // the CSS breakpoint: max-width 900px
       if (isNarrow) {
         this.writeln('');
         this.writeln('  ' + this.C.bold + `${trackUpper(track)} CHEATSHEET` + this.C.reset);
@@ -29245,7 +29245,7 @@
     // v3.8a: REF button toggles cheatsheet panel (or prints inline on mobile).
     wireBtn('btn-ref', () => {
       if (app.mode !== 'TRACK' || app._busy) { term.focus(); return; }
-      const isNarrow = (window.innerWidth || document.documentElement.clientWidth || 0) < 900;
+      const isNarrow = (window.innerWidth || document.documentElement.clientWidth || 0) <= 900;  // the CSS breakpoint: max-width 900px
       if (isNarrow) {
         app.cmdCheatsheet();
         app.writePrompt();

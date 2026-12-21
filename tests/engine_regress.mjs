@@ -3065,6 +3065,16 @@ if (!process.env.SKIP_PYTHON) {
   });
   const notes = [];
 
+  // HIP-SPEC section 8, Checkpoint B: the pins below read `n === 350`, so once
+  // the bank is final its size is itself a check (they would go quiet if not).
+  report('v4.5 Checkpoint B: a final bank holds 350 questions and its share code is 76 characters', await p7.evaluate((hipFinal) => {
+    if (!hipFinal) return [];
+    const { ShareCode, TRACKS } = window.__ghost;
+    const completed = {}; TRACKS.forEach((t) => { completed[t] = {}; });
+    const n = ShareCode.bank().length, len = ShareCode.encode({ completed, activeTrack: 'sql' }).length;
+    return n === 350 && len === 76 ? [] : ['bank ' + n + ' (want 350), code ' + len + ' characters (want 76)'];
+  }, HIP_FINAL));
+
   report('v4.3 #1: start / sprint / daily cuda and cuda buttons are refused while locked, with the lock text, and change nothing', await p7.evaluate(async () => {
     const g = window.__ghost, { app, GhostPanels } = g;
     const t = window.__t;

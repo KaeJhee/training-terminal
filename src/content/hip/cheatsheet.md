@@ -54,8 +54,8 @@
   draws a compiler warning. The prefix swaps <<amber>>hipErrorMemoryAllocation<</amber>>
   and <<amber>>hipErrorInvalidResourceHandle<</amber>> compile, with the same values, but
   they are <<bold>>deprecated<</bold>>: kept for old code, not for new code. The
-  compiler does not warn about these two. Worse, when it meets a CUDA name
-  you forgot to port, its "did you mean" hint offers the deprecated one.
+  compiler does not warn about these two. Worse, when it meets one of
+  the two CUDA names, its "did you mean" hint offers the deprecated one.
 
 # DEVICE MEMORY
 

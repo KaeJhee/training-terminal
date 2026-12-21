@@ -524,7 +524,7 @@ The cheatsheet ends with the `HIP_CHECK` definition, character for character the
 | decl_types checks | as for cuda: each `decl_types` entry with `deduce` becomes a `static_assert(std::is_same<decltype(init), T>::value, ...)` after the key (A.2 prints the exact lines used in design) |
 | `--fixtures` (new) | compiles each `tests/hip_fixtures/hNN_*.hip` with the flags and expected exit status of `docs/HIP-FACTS.md` Appendix A (a table in the gate), and for the expected failures checks the first diagnostic contains the recorded phrase (`The mask must be a 64-bit integer`, `must be initialized by a constant expression`, `exceeds limit (65536)`, `reference to __device__ function`, ...). A ROCm bump that changes a header fact turns this red before any bank result moves. |
 
-**Expected result on the CI compiler:** 50 keys, 12 alternates and every accept that is not an alternate (count in A.2) compile (all did on CE, A.2); every `compiles: false` reject fails in its pass; every `compiles: true` reject compiles and carries `intentional`. The design run measured every reject singly on CE (A.6), so C2 should find no moves; a reject whose CI result differs is fixed in the bank (move it, or drop `intentional`), as in v4.3 checkpoint C2.
+**Expected result on the CI compiler:** 50 keys, every alternate and every accept that is not an alternate (counts in A.2) compile (all did on CE, A.2); every `compiles: false` reject fails in its pass; every `compiles: true` reject compiles and carries `intentional`. The design run measured every reject singly on CE (A.6), so C2 should find no moves; a reject whose CI result differs is fixed in the bank (move it, or drop `intentional`), as in v4.3 checkpoint C2.
 
 ### 7.2 `tests/pattern_qa.mjs --track hip`
 
@@ -585,7 +585,7 @@ At least 80 `hip_*` cases: per inherited C rule the bank touches, one accept and
 | new | unlock ceremony: crossing CUDA Intermediate → Experienced shows `HIP SPECIALIZATION UNLOCKED · start hip`, marks `hip:unlocked`, awards `hip_unlocked` |
 | new | upgrade banner (H13) shows once; not shown at the next boot after an in-session unlock (U7) |
 | new | achievements panel has 21 chips (A2) |
-| new | 375 px lesson divider: on the 375 px context, `start sql`, then `concepts`, `examples`, `goto <qid>` and `cheatsheet`: `t.softWraps(app)` is empty and `app.term.cols <= 45`; then the same after `start hip` with HIP unlocked by a fixture (guarded by `hasHip()`) |
+| new | 375 px lesson divider: on the 375 px context, `start sql`, then `concepts`, `examples`, `goto <qid>` and `cheatsheet`: `t.softWraps(app)` is empty and `app.term.cols <= 45`; then the same after `start hip` with HIP unlocked by a fixture (guarded by `hasHip()`). Exception: the HIP cheatsheet's `HIP_CHECK` macro block, whose text 6.1 fixes (and the CUDA one like it), may soft-wrap at 41 columns |
 | new | plates row: wide ≤ 78 cells, narrow two rows, no `…` |
 | new | `PROMO_SEEN_RE` accepts `hip:unlocked`, `hip:announced`, `all:full7`, and still `all:full`, `all:closed`, `cuda:unlocked` |
 
