@@ -4088,6 +4088,34 @@ if (!process.env.SKIP_PYTHON) {
     }));
     await p7.setViewportSize({ width: 1280, height: 800 });
     await p7.waitForTimeout(200);
+    // v4.5 (B4 fix round): in the side panel the CUDA_CHECK / HIP_CHECK
+    // definition keeps one visual row per source line and scrolls inside its
+    // own block (HIP_CHECK's 10 lines took 24 rows, most a lone backslash).
+    report('v4.5: the side panel shows the CUDA_CHECK and HIP_CHECK definitions one row per line, scrolling inside the block', await p7.evaluate(async () => {
+      const g = window.__ghost, { app } = g, t = window.__t, fails = [];
+      for (const [tr, name] of [['cuda', 'CUDA_CHECK'], ['hip', 'HIP_CHECK']]) {
+        await t.fresh();
+        if (!((g.QUESTIONS[tr] || {}).introductory || []).length) continue;
+        app.state.markComplete(tr, g.QUESTIONS[tr].introductory[0].id);   // sticky unlock
+        await t.typeLine(app, 'start ' + tr);
+        app.toggleCheatsheet(true);
+        await t.sleep(50);
+        const panel = document.getElementById('cheatsheet-panel');
+        const pre = [...panel.querySelectorAll('pre.cs-code')].find((x) => x.textContent.includes('#define ' + name));
+        if (!pre) { fails.push(name + ': not in the panel'); app.toggleCheatsheet(false); continue; }
+        const lines = pre.textContent.split('\n').length;
+        const code = pre.querySelector('code');
+        const tops = new Set([...code.getClientRects()].map((r) => Math.round(r.top)));
+        if (!pre.clientWidth) fails.push(name + ': the panel is not visible');
+        if (tops.size !== lines) fails.push(name + ': ' + lines + ' lines take ' + tops.size + ' rows');
+        if (!(pre.scrollWidth > pre.clientWidth)) fails.push(name + ': nothing to scroll (' + pre.scrollWidth + ' in ' + pre.clientWidth + ')');
+        if (panel.scrollWidth > panel.clientWidth + 2) fails.push(name + ': the panel itself scrolls sideways (' + panel.scrollWidth + ' in ' + panel.clientWidth + ')');
+        app.toggleCheatsheet(false);
+        await t.typeLine(app, 'exit');
+      }
+      await t.fresh();
+      return fails;
+    }));
   }
 
   // v4.5 Phase A (HIP-SPEC section 8, lane A0): with HIP in TRACKS and an
