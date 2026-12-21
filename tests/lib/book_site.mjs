@@ -8,6 +8,7 @@
  *   site.files.set('/books/book-cpp.json', text)  // serve something else from now on
  *   site.wait.set('/book-reader.js', 3000)        // answer late, or never: Infinity
  *   site.fail.add('/book-reader.js')              // drop the connection
+ *   site.type.set('/book-reader.js', 'text/html') // another Content-Type, as from a sign-in page
  *   site.asked                                    // the paths that were asked for
  *
  * By hand, for reading a draft in the page:
@@ -56,7 +57,7 @@ const smallGlossary = (t) => ({ schema: 1, track: t, entries: ['input', 'output'
   id: w, term: w, also: [], keys: [], section: `${PREFIX[t]}_beg_0${i + 2}`, def: `What goes ${i ? 'out' : 'in'}.`, h: `What goes ${i ? 'out' : 'in'}.`, example: w, x: w, see: [i ? 'input' : 'output'], q: [] })) });
 
 export async function bookSite({ port = 0, beg = [], content = '', on = ['cpp'] } = {}) {
-  const made = fixture(content), files = new Map(), wait = new Map(), fail = new Set(), asked = [];
+  const made = fixture(content), files = new Map(), wait = new Map(), type = new Map(), fail = new Set(), asked = [];
   const book = content ? JSON.parse(made['books/book-cpp.json']) : fill(JSON.parse(made['books/book-cpp.json']));
   const put = (name, body) => files.set('/' + name, body);
   put('beginner-bundle.js', made['beginner-bundle.js']);
@@ -95,7 +96,7 @@ export async function bookSite({ port = 0, beg = [], content = '', on = ['cpp'] 
       let body = files.get(p);
       if (body === undefined && real.startsWith(REPO) && fs.existsSync(real) && fs.statSync(real).isFile()) body = fs.readFileSync(real);
       if (body === undefined) { res.writeHead(404); res.end(); return; }
-      res.writeHead(200, { 'Content-Type': (MIME[path.extname(p)] || 'application/octet-stream') + (/\.(html|js|mjs|css|json)$/.test(p) ? '; charset=utf-8' : ''), 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { 'Content-Type': type.get(p) || (MIME[path.extname(p)] || 'application/octet-stream') + (/\.(html|js|mjs|css|json)$/.test(p) ? '; charset=utf-8' : ''), 'Cache-Control': 'no-cache' });
       res.end(body);
     };
     const ms = wait.get(p) || 0;
@@ -103,7 +104,7 @@ export async function bookSite({ port = 0, beg = [], content = '', on = ['cpp'] 
     if (ms) setTimeout(send, ms); else send();
   });
   await new Promise((ok, no) => { server.on('error', no); server.listen(port, '127.0.0.1', ok); });
-  return { url: `http://127.0.0.1:${server.address().port}/`, files, wait, fail, asked, book, glossary: JSON.parse(made['books/glossary-cpp.json']), html,
+  return { url: `http://127.0.0.1:${server.address().port}/`, files, wait, type, fail, asked, book, glossary: JSON.parse(made['books/glossary-cpp.json']), html,
     close: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };
 }
 

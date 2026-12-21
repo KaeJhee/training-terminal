@@ -3565,7 +3565,6 @@
 
       // Q26 — Promise.all (parallel async). Setup provides three fake-async
       // calls that resolve to numbers; user awaits them in parallel and sums.
-      // v3.10: ML-adjacent framing (model checkpoint shards). Skill unchanged.
       { id:'js_int_06',
         tags:["async", "destructuring"],
         hints:[
@@ -3598,7 +3597,6 @@
       // Q27 — Object.entries iteration. Sum the values of an object whose
       // keys are categories and values are counts. Tests the entries idiom
       // for iterating heterogeneous data.
-      // v3.10: ML-adjacent framing (per-class accuracy counts). Skill unchanged.
       { id:'js_int_07',
         tags:["objects", "iteration"],
         hints:[
@@ -3634,8 +3632,6 @@
 
       // Q29 — try/catch + error handling. User wraps an async call that may
       // reject OR resolve to an invalid array; on either failure, return null.
-      // v3.10: ML-adjacent framing (model logits + numerical instability). Same
-      // try/catch + validate-result + return-null shape as v3.9.
       { id:'js_int_09',
         tags:["async", "functions"],
         hints:[
@@ -3936,10 +3932,7 @@
     ],
 
     master: [
-      // Q41 — generators (per v3.9 prompt's master bullet). Range generator
-      // that yields one value at a time. Tests the function* + yield syntax.
-      // Pure-JS structural concept; Master gotcha-budget allows one this
-      // tier (Q47 covers it).
+      // Q41 — generators: a range that yields one value at a time.
       { id:'js_mas_01',
         tags:["iteration", "functions"],
         hints:[
@@ -3959,8 +3952,7 @@
                                ' Array.from(range_gen(5, 5))]',
                     expected:[[1,2,3,4], [0,1,2], []] } },
 
-      // Q42 — Proxy (per v3.9 prompt). Build a "default-zero dict" — reads
-      // of any missing property return 0. Standard Proxy-as-trap idiom.
+      // Q42 — Proxy: a missing property reads as 0.
       { id:'js_mas_02',
         tags:["objects"],
         hints:[
@@ -3980,9 +3972,7 @@
                                'return [d.a, d.b, d.missing, d.also_missing]; })()',
                     expected:[5, 10, 0, 0] } },
 
-      // Q43 — typed arrays (per v3.9 prompt). Float32Array operations are
-      // the actual ML primitives; teaching them at Master tier with a real
-      // numerical task (vector normalization) earns its complexity.
+      // Q43 — typed arrays: normalize a Float32Array.
       { id:'js_mas_03',
         tags:["arrays", "vector-math"],
         hints:[
@@ -4006,10 +3996,7 @@
                     expected:[0.6, 0.8],
                     tol:1e-4 } },
 
-      // Q44 — performance pattern: memoization via Map (per v3.9 prompt).
-      // Wraps a function in a memoized version. The classic Master-tier
-      // closure-meets-real-ML use case (memoizing a forward pass during
-      // beam search, etc.).
+      // Q44 — memoization with a Map in a closure.
       { id:'js_mas_04',
         tags:["closures", "functions"],
         hints:[
@@ -4055,9 +4042,8 @@
                     expression:'embed([[1,2],[3,4],[5,6],[7,8]], [3, 0, 2])',
                     expected:[[7,8],[1,2],[5,6]] } },
 
-      // Q46 — explicit ML: layer normalization (per v3.9's master bullet
-      // "performance patterns" stretched into a real ML primitive). Subtract
-      // mean, divide by stddev. Tolerance 1e-3 (mid-range complexity).
+      // Q46 — layer normalization: subtract the mean, divide by the standard
+      // deviation. Tolerance 1e-3.
       { id:'js_mas_06',
         tags:["vector-math", "array-methods"],
         hints:[
@@ -4079,10 +4065,7 @@
                     expected:[-1.4142, -0.7071, 0, 0.7071, 1.4142],
                     tol:1e-3 } },
 
-      // Q47 — closure-shadowing gotcha in .then() callbacks. v3.10 redesign:
-      // collapsed v3.9's two-part contract (define a Counter method AND bind
-      // next_value at top level) to a single free function. The lexical-scope
-      // lesson stays the same family — a regular function inside .then with
+      // Q47 — closure-shadowing gotcha in .then() callbacks: a function with
       // a parameter named `start` shadows the outer-scope `start`, and since
       // Promise.resolve() with no argument resolves to undefined, you get NaN.
       // An arrow function with no parameter closes over the outer `start`
@@ -11560,24 +11543,18 @@
       // mirror's items describe the old history, so none is put back (now
       // or later, once a new ledger's n has grown past ln); the mirror keeps
       // only what the ledger holds now.
-      // v4.4.0 (NEW-1), why a shrink also drops the items of qids that are
-      // still completed. Storage cannot tell these two apart:
-      //   double-stale  a stale v4.2 ledger write (cpp / cuda items dropped,
-      //                 n bumped) and a stale v4.3.0 state save (newest qid
-      //                 missing) both land before this merge: the missing
-      //                 qid has lost its c:1, so the key reads as a shrink;
-      //   v4.3.0 import the state replaced and the ledger cleared (mirror
-      //                 untouched), then more work in that tab until the new
-      //                 ledger's n reaches ln, so the lineage looks intact.
-      // In the import case a qid the import kept still has its pre-import
-      // item here; filling it back would bring back learning history the
-      // import rule clears. Nothing stored separates the cases (v4.2 and
-      // v4.3.0 writers drop unknown ledger fields, and n only counts), so
-      // the shrink rule stays: double-stale loses ledger items (never a kept
-      // completion), and an import never gets old history back
+      // v4.4.0 (NEW-1): a shrink also drops the items of qids that are still
+      // completed, since storage cannot tell these two apart:
+      //   double-stale  a v4.2 ledger write (cpp / cuda items dropped) and a
+      //                 v4.3.0 state save (newest qid missing) both land first,
+      //                 so that qid has lost its c:1;
+      //   v4.3.0 import state replaced, ledger cleared, then work in that tab
+      //                 until the new n reaches ln.
+      // Filling back would return history that the import cleared. So
+      // double-stale loses ledger items, never a kept completion
       // (engine_regress: E1-9 (d) and the v4.4.0 hygiene block). Still open
-      // (rare): the same import keeping every mirrored qid is no shrink, and
-      // its old items come back once n reaches ln.
+      // (rare): an import that keeps every mirrored qid is no shrink, and its
+      // old items come back once n reaches ln.
       let learnChanged = false;
       if (!lineage || shrunk) MIRROR_TRACKS.forEach((t) => { if (m.tracks[t]) m.tracks[t].learn = {}; });
       if (lineage) {
@@ -13257,9 +13234,10 @@
   /* READER_BEGIN (docs/v5/READER.md 1 and 8.1): the book's words, address,
      history and loading. Its pages are book-reader.js. */
   const BOOK_CLOSED = 'The book closed because of a problem. Your question is as you left it.';
+  const BOOK_OLD = 'The book was updated. Reload the page to read it.';
   const BookHost = {
     layer: null,
-    files: {}, words: {},
+    files: {}, words: {}, tries: 0,
     on: () => BOOKS_ON.length > 0,
     init(app) {
       this.app = app;
@@ -13273,7 +13251,7 @@
         const a = link(e);
         if (!a || this.layer || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
-        this.open(a.hash ? this.read(a.hash) : this.more(), e.detail ? null : a);
+        this.open(this.read(a.hash) || this.more(), e.detail ? null : a);
       });
       ['pointerover', 'focusin'].forEach((ev) => document.addEventListener(ev, (e) => {
         if (link(e) && !this.layer && e.pointerType !== 'touch' && !(navigator.connection || {}).saveData) this.load(this.more()).catch(() => 0);
@@ -13356,8 +13334,8 @@
       const app = this.app, C = app.C, v = this.glossary(), t = v.t;
       const g = await this.load(v).catch(() => null);
       if (app._aborted(seq)) return;
-      const e = g && window.GhostReader.find(g, word);
-      if (!e) { this.say(g ? 'No word like that yet. Type `glossary` for the whole list.' : 'The glossary did not load. Check the connection.', true); return; }
+      const old = g && this.old(g), e = g && !old && window.GhostReader.find(g, word);
+      if (!e) { this.say(!g ? 'The glossary did not load. Check the connection.' : old ? BOOK_OLD : 'No word like that yet. Type `glossary` for the whole list.', true); return; }
       const s = this.section(t, e.section), n = /_beg_(\d+)$/.exec(e.section);
       app.writeln('  ' + C.amber + C.bold + e.term + C.reset);
       app.writeWrapped('  ' + e.def);
@@ -13387,10 +13365,11 @@
       if (into.length) GhostLearnUI.toast(into);
       return Achievements.text(into);
     },
-    /** A view: { k: 'book' or 'glossary', t: track, id, d: entries of ours below it }. */
+    /** A view: { k: 'book' or 'glossary', t: track, id, d: entries of ours below it }. The index
+     *  can be missing or older than the book: then the reader decides. */
     read(hash) {
       const [, k, t, id] = /^#(book|glossary)\/([a-z]+)(?:\/([a-z0-9.-]{1,60}))?$/.exec(hash) || [];
-      return k && (k === 'book' ? BOOKS_ON.includes(t) && (!id || this.section(t, id)) : ASSET_V['gloss_' + t]) ? { k, t, id: id || '' } : null;
+      return k && (k === 'book' ? BOOKS_ON.includes(t) && (!id || this.section(t, id) || !this.book(t).sections.length || (history.state || {}).ghostBook) : ASSET_V['gloss_' + t]) ? { k, t, id: id || '' } : null;
     },
     open(v, from, own) {
       if (this._away) { this._next = v; return; }
@@ -13398,7 +13377,8 @@
       if (no) { this.say(no); return; }
       const d = this.layer ? this.v.d + 1 : 1;
       history.pushState({ ghostBook: 1, d }, '', `#${v.k}/${v.t}${v.id ? '/' + v.id : ''}`);
-      this.show(Object.assign({}, v, { d }), from);
+      this.top = d;
+      this.show({ ...v, d }, from);
     },
     pop() {
       if (this._away) { this._gone(); return; }
@@ -13412,23 +13392,31 @@
       v.d = old ? Number(s.d) || 0 : was ? was.d + 1 : 0;
       if (was && ['k', 't', 'id', 'd'].every((x) => was[x] === v[x])) return;
       if (!old) history.replaceState({ ghostBook: 1, d: v.d }, '');
+      if (!old || !(this.top >= v.d)) this.top = v.d;
       this.show(v, null, old && !(was && was.d < v.d));
     },
     _bare() { history.replaceState(null, '', location.pathname + location.search); },
     _gone() {
       clearTimeout(this._away);
       const v = this._next;
-      this._away = 0; this._next = null;
+      this._away = this._next = 0;
       if (/^#(book|glossary)\b/.test(location.hash)) this._bare();
       if (v) this.open(v);
     },
     leave(command) {
       if (!this.layer) return;
-      const d = this.v.d;
-      if (d) { this._away = setTimeout(() => this._gone(), 300); history.go(-d); } else this._bare();
+      // A browser keeps about 50 entries: the first of ours may be gone (R32).
+      const d = Math.max(0, this.top - history.length + 1) - this.v.d;
+      if (d < 0) { this._away = setTimeout(() => this._gone(), 300); history.go(d); } else this._bare();
       this.hide(command);
     },
-    crash() { if (this.layer) { this.up = false; this.leave(); this.say(BOOK_CLOSED); } },
+    crash() { if (this.layer) { this._end(); this.leave(); this.say(BOOK_CLOSED); } },
+    /** The reader lets go of the page. True if it threw. */
+    _end() {
+      const up = this.up;
+      this.up = false;
+      try { if (up) window.GhostReader.close(); } catch (_) { return true; }
+    },
     show(v, from, back) {
       this.v = v;
       if (v.k === 'glossary') Object.assign(this.words, { t: v.t, from: this.track() });
@@ -13457,38 +13445,36 @@
       if (act) btn(act, run);
       btn(act ? 'Back to the terminal' : '‹ Terminal', () => this.leave());
       if (!act) box.append(hEl('i'), hEl('i'), hEl('i'));
-      this.up = false;
+      this._end();
       this.layer.replaceChildren(box);
       box.querySelector('button').focus();
     },
     async _paint(back) {
-      const v = this.v, here = () => this.layer && this.v === v, clear = () => { clearTimeout(this._slow); clearTimeout(this._late); };
-      const fail = (old) => {
-        clear();
-        if (!here()) return;
-        if (old) this._note('The book was updated. Reload the page to read it.', 'Reload', () => location.reload());
-        else this._note(navigator.onLine ? 'The book did not load. Check the connection.' : 'Connect once to download this book. After that it works offline.',
-          'Try again', () => { this._note('Opening the book'); this._paint(); });
-      };
-      clear();
-      if (!this.up) this._slow = setTimeout(() => { const p = this.layer.querySelector('p'); p.textContent = 'Opening the book'; p.parentNode.classList.add('is-on'); }, 400);
-      this._late = setTimeout(fail, 8000);
-      let data;
-      try { data = await this.load(v); } catch (_) { fail(); return; }
-      if (!here()) return;
-      clear();
-      const R = window.GhostReader;
-      if (!R || R.api !== 1 || data.schema !== R.schema) { fail(true); return; }
-      try { R.open(this.layer, this.host(), v, { data, back, after: this.up ? -1 : performance.now() - this.t0 }); this.up = true; } catch (_) { this.crash(); }
+      const v = this.v, el = this.layer, what = 'Opening the ' + v.k;
+      clearTimeout(this._slow);
+      this._slow = setTimeout(() => {
+        if (this.up) { el.dataset.busy = what; announce(what); return; }
+        const p = el.querySelector('p');
+        p.textContent = what; p.parentNode.classList.add('is-on');
+      }, 400);
+      const data = await this.load(v).catch(() => null);
+      if (this.v !== v) return;
+      clearTimeout(this._slow);
+      delete el.dataset.busy;
+      if (!data) {
+        this._note(navigator.onLine ? 'The book did not load. Check the connection.' : 'Connect once to download this book. After that it works offline.',
+          'Try again', () => { this._note(what); this._paint(back); });
+      } else if (this.old(data)) this._note(BOOK_OLD, 'Reload', () => location.reload());
+      else try { window.GhostReader.open(el, this.host(), v, { data, back, after: this.up ? -1 : performance.now() - this.t0 }); this.up = true; } catch (_) { this.up = true; this.crash(); }
     },
+    old(data) { const R = window.GhostReader; return !R || R.api !== 1 || data.schema !== R.schema; },
     hide(command) {
       const el = this.layer, to = this.from;
       if (!el) return;
-      let bad = false;
-      clearTimeout(this._slow); clearTimeout(this._late);
-      try { if (this.up) window.GhostReader.close(); } catch (_) { bad = true; }
+      const bad = this._end();
+      clearTimeout(this._slow);
       GhostPanels.closePalette(); GhostSettingsUI.close();
-      this.layer = this.v = null; this.up = false;
+      this.layer = this.v = null;
       document.title = this.title;
       document.documentElement.removeAttribute('data-reader');
       this.shut.forEach((x) => { x.inert = false; });
@@ -13504,10 +13490,19 @@
       return true;
     },
     urls({ t }) {
-      const u = (f, key) => `${f}?v=${encodeURIComponent(ASSET_V[key])}`;
+      const u = (f, key) => `${f}?v=${encodeURIComponent(ASSET_V[key])}${this.tries ? '&r=' + this.tries : ''}`;
       return { js: u('book-reader.js', 'reader'), css: u('book-reader.css', 'readercss'), book: u(`books/book-${t}.json`, 'book_' + t), glossary: u(`books/glossary-${t}.json`, 'gloss_' + t) };
     },
-    once(key, make) { return this.files[key] || (this.files[key] = make().catch((e) => { delete this.files[key]; throw e; })); },
+    /** R46: 8 s for a file. The next try has another address (`r`), or it would wait for the first. */
+    once(key, make) {
+      const f = this.files;
+      if (!f[key]) {
+        const p = make();
+        f[key] = Promise.race([p, new Promise((_, no) => setTimeout(no, 8000))]).catch((e) => { delete f[key]; this.tries++; throw e; });
+        p.then(() => { f[key] = p; }, () => 0);
+      }
+      return f[key];
+    },
     data(k, t) { return this.once(k + t, () => fetch(this.urls({ t })[k]).then((r) => { if (!r.ok) throw new Error(k); return r.json(); })); },
     load(v) {
       const tag = (key, name, more) => this.once(key, () => new Promise((ok, no) => {
@@ -17108,6 +17103,7 @@
       const app = this.app;
       this.closePalette(true);
       if (it.run) { it.run(); return; }
+      if (BookHost.layer && it.line === 'settings') { GhostSettingsUI.open(); return; }   // R36
       if (!it.href) BookHost.leave(true);
       if (it.href) { try { window.open(it.href, '_blank', 'noopener'); } catch (_) {} return; }
       if (it.btn) {

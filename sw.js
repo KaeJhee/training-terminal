@@ -156,14 +156,18 @@ async function cacheFirst(request) {
    cached copy of the file rather than failing outright. */
 async function versionedFirst(request, url, key) {
   const cache = await caches.open(CACHE);
-  const cached = await cache.match(request);
+  // `&r=<n>` marks another try at a download that hung (BookHost.urls): the same file.
+  const search = url.search.replace(/&r=\d+$/, '');
+  const stored = search === url.search ? request : url.origin + url.pathname + search;
+  const cached = await cache.match(stored);
   if (cached) return cached;
   try {
     const fresh = await fetch(request);
-    if (fresh && fresh.ok) {
+    // A sign-in page of the network that answers in place of the file is not kept.
+    if (fresh && fresh.ok && !/html/i.test(fresh.headers.get('Content-Type') || '')) {
       try {
-        await cache.put(request, fresh.clone());
-        if (url.search) await pruneVersions(cache, key, url.search);
+        await cache.put(stored, fresh.clone());
+        if (search) await pruneVersions(cache, key, search);
       } catch (_) {}
     }
     return fresh;

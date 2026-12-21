@@ -151,6 +151,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45%; }
   .rd-inline { display: block; background: none; border: 0; padding: 0; margin-top: 34px; }
   .rd-inline h2, .rd-inline .rd-sum { font-size: 16px; margin: 0; padding-left: 0; }
   html[data-reader] .achv-toast { top: auto; bottom: calc(64px + env(safe-area-inset-bottom)); }
+  html[data-reader]:has(.rd-card) .achv-toast { top: 2px; bottom: auto; }
   [data-r-view="glossary"] .rd-bar { display: none; }
   .rd-gside { border-right: 0; }
   [data-r-view="glossary"][data-r-pane="page"] .rd-gside, [data-r-view="glossary"][data-r-pane="list"] .rd-page { display: none; }
@@ -171,6 +172,11 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45%; }
   .rd-next a { padding: 12px; font-size: 15px; }
   .rd-card { left: 8px; right: 8px; width: auto; max-height: 60%; bottom: calc(60px + env(safe-area-inset-bottom)); }
 }
+@media (max-height: 480px) {
+  .rd-card { max-height: calc(100% - 160px); }
+}
+/* the next view is slow (R45) */
+.reader[data-busy]::before { content: attr(data-busy); position: absolute; z-index: 6; top: 58px; right: 12px; padding: 10px 14px; font: 400 15px/1.45 var(--sans); color: hsl(var(--h-fg)); background: hsl(var(--h-panel-2)); border: 1px solid hsl(var(--h-up)); }
 
 /* the opening: see READER.md 2.1; the scan itself is GhostMotion.scan */
 @keyframes rd-fade { from { opacity: 0; } }
@@ -189,6 +195,7 @@ html[data-theme="paper"] .reader { --h-control: 190 12% 45%; }
   body:has(> .reader) > :not(.reader) { display: none !important; }
   .reader { position: static; display: block; }
   .rd-head, .rd-prog, .rd-toc, .rd-side, .rd-bar, .rd-next, .rd-card { display: none !important; }
+  .rd-body { display: block; }
   .rd-page { overflow: visible; padding: 0; }
   html:has(.reader), html:has(.reader) body { height: auto; overflow: visible; display: block; }
 }

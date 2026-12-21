@@ -15,6 +15,7 @@
    Markup made here carries data-r-* and never data-track or data-qid (R25). */
 (() => {
   'use strict';
+  if (window.GhostReader) return;   // a second try to load this file while the first was only slow (R46)
   const BOOK = 'ghost.book.v1', KEEP = 5, NAMES = {
     python: 'Python', sql: 'SQL', javascript: 'JavaScript', rust: 'Rust', cpp: 'C++', cuda: 'CUDA', hip: 'HIP',
   };
@@ -110,19 +111,24 @@
       o.b[t] = clean(e);
     });
   }
-  const add = (list, id) => { if (!list.includes(id)) list.push(id); };
+  /** A full list first gives up the ids that this book does not have (R170). */
+  function add(t, list, id, most = 200) {
+    if (list.includes(id)) return;
+    if (list.length >= most) list.splice(0, list.length, ...list.filter((x) => books[t].by[x]));
+    list.push(id);
+  }
   /** 'done', 'read' or ''. A recap has no checkpoint: read is done (R54). */
   function state(rec, s) { return rec.c.includes(s.id) || (recap(s) && rec.r.includes(s.id)) ? 'done' : rec.r.includes(s.id) ? 'read' : ''; }
   function wasRead(t, s) {
     if (record(t).r.includes(s.id)) return;
-    save(t, (e) => { add(e.r, s.id); if (recap(s)) add(e.c, s.id); });
+    save(t, (e) => { add(t, e.r, s.id); if (recap(s)) add(t, e.c, s.id); });
     marks();
     const got = host.award();
     if (got) host.announce(got);
   }
   /** The checkpoint of a section is all right. Returns what that earned. */
   function finished(t, s) {
-    save(t, (e) => { add(e.r, s.id); add(e.c, s.id); });
+    save(t, (e) => { add(t, e.r, s.id); add(t, e.c, s.id); });
     marks();
     return host.award();
   }
@@ -131,7 +137,8 @@
     if (!view || view.k !== 'book' || !view.id || !ui.page) return;
     const y = ui.page.scrollTop / Math.max(1, ui.page.scrollHeight), id = view.id;
     places[view.d] = { id, y };
-    save(view.t, (e) => { if (e.s === id) e.y = Math.min(1, Math.round(y * 1e4) / 1e4); });
+    // Another tab may have cleared the record: then there is no place to keep.
+    if (record(view.t).s === id) save(view.t, (e) => { e.y = Math.min(1, Math.round(y * 1e4) / 1e4); });
   }
 
   /* ---------- the frame ---------- */
@@ -159,8 +166,9 @@
     on(ui.page, 'scroll', scrolled, { passive: true });
     on(root, 'click', clicked);
     on(root, 'keydown', (e) => {
-      const t = e.key === ' ' && e.target.closest('[role="button"], [role="link"]');
-      if (t && t.tagName === 'A') { e.preventDefault(); t.click(); }
+      // A browser follows Enter only on a link with an address; a question link has none (R24).
+      const t = (e.key === ' ' || e.key === 'Enter') && e.target.closest('a[role="button"], a[role="link"]');
+      if (t && (e.key === ' ' || !t.hasAttribute('href'))) { e.preventDefault(); t.click(); }
     });
     on(root, 'pointerover', over);
     on(root, 'pointerout', out);
@@ -191,7 +199,7 @@
   function begin(after) {
     if (moving() !== 'full') return;
     const line = (list, n) => list.forEach((x, i) => { x.style.setProperty('--i', Math.min(i, n - 1)); x.dataset.rI = ''; });
-    line([...ui.toc.querySelectorAll('details[open] li, .rd-sum')], 14);
+    line([...ui.toc.querySelectorAll('.rd-sum, summary, details[open] li')], 14);
     line([...ui.page.querySelectorAll('.rd-col > *')], 7);
     root.style.setProperty('--late', -Math.min(200, Math.max(0, after)) + 'ms');
     root.classList.add('rd-in');
@@ -214,6 +222,7 @@
     const group = (cls, title, count, list, open) => {
       const d = el('details', cls, el('summary', '', attrs(el('span', 'hud-diamond'), { 'aria-hidden': 'true' }), title, el('em', '', count)), el('ol', '', ...list.map((s) => row(t, s, rec))));
       d.open = open;
+      d.dataset.rCh = title;
       return d;
     };
     if (saved.length) box.append(group('rd-marks', 'Bookmarks', String(saved.length), saved, !here));
@@ -221,7 +230,6 @@
       const n = c.list.filter((s) => state(rec, s)).length;
       const d = group('', `${c.no}. ${c.title}`, `${n}/${c.list.length}`, c.list, here ? here.chapter === c : c === b.chapters[0] && !inPage);
       d.style.setProperty('--panel-accent', `var(${TIER[c.tier] || '--h-up'})`);
-      d.dataset.rCh = c.no;
       box.append(d);
     });
     return box;
@@ -229,11 +237,12 @@
   /** Draws the contents again and keeps what the reader had folded open. */
   function marks() {
     if (view.k !== 'book') return;
-    const open = new Set([...ui.toc.querySelectorAll('details[open]')].map((d) => d.dataset.rCh)), had = ui.toc.contains(document.activeElement) && document.activeElement.getAttribute('href'), y = ui.toc.scrollTop;
+    const spot = (x) => x.closest('details').dataset.rCh + ' ' + (x.getAttribute('href') || '');
+    const open = new Set([...ui.toc.querySelectorAll('details[open]')].map((d) => d.dataset.rCh)), had = ui.toc.contains(document.activeElement) && spot(document.activeElement), y = ui.toc.scrollTop;
     ui.toc.replaceChildren(contents(view.t));
-    ui.toc.querySelectorAll('details').forEach((d) => { if (open.size) d.open = open.has(d.dataset.rCh); });
+    ui.toc.querySelectorAll('details').forEach((d) => { d.open = open.has(d.dataset.rCh); });
     ui.toc.scrollTop = y;
-    const f = had && [...ui.toc.querySelectorAll('a')].find((a) => a.getAttribute('href') === had);
+    const f = had && [...ui.toc.querySelectorAll('a, summary')].find((x) => spot(x) === had);
     if (f) f.focus({ preventScroll: true });
     const on = !!view.id && record(view.t).m.includes(view.id);
     ui.mark.setAttribute('aria-pressed', String(on));
@@ -250,9 +259,9 @@
     to.scrollIntoView({ block: 'center' });
   }
   function bookmark() {
-    const { t, id } = view, has = record(t).m.includes(id);
-    if (!has && record(t).m.length >= 50) { host.announce('You have 50 bookmarks. Remove one first.'); note('You have 50 bookmarks. Remove one first.'); return; }
-    save(t, (e) => { e.m = has ? e.m.filter((x) => x !== id) : [...e.m, id]; });
+    const { t, id } = view, m = record(t).m, has = m.includes(id);
+    if (!has && m.filter((x) => books[t].by[x]).length >= 50) { host.announce('You have 50 bookmarks. Remove one first.'); note('You have 50 bookmarks. Remove one first.'); return; }
+    save(t, (e) => { if (has) e.m = e.m.filter((x) => x !== id); else add(t, e.m, id, 50); });
     marks();
     host.announce(has ? 'Bookmark removed.' : 'Bookmark added.');
   }
@@ -396,21 +405,24 @@
     box.append(button('rd-x', 'Close', () => { closeCard(); at.focus({ preventScroll: true }); }, '\u00d7'));
     at.after(box);
     place(card);
+    // On a small screen the card can cover its own word: the word goes to the top.
+    const a = at.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (!hover && b.top < a.bottom && b.bottom > a.top) { ui.page.scrollTop += a.top - ui.page.getBoundingClientRect().top - 8; place(card); }
     return card;
   }
   function openTerm(a, hover) {
     const t = view.t, id = a.dataset.rTerm, now = view;
     entries(t).then((g) => {
       if (!root || view !== now || !a.isConnected || (card && card.at === a)) return;
+      if (hover && (!a.matches(':hover') || (card && !card.hover))) return;   // gone by now, or a card that stays (R118)
       const e = g.entries.find((x) => x.id === id), s = e && host.section(t, e.section);
       if (!e) { host.announce('This word is not in the glossary yet.'); return; }
       const kids = [el('b', 'rd-term', e.term), el('p', '', html(e.h)), example(e), link('Open in the glossary', 'glossary', t, e.id)];
       if (s && s.id !== view.id) kids.push(link(`Taught in ${s.no} ${s.title}`, 'book', t, s.id, e.id));
-      popup(a, e.term, kids, hover);
       a.setAttribute('aria-expanded', 'true');
-      const seen = () => host.looked(t, e.id);
-      let got = '';
-      if (hover) timers.look = setTimeout(() => { try { const x = seen(); if (x) host.announce(x); } catch (err) { trouble(err); } }, 1000); else got = seen();
+      popup(a, e.term, kids, hover).seen = () => { const x = host.looked(t, e.id); if (x) host.announce(x); };
+      if (hover) timers.look = setTimeout(() => { try { card.seen(); } catch (err) { trouble(err); } }, 1000);
+      const got = hover ? '' : host.looked(t, e.id);
       host.announce(`${e.term}: ${e.def}${got ? ' ' + got : ''}`);
     }).catch(() => { if (view === now) note('The glossary did not load. Check the connection.'); });
   }
@@ -436,8 +448,13 @@
     if (term) {
       e.preventDefault();
       clearTimeout(timers.open);
-      if (card && card.at === term && !card.hover) closeCard();
-      else { closeCard(); openTerm(term, false); }
+      if (!card || card.at !== term) openTerm(term, false);
+      else if (!card.hover) closeCard();
+      else {   // the card of a hover stays from now on; it was read out already (R119)
+        clearTimeout(timers.shut); clearTimeout(timers.look);
+        card.hover = false;
+        card.seen();
+      }
       return;
     }
     if (q) {
@@ -471,7 +488,7 @@
     const plain = (s) => s.toLowerCase().replace(/[\s_-]+/g, ' ').trim(), k = key(word), low = plain(word);
     if (!k) return g.entries;
     const rank = (e) => {
-      const n = [e.term, e.id, ...e.also].map(key);
+      const n = [e.term, e.id, ...e.also, ...e.keys].map(key);
       return n.includes(k) ? 0 : n.some((w) => w.startsWith(k)) ? 1 : n.some((w) => w.includes(k)) ? 2 : plain(e.def).includes(low) ? 3 : 4;
     };
     return g.entries.map((e) => [rank(e), e]).filter(([r]) => r < 4).sort((a, b) => a[0] - b[0]).map(([, e]) => e);
@@ -503,7 +520,7 @@
     ui.words = el('ul', 'rd-words');
     ui.clear = button('hud-btn rd-clear', 'Clear', () => { asked[view.t] = box.value = ''; wordList(view.t); box.focus(); });
     box.value = asked[t] || '';
-    on(pick, 'change', () => host.go({ k: 'glossary', t: pick.value, id: '', kept: true }));
+    on(pick, 'change', () => host.go({ k: 'glossary', t: pick.value, id: '', kept: { word: box.value } }));
     on(box, 'input', () => { asked[view.t] = box.value; wordList(view.t); });
     const rows = () => [...ui.words.querySelectorAll('a')];
     const to = (a) => { if (!a) return; rows().forEach((x) => { x.tabIndex = -1; }); a.tabIndex = 0; a.focus(); };
@@ -551,7 +568,10 @@
     ui.gloss.setAttribute('aria-label', label);
   }
   function showBook(how) {
-    const { t, id } = view, b = book(t, how.data), s = b.by[id];
+    const { t } = view, b = book(t, how.data), s = b.by[view.id] || b.list.find((x) => x.no === view.no || x.id === view.no);
+    // `book cpp 1.4` before the page had its index of the book: the address is known only now.
+    if (s && !view.id) { view.id = s.id; history.replaceState(history.state, '', address('book', t, s.id)); }
+    const id = view.id;
     if (!ui.toc.classList.contains('rd-main')) { const n = attrs(el('nav', 'rd-toc rd-main'), { 'aria-label': 'Contents', id: 'rd-toc' }); ui.toc.replaceWith(n); ui.toc = n; }
     lastBook = { t, id: s ? id : '' };
     if (s) save(t, (e) => { if (e.s !== id) { e.s = id; e.y = 0; } });
@@ -610,6 +630,10 @@
     if (!first) { closeCard(); drawer(false); keepPlace(); settle(); }
     // Nothing takes the focus from a person who moved it while the book loaded (R45).
     const f = document.activeElement, moved = first && f && f !== document.body && !(at.contains(f) && f.closest('.reader-note'));
+    // Choosing another track keeps what was typed in the search box since (R148).
+    const typing = v.kept && f === ui.find, stays = v.kept && !typing && f !== document.body && !(ui.toc && ui.toc.contains(f));
+    if (typing && ui.find.value !== v.kept.word) { asked[v.t] = ui.find.value; asked[view.t] = v.kept.word; }
+    const caret = typing ? ui.find.selectionStart : 0;
     host = h; root = at; view = v;
     if (first) {
       frame();
@@ -629,11 +653,12 @@
     if (v.term) firstUse(v.term);
     ui.page.querySelectorAll('pre').forEach((p) => { if (p.scrollWidth > p.clientWidth) { p.tabIndex = 0; } });
     scrolled();
-    if (!moved) {
+    if (!moved && !(stays && f.isConnected)) {
       const words = v.k === 'glossary' && (!v.id || v.last), row = words && ui.words.querySelector('a[tabindex="0"]');
-      const to = v.kept ? ui.toc.querySelector('select') : words && !how.back ? (touch() ? (ui.toc.offsetParent ? row : null) : ui.find) : null;
+      const to = typing ? ui.find : v.kept ? ui.toc.querySelector('select') : words && !how.back ? (touch() ? (ui.toc.offsetParent ? row : null) : ui.find) : null;
       const h1 = ui.page.querySelector('h1');
       if (to && to.offsetParent) to.focus({ preventScroll: true }); else if (h1.offsetParent) h1.focus({ preventScroll: true }); else (row || ui.find).focus({ preventScroll: true });
+      if (typing) ui.find.setSelectionRange(caret, caret);
     }
     if (how.after >= 0) begin(how.after);
     else if (moving() !== 'off') { void ui.page.offsetWidth; ui.page.classList.add('rd-turn'); }
