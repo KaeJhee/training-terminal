@@ -2,25 +2,26 @@
  * The part of lint E77.4 that needs the grader (docs/v5/ENGINEERING.md E65, E66):
  * GuidedEngine must accept every answer an item calls right, and refuse every wrong
  * answer it lists. tests/beginner_guards.py runs it on the fixture and on every
- * track under src/content/beginner/.
+ * track under src/content/beginner/. It also asks GuidedEngine.problems about each
+ * line of code an item accepts, and JavaScript about each `coach` pattern.
  *
  *   node tests/lib/guided_selfcheck.mjs <folder with items.json and exam.json> ...
+ *   node tests/lib/guided_selfcheck.mjs beginner-bundle.js     the same for the items as shipped
+ *   node tests/lib/guided_selfcheck.mjs --problems < [[language, line], ...]
  *
- * Exit 0 with a NOTICE while the template has no `class GuidedEngine`, 1 on a problem.
+ * The last form prints the E66 reasons for each line, as JSON.
+ * Exit 1 on a problem, or when nothing was graded.
  */
 import fs from 'fs';
 import path from 'path';
-import { readTemplate, extractClassBlock } from './template_extract.mjs';
+import { loadGuidedEngine } from './template_extract.mjs';
 
-const tpl = readTemplate();
-if (!/^  class GuidedEngine \{$/m.test(tpl)) {
-  console.log('NOTICE: the template has no class GuidedEngine yet, so no answer was graded');
+const GuidedEngine = loadGuidedEngine();
+if (process.argv[2] === '--problems') {
+  const rows = JSON.parse(fs.readFileSync(0, 'utf8'));
+  console.log(JSON.stringify(rows.map(([lang, line]) => GuidedEngine.problems(line, lang))));
   process.exit(0);
 }
-// E65: the class uses no name from outside itself.
-// eslint-disable-next-line no-new-func
-const GuidedEngine = new Function(extractClassBlock(tpl, 'GuidedEngine', '/* END_GUIDED_ENGINE */')
-  + '\nreturn GuidedEngine;')();
 
 const problems = [];
 let graded = 0;
@@ -56,15 +57,38 @@ function claims(item) {
   return out;
 }
 
-for (const dir of process.argv.slice(2)) {
-  for (const file of ['items.json', 'exam.json']) {
-    const at = path.join(dir, file);
-    if (!fs.existsSync(at)) continue;
-    const doc = JSON.parse(fs.readFileSync(at, 'utf8'));
+/** Every line of code a learner may end up with; the engine must be able to compare it. */
+function targets(item) {
+  if (item.fmt === 'type_along') return item.steps.map((s) => s.line);
+  if (item.fmt === 'spot_mistake') return [item.fix];
+  if (item.fmt !== 'fill_gap') return [];
+  const fills = item.sets || combine(item.blanks.map((b) => b.accept));
+  return [...new Set(fills.flatMap((f) => item.code.map((l) => l.replace(/\[\[([1-3])\]\]/g, (m, n) => f[n - 1]))))];
+}
+
+/** [{ track, exam, items }] of a folder with the sources, or of a built bundle. */
+function sets(at) {
+  if (at.endsWith('.js')) {
+    const { tracks } = JSON.parse(/^window\.BEGINNER_BUNDLE = (.*);\n$/.exec(fs.readFileSync(at, 'utf8'))[1]);
+    return Object.entries(tracks).flatMap(([track, t]) => [{ track, exam: false, items: t.items }, { track, exam: true, items: t.exam }]);
+  }
+  return ['items.json', 'exam.json'].filter((f) => fs.existsSync(path.join(at, f)))
+    .map((f) => ({ ...JSON.parse(fs.readFileSync(path.join(at, f), 'utf8')), exam: f === 'exam.json' }));
+}
+
+for (const at of process.argv.slice(2)) {
+  for (const doc of sets(at)) {
     for (const item of doc.items) {
+      for (const line of targets(item).filter((l) => l && l.trim())) {
+        const why = GuidedEngine.problems(line, doc.track);
+        if (why.length) problems.push(`${item.id}: E66, ${JSON.stringify(line)} has ${why.join(', ')}`);
+      }
+      for (const [re] of item.coach || (item.q && item.q.coach) || []) {
+        try { new RegExp(re); } catch (e) { problems.push(`${item.id}: coach ${JSON.stringify(re)}: ${e.message}`); }
+      }
       if (item.fmt === 'write') continue;          // the track's own engine grades it (C4)
       for (const [input, more, right] of claims(item)) {
-        const ctx = Object.assign({ lang: doc.track, exam: file === 'exam.json', step: 0,
+        const ctx = Object.assign({ lang: doc.track, exam: doc.exam, step: 0,
           order: (item.options || []).map((_, k) => k) }, more);
         let r;
         try { r = GuidedEngine.grade(item, input, ctx); } catch (e) { r = { error: String(e) }; }

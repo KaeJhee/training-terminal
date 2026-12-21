@@ -2189,38 +2189,65 @@ def beg_typed_answers(item: dict) -> list[str]:
     return []
 
 
+def _inside_braces(text: str) -> bool:
+    """Does this f-string text end inside a {...}? `{{` and `}}` outside one are plain."""
+    depth = i = 0
+    while i < len(text):
+        if text[i] == "{":
+            if not depth and text[i + 1:i + 2] == "{":
+                i += 1
+            else:
+                depth += 1
+        elif text[i] == "}":
+            if depth:
+                depth -= 1
+            else:
+                i += 1
+        i += 1
+    return depth > 0
+
+
 def beg_target_problem(track: str, line: str) -> str | None:
-    """E66: what a graded code line may not contain, or None."""
-    if track == "python" and re.search(r"\"\"\"|'''", line):
-        return "triple quotes"
-    raw = {"python": r"(?<![\w'\"])(?:[rR][bBfF]?|[bBfF][rR])['\"]", "rust": r"(?<!\w)b?r#*\"",
-           "cpp": r"(?<!\w)(?:u8|[uUL])?R\"", "cuda": r"(?<!\w)(?:u8|[uUL])?R\"",
-           "hip": r"(?<!\w)(?:u8|[uUL])?R\""}.get(track)
-    if raw and re.search(raw, line):
-        return "a raw string"
-    marks = {"python": ("#",), "sql": ("--", "/*")}.get(track, ("//", "/*"))
+    """E66: what a graded code line may not contain, or None. GuidedEngine.problems answers
+    the same question in the page; tests/beginner_guards.py holds the two together."""
+    raw = {"python": r"(?<!\w)(?:[rR][bBfF]?|[bBfF][rR])", "rust": r"(?<!\w)b?r#*"}.get(
+        track, r"(?<!\w)(?:u8|[uUL])?R" if track in PATTERN_CONTENT_TRACKS else r"(?!)")
+    marks = {"python": ("#",), "sql": ("--", "/*"), "javascript": ("//", "/*", "<!--")}.get(track, ("//", "/*"))
+    quotes = {"sql": "'\"`[", "javascript": "'\"`"}.get(track, "'\"")
     i, before = 0, ""
     while i < len(line):
         c = line[i]
         if c == "'" and track in PATTERN_CONTENT_TRACKS and before.isdigit() and line[i + 1:i + 2].isdigit():
             i += 1      # a C++ digit separator (1'000), not a quote
             continue
-        if c == "`" and track == "javascript":
-            return "a template literal"
-        if c in "'\"":
+        if c == "'" and track == "rust" and not re.match(r"'(?:[^'\\]|\\[^']*.)'", line[i:]):
+            life = re.match(r"'[A-Za-z_][A-Za-z0-9_]*", line[i:])
+            if life:    # a lifetime ('a), not a character ('a')
+                i, before = i + life.end(), "a"
+                continue
+        if c in quotes:
+            if c == "`" and track == "javascript":
+                return "a template literal"
+            if track == "python" and line.startswith(c * 3, i):
+                return "triple quotes"
+            if re.search(raw + r"\Z", line[:i]):
+                return "a raw string"
+            end = "]" if c == "[" else c
             j = i + 1
-            while j < len(line) and line[j] != c:
+            while j < len(line) and line[j] != end:
                 j += 2 if line[j] == "\\" and track != "sql" else 1
             if j >= len(line):
-                return f"a text with no closing {c}"
-            i, before = j + 1, c
+                return f"a text with no closing {end}"
+            if track == "python" and re.search(r"(?<!\w)[fF]\Z", line[:i]) and _inside_braces(line[i + 1:j]):
+                return "a quote mark of the f-string inside its {...}"
+            i, before = j + 1, end
             continue
         if any(line.startswith(m, i) for m in marks):
             return "a comment"
         if track == "javascript" and c == "/" and (not before or before in "(=,:[!&|?{};+-*%<>~^"
                                                    or re.search(r"\b(return|typeof)\s*$", line[:i])):
             return "a regex literal"
-        if ord(c) > 126:
+        if ord(c) > 126 or c == "\\":
             return f"the character {c!r} outside a text"
         before = c if c != " " else before
         i += 1

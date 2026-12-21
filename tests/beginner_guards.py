@@ -17,10 +17,12 @@ the C++ fixture tests/fixtures/beginner/ installed as if it were real content.
   switch     `open` fills BEG_TRACKS; `"open": []` is the rollback build (E101).
   book       `"final": false` gives a notice, `true` an error; B60 and B65 mutations.
   size       every budget of E83 that applies now fails when it is exceeded.
-  E66        tables of code lines the token rule can and cannot grade.
+  E66        tables of code lines the token rule can and cannot grade; build.py and
+             GuidedEngine.problems give the same verdict on them and on every line
+             of tests/guided_qa.mjs.
   grader     tests/lib/guided_selfcheck.mjs: GuidedEngine accepts every item's own
-             answers. While the template has no such class this is a notice; two
-             stand-in classes prove that the check itself can pass and fail.
+             answers and refuses the listed wrong ones. Stand-in classes prove that
+             the check itself can pass and fail.
 Exit 0 when every case behaves, 1 otherwise.
 """
 from __future__ import annotations
@@ -398,14 +400,29 @@ def e66_cases() -> None:
            ("sql", "SELECT a FROM b -- all"), ("sql", "SELECT /* x */ a"), ("javascript", "const a = `x`"),
            ("javascript", "const r = /ab/"), ("javascript", "x = 1 // one"), ("rust", 'let a = r#"x"#;'),
            ("rust", "let a = 1; // one"), ("cpp", 'auto s = R"(x)";'), ("cuda", "int a = 1; /* x */"),
-           ("hip", "int a = 1; // x"), ("cpp", "int a = 1\u00a0;"), ("cpp", "int caf\u00e9 = 1;")]
+           ("hip", "int a = 1; // x"), ("cpp", "int a = 1\u00a0;"), ("cpp", "int caf\u00e9 = 1;"),
+           ("rust", 'let a = r"x";'), ("sql", "SELECT 'Reno"), ("sql", "SELECT [work orders")]
     good = [("python", "x = '# no comment'"), ("python", "y = 7 // 2"), ("python", 'print(f"{n}")'),
             ("sql", "WHERE name = 'it''s -- ok';"), ("javascript", "const a = b / 2"), ("javascript", "c = 'http://x'"),
             ("rust", 'println!("// {}", x);'), ("cpp", 'std::cout << "caf\u00e9 // bar";'), ("cpp", "int n = 1'000;"),
-            ("cpp", "#include <iostream>"), ("cuda", "wash<<<4, 128>>>(out, n);"), ("hip", "char c = '\\'';")]
+            ("cpp", "#include <iostream>"), ("cuda", "wash<<<4, 128>>>(out, n);"), ("hip", "char c = '\\'';"),
+            ("python", 'print(f"{n:{w}}")'), ("python", 'print(f"{{{n}}}")'), ("python", 'print("vitamin r")'),
+            ("python", 'x = "' + "\x27" * 3 + '"'), ("sql", "SELECT [bay's -- no] FROM t"), ("rust", "let c: &'static str = \"a\";"),
+            ("rust", "let c = '\\'';"), ("rust", "let c = 'a';")]
     for want, rows in ((True, bad), (False, good)):
         wrong = [(t, s, b.beg_target_problem(t, s)) for t, s in rows if bool(b.beg_target_problem(t, s)) != want]
         check(not wrong, f"E66: {len(rows)} lines the token rule {'cannot' if want else 'can'} grade", str(wrong))
+    # Two lexers judge a line: the lint before it ships, the engine when it is graded.
+    r = subprocess.run(["node", "tests/guided_qa.mjs", "--lines"], cwd=REPO, capture_output=True)
+    known = json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else []
+    own = [*bad, *good]
+    r = subprocess.run(["node", "tests/lib/guided_selfcheck.mjs", "--problems"], cwd=REPO, capture_output=True,
+                       input=json.dumps(own).encode())
+    known += [[*row, why] for row, why in zip(own, json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else [])]
+    apart = [(t, s, b.beg_target_problem(t, s), why) for t, s, why in known
+             if set(why) - {"empty", "line break"} and not b.beg_target_problem(t, s) or not why and b.beg_target_problem(t, s)]
+    check(len(known) > 150 and not apart,
+          f"E66: build.py and GuidedEngine.problems agree on {len(known)} lines", f"{len(known)} lines; {apart}")
     names = [("cpp", "std::vector<int> a = {1};\nfor (int i = 0; i < 3; ++i) {\n  int b2 = f(a);\n}", {"a", "b2"}),
              ("cuda", "__global__ void warm_up(int* row, int n) {\n  int spot = blockIdx.x;\n}", {"warm_up", "spot"}),
              ("cpp", 'std::cout << "int x = 1;";\nx = 3;\nreturn y;', set()), ("rust", "let mut fuel = 10;", {"fuel"}),
@@ -426,6 +443,7 @@ def e66_cases() -> None:
 
 STUB = """
   class GuidedEngine {
+    static problems(line) { return line.includes('//') ? ['comment'] : []; }
     static grade(item, input, ctx) {
       const no = { ok: false, graded: true, code: 'no', detail: '' };
       const ok = (v) => Object.assign({}, no, { ok: v });
@@ -449,22 +467,20 @@ def grader_cases() -> None:
     real = [d.parent.relative_to(REPO).as_posix() for d in sorted((REPO / CONTENT / "beginner").glob("*/items.json"))]
     code, out = run(fx, *real)
     print("".join(f"      {x}\n" for x in out.strip().split("\n")), end="")
-    check(code == 0, "E77.4: GuidedEngine accepts each item's own answers and refuses the listed wrong ones", out)
+    real_out = out
+    check(code == 0 and "0 problems" in out, "E77.4: GuidedEngine accepts each item's own answers and refuses the listed wrong ones", out)
     t = read(TEMPLATE)
     start = re.search(r"^  class GuidedEngine \{$", t, re.M)
-    if start:
-        end = t.index("/* END_GUIDED_ENGINE */") + len("/* END_GUIDED_ENGINE */")
-        bare = t[:start.start()] + t[end:]
-    else:
-        bare = t
+    end = t.index("/* END_GUIDED_ENGINE */") + len("/* END_GUIDED_ENGINE */")
+    bare = t[:start.start()] + t[end:]
     mark = "  /* END_HIP_ENGINE */\n"
     check(bare.count(mark) == 1, "(the stand-in class has its place after the HIP engine)")
     write(TEMPLATE, bare)
     code, out = run(fx)
-    check(code == 0 and "NOTICE" in out, "grader: without the class the check is a notice", out)
+    check(code == 1 and "answers graded" not in out, "grader: a template without the class is red", out)
     write(TEMPLATE, bare.replace(mark, mark + STUB))
     code, out = run(fx)
-    check(code == 0 and "NOTICE" not in out and "0 problems" in out, "grader: a stand-in that follows E65 is green", out)
+    check(code == 0 and "0 problems" in out, "grader: a stand-in that follows E65 is green", out)
     write(TEMPLATE, bare.replace(mark, mark + STUB.replace("input === item.expect", "false")))
     code, out = run(fx)
     check(code == 1 and "cpp_beg_08" in out, "grader: one that refuses a typed answer is red", out)
@@ -472,6 +488,18 @@ def grader_cases() -> None:
     code, out = run(fx)
     check(code == 1 and "cpp_beg_05" in out, "grader: one that accepts any line number is red", out)
     write(TEMPLATE, t)
+    install(ITEMS, POOL, opened=True)
+    built, out = build()
+    code, text = run("beginner-bundle.js")
+    check(built == 0 and code == 0 and "0 problems" in text and text != real_out,
+          "E80 and E65: GuidedEngine grades the items as beginner-bundle.js ships them", out + text)
+    commented = copy.deepcopy(ITEMS)
+    step = next(i for i in commented["items"] if i["fmt"] == "type_along")["steps"][0]
+    step["line"] += "  // note"
+    write_json(Path(fx) / "items.json", commented)
+    code, out = run(fx)
+    check(code == 1 and "E66" in out and "comment" in out, "grader: a target that breaks E66 is red", out)
+    write_json(Path(fx) / "items.json", ITEMS)
 
 
 def main() -> int:

@@ -2,6 +2,7 @@
  * GuidedEngine checks (docs/v5/ENGINEERING.md E65-E67, 5.1-5.2; LEARNING.md L-12 to L-16, L-48).
  *
  *   node tests/guided_qa.mjs [--verbose]
+ *   node tests/guided_qa.mjs --lines     print every [language, line, E66 reasons] it knows, as JSON
  *
  * Needs no browser and no network. Sections:
  *   1 isolation   the class loads with no outside name; clock, random and DOM are out of reach
@@ -33,6 +34,7 @@ function check(ok, label, more) {
 }
 const line = (target, input, lang, ctx) => G.grade({ fmt: 'type_along', steps: [{ line: target }] }, input, { lang, ...ctx });
 const sections = [];
+const knownLines = [];                 // [language, line] of sections 2 and 3, for --lines
 function section(name, fn) {
   const c = checks, f = failures.length;
   fn();
@@ -195,6 +197,7 @@ section('targets', () => {
     ['python', 'caf\u00e9 = 1', 'character'], ['cpp', 'int a = 1\uFF1B', 'character'], ['cpp', 'int a = \\', 'character'],
     ['cpp', 'std::cout << "a;', 'open quote'], ['python', "print('a)", 'open quote'], ['cpp', 'int a;\nint b;', 'line break'], ['cpp', '  ', 'empty'], ['go', 'x := 1', 'language'],
   ];
+  knownLines.push(...BAD.filter((r) => LANGS.includes(r[0])));
   for (const [lang, t, why] of BAD) {
     check(G.problems(t, lang).includes(why), `problems ${lang}: ${t} names "${why}"`, G.problems(t, lang));
     if (why === 'empty' || why === 'line break') continue;
@@ -205,6 +208,7 @@ section('targets', () => {
   check(!line('const s = `a b`', 'const s = `a  b`', 'javascript').ok, 'spaces in a template text count');
   const FINE = [['cpp', 'std::cout << "caf\u00e9 // it\'s";'], ['python', "print('# not a note')"], ['javascript', 'const h = a / b / c'], ['javascript', 'x = (a) / 2'],
     ['sql', "SELECT '--'"], ['rust', "let c: &'static str = \"/* a */\";"], ['python', 'x = 7 // 2'], ['python', 'print(f"{{n}} {n:>{w}}")'], ['python', "print(f'{d[\"a\"]}')"]];
+  knownLines.push(...FINE, ...LINES);
   for (const [lang, t] of [...FINE, ...LINES.filter((l) => l[1] !== 'x = f"{d["a b"]}"').map((l) => [l[0], l[1]])]) {
     check(G.problems(t, lang).length === 0, `no problem in ${lang}: ${t}`, G.problems(t, lang));
   }
@@ -427,6 +431,13 @@ function allItems() {
   return out;
 }
 const ITEMS = allItems();
+// The fixture is what build.py lints, LEARNING.md is what this file and the authors read.
+section('fixture', () => {
+  const spec = new Map(ITEMS.filter((x) => x.from === 'LEARNING.md').map((x) => [x.it.id, JSON.stringify(x.it)]));
+  const copies = ITEMS.filter((x) => x.from.startsWith('tests/fixtures/beginner/cpp/'));
+  check(copies.length === spec.size, 'the C++ fixture has every item of LEARNING.md', copies.length);
+  for (const { it } of copies) check(JSON.stringify(it) === spec.get(it.id), `${it.id} is the same in the fixture and in LEARNING.md`);
+});
 // Is `answer` in `text` as whole words? The rule of E67's acceptance check.
 function states(text, answer) {
   const words = (s) => String(s).match(/[A-Za-z0-9_$]+|[^\sA-Za-z0-9_$]/g) || [];
@@ -657,6 +668,10 @@ section('cost', () => {
 });
 
 /* ------------------------------------------------------------ report */
+if (process.argv.includes('--lines')) {
+  console.log(JSON.stringify(knownLines.map(([lang, t]) => [lang, t, G.problems(t, lang)])));
+  process.exit(failures.length ? 1 : 0);
+}
 for (const s of sections) console.log('  ' + s);
 if (VERBOSE) for (const n of notes) console.log('  note: ' + n);
 for (const f of failures.slice(0, 60)) console.log('  FAIL ' + f);
