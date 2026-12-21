@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mucr6JHfSoUcAfR9WWYe6GFgY/Gv77Oz9fY2WDXAhoE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gEaBsQZ1B9h0yFy5u7K4pYB2SKFrZCzuxCyZIkiUBoA=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -12291,6 +12291,9 @@
   function begResync(key) {
     if (PromoStore.failed[key]) { PromoStore.failed[key] = false; delete PromoStore.mem[key]; }
   }
+  /** Tell every other tab that this key starts again, also one that holds a
+   *  write that failed: removing a key that is not stored sends no event. */
+  function begRestart(key) { PromoStore.set(key, '{"v":1}'); }
 
   /** ghost.beg.v1: { v:1, n:1?, t: { track: { d, r, i, x, c } } }
    *    d  items done, 1-10         r  pages read, 1-4
@@ -12416,7 +12419,7 @@
       this._update((o) => { o.n = 1; });
       return true;
     },
-    clear() { PromoStore.del(this.KEY); },
+    clear() { begRestart(this.KEY); PromoStore.del(this.KEY); },
 
     /** Is there any tier progress? (`n` is none.) */
     any() { return Object.keys(this.read().t).length > 0; },
@@ -12452,6 +12455,7 @@
     replace(carried) {
       const now = Date.now();
       this._update((o) => {
+        begRestart(this.KEY);
         TRACKS.forEach((k) => { delete o.t[k]; });
         Object.keys(carried).forEach((k) => {
           const { d, p } = carried[k];
@@ -12477,8 +12481,9 @@
   const ExamRun = {
     KEY: 'ghost.exam.v1',
     MAX_CHARS: 2048,
-    read() {
-      const o = begParse(PromoStore.get(this.KEY), this.MAX_CHARS);
+    read() { return this._parse(PromoStore.get(this.KEY)); },
+    _parse(text) {
+      const o = begParse(text, this.MAX_CHARS);
       if (!o || typeof o.id !== 'string' || !/^[a-z0-9]{8,64}$/.test(o.id) || !TRACKS.includes(o.track)) return null;
       if (!Number.isInteger(o.seed) || o.seed < 0 || o.seed > 0xFFFFFFFF || !Number.isInteger(o.t0) || o.t0 <= 0) return null;
       const own = new RegExp('^' + BEG_PREFIX[o.track] + '_bx_\\d{2}$');
@@ -12487,10 +12492,12 @@
       return { v: 1, id: o.id, track: o.track, seed: o.seed, q: o.q, a: o.a, t0: o.t0 };
     },
     _write(run) { PromoStore.set(this.KEY, JSON.stringify(run)); },
-    /** Begin a run; one that is there is dropped, not counted. */
+    /** Begin a run; one that is there is dropped, not counted. A run that
+     *  read() would refuse is not begun: null, and the old one stays. */
     start(track, seed, q) {
-      this._write({ v: 1, id: randomNonce(), track, seed, q, a: [], t0: Date.now() });
-      return this.read();
+      const run = this._parse(JSON.stringify({ v: 1, id: randomNonce(), track, seed, q, a: [], t0: Date.now() }));
+      if (run) this._write(run);
+      return run && this.read();
     },
     /** Before a grade: does storage still show run `id` at question `at`
      *  (from 0)? { state, run }, where state is
@@ -12501,17 +12508,18 @@
       const run = this.read();
       return { run, state: !run ? 'gone' : run.id !== id ? 'replaced' : run.a.length !== at ? 'moved' : 'ok' };
     },
-    /** Store one answer (1, 0 or 2). As check(); when it was stored, `run`
+    /** Store one answer: 1 or true right, 2 skipped, anything else wrong,
+     *  so the run stays readable. As check(); when it was stored, `run`
      *  has it. State 'over' after the twelfth, which ends the run. */
     answer(id, at, v) {
       const r = this.check(id, at);
       if (r.state !== 'ok') return r;
-      r.run.a.push(v);
+      r.run.a.push(v === 2 ? 2 : v === 1 || v === true ? 1 : 0);
       if (r.run.a.length < BEG_EXAM_N) this._write(r.run);
       else { this.clear(); r.state = 'over'; }
       return r;
     },
-    clear() { PromoStore.del(this.KEY); },
+    clear() { begRestart(this.KEY); PromoStore.del(this.KEY); },
   };
 
   /** Any question of the core track cleared? Known ids only, so junk in
@@ -16939,7 +16947,14 @@
           </div>
         `;
       }).join('');
+      // Every step in another tab draws this again (E44): leave it alone when
+      // nothing changed, and keep the keyboard focus on its row when it did.
+      if (html === this._railHtml) return;
+      this._railHtml = html;
+      const at = document.activeElement, row = at && this.tracksContainer.contains(at) && at.closest('[data-track]');
       this.tracksContainer.innerHTML = html;
+      const btn = row && this.tracksContainer.querySelector('[data-track="' + row.dataset.track + '"] button');
+      if (btn) btn.focus({ preventScroll: true });
     }
 
     renderKpis() {
@@ -31335,7 +31350,7 @@ function stringifyArg(v) {
         // v5.0 (E76, 8.3): what became of the Absolute Beginner progress.
         const beg = res.beg ? BegLog.text() + '.' : BegLog.any() ? 'Absolute Beginner progress on this device kept.' : '';
         if (beg) this.writeWrapped((res.beg ? this.C.green : this.C.dim) + '  ' + beg + this.C.reset);
-        if (res.kind === 'code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
+        if (res.kind === 'code') this.writeWrapped(this.C.dim + '  A share code carries completions' + (res.beg ? ', Absolute Beginner progress' : '') + ' and the active track only; the activity log starts empty.' + this.C.reset);
         announce(msg + (beg ? ' ' + beg : ''));
         this.updateHeader(); this.ui.renderAll(this);
         this._fx('statsReset');
@@ -31634,6 +31649,8 @@ function stringifyArg(v) {
     const beginner = document.createElement('script');
     beginner.src = 'beginner-bundle.js?v=' + encodeURIComponent(ASSET_V.beginner);
     beginner.async = true;
+    // The two achievements for finished chapters need its question index (E79).
+    beginner.onload = () => { try { Achievements.reconcile(state); GhostLearnUI.render(app); } catch (_) {} };
     document.body.appendChild(beginner);
 
     // SQL wasm starts after first paint. Python stays idle until that track opens.

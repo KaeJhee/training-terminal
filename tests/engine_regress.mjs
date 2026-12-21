@@ -7491,6 +7491,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     fresh();
     is('nothing', 'cpp', 'new', 'BEG 0/10', false);
     is('tier off', 'python', 'off', '', true);
+    // A miss, a hint or a shown answer is a start, before any page is read.
+    for (const step of [() => BegLog.miss('cpp', 1), () => BegLog.hint('cpp', 1, 1), () => BegLog.shown('cpp', 1)]) { step(); is('only ' + step, 'cpp', 'progress', 'BEG 0/10', false); BegLog.clear(); }
     s.state.completed.cpp = { cpp_beg_01: true, nonsense: true, sql_intro_01: true };
     is('junk in completed', 'cpp', 'new', 'BEG 0/10', false);
     BegLog.page('cpp', 1); is('a page', 'cpp', 'progress', 'BEG 0/10', false);
@@ -7617,11 +7619,19 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     put(good, XKEY);
     const next = ExamRun.start('sql', 1, ids(12, 'sql'));
     eq(fails, 'one run per browser', [ExamRun.read().id === next.id, ExamRun.read().track, ExamRun.check(good.id, 3).state], [true, 'sql', 'replaced']);
+    // Bad ids: no run, and the paused one stays.
+    const paused = localStorage.getItem(XKEY);
+    for (const [t, seed, q] of [['cpp', 1, ids(11)], ['cpp', 1, ids(12, 'sql')], ['cpp', 1.5, ids()], ['go', 1, ids()], ['cpp', 1]]) {
+      eq(fails, 'start refused ' + [t, seed, q && q.length], [ExamRun.start(t, seed, q), localStorage.getItem(XKEY)], [null, paused]);
+    }
+    // Whatever is passed as the answer, the run stays readable, and only 1 and true are right.
+    const odd = [true, false, undefined, null, '1', 'true', NaN, 3, {}, [1], 2].map((v, k) => { const r = ExamRun.answer(next.id, k, v); return r.state === 'ok' && ExamRun.read() ? r.run.a[k] : 'lost'; });
+    eq(fails, 'odd answers', odd, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]);
     fresh();
     return fails;
   }));
 
-  report('v5.0 E78: GT2: layout, 1,000 round trips, every one-character change and every forged field refused; no beginner progress gives the v4.5.0 code; 47, 64 and 72 characters still decode', await pG.evaluate(() => {
+  report('v5.0 E78: GT2: layout, 1,000 round trips, every one-character change (but the case of the prefix) and every forged field refused; no beginner progress gives the v4.5.0 code; 47, 64 and 72 characters still decode', await pG.evaluate(() => {
     const { ShareCode, TRACKS, app } = window.__ghost, { eq } = window.__b, fails = [], s = app.state;
     const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     const bytesOf = (b64) => { const out = []; let acc = 0, bits = 0; for (const ch of b64) { acc = ((acc << 6) | B.indexOf(ch)) & 0xFFFFFF; bits += 6; if (bits >= 8) { bits -= 8; out.push((acc >> bits) & 255); } } return out; };
@@ -7679,12 +7689,13 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       try { ShareCode.decode(text); fails.push(label + ': accepted'); }
       catch (e) { if (!re.test(e.message) || e.message.includes(text.slice(4, 16))) fails.push(label + ': ' + e.message); }
     };
-    let missed = 0;
-    for (let i = 0; i < 94; i++) for (const ch of i < 4 ? 'AGT0123-_' : B) {
+    // The prefix ignores case: `gT2-` and `Gt2-` are the same code.
+    const taken = [];
+    for (let i = 0; i < 94; i++) for (const ch of B) {
       if (ch === code[i]) continue;
-      try { ShareCode.decode(code.slice(0, i) + ch + code.slice(i + 1)); missed++; } catch (_) {}
+      try { taken.push([i, ch, ShareCode.encode(ShareCode.decode(code.slice(0, i) + ch + code.slice(i + 1))) === code]); } catch (_) {}
     }
-    if (missed) fails.push(missed + ' one-character changes were accepted');
+    eq(fails, 'one-character changes accepted', taken, [[0, 'g', true], [1, 't', true]]);
     const forge = (fn) => { const b = by.slice(); fn(b); const c = ShareCode.crc32(Uint8Array.from(b.slice(0, 63))); b.splice(63, 4, c >>> 24, (c >>> 16) & 255, (c >>> 8) & 255, c & 255); return 'GT2-' + toB64(b); };
     if (forge(() => {}) !== code) fails.push('forge() does not make the same code');
     refuse('version 1 inside', forge((b) => { b[0] = 1; }), /version is not supported here \(this page reads GT1 and GT2 codes\)/);
@@ -7738,6 +7749,9 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     eq(fails, 'the same export again', JSON.parse(s.exportJson()).beginner, JSON.parse(file).beginner);
     // A file with an empty part says: no beginner progress.
     const with_ = (beginner) => JSON.stringify(Object.assign(JSON.parse(file), { beginner }));
+    // Ten items clear a track too: its clearing record is old news.
+    fresh(); s.importAny(with_({ v: 1, t: { cpp: { d: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }, sql: { d: [1, 2, 3, 4, 5, 6, 7, 8, 9] } } }));
+    eq(fails, 'cleared by ten items', [BegLog.get('cpp').c, BegLog.cleared('cpp'), BegLog.get('sql').c], [1, false, 0]);
     setUp(); s.importAny(with_({ v: 1, t: {} }));
     eq(fails, 'an empty part', [BegLog.any(), BegLog.read().n], [false, 1]);
     // No field: every file from v4.5 and earlier.
@@ -7779,6 +7793,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     fresh(); ExamRun.start('cpp', 1, ids());
     let r = await run('import ' + code);
     has('import code', r.scr, 'Absolute Beginner: 14 items, 2 tracks tested out.'); has('import code', r.scr, 'on this device kept', false);
+    has('import code', r.scr, 'A share code carries completions, Absolute Beginner progress and the active track only; the activity log starts empty.');
     eq(fails, 'import code, live', r.said, ['Progress imported from a share code: 1 of 350 cleared. Absolute Beginner: 14 items, 2 tracks tested out.']);
     eq(fails, 'import code ends the exam', ExamRun.read(), null);
     if (!Achievements.has('tested_out') || !Achievements.has('basic_training')) fails.push('an import did not bring the two achievements');
@@ -7788,6 +7803,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const GT1 = 'GT1-AQRiTwDIQAAAAAAAP_AAAAAAAAAAAAAABgAAAAAAAJ57gSw';
     r = await run('import ' + GT1);
     has('import GT1', r.scr, 'Absolute Beginner progress on this device kept.');
+    has('import GT1', r.scr, 'A share code carries completions and the active track only;');
     if (r.said.length !== 1 || !r.said[0].endsWith('cleared. Absolute Beginner progress on this device kept.')) fails.push('import GT1, live: ' + JSON.stringify(r.said));
     eq(fails, 'import GT1 keeps', BegLog.text(), 'Absolute Beginner: 14 items, 2 tracks tested out');
     fresh(); r = await run('import ' + GT1);
@@ -7872,6 +7888,31 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await pG.waitForFunction(() => window.__n.all > 0, null, { timeout: 5000 }).catch(() => {});
     await pG.waitForTimeout(300);
     eq('E44: draws once, no merge, no save', await pG.evaluate(() => window.__n), { all: 1, bar: 1, header: 1, merge: 0, save: 0 });
+    // The running exam is the same (E44).
+    await pG.evaluate(() => { Object.keys(window.__n).forEach((k) => { window.__n[k] = 0; }); });
+    await pA.evaluate(() => window.__ghost.ExamRun.start('cpp', 1, window.__b.ids()));
+    await pG.waitForFunction(() => window.__n.all > 0, null, { timeout: 5000 }).catch(() => {});
+    await pG.waitForTimeout(300);
+    eq('E44: the same for the exam', await pG.evaluate(() => window.__n), { all: 1, bar: 1, header: 1, merge: 0, save: 0 });
+    // B holds a run that could not be stored; the one A starts takes its place.
+    const failing = (fn) => pG.evaluate(`(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; try { return (${fn})(window.__ghost); } finally { Storage.prototype.setItem = set; } })()`);
+    const mem = await failing((g) => g.ExamRun.start('sql', 2, window.__b.ids(12, 'sql')).id);
+    eq('B: a run in memory', await pG.evaluate(() => window.__ghost.ExamRun.read().id), mem);
+    const idA = await pA.evaluate(() => window.__ghost.ExamRun.start('cpp', 3, window.__b.ids()).id);
+    await settle();
+    eq('B: the run of A', await pG.evaluate(() => window.__ghost.ExamRun.read().id), idA);
+    // A step in A does not move the keyboard focus in B, whether its rail
+    // stays the same (a hint) or changes (a core question cleared).
+    const focus = () => pG.evaluate(() => { const at = document.activeElement; return [at.tagName, (at.closest('[data-track]') || { dataset: {} }).dataset.track]; });
+    await pG.evaluate(() => { document.querySelector('#tracks-container [data-track="sql"] button').focus(); window.__row = document.activeElement; });
+    await pA.evaluate(() => window.__ghost.BegLog.hint('cpp', 5, 1));
+    await settle();
+    eq('focus after a hint', [await focus(), await pG.evaluate(() => window.__row === document.activeElement)], [['BUTTON', 'sql'], true]);
+    await pG.evaluate(() => { const g = window.__ghost; g.app.state.state.completed.sql = { sql_intro_01: true }; g.app.ui.renderAll(g.app); });
+    eq('focus after a change of the rail', [await focus(), await pG.evaluate(() => [window.__row.isConnected, /1\/10/.test(document.activeElement.textContent)])], [['BUTTON', 'sql'], [false, true]]);
+    await pG.evaluate(() => { const g = window.__ghost; g.app.state.state.completed.sql = {}; document.activeElement.blur(); g.app.ui.renderAll(g.app); });
+    await pA.evaluate(() => { window.__ghost.BegLog.clear(); window.__ghost.BegLog.done('cpp', 1); });
+    await settle();
     // Neither undoes the other, also when both had read the older value.
     for (const p of [pG, pA]) await p.evaluate(() => window.__ghost.BegLog.read());
     await pG.evaluate(() => { window.__ghost.BegLog.done('cpp', 2); window.__ghost.BegLog.exam('sql', 11, [], []); });
@@ -7906,6 +7947,23 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await pA.evaluate(async () => { await window.__b.line('reset'); await window.__b.line('yes'); });
     await pG.waitForFunction(() => !window.__ghost.BegLog.any(), null, { timeout: 5000 }).catch(() => {});
     eq('reset in A', [await beg(pG), await answer(pG, 0, id3)], [{}, ['gone', null]]);
+    // The same when the keys were never stored: B has all of it in memory only.
+    const onlyInB = () => failing((g) => { g.BegLog.done('cpp', 3); g.ExamRun.start('cpp', 1, window.__b.ids()); });
+    const held = () => pG.evaluate(() => { const g = window.__ghost; return [g.BegLog.get('cpp').d, !!g.ExamRun.read(), localStorage.getItem('ghost.beg.v1'), localStorage.getItem('ghost.exam.v1')]; });
+    await onlyInB();
+    eq('only in B', await held(), [[3], true, null, null]);
+    await pA.evaluate(async () => { await window.__b.line('reset'); await window.__b.line('yes'); });
+    await settle();
+    eq('only in B, reset in A', await held(), [[], false, null, null]);
+    for (const [label, t] of [['nothing', {}], ['what A has', { cpp: { d: [5] } }]]) {
+      await pA.evaluate((x) => { window.__ghost.BegLog.replace(x); }, t);
+      await settle(); await onlyInB();
+      await pA.evaluate((x) => { const s = window.__ghost.app.state; s.importAny(JSON.stringify(Object.assign(JSON.parse(s.exportJson()), { beginner: { v: 1, t: x } }))); }, t);
+      await settle();
+      eq('only in B, A imports ' + label, (await held()).slice(0, 2), [t.cpp ? t.cpp.d : [], false]);
+    }
+    await pA.evaluate(() => window.__ghost.BegLog.clear());
+    await settle();
     await pG.evaluate(() => window.__ghost.BegLog.done('cpp', 4));
     await settle();
     eq('B after the reset', await beg(pA), { cpp: { d: [4] } });
@@ -7944,6 +8002,14 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await ctxOff.addInitScript((v) => { try { localStorage.setItem('ghost.beg.v1', v); } catch (_) {} }, seed);
     await ctxOff.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(built, []) }));
     const off = await look(ctxOff);
+    // Finished chapters need the question index, which loads after the boot check.
+    await pG.evaluate(() => { window.__b.fresh(); localStorage.setItem('ghost.book.v1', JSON.stringify({ v: 1, b: { cpp: { s: 'beg.program', c: window.BEGINNER_BUNDLE.books.cpp.sections.map((x) => x[0]) } } })); });
+    const pBook = await openPage();
+    await pBook.waitForFunction(() => window.BEGINNER_BUNDLE, null, { timeout: 10000 }).catch(() => {});
+    await pBook.waitForTimeout(100);
+    const book = await pBook.evaluate(() => [['first_page', 'chapter_done', 'bookworm'].map((id) => window.__ghost.Achievements.has(id)), document.getElementById('achv-chip').textContent, document.getElementById('sr-live').textContent]);
+    await pBook.close();
+    if (JSON.stringify(book) !== '[[true,true,true],"3/26",""]') fails.push('book achievements at boot: ' + JSON.stringify(book));
     await ctxOff.close();
     if (on.state !== 'done' || !on.earned || on.listed.length !== 23) fails.push('tier on: ' + JSON.stringify(on));
     if (off.state !== 'off' || !off.earned || off.code !== on.code || off.listed.length !== 22 || !off.listed.includes('basic_training')) fails.push('tier off: ' + JSON.stringify(off));
