@@ -13271,7 +13271,8 @@
         const a = link(e);
         if (!a || this.layer || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
-        this.open(this.read(a.hash) || this.more(), e.detail ? null : a);
+        // A link of the reader that has just crashed on it opens nothing.
+        if (!a.closest('.reader')) this.open(this.read(a.hash) || this.more(), e.detail ? null : a);
       });
       ['pointerover', 'focusin'].forEach((ev) => document.addEventListener(ev, (e) => {
         if (link(e) && !this.layer && e.pointerType !== 'touch' && !(navigator.connection || {}).saveData) this.load(this.more()).catch(() => 0);
@@ -13435,6 +13436,7 @@
     _end() {
       const up = this.up;
       this.up = false;
+      this.abort();
       try { if (up) window.GhostReader.close(); } catch (_) { return true; }
     },
     show(v, from, back) {
@@ -13517,7 +13519,8 @@
     once(key, make) {
       const f = this.files;
       if (!f[key]) {
-        const p = make();
+        // A slow copy of an earlier try counts as well.
+        const p = f['~' + key] = Promise.any([make(), f['~' + key] || Promise.reject()]);
         f[key] = Promise.race([p, new Promise((_, no) => setTimeout(no, 8000))]).catch((e) => { delete f[key]; this.tries++; throw e; });
         p.then(() => { f[key] = p; }, () => 0);
       }
@@ -13534,10 +13537,31 @@
       if (v.k === 'book') this.data('glossary', v.t).catch(() => {});
       return Promise.all([this.data(v.k, v.t), tag('js', 'script', { src: u.js }), tag('css', 'link', { rel: 'stylesheet', href: u.css })]).then((r) => r[0]);
     },
+    /** R85: a program of the reader, after the ones before it. `on` hears `load` and `run`; false calls it off. */
+    run(t, code, on) {
+      const e = this.app._engineFor(t), el = this.layer;
+      return this.runs = Promise.resolve(this.runs).then(async () => {
+        const go = (what) => this.layer === el && on(what) !== false;
+        if (!go(e.ready ? 'run' : 'load')) return { aborted: true };
+        this.now = e;
+        const { failed, requested } = e;
+        // A load that failed before is tried again.
+        if (failed && e._kill) { e._kill(); e.failed = false; }
+        await e.init();
+        const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : null) : { aborted: true };
+        // A load that failed here is no reason for the Python track to give up.
+        if (t === 'python' && e.failed && !failed) { Object.assign(e, { failed: false, requested }); e._changed(); }
+        return r;
+      }).catch((x) => ({ error: String(x) })).finally(() => { this.now = null; });
+    },
+    abort() { const e = this.now; this.now = null; if (e) e.abort(); },
     /** R166 */
     host() {
       const app = this.app;
       return {
+        run: (t, code, on) => this.run(t, code, on),
+        abort: () => this.abort(),
+        ready: (t) => app._engineFor(t).ready,
         grade: (t, code, item) => app._engineFor(t).evaluate(code, item),
         guided: (item, input, ctx) => GuidedEngine.grade(item, input, ctx),
         lex: (t, code) => app._engineFor(t).constructor.lex(code),

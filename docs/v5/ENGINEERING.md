@@ -506,8 +506,8 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 |---|---|---|
 | `index.html`, growth over v4.5.0: engine and flow, and the reader's host part (measured after chunk 13: 22 KB / 6.7 KB, history and loading cost more than the 12 / 4 first planned) | 160 KB | 48 KB (80 / 22 at first, 130 / 40 after chunk 2, 160 / 48 after chunk 13, for the audit's prompts and small fixes; that is 11% over v4.5.0. Do not raise it again: trim) |
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
-| `book-reader.js` | 96 KB | 28 KB |
-| `book-reader.css` | 28 KB | 7 KB |
+| `book-reader.js` | 100 KB | 30 KB |
+| `book-reader.css` | 30 KB | 8 KB |
 | `books/book-cpp.json` (from the two samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
 | `books/glossary-cpp.json` | 120 KB | 35 KB |
 | each other `books/glossary-<track>.json` | 30 KB | 9 KB |

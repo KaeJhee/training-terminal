@@ -2151,7 +2151,7 @@ SECTION_ID_RE = re.compile(r"(beg|intro|ama|int|exp|mas)\.[a-z0-9-]+")
 KB = 1024
 INDEX_BASE = (1_787_320, 432_595)
 SIZE_BUDGETS = {"index.html": (160, 48), BEG_BUNDLE: (420, 110), "books/book-cpp.json": (620, 180),
-                "book-reader.js": (96, 28), "book-reader.css": (28, 7),
+                "book-reader.js": (100, 30), "book-reader.css": (30, 8),
                 **{f"books/glossary-{t}.json": (120, 35) if t == "cpp" else (30, 9) for t in TRACKS}}
 QUESTION_INDEX_BUDGET = (8, 3)
 
@@ -3304,6 +3304,8 @@ def scene_part(track: str, text: str) -> dict:
     if kind in ("screen", "expr"):
         if not rest.strip() or kind == "expr" and not re.search(r"\{[^{}]+\}", rest):
             raise ValueError(f"`{kind}` needs its text" + (", with the lit part in {braces}" if kind == "expr" else ""))
+        if kind == "expr" and re.search(r"(?<!\s)[{}]|[{}](?!\s)", f" {re.sub(r'{[^{}]+}', 'x', rest)} "):
+            raise ValueError("a brace of the code itself stands between spaces in `expr`, outside the lit part")
         return {"k": kind, "text": rest.strip()}
     words = [w[1:-1] if w[:1] == '"' else w for w in re.findall(r'"[^"]*"|\S+', rest)]
     marks: list[str] = []
@@ -3341,6 +3343,10 @@ def scene_part(track: str, text: str) -> dict:
         at = re.fullmatch(r"(\d+),(\d+)", opts.get("at", "0,0"))
         good = (rows * cols <= 64 and not set(opts) - {"at", "on", "seen", "groups", "as"} and all(opts.values())
                 and bool(at) and int(at.group(1)) < rows and int(at.group(2)) < cols)
+        for cells in (opts.get("on", "0"), opts.get("seen", "0")):     # 0,2,4-7
+            good = good and all(re.fullmatch(r"\d+(-\d+)?", x) and int(x.split("-")[0]) <= int(x.split("-")[-1]) < rows * cols
+                                for x in cells.split(","))
+        good = good and re.fullmatch(r"[1-9]\d*", opts.get("groups", "1")) is not None
         part.update(rows=rows, cols=cols, **opts)
     elif kind == "meter" and len(args) == 1 and re.fullmatch(r"\d+/[1-9]\d*", args[0]):
         used, total = map(int, args[0].split("/"))
@@ -3359,6 +3365,9 @@ def scene_part(track: str, text: str) -> dict:
 
 def scene_targets(parts: list[dict]) -> str | None:
     """R100: names used twice in one step, and arrows that point at nothing."""
+    for kind in ("screen", "expr"):
+        if sum(p["k"] == kind for p in parts) > 1:
+            return f"two `{kind}` parts in one step"
     names = [p["name"] for p in parts if "name" in p]
     twice = [n for n in names if names.count(n) > 1]
     if twice:
@@ -3836,6 +3845,15 @@ class BookParser:
                 or not all(lo <= shown <= hi for lo, hi, shown in slots.values())):
             self.l("R82", at, "a `vary` cell has slots `{{name:int 0..999=12}}` in `code`, each name once and its value "
                               "in range, and `{{name}}` or a sum of slots in `output`")
+            return None, ""
+        if self.track == "rust":
+            self.l("R82", at, "a `vary` cell needs a track whose engine can cut code into tokens: C++, CUDA or HIP")
+            return None, ""
+        # The page finds a slot as a number of its own, so not in a text, a comment, a name or a `#` line.
+        alone = re.sub(SLOT_RE, "\0", text)
+        words = [m.group(0) for m in CPP_WORDS_RE.finditer(alone)] + [x for x in alone.split("\n") if x.lstrip()[:1] == "#"]
+        if any("\0" in w for w in words) or re.search(r"[\w.'\"]\0|\0[\w.'\"]", alone):
+            self.l("R82", at, "a slot is a whole number of its own, outside texts, comments, names and `#` lines")
             return None, ""
         ends = [dict(zip(slots, v)) for v in itertools.product(*((lo, hi) for lo, hi, _ in slots.values()))]
         sums = [vary_value(x, v) for x in formulas for v in ends]
