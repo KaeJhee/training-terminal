@@ -247,6 +247,8 @@ MUTATIONS = [
     ("E77.5", "an answer that is a command with a word (`rank cpp`)", lambda i, x: at(i, 7).update(expect="rank cpp", run={"stdout": "rank cpp"})),
     ("E77.5", "an answer that is a command today (`hint`)", lambda i, x: at(i, 7).update(expect="hint", run={"stdout": "hint"})),
     ("E77.5", "an answer that is a beginner command (`show`)", lambda i, x: at(x, 0).update(expect="show", run={"stdout": "show"})),
+    ("E77.5", "an answer that starts a track (`start cpp`)", lambda i, x: at(i, 7).update(expect="start cpp", run={"stdout": "start cpp"})),
+    ("E77.5", "a command as the page prints it, in backticks", lambda i, x: at(x, 6)["blanks"][0]["accept"].append("`back`")),
     ("E77.5", "a filled gap that is a command (`back`)", lambda i, x: at(x, 6)["blanks"][0]["accept"].append("back")),
     ("E77.6", "a name that a core key declares", lambda i, x: at(i, 3)["steps"][0].update(line="int bay_count = 2;", parts=[["int", "the type"]])),
     ("E77.6", "a core name that the key of the `write` item declares", lambda i, x: at(i, 9)["q"]["assertion"].update(
