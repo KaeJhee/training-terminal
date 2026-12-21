@@ -51,7 +51,7 @@ PLAYWRIGHT_MODULE=… node tests/answer_keys.mjs http://127.0.0.1:8765/     # br
 PLAYWRIGHT_MODULE=… node tests/engine_regress.mjs http://127.0.0.1:8765/  # browser: terminal, sandbox, workers, learning, practice, share, stats, first frame, CSP, SW; HIP rows wait for hip questions (hasHip) or the full bank (hipComplete) and say so
 node tests/pattern_qa.mjs --track hip [--verbose]   # HIP grader: as cpp/cuda, plus the hip data lints and the near-copy check (HIP-SPEC 7.4, tests/lib/near_copy.mjs: 0 CudaEngine accepts of four CUDA spellings, masked similarity under 0.80 / 0.85 / 0.85), hard from the first hip question
 python3 tests/hip_guards.py [--keep]          # the HIP bank guards (build.py shape lint, pattern_qa, answer_leak, the lesson rules, redteam) catch one mutation each, in copies under .tmp/hip_guards/
-PLAYWRIGHT_MODULE=… node tests/hip_guards_browser.mjs http://127.0.0.1:8765/ [--keep]   # the same for engine_regress: a one-question HIP copy runs to its summary; final=true with an empty bank fails #8 only
+PLAYWRIGHT_MODULE=… node tests/hip_guards_browser.mjs http://127.0.0.1:8765/ [--keep]   # the same for engine_regress: a one-question HIP copy runs to its summary; final=true with an empty bank fails #8 and the bank-size row only
 PLAYWRIGHT_MODULE=… node tools/og_shot.mjs http://127.0.0.1:8765/ og.png        # dev-only: regenerate the 1200x630 social card
 PLAYWRIGHT_MODULE=… node tools/readme_shot.mjs http://127.0.0.1:8765/ docs/screenshots/first-screen.png 1440 900   # dev-only: README screenshot (mobile.png is 390 844)
 ```

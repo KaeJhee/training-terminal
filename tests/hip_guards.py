@@ -79,6 +79,9 @@ def make_copy(name: str) -> Path:
         out = dest / rel
         out.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, out)
+    # The tree's switch says final (Checkpoint B). Most cases mutate a partial
+    # bank, so a copy starts partial; set_final() turns it on where wanted.
+    set_final(dest, False)
     return dest
 
 
@@ -174,10 +177,10 @@ def no_hip_cases(root: Path) -> None:
     write(root, p, s)
 
 
-def set_final(root: Path) -> None:
+def set_final(root: Path, final: bool = True) -> None:
     p = Path("tests") / "hip_bank.json"
     data = json.loads(read(root, p))
-    data["final"] = True
+    data["final"] = final
     write(root, p, json.dumps(data, indent=2) + "\n")
 
 

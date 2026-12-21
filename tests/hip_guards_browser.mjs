@@ -52,6 +52,16 @@ function makeCopy(name) {
     fs.mkdirSync(path.dirname(path.join(dest, rel)), { recursive: true });
     fs.copyFileSync(src, path.join(dest, rel));
   }
+  // The tree's switch says final (Checkpoint B); a copy starts partial.
+  const sw = path.join(dest, 'tests', 'hip_bank.json');
+  fs.writeFileSync(sw, JSON.stringify({ ...JSON.parse(fs.readFileSync(sw, 'utf8')), final: false }, null, 2) + '\n');
+  // Both copies replace the hip bank, so the lessons' links to its questions
+  // would not resolve and build.py would refuse them: plain text instead.
+  const md = path.join(dest, 'src', 'content', 'hip');
+  for (const f of fs.readdirSync(md)) {
+    const t = fs.readFileSync(path.join(md, f), 'utf8');
+    fs.writeFileSync(path.join(md, f), t.replace(/<<qid:(hip_[a-z0-9_]+)>>/g, '$1'));
+  }
   return dest;
 }
 
@@ -117,9 +127,9 @@ try {
     fs.writeFileSync(sw, JSON.stringify({ ...JSON.parse(fs.readFileSync(sw, 'utf8')), final: true }, null, 2) + '\n');
     const { code, out } = run(root, 'node', ['tests/engine_regress.mjs', url + '.tmp/hip_guards/final_er/']);
     const fails = out.split('\n').filter((l) => l.startsWith('FAIL'));
-    check(code === 1 && fails.length === 1 && fails[0].includes('#8')
+    check(code === 1 && fails.length === 2 && fails.some((l) => l.includes('#8')) && fails.some((l) => l.includes('v4.5 Checkpoint B:'))
       && out.includes('says the hip bank is final, but it holds 0/0/0/0/0'),
-    'engine_regress: #8 fails, and only #8, once the bank is final but incomplete', fails.join(' | ') || tail(out));
+    'engine_regress: #8 and the bank-size row fail, and only they, once the bank is final but incomplete', fails.join(' | ') || tail(out));
   }
 } finally {
   if (!KEEP) fs.rmSync(WORK, { recursive: true, force: true });
