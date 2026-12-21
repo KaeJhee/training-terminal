@@ -604,6 +604,17 @@ await part('T8', 'slow, failed, offline, another version', async () => {
   check(await gone(p).then(() => true, () => false) && await p.locator('.reader').count() === 0, 'R46: and one reader is in charge'); await p.context().close();
   site.wait.clear();
 
+  // Slow every time: the copy that was asked for first opens the book, whatever happens to the second.
+  for (const f of ['/books/book-cpp.json', '/book-reader.js', '/book-reader.css']) {
+    p = await visit(); await p.clock.install(); site.wait.set(f, 2000);
+    await p.evaluate(() => window.__ghost.BookHost.open({ k: 'book', t: 'cpp', id: 'beg.variables' })); await p.waitForTimeout(150); await p.clock.runFor(8100);
+    check(/did not load/.test((await note(p)).text), `R46: ${f} is slow`); site.wait.set(f, Infinity); await p.click('text=Try again');
+    check(await title(p, 'What a variable is'), `R46: Try again waits for the first copy of ${f} too`); await p.context().close(); site.wait.clear();
+  }
+  p = await visit(); site.wait.set('/books/book-cpp.json', 10000); await line(p, 'book cpp 1.4');
+  await p.waitForSelector('text=Try again', { timeout: 9500 }); await p.click('text=Try again');
+  check(await title(p, 'What a variable is'), 'R46: a file that takes 10 seconds opens the book'); await p.context().close(); site.wait.clear();
+
   // `glossary <word>` has the same guards (R46, R63, R166).
   for (const [what, name, body, says] of [['a reader with api 2', '/book-reader.js', 'window.GhostReader = { api: 2, schema: 1 };', /The book was updated\. Reload the page to read it\./],
     ['a glossary with schema 2', '/books/glossary-cpp.json', '{"schema":2}', /The book was updated\. Reload the page to read it\./], ['a glossary that hangs', '/books/glossary-cpp.json', '', /The glossary did not load\. Check the connection\./]]) {
@@ -680,18 +691,19 @@ await part('T8', 'slow, failed, offline, another version', async () => {
 
 /* ---------- T11 ---------- */
 await part('T11', 'a widget that throws, a reader that throws', async () => {
-  const real = fs.readFileSync(new URL('../book-reader.js', import.meta.url), 'utf8'), empty = 'const KINDS = {};';
+  const real = fs.readFileSync(new URL('../book-reader.js', import.meta.url), 'utf8'), empty = '  window.GhostReader = { api: 1';
   check(real.includes(empty), 'the registry of widgets is where this test puts its own');
+  site.files.set('/book-reader.js', real.replace(empty, () => 'Object.keys(KINDS).forEach((k) => { delete KINDS[k]; });\n' + empty));
   let p = await visit({ hash: '#book/cpp/exp.unique-ptr' }); await shown(p);
   const all = await p.$$eval('.rd-w', (l) => l.map((w) => ({ h: w.querySelector('h3').textContent, t: w.querySelector('.rd-plain').textContent })));
   const want = site.book.chapters[4].sections.find((s) => s.id === 'exp.unique-ptr').blocks.filter((b) => b.t === 'w' || b.t === 'check');
   check(all.length === want.length && all.every((x, i) => x.t.length > 20 && want[i].text.includes(x.t)), 'R79: every widget shows its plain text', all);
   await p.context().close();
 
-  site.files.set('/book-reader.js', real.replace(empty, `const KINDS = {
+  site.files.set('/book-reader.js', real.replace(empty, () => `Object.assign(KINDS, {
     scene(box) { box.append('half'); throw new Error('scene'); },
     anatomy(box, b, ctx) { const x = document.createElement('button'); x.textContent = 'press'; ctx.on(x, 'click', () => { throw new Error('click'); }); box.append(x); },
-    check(box, b, ctx) { const x = document.createElement('button'); x.textContent = 'all right'; ctx.on(x, 'click', () => { box.append(ctx.done() || 'nothing new'); }); box.append(x); } };`));
+    check(box, b, ctx) { const x = document.createElement('button'); x.textContent = 'all right'; ctx.on(x, 'click', () => { box.append(ctx.done() || 'nothing new'); }); box.append(x); } });\n` + empty));
   p = await visit({ hash: '#book/cpp/' + BEG }); await shown(p);
   const scene = p.locator('.rd-w', { hasText: 'Two boxes on a shelf' }), pieces = p.locator('.rd-w', { hasText: 'Tap a piece' });
   check(/could not start\. Here is what it shows\./.test(await scene.textContent()) && !/half/.test(await scene.textContent()), 'R79: a widget that throws shows its text');
@@ -740,6 +752,11 @@ await part('T11', 'a widget that throws, a reader that throws', async () => {
     errors.splice(0, errors.length, ...errors.filter((e) => !/^(click|open|close) /.test(e)));
     await p.context().close();
   }
+  // The click that crashed it was on a link of the book: that link opens nothing.
+  site.files.set('/book-reader.js', bad("setTimeout(() => { const a = document.createElement('a'); a.href = '#book/cpp/beg.types'; a.textContent = 'next'; r.append(a); a.addEventListener('click', () => { throw new Error('click'); }); });", ''));
+  p = await visit(); await line(p, 'book'); await p.click('.reader a'); await gone(p); await p.waitForTimeout(700);
+  check(!await isOpen(p) && (await where(p)).hash === '' && (await screen(p)).match(/The book closed because/g).length === 1, 'R167: a crash on a link closes the book, once, and it stays closed', await where(p));
+  errors.splice(0, errors.length, ...errors.filter((e) => !/^click /.test(e))); await p.context().close();
   site.files.delete('/book-reader.js');
 });
 
@@ -762,6 +779,9 @@ await part('T12', 'the card of a word', async () => {
   await p.mouse.move(700, 790); await p.waitForTimeout(350); check(!await card(), 'a hover card goes with the pointer');
   const said = (await p.evaluate(() => window.__said.filter((s) => /^variable: /.test(s)))).length;
   check(said === 1, 'R119: said once', said);
+  await p.hover(term); await p.waitForSelector('.rd-card'); await p.hover('[data-r-term="type"]'); await p.waitForTimeout(900);
+  check(await p.evaluate(() => { const c = document.querySelector('.rd-card'); return c && c.previousElementSibling.dataset.rTerm; }) === 'type', 'R116: straight from one word to another: the card of the other word');
+  await p.mouse.move(700, 790); await p.waitForTimeout(350); await p.evaluate(() => { window.__said.length = 0; window.__said.push('variable: '); });
   await p.hover(term); await p.waitForSelector('.rd-card'); await p.click(term); await p.waitForTimeout(100);
   check(await p.locator('.rd-card').count() === 1 && await p.evaluate(() => window.__said.filter((s) => /^variable: /.test(s)).length) === 2, 'R119: a click on the word of a hover card keeps it and says nothing again');
   await p.mouse.move(700, 790); await p.waitForTimeout(350); check(!!await card(), 'R118: and it stays from then on');
@@ -913,11 +933,11 @@ await part('T14', 'contrast, sizes, outline, narrow and large text', async () =>
     const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
     const root = document.getElementById('reader'), seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[aria-hidden]'); }, bad = [], small = [];
     const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let texts = 0;
-    while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || !seen(e) || e.closest('button:disabled, option')) continue; texts++; const s = getComputedStyle(e), b = back(e), r = ratio(over(num(s.color), b), b); if (r < 4.5) bad.push([r.toFixed(2), walk.currentNode.data.trim().slice(0, 30), s.color]); if (parseFloat(s.fontSize) < 13) small.push([s.fontSize, walk.currentNode.data.trim().slice(0, 30)]); }
-    root.querySelectorAll('button, input, select, .rd-next a, .rd-start').forEach((e) => { if (!seen(e) || e.disabled) return; const s = getComputedStyle(e); if (parseFloat(s.borderTopWidth) < 1 || s.borderTopColor === 'rgba(0, 0, 0, 0)') return; const b = back(e.parentElement), r = ratio(over(num(s.borderTopColor), b), b); if (r < 3) bad.push([r.toFixed(2), 'border of ' + (e.textContent || e.id).trim().slice(0, 24)]); });
+    while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || !seen(e) || e.closest('button:disabled, [aria-disabled="true"], option')) continue; texts++; const s = getComputedStyle(e), b = back(e), r = ratio(over(num(s.color), b), b); if (r < 4.5) bad.push([r.toFixed(2), walk.currentNode.data.trim().slice(0, 30), s.color]); if (parseFloat(s.fontSize) < 13) small.push([s.fontSize, walk.currentNode.data.trim().slice(0, 30)]); }
+    root.querySelectorAll('button, input:not([type=radio]), textarea, .rd-opt, select, .rd-next a, .rd-start').forEach((e) => { if (!seen(e) || e.disabled || e.getAttribute('aria-disabled') === 'true') return; const s = getComputedStyle(e); if (parseFloat(s.borderTopWidth) < 1 || s.borderTopColor === 'rgba(0, 0, 0, 0)') return; const b = back(e.parentElement), r = ratio(over(num(s.borderTopColor), b), b); if (r < 3) bad.push([r.toFixed(2), 'border of ' + (e.textContent || e.id).trim().slice(0, 24)]); });
     return { texts, bad, small };
   };
-  const targets = (min) => [...document.querySelectorAll('#reader button, #reader summary, #reader input, #reader select, #reader .rd-toc a, #reader .rd-next a, #reader .rd-card > a, #reader .rd-start')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 1).map((e) => [Math.round(e.getBoundingClientRect().height), e.textContent.trim().slice(0, 30)]).filter(([h]) => h < min);
+  const targets = (min) => [...document.querySelectorAll('#reader button, #reader summary, #reader input:not([type=radio]), #reader textarea, #reader .rd-opt, #reader .rd-word a, #reader select, #reader .rd-toc a, #reader .rd-next a, #reader .rd-card > a, #reader .rd-start')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 1).map((e) => [Math.round(e.getBoundingClientRect().height), e.textContent.trim().slice(0, 30)]).filter(([h]) => h < min);
   for (const theme of ['ghost', 'paper']) for (const width of [375, 1280, 1920]) {
     const p = await visit({ store: { 'ghost.theme': theme, 'ghost.book.v1': { v: 1, last: 'cpp', b: { cpp: { s: BEG, y: 0, r: ['beg.program', 'beg.printing'], c: ['beg.program'], m: [BEG] } } } }, viewport: { width, height: 900 }, hasTouch: width === 375, hash: '#book/cpp/' + BEG }), at = ` at ${width}, ${theme}`;
     await shown(p); check(await p.evaluate(() => document.documentElement.getAttribute('data-theme') || 'ghost') === theme, 'the theme is on' + at);

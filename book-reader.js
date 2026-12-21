@@ -383,7 +383,7 @@
   }
   function example(e) { return code(e.x, 'rd-code'); }
   function closeCard() {
-    clearTimeout(timers.open); clearTimeout(timers.shut); clearTimeout(timers.look);
+    clearTimeout(timers.shut); clearTimeout(timers.look);   // not `open`: that is the next word (R116)
     if (!card) return;
     const c = card;
     card = null;
