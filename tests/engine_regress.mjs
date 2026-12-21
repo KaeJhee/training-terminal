@@ -9012,7 +9012,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const out = await f.out(() => f.miss()), groups = tier.groups.filter((g) => miss.some((i) => items[i].group === g.id));
     f.has(fails, 'the result', out, '9 of 12 right. A pass is 10.', 'Worth another look:', 'the questions change.', ...groups.map((g) => g.label + ':'));
     tier.groups.filter((g) => !groups.includes(g)).forEach((g) => { if (out.includes(g.label)) fails.push('a group without a miss: ' + g.label); });
-    items.forEach((it) => { if (it.prompt.length > 30 && out.includes(it.prompt.split('\n')[0]) || out.includes(it.why.slice(0, 6))) fails.push('it names a question: ' + it.id); });
+    items.forEach((it) => { if (out.includes(it.prompt.split('\n')[0]) || out.includes(it.why.slice(0, 6))) fails.push('it names a question: ' + it.id); });
     if (/_bx_|question \d/.test(out)) fails.push('it names a question: ' + out);
     // Every place it names is there, and `start cpp beginner n` only where the learner may go.
     for (const m of out.matchAll(/items? ([\d, and]+)/g)) (m[1].match(/\d+/g) || []).forEach((x) => { if (!(x >= 1 && x <= 10)) fails.push('item ' + x); });
@@ -9228,6 +9228,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       f.eq(fails, 'summary', [row('cpp').beg, row('python').beg, row('cuda').beg], [{ state: 'progress', done: 6, of: 10 }, { state: 'new', done: 0, of: 10 }, undefined]);
       f.has(fails, 'JSON export', JSON.stringify(Stats.exportObject(sum)), '"beg":{"state":"progress","done":6,"of":10}');
       if (/beg/i.test(Stats.exportCsv(sum))) fails.push('the CSV names the tier');
+      g.BegLog.exam('javascript', 12, [], []); f.has(fails, 'stats of a track only tested out', await f.send('stats\r'), 'JAVASCRIPT · 0/50 · not started BEG tested out');
       // E51: closing a track names the tier of the others.
       f.eq(fails, 'cleared', (f.upTo(10), f.draw(), app._exitCurrentContext && g.begState(app.state, 'cpp')), 'done');
       await f.start('cpp'); f.draw();

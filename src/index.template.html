@@ -13835,7 +13835,7 @@
         row.acc = { d7: fig(w7, track), d30: fig(w30, track) };
         const beg = begState(state, track);
         if (beg !== 'off') row.beg = { state: beg, done: BegLog.get(track).d.length, of: BEG_SIZE };
-        row.started = ['progress', 'done', 'tested'].includes(beg) || row.cleared > 0 || row.tiers.some((t) => t.touched) || !!row.sprint || !!row.daily || row.time.d90 > 0;
+        row.started = beg === 'progress' || beg === 'done' || row.cleared > 0 || row.tiers.some((t) => t.touched) || !!row.sprint || !!row.daily || row.time.d90 > 0;
         return row;
       });
       let streak = 0;
@@ -29790,9 +29790,10 @@
           return;
         }
         const name = `  ${C.bold}${trackUpper(r.track)}${C.reset} ${H('·')} ${r.cleared}/${r.total} ${H('·')} `;
-        if (!r.started) { this.writeWrapped(name + `${C.dim}not started${C.reset}`); return; }
+        const begLine = () => { if (r.beg) this.writeWrapped(`  ${H('BEG')} ${begTail(this.state, r.track).replace('BEG ', '').toLowerCase()}`); };
+        if (!r.started) { this.writeWrapped(name + `${C.dim}not started${C.reset}`); if (r.beg && r.beg.state === 'tested') begLine(); return; }
         this.writeWrapped(name + (begNow(this.state, r.track) ? 'Absolute Beginner' : TIER_LABELS[r.tier]));
-        if (r.beg) this.writeWrapped(`  ${H('BEG')} ${begTail(this.state, r.track).replace('BEG ', '').toLowerCase()}`);
+        begLine();
         const tiers = r.tiers.filter((t) => t.done > 0 || t.touched > 0);
         if (tiers.length) {
           this.writeln(H('  tier   clear  1st  hint  tries'));

@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-d5QborrXI5C0FiFjy+Z31aOVRW5PMPfs5ApiWj5CVQU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-z7pREdREDzu0iFw2DUk8HUwpBHIAf0iQxnwb/qgKKT4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -13908,7 +13908,7 @@
         row.acc = { d7: fig(w7, track), d30: fig(w30, track) };
         const beg = begState(state, track);
         if (beg !== 'off') row.beg = { state: beg, done: BegLog.get(track).d.length, of: BEG_SIZE };
-        row.started = ['progress', 'done', 'tested'].includes(beg) || row.cleared > 0 || row.tiers.some((t) => t.touched) || !!row.sprint || !!row.daily || row.time.d90 > 0;
+        row.started = beg === 'progress' || beg === 'done' || row.cleared > 0 || row.tiers.some((t) => t.touched) || !!row.sprint || !!row.daily || row.time.d90 > 0;
         return row;
       });
       let streak = 0;
@@ -30360,9 +30360,10 @@ function stringifyArg(v) {
           return;
         }
         const name = `  ${C.bold}${trackUpper(r.track)}${C.reset} ${H('·')} ${r.cleared}/${r.total} ${H('·')} `;
-        if (!r.started) { this.writeWrapped(name + `${C.dim}not started${C.reset}`); return; }
+        const begLine = () => { if (r.beg) this.writeWrapped(`  ${H('BEG')} ${begTail(this.state, r.track).replace('BEG ', '').toLowerCase()}`); };
+        if (!r.started) { this.writeWrapped(name + `${C.dim}not started${C.reset}`); if (r.beg && r.beg.state === 'tested') begLine(); return; }
         this.writeWrapped(name + (begNow(this.state, r.track) ? 'Absolute Beginner' : TIER_LABELS[r.tier]));
-        if (r.beg) this.writeWrapped(`  ${H('BEG')} ${begTail(this.state, r.track).replace('BEG ', '').toLowerCase()}`);
+        begLine();
         const tiers = r.tiers.filter((t) => t.done > 0 || t.touched > 0);
         if (tiers.length) {
           this.writeln(H('  tier   clear  1st  hint  tries'));
