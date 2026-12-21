@@ -10,6 +10,7 @@ or more programs, and a rule says what each program must do:
   spot                                     B47: the marked line is the first and only mistake
   cell (task, vary)                        B48, R83: key and accepts compile and print the same;
                                            a `vary` cell is right at the ends and in the middle
+  anatomy                                  B53: its code compiles, or is marked `because: fragment`
   scene with follows=                      B49: the boxes of its last step hold the real values
   fill, glossary examples and `// value`   B25, B45
 
@@ -166,7 +167,9 @@ def error_line(res):
 
 
 def same(a, b):
-    return a.removesuffix('\n') == b.removesuffix('\n')
+    """B44: equal but for one final newline and blanks at the end of a line, which nobody can see in the book."""
+    seen = lambda text: [x.rstrip(' \t') for x in text.removesuffix('\n').split('\n')]
+    return seen(a) == seen(b)
 
 
 def compiles(res):
@@ -273,21 +276,42 @@ def cell_cases(w):
             yield Case(at, unit(wrapped, given), STRICT, compiles)
 
 
+def anatomy_case(w, items):
+    """B53. A `fragment` must really be one, so that the mark hides no mistake."""
+    front = [*(i['code'] for i in items if i['id'] in w['uses']), w['given']]
+    name, source = f"{w['section']}/{w['id']}", snippet('\n'.join(w['d']['code']), *front)
+    if w['because']:
+        yield Case(name, source, FLAGS, lambda res: '`because: fragment` on code that compiles: take it out'
+                   if res['ok'] else fails('')(res))
+    else:
+        yield Case(name, source, STRICT, compiles)
+
+
 def item_cases(row):
     """B46, B47 and the fills of R110."""
     it, given = row['item'], row['given']
     name, code = it['id'], '\n'.join(it.get('code', []))
     if row['kind'] == 'predict':
         said = it['expect'] if 'expect' in it else next(o['text'] for o in it['options'] if o.get('ok'))
+        said = ' '.join(said.split())
+        shows = lambda res: ' '.join(res.get('stdout', '').split())
         if 'options' in it and re.search(r'\berror\b|not compile', said):
-            yield Case(name, program(code, given), FLAGS, fails(''))
+            # The words may also be what the program prints, so it runs first.
+            seen = {}
+            yield Case(name + ' as run', snippet(code, given), GO, lambda res: seen.update(
+                printed=not prints(None)(res) and shows(res) == said))
+            yield Case(name, snippet(code, given), FLAGS, lambda res: None if seen['printed'] else fails('')(res))
             return
 
         def judge(res):
-            problem = prints(None)(res)
-            got = ' '.join(res.get('stdout', '').split())
-            return problem or (None if got == ' '.join(said.split()) or not got and said.startswith('Nothing')
-                               else f'prints {res["stdout"]!r}, the answer is {said!r}')
+            if prints(None)(res):
+                return prints(None)(res)
+            got, plain = shows(res), lambda text: re.sub(r"""[\s"'`]""", '', text).lower()
+            if got != said and (got or not said.startswith('Nothing')):
+                return f'prints {res["stdout"]!r}, the answer is {said!r}'
+            # Another accepted answer is another way to type the output, and no other output.
+            odd = [x for x in it.get('accept', []) if (plain(x) != plain(got) if got else re.search(r'\d', x))]
+            return f'`accept` {odd[0]!r} is not what it prints: {got!r}' if odd else None
         yield Case(name, program(code, given), GO, judge)
     elif row['kind'] == 'fill':
         fills = [[]]
@@ -304,7 +328,9 @@ def item_cases(row):
         if not why:
             def judge(res):
                 line = error_line(res)
-                near = next((k for k in range(at + 2, len(lines) + 1) if lines[k - 1].strip()), at + 1)
+                # Something missing at the end of a line, such as `;`, is reported where the next one starts.
+                near = next((k for k in range(at + 2, len(lines) + 1) if lines[k - 1].strip()), at + 1) \
+                    if 'expected' in next(iter(diagnostics(res, 'error')), '') else at + 1
                 return (res['stderr'] if res['timed_out'] else 'compiles, so no line is a mistake' if res['ok']
                         else None if line in (at + 1, near) else f'the first error is on line {line}, not {at + 1}')
             yield Case(name, whole, FLAGS, judge)
@@ -346,6 +372,8 @@ def cases(dump):
                 out += scene_case(w, next(b for b in blocks if b['id'] == w['follows']), items)
             elif w['kind'] == 'cell':
                 out += cell_cases(w)
+            elif w['kind'] == 'anatomy':
+                out += anatomy_case(w, items)
         for row in (r for r in dump['items'] if r['section'] == sid):
             out += item_cases(row)
     for e in dump['glossary']:
@@ -402,7 +430,7 @@ def offline(dump):
         problems += [] if ok else [x for x in text.split('\n') if x]
     coached = [{'id': f"{w['section']}/{w['id']}", 'fmt': 'write', 'coach': w['d']['coach'],
                 'q': {'assertion': {'structure': w['d']['key']}}} for w in tasks if w['d'].get('coach')]
-    if dump['items']:
+    if dump['items'] or coached:
         ok, text = node('tests/lib/guided_selfcheck.mjs', '--sets', data=[
             {'track': dump['track'], 'exam': False, 'items': [r['item'] for r in dump['items']] + coached}])
         problems += [] if ok else [x for x in text.split('\n') if x]
@@ -428,10 +456,15 @@ def samples_match():
 # ------------------------------------------------------------------ self-test (B50)
 
 CPP = '```cpp '
+WIDGET = '```widget predict id=aa\nprompt: What?\n'
 SELFTEST = [
     # (what it shows, good, text of one section)
     ('body with its output', True, CPP + 'body id=aa\nstd::cout << 7;\n```\n```output\n7\n```'),
     ('body with another output', False, CPP + 'body id=aa\nstd::cout << 7;\n```\n```output\n8\n```'),
+    ('body that prints a blank at the end of a line', True, CPP + "body id=aa\nfor (int i = 1; i <= 3; ++i) { std::cout << i << ' '; }\n"
+     "std::cout << '\\n' << 4;\n```\n```output\n1 2 3\n4\n```"),
+    ('body that prints a blank in front', False, CPP + 'body id=aa\nstd::cout << " 7";\n```\n```output\n7\n```'),
+    ('body that prints an empty line more', False, CPP + 'body id=aa\nstd::cout << "7\\n\\n8";\n```\n```output\n7\n8\n```'),
     ('body with a warning', False, CPP + 'body id=aa\nint a = 1;\na == 2;\n```'),
     ('body that reads past an array', False, CPP + 'body id=aa\nint a[2] = {1, 2};\nint i = a[1];\nstd::cout << a[i];\n'
      '```\n```output\n0\n```'),
@@ -440,6 +473,8 @@ SELFTEST = [
     ('body on two items', True, CPP + 'item id=aa\nint twice(int n) { return n + n; }\n```\n' + CPP +
      'body id=bb uses=aa\nstd::cout << twice(4);\n```\n```output\n8\n```'),
     ('program', True, CPP + 'program id=aa\n#include <iostream>\nint main() {\n  std::cout << 7;\n}\n```\n```output\n7\n```'),
+    ('program that ends with code 3', False, CPP + 'program id=aa\n#include <iostream>\nint main() {\n  std::cout << 7;\n  return 3;\n}\n```\n'
+     '```output\n7\n```'),
     ('program without its #include', False, CPP + 'program id=aa\nint main() {\n  std::cout << 7;\n}\n```'),
     ('error', True, CPP + 'body id=aa error="was not declared"\nloaves = 2;\n```'),
     ('error with another phrase', False, CPP + 'body id=aa error="expected"\nloaves = 2;\n```'),
@@ -461,15 +496,46 @@ SELFTEST = [
      'option: It is an error (x)\n  why: Yes.\n```'),
     ('predict an error that is none', False, '```widget predict id=aa\nprompt: What?\ncode: int n = 7;\noption: 7\n  why: That is not it.\n'
      'option: It is an error (x)\n  why: Yes.\n```'),
+    ('predict an error in a function that is right', False, WIDGET + 'code: int twice(int n) { return n + n; }\noption: Nothing\n'
+     '  why: That is not it.\noption: It is an error (x)\n  why: Yes.\n```'),
+    ('predict an error in a template that is right', False, WIDGET + 'code:\n  template <typename T>\n  T twice(T n) { return n + n; }\n'
+     'option: Nothing\n  why: That is not it.\noption: It does not compile (x)\n  why: Yes.\n```'),
+    ('predict an error in a function', True, WIDGET + 'code: int twice(int n) { return n + n }\noption: Nothing\n  why: That is not it.\n'
+     'option: It is an error (x)\n  why: Yes.\n```'),
+    ('predict a text with the word error', True, WIDGET + 'code: std::cout << "error: oven cold";\noption: Nothing\n  why: That is not it.\n'
+     'option: error: oven cold (x)\n  why: Yes.\n```'),
+    ('predict another text with the word error', False, WIDGET + 'code: std::cout << "error: oven hot";\noption: Nothing\n'
+     '  why: That is not it.\noption: error: oven cold (x)\n  why: Yes.\n```'),
+    ('predict with an answer in quotes', True, WIDGET + 'code: std::cout << "Rye";\nanswer: Rye\naccept: "rye"\nwhy: As typed.\n```'),
+    ('predict that accepts another number', False, WIDGET + 'code: std::cout << 7 / 2;\nanswer: 3\naccept: 3.5\nwhy: Whole.\n```'),
+    ('anatomy', True, '```widget anatomy id=aa\ncode: int a = 1;\npiece: int a | the box | A box.\npiece: = 1; | the value | One.\n```'),
+    ('anatomy that is no C++', False, '```widget anatomy id=aa\ncode: int int = 12;\npiece: int int | the box | A box.\n'
+     'piece: = 12; | the value | One.\n```'),
+    ('anatomy on an item', True, CPP + 'item id=aa\nstruct Oven { int heat; };\n```\n```widget anatomy id=bb uses=aa\ngiven: const int hot = 220;\n'
+     'code: Oven big{hot};\npiece: Oven big | the box | An oven.\npiece: {hot}; | the value | Its heat.\n```'),
+    ('anatomy of a function', True, '```widget anatomy id=aa\ncode: int twice(int n) { return n + n; }\npiece: int twice(int n) | the head | A name.\n'
+     'piece: { return n + n; } | the body | The work.\n```'),
+    ('anatomy of a fragment', True, '```widget anatomy id=aa\ncode: for (int i = 0; i < 3; ++i)\npiece: for | the word | Again.\n'
+     'piece: (int i = 0; i < 3; ++i) | the head | Three times.\nbecause: fragment\n```'),
+    ('anatomy of a fragment that is none', False, '```widget anatomy id=aa\ncode: int a = 1;\npiece: int a | the box | A box.\n'
+     'piece: = 1; | the value | One.\nbecause: fragment\n```'),
     ('spot', True, '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 1;\n  int 2b = 2;\n  int c = 3;\nanswer: 2\nwhy: A digit.\n```'),
     ('spot on another line', False,
      '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 1;\n  int 2b = 2;\n  int c = 3;\nanswer: 1\nwhy: A digit.\n```'),
+    ('spot a missing `;`', True, '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 1\n  int b = 2;\nanswer: 1\n'
+     'fixed: int a = 1;\nwhy: The end.\n```'),
+    ('spot the first of two boxes with one name', False, '```widget spot id=aa\nprompt: Which?\ncode:\n  int loaves = 12;\n'
+     '  int loaves = 30;\n  int rolls = 1;\nanswer: 1\nwhy: Twice.\n```'),
+    ('spot the const instead of the change', False, '```widget spot id=aa\nprompt: Which?\ncode:\n  const int a = 1;\n  a = 2;\n'
+     'answer: 1\nfixed: int a = 1;\nwhy: It is const.\n```'),
     ('spot with two mistakes', False,
      '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 1;\n  int 2b = 2;\n  int 3c = 3;\nanswer: 2\nwhy: A digit.\n```'),
     ('spot a warning', True, '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 1;\n  a == 2;\nanswer: 2\nfixed: a = 2;\n'
      'because: warning\nwhy: It compares.\n```'),
     ('spot a warning on another line', False, '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 1;\n  a == 2;\nanswer: 1\n'
      'fixed: int a = 3;\nbecause: warning\nwhy: It compares.\n```'),
+    ('spot a warning that the next line gets', False, '```widget spot id=aa\nprompt: Which?\ncode:\n  int loaves;\n  std::cout << loaves;\n'
+     'answer: 1\nfixed: int loaves = 0;\nbecause: warning\nwhy: No value.\n```'),
     ('spot a wrong result', True, '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 7;\n  std::cout << a / 2;\nanswer: 2\n'
      'fixed: std::cout << a / 2.0;\nbecause: wrong result\nwhy: Whole.\n```'),
     ('spot a wrong result that is right', False, '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 8;\n'
@@ -485,6 +551,7 @@ SELFTEST = [
     ('cell with a key that does not compile', False, '```widget cell id=aa\ntask: Make it.\nkey: int 4;\ncoach: ^4 => No.\n'
      'miss: No.\n```'),
     ('vary', True, '```widget cell id=aa\ncode: std::cout << {{n:int 1..9=2}} * 3;\noutput: {{n*3}}\n```'),
+    ('vary that is right for even numbers only', False, '```widget cell id=aa\ncode: std::cout << {{n:int 0..100=2}} / 2 * 2;\noutput: {{n}}\n```'),
     ('vary with another sum', False, '```widget cell id=aa\ncode: std::cout << {{n:int 1..9=2}} * 3;\noutput: {{n+4}}\n```'),
     ('scene', True, CPP + 'body id=aa\nint a = 7;\na += 1;\n```\n```widget scene id=bb follows=aa\ntitle: A\n'
      'step: One.\n  box a int 7 new\nstep: Two.\n  box a int 8 write\n```'),
@@ -494,6 +561,7 @@ SELFTEST = [
     ('glossary value that is wrong', False, 'id: aa\nterm: aa\nsection: beg.a\ndef: One.\nexample: int a = 7 / 2;   // 4'),
     ('glossary item', True, 'id: aa\nterm: aa\nsection: beg.a\ndef: One.\nkind: item\nexample:\n'
      '  int twice(int n) { return n + n; }\n  const int four = twice(2);   // 4'),
+    ('glossary item without a result', True, 'id: aa\nterm: aa\nsection: beg.a\ndef: One.\nkind: item\nexample: int twice(int n) { return n + n; }'),
     ('glossary item in a body', False, 'id: aa\nterm: aa\nsection: beg.a\ndef: One.\nexample:\n  int twice(int n) { return n + n; }'),
 ]
 
@@ -597,9 +665,10 @@ def main():
         judged = [] if args.dry_run else judge_all(todo, backend, cache, jobs)[0]
         problems += [f'{where}: {c.name}: {p}' for c, p in judged if p]
         by_hand = sum(w['kind'] == 'scene' and not w['follows'] for w in dump['widgets'])
+        fragments = sum(w['kind'] == 'anatomy' and bool(w['because']) for w in dump['widgets'])
         print(f"{where}: {len(dump['words'])} sections, {len(dump['blocks'])} blocks, {len(dump['widgets'])} widgets, "
               f"{len(dump['items'])} questions, {len(dump['glossary'])} glossary entries; {len(todo)} programs "
-              f"{'not run (--dry-run)' if args.dry_run else 'compiled'}; {by_hand} scenes to check by hand"
+              f"{'not run (--dry-run)' if args.dry_run else 'compiled'}; {by_hand} scenes and {fragments} fragments to check by hand"
               + (f"; {left} programs left to CI" if (left := sum(c.unchecked for c, _ in judged)) else ''))
         if content and not todo:
             problems.append(f'{where}: nothing to check')

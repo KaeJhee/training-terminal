@@ -51,7 +51,7 @@ step: Nothing is left on the heap.
   screen kitchen closed
 ```
 
-```widget anatomy id=make-line
+```widget anatomy id=make-line uses=oven-timer
 code: auto timer = std::make_unique<OvenTimer>(25);
 piece: auto | the type, worked out for you | Here it is std::unique_ptr<OvenTimer>. The right side already says so.
 piece: timer = | the owner | A variable on the stack. It gets what the right side makes.

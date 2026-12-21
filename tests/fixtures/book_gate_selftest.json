@@ -1,10 +1,59 @@
 {
+"0158936352fa60760197d902a3440d8c2ce94d0c648c9ff43741acd72688bf3d": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "",
+"timed_out": false
+},
+"03639622bf5eba0a5e2fcb983eaab85d2732c13ce44a6e4790c7301bd952b996": {
+"ok": false,
+"stderr": "book: In function 'int twice(int)':\nbook:1:32: error: expected ';' before '}' token",
+"timed_out": false
+},
 "039885c10d994ac367dddef6e09161aac46ece3c8796b3c4475814041500370a": {
 "code": 1,
 "ok": true,
 "run_stderr": "\u001b[1mbook:3:17:\u001b[1m\u001b[31m runtime error: \u001b[1m\u001b[0m\u001b[1mindex 2 out of bounds for typ",
 "stderr": "",
 "stdout": "",
+"timed_out": false
+},
+"087b204caf186b869e5da30c92225d91b28db09975c352622de6525614db4b28": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"0ad48923319c7b3cfb77f48453a422d4ccceb1c717b33a18658a0b061bf12e3e": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"0e5c13a9196a438e102f2021f4b9b86f91f95cdeb83774ebb87a566369d42641": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"107a080a4fd2c513078c3cd0bee71f07f89767e6c9d7ca8329d42ae77bd02d21": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:1:9: error: expected unqualified-id before '=' token",
+"timed_out": false
+},
+"12d050431be7086bea4bb5de7714c2dec440ac01af3063dafb12cde88d26c54a": {
+"code": 3,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7",
+"timed_out": false
+},
+"1717dfc70a3cbda1de6370c75dbb074209a9526e56a8e8e21b8f85e538bdc71a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1 2 3 \n4",
 "timed_out": false
 },
 "1928ff7a3b81869fb0ed288dd79f6df38a50f0e380d57faf71ef41edfdaacd83": {
@@ -51,6 +100,11 @@
 "stdout": "2",
 "timed_out": false
 },
+"37f50919ce36235b8ba10636acc81cbc74685b4d14b35153754b2294fcfdc7df": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
 "3edf787e0fbb473479d8a55acf43b3ca048668492358792c126b0f37497c7071": {
 "ok": true,
 "stderr": "",
@@ -62,6 +116,24 @@
 "run_stderr": "",
 "stderr": "",
 "stdout": "3.5",
+"timed_out": false
+},
+"46ff8cffb458fb7d69a888479e8fb1c88fd6c4b98412ff1e8f0b65dd7f240985": {
+"ok": false,
+"stderr": "book: In function 'int twice(int)':\nbook:1:32: error: expected ';' before '}' token",
+"timed_out": false
+},
+"48b757abdb62f3d8eb5b75ed97cd072e06678753c94168703227f1b99ae7b574": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"49e8d689d545086634f7de46f5b70632713e24d81157f5353fa3ec7c1c75b42e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "50",
 "timed_out": false
 },
 "566499092d19373333efc6c7734f19469f785dd2220ad0eeb84ce8a20e507242": {
@@ -93,12 +165,36 @@
 "stdout": "3",
 "timed_out": false
 },
+"5f63f8c701cc4857a3f96d0abd89c2d0f216aec449c2e61f81da8b8d98857654": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0",
+"timed_out": false
+},
 "5f8bedd229ec7fa056b3a089314f6ea32757ee9d29a090731fdb670f6c851d8d": {
 "code": 0,
 "ok": true,
 "run_stderr": "",
 "stderr": "",
 "stdout": "\n@8",
+"timed_out": false
+},
+"63df8c217a0fd1926c7f34592753690f94a56926215f579d41cccf0ed553132c": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "2",
+"timed_out": false
+},
+"684b14062b63258ff2d4a4f4ca80aacbf61880773bc80022993ad30b6487b54b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "100",
 "timed_out": false
 },
 "690a84e9ce946e0353429b2ba0f1e5a477bb14f3753d5c124979a0ddfbc7e9b3": {
@@ -125,6 +221,11 @@
 "run_stderr": "",
 "stderr": "",
 "stdout": "4",
+"timed_out": false
+},
+"775d17a774a0bdabd59d150f8b275eb99c89300f053e4b08d9f93b40b77e45cc": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:5: error: redeclaration of 'int loaves'\nbook:1:5: note: 'int loaves' previously declared here",
 "timed_out": false
 },
 "78bc2169b9dddb52e5a5cb5379b6aa26a913da789c0a1c49fcc1d7682d7dc1a2": {
@@ -154,6 +255,14 @@
 "stdout": "4",
 "timed_out": false
 },
+"879c7e2582e9fcb577f16bab2e6087a70faac9a651e10b3bb894ea88e6628a2b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": " 7",
+"timed_out": false
+},
 "8cc466f037fb00f34cb9509980650141554bab053831825445e919092426d1f7": {
 "ok": true,
 "stderr": "",
@@ -165,9 +274,35 @@
 "stderr": "",
 "timed_out": false
 },
+"978ac9c0176b6304820db8aa85caa2260299d6ebe2cf044c8f17447523bc7a81": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0",
+"timed_out": false
+},
 "991d68a38d3d6ae9b884d702c3fc74fca164a25edb04943ed56910130de498df": {
 "ok": false,
 "stderr": "book: In function 'int main()':\nbook:2:3: error: statement has no effect [-Werror=unused-value]\ncc1plus: all warnings being treated as errors",
+"timed_out": false
+},
+"992d70f48f7b7257805600097318fba138aae2a76d460b0cc1f44890c6c79ae8": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "error: oven cold",
+"timed_out": false
+},
+"a284cfca4c501c9e2b083d878d3550bcdb6ee0b62a96f8ab13df25ad8076223b": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"a30ccd21f2fa314ceb4db57c56961ca973541a27b940e260b41c7acbf8004f2c": {
+"ok": true,
+"stderr": "",
 "timed_out": false
 },
 "a3b3809552c815efcf76770e4fae7193bb7782c3244a2fcde937fe0e15f4edfa": {
@@ -176,6 +311,19 @@
 "run_stderr": "",
 "stderr": "",
 "stdout": "44",
+"timed_out": false
+},
+"a76da6c2d01a157a84dd73d8a50e1a8a34c3182a5196bd873077bc4ab5a8264b": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "error: oven hot",
+"timed_out": false
+},
+"a7d622d76ce94ff403d55160b9d2e79cbcd1861fa9b7d85ff903b7af4a63be12": {
+"ok": true,
+"stderr": "",
 "timed_out": false
 },
 "a9e7691d111c86e534212f5449828f863adab87ef70b3f6ac62058d32b8e6928": {
@@ -187,6 +335,16 @@
 "timed_out": false
 },
 "ae5ae378cf96c076e32bba10f5bf19bef5cf1e16ee44acce7e0135b9a44cfa71": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"b017fd15a8e4c594e0ed1c670d453e657adf994cbc7390bfa64d7b739fc306ed": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:1: error: expected ',' or ';' before '}' token",
+"timed_out": false
+},
+"b7b397d50edab02f5da5eff8ea999e151417606f89e8388fb2e3e8655447b5e0": {
 "ok": true,
 "stderr": "",
 "timed_out": false
@@ -206,9 +364,19 @@
 "stderr": "book: In function 'int main()':\nbook:2:5: error: expected unqualified-id before numeric constant\nbook:3:5: error: expected unqualified-id before numeric constant",
 "timed_out": false
 },
+"c05617e11127970faa0decad9c56041ba114501d2c5d6e14862efc5091089f36": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:3: error: assignment of read-only variable 'a'",
+"timed_out": false
+},
 "c1643a9529dff25108f8907a5608d67537385b54ecb41d75c11d9bcbfd0c83fd": {
 "ok": false,
 "stderr": "book: In function 'int main()':\nbook:2:3: error: statement has no effect [-Werror=unused-value]\ncc1plus: all warnings being treated as errors",
+"timed_out": false
+},
+"c1b36759babe3f59076d8adc35594d3a4650983a9bc806886f194b9d85f7bf0f": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:1: error: expected primary-expression before '}' token",
 "timed_out": false
 },
 "c36cd5e6f16d1469119b6b8426529eef3c53337729c47a908c8c55948c342b2a": {
@@ -248,6 +416,11 @@
 "stdout": "4",
 "timed_out": false
 },
+"da7bb6da11f744ddeadeee1023fc6c37010f5da644ec51c7819ce119f190ca17": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:2:1: error: expected ',' or ';' before 'int'",
+"timed_out": false
+},
 "dc265e2c034443ffe974fedbea806902fc2d4f18d7a22a4c77681b8672badf79": {
 "code": 0,
 "ok": true,
@@ -256,7 +429,35 @@
 "stdout": "1.5",
 "timed_out": false
 },
+"df8a3227186ac28bbb0576234902d08ba0e67d0ad04e52ba84fbc3044b08d854": {
+"ok": false,
+"stderr": "collect2: error: ld returned 1 exit status",
+"timed_out": false
+},
+"e05e43a8a44b9efa0318f3c80882c3a86ff22161d6569949f2d0c0855183d8c9": {
+"ok": false,
+"stderr": "collect2: error: ld returned 1 exit status",
+"timed_out": false
+},
+"e0fc86e34cc984453bb1fde08d17723069ed68474d5ef88264ab81cf5117e019": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"e4a2d2541ef68df0b0af8ff932c3ad1b2facfb561e52bd92db1afe333d14c0dc": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "Rye",
+"timed_out": false
+},
 "e4f3848abd4ab2873da7c145111a83e8776efe2afaf9d8ca6180f49aaa70abc3": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
+"e51a168eb2203e5f6ced804a9df780bc8bc68bf87387e7bc08c4b12ef101f260": {
 "ok": true,
 "stderr": "",
 "timed_out": false
@@ -272,6 +473,11 @@
 "run_stderr": "",
 "stderr": "",
 "stdout": "3",
+"timed_out": false
+},
+"ebc65f52e5c88b4e5dc6ed0a6e46d79f4703c7295db965ced8fe472c5d0c306c": {
+"ok": true,
+"stderr": "",
 "timed_out": false
 },
 "ebf26cf383ee8fd53e08f50ddce10f7391b0fd638bfdb3dd1ebaff9449f68177": {
@@ -308,6 +514,19 @@
 "run_stderr": "",
 "stderr": "",
 "stdout": "4",
+"timed_out": false
+},
+"f8d4174bcfb53076231bc68a5c8b30703d20617f9cbfc7eaadc33359b0129d19": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "7\n\n8",
+"timed_out": false
+},
+"f96e4e4bbed3501d1247136394fd29201fcc5a077afa5ca743e964bf5e13b330": {
+"ok": true,
+"stderr": "book: In function 'int main()':\nbook:2:14: warning: 'loaves' is used uninitialized [-Wuninitialized]\nbook:1:5: note: 'loaves' was declared here",
 "timed_out": false
 },
 "fe4a64e3ba7bbe4176e48b0872c635b2cfd9c28c9def4b9c2995108957390975": {
