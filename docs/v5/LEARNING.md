@@ -172,7 +172,7 @@ The shape of an item and its token rule are `ENGINEERING.md` 4.1 and 5.1; nothin
 
 | Id | Field | Why |
 |---|---|---|
-| L-12 | `coach`: `[[regex, say], ...]` on `type_along` and `write`, tried in order against the learner's text, as typed, after a failed grade. The first match replaces the default text. | LD3. On `write`, the engine's own message is never shown in this tier. |
+| L-12 | `coach`: `[[regex, say], ...]` on `type_along` and `write`, tried in order after a failed grade: on `write` against the text as typed, on `type_along` against the folded text (`ENGINEERING.md` 5.1), so curly quotes never get "no opening quote mark". The first match replaces the default text. | LD3. On `write`, the engine's own message is never shown in this tier. |
 | L-13 | `miss`: the text when no `coach` or `wrong` entry matches (per blank in `fill_gap`; on the item for `type_along`, `write` and typed `predict`). | "Not yet. Look at the hint" teaches nothing. |
 | L-14 | `wrong[].input` may be a list of strings. A typed `predict` has `wrong` and `miss` too, as `cpp_beg_08` shows. | Same feedback for `Int` and `INT`. |
 | L-15 | `raw: true` on a blank: compare it exactly, not as tokens. | A gap inside quote marks (`\n`) or a lone quote mark is not a run of tokens. |
@@ -255,7 +255,7 @@ Then page 1:
   ],
   "coach": [
     ["^\\s*S(td|TD)|Cout|COUT", "Small letters all the way: std::cout. Big and small letters are different in C++."],
-    ["^\\s*cout", "Good, that is the right word. It lives in the standard toolbox, so it needs std:: in front."],
+    ["^\\s*cout\\b", "Good, that is the right word. It lives in the standard toolbox, so it needs std:: in front."],
     ["std\\s*(:|;;|;)\\s*cout", "Two colons sit between std and cout, with no space."],
     [">>", "The arrows point the other way. They point at the screen, because the text travels to it: <<"],
     ["cout\\s*<\\s*\"", "One arrow is missing. It is two < signs side by side: <<"],
@@ -693,7 +693,7 @@ Then page 1:
   "coach": [
     ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. This task needs no quotes, and the semicolon is the plain one."],
     ["^\\s*//", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
-    ["main\\s*\\(", "Good, that is what a full program looks like. Here, type only the line inside the braces."],
+    ["\\bmain\\s*\\(", "Good, that is what a full program looks like. Here, type only the line inside the braces."],
     ["^\\s*int\\s+tire_count\\s*=\\s*8\\s*;\\s*\\S", "Your first line is right. Send only that line."],
     ["==", "One = is enough. One = puts the value in the box."],
     ["\"\\s*8|8\\s*\"", "8 is a number, so it needs no quote marks. An int box holds whole numbers, not text."],

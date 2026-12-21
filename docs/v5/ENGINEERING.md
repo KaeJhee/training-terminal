@@ -182,7 +182,7 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 | `code` | as below | array of at most 8 lines, each at most 37 characters (the phone terminal has 41 columns, less a 4-space indent). Longer is an error, `steps[].line` and accepted answers included |
 | `concepts`, `assumes` | all | ids from `concepts.json`; at most 2 in `concepts` (L-4) |
 | `run` | items with code | `{"pre":[...], "post":[...], "stdout":"..."}`: how the code gate executes the item (section 11.3) |
-| `coach` | `type_along`, `write` | `[[regex, say], ...]`, tried in order on the text as typed (L-12) |
+| `coach` | `type_along`, `write` | `[[regex, say], ...]`, tried in order (L-12) |
 | `miss` | `type_along`, `write`, typed `predict`; per blank in `fill_gap` | the text when nothing more exact matches (L-13). Required on tier items |
 | `wrong` | typed `predict`; per blank in `fill_gap` | `[{"input": "Int" or ["Int","INT"], "say": "..."}]` (L-14) |
 | `proof` | CUDA and HIP `predict` and `spot_mistake` | one signed line, where no compiler can show the result (E94) |
@@ -231,37 +231,42 @@ LEARNING.md section 4 owns the file's shape, the reach of each tier and the chec
 ```
 GuidedEngine.grade(item, input, ctx) -> { ok, graded, code, detail, blank?, option? }
    input: string; for fill_gap an array of strings
-   ctx:   { lang, exam, step, order }   // order = shuffled option indexes
+   ctx:   { lang, exam, step, order, misses }   // step from 0; order = shuffled option
+                                                // indexes; misses = wrong answers so far
+   blank: the first gap that is not right, from 1
+   option: the chosen entry of item.options, or line / piece, from 0 (never the place on screen)
+GuidedEngine.problems(line, lang)   -> [reason, ...]   // E66; [] = a fine target
+GuidedEngine.coachText(item, text)  -> string          // coach, then miss: for `write` items
 ```
 
-It never throws. Input is capped at 500 characters (`code:'long'`). `graded:false` means "not an answer" (blank, or an unknown letter): it is not a miss and is not recorded. It touches no DOM, storage, clock or random source.
+It never throws. Input is capped at 500 characters (`code:'long'`). `graded:false` means "not an answer" (blank, too long, two lines, an unknown letter, or an item or `order` it cannot read): it is not a miss and is not recorded. In an exam a graded result holds only `ok`, `graded`, `code` (`ok` or `wrong`) and "Saved."; the flow adds "Question 6 of 12.". It touches no DOM, storage, clock or random source.
 
 ### 5.1 Normalisation
 
-**Device folding**, all formats, first: curly quotes to straight, no-break and other Unicode spaces to a space, an em dash to `--`, zero-width characters removed. If anything folded and the answer is right, `detail` adds: "Your keyboard typed curly quotes; code needs straight ones. Fixed for you."
+**Device folding**, all formats, first: curly quotes to straight, no-break and other Unicode spaces to a space, an em dash to `--`, zero-width characters removed. The text as typed is tried first, because a target may hold such a character inside its quotes. If the answer is right only after folding, `detail` adds: "Your keyboard typed curly quotes; code needs straight ones. Fixed for you." (for a dash: "one long dash; code needs two short ones"; for a space: "added a special space; code needs plain ones").
 
 **Token rule** (`type_along`, `fill_gap`): two lines are equal when their token sequences are equal. Spaces between tokens never matter; spaces that split or join a token always do.
 
 1. Strip trailing blanks. A line break inside the input is not graded: "One line at a time".
 2. Python: the number of leading spaces must match (a tab counts 4). Other languages: leading blanks are ignored.
 3. A C++, CUDA or HIP line starting with `#`: compare the directive word, then the rest of the line exactly.
-4. Word: `[A-Za-z_$][A-Za-z0-9_$]*`. A word touching a quote is one token with it (`f"..."`), except in SQL.
-5. Number: digits with `_`, `'`, one `.` not followed by another `.`, an exponent, and any suffix. So `0..5` is three tokens and `1.0f` is one.
-6. String: from quote to matching quote with `\` escapes, compared exactly, inner spaces and capitals included. An unclosed string runs to the end of the line.
-7. In JavaScript, one `;` at the end of the line is dropped on both sides, because page 1 calls it optional.
-8. Operators: longest match from one fixed list (`<<<`, `>>>`, `===`, `!==`, `==`, `!=`, `<=`, `>=`, `=>`, `->`, `::`, `&&`, `||`, `++`, `--`, `+=`, `-=`, `..=`, `..`, `**`, `//`, `<<`, `>>`, `<>` and the rest of the languages' compound operators), else one character. So `= =` is not `==`.
+4. Word: `[A-Za-z_$][A-Za-z0-9_$]*`. A word touching a quote, on either side, is one token with it (`f"..."`, `"..."s`), except in SQL, where only `x'41'` is. Rust's `'a` and `r#name`, JavaScript's `#name` and SQL's `@name` are one token.
+5. Number, as the language cuts it: digits with `_` (C++ family: `'` too), one `.`, an exponent, and any suffix; `.5` is one token. So Rust's `0..5` is three tokens and `1.0f` is one. In C++, `0xe+1` is one (wrong) number, as for the compiler.
+6. String: from quote to matching quote with `\` escapes, compared exactly, inner spaces and capitals included. In SQL `\` is a plain character and `''` is a quote inside the text. An unclosed string runs to the end of the line. A comment is one token, compared exactly.
+7. In JavaScript, one `;` at the end of the line is dropped on both sides, because page 1 calls it optional. Not when the line does not end a statement: after an `if`, `for` or `while` header, a lone `}` or `else`, an operator, inside `(`, `[` or an object, or when the next line of the item goes on (`.then`, `(`, `[`, `else`). In a gap, only when the gap ends its line.
+8. Operators: longest match from the fixed list of the item's language (together: `<<<`, `>>>`, `===`, `!==`, `==`, `!=`, `<=`, `>=`, `=>`, `->`, `::`, `&&`, `||`, `++`, `--`, `+=`, `-=`, `..=`, `..`, `**`, `//`, `<<`, `>>`, `<>` and the rest of the languages' compound operators), else one character. So `= =` is not `==`. One shared list would refuse `less< >` and `char * * p`, because `<>` and `**` are operators elsewhere.
 9. Capitals matter, except in SQL words and names outside quotes.
 
 A throwaway prototype of these rules, without rule 7, gave the intended verdict on 24 of 24 probe pairs. Accepted: `int  bay_count=4 ;`. Refused: `intbay_count`, `= =`, `"Hi  there"`, `f "{n}"`, `1. 5`, and SQL's `'al'` for `'Al'`.
 
-**E66.** Targets may not contain comments, regex literals, template literals, triple quotes, raw strings, or a non-ASCII character outside a string. Without those, equal tokens on one line mean the same code, which is what makes the rule safe.
+**E66.** Targets may not contain comments, regex literals, template literals, triple quotes, raw strings, or a non-ASCII character outside a string, nor a Python f-string with its own quote mark inside a `{...}`. Without those, equal tokens on one line mean the same code, which is what makes the rule safe. `GuidedEngine.problems(line, lang)` names each breach; the engine compares a target that has one as plain text (a comment excepted, since it is one token), so a lint that misses it cannot cause a false accept.
 
 ### 5.2 Grading per format
 
 | Format | Right when | Notes |
 |---|---|---|
 | `type_along` | tokens equal the current `line` | Each step is graded; the item is done after the last. Quote style must match; the message says when the language allows both |
-| `fill_gap` | every blank's tokens equal one `accept` entry, or the tuple equals one of `sets` | Typing the whole line is accepted too, when it equals the line rebuilt with an accepted answer |
+| `fill_gap` | every blank's tokens equal one `accept` entry, or the tuple equals one of `sets` | Typing the whole line is accepted too, when it equals the line rebuilt with an accepted answer; it then fills every empty gap of that line. Each line is compared again with its gaps filled in, so a gap inside quote marks is exact and one at the start of a Python line takes no space in front. A gap that is still empty: `graded:false` |
 | `spot_mistake` | the number equals `answer` | `3`, `line 3` and `#3` all work |
 | `choose`, `predict` with `options` | the letter maps, through `ctx.order`, to the `ok` option | `b`, `B`, `b)`, `b.`, and `2` for the second option. If the text of any option is a number, as in `cpp_beg_07`, a typed number is `graded:false`: "Type the letter, A to D." The same in the exam. For `predict`, also the option's exact text, unless some option's text is a single letter or a number |
 | `predict` with `expect` | after trimming both ends, the text equals `expect` or an `accept` entry | Case and inner spaces matter; `4` is not `4.0` |
@@ -272,11 +277,12 @@ A throwaway prototype of these rules, without rule 7, gave the intended verdict 
 | Situation | Text |
 |---|---|
 | Correct | "Correct." and `why` |
-| `type_along` | the first `coach` text that matches, else `miss`. Without either, it names the first different token: "You typed `Int`. The line has `int`: capital letters matter." or "The `;` at the end is missing." |
+| `type_along` | the first `coach` text that matches the folded text (what was graded), else `miss`. Without either, it names the first different token: "You typed `Int`. The line has `int`: capital letters matter." or "The `;` at the end is missing." |
 | `fill_gap`, typed `predict` | the matching `wrong[].say`, else `miss`. It never prints an accepted answer or its length |
 | Option formats | the chosen option's own `why`. It never says which one is right |
-| Typed `predict`, before `wrong` | quotes added: "Leave out the quote marks: only the text inside is printed." Right but for capitals: "Nearly: check the capital letters." |
-| Second miss on an item | one more line: "Type `show` to see the answer." |
+| Typed `predict`, before `wrong` | right but for added quotes: "Leave out the quote marks: only the text inside is printed." With another text inside the quotes, `wrong` is looked up for that text. Right but for capitals: "Nearly: check the capital letters." |
+| `raw` gap, right but for a space around it | "Nearly: take away the space before or after it." |
+| Second miss on an item | one more line, when `ctx.misses` is 1 or more: "Type `show` to see the answer." The book leaves `misses` out |
 | Exam | only "Saved. Question 6 of 12." |
 
 Every text follows C9: no blame, no unexplained word. *Accept:* `guided_qa.mjs` asserts that no reject text for `fill_gap`, `predict`, `choose` or `spot_mistake` states the answer, and reports authored `say` and `why` texts that contain it as a token sequence.
