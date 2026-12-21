@@ -12554,23 +12554,15 @@
       derive: () => new Set([].concat(...bookRecords('ghost.gloss.v1', 't').map(([, v]) => bookIds(v)))).size >= 25 },
   ].map((d) => Object.assign({ own: true, when: () => (d.book ? BOOKS_ON : BEG_TRACKS.length > 0) }, d));
 
-  /* The tier's flow (E12-E18, E36, E45, E68-E72). TerminalApp only has one-line
-     hooks into it. `app._beg` is null, or where the learner is:
-       { track, mode: 'tier' | 'exam', path, pos, step, gaps, misses, order, tried }
-     path   pages and items in order; pos -1 is the first screen, before path[0]
-     step   the line of a type_along on screen     gaps   gaps filled so far
-     order  the shuffled options                   tried  the last wrong answer
-     misses wrong answers on this item, stored ones too until it is done
-     While it is set, `app.currentQ` is a stand-in { id, prompt, beg } without a
-     key, an option or a hint; that of a `write` item also has its `q`.
-     Chunk 4 (the exam) fills exam(), sets mode 'exam' and branches on it in
-     answer(), command(), _show(), _draw() and _sr(). */
+  /* The tier's flow; fields of `app._beg` and rules: docs/v5/ENGINEERING.md 5.3,
+     5.4 and 6. TerminalApp has one-line hooks into it. The exam (chunk 4) fills
+     exam() and branches on mode 'exam' in answer(), command(), _show(), _draw(), _sr(). */
+  const BEG_ABOUT = 'Ten short items, with a page to read before each new idea.', BEG_NOTHING = 'There is nothing to answer here. Press Enter.';
   const BeginnerFlow = {
     WORDS: ['next', 'back', 'show', 'exam', 'skip'],
     _loadFailed: false,
     _top: null,
 
-    /** Fetch beginner-bundle.js. A failed load is tried again by the next `start`. */
     load(done) {
       const s = document.createElement('script');
       s.src = 'beginner-bundle.js?v=' + encodeURIComponent(ASSET_V.beginner);
@@ -12580,26 +12572,24 @@
       s.onerror = () => { this._loadFailed = true; };
       document.body.appendChild(s);
     },
-    /** The answer buttons in the action bar and on the card. */
     init(app) {
       const btn = (e) => e.target && e.target.closest && e.target.closest('[data-beg]');
-      document.addEventListener('mousedown', (e) => { if (btn(e)) e.preventDefault(); });   // the focus stays where it is
+      document.addEventListener('mousedown', (e) => { if (btn(e)) e.preventDefault(); });
       document.addEventListener('click', (e) => { const b = btn(e); if (b) this.pick(app, b.dataset.beg, b.parentNode.id); });
     },
     _tier(track) {
       const t = window.BEGINNER_BUNDLE && window.BEGINNER_BUNDLE.tracks;
       return (t && Object.prototype.hasOwnProperty.call(t, track) && t[track]) || null;
     },
-    /** The words after `start <track>`: null, or { n, exam, fresh } where n 0
-     *  is "where I was". Other extra words are ignored, as ever. */
+    /** The words after `start <track>`: null, or { n, exam, fresh }; n 0 is "where I was". */
     parse(words) {
       const w = words.map((x) => x.toLowerCase());
       if (w[0] !== 'beginner' && w[0] !== 'beg') return null;
       return { n: /^([1-9]|10)$/.test(w[1] || '') ? Number(w[1]) : 0, exam: w[1] === 'exam', fresh: w[2] === 'new' };
     },
-    /** What is on screen: { page, n }, { item, n }, or {} for the first screen. */
+    /** { page, n }, { item, n }, or {} for the first screen. */
     here(app) { return app._beg.path[app._beg.pos] || {}; },
-    /** `write` is the one format in which Enter is a new line. */
+    /** Is Enter a new line? */
     typing(app) { const it = this.here(app).item; return !!it && it.fmt === 'write'; },
 
     async enter(app, track, want, seq) {
@@ -12620,7 +12610,7 @@
       st.logActivity('enter', `${T} track`);
       app._visit = newScope(track);
       if (!app._reportKeep) app._fx('reportHide');
-      // Nothing here waits for an engine; only item 10 does (L-9).
+      // Only item 10 waits for it (L-9).
       const engine = app._engineFor(track);
       if (!engine.ready && !engine.failed) { Promise.resolve(engine.init()).catch(() => {}); app.updateEngineStatus(); }
 
@@ -12643,8 +12633,8 @@
       app.writeWrapped(`  ${C.amber}>> ${T} TRACK ENGAGED${C.reset}  ${C.dim}(Absolute Beginner, ${d.length}/${BEG_SIZE})${C.reset}`);
       if (note) this._say(app, note);
       if (isNew && !cleared) {
-        // The first screen waits for Enter: printed under it, page 1 would push it out of sight.
-        const lines = [`These are the first steps in ${trackLabel(track)}: ten short items, with a page to read before each new idea.`,
+        // Waits for Enter: page 1 would push it out of sight.
+        const lines = [`These are the first steps in ${trackLabel(track)}. ${BEG_ABOUT}`,
           `Know the basics already? Type \`exam\`: ${BEG_EXAM_N} questions, ${BEG_EXAM_PASS} right opens Introductory.`,
           (first ? 'You type at the bottom and press Enter. Three words always work here: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. ' : '') + 'Press Enter to start.'];
         this._show(app, -1);
@@ -12655,10 +12645,7 @@
       // A phone keeps its keyboard down: the page or the buttons come first.
       if (app._beg && isNarrowView() && document.activeElement !== app.term.textarea) document.getElementById('btn-submit').focus();
     },
-    /** Chunk 4: draw, ask and score. `fresh`: drop a paused run. */
     exam(app, track, fresh) { this._tell(app, 'The exam is not open yet.'); },
-
-    /* ---------- one place on the path ---------- */
 
     /** Go to path[pos]. `said` leads the one live message of this step. */
     async _go(app, pos, seq, said) {
@@ -12668,7 +12655,7 @@
       this._draw(app);
       this._ready(app, (said ? said + ' ' : '') + this._sr(app));
     },
-    /** Item 10 is graded by the track's own engine. False after Ctrl+C. */
+    /** False after Ctrl+C. */
     async _engine(app, track, seq) {
       const e = app._engineFor(track);
       if (!e.ready && !e.failed) {
@@ -12707,7 +12694,6 @@
       if (it.options) return B.order.map((o, i) => ({ key: 'ABCDE'[i], text: it.options[o].text }));
       return it.fmt === 'spot_mistake' ? (it.target === 'token' ? it.tokens : it.code).map((text, i) => ({ key: String(i + 1), text })) : [];
     },
-    /** The code to show: the line to type, or the item's own, but not lines that are choices. */
     _code(B, it) { return it.steps ? [it.steps[B.step].line] : it.target === 'line' ? [] : it.code || []; },
     /** A code line with gap(k) in place of gap k. */
     _fill(line, gap) { return line.replace(GuidedEngine.MARKER, (m, k) => gap(Number(k))); },
@@ -12717,15 +12703,12 @@
           : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : 'Type what the screen shows, then press Enter.';
     },
 
-    /* ---------- terminal ---------- */
-
     _say(app, text, colour) {
       String(text).split('\n').forEach((l) => app.writeWrapped(`  ${colour || app.C.dim}${l}${app.C.reset}`));
     },
-    /** Say it in the terminal and to a screen reader, then a new prompt. */
     _tell(app, text) { this._say(app, text); this._ready(app, text); },
-    /** Every step ends here: the prompt, the one live message, and a view that
-     *  starts where the step started when the step is taller than the terminal. */
+    /** The end of every step: one live message, the prompt, and the view: from
+     *  the step's first line when it is taller than the terminal. */
     _ready(app, said, prompted) {
       const term = app.term, top = this._top || {};
       this._top = null;
@@ -12768,7 +12751,7 @@
       parts.forEach(([t, says]) => app.writeWrapped(`  ${C.amber}${t.padEnd(wide)}${C.reset}  ${C.dim}${says}${C.reset}`, { hang: 4 + wide }));
       app.writeln('');
     },
-    /** What is on screen, as one line for a screen reader. */
+    /** The step for a screen reader. */
     _sr(app) {
       const B = app._beg, at = this.here(app), it = at.item;
       if (!it) return `Page: ${at.page.title}. Read it in the Question panel. Press Enter to go on.`;
@@ -12778,14 +12761,12 @@
       return `Item ${at.n} of ${BEG_SIZE}. ${app.currentQ.prompt} ${code} ${it.options ? list.join(' ') : ''} ${this._how(B, it)}`.replace(/\s+/g, ' ');
     },
 
-    /* ---------- answers ---------- */
-
-    /** Enter, CHECK, NEXT or a tap. The text has left the prompt already. */
+    /** Enter, CHECK, NEXT or a tap. */
     async answer(app, input, seq) {
       const B = app._beg, C = app.C, at = this.here(app), it = at.item, st = app.state, track = B.track;
       this._mark(app);
       if (!it) {
-        if (input.trim()) { this._tell(app, 'There is nothing to answer here. Press Enter.'); return; }
+        if (input.trim()) { this._tell(app, BEG_NOTHING); return; }
         if (at.page) BegLog.page(track, at.n);
         await this._go(app, B.pos + 1, seq);
         return;
@@ -12804,7 +12785,7 @@
       }
       if (!r.graded) {
         if (!(r.blank > typed.length)) { this._tell(app, r.detail); return; }
-        B.gaps = typed;                                  // this gap is filled; now the next one
+        B.gaps = typed;
         this._refresh(app);
         this._ready(app, this._how(B, it));
         return;
@@ -12844,8 +12825,8 @@
       app._leaveTrack({});
       this._ready(app, (said ? said + ' ' : '') + text);
     },
-    /** The tier is cleared now (`how`: 'CLEARED' or 'TESTED OUT'): the record, once
-     *  per track, then the Introductory lesson and the first question (E36). */
+    /** `how`: 'CLEARED' or 'TESTED OUT'. The record, once per track, then the
+     *  Introductory lesson and the first question (E36). */
     async clear(app, how, seq, said) {
       const track = app._beg.track, C = app.C, e = BegLog.get(track), first = BegLog.cleared(track);
       const cells = Array.from({ length: BEG_SIZE }, (_, i) => {
@@ -12858,7 +12839,7 @@
         this._say(app, 'Introductory is open.', C.green);
         app.state.logActivity('unlock', `${trackUpper(track)} ${TIER_LABELS.introductory}`);
       }
-      app.shownConcepts.delete(track + ':introductory');   // the lesson always comes before question 1
+      app.shownConcepts.delete(track + ':introductory');
       await app.cmdStart(track, seq, { fromBeg: true });
       if (app.mode !== 'TRACK' || app._aborted(seq)) return;
       this._ready(app, `${said ? said + ' ' : ''}Absolute Beginner in ${trackLabel(track)}: ${how.toLowerCase()}. Introductory is open. Read the lesson first, then question 1.`, true);
@@ -12870,9 +12851,7 @@
       } catch (_) { /* presentation only */ }
     },
 
-    /* ---------- help ---------- */
-
-    /** A typed command for which the tier has its own answer; false for the rest. */
+    /** False: not a command of the tier. */
     async command(app, word, seq) {
       const B = app._beg, C = app.C, at = this.here(app);
       if (word === 'next' || word === 'skip') {
@@ -12908,7 +12887,7 @@
       return true;
     },
     canShow(app) { return !!this.here(app).item && app._beg.misses >= 2; },
-    /** Help on the item. The caller writes the prompt and puts the draft back. */
+    /** The caller writes the prompt and puts the draft back. */
     _help(app, head, lines, tail) {
       if (head) this._say(app, head, app.C.amber);
       lines.forEach((l) => this._say(app, l, app.C.reset));
@@ -12919,17 +12898,16 @@
     },
     hint(app) {
       const at = this.here(app), it = at.item;
-      if (!it) { this._help(app, '', ['There is nothing to answer here. Press Enter.']); return; }
+      if (!it) { this._help(app, '', [BEG_NOTHING]); return; }
       const list = hintLadder(it.q || it), n = Math.min((app._hintPos.get(it.id) || 0) + 1, list.length);
       app._hintPos.set(it.id, n);
       BegLog.hint(app._beg.track, at.n, n);
       this._help(app, `💡 Hint ${n} of ${list.length}`, [list[n - 1]], n < list.length ? 'Type `hint` again for the next one.'
         : 'That was the last hint.' + (this.canShow(app) ? ' `show` shows the answer.' : ''));
     },
-    /** `show`, `reveal` and SHOW ME: the answer and why. The learner still enters it. */
     show(app) {
       const B = app._beg, at = this.here(app), it = at.item;
-      if (!it || !this.canShow(app)) { this._help(app, '', [it ? 'One more try first. `hint` gives you a nudge.' : 'There is nothing to answer here. Press Enter.']); return; }
+      if (!it || !this.canShow(app)) { this._help(app, '', [it ? 'One more try first. `hint` gives you a nudge.' : BEG_NOTHING]); return; }
       BegLog.shown(B.track, at.n);
       let lines;
       if (it.steps) lines = [it.steps[B.step].line];
@@ -12941,21 +12919,20 @@
       else lines = it.fmt === 'predict' ? [it.expect] : [`${it.answer}. Put right, it reads:`, it.fix];
       this._help(app, 'The answer', lines.map((l) => '  ' + l).concat(it.why), 'Now enter it yourself. The item still counts.');
     },
-    /** Up, first: the last wrong answer to this item (it never enters the history). */
+    /** Up: first the last wrong answer, which is not in the history. */
     recall(app) {
       const last = app._beg.tried[app._beg.gaps.length];
       if (last === undefined || app.inputBuffer || app.historyIdx < app.history.length) return false;
       app._replaceBuffer(last);
       return true;
     },
-    /** A paste of several lines: the first one only, and not sent. */
     paste(app, data) {
       const lines = data.split(/[\r\n]+/).filter((l) => l.trim());
       if (lines.length < 2 || this.typing(app)) return data;
       app.runAside(() => this._tell(app, 'One line at a time: only the first line was pasted.'));
       return lines[0];
     },
-    /** A map cell or a link to `qid`: what to say in place of a preview, or ''. */
+    /** What a map cell or link says in place of a preview, or ''. */
     goto(app, qid) {
       if (app._beg && app._beg.mode === 'exam') return 'Not during the exam. `exit` pauses it.';
       const m = /^([a-z]+)_beg_(0[1-9]|10)$/.exec(qid), t = m && BEG_TRACKS.find((x) => BEG_PREFIX[x] === m[1]);
@@ -12965,10 +12942,7 @@
         : `Finish Absolute Beginner in ${trackLabel(x.track)} first, or test out with \`start ${x.track} beginner exam\`.`;
     },
 
-    /* ---------- buttons and card ---------- */
-
-    /** A tap or click on an answer: the same as typing it and Enter. The terminal
-     *  is not given the focus, so a phone keyboard stays down. */
+    /** Types an answer and Enter, without giving the terminal the focus. */
     async pick(app, key, box) {
       if (app._busy || !app._beg) return;
       const inside = 'beg' in document.activeElement.dataset;
@@ -12988,7 +12962,6 @@
         box.appendChild(b);
       });
     },
-    /** The action bar: in the tier, and as it was after it. */
     bar(app) {
       const $ = (id) => document.getElementById(id), B = app.mode === 'TRACK' ? app._beg : null, box = $('guided-bar');
       const at = B ? this.here(app) : {}, it = at.item, sub = $('btn-submit'), rev = $('btn-reveal');
@@ -13018,7 +12991,7 @@
       tag.append(hEl('span', 'tier-pill', 'Beg'), hEl('span', 'q-tag-text', trackUpper(B.track) + (it ? ` · ${at.n}/${BEG_SIZE} · ${it.id}` : at.page ? ` · page ${at.n}` : ' · absolute beginner')));
       card.appendChild(tag);
       if (at.page) add('div', 'gq-page').innerHTML = at.page.html;
-      else add('div', 'q-prompt', it ? q.prompt : 'Ten short items, with a page to read before each new idea.');
+      else add('div', 'q-prompt', it ? q.prompt : BEG_ABOUT);
       if (it) {
         const code = this._code(B, it), list = this._choices(B, it);
         if (code.length) {

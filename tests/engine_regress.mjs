@@ -8109,7 +8109,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const HELP = 'You type at the bottom and press Enter. Three words always work here: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. Press Enter to start.';
     f.fresh();
     let out = await f.send('start cpp\r');
-    f.has(fails, 'first screen', out, '>> C++ TRACK ENGAGED (Absolute Beginner, 0/10)', 'These are the first steps in C++', 'Know the basics already? Type `exam`: 12 questions, 10 right opens Introductory.', HELP);
+    f.has(fails, 'first screen', out, '>> C++ TRACK ENGAGED (Absolute Beginner, 0/10)', 'These are the first steps in C++. Ten short items', 'Know the basics already? Type `exam`: 12 questions, 10 right opens Introductory.', HELP);
     f.eq(fails, 'one live message', f.said.length, 1);
     f.has(fails, 'live message', f.said[0] || '', 'You cannot break anything');
     f.eq(fails, 'place, prompt, track', [f.at(), app.prompt, app.state.getActiveTrack(), app.currentQ.beg], ['first', 'read> ', 'cpp', 'page']);
