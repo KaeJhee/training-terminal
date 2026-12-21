@@ -1,0 +1,420 @@
+{
+  "v": 1,
+  "track": "sql",
+  "groups": [
+    {
+      "id": "tables",
+      "label": "What a table is",
+      "concepts": ["table", "row", "column", "schema"],
+      "read": [{"kind": "beg", "ref": "sql_beg_r1"}, {"kind": "beg", "ref": "sql_beg_01"}, {"kind": "beg", "ref": "sql_beg_r2"}]
+    },
+    {
+      "id": "columns",
+      "label": "Asking for columns",
+      "concepts": ["query", "select", "star", "column"],
+      "read": [{"kind": "beg", "ref": "sql_beg_r2"}, {"kind": "beg", "ref": "sql_beg_02"}, {"kind": "beg", "ref": "sql_beg_03"}, {"kind": "beg", "ref": "sql_beg_05"}]
+    },
+    {
+      "id": "rows",
+      "label": "Keeping some rows",
+      "concepts": ["where", "equals", "row"],
+      "read": [{"kind": "beg", "ref": "sql_beg_r3"}, {"kind": "beg", "ref": "sql_beg_07"}]
+    },
+    {
+      "id": "values",
+      "label": "Text and numbers",
+      "concepts": ["string-literal", "number", "equals"],
+      "read": [{"kind": "beg", "ref": "sql_beg_r3"}, {"kind": "beg", "ref": "sql_beg_08"}, {"kind": "beg", "ref": "sql_beg_09"}]
+    },
+    {
+      "id": "order",
+      "label": "Keywords and their order",
+      "concepts": ["keywords", "clause-order", "select", "from", "where"],
+      "read": [{"kind": "beg", "ref": "sql_beg_r2"}, {"kind": "beg", "ref": "sql_beg_04"}, {"kind": "beg", "ref": "sql_beg_06"}]
+    },
+    {
+      "id": "tasks",
+      "label": "Reading a task",
+      "concepts": ["task-words", "from", "where", "star"],
+      "read": [{"kind": "beg", "ref": "sql_beg_r4"}, {"kind": "beg", "ref": "sql_beg_09"}, {"kind": "beg", "ref": "sql_beg_10"}]
+    }
+  ],
+  "pages": [
+    {"id": "sql_beg_r1", "file": "page-1.md", "before": 1, "title": "A table is a grid", "concepts": ["table", "row", "column"]},
+    {
+      "id": "sql_beg_r2",
+      "file": "page-2.md",
+      "before": 2,
+      "title": "Asking for columns",
+      "concepts": ["query", "select", "from", "star", "keywords", "clause-order", "semicolon", "schema"]
+    },
+    {"id": "sql_beg_r3", "file": "page-3.md", "before": 7, "title": "Keeping some rows", "concepts": ["where", "equals", "string-literal", "number"]},
+    {"id": "sql_beg_r4", "file": "page-4.md", "before": 9, "title": "Reading a task", "concepts": ["task-words"]}
+  ],
+  "items": [
+    {
+      "id": "sql_beg_01",
+      "fmt": "choose",
+      "concepts": ["row", "column"],
+      "assumes": ["table"],
+      "prompt": "Here is the small table from the page again. What is one row of it?",
+      "code": ["tools (a table we made up)", "name   | price | shelf", "-------+-------+------", "Jack   | 20    | A", "Wrench | 8     | B", "Lamp   | 20    | B"],
+      "options": [
+        {"text": "Everything we know about one tool", "ok": true},
+        {
+          "text": "All the prices, from top to bottom",
+          "why": "That is one kind of fact, and it goes from top to bottom. We call that a column. A row goes the other way."
+        },
+        {
+          "text": "The line that says name, price, shelf",
+          "why": "Those are the names of the columns. They tell you what stands below them. The tools come after that line."
+        },
+        {"text": "One single word, such as Wrench", "why": "That is one fact out of a row. Look at what else stands on the same line. All of it belongs together."}
+      ],
+      "why": "Yes. One row is one tool, with its name, its price and its shelf. This table has three of them.",
+      "hints": [
+        "Put a finger on the word Jack and move it to the right. What do you read about the jack?",
+        "A row goes from left to right. A column goes from top to bottom.",
+        "In a list of friends and their phone numbers, one row is one friend, with the name and the number."
+      ]
+    },
+    {
+      "id": "sql_beg_02",
+      "fmt": "type_along",
+      "concepts": ["select", "from"],
+      "assumes": ["query", "column", "semicolon", "keywords"],
+      "prompt": "Your first query. It goes to mechanics, one of the garage's own tables. Type it exactly as shown, then press Enter.",
+      "steps": [
+        {
+          "line": "SELECT name FROM mechanics;",
+          "parts": [
+            ["SELECT", "a keyword: show me what comes next"],
+            ["name", "the column you want to see"],
+            ["FROM", "a keyword: look in this table"],
+            ["mechanics", "the table: everyone who repairs cars here"],
+            [";", "the semicolon, a dot above a comma: the query ends here"]
+          ]
+        }
+      ],
+      "coach": [
+        ["['\"`]", "No quote marks in this line. The names of columns and tables stand alone."],
+        ["\\*", "The star asks for every column. This line asks for one column by its name."],
+        ["^\\s*[Ff][Rr][Oo][Mm]\\b", "First say what you want to see, then where to look. So SELECT and the column come first."]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "That is a real query. Its answer is a small table with one column: the names of all six mechanics.",
+      "hints": [
+        "There are five pieces: a keyword, a column, a keyword, a table and the semicolon.",
+        "After SELECT comes what you want to see. After FROM comes the place to look.",
+        "`SELECT year FROM vehicles;` has the same five pieces. Only the column and the table are others."
+      ],
+      "run": {"stdout": "Dave Kim\nEmily Ross\nFrank Castillo\nGrace Park\nHiro Nakamura\nIsabella Cruz"}
+    },
+    {
+      "id": "sql_beg_03",
+      "fmt": "predict",
+      "concepts": ["column", "query"],
+      "assumes": ["select", "from", "row", "table"],
+      "prompt": "This query goes to the small table above it. What is the answer? Take a guess first. A wrong guess teaches just as much.",
+      "code": [
+        "tools (a table we made up)",
+        "name   | price | shelf",
+        "-------+-------+------",
+        "Jack   | 20    | A",
+        "Wrench | 8     | B",
+        "Lamp   | 20    | B",
+        "SELECT price FROM tools;"
+      ],
+      "options": [
+        {"text": "20, 8 and 20, one below the other", "ok": true},
+        {
+          "text": "Jack 20, Wrench 8 and Lamp 20",
+          "why": "The prices are there, but the names are extra. The query shows only what it asks for. Which column stands after SELECT?"
+        },
+        {"text": "8 and 20, each price once", "why": "Every row gives its own price, even when two prices are the same. How many rows does the table have?"},
+        {"text": "Only 20, from the first row", "why": "The query does not stop after one row. Nothing in it says that a row should stay out."}
+      ],
+      "why": "Yes. The answer is the whole column price, one line for each row. The names stay out, because the query does not ask for them.",
+      "hints": [
+        "Read the word after SELECT and find that column in the table.",
+        "The query takes every row, from the first to the last. From each row it shows the column that you named.",
+        "`SELECT shelf FROM tools;` would give A, B and B, one below the other."
+      ],
+      "run": {"stdout": "20\n8\n20"}
+    },
+    {
+      "id": "sql_beg_04",
+      "fmt": "fill_gap",
+      "concepts": ["select", "from"],
+      "assumes": ["query", "column", "keywords"],
+      "prompt": "The table work_orders holds the jobs of the garage. This query should show its column status, but both keywords are missing. Fill the two gaps.",
+      "code": ["[[1]] status [[2]] work_orders;"],
+      "blanks": [
+        {
+          "accept": ["SELECT"],
+          "label": "before the column",
+          "wrong": [
+            {
+              "input": ["SELCT", "SELET", "SLECT", "SELEC", "SELECTE", "SELETC", "SELLECT", "SELECTS", "SELECTED"],
+              "say": "That is the word, but a letter is off. Compare it with the first query you typed."
+            },
+            {"input": "FROM", "say": "That keyword points to a table. Gap 1 stands in front of a column."},
+            {
+              "input": ["SHOW", "GET", "FIND", "PRINT", "GIVE", "SEE", "READ", "SHOW ME", "DISPLAY", "CHOOSE", "PICK"],
+              "say": "That is what the keyword means. SQL has its own word for it, and you typed it in the first query."
+            },
+            {"input": ["*", "SELECT *"], "say": "The star would ask for every column. This query names one column already, so gap 1 takes only the keyword."},
+            {"input": ["status", "SELECT status,"], "say": "The column stands there already. Gap 1 takes only the keyword in front of it."}
+          ],
+          "miss": "Gap 1 starts the query. Which keyword says: show me this column?"
+        },
+        {
+          "accept": ["FROM"],
+          "label": "before the table",
+          "wrong": [
+            {"input": ["FORM", "FRM", "FOM", "FRON", "FROMM", "FRMO", "FRO"], "say": "That is the word, but a letter is off. Compare it with the first query you typed."},
+            {"input": "SELECT", "say": "That keyword starts a query. Gap 2 stands in front of a table."},
+            {"input": ["IN", "OF", "AT", "TO", "ON", "INTO", "BY"], "say": "Good thinking: here you say where to look. SQL uses another short word for it."},
+            {"input": ["work_orders", "FROM work_orders,"], "say": "The table stands there already. Gap 2 takes only the keyword in front of it."},
+            {"input": [",", ";", "=", "."], "say": "A mark is not enough here. The place to look needs a keyword of its own."}
+          ],
+          "miss": "Gap 2 stands between the column and the table. Which keyword says where to look?"
+        }
+      ],
+      "why": "Right. The first keyword names the columns, the second one names the table. In small letters both would have worked too.",
+      "hints": [
+        "Gap 1 starts the query. Gap 2 stands just before the name of the table.",
+        "One keyword says what to show, the other one says where to look. The first query you typed has both.",
+        "`SELECT specialty FROM mechanics;` has both keywords in the same places."
+      ],
+      "run": {"stdout": "Open\nCompleted\nCompleted\nOpen\nIn Progress\nCompleted\nCompleted\nOpen\nCompleted\nCompleted\nIn Progress\nCompleted\nOpen\nCompleted\nCompleted"}
+    },
+    {
+      "id": "sql_beg_05",
+      "fmt": "type_along",
+      "concepts": ["star"],
+      "assumes": ["select", "from", "query", "column", "schema"],
+      "prompt": "Now ask for all there is to know about the mechanics. Type this line. On many keyboards the star is Shift and 8.",
+      "steps": [
+        {
+          "line": "SELECT * FROM mechanics;",
+          "parts": [["SELECT", "show me"], ["*", "the star: every column"], ["FROM", "look in"], ["mechanics", "this table"], [";", "the query ends here"]]
+        }
+      ],
+      "coach": [
+        ["['\"`]", "No quote marks in this line. The star and the name of the table stand alone."],
+        ["^\\s*[Ff][Rr][Oo][Mm]\\b", "First say what you want to see, then where to look. So SELECT and the star come first."],
+        ["^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s*[Xx×]\\s*[Ff][Rr][Oo][Mm]\\b", "That mark looks like a star, but it is an x. Look for * on your keyboard."],
+        [
+          "\\b([Aa][Ll][Ll]|[Ee][Vv][Ee][Rr][Yy]|[Ee][Vv][Ee][Rr][Yy][Tt][Hh][Ii][Nn][Gg]|[Cc][Oo][Ll][Uu][Mm][Nn][Ss]|[Ss][Tt][Aa][Rr])\\b",
+          "That is what the star means. SQL wants the sign and not the word: *"
+        ],
+        [
+          "^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s+(\\*\\s*,?\\s*)?([Ii][Dd]|[Nn][Aa][Mm][Ee]|[Ss][Pp][Ee][Cc][Ii][Aa][Ll][Tt][Yy])\\b",
+          "You wrote the name of a column there. This line has a star in that place. It stands for all columns at once."
+        ]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "Good. This answer has three columns: id, name and specialty. When you want to look up such names, type `schema`.",
+      "hints": [
+        "It is the line you know, with one piece changed. Which piece names the columns?",
+        "The star stands where the name of a column stood before. It needs no quote marks and no brackets.",
+        "`SELECT * FROM vehicles;` shows every column of another table."
+      ],
+      "run": {
+        "stdout": "1 | Dave Kim | Engines\n2 | Emily Ross | Transmission\n3 | Frank Castillo | Engines\n4 | Grace Park | Brakes\n5 | Hiro Nakamura | Electrical\n6 | Isabella Cruz | Suspension"
+      }
+    },
+    {
+      "id": "sql_beg_06",
+      "fmt": "spot_mistake",
+      "concepts": ["keywords"],
+      "assumes": ["select", "from", "star", "query"],
+      "prompt": "Three queries, one on each line. Two of them work and one has a mistake. Type the number of the line with the mistake.",
+      "code": ["SELECT make FROM vehicles;", "SELECT phone FORM customers;", "SELECT * FROM mechanics;"],
+      "target": "line",
+      "answer": 2,
+      "fix": "SELECT phone FROM customers;",
+      "whys": [
+        "Line 1 has a keyword, a column, a keyword and a table, each spelled as it should be. Read the keywords of the other lines letter by letter.",
+        null,
+        "Line 3 has a star where you may expect a name. That is fine: it asks for every column. Read the keywords of the other lines letter by letter."
+      ],
+      "why": "Good eye. Two letters of FROM have changed places on line 2. SQL does not guess what you meant, so the query stops there.",
+      "hints": [
+        "All the columns and tables are fine. Look at the keywords.",
+        "The three lines use the same two keywords. Read them slowly, one letter at a time.",
+        "In `SELCT year FROM vehicles;` a letter of the first keyword is missing. One line above has a slip of that kind."
+      ],
+      "run": {
+        "stdout": "Nissan\nNissan\nToyota\nHonda\nMazda\nMitsubishi\nSubaru\nNissan\nToyota\nPorsche\nFerrari\n210-555-0101\n512-555-0102\n210-555-0103\n415-555-0104\n210-555-0105\n512-555-0106\n210-555-0107\n210-555-0108\nNULL\nNULL\n1 | Dave Kim | Engines\n2 | Emily Ross | Transmission\n3 | Frank Castillo | Engines\n4 | Grace Park | Brakes\n5 | Hiro Nakamura | Electrical\n6 | Isabella Cruz | Suspension"
+      }
+    },
+    {
+      "id": "sql_beg_07",
+      "fmt": "predict",
+      "concepts": ["where", "equals"],
+      "assumes": ["row", "number", "select", "from", "table"],
+      "prompt": "This time there is a test. How many rows of the small table stay in the answer? Type the number.",
+      "code": [
+        "tools (a table we made up)",
+        "name   | price | shelf",
+        "-------+-------+------",
+        "Jack   | 20    | A",
+        "Wrench | 8     | B",
+        "Lamp   | 20    | B",
+        "SELECT name FROM tools",
+        "WHERE price = 20;"
+      ],
+      "expect": "2",
+      "wrong": [
+        {"input": "3", "say": "Three rows are in the table. Now ask each one: is your price 20? Every no leaves the answer."},
+        {"input": "1", "say": "One yes is not the end. The computer goes on to the very last row. Check each price."},
+        {"input": "0", "say": "Look down the column price. Is there really no 20?"},
+        {"input": ["20", "= 20"], "say": "20 is the price we look for. The question is how many rows have it."},
+        {"input": "40", "say": "It looks as if you added two prices. Nothing is added here. Count the rows that have the price 20."},
+        {"input": "8", "say": "8 is the price of a tool that fails the test. How many tools pass it?"},
+        {"input": "4", "say": "The line with the column names is no row, so leave it out. Then ask each row: is your price 20?"},
+        {
+          "input": ["Jack and Lamp", "Jack, Lamp", "Jack Lamp", "Jack,Lamp", "jack and lamp", "jack, lamp", "jack lamp", "Lamp and Jack", "Lamp, Jack"],
+          "say": "Those are the tools that pass. How many rows is that? Type the number."
+        },
+        {"input": ["Jack", "Lamp", "jack", "lamp"], "say": "That tool passes the test. Is it the only one? Count them all and type the number."},
+        {"input": ["Wrench", "wrench"], "say": "The wrench has another price. Look for the tools that cost 20, then type how many there are."},
+        {"input": ["two", "Two", "TWO"], "say": "Nearly. Type it as a digit, not as a word."},
+        {"input": ["2 rows", "2 rows stay", "2 names", "2 tools"], "say": "Nearly. Type only the number, with nothing after it."}
+      ],
+      "miss": "Go down the column price with a finger, one row at a time. Is it 20? Count each yes.",
+      "why": "Yes: the jack and the lamp stay. The wrench costs 8, so its row is left out.",
+      "hints": [
+        "The test looks at one column only: price.",
+        "Ask every row the same question: is your price 20? Then count the rows that say yes.",
+        "With `WHERE price = 8` only one row would stay: the wrench."
+      ],
+      "run": {"pre": [".count"], "stdout": "2"}
+    },
+    {
+      "id": "sql_beg_08",
+      "fmt": "fill_gap",
+      "concepts": ["where", "string-literal"],
+      "assumes": ["clause-order", "star", "equals", "select", "from"],
+      "prompt": "This query looks for the mechanics whose specialty is Brakes. That value is text, but the mark on each side of it is missing. Fill the two gaps, one mark in each.",
+      "code": ["SELECT * FROM mechanics", "WHERE specialty = [[1]]Brakes[[2]];"],
+      "blanks": [
+        {
+          "accept": ["'"],
+          "raw": true,
+          "label": "before the text",
+          "wrong": [
+            {"input": "\"", "say": "A quote mark is what you need, but this one is double. For text, SQL takes the single one."},
+            {"input": ["`", "´"], "say": "That mark is slanted. The one for text is straight, and on many keyboards it shares a key with the double one."},
+            {"input": ["''", "\"\""], "say": "One mark on each side is enough. Gap 1 takes the one before the text."},
+            {"input": ["(", "[", "{", "<"], "say": "Brackets do another job. Which mark shows where a text starts?"},
+            {"input": ["Brakes", "'Brakes", "'Brakes'", "\"Brakes\""], "say": "The word stands there already. Gap 1 takes only the mark before it."}
+          ],
+          "miss": "Gap 1 stands right before the text. Which mark shows where a text starts?"
+        },
+        {
+          "accept": ["'"],
+          "raw": true,
+          "label": "after the text",
+          "wrong": [
+            {"input": "\"", "say": "A quote mark is what you need, but this one is double. For text, SQL takes the single one."},
+            {"input": ["`", "´"], "say": "That mark is slanted. The one for text is straight, and on many keyboards it shares a key with the double one."},
+            {"input": ["''", "\"\""], "say": "One mark on each side is enough. Gap 2 takes the one after the text."},
+            {"input": [")", "]", "}", ">"], "say": "Brackets do another job. Which mark shows where a text stops?"},
+            {"input": ["';", "'; "], "say": "The semicolon stands there already. Gap 2 takes only the mark that closes the text."},
+            {"input": [";"], "say": "The semicolon ends the query, and it stands there already. Before it, the text has to be closed."}
+          ],
+          "miss": "Gap 2 stands right after the text. Which mark shows where a text stops?"
+        }
+      ],
+      "why": "Yes. The answer is one row: Grace Park. With a small b in brakes it would be empty, because capitals count between the marks.",
+      "hints": [
+        "Both gaps take the same mark, once before the text and once after it.",
+        "It is a small, straight mark that stands high, like the one in the word it's.",
+        "`WHERE make = 'Mazda'` has the mark on both sides of its text."
+      ],
+      "run": {"stdout": "4 | Grace Park | Brakes"}
+    },
+    {
+      "id": "sql_beg_09",
+      "fmt": "choose",
+      "concepts": ["number", "task-words"],
+      "assumes": ["string-literal", "where", "equals", "column", "schema"],
+      "prompt": "The task says: Find all vehicles from the year 1998. Show all columns.\nThe query starts with SELECT * FROM vehicles. Which test comes after it?",
+      "options": [
+        {"text": "WHERE 1998", "why": "The value is there, but nothing says where to look for it. Which column holds the year?"},
+        {"text": "WHERE year = 1998", "ok": true},
+        {"text": "WHERE year = '98'", "why": "The column fits. But the table holds the whole year, and a number stands there without quote marks."},
+        {"text": "WHERE vehicles = 1998", "why": "vehicles is the table, and it stands after FROM already. The test needs the column that holds the year."}
+      ],
+      "why": "Yes: the column, the = sign and the number as it is. Next you write a whole query yourself, and you have seen every piece of it.",
+      "hints": [
+        "The test has three pieces. Which option has all of them, taken from the task?",
+        "A test starts with the name of a column, never with the name of a table. A number is written in full, with no quote marks.",
+        "Find all jobs that cost 900 becomes `WHERE total_cost = 900`."
+      ],
+      "run": {"pre": ["SELECT * FROM vehicles"], "stdout": "3 | 2 | Toyota | Supra MK4 | 1998"}
+    },
+    {
+      "id": "sql_beg_10",
+      "fmt": "write",
+      "concepts": ["task-words"],
+      "assumes": ["select", "from", "column", "query", "clause-order", "keywords", "semicolon"],
+      "q": {
+        "id": "sql_beg_10",
+        "prompt": "Your turn, with no help on the line. Select only the model column from the vehicles table.\nThis time Enter only starts a new line, because real code can have many. When you are done, press CHECK or Ctrl+Enter.",
+        "expected_query": "SELECT model FROM vehicles;",
+        "hints": [
+          "Find two names in the task: the column you want to see and the table it is in.",
+          "The order is always the same: a keyword and the column, then a keyword and the table. There is no test in this task.",
+          "`SELECT specialty FROM mechanics;` does the same job for another table. Change the column and the table."
+        ]
+      },
+      "coach": [
+        ["^\\s*--[^\\n]*$", "A line that starts with -- is only a note, and SQL skips it. Take the -- away and your line counts."],
+        ["\\b[Ww][Hh][Ee][Rr][Ee]\\b", "This task has no test, so every row should come back. Take the part with WHERE away."],
+        ["['\"`´‘’“”„]", "No quote marks in this query. The names of columns and tables stand alone."],
+        [";\\s*[^\\s;]", "What comes after the first ; counts as a new query. Write one query only, with the ; at its very end."],
+        ["\\*", "The star brings every column. The task wants only one of them. Which one?"],
+        [
+          "\\b([Oo][Nn][Ll][Yy]|[Tt][Hh][Ee]|[Cc][Oo][Ll][Uu][Mm][Nn][Ss]|[Cc][Oo][Ll][Uu][Mm][Nn]|[Tt][Aa][Bb][Ll][Ee][Ss]|[Tt][Aa][Bb][Ll][Ee])\\b",
+          "Leave out words such as only, the, column and table. The query needs two keywords and two names."
+        ],
+        ["=", "This task has no test, so it needs no = sign. After the column comes FROM, then the table."],
+        ["[()\\[\\]{}<>]", "This query needs no brackets. Two keywords and two names are enough."],
+        ["^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s*;?\\s*$", "That is the first keyword. After it comes the column that the task names."],
+        [
+          "^\\s*[Ff][Rr][Oo][Mm]\\b[\\s\\S]*\\b[Ss][Ee][Ll][Ee][Cc][Tt]\\b",
+          "The order is the other way round. First comes SELECT with the column, then FROM with the table."
+        ],
+        ["^\\s*(?![Ss][Ee][Ll][Ee][Cc][Tt]\\b)[Ss]", "Look at the first word, letter by letter. The keyword is SELECT, and a space follows it."],
+        ["^\\s*(?![Ss][Ee][Ll][Ee][Cc][Tt]\\b|--)\\S", "A query starts with the keyword SELECT. After it comes the column you want to see."],
+        [
+          "\\b([Ff][Oo][Rr][Mm]|[Ff][Rr][Mm]|[Ff][Oo][Mm]|[Ff][Rr][Oo][Nn]|[Ff][Rr][Oo][Mm][Mm]|[Ff][Rr][Mm][Oo]|[Ff][Rr][Oo]|[Rr][Ff][Oo][Mm])\\b",
+          "Look at the word between the column and the table, letter by letter. The keyword is FROM."
+        ],
+        ["[A-Za-z0-9_,][Ff][Rr][Oo][Mm]\\b|\\b[Ff][Rr][Oo][Mm][A-Za-z0-9_]", "A space is missing next to FROM. Keywords and names need a space between them."],
+        ["^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s+[Ff][Rr][Oo][Mm]\\b", "Between SELECT and FROM something is missing: the column that the task names."],
+        [
+          "^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s+[Vv][Ee][Hh][Ii][Cc][Ll][Ee][Ss]?\\s+[Ff][Rr][Oo][Mm]\\s+[Mm][Oo][Dd][Ee][Ll][Ss]?\\b",
+          "The two names have changed places. The column comes after SELECT, the table after FROM."
+        ],
+        ["^(?![\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b)", "The query does not say yet where to look. After the column comes FROM, then the table."],
+        [",\\s*[Ff][Rr][Oo][Mm]\\b", "A comma says that another column follows. Here none does, so take it away."],
+        ["^[^;]*,[\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b", "The task says only: one column and no other. Which one does it name?"],
+        ["^\\s*[Ss][Ee][Ll][Ee][Cc][Tt]\\s+(?![Mm][Oo][Dd][Ee][Ll]\\s)", "Check the column. It has to match the name in the task letter for letter."],
+        ["\\b[Ff][Rr][Oo][Mm]\\s*[;:,.]?\\s*$", "After FROM comes the name of the table. The task gives it to you."],
+        ["\\b[Ff][Rr][Oo][Mm]\\s+(?![Vv][Ee][Hh][Ii][Cc][Ll][Ee][Ss]\\b)", "Check the table. It has to match the name in the task letter for letter."],
+        ["[:.,!；：]\\s*$", "Look at the very last mark. A query ends with a semicolon, the dot above a comma."],
+        [
+          "\\b[Ff][Rr][Oo][Mm]\\s+[Vv][Ee][Hh][Ii][Cc][Ll][Ee][Ss]\\s+[^\\s;]",
+          "Something stands after the table. The task asks for nothing more, so the query can end there."
+        ]
+      ],
+      "miss": "Not yet. Use this pattern and fill it from left to right: SELECT column FROM table;",
+      "why": "You wrote a query from a plain sentence, with no help. The next tier starts with a task just like this one."
+    }
+  ]
+}

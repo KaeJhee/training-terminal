@@ -670,9 +670,13 @@ def shipped_cases() -> None:
             continue                                   # a track with a book: B62 and book_guards.py
         rel = CONTENT / "glossary" / t / "beg.md"
         text = read(rel)
-        write(rel, re.sub(r"(?ms)^id: variable\n.*?^(?=id:)", "", text, count=1).replace(", variable\n", "\n").replace("see: variable, ", "see: "))
+        pages = json.loads(read(CONTENT / "beginner" / t / "items.json"))["pages"]
+        gone = next(c for p in pages for c in p["concepts"] if f"id: {c}\n" in text)
+        entries = [e for e in re.split(r"(?m)^(?=id: )", text) if not e.startswith(f"id: {gone}\n")]
+        others = lambda m: ", ".join(x for x in m.group(1).split(", ") if x != gone)
+        write(rel, re.sub(r"(?m)^see: (.*)\n", lambda m: f"see: {others(m)}\n" if others(m) else "", "".join(entries)))
         code, out = build("--check")
-        check(code == 1 and "no entry or alias for the concept 'variable'" in out and "B28" in tags(out), f"tiers: {t}, a glossary without an entry is red", out)
+        check(code == 1 and f"no entry or alias for the concept '{gone}'" in out and "B28" in tags(out), f"tiers: {t}, a glossary without an entry is red", out)
         (TREE / rel).unlink()
         code, out = build("--check")
         check(code == 1 and "B28" in tags(out), f"tiers: {t} without a glossary is red", out)

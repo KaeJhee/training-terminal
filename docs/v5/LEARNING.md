@@ -740,7 +740,7 @@ Then page 1:
 |---|---|---|
 | L-50 | Enter changes its meaning at the first `write` item, and the learner is told. Item 10 of every track ends its prompt with the two sentences of `cpp_beg_10` ("This time Enter only starts a new line ... press CHECK or Ctrl+Enter."). The first core question repeats it for RUN and SUBMIT (`ENGINEERING.md` E36). | Lint on the 7 prompts; browser test on item 10 and on `cpp_intro_01`. |
 | L-17 | `cpp_intro_01` differs from item 10 only in name and value. | Replace `tire_count` with `bay_count` and `8` with `4` in the item 10 key; the result is the `cpp_intro_01` key. |
-| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. |
+| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. SQL: `tests/coach_rows/sql.json`, run by `tests/beginner_sql.py`. |
 | L-19 | Item 10 accepts all six `qa.accept` spellings of `cpp_intro_01`, renamed. | `pattern_qa`-style loop. |
 | L-20 | At least 4 of 5 people who have never coded finish the tier alone, then answer `cpp_intro_01` in at most 2 tries. | A hallway test before release, notes in the PR. If it was not done, the release notes say so. |
 
@@ -864,7 +864,7 @@ Concepts: `table` (a grid of facts), `row`, `column`, `query` (a question that g
 | 6 | spot_mistake | keywords | Three whole queries: `SELECT make FROM vehicles;` / `SELECT phone FORM customers;` / `SELECT * FROM mechanics;`. Answer: line 2, FROM is misspelled. No WHERE yet: page 3 explains it |
 | 7 | predict (type) | where, equals | How many rows of `tools` pass `WHERE price = 20`? Answer: `2` |
 | 8 | fill_gap | where, string-literal (assumes clause-order) | `SELECT * FROM mechanics` / `WHERE specialty = [[1]]Brakes[[2]];`. Answer: `'`, `'`. T: capitals inside the quotes count |
-| 9 | choose | number, task-words (assumes string-literal) | "Find vehicles from the year 1998." Answer: `WHERE year = 1998`, not `WHERE 1998`, not `WHERE year = '98'` |
+| 9 | choose | number, task-words (assumes string-literal) | "Find all vehicles from the year 1998. Show all columns." Which test comes after `SELECT * FROM vehicles`? Answer: `WHERE year = 1998`, not `WHERE 1998`, not `WHERE year = '98'` |
 | 10 | write | task-words | "Select only the model column from the vehicles table." Answer: `SELECT model FROM vehicles;` |
 
 Checked in sqlite3 at the base commit: none of the queries in items 2, 4, 5, 8 and 10 returns the rows of any of the 50 SQL keys.
