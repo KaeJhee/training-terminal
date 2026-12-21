@@ -8025,8 +8025,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 // (tests/lib/beg_fixture.py) and on a Python one made from it here. The shipped
 // page has no open tier, so none of this can be seen in it.
 {
-  const built = await (await fetch(pageUrl)).text(), open = openBeginner(built, ['python', 'cpp', 'cuda']), bundle = fixtureBundle();
-  const fErrors = [], net = { cdn: true, bundle: true };
+  const built = await (await fetch(pageUrl)).text(), open = openBeginner(built, ['python', 'cpp', 'cuda']), none = openBeginner(built, []), bundle = fixtureBundle();
+  const fErrors = [], net = { cdn: true, bundle: true, page: open };   // bundle: true, false (blocked) or a wrong body
   const newFlow = async (opts, settings = {}) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block', ...opts });
     await ctx.addInitScript((s) => {
@@ -8035,8 +8035,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         Object.entries({ 'ghost.motion': 'off', ...s }).forEach(([k, v]) => localStorage.setItem(k, v));
       } catch (_) {}
     }, settings);
-    await ctx.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: open }));
-    await ctx.route('**/beginner-bundle.js*', (r) => (net.bundle ? r.fulfill({ contentType: 'text/javascript', body: bundle }) : r.abort()));
+    await ctx.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: net.page }));
+    await ctx.route('**/beginner-bundle.js*', (r) => (net.bundle ? r.fulfill({ contentType: 'text/javascript', body: net.bundle === true ? bundle : net.bundle }) : r.abort()));
     await ctx.route('https://cdn.jsdelivr.net/**', async (r) => {
       if (net.cdn) return r.continue();
       await new Promise((x) => setTimeout(x, 3000));       // slow, then dead: whoever waits for Python shows it
@@ -8046,7 +8046,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     p.on('pageerror', (e) => fErrors.push('pageerror: ' + e.message));
     p.on('console', (m) => { if (/_beg and _practice/.test(m.text())) fErrors.push(m.text()); });
     await p.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
-    await p.waitForFunction((b) => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready && (!b || window.BEGINNER_BUNDLE), net.bundle, { timeout: 30000 });
+    await p.waitForFunction((b) => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready && (!b || window.BEGINNER_BUNDLE), net.bundle === true, { timeout: 30000 });
     await p.evaluate(() => {
       const g = window.__ghost, app = g.app;
       if (window.BEGINNER_BUNDLE) {
@@ -8080,7 +8080,9 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         },
         /** Do something; returns what was printed meanwhile. */
         async out(fn) { const n = (await F.text()).trimEnd().length; await fn(); await F.idle(); return (await F.text()).slice(n); },
-        send: (keys) => F.out(() => app.onData(keys)),
+        /** Keys as a keyboard sends them: Enter comes by itself, unlike in a paste. */
+        type(keys) { const m = /^([^\r]+)\r$/.exec(keys); if (m) { app.onData(m[1]); app.onData('\r'); } else app.onData(keys); },
+        send: (keys) => F.out(() => F.type(keys)),
         async start(words) { if (app.mode !== 'IDLE') app._exitCurrentContext(); return F.send('start ' + words + '\r'); },
         at() {
           const B = app._beg, x = B && B.path[B.pos];
@@ -8204,6 +8206,16 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       f.eq(out, 'waiting', [app._busy, app.mode], [true, 'IDLE']);
       await f.send('\x03'); await new Promise((r) => setTimeout(r, 200));
       f.eq(out, 'Ctrl+C while Python loads', [app._busy, app.mode, app.prompt, app._beg], [false, 'IDLE', 'GHOST> ', null]);
+      // From a core question of another track: it is still that question, and that track grades it.
+      f.fresh(); f.upTo(9, 'python'); f.upTo(10); await f.start('cpp');
+      f.eq(out, 'the core question', app.currentQ.id, 'cpp_intro_01');
+      app.py.init = () => new Promise(() => {}); app.py.ready = app.py.failed = false;
+      app._runBusy('', (seq) => app.cmdStart('python', seq)); await new Promise((r) => setTimeout(r, 100));
+      f.eq(out, 'waiting again', app._busy, true);
+      await f.send('\x03');
+      f.eq(out, 'Ctrl+C leaves the question', [app._busy, app.mode, app.prompt, app.state.getActiveTrack(), app.currentQ.id], [false, 'TRACK', 'cpp> ', 'cpp', 'cpp_intro_01']);
+      app._replaceBuffer('int bay_count = 4;'); await app.doSubmit(); await f.idle();
+      f.eq(out, 'graded as C++', Object.keys(app.state.state.completed.cpp || {}), ['cpp_intro_01']);
       return out;
     }));
     await pC.context().close();
@@ -8319,6 +8331,12 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await tap(`#gq-opts [data-beg="${key}"]`);
     const sheet = await pT.evaluate(async () => [window.__f.at(), !!window.__ghost.GhostPanels._sheet, window.__f.focus() === 'terminal', await window.__f.text()]);
     if (sheet[0] !== 'item 3' || sheet[1] || sheet[2] || !sheet[3].includes(`A-D> ${key} ✓ Correct.`)) fails.push('from the sheet: ' + JSON.stringify(sheet.slice(0, 3)) + sheet[3].slice(-300));
+    // A tablet is wider than 900 px and has the same keyboard.
+    await pT.setViewportSize({ width: 1024, height: 768 });
+    await pT.evaluate(async () => { const f = window.__f; f.fresh(); await f.start('cpp'); document.activeElement.blur(); });
+    await tap('#btn-submit');
+    const tablet = await pT.evaluate(() => [window.__f.at(), window.__f.focus() === 'terminal']);
+    if (JSON.stringify(tablet) !== '["page 1",false]') fails.push('NEXT on a tablet: ' + JSON.stringify(tablet));
     await pT.context().close();
     report('v5.0 E68: tap only at 375 x 812: every format, 40 px buttons, no overlap or sideways scroll; an answer never opens the phone keyboard', fails);
   }
@@ -8458,12 +8476,12 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const f = window.__f, { app, BegLog, LearnLog } = window.__ghost, fails = [];
     const core = () => !!app.currentQ && !app.currentQ.beg, idle = () => app.mode === 'IDLE' && app.prompt === 'GHOST> ' && !app.currentQ;
     const ways = {
-      exit: [() => app.onData('exit\r'), idle],
+      exit: [() => f.type('exit\r'), idle],
       'Ctrl+C': [() => app.onData('\x03'), idle],
-      sprint: [() => app.onData('sprint cpp\r'), () => app._sprintRunning() && core()],
-      daily: [() => app.onData('daily cpp\r'), () => app._practice && app._practice.kind === 'daily' && core()],
-      review: [() => app.onData('review\r'), () => app._review && core()],
-      scratch: [() => app.onData('scratch sql\r'), () => app._scratch && !app.currentQ],
+      sprint: [() => f.type('sprint cpp\r'), () => app._sprintRunning() && core()],
+      daily: [() => f.type('daily cpp\r'), () => app._practice && app._practice.kind === 'daily' && core()],
+      review: [() => f.type('review\r'), () => app._review && core()],
+      scratch: [() => f.type('scratch sql\r'), () => app._scratch && !app.currentQ],
       'Start SQL': [() => app._runBusy('', (seq) => app.cmdStart('sql', seq)), () => app.mode === 'TRACK' && app.currentQ.id === 'sql_intro_01'],
       'the core of the same track': [() => app._runBusy('', (seq) => app.cmdStart('cpp', seq)), () => app.mode === 'TRACK' && app.currentQ.id === 'cpp_intro_02'],
     };
@@ -8540,6 +8558,217 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     return fails;
   }));
 
+  report('v5.0 E12, E41: in the tier `start ...` and a command in backticks work as the page prints them, and are no wrong answers', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [], w = (n) => (BegLog.get('cpp').i[n] || {}).w || 0;
+    f.fresh(); f.upTo(3); BegLog.page('cpp', 2);
+    await f.start('cpp'); f.eq(fails, 'place', f.at(), 'item 4');
+    let miss = 0;
+    const cmd = async (t, at, ...says) => {
+      const out = await f.send(t + '\r');
+      f.eq(fails, t, [f.at(), w(4), w(10)], [at, miss, 0]);
+      f.has(fails, t, out, ...says);
+      if (/not quite/i.test(out)) fails.push(t + ' was graded');
+    };
+    await cmd('start cpp beginner 2', 'item 2'); await cmd('`start cpp beginner 3`', 'item 3', '(Absolute Beginner, 3/10)');
+    await cmd('start cpp', 'item 4'); await cmd('START C++ please', 'item 4');
+    await cmd('start cuda', 'item 4', 'is a specialization.');               // locked: the place is kept
+    await cmd('start cpp beginner exam', 'IDLE'); await f.start('cpp');
+    await cmd('`hint`', 'item 4', 'Hint 1 of 3'); await cmd('`show`', 'item 4', 'One more try first.');
+    await cmd('` next `', 'item 4', 'Answer this one first.'); await cmd('`back`', 'page 2'); await cmd('`next`', 'item 4');
+    // Only a whole command: everything else is an answer.
+    const near = ['`zz`', '`hint', 'hint`', '`hint` `show`', '``hint``', '`', '``', 'start', 'start 4', 'start = 2', 'start klingon', '`start`', 'startcpp', 'int start cpp'];
+    for (const t of near) { await f.send(t + '\r'); f.eq(fails, 'an answer: ' + t, [f.at(), w(4)], ['item 4', ++miss]); }
+    // A `write` item: the same words, and Enter still starts a new line after anything else.
+    f.upTo(9); await f.start('cpp beginner 10');
+    await cmd('`back`', 'item 9'); await cmd('next', 'item 10');
+    await f.send('start = 2\r'); f.eq(fails, 'a line of code', [app.inputBuffer, f.at()], ['start = 2\n', 'item 10']);
+    await f.send('`hint`\r'); f.eq(fails, 'and a second line', [app.inputBuffer, w(10)], ['start = 2\n`hint`\n', 0]);
+    // Outside the tier nothing changes: both are lines of an answer.
+    f.fresh(); f.upTo(10); await f.start('cpp');
+    f.eq(fails, 'core', [app._tryMetaCommand('`hint`'), app._tryMetaCommand('start cpp'), app._tryMetaCommand('hint')], [null, null, 'hint']);
+    return fails;
+  }));
+
+  report('v5.0 5.3: a paste is never an Enter: a line break at its start or end is dropped, and only a second line gets a note', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
+    f.fresh(); f.upTo(3); BegLog.page('cpp', 2); await f.start('cpp');
+    for (const [data, note] of [['int x = 3;\r', 0], ['\rint x = 3;', 0], ['\r\r  \rint x = 3;\r\r', 0], ['int x = 3;\nint y = 4;', 1], ['\rint x = 3;\rint y = 4;\r', 1]]) {
+      const out = await f.out(() => app.onData(data)), label = JSON.stringify(data);
+      f.eq(fails, label, [app.inputBuffer, f.at(), BegLog.get('cpp').i[4] || null], ['int x = 3;', 'item 4', null]);
+      if (out.includes('only the first line') !== !!note) fails.push(label + ': the note: ' + out);
+      app._replaceBuffer('');
+    }
+    await f.out(() => app.onData('\r\r')); f.eq(fails, 'only line breaks', [app.inputBuffer, f.at()], ['', 'item 4']);
+    await f.out(() => app.onData('int x = 3;\r')); await f.send('\r');
+    f.eq(fails, 'then Enter checks', (BegLog.get('cpp').i[4] || {}).w, 1);
+    f.upTo(9); await f.start('cpp beginner 10');
+    await f.out(() => app.onData('int a = 1;\rint b = 2;\r')); f.eq(fails, 'a write item takes every line', app.inputBuffer, 'int a = 1;\nint b = 2;\n');
+    return fails;
+  }));
+
+  report('v5.0 6, E71: another tab starts the tier again: the last item leads to what is undone, and the record still comes at the real end', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
+    f.fresh(); f.upTo(8); await f.start('cpp beginner 9');
+    BegLog.clear();
+    await f.solve(); f.eq(fails, 'on', f.at(), 'item 10');
+    let out = await f.out(() => f.solve());
+    f.eq(fails, 'to page 1', [f.at(), BegLog.get('cpp').d, !!BegLog.get('cpp').c], ['page 1', [9, 10], false]);
+    if (out.includes('That was the last item')) fails.push('it said the tier was over');
+    out = await f.out(() => f.finish());
+    f.has(fails, 'the end', out, 'ABSOLUTE BEGINNER · C++ · CLEARED');
+    f.eq(fails, 'core', app.currentQ.id, 'cpp_intro_01');
+    return fails;
+  }));
+
+  // Mouse and keyboard on a desktop: the keyboard is never lost, and one gesture is one step.
+  {
+    const fails = [], at = () => p.evaluate(() => [window.__f.at(), window.__f.focus()]);
+    const eq = (label, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(label + ': ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)); };
+    const open = (n, extra) => p.evaluate(async ([n, x]) => { const f = window.__f; f.fresh(); f.upTo(n - 1); if (x) f.upTo(x); await f.start('cpp beginner ' + n); window.__ghost.app.term.focus(); return f.right()[0]; }, [n, extra]);
+    const misses = (n) => p.evaluate((n) => (window.__ghost.BegLog.get('cpp').i[n] || {}).w || 0, n);
+    const wrong = async (n) => { const ok = await open(n); return ['A', 'B'].find((k) => k !== ok); };
+    await p.evaluate(async () => { const f = window.__f; f.fresh(); await f.start('cpp'); window.__ghost.app.term.focus(); });
+    await p.keyboard.press('Enter'); await settled(p);
+    await p.locator('#active-question .q-tag').click();
+    await p.locator('#btn-submit').click(); await settled(p);
+    eq('click the card, then NEXT', await at(), ['item 1', 'terminal']);
+    await p.keyboard.type('std::'); eq('and type', await p.evaluate(() => window.__ghost.app.inputBuffer), 'std::');
+    let key = await open(7);
+    await p.locator('#active-question .q-prompt').click();
+    await p.locator(`#gq-opts [data-beg="${key}"]`).click(); await settled(p);
+    eq('click the prompt, then the right option', await at(), ['item 8', 'terminal']);
+    await p.locator('#active-question .q-prompt').click(); await p.locator('#btn-hint').click(); await settled(p);
+    eq('HINT', await at(), ['item 8', 'terminal']);
+    // Focus inside a group stays with the group (E68), then goes to CHECK.
+    for (const box of ['gq-opts', 'guided-bar']) {
+      key = await wrong(7);
+      const where = () => p.evaluate((box) => { const e = document.activeElement; return [e.parentNode.id === box, e.dataset.beg || e.id]; }, box);
+      await p.locator(`#${box} [data-beg="${key}"]`).focus(); await p.keyboard.press('Enter'); await settled(p);
+      eq(box + ': after a miss', await where(), [true, 'A']);
+      const ok = await p.evaluate(() => window.__f.right()[0]);
+      await p.locator(`#${box} [data-beg="${ok}"]`).focus(); await p.keyboard.press('Enter'); await settled(p);
+      eq(box + ': item 8 has no buttons', (await where())[1], 'btn-submit');
+    }
+    // A double click and a held Enter.
+    await open(8); await p.keyboard.type('6'); await p.locator('#btn-submit').dblclick(); await settled(p);
+    eq('double click on CHECK', [await at(), await p.evaluate(() => window.__ghost.BegLog.get('cpp').r)], [['page 4', 'terminal'], [1, 2, 3]]);
+    key = await wrong(7); await p.locator(`#gq-opts [data-beg="${key}"]`).dblclick(); await settled(p);
+    eq('double click on a wrong option', [await at(), await misses(7)], [['item 7', 'terminal'], 1]);
+    await p.waitForTimeout(400); await p.locator(`#gq-opts [data-beg="${key}"]`).click(); await settled(p);
+    eq('a later click counts', await misses(7), 2);
+    const hold = async () => { for (let i = 0; i < 6; i++) { await p.keyboard.down('Enter'); await settled(p); } await p.keyboard.up('Enter'); await settled(p); };
+    key = await wrong(7); await p.locator(`#gq-opts [data-beg="${key}"]`).focus(); await hold();
+    eq('Enter held on a wrong option', await misses(7), 1);
+    await open(8); await p.keyboard.type('6'); await hold();
+    eq('Enter held in the terminal', [await at(), await p.evaluate(() => window.__ghost.BegLog.get('cpp').r)], [['page 4', 'terminal'], [1, 2, 3]]);
+    // The Enter that ends an input method's word (a synthetic event).
+    await open(4); await p.keyboard.type('int door');
+    await p.evaluate(() => { for (const o of [{ key: 'Process', keyCode: 229, isComposing: true }, { key: 'Enter', keyCode: 229 }]) window.__ghost.app.term.textarea.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true, cancelable: true, ...o })); });
+    await settled(p);
+    eq('an Enter of the input method', [await misses(4), await p.evaluate(() => window.__ghost.app.inputBuffer)], [0, 'int door']);
+    await p.keyboard.press('Enter'); await settled(p); eq('a real one', await misses(4), 1);
+    report('v5.0 E68: mouse and keyboard at 1280 px: typing goes on after a click; a double click, a held Enter or an input method is not a second answer', fails);
+  }
+
+  report('v5.0 E69, E70: letters, texts and key agree on the card, the buttons and in the terminal; numbered code; long code; one message for hint and show', await p.evaluate(async () => {
+    const f = window.__f, { app, BeginnerFlow } = window.__ghost, fails = [], $$ = (q) => [...document.querySelectorAll(q)];
+    f.fresh(); f.upTo(9); let mixed = 0;
+    for (let round = 0; round < 6; round++) for (const n of [2, 7, 9]) {
+      const out = await f.start('cpp beginner ' + n), B = app._beg, it = B.path[B.pos].item;
+      const want = B.order.map((o, i) => ['ABCDE'[i], it.options[o].text]);
+      if (B.order.some((o, i) => o !== i)) mixed++;
+      f.eq(fails, 'the card', $$('#gq-opts button').map((b) => [b.dataset.beg, b.querySelector('span').textContent]), want);
+      f.eq(fails, 'the bar', $$('#guided-bar button').map((b) => b.getAttribute('aria-label')), want.map((x) => x.join(': ')));
+      f.has(fails, 'the terminal', out, ...want.map((x) => x.join(' ')));
+      f.eq(fails, 'the right letter', it.options[B.order['ABCDE'.indexOf(f.right()[0])]].ok, true);
+      f.eq(fails, 'numbered lines', $$('#active-question ol li').map((li) => [li.className, li.textContent]), (it.code || []).map((l) => [it.code.length > 1 ? 'n' : '', l]));
+    }
+    if (!mixed) fails.push('the options were never shuffled');
+    await f.start('cpp beginner 2');
+    const it = app._beg.path[app._beg.pos].item, code = it.code;
+    f.has(fails, 'short code is read', BeginnerFlow._sr(app), 'Line 1: ' + code[0]);
+    it.code = [code[0], '// ' + 'x'.repeat(300)];
+    const sr = BeginnerFlow._sr(app); it.code = code;
+    f.has(fails, 'long code', sr, 'The code is in the Question panel.', 'A: ');
+    if (sr.includes('xxx')) fails.push('long code is read out');
+    f.fresh(); f.upTo(1); await f.start('cpp');
+    const wrong = f.right()[0] === 'A' ? 'B' : 'A';
+    for (const [t, start] of [['hint', 'Hint 1 of 3 '], ['show', 'One more try first.'], [wrong, 'Not quite.'], [wrong, 'Not quite.'], ['show', 'The answer ']]) {
+      f.said.length = 0; await f.send(t + '\r');
+      if (f.said.length !== 1 || !f.said[0].startsWith(start)) fails.push(t + ': live messages: ' + JSON.stringify(f.said));
+    }
+    return fails;
+  }));
+
+  report('v5.0 E12, E71: the tier entered from scratch, a sprint and a review ends them', await p.evaluate(async () => {
+    const f = window.__f, { app, LearnLog } = window.__ghost, fails = [];
+    const start = () => f.out(() => app._runBusy('', (seq) => app.cmdStart('cpp', seq, { beg: { n: 5 } })));
+    const ways = { scratch: ['scratch sql', () => app._scratch], sprint: ['sprint sql', () => app._sprintRunning()], review: ['review', () => app._review] };
+    for (const [name, [words, on]] of Object.entries(ways)) {
+      f.fresh(); f.upTo(4);
+      app.state.markComplete('sql', 'sql_intro_01');
+      [[1, false], [1, true], [2, false], [3, false], [4, false], [5, false], [6, false], [7, false]].forEach(([n, ok]) => LearnLog.grade('sql_intro_0' + n, ok));
+      await f.send(words + '\r');
+      if (!on()) { fails.push(name + ' did not start'); continue; }
+      await start();
+      f.eq(fails, name, [f.at(), !!app._scratch, !!app._practice, !!app._review, app.state.getActiveTrack()], ['item 5', false, false, false, 'cpp']);
+      app._replaceBuffer('2'); await app.doSubmit(); await f.idle();
+      f.eq(fails, name + ': the answer counts here', f.at(), 'item 6');
+    }
+    return fails;
+  }));
+
+  // 6.4 with motion on: the ten cells, the stamp, once per track.
+  {
+    const pS = await newFlow({}, { 'ghost.motion': 'full' });
+    const fails = await pS.evaluate(async () => {
+      const f = window.__f, { app, BegLog, BeginnerFlow } = window.__ghost, out = [], stamps = [];
+      const real = app.ui.promoShow;
+      app.ui.promoShow = function (info, m) { stamps.push(info); return real.call(this, info, m); };
+      f.fresh(); BegLog.miss('cpp', 3); BegLog.hint('cpp', 4, 1); BegLog.miss('cpp', 5); BegLog.hint('cpp', 5, 1); f.upTo(9);
+      await f.start('cpp');
+      const cells = ['first', 'first', 'retry', 'hint', 'retry', 'first', 'first', 'first', 'first', 'first'];
+      const text = await f.out(() => f.solve());
+      f.has(out, 'the cells', text, 'CLEARED █ █ ▌ ▓ ▌ █ █ █ █ █ Introductory is open.');
+      f.eq(out, 'the stamp', stamps.map((x) => [x.kind, x.track, x.to, x.k, x.meta, x.cells]), [['promote', 'cpp', 'introductory', 'BEGINNER CLEARED · C++', 'now open', cells]]);
+      if (!document.querySelector('.promo-stamp') || !/BEGINNER/.test(document.querySelector('.promo-stamp').textContent)) out.push('no stamp on screen');
+      // Again, as from a second tab: no second record and no second stamp.
+      await f.start('cpp beginner 1');
+      const again = await f.out(() => app._runBusy('', (seq) => BeginnerFlow.clear(app, 'CLEARED', seq)));
+      if (again.includes('ABSOLUTE BEGINNER ·') || stamps.length !== 1) out.push('the record came twice');
+      // A learner with core progress never gets it: one line, GHOST>, and the mark.
+      f.fresh(); app.state.markComplete('cpp', 'cpp_intro_01');
+      await f.start('cpp beginner 10');
+      f.has(out, 'skipped', await f.out(() => f.solve()), 'That was the last item. Type `start cpp` for your questions.');
+      f.eq(out, 'skipped: GHOST>, marked', [app.mode, !!BegLog.get('cpp').c, stamps.length], ['IDLE', true, 1]);
+      return out;
+    });
+    await pS.context().close();
+    report('v5.0 6.4: the clearing record: ten cells and the stamp, once per track; learners who skipped the tier get one line', fails);
+  }
+
+  // The shipped page until the first tier opens.
+  {
+    net.page = none;
+    const pZ = await newFlow();
+    const fails = await pZ.evaluate(async () => {
+      const f = window.__f, out = [];
+      f.fresh();
+      for (const words of ['cpp beginner', 'cpp beg 3', 'cpp beginner exam', 'cpp']) {
+        const t = await f.start(words);
+        f.eq(out, words, [f.at(), window.__ghost.app.currentQ.id], ['TRACK', 'cpp_intro_01']);
+        if (/absolute|beginner tier/i.test(t)) out.push('start ' + words + ': ' + t);
+      }
+      await f.send('\x03');
+      const help = await f.send('help\r');
+      f.has(out, 'help', help, 'Print a short progress code (completions and active track) and copy it');
+      if (/beginner/i.test(help + document.getElementById('start-bar').innerHTML)) out.push('help or the Start row names the tier');
+      return out;
+    });
+    await pZ.context().close(); net.page = open;
+    report('v5.0: with no tier open, `start cpp beginner`, `help` and the Start row are as in v4.5.0', fails);
+  }
+
   // 6.3: the bundle does not load; then it does.
   {
     net.bundle = false;
@@ -8548,6 +8777,14 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const a = await look();
     net.bundle = true;
     const b = await look(), fails = [];
+    // Status 200, but not the bundle: a login page of the network, say.
+    net.bundle = '<html>login</html>';
+    const errs = fErrors.length, pL = await newFlow();
+    fErrors.splice(errs);                                    // its syntax error is the point
+    net.bundle = true;
+    const c = await pL.evaluate(async () => { await window.__f.start('cpp'); return window.__f.at(); });
+    if (c !== 'first') fails.push('a wrong body was never fetched again: ' + c);
+    await pL.context().close();
     if (JSON.stringify(a.slice(0, 4)) !== '["IDLE",null,false,"GHOST> "]' || !a[4].includes('The beginner lessons did not load. Check the connection and type `start cpp` again.')) fails.push('blocked: ' + JSON.stringify(a));
     if (b[0] !== 'first') fails.push('the next `start` did not load it: ' + JSON.stringify(b));
     await pN.context().close();
