@@ -14,15 +14,16 @@ the C++ fixture tests/fixtures/beginner/ installed as if it were real content.
              made here they pass all.
   mutations  one break per rule must turn `--check` red with that rule's tag. While
              a track is not in `ready`, only E77.1 is red and the rest are notices.
-  switch     `open` fills BEG_TRACKS; `"open": []` is the rollback build (E101).
+  switch     `open` fills BEG_TRACKS; `"open": []` is the rollback build (E101); sw.js
+             installs without beginner-bundle.js (tests/lib/sw_selfcheck.mjs).
   book       `"final": false` gives a notice, `true` an error; B60 and B65 mutations.
   size       every budget of E83 that applies now fails when it is exceeded.
   E66        tables of code lines the token rule can and cannot grade; build.py and
              GuidedEngine.problems give the same verdict on them and on every line
              of tests/guided_qa.mjs.
   grader     tests/lib/guided_selfcheck.mjs: GuidedEngine accepts every item's own
-             answers and refuses the listed wrong ones. Stand-in classes prove that
-             the check itself can pass and fail.
+             answers and refuses the listed wrong ones, and no `coach` pattern is
+             slow. Stand-in classes prove that the check itself can pass and fail.
 Exit 0 when every case behaves, 1 otherwise.
 """
 from __future__ import annotations
@@ -143,8 +144,44 @@ def make_type_along(item, n):
                 steps=[{"line": f"int extra_{n} = 1;", "parts": [["int", "the type"]]}])
 
 
+def with_sets(item, *values):
+    """`accept` of a one-gap item as `sets`."""
+    item["blanks"][0].pop("accept")
+    item["blanks"][0].pop("wrong", None)
+    item["sets"] = [[v] for v in values]
+
+
+def options(*texts, right=0):
+    return [{"text": t, "ok": True} if k == right else {"text": t, "why": "That one does something else."}
+            for k, t in enumerate(texts)]
+
+
+def pieces(item, *tokens, answer=1):
+    item.update(target="token", tokens=list(tokens), answer=answer,
+                whys=[None if k == answer else "This piece is fine as it is." for k in range(1, len(tokens) + 1)])
+
+
+def as_choose(item):
+    keep = {k: item[k] for k in ("id", "concepts", "assumes", "prompt", "why", "hints")}
+    item.clear()
+    item.update(keep, fmt="choose", options=options("Four of them", "Five of them"))
+
+
 MUTATIONS = [
     ("E77.1", "an unknown key on an item", lambda i, x: at(i, 0).update(hint="x")),
+    ("E77.1", "one option", lambda i, x: at(i, 8).update(options=at(i, 8)["options"][2:3])),
+    ("E77.1", "six options", lambda i, x: at(i, 8).update(options=options(*(f"Line {k} runs" for k in "abcdef")))),
+    ("E77.1", "two options with the same text", lambda i, x: at(i, 8).update(options=options("int a = 6;", "int b;", "int a = 6;"))),
+    ("E77.1", "two options that differ by a space", lambda i, x: at(i, 8).update(options=options("int a = 6;", "int a  = 6; "))),
+    ("E77.1", "options of one letter that move", lambda i, x: at(i, 8).update(options=options("b", "a", "c"))),
+    ("E77.1", "options of one letter at another letter's place", lambda i, x: at(i, 8).update(fixed=True, options=options("b)", "a)", "c)"))),
+    ("E77.1", "seven `tokens`", lambda i, x: pieces(at(i, 4), "int", "van_count", "=", ";", "nt", "van", "count")),
+    ("E77.1", "the same token twice", lambda i, x: pieces(at(i, 4), "int", "=", "int")),
+    ("E77.1", "a token that is the number of another piece", lambda i, x: pieces(at(i, 4), "int", "1", "=")),
+    ("E77.1", "a `say` of 11 characters", lambda i, x: at(i, 5)["blanks"][0].update(miss="Not that, n")),
+    ("E77.1", "a `say` of 261 characters", lambda i, x: at(i, 5)["blanks"][0].update(miss=("word " * 53)[:261])),
+    ("E77.1", "a `why` of 39 characters", lambda i, x: at(i, 5).update(why="The type is first, and the name is nxt.")),
+    ("E77.1", "a page before the page before it", lambda i, x: i["pages"][2].update(before=3)),
     ("E77.1", "a repeated item id", lambda i, x: at(i, 1).update(id="cpp_beg_01")),
     ("E77.1", "two items in the wrong order", lambda i, x: swap(i, 1, 2)),
     ("E77.1", "nine items", lambda i, x: i["items"].pop(3)),
@@ -175,6 +212,14 @@ MUTATIONS = [
     ("E77.1", "`proof` in C++", lambda i, x: at(i, 1).update(proof="Checked by hand, twice.")),
     ("E77.1", "a coach regex that does not compile", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, "(int")),
     ("E77.1", "a coach regex with a nested quantifier", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, r"(\s*int)+x")),
+    ("E77.1", "a coach regex that repeats a choice", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, r"(\s|\t)*x")),
+    ("E77.1", "a coach regex that repeats an optional part", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, r"(?:a?b?)*x")),
+    ("E77.1", r"a coach regex with \Z", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, r"int\Z")),
+    ("E77.1", "a coach regex with {,3}", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, r"x{,3}y")),
+    ("E77.1", "an unknown key in `q`", lambda i, x: at(i, 9)["q"].update(free_name=["x"])),
+    ("E77.1", "a second `coach` in `q`", lambda i, x: at(i, 9)["q"].update(coach=at(i, 9)["coach"])),
+    ("E77.1", "a misspelt key in `q.assertion`", lambda i, x: at(i, 9)["q"]["assertion"].update(structure_alt=["int tire_count{8};"])),
+    ("E77.1", "a misspelt key in `q.ctx`", lambda i, x: at(i, 9)["q"]["ctx"].update(preludes="x")),
     ("E77.1", "a `write` item with `tags`", lambda i, x: at(i, 9)["q"].update(tags=["variables"])),
     ("E77.1", "a `write` item without decl_types", lambda i, x: at(i, 9)["q"]["assertion"].pop("decl_types")),
     ("E77.1", "a `write` prompt that does not explain Enter", lambda i, x: at(i, 9)["q"].update(prompt="Your turn.")),
@@ -187,20 +232,33 @@ MUTATIONS = [
     ("E77.2", "no `type_along`", lambda i, x: [at(i, k).update(fmt="choose", options=at(i, 8)["options"])
                                              or [at(i, k).pop(f) for f in ("steps", "coach", "miss")] for k in (0, 3)]),
     ("E77.2", "four `type_along`", lambda i, x: [make_type_along(at(i, k), k) for k in (1, 2)]),
+    ("E77.2", "three formats", lambda i, x: [make_type_along(at(i, 1), 1)] + [as_choose(at(i, k)) for k in (2, 4, 5, 6, 7)]),
     ("E77.3", "35 exam items", lambda i, x: x["items"].pop()),
     ("E77.3", "a group with four typed items", lambda i, x: at(x, 35).update(
         {"expect": "36", "options": None}) or at(x, 35).pop("options")),
     ("E77.4", "a comment in a line to type", lambda i, x: at(i, 3)["steps"][0].update(line="int door_count = 2; // two")),
     ("E77.4", "a letter outside ASCII in an accepted answer", lambda i, x: at(i, 5)["blanks"][0]["accept"].append("ínt")),
+    ("E77.4", "a comment in a `fix`", lambda i, x: at(i, 4).update(fix="int van_count = 1; // one")),
+    ("E77.4", "a comment in an entry of `sets`", lambda i, x: with_sets(at(x, 6), "Bay_Total", "a /* b */")),
+    ("E77.4", "a long dash that the page would replace", lambda i, x: at(i, 7).update(expect="a \u2014 b", run={"stdout": "a \u2014 b"})),
+    ("E77.4", "a curly quote in a line to type", lambda i, x: at(i, 0)["steps"][0].update(
+        line='std::cout << "It\u2019s on!";', parts=[["std::cout", "the screen"]])),
+    ("E77.5", "an entry of `sets` that is a command", lambda i, x: with_sets(at(x, 6), "Bay_Total", "back")),
+    ("E77.5", "an answer that is a command with a word (`rank cpp`)", lambda i, x: at(i, 7).update(expect="rank cpp", run={"stdout": "rank cpp"})),
     ("E77.5", "an answer that is a command today (`hint`)", lambda i, x: at(i, 7).update(expect="hint", run={"stdout": "hint"})),
     ("E77.5", "an answer that is a beginner command (`show`)", lambda i, x: at(x, 0).update(expect="show", run={"stdout": "show"})),
     ("E77.5", "a filled gap that is a command (`back`)", lambda i, x: at(x, 6)["blanks"][0]["accept"].append("back")),
     ("E77.6", "a name that a core key declares", lambda i, x: at(i, 3)["steps"][0].update(line="int bay_count = 2;", parts=[["int", "the type"]])),
+    ("E77.6", "a core name that the key of the `write` item declares", lambda i, x: at(i, 9)["q"]["assertion"].update(
+        structure="int bay_count = 8;", decl_types={"bay_count": {"type": "int", "deduce": "int prvalue"}})),
     ("E77.7", "an unknown concept", lambda i, x: at(i, 3).update(assumes=["variables"])),
     ("E77.7", "an unknown book section", lambda i, x: i["groups"][0]["read"][0].update(ref="beg.programs")),
     ("E77.7", "an unknown item in `read`", lambda i, x: i["groups"][0]["read"][2].update(ref="cpp_beg_11")),
     ("E77.7", "a link in an item, where it is not rendered", lambda i, x: at(i, 1).update(prompt="See <<qid:cpp_beg_01>>.")),
     ("L-39", "a banned word", lambda i, x: at(i, 1).update(prompt="This one is easy. What will the screen show?")),
+    ("L-39", "a banned word in an option", lambda i, x: at(i, 8)["options"][0].update(text="a syntax expression")),
+    ("L-39", "a banned word in the label of a group", lambda i, x: i["groups"][0].update(label="Easy syntax")),
+    ("L-39", "a banned word in the title of a page", lambda i, x: i["pages"][0].update(title="Easy syntax")),
     ("L-38", "sentences of 24 words all over the tier", lambda i, x: [at(x, k).update(why=" ".join(["word"] * 24) + ".")
                                                                      for k in range(36)]
      and [at(x, k).update(prompt=(" ".join(["word"] * 24) + ". ") * 6) for k in range(36)]),
@@ -345,9 +403,13 @@ def switch_cases() -> None:
     asset_keys = set(json.loads(hashed))
     check(asset_keys == set(re.findall(r"PARAMS\.get\('(\w+)'\)", sw)),
           "E81: sw.js reads every key of ASSET_V from its registration URL", str(asset_keys))
-    precache = sw[sw.index("const PRECACHE"):sw.index("];", sw.index("const PRECACHE"))]
-    check("versioned('./beginner-bundle.js'" in precache and "book" not in precache,
-          "E82: beginner-bundle.js is precached, books are not")
+    lists = dict(re.findall(r"^const (PRECACHE\w*) = \[(.*?)^\];", sw, re.M | re.S))
+    check("beginner-bundle.js" not in lists["PRECACHE"] and "book" not in "".join(lists.values())
+          and "versioned('./beginner-bundle.js'" in lists["PRECACHE_OPTIONAL"],
+          "E82: beginner-bundle.js is precached as a file the page can do without, books are not")
+    r = subprocess.run(["node", "tests/lib/sw_selfcheck.mjs"], cwd=REPO, capture_output=True)
+    print(r.stdout.decode("utf-8"), end="")
+    check(r.returncode == 0, "E82: a bundle that fails or hangs does not stop the install", r.stderr.decode("utf-8", "replace"))
 
 
 def book_cases() -> None:
@@ -401,14 +463,19 @@ def e66_cases() -> None:
            ("javascript", "const r = /ab/"), ("javascript", "x = 1 // one"), ("rust", 'let a = r#"x"#;'),
            ("rust", "let a = 1; // one"), ("cpp", 'auto s = R"(x)";'), ("cuda", "int a = 1; /* x */"),
            ("hip", "int a = 1; // x"), ("cpp", "int a = 1\u00a0;"), ("cpp", "int caf\u00e9 = 1;"),
-           ("rust", 'let a = r"x";'), ("sql", "SELECT 'Reno"), ("sql", "SELECT [work orders")]
+           ("rust", 'let a = r"x";'), ("sql", "SELECT 'Reno"), ("sql", "SELECT [work orders"),
+           ("javascript", "case /a/:"), ("javascript", "x = a + /b/"), ("javascript", "return /a/"),
+           ("cpp", '#define S "caf\u00e9"'), ("cuda", "#define N 4 // four"), ("cpp", "char c = 'a"),
+           ("cpp", "int n = 1' ;"), ("cpp", "int n = a1'0;")]
     good = [("python", "x = '# no comment'"), ("python", "y = 7 // 2"), ("python", 'print(f"{n}")'),
             ("sql", "WHERE name = 'it''s -- ok';"), ("javascript", "const a = b / 2"), ("javascript", "c = 'http://x'"),
             ("rust", 'println!("// {}", x);'), ("cpp", 'std::cout << "caf\u00e9 // bar";'), ("cpp", "int n = 1'000;"),
             ("cpp", "#include <iostream>"), ("cuda", "wash<<<4, 128>>>(out, n);"), ("hip", "char c = '\\'';"),
             ("python", 'print(f"{n:{w}}")'), ("python", 'print(f"{{{n}}}")'), ("python", 'print("vitamin r")'),
             ("python", 'x = "' + "\x27" * 3 + '"'), ("sql", "SELECT [bay's -- no] FROM t"), ("rust", "let c: &'static str = \"a\";"),
-            ("rust", "let c = '\\'';"), ("rust", "let c = 'a';")]
+            ("rust", "let c = '\\'';"), ("rust", "let c = 'a';"), ("cpp", "int n = 0xFF'FF;"), ("cpp", "int n = 0b1'0;"),
+            ("hip", "int n = 1'000'000u;"), ("cpp", "char c = u8'a';"), ("javascript", "x = a++ / 2;"),
+            ("javascript", "x = a-- / b / 2"), ("javascript", "x = (a) / 2 / b"), ("cpp", "#include <a/b.h>")]
     for want, rows in ((True, bad), (False, good)):
         wrong = [(t, s, b.beg_target_problem(t, s)) for t, s in rows if bool(b.beg_target_problem(t, s)) != want]
         check(not wrong, f"E66: {len(rows)} lines the token rule {'cannot' if want else 'can'} grade", str(wrong))
@@ -423,6 +490,36 @@ def e66_cases() -> None:
              if set(why) - {"empty", "line break"} and not b.beg_target_problem(t, s) or not why and b.beg_target_problem(t, s)]
     check(len(known) > 150 and not apart,
           f"E66: build.py and GuidedEngine.problems agree on {len(known)} lines", f"{len(known)} lines; {apart}")
+    r = subprocess.run(["node", "tests/lib/guided_selfcheck.mjs", "--folded"], cwd=REPO, capture_output=True)
+    folded = json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else []
+    check(len(folded) > 30 and folded == [k for k in range(0x10000) if b.BEG_FOLDED_RE.match(chr(k))],
+          "E77.4: build.py and GuidedEngine name the same characters that typing cannot give", str(len(folded)))
+    rx = {None: [r"^\s*int\s+\w+\s*=", r"(?:std::)?cout", r"(a|b){2}", r"int|float", r"(?!tire_count\b)\w", r"[|?*]+x", r"\\Z", r"(?<!a)b+"],
+          "|": [r"(a|a)*b", r"^(\w|_)*!$", r"(?:x?)+y", r"((a|b)c)*", r"(\s*x)+", r"(a|b){1,}"],
+          "JavaScript": [r"int\Z", r"\Aint", r"x{,3}y", r"[]a]", r"[^]a]", r"\a", r"[\a]", r"(?P<n>a)", r"(?i)a"]}
+    wrong = [(s, b.coach_regex_problem(s)) for want, rows in rx.items() for s in rows
+             if (b.coach_regex_problem(s) is None) != (want is None) or want and want not in b.coach_regex_problem(s)]
+    check(not wrong, "L-12: coach patterns that JavaScript reads otherwise or slowly are named", str(wrong))
+    # Rules that only a GPU track has: the C++ fixture cannot show them.
+    predict = {"id": "cuda_beg_08", "fmt": "predict", "concepts": ["kernel"], "assumes": [], "prompt": "How many run?",
+               "hints": ["a", "b", "c"], "expect": "4", "miss": "Count them one at a time.", "code": ["int n = 4;"],
+               "why": "Four of them run, one for each place in the row.", "proof": "Checked by hand against the guide.", "run": {}}
+    writes = copy.deepcopy(ITEMS["items"][9])
+    for track, base, good, change in (("cuda", predict, {}, {"proof": None}), ("hip", predict, {}, {"proof": None}),
+                                      ("hip", writes, {"hip_specific": True}, {}),
+                                      ("hip", writes, {"hip_specific": True}, {"hip_specific": "yes"}),
+                                      ("cuda", writes, {}, {"hip_specific": True})):
+        def errors_of(more: dict) -> list[str]:
+            item, errors = copy.deepcopy(base), []
+            for k, v in more.items():
+                place = item["q"] if k == "hip_specific" else item
+                place.update({k: v}) if v is not None else place.pop(k)
+            b.lint_beg_item(b.BegLint("x", True, errors, []), item, item["id"], track=track, exam=False)
+            return errors
+        word = "proof" if base is predict else "hip_specific"
+        check(not errors_of(good) and len(errors_of(change)) >= 1 and all(word in e for e in errors_of(change)),
+              f"E77.1: {track} {base['fmt']} with `{word}` {change.get(word, 'missing')!r} is an error, and only that",
+              f"{errors_of(good)} {errors_of(change)}")
     names = [("cpp", "std::vector<int> a = {1};\nfor (int i = 0; i < 3; ++i) {\n  int b2 = f(a);\n}", {"a", "b2"}),
              ("cuda", "__global__ void warm_up(int* row, int n) {\n  int spot = blockIdx.x;\n}", {"warm_up", "spot"}),
              ("cpp", 'std::cout << "int x = 1;";\nx = 3;\nreturn y;', set()), ("rust", "let mut fuel = 10;", {"fuel"}),
@@ -499,6 +596,15 @@ def grader_cases() -> None:
     write_json(Path(fx) / "items.json", commented)
     code, out = run(fx)
     check(code == 1 and "E66" in out and "comment" in out, "grader: a target that breaks E66 is red", out)
+    # Two rules that need the engine or a clock.
+    for what, k, change in (("a slow `coach` pattern", 3, {"coach": [[r"\w*\w*\w*\w*!$", "Look at the end."]]}),
+                            ("a slow `coach` pattern after a right start", 3, {"coach": [[r"^int door\w*\w*\w*\w*!$", "Look at the end."]]}),
+                            ("a `fix` that only moves spaces", 4, {"fix": ITEMS["items"][4]["code"][0].replace(" = ", "  =")})):
+        doc = copy.deepcopy(ITEMS)
+        doc["items"][k].update(change)
+        write_json(Path(fx) / "items.json", doc)
+        code, out = run(fx)
+        check(code == 1 and "1 problems" in out and doc["items"][k]["id"] in out, f"grader: {what} is red", out)
     write_json(Path(fx) / "items.json", ITEMS)
 
 

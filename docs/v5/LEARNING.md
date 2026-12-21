@@ -180,7 +180,7 @@ The shape of an item and its token rule are `ENGINEERING.md` 4.1 and 5.1; nothin
 
 Where an option describes the screen in words ("Two lines: Oil, then TiresBrakes"), the code gate compares the real output with `run.stdout`, not with the option text.
 
-*Accept for L-12 to L-16:* the JSON of 2.4 to 2.10 and of 6.5 is committed in build chunk 1 as the lints' passing fixture; `build.py --check` and `guided_qa` load it unchanged and pass. A `coach` regex has no nested quantifier and runs on at most 500 characters.
+*Accept for L-12 to L-16:* the JSON of 2.4 to 2.10 and of 6.5 is committed in build chunk 1 as the lints' passing fixture; `build.py --check` and `guided_qa` load it unchanged and pass. A `coach` regex has no nested quantifier, repeats no group that holds a `|` or a `?`, holds nothing that JavaScript reads differently from Python (`\Z`, `\A`, `{,n}`), and runs on at most 500 characters, in at most 100 ms.
 
 **L-48, true coach texts.** A coach text that says a part is right ("is right", "are right", "Everything is", "Good, that is") may only match input where that part is right. *Accept:* `guided_qa` holds at least 5 near misses per such text, each with the text it must get; 2.12 is that list for item 10, and items 1 and 4 have their own (`std::cout "Hello, garage!"`, `door_count = 2`, `int door_count 2` and `int doorcount = 2` never get the "everything" text).
 
@@ -1534,7 +1534,7 @@ A friendly coach who works in a garage: calm, exact, on the learner's side.
 | Id | Requirement | Acceptance check |
 |---|---|---|
 | L-38 | Beginner texts average 14 words a sentence or fewer, and none is over 25. | Lint over pages, prompts and feedback. |
-| L-39 | No banned word (7.3) in beginner texts. | Lint. |
+| L-39 | No banned word (7.3) in beginner texts, group labels, page titles and options written in words (an option that is code may hold `std::string`). | Lint. |
 
 ### 7.3 Words
 

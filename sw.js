@@ -14,7 +14,7 @@
    returning visitor keeps the copies its worker precached. Any change to a
    vendored file must also change this script (the line below is enough):
    the browser re-installs a worker whose bytes changed, and install
-   re-fetches every PRECACHE entry with cache:'reload'.
+   re-fetches every PRECACHE and PRECACHE_OPTIONAL entry with cache:'reload'.
    Vendored: @xterm/xterm 6.0.0, @xterm/addon-fit 0.11.0, sql.js 1.17.0. */
 const CACHE = 'ghost-training-v4.5.0';
 
@@ -34,7 +34,6 @@ const PRECACHE = [
   './',
   './index.html',
   versioned('./content-bundle.js', VERSIONED['/content-bundle.js']),
-  versioned('./beginner-bundle.js', VERSIONED['/beginner-bundle.js']),
   versioned('./pyodide-worker.js', VERSIONED['/pyodide-worker.js']),
   versioned('./sql-worker.js', VERSIONED['/sql-worker.js']),
   versioned('./theme-boot.js', VERSIONED['/theme-boot.js']),
@@ -53,6 +52,14 @@ const PRECACHE = [
   './vendor/sql.js/sql-wasm.js',
   './vendor/sql.js/sql-wasm.wasm',
 ];
+/* Files the page can do without. One that fails or hangs must not cost the
+   rest their offline copy: each is added on its own, and the install waits
+   for them at most OPTIONAL_WAIT_MS. versionedFirst stores one that was
+   missed on a later visit. */
+const PRECACHE_OPTIONAL = [
+  versioned('./beginner-bundle.js', VERSIONED['/beginner-bundle.js']),
+];
+const OPTIONAL_WAIT_MS = 5000;
 
 /* The versioned file a same-origin URL refers to ('/content-bundle.js', …),
    matched on the path's last segment so it works under any base path
@@ -73,12 +80,15 @@ async function pruneVersions(cache, key, keepSearch) {
 }
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      // cache:'reload' so the precache never copies a stale HTTP-cache entry.
-      .then((cache) => cache.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' }))))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // cache:'reload' so the precache never copies a stale HTTP-cache entry.
+    const fresh = (u) => new Request(u, { cache: 'reload' });
+    const optional = Promise.all(PRECACHE_OPTIONAL.map((u) => cache.add(fresh(u)).catch(() => {})));
+    await cache.addAll(PRECACHE.map(fresh));
+    await Promise.race([optional, new Promise((done) => setTimeout(done, OPTIONAL_WAIT_MS))]);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {

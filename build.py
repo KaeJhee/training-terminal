@@ -2013,6 +2013,32 @@ BEG_EXAM_GROUPS, BEG_EXAM_PER_KIND, BEG_TYPED_MAX = 6, 3, 12
 BEG_WRITE_TAIL = ("This time Enter only starts a new line, because real code can have many. "
                   "When you are done, press CHECK or Ctrl+Enter.")
 BEG_GPU = ("cuda", "hip")
+# E86: the fields a `write` item's `q` and its `assertion` may have, from the track's bank.
+# `hint` (one text, before v4.2's `hints`) is not among them.
+_PATTERN_Q_KEYS = (("id", "prompt", "hints", "ctx", "assertion", "gate_flags", "reveal_why"),
+                   ("type", "structure", "structure_alts", "required", "forbidden", "decl_types", "init",
+                    "counts", "free_names"))
+BEG_WRITE_KEYS = {
+    "python": (("id", "prompt", "hints", "assertion", "fallback_expected", "setup", "hidden"),
+               ("type", "name", "value", "call", "expression", "expected")),
+    "sql": (("id", "prompt", "hints", "expected_query", "order_sensitive", "required"), ()),
+    "javascript": (("id", "prompt", "hints", "assertion", "setup"),
+                   ("type", "name", "value", "call", "expression", "expected", "tol", "forbidden")),
+    "rust": (("id", "prompt", "hints", "assertion", "grader_tags", "forbid_reason"),
+             ("type", "structure", "required", "forbidden", "alternatives", "binding_types",
+              "closure_types", "free_names")),
+    "cpp": _PATTERN_Q_KEYS, "cuda": _PATTERN_Q_KEYS,
+    "hip": ((*_PATTERN_Q_KEYS[0], "hip_specific"), _PATTERN_Q_KEYS[1]),
+}
+BEG_CTX_KEYS = ("kind", "sig", "pre", "head", "tail", "prelude")
+# What GuidedEngine._fold changes in a typed answer (ENGINEERING.md 5.1).
+BEG_FOLDED_RE = re.compile(
+    "[\u2018-\u201f\u2014\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000"
+    "\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]")
+# Words after which GuidedEngine reads a `/` in JavaScript as the start of a regex (JS_OPEN_WORDS).
+_JS_OPEN_WORDS_RE = re.compile(
+    r"(?<![\w$])(as|async|await|case|class|const|default|delete|do|else|export|extends|finally|from|function|"
+    r"import|in|instanceof|let|new|of|return|static|throw|try|typeof|var|void|yield)\Z")
 # Fields the page does not need: they feed the code gate and the concept map.
 BEG_NOT_SHIPPED = ("assumes", "run", "proof")
 CONCEPT_ID_RE = re.compile(r"[a-z][a-z0-9-]{1,23}")
@@ -2120,7 +2146,8 @@ class BegLint:
 
 def coach_regex_problem(rx: str) -> str | None:
     """`coach` patterns run in the browser on what a learner typed: they must be valid in
-    both dialects and must not hold a repeated group that repeats inside (L-12)."""
+    both dialects, mean the same there, and hold no repeated group with a repeat, a `?` or a
+    choice inside (L-12). tests/lib/guided_selfcheck.mjs times each pattern too."""
     if re.search(r"\(\?(?![:=!]|<[=!])", rx):
         return "uses a group JavaScript does not have"
     try:
@@ -2130,6 +2157,8 @@ def coach_regex_problem(rx: str) -> str | None:
     stack, i, group_repeats = [False], 0, False   # group_repeats: a `)` just closed such a group
     while i < len(rx):
         c = rx[i]
+        if c == "{" and rx[i + 1:i + 2] == ",":
+            return "holds `{,n}`, which JavaScript reads as plain text: write `{0,n}`"
         if c == ")":
             group_repeats = stack.pop()
             stack[-1] = stack[-1] or group_repeats
@@ -2137,15 +2166,24 @@ def coach_regex_problem(rx: str) -> str | None:
             continue
         if c in "*+" or re.match(r"\{\d+,", rx[i:]):
             if group_repeats:
-                return "repeats a group that repeats inside"
+                return "repeats a group that has a repeat, a `?` or a `|` inside"
+            stack[-1] = True
+        elif c in "|?":
             stack[-1] = True
         elif c == "(":
             stack.append(False)
+            i += rx[i + 1:i + 2] == "?"     # `(?:`, not a quantifier
         elif c == "\\":
             i += 1
+            if rx[i] in "AZzaNU":
+                return f"holds `\\{rx[i]}`, which JavaScript reads as the letter {rx[i]}"
         elif c == "[":
-            i += 2 if rx[i + 1:i + 2] in ("^", "]") else 1
+            if rx[i + 1:i + 2] == "]" or rx[i + 1:i + 3] == "^]":
+                return "holds `[]`, which means something else in JavaScript"
+            i += 1
             while i < len(rx) and rx[i] != "]":
+                if rx[i:i + 2] == "\\a":
+                    return "holds `\\a`, which JavaScript reads as the letter a"
                 i += 2 if rx[i] == "\\" else 1
         group_repeats = False
         i += 1
@@ -2215,10 +2253,16 @@ def beg_target_problem(track: str, line: str) -> str | None:
     marks = {"python": ("#",), "sql": ("--", "/*"), "javascript": ("//", "/*", "<!--")}.get(track, ("//", "/*"))
     quotes = {"sql": "'\"`[", "javascript": "'\"`"}.get(track, "'\"")
     i, before = 0, ""
+    if track in PATTERN_CONTENT_TRACKS and line.lstrip(" \t").startswith("#"):     # a directive
+        if re.search(r"/[/*]", line):
+            return "a comment"
+        odd = re.search(r"[^\x20-\x7e]", line.strip(" \t"))
+        return f"the character {odd.group(0)!r} in a directive" if odd else None
     while i < len(line):
         c = line[i]
-        if c == "'" and track in PATTERN_CONTENT_TRACKS and before.isdigit() and line[i + 1:i + 2].isdigit():
-            i += 1      # a C++ digit separator (1'000), not a quote
+        if (c == "'" and track in PATTERN_CONTENT_TRACKS and re.match(r"[A-Za-z0-9_]", line[i + 1:])
+                and re.search(r"(?<!\w)\.?\d(?:[eEpP][+-]|'\w|[\w.])*\Z", line[:i], re.A)):
+            i += 1      # a C++ digit separator (1'000, 0xFF'FF), not a quote
             continue
         if c == "'" and track == "rust" and not re.match(r"'(?:[^'\\]|\\[^']*.)'", line[i:]):
             life = re.match(r"'[A-Za-z_][A-Za-z0-9_]*", line[i:])
@@ -2244,8 +2288,9 @@ def beg_target_problem(track: str, line: str) -> str | None:
             continue
         if any(line.startswith(m, i) for m in marks):
             return "a comment"
-        if track == "javascript" and c == "/" and (not before or before in "(=,:[!&|?{};+-*%<>~^"
-                                                   or re.search(r"\b(return|typeof)\s*$", line[:i])):
+        left = line[:i].rstrip(" \t")
+        if track == "javascript" and c == "/" and not left.endswith(("++", "--")) and (
+                not before or before in "(=,:[!&|?{;+-*%<>~^" or _JS_OPEN_WORDS_RE.search(left)):
             return "a regex literal"
         if ord(c) > 126 or c == "\\":
             return f"the character {c!r} outside a text"
@@ -2373,13 +2418,20 @@ def _lint_options(l: BegLint, where: str, item: dict, exam: bool) -> None:
         return
     seen: set[str] = set()
     n_ok = 0
+    letters = [re.fullmatch(r"\(?([A-Za-z])[).]?", o["text"].strip())
+               for o in opts if isinstance(o, dict) and isinstance(o.get("text"), str)]
+    if any(letters) and not (item.get("fixed") is True and len(letters) == len(opts) and all(
+            m is None or m.group(1).upper() == chr(65 + k) for k, m in enumerate(letters))):
+        l("E77.1", where, "an option that is one letter is taken for a place in the list: say more, "
+                          "or use `fixed` with each letter at its own place")
     for k, o in enumerate(opts, 1):
         at = f"{where} option {k}"
         if not l.keys(at, o, ("text",), ("ok",) if exam else ("ok", "why")) or not l.text(f"{at} text", o["text"]):
             continue
-        if o["text"] in seen:
-            l("E77.1", at, "the same text as another option")
-        seen.add(o["text"])
+        text = " ".join(o["text"].split())
+        if text in seen:
+            l("E77.1", at, "the same text as another option, spaces aside")
+        seen.add(text)
         if o.get("ok", True) is not True:
             l("E77.1", at, "`ok` is `true` or left out")
         n_ok += "ok" in o
@@ -2466,6 +2518,13 @@ def _lint_spot_mistake(l: BegLint, where: str, item: dict, exam: bool) -> None:
         for t in pieces:
             if not any(t in line for line in item["code"]):
                 l("E77.1", where, f"token {t!r} is not in `code`")
+        if len({" ".join(t.split()) for t in pieces}) != len(pieces):
+            l("E77.1", where, "two `tokens` are the same: a learner cannot tell them apart")
+        for k, t in enumerate(pieces, 1):
+            m = re.fullmatch(r"#?\s*([1-9]\d?)[).]?", t.strip())
+            if m and int(m.group(1)) != k and int(m.group(1)) <= len(pieces):
+                l("E77.1", where, f"token {t!r} is taken for piece {m.group(1)} when it is typed: "
+                                  "make it piece " + m.group(1) + " or take more of the line")
     elif "tokens" in item or len(pieces) < 2:
         l("E77.1", where, "a line target needs at least 2 lines and no `tokens`")
     if type(answer) is not int or not 1 <= answer <= len(pieces):
@@ -2545,6 +2604,12 @@ def _lint_write(l: BegLint, where: str, item: dict, track: str) -> None:
     _lint_hints(l, where, q.get("hints"))
     found: list[str] = []
     a = q.get("assertion")
+    q_keys, a_keys = BEG_WRITE_KEYS[track]
+    for name, obj, allowed in (("q", q, (*q_keys, "tags", "qa", "hidden")), ("q.assertion", a, a_keys),
+                               ("q.ctx", q.get("ctx"), BEG_CTX_KEYS)):
+        for k in obj if isinstance(obj, dict) else ():
+            if k not in allowed:
+                found.append(f"key `{k}` in `{name}` is unknown: no {track} question has it")
     if track in PATTERN_CONTENT_TRACKS:
         pattern_question_errors(q, "`q`", errors=found)
         if track == "hip" and not isinstance(q.get("hip_specific"), bool):
@@ -2673,6 +2738,11 @@ def beg_item_texts(item: dict) -> list[str]:
     return [t for t in out if t]
 
 
+def _is_prose(option: str) -> bool:
+    """An option is prose or code. Code may hold a banned word, such as `std::string`."""
+    return len(option.split()) > 1 and not re.search(r'[;=(){}<>\[\]"]|::', re.sub(r"`[^`]*`", "x", option))
+
+
 def lint_voice(l: BegLint, where: str, text: str) -> list[int]:
     """L-38 and L-39 for one text. Returns the length of each sentence in words."""
     prose = re.sub(r"`[^`]*`", " x ", text)
@@ -2695,7 +2765,8 @@ def _read_beg_shapes(l: BegLint, track: str, track_dir: Path, doc: dict, exam: d
             continue
         if not CONCEPT_ID_RE.fullmatch(str(g["id"])):
             l("E77.1", where, f"id {g['id']!r} must be lowercase letters, digits and dashes")
-        l.text(f"{where} label", g["label"])
+        if l.text(f"{where} label", g["label"]):
+            lint_voice(l, where, g["label"])
         l.texts(f"{where} concepts", g["concepts"], 1)
         if not isinstance(g["read"], list) or not g["read"]:
             l("E77.1", where, "`read` must name at least one place")
@@ -2720,7 +2791,8 @@ def _read_beg_shapes(l: BegLint, track: str, track_dir: Path, doc: dict, exam: d
             l("E77.1", where, f"`before` {p['before']!r} must be an item number, not lower than the page before")
         else:
             last = p["before"]
-        l.text(f"{where} title", p["title"])
+        if l.text(f"{where} title", p["title"]):
+            lint_voice(l, where, p["title"])
         if l.texts(f"{where} concepts", p["concepts"], 1) and len(p["concepts"]) > BEG_PAGE_CONCEPTS:
             l("E77.1", where, f"explains {len(p['concepts'])} concepts, at most {BEG_PAGE_CONCEPTS} (L-4)")
         if not (track_dir / name).is_file():
@@ -2841,6 +2913,14 @@ def lint_beg_track(track: str, track_dir: Path, *, ready: bool, concepts: dict, 
         for name in sorted(declares & core_names):
             l("E77.6", where, f"declares {name!r}, which a core {track} key declares too: take another name")
         check_concepts(where, dict.fromkeys((*it["concepts"], *it["assumes"])))
+        for o in it.get("options", []):
+            if _is_prose(o["text"]):
+                lint_voice(l, where, o["text"])
+        for t in beg_typed_answers(it):
+            m = BEG_FOLDED_RE.search(t)
+            if m:
+                l("E77.4", where, f"answer {t!r} holds {m.group(0)!r}: the page replaces it in what a "
+                                  "learner types, so use the plain character (5.1)")
         for t in beg_item_texts(it):
             lengths += lint_voice(l, where, t)
             if "<<" in t and _strip_valid_tags(t) != t:

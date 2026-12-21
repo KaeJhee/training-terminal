@@ -61,7 +61,7 @@ Branch `feature/v5.0`. Every chunk ends with all CI jobs green, `git diff` clean
 | 1 | Contracts | build; engine | `build.py`, `sw.js`, `ci.yml`, `books/cpp/book.json`, region G, `tests/guided_qa.mjs`, `tests/fixtures/beginner/cpp/` | v4.5.0 merged | E77 lints pass LEARNING.md's C++ items as fixture and fail one mutation each; E84, E85; E65-E67 cases; greps of ENGINEERING.md 2 re-run on v4.5.0 | 1.1M |
 | 2 | State | one | regions B1, S; `tests/lib/beg_seed.mjs`, tests | 1 | E75, E76, E78, E79, E92; old fixtures decode | 1.1M |
 | 3 | Tier flow | one | regions B2, H, C | 2 | E12-E18, E36, E45, E68-E72 on the C++ fixture; three keyboard, tap and screen-reader runs | 1.0M |
-| 4 | Exam and gates | one | regions B1, B2, H | 3 | E19-E52 rows not yet done; E61, E73, E74 | 0.9M |
+| 4 | Exam and gates | one | regions B1, B2, H | 3 | E19-E52 rows not yet done; E61, E73, E74; the text test of L-42 (exam near copies) exists, for chunks 5-8 to pass | 0.9M |
 | | **Checkpoint A** | | | | | |
 | 5 | Content: C++, Python | two | `content/beginner/{cpp,python}`, `glossary/python` | A | E77 with the tracks in `ready`, E94, L-1 to L-11, L-17 to L-19, L-40 to L-46, L-48, E87 | 1.2M |
 | 6 | Content: SQL, JavaScript | two | the same, those tracks | A | the same | 1.0M |
