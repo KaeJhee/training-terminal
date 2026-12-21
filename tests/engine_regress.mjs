@@ -8087,14 +8087,20 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
           window.BEGINNER_BUNDLE.tracks[track].pages.forEach((p, i) => { if (p.before <= n) g.BegLog.page(track, i + 1); });
         },
         async idle() { await new Promise((r) => setTimeout(r, 25)); for (let i = 0; app._busy && i < 900; i++) await new Promise((r) => setTimeout(r, 15)); await new Promise((r) => app.term.write('', r)); },
-        async text() {
+        async text(from = 0) {
           await new Promise((r) => app.term.write('', r));
           const b = app.term.buffer.active, out = [];
-          for (let i = 0; i < b.length; i++) out.push((b.getLine(i).isWrapped ? '' : ' ') + b.getLine(i).translateToString(true));
+          for (let i = from; i < b.length; i++) out.push((b.getLine(i).isWrapped ? '' : ' ') + b.getLine(i).translateToString(true));
           return out.join('').replace(/\s+/g, ' ');
         },
         /** Do something; returns what was printed meanwhile. */
-        async out(fn) { const n = (await F.text()).trimEnd().length; await fn(); await F.idle(); return (await F.text()).slice(n); },
+        async out(fn) {
+          // From a mark: a full scrollback loses lines at its top meanwhile.
+          await F.text(); const m = app.term.registerMarker(0), n = (await F.text(m.line)).trimEnd().length;
+          await fn(); await F.idle();
+          const text = m.line < 0 ? await F.text() : (await F.text(m.line)).slice(n);
+          m.dispose(); return text;
+        },
         /** Keys as a keyboard sends them: Enter comes by itself, unlike in a paste. */
         type(keys) { const m = /^([^\r]+)\r$/.exec(keys); if (m) { app.onData(m[1]); app.onData('\r'); } else app.onData(keys); },
         send: (keys) => F.out(() => F.type(keys)),
@@ -8804,7 +8810,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 
   report('v5.0 E73: running: an answer goes on with "Saved." whether right or wrong; blank, an unknown letter and an unfinished gap are not graded; `back` stays inside the gaps', await p.evaluate(async () => {
     const f = window.__f, { app } = window.__ghost, fails = [], a = () => f.run().a.join('');
-    f.fresh(); await f.exam(1);
+    f.fresh();
+    for (let k = 0; k < 40; k++) { await f.exam(1); if (new Set(app._beg.path.map((x) => x.item.fmt)).size >= 3) break; }
     const seen = new Set(); let want = '';
     for (let n = 1; n <= 12; n++) {
       const it = app._beg.path[app._beg.pos].item, gaps = it.blanks ? f.right().length : 1;
@@ -8856,13 +8863,13 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
   report('v5.0 E73, E19, E20, E35, E16: running: every help, every other mode, map cells, links and REF answer "Not during the exam"', await p.evaluate(async () => {
     const f = window.__f, { app, GhostPanels, BeginnerFlow, LearnLog } = window.__ghost, fails = [], NO = 'exam. `exit` pauses it.';   // a click draws over the prompt
     f.fresh(); f.upTo(10); app.state.markComplete('cpp', 'cpp_intro_01');
-    await f.exam(5);
+    for (let k = 0; k < 40; k++) { await f.exam(5); if (!app._beg.path[4].item.options) break; }   // typed: any text would be an answer
     const was = f.question(), l0 = localStorage.getItem('ghost.learn.v1');
     const still = (label, out) => {
       f.has(fails, label, out, NO);
       f.eq(fails, label + ': the exam goes on', [f.question(), f.run().a.length, app._practice, app._review, !!app._scratch, document.getElementById('cheatsheet-panel').classList.contains('active')], [was, 4, null, null, false, false]);
     };
-    for (const w of ['hint', 'show', 'reveal', 'concepts', 'examples', 'cheatsheet', 'glossary', 'glossary int', 'book', 'book 1.2', 'next', 'back', 'sprint', 'sprint cpp', 'daily', 'daily sql', 'review', 'scratch', 'scratch python', '`hint`']) still(w, await f.send(w + '\r'));
+    for (const w of ['hint', 'show', 'reveal', 'concepts', 'examples', 'cheatsheet', 'glossary', 'glossary int', 'glossary std::cout', 'glossary string literal', 'glossary a b c d', 'book', 'book 1.2', 'book cpp 1.4', 'book  c++  beg.variables', 'exam new', 'start', 'start klingon', 'start 4', 'next', 'back', 'sprint', 'sprint cpp', 'daily', 'daily sql', 'review', 'scratch', 'scratch python', '`hint`']) still(w, await f.send(w + '\r'));
     const click = (sel) => async () => document.querySelector(sel).click();
     app.ui.renderAll(app); GhostPanels.renderMap(app);
     still('a map cell', await f.out(click('.mmap-cell[data-mtrack="cpp"][data-tier="introductory"][data-i="2"]')));
@@ -8879,6 +8886,18 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     if (/hint|show/.test(help)) fails.push('help offers a hint');
     f.eq(fails, 'still 5', [f.question(), f.run().a.length], [was, 4]);
     f.eq(fails, 'the palette', GhostPanels.paletteItems().map((i) => i.line), ['skip', 'exit']);
+    // Whatever R21 does not list is an answer.
+    for (const w of ['book = 4', 'book + 1', 'book cpp 1 2', 'glossary(1)', 'glossary "a"', 'glossary = 1', 'glossary a b c d e', 'books', 'restart', 'exam news']) if (app._tryMetaCommand(w) !== null) fails.push(w + ' is taken for a command');
+    // A learner who has not cleared the tier: every cell of the map is locked, and still says the same.
+    f.fresh(); await f.exam(3); app.ui.renderAll(app); GhostPanels.renderMap(app);
+    const at3 = f.question();
+    for (const [t, i] of [['cpp', 'introductory'], ['cpp', 'master'], ['python', 'introductory'], ['cuda', 'introductory']]) {
+      f.said.length = 0;
+      const out = await f.out(click(`.mmap-cell[data-mtrack="${t}"][data-tier="${i}"][data-i="0"]`));
+      f.has(fails, `a new learner's ${t} ${i} cell`, out, NO);
+      if (/first|unlocks after|start /.test(out)) fails.push(t + ' cell: ' + out);
+      f.eq(fails, t + ' cell: the exam goes on', [f.question(), f.said], [at3, ['Not during the exam. exit pauses it.']]);
+    }
     return fails;
   }));
 
@@ -8890,14 +8909,31 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       for (let k = 0; k < 20 && !mixed; k++) { await f.exam(5); mixed = app._beg.order.length > 1 && app._beg.order.some((o, i) => o !== i); }
       const was = f.question(), run = JSON.stringify(f.run());
       if (!mixed) fails.push(how + ': never a mixed question 5');
+      f.said.length = 0;
       const out = await f.out(act);
       f.has(fails, how, out, 'Paused at question 5 of 12.', '`start cpp beginner exam` goes on.');
+      f.has(fails, how + ': live', f.said[0] || '', 'Paused at question 5 of 12. start cpp beginner exam goes on.');
       f.eq(fails, how + ': the run', JSON.stringify(f.run()), run);
       const back = await f.start('cpp beginner exam');
       f.has(fails, how + ': back', back, 'Here is where you stopped: question 5.', '[C++ / EXAM / 5 of 12]');
       if (back.includes('10 right opens')) fails.push('the rules came again');
       f.eq(fails, how + ': the same question', f.question(), was);
     }
+    // The command of the exam that is open: it goes on, and was never paused.
+    const same = await f.send('start cpp beginner exam\r');
+    f.has(fails, 'the same command inside', same, 'Here is where you stopped: question 5.'); if (same.includes('Paused')) fails.push('inside: ' + same);
+    // Paused: the palette says where it goes on, and what drops it.
+    await f.send('exit\r');
+    // 7.1 rule 4: the order of the options comes from the seed and the id: another run, another order.
+    const run = f.run(), orders = new Set(), path = [];
+    for (let k = 1; k <= 12; k++) {
+      localStorage.setItem('ghost.exam.v1', JSON.stringify({ ...run, seed: k * 1e8, a: Array(run.q.findIndex((id) => (window.BEGINNER_BUNDLE.tracks.cpp.exam.find((it) => it.id === id).options || []).length === 4)).fill(1) }));
+      await f.start('cpp beginner exam'); orders.add(f.question()[2]); path.push(f.question()[1]); await f.send('exit\r');
+    }
+    if (new Set(path).size !== 1 || orders.size < 4) fails.push('12 seeds, one question: ' + JSON.stringify([...new Set(path), ...orders]));
+    localStorage.setItem('ghost.exam.v1', JSON.stringify(run));
+    const desc = (t) => window.__ghost.GhostPanels.paletteItems().find((i) => i.line === `start ${t} beginner exam`).desc;
+    f.eq(fails, 'the palette', [desc('cpp'), desc('python')], ['Your exam goes on at question 5 of 12', 'Test out: 12 questions, 10 right opens Python Introductory. Drops your C++ exam, paused at question 5']);
     return fails;
   }));
 
@@ -8958,8 +8994,9 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     f.fresh(); f.upTo(2); app.state.markComplete('sql', 'sql_intro_01');
     const json = app.state.exportJson();
     await f.exam(4); await f.send('exit\r');
-    app._doImport(json); await f.idle();
+    f.has(fails, 'import says so', await f.out(() => app._doImport(json)), 'Your paused exam has ended.');
     f.eq(fails, 'import', f.run(), null);
+    if ((await f.out(() => app._doImport(json))).includes('paused exam')) fails.push('an import without an exam names one');
     return fails;
   }));
 
@@ -9022,7 +9059,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     f.has(fails, 'live', f.said[f.said.length - 1] || '', '9 of 12 right.', ...groups.map((g) => g.label));
     f.eq(fails, 'GHOST>, no run', [app.mode, app.prompt, app._beg, f.run()], ['IDLE', 'GHOST> ', null, null]);
     const x = BegLog.get('cpp').x;
-    f.eq(fails, 'the record', [x.n, x.b, !!x.p, x.l.length], [1, 9, false, 12]);
+    f.eq(fails, 'the record', [x.n, x.b, !!x.p, x.l.length, [...x.g].sort()], [1, 9, false, 12, groups.map((g) => g.id).sort()]);
     f.eq(fails, 'not cleared', [window.__ghost.begCleared(app.state, 'cpp'), Achievements.has('tested_out')], [false, false]);
     await f.start('cpp beginner exam');
     const again = f.run().q; f.eq(fails, '9 or more other questions', again.filter((id) => !items.some((it) => it.id === id)).length >= 9, true);
@@ -9040,7 +9077,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     let out = await f.out(() => f.solve());
     f.has(fails, 'skipped, then passed', out, '12 of 12 right. You passed.', 'Introductory was open already. Type `start cpp` for your questions.');
     if (out.includes('ABSOLUTE BEGINNER ·')) fails.push('a second record');
-    f.eq(fails, 'state', [begState(app.state, 'cpp'), app.mode], ['tested', 'IDLE']);
+    f.eq(fails, 'state', [begState(app.state, 'cpp'), app.mode, window.__ghost.Achievements.has('tested_out')], ['tested', 'IDLE', true]);
     await f.exam(1); await f.answers('x'.repeat(12));
     f.eq(fails, 'after a fail', [begState(app.state, 'cpp'), BegLog.get('cpp').x.b, BegLog.get('cpp').x.n], ['tested', 12, 2]);
     await f.start('cpp'); f.eq(fails, 'the core is open', app.currentQ.id, 'cpp_intro_02');
@@ -9096,7 +9133,21 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const json = st.exportJson(), code = window.__ghost.ShareCode.encode(st);
     for (const [k, t] of Object.entries({ stats: S, export: json, share: String(code && code.code || code) })) if (/_bx_|WHY-|"seed"|ghost\.exam/.test(t)) fails.push(k + ' has the exam: ' + t.slice(0, 200));
     await f.send('\x03');
-    for (const w of ['status', 'stats', 'debrief', 'rank']) { const out = await f.send(w + '\r'); if (/0 of 1[12]|11 wrong|WHY-|_bx_/.test(out)) fails.push(w + ': ' + out); }
+    for (const w of ['status', 'stats', 'debrief', 'rank']) { const out = await f.send(w + '\r'); if (/0 of 1[12]|11 wrong|WHY-|_bx_|attempts [1-9]|accuracy (7d )?\d/.test(out)) fails.push(w + ': ' + out); }
+    f.eq(fails, 'the stats, the ledger and the log of attempts', [(Stats.window(7, window.__ghost.localDay()).by.cpp || { a: 0 }).a, st.sessionAttempts], [0, n0]);
+    // The same question after a right and after a wrong answer: the same page, to the letter.
+    await f.start('cpp beginner exam'); await f.send('exit\r');
+    const run = f.run(), pages = [];
+    for (const v of [1, 0]) {
+      localStorage.setItem('ghost.exam.v1', JSON.stringify({ ...run, a: Array(6).fill(v) }));
+      app.state.state.activity = [];
+      await f.start('cpp beginner exam'); await (v ? f.solve() : f.miss()); await f.idle();
+      app.term.reset(); app._replaceBuffer(''); await f.send('exam\r'); app.ui.renderAll(app); app.updateActionBar(); app.updateHeader();
+      f.eq(fails, 'the run has it', f.run().a, Array(7).fill(v));
+      const c = document.documentElement.cloneNode(true); c.querySelectorAll('script, style, .xterm, #kpi-session').forEach((e) => e.remove());
+      pages.push(c.outerHTML.replace(/\d\d:\d\d(:\d\d)?/g, 'T').replace(/ is-new/g, '')); await f.send('exit\r');
+    }
+    if (pages[0] !== pages[1]) { const i = [...pages[0]].findIndex((c, k) => c !== pages[1][k]); fails.push('the page shows if answers were right: ' + pages.map((x) => x.slice(i - 80, i + 80)).join(' <> ')); }
     return [...new Set(fails)];
   }));
   await pE.context().close();
@@ -9191,9 +9242,12 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         const text = await f.send('daily\r');
         f.has(out, 'the block', text, 'C++ BEG 6/10', 'PY BEG 0/10', 'sql_intro_');
         f.eq(out, 'bare `daily` takes the open track', app.state.getActiveTrack(), 'sql');
-        const q = app.currentQ; app._replaceBuffer(q.expected_query); await app.doSubmit(); await f.idle();
+        const q = app.currentQ; app._replaceBuffer(q.expected_query);
+        f.has(out, 'the report', await f.out(() => app.doSubmit()), 'Daily sql drill done.', 'Every open drill done today.');
         f.eq(out, 'credited, and a full day', [DailyLog.isDone(window.__ghost.localDay(), 'sql'), Achievements.has('daily_all')], [true, true]);
         while (app.mode !== 'IDLE') app._exitCurrentContext();
+        f.draw(); f.has(out, 'a full day is the darkest: `daily`', await f.send('daily\r'), '█ today'); while (app.mode !== 'IDLE') app._exitCurrentContext();
+        f.eq(out, 'and on the page', f.css('#daily-heat i.today').dataset.n, '4');
         // In a gated tier, bare `daily` goes to an open drill, not to this track.
         await f.start('cpp'); await f.send('daily\r');
         if (app.state.getActiveTrack() === 'cpp' && app.currentQ && !app.currentQ.beg) out.push('`daily` in the tier served ' + app.currentQ.id);
@@ -9278,6 +9332,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       const idle = lines();
       for (const t of ['sql', 'cpp']) for (const x of [`start ${t}`, `start ${t} beginner`, `start ${t} beginner exam`]) if (!idle.includes(x)) fails.push('no row ' + x);
       if (idle.some((x) => /start (cuda|hip) beginner/.test(x))) fails.push('a locked track has a tier row');
+      for (const [w, t] of [['sprint', 'cpp'], ['daily', 'cpp'], ['sprint', 'python']]) f.has(fails, 'the reason on ' + w + ' ' + t, GhostPanels.paletteItems().find((i) => i.line === w + ' ' + t).desc, 'Finish Absolute Beginner in ' + (t === 'cpp' ? 'C++' : 'Python') + ' first');
       f.upTo(1); await f.start('cpp');
       const tier = GhostPanels.paletteItems();
       f.eq(fails, 'in the tier', tier.slice(0, 7).map((i) => i.line), ['Check', 'hint', 'next', 'back', 'concepts', 'cheatsheet', 'exam']);
@@ -9354,7 +9409,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await pK.context().close();
 
     const pT = await newFlow({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-    const tap = async (sel) => { await pT.locator(sel).tap(); await settled(pT); };
+    const tap = async (sel) => { await pT.waitForTimeout(360); await pT.locator(sel).tap(); await settled(pT); };   // nobody reads a question sooner
     await pT.evaluate(async () => { window.__f.fresh(); await window.__f.start('cpp beginner exam'); document.activeElement.blur(); });
     for (let n = 1; n <= 12; n++) {
       const s = await pT.evaluate(() => { const f = window.__f, bad = [...document.querySelectorAll('#action-bar button')].filter((b) => b.offsetParent).map((b) => [b.id || b.dataset.beg, b.getBoundingClientRect()]).filter(([, x]) => x.width < 40 || x.height < 40 || x.right > innerWidth || x.left < 0).map((x) => x[0]); return { q: f.question(), right: f.right(), letters: !!document.querySelector('#guided-bar button'), bad, wide: document.documentElement.scrollWidth > innerWidth, focus: f.focus() }; });
@@ -9365,6 +9420,20 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       if (n < 12) await pT.evaluate(() => document.activeElement.blur());
     }
     eq('tap: passed', await pT.evaluate(() => [window.__ghost.app._beg, window.__ghost.app.currentQ && window.__ghost.app.currentQ.id, window.__ghost.BegLog.get('cpp').x.b]), [null, 'cpp_intro_01', 12]);
+    // A double tap: the question that comes under the finger was never read, and an answer is final.
+    const twoIn = async (n) => { for (let k = 0; k < 60; k++) if (await pT.evaluate(async (n) => { const f = window.__f; f.fresh(); await f.exam(n); return [0, 1].every((i) => (window.__ghost.app._beg.path[n - 1 + i].item.options || []).length === 4); }, n)) return pT.evaluate(() => document.activeElement.blur()); throw new Error('never two option questions in a row'); };
+    for (const gap of [0, 60, 150]) {
+      await twoIn(5);
+      const box = await pT.locator('#guided-bar [data-beg="B"]').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+      await pT.waitForTimeout(400); await pT.touchscreen.tap(x, y); await pT.waitForTimeout(gap); await pT.touchscreen.tap(x, y); await settled(pT);
+      eq('two taps, ' + gap + ' ms apart', await pT.evaluate(() => [window.__f.question()[0], window.__f.run().a.length]), [6, 5]);
+      await pT.waitForTimeout(400); await pT.touchscreen.tap(x, y); await settled(pT);
+      eq('a later tap counts', await pT.evaluate(() => window.__f.run().a.length), 6);
+    }
+    // The exam ends on an option button that has the focus: it is not lost.
+    await pT.evaluate(async () => { const f = window.__f, { app } = window.__ghost; f.fresh(); for (let k = 0; k < 60; k++) { await f.start('cpp beginner exam new'); if ((app._beg.path[11].item.options || []).length === 4) break; } await f.answers('x'.repeat(11)); await f.idle(); document.querySelector(`#guided-bar [data-beg="${f.wrong()[0]}"]`).focus(); });
+    await pT.keyboard.press('Enter'); await settled(pT);
+    eq('the focus after a failed exam', await pT.evaluate(() => [window.__ghost.app.mode, document.activeElement.closest('#start-bar') ? 'a Start button' : window.__f.focus()]), ['IDLE', 'a Start button']);
     // The rail, ticker and rank of a phone in the tier: nothing wraps or runs out of the page.
     await pT.evaluate(async () => { const f = window.__f; f.fresh(); f.upTo(6); f.upTo(3, 'python'); });
     const rank = await pT.evaluate(() => window.__f.send('rank\r'));
@@ -9398,8 +9467,27 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       f.eq(out, 'then the first core question', [app.currentQ && app.currentQ.id, app._beg], ['py_intro_01', null]);
       return out;
     });
-    await pY.context().close(); net.cdn = true;
-    report('v5.0 E12, E73: a Python exam with the runtime out of reach: question 1 in under 1 s; a pass still leads to py_intro_01', fails);
+    await pY.context().close();
+    // Ctrl+C while the runtime loads after the pass: the result was said, and nothing of the exam is left.
+    const pC = await newFlow(); net.cdn = true;
+    fails.push(...await pC.evaluate(async () => {
+      const f = window.__f, { app, begState } = window.__ghost, out = [], text = (id) => document.getElementById(id).textContent.trim();
+      const e = app._engineFor('python'), real = e.init; let go; e.init = () => new Promise((r) => { go = r; });   // it loads for as long as the test wants
+      try {
+        f.fresh(); await f.exam(12, 'python'); f.said.length = 0;
+        const all = f.right(), n = all.length; for (const t of all.slice(0, -1)) { app._replaceBuffer(t); await app.doSubmit(); }
+        f.said.length = 0; app._replaceBuffer(all[n - 1]); const done = app.doSubmit();
+        for (let i = 0; i < 100 && !(await f.text()).includes('engine loading'); i++) await new Promise((r) => setTimeout(r, 20));
+        f.has(out, 'said while it loads', f.said.join('|'), '12 of 12 right. You passed.', 'Introductory is open.');
+        f.eq(out, 'the header while it loads', [text('hdr-rank'), text('hdr-progress')], ['INTRODUCTORY', '0/10']);
+        app.onData('\x03'); go(); await done; await f.idle();
+        f.eq(out, 'after Ctrl+C', [app.mode, app.prompt, app.inputBuffer, app._beg, text('hdr-rank'), begState(app.state, 'python')], ['IDLE', 'GHOST> ', '', null, 'INTRODUCTORY', 'tested']);
+        f.has(out, 'the next command', await f.send('start sql\r'), '>> SQL');
+      } finally { e.init = real; }
+      return out;
+    }));
+    await pC.context().close();
+    report('v5.0 E12, E73: a Python exam with the runtime out of reach: question 1 in under 1 s; a pass still leads to py_intro_01, and Ctrl+C in that wait leaves no answer at GHOST>', fails);
   }
 
   // The shipped page until the first tier opens.
@@ -9438,9 +9526,10 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     net.bundle = false;
     const pN = await newFlow();
     const look = () => pN.evaluate(async () => { const o = await window.__f.start('cpp'); return [window.__f.at(), window.__ghost.app.state.getActiveTrack(), window.__ghost.BegLog.any(), window.__ghost.app.prompt, o]; });
-    const a = await look();
+    const a = await look(), exam = await pN.evaluate(() => window.__f.start('cpp beginner exam'));
     net.bundle = true;
     const b = await look(), fails = [];
+    if (!exam.includes('type `start cpp beginner exam` again.')) fails.push('blocked, the exam: ' + exam);
     // Status 200, but not the bundle: a login page of the network, say.
     net.bundle = '<html>login</html>';
     const errs = fErrors.length, pL = await newFlow();

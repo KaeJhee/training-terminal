@@ -12593,13 +12593,17 @@
      'exam', `path` has the 12 items, `run` and `seed` are those of ExamRun; what
      is right, the group and the score never leave this object (E74). */
   const BEG_ABOUT = 'Ten short items, with a page to read before each new idea.', BEG_NOTHING = 'There is nothing to answer here. Press Enter.',
-    BEG_SEALED = 'Not during the exam. `exit` pauses it.';
+    BEG_SEALED = 'Not during the exam. `exit` pauses it.',
+    // Commands in the exam only, where a graded slip is final: READER.md R21's
+    // words, and `start` without a track. E77.5 keeps answers off this list.
+    BEG_WAITS = /^(book(\s+\w[\w.+-]*){0,2}|glossary(\s+[^\s;(="'`]+){0,4}|exam\s+new|start(\s.*)?)$/;
   const BeginnerFlow = {
     WORDS: ['next', 'back', 'show', 'exam', 'skip'],
     _loadFailed: false,
     _top: null,
     _t: -1e9,        // when the last step was drawn, for twice()
     _held: false,    // the Enter that is down began in the tier
+    _strict: false,  // the last step was the exam's
 
     load(done) {
       const s = document.createElement('script');
@@ -12617,15 +12621,16 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && this.held(app, e)) e.preventDefault(); });   // Enter held on a button
       document.addEventListener('click', (e) => { const b = btn(e); if (b && !this.twice(e)) this.pick(app, b.dataset.beg, b.parentNode.id, e); });
     },
-    /** The second half of a double click: it was not meant for the new step. */
-    twice(e) { return e.detail > 1 && e.pointerType === 'mouse' && e.timeStamp - this._t < 350; },
+    /** The second half of a double click: it was not meant for the new step. In
+     *  the exam no touch that soon counts either: an answer there is final. */
+    twice(e) { return (e.pointerType === 'mouse' ? e.detail > 1 : this._strict && e.detail > 0) && e.timeStamp - this._t < 350; },
     /** Enter that began in the tier and is still down, also when its answer led out. */
     held(app, e) { if (!e.repeat) this._held = !!app._beg; return e.repeat && (this._held || !!app._beg); },
     _exam: (app) => !!app._beg && app._beg.mode === 'exam',
     /** During the exam: says that this waits. */
     sealed(app) { return this._exam(app) && (app.runAside(() => this._tell(app, BEG_SEALED)), true); },
     /** Is `word` a command only the tier knows? */
-    knows(app, word) { return this.WORDS.includes(word) || (this._exam(app) && /^(book|glossary)( [\w.-]+)?$/.test(word)); },
+    knows(app, word) { return this.WORDS.includes(word) || (this._exam(app) && BEG_WAITS.test(word)); },
     /** Would the focus open a keyboard over the page? */
     quiet: (e) => isNarrowView() || e.pointerType === 'touch',
     _tier(track) {
@@ -12653,7 +12658,7 @@
         if (app._aborted(seq)) return;
       }
       const tier = this._tier(track);
-      if (!tier) { this._tell(app, `The beginner lessons did not load. Check the connection and type \`start ${track}\` again.`); return; }
+      if (!tier) { this._tell(app, `The beginner lessons did not load. Check the connection and type \`start ${track}${want.exam ? ' beginner exam' : ''}\` again.`); return; }
       // Only item 10 waits for it (L-9), and the first core question after a pass.
       const engine = app._engineFor(track);
       if (!engine.ready && !engine.failed) { Promise.resolve(engine.init()).catch(() => {}); app.updateEngineStatus(); }
@@ -12702,6 +12707,7 @@
       }
       if (!app._reportKeep) app._fx('reportHide');
       app._beg = beg;
+      this._strict = beg.mode === 'exam';
       app.mode = 'TRACK';
       this._mark(app);
       app.writeln('');
@@ -12763,7 +12769,7 @@
     _how(B, it) {
       return it.steps ? 'Type the line, then press Enter.' : it.blanks ? `Type what goes into gap ${B.gaps.length + 1}, then press Enter.`
         : it.fmt === 'write' ? 'Enter starts a new line. CHECK or Ctrl+Enter checks your answer.'
-          : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : 'Type what the screen shows, then press Enter.';
+          : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : 'Type what the screen shows, with nothing around it, then press Enter.';
     },
 
     _say(app, text, colour) {
@@ -12905,21 +12911,27 @@
     /** `how`: 'CLEARED' or 'TESTED OUT'. The record, once per track, then the
      *  Introductory lesson and the first question (E36). */
     async clear(app, how, seq, said) {
-      const track = app._beg.track, C = app.C, e = BegLog.get(track), first = BegLog.cleared(track);
+      const track = app._beg.track, C = app.C, log = BegLog.get(track), first = BegLog.cleared(track);
       const cells = Array.from({ length: BEG_SIZE }, (_, i) => {
-        const x = e.i[i + 1] || {};
-        return !e.d.includes(i + 1) ? 'todo' : x.w ? 'retry' : x.h ? 'hint' : 'first';
+        const x = log.i[i + 1] || {};
+        return !log.d.includes(i + 1) ? 'todo' : x.w ? 'retry' : x.h ? 'hint' : 'first';
       });
       if (first) {
         this._say(app, `ABSOLUTE BEGINNER · ${trackUpper(track)} · ${how}`, C.amber + C.bold);
-        if (e.d.length) app.writeln('  ' + cells.map((s) => PROMO_CELL[s][1] + PROMO_CELL[s][0]).join(' ') + C.reset);
+        if (log.d.length) app.writeln('  ' + cells.map((s) => PROMO_CELL[s][1] + PROMO_CELL[s][0]).join(' ') + C.reset);
         this._say(app, 'Introductory is open.', C.green);
         app.state.logActivity('unlock', `${trackUpper(track)} ${TIER_LABELS.introductory}`);
       }
       app.shownConcepts.delete(track + ':introductory');
+      said = `${said ? said + ' ' : ''}Absolute Beginner in ${trackLabel(track)}: ${how.toLowerCase()}. Introductory is open. `;
+      // The engine may take a minute, and Ctrl+C may end that wait: the result
+      // is said now, and the last answer is no draft for GHOST>.
+      const e = app._engineFor(track);
+      if (!e.ready && !e.failed) { announce(said.replace(/`/g, '')); said = ''; }
+      app._busyBuffer = '';
       await app.cmdStart(track, seq, { fromBeg: true });
       if (app.mode !== 'TRACK' || app._aborted(seq)) return;
-      this._ready(app, `${said ? said + ' ' : ''}Absolute Beginner in ${trackLabel(track)}: ${how.toLowerCase()}. Introductory is open. Read the lesson first, then question 1.`, true);
+      this._ready(app, said + 'Read the lesson first, then question 1.', true);
       const motion = promoMotion();
       if (!first || motion === 'off') return;
       try {
@@ -13013,7 +13025,7 @@
         this._tell(app, 'A skipped question counts as not right, and you cannot come back to it. Type `skip` again to go on.');
       } else if (word === 'help') this._keys(app, [['Enter', 'Answers the question. You go on, and nothing says yet if it was right'], ['skip', 'Goes on without an answer. It counts as not right'],
         ['back', 'The gap before, when a question has two or three gaps'], ['exit', 'Pauses the exam. It goes on at this question']], 'The exam is for you: nobody else checks it.');
-      else if (/^(next|back|show|reveal|hint|concepts|examples|cheatsheet|review|(book|glossary|sprint|daily|scratch)( .*)?)$/.test(word)) this._tell(app, BEG_SEALED);
+      else if (/^(next|back|show|reveal|hint|concepts|examples|cheatsheet|review|(sprint|daily|scratch)( .*)?)$/.test(word) || BEG_WAITS.test(word)) this._tell(app, BEG_SEALED);
       else return false;
       return true;
     },
@@ -13028,7 +13040,8 @@
     /** False: not a command of the tier. */
     async command(app, word, seq) {
       const B = app._beg, at = this.here(app);
-      if (/^start\s/.test(word)) await app.handleCommand(word, seq);
+      const st = /^start\s+(\S+)/.exec(word);
+      if (st && resolveTrack(st[1])) await app.handleCommand(word, seq);
       else if (word === 'back' && B.gaps.length) { B.tried = B.gaps; B.gaps = B.gaps.slice(0, -1); this._mark(app); this._refresh(app); this._ready(app, this._how(B, at.item)); }
       else if (this._exam(app)) return this._examCommand(app, word, seq);
       else if (word === 'next' || word === 'skip') {
@@ -13113,6 +13126,12 @@
       const x = qIndex(qid);
       return x ? this.gate(app.state, x.track) : '';
     },
+    /** What the palette says of `start <t> beginner exam`. */
+    examText(t) {
+      const run = ExamRun.read(), at = run && run.a.length + 1;
+      return at && run.track === t ? `Your exam goes on at question ${at} of ${BEG_EXAM_N}`
+        : `Test out: ${BEG_EXAM_N} questions, ${BEG_EXAM_PASS} right opens ${trackLabel(t)} Introductory${at ? `. Drops your ${trackLabel(run.track)} exam, paused at question ${at}` : ''}`;
+    },
     /** Why the core questions of an unlocked track wait, or ''. */
     gate(state, t) {
       return !trackUnlocked(state, t) || begCleared(state, t) ? ''
@@ -13135,7 +13154,7 @@
       add('back', 'The page or item before', 'track');
       add('concepts', 'The last page again', 'track');
       add('cheatsheet', 'Open the quick reference (REF)', 'track');
-      add('exam', `Test out: ${BEG_EXAM_N} questions, ${BEG_EXAM_PASS} right opens Introductory`, 'track');
+      add('exam', this.examText(app._beg.track), 'track');
       return false;
     },
 
@@ -13148,6 +13167,7 @@
       app._replaceBuffer(key);
       await app.doSubmit();
       if (inside && app.mode === 'TRACK') ([box, 'guided-bar'].map((id) => document.querySelector(`#${id} [data-beg]`)).find((b) => b && b.offsetParent) || document.getElementById('btn-submit')).focus();
+      else if (inside && isNarrowView()) document.querySelector('#start-bar [data-track]').focus();   // the exam is over
       else if (!this.quiet(e)) app.term.focus();
     },
     _buttons(box, list, cls, full) {
@@ -16310,7 +16330,7 @@
       const q = this._mapQ(b);
       const app = this.app;
       if (!q || !app || app._busy) return;
-      if (b.classList.contains('locked')) {
+      if (b.classList.contains('locked') && !BeginnerFlow._exam(app)) {   // in the exam cmdGoto refuses every cell
         // A locked specialization says why (terminal and #sr-live), the same
         // refusal `start` gives; no state changes. Tier-locked cells stay quiet.
         if (!coreOpen(app.state, b.dataset.mtrack)) {
@@ -16568,7 +16588,7 @@
     _palBeg(add) {
       BEG_TRACKS.filter((t) => trackUnlocked(this.app.state, t)).forEach((t) => {
         add('start ' + t + ' beginner', 'Absolute Beginner in ' + trackLabel(t) + ': ten short steps');
-        add('start ' + t + ' beginner exam', 'Test out: ' + BEG_EXAM_N + ' questions, ' + BEG_EXAM_PASS + ' right opens ' + trackLabel(t) + ' Introductory');
+        add('start ' + t + ' beginner exam', BeginnerFlow.examText(t));
       });
     },
     /** v4.2 learning commands, valid at GHOST> and in a track. */
@@ -29137,12 +29157,17 @@
     _aborted(seq) { return seq !== this._abortSeq; }
 
     /** v5.0 (E45): every way out of the Absolute Beginner tier, before it sets
-     *  its own state. True when there was something to leave. */
-    _leaveBeginner() {
+     *  its own state. True when there was something to leave. `back`: the
+     *  exam that runs goes on at once, so it is not called paused. */
+    _leaveBeginner(back) {
       const B = this._beg;
-      if (B && B.mode === 'exam') this.writeWrapped(`  ${this.C.dim}${BeginnerFlow.paused(B)}${this.C.reset}`);
+      if (B && B.mode === 'exam' && !(back && ExamRun.check(B.run, B.pos).state === 'ok')) {
+        const text = BeginnerFlow.paused(B);
+        this.writeWrapped(`  ${this.C.dim}${text}${this.C.reset}`);
+        announce(text.replace(/`/g, ''));
+      }
       this._beg = null;
-      if (B && B.mode === 'exam') this.updateHeader();
+      if (B) this.updateHeader();
       return !!B;
     }
 
@@ -30809,7 +30834,7 @@
       // changes no state at all.
       if (this._refuseLocked(track)) { this.writePrompt(); return; }
       const want = (opts && opts.beg) || null, fromBeg = !!(opts && opts.fromBeg);
-      if (this._leaveBeginner()) {   // and so Ctrl+C while something loads ends at GHOST>
+      if (this._leaveBeginner(want && want.exam && !want.fresh && this._beg && this._beg.track === track)) {   // and so Ctrl+C while something loads ends at GHOST>
         this.mode = 'IDLE'; this.currentQ = null; this.prompt = 'GHOST> ';
         this.ui.renderActiveQuestion(null); this.updateActionBar();
       }
@@ -31292,7 +31317,7 @@
       }
       this.writeln('');
       const gate = BeginnerFlow.goto(this, qid);   // v5.0 (E16)
-      if (gate) { this.writeWrapped(`  ${this.C.dim}${gate}${this.C.reset}`); this.writeln(''); this.writePrompt(); return; }
+      if (gate) { this.writeWrapped(`  ${this.C.dim}${gate}${this.C.reset}`); announce(gate.replace(/`/g, '')); this.writeln(''); this.writePrompt(); return; }
       if (!found) {
         this.writeln(this.C.dim + `  Question ${qid} not found.` + this.C.reset);
         this.writeln('');
@@ -31582,7 +31607,7 @@
     _doImport(json) {
       this.ui.promoDismiss();
       try {
-        const res = this.state.importAny(json);
+        const paused = !!ExamRun.read(), res = this.state.importAny(json);
         // The ledger describes another history; seen keys only ever grow.
         PromoLog.clear();
         try { PromoSeen.reconcile(this.state); } catch (_) {}
@@ -31617,7 +31642,7 @@
           this.writeWrapped(this.C.dim + '  This export has no ' + lbl(kept) + ' data: ' + lbl(kept) + ' progress on this device kept.' + this.C.reset);
         }
         // v5.0 (E76, 8.3): what became of the Absolute Beginner progress.
-        const beg = res.beg ? BegLog.text() + '.' : BegLog.any() ? 'Absolute Beginner progress on this device kept.' : '';
+        const beg = [res.beg ? BegLog.text() + '.' : BegLog.any() ? 'Absolute Beginner progress on this device kept.' : '', paused ? 'Your paused exam has ended.' : ''].filter(Boolean).join(' ');
         if (beg) this.writeWrapped((res.beg ? this.C.green : this.C.dim) + '  ' + beg + this.C.reset);
         if (res.kind === 'code') this.writeWrapped(this.C.dim + '  A share code carries completions' + (res.beg ? ', Absolute Beginner progress' : '') + ' and the active track only; the activity log starts empty.' + this.C.reset);
         announce(msg + (beg ? ' ' + beg : ''));

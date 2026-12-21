@@ -2125,6 +2125,8 @@ BEG_SENTENCE_WORDS, BEG_SENTENCE_AVERAGE = 25, 14
 BEG_COMMANDS = ("next", "back", "show", "exam", "skip", "done", "book", "glossary")
 BEG_COMMANDS_WITH_WORD = ("glossary", "book", "describe", "peek", "topics", "sprint", "daily",
                           "scratch", "rank", "stats")
+# READER.md R21: the words that may follow, and so never an answer in the exam.
+BEG_COMMANDS_WITH_WORDS = {"book": 2, "glossary": 4}
 # Names every GPU item uses as given (E77.6).
 GPU_BUILTINS = frozenset({"blockIdx", "threadIdx", "blockDim", "gridDim", "out"})
 
@@ -2436,7 +2438,8 @@ def meta_command_words(template_text: str, *, errors: list[str]) -> set[str]:
 def is_command(answer: str, words: set[str]) -> bool:
     first, *rest = answer.lower().strip(" `").split() or [""]
     return ((first in words and not rest) or (first in BEG_COMMANDS_WITH_WORD and len(rest) == 1)
-            or (first == "start" and bool(rest)))
+            or len(rest) <= BEG_COMMANDS_WITH_WORDS.get(first, -1) or first == "start"
+            or [first, *rest] == ["exam", "new"])
 
 
 # ------------------------------------------------------------- E77.1: shapes
