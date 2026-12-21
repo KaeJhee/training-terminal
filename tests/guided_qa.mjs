@@ -174,7 +174,7 @@ section('lines', () => {
   const SEMI = [
     [['const a = {', 'b: 1', '}'], 1, 'b: 1;', false], [['f(', '1', ')'], 1, '1;', false], [['const a = [', 'b', ']'], 1, 'b;', false],
     [['fetch(url)', '.then(f)'], 0, 'fetch(url);', false], [['const a = b', '(c)'], 0, 'const a = b;', false], [['const a = b;', '[1].map(f)'], 0, 'const a = b', false],
-    [['function f()', '{', '}'], 0, 'function f();', false], [['if (a) b()', 'else c()'], 0, 'if (a) b()', true], [['if (a) { b() }', 'else c()'], 0, 'if (a) { b() };', false],
+    [['function f()', '{', '}'], 0, 'function f();', false], [['if (a) b()', 'else c()'], 0, 'if (a) b();', true], [['if (a) { b() }', 'else c()'], 0, 'if (a) { b() };', false],
     [['function f() {', 'g()', '}'], 1, 'g();', true], [['xs.map((x) => {', 'g(x);', '});'], 1, 'g(x)', true], [['if (a) {', 'g()', '} else {', 'h()', '}'], 3, 'h();', true],
     [['let a = 1', 'a = 2'], 0, 'let a = 1;', true], [['let a = 1', '// next', 'a = 2'], 0, 'let a = 1;', true], [['xs.map((x) => {', 'g(x)', '})'], 2, '});', false],
   ];
@@ -275,6 +275,7 @@ section('formats', () => {
   is('JavaScript `;` in the first gap', G.grade(js, ['const;', '5'], { lang: 'javascript' }), { ...WRONG, blank: 1 });
   is('JavaScript whole line', G.grade(js, ['let seat_count = 5;', ''], { lang: 'javascript' }), OK);
   is('JavaScript `;` before more code', G.grade(gap('f([[1]])', [['5']]), ['5;'], { lang: 'javascript' }), WRONG);
+  is('an empty accepted text never makes an empty gap right', G.grade(gap('int x[[1]] = 5;', [['']]), [''], cpp), { ...NOT, code: 'blank' });
   is('a comment beside the gap', G.grade(gap("int a = [[1]]; // it's five", [['5']]), [' 5 '], cpp), OK);
 
   // spot_mistake

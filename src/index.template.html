@@ -27006,7 +27006,7 @@
       const lexed = (lines) => [].concat(...(lines || []).map((l) => this._lex(String(l), 'javascript').toks));
       const code = (list) => list.filter((t) => !/^\/[/*]/.test(t));
       const next = code(lexed(around.after))[0];
-      if (next !== undefined && (/^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof|else|catch|finally)$/.test(next))) return false;
+      if (next !== undefined && (/^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof)$/.test(next) || (last === '}' && /^(else|catch|finally)$/.test(next)))) return false;
       const all = code(lexed(around.before)), start = all.length;
       const open = [];                                          // indexes of unclosed brackets
       all.push(...toks);
@@ -27125,6 +27125,7 @@
       for (let k = 0; k < n; k++) {
         const raw = item.blanks[k].raw, tail = lang === 'javascript' && lines.some((l) => trim(l).endsWith(mark(k)));
         search: for (const form of this._forms(typed[k])) {
+          if (!trim(form)) continue;
           for (const x of accept[k].map(String)) {
             let same = raw ? form === x : trim(form) === trim(x);
             if (!same && !raw && known && !this.problems(x, lang).length) {

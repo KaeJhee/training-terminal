@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-A1SBl4YwyUfN4YQ7Tx6LXuCW1T6azJt89IvZWE/xMCo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5jJcFwTHc66ZJEGyPRezDz/f9omCnTtgDdw9tjoQB6U=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -27576,7 +27576,7 @@ function stringifyArg(v) {
       const lexed = (lines) => [].concat(...(lines || []).map((l) => this._lex(String(l), 'javascript').toks));
       const code = (list) => list.filter((t) => !/^\/[/*]/.test(t));
       const next = code(lexed(around.after))[0];
-      if (next !== undefined && (/^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof|else|catch|finally)$/.test(next))) return false;
+      if (next !== undefined && (/^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof)$/.test(next) || (last === '}' && /^(else|catch|finally)$/.test(next)))) return false;
       const all = code(lexed(around.before)), start = all.length;
       const open = [];                                          // indexes of unclosed brackets
       all.push(...toks);
@@ -27695,6 +27695,7 @@ function stringifyArg(v) {
       for (let k = 0; k < n; k++) {
         const raw = item.blanks[k].raw, tail = lang === 'javascript' && lines.some((l) => trim(l).endsWith(mark(k)));
         search: for (const form of this._forms(typed[k])) {
+          if (!trim(form)) continue;
           for (const x of accept[k].map(String)) {
             let same = raw ? form === x : trim(form) === trim(x);
             if (!same && !raw && known && !this.problems(x, lang).length) {
