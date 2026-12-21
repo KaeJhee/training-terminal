@@ -50,7 +50,7 @@
       "prompt": "Make a whole-number variable called ramp_total that starts at 11.",
       "code": ["[[1]] ramp_total [[2]] 11[[3]]"],
       "blanks": [
-        {"accept": ["int"], "label": "the type"},
+        {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto"], "label": "the type"},
         {"accept": ["="], "label": "the sign that fills the box"},
         {"accept": [";"], "label": "the end mark"}
       ],
@@ -129,7 +129,7 @@
     },
     {
       "id": "cpp_bx_13", "group": "steps", "fmt": "fill_gap", "concepts": ["run-order"], "assumes": ["cout", "insertion-operator", "string-literal", "statement"],
-      "prompt": "The screen should show StopLookGo. Fill the two gaps.",
+      "prompt": "The screen should show StopLookGo. Fill the two gaps. Write each text with its quote marks.",
       "code": ["std::cout << [[1]];", "std::cout << \"Look\";", "std::cout << [[2]];"],
       "blanks": [
         {"accept": ["\"Stop\""], "label": "the text of line 1"},
@@ -222,7 +222,7 @@
       "id": "cpp_bx_22", "group": "making", "fmt": "fill_gap", "concepts": ["type", "int"], "assumes": ["variable", "initialisation", "variable-use", "compiler"],
       "prompt": "The compiler stops at line 1, because the box has no type yet. It should hold a whole number. Write the type.",
       "code": ["[[1]] ticket_no = 52;", "std::cout << ticket_no;"],
-      "blanks": [{"accept": ["int"], "label": "the type"}],
+      "blanks": [{"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto"], "label": "the type"}],
       "why": "A new box starts with its type, and the type for whole numbers is int, in small letters.",
       "run": {"stdout": "52"}
     },
@@ -256,9 +256,9 @@
     },
     {
       "id": "cpp_bx_26", "group": "names", "fmt": "predict", "concepts": ["string-literal"], "assumes": ["cout", "insertion-operator", "arithmetic-operator"],
-      "prompt": "What does the screen show?",
+      "prompt": "Type exactly what this line puts on the screen.",
       "code": ["std::cout << \"7+1\";"],
-      "expect": "7+1", "accept": ["7 + 1"],
+      "expect": "7+1",
       "why": "Quote marks make it text. Text is shown letter by letter, and nothing is added up.",
       "run": {"stdout": "7+1"}
     },
@@ -271,7 +271,8 @@
         {"text": "std::cout << \"9 lamps\";"},
         {"text": "int lamps_9 = 0;"}
       ],
-      "why": "With quote marks, 9 is text, and an int box holds only whole numbers."
+      "why": "With quote marks, 9 is text, and an int box holds only whole numbers.",
+      "run": {"stops": true}
     },
     {
       "id": "cpp_bx_28", "group": "names", "fmt": "spot_mistake", "concepts": ["name"], "assumes": ["variable-use", "initialisation", "int", "cout", "compiler"],

@@ -184,7 +184,7 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 | `hints` | tier items | exactly 3 (L-5). None on exam items. A `write` item has them in `q.hints` |
 | `code` | as below | array of at most 8 lines, each at most 37 characters (the phone terminal has 41 columns, less a 4-space indent). Longer is an error, `steps[].line` and accepted answers included |
 | `concepts`, `assumes` | all | ids from `concepts.json`; at most 2 in `concepts` (L-4) |
-| `run` | items with `code` or `steps`, except `choose` (optional there) and items with `proof` | `{"pre":[...], "post":[...], "stdout":"..."}`: how the code gate executes the item (section 11.3). On a `choose` without `code` the right option is the program, and every other option must stop or print something else. `stdout` is optional in CUDA and HIP |
+| `run` | items with `code` or `steps`, except `choose` (optional there) and items with `proof` | `{"pre":[...], "post":[...], "stdout":"..."}`: how the code gate executes the item (section 11.3). On a `choose` without `code` the right option is the program, and every other option must stop or print something else; `{"stops":true}` is for a question that asks which line does not compile or run: the right option must stop and every other one must run. `stdout` is optional in CUDA and HIP |
 | `coach` | `type_along`, `write` | `[[regex, say], ...]`, tried in order: on `write` against the text as typed, on `type_along` against the folded text of 5.1 (L-12) |
 | `miss` | `type_along`, `write`, typed `predict`; per blank in `fill_gap` | the text when nothing more exact matches (L-13). Required on tier items |
 | `wrong` | typed `predict`; per blank in `fill_gap` | `[{"input": "Int" or ["Int","INT"], "say": "..."}]` (L-14) |
@@ -524,7 +524,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` | red-team set (11.2) | `test` |
 | `tests/beginner_gate.py` (new) | the code is real (11.3) | `test` (python, sql, javascript), `rust`, `cpp`, `cuda`, `hip` |
 | `tests/beginner_python.py` (new) | the Python tier by a real CPython: pages and glossary examples run, L-7, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/python.json`; each rule red on a broken copy | `test` |
-| `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`; no word of another track's language; colour tags on each page | `test` |
+| `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`: what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
 | `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples | `test` |
@@ -553,6 +553,7 @@ For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, 
 `tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++ and Python; the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
 
 - `fill_gap`: every accepted combination runs and gives the same output.
+- `choose` with `"stops": true`: the right option alone fails, each other option alone runs.
 - `spot_mistake`: the code as shown, without `post`, must fail to build, with the first message about the marked line or the one below, or give the wrong output. It must be right with `fix`.
 - CUDA and HIP compile only (no GPU in CI), so their `predict` items, and a `spot_mistake` whose wrong line compiles (`hip_beg_07`), carry `proof`, a one-line reason a second reviewer signs. Without `proof`, a `spot_mistake` must fail to compile.
 - C++, CUDA and HIP `write` items are passed to `cpp_compile_gate.py --bank`.

@@ -55,8 +55,8 @@
         ["''|\"\"", "The text gets one quote mark on each side. Somewhere there are two side by side."],
         ["[`´]", "That slanted mark is not a quote mark in Python. Use the straight one: '"],
         ["^\\s*print\\s*['\"]", "An opening bracket goes between print and the text: ("],
-        ["^\\s*print\\s*\\(\\s*[^'\"\\s(][^'\"]*$", "Text needs quote marks. Put one right before the H and one right after the !"],
-        ["^\\s*print\\s*\\(\\s*[^'\"\\s(][^'\"]*['\"]", "The text has no opening quote mark. Put one right before the H."],
+        ["^\\s*print\\s*\\(\\s*[^'\"\\s()][^'\"]*$", "Text needs quote marks. Put one right before the H and one right after the !"],
+        ["^\\s*print\\s*\\(\\s*[^'\"\\s()][^'\"]*['\"][^'\"]*$", "The text has no opening quote mark. Put one right before the H."],
         ["\\(\\s*'[^']*\"|\\(\\s*\"[^\"]*'", "The text starts with one kind of quote mark and stops with the other. Use the same one on both sides."],
         ["\\(\\s*'[^']*$|\\(\\s*\"[^\"]*$", "The text has no closing quote mark. Put one right after the !"],
         ["['\"]\\s*hello", "Big and small letters count inside the text too. Hello starts with a big H."],
@@ -282,7 +282,7 @@
         {"input": "cars", "say": "There are no quote marks around cars on line 4, so Python looks in the box. What is in there?"},
         {"input": ["5+1", "5 + 1", "51", "cars + 1", "cars+1"], "say": "The adding is done before the box is filled, so one number comes out. Which one?"},
         {
-          "input": ["256", "2 5 6", "2, 5, 6"],
+          "input": ["256", "2 5 6", "2, 5, 6", "2,5,6"],
           "say": "You followed every step correctly. But only the last line prints, and it prints once. What is in the box by then?"
         },
         {
@@ -290,7 +290,7 @@
           "say": "Python can read all four lines. A box may get a new value as often as you like. What is in it at the end?"
         },
         {"input": ["six", "Six"], "say": "Nearly. The screen shows a digit, not a word."},
-        {"input": ["print(6)", "cars = 6", "cars=6", "6 cars", "(6)"], "say": "Type only what the screen shows, with nothing around it."}
+        {"input": ["print(6)", "cars = 6", "cars=6", "cars: 6", "cars 6", "6 cars", "(6)", "6;"], "say": "Type only what the screen shows, with nothing around it."}
       ],
       "miss": "Take some paper and draw one box. After each line, cross out the old number and write the new one. What is left?",
       "why": "Yes: 2, then 5, then 6. Following values line by line is called tracing, and you will use it every day.",
@@ -363,7 +363,7 @@
         ["=\\s*[A-Za-z]\\w*\\s*[;,.]?\\s*$", "With no quote marks, Python takes that word for the name of a box. Text needs a quote mark on both sides."],
         ["[()\\[\\]{}]", "This line needs no brackets. It is only the name, the = sign and the text."],
         ["=\\s*(['\"])(\\s+Apex\\s*|Apex\\s+)\\1", "There is a space between the quote marks. Spaces count as part of the text, so take it out."],
-        ["=\\s*(['\"])Apex\\1\\s*[^\\s;]", "Something stands after the text. Python needs no mark at the end of a line."],
+        ["=\\s*(['\"])Apex\\1\\s*(?:[^\\s;]|;\\s*;)", "Something stands after the text. Python needs no mark at the end of a line."],
         ["=\\s*(['\"])(?!Apex\\1)[^'\"]*\\1", "Check the text between the quote marks. Copy it from the task letter for letter, the capital included."],
         ["=\\s*[\\d.+-]", "This box should hold text, not a number. Copy the text from the task, quote marks included."]
       ],

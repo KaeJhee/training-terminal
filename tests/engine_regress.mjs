@@ -9602,6 +9602,23 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         return fails;
       }, track));
     }
+    report('v5.0 L-48: Python item 10 with jsDelivr dead: lines that Python cannot read, and that only look like the answer, get the coach text and end nothing; the good spellings pass', await pT.evaluate(async () => {
+      const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
+      const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
+      const open = async () => { f.fresh(); f.upTo(9, 'python'); await f.start('python'); for (let i = 0; i < 4 && f.at() !== 'item 10'; i++) await f.send('\r'); f.eq(fails, 'place', f.at(), 'item 10'); };
+      await open();
+      for (const [typed, want] of [['tire_brand = \'Apex"', 'starts with one kind of quote mark'], ['tire_brand = "Apex\'', 'starts with one kind of quote mark'], ["tire_brand =\n'Apex'", 'Keep the whole instruction on one line'], ["tire_brand\n= 'Apex'", 'Keep the whole instruction on one line'],
+        ["tire_brand = 'Apex';;", 'Something stands after the text'], ["tire_brand = 'Apex'; ;", 'Something stands after the text']]) {
+        f.has(fails, typed, await put(typed), 'Not quite.', want);
+        f.eq(fails, typed + ' ends nothing', [f.at(), BegLog.get('python').d.includes(10)], ['item 10', false]);
+      }
+      for (const typed of ["tire_brand = 'Apex'", 'tire_brand = "Apex"', "tire_brand='Apex';", "  tire_brand  =  'Apex'  "]) {
+        if (f.at() !== 'item 10') await open();
+        f.has(fails, typed, await put(typed), 'Correct.');
+        f.eq(fails, typed + ' is done', BegLog.get('python').d.includes(10), true);
+      }
+      return fails;
+    }));
     report('v5.0 L-45: the exams as shipped, ' + ready.join(' and ') + ' in one browser: 12 of 12 opens that track alone, 0 of 12 names its own groups; no `why` on the way; a tier left half way keeps its place', await pT.evaluate(async (ready) => {
       const f = window.__f, { app, BegLog, begState, QUESTIONS } = window.__ghost, fails = [], tiers = window.BEGINNER_BUNDLE.tracks;
       const one = (s) => s.replace(/\s+/g, ' ').trim(), states = () => ready.map((t) => begState(app.state, t));

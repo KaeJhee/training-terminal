@@ -262,7 +262,7 @@ Then page 1:
     ["'", "Text goes between double quotes, the mark with two strokes: \""],
     ["cout\\s*\"", "The two arrows are missing. They go between std::cout and the text: <<"],
     ["<<\\s*\"[^\"]*$", "The text has no closing quote mark. Put one right after the !"],
-    ["<<\\s*[^\"\\s][^\"]*\"", "The text has no opening quote mark. Put one right before the H."],
+    ["^[^\"]*<<\\s*[A-Za-z][^\"<(]*\"[^\"]*$", "The text has no opening quote mark. Put one right before the H."],
     ["^\\s*std::cout\\s*<<\\s*\"Hello, garage!\"\\s*$", "Everything is right except the very end. What closes a statement?"]
   ],
   "miss": "Compare your line with the one above, one piece at a time, from the left.",
@@ -584,12 +584,13 @@ Then page 1:
     {"input": ["7", "8"], "say": "It looks as if you added the 2 and the 5. The box does not collect values. Each new one replaces the old one."},
     {"input": "1", "say": "Line 3 does more than put 1 in. It reads the box first, then adds 1 to what it finds."},
     {"input": "cars", "say": "There are no quote marks around cars on line 4, so C++ looks in the box. What is in there?"},
-    {"input": ["cars = 6", "cars=6", "cars: 6", "cars 6"], "say": "You followed the box all the way. The screen shows only what is inside it, never its name."},
+    {"input": ["cars = 6", "cars = 6;", "cars=6", "cars=6;", "cars: 6", "cars 6", "6 cars"], "say": "You followed the box all the way. The screen shows only what is inside it, never its name."},
     {"input": "6;", "say": "The semicolon ends the statement in the code. It never reaches the screen, so leave it out."},
+    {"input": ["error", "Error", "an error", "error message", "an error message", "An error message", "nothing", "Nothing"], "say": "C++ can read all four lines. A box may get a new value as often as you like. What is in it at the end?"},
     {"input": ["six", "Six"], "say": "Write it the way the screen shows it: with a digit, not as a word."},
     {"input": ["5+1", "5 + 1", "51", "cars + 1", "cars+1"], "say": "The adding is done before the box is filled, so one number comes out. Which one?"},
     {
-      "input": ["256", "2 5 6", "2, 5, 6"],
+      "input": ["256", "2 5 6", "2, 5, 6", "2,5,6"],
       "say": "You followed every step correctly. But only the last line prints, and it prints once. What is in the box by then?"
     }
   ],
@@ -695,12 +696,12 @@ Then page 1:
   },
   "coach": [
     ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. This task needs no quotes, and the semicolon is the plain one."],
-    ["^\\s*//", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
+    ["^\\s*//[^\\n]*\\s*$", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
     ["\\bmain\\s*\\(", "Good, that is what a full program looks like. Here, type only the line inside the braces."],
     ["^\\s*int\\s+tire_count\\s*=\\s*8\\s*;\\s*\\S", "Your first line is right. Send only that line."],
     ["==", "One = is enough. One = puts the value in the box."],
-    ["\"\\s*8|8\\s*\"", "8 is a number, so it needs no quote marks. An int box holds whole numbers, not text."],
-    ["\"", "No quote marks in this line. Only text gets them, never a type or a name."],
+    ["[\"']\\s*8|8\\s*[\"']", "8 is a number, so it needs no quote marks. An int box holds whole numbers, not text."],
+    ["[\"']", "No quote marks in this line. Only text gets them, never a type or a name."],
     [
       "^\\s*tire_count\\s*=\\s*8\\s*;?\\s*$",
       "The name and the value are right. But the box does not exist yet, so start the line with its type. Which type holds whole numbers?"
@@ -723,9 +724,9 @@ Then page 1:
     ["^\\s*int\\s+tire_count\\s+\\d", "The sign that puts the value in the box is missing: ="],
     ["^\\s*int\\s+(?!tire_count\\b)[A-Za-z_]", "Check the name. It has to match the task letter for letter, small letters and underscore included."],
     ["^\\s*int\\s+tire_count\\s*:", "Good order. The sign between the name and the value is =, not a colon."],
-    ["=\\s*[A-Za-z]", "Write the number with a digit."],
+    ["=\\s*(?!int\\b)[A-Za-z]", "Write the number with a digit."],
     ["[:,.]\\s*$", "Look at the very last mark. A statement ends with a semicolon, the dot above a comma."],
-    ["=\\s*(?!8\\b(?!\\.))[^\\s;]", "The shape is right. Check the value: copy the whole number from the task."],
+    ["^\\s*int\\s+tire_count\\s*=\\s*(?!8\\s*;)-?\\d[\\w.]*\\s*;", "The shape is right. Check the value: copy the whole number from the task."],
     ["^\\s*int\\s+tire_count\\s*=\\s*8\\s*$", "Nearly there. One mark is missing at the very end. What closes every statement?"]
   ],
   "miss": "Not yet. Use this pattern and fill it from left to right: type name = value;",
@@ -789,6 +790,14 @@ I ran these through `CppEngine` at the base commit and through the `coach` list 
 | `int tire_count = 8\nstd::cout << tire_count;` | (else) Not yet. Use this pattern and fill it from left to right: type name = value; |
 | `int tire_count = ;` | (else) Not yet. Use this pattern and fill it from left to right: type name = value; |
 | `int tire_count = 80;` | The shape is right. Check the value: copy the whole number from the task. |
+| `int tire_count = '8';` | 8 is a number, so it needs no quote marks. An int box holds whole numbers, not text. |
+| `int 'tire_count' = 8;` | No quote marks in this line. Only text gets them, never a type or a name. |
+| `int tire_count = 6` | (else) Not yet. Use this pattern and fill it from left to right: type name = value; |
+| `int tire_count = {8;` | (else) Not yet. Use this pattern and fill it from left to right: type name = value; |
+| `int tire_count = = 8;` | (else) Not yet. Use this pattern and fill it from left to right: type name = value; |
+| `int tire_count = int 8;` | (else) Not yet. Use this pattern and fill it from left to right: type name = value; |
+| `string tire_count = 6;` | (else) Not yet. Use this pattern and fill it from left to right: type name = value; |
+| `// tires\nint tire_count = 6;` | (else) Not yet. Use this pattern and fill it from left to right: type name = value; |
 
 I also checked every code line, option, filled gap and hint of section 2 against all 50 C++ core questions and against item 10: none passes.
 
@@ -1421,7 +1430,7 @@ Two per group, one typed and one with options. Together they are one valid exam.
     "prompt": "Make a whole-number variable called ramp_total that starts at 11.",
     "code": ["[[1]] ramp_total [[2]] 11[[3]]"],
     "blanks": [
-      {"accept": ["int"], "label": "the type"},
+      {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto"], "label": "the type"},
       {"accept": ["="], "label": "the sign that fills the box"},
       {"accept": [";"], "label": "the end mark"}
     ],

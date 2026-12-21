@@ -11,7 +11,8 @@ has `run` as `pre + code + post`, with a real compiler or interpreter:
   spot_mistake  with `fix` the code prints `run.stdout`; as shown it stops, and the first message is
                 about the marked line or the one below, or it runs and prints something else
   choose        with `code`: that code prints `run.stdout`. Without: the right option does, and every
-                other option stops or prints something else
+                other option stops or prints something else. With `"run": {"stops": true}` it is the
+                other way round: the right option stops, and every other one runs
   write         C++ through tests/cpp_compile_gate.py --bank; Python runs its own key
 
   python tests/beginner_gate.py [--track cpp,python]     g++ and CPython (CI)
@@ -138,6 +139,12 @@ def problems_of(item, runner):
     if 'run' not in item:
         return [], 0, 'proof' not in item
     run = item['run']
+    if run.get('stops'):
+        for o in item['options']:
+            r = runner.run([], o['text'].split('\n'), [], False)
+            if r['ok'] == bool(o.get('ok')):
+                bad.append(f'option {o["text"]!r} ' + ('is the answer, but it runs' if r['ok'] else f'stops too: {r["error"]}'))
+        return bad, len(item['options']), False
     pre, post, want = run.get('pre', []), run.get('post', []), run['stdout']
     # `same` is exact but for blanks at the end of a line, which a page cannot show either.
     ends = lambda text: [x.rstrip(' \t') for x in text.split('\n')]
@@ -211,8 +218,9 @@ def selftest_items(track):
             'fix': put('b', 5), 'run': {'stdout': '4'}}
     which = {'fmt': 'choose', 'options': [{'text': put('a', 4), 'ok': True}, {'text': put('4', 'a')}],
              'run': {'post': [show('a')], 'stdout': '4'}}
+    halt = {'fmt': 'choose', 'options': [{'text': put('a', 4)}, {'text': put('4', 'a'), 'ok': True}], 'run': {'stops': True}}
     along = {'fmt': 'type_along', 'steps': [{'line': put('a', 4)}, {'line': show('a')}], 'run': {'stdout': '4'}}
-    for good in (gap, see, pick, spot, which, along):
+    for good in (gap, see, pick, spot, which, halt, along):
         yield None, good
     yield 'an accepted answer that prints something else', {**gap, 'blanks': [{'accept': ['4', '5']}]}
     yield 'an accepted answer that stops', {**gap, 'blanks': [{'accept': ['4', '4 4']}]}
@@ -224,6 +232,8 @@ def selftest_items(track):
     yield 'a mistake that only `post` finds', {**spot, 'code': [put('a', 4), put('c', 5)], 'run': {'post': [show('b')], 'stdout': '5'}}
     yield 'a `fix` that corrects nothing', {**spot, 'fix': put('6', 'b')}
     yield 'a second right option', {**which, 'options': [*which['options'], {'text': put('a', '2 + 2')}]}
+    yield 'an answer that runs, where it should stop', {**halt, 'options': [{'text': put('a', 4), 'ok': True}, {'text': put('b', 5)}]}
+    yield 'a second option that stops', {**halt, 'options': [*halt['options'], {'text': put('5', 'b')}]}
     yield 'a line that does not run', {**along, 'steps': [{'line': put('a', 4)}, {'line': show('b')}]}
     if cpp:
         yield 'a new line that `run.stdout` does not have', {**along, 'steps': [{'line': 'std::cout << "4\\n";'}]}

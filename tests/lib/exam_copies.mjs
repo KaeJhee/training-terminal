@@ -7,7 +7,7 @@
  *
  *   prompt    the same words, numbers aside. A short standard question ("What does the
  *             screen show?") may come again when the item has code of its own
- *   line      a code line of 4 or more tokens, numbers aside
+ *   line      a code line of 3 or more tokens (`door_count = 2`), numbers aside
  *   options   the same set of answers, in any order; numbers aside when there are words
  *   shown     a code line of the item stands in a page, a hint or another text
  *   near      the question and its code, with names and numbers masked, are the same for
@@ -17,7 +17,7 @@
  */
 import { BARS, dice } from './near_copy.mjs';
 
-export const LINE_MIN_TOKENS = 4;
+export const LINE_MIN_TOKENS = 3;
 export const NEAR_MIN_TOKENS = 14;
 export const STOCK_MAX_WORDS = 8;
 

@@ -12852,6 +12852,8 @@
         const e = app._engineFor(track);
         try { r = await e.evaluate(input, it.q); } catch (_) { r = {}; }
         if (r.aborted || app._aborted(seq)) return;
+        // Python without its runtime compares texts and takes `'Apex"`; the coach list knows such slips.
+        if (r.ok && r.degraded && GuidedEngine._coach(it, input)) r = {};
         if (!r.ok && e.failed && track !== 'python') r = { detail: 'The page could not check this. Reload it and try again.' };
         // The engine's own words are for people who code (LD3).
         else r = { ok: !!r.ok, graded: true, detail: r.ok ? 'Correct.\n' + it.why : GuidedEngine.coachText(it, input) + (B.misses ? '\nType `show` to see the answer.' : '') };

@@ -2,10 +2,11 @@
 """What has to hold in every Absolute Beginner tier that is in `ready`, and between them. build.py
 lints each file by itself; this reads a tier in the order a learner meets it:
 
-  K3      each concept is explained on an earlier page, or by the item itself (LEARNING.md L-2)
+  K3      each concept is explained on an earlier page, or by the pieces or prompt of the item (LEARNING.md
+          L-2). What an item lists in `concepts` is a claim, not a proof: the exceptions stand in PIECES
   K4      each concept is needed by a tier item and by an exam question (L-3, L-41)
           Both with what items.json says; concept_check.py takes them over with concepts.json (E64).
-  voice   no text of a tier names another language or its print statement: tiers are written next to
+  voice   no text of a tier, nor the glossary of a track without a book, names another language or its print statement: tiers are written next to
           each other, and a sentence is easily copied with one word too many. CUDA and HIP are C++.
   colour  each page has colour tags, as the pages of the other tiers do
 
@@ -22,9 +23,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 BEGINNER = REPO / "src" / "content" / "beginner"
+GLOSSARY = REPO / "src" / "content" / "glossary"
 TAG = re.compile(r"<</?(?:bold|amber|teal|green|blue|purple|red|dim)>>")
 AWARE = {"comment", "task-given"}         # explained, not tested (LEARNING.md 2.1, 3)
-PIECES = {"cpp_beg_01": {"std-prefix"}}     # explained by the pieces of the item, beside its two `concepts` (2.1)
+PIECES = {"cpp_beg_01": {"std-prefix"}, "cpp_beg_03": {"newline"}}     # explained by the pieces or the prompt of the item (2.1, 2.4)
 WORDS = {"python": r"\bPython\b|(?<![\w.])print\(", "sql": r"\bSQL\b", "javascript": r"\bJavaScript\b|\bconsole\.log\b",
          "rust": r"\bRust\b|\bprintln!", "cpp": r"C\+\+|\bstd::", "cuda": r"\bCUDA\b", "hip": r"\bHIP\b"}
 OWN = {"cuda": {"cuda", "cpp"}, "hip": {"hip", "cuda", "cpp"}}
@@ -33,18 +35,18 @@ OWN = {"cuda": {"cuda", "cpp"}, "hip": {"hip", "cuda", "cpp"}}
 def load(track: str) -> dict:
     d, text = BEGINNER / track, lambda p: p.read_text(encoding="utf-8")
     return {"items": json.loads(text(d / "items.json")), "exam": json.loads(text(d / "exam.json")),
-            "pages": {p.name: text(p) for p in sorted(d.glob("page-*.md"))}}
+            "pages": {p.name: text(p) for p in sorted(d.glob("page-*.md"))},
+            "glossary": text(g) if (g := GLOSSARY / track / "beg.md").is_file() else ""}
 
 
 def order_problems(items: dict, exam: dict) -> list[str]:
     out, known, series = [], set(), items["items"]
-    on_page = {c for p in items["pages"] for c in p["concepts"]}
-    taught = on_page | {c for i in series for c in {*i["concepts"], *PIECES.get(i["id"], ())}}
+    taught = {c for p in items["pages"] for c in p["concepts"]} | {c for i in series for c in PIECES.get(i["id"], ())}
     for k, item in enumerate(series, 1):
         for p in items["pages"]:
             if p["before"] == k:
                 known |= set(p["concepts"])
-        known |= {*item["concepts"], *PIECES.get(item["id"], ())} - on_page    # explained by the item itself
+        known |= PIECES.get(item["id"], set())
         late = {*item["concepts"], *item["assumes"]} - known
         if late:
             out.append(f"[K3] {item['id']}: needs {', '.join(sorted(late))}, which no page or item before it explains")
@@ -68,7 +70,7 @@ def check(track: str, data: dict) -> list[str]:
     out = order_problems(data["items"], data["exam"])
     texts = [(name, TAG.sub("", t)) for name, t in data["pages"].items()]
     texts += [(i["id"], s) for part in ("items", "exam") for i in data[part]["items"] for s in strings(i)]
-    texts += [("groups", g["label"]) for g in data["items"]["groups"]]
+    texts += [("groups", g["label"]) for g in data["items"]["groups"]] + [("glossary", data["glossary"])]
     for other in WORDS.keys() - OWN.get(track, {track}):
         out += [f"[voice] {at}: {m.group(0)!r} belongs to the {other} tier: {s[max(0, m.start() - 30):m.end() + 30]!r}"
                 for at, s in texts if (m := re.search(WORDS[other], s))]
@@ -85,13 +87,18 @@ def selftest(track: str, data: dict) -> list[str]:
     other = "Python" if track != "python" else "C++"
     last = data["items"]["pages"][-1]
     first = next(c for c in data["items"]["pages"][0]["concepts"] if c not in AWARE)
+    # The last concept that a page explains and an item names itself: the item's word for it is not enough.
+    own = {c for i in data["items"]["items"] for c in i["concepts"]}
+    page, taught = next((p, c) for p in reversed(range(len(data["items"]["pages"]))) for c in data["items"]["pages"][p]["concepts"] if c in own)
     cases = [
         ("K3", "a page after the items that need it", lambda d: d["items"]["pages"][0].update(before=9)),
+        ("K3", "a page that no longer explains what an item lists", lambda d: d["items"]["pages"][page]["concepts"].remove(taught)),
         ("K3", "an exam question on something new", lambda d: d["exam"]["items"][20]["assumes"].append("loop")),
         ("K4", "a concept that no exam question needs", lambda d: exam_without(d, first)),
         ("K4", "a concept that no item needs", lambda d: d["items"]["pages"][-1].update(concepts=[*last["concepts"], "loop"])),
         ("voice", "another language in a coach text", lambda d: d["items"]["items"][0].update(miss=f"In {other} this is fine.")),
         ("voice", "another language on a page", lambda d: d["pages"].update({"page-1.md": d["pages"]["page-1.md"] + f"\n  This is <<bold>>{other}<</bold>>.\n"})),
+        ("voice", "another language in the glossary", lambda d: d.update(glossary=d["glossary"] + f"\nLike in {other}.\n")),
         ("colour", "a page without colours", lambda d: d["pages"].update({"page-2.md": TAG.sub("", d["pages"]["page-2.md"])})),
     ]
     out = []
@@ -113,7 +120,7 @@ def main() -> int:
         problems += found or selftest(track, data)
     for p in problems[:60]:
         print("FAIL " + p)
-    print("beginner_tiers:", "RED" if problems else f"clean: {', '.join(ready)}; 7 broken copies each, all red")
+    print("beginner_tiers:", "RED" if problems else f"clean: {', '.join(ready)}; 9 broken copies each, all red")
     return bool(problems)
 
 

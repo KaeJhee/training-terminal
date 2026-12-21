@@ -12,7 +12,7 @@
     },
     {
       "id": "py_bx_02", "group": "steps", "fmt": "fill_gap", "concepts": ["run-order"], "assumes": ["print", "string-literal"],
-      "prompt": "The screen should count in words, one below the other: one, two, three. Fill the gap.",
+      "prompt": "The screen should count in words, one below the other: one, two, three. Fill the gap. Write the word with its quote marks.",
       "code": ["print('one')", "print([[1]])", "print('three')"],
       "blanks": [{"accept": ["'two'", "\"two\""], "label": "what line 2 shows"}],
       "why": "Lines run from top to bottom, so the middle line shows the middle word. A word needs quote marks.",
@@ -145,7 +145,7 @@
     {
       "id": "py_bx_16", "group": "making", "fmt": "spot_mistake", "concepts": ["initialisation"], "assumes": ["variable", "number"],
       "prompt": "One line has a mistake. Which one?",
-      "code": ["pumps = 4", "15 = hoses", "lamps = 0", "fans = 22"],
+      "code": ["pumps = 4", "15 = hoses", "lamps = 0", "horns = 22"],
       "target": "line", "answer": 2, "fix": "hoses = 15",
       "why": "The box goes on the left of = and the value on the right. Zero on line 3 is a perfectly good value.",
       "run": {"post": ["print(hoses)"], "stdout": "15"}
@@ -189,7 +189,7 @@
     },
     {
       "id": "py_bx_21", "group": "names", "fmt": "fill_gap", "concepts": ["text-vs-number", "number"], "assumes": ["arithmetic-operator", "assignment", "print"],
-      "prompt": "The screen should show 7. Which value must the box start with, so that Python can add 1 to it?",
+      "prompt": "The box has to hold the number 6, so that Python can add 1 to it. Fill the gap.",
       "code": ["pack = [[1]]", "pack = pack + 1", "print(pack)"],
       "blanks": [{"accept": ["6"], "label": "the first value"}],
       "why": "6 and 1 make 7. With quote marks it would be text, and Python cannot add 1 to text.",

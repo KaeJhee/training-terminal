@@ -2718,6 +2718,10 @@ def _lint_run(l: BegLint, where: str, item: dict, track: str) -> None:
             l("E77.1", where, "an item with code needs `run`")
         return
     run = item["run"]
+    if isinstance(run, dict) and "stops" in run:
+        if run != {"stops": True} or fmt != "choose" or "code" in item:
+            l("E77.1", where, "`run.stops` is `true`, stands alone, and is for a `choose` without `code`")
+        return
     if not l.keys(f"{where} run", run, () if gpu else ("stdout",), ("stdout", "pre", "post")):
         return
     if not isinstance(run.get("stdout", ""), str):
