@@ -112,7 +112,7 @@ Total about 19.3M (16.5M before the reviews; the growth is chunks 4, 9 and 12, t
 
 ## 7. Known gaps of this spec
 
-- Neither sample section has been compiled; no compiler was available. Chunk 12 does it before anyone copies their pattern.
+- Both sample sections are compiled and green since chunk 12 (`tests/book_gate.py`).
 - Four sources in LEARNING.md 1.3 were read only through abstracts or reviews, as it says there.
 - Severities of the 280 later core questions are unknown until chunks 10 and 11; the estimates assume the rate of the first 70.
 

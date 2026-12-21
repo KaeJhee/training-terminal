@@ -153,11 +153,11 @@ key:
 
 | id | Lint (build error; the check is one broken fixture each) |
 |---|---|
-| R70 | unknown kind, unknown or repeated key, missing required key, tab characters, a line that is neither a key nor indented |
+| R70 | unknown kind, unknown or repeated key, missing required key, tab characters, a line that is neither a key nor indented, a link inside a widget |
 | R71 | `id` not `[a-z0-9-]{2,40}`, or used twice in one section |
 | R72 | every kind has a `title:` or a default title: anatomy "Tap a piece to see what it does", scene (required), predict "What does this print?", spot "Find the mistake", cell "Your turn" |
-| R73 | code line over 60 characters is an error, over 37 a notice that never fails the build (E85; 375 px shows 37 at 15 px without scrolling). Tier and exam items are stricter: E 4.1 |
-| R74 | text in a widget obeys the voice lints B10, B11 and B13 |
+| R73 | code line over 60 characters is an error (blocks, widget code, `given`, `start`, `key`; not `accept` and `reject`, which nobody reads), over 37 a notice that never fails the build (E85; 375 px shows 37 at 15 px without scrolling). Tier and exam items are stricter: E 4.1 |
+| R74 | text in a widget obeys the voice lints B10, B11 and B13; for `coach` and `wrong` replies B11 does not count, since the reader has typed the word they explain |
 
 Common behaviour of all kinds:
 
@@ -260,7 +260,7 @@ step: make_unique builds an OvenTimer on the heap. timer points at it and owns i
 | `expr <text with {part}>` | one line of code, the part in braces lit | sums, conditions |
 | `fork <question> yes`, `no` or `open` | two roads, one lit | `if` |
 | `tile <name> [text]` | plain labelled piece | compiler, candidates |
-| `screen <text>` | what the program has printed so far | output |
+| `screen <text>` | the line the program printed last | output |
 | `table <name>` with rows, and `where <column> <op> <value>` | rows that fail the test fade and leave | **SQL filter** |
 
 Marks, one or two at the end of a part: `new`, `read`, `write`, `gone`, `wait`. On a cell: `4!read`. Text with spaces goes in double quotes.
@@ -428,7 +428,7 @@ File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book
 | T18 | Other six tracks: message, lessons, no `first_page` | R23 |
 | T19 | Fresh visitor and returning learner with Ctrl+K over the reader; update banner clickable | R36, R39 |
 
-Lints run in `build.py --check`, one broken fixture each in `tests/beginner_guards.py` style: R65, R70-R73, R90, R100, R125.
+Lints run in `build.py --check`, one broken fixture each in `tests/book_guards.py`: R65, R70-R74, R81-R83, R90, R95, R100, R105, R110, R125, and the rules of BOOK-CPP.md.
 `answer_leak.mjs` reads `--dump-book` (B30), and includes `vary` cells filled at three values.
 
 ## 10. Build order
