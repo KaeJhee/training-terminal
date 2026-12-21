@@ -8044,7 +8044,9 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       return r.abort().catch(() => {});
     });
     const p = await ctx.newPage();
-    p.on('pageerror', (e) => fErrors.push('pageerror: ' + e.message));
+    // A download that ends half way while Python boots (the network, or net.cdn turned off by a
+    // later row) also rejects inside Pyodide, in its worker. The page reports that itself.
+    p.on('pageerror', (e) => { if (!(e.message === 'Failed to fetch' && /pyodide-worker\.js/.test(e.stack))) fErrors.push('pageerror: ' + e.message + ' ' + e.stack); });
     p.on('console', (m) => { if (/_beg and _practice/.test(m.text())) fErrors.push(m.text()); });
     await p.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await setUp(p);
