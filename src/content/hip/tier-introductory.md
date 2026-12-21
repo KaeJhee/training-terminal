@@ -108,7 +108,7 @@
   back through <<purple>>hipHostFree<</purple>>, never through <<purple>>hipFree<</purple>>, which is for
   device memory.
 
-# ERRORS: HIPERROR_T AND HIP_CHECK
+# ERRORS: STATUS VALUES AND HIP_CHECK
 
   Almost every runtime call returns a <<teal>>hipError_t<</teal>>; <<amber>>hipSuccess<</amber>> means
   it worked. CUDA lets you ignore a status in silence. HIP does not: its
@@ -250,6 +250,9 @@
   NEXT TIER: whole kernels, the 64-bit <<bold>>lane masks<</bold>> that HIP uses for
   waves, and memory both sides can see.
 
+  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with
+  the list of this tier's questions.
+
 ---
 
 # EXAMPLE 1
@@ -285,7 +288,8 @@
   two-dimensional.
 
     <<dim>>// CUDA and HIP<</dim>>
-    blur<<<dim3(gx, gy), <<teal>>dim3<</teal>>(<<blue>>16<</blue>>, <<blue>>16<</blue>>)>>>
+    blur<<<
+        <<teal>>dim3<</teal>>(gx, gy), <<teal>>dim3<</teal>>(<<blue>>16<</blue>>, <<blue>>16<</blue>>)>>>
         (d_img, cols, rows);
 
     <<dim>>// HIP<</dim>>
@@ -294,7 +298,7 @@
         <<blue>>0<</blue>>, <<blue>>0<</blue>>, d_img, cols, rows);
 
   <<dim>>Leave out the 0, 0 and the macro takes d_img as the shared-memory size
-  and cols as the stream.<</dim>>
+  and cols as the stream, so the line does not compile.<</dim>>
 
 # EXAMPLE 3
 

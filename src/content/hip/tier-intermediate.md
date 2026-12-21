@@ -6,7 +6,7 @@
 
 # LDS: 64 KIB, FIXED SIZES
 
-  In CUDA a block gets 48 KB of shared memory by default. On gfx942 a
+  In CUDA a block gets 48 KiB of shared memory by default. On gfx942 a
   <<bold>>workgroup<</bold>>, AMD's word for a block, may use all 64 KiB of LDS in its
   compute unit: 65536 bytes. Divide by the size of the element to get the
   count. For double, 8 bytes each, that is 8192 elements.
@@ -53,12 +53,12 @@
   Three steps for 8 lanes, and lane 0 has the total. The dots are lanes
   whose value no longer matters. CUDA starts at 16, half of 32.
 
-    <<dim>>// CUDA<</dim>>
-    <<amber>>for<</amber>> (<<teal>>int<</teal>> d = <<blue>>16<</blue>>; d > <<blue>>0<</blue>>; d /= <<blue>>2<</blue>>)
-        cost += <<purple>>__shfl_down_sync<</purple>>(
-            <<blue>>0xffffffff<</blue>>, cost, d);
+    <<dim>>// CUDA: the first of five steps<</dim>>
+    cost += <<purple>>__shfl_down_sync<</purple>>(
+        <<blue>>0xffffffff<</blue>>, cost, <<blue>>16<</blue>>);
+    <<dim>>// the same again with 8, 4, 2, 1<</dim>>
 
-    <<dim>>// HIP<</dim>>
+    <<dim>>// HIP: all the steps in a loop<</dim>>
     <<amber>>for<</amber>> (<<teal>>int<</teal>> d = warpSize / <<blue>>2<</blue>>; d > <<blue>>0<</blue>>;
          d /= <<blue>>2<</blue>>)
         cost += <<purple>>__shfl_down<</purple>>(cost, d);
@@ -171,9 +171,10 @@
 
   Comparing a status with one particular error is where a rename can go
   subtly stale. Two common codes have a new name in HIP: out of memory is
-  <<amber>>hipErrorOutOfMemory<</amber>>, and a bad stream or event handle is
+  <<amber>>hipErrorOutOfMemory<</amber>>, and a bad event handle is
   <<amber>>hipErrorInvalidHandle<</amber>>. The old-style swaps compile as deprecated
-  aliases, so the compiler will not remind you.
+  aliases, so the compiler will not remind you. A bad stream handle gives
+  no code at all: since ROCm 7.0 it is not checked, and the call crashes.
 
     <<dim>>// CUDA<</dim>>
     <<amber>>if<</amber>> (<<purple>>cudaEventQuery<</purple>>(ev) ==
@@ -189,6 +190,9 @@
 
   NEXT TIER: timing with events, streams that do not wait for each other,
   and masks you build yourself.
+
+  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with
+  the list of this tier's questions.
 
 ---
 

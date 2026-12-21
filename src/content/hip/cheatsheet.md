@@ -4,13 +4,13 @@
   series). No GPU runs in this page: answers are graded on their
   structure.<</dim>>
 
-  In each block the plain line is CUDA and the arrow line under it is
-  HIP. A name missing here is usually a <<bold>>prefix swap<</bold>>: change <<amber>>cuda<</amber>>
-  to <<amber>>hip<</amber>> and keep the arguments.
+  In the CUDA -> HIP blocks the plain line is CUDA and the <<teal>>→<</teal>> line under
+  it is HIP. A name missing here is usually a <<bold>>prefix swap<</bold>>: change
+  <<amber>>cuda<</amber>> to <<amber>>hip<</amber>> and keep the arguments.
 
 # THE SAME THING, TWO NAMES
 
-  AMD documents use their own words for ideas you already know.
+  AMD documents use their own words for the same ideas.
 
     <<dim>>// CUDA word     AMD word<</dim>>
     warp             wavefront, or wave
@@ -25,9 +25,9 @@
 
     <<dim>>// CUDA -> HIP<</dim>>
     #include <cuda_runtime.h>
-    → #include <hip/hip_runtime.h>
+    <<teal>>→<</teal>> #include <hip/hip_runtime.h>
     nvcc -arch=sm_80
-    → amdclang++ -x hip \
+    <<teal>>→<</teal>> amdclang++ -x hip \
         --offload-arch=gfx942
 
   One header covers the runtime calls and the device built-ins. <<purple>>hipcc<</purple>>
@@ -38,41 +38,42 @@
 
     <<dim>>// CUDA -> HIP<</dim>>
     cudaError_t
-    → hipError_t
+    <<teal>>→<</teal>> hipError_t
     cudaSuccess
-    → hipSuccess
+    <<teal>>→<</teal>> hipSuccess
     cudaGetErrorString(e)
-    → hipGetErrorString(e)
+    <<teal>>→<</teal>> hipGetErrorString(e)
     cudaErrorMemoryAllocation
-    → hipErrorOutOfMemory
+    <<teal>>→<</teal>> hipErrorOutOfMemory
     cudaErrorInvalidResourceHandle
-    → hipErrorInvalidHandle
+    <<teal>>→<</teal>> hipErrorInvalidHandle
     CUDA_CHECK(e)
-    → HIP_CHECK(e)
+    <<teal>>→<</teal>> HIP_CHECK(e)
 
   <<teal>>hipError_t<</teal>> is marked nodiscard: a call whose result you do not use
   draws a compiler warning. The prefix swaps <<amber>>hipErrorMemoryAllocation<</amber>>
   and <<amber>>hipErrorInvalidResourceHandle<</amber>> compile, with the same values, but
   they are <<bold>>deprecated<</bold>>: kept for old code, not for new code. The
-  compiler does not warn about these two.
+  compiler does not warn about these two. Worse, when it meets a CUDA name
+  you forgot to port, its "did you mean" hint offers the deprecated one.
 
 # DEVICE MEMORY
 
     <<dim>>// CUDA -> HIP: prefix swaps<</dim>>
     cudaMalloc, cudaFree
-    → hipMalloc, hipFree
+    <<teal>>→<</teal>> hipMalloc, hipFree
     cudaMemcpy
-    → hipMemcpy
+    <<teal>>→<</teal>> hipMemcpy
     cudaMemset, cudaMemsetAsync
-    → hipMemset, hipMemsetAsync
+    <<teal>>→<</teal>> hipMemset, hipMemsetAsync
     cudaMallocManaged
-    → hipMallocManaged
+    <<teal>>→<</teal>> hipMallocManaged
     cudaMemPrefetchAsync
-    → hipMemPrefetchAsync
+    <<teal>>→<</teal>> hipMemPrefetchAsync
 
     <<dim>>// CUDA -> HIP: a device symbol<</dim>>
     cudaMemcpyToSymbol(sym, p, n)
-    → hipMemcpyToSymbol(
+    <<teal>>→<</teal>> hipMemcpyToSymbol(
         HIP_SYMBOL(sym), p, n)
 
   <<amber>>HIP_SYMBOL<</amber>>(x) is just x. AMD's porting tool writes it so the same
@@ -82,15 +83,15 @@
 
     <<dim>>// CUDA -> HIP<</dim>>
     cudaMallocHost(p, n)
-    → hipHostMalloc(p, n)
+    <<teal>>→<</teal>> hipHostMalloc(p, n)
     cudaHostAlloc(p, n,
         cudaHostAllocMapped)
-    → hipHostMalloc(p, n,
+    <<teal>>→<</teal>> hipHostMalloc(p, n,
         hipHostMallocMapped)
-    → hipHostAlloc(p, n,
+    <<teal>>→<</teal>> hipHostAlloc(p, n,
         hipHostAllocMapped)
     cudaFreeHost(p)
-    → hipHostFree(p)
+    <<teal>>→<</teal>> hipHostFree(p)
 
   The swap <<purple>>hipMallocHost<</purple>> is deprecated: the compiler says to use
   <<purple>>hipHostMalloc<</purple>>. <<purple>>hipHostAlloc<</purple>> and <<purple>>hipFreeHost<</purple>> are swaps that are
@@ -102,9 +103,9 @@
 
     <<dim>>// CUDA -> HIP: renamed<</dim>>
     cudaDeviceProp
-    → hipDeviceProp_t
+    <<teal>>→<</teal>> hipDeviceProp_t
     cudaDevAttrWarpSize
-    → hipDeviceAttributeWarpSize
+    <<teal>>→<</teal>> hipDeviceAttributeWarpSize
 
   The whole attribute family is renamed the same way: DevAttr becomes
   DeviceAttribute. <<teal>>hipDeviceProp_t<</teal>> adds a field CUDA does not have,
@@ -114,8 +115,8 @@
 
     <<dim>>// CUDA -> HIP<</dim>>
     k<<<g, b, shm, st>>>(args)
-    → k<<<g, b, shm, st>>>(args)
-    → hipLaunchKernelGGL(k, g, b,
+    <<teal>>→<</teal>> k<<<g, b, shm, st>>>(args)
+    <<teal>>→<</teal>> hipLaunchKernelGGL(k, g, b,
         shm, st, args)
 
   Both HIP forms are the same launch. The macro needs all five values
@@ -127,11 +128,11 @@
 
     <<dim>>// CUDA -> HIP<</dim>>
     threadIdx.x % 32
-    → threadIdx.x % warpSize
+    <<teal>>→<</teal>> threadIdx.x % warpSize
     for (int d = 16; ...)
-    → for (int d = warpSize / 2; ...)
+    <<teal>>→<</teal>> for (int d = warpSize / 2; ...)
     constexpr int W = 32;
-    → no constant: read warpSize
+    <<teal>>→<</teal>> no constant: read warpSize
 
   <<amber>>warpSize<</amber>> is 64 on gfx942 and 32 on RDNA, AMD's gaming GPUs. Since
   ROCm 7.0 it is a run-time value, not a constexpr, and it exists only
@@ -142,17 +143,17 @@
     <<dim>>// CUDA -> HIP<</dim>>
     __shfl_down_sync(0xffffffff,
         v, d)
-    → __shfl_down_sync(~0ull, v, d)
-    → __shfl_down(v, d)
+    <<teal>>→<</teal>> __shfl_down_sync(~0ull, v, d)
+    <<teal>>→<</teal>> __shfl_down(v, d)
     unsigned m =
         __ballot_sync(mask32, p);
-    → unsigned long long m =
+    <<teal>>→<</teal>> unsigned long long m =
         __ballot_sync(mask64, p);
     __popc(m), __ffs(m)
-    → __popcll(m), __ffsll(m)
+    <<teal>>→<</teal>> __popcll(m), __ffsll(m)
     1u << lane
-    → 1ull << lane
-    → uint64_t{1} << lane
+    <<teal>>→<</teal>> 1ull << lane
+    <<teal>>→<</teal>> uint64_t{1} << lane
 
   Every HIP lane mask is 64 bits, on wave32 GPUs too. A 32-bit mask
   argument does not compile. A 32-bit variable or <<purple>>__popc<</purple>> does compile,
@@ -168,12 +169,12 @@
 
     <<dim>>// CUDA -> HIP<</dim>>
     atomicAdd_block(p, v)
-    → atomicAdd(p, v)
-    48 KB static __shared__ default
-    → 64 KiB of LDS on gfx942
+    <<teal>>→<</teal>> atomicAdd(p, v)
+    48 KiB static __shared__ default
+    <<teal>>→<</teal>> 64 KiB of LDS on gfx942
     __launch_bounds__(T,
         minBlocksPerSM)
-    → __launch_bounds__(T,
+    <<teal>>→<</teal>> __launch_bounds__(T,
         minWavesPerEU)
 
   HIP has no _block atomics; the _system ones exist. The compiler

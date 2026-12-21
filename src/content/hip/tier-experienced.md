@@ -79,11 +79,12 @@
   <<blue>>1ul<</blue>> looks like a fix and is one on Linux only: on Windows it has 4
   bytes. <<amber>>uint64_t{1}<</amber>> is fine everywhere.
 
-  Often the GPU has the mask ready. <<purple>>__lanemask_lt<</purple>> returns the bits of
-  all lanes below yours, <<purple>>__lanemask_gt<</purple>> those above, <<purple>>__lanemask_eq<</purple>>
-  only your own.
+  Often HIP has the mask ready. <<purple>>__lanemask_lt<</purple>> returns the bits of all
+  lanes below yours, <<purple>>__lanemask_gt<</purple>> those above, <<purple>>__lanemask_eq<</purple>> only
+  your own. Do not count on them in CUDA, where code builds the lower
+  bits by hand, as <<blue>>(1u << lane) - 1<</blue>>.
 
-    <<dim>>// CUDA and HIP: lane 3 of 8<</dim>>
+    <<dim>>// HIP: lane 3 of 8<</dim>>
     lane          7 6 5 4 3 2 1 0
     __lanemask_lt 0 0 0 0 0 1 1 1
     __lanemask_eq 0 0 0 0 1 0 0 0
@@ -99,9 +100,9 @@
   gaps, which makes them good output positions.
 
     <<dim>>// CUDA and HIP: chosen lanes 6 4 1<</dim>>
-    lane <<blue>>1<</blue>>   <<blue>>0<</blue>> chosen below   rank <<blue>>0<</blue>>
-    lane <<blue>>4<</blue>>   <<blue>>1<</blue>> chosen below   rank <<blue>>1<</blue>>
-    lane <<blue>>6<</blue>>   <<blue>>2<</blue>> chosen below   rank <<blue>>2<</blue>>
+    lane 1   0 chosen below   rank 0
+    lane 4   1 chosen below   rank 1
+    lane 6   2 chosen below   rank 2
 
   <<bold>>Who speaks for us?<</bold>> The usual <<bold>>leader<</bold>> is the lowest chosen lane.
   <<purple>>__ffsll<</purple>>, find first set, returns the position of the lowest 1 bit
@@ -201,11 +202,12 @@
     <<dim>>// HIP<</dim>>
     <<amber>>for<</amber>> (<<teal>>int<</teal>> d = warpSize / <<blue>>2<</blue>>; d > <<blue>>0<</blue>>;
          d /= <<blue>>2<</blue>>) {
-        tot += <<purple>>__shfl_xor_sync<</purple>>(
-            ~<<blue>>0ull<</blue>>, tot, d);
-        cnt += <<purple>>__shfl_xor_sync<</purple>>(
-            ~<<blue>>0ull<</blue>>, cnt, d);
+        tot += <<purple>>__shfl_xor<</purple>>(tot, d);
+        cnt += <<purple>>__shfl_xor<</purple>>(cnt, d);
     }
+
+  This is the maskless form. The _sync form works too, with a 64-bit mask
+  as its first argument.
 
   That is 6 rounds for 64 lanes and 5 for 32. If a yes or no is all you
   need, a ballot does it in one instruction.
@@ -229,6 +231,9 @@
 
   NEXT TIER: these pieces together. One atomic for a whole wave, scans,
   cooperative groups, and a full port of code that hipify got half right.
+
+  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with
+  the list of this tier's questions.
 
 ---
 

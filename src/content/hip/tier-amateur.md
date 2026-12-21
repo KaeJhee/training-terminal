@@ -75,6 +75,10 @@
   with the other lanes switched off. A lane that is running is
   <<bold>>active<</bold>>. <<purple>>__activemask<</purple>> returns the mask of the active lanes.
 
+    <<dim>>// CUDA: inside the branch<</dim>>
+    <<teal>>unsigned<</teal>> on = <<purple>>__activemask<</purple>>();
+    <<teal>>int<</teal>> here = <<purple>>__popc<</purple>>(on);
+
     <<dim>>// HIP<</dim>>
     <<amber>>if<</amber>> (v < <<blue>>0<</blue>>) {
         <<teal>>int<</teal>> here =
@@ -219,6 +223,9 @@
   NEXT TIER: how one lane reads another lane's value (<<bold>>shuffles<</bold>>), the
   64 KiB LDS budget, and what the hipify script leaves for you.
 
+  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with
+  the list of this tier's questions.
+
 ---
 
 # EXAMPLE 1
@@ -269,7 +276,7 @@
 
     <<dim>>// HIP<</dim>>
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemsetAsync<</purple>>(d_hits, <<blue>>0<</blue>>,
-        slots * <<amber>>sizeof<</amber>>(<<teal>>int<</teal>>), st));
+        bytes, st));
     <<purple>>hipLaunchKernelGGL<</purple>>(count_hits,
         <<teal>>dim3<</teal>>(g), <<teal>>dim3<</teal>>(<<blue>>256<</blue>>), <<blue>>0<</blue>>, st,
         d_keys, d_hits, count);

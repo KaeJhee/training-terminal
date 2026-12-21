@@ -118,9 +118,9 @@
     & 31 and 31   warpSize arithmetic
 
     <<dim>>// HIP<</dim>>
+    <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> full = ~<<blue>>0ull<</blue>>;
     <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> late =
-        <<purple>>__ballot_sync<</purple>>(~<<blue>>0ull<</blue>>,
-                      t > deadline);
+        <<purple>>__ballot_sync<</purple>>(full, t > deadline);
     <<teal>>int<</teal>> lane = threadIdx.x % warpSize;
     <<teal>>int<</teal>> n_late = <<purple>>__popcll<</purple>>(late);
     <<amber>>if<</amber>> (lane == warpSize - <<blue>>1<</blue>>)
@@ -215,8 +215,9 @@
     <<dim>>// CUDA<</dim>>
     <<teal>>size_t<</teal>> lds = <<blue>>3<</blue>> * <<blue>>48<</blue>> * <<blue>>48<</blue>>
                * <<amber>>sizeof<</amber>>(<<teal>>float<</teal>>);
-    relax3d<<<dim3(gx, gy), <<teal>>dim3<</teal>>(<<blue>>24<</blue>>, <<blue>>8<</blue>>),
-              lds, side>>>(d_u, nx);
+    relax3d<<<
+        <<teal>>dim3<</teal>>(gx, gy), <<teal>>dim3<</teal>>(<<blue>>24<</blue>>, <<blue>>8<</blue>>),
+        lds, side>>>(d_u, nx);
 
     <<dim>>// HIP<</dim>>
     <<teal>>size_t<</teal>> lds = <<blue>>3<</blue>> * <<blue>>48<</blue>> * <<blue>>48<</blue>>
@@ -277,6 +278,9 @@
   blocks per SM, HIP counts waves per execution unit, one of the parts of
   a compute unit. Port the first and measure before you set the second.
 
+  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with
+  the list of this tier's questions.
+
 ---
 
 # EXAMPLE 1
@@ -299,9 +303,7 @@
 
   Aggregate a sum of unequal sizes: each lane reserves len bytes.
 
-    <<dim>>// HIP<</dim>>
-    <<teal>>int<</teal>> sum = <<purple>>__reduce_add_sync<</purple>>(~<<blue>>0ull<</blue>>,
-                                len);
+    <<dim>>// HIP: sum is the wave's total len<</dim>>
     <<teal>>int<</teal>> at = <<blue>>0<</blue>>;
     <<amber>>if<</amber>> (lane == <<blue>>0<</blue>>)
         at = <<purple>>atomicAdd<</purple>>(heap_top, sum);
@@ -376,7 +378,7 @@
     0xffffffff      1u and int shifts
     unsigned masks  __popc and __ffs
     32, 31, 16      _block atomics
-    48 KB budgets   host warpSize
+    48 KiB budgets  host warpSize
 
   <<dim>>This closes the track. Where next: rocBLAS and MIOpen for production
   linear algebra and deep learning on AMD GPUs, rocPRIM for tuned scans
