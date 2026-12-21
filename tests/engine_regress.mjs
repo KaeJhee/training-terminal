@@ -8119,7 +8119,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
           if (it.steps) return [it.steps[B.step].line];
           if (it.blanks) return it.sets ? it.sets[0] : it.blanks.map((b) => b.accept[0]);
           if (it.options) return ['ABCDE'[B.order.indexOf(it.options.findIndex((o) => o.ok))]];
-          return [it.q ? it.q.assertion.structure || it.q.fallback_expected : it.fmt === 'predict' ? it.expect : String(it.answer)];
+          return [it.q ? it.q.expected_query || it.q.assertion.structure || it.q.fallback_expected : it.fmt === 'predict' ? it.expect : String(it.answer)];
         },
         async solve() { for (const t of F.right()) { app._replaceBuffer(t); await app.doSubmit(); } },
         async finish() { for (let i = 0; i < 60 && app._beg; i++) await F.solve(); },
@@ -9616,6 +9616,34 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         if (f.at() !== 'item 10') await open();
         f.has(fails, typed, await put(typed), 'Correct.');
         f.eq(fails, typed + ' is done', BegLog.get('python').d.includes(10), true);
+      }
+      return fails;
+    }));
+    report('v5.0 L-18, 4.1: SQL as shipped: a drawn table has no line numbers and code has them; the prompt says `answer> `; `schema` lists the real tables and changes nothing; item 10 is graded by the real engine, with its texts', await pT.evaluate(async () => {
+      const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
+      const open = async (n) => { f.fresh(); f.upTo(n - 1, 'sql'); await f.start('sql'); for (let i = 0; i < 4 && f.at() !== 'item ' + n; i++) await f.send('\r'); f.eq(fails, 'place', f.at(), 'item ' + n); };
+      const raw = async () => { await new Promise((r) => app.term.write('', r)); const b = app.term.buffer.active, out = []; for (let i = 0; i < b.length; i++) out.push(b.getLine(i).translateToString(true)); return out; };
+      await open(7);
+      const seven = await raw();
+      if (!seven.some((l) => /^\s+Wrench \| 8\s+\| B$/.test(l)) || seven.some((l) => /^\s*\d+[ |]+(Wrench|name +\|)/.test(l))) fails.push('the table of item 7: ' + seven.join('\n'));
+      const q = seven.findIndex((l) => /^\s+SELECT name FROM tools$/.test(l));
+      if (q < 0 || seven[q - 1].trim() || !document.querySelector('.gq-code li.below')) fails.push('no space between the table and the query');
+      if (!seven.some((l) => l.includes('answer> '))) fails.push('no `answer> `: ' + seven.slice(-4).join('\n'));
+      await open(6);
+      if (!(await raw()).some((l) => /^\s*2 .*SELECT phone FORM/.test(l))) fails.push('item 6 has no line numbers');
+      f.has(fails, 'schema', await f.send('schema\r'), 'mechanics', 'specialty', 'work_orders');
+      f.eq(fails, 'after schema', [f.at(), BegLog.get('sql').d.includes(6)], ['item 6', false]);
+      await open(10);
+      const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
+      for (const [typed, want] of [['SELECT * FROM vehicles;', 'The star brings every column.'], ['SELECT model FORM vehicles;', 'Look at the word between the column and the table'],
+        ['SELECT model FROM vehicles WHERE year = 1998;', 'This task has no test'], ['SELECT vehicles FROM model;', 'The two names have changed places.'], ['SELECT model FROM vehicles; SELECT 1;', 'What comes after the first ;']]) {
+        f.has(fails, typed, await put(typed), 'Not quite.', want);
+        f.eq(fails, typed + ' ends nothing', [f.at(), BegLog.get('sql').d.includes(10)], ['item 10', false]);
+      }
+      for (const typed of ['SELECT model FROM vehicles;', 'select model from vehicles', 'SELECT model\nFROM vehicles;', 'SELECT model FROM vehicles ORDER BY model;']) {
+        if (f.at() !== 'item 10') await open(10);
+        f.has(fails, typed, await put(typed), 'Correct.');
+        f.eq(fails, typed + ' is done', BegLog.get('sql').d.includes(10), true);
       }
       return fails;
     }));

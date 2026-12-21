@@ -156,8 +156,8 @@ def pieces(data: dict) -> list[tuple[str, str]]:
     return out + [(f"glossary {k}", v) for k, v in glossary_examples(data["glossary"]).items()]
 
 
-def bank(repo: Path, asked: list[dict]) -> dict:
-    r = subprocess.run(["node", str(repo / "tests/lib/beg_bank.mjs"), "python"], input=json.dumps(asked),
+def bank(repo: Path, asked: list[dict], track: str = "python") -> dict:
+    r = subprocess.run(["node", str(repo / "tests/lib/beg_bank.mjs"), track], input=json.dumps(asked),
                        capture_output=True, encoding="utf-8")
     if r.returncode:
         raise SystemExit("tests/lib/beg_bank.mjs: " + r.stderr.strip()[-400:])

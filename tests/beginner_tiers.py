@@ -25,7 +25,7 @@ REPO = Path(__file__).resolve().parent.parent
 BEGINNER = REPO / "src" / "content" / "beginner"
 GLOSSARY = REPO / "src" / "content" / "glossary"
 TAG = re.compile(r"<</?(?:bold|amber|teal|green|blue|purple|red|dim)>>")
-AWARE = {"comment", "task-given"}         # explained, not tested (LEARNING.md 2.1, 3)
+AWARE = {"*": {"comment", "task-given"}, "sql": {"semicolon"}}     # explained, not tested (LEARNING.md 2.1, 3)
 PIECES = {"cpp_beg_01": {"std-prefix"}, "cpp_beg_03": {"newline"}}     # explained by the pieces or the prompt of the item (2.1, 2.4)
 WORDS = {"python": r"\bPython\b|(?<![\w.])print\(", "sql": r"\bSQL\b", "javascript": r"\bJavaScript\b|\bconsole\.log\b",
          "rust": r"\bRust\b|\bprintln!", "cpp": r"C\+\+|\bstd::", "cuda": r"\bCUDA\b", "hip": r"\bHIP\b"}
@@ -41,6 +41,7 @@ def load(track: str) -> dict:
 
 def order_problems(items: dict, exam: dict) -> list[str]:
     out, known, series = [], set(), items["items"]
+    aware = AWARE["*"] | AWARE.get(items["track"], set())
     taught = {c for p in items["pages"] for c in p["concepts"]} | {c for i in series for c in PIECES.get(i["id"], ())}
     for k, item in enumerate(series, 1):
         for p in items["pages"]:
@@ -56,7 +57,7 @@ def order_problems(items: dict, exam: dict) -> list[str]:
             out.append(f"[K3] {item['id']}: needs {', '.join(sorted(new))}, which the tier does not explain")
     for name, part in (("tier item", series), ("exam item", exam["items"])):
         used = {c for i in part for c in (*i["concepts"], *i["assumes"])}
-        out += [f"[K4] {c}: no {name} needs it" for c in sorted(taught - used - AWARE)]
+        out += [f"[K4] {c}: no {name} needs it" for c in sorted(taught - used - aware)]
     return out
 
 
@@ -86,7 +87,7 @@ def selftest(track: str, data: dict) -> list[str]:
 
     other = "Python" if track != "python" else "C++"
     last = data["items"]["pages"][-1]
-    first = next(c for c in data["items"]["pages"][0]["concepts"] if c not in AWARE)
+    first = next(c for c in data["items"]["pages"][0]["concepts"] if c not in AWARE["*"])
     # The last concept that a page explains and an item names itself: the item's word for it is not enough.
     own = {c for i in data["items"]["items"] for c in i["concepts"]}
     page, taught = next((p, c) for p in reversed(range(len(data["items"]["pages"]))) for c in data["items"]["pages"][p]["concepts"] if c in own)

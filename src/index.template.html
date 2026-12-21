@@ -538,6 +538,7 @@
   /* v5.0: the card of an Absolute Beginner page or item. */
   .gq-code, .gq-parts { list-style: none; }
   ol.gq-code { margin: 10px 0 0; font-size: 12px; counter-reset: gq; }
+  .gq-code .below { margin-top: 1.5em; }
   .gq-code b { color: hsl(var(--h-amber)); font-weight: 500; }
   .gq-code .n { counter-increment: gq; padding-left: 2ch; text-indent: -2ch; }
   .gq-code .n::before { content: counter(gq) ' '; color: hsl(var(--h-dim)); }
@@ -12754,7 +12755,7 @@
       const B = app._beg, it = this.here(app).item;
       app.prompt = !it ? 'read> ' : it.steps ? 'type> ' : it.fmt === 'write' ? B.track + '> '
         : it.blanks ? (it.blanks.length > 1 ? `gap ${B.gaps.length + 1} of ${it.blanks.length}> ` : 'gap> ')
-          : it.options ? `A-${'ABCDE'[it.options.length - 1]}> ` : it.fmt === 'predict' ? 'output> ' : it.target === 'token' ? 'piece> ' : 'line> ';
+          : it.options ? `A-${'ABCDE'[it.options.length - 1]}> ` : it.fmt === 'predict' ? (B.track === 'sql' ? 'answer> ' : 'output> ') : it.target === 'token' ? 'piece> ' : 'line> ';
       app.updateHeader();
       app.ui.renderAll(app);
       app.updateActionBar();
@@ -12764,12 +12765,17 @@
       return it.fmt === 'spot_mistake' ? (it.target === 'token' ? it.tokens : it.code).map((text, i) => ({ key: String(i + 1), text })) : [];
     },
     _code(B, it) { return it.steps ? [it.steps[B.step].line] : it.target === 'line' ? [] : it.code || []; },
+    /** Lines have numbers, unless they draw a small table (SQL): there a number looks like a row of it. */
+    _numbered(lines) { return lines.length > 1 && !lines.some((l) => this.RULER.test(l)); },
+    RULER: /^-+(?:\+-+)+$/,
+    /** Line i is the first one below a drawn table: a space above it keeps the query apart from the rows. */
+    _below(lines, i) { return i > 1 && lines.slice(0, i).some((l) => this.RULER.test(l)) && !lines[i].includes(' | ') && lines[i - 1].includes(' | '); },
     /** A code line with gap(k) in place of gap k. */
     _fill(line, gap) { return line.replace(GuidedEngine.MARKER, (m, k) => gap(Number(k))); },
     _how(B, it) {
       return it.steps ? 'Type the line, then press Enter.' : it.blanks ? `Type what goes into gap ${B.gaps.length + 1}, then press Enter.`
         : it.fmt === 'write' ? 'Enter starts a new line. CHECK or Ctrl+Enter checks your answer.'
-          : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : 'Type what the screen shows, with nothing around it, then press Enter.';
+          : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : B.track === 'sql' ? 'Type your answer, with nothing around it, then press Enter.' : 'Type what the screen shows, with nothing around it, then press Enter.';
     },
 
     _say(app, text, colour) {
@@ -12814,7 +12820,7 @@
     _drawCode(app) {
       const B = app._beg, C = app.C, it = this.here(app).item, code = this._code(B, it), list = this._choices(B, it);
       app.writeln('');
-      code.forEach((l, i) => app.writeln((code.length > 1 ? `  ${C.label}${i + 1}${C.reset} ` : '    ') + this._fill(l, (k) => `${C.amber}__${k}__${C.reset}`)));
+      code.forEach((l, i) => app.writeln((this._below(code, i) ? '\r\n' : '') + (this._numbered(code) ? `  ${C.label}${i + 1}${C.reset} ` : '    ') + this._fill(l, (k) => `${C.amber}__${k}__${C.reset}`)));
       if (code.length) app.writeln('');
       list.forEach((c) => app.writeWrapped(`  ${C.amber}${c.key}${C.reset}${it.options ? '  ' : ' '}${c.text}`, { hang: 5 }));
       if (list.length) app.writeln('');
@@ -12828,7 +12834,7 @@
       const B = app._beg, at = this.here(app), it = at.item;
       if (!it) return `Page: ${at.page.title}. Read it in the Question panel. Press Enter to go on.`;
       const list = this._choices(B, it).map((c) => `${c.key}: ${c.text}`), lines = this._code(B, it);
-      let code = (it.options ? lines : lines.concat(list)).map((l, i) => (lines.length > 1 ? `Line ${i + 1}: ` : '') + this._fill(l, (k) => ` gap ${k} `)).join(' ');
+      let code = (it.options ? lines : lines.concat(list)).filter((l) => !this.RULER.test(l)).map((l, i) => (this._numbered(lines) ? `Line ${i + 1}: ` : '') + this._fill(l, (k) => ` gap ${k} `)).join(' ');
       if (code.length > 300) code = 'The code is in the Question panel.';
       return `${this._exam(app) ? `Question ${at.n} of ${BEG_EXAM_N}` : `Item ${at.n} of ${BEG_SIZE}`}. ${app.currentQ.prompt} ${code} ${it.options ? list.join(' ') : ''} ${this._how(B, it)}`.replace(/\s+/g, ' ');
     },
@@ -13217,8 +13223,8 @@
         const code = this._code(B, it), list = this._choices(B, it);
         if (code.length) {
           const ol = add('ol', 'cs-code gq-code');
-          code.forEach((l) => {
-            const li = ol.appendChild(hEl('li', code.length > 1 ? 'n' : ''));
+          code.forEach((l, i) => {
+            const li = ol.appendChild(hEl('li', this._numbered(code) ? 'n' : this._below(code, i) ? 'below' : ''));
             l.split(GuidedEngine.MARKER).forEach((x, i) => li.append(i % 2 ? hEl('b', '', B.gaps[x - 1] || `__${x}__`) : x));
           });
         }
@@ -28390,7 +28396,7 @@
       const hit = forms.find((f) => answers.includes(f));
       if (hit !== undefined) return { ok: true, graded: true, code: 'ok', note: hit !== forms[0] && this._foldNote(typed) };
       const text = forms[forms.length - 1], q = /^(["'])(.*)\1$/.exec(text);
-      if (q && answers.includes(this._trim(q[2]))) return this._miss('quotes', 'Leave out the quote marks: only the text inside is printed.');
+      if (q && answers.includes(this._trim(q[2]))) return this._miss('quotes', ctx.lang === 'sql' ? 'Leave out the quote marks: type only what stands inside them.' : 'Leave out the quote marks: only the text inside is printed.');
       if (answers.some((x) => x.toLowerCase() === text.toLowerCase())) return this._miss('case', 'Nearly: check the capital letters.');
       return this._miss('wrong', this._say(item, typed, '') || (q && this._say(item, q[2], '')) || item.miss
         || 'Not yet. Follow the lines from the top, one at a time.');

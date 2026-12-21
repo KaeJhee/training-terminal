@@ -15,9 +15,14 @@ has `run` as `pre + code + post`, with a real compiler or interpreter:
                 other way round: the right option stops, and every other one runs
   write         C++ through tests/cpp_compile_gate.py --bank; Python runs its own key
 
-  python tests/beginner_gate.py [--track cpp,python]     g++ and CPython (CI)
+  python tests/beginner_gate.py [--track cpp,python,sql] g++, CPython and sqlite3 (CI)
   python tests/beginner_gate.py --track cpp --godbolt [--cache DIR]    Compiler Explorer, gcc 13.3
   python tests/beginner_gate.py --dry-run                 lists the programs, runs none
+
+SQL runs in sqlite3 on the page's own tables, and on each small table that is drawn in `pre` or
+`code`: its name, a line with the columns, a ruler (`-----+----`), then the rows. Each answer is
+printed row by row, the values with ` | ` between them. The line `.count` in `pre` prints the number
+of rows instead, `.columns` the number of columns.
 
 A final newline that Python's print adds need not be in `run.stdout`; in C++ it counts. A track in
 `ready` without a runner here is an error: the chunk that writes the track adds one to RUNNERS.
@@ -31,6 +36,7 @@ import copy
 import importlib.util
 import json
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -112,7 +118,84 @@ class Python:
         return None if r['ok'] else 'the key stops: ' + r['error']
 
 
-RUNNERS = {'cpp': Cpp, 'python': Python}
+class Sql:
+    adds_newline = True
+    RULER = re.compile(r'-+(?:\+-+)+')
+
+    def __init__(self, args):
+        self.jobs, self.name = args.jobs, 'sqlite3 ' + sqlite3.sqlite_version
+        text = (ROOT / 'src' / 'index.template.html').read_text(encoding='utf-8')
+        self.site = '\n'.join(re.search(rf'\bconst {n} = `([^`]*)`', text).group(1) for n in ('SCHEMA_SQL', 'SEED_SQL'))
+
+    @classmethod
+    def drawings(cls, lines):
+        """({table: (columns, rows)}, the other lines as (index, text)). A column of whole numbers is one of numbers."""
+        tables, taken = {}, set()
+        cells = lambda line: [x.strip() for x in line.split('|')]
+        for k, line in enumerate(lines):
+            if not cls.RULER.fullmatch(line.strip()):
+                continue
+            columns, end = cells(lines[k - 1]), k + 1
+            while end < len(lines) and '|' in lines[end]:
+                end += 1
+            rows = [cells(x) for x in lines[k + 1:end]]
+            if k < 2 or not rows or any(len(r) != len(columns) for r in rows) or line.count('+') != len(columns) - 1:
+                raise SystemExit(f'beginner_gate: cannot read the drawn table at {lines[max(k - 2, 0)]!r}')
+            number = [all(re.fullmatch(r'\d+', r[c]) for r in rows) for c in range(len(columns))]
+            tables[re.match(r'\w+', lines[k - 2]).group(0)] = (
+                [f'{n} {"INTEGER" if number[c] else "TEXT"}' for c, n in enumerate(columns)],
+                [[int(x) if number[c] else x for c, x in enumerate(r)] for r in rows])
+            taken |= set(range(k - 2, end))
+        return tables, [(k, x) for k, x in enumerate(lines) if k not in taken]
+
+    @staticmethod
+    def statements(lines):
+        """[[(index, text), ...]]: cut at each `;` outside quote marks."""
+        out, now, quote = [], [], ''
+        for k, line in lines:
+            part = ''
+            for c in line:
+                part += c
+                if quote or c in '\'"':
+                    quote = '' if c == quote else quote or c
+                elif c == ';':
+                    out.append([*now, (k, part)])
+                    now, part = [], ''
+            now.append((k, part))
+        return [s for s in [*out, now] if ''.join(t for _, t in s).strip(' ;')]
+
+    def run(self, pre, code, post, strict):
+        lines, shown = [*pre, *code, *post], []
+        how = [x for x in lines if x in ('.count', '.columns')]
+        tables, rest = self.drawings(['' if x in how else x for x in lines])
+        db = sqlite3.connect(':memory:')
+        try:
+            db.executescript(self.site)
+            for name, (columns, rows) in tables.items():
+                db.execute(f'CREATE TABLE {name} ({", ".join(columns)})')
+                db.executemany(f'INSERT INTO {name} VALUES ({", ".join("?" * len(columns))})', rows)
+            for part in self.statements(rest):
+                try:
+                    got = db.execute('\n'.join(t for _, t in part))
+                    rows = got.fetchall()
+                except sqlite3.Error as e:
+                    # SQLite names a word, not a line: `near "x"`, `no such column: x`, `unrecognized token: "x"`.
+                    word = re.search(r'near "([^"\n]+)|: "?([^"\n]+)', str(e))
+                    word, own = word and (word.group(1) or word.group(2)), [(k, t) for k, t in part if t.strip()]
+                    at = next((k for k, t in own if word and word in t), own[-1][0])
+                    return {'ok': False, 'stdout': '\n'.join(shown), 'line': at - len(pre) + 1, 'error': str(e)}
+                shown += ([str(len(rows))] if '.count' in how else [str(len(got.description))] if '.columns' in how
+                          else [' | '.join('NULL' if v is None else str(v) for v in r) for r in rows])
+        finally:
+            db.close()
+        return {'ok': True, 'stdout': '\n'.join(shown), 'line': None, 'error': ''}
+
+    def write(self, q):
+        r = self.run([], q['expected_query'].split('\n'), [], True)
+        return None if r['ok'] and r['stdout'] else 'the key stops or finds nothing: ' + r['error']
+
+
+RUNNERS = {'cpp': Cpp, 'python': Python, 'sql': Sql}
 
 
 # ------------------------------------------------------------------ rules
@@ -208,6 +291,9 @@ def problems_of(item, runner):
 
 def selftest_items(track):
     """(what is wrong, item) for one track; the first of each kind is right and named None."""
+    if track == 'sql':
+        yield from selftest_sql()
+        return
     cpp = track == 'cpp'
     show = (lambda x: f'std::cout << {x};') if cpp else (lambda x: f'print({x})')
     put = (lambda n, v: f'int {n} = {v};') if cpp else (lambda n, v: f'{n} = {v}')
@@ -237,6 +323,38 @@ def selftest_items(track):
     yield 'a line that does not run', {**along, 'steps': [{'line': put('a', 4)}, {'line': show('b')}]}
     if cpp:
         yield 'a new line that `run.stdout` does not have', {**along, 'steps': [{'line': 'std::cout << "4\\n";'}]}
+
+
+def selftest_sql():
+    drawn = ['bags (made up)', 'name | kg', '-----+---', 'Red  | 4', 'Blue | 9']
+    gap = {'fmt': 'fill_gap', 'code': [*drawn, 'SELECT name FROM bags', 'WHERE kg = [[1]];'], 'blanks': [{'accept': ['4']}], 'run': {'stdout': 'Red'}}
+    see = {'fmt': 'predict', 'code': gap['code'][:-1] + ['WHERE kg = 9;'], 'expect': 'Blue', 'run': {'stdout': 'Blue'}}
+    many = {'fmt': 'predict', 'code': [*drawn, 'SELECT * FROM bags;'], 'expect': '2', 'run': {'pre': ['.count'], 'stdout': '2'}}
+    pick = {**{k: v for k, v in many.items() if k != 'expect'}, 'options': [{'text': '2', 'ok': True}, {'text': '4'}]}
+    spot = {'fmt': 'spot_mistake', 'code': ['SELECT name FROM bags;', 'SELECT kg FORM bags;', 'SELECT * FROM bags;'], 'target': 'line', 'answer': 2,
+            'fix': 'SELECT kg FROM bags;', 'run': {'pre': drawn, 'stdout': 'Red\nBlue\n4\n9\nRed | 4\nBlue | 9'}}
+    parts = {**spot, 'code': ['SELECT name', 'FROM bags', 'WHERE kg 4;'], 'answer': 3, 'fix': 'WHERE kg = 4;', 'run': {'pre': drawn, 'stdout': 'Red'}}
+    which = {'fmt': 'choose', 'options': [{'text': 'WHERE kg = 4', 'ok': True}, {'text': 'WHERE kg'}, {'text': 'WHERE bags = 4'}],
+             'run': {'pre': [*drawn, 'SELECT * FROM bags'], 'stdout': 'Red | 4'}}
+    halt = {'fmt': 'choose', 'options': [{'text': 'SELECT kg FROM bag;', 'ok': True}, {'text': 'SELECT id FROM vehicles;'}], 'run': {'stops': True}}
+    along = {'fmt': 'type_along', 'steps': [{'line': 'SELECT phone FROM customers'}, {'line': "WHERE name = 'Alice Chen';"}], 'run': {'stdout': '512-555-0102'}}
+    wide = {**many, 'run': {'pre': ['.columns'], 'stdout': '2'}}
+    for good in (gap, see, many, pick, spot, parts, which, halt, along, wide):
+        yield None, good
+    yield 'an accepted answer that finds another row', {**gap, 'blanks': [{'accept': ['4', '9']}]}
+    yield 'an accepted answer that stops', {**gap, 'blanks': [{'accept': ['4', '4 4']}]}
+    yield 'another `expect`', {**see, 'expect': 'Red'}
+    yield 'another number of rows', {**many, 'expect': '3', 'run': {'pre': ['.count'], 'stdout': '3'}}
+    yield 'a wrong option that is the output', {**pick, 'options': [{'text': 'Four', 'ok': True}, {'text': '2'}]}
+    yield 'the wrong line marked', {**spot, 'answer': 1, 'fix': 'SELECT kg FROM bags;', 'code': [spot['code'][2], spot['code'][0], spot['code'][1]]}
+    yield 'the wrong line of one query marked', {**parts, 'answer': 1, 'fix': 'SELECT name, kg', 'run': {'pre': drawn, 'stdout': 'Red'}}
+    yield 'a mistake that is none', {**spot, 'code': ['SELECT name FROM bags;', 'select KG from bags;', 'SELECT * FROM bags;']}
+    yield 'a mistake that SQLite forgives', {**parts, 'code': ['SELECT name', 'FROM bags', "WHERE kg = '4';"]}
+    yield 'a `fix` that corrects nothing', {**spot, 'fix': 'SELECT kg FRM bags;'}
+    yield 'a second right option', {**which, 'options': [*which['options'], {'text': 'WHERE 4 = kg'}]}
+    yield 'an answer that runs, where it should stop', {**halt, 'options': [{'text': 'SELECT id FROM customers;', 'ok': True}, {'text': 'SELECT id FROM vehicles;'}]}
+    yield 'a line that does not run', {**along, 'steps': [{'line': 'SELECT fax FROM customers;'}]}
+    yield 'text without its quote marks', {**along, 'steps': [along['steps'][0], {'line': 'WHERE name = Alice;'}]}
 
 
 def selftest(track, runner):
