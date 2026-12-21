@@ -24762,28 +24762,32 @@
      *  specifier in a type-id ([dcl.name]): none compiles. The type printer
      *  drops the parameter list and the specifier, so without this check
      *  they would match the plain type (Sprint 3 B2 fix round, verifier 2
-     *  nit 1). */
+     *  nit 1). `enum int lane = ...` is caught here too (C4 re-verify). */
     static _hipTypeIdCheck(ast) {
       const E = this;
       const toks = ast && ast._hipToks;
       if (!toks) return null;
       let bad = null;
+      // `struct uint64_t`, `enum double` and `typename uint64_t`: an
+      // elaborated specifier cannot name a typedef or a fundamental type
+      // ([dcl.type.elab]/2), and `typename` needs a qualified name
+      // ([temp.res]). The type printer drops the keyword.
+      const elab = (sp, src) => {
+        const kw = sp && sp.tn && (sp.tn.elab || (sp.tn.typename ? 'typename' : ''));
+        if (!kw || !sp.tn.parts || !sp.tn.parts.length) return null;
+        const last = sp.tn.parts[sp.tn.parts.length - 1].id;
+        const plain = sp.tn.parts.length === 1 && !sp.tn.global;
+        if (!(kw === 'typename' ? plain : (!!E.TYPEDEFS[last] || E.KW_BUILTIN.has(last) || (kw !== 'enum' && E.SCALAR_TYPES.has(last))))) return null;
+        return '`' + (src || kw + ' ' + last) + '` does not compile: drop the `' + kw + '` in front of `' + last + '`';
+      };
       this._eachNode(ast, (n) => {
-        if (bad || !this.HIP_TYPEID_NODES.has(n.k) || !n.ty || !n.ty.d) return;
+        if (bad) return;
+        // A declaration, a parameter or a loop variable has the same rule.
+        if (n.spec && n.k !== 'typeid') { bad = elab(n.spec); return; }
+        if (!this.HIP_TYPEID_NODES.has(n.k) || !n.ty || !n.ty.d) return;
         const sp = n.ty.spec || {};
-        // `struct uint64_t`, `enum double` and `typename uint64_t`: an
-        // elaborated specifier cannot name a typedef or a fundamental type
-        // ([dcl.type.elab]/2), and `typename` needs a qualified name
-        // ([temp.res]). The type printer drops the keyword.
-        const kw = sp.tn && (sp.tn.elab || (sp.tn.typename ? 'typename' : ''));
-        if (kw && sp.tn.parts && sp.tn.parts.length) {
-          const last = sp.tn.parts[sp.tn.parts.length - 1].id;
-          const plain = sp.tn.parts.length === 1 && !sp.tn.global;
-          if (kw === 'typename' ? plain : (!!E.TYPEDEFS[last] || E.KW_BUILTIN.has(last) || (kw !== 'enum' && E.SCALAR_TYPES.has(last)))) {
-            bad = '`' + E._hipSrc(n, toks) + '` does not compile: drop the `' + kw + '` in front of `' + last + '`';
-            return;
-          }
-        }
+        bad = elab(sp, E._hipSrc(n, toks));
+        if (bad) return;
         const extra = [].concat(sp.storage || [], sp.fnspec || [], sp.cuda || [])[0];
         if (extra) bad = '`' + this._hipSrc(n, toks) + '` does not compile: `' + extra + '` belongs in a declaration, not in this type';
         else if ((n.ty.d.suffix || []).some((x) => x.k === 'fn')) {
@@ -25033,7 +25037,8 @@
 
     /** A value cast as { t, x } (its type text and operand), else null:
      *  static_cast<T>(e), (T)e, and T(e) with a one-word T. A braced cast is
-     *  left alone (it also rejects a narrowing operand). */
+     *  left alone (it also rejects a narrowing operand), and so is a cast to
+     *  a reference type. */
     static _hipCastOf(y, cx) {
       const E = this;
       if (!y) return null;
@@ -25041,7 +25046,17 @@
       if (y.k === 'ccast' || (y.k === 'cast' && y.kind === 'static_cast')) x = y.x;
       else if (y.k === 'fcast' && !y.brace && !y.tc && y.args.length === 1 && E._hipFcastOk(y)) x = y.args[0];
       if (!x || x.k === 'list') return null;
-      return { t: E._typeIdStr(y.ty, cx), x: Object.assign({}, x, { paren: false }) };
+      const t = E._typeIdStr(y.ty, cx);
+      // `(long long&)b` reads the object's bytes as another type, and
+      // `static_cast<int&>(a + b)` does not bind: not a value conversion.
+      return /&$/.test(t) ? null : { t, x: Object.assign({}, x, { paren: false }) };
+    }
+
+    /** `::h` names a global [basic.lookup.qual]: a parameter or a local called
+     *  `h` has no type there (`sizeof(::h_eps)` does not compile). */
+    static _typeOf(x, scope, cx) {
+      if (x && x.k === 'id' && x.name.global && x.name.parts.length === 1) return super._typeOf(x, null, cx);
+      return super._typeOf(x, scope, cx);
     }
 
     /** The arithmetic type of x without reference and top-level const, or null. */
@@ -25407,6 +25422,7 @@
      *  - the local is a plain (or const) arithmetic object with one `=` or
      *    `()` initialiser, is never written, has a name used for nothing else,
      *    and is read only by later statements of its own list;
+     *  - the declaration compiles as written (it has its `;`);
      *  - every name in E has one declaration, so it means the same object at
      *    the read;
      *  - E has no side effects and reads no memory through a pointer or
@@ -25440,7 +25456,12 @@
       E._walk(ast, cx, {
         decl: (st, d, scope, info) => {
           if (st.k !== 'decl' || st.scope !== 'fn' || st.ds.length !== 1 || !info.ty || !info.name) return;
+          // A declaration that does not compile must stay in the answer, or
+          // its error goes with it: no `;`, a `struct` / `typename` in front
+          // of the type, or a standard macro as the name.
+          if (st.semi === false || (st.spec.tn && (st.spec.tn.elab || st.spec.tn.typename))) return;
           const nm = info.name;
+          if (E.HIP_STD_MACRO_RE.test(nm)) return;
           if (cx.keyInfo.decls.has(nm) || cx.env.declared.has(nm) || declCount.get(nm) !== 1 || writes.has(nm)) return;
           const sp = st.spec;
           if (sp.storage.length || sp.fnspec.length || sp.cuda.length || sp.attrs.length || sp.pre.length || sp.cv.some((c) => c !== 'const')) return;
@@ -26692,6 +26713,8 @@
   HipEngine.HIP_D9_MSG = '`warpSize` is not a constant expression in HIP (ROCm 7 and later)';
   HipEngine.HIP_TARG_WARP_RE = /^the type of `[^`]+` does not match the prompt: check template argument \d+, `warpSize`$/;
   HipEngine.HIP_TYPEID_NODES = new Set(['sizeof', 'cast', 'ccast', 'fcast']);
+  /* Object-like macros of <cstddef>, <climits> and <cstdint>: no variable can have such a name (H-P6). */
+  HipEngine.HIP_STD_MACRO_RE = /^(NULL|(S|U)?CHAR_M(IN|AX)|U?(SHRT|INT|LONG|LLONG)_M(IN|AX)|U?INT(8|16|32|64|PTR|MAX)_M(IN|AX)|(SIZE|PTRDIFF|WCHAR)_M(IN|AX))$/;
   HipEngine.HIP_BOUND_RE = /^(the array bound of `[^`]+` is not the size the prompt asks for|write the array bound of `[^`]+` from numbers: .*)$/;
   /* H-D11 / H-D12 / H-D13. */
   HipEngine.HIP_DEVICE_SPECIFIERS = new Set(['__global__', '__device__']);

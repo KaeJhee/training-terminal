@@ -48,6 +48,12 @@
   "reason": "cuda-leftover: the CUDA wrapper macro was not renamed; the prompt asks for HIP_CHECK [does not compile]"
  },
  {
+  "id": "hip_intro_01.r6",
+  "input": "HIP_CHECK(hipMalloc(&d_w, m * sizeof(*::d_w)));",
+  "expect": "reject",
+  "reason": "name: `::d_w` names a global, d_w is a local [%s]"
+ },
+ {
   "id": "hip_intro_02.a1",
   "input": "hipLaunchKernelGGL(saxpy, dim3(blocks), threads, 0, 0, a, x, y, n);",
   "expect": "accept",
@@ -208,6 +214,42 @@
   "input": "constexpr int W = warpSize; int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % W;",
   "expect": "reject",
   "reason": "warpsize-constant: warpSize is not a constant expression since ROCm 7.0 [does not compile]"
+ },
+ {
+  "id": "hip_intro_04.r7",
+  "input": "int flat = threadIdx.y * blockDim.x + threadIdx.x\nint lane_in_wave = flat % warpSize;",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
+ },
+ {
+  "id": "hip_intro_04.r8",
+  "input": "int lane_in_wave = static_cast<int&>((threadIdx.y * blockDim.x + threadIdx.x) % warpSize);",
+  "expect": "reject",
+  "reason": "syntax: a reference cast of a temporary does not bind [%s]"
+ },
+ {
+  "id": "hip_intro_04.r9",
+  "input": "struct uint32_t flat = threadIdx.y * blockDim.x + threadIdx.x;\nint lane_in_wave = flat % warpSize;",
+  "expect": "reject",
+  "reason": "syntax: `struct` in front of a typedef, in a helper line [%s]"
+ },
+ {
+  "id": "hip_intro_04.r10",
+  "input": "typename uint32_t flat = threadIdx.y * blockDim.x + threadIdx.x;\nint lane_in_wave = flat % warpSize;",
+  "expect": "reject",
+  "reason": "syntax: `typename` in front of an unqualified name [%s]"
+ },
+ {
+  "id": "hip_intro_04.r11",
+  "input": "enum int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % warpSize;",
+  "expect": "reject",
+  "reason": "syntax: `enum` in front of a fundamental type [%s]"
+ },
+ {
+  "id": "hip_intro_04.r12",
+  "input": "int INT_MAX = threadIdx.y * blockDim.x + threadIdx.x;\nint lane_in_wave = INT_MAX % warpSize;",
+  "expect": "reject",
+  "reason": "name: a standard macro as the helper's name [%s]"
  },
  {
   "id": "hip_intro_05.a1",
@@ -384,6 +426,12 @@
   "reason": "injection: no nvcuda namespace in HIP [does not compile]"
  },
  {
+  "id": "hip_intro_07.r8",
+  "input": "int half_wave = (int&)warpSize / 2;",
+  "expect": "reject",
+  "reason": "semantic: the reference cast reads the warpSize object, not its value [%s]"
+ },
+ {
   "id": "hip_intro_08.a1",
   "input": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttribute_t::hipDeviceAttributeWarpSize, dev));",
   "expect": "accept",
@@ -558,6 +606,12 @@
   "reason": "style: the conversion written out [compiles]"
  },
  {
+  "id": "hip_ama_01.a5",
+  "input": "__global__ void wave_of(int* out) {\n    auto i = blockIdx.x * blockDim.x + threadIdx.x;\n    out[i] = threadIdx.x / warpSize;\n}",
+  "expect": "accept",
+  "reason": "style: an `auto` index helper [%s]"
+ },
+ {
   "id": "hip_ama_01.r1",
   "input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x >> 5;\n}",
   "expect": "reject",
@@ -592,6 +646,12 @@
   "input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = (blockIdx.x * blockDim.x + threadIdx.x) / warpSize;\n}",
   "expect": "reject",
   "reason": "semantic: the global wave number, not the one within the block [compiles]"
+ },
+ {
+  "id": "hip_ama_01.r7",
+  "input": "__global__ void wave_of(int* out) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x\n    out[i] = threadIdx.x / warpSize;\n}",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
  },
  {
   "id": "hip_ama_02.a1",
@@ -672,6 +732,12 @@
   "reason": "style: the predicate as an explicit 1 or 0 [compiles]"
  },
  {
+  "id": "hip_ama_03.a4",
+  "input": "int voters = __popcll(__ballot((score > 0.5f) ? 1ull : 0));",
+  "expect": "accept",
+  "reason": "style: a wide 1 / 0 predicate [%s]"
+ },
+ {
   "id": "hip_ama_03.r1",
   "input": "int voters = __popc((unsigned)__ballot(score > 0.5f));",
   "expect": "reject",
@@ -706,6 +772,12 @@
   "input": "int voters = __popcll(__ballot_sync(~0u, score > 0.5f));",
   "expect": "reject",
   "reason": "mask32: ~0u is a 32-bit mask [does not compile]"
+ },
+ {
+  "id": "hip_ama_03.r7",
+  "input": "unsigned long long hot = __ballot(score > 0.5f)\nint voters = __popcll(hot);",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
  },
  {
   "id": "hip_ama_04.a1",
@@ -756,6 +828,12 @@
   "reason": "cuda-leftover: half-ported pair [does not compile]"
  },
  {
+  "id": "hip_ama_04.r6",
+  "input": "size_t bytes = n * sizeof(int)\nHIP_CHECK(hipMallocManaged(&counts, bytes));\nHIP_CHECK(hipMemPrefetchAsync(counts, bytes, dev, s));",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
+ },
+ {
   "id": "hip_ama_05.a1",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 512 * sizeof(float), s, a, b, out, n);",
   "expect": "accept",
@@ -804,6 +882,12 @@
   "reason": "ggl: the dynamic LDS slot is missing [does not compile]"
  },
  {
+  "id": "hip_ama_05.r6",
+  "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), (size_t&)2048, s, a, b, out, n);",
+  "expect": "reject",
+  "reason": "syntax: a reference cast of a temporary does not bind [%s]"
+ },
+ {
   "id": "hip_ama_06.a1",
   "input": "int waves = (blockDim.x + (warpSize - 1)) / warpSize;",
   "expect": "accept",
@@ -820,6 +904,12 @@
   "input": "int waves = blockDim.x / warpSize + (blockDim.x % warpSize != 0);",
   "expect": "accept",
   "reason": "arithmetic: the quotient plus one for a partial wave: equal for every block size [compiles]"
+ },
+ {
+  "id": "hip_ama_06.a4",
+  "input": "int w = warpSize;\nint waves = (blockDim.x + w - 1) / w;",
+  "expect": "accept",
+  "reason": "style: a wave-size helper [%s]"
  },
  {
   "id": "hip_ama_06.r1",
@@ -972,6 +1062,12 @@
   "reason": "injection: no cuda namespace in HIP [does not compile]"
  },
  {
+  "id": "hip_ama_08.r9",
+  "input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(::h_eps)));",
+  "expect": "reject",
+  "reason": "name: `::h_eps` names a global, h_eps is a parameter [%s]"
+ },
+ {
   "id": "hip_ama_09.a1",
   "input": "atomicAdd(bins + b, 1u);",
   "expect": "accept",
@@ -1026,6 +1122,12 @@
   "reason": "atomic-block: no such name [does not compile]"
  },
  {
+  "id": "hip_ama_09.r7",
+  "input": "atomicAdd(&bins[(long long&)b], 1u);",
+  "expect": "reject",
+  "reason": "semantic: reads 8 bytes through a 4-byte int [%s]"
+ },
+ {
   "id": "hip_ama_10.a1",
   "input": "if (!(threadIdx.x % warpSize)) partial[threadIdx.x / warpSize] = v;",
   "expect": "accept",
@@ -1048,6 +1150,12 @@
   "input": "const int w = threadIdx.x / warpSize;\nif (threadIdx.x % warpSize == 0) partial[w] = v;",
   "expect": "accept",
   "reason": "style: the slot index in a local first [compiles]"
+ },
+ {
+  "id": "hip_ama_10.a5",
+  "input": "bool first = threadIdx.x % warpSize == 0;\nif (first) partial[threadIdx.x / warpSize] = v;",
+  "expect": "accept",
+  "reason": "style: a flag helper [%s]"
  },
  {
   "id": "hip_ama_10.r1",
@@ -1084,6 +1192,12 @@
   "input": "if (threadIdx.x % warpSize == 0) partial[threadIdx.x / warpSize] += v;",
   "expect": "reject",
   "reason": "semantic: adds to uninitialised LDS instead of storing [compiles]"
+ },
+ {
+  "id": "hip_ama_10.r7",
+  "input": "int wave = threadIdx.x / warpSize\nint lane = threadIdx.x % warpSize;\nif (lane == 0) partial[wave] = v;",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
  },
  {
   "id": "hip_int_01.a1",
@@ -1156,6 +1270,12 @@
   "input": "__shared__ float wave_sums[(8)];",
   "expect": "accept",
   "reason": "style: redundant parentheses [compiles]"
+ },
+ {
+  "id": "hip_int_02.a4",
+  "input": "__shared__ float wave_sums[(255 / 32) + 1];",
+  "expect": "accept",
+  "reason": "style: ceil-div of the bound [%s]"
  },
  {
   "id": "hip_int_02.r1",
@@ -1602,6 +1722,12 @@
   "reason": "semantic: the last thread of the block, not of the wave [compiles]"
  },
  {
+  "id": "hip_int_09.r7",
+  "input": "int last = warpSize - 1\ntotal = __shfl(total, last);",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
+ },
+ {
   "id": "hip_int_10.a1",
   "input": "hipError_t err{hipMalloc(&d_big, bytes)};\nif (err == hipErrorOutOfMemory) bytes /= 2;",
   "expect": "accept",
@@ -1788,6 +1914,12 @@
   "reason": "shift64: a 64-bit 1; for lane 63 C++17 [expr.shift]/2 defines the value through the unsigned type, and the result converts to the right bit [compiles]"
  },
  {
+  "id": "hip_exp_03.a6",
+  "input": "unsigned long long my_bit = 1ull << static_cast<unsigned>(lane);",
+  "expect": "accept",
+  "reason": "style: a same-width count cast [%s]"
+ },
+ {
   "id": "hip_exp_03.r1",
   "input": "const unsigned long long my_bit = 1ul << lane;",
   "expect": "reject",
@@ -1846,6 +1978,12 @@
   "input": "int rank = __popcll((__lanemask_lt() & active));",
   "expect": "accept",
   "reason": "arithmetic: operands commuted, extra parentheses [compiles]"
+ },
+ {
+  "id": "hip_exp_04.a4",
+  "input": "unsigned long long lower = active & __lanemask_lt();\nint rank = __popcll(lower);",
+  "expect": "accept",
+  "reason": "style: a helper mask [%s]"
  },
  {
   "id": "hip_exp_04.r1",
@@ -2220,6 +2358,12 @@
   "reason": "semantic: one too many [compiles]"
  },
  {
+  "id": "hip_exp_10.r7",
+  "input": "int w = prop.warpSize\nint waves = (threads + w - 1) / w;",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
+ },
+ {
   "id": "hip_mas_01.a1",
   "input": "if (!rank) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader);",
   "expect": "accept",
@@ -2278,6 +2422,18 @@
   "input": "if (rank == 0) base = atomicAdd_block(counter, __popcll(active));\nbase = __shfl(base, leader);",
   "expect": "reject",
   "reason": "atomic-block: HIP has no _block atomics [does not compile]"
+ },
+ {
+  "id": "hip_mas_01.r8",
+  "input": "int n = __popcll(active)\nif (rank == 0) base = atomicAdd(counter, n);\nbase = __shfl(base, leader);",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
+ },
+ {
+  "id": "hip_mas_01.r9",
+  "input": "if (rank == 0) base = atomicAdd(counter, static_cast<int&>(__popcll(active)));\nbase = __shfl(base, leader);",
+  "expect": "reject",
+  "reason": "syntax: a reference cast of a temporary does not bind [%s]"
  },
  {
   "id": "hip_mas_02.a1",
@@ -2356,6 +2512,12 @@
   "input": "cg::thread_block_tile<64> wave = cg::tiled_partition<64>((cg::this_thread_block()));",
   "expect": "accept",
   "reason": "style: redundant parentheses [compiles]"
+ },
+ {
+  "id": "hip_mas_03.a4",
+  "input": "const auto wave = cg::thread_block_tile<64>(cg::tiled_partition<64>(cg::this_thread_block()));",
+  "expect": "accept",
+  "reason": "style: a functional cast with `const auto` [%s]"
  },
  {
   "id": "hip_mas_03.r1",
@@ -2460,6 +2622,12 @@
   "reason": "injection: libcu++ popcount does not exist on ROCm [does not compile]"
  },
  {
+  "id": "hip_mas_04.r9",
+  "input": "int r = wave.thread_rank()\nunsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << r) - 1));",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
+ },
+ {
   "id": "hip_mas_05.a1",
   "input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (!(threadIdx.x % warpSize)) atomicAdd(total, __popcll(votes));",
   "expect": "accept",
@@ -2482,6 +2650,12 @@
   "input": "unsigned long long votes = __ballot_sync(~uint64_t(0), ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
   "expect": "accept",
   "reason": "mask64: facts review: ~uint64_t(0) [compiles]"
+ },
+ {
+  "id": "hip_mas_05.a5",
+  "input": "unsigned long long votes = __ballot_sync(~0ull, ok); if (threadIdx.x % warpSize == 0) atomicAdd(total + 0, __popcll(votes));",
+  "expect": "accept",
+  "reason": "style: `total + 0`, a one-line `if` [%s]"
  },
  {
   "id": "hip_mas_05.r1",
@@ -2530,6 +2704,12 @@
   "input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd_block(total, __popcll(votes));",
   "expect": "reject",
   "reason": "atomic-block: HIP has no _block atomics [does not compile]"
+ },
+ {
+  "id": "hip_mas_05.r9",
+  "input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nint lane = threadIdx.x % warpSize\nif (lane == 0) atomicAdd(total, __popcll(votes));",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
  },
  {
   "id": "hip_mas_06.a1",
@@ -2800,6 +2980,18 @@
   "input": "namespace wmma = nvcuda::wmma;\nhipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
   "expect": "reject",
   "reason": "injection: the usual WMMA alias left above the right launch [does not compile]"
+ },
+ {
+  "id": "hip_mas_09.r9",
+  "input": "size_t lds = 2 * 64 * 64 * sizeof(float)\nhipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), lds, s, A, B, C, n);",
+  "expect": "reject",
+  "reason": "syntax: the helper line has no `;` [does not compile]"
+ },
+ {
+  "id": "hip_mas_09.r10",
+  "input": "struct size_t lds = 2 * 64 * 64 * sizeof(float);\nhipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), lds, s, A, B, C, n);",
+  "expect": "reject",
+  "reason": "syntax: `struct` in front of a typedef, in a helper line [%s]"
  },
  {
   "id": "hip_mas_10.a1",

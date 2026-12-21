@@ -3,7 +3,7 @@
   "counts": {
     "cpp": { "accept": 275, "reject": 439 },
     "cuda": { "accept": 249, "reject": 402 },
-    "hip": { "accept": 161, "reject": 316 }
+    "hip": { "accept": 170, "reject": 339 }
   },
   "cpp": [
     "cpp_ama_03#07",
