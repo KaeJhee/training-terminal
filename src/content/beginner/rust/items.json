@@ -1,0 +1,401 @@
+{
+  "v": 1,
+  "track": "rust",
+  "groups": [
+    {"id": "steps", "label": "How a program runs",
+     "concepts": ["program", "run-order", "compiler", "semicolon"],
+     "read": [{"kind": "beg", "ref": "rs_beg_r1"}, {"kind": "beg", "ref": "rs_beg_02"}, {"kind": "beg", "ref": "rs_beg_03"}, {"kind": "beg", "ref": "rs_beg_05"}]},
+    {"id": "printing", "label": "Showing text",
+     "concepts": ["println", "string-literal", "placeholder"],
+     "read": [{"kind": "beg", "ref": "rs_beg_r1"}, {"kind": "beg", "ref": "rs_beg_r3"}, {"kind": "beg", "ref": "rs_beg_01"}, {"kind": "beg", "ref": "rs_beg_03"}, {"kind": "beg", "ref": "rs_beg_07"}]},
+    {"id": "making", "label": "Making a variable",
+     "concepts": ["binding", "let"],
+     "read": [{"kind": "beg", "ref": "rs_beg_r2"}, {"kind": "beg", "ref": "rs_beg_04"}]},
+    {"id": "names", "label": "Names and values",
+     "concepts": ["name", "string-literal", "placeholder"],
+     "read": [{"kind": "beg", "ref": "rs_beg_r2"}, {"kind": "beg", "ref": "rs_beg_r3"}, {"kind": "beg", "ref": "rs_beg_04"}, {"kind": "beg", "ref": "rs_beg_07"}]},
+    {"id": "changing", "label": "Boxes that change",
+     "concepts": ["immutable", "mut", "assignment", "arithmetic-operator"],
+     "read": [{"kind": "beg", "ref": "rs_beg_r3"}, {"kind": "beg", "ref": "rs_beg_06"}, {"kind": "beg", "ref": "rs_beg_08"}]},
+    {"id": "tasks", "label": "Reading a task",
+     "concepts": ["task-words", "i32", "annotation"],
+     "read": [{"kind": "beg", "ref": "rs_beg_r4"}, {"kind": "beg", "ref": "rs_beg_09"}, {"kind": "beg", "ref": "rs_beg_10"}]}
+  ],
+  "pages": [
+    {"id": "rs_beg_r1", "file": "page-1.md", "before": 1, "title": "What a program is",
+     "concepts": ["program", "run-order", "println", "string-literal", "semicolon", "compiler"]},
+    {"id": "rs_beg_r2", "file": "page-2.md", "before": 4, "title": "A variable is a labelled box",
+     "concepts": ["binding", "let", "name", "immutable"]},
+    {"id": "rs_beg_r3", "file": "page-3.md", "before": 6, "title": "Boxes that change",
+     "concepts": ["mut", "assignment", "arithmetic-operator", "placeholder", "comment"]},
+    {"id": "rs_beg_r4", "file": "page-4.md", "before": 9, "title": "Reading a task",
+     "concepts": ["task-words", "i32", "annotation"]}
+  ],
+  "items": [
+    {
+      "id": "rs_beg_01",
+      "fmt": "type_along",
+      "concepts": ["println", "string-literal"],
+      "assumes": ["program", "semicolon"],
+      "prompt": "Your first line of Rust. Type it exactly as shown, then press Enter.",
+      "steps": [
+        {
+          "line": "println!(\"Hello, garage!\");",
+          "parts": [
+            ["println!", "show this on the screen. The ! belongs to the word"],
+            ["(", "an opening bracket. What you want to show comes next"],
+            ["\"Hello, garage!\"", "the text to show, between straight double quote marks"],
+            [")", "a closing bracket. Nothing more to show"],
+            [";", "the end of the instruction"]
+          ]
+        }
+      ],
+      "coach": [
+        ["^\\s*P(rint|RINT)", "Small letters all the way: println! Big and small letters are different in Rust."],
+        ["^\\s*print[iI1|]n\\b|^\\s*print[lI]N\\b", "Look at the end of println. It is a small L and a small n, short for line."],
+        ["^\\s*print\\s+l", "println is one word, with no space in it."],
+        ["^\\s*print\\b", "The word here is println, with ln at the end. The ln is short for line."],
+        ["^\\s*println\\s*[(\"']", "Rust writes this word with a ! at the end: println!"],
+        ["^\\s*println\\s*!\\s*[\\[{<]", "This line has round brackets around the text: ( and )"],
+        ["^\\s*println\\s*!\\s*[\"']", "An opening bracket goes between println! and the text: ("],
+        ["[`´]", "That slanted mark is not a quote mark in Rust. Use the straight double one: \""],
+        ["''", "Those are two single marks side by side. Rust wants the one double mark instead: \""],
+        ["\"\"", "The text gets one quote mark on each side. Somewhere there are two side by side."],
+        ["\\(\\s*'|'\\s*\\)", "Text goes between double quote marks, the mark with two strokes: \""],
+        ["^\\s*println\\s*!\\s*\\(\\s*[^\"\\s()][^\"]*$", "Text needs quote marks. Put one right before the H and one right after garage!"],
+        ["^\\s*println\\s*!\\s*\\(\\s*[^\"\\s()][^\"]*\"[^\"]*$", "The text has no opening quote mark. Put one right before the H."],
+        ["^\\s*println\\s*!\\s*\\(\\s*\"[^\"]*$", "The text has no closing quote mark. Put one right after garage!"],
+        ["\\(\\s*\"\\s*hello", "Big and small letters count inside the text too. Hello starts with a big H."],
+        ["^\\s*println\\s*!\\s*\\(\\s*\"Hello, garage!\"\\s*;?\\s*$", "The bracket after println! is still open. Close it right after the text: )"],
+        ["^\\s*println\\s*!\\s*\\(\\s*\"Hello, garage!\"\\s*\\)\\s*[:,.]\\s*$", "Look at the very last mark. The line ends with a semicolon, the dot above a comma."],
+        ["^\\s*println\\s*!\\s*\\(\\s*\"Hello, garage!\"\\s*\\)\\s*$", "Everything is right except the very end. What closes an instruction?"]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "That is a real line of Rust. In a program it shows Hello, garage! on the screen.",
+      "hints": [
+        "Work from left to right. There are five pieces, and each one has a label above.",
+        "The text needs a double quote mark on both sides. The bracket that you open must be closed, and a semicolon ends the line.",
+        "`println!(\"Good morning\");` has the same five pieces, with other words between the quote marks."
+      ],
+      "run": {"stdout": "Hello, garage!"}
+    },
+    {
+      "id": "rs_beg_02",
+      "fmt": "predict",
+      "concepts": ["run-order"],
+      "assumes": ["println", "string-literal"],
+      "prompt": "Two lines this time. What will the screen show? Take a guess first. A wrong guess teaches just as much.",
+      "code": ["println!(\"Open\");", "println!(\"Late\");"],
+      "options": [
+        {
+          "text": "OpenLate, side by side",
+          "why": "The order is right. But look at the end of println: the ln does one more small job after the text. Where does it leave you?"
+        },
+        {"text": "Open, then Late on a new line", "ok": true},
+        {"text": "Late, then Open on a new line", "why": "The computer works from the top line down. Which text stands on the top line?"},
+        {"text": "Only Late", "why": "Both lines run. The second one does not wipe the first, it adds to it. So what do you see in the end?"}
+      ],
+      "why": "Yes. The top line runs first, then the next one. Each println! moves down to a new line when its text is done.",
+      "hints": [
+        "Pretend you are the computer. Do line 1 completely, then line 2.",
+        "The ln in println is short for line. After the text, the screen moves down.",
+        "`println!(\"Tea\");` and then `println!(\"Milk\");` would show Tea, and Milk on the line below it."
+      ],
+      "run": {"stdout": "Open\nLate"}
+    },
+    {
+      "id": "rs_beg_03",
+      "fmt": "fill_gap",
+      "concepts": ["println", "semicolon"],
+      "assumes": ["string-literal"],
+      "prompt": "This line should show Lights on, but two small marks are missing. Fill the two gaps.",
+      "code": ["println[[1]](\"Lights on\")[[2]]"],
+      "blanks": [
+        {
+          "accept": ["!"],
+          "label": "the mark after println",
+          "wrong": [
+            {"input": "1", "say": "On many keyboards the 1 and the mark you need share a key. Hold Shift and press it again."},
+            {"input": ["!(", "!()", "(", "()"], "say": "The brackets are there already. Gap 1 takes only the one mark that belongs to println."},
+            {"input": ["i", "l", "|", "¡"], "say": "It looks a lot like the mark you need. Yours is a stroke with a dot below it."},
+            {"input": ["?", ".", ":", "#", "$", "@", "-", "_", "="], "say": "One mark goes there, yes, but another one. Look at the end of println in the first line you typed."},
+            {"input": ";", "say": "That one ends an instruction, and this is not the end yet. Gap 1 is the mark that belongs to println."},
+            {"input": ["\"", "'"], "say": "The text has its quote marks already. Gap 1 is the mark that belongs to println."},
+            {"input": ["ln", "ln!"], "say": "The ln is there already. Gap 1 takes only the mark that comes after it."}
+          ],
+          "miss": "Gap 1 sits right after println. In the first line you typed, one mark belonged to that word. Which one?"
+        },
+        {
+          "accept": [";"],
+          "label": "the end mark",
+          "wrong": [
+            {"input": ":", "say": "That is a colon, two dots. The end of an instruction is a dot above a comma."},
+            {"input": [".", ","], "say": "Good thinking: a sentence would end that way. Rust uses another mark for it, the semicolon."},
+            {"input": "!", "say": "That one belongs to println, in gap 1. Gap 2 is the very end of the instruction."},
+            {"input": [")", ");"], "say": "The bracket is closed already. Gap 2 takes only the mark that comes after it."},
+            {"input": ["\"", "'"], "say": "The text has its quote marks already. Gap 2 is the very end of the instruction."}
+          ],
+          "miss": "Gap 2 is the end of the instruction. Which mark ends it, the way a full stop ends a sentence?"
+        }
+      ],
+      "why": "Right. The ! belongs to println, and the semicolon tells Rust that the instruction is complete.",
+      "hints": [
+        "Gap 1 is right after println. Gap 2 is at the very end of the line.",
+        "One mark belongs to the word println. You also use it when you call out something loud. The other mark ends every instruction.",
+        "`println!(\"Engine off\");` has both marks. Look just before the opening bracket, and just after the closing one."
+      ],
+      "run": {"stdout": "Lights on"}
+    },
+    {
+      "id": "rs_beg_04",
+      "fmt": "type_along",
+      "concepts": ["binding", "let"],
+      "assumes": ["name", "semicolon"],
+      "prompt": "Make your first box. Type this line, and read what each piece does as you go.",
+      "steps": [
+        {
+          "line": "let door_count = 2;",
+          "parts": [
+            ["let", "make a new box"],
+            ["door_count", "the name, so you can find the box again"],
+            ["=", "put the value on the right into the box"],
+            ["2", "the value that goes in"],
+            [";", "the end of the instruction"]
+          ]
+        }
+      ],
+      "coach": [
+        ["^\\s*L(et|ET)\\b", "let is written in small letters. Big and small letters are different in Rust."],
+        ["^\\s*[1I|]et\\b", "The first letter of let is a small L."],
+        ["^\\s*(int|var|const|bind|make|set)\\s", "Rust makes a new box with one small word: let."],
+        ["^\\s*door_count\\b", "The box does not exist yet. The line starts with the word that makes it: let."],
+        ["door\\s+count|door-count", "A name is one word, with no space or dash. The underscore _ joins the two parts: door_count."],
+        ["==", "One = is enough. One = puts a value in the box."],
+        ["^\\s*let\\s+[\"']?(2|two)\\b.*=", "The box goes on the left of = and the value on the right. Turn them around."],
+        ["[\"']\\s*door_count|door_count\\s*[\"']", "A name has no quote marks. Only text gets them."],
+        ["=\\s*[\"'`]|=\\s*[Tt]wo", "Write the number as a plain digit, with no quote marks."],
+        ["^\\s*let\\s+door_count\\s*=\\s*2\\s*[:,.]\\s*$", "Look at the very last mark. The line ends with a semicolon, the dot above a comma."],
+        ["^\\s*let\\s+door_count\\s*=\\s*2\\s*$", "Everything is there except the end of the instruction."]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "You made a variable. From this line on, door_count means 2 in the program, and Rust keeps it that way.",
+      "hints": [
+        "Five pieces: let, the name, the = sign, the value and the end mark.",
+        "On most keyboards the underscore _ is on the dash key: hold Shift.",
+        "`let window_count = 9;` makes another box. The shape is the same; only the name and the value change."
+      ],
+      "run": {"post": ["println!(\"{}\", door_count);"], "stdout": "2"}
+    },
+    {
+      "id": "rs_beg_05",
+      "fmt": "spot_mistake",
+      "concepts": ["println", "compiler"],
+      "assumes": ["string-literal", "semicolon"],
+      "prompt": "You are the compiler now. Two of these lines are fine and one has a mistake. Type the number of the line with the mistake.",
+      "code": ["println!(\"Bay open\");", "println(\"Car is in\");", "println!(\"Bay closed\");"],
+      "target": "line",
+      "answer": 2,
+      "fix": "println!(\"Car is in\");",
+      "whys": [
+        "Line 1 has every piece: println with its mark, the brackets, the text and the end mark. Another line has one piece less.",
+        null,
+        "Line 3 is complete. Do not read the words, compare the marks. Which line has one mark less than this one?"
+      ],
+      "why": "Good eye. Line 2 has println without its ! mark. It is a very common slip in Rust. The compiler names the line and tells you to add the mark.",
+      "hints": [
+        "Do not think about what the texts say. Look at the shape of each line.",
+        "Go through the marks one by one: the one after println, the brackets, the quote marks, the semicolon.",
+        "In `println(\"Van ready\");` one small mark is missing. One line above has the same problem."
+      ],
+      "run": {"stdout": "Bay open\nCar is in\nBay closed"}
+    },
+    {
+      "id": "rs_beg_06",
+      "fmt": "fill_gap",
+      "concepts": ["immutable", "mut"],
+      "assumes": ["let", "binding", "assignment"],
+      "prompt": "Make a box that can change, then replace the 10 with 30. Fill the two gaps.",
+      "code": ["let [[1]] fuel = 10;", "fuel [[2]] 30;"],
+      "blanks": [
+        {
+          "accept": ["mut"],
+          "label": "the word that lets the box change",
+          "wrong": [
+            {"input": ["Mut", "MUT"], "say": "Right word. Write it in small letters."},
+            {"input": ["mutable", "Mutable"], "say": "Right idea. Rust uses only the first three letters of that word."},
+            {"input": "let", "say": "let is there already, and it makes the box. The word after it says that the box may change."},
+            {"input": ["let mut", "mut fuel"], "say": "You have the right word, with one too many next to it. Gap 1 takes only the piece between let and fuel."},
+            {"input": ["var", "variable", "change", "open", "const"], "say": "This box has to stay open, and Rust has its own short word for that. It is on the page you read just before this."},
+            {"input": ["i32", "int"], "say": "This gap is about something else: whether a later line may put a new value in."}
+          ],
+          "miss": "Without a word here, the box is closed once it is filled. Which short word after let keeps it open?"
+        },
+        {
+          "accept": ["="],
+          "label": "the sign that puts the new value in",
+          "wrong": [
+            {"input": "+=", "say": "That adds 30 to the 10. The task says replace."},
+            {"input": "==", "say": "One is enough. One puts the value in. Two together ask a question, and you will meet that later."},
+            {"input": ["+", "+ 20 =", "+20="], "say": "No adding this time. The 30 takes the place of the 10."},
+            {"input": [":", ":=", "<-", "->", "=>"], "say": "Good thinking: something goes into the box. Rust writes that with one sign, the one you know from maths."},
+            {"input": ["= 30", "= 30;", "=30", "=30;", "30", "30;", "fuel ="], "say": "The name and the 30 are there already. Gap 2 takes only the sign between them."},
+            {"input": ["is", "to", "equals"], "say": "Said out loud, yes. In Rust it is one sign on your keyboard."}
+          ],
+          "miss": "Gap 2 puts the 30 into the box. Which sign did that on line 1?"
+        }
+      ],
+      "why": "Exactly. The first line makes a box that may change, and the second puts 30 in. The old 10 is gone.",
+      "hints": [
+        "Line 1 makes the box. Line 2 puts another number in the same box.",
+        "A Rust box is closed unless you say otherwise. The word for that comes right after let.",
+        "With `let mut water = 5;` a later line `water = 8;` is allowed. Both missing pieces are in there."
+      ],
+      "run": {"post": ["println!(\"{}\", fuel);"], "stdout": "30"}
+    },
+    {
+      "id": "rs_beg_07",
+      "fmt": "predict",
+      "concepts": ["placeholder"],
+      "assumes": ["binding", "println", "string-literal"],
+      "prompt": "Look closely at the second line. What will the screen show?",
+      "code": ["let bays = 3;", "println!(\"bays: {}\", bays);"],
+      "options": [
+        {"text": "bays: 3", "ok": true},
+        {"text": "bays: {}", "why": "Most of the text is shown letter by letter, but the {} is special. It is a hole that gets filled before the text is shown. With what?"},
+        {"text": "bays: bays", "why": "The hole does get filled. But the second bays has no quote marks, so Rust looks in the box with that name. What is inside?"},
+        {"text": "3", "why": "The value is right, and it has to land somewhere. Look at the text around the hole: that is shown too."}
+      ],
+      "why": "Yes. The text is shown as it is, and the value from the box drops into the hole.",
+      "hints": [
+        "Read the text between the quote marks first. Then ask what goes into the hole.",
+        "The name after the comma has no quote marks. So Rust uses the value in that box.",
+        "With 7 in a box called `gears`, the line `println!(\"gears = {}\", gears);` shows gears = 7."
+      ],
+      "run": {"stdout": "bays: 3"}
+    },
+    {
+      "id": "rs_beg_08",
+      "fmt": "predict",
+      "concepts": ["assignment", "arithmetic-operator"],
+      "assumes": ["run-order", "mut", "let", "placeholder", "println"],
+      "prompt": "Follow the box line by line. Type what the screen shows at the end.",
+      "code": ["let mut cars = 2;", "cars = 5;", "cars = cars + 1;", "println!(\"{}\", cars);"],
+      "expect": "6",
+      "wrong": [
+        {
+          "input": "2",
+          "say": "2 was the first value. Line 2 put something else in, and there is room for only one thing. What is in the box after line 2?"
+        },
+        {"input": "5", "say": "Right up to line 2. Line 3 changes the box once more: read it, add 1, put the answer back."},
+        {"input": "3", "say": "You added 1 to the first value. By the time line 3 runs, line 2 has already replaced it."},
+        {"input": ["7", "8"], "say": "It looks as if you added the 2 and the 5. The box does not collect values. Each new one replaces the old one."},
+        {"input": "1", "say": "Line 3 does more than put 1 in. It reads the box first, then adds 1 to what it finds."},
+        {"input": ["cars", "{}", "{cars}"], "say": "The {} is a hole, and the value from the box drops into it. What is in the box at the end?"},
+        {"input": ["{} 6", "{}, 6", "{},6", "{}6"], "say": "The hole itself is not shown. The value takes its place, so only the value is left."},
+        {"input": ["6.", "(6)", "println!(6)", "println!(6);", "println!(\"{}\", 6);", "the 6"], "say": "Type only what the screen shows, with nothing around it."},
+        {"input": "6.0", "say": "A whole number is shown as it is, with no point and no zero after it."},
+        {"input": ["cars = 6", "cars = 6;", "cars=6", "cars=6;", "cars: 6", "cars 6", "6 cars", "{6}"], "say": "You followed the box all the way. The hole is the whole text here, so the screen shows only the value."},
+        {"input": "6;", "say": "The semicolon ends the instruction in the code. It never reaches the screen, so leave it out."},
+        {
+          "input": ["error", "Error", "an error", "error message", "an error message", "An error message", "nothing", "Nothing"],
+          "say": "The compiler is happy with all four lines. The box was made with mut, so it may change. What is in it at the end?"
+        },
+        {"input": ["six", "Six"], "say": "Write it the way the screen shows it: with a digit, not as a word."},
+        {"input": ["5+1", "5 + 1", "51", "cars + 1", "cars+1"], "say": "The adding is done before the box is filled, so one number comes out. Which one?"},
+        {
+          "input": ["256", "2 5 6", "2, 5, 6", "2,5,6"],
+          "say": "You followed every step correctly. But only the last line prints, and it prints once. What is in the box by then?"
+        }
+      ],
+      "miss": "Take some paper and draw one box. After each line, cross out the old number and write the new one. What is left?",
+      "why": "Yes: 2, then 5, then 6. Following values line by line is called tracing, and you will use it every day.",
+      "hints": [
+        "Draw one box on paper. Update it after every line.",
+        "The box holds one value. On line 3, do the right side first, then put the answer back in.",
+        "With `let mut horns = 1;` then `horns = 8;` then `horns = horns + 1;` the box ends up holding 9."
+      ],
+      "run": {"stdout": "6"}
+    },
+    {
+      "id": "rs_beg_09",
+      "fmt": "choose",
+      "concepts": ["i32", "annotation"],
+      "assumes": ["task-words", "let", "name", "semicolon", "string-literal"],
+      "prompt": "The task says: Bind seats, of type i32, to 5.\nWhich line does that?",
+      "options": [
+        {"text": "let i32 seats = 5;", "why": "All the right words, in another order. In Rust the name comes first. The type follows it, after a colon."},
+        {"text": "let seats: i32 = 5;", "ok": true},
+        {"text": "i32 seats = 5;", "why": "The type and the name are there. But a new box always starts with the same small word, and the type goes after the name."},
+        {"text": "let seats: i32 = \"5\";", "why": "The left side is fine. But quote marks turn 5 into text, and an i32 box holds only whole numbers."}
+      ],
+      "why": "Yes. let, name, colon, type, =, value, semicolon. Next you write a line yourself, and you have seen every piece of it.",
+      "hints": [
+        "Find three things in the task first: the name, the type and the value.",
+        "The order is let, name, colon, type, =, value. Numbers have no quote marks.",
+        "Bind fan_count, of type i32, to 2 becomes `let fan_count: i32 = 2;`."
+      ],
+      "run": {"post": ["println!(\"{}\", seats);"], "stdout": "5"}
+    },
+    {
+      "id": "rs_beg_10",
+      "fmt": "write",
+      "concepts": ["task-words"],
+      "assumes": ["binding", "let", "name", "semicolon"],
+      "q": {
+        "id": "rs_beg_10",
+        "prompt": "Your turn, with no help on the line. Bind a variable named spare_count to 8.\nThis time Enter only starts a new line, because real code can have many. When you are done, press CHECK or Ctrl+Enter.",
+        "assertion": {
+          "type": "pattern",
+          "required": ["let", "spare_count", "="],
+          "forbidden": [],
+          "structure": "let spare_count = 8;",
+          "binding_types": {"spare_count": "{integer}"},
+          "alternatives": {"8": ["8i32", "8_i32", "8u32", "8_u32", "8i64", "8_i64", "8u64", "8_u64", "8usize", "8_usize"]}
+        },
+        "hints": [
+          "Read the task again and pick out two things: the name and the value.",
+          "The order is let, name, =, value, semicolon. The task does not mention the semicolon, but Rust needs it.",
+          "`let belt_count = 3;` does the same job for another box. Change the name and the value."
+        ]
+      },
+      "coach": [
+        ["[“”‘’„‟＂＇；]", "Your keyboard typed a curly quote or a wide semicolon. This task needs no quotes, and the semicolon is the plain one."],
+        ["^\\s*//[^\\n]*\\s*$", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
+        ["\\bfn\\s+main\\b", "That is how a full Rust program starts. Here, type only the line that makes the box."],
+        ["^\\s*let\\s+spare_count\\s*=\\s*8\\s*;\\s*;[;\\s]*$", "One semicolon at the end is enough. Take the others away."],
+        ["^\\s*let\\s+spare_count\\s*=\\s*8\\s*;\\s*[^\\s;]", "The line that makes the box is right. Send only that line, up to its semicolon."],
+        ["\\bprintln\\b", "println! shows something on the screen. This task only asks for a box with a value in it."],
+        ["=\\s*=", "One = is enough. One = puts the value in the box."],
+        ["[\"'`]\\s*8|8\\s*[\"'`]", "8 is a number, so it needs no quote marks. Only text gets them."],
+        ["[\"'`]", "No quote marks in this line. Only text gets them, never a name."],
+        ["^\\s*spare_count\\s*=\\s*8\\s*;?\\s*$", "The name and the value are right. But the box does not exist yet. Which small word makes a new box?"],
+        ["^\\s*spare_count\\s*=", "The box does not exist yet, so start the line with the word that makes one. Then check the value."],
+        ["^\\s*spare_count\\b", "The name is not the first piece. A line that makes a box starts with a small word. Which one was it?"],
+        ["^\\s*[1I|]et\\b", "The first letter of let is a small L."],
+        ["^\\s*(Let|LET|[Bb]ind|var|int|integer|i32|const|make|new|set|static|variable)\\b", "Rust makes a new box with one small word, in small letters: let."],
+        ["^\\s*mut\\b|^\\s*let\\s+mut\\b", "mut is for a box that changes later. This task does not ask for that, so the line needs only let."],
+        ["^\\s*let(spare|_|-)", "let and the name are two words. Put a space between them."],
+        ["^\\s*let\\s*=", "let is in the right place. The name is missing. What name does the task give?"],
+        ["^\\s*(?:let\\s+\\d+\\s*=|\\d+\\s*=)", "The box goes on the left of = and the value on the right. Turn them around."],
+        ["^\\s*let\\s+[Ss]pare(\\s+|-)[Cc]ount", "A name cannot have a space or a dash in it. Join the two words with an underscore, as the task does."],
+        ["^\\s*let\\s+spare_count\\s*=?\\s*;?\\s*$", "You made the box, but it is still empty. The task also gives a value: put it in, on the same line."],
+        ["^\\s*let\\s+spare_count\\s*(:\\s*[A-Za-z]\\w*\\s*)?;", "Close. The task wants one line: make the box and put the value in together."],
+        ["^\\s*let\\s+spare_count\\s*[^\\w\\s]?\\s*[(\\[{]", "This line needs no brackets. Take them away and use this pattern: let name = value;"],
+        ["^\\s*let\\s+spare_count\\s+(to|is|be)\\b", "Said out loud, yes. In Rust one sign puts the value in the box: ="],
+        ["^\\s*let\\s+spare_count\\s+[A-Za-z]", "After the name comes the = sign. Leave out the word in between."],
+        ["^\\s*let\\s+spare_count\\s+\\d", "The sign that puts the value in the box is missing: ="],
+        ["^\\s*let\\s+(i32|int|integer)\\s", "This task names no type, so leave that word out. The name comes right after let."],
+        ["^\\s*let\\s+(?!spare_count\\b)[A-Za-z_]", "Check the name. It has to match the task letter for letter, small letters and underscore included."],
+        ["^\\s*let\\s+spare_count\\s*:\\s*[=\\d]", "A colon is for the type. The sign between the name and the value is = on its own."],
+        ["^\\s*let\\s+spare_count\\s*:(?!\\s*[iu](8|16|32|64|128|size)\\b)", "This task names no type. Leave out the colon and what comes with it."],
+        ["^\\s*let\\s+spare_count\\b[^=]*$", "One sign puts the value in the box, and it is missing here: ="],
+        ["^\\s*let\\s+spare_count\\s*=\\s*(?!i32\\b)[A-Za-z]\\w*\\s*;?\\s*$", "Write the number with a digit."],
+        ["[:,.]\\s*$", "Look at the very last mark. An instruction ends with a semicolon, the dot above a comma."],
+        ["^\\s*let\\s+spare_count\\s*(:\\s*\\w+\\s*)?=\\s*(?!8\\s*;)-?\\d[\\w.]*\\s*;\\s*$", "The shape is right. Check the value: copy the whole number from the task."],
+        ["^\\s*let\\s+spare_count\\s*(:\\s*\\w+\\s*)?=\\s*8\\s*$", "Nearly there. One mark is missing at the very end. What closes every instruction?"]
+      ],
+      "miss": "Not yet. Use this pattern and fill it from left to right: let name = value;",
+      "why": "You wrote Rust from a plain sentence, with no help. The next tier starts with a task just like this one."
+    }
+  ]
+}
