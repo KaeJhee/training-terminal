@@ -13,13 +13,15 @@ has `run` as `pre + code + post`, with a real compiler or interpreter:
   choose        with `code`: that code prints `run.stdout`. Without: the right option does, and every
                 other option stops or prints something else. With `"run": {"stops": true}` it is the
                 other way round: the right option stops, and every other one runs
-  write         C++ and CUDA through tests/cpp_compile_gate.py --bank; Python and Rust run their own key;
+  write         C++, CUDA and HIP through tests/cpp_compile_gate.py --bank; Python and Rust run their own key;
                 JavaScript runs the key in tests/js_solutions.json and reads the assertion after it
 
   python tests/beginner_gate.py [--track cpp,python,sql,javascript]     g++, CPython, sqlite3 and node (CI)
   python tests/beginner_gate.py --track cpp --godbolt [--cache DIR]    Compiler Explorer, gcc 13.3
   python tests/beginner_gate.py --track rust [--godbolt [--cache DIR]]    rustc (CI), or Compiler Explorer, rustc 1.99
   python tests/beginner_gate.py --track cuda [--godbolt ...]    nvcc 12.9, then g++ (class Cuda)
+  python tests/beginner_gate.py --track hip [--godbolt ...]    amdclang++ (ROCm 10.0) for gfx942, then g++ (class Hip)
+  python tests/beginner_gate.py --track cpp --rejects     runs the red team's wrong answers too (below)
   python tests/beginner_gate.py --dry-run                 lists the programs, runs none
 
 SQL runs in sqlite3 on the page's own tables, and on each small table that is drawn in `pre` or
@@ -29,6 +31,9 @@ of rows instead, `.columns` the number of columns.
 
 A final newline that Python's print, Rust's println! or console.log adds need not be in `run.stdout`; in C++ it counts. A track in
 `ready` without a runner here is an error: the chunk that writes the track adds one to RUNNERS.
+It also runs what the red team typed (tests/redteam_guided.json, E93): an answer the case calls right
+must do the same as the item's own. With `--rejects`, a wrong one that does the same must carry
+`"works": true`, which says that the task rules it out, and one with that mark must do the same.
 First comes a self-test: items with one mistake each that the gate has to refuse. Exit 0 when
 all is well, 1 otherwise.
 """
@@ -392,6 +397,56 @@ def problems_of(item, runner):
     return bad, count, by_hand
 
 
+# ------------------------------------------------------------------ the red team's answers (E93)
+
+# What a phone keyboard or a paste changes, put back; written here a second time, apart from GuidedEngine.
+PLAIN = {**dict.fromkeys(map(ord, '\u2018\u2019'), "'"), **dict.fromkeys(map(ord, '\u201c\u201d'), '"'), 0x200b: None,
+         **dict.fromkeys([0xa0, *range(0x2000, 0x200b), 0x202f, 0x3000], ' ')}
+
+
+def typed_code(item, typed):
+    """The code with what was typed in place, or None. Text typed into a gap may be its whole line."""
+    fills = [x.translate(PLAIN) for x in ([typed] if isinstance(typed, str) else typed)]
+    if item['fmt'] == 'type_along':
+        return fills if len(item['steps']) == 1 else None
+    out = []
+    for line in item['code']:
+        fixed, gaps = re.split(r'\[\[\d\]\]', line), [int(n) - 1 for n in re.findall(r'\[\[(\d)\]\]', line)]
+        shape = re.compile(r'\s*' + r'.+'.join(re.escape(p.strip()) for p in fixed) + r'\s*')
+        whole = [fills[k] for k in gaps if ''.join(fixed).strip() and shape.fullmatch(fills[k])]
+        out.append(whole[0] if whole else BUILD.beg_fill([line], fills)[0])
+    return out
+
+
+def redteam_problems(item, case, runner):
+    """[what is wrong] with the label of one case. An option or a line number is right by the item's own check."""
+    typed, right, run = case['input'], case['expect'] == 'accept', item.get('run')
+    if item['fmt'] not in ('type_along', 'fill_gap'):
+        said = str(typed).translate(PLAIN).strip()
+        if item['fmt'] == 'spot_mistake':
+            same = re.sub(r'\D', ' ', said).split() == [str(item['answer'])]
+        elif 'options' in item:
+            at = ord(said.strip('().').upper()) - 65 if re.fullmatch(r'\(?[A-Za-z][).]?', said) else -1
+            same = 0 <= at < len(item['options']) and item['options'][at].get('ok') is True
+        else:       # its own check has run the code and compared the screen with `expect` and `accept`
+            same = said in (item['expect'], *item.get('accept', []))
+        return [f'the answer is {"wrong" if right else "right"}'] if same != right else []
+    if not run or (code := typed_code(item, typed)) is None:
+        return ['this case cannot be run']
+    try:
+        r = runner.run(run.get('pre', []), code, run.get('post', []), False)
+    except SystemExit as e:
+        r = {'ok': False, 'stdout': '', 'error': str(e)[:300]}
+    ends = lambda text: [x.rstrip(' \t') for x in text.split('\n')]
+    want, got = run.get('stdout', ''), r['stdout']
+    same = r['ok'] and (ends(got) == ends(want) or (runner.adds_newline and ends(got.removesuffix('\n')) == ends(want)))
+    if right and not same:
+        return [f'called right, but it ' + (f'prints {got!r}, not {want!r}' if r['ok'] else f'stops: {r["error"]}')]
+    if not right and same != case.get('works', False):
+        return ['does the same as the answer, so it is right, or needs `"works": true`' if same else 'has `works`, but it does not do the same']
+    return []
+
+
 # ------------------------------------------------------------------ self-test
 
 def selftest_items(track):
@@ -488,6 +543,9 @@ class Cuda(Cpp):
     itself; a function that `pre` leaves open is closed when `post` is left out."""
     track = 'cuda'
     HEAD = ['#include <iostream>', '#include <cuda_runtime.h>']
+    VERSION_AT = -2     # the line of `nvcc --version` that names it
+    ERROR_AT = re.compile(r'^"?book"?\((\d+)\): (?:catastrophic )?error', re.M)
+    ERROR = re.compile(r'^.*error.*$', re.M)
     ON_CPU = ['#include <iostream>', '#define __global__', 'struct dim3 {', '  unsigned x, y, z;',
               '  dim3(unsigned x = 1, unsigned y = 1, unsigned z = 1) : x(x), y(y), z(z) {}', '};',
               'static dim3 blockIdx, threadIdx, blockDim, gridDim;',
@@ -501,8 +559,16 @@ class Cuda(Cpp):
     def __init__(self, args):
         super().__init__(args)
         self.on_cpu, self.args = self.backend, args
-        self.backend = gate.GodboltBackend('cuda') if args.godbolt else gate.LocalBackend('cuda')
-        self.name = ' '.join(self.backend.version().split('\n')[-1 if args.godbolt else -2].split()) + '; on the CPU: ' + self.name
+        self.backend = gate.GodboltBackend(self.track) if args.godbolt else gate.LocalBackend(self.track)
+        self.name = ' '.join(self.backend.version().split('\n')[0 if args.godbolt else self.VERSION_AT].split()) + '; on the CPU: ' + self.name
+
+    def compiled(self, body):
+        """What the GPU compiler says to the lines `body`, and (line of the code, first message)."""
+        res = gate.run_compile(self.backend, self.cache, '\n'.join([*self.HEAD, *body]), gate.FLAGS[self.track])
+        if res['timed_out']:
+            raise SystemExit(f'beginner_gate: the {self.track} compiler ran out of time')
+        at, said = self.ERROR_AT.search(res['stderr']), self.ERROR.search(res['stderr'])
+        return res, int(at.group(1)) if at else None, (said.group(0) if said else res['stderr'])[:300]
 
     def run(self, pre, code, post, strict):
         text = '\n'.join([*pre, *code, *post])
@@ -512,35 +578,34 @@ class Cuda(Cpp):
             back = ['}'] * ('\n'.join(left).count('{') - '\n'.join(left).count('}')) if not post else []
             back += [] if re.search(r'\bint main\b', text) else ['int main() {}']
         body = [*front, *pre, '#line 1 "book"', *code, '#line 1 "after"', *post, *back, '']
-        res = gate.run_compile(self.backend, self.cache, '\n'.join([*self.HEAD, *body]), gate.FLAGS[self.track])
-        if res['timed_out']:
-            raise SystemExit('beginner_gate: nvcc ran out of time')
+        res, line, said = self.compiled(body)
         if not res['ok']:
-            at = re.search(r'^"?book"?\((\d+)\): (?:catastrophic )?error', res['stderr'], re.M)
-            said = re.search(r'^.*error.*$', res['stderr'], re.M)
-            return {'ok': False, 'stdout': '', 'line': int(at.group(1)) if at else None, 'error': (said.group(0) if said else res['stderr'])[:300]}
+            return {'ok': False, 'stdout': '', 'line': line, 'error': said}
         source = self.LAUNCH.sub(r'launch_on_cpu(\2, [&] { \1\3; });', '\n'.join([*self.ON_CPU, *body]))
         res = gate.run_compile(self.on_cpu, self.cache, source, book.FLAGS + [book.RUN])
-        if not res['ok'] or res['timed_out']:       # not the item's fault: nvcc took it
-            raise SystemExit('beginner_gate: g++ does not take what nvcc takes:\n' + '\n'.join(body) + '\n' + res['stderr'][:600])
+        if not res['ok'] or res['timed_out']:       # not the item's fault: the GPU compiler took it
+            raise SystemExit(f'beginner_gate: g++ does not take what the {self.track} compiler takes:\n' + '\n'.join(body) + '\n' + res['stderr'][:600])
         return {'ok': res['code'] == 0, 'stdout': res['stdout'].removesuffix(self.END), 'line': None, 'error': res['run_stderr'].strip()[:300]}
 
     def extras(self, content):
         """The code of the pages, and the examples of the glossary: a kernel, the inside of a kernel, or a launch in a main."""
         bad, path = [], content.parent / 'glossary' / self.track / 'beg.md'
         # A code line of a page is indented and has colour tags or ends with a semicolon.
-        lines = [(p.name, re.sub(r'<</?[a-z]+>>', '', x).strip()) for p in sorted((content / self.track).glob('page-*.md'))
-                 for x in p.read_text(encoding='utf-8').split('\n') if x.startswith('      ')]
+        pages = [(p.name, re.sub(r'<</?[a-z]+>>', '', p.read_text(encoding='utf-8'))) for p in sorted((content / self.track).glob('page-*.md'))]
+        lines = [(p, x.strip()) for p, text in pages for x in text.split('\n') if x.startswith('      ')]
         kernels = [(p, x) for p, x in lines if re.search(r'global_*\s.*\{.*\}$', x)]
+        kernels += [(p, m.group(0)) for p, text in pages for m in re.finditer(r'(?m)^ {6}_*global_*\s[^\n{]*\{\n(?: {7,}.*\n)+ {6}\}$', text)]
         starts = [(p, x) for p, x in lines if re.fullmatch(r'\w+\s*<+.*>+\s*\(.*\);?', x)]
         if not kernels or not starts:
             bad.append('pages: no kernel or no launch was found')
         for page, x in kernels:
-            if not (r := self.run([], [x], ['int main() {}'], True))['ok']:
+            if not (r := self.run([], x.split('\n'), ['int main() {}'], True))['ok']:
                 bad.append(f'{page}: {x} stops: {r["error"]}')
-        for page, x in starts:      # its kernel takes what the page's launch passes: a row and a count
-            name = x.split('<')[0].strip()
-            r = self.run([f'__global__ void {name}(float* out, int n) {{}}', 'int main() {', 'float* out = nullptr;', 'int n = 0;'], [x], ['}'], True)
+        for page, x in starts:      # its kernel takes what the page's launch passes: a row of floats, then counts
+            name, given = x.split('<')[0].strip(), [a.strip() for a in x[x.rindex('(') + 1:x.rindex(')')].split(',')]
+            types = ['float*'] + ['int'] * (len(given) - 1)
+            r = self.run([f'__global__ void {name}({", ".join(f"{t} {a}" for t, a in zip(types, given))}) {{}}', 'int main() {',
+                          *(f'{t} {a} = {"nullptr" if "*" in t else 0};' for t, a in zip(types, given))], [x], ['}'], True)
             if not r['ok']:
                 bad.append(f'{page}: {x} stops: {r["error"]}')
         for entry in re.split(r'(?m)^(?=id: )', path.read_text(encoding='utf-8'))[1:] if path.is_file() else []:
@@ -579,7 +644,39 @@ class Cuda(Cpp):
         yield 'the index with the grid for the block', {**place, 'blanks': [{'accept': ['blockDim.x', 'gridDim.x']}]}
 
 
-RUNNERS['cuda'] = Cuda
+class Hip(Cuda):
+    """The same two steps with amdclang++, for gfx942, the GPU of the HIP track. The flags are those of
+    `cpp_compile_gate.py --track hip`, so host and device code are both checked."""
+    track = 'hip'
+    HEAD = ['#include <iostream>', '#include <hip/hip_runtime.h>']
+    VERSION_AT = 0
+    ERROR_AT = re.compile(r'^(?:<source>:)?book:(\d+):\d+: (?:fatal )?error:', re.M)
+    ERROR = re.compile(r'^.*\berror:.*$', re.M)
+
+    def extras(self, content):
+        """Also the two lines of index code on page 4, and what the page says they work out."""
+        bad = super().extras(content)
+        text = re.sub(r'<</?[a-z]+>>', '', (content / self.track / 'page-4.md').read_text(encoding='utf-8')) if (content / self.track / 'page-4.md').is_file() else ''
+        code = re.findall(r'(?m)^ {6}(int \w+ = .*;)$', text)
+        said = re.search(r'in\s+block (\d+), at place (\d+),\s+and\s+each\s+block\s+has\s+(\d+)\s+threads.*?(\d+) \+ (\d+) = (\d+)', text, re.S)
+        if len(code) != 2 or not said:
+            return bad + ['page-4.md: the two lines of code or the worked place were not found']
+        block, seat, size, *_, place = said.groups()
+        r = self.run(['__global__ void at_page(int* out) {'], code,
+                     [f'if (blockIdx.x == {block} && threadIdx.x == {seat}) *out = {code[-1].split()[1]};', '}', 'int main() {', 'int out = 0;',
+                      f'at_page<<<{int(block) + 1}, {size}>>>(&out);', 'std::cout << out;', '}'], True)
+        return bad + ([] if r['ok'] and r['stdout'] == place else [f'page-4.md: the page says {place}, the code gives {r["stdout"] or r["error"]}'])
+
+    def selftest_items(self):
+        yield from super().selftest_items()
+        size = {'fmt': 'spot_mistake', 'code': ['int a = threadIdx.x;', 'int b = gridDim.x;'], 'target': 'line', 'answer': 2, 'fix': 'int b = blockDim.x;',
+                'run': {'pre': ['__global__ void f(int* out) {'], 'post': ['if (a == 0) *out = b;', '}', 'int main() {', 'int out = 0;', 'f<<<2, 8>>>(&out);', 'std::cout << out;', '}'], 'stdout': '8'}}
+        yield None, size
+        yield 'a size mixed up in a grid as big as its blocks', {**size, 'run': {**size['run'], 'post': [x.replace('2, 8', '8, 8') for x in size['run']['post']]}}
+        yield 'a call that only CUDA has', {'fmt': 'type_along', 'steps': [{'line': 'cudaDeviceSynchronize();'}], 'run': {'stdout': ''}}
+
+
+RUNNERS.update(cuda=Cuda, hip=Hip)
 
 
 # ------------------------------------------------------------------ main
@@ -591,12 +688,14 @@ def main():
     ap.add_argument('--godbolt', action='store_true', help='C++ on Compiler Explorer instead of the local g++')
     ap.add_argument('--cache', help='folder for compiler results')
     ap.add_argument('--dry-run', action='store_true', help='count the programs, run none')
+    ap.add_argument('--rejects', action='store_true', help="run the red team's wrong answers too")
     ap.add_argument('--jobs', type=int, default=4)
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     ready = json.loads((args.content / 'index.json').read_text(encoding='utf-8'))['ready']
     written = sorted(d.name for d in args.content.iterdir() if (d / 'items.json').is_file())
     problems = []
+    team = json.loads((ROOT / 'tests' / 'redteam_guided.json').read_text(encoding='utf-8')) if args.content == CONTENT else []
     for track in args.track.split(',') if args.track else written:
         if track not in RUNNERS:
             (problems.append if track in ready else print)(f'{track}: no runner in tests/beginner_gate.py yet')
@@ -607,14 +706,20 @@ def main():
             print(f'{track}: {len(items)} items, {sum("run" in it or it["fmt"] == "write" for it in items)} with code to run (--dry-run)')
             continue
         runner = RUNNERS[track](args)
-        found, rows = selftest(track, runner)
+        found, tried = selftest(track, runner)
         problems += [f'{track}: {p}' for p in [*found, *(runner.extras(args.content) if hasattr(runner, 'extras') else [])]]
         with ThreadPoolExecutor(max_workers=runner.jobs) as pool:
             got = list(pool.map(lambda it: problems_of(it, runner), items))
+            of = {it['id']: it for it in items}
+            rows = [c for c in team if c['id'].split('.')[0] in of and (args.rejects or c['expect'] == 'accept')]
+            said = list(pool.map(lambda c: redteam_problems(of[c['id'].split('.')[0]], c, runner), rows))
+        problems += [f'redteam {c["id"]} {c["input"]!r}: {p}' for c, bad in zip(rows, said) for p in bad]
+        if team and track in ready and not rows:
+            problems.append(f'{track}: no case in tests/redteam_guided.json')
         problems += [f'{it["id"]}: {p}' for it, (bad, _, _) in zip(items, got) for p in bad]
         by_hand = [it['id'] for it, (_, _, hand) in zip(items, got) if hand]
-        print(f'{track}: {runner.name}; self-test of {rows} items; {len(items)} items, {sum(n for _, n, _ in got)} programs; '
-              f'answers in words, for a reader: {", ".join(by_hand) or "none"}')
+        print(f'{track}: {runner.name}; self-test of {tried} items; {len(items)} items, {sum(n for _, n, _ in got)} programs; '
+              f'answers in words, for a reader: {", ".join(by_hand) or "none"}; {len(rows)} red-team answers')
         if track in ready and len(items) != 46:
             problems.append(f'{track}: {len(items)} items read, must be 46')
     for p in problems:

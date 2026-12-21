@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-piN6NSqqo8WJ94b/xSkMTtWuDQwiuv/1IleKD9/hKOw=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ebqrVgUZ2O1TraGgRLcCEulErfNS7cu5MvQE48BuCwk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"6b2338e0c040","book_cpp":"74a8bfdae3ea","bundle":"578188859bdf","gloss_cpp":"959db4136cdc","gloss_cuda":"b7259363de18","gloss_hip":"","gloss_javascript":"47eadca46490","gloss_python":"648194ed604d","gloss_rust":"b4a158fe0edd","gloss_sql":"e30dd73ef3f3","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"ec338e6f16d8","book_cpp":"74a8bfdae3ea","bundle":"578188859bdf","gloss_cpp":"959db4136cdc","gloss_cuda":"b7259363de18","gloss_hip":"f894b35c7f07","gloss_javascript":"47eadca46490","gloss_python":"648194ed604d","gloss_rust":"b4a158fe0edd","gloss_sql":"e30dd73ef3f3","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -13189,7 +13189,7 @@
       } else if (it.options) { const o = it.options.findIndex((x) => x.ok); lines = [`${'ABCDE'[B.order.indexOf(o)]}  ${it.options[o].text}`]; }
       else if (it.q) lines = String((it.q.assertion && it.q.assertion.structure) || it.q.expected_query || it.q.fallback_expected).split('\n');
       else lines = it.fmt === 'predict' ? [it.expect] : [`${it.answer}. Put right, it reads:`, it.fix];
-      this._help(app, 'The answer', lines.map((l) => '  ' + l).concat(it.why), 'Now enter it yourself. The item still counts.');
+      this._help(app, 'The answer', lines.map((l) => '  ' + l).concat(GuidedEngine.shownWhy(it)), 'Now enter it yourself. The item still counts.');
     },
     /** Up: first the last wrong answer, which is not in the history. */
     recall(app) {
@@ -28970,6 +28970,7 @@ function stringifyArg(v) {
          option  the chosen entry of item.options, or line / piece, from 0
        problems(line, lang)   why a target breaks E66; [] when it is fine
        coachText(item, text)  the coach / miss text of a type_along or write item
+       shownWhy(item)         item.why without its praise, for `show`: the learner gave up
 
      Why equal tokens mean equal code: a token's text is kept, so two equal
      lists differ only in the blanks between tokens. The rules below never cut
@@ -28983,6 +28984,8 @@ function stringifyArg(v) {
         const typed = item.fmt === 'fill_gap'
           ? item.blanks.map((b, k) => this._text(Array.isArray(input) ? input[k] : k ? '' : input))
           : [this._text(input)];
+        // A text in backticks with nothing special in it is the text in quote marks.
+        if (item.fmt === 'fill_gap' && c.lang === 'javascript') typed.forEach((t, k) => { typed[k] = t.replace(/^(\s*)`([^`'"\\$]*)`(\s*;?\s*)$/, "$1'$2'$3"); });
         if (typed.some((t) => t.length > this.MAX_INPUT)) return this._no('long', 'That is longer than one line. Type only the answer.');
         if (typed.some((t) => /[\n\r\u2028\u2029]/.test(t))) return this._no('lines', 'One line at a time.');
         if (item.fmt !== 'fill_gap' && !this._trim(this._fold(typed[0]))) return this._no('blank', 'Type your answer, then Enter.');
@@ -29207,6 +29210,11 @@ function stringifyArg(v) {
 
     static coachText(item, text) {
       return this._coach(item, text) || (item && item.miss) || '';
+    }
+    /** item.why after `show`: "Yes." or "You wrote ... with no help." is not true then. */
+    static shownWhy(item) {
+      const s = String((item && item.why) || '').replace(/^(?:(?:Yes|Good eye|Good|Right|Exactly)[.:,!]|You (?:wrote|made|read a sentence and wrote)\b[^.]*\.)\s*/, '');
+      return s.charAt(0).toUpperCase() + s.slice(1);
     }
     /** The first coach text that fits, else ''. */
     static _coach(item, text) {
@@ -33130,7 +33138,7 @@ function stringifyArg(v) {
                        SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE,
                        ShareCode, TRACKS, TRACKS_DISPLAY, TRACK_META, trackUnlocked, trackLockText, resolveTrack, STATE_VERSION,
                        ProgressMirror, MIRROR_TRACKS, PromoStore,
-                       BEG_TRACKS, BEG_PREFIX, BegLog, ExamRun, BeginnerFlow, begId, begCleared, begState, begTail, coreOpen,
+                       BEG_TRACKS, BEG_PREFIX, BegLog, ExamRun, BeginnerFlow, GuidedEngine, begId, begCleared, begState, begTail, coreOpen,
                        BOOKS_ON, BookHost };
     // E2-2: learner stats. Active time is credited on input (key, pointer,
     // text input, wheel) to the graded track being worked, never while the

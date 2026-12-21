@@ -4,7 +4,7 @@
   "items": [
     {
       "id": "cuda_bx_01", "group": "gpu", "fmt": "predict", "concepts": ["same-code"], "assumes": ["thread", "kernel", "data-row"],
-      "prompt": "A row holds 3, 8 and 5. Three threads run a kernel, one thread for each number. The kernel adds 1 to the thread's own number.\nWhat is the middle number at the end?",
+      "prompt": "A row holds 3, 8 and 5. Three threads run a kernel, one thread for each number. The kernel adds 1 to the thread's own number.\nWhat is the middle number at the end? Type only the number.",
       "expect": "9",
       "why": "All three threads do the same job, but each one on its own piece. So the 8 grows by 1, once.",
       "proof": "Place 1 belongs to one thread only, so 8 + 1 = 9. The gate runs it on the CPU too.",
@@ -26,7 +26,7 @@
     },
     {
       "id": "cuda_bx_03", "group": "numbers", "fmt": "predict", "concepts": ["data-row"], "assumes": [],
-      "prompt": "A row holds 10 numbers. Which number has to stand between the square brackets, to get the last one of them?",
+      "prompt": "A row holds 10 numbers. Which number has to stand between the square brackets, to get the last one of them? Type only the number.",
       "expect": "9",
       "why": "The first place is number 0. So the places of ten numbers are 0 to 9.",
       "proof": "Places 0 to 9 are ten places. The gate finds the last one by counting.",
@@ -177,7 +177,7 @@
     },
     {
       "id": "cuda_bx_18", "group": "numbers", "fmt": "predict", "concepts": ["pointer", "data-row"], "assumes": [],
-      "prompt": "int* bins says where a row starts. The row holds 6, 2 and 9. Then these two lines run. Which number stands at place 0 now?",
+      "prompt": "int* bins says where a row starts. The row holds 6, 2 and 9. Then these two lines run. Which number stands at place 0 now? Type only the number.",
       "code": ["bins[0] = bins[2];", "bins[2] = 4;"],
       "expect": "9",
       "why": "Line 1 puts the 9 from place 2 into place 0. Line 2 changes place 2 only, so the 9 stays where it is.",

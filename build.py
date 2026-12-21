@@ -2728,6 +2728,8 @@ def _lint_run(l: BegLint, where: str, item: dict, track: str) -> None:
         l.text(f"{where} proof", item["proof"], 12, 260)
     elif gpu and fmt == "predict":
         l("E77.1", where, "a CUDA or HIP `predict` needs `proof`")
+    if gpu and fmt == "predict" and re.fullmatch(r"-?\d+", str(item.get("expect", ""))) and "Type only" not in str(item.get("prompt", "")):
+        l("E77.1", where, "a number to type: the prompt ends with `Type only the number.` (L-44)")
     if "run" not in item:
         if ("code" in item or "steps" in item) and fmt != "choose" and "proof" not in item:
             l("E77.1", where, "an item with code needs `run`")
@@ -2802,7 +2804,10 @@ def lint_beg_item(l: BegLint, item, where: str, *, track: str, exam: bool) -> bo
         _lint_write(l, where, item, track)
     _lint_run(l, where, item, track)
     sound = l.shape_errors == before
-    for a in beg_typed_answers(item) if exam and sound else []:
+    # A longer second spelling is fine (`long long int`), as long as a short answer passes.
+    ways = [min((s[k] for s in item["sets"]), key=len) if "sets" in item else min(b["accept"], key=len)
+            for k, b in enumerate(item["blanks"])] if sound and item["fmt"] == "fill_gap" else beg_typed_answers(item) if sound else []
+    for a in ways if exam else []:
         if len(a) > BEG_TYPED_MAX:
             l("E77.1", where, f"exam answer {a!r} is over {BEG_TYPED_MAX} characters (L-46)")
     return sound

@@ -271,7 +271,7 @@ A throwaway prototype of these rules, without rule 7, gave the intended verdict 
 | Format | Right when | Notes |
 |---|---|---|
 | `type_along` | tokens equal the current `line` | Each step is graded; the item is done after the last. Quote style must match; the message says when the language allows both |
-| `fill_gap` | every blank's tokens equal one `accept` entry, or the tuple equals one of `sets` | Typing the whole line is accepted too, when it equals the line rebuilt with an accepted answer; it then fills every empty gap of that line. Each line is compared again with its gaps filled in, so a gap inside quote marks is exact and one at the start of a Python line takes no space in front. A gap that is still empty: `graded:false`. In an exam every gap must hold text before anything is compared: otherwise a whole line in gap 1 with gap 2 empty would tell whether it is right, without a recorded try |
+| `fill_gap` | every blank's tokens equal one `accept` entry, or the tuple equals one of `sets` | In JavaScript, backticks round a plain text (no `${`, `\` or quote mark in it) count as quote marks. Typing the whole line is accepted too, when it equals the line rebuilt with an accepted answer; it then fills every empty gap of that line. Each line is compared again with its gaps filled in, so a gap inside quote marks is exact and one at the start of a Python line takes no space in front. A gap that is still empty: `graded:false`. In an exam every gap must hold text before anything is compared: otherwise a whole line in gap 1 with gap 2 empty would tell whether it is right, without a recorded try |
 | `spot_mistake` | the number equals `answer` | `3`, `line 3` and `#3` all work |
 | `choose`, `predict` with `options` | the letter maps, through `ctx.order`, to the `ok` option | `b`, `B`, `b)`, `b.`, and `2` for the second option. If the text of any option starts with a number, or with one word and a number, as in `cpp_beg_07` (`3`), `2 rows`, `1.0f`, `Line 2` or `Row 2`, a typed number is `graded:false`: "Type the letter, A to D." So is a typed number that any option holds as a number of its own, as `2` at "It prints 2" or `x = 2;` (not `i32`, `12` or `1.2`). The same in the exam. For `predict`, also the option's exact text, unless some option's text is a single letter or such a number |
 | `predict` with `expect` | after trimming both ends, the text equals `expect` or an `accept` entry | Case and inner spaces matter; `4` is not `4.0` |
@@ -521,13 +521,14 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | File | Cases | CI job |
 |---|---|---|
 | `tests/guided_qa.mjs` (new, Node) | a case per rule of 5.1 and row of 5.2; each item's own answers accepted; feedback leak; `drawExam` properties; 20,000 seeded mutations | `test` |
-| `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` | red-team set (11.2) | `test` |
+| `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` (`tests/lib/redteam_guided.mjs`) | red-team set, floors and mutation property (11.2); its accepts are run by `beginner_gate.py`. `beginner_guards.py` shows each rule red on a broken copy | `test` |
 | `tests/beginner_gate.py` (new) | the code is real (11.3) | `test` (python, sql, javascript), `rust`, `cpp`, `cuda`, `hip` |
 | `tests/beginner_python.py` (new) | the Python tier by a real CPython: pages and glossary examples run, L-7, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/python.json`; each rule red on a broken copy | `test` |
 | `tests/beginner_sql.py` (new) | the same for the SQL tier in sqlite3, with L-23 and the rows of `tests/coach_rows/sql.json`; numbers and names that a text states about the tables are true | `test` |
 | `tests/beginner_javascript.mjs` (new) | the same for the JavaScript tier through `src/js-worker.js` and the page's grader, with `tests/coach_rows/javascript.json`; L-7 for its glossary only, since `answer_leak` has the rest | `test` |
 | `tests/beginner_rust.py` (new) | the Rust tier: pages and glossary examples compiled and run, L-7 for the glossary, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/rust.json`; a wrong answer to item 10 that rustc accepts needs a reason; each rule red on a broken copy | `rust` |
-| `tests/beginner_cuda.mjs` (new) | the CUDA tier through CudaEngine: L-17 to L-19, L-48 with the rows of `tests/coach_rows/cuda.json`, L-7 for the glossary; each rule red on a broken copy | `test` |
+| `tests/beginner_cuda.mjs` (new) | the CUDA tier through CudaEngine: L-17 to L-19, L-48 with the rows of `tests/coach_rows/cuda.json`, L-7 for the glossary; each rule red on a broken copy (the rules shared with HIP: `tests/lib/gpu_tier.mjs`) | `test` |
+| `tests/beginner_hip.mjs` (new) | the HIP tier through HipEngine: the same rules with `tests/coach_rows/hip.json`, L-23 as LEARNING.md 3.6 says it, no CUDA call in an item, and no text that gives the size of a wave without its GPU | `test` |
 | `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`: what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page; a step of `ci.yml` runs `beginner_gate.py` for each track | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
@@ -543,18 +544,18 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 
 ### 11.2 Red-team floors (E93)
 
-The set is written by an agent that sees the items but not the engine. At least 800 cases: 250 accepts and 500 rejects at minimum, and at least 15 per track and typed format.
+The set is written by an agent that sees the items but not the engine. At least 800 cases: 250 accepts and 500 rejects at minimum, and at least 15 per track in `ready` and typed format (`type_along`, `fill_gap`, `predict` with `expect`; `write` is graded by the track's own engine and has the rows of `tests/coach_rows/`). Every typed item has at least one accept and two rejects. Two cases that differ only in the length of a run of spaces count once. A reject case is a wrong answer that the page grades: an input that it only asks again for (an empty gap, a letter or line that is not there) holds nothing and is an error. The 2% of false rejects is counted against the accept cases counted once.
 
 - **False accepts: 0, always.**
-- False rejects: listed in `redteam_baseline.json`, at most 2%, and none in `type_along` that differs only in spacing.
-- An accept case counts only if `beginner_gate` confirms the filled code gives the same output.
-- Mutation property: deleting, doubling, swapping, or changing the case of one token of a non-SQL target is refused, unless the tokens come out the same. Adding spaces at a token border is accepted.
+- False rejects: listed in `redteam_baseline.json`, at most 2% of the accept cases, and none in `type_along` that differs only in spacing.
+- An accept case counts only if `beginner_gate` confirms the filled code gives the same output. The other way round, `beginner_gate --rejects` runs the rejects: one that prints the same carries `"works": true`, and its `reason` says why the task rules it out. CI does that for Python, SQL and JavaScript; for the compiled languages run it by hand when their cases change.
+- Mutation property: deleting, doubling, swapping, or changing the case of one token of a non-SQL target is refused, unless the tokens come out the same. Adding spaces at a token border is accepted, and a space inside a token is refused. The runner tries this on every typed item in `ready`: each target line, each accepted text of a gap, and each typed `predict` answer, letter by letter. SQL counts too, where only the capitals outside quote marks are free.
 
 ### 11.3 Code gate (E94)
 
 For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, sqlite3 with the site's seed, `rustc`, `g++`), and compare stdout with `run.stdout`, which must equal `expect`. No wrong option of a `predict` may be the output. Where the right option says it in words, the gate lists the item for a reader (LEARNING.md 2.2). A final newline counts in C++; the one that Python's `print` adds need not be in `run.stdout`.
 
-`tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++, Python, SQL, JavaScript (`node` in sloppy mode, like the page's worker), Rust and CUDA; the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
+`tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++, Python, SQL, JavaScript (`node` in sloppy mode, like the page's worker), Rust, CUDA and HIP; the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
 
 - SQL: the tables are the site's own and those drawn in `code` or `run.pre`. The answer counts as stdout: one line per row, values joined with ` | `, NULL as `NULL`. For a question about a number, `.count` in `run.pre` prints how many rows the answer has and `.columns` how many columns.
 - Rust runs with rustc, edition 2024, in the job `rust` (Compiler Explorer with `--godbolt`). Its warnings do not count: a tier line leaves boxes unused. The newline that `println!` adds need not be in `run.stdout`.
@@ -562,6 +563,7 @@ For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, 
 - `choose` with `"stops": true`: the right option alone fails, each other option alone runs.
 - `spot_mistake`: the code as shown, without `post`, must fail to build, with the first message about the marked line or the one below, or give the wrong output. It must be right with `fix`.
 - CUDA: nvcc compiles every program, the kernel and the launch on the pages, and every glossary example. There is no GPU, so g++ then runs the same lines on the CPU: `__global__` is nothing, a launch is one call per thread, block after block. That checks `run.stdout`, `expect` and the wrong options. An item may not depend on the order of the threads. A question in words has its whole program in `run.pre`.
+- HIP: the same with `amdclang++` in the job `hip` (Compiler Explorer with `--godbolt`) and the flags of `cpp_compile_gate.py --track hip`, so for gfx942 and for host and device code. The kernel of page 2 and the index code of page 4 are compiled too, and the place that page 4 works out is compared with that code. The CPU knows no waves: a question on their size (`hip_beg_09`, `hip_bx_26`) has a `proof` only.
 - CUDA and HIP have no GPU in CI, so their `predict` items, and a `spot_mistake` whose wrong line compiles (`hip_beg_07`), carry `proof`, a one-line reason a second reviewer signs. Without `proof`, a `spot_mistake` must fail to compile.
 - C++, CUDA and HIP `write` items are passed to `cpp_compile_gate.py --bank`.
 

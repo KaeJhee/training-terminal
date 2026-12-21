@@ -112,6 +112,7 @@
  ["cuda_beg_04", "__global__ void warm__up() {}", "You typed `warm__up`. The line has `warm_up`."],
  ["cuda_beg_04", "__global void warm_up() {}", "Count the underscores. The word global has two on each side."],
  ["cuda_beg_04", "global__ void warm_up() {}", "Count the underscores. The word global has two on each side."],
+ ["cuda_beg_10", "__global__ void void reset(int* data) {}", "The word void is there twice. Once is enough."],
  ["cuda_beg_10", "extern \"C\" __global__ void reset(int* data) {}", "No quote marks in this line. Only text gets them."],
  ["cuda_beg_10", "template <int N>\n__global__ void reset(int* data) {}", "Not yet. Build it from left to right: the word for a kernel, void, the name, what it takes between ( ), and the empty { }."],
  ["cuda_beg_10", "__global__ void reset(int* data)", "The body is missing. It is empty, but it still needs { and }."],
@@ -232,5 +233,12 @@
  ["cuda_beg_10", "__global__ void reset (int*data) {", "The body is still open. Close it with }."],
  ["cuda_beg_10", "__global__ void reset(pointer data) {}", "Check what stands between the ( ). The task says int* data, a row of whole numbers."],
  ["cuda_beg_10", "__global__ void reset(*int data) {}", "Not yet. Build it from left to right: the word for a kernel, void, the name, what it takes between ( ), and the empty { }."],
- ["cuda_beg_10", "__global__ void reset(int*, data) {}", "Not yet. Build it from left to right: the word for a kernel, void, the name, what it takes between ( ), and the empty { }."]]
+ ["cuda_beg_10", "__global__ void reset(int*, data) {}", "Not yet. Build it from left to right: the word for a kernel, void, the name, what it takes between ( ), and the empty { }."],
+ ["cuda_beg_06", "4 x 128 = 512", "You worked it out. Type only the number, with nothing around it."],
+ ["cuda_beg_06", "512,", "You worked it out. Type only the number, with nothing around it."],
+ ["cuda_beg_07", "261,", "You worked it out. Type only the number, with nothing around it."],
+ ["cuda_beg_07", "2 x 128 + 5 = 261", "You worked it out. Type only the number, with nothing around it."],
+ ["cuda_beg_08", ["blockDim->x", "threadIdx.x"], "The name is right. After it come a dot and an x, and nothing else."],
+ ["cuda_beg_08", ["blockDim.x", "threadIdx[0]"], "The name is right. After it come a dot and an x, and nothing else."],
+ ["cuda_beg_08", ["block_dim.x", "threadIdx.x"], "The name is one word with a capital in the middle. After it come a dot and an x."]]
 }

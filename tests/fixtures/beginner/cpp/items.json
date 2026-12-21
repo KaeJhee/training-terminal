@@ -198,7 +198,7 @@
       "code": ["[[1]] seat_count [[2]] 5;"],
       "blanks": [
         {
-          "accept": ["int"],
+          "accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int"],
           "label": "the type",
           "wrong": [
             {"input": ["Int", "INT"], "say": "Right word. Write it in small letters."},

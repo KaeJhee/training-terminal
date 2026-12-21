@@ -21,6 +21,9 @@ the C++ fixture tests/fixtures/beginner/ installed as if it were real content.
              or in an exam question is red.
   tiers      with every shipped tier at once: all of `ready` in `open` is clean and fills
              BEG_TRACKS; a tier without its glossary, or with an entry missing, is red (E87).
+  redteam    redteam.mjs --track guided and the labels in beginner_gate.py: red on a false accept,
+             an unlisted false reject, one of spacing, too many, too few cases, a padded or
+             relabelled set, and an item without cases (E93).
   size       every budget of E83 that applies now fails when it is exceeded.
   E66        tables of code lines the token rule can and cannot grade; build.py and
              GuidedEngine.problems give the same verdict on them and on every line
@@ -47,6 +50,7 @@ TREE = REPO / ".tmp" / "beginner_guards"
 FIXTURE = REPO / "tests" / "fixtures" / "beginner"
 CONTENT = Path("src") / "content"
 CPP = CONTENT / "beginner" / "cpp"
+HIP = CONTENT / "beginner" / "hip"
 TEMPLATE = Path("src") / "index.template.html"
 BOOK = CONTENT / "books" / "cpp" / "book.json"
 
@@ -520,7 +524,7 @@ def e66_cases() -> None:
              if (b.coach_regex_problem(s) is None) != (want is None) or want and want not in b.coach_regex_problem(s)]
     check(not wrong, "L-12: coach patterns that JavaScript reads otherwise or slowly are named", str(wrong))
     # Rules that only a GPU track has: the C++ fixture cannot show them.
-    predict = {"id": "cuda_beg_08", "fmt": "predict", "concepts": ["kernel"], "assumes": [], "prompt": "How many run?",
+    predict = {"id": "cuda_beg_08", "fmt": "predict", "concepts": ["kernel"], "assumes": [], "prompt": "How many run? Type only the number.",
                "hints": ["a", "b", "c"], "expect": "4", "miss": "Count them one at a time.", "code": ["int n = 4;"],
                "why": "Four of them run, one for each place in the row.", "proof": "Checked by hand against the guide.", "run": {}}
     writes = copy.deepcopy(ITEMS["items"][9])
@@ -539,6 +543,14 @@ def e66_cases() -> None:
         check(not errors_of(good) and len(errors_of(change)) >= 1 and all(word in e for e in errors_of(change)),
               f"E77.1: {track} {base['fmt']} with `{word}` {change.get(word, 'missing')!r} is an error, and only that",
               f"{errors_of(good)} {errors_of(change)}")
+    # L-44: a GPU question that wants a number says so; a word answer needs no such line (chunk 8).
+    for track in ("cuda", "hip"):
+        def told(prompt: str, expect: str = "4") -> list[str]:
+            item, errors = {**copy.deepcopy(predict), "prompt": prompt, "expect": expect, "run": {}}, []
+            b.lint_beg_item(b.BegLint("x", True, errors, []), item, item["id"], track=track, exam=False)
+            return [e for e in errors if "Type only" in e]
+        check(not told("How many run? Type only the number.") and told("How many run?") and told("How many run? Type the number.")
+              and not told("What is it called?", "ROCm"), f"E77.1: a {track} number question without `Type only the number.` is an error")
     names = [("cpp", "std::vector<int> a = {1};\nfor (int i = 0; i < 3; ++i) {\n  int b2 = f(a);\n}", {"a", "b2"}),
              ("cuda", "__global__ void warm_up(int* row, int n) {\n  int spot = blockIdx.x;\n}", {"warm_up", "spot"}),
              ("cpp", 'std::cout << "int x = 1;";\nx = 3;\nreturn y;', set()), ("rust", "let mut fuel = 10;", {"fuel"}),
@@ -691,6 +703,76 @@ def shipped_cases() -> None:
         write(rel, text)
 
 
+def redteam_cases() -> None:
+    """E93, on the tiers as they are shipped."""
+    cases, base = Path("tests/redteam_guided.json"), Path("tests/redteam_baseline.json")
+    was = {p: read(p) for p in (cases, base, TEMPLATE, CPP / "items.json", HIP / "items.json")}
+    rows, floors = json.loads(was[cases]), json.loads(was[base])
+
+    def run(*cmd: str) -> tuple[int, str]:
+        r = subprocess.run([*(cmd or ("node", "tests/redteam.mjs", "--track", "guided"))], cwd=TREE, capture_output=True)
+        return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")
+
+    def red(what: str, says: str, *, team=None, listed=None, counts=None, files=None, cmd=()) -> str:
+        if team is not None:
+            write_json(cases, team)
+        write_json(base, {**floors, "guided": floors["guided"] if listed is None else listed,
+                          "counts": {**floors["counts"], "guided": counts or floors["counts"]["guided"]}})
+        for rel, text in (files or {}).items():
+            check(text != was[rel], f"(redteam: {what}: the change is in place)")
+            write(rel, text)
+        code, out = run(*cmd)
+        check(code == 1 and says in out, f"redteam: {what} is red", out)
+        for p, text in was.items():
+            write(p, text)
+        return out
+
+    code, out = run()
+    check(code == 0 and "false accepts 0" in out and "WARN" not in out, "redteam: the set as shipped is green", out)
+    engine, low = was[TEMPLATE], {"accept": 0, "reject": 0}
+    loose = engine.replace("return lang === 'sql' && /^[A-Za-z_$]", "return /^[A-Za-z_$]")
+    out = red("a grader that ignores capitals", "false accept cpp_beg_04.x4", files={TEMPLATE: loose})
+    check("mutation accepted: cpp_beg_04 case" in out, "redteam: and the mutation property sees it", out)
+    red("a wrong text in `accept`", "false accept cpp_beg_06.x1",
+        files={CPP / "items.json": was[CPP / "items.json"].replace('"accept": ["int", "long"', '"accept": ["int", "Int", "long"')})
+    red("a verdict that depends on the mode", "the verdict depends on the mode",
+        files={TEMPLATE: engine.replace("if (ctx.exam) return { ok: r.ok,", "if (ctx.exam) return { ok: true,")})
+    red("a false reject that is not listed", f"false reject {floors['guided'][0]} (not in", listed=floors["guided"][1:])
+    strict = {TEMPLATE: engine.replace("if (this._sameLine(form, target, ctx.lang, around)) return", "if (form === target) return")}
+    out = red("a grader that wants every space", "false reject cpp_beg_01.a1 (not in", files=strict)
+    out = red("the same, with each of them listed", "only the spacing differs", files=strict,
+              listed=floors["guided"] + re.findall(r"false reject (\S+) \(not in", out))
+    check("more than 2% (E93)" in out and "(0 new)" in out and "mutation refused" in out, "redteam: so are more than 2%, and the respaced targets", out)
+    red("a listed id without a case", "has no case in", listed=[*floors["guided"], "cpp_beg_01.a99"])
+    red("an empty set", "must be a JSON list with cases", team=[])
+    red("one case fewer", "below the floor of", team=rows[:-1])
+    copy_of = {**rows[0], "id": "cpp_beg_01.a99", "input": rows[0]["input"].replace(" ", "  ")}
+    red("a copy with more spaces in place of a case", "below the floor of", team=[*rows[:-1], copy_of])
+    red("the same case twice", "same item and input", team=[*rows, {**rows[0], "id": "cpp_beg_01.a99"}])
+    red("a floor that was lowered to fit", "below 800 (E93)", team=rows[:700], counts=low)
+    thin = [c for c in rows if not re.match(r"cuda_\w+_\d\d\.", c["id"])] + [c for c in rows if c["id"].startswith("cuda_beg_03.")]
+    red("a track with too few cases for a format", "0 cases for fill_gap in cuda, below 15", team=thin, counts=low)
+    # the seam of chunk 8: HIP's items and the red team's cases
+    red("HIP without its type_along cases", "0 cases for type_along in hip, below 15",
+        team=[c for c in rows if not c["id"].startswith("hip_beg_02.")], counts=low)
+    red("a wrong place in HIP's `accept`", "false accept hip_beg_04.x2",
+        files={HIP / "items.json": was[HIP / "items.json"].replace('"accept": ["0"],', '"accept": ["0", "1"],')})
+    red("an item without cases", "at least 1 accept and 2 reject cases: rs_bx_21", team=[c for c in rows if not c["id"].startswith("rs_bx_21.")], counts=low)
+    red("a reject that is never graded (an empty gap)", "cpp_beg_06.x99: never graded",
+        team=[*rows, {"id": "cpp_beg_06.x99", "input": ["int", ""], "expect": "reject", "reason": "an empty gap"}])
+    red("a reject that is never graded (a line that is not there)", "cpp_beg_05.x99: never graded",
+        team=[*rows, {"id": "cpp_beg_05.x99", "input": "2 3", "expect": "reject", "reason": "two lines"}])
+    red("a case relabelled", "malformed case", team=[{**c, "expect": "accept"} if c["id"] == "cpp_beg_01.x1" else c for c in rows])
+    red("a case for an item that is gone", "is in no tier of `ready`", team=[*rows, {**rows[0], "id": "cpp_beg_11.a1"}])
+    gate = (sys.executable, "tests/beginner_gate.py", "--track", "python")
+    turn = lambda a, b, **more: [{**c, "id": b, **more} if c["id"] == a else c for c in rows]
+    red("an accept that does not run (beginner_gate)", "called right, but it stops", cmd=gate, team=turn("py_beg_01.x1", "py_beg_01.a99", expect="accept"))
+    red("an accept that is not the output (beginner_gate)", "the answer is wrong", cmd=gate, team=turn("py_beg_08.x1", "py_beg_08.a99", expect="accept"))
+    red("a reject that prints the same, unmarked (beginner_gate --rejects)", "needs `\"works\": true`", cmd=(*gate, "--rejects"),
+        team=[{k: v for k, v in c.items() if k != "works"} if c["id"] == "py_beg_04.x6" else c for c in rows])
+    red("a track without cases (beginner_gate)", "python: no case in", cmd=gate, team=[c for c in rows if not c["id"].startswith("py_")])
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--keep", action="store_true", help="keep .tmp/beginner_guards/")
@@ -702,6 +784,7 @@ def main() -> int:
         shipped = json.loads(re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html")).group(1))
         check(code == 0 and shipped == index["open"], f"shipped: lints clean, BEG_TRACKS is {index['open']}", out)
         shipped_cases()
+        redteam_cases()
         fixture_cases()
         file_cases()
         switch_cases()

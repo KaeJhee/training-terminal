@@ -298,6 +298,12 @@ section('formats', () => {
   const js = gap('[[1]] seat_count = [[2]]', [['const', 'let'], ['5']]);
   is('JavaScript gap', G.grade(js, ['let', '5'], { lang: 'javascript' }), OK);
   is('JavaScript `;` in the last gap', G.grade(js, ['const', '5;'], { lang: 'javascript' }), OK);
+  // backticks round a plain text are a third kind of quote marks (red team, js_bx_02.a3)
+  const day = { fmt: 'fill_gap', code: ['console.log([[1]])'], blanks: [{ accept: ["'Tue'", '"Tue"'] }] };
+  for (const [x, ok] of [['`Tue`', true], [' `Tue` ', true], ['`Tue', false], ['`tue`', false], ['` Tue`', false], ['`T${1}`', false], ['x`Tue`', false],
+    ['`Tue``', false], ['`Tue"', false], ['(`Tue`)', false]]) check(G.grade(day, x, { lang: 'javascript' }).ok === ok, 'JavaScript backticks: ' + x);
+  for (const lang of ['python', 'cpp', 'rust']) check(!G.grade(day, '`Tue`', { lang }).ok, 'backticks are JavaScript only: ' + lang);
+  is('backticks round a number are text', G.grade(js, ['let', '`5`'], { lang: 'javascript' }), { ...WRONG, blank: 2 });
   is('JavaScript `;` in the first gap', G.grade(js, ['const;', '5'], { lang: 'javascript' }), { ...WRONG, blank: 1 });
   is('JavaScript whole line', G.grade(js, ['let seat_count = 5;', ''], { lang: 'javascript' }), OK);
   is('JavaScript `;` before more code', G.grade(gap('f([[1]])', [['5']]), ['5;'], { lang: 'javascript' }), WRONG);
@@ -518,6 +524,19 @@ function states(text, answer) {
   return t.some((x, i) => a.every((y, j) => t[i + j] === y));
 }
 const combos = (lists) => lists.reduce((acc, l) => acc.flatMap((c) => l.map((x) => [...c, x])), [[]]);
+// `show` gives the answer to a learner who gave up: its text praises nobody (chunk 8 adversarial n4).
+section('show', () => {
+  const PRAISE = /^(Yes|Good|Right|Exactly|Correct|Well done|Nice)\b|^You (wrote|made|read)\b|with no help/;
+  for (const { from, it } of ITEMS) if (it.why && from.startsWith('src/')) {
+    const t = G.shownWhy(it);
+    check(t.length > 20 && !PRAISE.test(t), `${it.id}: show says ${JSON.stringify(t.slice(0, 60))}`);
+  }
+  check(G.shownWhy({ why: 'Yes, 4 times 128. Blocks times threads.' }) === '4 times 128. Blocks times threads.', 'show: "Yes," goes', G.shownWhy({ why: 'Yes, 4 times 128. Blocks times threads.' }));
+  check(G.shownWhy({ why: 'Good eye. line 2 has no semicolon.' }) === 'Line 2 has no semicolon.', 'show: "Good eye." goes and the next word starts big');
+  check(G.shownWhy({ why: 'You wrote a kernel from a plain sentence, with no help. The next tier starts here.' }) === 'The next tier starts here.', 'show: "with no help" goes');
+  check(G.shownWhy({ why: 'Yesterday the row held 3.' }) === 'Yesterday the row held 3.', 'show: a word that starts with Yes stays');
+  check(G.shownWhy({}) === '' && G.shownWhy(null) === '', 'show: no why, no text');
+});
 section('items', () => {
   const tier = ITEMS.filter((x) => x.from === 'LEARNING.md');
   check(tier.length === 22, '10 tier items and 12 exam items in LEARNING.md', tier.length);

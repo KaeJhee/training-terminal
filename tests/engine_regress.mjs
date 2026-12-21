@@ -9604,7 +9604,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
             if (!k) f.has(fails, at + ', show after one miss', await f.send('show\r'), 'One more try first.');
             await f.out(() => f.miss());
             out = await f.send('show\r');
-            f.has(fails, at + ', show', out, 'The answer', ...f.right().filter((t) => !/^\d$/.test(t) || it.fmt !== 'spot_mistake').flatMap((t) => t.split('\n').map(one)), one(it.why));
+            f.has(fails, at + ', show', out, 'The answer', ...f.right().filter((t) => !/^\d$/.test(t) || it.fmt !== 'spot_mistake').flatMap((t) => t.split('\n').map(one)), one(window.__ghost.GuidedEngine.shownWhy(it)));
+            if (/^(Yes|Good eye|Right|Exactly)\b|with no help/.test(it.why) && one(out).includes(one(it.why))) fails.push(at + ', show praises a learner who gave up: ' + it.why.slice(0, 40));
             f.eq(fails, at + ' is not done', [f.at(), BegLog.get(track).d.includes(x.n)], [at, false]);
             out = await f.out(() => f.solve());
             if (k === (it.steps || [0]).length - 1) f.has(fails, at + ', right', out, one(it.why));
@@ -9776,6 +9777,47 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         await f.send('\r');
         f.eq(fails, t + ' is done and opens its core', [BegLog.get('rust').d.length, BegLog.get('cuda').d.length, app.currentQ && app.currentQ.id], [10, t === 'rust' ? 9 : 10, QUESTIONS[t].introductory[0].id]);
       }
+      return fails;
+    }));
+    report('v5.0 L-18, L-48: HIP as shipped: shut until CUDA is far enough; page 1 names the way past, page 3 shows the launch and says which GPU has waves of 64; `temps[__2__]` and `<<<2, 64>>>` stand in the terminal and the panel; numbers are asked for as an answer; item 10 coaches and opens the HIP core', await pT.evaluate(async () => {
+      const f = window.__f, { app, BegLog, QUESTIONS } = window.__ghost, fails = [], hip = window.BEGINNER_BUNDLE.tracks.hip, nl = '\n';
+      const raw = async () => { await new Promise((r) => app.term.write('', r)); const b = app.term.buffer.active, out = []; for (let i = 0; i < b.length; i++) out.push(b.getLine(i).translateToString(true)); return out; };
+      const to = async (n) => { BegLog.clear(); f.upTo(n - 1, 'hip'); f.before('hip'); app.term.reset(); await f.start('hip'); for (let i = 0; i < 4 && f.at() !== 'item ' + n; i++) await f.send('\r'); f.eq(fails, 'place', f.at(), 'item ' + n); };
+      const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
+      f.fresh();
+      f.has(fails, 'a new learner', await f.start('hip'), 'HIP unlocks after CUDA Intermediate');
+      f.eq(fails, 'a new learner stays outside', [f.at(), BegLog.any()], ['IDLE', false]);
+      for (const [page, ...words] of [['hip_beg_r1', 'Been through CUDA?', 'start hip beginner exam', '__global__ void nap() {}'],
+        ['hip_beg_r3', 'cool<<<3, 192>>>(temps, n);', '>>> three signs again', 'On the GPU of this track, a wave has 64']]) {
+        const k = hip.pages.findIndex((x) => x.id === page);
+        f.fresh(); f.before('hip'); f.upTo(hip.pages[k].before - 1, 'hip');
+        let shown = await f.start('hip'); if (k === 0 && f.at() !== 'page 1') shown += await f.send('\r');
+        f.eq(fails, page, f.at(), 'page ' + (k + 1));
+        f.has(fails, page, shown, ...words);
+      }
+      for (const n of [4, 6, 7, 8]) {
+        await to(n);
+        const lines = await raw(), flat = (x) => x.replace(/\s+/g, ' ').trim(), panel = document.querySelector('.q-card.beginner');
+        for (const c of hip.items[n - 1].code.map((x) => x.replace(/\[\[(\d)\]\]/g, '__$1__'))) {
+          if (!lines.some((l) => flat(l).endsWith(flat(c)))) fails.push('item ' + n + ', terminal: ' + c);
+          if (!panel || !panel.textContent.includes(c.trim())) fails.push('item ' + n + ', panel: ' + c + ' in ' + (panel && panel.textContent));
+        }
+      }
+      for (const n of [3, 5, 9]) {
+        await to(n);
+        f.eq(fails, 'the prompt of item ' + n, app.prompt, 'answer> ');
+        const card = document.querySelector('.q-card.beginner');
+        if (!card || !card.textContent.includes('Type your answer, with nothing around it, then press Enter.')) fails.push('item ' + n + ', panel: ' + (card && card.textContent));
+      }
+      f.has(fails, 'waves of 32', await f.send('8\r'), 'some other AMD GPUs have those');
+      for (const [typed, want] of [['__global__ void reset(int* data) {}', 'Check the name of the kernel.'], ['_global_ void park(int* slots) {}', 'Count the underscores.'], ['park<<<1, 1>>>(slots);', 'write the kernel itself.'], ['__global__ void park(int slots) {}', 'the pointer needs its *']]) {
+        if (f.at() !== 'item 10') await to(10);
+        f.has(fails, typed, await put(typed), 'Not quite.', want);
+        f.eq(fails, typed + ' ends nothing', [f.at(), BegLog.get('hip').d.length], ['item 10', 9]);
+      }
+      f.has(fails, 'the key on three lines', await put('__global__ void park(int* slots)' + nl + '{' + nl + '}'), 'Correct.');
+      await f.send('\r');
+      f.eq(fails, 'the tier is done and opens its core', [BegLog.get('hip').d.length, app.currentQ && app.currentQ.id], [10, QUESTIONS.hip.introductory[0].id]);
       return fails;
     }));
     await pT.context().close();

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * Red-team runner for the C++ / CUDA / HIP pattern graders (v4.3.1, E1-8;
- * HIP-SPEC 7.7).
+ * HIP-SPEC 7.7) and for GuidedEngine, the grader of the Absolute Beginner
+ * formats (`guided`: tests/lib/redteam_guided.mjs, with rules of its own).
  *
- *   node tests/redteam.mjs [--track cpp,cuda,hip | --track=cpp,cuda,hip] [--verbose]
+ *   node tests/redteam.mjs [--track cpp,cuda,hip,guided] [--verbose]     all four by default
  *
  * Grades every case in tests/redteam_<track>.json (written by red-team
  * agents for v4.3: an answer and whether a fair grader should accept or
@@ -30,25 +31,26 @@
  * (cases dropped or relabelled would hollow the 0-false-accept gate); more is
  * a warning: raise the floor in the baseline. A requested track with no
  * counts entry is a failure, and so is an empty case list. The default is every
- * pattern-graded track: cpp, cuda and hip (HIP-SPEC 7.7).
+ * pattern-graded track: cpp, cuda and hip (HIP-SPEC 7.7), and guided.
  * Exit 0 when green (warnings allowed), 1 on any failure, 2 on bad usage
  * (an unknown argument, or a --track with no value or an unknown track).
  */
 import fs from 'fs';
 import path from 'path';
 import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, flattenTiers } from './lib/template_extract.mjs';
+import { runGuided } from './lib/redteam_guided.mjs';
 
-const USAGE = 'usage: node tests/redteam.mjs [--track cpp,cuda,hip | --track=cpp,cuda,hip] [--verbose]';
+const USAGE = 'usage: node tests/redteam.mjs [--track cpp,cuda,hip,guided] [--verbose]';
 const usage = (msg) => { console.error(msg + '\n' + USAGE); process.exit(2); };
 let VERBOSE = false;
-let trackArg = 'cpp,cuda,hip';
+let trackArg = 'cpp,cuda,hip,guided';
 {
   const argv = process.argv.slice(2);
   for (let k = 0; k < argv.length; k++) {
     const a = argv[k];
     if (a === '--verbose') VERBOSE = true;
     else if (a === '--track') {
-      if (k + 1 >= argv.length || argv[k + 1].startsWith('--')) usage('--track: no track given (cpp, cuda, hip)');
+      if (k + 1 >= argv.length || argv[k + 1].startsWith('--')) usage('--track: no track given (cpp, cuda, hip, guided)');
       trackArg = argv[++k];
     } else if (a.startsWith('--track=')) trackArg = a.slice('--track='.length);
     else if (a === '-h' || a === '--help') { console.log(USAGE); process.exit(0); }
@@ -57,9 +59,9 @@ let trackArg = 'cpp,cuda,hip';
 }
 const TRACKS = trackArg.split(',').map((s) => s.trim()).filter(Boolean);
 for (const t of TRACKS) {
-  if (t !== 'cpp' && t !== 'cuda' && t !== 'hip') { console.error('unknown track: ' + t + ' (cpp, cuda, hip)'); process.exit(2); }
+  if (!['cpp', 'cuda', 'hip', 'guided'].includes(t)) { console.error('unknown track: ' + t + ' (cpp, cuda, hip, guided)'); process.exit(2); }
 }
-if (!TRACKS.length) { console.error('--track: no track given (cpp, cuda, hip)'); process.exit(2); }
+if (!TRACKS.length) { console.error('--track: no track given (cpp, cuda, hip, guided)'); process.exit(2); }
 
 const TESTS = path.join(REPO, 'tests');
 const BASELINE_FILE = path.join(TESTS, 'redteam_baseline.json');
@@ -78,6 +80,7 @@ const fail = (msg) => { failures++; console.log('  FAIL ' + msg); };
 const warn = (msg) => { warnings++; console.log('  WARN ' + msg); };
 
 for (const track of TRACKS) {
+  if (track === 'guided') { runGuided({ baseline, fail, warn, verbose: VERBOSE }); continue; }
   const Eng = ENGINE_OF[track];
   const qs = new Map(flattenTiers(loadTrackQuestions(tpl, track)).map(({ q }) => [q.id, q]));
   const file = 'tests/redteam_' + track + '.json';
