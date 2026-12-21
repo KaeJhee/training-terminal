@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gq4Dgb4una+9AHIvKj16V7wvX1Zma9c9a0/trG1ko3M=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Un5Pn1GApmltvtxvY2EZBT+IqRAyzqDsHt6vq3C/coU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -29326,6 +29326,10 @@ function stringifyArg(v) {
       const exam = ExamRun.read();
       if (exam && BEG_TRACKS.includes(exam.track)) {
         this.writeWrapped(this.C.dim + `  Your ${trackLabel(exam.track)} exam is paused at question ${exam.a.length + 1} of ${BEG_EXAM_N}. Type \`start ${exam.track} beginner exam\` to go on.` + this.C.reset);
+      }
+      // For learners from before the beginner tier, once.
+      if (BEG_TRACKS.length && this.state.totalCompleted() && !BegLog.any() && BegLog.news()) {
+        this.writeWrapped(this.C.amber + '  New in v5.0: a new track starts with Absolute Beginner, ten short steps from zero. Tracks you have begun stay open.' + this.C.reset);
       }
       // v4.5 (H13, U7): a learner already past CUDA Intermediate is told
       // once that HIP is open (seen key hip:announced; _promote marks it

@@ -25,7 +25,7 @@ This file owns the code hooks, the item schema (4.1), the guided engine, the exa
 | C5, exam formats not stated | A `write` item in an exam can time out, be aborted with Ctrl+C, or fall back to Python's degraded pattern mode, so a pass could depend on the network. `type_along` shows its own answer. | Exam items use `choose`, `spot_mistake`, `predict` and `fill_gap` only. At least 5 of 12 are typed, so choosing letters blindly can never pass (7 right at most). |
 | C5, "lists the book sections to read" | Six tracks have no book in v5.0.0 (C7). | Each exam group carries `read` references. A track without a book lists its BEG pages and items instead (`start sql beginner 3`). |
 | C3 with sprint, daily and map | Any completed core question clears BEG, and `unlockedPool` offers Introductory to everyone, so one correct `daily` or `sprint` answer would skip the tier by accident. | Sprint, daily and map previews are gated by `coreOpen` (section 2). |
-| C3 for existing learners | A learner deep in C++ who has done nothing in Rust now starts Rust at BEG. C3 implies it, but it is a visible change. | Keep C3. The first screen of the tier offers the exam in one line, and a "New in v5.0" boot line says it. |
+| C3 for existing learners | A learner deep in C++ who has done nothing in Rust now starts Rust at BEG. C3 implies it, but it is a visible change. | Keep C3. The first screen of the tier offers the exam in one line, and a "New in v5.0" boot line says it, once, to learners with core progress and no beginner progress. |
 | C2, "share-code bit positions do not move" | True, but the 72-character code has no spare room, and a longer GT1 code makes every older release say "wrong length ... cut off, or extra characters?", which is false (section 8.3). | GT2 as a separate version. Older releases then say "share code version is not supported here". |
 | C8, "new storage lives in ghost.* keys" | `export` prints only `ghostTerminal.state`, so BEG progress would be lost in a JSON move. | `exportJson` adds one top-level field, `beginner`. Older `_normalize` versions ignore it (section 8.2). |
 
@@ -124,7 +124,7 @@ function drawExam(pool, seed, last) // 7.1, pure; and begOrder(item, seed), the 
 | E44 | `storage` listener | state and ledger keys | On `ghost.beg.v1` or `ghost.exam.v1`: re-render rail, header, map and bar; no settle, no merge. The rail is left alone when nothing in it changed and keeps the keyboard focus on its row when it did. A reset or import writes `{"v":1}` before it removes or replaces a key: removing a key that is not stored sends no event, and another tab may hold a write that failed | Two-tab test |
 | E48 | `theme-boot.js` | theme and motion | No change | |
 | E49 | `build.py`: `TIER_NUMS`, `extract_valid_qids`, `QID_TRACK_PREFIX`, `build_track_bundle` | five tier files | `TIER_NUMS` unchanged. Valid qids gain the BEG ids, so `<<qid:cpp_beg_03>>` links work | |
-| E50 | `tools/og_shot.mjs`, `tools/readme_shot.mjs` | seed core progress | Seed `ghost.beg.v1` too | |
+| E50 | `tools/og_shot.mjs`, `tools/readme_shot.mjs` | seed core progress; `readme_shot` seeds nothing | `og_shot` seeds `ghost.beg.v1` too (`begSeed`). `readme_shot` shows a new learner's screen, so it needs no seed | |
 
 `sw.js` is covered in section 10. Tests are covered in section 11.
 

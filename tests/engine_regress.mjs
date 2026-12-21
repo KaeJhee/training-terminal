@@ -8814,6 +8814,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       if (gaps > 1) {
         const [one, two] = f.right();
         f.eq(fails, 'gap prompt', app.prompt, `gap 1 of ${gaps}> `);
+        await f.send('zz9\r'); f.eq(fails, 'a wrong gap 1 says nothing', [app.prompt, a()], [`gap 2 of ${gaps}> `, want]); await f.send('back\r');
         await f.send(one + '\r'); f.eq(fails, 'gap 2', app.prompt, `gap 2 of ${gaps}> `);
         await f.send('\r'); f.eq(fails, 'an empty gap 2', app.prompt, `gap 2 of ${gaps}> `);
         await f.send('back\r'); f.eq(fails, 'back', [app.prompt, f.at()], [`gap 1 of ${gaps}> `, 'item ' + n]);
@@ -8914,8 +8915,17 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const pR2 = await pR.context().newPage(); await pR2.goto(pageUrl, { waitUntil: 'domcontentloaded' }); await setUp(pR2); await pR.close();
     const at6 = await pR2.evaluate(async () => { await window.__f.start('cpp beginner exam'); return window.__f.question()[0]; });
     if (at6 !== 6) fails.push('a closed tab: question ' + at6);
+    // The one line about the tier at boot: for a learner from before it, once. And E34's place.
+    const boot = async () => { await pR2.reload({ waitUntil: 'domcontentloaded' }); await setUp(pR2); return pR2.evaluate(() => window.__f.text()); };
+    const NEW = 'New in v5.0: a new track starts with Absolute Beginner';
+    await pR2.evaluate(() => { const f = window.__f; f.fresh(); f.upTo(6); return f.start('cpp'); });
+    let b = await boot();
+    if (b.includes(NEW) || !b.includes('Previous session: C++ (Absolute Beginner, 6/10). Type `start cpp` to resume.')) fails.push('boot in the tier: ' + b);
+    await pR2.evaluate(() => window.__f.fresh()); b = await boot(); if (b.includes(NEW)) fails.push('boot of a new learner: ' + b);
+    await pR2.evaluate(() => { window.__f.fresh(); window.__ghost.app.state.markComplete('sql', 'sql_intro_01'); }); b = await boot() + '|' + await boot();
+    if (b.split(NEW).length !== 2 || b.indexOf(NEW) > b.indexOf('|')) fails.push('boot of a v4.5 learner, twice: ' + b);
     await pR2.context().close();
-    report('v5.0 E73, E34: a reload or a closed tab at question 5 pauses it: the same item, the same option order, and the boot line names it', fails);
+    report('v5.0 E73, E34: a reload or a closed tab at question 5 pauses it: the same item, the same option order, and the boot line names it; `Previous session` names the tier, and a v4.5 learner hears of it once', fails);
   }
 
   report('v5.0 E73: paused: `exam new`, another track and a changed pool each drop the run after one line and count nothing; reset and import delete it', await p.evaluate(async () => {
