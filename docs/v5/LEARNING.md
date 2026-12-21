@@ -682,7 +682,7 @@ Then page 1:
       "structure": "int tire_count = 8;",
       "structure_alts": [],
       "required": [],
-      "forbidden": [],
+      "forbidden": ["'"],
       "decl_types": {"tire_count": {"type": "int", "deduce": "int prvalue"}},
       "init": {},
       "counts": {},
