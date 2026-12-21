@@ -169,15 +169,14 @@
       "run": {"stdout": "Door is open"}
     },
     {
-      "id": "cpp_bx_17", "group": "printing", "fmt": "fill_gap", "concepts": ["cout", "string-literal"], "assumes": ["insertion-operator", "std-prefix", "semicolon"],
-      "prompt": "Write the missing pieces, so that the word Full appears on the screen.",
-      "code": ["[[1]] << [[2]][[3]]"],
+      "id": "cpp_bx_17", "group": "printing", "fmt": "fill_gap", "concepts": ["cout", "string-literal"], "assumes": ["insertion-operator", "std-prefix"],
+      "prompt": "Fill the gaps, so that the word Full appears on the screen.",
+      "code": ["[[1]] << [[2]];"],
       "blanks": [
         {"accept": ["std::cout"], "label": "the screen"},
-        {"accept": ["\"Full\""], "label": "the text"},
-        {"accept": [";"], "label": "the end mark"}
+        {"accept": ["\"Full\""], "label": "the text"}
       ],
-      "why": "std::cout is the screen, the text sits between quote marks, and the semicolon ends the statement.",
+      "why": "std::cout is the screen, with std:: in front. The text to show sits between quote marks.",
       "run": {"stdout": "Full"}
     },
     {
@@ -312,7 +311,7 @@
       "run": {"stdout": "12"}
     },
     {
-      "id": "cpp_bx_32", "group": "changing", "fmt": "spot_mistake", "concepts": ["assignment", "variable"], "assumes": ["int", "initialisation", "variable-use", "cout", "compiler"],
+      "id": "cpp_bx_32", "group": "changing", "fmt": "spot_mistake", "concepts": ["assignment"], "assumes": ["variable", "int", "initialisation", "variable-use", "cout", "compiler"],
       "prompt": "This should show 3 and then, right after it, 5. But the compiler stops. Which line has the mistake?",
       "code": ["int cups = 3;", "std::cout << cups;", "int cups = 5;", "std::cout << cups;"],
       "target": "line", "answer": 3, "fix": "cups = 5;",

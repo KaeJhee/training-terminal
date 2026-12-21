@@ -184,7 +184,7 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 | `hints` | tier items | exactly 3 (L-5). None on exam items. A `write` item has them in `q.hints` |
 | `code` | as below | array of at most 8 lines, each at most 37 characters (the phone terminal has 41 columns, less a 4-space indent). Longer is an error, `steps[].line` and accepted answers included |
 | `concepts`, `assumes` | all | ids from `concepts.json`; at most 2 in `concepts` (L-4) |
-| `run` | items with `code` or `steps`, except `choose` (optional there) and items with `proof` | `{"pre":[...], "post":[...], "stdout":"..."}`: how the code gate executes the item (section 11.3). `stdout` is optional in CUDA and HIP |
+| `run` | items with `code` or `steps`, except `choose` (optional there) and items with `proof` | `{"pre":[...], "post":[...], "stdout":"..."}`: how the code gate executes the item (section 11.3). On a `choose` without `code` the right option is the program, and every other option must stop or print something else. `stdout` is optional in CUDA and HIP |
 | `coach` | `type_along`, `write` | `[[regex, say], ...]`, tried in order: on `write` against the text as typed, on `type_along` against the folded text of 5.1 (L-12) |
 | `miss` | `type_along`, `write`, typed `predict`; per blank in `fill_gap` | the text when nothing more exact matches (L-13). Required on tier items |
 | `wrong` | typed `predict`; per blank in `fill_gap` | `[{"input": "Int" or ["Int","INT"], "say": "..."}]` (L-14) |
@@ -198,6 +198,8 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 | `predict` | `code` (optional with `proof`: some CUDA and HIP items ask about numbers in words), and either `options`, or `expect` with optional `accept` and `wrong`, and `miss` (typed; one line of output only) |
 | `choose` | `options: [{"text":"...","ok":true,"why":"..."}]`, 2-5 of them, exactly one `ok`; `fixed:true` stops shuffling (in a `predict` too). `code` is optional: SQL draws its small table there |
 | `write` | `q`: a question in the bank's own shape for that track, with 3 `hints` and without `tags`. Python may add `q.hidden`, in the shape of `PYTHON_HIDDEN` |
+
+**Labels of gaps.** `blanks[].label` is for authors and checks. The page does not show it (`gap 1 of 2>`), so every `fill_gap` prompt has to say by itself what goes in, and two gaps never touch in new items (`__2____3__` reads as one).
 
 **When a reason may be left out.** The right option, line or token needs none: the item's `why` covers it. Every other option, line or token of a **tier** item has one. An **exam** item has only the item's `why`: no `why` on options, no `whys`, no `wrong`, no `miss`.
 
@@ -544,10 +546,12 @@ The set is written by an agent that sees the items but not the engine. At least 
 
 ### 11.3 Code gate (E94)
 
-For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, sqlite3 with the site's seed, `rustc`, `g++`), and compare stdout with `run.stdout`, which must equal `expect` or the right option.
+For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, sqlite3 with the site's seed, `rustc`, `g++`), and compare stdout with `run.stdout`, which must equal `expect`. No wrong option of a `predict` may be the output. Where the right option says it in words, the gate lists the item for a reader (LEARNING.md 2.2). A final newline counts in C++; the one that Python's `print` adds need not be in `run.stdout`.
+
+`tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++ and Python; the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
 
 - `fill_gap`: every accepted combination runs and gives the same output.
-- `spot_mistake`: the code as shown must fail to build or give the wrong output, and must be right with `fix`.
+- `spot_mistake`: the code as shown, without `post`, must fail to build, with the first message about the marked line or the one below, or give the wrong output. It must be right with `fix`.
 - CUDA and HIP compile only (no GPU in CI), so their `predict` items, and a `spot_mistake` whose wrong line compiles (`hip_beg_07`), carry `proof`, a one-line reason a second reviewer signs. Without `proof`, a `spot_mistake` must fail to compile.
 - C++, CUDA and HIP `write` items are passed to `cpp_compile_gate.py --bank`.
 

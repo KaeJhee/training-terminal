@@ -22,7 +22,7 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { examCopies } from './lib/exam_copies.mjs';
-import { REPO, readTemplate, extractClassBlock, loadGuidedEngine, loadPatternEngines } from './lib/template_extract.mjs';
+import { REPO, readTemplate, extractClassBlock, loadGuidedEngine, loadPatternEngines, loadTrackQuestions } from './lib/template_extract.mjs';
 
 const VERBOSE = process.argv.includes('--verbose');
 const tpl = readTemplate();
@@ -625,6 +625,12 @@ section('coach', () => {
     check(G.coachText(ten, typed) === want, `2.12: ${typed}`, G.coachText(ten, typed));
   }
   for (const m of part.slice(0, part.indexOf('| Typed')).split('Accepted:')[1].split('The engine also')[0].matchAll(/`(.+?)`/g)) check(CppEngine.grade(m[1], ten.q).ok, `2.12 accepted: ${m[1]}`);
+
+  // L-17, L-19: the first core question is item 10 with another name and value, and item 10 takes each of its spellings.
+  const first = loadTrackQuestions(tpl, 'cpp').introductory[0], as = (t, ...pairs) => pairs.reduce((x, [from, to]) => x.replace(new RegExp(`\\b${from}\\b`, 'g'), to), t);
+  check(first.id === 'cpp_intro_01' && as(ten.q.assertion.structure, ['tire_count', 'bay_count'], ['8', '4']) === first.assertion.structure, 'L-17: item 10 leads to cpp_intro_01', first.assertion.structure);
+  check(first.qa.accept.length >= 6, 'L-19: 6 spellings', first.qa.accept.length);
+  for (const x of first.qa.accept) check(CppEngine.grade(as(x, ['bay_count', 'tire_count'], ['4', '8']), ten.q).ok, `L-19: item 10 accepts ${x}, renamed`);
 
   // L-48: [item, a text that says a part is right, near misses with the text each must get]
   const c1 = Object.fromEntries(byId.cpp_beg_01.coach), c4 = Object.fromEntries(byId.cpp_beg_04.coach);

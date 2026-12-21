@@ -60,6 +60,7 @@ BUILD = load_build()
 
 class Cpp:
     adds_newline = False
+    END = '<end>'       # printed last: Compiler Explorer gives lines, so a final newline would be lost
 
     def __init__(self, args):
         self.backend = book.GodboltRunner('cpp') if args.godbolt else book.LocalRunner('cpp')
@@ -69,14 +70,14 @@ class Cpp:
 
     def run(self, pre, code, post, strict):
         source = '\n'.join(['#include <iostream>', '#include <string>', 'int main() {', *pre, '#line 1 "book"', *code,
-                            '#line 1 "after"', *post, '}', ''])
+                            '#line 1 "after"', *post, f'std::cout << "{self.END}";', '}', ''])
         res = gate.run_compile(self.backend, self.cache, source, (book.STRICT if strict else book.FLAGS) + [book.RUN])
         if res['timed_out']:
             raise SystemExit('beginner_gate: the compiler ran out of time')
         if not res['ok']:
             return {'ok': False, 'stdout': '', 'line': book.error_line(res),
                     'error': next(iter(book.diagnostics(res, 'error')), res['stderr'].strip()[:300])}
-        return {'ok': res['code'] == 0, 'stdout': res['stdout'], 'line': None, 'error': res['run_stderr'].strip()[:300]}
+        return {'ok': res['code'] == 0, 'stdout': res['stdout'].removesuffix(self.END), 'line': None, 'error': res['run_stderr'].strip()[:300]}
 
     def write(self, q):
         with tempfile.TemporaryDirectory() as d:

@@ -272,6 +272,9 @@
         {"input": ["7", "8"], "say": "It looks as if you added the 2 and the 5. The box does not collect values. Each new one replaces the old one."},
         {"input": "1", "say": "Line 3 does more than put 1 in. It reads the box first, then adds 1 to what it finds."},
         {"input": "cars", "say": "There are no quote marks around cars on line 4, so C++ looks in the box. What is in there?"},
+        {"input": ["cars = 6", "cars=6", "cars: 6", "cars 6"], "say": "You followed the box all the way. The screen shows only what is inside it, never its name."},
+        {"input": "6;", "say": "The semicolon ends the statement in the code. It never reaches the screen, so leave it out."},
+        {"input": ["six", "Six"], "say": "Write it the way the screen shows it: with a digit, not as a word."},
         {"input": ["5+1", "5 + 1", "51", "cars + 1", "cars+1"], "say": "The adding is done before the box is filled, so one number comes out. Which one?"},
         {
           "input": ["256", "2 5 6", "2, 5, 6"],
@@ -356,7 +359,7 @@
         ],
         ["^\\s*(double|float|long|short|char|bool)\\b", "That is a real type, but the task asks for an int."],
         ["^\\s*int\\s*=", "The type is in the right place. The name is missing. What name does the task give?"],
-        ["^\\s*int\\s+\\d", "The box goes on the left of = and the value on the right. Turn them around."],
+        ["^\\s*(?:int\\s+\\d|\\d+\\s*=)", "The box goes on the left of = and the value on the right. Turn them around."],
         ["^\\s*int\\s+tire(\\s+|-)count", "A name cannot have a space or a dash in it. Join the two words with an underscore, as the task does."],
         [
           "^\\s*int\\s+tire_count\\s*;?\\s*$",
