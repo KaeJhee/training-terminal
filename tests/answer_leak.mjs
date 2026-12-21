@@ -1258,9 +1258,10 @@ function lessonNearCopies() {
 
 /** The book in `dir`: one line per finding, or { harnessError }. */
 async function checkBook(dir) {
-  const t0 = Date.now(), py = findPython();
+  const t0 = Date.now(), py = findPython(), root = path.resolve(ROOT, dir);
+  if (!['books', 'glossary'].some((d) => fs.existsSync(path.join(root, d)))) return { dir, harnessError: 'no such folder with books/ or glossary/ in it' };
   if (!py) return { dir, skipped: 'no python3 to run build.py --dump-book' };
-  const r = spawnSync(py, ['build.py', '--dump-book', 'cpp', '--content', dir], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const r = spawnSync(py, ['build.py', '--dump-book', 'cpp', '--content', root], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
   if (!r.stdout || r.status === 2) return { dir, harnessError: 'build.py --dump-book cpp: ' + (r.stderr || 'no output').trim().slice(0, 400) };
   const pieces = bookPieces(JSON.parse(r.stdout));
   if (!pieces.codes.length && !pieces.texts.length) return { dir, skipped: 'nothing written yet' };
