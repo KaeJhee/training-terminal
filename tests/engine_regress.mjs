@@ -104,6 +104,7 @@
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
+import { begSeed, openBeginner } from './lib/beg_seed.mjs';
 
 const pageUrl = process.argv[2] || 'http://127.0.0.1:8765/';
 // HIP-SPEC 7.2 / section 8: the Checkpoint B switch. Once tests/hip_bank.json
@@ -125,7 +126,14 @@ if (!chromium) { console.error('playwright chromium export not found'); process.
 const launchOpts = { headless: true, args: ['--disable-dev-shm-usage'] };
 if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
 const browser = await chromium.launch(launchOpts);
-const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+// v5.0 E92: a context in which every beginner tier is passed, for the rows about
+// core questions. A row about a new learner opens its own with browser.newContext.
+const newContext = async (opts) => {
+  const c = await browser.newContext(opts);
+  await c.addInitScript(begSeed);
+  return c;
+};
+const context = await newContext({ viewport: { width: 1280, height: 800 } });
 const origin = new URL(pageUrl).origin;
 try { await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin }); } catch (_) {}
 await context.addInitScript(() => {
@@ -352,7 +360,7 @@ report('terminal: emoji / CJK editing never splits a surrogate pair', await page
   if (w0 - w1 < 3) fails.push('one wheel notch scrolled ' + (w0 - w1) + ' rows (5.5: 4-5)');
   await page.evaluate(() => { const { app } = window.__ghost; app.term.clear(); app.term.scrollToBottom(); window.__t.clear(app); });
 
-  const mctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+  const mctx = await newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
   const mp = await mctx.newPage();
   const mErrors = [];
   mp.on('pageerror', (e) => mErrors.push(e.message));
@@ -686,7 +694,7 @@ if (!process.env.SKIP_PYTHON) {
 // checks above and the offline reload below must not see.
 {
   const jsSolutions = JSON.parse(fs.readFileSync(new URL('./js_solutions.json', import.meta.url), 'utf8'));
-  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx2 = await newContext({ viewport: { width: 1280, height: 800 } });
   await ctx2.addInitScript(() => {
     window.__cspViolations = [];
     document.addEventListener('securitypolicyviolation', (e) => {
@@ -849,7 +857,7 @@ if (!process.env.SKIP_PYTHON) {
     const fails = [];
     const fresh = await p2.evaluate(async () => {
       const { app, QUESTIONS, PromoLog, PromoSeen } = window.__ghost;
-      app.state.resetAll(); PromoLog.clear(); PromoSeen.clear();
+      app.state.resetAll(); PromoLog.clear(); PromoSeen.clear(); window.__begSeed();
       const json = app.state.exportJson();
       const pool = QUESTIONS.sql.introductory;
       pool.slice(0, pool.length - 1).forEach((q) => app.state.markComplete('sql', q.id));
@@ -946,7 +954,7 @@ if (!process.env.SKIP_PYTHON) {
 // Own context, fresh storage, motion off: hint ladder, ledger, review,
 // topics, achievements. Grades go through the real doSubmit path.
 {
-  const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx3 = await newContext({ viewport: { width: 1280, height: 800 } });
   await ctx3.addInitScript(() => {
     window.__cspViolations = [];
     document.addEventListener('securitypolicyviolation', (e) => {
@@ -989,7 +997,7 @@ if (!process.env.SKIP_PYTHON) {
       async fresh() {
         const { app, LearnLog, Achievements, PromoLog, PromoSeen } = window.__ghost;
         if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
-        app.state.resetAll(); PromoLog.clear(); PromoSeen.clear(); LearnLog.clear(); Achievements.clear();
+        app.state.resetAll(); PromoLog.clear(); PromoSeen.clear(); LearnLog.clear(); Achievements.clear(); window.__begSeed();
         app._hintPos.clear(); app._review = null;
         app.ui.renderAll(app);
         return app;
@@ -1298,7 +1306,7 @@ if (!process.env.SKIP_PYTHON) {
     if (Achievements.award('test_sprint') !== false) fails.push('awarded twice');
     app.ui.renderAll(app);
     const lis = document.querySelectorAll('#achv-list li');
-    if (lis.length !== Achievements.registry.length) fails.push('panel rows ' + lis.length + ' vs registry ' + Achievements.registry.length);
+    if (lis.length !== Achievements.list().length) fails.push('panel rows ' + lis.length + ' vs ' + Achievements.list().length + ' listed');
     if (document.querySelectorAll('#achv-list li.earned').length !== Achievements.list().filter((d) => d.at).length) fails.push('earned rows differ');
     app.term.clear();
     await t.typeLine(app, 'achievements');
@@ -1331,6 +1339,7 @@ if (!process.env.SKIP_PYTHON) {
     const t = window.__t;
     const fails = [];
     if (app.mode !== 'IDLE') { app.onData('\x03'); await t.idle(app); }
+    window.__begSeed(false);   // progress of v4.5: core questions only
     const json = app.state.exportJson();
     if (/ghost\.|"items"|"got"/.test(json)) fails.push('export carries learning data');
     if (!Object.keys(LearnLog.read().items).length || !Achievements.list().some((d) => d.at)) fails.push('setup: nothing to clear');
@@ -1413,7 +1422,7 @@ if (!process.env.SKIP_PYTHON) {
 // doSubmit path; the clock and the local date are moved with a patched
 // Date.now (the app reads time only through Date.now).
 {
-  const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+  const ctx4 = await newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
   await ctx4.addInitScript(() => {
     window.__cspViolations = [];
     document.addEventListener('securitypolicyviolation', (e) => {
@@ -1469,7 +1478,7 @@ if (!process.env.SKIP_PYTHON) {
       async fresh() {
         const g = window.__ghost, app = g.app;
         if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
-        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear(); window.__begSeed();
         g.SprintLog.clear(); g.DailyLog.clear();
         app._hintPos.clear(); app._review = null; app._practice = null; app._scratch = null;
         app._page = { t0: Date.now(), track: null, attempts: 0, correct: 0, run: 0, best: 0, cleared: new Set(), tags: new Map(), tracks: new Set() };
@@ -2495,7 +2504,7 @@ if (!process.env.SKIP_PYTHON) {
 // strict, and theme-boot.js setting <html data-theme / data-motion> before
 // <body> exists.
 {
-  const ctx5 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx5 = await newContext({ viewport: { width: 1280, height: 800 } });
   try { await ctx5.grantPermissions(['clipboard-read', 'clipboard-write'], { origin }); } catch (_) {}
   await ctx5.addInitScript(() => {
     window.__cspViolations = [];
@@ -2540,7 +2549,7 @@ if (!process.env.SKIP_PYTHON) {
         const g = window.__ghost, app = g.app;
         if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
         if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
-        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear(); window.__begSeed(false);   // so `share` writes GT1
         g.SprintLog.clear(); g.DailyLog.clear();
         app.term.clear();
         return app;
@@ -2633,7 +2642,8 @@ if (!process.env.SKIP_PYTHON) {
     reject('not text', 42, /must be text/);
     reject('no prefix', 'hello world', /not a share code/);
     reject('json', '{"completed":{}}', /not a share code/);
-    reject('version 2', 'GT2-' + body, /version/);
+    reject('version 3', 'GT3-' + body, /version/);
+    reject('a GT1 body as GT2', 'GT2-' + body, /wrong length/);
     reject('version 10', 'GT10-' + body, /version/);
     reject('bad characters', 'GT1-' + body.slice(0, -1) + '=', /characters/);
     reject('markup', 'GT1-<img src=x onerror=alert(1)>' + body.slice(0, 10), /characters/);
@@ -2879,7 +2889,7 @@ if (!process.env.SKIP_PYTHON) {
   // copies (user activation) or says to copy by hand; it never hangs.
   {
     const fails = [];
-    const c6 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const c6 = await newContext({ viewport: { width: 1280, height: 800 } });
     await c6.addInitScript(() => { try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {} });
     const p6 = await c6.newPage();
     const e6 = [];
@@ -2915,7 +2925,7 @@ if (!process.env.SKIP_PYTHON) {
   // theme-boot.js: the stored theme and motion are on <html> before <body>
   // exists (the inline page script only runs at the end of <body>).
   const firstFrame = async (init) => {
-    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const c = await newContext({ viewport: { width: 1280, height: 800 } });
     await c.addInitScript(init);
     await c.addInitScript(() => {
       window.__first = null;
@@ -2972,7 +2982,7 @@ if (!process.env.SKIP_PYTHON) {
 // need CUDA questions say "needs cuda questions" (and do not fail) while
 // QUESTIONS.cuda is empty; they run in full once the bank is loaded.
 {
-  const ctx7 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx7 = await newContext({ viewport: { width: 1280, height: 800 } });
   await ctx7.addInitScript(() => {
     window.__cspViolations = [];
     document.addEventListener('securitypolicyviolation', (e) => {
@@ -3018,7 +3028,7 @@ if (!process.env.SKIP_PYTHON) {
         const g = window.__ghost, app = g.app;
         if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
         if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
-        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear(); window.__begSeed();
         g.SprintLog.clear(); g.DailyLog.clear();
         app._hintPos.clear(); app._missPos.clear(); app._review = null; app._practice = null; app._scratch = null; app.currentQ = null;
         app._lastPromoInfo = null;
@@ -3364,7 +3374,7 @@ if (!process.env.SKIP_PYTHON) {
     let dec = null;
     try { dec = ShareCode.decode(V42); } catch (e) { fails.push('legacy code refused: ' + e.message); return { fails }; }
     if (!dec.legacy || Object.keys(dec.completed).sort().join() !== 'javascript,python,rust,sql') fails.push('decode: ' + JSON.stringify(Object.keys(dec.completed)) + ' legacy ' + dec.legacy);
-    await t.fresh();
+    await t.fresh(); window.__begSeed(false);
     // This device: SQL / Rust progress the code replaces, C++ / CUDA progress it keeps.
     app.state.markComplete('sql', 'sql_am_01');
     app.state.markComplete('rust', 'rs_intro_05');
@@ -3466,7 +3476,7 @@ if (!process.env.SKIP_PYTHON) {
     if (dec.tracks.join() !== (hip ? six.join() : g.TRACKS.join())) fails.push('decode tracks ' + dec.tracks.join());
     ['sql', 'cpp', 'cuda'].forEach((tr) => { if (Object.keys(dec.completed[tr] || {}).sort().join() !== want[tr]) fails.push('decode ' + tr + ': ' + Object.keys(dec.completed[tr] || {}).join()); });
     if (dec.activeTrack !== 'cuda') fails.push('decode active ' + dec.activeTrack);
-    await t.fresh();
+    await t.fresh(); window.__begSeed(false);
     app.state.markComplete('sql', 'sql_am_01');
     app.state.markComplete('rust', 'rs_intro_05');
     const hipKeep = hip ? ['introductory', 'amateur', 'intermediate', 'experienced', 'master'].map((ti) => (Q.hip[ti] || [])[0]).filter(Boolean)[0].id : null;
@@ -4276,12 +4286,12 @@ if (!process.env.SKIP_PYTHON) {
     return fails;
   }));
 
-  report('v4.5 A2/H8: 21 achievements (All 300 (six), All 350, Porter, HIP closed); six original tracks closed earn full_clear and all:full but not full_clear7 / all:full7', await p7.evaluate(async () => {
+  report('v4.5 A2/H8: 21 achievements, v5.0 27 with six that wait for a tier or a book (All 300 (six), All 350, Porter, HIP closed); six original tracks closed earn full_clear and all:full but not full_clear7 / all:full7', await p7.evaluate(async () => {
     const g = window.__ghost, { app, PromoSeen, Achievements } = g;
     const t = window.__t;
     const fails = [];
     await t.fresh();
-    if (Achievements.registry.length !== 21) fails.push('registry has ' + Achievements.registry.length + ' achievements (want 21)');
+    if (Achievements.registry.length !== 27) fails.push('registry has ' + Achievements.registry.length + ' achievements (want 27)');
     app.ui.renderAll(app);
     const lis = document.querySelectorAll('#achv-list li');
     if (lis.length !== 21) fails.push('panel rows ' + lis.length);
@@ -4580,7 +4590,7 @@ if (!process.env.SKIP_PYTHON) {
   // "C++ / CUDA / HIP GRADER" (23 characters) included.
   {
     const fails = [];
-    const bctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const bctx = await newContext({ viewport: { width: 375, height: 812 } });
     await bctx.addInitScript(() => { try { localStorage.setItem('ghost.motion', 'reduced'); } catch (_) {} });
     const bp = await bctx.newPage();
     const bErr = [];
@@ -4707,7 +4717,7 @@ if (!process.env.SKIP_PYTHON) {
 // the old builds themselves; two pages of one context may share a renderer,
 // so the storage-event cases do not prove the cross-process timing.
 {
-  const ctx8 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx8 = await newContext({ viewport: { width: 1280, height: 800 } });
   await ctx8.addInitScript(() => {
     window.__cspViolations = [];
     document.addEventListener('securitypolicyviolation', (e) => {
@@ -4735,7 +4745,7 @@ if (!process.env.SKIP_PYTHON) {
           const g = window.__ghost, app = g.app;
           if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
           if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
-          app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+          app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear(); window.__begSeed();
           g.SprintLog.clear(); g.DailyLog.clear();
           app._hintPos.clear(); app._missPos.clear(); app._review = null; app._practice = null; app._scratch = null; app.currentQ = null;
           app.inputBuffer = ''; app.cursorPos = 0;
@@ -5456,7 +5466,7 @@ if (!process.env.SKIP_PYTHON) {
   // so the probe worker does not leak into later checks.
   {
     const fails = [];
-    const ctx9 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const ctx9 = await newContext({ viewport: { width: 1280, height: 800 } });
     await ctx9.addInitScript(() => { try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {} });
     const p9 = await ctx9.newPage();
     const p9Errors = [];
@@ -5818,7 +5828,7 @@ if (!process.env.SKIP_PYTHON) {
 // the v4.3.1 one; the stale writers are hand-written localStorage writes in
 // the shape those releases produce, as in the v4.3.1 block.
 {
-  const ctxH = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctxH = await newContext({ viewport: { width: 1280, height: 800 } });
   await ctxH.addInitScript(() => {
     window.__cspViolations = [];
     document.addEventListener('securitypolicyviolation', (e) => {
@@ -5838,7 +5848,7 @@ if (!process.env.SKIP_PYTHON) {
           const g = window.__ghost, app = g.app;
           if (app.mode !== 'IDLE') { app.onData('\x03'); await new Promise((r) => setTimeout(r, 50)); }
           if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
-          app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+          app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear(); window.__begSeed();
           g.SprintLog.clear(); g.DailyLog.clear(); app.currentQ = null;
           app.ui.renderAll(app); app.updateActionBar();
         },
@@ -6261,7 +6271,7 @@ if (!process.env.SKIP_PYTHON) {
 //      event), no network request, no CSP violation; CSV cells escaped.
 {
   const statsJsSol = JSON.parse(fs.readFileSync(new URL('./js_solutions.json', import.meta.url), 'utf8'));
-  const ctxS = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+  const ctxS = await newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
   const initS = () => {
     window.__cspViolations = [];
     document.addEventListener('securitypolicyviolation', (e) => {
@@ -6289,7 +6299,7 @@ if (!process.env.SKIP_PYTHON) {
         const g = window.__ghost, app = g.app;
         if (app.mode !== 'IDLE') { app.onData('\x03'); await this.idle(app); }
         if (app.mode !== 'IDLE') { app.mode = 'IDLE'; app.prompt = 'GHOST> '; }
-        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+        app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear(); window.__begSeed();
         g.SprintLog.clear(); g.DailyLog.clear(); g.Stats.clear();
         app._hintPos.clear(); app._missPos.clear(); app._review = null; app._practice = null; app._scratch = null; app.currentQ = null;
         app.inputBuffer = ''; app.cursorPos = 0;
@@ -6509,7 +6519,7 @@ if (!process.env.SKIP_PYTHON) {
   });
   {
     const fails = await statsRun(pS);
-    const mctx = await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
+    const mctx = await newContext({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
     await mctx.addInitScript(initS);
     const mp = await mctx.newPage();
     const mErr = [];
@@ -7416,6 +7426,530 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await context.setOffline(false);
   }
   report('service worker: versioned precache, offline reload works', fails);
+}
+
+// ------------------------------------------ Absolute Beginner: state (v5.0)
+// E75, E76, E78, E79 of docs/v5/ENGINEERING.md. The page is the built one with
+// the tier switched on for SQL, C++ and CUDA; storage is truly empty at the start.
+{
+  const open = openBeginner(await (await fetch(pageUrl)).text(), ['sql', 'cpp', 'cuda']);
+  const ctxG = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  await ctxG.addInitScript(() => { try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {} });
+  await ctxG.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: open }));
+  const gErrors = [];
+  const openPage = async (ctx = ctxG) => {
+    const p = await ctx.newPage();
+    p.on('pageerror', (e) => gErrors.push(e.message));
+    await p.goto(pageUrl, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await p.waitForFunction(() => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready && window.BEGINNER_BUNDLE, null, { timeout: 30000 });
+    await p.evaluate(() => {
+      const KEY = 'ghost.beg.v1', XKEY = 'ghost.exam.v1';
+      window.__b = {
+        KEY, XKEY,
+        /** Store a value (text as it is, else as JSON); returns BegLog's reading. */
+        put(v, key = KEY) { localStorage.setItem(key, typeof v === 'string' ? v : JSON.stringify(v)); return window.__ghost.BegLog.read(); },
+        eq(fails, label, got, want) { if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(label + ': ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)); },
+        fresh() {
+          const g = window.__ghost;
+          g.app.state.resetAll(); g.PromoLog.clear(); g.PromoSeen.clear(); g.LearnLog.clear(); g.Achievements.clear();
+          g.BegLog.clear(); g.ExamRun.clear(); localStorage.removeItem('ghost.book.v1'); localStorage.removeItem('ghost.gloss.v1');
+          g.app.term.clear();
+        },
+        ids: (n = 12, track = 'cpp') => Array.from({ length: n }, (_, i) => track + '_bx_' + String(i + 1).padStart(2, '0')),
+        async screen() {
+          const app = window.__ghost.app;
+          await new Promise((r) => app.term.write('', r));
+          const b = app.term.buffer.active, out = [];
+          for (let i = 0; i < b.length; i++) out.push((b.getLine(i).isWrapped ? '' : ' ') + b.getLine(i).translateToString(true));
+          return out.join('').replace(/\s+/g, ' ');
+        },
+        /** Type a line at the prompt; returns what #sr-live said meanwhile. */
+        async line(text) {
+          const app = window.__ghost.app, el = document.getElementById('sr-live'), said = [];
+          const mo = new MutationObserver(() => { if (el.textContent) said.push(el.textContent); });
+          mo.observe(el, { childList: true, characterData: true, subtree: true });
+          app.onData(text + '\r');
+          await new Promise((r) => setTimeout(r, 40));
+          for (let i = 0; app._busy && i < 400; i++) await new Promise((r) => setTimeout(r, 10));
+          mo.disconnect();
+          return [...new Set(said)];
+        },
+      };
+    });
+    return p;
+  };
+  const pG = await openPage();
+
+  report('v5.0 E11: begId, begState, begCleared, begTail and coreOpen, in that order of states; junk ids; a tier that is off', await pG.evaluate(() => {
+    const { app, BEG_TRACKS, BEG_PREFIX, BegLog, begId, begState, begCleared, begTail, coreOpen, QUESTIONS, TRACKS } = window.__ghost;
+    const { fresh, eq } = window.__b, s = app.state, fails = [];
+    eq(fails, 'open tracks', BEG_TRACKS, ['sql', 'cpp', 'cuda']);
+    eq(fails, 'begId', [begId('cpp', 3), begId('python', 10)], ['cpp_beg_03', 'py_beg_10']);
+    TRACKS.forEach((t) => { if (!QUESTIONS[t].introductory[0].id.startsWith(BEG_PREFIX[t] + '_')) fails.push('prefix of ' + t); });
+    const is = (label, t, state, tail, cleared) => eq(fails, label, [begState(s, t), begTail(s, t), begCleared(s, t)], [state, tail, cleared]);
+    fresh();
+    is('nothing', 'cpp', 'new', 'BEG 0/10', false);
+    is('tier off', 'python', 'off', '', true);
+    s.state.completed.cpp = { cpp_beg_01: true, nonsense: true, sql_intro_01: true };
+    is('junk in completed', 'cpp', 'new', 'BEG 0/10', false);
+    BegLog.page('cpp', 1); is('a page', 'cpp', 'progress', 'BEG 0/10', false);
+    for (let n = 1; n <= 9; n++) BegLog.done('cpp', n);
+    is('nine items', 'cpp', 'progress', 'BEG 9/10', false);
+    BegLog.exam('cpp', 9, [], []); is('and an exam at 9 of 12', 'cpp', 'progress', 'BEG 9/10', false);
+    s.markComplete('cpp', 'cpp_mas_10'); is('and a core question', 'cpp', 'skipped', 'SKIPPED', true);
+    BegLog.exam('cpp', 10, [], []); is('and an exam at 10 of 12', 'cpp', 'tested', 'TESTED OUT', true);
+    BegLog.done('cpp', 10); is('ten items', 'cpp', 'done', 'BEG 10/10', true);
+    is('another track', 'sql', 'new', 'BEG 0/10', false);
+    eq(fails, 'coreOpen', ['cpp', 'sql', 'python', 'cuda'].map((t) => coreOpen(s, t)), [true, false, true, false]);
+    fresh();
+    BegLog.replace({ cuda: { d: [], p: 1 } });
+    eq(fails, 'a locked track, tested out', [begCleared(s, 'cuda'), coreOpen(s, 'cuda')], [true, false]);
+    fresh();
+    return fails;
+  }));
+
+  report('v5.0 E75: ghost.beg.v1 drops bad values alone, reads a bad whole as empty, carries tracks of a later release', await pG.evaluate(() => {
+    const { app, BegLog, PromoStore, begState } = window.__ghost;
+    const { fresh, put, eq, ids, KEY } = window.__b, fails = [], none = { v: 1, t: {} };
+    fresh();
+    const cpp = { d: [1, 3] };
+    for (const bad of ['', '{', 'null', '7', '[]', '"x"', '{}', { t: { cpp } }, { v: 2, t: { cpp } }, { v: '1', t: { cpp } }, { v: 1 }, { v: 1, t: [] }, { v: 1, t: 'cpp' },
+      JSON.stringify({ v: 1, t: { cpp } }).padEnd(32769)]) eq(fails, 'whole ' + JSON.stringify(bad).slice(0, 40), put(bad), none);
+    eq(fails, 'just under the cap', put(JSON.stringify({ v: 1, t: { cpp } }).padEnd(32768)), { v: 1, t: { cpp } });
+    // [an entry as stored, the same entry as read]
+    const T = 1700000000000;
+    for (const [src, want] of [
+      [{ d: [3, 1, 3, 0, 11, 2.5, '4', null, -1, 10] }, { d: [1, 3, 10] }], [{ d: 'all' }, null], [{ d: { 1: 1 } }, null], [{ d: [] }, null], [[1, 2], null], ['x', null], [null, null],
+      [{ r: [4, 5, 1, true] }, { r: [1, 4] }], [{ d: [1], junk: 1, r: 9 }, { d: [1] }],
+      [{ i: { 3: { w: 2, h: 1, s: 1 }, 0: { w: 1 }, 11: { w: 1 }, x: { w: 1 }, 4: 5, 5: { w: -1, h: '2' } } }, { i: { 3: { w: 2, h: 1, s: 1 } } }],
+      [{ i: { 1: { w: 1e9, h: 9, s: 9 } } }, { i: { 1: { w: 99, h: 3, s: 1 } } }], [{ i: [] }, null],
+      [{ x: { n: 4, b: 9, at: T, p: T, l: ['cpp_bx_01'], g: ['steps', 'two-words'] } }, { x: { n: 4, b: 9, at: T, p: T, l: ['cpp_bx_01'], g: ['steps', 'two-words'] } }],
+      [{ x: { n: 1e6, b: 13, at: -5, p: 0, l: ['<b>', 'cpp_bx_1', 7], g: ['A', '<i>', ''] } }, { x: { n: 999, b: 12 } }],
+      [{ x: { p: '1700000000000' } }, null], [{ x: { p: true } }, null], [{ x: { p: 1e14 } }, null], [{ x: { l: [...ids(20), 'cpp_bx_01'] } }, { x: { l: ids(12) } }],
+      [{ c: 1 }, { c: 1 }], [{ c: true, d: [2] }, { d: [2] }],
+    ]) eq(fails, 'entry ' + JSON.stringify(src).slice(0, 60), put({ v: 1, t: { cpp: src, sql: { d: [7] } } }).t, Object.assign({ sql: { d: [7] } }, want && { cpp: want }));
+    // "Passed" needs a time.
+    put({ v: 1, t: { cpp: { x: { n: 3, b: 12 } } } });
+    eq(fails, 'a best score of 12 without p', begState(app.state, 'cpp'), 'progress');
+    eq(fails, 'n', [put({ v: 1, n: 1, t: {} }), put({ v: 1, n: 5, t: {} })], [{ v: 1, t: {}, n: 1 }, none]);
+    // Tracks this page does not know, and names that are not tracks.
+    put('{"v":1,"t":{"go":{"d":[2,99],"new":1},"zig":{"d":7},"constructor":{"d":[1]},"prototype":{"d":[1]},"__proto__":{"d":[1]},"Bad Name":{"d":[1]}}}');
+    eq(fails, 'a later track', BegLog.read(), { v: 1, t: { go: { d: [2] } } });
+    BegLog.done('cpp', 4);
+    eq(fails, 'a later track survives a write', JSON.parse(localStorage.getItem(KEY)), { v: 1, t: { cpp: { d: [4] }, go: { d: [2] } } });
+    BegLog.done('go', 5); BegLog.done('constructor', 5);
+    eq(fails, 'only known tracks are written', BegLog.read().t, { cpp: { d: [4] }, go: { d: [2] } });
+    const many = Object.fromEntries(Array.from({ length: 40 }, (_, k) => ['lang' + k, { d: [1] }]));
+    const kept = Object.keys(put({ v: 1, t: Object.assign(many, { hip: { d: [1] } }) }).t);
+    if (kept.length !== 16 || !kept.includes('hip')) fails.push('40 later tracks: kept ' + kept);
+    // The largest value the page can write is one it can read.
+    const all = { d: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], r: [1, 2, 3, 4], i: Object.fromEntries(Array.from({ length: 10 }, (_, k) => [k + 1, { w: 99, h: 3, s: 1 }])),
+      x: { n: 999, b: 12, at: 1e13, p: 1e13, l: ids(12, 'abcdefgh'), g: Array.from({ length: 12 }, (_, k) => 'g'.repeat(38) + (10 + k)) }, c: 1 };
+    const top = JSON.stringify({ v: 1, t: Object.fromEntries(Array.from({ length: 16 }, (_, k) => ['t'.repeat(22) + (10 + k), all])) });
+    if (top.length > 32768) fails.push('a full value has ' + top.length + ' characters');
+    if (JSON.stringify(put(top)) !== top) fails.push('a full value is changed by a read');
+    // One parse per stored text, and nobody can change what a read returns.
+    put({ v: 1, t: { cpp } });
+    const parse = JSON.parse; let calls = 0;
+    JSON.parse = function (...a) { calls++; return parse.apply(this, a); };
+    try { for (let k = 0; k < 7; k++) { BegLog.read(); BegLog.get('cpp'); begState(app.state, 'cpp'); } } finally { JSON.parse = parse; }
+    if (calls) fails.push(calls + ' parses of a text that was read before');
+    try { BegLog.get('cpp').d.push(9); } catch (_) {}
+    try { BegLog.read().t.cpp.d = []; } catch (_) {}
+    eq(fails, 'a read is frozen', BegLog.read().t.cpp, { d: [1, 3] });
+    // Storage that refuses: this tab goes on in memory.
+    fresh();
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new Error('full'); };
+    try { BegLog.done('cpp', 1); BegLog.done('cpp', 2); } finally { Storage.prototype.setItem = set; }
+    eq(fails, 'storage that throws', [BegLog.get('cpp').d, localStorage.getItem(KEY)], [[1, 2], null]);
+    PromoStore.del(KEY); fresh();
+    return fails;
+  }));
+
+  report('v5.0 E75: what each step records: unions, first pass time kept, done items closed, texts shown once', await pG.evaluate(async () => {
+    const { BegLog } = window.__ghost, { fresh, eq, ids, KEY } = window.__b, fails = [];
+    fresh();
+    [3, 1, 3, 0, 11].forEach((n) => BegLog.done('cpp', n));
+    [2, 9].forEach((n) => BegLog.page('cpp', n));
+    BegLog.miss('cpp', 2); BegLog.miss('cpp', 2); BegLog.hint('cpp', 2, 2); BegLog.hint('cpp', 2, 1); BegLog.shown('cpp', 4);
+    BegLog.miss('cpp', 3); BegLog.hint('cpp', 3, 3); BegLog.shown('cpp', 3);
+    eq(fails, 'steps', BegLog.read().t, { cpp: { d: [1, 3], r: [2], i: { 2: { w: 2, h: 2 }, 4: { s: 1 } } } });
+    BegLog.done('cpp', 2);
+    eq(fails, 'misses stay after the item is done', BegLog.get('cpp').i[2], { w: 2, h: 2 });
+    eq(fails, 'pass', [BegLog.exam('cpp', 9, ids(), ['steps']), BegLog.exam('cpp', 11, ids(), ['values'])], [false, true]);
+    const p = BegLog.get('cpp').x.p;
+    await new Promise((r) => setTimeout(r, 5));
+    BegLog.exam('cpp', 3, ids(12).reverse(), ['steps', 'values']);
+    const x = BegLog.get('cpp').x;
+    eq(fails, 'exams', [x.n, x.b, x.p === p, x.at > p, x.l[0], x.g], [3, 11, true, true, 'cpp_bx_12', ['steps', 'values']]);
+    eq(fails, 'shown once', [BegLog.cleared('cpp'), BegLog.cleared('cpp'), BegLog.news(), BegLog.news()], [true, false, true, false]);
+    BegLog.clear();
+    eq(fails, 'clear', localStorage.getItem(KEY), null);
+    BegLog.done('cpp', 77);
+    eq(fails, 'nothing to say, nothing stored', localStorage.getItem(KEY), null);
+    fresh();
+    return fails;
+  }));
+
+  report('v5.0 E75: ghost.exam.v1: a run is stored, read back and counted; anything else is no run', await pG.evaluate(() => {
+    const { ExamRun, BegLog } = window.__ghost, { fresh, eq, ids, put, XKEY } = window.__b, fails = [];
+    fresh();
+    const run = ExamRun.start('cpp', 4294967295, ids());
+    if (!run) return ['a new run cannot be read'];
+    eq(fails, 'stored', JSON.parse(localStorage.getItem(XKEY)), run);
+    eq(fails, 'fields', Object.keys(run), ['v', 'id', 'track', 'seed', 'q', 'a', 't0']);
+    eq(fails, 'first answers', [ExamRun.answer(run.id, 0, 1), ExamRun.answer(run.id, 1, 2)].map((r) => [r.state, r.run.a]), [['ok', [1]], ['ok', [1, 2]]]);
+    eq(fails, 'behind', [ExamRun.answer(run.id, 1, 1).state, ExamRun.read().a], ['moved', [1, 2]]);
+    eq(fails, 'another id', [ExamRun.answer('0123456789abcdef', 2, 1).state, ExamRun.read().a], ['replaced', [1, 2]]);
+    for (let k = 2; k < 11; k++) ExamRun.answer(run.id, k, k % 2);
+    const last = ExamRun.answer(run.id, 11, 1);
+    eq(fails, 'the twelfth', [last.state, last.run.a.length, localStorage.getItem(XKEY), ExamRun.check(run.id, 12).state], ['over', 12, null, 'gone']);
+    eq(fails, 'the run writes no result', BegLog.any(), false);
+    const good = { v: 1, id: 'abcdef0123456789', track: 'cpp', seed: 7, q: ids(), a: [1, 0, 2], t0: 5 };
+    put(good, XKEY); eq(fails, 'a good run', ExamRun.read(), good);
+    for (const bad of [{ v: 2 }, { id: 7 }, { id: 'x' }, { id: '<b>abcdefgh' }, { track: 'go' }, { track: 'sql' }, { track: 'constructor' }, { seed: -1 }, { seed: 1.5 }, { seed: 2 ** 32 }, { q: ids(11) }, { q: ids(13) },
+      { q: ids(11).concat('cpp_bx_01') }, { q: ids(11).concat('cpp_beg_01') }, { q: 'x' }, { a: [3] }, { a: ['1'] }, { a: Array(12).fill(1) }, { a: {} }, { t0: 0 }, { junk: 'x'.repeat(2048) }]) {
+      put(Object.assign({}, good, bad), XKEY);
+      if (ExamRun.read() !== null) fails.push('accepted ' + JSON.stringify(bad).slice(0, 60));
+    }
+    put(good, XKEY);
+    const next = ExamRun.start('sql', 1, ids(12, 'sql'));
+    eq(fails, 'one run per browser', [ExamRun.read().id === next.id, ExamRun.read().track, ExamRun.check(good.id, 3).state], [true, 'sql', 'replaced']);
+    fresh();
+    return fails;
+  }));
+
+  report('v5.0 E78: GT2: layout, 1,000 round trips, every one-character change and every forged field refused; no beginner progress gives the v4.5.0 code; 47, 64 and 72 characters still decode', await pG.evaluate(() => {
+    const { ShareCode, TRACKS, app } = window.__ghost, { eq } = window.__b, fails = [], s = app.state;
+    const B = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    const bytesOf = (b64) => { const out = []; let acc = 0, bits = 0; for (const ch of b64) { acc = ((acc << 6) | B.indexOf(ch)) & 0xFFFFFF; bits += 6; if (bits >= 8) { bits -= 8; out.push((acc >> bits) & 255); } } return out; };
+    const toB64 = (by) => { let o = ''; for (let i = 0; i < by.length; i += 3) { const n = (by[i] << 16) | ((by[i + 1] || 0) << 8) | (by[i + 2] || 0); const c = i + 2 < by.length ? 4 : i + 1 < by.length ? 3 : 2; for (let k = 0; k < c; k++) o += B[(n >> (18 - 6 * k)) & 63]; } return o; };
+    const bank = ShareCode.bank();
+    const core = (pick) => { const c = Object.fromEntries(TRACKS.map((t) => [t, {}])); bank.forEach((q, i) => { if (pick(i)) c[q.track][q.id] = true; }); return c; };
+    // Written by the encoders of v4.2.0, v4.4.0 (v4.3.0 and v4.3.1 write the same)
+    // and v4.5.0: questions 2, 7, 12, ... and 0, 11, 22, ... of their own bank.
+    const mix = (i) => i % 5 === 2 || i % 11 === 0;
+    const OLD = [
+      ['v4.2', 200, null, 'GT1-AQBiTwDIoRhCEMQpCUIwhCGIUhKEYQhDEKQlCMIQhgwQWQk'],
+      ['v4.3', 300, 'cpp', 'GT1-AQXZYwEsoRhCEMQpCUIwhCGIUhKEYQhDEKQlCMIQhiFIShGEIQxCkJQjCEDnqoBm'],
+      [false, 350, 'cpp', 'GT1-AQXLRQFeoRhCEMQpCUIwhCGIUhKEYQhDEKQlCMIQhiFIShGEIQxCkJQjCEIYhSEoRhANIwIX'],
+    ];
+    const V45 = OLD[2][3];
+    for (const [legacy, n, active, code] of OLD) {
+      const dec = ShareCode.decode(code), want = core((i) => i < n && mix(i));
+      eq(fails, n + ' questions', [dec.legacy, dec.activeTrack, dec.beg], [legacy, active, null]);
+      dec.tracks.forEach((t) => eq(fails, n + ' questions, ' + t, dec.completed[t], want[t]));
+    }
+    const mine = { completed: core(mix), activeTrack: 'cpp' };
+    for (const beg of [undefined, null, {}, { cpp: { d: [] } }, { go: { d: [1], p: 1 } }]) eq(fails, 'no beginner bit: ' + JSON.stringify(beg), ShareCode.encode(Object.assign({ beg }, mine)), V45);
+
+    const beg = { sql: { d: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], p: 1 }, cpp: { d: [1, 2, 3] } };
+    const code = ShareCode.encode(Object.assign({ beg }, mine)), by = bytesOf(code.slice(4)), gt1 = bytesOf(V45.slice(4));
+    // A fixed code: neither bits nor tags may move once a release wrote one.
+    eq(fails, 'fixed code', code, 'GT2-AgXLRQFeoRhCEMQpCUIwhCGIUhKEYQhDEKQlCMIQhiFIShGEIQxCkJQjCEIYhSEoRhD7Hk0AH_wAAA4AAAAAUEEbYw');
+    eq(fails, 'length', [code.length, by.length], [94, 67]);
+    eq(fails, 'bytes 1 to 49 as GT1', by.slice(1, 50), gt1.slice(1, 50));
+    eq(fails, 'version and count', [by[0], by[52]], [2, 77]);
+    // SQL is the second track: bits 11 to 21. C++ is the fifth: bits 44 to 46.
+    eq(fails, 'beginner bits', by.slice(53, 63), [0, 0x1F, 0xFC, 0, 0, 0x0E, 0, 0, 0, 0]);
+    const dec = ShareCode.decode('  ' + code.replace('GT', 'gt') + '\n');
+    eq(fails, 'decoded', [dec.beg, dec.legacy, dec.activeTrack, dec.tracks, ShareCode.encode(dec) === code], [beg, false, 'cpp', TRACKS, true]);
+    // 1,000 random states, from a fixed seed.
+    let seed = 20261221;
+    const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+    let twos = 0;
+    for (let k = 0; k < 1000 && fails.length < 5; k++) {
+      const density = rnd(), st = { completed: core(() => rnd() < density), activeTrack: rnd() < 0.1 ? null : TRACKS[Math.floor(rnd() * 7)], beg: {} };
+      const some = rnd() * 0.6;
+      TRACKS.forEach((t) => {
+        if (rnd() > some) return;
+        const d = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(() => rnd() < density), p = rnd() < 0.3;
+        if (d.length || p) st.beg[t] = p ? { d, p: 1 } : { d };
+      });
+      const any = Object.keys(st.beg).length > 0, c = ShareCode.encode(st), r = ShareCode.decode(c);
+      twos += any;
+      if (!c.startsWith(any ? 'GT2-' : 'GT1-') || c.length !== (any ? 94 : 76)) fails.push('state ' + k + ': ' + c);
+      eq(fails, 'state ' + k, [r.completed, r.activeTrack, r.beg], [st.completed, st.activeTrack, any ? st.beg : null]);
+    }
+    if (twos < 300 || twos > 970) fails.push(twos + ' of 1,000 states had beginner progress');
+
+    const refuse = (label, text, re) => {
+      try { ShareCode.decode(text); fails.push(label + ': accepted'); }
+      catch (e) { if (!re.test(e.message) || e.message.includes(text.slice(4, 16))) fails.push(label + ': ' + e.message); }
+    };
+    let missed = 0;
+    for (let i = 0; i < 94; i++) for (const ch of i < 4 ? 'AGT0123-_' : B) {
+      if (ch === code[i]) continue;
+      try { ShareCode.decode(code.slice(0, i) + ch + code.slice(i + 1)); missed++; } catch (_) {}
+    }
+    if (missed) fails.push(missed + ' one-character changes were accepted');
+    const forge = (fn) => { const b = by.slice(); fn(b); const c = ShareCode.crc32(Uint8Array.from(b.slice(0, 63))); b.splice(63, 4, c >>> 24, (c >>> 16) & 255, (c >>> 8) & 255, c & 255); return 'GT2-' + toB64(b); };
+    if (forge(() => {}) !== code) fails.push('forge() does not make the same code');
+    refuse('version 1 inside', forge((b) => { b[0] = 1; }), /version is not supported here \(this page reads GT1 and GT2 codes\)/);
+    refuse('core set tag', forge((b) => { b[2] ^= 1; }), /different question set/);
+    refuse('core count', forge((b) => { b[5]--; }), /holds 349 questions/);
+    refuse('track 9', forge((b) => { b[1] = 9; }), /unknown track/);
+    refuse('core pad bit', forge((b) => { b[49] |= 1; }), /past the last question/);
+    refuse('beginner set tag', forge((b) => { b[50] ^= 1; }), /different question set/);
+    refuse('beginner count', forge((b) => { b[52] = 66; }), /holds 66 Absolute Beginner steps; this page has 77/);
+    refuse('beginner pad bit', forge((b) => { b[62] |= 4; }), /past the last question/);
+    refuse('no beginner bit', forge((b) => { b.fill(0, 53, 63); }), /canonical/);
+    refuse('checksum', code.slice(0, 20) + (code[20] === 'A' ? 'B' : 'A') + code.slice(21), /checksum/);
+    refuse('cut off', code.slice(0, -1), /90 characters expected after GT2-, got 89/);
+    refuse('a GT1 body', 'GT2-' + V45.slice(4), /90 characters expected after GT2-, got 72/);
+    refuse('as GT1', 'GT1-' + code.slice(4), /72 characters expected after GT1-, got 90/);
+    refuse('version 3', 'GT3-' + code.slice(4), /reads GT1 and GT2 codes/);
+    refuse('no code', 'hello and more text', /codes start with GT1- or GT2-/);
+    // A refused code changes nothing.
+    window.__b.fresh(); window.__ghost.BegLog.done('cpp', 9);
+    const now = () => [JSON.stringify(s.state), JSON.stringify({ ...localStorage })], before = now();
+    try { s.importAny(forge((b) => { b[52] = 66; })); fails.push('a forged code was imported'); } catch (_) {}
+    eq(fails, 'after a refused code', now(), before);
+    window.__b.fresh();
+    return fails;
+  }));
+
+  report('v5.0 E76: export and import JSON: the `beginner` field, what is replaced and what is kept; a broken field changes nothing', await pG.evaluate(() => {
+    const { app, BegLog, ExamRun } = window.__ghost, { fresh, eq, ids } = window.__b, fails = [], s = app.state;
+    const setUp = () => {
+      fresh();
+      [1, 2, 3].forEach((n) => BegLog.done('cpp', n));
+      BegLog.page('cpp', 1); BegLog.miss('cpp', 4); BegLog.exam('cpp', 4, ids(), ['steps']); BegLog.exam('sql', 12, ids(12, 'sql'), []); BegLog.news();
+      ExamRun.start('cpp', 1, ids());
+    };
+    fresh();
+    if ('beginner' in JSON.parse(s.exportJson())) fails.push('a device without beginner progress exports a `beginner` field');
+    BegLog.page('cpp', 1); BegLog.miss('cpp', 1);
+    if ('beginner' in JSON.parse(s.exportJson())) fails.push('a page read and a miss made a `beginner` field');
+    setUp();
+    const file = s.exportJson();
+    eq(fails, 'export', JSON.parse(file).beginner, { v: 1, t: { sql: { d: [], p: 1 }, cpp: { d: [1, 2, 3] } } });
+    if (/_bx_|ghost|"seed"|"w"/.test(file)) fails.push('the export holds the exam or a miss: ' + file);
+    // Replaced: only what the file carries is left; a pass gets the import's time.
+    fresh();
+    BegLog.done('cuda', 5); BegLog.miss('cpp', 7); BegLog.exam('cpp', 2, ids(), ['steps']);
+    ExamRun.start('cpp', 1, ids());
+    const t0 = Date.now(), r = s.importAny(file), sql = BegLog.get('sql');
+    eq(fails, 'result', [r.kind, r.beg], ['json', true]);
+    eq(fails, 'replaced', [BegLog.get('cpp'), sql.d, 'n' in sql.x, sql.c, BegLog.get('cuda').d, ExamRun.read()], [{ d: [1, 2, 3], r: [], i: {}, x: {}, c: 0 }, [], false, 1, [], null]);
+    if (!(sql.x.p >= t0 && sql.x.p <= Date.now())) fails.push('time passed: ' + sql.x.p);
+    eq(fails, 'the same export again', JSON.parse(s.exportJson()).beginner, JSON.parse(file).beginner);
+    // A file with an empty part says: no beginner progress.
+    const with_ = (beginner) => JSON.stringify(Object.assign(JSON.parse(file), { beginner }));
+    setUp(); s.importAny(with_({ v: 1, t: {} }));
+    eq(fails, 'an empty part', [BegLog.any(), BegLog.read().n], [false, 1]);
+    // No field: every file from v4.5 and earlier.
+    const old = JSON.parse(file); delete old.beginner;
+    setUp();
+    const kept = JSON.stringify(BegLog.read()), r2 = s.importAny(JSON.stringify(old));
+    eq(fails, 'no field', [r2.beg, JSON.stringify(BegLog.read()), ExamRun.read()], [false, kept, null]);
+    // A track of a later release stays when the file does not name it.
+    localStorage.setItem(BegLog.KEY, JSON.stringify({ v: 1, t: { go: { d: [1] }, zig: { d: [1] }, cpp: { d: [9] } } }));
+    s.importAny(with_({ v: 1, t: { zig: { d: [2, 3] } } }));
+    eq(fails, 'later tracks', BegLog.read().t, { go: { d: [1] }, zig: { d: [2, 3] } });
+    setUp();
+    const now = () => JSON.stringify({ ...localStorage }), before = now();
+    for (const bad of [null, 7, 'x', [], {}, { v: 1 }, { v: 2, t: {} }, { v: 1, t: [] }, { v: 1, t: { cpp: null } }, { v: 1, t: { cpp: {} } }, { v: 1, t: { cpp: { d: '123' } } }, { v: 1, t: { cpp: { d: [0] } } },
+      { v: 1, t: { cpp: { d: [11] } } }, { v: 1, t: { cpp: { d: [1, 1] } } }, { v: 1, t: { cpp: { d: ['1'] } } }, { v: 1, t: { cpp: { d: [1], p: 2 } } }, { v: 1, t: { cpp: { d: [1], p: true } } }, { v: 1, t: { 'C++': { d: [1] } } },
+      { v: 1, t: { constructor: { d: [1] } } }, { v: 1, t: { sql: { d: [1] }, cpp: { d: [1.5] } } }, { v: 1, t: Object.fromEntries(Array.from({ length: 17 }, (_, k) => ['lang' + k, { d: [1] }])) }]) {
+      try { s.importAny(with_(bad)); fails.push('accepted ' + JSON.stringify(bad)); }
+      catch (e) { if (!/^progress JSON has a beginner part in a shape/.test(e.message)) fails.push(JSON.stringify(bad) + ': ' + e.message); }
+      if (now() !== before) { fails.push('changed by ' + JSON.stringify(bad)); break; }
+    }
+    fresh();
+    return fails;
+  }));
+
+  report('v5.0 E42, E43, E52: `share`, `export`, `import` and `reset` say what happens to beginner progress, in one live message each', await pG.evaluate(async () => {
+    const { app, BegLog, ExamRun, Achievements } = window.__ghost, { fresh, eq, ids, line, screen } = window.__b, fails = [];
+    const run = async (text) => { app.term.clear(); const said = await line(text); return { said, scr: await screen() }; };
+    const has = (label, scr, text, want = true) => { if (scr.includes(text) !== want) fails.push(label + (want ? ' lacks ' : ' has ') + JSON.stringify(text) + ': ' + scr.slice(0, 500)); };
+    fresh();
+    for (const cmd of ['share', 'export', 'reset', 'no']) { const r = await run(cmd); if (/beginner/i.test(r.scr + r.said)) fails.push('`' + cmd + '` names the tier on a device without progress'); }
+    for (let n = 1; n <= 10; n++) BegLog.done('sql', n);
+    [1, 2, 3, 4].forEach((n) => BegLog.done('cpp', n));
+    BegLog.exam('cpp', 10, ids(), []); BegLog.exam('cuda', 12, ids(12, 'cuda'), []);
+    app.state.markComplete('sql', 'sql_intro_01');
+    const share = await run('share'), code = app.state.exportCode(), json = app.state.exportJson();
+    has('share', share.scr, code); has('share', share.scr, 'Absolute Beginner: 14 items, 2 tracks tested out');
+    has('share', share.scr, 'restores these completions, the Absolute Beginner progress and the active track');
+    if (!code.startsWith('GT2-')) fails.push('no GT2 code: ' + code);
+    fresh(); ExamRun.start('cpp', 1, ids());
+    let r = await run('import ' + code);
+    has('import code', r.scr, 'Absolute Beginner: 14 items, 2 tracks tested out.'); has('import code', r.scr, 'on this device kept', false);
+    eq(fails, 'import code, live', r.said, ['Progress imported from a share code: 1 of 350 cleared. Absolute Beginner: 14 items, 2 tracks tested out.']);
+    eq(fails, 'import code ends the exam', ExamRun.read(), null);
+    if (!Achievements.has('tested_out') || !Achievements.has('basic_training')) fails.push('an import did not bring the two achievements');
+    fresh(); r = await run('import ' + json);
+    eq(fails, 'import json, live', r.said, ['Progress imported: 1 of 350 cleared. Absolute Beginner: 14 items, 2 tracks tested out.']);
+    // Older material says nothing about the tier.
+    const GT1 = 'GT1-AQRiTwDIQAAAAAAAP_AAAAAAAAAAAAAABgAAAAAAAJ57gSw';
+    r = await run('import ' + GT1);
+    has('import GT1', r.scr, 'Absolute Beginner progress on this device kept.');
+    if (r.said.length !== 1 || !r.said[0].endsWith('cleared. Absolute Beginner progress on this device kept.')) fails.push('import GT1, live: ' + JSON.stringify(r.said));
+    eq(fails, 'import GT1 keeps', BegLog.text(), 'Absolute Beginner: 14 items, 2 tracks tested out');
+    fresh(); r = await run('import ' + GT1);
+    if (/beginner/i.test(r.scr + r.said)) fails.push('import GT1 on a device without beginner progress names it');
+    r = await run('import ' + json.replace('"d":[1,', '"d":[0,'));
+    has('broken part', r.scr, 'Import failed: progress JSON has a beginner part');
+    BegLog.replace({ cpp: { d: [4] } }); eq(fails, 'one item', BegLog.text(), 'Absolute Beginner: 1 item');
+    BegLog.replace({ cpp: { d: [], p: 1 } }); eq(fails, 'one track', BegLog.text(), 'Absolute Beginner: 1 track tested out');
+    r = await run('help'); has('help', r.scr, '(GT1-… or GT2-…)');
+    r = await run('import'); has('import prompt', r.scr, '(GT1-… or GT2-…)'); await line('cancel');
+    // Reset: with core progress, and for a paused exam alone.
+    app.state.markComplete('sql', 'sql_intro_01');
+    r = await run('reset'); has('reset', r.scr, ', and your Absolute Beginner progress.'); await line('no');
+    if (!BegLog.any()) fails.push('a cancelled reset cleared beginner progress');
+    fresh(); ExamRun.start('cpp', 1, ids());
+    r = await run('reset'); has('reset, an exam only', r.scr, 'This wipes your Absolute Beginner progress too.');
+    BegLog.done('cpp', 1); BegLog.news();
+    localStorage.setItem('ghost.book.v1', '{"v":1}'); localStorage.setItem('ghost.gloss.v1', '{"v":1}');
+    await line('yes');
+    eq(fails, 'after a reset', ['ghost.beg.v1', 'ghost.exam.v1', 'ghost.book.v1', 'ghost.gloss.v1'].map((k) => localStorage.getItem(k)), [null, null, null, null]);
+    fresh();
+    return fails;
+  }));
+
+  report('v5.0 E79: the six achievements: one test below and one at each threshold; a core grade never awards them', await pG.evaluate(async () => {
+    const { app, Achievements: A, BegLog } = window.__ghost, { fresh, put, eq, ids } = window.__b, fails = [], s = app.state;
+    const six = ['tested_out', 'basic_training', 'first_page', 'chapter_done', 'bookworm', 'lexicon'];
+    eq(fails, 'the last six of 27', [A.registry.length, A.registry.slice(21).map((d) => d.id)], [27, six]);
+    const got = () => { A.clear(); A.reconcile(s); return six.filter((id) => A.has(id)); };
+    const sections = window.BEGINNER_BUNDLE.books.cpp.sections.map((x) => x[0]);
+    const book = (e) => put({ v: 1, last: 'cpp', b: { cpp: e } }, 'ghost.book.v1');
+    const terms = (n) => Array.from({ length: n }, (_, k) => 'term-' + k);
+    fresh(); eq(fails, 'nothing', got(), []);
+    BegLog.exam('cpp', 9, ids(), []); eq(fails, 'an exam at 9', got(), []);
+    BegLog.exam('cpp', 10, ids(), []); eq(fails, 'an exam at 10', got(), ['tested_out']);
+    fresh(); for (let n = 1; n <= 9; n++) { BegLog.done('sql', n); BegLog.done('cpp', n + 1); }
+    eq(fails, 'nine items in two tracks', got(), []);
+    BegLog.done('sql', 10); eq(fails, 'ten items', got(), ['basic_training']);
+    // A core grade does not award what the tier awards itself.
+    A.clear(); s.markComplete('sql', 'sql_intro_01');
+    const at = A.evaluate({ state: s, track: 'sql', qid: 'sql_intro_01', tier: 'introductory', ok: true, review: false, learn: null, res: {} }).map((d) => d.id);
+    if (at.some((id) => six.includes(id)) || !at.includes('first_clear')) fails.push('a core grade awarded ' + at);
+    fresh(); book({ m: ['beg.program'], s: '' }); eq(fails, 'a bookmark only', got(), []);
+    book({ s: 'beg.program' }); eq(fails, 'a page shown', got(), ['first_page']);
+    const ch1 = sections.filter((id) => id.startsWith('beg.') && id !== 'beg.recap');
+    book({ c: ch1.slice(1) }); eq(fails, 'a chapter less one', got(), []);
+    book({ c: ch1 }); eq(fails, 'a chapter', got(), ['chapter_done']);
+    const all = sections.filter((id) => !id.endsWith('.recap'));
+    book({ c: all.slice(0, -1) }); eq(fails, 'a book less one', got(), ['chapter_done']);
+    book({ c: all }); eq(fails, 'a book', got(), ['chapter_done', 'bookworm']);
+    fresh(); put({ v: 1, t: { cpp: terms(24), hip: ['term-3'] } }, 'ghost.gloss.v1'); eq(fails, '24 words, one twice', got(), []);
+    put({ v: 1, t: { cpp: terms(24), hip: ['another'] } }, 'ghost.gloss.v1'); eq(fails, '25 words', got(), ['lexicon']);
+    for (const bad of ['{', { v: 2, b: { cpp: { s: 'x' } }, t: { cpp: terms(30) } }, { v: 1, b: [], t: 'x' }, { v: 1, b: { cpp: 7 }, t: { cpp: 7 } }]) {
+      put(bad, 'ghost.book.v1'); put(bad, 'ghost.gloss.v1'); eq(fails, 'broken records ' + JSON.stringify(bad).slice(0, 30), got(), []);
+    }
+    // Listed: the tier's two while a tier is on, the book's four once earned.
+    fresh(); app.ui.renderAll(app);
+    const panel = (k) => { const rows = [...document.querySelectorAll('#achv-list .achv-l')].map((x) => x.textContent); return [rows.length, rows.slice(-k), document.getElementById('achv-chip').textContent]; };
+    eq(fails, 'panel', panel(2), [23, ['Tested out', 'From zero'], '0/23']);
+    A.award('lexicon', { quiet: true }); app.ui.renderAll(app);
+    eq(fails, 'panel with an earned one', panel(1), [24, ['Lexicon'], '1/24']);
+    fresh();
+    return fails;
+  }));
+
+  // Two tabs of one browser: pA works, pG watches. Chrome tells the other tab
+  // of a write a moment later, so each step waits (`settle`) before the next.
+  {
+    const fails = [], settle = () => pG.waitForTimeout(150);
+    const pA = await openPage();
+    const eq = (label, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) fails.push(label + ': ' + JSON.stringify(got) + ', want ' + JSON.stringify(want)); };
+    const beg = (p) => p.evaluate(() => window.__ghost.BegLog.read().t);
+    await pG.evaluate(() => window.__b.fresh());
+    await pG.waitForTimeout(400);
+    // Count what a change in the other tab makes this one do.
+    await pG.evaluate(() => {
+      const { app, ProgressMirror } = window.__ghost, n = window.__n = { all: 0, bar: 0, header: 0, merge: 0, save: 0 };
+      const spy = (o, k, as) => { const f = o[k]; o[k] = function (...a) { n[as]++; return f.apply(this, a); }; };
+      spy(app.ui, 'renderAll', 'all'); spy(app, 'updateActionBar', 'bar'); spy(app, 'updateHeader', 'header'); spy(ProgressMirror, 'merge', 'merge'); spy(app.state, 'save', 'save');
+    });
+    await pA.evaluate(() => window.__ghost.BegLog.done('cpp', 1));
+    await pG.waitForFunction(() => window.__n.all > 0, null, { timeout: 5000 }).catch(() => {});
+    await pG.waitForTimeout(300);
+    eq('E44: draws once, no merge, no save', await pG.evaluate(() => window.__n), { all: 1, bar: 1, header: 1, merge: 0, save: 0 });
+    // Neither undoes the other, also when both had read the older value.
+    for (const p of [pG, pA]) await p.evaluate(() => window.__ghost.BegLog.read());
+    await pG.evaluate(() => { window.__ghost.BegLog.done('cpp', 2); window.__ghost.BegLog.exam('sql', 11, [], []); });
+    const p1 = (await beg(pG)).sql.x.p;
+    await settle();
+    await pA.evaluate(() => { window.__ghost.BegLog.done('cpp', 3); window.__ghost.BegLog.page('cpp', 1); window.__ghost.BegLog.exam('sql', 12, [], []); });
+    await settle();
+    const t = await beg(pG);
+    eq('union, first pass time', [t.cpp, t.sql.x.n, t.sql.x.b, t.sql.x.p], [{ d: [1, 2, 3], r: [1] }, 2, 12, p1]);
+    eq('the same in both', await beg(pA), t);
+    // The exam: both show question 1; A answers, then B.
+    const start = async () => { const id = await pA.evaluate(() => window.__ghost.ExamRun.start('cpp', 9, window.__b.ids()).id); await settle(); return id; };
+    const answer = async (p, at, run) => {
+      const r = await p.evaluate(([i, k]) => { const r = window.__ghost.ExamRun.answer(i, k, 1); return [r.state, r.run && r.run.a.length]; }, [run, at]);
+      await settle();
+      return r;
+    };
+    const id = await start();
+    eq('A answers', await answer(pA, 0, id), ['ok', 1]);
+    eq('B answers the same question', await answer(pG, 0, id), ['moved', 1]);
+    eq('B goes on', await answer(pG, 1, id), ['ok', 2]);
+    const id2 = await start();
+    eq('replaced in A', await answer(pG, 2, id), ['replaced', 0]);
+    // An import and a reset in A end it in B too.
+    await pA.evaluate(() => window.__b.line('import GT1-AQRiTwDIQAAAAAAAP_AAAAAAAAAAAAAABgAAAAAAAJ57gSw'));
+    await settle();
+    eq('import in A: exam gone, progress kept', [await answer(pG, 0, id2), (await beg(pG)).cpp.d], [['gone', null], [1, 2, 3]]);
+    const id3 = await start();
+    // B holds a write that failed; a change in A sends B back to storage.
+    await pG.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; window.__ghost.BegLog.done('cpp', 9); Storage.prototype.setItem = set; });
+    eq('B in memory', (await beg(pG)).cpp.d, [1, 2, 3, 9]);
+    await pA.evaluate(async () => { await window.__b.line('reset'); await window.__b.line('yes'); });
+    await pG.waitForFunction(() => !window.__ghost.BegLog.any(), null, { timeout: 5000 }).catch(() => {});
+    eq('reset in A', [await beg(pG), await answer(pG, 0, id3)], [{}, ['gone', null]]);
+    await pG.evaluate(() => window.__ghost.BegLog.done('cpp', 4));
+    await settle();
+    eq('B after the reset', await beg(pA), { cpp: { d: [4] } });
+    // Known limits (E75): a v4.5 tab knows only its own keys. Its reset leaves
+    // beginner progress; a core question answered there makes the track "skipped".
+    const v45 = async (done) => {
+      await pA.evaluate((c) => { localStorage.setItem('ghostTerminal.state', JSON.stringify({ version: 4, activeTrack: null, completed: c, activity: [], stats: {} })); localStorage.removeItem('ghost.learn.v1'); }, done);
+      await pG.waitForTimeout(400);
+      return pG.evaluate(() => { const g = window.__ghost; return [g.begState(g.app.state, 'cpp'), g.begTail(g.app.state, 'cpp')]; });
+    };
+    eq('reset in a v4.5 tab', await v45({}), ['progress', 'BEG 1/10']);
+    eq('a core question in a v4.5 tab', await v45({ cpp: { cpp_intro_01: true } }), ['skipped', 'SKIPPED']);
+    // localStorage.clear() elsewhere is one event without a key.
+    await pA.evaluate(() => localStorage.clear()); await pG.waitForTimeout(400);
+    eq('storage cleared', await beg(pG), {});
+    await pA.close();
+    report('v5.0 E44, E75: two tabs: unions, exam rules, import and reset in the other tab, and what a v4.5 tab does', fails);
+  }
+
+  // A boot adds what storage already proves; a build without the tier keeps all of it.
+  {
+    const fails = [];
+    const seed = JSON.stringify({ v: 1, t: { cpp: { d: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] } } });
+    const look = async (ctx) => {
+      const p = await openPage(ctx);
+      const r = await p.evaluate(() => {
+        const g = window.__ghost, code = g.app.state.exportCode();
+        return { state: g.begState(g.app.state, 'cpp'), code, dec: g.ShareCode.decode(code).beg, earned: g.Achievements.has('basic_training'), listed: g.Achievements.list().map((d) => d.id) };
+      });
+      await p.close();
+      return r;
+    };
+    await pG.evaluate((v) => { window.__b.fresh(); localStorage.setItem('ghost.beg.v1', v); }, seed);
+    const on = await look();
+    const ctxOff = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    await ctxOff.addInitScript((v) => { try { localStorage.setItem('ghost.beg.v1', v); } catch (_) {} }, seed);
+    const off = await look(ctxOff);
+    await ctxOff.close();
+    if (on.state !== 'done' || !on.earned || on.listed.length !== 23) fails.push('tier on: ' + JSON.stringify(on));
+    if (off.state !== 'off' || !off.earned || off.code !== on.code || off.listed.length !== 22 || !off.listed.includes('basic_training')) fails.push('tier off: ' + JSON.stringify(off));
+    if (JSON.stringify(off.dec) !== '{"cpp":{"d":[1,2,3,4,5,6,7,8,9,10]}}') fails.push('decoded: ' + JSON.stringify(off.dec));
+    report('v5.0 E79, E101: a boot adds what is proven; with the tier switched off, progress, share code and the earned achievement stay', fails);
+  }
+  report('v5.0 beginner state: no page errors', gErrors.map((e) => 'pageerror: ' + e));
+  await ctxG.close();
 }
 
 // v5.0 E80, E83, E84: beginner-bundle.js holds the question index of the books
