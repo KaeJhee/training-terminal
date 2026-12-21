@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-s/rlChx9Oz2eoMR0/UP01Ewbr5cu7iaBi464VM2m5uE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3DVlEYSwxp/FFEfoWSjy6jOqQdtYjkdwSd6eI+ashCI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -27585,8 +27585,11 @@ function stringifyArg(v) {
       if (!last || !this.JS_END.test(last) || this.JS_OPEN_WORDS.test(last)) return false;
       const lexed = (lines) => [].concat(...(lines || []).map((l) => this._lex(String(l), 'javascript').toks));
       const code = (list) => list.filter((t) => !/^\/[/*]/.test(t));
-      const next = code(lexed(around.after))[0];
-      if (next !== undefined && (/^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof|from|extends)$/.test(next) || (last === '}' && /^(else|catch|finally|while)$/.test(next)))) return false;
+      const [next, then] = code(lexed(around.after));
+      // `from` goes on with an import or export only when a text comes next;
+      // before anything else it is a name, and a statement starts there.
+      const from = next === 'from' ? then === undefined || /^["'`]/.test(then) : /^from["']/.test(next);
+      if (next !== undefined && (from || /^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof|extends)$/.test(next) || (last === '}' && /^(else|catch|finally|while)$/.test(next)))) return false;
       const all = code(lexed(around.before)), start = all.length;
       const open = [];                                          // indexes of unclosed brackets
       all.push(...toks);
@@ -27792,7 +27795,7 @@ function stringifyArg(v) {
       const order = ctx.order === undefined || ctx.order === null ? texts.map((t, i) => i) : ctx.order;
       if (order.length !== n || texts.some((t, i) => !order.includes(i))) throw new Error('order');
       const forms = this._forms(typed).map((f) => this._trim(f)), text = forms[forms.length - 1];
-      const isNumber = (t) => /^\W*(line\s*\W*)?\d/i.test(t);     // `3`, "2 rows", `1.0f`, "Line 2"; not `x = 2`
+      const isNumber = (t) => /^\W*(line\s*\W*|[a-z]+[.:]?\s+#?)?\d/i.test(t);   // `3`, "2 rows", `1.0f`, "Row 2"; not `x = 2` or `i32`
       let at = -1, m;
       if ((m = /^\(?([A-Za-z])[).]?$/.exec(text))) at = order[m[1].toUpperCase().charCodeAt(0) - 65];
       else if ((m = /^\(?([1-9])[).]?$/.exec(text)) && !texts.some(isNumber)) at = order[m[1] - 1];

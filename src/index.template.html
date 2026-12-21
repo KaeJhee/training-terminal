@@ -27015,8 +27015,11 @@
       if (!last || !this.JS_END.test(last) || this.JS_OPEN_WORDS.test(last)) return false;
       const lexed = (lines) => [].concat(...(lines || []).map((l) => this._lex(String(l), 'javascript').toks));
       const code = (list) => list.filter((t) => !/^\/[/*]/.test(t));
-      const next = code(lexed(around.after))[0];
-      if (next !== undefined && (/^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof|from|extends)$/.test(next) || (last === '}' && /^(else|catch|finally|while)$/.test(next)))) return false;
+      const [next, then] = code(lexed(around.after));
+      // `from` goes on with an import or export only when a text comes next;
+      // before anything else it is a name, and a statement starts there.
+      const from = next === 'from' ? then === undefined || /^["'`]/.test(then) : /^from["']/.test(next);
+      if (next !== undefined && (from || /^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof|extends)$/.test(next) || (last === '}' && /^(else|catch|finally|while)$/.test(next)))) return false;
       const all = code(lexed(around.before)), start = all.length;
       const open = [];                                          // indexes of unclosed brackets
       all.push(...toks);
@@ -27222,7 +27225,7 @@
       const order = ctx.order === undefined || ctx.order === null ? texts.map((t, i) => i) : ctx.order;
       if (order.length !== n || texts.some((t, i) => !order.includes(i))) throw new Error('order');
       const forms = this._forms(typed).map((f) => this._trim(f)), text = forms[forms.length - 1];
-      const isNumber = (t) => /^\W*(line\s*\W*)?\d/i.test(t);     // `3`, "2 rows", `1.0f`, "Line 2"; not `x = 2`
+      const isNumber = (t) => /^\W*(line\s*\W*|[a-z]+[.:]?\s+#?)?\d/i.test(t);   // `3`, "2 rows", `1.0f`, "Row 2"; not `x = 2` or `i32`
       let at = -1, m;
       if ((m = /^\(?([A-Za-z])[).]?$/.exec(text))) at = order[m[1].toUpperCase().charCodeAt(0) - 65];
       else if ((m = /^\(?([1-9])[).]?$/.exec(text)) && !texts.some(isNumber)) at = order[m[1] - 1];

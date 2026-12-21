@@ -182,6 +182,11 @@ section('lines', () => {
     [['function f()', '{', '}'], 0, 'function f();', false], [['if (a) b()', 'else c()'], 0, 'if (a) b();', true], [['if (a) { b() }', 'else c()'], 0, 'if (a) { b() };', false],
     [['function f() {', 'g()', '}'], 1, 'g();', true], [['xs.map((x) => {', 'g(x);', '});'], 1, 'g(x)', true], [['if (a) {', 'g()', '} else {', 'h()', '}'], 3, 'h();', true],
     [['let a = 1', 'a = 2'], 0, 'let a = 1;', true], [['let a = 1', '// next', 'a = 2'], 0, 'let a = 1;', true], [['xs.map((x) => {', 'g(x)', '})'], 2, '});', false],
+    // `from` goes on with an import or export only before a text; else it is a name.
+    [['const a = 1;', 'from = 2;'], 0, 'const a = 1', true], [['const a = 1', 'from.push(a)'], 0, 'const a = 1;', true], [['const a = 1', '// next', 'from(a)'], 0, 'const a = 1;', true],
+    [['import a', 'from"x"'], 0, 'import a;', false], [['import {a}', "from 'x'"], 0, 'import {a};', false], [['import a', 'from', '"x"'], 0, 'import a;', false],
+    [['import a', 'from // here', '"x"'], 0, 'import a;', false], [['export {a}', 'from `x`'], 0, 'export {a};', false], [['import a', 'from'], 0, 'import a;', false],
+    [['let', 'from = 2'], 0, 'let;', false],
   ];
   for (const [lines, n, input, want] of SEMI) check(step(lines, n, input) === want, `; in context: ${input}  in  ${lines.join(' | ')}  is ${want}`);
 });
@@ -219,7 +224,7 @@ section('targets', () => {
 
 /* ------------------------------------------------------------ 4 formats */
 const gap = (code, blanks, more) => ({ fmt: 'fill_gap', code: [].concat(code), blanks: blanks.map((b) => (Array.isArray(b) ? { accept: b } : b)), ...more });
-const OPTS = { fmt: 'choose', options: [{ text: 'int 1;', why: 'W0' }, { text: 'int a;', ok: true }, { text: 'a int;', why: 'W2' }, { text: 'int;' }] };
+const OPTS = { fmt: 'choose', options: [{ text: 'int = a;', why: 'W0' }, { text: 'int a;', ok: true }, { text: 'a int;', why: 'W2' }, { text: 'int;' }] };
 section('formats', () => {
   const is = (label, r, want) => {
     const got = Object.fromEntries(Object.keys(want).map((k) => [k, r[k]]));
@@ -327,7 +332,7 @@ section('formats', () => {
   is('an option is a number, exam', G.grade(nums, '2', { ...cpp, exam: true }), { ...NOT, detail: 'Type the letter, A or B.' });
   is('an option is a number: no text answers', G.grade(nums, 'lift_count', cpp), NOT);
   is('an option is a number: letters', G.grade(nums, 'b', cpp), OK);
-  for (const texts of [['2 rows', '1 row', '3 rows'], ['1.0f', '1', '2.0'], ['Line 2', 'Line 1', 'line 3'], ['"2"', '"1"', 'a'], ['$2', '-1', 'x'], ['.5', 'half', 'one']]) {
+  for (const texts of [['2 rows', '1 row', '3 rows'], ['1.0f', '1', '2.0'], ['Line 2', 'Line 1', 'line 3'], ['Row 2', 'Row 1', 'Row 3'], ['step #2', 'Gap: 1', 'No. 3'], ['"2"', '"1"', 'a'], ['$2', '-1', 'x'], ['.5', 'half', 'one']]) {
     for (const c of [cpp, { ...cpp, exam: true }]) for (const fmt of ['choose', 'predict']) {
       const it = { fmt, options: texts.map((text, i) => (i ? { text } : { text, ok: true })) };
       for (const typed of ['1', '2', '3', '2)', '(2)', '2.']) is(`${typed} at ${texts}`, G.grade(it, typed, c), { ...NOT, code: 'letter' });
@@ -335,6 +340,8 @@ section('formats', () => {
     }
   }
   is('a number inside the text of an option', G.grade({ fmt: 'choose', options: [{ text: 'x = 2;' }, { text: 'x == 2;', ok: true }] }, '2', cpp), OK);
+  is('a number inside a word of an option', G.grade({ fmt: 'choose', options: [{ text: 'i32' }, { text: 'f64', ok: true }] }, '2', cpp), OK);
+  is('a word and a number inside a longer option', G.grade({ fmt: 'choose', options: [{ text: 'It stops at row 2' }, { text: 'It shows row 1', ok: true }] }, '2', cpp), OK);
   const words = { fmt: 'predict', options: [{ text: 'OpenLate', ok: true }, { text: 'LateOpen', why: 'W' }] };
   is('predict by its text', G.grade(words, 'OpenLate', { ...cpp, order: [1, 0] }), { ...OK, option: 0 });
   is('predict by a wrong text', G.grade(words, 'LateOpen', cpp), { ...WRONG, option: 1 });
