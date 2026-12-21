@@ -339,9 +339,16 @@ section('formats', () => {
       is(`a at ${texts}`, G.grade(it, 'a', c), OK);
     }
   }
-  is('a number inside the text of an option', G.grade({ fmt: 'choose', options: [{ text: 'x = 2;' }, { text: 'x == 2;', ok: true }] }, '2', cpp), OK);
-  is('a number inside a word of an option', G.grade({ fmt: 'choose', options: [{ text: 'i32' }, { text: 'f64', ok: true }] }, '2', cpp), OK);
-  is('a word and a number inside a longer option', G.grade({ fmt: 'choose', options: [{ text: 'It stops at row 2' }, { text: 'It shows row 1', ok: true }] }, '2', cpp), OK);
+  // `2` may mean the 2 inside a sentence: ask for the letter, whichever option holds it.
+  for (const texts of [['It prints 2', 'It prints 1', 'It prints 3'], ['After line 2', 'After line 1', 'Never'], ['Row number 2', 'x', 'y'], ['Row (2)', 'x', 'y'], ['Row `2`', 'x', 'y'], ['Row-2', 'x', 'y'],
+    ['It prints 2.', 'x', 'y'], ['It prints 2.0', 'x', 'y'], ['It is 2x faster', 'x', 'y'], ['x = 2;', 'x == 2;', 'y'], ['It stops at row 2', 'It shows row 1', 'y'], ['x', 'y', 'a[2]']]) {
+    for (const c of [cpp, { ...cpp, exam: true }, { ...cpp, order: [2, 0, 1] }]) for (const fmt of ['choose', 'predict']) for (const typed of ['2', '2)', '(2)', '2.']) {
+      is(`${typed} at ${texts}`, G.grade({ fmt, options: texts.map((text, i) => (i === 1 ? { text, ok: true } : { text })) }, typed, c), { ...NOT, code: 'letter', detail: 'Type the letter, A to C.' });
+    }
+    is(`b at ${texts}`, G.grade({ fmt: 'choose', options: texts.map((text, i) => (i === 1 ? { text, ok: true } : { text })) }, 'b', cpp), OK);
+  }
+  // A number no option holds is still the place in the list.
+  for (const text of ['i32', 'x12', 'arr2', 'It prints 20', 'It prints 12', 'It prints 1.2', 'It prints 3']) is('2 beside ' + text, G.grade({ fmt: 'choose', options: [{ text }, { text: 'f64', ok: true }] }, '2', cpp), OK);
   const words = { fmt: 'predict', options: [{ text: 'OpenLate', ok: true }, { text: 'LateOpen', why: 'W' }] };
   is('predict by its text', G.grade(words, 'OpenLate', { ...cpp, order: [1, 0] }), { ...OK, option: 0 });
   is('predict by a wrong text', G.grade(words, 'LateOpen', cpp), { ...WRONG, option: 1 });
