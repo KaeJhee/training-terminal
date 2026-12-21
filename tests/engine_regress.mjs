@@ -4294,9 +4294,10 @@ if (!process.env.SKIP_PYTHON) {
     if (Achievements.registry.length !== 27) fails.push('registry has ' + Achievements.registry.length + ' achievements (want 27)');
     app.ui.renderAll(app);
     const lis = document.querySelectorAll('#achv-list li');
-    if (lis.length !== 21) fails.push('panel rows ' + lis.length);
+    const shown = g.BEG_TRACKS.length ? 23 : 21;   // the tier's two only with a tier
+    if (lis.length !== shown) fails.push('panel rows ' + lis.length);
     const chip = (document.getElementById('achv-chip') || {}).textContent;
-    if (chip !== '0/21') fails.push('achievements chip ' + JSON.stringify(chip));
+    if (chip !== '0/' + shown) fails.push('achievements chip ' + JSON.stringify(chip));
     if (!t.hasCuda()) return fails;
     ['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda'].forEach((tr) => [0, 1, 2, 3, 4].forEach((i) => t.completeTier(tr, i)));
     PromoSeen.reconcile(app.state);
@@ -7432,7 +7433,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 // E75, E76, E78, E79 of docs/v5/ENGINEERING.md. The page is the built one with
 // the tier switched on for SQL, C++ and CUDA; storage is truly empty at the start.
 {
-  const open = openBeginner(await (await fetch(pageUrl)).text(), ['sql', 'cpp', 'cuda']);
+  const built = await (await fetch(pageUrl)).text(), open = openBeginner(built, ['sql', 'cpp', 'cuda']);
   const ctxG = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
   await ctxG.addInitScript(() => { try { sessionStorage.setItem('ghost.booted', '1'); localStorage.setItem('ghost.motion', 'off'); } catch (_) {} });
   await ctxG.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: open }));
@@ -7941,6 +7942,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const on = await look();
     const ctxOff = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
     await ctxOff.addInitScript((v) => { try { localStorage.setItem('ghost.beg.v1', v); } catch (_) {} }, seed);
+    await ctxOff.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(built, []) }));
     const off = await look(ctxOff);
     await ctxOff.close();
     if (on.state !== 'done' || !on.earned || on.listed.length !== 23) fails.push('tier on: ' + JSON.stringify(on));

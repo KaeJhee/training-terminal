@@ -7,9 +7,8 @@
  *                  window.__begSeed(on = true) behind: call it after a reset, or with
  *                  `false` to have no beginner progress at all (a new learner; also
  *                  `share` prints a GT1 code and `export` has no `beginner` field)
- *   openBeginner   the built page with the tier switched on for some tracks. The list
- *                  in the page is empty until the content is finished, so a test serves
- *                  this copy through page.route
+ *   openBeginner   the built page with the tier switched on for exactly these tracks,
+ *                  whatever index.json has in `open`; serve it through page.route
  *
  *   await context.addInitScript(begSeed);
  *   await context.route(pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(html, ['cpp']) }));
@@ -35,8 +34,8 @@ export function openBeginner(html, tracks) {
     if (scripts.length !== 1) throw new Error('expected one inline script, found ' + scripts.length);
     return "'sha256-" + createHash('sha256').update(scripts[0][1]).digest('base64') + "'";
   };
-  const open = html.replace(/\/\*@BEG_TRACKS\*\/.*?\/\*@END_BEG_TRACKS\*\//, () => '/*@BEG_TRACKS*/' + JSON.stringify(tracks) + '/*@END_BEG_TRACKS*/');
-  const was = hash(html);
-  if (open === html || !html.includes(was)) throw new Error('the page has no BEG_TRACKS list, or its script hash is not in the CSP');
+  const list = /\/\*@BEG_TRACKS\*\/.*?\/\*@END_BEG_TRACKS\*\//, was = hash(html);
+  if (!list.test(html) || !html.includes(was)) throw new Error('the page has no BEG_TRACKS list, or its script hash is not in the CSP');
+  const open = html.replace(list, () => '/*@BEG_TRACKS*/' + JSON.stringify(tracks) + '/*@END_BEG_TRACKS*/');
   return open.replace(was, () => hash(open));
 }
