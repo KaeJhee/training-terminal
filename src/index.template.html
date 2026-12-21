@@ -16365,6 +16365,7 @@
       try { due = new Set(LearnLog.due(st)); } catch (_) {}
       this._mapDue = due;
       this._mapBeg = MAP_TRACKS.filter((t) => trackUnlocked(st, t) && !begCleared(st, t));
+      const locks = {}, lockOf = (t) => locks[t] || (locks[t] = trackUnlocked(st, t) ? this._mapLockText(t) : 'locked: ' + trackLockText(st, t));
       const popped = [];
       this._mapCells.forEach((line) => line.forEach((b) => {
         const q = this._mapQ(b);
@@ -16376,7 +16377,7 @@
         if (!q) { b.setAttribute('aria-hidden', 'true'); return; }
         const label = q.id + ', ' + trackUpper(b.dataset.mtrack) + ' ' + TIER_LABELS[b.dataset.tier] + ' ' +
           (Number(b.dataset.i) + 1) + ' of ' + GATE_SIZE + ', ' + (s === 'done' ? 'done' : s === 'locked'
-            ? (trackUnlocked(st, b.dataset.mtrack) ? this._mapLockText(b.dataset.mtrack) : 'locked: ' + trackLockText(st, b.dataset.mtrack)) : (isNext ? 'next up' : 'open')) +
+            ? lockOf(b.dataset.mtrack) : (isNext ? 'next up' : 'open')) +
           (isDue ? ', due for review' : '');
         if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.title = label; }
         if (s === 'locked') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');

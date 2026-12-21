@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-td1paQekwLhWFipQ5iTthwP4UE+I1JYqbHPeB0vESG4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gq4Dgb4una+9AHIvKj16V7wvX1Zma9c9a0/trG1ko3M=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -16438,6 +16438,7 @@
       try { due = new Set(LearnLog.due(st)); } catch (_) {}
       this._mapDue = due;
       this._mapBeg = MAP_TRACKS.filter((t) => trackUnlocked(st, t) && !begCleared(st, t));
+      const locks = {}, lockOf = (t) => locks[t] || (locks[t] = trackUnlocked(st, t) ? this._mapLockText(t) : 'locked: ' + trackLockText(st, t));
       const popped = [];
       this._mapCells.forEach((line) => line.forEach((b) => {
         const q = this._mapQ(b);
@@ -16449,7 +16450,7 @@
         if (!q) { b.setAttribute('aria-hidden', 'true'); return; }
         const label = q.id + ', ' + trackUpper(b.dataset.mtrack) + ' ' + TIER_LABELS[b.dataset.tier] + ' ' +
           (Number(b.dataset.i) + 1) + ' of ' + GATE_SIZE + ', ' + (s === 'done' ? 'done' : s === 'locked'
-            ? (trackUnlocked(st, b.dataset.mtrack) ? this._mapLockText(b.dataset.mtrack) : 'locked: ' + trackLockText(st, b.dataset.mtrack)) : (isNext ? 'next up' : 'open')) +
+            ? lockOf(b.dataset.mtrack) : (isNext ? 'next up' : 'open')) +
           (isDue ? ', due for review' : '');
         if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.title = label; }
         if (s === 'locked') b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
