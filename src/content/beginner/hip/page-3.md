@@ -31,6 +31,10 @@
   move in step: all do the same line at
   the same moment.
 
+  This track writes code for one GPU:
+  AMD's Instinct MI300, a big GPU for
+  data centres.
+
   On the GPU of this track, a wave has <<blue>>64<</blue>>
   threads. So a block of 128 is 2 waves.
   Some other AMD GPUs have waves of 32.

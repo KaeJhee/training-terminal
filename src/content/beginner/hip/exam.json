@@ -67,7 +67,7 @@
     },
     {
       "id": "hip_bx_07", "group": "teams", "fmt": "predict", "concepts": ["grid-size"], "assumes": ["launch-read", "component", "thread"],
-      "prompt": "This line starts the kernel trim. One of its threads reads gridDim.x. Which number does it get? Type only the number.",
+      "prompt": "The kernel trim was started with the line below. Inside trim, gridDim.x holds the same number for every thread. What is that number? Type only the number.",
       "code": ["trim<<<9, 128>>>(hedges);"],
       "expect": "9",
       "why": "gridDim.x is the number of blocks in the grid, and the launch asks for 9 of them.",
@@ -285,11 +285,11 @@
     },
     {
       "id": "hip_bx_28", "group": "teams", "fmt": "spot_mistake", "concepts": ["grid", "block"], "assumes": ["launch-read", "thread", "grid-size", "block-size", "component"],
-      "prompt": "These notes belong to this launch:\nfog<<<7, 64>>>(windows);\nOne note is wrong. Which one?",
-      "code": ["The grid has 7 blocks.", "Each block has 64 threads.", "The grid has 71 threads.", "gridDim.x is 7."],
-      "target": "line", "answer": 3, "fix": "The grid has 448 threads.",
-      "why": "Every one of the 7 blocks has 64 threads of its own. So the grid has 7 times 64 threads, not 7 plus 64.",
-      "proof": "Sentences, not code. 7 * 64 = 448; 71 is 7 + 64. The other three notes read the launch line."
+      "prompt": "Four sentences describe the grid that this line starts:\nfog<<<7, 64>>>(windows);\nOne sentence is false. Which one?",
+      "code": ["There are 7 blocks.", "Each block has 64 threads.", "In all, 448 threads run.", "Every thread finds 7 in blockDim.x."],
+      "target": "line", "answer": 4, "fix": "Every thread finds 64 in blockDim.x.",
+      "why": "blockDim.x is the size of one block, so it holds 64. The 7 is the number of blocks, and gridDim.x holds that.",
+      "proof": "Sentences, not code. 7 * 64 = 448. blockDim.x is the second number of the launch, 64, and gridDim.x the first, 7."
     },
     {
       "id": "hip_bx_29", "group": "index", "fmt": "predict", "concepts": ["thread-index"], "assumes": ["global-index", "block-index", "block-size", "data-row"],
@@ -316,11 +316,11 @@
     },
     {
       "id": "hip_bx_31", "group": "index", "fmt": "spot_mistake", "concepts": ["global-index"], "assumes": ["block-index", "thread-index", "block-size", "grid-size", "component"],
-      "prompt": "A launch has 4 blocks of 100 threads. Every thread should get its own place in a row of 400. But threads from different blocks land on the same places. Which line is wrong?",
-      "code": ["int skip = blockIdx.x * gridDim.x;", "int step = threadIdx.x;", "int goal = skip + step;"],
-      "target": "line", "answer": 1, "fix": "int skip = blockIdx.x * blockDim.x;",
+      "prompt": "A launch has 4 blocks of 100 threads. Every thread should get its own place in a row of 400. But with these lines, threads from different blocks land on the same places. Which piece is wrong?",
+      "code": ["int goal = blockIdx.x", "    * gridDim.x + threadIdx.x;"],
+      "target": "token", "tokens": ["int goal =", "blockIdx.x", "*", "gridDim.x", "+", "threadIdx.x;"], "answer": 4, "fix": "    * blockDim.x + threadIdx.x;",
       "why": "To skip the blocks before, count their threads: blockDim.x for each block. gridDim.x is only the number of blocks.",
-      "proof": "Line 1 skips 4 places for each block, not 100, so places meet. All lines compile; the gate prints the places of a smaller launch.",
+      "proof": "gridDim.x skips 4 places for each block, not 100, so places meet. The code compiles; the gate prints the places of a smaller launch.",
       "run": {
         "pre": ["__global__ void walk(int* out) {"],
         "post": ["out[blockIdx.x * blockDim.x + threadIdx.x] = goal;", "}", "int main() {", "int out[8] = {};", "walk<<<2, 4>>>(out);", "for (int v : out) std::cout << v;", "}"],
@@ -360,19 +360,19 @@
     },
     {
       "id": "hip_bx_35", "group": "launch", "fmt": "choose", "concepts": ["launch-read"], "assumes": ["block", "thread", "grid"],
-      "prompt": "Somebody changes the 3 in this line to a 6. What is different now?",
-      "code": ["beep<<<3, 128>>>(horns);"],
+      "prompt": "Somebody wanted 3 blocks of 128 threads, and wrote this line. What does the line really start?",
+      "code": ["beep<<<128, 3>>>(horns);"],
       "options": [
-        {"text": "There are 6 blocks, and they are as big as before", "ok": true},
-        {"text": "Each block has twice as many threads"},
-        {"text": "Every thread beeps twice"},
-        {"text": "The same threads are shared out over smaller blocks"}
+        {"text": "128 blocks, with 3 threads in each", "ok": true},
+        {"text": "3 blocks, with 128 threads in each"},
+        {"text": "One block of 131 threads"},
+        {"text": "128 threads, shared out over 3 blocks"}
       ],
-      "why": "The first number is the number of blocks. The second one, 128 threads in each block, stays the same.",
+      "why": "The first number counts the blocks, and the second one is the threads in each block. Here the two numbers are swapped: 128 blocks of 3 threads.",
       "run": {
         "pre": ["__global__ void beep(int* horns) { horns[0] = gridDim.x; horns[1] = blockDim.x; }", "int main() {", "int horns[2] = {};"],
         "post": ["std::cout << horns[0] << ' ' << horns[1];", "}"],
-        "stdout": "3 128"
+        "stdout": "128 3"
       }
     },
     {
