@@ -120,7 +120,8 @@ function targets(item) {
   if (item.fmt === 'spot_mistake') return [item.fix];
   if (item.fmt !== 'fill_gap') return [];
   const fills = item.sets || combine(item.blanks.map((b) => b.accept));
-  return [...new Set(fills.flatMap((f) => item.code.map((l) => l.replace(/\[\[([1-3])\]\]/g, (m, n) => f[n - 1]))))];
+  // The ruler of a drawn table (SQL) is no code, though `--` starts a comment there.
+  return [...new Set(fills.flatMap((f) => item.code.map((l) => l.replace(/\[\[([1-3])\]\]/g, (m, n) => f[n - 1]))))].filter((l) => !/^-+(?:\+-+)+$/.test(l));
 }
 
 /** [{ track, exam, items }] of a folder with the sources, or of a built bundle. */
