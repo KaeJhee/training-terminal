@@ -444,7 +444,7 @@ def size_cases() -> None:
     src = read("build.py")
     for name, old, new in (("beginner-bundle.js", "BEG_BUNDLE: (420, 110)", "BEG_BUNDLE: (10, 110)"),
                            ("beginner-bundle.js (gzip)", "BEG_BUNDLE: (420, 110)", "BEG_BUNDLE: (420, 1)"),
-                           ("index.html", '"index.html": (80, 22)', '"index.html": (0, 22)'),
+                           ("index.html", '"index.html": (130, 40)', '"index.html": (0, 40)'),
                            ("question index (E84)", "QUESTION_INDEX_BUDGET = (8, 3)", "QUESTION_INDEX_BUDGET = (1, 3)")):
         write("build.py", src.replace(old, new))
         code, out = build("--check")
