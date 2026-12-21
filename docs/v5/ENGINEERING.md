@@ -243,7 +243,7 @@ It never throws. Input is capped at 500 characters (`code:'long'`). `graded:fals
 
 ### 5.1 Normalisation
 
-**Device folding**, all formats, first: curly quotes to straight, no-break and other Unicode spaces to a space, an em dash to `--`, zero-width characters removed. The text as typed is tried first, because a target may hold such a character inside its quotes. If the answer is right only after folding, `detail` adds: "Your keyboard typed curly quotes; code needs straight ones. Fixed for you." (for a dash: "one long dash; code needs two short ones"; for a space: "added a special space; code needs plain ones").
+**Device folding**, all formats, first: curly quotes to straight, no-break and other Unicode spaces to a space, an em dash to `--`, zero-width characters and text direction marks removed. The text as typed is tried first, because a target may hold such a character inside its quotes. If the answer is right only after folding, `detail` adds: "Your keyboard typed curly quotes; code needs straight ones. Fixed for you." (for a dash: "one long dash; code needs two short ones"; for a space: "added a special space; code needs plain ones").
 
 **Token rule** (`type_along`, `fill_gap`): two lines are equal when their token sequences are equal. Spaces between tokens never matter; spaces that split or join a token always do.
 
@@ -253,7 +253,7 @@ It never throws. Input is capped at 500 characters (`code:'long'`). `graded:fals
 4. Word: `[A-Za-z_$][A-Za-z0-9_$]*`. A word touching a quote, on either side, is one token with it (`f"..."`, `"..."s`), except in SQL, where only `x'41'` is. Rust's `'a` and `r#name`, JavaScript's `#name` and SQL's `@name` are one token.
 5. Number, as the language cuts it: digits with `_` (C++ family: `'` too), one `.`, an exponent, and any suffix; `.5` is one token. So Rust's `0..5` is three tokens and `1.0f` is one. In C++, `0xe+1` is one (wrong) number, as for the compiler.
 6. String: from quote to matching quote with `\` escapes, compared exactly, inner spaces and capitals included. In SQL `\` is a plain character and `''` is a quote inside the text. An unclosed string runs to the end of the line. A comment is one token, compared exactly.
-7. In JavaScript, one `;` at the end of the line is dropped on both sides, because page 1 calls it optional. Not when the line does not end a statement: after an `if`, `for` or `while` header, a lone `}` or `else`, an operator, inside `(`, `[` or an object, or when the next line of the item goes on (`.then`, `(`, `[`, or `else` after a `}`). In a gap, only when the gap ends its line.
+7. In JavaScript, one `;` at the end of the line is dropped on both sides, because page 1 calls it optional. Not when the line does not end a statement: after an `if`, `for`, `for await` or `while` header, a lone `}` or `else`, an operator, inside `(`, `[` or an object, or when the next line of the item goes on (`.then`, `(`, `[`, `from`, or `else` or `while` after a `}`). In a gap, only when the gap ends its line.
 8. Operators: longest match from the fixed list of the item's language (together: `<<<`, `>>>`, `===`, `!==`, `==`, `!=`, `<=`, `>=`, `=>`, `->`, `::`, `&&`, `||`, `++`, `--`, `+=`, `-=`, `..=`, `..`, `**`, `//`, `<<`, `>>`, `<>` and the rest of the languages' compound operators), else one character. So `= =` is not `==`. One shared list would refuse `less< >` and `char * * p`, because `<>` and `**` are operators elsewhere.
 9. Capitals matter, except in SQL words and names outside quotes.
 
@@ -266,9 +266,9 @@ A throwaway prototype of these rules, without rule 7, gave the intended verdict 
 | Format | Right when | Notes |
 |---|---|---|
 | `type_along` | tokens equal the current `line` | Each step is graded; the item is done after the last. Quote style must match; the message says when the language allows both |
-| `fill_gap` | every blank's tokens equal one `accept` entry, or the tuple equals one of `sets` | Typing the whole line is accepted too, when it equals the line rebuilt with an accepted answer; it then fills every empty gap of that line. Each line is compared again with its gaps filled in, so a gap inside quote marks is exact and one at the start of a Python line takes no space in front. A gap that is still empty: `graded:false` |
+| `fill_gap` | every blank's tokens equal one `accept` entry, or the tuple equals one of `sets` | Typing the whole line is accepted too, when it equals the line rebuilt with an accepted answer; it then fills every empty gap of that line. Each line is compared again with its gaps filled in, so a gap inside quote marks is exact and one at the start of a Python line takes no space in front. A gap that is still empty: `graded:false`. In an exam every gap must hold text before anything is compared: otherwise a whole line in gap 1 with gap 2 empty would tell whether it is right, without a recorded try |
 | `spot_mistake` | the number equals `answer` | `3`, `line 3` and `#3` all work |
-| `choose`, `predict` with `options` | the letter maps, through `ctx.order`, to the `ok` option | `b`, `B`, `b)`, `b.`, and `2` for the second option. If the text of any option is a number, as in `cpp_beg_07`, a typed number is `graded:false`: "Type the letter, A to D." The same in the exam. For `predict`, also the option's exact text, unless some option's text is a single letter or a number |
+| `choose`, `predict` with `options` | the letter maps, through `ctx.order`, to the `ok` option | `b`, `B`, `b)`, `b.`, and `2` for the second option. If the text of any option is or starts with a number, as in `cpp_beg_07` (`3`), `2 rows`, `1.0f` or `Line 2`, a typed number is `graded:false`: "Type the letter, A to D." The same in the exam. For `predict`, also the option's exact text, unless some option's text is a single letter or such a number |
 | `predict` with `expect` | after trimming both ends, the text equals `expect` or an `accept` entry | Case and inner spaces matter; `4` is not `4.0` |
 | `write` | the track engine's verdict; the text comes from `coach` and `miss`, never from the engine (LD3) | not in GuidedEngine |
 
@@ -277,11 +277,11 @@ A throwaway prototype of these rules, without rule 7, gave the intended verdict 
 | Situation | Text |
 |---|---|
 | Correct | "Correct." and `why` |
-| `type_along` | the first `coach` text that matches the folded text (what was graded), else `miss`. Without either, it names the first different token: "You typed `Int`. The line has `int`: capital letters matter." or "The `;` at the end is missing." |
+| `type_along` | the first `coach` text that matches the folded text (what was graded), else the first different token: "You typed `Int`. The line has `int`: capital letters matter." or "The `;` at the end is missing." The line is on the screen, so this gives nothing away. `miss` is for the rare case where no difference can be named |
 | `fill_gap`, typed `predict` | the matching `wrong[].say`, else `miss`. It never prints an accepted answer or its length |
 | Option formats | the chosen option's own `why`. It never says which one is right |
 | Typed `predict`, before `wrong` | right but for added quotes: "Leave out the quote marks: only the text inside is printed." With another text inside the quotes, `wrong` is looked up for that text. Right but for capitals: "Nearly: check the capital letters." |
-| `raw` gap, right but for a space around it | "Nearly: take away the space before or after it." |
+| A gap where spaces count (`raw`, or inside quote marks, `{...}` or `<...>`), right but for a space around it | "Nearly: take away the space before or after it." Phone keyboards add one after a word |
 | Second miss on an item | one more line, when `ctx.misses` is 1 or more: "Type `show` to see the answer." The book leaves `misses` out |
 | Exam | only "Saved. Question 6 of 12." |
 

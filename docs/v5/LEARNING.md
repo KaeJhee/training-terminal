@@ -172,8 +172,8 @@ The shape of an item and its token rule are `ENGINEERING.md` 4.1 and 5.1; nothin
 
 | Id | Field | Why |
 |---|---|---|
-| L-12 | `coach`: `[[regex, say], ...]` on `type_along` and `write`, tried in order after a failed grade: on `write` against the text as typed, on `type_along` against the folded text (`ENGINEERING.md` 5.1), so curly quotes never get "no opening quote mark". The first match replaces the default text. | LD3. On `write`, the engine's own message is never shown in this tier. |
-| L-13 | `miss`: the text when no `coach` or `wrong` entry matches (per blank in `fill_gap`; on the item for `type_along`, `write` and typed `predict`). | "Not yet. Look at the hint" teaches nothing. |
+| L-12 | `coach`: `[[regex, say], ...]` on `type_along` and `write`, tried in order after a failed grade: on `write` against the text as typed, on `type_along` against the folded text (`ENGINEERING.md` 5.1), so curly quotes never get "no opening quote mark". The first match replaces the default text. On `type_along` the default names the first piece that differs (E67). | LD3. On `write`, the engine's own message is never shown in this tier. |
+| L-13 | `miss`: the text when no `coach` or `wrong` entry matches (per blank in `fill_gap`; on the item for `type_along`, `write` and typed `predict`). On `type_along` it is the last resort, after the engine's own text. | "Not yet. Look at the hint" teaches nothing. |
 | L-14 | `wrong[].input` may be a list of strings. A typed `predict` has `wrong` and `miss` too, as `cpp_beg_08` shows. | Same feedback for `Int` and `INT`. |
 | L-15 | `raw: true` on a blank: compare it exactly, not as tokens. | A gap inside quote marks (`\n`) or a lone quote mark is not a run of tokens. |
 | L-16 | `whys` may hold `null` for the right line; the right option needs no `why`. The item's `why` covers both. | No text is written twice. |

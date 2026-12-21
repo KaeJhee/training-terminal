@@ -174,6 +174,9 @@ section('lines', () => {
   // JavaScript's `;` depends on the lines around it.
   const step = (lines, n, input) => G.grade({ fmt: 'type_along', steps: lines.map((l) => ({ line: l })) }, input, { lang: 'javascript', step: n }).ok;
   const SEMI = [
+    [['do { x() }', 'while (y)'], 0, 'do { x() };', false], [['import {a}', 'from "x"'], 0, 'import {a};', false], [['import a', 'from "x"'], 0, 'import a;', false],
+    [['for await (const x of y)', '  z(x)'], 0, 'for await (const x of y);', false], [['for await (const x of y)'], 0, 'for await(const x of y)', true],
+    [['await (save())', 'b()'], 0, 'await (save());', true], [['class A', 'extends B {'], 0, 'class A;', false], [['a = b', 'while (y) {'], 0, 'a = b;', true],
     [['const a = {', 'b: 1', '}'], 1, 'b: 1;', false], [['f(', '1', ')'], 1, '1;', false], [['const a = [', 'b', ']'], 1, 'b;', false],
     [['fetch(url)', '.then(f)'], 0, 'fetch(url);', false], [['const a = b', '(c)'], 0, 'const a = b;', false], [['const a = b;', '[1].map(f)'], 0, 'const a = b', false],
     [['function f()', '{', '}'], 0, 'function f();', false], [['if (a) b()', 'else c()'], 0, 'if (a) b();', true], [['if (a) { b() }', 'else c()'], 0, 'if (a) { b() };', false],
@@ -223,6 +226,7 @@ section('formats', () => {
     check(JSON.stringify(got) === JSON.stringify(want), label, r);
   };
   const OK = { ok: true, graded: true, code: 'ok' }, WRONG = { ok: false, graded: true, code: 'wrong' }, NOT = { ok: false, graded: false };
+  const SPACE = { ok: false, graded: true, code: 'space' }, NEARLY = 'Nearly: take away the space before or after it.';
 
   // type_along: each step graded alone
   const two = { fmt: 'type_along', why: 'WHY', steps: [{ line: 'int a = 1;' }, { line: 'int b = 2;' }] };
@@ -260,7 +264,7 @@ section('formats', () => {
   const inside = gap('std::cout << "Lights [[1]]";', [['on now']]);
   is('a gap inside quotes', G.grade(inside, ['on now'], cpp), OK);
   is('a gap inside quotes counts spaces', G.grade(inside, ['on  now'], cpp), WRONG);
-  is('a gap inside quotes counts end spaces', G.grade(inside, ['on now '], cpp), WRONG);
+  is('a gap inside quotes counts end spaces', G.grade(inside, ['on now '], cpp), { ...SPACE, blank: 1, detail: NEARLY });
   is('SQL capitals inside quotes', G.grade(gap("WHERE name = '[[1]]'", [['Al']]), ['al'], { lang: 'sql' }), WRONG);
   is('SQL capitals outside quotes', G.grade(gap('[[1]] name FROM t;', [['SELECT']]), ['select'], { lang: 'sql' }), OK);
   const raw = gap('std::cout << "a[[1]]";', [{ accept: ['\\n'], raw: true, miss: 'M' }]);
@@ -272,7 +276,17 @@ section('formats', () => {
   is('blank 2 in an index', G.grade(gap('float f = temps[[[2]]]; [[1]]', [['}'], ['0']]), ['}', '0'], { lang: 'hip' }), OK);
   const py = gap(['[[1]] n > 3:', '    print(n)'], [['if']]);
   is('Python gap at the line start', G.grade(py, ['if '], { lang: 'python' }), OK);
-  is('Python gap with spaces in front', G.grade(py, [' if'], { lang: 'python' }), { ok: false, graded: true, code: 'space', blank: 1 });
+  is('Python gap with spaces in front', G.grade(py, [' if'], { lang: 'python' }), { ...SPACE, blank: 1, detail: 'In Python, spaces at the start of a line count. Type it with no space in front.' });
+  // A phone keyboard adds a space after a word. Where it counts, the text says so.
+  const N = [{ accept: ['n'], miss: 'M' }];
+  for (const [lang, code] of [['python', 'print(f"{[[1]]}")'], ['python', '[[1]] = f"{n}"; print("[[2]]")'], ['rust', 'println!("{[[1]]}");'], ['cpp', '#include <[[1]]>'], ['sql', "WHERE name = '[[1]]'"], ['cuda', 'printf("[[1]]");']]) {
+    const two = code.includes('[[2]]'), item = gap(code, two ? [...N, ...N] : N), k = two ? 2 : 1, put = (x) => (two ? ['n', x] : [x]);
+    is(`${lang} ${code}: right`, G.grade(item, put('n'), { lang }), OK);
+    for (const x of ['n ', ' n', ' n\u00a0', '\tn']) is(`${lang} ${code}: ${JSON.stringify(x)}`, G.grade(item, put(x), { lang }), { ...SPACE, blank: k, detail: NEARLY });
+    for (const x of ['m ', 'n n', 'n .']) is(`${lang} ${code}: ${JSON.stringify(x)}`, G.grade(item, put(x), { lang }), { ...WRONG, blank: k, detail: 'M' });
+    is(`${lang} ${code}: a space in an exam`, G.grade(item, put('n '), { lang, exam: true }), { ...WRONG, detail: 'Saved.' });
+  }
+  is('an accepted text that ends in a space', G.grade(gap('f("[[1]]b")', [{ accept: ['a '], miss: 'M' }]), ['a'], cpp), { ...WRONG, detail: 'M' });
   const js = gap('[[1]] seat_count = [[2]]', [['const', 'let'], ['5']]);
   is('JavaScript gap', G.grade(js, ['let', '5'], { lang: 'javascript' }), OK);
   is('JavaScript `;` in the last gap', G.grade(js, ['const', '5;'], { lang: 'javascript' }), OK);
@@ -282,6 +296,14 @@ section('formats', () => {
   is('an empty accepted text never makes an empty gap right', G.grade(gap('int x[[1]] = 5;', [['']]), [''], cpp), { ...NOT, code: 'blank' });
   is('a comment beside the gap', G.grade(gap("int a = [[1]]; // it's five", [['5']]), [' 5 '], cpp), OK);
 
+  // In an exam nothing is compared while a gap is empty, so a try is never free.
+  const exam = { lang: 'cpp', exam: true };
+  const free = gap('[[1]] << "Wash bay free"[[2]]', [['std::cout'], [';']]);
+  is('exam: a right line, gap 2 empty', G.grade(free, ['std::cout << "Wash bay free";', ''], exam), { ...NOT, code: 'blank', blank: 2 });
+  is('exam: a wrong line, gap 2 empty', G.grade(free, ['std::cout >> "Wash bay free";', ''], exam), { ...NOT, code: 'blank', blank: 2 });
+  is('exam: a right line in both gaps', G.grade(free, ['std::cout << "Wash bay free";', ';'], exam), { ...OK, detail: 'Saved.' });
+  is('exam: a line in gap 2, gap 1 empty', G.grade(free, ['', 'std::cout << "Wash bay free";'], exam), { ...NOT, code: 'blank', blank: 1 });
+  is('not in an exam: a right line fills the gaps', G.grade(free, ['std::cout << "Wash bay free";', ''], cpp), OK);
   // spot_mistake
   const spot = { fmt: 'spot_mistake', target: 'line', code: ['a', 'b', 'c'], answer: 3, whys: ['Y1', 'Y2', null] };
   for (const t of ['3', 'line 3', '#3', ' 3 ', 'Line 3', '3.', 'line #3']) is('spot ' + t, G.grade(spot, t, cpp), { ...OK, option: 2 });
@@ -305,6 +327,14 @@ section('formats', () => {
   is('an option is a number, exam', G.grade(nums, '2', { ...cpp, exam: true }), { ...NOT, detail: 'Type the letter, A or B.' });
   is('an option is a number: no text answers', G.grade(nums, 'lift_count', cpp), NOT);
   is('an option is a number: letters', G.grade(nums, 'b', cpp), OK);
+  for (const texts of [['2 rows', '1 row', '3 rows'], ['1.0f', '1', '2.0'], ['Line 2', 'Line 1', 'line 3'], ['"2"', '"1"', 'a'], ['$2', '-1', 'x'], ['.5', 'half', 'one']]) {
+    for (const c of [cpp, { ...cpp, exam: true }]) for (const fmt of ['choose', 'predict']) {
+      const it = { fmt, options: texts.map((text, i) => (i ? { text } : { text, ok: true })) };
+      for (const typed of ['1', '2', '3', '2)', '(2)', '2.']) is(`${typed} at ${texts}`, G.grade(it, typed, c), { ...NOT, code: 'letter' });
+      is(`a at ${texts}`, G.grade(it, 'a', c), OK);
+    }
+  }
+  is('a number inside the text of an option', G.grade({ fmt: 'choose', options: [{ text: 'x = 2;' }, { text: 'x == 2;', ok: true }] }, '2', cpp), OK);
   const words = { fmt: 'predict', options: [{ text: 'OpenLate', ok: true }, { text: 'LateOpen', why: 'W' }] };
   is('predict by its text', G.grade(words, 'OpenLate', { ...cpp, order: [1, 0] }), { ...OK, option: 0 });
   is('predict by a wrong text', G.grade(words, 'LateOpen', cpp), { ...WRONG, option: 1 });
@@ -323,6 +353,14 @@ section('formats', () => {
   is('curly quote in a wrong line', line('std::cout << "Hi";', 'std::cout << \u201CHi\u201D', 'cpp'), WRONG);
   is('special spaces', line('int a = 1;', 'int\u00a0a\u2003=\u200b1;\ufeff', 'cpp'), OK);
   is('a zero-width mark joins', line('int bay = 1;', 'int b\u200bay = 1;', 'cpp'), OK);
+  for (const mark of ['\u202a', '\u202e', '\u2066', '\u2069', '\u200e', '\u061c']) {
+    is('a direction mark at the end', line('int a = 1;', 'int a = 1;' + mark, 'cpp'), OK);
+    is('a direction mark in front', line('int a = 1;', mark + 'int a = 1;', 'cpp'), OK);
+    is('a direction mark hides no letter', line('int a = 1;', 'int b' + mark + ' = 1;', 'cpp'), { ...WRONG, detail: 'You typed `b`. The line has `a`.' });
+    is('a direction mark never stands for a space', line('int a = 1;', 'int' + mark + 'a = 1;', 'cpp'), WRONG);
+    is('a direction mark does not split a mark', line('a == b;', 'a =' + mark + ' = b;', 'cpp'), WRONG);
+    is('only a direction mark', line('int a = 1;', mark, 'cpp'), { ...NOT, code: 'blank' });
+  }
   is('a special space splits', line('int bay = 1;', 'int b\u00a0ay = 1;', 'cpp'), WRONG);
   is('long dash', line('a--;', 'a\u2014;', 'cpp'), { ...OK, detail: 'Correct.\nYour keyboard typed one long dash; code needs two short ones. Fixed for you.' });
   is('a dash the text really has', line('print("a \u2014 b")', 'print("a \u2014 b")', 'python'), { ...OK, detail: 'Correct.' });
@@ -390,9 +428,15 @@ section('feedback', () => {
   eq(t(OPTS, 'd'), 'Not that one. Read the question once more.', 'an option with no why');
   eq(t({ fmt: 'type_along', coach: [['^x', 'C1'], ['x', 'C2']], miss: 'M', steps: [{ line: 'a' }] }, 'xx'), 'C1', 'first coach text');
   eq(t({ fmt: 'type_along', coach: [['^x', 'C1'], ['x', 'C2']], miss: 'M', steps: [{ line: 'a' }] }, 'bx'), 'C2', 'second coach text');
-  eq(t({ fmt: 'type_along', coach: [['^x', 'C1'], ['(', 'C2']], miss: 'M', steps: [{ line: 'a' }] }, 'b'), 'M', 'miss when no coach text fits');
-  eq(t({ fmt: 'type_along', coach: [['\u201C', 'C1']], miss: 'M', steps: [{ line: '"a"' }] }, '\u201Cb"'), 'M', 'coach reads the text that was graded');
+  eq(t({ fmt: 'type_along', coach: [['^x', 'C1'], ['(', 'C2']], miss: 'M', steps: [{ line: 'a' }] }, 'b'), 'You typed `b`. The line has `a`.', 'the first difference when no coach text fits');
+  eq(t({ fmt: 'type_along', miss: 'M', steps: [{ line: 'a' }] }, 'b', { lang: 'go' }), 'M', 'miss when no difference can be named');
+  eq(t({ fmt: 'type_along', miss: 'M', steps: [{ line: 'x = "a b' }] }, 'x  =  "a b'), 'M', 'miss when the pieces are the same');
+  eq(t({ fmt: 'type_along', steps: [{ line: 'a' }] }, 'b', { lang: 'go' }), 'Compare your line with the one above, one piece at a time, from the left.', 'the last resort without a miss');
+  eq(t({ fmt: 'type_along', coach: [['\u201C', 'C1']], miss: 'M', steps: [{ line: '"a"' }] }, '\u201Cb"'), 'The text between the quote marks is different. Compare it letter by letter, spaces too.', 'coach reads the text that was graded');
   check(G.coachText({ coach: [['\u201C', 'C1']] }, '\u201C') === 'C1', 'coachText reads the text it is given (write items)');
+  for (const lang of ['constructor', 'toString', '__proto__', 'hasOwnProperty', '', undefined, null]) check(JSON.stringify(G.problems('a', lang)) === '["language"]', `problems knows no language ${lang}`);
+  for (const x of [undefined, null, 5, {}, []]) check(G.coachText({ coach: [['', 'C']], miss: 'M' }, x) === 'M', 'coachText without a text');
+  check(G.coachText(undefined, 'x') === '' && G.coachText(null, null) === '', 'coachText without an item');
   check(G.coachText({}, 'x') === '' && G.coachText({ coach: [['x', 'C']], miss: 'M' }, 'x'.repeat(501)) === 'M', 'coachText without a match');
   // the second miss names `show`; the first and the right answer do not
   const SHOW = 'Type `show` to see the answer.';
@@ -528,6 +572,15 @@ section('items', () => {
     }
     if (it.why && it.fmt !== 'write' && !exam) check(it.why.split('\n').every((w) => !/^Correct/.test(w)), `${label}: why does not repeat "Correct."`);
   }
+  // E65: an exam gives no verdict on one gap while another is empty.
+  for (const { it } of ITEMS.filter((x) => x.it.fmt === 'fill_gap' && x.it.blanks.length > 1)) {
+    const own = it.sets ? it.sets[0] : it.blanks.map((b) => b.accept[0]);
+    const whole = it.code.find((l) => l.includes('[[1]]')).replace(G.MARKER, (m, d) => own[d - 1]);
+    for (let k = 0; k < own.length; k++) for (const empty of ['', ' ', '\u00a0', '\u200b', '\u202e', undefined, null]) {
+      const shown = [own, own.map(() => 'zz'), own.map(() => whole)].map((v) => JSON.stringify(G.grade(it, v.map((x, j) => (j === k ? empty : x)), { lang: langOf(it.id), exam: true })));
+      check(new Set(shown).size === 1 && JSON.parse(shown[0]).code === 'blank', `${it.id}: an empty gap ${k + 1} tells nothing in an exam`, shown);
+    }
+  }
   sections.push(`items: ${ITEMS.length} from ${[...new Set(ITEMS.map((x) => x.from))].join(', ')}; ${authored} authored texts hold an answer (listed with --verbose)`);
 });
 
@@ -549,11 +602,12 @@ section('coach', () => {
   // L-48: [item, a text that says a part is right, near misses with the text each must get]
   const c1 = Object.fromEntries(byId.cpp_beg_01.coach), c4 = Object.fromEntries(byId.cpp_beg_04.coach);
   const say = (item, start) => { const s = [...item.coach.map((c) => c[1]), item.miss].find((x) => x.startsWith(start)); if (!s) throw new Error('no text: ' + start); return s; };
-  const one = byId.cpp_beg_01, four = byId.cpp_beg_04, M1 = one.miss, M4 = four.miss;
+  const one = byId.cpp_beg_01, four = byId.cpp_beg_04;
+  const TEXT = 'The text between the quote marks is different. Compare it letter by letter, spaces too.', typed = (a, b) => `You typed \`${a}\`. The line has \`${b}\`.`;
   const NEAR = [
-    [one, 'Good, that is the right word.', [['coutt << "Hello, garage!";', M1], ['count << "Hello, garage!";', M1], ['Cout << "Hello, garage!";', say(one, 'Small letters')], ['std:cout << "Hello, garage!";', say(one, 'Two colons')], ['std::cut << "Hello, garage!";', M1], ['out << "Hello, garage!";', M1]]],
-    [one, 'Everything is right', [['std::cout "Hello, garage!"', say(one, 'The two arrows')], ['std::cout << "Hello, Garage!"', M1], ['std::cout << "Hello garage!"', M1], ['std::cout << "Hello, garage!', say(one, 'The text has no closing')], ['std::cout << Hello, garage!"', say(one, 'The text has no opening')], ['std::cout < "Hello, garage!"', say(one, 'One arrow')], ['std::cout >> "Hello, garage!"', say(one, 'The arrows point')]]],
-    [four, 'Everything is there', [['door_count = 2', M4], ['int door_count 2', M4], ['int doorcount = 2', M4], ['int door_count = 3', M4], ['int door count = 2', say(four, 'A name is one word')], ['int door_count == 2', say(four, 'Just one =')], ['int door_count = 22', M4]]],
+    [one, 'Good, that is the right word.', [['coutt << "Hello, garage!";', typed('coutt', 'std')], ['count << "Hello, garage!";', typed('count', 'std')], ['Cout << "Hello, garage!";', say(one, 'Small letters')], ['std:cout << "Hello, garage!";', say(one, 'Two colons')], ['std::cut << "Hello, garage!";', typed('cut', 'cout')], ['out << "Hello, garage!";', typed('out', 'std')]]],
+    [one, 'Everything is right', [['std::cout "Hello, garage!"', say(one, 'The two arrows')], ['std::cout << "Hello, Garage!"', TEXT], ['std::cout << "Hello garage!"', TEXT], ['std::cout << "Hello, garage!', say(one, 'The text has no closing')], ['std::cout << Hello, garage!"', say(one, 'The text has no opening')], ['std::cout < "Hello, garage!"', say(one, 'One arrow')], ['std::cout >> "Hello, garage!"', say(one, 'The arrows point')]]],
+    [four, 'Everything is there', [['door_count = 2', 'The `int` before `door_count` is missing.'], ['int door_count 2', 'The `=` before `2` is missing.'], ['int doorcount = 2', typed('doorcount', 'door_count')], ['int door_count = 3', typed('3', '2')], ['int door count = 2', say(four, 'A name is one word')], ['int door_count == 2', say(four, 'Just one =')], ['int door_count = 22', typed('22', '2')]]],
     [ten, 'Good, that is what a full program', [['int domain(8);', say(ten, 'Check the name')], ['int tire_main = 8;', say(ten, 'Check the name')], ['main = 8;', ten.miss], ['int main = 8;', say(ten, 'Check the name')], ['remain(8);', ten.miss]]],
     [ten, 'Your first line is right.', [['int tire_count = 4;\nint x;', say(ten, 'The shape is right')], ['int tire_counts = 8;\nx', say(ten, 'Check the name')], ['int tire_count = 8\nx', ten.miss], ['Int tire_count = 8;\nx', say(ten, 'The line starts')], ['int tire_count == 8;\nx', say(ten, 'One = is enough')], ['int tire_count = 80;\nx', say(ten, 'The shape is right')]]],
     [ten, 'The name and the value are right.', [['tire_count = 4;', say(ten, 'The box does not exist yet, so start the line with its type. Then')], ['tire_counts = 8;', ten.miss], ['tire_count = 80;', say(ten, 'The box does not exist yet, so start the line with its type. Then')], ['Tire_count = 8;', ten.miss], ['tire_count 8;', say(ten, 'The type comes first')], ['tire_count = 8.0;', say(ten, 'The box does not exist yet, so start the line with its type. Then')]]],
@@ -563,9 +617,9 @@ section('coach', () => {
   for (const [item, start, near] of NEAR) {
     const text = say(item, start);
     check(near.length >= 5, `L-48: 5 near misses for "${start}"`);
-    for (const [typed, want] of near) {
-      const got = item.fmt === 'write' ? G.coachText(item, typed) : G.grade(item, typed, { lang: 'cpp' }).detail;
-      check(got === want && got !== text, `L-48: ${typed}   must not get "${start}"`, got);
+    for (const [input, want] of near) {
+      const got = item.fmt === 'write' ? G.coachText(item, input) : G.grade(item, input, { lang: 'cpp' }).detail;
+      check(got === want && got !== text, `L-48: ${input}   must not get "${start}"`, got);
     }
   }
   // no such text without its near misses

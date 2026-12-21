@@ -26867,7 +26867,7 @@
     static _fold(s) {
       return s.replace(/[\u2018-\u201B]/g, "'").replace(/[\u201C-\u201F]/g, '"').replace(/\u2014/g, '--')
         .replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ')
-        .replace(/[\u00AD\u200B-\u200F\u2060\uFEFF]/g, '');
+        .replace(/[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g, '');
     }
     /** As typed first: a target may hold such a character inside its quotes. */
     static _forms(s) {
@@ -27016,7 +27016,7 @@
       const lexed = (lines) => [].concat(...(lines || []).map((l) => this._lex(String(l), 'javascript').toks));
       const code = (list) => list.filter((t) => !/^\/[/*]/.test(t));
       const next = code(lexed(around.after))[0];
-      if (next !== undefined && (/^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof)$/.test(next) || (last === '}' && /^(else|catch|finally)$/.test(next)))) return false;
+      if (next !== undefined && (/^[.([+\-*/,)\]?:&|<>=%^`{]/.test(next) || /^(in|instanceof|from|extends)$/.test(next) || (last === '}' && /^(else|catch|finally|while)$/.test(next)))) return false;
       const all = code(lexed(around.before)), start = all.length;
       const open = [];                                          // indexes of unclosed brackets
       all.push(...toks);
@@ -27031,7 +27031,8 @@
         else if (/^[)\]}]$/.test(all[k])) {
           const o = open.pop();
           if (o === undefined || (k >= start && open.length < floor)) return false;
-          if (k === all.length - 1 && all[k] === ')' && /^(if|for|while|with|switch|catch)$/.test(all[o - 1] || '')) return false;
+          if (k === all.length - 1 && all[k] === ')' && (/^(if|for|while|with|switch|catch)$/.test(all[o - 1] || '')
+            || (all[o - 1] === 'await' && all[o - 2] === 'for'))) return false;
         }
       }
       return open.length === floor;
@@ -27040,11 +27041,15 @@
     /* ---------- type_along ---------- */
 
     static coachText(item, text) {
-      for (const [re, say] of item.coach || []) {
-        if (text.length > this.MAX_INPUT) break;
+      return this._coach(item, text) || (item && item.miss) || '';
+    }
+    /** The first coach text that fits, else ''. */
+    static _coach(item, text) {
+      if (typeof text !== 'string' || text.length > this.MAX_INPUT) return '';
+      for (const [re, say] of (item && item.coach) || []) {
         try { if (new RegExp(re).test(text)) return say; } catch (e) { /* build.py lints these */ }
       }
-      return item.miss || '';
+      return '';
     }
 
     static _typeAlong(item, typed, ctx) {
@@ -27055,13 +27060,14 @@
         if (this._sameLine(form, target, ctx.lang, around)) return { ok: true, graded: true, code: 'ok', note: form !== typed && this._foldNote(typed) };
       }
       const text = this._fold(typed);
-      return this._miss('wrong', this.coachText(item, text) || this._difference(text, target, ctx.lang, around));
+      return this._miss('wrong', this._coach(item, text) || this._difference(text, target, ctx.lang, around) || item.miss
+        || 'Compare your line with the one above, one piece at a time, from the left.');
     }
 
-    /** Names the first piece that differs. Only for type_along, which shows its line. */
+    /** Names the first piece that differs, or '' when it finds none. Only for
+     *  type_along, which shows its line. */
     static _difference(input, target, lang, around) {
-      const compare = 'Compare your line with the one above, one piece at a time, from the left.';
-      if (!this.LANGS[lang]) return compare;
+      if (!this.LANGS[lang]) return '';
       const show = (t) => '`' + (t.length > 40 ? t.slice(0, 40) + '...' : t).replace(/[\x00-\x1F\x7F-\x9F]/g, ' ') + '`';
       if (lang === 'python') {
         const got = this._indent(input), want = this._indent(target);
@@ -27073,7 +27079,7 @@
       let i = 0;
       while (same(a[i], b[i])) i++;
       const got = a[i], want = b[i];
-      if (want === undefined ? got === undefined : got === undefined && !i) return compare;
+      if (want === undefined ? got === undefined : got === undefined && !i) return '';
       if (got === undefined) {
         return b.length - i === 1 ? 'The ' + show(want) + ' at the end is missing.'
           : 'Your line stops early. After ' + show(b[i - 1]) + ' comes ' + show(want) + '.';
@@ -27103,6 +27109,11 @@
     /* ---------- fill_gap ---------- */
 
     static _fillGap(item, typed, ctx) {
+      const isBlank = (t) => !this._trim(this._fold(t));
+      const blankAt = (at) => this._no('blank', 'This gap is still empty. Type your answer, then Enter.', { blank: at + 1 });
+      // An exam compares nothing before every gap holds text: a verdict on gap 1
+      // that is not recorded would be a free try.
+      if (ctx.exam && typed.some(isBlank)) return blankAt(typed.findIndex(isBlank));
       const tries = item.sets ? item.sets.map((s) => s.map((x) => [x])) : [item.blanks.map((b) => b.accept)];
       let best = null;
       for (const accept of tries) {
@@ -27111,13 +27122,12 @@
         if (best.good === typed.length) break;
       }
       if (best.good === typed.length) return { ok: true, graded: true, code: 'ok', note: best.folded && this._foldNote(typed.join('')) };
-      const isBlank = (k) => !this._trim(this._fold(typed[k]));
-      const empty = typed.findIndex((t, k) => isBlank(k) && !best.right[k]);
-      if (empty >= 0) return this._no('blank', 'This gap is still empty. Type your answer, then Enter.', { blank: empty + 1 });
+      const empty = typed.findIndex((t, k) => isBlank(t) && !best.right[k]);
+      if (empty >= 0) return blankAt(empty);
       const k = best.good, b = item.blanks[k], blank = k + 1;
       if (best.space[k]) {
-        return this._miss('space', b.raw ? 'Nearly: take away the space before or after it.'
-          : 'In Python, spaces at the start of a line count. Type it with no space in front.', { blank });
+        return this._miss('space', best.space[k] === 'start' ? 'In Python, spaces at the start of a line count. Type it with no space in front.'
+          : 'Nearly: take away the space before or after it.', { blank });
       }
       return this._miss('wrong', this._say(b, typed[k], b.raw ? '' : ctx.lang) || b.miss || 'Not yet. Look at this gap again.', { blank });
     }
@@ -27144,7 +27154,7 @@
               same = this._equal(cut(a), cut(b), lang);
             }
             if (same) { r.right[k] = true; value[k] = form; want[k] = x; break search; }
-            if (raw && trim(form) === trim(x)) r.space[k] = true;
+            if (raw && trim(form) === trim(x)) r.space[k] = 'near';
           }
         }
       }
@@ -27159,7 +27169,8 @@
         for (const k of gaps) {
           if (fill(line, value.map((v, j) => (j === k ? v : want[j]))) === filled[at]) continue;
           r.right[k] = false;
-          if (lang === 'python' && /^[ \t]/.test(value[k]) && this._sameLine(fill(line, value.map(trim)), filled[at], lang)) r.space[k] = true;
+          if (value[k] === trim(value[k]) || !this._sameLine(fill(line, value.map(trim)), filled[at], lang)) continue;
+          r.space[k] = lang === 'python' && /^[ \t]/.test(value[k]) && trim(line).startsWith(mark(k)) ? 'start' : 'near';
         }
       });
       // 3. The whole line typed into a gap, with an accepted answer in every gap.
@@ -27211,7 +27222,7 @@
       const order = ctx.order === undefined || ctx.order === null ? texts.map((t, i) => i) : ctx.order;
       if (order.length !== n || texts.some((t, i) => !order.includes(i))) throw new Error('order');
       const forms = this._forms(typed).map((f) => this._trim(f)), text = forms[forms.length - 1];
-      const isNumber = (t) => /^["']?[+-]?(\d[\d,_]*\.?\d*|\.\d+)["']?$/.test(t);
+      const isNumber = (t) => /^\W*(line\s*\W*)?\d/i.test(t);     // `3`, "2 rows", `1.0f`, "Line 2"; not `x = 2`
       let at = -1, m;
       if ((m = /^\(?([A-Za-z])[).]?$/.exec(text))) at = order[m[1].toUpperCase().charCodeAt(0) - 65];
       else if ((m = /^\(?([1-9])[).]?$/.exec(text)) && !texts.some(isNumber)) at = order[m[1] - 1];
@@ -27251,6 +27262,7 @@
         : /<<=|>>=|<=>|->\*|\.\.\.|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||[+\-*/%&|^]=|::|\.\*|##/y,
     });
     return {
+      __proto__: null,                                          // so `LANGS.constructor` is no language
       python: { quotes: '"\'', comment: /#.*/y, raw: /^([bft]?r|r[bft])$/i, special: NONE, number: NUM,
         ops: /\*\*=|\/\/=|>>=|<<=|\.\.\.|\*\*|\/\/|<<|>>|<=|>=|==|!=|->|:=|[+\-*/%@&|^]=/y },
       sql: { quotes: '"\'`[', comment: /--.*|\/\*.*?\*\/|\/\*.*/y, raw: /(?!)/, special: /[@:#?][A-Za-z0-9_$]+/y, number: NUM,
