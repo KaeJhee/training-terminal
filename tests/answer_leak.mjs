@@ -85,6 +85,13 @@
  * the code of an exam item (B34); no text quotes 8 words of a prompt (B34, B35). The rules are in
  * tests/lib/book_leak.mjs. `--book DIR` checks only the book in that folder.
  *
+ * The Absolute Beginner tiers (docs/v5/ENGINEERING.md 11.1, LEARNING.md L-5, L-7), for each
+ * track with files in src/content/beginner: the code of its pages, its items and its exam
+ * questions (each line, all lines, each way to fill the gaps, each option, the corrected line)
+ * and every piece of code in a hint or another text passes no question of the track and not
+ * its `write` item either; that item's own key passes no core question. CUDA tiers also against
+ * C++, HIP tiers against CUDA and C++. `--beginner DIR` checks only the tiers in that folder.
+ *
  * Exit: 0 clean, 1 leaks or near-copies found or HIP_CHECK differs (printed as file:line -> qid; for hints,
  * template line, hint and the passing code), 2 harness error.
  */
@@ -98,7 +105,7 @@ import { Worker, MessageChannel } from 'worker_threads';
 import { spawn, spawnSync } from 'child_process';
 import { loadGuidedEngine, loadPatternEngines } from './lib/template_extract.mjs';
 import { bookPieces, gradingUnits, bookNearCopies, reservedNames, reservedInBook, promptLeaks } from './lib/book_leak.mjs';
-import { examCopies } from './lib/exam_copies.mjs';
+import { codesOf, examCopies, textsOf } from './lib/exam_copies.mjs';
 import { BARS, STATEMENT_MIN_TOKENS, maskedTokens, dice } from './lib/near_copy.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -123,6 +130,7 @@ let tracks = [];
 let verbose = false;
 let debugAt = null;
 let bookDirs = null;
+let begDir = null;
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === '--track' || a === '-t') {
@@ -137,10 +145,13 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === '--book') {
     if (!argv[i + 1]) die('--book needs a folder');
     bookDirs = [...(bookDirs || []), argv[++i]];
+  } else if (a === '--beginner') {
+    begDir = argv[++i];
+    if (!begDir) die('--beginner needs a folder');
   } else if (a === '--verbose' || a === '-v') {
     verbose = true;
   } else if (a === '--help' || a === '-h') {
-    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda|hip] [--book DIR] [--verbose]');
+    console.log('usage: node tests/answer_leak.mjs [--track js|sql|python|rust|cpp|cuda|hip] [--book DIR] [--beginner DIR] [--verbose]');
     process.exit(0);
   } else {
     die('unknown argument: ' + a);
@@ -1271,7 +1282,7 @@ async function checkBook(dir) {
   const tier = path.join(CONTENT, 'beginner', 'cpp');
   const load = (f) => (fs.existsSync(path.join(tier, f)) ? JSON.parse(fs.readFileSync(path.join(tier, f), 'utf8')).items : []);
   const items = load('items.json'), exam = load('exam.json');
-  const writes = [...items, ...exam].filter((it) => it.fmt === 'write' && it.q).map((it) => ({ tier: 'beginner', q: { ...it.q, id: it.id } }));
+  const writes = tierWrites([...items, ...exam]);
   const found = [];
   const targets = { cpp: [...questionsFor('cpp').filter(({ q }) => q.assertion), ...writes] };
   for (const t of ['cuda', 'hip']) targets[t] = questionsFor(t).filter(({ q }) => q.assertion);
@@ -1299,6 +1310,76 @@ async function checkBook(dir) {
     `${pieces.texts.length} texts, ${((Date.now() - t0) / 1000).toFixed(1)}s` };
 }
 
+/** The `write` items of a tier, as questions of the track. */
+const tierWrites = (items) => items.filter((it) => it.fmt === 'write' && it.q).map((it) => ({ tier: 'beginner', q: { ...it.q, id: it.id } }));
+
+/** What a learner can copy out of one tier, as grading units (`own`: the item whose answer it is). */
+function tierUnits(track, dir, items) {
+  const units = [], seen = new Set();
+  const add = (file, line, section, scope, variant, code, own) => {
+    const key = file + '\u0000' + section + '\u0000' + code;
+    if (!code || !code.trim() || seen.has(key)) return;
+    seen.add(key);
+    units.push({ file, line, tier: 'beginner', region: 'beginner', section, scope, variant, code, own });
+  };
+  const at = (f) => path.relative(ROOT, path.join(dir, f)).split(path.sep).join('/');
+  for (const f of fs.readdirSync(dir).filter((x) => /^page-\d+\.md$/.test(x)).sort()) {
+    const blocks = [];
+    let cur = null;
+    fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n?/g, '\n').split('\n').forEach((ln, k) => {
+      const [kind, payload] = classify(ln);
+      if (kind !== 'code') { cur = null; return; }
+      if (!cur) blocks.push(cur = { line: k + 1, lines: [] });
+      cur.lines.push(payload);
+    });
+    const raws = blocks.map((b) => [b.line, 'block', dedent(b.lines)]).concat(blocks.flatMap((b) => b.lines.map((l, k) => [b.line + k, 'line', l.trim()])));
+    if (blocks.length > 1) raws.push([blocks[0].line, 'page', blocks.map((b) => dedent(b.lines)).join('\n')]);
+    for (const [line, scope, raw] of raws) {
+      add(at(f), line, f, scope, 'as written', stripTags(raw));
+      add(at(f), line, f, scope, 'annotations stripped', stripTags(stripAnnotations(raw)));
+    }
+  }
+  items.forEach((it) => {
+    const file = at(/_bx_/.test(it.id) ? 'exam.json' : 'items.json'), own = it.fmt === 'write' ? it.id : undefined;
+    const push = (scope, code, mine) => add(file, it.id, it.id, scope, 'as written', code, mine);
+    for (const code of codesOf(it).concat(it.code ? [it.code] : [])) { push('code', code.join('\n'), own); if (code.length > 1) code.forEach((l) => push('line', l, own)); }
+    (it.options || []).forEach((o) => push('option', o.text));
+    (it.blanks || []).forEach((b) => (b.accept || []).forEach((x) => push('gap', x)));
+    [it.fix, it.expect].forEach((x) => push('answer', x));
+    const spans = [];
+    for (const text of textsOf(it).filter((t) => t.includes('`'))) {
+      const h = hintVariants(track, text);
+      spans.push(...h.spans);
+      h.variants.forEach(([variant, code]) => push('text, ' + variant, code));
+    }
+    if (spans.length > 1) push('all texts, spans joined', joinFragments(track, spans, false));
+  });
+  return units;
+}
+
+/** ENGINEERING.md 11.1: a tier shows no answer of the track. null without files. */
+async function checkTier(track, grader) {
+  const dir = path.join(begDir ? path.resolve(ROOT, begDir) : path.join(CONTENT, 'beginner'), track);
+  if (!fs.existsSync(path.join(dir, 'items.json'))) return null;
+  const load = (f) => (fs.existsSync(path.join(dir, f)) ? JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).items : []);
+  const items = [...load('items.json'), ...load('exam.json')], units = tierUnits(track, dir, items);
+  const core = (t) => questionsFor(t).filter(({ q }) => q.assertion || q.expected_query);
+  const targets = [[track, [...core(track), ...tierWrites(items)]], ...({ cuda: ['cpp'], hip: ['cuda', 'cpp'] }[track] || []).map((t) => [t, core(t)])];
+  const leaks = [];
+  let graded = 0;
+  for (const [t, questions] of targets) {
+    const g = await gradeUnits('tier->' + t, t === track ? grader : await makePatternGrader(t), units, questions);
+    if (g.broken.size) return { harnessError: brokenError(track + ' tier', g.broken) };
+    graded += g.pairs.length;
+    leaks.push(...g.leaks.filter((p) => p.unit.own !== p.q.id));
+  }
+  // The harness sees an answer when there is one: the key of the `write` item passes its own question.
+  const blind = tierWrites(items).filter(({ q }) => q.assertion && q.assertion.structure).map(({ q }) => ({ q, code: q.assertion.structure }));
+  const seen = await gradePairs(grader, blind);
+  if (seen.some((r) => !r || !r.ok) || !units.length) return { harnessError: 'the key of the `write` item does not pass its own question, or there is nothing to grade' };
+  return { leaks, line: `${units.length} pieces of code against ${targets.reduce((n, [, q]) => n + q.length, 0)} questions, ${graded} gradings` };
+}
+
 async function runTrack(track) {
   const t0 = Date.now();
   let grader;
@@ -1323,6 +1404,10 @@ async function runTrack(track) {
       warn('python: no python3 executable found; Python track skipped.');
       return { track, skipped: true, leaks: [], hintLeaks: [] };
     }
+  }
+  if (begDir) {
+    try { return { track, onlyTier: true, leaks: [], hintLeaks: [], tier: await checkTier(track, grader) }; }
+    finally { if (grader.cleanup) grader.cleanup(); }
   }
   try {
     console.log(`----  ${track}`);
@@ -1369,7 +1454,8 @@ async function runTrack(track) {
       reveal = await revealCrossCheck(track, grader);
       console.log(`      reveal: ${reveal.count} canonical answers, ${reveal.gradings} gradings`);
     }
-    return { track, leaks, hintLeaks, hintCount: hints, literals, reveal, cross };
+    const tier = await checkTier(track, grader);
+    return { track, leaks, hintLeaks, hintCount: hints, literals, reveal, cross, tier };
   } finally {
     if (grader && grader.cleanup) grader.cleanup();
   }
@@ -1378,12 +1464,22 @@ async function runTrack(track) {
 const results = [];
 if (!bookDirs) for (const t of tracks) results.push(await runTrack(t));
 const books = [];
-for (const dir of bookDirs || (tracks.includes('cpp') ? ['src/content', 'tests/fixtures/book'] : [])) books.push(await checkBook(dir));
+for (const dir of bookDirs || (!begDir && tracks.includes('cpp') ? ['src/content', 'tests/fixtures/book'] : [])) books.push(await checkBook(dir));
 
 let leakCount = 0;
 let harness = false;
 console.log('');
 for (const r of results) {
+  if (r.tier || r.onlyTier) {
+    const t = r.tier || { harnessError: 'no tier in this folder' };
+    if (t.harnessError) { harness = true; console.log(`ERROR ${r.track} beginner tier: ${t.harnessError}`); }
+    else {
+      console.log(`${t.leaks.length ? 'FAIL' : 'PASS'}  ${r.track} beginner tier: ${t.leaks.length} leak(s); ${t.line}`);
+      for (const p of t.leaks) console.log(`      ${p.unit.file}:${p.unit.line} (${p.unit.scope}, ${p.unit.variant}) passes ${p.q.id}: ${JSON.stringify(p.code.slice(0, 120))}`);
+      leakCount += t.leaks.length;
+    }
+    if (r.onlyTier) continue;
+  }
   if (r.skipped) { console.log(`SKIP  ${r.track}` + (r.why ? ': ' + r.why : '')); continue; }
   if (r.crossOnly && !r.harnessError) console.log(`SKIP  ${r.track}: ${r.why} (lesson cross-checks ran)`);
   if (r.harnessError) {
@@ -1455,7 +1551,7 @@ for (const b of books) {
     leakCount += b.found.length;
   }
 }
-if (!bookDirs && tracks.includes('hip')) {
+if (!bookDirs && !begDir && tracks.includes('hip')) {
   const bad = hipCheckMismatch();
   if (bad) { leakCount++; console.log('FAIL  hip HIP_CHECK: ' + bad); }
   else console.log("PASS  hip HIP_CHECK: the cheatsheet's definition is the compile gate's prelude, character for character");

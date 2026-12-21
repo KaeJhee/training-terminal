@@ -88,6 +88,11 @@ jobs:
       - name: Book gate, offline checks
         run: python3 tests/book_gate.py --book cpp --dry-run
 
+      # v5.0 (E94): the code of the beginner tiers that need only CPython is
+      # run and compared with what the items say. The job `cpp` does C++.
+      - name: Beginner code gate (Python)
+        run: python3 tests/beginner_gate.py --track python
+
       - name: Secret scan
         run: python3 tests/secret_scan.py
 
@@ -213,6 +218,17 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           node-version: '22'
+
+      # v5.0 (E94): compiles and runs every item of the C++ beginner tier.
+      - name: C++ beginner code gate (g++, compile and run)
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          set +e
+          python3 tests/beginner_gate.py --track cpp 2>&1 | tee /tmp/beg.out
+          status=${PIPESTATUS[0]}
+          [ "$status" -ne 0 ] && { grep '^PROBLEM' /tmp/beg.out || tail -5 /tmp/beg.out; } | head -40 | sed 's/^/::error title=cpp beginner gate::/'
+          exit $status
 
       - name: C++ book gate (g++, compile and run)
         if: ${{ !cancelled() }}

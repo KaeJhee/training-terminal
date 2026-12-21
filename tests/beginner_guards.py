@@ -17,6 +17,8 @@ the C++ fixture tests/fixtures/beginner/ installed as if it were real content.
   switch     `open` fills BEG_TRACKS; `"open": []` is the rollback build (E101); sw.js
              installs without beginner-bundle.js (tests/lib/sw_selfcheck.mjs).
   book       `"final": false` gives a notice, `true` an error; B60 and B65 mutations.
+  leaks      answer_leak.mjs --beginner: a core key on a page, item 10's answer in a hint
+             or in an exam question is red.
   size       every budget of E83 that applies now fails when it is exceeded.
   E66        tables of code lines the token rule can and cannot grade; build.py and
              GuidedEngine.problems give the same verdict on them and on every line
@@ -614,6 +616,34 @@ def grader_cases() -> None:
     write_json(Path(fx) / "items.json", ITEMS)
 
 
+def leak_cases() -> None:
+    fx = Path("tests/fixtures/beginner/cpp")
+
+    def run() -> tuple[int, str]:
+        r = subprocess.run(["node", "tests/answer_leak.mjs", "--track", "cpp", "--beginner", "tests/fixtures/beginner"],
+                           cwd=TREE, capture_output=True)
+        return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")
+
+    code, out = run()
+    check(code == 0 and "PASS  cpp beginner tier: 0 leak(s)" in out, "leaks: the fixture shows no answer", out)
+    page = read(fx / "page-4.md")
+    write(fx / "page-4.md", page + "\n      int bay_count = 4;   <<dim>>// 4<</dim>>\n")
+    code, out = run()
+    check(code == 1 and "page-4.md" in out and "passes cpp_intro_01" in out, "leaks: a core key on a page is red", out)
+    write(fx / "page-4.md", page)
+    hint, line = copy.deepcopy(ITEMS), copy.deepcopy(EXAM)
+    hint["items"][5]["hints"][2] = "Write `int tire_count = 8;` with your own name."
+    write_json(fx / "items.json", hint)
+    code, out = run()
+    check(code == 1 and "passes cpp_beg_10" in out, "leaks: item 10's answer in the hint of another item is red", out)
+    write_json(fx / "items.json", ITEMS)
+    line["items"][10].update(code=["int [[1]] = [[2]];"], blanks=[{"accept": ["tire_count"], "label": "a"}, {"accept": ["8"], "label": "b"}])
+    write_json(fx / "exam.json", line)
+    code, out = run()
+    check(code == 1 and "exam.json" in out and "passes cpp_beg_10" in out, "leaks: item 10's answer in filled gaps is red", out)
+    write_json(fx / "exam.json", EXAM)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--keep", action="store_true", help="keep .tmp/beginner_guards/")
@@ -630,6 +660,7 @@ def main() -> int:
         book_cases()
         size_cases()
         e66_cases()
+        leak_cases()
         grader_cases()
     finally:
         if not args.keep:

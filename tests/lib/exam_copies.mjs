@@ -34,7 +34,7 @@ const combine = (lists) => lists.reduce((acc, xs) => acc.flatMap((a) => xs.map((
 const fillIn = (code, fill) => code.replace(/\[\[([1-3])\]\]/g, (_, n) => fill[n - 1]);
 
 /** Code of an item as a learner may see or type it: one list of lines for each way to fill it in. */
-function codesOf(it) {
+export function codesOf(it) {
   const code = it.code || [], q = it.q || {}, a = q.assertion || {}, fills = it.sets || combine((it.blanks || []).map((b) => b.accept));
   const out = code.length ? fills.map((f) => code.map((l) => fillIn(l, f))) : [];
   if (it.fix) out.push(code.map((l, k) => (k + 1 === it.answer ? it.fix : l)));
@@ -43,7 +43,7 @@ function codesOf(it) {
   return out;
 }
 /** Everything an item says beside its code: hints, coach texts, answers with their reasons. */
-function textsOf(it) {
+export function textsOf(it) {
   const out = [];
   const walk = (v, k) => {
     if (typeof v === 'string') { if (!['id', 'fmt', 'group', 'line', 'fix', 'accept', 'expect', 'structure', 'type', 'engine'].includes(k)) out.push(v); }
