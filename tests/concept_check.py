@@ -59,8 +59,8 @@ REPEATED = {
     ("cuda", "hip"): {"cpu-gpu", "thread", "kernel", "same-code", "global", "data-row", "pointer", "block", "grid",
                       "host-device", "launch-read", "block-index", "thread-index", "block-size", "grid-size", "component",
                       "global-index", "task-words",
-                      "atomic", "event", "lane", "lane-broadcast", "lane-mask", "pinned-memory", "shuffle-down",
-                      "shuffle-reduction", "stream"},
+                      "atomic", "event", "lane", "lane-broadcast", "lane-mask", "lane-shuffle", "mask-argument",
+                      "pinned-memory", "shuffle-down", "shuffle-reduction", "shuffle-xor", "stream"},
 }
 ID = re.compile(r"[a-z][a-z0-9-]{1,31}")
 # Jargon that only lesson text must explain; the other words count in prompts and hints too (7.3).
@@ -440,6 +440,8 @@ class Checker:
                         if has_token(code, token, t):
                             hits.setdefault(token, []).append(full)
             for token, cids in hits.items():
+                if len(listed(q)) == 10 and any(self.explained(t, q["tier"], c) for c in cids):
+                    continue                    # no room for it (L-29), and no gap: it is explained
                 if not set(cids) & set(listed(q)):
                     r.add("K5", t, q["tier"], q["id"], f"the key has `{token}`, so it needs {' or '.join(cids)}",
                           concept=cids[0], fix="concepts.json")
@@ -447,7 +449,7 @@ class Checker:
         self.words(t, [q for q in core if q["tier"] == "introductory"])
         used = {self.of(t2, c) for t2 in TRACKS for q in self.ids_of(t2) for c in self.assumes.get(q, [])}
         for cid, e in concepts.items():
-            if (t, cid) not in used and not any(p["kind"] == "book" for p in e["taught"]):
+            if (t, cid) not in used and not e.get("aware") and not any(p["kind"] == "book" for p in e["taught"]):
                 r.add("L25", t, e["tier"], cid, "no question, item or book section needs it", concept=cid, fix="concepts.json")
 
     def words(self, t: str, intro: list[dict]) -> None:
