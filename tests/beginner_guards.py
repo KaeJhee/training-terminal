@@ -553,6 +553,12 @@ def e66_cases() -> None:
     counts = {t: len(b.core_declared_names(t, bank, REPO)) for t in b.TRACKS}
     check(all(n >= 5 for t, n in counts.items()) and "bay_count" in b.core_declared_names("cpp", bank, REPO),
           "E77.6: names of core keys are found in all seven tracks", str(counts))
+    check("tire_brand" not in b.core_declared_names("javascript", bank, REPO),
+          "E77.6: the beginner key in tests/js_solutions.json is not a core key")
+    item, errors = json.loads((REPO / "src/content/beginner/javascript/items.json").read_text(encoding="utf-8"))["items"][9], []
+    item["q"].pop("fallback_expected")
+    b.lint_beg_item(b.BegLint("x", True, errors, []), item, item["id"], track="javascript", exam=False)
+    check(any("fallback_expected" in e for e in errors), "E77.1: a JavaScript `write` item without the key that `show` prints is an error", str(errors))
 
 
 STUB = """

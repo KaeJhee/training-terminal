@@ -13,9 +13,10 @@ has `run` as `pre + code + post`, with a real compiler or interpreter:
   choose        with `code`: that code prints `run.stdout`. Without: the right option does, and every
                 other option stops or prints something else. With `"run": {"stops": true}` it is the
                 other way round: the right option stops, and every other one runs
-  write         C++ through tests/cpp_compile_gate.py --bank; Python runs its own key
+  write         C++ through tests/cpp_compile_gate.py --bank; Python runs its own key; JavaScript runs the
+                key in tests/js_solutions.json and reads the assertion after it
 
-  python tests/beginner_gate.py [--track cpp,python,sql] g++, CPython and sqlite3 (CI)
+  python tests/beginner_gate.py [--track cpp,python,sql,javascript]     g++, CPython, sqlite3 and node (CI)
   python tests/beginner_gate.py --track cpp --godbolt [--cache DIR]    Compiler Explorer, gcc 13.3
   python tests/beginner_gate.py --dry-run                 lists the programs, runs none
 
@@ -24,7 +25,7 @@ SQL runs in sqlite3 on the page's own tables, and on each small table that is dr
 printed row by row, the values with ` | ` between them. The line `.count` in `pre` prints the number
 of rows instead, `.columns` the number of columns.
 
-A final newline that Python's print adds need not be in `run.stdout`; in C++ it counts. A track in
+A final newline that Python's print or console.log adds need not be in `run.stdout`; in C++ it counts. A track in
 `ready` without a runner here is an error: the chunk that writes the track adds one to RUNNERS.
 First comes a self-test: items with one mistake each that the gate has to refuse. Exit 0 when
 all is well, 1 otherwise.
@@ -195,7 +196,44 @@ class Sql:
         return None if r['ok'] and r['stdout'] else 'the key stops or finds nothing: ' + r['error']
 
 
-RUNNERS = {'cpp': Cpp, 'python': Python, 'sql': Sql}
+class JavaScript:
+    """Node, as a plain script (`.cjs`): sloppy mode, like JsEngine in the page."""
+    adds_newline = True
+
+    def __init__(self, args):
+        self.jobs = args.jobs
+        self.name = 'node ' + subprocess.run(['node', '--version'], capture_output=True, text=True, check=True).stdout.strip()
+
+    def run(self, pre, code, post, strict):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'item.cjs').write_text('\n'.join([*pre, *code, *post, '']), encoding='utf-8')
+            try:
+                r = subprocess.run(['node', 'item.cjs'], cwd=d, capture_output=True, text=True, encoding='utf-8',
+                                   timeout=20, stdin=subprocess.DEVNULL)
+            except subprocess.TimeoutExpired:
+                return {'ok': False, 'stdout': '', 'line': None, 'error': 'no end after 20 s'}
+        # Node prints `<path>/item.cjs:<line>` first, for a line it cannot read and for one that stops.
+        at = re.search(r'item\.cjs:(\d+)', r.stderr)
+        said = re.search(r'^\w*Error\b.*$', r.stderr, re.M)
+        return {'ok': r.returncode == 0, 'stdout': r.stdout, 'line': int(at.group(1)) - len(pre) if at else None,
+                'error': said.group(0) if said else r.stderr.strip()[:300]}
+
+    def write(self, q):
+        key = json.loads((ROOT / 'tests' / 'js_solutions.json').read_text(encoding='utf-8')).get(q['id'])
+        if not key:
+            return 'no key in tests/js_solutions.json'
+        a = q['assertion']
+        if a['type'] not in ('binding', 'expression'):
+            return f'this gate cannot read a {a["type"]!r} assertion'
+        read, want = (a['name'], a['value']) if a['type'] == 'binding' else (a['expression'], a['expected'])
+        r = self.run([q.get('setup') or ''], key.split('\n'), [f'console.log(JSON.stringify({read}))'], True)
+        if not r['ok']:
+            return 'the key stops: ' + r['error']
+        got = json.loads((r['stdout'].strip().split('\n') or [''])[-1] or 'null')
+        return None if got == want else f'the key gives {got!r}, the question wants {want!r}'
+
+
+RUNNERS = {'cpp': Cpp, 'python': Python, 'sql': Sql, 'javascript': JavaScript}
 
 
 # ------------------------------------------------------------------ rules
@@ -294,9 +332,9 @@ def selftest_items(track):
     if track == 'sql':
         yield from selftest_sql()
         return
-    cpp = track == 'cpp'
-    show = (lambda x: f'std::cout << {x};') if cpp else (lambda x: f'print({x})')
-    put = (lambda n, v: f'int {n} = {v};') if cpp else (lambda n, v: f'{n} = {v}')
+    cpp, js = track == 'cpp', track == 'javascript'
+    show = (lambda x: f'std::cout << {x};') if cpp else (lambda x: f'console.log({x})') if js else (lambda x: f'print({x})')
+    put = (lambda n, v: f'int {n} = {v};') if cpp else (lambda n, v: f'const {n} = {v}') if js else (lambda n, v: f'{n} = {v}')
     gap = {'fmt': 'fill_gap', 'code': [put('a', '[[1]]')], 'blanks': [{'accept': ['4']}], 'run': {'post': [show('a')], 'stdout': '4'}}
     see = {'fmt': 'predict', 'code': [put('a', 4), show('a')], 'expect': '4', 'run': {'stdout': '4'}}
     pick = {**{k: v for k, v in see.items() if k != 'expect'}, 'options': [{'text': '4', 'ok': True}, {'text': '5'}]}

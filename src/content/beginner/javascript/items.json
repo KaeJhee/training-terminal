@@ -1,0 +1,402 @@
+{
+  "v": 1,
+  "track": "javascript",
+  "groups": [
+    {"id": "steps", "label": "How a program runs",
+     "concepts": ["program", "run-order", "line-end"],
+     "read": [{"kind": "beg", "ref": "js_beg_r1"}, {"kind": "beg", "ref": "js_beg_02"}]},
+    {"id": "printing", "label": "Showing text",
+     "concepts": ["console-log", "string-literal"],
+     "read": [{"kind": "beg", "ref": "js_beg_r1"}, {"kind": "beg", "ref": "js_beg_01"}, {"kind": "beg", "ref": "js_beg_03"}]},
+    {"id": "making", "label": "Making a variable",
+     "concepts": ["variable", "const", "let", "initialisation"],
+     "read": [{"kind": "beg", "ref": "js_beg_r2"}, {"kind": "beg", "ref": "js_beg_04"}, {"kind": "beg", "ref": "js_beg_06"}, {"kind": "beg", "ref": "js_beg_09"}]},
+    {"id": "names", "label": "Names, numbers and text",
+     "concepts": ["name", "number", "text-vs-number"],
+     "read": [{"kind": "beg", "ref": "js_beg_r2"}, {"kind": "beg", "ref": "js_beg_r3"}, {"kind": "beg", "ref": "js_beg_05"}, {"kind": "beg", "ref": "js_beg_07"}]},
+    {"id": "changing", "label": "Using and changing a value",
+     "concepts": ["variable-use", "assignment", "arithmetic-operator"],
+     "read": [{"kind": "beg", "ref": "js_beg_r3"}, {"kind": "beg", "ref": "js_beg_07"}, {"kind": "beg", "ref": "js_beg_08"}]},
+    {"id": "tasks", "label": "Reading a task",
+     "concepts": ["task-words", "initialisation", "const"],
+     "read": [{"kind": "beg", "ref": "js_beg_r4"}, {"kind": "beg", "ref": "js_beg_09"}, {"kind": "beg", "ref": "js_beg_10"}]}
+  ],
+  "pages": [
+    {"id": "js_beg_r1", "file": "page-1.md", "before": 1, "title": "What a program is",
+     "concepts": ["program", "run-order", "console-log", "string-literal", "line-end"]},
+    {"id": "js_beg_r2", "file": "page-2.md", "before": 4, "title": "A variable is a labelled box",
+     "concepts": ["variable", "const", "let", "initialisation", "name", "number"]},
+    {"id": "js_beg_r3", "file": "page-3.md", "before": 7, "title": "Using the box",
+     "concepts": ["variable-use", "assignment", "arithmetic-operator", "text-vs-number", "comment"]},
+    {"id": "js_beg_r4", "file": "page-4.md", "before": 9, "title": "Reading a task",
+     "concepts": ["task-words"]}
+  ],
+  "items": [
+    {
+      "id": "js_beg_01",
+      "fmt": "type_along",
+      "concepts": ["console-log", "string-literal"],
+      "assumes": ["program", "line-end"],
+      "prompt": "Your first line of JavaScript. Type it exactly as shown, then press Enter.",
+      "steps": [
+        {
+          "line": "console.log('Hello, garage!')",
+          "parts": [
+            ["console", "the screen where messages appear"],
+            [".", "a dot, with no space. The next word belongs to console"],
+            ["log", "show something there"],
+            ["(", "an opening bracket. What you want to show comes next"],
+            ["'Hello, garage!'", "the text to show, between two straight quote marks"],
+            [")", "a closing bracket. The instruction is complete"]
+          ]
+        }
+      ],
+      "coach": [
+        ["^\\s*C(onsole|ONSOLE)\\b|^\\s*console\\s*\\.\\s*L(og|OG)\\b", "Small letters all the way: console.log. Big and small letters are different in JavaScript."],
+        ["^\\s*print\\b", "print is what we call it. JavaScript writes it as two words with a dot between them. Copy them from the line above."],
+        ["^\\s*log\\b", "Before log comes the word it belongs to, and then a dot. Both are in the line above."],
+        ["^\\s*console\\s*[,:;_-]?\\s*log\\b", "One mark stands between console and log: a dot."],
+        ["^\\s*console\\s*\\.\\s*log\\s*[\\[{<]", "Those brackets have the wrong shape for this job. log takes the round ones: ( and )"],
+        ["''|\"\"", "The text gets one quote mark on each side. Somewhere there are two side by side."],
+        ["`", "That slanted mark is another kind of quote mark. You will meet it later. Here, use the straight one: '"],
+        ["´", "That slanted mark is an accent, not a quote mark. Use the straight one: '"],
+        ["^\\s*console\\s*\\.\\s*log\\s*['\"]", "An opening bracket goes between log and the text: ("],
+        ["^\\s*console\\s*\\.\\s*log\\s*\\(\\s*[^'\"\\s()][^'\"]*$", "Text needs quote marks. Put one right before the H and one right after the !"],
+        ["^\\s*console\\s*\\.\\s*log\\s*\\(\\s*[^'\"\\s()][^'\"]*!\\s*['\"][^'\"]*$", "The text has no opening quote mark. Put one right before the H."],
+        ["\\(\\s*'[^']*\"|\\(\\s*\"[^\"]*'", "The text starts with one kind of quote mark and stops with the other. Use the same one on both sides."],
+        ["\\(\\s*'[^']*$|\\(\\s*\"[^\"]*$", "The text has no closing quote mark. Put one right after the !"],
+        ["['\"]\\s*hello", "Big and small letters count inside the text too. Hello starts with a big H."],
+        ["\\)\\s*[:.,]\\s*$", "The mark after the closing bracket does not belong there. Take it away."],
+        ["^\\s*console\\s*\\.\\s*log\\s*\\(\\s*'Hello, garage!'\\s*;?\\s*$", "Everything is there except one thing at the end. The bracket is still open. What closes it?"]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "That is a real line of JavaScript. In a program it shows Hello, garage! on the screen.",
+      "hints": [
+        "Work from left to right. There are six pieces, and each one has a label above.",
+        "The text needs a quote mark on both sides, and the bracket that you open must be closed again.",
+        "`console.log('Good morning')` has the same six pieces, with other words between the quote marks."
+      ],
+      "run": {"stdout": "Hello, garage!"}
+    },
+    {
+      "id": "js_beg_02",
+      "fmt": "predict",
+      "concepts": ["run-order"],
+      "assumes": ["console-log", "string-literal"],
+      "prompt": "Two lines this time. What will the screen show? Take a guess first. A wrong guess teaches just as much.",
+      "code": ["console.log('Dry')", "console.log('Wash')"],
+      "options": [
+        {
+          "text": "DryWash, side by side",
+          "why": "The order is right. But console.log does one more small job after it shows the text. Where does it leave you for the next text?"
+        },
+        {"text": "Dry, then Wash on a new line", "ok": true},
+        {
+          "text": "Wash, then Dry on a new line",
+          "why": "That is the order for a real car. The computer does not know about cars. It starts at the top. Which text stands on the top line?"
+        },
+        {"text": "Only Wash", "why": "Both lines run. The second one does not wipe the first, it adds to it. So what do you see in the end?"}
+      ],
+      "why": "Yes. The top line runs first, even when another order makes more sense to you. After each text, console.log moves down to a new line.",
+      "hints": [
+        "Pretend you are the computer. Do line 1 completely, then line 2.",
+        "console.log always moves down one line when it is done.",
+        "`console.log('Milk')` and then `console.log('Tea')` would show Milk, and Tea on the line below it."
+      ],
+      "run": {"stdout": "Dry\nWash"}
+    },
+    {
+      "id": "js_beg_03",
+      "fmt": "fill_gap",
+      "concepts": ["console-log"],
+      "assumes": ["string-literal"],
+      "prompt": "This line should show Lights on, but two small pieces are missing. Gap 1 is a word, gap 2 is one mark. Fill the two gaps.",
+      "code": ["console.[[1]]('Lights on'[[2]]"],
+      "blanks": [
+        {
+          "accept": ["log"],
+          "label": "the word after the dot",
+          "wrong": [
+            {"input": ["print", "Print", "show", "write", "display", "say"], "say": "JavaScript has another word for it. It is on page 1, after the dot."},
+            {"input": ["Log", "LOG"], "say": "That is the word. Now write it in small letters: capitals count in JavaScript."},
+            {"input": ["console", "Console", "console."], "say": "console is on the line already. Which word comes after the dot?"},
+            {"input": [".log", "log.", "console.log", "Console.log", "log(", "log (", "log()"], "say": "Part of that is on the line already. Gap 1 takes only the word between the dot and the bracket."},
+            {"input": ["'log'", "\"log\""], "say": "Only the text to show has quote marks. This word is part of the instruction, so it has none."}
+          ],
+          "miss": "Gap 1 is the word right after the dot. Look at the first line you typed: what stood there?"
+        },
+        {
+          "accept": [")"],
+          "label": "after the text",
+          "wrong": [
+            {"input": ["]", "}", ">"], "say": "A bracket is the right idea. log takes the round kind."},
+            {"input": "(", "say": "That one opens. Here, after the text, you need the one that closes."},
+            {"input": "()", "say": "That is the pair. The first of the two is on the line already, so gap 2 takes only the second."},
+            {"input": ["')", "\")", ")'"], "say": "The text has its quote marks already. Gap 2 takes only one mark."},
+            {"input": ["'", "\""], "say": "The text has its quote marks already. Something else is still open at this point."},
+            {"input": ["))", ")))"], "say": "One is enough. Only one bracket was opened on this line, so only one closes it."},
+            {"input": [";", ".", ":", "!", ","], "say": "Look at what is still open on this line. Before the text there is a bracket, and it needs its other half."}
+          ],
+          "miss": "Gap 2 is the very end of the line. The bracket before the text is still open."
+        }
+      ],
+      "why": "Right. The dot says that log belongs to console, and log shows whatever stands between the two brackets.",
+      "hints": [
+        "Gap 1 is between the dot and the opening bracket. Gap 2 is at the very end of the line.",
+        "The word in gap 1 is short and has small letters. The mark in gap 2 is the other half of a pair.",
+        "`console.log('Engine off')` has both pieces. Look right after the dot, and right after the last quote mark."
+      ],
+      "run": {"stdout": "Lights on"}
+    },
+    {
+      "id": "js_beg_04",
+      "fmt": "type_along",
+      "concepts": ["variable", "const"],
+      "assumes": ["initialisation", "name", "number", "line-end"],
+      "prompt": "Make your first box. Type this line, and read what each piece does as you go.",
+      "steps": [
+        {
+          "line": "const door_count = 2",
+          "parts": [
+            ["const", "make a new box, and its value stays the same"],
+            ["door_count", "the name, so you can find the box again"],
+            ["=", "put the value on the right into the box"],
+            ["2", "the value that goes in, a whole number"]
+          ]
+        }
+      ],
+      "coach": [
+        ["^\\s*C(onst|ONST)\\b", "Small letters all the way: const. JavaScript does not know the word with a capital."],
+        ["^\\s*let\\b", "let makes a box too, but one that may change. This line uses the other word. Copy the line as it is."],
+        ["^\\s*var\\b", "var is the old word for this, and you will still see it in old code. This line starts with const."],
+        ["door\\s+count|door-count", "A name is one word, with no space or dash. The underscore _ joins the two parts: door_count."],
+        ["==", "One = is enough. One = puts a value in the box."],
+        [":", "No colon here. The = does the job on its own."],
+        ["^\\s*(?:const\\s+)?['\"]?(2|[Tt]wo)\\b[^=]*=\\s*['\"]?door", "The box goes on the left of = and the value on the right. Turn them around."],
+        ["['\"]\\s*door_count|door_count\\s*['\"]\\s*=", "A name has no quote marks. Only text gets them."],
+        ["^\\s*door_count\\b", "The first word is missing. It is the one that makes a new box: const."],
+        ["=\\s*['\"]|=\\s*[Tt]wo\\b", "Write the number as a plain digit, with no quote marks."],
+        ["[,.]\\s*$", "The mark at the very end does not belong there. Take it away."]
+      ],
+      "miss": "Compare your line with the one above, one piece at a time, from the left.",
+      "why": "You made a variable. From this line on, door_count means 2 in the program.",
+      "hints": [
+        "Four pieces: const, the name, the = sign and the value.",
+        "On most keyboards the underscore _ is on the dash key: hold Shift.",
+        "`const window_count = 9` makes another box. The shape is the same; only the name and the value change."
+      ],
+      "run": {"post": ["console.log(door_count)"], "stdout": "2"}
+    },
+    {
+      "id": "js_beg_05",
+      "fmt": "spot_mistake",
+      "concepts": ["const", "name"],
+      "assumes": ["variable", "initialisation", "number"],
+      "prompt": "You are the computer now, and you never guess what somebody meant. Two of these lines are fine and one has a mistake. Type the number of the line with the mistake.",
+      "code": ["const bays = 3", "Const vans = 1", "const lifts = 2"],
+      "target": "line",
+      "answer": 2,
+      "fix": "const vans = 1",
+      "whys": [
+        "Line 1 has all it needs: the word that makes a box, a name, = and a number. Now compare the very first letter of each line.",
+        null,
+        "Line 3 is complete: the word that makes a box, a name, = and a number. Now compare the very first letter of each line."
+      ],
+      "why": "Good eye. Line 2 starts with a capital C. JavaScript knows const only in small letters, and it does not guess.",
+      "hints": [
+        "The numbers and the names are fine. Compare the lines letter by letter.",
+        "Big and small letters are different in JavaScript, in names and in its own words too.",
+        "`Let fans = 4` does not work, because of its first letter. One line above has the same kind of slip."
+      ],
+      "run": {"post": ["console.log(vans)"], "stdout": "1"}
+    },
+    {
+      "id": "js_beg_06",
+      "fmt": "fill_gap",
+      "concepts": ["initialisation", "number"],
+      "assumes": ["variable", "const", "let", "name"],
+      "prompt": "The car has 5 seats. Make a new box for that and put the whole number 5 in it.",
+      "code": ["[[1]] seat_count = [[2]]"],
+      "blanks": [
+        {
+          "accept": ["const", "let"],
+          "label": "the word that makes a box",
+          "wrong": [
+            {"input": "var", "say": "That works, and you will see it in old code. Today we use one of the two words from page 2."},
+            {"input": ["Const", "CONST", "Let", "LET", "Var", "VAR"], "say": "The capitals are the problem. JavaScript wants its own words in small letters."},
+            {"input": ["constant", "cons", "conts", "cosnt"], "say": "Very close. Look at page 2 once more and compare the word letter by letter."},
+            {"input": ["box", "new", "make", "set", "define", "variable", "int", "number"], "say": "Good thinking, but JavaScript has two words of its own for this. Both are on page 2."},
+            {"input": ["seat_count", "const seat_count", "let seat_count"], "say": "The name is on the line already. Gap 1 takes only the word that comes before it."},
+            {"input": ["const let", "const/let", "const or let", "const, let", "let const", "let or const"], "say": "One word is enough. Either of the two is fine here, so pick one."},
+            {"input": ["const =", "let ="], "say": "The = is on the line already. Gap 1 takes only the word that makes the box."},
+            {"input": ["=", "5"], "say": "That comes later in the line. Gap 1 is the word at the start, the one that makes a box."}
+          ],
+          "miss": "Gap 1 is the word that makes a new box. Page 2 shows two of them, and either one is fine here."
+        },
+        {
+          "accept": ["5"],
+          "label": "the value",
+          "wrong": [
+            {"input": ["'5'", "\"5\"", "`5`", "'5", "5'"], "say": "Quote marks make it text. The task asks for a whole number. How do you write a plain number?"},
+            {"input": ["five", "Five", "'five'", "\"five\""], "say": "Right number. Write it with a digit, not in letters."},
+            {"input": ["5.0", "5."], "say": "That has a decimal point in it. A whole number is only digits."},
+            {"input": ["5,", "5:"], "say": "The number is right. The mark after it does not belong there."},
+            {"input": ["= 5", "=5"], "say": "The = is on the line already. Gap 2 takes only what goes into the box."},
+            {"input": ["seat_count", "seats", "5 seats"], "say": "The box has its name already. Only the number goes in here."}
+          ],
+          "miss": "Gap 2 is the value that goes into the box: the number of seats, as a plain digit."
+        }
+      ],
+      "why": "Exactly. Say it like this: make a box called seat_count and put 5 in it.",
+      "hints": [
+        "Gap 1 is the word that makes a box. Gap 2 is what goes in.",
+        "Page 2 has two words that make a box. A whole number has no quote marks.",
+        "`const spare_count = 3` has both missing pieces, in the same places."
+      ],
+      "run": {"post": ["console.log(seat_count)"], "stdout": "5"}
+    },
+    {
+      "id": "js_beg_07",
+      "fmt": "predict",
+      "concepts": ["variable-use", "string-literal"],
+      "assumes": ["variable", "const", "console-log", "initialisation"],
+      "prompt": "Look closely at the second line. What will the screen show?",
+      "code": ["const cars = 3", "console.log('cars')"],
+      "options": [
+        {"text": "3", "why": "It would be 3 without the quote marks. With them, JavaScript does not look in the box. It treats what is inside as plain text."},
+        {"text": "cars", "ok": true},
+        {
+          "text": "'cars', quote marks included",
+          "why": "Nearly. The quote marks only say where the text starts and stops. They never reach the screen."
+        },
+        {"text": "Nothing", "why": "Something does show. console.log shows whatever stands between its brackets, and here that is a text."}
+      ],
+      "why": "Yes. Quote marks mean: show these letters. No quote marks means: look in the box. Mixing them up is a very common slip.",
+      "hints": [
+        "Is cars on line 2 the name of a box, or is it text?",
+        "Anything between quote marks is shown letter by letter.",
+        "`console.log('key')` shows key, even when there is a box called key."
+      ],
+      "run": {"stdout": "cars"}
+    },
+    {
+      "id": "js_beg_08",
+      "fmt": "predict",
+      "concepts": ["assignment", "arithmetic-operator"],
+      "assumes": ["let", "run-order", "variable-use", "initialisation", "console-log"],
+      "prompt": "Follow the box line by line. Type what the screen shows at the end.",
+      "code": ["let cars = 2", "cars = 5", "cars = cars + 1", "console.log(cars)"],
+      "expect": "6",
+      "wrong": [
+        {
+          "input": "2",
+          "say": "2 was the first value. Line 2 put something else in, and there is room for only one thing. What is in the box after line 2?"
+        },
+        {"input": "5", "say": "Right up to line 2. Line 3 changes the box once more: read it, add 1, put the answer back."},
+        {"input": "3", "say": "You added 1 to the first value. By the time line 3 runs, line 2 has already replaced it."},
+        {"input": ["7", "8"], "say": "It looks as if you added the 2 and the 5. The box does not collect values. Each new one replaces the old one."},
+        {"input": "1", "say": "Line 3 does more than put 1 in. It reads the box first, then adds 1 to what it finds."},
+        {"input": "51", "say": "That is what + does with text. The 5 on line 2 has no quote marks, so it is a number. What does + do with numbers?"},
+        {"input": "cars", "say": "There are no quote marks around cars on line 4, so JavaScript looks in the box. What is in there?"},
+        {"input": ["5+1", "5 + 1", "cars + 1", "cars+1"], "say": "The adding is done before the box is filled, so one number comes out. Which one?"},
+        {
+          "input": ["256", "2 5 6", "2, 5, 6", "2,5,6"],
+          "say": "You followed every step correctly. But only the last line prints, and it prints once. What is in the box by then?"
+        },
+        {
+          "input": ["error", "Error", "an error", "error message", "an error message", "An error message", "nothing", "Nothing"],
+          "say": "JavaScript can do all four lines. A let box may get a new value as often as you like. What is in it at the end?"
+        },
+        {"input": ["six", "Six"], "say": "Nearly. The screen shows a digit, not a word."},
+        {"input": "6.0", "say": "Nearly. JavaScript shows a whole number with no decimal point."},
+        {"input": ["console.log(6)", "cars = 6", "cars=6", "let cars = 6", "cars: 6", "cars 6", "6 cars", "cars is 6", "= 6", "=6", "(6)", "6;", "6."], "say": "Type only what the screen shows, with nothing around it."}
+      ],
+      "miss": "Take some paper and draw one box. After each line, cross out the old number and write the new one. What is left?",
+      "why": "Yes: 2, then 5, then 6. Following values line by line is called tracing, and you will use it every day.",
+      "hints": [
+        "Draw one box on paper. Update it after every line.",
+        "The box holds one value. On line 3, do the right side first, then put the answer back in.",
+        "With `let fans = 1` then `fans = 8` then `fans = fans + 1` the box ends up holding 9."
+      ],
+      "run": {"stdout": "6"}
+    },
+    {
+      "id": "js_beg_09",
+      "fmt": "choose",
+      "concepts": ["let", "const"],
+      "assumes": ["assignment", "text-vs-number", "initialisation"],
+      "prompt": "There are 4 open jobs now. That number changes all day: we add 1 for each new job.\nWhich line starts it right?",
+      "options": [
+        {"text": "const open_jobs = 4", "why": "The box and the number are fine. But a const box takes no new value, so the first new job would stop the program. Which word allows a change?"},
+        {"text": "let open_jobs = '4'", "why": "A let box is a good choice here. But the quote marks make 4 a text, and + joins text: 4 and 1 would become 41."},
+        {"text": "let open_jobs = 4", "ok": true},
+        {"text": "let 4 = open_jobs", "why": "= moves the right side into the left side. So the box has to be on the left and the value on the right."}
+      ],
+      "why": "Yes. let is for a value that changes, const is for one that stays. Next you write a line yourself, and you have seen every piece of it.",
+      "hints": [
+        "Two questions: will the value change, and is it a number or a text?",
+        "Page 2 has one word for a value that stays and one for a value that may change.",
+        "The number of cars in the wash goes up and down, so it could start with `let wash_count = 0`."
+      ],
+      "run": {"post": ["try { open_jobs = open_jobs + 1 } catch (e) { }", "console.log(open_jobs)"], "stdout": "5"}
+    },
+    {
+      "id": "js_beg_10",
+      "fmt": "write",
+      "concepts": ["task-words"],
+      "assumes": ["const", "let", "name", "variable", "initialisation", "string-literal", "line-end"],
+      "q": {
+        "id": "js_beg_10",
+        "prompt": "Your turn, with no help on the line. Define a variable tire_brand and set it to 'Apex'.\nThis time Enter only starts a new line, because real code can have many. When you are done, press CHECK or Ctrl+Enter.",
+        "fallback_expected": "const tire_brand = 'Apex'",
+        "assertion": {"type": "expression", "expression": "'tire_brand' in globalThis ? null : tire_brand", "expected": "Apex"},
+        "hints": [
+          "Read the task again and pick out two things: the name and the value. Then ask: is this a new box?",
+          "The order is: the word that makes a box, the name, =, the value. This value is text, and its quote marks belong to it.",
+          "`const belt_brand = 'Volta'` does the same job for another box. Change the name and the text."
+        ]
+      },
+      "coach": [
+        ["[‘’“”„‟＂＇]", "Your keyboard typed curly quote marks. JavaScript knows only the straight ones: ' or \""],
+        ["´", "That slanted mark is an accent, not a quote mark. Use the straight one: ' or \""],
+        ["^\\s*//[^\\n]*$", "Everything after // is a note that JavaScript skips. Take the // away and your line counts."],
+        ["^\\s*#", "JavaScript has no use for the # here. Start the line with the word that makes a new box."],
+        ["^\\s*(?:const|let|var)\\s+tire_brand\\s*=\\s*(['\"`])Apex\\1\\s*;?[ \\t]*\\r?\\n\\s*\\S", "Your first line is right. Send only that line."],
+        ["\\bconsole\\b|\\bprint\\b", "That shows something on the screen. This task only asks for a box with a value in it."],
+        ["=\\s*=", "One = is enough. One = puts the value in the box."],
+        ["^\\s*(?!(?:(?:const|let|var)\\s+)?tire_brand\\b)[^=\\n]*=\\s*['\"`]?tire_brand\\b['\"`]?\\s*;?\\s*$", "The box goes on the left of = and the value on the right. Turn them around."],
+        ["^\\s*(?:\\w+\\s+)?['\"`]\\s*[Tt]ire", "The name has no quote marks. Only the text gets them."],
+        ["^\\s*(['\"`]?)[Aa]pex\\1\\s*;?\\s*$", "That is what goes into the box. Before it come the word that makes a box, the name and the = sign."],
+        ["^\\s*['\"`]", "That is a value with no box to go in. Start the line with the word that makes a new box."],
+        ["^\\s*(Const|CONST|Let|LET|Var|VAR)\\b", "Write the first word in small letters. JavaScript does not know it with a capital."],
+        ["^\\s*(const|let|var)\\s+(const|let|var)\\b", "One word in front is enough: const or let."],
+        ["^\\s*(const|let|var)tire_brand\\b", "A space goes between the first word and the name."],
+        ["^\\s*([Dd]efine|[Ss]et)\\b|^\\s*(?!tire\\b|Tire\\b|(?:const|let|var)\\b)[A-Za-z]+\\s+[Tt]ire", "That first word does not make a box in JavaScript. Page 2 has two words that do."],
+        ["^\\s*(?:(?:const|let|var)\\s+)?[Tt]ire(\\s+|-)[Bb]rand", "A name cannot have a space or a dash in it. Join the two words with an underscore, as the task does."],
+        ["^\\s*tire_brand\\s*=\\s*(['\"`])Apex\\1\\s*;?\\s*$", "The name and the value are right. But define means a new box, and this line does not make one yet. Which word goes in front?"],
+        ["^\\s*tire_brand\\b", "This is a new box, so the line starts with the word that makes one. After it comes the name."],
+        ["^\\s*(const|let|var)\\s*=", "The name is missing. It goes between the first word and the = sign. What name does the task give?"],
+        ["^\\s*(const|let|var)\\s*$", "Good start. Next comes the name from the task."],
+        ["^\\s*(const|let|var)\\s+['\"`]?[Aa]pex", "The name of the box is missing. It goes right after the first word, before the = sign."],
+        ["^\\s*(?:(?:const|let|var)\\s+)?(?!(?:tire_brand|const|let|var)\\b)[A-Za-z_$]", "Check the name. It has to match the task letter for letter, small letters and underscore included."],
+        ["^\\s*(const|let|var)\\s+tire_brand\\s*:", "No colon here. After the name comes the = sign on its own."],
+        ["^\\s*(const|let|var)\\s+tire_brand\\s*;?\\s*$", "You named the box, but nothing goes into it yet. After the name comes =, then the text."],
+        ["^\\s*(const|let|var)\\s+tire_brand\\s*(;|\\n\\s*\\w)", "Keep it to one instruction: make the box and put the text in on the same line."],
+        ["^\\s*(const|let|var)\\s+tire_brand\\s*=\\s*;?\\s*$", "Good start. What goes into the box? Look for the text in the task."],
+        ["^\\s*(const|let|var)\\s+tire_brand\\s*(['\"`(,+*/]|[A-Za-z<>-])", "Only the = sign puts a value in the box. It goes between the name and the text."],
+        ["['\"`]['\"`]\\s*Apex|Apex\\s*['\"`]['\"`]", "The text gets one quote mark on each side, not two."],
+        ["=\\s*'[^'\"`]*[\"`]\\s*;?\\s*$|=\\s*\"[^'\"`]*['`]\\s*;?\\s*$|=\\s*`[^'\"`]*['\"]\\s*;?\\s*$", "The text starts with one kind of quote mark and stops with the other. Use the same one on both sides."],
+        ["=\\s*(['\"`])[^'\"`]*$", "The text has no closing quote mark. Put one right after the last letter."],
+        ["=\\s*\\w[^'\"`]*['\"`]\\s*;?\\s*$", "The text has no opening quote mark. Put one right before the first letter."],
+        ["=\\s*[A-Za-z]\\w*\\s*[;,.]?\\s*$", "With no quote marks, JavaScript takes that word for the name of a box. Text needs a quote mark on both sides."],
+        ["^[^'\"`]*[()\\[\\]{}]|[()\\[\\]{}][^'\"`]*$", "This line needs no brackets. It is only the first word, the name, the = sign and the text."],
+        ["=\\s*(['\"`])(\\s+Apex\\s*|Apex\\s+)\\1", "There is a space between the quote marks. Spaces count as part of the text, so take it out."],
+        ["=\\s*(['\"`])Apex\\1\\s*[^\\s;]", "Something stands after the text that does not belong there. The line stops after the closing quote mark."],
+        ["=\\s*(['\"`])(?!Apex\\1)[^'\"`]*\\1", "Check the text between the quote marks. Copy it from the task letter for letter, the capital included."],
+        ["=\\s*[+-]?\\s*\\.?\\d", "This box should hold text, not a number. Copy the text from the task, quote marks included."]
+      ],
+      "miss": "Not yet. Use this pattern and fill it from left to right: const name = 'text'",
+      "why": "You wrote JavaScript from a plain sentence, with no help. The next tier starts with a task just like this one."
+    }
+  ]
+}
