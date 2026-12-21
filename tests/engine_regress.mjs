@@ -8114,6 +8114,12 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         /** Keys as a keyboard sends them: Enter comes by itself, unlike in a paste. */
         type(keys) { const m = /^([^\r]+)\r$/.exec(keys); if (m) { app.onData(m[1]); app.onData('\r'); } else app.onData(keys); },
         send: (keys) => F.out(() => F.type(keys)),
+        /** The tracks that `track` waits for are finished, and no other track has a core answer. */
+        before(track) {
+          const done = app.state.state.completed;
+          Object.keys(done).forEach((t) => { done[t] = {}; });
+          ({ cuda: ['cpp'], hip: ['cpp', 'cuda'] }[track] || []).forEach((t) => ['introductory', 'amateur', 'intermediate'].forEach((tier) => g.QUESTIONS[t][tier].forEach((q) => app.state.markComplete(t, q.id))));
+        },
         async start(words) { if (app.mode !== 'IDLE') app._exitCurrentContext(); return F.send('start ' + words + '\r'); },
         at() {
           const B = app._beg, x = B && B.path[B.pos];
@@ -9586,7 +9592,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       report(`v5.0 L-9, L-11: the ${track} tier as shipped, jsDelivr dead: two misses on every item, then \`show\`, then the answer; it ends at the first core question`, await pT.evaluate(async (track) => {
         const f = window.__f, { app, BegLog, QUESTIONS, begState } = window.__ghost, fails = [], met = [];
         const one = (s) => s.replace(/\s+/g, ' ').trim(), tier = window.BEGINNER_BUNDLE.tracks[track];
-        f.fresh(); await f.start(track);
+        f.fresh(); f.before(track); await f.start(track);
         for (let i = 0; i < 40 && app._beg; i++) {
           const B = app._beg, x = B.path[B.pos], at = f.at(), it = x && x.item;
           if (!it) { if (x) met.push(at); await f.out(() => f.solve()); continue; }
@@ -9699,14 +9705,14 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       const one = (s) => s.replace(/\s+/g, ' ').trim(), states = () => ready.map((t) => begState(app.state, t));
       f.fresh();
       for (const [k, t] of ready.entries()) {                 // each to another item, in turn
-        await f.start(t);
+        f.before(t); await f.start(t);
         for (let i = 0; i < 40 && app._beg && f.at() !== 'item ' + (3 + k % 5); i++) await f.solve();
       }
       const place = {};
-      for (const [k, t] of ready.entries()) { await f.start(t); place[t] = f.at(); f.eq(fails, 'back in ' + t, [place[t], BegLog.get(t).d.length], ['item ' + (3 + k % 5), 2 + k % 5]); }
+      for (const [k, t] of ready.entries()) { f.before(t); await f.start(t); place[t] = f.at(); f.eq(fails, 'back in ' + t, [place[t], BegLog.get(t).d.length], ['item ' + (3 + k % 5), 2 + k % 5]); }
       for (const t of ready) {
         const whys = tiers[t].exam.map((x) => one(x.why)), quiet = (out) => whys.filter((w) => out.includes(w)).forEach((w) => fails.push(t + ' shows a why: ' + w));
-        await f.exam(1, t);
+        f.before(t); await f.exam(1, t);
         const ids = app._beg.path.map((x) => x.item.id);
         if (new Set(ids).size !== 12 || !ids.every((id) => tiers[t].exam.some((x) => x.id === id))) fails.push(t + ': its questions are ' + ids);
         let out = await f.out(() => f.answers('x'.repeat(12)));
@@ -9715,6 +9721,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         await f.start(t); f.eq(fails, t + ' after a failed exam', f.at(), place[t]);
       }
       for (const [k, t] of ready.entries()) {
+        f.before(t);
         for (let n = 0; n < 4; n++) {                         // four draws, all right
           await f.exam(1, t); const out = await f.out(() => f.answers('o'.repeat(12)));
           f.has(fails, t + ', all right', out, '12 of 12 right. You passed.');
@@ -9724,6 +9731,53 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       }
       return fails;
     }, ready));
+    report('v5.0 L-18, L-48: Rust and CUDA as shipped, one after the other in one page: CUDA stays shut until C++ is far enough; `{}`, `__global__` and `<<<6, 256>>>` stand in the terminal and the panel letter by letter; a typed CUDA question asks for an answer, not for a screen; item 10 of each coaches, takes only its own language, and opens its own core', await pT.evaluate(async () => {
+      const f = window.__f, { app, BegLog, QUESTIONS } = window.__ghost, fails = [], tiers = window.BEGINNER_BUNDLE.tracks;
+      const raw = async () => { await new Promise((r) => app.term.write('', r)); const b = app.term.buffer.active, out = []; for (let i = 0; i < b.length; i++) out.push(b.getLine(i).translateToString(true)); return out; };
+      const to = async (t, n) => { f.before(t); await f.start(t); for (let i = 0; i < 4 && f.at() !== 'item ' + n; i++) await f.send('\r'); f.eq(fails, 'place in ' + t, f.at(), 'item ' + n); };
+      const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
+      f.fresh();
+      f.has(fails, 'a new learner', await f.start('cuda'), 'CUDA unlocks after C++ Intermediate');
+      f.eq(fails, 'a new learner stays outside', [f.at(), BegLog.any()], ['IDLE', false]);
+      for (const [t, n] of [['rust', 5], ['cuda', 5], ['rust', 7], ['cuda', 8], ['cuda', 9]]) {
+        app.term.reset(); f.upTo(n - 1, t); await to(t, n);
+        const code = tiers[t].items[n - 1].code.map((c) => c.replace(/\[\[(\d)\]\]/g, '__$1__')), lines = await raw(), flat = (s) => s.replace(/\s+/g, ' ').trim();
+        for (const c of code) if (!lines.some((l) => flat(l).endsWith(flat(c)))) fails.push(t + ' item ' + n + ', terminal: ' + c + ' in ' + lines.filter(Boolean).slice(-12).join('\n'));
+        const panel = document.querySelector('.q-card.beginner');
+        for (const c of code) if (!panel || !panel.textContent.includes(c.trim())) fails.push(t + ' item ' + n + ', panel: ' + c + ' in ' + (panel && panel.textContent));
+      }
+      const page = tiers.cuda.pages.findIndex((x) => x.id === 'cuda_beg_r3');
+      f.fresh(); f.before('cuda'); f.upTo(tiers.cuda.pages[page].before - 1, 'cuda');
+      const shown = await f.start('cuda');
+      f.eq(fails, 'the page on launches', f.at(), 'page ' + (page + 1));
+      f.has(fails, 'the page on launches', shown, 'wash<<<4, 128>>>(out, n);', '<<< open: the size follows', '>>> close');
+      for (const [t, n, ask, prompt] of [['cuda', 6, 'Type your answer, with nothing around it, then press Enter.', 'answer> '], ['rust', 8, 'Type what the screen shows, with nothing around it, then press Enter.', 'output> ']]) {
+        f.upTo(n - 1, t); await to(t, n);                      // a CUDA question prints nothing
+        const card = document.querySelector('.q-card.beginner');
+        f.eq(fails, 'the prompt of ' + t + ' item ' + n, app.prompt, prompt);
+        if (!card || !card.textContent.includes(ask)) fails.push(t + ' item ' + n + ', panel: ' + (card && card.textContent));
+      }
+      f.has(fails, 'quote marks in CUDA', (f.upTo(5, 'cuda'), await to('cuda', 6), await f.send('"512"\r')), 'Leave out the quote marks: type only what stands inside them.');
+      const RUST = 'let spare_count = 8;', CUDA = '__global__ void reset(int* data) {}', nl = '\n';
+      const nine = (t) => { BegLog.clear(); f.upTo(t === 'cuda' ? 10 : 9, 'rust'); f.upTo(9, 'cuda'); };      // Rust first, then CUDA
+      f.fresh();
+      for (const [t, wrong, right] of [
+        ['rust', [[CUDA, 'Not quite.'], ['spare_count = 8;', 'Which small word makes a new box?'], ["let spare_count = 8';", 'it needs no quote marks'], ['let spare_count = 8', 'One mark is missing at the very end.']], ['let' + nl + '  spare_count = 8;', RUST]],
+        ['cuda', [[RUST, 'Not quite.'], ['_global_ void reset(int* data) {}', 'Count the underscores.'], ['reset<<<1, 1>>>(data);', 'This task asks you to write the kernel itself.'], ['__global__ void reset(int data) {}', 'the pointer needs its *']], ['__global__ void reset(int* data)' + nl + '{' + nl + '}', CUDA]]]) {
+        nine(t); await to(t, 10);
+        for (const [typed, want] of wrong) {
+          f.has(fails, t + ': ' + typed, await put(typed), 'Not quite.', want);
+          f.eq(fails, t + ': ' + typed + ' ends nothing', [f.at(), BegLog.get(t).d.length], ['item 10', 9]);
+        }
+        for (const typed of right) {
+          if (f.at() !== 'item 10') { nine(t); await to(t, 10); }
+          f.has(fails, t + ': ' + typed, await put(typed), 'Correct.');
+        }
+        await f.send('\r');
+        f.eq(fails, t + ' is done and opens its core', [BegLog.get('rust').d.length, BegLog.get('cuda').d.length, app.currentQ && app.currentQ.id], [10, t === 'rust' ? 9 : 10, QUESTIONS[t].introductory[0].id]);
+      }
+      return fails;
+    }));
     await pT.context().close();
     Object.assign(net, { real: false, bundle: true, page: open, cdn: true });
   }

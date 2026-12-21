@@ -13,11 +13,13 @@ has `run` as `pre + code + post`, with a real compiler or interpreter:
   choose        with `code`: that code prints `run.stdout`. Without: the right option does, and every
                 other option stops or prints something else. With `"run": {"stops": true}` it is the
                 other way round: the right option stops, and every other one runs
-  write         C++ through tests/cpp_compile_gate.py --bank; Python runs its own key; JavaScript runs the
-                key in tests/js_solutions.json and reads the assertion after it
+  write         C++ and CUDA through tests/cpp_compile_gate.py --bank; Python and Rust run their own key;
+                JavaScript runs the key in tests/js_solutions.json and reads the assertion after it
 
   python tests/beginner_gate.py [--track cpp,python,sql,javascript]     g++, CPython, sqlite3 and node (CI)
   python tests/beginner_gate.py --track cpp --godbolt [--cache DIR]    Compiler Explorer, gcc 13.3
+  python tests/beginner_gate.py --track rust [--godbolt [--cache DIR]]    rustc (CI), or Compiler Explorer, rustc 1.99
+  python tests/beginner_gate.py --track cuda [--godbolt ...]    nvcc 12.9, then g++ (class Cuda)
   python tests/beginner_gate.py --dry-run                 lists the programs, runs none
 
 SQL runs in sqlite3 on the page's own tables, and on each small table that is drawn in `pre` or
@@ -25,7 +27,7 @@ SQL runs in sqlite3 on the page's own tables, and on each small table that is dr
 printed row by row, the values with ` | ` between them. The line `.count` in `pre` prints the number
 of rows instead, `.columns` the number of columns.
 
-A final newline that Python's print or console.log adds need not be in `run.stdout`; in C++ it counts. A track in
+A final newline that Python's print, Rust's println! or console.log adds need not be in `run.stdout`; in C++ it counts. A track in
 `ready` without a runner here is an error: the chunk that writes the track adds one to RUNNERS.
 First comes a self-test: items with one mistake each that the gate has to refuse. Exit 0 when
 all is well, 1 otherwise.
@@ -67,6 +69,7 @@ BUILD = load_build()
 # that the first message is about, or None. `strict`: warnings count as errors.
 
 class Cpp:
+    track = 'cpp'
     adds_newline = False
     END = '<end>'       # printed last: Compiler Explorer gives lines, so a final newline would be lost
 
@@ -90,8 +93,8 @@ class Cpp:
     def write(self, q):
         with tempfile.TemporaryDirectory() as d:
             bank = Path(d) / 'bank.json'
-            bank.write_text(json.dumps({'cpp': [q]}), encoding='utf-8')
-            r = subprocess.run([sys.executable, str(ROOT / 'tests' / 'cpp_compile_gate.py'), '--track', 'cpp', '--bank', str(bank), *self.extra],
+            bank.write_text(json.dumps({self.track: [q]}), encoding='utf-8')
+            r = subprocess.run([sys.executable, str(ROOT / 'tests' / 'cpp_compile_gate.py'), '--track', self.track, '--bank', str(bank), *self.extra],
                                capture_output=True, text=True, encoding='utf-8', errors='replace')
         return None if r.returncode == 0 else 'cpp_compile_gate.py: ' + (r.stdout + r.stderr).strip()[-600:]
 
@@ -236,6 +239,70 @@ class JavaScript:
 RUNNERS = {'cpp': Cpp, 'python': Python, 'sql': Sql, 'javascript': JavaScript}
 
 
+# Rust: rustc, edition 2024, or Compiler Explorer with --godbolt. Warnings never count: a tier line such
+# as `let door_count = 2;` leaves a box unused, and item 8 replaces a value that nobody read.
+
+class LocalRust:
+    cid = 'local-rustc'
+
+    def version(self):
+        try:
+            return subprocess.run(['rustc', '--version'], capture_output=True, text=True, check=True).stdout.strip()
+        except FileNotFoundError:
+            raise SystemExit('beginner_gate: rustc not found (use --godbolt locally)') from None
+
+    def compile(self, source, flags):
+        with tempfile.TemporaryDirectory() as d:
+            src, exe = Path(d) / 'item.rs', Path(d) / 'item.exe'
+            src.write_text(source, encoding='utf-8')
+            c = subprocess.run(['rustc', *(f for f in flags if f != book.RUN), '-o', str(exe), str(src)], capture_output=True, encoding='utf-8')
+            out = {'ok': c.returncode == 0, 'stderr': c.stderr, 'timed_out': False}
+            if out['ok']:
+                try:
+                    r = subprocess.run([str(exe)], capture_output=True, encoding='utf-8', timeout=20, stdin=subprocess.DEVNULL)
+                    out.update(code=r.returncode, stdout=r.stdout, run_stderr=r.stderr)
+                except subprocess.TimeoutExpired:
+                    out.update(code=-1, stdout='', run_stderr='no end after 20 s')
+        return out
+
+
+class GodboltRust(book.GodboltRunner):
+    def __init__(self):
+        super().__init__('cpp')
+        self.track, self.lang, self.cid, self.cache_cid = 'rust', 'rust', 'r1990', 'r1990'
+
+
+class Rust:
+    adds_newline = True
+    END = Cpp.END
+
+    def __init__(self, args):
+        self.backend = GodboltRust() if args.godbolt else LocalRust()
+        self.cache, self.jobs = gate.Cache(args.cache), 1 if args.godbolt else args.jobs
+        self.name = self.backend.version().split('\n')[0]
+
+    def run(self, pre, code, post, strict):
+        front = ['#![allow(warnings)]', 'fn main() {', *pre]
+        source = '\n'.join([*front, *code, *post, f'print!("{self.END}");', '}', ''])
+        res = gate.run_compile(self.backend, self.cache, source, ['--edition', '2024', book.RUN])
+        if res['timed_out']:
+            raise SystemExit('beginner_gate: the compiler ran out of time')
+        if not res['ok']:
+            text = book.ANSI_RE.sub('', res['stderr'])
+            first = re.search(r'^(?:<source>:[\d:]+: )?error(?:\[E\d+\])?: .*$', text, re.M)
+            at = re.search(r'^\s*--> .*?:(\d+):\d+', text[first.start():], re.M) if first else None
+            return {'ok': False, 'stdout': '', 'line': int(at.group(1)) - len(front) if at else None,
+                    'error': first.group(0) if first else text.strip()[:300]}
+        return {'ok': res['code'] == 0, 'stdout': res['stdout'].removesuffix(self.END), 'line': None, 'error': res['run_stderr'].strip()[:300]}
+
+    def write(self, q):
+        r = self.run([], q['assertion']['structure'].split('\n'), [], True)
+        return None if r['ok'] else 'the key stops: ' + r['error']
+
+
+RUNNERS['rust'] = Rust
+
+
 # ------------------------------------------------------------------ rules
 
 plain = lambda text: re.sub(r"""[\s"'`]""", '', str(text)).lower()
@@ -266,7 +333,7 @@ def problems_of(item, runner):
             if r['ok'] == bool(o.get('ok')):
                 bad.append(f'option {o["text"]!r} ' + ('is the answer, but it runs' if r['ok'] else f'stops too: {r["error"]}'))
         return bad, len(item['options']), False
-    pre, post, want = run.get('pre', []), run.get('post', []), run['stdout']
+    pre, post, want = run.get('pre', []), run.get('post', []), run.get('stdout', '')
     # `same` is exact but for blanks at the end of a line, which a page cannot show either.
     ends = lambda text: [x.rstrip(' \t') for x in text.split('\n')]
     same = lambda out: ends(out) == ends(want) or (runner.adds_newline and ends(out.removesuffix('\n')) == ends(want))
@@ -311,7 +378,7 @@ def problems_of(item, runner):
             lines = o['text'].split('\n')
             must_print(lines, 'the right option') if o.get('ok') else must_not(lines, f'option {o["text"]!r}')
     else:
-        r = must_print(item['code'], 'the code')
+        r = must_print(item.get('code', []), 'the code')       # CUDA and HIP: a question in words has all of it in `pre`
         shown = quiet(r['stdout'])
         if 'options' in item:
             right = next(o['text'] for o in item['options'] if o.get('ok'))
@@ -335,6 +402,8 @@ def selftest_items(track):
     cpp, js = track == 'cpp', track == 'javascript'
     show = (lambda x: f'std::cout << {x};') if cpp else (lambda x: f'console.log({x})') if js else (lambda x: f'print({x})')
     put = (lambda n, v: f'int {n} = {v};') if cpp else (lambda n, v: f'const {n} = {v}') if js else (lambda n, v: f'{n} = {v}')
+    if track == 'rust':
+        show, put = lambda x: f'println!("{{}}", {x});', lambda n, v: f'let {n} = {v};'
     gap = {'fmt': 'fill_gap', 'code': [put('a', '[[1]]')], 'blanks': [{'accept': ['4']}], 'run': {'post': [show('a')], 'stdout': '4'}}
     see = {'fmt': 'predict', 'code': [put('a', 4), show('a')], 'expect': '4', 'run': {'stdout': '4'}}
     pick = {**{k: v for k, v in see.items() if k != 'expect'}, 'options': [{'text': '4', 'ok': True}, {'text': '5'}]}
@@ -396,7 +465,7 @@ def selftest_sql():
 
 
 def selftest(track, runner):
-    bad, rows = [], list(selftest_items(track))
+    bad, rows = [], list(runner.selftest_items() if hasattr(runner, 'selftest_items') else selftest_items(track))
     with ThreadPoolExecutor(max_workers=runner.jobs) as pool:
         got = list(pool.map(lambda row: problems_of(copy.deepcopy(row[1]), runner)[0], rows))
     for (what, item), problems in zip(rows, got):
@@ -405,6 +474,112 @@ def selftest(track, runner):
         elif what and not problems:
             bad.append(f'self-test: accepted {what} ({item["fmt"]})')
     return bad, len(rows)
+
+
+# ------------------------------------------------------------------ CUDA
+
+class Cuda(Cpp):
+    """Two compilers, because no machine here has a GPU. nvcc says whether the code is CUDA. What it
+    does comes from the CPU: g++ gets the same lines, `__global__` is nothing, and a launch is one call
+    per thread, block after block. So an item may only ask what does not depend on the order of the
+    threads. This does not replace `proof`, it backs it up (docs/v5/ENGINEERING.md 11.3).
+
+    `pre`, `code` and `post` are statements in a main, or, when one of them has a function, the file
+    itself; a function that `pre` leaves open is closed when `post` is left out."""
+    track = 'cuda'
+    HEAD = ['#include <iostream>', '#include <cuda_runtime.h>']
+    ON_CPU = ['#include <iostream>', '#define __global__', 'struct dim3 {', '  unsigned x, y, z;',
+              '  dim3(unsigned x = 1, unsigned y = 1, unsigned z = 1) : x(x), y(y), z(z) {}', '};',
+              'static dim3 blockIdx, threadIdx, blockDim, gridDim;',
+              'inline int atomicAdd(int* p, int n) { int old = *p; *p += n; return old; }',
+              'template <class F> void launch_on_cpu(dim3 grid, dim3 block, F kernel) {', '  gridDim = grid;', '  blockDim = block;',
+              '  for (blockIdx.x = 0; blockIdx.x < grid.x; ++blockIdx.x)', '    for (threadIdx.x = 0; threadIdx.x < block.x; ++threadIdx.x) kernel();', '}',
+              'static struct End { ~End() { std::cout << "%s"; } } at_the_end;' % Cpp.END]
+    OWN_FILE = re.compile(r'^\s*(?:_*global_*\b|void\b|int main\b)', re.M)
+    LAUNCH = re.compile(r'(\w+)\s*<<<([^;]*?)>>>\s*(\([^;]*\));')
+
+    def __init__(self, args):
+        super().__init__(args)
+        self.on_cpu, self.args = self.backend, args
+        self.backend = gate.GodboltBackend('cuda') if args.godbolt else gate.LocalBackend('cuda')
+        self.name = ' '.join(self.backend.version().split('\n')[-1 if args.godbolt else -2].split()) + '; on the CPU: ' + self.name
+
+    def run(self, pre, code, post, strict):
+        text = '\n'.join([*pre, *code, *post])
+        front, back = ([], []) if self.OWN_FILE.search(text) else (['int main() {'], ['}'])
+        if not back:
+            left = [*pre, *(code if not post else []), *post]
+            back = ['}'] * ('\n'.join(left).count('{') - '\n'.join(left).count('}')) if not post else []
+            back += [] if re.search(r'\bint main\b', text) else ['int main() {}']
+        body = [*front, *pre, '#line 1 "book"', *code, '#line 1 "after"', *post, *back, '']
+        res = gate.run_compile(self.backend, self.cache, '\n'.join([*self.HEAD, *body]), gate.FLAGS[self.track])
+        if res['timed_out']:
+            raise SystemExit('beginner_gate: nvcc ran out of time')
+        if not res['ok']:
+            at = re.search(r'^"?book"?\((\d+)\): (?:catastrophic )?error', res['stderr'], re.M)
+            said = re.search(r'^.*error.*$', res['stderr'], re.M)
+            return {'ok': False, 'stdout': '', 'line': int(at.group(1)) if at else None, 'error': (said.group(0) if said else res['stderr'])[:300]}
+        source = self.LAUNCH.sub(r'launch_on_cpu(\2, [&] { \1\3; });', '\n'.join([*self.ON_CPU, *body]))
+        res = gate.run_compile(self.on_cpu, self.cache, source, book.FLAGS + [book.RUN])
+        if not res['ok'] or res['timed_out']:       # not the item's fault: nvcc took it
+            raise SystemExit('beginner_gate: g++ does not take what nvcc takes:\n' + '\n'.join(body) + '\n' + res['stderr'][:600])
+        return {'ok': res['code'] == 0, 'stdout': res['stdout'].removesuffix(self.END), 'line': None, 'error': res['run_stderr'].strip()[:300]}
+
+    def extras(self, content):
+        """The code of the pages, and the examples of the glossary: a kernel, the inside of a kernel, or a launch in a main."""
+        bad, path = [], content.parent / 'glossary' / self.track / 'beg.md'
+        # A code line of a page is indented and has colour tags or ends with a semicolon.
+        lines = [(p.name, re.sub(r'<</?[a-z]+>>', '', x).strip()) for p in sorted((content / self.track).glob('page-*.md'))
+                 for x in p.read_text(encoding='utf-8').split('\n') if x.startswith('      ')]
+        kernels = [(p, x) for p, x in lines if re.search(r'global_*\s.*\{.*\}$', x)]
+        starts = [(p, x) for p, x in lines if re.fullmatch(r'\w+\s*<+.*>+\s*\(.*\);?', x)]
+        if not kernels or not starts:
+            bad.append('pages: no kernel or no launch was found')
+        for page, x in kernels:
+            if not (r := self.run([], [x], ['int main() {}'], True))['ok']:
+                bad.append(f'{page}: {x} stops: {r["error"]}')
+        for page, x in starts:      # its kernel takes what the page's launch passes: a row and a count
+            name = x.split('<')[0].strip()
+            r = self.run([f'__global__ void {name}(float* out, int n) {{}}', 'int main() {', 'float* out = nullptr;', 'int n = 0;'], [x], ['}'], True)
+            if not r['ok']:
+                bad.append(f'{page}: {x} stops: {r["error"]}')
+        for entry in re.split(r'(?m)^(?=id: )', path.read_text(encoding='utf-8'))[1:] if path.is_file() else []:
+            block = lambda key: [x[2:] for x in m.group(1).split('\n')] if (m := re.search(rf'(?m)^{key}:\n((?:  .*\n?)+)', entry)) else []
+            given, example = block('given'), [x for x in block('example') if x.strip()]
+            if 'kind: item' in entry:
+                pre, post = given, []
+            elif any('<<<' in x for x in example):
+                pre, post = sorted(given, key=lambda x: '__global__' not in x), ['}']
+                pre.insert(sum('__global__' in x for x in given), 'int main() {')
+            else:
+                pre, post = ['__global__ void inside() {', *given], ['}', 'int main() {}']
+            r = self.run(pre, example, post, True)
+            if not r['ok']:
+                bad.append(f'glossary {entry.split()[1]}: the example stops: {r["error"]}')
+        return bad
+
+    def selftest_items(self):
+        """The rows of C++, and what only CUDA has."""
+        yield from selftest_items('cpp')
+        kernel, start = '__global__ void add(int* n) { atomicAdd(n, 1); }', ['int main() {', 'int n = 0;', 'add<<<3, 4>>>(&n);', 'std::cout << n;', '}']
+        words = {'fmt': 'predict', 'expect': '12', 'proof': '3 * 4', 'run': {'pre': [kernel, *start], 'stdout': '12'}}
+        launch = {'fmt': 'choose', 'options': [{'text': 'add<<<2, 4>>>(&n);', 'ok': True}, {'text': 'add<<<4, 4>>>(&n);'}, {'text': 'add<2, 4>(&n);'}, {'text': 'add(&n);'}],
+                  'run': {'pre': [kernel, 'int main() {', 'int n = 0;'], 'post': ['std::cout << n;', '}'], 'stdout': '8'}}
+        spot = {'fmt': 'spot_mistake', 'code': ['__global__ void a() {}', '_global_ void b() {}', '__global__ void c() {}'], 'target': 'line', 'answer': 2,
+                'fix': '__global__ void b() {}', 'run': {'post': ['int main() {', 'b<<<1, 1>>>();', 'std::cout << 1;', '}'], 'stdout': '1'}}
+        place = {'fmt': 'fill_gap', 'code': ['int at = blockIdx.x * [[1]]', '  + threadIdx.x;'], 'blanks': [{'accept': ['blockDim.x']}],
+                 'run': {'pre': ['__global__ void put(int* out) {'], 'post': ['out[at] = at;', '}', 'int main() {', 'int out[6] = {};', 'put<<<2, 3>>>(out);',
+                                                                              'for (int v : out) std::cout << v;', '}'], 'stdout': '012345'}}
+        for good in (words, launch, spot, place):
+            yield None, good
+        yield 'another number of threads', {**words, 'expect': '7'}
+        yield 'a launch with the two numbers turned round', {**launch, 'options': [*launch['options'], {'text': 'add<<<4, 2>>>(&n);'}]}
+        yield 'the wrong kernel marked', {**spot, 'answer': 1, 'fix': '__global__ void d() {}', 'code': [spot['code'][0], spot['code'][2], spot['code'][1]]}
+        yield 'a kernel that gives something back', {**spot, 'fix': '__global__ int b() { return 1; }'}
+        yield 'the index with the grid for the block', {**place, 'blanks': [{'accept': ['blockDim.x', 'gridDim.x']}]}
+
+
+RUNNERS['cuda'] = Cuda
 
 
 # ------------------------------------------------------------------ main
@@ -433,7 +608,7 @@ def main():
             continue
         runner = RUNNERS[track](args)
         found, rows = selftest(track, runner)
-        problems += [f'{track}: {p}' for p in found]
+        problems += [f'{track}: {p}' for p in [*found, *(runner.extras(args.content) if hasattr(runner, 'extras') else [])]]
         with ThreadPoolExecutor(max_workers=runner.jobs) as pool:
             got = list(pool.map(lambda it: problems_of(it, runner), items))
         problems += [f'{it["id"]}: {p}' for it, (bad, _, _) in zip(items, got) for p in bad]

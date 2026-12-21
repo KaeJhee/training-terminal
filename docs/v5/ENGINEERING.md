@@ -285,7 +285,7 @@ A throwaway prototype of these rules, without rule 7, gave the intended verdict 
 | `type_along` | the first `coach` text that matches the folded text (what was graded), else the first different token: "You typed `Int`. The line has `int`: capital letters matter." or "The `;` at the end is missing." The line is on the screen, so this gives nothing away. `miss` is for the rare case where no difference can be named |
 | `fill_gap`, typed `predict` | the matching `wrong[].say`, else `miss`. It never prints an accepted answer or its length |
 | Option formats | the chosen option's own `why`. It never says which one is right |
-| Typed `predict`, before `wrong` | right but for added quotes: "Leave out the quote marks: only the text inside is printed." (SQL: "type only what stands inside them.") With another text inside the quotes, `wrong` is looked up for that text. Right but for capitals: "Nearly: check the capital letters." |
+| Typed `predict`, before `wrong` | right but for added quotes: "Leave out the quote marks: only the text inside is printed." (SQL, CUDA and HIP: "type only what stands inside them.") With another text inside the quotes, `wrong` is looked up for that text. Right but for capitals: "Nearly: check the capital letters." |
 | A gap where spaces count (`raw`, or inside quote marks, `{...}` or `<...>`), right but for a space around it | "Nearly: take away the space before or after it." Phone keyboards add one after a word |
 | Second miss on an item | one more line, when `ctx.misses` is 1 or more: "Type `show` to see the answer." The book leaves `misses` out |
 | Exam | only "Saved. Question 6 of 12." |
@@ -294,7 +294,7 @@ Every text follows C9: no blame, no unexplained word. *Accept:* `guided_qa.mjs` 
 
 ### 5.3 Keyboard and terminal
 
-The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `output> `, `read> `. `write` keeps the track prompt. SQL prints nothing, so its typed `predict` says `answer> `.
+The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `output> `, `read> `. `write` keeps the track prompt. SQL, CUDA and HIP questions print nothing, so their typed `predict` says `answer> ` and the line below the question says "Type your answer, with nothing around it, then press Enter."
 
 | Input | Result |
 |---|---|
@@ -526,7 +526,9 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/beginner_python.py` (new) | the Python tier by a real CPython: pages and glossary examples run, L-7, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/python.json`; each rule red on a broken copy | `test` |
 | `tests/beginner_sql.py` (new) | the same for the SQL tier in sqlite3, with L-23 and the rows of `tests/coach_rows/sql.json`; numbers and names that a text states about the tables are true | `test` |
 | `tests/beginner_javascript.mjs` (new) | the same for the JavaScript tier through `src/js-worker.js` and the page's grader, with `tests/coach_rows/javascript.json`; L-7 for its glossary only, since `answer_leak` has the rest | `test` |
-| `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`: what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page | `test` |
+| `tests/beginner_rust.py` (new) | the Rust tier: pages and glossary examples compiled and run, L-7 for the glossary, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/rust.json`; a wrong answer to item 10 that rustc accepts needs a reason; each rule red on a broken copy | `rust` |
+| `tests/beginner_cuda.mjs` (new) | the CUDA tier through CudaEngine: L-17 to L-19, L-48 with the rows of `tests/coach_rows/cuda.json`, L-7 for the glossary; each rule red on a broken copy | `test` |
+| `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`: what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page; a step of `ci.yml` runs `beginner_gate.py` for each track | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
 | `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples | `test` |
@@ -552,13 +554,15 @@ The set is written by an agent that sees the items but not the engine. At least 
 
 For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, sqlite3 with the site's seed, `rustc`, `g++`), and compare stdout with `run.stdout`, which must equal `expect`. No wrong option of a `predict` may be the output. Where the right option says it in words, the gate lists the item for a reader (LEARNING.md 2.2). A final newline counts in C++; the one that Python's `print` adds need not be in `run.stdout`.
 
-`tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++, Python, SQL and JavaScript (`node` in sloppy mode, like the page's worker); the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
+`tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++, Python, SQL, JavaScript (`node` in sloppy mode, like the page's worker), Rust and CUDA; the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
 
 - SQL: the tables are the site's own and those drawn in `code` or `run.pre`. The answer counts as stdout: one line per row, values joined with ` | `, NULL as `NULL`. For a question about a number, `.count` in `run.pre` prints how many rows the answer has and `.columns` how many columns.
+- Rust runs with rustc, edition 2024, in the job `rust` (Compiler Explorer with `--godbolt`). Its warnings do not count: a tier line leaves boxes unused. The newline that `println!` adds need not be in `run.stdout`.
 - `fill_gap`: every accepted combination runs and gives the same output.
 - `choose` with `"stops": true`: the right option alone fails, each other option alone runs.
 - `spot_mistake`: the code as shown, without `post`, must fail to build, with the first message about the marked line or the one below, or give the wrong output. It must be right with `fix`.
-- CUDA and HIP compile only (no GPU in CI), so their `predict` items, and a `spot_mistake` whose wrong line compiles (`hip_beg_07`), carry `proof`, a one-line reason a second reviewer signs. Without `proof`, a `spot_mistake` must fail to compile.
+- CUDA: nvcc compiles every program, the kernel and the launch on the pages, and every glossary example. There is no GPU, so g++ then runs the same lines on the CPU: `__global__` is nothing, a launch is one call per thread, block after block. That checks `run.stdout`, `expect` and the wrong options. An item may not depend on the order of the threads. A question in words has its whole program in `run.pre`.
+- CUDA and HIP have no GPU in CI, so their `predict` items, and a `spot_mistake` whose wrong line compiles (`hip_beg_07`), carry `proof`, a one-line reason a second reviewer signs. Without `proof`, a `spot_mistake` must fail to compile.
 - C++, CUDA and HIP `write` items are passed to `cpp_compile_gate.py --bank`.
 
 ### 11.4 Every PR (E95)

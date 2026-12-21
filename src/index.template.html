@@ -12748,7 +12748,7 @@
       const B = app._beg, it = this.here(app).item;
       app.prompt = !it ? 'read> ' : it.steps ? 'type> ' : it.fmt === 'write' ? B.track + '> '
         : it.blanks ? (it.blanks.length > 1 ? `gap ${B.gaps.length + 1} of ${it.blanks.length}> ` : 'gap> ')
-          : it.options ? `A-${'ABCDE'[it.options.length - 1]}> ` : it.fmt === 'predict' ? (B.track === 'sql' ? 'answer> ' : 'output> ') : it.target === 'token' ? 'piece> ' : 'line> ';
+          : it.options ? `A-${'ABCDE'[it.options.length - 1]}> ` : it.fmt === 'predict' ? (this.NO_SCREEN.includes(B.track) ? 'answer> ' : 'output> ') : it.target === 'token' ? 'piece> ' : 'line> ';
       app.updateHeader();
       app.ui.renderAll(app);
       app.updateActionBar();
@@ -12765,10 +12765,12 @@
     _below(lines, i) { return i > 1 && lines.slice(0, i).some((l) => this.RULER.test(l)) && !lines[i].includes(' | ') && lines[i - 1].includes(' | '); },
     /** A code line with gap(k) in place of gap k. */
     _fill(line, gap) { return line.replace(GuidedEngine.MARKER, (m, k) => gap(Number(k))); },
+    /** Tracks whose typed `predict` prints nothing: a table's answer, or a number of the job. */
+    NO_SCREEN: ['sql', 'cuda', 'hip'],
     _how(B, it) {
       return it.steps ? 'Type the line, then press Enter.' : it.blanks ? `Type what goes into gap ${B.gaps.length + 1}, then press Enter.`
         : it.fmt === 'write' ? 'Enter starts a new line. CHECK or Ctrl+Enter checks your answer.'
-          : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : B.track === 'sql' ? 'Type your answer, with nothing around it, then press Enter.' : 'Type what the screen shows, with nothing around it, then press Enter.';
+          : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : this.NO_SCREEN.includes(B.track) ? 'Type your answer, with nothing around it, then press Enter.' : 'Type what the screen shows, with nothing around it, then press Enter.';
     },
 
     _say(app, text, colour) {
@@ -28804,7 +28806,7 @@
       const hit = forms.find((f) => answers.includes(f));
       if (hit !== undefined) return { ok: true, graded: true, code: 'ok', note: hit !== forms[0] && this._foldNote(typed) };
       const text = forms[forms.length - 1], q = /^(["'])(.*)\1$/.exec(text);
-      if (q && answers.includes(this._trim(q[2]))) return this._miss('quotes', ctx.lang === 'sql' ? 'Leave out the quote marks: type only what stands inside them.' : 'Leave out the quote marks: only the text inside is printed.');
+      if (q && answers.includes(this._trim(q[2]))) return this._miss('quotes', /^(sql|cuda|hip)$/.test(ctx.lang) ? 'Leave out the quote marks: type only what stands inside them.' : 'Leave out the quote marks: only the text inside is printed.');
       if (answers.some((x) => x.toLowerCase() === text.toLowerCase())) return this._miss('case', 'Nearly: check the capital letters.');
       return this._miss('wrong', this._say(item, typed, '') || (q && this._say(item, q[2], '')) || item.miss
         || 'Not yet. Follow the lines from the top, one at a time.');
