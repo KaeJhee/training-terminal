@@ -7,6 +7,7 @@
  *   loadPatternEngines(tpl)             { CppEngine, CudaEngine, HipEngine } evaluated with
  *                                       `truncate` only; HipEngine is undefined when the
  *                                       template has no `  class HipEngine` (8b47c90, v4.4)
+ *   loadGuidedEngine(tpl)               GuidedEngine (docs/v5/ENGINEERING.md 5), evaluated alone
  *   loadTrackQuestions(tpl, track)      { tier: [questions] } from the pure-JSON
  *                                       <TRACK>_QUESTIONS_BEGIN/END block (cpp, cuda)
  *   flattenTiers(byTier)                [{ tier, q }] in TIER_ORDER
@@ -56,6 +57,12 @@ export function loadPatternEngines(tpl = readTemplate()) {
   // eslint-disable-next-line no-new-func
   return new Function('truncate', cpp + '\n' + cuda + '\n' + hip
     + '\nreturn { CppEngine, CudaEngine, HipEngine: ' + (hasHip ? 'HipEngine' : 'undefined') + ' };')(truncate);
+}
+
+/** GuidedEngine uses no name from outside its block, so nothing is passed in. */
+export function loadGuidedEngine(tpl = readTemplate()) {
+  // eslint-disable-next-line no-new-func
+  return new Function('"use strict";\n' + extractClassBlock(tpl, 'GuidedEngine', '/* END_GUIDED_ENGINE */') + '\nreturn GuidedEngine;')();
 }
 
 /** The `"<track>": {tier: [...]}` block between the markers, parsed as JSON (D7). */
