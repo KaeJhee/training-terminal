@@ -12654,11 +12654,11 @@
       }
       const tier = this._tier(track);
       if (!tier) { this._tell(app, `The beginner lessons did not load. Check the connection and type \`start ${track}\` again.`); return; }
-      if (want.exam) { await this.exam(app, track, want.fresh, seq); this._calm(app); return; }
-      const st = app.state, cleared = begCleared(st, track), isNew = begState(st, track) === 'new', first = !BegLog.any();
-      // Only item 10 waits for it (L-9).
+      // Only item 10 waits for it (L-9), and the first core question after a pass.
       const engine = app._engineFor(track);
       if (!engine.ready && !engine.failed) { Promise.resolve(engine.init()).catch(() => {}); app.updateEngineStatus(); }
+      if (want.exam) { await this.exam(app, track, want.fresh, seq); this._calm(app); return; }
+      const st = app.state, cleared = begCleared(st, track), isNew = begState(st, track) === 'new', first = !BegLog.any();
 
       const path = [];
       tier.items.forEach((item, i) => {
@@ -13012,15 +13012,16 @@
         B.skip = true;
         this._tell(app, 'A skipped question counts as not right, and you cannot come back to it. Type `skip` again to go on.');
       } else if (word === 'help') this._keys(app, [['Enter', 'Answers the question. You go on, and nothing says yet if it was right'], ['skip', 'Goes on without an answer. It counts as not right'],
-        ['back', 'The gap before, when a question has two or three gaps'], ['exit', 'Pauses the exam. It goes on at this question'], ['', 'The exam is for you: nobody else checks it.']]);
+        ['back', 'The gap before, when a question has two or three gaps'], ['exit', 'Pauses the exam. It goes on at this question']], 'The exam is for you: nobody else checks it.');
       else if (/^(next|back|show|reveal|hint|concepts|examples|cheatsheet|review|(book|glossary|sprint|daily|scratch)( .*)?)$/.test(word)) this._tell(app, BEG_SEALED);
       else return false;
       return true;
     },
-    _keys(app, rows) {
+    _keys(app, rows, foot) {
       app.writeln('');
       rows.forEach(([c, d]) => app.writeWrapped(`  ${app.C.amber}${c.padEnd(10)}${app.C.reset}  ${app.C.dim}${d}${app.C.reset}`, { hang: 14 }));
       app.writeln('');
+      if (foot) this._say(app, foot);
       app.writePrompt();
     },
 

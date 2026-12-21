@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Un5Pn1GApmltvtxvY2EZBT+IqRAyzqDsHt6vq3C/coU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-d5QborrXI5C0FiFjy+Z31aOVRW5PMPfs5ApiWj5CVQU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -12727,11 +12727,11 @@
       }
       const tier = this._tier(track);
       if (!tier) { this._tell(app, `The beginner lessons did not load. Check the connection and type \`start ${track}\` again.`); return; }
-      if (want.exam) { await this.exam(app, track, want.fresh, seq); this._calm(app); return; }
-      const st = app.state, cleared = begCleared(st, track), isNew = begState(st, track) === 'new', first = !BegLog.any();
-      // Only item 10 waits for it (L-9).
+      // Only item 10 waits for it (L-9), and the first core question after a pass.
       const engine = app._engineFor(track);
       if (!engine.ready && !engine.failed) { Promise.resolve(engine.init()).catch(() => {}); app.updateEngineStatus(); }
+      if (want.exam) { await this.exam(app, track, want.fresh, seq); this._calm(app); return; }
+      const st = app.state, cleared = begCleared(st, track), isNew = begState(st, track) === 'new', first = !BegLog.any();
 
       const path = [];
       tier.items.forEach((item, i) => {
@@ -13085,15 +13085,16 @@
         B.skip = true;
         this._tell(app, 'A skipped question counts as not right, and you cannot come back to it. Type `skip` again to go on.');
       } else if (word === 'help') this._keys(app, [['Enter', 'Answers the question. You go on, and nothing says yet if it was right'], ['skip', 'Goes on without an answer. It counts as not right'],
-        ['back', 'The gap before, when a question has two or three gaps'], ['exit', 'Pauses the exam. It goes on at this question'], ['', 'The exam is for you: nobody else checks it.']]);
+        ['back', 'The gap before, when a question has two or three gaps'], ['exit', 'Pauses the exam. It goes on at this question']], 'The exam is for you: nobody else checks it.');
       else if (/^(next|back|show|reveal|hint|concepts|examples|cheatsheet|review|(book|glossary|sprint|daily|scratch)( .*)?)$/.test(word)) this._tell(app, BEG_SEALED);
       else return false;
       return true;
     },
-    _keys(app, rows) {
+    _keys(app, rows, foot) {
       app.writeln('');
       rows.forEach(([c, d]) => app.writeWrapped(`  ${app.C.amber}${c.padEnd(10)}${app.C.reset}  ${app.C.dim}${d}${app.C.reset}`, { hang: 14 }));
       app.writeln('');
+      if (foot) this._say(app, foot);
       app.writePrompt();
     },
 

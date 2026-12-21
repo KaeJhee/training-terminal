@@ -9381,6 +9381,24 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     report('v5.0 E73, E68, E70, E29: an exam with the keyboard only (screen-reader mode, one live message a step), one with taps at 375 x 812; no rail row wraps at 375, 900 or 1280 px', fails);
   }
 
+  // E12 for the exam: Python's runtime loads behind it, and no question waits.
+  {
+    net.cdn = false;
+    const pY = await newFlow(), fails = await pY.evaluate(async () => {
+      const f = window.__f, { app, python } = { ...window.__ghost, python: window.__ghost.app._engineFor('python') }, out = [];
+      f.fresh(); const t0 = performance.now();
+      await f.start('python beginner exam');
+      if (performance.now() - t0 > 1000 || !f.question()) out.push('question 1 after ' + Math.round(performance.now() - t0) + ' ms');
+      f.eq(out, 'the load has begun', !!(python.loading || python.failed), true);
+      const text = await f.out(() => f.answers('oooooooooooo'));
+      f.has(out, 'the pass', text, '12 of 12 right. You passed.', 'ABSOLUTE BEGINNER · PYTHON · TESTED OUT');
+      f.eq(out, 'then the first core question', [app.currentQ && app.currentQ.id, app._beg], ['py_intro_01', null]);
+      return out;
+    });
+    await pY.context().close(); net.cdn = true;
+    report('v5.0 E12, E73: a Python exam with the runtime out of reach: question 1 in under 1 s; a pass still leads to py_intro_01', fails);
+  }
+
   // The shipped page until the first tier opens.
   {
     net.page = none;
