@@ -135,7 +135,7 @@ python3 tests/gate_selftest.py       # HIP compile gate logic, offline (no compi
 python3 tests/hip_guards.py          # the HIP bank guards catch their mutations (throwaway copies)
 node tests/hip_guards_browser.mjs http://127.0.0.1:8765/   # the same for engine_regress (needs PLAYWRIGHT_MODULE)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
-node tests/redteam.mjs               # C++/CUDA/HIP red-team sets: no false accepts, no new false rejects, case counts at their floors
+node tests/redteam.mjs               # C++/CUDA/HIP and beginner red-team sets: no false accepts, no new false rejects, case counts at their floors
 ```
 
 CI runs those, rebuilds and diffs the built files, and in headless Chrome

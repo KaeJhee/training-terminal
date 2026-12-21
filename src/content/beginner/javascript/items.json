@@ -219,10 +219,9 @@
       "code": ["[[1]] seat_count = [[2]]"],
       "blanks": [
         {
-          "accept": ["const", "let"],
+          "accept": ["const", "let", "var"],
           "label": "the word that makes a box",
           "wrong": [
-            {"input": "var", "say": "That works, and you will see it in old code. Today we use one of the two words from page 2."},
             {"input": ["Const", "CONST", "Let", "LET", "Var", "VAR"], "say": "The capitals are the problem. JavaScript wants its own words in small letters."},
             {"input": ["constant", "cons", "conts", "cosnt"], "say": "Very close. Look at page 2 once more and compare the word letter by letter."},
             {"input": ["box", "new", "make", "set", "define", "variable", "int", "number"], "say": "Good thinking, but JavaScript has two words of its own for this. Both are on page 2."},

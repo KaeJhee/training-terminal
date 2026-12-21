@@ -78,7 +78,7 @@
       "code": ["let wheels = 4;", "println!(\"on it: {}\"[[1]] [[2]]);"],
       "blanks": [
         {"accept": [","], "label": "the mark after the text"},
-        {"accept": ["wheels"], "label": "what goes into the hole"}
+        {"accept": ["wheels", "wheels,"], "label": "what goes into the hole"}
       ],
       "why": "After the text comes a comma, then the name of the box, with no quote marks.",
       "run": {"stdout": "on it: 4"}
@@ -137,8 +137,8 @@
       "prompt": "No cones are out on the road, so this box has to hold zero. Fill the gaps.",
       "code": ["let cones_out [[1]] [[2]];"],
       "blanks": [
-        {"accept": ["="], "label": "the sign that fills the box"},
-        {"accept": ["0"], "label": "the value"}
+        {"accept": ["=", ": i32 ="], "label": "the sign that fills the box"},
+        {"accept": ["0", "0i32", "0_i32"], "label": "the value"}
       ],
       "why": "Zero is a value like any other. It goes into the box with =, written as a digit.",
       "run": {"post": ["println!(\"{}\", cones_out);"], "stdout": "0"}
@@ -299,7 +299,7 @@
       "code": ["[[1]] rim_size = [[2]];", "[[3]](\"{}\", rim_size);"],
       "blanks": [
         {"accept": ["let", "let mut"], "label": "the word for bind"},
-        {"accept": ["17"], "label": "the value"},
+        {"accept": ["17", "17i32", "17_i32"], "label": "the value"},
         {"accept": ["println!", "print!"], "label": "the word for print, with its mark"}
       ],
       "why": "Bind means let, to gives the value, and print means println! with its mark.",

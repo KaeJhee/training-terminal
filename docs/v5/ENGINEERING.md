@@ -271,7 +271,7 @@ A throwaway prototype of these rules, without rule 7, gave the intended verdict 
 | Format | Right when | Notes |
 |---|---|---|
 | `type_along` | tokens equal the current `line` | Each step is graded; the item is done after the last. Quote style must match; the message says when the language allows both |
-| `fill_gap` | every blank's tokens equal one `accept` entry, or the tuple equals one of `sets` | Typing the whole line is accepted too, when it equals the line rebuilt with an accepted answer; it then fills every empty gap of that line. Each line is compared again with its gaps filled in, so a gap inside quote marks is exact and one at the start of a Python line takes no space in front. A gap that is still empty: `graded:false`. In an exam every gap must hold text before anything is compared: otherwise a whole line in gap 1 with gap 2 empty would tell whether it is right, without a recorded try |
+| `fill_gap` | every blank's tokens equal one `accept` entry, or the tuple equals one of `sets` | In JavaScript, backticks round a plain text (no `${`, `\` or quote mark in it) count as quote marks. Typing the whole line is accepted too, when it equals the line rebuilt with an accepted answer; it then fills every empty gap of that line. Each line is compared again with its gaps filled in, so a gap inside quote marks is exact and one at the start of a Python line takes no space in front. A gap that is still empty: `graded:false`. In an exam every gap must hold text before anything is compared: otherwise a whole line in gap 1 with gap 2 empty would tell whether it is right, without a recorded try |
 | `spot_mistake` | the number equals `answer` | `3`, `line 3` and `#3` all work |
 | `choose`, `predict` with `options` | the letter maps, through `ctx.order`, to the `ok` option | `b`, `B`, `b)`, `b.`, and `2` for the second option. If the text of any option starts with a number, or with one word and a number, as in `cpp_beg_07` (`3`), `2 rows`, `1.0f`, `Line 2` or `Row 2`, a typed number is `graded:false`: "Type the letter, A to D." So is a typed number that any option holds as a number of its own, as `2` at "It prints 2" or `x = 2;` (not `i32`, `12` or `1.2`). The same in the exam. For `predict`, also the option's exact text, unless some option's text is a single letter or such a number |
 | `predict` with `expect` | after trimming both ends, the text equals `expect` or an `accept` entry | Case and inner spaces matter; `4` is not `4.0` |
@@ -521,7 +521,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | File | Cases | CI job |
 |---|---|---|
 | `tests/guided_qa.mjs` (new, Node) | a case per rule of 5.1 and row of 5.2; each item's own answers accepted; feedback leak; `drawExam` properties; 20,000 seeded mutations | `test` |
-| `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` | red-team set (11.2) | `test` |
+| `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` (`tests/lib/redteam_guided.mjs`) | red-team set, floors and mutation property (11.2); its accepts are run by `beginner_gate.py`. `beginner_guards.py` shows each rule red on a broken copy | `test` |
 | `tests/beginner_gate.py` (new) | the code is real (11.3) | `test` (python, sql, javascript), `rust`, `cpp`, `cuda`, `hip` |
 | `tests/beginner_python.py` (new) | the Python tier by a real CPython: pages and glossary examples run, L-7, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/python.json`; each rule red on a broken copy | `test` |
 | `tests/beginner_sql.py` (new) | the same for the SQL tier in sqlite3, with L-23 and the rows of `tests/coach_rows/sql.json`; numbers and names that a text states about the tables are true | `test` |
@@ -544,12 +544,12 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 
 ### 11.2 Red-team floors (E93)
 
-The set is written by an agent that sees the items but not the engine. At least 800 cases: 250 accepts and 500 rejects at minimum, and at least 15 per track and typed format.
+The set is written by an agent that sees the items but not the engine. At least 800 cases: 250 accepts and 500 rejects at minimum, and at least 15 per track in `ready` and typed format (`type_along`, `fill_gap`, `predict` with `expect`; `write` is graded by the track's own engine and has the rows of `tests/coach_rows/`). Every typed item has at least one accept and two rejects. Two cases that differ only in the length of a run of spaces count once.
 
 - **False accepts: 0, always.**
-- False rejects: listed in `redteam_baseline.json`, at most 2%, and none in `type_along` that differs only in spacing.
-- An accept case counts only if `beginner_gate` confirms the filled code gives the same output.
-- Mutation property: deleting, doubling, swapping, or changing the case of one token of a non-SQL target is refused, unless the tokens come out the same. Adding spaces at a token border is accepted.
+- False rejects: listed in `redteam_baseline.json`, at most 2% of the accept cases, and none in `type_along` that differs only in spacing.
+- An accept case counts only if `beginner_gate` confirms the filled code gives the same output. The other way round, `beginner_gate --rejects` runs the rejects: one that prints the same carries `"works": true`, and its `reason` says why the task rules it out. CI does that for Python, SQL and JavaScript; for the compiled languages run it by hand when their cases change.
+- Mutation property: deleting, doubling, swapping, or changing the case of one token of a non-SQL target is refused, unless the tokens come out the same. Adding spaces at a token border is accepted, and a space inside a token is refused. The runner tries this on every typed item in `ready`: each target line, each accepted text of a gap, and each typed `predict` answer, letter by letter. SQL counts too, where only the capitals outside quote marks are free.
 
 ### 11.3 Code gate (E94)
 

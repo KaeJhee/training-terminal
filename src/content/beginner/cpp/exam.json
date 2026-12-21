@@ -50,7 +50,7 @@
       "prompt": "Make a whole-number variable called ramp_total that starts at 11.",
       "code": ["[[1]] ramp_total [[2]] 11[[3]]"],
       "blanks": [
-        {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto"], "label": "the type"},
+        {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int"], "label": "the type"},
         {"accept": ["="], "label": "the sign that fills the box"},
         {"accept": [";"], "label": "the end mark"}
       ],
@@ -222,7 +222,7 @@
       "id": "cpp_bx_22", "group": "making", "fmt": "fill_gap", "concepts": ["type", "int"], "assumes": ["variable", "initialisation", "variable-use", "compiler"],
       "prompt": "The compiler stops at line 1, because the box has no type yet. It should hold a whole number. Write the type.",
       "code": ["[[1]] ticket_no = 52;", "std::cout << ticket_no;"],
-      "blanks": [{"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto"], "label": "the type"}],
+      "blanks": [{"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int"], "label": "the type"}],
       "why": "A new box starts with its type, and the type for whole numbers is int, in small letters.",
       "run": {"stdout": "52"}
     },

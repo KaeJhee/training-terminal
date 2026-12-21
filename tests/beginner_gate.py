@@ -21,6 +21,7 @@ has `run` as `pre + code + post`, with a real compiler or interpreter:
   python tests/beginner_gate.py --track rust [--godbolt [--cache DIR]]    rustc (CI), or Compiler Explorer, rustc 1.99
   python tests/beginner_gate.py --track cuda [--godbolt ...]    nvcc 12.9, then g++ (class Cuda)
   python tests/beginner_gate.py --track hip [--godbolt ...]    amdclang++ (ROCm 10.0) for gfx942, then g++ (class Hip)
+  python tests/beginner_gate.py --track cpp --rejects     runs the red team's wrong answers too (below)
   python tests/beginner_gate.py --dry-run                 lists the programs, runs none
 
 SQL runs in sqlite3 on the page's own tables, and on each small table that is drawn in `pre` or
@@ -30,6 +31,9 @@ of rows instead, `.columns` the number of columns.
 
 A final newline that Python's print, Rust's println! or console.log adds need not be in `run.stdout`; in C++ it counts. A track in
 `ready` without a runner here is an error: the chunk that writes the track adds one to RUNNERS.
+It also runs what the red team typed (tests/redteam_guided.json, E93): an answer the case calls right
+must do the same as the item's own. With `--rejects`, a wrong one that does the same must carry
+`"works": true`, which says that the task rules it out, and one with that mark must do the same.
 First comes a self-test: items with one mistake each that the gate has to refuse. Exit 0 when
 all is well, 1 otherwise.
 """
@@ -393,6 +397,56 @@ def problems_of(item, runner):
     return bad, count, by_hand
 
 
+# ------------------------------------------------------------------ the red team's answers (E93)
+
+# What a phone keyboard or a paste changes, put back; written here a second time, apart from GuidedEngine.
+PLAIN = {**dict.fromkeys(map(ord, '\u2018\u2019'), "'"), **dict.fromkeys(map(ord, '\u201c\u201d'), '"'), 0x200b: None,
+         **dict.fromkeys([0xa0, *range(0x2000, 0x200b), 0x202f, 0x3000], ' ')}
+
+
+def typed_code(item, typed):
+    """The code with what was typed in place, or None. Text typed into a gap may be its whole line."""
+    fills = [x.translate(PLAIN) for x in ([typed] if isinstance(typed, str) else typed)]
+    if item['fmt'] == 'type_along':
+        return fills if len(item['steps']) == 1 else None
+    out = []
+    for line in item['code']:
+        fixed, gaps = re.split(r'\[\[\d\]\]', line), [int(n) - 1 for n in re.findall(r'\[\[(\d)\]\]', line)]
+        shape = re.compile(r'\s*' + r'.+'.join(re.escape(p.strip()) for p in fixed) + r'\s*')
+        whole = [fills[k] for k in gaps if ''.join(fixed).strip() and shape.fullmatch(fills[k])]
+        out.append(whole[0] if whole else BUILD.beg_fill([line], fills)[0])
+    return out
+
+
+def redteam_problems(item, case, runner):
+    """[what is wrong] with the label of one case. An option or a line number is right by the item's own check."""
+    typed, right, run = case['input'], case['expect'] == 'accept', item.get('run')
+    if item['fmt'] not in ('type_along', 'fill_gap'):
+        said = str(typed).translate(PLAIN).strip()
+        if item['fmt'] == 'spot_mistake':
+            same = re.sub(r'\D', ' ', said).split() == [str(item['answer'])]
+        elif 'options' in item:
+            at = ord(said.strip('().').upper()) - 65 if re.fullmatch(r'\(?[A-Za-z][).]?', said) else -1
+            same = 0 <= at < len(item['options']) and item['options'][at].get('ok') is True
+        else:       # its own check has run the code and compared the screen with `expect` and `accept`
+            same = said in (item['expect'], *item.get('accept', []))
+        return [f'the answer is {"wrong" if right else "right"}'] if same != right else []
+    if not run or (code := typed_code(item, typed)) is None:
+        return ['this case cannot be run']
+    try:
+        r = runner.run(run.get('pre', []), code, run.get('post', []), False)
+    except SystemExit as e:
+        r = {'ok': False, 'stdout': '', 'error': str(e)[:300]}
+    ends = lambda text: [x.rstrip(' \t') for x in text.split('\n')]
+    want, got = run.get('stdout', ''), r['stdout']
+    same = r['ok'] and (ends(got) == ends(want) or (runner.adds_newline and ends(got.removesuffix('\n')) == ends(want)))
+    if right and not same:
+        return [f'called right, but it ' + (f'prints {got!r}, not {want!r}' if r['ok'] else f'stops: {r["error"]}')]
+    if not right and same != case.get('works', False):
+        return ['does the same as the answer, so it is right, or needs `"works": true`' if same else 'has `works`, but it does not do the same']
+    return []
+
+
 # ------------------------------------------------------------------ self-test
 
 def selftest_items(track):
@@ -634,12 +688,14 @@ def main():
     ap.add_argument('--godbolt', action='store_true', help='C++ on Compiler Explorer instead of the local g++')
     ap.add_argument('--cache', help='folder for compiler results')
     ap.add_argument('--dry-run', action='store_true', help='count the programs, run none')
+    ap.add_argument('--rejects', action='store_true', help="run the red team's wrong answers too")
     ap.add_argument('--jobs', type=int, default=4)
     args = ap.parse_args()
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     ready = json.loads((args.content / 'index.json').read_text(encoding='utf-8'))['ready']
     written = sorted(d.name for d in args.content.iterdir() if (d / 'items.json').is_file())
     problems = []
+    team = json.loads((ROOT / 'tests' / 'redteam_guided.json').read_text(encoding='utf-8')) if args.content == CONTENT else []
     for track in args.track.split(',') if args.track else written:
         if track not in RUNNERS:
             (problems.append if track in ready else print)(f'{track}: no runner in tests/beginner_gate.py yet')
@@ -650,14 +706,20 @@ def main():
             print(f'{track}: {len(items)} items, {sum("run" in it or it["fmt"] == "write" for it in items)} with code to run (--dry-run)')
             continue
         runner = RUNNERS[track](args)
-        found, rows = selftest(track, runner)
+        found, tried = selftest(track, runner)
         problems += [f'{track}: {p}' for p in [*found, *(runner.extras(args.content) if hasattr(runner, 'extras') else [])]]
         with ThreadPoolExecutor(max_workers=runner.jobs) as pool:
             got = list(pool.map(lambda it: problems_of(it, runner), items))
+            of = {it['id']: it for it in items}
+            rows = [c for c in team if c['id'].split('.')[0] in of and (args.rejects or c['expect'] == 'accept')]
+            said = list(pool.map(lambda c: redteam_problems(of[c['id'].split('.')[0]], c, runner), rows))
+        problems += [f'redteam {c["id"]} {c["input"]!r}: {p}' for c, bad in zip(rows, said) for p in bad]
+        if team and track in ready and not rows:
+            problems.append(f'{track}: no case in tests/redteam_guided.json')
         problems += [f'{it["id"]}: {p}' for it, (bad, _, _) in zip(items, got) for p in bad]
         by_hand = [it['id'] for it, (_, _, hand) in zip(items, got) if hand]
-        print(f'{track}: {runner.name}; self-test of {rows} items; {len(items)} items, {sum(n for _, n, _ in got)} programs; '
-              f'answers in words, for a reader: {", ".join(by_hand) or "none"}')
+        print(f'{track}: {runner.name}; self-test of {tried} items; {len(items)} items, {sum(n for _, n, _ in got)} programs; '
+              f'answers in words, for a reader: {", ".join(by_hand) or "none"}; {len(rows)} red-team answers')
         if track in ready and len(items) != 46:
             problems.append(f'{track}: {len(items)} items read, must be 46')
     for p in problems:

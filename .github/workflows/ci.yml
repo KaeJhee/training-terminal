@@ -66,7 +66,14 @@ jobs:
       # false reject not listed in tests/redteam_baseline.json, and on fewer
       # cases than the baseline's counts (or none).
       - name: C++/CUDA/HIP red-team sets (false accepts, false rejects vs baseline)
-        run: node tests/redteam.mjs
+        run: node tests/redteam.mjs --track cpp,cuda,hip
+
+      # v5.0 (E93): what the red team typed into the beginner items: 0 false
+      # accepts, at most 2% false rejects and each of them listed, the case
+      # floors, and each target with one piece deleted, doubled, swapped or in
+      # other capitals refused. beginner_gate.py runs the accepted answers.
+      - name: Red-team set of the beginner tiers
+        run: node tests/redteam.mjs --track guided
 
       # v5.0: the grader of the guided beginner formats: accept and refuse rows
       # for seven languages, the C++ items of docs/v5/LEARNING.md, 20,000
@@ -97,7 +104,7 @@ jobs:
       # its sqlite3 or node is run and compared with what the items say. The job
       # `cpp` does C++.
       - name: Beginner code gate (Python, SQL, JavaScript)
-        run: python3 tests/beginner_gate.py --track python,sql,javascript
+        run: python3 tests/beginner_gate.py --track python,sql,javascript --rejects
 
       - name: Secret scan
         run: python3 tests/secret_scan.py

@@ -50,7 +50,7 @@
       "prompt": "Make a whole-number variable called ramp_total that starts at 11.",
       "code": ["[[1]] ramp_total [[2]] 11[[3]]"],
       "blanks": [
-        {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto"], "label": "the type"},
+        {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int"], "label": "the type"},
         {"accept": ["="], "label": "the sign that fills the box"},
         {"accept": [";"], "label": "the end mark"}
       ],
