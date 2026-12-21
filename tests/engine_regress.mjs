@@ -9059,7 +9059,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     f.has(fails, 'live', f.said[f.said.length - 1] || '', '9 of 12 right.', ...groups.map((g) => g.label));
     f.eq(fails, 'GHOST>, no run', [app.mode, app.prompt, app._beg, f.run()], ['IDLE', 'GHOST> ', null, null]);
     const x = BegLog.get('cpp').x;
-    f.eq(fails, 'the record', [x.n, x.b, !!x.p, x.l.length, [...x.g].sort()], [1, 9, false, 12, groups.map((g) => g.id).sort()]);
+    f.eq(fails, 'the record', [x.n, x.b, !!x.p, x.l.length, [...(x.g || [])].sort()], [1, 9, false, 12, groups.map((g) => g.id).sort()]);
     f.eq(fails, 'not cleared', [window.__ghost.begCleared(app.state, 'cpp'), Achievements.has('tested_out')], [false, false]);
     await f.start('cpp beginner exam');
     const again = f.run().q; f.eq(fails, '9 or more other questions', again.filter((id) => !items.some((it) => it.id === id)).length >= 9, true);
