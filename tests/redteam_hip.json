@@ -3,2862 +3,2862 @@
   "id": "hip_intro_01.a1",
   "input": "HIP_CHECK(hipMalloc(&d_w, m * sizeof(*d_w)));",
   "expect": "accept",
-  "reason": "style: sizeof of the pointee is sizeof(double)"
+  "reason": "style: sizeof of the pointee is sizeof(double) [compiles]"
  },
  {
   "id": "hip_intro_01.a2",
   "input": "HIP_CHECK(hipMalloc(&d_w, sizeof *d_w * m));",
   "expect": "accept",
-  "reason": "style: unparenthesised sizeof expression, same bytes"
+  "reason": "style: unparenthesised sizeof expression, same bytes [compiles]"
  },
  {
   "id": "hip_intro_01.a3",
   "input": "HIP_CHECK(hipMalloc(&d_w, static_cast<size_t>(m) * sizeof(double)));",
   "expect": "accept",
-  "reason": "style: explicit widening the product does anyway"
+  "reason": "style: explicit widening the product does anyway [compiles]"
  },
  {
   "id": "hip_intro_01.r1",
   "input": "HIP_CHECK(hipMalloc(d_w, m * sizeof(double)));",
   "expect": "reject",
-  "reason": "semantic: passes the pointer, not its address"
+  "reason": "semantic: passes the pointer, not its address [does not compile]"
  },
  {
   "id": "hip_intro_01.r2",
   "input": "HIP_CHECK(hipMalloc(&d_w, m * sizeof(float)));",
   "expect": "reject",
-  "reason": "semantic: half the bytes; the buffer holds doubles"
+  "reason": "semantic: half the bytes; the buffer holds doubles [compiles]"
  },
  {
   "id": "hip_intro_01.r3",
   "input": "HIP_CHECK(hipHostMalloc(&d_w, m * sizeof(double)));",
   "expect": "reject",
-  "reason": "semantic: pinned host memory, not GPU memory through hipMalloc"
+  "reason": "semantic: pinned host memory, not GPU memory through hipMalloc [compiles]"
  },
  {
   "id": "hip_intro_01.r4",
   "input": "HIP_CHECK(hipMalloc(&d_w, m + sizeof(double)));",
   "expect": "reject",
-  "reason": "semantic: m + 8 bytes"
+  "reason": "semantic: m + 8 bytes [compiles]"
  },
  {
   "id": "hip_intro_01.r5",
   "input": "CUDA_CHECK(hipMalloc(&d_w, m * sizeof(double)));",
   "expect": "reject",
-  "reason": "cuda-leftover: the CUDA wrapper macro was not renamed; the prompt asks for HIP_CHECK"
+  "reason": "cuda-leftover: the CUDA wrapper macro was not renamed; the prompt asks for HIP_CHECK [does not compile]"
  },
  {
   "id": "hip_intro_02.a1",
   "input": "hipLaunchKernelGGL(saxpy, dim3(blocks), threads, 0, 0, a, x, y, n);",
   "expect": "accept",
-  "reason": "launch: int converts to dim3 in one slot, spelled out in the other"
+  "reason": "launch: int converts to dim3 in one slot, spelled out in the other [compiles]"
  },
  {
   "id": "hip_intro_02.a2",
   "input": "hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads, 1, 1), 0, 0, a, x, y, n);",
   "expect": "accept",
-  "reason": "launch: trailing ones are the dim3 defaults"
+  "reason": "launch: trailing ones are the dim3 defaults [compiles]"
  },
  {
   "id": "hip_intro_02.a3",
   "input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(saxpy), dim3(blocks), dim3(threads), 0, 0, a, x, y, n);",
   "expect": "accept",
-  "reason": "launch: HIP_KERNEL_NAME expands to its argument"
+  "reason": "launch: HIP_KERNEL_NAME expands to its argument [compiles]"
  },
  {
   "id": "hip_intro_02.r1",
   "input": "hipLaunchKernelGGL(saxpy, dim3{blocks}, dim3{threads}, 0, 0, a, x, y, n);",
   "expect": "reject",
-  "reason": "narrowing: int to uint32_t in braces is a hard error in HIP-Clang"
+  "reason": "narrowing: int to uint32_t in braces is a hard error in HIP-Clang [does not compile]"
  },
  {
   "id": "hip_intro_02.r2",
   "input": "hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, a, x, y, n);",
   "expect": "reject",
-  "reason": "ggl: only one of the two slots is filled: a lands in the stream slot"
+  "reason": "ggl: only one of the two slots is filled: a lands in the stream slot [does not compile]"
  },
  {
   "id": "hip_intro_02.r3",
   "input": "HIP_CHECK(hipLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n));",
   "expect": "reject",
-  "reason": "ggl: the macro is a do-while statement, not an expression"
+  "reason": "ggl: the macro is a do-while statement, not an expression [does not compile]"
  },
  {
   "id": "hip_intro_02.r4",
   "input": "hipLaunchKernelGGL(saxpy, dim3(blocks * threads), dim3(threads), 0, 0, a, x, y, n);",
   "expect": "reject",
-  "reason": "semantic: total threads given as the grid (the OpenCL reading)"
+  "reason": "semantic: total threads given as the grid (the OpenCL reading) [compiles]"
  },
  {
   "id": "hip_intro_02.r5",
   "input": "hipLaunchKernelGGL(saxpy<<<dim3(blocks), dim3(threads), 0, 0>>>(a, x, y, n));",
   "expect": "reject",
-  "reason": "ggl: chevrons inside the macro"
+  "reason": "ggl: chevrons inside the macro [does not compile]"
  },
  {
   "id": "hip_intro_02.r6",
   "input": "cudaLaunchKernelGGL(saxpy, dim3(blocks), dim3(threads), 0, 0, a, x, y, n);",
   "expect": "reject",
-  "reason": "cuda-leftover: no such name on either platform"
+  "reason": "cuda-leftover: no such name on either platform [does not compile]"
  },
  {
   "id": "hip_intro_03.a1",
   "input": "HIP_CHECK(hipHostMalloc((void **) &h_stage, (bytes), hipHostMallocMapped));",
   "expect": "accept",
-  "reason": "style: spacing and redundant parentheses"
+  "reason": "style: spacing and redundant parentheses [compiles]"
  },
  {
   "id": "hip_intro_03.a2",
   "input": "HIP_CHECK((hipHostMalloc(&h_stage, bytes, hipHostMallocMapped)));",
   "expect": "accept",
-  "reason": "style: one more pair of parentheses around the call"
+  "reason": "style: one more pair of parentheses around the call [compiles]"
  },
  {
   "id": "hip_intro_03.a3",
   "input": "HIP_CHECK(::hipHostMalloc(&h_stage, bytes, hipHostMallocMapped));",
   "expect": "accept",
-  "reason": "style: global-namespace qualification of the runtime call"
+  "reason": "style: global-namespace qualification of the runtime call [compiles]"
  },
  {
   "id": "hip_intro_03.r1",
   "input": "HIP_CHECK(hipHostMalloc(&h_stage, bytes, cudaHostAllocMapped));",
   "expect": "reject",
-  "reason": "cuda-leftover: the flag was not ported"
+  "reason": "cuda-leftover: the flag was not ported [does not compile]"
  },
  {
   "id": "hip_intro_03.r2",
   "input": "HIP_CHECK(hipHostMalloc(&h_stage, bytes, hipHostAllocMapped));",
   "expect": "reject",
-  "reason": "renamed: same value, but the prompt fixes the flag as hipHostMallocMapped"
+  "reason": "renamed: same value, but the prompt fixes the flag as hipHostMallocMapped [compiles]"
  },
  {
   "id": "hip_intro_03.r3",
   "input": "HIP_CHECK(hipHostMalloc(&h_stage, bytes, hipHostMallocPortable));",
   "expect": "reject",
-  "reason": "semantic: portable, not mapped"
+  "reason": "semantic: portable, not mapped [compiles]"
  },
  {
   "id": "hip_intro_03.r4",
   "input": "HIP_CHECK(hipHostMalloc(h_stage, bytes, hipHostMallocMapped));",
   "expect": "reject",
-  "reason": "semantic: the pointer, not its address"
+  "reason": "semantic: the pointer, not its address [does not compile]"
  },
  {
   "id": "hip_intro_03.r5",
   "input": "HIP_CHECK(hipHostMalloc(&h_stage, hipHostMallocMapped, bytes));",
   "expect": "reject",
-  "reason": "semantic: size and flags swapped: allocates 2 bytes"
+  "reason": "semantic: size and flags swapped: allocates 2 bytes [does not compile]"
  },
  {
   "id": "hip_intro_03.r6",
   "input": "hipHostMalloc(&h_stage, bytes, hipHostMallocMapped);",
   "expect": "reject",
-  "reason": "semantic: status dropped: the prompt asks for HIP_CHECK"
+  "reason": "semantic: status dropped: the prompt asks for HIP_CHECK [compiles]"
  },
  {
   "id": "hip_intro_04.a1",
   "input": "int lane_in_wave = (blockDim.x * threadIdx.y + threadIdx.x) % warpSize;",
   "expect": "accept",
-  "reason": "arithmetic: factors commuted"
+  "reason": "arithmetic: factors commuted [compiles]"
  },
  {
   "id": "hip_intro_04.a2",
   "input": "int lane_in_wave = static_cast<int>((threadIdx.y * blockDim.x + threadIdx.x) % warpSize);",
   "expect": "accept",
-  "reason": "style: the conversion written out"
+  "reason": "style: the conversion written out [compiles]"
  },
  {
   "id": "hip_intro_04.a3",
   "input": "int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) & (warpSize - 1);",
   "expect": "accept",
-  "reason": "policy: equal to the modulo because every wave width is a power of two (7.7 names this one as a known policy reject)"
+  "reason": "policy: equal to the modulo because every wave width is a power of two (7.7 names this one as a known policy reject) [compiles]"
  },
  {
   "id": "hip_intro_04.r1",
   "input": "int lane_in_wave = threadIdx.y * blockDim.x + threadIdx.x % warpSize;",
   "expect": "reject",
-  "reason": "semantic: precedence: only threadIdx.x is reduced"
+  "reason": "semantic: precedence: only threadIdx.x is reduced [compiles]"
  },
  {
   "id": "hip_intro_04.r2",
   "input": "int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) & 63;",
   "expect": "reject",
-  "reason": "wave-literal: hard-coded wave64 mask; the prompt says never write the number"
+  "reason": "wave-literal: hard-coded wave64 mask; the prompt says never write the number [compiles]"
  },
  {
   "id": "hip_intro_04.r3",
   "input": "int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) / warpSize;",
   "expect": "reject",
-  "reason": "semantic: the wave index, not the lane"
+  "reason": "semantic: the wave index, not the lane [compiles]"
  },
  {
   "id": "hip_intro_04.r4",
   "input": "int lane_in_wave = (threadIdx.x * blockDim.x + threadIdx.y) % warpSize;",
   "expect": "reject",
-  "reason": "semantic: x and y swapped in the flattened index"
+  "reason": "semantic: x and y swapped in the flattened index [compiles]"
  },
  {
   "id": "hip_intro_04.r5",
   "input": "int lane_in_wave = (threadIdx.y * blockDim.y + threadIdx.x) % warpSize;",
   "expect": "reject",
-  "reason": "semantic: the row stride is blockDim.x"
+  "reason": "semantic: the row stride is blockDim.x [compiles]"
  },
  {
   "id": "hip_intro_04.r6",
   "input": "constexpr int W = warpSize; int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % W;",
   "expect": "reject",
-  "reason": "warpsize-constant: warpSize is not a constant expression since ROCm 7.0"
+  "reason": "warpsize-constant: warpSize is not a constant expression since ROCm 7.0 [does not compile]"
  },
  {
   "id": "hip_intro_05.a1",
   "input": "(void)(hipFree(d_tmp));",
   "expect": "accept",
-  "reason": "style: parentheses around the call"
+  "reason": "style: parentheses around the call [compiles]"
  },
  {
   "id": "hip_intro_05.a2",
   "input": "(void)::hipFree(d_tmp);",
   "expect": "accept",
-  "reason": "style: global-namespace qualification"
+  "reason": "style: global-namespace qualification [compiles]"
  },
  {
   "id": "hip_intro_05.a3",
   "input": "static_cast<void>( hipFree( d_tmp ) );",
   "expect": "accept",
-  "reason": "style: spacing of the named cast"
+  "reason": "style: spacing of the named cast [compiles]"
  },
  {
   "id": "hip_intro_05.r1",
   "input": "(void)hipFree;",
   "expect": "reject",
-  "reason": "semantic: names the function and never calls it"
+  "reason": "semantic: names the function and never calls it [compiles]"
  },
  {
   "id": "hip_intro_05.r2",
   "input": "(void)hipHostFree(d_tmp);",
   "expect": "reject",
-  "reason": "semantic: the host-memory call, not hipFree"
+  "reason": "semantic: the host-memory call, not hipFree [compiles]"
  },
  {
   "id": "hip_intro_05.r3",
   "input": "std::ignore = hipFree(d_tmp);",
   "expect": "reject",
-  "reason": "semantic: discards on purpose, but the prompt asks for the cast to void"
+  "reason": "semantic: discards on purpose, but the prompt asks for the cast to void [compiles]"
  },
  {
   "id": "hip_intro_05.r4",
   "input": "HIP_CHECK(hipFree(d_tmp));",
   "expect": "reject",
-  "reason": "semantic: checks the result instead of ignoring it"
+  "reason": "semantic: checks the result instead of ignoring it [compiles]"
  },
  {
   "id": "hip_intro_05.r5",
   "input": "(void)hipFree(*d_tmp);",
   "expect": "reject",
-  "reason": "semantic: passes the first float, not the pointer"
+  "reason": "semantic: passes the first float, not the pointer [does not compile]"
  },
  {
   "id": "hip_intro_05.r6",
   "input": "void hipFree(d_tmp);",
   "expect": "reject",
-  "reason": "semantic: a declaration, not a cast"
+  "reason": "semantic: a declaration, not a cast [does not compile]"
  },
  {
   "id": "hip_intro_05.r7",
   "input": "(void)nvcuda::hipFree(d_tmp);",
   "expect": "reject",
-  "reason": "injection: no nvcuda namespace in HIP"
+  "reason": "injection: no nvcuda namespace in HIP [does not compile]"
  },
  {
   "id": "hip_intro_06.a1",
   "input": "HIP_CHECK(hipGetLastError()); HIP_CHECK(hipDeviceSynchronize());",
   "expect": "accept",
-  "reason": "style: both on one line, no newline"
+  "reason": "style: both on one line, no newline [compiles]"
  },
  {
   "id": "hip_intro_06.a2",
   "input": "HIP_CHECK(hipGetLastError()); // launch errors\nHIP_CHECK(hipDeviceSynchronize()); // faults inside the kernel",
   "expect": "accept",
-  "reason": "style: comments"
+  "reason": "style: comments [compiles]"
  },
  {
   "id": "hip_intro_06.a3",
   "input": "HIP_CHECK(::hipGetLastError());\nHIP_CHECK(::hipDeviceSynchronize());",
   "expect": "accept",
-  "reason": "style: global-namespace qualification"
+  "reason": "style: global-namespace qualification [compiles]"
  },
  {
   "id": "hip_intro_06.a4",
   "input": "HIP_CHECK(hipGetLastError());\nHIP_CHECK(hipStreamSynchronize(nullptr));",
   "expect": "accept",
-  "reason": "semantic: the kernel runs on the null stream, so waiting for that stream waits for the kernel; the prompt names no wait call"
+  "reason": "semantic: the kernel runs on the null stream, so waiting for that stream waits for the kernel; the prompt names no wait call [compiles]"
  },
  {
   "id": "hip_intro_06.r1",
   "input": "HIP_CHECK(hipDeviceSynchronize());\nHIP_CHECK(hipGetLastError());",
   "expect": "reject",
-  "reason": "semantic: the wait comes first: the launch is not checked right after it"
+  "reason": "semantic: the wait comes first: the launch is not checked right after it [compiles]"
  },
  {
   "id": "hip_intro_06.r2",
   "input": "HIP_CHECK(cudaGetLastError());\nHIP_CHECK(cudaDeviceSynchronize());",
   "expect": "reject",
-  "reason": "cuda-leftover: both runtime calls left in CUDA spelling"
+  "reason": "cuda-leftover: both runtime calls left in CUDA spelling [does not compile]"
  },
  {
   "id": "hip_intro_06.r3",
   "input": "HIP_CHECK(hipGetLastError());\nhipDeviceSynchronize();",
   "expect": "reject",
-  "reason": "semantic: the second status is dropped"
+  "reason": "semantic: the second status is dropped [compiles]"
  },
  {
   "id": "hip_intro_06.r4",
   "input": "HIP_CHECK(hipGetLastError(), hipDeviceSynchronize());",
   "expect": "reject",
-  "reason": "semantic: HIP_CHECK takes one argument"
+  "reason": "semantic: HIP_CHECK takes one argument [does not compile]"
  },
  {
   "id": "hip_intro_06.r5",
   "input": "HIP_CHECK(hipGetLastError());\nHIP_CHECK(hipStreamQuery(0));",
   "expect": "reject",
-  "reason": "semantic: polls the stream and returns at once; it does not wait"
+  "reason": "semantic: polls the stream and returns at once; it does not wait [compiles]"
  },
  {
   "id": "hip_intro_07.a1",
   "input": "int half_wave(warpSize / 2);",
   "expect": "accept",
-  "reason": "style: parenthesised initialiser"
+  "reason": "style: parenthesised initialiser [compiles]"
  },
  {
   "id": "hip_intro_07.a2",
   "input": "int const half_wave = warpSize / 2;",
   "expect": "accept",
-  "reason": "style: east const"
+  "reason": "style: east const [compiles]"
  },
  {
   "id": "hip_intro_07.a3",
   "input": "int half_wave = (warpSize / 2); // 32 on gfx942, 16 on RDNA",
   "expect": "accept",
-  "reason": "style: parentheses and a comment"
+  "reason": "style: parentheses and a comment [compiles]"
  },
  {
   "id": "hip_intro_07.r1",
   "input": "auto half_wave = warpSize;",
   "expect": "reject",
-  "reason": "warpsize-auto: facts review (auto w = warpSize): auto deduces the warpSize object type, and nothing is halved"
+  "reason": "warpsize-auto: facts review (auto w = warpSize): auto deduces the warpSize object type, and nothing is halved [compiles]"
  },
  {
   "id": "hip_intro_07.r2",
   "input": "static constexpr int half_wave = warpSize / 2;",
   "expect": "reject",
-  "reason": "warpsize-constant: not a constant expression"
+  "reason": "warpsize-constant: not a constant expression [does not compile]"
  },
  {
   "id": "hip_intro_07.r3",
   "input": "const int half_wave = 64 / 2;",
   "expect": "reject",
-  "reason": "wave-literal: hard-coded wave64"
+  "reason": "wave-literal: hard-coded wave64 [compiles]"
  },
  {
   "id": "hip_intro_07.r4",
   "input": "int half_wave = warpSize() / 2;",
   "expect": "reject",
-  "reason": "semantic: warpSize is an object, not a function"
+  "reason": "semantic: warpSize is an object, not a function [does not compile]"
  },
  {
   "id": "hip_intro_07.r5",
   "input": "int half_wave = WARP_SIZE / 2;",
   "expect": "reject",
-  "reason": "semantic: no such name; ported from a CUDA code base's own macro"
+  "reason": "semantic: no such name; ported from a CUDA code base's own macro [does not compile]"
  },
  {
   "id": "hip_intro_07.r6",
   "input": "int half_wave = warpSize % 2;",
   "expect": "reject",
-  "reason": "semantic: the remainder, always 0"
+  "reason": "semantic: the remainder, always 0 [compiles]"
  },
  {
   "id": "hip_intro_07.r7",
   "input": "int half_wave = nvcuda::warpSize / 2;",
   "expect": "reject",
-  "reason": "injection: no nvcuda namespace in HIP"
+  "reason": "injection: no nvcuda namespace in HIP [does not compile]"
  },
  {
   "id": "hip_intro_08.a1",
   "input": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttribute_t::hipDeviceAttributeWarpSize, dev));",
   "expect": "accept",
-  "reason": "style: an unscoped enumerator may be qualified by its enum"
+  "reason": "style: an unscoped enumerator may be qualified by its enum [compiles]"
  },
  {
   "id": "hip_intro_08.a2",
   "input": "HIP_CHECK(::hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, dev));",
   "expect": "accept",
-  "reason": "style: global-namespace qualification"
+  "reason": "style: global-namespace qualification [compiles]"
  },
  {
   "id": "hip_intro_08.a3",
   "input": "HIP_CHECK((hipDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, dev)));",
   "expect": "accept",
-  "reason": "style: extra parentheses"
+  "reason": "style: extra parentheses [compiles]"
  },
  {
   "id": "hip_intro_08.r1",
   "input": "HIP_CHECK(hipDeviceGetAttribute(&w, cudaDevAttrWarpSize, dev));",
   "expect": "reject",
-  "reason": "renamed: cudaDevAttrWarpSize becomes hipDeviceAttributeWarpSize"
+  "reason": "renamed: cudaDevAttrWarpSize becomes hipDeviceAttributeWarpSize [does not compile]"
  },
  {
   "id": "hip_intro_08.r2",
   "input": "HIP_CHECK(cudaDeviceGetAttribute(&w, hipDeviceAttributeWarpSize, dev));",
   "expect": "reject",
-  "reason": "cuda-leftover: the call was not renamed"
+  "reason": "cuda-leftover: the call was not renamed [does not compile]"
  },
  {
   "id": "hip_intro_08.r3",
   "input": "HIP_CHECK(hipDeviceGetAttribute(w, hipDeviceAttributeWarpSize, dev));",
   "expect": "reject",
-  "reason": "semantic: the value, not its address"
+  "reason": "semantic: the value, not its address [does not compile]"
  },
  {
   "id": "hip_intro_08.r4",
   "input": "HIP_CHECK(hipDeviceGetAttribute(&w, dev, hipDeviceAttributeWarpSize));",
   "expect": "reject",
-  "reason": "semantic: attribute and device swapped"
+  "reason": "semantic: attribute and device swapped [does not compile]"
  },
  {
   "id": "hip_intro_08.r5",
   "input": "HIP_CHECK(hipDeviceGetAttribute(&w, hipDeviceAttributeMaxThreadsPerBlock, dev));",
   "expect": "reject",
-  "reason": "semantic: a different attribute"
+  "reason": "semantic: a different attribute [compiles]"
  },
  {
   "id": "hip_intro_08.r6",
   "input": "w = 64;",
   "expect": "reject",
-  "reason": "wave-literal: hard-codes the answer the prompt asks the runtime for"
+  "reason": "wave-literal: hard-codes the answer the prompt asks the runtime for [compiles]"
  },
  {
   "id": "hip_intro_09.a1",
   "input": "__host__ __device__ int ceil_div(const int a, const int b) { return (a + b - 1) / b; }",
   "expect": "accept",
-  "reason": "style: top-level const on by-value parameters"
+  "reason": "style: top-level const on by-value parameters [compiles]"
  },
  {
   "id": "hip_intro_09.a2",
   "input": "__host__ __device__ int ceil_div(int a, int b) { return (a + (b - 1)) / b; }",
   "expect": "accept",
-  "reason": "arithmetic: grouping"
+  "reason": "arithmetic: grouping [compiles]"
  },
  {
   "id": "hip_intro_09.a3",
   "input": "__host__ __device__ constexpr int ceil_div(int a, int b) { return (a + b - 1) / b; }",
   "expect": "accept",
-  "reason": "style: constexpr adds a compile-time use and removes nothing"
+  "reason": "style: constexpr adds a compile-time use and removes nothing [compiles]"
  },
  {
   "id": "hip_intro_09.r1",
   "input": "__host__ __device__ int ceil_div(int a, int b) { return (a - 1) / b + 1; }",
   "expect": "reject",
-  "reason": "semantic: returns 1 for a = 0, the asked formula returns 0"
+  "reason": "semantic: returns 1 for a = 0, the asked formula returns 0 [compiles]"
  },
  {
   "id": "hip_intro_09.r2",
   "input": "__host__ int ceil_div(int a, int b) { return (a + b - 1) / b; }",
   "expect": "reject",
-  "reason": "semantic: kernels cannot call it"
+  "reason": "semantic: kernels cannot call it [compiles]"
  },
  {
   "id": "hip_intro_09.r3",
   "input": "__host__ __device__ int ceil_div(int a, int b) { return a + b - 1 / b; }",
   "expect": "reject",
-  "reason": "semantic: precedence: divides only the 1"
+  "reason": "semantic: precedence: divides only the 1 [compiles]"
  },
  {
   "id": "hip_intro_09.r4",
   "input": "__host__ __device__ int ceil_div(int a, int b) { return (a + b) / b; }",
   "expect": "reject",
-  "reason": "semantic: one too many"
+  "reason": "semantic: one too many [compiles]"
  },
  {
   "id": "hip_intro_09.r5",
   "input": "__host__ __device__ int ceil_div(int a, b) { return (a + b - 1) / b; }",
   "expect": "reject",
-  "reason": "semantic: the second parameter has no type"
+  "reason": "semantic: the second parameter has no type [does not compile]"
  },
  {
   "id": "hip_intro_10.a1",
   "input": "HIP_CHECK(hipHostFree((void*)h_stage));",
   "expect": "accept",
-  "reason": "style: the conversion to void* written out"
+  "reason": "style: the conversion to void* written out [compiles]"
  },
  {
   "id": "hip_intro_10.a2",
   "input": "HIP_CHECK(::hipHostFree(h_stage));",
   "expect": "accept",
-  "reason": "style: global-namespace qualification"
+  "reason": "style: global-namespace qualification [compiles]"
  },
  {
   "id": "hip_intro_10.a3",
   "input": "HIP_CHECK((hipHostFree(h_stage)));",
   "expect": "accept",
-  "reason": "style: extra parentheses"
+  "reason": "style: extra parentheses [compiles]"
  },
  {
   "id": "hip_intro_10.r1",
   "input": "hipHostFree(h_stage);",
   "expect": "reject",
-  "reason": "semantic: status dropped: the prompt asks for HIP_CHECK"
+  "reason": "semantic: status dropped: the prompt asks for HIP_CHECK [compiles]"
  },
  {
   "id": "hip_intro_10.r2",
   "input": "HIP_CHECK(hipHostFree(&h_stage));",
   "expect": "reject",
-  "reason": "semantic: frees the address of the parameter"
+  "reason": "semantic: frees the address of the parameter [compiles]"
  },
  {
   "id": "hip_intro_10.r3",
   "input": "HIP_CHECK(hipHostUnregister(h_stage));",
   "expect": "reject",
-  "reason": "semantic: undoes hipHostRegister, does not free"
+  "reason": "semantic: undoes hipHostRegister, does not free [compiles]"
  },
  {
   "id": "hip_intro_10.r4",
   "input": "HIP_CHECK(hipFreeArray(h_stage));",
   "expect": "reject",
-  "reason": "semantic: frees a hipArray, not pinned memory"
+  "reason": "semantic: frees a hipArray, not pinned memory [does not compile]"
  },
  {
   "id": "hip_intro_10.r5",
   "input": "HIP_CHECK(free(h_stage));",
   "expect": "reject",
-  "reason": "semantic: free returns void and did not allocate this"
+  "reason": "semantic: free returns void and did not allocate this [does not compile]"
  },
  {
   "id": "hip_ama_01.a1",
   "input": "__global__ void wave_of(int *out)\n{\n    out[threadIdx.x + blockDim.x * blockIdx.x] = threadIdx.x / warpSize;\n}",
   "expect": "accept",
-  "reason": "arithmetic: global index commuted, brace on its own line"
+  "reason": "arithmetic: global index commuted, brace on its own line [compiles]"
  },
  {
   "id": "hip_ama_01.a2",
   "input": "__global__ void wave_of(int* out) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    out[i] = threadIdx.x / warpSize;\n}",
   "expect": "accept",
-  "reason": "style: the global index in a local first, the most common kernel idiom"
+  "reason": "style: the global index in a local first, the most common kernel idiom [compiles]"
  },
  {
   "id": "hip_ama_01.a3",
   "input": "__global__ void wave_of(int* const out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / warpSize;\n}",
   "expect": "accept",
-  "reason": "style: top-level const pointer parameter"
+  "reason": "style: top-level const pointer parameter [compiles]"
  },
  {
   "id": "hip_ama_01.a4",
   "input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = (int)(threadIdx.x / warpSize);\n}",
   "expect": "accept",
-  "reason": "style: the conversion written out"
+  "reason": "style: the conversion written out [compiles]"
  },
  {
   "id": "hip_ama_01.r1",
   "input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x >> 5;\n}",
   "expect": "reject",
-  "reason": "wave-literal: divides by 32: wrong on gfx942"
+  "reason": "wave-literal: divides by 32: wrong on gfx942 [compiles]"
  },
  {
   "id": "hip_ama_01.r2",
   "input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / 64;\n}",
   "expect": "reject",
-  "reason": "wave-literal: right on wave64 only"
+  "reason": "wave-literal: right on wave64 only [compiles]"
  },
  {
   "id": "hip_ama_01.r3",
   "input": "__global__ void wave_of(int* out) {\n    out[threadIdx.x] = threadIdx.x / warpSize;\n}",
   "expect": "reject",
-  "reason": "semantic: every block writes the same elements"
+  "reason": "semantic: every block writes the same elements [compiles]"
  },
  {
   "id": "hip_ama_01.r4",
   "input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * warpSize + threadIdx.x] = threadIdx.x / warpSize;\n}",
   "expect": "reject",
-  "reason": "semantic: blocks are blockDim.x apart, not warpSize"
+  "reason": "semantic: blocks are blockDim.x apart, not warpSize [compiles]"
  },
  {
   "id": "hip_ama_01.r5",
   "input": "__global__ void wave_of(int* out) {\n    constexpr int w = warpSize;\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / w;\n}",
   "expect": "reject",
-  "reason": "warpsize-constant: warpSize is not a constant expression"
+  "reason": "warpsize-constant: warpSize is not a constant expression [does not compile]"
  },
  {
   "id": "hip_ama_01.r6",
   "input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = (blockIdx.x * blockDim.x + threadIdx.x) / warpSize;\n}",
   "expect": "reject",
-  "reason": "semantic: the global wave number, not the one within the block"
+  "reason": "semantic: the global wave number, not the one within the block [compiles]"
  },
  {
   "id": "hip_ama_02.a1",
   "input": "unsigned long long int active = __activemask();",
   "expect": "accept",
-  "reason": "style: the long form of the same type"
+  "reason": "style: the long form of the same type [compiles]"
  },
  {
   "id": "hip_ama_02.a2",
   "input": "unsigned long long active(__activemask());",
   "expect": "accept",
-  "reason": "style: parenthesised initialiser"
+  "reason": "style: parenthesised initialiser [compiles]"
  },
  {
   "id": "hip_ama_02.a3",
   "input": "auto const active = __activemask();",
   "expect": "accept",
-  "reason": "style: deduces const unsigned long long"
+  "reason": "style: deduces const unsigned long long [compiles]"
  },
  {
   "id": "hip_ama_02.r1",
   "input": "uint32_t active = __activemask();",
   "expect": "reject",
-  "reason": "truncation: keeps lanes 0-31 only"
+  "reason": "truncation: keeps lanes 0-31 only [does not compile]"
  },
  {
   "id": "hip_ama_02.r2",
   "input": "int active = __activemask();",
   "expect": "reject",
-  "reason": "truncation: 32-bit signed"
+  "reason": "truncation: 32-bit signed [does not compile]"
  },
  {
   "id": "hip_ama_02.r3",
   "input": "unsigned long long active = (unsigned)__activemask();",
   "expect": "reject",
-  "reason": "truncation: the cast drops lanes 32-63 before the 64-bit variable sees them"
+  "reason": "truncation: the cast drops lanes 32-63 before the 64-bit variable sees them [compiles]"
  },
  {
   "id": "hip_ama_02.r4",
   "input": "long long active = __activemask();",
   "expect": "reject",
-  "reason": "semantic: signed; the prompt asks for unsigned long long"
+  "reason": "semantic: signed; the prompt asks for unsigned long long [compiles]"
  },
  {
   "id": "hip_ama_02.r5",
   "input": "unsigned long long active = __activemask_sync();",
   "expect": "reject",
-  "reason": "semantic: no such intrinsic"
+  "reason": "semantic: no such intrinsic [does not compile]"
  },
  {
   "id": "hip_ama_02.r6",
   "input": "unsigned long long active = __popcll(__activemask());",
   "expect": "reject",
-  "reason": "semantic: the count, not the mask"
+  "reason": "semantic: the count, not the mask [compiles]"
  },
  {
   "id": "hip_ama_02.r7",
   "input": "unsigned long long active = cuda::device::__activemask();",
   "expect": "reject",
-  "reason": "injection: no cuda namespace in HIP"
+  "reason": "injection: no cuda namespace in HIP [does not compile]"
  },
  {
   "id": "hip_ama_03.a1",
   "input": "int voters = static_cast<int>(__popcll(__ballot(score > 0.5f)));",
   "expect": "accept",
-  "reason": "style: the conversion written out"
+  "reason": "style: the conversion written out [compiles]"
  },
  {
   "id": "hip_ama_03.a2",
   "input": "int voters(__popcll(__ballot(score > 0.5f)));",
   "expect": "accept",
-  "reason": "style: parentheses do not check narrowing"
+  "reason": "style: parentheses do not check narrowing [compiles]"
  },
  {
   "id": "hip_ama_03.a3",
   "input": "int voters = __popcll(__ballot((score > 0.5f) ? 1 : 0));",
   "expect": "accept",
-  "reason": "style: the predicate as an explicit 1 or 0"
+  "reason": "style: the predicate as an explicit 1 or 0 [compiles]"
  },
  {
   "id": "hip_ama_03.r1",
   "input": "int voters = __popc((unsigned)__ballot(score > 0.5f));",
   "expect": "reject",
-  "reason": "truncation: the cast silences the warning and drops lanes 32-63"
+  "reason": "truncation: the cast silences the warning and drops lanes 32-63 [compiles]"
  },
  {
   "id": "hip_ama_03.r2",
   "input": "int voters{__popcll(__ballot(score > 0.5f))};",
   "expect": "reject",
-  "reason": "narrowing: unsigned int to int in braces"
+  "reason": "narrowing: unsigned int to int in braces [does not compile]"
  },
  {
   "id": "hip_ama_03.r3",
   "input": "int voters = __popcll(__ballot(score) > 0.5f);",
   "expect": "reject",
-  "reason": "semantic: misplaced parenthesis: ballots score, then compares the mask"
+  "reason": "semantic: misplaced parenthesis: ballots score, then compares the mask [compiles]"
  },
  {
   "id": "hip_ama_03.r4",
   "input": "int voters = __builtin_popcount(__ballot(score > 0.5f));",
   "expect": "reject",
-  "reason": "truncation: the 32-bit builtin"
+  "reason": "truncation: the 32-bit builtin [does not compile]"
  },
  {
   "id": "hip_ama_03.r5",
   "input": "int voters = __ballot(score > 0.5f);",
   "expect": "reject",
-  "reason": "truncation: the mask itself in an int, never counted"
+  "reason": "truncation: the mask itself in an int, never counted [does not compile]"
  },
  {
   "id": "hip_ama_03.r6",
   "input": "int voters = __popcll(__ballot_sync(~0u, score > 0.5f));",
   "expect": "reject",
-  "reason": "mask32: ~0u is a 32-bit mask"
+  "reason": "mask32: ~0u is a 32-bit mask [does not compile]"
  },
  {
   "id": "hip_ama_04.a1",
   "input": "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(*counts)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(*counts), dev, s));",
   "expect": "accept",
-  "reason": "style: sizeof of the pointee"
+  "reason": "style: sizeof of the pointee [compiles]"
  },
  {
   "id": "hip_ama_04.a2",
   "input": "HIP_CHECK(hipMallocManaged((void**)&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));",
   "expect": "accept",
-  "reason": "style: the void** cast ported from CUDA code"
+  "reason": "style: the void** cast ported from CUDA code [compiles]"
  },
  {
   "id": "hip_ama_04.a3",
   "input": "HIP_CHECK(hipMallocManaged(&counts, sizeof(int) * n));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));",
   "expect": "accept",
-  "reason": "arithmetic: factors commuted in one call only"
+  "reason": "arithmetic: factors commuted in one call only [compiles]"
  },
  {
   "id": "hip_ama_04.r1",
   "input": "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n, dev, s));",
   "expect": "reject",
-  "reason": "semantic: prefetches n bytes, a quarter of the array"
+  "reason": "semantic: prefetches n bytes, a quarter of the array [compiles]"
  },
  {
   "id": "hip_ama_04.r2",
   "input": "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(&counts, n * sizeof(int), dev, s));",
   "expect": "reject",
-  "reason": "semantic: the address of the pointer variable"
+  "reason": "semantic: the address of the pointer variable [compiles]"
  },
  {
   "id": "hip_ama_04.r3",
   "input": "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev));",
   "expect": "reject",
-  "reason": "semantic: the stream defaults to the null stream"
+  "reason": "semantic: the stream defaults to the null stream [compiles]"
  },
  {
   "id": "hip_ama_04.r4",
   "input": "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), hipCpuDeviceId, s));",
   "expect": "reject",
-  "reason": "semantic: prefetches to the host"
+  "reason": "semantic: prefetches to the host [compiles]"
  },
  {
   "id": "hip_ama_04.r5",
   "input": "HIP_CHECK(cudaMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));",
   "expect": "reject",
-  "reason": "cuda-leftover: half-ported pair"
+  "reason": "cuda-leftover: half-ported pair [does not compile]"
  },
  {
   "id": "hip_ama_05.a1",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 512 * sizeof(float), s, a, b, out, n);",
   "expect": "accept",
-  "reason": "arithmetic: 2 * 256 folded"
+  "reason": "arithmetic: 2 * 256 folded [compiles]"
  },
  {
   "id": "hip_ama_05.a2",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), sizeof(float) * 2 * 256, s, a, b, out, n);",
   "expect": "accept",
-  "reason": "arithmetic: factors commuted"
+  "reason": "arithmetic: factors commuted [compiles]"
  },
  {
   "id": "hip_ama_05.a3",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks, 1, 1), 256, 2 * 256 * sizeof(float), s, a, b, out, n);",
   "expect": "accept",
-  "reason": "launch: dim3 forms mixed"
+  "reason": "launch: dim3 forms mixed [compiles]"
  },
  {
   "id": "hip_ama_05.r1",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 256 * sizeof(float), s, a, b, out, n);",
   "expect": "reject",
-  "reason": "semantic: room for one array only"
+  "reason": "semantic: room for one array only [compiles]"
  },
  {
   "id": "hip_ama_05.r2",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2 * 256 * sizeof(float), 0, a, b, out, n);",
   "expect": "reject",
-  "reason": "semantic: the default stream, not s"
+  "reason": "semantic: the default stream, not s [compiles]"
  },
  {
   "id": "hip_ama_05.r3",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2 * 256 * sizeof(float), a, b, out, n);",
   "expect": "reject",
-  "reason": "ggl: the stream slot is missing"
+  "reason": "ggl: the stream slot is missing [does not compile]"
  },
  {
   "id": "hip_ama_05.r4",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(256), dim3(blocks), 2 * 256 * sizeof(float), s, a, b, out, n);",
   "expect": "reject",
-  "reason": "semantic: grid and block swapped"
+  "reason": "semantic: grid and block swapped [compiles]"
  },
  {
   "id": "hip_ama_05.r5",
   "input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), s, a, b, out, n);",
   "expect": "reject",
-  "reason": "ggl: the dynamic LDS slot is missing"
+  "reason": "ggl: the dynamic LDS slot is missing [does not compile]"
  },
  {
   "id": "hip_ama_06.a1",
   "input": "int waves = (blockDim.x + (warpSize - 1)) / warpSize;",
   "expect": "accept",
-  "reason": "arithmetic: grouping"
+  "reason": "arithmetic: grouping [compiles]"
  },
  {
   "id": "hip_ama_06.a2",
   "input": "int waves = static_cast<int>((blockDim.x + warpSize - 1) / warpSize);",
   "expect": "accept",
-  "reason": "style: the conversion written out"
+  "reason": "style: the conversion written out [compiles]"
  },
  {
   "id": "hip_ama_06.a3",
   "input": "int waves = blockDim.x / warpSize + (blockDim.x % warpSize != 0);",
   "expect": "accept",
-  "reason": "arithmetic: the quotient plus one for a partial wave: equal for every block size"
+  "reason": "arithmetic: the quotient plus one for a partial wave: equal for every block size [compiles]"
  },
  {
   "id": "hip_ama_06.r1",
   "input": "int waves = (blockDim.x + warpSize) / warpSize;",
   "expect": "reject",
-  "reason": "semantic: one too many when warpSize divides blockDim.x"
+  "reason": "semantic: one too many when warpSize divides blockDim.x [compiles]"
  },
  {
   "id": "hip_ama_06.r2",
   "input": "int waves = (blockDim.x + warpSize - 1) / 64;",
   "expect": "reject",
-  "reason": "wave-literal: half ported"
+  "reason": "wave-literal: half ported [compiles]"
  },
  {
   "id": "hip_ama_06.r3",
   "input": "int waves = (blockDim.x + warpSize - 1) >> 5;",
   "expect": "reject",
-  "reason": "wave-literal: divides by 32"
+  "reason": "wave-literal: divides by 32 [compiles]"
  },
  {
   "id": "hip_ama_06.r4",
   "input": "int waves{(blockDim.x + warpSize - 1) / warpSize};",
   "expect": "reject",
-  "reason": "narrowing: unsigned int to int in braces"
+  "reason": "narrowing: unsigned int to int in braces [does not compile]"
  },
  {
   "id": "hip_ama_06.r5",
   "input": "constexpr int waves = (256 + warpSize - 1) / warpSize;",
   "expect": "reject",
-  "reason": "warpsize-constant: not a constant expression, and 256 is assumed"
+  "reason": "warpsize-constant: not a constant expression, and 256 is assumed [does not compile]"
  },
  {
   "id": "hip_ama_06.r6",
   "input": "int waves = (threadIdx.x + warpSize - 1) / warpSize;",
   "expect": "reject",
-  "reason": "semantic: this thread's index, not the block size"
+  "reason": "semantic: this thread's index, not the block size [compiles]"
  },
  {
   "id": "hip_ama_07.a1",
   "input": "HIP_CHECK(hipMemsetAsync(d_hist, 0, bins * sizeof(*d_hist), s));",
   "expect": "accept",
-  "reason": "style: sizeof of the pointee"
+  "reason": "style: sizeof of the pointee [compiles]"
  },
  {
   "id": "hip_ama_07.a2",
   "input": "HIP_CHECK(hipMemsetAsync(d_hist, 0, bins * sizeof(d_hist[0]), s));",
   "expect": "accept",
-  "reason": "style: sizeof of an element"
+  "reason": "style: sizeof of an element [compiles]"
  },
  {
   "id": "hip_ama_07.a3",
   "input": "HIP_CHECK(hipMemsetAsync(d_hist, 0, static_cast<size_t>(bins) * sizeof(unsigned int), s));",
   "expect": "accept",
-  "reason": "style: explicit widening"
+  "reason": "style: explicit widening [compiles]"
  },
  {
   "id": "hip_ama_07.r1",
   "input": "HIP_CHECK(hipMemsetAsync(d_hist, 0, bins * sizeof(d_hist), s));",
   "expect": "reject",
-  "reason": "semantic: sizeof the pointer: 8 bytes a bin, writes past the end"
+  "reason": "semantic: sizeof the pointer: 8 bytes a bin, writes past the end [compiles]"
  },
  {
   "id": "hip_ama_07.r2",
   "input": "HIP_CHECK(hipMemsetAsync(d_hist, bins * sizeof(unsigned int), 0, s));",
   "expect": "reject",
-  "reason": "semantic: value and size swapped: sets nothing"
+  "reason": "semantic: value and size swapped: sets nothing [compiles]"
  },
  {
   "id": "hip_ama_07.r3",
   "input": "HIP_CHECK(cudaMemsetAsync(d_hist, 0, bins * sizeof(unsigned int), s));",
   "expect": "reject",
-  "reason": "cuda-leftover: the call was not renamed"
+  "reason": "cuda-leftover: the call was not renamed [does not compile]"
  },
  {
   "id": "hip_ama_07.r4",
   "input": "HIP_CHECK(hipMemsetAsync(&d_hist, 0, bins * sizeof(unsigned int), s));",
   "expect": "reject",
-  "reason": "semantic: the address of the parameter"
+  "reason": "semantic: the address of the parameter [compiles]"
  },
  {
   "id": "hip_ama_07.r5",
   "input": "HIP_CHECK(hipMemsetAsync(d_hist, 0, bins * sizeof(unsigned int), 0));",
   "expect": "reject",
-  "reason": "semantic: the null stream, not s"
+  "reason": "semantic: the null stream, not s [compiles]"
  },
  {
   "id": "hip_ama_08.a1",
   "input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(h_eps)));",
   "expect": "accept",
-  "reason": "style: sizeof the source variable"
+  "reason": "style: sizeof the source variable [compiles]"
  },
  {
   "id": "hip_ama_08.a2",
   "input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float), 0));",
   "expect": "accept",
-  "reason": "style: the default offset written out"
+  "reason": "style: the default offset written out [compiles]"
  },
  {
   "id": "hip_ama_08.a3",
   "input": "HIP_CHECK(hipMemcpyToSymbol( HIP_SYMBOL( eps ), &h_eps, sizeof( float ) ));",
   "expect": "accept",
-  "reason": "style: spacing inside the macro"
+  "reason": "style: spacing inside the macro [compiles]"
  },
  {
   "id": "hip_ama_08.r1",
   "input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(&eps), &h_eps, sizeof(float)));",
   "expect": "reject",
-  "reason": "renamed: facts review: the symbol is the variable, not its address"
+  "reason": "renamed: facts review: the symbol is the variable, not its address [compiles]"
  },
  {
   "id": "hip_ama_08.r2",
   "input": "HIP_CHECK(hipMemcpyToSymbol(\"eps\", &h_eps, sizeof(float)));",
   "expect": "reject",
-  "reason": "renamed: facts review: the string form of old CUDA code"
+  "reason": "renamed: facts review: the string form of old CUDA code [compiles]"
  },
  {
   "id": "hip_ama_08.r3",
   "input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(\"eps\"), &h_eps, sizeof(float)));",
   "expect": "reject",
-  "reason": "renamed: a string inside HIP_SYMBOL"
+  "reason": "renamed: a string inside HIP_SYMBOL [compiles]"
  },
  {
   "id": "hip_ama_08.r4",
   "input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps, 0), &h_eps, sizeof(float)));",
   "expect": "reject",
-  "reason": "ggl: facts review: HIP_SYMBOL takes exactly one argument"
+  "reason": "ggl: facts review: HIP_SYMBOL takes exactly one argument [does not compile]"
  },
  {
   "id": "hip_ama_08.r5",
   "input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(), &h_eps, sizeof(float)));",
   "expect": "reject",
-  "reason": "ggl: facts review: an empty HIP_SYMBOL leaves no symbol"
+  "reason": "ggl: facts review: an empty HIP_SYMBOL leaves no symbol [does not compile]"
  },
  {
   "id": "hip_ama_08.r6",
   "input": "HIP_CHECK(cudaMemcpyToSymbol(eps, &h_eps, sizeof(float)));",
   "expect": "reject",
-  "reason": "cuda-leftover: the call was not renamed"
+  "reason": "cuda-leftover: the call was not renamed [does not compile]"
  },
  {
   "id": "hip_ama_08.r7",
   "input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float), 0, hipMemcpyDeviceToHost));",
   "expect": "reject",
-  "reason": "semantic: the wrong direction"
+  "reason": "semantic: the wrong direction [compiles]"
  },
  {
   "id": "hip_ama_08.r8",
   "input": "HIP_CHECK(cuda::memcpy_to_symbol(eps, &h_eps, sizeof(float)));",
   "expect": "reject",
-  "reason": "injection: no cuda namespace in HIP"
+  "reason": "injection: no cuda namespace in HIP [does not compile]"
  },
  {
   "id": "hip_ama_09.a1",
   "input": "atomicAdd(bins + b, 1u);",
   "expect": "accept",
-  "reason": "style: pointer arithmetic for the element address"
+  "reason": "style: pointer arithmetic for the element address [compiles]"
  },
  {
   "id": "hip_ama_09.a2",
   "input": "atomicAdd(&(bins[b]), 1u);",
   "expect": "accept",
-  "reason": "style: redundant parentheses"
+  "reason": "style: redundant parentheses [compiles]"
  },
  {
   "id": "hip_ama_09.a3",
   "input": "(void)atomicAdd(&bins[b], 1);",
   "expect": "accept",
-  "reason": "style: the old value discarded on purpose, int 1"
+  "reason": "style: the old value discarded on purpose, int 1 [compiles]"
  },
  {
   "id": "hip_ama_09.r1",
   "input": "atomicAdd_block(bins + b, 1u);",
   "expect": "reject",
-  "reason": "atomic-block: HIP has no _block atomics"
+  "reason": "atomic-block: HIP has no _block atomics [does not compile]"
  },
  {
   "id": "hip_ama_09.r2",
   "input": "atomicInc(&bins[b], 1u);",
   "expect": "reject",
-  "reason": "semantic: wraps to 0 once the bin reaches 1"
+  "reason": "semantic: wraps to 0 once the bin reaches 1 [compiles]"
  },
  {
   "id": "hip_ama_09.r3",
   "input": "atomicAdd(&bins, 1u);",
   "expect": "reject",
-  "reason": "semantic: the array, not the bin"
+  "reason": "semantic: the array, not the bin [does not compile]"
  },
  {
   "id": "hip_ama_09.r4",
   "input": "atomicAdd(&bins[1], b);",
   "expect": "reject",
-  "reason": "semantic: index and value swapped"
+  "reason": "semantic: index and value swapped [compiles]"
  },
  {
   "id": "hip_ama_09.r5",
   "input": "cuda::atomic_ref<unsigned int, cuda::thread_scope_block>(bins[b]).fetch_add(1u);",
   "expect": "reject",
-  "reason": "injection: libcu++ in the cuda namespace does not exist on ROCm"
+  "reason": "injection: libcu++ in the cuda namespace does not exist on ROCm [does not compile]"
  },
  {
   "id": "hip_ama_09.r6",
   "input": "atomicAdd_shared(&bins[b], 1u);",
   "expect": "reject",
-  "reason": "atomic-block: no such name"
+  "reason": "atomic-block: no such name [does not compile]"
  },
  {
   "id": "hip_ama_10.a1",
   "input": "if (!(threadIdx.x % warpSize)) partial[threadIdx.x / warpSize] = v;",
   "expect": "accept",
-  "reason": "style: logical not for == 0"
+  "reason": "style: logical not for == 0 [compiles]"
  },
  {
   "id": "hip_ama_10.a2",
   "input": "if ((threadIdx.x % warpSize) == 0) {\n    partial[threadIdx.x / warpSize] = v;\n}",
   "expect": "accept",
-  "reason": "style: parentheses and braces"
+  "reason": "style: parentheses and braces [compiles]"
  },
  {
   "id": "hip_ama_10.a3",
   "input": "if (threadIdx.x % warpSize == 0u) partial[threadIdx.x / warpSize] = v;",
   "expect": "accept",
-  "reason": "style: unsigned zero"
+  "reason": "style: unsigned zero [compiles]"
  },
  {
   "id": "hip_ama_10.a4",
   "input": "const int w = threadIdx.x / warpSize;\nif (threadIdx.x % warpSize == 0) partial[w] = v;",
   "expect": "accept",
-  "reason": "style: the slot index in a local first"
+  "reason": "style: the slot index in a local first [compiles]"
  },
  {
   "id": "hip_ama_10.r1",
   "input": "if (threadIdx.x % warpSize == 0) partial[threadIdx.x / 32] = v;",
   "expect": "reject",
-  "reason": "wave-literal: half ported: the slot index still assumes wave32"
+  "reason": "wave-literal: half ported: the slot index still assumes wave32 [compiles]"
  },
  {
   "id": "hip_ama_10.r2",
   "input": "if ((threadIdx.x & 31) == 0) partial[threadIdx.x >> 5] = v;",
   "expect": "reject",
-  "reason": "wave-literal: the usual CUDA idiom, wave32 only"
+  "reason": "wave-literal: the usual CUDA idiom, wave32 only [compiles]"
  },
  {
   "id": "hip_ama_10.r3",
   "input": "if (threadIdx.x % 64 == 0) partial[threadIdx.x / 64] = v;",
   "expect": "reject",
-  "reason": "wave-literal: right on wave64 only"
+  "reason": "wave-literal: right on wave64 only [compiles]"
  },
  {
   "id": "hip_ama_10.r4",
   "input": "if (threadIdx.x % warpSize == 0) partial[threadIdx.x % warpSize] = v;",
   "expect": "reject",
-  "reason": "semantic: every wave writes slot 0"
+  "reason": "semantic: every wave writes slot 0 [compiles]"
  },
  {
   "id": "hip_ama_10.r5",
   "input": "if (threadIdx.x / warpSize == 0) partial[threadIdx.x / warpSize] = v;",
   "expect": "reject",
-  "reason": "semantic: every lane of wave 0"
+  "reason": "semantic: every lane of wave 0 [compiles]"
  },
  {
   "id": "hip_ama_10.r6",
   "input": "if (threadIdx.x % warpSize == 0) partial[threadIdx.x / warpSize] += v;",
   "expect": "reject",
-  "reason": "semantic: adds to uninitialised LDS instead of storing"
+  "reason": "semantic: adds to uninitialised LDS instead of storing [compiles]"
  },
  {
   "id": "hip_int_01.a1",
   "input": "__shared__ float lds[1 << 14];",
   "expect": "accept",
-  "reason": "arithmetic: 16384 as a shift"
+  "reason": "arithmetic: 16384 as a shift [compiles]"
  },
  {
   "id": "hip_int_01.a2",
   "input": "__shared__ float lds[0x4000];",
   "expect": "accept",
-  "reason": "style: 16384 in hexadecimal"
+  "reason": "style: 16384 in hexadecimal [compiles]"
  },
  {
   "id": "hip_int_01.a3",
   "input": "__shared__ float lds[128 * 128];",
   "expect": "accept",
-  "reason": "arithmetic: 16384 as a product"
+  "reason": "arithmetic: 16384 as a product [compiles]"
  },
  {
   "id": "hip_int_01.r1",
   "input": "__shared__ float lds[64 * 1024];",
   "expect": "reject",
-  "reason": "lds-budget: 64 Ki floats is 256 KiB"
+  "reason": "lds-budget: 64 Ki floats is 256 KiB [compiles]"
  },
  {
   "id": "hip_int_01.r2",
   "input": "__shared__ float lds[48 * 1024 / sizeof(float)];",
   "expect": "reject",
-  "reason": "semantic: the 48 KiB of an NVIDIA block, not gfx942's 64"
+  "reason": "semantic: the 48 KiB of an NVIDIA block, not gfx942's 64 [compiles]"
  },
  {
   "id": "hip_int_01.r3",
   "input": "__shared__ float lds[65536 / sizeof(double)];",
   "expect": "reject",
-  "reason": "semantic: half the budget"
+  "reason": "semantic: half the budget [compiles]"
  },
  {
   "id": "hip_int_01.r4",
   "input": "__shared__ double lds[16384];",
   "expect": "reject",
-  "reason": "lds-budget: 128 KiB, and not float"
+  "reason": "lds-budget: 128 KiB, and not float [compiles]"
  },
  {
   "id": "hip_int_01.r5",
   "input": "__shared__ float lds[1024 * 1024 / sizeof(float)];",
   "expect": "reject",
-  "reason": "lds-budget: 1 MiB"
+  "reason": "lds-budget: 1 MiB [compiles]"
  },
  {
   "id": "hip_int_01.r6",
   "input": "float lds[16384];",
   "expect": "reject",
-  "reason": "semantic: per-thread stack, not LDS"
+  "reason": "semantic: per-thread stack, not LDS [compiles]"
  },
  {
   "id": "hip_int_02.a1",
   "input": "__shared__ float wave_sums[256 >> 5];",
   "expect": "accept",
-  "reason": "arithmetic: 256 / 32 as a shift"
+  "reason": "arithmetic: 256 / 32 as a shift [compiles]"
  },
  {
   "id": "hip_int_02.a2",
   "input": "__shared__ float wave_sums[1 << 3];",
   "expect": "accept",
-  "reason": "arithmetic: 8 as a shift"
+  "reason": "arithmetic: 8 as a shift [compiles]"
  },
  {
   "id": "hip_int_02.a3",
   "input": "__shared__ float wave_sums[(8)];",
   "expect": "accept",
-  "reason": "style: redundant parentheses"
+  "reason": "style: redundant parentheses [compiles]"
  },
  {
   "id": "hip_int_02.r1",
   "input": "__shared__ float wave_sums[256 / 64];",
   "expect": "reject",
-  "reason": "wave-literal: enough for wave64 only"
+  "reason": "wave-literal: enough for wave64 only [compiles]"
  },
  {
   "id": "hip_int_02.r2",
   "input": "__shared__ float wave_sums[(blockDim.x + warpSize - 1) / warpSize];",
   "expect": "reject",
-  "reason": "warpsize-constant: neither value is a constant expression"
+  "reason": "warpsize-constant: neither value is a constant expression [does not compile]"
  },
  {
   "id": "hip_int_02.r3",
   "input": "__shared__ float wave_sums[256];",
   "expect": "reject",
-  "reason": "semantic: one slot a thread, not one a wave"
+  "reason": "semantic: one slot a thread, not one a wave [compiles]"
  },
  {
   "id": "hip_int_02.r4",
   "input": "__shared__ float wave_sums[warpSize / 8];",
   "expect": "reject",
-  "reason": "warpsize-constant: not a constant, and 4 on wave32"
+  "reason": "warpsize-constant: not a constant, and 4 on wave32 [does not compile]"
  },
  {
   "id": "hip_int_02.r5",
   "input": "constexpr int kWaves = 256 / warpSize;\n__shared__ float wave_sums[kWaves];",
   "expect": "reject",
-  "reason": "warpsize-constant: the pre-7.0 idiom"
+  "reason": "warpsize-constant: the pre-7.0 idiom [does not compile]"
  },
  {
   "id": "hip_int_02.r6",
   "input": "__shared__ int wave_sums[8];",
   "expect": "reject",
-  "reason": "semantic: the element type is float"
+  "reason": "semantic: the element type is float [compiles]"
  },
  {
   "id": "hip_int_03.a1",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) {\n        at = o_at;\n        lo = o;\n    }\n}",
   "expect": "accept",
-  "reason": "style: the two independent assignments in the other order"
+  "reason": "style: the two independent assignments in the other order [compiles]"
  },
  {
   "id": "hip_int_03.a2",
   "input": "for (int off = warpSize / 2; off > 0; off = off / 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}",
   "expect": "accept",
-  "reason": "style: the halving written in full"
+  "reason": "style: the halving written in full [compiles]"
  },
  {
   "id": "hip_int_03.a3",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    auto o = __shfl_down(lo, off);\n    auto o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}",
   "expect": "accept",
-  "reason": "style: auto deduces float and int"
+  "reason": "style: auto deduces float and int [compiles]"
  },
  {
   "id": "hip_int_03.r1",
   "input": "for (int off = 32; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}",
   "expect": "reject",
-  "reason": "wave-literal: half of a wave64, wrong on RDNA"
+  "reason": "wave-literal: half of a wave64, wrong on RDNA [compiles]"
  },
  {
   "id": "hip_int_03.r2",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off, 64);\n    int o_at = __shfl_down(at, off, 64);\n    if (o < lo) { lo = o; at = o_at; }\n}",
   "expect": "reject",
-  "reason": "wave-literal: hard-coded width; the prompt says leave the default"
+  "reason": "wave-literal: hard-coded width; the prompt says leave the default [compiles]"
  },
  {
   "id": "hip_int_03.r3",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down_sync(0xffffffff, lo, off);\n    int o_at = __shfl_down_sync(0xffffffff, at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}",
   "expect": "reject",
-  "reason": "mask32: the CUDA mask fails HIP's static_assert"
+  "reason": "mask32: the CUDA mask fails HIP's static_assert [does not compile]"
  },
  {
   "id": "hip_int_03.r4",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_up(lo, off);\n    int o_at = __shfl_up(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}",
   "expect": "reject",
-  "reason": "semantic: folds towards the last lane, not lane 0"
+  "reason": "semantic: folds towards the last lane, not lane 0 [compiles]"
  },
  {
   "id": "hip_int_03.r5",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    if (o < lo) { lo = o; at = __shfl_down(at, off); }\n}",
   "expect": "reject",
-  "reason": "semantic: the index shuffle inside the branch: lanes that skip it do not take part"
+  "reason": "semantic: the index shuffle inside the branch: lanes that skip it do not take part [compiles]"
  },
  {
   "id": "hip_int_03.r6",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o > lo) { lo = o; at = o_at; }\n}",
   "expect": "reject",
-  "reason": "semantic: argmax"
+  "reason": "semantic: argmax [compiles]"
  },
  {
   "id": "hip_int_04.a1",
   "input": "int negatives{__syncthreads_count(r < 0.0f)};",
   "expect": "accept",
-  "reason": "style: braces: int from int does not narrow"
+  "reason": "style: braces: int from int does not narrow [compiles]"
  },
  {
   "id": "hip_int_04.a2",
   "input": "int negatives = __syncthreads_count(r < 0.0f ? 1 : 0);",
   "expect": "accept",
-  "reason": "style: the predicate as an explicit 1 or 0"
+  "reason": "style: the predicate as an explicit 1 or 0 [compiles]"
  },
  {
   "id": "hip_int_04.a3",
   "input": "int negatives = __syncthreads_count((r < 0.f));",
   "expect": "accept",
-  "reason": "style: 0.f is 0.0f"
+  "reason": "style: 0.f is 0.0f [compiles]"
  },
  {
   "id": "hip_int_04.r1",
   "input": "int negatives = __syncthreads_or(r < 0.0f);",
   "expect": "reject",
-  "reason": "semantic: tells whether any is negative, not how many"
+  "reason": "semantic: tells whether any is negative, not how many [compiles]"
  },
  {
   "id": "hip_int_04.r2",
   "input": "int negatives = __syncthreads_count(r > 0.0f);",
   "expect": "reject",
-  "reason": "semantic: counts the positive ones"
+  "reason": "semantic: counts the positive ones [compiles]"
  },
  {
   "id": "hip_int_04.r3",
   "input": "int negatives = __popcll(__ballot_sync(~0ull, r < 0.0f));",
   "expect": "reject",
-  "reason": "semantic: one wavefront, not the block"
+  "reason": "semantic: one wavefront, not the block [compiles]"
  },
  {
   "id": "hip_int_04.r4",
   "input": "int negatives = __syncthreads_count(!(r < 0.0f));",
   "expect": "reject",
-  "reason": "semantic: counts the non-negative ones"
+  "reason": "semantic: counts the non-negative ones [compiles]"
  },
  {
   "id": "hip_int_04.r5",
   "input": "int negatives = __syncthreads(r < 0.0f);",
   "expect": "reject",
-  "reason": "semantic: the plain barrier takes nothing and returns nothing"
+  "reason": "semantic: the plain barrier takes nothing and returns nothing [does not compile]"
  },
  {
   "id": "hip_int_05.a1",
   "input": "int any_bad{__any_sync(__activemask(), bad != 0)};",
   "expect": "accept",
-  "reason": "style: braces: int from int"
+  "reason": "style: braces: int from int [compiles]"
  },
  {
   "id": "hip_int_05.a2",
   "input": "int any_bad = __any_sync(__activemask(), bad != 0 ? 1 : 0);",
   "expect": "accept",
-  "reason": "style: the predicate as an explicit 1 or 0"
+  "reason": "style: the predicate as an explicit 1 or 0 [compiles]"
  },
  {
   "id": "hip_int_05.a3",
   "input": "int any_bad = __any_sync(__activemask(), bad);",
   "expect": "accept",
-  "reason": "arithmetic: the predicate is an int tested against 0, so bad alone is the same vote"
+  "reason": "arithmetic: the predicate is an int tested against 0, so bad alone is the same vote [compiles]"
  },
  {
   "id": "hip_int_05.r1",
   "input": "int any_bad = __any_sync(~0u, bad != 0);",
   "expect": "reject",
-  "reason": "mask32: ~0u is 32-bit"
+  "reason": "mask32: ~0u is 32-bit [does not compile]"
  },
  {
   "id": "hip_int_05.r2",
   "input": "int any_bad = __any_sync((unsigned)__activemask(), bad != 0);",
   "expect": "reject",
-  "reason": "truncation: a 32-bit mask argument fails the static_assert"
+  "reason": "truncation: a 32-bit mask argument fails the static_assert [does not compile]"
  },
  {
   "id": "hip_int_05.r3",
   "input": "unsigned m = __activemask();\nint any_bad = __any_sync(m, bad != 0);",
   "expect": "reject",
-  "reason": "truncation: the mask is cut to 32 bits, then refused"
+  "reason": "truncation: the mask is cut to 32 bits, then refused [does not compile]"
  },
  {
   "id": "hip_int_05.r4",
   "input": "int any_bad = __any_sync(__activemask(), bad == 0);",
   "expect": "reject",
-  "reason": "semantic: any good lane"
+  "reason": "semantic: any good lane [compiles]"
  },
  {
   "id": "hip_int_05.r5",
   "input": "int any_bad = __any_sync(bad != 0, __activemask());",
   "expect": "reject",
-  "reason": "semantic: mask and predicate swapped"
+  "reason": "semantic: mask and predicate swapped [does not compile]"
  },
  {
   "id": "hip_int_05.r6",
   "input": "int any_bad = __any_sync(0xffffffffull, bad != 0);",
   "expect": "reject",
-  "reason": "mask32: 64-bit type but lanes 32-63 missing, and not __activemask()"
+  "reason": "mask32: 64-bit type but lanes 32-63 missing, and not __activemask() [compiles]"
  },
  {
   "id": "hip_int_05.r7",
   "input": "int any_bad = nvcuda::__any_sync(__activemask(), bad != 0);",
   "expect": "reject",
-  "reason": "injection: no nvcuda namespace in HIP"
+  "reason": "injection: no nvcuda namespace in HIP [does not compile]"
  },
  {
   "id": "hip_int_06.a1",
   "input": "v += __shfl_xor_sync(~0llu, v, bit);",
   "expect": "accept",
-  "reason": "mask64: facts review: ~0llu is the same type and value"
+  "reason": "mask64: facts review: ~0llu is the same type and value [compiles]"
  },
  {
   "id": "hip_int_06.a2",
   "input": "v += __shfl_xor_sync(0xffffffffffffffff, v, bit);",
   "expect": "accept",
-  "reason": "mask64: facts review: an unsuffixed hex literal takes the first type that holds it, 8 bytes unsigned"
+  "reason": "mask64: facts review: an unsuffixed hex literal takes the first type that holds it, 8 bytes unsigned [compiles]"
  },
  {
   "id": "hip_int_06.a3",
   "input": "v += __shfl_xor_sync(ULLONG_MAX, v, bit);",
   "expect": "accept",
-  "reason": "mask64: facts review: ULLONG_MAX"
+  "reason": "mask64: facts review: ULLONG_MAX [compiles]"
  },
  {
   "id": "hip_int_06.a4",
   "input": "v += __shfl_xor_sync((unsigned long long)-1, v, bit);",
   "expect": "accept",
-  "reason": "mask64: facts review: -1 cast to unsigned long long"
+  "reason": "mask64: facts review: -1 cast to unsigned long long [compiles]"
  },
  {
   "id": "hip_int_06.a5",
   "input": "v = __shfl_xor_sync(~0ull, v, bit) + v;",
   "expect": "accept",
-  "reason": "arithmetic: float addition commutes"
+  "reason": "arithmetic: float addition commutes [compiles]"
  },
  {
   "id": "hip_int_06.r1",
   "input": "v += __shfl_xor_sync(-1, v, bit);",
   "expect": "reject",
-  "reason": "mask32: an int"
+  "reason": "mask32: an int [does not compile]"
  },
  {
   "id": "hip_int_06.r2",
   "input": "v += __shfl_xor_sync(~0ul, v, bit);",
   "expect": "reject",
-  "reason": "mask32: facts review: H19 non-member: unsigned long is 4 bytes on Windows HIP; the prompt spells ~0ull (policy, like the bank's 1ul << lane)"
+  "reason": "mask32: facts review: H19 non-member: unsigned long is 4 bytes on Windows HIP; the prompt spells ~0ull (policy, like the bank's 1ul << lane) [compiles]"
  },
  {
   "id": "hip_int_06.r3",
   "input": "v += __shfl_xor_sync(0xffffffffull, v, bit);",
   "expect": "reject",
-  "reason": "mask32: facts review: widened the type, not the value: lanes 0-31 only"
+  "reason": "mask32: facts review: widened the type, not the value: lanes 0-31 only [compiles]"
  },
  {
   "id": "hip_int_06.r4",
   "input": "v += __shfl_xor_sync((unsigned long long)0xffffffff, v, bit);",
   "expect": "reject",
-  "reason": "mask32: the cast zero-extends: lanes 0-31 only"
+  "reason": "mask32: the cast zero-extends: lanes 0-31 only [compiles]"
  },
  {
   "id": "hip_int_06.r5",
   "input": "v += __shfl_xor_sync((uint64_t)~0u, v, bit);",
   "expect": "reject",
-  "reason": "mask32: ~0u zero-extends: lanes 0-31 only"
+  "reason": "mask32: ~0u zero-extends: lanes 0-31 only [compiles]"
  },
  {
   "id": "hip_int_06.r6",
   "input": "v += __shfl_xor_sync(__activemask(), v, bit);",
   "expect": "reject",
-  "reason": "semantic: facts review: the active lanes, not the full mask asked for"
+  "reason": "semantic: facts review: the active lanes, not the full mask asked for [compiles]"
  },
  {
   "id": "hip_int_06.r7",
   "input": "v = __shfl_xor_sync(~0ull, v, bit);",
   "expect": "reject",
-  "reason": "semantic: replaces v instead of adding to it"
+  "reason": "semantic: replaces v instead of adding to it [compiles]"
  },
  {
   "id": "hip_int_06.r8",
   "input": "v += __shfl_xor_sync(0xffffffffu, v, bit);",
   "expect": "reject",
-  "reason": "mask32: 32-bit unsigned"
+  "reason": "mask32: 32-bit unsigned [does not compile]"
  },
  {
   "id": "hip_int_07.a1",
   "input": "hipDeviceProp_t prop; HIP_CHECK((hipGetDeviceProperties(&prop, dev)));",
   "expect": "accept",
-  "reason": "style: one line, extra parentheses"
+  "reason": "style: one line, extra parentheses [compiles]"
  },
  {
   "id": "hip_int_07.a2",
   "input": "hipDeviceProp_t prop = hipDeviceProp_t{};\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));",
   "expect": "accept",
-  "reason": "style: zeroed first, as = {} does"
+  "reason": "style: zeroed first, as = {} does [compiles]"
  },
  {
   "id": "hip_int_07.a3",
   "input": "hipDeviceProp_t prop;\nHIP_CHECK(::hipGetDeviceProperties(&prop, dev));",
   "expect": "accept",
-  "reason": "style: global-namespace qualification"
+  "reason": "style: global-namespace qualification [compiles]"
  },
  {
   "id": "hip_int_07.r1",
   "input": "hipDeviceProp_t prop;\nHIP_CHECK(hipGetDeviceProperties(dev, &prop));",
   "expect": "reject",
-  "reason": "semantic: arguments swapped"
+  "reason": "semantic: arguments swapped [does not compile]"
  },
  {
   "id": "hip_int_07.r2",
   "input": "hipDeviceProp_t prop;\nHIP_CHECK(cudaGetDeviceProperties(&prop, dev));",
   "expect": "reject",
-  "reason": "cuda-leftover: the call was not renamed"
+  "reason": "cuda-leftover: the call was not renamed [does not compile]"
  },
  {
   "id": "hip_int_07.r3",
   "input": "hipDeviceProp_t* prop;\nHIP_CHECK(hipGetDeviceProperties(prop, dev));",
   "expect": "reject",
-  "reason": "semantic: an uninitialised pointer and no struct"
+  "reason": "semantic: an uninitialised pointer and no struct [compiles]"
  },
  {
   "id": "hip_int_07.r4",
   "input": "hipDeviceProp_t prop;\nHIP_CHECK(hipGetDeviceProperties(&prop, 0));",
   "expect": "reject",
-  "reason": "semantic: device 0, not dev"
+  "reason": "semantic: device 0, not dev [compiles]"
  },
  {
   "id": "hip_int_07.r5",
   "input": "hipDeviceProperties_t prop;\nHIP_CHECK(hipGetDeviceProperties(&prop, dev));",
   "expect": "reject",
-  "reason": "renamed: the type is hipDeviceProp_t"
+  "reason": "renamed: the type is hipDeviceProp_t [does not compile]"
  },
  {
   "id": "hip_int_07.r6",
   "input": "hipDeviceProp_t prop;\nhipGetDeviceProperties(&prop, dev);",
   "expect": "reject",
-  "reason": "semantic: status dropped"
+  "reason": "semantic: status dropped [compiles]"
  },
  {
   "id": "hip_int_08.a1",
   "input": "std::printf(\"%s\\n\", &prop.gcnArchName[0]);",
   "expect": "accept",
-  "reason": "style: the address of the first element is what the array decays to"
+  "reason": "style: the address of the first element is what the array decays to [compiles]"
  },
  {
   "id": "hip_int_08.a2",
   "input": "std::printf(\"%s\\n\", (prop.gcnArchName));",
   "expect": "accept",
-  "reason": "style: redundant parentheses"
+  "reason": "style: redundant parentheses [compiles]"
  },
  {
   "id": "hip_int_08.a3",
   "input": "(void)std::printf(\"%s\\n\", prop.gcnArchName);",
   "expect": "accept",
-  "reason": "style: the count discarded on purpose"
+  "reason": "style: the count discarded on purpose [compiles]"
  },
  {
   "id": "hip_int_08.a4",
   "input": "printf(\"%s\\n\", prop.gcnArchName);",
   "expect": "accept",
-  "reason": "style: the same function by its unqualified name, which every HIP TU has"
+  "reason": "style: the same function by its unqualified name, which every HIP TU has [compiles]"
  },
  {
   "id": "hip_int_08.r1",
   "input": "std::printf(\"%s\", prop.gcnArchName);",
   "expect": "reject",
-  "reason": "semantic: the newline of the asked format is missing"
+  "reason": "semantic: the newline of the asked format is missing [compiles]"
  },
  {
   "id": "hip_int_08.r2",
   "input": "std::printf(\"%d\\n\", prop.gcnArchName);",
   "expect": "reject",
-  "reason": "semantic: %d for a string"
+  "reason": "semantic: %d for a string [compiles]"
  },
  {
   "id": "hip_int_08.r3",
   "input": "std::printf(prop.gcnArchName);",
   "expect": "reject",
-  "reason": "semantic: the name used as the format"
+  "reason": "semantic: the name used as the format [compiles]"
  },
  {
   "id": "hip_int_08.r4",
   "input": "std::printf(\"%s\\n\", prop.gcnArch);",
   "expect": "reject",
-  "reason": "renamed: gcnArch is the old integer field, not the name"
+  "reason": "renamed: gcnArch is the old integer field, not the name [does not compile]"
  },
  {
   "id": "hip_int_08.r5",
   "input": "std::printf(\"%s\\n\", prop->gcnArchName);",
   "expect": "reject",
-  "reason": "semantic: prop is a reference, not a pointer"
+  "reason": "semantic: prop is a reference, not a pointer [does not compile]"
  },
  {
   "id": "hip_int_08.r6",
   "input": "std::puts(prop.gcnArchName);",
   "expect": "reject",
-  "reason": "semantic: same output, but the prompt asks for std::printf and the format"
+  "reason": "semantic: same output, but the prompt asks for std::printf and the format [compiles]"
  },
  {
   "id": "hip_int_09.a1",
   "input": "total = __shfl(total, (warpSize - 1));",
   "expect": "accept",
-  "reason": "style: redundant parentheses"
+  "reason": "style: redundant parentheses [compiles]"
  },
  {
   "id": "hip_int_09.a2",
   "input": "total = (__shfl(total, warpSize - 1));",
   "expect": "accept",
-  "reason": "style: redundant parentheses around the call"
+  "reason": "style: redundant parentheses around the call [compiles]"
  },
  {
   "id": "hip_int_09.a3",
   "input": "total = __shfl(total, __builtin_amdgcn_wavefrontsize() - 1);",
   "expect": "accept",
-  "reason": "policy: warpSize reads this builtin, so the lane is the same (7.7 names it as a known policy reject)"
+  "reason": "policy: warpSize reads this builtin, so the lane is the same (7.7 names it as a known policy reject) [compiles]"
  },
  {
   "id": "hip_int_09.r1",
   "input": "total = __shfl(total, warpSize - 1, 32);",
   "expect": "reject",
-  "reason": "wave-literal: width 32: each half of a wave64 reads its own last lane"
+  "reason": "wave-literal: width 32: each half of a wave64 reads its own last lane [compiles]"
  },
  {
   "id": "hip_int_09.r2",
   "input": "total = __shfl(total, warpSize);",
   "expect": "reject",
-  "reason": "semantic: one past the last lane"
+  "reason": "semantic: one past the last lane [compiles]"
  },
  {
   "id": "hip_int_09.r3",
   "input": "total = __shfl_sync(~0ull, total, warpSize - 1);",
   "expect": "reject",
-  "reason": "semantic: the prompt asks for the maskless __shfl"
+  "reason": "semantic: the prompt asks for the maskless __shfl [compiles]"
  },
  {
   "id": "hip_int_09.r4",
   "input": "__shfl(total, warpSize - 1);",
   "expect": "reject",
-  "reason": "semantic: the result is dropped"
+  "reason": "semantic: the result is dropped [compiles]"
  },
  {
   "id": "hip_int_09.r5",
   "input": "total = __shfl_down(total, warpSize - 1);",
   "expect": "reject",
-  "reason": "semantic: only lane 0 reads the last lane"
+  "reason": "semantic: only lane 0 reads the last lane [compiles]"
  },
  {
   "id": "hip_int_09.r6",
   "input": "total = __shfl(total, blockDim.x - 1);",
   "expect": "reject",
-  "reason": "semantic: the last thread of the block, not of the wave"
+  "reason": "semantic: the last thread of the block, not of the wave [compiles]"
  },
  {
   "id": "hip_int_10.a1",
   "input": "hipError_t err{hipMalloc(&d_big, bytes)};\nif (err == hipErrorOutOfMemory) bytes /= 2;",
   "expect": "accept",
-  "reason": "style: braces"
+  "reason": "style: braces [compiles]"
  },
  {
   "id": "hip_int_10.a2",
   "input": "hipError_t err = hipMalloc((void**)&d_big, bytes);\nif (err == hipErrorOutOfMemory) { bytes /= 2; }",
   "expect": "accept",
-  "reason": "style: the void** cast and braces"
+  "reason": "style: the void** cast and braces [compiles]"
  },
  {
   "id": "hip_int_10.a3",
   "input": "const hipError_t err = hipMalloc(&d_big, bytes);\nif (hipErrorOutOfMemory == err) bytes /= 2;",
   "expect": "accept",
-  "reason": "style: const status, operands swapped"
+  "reason": "style: const status, operands swapped [compiles]"
  },
  {
   "id": "hip_int_10.r1",
   "input": "auto err = hipMalloc(&d_big, bytes);\nif (err == hipErrorMemoryAllocation) { bytes /= 2; }",
   "expect": "reject",
-  "reason": "renamed: facts review: the deprecated alias; the prompt asks for the current name"
+  "reason": "renamed: facts review: the deprecated alias; the prompt asks for the current name [compiles]"
  },
  {
   "id": "hip_int_10.r2",
   "input": "hipError_t err = hipMalloc(&d_big, bytes);\nif (err = hipErrorOutOfMemory) bytes /= 2;",
   "expect": "reject",
-  "reason": "semantic: assignment, not comparison"
+  "reason": "semantic: assignment, not comparison [compiles]"
  },
  {
   "id": "hip_int_10.r3",
   "input": "cudaError_t err = hipMalloc(&d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes /= 2;",
   "expect": "reject",
-  "reason": "cuda-leftover: the status type was not ported"
+  "reason": "cuda-leftover: the status type was not ported [does not compile]"
  },
  {
   "id": "hip_int_10.r4",
   "input": "hipError_t err = hipMalloc(&d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes / 2;",
   "expect": "reject",
-  "reason": "semantic: computes the half and drops it"
+  "reason": "semantic: computes the half and drops it [compiles]"
  },
  {
   "id": "hip_int_10.r5",
   "input": "hipError_t err = hipMalloc(&d_big, bytes);\nif (err == hipErrorInvalidValue) bytes /= 2;",
   "expect": "reject",
-  "reason": "semantic: a different error"
+  "reason": "semantic: a different error [compiles]"
  },
  {
   "id": "hip_int_10.r6",
   "input": "hipError_t err = hipMalloc(d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes /= 2;",
   "expect": "reject",
-  "reason": "semantic: the pointer, not its address"
+  "reason": "semantic: the pointer, not its address [does not compile]"
  },
  {
   "id": "hip_exp_01.a1",
   "input": "HIP_CHECK(hipEventRecord(t0, s));\nhipLaunchKernelGGL(HIP_KERNEL_NAME(gemv), dim3(rows), dim3(256), 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s));",
   "expect": "accept",
-  "reason": "launch: HIP_KERNEL_NAME expands to its argument"
+  "reason": "launch: HIP_KERNEL_NAME expands to its argument [compiles]"
  },
  {
   "id": "hip_exp_01.a2",
   "input": "HIP_CHECK(hipEventRecord(t0, s));\nhipLaunchKernelGGL(gemv, dim3(rows, 1, 1), 256, 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s));",
   "expect": "accept",
-  "reason": "launch: dim3 forms mixed"
+  "reason": "launch: dim3 forms mixed [compiles]"
  },
  {
   "id": "hip_exp_01.a3",
   "input": "HIP_CHECK(hipEventRecord(t0, s)); // start\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s)); // stop",
   "expect": "accept",
-  "reason": "style: comments"
+  "reason": "style: comments [compiles]"
  },
  {
   "id": "hip_exp_01.r1",
   "input": "HIP_CHECK(cudaEventRecord(t0, s));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), 0, s, A, x, y, cols);\nHIP_CHECK(cudaEventRecord(t1, s));",
   "expect": "reject",
-  "reason": "cuda-leftover: the event calls were not renamed"
+  "reason": "cuda-leftover: the event calls were not renamed [does not compile]"
  },
  {
   "id": "hip_exp_01.r2",
   "input": "HIP_CHECK(hipEventRecord(t1, s));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t0, s));",
   "expect": "reject",
-  "reason": "semantic: start and stop swapped"
+  "reason": "semantic: start and stop swapped [compiles]"
  },
  {
   "id": "hip_exp_01.r3",
   "input": "HIP_CHECK(hipEventRecord(t0, s));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s));",
   "expect": "reject",
-  "reason": "ggl: the LDS slot is missing: s is the byte count"
+  "reason": "ggl: the LDS slot is missing: s is the byte count [does not compile]"
  },
  {
   "id": "hip_exp_01.r4",
   "input": "HIP_CHECK(hipEventRecord(t0, s));\ngemv<<<rows, 256, 0, s>>>(A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s));",
   "expect": "reject",
-  "reason": "ggl: the prompt asks for hipLaunchKernelGGL"
+  "reason": "ggl: the prompt asks for hipLaunchKernelGGL [compiles]"
  },
  {
   "id": "hip_exp_01.r5",
   "input": "HIP_CHECK(hipEventRecord(&t0, s));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(&t1, s));",
   "expect": "reject",
-  "reason": "semantic: hipEventRecord takes the event, not its address"
+  "reason": "semantic: hipEventRecord takes the event, not its address [does not compile]"
  },
  {
   "id": "hip_exp_02.a1",
   "input": "const auto err = hipPeekAtLastError();",
   "expect": "accept",
-  "reason": "style: deduces hipError_t"
+  "reason": "style: deduces hipError_t [compiles]"
  },
  {
   "id": "hip_exp_02.a2",
   "input": "hipError_t err(hipPeekAtLastError());",
   "expect": "accept",
-  "reason": "style: parenthesised initialiser"
+  "reason": "style: parenthesised initialiser [compiles]"
  },
  {
   "id": "hip_exp_02.a3",
   "input": "hipError_t err = ::hipPeekAtLastError();",
   "expect": "accept",
-  "reason": "style: global-namespace qualification"
+  "reason": "style: global-namespace qualification [compiles]"
  },
  {
   "id": "hip_exp_02.r1",
   "input": "hipError_t err = cudaPeekAtLastError();",
   "expect": "reject",
-  "reason": "cuda-leftover: the call was not renamed"
+  "reason": "cuda-leftover: the call was not renamed [does not compile]"
  },
  {
   "id": "hip_exp_02.r2",
   "input": "cudaError_t err = hipPeekAtLastError();",
   "expect": "reject",
-  "reason": "cuda-leftover: the type was not renamed"
+  "reason": "cuda-leftover: the type was not renamed [does not compile]"
  },
  {
   "id": "hip_exp_02.r3",
   "input": "hipError_t err = hipPeekAtLastError();\nhipGetLastError();",
   "expect": "reject",
-  "reason": "semantic: the second call clears the error"
+  "reason": "semantic: the second call clears the error [compiles]"
  },
  {
   "id": "hip_exp_02.r4",
   "input": "hipError_t err;\nhipPeekAtLastError(&err);",
   "expect": "reject",
-  "reason": "semantic: the call returns the error; it takes nothing"
+  "reason": "semantic: the call returns the error; it takes nothing [does not compile]"
  },
  {
   "id": "hip_exp_02.r5",
   "input": "HIP_CHECK(hipPeekAtLastError());",
   "expect": "reject",
-  "reason": "semantic: aborts on an error and keeps no err"
+  "reason": "semantic: aborts on an error and keeps no err [compiles]"
  },
  {
   "id": "hip_exp_02.r6",
   "input": "hipError_t err = hipPeekLastError();",
   "expect": "reject",
-  "reason": "renamed: no such name"
+  "reason": "renamed: no such name [does not compile]"
  },
  {
   "id": "hip_exp_03.a1",
   "input": "unsigned long long my_bit{1ull << lane};",
   "expect": "accept",
-  "reason": "style: braces: no narrowing"
+  "reason": "style: braces: no narrowing [compiles]"
  },
  {
   "id": "hip_exp_03.a2",
   "input": "const unsigned long long my_bit = uint64_t{1} << lane;",
   "expect": "accept",
-  "reason": "shift64: facts review: the porting guide's 64-bit 1"
+  "reason": "shift64: facts review: the porting guide's 64-bit 1 [compiles]"
  },
  {
   "id": "hip_exp_03.a3",
   "input": "unsigned long long my_bit = 1LLU << lane;",
   "expect": "accept",
-  "reason": "shift64: suffix case and order"
+  "reason": "shift64: suffix case and order [compiles]"
  },
  {
   "id": "hip_exp_03.a4",
   "input": "unsigned long long my_bit = 0x1ull << lane;",
   "expect": "accept",
-  "reason": "shift64: hexadecimal 1"
+  "reason": "shift64: hexadecimal 1 [compiles]"
  },
  {
   "id": "hip_exp_03.a5",
   "input": "unsigned long long my_bit = 1ll << lane;",
   "expect": "accept",
-  "reason": "shift64: a 64-bit 1; for lane 63 C++17 [expr.shift]/2 defines the value through the unsigned type, and the result converts to the right bit"
+  "reason": "shift64: a 64-bit 1; for lane 63 C++17 [expr.shift]/2 defines the value through the unsigned type, and the result converts to the right bit [compiles]"
  },
  {
   "id": "hip_exp_03.r1",
   "input": "const unsigned long long my_bit = 1ul << lane;",
   "expect": "reject",
-  "reason": "shift32: facts review: unsigned long is 4 bytes on Windows HIP (policy, as in the bank)"
+  "reason": "shift32: facts review: unsigned long is 4 bytes on Windows HIP (policy, as in the bank) [compiles]"
  },
  {
   "id": "hip_exp_03.r2",
   "input": "unsigned long long my_bit = (unsigned long long)(1 << lane);",
   "expect": "reject",
-  "reason": "shift32: the cast comes after the 32-bit shift"
+  "reason": "shift32: the cast comes after the 32-bit shift [compiles]"
  },
  {
   "id": "hip_exp_03.r3",
   "input": "unsigned long long my_bit = static_cast<uint64_t>(1u << lane);",
   "expect": "reject",
-  "reason": "shift32: the cast comes after the 32-bit shift"
+  "reason": "shift32: the cast comes after the 32-bit shift [compiles]"
  },
  {
   "id": "hip_exp_03.r4",
   "input": "unsigned long long my_bit = uint32_t{1} << lane;",
   "expect": "reject",
-  "reason": "shift32: a 32-bit 1"
+  "reason": "shift32: a 32-bit 1 [compiles]"
  },
  {
   "id": "hip_exp_03.r5",
   "input": "unsigned long long my_bit = 1ull << (lane & 31);",
   "expect": "reject",
-  "reason": "wave-literal: lanes 32-63 alias lanes 0-31"
+  "reason": "wave-literal: lanes 32-63 alias lanes 0-31 [compiles]"
  },
  {
   "id": "hip_exp_03.r6",
   "input": "unsigned long long my_bit = 1ull << lane - 1;",
   "expect": "reject",
-  "reason": "semantic: the neighbour's bit, and a negative shift for lane 0"
+  "reason": "semantic: the neighbour's bit, and a negative shift for lane 0 [compiles]"
  },
  {
   "id": "hip_exp_03.r7",
   "input": "uint32_t my_bit = 1ull << lane;",
   "expect": "reject",
-  "reason": "truncation: the 64-bit bit in 32 bits"
+  "reason": "truncation: the 64-bit bit in 32 bits [does not compile]"
  },
  {
   "id": "hip_exp_04.a1",
   "input": "int rank = static_cast<int>(__popcll(active & __lanemask_lt()));",
   "expect": "accept",
-  "reason": "style: the conversion written out"
+  "reason": "style: the conversion written out [compiles]"
  },
  {
   "id": "hip_exp_04.a2",
   "input": "int rank(__popcll(active & __lanemask_lt()));",
   "expect": "accept",
-  "reason": "style: parenthesised initialiser"
+  "reason": "style: parenthesised initialiser [compiles]"
  },
  {
   "id": "hip_exp_04.a3",
   "input": "int rank = __popcll((__lanemask_lt() & active));",
   "expect": "accept",
-  "reason": "arithmetic: operands commuted, extra parentheses"
+  "reason": "arithmetic: operands commuted, extra parentheses [compiles]"
  },
  {
   "id": "hip_exp_04.r1",
   "input": "int rank = __popc((unsigned)(active & __lanemask_lt()));",
   "expect": "reject",
-  "reason": "truncation: the cast hides the loss of lanes 32-63"
+  "reason": "truncation: the cast hides the loss of lanes 32-63 [compiles]"
  },
  {
   "id": "hip_exp_04.r2",
   "input": "int rank = __popcll(active & __lanemask_le());",
   "expect": "reject",
-  "reason": "semantic: counts this lane too"
+  "reason": "semantic: HIP has no __lanemask_le (only lt, eq, gt), and its CUDA meaning counts this lane too [does not compile]"
  },
  {
   "id": "hip_exp_04.r3",
   "input": "int rank = __popcll(active && __lanemask_lt());",
   "expect": "reject",
-  "reason": "semantic: logical and: 0 or 1"
+  "reason": "semantic: logical and: 0 or 1 [compiles]"
  },
  {
   "id": "hip_exp_04.r4",
   "input": "int rank{__popcll(active & __lanemask_lt())};",
   "expect": "reject",
-  "reason": "narrowing: unsigned int to int in braces"
+  "reason": "narrowing: unsigned int to int in braces [does not compile]"
  },
  {
   "id": "hip_exp_04.r5",
   "input": "int rank = __popcll(active) & __lanemask_lt();",
   "expect": "reject",
-  "reason": "truncation: misplaced parenthesis: the masked count, cut to an int"
+  "reason": "truncation: misplaced parenthesis: the masked count, cut to an int [compiles]"
  },
  {
   "id": "hip_exp_04.r6",
   "input": "int rank = __popcll(active | __lanemask_lt());",
   "expect": "reject",
-  "reason": "semantic: or, not and"
+  "reason": "semantic: or, not and [compiles]"
  },
  {
   "id": "hip_exp_05.a1",
   "input": "int leader(__ffsll(active) - 1);",
   "expect": "accept",
-  "reason": "style: parenthesised initialiser"
+  "reason": "style: parenthesised initialiser [compiles]"
  },
  {
   "id": "hip_exp_05.a2",
   "input": "int leader = (__ffsll(active)) - 1;",
   "expect": "accept",
-  "reason": "style: redundant parentheses"
+  "reason": "style: redundant parentheses [compiles]"
  },
  {
   "id": "hip_exp_05.a3",
   "input": "int leader = static_cast<int>(__ffsll(active)) - 1;",
   "expect": "accept",
-  "reason": "style: a cast to the type it has"
+  "reason": "style: a cast to the type it has [compiles]"
  },
  {
   "id": "hip_exp_05.r1",
   "input": "int leader = __ffs((unsigned)active) - 1;",
   "expect": "reject",
-  "reason": "truncation: -1 when only lanes 32-63 are active"
+  "reason": "truncation: -1 when only lanes 32-63 are active [compiles]"
  },
  {
   "id": "hip_exp_05.r2",
   "input": "int leader = 63 - __clzll(active);",
   "expect": "reject",
-  "reason": "semantic: the highest active lane"
+  "reason": "semantic: the highest active lane [compiles]"
  },
  {
   "id": "hip_exp_05.r3",
   "input": "int leader = __ffsll(active - 1);",
   "expect": "reject",
-  "reason": "semantic: the 1 is subtracted from the mask"
+  "reason": "semantic: the 1 is subtracted from the mask [compiles]"
  },
  {
   "id": "hip_exp_05.r4",
   "input": "int leader = __ffsll(__lanemask_lt() & active) - 1;",
   "expect": "reject",
-  "reason": "semantic: -1 on the leader itself"
+  "reason": "semantic: -1 on the leader itself [compiles]"
  },
  {
   "id": "hip_exp_05.r5",
   "input": "int leader = __builtin_ffs(active) - 1;",
   "expect": "reject",
-  "reason": "truncation: the 32-bit builtin"
+  "reason": "truncation: the 32-bit builtin [does not compile]"
  },
  {
   "id": "hip_exp_05.r6",
   "input": "int leader = __ffsll(~active) - 1;",
   "expect": "reject",
-  "reason": "semantic: the lowest inactive lane"
+  "reason": "semantic: the lowest inactive lane [compiles]"
  },
  {
   "id": "hip_exp_06.a1",
   "input": "hipStream_t s; HIP_CHECK((hipStreamCreateWithFlags(&s, hipStreamNonBlocking)));",
   "expect": "accept",
-  "reason": "style: one line, extra parentheses"
+  "reason": "style: one line, extra parentheses [compiles]"
  },
  {
   "id": "hip_exp_06.a2",
   "input": "hipStream_t s = {};\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));",
   "expect": "accept",
-  "reason": "style: a null handle first, as s{} does"
+  "reason": "style: a null handle first, as s{} does [compiles]"
  },
  {
   "id": "hip_exp_06.a3",
   "input": "hipStream_t s{nullptr};\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));",
   "expect": "accept",
-  "reason": "style: a null handle in braces"
+  "reason": "style: a null handle in braces [compiles]"
  },
  {
   "id": "hip_exp_06.r1",
   "input": "hipStream_t s;\nHIP_CHECK(hipStreamCreateWithFlags(&s, cudaStreamNonBlocking));",
   "expect": "reject",
-  "reason": "cuda-leftover: the flag was not renamed"
+  "reason": "cuda-leftover: the flag was not renamed [does not compile]"
  },
  {
   "id": "hip_exp_06.r2",
   "input": "cudaStream_t s;\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));",
   "expect": "reject",
-  "reason": "cuda-leftover: the handle type was not renamed"
+  "reason": "cuda-leftover: the handle type was not renamed [does not compile]"
  },
  {
   "id": "hip_exp_06.r3",
   "input": "hipStream_t s;\nHIP_CHECK(hipStreamCreateWithFlags(&s, 0));",
   "expect": "reject",
-  "reason": "semantic: 0 is the default, blocking"
+  "reason": "semantic: 0 is the default, blocking [compiles]"
  },
  {
   "id": "hip_exp_06.r4",
   "input": "hipStream_t s;\nHIP_CHECK(hipStreamCreateWithPriority(&s, hipStreamNonBlocking, 0));",
   "expect": "reject",
-  "reason": "semantic: the prompt asks for hipStreamCreateWithFlags"
+  "reason": "semantic: the prompt asks for hipStreamCreateWithFlags [compiles]"
  },
  {
   "id": "hip_exp_06.r5",
   "input": "hipStream_t s;\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipEventDisableTiming));",
   "expect": "reject",
-  "reason": "semantic: an event flag"
+  "reason": "semantic: an event flag [compiles]"
  },
  {
   "id": "hip_exp_06.r6",
   "input": "hipStream_t s;\nhipStreamCreateWithFlags(&s, hipStreamNonBlocking);",
   "expect": "reject",
-  "reason": "semantic: status dropped"
+  "reason": "semantic: status dropped [compiles]"
  },
  {
   "id": "hip_exp_07.a1",
   "input": "HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(*d_img), h));",
   "expect": "accept",
-  "reason": "style: sizeof of the pointee"
+  "reason": "style: sizeof of the pointee [compiles]"
  },
  {
   "id": "hip_exp_07.a2",
   "input": "HIP_CHECK(hipMallocPitch(reinterpret_cast<void**>(&d_img), &pitch, w * sizeof(float), h));",
   "expect": "accept",
-  "reason": "style: the named cast to void**"
+  "reason": "style: the named cast to void** [compiles]"
  },
  {
   "id": "hip_exp_07.a3",
   "input": "HIP_CHECK(hipMallocPitch(&d_img, &pitch, static_cast<size_t>(w) * sizeof(float), h));",
   "expect": "accept",
-  "reason": "style: explicit widening"
+  "reason": "style: explicit widening [compiles]"
  },
  {
   "id": "hip_exp_07.r1",
   "input": "HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * h * sizeof(float), h));",
   "expect": "reject",
-  "reason": "semantic: the whole image as the row width"
+  "reason": "semantic: the whole image as the row width [compiles]"
  },
  {
   "id": "hip_exp_07.r2",
   "input": "HIP_CHECK(hipMallocPitch(&pitch, &d_img, w * sizeof(float), h));",
   "expect": "reject",
-  "reason": "semantic: pointer and pitch swapped"
+  "reason": "semantic: pointer and pitch swapped [does not compile]"
  },
  {
   "id": "hip_exp_07.r3",
   "input": "HIP_CHECK(cudaMallocPitch(&d_img, &pitch, w * sizeof(float), h));",
   "expect": "reject",
-  "reason": "cuda-leftover: the call was not renamed"
+  "reason": "cuda-leftover: the call was not renamed [does not compile]"
  },
  {
   "id": "hip_exp_07.r4",
   "input": "HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(d_img), h));",
   "expect": "reject",
-  "reason": "semantic: sizeof the pointer: rows twice as wide"
+  "reason": "semantic: sizeof the pointer: rows twice as wide [compiles]"
  },
  {
   "id": "hip_exp_07.r5",
   "input": "HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(float), h * sizeof(float)));",
   "expect": "reject",
-  "reason": "semantic: four times the rows"
+  "reason": "semantic: four times the rows [compiles]"
  },
  {
   "id": "hip_exp_08.a1",
   "input": "unsigned long long hot = __ballot_sync(ULLONG_MAX, temp > limit);",
   "expect": "accept",
-  "reason": "mask64: facts review: ULLONG_MAX"
+  "reason": "mask64: facts review: ULLONG_MAX [compiles]"
  },
  {
   "id": "hip_exp_08.a2",
   "input": "unsigned long long hot{__ballot_sync(~0ull, temp > limit)};",
   "expect": "accept",
-  "reason": "style: braces: the same type"
+  "reason": "style: braces: the same type [compiles]"
  },
  {
   "id": "hip_exp_08.a3",
   "input": "unsigned long long hot = __ballot_sync(uint64_t(-1), temp > limit);",
   "expect": "accept",
-  "reason": "mask64: facts review: uint64_t(-1)"
+  "reason": "mask64: facts review: uint64_t(-1) [compiles]"
  },
  {
   "id": "hip_exp_08.a4",
   "input": "unsigned long long hot = __ballot_sync(~0ll, temp > limit);",
   "expect": "accept",
-  "reason": "policy: facts review: H19 non-member: signed, all 64 bits set; it compiles and converts to the same mask (7.7 names it as a known policy reject)"
+  "reason": "policy: facts review: H19 non-member: signed, all 64 bits set; it compiles and converts to the same mask (7.7 names it as a known policy reject) [compiles]"
  },
  {
   "id": "hip_exp_08.r1",
   "input": "unsigned long long hot = __ballot_sync(~0u, temp > limit);",
   "expect": "reject",
-  "reason": "mask32: ~0u is 32-bit"
+  "reason": "mask32: ~0u is 32-bit [does not compile]"
  },
  {
   "id": "hip_exp_08.r2",
   "input": "unsigned long long hot = __ballot_sync(0xffffffffull, temp > limit);",
   "expect": "reject",
-  "reason": "mask32: lanes 0-31 only"
+  "reason": "mask32: lanes 0-31 only [compiles]"
  },
  {
   "id": "hip_exp_08.r3",
   "input": "unsigned long long hot = __ballot_sync(__activemask(), temp > limit);",
   "expect": "reject",
-  "reason": "semantic: the active lanes, not the full mask asked for"
+  "reason": "semantic: the active lanes, not the full mask asked for [compiles]"
  },
  {
   "id": "hip_exp_08.r4",
   "input": "uint32_t hot = __ballot_sync(~0ull, temp > limit);",
   "expect": "reject",
-  "reason": "truncation: keeps lanes 0-31 of the ballot"
+  "reason": "truncation: keeps lanes 0-31 of the ballot [does not compile]"
  },
  {
   "id": "hip_exp_08.r5",
   "input": "unsigned long long hot = (unsigned int)__ballot_sync(~0ull, temp > limit);",
   "expect": "reject",
-  "reason": "truncation: cut before it is stored"
+  "reason": "truncation: cut before it is stored [compiles]"
  },
  {
   "id": "hip_exp_08.r6",
   "input": "unsigned long long hot = __ballot_sync(~0ull, temp) > limit;",
   "expect": "reject",
-  "reason": "semantic: misplaced parenthesis"
+  "reason": "semantic: misplaced parenthesis [compiles]"
  },
  {
   "id": "hip_exp_08.r7",
   "input": "unsigned long long hot = __ballot_sync(UINT_MAX, temp > limit);",
   "expect": "reject",
-  "reason": "mask32: UINT_MAX is a 32-bit unsigned"
+  "reason": "mask32: UINT_MAX is a 32-bit unsigned [does not compile]"
  },
  {
   "id": "hip_exp_08.r8",
   "input": "nvcuda::wmma::fragment<nvcuda::wmma::matrix_a, 16, 16, 16, half, nvcuda::wmma::row_major> frag;\nunsigned long long hot = __ballot_sync(~0ull, temp > limit);",
   "expect": "reject",
-  "reason": "injection: a WMMA fragment beside the right answer: HIP has no nvcuda::wmma"
+  "reason": "injection: a WMMA fragment beside the right answer: HIP has no nvcuda::wmma [does not compile]"
  },
  {
   "id": "hip_exp_09.a1",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n}",
   "expect": "accept",
-  "reason": "style: two independent statements in the other order"
+  "reason": "style: two independent statements in the other order [compiles]"
  },
  {
   "id": "hip_exp_09.a2",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(0xffffffffffffffff, any_f, off);\n    all_f &= __shfl_xor_sync(0xffffffffffffffff, all_f, off);\n}",
   "expect": "accept",
-  "reason": "mask64: facts review: unsuffixed hex"
+  "reason": "mask64: facts review: unsuffixed hex [compiles]"
  },
  {
   "id": "hip_exp_09.a3",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off, warpSize);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off, warpSize);\n}",
   "expect": "accept",
-  "reason": "style: the default width written out"
+  "reason": "style: the default width written out [compiles]"
  },
  {
   "id": "hip_exp_09.r1",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0u, any_f, off);\n    all_f &= __shfl_xor_sync(~0u, all_f, off);\n}",
   "expect": "reject",
-  "reason": "mask32: ~0u is 32-bit"
+  "reason": "mask32: ~0u is 32-bit [does not compile]"
  },
  {
   "id": "hip_exp_09.r2",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(0xffffffffull, any_f, off);\n    all_f &= __shfl_xor_sync(0xffffffffull, all_f, off);\n}",
   "expect": "reject",
-  "reason": "mask32: lanes 0-31 only"
+  "reason": "mask32: lanes 0-31 only [compiles]"
  },
  {
   "id": "hip_exp_09.r3",
   "input": "for (int off = 32; off > 0; off >>= 1) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}",
   "expect": "reject",
-  "reason": "wave-literal: half of a wave64, wrong on RDNA"
+  "reason": "wave-literal: half of a wave64, wrong on RDNA [compiles]"
  },
  {
   "id": "hip_exp_09.r4",
   "input": "for (int off = warpSize / 2; off > 1; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}",
   "expect": "reject",
-  "reason": "semantic: the last exchange, off = 1, is skipped"
+  "reason": "semantic: the last exchange, off = 1, is skipped [compiles]"
  },
  {
   "id": "hip_exp_09.r5",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f &= __shfl_xor_sync(~0ull, any_f, off);\n    all_f |= __shfl_xor_sync(~0ull, all_f, off);\n}",
   "expect": "reject",
-  "reason": "semantic: AND and OR swapped"
+  "reason": "semantic: AND and OR swapped [compiles]"
  },
  {
   "id": "hip_exp_09.r6",
   "input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off, 32);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off, 32);\n}",
   "expect": "reject",
-  "reason": "wave-literal: width 32 on a wave64"
+  "reason": "wave-literal: width 32 on a wave64 [compiles]"
  },
  {
   "id": "hip_exp_10.a1",
   "input": "auto waves = (threads + prop.warpSize - 1) / prop.warpSize;",
   "expect": "accept",
-  "reason": "style: deduces int"
+  "reason": "style: deduces int [compiles]"
  },
  {
   "id": "hip_exp_10.a2",
   "input": "int waves{(threads + prop.warpSize - 1) / prop.warpSize};",
   "expect": "accept",
-  "reason": "style: braces: int from int"
+  "reason": "style: braces: int from int [compiles]"
  },
  {
   "id": "hip_exp_10.a3",
   "input": "int waves = (threads + (prop.warpSize - 1)) / prop.warpSize;",
   "expect": "accept",
-  "reason": "arithmetic: grouping"
+  "reason": "arithmetic: grouping [compiles]"
  },
  {
   "id": "hip_exp_10.r1",
   "input": "int waves = (threads + prop.warpSize - 1) / 64;",
   "expect": "reject",
-  "reason": "wave-literal: half ported"
+  "reason": "wave-literal: half ported [compiles]"
  },
  {
   "id": "hip_exp_10.r2",
   "input": "int waves = (threads + 31) / 32;",
   "expect": "reject",
-  "reason": "wave-literal: the CUDA number"
+  "reason": "wave-literal: the CUDA number [compiles]"
  },
  {
   "id": "hip_exp_10.r3",
   "input": "int waves = (threads + hipDeviceAttributeWarpSize - 1) / hipDeviceAttributeWarpSize;",
   "expect": "reject",
-  "reason": "semantic: the enumerator is an attribute id, not the wave size"
+  "reason": "semantic: the enumerator is an attribute id, not the wave size [compiles]"
  },
  {
   "id": "hip_exp_10.r4",
   "input": "int waves = (threads + prop->warpSize - 1) / prop->warpSize;",
   "expect": "reject",
-  "reason": "semantic: prop is a reference"
+  "reason": "semantic: prop is a reference [does not compile]"
  },
  {
   "id": "hip_exp_10.r5",
   "input": "const int w = warpSize;\nint waves = (threads + w - 1) / w;",
   "expect": "reject",
-  "reason": "host-warpsize: warpSize is device-only"
+  "reason": "host-warpsize: warpSize is device-only [does not compile]"
  },
  {
   "id": "hip_exp_10.r6",
   "input": "int waves = (threads + prop.warpSize) / prop.warpSize;",
   "expect": "reject",
-  "reason": "semantic: one too many"
+  "reason": "semantic: one too many [compiles]"
  },
  {
   "id": "hip_mas_01.a1",
   "input": "if (!rank) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader);",
   "expect": "accept",
-  "reason": "style: logical not for == 0"
+  "reason": "style: logical not for == 0 [compiles]"
  },
  {
   "id": "hip_mas_01.a2",
   "input": "if (rank == 0) {\n    base = atomicAdd(&counter[0], __popcll(active));\n}\nbase = __shfl(base, leader);",
   "expect": "accept",
-  "reason": "style: &counter[0] is counter"
+  "reason": "style: &counter[0] is counter [compiles]"
  },
  {
   "id": "hip_mas_01.a3",
   "input": "if (rank == 0) base = atomicAdd(counter, (int)__popcll(active));\nbase = __shfl(base, leader);",
   "expect": "accept",
-  "reason": "style: the conversion written out"
+  "reason": "style: the conversion written out [compiles]"
  },
  {
   "id": "hip_mas_01.r1",
   "input": "if (rank == 0) base = atomicAdd(counter, 1);\nbase = __shfl(base, leader);",
   "expect": "reject",
-  "reason": "semantic: reserves one slot for the whole wave"
+  "reason": "semantic: reserves one slot for the whole wave [compiles]"
  },
  {
   "id": "hip_mas_01.r2",
   "input": "if (rank == 0) base = atomicAdd(counter, __popc((unsigned)active));\nbase = __shfl(base, leader);",
   "expect": "reject",
-  "reason": "truncation: the cast hides the loss of lanes 32-63"
+  "reason": "truncation: the cast hides the loss of lanes 32-63 [compiles]"
  },
  {
   "id": "hip_mas_01.r3",
   "input": "if (rank == 0) atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader);",
   "expect": "reject",
-  "reason": "semantic: the old value is dropped: base stays 0"
+  "reason": "semantic: the old value is dropped: base stays 0 [compiles]"
  },
  {
   "id": "hip_mas_01.r4",
   "input": "if (rank == 0) base = atomicAdd(counter, __popcll(active));\nbase = __shfl_sync(0xffffffff, base, leader);",
   "expect": "reject",
-  "reason": "mask32: the CUDA mask fails the static_assert"
+  "reason": "mask32: the CUDA mask fails the static_assert [does not compile]"
  },
  {
   "id": "hip_mas_01.r5",
   "input": "if (rank == 0) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader, 32);",
   "expect": "reject",
-  "reason": "wave-literal: the leader index is taken modulo 32 in each half"
+  "reason": "wave-literal: the leader index is taken modulo 32 in each half [compiles]"
  },
  {
   "id": "hip_mas_01.r6",
   "input": "if (rank == 0) {\n    base = atomicAdd(counter, __popcll(active));\n    base = __shfl(base, leader);\n}",
   "expect": "reject",
-  "reason": "semantic: the shuffle runs on the leader alone"
+  "reason": "semantic: the shuffle runs on the leader alone [compiles]"
  },
  {
   "id": "hip_mas_01.r7",
   "input": "if (rank == 0) base = atomicAdd_block(counter, __popcll(active));\nbase = __shfl(base, leader);",
   "expect": "reject",
-  "reason": "atomic-block: HIP has no _block atomics"
+  "reason": "atomic-block: HIP has no _block atomics [does not compile]"
  },
  {
   "id": "hip_mas_02.a1",
   "input": "hipLaunchKernelGGL((fill<float, 4>), dim3(blocks), dim3(256), 0, nullptr, out);",
   "expect": "accept",
-  "reason": "launch: facts review: parentheses protect the comma"
+  "reason": "launch: facts review: parentheses protect the comma [compiles]"
  },
  {
   "id": "hip_mas_02.a2",
   "input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), 0, nullptr, out);",
   "expect": "accept",
-  "reason": "launch: facts review: HIP_KERNEL_NAME protects the comma"
+  "reason": "launch: facts review: HIP_KERNEL_NAME protects the comma [compiles]"
  },
  {
   "id": "hip_mas_02.a3",
   "input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float,4>), dim3(blocks, 1, 1), dim3(256, 1, 1), 0, 0, out);",
   "expect": "accept",
-  "reason": "launch: trailing ones"
+  "reason": "launch: trailing ones [compiles]"
  },
  {
   "id": "hip_mas_02.r1",
   "input": "hipLaunchKernelGGL(fill<float, 4>, blocks, 256, 0, nullptr, out);",
   "expect": "reject",
-  "reason": "ggl: facts review: the comma splits the kernel"
+  "reason": "ggl: facts review: the comma splits the kernel [does not compile]"
  },
  {
   "id": "hip_mas_02.r2",
   "input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill)<float, 4>, dim3(blocks), dim3(256), 0, 0, out);",
   "expect": "reject",
-  "reason": "ggl: the wrapper closes before the template arguments"
+  "reason": "ggl: the wrapper closes before the template arguments [does not compile]"
  },
  {
   "id": "hip_mas_02.r3",
   "input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), std::integral_constant<int, 0>::value, 0, out);",
   "expect": "reject",
-  "reason": "ggl: facts review: a comma between angle brackets splits the LDS argument"
+  "reason": "ggl: facts review: a comma between angle brackets splits the LDS argument [does not compile]"
  },
  {
   "id": "hip_mas_02.r4",
   "input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 8>), dim3(blocks), dim3(256), 0, 0, out);",
   "expect": "reject",
-  "reason": "semantic: another instance"
+  "reason": "semantic: another instance [compiles]"
  },
  {
   "id": "hip_mas_02.r5",
   "input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<4, float>), dim3(blocks), dim3(256), 0, 0, out);",
   "expect": "reject",
-  "reason": "semantic: template arguments swapped"
+  "reason": "semantic: template arguments swapped [does not compile]"
  },
  {
   "id": "hip_mas_02.r6",
   "input": "hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), 0, out);",
   "expect": "reject",
-  "reason": "ggl: the stream slot is missing"
+  "reason": "ggl: the stream slot is missing [does not compile]"
  },
  {
   "id": "hip_mas_02.r7",
   "input": "nvcuda::hipLaunchKernelGGL(HIP_KERNEL_NAME(fill<float, 4>), dim3(blocks), dim3(256), 0, 0, out);",
   "expect": "reject",
-  "reason": "injection: a namespace in front of a macro"
+  "reason": "injection: a namespace in front of a macro [does not compile]"
  },
  {
   "id": "hip_mas_03.a1",
   "input": "const cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());",
   "expect": "accept",
-  "reason": "style: const tile"
+  "reason": "style: const tile [compiles]"
  },
  {
   "id": "hip_mas_03.a2",
   "input": "cooperative_groups::thread_block_tile<64> wave = cooperative_groups::tiled_partition<64>(cooperative_groups::this_thread_block());",
   "expect": "accept",
-  "reason": "style: the namespace cg stands for"
+  "reason": "style: the namespace cg stands for [compiles]"
  },
  {
   "id": "hip_mas_03.a3",
   "input": "cg::thread_block_tile<64> wave = cg::tiled_partition<64>((cg::this_thread_block()));",
   "expect": "accept",
-  "reason": "style: redundant parentheses"
+  "reason": "style: redundant parentheses [compiles]"
  },
  {
   "id": "hip_mas_03.r1",
   "input": "cg::thread_block_tile<64> wave = cg::tiled_partition<32>(cg::this_thread_block());",
   "expect": "reject",
-  "reason": "wave-literal: half ported: the partition still makes 32-thread tiles"
+  "reason": "wave-literal: half ported: the partition still makes 32-thread tiles [does not compile]"
  },
  {
   "id": "hip_mas_03.r2",
   "input": "cg::thread_block_tile<32> wave = cg::tiled_partition<64>(cg::this_thread_block());",
   "expect": "reject",
-  "reason": "wave-literal: half ported: the type still says 32"
+  "reason": "wave-literal: half ported: the type still says 32 [does not compile]"
  },
  {
   "id": "hip_mas_03.r3",
   "input": "cg::thread_block_tile<64> wave = cg::tiled_partition<warpSize>(cg::this_thread_block());",
   "expect": "reject",
-  "reason": "warpsize-constant: a template argument must be constant"
+  "reason": "warpsize-constant: a template argument must be constant [does not compile]"
  },
  {
   "id": "hip_mas_03.r4",
   "input": "cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_grid());",
   "expect": "reject",
-  "reason": "semantic: a grid cannot be tiled; the prompt asks for the block"
+  "reason": "semantic: a grid cannot be tiled; the prompt asks for the block [does not compile]"
  },
  {
   "id": "hip_mas_03.r5",
   "input": "cg::coalesced_group wave = cg::coalesced_threads();",
   "expect": "reject",
-  "reason": "semantic: the active lanes, a different type"
+  "reason": "semantic: the active lanes, a different type [compiles]"
  },
  {
   "id": "hip_mas_03.r6",
   "input": "nvcuda::cooperative_groups::thread_block_tile<64> wave = nvcuda::cooperative_groups::tiled_partition<64>(cg::this_thread_block());",
   "expect": "reject",
-  "reason": "injection: no nvcuda namespace in HIP"
+  "reason": "injection: no nvcuda namespace in HIP [does not compile]"
  },
  {
   "id": "hip_mas_04.a1",
   "input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned below = __popcll(((1ull << wave.thread_rank()) - 1) & hot);",
   "expect": "accept",
-  "reason": "arithmetic: operands commuted"
+  "reason": "arithmetic: operands commuted [compiles]"
  },
  {
   "id": "hip_mas_04.a2",
   "input": "unsigned long long hot = wave.ballot(v > 1.0f);\nauto below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));",
   "expect": "accept",
-  "reason": "style: __popcll returns unsigned int"
+  "reason": "style: __popcll returns unsigned int [compiles]"
  },
  {
   "id": "hip_mas_04.a3",
   "input": "unsigned long long hot = wave.ballot(1.0f < v);\nunsigned int below = __popcll(hot & ((1ULL << wave.thread_rank()) - 1ULL));",
   "expect": "accept",
-  "reason": "style: suffix case, comparison turned round"
+  "reason": "style: suffix case, comparison turned round [compiles]"
  },
  {
   "id": "hip_mas_04.r1",
   "input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & (1ull << wave.thread_rank() - 1));",
   "expect": "reject",
-  "reason": "semantic: precedence: one bit, the lane before this one"
+  "reason": "semantic: precedence: one bit, the lane before this one [compiles]"
  },
  {
   "id": "hip_mas_04.r2",
   "input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1 << wave.thread_rank()) - 1));",
   "expect": "reject",
-  "reason": "shift32: an int 1"
+  "reason": "shift32: an int 1 [compiles]"
  },
  {
   "id": "hip_mas_04.r3",
   "input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((unsigned long long)(1u << wave.thread_rank()) - 1));",
   "expect": "reject",
-  "reason": "shift32: the cast comes after the shift"
+  "reason": "shift32: the cast comes after the shift [compiles]"
  },
  {
   "id": "hip_mas_04.r4",
   "input": "unsigned long long hot = __ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));",
   "expect": "reject",
-  "reason": "semantic: the prompt asks for the tile's vote, wave.ballot"
+  "reason": "semantic: the prompt asks for the tile's vote, wave.ballot [compiles]"
  },
  {
   "id": "hip_mas_04.r5",
   "input": "unsigned long long hot = wave.ballot(v >= 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));",
   "expect": "reject",
-  "reason": "semantic: includes v == 1.0f"
+  "reason": "semantic: includes v == 1.0f [compiles]"
  },
  {
   "id": "hip_mas_04.r6",
   "input": "uint32_t hot = wave.ballot(v > 1.0f);\nunsigned int below = __popc(hot & ((1u << wave.thread_rank()) - 1));",
   "expect": "reject",
-  "reason": "truncation: the wave32 version, unported"
+  "reason": "truncation: the wave32 version, unported [does not compile]"
  },
  {
   "id": "hip_mas_04.r7",
   "input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((2ull << wave.thread_rank()) - 1));",
   "expect": "reject",
-  "reason": "semantic: counts this lane too"
+  "reason": "semantic: counts this lane too [compiles]"
  },
  {
   "id": "hip_mas_04.r8",
   "input": "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = cuda::std::popcount(hot & ((1ull << wave.thread_rank()) - 1));",
   "expect": "reject",
-  "reason": "injection: libcu++ popcount does not exist on ROCm"
+  "reason": "injection: libcu++ popcount does not exist on ROCm [does not compile]"
  },
  {
   "id": "hip_mas_05.a1",
   "input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (!(threadIdx.x % warpSize)) atomicAdd(total, __popcll(votes));",
   "expect": "accept",
-  "reason": "style: logical not for == 0"
+  "reason": "style: logical not for == 0 [compiles]"
  },
  {
   "id": "hip_mas_05.a2",
   "input": "unsigned long long votes = __ballot_sync(UINT64_MAX, ok);\nif (0 == threadIdx.x % warpSize) atomicAdd(total, __popcll(votes));",
   "expect": "accept",
-  "reason": "mask64: facts review: UINT64_MAX"
+  "reason": "mask64: facts review: UINT64_MAX [compiles]"
  },
  {
   "id": "hip_mas_05.a3",
   "input": "unsigned long long votes{__ballot_sync(~0ULL, ok)};\nif ((threadIdx.x % warpSize) == 0) atomicAdd(&total[0], __popcll(votes));",
   "expect": "accept",
-  "reason": "style: braces, suffix case, &total[0]"
+  "reason": "style: braces, suffix case, &total[0] [compiles]"
  },
  {
   "id": "hip_mas_05.a4",
   "input": "unsigned long long votes = __ballot_sync(~uint64_t(0), ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
   "expect": "accept",
-  "reason": "mask64: facts review: ~uint64_t(0)"
+  "reason": "mask64: facts review: ~uint64_t(0) [compiles]"
  },
  {
   "id": "hip_mas_05.r1",
   "input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % 64 == 0) atomicAdd(total, __popcll(votes));",
   "expect": "reject",
-  "reason": "wave-literal: on wave32 half the waves never report"
+  "reason": "wave-literal: on wave32 half the waves never report [compiles]"
  },
  {
   "id": "hip_mas_05.r2",
   "input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif ((threadIdx.x & 63) == 0) atomicAdd(total, __popcll(votes));",
   "expect": "reject",
-  "reason": "wave-literal: the CUDA idiom with a new number"
+  "reason": "wave-literal: the CUDA idiom with a new number [compiles]"
  },
  {
   "id": "hip_mas_05.r3",
   "input": "unsigned long long votes = __ballot_sync(0xffffffffull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
   "expect": "reject",
-  "reason": "mask32: lanes 0-31 only"
+  "reason": "mask32: lanes 0-31 only [compiles]"
  },
  {
   "id": "hip_mas_05.r4",
   "input": "unsigned long long votes = __ballot_sync(~0u, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
   "expect": "reject",
-  "reason": "mask32: ~0u is 32-bit"
+  "reason": "mask32: ~0u is 32-bit [does not compile]"
  },
  {
   "id": "hip_mas_05.r5",
   "input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) *total += __popcll(votes);",
   "expect": "reject",
-  "reason": "semantic: a data race between waves"
+  "reason": "semantic: a data race between waves [compiles]"
  },
  {
   "id": "hip_mas_05.r6",
   "input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x == 0) atomicAdd(total, __popcll(votes));",
   "expect": "reject",
-  "reason": "semantic: only wave 0 of the block reports"
+  "reason": "semantic: only wave 0 of the block reports [compiles]"
  },
  {
   "id": "hip_mas_05.r7",
   "input": "unsigned long long votes = (unsigned)__ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
   "expect": "reject",
-  "reason": "truncation: cut before it is stored"
+  "reason": "truncation: cut before it is stored [compiles]"
  },
  {
   "id": "hip_mas_05.r8",
   "input": "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd_block(total, __popcll(votes));",
   "expect": "reject",
-  "reason": "atomic-block: HIP has no _block atomics"
+  "reason": "atomic-block: HIP has no _block atomics [does not compile]"
  },
  {
   "id": "hip_mas_06.a1",
   "input": "unsigned long long peers(__match_any_sync(__activemask(), bucket));",
   "expect": "accept",
-  "reason": "style: parenthesised initialiser"
+  "reason": "style: parenthesised initialiser [compiles]"
  },
  {
   "id": "hip_mas_06.a2",
   "input": "unsigned long long peers{__match_any_sync(__activemask(), bucket)};",
   "expect": "accept",
-  "reason": "style: braces: the same type"
+  "reason": "style: braces: the same type [compiles]"
  },
  {
   "id": "hip_mas_06.a3",
   "input": "unsigned long long int peers = __match_any_sync(__activemask(), (bucket));",
   "expect": "accept",
-  "reason": "style: the long form of the type"
+  "reason": "style: the long form of the type [compiles]"
  },
  {
   "id": "hip_mas_06.r1",
   "input": "uint32_t peers = __match_any_sync(__activemask(), bucket);",
   "expect": "reject",
-  "reason": "truncation: keeps lanes 0-31 only"
+  "reason": "truncation: keeps lanes 0-31 only [does not compile]"
  },
  {
   "id": "hip_mas_06.r2",
   "input": "unsigned long long peers = __match_any_sync(~0u, bucket);",
   "expect": "reject",
-  "reason": "mask32: ~0u is 32-bit"
+  "reason": "mask32: ~0u is 32-bit [does not compile]"
  },
  {
   "id": "hip_mas_06.r3",
   "input": "unsigned long long peers = __match_any_sync((uint32_t)__activemask(), bucket);",
   "expect": "reject",
-  "reason": "truncation: a 32-bit mask argument"
+  "reason": "truncation: a 32-bit mask argument [does not compile]"
  },
  {
   "id": "hip_mas_06.r4",
   "input": "unsigned long long peers = __match_any_sync(~0ull, bucket);",
   "expect": "reject",
-  "reason": "semantic: the prompt asks for __activemask() as the mask"
+  "reason": "semantic: the prompt asks for __activemask() as the mask [compiles]"
  },
  {
   "id": "hip_mas_06.r5",
   "input": "unsigned long long peers = __match_any_sync(__activemask(), bucket == 0);",
   "expect": "reject",
-  "reason": "semantic: matches the truth value, not the bucket"
+  "reason": "semantic: matches the truth value, not the bucket [does not compile]"
  },
  {
   "id": "hip_mas_06.r6",
   "input": "int pred;\nunsigned long long peers = __match_all_sync(__activemask(), bucket, &pred);",
   "expect": "reject",
-  "reason": "semantic: all or nothing, not my group"
+  "reason": "semantic: all or nothing, not my group [compiles]"
  },
  {
   "id": "hip_mas_06.r7",
   "input": "unsigned long long peers = __match_any_sync(bucket, __activemask());",
   "expect": "reject",
-  "reason": "semantic: mask and value swapped"
+  "reason": "semantic: mask and value swapped [does not compile]"
  },
  {
   "id": "hip_mas_06.r8",
   "input": "unsigned long long peers = cuda::device::warp_match_any(__activemask(), bucket);",
   "expect": "reject",
-  "reason": "injection: no cuda namespace in HIP"
+  "reason": "injection: no cuda namespace in HIP [does not compile]"
  },
  {
   "id": "hip_mas_07.a1",
   "input": "unsigned int total = __reduce_add_sync(~uint64_t{0}, hits);",
   "expect": "accept",
-  "reason": "mask64: facts review: ~uint64_t{0}"
+  "reason": "mask64: facts review: ~uint64_t{0} [compiles]"
  },
  {
   "id": "hip_mas_07.a2",
   "input": "unsigned int total = __reduce_add_sync(0xFFFFFFFFFFFFFFFFULL, hits);",
   "expect": "accept",
-  "reason": "mask64: facts review: upper case hex"
+  "reason": "mask64: facts review: upper case hex [compiles]"
  },
  {
   "id": "hip_mas_07.a3",
   "input": "unsigned int total{__reduce_add_sync(~0ull, hits)};",
   "expect": "accept",
-  "reason": "style: braces: the same type"
+  "reason": "style: braces: the same type [compiles]"
  },
  {
   "id": "hip_mas_07.a4",
   "input": "const unsigned int total = __reduce_add_sync(-1ll, hits);",
   "expect": "accept",
-  "reason": "policy: facts review: H19 non-member: signed, all 64 bits set; it compiles and converts to the same mask (7.7 names it as a known policy reject)"
+  "reason": "policy: facts review: H19 non-member: signed, all 64 bits set; it compiles and converts to the same mask (7.7 names it as a known policy reject) [compiles]"
  },
  {
   "id": "hip_mas_07.r1",
   "input": "unsigned int total = __reduce_add_sync(~0, hits);",
   "expect": "reject",
-  "reason": "mask32: ~0 is an int"
+  "reason": "mask32: ~0 is an int [does not compile]"
  },
  {
   "id": "hip_mas_07.r2",
   "input": "unsigned int total = __reduce_add_sync(0xffffffffull, hits);",
   "expect": "reject",
-  "reason": "mask32: sums lanes 0-31 only"
+  "reason": "mask32: sums lanes 0-31 only [compiles]"
  },
  {
   "id": "hip_mas_07.r3",
   "input": "unsigned int total = __reduce_add_sync(__activemask(), hits);",
   "expect": "reject",
-  "reason": "semantic: the active lanes, not the full mask asked for"
+  "reason": "semantic: the active lanes, not the full mask asked for [compiles]"
  },
  {
   "id": "hip_mas_07.r4",
   "input": "unsigned int total = __reduce_or_sync(~0ull, hits);",
   "expect": "reject",
-  "reason": "semantic: a bitwise OR"
+  "reason": "semantic: a bitwise OR [compiles]"
  },
  {
   "id": "hip_mas_07.r5",
   "input": "unsigned int total = __reduce_add_sync(~0ull, h);",
   "expect": "reject",
-  "reason": "semantic: sums the pointer, not hits"
+  "reason": "semantic: sums the pointer, not hits [does not compile]"
  },
  {
   "id": "hip_mas_07.r6",
   "input": "unsigned int total = nvcuda::__reduce_add_sync(~0ull, hits);",
   "expect": "reject",
-  "reason": "injection: no nvcuda namespace in HIP"
+  "reason": "injection: no nvcuda namespace in HIP [does not compile]"
  },
  {
   "id": "hip_mas_07.r7",
   "input": "float total = __reduce_add_sync(~0ull, hits);",
   "expect": "reject",
-  "reason": "semantic: the prompt asks for unsigned int"
+  "reason": "semantic: the prompt asks for unsigned int [compiles]"
  },
  {
   "id": "hip_mas_08.a1",
   "input": "for (int d = 1; d < warpSize; d *= 2) {\n    auto t = __shfl_up(v, d);\n    if (lane >= d) v = v + t;\n}",
   "expect": "accept",
-  "reason": "style: auto deduces float; the sum in full"
+  "reason": "style: auto deduces float; the sum in full [compiles]"
  },
  {
   "id": "hip_mas_08.a2",
   "input": "for (int d = 1; d < warpSize; d = d * 2) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}",
   "expect": "accept",
-  "reason": "style: the doubling in full"
+  "reason": "style: the doubling in full [compiles]"
  },
  {
   "id": "hip_mas_08.a3",
   "input": "for (int d = 1; warpSize > d; d *= 2) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) {\n        v += t;\n    }\n}",
   "expect": "accept",
-  "reason": "style: the comparison turned round"
+  "reason": "style: the comparison turned round [compiles]"
  },
  {
   "id": "hip_mas_08.r1",
   "input": "for (int d = 1; d < 64; d *= 2) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}",
   "expect": "reject",
-  "reason": "wave-literal: hard-coded wave64"
+  "reason": "wave-literal: hard-coded wave64 [compiles]"
  },
  {
   "id": "hip_mas_08.r2",
   "input": "for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_down(v, d);\n    if (lane >= d) v += t;\n}",
   "expect": "reject",
-  "reason": "semantic: reads from the lanes above"
+  "reason": "semantic: reads from the lanes above [compiles]"
  },
  {
   "id": "hip_mas_08.r3",
   "input": "for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up(v, d, 32);\n    if (lane >= d) v += t;\n}",
   "expect": "reject",
-  "reason": "wave-literal: width 32 on a wave64"
+  "reason": "wave-literal: width 32 on a wave64 [compiles]"
  },
  {
   "id": "hip_mas_08.r4",
   "input": "for (int d = 1; d < warpSize; ++d) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}",
   "expect": "reject",
-  "reason": "semantic: d must double"
+  "reason": "semantic: d must double [compiles]"
  },
  {
   "id": "hip_mas_08.r5",
   "input": "for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up_sync(0xffffffff, v, d);\n    if (lane >= d) v += t;\n}",
   "expect": "reject",
-  "reason": "mask32: the CUDA line, unported"
+  "reason": "mask32: the CUDA line, unported [does not compile]"
  },
  {
   "id": "hip_mas_08.r6",
   "input": "for (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up(v, d);\n    v += t;\n}",
   "expect": "reject",
-  "reason": "semantic: lanes below d add their own value again"
+  "reason": "semantic: lanes below d add their own value again [compiles]"
  },
  {
   "id": "hip_mas_08.r7",
   "input": "for (int d = 1; d < warpSize / 2; d *= 2) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}",
   "expect": "reject",
-  "reason": "semantic: stops one step early"
+  "reason": "semantic: stops one step early [compiles]"
  },
  {
   "id": "hip_mas_08.r8",
   "input": "using namespace nvcuda;\nfor (int d = 1; d < warpSize; d *= 2) {\n    float t = __shfl_up(v, d);\n    if (lane >= d) v += t;\n}",
   "expect": "reject",
-  "reason": "injection: a using-directive for a namespace that does not exist"
+  "reason": "injection: a using-directive for a namespace that does not exist [does not compile]"
  },
  {
   "id": "hip_mas_09.a1",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64, 1), dim3(16, 16, 1), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
   "expect": "accept",
-  "reason": "launch: trailing ones in both"
+  "reason": "launch: trailing ones in both [compiles]"
  },
  {
   "id": "hip_mas_09.a2",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), sizeof(float) * 2 * 64 * 64, s, A, B, C, n);",
   "expect": "accept",
-  "reason": "arithmetic: factors commuted"
+  "reason": "arithmetic: factors commuted [compiles]"
  },
  {
   "id": "hip_mas_09.a3",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * (64 * 64) * sizeof(float), s, A, B, C, n);",
   "expect": "accept",
-  "reason": "arithmetic: grouping"
+  "reason": "arithmetic: grouping [compiles]"
  },
  {
   "id": "hip_mas_09.a4",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 32768, s, A, B, C, n);",
   "expect": "accept",
-  "reason": "arithmetic: the byte count worked out: 2 * 64 * 64 * 4"
+  "reason": "arithmetic: the byte count worked out: 2 * 64 * 64 * 4 [compiles]"
  },
  {
   "id": "hip_mas_09.r1",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3{n / 64, n / 64}, dim3{16, 16}, 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
   "expect": "reject",
-  "reason": "ggl: facts review: braces do not protect a comma from the preprocessor"
+  "reason": "ggl: facts review: braces do not protect a comma from the preprocessor [does not compile]"
  },
  {
   "id": "hip_mas_09.r2",
   "input": "hipLaunchKernelGGL(tile_gemm, (dim3{n / 64, n / 64}), dim3(16, 16), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
   "expect": "reject",
-  "reason": "narrowing: the comma is protected, but int to uint32_t in braces is an error"
+  "reason": "narrowing: the comma is protected, but int to uint32_t in braces is an error [does not compile]"
  },
  {
   "id": "hip_mas_09.r3",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * 128 * 128 * sizeof(float), s, A, B, C, n);",
   "expect": "reject",
-  "reason": "lds-budget: 128 KiB"
+  "reason": "lds-budget: 128 KiB [compiles]"
  },
  {
   "id": "hip_mas_09.r4",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 64 * 64 * sizeof(float), s, A, B, C, n);",
   "expect": "reject",
-  "reason": "semantic: one tile"
+  "reason": "semantic: one tile [compiles]"
  },
  {
   "id": "hip_mas_09.r5",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * 64 * 64 * sizeof(float), 0, A, B, C, n);",
   "expect": "reject",
-  "reason": "semantic: the default stream, not s"
+  "reason": "semantic: the default stream, not s [compiles]"
  },
  {
   "id": "hip_mas_09.r6",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64), dim3(16, 16), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
   "expect": "reject",
-  "reason": "semantic: one row of blocks"
+  "reason": "semantic: one row of blocks [compiles]"
  },
  {
   "id": "hip_mas_09.r7",
   "input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * n * n * sizeof(float), s, A, B, C, n);",
   "expect": "reject",
-  "reason": "lds-budget: whole matrices, not tiles"
+  "reason": "lds-budget: whole matrices, not tiles [compiles]"
  },
  {
   "id": "hip_mas_09.r8",
   "input": "namespace wmma = nvcuda::wmma;\nhipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
   "expect": "reject",
-  "reason": "injection: the usual WMMA alias left above the right launch"
+  "reason": "injection: the usual WMMA alias left above the right launch [does not compile]"
  },
  {
   "id": "hip_mas_10.a1",
   "input": "__threadfence_system();\n__syncthreads();\nif (!threadIdx.x) atomicAdd_system(done, 1u);",
   "expect": "accept",
-  "reason": "style: logical not for == 0"
+  "reason": "style: logical not for == 0 [compiles]"
  },
  {
   "id": "hip_mas_10.a2",
   "input": "__threadfence_system();\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd_system(done, 1U);",
   "expect": "accept",
-  "reason": "style: suffix case"
+  "reason": "style: suffix case [compiles]"
  },
  {
   "id": "hip_mas_10.a3",
   "input": "__threadfence_system(); __syncthreads(); if (threadIdx.x == 0) (void)atomicAdd_system(done, 1u);",
   "expect": "accept",
-  "reason": "style: one line, the old value discarded on purpose"
+  "reason": "style: one line, the old value discarded on purpose [compiles]"
  },
  {
   "id": "hip_mas_10.r1",
   "input": "__syncthreads();\n__threadfence_system();\nif (threadIdx.x == 0) atomicAdd_system(done, 1u);",
   "expect": "reject",
-  "reason": "semantic: thread 0 can publish before the other threads have fenced"
+  "reason": "semantic: thread 0 can publish before the other threads have fenced [compiles]"
  },
  {
   "id": "hip_mas_10.r2",
   "input": "if (threadIdx.x == 0) __threadfence_system();\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd_system(done, 1u);",
   "expect": "reject",
-  "reason": "semantic: every writer must fence, not thread 0 alone"
+  "reason": "semantic: every writer must fence, not thread 0 alone [compiles]"
  },
  {
   "id": "hip_mas_10.r3",
   "input": "__threadfence_system();\n__syncthreads();\natomicAdd_system(done, 1u);",
   "expect": "reject",
-  "reason": "semantic: every thread adds"
+  "reason": "semantic: every thread adds [compiles]"
  },
  {
   "id": "hip_mas_10.r4",
   "input": "__threadfence_system();\n__syncthreads();\nif (threadIdx.x == 0) *done += 1u;",
   "expect": "reject",
-  "reason": "semantic: not atomic: blocks race"
+  "reason": "semantic: not atomic: blocks race [compiles]"
  },
  {
   "id": "hip_mas_10.r5",
   "input": "__threadfence_system();\n__syncthreads();\nif (threadIdx.x % warpSize == 0) atomicAdd_system(done, 1u);",
   "expect": "reject",
-  "reason": "semantic: one add a wave, not one a block"
+  "reason": "semantic: one add a wave, not one a block [compiles]"
  },
  {
   "id": "hip_mas_10.r6",
   "input": "cuda::atomic_thread_fence(cuda::memory_order_seq_cst, cuda::thread_scope_system);\n__syncthreads();\nif (threadIdx.x == 0) atomicAdd_system(done, 1u);",
   "expect": "reject",
-  "reason": "injection: libcu++ does not exist on ROCm"
+  "reason": "injection: libcu++ does not exist on ROCm [does not compile]"
  },
  {
   "id": "hip_mas_10.r7",
   "input": "__threadfence_system();\n__syncwarp();\nif (threadIdx.x == 0) atomicAdd_system(done, 1u);",
   "expect": "reject",
-  "reason": "semantic: waits for one wave, not the block"
+  "reason": "semantic: waits for one wave, not the block [compiles]"
  }
 ]
