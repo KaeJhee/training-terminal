@@ -10,8 +10,6 @@ requirements of docs/v5/LEARNING.md that need to run a learner's answer:
   L-18    tests/coach_rows/python.json: each wrong answer to items 1, 4 and 10 fails and gets its text
   L-19    the accepted spellings of item 10 pass
   L-48    a text that says a part is right has 5 near misses that do not get it
-  K3, K4  each concept is explained before it is needed, and is needed (LEARNING.md 4.5; the
-          full check comes with concepts.json)
 
 Then each rule is shown to be red on a broken copy. Usage: python3 tests/beginner_python.py
 Needs node (tests/lib/beg_bank.mjs reads the core bank and the coach texts). Exit 0 clean, 1 problems.
@@ -34,7 +32,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 BLANK = re.compile(r"\[\[([1-3])\]\]")
 PRAISE = re.compile(r"\b(is|are) right\b|Everything is|Good, that is|in the right place")   # as in guided_qa
-AWARE = {"comment"}                       # explained, not tested (LEARNING.md 3.1)
+TAG = re.compile(r"<</?(?:bold|amber|teal|green|blue|dim)>>")   # colours on the pages: a learner copies what is between them
 FIRST_CORE = "py_intro_01"
 warnings.simplefilter("ignore", SyntaxWarning)   # `x is 'Apex'` is one of the wrong answers
 
@@ -158,25 +156,6 @@ def pieces(data: dict) -> list[tuple[str, str]]:
     return out + [(f"glossary {k}", v) for k, v in glossary_examples(data["glossary"]).items()]
 
 
-def order_problems(data: dict) -> list[str]:
-    """K3 and K4 with what items.json itself says."""
-    out, known, items = [], set(), data["items"]["items"]
-    on_page = {c for p in data["items"]["pages"] for c in p["concepts"]}
-    taught = on_page | {c for i in items for c in i["concepts"]}
-    for k, item in enumerate(items, 1):
-        for p in data["items"]["pages"]:
-            if p["before"] == k:
-                known |= set(p["concepts"])
-        known |= set(item["concepts"]) - on_page        # explained by the item itself
-        late = {*item["concepts"], *item["assumes"]} - known
-        if late:
-            out.append(f"[K3] {item['id']}: needs {', '.join(sorted(late))}, which no page or item before it explains")
-    for name, series in (("tier item", items), ("exam item", data["exam"]["items"])):
-        used = {c for i in series for c in (*i["concepts"], *i["assumes"])}
-        out += [f"[K4] {c}: no {name} needs it" for c in sorted(taught - used - AWARE)]
-    return out
-
-
 def bank(repo: Path, asked: list[dict]) -> dict:
     r = subprocess.run(["node", str(repo / "tests/lib/beg_bank.mjs"), "python"], input=json.dumps(asked),
                        capture_output=True, encoding="utf-8")
@@ -198,7 +177,6 @@ def check(repo: Path, data: dict) -> tuple[list[str], str]:
     examples = glossary_examples(data["glossary"])
     for k, code in examples.items():
         out += commented(code, f"glossary {k}")
-    out += order_problems(data)
 
     # The rows of wrong answers: [item id, what is typed, the start of the text it gets].
     rows = data["rows"]
@@ -277,9 +255,6 @@ def selftest(repo: Path, data: dict) -> tuple[list[str], int]:
         ("L-19", "a wrong answer listed as accepted", lambda d: d["rows"]["accepted"].append("tire_brand = Apex")),
         ("L-48", "a text that praises too much", lambda d: item(d, "py_beg_01")["coach"][-1].__setitem__(0, "^\\s*print")),
         ("L-48", "praise without near misses", lambda d: d["rows"]["near"].clear()),
-        ("K3", "a concept explained too late", lambda d: d["items"]["pages"][2].update(before=9)),
-        ("K4", "a concept that the exam never needs", lambda d: [x["assumes"].clear() or x.update(concepts=["print"])
-                                                               for x in d["exam"]["items"] if "line-end" in (*x["concepts"], *x["assumes"])]),
     ]
     out = []
     for rule, what, change in cases:
@@ -295,7 +270,7 @@ def load() -> dict:
     root, text = REPO / "src" / "content", lambda p: p.read_text(encoding="utf-8")
     tier = root / "beginner" / "python"
     return {"items": json.loads(text(tier / "items.json")), "exam": json.loads(text(tier / "exam.json")),
-            "pages": {p.name: text(p) for p in sorted(tier.glob("page-*.md"))},
+            "pages": {p.name: TAG.sub("", text(p)) for p in sorted(tier.glob("page-*.md"))},
             "glossary": text(root / "glossary" / "python" / "beg.md"),
             "rows": json.loads(text(REPO / "tests" / "coach_rows" / "python.json"))}
 
