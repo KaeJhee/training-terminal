@@ -4,7 +4,7 @@
     "cpp": { "accept": 275, "reject": 439 },
     "cuda": { "accept": 249, "reject": 402 },
     "hip": { "accept": 170, "reject": 339 },
-    "guided": { "accept": 329, "reject": 1385 }
+    "guided": { "accept": 330, "reject": 1385 }
   },
   "cpp": [
     "cpp_ama_03#07",

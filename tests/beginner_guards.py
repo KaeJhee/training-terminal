@@ -758,6 +758,10 @@ def redteam_cases() -> None:
     red("a wrong place in HIP's `accept`", "false accept hip_beg_04.x2",
         files={HIP / "items.json": was[HIP / "items.json"].replace('"accept": ["0"],', '"accept": ["0", "1"],')})
     red("an item without cases", "at least 1 accept and 2 reject cases: rs_bx_21", team=[c for c in rows if not c["id"].startswith("rs_bx_21.")], counts=low)
+    red("a reject that is never graded (an empty gap)", "cpp_beg_06.x99: never graded",
+        team=[*rows, {"id": "cpp_beg_06.x99", "input": ["int", ""], "expect": "reject", "reason": "an empty gap"}])
+    red("a reject that is never graded (a line that is not there)", "cpp_beg_05.x99: never graded",
+        team=[*rows, {"id": "cpp_beg_05.x99", "input": "2 3", "expect": "reject", "reason": "two lines"}])
     red("a case relabelled", "malformed case", team=[{**c, "expect": "accept"} if c["id"] == "cpp_beg_01.x1" else c for c in rows])
     red("a case for an item that is gone", "is in no tier of `ready`", team=[*rows, {**rows[0], "id": "cpp_beg_11.a1"}])
     gate = (sys.executable, "tests/beginner_gate.py", "--track", "python")

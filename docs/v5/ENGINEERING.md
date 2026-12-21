@@ -544,7 +544,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 
 ### 11.2 Red-team floors (E93)
 
-The set is written by an agent that sees the items but not the engine. At least 800 cases: 250 accepts and 500 rejects at minimum, and at least 15 per track in `ready` and typed format (`type_along`, `fill_gap`, `predict` with `expect`; `write` is graded by the track's own engine and has the rows of `tests/coach_rows/`). Every typed item has at least one accept and two rejects. Two cases that differ only in the length of a run of spaces count once.
+The set is written by an agent that sees the items but not the engine. At least 800 cases: 250 accepts and 500 rejects at minimum, and at least 15 per track in `ready` and typed format (`type_along`, `fill_gap`, `predict` with `expect`; `write` is graded by the track's own engine and has the rows of `tests/coach_rows/`). Every typed item has at least one accept and two rejects. Two cases that differ only in the length of a run of spaces count once. A reject case is a wrong answer that the page grades: an input that it only asks again for (an empty gap, a letter or line that is not there) holds nothing and is an error. The 2% of false rejects is counted against the accept cases counted once.
 
 - **False accepts: 0, always.**
 - False rejects: listed in `redteam_baseline.json`, at most 2% of the accept cases, and none in `type_along` that differs only in spacing.

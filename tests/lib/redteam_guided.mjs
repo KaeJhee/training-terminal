@@ -162,6 +162,10 @@ export function runGuided({ baseline, fail, warn, verbose }) {
     if (inputs.has(exact)) { fail(id + ': same item and input as ' + inputs.get(exact)); continue; }
     inputs.set(exact, id);
     const ok = grade(it, c.input, track);
+    // A reject that the page never grades (an empty gap, a letter or line that is not there) only asks
+    // again and records nothing: it holds nothing, so it must not fill the floors.
+    const asked = [{}, { exam: true }, { misses: 2 }].map((x) => G.grade(it, c.input, { lang: track, ...x })).find((r) => r.graded !== true);
+    if (c.expect === 'reject' && asked) { fail(id + ': never graded, the page only asks again (' + show(asked.detail) + '); a reject is a wrong answer that is graded (E93)'); continue; }
     if (c.expect === 'accept') accepts++;
     if (ok && c.expect === 'reject') { falseAccepts++; fail('false accept ' + id + ': ' + show(c.input) + '  -- ' + c.reason); }
     if (!ok && c.expect === 'accept') falseRejects.push({ c, it });
