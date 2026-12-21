@@ -82,6 +82,12 @@ MUTATIONS = [
     ("R81", "a first cell without `miss`", BEG, "miss: Fill this from left to right: type name = value;\n", ""),
     ("R81", "a coach pattern that can hang", BEG, r"^\s*auto\b", r"^(\w+)+!"),
     ("R70", "a value on the line and below it", BEG, "start: int\n", "start: int\n  trays\n", "one line, or a block"),
+    ("R70", "a number on a key that takes none", BEG, "start: int\n", "start 2: int\n", "takes no number"),
+    ("R70", "a second line where one is allowed", BEG, "ctx: fn void _q()\n", "ctx: fn void _q()\n  more\n", "takes one line of text"),
+    ("R70", "a step without its caption", BEG, "step: The second line makes another box. The first one has not changed.", "step:", "has no text"),
+    ("R70", "four hints", BEG, "hint: Type, name", "hint: One.\nhint: Two.\nhint: Three.\nhint: Type, name", "at most 3 hints"),
+    ("R70", "an attribute twice", BEG, "body id=first-box", "body id=first-box id=box-two", "there twice"),
+    ("R70", "an attribute that nobody knows", BEG, "body id=first-box", "body size=2 id=first-box", "size= is unknown"),
     ("R70", "`=>` without its text", BEG, "reject: trays = 6; => structure mismatch", "reject: trays = 6;", "typed => text"),
     ("R70", "`ctx` of another kind", BEG, "ctx: fn void _q()\n", "ctx: main\n", "`ctx` is"),
     ("R82", "a slot without a range", BEG, "{{n:int 0..999=12}}", "{{n:int}}"),
@@ -95,6 +101,11 @@ MUTATIONS = [
     ("R90", "`because` with another word", BEG, "code: int loaves = 12;\npiece", "because: danger\ncode: int loaves = 12;\npiece", "fragment"),
     ("R70", "a piece without its meaning", BEG, "piece: = | the equals sign | Puts the value on the right into the box on the left.",
      "piece: = | the equals sign", "a piece is"),
+    ("R95", "a predict without an answer", BEG, "std::cout << cakes;\n  answer: 3\n", "std::cout << cakes;\n", "choices or an `answer`"),
+    ("R95", "a right choice without its reason", BEG, "(x) eggs | Yes. The name is the label.", "(x) eggs", "no `why`"),
+    ("R70", "a loose line in a checkpoint", BEG, "predict: What does this print?", "Words.\npredict: What does this print?", "a checkpoint holds"),
+    ("R70", "a blank without its name", BEG, CHECK, FILL.replace("eggs | the name", "eggs"), "a blank is"),
+    ("R110", "a filled line that the page cannot compare", BEG, CHECK, FILL.replace("[[1]] = 1;", "[[1]] = 1;  // so"), "E66"),
     ("R95", "two right choices", BEG, "option: 12\n", "option: 12 (x)\n"),
     ("R95", "a mistake on a line that is not there", BEG, "answer: 2\n  why: A name", "answer: 4\n  why: A name"),
     ("E77.1", "two choices with one text", BEG, "option: Nothing, it is an error", "option: 12"),
@@ -120,7 +131,7 @@ MUTATIONS = [
     ("R110", "two `miss` for one blank", BEG, CHECK, FILL.replace("  why: It is", "  miss: One.\n  miss 1: Two.\n  why: It is"),
      "one `miss`"),
     ("B40", "`output` under a `danger` block", BEG, "std::cout << rolls;\n```", "std::cout << rolls;\n```\n\n```output\n0\n```"),
-    ("B40", "an unknown block kind", BEG, "cpp body id=first-box", "cpp main id=first-box"),
+    ("B40", "an unknown block kind", BEG, "cpp body id=first-box", "cpp main id=first-box", "the kind of a block"),
     ("B40", "`warn` without `danger`", BEG, "cpp body id=first-box", 'cpp body warn="x" id=first-box', "`warn=`"),
     ("B40", "an empty block", BEG, "int loaves = 12;\nstd::cout << loaves;\n```\n\n```output", "```\n\n```output", "empty"),
     ("B41", "`uses` of a piece widget that is no item", EXP, "id=make-line uses=oven-timer", "id=make-line uses=one-owner"),
@@ -232,6 +243,8 @@ def parser_cases() -> None:
             old, new = "def: ", "def: " + "word " * 60
         errors, _, _ = lint(changed((rel, old, new)))
         check(any(f"[{rule}]" in e and all(x in e for x in part) for e in errors), f"{rule}: {what} is red", "\n".join(errors) or "no error")
+    errors, _, _ = lint({**TEXTS, G + "other.md": TEXTS[G + "ama.md"]})
+    check(any("[B61]" in e and "named after its chapter" in e for e in errors), "B61: a glossary part of no chapter is red", "\n".join(errors))
     # What only a finished book must have: a notice now, an error with `final`.
     whole = {f"books/cpp/{k:02d}-{stem}.md": "".join(
         f"## {title} {{#{sid}}}\n\nOne line.\n\n" for sid, (_, title) in TITLES["cpp"].items() if sid.startswith(stem + "."))
@@ -265,6 +278,7 @@ def parser_cases() -> None:
             ("B3", "a section with more text in widgets than outside", changed(
                 (BEG, "miss: Fill this from left to right: type name = value;", "miss: " + long_miss)), {}, "in widgets"),
             ("B28", "a concept without an entry", TEXTS, {"no-such-idea": {}}, "'no-such-idea'"),
+            ("B62", "the other sections of a chapter", TEXTS, {}, "sections not written: beg.program"),
             ("B62", "entries that are not written", TEXTS, {}, "planned entries"),
             ("B62", "a link to a section that is not written", changed((BEG, "<<qid:cpp_intro_01>>", "<<sec:cpp:beg.printing>>")), {},
              "links to beg.printing")):
@@ -412,11 +426,13 @@ def leak_cases() -> None:
         "#define ratio 4\ntypedef int owned;\nenum Shelf { top, full };\n```\n\n"
         f"```cpp body id=same-line\nif (queue.empty()) {{ {key('cpp_ama_02')} }}\n```\n\n"
         f"```cpp body id=in-lines\nint pans = 3;\n{key('cpp_ama_07')}  // {prompt('cpp_ama_07')}\nint more = 4;\n```\n\n"
+        f"```cpp body id=printed\nint pans = 3;\n```\n\n```output\n{key('cpp_intro_05')}\n```\n\n"
         "```cpp body id=secret\n" + "\n".join(secret["code"]) + "\n```\n\n```checkpoint\n")))
     check(code == 1 and found("B30", "inline code", "cpp_intro_01"), "B30: an answer in backticks is found", out)
     check(found("B35", "cpp_intro_01"), "B35: a quoted prompt is found", out)
     check(found("B30", "cpp_intro_02") and found("B35", "cpp_intro_02"), "B30, B35: a key and a prompt in a heading are found", out)
     check(found("B30", "text fence", "cpp_intro_04") and found("B35", "cpp_intro_04"), "B30, B35: the same in a `text` fence", out)
+    check(found("B30", "the output of printed", "cpp_intro_05"), "B30: an answer in an output is found", out)
     check(found("B30", "inline code joined", "cpp_ama_03"), "B30: an answer in two pairs of backticks is found", out)
     check(found("B30", write_item["id"]), "B30: the answer of a beginner `write` item is found", out)
     check(found("B30", "cpp_ama_02", "same-line", "one statement"), "B30: an answer beside other code on its line is found", out)
