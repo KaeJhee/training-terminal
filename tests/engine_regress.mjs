@@ -9415,10 +9415,19 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       const help = await f.send('help\r');
       f.has(out, 'help', help, 'Print a short progress code (completions and active track) and copy it');
       if (/beginner/i.test(help + document.getElementById('start-bar').innerHTML)) out.push('help or the Start row names the tier');
+      // Every other screen that the tier or the exam changes.
+      const { app, GhostPanels, Stats, unlockedPool, trackLockText } = window.__ghost, words = /absolute|beginner|\bexam\b|\bBEG\b/i;
+      const page = () => { const c = document.body.cloneNode(true); c.querySelectorAll('script, style').forEach((e) => e.remove()); return c.textContent + [...c.querySelectorAll('*')].flatMap((e) => [e.title, e.getAttribute('aria-label')]).join(' '); };
+      const sweep = (label, text) => { const m = new RegExp('.{0,60}(' + words.source + ').{0,40}', 'i').exec(text); if (m) out.push(label + ' names the tier: ' + m[0]); };
+      f.fresh();
+      for (const w of ['status', 'stats', 'rank', 'rank cpp', 'rank cuda', 'topics', 'achievements', 'daily', 'sprint cpp']) { sweep(w, await f.send(w + '\r')); sweep(w + ': the palette', GhostPanels.paletteItems().map((i) => i.line + ' ' + i.desc).join('\n')); app.ui.renderAll(app); sweep(w + ': the page', page()); while (app.mode !== 'IDLE') app._exitCurrentContext(); }
+      sweep('stats export', JSON.stringify(Stats.exportObject(Stats.summary(app.state)))); sweep('the lock text', trackLockText(app.state, 'cuda')); sweep('export', app.state.exportJson());
+      f.eq(out, 'pools of a new learner', ['sql', 'python', 'javascript', 'rust', 'cpp', 'cuda', 'hip'].map((t) => unlockedPool(app.state, t).length), [10, 10, 10, 10, 10, 0, 0]);
+      f.eq(out, 'nothing was stored for it', [localStorage.getItem('ghost.beg.v1'), localStorage.getItem('ghost.exam.v1')], [null, null]);
       return out;
     });
     await pZ.context().close(); net.page = open;
-    report('v5.0: with no tier open, `start cpp beginner`, `help` and the Start row are as in v4.5.0', fails);
+    report('v5.0: with no tier open, `start cpp beginner`, `help` and the Start row are as in v4.5.0, and no screen, export or palette row has a word of the tier or the exam', fails);
   }
 
   // 6.3: the bundle does not load; then it does.
