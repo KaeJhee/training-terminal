@@ -364,7 +364,7 @@ coach: ^\s*trays\s*= => The box does not exist yet. Start the line with its type
 coach: ^\s*auto\b => auto is a real C++ word, and you will meet it later. Here, write the type: int.
 coach: ^\s*int\s+trays\s*=\s*6\s*$ => One mark is missing at the very end.
 coach: ^\s*int\s+trays\s*;?\s*$ => You made the box. Now give it its first value, on the same line.
-miss: Not yet. Fill this from left to right: type name = value;
+miss: Fill this from left to right: type name = value;
 hint: Type, name, equals sign, value, semicolon. Look back at the loaves line.
 ```
 
@@ -412,7 +412,9 @@ Here is something to own. It tells us when it is destroyed.
 ```cpp item id=oven-timer
 struct OvenTimer {
     explicit OvenTimer(int m) : minutes(m) {}
-    ~OvenTimer() { std::cout << "timer gone after " << minutes << '\n'; }
+    ~OvenTimer() {
+        std::cout << "timer gone after " << minutes << '\n';
+    }
     int minutes;
 };
 ```
@@ -455,9 +457,10 @@ step: Nothing is left on the heap.
 ```widget anatomy id=make-line
 code: auto timer = std::make_unique<OvenTimer>(25);
 piece: auto | the type, worked out for you | Here it is std::unique_ptr<OvenTimer>. The right side already says so.
+piece: timer = | the owner | A variable on the stack. It gets what the right side makes.
 piece: std::make_unique | the maker | Builds the object on the heap and gives you its only owner.
 piece: <OvenTimer> | what to build | The type of the object.
-piece: (25) | how to build it | These values go to OvenTimer's constructor.
+piece: (25); | how to build it | These values go to OvenTimer's constructor.
 ```
 
 To reach the object, use `timer->minutes` for a member, or `*timer` for the whole thing, as with a plain pointer.
@@ -478,8 +481,12 @@ auto second = timer;
 You can still give the key away. You say so out loud, with [[std-move|std::move]]:
 
 ```cpp item id=look-or-take uses=oven-timer
-void show(const OvenTimer& t) { std::cout << "showing " << t.minutes << '\n'; }
-void recycle(std::unique_ptr<OvenTimer> t) { std::cout << "taking " << t->minutes << '\n'; }
+void show(const OvenTimer& t) {
+    std::cout << "showing " << t.minutes << '\n';
+}
+void recycle(std::unique_ptr<OvenTimer> t) {
+    std::cout << "taking " << t->minutes << '\n';
+}
 ```
 
 ```cpp body id=hand-over uses=oven-timer,look-or-take
@@ -509,7 +516,11 @@ Often you do not. `OvenTimer timer(25);` is shorter, and it cleans up too. Reach
 ```widget cell id=own-a-mixer
 task: Make a variable mixer that owns a new Mixer built from 3, using std::make_unique.
 ctx: fn void _q()
-given: struct Mixer { explicit Mixer(int s) : speed(s) {} int speed; };
+given:
+  struct Mixer {
+    explicit Mixer(int s) : speed(s) {}
+    int speed;
+  };
 start: auto mixer =
 key: auto mixer = std::make_unique<Mixer>(3);
 accept: std::unique_ptr<Mixer> mixer = std::make_unique<Mixer>(3);
@@ -525,7 +536,11 @@ choose: When is the object behind a unique_ptr deleted?
   (x) When its owner is destroyed | Yes. The owner's destructor does it, on every way out.
   ( ) When the program ends | It happens much sooner, at the owner's closing brace.
 spot: Which line does not compile?
-  given: struct Mixer { explicit Mixer(int s) : speed(s) {} int speed; };
+  given:
+    struct Mixer {
+      explicit Mixer(int s) : speed(s) {}
+      int speed;
+    };
   code:
     auto big = std::make_unique<Mixer>(9);
     auto spare = big;
@@ -635,7 +650,7 @@ id: declaration
 term: declaration
 also: declare, prototype @ intro.void, forward declaration
 section: beg.variables
-def: A line that tells the compiler a name exists and what type it has. `int loaves = 12;` declares loaves. A function can be declared first and written later.
+def: A line that tells the compiler a name exists and what type it has. `int loaves = 12;` declares loaves. A [[function]] can be declared first and written later.
 example:
   int loaves = 12;
   int count_rolls(int trays);
@@ -759,9 +774,10 @@ section: exp.threads
 def: Two threads use one variable at the same time, at least one writes, and nothing makes them take turns. The result is undefined behaviour. A mutex makes them take turns.
 kind: item
 example:
-  std::mutex door;
-  int guests = 0;
-  void arrive() { std::lock_guard<std::mutex> hold(door); guests += 1; }
+  void arrive(std::mutex& door, int& guests) {
+    std::lock_guard<std::mutex> hold(door);
+    guests += 1;
+  }
 see: mutex, lock-guard, thread
 
 id: constexpr
@@ -771,8 +787,9 @@ section: mas.constexpr
 def: Marks a value worked out before the program runs, or a function the compiler can run that early. Such a function also works at run time.
 kind: item
 example:
-  constexpr int to_seconds(int minutes) { return minutes * 60; }
-  int shelf[to_seconds(2)];   // 120 ints
+  constexpr int to_seconds(int m) { return m * 60; }
+  constexpr int oven_time = to_seconds(2);   // 120
+  int shelf[oven_time];
 see: static-assert, run-time
 
 id: cache
@@ -783,7 +800,8 @@ def: Small, fast memory beside the processor. It fetches a whole line, usually 6
 given: std::vector<double> readings{1.5, 2.5};
 example:
   double sum = 0.0;
-  for (double x : readings) { sum += x; }   // neighbours, in order
+  // neighbours, in order
+  for (double x : readings) { sum += x; }
 see: capacity, simd, stride
 ```
 

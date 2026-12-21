@@ -1,0 +1,269 @@
+{
+ "beg.program": {
+  "program": ["run-program", "source-code", "run-order"],
+  "compiler": ["build-command @ ama.headers"]
+ },
+ "beg.printing": {
+  "statement": [],
+  "semicolon": [],
+  "cout": ["flush @ intro.output"],
+  "insertion-operator": ["output-chain @ intro.output"],
+  "string-literal": ["quote-kinds @ intro.output"],
+  "newline": [],
+  "std-prefix": []
+ },
+ "beg.first-program": {
+  "include": [],
+  "main-function": [],
+  "braces": [],
+  "comment": []
+ },
+ "beg.variables": {
+  "variable": ["variable-use"],
+  "type": [],
+  "int": [],
+  "name": [],
+  "declaration": ["prototype @ intro.void"],
+  "initialisation": ["uninitialised"],
+  "keyword": [],
+  "task-words": ["task-given"]
+ },
+ "beg.types": {
+  "double": [],
+  "bool": ["comparison-result @ intro.logic"],
+  "char": [],
+  "literal": ["literal-suffix @ intro.declarations", "scientific-notation @ intro.declarations"]
+ },
+ "beg.changing": {
+  "assignment": ["compound-assignment"],
+  "increment": []
+ },
+ "beg.math": {
+  "expression": ["arithmetic-operator"],
+  "precedence": ["parentheses"]
+ },
+ "beg.decisions": {
+  "condition": [],
+  "comparison": ["equality", "boundary @ intro.logic"],
+  "if-else": ["else-if @ intro.branches"]
+ },
+ "beg.errors": {
+  "compile-error": [],
+  "warning": [],
+  "undefined-behaviour": [],
+  "run-time": []
+ },
+ "intro.declarations": {
+  "list-initialisation": ["narrowing"],
+  "const": [],
+  "float": []
+ },
+ "intro.division": {
+  "integer-division": ["ceiling-division @ mas.constexpr"],
+  "remainder": [],
+  "type-conversion": [],
+  "static-cast": []
+ },
+ "intro.logic": {
+  "logical-operators": []
+ },
+ "intro.branches": {
+  "conditional-operator": [],
+  "block-scope": []
+ },
+ "intro.loops": {
+  "while-loop": [],
+  "for-loop": ["loop-counter"],
+  "off-by-one": [],
+  "running-total": []
+ },
+ "intro.functions": {
+  "function": [],
+  "parameter": ["argument"],
+  "return-value": ["missing-return @ intro.void", "braced-return @ int.operators"],
+  "function-call": [],
+  "pass-by-value": [],
+  "copy": []
+ },
+ "intro.void": {
+  "void": [],
+  "call-stack": []
+ },
+ "ama.vectors": {
+  "vector": ["brace-or-parenthesis", "element-type"],
+  "index": ["out-of-range"]
+ },
+ "ama.growing": {
+  "push-back": [],
+  "dot-operator": [],
+  "container-size": [],
+  "size-t": [],
+  "reallocation": []
+ },
+ "ama.strings": {
+  "std-string": ["concatenation", "substring"],
+  "string-find": ["npos"]
+ },
+ "ama.references": {
+  "reference": ["return-reference @ int.grids", "dangling-reference", "pass-by-reference"],
+  "const-reference": []
+ },
+ "ama.range-for": {
+  "range-for": ["loop-copy"],
+  "auto": []
+ },
+ "ama.algorithms": {
+  "iterator": ["half-open-range"],
+  "accumulate": [],
+  "standard-algorithm": [],
+  "std-max": []
+ },
+ "ama.pointers": {
+  "address": [],
+  "pointer": ["pointer-indexing"],
+  "dereference": [],
+  "nullptr": [],
+  "built-in-array": []
+ },
+ "ama.headers": {
+  "header": [],
+  "namespace": ["using-declaration"]
+ },
+ "int.structs": {
+  "struct": ["aggregate-initialisation"],
+  "data-member": [],
+  "default-member-initialiser": [],
+  "object": []
+ },
+ "int.member-functions": {
+  "member-function": ["implicit-object"],
+  "const-member-function": []
+ },
+ "int.classes": {
+  "class": [],
+  "access-control": [],
+  "constructor": [],
+  "member-initialiser-list": [],
+  "explicit": [],
+  "invariant": []
+ },
+ "int.lifetime": {
+  "object-lifetime": [],
+  "destructor": ["destruction-order"],
+  "raii": []
+ },
+ "int.grids": {
+  "row-major": []
+ },
+ "int.operators": {
+  "overloading": ["overload-resolution @ mas.sfinae"],
+  "operator-overloading": ["non-member-function"],
+  "temporary": []
+ },
+ "int.streams": {
+  "ostream": ["stream-operator"]
+ },
+ "int.compound": {
+  "this-pointer": ["return-self"]
+ },
+ "int.lambdas": {
+  "lambda": ["function-as-value", "deduced-return-type"],
+  "capture-list": ["capture-by-value @ exp.transform", "capture-by-reference @ exp.transform"]
+ },
+ "exp.templates": {
+  "template": ["type-parameter"],
+  "argument-deduction": [],
+  "instantiation": []
+ },
+ "exp.class-templates": {
+  "class-template": [],
+  "value-initialisation": [],
+  "std-array": [],
+  "non-type-parameter": [],
+  "inner-product": []
+ },
+ "exp.heap": {
+  "stack": [],
+  "heap": [],
+  "new-delete": ["double-delete"],
+  "memory-leak": []
+ },
+ "exp.unique-ptr": {
+  "ownership": [],
+  "unique-ptr": ["move-only", "make-unique"],
+  "arrow-operator": [],
+  "std-move": []
+ },
+ "exp.move": {
+  "rvalue": ["lvalue"],
+  "move-semantics": [],
+  "moved-from": []
+ },
+ "exp.errors": {
+  "exception": ["try-catch"],
+  "stack-unwinding": [],
+  "noexcept": ["move-if-noexcept @ exp.move-constructor"]
+ },
+ "exp.move-constructor": {
+  "rvalue-reference": [],
+  "move-constructor": [],
+  "rule-of-zero": []
+ },
+ "exp.shared-ptr": {
+  "shared-ptr": ["make-shared"],
+  "reference-count": [],
+  "weak-ptr": []
+ },
+ "exp.threads": {
+  "thread": [],
+  "data-race": [],
+  "mutex": ["critical-section"],
+  "lock-guard": []
+ },
+ "exp.transform": {
+  "transform": []
+ },
+ "mas.constexpr": {
+  "constexpr": ["constant-expression"]
+ },
+ "mas.static-assert": {
+  "byte": [],
+  "sizeof": [],
+  "static-assert": []
+ },
+ "mas.type-traits": {
+  "type-trait": [],
+  "if-constexpr": ["discarded-branch"]
+ },
+ "mas.sfinae": {
+  "substitution-failure": [],
+  "enable-if": [],
+  "concepts": []
+ },
+ "mas.alignment": {
+  "alignment": [],
+  "padding": [],
+  "alignas": []
+ },
+ "mas.flat-index": {
+  "tensor": [],
+  "horner-form": [],
+  "stride": [],
+  "chw-hwc": []
+ },
+ "mas.capacity": {
+  "capacity": [],
+  "reserve": ["resize"]
+ },
+ "mas.views": {
+  "string-view": ["non-owning-view"],
+  "std-count": []
+ },
+ "mas.cache": {
+  "cache": ["locality", "loop-order", "cache-line"]
+ },
+ "mas.simd": {
+  "simd": ["vector-register"],
+  "intrinsic": ["unaligned-load"]
+ }
+}
