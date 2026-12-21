@@ -498,6 +498,16 @@ section('fixture', () => {
   const copies = ITEMS.filter((x) => x.from.startsWith('tests/fixtures/beginner/cpp/'));
   check(copies.length === spec.size, 'the C++ fixture has every item of LEARNING.md', copies.length);
   for (const { it } of copies) check(JSON.stringify(it) === spec.get(it.id), `${it.id} is the same in the fixture and in LEARNING.md`);
+  // What learners get: the same ten items, four pages and first twelve questions. Pages may add colour tags.
+  const real = ITEMS.filter((x) => x.from.startsWith('src/content/beginner/cpp/') && spec.has(x.it.id));
+  check(real.length === spec.size, 'the C++ tier has every item of LEARNING.md', real.length);
+  for (const { it } of real) check(JSON.stringify(it) === spec.get(it.id), `${it.id} is the same in src/content and in LEARNING.md`);
+  const bare = (s) => s.replace(/\r\n?/g, '\n').replace(/<<\/?(?:bold|amber|teal|green|blue|purple|red|dim)>>/g, '').trim();
+  const pages = [...LEARNING.matchAll(/^```text\n(# [\s\S]*?)^```$/gm)].map((m) => bare(m[1]));
+  check(pages.length === 4, '4 pages in LEARNING.md', pages.length);
+  for (const root of ['tests/fixtures/beginner/cpp', 'src/content/beginner/cpp']) pages.forEach((text, k) => {
+    check(bare(fs.readFileSync(path.join(REPO, root, `page-${k + 1}.md`), 'utf8')) === text, `${root}/page-${k + 1}.md is the page of LEARNING.md`);
+  });
 });
 // Is `answer` in `text` as whole words? The rule of E67's acceptance check.
 function states(text, answer) {

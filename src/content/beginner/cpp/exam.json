@@ -197,7 +197,8 @@
         {"text": "std::cout << \"\\nNext car\";"},
         {"text": "std::cout << \"Next car\\n\";", "ok": true}
       ],
-      "why": "The new line mark is a backslash and a small n. It goes inside the quote marks, right where the new line should start."
+      "why": "The new line mark is a backslash and a small n. It goes inside the quote marks, right where the new line should start.",
+      "run": {"stdout": "Next car\n"}
     },
     {
       "id": "cpp_bx_20", "group": "printing", "fmt": "spot_mistake", "concepts": ["insertion-operator"], "assumes": ["cout", "string-literal", "semicolon", "std-prefix"],
