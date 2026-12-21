@@ -139,7 +139,7 @@
       "id": "hip_bx_13", "group": "gpu", "fmt": "predict", "concepts": ["hip-name"], "assumes": ["cpu-gpu"],
       "prompt": "HIP comes with a toolbox from AMD, and the compiler is in it. What is that toolbox called? Type only its name.",
       "expect": "ROCm",
-      "accept": ["ROCM", "rocm", "Rocm", "RocM", "RoCm"],
+      "accept": ["ROCM", "ROcM", "ROcm", "RoCM", "RoCm", "RocM", "Rocm", "rOCM", "rOCm", "rOcM", "rOcm", "roCM", "roCm", "rocM", "rocm"],
       "why": "ROCm is the toolbox around HIP. HIP is the C++ that you write.",
       "proof": "A name, with no code to run: ROCm is AMD's software platform with the compiler and the HIP runtime (docs/HIP-FACTS.md)."
     },
@@ -354,7 +354,7 @@
       "id": "hip_bx_34", "group": "launch", "fmt": "predict", "concepts": ["host-device"], "assumes": ["cpu-gpu"],
       "prompt": "In a HIP program, the CPU is called the host. What is the GPU called? Type only that one word.",
       "expect": "device",
-      "accept": ["Device", "DEVICE", "the device", "The device"],
+      "accept": ["Device", "DEVICE", "the device", "The device", "the Device", "The Device", "THE DEVICE"],
       "why": "The host gives the orders, and the device does the work of the kernels.",
       "proof": "A name, with no code to run: host is the CPU, device is the GPU, in the HIP documentation and on page 3."
     },

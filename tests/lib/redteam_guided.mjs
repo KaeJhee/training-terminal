@@ -186,8 +186,8 @@ export function runGuided({ baseline, fail, warn, verbose }) {
     }
     if (verbose && known.includes(c.id)) console.log('  known false reject ' + c.id + ': ' + show(c.input) + '  -- ' + c.reason);
   }
-  if (falseRejects.length > MIN.falseRejects * accepts) {
-    fail('guided: ' + falseRejects.length + ' of ' + accepts + ' accept cases refused, more than ' + 100 * MIN.falseRejects + '% (E93)');
+  if (falseRejects.length > MIN.falseRejects * got.accept) {
+    fail('guided: ' + falseRejects.length + ' of ' + got.accept + ' different accept cases refused, more than ' + 100 * MIN.falseRejects + '% (E93)');
   }
   for (const id of known) if (!seen.has(id)) fail('tests/redteam_baseline.json: guided id ' + id + ' has no case in ' + file);
   const passing = known.filter((id) => seen.has(id) && !falseRejects.some(({ c }) => c.id === id));
