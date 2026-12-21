@@ -79,6 +79,11 @@ jobs:
       - name: Beginner content guards
         run: python3 tests/beginner_guards.py
 
+      # v5.0: every tier in `ready`: concepts are explained before they are needed and
+      # each is asked; no tier has a word of another language.
+      - name: Beginner tiers, order and voice
+        run: python3 tests/beginner_tiers.py
+
       # v5.0: the Python tier: its pages and glossary run, no snippet answers a
       # core question, each listed wrong answer fails and gets its coach text;
       # every rule is shown red on a broken copy (a few seconds, no browser).
