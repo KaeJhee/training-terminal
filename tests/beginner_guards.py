@@ -1,0 +1,504 @@
+#!/usr/bin/env python3
+"""Guards of the Absolute Beginner content pipeline (docs/v5/ENGINEERING.md E77,
+E80, E81, E83, E84, E85, E101; BOOK-CPP.md B60, B62, B65).
+
+    python tests/beginner_guards.py [--keep]
+
+Works on one throwaway copy of the working tree under .tmp/beginner_guards/ (git
+ignores it); nothing in the checkout is changed. `python build.py` runs there with
+the C++ fixture tests/fixtures/beginner/ installed as if it were real content.
+
+  shipped    the tree as it is: lints clean, BEG_TRACKS is what index.json says.
+  fixture    LEARNING.md's ten items, four pages and twelve exam items pass every
+             lint but E77.3, which needs the full pool of 36; with a pool of 36
+             made here they pass all.
+  mutations  one break per rule must turn `--check` red with that rule's tag. While
+             a track is not in `ready`, only E77.1 is red and the rest are notices.
+  switch     `open` fills BEG_TRACKS; `"open": []` is the rollback build (E101).
+  book       `"final": false` gives a notice, `true` an error; B60 and B65 mutations.
+  size       every budget of E83 that applies now fails when it is exceeded.
+  E66        tables of code lines the token rule can and cannot grade.
+  grader     tests/lib/guided_selfcheck.mjs: GuidedEngine accepts every item's own
+             answers. While the template has no such class this is a notice; two
+             stand-in classes prove that the check itself can pass and fail.
+Exit 0 when every case behaves, 1 otherwise.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import importlib.util
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+TREE = REPO / ".tmp" / "beginner_guards"
+FIXTURE = REPO / "tests" / "fixtures" / "beginner"
+CONTENT = Path("src") / "content"
+CPP = CONTENT / "beginner" / "cpp"
+TEMPLATE = Path("src") / "index.template.html"
+BOOK = CONTENT / "books" / "cpp" / "book.json"
+
+failures = 0
+
+
+def check(ok: bool, label: str, detail: str = "") -> None:
+    global failures
+    failures += not ok
+    print(("PASS  " if ok else "FAIL  ") + label + (f"\n      {detail[:900]}" if detail and not ok else ""))
+
+
+def read(rel) -> str:
+    return (TREE / rel).read_text(encoding="utf-8")
+
+
+def write(rel, text: str) -> None:
+    (TREE / rel).parent.mkdir(parents=True, exist_ok=True)
+    (TREE / rel).write_bytes(text.encode("utf-8"))
+
+
+def write_json(rel, doc) -> None:
+    write(rel, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
+
+
+def build(*args: str) -> tuple[int, str]:
+    r = subprocess.run([sys.executable, "build.py", *args], cwd=TREE, capture_output=True)
+    return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")
+
+
+def tags(out: str) -> set[str]:
+    """The rules named in the error list (not in the notices)."""
+    return set(re.findall(r"\[((?:E|L-|B)[\d.]+)\]", out.partition("Lint warnings:")[2]))
+
+
+def make_tree() -> None:
+    if TREE.exists():
+        shutil.rmtree(TREE)
+    files = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=REPO,
+                           check=True, capture_output=True).stdout.decode("utf-8").split("\0")
+    for rel in filter(None, files):
+        if (REPO / rel).is_file() and not rel.startswith("docs/"):
+            (TREE / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO / rel, TREE / rel)
+
+
+def install(items: dict, exam: dict, *, ready: bool = True, opened: bool = False, concepts: bool = True) -> None:
+    """The fixture as src/content/beginner/cpp, and nothing else in that folder."""
+    shutil.rmtree(TREE / CONTENT / "beginner")
+    for f in FIXTURE.glob("cpp/page-*.md"):
+        write(CPP / f.name, f.read_text(encoding="utf-8"))
+    write_json(CPP / "items.json", items)
+    write_json(CPP / "exam.json", exam)
+    write_json(CONTENT / "beginner" / "index.json",
+               {"v": 1, "ready": ["cpp"] if ready else [], "open": ["cpp"] if opened else []})
+    if concepts:
+        write(CONTENT / "concepts.json", (FIXTURE / "concepts.json").read_text(encoding="utf-8"))
+    else:
+        (TREE / CONTENT / "concepts.json").unlink(missing_ok=True)
+
+
+def full_pool(items: dict, exam: dict) -> dict:
+    """The fixture's 12 exam items and 24 made-up ones: 3 typed, 3 with options per group."""
+    pool = copy.deepcopy(exam)
+    for g in items["groups"]:
+        for k in range(4):
+            n = len(pool["items"]) + 1
+            it = {"id": f"cpp_bx_{n:02d}", "group": g["id"], "concepts": g["concepts"][:1], "assumes": ["cout"],
+                  "prompt": f"Made-up item {n}. What does the screen show?",
+                  "code": [f"std::cout << {n};"], "why": "The number is shown as it is.",
+                  "run": {"stdout": str(n)}, "fmt": "predict"}
+            it.update({"expect": str(n)} if k < 2 else
+                      {"options": [{"text": f"The number {n}", "ok": True}, {"text": "Nothing"}]})
+            pool["items"].append(it)
+    return pool
+
+
+ITEMS = json.loads((FIXTURE / "cpp" / "items.json").read_text(encoding="utf-8"))
+EXAM = json.loads((FIXTURE / "cpp" / "exam.json").read_text(encoding="utf-8"))
+POOL = full_pool(ITEMS, EXAM)
+
+
+# ---------------------------------------------------------------- mutations of the fixture
+# (rule, what is broken, change(items, exam)); i[n] is tier item n+1, x[n] exam item n+1.
+
+def at(series, k):
+    return series["items"][k]
+
+
+def swap(series, a, b):
+    series["items"][a], series["items"][b] = series["items"][b], series["items"][a]
+
+
+def make_type_along(item, n):
+    src = {**item.get("q", {}), **item}
+    keep = {k: src[k] for k in ("id", "concepts", "assumes", "prompt", "why", "hints")}
+    item.clear()
+    item.update(keep, fmt="type_along", miss="Compare it with the line above.", run={"stdout": ""},
+                steps=[{"line": f"int extra_{n} = 1;", "parts": [["int", "the type"]]}])
+
+
+MUTATIONS = [
+    ("E77.1", "an unknown key on an item", lambda i, x: at(i, 0).update(hint="x")),
+    ("E77.1", "a repeated item id", lambda i, x: at(i, 1).update(id="cpp_beg_01")),
+    ("E77.1", "two items in the wrong order", lambda i, x: swap(i, 1, 2)),
+    ("E77.1", "nine items", lambda i, x: i["items"].pop(3)),
+    ("E77.1", "one page", lambda i, x: i["pages"].__delitem__(slice(1, 4))),
+    ("E77.1", "a page before item 11", lambda i, x: i["pages"][3].update(before=11)),
+    ("E77.1", "a page that explains nine concepts", lambda i, x: i["pages"][0].update(
+        concepts=["program", "run-order", "statement", "cout", "string-literal", "semicolon", "type", "int", "name"])),
+    ("E77.1", "an unknown format", lambda i, x: at(i, 1).update(fmt="guess")),
+    ("E77.1", "three ids in `concepts`", lambda i, x: at(i, 5).update(concepts=["int", "type", "name"])),
+    ("E77.1", "a concept id in capitals", lambda i, x: at(i, 5).update(concepts=["Int"])),
+    ("E77.1", "two hints", lambda i, x: at(i, 0)["hints"].pop()),
+    ("E77.1", "a code line of 38 characters", lambda i, x: at(i, 4)["code"].__setitem__(
+        0, "int a_rather_long_lift_count_n = 3000;")),
+    ("E77.1", "an accepted answer that makes the line too long", lambda i, x: at(i, 5)["blanks"][0].update(
+        accept=["int", "a_type_with_a_long_name"])),
+    ("E77.1", "a labelled piece that is not in the line", lambda i, x: at(i, 0)["steps"][0]["parts"][1].__setitem__(0, ">>")),
+    ("E77.1", "a blank without its marker", lambda i, x: at(i, 5).update(code=["[[1]] seat_count = 5;"])),
+    ("E77.1", "a blank without `miss`", lambda i, x: at(i, 5)["blanks"][0].pop("miss")),
+    ("E77.1", "a wrong answer that is also accepted", lambda i, x: at(i, 5)["blanks"][1]["wrong"][0].update(input="=")),
+    ("E77.1", "an answer out of range", lambda i, x: at(i, 4).update(answer=4)),
+    ("E77.1", "a wrong line without a reason", lambda i, x: at(i, 4)["whys"].__setitem__(0, None)),
+    ("E77.1", "a fix that changes nothing", lambda i, x: at(i, 4).update(fix="int van_count = 1;")),
+    ("E77.1", "two right options", lambda i, x: at(i, 1)["options"][0].update(ok=True)),
+    ("E77.1", "a wrong tier option without its reason", lambda i, x: at(i, 1)["options"][0].pop("why")),
+    ("E77.1", "a typed predict with `options` too", lambda i, x: at(i, 7).update(options=at(i, 6)["options"])),
+    ("E77.1", "`run.stdout` that is not `expect`", lambda i, x: at(i, 7)["run"].update(stdout="7")),
+    ("E77.1", "an item with code and no `run`", lambda i, x: at(i, 1).pop("run")),
+    ("E77.1", "`proof` in C++", lambda i, x: at(i, 1).update(proof="Checked by hand, twice.")),
+    ("E77.1", "a coach regex that does not compile", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, "(int")),
+    ("E77.1", "a coach regex with a nested quantifier", lambda i, x: at(i, 3)["coach"][0].__setitem__(0, r"(\s*int)+x")),
+    ("E77.1", "a `write` item with `tags`", lambda i, x: at(i, 9)["q"].update(tags=["variables"])),
+    ("E77.1", "a `write` item without decl_types", lambda i, x: at(i, 9)["q"]["assertion"].pop("decl_types")),
+    ("E77.1", "a `write` prompt that does not explain Enter", lambda i, x: at(i, 9)["q"].update(prompt="Your turn.")),
+    ("E77.1", "a hint on an exam item", lambda i, x: at(x, 0).update(hints=["a", "b", "c"])),
+    ("E77.1", "a reason on an exam option", lambda i, x: at(x, 1)["options"][0].update(why="This is why it fails.")),
+    ("E77.1", "`type_along` in the exam", lambda i, x: at(x, 0).update(fmt="type_along")),
+    ("E77.1", "an exam answer of 13 characters", lambda i, x: at(x, 6)["blanks"][0].update(accept=["Bay_Total_Two"])),
+    ("E77.1", "an exam item of an unknown group", lambda i, x: at(x, 0).update(group="step")),
+    ("E77.2", "item 10 is not `write`", lambda i, x: make_type_along(at(i, 9), 9)),
+    ("E77.2", "no `type_along`", lambda i, x: [at(i, k).update(fmt="choose", options=at(i, 8)["options"])
+                                             or [at(i, k).pop(f) for f in ("steps", "coach", "miss")] for k in (0, 3)]),
+    ("E77.2", "four `type_along`", lambda i, x: [make_type_along(at(i, k), k) for k in (1, 2)]),
+    ("E77.3", "35 exam items", lambda i, x: x["items"].pop()),
+    ("E77.3", "a group with four typed items", lambda i, x: at(x, 35).update(
+        {"expect": "36", "options": None}) or at(x, 35).pop("options")),
+    ("E77.4", "a comment in a line to type", lambda i, x: at(i, 3)["steps"][0].update(line="int door_count = 2; // two")),
+    ("E77.4", "a letter outside ASCII in an accepted answer", lambda i, x: at(i, 5)["blanks"][0]["accept"].append("ínt")),
+    ("E77.5", "an answer that is a command today (`hint`)", lambda i, x: at(i, 7).update(expect="hint", run={"stdout": "hint"})),
+    ("E77.5", "an answer that is a beginner command (`show`)", lambda i, x: at(x, 0).update(expect="show", run={"stdout": "show"})),
+    ("E77.5", "a filled gap that is a command (`back`)", lambda i, x: at(x, 6)["blanks"][0]["accept"].append("back")),
+    ("E77.6", "a name that a core key declares", lambda i, x: at(i, 3)["steps"][0].update(line="int bay_count = 2;", parts=[["int", "the type"]])),
+    ("E77.7", "an unknown concept", lambda i, x: at(i, 3).update(assumes=["variables"])),
+    ("E77.7", "an unknown book section", lambda i, x: i["groups"][0]["read"][0].update(ref="beg.programs")),
+    ("E77.7", "an unknown item in `read`", lambda i, x: i["groups"][0]["read"][2].update(ref="cpp_beg_11")),
+    ("E77.7", "a link in an item, where it is not rendered", lambda i, x: at(i, 1).update(prompt="See <<qid:cpp_beg_01>>.")),
+    ("L-39", "a banned word", lambda i, x: at(i, 1).update(prompt="This one is easy. What will the screen show?")),
+    ("L-38", "sentences of 24 words all over the tier", lambda i, x: [at(x, k).update(why=" ".join(["word"] * 24) + ".")
+                                                                     for k in range(36)]
+     and [at(x, k).update(prompt=(" ".join(["word"] * 24) + ". ") * 6) for k in range(36)]),
+    ("L-38", "a sentence of 26 words", lambda i, x: at(i, 1).update(prompt=" ".join(["word"] * 26) + ".")),
+]
+
+
+def fixture_cases() -> None:
+    install(ITEMS, EXAM)
+    code, out = build("--check")
+    check(code == 1 and tags(out) == {"E77.3"} and out.count("[E77.3]") == 6,
+          "fixture: ten items, four pages, twelve exam items pass E77.1, .2, .4 to .7 (E77.3 wants the full pool)", out)
+    install(ITEMS, POOL)
+    code, out = build("--check")
+    check(code == 0 and "Lint clean." in out and out.count("[E") == 0, "fixture with a pool of 36: clean", out)
+    install(ITEMS, POOL, concepts=False)
+    code, out = build("--check")
+    check(code == 0, "the same without concepts.json (as before build chunk 9): clean", out)
+
+    seen = set()
+    for rule, what, change in MUTATIONS:
+        items, exam = copy.deepcopy(ITEMS), copy.deepcopy(POOL)
+        change(items, exam)
+        install(items, exam)
+        code, out = build("--check")
+        check(code == 1 and tags(out) == {rule}, f"{rule}: {what} is red", f"exit {code}, tags {tags(out)}\n{out}")
+        if rule in seen:
+            continue
+        seen.add(rule)
+        install(items, exam, ready=False)
+        code, out = build("--check")
+        if rule == "E77.1":
+            check(code == 1 and "[E77.1]" in out, "E77.8: a broken shape is red in a track that is not in `ready` too", out)
+        else:
+            check(code == 0 and f"[{rule}]" in out and "Notices" in out,
+                  f"E77.8: {rule} is a printed notice while the track is not in `ready`", out)
+
+    # E77.3 also wants every group's concepts taught, which only the map can tell.
+    install(ITEMS, POOL)
+    cmap = json.loads(read(CONTENT / "concepts.json"))
+    cmap["tracks"]["cpp"]["std-prefix"]["taught"].pop(0)
+    write_json(CONTENT / "concepts.json", cmap)
+    code, out = build("--check")
+    check(code == 1 and tags(out) == {"E77.3"}, "E77.3: a group concept that only the book teaches is red", out)
+    # E84 asks for the book place of the first concept.
+    cmap = json.loads((FIXTURE / "concepts.json").read_text(encoding="utf-8"))
+    cmap["tracks"]["cpp"]["run-order"]["taught"].pop()
+    write_json(CONTENT / "concepts.json", cmap)
+    code, out = build("--check")
+    check(code == 1 and tags(out) == {"E84"}, "E84: a tier item whose first concept has no section is red", out)
+
+
+def file_cases() -> None:
+    page = CPP / "page-1.md"
+    text = (FIXTURE / "cpp" / "page-1.md").read_text(encoding="utf-8")
+    for rule, what, new in (
+            ("E77.1", "a page line of 42 columns", text.replace("  A program is a list of instructions for\n", "  A program is a list of instructions for a\n")),
+            ("E77.1", "a page with 171 words of prose", text + "\n" + "\n".join(["  more words here to read"] * 20) + "\n"),
+            ("E77.1", "a page with two headers", text + "\n# AGAIN\n"),
+            ("L-39", "a banned word on a page", text.replace("list of instructions", "list of parameters"))):
+        install(ITEMS, POOL)
+        check(new != text, f"(the page mutation applies: {what})")
+        write(page, new)
+        code, out = build("--check")
+        check(code == 1 and tags(out) == {rule}, f"{rule}: {what} is red", out)
+    install(ITEMS, POOL)
+    write(page, text + "\n  See <<qid:cpp_beg_11>>.\n")
+    code, out = build("--check")
+    check(code == 1 and "cpp_beg_11" in out, "E77.7: a page link to an item that does not exist is red", out)
+    write(page, text + "\n  See <<qid:cpp_beg_03>>.\n")
+    code, out = build("--check")
+    check(code == 0, "E49: a page link to a beginner item is fine", out)
+    write(CPP / "page-5.md", text)
+    code, out = build("--check")
+    check(code == 1 and "page-5.md" in out, "E77.1: a page file that is not listed is red", out)
+    install(ITEMS, POOL)
+    write(CPP / "items.json", read(CPP / "items.json").replace('"track": "cpp"', '"track": "cpp", "track": "cpp"', 1))
+    code, out = build("--check")
+    check(code == 1 and "there twice" in out, "E77.1: a repeated JSON key is red", out)
+
+    index = CONTENT / "beginner" / "index.json"
+    for what, doc in (("`open` that is not in `ready`", {"v": 1, "ready": [], "open": ["cpp"]}),
+                      ("a ready track without content", {"v": 1, "ready": ["cpp", "sql"], "open": []}),
+                      ("an unknown track", {"v": 1, "ready": ["cpp", "c++"], "open": []})):
+        install(ITEMS, POOL)
+        write_json(index, doc)
+        code, out = build("--check")
+        check(code == 1 and tags(out) == {"E77.8"}, f"E77.8: {what} is red", out)
+    install(ITEMS, POOL)
+    (TREE / CPP / "exam.json").unlink()
+    code, out = build("--check")
+    check(code == 1 and "E77.8" in tags(out), "E77.8: a ready track without its exam pool is red", out)
+    write_json(index, {"v": 1, "ready": [], "open": []})
+    code, out = build("--check")
+    check(code == 0, "E77.8: a track in the making may have no exam pool yet", out)
+
+
+def switch_cases() -> None:
+    def beg_tracks() -> str:
+        return re.search(r"const BEG_TRACKS = (.*?);", read("index.html")).group(1)
+
+    install(ITEMS, POOL, opened=True)
+    code, out = build()
+    bundle = json.loads(re.fullmatch(r"window\.BEGINNER_BUNDLE = (.*);\n", read("beginner-bundle.js")).group(1))
+    cpp = bundle["tracks"].get("cpp", {})
+    check(code == 0 and beg_tracks() == '/*@BEG_TRACKS*/["cpp"]/*@END_BEG_TRACKS*/',
+          "switch: `open` reaches BEG_TRACKS", f"{beg_tracks()}\n{out}")
+    check([len(cpp.get(k, [])) for k in ("groups", "pages", "items", "exam")] == [6, 4, 10, 36],
+          "E80: the bundle holds the track's groups, pages, items and exam")
+    check(all(p["ansi"] and '<h4 class="cs-h">' in p["html"] for p in cpp.get("pages", []))
+          and not re.search(r'"(run|proof|assumes)":', json.dumps(cpp)),
+          "E80: pages are rendered to ANSI and HTML; `run`, `proof`, `assumes` stay in the sources")
+    book = bundle["books"]["cpp"]
+    ids = [s[0] for s in book["sections"]]
+    core = [q for q in book["of"] if "_beg_" not in q]
+    beg = {q: s for q, s in book["of"].items() if "_beg_" in q}
+    check(len(ids) == 60 and len(core) == 50 and len(beg) == 10 and set(book["of"].values()) <= set(ids)
+          and beg["cpp_beg_01"] == "beg.program" and book["of"]["cpp_intro_01"] == "beg.variables",
+          "E84: 60 sections; each of the 50 questions and 10 items has one that exists", str(beg))
+    hashed = re.search(r"/\*@ASSET_V\*/(\{.*?\})", read("index.html")).group(1)
+    check(re.fullmatch(r"[0-9a-f]{12}", json.loads(hashed)["beginner"]) is not None,
+          "E81: ASSET_V carries the hash of beginner-bundle.js", hashed)
+
+    write_json(CONTENT / "beginner" / "index.json", {"v": 1, "ready": ["cpp"], "open": []})
+    page_on = read("index.html")
+    code, out = build()
+    page_off = read("index.html")
+    strip = lambda s: re.sub(r"'sha256-[^']+'", "", s)
+    same = strip(page_on).replace('/*@BEG_TRACKS*/["cpp"]', "/*@BEG_TRACKS*/[]") == strip(page_off)
+    check(code == 0 and beg_tracks() == "/*@BEG_TRACKS*/[]/*@END_BEG_TRACKS*/" and same,
+          'E101: `"open": []` builds, empties BEG_TRACKS and changes nothing else in the page', out)
+
+    t = read(TEMPLATE)
+    for what, new in (("no BEG_TRACKS marker", t.replace("/*@BEG_TRACKS*/[]/*@END_BEG_TRACKS*/", "[]")),
+                      ("no `beginner` in ASSET_V", t.replace('"beginner":"dev",', ""))):
+        write(TEMPLATE, new)
+        code, out = build("--check")
+        check(new != t and code == 1 and "template:" in out, f"E81: a template with {what} is red", out)
+    write(TEMPLATE, t)
+
+    sw = read("sw.js")
+    asset_keys = set(json.loads(hashed))
+    check(asset_keys == set(re.findall(r"PARAMS\.get\('(\w+)'\)", sw)),
+          "E81: sw.js reads every key of ASSET_V from its registration URL", str(asset_keys))
+    precache = sw[sw.index("const PRECACHE"):sw.index("];", sw.index("const PRECACHE"))]
+    check("versioned('./beginner-bundle.js'" in precache and "book" not in precache,
+          "E82: beginner-bundle.js is precached, books are not")
+
+
+def book_cases() -> None:
+    install(ITEMS, POOL)
+    code, out = build("--check")
+    check(code == 0 and "[B62] no text yet" in out and "Notices" in out, "E85: an unwritten book is a printed notice", out)
+    book = json.loads(read(BOOK))
+    keep = read(BOOK)
+
+    def broken(rule: str, what: str, change) -> None:
+        doc = copy.deepcopy(book)
+        change(doc)
+        write_json(BOOK, doc)
+        rc, text = build("--check")
+        check(rc == 1 and rule in tags(text), f"{rule}: {what} is red", text)
+        write(BOOK, keep)
+
+    first = book["chapters"][0]["sections"]
+    n_var = [s["id"] for s in first].index("beg.variables")
+    broken("B62", "the same book with `final: true`", lambda d: d.update(final=True))
+    broken("B60", "59 sections", lambda d: d["chapters"][0]["sections"].pop(2))
+    broken("B60", "a section id of another chapter", lambda d: d["chapters"][0]["sections"][2].update(id="intro.first-program"))
+    broken("B60", "a repeated section id", lambda d: d["chapters"][0]["sections"][2].update(id="beg.program"))
+    broken("B65", "a question with no section", lambda d: d["chapters"][0]["sections"][n_var].update({"for": []}))
+    broken("B65", "a question in two sections", lambda d: d["chapters"][0]["sections"][0].update({"for": ["cpp_intro_01"]}))
+    broken("B65", "a question sent to a later chapter", lambda d: (d["chapters"][0]["sections"][n_var].update({"for": []}),
+                                                               d["chapters"][2]["sections"][0]["for"].append("cpp_intro_01")))
+
+
+def size_cases() -> None:
+    install(ITEMS, POOL)
+    src = read("build.py")
+    for name, old, new in (("beginner-bundle.js", "BEG_BUNDLE: (420, 110)", "BEG_BUNDLE: (10, 110)"),
+                           ("beginner-bundle.js (gzip)", "BEG_BUNDLE: (420, 110)", "BEG_BUNDLE: (420, 1)"),
+                           ("index.html", '"index.html": (80, 22)', '"index.html": (0, 22)'),
+                           ("question index (E84)", "QUESTION_INDEX_BUDGET = (8, 3)", "QUESTION_INDEX_BUDGET = (1, 3)")):
+        write("build.py", src.replace(old, new))
+        code, out = build("--check")
+        check(src.count(old) == 1 and code == 1 and tags(out) == {"E83"} and name.split(" (gzip")[0] in out,
+              f"E83: {name} over its budget is red", out)
+    write("build.py", src)
+
+
+def e66_cases() -> None:
+    spec = importlib.util.spec_from_file_location("ghost_build", REPO / "build.py")
+    b = importlib.util.module_from_spec(spec)
+    sys.modules["ghost_build"] = b
+    spec.loader.exec_module(b)
+    bad = [("python", "x = 1  # one"), ("python", "x = '''a'''"), ("python", r"p = r'\d'"), ("python", "x = 'Reno"),
+           ("sql", "SELECT a FROM b -- all"), ("sql", "SELECT /* x */ a"), ("javascript", "const a = `x`"),
+           ("javascript", "const r = /ab/"), ("javascript", "x = 1 // one"), ("rust", 'let a = r#"x"#;'),
+           ("rust", "let a = 1; // one"), ("cpp", 'auto s = R"(x)";'), ("cuda", "int a = 1; /* x */"),
+           ("hip", "int a = 1; // x"), ("cpp", "int a = 1\u00a0;"), ("cpp", "int caf\u00e9 = 1;")]
+    good = [("python", "x = '# no comment'"), ("python", "y = 7 // 2"), ("python", 'print(f"{n}")'),
+            ("sql", "WHERE name = 'it''s -- ok';"), ("javascript", "const a = b / 2"), ("javascript", "c = 'http://x'"),
+            ("rust", 'println!("// {}", x);'), ("cpp", 'std::cout << "caf\u00e9 // bar";'), ("cpp", "int n = 1'000;"),
+            ("cpp", "#include <iostream>"), ("cuda", "wash<<<4, 128>>>(out, n);"), ("hip", "char c = '\\'';")]
+    for want, rows in ((True, bad), (False, good)):
+        wrong = [(t, s, b.beg_target_problem(t, s)) for t, s in rows if bool(b.beg_target_problem(t, s)) != want]
+        check(not wrong, f"E66: {len(rows)} lines the token rule {'cannot' if want else 'can'} grade", str(wrong))
+    names = [("cpp", "std::vector<int> a = {1};\nfor (int i = 0; i < 3; ++i) {\n  int b2 = f(a);\n}", {"a", "b2"}),
+             ("cuda", "__global__ void warm_up(int* row, int n) {\n  int spot = blockIdx.x;\n}", {"warm_up", "spot"}),
+             ("cpp", 'std::cout << "int x = 1;";\nx = 3;\nreturn y;', set()), ("rust", "let mut fuel = 10;", {"fuel"}),
+             ("python", "a = 1\nif a == 2:\n    b = 3", {"a", "b"}), ("javascript", "let q = 1; const r = q", {"q", "r"}),
+             ("sql", "SELECT COUNT(*) AS n FROM t;", {"n"})]
+    wrong = [(t, s, b.declared_names(t, s)) for t, s, w in names if b.declared_names(t, s) != w]
+    check(not wrong, "E77.6: declared names are read in every language", str(wrong))
+    errors: list[str] = []
+    template = (REPO / TEMPLATE).read_text(encoding="utf-8")
+    words = b.meta_command_words(template, errors=errors)
+    check(not errors and {"hint", "exit", "schema", "tables", "sprint", "next", "show"} <= words,
+          "E77.5: the command words are read from _tryMetaCommand", str(sorted(words)))
+    bank = b.question_bank(template)
+    counts = {t: len(b.core_declared_names(t, bank, REPO)) for t in b.TRACKS}
+    check(all(n >= 5 for t, n in counts.items()) and "bay_count" in b.core_declared_names("cpp", bank, REPO),
+          "E77.6: names of core keys are found in all seven tracks", str(counts))
+
+
+STUB = """
+  class GuidedEngine {
+    static grade(item, input, ctx) {
+      const no = { ok: false, graded: true, code: 'no', detail: '' };
+      const ok = (v) => Object.assign({}, no, { ok: v });
+      if (item.fmt === 'type_along') return ok(input === item.steps[ctx.step].line);
+      if (item.fmt === 'fill_gap') return ok(item.blanks.every((b, k) => b.accept.includes(input[k])));
+      if (item.fmt === 'spot_mistake') return ok(Number(input) === item.answer);
+      if (item.options) return ok(!!item.options[ctx.order[input.charCodeAt(0) - 65]].ok);
+      return ok(input === item.expect);
+    }
+  }
+  /* END_GUIDED_ENGINE */
+"""
+
+
+def grader_cases() -> None:
+    def run(*dirs: str) -> tuple[int, str]:
+        r = subprocess.run(["node", "tests/lib/guided_selfcheck.mjs", *dirs], cwd=TREE, capture_output=True)
+        return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")
+
+    fx = "tests/fixtures/beginner/cpp"
+    real = [d.parent.relative_to(REPO).as_posix() for d in sorted((REPO / CONTENT / "beginner").glob("*/items.json"))]
+    code, out = run(fx, *real)
+    print("".join(f"      {x}\n" for x in out.strip().split("\n")), end="")
+    check(code == 0, "E77.4: GuidedEngine accepts each item's own answers and refuses the listed wrong ones", out)
+    t = read(TEMPLATE)
+    start = re.search(r"^  class GuidedEngine \{$", t, re.M)
+    if start:
+        end = t.index("/* END_GUIDED_ENGINE */") + len("/* END_GUIDED_ENGINE */")
+        bare = t[:start.start()] + t[end:]
+    else:
+        bare = t
+    mark = "  /* END_HIP_ENGINE */\n"
+    check(bare.count(mark) == 1, "(the stand-in class has its place after the HIP engine)")
+    write(TEMPLATE, bare)
+    code, out = run(fx)
+    check(code == 0 and "NOTICE" in out, "grader: without the class the check is a notice", out)
+    write(TEMPLATE, bare.replace(mark, mark + STUB))
+    code, out = run(fx)
+    check(code == 0 and "NOTICE" not in out and "0 problems" in out, "grader: a stand-in that follows E65 is green", out)
+    write(TEMPLATE, bare.replace(mark, mark + STUB.replace("input === item.expect", "false")))
+    code, out = run(fx)
+    check(code == 1 and "cpp_beg_08" in out, "grader: one that refuses a typed answer is red", out)
+    write(TEMPLATE, bare.replace(mark, mark + STUB.replace("Number(input) === item.answer", "true")))
+    code, out = run(fx)
+    check(code == 1 and "cpp_beg_05" in out, "grader: one that accepts any line number is red", out)
+    write(TEMPLATE, t)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--keep", action="store_true", help="keep .tmp/beginner_guards/")
+    args = ap.parse_args()
+    make_tree()
+    try:
+        code, out = build("--check")
+        index = json.loads(read(CONTENT / "beginner" / "index.json"))
+        shipped = json.loads(re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html")).group(1))
+        check(code == 0 and shipped == index["open"], f"shipped: lints clean, BEG_TRACKS is {index['open']}", out)
+        fixture_cases()
+        file_cases()
+        switch_cases()
+        book_cases()
+        size_cases()
+        e66_cases()
+        grader_cases()
+    finally:
+        if not args.keep:
+            shutil.rmtree(TREE, ignore_errors=True)
+    print(f"\nbeginner_guards: {failures} failure(s)" if failures else "\nbeginner_guards: all green")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())

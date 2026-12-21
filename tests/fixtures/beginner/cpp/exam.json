@@ -1,0 +1,131 @@
+{
+  "v": 1,
+  "track": "cpp",
+  "items": [
+    {
+      "id": "cpp_bx_01", "group": "steps", "fmt": "predict", "concepts": ["run-order"], "assumes": ["cout", "string-literal"],
+      "prompt": "What does the screen show?",
+      "code": ["std::cout << \"C\";", "std::cout << \"A\";", "std::cout << \"B\";"],
+      "expect": "CAB",
+      "why": "Lines run from top to bottom, and nothing puts the letters in alphabetical order.",
+      "run": {"stdout": "CAB"}
+    },
+    {
+      "id": "cpp_bx_02", "group": "steps", "fmt": "choose", "concepts": ["compiler"], "assumes": ["program", "statement"],
+      "prompt": "A program has 20 lines. Line 9 has no semicolon at the end. What happens?",
+      "options": [
+        {"text": "Lines 1 to 8 run, then it stops"},
+        {"text": "The compiler stops, and nothing runs", "ok": true},
+        {"text": "Line 9 is skipped and the rest runs"},
+        {"text": "The computer adds the semicolon itself"}
+      ],
+      "why": "The compiler reads the whole program first. If a piece is missing, there is nothing to run yet."
+    },
+    {
+      "id": "cpp_bx_03", "group": "printing", "fmt": "fill_gap", "concepts": ["cout", "insertion-operator", "std-prefix"], "assumes": ["string-literal", "semicolon"],
+      "prompt": "Make this line show Wash bay free on the screen.",
+      "code": ["[[1]]::cout [[2]] \"Wash bay free\";"],
+      "blanks": [
+        {"accept": ["std"], "label": "the toolbox"},
+        {"accept": ["<<"], "label": "the arrows"}
+      ],
+      "why": "cout lives in the standard toolbox, std, and << sends the text to it.",
+      "run": {"stdout": "Wash bay free"}
+    },
+    {
+      "id": "cpp_bx_04", "group": "printing", "fmt": "predict", "concepts": ["newline"], "assumes": ["run-order", "cout", "string-literal"],
+      "prompt": "What does the screen show?",
+      "code": ["std::cout << \"Oil\\n\";", "std::cout << \"Tires\";", "std::cout << \"Brakes\";"],
+      "options": [
+        {"text": "Three lines: Oil, Tires, Brakes"},
+        {"text": "Two lines: Oil, then TiresBrakes", "ok": true},
+        {"text": "One line: OilTiresBrakes"},
+        {"text": "One line: Oil\\nTiresBrakes"}
+      ],
+      "why": "Only the first text has \\n in it, so only Oil is followed by a new line.",
+      "run": {"stdout": "Oil\nTiresBrakes"}
+    },
+    {
+      "id": "cpp_bx_05", "group": "making", "fmt": "fill_gap", "concepts": ["int", "initialisation"], "assumes": ["variable", "type", "name", "semicolon"],
+      "prompt": "Make a whole-number variable called ramp_total that starts at 11.",
+      "code": ["[[1]] ramp_total [[2]] 11[[3]]"],
+      "blanks": [
+        {"accept": ["int"], "label": "the type"},
+        {"accept": ["="], "label": "the sign that fills the box"},
+        {"accept": [";"], "label": "the end mark"}
+      ],
+      "why": "Type, name, =, value, semicolon: the five pieces of every such line.",
+      "run": {"post": ["std::cout << ramp_total;"], "stdout": "11"}
+    },
+    {
+      "id": "cpp_bx_06", "group": "making", "fmt": "spot_mistake", "concepts": ["initialisation", "type"], "assumes": ["int", "name", "semicolon"],
+      "prompt": "One line has a mistake. Which one?",
+      "code": ["int jack_count = 4;", "int belt_count = 0;", "int 15 = hose_count;", "int lamp_count = 22;"],
+      "target": "line", "answer": 3, "fix": "int hose_count = 15;",
+      "why": "The box goes on the left of = and the value on the right. Zero on line 2 is a perfectly good value.",
+      "run": {"post": ["std::cout << hose_count;"], "stdout": "15"}
+    },
+    {
+      "id": "cpp_bx_07", "group": "names", "fmt": "fill_gap", "concepts": ["name"], "assumes": ["variable-use", "cout", "int", "initialisation"],
+      "prompt": "Line 2 should show what is in the box. Write the box's name in the gap.",
+      "code": ["int Bay_Total = 7;", "std::cout << [[1]];"],
+      "blanks": [{"accept": ["Bay_Total"], "label": "what to show"}],
+      "why": "A name must match letter for letter, capitals and underscore included, and has no quote marks.",
+      "run": {"stdout": "7"}
+    },
+    {
+      "id": "cpp_bx_08", "group": "names", "fmt": "choose", "concepts": ["name"], "assumes": ["int"],
+      "prompt": "Which of these can be the name of a variable?",
+      "options": [
+        {"text": "2nd_shift"},
+        {"text": "second shift"},
+        {"text": "second_shift", "ok": true},
+        {"text": "second-shift"}
+      ],
+      "why": "No digit at the start, no space, no dash. The underscore is allowed."
+    },
+    {
+      "id": "cpp_bx_09", "group": "changing", "fmt": "predict", "concepts": ["assignment", "arithmetic-operator"], "assumes": ["variable-use", "run-order", "initialisation"],
+      "prompt": "What does the screen show?",
+      "code": ["int fuel = 40;", "fuel = fuel - 10;", "fuel = fuel - 5;", "std::cout << fuel;"],
+      "expect": "25",
+      "why": "40, then 30, then 25. Each line reads the box and puts the new value back.",
+      "run": {"stdout": "25"}
+    },
+    {
+      "id": "cpp_bx_10", "group": "changing", "fmt": "predict", "concepts": ["variable-use", "string-literal"], "assumes": ["assignment", "cout"],
+      "prompt": "What does the screen show?",
+      "code": ["int level = 1;", "level = 6;", "std::cout << \"level \";", "std::cout << level;"],
+      "options": [
+        {"text": "level 1"},
+        {"text": "level 6", "ok": true},
+        {"text": "level level"},
+        {"text": "6 6"}
+      ],
+      "why": "Line 3 shows text, line 4 shows what is in the box, and by then that is 6.",
+      "run": {"stdout": "level 6"}
+    },
+    {
+      "id": "cpp_bx_11", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words", "declaration"], "assumes": ["int", "name", "initialisation"],
+      "prompt": "Declare an int variable named nut_count and initialize it to 30.",
+      "code": ["int [[1]] = [[2]];"],
+      "blanks": [
+        {"accept": ["nut_count"], "label": "the name"},
+        {"accept": ["30"], "label": "the first value"}
+      ],
+      "why": "named gives the name, initialize gives the first value.",
+      "run": {"post": ["std::cout << nut_count;"], "stdout": "30"}
+    },
+    {
+      "id": "cpp_bx_12", "group": "tasks", "fmt": "choose", "concepts": ["task-words", "declaration"], "assumes": ["int", "assignment", "initialisation"],
+      "prompt": "Which task does this line answer?\nint wheel_total = 16;",
+      "options": [
+        {"text": "Print the value of wheel_total."},
+        {"text": "wheel_total already exists. Change it to 16."},
+        {"text": "Declare an int variable named wheel_total and initialize it to 16.", "ok": true},
+        {"text": "Declare an int variable named 16 and initialize it to wheel_total."}
+      ],
+      "why": "The int at the front makes a new box, so this is declare and initialize, not a change to an old box."
+    }
+  ]
+}

@@ -31,7 +31,7 @@ This file owns the code hooks, the item schema (4.1), the guided engine, the exa
 
 ## 2. Inventory: every place that assumes tiers, first question, totals or ids
 
-Grep of the template at d6ea028: 52 lines use `TIER_ORDER`, 118 lines use one of the five `TIER_*` tables, and 21 achievements are registered. In tests and tools, "introductory" appears on 88 lines of `engine_regress.mjs` and in ten other files.
+Greps re-run on v4.5.0 (`1c117a0`) in build chunk 1. In the template 52 lines use `TIER_ORDER`, 118 lines use one of the five `TIER_*` tables, and 21 achievements are registered: the same as at d6ea028. In tests and tools, "introductory" appears on 93 lines of `engine_regress.mjs` and in eleven other files. Every function and constant named below exists. The callers of `serveNextQuestion`, `getCurrentTier`, `getNextQuestion`, `unlockedPool`, `openTracks`, `recordAttempt` and `markComplete`, and the places that set `currentQ`, `_practice` or `_review`, were listed again: none is missing here. `cmdStatus` also calls `openTracks`, for its "Start:" line, and keeps it. `handleConfirmReset` and `_doImport` clear `_review` too, but both are reached from `GHOST>` only, so E45 stays at eight callers. v4.5.0 changed two places, noted in E34 and E76.
 
 ### 2.1 Unchanged by design (E10)
 
@@ -103,7 +103,7 @@ function coreOpen(state, track)
 | E31 | map: `_mapState`, `_mapCaption`, `renderMap`, `_mapActivate` | tier lock from `getCurrentTier` | Gated track: every cell `locked`, label "locked: finish Absolute Beginner first", no `next` cell; activating it prints the `_refuseBeginner` line. Grid, cell count and `mmap-total` unchanged. `begCleared` is computed once per track per render | 350 cells; at most 7 `BegLog.read` calls per render |
 | E32 | `updateHeader` | rank from `getCurrentTier` | Uncleared or in BEG: rank `BEGINNER`, `data-tier="beginner"`, progress `6/10`. Exam: rank `EXAM`, progress `5/12` | |
 | E33 | `updateActionBar`, `_cardOpts`, `renderActiveQuestion` | text from the tier and `Q n of 10` | BEG card and bar (section 5.4) | |
-| E34 | `cmdStatus`, `cmdRank`, `PromoText.trackLine`, `boot` | "Introductory 0/10" for a new track | Uncleared: "Absolute Beginner 6/10". The `rank` insignia stays 1 of 5. `boot` says "Previous session: C++ (Absolute Beginner, 6/10)", or names a paused exam | |
+| E34 | `cmdStatus`, `cmdRank`, `PromoText.trackLine`, `boot` | "Introductory 0/10" for a new track | Uncleared: "Absolute Beginner 6/10". The `rank` insignia stays 1 of 5. Since v4.5.0 `PromoText.trackLine` has a short form below 62 columns (`TIER_STEM`, one row per track): there it reads "BEG 6/10". `boot` says "Previous session: C++ (Absolute Beginner, 6/10)", or names a paused exam | |
 | E37 | `trackLockText` | "you are on C++ Introductory, 0/10" | If the required track is uncleared: "you are on C++ Absolute Beginner, 6/10" | |
 | E46 | `GhostFX.onGraded`, `questionShown` | grows the tier bar | In BEG: flash and shake only. Exam: not called | |
 | E47 | CSS `--tier` ladder | five classes | Add `.beginner { --tier: var(--h-blue); }`; no tier uses `--h-blue` today (the daily drill does, so the BEG card also carries its label in words) | 4.5:1 text contrast in both themes |
@@ -176,12 +176,12 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 |---|---|---|
 | `id` | all | `<BEG_PREFIX>_beg_01` to `_10`, in order, never renamed or reordered after release |
 | `fmt` | all | one of the six formats of C4 |
-| `prompt` | all | plain text, `\n` allowed |
+| `prompt` | all; a `write` item has it in `q.prompt` | plain text, `\n` allowed |
 | `why` | all | 1-3 sentences, shown after a correct answer. Required on exam items too, never shown there (LEARNING.md L-45) |
 | `hints` | tier items | exactly 3 (L-5). None on exam items. A `write` item has them in `q.hints` |
 | `code` | as below | array of at most 8 lines, each at most 37 characters (the phone terminal has 41 columns, less a 4-space indent). Longer is an error, `steps[].line` and accepted answers included |
 | `concepts`, `assumes` | all | ids from `concepts.json`; at most 2 in `concepts` (L-4) |
-| `run` | items with code | `{"pre":[...], "post":[...], "stdout":"..."}`: how the code gate executes the item (section 11.3) |
+| `run` | items with `code` or `steps`, except `choose` (optional there) and items with `proof` | `{"pre":[...], "post":[...], "stdout":"..."}`: how the code gate executes the item (section 11.3). `stdout` is optional in CUDA and HIP |
 | `coach` | `type_along`, `write` | `[[regex, say], ...]`, tried in order on the text as typed (L-12) |
 | `miss` | `type_along`, `write`, typed `predict`; per blank in `fill_gap` | the text when nothing more exact matches (L-13). Required on tier items |
 | `wrong` | typed `predict`; per blank in `fill_gap` | `[{"input": "Int" or ["Int","INT"], "say": "..."}]` (L-14) |
@@ -192,8 +192,8 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 | `type_along` | `steps`: 1-4 lines, typed one at a time; `parts` labels tokens |
 | `fill_gap` | `code` with `[[1]]`, `[[2]]`, `[[3]]` (1-3 blanks; the marker is `/\[\[([1-3])\]\]/`, so `temps[[[2]]]` is blank 2 inside an index); `blanks: [{"accept":["int"], "label":"the type", "raw":false, "wrong":[...], "miss":"..."}]`. `raw:true` compares exactly, not as tokens (L-15). Blanks that depend on each other use `sets: [["i","i"],["n","n"]]` instead of `accept` |
 | `spot_mistake` | `code`, and `target:"line"`, or `target:"token"` with 2-6 `tokens`; `answer` (1-based); `fix` (the corrected line); `whys`, one entry per line or token, `null` for the right one (L-16) |
-| `predict` | `code`, and either `options`, or `expect` with optional `accept`, `wrong` and `miss` (typed; one line of output only) |
-| `choose` | `options: [{"text":"...","ok":true,"why":"..."}]`, 2-5 of them, exactly one `ok`; `fixed:true` stops shuffling |
+| `predict` | `code` (optional with `proof`: some CUDA and HIP items ask about numbers in words), and either `options`, or `expect` with optional `accept` and `wrong`, and `miss` (typed; one line of output only) |
+| `choose` | `options: [{"text":"...","ok":true,"why":"..."}]`, 2-5 of them, exactly one `ok`; `fixed:true` stops shuffling (in a `predict` too). `code` is optional: SQL draws its small table there |
 | `write` | `q`: a question in the bank's own shape for that track, with 3 `hints` and without `tags`. Python may add `q.hidden`, in the shape of `PYTHON_HIDDEN` |
 
 **When a reason may be left out.** The right option, line or token needs none: the item's `why` covers it. Every other option, line or token of a **tier** item has one. An **exam** item has only the item's `why`: no `why` on options, no `whys`, no `wrong`, no `miss`.
@@ -220,9 +220,9 @@ LEARNING.md section 4 owns the file's shape, the reach of each tier and the chec
   "of": { "cpp_intro_01": "beg.variables", "cpp_beg_01": "beg.program" } } }
 ```
 
-`sections` is every section id and title of `book.json`, in order, so the page works out "1.4". `of` for a core question is the section that lists it in `for` (B60); for a BEG item it is the book place of its first concept in `concepts.json`. Budget 8 KB raw, 3 KB gzip. A track without a book has no entry. *Accept:* each of the 50 C++ questions and 10 C++ items has exactly one entry that exists in `sections`; with the bundle blocked, the "Read more" lines are missing and nothing else changes.
+`sections` is every section id and title of `book.json`, in order, so the page works out "1.4". `of` for a core question is the section that lists it in `for` (B60); for a BEG item it is the book place of its first concept in `concepts.json` (so BEG items have entries from chunk 9 on; the fixture has its own small map, `tests/fixtures/beginner/concepts.json`). Budget 8 KB raw, 3 KB gzip. A track without a book has no entry. *Accept:* each of the 50 C++ questions and 10 C++ items has exactly one entry that exists in `sections`; with the bundle blocked, the "Read more" lines are missing and nothing else changes.
 
-**E85, notices and warnings.** `build.py` main has one `errors` list, and `--check` fails if it is not empty. A second list, `notices`, is printed and never changes the exit code. It takes: book code lines over 37 characters (R73), everything B2, B10 and B62 allow while `final` is `false`, and the tier lints of a track that is not in `ready` (E77.8). *Accept:* a fixture with one notice exits 0 and prints it; the same fixture with `final: true` exits 1.
+**E85, notices and warnings.** `build.py` main has one `errors` list, and `--check` fails if it is not empty. A second list, `notices`, is printed and never changes the exit code. It takes: book code lines over 37 characters (R73), everything B2, B10 and B62 allow while `final` is `false`, and the tier lints of a track that is not in `ready` (E77.8). Chunk 1 has the last two; B62's first notice, "no text yet", is there. *Accept:* a fixture with one notice exits 0 and prints it; the same fixture with `final: true` exits 1.
 
 ## 5. GuidedEngine
 
@@ -392,6 +392,7 @@ Fields of `ghost.beg.v1`: `d` done items; `r` read pages; `i` per item misses, h
 
 - `importJson` with a valid `beginner` field replaces `d` and the pass flag for all tracks (`p` becomes the import time).
 - An invalid field fails the import with the shape message and changes nothing.
+- Since v4.5.0 `importJson` keeps the completions of a track that a file does not name (a v4.4 file has no `hip` key) and returns the tracks it replaced; `_doImport` prints a line about the kept ones. The BEG line comes after it.
 - **No `beginner` field** (every file from v4.5 or earlier): this device's BEG progress is kept, with the line "Absolute Beginner progress on this device kept."
 - Older releases drop the field. Checked by running `_normalize` of v4.2.0, v4.3.0, v4.3.1, v4.4.0 and d6ea028 on such a file: each returns only its own five fields.
 
@@ -454,9 +455,11 @@ Award with `into`, so the notice rides in the step's one live message. Older tab
 | `books/glossary-<track>.json` | `src/content/glossary/<track>/*.md` | `fetch` on the first `glossary <term>`, glossary page or term card |
 | `index.html` | template, with `BEG_TRACKS` filled from `index.json` | |
 
+The bundle is `{"v":1, "tracks":{"cpp":{"groups", "pages", "items", "exam"}}, "books":{...}}`. A page is `{id, before, title, concepts, ansi, html}`. Items ship as written, without `assumes`, `run` and `proof`, which only the gates read. A track whose shape is broken is left out.
+
 `connect-src 'self'` and `script-src 'self'` already allow these, so the CSP does not change. File names must be unique by last path segment: `versionedKey` in `sw.js` matches on it, so `book/cpp.json` and `glossary/cpp.json` would collide.
 
-**E81, hashes.** `ASSET_V` gains `beginner`, `reader`, `readercss`, `book_cpp` and one entry per glossary (template default, `stamp_output`, the `sw.js` registration query, `VERSIONED` in `sw.js`). `check_template_tokens` learns the `BEG_TRACKS` marker. `VERSIONED_WORKERS` gains the hand-written two. CI's rebuild step adds `beginner-bundle.js` and `books/` to its `git diff --exit-code` list.
+**E81, hashes.** `ASSET_V` gains `beginner`, `reader`, `readercss`, `book_cpp` and one entry per glossary (template default, `stamp_output`, the `sw.js` registration query, `VERSIONED` in `sw.js`). `beginner` came in chunk 1; each other key comes with its file, and `check_template_tokens` fails when the template and `build.py` disagree about the keys. `check_template_tokens` learns the `BEG_TRACKS` marker. `VERSIONED_WORKERS` gains the hand-written two. CI's rebuild step adds `beginner-bundle.js` and `books/` to its `git diff --exit-code` list.
 
 **E82, offline.** `PRECACHE` gains `beginner-bundle.js` only. The reader's two files, books and glossaries are cached by `versionedFirst` when first opened, because `cache.addAll` fails the whole install on one bad file and v5.1 will have seven books. Opening an uncached book offline says "Connect once to download this book".
 
@@ -467,17 +470,19 @@ Award with `into`, so the notice rides in the step's one live message. Older tab
 **E77, lints.** `--check` fails on each; `tests/beginner_guards.py` breaks one of each and expects red.
 
 1. Shapes of 4.1 and 4.2: unknown keys, ids and order, 10 items, 2-4 pages, option and blank counts, `answer` in range, the reasons that 4.1 requires and none that it forbids on exam items.
-2. Item progress: item 10 is `write`, no `write` before item 4, 1 to 3 `type_along`, at least 4 formats used (L-1).
+2. Item progress: item 10 and no other is `write` (C1, L-9), 1 to 3 `type_along`, at least 4 formats used (L-1).
 3. Exam pool: the counts of L-40, and every group's concepts taught in the tier. `guided_qa.mjs` runs `drawExam` over 200 seeds against 7.1.
-4. E66 on every target and accepted answer.
-5. No accepted answer is a command: `accept`, `line` and `expect` are checked against the words of `_tryMetaCommand` plus `next`, `back`, `show`, `exam`, `skip` and `done`.
-6. A name the learner **declares** in a BEG or exam item (the variable, function or kernel name) is not one that a core key of the same track declares. The SQL schema's names, the names a prompt gives as already there, and the CUDA and HIP built-ins (`blockIdx`, `threadIdx`, `blockDim`, `gridDim`, and `out` as a parameter) are exempt. The real leak check is `answer_leak`: no line, filled gap, key or hint passes a core question.
-7. Unknown concept ids, `<<qid:...>>` links and `read` references. A book reference is checked against the section ids in `book.json`, which has all 60 from build chunk 1, not against the chapters.
+4. E66 on every target and accepted answer: `build.py` checks the text of each line. `tests/lib/guided_selfcheck.mjs`, run by `beginner_guards.py` on the fixture and on every track with files, grades them: `GuidedEngine` must accept every own answer and refuse every wrong one the item lists. It calls `grade` as a static method with `ctx.step` counted from 0. While the template has no such class it prints a notice.
+5. (`build.py` reads the words from `_tryMetaCommand` itself.) No accepted answer is a command: `accept`, `line` and `expect` are checked against the words of `_tryMetaCommand` plus `next`, `back`, `show`, `exam`, `skip` and `done`.
+6. A name the learner **declares** in a BEG or exam item (the variable, function or kernel name) is not one that a core key of the same track declares. The SQL schema's names, the names a prompt gives as already there, and the CUDA and HIP built-ins (`blockIdx`, `threadIdx`, `blockDim`, `gridDim`, and `out` as a parameter) are exempt. Checked in `type_along`, `fill_gap` and `write`; parameters do not count. The real leak check is `answer_leak`: no line, filled gap, key or hint passes a core question.
+7. Unknown concept ids, `<<qid:...>>` links (pages only; items are plain text) and `read` references. Before `concepts.json` holds the track (chunk 9), an id is known when a page or tier item of the track lists it, so a typing mistake inside the tier itself is found only then. A book reference is checked against the section ids in `book.json`, which has all 60 from build chunk 1, not against the chapters.
 8. `index.json`: `ready` lists the tracks whose content is finished; for those 1-7 are errors. For a track not in `ready` they are notices (E85), except 1, which always fails. The chunk that writes a track adds it to `ready`. `open` lists the tracks learners see and must be a subset of `ready`.
+
+Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints, which follow rule 8 too. Rule 1 includes the limits of L-4 to L-6, L-8, L-10, L-12, L-46 and L-50.
 
 *Accept for the lints:* LEARNING.md's ten `cpp_beg` items, four pages and twelve `cpp_bx` items are committed as `tests/fixtures/beginner/cpp/` in chunk 1 and pass 1, 2, 4, 5, 6 and 7 with no change (3 needs the full pool).
 
-**E83, size budget.** Measured at d6ea028: `index.html` 1,737,619 bytes (420,969 gzipped), `content-bundle.js` 498,434 (116,359). The budgets below are set from estimates; `build.py` enforces them as errors.
+**E83, size budget.** Measured at v4.5.0 with Python's gzip at level 9: `index.html` 1,787,320 bytes (432,595 gzipped), `content-bundle.js` 499,348 (114,772). 1 KB is 1,024 bytes. `SIZE_BUDGETS` in `build.py` holds the rows whose files exist; a chunk that adds a file adds its row. The budgets below are set from estimates; `build.py` enforces them as errors.
 
 | File | Raw | Gzip |
 |---|---|---|
