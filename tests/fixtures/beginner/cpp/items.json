@@ -51,7 +51,7 @@
       ],
       "coach": [
         ["^\\s*S(td|TD)|Cout|COUT", "Small letters all the way: std::cout. Big and small letters are different in C++."],
-        ["^\\s*cout", "Good, that is the right word. It lives in the standard toolbox, so it needs std:: in front."],
+        ["^\\s*cout\\b", "Good, that is the right word. It lives in the standard toolbox, so it needs std:: in front."],
         ["std\\s*(:|;;|;)\\s*cout", "Two colons sit between std and cout, with no space."],
         [">>", "The arrows point the other way. They point at the screen, because the text travels to it: <<"],
         ["cout\\s*<\\s*\"", "One arrow is missing. It is two < signs side by side: <<"],
@@ -339,7 +339,7 @@
       "coach": [
         ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. This task needs no quotes, and the semicolon is the plain one."],
         ["^\\s*//", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
-        ["main\\s*\\(", "Good, that is what a full program looks like. Here, type only the line inside the braces."],
+        ["\\bmain\\s*\\(", "Good, that is what a full program looks like. Here, type only the line inside the braces."],
         ["^\\s*int\\s+tire_count\\s*=\\s*8\\s*;\\s*\\S", "Your first line is right. Send only that line."],
         ["==", "One = is enough. One = puts the value in the box."],
         ["\"\\s*8|8\\s*\"", "8 is a number, so it needs no quote marks. An int box holds whole numbers, not text."],
