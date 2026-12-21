@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vslgYUb4A7mq+ZpP/mi6vumrnUF2qSRjAb9G/0zoKs8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9JNK/uqJcvHoNHVube6BN6oAqomz7MLvGiQccsgyfZk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9744,7 +9744,7 @@
           "hip_specific":true,
           "hints":[
             "One struct holds every device property. Its HIP name is not a plain prefix swap.",
-            "cudaDeviceProp becomes hipDeviceProp_t; hipGetDeviceProperties(&prop, dev) fills it (a macro for an ABI-versioned function, which does not change how you call it).",
+            "cudaDeviceProp becomes hipDeviceProp_t; hipGetDeviceProperties takes a pointer to the struct, then the device number (a macro for an ABI-versioned function, which does not change how you call it).",
             "`hipDeviceProp_t info; HIP_CHECK(hipGetDeviceProperties(&info, 0));` reads device 0. Yours reads dev into prop." ],
           "prompt":"Given int dev, declare hipDeviceProp_t prop and fill it with hipGetDeviceProperties, wrapped in HIP_CHECK. (CUDA's cudaDeviceProp gains a _t in HIP.)",
           "ctx":{"kind": "fn", "sig": "void _q(int dev)"},
@@ -10026,7 +10026,7 @@
           "hip_specific":false,
           "hints":[
             "Streams can be created with flags. One flag stops the stream waiting on the null stream.",
-            "hipStreamCreateWithFlags(&s, hipStreamNonBlocking) creates a stream whose work does not serialize with the null stream (stream 0). hipStreamCreate makes a blocking one.",
+            "hipStreamCreateWithFlags takes a pointer to the stream, then a flag. hipStreamNonBlocking gives a stream whose work does not serialize with the null stream (stream 0). hipStreamCreate makes a blocking one.",
             "`hipStream_t io; HIP_CHECK(hipStreamCreateWithPriority(&io, hipStreamNonBlocking, -1));` also sets a priority. Yours only sets the flag on s." ],
           "prompt":"Declare hipStream_t s and create it as a non-blocking stream (one that does not synchronize with the null stream) with hipStreamCreateWithFlags, wrapped in HIP_CHECK.",
           "ctx":{"kind": "fn", "sig": "void _q()"},
@@ -10151,7 +10151,7 @@
           "hip_specific":true,
           "hints":[
             "Same ceiling division as on the device, but the wave width comes from the properties struct.",
-            "warpSize exists only in device code; on the host it fails at code generation. hipDeviceProp_t::warpSize (or hipDeviceAttributeWarpSize) gives 64 on gfx942.",
+            "warpSize exists only in device code; on the host it does not compile. hipDeviceProp_t::warpSize (or hipDeviceAttributeWarpSize) gives 64 on gfx942.",
             "`int groups = (items + prop.maxThreadsPerBlock - 1) / prop.maxThreadsPerBlock;` rounds up by block size. Yours rounds threads up by the wave size." ],
           "prompt":"Host code sizing work in wavefronts: given a filled hipDeviceProp_t prop and int threads, declare int waves = threads / prop.warpSize rounded up. (Host code reads the wave size from prop; warpSize is device-only.)",
           "ctx":{"kind": "fn", "sig": "void _q(const hipDeviceProp_t& prop, int threads)"},
