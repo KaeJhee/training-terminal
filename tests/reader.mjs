@@ -595,11 +595,12 @@ await part('T8', 'slow, failed, offline, another version', async () => {
     check(await title(p, 'What a variable is') && site.asked.slice(from).filter((x) => x === f).length === 2, `R46: ${how} after ${f} hung asks for it again`, site.asked.slice(from));
     await p.context().close();
   }
-  // Slow, not dead: what comes after the notice is used. Two copies of the script do no harm.
-  p = await visit(); await p.clock.install(); site.wait.set('/book-reader.js', 1200);
+  // Slow, not dead: the first script arrives after the second one has opened the book.
+  p = await visit(); await p.clock.install(); site.wait.set('/book-reader.js', 2500);
   await p.evaluate(() => window.__ghost.BookHost.open({ k: 'book', t: 'cpp', id: 'beg.variables' })); await p.waitForTimeout(150); await p.clock.runFor(8100); await p.waitForTimeout(500);
-  await p.click('text=Try again'); check(await title(p, 'What a variable is'), 'R46: the first download comes late, during the second try');
-  await p.waitForTimeout(1300); await p.click('[data-r-term="variable"]'); await p.waitForSelector('.rd-card'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  site.wait.clear(); await p.click('text=Try again'); check(await title(p, 'What a variable is'), 'R46: the second try opens the book');
+  await p.waitForTimeout(2500); check(await p.evaluate(() => document.querySelectorAll('script[src*="book-reader.js"]').length === 2 && window.GhostReader.isOpen()), 'R46: the second copy of the script does not replace the reader that is open');
+  await p.click('[data-r-term="variable"]'); await p.waitForSelector('.rd-card'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
   check(await gone(p).then(() => true, () => false) && await p.locator('.reader').count() === 0, 'R46: and one reader is in charge'); await p.context().close();
   site.wait.clear();
 
