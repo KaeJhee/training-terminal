@@ -9604,7 +9604,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
             if (!k) f.has(fails, at + ', show after one miss', await f.send('show\r'), 'One more try first.');
             await f.out(() => f.miss());
             out = await f.send('show\r');
-            f.has(fails, at + ', show', out, 'The answer', ...f.right().filter((t) => !/^\d$/.test(t) || it.fmt !== 'spot_mistake').flatMap((t) => t.split('\n').map(one)), one(it.why));
+            f.has(fails, at + ', show', out, 'The answer', ...f.right().filter((t) => !/^\d$/.test(t) || it.fmt !== 'spot_mistake').flatMap((t) => t.split('\n').map(one)), one(window.__ghost.GuidedEngine.shownWhy(it)));
+            if (/^(Yes|Good eye|Right|Exactly)\b|with no help/.test(it.why) && one(out).includes(one(it.why))) fails.push(at + ', show praises a learner who gave up: ' + it.why.slice(0, 40));
             f.eq(fails, at + ' is not done', [f.at(), BegLog.get(track).d.includes(x.n)], [at, false]);
             out = await f.out(() => f.solve());
             if (k === (it.steps || [0]).length - 1) f.has(fails, at + ', right', out, one(it.why));

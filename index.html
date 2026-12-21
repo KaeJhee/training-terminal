@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uwuw7dwD48DBqkZ/o4E1qI/PYzszVN5GSt/vICo/C5U=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HQPyplvlH8n1mnHUC9UwbbiWT95zQKuytAauIyToS8I=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -13189,7 +13189,7 @@
       } else if (it.options) { const o = it.options.findIndex((x) => x.ok); lines = [`${'ABCDE'[B.order.indexOf(o)]}  ${it.options[o].text}`]; }
       else if (it.q) lines = String((it.q.assertion && it.q.assertion.structure) || it.q.expected_query || it.q.fallback_expected).split('\n');
       else lines = it.fmt === 'predict' ? [it.expect] : [`${it.answer}. Put right, it reads:`, it.fix];
-      this._help(app, 'The answer', lines.map((l) => '  ' + l).concat(it.why), 'Now enter it yourself. The item still counts.');
+      this._help(app, 'The answer', lines.map((l) => '  ' + l).concat(GuidedEngine.shownWhy(it)), 'Now enter it yourself. The item still counts.');
     },
     /** Up: first the last wrong answer, which is not in the history. */
     recall(app) {
@@ -28970,6 +28970,7 @@ function stringifyArg(v) {
          option  the chosen entry of item.options, or line / piece, from 0
        problems(line, lang)   why a target breaks E66; [] when it is fine
        coachText(item, text)  the coach / miss text of a type_along or write item
+       shownWhy(item)         item.why without its praise, for `show`: the learner gave up
 
      Why equal tokens mean equal code: a token's text is kept, so two equal
      lists differ only in the blanks between tokens. The rules below never cut
@@ -29209,6 +29210,11 @@ function stringifyArg(v) {
 
     static coachText(item, text) {
       return this._coach(item, text) || (item && item.miss) || '';
+    }
+    /** item.why after `show`: "Yes." or "You wrote ... with no help." is not true then. */
+    static shownWhy(item) {
+      const s = String((item && item.why) || '').replace(/^(?:(?:Yes|Good eye|Good|Right|Exactly)[.:,!]|You (?:wrote|made|read a sentence and wrote)\b[^.]*\.)\s*/, '');
+      return s.charAt(0).toUpperCase() + s.slice(1);
     }
     /** The first coach text that fits, else ''. */
     static _coach(item, text) {
@@ -33132,7 +33138,7 @@ function stringifyArg(v) {
                        SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE,
                        ShareCode, TRACKS, TRACKS_DISPLAY, TRACK_META, trackUnlocked, trackLockText, resolveTrack, STATE_VERSION,
                        ProgressMirror, MIRROR_TRACKS, PromoStore,
-                       BEG_TRACKS, BEG_PREFIX, BegLog, ExamRun, BeginnerFlow, begId, begCleared, begState, begTail, coreOpen,
+                       BEG_TRACKS, BEG_PREFIX, BegLog, ExamRun, BeginnerFlow, GuidedEngine, begId, begCleared, begState, begTail, coreOpen,
                        BOOKS_ON, BookHost };
     // E2-2: learner stats. Active time is credited on input (key, pointer,
     // text input, wheel) to the graded track being worked, never while the
