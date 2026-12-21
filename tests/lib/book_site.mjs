@@ -11,6 +11,9 @@
  *   site.type.set('/book-reader.js', 'text/html') // another Content-Type, as from a sign-in page
  *   site.asked                                    // the paths that were asked for
  *
+ * `on` takes cuda, sql, javascript and python too: small books that hold only widgets
+ * (tests/fixtures/book/widgets), without an index in beginner-bundle.js.
+ *
  * By hand, for reading a draft in the page:
  *   node tests/lib/book_site.mjs --serve 8790 [--content src/content] [--open cpp]
  * `--content`: a folder like src/content, instead of the fixture. `--open`: the Absolute
@@ -62,6 +65,8 @@ export async function bookSite({ port = 0, beg = [], content = '', on = ['cpp'] 
   const put = (name, body) => files.set('/' + name, body);
   put('beginner-bundle.js', made['beginner-bundle.js']);
   put('books/book-cpp.json', JSON.stringify(book));
+  const small = on.filter((t) => t !== 'cpp');
+  small.forEach((t) => put(`books/book-${t}.json`, made[`books/book-${t}.json`]));
   TRACKS.forEach((t) => put(`books/glossary-${t}.json`, t === 'cpp' ? made['books/glossary-cpp.json'] : JSON.stringify(smallGlossary(t))));
 
   let html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
@@ -79,7 +84,7 @@ export async function bookSite({ port = 0, beg = [], content = '', on = ['cpp'] 
     html = html.replace(re, () => `/*@${name}*/${JSON.stringify(value)}/*@END_${name}*/`);
   };
   const keys = JSON.parse(/\/\*@ASSET_V\*\/(.*?)\/\*@END_ASSET_V\*\//.exec(html)[1]);
-  mark('ASSET_V', { ...keys, beginner: hash(files.get('/beginner-bundle.js')), book_cpp: hash(files.get('/books/book-cpp.json')),
+  mark('ASSET_V', { ...keys, beginner: hash(files.get('/beginner-bundle.js')), ...Object.fromEntries(['cpp', ...small].map((t) => ['book_' + t, hash(files.get(`/books/book-${t}.json`))])),
     ...Object.fromEntries(TRACKS.map((t) => ['gloss_' + t, hash(files.get(`/books/glossary-${t}.json`))])) });
   mark('BOOKS_ON', on);
   mark('BEG_TRACKS', beg);
@@ -111,6 +116,6 @@ export async function bookSite({ port = 0, beg = [], content = '', on = ['cpp'] 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : ''; };
   if (!arg('--serve')) { console.error('node tests/lib/book_site.mjs --serve PORT [--content DIR] [--open cpp]'); process.exit(2); }
-  const site = await bookSite({ port: Number(arg('--serve')), content: arg('--content'), beg: arg('--open') ? arg('--open').split(',') : [] });
+  const site = await bookSite({ port: Number(arg('--serve')), content: arg('--content'), on: arg('--content') ? ['cpp'] : ['cpp', 'cuda', 'sql', 'javascript', 'python'], beg: arg('--open') ? arg('--open').split(',') : [] });
   console.log(`${site.url}#book/cpp  (Ctrl+C stops it)`);
 }

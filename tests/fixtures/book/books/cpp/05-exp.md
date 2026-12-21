@@ -37,17 +37,21 @@ There is no `delete` anywhere, yet the timer is gone before the last line. `time
 ```widget scene id=one-key follows=one-owner
 title: One key, one cupboard
 step: make_unique builds an OvenTimer on the heap. timer, on the stack, points at it and owns it.
+  line: 2
   stack timer -> A new
   heap A OvenTimer minutes=25 new
 step: The arrow follows the pointer to the object and reads minutes.
+  line: 3
   stack timer -> A
   heap A OvenTimer minutes=25 read
   screen baking for 25
 step: The brace closes. timer is destroyed, and it deletes what it owns.
+  line: 4
   stack timer gone
   heap A OvenTimer minutes=25 gone
   screen timer gone after 25
 step: Nothing is left on the heap.
+  line: 5
   screen kitchen closed
 ```
 

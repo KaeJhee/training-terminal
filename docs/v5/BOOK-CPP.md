@@ -302,11 +302,14 @@ std::cout << loaves;
 ```widget scene id=two-boxes follows=two-lines
 title: Two boxes on a shelf
 step: The first line makes a box called loaves and puts 12 in it.
+  line: 1
   box loaves int 12 new
 step: The second line makes another box. The first one has not changed.
+  line: 2
   box loaves int 12
   box rolls int 30 new
 step: The last line looks inside loaves. Looking does not empty the box.
+  line: 3
   box loaves int 12 read
   box rolls int 30
   screen 12
@@ -440,17 +443,21 @@ There is no `delete` anywhere, yet the timer is gone before the last line. `time
 ```widget scene id=one-key follows=one-owner
 title: One key, one cupboard
 step: make_unique builds an OvenTimer on the heap. timer, on the stack, points at it and owns it.
+  line: 2
   stack timer -> A new
   heap A OvenTimer minutes=25 new
 step: The arrow follows the pointer to the object and reads minutes.
+  line: 3
   stack timer -> A
   heap A OvenTimer minutes=25 read
   screen baking for 25
 step: The brace closes. timer is destroyed, and it deletes what it owns.
+  line: 4
   stack timer gone
   heap A OvenTimer minutes=25 gone
   screen timer gone after 25
 step: Nothing is left on the heap.
+  line: 5
   screen kitchen closed
 ```
 

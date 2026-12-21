@@ -51,11 +51,14 @@ std::cout << loaves;
 ```widget scene id=two-boxes follows=two-lines
 title: Two boxes on a shelf
 step: The first line makes a box called loaves and puts 12 in it.
+  line: 1
   box loaves int 12 new
 step: The second line makes another box. The first one has not changed.
+  line: 2
   box loaves int 12
   box rolls int 30 new
 step: The last line looks inside loaves. Looking does not empty the box.
+  line: 3
   box loaves int 12 read
   box rolls int 30
   screen 12

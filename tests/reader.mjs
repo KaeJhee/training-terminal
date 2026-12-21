@@ -1,5 +1,5 @@
 /**
- * The book reader in a browser: T1-T8 and T11-T19 of docs/v5/READER.md section 9, on the fixture
+ * The book reader in a browser: T1-T19 of docs/v5/READER.md section 9, on the fixture
  * book. The shipped page shows nothing of a book until one is `final`, so the pages here come from
  * tests/lib/book_site.mjs, which switches the C++ book on; one part checks the shipped page itself.
  *
@@ -14,7 +14,7 @@ import { bookSite } from './lib/book_site.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
 const only = process.argv.slice(2);
-const site = await bookSite(), begSite = await bookSite({ beg: ['cpp'] });
+const site = await bookSite(), begSite = await bookSite({ beg: ['cpp'] }), widgets = await bookSite({ on: ['cpp', 'cuda', 'sql', 'javascript', 'python'] });
 site.files.set('/shipped.html', fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
 const BEG = 'beg.variables', WALL = 15000;
 const browser = await chromium.launch();
@@ -29,7 +29,7 @@ async function part(id, title, fn) {
   if (only.length && !only.includes(id)) return;
   const before = failed;
   try { await fn(); } catch (e) { check(false, `${id} stopped`, String(e.stack || e).slice(0, 900)); }
-  for (const s of [site, begSite]) { s.fail.clear(); s.wait.clear(); s.type.clear(); }   // a part that stopped leaves nothing to the next
+  for (const s of [site, begSite, widgets]) { s.fail.clear(); s.wait.clear(); s.type.clear(); }   // a part that stopped leaves nothing to the next
   console.log(`${failed === before ? 'PASS' : 'FAIL'} ${id} ${title}`);
 }
 
@@ -75,6 +75,20 @@ const where = (p) => p.evaluate(() => ({ hash: location.hash, state: history.sta
 const clearScreen = (p) => app(p, (a) => a.term.clear());
 const enter = (p) => p.click('[data-r-go]:visible >> nth=0');
 async function palette(p, text) { await p.keyboard.press('Control+k'); await p.waitForSelector('.palette-list li'); if (text) await p.keyboard.type(text); return p.$$eval('.palette-list li', (l) => l.map((x) => x.textContent)); }
+
+/** For T9 and T14, in the page: contrast and size of every text, edges of controls; controls lower than `min`. */
+const contrast = () => {
+  const num = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); const v = m ? m[1].split(/[ ,/]+/).map(Number) : [0, 0, 0, 0]; return [v[0], v[1], v[2], v[3] === undefined ? 1 : v[3]]; };
+  const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1), lum = (c) => { const f = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const back = (e) => { const stack = []; for (let x = e; x; x = x.parentElement) { const c = num(getComputedStyle(x).backgroundColor); stack.push(c); if (c[3] === 1) break; } return stack.reverse().reduce((b, c) => over(c, b), [0, 0, 0, 1]); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const root = document.getElementById('reader'), seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[aria-hidden]'); }, bad = [], small = [];
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let texts = 0;
+  while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || !seen(e) || e.closest('button:disabled, [aria-disabled="true"], option')) continue; texts++; const s = getComputedStyle(e), b = back(e), r = ratio(over(num(s.color), b), b); if (r < 4.5) bad.push([r.toFixed(2), walk.currentNode.data.trim().slice(0, 30), s.color]); if (parseFloat(s.fontSize) < 13) small.push([s.fontSize, walk.currentNode.data.trim().slice(0, 30)]); }
+  root.querySelectorAll('button, input:not([type=radio]), textarea, .rd-opt, select, .rd-next a, .rd-start').forEach((e) => { if (!seen(e) || e.disabled || e.getAttribute('aria-disabled') === 'true') return; const s = getComputedStyle(e); if (parseFloat(s.borderTopWidth) < 1 || s.borderTopColor === 'rgba(0, 0, 0, 0)') return; const b = back(e.parentElement), r = ratio(over(num(s.borderTopColor), b), b); if (r < 3) bad.push([r.toFixed(2), 'border of ' + (e.textContent || e.id).trim().slice(0, 24)]); });
+  return { texts, bad, small };
+};
+const targets = (min) => [...document.querySelectorAll('#reader button, #reader summary, #reader input:not([type=radio]), #reader textarea, #reader .rd-opt, #reader .rd-word a, #reader select, #reader .rd-toc a, #reader .rd-next a, #reader .rd-card > a, #reader .rd-start')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 1).map((e) => [Math.round(e.getBoundingClientRect().height), e.textContent.trim().slice(0, 30)]).filter(([h]) => h < min);
 
 /* ---------- T1 ---------- */
 await part('T1', 'every way in, from GHOST> and from a track', async () => {
@@ -689,6 +703,253 @@ await part('T8', 'slow, failed, offline, another version', async () => {
   await w.close();
 });
 
+/* ---------- widgets ---------- */
+const CPP = '#book/cpp/', PARTS = '#book/cuda/beg.parts', DOING = '#book/cuda/beg.doing', CELLS = (t) => `#book/${t}/beg.cells`;
+/** A widget by its title. */
+const box = (p, name, nth = 0) => p.locator('.rd-w', { has: p.locator(`h3:text-is("${name}")`) }).nth(nth);
+const button = (w, name) => w.locator(`button:text-is("${name}")`);
+const off = (l) => l.getAttribute('aria-disabled').then((x) => x === 'true');
+const words = (l) => l.innerText().then(flat);
+/** Collects what the live regions of the widgets say from now on: one entry for each change. */
+const listen = (p) => p.evaluate(() => {
+  window.__log = [];
+  document.querySelectorAll('.rd-w [role=status]').forEach((e) => new MutationObserver(() => { const t = e.textContent.replace(/\s+/g, ' ').trim(); if (t) window.__log.push(t); }).observe(e, { childList: true, characterData: true, subtree: true }));
+});
+const heard = (p) => p.evaluate(() => window.__log.splice(0));
+const widgetsOf = async (hash, more = {}) => { const p = await visit({ at: widgets, hash, ...more }); await shown(p); await p.waitForTimeout(80); await listen(p); return p; };
+const stepOf = (w) => w.locator('.rd-pos').textContent();
+const nameOf = (w) => w.locator('.rd-stage').getAttribute('aria-label');
+/** Everything that moves in the stage right now: what, how far, for how long. */
+const moving = (w) => w.locator('.rd-stage').evaluate((s) => s.getAnimations({ subtree: true }).map((a) => ({ end: a.effect.getComputedTiming().endTime, travel: a.effect.getKeyframes().some((k) => /translate|scale/.test(k.transform || '')) })));
+
+/* ---------- T9 ---------- */
+await part('T9', 'the widgets: keyboard, touch, what they say, how they move', async () => {
+  // Anatomy, by keyboard (R75, R90-R93).
+  let p = await widgetsOf(CPP + BEG), w = box(p, 'Tap a piece to see what it does');
+  const names = (x) => x.locator('.rd-parts button').evaluateAll((l) => l.map((b) => b.getAttribute('aria-label')));
+  check((await names(w)).join(' / ') === 'int, the type, 1 of 5 / loaves, the name, 2 of 5 / equals sign, 3 of 5 / 12, the value, 4 of 5 / semicolon, 5 of 5', 'R92: the names of the pieces', await names(w));
+  check(await w.locator('[role=toolbar]').count() === 1 && await w.locator('.rd-parts [tabindex="0"]').count() === 1 && /^Five pieces\. Start with the first one\.$/.test((await w.locator('[role=status]').innerText()).trim()), 'R91: a toolbar with one Tab stop');
+  const tall = async (x) => (await x.boundingBox()).height, h0 = await tall(w), here = () => p.evaluate(() => document.activeElement.getAttribute('aria-label') || document.activeElement.textContent);
+  await w.locator('.rd-parts button').first().focus(); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+  check(/^equals sign/.test(await here()) && await w.locator('[aria-pressed=true]').count() === 0 && !(await heard(p)).length, 'R91: arrows move the focus and choose nothing', await here());
+  await p.keyboard.press('End'); check(/^semicolon/.test(await here()), 'R91: End'); await p.keyboard.press('ArrowRight'); check(/^semicolon/.test(await here()), 'R91: and no further');
+  await p.keyboard.press('Home'); await p.keyboard.press('Enter');
+  let said = await heard(p);
+  check(said.length === 1 && said[0] === 'int The type. Says what kind of value fits in the box: a whole number.' && await w.locator('[aria-pressed=true]').textContent() === 'int', 'R76, R91: Enter chooses, one message', said);
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('Space');
+  check(await w.locator('[aria-pressed=true]').textContent() === 'loaves' && await w.locator('.is-seen').count() === 2 && await tall(w) === h0, 'R91, R93: Space too; what was seen has a dot; nothing jumps', [h0, await tall(w)]);
+  await p.keyboard.press('Tab'); check(!await w.evaluate((x) => x.contains(document.activeElement)), 'R91: Tab leaves it'); await p.keyboard.press('Shift+Tab'); check(/^loaves/.test(await here()), 'and comes back to the same piece', await here());
+  await p.context().close();
+  p = await widgetsOf(DOING, { motion: 'full' }); w = box(p, 'Tap a piece to see what it does');
+  const rows = await w.locator('.rd-line').evaluateAll((l) => l.map((r) => [...r.children].map((b) => b.textContent).join(' ') + '|' + parseFloat(getComputedStyle(r).paddingLeft)));
+  check(rows.length === 3 && rows[0] === '__global__ void fill (int* out) {|0' && /^out\[0\] = 12;\|[1-9]/.test(rows[1]) && rows[2] === '}|0', 'R93: line breaks and indentation stay', rows);
+  check((await names(w))[3] === 'round bracket int star out closing round bracket, the parameter, 4 of 7' && (await names(w))[4] === 'brace, the start of the body, 5 of 7', 'R92: signs in words', await names(w));
+  check(await w.locator('.rd-parts button').first().evaluate((b) => { const s = getComputedStyle(b); return s.transitionProperty.split(', ').every((x) => /color/.test(x)) && parseFloat(s.transitionDuration) === 0.12; }), 'R93: only the colour changes, in 120 ms');
+  await w.locator('.rd-parts button').nth(3).click(); check(await w.locator('.rd-word a').isVisible(), 'R90: a piece with a word has a link to it');
+  await w.locator('.rd-parts button').nth(1).click(); check(!await w.locator('.rd-word a').count(), 'and the others have none');
+  await p.context().close();
+
+  // The names of the pictures (R102): one scene of each kind of part, step 2.
+  p = await widgetsOf(PARTS);
+  for (const [title2, want] of [['Copying a box', 'a, int, holds 4, read. b, int, holds 4, new.'], ['Two labels, one box', 'loaves, int, holds 12. rolls, int, holds an unknown value. bread, a label on loaves, new.'],
+    ['A label walks along a row', 'trays, a row of 6: 3, 1 read, 4, 1, 5, empty. it, a label on trays[1]. The screen shows 1.'], ['Calling a function', 'call of main, trays 3. call of doubled, n 3, on top, new.'],
+    ['Arrows', 'first, on the stack, points to A. spare, on the stack, holds 7, read. A, on the heap, Node, value 1, next points to B, written. B, on the heap, Node, value 2, next points to nothing, new.'],
+    ['Two threads and a lock', 'one: adds 1, written. two: holds the lock. owners, 2 of 2.'], ['One question, two roads', 'if (trays > 5) bake();, with bake(); lit. trays > 5? Yes.'],
+    ['From text to numbers', 'kernel.cu, your text. nvcc, compiler. program, for the card, new.'], ['Threads in warps', 'threads, 2 rows of 8, in groups of 4 called warp, working: 0 2 4 6 8 10 12 14.'], ['Row by row', 'cells, 3 rows of 4, seen: 0-4, now at row 1 column 1.']]) {
+    w = box(p, title2); await button(w, 'Next').click(); check(await nameOf(w) === want, 'R102: ' + title2, await nameOf(w));
+  }
+  w = box(p, 'Arrows'); await button(w, 'Next').click(); check(/A, on the heap, Node, value 1, next points to B, where nothing is any more\./.test(await nameOf(w)) && await w.locator('.is-now .is-dead').count() > 0 && /nothing there/.test(await w.locator('.is-now').innerText()), 'R102: an arrow to something that is gone', await nameOf(w));
+  w = box(p, 'Calling a function'); await button(w, 'Next').click(); await button(w, 'Next').click(); check(/order, Order, loaves 12, rolls 30, new\./.test(await nameOf(w)), 'R102: an object', await nameOf(w));
+  const tags = await p.locator('.rd-layer.is-now').evaluateAll((l) => l.map((x) => x.innerText).join(' '));
+  check(['new', 'read', 'written', 'gone', 'this way'].every((x) => tags.includes(x)), 'R78: a changed part has a word', tags);
+  // Every arrow lands on its part, at both widths, and the memory goes one above the other on a phone (R104).
+  w = box(p, 'Arrows'); await button(w, 'Back').click();
+  for (const width of [1280, 375]) {
+    await p.setViewportSize({ width, height: 800 }); await p.waitForTimeout(150);
+    const o = await w.locator('.is-now').evaluate((l) => {
+      const at = (k) => l.querySelector(`[data-r-k="${k}"]`).getBoundingClientRect(), box0 = l.getBoundingClientRect(), ends = [...l.querySelectorAll('.rd-wires path')].filter((x, i) => i % 2 === 0).map((x) => { const e = x.getPointAtLength(x.getTotalLength()); return [e.x + box0.left, e.y + box0.top]; });
+      return { ends: ends.map(([x, y], i) => { const t = at(['A', 'B'][i]); return Math.min(Math.abs(x - t.left), Math.abs(x - t.right)) < 5 && y > t.top && y < t.bottom && x < box0.right; }), above: at('spare').bottom < at('A').top };
+    });
+    check(o.ends.length === 2 && o.ends.every(Boolean) && o.above === (width === 375), `R104: arrows and memory at ${width}`, o);
+  }
+  // At 375 a wide row scrolls to its marked cell (R104).
+  w = box(p, 'Twelve lanes');
+  const seenIn = (sel) => w.locator('.is-now').evaluate((l, s) => { const c = l.querySelector('.rd-cells, .rd-gs').getBoundingClientRect(), x = l.querySelector(s).getBoundingClientRect(); return x.left >= c.left - 1 && x.right <= c.right + 1; }, sel);
+  check(await seenIn('.is-write'), 'R104: the last cell is in view'); await button(w, 'Next').click(); check(await seenIn('.is-read'), 'R104: then the first');
+  w = box(p, 'Threads in one long line'); check(await seenIn('.is-at'), 'R104: a wide grid too'); await button(w, 'Next').click(); check(await seenIn('.is-at'), 'R104: and back');
+  check(await p.evaluate(() => document.querySelector('.rd-page').scrollWidth <= document.querySelector('.rd-page').clientWidth + 1), 'R104: the page itself does not scroll sideways');
+  await p.context().close();
+
+  // The player (R101, R105) by keyboard.
+  p = await widgetsOf(CPP + BEG, { motion: 'full' }); w = box(p, 'Two boxes on a shelf'); const h1 = await tall(w);
+  const lit = () => w.locator('.rd-walk > .is-lit').evaluateAll((l) => l.map((x) => [...x.parentNode.children].indexOf(x) + 1).join());
+  check(await stepOf(w) === 'Step 1 of 3' && await off(button(w, 'Back')) && !await off(button(w, 'Next')) && await lit() === '1', 'R101: at the start');
+  await button(w, 'Next').focus(); await p.keyboard.press('Enter'); said = await heard(p);
+  check(await stepOf(w) === 'Step 2 of 3' && said.length === 1 && said[0] === 'The second line makes another box. The first one has not changed.' && await lit() === '2', 'R101, R102, R105: Enter on Next: one message, line 2 is lit', [said, await lit()]);
+  await p.keyboard.press('ArrowRight'); check(await stepOf(w) === 'Step 3 of 3' && await off(button(w, 'Next')) && await p.evaluate(() => document.activeElement.textContent) === 'Next', 'R101: Right; Next is off and keeps the focus');
+  await p.keyboard.press('Enter'); await p.keyboard.press('ArrowRight'); check(await stepOf(w) === 'Step 3 of 3', 'R101: and does nothing');
+  await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); check(await stepOf(w) === 'Step 1 of 3' && await tall(w) === h1, 'R101: Left; the widget keeps its height', [h1, await tall(w)]);
+  // Play.
+  await p.waitForTimeout(700); await heard(p); await p.clock.install(); await p.clock.runFor(6000); check(await stepOf(w) === 'Step 1 of 3' && !(await moving(w)).length, 'R101: nothing moves without a press');
+  await button(w, 'Play').click(); check(await button(w, 'Pause').count() === 1 && await stepOf(w) === 'Step 1 of 3', 'R101: Play'); await p.clock.runFor(1850); check(await stepOf(w) === 'Step 2 of 3', 'R101: a step after 1.8 s', await stepOf(w));
+  await p.clock.runFor(1850); check(await stepOf(w) === 'Step 3 of 3' && await button(w, 'Play').count() === 1, 'R101: it stops at the end'); said = await heard(p); check(said.length === 2, 'R102: each caption once', said);
+  await button(w, 'Play').click(); check(await stepOf(w) === 'Step 1 of 3', 'R101: at the end, Play starts over'); await button(w, 'Pause').click(); await p.clock.runFor(4000); check(await stepOf(w) === 'Step 1 of 3', 'R101: Pause');
+  await button(w, 'Play').click(); await button(w, 'Next').click(); await p.clock.runFor(4000); check(await stepOf(w) === 'Step 2 of 3' && await button(w, 'Play').count() === 1, 'R101: another control stops it');
+  await button(w, 'Back').click(); await button(w, 'Play').click(); await p.evaluate(() => { document.querySelector('.rd-page').scrollTop = 1e6; }); await p.waitForTimeout(150); await p.clock.runFor(4000); check(await stepOf(w) === 'Step 1 of 3', 'R101: out of the window it stops', await stepOf(w));
+  await w.scrollIntoViewIfNeeded(); await button(w, 'Play').click(); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.clock.runFor(4000); check(await stepOf(w) === 'Step 1 of 3', 'R101: in a hidden tab it stops', await stepOf(w));
+  await p.context().close();
+
+  // How a step moves (R103): the label of the row, 50 px to the right.
+  const place = {};
+  for (const motion of ['full', 'reduced', 'off']) {
+    p = await widgetsOf(PARTS, { motion }); w = box(p, 'A label walks along a row'); await w.scrollIntoViewIfNeeded(); await p.waitForTimeout(150);
+    const run = await w.evaluate((x) => {
+      const next = x.querySelector('.rd-main-btn'), stage = x.querySelector('.rd-stage'), at = () => x.querySelector('.is-now .rd-label').getBoundingClientRect().left, from = at();
+      next.click();
+      const all = stage.getAnimations({ subtree: true }), ends = all.map((a) => a.effect.getComputedTiming().endTime), times = [0, 120, 400].map((t) => { all.forEach((a) => { a.pause(); a.currentTime = Math.min(t, a.effect.getComputedTiming().endTime); }); return Math.round((at() - from) * 10) / 10; });
+      return { times, ends, travel: all.some((a) => a.effect.getKeyframes().some((k) => /translate/.test(k.transform || ''))) };
+    });
+    const [t0, t1, t2] = run.times;
+    if (motion === 'full') check(Math.abs(t0) < 1.5 && t1 > 5 && t1 < 60 && t2 > 45 && t2 < 56 && Math.max(...run.ends) <= 400, 'R103: full: it slides over, in at most 400 ms', run);
+    else check(t0 === t2 && t0 > 45 && !run.travel && (motion === 'off' ? !run.ends.length : run.ends.every((e) => e <= 120)), `R103: ${motion}: no travel`, run);
+    await p.context().close();
+    // Next at 100 ms: the first move ends at once, and the end is the same at every level.
+    p = await widgetsOf(PARTS, { motion }); w = box(p, 'A label walks along a row'); await w.scrollIntoViewIfNeeded(); await button(w, 'Next').click(); await p.waitForTimeout(100); await button(w, 'Next').click();
+    check(await stepOf(w) === 'Step 3 of 3', 'R103: Next while it moves'); await p.waitForTimeout(700);
+    place[motion] = await w.evaluate((x) => [x.querySelectorAll('.is-leaving').length, x.querySelector('.rd-stage').getAnimations({ subtree: true }).length, x.querySelector('.is-now').innerText, ...[...x.querySelectorAll('.is-now .rd-label, .is-now .rd-c')].map((e) => Math.round(e.getBoundingClientRect().left - x.getBoundingClientRect().left))].join());
+    check(place[motion].startsWith('0,0,'), `R103: ${motion}: nothing is left over`, place[motion]);
+    // Every step of every scene, there and back, as fast as a finger can.
+    const wild = await p.evaluate(async () => { const out = []; for (const x of document.querySelectorAll('[data-r-kind=scene]')) { const [b, n] = x.querySelectorAll('button'); for (let i = 0; i < 9; i++) { n.click(); if (i % 3 === 0) await new Promise((ok) => setTimeout(ok, 30)); } for (let i = 0; i < 9; i++) b.click(); await new Promise((ok) => setTimeout(ok, 520)); out.push(x.querySelector('.rd-pos').textContent.startsWith('Step 1 ') && x.querySelectorAll('.is-now').length === 1 && !x.querySelector('.is-leaving') && !x.querySelector('.rd-plain')); } return out; });
+    check(wild.length === 12 && wild.every(Boolean), `R103: ${motion}: fast clicks do no harm`, wild);
+    await p.context().close();
+  }
+  check(place.full === place.off && place.reduced === place.off, 'R103: the same picture at each level', place);
+
+  // Predict and spot (R95-R98).
+  p = await widgetsOf(CPP + BEG); w = box(p, 'What does this print?'); const kept = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'ghost.book.v1').sort())), before = await kept();
+  check(await w.locator('fieldset > legend').innerText() === 'What does the second line print?' && await w.getByRole('radio', { name: 'loaves', exact: true }).count() === 1 && await off(button(w, 'Check')), 'R96, R97: radios in a fieldset; Check is off');
+  await w.locator('input').first().focus(); await p.keyboard.press('Space'); check(!await off(button(w, 'Check')), 'R96: a choice switches Check on'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); check(await w.locator('input').nth(2).isChecked(), 'R97: arrow keys change the choice');
+  await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('Tab'); await heard(p); await p.keyboard.press('Enter'); said = await heard(p); let t = await words(w);
+  check(said.length === 1 && /^It prints loaves ?That is what the box holds\./.test(said[0]) && /12 Your guess/.test(t) && /loaves It prints this/.test(t) && !/wrong|not yet|incorrect/i.test(t) && await w.locator('.is-right').innerText().then(flat) === 'loaves It prints this', 'R96: a guess that is not it', [said, t]);
+  check(await p.evaluate(() => document.activeElement.textContent) === 'Try again', 'R96: Try again has the focus'); await p.keyboard.press('Enter'); check(!/Your guess|It prints/.test(await words(w)) && await w.locator('input:checked').count() === 0, 'R96: and starts over');
+  await w.locator('input').nth(1).focus(); await p.keyboard.press('Space'); await button(w, 'Check').click(); t = await words(w); check(/loaves Your guess\. It prints this/.test(t) && /Yes Quotes mean/.test(t), 'R96: the right guess', t);
+  await button(w, 'Try again').click(); await button(w, 'I\u2019m not sure, show me').click(); t = await words(w); check(/It prints loaves/.test(t) && !/Your guess/.test(t) && await button(w, 'Try again').count() === 1, 'R98: show me', t);
+  check(before === await kept(), 'R94, R98: nothing is stored'); await p.context().close();
+  p = await widgetsOf(DOING); w = box(p, 'What does this print?'); const field = w.locator('.rd-field'); check(await off(button(w, 'Check')), 'typed: Check is off'); await field.fill('33'); await field.press('Enter'); t = await words(w);
+  check(/It prints 6 That would be the two texts side by side\. 3 and 3 make 6\./.test(t), 'R95: a typed guess with its own reply', t); await button(w, 'Try again').click(); check(await field.inputValue() === '' && await field.evaluate((e) => e === document.activeElement), 'typed: Try again'); await field.fill(' 6 '); await field.press('Enter'); check(/Yes 3 and 3 make 6\./.test(await words(w)), 'typed: right', await words(w));
+  w = box(p, 'Find the mistake'); check(await w.getByRole('radio').count() === 3 && await w.locator('label').first().innerText().then(flat).then((x) => /^1 ?: ?int jam = 4$/.test(x)), 'R97: a line with its number', await w.locator('label').first().innerText());
+  await w.locator('label').nth(1).click(); await button(w, 'Check').click(); t = await words(w); check(/It is line 1\. Line 2: This line is fine\. The ; at the end is missing\. Put right: int jam = 4;/.test(t) && !/Look at another/.test(t), 'R96: the spot widget', t); await p.context().close();
+
+  // Checkpoints (R110-R112): a wrong answer gives nothing away, the last right one ends the section.
+  p = await widgetsOf(DOING); w = box(p, 'Check yourself'); const fill = w.locator('.rd-ck').first(), gaps = fill.locator('input'); await gaps.nth(0).fill('int'); await gaps.nth(1).fill('Buns'); await gaps.nth(1).press('Enter'); t = await words(fill);
+  check(/Not yet Gap 2\. Capital letters matter in C\+\+\./.test(t) && !/buns.*This one|One way/.test(t) && await button(fill, 'Show me').isHidden() && await gaps.nth(1).evaluate((e) => e.classList.contains('is-bad')), 'R111: the reason, and nothing given away', t);
+  await gaps.nth(0).fill('string'); await gaps.nth(1).fill('buns'); await button(fill, 'Check').click(); t = await words(fill); check(/Gap 1\. Which word says: a whole number\?/.test(t) && await button(fill, 'Show me').isVisible(), 'R111: after two tries, Show me', t);
+  await button(fill, 'Show me').click(); check(await gaps.nth(1).inputValue() === 'buns' && await w.locator('.rd-tag').textContent() === '0 of 2', 'R111: shown does not count'); await button(fill, 'Try again').click(); await gaps.nth(0).fill('int'); await gaps.nth(1).fill('buns'); await button(fill, 'Check').click();
+  check(await w.locator('.rd-tag').textContent() === '1 of 2' && !/Section done/.test(await words(w)), 'R111: tried again, it does'); await p.context().close();
+  for (const id of [BEG, 'exp.unique-ptr']) {
+    p = await visit({ hash: CPP + id, viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true }); await shown(p); await p.waitForTimeout(80); await listen(p); w = box(p, 'Check yourself');
+    const items = site.book.chapters.flatMap((c) => c.sections).find((s) => s.id === id).blocks.find((b) => b.t === 'check').d;
+    for (const [i, item] of items.entries()) {
+      const one = w.locator('.rd-ck').nth(i), bad = item.options ? item.options.findIndex((o) => !o.ok) : 0, good = item.options ? item.options.findIndex((o) => o.ok) : item.answer - 1;
+      if (item.options || item.fmt === 'spot_mistake') { await one.locator('label').nth(bad === good ? 2 : bad).tap(); await button(one, 'Check').tap(); t = await words(one); check(/Not this one/.test(t) && /Not yet/.test(t) && !await one.locator('.is-right').count() && !/It is |This one/.test(t.replace(/Not this one/, '')), `R111: ${id} ${i + 1}: a wrong answer`, t); await one.locator('label').nth(good).tap(); } else await one.locator('input').fill(item.expect);
+      await heard(p); await button(one, 'Check').tap();
+    }
+    said = await heard(p); check(said.length === 1 && /^Yes.*Section done\.$/.test(said[0]) && /Section done\./.test(await words(w)) && await w.locator('.rd-tag').textContent() === '3 of 3', `R112: ${id}: one message at the end`, said);
+    check((await record(p)).b.cpp.c.join() === id && !/^h1|^body/.test(await focus(p)), 'R112: recorded; the focus stays', await focus(p)); await p.context().close();
+  }
+
+  // By touch at 375, at each level: the same words come out.
+  const texts = {};
+  for (const motion of ['full', 'reduced', 'off']) {
+    p = await widgetsOf(CPP + BEG, { motion, viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
+    await box(p, 'Tap a piece to see what it does').locator('.rd-parts button').nth(4).tap(); await button(box(p, 'Two boxes on a shelf'), 'Next').tap(); await button(box(p, 'Two boxes on a shelf'), 'Next').tap();
+    w = box(p, 'Change the 12. What will the screen show?'); await w.locator('textarea').fill('int loaves = 40;\nstd::cout << loaves;'); await button(w, 'Show output').tap(); w = box(p, 'Your turn'); await button(w, 'Hint').tap(); await w.locator('textarea').fill('int trays = 6;'); await button(w, 'Check').tap();
+    w = box(p, 'What does this print?'); await w.locator('label').first().tap(); await button(w, 'Check').tap(); await p.waitForTimeout(700); texts[motion] = (await p.locator('.rd-w').evaluateAll((l) => l.map((x) => x.innerText).join('\n'))).replace(/\s+/g, ' ');
+    check(['The semicolon.', 'Step 3 of 3', 'It prints 40', 'Hint. Type, name', 'Yes That does what', 'Your guess'].every((x) => texts[motion].includes(x)), 'R75: every kind by touch, ' + motion, texts[motion]); await p.context().close();
+  }
+  check(texts.full === texts.off && texts.reduced === texts.off, 'the motion level changes no words');
+  // The plain fence of a book, and what is off when a section opens.
+  p = await visit({ hash: CPP + 'exp.unique-ptr' }); await shown(p); check(!/could not start/.test(await p.textContent('.rd-page')) && (await p.evaluate(() => window.__said)).every((x) => /^Achievement/.test(x)), 'R76: no widget fails, and none speaks on opening', await p.evaluate(() => window.__said)); await p.context().close();
+  const old = site.files.get('/books/book-cpp.json'), book = JSON.parse(old); book.chapters[0].sections[3].blocks = [{ t: 'text', h: 'a &lt;b&gt;\n  c' }]; site.files.set('/books/book-cpp.json', JSON.stringify(book));
+  p = await visit({ hash: CPP + BEG }); await shown(p); check(await p.locator('.rd-col .rd-codebox > .rd-out').textContent() === 'a <b>\n  c' && !await p.locator('.rd-w').count(), 'R70: a `text` fence is text, not a widget', await p.textContent('.rd-col')); await p.context().close(); site.files.set('/books/book-cpp.json', old);
+
+  // Contrast, targets and small text with every widget in use, in both themes.
+  for (const theme of ['ghost', 'paper']) for (const width of [375, 1280]) for (const hash of [PARTS, DOING]) {
+    p = await widgetsOf(hash, { store: { 'ghost.theme': theme }, viewport: { width, height: 900 } });
+    for (const x of await p.locator('[data-r-kind=scene] .rd-main-btn').all()) await x.click();
+    for (const x of await p.locator('.rd-opt:nth-of-type(2)').all()) await x.click();
+    for (const x of await p.locator('.rd-field').all()) await x.fill('zz');
+    await p.evaluate(() => [...document.querySelectorAll('.rd-parts button:first-child, [data-r-kind=predict] .rd-main-btn, [data-r-kind=spot] .rd-main-btn, [data-r-kind=check] .rd-main-btn, [data-r-kind=cell] .rd-btns button')].filter((x) => x.textContent !== 'Reset').forEach((x) => x.click())); await p.waitForTimeout(60);
+    const r = await p.evaluate(contrast), small = await p.evaluate(targets, width <= 1000 ? 44 : 32); check(r.texts > 60 && !r.bad.length && !r.small.length && !small.length, `R51, R77, R141: widgets of ${hash} at ${width}, ${theme}`, { bad: r.bad, small: r.small, targets: small }); await p.context().close();
+  }
+});
+
+/* ---------- T10 ---------- */
+await part('T10', 'cells: tasks, outputs, programs that run', async () => {
+  const type = (w, code) => w.locator('textarea').fill(code), out = (w) => words(w.locator('.rd-res')), press = async (w, name) => { await button(w, name).click(); await w.page().waitForTimeout(30); return out(w); };
+  let p = await widgetsOf(CPP + BEG), w = box(p, 'Your turn'), t;
+  const stored = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'ghost.book.v1').sort())), before = await stored();
+  check(await w.locator('textarea').inputValue() === 'int' && await w.locator('.rd-tag').textContent() === 'C++' && await off(button(w, 'Reset')), 'R84, R88: the start, the language, Reset is off');
+  for (const code of ['int trays = 6;', 'int trays{6};', 'int   trays=6 ;', '  int trays = 6; // six']) { await type(w, code); t = await press(w, 'Check'); check(/^Yes /.test(t), 'R81: right: ' + code, t); }
+  for (const [code, say] of [['trays = 6;', 'The box does not exist yet'], ['auto trays = 6;', 'auto is a real C++ word'], ['int trays = 6', 'One mark is missing'], ['int trays;', 'Now give it its first value'], ['int tray = 6;', 'Fill this from left to right'], ['double trays = 6;', 'Fill this from left to right'], ['int trays = "6";', 'Fill this'], ['zzz {{{', 'Fill this']]) {
+    await type(w, code); t = await press(w, 'Check'); check(/^Not yet /.test(t) && t.includes(say) && !/structure/i.test(t), 'R81: not yet: ' + code, t);
+  }
+  await type(w, '  '); t = await press(w, 'Check'); check(/The box is empty/.test(t), 'an empty box is not wrong', t);
+  await heard(p); await type(w, 'int trays = \u201c6\u201d;'); await w.locator('textarea').press('Control+Enter'); await p.waitForTimeout(40); let said = await heard(p); check(said.length === 1 && /curly quotes/.test(said[0]) && await w.locator('textarea').inputValue() === 'int trays = "6";', 'R88: curly quotes; Ctrl+Enter', said);
+  await type(w, '<img src=x onerror=window.__x=1>'); await press(w, 'Check'); check(await p.evaluate(() => !window.__x && !document.querySelector('.rd-w img')), 'R62: typed markup stays text');
+  check(await button(w, 'Hint').count() === 1, 'R89: a hint'); await button(w, 'Hint').click(); check(/^Hint\. Type, name/.test(await words(w.locator('.rd-hints'))) && await off(button(w, 'Hint')), 'R89: one press, one hint', await words(w.locator('.rd-hints')));
+  await press(w, 'Reset'); check(await w.locator('textarea').inputValue() === 'int' && await off(button(w, 'Reset')) && await out(w) === '', 'R88: Reset');
+  await w.locator('textarea').focus(); await p.keyboard.press('Tab'); check(await p.evaluate(() => document.activeElement.tagName) === 'BUTTON', 'R88: Tab leaves the box');
+  check(before === await stored() && await app(p, (a) => a.track) !== 'cpp', 'R81, R89: no attempt and no hint is recorded');
+  // vary (R82)
+  w = box(p, 'Change the 12. What will the screen show?'); const two = (a, b = 'std::cout << loaves;') => `${a}\n${b}`; check(/This page reads your code; it does not run it\. Outputs were recorded from a real compiler\./.test(await words(w)), 'R84: said at the first cell of the book');
+  for (const [code, want] of [[two('int loaves = 0;'), /^It prints 0$/], [two('int loaves = 999;'), /^It prints 999$/], ['int  loaves=007 ;/* x */ std::cout<<loaves ; // y', /^It prints 7$/], [two('int loaves = 1000;'), /^I can\u2019t show that one\. This page has no C\+\+ compiler\. It knows what this program prints for any whole number from 0 to 999\.$/],
+    [two('int loaves = -1;'), /can\u2019t show/], [two('int loaves = 1.5;'), /can\u2019t show/], [two('int loaves = 5u;'), /can\u2019t show/], [two('int rolls = 5;', 'std::cout << rolls;'), /can\u2019t show/], [two('int loaves = 5;', 'std::cout << loaves + 1;'), /can\u2019t show/],
+    [two('int loaves = 5'), /^Not yet C\+\+ would stop here: a ; is missing\.$/], [two('int loaves = 5;', 'std::cout << loaves'), /a ; is missing/], [two('int loaves = 5;', 'std::cout << "loaves;'), /C\+\+ would stop here: a text has no closing "/], ['', /can\u2019t show/]]) { await type(w, code); t = await press(w, 'Show output'); check(want.test(t), 'R82: ' + JSON.stringify(code), t); }
+  await p.context().close();
+  p = await widgetsOf(DOING); w = box(p, 'Change both numbers'); const three = (r, c, more = '') => `int rows = ${r};\nint cols = ${c};\nstd::printf("%d", rows * cols + 1);${more}`;
+  check(/one's|This page reads your code/.test(await words(w)), 'R84: the first cell of this book says it too');
+  for (const [code, want] of [[three(9, 99), /^It prints 892$/], [three(1, -5), /^It prints -4$/], [three(3, 0), /^It prints 1$/], [three(0, 4), /can\u2019t show.*r from 1 to 9, c from -5 to 99/], [three(3, -6), /can\u2019t show/], [three(-3, 4), /can\u2019t show/], [three(3, 4, ' int x;'), /can\u2019t show/]]) { await type(w, code); t = await press(w, 'Show output'); check(want.test(t), 'R82: two slots: ' + code.split('\n').slice(0, 2).join(' '), t); }
+  w = box(p, 'Your turn'); await type(w, 'int i = 0;'); t = await press(w, 'Check'); check(/^Not yet Type, name, equals sign/.test(t), 'R81: CUDA, not yet', t); await type(w, 'int i = threadIdx.x;'); t = await press(w, 'Check'); check(/^Yes Every thread gets its own number\.$/.test(t), 'R81: CUDA, right', t);
+  for (const k of ['Hint', 'Next hint', 'Next hint']) await button(w, k).click(); check(/Hint 1\. .*Hint 2\. .*Hint 3\. /.test(await words(w.locator('.rd-hints'))) && await off(button(w, 'Hint')), 'R89: three hints, one at a time', await words(w.locator('.rd-hints')));
+  w = box(p, 'No words for a wrong answer here'); await type(w, 'int week = 7;'); t = await press(w, 'Check'); check(/^Yes .*A real compiler prints: 7$/.test(t), 'R81: with its output', t); await p.context().close();
+  p = await widgetsOf(CPP + 'exp.unique-ptr'); w = box(p, 'Your turn'); check(!/This page reads your code/.test(await words(w)), 'R84: and only there');
+  for (const code of ['auto mixer = std::make_unique<Mixer>(3);', 'std::unique_ptr<Mixer> mixer = std::make_unique<Mixer>(3);']) { await type(w, code); t = await press(w, 'Check'); check(/^Yes /.test(t), 'R81: ' + code, t); }
+  await type(w, 'Mixer mixer(3);'); t = await press(w, 'Check'); check(/^(I can\u2019t tell This page checks code by its shape|Not yet )/.test(t) && !/structure mismatch/.test(t), 'R81: a form that is not known is not called wrong', t); await p.context().close();
+
+  // JavaScript (R85, R87)
+  p = await widgetsOf(CELLS('javascript')); w = box(p, 'Your turn'); await button(w, 'Run').click(); await w.locator('.rd-res-t').waitFor(); t = await out(w); check(/^Not yet 5 The task asks for: 6$/.test(t), 'R85: JavaScript runs, and the task asks for more', t);
+  await type(w, 'console.log(2 + 4);'); await p.keyboard.press('Control+Enter'); await w.locator('.is-ok').waitFor(); check(/^Yes 6$/.test(await out(w)), 'R85: right', await out(w));
+  w = box(p, 'A loop that never ends'); await heard(p); await button(w, 'Run').click(); check(await button(w, 'Stop').count() === 1 && await w.locator('[aria-busy=true]').count() === 1, 'R85: it reads Stop');
+  await box(p, 'Your turn').locator('.rd-main-btn').click(); await p.waitForTimeout(1300); check(/Still running/.test(await out(w)) && /Still waiting for the program before it/.test(await out(box(p, 'Your turn'))), 'R85: after a second it says so, and the second one waits', [await out(w), await out(box(p, 'Your turn'))]);
+  await w.locator('.is-no').waitFor({ timeout: 6000 }); t = await out(w); check(/^It ran for 3 seconds without finishing\. Is there a loop that never ends\?$/.test(t) && await button(w, 'Run').count() === 1 && !await w.locator('[aria-busy]').count(), 'R85: an endless loop', t);
+  await box(p, 'Your turn').locator('.is-ok').waitFor({ timeout: 4000 }); said = await heard(p); check(said.findIndex((x) => /It ran for 3/.test(x)) < said.lastIndexOf('Yes6') || said.findIndex((x) => /It ran for 3/.test(x)) < said.lastIndexOf('Yes 6'), 'R85: two quick runs come in order', said);
+  await button(w, 'Run').click(); await p.waitForTimeout(200); await button(w, 'Stop').click(); check(await out(w) === 'Stopped.' && await button(w, 'Run').count() === 1, 'R85: Stop', await out(w));
+  w = box(p, 'Many lines'); const draw = await w.evaluate((x) => new Promise((ok) => { new PerformanceObserver((l) => l.getEntries().forEach((e) => { x.long = Math.max(x.long || 0, e.duration); })).observe({ type: 'longtask' }); const o = new MutationObserver(() => { const s = x.querySelector('samp'); if (s) { o.disconnect(); setTimeout(() => ok({ long: x.long || 0, lines: s.textContent.split('\n').length, end: s.parentNode.nextSibling.textContent }), 100); } }); o.observe(x, { childList: true, subtree: true }); x.querySelector('.rd-main-btn').click(); }));
+  check(draw.lines === 200 && draw.end === 'and 9800 more lines' && draw.long < 100, 'R87: 10,000 lines', draw);
+  w = box(p, 'A name that is not there'); await button(w, 'Run').click(); await w.locator('.is-no').waitFor(); t = await out(w); check(/^It stopped with an error before .*loaves is not defined/.test(t), 'R87: what it printed, then the message', t);
+  // Closing while it runs, then a graded answer (T10).
+  w = box(p, 'A loop that never ends'); await button(w, 'Run').click(); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await gone(p); await line(p, 'start javascript'); await app(p, (a) => { a._replaceBuffer(a.currentQ.assertion.structure || a.currentQ.solution || 'let x = 1;'); }); const t0 = Date.now(); await p.keyboard.press('Control+Shift+Enter'); await idle(p); await p.waitForTimeout(80);
+  check(/Correct\.|Incorrect\./.test(await screen(p)) && Date.now() - t0 < 2500, 'R85: closed while it ran: the next answer is graded at once', [Date.now() - t0, (await screen(p)).slice(-300)]); await p.context().close();
+
+  // SQL (R87)
+  p = await widgetsOf(CELLS('sql')); w = box(p, 'Three makes'); await button(w, 'Run').click(); await w.locator('table').waitFor({ timeout: 20000 });
+  check(await w.locator('th[scope=col]').allTextContents().then((x) => x.join()) === 'id,make' && await w.locator('tbody tr').allInnerTexts().then((x) => x.map(flat).join('/')) === '1 Honda/2 NULL/3 <b>Ford</b>' && /3 rows/.test(await out(w)), 'R87: a table, and markup in it is text', await w.locator('.rd-res').innerHTML());
+  w = box(p, 'Sixty rows'); await button(w, 'Run').click(); await w.locator('table').waitFor(); check(await w.locator('tbody tr').count() === 50 && /60 rows .*and 10 more rows$/.test(await out(w)), 'R87: fifty rows at most', (await out(w)).slice(-60));
+  w = box(p, 'A query that never ends'); await button(w, 'Run').click(); await w.locator('.is-no').waitFor({ timeout: 9000 }); check(/^It ran for 4 seconds without finishing\./.test(await out(w)), 'R85: an endless query', await out(w));
+  w = box(p, 'Three makes'); await type(w, 'SELEC 1'); await button(w, 'Run').click(); await w.locator('.is-no').waitFor({ timeout: 20000 }); check(/^It stopped with an error .*syntax/i.test(await out(w)), 'R87: a query that is wrong', await out(w)); await p.context().close();
+
+  // Python (R86)
+  let from = widgets.asked.length; const asks = [], load = 'Run (loads Python once, about 10 MB)';
+  p = await widgetsOf(CELLS('python')); p.on('request', (r) => { if (/pyodide/.test(r.url())) asks.push(r.url()); }); await p.waitForTimeout(400); w = box(p, 'Your turn');
+  check(!asks.length && !widgets.asked.slice(from).some((x) => /pyodide/.test(x)) && await button(w, load).count() === 1, 'R86: opening the page asks for no Python', widgets.asked.slice(from));
+  widgets.fail.add('/pyodide-worker.js'); await button(w, load).click(); await w.locator('.is-no').waitFor({ timeout: 20000 }); check(/^Python did not load\. Check the connection, then try again\./.test(await out(w)) && await button(w, 'Try again').count() === 1, 'R86: it did not load', await out(w)); widgets.fail.clear();
+  await button(w, 'Try again').click(); await p.waitForTimeout(100); check(/Loading Python/.test(await out(w)) && await button(w, 'Stop').count() === 1, 'R86: it says that it loads', await out(w)); const other = box(p, 'A name that is not there'); await other.locator('textarea').fill('print(1)\nprint(loaves)'); check(true, 'R86: the page goes on meanwhile');
+  await w.locator('.is-ok').waitFor({ timeout: 90000 }); check(/^Yes good bread$/.test(await out(w)) && await button(other, load).count() + await button(other, 'Run').count() === 1, 'R85: Python', await out(w));
+  await other.locator('.rd-main-btn').click(); await other.locator('.is-no').waitFor({ timeout: 20000 }); t = await out(other); check(/^It stopped with an error NameError: name 'loaves' is not defined/.test(t) && await other.locator('details').count() === 1, 'R87: the message first, the rest behind it', t);
+  w = box(p, 'A loop that never ends'); await w.locator('.rd-main-btn').click(); await w.locator('.is-no').waitFor({ timeout: 12000 }); check(/^It ran for 5 seconds without finishing\. Is there a loop that never ends\?$/.test(await out(w)), 'R85: an endless loop in Python', await out(w)); await p.context().close();
+});
+
 /* ---------- T11 ---------- */
 await part('T11', 'a widget that throws, a reader that throws', async () => {
   const real = fs.readFileSync(new URL('../book-reader.js', import.meta.url), 'utf8'), empty = '  window.GhostReader = { api: 1';
@@ -926,18 +1187,6 @@ await part('T13', 'the glossary page', async () => {
 
 /* ---------- T14 ---------- */
 await part('T14', 'contrast, sizes, outline, narrow and large text', async () => {
-  const contrast = () => {
-    const num = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); const v = m ? m[1].split(/[ ,/]+/).map(Number) : [0, 0, 0, 0]; return [v[0], v[1], v[2], v[3] === undefined ? 1 : v[3]]; };
-    const over = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1), lum = (c) => { const f = c.slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
-    const back = (e) => { const stack = []; for (let x = e; x; x = x.parentElement) { const c = num(getComputedStyle(x).backgroundColor); stack.push(c); if (c[3] === 1) break; } return stack.reverse().reduce((b, c) => over(c, b), [0, 0, 0, 1]); };
-    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-    const root = document.getElementById('reader'), seen = (e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[aria-hidden]'); }, bad = [], small = [];
-    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let texts = 0;
-    while (walk.nextNode()) { const e = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || !seen(e) || e.closest('button:disabled, [aria-disabled="true"], option')) continue; texts++; const s = getComputedStyle(e), b = back(e), r = ratio(over(num(s.color), b), b); if (r < 4.5) bad.push([r.toFixed(2), walk.currentNode.data.trim().slice(0, 30), s.color]); if (parseFloat(s.fontSize) < 13) small.push([s.fontSize, walk.currentNode.data.trim().slice(0, 30)]); }
-    root.querySelectorAll('button, input:not([type=radio]), textarea, .rd-opt, select, .rd-next a, .rd-start').forEach((e) => { if (!seen(e) || e.disabled || e.getAttribute('aria-disabled') === 'true') return; const s = getComputedStyle(e); if (parseFloat(s.borderTopWidth) < 1 || s.borderTopColor === 'rgba(0, 0, 0, 0)') return; const b = back(e.parentElement), r = ratio(over(num(s.borderTopColor), b), b); if (r < 3) bad.push([r.toFixed(2), 'border of ' + (e.textContent || e.id).trim().slice(0, 24)]); });
-    return { texts, bad, small };
-  };
-  const targets = (min) => [...document.querySelectorAll('#reader button, #reader summary, #reader input:not([type=radio]), #reader textarea, #reader .rd-opt, #reader .rd-word a, #reader select, #reader .rd-toc a, #reader .rd-next a, #reader .rd-card > a, #reader .rd-start')].filter((e) => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 1).map((e) => [Math.round(e.getBoundingClientRect().height), e.textContent.trim().slice(0, 30)]).filter(([h]) => h < min);
   for (const theme of ['ghost', 'paper']) for (const width of [375, 1280, 1920]) {
     const p = await visit({ store: { 'ghost.theme': theme, 'ghost.book.v1': { v: 1, last: 'cpp', b: { cpp: { s: BEG, y: 0, r: ['beg.program', 'beg.printing'], c: ['beg.program'], m: [BEG] } } } }, viewport: { width, height: 900 }, hasTouch: width === 375, hash: '#book/cpp/' + BEG }), at = ` at ${width}, ${theme}`;
     await shown(p); check(await p.evaluate(() => document.documentElement.getAttribute('data-theme') || 'ghost') === theme, 'the theme is on' + at);
@@ -1171,6 +1420,6 @@ await part('SHIPPED', 'nothing of it shows while no book is final', async () => 
 });
 
 check(!errors.length, 'no page errors', errors);
-await browser.close(); await site.close(); await begSite.close();
+await browser.close(); await site.close(); await begSite.close(); await widgets.close();
 console.log(failed ? `\n${failed} of ${failed + passed} checks failed` : `\nREADER OK: ${passed} checks`);
 process.exit(failed ? 1 : 0);

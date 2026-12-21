@@ -3338,6 +3338,10 @@ def scene_part(track: str, text: str) -> dict:
         at = re.fullmatch(r"(\d+),(\d+)", opts.get("at", "0,0"))
         good = (rows * cols <= 64 and not set(opts) - {"at", "on", "seen", "groups", "as"} and all(opts.values())
                 and bool(at) and int(at.group(1)) < rows and int(at.group(2)) < cols)
+        for cells in (opts.get("on", "0"), opts.get("seen", "0")):     # 0,2,4-7
+            good = good and all(re.fullmatch(r"\d+(-\d+)?", x) and int(x.split("-")[0]) <= int(x.split("-")[-1]) < rows * cols
+                                for x in cells.split(","))
+        good = good and re.fullmatch(r"[1-9]\d*", opts.get("groups", "1")) is not None
         part.update(rows=rows, cols=cols, **opts)
     elif kind == "meter" and len(args) == 1 and re.fullmatch(r"\d+/[1-9]\d*", args[0]):
         used, total = map(int, args[0].split("/"))
