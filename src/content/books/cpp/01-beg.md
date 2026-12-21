@@ -87,7 +87,7 @@ piece: "Fresh bread\n" | the text | Everything between the quotes. The \n at the
 piece: ; | the semicolon | The end of the statement, like a full stop.
 ```
 
-The toolbox is the standard library, and [[std-prefix|std::]] is its label. In it lies [[cout|std::cout]], which stands for the screen. Say "see out", as if you lean out of a window.
+C++ brings a toolbox of its own, the standard library, and [[std-prefix|std::]] is its label. In it lies [[cout|std::cout]], which stands for the screen. Say "see out", as if you lean out of a window.
 
 The two arrows are the [[insertion-operator|insertion operator]]. That is a grand title for a small job. They take what is on their right and hand it to what is on their left. So they point the way the text travels.
 
@@ -757,7 +757,7 @@ hint: Use the names of the boxes, not the numbers inside them.
 says: The box now holds 15.
 ```
 
-You can now write a sum that C++ works out the way you meant. A sum with a star waits for you in <<qid:cpp_intro_05>>.
+You can now write a sum that C++ works out the way you meant. You will need one in <<qid:cpp_intro_05>>.
 
 ```checkpoint
 predict: What does this print?
@@ -931,7 +931,7 @@ choose: What does `!=` ask?
 
 Your program will be refused. Often. That happens to people who have done this for thirty years, usually before lunch. A refusal is not a verdict on you. It is a note that says where to look.
 
-Here is a program with a slip in it, and what the compiler has to say:
+Here is a program with a slip in it:
 
 ```cpp program id=misspelt error="was not declared in this scope"
 #include <iostream>
@@ -942,7 +942,7 @@ int main() {
 }
 ```
 
-It looks like a mouthful. Tap the pieces.
+That was the short version. The full message is more of a mouthful. Tap its pieces.
 
 ```widget anatomy id=read-the-message
 title: Reading a message, piece by piece
@@ -1010,7 +1010,7 @@ why: The closing quote is missing. To C++ the text goes on until the line ends, 
 
 ### What the compiler cannot see
 
-Some mistakes slip through. They show up at [[run-time|run time]], while the program is doing its work. The printed price is wrong, or everything stops.
+Some mistakes slip through. They show up at [[run-time|run time]], while the program is doing its work. A price comes out wrong, or everything stops.
 
 The worst kind breaks a rule that the compiler need not check, like looking in a box that never got a value. This is called [[undefined-behaviour|undefined behaviour]]. C++ then promises nothing. It may print nonsense. It may work all week, and fail on the day of the wedding cake. The cure is dull and it works: give every box its first value.
 
@@ -1044,7 +1044,7 @@ One chapter ago, a semicolon was half a smiley.
 - The computer starts at `main`: <<sec:cpp:beg.first-program|Your first program>>.
 - A variable is a labelled box with a type, a name and a value: <<sec:cpp:beg.variables|What a variable is>>.
 - An `int` box cuts off what stands behind the point: <<sec:cpp:beg.types|Kinds of value>>.
-- With `=`, the right side goes first: <<sec:cpp:beg.changing|Changing what is in the box>>.
+- With `=`, the right side goes first: <<sec:cpp:beg.changing|Changing what is in the box>>. In a sum, `*` goes before `+`: <<sec:cpp:beg.math|Doing sums>>.
 - `if` takes one road, `else` the other: <<sec:cpp:beg.decisions|Asking a question>>.
 - Fix the first error first: <<sec:cpp:beg.errors|When the compiler says no>>.
 
