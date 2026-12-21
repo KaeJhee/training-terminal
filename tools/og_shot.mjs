@@ -21,6 +21,7 @@
  */
 import path from 'path';
 import { pathToFileURL } from 'url';
+import { begSeed } from '../tests/lib/beg_seed.mjs';
 
 // Tracks whose answer key field the submit step below knows: SQL keys are
 // expected_query, C++ / CUDA / HIP keys are assertion.structure.
@@ -40,6 +41,7 @@ if (!chromium) { console.error('playwright chromium export not found'); process.
 
 const browser = await chromium.launch({ headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+await ctx.addInitScript(begSeed);   // the picture is of core questions: every beginner tier counts as tested out (E50)
 await ctx.addInitScript(() => {
   localStorage.setItem('ghost.motion', 'off');
   localStorage.setItem('ghost.theme', 'ghost');

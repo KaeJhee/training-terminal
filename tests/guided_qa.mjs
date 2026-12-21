@@ -14,11 +14,14 @@
  *   7 coach       the tables of LEARNING.md 2.12 and L-48
  *   8 fuzz        at least 20,000 seeded mutations of hand-tokenised lines
  *   9 cost        time bounds on hostile input
+ *  10 draw        drawExam and begOrder over 200 seeds and six shapes of pool (ENGINEERING.md 7.1)
+ *  11 copies      no exam question is a near copy of anything the learner has seen (LEARNING.md L-42)
  * Items come from LEARNING.md, tests/fixtures/beginner/ and src/content/beginner/.
  */
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import { examCopies } from './lib/exam_copies.mjs';
 import { REPO, readTemplate, extractClassBlock, loadGuidedEngine, loadPatternEngines } from './lib/template_extract.mjs';
 
 const VERBOSE = process.argv.includes('--verbose');
@@ -733,6 +736,124 @@ section('cost', () => {
   timed('30 x 30 x 30 accepted answers', 1000, () => G.grade(wide, ['f(name1, name2, zzz)', 'q', 'q'], { lang: 'python' }));
   timed('5 MB of input', 200, () => G.grade(OPTS, '\n'.repeat(5e6), { lang: 'cpp' }));
   sections.push(`cost: slowest call ${worst.toFixed(1)} ms`);
+});
+
+/* ------------------------------------------------------------ 10 draw */
+section('draw', () => {
+  const cut = (a, b) => { const i = tpl.indexOf(a), j = tpl.indexOf(b, i); if (i < 0 || j < 0) throw new Error('not in the template: ' + a); return tpl.slice(i, j); };
+  const fn = (name) => { const s = cut(`  function ${name}(`, '\n  }\n') + '\n  }\n'; return s; };
+  const N = Number(/BEG_EXAM_N = (\d+)/.exec(tpl)[1]);
+  check(N === 12, 'an exam has 12 questions', N);
+  const src = cut('/* EXAM_DRAW_BEGIN', '/* EXAM_DRAW_END */');
+  const load = (code) => {
+    const box = vm.createContext(Object.create(null));
+    vm.runInContext(`'use strict'; const BEG_EXAM_N = ${N};
+      Object.defineProperty(Math, 'random', { get() { throw new Error('used Math.random'); } });
+      ${fn('hash32')} ${fn('mulberry32')} ${code}
+      globalThis.draw = (p, s, l) => JSON.stringify(drawExam(JSON.parse(p), s, JSON.parse(l)));
+      globalThis.order = (it, s) => JSON.stringify(begOrder(JSON.parse(it), s));`, box);
+    return { draw: (p, s, l) => JSON.parse(box.draw(JSON.stringify(p), s, JSON.stringify(l))), order: (it, s) => JSON.parse(box.order(JSON.stringify(it), s)), seedOf: (s) => vm.runInContext(`hash32(${JSON.stringify(s)})`, box) };
+  };
+  const real = load(src);
+  // `typed` of each group are typed: half of them fill_gap, half predict with `expect`.
+  const pool = (sizes, typed) => sizes.flatMap((n, g) => Array.from({ length: n }, (_, i) => {
+    const it = { id: `g${g}_${i}`, group: 'g' + g };
+    if (i < typed) return i % 2 ? { ...it, fmt: 'fill_gap', blanks: [{ accept: ['x'] }] } : { ...it, fmt: 'predict', expect: 'x' };
+    return { ...it, fmt: ['choose', 'predict', 'spot_mistake'][i % 3], options: [{ text: 'a' }, { text: 'b' }] };
+  }));
+  const SHAPES = { '6 x 6 (every track, L-40)': pool(Array(6).fill(6), 3), '6 x 5': pool(Array(6).fill(5), 2), '8, 30 items': pool([4, 4, 4, 4, 4, 4, 3, 3], 2),
+    '10 x 3': pool(Array(10).fill(3), 2), '12 x 3': pool(Array(12).fill(3), 2), '7, uneven': pool([9, 6, 5, 4, 3, 3, 3], 2) };
+  /** What is wrong with 200 attempts in a row. */
+  const problems = (draw, p) => {
+    const out = new Set(), byId = new Map(p.map((it) => [it.id, it])), groups = new Set(p.map((it) => it.group)), reached = new Set(), firsts = new Set();
+    let last = [];
+    for (let s = 0; s < 200; s++) {
+      const seed = real.seedOf('seed ' + s), ids = draw(p, seed, last), items = ids.map((id) => byId.get(id));
+      if (ids.length !== N || new Set(ids).size !== N || items.includes(undefined)) { out.add('12 distinct items'); continue; }
+      const n = [...groups].map((g) => items.filter((it) => it.group === g).length);
+      if (Math.max(...n) - Math.min(...n) > 1) out.add('groups differ by more than 1');
+      if (items.filter((it) => it.blanks || it.expect !== undefined).length < 5) out.add('fewer than 5 typed');
+      if (last.length && ids.filter((id) => !last.includes(id)).length < 9) out.add('fewer than 9 new');
+      if (JSON.stringify(draw(p, seed, last)) !== JSON.stringify(ids)) out.add('not the same for one seed');
+      ids.forEach((id) => reached.add(id)); firsts.add(items[0].group);
+      last = ids;
+    }
+    if (reached.size !== p.length) out.add('an item is never drawn');
+    if (firsts.size !== groups.size) out.add('a group is never first');
+    return [...out];
+  };
+  for (const [name, p] of Object.entries(SHAPES)) { const got = problems(real.draw, p); check(!got.length, `200 seeds, ${name}`, got); }
+  // The fixture's 12 items: every one is in the exam. Too small a pool gives what there is, and ends.
+  const fixture = ITEMS.filter((x) => /_bx_/.test(x.it.id) && x.from.startsWith('tests/')).map((x) => x.it);
+  check(new Set(real.draw(fixture, 7, [])).size === 12, 'the fixture is one valid exam');
+  check(real.draw(pool([1, 2, 1], 1), 7, []).length === 4 && real.draw([], 7, []).length === 0, 'a pool that is too small');
+  check(JSON.stringify(real.draw(fixture, 1, [])) !== JSON.stringify(real.draw(fixture, 2, [])), 'another seed, another order');
+  // Must fail: each rule taken out of the source.
+  const six = SHAPES['6 x 5'], few = pool(Array(6).fill(6), 1);
+  check(problems(real.draw, few).join() === 'fewer than 9 new', '6 typed in all: always 5 of them, so the retake is less fresh', problems(real.draw, few));
+  for (const [what, from, to, p] of [
+    ['fewer than 9 new', 'own.filter((it) => !old(it)).concat(own.filter(old))', 'own', six],
+    ['fewer than 5 typed', 'length < 5; i--', 'length < 0; i--', few],
+    ['groups differ by more than 1', 'if (g[k] && out.length < BEG_EXAM_N) out.push(g[k]);', 'if (!k) g.forEach((x) => { if (out.length < BEG_EXAM_N) out.push(x); });', six],
+    ['12 distinct items', '&& !out.includes(it)', '', few],
+    ['an item is never drawn', 'begMix(pool.filter((it) => it.group === g), rnd)', 'pool.filter((it) => it.group === g)', SHAPES['7, uneven']],
+    ['a group is never first', 'return begMix(out, rnd).map(', 'return out.sort((a, b) => (a.group < b.group ? -1 : 1)).map(', SHAPES['12 x 3']],
+  ]) {
+    check(src.split(from).length === 2, 'the source has ' + from);
+    const got = problems(load(src.replace(from, to)).draw, p);
+    check(got.includes(what), `REFUSED: a draw without that rule: ${what}`, got);
+  }
+  // The order of the options.
+  const four = { id: 'a', options: [1, 2, 3, 4].map((text) => ({ text })) }, places = new Set(), all = new Set();
+  for (let s = 0; s < 200; s++) {
+    const o = real.order(four, real.seedOf('o' + s));
+    check(o.slice().sort().join() === '0,1,2,3' && real.order(four, real.seedOf('o' + s)).join() === o.join(), 'an order of four, the same for one seed', o);
+    o.forEach((x, i) => places.add(x + ':' + i)); all.add(o.join());
+  }
+  check(places.size === 16 && all.size === 24, 'every option in every place', [places.size, all.size]);
+  check(real.order({ ...four, fixed: true }, 5).join() === '0,1,2,3' && real.order({ id: 'x' }, 5).length === 0, '`fixed` keeps the order; no options, no order');
+});
+
+/* ------------------------------------------------------------ 11 copies */
+section('copies', () => {
+  const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''), itemsOf = (f) => (read(f) ? JSON.parse(read(f)).items : []);
+  /** The questions, the items and the pages of a tier folder. */
+  const tierOf = (dir) => ({
+    pool: itemsOf(path.join(dir, 'exam.json')), others: itemsOf(path.join(dir, 'items.json')).map((it) => ({ where: it.id, it })),
+    texts: fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort().map((f) => ({ where: f, text: read(path.join(dir, f)) })),
+  });
+  const say = (x) => `${x.id} and ${x.where}: ${x.why}: ${x.what}`;
+  const fx = tierOf(path.join(REPO, 'tests', 'fixtures', 'beginner', 'cpp'));
+  check(fx.pool.length === 12 && fx.others.length === 10 && fx.texts.length === 4, 'the fixture tier was read');
+  const run = (pool, others = fx.others, texts = fx.texts) => examCopies(pool, others, texts, G, 'cpp');
+  for (const x of run(fx.pool)) check(false, 'L-42 ' + say(x));
+  // The tracks: an error once a track is ready, a note while it is being written.
+  const base = path.join(REPO, 'src', 'content', 'beginner'), ready = JSON.parse(read(path.join(base, 'index.json'))).ready;
+  for (const t of fs.readdirSync(base).filter((d) => LANGS.includes(d))) {
+    const { pool, others, texts } = tierOf(path.join(base, t));
+    if (ready.includes(t)) check(pool.length === 36 && others.length === 10, `${t}: 36 questions and 10 items were read`);
+    for (const x of examCopies(pool, others, texts, G, t)) ready.includes(t) ? check(false, 'L-42 ' + say(x)) : notes.push('L-42 ' + say(x));
+  }
+  // Must fail: copies as a tired author makes them.
+  const by = (id) => JSON.parse(JSON.stringify(fx.pool.concat(fx.others.map((o) => o.it)).find((it) => it.id === id)));
+  const as = (it, id, change) => { const out = { ...it, id, group: 'steps' }; change(out); return out; };
+  const sub = (it, ...pairs) => { let s = JSON.stringify(it); pairs.forEach(([a, b]) => { s = s.split(a).join(b); }); return JSON.parse(s); };
+  const refused = (what, item, where, ...why) => {
+    const got = run([...fx.pool, item]).filter((x) => x.id === item.id || x.where === item.id), hit = got.filter((x) => x.id === where || x.where === where).map((x) => x.why);
+    check(why.every((w) => hit.includes(w)), `REFUSED: ${what}`, got.map(say));
+  };
+  refused('a tier item with new numbers', sub(by('cpp_beg_08'), ['cpp_beg_08', 'cpp_bx_90'], ['2', '4'], ['5', '7']), 'cpp_beg_08', 'prompt', 'line', 'near');
+  refused('a pool item with new names and numbers', sub(by('cpp_bx_09'), ['cpp_bx_09', 'cpp_bx_90'], ['fuel', 'water'], ['40', '30']), 'cpp_bx_09', 'near');
+  refused('the same options in another order', as(by('cpp_bx_08'), 'cpp_bx_90', (it) => { it.prompt = 'A box needs a name. Pick one that works.'; it.options.reverse(); }), 'cpp_bx_08', 'options');
+  refused('a prompt with other numbers', as(by('cpp_bx_05'), 'cpp_bx_90', (it) => { it.prompt = it.prompt.replace('11', '12'); it.code = ['[[1]] a_b [[2]] 1[[3]]']; }), 'cpp_bx_05', 'prompt');
+  refused('the line of a page', as(by('cpp_bx_07'), 'cpp_bx_90', (it) => { it.prompt = 'What goes in the gap?'; it.code = ['std::[[1]] << "Lights on";']; it.blanks = [{ accept: ['cout'], label: 'the screen' }]; }), 'page-1.md', 'shown');
+  refused('the line of a hint', as(by('cpp_bx_06'), 'cpp_bx_90', (it) => { it.code = ['int a_x = 1;', 'int 4 = b_x;', 'int belt_count = 0;']; it.answer = 2; it.fix = 'int b_x = 4;'; }), 'cpp_beg_10', 'shown');
+  refused('one line of a pool item', as(by('cpp_bx_01'), 'cpp_bx_90', (it) => { it.code = ['int fuel = 9;', 'std::cout << "Z";', 'std::cout << fuel;']; }), 'cpp_bx_09', 'line');
+  refused('a pool item with another text on the screen', sub(by('cpp_bx_03'), ['cpp_bx_03', 'cpp_bx_90'], ['Wash bay free', 'Gate two shut']), 'cpp_bx_03', 'near');
+  refused('a pool item with other letters', as(sub(by('cpp_bx_01'), ['\\"C\\"', '\\"X\\"'], ['\\"A\\"', '\\"Y\\"'], ['\\"B\\"', '\\"Z\\"']), 'cpp_bx_90', () => {}), 'cpp_bx_01', 'near');
+  // Must pass: a standard question about other code.
+  const fine = as(by('cpp_bx_09'), 'cpp_bx_90', (it) => { it.code = ['int keys = 3;', 'int doors = keys;', 'keys = 8;', 'std::cout << doors + keys;']; });
+  check(!run([...fx.pool, fine]).length, 'accepted: the same standard question about other code', run([...fx.pool, fine]).map(say));
 });
 
 /* ------------------------------------------------------------ report */

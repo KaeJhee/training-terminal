@@ -96,8 +96,9 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { Worker, MessageChannel } from 'worker_threads';
 import { spawn, spawnSync } from 'child_process';
-import { loadPatternEngines } from './lib/template_extract.mjs';
+import { loadGuidedEngine, loadPatternEngines } from './lib/template_extract.mjs';
 import { bookPieces, gradingUnits, bookNearCopies, reservedNames, reservedInBook, promptLeaks } from './lib/book_leak.mjs';
+import { examCopies } from './lib/exam_copies.mjs';
 import { BARS, STATEMENT_MIN_TOKENS, maskedTokens, dice } from './lib/near_copy.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -1263,7 +1264,7 @@ async function checkBook(dir) {
   if (!py) return { dir, skipped: 'no python3 to run build.py --dump-book' };
   const r = spawnSync(py, ['build.py', '--dump-book', 'cpp', '--content', root], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
   if (!r.stdout || r.status === 2) return { dir, harnessError: 'build.py --dump-book cpp: ' + (r.stderr || 'no output').trim().slice(0, 400) };
-  const pieces = bookPieces(JSON.parse(r.stdout));
+  const dump = JSON.parse(r.stdout), pieces = bookPieces(dump);
   if (!pieces.codes.length && !pieces.texts.length) return { dir, skipped: 'nothing written yet' };
   const units = gradingUnits(pieces.codes);
   const bank = questionsFor('cpp').map(({ q }) => q);
@@ -1288,6 +1289,10 @@ async function checkBook(dir) {
   reservedInBook(E, pieces.codes, reserved).forEach((x) => found.push(`B32 ${x.where} (${x.scope}) declares \`${x.name}\`, a name reserved for ${x.of}`));
   const prompts = [...bank, ...items, ...exam].map((q) => ({ id: q.id, prompt: q.prompt || '' }));
   promptLeaks(pieces, prompts, exam, E).forEach((x) => found.push(`${exam.some((e) => e.id === x.id) ? 'B34' : 'B35'} ${x.where}: ${x.id}, ${x.why}`));
+  // L-42 for the checkpoints: their questions, answers and code against the exam's.
+  const asked = dump.items.map((x) => ({ where: `books/cpp/${x.file}:${x.line}`, it: x.item }));
+  examCopies(exam, asked, [], loadGuidedEngine(TEMPLATE_TEXT), 'cpp').filter((x) => !x.where.startsWith('cpp_bx_'))
+    .forEach((x) => found.push(`L-42 ${x.where}: ${x.id}, ${x.why}: ${x.what}`));
   if (!units.length || !near.keys || reserved.size < 40) return { dir, harnessError: 'nothing was compared' };
   return { dir, found, line: `${units.length} pieces against ${Object.values(targets).reduce((n, q) => n + q.length, 0)} questions, ` +
     `${near.runs} runs of lines against ${near.keys} long keys (highest ${near.top.v.toFixed(2)}), ${reserved.size} reserved names, ` +
