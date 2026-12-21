@@ -370,8 +370,23 @@ class Cuda(Cpp):
         return {'ok': res['code'] == 0, 'stdout': res['stdout'].removesuffix(self.END), 'line': None, 'error': res['run_stderr'].strip()[:300]}
 
     def extras(self, content):
-        """The examples of the glossary: a kernel, the inside of a kernel, or a launch in a main."""
+        """The code of the pages, and the examples of the glossary: a kernel, the inside of a kernel, or a launch in a main."""
         bad, path = [], content.parent / 'glossary' / self.track / 'beg.md'
+        # A code line of a page is indented and has colour tags or ends with a semicolon.
+        lines = [(p.name, re.sub(r'<</?[a-z]+>>', '', x).strip()) for p in sorted((content / self.track).glob('page-*.md'))
+                 for x in p.read_text(encoding='utf-8').split('\n') if x.startswith('      ')]
+        kernels = [(p, x) for p, x in lines if re.search(r'global_*\s.*\{.*\}$', x)]
+        starts = [(p, x) for p, x in lines if re.fullmatch(r'\w+\s*<+.*>+\s*\(.*\);?', x)]
+        if not kernels or not starts:
+            bad.append('pages: no kernel or no launch was found')
+        for page, x in kernels:
+            if not (r := self.run([], [x], ['int main() {}'], True))['ok']:
+                bad.append(f'{page}: {x} stops: {r["error"]}')
+        for page, x in starts:      # its kernel takes what the page's launch passes: a row and a count
+            name = x.split('<')[0].strip()
+            r = self.run([f'__global__ void {name}(float* out, int n) {{}}', 'int main() {', 'float* out = nullptr;', 'int n = 0;'], [x], ['}'], True)
+            if not r['ok']:
+                bad.append(f'{page}: {x} stops: {r["error"]}')
         for entry in re.split(r'(?m)^(?=id: )', path.read_text(encoding='utf-8'))[1:] if path.is_file() else []:
             block = lambda key: [x[2:] for x in m.group(1).split('\n')] if (m := re.search(rf'(?m)^{key}:\n((?:  .*\n?)+)', entry)) else []
             given, example = block('given'), [x for x in block('example') if x.strip()]

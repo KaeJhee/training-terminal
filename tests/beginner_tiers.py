@@ -113,7 +113,7 @@ def selftest(track: str, data: dict) -> list[str]:
 
 
 def ci_problems(ready: list[str], ci: str) -> list[str]:
-    named = {t for line in ci.splitlines() if not line.lstrip().startswith("#")
+    named = {t for line in ci.splitlines() if not line.lstrip().startswith("#") and "--dry-run" not in line
              for m in re.finditer(r"beginner_gate\.py --track ([a-z,]+)", line) for t in m.group(1).split(",")}
     return [f"[CI] {t}: no step in ci.yml runs beginner_gate.py --track {t}" for t in ready if t not in named]
 
@@ -128,9 +128,9 @@ def main() -> int:
         problems += found or selftest(track, data)
     ci = (REPO / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     problems += ci_problems(ready, ci)
-    for track in ready:                     # its step gone, or only a comment
-        for change in ("", "# "):
-            broken = re.sub(rf"(?m)^(.*beginner_gate\.py --track )(.*\b{track}\b)", rf"{change and '# '}\1" + (r"\2" if change else "none"), ci)
+    for track in ready:                     # its step gone, only a comment, or a run that compiles nothing
+        for change in (r"\1none", r"# \1\2", r"\1\2 --dry-run"):
+            broken = re.sub(rf"(?m)^(.*beginner_gate\.py --track )(.*\b{track}\b)", change, ci)
             if not ci_problems([track], broken):
                 problems.append(f"[selftest] {track}: without its step in ci.yml it must be red with [CI]")
     for p in problems[:60]:
