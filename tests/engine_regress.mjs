@@ -7387,7 +7387,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
   else {
     if (!/bundle=/.test(info.script || '')) fails.push('sw registered without asset versions: ' + info.script);
     if (!/themeboot=[0-9a-f]{12}/.test(info.script || '')) fails.push('sw registered without the theme-boot.js version: ' + info.script);
-    for (const f of ['content-bundle.js?v=', 'pyodide-worker.js?v=', 'sql-worker.js?v=', 'theme-boot.js?v=']) {
+    for (const f of ['content-bundle.js?v=', 'beginner-bundle.js?v=', 'pyodide-worker.js?v=', 'sql-worker.js?v=', 'theme-boot.js?v=']) {
       if (!info.keys.some((k) => k.startsWith(f))) fails.push('not precached: ' + f);
     }
     if (info.keys.some((k) => k === 'content-bundle.js')) fails.push('unversioned content-bundle.js still cached');
@@ -7401,12 +7401,13 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       const { app, QUESTIONS } = window.__ghost;
       const t0 = Date.now();
       while (!(app.sql.ready || app.sql.failed) && Date.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
-      while (!window.CONTENT_BUNDLE && Date.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
+      while (!(window.CONTENT_BUNDLE && window.BEGINNER_BUNDLE) && Date.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
       const q = QUESTIONS.sql.introductory[0];
       const r = app.sql.ready ? await app.sql.evaluate(q.expected_query, q) : { ok: false, detail: app.sql.failReason };
-      return { bundle: !!window.CONTENT_BUNDLE, sql: r.ok, detail: r.detail, first: window.__firstFrame };
+      return { bundle: !!window.CONTENT_BUNDLE, beginner: !!window.BEGINNER_BUNDLE, sql: r.ok, detail: r.detail, first: window.__firstFrame };
     });
     if (!off.bundle) fails.push('offline: content bundle did not load');
+    if (!off.beginner) fails.push('offline: beginner bundle did not load');
     if (!off.first || !off.first.theme || !off.first.motion) fails.push('offline: theme-boot.js did not set <html> before <body>: ' + JSON.stringify(off.first));
     if (!off.sql) fails.push('offline: SQL failed: ' + off.detail);
   } catch (e) {
@@ -7415,6 +7416,45 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await context.setOffline(false);
   }
   report('service worker: versioned precache, offline reload works', fails);
+}
+
+// v5.0 E80, E83, E84: beginner-bundle.js holds the question index of the books
+// and nothing waits for it. While no tier is open, no beginner word is on the page.
+for (const blocked of [false, true]) {
+  const fails = [];
+  const ctxB = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  const pB = await ctxB.newPage();
+  const requests = [];
+  pB.on('request', (r) => { if (r.url().includes('beginner-bundle.js')) requests.push(new URL(r.url()).search); });
+  pB.on('pageerror', (e) => fails.push('pageerror: ' + e.message));
+  if (blocked) await pB.route('**/beginner-bundle.js*', (route) => route.abort());
+  await pB.goto(pageUrl, { waitUntil: 'domcontentloaded' });
+  await pB.waitForFunction(() => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready, { timeout: 20000 });
+  if (!blocked) await pB.waitForFunction(() => window.BEGINNER_BUNDLE, { timeout: 10000 }).catch(() => fails.push('BEGINNER_BUNDLE did not load'));
+  const r = await pB.evaluate(async () => {
+    const { app, QUESTIONS } = window.__ghost;
+    app.inputBuffer = 'start sql';
+    await app._onEnter();
+    const t0 = Date.now();
+    while (!(app.currentQ && !app._busy) && Date.now() - t0 < 10000) await new Promise((x) => setTimeout(x, 50));
+    const buf = app.term.buffer.active;
+    let text = '';
+    for (let i = 0; i < buf.length; i++) text += buf.getLine(i).translateToString(true) + '\n';
+    const b = window.BEGINNER_BUNDLE;
+    const cpp = b && b.books && b.books.cpp;
+    const ids = cpp ? cpp.sections.map((s) => s[0]) : [];
+    const core = Object.values(QUESTIONS.cpp).flat().map((q) => q.id);
+    return { q: app.currentQ && app.currentQ.id, bundle: !!b, tracks: b ? Object.keys(b.tracks) : [],
+      index: ids.length, homeless: cpp ? core.filter((q) => !ids.includes(cpp.of[q])) : [],
+      seen: /absolute beginner/i.test(document.body.innerText + text) };
+  });
+  if (r.q !== 'sql_intro_01') fails.push('`start sql` did not serve sql_intro_01: ' + r.q);
+  if (r.seen) fails.push('the page names Absolute Beginner while BEG_TRACKS is empty');
+  if (requests.length !== 1 || !/^\?v=[0-9a-f]{12}$/.test(requests[0])) fails.push('expected one hashed request: ' + JSON.stringify(requests));
+  if (r.bundle === blocked) fails.push('bundle present: ' + r.bundle);
+  if (!blocked && (r.index !== 60 || r.homeless.length)) fails.push('question index: ' + r.index + ' sections, without one: ' + r.homeless.join(' '));
+  await ctxB.close();
+  report('beginner bundle ' + (blocked ? 'blocked: the prompt and `start sql` work without it' : 'loads once, hashed, with a section for each C++ question'), fails);
 }
 
 await browser.close();
