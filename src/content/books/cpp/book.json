@@ -1,0 +1,97 @@
+{
+  "title": "The C++ book",
+  "final": false,
+  "common_words": ["type", "name", "object", "copy", "index", "run"],
+  "chapters": [
+    {
+      "tier": "beginner",
+      "sections": [
+        {"id": "beg.program", "title": "What a program is", "for": []},
+        {"id": "beg.printing", "title": "Putting words on the screen", "for": ["cpp_intro_03"]},
+        {"id": "beg.first-program", "title": "Your first program, piece by piece", "for": []},
+        {"id": "beg.variables", "title": "What a variable is", "for": ["cpp_intro_01"]},
+        {"id": "beg.types", "title": "Kinds of value", "for": []},
+        {"id": "beg.changing", "title": "Changing what is in the box", "for": []},
+        {"id": "beg.math", "title": "Doing sums", "for": []},
+        {"id": "beg.decisions", "title": "Asking a question", "for": []},
+        {"id": "beg.errors", "title": "When the compiler says no", "for": []},
+        {"id": "beg.recap", "title": "Recap", "for": []}
+      ]
+    },
+    {
+      "tier": "introductory",
+      "sections": [
+        {"id": "intro.declarations", "title": "Boxes that refuse to lose anything", "for": ["cpp_intro_02"]},
+        {"id": "intro.output", "title": "Words and values in one line", "for": ["cpp_intro_04"]},
+        {"id": "intro.division", "title": "When 7 / 2 is 3", "for": ["cpp_intro_09"]},
+        {"id": "intro.logic", "title": "True, false and joined questions", "for": ["cpp_intro_07"]},
+        {"id": "intro.branches", "title": "Choosing between values", "for": ["cpp_intro_10"]},
+        {"id": "intro.loops", "title": "Doing it again", "for": ["cpp_intro_08"]},
+        {"id": "intro.functions", "title": "Recipes with a name", "for": ["cpp_intro_05"]},
+        {"id": "intro.void", "title": "Functions that just do something", "for": ["cpp_intro_06"]},
+        {"id": "intro.recap", "title": "Recap", "for": []}
+      ]
+    },
+    {
+      "tier": "amateur",
+      "sections": [
+        {"id": "ama.vectors", "title": "A row of boxes", "for": ["cpp_ama_01", "cpp_ama_09"]},
+        {"id": "ama.growing", "title": "Rows that grow", "for": ["cpp_ama_02", "cpp_ama_07"]},
+        {"id": "ama.strings", "title": "Text you can work with", "for": ["cpp_ama_03", "cpp_ama_10"]},
+        {"id": "ama.references", "title": "A second name for the same box", "for": ["cpp_ama_06"]},
+        {"id": "ama.range-for", "title": "Visiting every element", "for": ["cpp_ama_04", "cpp_ama_05"]},
+        {"id": "ama.algorithms", "title": "Let the library do the loop", "for": ["cpp_ama_08"]},
+        {"id": "ama.pointers", "title": "Addresses and pointers", "for": []},
+        {"id": "ama.headers", "title": "Where std:: comes from", "for": []},
+        {"id": "ama.recap", "title": "Recap", "for": []}
+      ]
+    },
+    {
+      "tier": "intermediate",
+      "sections": [
+        {"id": "int.structs", "title": "Your own kind of box", "for": ["cpp_int_01"]},
+        {"id": "int.member-functions", "title": "Functions that belong to a type", "for": ["cpp_int_03", "cpp_int_10"]},
+        {"id": "int.classes", "title": "Keeping the inside safe", "for": ["cpp_int_02"]},
+        {"id": "int.lifetime", "title": "Clean-up you cannot forget", "for": ["cpp_int_06"]},
+        {"id": "int.grids", "title": "A table in one row", "for": ["cpp_int_05"]},
+        {"id": "int.operators", "title": "Teaching + to your type", "for": ["cpp_int_04"]},
+        {"id": "int.streams", "title": "Printing your own type", "for": ["cpp_int_07"]},
+        {"id": "int.compound", "title": "Changing yourself, then handing yourself back", "for": ["cpp_int_08"]},
+        {"id": "int.lambdas", "title": "Small functions without a name", "for": ["cpp_int_09"]},
+        {"id": "int.recap", "title": "Recap", "for": []}
+      ]
+    },
+    {
+      "tier": "experienced",
+      "sections": [
+        {"id": "exp.templates", "title": "One recipe, many types", "for": ["cpp_exp_01"]},
+        {"id": "exp.class-templates", "title": "Containers for any type", "for": ["cpp_exp_07", "cpp_exp_09"]},
+        {"id": "exp.heap", "title": "Shelves you must hand back", "for": []},
+        {"id": "exp.unique-ptr", "title": "One owner: std::unique_ptr", "for": ["cpp_exp_02", "cpp_exp_08"]},
+        {"id": "exp.move", "title": "Moving instead of copying", "for": ["cpp_exp_03"]},
+        {"id": "exp.errors", "title": "When something goes wrong", "for": []},
+        {"id": "exp.move-constructor", "title": "A type that moves", "for": ["cpp_exp_04"]},
+        {"id": "exp.shared-ptr", "title": "Several owners", "for": ["cpp_exp_05"]},
+        {"id": "exp.threads", "title": "Two cooks, one bowl", "for": ["cpp_exp_06"]},
+        {"id": "exp.transform", "title": "Lambdas that remember", "for": ["cpp_exp_10"]},
+        {"id": "exp.recap", "title": "Recap", "for": []}
+      ]
+    },
+    {
+      "tier": "master",
+      "sections": [
+        {"id": "mas.constexpr", "title": "Work done before the program runs", "for": ["cpp_mas_01"]},
+        {"id": "mas.static-assert", "title": "Checks that cost nothing", "for": ["cpp_mas_02"]},
+        {"id": "mas.type-traits", "title": "Asking about a type", "for": ["cpp_mas_04"]},
+        {"id": "mas.sfinae", "title": "Functions that step aside", "for": ["cpp_mas_03"]},
+        {"id": "mas.alignment", "title": "Where data may sit", "for": ["cpp_mas_05"]},
+        {"id": "mas.flat-index", "title": "Three numbers, one position", "for": ["cpp_mas_06"]},
+        {"id": "mas.capacity", "title": "Room before you need it", "for": ["cpp_mas_07"]},
+        {"id": "mas.views", "title": "Looking without copying", "for": ["cpp_mas_10"]},
+        {"id": "mas.cache", "title": "Why loop order matters", "for": ["cpp_mas_09"]},
+        {"id": "mas.simd", "title": "Eight at a time", "for": ["cpp_mas_08"]},
+        {"id": "mas.recap", "title": "Recap", "for": []}
+      ]
+    }
+  ]
+}
