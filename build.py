@@ -748,8 +748,8 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
     one paragraph: a single <p class="cs-prose"> in HTML and one ANSI line.
     A blank line starts a new paragraph. Code lines collapse into one
     <pre class="cs-code"><code>...</code></pre> block per consecutive run. A
-    run with a line ending in a backslash (a multi-line macro) also gets the
-    class cs-macro: it scrolls sideways instead of wrapping.
+    run with a multi-line macro (a `#define` line ending in a backslash) also
+    gets the class cs-macro: it scrolls sideways instead of wrapping.
 
     Inline tags can span multiple source lines (v3.8b infra fix #1). On every
     \\r\\n boundary the ANSI emits the close-codes for any still-open tags and
@@ -786,7 +786,8 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
         if not code_html_lines:
             return
         if want_html:
-            macro = any(ln.endswith("\\") for ln in code_html_lines)
+            macro = any(ln.lstrip().startswith("#define ") and ln.endswith("\\")
+                        for ln in code_html_lines)
             html_chunks.append(('<pre class="cs-code cs-macro" tabindex="0"><code>' if macro
                                 else '<pre class="cs-code"><code>')
                                + "\n".join(code_html_lines)
@@ -2291,10 +2292,11 @@ def selftest_tags() -> int:
           and '<span class="cs-amber">for</span>' in html)
     report(ok, "code  <<amber>>for<</amber>> ... k<<<1, n>>>(x);", f"errors={errs} ansi={ansi!r}")
 
-    # v4.5: a macro block (a line ends in a backslash) keeps its lines whole.
+    # v4.5: a multi-line macro keeps its lines whole; a shell line does not count.
     errs, ansi, html = run("    #define M(x) \\\n      f(x)\n")
     ok = (not errs and ansi == "    #define M(x) \\\r\n      f(x)\r\n"
-          and '<pre class="cs-code cs-macro" tabindex="0"><code>#define M(x) \\\n' in html)
+          and '<pre class="cs-code cs-macro" tabindex="0"><code>#define M(x) \\\n' in html
+          and "cs-macro" not in run("    cc -x hip \\\n      -O2\n")[2])
     report(ok, "code  #define M(x) \\ ... is a cs-macro block", f"errors={errs} html={html!r}")
 
     print("prose lines that must fail the build:")
