@@ -369,6 +369,9 @@ def lesson_problems(files: dict[str, str]) -> list[str]:
         if "<<<dim3(" in files[name]:
             bad.append(f"{name}: dim3 right after <<< cannot be coloured; break the line")
         if name.startswith("tier-"):
+            # A 375 px phone has 41 columns; a longer code line soft-wraps.
+            bad += [f"{name}:{i}: a code line of {len(ln)} columns, over 41"
+                    for i, ln in enumerate(text.split("\n"), 1) if ln.startswith("    ") and len(ln) > 41]
             concepts = text.split("\n---\n")[0]
             last = re.sub(r"\s+", " ", concepts.rstrip().split("\n\n")[-1]).strip()
             if not (last.startswith("Type examples ") and "this tier's questions" in last):
@@ -397,6 +400,7 @@ def lesson_cases() -> None:
         ("tier-introductory.md", "# ERRORS: STATUS VALUES", "# ERRORS: HIPERROR_T", "upper case"),
         ("tier-master.md", "relax3d<<<\n        <<teal>>dim3<</teal>>(", "relax3d<<<dim3(", "coloured"),
         ("tier-master.md", "  Type <<purple>>examples<</purple>> for", "  See the", "question list"),
+        ("tier-master.md", "(full,\n                      t > deadline);", "(full, t > deadline);", "over 41"),
         ("tier-amateur.md", "// CUDA: inside the branch", "// HIP: inside the branch", "HIP-SPEC 6"),
         ("cheatsheet.md", "    <<teal>>→<</teal>> hipSuccess", "    → hipSuccess", "colour"),
         ("cheatsheet.md", '"did you mean"', "other", "did-you-mean"),

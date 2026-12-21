@@ -120,7 +120,8 @@
     <<dim>>// HIP<</dim>>
     <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> full = ~<<blue>>0ull<</blue>>;
     <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> late =
-        <<purple>>__ballot_sync<</purple>>(full, t > deadline);
+        <<purple>>__ballot_sync<</purple>>(full,
+                      t > deadline);
     <<teal>>int<</teal>> lane = threadIdx.x % warpSize;
     <<teal>>int<</teal>> n_late = <<purple>>__popcll<</purple>>(late);
     <<amber>>if<</amber>> (lane == warpSize - <<blue>>1<</blue>>)
