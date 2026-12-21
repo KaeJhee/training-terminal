@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jWyEATrldEni2PhCXTA184HkFynTU5tTHWF3jx8w/b0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IzI7AgpewPIluD1wSMPx8sWX2Q9hILyyXgJGUR8M1cM=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -12633,8 +12633,7 @@
   /* The reader's records (READER.md section 8). The reader writes them; the
      achievements below and `reset` need them before it exists. */
   const BOOK_KEYS = ['ghost.book.v1', 'ghost.gloss.v1'];
-  /** The tracks whose book is finished (`final` in its book.json). While
-   *  this is empty the page shows nothing of the reader. build.py fills it. */
+  // The finished books (build.py). Empty: nothing of the reader shows.
   const BOOKS_ON = /*@BOOKS_ON*/[]/*@END_BOOKS_ON*/;
   /** [[track, record], ...] of one of them; [] for anything unreadable. */
   function bookRecords(key, field) {
@@ -13338,7 +13337,7 @@
     init(app) {
       this.app = app;
       if (!this.on()) return;
-      // R35: whatever gives the terminal the focus asks here first.
+      // R35
       const focus = app.term.focus.bind(app.term), link = (e) => e.target && e.target.closest && e.target.closest('#btn-book, a[href^="#book/"]');
       app.term.focus = () => { if (!this.focus()) focus(); };
       ['popstate', 'hashchange'].forEach((ev) => window.addEventListener(ev, () => this.pop()));
@@ -13354,7 +13353,7 @@
       }));
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !GhostSettingsUI.isOpen()) this.leave(); });
       window.addEventListener('error', (e) => { if (/book-reader\.js/.test(e.filename)) this.crash(); });
-      // E82: a release brings new files, and the book must still open offline.
+      // E82: offline also after a release.
       if (BOOK_KEYS.some((k) => PromoStore.get(k))) setTimeout(() => Object.values(this.urls(this.more())).forEach((u) => fetch(u).catch(() => 0)), 8000);
     },
     start() { if (this.on() && !this.layer) this.pop(); },
@@ -13390,7 +13389,7 @@
       const t = w[0] && !ref.test(w[0]) ? resolveTrack(w.shift()) : '';
       return t !== null && (!w.length || (!w[1] && ref.test(w[0]))) ? { book: 1, t, ref: w[0] || '' } : null;
     },
-    /** A line of its own; `own`: said by a typed command, which owes a prompt. */
+    /** `own`: from a typed command, which owes a prompt. */
     say(text, own, heard) {
       const app = this.app, out = () => app.writeWrapped(`  ${app.C.dim}${text}${app.C.reset}`);
       if (app._busy) { out(); if (own) app.writePrompt(); } else app.runAside(() => { out(); app.writePrompt(); });
@@ -13401,7 +13400,6 @@
       return BeginnerFlow._exam(app) ? BEG_SEALED : app._sprintRunning() ? 'Finish or exit the sprint first. The clock is running.'
         : app._busy && !own ? 'Something is still running. `Ctrl+C` stops it.' : '';
     },
-    /** False: not a word of the book. */
     async command(app, line, seq) {
       const at = this.parse(line.trim()), t = this.track();
       if (!at) {
@@ -13440,7 +13438,7 @@
       if (s || n) app.writeWrapped(`  ${C.dim}Taught in ${s ? s.name : `\`start ${t} beginner ${Number(n[1])}\``}.${C.reset}`);
       this.say('Type `glossary` for the whole list.', true, `${e.term}: ${e.def} ${this.looked(t, e.id)}`);
     },
-    /** A word was looked up. Returns what that earned, as text. */
+    /** R120. Returns what it earned. */
     looked(t, id) {
       this.words[t] = id;
       this.update(BOOK_KEYS[1], (o) => {
@@ -13462,7 +13460,7 @@
       if (into.length) GhostLearnUI.toast(into);
       return Achievements.text(into);
     },
-    /** A view is { k: 'book' or 'glossary', t: track, id }; d: how many entries of ours are below it. */
+    /** A view: { k: 'book' or 'glossary', t: track, id, d: entries of ours below it }. */
     read(hash) {
       const [, k, t, id] = /^#(book|glossary)\/([a-z]+)(?:\/([a-z0-9.-]{1,60}))?$/.exec(hash) || [];
       return k && (k === 'book' ? BOOKS_ON.includes(t) && (!id || this.section(t, id)) : ASSET_V['gloss_' + t]) ? { k, t, id: id || '' } : null;
@@ -13594,7 +13592,7 @@
       if (v.k === 'book') this.data('glossary', v.t).catch(() => {});
       return Promise.all([this.data(v.k, v.t), tag('js', 'script', { src: u.js }), tag('css', 'link', { rel: 'stylesheet', href: u.css })]).then((r) => r[0]);
     },
-    /** R166: all that the reader gets of the page. */
+    /** R166 */
     host() {
       const app = this.app;
       return {
@@ -13615,14 +13613,13 @@
         onClose: (why) => (why === 'error' ? this.crash() : this.leave()),
       };
     },
-    /** R24. `why` ends the sentence of a locked question. */
+    /** R24 */
     state(qid) {
       const st = this.app.state, q = qIndex(qid), t = q ? q.track : /_beg_/.test(qid) && TRACKS.find((x) => qid.startsWith(BEG_PREFIX[x] + '_')), at = q && TIER_ORDER.indexOf(q.tier), next = q && st.getNextQuestion(t);
       const why = !t || (!q && !BEG_TRACKS.includes(t)) ? '' : !trackUnlocked(st, t) ? trackLockText(st, t) : !q ? null : !begCleared(st, t) ? 'opens after Absolute Beginner'
         : at > TIER_ORDER.indexOf(st.getCurrentTier(t)) ? 'opens after ' + TIER_LABELS[TIER_ORDER[at - 1]] : null;
       return { t, q, why, state: why !== null ? 'locked' : !q || (next && next.id === qid) ? 'next' : st.isComplete(t, qid) ? 'done' : 'open' };
     },
-    /** 'ask': there is typed text that this would clear. */
     goto(qid, sure) {
       const app = this.app, { state, t, q } = this.state(qid), here = app.mode === 'TRACK' && app.currentQ && app.currentQ.id === qid;
       if (state === 'locked') return state;
@@ -31779,7 +31776,6 @@ function stringifyArg(v) {
       return true;
     }
 
-    /** From a button, or from the book. */
     startFrom(track, opts) {
       if (this._busy) return;
       // A half-typed line at the prompt would otherwise stay in the buffer,
