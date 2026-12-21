@@ -30,15 +30,15 @@
       "run": {"stdout": "Gate one\nGate two"}
     },
     {
-      "id": "rs_bx_04", "group": "steps", "fmt": "choose", "concepts": ["compiler", "program"], "assumes": ["println"],
-      "prompt": "A program has 20 lines. On line 9 somebody forgot the ! after println. What happens?",
+      "id": "rs_bx_04", "group": "steps", "fmt": "choose", "concepts": ["compiler", "program"], "assumes": ["let"],
+      "prompt": "Near the end of a long Rust program, somebody typed lett instead of let. The compiler finds it. How much of the program has run by then?",
       "options": [
-        {"text": "Lines 1 to 8 run, then it stops"},
-        {"text": "Nothing runs, and the compiler names line 9", "ok": true},
-        {"text": "Line 9 is skipped and the rest runs"},
-        {"text": "The computer adds the ! by itself"}
+        {"text": "Everything above that line"},
+        {"text": "Nothing at all", "ok": true},
+        {"text": "Only the very first line"},
+        {"text": "Everything except that line"}
       ],
-      "why": "The compiler reads the whole program before anything runs. It may tell you what to type, but you have to type it."
+      "why": "The compiler reads the whole program before the first line runs. One word that it does not know is enough to stop it."
     },
     {
       "id": "rs_bx_05", "group": "steps", "fmt": "predict", "concepts": ["run-order"], "assumes": ["println", "string-literal"],
@@ -63,14 +63,14 @@
     },
     {
       "id": "rs_bx_07", "group": "printing", "fmt": "fill_gap", "concepts": ["println"], "assumes": ["string-literal", "semicolon"],
-      "prompt": "This line should put the words Wash bay free on the screen. Fill the gaps, marks included.",
-      "code": ["[[1]](\"Wash bay free\")[[2]]"],
+      "prompt": "This line should show Mind the step on the screen, but its start and its end are gone. Fill the gaps, marks included.",
+      "code": ["[[1]](\"Mind the step\"[[2]]"],
       "blanks": [
         {"accept": ["println!", "print!"], "label": "the word that prints, with its mark"},
-        {"accept": [";"], "label": "the end mark"}
+        {"accept": [");"], "label": "the two marks at the end"}
       ],
-      "why": "The word is println! and its ! belongs to it. The semicolon ends the instruction.",
-      "run": {"stdout": "Wash bay free"}
+      "why": "The word is println! and its ! belongs to it. At the end, the bracket is closed first, and then the semicolon ends the instruction.",
+      "run": {"stdout": "Mind the step"}
     },
     {
       "id": "rs_bx_08", "group": "printing", "fmt": "fill_gap", "concepts": ["placeholder"], "assumes": ["binding", "println"],
@@ -125,12 +125,12 @@
       "run": {"stdout": "Slow lane"}
     },
     {
-      "id": "rs_bx_13", "group": "making", "fmt": "fill_gap", "concepts": ["let"], "assumes": ["binding", "compiler", "placeholder"],
-      "prompt": "The compiler stops at line 1, because no box called ramp_total exists yet. Which word goes in front, to make one?",
-      "code": ["[[1]] ramp_total = 11;", "println!(\"{}\", ramp_total);"],
-      "blanks": [{"accept": ["let", "let mut"], "label": "the word that makes a box"}],
-      "why": "let makes a new box. Without it, Rust looks for a box that is there already.",
-      "run": {"stdout": "11"}
+      "id": "rs_bx_13", "group": "making", "fmt": "fill_gap", "concepts": ["let"], "assumes": ["binding", "mut", "assignment", "compiler", "placeholder"],
+      "prompt": "The box should be made on line 1 and get another value on line 2. But the compiler stops at line 1, because its first word is missing. Type that word.",
+      "code": ["[[1]] mut queue = 14;", "queue = 15;", "println!(\"{}\", queue);"],
+      "blanks": [{"accept": ["let"], "label": "the first word of line 1"}],
+      "why": "let makes the box. mut only says that the box may change later, so it cannot stand there alone.",
+      "run": {"stdout": "15"}
     },
     {
       "id": "rs_bx_14", "group": "making", "fmt": "fill_gap", "concepts": ["binding"], "assumes": ["let", "name", "semicolon"],
@@ -152,32 +152,32 @@
       "run": {"stdout": "6"}
     },
     {
-      "id": "rs_bx_16", "group": "making", "fmt": "choose", "concepts": ["let"], "assumes": ["binding", "immutable"],
-      "prompt": "Look at this line. What does the word let do?",
-      "code": ["let ramp_width = 90;"],
+      "id": "rs_bx_16", "group": "making", "fmt": "choose", "concepts": ["let"], "assumes": ["binding", "mut", "assignment"],
+      "prompt": "Only one of these two lines starts with let. What do the lines do?",
+      "code": ["let mut stock = 3;", "stock = 9;"],
       "options": [
-        {"text": "It makes a new box", "ok": true},
-        {"text": "It shows the value on the screen"},
-        {"text": "It lets the value change later"},
-        {"text": "It checks if the box holds 90"}
+        {"text": "Line 1 makes a box with 3 in it, and line 2 puts 9 in the same box", "ok": true},
+        {"text": "Line 1 makes a box with 3 in it, and line 2 makes one with 9 in it"},
+        {"text": "Line 1 makes a box with 3 in it, and line 2 shows 9 on the screen"},
+        {"text": "Line 1 makes an empty box, and line 2 puts the first value in it"}
       ],
-      "why": "let makes the box and gives it a name. To let the value change later, you need mut as well."
+      "why": "let makes a new box. Line 2 has no let, so it uses the box that is there already, and the 9 replaces the 3."
     },
     {
-      "id": "rs_bx_17", "group": "making", "fmt": "spot_mistake", "concepts": ["binding"], "assumes": ["let", "name", "compiler"],
-      "prompt": "Every line should make a box, but one is written the wrong way. Which one?",
-      "code": ["let jack_count = 4;", "let fuse_count = 0;", "let 15 = hose_count;", "let lamp_total = 22;"],
-      "target": "line", "answer": 3, "fix": "let hose_count = 15;",
-      "why": "The box goes on the left of = and the value on the right. Zero on line 2 is a perfectly good value.",
-      "run": {"post": ["println!(\"{}\", hose_count);"], "stdout": "15"}
+      "id": "rs_bx_17", "group": "making", "fmt": "spot_mistake", "concepts": ["binding"], "assumes": ["let", "name", "annotation", "compiler"],
+      "prompt": "Every line should make a box and put a number in it. One line has the wrong mark in the middle. Which one?",
+      "code": ["let rakes = 5;", "let ladders = 0;", "let brooms = 36;", "let buckets: 7;"],
+      "target": "line", "answer": 4, "fix": "let buckets = 7;",
+      "why": "The = sign puts the value in the box. After a colon, Rust waits for a type, and 7 is not a type. Zero on line 2 is a perfectly good value.",
+      "run": {"post": ["println!(\"{}\", buckets);"], "stdout": "7"}
     },
     {
-      "id": "rs_bx_18", "group": "making", "fmt": "spot_mistake", "concepts": ["binding"], "assumes": ["let", "semicolon", "placeholder", "compiler"],
-      "prompt": "One of these lines has a piece missing. Which one?",
-      "code": ["let flag_count = ;", "let strap_count = 17;", "println!(\"{}\", strap_count);"],
-      "target": "line", "answer": 1, "fix": "let flag_count = 5;",
-      "why": "Line 1 has let, a name and =, but no value to put in the box. The compiler cannot guess one.",
-      "run": {"stdout": "17"}
+      "id": "rs_bx_18", "group": "making", "fmt": "spot_mistake", "concepts": ["binding"], "assumes": ["let", "name", "placeholder", "compiler"],
+      "prompt": "A new box needs three things: the word that makes it, a name and a value. One line forgot one of them. Which line?",
+      "code": ["let sponges = 25;", "let = 40;", "println!(\"{}\", sponges);"],
+      "target": "line", "answer": 2, "fix": "let towels = 40;",
+      "why": "Line 2 has let and a value, but no name. Without a label, no later line could find the box again.",
+      "run": {"stdout": "25"}
     },
     {
       "id": "rs_bx_19", "group": "names", "fmt": "fill_gap", "concepts": ["name"], "assumes": ["placeholder", "binding"],
@@ -189,11 +189,11 @@
     },
     {
       "id": "rs_bx_20", "group": "names", "fmt": "predict", "concepts": ["name"], "assumes": ["placeholder", "binding"],
-      "prompt": "Look closely at the names. What does the screen show?",
-      "code": ["let gate = 3;", "let Gate = 8;", "println!(\"{}\", gate);"],
-      "expect": "3",
-      "why": "A capital letter makes another name, so gate and Gate are two boxes. Line 3 asks for the one with the small g.",
-      "run": {"stdout": "3"}
+      "prompt": "The three names look almost the same. What does the screen show?",
+      "code": ["let lane_1 = 25;", "let lane_11 = 70;", "let Lane_1 = 80;", "println!(\"{}\", Lane_1);"],
+      "expect": "80",
+      "why": "Three names, three boxes. Each digit counts, and so does a capital letter. Line 4 asks for Lane_1, the one with the big L.",
+      "run": {"stdout": "80"}
     },
     {
       "id": "rs_bx_21", "group": "names", "fmt": "predict", "concepts": ["string-literal"], "assumes": ["println", "arithmetic-operator"],
@@ -229,12 +229,12 @@
       "run": {"stdout": "bolts"}
     },
     {
-      "id": "rs_bx_24", "group": "names", "fmt": "spot_mistake", "concepts": ["name"], "assumes": ["placeholder", "binding", "compiler"],
-      "prompt": "Lines 1 and 2 make two boxes, and both are fine. One of the other lines asks for a box that does not exist. Which line?",
-      "code": ["let spark_plugs = 4;", "let wipers = 2;", "println!(\"{}\", sparkplugs);", "println!(\"{}\", wipers);"],
-      "target": "line", "answer": 3, "fix": "println!(\"{}\", spark_plugs);",
-      "why": "The box is called spark_plugs, with an underscore. A name has to match exactly, or the compiler does not know it.",
-      "run": {"stdout": "4\n2"}
+      "id": "rs_bx_24", "group": "names", "fmt": "spot_mistake", "concepts": ["name"], "assumes": ["mut", "assignment", "placeholder", "binding", "compiler"],
+      "prompt": "The compiler stops, because it does not know one of the names. Which line is the problem?",
+      "code": ["let mut tow_bar = 7;", "tow_bars = 9;", "println!(\"{}\", tow_bar);"],
+      "target": "line", "answer": 2, "fix": "tow_bar = 9;",
+      "why": "The box is called tow_bar, with no s at the end. One letter more makes it another name, and nobody made a box for that.",
+      "run": {"stdout": "9"}
     },
     {
       "id": "rs_bx_25", "group": "changing", "fmt": "predict", "concepts": ["arithmetic-operator", "assignment"], "assumes": ["mut", "placeholder", "run-order"],
@@ -246,11 +246,11 @@
     },
     {
       "id": "rs_bx_26", "group": "changing", "fmt": "predict", "concepts": ["assignment"], "assumes": ["mut", "arithmetic-operator", "placeholder", "binding"],
-      "prompt": "What does the screen show?",
-      "code": ["let mut hoses = 8;", "let reels = 3;", "hoses = reels + 2;", "println!(\"{}\", hoses);"],
-      "expect": "5",
-      "why": "Line 3 reads the box reels, which holds 3, and adds 2. The 5 goes into hoses, and the old 8 is gone.",
-      "run": {"stdout": "5"}
+      "prompt": "Type exactly what the screen shows, the word and the space included.",
+      "code": ["let mut fans = 2;", "let spare = 9;", "fans = spare;", "fans = fans + spare;", "println!(\"fans: {}\", fans);"],
+      "expect": "fans: 18",
+      "why": "Line 3 puts the 9 from spare into fans, and the old 2 is gone. Line 4 adds the 9 from spare once more: 18.",
+      "run": {"stdout": "fans: 18"}
     },
     {
       "id": "rs_bx_27", "group": "changing", "fmt": "fill_gap", "concepts": ["mut"], "assumes": ["let", "immutable", "assignment", "arithmetic-operator", "compiler"],
@@ -294,15 +294,16 @@
       "run": {"stdout": "5"}
     },
     {
-      "id": "rs_bx_31", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words"], "assumes": ["let", "name", "binding"],
-      "prompt": "Bind a variable named nut_count to 30.",
-      "code": ["let [[1]] = [[2]];"],
+      "id": "rs_bx_31", "group": "tasks", "fmt": "fill_gap", "concepts": ["task-words"], "assumes": ["let", "binding", "println", "placeholder"],
+      "prompt": "The task is: Bind a variable named rim_size to 17. Then print it.",
+      "code": ["[[1]] rim_size = [[2]];", "[[3]](\"{}\", rim_size);"],
       "blanks": [
-        {"accept": ["nut_count"], "label": "the name"},
-        {"accept": ["30"], "label": "the value"}
+        {"accept": ["let", "let mut"], "label": "the word for bind"},
+        {"accept": ["17"], "label": "the value"},
+        {"accept": ["println!", "print!"], "label": "the word for print, with its mark"}
       ],
-      "why": "The word named gives the name, and to gives the value.",
-      "run": {"post": ["println!(\"{}\", nut_count);"], "stdout": "30"}
+      "why": "Bind means let, to gives the value, and print means println! with its mark.",
+      "run": {"stdout": "17"}
     },
     {
       "id": "rs_bx_32", "group": "tasks", "fmt": "fill_gap", "concepts": ["annotation", "i32"], "assumes": ["task-words", "let", "name"],
@@ -327,16 +328,16 @@
       "run": {"post": ["println!(\"{}\", wash_price);"], "stdout": "12"}
     },
     {
-      "id": "rs_bx_34", "group": "tasks", "fmt": "choose", "concepts": ["task-words", "annotation"], "assumes": ["i32", "let", "mut", "assignment"],
-      "prompt": "Which task does this line answer?",
-      "code": ["let wheel_total: i32 = 16;"],
+      "id": "rs_bx_34", "group": "tasks", "fmt": "choose", "concepts": ["task-words", "annotation"], "assumes": ["i32", "let", "mut"],
+      "prompt": "The task was: Bind axle_load, of type i32, to 750. The line below runs, but one part of the task is not done yet. What is missing?",
+      "code": ["let axle_load = 750;"],
       "options": [
-        {"text": "Print the value of wheel_total."},
-        {"text": "wheel_total exists already. Change it to 16."},
-        {"text": "Bind wheel_total, of type i32, to 16.", "ok": true},
-        {"text": "Bind a mutable variable named wheel_total to 16."}
+        {"text": "The word bind at the start"},
+        {"text": "The word mut after let"},
+        {"text": "A colon and the type after the name", "ok": true},
+        {"text": "Quote marks around the 750"}
       ],
-      "why": "let makes a new box, i32 is its type, and = 16 fills it. There is no mut, so the box is not mutable."
+      "why": "The words of type i32 ask you to write the type down: let axle_load: i32 = 750; Rust would find a type by itself, but the task wants to see it."
     },
     {
       "id": "rs_bx_35", "group": "tasks", "fmt": "choose", "concepts": ["i32"], "assumes": ["annotation", "let"],

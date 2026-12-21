@@ -347,10 +347,10 @@
         "assertion": {
           "type": "pattern",
           "required": ["let", "spare_count", "="],
-          "forbidden": [],
+          "forbidden": ["pub", "#!"],
           "structure": "let spare_count = 8;",
           "binding_types": {"spare_count": "{integer}"},
-          "alternatives": {"8": ["8i32", "8_i32", "8u32", "8_u32", "8i64", "8_i64", "8u64", "8_u64", "8usize", "8_usize"]}
+          "alternatives": {"8": ["8i32", "8_i32", "8u32", "8_u32", "8i64", "8_i64", "8u64", "8_u64", "8usize", "8_usize", "8isize", "8_isize", "8u8", "8_u8", "8i8", "8_i8", "8u16", "8_u16", "8i16", "8_i16", "8u128", "8_u128", "8i128", "8_i128"]}
         },
         "hints": [
           "Read the task again and pick out two things: the name and the value.",
