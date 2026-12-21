@@ -29,11 +29,8 @@
  * the number of accept and reject cases graded. Fewer than that is a failure
  * (cases dropped or relabelled would hollow the 0-false-accept gate); more is
  * a warning: raise the floor in the baseline. A requested track with no
- * counts entry is a failure.
- * hip (HIP-SPEC 7.7): until checkpoint C3 tests/redteam_hip.json is the empty
- * list, and `--track hip` prints "hip: no cases yet" and passes. The default
- * stays cpp,cuda until then. HipEngine is read from the template once lane A2
- * adds it; hip cases with no HipEngine fail.
+ * counts entry is a failure, and so is an empty case list. The default is every
+ * pattern-graded track: cpp, cuda and hip (HIP-SPEC 7.7).
  * Exit 0 when green (warnings allowed), 1 on any failure, 2 on bad usage
  * (an unknown argument, or a --track with no value or an unknown track).
  */
@@ -44,7 +41,7 @@ import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, flattenTier
 const USAGE = 'usage: node tests/redteam.mjs [--track cpp,cuda,hip | --track=cpp,cuda,hip] [--verbose]';
 const usage = (msg) => { console.error(msg + '\n' + USAGE); process.exit(2); };
 let VERBOSE = false;
-let trackArg = 'cpp,cuda';
+let trackArg = 'cpp,cuda,hip';
 {
   const argv = process.argv.slice(2);
   for (let k = 0; k < argv.length; k++) {
@@ -86,12 +83,8 @@ for (const track of TRACKS) {
   const file = 'tests/redteam_' + track + '.json';
   const cases = readJson(path.join(REPO, file));
   if (!Array.isArray(cases)) { fail(file + ': must be a JSON list of cases'); continue; }
-  // HIP-SPEC 7.7: an empty hip set is allowed until checkpoint C3 (no
-  // baseline list or counts entry needed yet).
-  if (track === 'hip' && Array.isArray(cases) && !cases.length) {
-    console.log('hip: no cases yet (' + file + ' is empty until checkpoint C3)');
-    continue;
-  }
+  // An emptied file would pass the gate on nothing.
+  if (!cases.length) { fail(file + ': no cases (an empty red-team set checks nothing)'); continue; }
   const known = baseline[track];
   console.log(track + ': ' + file);
   if (!Eng) { fail(file + ': ' + cases.length + ' case(s) but the template has no engine for ' + track); continue; }

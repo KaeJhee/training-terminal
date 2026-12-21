@@ -8937,7 +8937,7 @@
           "hip_specific":false,
           "hints":[
             "Same allocation call as CUDA with a hip prefix. The size is in bytes.",
-            "hipMalloc(&ptr, bytes) returns a [[nodiscard]] hipError_t. HIP_CHECK(e) evaluates e once and aborts with the error name if it is not hipSuccess. Bytes are count * sizeof(element).",
+            "hipMalloc(&ptr, bytes) returns a [[nodiscard]] hipError_t. HIP_CHECK(e) evaluates e once and exits with the error name if it is not hipSuccess. Bytes are count * sizeof(element).",
             "`HIP_CHECK(hipMalloc(&d_idx, k * sizeof(int)));` allocates k ints into d_idx. Yours allocates m doubles into d_w." ],
           "prompt":"Ported from CUDA: given double* d_w (declared) and int m, allocate room for m doubles on the GPU with hipMalloc, wrapped in HIP_CHECK.",
           "ctx":{"kind": "fn", "sig": "void _q(int m)", "pre": "double* d_w = nullptr;"},
@@ -9030,7 +9030,7 @@
           "hip_specific":true,
           "hints":[
             "A lane number is the flattened thread index modulo the wavefront width. HIP gives you the width as a name.",
-            "Waves are cut from the flattened index y * blockDim.x + x. warpSize is 64 on gfx942 (CDNA3) and 32 on RDNA GPUs; code that writes 32 or 64 is right on one family only.",
+            "Waves are cut from the flattened index y * blockDim.x + x. warpSize is 64 on gfx942 and 32 on RDNA GPUs; code that writes 32 or 64 is right on one family only.",
             "`int wave_in_block = (threadIdx.y * blockDim.x + threadIdx.x) / warpSize;` numbers the waves. Yours numbers the lanes, named lane_in_wave." ],
           "prompt":"A kernel runs with 2-D blocks, and its wavefronts are cut from the flattened thread index threadIdx.y * blockDim.x + threadIdx.x. Declare int lane_in_wave, this thread's position in its wavefront: that index modulo warpSize. A gfx942 wavefront has 64 lanes and an RDNA one 32, so never write the number.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(float* out)"},
@@ -9048,7 +9048,8 @@
               "int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % warpSize;",
               "const int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % warpSize;",
               "int lane_in_wave((threadIdx.y * blockDim.x + threadIdx.x) % warpSize);",
-              "int lane_in_wave = (threadIdx.x + threadIdx.y * blockDim.x) % warpSize;"
+              "int lane_in_wave = (threadIdx.x + threadIdx.y * blockDim.x) % warpSize;",
+              "int flat = threadIdx.y * blockDim.x + threadIdx.x;\nint lane_in_wave = flat % warpSize;"
             ],
             "reject":[
               {"input": "int lane_in_wave = (threadIdx.y * blockDim.x + threadIdx.x) % 32;", "expect_msg": "hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 assumption: on gfx942 lanes 32-63 alias lanes 0-31 (detector H-D12)"},
@@ -9095,7 +9096,7 @@
             "Two checks: one for the launch itself, one for the kernel run. Order matters.",
             "A launch returns nothing. hipGetLastError returns the last launch or API error in this thread and resets it to hipSuccess; hipDeviceSynchronize waits and returns faults from inside the kernel.",
             "A checker that only needs one stream finishes with `HIP_CHECK(hipStreamSynchronize(side));`. Yours checks the launch status first, then waits for the whole device." ],
-          "prompt":"Right after the launch, check it with the call that returns and clears the last error, then wait for the kernel to finish. Wrap each call in HIP_CHECK.",
+          "prompt":"Right after the launch, check it with the call that returns and clears the last error, then wait for all work on the device to finish. Wrap each call in HIP_CHECK.",
           "ctx":{"kind": "fn", "sig": "void _q(float* x, int n)", "pre": "scale<<<(n + 255) / 256, 256>>>(x, 2.0f, n);", "prelude": "__global__ void scale(float* x, float a, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -9142,7 +9143,8 @@
               "const int half_wave = warpSize / 2;",
               "auto half_wave = warpSize / 2;",
               "int half_wave{warpSize / 2};",
-              "int half_wave = warpSize >> 1;"
+              "int half_wave = warpSize >> 1;",
+              "int half_wave = (int)warpSize / 2;"
             ],
             "reject":[
               {"input": "constexpr int half_wave = warpSize / 2;", "expect_msg": "`warpSize` is not a constant expression in HIP (ROCm 7 and later)", "why": "warpSize is not a constant expression since ROCm 7.0"},
@@ -9216,7 +9218,7 @@
           "hip_specific":true,
           "hints":[
             "Pinned memory is freed by the partner of the call that allocated it.",
-            "The pinned-host pair in HIP is hipHostMalloc / hipHostFree (CUDA: cudaMallocHost / cudaFreeHost). hipFreeHost is an older spelling that still compiles; hipFree is only for device memory.",
+            "The pinned-host pair in HIP is hipHostMalloc / hipHostFree (CUDA: cudaMallocHost / cudaFreeHost). hipFreeHost, the plain prefix swap, is also current; hipFree is only for device memory.",
             "`HIP_CHECK(hipFree(d_rows));` releases a device buffer. Pinned host memory goes back through the partner of hipHostMalloc, not through hipFree." ],
           "prompt":"Free the pinned host buffer h_stage that hipHostMalloc allocated, with HIP's name for cudaFreeHost, wrapped in HIP_CHECK.",
           "ctx":{"kind": "fn", "sig": "void _q(float* h_stage)"},
@@ -9266,7 +9268,8 @@
             "accept":[
               "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / warpSize;\n}",
               "__global__ void wave_of(int* out) { out[blockDim.x * blockIdx.x + threadIdx.x] = threadIdx.x / warpSize; }",
-              "__global__ void wave_of(int* out) {\n    out[threadIdx.x + blockIdx.x * blockDim.x] = threadIdx.x / warpSize;\n}"
+              "__global__ void wave_of(int* out) {\n    out[threadIdx.x + blockIdx.x * blockDim.x] = threadIdx.x / warpSize;\n}",
+              "__global__ void wave_of(int* out) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    out[i] = threadIdx.x / warpSize;\n}"
             ],
             "reject":[
               {"input": "__global__ void wave_of(int* out) {\n    out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / 32;\n}", "expect_msg": "hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 assumption: on gfx942 threads 32-63 are still wave 0"},
@@ -9328,7 +9331,8 @@
             "accept":[
               "int voters = __popcll(__ballot(score > 0.5f));",
               "const int voters = __popcll(__ballot(score > 0.5f));",
-              "int voters = __popcll(__ballot(0.5f < score));"
+              "int voters = __popcll(__ballot(0.5f < score));",
+              "unsigned long long hot = __ballot(score > 0.5f);\nint voters = __popcll(hot);"
             ],
             "reject":[
               {"input": "int voters = __popc(__ballot(score > 0.5f));", "expect_msg": "`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count", "why": "__popc takes 32 bits: lanes 32-63 are dropped (gate -Werror=shorten-64-to-32; detector H-D7)"},
@@ -9359,7 +9363,8 @@
             "accept":[
               "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));",
               "HIP_CHECK(hipMallocManaged(&counts, n * sizeof(int), hipMemAttachGlobal));\nHIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));",
-              "HIP_CHECK(hipMallocManaged(&counts, sizeof(int) * n));\nHIP_CHECK(hipMemPrefetchAsync(counts, sizeof(int) * n, dev, s));"
+              "HIP_CHECK(hipMallocManaged(&counts, sizeof(int) * n));\nHIP_CHECK(hipMemPrefetchAsync(counts, sizeof(int) * n, dev, s));",
+              "size_t bytes = n * sizeof(int);\nHIP_CHECK(hipMallocManaged(&counts, bytes));\nHIP_CHECK(hipMemPrefetchAsync(counts, bytes, dev, s));"
             ],
             "reject":[
               {"input": "HIP_CHECK(hipMemPrefetchAsync(counts, n * sizeof(int), dev, s));\nHIP_CHECK(hipMallocManaged(&counts, n * sizeof(int)));", "expect_msg": "first difference near `hipMemPrefetchAsync`", "intentional": "prefetches before the allocation exists"},
@@ -9389,7 +9394,8 @@
             "accept":[
               "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2 * 256 * sizeof(float), s, a, b, out, n);",
               "hipLaunchKernelGGL(pair_sum, blocks, 256, 2 * 256 * sizeof(float), s, a, b, out, n);",
-              "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256, 1, 1), 2 * 256 * sizeof(float), s, a, b, out, n);"
+              "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256, 1, 1), 2 * 256 * sizeof(float), s, a, b, out, n);",
+              "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), 2048, s, a, b, out, n);"
             ],
             "reject":[
               {"input": "hipLaunchKernelGGL(pair_sum, dim3(blocks), dim3(256), s, 2 * 256 * sizeof(float), a, b, out, n);", "expect_msg": "the shared-memory and stream slots look missing: `hipLaunchKernelGGL` needs both before the kernel's arguments (write `0, 0` for none)", "why": "LDS bytes and stream swapped"},
@@ -9409,7 +9415,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"int waves = (blockDim.x + warpSize - 1) / warpSize;",
-            "structure_alts":[],
+            "structure_alts":["int waves = blockDim.x / warpSize + (blockDim.x % warpSize != 0);"],
             "required":[], "forbidden":[],
             "decl_types":{"waves": {"type": "int", "deduce": "unsigned int prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -9420,7 +9426,8 @@
               "int waves = (blockDim.x + warpSize - 1) / warpSize;",
               "const int waves = (blockDim.x + warpSize - 1) / warpSize;",
               "int waves = (warpSize - 1 + blockDim.x) / warpSize;",
-              "int waves = (blockDim.x - 1 + warpSize) / warpSize;"
+              "int waves = (blockDim.x - 1 + warpSize) / warpSize;",
+              "int waves = blockDim.x / warpSize + (blockDim.x % warpSize != 0);"
             ],
             "reject":[
               {"input": "int waves = blockDim.x / warpSize;", "expect_msg": "first difference near `blockDim.x`", "intentional": "rounds down: a partial wave is lost"},
@@ -9463,7 +9470,7 @@
           "hip_specific":true,
           "hints":[
             "A __constant__ variable is set through the symbol API, not hipMemcpy. The source is a host address.",
-            "hipMemcpyToSymbol(symbol, src, bytes) copies host bytes into a device symbol. HIP_SYMBOL(x) is defined as x; hipify adds it so code also builds on the NVIDIA path.",
+            "hipMemcpyToSymbol(symbol, src, bytes) copies host bytes into a device symbol. HIP_SYMBOL(x) is defined as x; hipify, the script that renames CUDA code to HIP, adds it so code also builds for NVIDIA.",
             "`HIP_CHECK(hipMemcpyFromSymbol(&h_scale, HIP_SYMBOL(scale), sizeof(double)));` reads a double back to the host. Yours copies the other way, into eps from h_eps." ],
           "prompt":"Set the __constant__ float eps from host float h_eps with hipMemcpyToSymbol, naming the symbol through HIP_SYMBOL as hipify writes it (HIP_SYMBOL expands to its argument), wrapped in HIP_CHECK.",
           "ctx":{"kind": "fn", "sig": "void _q(float h_eps)", "prelude": "__constant__ float eps;"},
@@ -9480,7 +9487,9 @@
             "accept":[
               "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float)));",
               "HIP_CHECK(hipMemcpyToSymbol(eps, &h_eps, sizeof(float)));",
-              "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float), 0, hipMemcpyHostToDevice));"
+              "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(float), 0, hipMemcpyHostToDevice));",
+              "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(h_eps)));",
+              "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), &h_eps, sizeof(eps)));"
             ],
             "reject":[
               {"input": "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(eps), h_eps, sizeof(float)));", "expect_msg": "first difference near `h_eps`", "why": "passes the float, not its address"},
@@ -9541,7 +9550,8 @@
             "accept":[
               "if (threadIdx.x % warpSize == 0) partial[threadIdx.x / warpSize] = v;",
               "if (threadIdx.x % warpSize == 0) { partial[threadIdx.x / warpSize] = v; }",
-              "if (0 == threadIdx.x % warpSize) partial[threadIdx.x / warpSize] = v;"
+              "if (0 == threadIdx.x % warpSize) partial[threadIdx.x / warpSize] = v;",
+              "int wave = threadIdx.x / warpSize;\nint lane = threadIdx.x % warpSize;\nif (lane == 0) partial[wave] = v;"
             ],
             "reject":[
               {"input": "if (threadIdx.x % 32 == 0) partial[threadIdx.x / 32] = v;", "expect_msg": "hard-coded wave size `32`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "wave32 assumption: on gfx942 lane 32 is mid-wave and holds no sum"},
@@ -9576,7 +9586,8 @@
               "__shared__ float lds[64 * 256];",
               "__shared__ float lds[65536 / sizeof(float)];",
               "__shared__ float lds[64 * 1024 / sizeof(float)];",
-              "__shared__ float lds[65536 / 4];"
+              "__shared__ float lds[65536 / 4];",
+              "__shared__ float lds[65536u / sizeof(float)];"
             ],
             "reject":[
               {"input": "__shared__ float lds[65536];", "expect_msg": "the array bound of `lds` is not the size the prompt asks for", "intentional": "64 Ki floats is 256 KiB, four times the gfx942 LDS (H-D13's case, but detector 7's array-bound text, H31, fires first). It compiles here, even through device codegen, because the array is never used; any kernel that uses it fails in the backend (h32b)"},
@@ -9607,7 +9618,8 @@
               "__shared__ float wave_sums[8];",
               "__shared__ float wave_sums[2 * 4];",
               "__shared__ float wave_sums[4 + 4];",
-              "__shared__ float wave_sums[256 / 32];"
+              "__shared__ float wave_sums[256 / 32];",
+              "__shared__ float wave_sums[(256 + 31) / 32];"
             ],
             "reject":[
               {"input": "__shared__ float wave_sums[4];", "expect_msg": "the array bound of `wave_sums` is not the size the prompt asks for", "intentional": "enough for wave64 only: a wave32 block of 256 has 8 waves"},
@@ -9628,7 +9640,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}",
-            "structure_alts":["for (int off = warpSize / 2; off > 0; off >>= 1) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}"],
+            "structure_alts":["for (int off = warpSize / 2; off > 0; off >>= 1) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}", "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { at = o_at; lo = o; }\n}", "for (int off = warpSize / 2; off > 0; off >>= 1) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { at = o_at; lo = o; }\n}"],
             "required":[], "forbidden":[],
             "decl_types":{"off": {"type": "int", "deduce": "int prvalue"}, "o": {"type": "float", "deduce": "float prvalue"}, "o_at": {"type": "int", "deduce": "int prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -9640,7 +9652,9 @@
               "for (int off = warpSize / 2; off > 0; off /= 2) {\n    const float o = __shfl_down(lo, off);\n    const int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}",
               "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (lo > o) { lo = o; at = o_at; }\n}",
               "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off, warpSize);\n    int o_at = __shfl_down(at, off, warpSize);\n    if (o < lo) { lo = o; at = o_at; }\n}",
-              "for (int off = warpSize / 2; off > 0; off >>= 1) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}"
+              "for (int off = warpSize / 2; off > 0; off >>= 1) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}",
+              "for (int off = warpSize / 2; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { at = o_at; lo = o; }\n}",
+              "for (int off = warpSize / 2; off > 0; off >>= 1) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { at = o_at; lo = o; }\n}"
             ],
             "reject":[
               {"input": "for (int off = 16; off > 0; off /= 2) {\n    float o = __shfl_down(lo, off);\n    int o_at = __shfl_down(at, off);\n    if (o < lo) { lo = o; at = o_at; }\n}", "expect_msg": "hard-coded wave size `16`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "covers 32 lanes: half a gfx942 wavefront is never compared (detector H-D12)"},
@@ -9846,7 +9860,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"hipError_t err = hipMalloc(&d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes /= 2;",
-            "structure_alts":[],
+            "structure_alts":["hipError_t err = hipMalloc(&d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes >>= 1;"],
             "required":[], "forbidden":[],
             "decl_types":{"err": {"type": "hipError_t", "deduce": "hipError_t prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -9857,7 +9871,8 @@
               "hipError_t err = hipMalloc(&d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes /= 2;",
               "auto err = hipMalloc(&d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes /= 2;",
               "hipError_t err = hipMalloc(&d_big, bytes);\nif (hipErrorOutOfMemory == err) { bytes /= 2; }",
-              "hipError_t err = hipMalloc(&d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes = bytes / 2;"
+              "hipError_t err = hipMalloc(&d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes = bytes / 2;",
+              "hipError_t err = hipMalloc(&d_big, bytes);\nif (err == hipErrorOutOfMemory) bytes >>= 1;"
             ],
             "reject":[
               {"input": "hipError_t err = hipMalloc(&d_big, bytes);\nif (err == cudaErrorMemoryAllocation) bytes /= 2;", "expect_msg": "`cudaErrorMemoryAllocation` is a CUDA name, and its HIP spelling `hipErrorMemoryAllocation` is deprecated: see the porting table (type `cheatsheet`)", "why": "CUDA error name"},
@@ -9935,13 +9950,13 @@
           "hints":[
             "The shift happens in the type of the 1, before it is stored.",
             "A shift by at least the width of the promoted left operand is undefined ([expr.shift]). 1 and 1u are 32 bits, and gfx942 lanes reach 63, so the 1 must be unsigned long long.",
-            "`unsigned long long below = (1ull << lane) - 1;` is the mask of lower lanes. Yours is the lane's own bit, named my_bit." ],
+            "`unsigned long long upto = (2ull << lane) - 1;` is the mask of the lanes up to and including this one. Yours is the lane's own bit, named my_bit." ],
           "prompt":"Given int lane (0 to warpSize - 1), declare unsigned long long my_bit, this lane's bit in a lane mask. On gfx942 lane goes up to 63, so the 1 must be 64-bit.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)", "pre": "int lane = threadIdx.x % warpSize;"},
           "assertion":{
             "type":"pattern",
             "structure":"unsigned long long my_bit = 1ull << lane;",
-            "structure_alts":["unsigned long long my_bit = uint64_t{1} << lane;", "unsigned long long my_bit = 1llu << lane;", "unsigned long long my_bit = uint64_t(1) << lane;", "unsigned long long my_bit = static_cast<uint64_t>(1) << lane;", "unsigned long long my_bit = static_cast<unsigned long long>(1) << lane;", "unsigned long long my_bit = (uint64_t)1 << lane;", "unsigned long long my_bit = (unsigned long long)1 << lane;"],
+            "structure_alts":["unsigned long long my_bit = uint64_t{1} << lane;", "unsigned long long my_bit = 1llu << lane;", "unsigned long long my_bit = uint64_t(1) << lane;", "unsigned long long my_bit = static_cast<uint64_t>(1) << lane;", "unsigned long long my_bit = static_cast<unsigned long long>(1) << lane;", "unsigned long long my_bit = (uint64_t)1 << lane;", "unsigned long long my_bit = (unsigned long long)1 << lane;", "unsigned long long my_bit = 1ll << lane;"],
             "required":[], "forbidden":[],
             "decl_types":{"my_bit": {"type": "unsigned long long", "deduce": "unsigned long long prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -9959,7 +9974,8 @@
               "unsigned long long my_bit = static_cast<uint64_t>(1) << lane;",
               "unsigned long long my_bit = static_cast<unsigned long long>(1) << lane;",
               "unsigned long long my_bit = (uint64_t)1 << lane;",
-              "unsigned long long my_bit = (unsigned long long)1 << lane;"
+              "unsigned long long my_bit = (unsigned long long)1 << lane;",
+              "unsigned long long my_bit = 1ll << lane;"
             ],
             "reject":[
               {"input": "unsigned long long my_bit = 1u << lane;", "expect_msg": "`1u << lane` is 32-bit: on a wave64 GPU lane reaches 63, past its width", "intentional": "a 32-bit 1 shifted by 32 or more is undefined (detector H-D8)"},
@@ -9973,7 +9989,7 @@
           "hip_specific":true,
           "hints":[
             "Mask off the lanes at or above this one, then count what is left.",
-            "__lanemask_lt() has a bit for each lane below the caller (64-bit, like every HIP lane mask). AND it with the active mask and count with __popcll to get a dense rank among active lanes.",
+            "__lanemask_lt() has a bit for each active lane below the caller at the point of the call (64-bit). AND it with the mask you saved to keep only those lanes, then count with __popcll.",
             "`int above = __popcll(active & __lanemask_gt());` counts active lanes above. Yours counts the ones below." ],
           "prompt":"Given unsigned long long active (the active-lane mask), declare int rank: how many active lanes sit below this one, from active, __lanemask_lt() and __popcll.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)", "pre": "unsigned long long active = __activemask();"},
@@ -10135,7 +10151,7 @@
           "assertion":{
             "type":"pattern",
             "structure":"for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}",
-            "structure_alts":["for (int off = warpSize / 2; off > 0; off >>= 1) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}"],
+            "structure_alts":["for (int off = warpSize / 2; off > 0; off >>= 1) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}", "for (int off = warpSize / 2; off > 0; off /= 2) {\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n}", "for (int off = warpSize / 2; off > 0; off >>= 1) {\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n}"],
             "required":[], "forbidden":[],
             "decl_types":{"off": {"type": "int", "deduce": "int prvalue"}},
             "init":{}, "counts":{}, "free_names":[]
@@ -10146,7 +10162,9 @@
               "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}",
               "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f = any_f | __shfl_xor_sync(~0ull, any_f, off);\n    all_f = all_f & __shfl_xor_sync(~0ull, all_f, off);\n}",
               "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(0xffffffffffffffffull, any_f, off);\n    all_f &= __shfl_xor_sync(0xffffffffffffffffull, all_f, off);\n}",
-              "for (int off = warpSize / 2; off > 0; off >>= 1) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}"
+              "for (int off = warpSize / 2; off > 0; off >>= 1) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}",
+              "for (int off = warpSize / 2; off > 0; off /= 2) {\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n}",
+              "for (int off = warpSize / 2; off > 0; off >>= 1) {\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n}"
             ],
             "reject":[
               {"input": "for (int off = 16; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}", "expect_msg": "hard-coded wave size `16`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "combines within 32-lane halves only (detector H-D12)"},
@@ -10209,7 +10227,8 @@
             "accept":[
               "if (rank == 0) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader);",
               "if (rank == 0) { base = atomicAdd(counter, __popcll(active)); }\nbase = __shfl(base, leader);",
-              "if (0 == rank) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader, warpSize);"
+              "if (0 == rank) base = atomicAdd(counter, __popcll(active));\nbase = __shfl(base, leader, warpSize);",
+              "int n = __popcll(active);\nif (rank == 0) base = atomicAdd(counter, n);\nbase = __shfl(base, leader);"
             ],
             "reject":[
               {"input": "if (rank == 0) base = atomicAdd(counter, __popc(active));\nbase = __shfl(base, leader);", "expect_msg": "`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count", "why": "__popc drops lanes 32-63"},
@@ -10299,7 +10318,8 @@
             "accept":[
               "unsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));",
               "auto hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));",
-              "const unsigned long long hot = wave.ballot(v > 1.0f);\nconst unsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));"
+              "const unsigned long long hot = wave.ballot(v > 1.0f);\nconst unsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));",
+              "int r = wave.thread_rank();\nunsigned long long hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << r) - 1));"
             ],
             "reject":[
               {"input": "unsigned hot = wave.ballot(v > 1.0f);\nunsigned int below = __popcll(hot & ((1ull << wave.thread_rank()) - 1));", "expect_msg": "type of `hot` should be `unsigned long long`", "why": "keeps lanes 0-31 of the vote only (-Werror=shorten-64-to-32; H-D7's case, but detector 7's type check fires first: the prompt states the type)"},
@@ -10314,7 +10334,7 @@
           "hints":[
             "hipify-perl changes names only. Every 32 here is a wave32 assumption: mask, vote type, count and lane test.",
             "On gfx942 a ballot is 64 bits: keep it in an unsigned long long, pass ~0ull and count with __popcll. Pick one lane per wave with threadIdx.x % warpSize == 0, and vote before that branch so every lane takes part.",
-            "`unsigned long long busy = __ballot_sync(~0ull, q > 0); if (threadIdx.x % warpSize == 0) atomicAdd(idle, __popcll(~busy));` counts idle lanes. Yours counts lanes where ok holds, into total." ],
+            "`unsigned long long idle = __ballot_sync(~0ull, q == 0); if (lane == 0) atomicAdd(n_idle, __popcll(idle));` counts idle lanes. Yours counts lanes where ok holds, into total." ],
           "prompt":"hipify-perl does not fix wave-width assumptions, so this CUDA code needs a hand port: unsigned votes = __ballot_sync(0xffffffff, ok); if ((threadIdx.x & 31) == 0) atomicAdd(total, __popc(votes)); Rewrite both lines for any wave width: unsigned long long votes from __ballot_sync with the 64-bit full mask ~0ull, then, if threadIdx.x % warpSize == 0, add __popcll(votes) to *total with atomicAdd.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(unsigned int* total, const float* x)", "pre": "bool ok = x[blockIdx.x * blockDim.x + threadIdx.x] > 0.0f;"},
           "assertion":{
@@ -10330,7 +10350,8 @@
             "accept":[
               "unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
               "auto votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popcll(votes));",
-              "const unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) { atomicAdd(total, __popcll(votes)); }"
+              "const unsigned long long votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) { atomicAdd(total, __popcll(votes)); }",
+              "unsigned long long votes = __ballot_sync(~0ull, ok);\nint lane = threadIdx.x % warpSize;\nif (lane == 0) atomicAdd(total, __popcll(votes));"
             ],
             "reject":[
               {"input": "unsigned votes = __ballot_sync(~0ull, ok);\nif (threadIdx.x % warpSize == 0) atomicAdd(total, __popc(votes));", "expect_msg": "type of `votes` should be `unsigned long long`", "why": "keeps lanes 0-31 of the ballot only (-Werror=shorten-64-to-32; H-D7's case, but detector 7's type check fires first: the prompt states the type)"},
@@ -10454,7 +10475,9 @@
             "accept":[
               "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
               "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16, 1), 2 * 64 * 64 * sizeof(float), s, A, B, C, n);",
-              "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64, 1), dim3(16, 16), 8192 * sizeof(float), s, A, B, C, n);"
+              "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64, 1), dim3(16, 16), 8192 * sizeof(float), s, A, B, C, n);",
+              "size_t lds = 2 * 64 * 64 * sizeof(float);\nhipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), lds, s, A, B, C, n);",
+              "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 32768, s, A, B, C, n);"
             ],
             "reject":[
               {"input": "hipLaunchKernelGGL(tile_gemm, dim3(n / 64, n / 64), dim3(16, 16), 2 * 64 * 64, s, A, B, C, n);", "expect_msg": "size is in bytes: multiply by sizeof(float)", "intentional": "elements, not bytes"},
@@ -10464,7 +10487,7 @@
           } },
         { "id":"hip_mas_10",
           "tags":["atomics-reductions", "synchronization"],
-          "hip_specific":true,
+          "hip_specific":false,
           "hints":[
             "Each writer fences its own writes; a barrier then makes sure all have done so before one thread publishes.",
             "__threadfence_system() orders the calling thread's writes for every observer, the host included, so every writer calls it. After __syncthreads(), thread 0 publishes with atomicAdd_system; atomicAdd is device scope.",

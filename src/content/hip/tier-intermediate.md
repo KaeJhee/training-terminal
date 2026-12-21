@@ -275,8 +275,9 @@
     best = <<purple>>max<</purple>>(best, <<purple>>__shfl_xor_sync<</purple>>(
         ~<<blue>>0ull<</blue>>, best, <<blue>>1<</blue>>));
 
-  <<dim>>The name exists in HIP, so the script has nothing to rename. The mask
-  is your job.<</dim>>
+  <<dim>>An xor shuffle by 1 swaps neighbouring lanes: 0 with 1, 2 with 3. The
+  name exists in HIP, so the script has nothing to rename. The mask is
+  your job.<</dim>>
 
 # EXAMPLE 7
 

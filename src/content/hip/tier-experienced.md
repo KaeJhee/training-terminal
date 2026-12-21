@@ -79,9 +79,9 @@
   <<blue>>1ul<</blue>> looks like a fix and is one on Linux only: on Windows it has 4
   bytes. <<amber>>uint64_t{1}<</amber>> is fine everywhere.
 
-  Often HIP has the mask ready. <<purple>>__lanemask_lt<</purple>> returns the bits of all
-  lanes below yours, <<purple>>__lanemask_gt<</purple>> those above, <<purple>>__lanemask_eq<</purple>> only
-  your own. Do not count on them in CUDA, where code builds the lower
+  Often HIP has the mask ready. <<purple>>__lanemask_lt<</purple>> returns the bits of the
+  active lanes below yours, <<purple>>__lanemask_gt<</purple>> the active lanes above, and
+  <<purple>>__lanemask_eq<</purple>> only your own bit. Do not count on them in CUDA, where code builds the lower
   bits by hand, as <<blue>>(1u << lane) - 1<</blue>>.
 
     <<dim>>// HIP: lane 3 of 8<</dim>>
@@ -179,7 +179,8 @@
 
   A shuffle down leaves the answer in lane 0 only. An xor shuffle lets
   two lanes trade places instead: lane L reads lane L ^ d, and that lane
-  reads L. After the last distance every lane has the answer. The
+  reads L. The operator ^ is exclusive or: it flips the bits of L that are
+  set in d, so 5 ^ 4 is 1 and 1 ^ 4 is 5. After the last distance every lane has the answer. The
   crossing lines give the pattern its name, the <<bold>>butterfly<</bold>>.
 
     <<dim>>// CUDA and HIP: 4 lanes, one sum<</dim>>
@@ -207,7 +208,9 @@
     }
 
   This is the maskless form. The _sync form works too, with a 64-bit mask
-  as its first argument.
+  as its first argument. Any operator that can combine in any order fits:
+  a |= b is a = a | b and keeps every bit set in either, and a &= b is
+  a = a & b and keeps the bits set in both.
 
   That is 6 rounds for 64 lanes and 5 for 32. If a yes or no is all you
   need, a ballot does it in one instruction.

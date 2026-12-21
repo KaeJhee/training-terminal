@@ -2,7 +2,8 @@
 
   <<dim>>Porting table from CUDA to HIP. Target: ROCm 10.0, gfx942 (the MI300
   series). No GPU runs in this page: answers are graded on their
-  structure.<</dim>>
+  structure. Write the statements the prompt names; a variable that only
+  names part of one is usually fine too.<</dim>>
 
   In the CUDA -> HIP blocks the plain line is CUDA and the <<teal>>→<</teal>> line under
   it is HIP. A name missing here is usually a <<bold>>prefix swap<</bold>>: change
@@ -13,13 +14,14 @@
   AMD documents use their own words for the same ideas.
 
     <<dim>>// CUDA word     AMD word<</dim>>
-    warp             wavefront, or wave
+    warp             wavefront
     shared memory    LDS (see below)
     block            workgroup
     thread           work-item
-    SM               compute unit (CU)
+    SM               CU
 
-  LDS stands for local data share. It is still declared <<amber>>__shared__<</amber>>.
+  A wavefront is a wave for short, and CU is a compute unit. LDS stands
+  for local data share. It is still declared <<amber>>__shared__<</amber>>.
 
 # BUILD
 

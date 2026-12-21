@@ -68,6 +68,9 @@
   the old count and the code still compiles, but lanes 32 to 63 vanish
   from the answer.
 
+  <<blue>>0x<</blue>> starts a hexadecimal number. Each f in it is four 1 bits, so
+  <<blue>>0xffffffff<</blue>> is 32 ones: all 32 lanes of a warp.
+
   The first argument of the CUDA call names the lanes that take part.
   HIP also has the shorter form above, with no mask argument.
 
@@ -171,8 +174,8 @@
         HIP_SYMBOL(limits), h_limits,
         <<amber>>sizeof<</amber>>(h_limits)));
 
-  <<amber>>HIP_SYMBOL<</amber>>(x) is only x; ported code has it so the same source also
-  builds for NVIDIA. Give it the variable itself: no ampersand and no
+  <<amber>>HIP_SYMBOL<</amber>>(x) is only x. <<bold>>hipify<</bold>>, AMD's script that renames CUDA code to
+  HIP, writes it so the same source also builds for NVIDIA. Give it the variable itself: no ampersand and no
   quotes. The source is an ordinary host pointer.
 
 # ATOMICS
@@ -198,8 +201,8 @@
 
 # ONE RESULT PER WAVE
 
-  Waves of a block cannot see each other's registers. When each wave has
-  computed one number, one lane of it writes the number into an LDS
+  A thread's local variables are its own: no other wave can read them.
+  When each wave has computed one number, one lane of it writes the number into an LDS
   array with a slot per wave, and after a barrier any thread can combine
   the slots.
 

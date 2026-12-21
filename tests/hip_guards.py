@@ -27,7 +27,7 @@ Cases:
             its variables renamed in a lesson fails the near-copy check.
   lessons   facts and layout of src/content/hip/ that a review corrected,
             each with a mutation the check must catch.
-  redteam   redteam: tests/redteam_hip.json that is not a list fails.
+  redteam   redteam: tests/redteam_hip.json that is not a list, or is empty, fails.
 Exit 0 when every case behaves, 1 otherwise.
 """
 from __future__ import annotations
@@ -421,6 +421,10 @@ def redteam_cases() -> None:
     code, out = run(root, ["node", "tests/redteam.mjs", "--track", "hip"])
     check(code == 1 and "must be a JSON list of cases" in out,
           "redteam: tests/redteam_hip.json = {} fails as not a list", tail(out))
+    write(root, Path("tests") / "redteam_hip.json", "[]\n")
+    code, out = run(root, ["node", "tests/redteam.mjs", "--track", "hip"])
+    check(code == 1 and "tests/redteam_hip.json: no cases" in out,
+          "redteam: an empty tests/redteam_hip.json fails", tail(out))
 
 
 def main() -> int:

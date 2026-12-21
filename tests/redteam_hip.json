@@ -288,12 +288,6 @@
   "reason": "style: global-namespace qualification [compiles]"
  },
  {
-  "id": "hip_intro_06.a4",
-  "input": "HIP_CHECK(hipGetLastError());\nHIP_CHECK(hipStreamSynchronize(nullptr));",
-  "expect": "accept",
-  "reason": "semantic: the kernel runs on the null stream, so waiting for that stream waits for the kernel; the prompt names no wait call [compiles]"
- },
- {
   "id": "hip_intro_06.r1",
   "input": "HIP_CHECK(hipDeviceSynchronize());\nHIP_CHECK(hipGetLastError());",
   "expect": "reject",
@@ -322,6 +316,12 @@
   "input": "HIP_CHECK(hipGetLastError());\nHIP_CHECK(hipStreamQuery(0));",
   "expect": "reject",
   "reason": "semantic: polls the stream and returns at once; it does not wait [compiles]"
+ },
+ {
+  "id": "hip_intro_06.r6",
+  "input": "HIP_CHECK(hipGetLastError());\nHIP_CHECK(hipStreamSynchronize(nullptr));",
+  "expect": "reject",
+  "reason": "semantic: waits for the null stream only; the prompt asks to wait for all work on the device [compiles]"
  },
  {
   "id": "hip_intro_07.a1",
