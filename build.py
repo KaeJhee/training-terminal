@@ -3301,6 +3301,8 @@ def scene_part(track: str, text: str) -> dict:
     if kind in ("screen", "expr"):
         if not rest.strip() or kind == "expr" and not re.search(r"\{[^{}]+\}", rest):
             raise ValueError(f"`{kind}` needs its text" + (", with the lit part in {braces}" if kind == "expr" else ""))
+        if kind == "expr" and re.search(r"(?<!\s)[{}]|[{}](?!\s)", f" {re.sub(r'{[^{}]+}', 'x', rest)} "):
+            raise ValueError("a brace of the code itself stands between spaces in `expr`, outside the lit part")
         return {"k": kind, "text": rest.strip()}
     words = [w[1:-1] if w[:1] == '"' else w for w in re.findall(r'"[^"]*"|\S+', rest)]
     marks: list[str] = []
@@ -3360,6 +3362,9 @@ def scene_part(track: str, text: str) -> dict:
 
 def scene_targets(parts: list[dict]) -> str | None:
     """R100: names used twice in one step, and arrows that point at nothing."""
+    for kind in ("screen", "expr"):
+        if sum(p["k"] == kind for p in parts) > 1:
+            return f"two `{kind}` parts in one step"
     names = [p["name"] for p in parts if "name" in p]
     twice = [n for n in names if names.count(n) > 1]
     if twice:
@@ -3837,6 +3842,15 @@ class BookParser:
                 or not all(lo <= shown <= hi for lo, hi, shown in slots.values())):
             self.l("R82", at, "a `vary` cell has slots `{{name:int 0..999=12}}` in `code`, each name once and its value "
                               "in range, and `{{name}}` or a sum of slots in `output`")
+            return None, ""
+        if self.track == "rust":
+            self.l("R82", at, "a `vary` cell needs a track whose engine can cut code into tokens: C++, CUDA or HIP")
+            return None, ""
+        # The page finds a slot as a number of its own, so not in a text, a comment, a name or a `#` line.
+        alone = re.sub(SLOT_RE, "\0", text)
+        words = [m.group(0) for m in CPP_WORDS_RE.finditer(alone)] + [x for x in alone.split("\n") if x.lstrip()[:1] == "#"]
+        if any("\0" in w for w in words) or re.search(r"[\w.'\"]\0|\0[\w.'\"]", alone):
+            self.l("R82", at, "a slot is a whole number of its own, outside texts, comments, names and `#` lines")
             return None, ""
         ends = [dict(zip(slots, v)) for v in itertools.product(*((lo, hi) for lo, hi, _ in slots.values()))]
         sums = [vary_value(x, v) for x in formulas for v in ends]
