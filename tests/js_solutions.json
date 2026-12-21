@@ -48,5 +48,6 @@
   "js_mas_07": "function delayed_increment(start) { return Promise.resolve().then(() => start + 1); }",
   "js_mas_08": "function top_k(scores, k) { return scores.map((score, index) => [score, index]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, k).map(pair => pair[1]); }",
   "js_mas_09": "function matvec(M, x) { return M.map(row => row.reduce((acc, w, i) => acc + w * x[i], 0)); }",
-  "js_mas_10": "function nearest(embeddings, query, k) { function cos(a, b) { let dot = 0, ma = 0, mb = 0; for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; ma += a[i] * a[i]; mb += b[i] * b[i]; } return dot / (Math.sqrt(ma) * Math.sqrt(mb)); } return embeddings.map((row, index) => [cos(row, query), index]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, k).map(pair => pair[1]); }"
+  "js_mas_10": "function nearest(embeddings, query, k) { function cos(a, b) { let dot = 0, ma = 0, mb = 0; for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; ma += a[i] * a[i]; mb += b[i] * b[i]; } return dot / (Math.sqrt(ma) * Math.sqrt(mb)); } return embeddings.map((row, index) => [cos(row, query), index]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, k).map(pair => pair[1]); }",
+  "js_beg_10": "const tire_brand = 'Apex'"
 }

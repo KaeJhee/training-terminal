@@ -2095,7 +2095,7 @@ BEG_WRITE_KEYS = {
     "python": (("id", "prompt", "hints", "assertion", "fallback_expected", "setup", "hidden"),
                ("type", "name", "value", "call", "expression", "expected")),
     "sql": (("id", "prompt", "hints", "expected_query", "order_sensitive", "required"), ()),
-    "javascript": (("id", "prompt", "hints", "assertion", "setup"),
+    "javascript": (("id", "prompt", "hints", "assertion", "fallback_expected", "setup"),
                    ("type", "name", "value", "call", "expression", "expected", "tol", "forbidden")),
     "rust": (("id", "prompt", "hints", "assertion", "grader_tags", "forbid_reason"),
              ("type", "structure", "required", "forbidden", "alternatives", "binding_types",
@@ -2417,8 +2417,9 @@ def core_declared_names(track: str, bank: str, repo_root: Path) -> set[str]:
             names |= declared_names(track, dec.raw_decode(q, km.end())[0])
         names |= set(re.findall(r"\btype:\s*'binding',\s*name:\s*'(\w+)'", q))
     if track == "javascript":
-        for code in json.loads((repo_root / "tests" / "js_solutions.json").read_text(encoding="utf-8")).values():
-            names |= declared_names(track, code if isinstance(code, str) else "")
+        for qid, code in json.loads((repo_root / "tests" / "js_solutions.json").read_text(encoding="utf-8")).items():
+            if "_beg_" not in qid:      # the beginner `write` key stands there too
+                names |= declared_names(track, code if isinstance(code, str) else "")
     return names
 
 
@@ -2697,7 +2698,7 @@ def _lint_write(l: BegLint, where: str, item: dict, track: str) -> None:
         found.append("`q.assertion` must be a pattern with a `structure`")
     elif track in ("python", "javascript") and not (isinstance(a, dict) and isinstance(a.get("type"), str)):
         found.append("`q.assertion` must be an object with a `type`")
-    key = {"sql": "expected_query", "python": "fallback_expected"}.get(track)
+    key = {"sql": "expected_query", "python": "fallback_expected", "javascript": "fallback_expected"}.get(track)   # `show` prints it
     if key and not isinstance(q.get(key), str):
         found.append(f"`q.{key}` must be a text")
     for e in found:

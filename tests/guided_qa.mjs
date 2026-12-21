@@ -743,7 +743,9 @@ section('fuzz', () => {
       const k = int(own.length), b = it.blanks[k], x = Array.from({ length: 1 + int(4) }, () => pick(pool)).join('');
       if (!x.trim()) continue;
       const l = it.code.find((c) => c.includes(`[[${k + 1}]]`)).replace(G.MARKER, (m, d) => own[d - 1]);
-      const want = b.accept.some((a) => (b.raw ? x === a : x.trim() === a)) || squeeze(x) === squeeze(l);
+      // one JavaScript `;` at the end of a line is optional (5.1, rule 7)
+      const cut = langOf(it.id) === 'javascript' && !b.raw ? (s) => s.trim().replace(/\s*;$/, '') : (s) => s.trim(), last = it.code.some((c) => c.endsWith(`[[${k + 1}]]`));
+      const want = b.accept.some((a) => (b.raw ? x === a : x.trim() === a || (last && cut(x) === a))) || squeeze(cut(x)) === squeeze(cut(l));
       const r = G.grade(it, own.map((v, j) => (j === k ? x : v)), { lang: langOf(it.id) });
       gaps++;
       check(r.ok === want, `fuzz gap ${it.id}: ${JSON.stringify(x)}`, r);

@@ -197,7 +197,7 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 | `spot_mistake` | `code`, and `target:"line"`, or `target:"token"` with 2-6 `tokens`; `answer` (1-based); `fix` (the corrected line); `whys`, one entry per line or token, `null` for the right one (L-16) |
 | `predict` | `code` (optional with `proof`: some CUDA and HIP items ask about numbers in words), and either `options`, or `expect` with optional `accept` and `wrong`, and `miss` (typed; one line of output only) |
 | `choose` | `options: [{"text":"...","ok":true,"why":"..."}]`, 2-5 of them, exactly one `ok`; `fixed:true` stops shuffling (in a `predict` too). `code` is optional: SQL draws its small table there |
-| `write` | `q`: a question in the bank's own shape for that track, with 3 `hints` and without `tags`. Python may add `q.hidden`, in the shape of `PYTHON_HIDDEN` |
+| `write` | `q`: a question in the bank's own shape for that track, with 3 `hints` and without `tags`. JavaScript, whose bank has no keys, adds `fallback_expected`: `show` prints it. Python may add `q.hidden`, in the shape of `PYTHON_HIDDEN` |
 
 **Labels of gaps.** `blanks[].label` is for authors and checks. The page does not show it (`gap 1 of 2>`), so every `fill_gap` prompt has to say by itself what goes in, and two gaps never touch in new items (`__2____3__` reads as one).
 
@@ -524,6 +524,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` | red-team set (11.2) | `test` |
 | `tests/beginner_gate.py` (new) | the code is real (11.3) | `test` (python, sql, javascript), `rust`, `cpp`, `cuda`, `hip` |
 | `tests/beginner_python.py` (new) | the Python tier by a real CPython: pages and glossary examples run, L-7, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/python.json`; each rule red on a broken copy | `test` |
+| `tests/beginner_javascript.mjs` (new) | the same for the JavaScript tier through `src/js-worker.js` and the page's grader, with `tests/coach_rows/javascript.json`; L-7 for its glossary only, since `answer_leak` has the rest | `test` |
 | `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`: what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
@@ -550,7 +551,7 @@ The set is written by an agent that sees the items but not the engine. At least 
 
 For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, sqlite3 with the site's seed, `rustc`, `g++`), and compare stdout with `run.stdout`, which must equal `expect`. No wrong option of a `predict` may be the output. Where the right option says it in words, the gate lists the item for a reader (LEARNING.md 2.2). A final newline counts in C++; the one that Python's `print` adds need not be in `run.stdout`.
 
-`tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++ and Python; the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
+`tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++, Python and JavaScript (`node` in sloppy mode, like the page's worker); the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
 
 - `fill_gap`: every accepted combination runs and gives the same output.
 - `choose` with `"stops": true`: the right option alone fails, each other option alone runs.

@@ -740,7 +740,7 @@ Then page 1:
 |---|---|---|
 | L-50 | Enter changes its meaning at the first `write` item, and the learner is told. Item 10 of every track ends its prompt with the two sentences of `cpp_beg_10` ("This time Enter only starts a new line ... press CHECK or Ctrl+Enter."). The first core question repeats it for RUN and SUBMIT (`ENGINEERING.md` E36). | Lint on the 7 prompts; browser test on item 10 and on `cpp_intro_01`. |
 | L-17 | `cpp_intro_01` differs from item 10 only in name and value. | Replace `tire_count` with `bay_count` and `8` with `4` in the item 10 key; the result is the `cpp_intro_01` key. |
-| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. |
+| L-18 | Every wrong answer to a beginner `write` item gets coach text. | Run the list in 2.12 and compare. Python: `tests/coach_rows/python.json`, run by `tests/beginner_python.py`. JavaScript: `tests/coach_rows/javascript.json`, run by `tests/beginner_javascript.mjs`. |
 | L-19 | Item 10 accepts all six `qa.accept` spellings of `cpp_intro_01`, renamed. | `pattern_qa`-style loop. |
 | L-20 | At least 4 of 5 people who have never coded finish the tier alone, then answer `cpp_intro_01` in at most 2 tries. | A hallway test before release, notes in the PR. If it was not done, the release notes say so. |
 
@@ -887,11 +887,11 @@ Concepts: `program`, `run-order`, `console-log` (the dot: `log` belongs to `cons
 | 3 | fill_gap | console-log | `console.[[1]]('Lights on'[[2]]`. Answer: `log`, `)`. T: `print` gets "JavaScript has another word for it. It is on page 1, after the dot." |
 | 4 | type_along | variable, const | `const door_count = 2` |
 | 5 | spot_mistake | const, name | `const bays = 3` / `Const vans = 1` / `const lifts = 2`. Answer: line 2, the capital C |
-| 6 | fill_gap | initialisation, number | `[[1]] seat_count = [[2]]`, five seats. Answer: `const` or `let`; `5`. `var` gets "That works in old code. Today we use const or let." |
+| 6 | fill_gap | initialisation, number | `[[1]] seat_count = [[2]]`, five seats. Answer: `const` or `let`; `5`. `var` gets "That works, and you will see it in old code. Today we use one of the two words from page 2." |
 | 7 | predict (choose) | variable-use, string-literal | `const cars = 3` then `console.log('cars')`. Answer: cars |
 | 8 | predict (type) | assignment, arithmetic-operator (assumes let) | `let cars = 2`, `cars = 5`, `cars = cars + 1`, `console.log(cars)`. Answer: `6` |
 | 9 | choose | let, const | "The number of open jobs changes all day." Which line starts it right? Answer: `let open_jobs = 4` |
-| 10 | write | task-words | "Define a variable tire_brand and set it to 'Apex'." Answer: `const tire_brand = 'Apex'` (`let` too) |
+| 10 | write | task-words | "Define a variable tire_brand and set it to 'Apex'." Answer: `const tire_brand = 'Apex'` (`let` too). Without `const` or `let` it is refused with a text of its own: the page would run it, but define means a new box |
 
 ### 3.4 Rust (`rs_beg_*`, bare ids)
 
