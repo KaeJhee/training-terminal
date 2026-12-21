@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aqqQzhErKm3U2FagKKfw0rK6ky+/eJPnvywRdsnJjz0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vslgYUb4A7mq+ZpP/mi6vumrnUF2qSRjAb9G/0zoKs8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -9863,7 +9863,320 @@
             ]
           } }
       ],
-      "experienced": [],
+      "experienced": [
+        { "id":"hip_exp_01",
+          "tags":["streams-events", "launch"],
+          "hip_specific":false,
+          "hints":[
+            "Event, launch, event: all three on the same stream.",
+            "hipEventRecord(e, stream) puts a timestamp into stream order, so two records around a launch on the same stream time that launch. The macro's fifth slot is the stream.",
+            "`HIP_CHECK(hipEventRecord(go, side)); hipLaunchKernelGGL(fill, dim3(g), dim3(64), 0, side, p); HIP_CHECK(hipEventRecord(halt, side));` times fill on side. Yours times gemv on s." ],
+          "prompt":"Time a launch on stream s: record event t0 on s; launch gemv with hipLaunchKernelGGL (dim3(rows) blocks of dim3(256), no LDS, on s, passing A, x, y and cols); record t1 on s. Wrap the two records in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(const float* A, const float* x, float* y, int rows, int cols, hipStream_t s, hipEvent_t t0, hipEvent_t t1)", "prelude": "__global__ void gemv(const float* A, const float* x, float* y, int cols) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipEventRecord(t0, s));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s));",
+            "structure_alts":[],
+            "required":["hipLaunchKernelGGL", "HIP_CHECK"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{"HIP_CHECK": 2}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipEventRecord(t0, s));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s));",
+              "HIP_CHECK(hipEventRecord(t0, s));\nhipLaunchKernelGGL(gemv, rows, 256, 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s));",
+              "HIP_CHECK(hipEventRecord(t0, s));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256, 1, 1), 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s));"
+            ],
+            "reject":[
+              {"input": "HIP_CHECK(hipEventRecord(t0));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), 0, s, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1));", "expect_msg": "`hipEventRecord` has 1 argument, the prompt asks for 2: write out the trailing arguments it names instead of leaving them to the defaults", "intentional": "records on the null stream, not s"},
+              {"input": "HIP_CHECK(hipEventRecord(t0, s));\nHIP_CHECK(hipEventRecord(t1, s));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), 0, s, A, x, y, cols);", "expect_msg": "first difference near `hipEventRecord(t1, s)`", "intentional": "the interval closes before the launch"},
+              {"input": "HIP_CHECK(hipEventRecord(t0, s));\nhipLaunchKernelGGL(gemv, dim3(rows), dim3(256), 0, 0, A, x, y, cols);\nHIP_CHECK(hipEventRecord(t1, s));", "expect_msg": "first difference near `hipLaunchKernelGGL(gemv, dim3(rows), di", "intentional": "the kernel runs on the null stream, outside the interval on s"}
+            ]
+          } },
+        { "id":"hip_exp_02",
+          "tags":["error-handling"],
+          "hip_specific":false,
+          "hints":[
+            "There are two ways to read the last error. Only one leaves it in place.",
+            "hipGetLastError returns the last error and resets it to hipSuccess; hipPeekAtLastError returns it unchanged (\"does not reset the saved error code\"). Since ROCm 7.0 both report the last real error in this thread.",
+            "`hipError_t seen = hipGetLastError();` reads and clears. Yours must read and keep." ],
+          "prompt":"A later handler must still see any launch error. Read the current error into hipError_t err without clearing it.",
+          "ctx":{"kind": "fn", "sig": "void _q(float* x, int n)", "pre": "scale<<<(n + 255) / 256, 256>>>(x, 2.0f, n);", "prelude": "__global__ void scale(float* x, float a, int n) {}"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"hipError_t err = hipPeekAtLastError();",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"err": {"type": "hipError_t", "deduce": "hipError_t prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "hipError_t err = hipPeekAtLastError();",
+              "auto err = hipPeekAtLastError();",
+              "const hipError_t err = hipPeekAtLastError();",
+              "hipError_t err{hipPeekAtLastError()};"
+            ],
+            "reject":[
+              {"input": "hipError_t err = hipGetLastError();", "expect_msg": "first difference near `hipGetLastError`", "intentional": "resets the error to hipSuccess, so the later handler sees nothing"},
+              {"input": "hipError_t err = hipPeekAtLastError;", "expect_msg": "first difference near `hipPeekAtLastError`", "why": "names the function instead of calling it"},
+              {"input": "int err = hipPeekAtLastError();", "expect_msg": "type of `err` should be `hipError_t`", "intentional": "the prompt asks for hipError_t"}
+            ]
+          } },
+        { "id":"hip_exp_03",
+          "tags":["lane-masks"],
+          "hip_specific":true,
+          "hints":[
+            "The shift happens in the type of the 1, before it is stored.",
+            "A shift by at least the width of the promoted left operand is undefined ([expr.shift]). 1 and 1u are 32 bits, and gfx942 lanes reach 63, so the 1 must be unsigned long long.",
+            "`unsigned long long below = (1ull << lane) - 1;` is the mask of lower lanes. Yours is the lane's own bit, named my_bit." ],
+          "prompt":"Given int lane (0 to warpSize - 1), declare unsigned long long my_bit, this lane's bit in a lane mask. On gfx942 lane goes up to 63, so the 1 must be 64-bit.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)", "pre": "int lane = threadIdx.x % warpSize;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"unsigned long long my_bit = 1ull << lane;",
+            "structure_alts":["unsigned long long my_bit = uint64_t{1} << lane;", "unsigned long long my_bit = 1llu << lane;"],
+            "required":[], "forbidden":[],
+            "decl_types":{"my_bit": {"type": "unsigned long long", "deduce": "unsigned long long prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "unsigned long long my_bit = 1ull << lane;",
+              "const unsigned long long my_bit = 1ull << lane;",
+              "auto my_bit = 1ull << lane;",
+              "unsigned long long my_bit = 1ULL << lane;",
+              "unsigned long long my_bit = uint64_t{1} << lane;",
+              "unsigned long long my_bit = 1llu << lane;"
+            ],
+            "reject":[
+              {"input": "unsigned long long my_bit = 1u << lane;", "expect_msg": "`1u << lane` is 32-bit: on a wave64 GPU lane reaches 63, past its width", "intentional": "a 32-bit 1 shifted by 32 or more is undefined (detector H-D8)"},
+              {"input": "unsigned long long my_bit = 1 << lane;", "expect_msg": "`1 << lane` is 32-bit: on a wave64 GPU lane reaches 63, past its width", "intentional": "an int 1: same problem, plus the sign bit at lane 31 (detector H-D8)"},
+              {"input": "unsigned my_bit = 1ull << lane;", "expect_msg": "type of `my_bit` should be `unsigned long long`", "why": "truncates the mask to 32 bits"},
+              {"input": "unsigned long long my_bit = 1ul << lane;", "expect_msg": "`1ul` is 8 bytes on Linux but 4 on Windows HIP (LLP64), where lanes 32-63 shift past its width", "intentional": "unsigned long is 8 bytes on Linux but 4 on Windows HIP (LLP64), where lanes 32-63 shift past its width (detector H-D8, LLP64 text)"}
+            ]
+          } },
+        { "id":"hip_exp_04",
+          "tags":["lane-masks", "warp-intrinsics"],
+          "hip_specific":true,
+          "hints":[
+            "Mask off the lanes at or above this one, then count what is left.",
+            "__lanemask_lt() has a bit for each lane below the caller (64-bit, like every HIP lane mask). AND it with the active mask and count with __popcll to get a dense rank among active lanes.",
+            "`int above = __popcll(active & __lanemask_gt());` counts active lanes above. Yours counts the ones below." ],
+          "prompt":"Given unsigned long long active (the active-lane mask), declare int rank: how many active lanes sit below this one, from active, __lanemask_lt() and __popcll.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)", "pre": "unsigned long long active = __activemask();"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int rank = __popcll(active & __lanemask_lt());",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"rank": {"type": "int", "deduce": "unsigned int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int rank = __popcll(active & __lanemask_lt());",
+              "int rank = __popcll(__lanemask_lt() & active);",
+              "const int rank = __popcll(active & __lanemask_lt());"
+            ],
+            "reject":[
+              {"input": "int rank = __popc(active & __lanemask_lt());", "expect_msg": "`__popc` counts 32 bits: a HIP lane mask needs the 64-bit count", "why": "__popc drops lanes 32-63"},
+              {"input": "int rank = __popcll(active & __lanemask_gt());", "expect_msg": "first difference near `__lanemask_gt`", "intentional": "counts the lanes above"},
+              {"input": "int rank = __popcll(active);", "expect_msg": "first difference near `active`", "intentional": "counts every active lane"},
+              {"input": "auto rank = __popcll(active & __lanemask_lt());", "expect_msg": "`auto` makes `rank` a `unsigned int`, not `int`", "intentional": "__popcll returns unsigned int, so auto does not make rank an int (D14)"}
+            ]
+          } },
+        { "id":"hip_exp_05",
+          "tags":["lane-masks", "warp-intrinsics"],
+          "hip_specific":true,
+          "hints":[
+            "\"Find first set\" gives the position of the lowest 1 bit, counting from 1.",
+            "__ffsll(x) returns 1 + the index of the least significant set bit of a 64-bit value, or 0 for 0. The 32-bit __ffs would see only lanes 0-31.",
+            "`int top = 63 - __clzll(active);` is the highest active lane. Yours is the lowest." ],
+          "prompt":"Given unsigned long long active, declare int leader: the lowest active lane. __ffsll returns a 1-based bit position (0 when no bit is set).",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)", "pre": "unsigned long long active = __activemask();"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int leader = __ffsll(active) - 1;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"leader": {"type": "int", "deduce": "int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int leader = __ffsll(active) - 1;",
+              "const int leader = __ffsll(active) - 1;",
+              "int leader = -1 + __ffsll(active);",
+              "auto leader = __ffsll(active) - 1;"
+            ],
+            "reject":[
+              {"input": "int leader = __ffsll(active);", "expect_msg": "first difference near `__ffsll(active)`", "intentional": "1-based: one past the lane"},
+              {"input": "int leader = __ffs(active) - 1;", "expect_msg": "`__ffs` reads 32 bits: a HIP lane mask needs the 64-bit form", "why": "__ffs takes 32 bits"},
+              {"input": "int leader = __popcll(active) - 1;", "expect_msg": "first difference near `__popcll(active) - 1`", "intentional": "the count of active lanes, not the lowest one"}
+            ]
+          } },
+        { "id":"hip_exp_06",
+          "tags":["streams-events"],
+          "hip_specific":false,
+          "hints":[
+            "Streams can be created with flags. One flag stops the stream waiting on the null stream.",
+            "hipStreamCreateWithFlags(&s, hipStreamNonBlocking) creates a stream whose work does not serialize with the null stream (stream 0). hipStreamCreate makes a blocking one.",
+            "`hipStream_t io; HIP_CHECK(hipStreamCreateWithPriority(&io, hipStreamNonBlocking, -1));` also sets a priority. Yours only sets the flag on s." ],
+          "prompt":"Declare hipStream_t s and create it as a non-blocking stream (one that does not synchronize with the null stream) with hipStreamCreateWithFlags, wrapped in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q()"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"hipStream_t s;\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));",
+            "structure_alts":["hipStream_t s{};\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));", "hipStream_t s = nullptr;\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));"],
+            "required":["HIP_CHECK"], "forbidden":[],
+            "decl_types":{"s": {"type": "hipStream_t"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "hipStream_t s;\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));",
+              "hipStream_t s;\nHIP_CHECK( hipStreamCreateWithFlags(&s, hipStreamNonBlocking) );",
+              "hipStream_t s;\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking)); // independent of stream 0",
+              "hipStream_t s{};\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));",
+              "hipStream_t s = nullptr;\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamNonBlocking));"
+            ],
+            "reject":[
+              {"input": "hipStream_t s;\nHIP_CHECK(hipStreamCreate(&s));", "expect_msg": "first difference near `hipStreamCreate`", "intentional": "a blocking stream"},
+              {"input": "hipStream_t s;\nHIP_CHECK(hipStreamCreateWithFlags(&s, hipStreamDefault));", "expect_msg": "first difference near `hipStreamDefault`", "intentional": "the default (blocking) flag"},
+              {"input": "hipStream_t s;\nHIP_CHECK(hipStreamCreateWithFlags(s, hipStreamNonBlocking));", "expect_msg": "first difference near `s`", "why": "needs the address of s"}
+            ]
+          } },
+        { "id":"hip_exp_07",
+          "tags":["memory-management", "performance"],
+          "hip_specific":false,
+          "hints":[
+            "A pitched allocation pads each row. You give the row width in bytes and the number of rows.",
+            "hipMallocPitch(&ptr, &pitch, widthBytes, height) allocates height rows, each padded to pitch bytes for aligned access, and returns the pitch. Index rows by pitch, not by w.",
+            "`HIP_CHECK(hipMallocPitch(&d_grid, &stride, cols * sizeof(double), rows));` pitches a double grid. Yours pitches a float image of w by h." ],
+          "prompt":"Allocate a pitched w x h float image: given float* d_img and size_t pitch (declared), call hipMallocPitch with the row width in bytes and h rows, wrapped in HIP_CHECK.",
+          "ctx":{"kind": "fn", "sig": "void _q(int w, int h)", "pre": "float* d_img = nullptr;\nsize_t pitch = 0;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(float), h));",
+            "structure_alts":[],
+            "required":["HIP_CHECK"], "forbidden":[],
+            "decl_types":{},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "HIP_CHECK(hipMallocPitch(&d_img, &pitch, w * sizeof(float), h));",
+              "HIP_CHECK(hipMallocPitch(&d_img, &pitch, sizeof(float) * w, h));",
+              "HIP_CHECK(hipMallocPitch((void**)&d_img, &pitch, w * sizeof(float), h));"
+            ],
+            "reject":[
+              {"input": "HIP_CHECK(hipMallocPitch(&d_img, &pitch, w, h));", "expect_msg": "size is in bytes: multiply by sizeof(float)", "intentional": "width must be in bytes"},
+              {"input": "HIP_CHECK(hipMallocPitch(&d_img, pitch, w * sizeof(float), h));", "expect_msg": "first difference near `pitch`", "why": "needs the address of pitch"},
+              {"input": "HIP_CHECK(hipMallocPitch(&d_img, &pitch, h * sizeof(float), w));", "expect_msg": "first difference near `h * sizeof(float)`", "intentional": "rows and columns swapped"}
+            ]
+          } },
+        { "id":"hip_exp_08",
+          "tags":["lane-masks", "warp-intrinsics"],
+          "hip_specific":true,
+          "hints":[
+            "Both the mask you pass and the ballot you get back are 64 bits wide.",
+            "__ballot_sync(mask, p) returns an unsigned long long with a bit per lane where p holds. The mask must be an 8-byte integer; ~0ull names all 64 lanes.",
+            "`unsigned long long cold = __ballot_sync(~0ull, temp < floor_t);` collects cold lanes. Yours collects lanes above limit." ],
+          "prompt":"Declare unsigned long long hot: the lanes of the full wavefront whose temp > limit, from __ballot_sync with the 64-bit full mask ~0ull.",
+          "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* t, float limit)", "pre": "float temp = t[blockIdx.x * blockDim.x + threadIdx.x];"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"unsigned long long hot = __ballot_sync(~0ull, temp > limit);",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"hot": {"type": "unsigned long long", "deduce": "unsigned long long prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "unsigned long long hot = __ballot_sync(~0ull, temp > limit);",
+              "auto hot = __ballot_sync(~0ull, temp > limit);",
+              "unsigned long long hot = __ballot_sync(0xffffffffffffffffull, limit < temp);",
+              "const unsigned long long hot = __ballot_sync(~0ULL, temp > limit);"
+            ],
+            "reject":[
+              {"input": "unsigned hot = __ballot_sync(~0ull, temp > limit);", "expect_msg": "type of `hot` should be `unsigned long long`", "why": "truncates the ballot to 32 bits (H-D7's case, but detector 7's type check fires first: the prompt states the type)"},
+              {"input": "unsigned long long hot = __ballot_sync(0xffffffff, temp > limit);", "expect_msg": "a HIP lane mask is 64-bit: `0xffffffff` is a 32-bit `unsigned int` (the header static_asserts sizeof == 8)", "why": "32-bit mask (detector H-D6)"},
+              {"input": "unsigned long long hot = __ballot_sync(~0ull, temp >= limit);", "expect_msg": "first difference near `temp >= limit`", "intentional": "includes temp == limit"}
+            ]
+          } },
+        { "id":"hip_exp_09",
+          "tags":["warp-intrinsics", "wavefronts"],
+          "hip_specific":true,
+          "hints":[
+            "XOR pairs lanes symmetrically, so every lane ends with the full result. One loop can carry two results.",
+            "In a butterfly each step exchanges with lane ^ off, so after log2(warpSize) steps all lanes agree. Start at warpSize / 2 and pass ~0ull: a HIP mask is 64-bit.",
+            "`for (int s = warpSize / 2; s > 0; s /= 2) { lo = min(lo, __shfl_xor_sync(~0ull, lo, s)); hi = max(hi, __shfl_xor_sync(~0ull, hi, s)); }` all-reduces a range. Yours ORs any_f and ANDs all_f." ],
+          "prompt":"Every lane needs both the OR and the AND of unsigned int flags across the wavefront (any_f and all_f start as flags). Loop int off from warpSize / 2, halving while off > 0; each step OR-s __shfl_xor_sync(~0ull, any_f, off) into any_f and AND-s __shfl_xor_sync(~0ull, all_f, off) into all_f.",
+          "ctx":{"kind": "fn", "sig": "__device__ void _q(unsigned int flags)", "pre": "unsigned int any_f = flags, all_f = flags;"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}",
+            "structure_alts":["for (int off = warpSize / 2; off > 0; off >>= 1) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}"],
+            "required":[], "forbidden":[],
+            "decl_types":{"off": {"type": "int", "deduce": "int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}",
+              "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f = any_f | __shfl_xor_sync(~0ull, any_f, off);\n    all_f = all_f & __shfl_xor_sync(~0ull, all_f, off);\n}",
+              "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(0xffffffffffffffffull, any_f, off);\n    all_f &= __shfl_xor_sync(0xffffffffffffffffull, all_f, off);\n}",
+              "for (int off = warpSize / 2; off > 0; off >>= 1) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}"
+            ],
+            "reject":[
+              {"input": "for (int off = 16; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f &= __shfl_xor_sync(~0ull, all_f, off);\n}", "expect_msg": "hard-coded wave size `16`: a gfx942 wavefront has 64 lanes and RDNA 32; write it from `warpSize`", "intentional": "combines within 32-lane halves only (detector H-D12)"},
+              {"input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(0xffffffff, any_f, off);\n    all_f &= __shfl_xor_sync(0xffffffff, all_f, off);\n}", "expect_msg": "a HIP lane mask is 64-bit: `0xffffffff` is a 32-bit `unsigned int` (the header static_asserts sizeof == 8)", "why": "32-bit mask (detector H-D6)"},
+              {"input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_down_sync(~0ull, any_f, off);\n    all_f &= __shfl_down_sync(~0ull, all_f, off);\n}", "expect_msg": "first difference near `__shfl_down_sync`", "intentional": "a down-shuffle leaves the full result in lane 0 only"},
+              {"input": "for (int off = warpSize / 2; off > 0; off /= 2) {\n    any_f |= __shfl_xor_sync(~0ull, any_f, off);\n    all_f |= __shfl_xor_sync(~0ull, all_f, off);\n}", "expect_msg": "first difference near `all_f |= __shfl_xor_sync(~0ull, all_f,", "intentional": "all_f is OR-ed too: it ends equal to any_f"}
+            ]
+          } },
+        { "id":"hip_exp_10",
+          "tags":["device-query", "wavefronts"],
+          "hip_specific":true,
+          "hints":[
+            "Same ceiling division as on the device, but the wave width comes from the properties struct.",
+            "warpSize exists only in device code; on the host it fails at code generation. hipDeviceProp_t::warpSize (or hipDeviceAttributeWarpSize) gives 64 on gfx942.",
+            "`int groups = (items + prop.maxThreadsPerBlock - 1) / prop.maxThreadsPerBlock;` rounds up by block size. Yours rounds threads up by the wave size." ],
+          "prompt":"Host code sizing work in wavefronts: given a filled hipDeviceProp_t prop and int threads, declare int waves = threads / prop.warpSize rounded up. (Host code reads the wave size from prop; warpSize is device-only.)",
+          "ctx":{"kind": "fn", "sig": "void _q(const hipDeviceProp_t& prop, int threads)"},
+          "assertion":{
+            "type":"pattern",
+            "structure":"int waves = (threads + prop.warpSize - 1) / prop.warpSize;",
+            "structure_alts":[],
+            "required":[], "forbidden":[],
+            "decl_types":{"waves": {"type": "int", "deduce": "int prvalue"}},
+            "init":{}, "counts":{}, "free_names":[]
+          },
+          "gate_flags":[],
+          "qa":{
+            "accept":[
+              "int waves = (threads + prop.warpSize - 1) / prop.warpSize;",
+              "const int waves = (threads + prop.warpSize - 1) / prop.warpSize;",
+              "int waves = (prop.warpSize - 1 + threads) / prop.warpSize;"
+            ],
+            "reject":[
+              {"input": "int waves = (threads + warpSize - 1) / warpSize;", "expect_msg": "`warpSize` exists only in device code: on the host read `hipDeviceProp_t::warpSize` or `hipDeviceAttributeWarpSize`", "why": "warpSize in host code: passes -fsyntax-only only when device code alone is checked, fails host + device -fsyntax-only and host codegen (detector H-D11)", "fails_in": "host"},
+              {"input": "int waves = threads / prop.warpSize;", "expect_msg": "first difference near `threads`", "intentional": "rounds down"},
+              {"input": "int waves = (threads + 63) / 64;", "expect_msg": "first difference near `threads`", "intentional": "hard-coded wave size (policy H20)"}
+            ]
+          } }
+      ],
       "master": [
         { "id":"hip_mas_01",
           "tags":["atomics-reductions", "lane-masks"],
