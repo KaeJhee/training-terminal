@@ -524,6 +524,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/redteam_guided.json`, run by `tests/redteam.mjs --track guided` | red-team set (11.2) | `test` |
 | `tests/beginner_gate.py` (new) | the code is real (11.3) | `test` (python, sql, javascript), `rust`, `cpp`, `cuda`, `hip` |
 | `tests/beginner_python.py` (new) | the Python tier by a real CPython: pages and glossary examples run, L-7, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/python.json`; each rule red on a broken copy | `test` |
+| `tests/beginner_rust.py` (new) | the Rust tier: pages and glossary examples compiled and run, L-7 for the glossary, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/rust.json`; a wrong answer to item 10 that rustc accepts needs a reason; each rule red on a broken copy | `rust` |
 | `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`: what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
@@ -552,6 +553,7 @@ For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, 
 
 `tests/beginner_gate.py` starts with a self-test of right and broken items. It has runners for C++ and Python; the chunk that writes another track adds its runner to `RUNNERS`, and a track in `ready` without one fails.
 
+- Rust runs with rustc, edition 2024, in the job `rust` (Compiler Explorer with `--godbolt`). Its warnings do not count: a tier line leaves boxes unused. The newline that `println!` adds need not be in `run.stdout`.
 - `fill_gap`: every accepted combination runs and gives the same output.
 - `choose` with `"stops": true`: the right option alone fails, each other option alone runs.
 - `spot_mistake`: the code as shown, without `post`, must fail to build, with the first message about the marked line or the one below, or give the wrong output. It must be right with `fix`.
