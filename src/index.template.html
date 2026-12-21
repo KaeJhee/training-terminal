@@ -538,6 +538,7 @@
   /* v5.0: the card of an Absolute Beginner page or item. */
   .gq-code, .gq-parts { list-style: none; }
   ol.gq-code { margin: 10px 0 0; font-size: 12px; counter-reset: gq; }
+  .gq-code .below { margin-top: 1.5em; }
   .gq-code b { color: hsl(var(--h-amber)); font-weight: 500; }
   .gq-code .n { counter-increment: gq; padding-left: 2ch; text-indent: -2ch; }
   .gq-code .n::before { content: counter(gq) ' '; color: hsl(var(--h-dim)); }
@@ -12767,6 +12768,8 @@
     /** Lines have numbers, unless they draw a small table (SQL): there a number looks like a row of it. */
     _numbered(lines) { return lines.length > 1 && !lines.some((l) => this.RULER.test(l)); },
     RULER: /^-+(?:\+-+)+$/,
+    /** Line i is the first one below a drawn table: a space above it keeps the query apart from the rows. */
+    _below(lines, i) { return i > 1 && lines.slice(0, i).some((l) => this.RULER.test(l)) && !lines[i].includes(' | ') && lines[i - 1].includes(' | '); },
     /** A code line with gap(k) in place of gap k. */
     _fill(line, gap) { return line.replace(GuidedEngine.MARKER, (m, k) => gap(Number(k))); },
     _how(B, it) {
@@ -12817,7 +12820,7 @@
     _drawCode(app) {
       const B = app._beg, C = app.C, it = this.here(app).item, code = this._code(B, it), list = this._choices(B, it);
       app.writeln('');
-      code.forEach((l, i) => app.writeln((this._numbered(code) ? `  ${C.label}${i + 1}${C.reset} ` : '    ') + this._fill(l, (k) => `${C.amber}__${k}__${C.reset}`)));
+      code.forEach((l, i) => app.writeln((this._below(code, i) ? '\r\n' : '') + (this._numbered(code) ? `  ${C.label}${i + 1}${C.reset} ` : '    ') + this._fill(l, (k) => `${C.amber}__${k}__${C.reset}`)));
       if (code.length) app.writeln('');
       list.forEach((c) => app.writeWrapped(`  ${C.amber}${c.key}${C.reset}${it.options ? '  ' : ' '}${c.text}`, { hang: 5 }));
       if (list.length) app.writeln('');
@@ -13220,8 +13223,8 @@
         const code = this._code(B, it), list = this._choices(B, it);
         if (code.length) {
           const ol = add('ol', 'cs-code gq-code');
-          code.forEach((l) => {
-            const li = ol.appendChild(hEl('li', this._numbered(code) ? 'n' : ''));
+          code.forEach((l, i) => {
+            const li = ol.appendChild(hEl('li', this._numbered(code) ? 'n' : this._below(code, i) ? 'below' : ''));
             l.split(GuidedEngine.MARKER).forEach((x, i) => li.append(i % 2 ? hEl('b', '', B.gaps[x - 1] || `__${x}__`) : x));
           });
         }
@@ -28393,7 +28396,7 @@
       const hit = forms.find((f) => answers.includes(f));
       if (hit !== undefined) return { ok: true, graded: true, code: 'ok', note: hit !== forms[0] && this._foldNote(typed) };
       const text = forms[forms.length - 1], q = /^(["'])(.*)\1$/.exec(text);
-      if (q && answers.includes(this._trim(q[2]))) return this._miss('quotes', 'Leave out the quote marks: only the text inside is printed.');
+      if (q && answers.includes(this._trim(q[2]))) return this._miss('quotes', ctx.lang === 'sql' ? 'Leave out the quote marks: type only what stands inside them.' : 'Leave out the quote marks: only the text inside is printed.');
       if (answers.some((x) => x.toLowerCase() === text.toLowerCase())) return this._miss('case', 'Nearly: check the capital letters.');
       return this._miss('wrong', this._say(item, typed, '') || (q && this._say(item, q[2], '')) || item.miss
         || 'Not yet. Follow the lines from the top, one at a time.');

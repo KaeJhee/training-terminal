@@ -9626,6 +9626,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       await open(7);
       const seven = await raw();
       if (!seven.some((l) => /^\s+Wrench \| 8\s+\| B$/.test(l)) || seven.some((l) => /^\s*\d+[ |]+(Wrench|name +\|)/.test(l))) fails.push('the table of item 7: ' + seven.join('\n'));
+      const q = seven.findIndex((l) => /^\s+SELECT name FROM tools$/.test(l));
+      if (q < 0 || seven[q - 1].trim() || !document.querySelector('.gq-code li.below')) fails.push('no space between the table and the query');
       if (!seven.some((l) => l.includes('answer> '))) fails.push('no `answer> `: ' + seven.slice(-4).join('\n'));
       await open(6);
       if (!(await raw()).some((l) => /^\s*2 .*SELECT phone FORM/.test(l))) fails.push('item 6 has no line numbers');

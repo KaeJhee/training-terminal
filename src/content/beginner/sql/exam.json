@@ -8,7 +8,7 @@
       "fmt": "predict",
       "concepts": ["row"],
       "assumes": ["table"],
-      "prompt": "This small table is made up. How many rows does it have?",
+      "prompt": "This small table is made up. How many rows does it have? Type the number.",
       "code": [
         "lockers",
         "owner | floor | key",
@@ -29,10 +29,10 @@
       "fmt": "predict",
       "concepts": ["column"],
       "assumes": ["table"],
-      "prompt": "How many columns does this table have?",
-      "code": ["vans", "plate | seats | doors | colour", "------+-------+-------+-------", "KR 7  | 3     | 4     | white", "LM 2  | 6     | 5     | grey"],
+      "prompt": "How many columns does this table have? Type the number.",
+      "code": ["vans", "plate | seats | doors | color", "------+-------+-------+------", "KR 7  | 3     | 4     | white", "LM 2  | 6     | 5     | grey"],
       "expect": "4",
-      "why": "A column goes from top to bottom under its name. There are four names: plate, seats, doors and colour.",
+      "why": "A column goes from top to bottom under its name. There are four names: plate, seats, doors and color.",
       "run": {"pre": [".columns"], "post": ["SELECT * FROM vans;"], "stdout": "4"}
     },
     {
@@ -41,7 +41,7 @@
       "fmt": "predict",
       "concepts": ["row", "column"],
       "assumes": ["table"],
-      "prompt": "Read the table. How many hours has the bus been here?",
+      "prompt": "Read the table. How many hours has the bus been here? Type the number.",
       "code": ["parking", "spot | guest | hours", "-----+-------+------", "4    | Taxi  | 2", "5    | Bus   | 9", "6    | Truck | 5"],
       "expect": "9",
       "why": "The row of the bus and the column hours meet at 9.",
@@ -83,11 +83,11 @@
       "fmt": "fill_gap",
       "concepts": ["select", "column"],
       "assumes": ["from", "query"],
-      "prompt": "The table paints has two columns: colour and litres. You want to see only how many litres there are of each. Fill the gap.",
+      "prompt": "The table paints has two columns: color and liters. You want to see only how many liters there are of each. Fill the gap.",
       "code": ["SELECT [[1]] FROM paints;"],
-      "blanks": [{"accept": ["litres"], "label": "after SELECT"}],
-      "why": "After SELECT comes the name of the column you want to see, and here that is litres.",
-      "run": {"pre": ["paints", "colour | litres", "-------+-------", "Blue   | 12", "Sand   | 5"], "stdout": "12\n5"}
+      "blanks": [{"accept": ["liters"], "label": "after SELECT"}],
+      "why": "After SELECT comes the name of the column you want to see, and here that is liters.",
+      "run": {"pre": ["paints", "color | liters", "------+-------", "Blue  | 12", "Sand  | 5"], "stdout": "12\n5"}
     },
     {
       "id": "sql_bx_08",
@@ -95,11 +95,11 @@
       "fmt": "fill_gap",
       "concepts": ["star"],
       "assumes": ["select", "from"],
-      "prompt": "This query should show every column of the table tyres. One sign is enough for that. Which one goes into the gap?",
-      "code": ["SELECT [[1]] FROM tyres;"],
+      "prompt": "This query should show every column of the table tires. One sign is enough for that. Which one goes into the gap?",
+      "code": ["SELECT [[1]] FROM tires;"],
       "blanks": [{"accept": ["*"], "label": "after SELECT"}],
       "why": "The star stands for all columns at once.",
-      "run": {"pre": ["tyres", "size | season", "-----+-------", "16   | winter", "17   | summer"], "stdout": "16 | winter\n17 | summer"}
+      "run": {"pre": ["tires", "size | season", "-----+-------", "16   | winter", "17   | summer"], "stdout": "16 | winter\n17 | summer"}
     },
     {
       "id": "sql_bx_09",
@@ -107,7 +107,7 @@
       "fmt": "predict",
       "concepts": ["query", "select"],
       "assumes": ["from", "row"],
-      "prompt": "How many rows does the answer to this query have?",
+      "prompt": "How many rows does the answer to this query have? Type the number.",
       "code": ["buses", "line | seats", "-----+------", "10   | 40", "11   | 52", "12   | 40", "SELECT seats FROM buses;"],
       "expect": "3",
       "why": "There is no test, so every row gives its number of seats, even when two numbers are the same.",
@@ -173,7 +173,7 @@
       "fmt": "predict",
       "concepts": ["where", "row"],
       "assumes": ["equals", "number"],
-      "prompt": "Follow the test through every row. How many rows are left in the answer?",
+      "prompt": "Follow the test through every row. How many rows are left in the answer? Type the number.",
       "code": ["lamps", "room   | watts", "-------+------", "Office | 40", "Hall   | 100", "Shop   | 75", "SELECT * FROM lamps", "WHERE watts = 60;"],
       "expect": "0",
       "why": "No lamp has exactly 60 watts, so no row passes. An answer may be empty.",
@@ -185,11 +185,11 @@
       "fmt": "fill_gap",
       "concepts": ["where"],
       "assumes": ["star", "from", "equals"],
-      "prompt": "This query should keep only the ramps that are 4 metres long. A keyword is missing. Which one?",
-      "code": ["SELECT * FROM ramps", "[[1]] metres = 4;"],
+      "prompt": "This query should keep only the ramps that are 4 meters long. A keyword is missing. Which one?",
+      "code": ["SELECT * FROM ramps", "[[1]] meters = 4;"],
       "blanks": [{"accept": ["WHERE"], "label": "the keyword of the test"}],
       "why": "WHERE starts the test that every row has to pass.",
-      "run": {"pre": ["ramps", "bay | metres", "----+-------", "1   | 4", "2   | 6"], "stdout": "1 | 4"}
+      "run": {"pre": ["ramps", "bay | meters", "----+-------", "1   | 4", "2   | 6"], "stdout": "1 | 4"}
     },
     {
       "id": "sql_bx_16",
@@ -250,7 +250,7 @@
       "fmt": "fill_gap",
       "concepts": ["number"],
       "assumes": ["where", "equals"],
-      "prompt": "Keep only the cables of twenty-five metres. The column len holds numbers, so write the value as a number, with digits only.",
+      "prompt": "Keep only the cables of twenty-five meters. The column len holds numbers, so write the value as a number, with digits only.",
       "code": ["SELECT * FROM cables", "WHERE len = [[1]];"],
       "blanks": [{"accept": ["25"], "label": "the value"}],
       "why": "A number stands in the test as it is, with no quote marks.",
@@ -262,8 +262,8 @@
       "fmt": "predict",
       "concepts": ["string-literal"],
       "assumes": ["where", "equals", "select"],
-      "prompt": "Look closely at every letter. Which car does this query find? Type its name.",
-      "code": ["stickers", "car | colour", "----+-------", "Fox | red", "Bee | Red", "Elk | RED", "SELECT car FROM stickers", "WHERE colour = 'Red';"],
+      "prompt": "Look closely at every letter. Which car does this query find? Type its name as it stands in the table.",
+      "code": ["stickers", "car | color", "----+------", "Fox | red", "Bee | Red", "Elk | RED", "SELECT car FROM stickers", "WHERE color = 'Red';"],
       "expect": "Bee",
       "why": "Between the quote marks capitals count, so only Red is the same text as 'Red'.",
       "run": {"stdout": "Bee"}

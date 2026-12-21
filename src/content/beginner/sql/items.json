@@ -163,8 +163,9 @@
               "input": ["SHOW", "GET", "FIND", "PRINT", "GIVE", "SEE", "READ", "SHOW ME", "DISPLAY", "CHOOSE", "PICK"],
               "say": "That is what the keyword means. SQL has its own word for it, and you typed it in the first query."
             },
+            {"input": ["SELECT;", "SELECT:", "SELECT,", "\"SELECT\"", "'SELECT'"], "say": "Only the keyword goes into the gap, with no mark around it or after it."},
             {"input": ["*", "SELECT *"], "say": "The star would ask for every column. This query names one column already, so gap 1 takes only the keyword."},
-            {"input": ["status", "SELECT status,"], "say": "The column stands there already. Gap 1 takes only the keyword in front of it."}
+            {"input": ["status", "SELECT status"], "say": "The column stands there already. Gap 1 takes only the keyword in front of it."}
           ],
           "miss": "Gap 1 starts the query. Which keyword says: show me this column?"
         },
@@ -175,7 +176,8 @@
             {"input": ["FORM", "FRM", "FOM", "FRON", "FROMM", "FRMO", "FRO"], "say": "That is the word, but a letter is off. Compare it with the first query you typed."},
             {"input": "SELECT", "say": "That keyword starts a query. Gap 2 stands in front of a table."},
             {"input": ["IN", "OF", "AT", "TO", "ON", "INTO", "BY"], "say": "Good thinking: here you say where to look. SQL uses another short word for it."},
-            {"input": ["work_orders", "FROM work_orders,"], "say": "The table stands there already. Gap 2 takes only the keyword in front of it."},
+            {"input": ["FROM;", "FROM:", "FROM,", "\"FROM\"", "'FROM'"], "say": "Only the keyword goes into the gap, with no mark around it or after it."},
+            {"input": ["work_orders", "FROM work_orders", "FROM work_orders;"], "say": "The table stands there already. Gap 2 takes only the keyword in front of it."},
             {"input": [",", ";", "=", "."], "say": "A mark is not enough here. The place to look needs a keyword of its own."}
           ],
           "miss": "Gap 2 stands between the column and the table. Which keyword says where to look?"
@@ -270,19 +272,19 @@
       "wrong": [
         {"input": "3", "say": "Three rows are in the table. Now ask each one: is your price 20? Every no leaves the answer."},
         {"input": "1", "say": "One yes is not the end. The computer goes on to the very last row. Check each price."},
-        {"input": "0", "say": "Look down the column price. Is there really no 20?"},
+        {"input": ["0", "none", "None", "no rows"], "say": "Look down the column price. Is there really no 20?"},
         {"input": ["20", "= 20"], "say": "20 is the price we look for. The question is how many rows have it."},
         {"input": "40", "say": "It looks as if you added two prices. Nothing is added here. Count the rows that have the price 20."},
         {"input": "8", "say": "8 is the price of a tool that fails the test. How many tools pass it?"},
         {"input": "4", "say": "The line with the column names is no row, so leave it out. Then ask each row: is your price 20?"},
         {
-          "input": ["Jack and Lamp", "Jack, Lamp", "Jack Lamp", "Jack,Lamp", "jack and lamp", "jack, lamp", "jack lamp", "Lamp and Jack", "Lamp, Jack"],
+          "input": ["Jack and Lamp", "Jack, Lamp", "Jack Lamp", "Jack,Lamp", "jack and lamp", "jack, lamp", "jack lamp", "Lamp and Jack", "Lamp, Jack", "Jack and Lamp."],
           "say": "Those are the tools that pass. How many rows is that? Type the number."
         },
         {"input": ["Jack", "Lamp", "jack", "lamp"], "say": "That tool passes the test. Is it the only one? Count them all and type the number."},
         {"input": ["Wrench", "wrench"], "say": "The wrench has another price. Look for the tools that cost 20, then type how many there are."},
-        {"input": ["two", "Two", "TWO"], "say": "Nearly. Type it as a digit, not as a word."},
-        {"input": ["2 rows", "2 rows stay", "2 names", "2 tools"], "say": "Nearly. Type only the number, with nothing after it."}
+        {"input": ["two", "Two", "TWO", "both", "Both", "two rows", "Two rows"], "say": "Nearly. Type it as a digit, not as a word."},
+        {"input": ["2 rows", "2 rows stay", "2 names", "2 tools", "2.", "2,", "2;"], "say": "Nearly. Type only the number, with nothing after it."}
       ],
       "miss": "Go down the column price with a finger, one row at a time. Is it 20? Count each yes.",
       "why": "Yes: the jack and the lamp stay. The wrench costs 8, so its row is left out.",
