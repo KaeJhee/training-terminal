@@ -12632,10 +12632,10 @@
     sealed(app) { return this._exam(app) && (app.runAside(() => this._tell(app, BEG_SEALED)), true); },
     /** Is `word` a command only the tier knows? */
     knows(app, word) { return (this.WORDS.includes(word) && !(word === 'show' && this._showIsAnswer(app))) || (this._exam(app) && BEG_WAITS.test(word)); },
-    /** Before the answer may be shown, `SHOW` in a gap that has a text for that word is an answer. */
+    /** Before the first miss, `SHOW` in a gap that has a text for that word is an answer. After it the learner knows the command. */
     _showIsAnswer(app) {
       const B = app._beg, it = this.here(app).item, gap = it && it.blanks && it.blanks[B.gaps.length];
-      return !!gap && !this._exam(app) && !this.canShow(app) && (gap.wrong || []).some((w) => [].concat(w.input).some((x) => x.toLowerCase() === 'show'));
+      return !!gap && !this._exam(app) && !B.misses && (gap.wrong || []).some((w) => [].concat(w.input).some((x) => x.toLowerCase() === 'show'));
     },
     /** Would the focus open a keyboard over the page? */
     quiet: (e) => isNarrowView() || e.pointerType === 'touch',

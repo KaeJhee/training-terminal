@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XYlv2XIf7wNttkLMeG9nl0mXXoUqT5TIT0NTK0ijrhY=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+aSPSZFgPWrgeylpOFuP/AuWovXtPYKpDnzjIGyOAb0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -12705,10 +12705,10 @@
     sealed(app) { return this._exam(app) && (app.runAside(() => this._tell(app, BEG_SEALED)), true); },
     /** Is `word` a command only the tier knows? */
     knows(app, word) { return (this.WORDS.includes(word) && !(word === 'show' && this._showIsAnswer(app))) || (this._exam(app) && BEG_WAITS.test(word)); },
-    /** Before the answer may be shown, `SHOW` in a gap that has a text for that word is an answer. */
+    /** Before the first miss, `SHOW` in a gap that has a text for that word is an answer. After it the learner knows the command. */
     _showIsAnswer(app) {
       const B = app._beg, it = this.here(app).item, gap = it && it.blanks && it.blanks[B.gaps.length];
-      return !!gap && !this._exam(app) && !this.canShow(app) && (gap.wrong || []).some((w) => [].concat(w.input).some((x) => x.toLowerCase() === 'show'));
+      return !!gap && !this._exam(app) && !B.misses && (gap.wrong || []).some((w) => [].concat(w.input).some((x) => x.toLowerCase() === 'show'));
     },
     /** Would the focus open a keyboard over the page? */
     quiet: (e) => isNarrowView() || e.pointerType === 'touch',

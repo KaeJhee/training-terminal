@@ -9619,7 +9619,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       }
       return fails;
     }));
-    report('v5.0 L-18, 4.1, E19: SQL as shipped: a drawn table has no line numbers and code has them, and is read row by row; `SHOW` in a gap is an answer, until the answer may be shown; the prompt says `answer> `; `schema` lists the real tables and changes nothing; item 10 is graded by the real engine, with its texts', await pT.evaluate(async () => {
+    report('v5.0 L-18, 4.1, E19: SQL as shipped: a drawn table has no line numbers and code has them, and is read row by row; `SHOW` in a gap is an answer before the first miss, and the command after it; the prompt says `answer> `; `schema` lists the real tables and changes nothing; item 10 is graded by the real engine, with its texts', await pT.evaluate(async () => {
       const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
       const open = async (n) => { f.fresh(); f.upTo(n - 1, 'sql'); await f.start('sql'); for (let i = 0; i < 4 && f.at() !== 'item ' + n; i++) await f.send('\r'); f.eq(fails, 'place', f.at(), 'item ' + n); };
       const raw = async () => { await new Promise((r) => app.term.write('', r)); const b = app.term.buffer.active, out = []; for (let i = 0; i < b.length; i++) out.push(b.getLine(i).translateToString(true)); return out; };
@@ -9632,13 +9632,15 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       await open(6);
       if (!(await raw()).some((l) => /^\s*2 .*SELECT phone FORM/.test(l))) fails.push('item 6 has no line numbers');
       f.has(fails, 'schema', await f.send('schema\r'), 'mechanics', 'specialty', 'work_orders');
-      f.has(fails, 'help', await f.send('help\r'), 'schema      The tables of the garage');
+      f.has(fails, 'help', await f.send('help\r'), 'schema The tables of the garage');
       await open(1);
       f.has(fails, 'item 1, read aloud', f.said.join(' '), 'name | price | shelf. Jack | 20 | A. Wrench | 8 | B. Lamp');
       await open(7);
       f.has(fails, 'item 7, read aloud', f.said.join(' '), 'Lamp | 20 | B. SELECT name FROM tools WHERE price = 20;');
       await open(4);
-      for (const w of ['SHOW', 'show']) { await f.send(w + '\r'); f.has(fails, w + ' in gap 1', await f.send('FROM\r'), 'Not quite.', 'SQL has its own word for it'); }
+      await f.send('SHOW\r'); f.has(fails, 'SHOW in gap 1', await f.send('FROM\r'), 'Not quite.', 'SQL has its own word for it');
+      f.has(fails, 'show after one miss', await f.send('show\r'), 'One more try first.');
+      await f.send('GET\r'); await f.send('FROM\r');
       f.has(fails, 'show after two misses', await f.send('show\r'), 'SELECT status FROM work_orders;');
       await open(6);
       f.eq(fails, 'after schema', [f.at(), BegLog.get('sql').d.includes(6)], ['item 6', false]);
