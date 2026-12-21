@@ -31,7 +31,7 @@ id: semicolon
 term: semicolon
 also: ;
 section: beg.printing
-def: The `;` that ends a statement, as a full stop ends a sentence. A forgotten one is the most common typo in C++. An [[include|#include]] line takes none.
+def: The `;` that ends a statement, as a full stop ends a sentence. Forgetting it is a very common typo. An [[include|#include]] line takes none.
 example:
   int buns = 6;
   std::cout << buns;
