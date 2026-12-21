@@ -158,6 +158,7 @@
         ["^\\s*__global__\\s+(int|float|double|bool)\\b", "A kernel gives nothing back, so void stands there."],
         ["\\bwarm\\s+up\\b|warm-up|warmUp|WarmUp|warmup", "The name is one word, with an underscore in the middle: warm_up."],
         ["\\(\\s*\\)\\s*[(\\[<]", "The body stands between curly braces: { and }"],
+        ["\\)\\s*;\\s*\\{", "No semicolon before the body. The { comes right after the )."],
         ["\\)\\s*;", "This line ends with a body, not with a semicolon. The body is empty: { and }"],
         ["\\}\\s*;", "No semicolon at the end. The } closes the kernel."],
         ["^\\s*__global__\\s+void\\s+warm_up\\s*\\(\\s*\\)\\s*$", "Everything is there except the body. It is empty, but it still needs { and }."]
@@ -202,13 +203,13 @@
       "prompt": "A grid has 4 blocks, and there are 128 threads in each block. How many threads is that in all? Type the number.",
       "expect": "512",
       "wrong": [
-        {"input": "132", "say": "You added 4 and 128. But every one of the 4 blocks brings 128 threads of its own. Which sum fits that?"},
+        {"input": "132", "say": "You added 4 and 128. But every one of the 4 blocks brings 128 threads of its own. How do you work that out?"},
         {"input": "128", "say": "That is one block. There are 4 of them, all of the same size."},
         {"input": "4", "say": "That is the number of blocks, the teams. How many threads do they have together?"},
-        {"input": "32", "say": "You shared 128 threads out over 4 blocks. But each block has 128 threads already. Which sum fits that?"},
+        {"input": "32", "say": "You shared 128 threads out over 4 blocks. But each block has 128 threads already. How do you work that out?"},
         {"input": "256", "say": "That is 2 blocks. How many blocks are there?"},
         {"input": "384", "say": "That is 3 blocks. How many blocks are there?"},
-        {"input": ["4 * 128", "4*128", "4 x 128", "4x128", "128 * 4", "128*4", "128 x 4", "128x4"], "say": "That is the right sum. Work it out, and type the answer as one number."},
+        {"input": ["4 * 128", "4*128", "4 x 128", "4x128", "128 * 4", "128*4", "128 x 4", "128x4"], "say": "That is the right way. Now work it out, and type the answer as one number."},
         {"input": ["512 threads", "512.0", "five hundred twelve", "five hundred and twelve", "512;", "512.", "4 * 128 = 512", "4*128=512", "4 * 128 = 512;"], "say": "You worked it out. Type only the number, with nothing around it."}
       ],
       "miss": "Think of 4 teams with 128 people in each. How many people is that together?",
@@ -243,7 +244,7 @@
         {"input": "389", "say": "You skipped three blocks. Only the blocks before yours count, and those are block 0 and block 1."},
         {"input": ["260", "262"], "say": "You are one off. Your block starts at 2 * 128, and place 0 stands right there. Where is place 5?"},
         {"input": "642", "say": "You took 5 as the block and 2 as the place. You are in block 2, at place 5."},
-        {"input": ["2 * 128 + 5", "2*128+5", "2 x 128 + 5", "256 + 5", "256+5", "5 + 2 * 128"], "say": "That is the right sum. Work it out, and type the answer as one number."},
+        {"input": ["2 * 128 + 5", "2*128+5", "2 x 128 + 5", "256 + 5", "256+5", "5 + 2 * 128"], "say": "That is the right way. Now work it out, and type the answer as one number."},
         {"input": ["261;", "261.0", "261st", "two hundred sixty-one", "two hundred and sixty-one", "261.", "place 261", "out[261]", "2 * 128 + 5 = 261", "2*128+5=261", "256 + 5 = 261"], "say": "You worked it out. Type only the number, with nothing around it."}
       ],
       "miss": "Two steps. First skip all threads of the blocks before yours. Then add your place in your own block.",
@@ -307,7 +308,7 @@
           "miss": "Gap 2 is your place in your own block. The name has two parts: the word thread, and the short word for which one. Then the dot."
         }
       ],
-      "why": "Yes. The first line skips the blocks before yours, the second line walks to your own place. Every thread gets another number.",
+      "why": "Yes. The first line skips the blocks before yours, the second line walks to your own place. Every thread gets a different number.",
       "hints": [
         "Say it in words first: my block, times the size of a block, plus my place in it.",
         "Dim stands for a size, Idx for which one. Both names end with a dot and an x.",
@@ -367,7 +368,7 @@
           "structure": "__global__ void reset(int* data) {}",
           "structure_alts": [],
           "required": [],
-          "forbidden": ["'", "\""],
+          "forbidden": ["'", "\"", "return}", "[-"],
           "decl_types": {"data": {"type": "int*"}},
           "init": {},
           "counts": {},

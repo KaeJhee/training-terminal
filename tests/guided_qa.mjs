@@ -440,6 +440,7 @@ section('feedback', () => {
   const t = (item, input, ctx) => G.grade(item, input, { lang: 'cpp', ...ctx }).detail;
   const eq = (got, want, label) => { builtIn.add(got); check(got === want, label, got); };
   eq(t({ fmt: 'predict', expect: '6' }, '"6"'), 'Leave out the quote marks: only the text inside is printed.', 'quotes text');
+  for (const lang of ['sql', 'cuda', 'hip']) eq(t({ fmt: 'predict', expect: '6' }, '"6"', { lang }), 'Leave out the quote marks: type only what stands inside them.', 'quotes text in ' + lang + ', which prints nothing');
   eq(t({ fmt: 'predict', expect: 'Oil' }, 'oil'), 'Nearly: check the capital letters.', 'capitals text');
   eq(t({ fmt: 'predict', expect: 'Oil', wrong: [{ input: 'oil', say: 'S' }] }, "'Oil'"), 'Leave out the quote marks: only the text inside is printed.', 'quotes come before wrong');
   eq(t(OPTS, 'd'), 'Not that one. Read the question once more.', 'an option with no why');

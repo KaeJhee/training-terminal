@@ -9664,7 +9664,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       }
       return fails;
     }, ready));
-    report('v5.0 L-18, L-48: Rust and CUDA as shipped, one after the other in one page: CUDA stays shut until C++ is far enough; `{}`, `__global__` and `<<<6, 256>>>` stand in the terminal and the panel letter by letter; item 10 of each coaches, takes only its own language, and opens its own core', await pT.evaluate(async () => {
+    report('v5.0 L-18, L-48: Rust and CUDA as shipped, one after the other in one page: CUDA stays shut until C++ is far enough; `{}`, `__global__` and `<<<6, 256>>>` stand in the terminal and the panel letter by letter; a typed CUDA question asks for an answer, not for a screen; item 10 of each coaches, takes only its own language, and opens its own core', await pT.evaluate(async () => {
       const f = window.__f, { app, BegLog, QUESTIONS } = window.__ghost, fails = [], tiers = window.BEGINNER_BUNDLE.tracks;
       const raw = async () => { await new Promise((r) => app.term.write('', r)); const b = app.term.buffer.active, out = []; for (let i = 0; i < b.length; i++) out.push(b.getLine(i).translateToString(true)); return out; };
       const to = async (t, n) => { f.before(t); await f.start(t); for (let i = 0; i < 4 && f.at() !== 'item ' + n; i++) await f.send('\r'); f.eq(fails, 'place in ' + t, f.at(), 'item ' + n); };
@@ -9684,6 +9684,13 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       const shown = await f.start('cuda');
       f.eq(fails, 'the page on launches', f.at(), 'page ' + (page + 1));
       f.has(fails, 'the page on launches', shown, 'wash<<<4, 128>>>(out, n);', '<<< open: the size follows', '>>> close');
+      for (const [t, n, ask, prompt] of [['cuda', 6, 'Type your answer, with nothing around it, then press Enter.', 'answer> '], ['rust', 8, 'Type what the screen shows, with nothing around it, then press Enter.', 'output> ']]) {
+        f.upTo(n - 1, t); await to(t, n);                      // a CUDA question prints nothing
+        const card = document.querySelector('.q-card.beginner');
+        f.eq(fails, 'the prompt of ' + t + ' item ' + n, app.prompt, prompt);
+        if (!card || !card.textContent.includes(ask)) fails.push(t + ' item ' + n + ', panel: ' + (card && card.textContent));
+      }
+      f.has(fails, 'quote marks in CUDA', (f.upTo(5, 'cuda'), await to('cuda', 6), await f.send('"512"\r')), 'Leave out the quote marks: type only what stands inside them.');
       const RUST = 'let spare_count = 8;', CUDA = '__global__ void reset(int* data) {}', nl = '\n';
       const nine = (t) => { BegLog.clear(); f.upTo(t === 'cuda' ? 10 : 9, 'rust'); f.upTo(9, 'cuda'); };      // Rust first, then CUDA
       f.fresh();

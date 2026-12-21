@@ -285,7 +285,7 @@ A throwaway prototype of these rules, without rule 7, gave the intended verdict 
 | `type_along` | the first `coach` text that matches the folded text (what was graded), else the first different token: "You typed `Int`. The line has `int`: capital letters matter." or "The `;` at the end is missing." The line is on the screen, so this gives nothing away. `miss` is for the rare case where no difference can be named |
 | `fill_gap`, typed `predict` | the matching `wrong[].say`, else `miss`. It never prints an accepted answer or its length |
 | Option formats | the chosen option's own `why`. It never says which one is right |
-| Typed `predict`, before `wrong` | right but for added quotes: "Leave out the quote marks: only the text inside is printed." With another text inside the quotes, `wrong` is looked up for that text. Right but for capitals: "Nearly: check the capital letters." |
+| Typed `predict`, before `wrong` | right but for added quotes: "Leave out the quote marks: only the text inside is printed." (SQL, CUDA and HIP: "type only what stands inside them.") With another text inside the quotes, `wrong` is looked up for that text. Right but for capitals: "Nearly: check the capital letters." |
 | A gap where spaces count (`raw`, or inside quote marks, `{...}` or `<...>`), right but for a space around it | "Nearly: take away the space before or after it." Phone keyboards add one after a word |
 | Second miss on an item | one more line, when `ctx.misses` is 1 or more: "Type `show` to see the answer." The book leaves `misses` out |
 | Exam | only "Saved. Question 6 of 12." |
@@ -294,7 +294,7 @@ Every text follows C9: no blame, no unexplained word. *Accept:* `guided_qa.mjs` 
 
 ### 5.3 Keyboard and terminal
 
-The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `output> `, `read> `. `write` keeps the track prompt.
+The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `output> `, `read> `. `write` keeps the track prompt. SQL, CUDA and HIP questions print nothing, so their typed `predict` says `answer> ` and the line below the question says "Type your answer, with nothing around it, then press Enter."
 
 | Input | Result |
 |---|---|
@@ -558,7 +558,7 @@ For every item with `run`: build `pre + code + post`, run it (CPython, Node 22, 
 - `fill_gap`: every accepted combination runs and gives the same output.
 - `choose` with `"stops": true`: the right option alone fails, each other option alone runs.
 - `spot_mistake`: the code as shown, without `post`, must fail to build, with the first message about the marked line or the one below, or give the wrong output. It must be right with `fix`.
-- CUDA: nvcc compiles every program and every glossary example. There is no GPU, so g++ then runs the same lines on the CPU: `__global__` is nothing, a launch is one call per thread, block after block. That checks `run.stdout`, `expect` and the wrong options. An item may not depend on the order of the threads. A question in words has its whole program in `run.pre`.
+- CUDA: nvcc compiles every program, the kernel and the launch on the pages, and every glossary example. There is no GPU, so g++ then runs the same lines on the CPU: `__global__` is nothing, a launch is one call per thread, block after block. That checks `run.stdout`, `expect` and the wrong options. An item may not depend on the order of the threads. A question in words has its whole program in `run.pre`.
 - CUDA and HIP have no GPU in CI, so their `predict` items, and a `spot_mistake` whose wrong line compiles (`hip_beg_07`), carry `proof`, a one-line reason a second reviewer signs. Without `proof`, a `spot_mistake` must fail to compile.
 - C++, CUDA and HIP `write` items are passed to `cpp_compile_gate.py --bank`.
 

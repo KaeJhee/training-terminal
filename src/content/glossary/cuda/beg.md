@@ -39,7 +39,7 @@ see: thread, thread-index, kernel
 
 id: data-row
 term: row of numbers
-also: row, array, places, square brackets, []
+also: row, array, places, square brackets, [], float, floats
 section: cuda_beg_r2
 def: Many numbers side by side, each with a numbered place. The first place is number 0. Square brackets after the name pick one place.
 given:

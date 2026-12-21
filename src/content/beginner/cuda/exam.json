@@ -61,7 +61,7 @@
     },
     {
       "id": "cuda_bx_07", "group": "teams", "fmt": "predict", "concepts": ["grid"], "assumes": ["block", "thread"],
-      "prompt": "A job needs 1024 threads. They come in blocks of 256. How many blocks does the grid have?",
+      "prompt": "A job needs 1024 threads. They come in blocks of 256. How many blocks does the grid have? Type only the number.",
       "expect": "4",
       "why": "4 blocks of 256 threads are 1024 threads, and all blocks together are the grid.",
       "proof": "1024 / 256 = 4. The gate counts the first thread of each block on the CPU.",
@@ -83,7 +83,7 @@
     },
     {
       "id": "cuda_bx_09", "group": "index", "fmt": "predict", "concepts": ["global-index"], "assumes": ["block-index", "thread-index", "block-size", "data-row"],
-      "prompt": "There are 100 threads in each block. For one of them blockIdx.x is 4 and threadIdx.x is 9. What is its own place in the whole row?",
+      "prompt": "There are 100 threads in each block. For one of them blockIdx.x is 4 and threadIdx.x is 9. What is its own place in the whole row? Type only the number.",
       "expect": "409",
       "why": "Blocks 0 to 3 come first, and that makes 400 threads. Then add 9.",
       "proof": "4 * 100 + 9 = 409. The gate asks that thread on the CPU.",
@@ -127,15 +127,15 @@
     },
     {
       "id": "cuda_bx_13", "group": "gpu", "fmt": "predict", "concepts": ["thread", "cpu-gpu"], "assumes": ["same-code"],
-      "prompt": "One thread needs 2 seconds to clean one photo. A GPU starts 50 threads at the same moment, and each of them cleans one photo.\nHow many seconds later are all 50 photos clean?",
+      "prompt": "One thread needs 2 seconds to clean one photo. A GPU starts 50 threads at the same moment, and each of them cleans one photo.\nHow many seconds later are all 50 photos clean? Type only the number.",
       "expect": "2",
-      "accept": ["2 seconds", "2 s", "2s"],
+      "accept": ["2 seconds", "2 s", "2s", "2 sec", "2 secs"],
       "why": "The threads all work at the same time, so nobody waits. The whole job takes as long as one photo.",
       "proof": "50 threads side by side need the time of one of them: 2 seconds, not 100. A question about time, with no code to run."
     },
     {
       "id": "cuda_bx_14", "group": "gpu", "fmt": "predict", "concepts": ["thread"], "assumes": ["same-code", "kernel", "data-row"],
-      "prompt": "A kernel doubles one number: the one that belongs to the thread. There are 640 numbers to double, and each needs its own thread. How many threads must run the kernel?",
+      "prompt": "A kernel doubles one number: the one that belongs to the thread. There are 640 numbers to double, and each needs its own thread. How many threads must run the kernel? Type only the number.",
       "expect": "640",
       "why": "One worker for each number. Every one of them runs the same kernel.",
       "proof": "One thread for each of 640 numbers is 640 threads. The gate lets each thread count its number.",
@@ -149,7 +149,7 @@
       "id": "cuda_bx_15", "group": "gpu", "fmt": "choose", "concepts": ["cpu-gpu", "same-code"], "assumes": [],
       "prompt": "Three of these jobs suit a GPU well. Which one is better left to the CPU?",
       "options": [
-        {"text": "Turn every dot of a big photo grey"},
+        {"text": "Make every dot of a big photo darker"},
         {"text": "Double each of a million prices"},
         {"text": "Follow a million road signs, where each one says where the next one is", "ok": true},
         {"text": "Check for each of a million tires if it is flat"}
@@ -251,7 +251,7 @@
     },
     {
       "id": "cuda_bx_25", "group": "teams", "fmt": "predict", "concepts": ["block-size"], "assumes": ["block", "component", "kernel", "thread"],
-      "prompt": "A kernel runs in 8 blocks, with 64 threads in each block. One of the threads reads blockDim.x. Which number does it get?",
+      "prompt": "A kernel runs in 8 blocks, with 64 threads in each block. One of the threads reads blockDim.x. Which number does it get? Type only the number.",
       "expect": "64",
       "why": "blockDim.x is the size of one block. It does not count the blocks, and it is the same for every thread.",
       "proof": "blockDim.x is the number of threads in each block, 64. The gate reads it in a launch of 8 blocks on the CPU.",
@@ -262,7 +262,7 @@
     },
     {
       "id": "cuda_bx_26", "group": "teams", "fmt": "predict", "concepts": ["block", "thread"], "assumes": ["same-code", "kernel"],
-      "prompt": "A kernel is started with 3 teams, and every team has 50 threads. How often is its body run, all threads together? Type only the number.",
+      "prompt": "A kernel is started with 3 teams, and every team has 50 threads. How many times is its body run, counting all threads? Type only the number.",
       "expect": "150",
       "why": "Each thread runs the kernel once, and there are 3 times 50 threads.",
       "proof": "3 * 50 = 150 threads, one run each. The gate counts the runs on the CPU.",
@@ -381,7 +381,7 @@
     },
     {
       "id": "cuda_bx_36", "group": "launch", "fmt": "spot_mistake", "concepts": ["host-device"], "assumes": ["launch-read", "kernel", "global"],
-      "prompt": "These notes explain the line mop<<<2, 96>>>(hall); in a program. One note is wrong. Which one?",
+      "prompt": "These notes explain this line of a program:\nmop<<<2, 96>>>(hall);\nOne note is wrong. Which one?",
       "code": ["The line runs on the host.", "The host is the CPU.", "The threads run on the host.", "The device is the GPU."],
       "target": "line", "answer": 3, "fix": "The threads run on the device.",
       "why": "The host only starts the kernel. All its threads run on the device, the GPU.",
