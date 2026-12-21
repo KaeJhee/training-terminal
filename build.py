@@ -376,17 +376,20 @@ class LineRender:
 class Links:
     """What `<<sec:...>>` and `[[...]]` may point at. `sections` maps a track with a book to
     {section id: (number, title)}. `terms` holds the glossary ids and aliases of the book
-    that is being read; None (lessons and pages) leaves `[[` alone."""
+    that is being read; None (lessons and pages) leaves `[[` alone. A lesson or page may only
+    point at a book that learners can open: `out` lists the tracks whose book is final."""
 
     def __init__(self, sections: dict[str, dict[str, tuple[str, str]]], track: str = "",
-                 terms: dict[str, str] | None = None) -> None:
-        self.sections, self.track, self.terms = sections, track, terms
+                 terms: dict[str, str] | None = None, out: tuple[str, ...] = ()) -> None:
+        self.sections, self.track, self.terms, self.out = sections, track, terms, out
 
     def section(self, m: re.Match) -> tuple[str, str] | str:
         """(ansi, html) of a RE_SEC_LINK match, or what is wrong with it."""
         track, sid, text = m.groups()
         if sid not in self.sections.get(track, {}):
             return f"no section {sid!r} in a {track} book"
+        if self.terms is None and track not in self.out:
+            return f"the {track} book is not final yet, so a learner cannot open it"
         number, title = self.sections[track][sid]
         shown = text or f"{number} {title}"
         where = f"book {number}" if track == self.track else f"book {track} {number}"
@@ -4249,6 +4252,16 @@ def book_titles(content_dir: Path) -> dict[str, dict[str, tuple[str, str]]]:
     return out
 
 
+def final_books(content_dir: Path) -> tuple[str, ...]:
+    """The tracks whose book.json says `final` (B62): only those reach learners."""
+    def final(f: Path) -> bool:
+        try:
+            return json.loads(f.read_text(encoding="utf-8")).get("final") is True
+        except (ValueError, AttributeError):
+            return False
+    return tuple(f.parent.name for f in sorted((content_dir / "books").glob("*/book.json")) if final(f))
+
+
 def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
     """`--dump-book <track> [--content DIR]`: the parsed book as JSON for the gates (BOOK-CPP.md 8.1).
     A DIR without its own book.json or terms.json (the fixture) uses those of src/content."""
@@ -4429,16 +4442,16 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     if check_only and py_worker_new != py_worker_old:
         errors.append(f"{PY_WORKER}: grade helpers differ from {GRADE_HELPERS_SRC.as_posix()}; "
                       f"run `python build.py` to refresh them")
-    sections = book_titles(content_dir)
+    sections, final = book_titles(content_dir), final_books(content_dir)
     bundle = {
         track: build_track_bundle(
-            track, content_dir, valid_qids=valid_qids, errors=errors, links=Links(sections, track),
+            track, content_dir, valid_qids=valid_qids, errors=errors, links=Links(sections, track, out=final),
         )
         for track in TRACKS
     }
     notices: list[str] = []
     beginner, beg_tracks, books = build_beginner(repo_root, content_dir, template_text, valid_qids=valid_qids,
-                                                 links=Links(sections), errors=errors, notices=notices)
+                                                 links=Links(sections, out=final), errors=errors, notices=notices)
 
     # Both JSON bundles are separate files, so the first prompt does not parse them.
     # ensure_ascii so they only use ASCII (matches the v3.8a style, which used \uNNNN
@@ -4686,7 +4699,7 @@ SELFTEST_PROSE_CLEAN_TAGGED = (
 )
 # v5.0 (R65): links to a book section and to a glossary entry, as (source, where,
 # text on the terminal, part of the HTML). Outside a book `[[` means nothing.
-SELFTEST_LINKS = Links({"cpp": {"beg.variables": ("1.4", "What a variable is")}}, "cuda")
+SELFTEST_LINKS = Links({"cpp": {"beg.variables": ("1.4", "What a variable is")}}, "cuda", out=("cpp",))
 SELFTEST_BOOK_LINKS = Links(SELFTEST_LINKS.sections, "cpp", {"variable": "variable", "local-name": "variable"})
 SELFTEST_LINKS_CLEAN = (
     ("see <<sec:cpp:beg.variables>>.", "lesson", "see 1.4 What a variable is (type `book cpp 1.4`).", 'href="#book/cpp/beg.variables"'),

@@ -19,6 +19,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import beginner_guards as bg
 from beginner_guards import REPO, check
@@ -348,6 +350,17 @@ def build_cases() -> None:
     code, out = bg.build("--check")
     check(code == 1 and "B23" in bg.tags(out), "B23: an entry of a track without a book names a beginner item", out)
     (bg.TREE / sql).unlink()
+    sheet = bg.CONTENT / "cpp" / "cheatsheet.md"
+    keep = bg.read(sheet)
+    bg.write(sheet, keep + "\nMore: <<sec:cpp:beg.variables>>.\n")
+    code, out = bg.build("--check")
+    check(code == 1 and "the cpp book is not final yet" in out, "R17: a lesson that links to a book which is not out is red", out)
+    bg.write(sheet, keep)
+    with tempfile.TemporaryDirectory() as d:
+        for track, text in (("cpp", '{"final": true}'), ("sql", '{"final": false}'), ("rust", "["), ("hip", "[]"), ("cuda", '{"final": 1}')):
+            (Path(d) / "books" / track).mkdir(parents=True)
+            (Path(d) / "books" / track / "book.json").write_text(text, encoding="utf-8")
+        check(b.final_books(Path(d)) == ("cpp",), "R17: only `final: true` lets lessons link to a book", str(b.final_books(Path(d))))
 
 
 def read_or(rel: str, default: str) -> str:
