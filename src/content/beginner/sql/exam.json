@@ -83,11 +83,11 @@
       "fmt": "fill_gap",
       "concepts": ["select", "column"],
       "assumes": ["from", "query"],
-      "prompt": "The table paints has two columns: color and liters. You want to see only how many liters there are of each. Fill the gap.",
+      "prompt": "The table paints has two columns: color and litres. You want to see only how many litres there are of each. Fill the gap.",
       "code": ["SELECT [[1]] FROM paints;"],
-      "blanks": [{"accept": ["liters"], "label": "after SELECT"}],
-      "why": "After SELECT comes the name of the column you want to see, and here that is liters.",
-      "run": {"pre": ["paints", "color | liters", "------+-------", "Blue  | 12", "Sand  | 5"], "stdout": "12\n5"}
+      "blanks": [{"accept": ["litres"], "label": "after SELECT"}],
+      "why": "After SELECT comes the name of the column you want to see, and here that is litres.",
+      "run": {"pre": ["paints", "color | litres", "------+-------", "Blue  | 12", "Sand  | 5"], "stdout": "12\n5"}
     },
     {
       "id": "sql_bx_08",
@@ -185,11 +185,11 @@
       "fmt": "fill_gap",
       "concepts": ["where"],
       "assumes": ["star", "from", "equals"],
-      "prompt": "This query should keep only the ramps that are 4 meters long. A keyword is missing. Which one?",
-      "code": ["SELECT * FROM ramps", "[[1]] meters = 4;"],
+      "prompt": "This query should keep only the ramps that are 4 metres long. A keyword is missing. Which one?",
+      "code": ["SELECT * FROM ramps", "[[1]] metres = 4;"],
       "blanks": [{"accept": ["WHERE"], "label": "the keyword of the test"}],
       "why": "WHERE starts the test that every row has to pass.",
-      "run": {"pre": ["ramps", "bay | meters", "----+-------", "1   | 4", "2   | 6"], "stdout": "1 | 4"}
+      "run": {"pre": ["ramps", "bay | metres", "----+-------", "1   | 4", "2   | 6"], "stdout": "1 | 4"}
     },
     {
       "id": "sql_bx_16",
@@ -250,7 +250,7 @@
       "fmt": "fill_gap",
       "concepts": ["number"],
       "assumes": ["where", "equals"],
-      "prompt": "Keep only the cables of twenty-five meters. The column len holds numbers, so write the value as a number, with digits only.",
+      "prompt": "Keep only the cables of twenty-five metres. The column len holds numbers, so write the value as a number, with digits only.",
       "code": ["SELECT * FROM cables", "WHERE len = [[1]];"],
       "blanks": [{"accept": ["25"], "label": "the value"}],
       "why": "A number stands in the test as it is, with no quote marks.",
@@ -299,7 +299,7 @@
       "fmt": "choose",
       "concepts": ["number"],
       "assumes": ["where", "string-literal"],
-      "prompt": "A column holds numbers and you look for the number 30. How do you write it in the test?",
+      "prompt": "A column holds numbers and you look for the number 30. Text needs quote marks in a test. How do you write this number there?",
       "options": [{"text": "In quote marks: '30'"}, {"text": "As a word: thirty"}, {"text": "As it is: 30", "ok": true}, {"text": "In square brackets: [30]"}],
       "why": "A number stands there as it is. Quote marks are for text."
     },
@@ -404,7 +404,7 @@
       "fmt": "fill_gap",
       "concepts": ["task-words", "where"],
       "assumes": ["select", "number", "equals"],
-      "prompt": "The task says: Show the name of every member whose level is 3.",
+      "prompt": "The task says: Show the name of every member whose level is 3.\nThe column level holds numbers. Write the 3 as a number, with digits only.",
       "code": ["SELECT name FROM members", "[[1]] level = [[2]];"],
       "blanks": [{"accept": ["WHERE"], "label": "the keyword"}, {"accept": ["3"], "label": "the value"}],
       "why": "The words 'whose level is 3' are a test on the rows. It needs WHERE, the column, the = sign and the number.",

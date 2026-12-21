@@ -14,12 +14,17 @@
  *             more than BARS.statement (0.90) of their bigrams, from 14 tokens up. Two
  *             questions of one kind (pick an answer, or type it) also with the texts in
  *             quotes masked: other words on the screen do not make another question
+ *
+ * Between two tracks (`examTwins`): the names, values and texts of the code or of the options
+ *   are the same for TWIN or more of them. A question of another track with other keywords
+ *   around it is no new question.
  */
 import { BARS, dice } from './near_copy.mjs';
 
 export const LINE_MIN_TOKENS = 3;
 export const NEAR_MIN_TOKENS = 14;
 export const STOCK_MAX_WORDS = 8;
+export const TWIN = 0.7;
 
 /** Words that are kept when names are masked: they say what the code does. */
 const KEEP = new Set(('int double float bool char auto const void long string return if else for while std cout cin endl include main true false '
@@ -111,5 +116,25 @@ export function examCopies(pool, others, texts, G, lang) {
       if (!a.stock && a.prompt.split(' ').length > 3 && p.includes(a.prompt)) push(t.where, [['prompt', a.prompt]]);
     }
   });
+  return out;
+}
+
+/** The names, numbers and words of texts in the code (filled in) and the options of an item. */
+function stuff(it) {
+  const own = [...(codesOf(it)[0] || []), ...(it.options || []).map((o) => String(o.text))].join('\n');
+  return new Set((own.match(/[A-Za-z_]\w*|\d+/g) || []).filter((w) => !KEEP.has(w) && !KEEP.has(w.toLowerCase())).map((w) => w.toLowerCase()));
+}
+
+/** [{ id, where, what }]: the questions of `a` that stand in `b`, the pool of another track, too. */
+export function examTwins(a, b) {
+  const other = b.map((it) => [it, stuff(it)]), out = [];
+  for (const it of a) {
+    const mine = stuff(it);
+    if (mine.size < 2) continue;
+    for (const [x, its] of other) {
+      const both = [...mine].filter((w) => its.has(w)).length, share = its.size > 1 ? 2 * both / (mine.size + its.size) : 0;
+      if (share >= TWIN) out.push({ id: it.id, where: x.id, what: share.toFixed(2) + ': ' + [...mine].join(' ') });
+    }
+  }
   return out;
 }
