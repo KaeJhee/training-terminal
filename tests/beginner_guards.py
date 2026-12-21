@@ -50,6 +50,7 @@ TREE = REPO / ".tmp" / "beginner_guards"
 FIXTURE = REPO / "tests" / "fixtures" / "beginner"
 CONTENT = Path("src") / "content"
 CPP = CONTENT / "beginner" / "cpp"
+HIP = CONTENT / "beginner" / "hip"
 TEMPLATE = Path("src") / "index.template.html"
 BOOK = CONTENT / "books" / "cpp" / "book.json"
 
@@ -697,7 +698,7 @@ def shipped_cases() -> None:
 def redteam_cases() -> None:
     """E93, on the tiers as they are shipped."""
     cases, base = Path("tests/redteam_guided.json"), Path("tests/redteam_baseline.json")
-    was = {p: read(p) for p in (cases, base, TEMPLATE, CPP / "items.json")}
+    was = {p: read(p) for p in (cases, base, TEMPLATE, CPP / "items.json", HIP / "items.json")}
     rows, floors = json.loads(was[cases]), json.loads(was[base])
 
     def run(*cmd: str) -> tuple[int, str]:
@@ -743,6 +744,11 @@ def redteam_cases() -> None:
     red("a floor that was lowered to fit", "below 800 (E93)", team=rows[:700], counts=low)
     thin = [c for c in rows if not re.match(r"cuda_\w+_\d\d\.", c["id"])] + [c for c in rows if c["id"].startswith("cuda_beg_03.")]
     red("a track with too few cases for a format", "0 cases for fill_gap in cuda, below 15", team=thin, counts=low)
+    # the seam of chunk 8: HIP's items and the red team's cases
+    red("HIP without its type_along cases", "0 cases for type_along in hip, below 15",
+        team=[c for c in rows if not c["id"].startswith("hip_beg_02.")], counts=low)
+    red("a wrong place in HIP's `accept`", "false accept hip_beg_04.x2",
+        files={HIP / "items.json": was[HIP / "items.json"].replace('"accept": ["0"],', '"accept": ["0", "1"],')})
     red("an item without cases", "at least 1 accept and 2 reject cases: rs_bx_21", team=[c for c in rows if not c["id"].startswith("rs_bx_21.")], counts=low)
     red("a case relabelled", "malformed case", team=[{**c, "expect": "accept"} if c["id"] == "cpp_beg_01.x1" else c for c in rows])
     red("a case for an item that is gone", "is in no tier of `ready`", team=[*rows, {**rows[0], "id": "cpp_beg_11.a1"}])
