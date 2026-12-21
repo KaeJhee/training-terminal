@@ -925,7 +925,7 @@ await part('T10', 'cells: tasks, outputs, programs that run', async () => {
   check(await w.locator('textarea').evaluate((e) => ['spellcheck', 'autocapitalize', 'autocorrect', 'autocomplete'].map((k) => e.getAttribute(k)).join()) === 'false,off,off,off', 'R88: the phone keyboard leaves the code alone');
   check((await p.locator('.rd-page').innerText()).split('it does not run it').length === 2, 'R84: said once');
   for (const code of ['int trays = 6;', 'int trays{6};', 'int   trays=6 ;', '  int trays = 6; // six']) { await type(w, code); t = await press(w, 'Check'); check(/^Yes /.test(t), 'R81: right: ' + code, t); }
-  for (const [code, say] of [['trays = 6;', 'The box does not exist yet'], ['auto trays = 6;', 'auto is a real C++ word'], ['int trays = 6', 'One mark is missing'], ['int trays;', 'Now give it its first value'], ['int tray = 6;', 'Fill this from left to right'], ['double trays = 6;', 'Fill this from left to right'], ['int trays = "6";', 'Fill this'], ['zzz {{{', 'Fill this']]) {
+  for (const [code, say] of [['trays = 6;', 'The box does not exist yet'], ['auto trays = 6;', 'auto is a real C++ word'], ['int trays = 6', 'One mark is missing'], ['int trays;', 'Now give it its first value'], ['int tray = 6;', 'Letter for letter: int, trays'], ['int trays = 7;', 'Fill this from left to right'], ['double trays = 6;', 'Fill this from left to right'], ['int trays = "6";', 'Fill this'], ['zzz {{{', 'Fill this']]) {
     await type(w, code); t = await press(w, 'Check'); check(/^Not yet /.test(t) && t.includes(say) && !/structure/i.test(t), 'R81: not yet: ' + code, t);
   }
   await type(w, '  '); t = await press(w, 'Check'); check(/The box is empty/.test(t), 'an empty box is not wrong', t);
