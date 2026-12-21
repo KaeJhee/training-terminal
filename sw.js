@@ -1,10 +1,9 @@
 /* Repeat-visit cache. HTML is network-first so a new deploy shows up.
    Vendor files and the Pyodide CDN are cache-first.
 
-   Versioned assets: the page loads content-bundle.js, beginner-bundle.js,
-   pyodide-worker.js, sql-worker.js and theme-boot.js as
+   Versioned assets: the page loads the files listed in VERSIONED as
    `<file>?v=<content hash>` (build.py stamps the hashes), and registers this
-   worker as `sw.js?beginner=…&bundle=…&pyworker=…&sqlworker=…&themeboot=…`.
+   worker as `sw.js?beginner=…&bundle=…&…`, one parameter per file.
    So a deploy that changes any of them (a) requests a URL this cache has
    never seen and (b) changes this script's URL, which installs a fresh
    worker that precaches the new versions and drops the old ones. A stale
@@ -25,6 +24,18 @@ const VERSIONED = {
   '/pyodide-worker.js':  PARAMS.get('pyworker'),
   '/sql-worker.js':      PARAMS.get('sqlworker'),
   '/theme-boot.js':      PARAMS.get('themeboot'),
+  // The reader, its books and glossaries: stored when one is first opened,
+  // never at install (docs/v5/ENGINEERING.md E82). '' while a file is not there.
+  '/book-reader.js':     PARAMS.get('reader'),
+  '/book-reader.css':    PARAMS.get('readercss'),
+  '/book-cpp.json':      PARAMS.get('book_cpp'),
+  '/glossary-python.json':     PARAMS.get('gloss_python'),
+  '/glossary-sql.json':        PARAMS.get('gloss_sql'),
+  '/glossary-javascript.json': PARAMS.get('gloss_javascript'),
+  '/glossary-rust.json':       PARAMS.get('gloss_rust'),
+  '/glossary-cpp.json':        PARAMS.get('gloss_cpp'),
+  '/glossary-cuda.json':       PARAMS.get('gloss_cuda'),
+  '/glossary-hip.json':        PARAMS.get('gloss_hip'),
 };
 function versioned(file, v) {
   return v ? file + '?v=' + encodeURIComponent(v) : file;
