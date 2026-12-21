@@ -496,7 +496,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
 | `book-reader.js` | 96 KB | 28 KB |
 | `book-reader.css` | 28 KB | 7 KB |
-| `books/book-cpp.json` | 400 KB | 115 KB |
+| `books/book-cpp.json` (from the two samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
 | `books/glossary-cpp.json` | 120 KB | 35 KB |
 | each other `books/glossary-<track>.json` | 30 KB | 9 KB |
 
