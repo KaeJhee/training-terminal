@@ -7,7 +7,8 @@ into index.html via src/index.template.html.
 
 Usage:
     python build.py                 # build (write index.html, print summary)
-    python build.py --check         # lint only (no write); exit 1 on warnings
+    python build.py --check         # lint only (no write); exit 1 on warnings,
+                                    # not on notices (E85 in docs/v5/ENGINEERING.md)
     python build.py --selftest-tags # run the tag-parser probe cases (D28)
     python build.py --update-vendor-manifest  # rewrite vendor/MANIFEST.json
 
@@ -32,12 +33,18 @@ build error, in code lines any `[word]` is literal text.
 For tier-<rank>.md files: a horizontal rule (---) divides the concepts section
 from the examples section. Examples are subdivided by top-level `# EXAMPLE N`
 headings into a list of separately-renderable strings.
+
+The Absolute Beginner tier (src/content/beginner/, JSON and markdown pages) and the
+question index of the books go to a second file, beginner-bundle.js. Their rules are
+in docs/v5/ENGINEERING.md 4 and 10, and in the section "Absolute Beginner tier" below.
 """
 from __future__ import annotations
 
 import argparse
 import base64
+import gzip
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -130,6 +137,8 @@ INLINE_SCRIPT_RE = re.compile(r"<script>(.*?)</script>", re.S)
 # into ASSET_V and into the service worker's registration query.
 VERSIONED_WORKERS = {"pyworker": "pyodide-worker.js", "sqlworker": "sql-worker.js",
                      "themeboot": "theme-boot.js"}
+# Outputs of build() that the page loads as `<name>?v=<hash>`, by ASSET_V key.
+VERSIONED_BUNDLES = {"bundle": "content-bundle.js", "beginner": "beginner-bundle.js"}
 # v4.2: theme-boot.js is a blocking <script src> in <head> that sets
 # <html data-theme / data-motion> before the first paint. The page cannot
 # read ASSET_V that early, so its ?v= is a build token in the tag itself.
@@ -1204,6 +1213,39 @@ def extract_pattern_block(template_text: str, track: str) -> tuple[int, str] | N
     return s + len(begin), template_text[s + len(begin):e]
 
 
+def pattern_question_errors(q: dict, label: str, *, errors: list[str]) -> None:
+    """`ctx` and `assertion` of one cpp, cuda or hip question (spec 2.2/3.2)."""
+    ctx = q.get("ctx")
+    if not isinstance(ctx, dict) or ctx.get("kind") not in PATTERN_CTX_KINDS:
+        errors.append(f"{label}: `ctx` must be an object with `kind` one of "
+                      f"{', '.join(PATTERN_CTX_KINDS)}")
+    elif not all(isinstance(v, str) for kk, v in ctx.items() if kk != "kind"):
+        errors.append(f"{label}: `ctx` fields (sig, pre, head, tail, prelude) "
+                      f"must be strings")
+    a = q.get("assertion")
+    if not isinstance(a, dict):
+        errors.append(f"{label}: `assertion` must be an object")
+        return
+    if a.get("type") != "pattern":
+        errors.append(f"{label}: `assertion.type` must be \"pattern\"")
+    if not isinstance(a.get("structure"), str) or not a["structure"].strip():
+        errors.append(f"{label}: `assertion.structure` must be a non-empty string")
+    alts = a.get("structure_alts", [])
+    if not isinstance(alts, list) or not all(isinstance(x, str) and x.strip() for x in alts):
+        errors.append(f"{label}: `assertion.structure_alts` must be a list of "
+                      f"non-empty strings")
+    dt = a.get("decl_types")
+    if not isinstance(dt, dict):
+        errors.append(f"{label}: `assertion.decl_types` must be an object "
+                      f"(empty when the key declares nothing)")
+    else:
+        for name, v in dt.items():
+            if (not isinstance(v, dict) or not isinstance(v.get("type"), str)
+                    or not isinstance(v.get("deduce", ""), str)):
+                errors.append(f"{label}: decl_types[{name!r}] must be "
+                              f"{{\"type\": str, \"deduce\"?: str}}")
+
+
 def warn_pattern_question_shape(template_text: str, *, errors: list[str],
                                 hip_final: bool | None = None) -> None:
     """v4.3 — shape lint for the cpp, cuda and hip question blocks (spec
@@ -1309,35 +1351,7 @@ def warn_pattern_question_shape(template_text: str, *, errors: list[str],
                     elif "why" not in rj or "intentional" in rj:
                         errors.append(f"{label}: qa.reject[{rk}] `fails_in` is for a reject "
                                       f"that does not compile (`why`, not `intentional`)")
-                ctx = q.get("ctx")
-                if not isinstance(ctx, dict) or ctx.get("kind") not in PATTERN_CTX_KINDS:
-                    errors.append(f"{label}: `ctx` must be an object with `kind` one of "
-                                  f"{', '.join(PATTERN_CTX_KINDS)}")
-                elif not all(isinstance(v, str) for kk, v in ctx.items() if kk != "kind"):
-                    errors.append(f"{label}: `ctx` fields (sig, pre, head, tail, prelude) "
-                                  f"must be strings")
-                a = q.get("assertion")
-                if not isinstance(a, dict):
-                    errors.append(f"{label}: `assertion` must be an object")
-                    continue
-                if a.get("type") != "pattern":
-                    errors.append(f"{label}: `assertion.type` must be \"pattern\"")
-                if not isinstance(a.get("structure"), str) or not a["structure"].strip():
-                    errors.append(f"{label}: `assertion.structure` must be a non-empty string")
-                alts = a.get("structure_alts", [])
-                if not isinstance(alts, list) or not all(isinstance(x, str) and x.strip() for x in alts):
-                    errors.append(f"{label}: `assertion.structure_alts` must be a list of "
-                                  f"non-empty strings")
-                dt = a.get("decl_types")
-                if not isinstance(dt, dict):
-                    errors.append(f"{label}: `assertion.decl_types` must be an object "
-                                  f"(empty when the key declares nothing)")
-                else:
-                    for name, v in dt.items():
-                        if (not isinstance(v, dict) or not isinstance(v.get("type"), str)
-                                or not isinstance(v.get("deduce", ""), str)):
-                            errors.append(f"{label}: decl_types[{name!r}] must be "
-                                          f"{{\"type\": str, \"deduce\"?: str}}")
+                pattern_question_errors(q, label, errors=errors)
 
 
 def warn_question_tags_and_hints(template_text: str, *, errors: list[str]) -> None:
@@ -1852,6 +1866,14 @@ def check_template_tokens(template_text: str, *, errors: list[str]) -> None:
     """The output-stage tokens must exist exactly where build() expects them."""
     if not ASSET_V_RE.search(template_text):
         errors.append("template: missing `/*@ASSET_V*/{...}/*@END_ASSET_V*/` asset-version marker")
+    else:
+        keys = set(re.findall(r'"(\w+)":', ASSET_V_RE.search(template_text).group(0)))
+        want = {*VERSIONED_BUNDLES, *VERSIONED_WORKERS}
+        if keys != want:
+            errors.append(f"template: ASSET_V has the keys {sorted(keys)}, build.py stamps {sorted(want)}")
+    if len(re.findall(r"\bconst BEG_TRACKS = /\*@BEG_TRACKS\*/\[\]/\*@END_BEG_TRACKS\*/;", template_text)) != 1:
+        errors.append("template: expected one `const BEG_TRACKS = /*@BEG_TRACKS*/[]/*@END_BEG_TRACKS*/;` "
+                      "(build.py fills it from src/content/beginner/index.json)")
     if CSP_HASHES_TOKEN not in template_text:
         errors.append(f"template: missing {CSP_HASHES_TOKEN} in the CSP meta tag")
     if PYODIDE_VERSION_TOKEN not in template_text:
@@ -1970,12 +1992,1005 @@ def inline_js_worker(template_text: str, worker_src: str) -> str:
     return template_text.replace(JS_WORKER_TOKEN, escape_template_literal(worker_src), 1)
 
 
-def stamp_output(template_text: str, *, asset_versions: dict[str, str]) -> str:
-    """Fill the output-stage tokens: content bundle mode, asset hashes,
-    Pyodide version in the CSP, and the sha256 of every inline script."""
+# --------------------------------------------------------------------------------------
+# Absolute Beginner tier and books (v5.0). Sources: src/content/beginner/ (index.json,
+# <track>/items.json, exam.json, page-N.md), src/content/books/<track>/book.json and,
+# once it exists, src/content/concepts.json. Output: beginner-bundle.js.
+# The rules are docs/v5/ENGINEERING.md 4.1, 4.2, E77, E84 and E85; `[E77.n]` in a message
+# is the lint rule, `[L-n]` a rule of docs/v5/LEARNING.md, `[B..]` one of BOOK-CPP.md.
+# --------------------------------------------------------------------------------------
+
+BEG_BUNDLE = "beginner-bundle.js"
+BEG_TRACKS_RE = re.compile(r"/\*@BEG_TRACKS\*/.*?/\*@END_BEG_TRACKS\*/", re.S)
+BEG_PREFIX = {"python": "py", "sql": "sql", "javascript": "js", "rust": "rs",
+              "cpp": "cpp", "cuda": "cuda", "hip": "hip"}
+BEG_SIZE = 10
+BEG_FORMATS = ("type_along", "fill_gap", "spot_mistake", "predict", "choose", "write")
+BEG_EXAM_FORMATS = ("fill_gap", "spot_mistake", "predict", "choose")
+BEG_CODE_COLS, BEG_PAGE_COLS, BEG_CODE_LINES = 37, 41, 8
+BEG_PAGE_WORDS, BEG_PAGE_CONCEPTS = 170, 8
+BEG_EXAM_GROUPS, BEG_EXAM_PER_KIND, BEG_TYPED_MAX = 6, 3, 12
+BEG_WRITE_TAIL = ("This time Enter only starts a new line, because real code can have many. "
+                  "When you are done, press CHECK or Ctrl+Enter.")
+BEG_GPU = ("cuda", "hip")
+# Fields the page does not need: they feed the code gate and the concept map.
+BEG_NOT_SHIPPED = ("assumes", "run", "proof")
+CONCEPT_ID_RE = re.compile(r"[a-z][a-z0-9-]{1,23}")
+BLANK_RE = re.compile(r"\[\[([1-3])\]\]")
+# LEARNING.md 7.3. "just" is banned in one sense only, so it is left to the reviewer.
+BEG_BANNED_RE = re.compile(
+    r"\b(simply|obviously|easy|trivial|of course|incorrect|invalid|syntax|literals?|"
+    r"expressions?|operators?|parameters?|arguments?|instantiate[sd]?|stdout|tokens?|strings?)\b", re.I)
+BEG_SENTENCE_WORDS, BEG_SENTENCE_AVERAGE = 25, 14
+# Commands the beginner tier adds to `_tryMetaCommand` (E41), and those that take a word.
+BEG_COMMANDS = ("next", "back", "show", "exam", "skip", "done", "book", "glossary")
+BEG_COMMANDS_WITH_WORD = ("glossary", "book", "describe", "peek", "topics", "sprint", "daily",
+                          "scratch", "rank", "stats")
+# Names every GPU item uses as given (E77.6).
+GPU_BUILTINS = frozenset({"blockIdx", "threadIdx", "blockDim", "gridDim", "out"})
+
+BOOK_CHAPTERS = {"beg": "beginner", "intro": "introductory", "ama": "amateur",
+                 "int": "intermediate", "exp": "experienced", "mas": "master"}
+BOOK_SECTIONS = {"cpp": 60}   # sections and recaps, fixed from build chunk 1 (B60)
+SECTION_ID_RE = re.compile(r"(beg|intro|ama|int|exp|mas)\.[a-z0-9-]+")
+
+# E83: (raw KB, gzip KB) a file may hold. index.html counts from v4.5.0. zlib versions
+# differ by about 1% at level 9, so leave that much room.
+KB = 1024
+INDEX_BASE = (1_787_320, 432_595)
+SIZE_BUDGETS = {"index.html": (80, 22), BEG_BUNDLE: (420, 110)}
+QUESTION_INDEX_BUDGET = (8, 3)
+
+
+def compact_json(obj) -> str:
+    return json.dumps(obj, ensure_ascii=True, separators=(",", ":"))
+
+
+def check_size(name: str, data: bytes, budget: tuple[int, int], *, errors: list[str],
+               base: tuple[int, int] = (0, 0)) -> None:
+    """E83: one error per limit that `data` is over."""
+    sizes = (len(data), len(gzip.compress(data, 9, mtime=0)))
+    for kind, size, limit, start in zip(("raw", "gzip"), sizes, budget, base):
+        if size - start > limit * KB:
+            grown = f" more than v4.5.0" if start else ""
+            errors.append(f"{name}: [E83] {size - start:,} bytes{grown} ({kind}), the budget is {limit} KB")
+
+
+def read_strict_json(path: Path, *, label: str, errors: list[str]) -> dict | None:
+    """The JSON object in `path`, or None with an error. A repeated key is an error,
+    because json.loads would keep the last one silently."""
+    def pairs(items):
+        names = [k for k, _ in items]
+        for k in names:
+            if names.count(k) > 1:
+                raise ValueError(f"key {k!r} is there twice")
+        return dict(items)
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=pairs)
+        if not isinstance(doc, dict):
+            raise ValueError("must hold an object")
+        return doc
+    except (OSError, ValueError) as e:
+        errors.append(f"{label}: [E77.1] {e}")
+        return None
+
+
+class BegLint:
+    """One source's findings. Rule E77.1 (shape) always fails the build; the other rules
+    are notices while `ready` is false (E77.8, E85)."""
+
+    def __init__(self, label: str, ready: bool, errors: list[str], notices: list[str]) -> None:
+        self.label, self.ready, self.errors, self.notices = label, ready, errors, notices
+        self.shape_errors = 0
+
+    def __call__(self, rule: str, where: str, msg: str) -> None:
+        self.shape_errors += rule == "E77.1"
+        out = self.errors if self.ready or rule == "E77.1" else self.notices
+        out.append(f"{self.label}: {where}: [{rule}] {msg}")
+
+    def keys(self, where: str, obj, required: Iterable[str], optional: Iterable[str] = ()) -> bool:
+        if not isinstance(obj, dict):
+            self("E77.1", where, "must be an object")
+            return False
+        required, optional = tuple(required), tuple(optional)
+        for k in obj:
+            if k not in required and k not in optional:
+                self("E77.1", where, f"key `{k}` is unknown or not allowed here")
+        missing = [f"`{k}`" for k in required if k not in obj]
+        if missing:
+            self("E77.1", where, f"missing {', '.join(missing)}")
+        return not missing
+
+    def text(self, where: str, value, lo: int = 1, hi: int = 10_000) -> bool:
+        ok = isinstance(value, str) and lo <= len(value.strip()) <= hi
+        if not ok:
+            self("E77.1", where, f"must be a text of {lo} to {hi} characters")
+        return ok
+
+    def say(self, where: str, value) -> bool:
+        return self.text(where, value, 12, 260)   # L-6
+
+    def texts(self, where: str, value, n_min: int = 0) -> bool:
+        ok = (isinstance(value, list) and len(value) >= n_min
+              and all(isinstance(x, str) and x.strip() for x in value))
+        if not ok:
+            self("E77.1", where, f"must be a list of at least {n_min} non-empty texts")
+        return ok
+
+
+def coach_regex_problem(rx: str) -> str | None:
+    """`coach` patterns run in the browser on what a learner typed: they must be valid in
+    both dialects and must not hold a repeated group that repeats inside (L-12)."""
+    if re.search(r"\(\?(?![:=!]|<[=!])", rx):
+        return "uses a group JavaScript does not have"
+    try:
+        re.compile(rx)
+    except re.error as e:
+        return f"does not compile ({e})"
+    stack, i, group_repeats = [False], 0, False   # group_repeats: a `)` just closed such a group
+    while i < len(rx):
+        c = rx[i]
+        if c == ")":
+            group_repeats = stack.pop()
+            stack[-1] = stack[-1] or group_repeats
+            i += 1
+            continue
+        if c in "*+" or re.match(r"\{\d+,", rx[i:]):
+            if group_repeats:
+                return "repeats a group that repeats inside"
+            stack[-1] = True
+        elif c == "(":
+            stack.append(False)
+        elif c == "\\":
+            i += 1
+        elif c == "[":
+            i += 2 if rx[i + 1:i + 2] in ("^", "]") else 1
+            while i < len(rx) and rx[i] != "]":
+                i += 2 if rx[i] == "\\" else 1
+        group_repeats = False
+        i += 1
+    return None
+
+
+# ------------------------------------------------------------- what an item accepts
+
+def beg_fill(code: Iterable[str], values: Iterable[str]) -> list[str]:
+    """`code` with blank n replaced by the n-th value."""
+    vals = list(values)
+    return [BLANK_RE.sub(lambda m: vals[int(m.group(1)) - 1], line) for line in code]
+
+
+def beg_fillings(item: dict) -> list[tuple[str, ...]]:
+    """Every accepted way to fill a `fill_gap` item."""
+    if "sets" in item:
+        return [tuple(s) for s in item["sets"]]
+    return list(itertools.product(*(b["accept"] for b in item["blanks"])))
+
+
+def beg_targets(item: dict) -> list[str]:
+    """The code lines an item accepts or shows as right: E66 and the width rule apply."""
+    fmt = item["fmt"]
+    if fmt == "type_along":
+        return [s["line"] for s in item["steps"]]
+    if fmt == "fill_gap":
+        return list(dict.fromkeys(x for f in beg_fillings(item) for x in beg_fill(item["code"], f)))
+    return [item["fix"]] if fmt == "spot_mistake" else []
+
+
+def beg_typed_answers(item: dict) -> list[str]:
+    """What a learner types and is graded right, option letters and numbers aside."""
+    fmt = item["fmt"]
+    if fmt == "type_along":
+        return [s["line"] for s in item["steps"]]
+    if fmt == "fill_gap":
+        return list(dict.fromkeys(v for f in beg_fillings(item) for v in f))
+    if fmt == "predict" and "expect" in item:
+        return [item["expect"], *item.get("accept", [])]
+    return []
+
+
+def beg_target_problem(track: str, line: str) -> str | None:
+    """E66: what a graded code line may not contain, or None."""
+    if track == "python" and re.search(r"\"\"\"|'''", line):
+        return "triple quotes"
+    raw = {"python": r"(?<![\w'\"])(?:[rR][bBfF]?|[bBfF][rR])['\"]", "rust": r"(?<!\w)b?r#*\"",
+           "cpp": r"(?<!\w)(?:u8|[uUL])?R\"", "cuda": r"(?<!\w)(?:u8|[uUL])?R\"",
+           "hip": r"(?<!\w)(?:u8|[uUL])?R\""}.get(track)
+    if raw and re.search(raw, line):
+        return "a raw string"
+    marks = {"python": ("#",), "sql": ("--", "/*")}.get(track, ("//", "/*"))
+    i, before = 0, ""
+    while i < len(line):
+        c = line[i]
+        if c == "'" and track in PATTERN_CONTENT_TRACKS and before.isdigit() and line[i + 1:i + 2].isdigit():
+            i += 1      # a C++ digit separator (1'000), not a quote
+            continue
+        if c == "`" and track == "javascript":
+            return "a template literal"
+        if c in "'\"":
+            j = i + 1
+            while j < len(line) and line[j] != c:
+                j += 2 if line[j] == "\\" and track != "sql" else 1
+            if j >= len(line):
+                return f"a text with no closing {c}"
+            i, before = j + 1, c
+            continue
+        if any(line.startswith(m, i) for m in marks):
+            return "a comment"
+        if track == "javascript" and c == "/" and (not before or before in "(=,:[!&|?{};+-*%<>~^"
+                                                   or re.search(r"\b(return|typeof)\s*$", line[:i])):
+            return "a regex literal"
+        if ord(c) > 126:
+            return f"the character {c!r} outside a text"
+        before = c if c != " " else before
+        i += 1
+    return None
+
+
+# ------------------------------------------------------------- names (E77.6), commands (E77.5)
+
+_CPP_DECL_RE = re.compile(
+    r"(?<![\w.>])(?!(?:return|else|new|delete|using|namespace|goto|throw|typename|template|case)\b)"
+    r"[A-Za-z_][\w:]*(?:\s*<[^;=(){}]*>)?[\s*&]+([A-Za-z_]\w*)\s*(?=[=;({\[,:]|$)", re.M)
+_DECL_RES = {
+    "python": (r"^\s*([A-Za-z_]\w*)\s*(?::[^=\n]+)?=(?!=)", r"\b(?:def|class)\s+(\w+)",
+               r"\bfor\s+(\w+)\s+in\b"),
+    "javascript": (r"\b(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)",),
+    "rust": (r"\blet\s+(?:mut\s+)?([A-Za-z_]\w*)", r"\b(?:fn|struct|enum|trait|const|static)\s+([A-Za-z_]\w*)"),
+    "sql": (r"\bAS\s+([A-Za-z_]\w*)", r"\bCREATE\s+(?:TABLE|VIEW|INDEX)\s+([A-Za-z_]\w*)"),
+}
+
+
+def declared_names(track: str, code: str) -> set[str]:
+    """Variables, functions, types and kernels that `code` declares. In C++, CUDA and HIP
+    what stands in parentheses (parameters, loop counters) does not count."""
+    if track not in PATTERN_CONTENT_TRACKS:
+        flags = re.M | (re.I if track == "sql" else 0)
+        return {n for rx in _DECL_RES[track] for n in re.findall(rx, code, flags)}
+    flat, n = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', code), 1
+    while n:
+        flat, n = re.subn(r"\([^()]*\)", "\x00", flat)
+    return set(_CPP_DECL_RE.findall(flat.replace("\x00", "("))) - GPU_BUILTINS - {"operator"}
+
+
+def question_bank(template_text: str) -> str:
+    s = template_text.find("const QUESTIONS")
+    return template_text[s:questions_end(template_text, s)] if s >= 0 else ""
+
+
+def core_declared_names(track: str, bank: str, repo_root: Path) -> set[str]:
+    """Every name a core key of `track` declares. The JavaScript bank has no keys, so they
+    come from tests/js_solutions.json, next to the binding names the grader reads."""
+    ids, names, dec = list(_QID_RE.finditer(bank)), set(), json.JSONDecoder()
+    for k, m in enumerate(ids):
+        if not m.group(1).startswith(BEG_PREFIX[track] + "_"):
+            continue
+        q = bank[m.end():ids[k + 1].start() if k + 1 < len(ids) else len(bank)]
+        for km in re.finditer(r'(?<!\w)"?(?:structure|fallback_expected|expected_query)"?\s*:\s*(?=")', q):
+            names |= declared_names(track, dec.raw_decode(q, km.end())[0])
+        names |= set(re.findall(r"\btype:\s*'binding',\s*name:\s*'(\w+)'", q))
+    if track == "javascript":
+        for code in json.loads((repo_root / "tests" / "js_solutions.json").read_text(encoding="utf-8")).values():
+            names |= declared_names(track, code if isinstance(code, str) else "")
+    return names
+
+
+def meta_command_words(template_text: str, *, errors: list[str]) -> set[str]:
+    """The exact words `_tryMetaCommand` takes, read from the page so that a new command is
+    covered the day it lands, plus the beginner tier's own (E41)."""
+    m = re.search(r"^    _tryMetaCommand\(buf\) \{\n(.*?)^    \}$", template_text, re.M | re.S)
+    body = m.group(1) if m else ""
+    listed = re.search(r"\bmetaWords\s*=\s*\[(.*?)\]", body, re.S)
+    if not listed:
+        errors.append("src/index.template.html: [E77.5] cannot read the command words of `_tryMetaCommand`")
+        return set(BEG_COMMANDS)
+    return (set(re.findall(r"'([^']+)'", listed.group(1)))
+            | set(re.findall(r"\blower === '([^']+)'", body)) | set(BEG_COMMANDS))
+
+
+def is_command(answer: str, words: set[str]) -> bool:
+    first, *rest = answer.lower().split() or [""]
+    return (first in words and not rest) or (first in BEG_COMMANDS_WITH_WORD and len(rest) == 1)
+
+
+# ------------------------------------------------------------- E77.1: shapes
+
+def _lint_concept_list(l: BegLint, where: str, item: dict) -> None:
+    for key, n_min in (("concepts", 1), ("assumes", 0)):
+        ids = item[key]
+        if not l.texts(f"{where} {key}", ids, n_min):
+            continue
+        for cid in ids:
+            base, colon, bare = cid.rpartition(":")
+            if not CONCEPT_ID_RE.fullmatch(bare) or (colon and base not in TRACKS):
+                l("E77.1", where, f"`{key}`: {cid!r} is not a concept id (L-26)")
+        if len(set(ids)) != len(ids):
+            l("E77.1", where, f"`{key}` repeats an id")
+        # `cout` and `insertion-operator` always come together and count as one (L-4).
+        if key == "concepts" and len(ids) - ({"cout", "insertion-operator"} <= set(ids)) > 2:
+            l("E77.1", where, f"{len(ids)} ids in `concepts`, at most 2 (L-4)")
+
+
+def _lint_code(l: BegLint, where: str, code) -> bool:
+    if not l.texts(where, code, 1) or len(code) > BEG_CODE_LINES:
+        l("E77.1", where, f"`code` must be 1 to {BEG_CODE_LINES} lines")
+        return False
+    for line in code:
+        if len(line) > BEG_CODE_COLS or "\t" in line or "\n" in line:
+            l("E77.1", where, f"code line {line!r} has {len(line)} characters: at most {BEG_CODE_COLS}, "
+                              f"no tab, no line break (L-10)")
+    return True
+
+
+def _lint_wrong(l: BegLint, where: str, wrong, accepted: Iterable[str]) -> None:
+    if not isinstance(wrong, list):
+        l("E77.1", where, "`wrong` must be a list")
+        return
+    seen = set(accepted)
+    for k, w in enumerate(wrong, 1):
+        at = f"{where} wrong {k}"
+        if not l.keys(at, w, ("input", "say")):
+            continue
+        l.say(f"{at} say", w["say"])
+        inputs = w["input"] if isinstance(w["input"], list) else [w["input"]]
+        for x in inputs if l.texts(f"{at} input", inputs, 1) else []:
+            if x in seen:
+                l("E77.1", at, f"input {x!r} is an accepted answer or is listed before")
+            seen.add(x)
+
+
+def _lint_options(l: BegLint, where: str, item: dict, exam: bool) -> None:
+    opts = item["options"]
+    if not isinstance(opts, list) or not 2 <= len(opts) <= 5:
+        l("E77.1", where, "`options` must be 2 to 5 options")
+        return
+    seen: set[str] = set()
+    n_ok = 0
+    for k, o in enumerate(opts, 1):
+        at = f"{where} option {k}"
+        if not l.keys(at, o, ("text",), ("ok",) if exam else ("ok", "why")) or not l.text(f"{at} text", o["text"]):
+            continue
+        if o["text"] in seen:
+            l("E77.1", at, "the same text as another option")
+        seen.add(o["text"])
+        if o.get("ok", True) is not True:
+            l("E77.1", at, "`ok` is `true` or left out")
+        n_ok += "ok" in o
+        if "why" in o:
+            l.say(f"{at} why", o["why"])
+        elif not exam and "ok" not in o:
+            l("E77.1", at, "a wrong option of a tier item needs its `why`")
+    if n_ok != 1:
+        l("E77.1", where, f"exactly one option is `ok`, {n_ok} are")
+    if not isinstance(item.get("fixed", False), bool):
+        l("E77.1", where, "`fixed` must be true or false")
+
+
+def _lint_type_along(l: BegLint, where: str, item: dict) -> None:
+    steps = item["steps"]
+    if not isinstance(steps, list) or not 1 <= len(steps) <= 4:
+        l("E77.1", where, "`steps` must be 1 to 4 lines")
+        return
+    for k, s in enumerate(steps, 1):
+        at = f"{where} step {k}"
+        if not l.keys(at, s, ("line", "parts")) or not _lint_code(l, at, [s["line"]]):
+            continue
+        if not isinstance(s["parts"], list) or not s["parts"]:
+            l("E77.1", at, "`parts` must label at least one piece")
+            continue
+        pos = 0
+        for p in s["parts"]:
+            if not l.texts(f"{at} parts", p, 2) or len(p) != 2:
+                l("E77.1", at, "a part is [piece, label]")
+                continue
+            found = s["line"].find(p[0], pos)
+            if found < 0:
+                l("E77.1", at, f"part {p[0]!r} is not in the line, or not in this order")
+            else:
+                pos = found + len(p[0])
+
+
+def _lint_fill_gap(l: BegLint, where: str, item: dict, exam: bool) -> None:
+    if not _lint_code(l, where, item["code"]):
+        return
+    blanks = item["blanks"]
+    marks = sorted(int(n) for line in item["code"] for n in BLANK_RE.findall(line))
+    if not isinstance(blanks, list) or not 1 <= len(blanks) <= 3 or marks != list(range(1, len(blanks) + 1)):
+        l("E77.1", where, f"`code` must hold [[1]] to [[n]] once each for the n entries of `blanks` (1 to 3); "
+                          f"it holds {marks}")
+        return
+    sets = item.get("sets")
+    if "sets" in item and not (isinstance(sets, list) and sets and all(
+            isinstance(s, list) and len(s) == len(blanks) and all(isinstance(x, str) and x for x in s)
+            for s in sets)):
+        l("E77.1", where, "`sets` must be a list of answers, each with one text per blank")
+        return
+    ok = True
+    for k, b in enumerate(blanks, 1):
+        at = f"{where} blank {k}"
+        required = ("label",) + (() if sets else ("accept",)) + (() if exam else ("miss",))
+        if not l.keys(at, b, required, ("raw",) if exam else ("raw", "wrong")) or (
+                not sets and not l.texts(f"{at} accept", b["accept"], 1)):
+            ok = False
+            continue
+        l.text(f"{at} label", b["label"])
+        if not isinstance(b.get("raw", False), bool):
+            l("E77.1", at, "`raw` must be true or false")
+        if not exam:
+            l.say(f"{at} miss", b["miss"])
+            _lint_wrong(l, at, b.get("wrong", []), [s[k - 1] for s in sets] if sets else b["accept"])
+    for line in beg_targets(item) if ok else []:
+        if len(line) > BEG_CODE_COLS:
+            l("E77.1", where, f"filled line {line!r} has {len(line)} characters, at most {BEG_CODE_COLS} (L-10)")
+
+
+def _lint_spot_mistake(l: BegLint, where: str, item: dict, exam: bool) -> None:
+    if not _lint_code(l, where, item["code"]):
+        return
+    target, pieces, answer = item["target"], item["code"], item["answer"]
+    if target not in ("line", "token"):
+        l("E77.1", where, '`target` must be "line" or "token"')
+        return
+    if target == "token":
+        pieces = item.get("tokens")
+        if not l.texts(f"{where} tokens", pieces, 2) or len(pieces) > 6:
+            l("E77.1", where, "a token target needs 2 to 6 `tokens`")
+            return
+        for t in pieces:
+            if not any(t in line for line in item["code"]):
+                l("E77.1", where, f"token {t!r} is not in `code`")
+    elif "tokens" in item or len(pieces) < 2:
+        l("E77.1", where, "a line target needs at least 2 lines and no `tokens`")
+    if type(answer) is not int or not 1 <= answer <= len(pieces):
+        l("E77.1", where, f"`answer` must be a number from 1 to {len(pieces)}")
+        return
+    if _lint_code(l, f"{where} fix", [item["fix"]]) and item["fix"] in item["code"]:
+        l("E77.1", where, "`fix` is already a line of `code`, so it corrects nothing")
+    if exam:
+        return
+    whys = item["whys"]
+    if not isinstance(whys, list) or len(whys) != len(pieces):
+        l("E77.1", where, f"`whys` needs {len(pieces)} entries, one per {target}")
+        return
+    for k, w in enumerate(whys, 1):
+        if (w is None) != (k == answer):
+            l("E77.1", where, f"`whys` entry {k}: null for the right answer ({answer}), a text for the others")
+        elif w is not None:
+            l.say(f"{where} whys {k}", w)
+
+
+def _lint_predict(l: BegLint, where: str, item: dict, exam: bool) -> None:
+    if "code" in item:
+        _lint_code(l, where, item["code"])
+    if "options" in item:
+        for k in ("expect", "accept", "wrong", "miss"):
+            if k in item:
+                l("E77.1", where, f"`{k}` is for a typed `predict`; this one has `options`")
+        _lint_options(l, where, item, exam)
+        return
+    if "fixed" in item:
+        l("E77.1", where, "`fixed` is for `options`")
+    if not l.text(f"{where} expect", item.get("expect")) or not l.texts(f"{where} accept", item.get("accept", [])):
+        return
+    for a in beg_typed_answers(item):
+        if "\n" in a or a != a.strip():
+            l("E77.1", where, f"answer {a!r} must be one line without outer spaces")
+    if not exam:
+        l.say(f"{where} miss", item.get("miss"))
+        _lint_wrong(l, where, item.get("wrong", []), beg_typed_answers(item))
+    run = item.get("run")
+    if isinstance(run, dict) and "stdout" in run and str(run["stdout"]).strip() != item["expect"]:
+        l("E77.1", where, f"`run.stdout` {run['stdout']!r} is not `expect` {item['expect']!r}")
+
+
+def _lint_hints(l: BegLint, where: str, hints) -> None:
+    if not l.texts(f"{where} hints", hints, HINT_LADDER_LEN) or len(hints) != HINT_LADDER_LEN:
+        l("E77.1", where, f"exactly {HINT_LADDER_LEN} hints: a nudge, the idea, a near miss (L-5)")
+
+
+def _lint_coach(l: BegLint, where: str, coach) -> None:
+    if not isinstance(coach, list) or not coach:
+        l("E77.1", where, "`coach` must be a list of [regex, text]")
+        return
+    for k, c in enumerate(coach, 1):
+        if not l.texts(f"{where} coach {k}", c, 2) or len(c) != 2:
+            l("E77.1", where, f"coach {k} must be [regex, text]")
+            continue
+        problem = coach_regex_problem(c[0])
+        if problem:
+            l("E77.1", where, f"coach {k}: {c[0]!r} {problem} (L-12)")
+        l.say(f"{where} coach {k}", c[1])
+
+
+def _lint_write(l: BegLint, where: str, item: dict, track: str) -> None:
+    """E86: `q` has the shape of the track's own bank, without `tags` and `qa`."""
+    q = item["q"]
+    if not isinstance(q, dict):
+        l("E77.1", where, "`q` must be a question")
+        return
+    if q.get("id") != item["id"]:
+        l("E77.1", where, f"`q.id` {q.get('id')!r} must be the item's id")
+    for k in ("tags", "qa") + (("hidden",) if track != "python" else ()):
+        if k in q:
+            l("E77.1", where, f"`q.{k}` is not allowed here (E63, E86)")
+    if l.text(f"{where} q.prompt", q.get("prompt")) and not q["prompt"].endswith(BEG_WRITE_TAIL):
+        l("E77.1", where, f"`q.prompt` must end with {BEG_WRITE_TAIL!r} (L-50)")
+    _lint_hints(l, where, q.get("hints"))
+    found: list[str] = []
+    a = q.get("assertion")
+    if track in PATTERN_CONTENT_TRACKS:
+        pattern_question_errors(q, "`q`", errors=found)
+        if track == "hip" and not isinstance(q.get("hip_specific"), bool):
+            found.append("`q.hip_specific` must be true or false (HIP-SPEC 5.1)")
+    elif track == "rust" and not (isinstance(a, dict) and a.get("type") == "pattern"
+                                  and isinstance(a.get("structure"), str)):
+        found.append("`q.assertion` must be a pattern with a `structure`")
+    elif track in ("python", "javascript") and not (isinstance(a, dict) and isinstance(a.get("type"), str)):
+        found.append("`q.assertion` must be an object with a `type`")
+    key = {"sql": "expected_query", "python": "fallback_expected"}.get(track)
+    if key and not isinstance(q.get(key), str):
+        found.append(f"`q.{key}` must be a text")
+    for e in found:
+        l("E77.1", where, e)
+
+
+def _lint_run(l: BegLint, where: str, item: dict, track: str) -> None:
+    """E94: how the code gate runs the item, or the signed reason why it cannot."""
+    fmt, gpu = item["fmt"], track in BEG_GPU
+    if "proof" in item:
+        if not gpu:
+            l("E77.1", where, "`proof` is for CUDA and HIP, where no compiler can show the result")
+        l.text(f"{where} proof", item["proof"], 12, 260)
+    elif gpu and fmt == "predict":
+        l("E77.1", where, "a CUDA or HIP `predict` needs `proof`")
+    if "run" not in item:
+        if ("code" in item or "steps" in item) and fmt != "choose" and "proof" not in item:
+            l("E77.1", where, "an item with code needs `run`")
+        return
+    run = item["run"]
+    if not l.keys(f"{where} run", run, () if gpu else ("stdout",), ("stdout", "pre", "post")):
+        return
+    if not isinstance(run.get("stdout", ""), str):
+        l("E77.1", where, "`run.stdout` must be a text")
+    for k in ("pre", "post"):
+        if not (isinstance(run.get(k, []), list) and all(isinstance(x, str) for x in run.get(k, []))):
+            l("E77.1", where, f"`run.{k}` must be a list of lines")
+
+
+# Fields per format besides the common ones: (required, optional).
+_BEG_FIELDS = {
+    "type_along": (("steps",), ("coach", "run")),
+    "fill_gap": (("code", "blanks"), ("sets", "run")),
+    "spot_mistake": (("code", "target", "answer", "fix"), ("tokens", "run", "proof")),
+    "predict": (("code",), ("options", "fixed", "expect", "accept", "run", "proof")),
+    "choose": (("options",), ("code", "fixed", "run")),
+    "write": (("q", "coach", "miss"), ()),
+}
+
+
+def lint_beg_item(l: BegLint, item, where: str, *, track: str, exam: bool) -> bool:
+    """Rule 1 for one item. True when its shape is sound, so the later rules may read it."""
+    before = l.shape_errors
+    fmt = item.get("fmt") if isinstance(item, dict) else None
+    formats = BEG_EXAM_FORMATS if exam else BEG_FORMATS
+    if fmt not in formats:
+        l("E77.1", where, f"`fmt` {fmt!r} must be one of {', '.join(formats)}")
+        return False
+    required, optional = _BEG_FIELDS[fmt]
+    required += ("id", "fmt", "concepts", "assumes", "why")
+    if fmt == "predict" and "proof" in item:
+        required, optional = tuple(k for k in required if k != "code"), optional + ("code",)
+    if exam:
+        required += ("group", "prompt")
+    elif fmt != "write":            # the prompt and hints of a write item are in `q`
+        required += ("prompt", "hints") + {"type_along": ("miss",), "spot_mistake": ("whys",)}.get(fmt, ())
+        optional += ("wrong", "miss") if fmt == "predict" else ()
+    if not l.keys(where, item, required, optional):
+        return False
+    _lint_concept_list(l, where, item)
+    l.text(f"{where} why", item["why"], 1 if exam else 40)   # L-8
+    if fmt != "write":
+        l.text(f"{where} prompt", item["prompt"])
+    if "hints" in item:
+        _lint_hints(l, where, item["hints"])
+    if "coach" in item:
+        _lint_coach(l, where, item["coach"])
+    if fmt in ("type_along", "write"):
+        l.say(f"{where} miss", item["miss"])
+    if "code" in item and fmt == "choose":
+        _lint_code(l, where, item["code"])
+    if fmt == "type_along":
+        _lint_type_along(l, where, item)
+    elif fmt == "fill_gap":
+        _lint_fill_gap(l, where, item, exam)
+    elif fmt == "spot_mistake":
+        _lint_spot_mistake(l, where, item, exam)
+    elif fmt == "predict":
+        _lint_predict(l, where, item, exam)
+    elif fmt == "choose":
+        _lint_options(l, where, item, exam)
+    else:
+        _lint_write(l, where, item, track)
+    _lint_run(l, where, item, track)
+    sound = l.shape_errors == before
+    for a in beg_typed_answers(item) if exam and sound else []:
+        if len(a) > BEG_TYPED_MAX:
+            l("E77.1", where, f"exam answer {a!r} is over {BEG_TYPED_MAX} characters (L-46)")
+    return sound
+
+
+def lint_beg_page(l: BegLint, where: str, text: str) -> None:
+    """L-4 and L-10 for one read page."""
+    lines = _strip_valid_tags(text).replace("\r\n", "\n").rstrip("\n").split("\n")
+    if [k for k, x in enumerate(lines) if x.startswith(HEADER_PREFIX)] != [0]:
+        l("E77.1", where, "a page starts with its one `# HEADER`")
+    for n, line in enumerate(lines, 1):
+        if len(line) > BEG_PAGE_COLS or "\t" in line:
+            l("E77.1", f"{where} line {n}", f"{len(line)} columns: at most {BEG_PAGE_COLS}, no tab (L-10)")
+    words = sum(len(x.split()) for x in lines if _classify(x)[0] == "prose")
+    if words > BEG_PAGE_WORDS:
+        l("E77.1", where, f"{words} words of prose, at most {BEG_PAGE_WORDS} (L-4)")
+
+
+# ------------------------------------------------------------- E77.2 to E77.7, one track
+
+def beg_item_texts(item: dict) -> list[str]:
+    """The texts of an item that a learner reads as prose."""
+    q = item.get("q", {})
+    out = [item.get("prompt", ""), q.get("prompt", ""), item["why"], item.get("miss", "")]
+    out += item.get("hints", []) + q.get("hints", []) + [s for _, s in item.get("coach", [])]
+    out += [o.get("why", "") for o in item.get("options", [])] + [w or "" for w in item.get("whys", [])]
+    out += [w["say"] for w in item.get("wrong", [])] + [p[1] for s in item.get("steps", []) for p in s["parts"]]
+    for b in item.get("blanks", []):
+        out += [b["label"], b.get("miss", "")] + [w["say"] for w in b.get("wrong", [])]
+    return [t for t in out if t]
+
+
+def lint_voice(l: BegLint, where: str, text: str) -> list[int]:
+    """L-38 and L-39 for one text. Returns the length of each sentence in words."""
+    prose = re.sub(r"`[^`]*`", " x ", text)
+    hit = BEG_BANNED_RE.search(prose)
+    if hit:
+        l("L-39", where, f"banned word {hit.group(0)!r} in {text[:60]!r}")
+    sentences = [s for s in re.split(r"(?<=[.!?:])\s+|\n", prose) if s.strip()]
+    for s in sentences:
+        if len(s.split()) > BEG_SENTENCE_WORDS:
+            l("L-38", where, f"a sentence of {len(s.split())} words, at most {BEG_SENTENCE_WORDS}: {s[:60]!r}")
+    return [len(s.split()) for s in sentences]
+
+
+def _read_beg_shapes(l: BegLint, track: str, track_dir: Path, doc: dict, exam: dict) -> dict[str, str]:
+    """Rule 1 for a whole track. Returns the page texts by page id."""
+    P, texts, last = BEG_PREFIX[track], {}, 1
+    for k, g in enumerate(doc["groups"], 1):
+        where = f"group {k}"
+        if not l.keys(where, g, ("id", "label", "concepts", "read")):
+            continue
+        if not CONCEPT_ID_RE.fullmatch(str(g["id"])):
+            l("E77.1", where, f"id {g['id']!r} must be lowercase letters, digits and dashes")
+        l.text(f"{where} label", g["label"])
+        l.texts(f"{where} concepts", g["concepts"], 1)
+        if not isinstance(g["read"], list) or not g["read"]:
+            l("E77.1", where, "`read` must name at least one place")
+            continue
+        for r in g["read"]:
+            if l.keys(f"{where} read", r, ("kind", "ref")) and (
+                    r["kind"] not in ("book", "beg") or not isinstance(r["ref"], str)):
+                l("E77.1", where, f"`read`: {r} must be kind book or beg, and a text")
+    ids = [g.get("id") for g in doc["groups"] if isinstance(g, dict)]
+    if len(set(map(str, ids))) != len(ids):
+        l("E77.1", "groups", "two groups have the same id")
+
+    if not 2 <= len(doc["pages"]) <= 4:
+        l("E77.1", "pages", f"{len(doc['pages'])} pages, must be 2 to 4 (L-1)")
+    for k, p in enumerate(doc["pages"], 1):
+        where, name = f"{P}_beg_r{k}", f"page-{k}.md"
+        if not l.keys(where, p, ("id", "file", "before", "title", "concepts")):
+            continue
+        if p["id"] != where or p["file"] != name:
+            l("E77.1", where, f"page {k} must have the id {where} and the file {name}, has {p['id']!r}, {p['file']!r}")
+        if type(p["before"]) is not int or not last <= p["before"] <= BEG_SIZE:
+            l("E77.1", where, f"`before` {p['before']!r} must be an item number, not lower than the page before")
+        else:
+            last = p["before"]
+        l.text(f"{where} title", p["title"])
+        if l.texts(f"{where} concepts", p["concepts"], 1) and len(p["concepts"]) > BEG_PAGE_CONCEPTS:
+            l("E77.1", where, f"explains {len(p['concepts'])} concepts, at most {BEG_PAGE_CONCEPTS} (L-4)")
+        if not (track_dir / name).is_file():
+            l("E77.1", where, f"{name} is missing")
+            continue
+        texts[where] = (track_dir / name).read_text(encoding="utf-8")
+        lint_beg_page(l, where, texts[where])
+    pages = [f"page-{k}.md" for k in range(1, len(doc["pages"]) + 1)]
+    for f in sorted(track_dir.iterdir()):
+        if f.name not in ("items.json", "exam.json", *pages):
+            l("E77.1", f.name, "unknown file, or a page that is not in `pages`")
+
+    if len(doc["items"]) != BEG_SIZE:
+        l("E77.1", "items", f"{len(doc['items'])} items, must be {BEG_SIZE}")
+    for is_exam, series, stem in ((False, doc["items"], "beg"), (True, exam["items"], "bx")):
+        for k, it in enumerate(series, 1):
+            want = f"{P}_{stem}_{k:02d}"
+            has = it.get("id") if isinstance(it, dict) else None
+            if has != want:
+                l("E77.1", want, f"id is {has!r}: ids run in order from _01")
+            if lint_beg_item(l, it, want, track=track, exam=is_exam) and is_exam and it["group"] not in ids:
+                l("E77.1", want, f"group {it['group']!r} is not in items.json")
+    return texts
+
+
+def lint_beg_track(track: str, track_dir: Path, *, ready: bool, concepts: dict, books: dict,
+                   beg_ids: set[str], bank: str, words: set[str], repo_root: Path,
+                   valid_qids: set[str], errors: list[str], notices: list[str]) -> dict | None:
+    """Lint one track's tier and exam, and return its part of beginner-bundle.js
+    (None when its shape is broken)."""
+    label = f"beginner/{track}"
+    l = BegLint(label, ready, errors, notices)
+    P = BEG_PREFIX[track]
+    doc = read_strict_json(track_dir / "items.json", label=f"{label}/items.json", errors=errors)
+    exam: dict | None = {"v": 1, "track": track, "items": []}
+    if (track_dir / "exam.json").is_file():
+        exam = read_strict_json(track_dir / "exam.json", label=f"{label}/exam.json", errors=errors)
+    else:
+        l("E77.8", "exam.json", "missing: a track in `ready` has its exam pool")
+    if doc is None or exam is None:
+        return None
+    for name, d, lists in (("items.json", doc, ("groups", "pages", "items")), ("exam.json", exam, ("items",))):
+        if l.keys(name, d, ("v", "track", *lists)):
+            if d["v"] != 1 or d["track"] != track or not all(isinstance(d[k], list) for k in lists):
+                l("E77.1", name, f'must hold "v": 1, "track": "{track}" and the lists {", ".join(lists)}')
+    if l.shape_errors:
+        return None
+    texts = _read_beg_shapes(l, track, track_dir, doc, exam)
+    if l.shape_errors:
+        return None
+    groups, pages, items, pool = doc["groups"], doc["pages"], doc["items"], exam["items"]
+
+    # E77.2: how the help fades.
+    fmts = [it["fmt"] for it in items]
+    if [k for k, f in enumerate(fmts, 1) if f == "write"] != [BEG_SIZE]:
+        l("E77.2", "items", "item 10, and no other, is the `write` item (C1)")
+    if not 1 <= fmts.count("type_along") <= 3:
+        l("E77.2", "items", f"{fmts.count('type_along')} `type_along` items, must be 1 to 3 (L-1)")
+    if len(set(fmts)) < 4:
+        l("E77.2", "items", f"{len(set(fmts))} formats used, must be at least 4")
+
+    # What the tier teaches. Until concepts.json has the track, every id that a page or a
+    # tier item lists counts as known and taught; with it, the map decides (LEARNING.md 4.1).
+    own = concepts.get(track) if isinstance(concepts.get(track), dict) else {}
+    taught = {c for x in (*pages, *items) for c in x["concepts"]}
+    if own:
+        taught |= {c for c, e in own.items() if any(t.get("kind") in ("page", "beg") for t in e.get("taught", []))}
+    else:
+        taught |= {c for it in items for c in it["assumes"]}
+    known = set(own) if own else taught
+
+    def check_concepts(where: str, ids: Iterable[str]) -> None:
+        for c in ids:
+            base, _, bare = c.rpartition(":")
+            if bare not in concepts.get(base, {bare}) if base and base != track else bare not in known:
+                l("E77.7", where, f"unknown concept {c!r}")
+
+    # E77.3: the exam pool.
+    if len(groups) != BEG_EXAM_GROUPS:
+        l("E77.3", "groups", f"{len(groups)} groups, must be {BEG_EXAM_GROUPS} (L-40)")
+    for g in groups:
+        where = f"group {g['id']}"
+        mine = [it for it in pool if it["group"] == g["id"]]
+        typed = sum(it["fmt"] == "fill_gap" or "expect" in it for it in mine)
+        if (typed, len(mine) - typed) != (BEG_EXAM_PER_KIND, BEG_EXAM_PER_KIND):
+            l("E77.3", where, f"the pool has {typed} typed items and {len(mine) - typed} with options, "
+                              f"must be {BEG_EXAM_PER_KIND} and {BEG_EXAM_PER_KIND} (L-40)")
+        for c in g["concepts"]:
+            if c in known and c not in taught:
+                l("E77.3", where, f"concept {c!r} is not taught in the tier")
+        check_concepts(where, g["concepts"])
+        for r in g["read"]:
+            base, _, ref = r["ref"].rpartition(":")
+            if r["kind"] == "book" and ref not in books.get(base or track, {}).get("ids", ()):
+                l("E77.7", where, f"`read`: no book section {r['ref']!r}")
+            elif r["kind"] == "beg" and (ref not in beg_ids or base or not ref.startswith(P + "_")):
+                l("E77.7", where, f"`read`: no page or item {r['ref']!r} in this tier")
+
+    core_names = core_declared_names(track, bank, repo_root)
+    lengths: list[int] = []
+    for it in (*items, *pool):
+        where = it["id"]
+        for line in beg_targets(it):
+            problem = beg_target_problem(track, line)
+            if problem:
+                l("E77.4", where, f"{line!r} contains {problem}: the token rule cannot grade it (E66)")
+        for a in beg_typed_answers(it):
+            if is_command(a, words):
+                l("E77.5", where, f"answer {a!r} is a command of the terminal, so it would never be graded")
+        declares: set[str] = set()
+        if it["fmt"] in ("type_along", "fill_gap"):
+            declares = declared_names(track, "\n".join(beg_targets(it)))
+        elif it["fmt"] == "write":
+            q, a = it["q"], it["q"].get("assertion") or {}
+            keys = (a.get("structure"), q.get("fallback_expected"), q.get("expected_query"))
+            declares = declared_names(track, "\n".join(x for x in keys if isinstance(x, str)))
+            declares |= {a["name"]} if a.get("type") == "binding" and isinstance(a.get("name"), str) else set()
+        for name in sorted(declares & core_names):
+            l("E77.6", where, f"declares {name!r}, which a core {track} key declares too: take another name")
+        check_concepts(where, dict.fromkeys((*it["concepts"], *it["assumes"])))
+        for t in beg_item_texts(it):
+            lengths += lint_voice(l, where, t)
+            if "<<" in t and _strip_valid_tags(t) != t:
+                l("E77.7", where, f"tags and links are rendered on pages only: {t[:60]!r}")
+
+    out_pages = []
+    for p in pages:
+        text, name = texts[p["id"]], f"{label}/{p['file']}"
+        check_concepts(p["id"], p["concepts"])
+        warn_unknown_qids(text, file_label=name, valid_qids=valid_qids, errors=errors if ready else notices)
+        warn_long_code_blocks(text, file_label=name, errors=errors)
+        warn_legacy_tag_usage(text, file_label=name, errors=errors)
+        if track in PATTERN_CONTENT_TRACKS:
+            warn_cpp_launch_and_shift(text, file_label=name, errors=errors)
+        if track == "javascript":
+            warn_deleted_globals_in_js_content(text, file_label=name, errors=errors)
+        for para in re.split(r"\n[ \t]*\n", _strip_valid_tags(text)):
+            lengths += lint_voice(l, p["id"], " ".join(
+                x.strip() for x in para.split("\n") if _classify(x)[0] == "prose"))
+        ansi, html = render_markdown(text, want_html=True, file_label=name, errors=errors)
+        out_pages.append({"id": p["id"], "before": p["before"], "title": p["title"],
+                          "concepts": p["concepts"], "ansi": ansi, "html": html})
+    if sum(lengths) > BEG_SENTENCE_AVERAGE * len(lengths):
+        l("L-38", "all texts", f"{sum(lengths) / len(lengths):.1f} words a sentence on average, "
+                               f"at most {BEG_SENTENCE_AVERAGE}")
+    ship = lambda its: [{k: v for k, v in it.items() if k not in BEG_NOT_SHIPPED} for it in its]
+    return {"groups": groups, "pages": out_pages, "items": ship(items), "exam": ship(pool)}
+
+
+# ------------------------------------------------------------- books (B60, B62, B65, E84)
+
+def lint_book(track: str, book_dir: Path, *, core_ids: list[str], errors: list[str],
+              notices: list[str]) -> dict | None:
+    """Check src/content/books/<track>/book.json and return {title, sections, of, ids}.
+    What `"final": false` allows is a notice (B62, E85); everything else is an error."""
+    label, n = f"books/{track}/book.json", len(errors)
+    l = BegLint(label, True, errors, notices)
+    doc = read_strict_json(book_dir / "book.json", label=label, errors=errors)
+    if doc is None or not l.keys("top", doc, ("title", "final", "common_words", "chapters")):
+        return None
+    l.text("title", doc["title"])
+    l.texts("common_words", doc["common_words"])
+    if not isinstance(doc["final"], bool):
+        l("B60", "final", "must be true or false")
+    chapters = doc["chapters"]
+    if not isinstance(chapters, list) or not all(isinstance(c, dict) for c in chapters) or [
+            c.get("tier") for c in chapters] != list(BOOK_CHAPTERS.values()):
+        l("B60", "chapters", f"must be one per tier, in this order: {', '.join(BOOK_CHAPTERS.values())}")
+        return None
+    order = list(BOOK_CHAPTERS)
+    sections: dict[str, str] = {}
+    of: dict[str, str] = {}
+    for c, stem in zip(chapters, order):
+        if not l.keys(c["tier"], c, ("tier", "sections")) or not isinstance(c["sections"], list):
+            l("B60", c["tier"], "`sections` must be a list")
+            continue
+        for s in c["sections"]:
+            if not l.keys(c["tier"], s, ("id", "title", "for")):
+                continue
+            sid = str(s["id"])
+            if not SECTION_ID_RE.fullmatch(sid) or len(sid) > 40 or not sid.startswith(stem + "."):
+                l("B60", sid, f"a section id of this chapter is `{stem}.<slug>`, at most 40 characters")
+            if sid in sections:
+                l("B60", sid, "this section id is there twice")
+            l.text(f"{sid} title", s["title"])
+            sections[sid] = s["title"]
+            for q in s["for"] if l.texts(f"{sid} for", s["for"]) else []:
+                if q not in core_ids:
+                    l("B65", sid, f"`for`: {q!r} is not a core {track} question")
+                elif q in of:
+                    l("B65", sid, f"`for`: {q} is in {of[q]} already")
+                elif order.index(stem) > order.index(q.split("_")[1]):
+                    l("B65", sid, f"`for`: the tier of {q} comes before this chapter")
+                of.setdefault(q, sid)
+    missing = [q for q in core_ids if q not in of]
+    if missing:
+        l("B65", "for", f"no section for {', '.join(missing)}")
+    if len(sections) != BOOK_SECTIONS.get(track, len(sections)):
+        l("B60", "sections", f"{len(sections)} sections, must be {BOOK_SECTIONS[track]}")
+    files = ["00-welcome.md"] + [f"{k:02d}-{stem}.md" for k, stem in enumerate(order, 1)]
+    for f in sorted(book_dir.iterdir()):
+        if f.name not in files and f.name != "book.json":
+            l("B60", f.name, f"unknown file (book.json, {', '.join(files)})")
+    unwritten = [f for f in files if not (book_dir / f).is_file()]
+    if unwritten:
+        (errors if doc["final"] is True else notices).append(
+            f"{label}: [B62] no text yet: {', '.join(unwritten)}")
+    if len(errors) > n:
+        return None
+    return {"title": doc["title"], "sections": [list(x) for x in sections.items()], "of": of, "ids": set(sections)}
+
+
+# ------------------------------------------------------------- the whole folder
+
+def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, valid_qids: set[str],
+                   errors: list[str], notices: list[str]) -> tuple[dict, list[str]]:
+    """Read and lint the beginner tiers and the books. Returns the contents of
+    beginner-bundle.js and the list for BEG_TRACKS."""
+    root = content_dir / "beginner"
+    bundle: dict = {"v": 1, "tracks": {}, "books": {}}
+    concepts: dict = {}
+    if (content_dir / "concepts.json").is_file():
+        doc = read_strict_json(content_dir / "concepts.json", label="concepts.json", errors=errors) or {}
+        concepts = doc["tracks"] if isinstance(doc.get("tracks"), dict) else {}
+
+    bank = question_bank(template_text)
+    core = list(dict.fromkeys(_QID_RE.findall(bank)))
+    books: dict[str, dict] = {}
+    for d in sorted((content_dir / "books").iterdir()) if (content_dir / "books").is_dir() else []:
+        if d.name not in TRACKS:
+            errors.append(f"books/{d.name}: [B60] not a track")
+            continue
+        book = lint_book(d.name, d, core_ids=[q for q in core if q.startswith(BEG_PREFIX[d.name] + "_")],
+                         errors=errors, notices=notices)
+        if book:
+            books[d.name] = book
+
+    l = BegLint("beginner/index.json", True, errors, notices)
+    index = read_strict_json(root / "index.json", label="beginner/index.json", errors=errors) or {}
+    if index and l.keys("top", index, ("v", "ready", "open")) and index["v"] != 1:
+        l("E77.8", "v", "must be 1")
+    lists: dict[str, list[str]] = {}
+    for k in ("ready", "open"):
+        v = index.get(k, [])
+        if not isinstance(v, list) or any(t not in TRACKS for t in v) or len(set(v)) != len(v):
+            l("E77.8", k, f"must be a list of different tracks, is {v!r}")
+            v = []
+        lists[k] = v
+    ready = lists["ready"]
+    for t in lists["open"]:
+        if t not in ready:
+            l("E77.8", "open", f"{t} is open but not in `ready`")
+    tracks = [t for t in TRACKS if (root / t / "items.json").is_file()]
+    for t in ready:
+        if t not in tracks:
+            l("E77.8", "ready", f"{t} is in `ready` but beginner/{t}/items.json is missing")
+    for d in sorted(root.iterdir()) if root.is_dir() else []:
+        if d.name != "index.json" and (d.name not in TRACKS or not d.is_dir()):
+            l("E77.8", d.name, "unknown file or folder (index.json and one folder per track)")
+
+    item_ids = {f"{BEG_PREFIX[t]}_beg_{k:02d}" for t in tracks for k in range(1, BEG_SIZE + 1)}
+    page_ids = {f"{BEG_PREFIX[t]}_beg_r{f.stem[-1]}" for t in tracks for f in (root / t).glob("page-?.md")}
+    words = meta_command_words(template_text, errors=errors)
+    for t in tracks:
+        part = lint_beg_track(t, root / t, ready=t in ready, concepts=concepts, books=books,
+                              beg_ids=item_ids | page_ids, bank=bank, words=words, repo_root=repo_root,
+                              valid_qids=valid_qids | item_ids, errors=errors, notices=notices)
+        if part:
+            bundle["tracks"][t] = part
+
+    # E84: the section of each question, so the page can name it before a book is opened.
+    for t, book in books.items():
+        of = dict(book["of"])
+        for it in bundle["tracks"].get(t, {}).get("items", []) if t in concepts else []:
+            first = it["concepts"][0]
+            places = concepts[t].get(first, {}).get("taught", [])
+            ref = next((p.get("ref") for p in places if p.get("kind") == "book"), None)
+            if ref in book["ids"]:
+                of[it["id"]] = ref
+            else:
+                BegLint(f"beginner/{t}", t in ready, errors, notices)(
+                    "E84", it["id"], f"its first concept {first!r} has no section in the book")
+        bundle["books"][t] = {"title": book["title"], "sections": book["sections"], "of": of}
+    check_size("question index (E84)", compact_json(bundle["books"]).encode("ascii"),
+               QUESTION_INDEX_BUDGET, errors=errors)
+    return bundle, [t for t in lists["open"] if t in bundle["tracks"]]
+
+
+def stamp_output(template_text: str, *, asset_versions: dict[str, str], beg_tracks: list[str]) -> str:
+    """Fill the output-stage tokens: content bundle mode, asset hashes, the tracks
+    whose beginner tier is switched on, Pyodide version in the CSP, and the
+    sha256 of every inline script."""
     output = template_text.replace(PLACEHOLDER, "external")
     asset_json = json.dumps(asset_versions, sort_keys=True, separators=(",", ":"))
     output = ASSET_V_RE.sub(lambda _m: "/*@ASSET_V*/" + asset_json + "/*@END_ASSET_V*/", output, count=1)
+    output = BEG_TRACKS_RE.sub(lambda _m: "/*@BEG_TRACKS*/" + compact_json(beg_tracks) + "/*@END_BEG_TRACKS*/",
+                               output, count=1)
     m = PYODIDE_VERSION_RE.search(output)
     if not m:
         raise SystemExit("FATAL: PYODIDE_VERSION not found in template")
@@ -2036,7 +3051,33 @@ def build(repo_root: Path, *, check_only: bool) -> int:
         )
         for track in TRACKS
     }
+    notices: list[str] = []
+    beginner, beg_tracks = build_beginner(repo_root, content_dir, template_text, valid_qids=valid_qids,
+                                          errors=errors, notices=notices)
 
+    # Both JSON bundles are separate files, so the first prompt does not parse them.
+    # ensure_ascii so they only use ASCII (matches the v3.8a style, which used \uNNNN
+    # escapes for ANSI).
+    outputs = {"content-bundle.js": "window.CONTENT_BUNDLE = " + compact_json(bundle) + ";\n",
+               BEG_BUNDLE: "window.BEGINNER_BUNDLE = " + compact_json(beginner) + ";\n"}
+    asset_versions = {key: short_hash(outputs[name]) for key, name in VERSIONED_BUNDLES.items()}
+    for key, name in VERSIONED_WORKERS.items():
+        if (repo_root / name).is_file():
+            text = py_worker_new if name == PY_WORKER else (repo_root / name).read_text(encoding="utf-8")
+            asset_versions[key] = short_hash(text)
+    # A page with a missing marker cannot be stamped: report the marker instead.
+    if not errors or not check_only:
+        outputs["index.html"] = stamp_output(inline_js_worker(template_text, worker_src),
+                                             asset_versions=asset_versions, beg_tracks=beg_tracks)
+    for name, budget in SIZE_BUDGETS.items():
+        if name in outputs:
+            check_size(name, outputs[name].encode("utf-8"), budget, errors=errors,
+                       base=INDEX_BASE if name == "index.html" else (0, 0))
+
+    if notices:
+        print("Notices (they do not fail the build):")
+        for n in notices:
+            print(f"  {n}")
     if errors:
         print("Lint warnings:", file=sys.stderr)
         for e in errors:
@@ -2053,24 +3094,13 @@ def build(repo_root: Path, *, check_only: bool) -> int:
         # In build mode we still write, but exit 1 so CI catches it.
         pass
 
-    # Serialize bundle. ensure_ascii so the embedded JSON only uses ASCII (matches
-    # the v3.8a style which used \uNNNN escapes for ANSI).
-    bundle_json = json.dumps(bundle, ensure_ascii=True, separators=(",", ":"))
-    # Cheatsheet JSON is a separate file so the first prompt does not parse it.
-    # The template keeps the placeholder token; replace it with `null`.
-    bundle_path = repo_root / "content-bundle.js"
-    bundle_js = "window.CONTENT_BUNDLE = " + bundle_json + ";\n"
-    # newline="\n": on Windows the default would write CRLF, and the md5
-    # printed below (computed on the LF string) would not match the file.
-    bundle_path.write_text(bundle_js, encoding="utf-8", newline="\n")
+    # newline="\n": on Windows the default would write CRLF, and the md5s
+    # printed below (computed on the LF strings) would not match the files.
+    for name, text in outputs.items():
+        (repo_root / name).write_text(text, encoding="utf-8", newline="\n")
     if py_worker_new != py_worker_old:
         py_worker_path.write_text(py_worker_new, encoding="utf-8", newline="\n")
-    asset_versions = {"bundle": short_hash(bundle_js)}
-    for key, name in VERSIONED_WORKERS.items():
-        asset_versions[key] = short_hash((repo_root / name).read_text(encoding="utf-8"))
-    page = inline_js_worker(template_text, worker_src)
-    output = stamp_output(page, asset_versions=asset_versions)
-    out_path.write_text(output, encoding="utf-8", newline="\n")
+    output = outputs["index.html"]
 
     md5 = hashlib.md5(output.encode("utf-8")).hexdigest()
     words = {
@@ -2080,15 +3110,17 @@ def build(repo_root: Path, *, check_only: bool) -> int:
                              *(x for arr in bundle[track]["examples"].values() for x in arr)])
         for track in TRACKS
     }
-    bundle_md5 = hashlib.md5(bundle_js.encode("utf-8")).hexdigest()
     print(f"Built {out_path}")
     print(f"  md5:        {md5}")
     print(f"  size:       {len(output.encode('utf-8')):,} bytes")
-    print(f"  bundle:     {bundle_path.name} md5 {bundle_md5} ({len(bundle_js.encode('utf-8')):,} bytes)")
+    for name in VERSIONED_BUNDLES.values():
+        data = outputs[name].encode("utf-8")
+        print(f"  bundle:     {name} md5 {hashlib.md5(data).hexdigest()} ({len(data):,} bytes)")
+    print(f"  beginner:   open {', '.join(beg_tracks) or 'none'}; with content {', '.join(beginner['tracks']) or 'none'}")
     print(f"  assets:     " + "  ".join(f"{k}={v}" for k, v in sorted(asset_versions.items())))
     for track in TRACKS:
         print(f"  {(TRACK_WORDS_LABEL[track] + ' words:'):<12}~{words[track]}")
-    print(f"  warnings:   {len(errors)}")
+    print(f"  warnings:   {len(errors)}   notices: {len(notices)}")
     return 1 if errors else 0
 
 

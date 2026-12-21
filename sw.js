@@ -1,10 +1,10 @@
 /* Repeat-visit cache. HTML is network-first so a new deploy shows up.
    Vendor files and the Pyodide CDN are cache-first.
 
-   Versioned assets: the page loads content-bundle.js, pyodide-worker.js,
-   sql-worker.js and theme-boot.js as `<file>?v=<content hash>` (build.py
-   stamps the hashes), and registers this worker as
-   `sw.js?bundle=…&pyworker=…&sqlworker=…&themeboot=…`.
+   Versioned assets: the page loads content-bundle.js, beginner-bundle.js,
+   pyodide-worker.js, sql-worker.js and theme-boot.js as
+   `<file>?v=<content hash>` (build.py stamps the hashes), and registers this
+   worker as `sw.js?beginner=…&bundle=…&pyworker=…&sqlworker=…&themeboot=…`.
    So a deploy that changes any of them (a) requests a URL this cache has
    never seen and (b) changes this script's URL, which installs a fresh
    worker that precaches the new versions and drops the old ones. A stale
@@ -20,10 +20,11 @@ const CACHE = 'ghost-training-v4.5.0';
 
 const PARAMS = new URL(self.location.href).searchParams;
 const VERSIONED = {
-  '/content-bundle.js': PARAMS.get('bundle'),
-  '/pyodide-worker.js': PARAMS.get('pyworker'),
-  '/sql-worker.js':     PARAMS.get('sqlworker'),
-  '/theme-boot.js':     PARAMS.get('themeboot'),
+  '/content-bundle.js':  PARAMS.get('bundle'),
+  '/beginner-bundle.js': PARAMS.get('beginner'),
+  '/pyodide-worker.js':  PARAMS.get('pyworker'),
+  '/sql-worker.js':      PARAMS.get('sqlworker'),
+  '/theme-boot.js':      PARAMS.get('themeboot'),
 };
 function versioned(file, v) {
   return v ? file + '?v=' + encodeURIComponent(v) : file;
@@ -33,6 +34,7 @@ const PRECACHE = [
   './',
   './index.html',
   versioned('./content-bundle.js', VERSIONED['/content-bundle.js']),
+  versioned('./beginner-bundle.js', VERSIONED['/beginner-bundle.js']),
   versioned('./pyodide-worker.js', VERSIONED['/pyodide-worker.js']),
   versioned('./sql-worker.js', VERSIONED['/sql-worker.js']),
   versioned('./theme-boot.js', VERSIONED['/theme-boot.js']),

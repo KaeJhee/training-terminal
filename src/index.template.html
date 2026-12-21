@@ -2041,7 +2041,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"bundle":"dev","pyworker":"dev","sqlworker":"dev","themeboot":"dev"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"dev","bundle":"dev","pyworker":"dev","sqlworker":"dev","themeboot":"dev"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -12107,6 +12107,16 @@
         check: (c) => c.review && c.ok },
     ].forEach((d) => Achievements.register(d));
   })();
+
+  /* BEGINNER_BEGIN */
+  /* ============================================================
+     ABSOLUTE BEGINNER (v5.0, docs/v5/ENGINEERING.md)
+     The tracks whose beginner tier learners can see. build.py fills
+     the list from "open" in src/content/beginner/index.json; while it
+     is empty the tier does not exist for the page.
+     ============================================================ */
+  const BEG_TRACKS = /*@BEG_TRACKS*/[]/*@END_BEG_TRACKS*/;
+  /* BEGINNER_END */
 
   /* ============================================================
      PRACTICE MODES (v4.2): sprint, daily drill, scratch, debrief.
@@ -30154,6 +30164,13 @@
     bundle.src = 'content-bundle.js?v=' + encodeURIComponent(ASSET_V.bundle);
     bundle.async = true;
     document.body.appendChild(bundle);
+    // v5.0: the beginner tier and the question index of the books. Nothing
+    // waits for it: without it only the beginner tier and the "Read more"
+    // lines are missing (ENGINEERING.md E80, E84).
+    const beginner = document.createElement('script');
+    beginner.src = 'beginner-bundle.js?v=' + encodeURIComponent(ASSET_V.beginner);
+    beginner.async = true;
+    document.body.appendChild(beginner);
 
     // SQL wasm starts after first paint. Python stays idle until that track opens.
     const prewarm = () => { sql.init().finally(() => app.updateEngineStatus()); };
