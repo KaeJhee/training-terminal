@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3DVlEYSwxp/FFEfoWSjy6jOqQdtYjkdwSd6eI+ashCI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SfyhbrbE43B2/NC34RQVzieJoK9H22RnZJ/Y2IEBWaE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -10714,10 +10714,20 @@
      same id list, and the current one is taken. A decode carries
      `legacy: 'v4.2' | 'v4.3' | false` and `tracks`, the table's track
      list (completed holds only those tracks).
+     v5.0 (docs/v5/ENGINEERING.md 8.3): Absolute Beginner progress does not
+     fit in a GT1 code, and an older page would call a longer GT1 code "cut
+     off". So a state with such progress is written as "GT2-", 67 bytes, 90
+     characters. Bytes 0 to 49 are those of GT1 with version 2. Then
+       [50..51] set tag of the beginner list (begNames)
+       [52]     B = its length, 77
+       [53..62] bitset: per track in TRACKS order, items 1 to 10, then
+                "exam passed"; pad bits must be 0
+       [63..66] CRC-32
+     With no beginner bit set the code is GT1, as v4.5 writes it. A GT2 code
+     always covers the current bank: no release wrote one for another.
      ============================================================ */
   const ShareCode = (() => {
-    const PREFIX = 'GT1-';
-    const VERSION = 1;
+    const PREFIX = 'GT1-', PREFIX2 = 'GT2-';
     const MAX_LEN = 160;   // far above a real code; checked before any decoding
     const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
     let table = null;
@@ -10772,6 +10782,13 @@
       return Uint8Array.from(out);
     }
     function byteLength(n) { return 6 + Math.ceil(n / 8) + 4; }
+    /** What each beginner bit of a GT2 code means, in order. */
+    function begNames() {
+      return [].concat(...TRACKS.map((t) => Array.from({ length: BEG_SIZE }, (_, i) => begId(t, i + 1)).concat(BEG_PREFIX[t] + '_beg_exam')));
+    }
+    function begTag() { return crc32(ascii(begNames().join(','))) & 0xFFFF; }
+    /** Bytes a GT2 code has more than a GT1 code: tag, count, bitset. */
+    function begBytes() { return 3 + Math.ceil(TRACKS.length * (BEG_SIZE + 1) / 8); }
     function b64Length(nBytes) { return Math.floor(nBytes / 3) * 4 + [0, 2, 3][nBytes % 3]; }
     /** Decode tables keyed by body length: { len: [{list, tracks, legacy}] },
      *  the current bank first in its list. Two tables may share a length;
@@ -10788,17 +10805,25 @@
       add(LEGACY_4, 'v4.2');
       return out;
     }
-    /** The code for a GameState-shaped object ({completed, activeTrack}). */
+    /** The code for a GameState-shaped object ({completed, activeTrack}),
+     *  with `beg` as BegLog.carry() gives it: GT2 when that sets a bit,
+     *  else GT1. */
     function encode(state) {
       const list = bank();
       const n = list.length;
-      const bytes = new Uint8Array(byteLength(n));
+      const on = [];                      // the beginner bits that are set
+      TRACKS.forEach((t, k) => {
+        const e = (state && state.beg && state.beg[t]) || {}, at0 = k * (BEG_SIZE + 1);
+        (e.d || []).forEach((i) => { if (i >= 1 && i <= BEG_SIZE) on.push(at0 + i - 1); });
+        if (e.p) on.push(at0 + BEG_SIZE);
+      });
+      const bytes = new Uint8Array(byteLength(n) + (on.length ? begBytes() : 0));
       // Fix round (persistence n3): an active track with no questions in
       // this bank (an empty HIP bank) is not written; decode rejects it.
       const active = state && state.activeTrack;
       const ti = list.some((q) => q.track === active) ? TRACKS.indexOf(active) : -1;
       const tag = bankTag(list);
-      bytes[0] = VERSION;
+      bytes[0] = on.length ? 2 : 1;
       bytes[1] = ti + 1;
       bytes[2] = tag >> 8; bytes[3] = tag & 0xFF;
       bytes[4] = n >> 8;   bytes[5] = n & 0xFF;
@@ -10806,38 +10831,49 @@
       list.forEach((q, i) => {
         if (done[q.track] && done[q.track][q.id] === true) bytes[6 + (i >> 3)] |= (0x80 >> (i & 7));
       });
+      if (on.length) {
+        const b = byteLength(n) - 4, bt = begTag();
+        bytes[b] = bt >> 8; bytes[b + 1] = bt & 0xFF; bytes[b + 2] = TRACKS.length * (BEG_SIZE + 1);
+        on.forEach((i) => { bytes[b + 3 + (i >> 3)] |= (0x80 >> (i & 7)); });
+      }
       const crc = crc32(bytes.subarray(0, bytes.length - 4));
       const at = bytes.length - 4;
       bytes[at] = crc >>> 24; bytes[at + 1] = (crc >>> 16) & 0xFF; bytes[at + 2] = (crc >>> 8) & 0xFF; bytes[at + 3] = crc & 0xFF;
-      return PREFIX + toB64(bytes);
+      return (on.length ? PREFIX2 : PREFIX) + toB64(bytes);
     }
     /** True when `text` looks like a share code (so import treats it as one). */
     function looks(text) { return typeof text === 'string' && /^\s*GT\d+-/i.test(text); }
-    /** Decode an untrusted code. Returns {activeTrack, completed} or throws
-     *  an Error with a plain message (never containing the input). */
+    /** Decode an untrusted code. Returns {activeTrack, completed, legacy,
+     *  tracks, beg} or throws an Error with a plain message (never containing
+     *  the input). `beg` is null for a GT1 code, which says nothing about
+     *  Absolute Beginner; for GT2 it has the shape BegLog.carry() gives. */
     function decode(text) {
       const fail = (m) => { throw new Error(m); };
       if (typeof text !== 'string') fail('share code must be text');
       const s = text.trim();
-      if (s.length > MAX_LEN) fail('share code is too long (a code is about 76 characters)');
+      if (s.length > MAX_LEN) fail('share code is too long (a code is 76 or 94 characters)');
       const m = /^GT(\d{1,3})-([\s\S]*)$/i.exec(s);
-      if (!m) fail('not a share code (codes start with GT1-)');
-      if (m[1] !== '1') fail('share code version is not supported here (this page reads GT1 codes)');
+      if (!m) fail('not a share code (codes start with GT1- or GT2-)');
+      if (m[1] !== '1' && m[1] !== '2') fail('share code version is not supported here (this page reads GT1 and GT2 codes)');
+      const v2 = m[1] === '2';
       const body = m[2];
       if (!/^[A-Za-z0-9_-]+$/.test(body)) fail('share code has characters that are not part of a code (letters, digits, - and _ only)');
       // D18: the body length selects the bank tables, before the length check.
-      const cands = tables()[body.length];
+      // A GT2 code has one table, the current one.
+      const extra = v2 ? begBytes() : 0;
+      const full = b64Length(byteLength(bank().length) + extra);
+      const cands = v2 ? (body.length === full && [{ list: bank(), tracks: TRACKS, legacy: false }]) : tables()[body.length];
       if (!cands) {
-        fail('share code is the wrong length: ' + b64Length(byteLength(bank().length)) + ' characters expected after GT1-, got ' + body.length + ' (cut off, or extra characters?)');
+        fail('share code is the wrong length: ' + full + ' characters expected after GT' + m[1] + '-, got ' + body.length + ' (cut off, or extra characters?)');
       }
       // Every table of one body length has the same byte length.
-      const want = byteLength(cands[0].list.length);
+      const want = byteLength(cands[0].list.length) + extra;
       const bytes = fromB64(body);
       if (!bytes || bytes.length !== want || toB64(bytes) !== body) fail('share code is not in its canonical form (a character was changed)');
       const at = bytes.length - 4;
       const stored = ((bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]) >>> 0;
       if (crc32(bytes.subarray(0, at)) !== stored) fail('share code checksum does not match (a character was mistyped or changed)');
-      if (bytes[0] !== VERSION) fail('share code version is not supported here (this page reads GT1 codes)');
+      if (bytes[0] !== (v2 ? 2 : 1)) fail('share code version is not supported here (this page reads GT1 and GT2 codes)');
       const n = (bytes[4] << 8) | bytes[5];
       // C1: keep the table whose count and set tag both match the header
       // (the CRC covers both). The tables are in TRACKS, LEGACY_6, LEGACY_4
@@ -10865,8 +10901,25 @@
       list.forEach((q, i) => {
         if (bytes[6 + (i >> 3)] & (0x80 >> (i & 7))) completed[q.track][q.id] = true;
       });
+      let beg = null;
+      if (v2) {
+        const b = byteLength(n) - 4, size = TRACKS.length * (BEG_SIZE + 1);
+        if (bytes[b + 2] !== size) fail('share code holds ' + bytes[b + 2] + ' Absolute Beginner steps; this page has ' + size);
+        if (((bytes[b] << 8) | bytes[b + 1]) !== begTag()) fail('share code was made for a different question set');
+        const has = (i) => (bytes[b + 3 + (i >> 3)] & (0x80 >> (i & 7))) !== 0;
+        for (let i = size; i < (extra - 3) * 8; i++) if (has(i)) fail('share code has bits set past the last question');
+        beg = {};
+        TRACKS.forEach((t, k) => {
+          const at0 = k * (BEG_SIZE + 1), d = [];
+          for (let i = 0; i < BEG_SIZE; i++) if (has(at0 + i)) d.push(i + 1);
+          if (has(at0 + BEG_SIZE)) beg[t] = { d, p: 1 };
+          else if (d.length) beg[t] = { d };
+        });
+        // Nothing to carry is written as GT1, so this is no code of ours.
+        if (!Object.keys(beg).length) fail('share code is not in its canonical form (it holds no Absolute Beginner progress)');
+      }
       return { activeTrack: bytes[1] ? table.tracks[bytes[1] - 1] : null, completed,
-               legacy: table.legacy, tracks: table.tracks.slice() };
+               legacy: table.legacy, tracks: table.tracks.slice(), beg };
     }
     return { PREFIX, MAX_LEN, LEGACY_4, LEGACY_6, encode, decode, looks, crc32, bank };
   })();
@@ -11084,7 +11137,12 @@
       this.sessionStart = Date.now();
       this.sessionAttempts = 0; this.sessionCorrect = 0; this.streak = 0;
     }
-    exportJson()     { return JSON.stringify(this.state); }
+    /** v5.0 (E76): `beginner` is there only when this device has such
+     *  progress. An older page ignores it. */
+    exportJson() {
+      const beg = BegLog.carry();
+      return JSON.stringify(beg ? Object.assign({}, this.state, { beginner: { v: 1, t: beg } }) : this.state);
+    }
     importJson(json) {
       let parsed;
       try { parsed = JSON.parse(json); }
@@ -11093,17 +11151,23 @@
       if (!next) {
         throw new Error('progress JSON needs completed (object keyed by track) and activity (array)');
       }
+      // v5.0 (E76): checked before anything is written. A file without the
+      // field says nothing about Absolute Beginner; a broken one is refused.
+      const beg = Object.prototype.hasOwnProperty.call(parsed, 'beginner') ? BegLog.fromExport(parsed.beginner) : null;
+      if (beg === false) throw new Error('progress JSON has a beginner part in a shape this page cannot read');
       // v4.5: an export made before a track existed says nothing about it (a
       // v4.4 one has no `hip` key), so this device's completions there stay,
       // as they do for a legacy share code. The six v4.3 tracks are replaced
-      // as before. Returns the tracks the JSON replaced.
+      // as before. Returns {tracks, beg}: the tracks the JSON replaced, and
+      // whether it replaced the Absolute Beginner progress.
       const kept = TRACKS.filter((t) => !ShareCode.LEGACY_6.includes(t) && !Object.prototype.hasOwnProperty.call(parsed.completed, t));
       kept.forEach((t) => { next.completed[t] = Object.assign({}, this.state.completed[t] || {}); });
-      this._adopt(next);
-      return TRACKS.filter((t) => !kept.includes(t));
+      this._adopt(next, beg);
+      return { tracks: TRACKS.filter((t) => !kept.includes(t)), beg: !!beg };
     }
-    /** v4.2: the share code for the current progress (completions + active track). */
-    exportCode()     { return ShareCode.encode(this.state); }
+    /** v4.2: the share code for the current progress (completions + active
+     *  track; since v5.0 Absolute Beginner progress too, as a GT2 code). */
+    exportCode()     { return ShareCode.encode(Object.assign({}, this.state, { beg: BegLog.carry() })); }
     /** v4.2: replace progress from a share code. The code carries only
      *  completions and the active track: the activity log starts empty and
      *  the session counts on this device are kept. Throws on a bad code.
@@ -11123,16 +11187,17 @@
         activity: [], stats: this.state.stats,
       });
       if (!next) throw new Error('share code could not be read');
-      this._adopt(next);
-      return { legacy: dec.legacy || false, tracks: dec.tracks.slice() };
+      this._adopt(next, dec.beg);
+      return { legacy: dec.legacy || false, tracks: dec.tracks.slice(), beg: !!dec.beg };
     }
-    /** `import` accepts either: a share code (GT1-…) or exported JSON.
+    /** `import` accepts either: a share code (GT1-… or GT2-…) or exported JSON.
      *  Returns {kind: 'code' | 'json', legacy: 'v4.2' | 'v4.3' | false,
      *  tracks}: `tracks` are the tracks the import replaced (every track
-     *  for a current code, and for JSON unless it predates a track). */
+     *  for a current code, and for JSON unless it predates a track). `beg`:
+     *  true when it replaced the Absolute Beginner progress too. */
     importAny(text) {
       if (ShareCode.looks(text)) return Object.assign({ kind: 'code' }, this.importCode(text));
-      return { kind: 'json', legacy: false, tracks: this.importJson(text) };
+      return Object.assign({ kind: 'json', legacy: false }, this.importJson(text));
     }
     /** E1-5: another tab wrote ghostTerminal.state. Take its progress and
      *  activity; this tab keeps its active track and session counts (it may
@@ -11151,7 +11216,11 @@
       this.state = next;
       return raw === null ? '' : raw;
     }
-    _adopt(next) {
+    /** `beg`: the Absolute Beginner progress an import carries, or null when
+     *  it says nothing about it (then this device's stays). */
+    _adopt(next, beg) {
+      ExamRun.clear();
+      if (beg) BegLog.replace(beg);
       // E1-9: import replaces the mirror with the imported progress (and an
       // empty ledger part: import clears ghost.learn.v1) before the state is
       // written, so it never re-adds a qid the import removed.
@@ -12041,6 +12110,8 @@
    *    derive  optional (state) => bool: progress alone proves it. Run
    *            after a grade when there is no check, and silently at boot
    *            and after import (reconcile).
+   *    own     true: its own mode awards it; a core grade never does
+   *    when    optional () => bool: listed only while true, or once earned
    *  Achievements.register(def) adds one. Achievements.award(id) grants it
    *  once from anywhere (a sprint or daily mode calls it directly) and
    *  announces it itself. Something earned BY a grade should be a `check`
@@ -12060,6 +12131,8 @@
         id: def.id, label: String(def.label || def.id), desc: String(def.desc || ''),
         check: typeof def.check === 'function' ? def.check : null,
         derive: typeof def.derive === 'function' ? def.derive : null,
+        own: def.own === true,
+        when: typeof def.when === 'function' ? def.when : null,
       });
       return true;
     },
@@ -12077,10 +12150,11 @@
       return out;
     },
     has(id) { return Object.prototype.hasOwnProperty.call(this._read(), id); },
-    /** Registry entries with `at` (0 = not earned). */
+    /** Registry entries with `at` (0 = not earned), without those that
+     *  nobody can earn on this page (`when`). */
     list() {
       const got = this._read();
-      return this.registry.map((d) => ({ id: d.id, label: d.label, desc: d.desc, at: got[d.id] || 0 }));
+      return this.registry.filter((d) => got[d.id] || !d.when || d.when()).map((d) => ({ id: d.id, label: d.label, desc: d.desc, at: got[d.id] || 0 }));
     },
     /** Grant `id` once; true when newly earned. opts.quiet: no notice.
      *  opts.into (array): the entry is pushed there and the caller puts
@@ -12113,7 +12187,7 @@
       try {
         this.registry.forEach((d) => {
           const fn = d.check || (d.derive ? (c) => d.derive(c.state) : null);
-          if (!fn || this.has(d.id)) return;
+          if (!fn || d.own || this.has(d.id)) return;
           let hit = false;
           try { hit = !!fn(ctx); } catch (_) {}
           if (hit) this.award(d.id);
@@ -12187,8 +12261,328 @@
      The tracks whose beginner tier learners can see. build.py fills
      the list from "open" in src/content/beginner/index.json; while it
      is empty the tier does not exist for the page.
+     The tier is outside TIER_ORDER and QUESTIONS. Its progress has its
+     own keys, read and written through PromoStore only:
+       ghost.beg.v1   items done, pages read, exam results (BegLog)
+       ghost.exam.v1  the exam that is running or paused (ExamRun)
+       reset   clears both
+       import  ends the exam; replaces the progress when the code (GT2)
+               or the JSON (`beginner`) carries it, else keeps it
+     v4.5 and earlier never touch these keys. So a reset there leaves
+     them, and a core question answered there makes the track "skipped"
+     here; both are right (E75).
      ============================================================ */
   const BEG_TRACKS = /*@BEG_TRACKS*/[]/*@END_BEG_TRACKS*/;
+  const BEG_SIZE = 10, BEG_PAGES = 4, BEG_EXAM_N = 12, BEG_EXAM_PASS = 10;
+  const BEG_PREFIX = { python: 'py', sql: 'sql', javascript: 'js', rust: 'rs', cpp: 'cpp', cuda: 'cuda', hip: 'hip' };
+  /** 'cpp_beg_03'; computed, so nothing here waits for the bundle. */
+  function begId(track, n) { return BEG_PREFIX[track] + '_beg_' + String(n).padStart(2, '0'); }
+
+  const begPlain = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+  const BEG_TRACK_RE = /^(?!constructor$|prototype$)[a-z][a-z0-9_]{0,23}$/;
+  /** A stored text as an object: null when it is absent, over `max`
+   *  characters, not JSON, not an object or not version 1. */
+  function begParse(text, max) {
+    if (typeof text !== 'string' || text.length > max) return null;
+    try { const o = JSON.parse(text); return begPlain(o) && o.v === 1 ? o : null; } catch (_) { return null; }
+  }
+  /** Another tab wrote `key`: storage has the truth, not this tab's memory
+   *  copy of a write that failed (as ProgressMirror._ledgerText). */
+  function begResync(key) {
+    if (PromoStore.failed[key]) { PromoStore.failed[key] = false; delete PromoStore.mem[key]; }
+  }
+
+  /** ghost.beg.v1: { v:1, n:1?, t: { track: { d, r, i, x, c } } }
+   *    d  items done, 1-10         r  pages read, 1-4
+   *    i  by item number: w wrong answers, h hint level opened, s 1 = the
+   *       answer was shown; all from before the item was done
+   *    x  exams: n taken, b best score, at last time, p time first passed
+   *       (absent = not passed), l the last attempt's item ids, g its groups
+   *       with a miss
+   *    c  1 = the clearing record was shown     n  1 = "New in v5.0" was shown
+   *  Absent and empty mean the same. A read checks every value and drops the
+   *  bad ones alone; tracks of a later release are carried. A write reads
+   *  storage first and only adds, so two tabs never undo each other. */
+  const BegLog = {
+    KEY: 'ghost.beg.v1',
+    MAX_CHARS: 32768,
+    MAX_TRACKS: 16,
+    _text: undefined, _val: null,
+
+    /** The checked, frozen value. Parsed again only when the text changed. */
+    read() {
+      const text = PromoStore.get(this.KEY);
+      if (!this._val || text !== this._text) {
+        this._val = this._freeze(this._clean(begParse(text, this.MAX_CHARS)));
+        this._text = text;
+      }
+      return this._val;
+    },
+    _freeze(o) { Object.values(o).forEach((v) => { if (v && typeof v === 'object') this._freeze(v); }); return Object.freeze(o); },
+    _clean(o) {
+      const out = { v: 1, t: {} };
+      if (!o) return out;
+      if (o.n === 1) out.n = 1;
+      const src = begPlain(o.t) ? o.t : {};
+      const keys = Object.keys(src);
+      TRACKS.filter((t) => keys.includes(t)).concat(keys.filter((k) => !TRACKS.includes(k) && BEG_TRACK_RE.test(k))).forEach((k) => {
+        const e = begPlain(src[k]) ? this._entry(src[k]) : {};
+        if (Object.keys(e).length && Object.keys(out.t).length < this.MAX_TRACKS) out.t[k] = e;
+      });
+      return out;
+    },
+    _entry(e) {
+      const out = {};
+      const nums = (v, max) => (Array.isArray(v) ? [...new Set(v)].filter((n) => Number.isInteger(n) && n >= 1 && n <= max).sort((a, b) => a - b) : []);
+      const ids = (v, re) => (Array.isArray(v) ? [...new Set(v)].filter((s) => typeof s === 'string' && re.test(s)).slice(0, BEG_EXAM_N) : []);
+      // A count over its cap is the cap; anything else that is no count is 0.
+      const count = (v, max) => (Number.isInteger(v) && v > 0 ? Math.min(v, max) : 0);
+      const time = (v) => (Number.isInteger(v) && v > 0 && v <= 1e13 ? v : 0);
+      const put = (to, k, v) => { if (Array.isArray(v) ? v.length : v) to[k] = v; };
+      put(out, 'd', nums(e.d, BEG_SIZE));
+      put(out, 'r', nums(e.r, BEG_PAGES));
+      const i = {};
+      if (begPlain(e.i)) {
+        for (let n = 1; n <= BEG_SIZE; n++) {
+          const src = e.i[n], it = {};
+          if (!begPlain(src)) continue;
+          put(it, 'w', count(src.w, 99)); put(it, 'h', count(src.h, 3)); put(it, 's', count(src.s, 1));
+          if (Object.keys(it).length) i[n] = it;
+        }
+      }
+      if (Object.keys(i).length) out.i = i;
+      if (begPlain(e.x)) {
+        const x = {};
+        put(x, 'n', count(e.x.n, 999)); put(x, 'b', count(e.x.b, BEG_EXAM_N));
+        put(x, 'at', time(e.x.at)); put(x, 'p', time(e.x.p));
+        put(x, 'l', ids(e.x.l, /^[a-z]{2,8}_bx_\d{2}$/)); put(x, 'g', ids(e.x.g, /^[a-z][a-z0-9-]{0,39}$/));
+        if (Object.keys(x).length) out.x = x;
+      }
+      if (e.c === 1) out.c = 1;
+      return out;
+    },
+    /** One track with every field there: { d, r, i, x, c }. */
+    get(track) {
+      const t = this.read().t;
+      return Object.assign({ d: [], r: [], i: {}, x: {}, c: 0 }, Object.prototype.hasOwnProperty.call(t, track) ? t[track] : null);
+    },
+
+    /** Read, change, check, write. `fn` gets a copy it may change. */
+    _update(fn) {
+      const o = JSON.parse(JSON.stringify(this.read()));
+      fn(o);
+      const next = this._clean(o);
+      if (!Object.keys(next.t).length && !next.n) { PromoStore.del(this.KEY); return; }
+      const text = JSON.stringify(next);
+      if (text !== PromoStore.get(this.KEY)) PromoStore.set(this.KEY, text);
+    },
+    _track(track, fn) {
+      if (TRACKS.includes(track)) this._update((o) => fn(o.t[track] || (o.t[track] = {})));
+    },
+    /** Item n counts. */
+    done(track, n) { this._track(track, (e) => { e.d = (e.d || []).concat(n); }); },
+    /** Page n was read. */
+    page(track, n) { this._track(track, (e) => { e.r = (e.r || []).concat(n); }); },
+    // Answering a done item again changes nothing (ENGINEERING.md 6).
+    _item(track, n, fn) {
+      this._track(track, (e) => {
+        if ((e.d || []).includes(n)) return;
+        const i = e.i || (e.i = {});
+        fn(i[n] || (i[n] = {}));
+      });
+    },
+    miss(track, n) { this._item(track, n, (it) => { it.w = (it.w || 0) + 1; }); },
+    hint(track, n, level) { this._item(track, n, (it) => { it.h = Math.max(it.h || 0, level); }); },
+    shown(track, n) { this._item(track, n, (it) => { it.s = 1; }); },
+    /** A finished exam: `score` right of 12, the ids asked, the groups with
+     *  a miss. Returns true when it was passed. */
+    exam(track, score, ids, groups) {
+      const now = Date.now(), pass = score >= BEG_EXAM_PASS;
+      this._track(track, (e) => {
+        const x = e.x || {};
+        e.x = { n: (x.n || 0) + 1, b: Math.max(x.b || 0, score), at: now, p: x.p || (pass ? now : 0), l: ids, g: groups };
+      });
+      return pass;
+    },
+    /** True the first time only: the clearing record is shown once. */
+    cleared(track) {
+      if (this.get(track).c) return false;
+      this._track(track, (e) => { e.c = 1; });
+      return true;
+    },
+    /** The same for the "New in v5.0" line. */
+    news() {
+      if (this.read().n) return false;
+      this._update((o) => { o.n = 1; });
+      return true;
+    },
+    clear() { PromoStore.del(this.KEY); },
+
+    /** Is there any tier progress? (`n` is none.) */
+    any() { return Object.keys(this.read().t).length > 0; },
+    /** What a share code or an export takes along: { track: { d, p:1? } },
+     *  null when there is nothing. Never the exam, misses or last items. */
+    carry() {
+      const t = this.read().t, out = {};
+      Object.keys(t).forEach((k) => {
+        const e = t[k], p = !!(e.x && e.x.p);
+        if (e.d || p) out[k] = Object.assign({ d: (e.d || []).slice() }, p ? { p: 1 } : null);
+      });
+      return Object.keys(out).length ? out : null;
+    },
+    /** The `beginner` field of an export as carry() gives it, false when it
+     *  has any other shape. Untrusted: every value is checked. */
+    fromExport(o) {
+      if (!begPlain(o) || o.v !== 1 || !begPlain(o.t)) return false;
+      const keys = Object.keys(o.t), out = {};
+      if (keys.length > this.MAX_TRACKS) return false;
+      const ok = keys.every((k) => {
+        const e = o.t[k];
+        if (!BEG_TRACK_RE.test(k) || !begPlain(e) || !Array.isArray(e.d) || e.d.length > BEG_SIZE) return false;
+        const d = this._entry({ d: e.d }).d || [];
+        out[k] = e.p === 1 ? { d, p: 1 } : { d };
+        return d.length === e.d.length && (e.p === undefined || e.p === 1);
+      });
+      return ok && out;
+    },
+    /** An import: `carried` is what there is now. The rest of each record
+     *  (pages, misses, exam counts) told another story and goes. A cleared
+     *  track is marked as shown, so no old ceremony follows. A track this
+     *  page does not know stays, unless `carried` names it. */
+    replace(carried) {
+      const now = Date.now();
+      this._update((o) => {
+        TRACKS.forEach((k) => { delete o.t[k]; });
+        Object.keys(carried).forEach((k) => {
+          const { d, p } = carried[k];
+          o.t[k] = { d: d.slice(), x: { p: p ? now : 0 }, c: p || d.length >= BEG_SIZE ? 1 : 0 };
+        });
+      });
+    },
+    /** "Absolute Beginner: 14 items, 2 tracks tested out" */
+    text() {
+      const c = this.carry() || {}, all = TRACKS.filter((t) => c[t]).map((t) => c[t]);
+      const items = all.reduce((n, e) => n + e.d.length, 0), out = all.filter((e) => e.p).length;
+      const parts = [];
+      if (items || !out) parts.push(items + (items === 1 ? ' item' : ' items'));
+      if (out) parts.push(out + (out === 1 ? ' track' : ' tracks') + ' tested out');
+      return 'Absolute Beginner: ' + parts.join(', ');
+    },
+  };
+
+  /** ghost.exam.v1: the one exam of this browser, running or paused:
+   *  { v:1, id, track, seed, q: [12 item ids], a: [1 right, 0 wrong,
+   *  2 skipped, ...], t0 }. The question on screen is q[a.length].
+   *  This is the storage only; the flow draws, asks and grades. */
+  const ExamRun = {
+    KEY: 'ghost.exam.v1',
+    MAX_CHARS: 2048,
+    read() {
+      const o = begParse(PromoStore.get(this.KEY), this.MAX_CHARS);
+      if (!o || typeof o.id !== 'string' || !/^[a-z0-9]{8,64}$/.test(o.id) || !TRACKS.includes(o.track)) return null;
+      if (!Number.isInteger(o.seed) || o.seed < 0 || o.seed > 0xFFFFFFFF || !Number.isInteger(o.t0) || o.t0 <= 0) return null;
+      const own = new RegExp('^' + BEG_PREFIX[o.track] + '_bx_\\d{2}$');
+      if (!Array.isArray(o.q) || o.q.length !== BEG_EXAM_N || new Set(o.q).size !== BEG_EXAM_N || !o.q.every((s) => typeof s === 'string' && own.test(s))) return null;
+      if (!Array.isArray(o.a) || o.a.length >= BEG_EXAM_N || !o.a.every((v) => v === 0 || v === 1 || v === 2)) return null;
+      return { v: 1, id: o.id, track: o.track, seed: o.seed, q: o.q, a: o.a, t0: o.t0 };
+    },
+    _write(run) { PromoStore.set(this.KEY, JSON.stringify(run)); },
+    /** Begin a run; one that is there is dropped, not counted. */
+    start(track, seed, q) {
+      this._write({ v: 1, id: randomNonce(), track, seed, q, a: [], t0: Date.now() });
+      return this.read();
+    },
+    /** Before a grade: does storage still show run `id` at question `at`
+     *  (from 0)? { state, run }, where state is
+     *    'ok'        yes
+     *    'moved'     the same run, but another tab has gone on
+     *    'replaced'  another run is there    'gone'  none is there */
+    check(id, at) {
+      const run = this.read();
+      return { run, state: !run ? 'gone' : run.id !== id ? 'replaced' : run.a.length !== at ? 'moved' : 'ok' };
+    },
+    /** Store one answer (1, 0 or 2). As check(); when it was stored, `run`
+     *  has it. State 'over' after the twelfth, which ends the run. */
+    answer(id, at, v) {
+      const r = this.check(id, at);
+      if (r.state !== 'ok') return r;
+      r.run.a.push(v);
+      if (r.run.a.length < BEG_EXAM_N) this._write(r.run);
+      else { this.clear(); r.state = 'over'; }
+      return r;
+    },
+    clear() { PromoStore.del(this.KEY); },
+  };
+
+  /** Any question of the core track cleared? Known ids only, so junk in
+   *  `completed` opens nothing. */
+  function begHasCore(state, track) {
+    return TIER_ORDER.some((ti) => ((QUESTIONS[track] && QUESTIONS[track][ti]) || []).some((q) => state.isComplete(track, q.id)));
+  }
+  /** 'off' | 'done' | 'tested' | 'skipped' | 'progress' | 'new', the first
+   *  that holds. 'skipped' is never stored: core progress implies it. */
+  function begState(state, track) {
+    if (!BEG_TRACKS.includes(track)) return 'off';
+    const e = BegLog.get(track);
+    if (e.d.length >= BEG_SIZE) return 'done';
+    if (e.x.p > 0) return 'tested';
+    if (begHasCore(state, track)) return 'skipped';
+    return e.d.length || e.r.length || e.x.n || Object.keys(e.i).length ? 'progress' : 'new';
+  }
+  /** The one rule of the gate (E2): the beginner tier of `track` is off,
+   *  done, tested out or skipped. */
+  function begCleared(state, track) { return !['progress', 'new'].includes(begState(state, track)); }
+  /** The one rule for access to core questions. */
+  function coreOpen(state, track) { return trackUnlocked(state, track) && begCleared(state, track); }
+  /** Short text for a row: 'BEG 6/10', 'BEG 10/10', 'TESTED OUT', 'SKIPPED', ''. */
+  function begTail(state, track) {
+    const s = begState(state, track);
+    if (s === 'off') return '';
+    if (s === 'tested') return 'TESTED OUT';
+    return s === 'skipped' ? 'SKIPPED' : 'BEG ' + BegLog.get(track).d.length + '/' + BEG_SIZE;
+  }
+
+  /* The reader's records (READER.md section 8). The reader writes them; the
+     achievements below and `reset` need them before it exists. */
+  const BOOK_KEYS = ['ghost.book.v1', 'ghost.gloss.v1'];
+  /** Whether this page has the reader. The chunk that adds it says true. */
+  const BOOKS_ON = false;
+  /** [[track, record], ...] of one of them; [] for anything unreadable. */
+  function bookRecords(key, field) {
+    const o = begParse(PromoStore.get(key), 65536);
+    return o && begPlain(o[field]) ? Object.entries(o[field]).filter(([t]) => BEG_TRACK_RE.test(t)) : [];
+  }
+  const bookIds = (v) => (Array.isArray(v) ? v : [v]).filter((s) => typeof s === 'string' && /^[a-z0-9.-]{1,60}$/.test(s));
+  /** Per book with a record, one boolean per chapter: is every checkpoint
+   *  in it answered? A recap has none. [] until the bundle is there. */
+  function bookChapters() {
+    const books = (window.BEGINNER_BUNDLE && window.BEGINNER_BUNDLE.books) || {};
+    return bookRecords('ghost.book.v1', 'b').filter(([t, e]) => books[t] && begPlain(e)).map(([t, e]) => {
+      const done = bookIds(e.c), chapters = {};
+      books[t].sections.forEach(([id]) => {
+        const ch = id.split('.')[0];
+        if (id !== ch + '.recap') chapters[ch] = chapters[ch] !== false && done.includes(id);
+      });
+      return Object.values(chapters);
+    });
+  }
+  /** E79, registered after the practice modes' achievements. `own`: the
+   *  tier, the exam and the reader award them; `derive` lets a boot or an
+   *  import add what is already proven. */
+  const BEG_ACHIEVEMENTS = [
+    { id: 'tested_out', label: 'Tested out', desc: 'Pass the exam of an Absolute Beginner tier.',
+      derive: () => Object.values(BegLog.read().t).some((e) => !!e.x && e.x.p > 0) },
+    { id: 'basic_training', label: 'From zero', desc: 'Finish all ten steps of an Absolute Beginner tier.',
+      derive: () => Object.values(BegLog.read().t).some((e) => !!e.d && e.d.length >= BEG_SIZE) },
+    { id: 'first_page', label: 'First page', desc: 'Open a page of a book.', book: true,
+      derive: () => bookRecords('ghost.book.v1', 'b').some(([, e]) => begPlain(e) && bookIds(e.s).concat(bookIds(e.r)).length > 0) },
+    { id: 'chapter_done', label: 'Chapter done', desc: 'Answer every checkpoint in one chapter of a book.', book: true,
+      derive: () => bookChapters().some((chapters) => chapters.includes(true)) },
+    { id: 'bookworm', label: 'Bookworm', desc: 'Finish every chapter of one book.', book: true,
+      derive: () => bookChapters().some((chapters) => chapters.length > 0 && !chapters.includes(false)) },
+    { id: 'lexicon', label: 'Lexicon', desc: 'Look up 25 different words in the glossary.', book: true,
+      derive: () => new Set([].concat(...bookRecords('ghost.gloss.v1', 't').map(([, v]) => bookIds(v)))).size >= 25 },
+  ].map((d) => Object.assign({ own: true, when: () => (d.book ? BOOKS_ON : BEG_TRACKS.length > 0) }, d));
   /* BEGINNER_END */
 
   /* ============================================================
@@ -12964,6 +13358,7 @@
     { id: 'scratch_run', label: 'Scratch run', desc: 'Run code in scratch mode.' },
     { id: 'debrief', label: 'Debrief', desc: 'Read a session debrief.' },
   ].forEach((d) => Achievements.register(d));
+  BEG_ACHIEVEMENTS.forEach((d) => Achievements.register(d));
 
   /** {lede, topics} for a tier, read from the content bundle; null when
    *  the bundle (or the tier) is not loaded. */
@@ -30083,7 +30478,7 @@ function stringifyArg(v) {
         ['clear',         'Clear the terminal'],
         ['export',        'Dump progress as JSON (promotion records, review queue, achievements, sprint times and daily history stay on this device)'],
         ['share',         'Print a short progress code (completions and active track) and copy it'],
-        ['import <code|json>', 'Restore progress from a share code (GT1-…) or exported JSON'],
+        ['import <code|json>', 'Restore progress from a share code (GT1-… or GT2-…) or exported JSON'],
         ['reset',         'Wipe all saved progress'],
       ];
       this.writeln('');
@@ -30834,13 +31229,15 @@ function stringifyArg(v) {
       // Concrete count so the user sees exactly what they're about to lose.
       const per = TRACKS_DISPLAY.map((t) => [t, TIER_ORDER.reduce((sum, ti) => sum + this.state.countCompleteInTier(t, ti), 0)]);
       const total = per.reduce((sum, [, n]) => sum + n, 0);
+      const beg = BegLog.any() || !!ExamRun.read();
       if (total === 0) {
         this.writeWrapped(this.C.dim + '  No completed questions yet.' + this.C.reset);
         this.writeWrapped(this.C.dim + '  The activity log, review queue, achievements, sprint board and daily-drill history on this device would be cleared, and your stats with them.' + this.C.reset);
+        if (beg) this.writeWrapped(this.C.red + '  This wipes your Absolute Beginner progress too.' + this.C.reset);
         this.writeWrapped(this.C.dim + '  Type `yes` to clear them, anything else to cancel.' + this.C.reset);
       } else {
         const list = per.map(([t, n]) => `${trackShort(t)} (${n})`);
-        this.writeWrapped(this.C.red + `  This wipes ${total} completed question${total === 1 ? '' : 's'} across ${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}.` + this.C.reset);
+        this.writeWrapped(this.C.red + `  This wipes ${total} completed question${total === 1 ? '' : 's'} across ${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}${beg ? ', and your Absolute Beginner progress' : ''}.` + this.C.reset);
         this.writeWrapped(this.C.dim + '  The review queue, achievements, sprint board, daily-drill history and stats on this device are cleared too.' + this.C.reset);
         this.writeWrapped(this.C.dim + '  Type `yes` to confirm, anything else to cancel.' + this.C.reset);
       }
@@ -30858,6 +31255,9 @@ function stringifyArg(v) {
         // session debrief starts again.
         SprintLog.clear(); DailyLog.clear();
         Stats.clear();   // E2-2: ghost.stats.v1 goes with the graded history
+        // v5.0 (E43): the beginner tier, its exam and the book records.
+        BegLog.clear(); ExamRun.clear();
+        BOOK_KEYS.forEach((k) => PromoStore.del(k));
         this._page = newScope(null, this.state.sessionStart); this._visit = null;
         this._fx('reportHide');
         this._hintPos.clear(); this._missPos.clear(); this._review = null;
@@ -30882,7 +31282,7 @@ function stringifyArg(v) {
     }
     cmdImport(payload) {
       if (!payload) {
-        this.writeWrapped(this.C.dim + '  Paste a share code (GT1-…) or exported JSON on the next line, or type `cancel`:' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Paste a share code (GT1-… or GT2-…) or exported JSON on the next line, or type `cancel`:' + this.C.reset);
         this.mode = 'IMPORT'; this.prompt = 'import> '; this.writePrompt(); return;
       }
       this._doImport(payload); this.writePrompt();
@@ -30930,8 +31330,11 @@ function stringifyArg(v) {
         } else if (kept.some((t) => Object.keys(this.state.state.completed[t] || {}).length)) {
           this.writeWrapped(this.C.dim + '  This export has no ' + lbl(kept) + ' data: ' + lbl(kept) + ' progress on this device kept.' + this.C.reset);
         }
+        // v5.0 (E76, 8.3): what became of the Absolute Beginner progress.
+        const beg = res.beg ? BegLog.text() + '.' : BegLog.any() ? 'Absolute Beginner progress on this device kept.' : '';
+        if (beg) this.writeWrapped((res.beg ? this.C.green : this.C.dim) + '  ' + beg + this.C.reset);
         if (res.kind === 'code') this.writeWrapped(this.C.dim + '  A share code carries completions and the active track only; the activity log starts empty.' + this.C.reset);
-        announce(msg);
+        announce(msg + (beg ? ' ' + beg : ''));
         this.updateHeader(); this.ui.renderAll(this);
         this._fx('statsReset');
       } catch (e) {
@@ -30958,6 +31361,8 @@ function stringifyArg(v) {
       this.writeln('  ' + C.bold + 'SHARE CODE' + C.reset);
       this.writeln('  ' + code);
       this.writeWrapped('  ' + C.dim + this.state.totalCompleted() + ' of ' + this.state.totalAuthored() + ' cleared · ' + per + C.reset);
+      const beg = code.startsWith('GT2-');
+      if (beg) this.writeWrapped('  ' + C.dim + BegLog.text() + C.reset);
       let copied = false;
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -30968,7 +31373,7 @@ function stringifyArg(v) {
         }
       } catch (_) { copied = false; }
       this.writeWrapped('  ' + (copied ? C.green + 'Copied to the clipboard.' : C.dim + 'Clipboard not available here: copy the line above.') + C.reset);
-      this.writeWrapped('  ' + C.dim + '`import <code>` on another browser restores these completions and the active track. Promotion records, the review queue, achievements, sprint times and daily history stay on this device. The code has a checksum against typos; it is not proof of progress.' + C.reset);
+      this.writeWrapped('  ' + C.dim + '`import <code>` on another browser restores these completions' + (beg ? ', the Absolute Beginner progress' : '') + ' and the active track. Promotion records, the review queue, achievements, sprint times and daily history stay on this device. The code has a checksum against typos; it is not proof of progress.' + C.reset);
       this.writeln('');
       announce(copied ? 'Share code copied to the clipboard.' : 'Share code printed in the terminal. Copy it from there.');
     }
@@ -31376,6 +31781,12 @@ function stringifyArg(v) {
       try {
         if (e.storageArea && e.storageArea !== window.localStorage) return;
         const k = e.key;
+        // v5.0 (E44): Absolute Beginner progress or the running exam changed.
+        // Every read goes back to storage, so drawing again is all it takes:
+        // no settle, no merge.
+        const begKeys = [BegLog.KEY, ExamRun.KEY].filter((b) => k === null || k === b);
+        begKeys.forEach(begResync);
+        if (k !== null && begKeys.length) { app.updateHeader(); app.ui.renderAll(app); app.updateActionBar(); return; }
         // v4.4.0: re-read the ledger now, not only at the settle: a failed
         // ledger write here leaves a memory copy that LearnLog prefers, and a
         // ledger write in this tab before the settle would put a ledger that
@@ -31399,7 +31810,8 @@ function stringifyArg(v) {
                        LearnLog, Achievements, GhostLearnUI, hintLadder, qIndex, localDay, TAG_VOCAB,
                        SprintLog, DailyLog, GhostPracticeUI, dayNum, dayKey, dailyPick, unlockedPool, fmtClock, SPRINT_SIZE,
                        ShareCode, TRACKS, TRACKS_DISPLAY, TRACK_META, trackUnlocked, trackLockText, resolveTrack, STATE_VERSION,
-                       ProgressMirror, MIRROR_TRACKS, PromoStore };
+                       ProgressMirror, MIRROR_TRACKS, PromoStore,
+                       BEG_TRACKS, BEG_PREFIX, BegLog, ExamRun, begId, begCleared, begState, begTail, coreOpen };
     // E2-2: learner stats. Active time is credited on input (key, pointer,
     // text input, wheel) to the graded track being worked, never while the
     // page is hidden; pending time is written when the page hides.
