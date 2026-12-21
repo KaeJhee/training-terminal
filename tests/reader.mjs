@@ -12,7 +12,7 @@ import { pathToFileURL } from 'url';
 import { begSeed } from './lib/beg_seed.mjs';
 import { bookSite } from './lib/book_site.mjs';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
+const pw = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright'), chromium = pw.chromium || pw.default.chromium;
 const only = process.argv.slice(2);
 const site = await bookSite(), begSite = await bookSite({ beg: ['cpp'] }), widgets = await bookSite({ on: ['cpp', 'cuda', 'sql', 'javascript', 'python'] });
 site.files.set('/shipped.html', fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'));
