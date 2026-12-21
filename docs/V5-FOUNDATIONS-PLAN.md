@@ -26,6 +26,15 @@ Today's Introductory lessons are 500-700 words per track and read as a recap for
 | F8 | **Reading progress is saved and counts toward achievements.** |
 | F9 | **Release slicing** (integrator's call):<br>- **v5.0.0:** Absolute Beginner in all 7 tracks, the exam, the concept map and audit, the reader and transition, and the C++ book and glossary as the pilot.<br>- **v5.1.0:** the other six books and glossaries.<br>- **Order:** HIP v4.5.0 ships first. |
 
+### Follow-up decisions (PO, 2026-12-20)
+
+| # | Decision |
+|---|---|
+| F10 | **Exam rules:** 12 items from a separate pool, no hints, pass at 80% (10 of 12), retakes any time with a fresh draw. A failed attempt lists the book sections to read. |
+| F11 | **C++ book pilot ships all four interactive features:** live code cells, tap-a-token anatomy, predict the output, and moving diagrams. |
+| F12 | **Voice: friendly coach.** Plain, encouraging, short sentences, everyday comparisons (a variable is a labelled box). |
+| F13 | **Books are open to read at any time,** including chapters for locked tiers. Only graded questions stay locked. |
+
 ## Learning model
 
 1. **Absolute Beginner items,** about 12 per track. They move from guided to independent:
@@ -46,13 +55,9 @@ Today's Introductory lessons are 500-700 words per track and read as a recap for
 
 ## Proposals for the spec (integrator defaults, open to PO change)
 
-**Exam**
-- 12 items drawn from a separate exam pool, so testing out does not replay the practice items.
-- No hints. 80% passes.
-- Retakes are unlimited, with a fresh draw each time.
-- A failed attempt lists the book sections to read.
+**Exam:** settled, see F10.
 
-**Interactive book widgets**
+**Interactive book widgets** (which ones: settled, see F11)
 - **Live code cells** graded by the track's own engine: Pyodide for Python, the JS sandbox, the SQL engine, and the pattern engines for Rust, C++, CUDA and HIP.
 - **Token anatomy:** tap any token of a line to see what it is.
 - **Predict the output:** guess, then reveal.
