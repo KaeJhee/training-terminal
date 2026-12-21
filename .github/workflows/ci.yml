@@ -367,7 +367,7 @@ jobs:
           mkdir -p "$HOME/rocm-apt/partial"
           cached=$(find "$HOME/rocm-apt" -maxdepth 1 -name "*.deb" | wc -l)
           sudo mkdir --parents --mode=0755 /etc/apt/keyrings
-          wget -q --tries=3 --waitretry=5 --retry-connrefused https://stable.repo.amd.com/rocm/gpg/packages.gpg -O - | gpg --dearmor | sudo tee /etc/apt/keyrings/amdrocm.gpg > /dev/null
+          wget -q --tries=6 --waitretry=20 --timeout=30 --retry-connrefused --retry-on-http-error=429,500,502,503,504 https://stable.repo.amd.com/rocm/gpg/packages.gpg -O - | gpg --dearmor | sudo tee /etc/apt/keyrings/amdrocm.gpg > /dev/null
           printf '%s\n' 'X-Repo-Id: amdrocm-stable' 'Types: deb' \
             'URIs: https://stable.repo.amd.com/rocm/core/packages/ubuntu2404/' \
             'Suites: stable' 'Components: main' 'Architectures: amd64' \
