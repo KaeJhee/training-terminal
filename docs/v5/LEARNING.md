@@ -910,7 +910,7 @@ Concepts: `program`, `run-order`, `println` (the `!`), `string-literal` (double 
 | 2 | predict (choose) | run-order | two `println!` lines. Answer: two lines on the screen |
 | 3 | fill_gap | println, semicolon | `println[[1]]("Lights on")[[2]]`. Answer: `!`, `;` |
 | 4 | type_along | binding, let | `let door_count = 2;` |
-| 5 | spot_mistake | println, compiler | `println!("Open");` / `println("Late");` / `println!("Closed");`. Answer: line 2. T: no `!` |
+| 5 | spot_mistake | println, compiler | `println!("Bay open");` / `println("Car is in");` / `println!("Bay closed");` (item 2 has the lines Open and Late, L-42). Answer: line 2. T: no `!` |
 | 6 | fill_gap | immutable, mut | "Make a box that can change, then replace the 10 with 30." `let [[1]] fuel = 10;` / `fuel [[2]] 30;`. Answer: `mut`, `=`. `+=` gets "That adds 30 to the 10. The task says replace." |
 | 7 | predict (choose) | placeholder | `let bays = 3;` then `println!("bays: {}", bays);`. Answer: bays: 3 |
 | 8 | predict (type) | assignment, arithmetic-operator | `let mut cars = 2;`, `cars = 5;`, `cars = cars + 1;`, `println!("{}", cars);`. Answer: `6` |

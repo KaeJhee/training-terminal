@@ -379,7 +379,7 @@
         ["^\\s*(?:let\\s+\\d+\\s*=|\\d+\\s*=)", "The box goes on the left of = and the value on the right. Turn them around."],
         ["^\\s*let\\s+[Ss]pare(\\s+|-)[Cc]ount", "A name cannot have a space or a dash in it. Join the two words with an underscore, as the task does."],
         ["^\\s*let\\s+spare_count\\s*=?\\s*;?\\s*$", "You made the box, but it is still empty. The task also gives a value: put it in, on the same line."],
-        ["^\\s*let\\s+spare_count\\s*(:\\s*[A-Za-z]\\w*\\s*)?;", "Close. The task wants one line: make the box and put the value in together."],
+        ["^\\s*let\\s+spare_count\\s*(:\\s*[A-Za-z]\\w*\\s*)?;", "Close. One instruction does both: it makes the box and puts the value in."],
         ["^\\s*let\\s+spare_count\\s*[^\\w\\s]?\\s*[(\\[{]", "This line needs no brackets. Take them away and use this pattern: let name = value;"],
         ["^\\s*let\\s+spare_count\\s+(to|is|be)\\b", "Said out loud, yes. In Rust one sign puts the value in the box: ="],
         ["^\\s*let\\s+spare_count\\s+[A-Za-z]", "After the name comes the = sign. Leave out the word in between."],
