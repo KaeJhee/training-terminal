@@ -106,6 +106,11 @@ jobs:
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
             node tests/answer_keys.mjs http://127.0.0.1:8765/
 
+      - name: Book reader (docs/v5/READER.md 9, on the fixture book)
+        run: |
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
+            node tests/reader.mjs
+
       - name: Engine regression checks (terminal, JS sandbox, SQL/Python workers, CSP, service worker)
         shell: bash
         run: |

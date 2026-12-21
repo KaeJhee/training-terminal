@@ -399,6 +399,7 @@ def switch_cases() -> None:
 
     t = read(TEMPLATE)
     for what, new in (("no BEG_TRACKS marker", t.replace("/*@BEG_TRACKS*/[]/*@END_BEG_TRACKS*/", "[]")),
+                      ("no BOOKS_ON marker", t.replace("/*@BOOKS_ON*/[]/*@END_BOOKS_ON*/", "[]")),
                       ("no `beginner` in ASSET_V", t.replace('"beginner":"dev",', ""))):
         write(TEMPLATE, new)
         code, out = build("--check")
