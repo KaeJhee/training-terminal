@@ -43,8 +43,8 @@
   Here you write the type yourself, between < and >: <<amber>>Slot<int><</amber>>.
 
   <<amber>>T{}<</amber>> is the zero of the type T. That is 0 for <<teal>>int<</teal>> and 0.0f for <<teal>>float<</teal>>. A
-  template cannot write 0.0f, because it does not know its type yet. So
-  it writes <<amber>>T{}<</amber>>.
+  template should not write 0.0f, because its type may be another one.
+  So it writes <<amber>>T{}<</amber>>.
 
   The open type may also stand in a type inside, as in <<teal>>std::vector<T><</teal>>.
 
@@ -115,8 +115,9 @@
       <<amber>>auto<</amber>> other = rack;
       <<teal>>std::cout<</teal>> << rack.<<purple>>use_count<</purple>>();   <<dim>>// 2<</dim>>
 
-  2 and 5 go to the constructor, in order. After the copy there are two
-  owners of one Rack.
+  <<teal>>std::make_shared<Rack><</teal>>(2, 5) makes a Rack on the heap and gives you
+  its first owner. 2 and 5 go to the constructor, in order. After the
+  copy there are two owners of one Rack.
 
 # MOVE SEMANTICS
 
@@ -174,8 +175,9 @@
   A function can <<bold>>throw<</bold>>. That means it stops in the middle and reports an
   error. <<amber>>noexcept<</amber>> promises that this never happens here. A growing
   vector has to bring its elements to a bigger place. It moves them only
-  if it has that promise. Otherwise it copies them, to be safe. The word
-  stands behind the round brackets and in front of the colon.
+  if it has that promise. Otherwise it copies them, to be safe, as long
+  as they can be copied. The word stands behind the round brackets and
+  in front of the colon.
 
 # RAII LOCKS
 

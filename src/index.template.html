@@ -4406,7 +4406,7 @@
             "The question comes right after if. What must stand around each of the two lines?",
             "if question { ... } else { ... }. The question has no round brackets around it. The curly brackets are always needed. See ASKING QUESTIONS and CHOOSING WITH IF AND ELSE in the Introductory concepts.",
             "`if temp < 0 { println!(\"Frozen\"); } else { println!(\"Liquid\"); }` chooses between two other texts. Change the name, the sign, the number and both texts." ],
-          "prompt":"A whole number named cost is given. Write an if with an else: when cost > 1000, run println!(\"High\"); and otherwise run println!(\"Low\");",
+          "prompt":"A whole number named cost is given. Write an if with an else: when cost > 1000, run println!(\"High\"); and otherwise run println!(\"Low\"); Write the question exactly as it stands here, cost > 1000, without round brackets around it.",
           "hint":"Rust's `if` condition does NOT take parentheses around the expression. Braces around each branch ARE required, even for a single line.",
           "assertion":{
             "type":"pattern",
@@ -5805,7 +5805,7 @@
           "tags":["variables-types"],
           "hints":[
             "Start with the type. Then come the name, a =, and the first value. What closes the line?",
-            "The pattern is type name = value; and int is the type for whole numbers. See the Introductory concepts.",
+            "The pattern is type name = value; and int is the type for whole numbers. You met it in the Absolute Beginner tier, on the page about the labelled box.",
             "`int lift_count = 2;` makes another box with another value. Take the name and the value from the task." ],
           "coach":[
             ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. Code needs the plain ones: \" and ' and ;"],
@@ -5817,7 +5817,7 @@
             ["==", "One = is enough. It puts the value in the box."],
             ["[\"'`]", "No quote marks in this line. Only text gets them, never a number or a name."],
             ["^\\s*int\\s+bay(\\s+|-)count", "A name cannot have a space or a dash in it. Join the two words with an underscore, as the task does."],
-            ["^\\s*int\\s+(?!bay_count\\b)[A-Za-z_]", "Check the name. It has to match the task letter for letter."],
+            ["^\\s*int\\s+(?!(?:const(?:expr)?\\s+)?bay_count\\b)[A-Za-z_]", "Check the name. It has to match the task letter for letter."],
             ["^\\s*int\\s+bay_count\\s*;?\\s*$", "You made the box, but there is no value in it. Put the first value in on the same line."],
             ["^\\s*int\\s+bay_count\\s*;\\s*bay_count\\s*=", "That works in C++. The task wants it in one step: make the box and put the value in on the same line."],
             ["^\\s*int\\s+bay_count\\s*=\\s*4\\s*$", "Nearly there. One mark is missing at the very end. What closes every statement?"],
@@ -5872,7 +5872,7 @@
             ["0,08", "Write the number with a point and not with a comma: 0.08"],
             ["[\"'`]", "No quote marks in this line. 0.08 is a number, and only text gets quote marks."],
             ["==", "One = is enough. It puts the value in the box."],
-            ["\\bdouble\\s+(?!const\\b)(?!tax_rate\\b)[A-Za-z_]", "Check the name. It has to match the task letter for letter."],
+            ["\\bdouble\\s+(?!const\\b)(?!constexpr\\b)(?!tax_rate\\b)[A-Za-z_]", "Check the name. It has to match the task letter for letter."],
             ["^\\s*const\\s+double\\s+tax_rate\\s*;?\\s*$", "A closed box needs its value on the same line. Later nothing can go in."],
             ["^\\s*const\\s+double\\s+tax_rate\\s*=\\s*0?\\.08\\s*$", "Nearly there. One mark is missing at the very end. What closes every statement?"],
             ["0?\\.08[fF]\\s*;", "The f makes the number a float. A double needs it without the f."],
@@ -6328,7 +6328,7 @@
           "hints":[
             "The change has to reach the row. So the name in the loop must not be a copy.",
             "auto& w is a second name for the element itself, and *= multiplies what is in it. See LOOPS OVER A ROW.",
-            "`for (auto& b : biases) b += 0.1f;` adds a little to every element. Yours multiplies. Take the names and the value from the task." ],
+            "`for (auto& t : temps) t += 0.1f;` adds a little to every element. Yours multiplies. Take the names and the value from the task." ],
           "prompt":"std::vector<float>& weights is given. Multiply every element by 0.5f, in the row itself. Use a range-based for loop with auto& w.",
           "ctx":{"kind":"fn", "sig":"void _q(std::vector<float>& weights)"},
           "assertion":{
@@ -6426,7 +6426,7 @@
             "std::accumulate wants three things: where to begin, where to end, and the first value of the total.",
             "begin() and end() of losses mark the whole row. The start has to be a float, or the total becomes an int. See ADDING UP A ROW.",
             "`int hits = std::accumulate(counts.begin(), counts.end(), 0);` adds up a row of int. Yours is a row of float, so the last value is another one." ],
-          "prompt":"const std::vector<float>& losses is given. Declare a float named total that holds the sum of all its elements. Use std::accumulate, and start from 0.0f.",
+          "prompt":"const std::vector<float>& losses is given. Declare a float named total that holds the sum of all its elements. Fill it on the same line with std::accumulate, which starts from 0.0f.",
           "ctx":{"kind":"fn", "sig":"void _q(const std::vector<float>& losses)"},
           "assertion":{
             "type":"pattern",
@@ -6653,7 +6653,7 @@
             "Go past r full rows, and then c elements further. How long is one row?",
             "One row has cols elements. float& hands back the element itself, so the caller can change it. See A TABLE IN ONE ROW.",
             "`float& at_cm(int r, int c) { return data[c * rows + r]; }` is for a table that lies column after column. Yours lies row after row." ],
-          "prompt":"Struct Matrix has the members int rows, int cols and std::vector<float> data. The table lies in data row after row (row-major). For the inside of the struct, define a member function at(int r, int c). It returns a float& to the element in row r and column c. Reach the element with square brackets.",
+          "prompt":"Struct Matrix has the members int rows, int cols and std::vector<float> data. The table lies in data row after row (row-major). For the inside of the struct, define a member function at(int r, int c). It returns a float& to the element in row r and column c. Reach the element with square brackets, in one return line.",
           "ctx":{"kind":"member", "head":"struct Matrix { int rows; int cols; std::vector<float> data;", "tail":"};"},
           "assertion":{
             "type":"pattern",
@@ -7033,7 +7033,7 @@
             "template <typename T> stands in front of the struct. Inside it, T is a type like any other.",
             "T{} is the zero of the type T, and begin() and end() mark the whole row. See A STRUCT WITH AN OPEN TYPE in the Experienced concepts and ADDING UP A ROW in the Amateur ones.",
             "`template <typename T> struct Box { T value; T get() const { return value; } };` holds a single T. Yours holds a row of them and adds them up." ],
-          "prompt":"Define a class template named Tensor, written as a struct with the type parameter T. It has a member std::vector<T> data. Below it stands a member function sum() that returns a T and is marked const. It returns what std::accumulate gives for all of data, starting from T{}.",
+          "prompt":"Define a class template named Tensor, written as a struct with the type parameter T. It has a member std::vector<T> data. Below it stands a member function sum() that returns a T and is marked const. In one return line it returns what std::accumulate gives for all of data, starting from T{}.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7128,7 +7128,7 @@
             "std::transform can go through two rows at once. Here the results go back into the first one.",
             "The order is: begin and end of the first row, begin of the second one, the place for the results, the lambda. See ALGORITHMS WITH CAPTURES.",
             "`std::transform(xs.begin(), xs.end(), ys.begin(), xs.begin(), [k](float x, float y) { return x + k * y; });` adds k * y to every x. Take the names and the formula from the task." ],
-          "prompt":"std::vector<float>& weights, const std::vector<float>& grads and float lr are given. Put w - lr * g in the place of every element w of weights, where g is the element of grads with the same index. Use std::transform with begin() and end(), and write the results back into weights. Its lambda is [lr](float w, float g), and it returns w - lr * g.",
+          "prompt":"std::vector<float>& weights, const std::vector<float>& grads and float lr are given. Put w - lr * g in the place of every element w of weights, where g is the element of grads with the same index. Use std::transform with begin() and end(), and write the results back into weights. Its lambda is [lr](float w, float g), and it returns w - lr * g. Write the lambda straight into the call, and not into a box first.",
           "ctx":{"kind":"fn", "sig":"void _q(std::vector<float>& weights, const std::vector<float>& grads, float lr)"},
           "assertion":{
             "type":"pattern",
@@ -7322,7 +7322,7 @@
             "Start with c. Which size comes next in C, H, W, and which index belongs to it?",
             "For each next dimension: multiply by its size, then add its index. Round brackets keep the first step together. See A TABLE WITH MORE THAN TWO SIDES.",
             "`std::size_t off = r * cols + k;` does it for two dimensions. Yours has one more." ],
-          "prompt":"A tensor lies in memory in CHW order: channel after channel, and row after row inside a channel. The ints C, H and W are given, its numbers of channels, rows and columns. The ints c, h and w are the indices of one element. Declare a std::size_t named idx with the flat offset of that element. Write it on one line in Horner form: start with c, multiply by the next size, add the next index, and repeat.",
+          "prompt":"A tensor lies in memory in CHW order: channel after channel, and row after row inside a channel. The ints C, H and W are given, its numbers of channels, rows and columns. The ints c, h and w are the indices of one element. Declare a std::size_t named idx with the flat offset of that element. Write it on one line in Horner form: start with c, multiply by the next size, add the next index, and repeat. Use no cast.",
           "ctx":{"kind":"fn", "sig":"void _q(int C, int H, int W, int c, int h, int w)"},
           "assertion":{
             "type":"pattern",
@@ -7578,7 +7578,7 @@
             "The word in front of a function says where it runs. This one is a helper and no kernel.",
             "See HELPERS FOR THE GPU. After __device__ comes a normal C++ function: the type of what it returns, its name, what it takes, and a body with return.",
             "`__device__ float twice(float v) { return v + v; }` doubles a value. Yours is named square and multiplies x by itself." ],
-          "prompt":"Define a function named square that only GPU code can call: __device__ stands in front of it. It takes float x and returns x * x, in one return line.",
+          "prompt":"Define a function named square that only GPU code can call: __device__ stands in front of it. It takes float x and returns a float: x * x, in one return line.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7766,7 +7766,7 @@
             "Round up twice, once for each direction. Then launch.",
             "See COVERING AN IMAGE. A dim3 takes x first, then a comma, then y. In the launch the grid comes first, then the block.",
             "`dim3 g((n + b.x - 1) / b.x); scan<<<g, b>>>(v, n);` covers one row of data. Yours covers w and h, and then launches conv2d." ],
-          "prompt":"img is an image, int w pixels wide and int h pixels high. dim3 block (16 x 16) is given too. First declare dim3 grid with enough blocks to cover the image: x from w and block.x, y from h and block.y, both rounded up. Write both divisions inside the brackets of grid, with block.x and block.y and not with 16. Then launch the kernel conv2d with grid and block, and pass img, w and h.",
+          "prompt":"img is an image, int w pixels wide and int h pixels high. dim3 block (16 x 16) is given too. First declare dim3 grid with enough blocks to cover the image: x from w and block.x, y from h and block.y, both rounded up: first add, then divide. Write both divisions inside the brackets of grid, with block.x and block.y and not with 16. Then launch the kernel conv2d with grid and block, and pass img, w and h.",
           "ctx":{"kind":"fn", "sig":"void _q(float* img, int w, int h, dim3 block)", "prelude":"__global__ void conv2d(float* img, int w, int h) {}"},
           "assertion":{
             "type":"pattern",
@@ -8210,7 +8210,7 @@
             "Constant memory has a copy call of its own. Where to comes first.",
             "See CONSTANT MEMORY. The call takes three things: the plain name of the row in constant memory, the host pointer, and the size in bytes.",
             "`cudaMemcpyToSymbol(offsets, h_off, 4 * sizeof(int));` copies four ints. Yours copies 9 floats from h_w into conv_w." ],
-          "prompt":"conv_w is a row of 9 floats in constant memory. The host has the 9 numbers in const float* h_w. Copy them into conv_w with cudaMemcpyToSymbol. Write the size with sizeof.",
+          "prompt":"conv_w is a row of 9 floats in constant memory. The host has the 9 numbers in const float* h_w. Copy them into conv_w with cudaMemcpyToSymbol. Write the size with sizeof(float) inside the call.",
           "ctx":{"kind":"fn", "sig":"void _q(const float* h_w)", "prelude":"__constant__ float conv_w[9];"},
           "assertion":{
             "type":"pattern",
@@ -8803,7 +8803,7 @@
             "In each round the first half of the threads adds in the second half. Then all of them wait.",
             "See ADDING UP A BLOCK. The barrier stands behind the if and not inside it, because all threads must reach it. So the loop needs braces.",
             "`for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) { if (threadIdx.x < s) smax[threadIdx.x] = fmaxf(smax[threadIdx.x], smax[threadIdx.x + s]); __syncthreads(); }` finds the largest element. Yours adds up sdata." ],
-          "prompt":"The shared row sdata has one float for each thread of the block. Add them all up into sdata[0]. Write one for loop: unsigned int s starts at blockDim.x / 2 and is halved in each step, while s > 0. In each round, a thread whose threadIdx.x is smaller than s adds sdata[threadIdx.x + s] to sdata[threadIdx.x]. After that, every thread of the block waits at __syncthreads().",
+          "prompt":"The shared row sdata has one float for each thread of the block. The number of threads in a block is a power of 2, such as 256. Add them all up into sdata[0]. Write one for loop: unsigned int s starts at blockDim.x / 2 and is halved in each step, while s > 0. In each round, a thread whose threadIdx.x is smaller than s adds sdata[threadIdx.x + s] to sdata[threadIdx.x]. After that, every thread of the block waits at __syncthreads().",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()", "pre":"extern __shared__ float sdata[];"},
           "assertion":{
             "type":"pattern",
@@ -8929,7 +8929,7 @@
           "tags":["performance"],
           "hints":[
             "Ints that are multiplied give an int. A double at the start changes that.",
-            "See COUNTING THE WORK. C++ multiplies from left to right, so 2.0 * n is a double, and every step after it is one too. In C++ the sign ^ is not a power.",
+            "See COUNTING THE WORK. C++ multiplies from left to right, so 2.0 * n is a double, and every step after it is one too.",
             "`double bytes = 4.0 * n * n;` counts the bytes of an n x n matrix of floats. Yours starts with 2.0 and has one n more." ],
           "prompt":"A matmul of two n x n matrices takes 2 * n * n * n FLOPs, and int n is given. Declare double flops with that number. Start with 2.0 and then multiply by n three times, with no round brackets. Then every step is worked out in double, and nothing overflows.",
           "ctx":{"kind":"fn", "sig":"void _q(int n)"},
@@ -9155,7 +9155,7 @@
             "Two steps: the place in the long line of threads, then the rest of a division. The sign for the rest is %.",
             "Waves are cut from the flattened index. The rest after a division by warpSize is the lane. In one line, put the sum in round brackets. See WAVES IN A 2-D BLOCK.",
             "`int wave_in_block = (threadIdx.y * blockDim.x + threadIdx.x) / warpSize;` is the number of the wave. Yours is the lane in that wave, and its name is lane_in_wave." ],
-          "prompt":"A kernel runs with blocks that have rows and columns. Declare int lane_in_wave, the lane of this thread in its wavefront. First work out the flattened thread index, threadIdx.y * blockDim.x + threadIdx.x. The lane is the rest when you divide that index by warpSize. Do not write 32 or 64.",
+          "prompt":"A kernel runs with blocks that have rows and columns. Declare int lane_in_wave, the lane of this thread in its wavefront. It comes from the flattened thread index, threadIdx.y * blockDim.x + threadIdx.x. The lane is the rest when you divide that index by warpSize. One line is enough, but you may keep the index in an int of your own first. Do not write 32 or 64.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(float* out)"},
           "assertion":{
             "type":"pattern",
@@ -9376,7 +9376,7 @@
             "Write the kernel as you would in CUDA. Its body needs one line.",
             "The first warpSize threads of a block are wave 0, the next ones are wave 1. So a division by warpSize gives the number of the wave. See THE NUMBER OF MY WAVE.",
             "`__global__ void lane_of(int* out) { out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x % warpSize; }` stores the lanes. Yours stores the numbers of the waves, and its name is wave_of." ],
-          "prompt":"Define the kernel wave_of. It takes one thing, int* out. There is exactly one thread for each element of out, so no check against the end is needed. Each thread works out the number of its wavefront in the block, threadIdx.x / warpSize. It stores this number in out at its own place, blockIdx.x * blockDim.x + threadIdx.x.",
+          "prompt":"Define the kernel wave_of. It takes one thing, int* out. There is exactly one thread for each element of out, so no check against the end is needed. Each thread works out the number of its wavefront in the block, threadIdx.x / warpSize. It stores this number in out at its own place, blockIdx.x * blockDim.x + threadIdx.x. You may keep the place in an int of your own first, or write it straight into the square brackets.",
           "ctx":{"kind": "item"},
           "assertion":{
             "type":"pattern",
@@ -9439,7 +9439,7 @@
             "First every lane answers the question. Then you count how many said yes.",
             "__ballot(question) returns a mask with a 1 for each lane that said yes. __popcll counts the 1 bits of a mask with 64 bits. See THE BALLOT: ASK THE WHOLE WAVE.",
             "`int idle = __popcll(__ballot(work == 0));` counts the lanes whose work is 0. Yours counts the lanes whose score is more than 0.5f." ],
-          "prompt":"Each lane has a float score, already declared. Declare int voters: the number of lanes in the wavefront whose score is more than 0.5f. Ask the wave with __ballot, and count the 1 bits with __popcll.",
+          "prompt":"Each lane has a float score, already declared. Declare int voters: the number of lanes in the wavefront whose score is more than 0.5f. Ask the wave with __ballot, and count the 1 bits with __popcll. One line is enough, but you may keep the mask in a box of your own first.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* scores)", "pre": "float score = scores[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -9470,7 +9470,7 @@
           "hints":[
             "Get the memory first. You cannot move what is not there yet.",
             "hipMallocManaged fills your pointer, so it takes its address, and then the bytes. hipMemPrefetchAsync takes the pointer, the bytes, where to, and the stream. See MANAGED MEMORY, MOVED IN TIME.",
-            "`HIP_CHECK(hipMallocManaged(&ids, k * sizeof(long)));` and then `HIP_CHECK(hipMemPrefetchAsync(ids, k * sizeof(long), gpu, side));` do this for k numbers of the type long. Yours works with n ints, dev and s." ],
+            "`HIP_CHECK(hipMallocManaged(&ids, k * sizeof(double)));` and then `HIP_CHECK(hipMemPrefetchAsync(ids, k * sizeof(double), gpu, side));` do this for k doubles. Yours works with n ints, dev and s." ],
           "prompt":"int* counts, int n, int dev and hipStream_t s are given. Write two lines, each with HIP_CHECK around its call. First get managed memory for n ints with hipMallocManaged, and let the call fill counts. Then move all of it to the GPU with the number dev, on the stream s, with hipMemPrefetchAsync.",
           "ctx":{"kind": "fn", "sig": "void _q(int n, int dev, hipStream_t s)", "pre": "int* counts = nullptr;"},
           "assertion":{
@@ -9595,7 +9595,7 @@
             "Where to, where from, how many bytes. One of the first two needs an &.",
             "The target is the bare name inside HIP_SYMBOL. The source is an address on the host, and h_eps is an ordinary box. See SETTING A GPU VARIABLE FROM THE HOST.",
             "`HIP_CHECK(hipMemcpyFromSymbol(&h_scale, HIP_SYMBOL(scale), sizeof(double)));` copies a double the other way, from the GPU to the host. In yours the GPU variable comes first." ],
-          "prompt":"eps is a float on the GPU, declared with __constant__. The host has a float h_eps. Copy h_eps into eps with hipMemcpyToSymbol. Write the target as HIP_SYMBOL(eps), the size with sizeof, and HIP_CHECK around the call.",
+          "prompt":"eps is a float on the GPU, declared with __constant__. The host has a float h_eps. Copy h_eps into eps with hipMemcpyToSymbol. Write the target as HIP_SYMBOL(eps), and HIP_CHECK around the call. Write the size with sizeof. The type or the name of the box may stand in its brackets.",
           "ctx":{"kind": "fn", "sig": "void _q(float h_eps)", "prelude": "__constant__ float eps;"},
           "assertion":{
             "type":"pattern",
@@ -9625,7 +9625,7 @@
           "hip_specific":true,
           "hints":[
             "One call adds in a way that no other thread can disturb. It wants to know where the box is, not what is in it.",
-            "atomicAdd takes the address of the box and the number to add. On LDS it stays inside the block anyway, so nothing is lost with the ending _block. See ATOMICS.",
+            "atomicAdd takes the address of the box and the number to add. On LDS it stays inside the block anyway, so you lose nothing when you leave the ending _block out. See ATOMICS.",
             "`atomicAdd(&counts[k], 2u);` adds 2 to counts[k]. The u is optional. Yours adds 1 to bins[b]." ],
           "prompt":"__shared__ unsigned int bins[256] and int b are given. Many threads may count in the same place at once. Add 1 to bins[b] with an atomic, so that no addition is lost. The CUDA code used atomicAdd_block, and HIP does not have that name. You do not need the old value, so write only the call.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const unsigned char* in)", "pre": "__shared__ unsigned int bins[256];\nint b = in[blockIdx.x * blockDim.x + threadIdx.x];"},
@@ -9852,7 +9852,7 @@
           "hip_specific":true,
           "hints":[
             "Only the first value in the brackets changes.",
-            "0ull is a 0 with 64 bits, and ~ turns every bit into a 1. 0xffffffff has only 32 bits. See THE 64-BIT MASK RULE.",
+            "0ull is a 0 with 64 bits, and ~ turns every 0 into a 1. 0xffffffff has only 32 bits. See THE 64-BIT MASK RULE.",
             "`m = fmaxf(m, __shfl_xor_sync(~0ull, m, step));` is another line with the right mask. It keeps the larger value. Yours adds to v, as the CUDA line does." ],
           "prompt":"hipify-perl left this CUDA line as it was: v += __shfl_xor_sync(0xffffffff, v, bit); It does not compile in HIP, because the mask has only 32 bits. Write the line again with the mask for the whole wave, ~0ull. Keep everything else. You need not know yet what this shuffle does.",
           "ctx":{"kind": "fn", "sig": "__device__ void _q(float v, int bit)"},
@@ -10073,7 +10073,7 @@
           "hints":[
             "Start with a 1 at the right end, and move it to the left. What type does the 1 need?",
             "1 << n moves the 1 by n places. A plain 1 has 32 bits, and 1ull has 64. The shift is done before the result goes into the box. See THE BIT OF ONE LANE.",
-            "`unsigned long long upto = (2ull << lane) - 1;` has the bits of this lane and of all lanes below it. Yours has only the bit of this lane, and its name is my_bit." ],
+            "`unsigned long long mid = 1ull << (warpSize / 2);` has only the bit of the first lane in the upper half. Yours has only the bit of this lane, and its name is my_bit." ],
           "prompt":"int lane is given, a number from 0 to warpSize - 1. Declare unsigned long long my_bit, the mask with only the bit of this lane. Build it by shifting a 1. On gfx942 lane can be 63, so the 1 needs 64 bits.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)", "pre": "int lane = threadIdx.x % warpSize;"},
           "assertion":{
@@ -10458,7 +10458,7 @@
             "Look for each 32 in the old code, also for the hidden ones: the mask, its type, the count and the test for the lane.",
             "All four must fit waves of 64. The vote stays before the if, because every lane has to take part in it. See FINISHING WHAT HIPIFY STARTED.",
             "`unsigned long long idle = __ballot_sync(~0ull, q == 0); if (lane == 0) atomicAdd(n_idle, __popcll(idle));` counts the lanes whose q is 0. Yours counts the lanes where ok is true, and adds to total." ],
-          "prompt":"hipify-perl left this CUDA code as it was: unsigned votes = __ballot_sync(0xffffffff, ok); if ((threadIdx.x & 31) == 0) atomicAdd(total, __popc(votes)); Write both lines again, so that they are right for every wave size. First declare unsigned long long votes with __ballot_sync and the mask ~0ull. Then, if threadIdx.x % warpSize is 0, add __popcll(votes) with atomicAdd to the number that total points to.",
+          "prompt":"hipify-perl left this CUDA code as it was: unsigned int votes = __ballot_sync(0xffffffff, ok); if ((threadIdx.x & 31) == 0) atomicAdd(total, __popc(votes)); Write both lines again, so that they are right for every wave size. First declare unsigned long long votes with __ballot_sync and the mask ~0ull. Then, if threadIdx.x % warpSize is 0, add __popcll(votes) with atomicAdd to the number that total points to.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(unsigned int* total, const float* x)", "pre": "bool ok = x[blockIdx.x * blockDim.x + threadIdx.x] > 0.0f;"},
           "assertion":{
             "type":"pattern",
@@ -10552,7 +10552,7 @@
             "Read from 1 lane below, then from 2, then from 4. The shuffle comes first in each round, and the question after it.",
             "Lanes with a number below d have nobody d places lower, so they do not add. But they take part in the shuffle. See RUNNING TOTALS: THE WAVE SCAN.",
             "`for (int d = 1; d < warpSize; d *= 2) { int u = __shfl_up(c, d); if (lane >= d) c += u; }` is the scan of an int c. Yours is the scan of a float, with v and t." ],
-          "prompt":"float v and int lane are given, and lane is this thread's lane in its wavefront. Turn v into the inclusive scan of the wavefront: the sum of all v from lane 0 up to this lane. Write a for loop with int d. It starts at 1, goes on while d < warpSize, and doubles d each time. In each round declare float t = __shfl_up(v, d). Then, if lane >= d, add t to v.",
+          "prompt":"float v and int lane are given, and lane is this thread's lane in its wavefront. Turn v into the inclusive scan of the wavefront: the sum of all v from lane 0 up to this lane. Write a for loop with int d. It starts at 1, goes on while d < warpSize, and doubles d each time with d *= 2. In each round declare float t = __shfl_up(v, d). Then, if lane >= d, add t to v.",
           "ctx":{"kind": "fn", "sig": "__device__ void _q(float v, int lane)"},
           "assertion":{
             "type":"pattern",
@@ -18949,8 +18949,8 @@
 
      Whitespace normalization: outside string/char literals, collapse runs to
      a single space, then drop spaces unless both adjacent characters are
-     word-ish ([A-Za-z0-9_']). Trailing commas before `)`, `]`, `}` are
-     dropped symmetrically. Lifetime apostrophes ('a, 'static) are part of
+     word-ish ([A-Za-z0-9_']). Trailing commas before `)`, `]` and the `}`
+     of a list or a match are dropped symmetrically. Lifetime apostrophes ('a, 'static) are part of
      the token, not a literal delimiter.
 
      Canonicalisation (v4.0.6): the learner's answer AND the canonical
@@ -19631,7 +19631,70 @@
       }
       return out + s.slice(i);
     }
-    /* `{ return e; }` at the tail of a body reads as `{ e }`. */
+    /* The bracket that is still open at s[i], or -1. */
+    static _opener(s, i) {
+      let depth = 0;
+      for (let j = i - 1; j >= 0; j--) {
+        const c = s[j];
+        if (c === ')' || c === ']' || c === '}') depth += 1;
+        else if (c === '(' || c === '[' || c === '{') { if (depth === 0) return j; depth -= 1; }
+      }
+      return -1;
+    }
+    /* What the `{` at s[o] opens, read from the words in front of it: 'fn' (a
+     * function or a closure), 'loop', 'match', 'data' (fields, variants, a
+     * `use` list), 'items' (trait, impl, mod), 'value' (a block whose value
+     * goes into a box; a match can do that too) or 'block' (if, else, unsafe, an arm, a plain one). */
+    static _braceKind(s, o) {
+      let depth = 0, j = o - 1;
+      for (; j >= 0; j--) {
+        const c = s[j];
+        if (depth === 0 && (c === ';' || c === '}' || c === '(' || c === '[' || c === '{')) break;
+        if (c === ')' || c === ']' || c === '}') depth += 1;
+        else if (c === '(' || c === '[' || c === '{') depth -= 1;
+      }
+      let head = s.slice(j + 1, o);
+      const words = (re) => { const out = []; let m; while ((m = re.exec(head))) out.push(m[1]); return out; };
+      const first = words(/(?:^|[^A-Za-z0-9_$'.])(fn|struct|enum|union|use|trait|impl|mod|match|if|while|for|let)(?![A-Za-z0-9_$])/g)[0];
+      if (first === 'fn' || /\|(->[^|]*)?$/.test(head) || /(^|[^A-Za-z0-9_$])move$/.test(head)) return 'fn';
+      if (first === 'struct' || first === 'enum' || first === 'union' || first === 'use') return 'data';
+      if (first === 'trait' || first === 'impl' || first === 'mod') return 'items';
+      const arm = head.lastIndexOf('=>');
+      if (arm >= 0) head = head.slice(arm + 2);
+      const bound = /^let(?![A-Za-z0-9_$])/.test(head) || /^[A-Za-z0-9_$.*\[\]]+([-+*\/%&|^]|<<|>>)?=(?![=>])/.test(head);
+      const last = words(/(?:^|[^A-Za-z0-9_$'.])(match|if|while|for|loop|else|unsafe)(?![A-Za-z0-9_$])/g).pop();
+      if (last === 'while' || last === 'for' || last === 'loop') return 'loop';
+      if (last === 'match') return bound ? 'match into a box' : 'match';
+      if (!last && /[A-Za-z0-9_$>!]$/.test(head)) return 'data';
+      return bound || /=$/.test(head) ? 'value' : 'block';
+    }
+    /* True when the value of the block around s[i] is what the function or
+     * closure hands back, so that `return` changes nothing there. */
+    static _tailOfBody(s, i) {
+      const R = RustEngine;
+      for (let o = R._opener(s, i), inner = true; o >= 0; o = R._opener(s, o), inner = false) {
+        if (s[o] !== '{') return false;
+        const kind = R._braceKind(s, o);
+        if (kind === 'fn') return true;
+        if (kind !== 'block' && !(kind === 'match' && !inner)) return false;
+      }
+      return true;
+    }
+    /* A comma before the `}` of a list goes; at the end of a block it stays, because it is no Rust. */
+    static _listCommas(s) {
+      const R = RustEngine;
+      let out = '';
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] === ',' && s[i + 1] === '}' && i > 0 && '([{,;'.indexOf(s[i - 1]) === -1) {
+          const o = R._opener(s, i), kind = o < 0 ? 'data' : R._braceKind(s, o);
+          if (kind === 'data' || kind.startsWith('match')) continue;
+        }
+        out += s[i];
+      }
+      return out;
+    }
+    /* `{ return e; }` at the tail of a body reads as `{ e }`: only where it is
+     * the function's own tail, and only in front of an expression. */
     static _dropReturn(s) {
       const R = RustEngine;
       let i = 0;
@@ -19640,6 +19703,8 @@
           let e = i + 6;
           if (e < s.length && s[e] === ' ') e += 1;
           const t = R._stmtEnd(s, e);
+          const noValue = /^((fn|let|pub|type|const|static|use|struct|enum|trait|impl|mod|extern|mut|ref|where|else|in|as)(?![A-Za-z0-9_$])|[A-Za-z0-9_$]+:(?!:))/;
+          if (noValue.test(s.slice(e, t)) || !R._tailOfBody(s, i)) { i += 1; continue; }
           if (t < s.length && s[t] === ';' && t + 1 < s.length && s[t + 1] === '}') {
             const after = t + 2 < s.length ? s[t + 2] : '';
             if ((after === '' || after === '}' || after === ')') && t > e) {
@@ -20312,7 +20377,8 @@
       }
       let result = out.join('');
       // A trailing comma goes, but only behind something: `f(,)` is no Rust.
-      result = result.replace(/([^(\[{,;]),(?=[\)\]\}])/g, '$1');
+      const masked = RustEngine.maskLiterals(result.replace(/([^(\[{,;]),(?=[\)\]])/g, '$1'));
+      result = RustEngine.unmaskLiterals(RustEngine._listCommas(masked[0]), masked[1]);
       return result.trim();
     }
 
@@ -23702,7 +23768,7 @@
     static _pass_P19(ast, cx) {
       const E = this;
       const negate = { '<': '>=', '>=': '<', '>': '<=', '<=': '>', '==': '!=', '!=': '==' };
-      const isRet = (s) => s && s.k === 'return' && !s.x;
+      const isRet = (s) => s && s.k === 'return' && !s.x && s.semi !== false;     // `return }` stays, and its missing `;` shows
       const intCmp = (c, scope) => {
         if (!c || c.k !== 'bin' || !negate[c.op]) return false;
         const a = E._typeOf(c.l, scope, cx), b = E._typeOf(c.r, scope, cx);
@@ -23787,7 +23853,7 @@
         const b = st.body && st.body.body;
         if (b && b.length) {
           const last = b[b.length - 1];
-          if (last.k === 'return' && last.x && ((last.x.k === 'lit' && last.x.tok.t === 'num' && last.x.tok.isInt && last.x.tok.big === 0n)
+          if (last.k === 'return' && last.semi !== false && last.x && ((last.x.k === 'lit' && last.x.tok.t === 'num' && last.x.tok.isInt && last.x.tok.big === 0n)
             || (last.x.k === 'id' && E._nameStr(last.x.name, cx) === 'EXIT_SUCCESS'))) b.pop();
         }
       }
@@ -24659,14 +24725,24 @@
 
     /** Specifiers that do not compile where they are written: cv or
      *  `inline` on a class (or enum) definition that declares no variable,
-     *  and `inline` at block scope. P8 drops `inline` and no pass prints a
-     *  class's cv, so these are checked on the parsed answer. */
+     *  and `inline` anywhere but on a function, a namespace-scope variable or
+     *  a static data member. P8 drops `inline` and no pass prints a class's
+     *  cv, so these are checked on the parsed answer. */
     static _badSpecifier(ast) {
       const E = this;
       let bad = null;
       const note = (s, msg) => { if (!bad || s < bad.s) bad = { s, msg }; };
+      const inlined = (n) => {
+        const w = n.spec && (n.spec.fnspec.includes('inline') ? 'inline' : n.spec.cuda.includes('__forceinline__') ? '__forceinline__' : null);
+        return w && '`' + w + '` belongs to a function, ';
+      };
       E._eachNode(ast, (n) => {
-        if ((n.k === 'class' || n.k === 'enum') && n.spec) {
+        if ((n.k === 'param' || n.k === 'ntparam') && inlined(n)) note(n.s, inlined(n) + 'not to a parameter');
+        else if (n.k === 'typeid' && inlined(n)) note(n.s === undefined ? 0 : n.s, inlined(n) + 'not inside a type');
+        else if (n.k === 'rfor' && inlined(n)) note(n.s, inlined(n) + 'not to the variable of a loop');
+        else if (n.k === 'decl' && n.scope === 'class' && inlined(n) && !n.spec.storage.includes('static')
+          && !n.ds.every((d) => d.suffix[0] && d.suffix[0].k === 'fn')) note(n.s, inlined(n) + 'not to a data member');
+        else if ((n.k === 'class' || n.k === 'enum') && n.spec) {
           const w = n.spec.cv[0] || (n.spec.fnspec.includes('inline') ? 'inline' : null);
           if (w) note(n.s, '`' + w + '` on a ' + (n.k === 'enum' ? 'enum' : n.key || 'class') + ' definition that declares no variable does not compile');
         } else if (n.k === 'decl' && n.scope === 'fn' && n.spec.fnspec.includes('inline')) {

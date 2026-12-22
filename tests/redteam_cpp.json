@@ -4420,5 +4420,65 @@
   "input": "struct alignas(32') Lane8 { float v[8]; };",
   "expect": "reject",
   "reason": "v5.0 chunk 11: a digit separator stands between two digits only"
+ },
+ {
+  "id": "cpp_ama_06#c1",
+  "input": "void increment(int& count) { ++count; return }",
+  "expect": "reject",
+  "reason": "no ; behind return"
+ },
+ {
+  "id": "cpp_intro_06#c1",
+  "input": "void print_total(int total) { std::cout << \"Total: \" << total << '\\n'; return }",
+  "expect": "reject",
+  "reason": "no ; behind return"
+ },
+ {
+  "id": "cpp_intro_05#c1",
+  "input": "int square(inline int x) { return x * x; }",
+  "expect": "reject",
+  "reason": "inline on a parameter"
+ },
+ {
+  "id": "cpp_ama_01#c1",
+  "input": "std::vector<int inline> bays = {1, 2, 3};",
+  "expect": "reject",
+  "reason": "inline inside a type"
+ },
+ {
+  "id": "cpp_ama_05#c1",
+  "input": "for (inline auto& w : weights) { w *= 0.5f; }",
+  "expect": "reject",
+  "reason": "inline on the variable of a loop"
+ },
+ {
+  "id": "cpp_int_01#c1",
+  "input": "struct Point { inline float x = 0.0f; float y = 0.0f; };",
+  "expect": "reject",
+  "reason": "inline on a member that is not static"
+ },
+ {
+  "id": "cpp_int_09#c1",
+  "input": "auto relu = [](inline float x) { return std::max(0.0f, x); };",
+  "expect": "reject",
+  "reason": "inline on a parameter of a lambda"
+ },
+ {
+  "id": "cpp_int_10#c1",
+  "input": "struct Neuron { float weight; float bias; inline float forward(float x) const { return weight * x + bias; } };",
+  "expect": "accept",
+  "reason": "inline on a member function is legal"
+ },
+ {
+  "id": "cpp_exp_01#c1",
+  "input": "template <typename T, inline int N = 1> T add(const T& a, const T& b) { return a + b; }",
+  "expect": "reject",
+  "reason": "inline on a template parameter"
+ },
+ {
+  "id": "cpp_exp_02#c1",
+  "input": "auto layer = std::make_unique<Layer inline>();",
+  "expect": "reject",
+  "reason": "inline inside a type"
  }
 ]

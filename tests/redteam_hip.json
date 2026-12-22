@@ -3064,5 +3064,17 @@
   "input": "__host__ __device__ int ceil_div(int a(), int b) { return (a + b - 1) / b; }",
   "expect": "reject",
   "reason": "v5.0 chunk 11: a would be a function"
+ },
+ {
+  "id": "hip_ama_01.r101",
+  "input": "__global__ void wave_of(int* out) { out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x / warpSize; return }",
+  "expect": "reject",
+  "reason": "no ; behind return"
+ },
+ {
+  "id": "hip_intro_09.r101",
+  "input": "__host__ __device__ int ceil_div(inline int a, int b) { return (a + b - 1) / b; }",
+  "expect": "reject",
+  "reason": "inline on a parameter"
  }
 ]

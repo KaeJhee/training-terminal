@@ -148,8 +148,11 @@
   of the first dimension, 2, is not needed. This way of writing is
   called <<bold>>Horner form<</bold>>, and the index is also called the flat offset.
 
-  The indices are <<teal>>int<</teal>> here, but a big table needs a big index. So the
-  result often goes into a <<teal>>std::size_t<</teal>>.
+  The result often goes into a <<teal>>std::size_t<</teal>>, the type for sizes. That box
+  does not make the sum itself bigger. When all the names are <<teal>>int<</teal>>, C++
+  works in <<teal>>int<</teal>>, and an <<teal>>int<</teal>> ends near 2.1 billion. For a bigger table the
+  indices and sizes must be <<teal>>std::size_t<</teal>> themselves. The tables in the
+  tasks are small, so <<teal>>int<</teal>> is fine there, and you need no cast.
 
 # ROOM FOR MORE
 
@@ -198,8 +201,9 @@
 
   A processor has a few very fast places for numbers of its own, the
   <<bold>>registers<</bold>>. An AVX register holds eight floats side by side. One
-  instruction then works on all eight. That is called <<bold>>SIMD<</bold>>: single
-  instruction, multiple data.
+  instruction then works on all eight. <<bold>>AVX<</bold>> is the name for this set of
+  instructions. Working so is called <<bold>>SIMD<</bold>>: single instruction,
+  multiple data.
 
   In C++ such a register is a box of the type <<teal>>__m256<</teal>>. The functions that
   work on it have long names. Each one stands for one instruction, and

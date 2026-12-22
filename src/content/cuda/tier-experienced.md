@@ -21,10 +21,10 @@
   The division gives the group, and the remainder gives the place in it.
   For warps the number is 32.
 
-  The threads of a warp go in step: they all run the same line at the
-  same time. An <<amber>>if<</amber>> can send some of them one way and the rest another
-  way. Then the warp goes both ways, one after the other, and some
-  threads wait each time. This is called <<bold>>divergence<</bold>>, and it costs time.
+  The threads of a warp go in step: the GPU carries out one instruction
+  at a time for all of them. An <<amber>>if<</amber>> can send some of them one way and
+  the rest another way. Then the warp goes both ways, one after the
+  other, and some threads wait each time. This is called <<bold>>divergence<</bold>>, and it costs time.
 
 # READING SIDE BY SIDE
 
@@ -117,8 +117,9 @@
       <<amber>>__global__<</amber>> <<teal>>void<</teal>>
       <<amber>>__launch_bounds__<</amber>>(<<blue>>64<</blue>>)
       wax(<<teal>>int<</teal>>* car, <<teal>>int<</teal>> count) {
-          <<amber>>if<</amber>> (threadIdx.x < count)
-              car[threadIdx.x] = <<blue>>1<</blue>>;
+          <<teal>>int<</teal>> k = blockIdx.x * blockDim.x
+                + threadIdx.x;
+          <<amber>>if<</amber>> (k < count) car[k] = <<blue>>1<</blue>>;
       }
 
   A launch of wax with more threads in a block fails.

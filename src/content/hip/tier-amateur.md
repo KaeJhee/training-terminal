@@ -3,7 +3,7 @@
   Read this once. To see it again, type <<purple>>concepts<</purple>>.
 
   Now you write whole kernels and the host calls around them. You also
-  meet the first thing that a new prefix cannot repair: numbers that
+  meet another thing that a new prefix cannot repair: numbers that
   have to be 64 bits wide.
 
 # THE NUMBER OF MY WAVE
@@ -155,11 +155,14 @@
 # MANAGED MEMORY, MOVED IN TIME
 
   <<purple>>hipMallocManaged<</purple>> is CUDA's <<purple>>cudaMallocManaged<</purple>> with the new prefix. You
-  get one pointer that works on the host and on the GPU. The data moves
-  by itself to the side that uses it, in pieces called <<bold>>pages<</bold>>.
+  get one pointer that works on the host and on the GPU. <<purple>>hipFree<</purple>> gives
+  the memory back.
 
-  A page that is not there yet makes the kernel wait. So move the pages
-  before the launch. That is a <<bold>>prefetch<</bold>>.
+  The memory is cut into pieces called <<bold>>pages<</bold>>. On some computers a page
+  moves by itself to the side that uses it, and the kernel waits for it.
+  On others it stays in the memory of the host, and the kernel reads it
+  from far away. Both are slow. So move the pages before the launch.
+  That is a <<bold>>prefetch<</bold>>.
 
     <<dim>>// CUDA<</dim>>
     <<purple>>cudaMallocManaged<</purple>>(&u_map, bytes);
@@ -170,7 +173,10 @@
   only uses it. It takes four things: the pointer, the size in bytes,
   where to, and the stream. A GPU is named by its number.
 
-    <<dim>>// HIP: back to the host<</dim>>
+    <<dim>>// HIP: the same memory<</dim>>
+    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMallocManaged<</purple>>(&u_map,
+                               bytes));
+    <<dim>>// the other way: back to the host<</dim>>
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemPrefetchAsync<</purple>>(u_map,
         bytes, hipCpuDeviceId, side));
 
@@ -219,9 +225,10 @@
   First where to, then where from, then how many bytes.
 
   Where to is the bare name, with no <<amber>>&<</amber>>. In HIP it stands inside
-  <<purple>>HIP_SYMBOL(...)<</purple>>. That macro gives back just what you put in. AMD's
-  script <<bold>>hipify<</bold>>, which renames CUDA code to HIP, writes it so that the
-  same file still builds for NVIDIA.
+  <<purple>>HIP_SYMBOL(...)<</purple>>. That macro gives back just what you put in, so on an
+  AMD GPU it changes nothing. HIP code can also be built for NVIDIA
+  GPUs, and the macro is there for that. So always write it. AMD's
+  script <<bold>>hipify<</bold>>, which renames CUDA code to HIP, writes it too.
 
   Where from is an address on the host. <<amber>>h_limits<</amber>> is a row, and the name
   of a row is an address already. An ordinary box is not. Write <<amber>>&<</amber>> in
@@ -254,6 +261,9 @@
   box. When the box is an <<teal>>unsigned int<</teal>>, you may also write the number
   as 1u. The u says that it is unsigned.
 
+  A row in LDS starts with garbage. So before the first atomic the
+  threads set every box to 0, and the block meets at a barrier.
+
   The ending _block is a cheaper kind in CUDA that counts only for the
   threads of one block. HIP has no such names, and you lose nothing.
   Only one block can see its LDS, so a plain atomic there stays in the
@@ -262,9 +272,10 @@
 # ONE RESULT PER WAVE
 
   The boxes that a kernel makes belong to one thread. No other wave can
-  read them. Say a wave has worked out one number together, and one of
-  its lanes holds it. Then that lane writes it into a row in LDS, with
-  one place for each wave.
+  read them. Say a wave has worked out one number together, such as a
+  sum, and one of its lanes holds it. The next tier shows how a wave
+  does that. Then that lane writes it into a row in LDS, with one place
+  for each wave.
 
     <<dim>>// CUDA: the last lane has the result<</dim>>
     <<amber>>if<</amber>> (threadIdx.x % <<blue>>32<</blue>> == <<blue>>31<</blue>>)
@@ -282,8 +293,8 @@
   wave picks the place. Here it is the last lane. When the first lane
   holds the result, ask for lane 0.
 
-  The CUDA version still compiles in HIP, and it is wrong without a
-  word. On gfx942 lane 31 is in the middle of the wave.
+  The CUDA version still compiles in HIP, but it is wrong, and
+  nobody tells you. On gfx942 lane 31 is in the middle of the wave.
 
   NEXT TIER: how a lane reads the value of another lane, how much LDS
   there is, and what the hipify script leaves for you.
@@ -391,7 +402,8 @@
         <<purple>>atomicMax<</purple>>(&all_best[threadIdx.x],
                   best[threadIdx.x]);
 
-  Only this block sees <<amber>>best<</amber>>. All blocks see <<amber>>all_best<</amber>>.
+  Only this block sees <<amber>>best<</amber>>. All blocks see <<amber>>all_best<</amber>>. Both rows need
+  their start values before the first atomic.
 
 # QUESTIONS IN THIS TIER
 

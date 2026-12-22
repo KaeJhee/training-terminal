@@ -330,7 +330,7 @@ Before the audit: 33 questions S0, 13 S1, 4 S2, 0 ok. The worst gap decides. Not
 | `cpp_ama_03` | that += on a second line is refused | S1 | L Amateur: TEXT: STD::STRING; P; H | yes |
 | `cpp_ama_04` | `auto`, `reference`, `quote-kinds`; how `std::vector<std::string>` is read | S0 | L Introductory: TWO KINDS OF QUOTES; Amateur: LOOPS OVER A ROW, A SECOND NAME FOR A BOX; P; H | yes |
 | `cpp_ama_05` | `auto`, `reference`, `compound-assignment`, `literal-suffix`; that /= 2 is refused | S0 | L Introductory: LOOPS FROM ZERO, NUMBERS WITH A POINT; Amateur: LOOPS OVER A ROW, A SECOND NAME FOR A BOX; P; H | yes |
-| `cpp_ama_06` | `function`, `parameter`, `increment` | S0 | L Introductory: FUNCTIONS FROM ZERO, LOOPS FROM ZERO; Amateur: A SECOND NAME FOR A BOX; P; H | yes |
+| `cpp_ama_06` | `function`, `parameter`, `increment` | S0 | L Introductory: FUNCTIONS FROM ZERO, LOOPS FROM ZERO; Amateur: A SECOND NAME FOR A BOX; H | yes |
 | `cpp_ama_07` | `container-size`, `dot-operator`, `auto`; that int is refused | S0 | L Amateur: THE DOT, LOOPS OVER A ROW; P; H | yes |
 | `cpp_ama_08` | `iterator`, `half-open-range`, `dot-operator`, `literal-suffix`; the whole call of std::accumulate; "the epoch's summed loss" | S0 | L Introductory: NUMBERS WITH A POINT; Amateur: ADDING UP A ROW, THE DOT; P; H | yes |
 | `cpp_ama_09` | `literal-suffix`; "one-hot encoding", three facts in one sentence; that 1 and at() are refused | S1 | L Introductory: NUMBERS WITH A POINT; Amateur: A ROW OF VALUES: STD::VECTOR; P; H | yes |

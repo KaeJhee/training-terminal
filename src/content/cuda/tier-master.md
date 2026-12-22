@@ -9,19 +9,19 @@
   The lanes of a warp can read each other's variables. No shared memory
   is needed for that. Such a read is called a <<bold>>shuffle<</bold>>. There are three:
 
-      __shfl_down_sync(m, v, d)
+      __shfl_down_sync(mask, v, d)
         v of the lane d places up: with
         d = 8, lane 3 reads lane 11
-      __shfl_xor_sync(m, v, d)
+      __shfl_xor_sync(mask, v, d)
         v of a partner d places away,
         and the partner reads yours
-      __shfl_sync(m, v, n)
+      __shfl_sync(mask, v, n)
         v of lane n, for every lane
 
   v is the variable. Every lane has its own value in it.
 
-  m is the <<bold>>mask<</bold>>: it names the lanes that take part. You nearly always
-  write <<amber>>0xffffffff<</amber>>. That is a number written in base 16, and it stands
+  The <<bold>>mask<</bold>> names the lanes that take part. You nearly always write
+  <<amber>>0xffffffff<</amber>>. That is a number written in base 16, and it stands
   for 32 ones, a one for each lane. So all 32 lanes take part, and all
   of them must reach the call.
 
@@ -108,6 +108,10 @@
 
   s starts at half of <<amber>>blockDim.x<</amber>>. That number has the type <<teal>>unsigned int<</teal>>,
   a whole number that is never negative, so s gets this type too.
+
+  This works when the number of threads in a block is 2, 4, 8 and so on,
+  always doubled, such as 256. With 100 threads some elements would be
+  left out, because half of an odd number is rounded down.
 
 # SMALL FLOATS
 
@@ -226,7 +230,7 @@
           all += <<purple>>__shfl_xor_sync<</purple>>(
               <<blue>>0xffffffff<</blue>>, all, d);
 
-  <<dim>>With whole numbers all 32 lanes get exactly the same total.<</dim>>
+  <<dim>>All 32 lanes get exactly the same total.<</dim>>
 
 # EXAMPLE 3
 

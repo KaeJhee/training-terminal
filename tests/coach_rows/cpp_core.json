@@ -1,4 +1,7 @@
 {"refused": [
+  ["cpp_intro_01", "int const bay_count = 4", ""],
+  ["cpp_intro_01", "int const baycount = 4;", "Check the name. It has to match the task letter for letter."],
+  ["cpp_intro_02", "double constexpr tax_rate = 0.8;", ""],
   ["cpp_intro_01", "int bay_count = 4；", "Your keyboard typed a curly quote or a wide semicolon. Code needs the plain ones: \" and ' and ;"],
   ["cpp_intro_01", "// int bay_count = 4;", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
   ["cpp_intro_01", "int main() { int bay_count = 4; }", "That is what a full program looks like. Here, type only the line inside the braces."],

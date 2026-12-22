@@ -4,10 +4,9 @@
   text of your own. Then a function learns to work on your own box. Read
   the section that your question needs.
 
-  Some tasks speak of a <<bold>>model<</bold>>. That is a program that has learned from
-  examples. The learning is called <<bold>>training<</bold>>. What it has learned is kept
-  in numbers, the <<bold>>weights<</bold>>. A <<bold>>loss<</bold>> is a number that says how wrong the
-  model was. Smaller is better.
+  Some boxes in the tasks have names from programs that learn from
+  examples. The <<bold>>weights<</bold>> are the numbers that such a program has learned.
+  A <<bold>>loss<</bold>> is a number that says how wrong it was. Smaller is better.
 
 # A ROW OF VALUES: STD::VECTOR
 
@@ -157,8 +156,8 @@
       <<dim>>// kms is 24, 14<</dim>>
 
   Instead of a type you may write <<amber>>auto<</amber>>. Then the compiler finds the type
-  by itself. In a loop it looks at the elements. In front of a name it
-  looks at the first value.
+  by itself. In a range-based for loop it takes the type of the
+  elements. Anywhere else it takes the type of the value behind the =.
 
       <<amber>>auto<</amber>> rounds = kms.<<purple>>size<</purple>>();
       <<dim>>// rounds is 2<</dim>>

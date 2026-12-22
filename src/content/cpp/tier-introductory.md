@@ -11,7 +11,11 @@
   Your answer is compared with the right one, piece by piece. Extra
   spaces and new lines do not matter, except inside quote marks. Write
   only the lines that the task asks for, and use its names. An extra
-  line, such as one that prints your box, makes the answer not count.
+  line makes the answer not count. That can be a line that prints your
+  box, or a helper box that the task does not mention.
+
+  Often a page shows two ways to write the same thing. Both count,
+  unless the task asks for one of them.
 
   A task may say that something is <<bold>>given<</bold>>, such as "int bay is given".
   Then its line has been written for you. Use the name, and do not make
@@ -34,8 +38,8 @@
 
   So 2.5 is a <<teal>>double<</teal>> and 2.5f is a <<teal>>float<</teal>>. Zero as a <<teal>>float<</teal>> is 0.0f.
 
-  Very small numbers have a short form. In 1e-3 the point of the 1 moves
-  3 places to the left. That gives 0.001.
+  Very small numbers have a short form. Read the 1 in 1e-3 as 1.0. In
+  1e-3 the point of the 1 moves 3 places to the left. That gives 0.001.
 
       <<teal>>double<</teal>> gap = <<blue>>1e-3<</blue>>;        <<dim>>// 0.001<</dim>>
       <<teal>>float<</teal>> dust = <<blue>>2e-4f<</blue>>;       <<dim>>// 0.0002<</dim>>

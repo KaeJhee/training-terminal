@@ -124,7 +124,7 @@ HINTS = {
     "hip_intro_06": ("", HOST.format("hipStream_t side")), "hip_intro_07": ("", DEV.format("")),
     "hip_intro_08": ("", HOST.format("int most, int gpu")), "hip_intro_09": None, "hip_intro_10": ("", HOST.format("float* d_rows")),
     "hip_ama_01": None, "hip_ama_02": ("", DEV.format("bool ok")), "hip_ama_03": ("", DEV.format("int work")),
-    "hip_ama_04": ("", HOST.format("long* ids, int k, int gpu, hipStream_t side")),
+    "hip_ama_04": ("", HOST.format("double* ids, int k, int gpu, hipStream_t side")),
     "hip_ama_05": ("__global__ void scan(int* v, int n) {}", HOST.format("int g, int* v, int len, hipStream_t side")),
     "hip_ama_06": ("", DEV.format("int len, int width")), "hip_ama_07": ("", HOST.format("int* d_flags, int k, hipStream_t side")),
     "hip_ama_08": ("__constant__ double scale;", HOST.format("double h_scale")), "hip_ama_09": ("", DEV.format("unsigned int* counts, int k")),

@@ -60,6 +60,8 @@
     <<purple>>hipMalloc<</purple>>(&d_ids, bytes);
     <<purple>>hipFree<</purple>>(d_ids);
 
+  <<teal>>size_t<</teal>> is the type for sizes, the std::size_t of C++.
+
   These two HIP calls work, but something is still missing around them.
   The next section adds it.
 
@@ -94,7 +96,8 @@
 
 # LAUNCHING WITH THE MACRO
 
-  The launch with three chevrons works in HIP as it is.
+  The launch with <<< and >>> works in HIP as it is. These signs are
+  called <<bold>>chevrons<</bold>>.
 
     <<dim>>// CUDA and HIP<</dim>>
     halve<<<blocks, 128>>>(d_v, count);
@@ -102,7 +105,7 @@
   HIP has a second way, and ported code is full of it. It is a macro
   with the name <<purple>>hipLaunchKernelGGL<</purple>>. It wants one thing that you have
   not met yet. A <<bold>>stream<</bold>> is a queue of work for the GPU, and each launch
-  joins one.
+  joins one. It has nothing to do with the streams of std::cout.
 
   First the macro takes five values, always in this order:
 
@@ -135,8 +138,9 @@
 # PINNED HOST MEMORY
 
   The computer may move ordinary host memory to another place at any
-  time. <<bold>>Pinned<</bold>> memory is locked in place. So the GPU can copy to it and
-  from it directly.
+  time. The address in your program stays the same, so you never
+  notice. But the GPU would look in the old place. <<bold>>Pinned<</bold>> memory is
+  locked in place. So the GPU can copy to it and from it directly.
 
   Pinned memory can also be <<bold>>mapped<</bold>>. Then it has an address that the GPU
   can use, and a kernel reads it with no copy at all.
@@ -173,10 +177,11 @@
   threads. AMD calls it a <<bold>>wavefront<</bold>>, or wave for short. A thread's
   place in its group is its <<bold>>lane<</bold>>. The first lane is lane 0.
 
-  How many lanes a wave has depends on the GPU:
+  How many lanes a wave has depends on the GPU. RDNA is AMD's family of
+  GPUs for gaming PCs:
 
     gfx942                64 lanes
-    RDNA, for gaming PCs  32 lanes
+    RDNA                  32 lanes
 
   So never write 64 or 32 in a kernel. That is right on one of them and
   wrong on the other. HIP has a name for the number: <<amber>>warpSize<</amber>>. (The
@@ -193,8 +198,8 @@
     on RDNA    100 / 32 = 3   rest 4
 
   The compiler does not treat <<amber>>warpSize<</amber>> as a fixed number. It is read
-  when the kernel runs. An ordinary <<teal>>int<</teal>> can hold what you work out with
-  it:
+  when the kernel runs. So it cannot be the size in the square brackets
+  of a row. An ordinary <<teal>>int<</teal>> can hold what you work out with it:
 
     <<dim>>// HIP<</dim>>
     <<teal>>int<</teal>> last_lane = warpSize - <<blue>>1<</blue>>;

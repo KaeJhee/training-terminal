@@ -133,7 +133,8 @@
   managed memory.
 
   One rule stays. Before the host reads what a kernel wrote, it calls
-  <<purple>>cudaDeviceSynchronize<</purple>>().
+  <<purple>>cudaDeviceSynchronize<</purple>>(). At the end, <<purple>>cudaFree<</purple>> gives this
+  room back too.
 
 # DID IT WORK: ERRORS
 
@@ -150,8 +151,9 @@
   messages.
 
   A launch gives nothing back, so you cannot keep its status. Instead
-  you call <<purple>>cudaGetLastError<</purple>>() right after it. That tells you whether the
-  launch was refused, for example because its blocks were too big.
+  you call <<purple>>cudaGetLastError<</purple>>() right after it. It gives back a
+  <<teal>>cudaError_t<</teal>> like the others. That tells you whether the launch was
+  refused, for example because its blocks were too big.
 
   A status is only a number inside. <<purple>>cudaGetErrorString<</purple>>(state) turns it
   into a text that you can read.
@@ -189,9 +191,10 @@
 
   So <<amber>>k / cols<</amber>> is the row, and <<amber>>k % cols<</amber>> is the column.
 
-  A <<bold>>bias<</bold>> is a number that is added to every value of one column. Each
-  column has its own, so a row of biases has as many elements as the
-  matrix has columns. The right one for element k is <<amber>>bias[k % cols]<</amber>>.
+  Here is a use for the column. A <<bold>>bias<</bold>> is a number that is added to every
+  value of one column. The biases stand in a short list of their own,
+  one for each column of the matrix. The right one for element k is
+  <<amber>>bias[k % cols]<</amber>>.
 
   NEXT TIER: a small, fast memory that the threads of a block share, and
   how they wait for each other.

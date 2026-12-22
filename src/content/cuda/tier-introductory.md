@@ -8,7 +8,7 @@
   Write only the lines that it asks for, with no help variable of your
   own. Extra spaces and new lines do not matter.
 
-  You know the team already. The CPU is the <<bold>>host<</bold>>, and the GPU is the
+  You know the two sides already. The CPU is the <<bold>>host<</bold>>, and the GPU is the
   <<bold>>device<</bold>>. A <<bold>>kernel<</bold>> is the job card that every <<bold>>thread<</bold>> gets. In this tier
   you write such cards, and you start them from the host.
 
@@ -109,6 +109,9 @@
       1000 / 256           3  too few
       (1000 + 255) / 256   4  right
       (1024 + 255) / 256   4  right too
+
+  If even one element is left over, the 255 lift the sum to the next
+  full block. If nothing is left over, 255 is just too little for that.
 
   With names it is <<amber>>(a + b - 1) / b<</amber>>. It divides a by b and rounds up.
   This is called <<bold>>ceiling division<</bold>>. The brackets make C++ add before it

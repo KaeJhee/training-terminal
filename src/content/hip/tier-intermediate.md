@@ -73,7 +73,8 @@
 
   At the end lane 0 has the sum of all. The dots are lanes whose value
   no longer matters. This is called a <<bold>>reduction<</bold>>: many values become
-  one.
+  one. It needs a full wave with every lane running. A lane that is
+  missing or switched off has no value to give.
 
     <<dim>>// CUDA: the first of five rounds<</dim>>
     cost += <<purple>>__shfl_down_sync<</purple>>(
@@ -141,7 +142,7 @@
   mask must be 64 bits wide on every GPU. A narrower one does not
   compile.
 
-  Two masks are always right:
+  Two masks have the right width:
 
     ~0ull            the whole wave
     __activemask()   the lanes that run
@@ -162,8 +163,10 @@
     <<teal>>int<</teal>> same = <<purple>>__all_sync<</purple>>(~<<blue>>0ull<</blue>>,
                           key == ref);
 
-  Take <<purple>>__activemask()<</purple>> when some lanes may be switched off, for example
-  inside an <<amber>>if<</amber>>.
+  Take ~0ull only when every lane of a full wave reaches the call. Take
+  <<purple>>__activemask()<</purple>> when some lanes may be missing or switched off, for
+  example inside an <<amber>>if<</amber>>. A lane that does not run cannot say yes. So
+  there <<amber>>__all_sync(~0ull, ...)<</amber>> answers no, whatever the others say.
 
   One more shuffle has a _sync name: <<purple>>__shfl_xor_sync(mask, v, d)<</purple>>. It
   lets two lanes trade their values. The Experienced tier shows how.

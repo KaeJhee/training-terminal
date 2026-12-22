@@ -127,6 +127,10 @@
   To get the index of an element, put its row and its column into the
   formula r * n + c.
 
+  When the row is a sum, put round brackets around it. Take row 2 * 4 + 1
+  and 100 columns: <<amber>>(2 * 4 + 1) * 100 + c<</amber>>. Without the brackets only the 1
+  is multiplied by 100. The column is just added, so it needs none.
+
 # A SIZE KNOWN ONLY AT THE LAUNCH
 
   Sometimes you do not know the size of a shared row when you write the
@@ -237,7 +241,8 @@
 
   <<dim>>The first line stands outside any function, the others on the host.
   The sizeof of a built-in array is the size of the whole array: 16
-  bytes here.<</dim>>
+  bytes here. If h_set were a pointer, sizeof(h_set) would be only the
+  size of an address. Then write 4 * sizeof(int).<</dim>>
 
 # EXAMPLE 3
 

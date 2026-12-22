@@ -2,7 +2,7 @@
 /**
  * The coach texts of the first core questions (docs/v5/LEARNING.md LQ1): cpp_intro_01 to _04 answer the usual
  * slips in plain words instead of with the grader's detail. tests/coach_rows/cpp_core.json holds what learners type:
- *   refused  [question, answer, the text it gets]
+ *   refused  [question, answer, the text it gets, or '' when the grader's own detail is the right word]
  *
  *   verdict  each of these answers is refused by CppEngine: `coach` changes the text and never the grade
  *   text     it gets this text, and every text has an answer that gets it

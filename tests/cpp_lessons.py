@@ -48,7 +48,7 @@ HINTS: dict[str, tuple[str, str]] = {
                                  "cpp_exp_01", "cpp_exp_07", "cpp_exp_09", "cpp_mas_01", "cpp_mas_02", "cpp_mas_03", "cpp_mas_04", "cpp_mas_05", "cpp_mas_10")},
     "cpp_intro_04": ("", "int lift = 2;"), "cpp_intro_07": ("", "int stock = 0;"), "cpp_intro_08": ("", "int m = 3, sum = 0;"), "cpp_intro_09": ("", "int sum = 9, count = 2;"),
     "cpp_ama_02": ("", "std::vector<int> ids;"), "cpp_ama_03": ("", 'std::string make = "a", model = "b";'), "cpp_ama_04": ("", "std::vector<std::string> ids;"),
-    "cpp_ama_05": ("", "std::vector<float> biases;"), "cpp_ama_07": ("", "std::vector<int> grid;"), "cpp_ama_08": ("", "std::vector<int> counts;"),
+    "cpp_ama_05": ("", "std::vector<float> temps;"), "cpp_ama_07": ("", "std::vector<int> grid;"), "cpp_ama_08": ("", "std::vector<int> counts;"),
     "cpp_ama_10": ("", 'std::string name = "a.b";'), "cpp_int_03": ("struct Inside { std::vector<float> data;", "}"), "cpp_int_04": (VEC2, "item"),
     "cpp_int_05": ("struct Inside { int rows, cols; std::vector<float> data;", "}"), "cpp_int_07": (SIZE, "item"), "cpp_int_08": ("struct Grad { std::vector<float> data;", "}"),
     "cpp_exp_02": (HEAD, ""), "cpp_exp_03": ("", 'std::string name = "a";'), "cpp_exp_04": ("struct Pool { std::vector<int> slots;", "}"),

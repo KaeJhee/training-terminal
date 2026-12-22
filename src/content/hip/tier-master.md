@@ -134,7 +134,8 @@
 
   Take <<amber>>1ull<</amber>> for the 1, because r can be as large as 63. And write round
   brackets around the shift. Without them the 1 is taken away from r
-  first.
+  first. The sign - goes before <<amber>>&<</amber>>, so the whole mask needs no second
+  pair. But a second pair makes the line easier to read.
 
 # FINISHING WHAT HIPIFY STARTED
 
@@ -412,7 +413,8 @@
     warpSize in host code
 
   Where to go next: rocBLAS and MIOpen have fast ready-made kernels,
-  rocPRIM has scans and sums, and rocprof measures your own.
+  rocPRIM has scans and sums, and rocprofv3 measures your
+  own.
 
 # QUESTIONS IN THIS TIER
 

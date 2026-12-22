@@ -239,8 +239,8 @@ def normalize(s):
         out.append(c)
         i += 1
     result = ''.join(out)
-    result = re.sub(r"([^(\[{,;]),(?=[\)\]\}])", r"\1", result)
-    return result.strip()
+    masked, lits = mask_literals(re.sub(r"([^(\[{,;]),(?=[\)\]])", r"\1", result))
+    return unmask_literals(_list_commas(masked), lits).strip()
 
 
 
@@ -947,8 +947,101 @@ def _sort_bounds(s):
     return ''.join(out)
 
 
+def _opener(s, i):
+    """The bracket that is still open at s[i], or -1."""
+    depth = 0
+    for j in range(i - 1, -1, -1):
+        c = s[j]
+        if c in ')]}':
+            depth += 1
+        elif c in '([{':
+            if depth == 0:
+                return j
+            depth -= 1
+    return -1
+
+
+_RE_BRACE_FIRST = re.compile(r"(?:^|[^A-Za-z0-9_$'.])(fn|struct|enum|union|use|trait|impl|mod|match|if|while|for|let)(?![A-Za-z0-9_$])")
+_RE_BRACE_LAST = re.compile(r"(?:^|[^A-Za-z0-9_$'.])(match|if|while|for|loop|else|unsafe)(?![A-Za-z0-9_$])")
+_RE_BRACE_BODY = re.compile(r"\|(->[^|]*)?\Z|(^|[^A-Za-z0-9_$])move\Z")
+_RE_BRACE_BOUND = re.compile(r"let(?![A-Za-z0-9_$])|[A-Za-z0-9_$.*\[\]]+([-+*/%&|^]|<<|>>)?=(?![=>])")
+
+
+def _brace_kind(s, o):
+    """What the `{` at s[o] opens, read from the words in front of it: 'fn' (a
+    function or a closure), 'loop', 'match', 'data' (fields, variants, a `use`
+    list), 'items' (trait, impl, mod), 'value' (a block whose value goes into a
+    box; a match can do that too) or 'block' (if, else, unsafe, an arm, a plain one)."""
+    depth = 0
+    j = o - 1
+    while j >= 0:
+        c = s[j]
+        if depth == 0 and c in ';}([{':
+            break
+        if c in ')]}':
+            depth += 1
+        elif c in '([{':
+            depth -= 1
+        j -= 1
+    head = s[j + 1:o]
+    m = _RE_BRACE_FIRST.search(head)
+    first = m.group(1) if m else ''
+    if first == 'fn' or _RE_BRACE_BODY.search(head):
+        return 'fn'
+    if first in ('struct', 'enum', 'union', 'use'):
+        return 'data'
+    if first in ('trait', 'impl', 'mod'):
+        return 'items'
+    arm = head.rfind('=>')
+    if arm >= 0:
+        head = head[arm + 2:]
+    bound = _RE_BRACE_BOUND.match(head) is not None
+    words = _RE_BRACE_LAST.findall(head)
+    last = words[-1] if words else ''
+    if last in ('while', 'for', 'loop'):
+        return 'loop'
+    if last == 'match':
+        return 'match into a box' if bound else 'match'
+    if not last and head and (_idch(head[-1]) or head[-1] in '>!'):
+        return 'data'
+    return 'value' if bound or head.endswith('=') else 'block'
+
+
+def _tail_of_body(s, i):
+    """True when the value of the block around s[i] is what the function or
+    closure hands back, so that `return` changes nothing there."""
+    o, inner = _opener(s, i), True
+    while o >= 0:
+        if s[o] != '{':
+            return False
+        kind = _brace_kind(s, o)
+        if kind == 'fn':
+            return True
+        if kind != 'block' and not (kind == 'match' and not inner):
+            return False
+        o, inner = _opener(s, o), False
+    return True
+
+
+def _list_commas(s):
+    """A comma before the `}` of a list goes; at the end of a block it stays, because it is no Rust."""
+    out = []
+    for i, c in enumerate(s):
+        if c == ',' and s[i + 1:i + 2] == '}' and i > 0 and s[i - 1] not in '([{,;':
+            o = _opener(s, i)
+            kind = 'data' if o < 0 else _brace_kind(s, o)
+            if kind == 'data' or kind.startswith('match'):
+                continue
+        out.append(c)
+    return ''.join(out)
+
+
+_RE_NO_VALUE = re.compile(r"(fn|let|pub|type|const|static|use|struct|enum|trait|impl|mod|extern|mut|ref|where|else|in|as)(?![A-Za-z0-9_$])|[A-Za-z0-9_$]+:(?!:)")
+
+
 def _drop_return(s):
-    """`{ return e; }` at the tail of a body reads as `{ e }`."""
+    """`{ return e; }` at the tail of a body reads as `{ e }`: only where it is
+    the function's own tail, and only in front of an expression."""
     i = 0
     while i < len(s):
         if _kw_at(s, i, 'return') and (i == 0 or s[i - 1] in '{;}'):
@@ -956,6 +1049,9 @@ def _drop_return(s):
             if e < len(s) and s[e] == ' ':
                 e += 1
             t = _stmt_end(s, e)
+            if _RE_NO_VALUE.match(s[e:t]) or not _tail_of_body(s, i):
+                i += 1
+                continue
             if t < len(s) and s[t] == ';' and t + 1 < len(s) and s[t + 1] == '}':
                 close = t + 1
                 after = s[close + 1] if close + 1 < len(s) else ''

@@ -212,13 +212,39 @@ LEX_BAD = [
     ('rs_exp_04', "struct Doc<'a> { text: pub &'a str }", 'structure mismatch'),
 ]
 
+# `return` and the comma at the end of a block (v5 chunk 11). `return e` reads as `e` only at the tail of
+# a function or closure, and a comma before `}` goes only in a list of fields, variants or arms.
+RETURN_OK = [
+    ('rs_intro_08', 'fn double(x: i32) -> i32 { return x * 2; }'),
+    ('rs_int_04', 'let doubled: Vec<i32> = xs.iter().map(|x| { return x * 2; }).collect();'),
+    ('rs_exp_02', 'impl Greeter for Person { fn greet(&self) -> String { return String::from("hi"); } }'),
+    ('rs_exp_04', "struct Doc<'a> { text: &'a str, }"),
+    ('rs_exp_07', 'fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if a > b { a } else { return b; } }'),
+    ('rs_exp_07', 'fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { return if a > b { a } else { b }; }'),
+    ('rs_ama_06', 'let label = match kind { Some(_) => "some", None => "none", };'),
+]
+
+RETURN_BAD = [
+    ('rs_intro_07', 'if cost > 1000 { println!("High"), } else { println!("Low"), }', 'structure mismatch'),
+    ('rs_intro_08', 'fn double(x: i32) -> i32 { x * 2, }', 'structure mismatch'),
+    ('rs_intro_08', 'fn double(x: i32) -> i32 { return x * 2, }', 'structure mismatch'),
+    ('rs_ama_07', 'fn load() -> Result<i32, String> { return Ok(42), }', 'structure mismatch'),
+    ('rs_int_04', 'let doubled: Vec<i32> = xs.iter().map(|x| { x * 2, }).collect();', 'structure mismatch'),
+    ('rs_exp_02', 'impl Greeter for Person { return fn greet(&self) -> String { String::from("hi") } }', 'structure mismatch'),
+    ('rs_exp_02', 'impl Greeter for Person { fn greet(&self) -> String { String::from("hi") }, }', 'structure mismatch'),
+    ('rs_exp_04', "struct Doc<'a> { return text: &'a str }", 'structure mismatch'),
+    ('rs_exp_06', 'trait Activation { fn apply(&self, x: f64) -> f64; return fn name(&self) -> &str { "activation" } }', 'structure mismatch'),
+    ('rs_exp_07', 'fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if a > b { a } return else { b } }', 'structure mismatch'),
+    ('rs_exp_08', 'impl Accumulator { return fn add(&mut self, x: f64) { self.total += x; } }', 'structure mismatch'),
+]
+
 CASES = (
     BASIC
     + [(q, s, True, None) for q, s in CORPUS_OK]
     + [(q, s, False, m, why) for q, s, m, why in CORPUS_INTENTIONAL]
     + [(q, s, False, m) for q, s, m in CORPUS_BAD]
-    + [c if len(c) > 2 else (*c, True, None) for c in LEX_OK]
-    + [(q, s, False, *rest) for q, s, *rest in LEX_BAD]
+    + [c if len(c) > 2 else (*c, True, None) for c in LEX_OK + RETURN_OK]
+    + [(q, s, False, *rest) for q, s, *rest in LEX_BAD + RETURN_BAD]
 )
 
 
@@ -243,6 +269,7 @@ def main():
           f'{len(CORPUS_INTENTIONAL)} compiling answers rejected on purpose; '
           f'{len(CORPUS_BAD)} non-compiling inputs checked')
     print(f'attributes, comments, white space: {len(LEX_OK)} good, {len(LEX_BAD)} bad lines')
+    print(f'return and commas: {len(RETURN_OK)} good, {len(RETURN_BAD)} bad lines')
     if failed:
         print(f'{failed} variant case(s) failed')
         return 1

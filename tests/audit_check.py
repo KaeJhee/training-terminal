@@ -49,7 +49,6 @@ TITLES = {"python": "Python", "sql": "SQL", "javascript": "JavaScript", "rust": 
 HEAD = ["id", "assumed and untaught", "sev", "fix", "done"]
 AVERAGE, LONGEST = 14, 25                        # L-38
 PHONE = 41                                       # columns of the terminal at 375 px; a longer line of code breaks, even inside a number
-OWN_WORDS = ("hip",)                             # L-47: HIP's lesson goes on from CUDA Intermediate, only its unexplained words change
 
 READ_BANK = r"""
 const fs = require('fs'), t = fs.readFileSync(process.argv[1], 'utf8');
@@ -215,6 +214,11 @@ def check_voice(w: cc.World, t: str) -> list[str]:
     return out
 
 
+def check_lesson(w: cc.World, t: str) -> list[str]:
+    """L-47 for the Introductory lesson of every track, HIP included."""
+    return check_voice(w, t) + check_width(w, t)
+
+
 def selftest(bank: list[dict], w: cc.World) -> list[str]:
     """Each rule is red on a broken copy, and an edit that an audit may make is not."""
     ids, answers = pins(bank)
@@ -333,6 +337,15 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
     cases += [("a line of 42 columns", wide("      " + "x" * 36), "[L-47] sql: a line of 42 columns"),
               ("a table that is too wide", wide("      a" + " " * 34 + "b"), "[L-47] sql: a line of 42 columns")]
 
+    def longer(t: str, extra: str) -> list[str]:
+        w2 = copy.deepcopy(w)
+        w2.lessons[t]["introductory"] += extra
+        return check_lesson(w2, t)
+
+    for t in TRACKS:                                                   # no track is left out
+        cases += [(f"{t}: a line of 80 columns", longer(t, "\n    " + "x" * 76 + "\n"), f"[L-47] {t}: a line of 80 columns"),
+                  (f"{t}: a long sentence", longer(t, "\n\n  " + "a " * 25 + "b.\n"), f"[L-47] {t}: a sentence of 26")]
+
     def hinted(q: str, text: str) -> list[str]:
         x = next(x for x in bank if x["q"]["id"] == q)
         return check_hints([{**x, "q": {**x["q"], "hints": ["h", text, "h"]}}], w, x["track"])
@@ -367,7 +380,7 @@ def main() -> int:
     w, text = cc.World(), AUDIT.read_text(encoding="utf-8")
     errors, notices = check_pins(bank, read_pins(IDS), read_pins(ANSWERS)), []
     for t in TRACKS:
-        found = check_rows(bank, text, t) + check_hints(bank, w, t) + ([] if t in OWN_WORDS else check_voice(w, t) + check_width(w, t))
+        found = check_rows(bank, text, t) + check_hints(bank, w, t) + check_lesson(w, t)
         if t in cc.HARD:
             bad, still = check_readings(text, t)
             errors += found + bad

@@ -319,14 +319,14 @@ function renameIsomorphism(engines) {
  * holds `nvcuda`, none of them turning a reject into an accept (E4-1b, HIP
  * spec 2.1); answers refused before and after with another message; and an
  * answer that is refused now and is a `reject` of the red-team set (v5.0
- * chunk 11: numbers, second parameter lists). */
+ * chunk 11: numbers, second parameter lists) or holds `return }`, which no compiler takes. */
 const REDTEAM_REJECTS = new Set(['cpp', 'cuda'].flatMap((t) => JSON.parse(fs.readFileSync(path.join(REPO, 'tests', `redteam_${t}.json`), 'utf8'))
   .filter((c) => c.expect === 'reject').map((c) => /^[a-z]+_[a-z]+_\d+/.exec(c.id)[0] + '\n' + c.input)));
 const isOk = (rec) => !!(rec && rec.grade && rec.grade.ok === true);
 const EXPECTED_CLASS = {
-  about: 'cpp records whose input holds `nvcuda`, never reject -> accept (E4-1b), an answer refused before and after, or one refused now that is a red-team `reject`',
+  about: 'cpp records whose input holds `nvcuda`, never reject -> accept (E4-1b), an answer refused before and after, or one refused now that is a red-team `reject` or holds `return }`',
   ok: (x) => (x.before && x.after && x.before.grade && x.after.grade && x.after.grade.ok === false
-      && (x.before.grade.ok === false || REDTEAM_REJECTS.has(x.before.qid + '\n' + x.before.input)))
+      && (x.before.grade.ok === false || REDTEAM_REJECTS.has(x.before.qid + '\n' + x.before.input) || /\breturn\s*\}/.test(x.before.input)))
     || x.track === 'cpp' && /nvcuda/.test(String(x.before && x.before.input)) && /nvcuda/.test(String(x.after && x.after.input))
     && !(isOk(x.after) && !isOk(x.before)),
 };
