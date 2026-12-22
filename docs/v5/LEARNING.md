@@ -989,19 +989,20 @@ Checked with `CudaEngine`, `HipEngine` and `CppEngine` at the base commit: none 
         "label": "comparison signs",
         "tier": "introductory",
         "taught": [
-          { "kind": "lesson", "ref": "introductory#ASKING QUESTIONS", "probe": ">=" },
-          { "kind": "book",   "ref": "beg.decisions", "probe": ">=" } ],
+          { "kind": "lesson", "ref": "introductory#ASKING QUESTIONS", "probe": "at least 3: 3 itself counts" },
+          { "kind": "book",   "ref": "beg.decisions", "probe": "A comparison puts a sign between two values" } ],
         "tokens": ["<", ">", "<=", ">="] } } },
   "assumes": { "cpp_intro_07": ["task-given", "bool", "comparison", ...] } }
 ```
 
 | Field | Meaning |
 |---|---|
-| `tier` | the first tier where a place inside the terminal teaches it (page, item or lesson). Checked against `taught`, not trusted. |
-| `taught` | every place that explains it: `page`, `beg` (an item), `lesson` (tier and header), `book`. |
-| `probe` | a text that must appear in that place, line breaks read as spaces. It stops a map from claiming what the text does not say. Required on every entry. |
-| `jargon` (top level) | word to concept id, the list K7 uses (7.3). |
-| `tokens` | optional: code tokens that prove a key needs this concept (4.5, K5). |
+| `tier` | the first tier where a place inside the terminal teaches it (page, item or lesson). Checked against `taught`, not trusted. When no such place exists yet: the tier it belongs to. |
+| `taught` | every place that explains it: `page`, `beg` (an item: its prompt and named pieces; its `why` only for later items), `lesson` (tier and header, `introductory#TOP` for the text under the title), `book`. A lesson is what `concepts` prints. The examples below its `---` and the cheat sheet show, they do not explain, so they are no places. Nothing explains it: an empty list, or only the book. |
+| `probe` | a text that must appear in that place, colour tags left out, line breaks read as spaces. It stops a map from claiming what the text does not say. It quotes the words that explain, at least two of them: a sign alone also stands in every example. Required on every entry; empty only for a book section whose text is not written yet. |
+| `aware` | optional, `true`: a beginner concept that is explained and not tested (L-3), so K4 skips it. |
+| `jargon` (top level) | word to concept id, the list K7 uses (7.3). A list of ids where the tracks explain the word under different ids; one of them is enough. |
+| `tokens` | optional: code tokens that prove a key needs this concept (4.5, K5). A sign counts as a whole sign, and `<` and `>` only with a space on both sides. |
 | `assumes` | per question or item: everything a learner must already know to read the prompt and write the answer. |
 
 ### 4.2 Reach: what counts as taught earlier
@@ -1021,7 +1022,7 @@ The core rows matter. Example: `hip_intro_01` needs `sizeof`. The HIP Introducto
 |---|---|---|
 | L-24 | One concept is one thing a learner can get wrong on its own, that can be explained in 150 words or fewer. If two ideas are always missed together, they are one. If a question can need one without the other, they are two. | Review. `<` and `<=` are one (`comparison`); using one bay too many (`off-by-one`) is another. |
 | L-25 | Concepts are ideas, not questions or functions of a library, unless a key must contain that function (`accumulate`, `std-move`). | Review: every concept is assumed by a question or item, or is needed by a concept that is. |
-| L-26 | Id: kebab-case, a noun, British spelling as in the book, 2-24 characters, no tier or track in it. Never renamed after release; a merge leaves an alias. | Lint `^[a-z][a-z0-9-]{1,23}$`. |
+| L-26 | Id: kebab-case, a noun, British spelling as in the book, 2-32 characters, no tier or track in it. Never renamed after release; a merge leaves an alias. | Lint `^[a-z][a-z0-9-]{1,31}$`. |
 | L-27 | The id is also the glossary id, or an alias of a glossary entry. | Book spec B28. |
 | L-28 | Written bare inside its track, `cpp:pointer` from another track. A specialization reuses the base track's id and never copies it. | Lint: no id exists in both `cpp` and `cuda`, except where a beginner tier must teach it again (`pointer`, `task-words`, and the CUDA ids that the HIP beginner tier repeats); those are listed by name in the test. |
 | L-29 | For a core question `assumes` lists 3-10 ids. It includes words used in the prompt, not only pieces of the answer. | Lint and review. |
@@ -1042,6 +1043,8 @@ The 145 concepts that the ten beginner items and the 50 core questions need. The
 | Experienced, 24 | `exp.templates`: template (exp_01), type-parameter (exp_01)<br>`exp.class-templates`: *class-template* (exp_07), **value-initialisation** (exp_07), *std-array* (exp_09), non-type-parameter (exp_09), **inner-product** (exp_09)<br>`exp.heap`: **heap** (exp_02)<br>`exp.unique-ptr`: unique-ptr (exp_02), make-unique (exp_02), std-move (exp_03), move-only (exp_08)<br>`exp.move`: move-semantics (exp_03), moved-from (exp_03)<br>`exp.errors`: *noexcept* (exp_04)<br>`exp.move-constructor`: rvalue-reference (exp_04), move-constructor (exp_04)<br>`exp.shared-ptr`: shared-ptr (exp_05), make-shared (exp_05)<br>`exp.threads`: **thread** (exp_06), *mutex* (exp_06), lock-guard (exp_06)<br>`exp.transform`: capture-by-value (exp_10), transform (exp_10) |
 | Master, 23 | `mas.constexpr`: constexpr (mas_01), **ceiling-division** (mas_01)<br>`mas.static-assert`: **byte** (mas_02), *sizeof* (mas_02), static-assert (mas_02)<br>`mas.type-traits`: *type-trait* (mas_03), if-constexpr (mas_04)<br>`mas.sfinae`: substitution-failure (mas_03), enable-if (mas_03)<br>`mas.alignment`: *alignment* (mas_05), alignas (mas_05)<br>`mas.flat-index`: horner-form (mas_06), chw-hwc (mas_06)<br>`mas.capacity`: capacity (mas_07), reserve (mas_07)<br>`mas.views`: string-view (mas_10), *std-count* (mas_10)<br>`mas.cache`: cache-line (mas_09), loop-order (mas_09)<br>`mas.simd`: simd (mas_08), vector-register (mas_08), intrinsic (mas_08), unaligned-load (mas_08) |
 
+`concepts.json` has replaced this table as the record of today, and it is stricter: an idea that is only named, or only seen in code, has no place there. Of the ids above, the lessons and pages leave 52 without a place, among them `function`, `for-loop`, `conditional-operator`, `reference` and `data-member`. Three ids left `assumes`, because their questions can be answered without them: `header` (`cpp_ama_08`), `npos` (`cpp_ama_10`) and `cache-line` (`cpp_mas_09`). Four of the other 79 joined, because a prompt or key needs them: `argument`, `function-call`, `block-scope`, `reallocation`.
+
 So 12 beginner-level ideas and 19 later ones have no explanation in the terminal today. The beginner tier supplies five of the first group (`run-order`, `variable-use`, `task-words`, `task-given`, `assignment`) and gives 17 of the thin ones a proper explanation. The rest is the work list for the C++ audit (5.6 for Introductory, 5.7 for the later tiers).
 
 ### 4.5 The checks
@@ -1054,14 +1057,14 @@ So 12 beginner-level ideas and 19 later ones have no explanation in the terminal
 | K2 | places are real | a `ref` does not exist, or its text does not contain the `probe`. A `book` ref must be a section id in `book.json`, which lists all 60 from chunk 1; that the section's text holds the probe is a notice until `book.json` says `final: true` (B62) |
 | K3 | order inside the beginner tier | an item needs a concept explained only on a later page or item |
 | K4 | nothing taught for nothing | a beginner concept, not `aware`, is needed by no item or by no exam item |
-| K5 | under-tagging | the key (or `expected_query`, `fallback_expected`) contains a token of a concept that the question does not list, for example `static_cast` without `static-cast` |
+| K5 | under-tagging | the key (or `expected_query`, `fallback_expected`) contains a token of a concept that the question does not list, for example `static_cast` without `static-cast`. Two concepts with one token: one of them is enough. In CUDA and HIP a token of a base track counts only where that idea is out of reach; else each loop and dot would need an id. A question that lists 10 ids already (L-29) is not asked for an eleventh that is explained in reach |
 | K6 | complete | a core id, beginner item or pool item has no `assumes`; a count other than 350, 70 and 252 |
-| K7 | words | a prompt or hint of an Introductory question uses a word from the jargon list (7.3) whose concept is not in its `assumes`; or an Introductory lesson uses such a word before the line that holds the `probe` of its concept (L-47) |
+| K7 | words | a prompt or hint of an Introductory question uses a word from the jargon list (7.3) whose concept is not in its `assumes`, or no place in reach that explains the concept says the word; or an Introductory lesson uses such a word before the line that holds the `probe` of its concept (L-47) |
 
 | Id | Requirement | Acceptance check |
 |---|---|---|
-| L-31 | K1-K7 are hard failures for a track from the merge of its audit chunk. Before that they print a notice. The one exception is the book probe in K2, which waits for `final: true`. | CI log. |
-| L-32 | The check has teeth. | Four mutations each turn it red: delete the ASKING QUESTIONS section; move page 3 after item 8; drop `static-cast` from `cpp_intro_09`; change a `probe` word in the lesson. |
+| L-31 | K1-K7 are hard failures for a track from the merge of its audit chunk (`HARD` in the test). Before that they print a notice. A map that is broken is an error from the start: its shape, an id or a place that does not exist, L-26, L-28, L-29. The one exception is the book probe in K2, which waits for `final: true`. | CI log. |
+| L-32 | The check has teeth. | Four mutations each turn it red: delete the ASKING QUESTIONS section; move page 3 after item 8; drop `static-cast` from `cpp_intro_09`; change a `probe` word in the lesson. The test makes them on copies in memory at every full run, with one more for each rule; until the C++ audit writes ASKING QUESTIONS, the copy gets one. |
 
 ### 4.6 Four ids this tier brought to the book's list
 
@@ -1080,12 +1083,12 @@ So 12 beginner-level ideas and 19 later ones have no explanation in the terminal
 
 ```json
 {
-  "cpp_intro_01": ["task-words", "declaration", "type", "int", "name", "initialisation", "semicolon"],
+  "cpp_intro_01": ["task-words", "declaration", "variable", "type", "int", "name", "initialisation", "semicolon"],
   "cpp_intro_02": ["task-words", "declaration", "double", "const", "name", "initialisation", "literal", "semicolon"],
   "cpp_intro_03": ["task-words", "cout", "insertion-operator", "std-prefix", "string-literal", "newline", "semicolon"],
   "cpp_intro_04": ["task-given", "output-chain", "cout", "string-literal", "variable-use", "newline", "quote-kinds", "semicolon"],
   "cpp_intro_05": ["function", "parameter", "return-value", "int", "name", "variable-use", "arithmetic-operator"],
-  "cpp_intro_06": ["function", "parameter", "void", "int", "output-chain", "string-literal", "variable-use", "newline"],
+  "cpp_intro_06": ["function", "parameter", "void", "int", "cout", "output-chain", "string-literal", "variable-use", "newline"],
   "cpp_intro_07": ["task-given", "declaration", "bool", "comparison", "comparison-result", "initialisation"],
   "cpp_intro_08": ["task-given", "for-loop", "loop-counter", "comparison", "increment", "compound-assignment", "running-total", "off-by-one"],
   "cpp_intro_09": ["task-given", "declaration", "double", "integer-division", "type-conversion", "static-cast"],

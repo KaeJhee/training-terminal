@@ -215,7 +215,7 @@ Tier items, exam items and the book's questions (READER.md R95, R110) all use it
 
 LEARNING.md section 4 owns the file's shape, the reach of each tier and the checks K1-K7. A concept id is also the glossary id (BOOK-CPP.md, B20), and book references are section ids such as `beg.variables`.
 
-**E64.** `tests/concept_check.py` runs K1-K7. *Accept:* the four mutations of L-32; and removing every page, item and lesson place at Beginner and Introductory that teaches `variable`, while its book section stays, turns the check red and names `cpp_intro_01`.
+**E64.** `tests/concept_check.py` runs K1-K7. *Accept:* the four mutations of L-32; and removing every page, item and lesson place at Beginner and Introductory that teaches `variable`, while its book section stays, turns the check red and names `cpp_intro_01`. `--json FILE` writes every finding with its track, tier, question, concept and the place that would fix it; that list is the input of chunks 10 and 11. `build.py` reads the map too (E77.7, E77.3, E84, B26) and stops when it cannot.
 
 **E84, the question index.** The page must name the section for a question before any book is opened (READER.md R11, R16, R18, R19). `build.py` writes it into `beginner-bundle.js`, which already loads on every visit:
 
@@ -529,7 +529,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/beginner_rust.py` (new) | the Rust tier: pages and glossary examples compiled and run, L-7 for the glossary, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/rust.json`; a wrong answer to item 10 that rustc accepts needs a reason; each rule red on a broken copy | `rust` |
 | `tests/beginner_cuda.mjs` (new) | the CUDA tier through CudaEngine: L-17 to L-19, L-48 with the rows of `tests/coach_rows/cuda.json`, L-7 for the glossary; each rule red on a broken copy (the rules shared with HIP: `tests/lib/gpu_tier.mjs`) | `test` |
 | `tests/beginner_hip.mjs` (new) | the HIP tier through HipEngine: the same rules with `tests/coach_rows/hip.json`, L-23 as LEARNING.md 3.6 says it, no CUDA call in an item, and no text that gives the size of a wave without its GPU | `test` |
-| `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py`: what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page; a step of `ci.yml` runs `beginner_gate.py` for each track | `test` |
+| `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py` is hard for the track (L-31): what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page; a step of `ci.yml` runs `beginner_gate.py` for each track | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
 | `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples | `content` |
