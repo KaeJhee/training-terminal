@@ -30,7 +30,7 @@ bg.TREE = REPO / ".tmp" / "book_guards"
 FIXTURE = REPO / "tests" / "fixtures" / "book"
 TEXTS = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
          for f in sorted(FIXTURE.rglob("*.md"))}
-BEG, INTRO, AMA, EXP = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "05-exp"))
+BEG, INTRO, AMA, INT, EXP = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "04-int", "05-exp"))
 G, WELCOME = "glossary/cpp/", "books/cpp/00-welcome.md"
 
 spec = importlib.util.spec_from_file_location("ghost_build", REPO / "build.py")
@@ -132,6 +132,9 @@ MUTATIONS = [
     ("R100", "a lit part inside a lit part", BEG, SHELF, SHELF + "  expr {a {b} c}\n", "between spaces"),
     ("R100", "an arrow to nothing", EXP, "stack timer -> A new", "stack timer -> B new"),
     ("R100", "a table before the SQL book (R107)", BEG, SHELF, SHELF + "  table rolls\n"),
+    ("R100", "a list of the code that would lose its braces", BEG, SHELF, SHELF + "  expr {row} = { 4, 7 };\n", "loses its braces"),
+    ("R100", "a mark that stands loose behind a row", BEG, SHELF, SHELF + "  row shelf _ _ new\n", "a mark hangs on its cell"),
+    ("R100", "a part that goes under another name than it had", EXP, "stack timer gone", "stack all gone", "the step before does not show it"),
     ("R105", "a scene that follows nothing", BEG, "follows=two-lines", "follows=two-line", "only a scene follows"),
     ("R105", "a `line` that the block does not have", BEG, SHELF, SHELF + "  line: 4\n", "`line:`"),
     ("R110", "a checkpoint of one question", EXP, TEXTS[EXP][TEXTS[EXP].index("spot: Which line"):].removesuffix("```\n"), ""),
@@ -348,8 +351,41 @@ def shipped_cases() -> None:
             # An idea folded into an entry is taught at home, or in the section it names (`literal-suffix @ intro.declarations`).
             taught = set(terms.get(sid, {})) | {a.partition(" @ ")[0] for home, rows in terms.items() for also in rows.values()
                                                 for a in also if (a.partition(" @ ")[2] or home) == sid}
-            check(planned <= taught and taught - planned <= {"keyword", "run-time", "copy"}, f"B63: {sid} teaches what section 3 lists",
+            check(planned <= taught and taught - planned <= {"keyword", "run-time", "copy", "object", "temporary"}, f"B63: {sid} teaches what section 3 lists",
                   f"missing {sorted(planned - taught)}, extra {sorted(taught - planned)}")
+    # A card of one section promises the idea to a later one (`capture-by-value @ exp.transform` on the card of
+    # chapter 4): that section, once written, has to open it. Two chapters can be written by two people.
+    late = [a.split(" @ ") for rows in terms.values() for also in rows.values() for a in also if " @ " in a]
+
+    def unopened(now: dict[str, str]) -> list[str]:
+        body = {m[1]: m[2] for rel, t in now.items() if rel.startswith("books/")
+                for m in re.finditer(r"^## [^\n]*\{#([\w.-]+)\}\n(.*?)(?=^## |\Z)", t, re.M | re.S)}
+        return [f"{idea} in {sid}" for idea, sid in late if sid in body and not re.search(rf"\[\[{idea}[\]|]", body[sid])]
+
+    check(len(late) > 10 and not (rows := unopened(texts)), "B63: each idea a card promises to a later section is opened there", str(rows))
+    check(unopened({**texts, EXP: texts[EXP].replace("[[capture-by-value|", "[[capture-list|")}) == ["capture-by-value in exp.transform"],
+          "B63: an idea of a card of chapter 4 that chapter 5 never opens is red")
+    # From the section about headers on, a program of the book can be built at home: each tool of its code has its
+    # header in the text by then. A tool that this table does not know is red too.
+    tools = {h: names.split() for h, names in {
+        "iostream": "cout boolalpha ostream", "string": "string", "vector": "vector", "algorithm": "sort max transform",
+        "numeric": "accumulate inner_product", "array": "array", "utility": "move", "stdexcept": "runtime_error exception",
+        "memory": "unique_ptr make_unique shared_ptr make_shared weak_ptr", "thread": "thread", "mutex": "mutex lock_guard"}.items()}
+    home = {n: h for h, names in tools.items() for n in names} | {"size_t": ""}
+
+    def homeless(now: dict[str, str]) -> list[str]:
+        dump, order = lint(now, final=True, qids=items)[2]["dump"], list(TITLES["cpp"])
+        at = {}
+        for x in dump["prose"]:
+            for h in re.findall(r"<(\w+)>", x["text"]):
+                at.setdefault(h, order.index(x["section"]) if x["section"] in order else 0)
+        used = {(n, x["section"]) for x in dump["blocks"] for n in re.findall(r"\bstd::(\w+)", x["code"])
+                if order.index(x["section"]) >= order.index("ama.headers")}
+        return sorted(f"std::{n} in {sid}" for n, sid in used if home.get(n) != "" and at.get(home.get(n), 99) > order.index(sid))
+
+    check(not (rows := homeless(texts)), "B43: each tool of chapters 4 and 5 has its header in the text by then", str(rows))
+    check(homeless({**texts, EXP: texts[EXP].replace("`<stdexcept>`", "its header")}) == ["std::exception in exp.errors", "std::runtime_error in exp.errors"],
+          "B43: a tool whose header is never named is red")
     # What readers typed (tests/fixtures/book_replies.json) goes to cells that are there; the gate checks the replies.
     _, _, out = lint(texts, final=True, qids=items)
     cells = [w for w in out["dump"]["widgets"] if w["kind"] == "cell" and w["d"]["form"] == "task"]
@@ -379,6 +415,11 @@ def shipped_cases() -> None:
             ("a word before its section in chapter 2", INTRO, "That is a loop.", "That is a loop, not a function.", "[B11] 'function'"),
             ("a word of chapter 3 without its link in chapter 2", INTRO, "That is a loop.", "That is a loop, not a std::vector.", "[B11] 'std::vector'"),
             ("a link of chapter 3 to a section that is not there", AMA, "<<sec:cpp:ama.headers|", "<<sec:cpp:ama.header|", "[R65]"),
+            ("a word of chapter 4 in chapter 3", AMA, "At closing time the baker", "At closing time the destructor", "[B11] 'destructor'"),
+            ("a word of chapter 4 that its section never shows", INT, "[[raii|RAII]]", "RAII", "[[raii]]"),
+            ("a word of chapter 5 in chapter 4", INT, "The lamp does it.", "The lamp does it. No smart pointer is needed.", "[B11] 'smart pointer'"),
+            ("a word of chapter 5 that its section never shows", EXP, "[[weak-ptr|std::weak_ptr]]", "std::weak_ptr", "[[weak-ptr]]"),
+            ("a link of chapter 5 to a section that is not there", EXP, "<<sec:cpp:exp.threads|", "<<sec:cpp:exp.thread|", "[R65]"),
             ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
             ("a recap with a fence that is no text", INTRO, "One chapter ago, a loop was something on a jumper.",
              "```cpp body id=recap-code\nint one = 1;\n```\n\nOne chapter ago.", "[B15]"),

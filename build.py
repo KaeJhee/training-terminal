@@ -3342,6 +3342,8 @@ def scene_part(track: str, text: str) -> dict:
             raise ValueError(f"`{kind}` needs its text" + (", with the lit part in {braces}" if kind == "expr" else ""))
         if kind == "expr" and re.search(r"(?<!\s)[{}]|[{}](?!\s)", f" {re.sub(r'{[^{}]+}', 'x', rest)} "):
             raise ValueError("a brace of the code itself stands between spaces in `expr`, outside the lit part")
+        if kind == "expr" and re.search(r"=\s*\{\s*[\d\"'][^{}()]*,[^{}()]*\}", rest):
+            raise ValueError("a list behind `=` in `expr` loses its braces on the page, which reads them as the lit part")
         return {"k": kind, "text": rest.strip()}
     words = [w[1:-1] if w[:1] == '"' else w for w in re.findall(r'"[^"]*"|\S+', rest)]
     marks: list[str] = []
@@ -3360,6 +3362,8 @@ def scene_part(track: str, text: str) -> dict:
     elif kind == "row" and args:
         cells = [list(c.partition("!")[::2]) for c in args]
         good = len(cells) <= 12 and all(v and (not m or m in SCENE_MARKS) for v, m in cells)
+        if len(cells) > 1 and cells[-1][0] in SCENE_MARKS and rest.rstrip()[-1] != '"':
+            raise ValueError(f"in a `row` a mark hangs on its cell (`3!{cells[-1][0]}`); a loose word is one cell more")
         part.update(cells=cells)
     elif kind in ("object", "heap") and args:
         good = all("=" in a for a in args[1:])
@@ -3814,6 +3818,10 @@ class BookParser:
             if problem or not 1 <= len(step["parts"]) <= 8:
                 self.l("R100", where, problem or f"{len(step['parts'])} parts, must be 1 to 8")
                 return None, ""
+            before = {(p["k"], p["name"]) for p in steps[-1]["parts"] if "name" in p} if steps else set()
+            for p in step["parts"]:
+                if "gone" in p.get("marks", ()) and (p["k"], p["name"]) not in before:
+                    self.l("R100", where, f"`{p['k']} {p['name']}` goes here, but the step before does not show it")
             steps.append(step)
             text += [f"{k}. {s.value}"] + ["   " + t.strip() for _, t in s.body if t.strip()]
         if not 2 <= len(steps) <= 8:

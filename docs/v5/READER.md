@@ -269,17 +269,17 @@ These parts cover all 51 scenes planned in BOOK-CPP.md section 3:
 
 | Parts | Scenes |
 |---|---|
-| `tile` | from-code-to-screen, sharing, stamp, early, cut, line-up, chain |
+| `tile` | from-code-to-screen, sharing, stamp, early, cut, line-up |
 | `box`, `label` | two-boxes, shapes, replace, narrow, two-labels, loop-trace |
-| `expr`, `fork` | reduce, fork, truth, fork-value, fold-index |
-| `row` | row, grow, letters, walk, fold, arrow, walk-pointer, pairs, fit, carry, regrow, zip, shelf-marks, window, lanes |
-| `object`, `frame` | call, stack-of-calls, box-of-boxes, who-is-asking, build, scope, unwind |
-| `stack`, `heap` | leak, one-key, self, count |
+| `expr`, `fork` | reduce, fork, truth, fork-value, fold-index, chain |
+| `row` | row, grow, letters, walk, fold, arrow, walk-pointer, pairs, fit, regrow, zip, shelf-marks, window, lanes |
+| `object`, `frame` | call, stack-of-calls, box-of-boxes, who-is-asking, build, scope, unwind, self |
+| `stack`, `heap` | leak, one-key, carry, count |
 | `lane`, `grid`, `meter` | lost-update, locked, unroll, planes, lines, ruler, room |
 
 | id | Rule | Acceptance check |
 |---|---|---|
-| R100 | 2 to 8 steps; at most 8 parts a step (a `grid` counts as one, 64 cells at most; a `row` 12). Each caption is at most 30 words. Unknown part, mark, target or a name used twice in one step fails the build, and so does an `at`, `on` or `seen` outside its `grid` (rows and columns count from 0) or a `meter` that is more than full, a second `screen` or `expr` in one step, or a brace of the code itself in `expr` that does not stand between spaces. | lints with one bad fixture each |
+| R100 | 2 to 8 steps; at most 8 parts a step (a `grid` counts as one, 64 cells at most; a `row` 12). Each caption is at most 30 words. Unknown part, mark, target or a name used twice in one step fails the build, and so does an `at`, `on` or `seen` outside its `grid` (rows and columns count from 0) or a `meter` that is more than full, a second `screen` or `expr` in one step, or a brace of the code itself in `expr` that does not stand between spaces, or a list behind `=` (`= {4, 7}`: the page would light it and drop the braces). A part marked `gone` stands in the step before under the same name, and the last cell of a `row` is no bare mark word (`_ _ new` is three cells; write `_!new`). | lints with one bad fixture each |
 | R101 | Player: Back, Next, Play or Pause, and "Step 2 of 4". Next is off at the last step. Left and Right work while focus is in the player. Play advances every 1.8 s, only after a press, and stops at the end, on Pause, on any other control, when the widget leaves the screen, and when the tab is hidden. | no motion without a press |
 | R102 | The caption is the `role="status"`. The stage is `role="img"`; its name is a sentence built from the parts: "loaves, int, holds 12. rolls, int, holds 30, new." During Play each caption is announced once. | names for one scene of each part kind |
 | R103 | Full motion: a part moves or changes in 240 ms, new parts fade in, `gone` parts fade out, cells of a grid, roads and lit code that change light up where they are, arrows draw with `GhostMotion.draw`; at most 400 ms a step. Next during a move snaps to its end. Reduced: 120 ms fade, no travel, Play becomes a plain slide change. Off: jump. | part positions at 0, 120 and 400 ms at each motion level; Next pressed at 100 ms |
