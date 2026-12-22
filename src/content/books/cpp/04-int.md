@@ -618,7 +618,7 @@ option: 3 2 1
 option: 2 1 3
   why: one lives until the last brace of the program.
 option: 2 3 1 (x)
-  why: Yes. two ends at the inner brace, and one at the end of main.
+  why: Yes. The bell two ends at the inner brace, and one at the end of main.
 ```
 
 ```widget cell id=shut-the-door
@@ -832,7 +832,7 @@ spot: The tart is in row 1, column 3 of a table with 4 columns. This prints 13 i
     int col = 3;
     std::cout << col * width + row;
   answer: 4
-  why: Row and column are swapped. The row is multiplied by the width.
+  why: Row and column are swapped. The width belongs beside the row.
   because: wrong result
   fixed: std::cout << row * width + col;
 ```
