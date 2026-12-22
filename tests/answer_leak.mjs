@@ -44,6 +44,10 @@
  * qa.accept). If those don't pass, the harness itself is broken and the
  * script exits 2 instead of reporting a false "clean".
  *
+ * Each Python grading has a limit of time and of memory. Code that hits one does not pass, as on the page.
+ * A result that is missing is asked for once more; when it stays missing, in any track, the script exits 2.
+ * Both are tried on small samples before the Python track starts.
+ *
  * It also prints a warning (never a failure) for questions that provide
  * setup data yet accept the expected value pasted as a literal, i.e. a
  * question with no hidden check.
@@ -836,7 +840,7 @@ def evaluate(expr, ns):
 def short(e):
     return (type(e).__name__ + ": " + str(e))[:200]
 
-def grade_one(code, setup, a):
+def grade_one(code, setup, a, ran):
     ns = {}
     buf = io.StringIO()
     old = sys.stdout
@@ -847,6 +851,7 @@ def grade_one(code, setup, a):
             except BaseException as e: return {"err": "setup error: " + short(e)}
         try: run(code, ns, "<user>")
         except BaseException as e: return {"err": short(e)}
+        ran()
         stdout = buf.getvalue()
         t = (a or {}).get("type")
         if t == "binding":
@@ -861,16 +866,59 @@ def grade_one(code, setup, a):
     finally:
         sys.stdout = old
 
+def limit_memory(mb):
+    # Past the limit Python raises MemoryError inside the code that asks for more.
+    if sys.platform != "win32":
+        import resource
+        try: resource.setrlimit(resource.RLIMIT_AS, (mb << 20, mb << 20))
+        except (ValueError, OSError): pass          # macOS: the time limit alone
+        return
+    import ctypes
+    from ctypes import wintypes as w
+    size = ctypes.c_size_t
+    class Basic(ctypes.Structure):
+        _fields_ = [("a", ctypes.c_int64), ("b", ctypes.c_int64), ("flags", w.DWORD), ("c", size), ("d", size),
+                    ("e", w.DWORD), ("f", size), ("g", w.DWORD), ("h", w.DWORD)]
+    class Extended(ctypes.Structure):
+        _fields_ = [("basic", Basic), ("io", ctypes.c_uint64 * 6), ("process", size), ("job", size), ("p", size), ("q", size)]
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.restype = k.GetCurrentProcess.restype = w.HANDLE
+    k.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD]
+    k.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
+    info = Extended()
+    info.basic.flags, info.process = 0x100, mb << 20     # JOB_OBJECT_LIMIT_PROCESS_MEMORY
+    job = k.CreateJobObjectW(None, None)
+    if not (k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
+            and k.AssignProcessToJobObject(job, k.GetCurrentProcess())):
+        sys.exit("no memory limit, error %d" % ctypes.get_last_error())
+
 job = json.loads(sys.stdin.read())
-out = []
+OUT = sys.stdout
+def say(x):
+    OUT.write(json.dumps(x) + "\n")
+    OUT.flush()
+
+# One line for each step: "ready", "ran" when the learner's code has ended, and [question, check, result].
+limit_memory(job["mb"])
+stuck, said = set(job["stuck"]), 0
+say("ready")
 for q in job["questions"]:
-    res = []
-    for chk in q["checks"]:
-        r = grade_one(job["code"], chk.get("setup") or "", chk.get("assertion"))
-        res.append(r)
+    for k, chk in enumerate(q["checks"]):
+        if k < q["from"]: continue
+        setup = chk.get("setup") or ""
+        ran = []
+        if setup in stuck:
+            r = {"err": "does not end", "limit": True}
+        else:
+            try: r = grade_one(job["code"], setup, chk.get("assertion"), lambda: (ran.append(1), say("ran")))
+            except BaseException as e: r = {"err": short(e)}
+            if r.get("err", "").startswith(("MemoryError", "eval error: MemoryError", "setup error: MemoryError")):
+                r = {"err": "memory limit", "limit": True}
+                if not ran: stuck.add(setup)
+        if job["drop"] is not None and said >= job["drop"]: sys.exit(0)    # self-test: results go missing
+        said += 1
+        say([q["i"], k, r])
         if "err" in r: break
-    out.append(res)
-sys.stdout.write(json.dumps(out))
 `;
 
 function findPython() {
@@ -897,7 +945,7 @@ function revive(v) {
 
 function checkPy(r, a) {
   if (!r) return { ok: false, detail: 'no result' };
-  if (r.err) return { ok: false, detail: r.err };
+  if (r.err) return { ok: false, detail: r.err, timeout: !!r.limit };
   if (a.type === 'stdout') {
     return String(a.value).trim() === String(r.stdout).trim() ? { ok: true } : { ok: false, detail: 'stdout differs' };
   }
@@ -905,87 +953,146 @@ function checkPy(r, a) {
   return deepEq(revive(r.value), exp, PY_FLOAT_TOL) ? { ok: true } : { ok: false, detail: 'value differs' };
 }
 
+const PY_LIMIT_MS = 5000;      // one grading; the page stops Python after 5 s too
+const PY_LIMIT_MB = 512;       // one process; the page has no more than its tab gives it
+
 async function makePythonGrader() {
   const py = findPython();
   if (!py) return null;
   const hiddenSrc = extractConstObject('PYTHON_HIDDEN');
   const PYTHON_HIDDEN = hiddenSrc ? (0, eval)('(' + hiddenSrc + ')') : {};
   const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'ghost-leak-py-'));
-  // One CPython process grades one code block against every question. A
-  // crash, a timeout kill, or non-JSON output marks every result for that
-  // block `harness: true` (graded nothing, so it proves nothing); runTrack
-  // turns any that survive the retry below into exit 2.
-  const runBatch = (code, qs, timeoutMs) => new Promise((resolve) => {
-    const payload = JSON.stringify({
-      code,
-      questions: qs.map((q) => ({
-        checks: [{ setup: q.setup || '', assertion: q.assertion },
-                 ...hiddenChecks('python', q, PYTHON_HIDDEN).map((h) => ({
-                   setup: Object.prototype.hasOwnProperty.call(h, 'setup') ? (h.setup || '') : (q.setup || ''),
-                   assertion: h.assertion,
-                 }))],
-      })),
-    });
+  const checksOf = (q) => [{ setup: q.setup || '', assertion: q.assertion },
+    ...hiddenChecks('python', q, PYTHON_HIDDEN).map((h) => ({
+      setup: Object.prototype.hasOwnProperty.call(h, 'setup') ? (h.setup || '') : (q.setup || ''),
+      assertion: h.assertion,
+    }))];
+  const finished = (got, want) => got.length === want.length || (got.length > 0 && !!got[got.length - 1].err);
+
+  // One CPython process grades one code block against all questions that are not finished. It gives back '' when
+  // it did all of them, 'limit' when one grading hit the time limit (the caller goes on behind it), or what failed.
+  const runOnce = (code, want, got, stuck, o, attempt) => new Promise((resolve) => {
+    const order = want.map((_, i) => i).filter((i) => !finished(got[i], want[i]));
+    const current = () => order.find((i) => !finished(got[i], want[i]));
     // -I: isolated mode, so a content block can't import files from the repo.
     // cwd is a scratch dir so any file a block writes lands outside the repo.
-    let settled = false;
-    let timer = null;
-    const failAll = (why) => {
+    let child, timer = null, settled = false, ran = false, lines = 0, rest = '', err = '';
+    const end = (why) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve(qs.map(() => ({ ok: false, detail: 'runner failed: ' + why.slice(0, 200), harness: true })));
+      if (child && child.exitCode === null) child.kill('SIGKILL');
+      resolve(why);
     };
-    let child;
+    const wait = (ms) => {
+      clearTimeout(timer);
+      const at = lines;
+      // The pause lets a line in that came while this process was busy.
+      timer = setTimeout(() => { timer = setTimeout(() => { if (lines === at) stop(ms); }, 50); }, ms);
+    };
+    const stop = (ms) => {
+      if (!lines) { end(`no start within ${ms / 1000} s`); return; }
+      const i = current();
+      if (i === undefined) { end(''); return; }
+      if (!ran) stuck.add(want[i][got[i].length].setup);
+      got[i].push({ err: `time limit, ${ms / 1000} s`, limit: true });
+      end('limit');
+    };
+    const read = (line) => {
+      lines++;
+      const x = JSON.parse(line);
+      if (x === 'ran') ran = true;
+      else if (Array.isArray(x)) {
+        const [i, k, r] = x;
+        if (i !== current() || k !== got[i].length || !r) throw new Error('a result out of order');
+        if (r.limit && !ran) stuck.add(want[i][k].setup);
+        got[i].push(r);
+        ran = false;
+      }
+      wait(o.limitMs);
+    };
     try {
       child = spawn(py, ['-I', '-c', PY_RUNNER], { cwd: sandbox, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (e) {
-      failAll('spawn: ' + e.message);
+      end('spawn: ' + e.message);
       return;
     }
-    let out = '', err = '', timedOut = false;
-    timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeoutMs);
-    child.on('error', (e) => failAll('spawn: ' + e.message));
+    wait(attempt ? 90000 : 30000);
+    child.on('error', (e) => end('spawn: ' + e.message));
     child.stdin.on('error', () => {});
-    child.stdout.on('data', (d) => { out += d; });
     child.stderr.on('data', (d) => { err += d; });
-    child.on('close', (codeNum, signal) => {
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (d) => {
       if (settled) return;
-      if (timedOut) { failAll(`killed after ${timeoutMs / 1000}s`); return; }
-      try {
-        const res = JSON.parse(out);
-        const graded = qs.map((q, i) => {
-          const checks = [q.assertion, ...hiddenChecks('python', q, PYTHON_HIDDEN).map((h) => h.assertion)];
-          const rs = res[i] || [];
-          for (let k = 0; k < checks.length; k++) {
-            const c = checkPy(rs[k], checks[k] || {});
-            if (!c.ok) return { ok: false, detail: (k ? 'hidden: ' : '') + c.detail };
-          }
-          return { ok: true };
-        });
-        settled = true;
-        clearTimeout(timer);
-        resolve(graded);
-      } catch (e) {
-        failAll(`exit ${codeNum}${signal ? ' ' + signal : ''}: ` + (err.trim() || e.message));
-      }
+      const parts = (rest + d).split('\n');
+      rest = parts.pop();
+      try { parts.forEach(read); } catch (e) { end('unreadable: ' + e.message); }
     });
-    child.stdin.end(payload);
+    child.on('close', (codeNum, signal) => {
+      const left = order.filter((i) => !finished(got[i], want[i])).length;
+      end(left ? `exit ${codeNum}${signal ? ' ' + signal : ''}, ${left} question(s) without a result ${err.trim()}` : '');
+    });
+    child.stdin.end(JSON.stringify({
+      code, mb: PY_LIMIT_MB, stuck: [...stuck], drop: o.drop && o.drop(attempt) ? 1 : null,
+      questions: order.map((i) => ({ i, from: got[i].length, checks: want[i] })),
+    }));
   });
-  // Runner failures have been nondeterministic (load-related), so retry once,
-  // alone and with a longer timer, before reporting a broken harness.
+
+  // A process that fails, or that leaves results out, is run once more for what is missing. What is still missing
+  // then is marked `harness`: it was not graded, so it proves nothing, and the run ends with exit 2 (gradePairs).
+  // A grading that hits a limit does have a result: the page stops such code too, so it does not pass.
   let retries = 0;
-  const gradeMany = async (code, qs) => {
-    const first = await runBatch(code, qs, 30000);
-    if (!first.some((r) => r.harness)) return first;
-    retries++;
-    return runBatch(code, qs, 90000);
+  const gradeMany = async (code, qs, opt = {}) => {
+    const o = { limitMs: PY_LIMIT_MS, ...opt };
+    const want = qs.map(checksOf), got = want.map(() => []), stuck = new Set();
+    let failed = '';
+    for (let attempt = 0; ;) {
+      const why = await runOnce(code, want, got, stuck, o, attempt);
+      if (!why) break;
+      if (why === 'limit') continue;
+      failed = why;
+      if (attempt++) break;
+      if (!opt.limitMs) retries++;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+    return want.map((checks, i) => {
+      for (let k = 0; k < got[i].length; k++) {
+        const c = checkPy(got[i][k], checks[k].assertion || {});
+        if (!c.ok) return { ...c, detail: (k ? 'hidden: ' : '') + c.detail };
+      }
+      if (got[i].length < checks.length) return { ok: false, detail: 'runner failed: ' + failed.slice(0, 200), harness: true };
+      return { ok: true };
+    });
+  };
+
+  // Endless code has to stop and count as "does not pass"; a result that goes missing has to be seen.
+  const selfTest = async () => {
+    const q = (setup) => ({ id: 'selftest', setup, assertion: { type: 'binding', name: 'x', value: 1 } });
+    const three = [q('go = True'), q('go = False'), q('go = True\n')];
+    const quick = { limitMs: 1000 };
+    const [mem, time, late, once, always] = await Promise.all([
+      gradeMany('k = 2\nwhile k < 11:\n    kept.append([k] * 99)', [q('kept = []')], { limitMs: 10000 }),
+      gradeMany('while go:\n    pass\nx = 1', three, quick),
+      gradeMany('def slow():\n    while True: pass\nx = 1',
+        [{ ...q(''), assertion: { type: 'call', call: 'slow()', expected: 1 } }, q('')], quick),
+      gradeMany('x = 1', three, { limitMs: 20000, drop: (attempt) => !attempt }),
+      gradeMany('x = 1', three, { limitMs: 20000, drop: () => true }),
+    ]);
+    const is = (rs, want) => rs.map((r) => (r.harness ? 'missing' : r.timeout ? 'limit' : r.ok ? 'ok' : 'no')).join() === want;
+    return [
+      ['a loop that fills the memory', is(mem, 'limit') && (process.platform === 'darwin' || /memory/.test(mem[0].detail))],
+      ['a loop without end, for some of the questions', is(time, 'limit,ok,limit')],
+      ['a call without end', is(late, 'limit,ok')],
+      ['a result that is missing once', is(once, 'ok,ok,ok') && !missing(once)],
+      ['a result that stays missing', is(always, 'ok,ok,missing') && missing(always) === 1],
+    ].filter(([, ok]) => !ok).map(([what]) => what);
   };
   return {
     batch: true,
     cleanup: () => { try { fs.rmSync(sandbox, { recursive: true, force: true }); } catch (_) {} },
     prefilter: () => true,
     gradeMany,
+    selfTest,
     retries: () => retries,
     references() {
       return questionsFor('python').filter(({ q }) => q.fallback_expected)
@@ -1049,8 +1156,18 @@ async function makePatternGrader(track) {
 // ---------------------------------------------------------------------------
 // Driver
 // ---------------------------------------------------------------------------
+/** How many of these results are none: the slot is empty, or the grader could not run. */
+const missing = (res) => Array.from(res).filter((r) => !r || r.ok === undefined || r.harness).length;
+let lost = 0;      // over the whole run and all tracks: with one of them the script ends with exit 2
+
 async function gradePairs(grader, pairs) {
   // pairs: [{ code, q }] -> [{ ok, detail }]
+  const res = await gradeAll(grader, pairs);
+  lost += res.length === pairs.length ? missing(res) : pairs.length;
+  return res;
+}
+
+async function gradeAll(grader, pairs) {
   if (grader.batch) {
     const byCode = new Map();
     pairs.forEach((p, i) => {
@@ -1074,12 +1191,12 @@ async function sanity(track, grader) {
     return true;
   }
   const res = await gradePairs(grader, refs);
-  const fails = refs.filter((_, i) => !res[i].ok).map((r, i) => r.q.id);
+  const fails = refs.filter((_, i) => !res[i] || !res[i].ok).map((r, i) => r.q.id);
   const passed = refs.length - fails.length;
   const ratio = passed / refs.length;
   console.log(`      ${track} harness self-test: ${passed}/${refs.length} reference answers pass`);
   if (fails.length) {
-    const details = refs.map((r, i) => [r, res[i]]).filter(([, x]) => !x.ok).slice(0, 8)
+    const details = refs.map((r, i) => [r, res[i] || { detail: 'no result' }]).filter(([, x]) => !x.ok).slice(0, 8)
       .map(([r, x]) => r.q.id + ': ' + String(x.detail || '').split('\n')[0].slice(0, 140));
     details.forEach((d) => warn(track + ' reference failed  ' + d));
   }
@@ -1411,6 +1528,8 @@ async function runTrack(track) {
   }
   try {
     console.log(`----  ${track}`);
+    const wrong = grader.selfTest ? await grader.selfTest() : [];
+    if (wrong.length) return { track, harnessError: 'self-test of the limits: ' + wrong.join('; '), leaks: [], hintLeaks: [] };
     if (!(await sanity(track, grader))) {
       return { track, harnessError: 'fewer than 90% of reference answers pass; the harness is not grading like the app', leaks: [], hintLeaks: [] };
     }
@@ -1573,5 +1692,9 @@ if (lit.length) {
   console.log('Warning only (does not fail): these questions provide setup data, yet pasting the');
   console.log('expected value as a literal passes. Add a hidden check with different data.');
   for (const r of lit) console.log(`WARN  ${r.track}: ${r.literals.join(', ')}`);
+}
+if (lost) {
+  harness = true;
+  console.log(`ERROR ${lost} grading(s) of this run have no result, so it proves nothing. Run it again.`);
 }
 process.exit(harness ? 2 : leakCount ? 1 : 0);
