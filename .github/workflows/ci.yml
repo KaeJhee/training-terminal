@@ -439,6 +439,12 @@ jobs:
           [ "$status" -ne 0 ] && { grep '^PROBLEM' /tmp/beg.out || tail -5 /tmp/beg.out; } | head -40 | sed 's/^/::error title=cuda beginner gate::/'
           exit $status
 
+      # v5.0: the code of the five CUDA lessons and of the hints, the arithmetic in
+      # the text, and what the lessons say nvcc refuses (docs/v5/LEARNING.md 5).
+      - name: CUDA lessons (nvcc)
+        if: ${{ !cancelled() }}
+        run: python3 tests/cuda_lessons.py
+
   # HIP compile gate (HIP-SPEC 7.1 / 7.8, D-C): ROCm 10.0 HIP-Clang for
   # gfx942 from AMD's apt repo, compiler and headers only, no GPU. Derived
   # from spike/hip:.github/workflows/spike-hip.yml (T-HIP). The fixture

@@ -616,8 +616,8 @@ def joint_cases(doc: dict, w: World) -> list[tuple]:
         return change
 
     def only_later(d: dict, w2: World) -> None:
-        d["tracks"]["cuda"]["byte-count"].update(tier="master", taught=[
-            {"kind": "lesson", "ref": "master#ATOMICS AND REDUCTIONS", "probe": "update one address without a race"}])
+        master = next(c for c in d["tracks"]["cuda"].values() if c["tier"] == "master" and c["taught"])     # a true place, too late for HIP
+        d["tracks"]["cuda"]["byte-count"].update(tier="master", taught=copy.deepcopy(master["taught"]))
 
     add = lambda qid, cid: lambda d, w2: d["assumes"][qid].append(cid)
     out = [

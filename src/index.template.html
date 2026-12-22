@@ -7410,10 +7410,10 @@
         { "id":"cuda_intro_01",
           "tags":["kernels"],
           "hints":[
-            "Kernels need a qualifier that makes them launchable from the host, and they return void.",
-            "__global__ marks a kernel: it runs on the GPU and is launched from host code. __device__ helpers run on the GPU but cannot be launched. A kernel returns void.",
-            "`__global__ void zero(int* buf, int len) {}` declares an empty kernel over ints. Yours is fill, over floats." ],
-          "prompt":"Declare a kernel named fill that takes float* out and int n, with an empty body.",
+            "A kernel starts with a special word, and it gives nothing back.",
+            "See WRITING A KERNEL. __global__ stands in front, with two underscores on each side. Then come void, the name, what the kernel takes, and an empty pair of braces.",
+            "`__global__ void zero(int* buf, int len) {}` is an empty kernel for a row of ints. Yours is called fill and takes a row of floats." ],
+          "prompt":"Declare a kernel named fill with an empty body, {}. It takes float* out and int n, in that order.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7441,10 +7441,10 @@
         { "id":"cuda_intro_02",
           "tags":["thread-indexing"],
           "hints":[
-            "Each block holds blockDim.x threads. Skip the blocks before this one, then add the thread's position.",
-            "blockIdx.x is the block number, blockDim.x the threads per block and threadIdx.x the position inside the block. gridDim.x counts blocks, not threads.",
-            "`int row = blockIdx.y * blockDim.y + threadIdx.y;` is the same formula on the y axis. Yours is the 1-D x index, named i." ],
-          "prompt":"Inside a kernel, declare int i as this thread's global index in a 1-D grid: block index times block size plus thread index.",
+            "Skip the blocks before yours, then add your own place.",
+            "See FINDING YOUR PLACE. blockIdx.x is the number of your block, blockDim.x the threads in each block, and threadIdx.x your place in it. gridDim.x counts blocks, and you do not need it here.",
+            "`int row = blockIdx.y * blockDim.y + threadIdx.y;` is the same sum with y. Yours uses x and is named i." ],
+          "prompt":"You are inside a kernel that works on one row of data. Declare int i as this thread's global index: the number of its block times the threads in each block, plus its place in the block. Write it in one line.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(float* out, int n)"},
           "assertion":{
             "type":"pattern",
@@ -7473,10 +7473,10 @@
         { "id":"cuda_intro_03",
           "tags":["launch-config", "kernels"],
           "hints":[
-            "The launch configuration sits between triple angle brackets: grid first, then block.",
-            "kernel<<<grid, block>>>(args) starts grid times block threads. The first value is how many blocks, the second how many threads per block.",
-            "`zero<<<groups, width>>>(buf, len);` launches zero. Launch fill with blocks and threads, passing out and n." ],
-          "prompt":"Launch kernel fill with blocks blocks of threads threads each, passing out and n.",
+            "The two sizes of a launch stand between three < signs and three > signs.",
+            "See THE LAUNCH. The number of blocks comes first, then the threads in each block. After that come round brackets with what the kernel takes.",
+            "`zero<<<groups, width>>>(buf, len);` launches a kernel named zero. Yours launches fill, with blocks and threads." ],
+          "prompt":"fill is a kernel. On the host, int blocks, int threads, float* out and int n are given. Launch fill with that many blocks and that many threads in each block, and pass out and n.",
           "ctx":{"kind":"fn", "sig":"void _q(float* out, int n, int blocks, int threads)", "prelude":"__global__ void fill(float* out, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -7505,10 +7505,10 @@
         { "id":"cuda_intro_04",
           "tags":["kernels"],
           "hints":[
-            "A GPU-side helper that kernels call needs a qualifier, but it is not a kernel.",
-            "__device__ functions run on the GPU and are called from kernels or other device functions. They may return values; only __global__ must return void.",
-            "`__device__ float twice(float v) { return v + v; }` doubles a value on the device. Yours squares x." ],
-          "prompt":"Define a __device__ function named square that takes float x and returns x * x.",
+            "The word in front of a function says where it runs. This one is a helper and no kernel.",
+            "See HELPERS FOR THE GPU. After __device__ comes a normal C++ function: the type of what it returns, its name, what it takes, and a body with return.",
+            "`__device__ float twice(float v) { return v + v; }` doubles a value. Yours is named square and multiplies x by itself." ],
+          "prompt":"Define a function named square that only GPU code can call: __device__ stands in front of it. It takes float x and returns x * x, in one return line.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7535,10 +7535,10 @@
         { "id":"cuda_intro_05",
           "tags":["launch-config"],
           "hints":[
-            "Integer division rounds down. Add enough before dividing so a partial block still counts.",
-            "Ceiling division in integers adds divisor - 1 to the dividend first. n / threads drops the tail, and n / threads + 1 adds a spare block when n divides evenly.",
-            "`int pages = (lines + 49) / 50;` rounds up for 50 lines a page. Yours divides n by threads, a variable." ],
-          "prompt":"Given int n elements and int threads per block, declare int blocks as the smallest block count that covers all n, with integer ceiling division.",
+            "A division of whole numbers throws the rest away. Add something first, so that a partly filled block still counts.",
+            "See HOW MANY BLOCKS. You add one less than the number you divide by. n / threads alone loses the last block, and n / threads + 1 is one too many when n fits exactly.",
+            "`int pages = (lines + 49) / 50;` rounds up for 50 lines on a page. Yours divides n by threads, so the 49 becomes threads - 1." ],
+          "prompt":"int n is the number of elements, and int threads is the number of threads in each block. Both are given. Declare int blocks, the smallest number of blocks that has a thread for every element. Use the ceiling division from the lesson: first add, then divide.",
           "ctx":{"kind":"fn", "sig":"void _q(int n, int threads)"},
           "assertion":{
             "type":"pattern",
@@ -7567,10 +7567,10 @@
         { "id":"cuda_intro_06",
           "tags":["synchronization", "error-handling"],
           "hints":[
-            "Kernel launches are asynchronous. Which runtime call blocks the host until the GPU is done?",
-            "cudaDeviceSynchronize() waits for all earlier GPU work and returns any error from it, including faults inside the kernel. __syncthreads() is a barrier inside a block, not a host call.",
-            "`zero<<<groups, width>>>(buf, len); cudaError_t status = cudaDeviceSynchronize();` waits for zero. Yours launches fill and keeps the result in err." ],
-          "prompt":"Launch fill<<<blocks, threads>>>(out, n), then wait for the GPU to finish with cudaDeviceSynchronize, keeping its return value in cudaError_t err (kernel faults surface there).",
+            "A launch does not wait. A second line makes the host wait until the GPU is done.",
+            "See WAITING FOR THE GPU. cudaDeviceSynchronize() has empty round brackets, and what it returns has the type cudaError_t.",
+            "`zero<<<groups, width>>>(buf, len); cudaError_t state = cudaDeviceSynchronize();` launches zero and waits. Yours launches fill and keeps the status in err." ],
+          "prompt":"out, n, blocks and threads are given on the host. First launch the kernel fill with that many blocks and threads per block, and pass out and n. Then wait for the GPU with cudaDeviceSynchronize, and declare cudaError_t err with what that call returns.",
           "ctx":{"kind":"fn", "sig":"void _q(float* out, int n, int blocks, int threads)", "prelude":"__global__ void fill(float* out, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -7597,10 +7597,10 @@
         { "id":"cuda_intro_07",
           "tags":["launch-config"],
           "hints":[
-            "dim3 takes up to three sizes: x, y, z. Unspecified ones are 1.",
-            "dim3 b(x, y) describes an x by y by 1 block. A single number makes a flat block: dim3(256) is 256 by 1 by 1, not 16 by 16.",
-            "`dim3 tile(8, 8);` is an 8 x 8 block. Yours is 16 x 16 and named block." ],
-          "prompt":"Declare a dim3 named block describing a 16 x 16 thread block (one thread per pixel of a 16 x 16 image tile).",
+            "A dim3 holds up to three sizes: x, y and z. A size that you leave out is 1.",
+            "See TWO OR THREE SIZES: DIM3. The sizes stand in round brackets right behind the name. One single number would make a flat row: dim3 line(256) is 256 wide and 1 high.",
+            "`dim3 tile(8, 8);` is a block of 8 x 8 threads. Yours is 16 x 16 and named block." ],
+          "prompt":"In one line, declare a dim3 named block for a block of 16 x 16 threads: x is 16 and y is 16.",
           "ctx":{"kind":"fn", "sig":"void _q()"},
           "assertion":{
             "type":"pattern",
@@ -7631,10 +7631,10 @@
         { "id":"cuda_intro_08",
           "tags":["thread-indexing"],
           "hints":[
-            "y components give the row, x components give the column. Same formula, two axes.",
-            "Each axis has its own block index, block size and thread index. Never mix .x and .y in one formula; that is the classic 2-D indexing bug.",
-            "`int z = blockIdx.z * blockDim.z + threadIdx.z;` indexes depth. Yours declares row from y, then col from x." ],
-          "prompt":"In a 2-D kernel over a matrix, declare int row from the y components (blockIdx.y, blockDim.y, threadIdx.y), then int col from the x components.",
+            "It is the formula for your place, written twice. y counts rows, and x counts columns.",
+            "See ROWS AND COLUMNS. Each direction has its own block number, block size and place in the block. Never mix .x and .y in one formula.",
+            "`int z = blockIdx.z * blockDim.z + threadIdx.z;` is the same formula for a third direction. Yours makes row from the .y parts, and then col from the .x parts." ],
+          "prompt":"This kernel works on a matrix, with blocks in two directions. First declare int row, the row of this thread: use the formula for the global index with blockIdx.y, blockDim.y and threadIdx.y. Then declare int col, its column, with the .x parts.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(float* img, int w, int h)"},
           "assertion":{
             "type":"pattern",
@@ -7661,10 +7661,10 @@
         { "id":"cuda_intro_09",
           "tags":["kernels"],
           "hints":[
-            "One function, two kinds of caller: CPU code and GPU code. Combine qualifiers.",
-            "__host__ __device__ compiles a function for both sides, so host code and kernels can call it. __device__ alone is GPU-only, and __global__ is for kernels.",
-            "`__host__ __device__ float clamp01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }` works on both sides. Yours is relu, with one comparison." ],
-          "prompt":"Define relu so it can be called from both host and device code: it takes float x and returns x > 0.0f ? x : 0.0f.",
+            "Two kinds of code call this function, so two words stand in front of it.",
+            "See ONE FUNCTION FOR BOTH SIDES. __host__ __device__ builds a function for the CPU and for the GPU. After ? comes the value for yes, and after : the value for no.",
+            "`__host__ __device__ float cap(float v) { return v < 9.0f ? v : 9.0f; }` works on both sides and never gives more than 9. Yours is relu, and it never gives less than 0." ],
+          "prompt":"Define a function named relu that both host code and GPU code can call. It takes float x and returns a float: x itself when x > 0.0f, and 0.0f otherwise. Write that in one return line with ? and :, and compare with x > 0.0f.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7693,10 +7693,10 @@
         { "id":"cuda_intro_10",
           "tags":["launch-config", "thread-indexing"],
           "hints":[
-            "Ceiling-divide each image dimension by the matching block dimension, then launch grid before block.",
-            "dim3 grid(gx, gy) holds the block count per axis: x from the width, y from the height. The launch takes grid first, then block.",
-            "`dim3 g((n + b.x - 1) / b.x); scan<<<g, b>>>(v, n);` covers a 1-D array. Yours covers w and h, then launches conv2d." ],
-          "prompt":"Given int w, int h and dim3 block (16 x 16), declare dim3 grid covering a w x h image (x from w and block.x, y from h and block.y, each by ceiling division), then launch conv2d<<<grid, block>>>(img, w, h).",
+            "Round up twice, once for each direction. Then launch.",
+            "See COVERING AN IMAGE. A dim3 takes x first, then a comma, then y. In the launch the grid comes first, then the block.",
+            "`dim3 g((n + b.x - 1) / b.x); scan<<<g, b>>>(v, n);` covers one row of data. Yours covers w and h, and then launches conv2d." ],
+          "prompt":"img is an image, int w pixels wide and int h pixels high. dim3 block (16 x 16) is given too. First declare dim3 grid with enough blocks to cover the image: x from w and block.x, y from h and block.y, both rounded up. Write both divisions inside the brackets of grid, with block.x and block.y and not with 16. Then launch the kernel conv2d with grid and block, and pass img, w and h.",
           "ctx":{"kind":"fn", "sig":"void _q(float* img, int w, int h, dim3 block)", "prelude":"__global__ void conv2d(float* img, int w, int h) {}"},
           "assertion":{
             "type":"pattern",
@@ -7725,10 +7725,10 @@
         { "id":"cuda_ama_01",
           "tags":["kernels", "thread-indexing"],
           "hints":[
-            "Compute the global index, then guard it before touching memory.",
-            "Grids round up to whole blocks, so the last block has threads past n. if (i < n) keeps them out of range; i <= n lets one extra thread through.",
-            "`__global__ void vec_sub(const float* a, const float* b, float* c, int n)` would set c[i] = a[i] - b[i] behind the same guard. Yours adds." ],
-          "prompt":"Define kernel vec_add(const float* a, const float* b, float* c, int n): declare int i as the global index, and if i < n set c[i] = a[i] + b[i].",
+            "First find your place. Then ask whether it is inside the row.",
+            "See THE SPARE THREADS. i < n keeps them out. i <= n would let one thread too many through, because the last index is n - 1.",
+            "`if (i < n) c[i] = a[i] - b[i];` is the line with the check in a kernel that subtracts. Yours adds, and it needs the kernel and the line with the index around it." ],
+          "prompt":"Define a kernel named vec_add that takes const float* a, const float* b, float* c and int n, in that order. Declare int i as the thread's global index. If i is smaller than n, set c[i] to a[i] + b[i].",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7757,10 +7757,10 @@
         { "id":"cuda_ama_02",
           "tags":["memory-management", "error-handling"],
           "hints":[
-            "cudaMalloc writes the new device address into your pointer, so pass the pointer's address.",
-            "cudaMalloc(&p, bytes) allocates bytes on the device and stores the address in p. The size is in bytes, so multiply the count by sizeof(float). It returns a cudaError_t.",
-            "`cudaError_t st = cudaMalloc(&d_idx, m * sizeof(int));` allocates m ints. Yours allocates n floats into d_x and keeps err." ],
-          "prompt":"Given float* d_x (declared) and int n, allocate room for n floats on the device with cudaMalloc, keeping the returned status in cudaError_t err.",
+            "cudaMalloc has to write into your pointer, so it needs the address of the pointer.",
+            "See MAKING ROOM: CUDAMALLOC. The call takes two things: &, followed by the name of the pointer, and the size in bytes. COUNTING IN BYTES shows how to work out the size.",
+            "`cudaError_t st = cudaMalloc(&d_idx, m * sizeof(int));` makes room for m ints. Yours makes room for n floats for d_x, and the status is named err." ],
+          "prompt":"float* d_x is declared already, and int n is given. Make room for n floats on the device with cudaMalloc, so that d_x points to it. In the same line, declare cudaError_t err with the status that the call returns. Write the size with sizeof(float) inside the call.",
           "ctx":{"kind":"fn", "sig":"void _q(int n)", "pre":"float* d_x;"},
           "assertion":{
             "type":"pattern",
@@ -7790,10 +7790,10 @@
         { "id":"cuda_ama_03",
           "tags":["memory-management"],
           "hints":[
-            "cudaMemcpy takes the destination first, then the source, the bytes and a direction.",
-            "cudaMemcpy(dst, src, bytes, kind) follows memcpy's argument order. Uploading input uses cudaMemcpyHostToDevice, and the size is in bytes.",
-            "`cudaMemcpy(d_ids, h_ids, m * sizeof(int), cudaMemcpyHostToDevice);` uploads ints. Yours uploads n floats from h_x to d_x." ],
-          "prompt":"Copy the input batch, n floats, from host pointer h_x to device pointer d_x with cudaMemcpy.",
+            "Where to comes first, then where from.",
+            "See COPYING IN AND BACK. The call takes four things: where to, where from, the bytes and the direction. The name of the direction says host to device.",
+            "`cudaMemcpy(d_ids, h_ids, m * sizeof(int), cudaMemcpyHostToDevice);` copies m ints to the device. Yours copies n floats from h_x to d_x." ],
+          "prompt":"n floats stand in the row h_x on the host, and d_x points to room for them on the device. Copy them to the device with cudaMemcpy. Write the size with sizeof(float) inside the call.",
           "ctx":{"kind":"fn", "sig":"void _q(float* d_x, const float* h_x, int n)"},
           "assertion":{
             "type":"pattern",
@@ -7821,10 +7821,10 @@
         { "id":"cuda_ama_04",
           "tags":["memory-management"],
           "hints":[
-            "Same call as an upload, but now the host pointer is the destination.",
-            "Downloading results uses cudaMemcpyDeviceToHost with the host buffer first. Plain memcpy cannot read device memory.",
-            "`cudaMemcpy(h_ids, d_ids, m * sizeof(int), cudaMemcpyDeviceToHost);` downloads ints. Yours copies n floats from d_out to h_out." ],
-          "prompt":"Copy the model's n predictions back from device pointer d_out to host pointer h_out with cudaMemcpy.",
+            "It is the same call as for the way in. But now the host row is where the data goes to.",
+            "See COPYING IN AND BACK. The goal comes first, so h_out does. The direction for the way back is cudaMemcpyDeviceToHost.",
+            "`cudaMemcpy(h_ids, d_ids, m * sizeof(int), cudaMemcpyDeviceToHost);` copies m ints back. Yours copies n floats from d_out to h_out." ],
+          "prompt":"A kernel left its results on the device: n floats, and d_out points to them. Copy them to the row h_out on the host with cudaMemcpy. Write the size with sizeof(float) inside the call.",
           "ctx":{"kind":"fn", "sig":"void _q(float* h_out, const float* d_out, int n)"},
           "assertion":{
             "type":"pattern",
@@ -7852,10 +7852,10 @@
         { "id":"cuda_ama_05",
           "tags":["error-handling"],
           "hints":[
-            "Launch errors are reported by a runtime call made after the launch. Turn the code into text before printing.",
-            "cudaGetLastError() returns the error from the most recent launch. cudaGetErrorString(err) gives readable text; printing err itself shows only a number.",
-            "`cudaError_t st = cudaDeviceSynchronize(); if (st != cudaSuccess) std::cerr << \"sync failed\\n\";` checks a sync. Yours checks the launch and prints the error string." ],
-          "prompt":"Right after a launch, store cudaGetLastError() in cudaError_t err and, if err is not cudaSuccess, print cudaGetErrorString(err) and a newline to std::cerr.",
+            "First ask for the status of the launch. Then one if decides whether there is something to print.",
+            "See DID IT WORK: ERRORS. cudaGetLastError() belongs right after the launch. std::cerr takes texts with << just like std::cout, and cudaGetErrorString turns the status into a text.",
+            "`cudaError_t st = cudaDeviceSynchronize(); if (st != cudaSuccess) std::cerr << \"sync failed\\n\";` checks another call and prints a fixed text. Yours checks the launch and prints the text for err." ],
+          "prompt":"A kernel was launched in the line before, so do not launch it again. Declare cudaError_t err with what cudaGetLastError() returns. If err is not cudaSuccess, print cudaGetErrorString(err) and then a newline, in one std::cerr line.",
           "ctx":{"kind":"fn", "sig":"void _q(float* out, int n, int blocks, int threads)", "pre":"fill<<<blocks, threads>>>(out, n);", "prelude":"__global__ void fill(float* out, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -7885,10 +7885,10 @@
         { "id":"cuda_ama_06",
           "tags":["memory-management"],
           "hints":[
-            "There is a device counterpart of memset. Its size is in bytes too.",
-            "cudaMemset(ptr, value, bytes) sets every byte of a device buffer. All-zero bytes make 0.0f floats, so value 0 works. Host memset cannot touch device memory.",
-            "`cudaMemset(d_mask, 0, m * sizeof(int));` clears m ints. Yours clears n floats in d_grad." ],
-          "prompt":"Zero the gradient buffer d_grad (n floats, on the device) with cudaMemset.",
+            "cudaMemset takes three things, and the size is in bytes.",
+            "See FILLING WITH ZEROS. First the pointer, then the value for every byte, then the number of bytes. The value is a whole number, 0.",
+            "`cudaMemset(d_mask, 0, m * sizeof(int));` sets m ints to zero. Yours sets n floats, and the pointer is d_grad." ],
+          "prompt":"d_grad points to n floats on the device. Set them all to zero with cudaMemset. Write the size with sizeof(float) inside the call.",
           "ctx":{"kind":"fn", "sig":"void _q(float* d_grad, int n)"},
           "assertion":{
             "type":"pattern",
@@ -7916,10 +7916,10 @@
         { "id":"cuda_ama_07",
           "tags":["kernels", "thread-indexing"],
           "hints":[
-            "Leave the kernel immediately when the thread has no element, then do the work.",
-            "An early return is the mirror image of wrapping the work in if (i < n). Test with >=: i == n is already out of range.",
-            "`if (i >= n) return; y[i] += a;` shifts y by a after the same guard. Yours multiplies x[i] by s inside the kernel scale." ],
-          "prompt":"Define kernel scale(float* x, float s, int n) that scales activations in place: declare int i as the global index, return early if i >= n, then multiply x[i] by s.",
+            "The spare threads leave first. After that line, i is always inside the row.",
+            "See THE SPARE THREADS. return; ends the work of one thread. Ask with >=, because i == n is outside the row already. CHANGING A ROW IN PLACE shows a short way to multiply.",
+            "`if (i >= n) return; y[i] += a;` adds a to each element after the same check. Yours multiplies x[i] by s, inside the kernel scale." ],
+          "prompt":"Define a kernel named scale that takes float* x, float s and int n, in that order. It multiplies every element of x by s, in place. Declare int i as the thread's global index. If i is n or more, return early. Then multiply x[i] by s.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7947,10 +7947,10 @@
         { "id":"cuda_ama_08",
           "tags":["kernels"],
           "hints":[
-            "Guard the index, then replace each element with the larger of itself and zero.",
-            "fmaxf(a, b) is the float maximum in device code. ReLU keeps positives and turns negatives into 0; fminf would do the opposite.",
-            "`if (i < n) x[i] = fminf(x[i], 6.0f);` caps values at 6, the top half of ReLU6. Yours floors at 0 with fmaxf." ],
-          "prompt":"Define kernel relu(float* x, int n) that applies ReLU in place: declare int i as the global index and, if i < n, set x[i] = fmaxf(x[i], 0.0f).",
+            "Check the index first. Then put the larger of two values back into the same element.",
+            "See CHANGING A ROW IN PLACE. fmaxf gives the larger of two floats. With 0.0f as the second one, the result is never negative.",
+            "`if (i < n) x[i] = fminf(x[i], 6.0f);` lets no element be more than 6. Yours lets no element be less than 0, with fmaxf." ],
+          "prompt":"Define a kernel named relu that takes float* x and int n. It works in place: it turns every negative element into 0 and keeps the others. Declare int i as the thread's global index. If i is smaller than n, set x[i] to fmaxf(x[i], 0.0f).",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7978,10 +7978,10 @@
         { "id":"cuda_ama_09",
           "tags":["memory-management"],
           "hints":[
-            "Unified memory has its own allocator, called the same way as cudaMalloc.",
-            "cudaMallocManaged(&p, bytes) returns one pointer valid on host and device; the driver migrates pages on demand. cudaMalloc memory is device-only.",
-            "`cudaMallocManaged(&counts, m * sizeof(int));` makes m managed ints. Yours allocates n floats into data." ],
-          "prompt":"Given float* data (declared) and int n, allocate n floats of unified (managed) memory, reachable from host and device, with cudaMallocManaged.",
+            "This call takes the same two things as cudaMalloc.",
+            "See ONE POINTER FOR BOTH SIDES. First comes the address of the pointer, with &, then the size in bytes.",
+            "`cudaMallocManaged(&counts, m * sizeof(int));` makes room for m ints. Yours makes room for n floats, and the pointer is data." ],
+          "prompt":"float* data is declared already, and int n is given. Make room for n floats that host and device can both use, with cudaMallocManaged. data has to point to it. Write the size with sizeof(float) inside the call. You need not keep the status.",
           "ctx":{"kind":"fn", "sig":"void _q(int n)", "pre":"float* data;"},
           "assertion":{
             "type":"pattern",
@@ -8009,10 +8009,10 @@
         { "id":"cuda_ama_10",
           "tags":["kernels", "thread-indexing"],
           "hints":[
-            "In a row-major matrix, the column of flat index i is its remainder by cols.",
-            "i / cols is the row and i % cols the column. A bias is per column, so index it by the column, and keep the i < n guard.",
-            "`if (i < n) out[i] *= scale[i / cols];` scales each row by its own factor. Yours adds a per-column bias." ],
-          "prompt":"Define kernel add_bias(float* out, const float* bias, int n, int cols): out holds n values of a row-major matrix with cols columns. Declare int i as the global index and, if i < n, add bias[i % cols] to out[i].",
+            "Each element gets the bias of its own column.",
+            "See A MATRIX IN ONE ROW. i / cols is the row of element i, and i % cols is its column. The check i < n stays as in the other kernels.",
+            "`if (i < n) out[i] *= gain[i / cols];` multiplies each row by a number of its own. Yours adds a number for each column." ],
+          "prompt":"Define a kernel named add_bias that takes float* out, const float* bias, int n and int cols, in that order. out holds a matrix row after row: n elements in all, with cols columns. bias has one number for each column. Declare int i as the thread's global index. If i is smaller than n, add bias[i % cols] to out[i].",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -8041,10 +8041,10 @@
         { "id":"cuda_int_01",
           "tags":["memory-spaces", "tiling"],
           "hints":[
-            "One qualifier puts an array in on-chip memory shared by the whole block.",
-            "__shared__ variables exist once per block and every thread in it sees them. They cannot have initialisers. Without the qualifier the array belongs to each thread.",
-            "`__shared__ int hist[64];` gives each block 64 shared counters. Yours holds 256 floats named tile." ],
-          "prompt":"Inside a kernel, declare a shared-memory array named tile of 256 floats, shared by every thread of the block.",
+            "One word in front of the row puts it into shared memory.",
+            "See MEMORY FOR ONE BLOCK. With __shared__ in front there is one copy for each block. Without it, each thread would have a row of its own.",
+            "`__shared__ int hist[64];` is a shared row of 64 ints. Yours holds 256 floats and is named tile." ],
+          "prompt":"Inside a kernel, declare tile: a row of 256 floats in shared memory, with one copy for the whole block. It gets no start values.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* in)"},
           "assertion":{
             "type":"pattern",
@@ -8073,10 +8073,10 @@
         { "id":"cuda_int_02",
           "tags":["memory-spaces", "synchronization"],
           "hints":[
-            "Write your slot first, then make every thread wait before anyone reads.",
-            "__syncthreads() is a block-wide barrier: no thread passes until all arrive, so writes before it are visible after it. __syncwarp() covers only 32 threads.",
-            "`buf[threadIdx.x] = src[g]; __syncthreads();` stages src into buf. Yours copies in[i] into tile." ],
-          "prompt":"Given __shared__ float tile[256], int i (global index) and const float* in, copy in[i] into tile[threadIdx.x], then place a block-wide barrier so no thread reads the tile before every thread has written its slot.",
+            "First every thread writes, then all of them wait.",
+            "See WAITING FOR THE BLOCK. The place of a thread in its block is threadIdx.x. The barrier is __syncthreads(), with empty round brackets.",
+            "`buf[threadIdx.x] = src[g]; __syncthreads();` does this for a row named buf. Yours copies in[i] into tile." ],
+          "prompt":"Given are the shared row tile with 256 floats, const float* in, and int i, the thread's global index. First copy in[i] into tile, to the thread's own place in its block. Then write the barrier for the whole block, so that nobody reads tile before every thread has written.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* in)", "pre":"__shared__ float tile[256];\nint i = blockIdx.x * blockDim.x + threadIdx.x;"},
           "assertion":{
             "type":"pattern",
@@ -8107,10 +8107,10 @@
         { "id":"cuda_int_03",
           "tags":["memory-spaces"],
           "hints":[
-            "Small read-only data that every thread reads goes in a special file-scope memory space.",
-            "__constant__ arrays live in cached device constant memory, broadcast when a warp reads one address. Declare them at file scope with a fixed size.",
-            "`__constant__ int offsets[4];` holds four read-only ints. Yours holds 9 floats named conv_w." ],
-          "prompt":"At file scope, declare a __constant__ array named conv_w of 9 floats: the weights of a 3 x 3 convolution filter, read by every thread.",
+            "One word in front of the row puts it into constant memory.",
+            "See CONSTANT MEMORY. __constant__ stands in front of a normal array with its size in square brackets.",
+            "`__constant__ int offsets[4];` is a row of 4 ints that all threads can read. Yours holds 9 floats and is named conv_w." ],
+          "prompt":"Outside any function, declare conv_w: one row of 9 floats in constant memory. The host will fill it in later, so give no values here.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -8137,10 +8137,10 @@
         { "id":"cuda_int_04",
           "tags":["memory-management", "memory-spaces"],
           "hints":[
-            "Constant memory is filled from the host with a symbol-aware copy, not plain cudaMemcpy.",
-            "cudaMemcpyToSymbol(symbol, src, bytes) copies host data into a __constant__ or __device__ variable. The symbol comes first and the size is in bytes.",
-            "`cudaMemcpyToSymbol(offsets, h_off, 4 * sizeof(int));` uploads four ints. Yours uploads 9 floats from h_w into conv_w." ],
-          "prompt":"Upload the 9 filter weights from host array const float* h_w into the __constant__ array conv_w with cudaMemcpyToSymbol.",
+            "Constant memory has a copy call of its own. Where to comes first.",
+            "See CONSTANT MEMORY. The call takes three things: the plain name of the row in constant memory, the host pointer, and the size in bytes.",
+            "`cudaMemcpyToSymbol(offsets, h_off, 4 * sizeof(int));` copies four ints. Yours copies 9 floats from h_w into conv_w." ],
+          "prompt":"conv_w is a row of 9 floats in constant memory. The host has the 9 numbers in const float* h_w. Copy them into conv_w with cudaMemcpyToSymbol. Write the size with sizeof.",
           "ctx":{"kind":"fn", "sig":"void _q(const float* h_w)", "prelude":"__constant__ float conv_w[9];"},
           "assertion":{
             "type":"pattern",
@@ -8170,10 +8170,10 @@
         { "id":"cuda_int_05",
           "tags":["tiling"],
           "hints":[
-            "Walk k across the tile: a row of As times a column of Bs.",
-            "Each output element is the dot product of a row of A's tile and a column of B's tile. The shared index k is the column of As and the row of Bs. Accumulate with +=.",
-            "`for (int k = 0; k < 8; ++k) acc += P[ty][k] * Q[k][tx];` uses 8 x 8 tiles named P and Q. Yours uses 16 x 16 tiles As and Bs, into sum." ],
-          "prompt":"Tiled matmul, inner step: given __shared__ float As[16][16] and Bs[16][16], int tx, ty and float sum, loop int k from 0 while k < 16, adding As[ty][k] * Bs[k][tx] to sum.",
+            "k walks along a row of As and down a column of Bs at the same time.",
+            "See MULTIPLYING TWO MATRICES. The first with the first, the second with the second, and so on. += adds each product to the sum.",
+            "`for (int k = 0; k < 8; ++k) acc += P[ty][k] * Q[k][tx];` works with tiles of 8 x 8. Yours has 16 x 16, the tiles As and Bs, and adds to sum." ],
+          "prompt":"This is the inner step of a matmul. The tiles As and Bs are shared tables of 16 x 16 floats. int tx, int ty and float sum are given. Write one for loop: int k starts at 0 and runs while k < 16, and each round adds As[ty][k] * Bs[k][tx] to sum.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()", "pre":"__shared__ float As[16][16];\n__shared__ float Bs[16][16];\nint tx = threadIdx.x, ty = threadIdx.y;\nfloat sum = 0.0f;"},
           "assertion":{
             "type":"pattern",
@@ -8201,10 +8201,10 @@
         { "id":"cuda_int_06",
           "tags":["tiling", "coalescing"],
           "hints":[
-            "A's tile slides along the row; B's tile slides down the column. t picks which tile.",
-            "Tile t covers columns t * 16 to t * 16 + 15 of A and the same rows of B. Each thread loads one element of each, so consecutive tx touch consecutive addresses.",
-            "`Ts[ty][tx] = M[r * w + t * 8 + tx];` loads an 8-wide tile from M. Yours loads both As and Bs with 16-wide tiles." ],
-          "prompt":"Load tile t of an n x n row-major matmul: As[ty][tx] gets A at (row, t * 16 + tx) and Bs[ty][tx] gets B at (t * 16 + ty, col). Write the two assignments, As first.",
+            "As[ty][tx] has two brackets, but A is a pointer. So it needs one index, made from the row and the column.",
+            "See TILE BY TILE. With n columns, the element in row r and column c has the index r * n + c. For B the row is a sum, so it needs round brackets before you multiply.",
+            "`Ts[ty][tx] = M[r * w + t * 8 + tx];` loads a tile of 8 x 8 from a matrix with w columns. Yours loads As and Bs, with 16 and with n columns." ],
+          "prompt":"A and B are n x n matrices. Each is stored row after row behind a const float*. n, row, col, tx, ty and t, the number of the tile, are given as ints. Tiles are 16 x 16. Write two lines with no help variables. First set As[ty][tx] to the element of A whose row is row and whose column is t * 16 + tx. Then set Bs[ty][tx] to the element of B whose row is t * 16 + ty and whose column is col.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* A, const float* B, int n, int t)", "pre":"__shared__ float As[16][16];\n__shared__ float Bs[16][16];\nint tx = threadIdx.x, ty = threadIdx.y;\nint row = blockIdx.y * 16 + ty;\nint col = blockIdx.x * 16 + tx;"},
           "assertion":{
             "type":"pattern",
@@ -8233,10 +8233,10 @@
         { "id":"cuda_int_07",
           "tags":["memory-spaces"],
           "hints":[
-            "Dynamic shared memory has no size in the declaration. It is declared extern.",
-            "extern __shared__ T name[]; declares an unsized shared array whose bytes come from the launch's third value. There is one such buffer per kernel; carve it up yourself.",
-            "`extern __shared__ int scratch[];` gives a dynamically sized int buffer. Yours holds floats and is named buf." ],
-          "prompt":"Inside a kernel, declare a dynamically sized shared-memory float array named buf whose byte size is set by the launch.",
+            "The square brackets stay empty, and one more word stands in front.",
+            "See A SIZE KNOWN ONLY AT THE LAUNCH. extern says that the size is set somewhere else.",
+            "`extern __shared__ int scratch[];` is such a row of ints. Yours holds floats and is named buf." ],
+          "prompt":"Inside a kernel, declare buf: a row of floats in shared memory. Its size is not written here, because the launch sets it.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
           "assertion":{
             "type":"pattern",
@@ -8263,10 +8263,10 @@
         { "id":"cuda_int_08",
           "tags":["launch-config", "memory-spaces"],
           "hints":[
-            "The dynamic shared-memory size is the third value of the launch configuration, in bytes.",
-            "kernel<<<grid, block, bytes>>> reserves bytes of extern __shared__ memory per block. One float per thread needs threads times sizeof(float) bytes.",
-            "`scan<<<groups, width, width * sizeof(int)>>>(v, n);` reserves one int per thread. Yours launches softmax with rows blocks of threads floats." ],
-          "prompt":"Launch softmax with one block per row (rows blocks of threads threads) and threads * sizeof(float) bytes of dynamic shared memory, passing x and cols.",
+            "The launch has a third value: how many bytes of shared memory each block gets.",
+            "See A SIZE KNOWN ONLY AT THE LAUNCH. After the blocks and the threads comes the number of bytes: how many floats, times the size of one.",
+            "`scan<<<groups, width, width * sizeof(int)>>>(v, n);` gives each block room for one int per thread. Yours launches softmax, with floats." ],
+          "prompt":"softmax is a kernel with a shared row whose size comes from the launch. int rows, int threads, float* x and int cols are given. Launch softmax with rows blocks of threads threads. Give each block room for threads floats: write that size inside the launch, in bytes and with sizeof(float). Pass x and cols.",
           "ctx":{"kind":"fn", "sig":"void _q(float* x, int rows, int cols, int threads)", "prelude":"__global__ void softmax(float* x, int cols) {}"},
           "assertion":{
             "type":"pattern",
@@ -8293,10 +8293,10 @@
         { "id":"cuda_int_09",
           "tags":["memory-spaces", "performance"],
           "hints":[
-            "Add one column of padding so a column read does not hit the same bank 32 times.",
-            "Shared memory has 32 four-byte banks. With 32 columns, every element of a column sits in one bank; a row length of 33 spreads a column over all 32 banks.",
-            "`__shared__ float t8[8][9];` is the same padding trick for an 8 x 8 tile. Yours pads a 32 x 32 tile named tile." ],
-          "prompt":"For a 32 x 32 matrix transpose, declare a shared tile of floats named tile with 32 rows and 33 columns: the extra column keeps column reads free of bank conflicts.",
+            "A table has two pairs of square brackets. The rows come first.",
+            "See ONE EXTRA COLUMN: BANK CONFLICTS. TABLES WITH TWO BRACKETS shows how a table is declared: the word for shared memory, the type, the name, then rows and columns.",
+            "`__shared__ float t8[8][9];` has 8 rows and one extra column. Yours has 32 rows and is named tile." ],
+          "prompt":"Inside a kernel, declare tile: a shared table of floats with 32 rows and 33 columns. The kernel uses 32 columns to swap the rows and columns of a matrix. The extra one avoids bank conflicts.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
           "assertion":{
             "type":"pattern",
@@ -8323,10 +8323,10 @@
         { "id":"cuda_int_10",
           "tags":["thread-indexing", "performance"],
           "hints":[
-            "Start at the global index, then jump by the whole grid's thread count each step.",
-            "A grid-stride loop lets any grid cover any n: each thread handles i, i + stride, i + 2 * stride and so on, where the stride is every thread in the grid. Stepping by blockDim.x alone overlaps blocks.",
-            "`for (int r = blockIdx.y * blockDim.y + threadIdx.y; r < rows; r += blockDim.y * gridDim.y) v[r] = 0.0f;` strides on y. Yours strides on x and scales x[i] by s." ],
-          "prompt":"Grid-stride loop: given float* x, float s and int n, start int i at the thread's global index and step it by the grid's total thread count (blockDim.x * gridDim.x) while i < n, scaling each x[i] by s.",
+            "Each thread starts at its own place and then jumps over all the other threads.",
+            "See STEPPING OVER THE GRID. The three parts of the loop are: start at the global index, go on while i < n, add the stride. A step of only blockDim.x would do some elements twice.",
+            "`for (int r = blockIdx.y * blockDim.y + threadIdx.y; r < rows; r += blockDim.y * gridDim.y) v[r] = 0.0f;` is such a loop with y. Yours uses x and multiplies x[i] by s." ],
+          "prompt":"float* x, float s and int n are given. Write a grid-stride loop that multiplies elements of x by s. int i starts at the thread's global index, and the loop runs while i < n. Each step adds the number of threads in the whole grid to i: blockDim.x * gridDim.x. Each round multiplies x[i] by s. Use no help variable.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(float* x, float s, int n)"},
           "assertion":{
             "type":"pattern",
@@ -8355,10 +8355,10 @@
         { "id":"cuda_exp_01",
           "tags":["warps", "thread-indexing"],
           "hints":[
-            "A warp is 32 threads. The remainder gives the position inside it; the quotient gives which warp.",
-            "threadIdx.x % 32 is the lane, 0 to 31, and threadIdx.x / 32 the warp's index within the block. The built-in warpSize is 32 on every current GPU.",
-            "`int quad = threadIdx.x % 4; int group = threadIdx.x / 4;` splits a block into groups of 4. Yours splits it into warps of 32." ],
-          "prompt":"Declare int lane, this thread's position within its warp, as threadIdx.x % 32, then int warp, which warp of the block it is in, as threadIdx.x / 32.",
+            "One of them is a division, and the other is what is left over.",
+            "See WARPS AND LANES. % gives the place in a group, and / gives the number of the group. threadIdx is a bundle, so take its .x.",
+            "`int quad = threadIdx.x % 4; int group = threadIdx.x / 4;` does this for groups of 4. Yours has groups of 32 and other names." ],
+          "prompt":"A warp has 32 threads. First declare int lane, this thread's place in its warp: the remainder of threadIdx.x divided by 32. Then declare int warp, the number of its warp in the block: threadIdx.x divided by 32.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
           "assertion":{
             "type":"pattern",
@@ -8387,10 +8387,10 @@
         { "id":"cuda_exp_02",
           "tags":["coalescing"],
           "hints":[
-            "Neighbouring threads have neighbouring col, so col should be the fastest-changing part of the offset.",
-            "A warp's loads coalesce when consecutive threads read consecutive addresses. In row-major storage the column is the unit-stride index and the row is scaled by the row length.",
-            "`int start = plane * (rows * cols) + row * cols;` is where a row begins in a 3-D array. Yours is the element offset of (row, col)." ],
-          "prompt":"Threads of a warp have consecutive col values. Declare int idx, the offset of (row, col) in a row-major rows x cols matrix, so the warp's loads in[idx] are coalesced.",
+            "Skip the full rows before yours, then add the column.",
+            "See READING SIDE BY SIDE. Each full row has cols elements. The column is added on its own, so the next thread reads the next element.",
+            "`int start = plane * (rows * cols) + row * cols;` is where a row begins in a stack of matrices. Yours has one matrix and also adds the column." ],
+          "prompt":"const float* in is a matrix with rows rows and cols columns, stored row after row. int row and int col are given. Threads that stand side by side have col values side by side. Declare int idx, the index of the element in that row and that column. Then the reads in[idx] of a warp are coalesced.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* in, int rows, int cols)", "pre":"int row = blockIdx.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;"},
           "assertion":{
             "type":"pattern",
@@ -8417,10 +8417,10 @@
         { "id":"cuda_exp_03",
           "tags":["streams-events"],
           "hints":[
-            "Declare the handle, then let the runtime fill it by passing its address.",
-            "cudaStream_t is an opaque handle. cudaStreamCreate(&s) creates a new stream and writes it into s. Stream 0 is the legacy default stream, not a new one.",
-            "`cudaEvent_t done; cudaEventCreate(&done);` creates an event the same way. Yours creates a stream named s." ],
-          "prompt":"Declare a cudaStream_t named s and create it with cudaStreamCreate.",
+            "The first line declares an empty variable. The call then writes the stream into it.",
+            "See QUEUES FOR THE GPU: STREAMS. cudaStreamCreate needs the address of your variable, so put & in front of its name.",
+            "`cudaEvent_t done; cudaEventCreate(&done);` does the same for an event, another CUDA type. Yours makes a stream named s." ],
+          "prompt":"Declare a cudaStream_t named s. Then make the stream with cudaStreamCreate. You need not keep the status.",
           "ctx":{"kind":"fn", "sig":"void _q()"},
           "assertion":{
             "type":"pattern",
@@ -8448,10 +8448,10 @@
         { "id":"cuda_exp_04",
           "tags":["streams-events", "launch-config"],
           "hints":[
-            "A launch takes up to four configuration values: grid, block, shared bytes, stream.",
-            "kernel<<<grid, block, bytes, stream>>> queues the launch on that stream. To name a stream you must also give the shared-memory bytes, here 0.",
-            "`scale<<<groups, width, 0, copy_stream>>>(v, n);` queues scale on copy_stream. Yours queues relu on s." ],
-          "prompt":"Launch relu on stream s, with no dynamic shared memory, using blocks blocks of threads threads and passing x and n.",
+            "A launch can have four values: blocks, threads, bytes and stream.",
+            "See QUEUES FOR THE GPU: STREAMS. The stream is the fourth value. The third one is the size of the shared memory, and you cannot leave it out.",
+            "`scale<<<groups, width, 0, copy_stream>>>(v, n);` launches scale in the stream copy_stream. Yours launches relu in s." ],
+          "prompt":"int blocks, int threads, float* x, int n and a stream named s are given. Launch the kernel relu in the stream s, with that many blocks and that many threads in each block. It needs no dynamic shared memory. Pass x and n.",
           "ctx":{"kind":"fn", "sig":"void _q(float* x, int n, int blocks, int threads, cudaStream_t s)", "prelude":"__global__ void relu(float* x, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -8478,10 +8478,10 @@
         { "id":"cuda_exp_05",
           "tags":["streams-events", "memory-management"],
           "hints":[
-            "The async copy takes the same arguments as cudaMemcpy, plus a stream at the end.",
-            "cudaMemcpyAsync(dst, src, bytes, kind, stream) returns at once and runs in stream order, overlapping work in other streams. It only overlaps when the host buffer is pinned.",
-            "`cudaMemcpyAsync(h_out, d_out, m * sizeof(float), cudaMemcpyDeviceToHost, s2);` downloads on s2. Yours uploads the next batch on s." ],
-          "prompt":"Copy the next batch, n floats from pinned host buffer h_batch to d_batch, asynchronously on stream s so it overlaps the current kernel.",
+            "It takes the same four things as cudaMemcpy, and one more at the end.",
+            "See COPIES THAT DO NOT WAIT. The order is: where to, where from, bytes, direction, stream. The direction is the one that says host to device.",
+            "`cudaMemcpyAsync(h_out, d_out, m * sizeof(float), cudaMemcpyDeviceToHost, s2);` copies results back in the stream s2. Yours copies to the device, in s." ],
+          "prompt":"h_batch is a row of n floats in pinned memory on the host. Copy them to d_batch on the device with cudaMemcpyAsync, in the stream s. Write the size with sizeof(float) inside the call.",
           "ctx":{"kind":"fn", "sig":"void _q(float* d_batch, const float* h_batch, int n, cudaStream_t s)"},
           "assertion":{
             "type":"pattern",
@@ -8508,10 +8508,10 @@
         { "id":"cuda_exp_06",
           "tags":["memory-management", "performance"],
           "hints":[
-            "Pinned host memory comes from a CUDA allocator, not malloc.",
-            "cudaMallocHost(&p, bytes) allocates page-locked host memory the GPU can copy from directly, which async copies need to overlap. Free it with cudaFreeHost.",
-            "`cudaMallocHost(&h_ids, m * sizeof(int));` pins m ints. Yours pins n floats in h_batch." ],
-          "prompt":"Given float* h_batch (declared) and int n, allocate n floats of page-locked (pinned) host memory into h_batch with cudaMallocHost, so async copies from it can overlap compute.",
+            "This call takes the same two things as cudaMalloc.",
+            "See COPIES THAT DO NOT WAIT. First comes the address of the pointer, with &, then the size in bytes. The room is on the host.",
+            "`cudaMallocHost(&h_ids, m * sizeof(int));` makes room for m ints. Yours makes room for n floats, and the pointer is h_batch." ],
+          "prompt":"float* h_batch is declared already, and int n is given. Make room for n floats of pinned memory on the host with cudaMallocHost, so that h_batch points to it. Write the size with sizeof(float) inside the call. You need not keep the status.",
           "ctx":{"kind":"fn", "sig":"void _q(int n)", "pre":"float* h_batch;"},
           "assertion":{
             "type":"pattern",
@@ -8538,10 +8538,10 @@
         { "id":"cuda_exp_07",
           "tags":["launch-config", "performance"],
           "hints":[
-            "The occupancy helper writes two results through pointers: the minimum grid size, then the block size.",
-            "cudaOccupancyMaxPotentialBlockSize(&minGrid, &blockSize, kernel, smemBytes, blockLimit) suggests the block size with the best occupancy. Pass the kernel by name; do not call it.",
-            "`cudaOccupancyMaxPotentialBlockSize(&g, &b, scale, 1024, 0);` sizes scale with 1 KB of shared memory. Yours sizes relu with 0 bytes into min_grid and block." ],
-          "prompt":"Given int min_grid and int block, let the occupancy API choose relu's block size: call cudaOccupancyMaxPotentialBlockSize with &min_grid, &block, relu, 0 bytes of dynamic shared memory and no block-size limit (0).",
+            "The call writes two results into your variables, so it needs their addresses.",
+            "See HOW FULL IS THE GPU: OCCUPANCY. The order is: grid, block size, kernel, bytes, limit. The kernel is only named and not called, so it has no round brackets.",
+            "`cudaOccupancyMaxPotentialBlockSize(&g, &b, scale, 1024, 0);` asks for a kernel named scale that uses 1024 bytes. Yours asks for relu with 0 bytes and writes into min_grid and block." ],
+          "prompt":"int min_grid and int block are given. Let CUDA suggest a block size for the kernel relu, with cudaOccupancyMaxPotentialBlockSize. The call writes the smallest grid into min_grid and the block size into block. relu uses 0 bytes of dynamic shared memory, and 0 stands for no limit on the block size. Pass all five values.",
           "ctx":{"kind":"fn", "sig":"void _q()", "pre":"int min_grid = 0, block = 0;", "prelude":"__global__ void relu(float* x, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -8568,10 +8568,10 @@
         { "id":"cuda_exp_08",
           "tags":["launch-config", "performance"],
           "hints":[
-            "The bound is a qualifier on the kernel itself, written between void and the name.",
-            "__launch_bounds__(maxThreads) promises the kernel never runs with more threads per block, so the compiler can budget registers. A second argument would be minimum blocks per SM.",
-            "`__global__ void __launch_bounds__(128) softmax_row(float* x, int cols) {}` caps at 128 threads. Yours is layer_norm, capped at 256." ],
-          "prompt":"Declare a kernel layer_norm taking float* x and int n, with an empty body, that promises at most 256 threads per block with __launch_bounds__(256) placed between void and the name.",
+            "The promise belongs to the first line of the kernel, before its name.",
+            "See HOW FULL IS THE GPU: OCCUPANCY. __launch_bounds__ has two underscores on each side, and the number of threads stands in its round brackets.",
+            "`__global__ void __launch_bounds__(128) softmax_row(float* x, int cols) {}` promises at most 128 threads. Yours is layer_norm, with at most 256." ],
+          "prompt":"Declare a kernel named layer_norm with an empty body, {}. It takes float* x and int n, in that order. Promise with __launch_bounds__ that a block of it never has more than 256 threads. The promise stands between void and the name.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -8599,10 +8599,10 @@
         { "id":"cuda_exp_09",
           "tags":["streams-events", "performance"],
           "hints":[
-            "The elapsed-time call writes milliseconds through a pointer and takes start before stop.",
-            "cudaEventElapsedTime(&ms, start, stop) stores the time between two recorded events. Both must be recorded and stop synchronized; swapping them gives a negative time.",
-            "`float t_ms = 0.0f; cudaEventElapsedTime(&t_ms, t0, t1);` times t0 to t1. Yours declares ms and times start to stop." ],
-          "prompt":"Time the forward pass: events start and stop were recorded around it and stop has been synchronized. Declare float ms = 0.0f, then fill it with cudaEventElapsedTime.",
+            "The call writes the time into your float, so it needs the address of ms.",
+            "See TIMING THE GPU: EVENTS. The order is: the address of the float, the first event, the second event. The result is in milliseconds.",
+            "`float t_ms = 0.0f; cudaEventElapsedTime(&t_ms, t0, t1);` measures from t0 to t1. Yours is named ms and measures from start to stop." ],
+          "prompt":"The events start and stop were recorded before and after some work, and the host has waited for stop. Declare float ms with the value 0.0f. Then let cudaEventElapsedTime write the time from start to stop into ms.",
           "ctx":{"kind":"fn", "sig":"void _q(cudaEvent_t start, cudaEvent_t stop)"},
           "assertion":{
             "type":"pattern",
@@ -8632,10 +8632,10 @@
         { "id":"cuda_exp_10",
           "tags":["coalescing", "performance"],
           "hints":[
-            "View the float array as an array of float4 and index it once.",
-            "reinterpret_cast<const float4*>(p)[k] loads 16 bytes in one instruction: floats 4k to 4k + 3. The index already counts float4s, so do not multiply it by 4. Keep the const.",
-            "`int2 pair = reinterpret_cast<const int2*>(ids)[j];` loads two ints at once. Yours loads a float4 from x at i." ],
-          "prompt":"Vectorized load: given const float* x and int i, use reinterpret_cast to view x as const float4* and load its element i into float4 v (four floats in one 16-byte transaction).",
+            "First look at x as a row of float4. Then one index is enough.",
+            "See SEVERAL NUMBERS IN ONE READ. The new pointer type stands between < and >, the pointer in round brackets, and the index in square brackets. The index counts float4s, so do not multiply it by 4.",
+            "`int2 pair = reinterpret_cast<const int2*>(ids)[j];` reads two ints at once. Yours reads four floats from x, with the index i." ],
+          "prompt":"const float* x and int i are given. Read x as a row of float4 with reinterpret_cast<const float4*>, and take the element i of that row. Put it into a new float4 named v, all in one line.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* x, int i)"},
           "assertion":{
             "type":"pattern",
@@ -8665,10 +8665,10 @@
         { "id":"cuda_mas_01",
           "tags":["warps", "atomics-reductions"],
           "hints":[
-            "Halve the shuffle distance each step and add the value held by the lane that far away.",
-            "__shfl_down_sync(mask, v, d) returns v from lane + d. Adding it at d = 16, 8, 4, 2, 1 folds 32 values into lane 0. The full mask 0xffffffff means every lane takes part.",
-            "`for (int d = 16; d > 0; d /= 2) best = fmaxf(best, __shfl_down_sync(0xffffffff, best, d));` leaves a max in lane 0. Yours sums val, stepping offset." ],
-          "prompt":"Warp-sum a partial loss float val: loop int offset from 16, halving while offset > 0, adding __shfl_down_sync(0xffffffff, val, offset) to val. Lane 0 ends with the warp's total.",
+            "In each step a lane adds the value of the lane that is offset places up.",
+            "See ADDING UP A WARP. offset is 16, 8, 4, 2 and 1. Dividing it by 2 with /= halves it, and 1 / 2 gives 0, which ends the loop.",
+            "`for (int d = 16; d > 0; d /= 2) best = fmaxf(best, __shfl_down_sync(0xffffffff, best, d));` keeps the largest value. Yours adds up val, and the counter is offset." ],
+          "prompt":"Every lane of a warp has its own float val. Add them all up, so that lane 0 ends with the total. Write one for loop: int offset starts at 16 and is halved in each step, while offset > 0. Each round adds __shfl_down_sync(0xffffffff, val, offset) to val.",
           "ctx":{"kind":"fn", "sig":"__device__ void _q(float val)"},
           "assertion":{
             "type":"pattern",
@@ -8696,10 +8696,10 @@
         { "id":"cuda_mas_02",
           "tags":["atomics-reductions"],
           "hints":[
-            "Many blocks update one counter. The update must be atomic, and only one thread per block should do it.",
-            "atomicAdd(addr, v) is a read-modify-write that no other thread can interleave. Guarding it with threadIdx.x == 0 makes one add per block instead of one per thread.",
-            "`if (threadIdx.x == 0) atomicMax(best, block_max);` keeps the largest block value. Yours adds block_count into total." ],
-          "prompt":"Thread 0 of each block adds the block's count of positive values, int block_count, to the global counter int* total with atomicAdd.",
+            "One if lets a single thread of each block through.",
+            "See MANY THREADS, ONE NUMBER: ATOMICS. atomicAdd takes the address of the number first, and total is an address already. Equal is written with two = signs.",
+            "`if (threadIdx.x == 0) atomicMax(best, block_max);` keeps the largest value of all blocks. Yours adds block_count to total." ],
+          "prompt":"int* total points to a counter that all blocks use. int block_count is what this block has counted. Let the thread with threadIdx.x equal to 0, and no other one, add block_count to the counter with atomicAdd.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(int* total, int block_count)"},
           "assertion":{
             "type":"pattern",
@@ -8730,10 +8730,10 @@
         { "id":"cuda_mas_03",
           "tags":["atomics-reductions", "synchronization"],
           "hints":[
-            "Halve the active threads each step, and put the barrier where every thread reaches it.",
-            "Each step, the lower half adds in the upper half's values. __syncthreads() goes outside the if: a barrier that only some threads reach is undefined and can hang.",
-            "`for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) { if (threadIdx.x < s) smax[threadIdx.x] = fmaxf(smax[threadIdx.x], smax[threadIdx.x + s]); __syncthreads(); }` reduces to a max. Yours sums sdata." ],
-          "prompt":"Block-sum the partial losses in extern __shared__ float sdata[]: loop unsigned int s from blockDim.x / 2, halving while s > 0. Threads with threadIdx.x < s add sdata[threadIdx.x + s] into sdata[threadIdx.x]; then every thread hits __syncthreads() before the next step.",
+            "In each round the first half of the threads adds in the second half. Then all of them wait.",
+            "See ADDING UP A BLOCK. The barrier stands behind the if and not inside it, because all threads must reach it. So the loop needs braces.",
+            "`for (unsigned int s = blockDim.x / 2; s > 0; s /= 2) { if (threadIdx.x < s) smax[threadIdx.x] = fmaxf(smax[threadIdx.x], smax[threadIdx.x + s]); __syncthreads(); }` finds the largest element. Yours adds up sdata." ],
+          "prompt":"The shared row sdata has one float for each thread of the block. Add them all up into sdata[0]. Write one for loop: unsigned int s starts at blockDim.x / 2 and is halved in each step, while s > 0. In each round, a thread whose threadIdx.x is smaller than s adds sdata[threadIdx.x + s] to sdata[threadIdx.x]. After that, every thread of the block waits at __syncthreads().",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()", "pre":"extern __shared__ float sdata[];"},
           "assertion":{
             "type":"pattern",
@@ -8763,10 +8763,10 @@
         { "id":"cuda_mas_04",
           "tags":["tensor-cores"],
           "hints":[
-            "A WMMA fragment's template arguments are: use, M, N, K, element type, layout.",
-            "A matrix_a fragment holds a warp's share of the 16 x 16 A tile. Tensor Core inputs here are half, and the layout says how the tile is stored in memory.",
-            "`wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::col_major> b_frag;` is the B operand, column-major. Yours is the A operand, row-major, named a_frag." ],
-          "prompt":"Declare a WMMA fragment named a_frag for Tensor Core input A: matrix_a, 16 x 16 x 16, half elements, row_major. (nvcuda::wmma is available as wmma.)",
+            "The type of a fragment lists its pieces between < and >, with commas between them.",
+            "See TENSOR CORES. The order is: what it is for, the three sizes, the type of the elements, how it is stored. The name of the variable comes last, behind the >.",
+            "`wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::col_major> b_frag;` is for the right matrix. Yours is for the left one, stored row after row, and named a_frag." ],
+          "prompt":"Declare a WMMA fragment named a_frag for the left matrix of a matmul: wmma::matrix_a, the sizes 16, 16 and 16, elements of the type half, stored as wmma::row_major.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()", "prelude":"#include <mma.h>\n#include <cuda_fp16.h>\nusing namespace nvcuda;"},
           "assertion":{
             "type":"pattern",
@@ -8795,10 +8795,10 @@
         { "id":"cuda_mas_05",
           "tags":["tensor-cores"],
           "hints":[
-            "Accumulator fragments take no layout argument, and they start uninitialised.",
-            "An accumulator fragment holds the C tile, here in float. wmma::fill_fragment(frag, v) sets every element; without it mma_sync adds into garbage.",
-            "`wmma::fragment<wmma::accumulator, 16, 16, 16, half> h_acc;` declares a half accumulator. Yours is float, named c_frag, and zeroed with wmma::fill_fragment." ],
-          "prompt":"Declare the float accumulator fragment c_frag (accumulator, 16 x 16 x 16, float, no layout) and zero it with wmma::fill_fragment.",
+            "The accumulator has one piece less than the other fragments.",
+            "See TENSOR CORES and WORKING WITH FRAGMENTS. An accumulator does not say how it is stored. wmma::fill_fragment takes the fragment first, then the value.",
+            "`wmma::fragment<wmma::accumulator, 16, 16, 16, half> h_acc;` is an accumulator with small floats. Yours has elements of the type float, is named c_frag, and is filled in a second line." ],
+          "prompt":"Declare a WMMA fragment named c_frag that collects the result of a matmul: wmma::accumulator, the sizes 16, 16 and 16, elements of the type float. Then set all its elements to 0.0f with wmma::fill_fragment.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()", "prelude":"#include <mma.h>\nusing namespace nvcuda;"},
           "assertion":{
             "type":"pattern",
@@ -8827,10 +8827,10 @@
         { "id":"cuda_mas_06",
           "tags":["tensor-cores"],
           "hints":[
-            "mma_sync takes the destination first, then A, B, and the accumulator to add.",
-            "wmma::mma_sync(d, a, b, c) computes d = a x b + c on the warp's 16 x 16 tiles. Passing the same fragment as d and c accumulates in place; swapping a and b multiplies in the wrong order.",
-            "`wmma::mma_sync(out_frag, a_frag, b_frag, zero_frag);` writes a x b + 0 into a separate fragment. Yours accumulates into c_frag." ],
-          "prompt":"Given WMMA fragments a_frag (matrix_a), b_frag (matrix_b) and c_frag (accumulator), run one Tensor Core multiply-accumulate c_frag = a_frag x b_frag + c_frag with wmma::mma_sync.",
+            "The call takes four fragments, and one of them is named twice.",
+            "See WORKING WITH FRAGMENTS. The order is: the goal, the left matrix, the right matrix, the accumulator to add. Here the goal and the accumulator are the same.",
+            "`wmma::mma_sync(out_frag, a_frag, b_frag, zero_frag);` puts the result into another fragment. Yours adds to c_frag itself." ],
+          "prompt":"Three WMMA fragments are given: a_frag holds the left matrix, b_frag the right one, and c_frag is the accumulator. Multiply a_frag by b_frag and add the product to c_frag, with one call of wmma::mma_sync.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()", "pre":"wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a_frag;\nwmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::col_major> b_frag;\nwmma::fragment<wmma::accumulator, 16, 16, 16, float> c_frag;", "prelude":"#include <mma.h>\n#include <cuda_fp16.h>\nusing namespace nvcuda;"},
           "assertion":{
             "type":"pattern",
@@ -8858,10 +8858,10 @@
         { "id":"cuda_mas_07",
           "tags":["performance"],
           "hints":[
-            "Start the product with a double literal so no step is done in int.",
-            "Multiplication runs left to right, so 2.0 * n converts n to double before the next step. An int product first overflows: n * n * n passes INT_MAX once n is above 1290.",
-            "`double bytes = 4.0 * n * n;` counts the bytes of an n x n float matrix in double. Yours counts 2 * n^3 FLOPs." ],
-          "prompt":"Profiling intuition: an n x n x n matmul does one multiply and one add per inner step. Given int n, declare double flops as 2 * n^3, computed in double from the first operation (start with the literal 2.0) so it cannot overflow int.",
+            "Ints that are multiplied give an int. A double at the start changes that.",
+            "See COUNTING THE WORK. C++ multiplies from left to right, so 2.0 * n is a double, and every step after it is one too. In C++ the sign ^ is not a power.",
+            "`double bytes = 4.0 * n * n;` counts the bytes of an n x n matrix of floats. Yours starts with 2.0 and has one n more." ],
+          "prompt":"A matmul of two n x n matrices takes 2 * n * n * n FLOPs, and int n is given. Declare double flops with that number. Start with 2.0 and then multiply by n three times, with no round brackets. Then every step is worked out in double, and nothing overflows.",
           "ctx":{"kind":"fn", "sig":"void _q(int n)"},
           "assertion":{
             "type":"pattern",
@@ -8887,10 +8887,10 @@
         { "id":"cuda_mas_08",
           "tags":["tensor-cores"],
           "hints":[
-            "There is a conversion intrinsic from float to half precision that rounds to nearest.",
-            "__half is CUDA's 16-bit float, and half is an alias for it. __float2half(x) rounds to nearest even; the _rz variant rounds toward zero. Both come from <cuda_fp16.h>.",
-            "`float back = __half2float(h_in);` converts the other way. Yours converts x into a __half named h." ],
-          "prompt":"Given float x, convert it to a half-precision value named h with __float2half.",
+            "A function turns the float into a small float. Its name says what it does.",
+            "See SMALL FLOATS. The function takes the float in round brackets and gives back a __half. Both names start with two underscores.",
+            "`float back = __half2float(h_in);` goes the other way. Yours turns x into a __half named h." ],
+          "prompt":"float x is given. In one line, declare a __half named h with the value of x, converted by __float2half.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(float x)", "prelude":"#include <cuda_fp16.h>"},
           "assertion":{
             "type":"pattern",
@@ -8918,10 +8918,10 @@
         { "id":"cuda_mas_09",
           "tags":["warps"],
           "hints":[
-            "__shfl_sync reads a value from one source lane. Which lane holds the max?",
-            "__shfl_sync(mask, v, src) gives every lane src's copy of v, so src = 0 broadcasts lane 0. The _down variant takes a relative offset instead of a lane number.",
-            "`total = __shfl_sync(0xffffffff, total, 31);` broadcasts lane 31's total. Yours broadcasts lane 0's max_val." ],
-          "prompt":"Softmax needs the row max on every lane: given float max_val, broadcast lane 0's max_val to the whole warp with __shfl_sync and the full mask 0xffffffff, assigning the result back to max_val.",
+            "The call reads the variable of one lane, and every lane gets that value.",
+            "See THE SAME ANSWER ON EVERY LANE. __shfl_sync takes the mask, the variable and the number of the lane to read from. max_val exists already, so give it a new value with = and no type.",
+            "`total = __shfl_sync(0xffffffff, total, 31);` gives every lane the total of lane 31. Yours takes max_val from lane 0." ],
+          "prompt":"Every lane of a warp has its own float max_val, and only lane 0 has the right one. Give the value of lane 0 to every lane with __shfl_sync and the mask 0xffffffff. Put the result back into max_val.",
           "ctx":{"kind":"fn", "sig":"__device__ void _q(float max_val)"},
           "assertion":{
             "type":"pattern",
@@ -8949,10 +8949,10 @@
         { "id":"cuda_mas_10",
           "tags":["warps", "atomics-reductions"],
           "hints":[
-            "XOR shuffles pair lanes symmetrically, so every lane ends with the result, not just lane 0.",
-            "__shfl_xor_sync(mask, v, d) exchanges v with lane ^ d. Taking fmaxf at d = 16, 8, 4, 2, 1 leaves the warp max in every lane; shfl_down leaves it only in lane 0.",
-            "`for (int d = 16; d > 0; d /= 2) s += __shfl_xor_sync(0xffffffff, s, d);` gives every lane the warp sum. Yours keeps the max in m." ],
-          "prompt":"Butterfly max for softmax: given float m, loop int offset from 16, halving while offset > 0, setting m = fmaxf(m, __shfl_xor_sync(0xffffffff, m, offset)). Every lane ends with the warp max.",
+            "The lanes trade in pairs, so both partners know the larger value afterwards.",
+            "See THE SAME ANSWER ON EVERY LANE. offset is 16, 8, 4, 2 and 1. fmaxf takes two floats and gives back the larger one, and you put that into m.",
+            "`for (int d = 16; d > 0; d /= 2) s += __shfl_xor_sync(0xffffffff, s, d);` gives every lane the sum. Yours keeps the largest value in m, and the counter is offset." ],
+          "prompt":"Every lane of a warp has its own float m. All 32 lanes have to end with the largest of these values. Write one for loop: int offset starts at 16 and is halved in each step, while offset > 0. Each round sets m to the larger of m and __shfl_xor_sync(0xffffffff, m, offset), with fmaxf.",
           "ctx":{"kind":"fn", "sig":"__device__ void _q(float m)"},
           "assertion":{
             "type":"pattern",
