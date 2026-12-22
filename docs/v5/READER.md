@@ -269,12 +269,12 @@ These parts cover all 51 scenes planned in BOOK-CPP.md section 3:
 
 | Parts | Scenes |
 |---|---|
-| `tile` | from-code-to-screen, sharing, stamp, early, cut, line-up, chain |
+| `tile` | from-code-to-screen, sharing, stamp, early, cut, line-up |
 | `box`, `label` | two-boxes, shapes, replace, narrow, two-labels, loop-trace |
-| `expr`, `fork` | reduce, fork, truth, fork-value, fold-index |
+| `expr`, `fork` | reduce, fork, truth, fork-value, fold-index, chain |
 | `row` | row, grow, letters, walk, fold, arrow, walk-pointer, pairs, fit, carry, regrow, zip, shelf-marks, window, lanes |
-| `object`, `frame` | call, stack-of-calls, box-of-boxes, who-is-asking, build, scope, unwind |
-| `stack`, `heap` | leak, one-key, self, count |
+| `object`, `frame` | call, stack-of-calls, box-of-boxes, who-is-asking, build, scope, unwind, self |
+| `stack`, `heap` | leak, one-key, count |
 | `lane`, `grid`, `meter` | lost-update, locked, unroll, planes, lines, ruler, room |
 
 | id | Rule | Acceptance check |
