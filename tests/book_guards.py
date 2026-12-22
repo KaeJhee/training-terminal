@@ -346,14 +346,18 @@ def shipped_cases() -> None:
         if sid.partition(".")[0] in written:
             planned = set() if cell == "none new" else set(cell.split(", "))
             taught = {t for t in terms.get(sid, {})} | {a for also in terms.get(sid, {}).values() for a in also if "@" not in a}
+            # An idea folded into an entry of another section: `build-command @ ama.headers`.
+            taught |= {a.partition(" @ ")[0] for rows in terms.values() for also in rows.values() for a in also if a.endswith(f" @ {sid}")}
             check(planned <= taught and taught - planned <= {"keyword", "run-time"}, f"B63: {sid} teaches what section 3 lists",
                   f"missing {sorted(planned - taught)}, extra {sorted(taught - planned)}")
     # What readers typed (tests/fixtures/book_replies.json) goes to cells that are there; the gate checks the replies.
     _, _, out = lint(texts, final=True, qids=items)
     cells = [w for w in out["dump"]["widgets"] if w["kind"] == "cell" and w["d"]["form"] == "task"]
     typed = json.loads((REPO / "tests" / "fixtures" / "book_replies.json").read_text(encoding="utf-8"))
-    check(set(typed) == {f"{w['section']}/{w['id']}" for w in cells if w["section"].startswith("beg.")},
-          "R81: every task cell of chapter 1 has answers that readers typed", str(sorted(typed)))
+    there = {f"{w['section']}/{w['id']}" for w in cells}
+    check(set(typed) <= there and {c for c in there if c.startswith(("beg.", "ama."))} <= set(typed),
+          "R81: every task cell of chapters 1 and 3 has answers that readers typed, and no answer waits for a cell",
+          str(sorted(set(typed) ^ there)))
     broken = [{**w, "d": {**w["d"], "coach": [[r">=" if "200" in r and ">=" in r else r, s] for r, s in w["d"]["coach"]]}} for w in cells]
     r = subprocess.run(["node", "tests/lib/book_cells.mjs"], cwd=REPO, input=json.dumps(broken).encode(), capture_output=True)
     check(r.returncode == 1 and b"[R81]" in r.stdout and b">= 230" in r.stdout, "R81: a reply that is not true of what was typed is red",
