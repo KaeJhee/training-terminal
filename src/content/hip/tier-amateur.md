@@ -1,15 +1,24 @@
 # HIP · TIER 2 CONCEPTS (AMATEUR)
 
-  <<dim>>Read this once. These questions write whole kernels and the host calls
-  around them, and meet the first thing a rename cannot fix: masks that
-  are 64 bits wide.<</dim>>
+  Read this once. To see it again, type <<purple>>concepts<</purple>>.
 
-# KERNELS PORT UNCHANGED
+  Now you write whole kernels and the host calls around them. You also
+  meet the first thing that a new prefix cannot repair: numbers that
+  have to be 64 bits wide.
 
-  A kernel that never mentions warps needs no edit. One that does needs
-  every 32 replaced by <<amber>>warpSize<</amber>>, the number of lanes in a wavefront: 64
-  on gfx942, 32 on RDNA. Dividing the thread index by it gives the wave,
-  and the remainder gives the lane.
+# THE NUMBER OF MY WAVE
+
+  A block is cut into waves of <<amber>>warpSize<</amber>> lanes, starting with thread 0.
+  So the first <<amber>>warpSize<</amber>> threads are wave 0, the next ones wave 1, and
+  so on. Divide, and you have the wave. Take the rest, and you have the
+  lane. On gfx942 it looks like this:
+
+    threadIdx.x   0  63  64 127 128
+    wave          0   0   1   1   2
+    lane          0  63   0  63   0
+
+  CUDA code often writes the number 32 here. In HIP each such 32
+  becomes <<amber>>warpSize<</amber>>.
 
     <<dim>>// CUDA<</dim>>
     <<amber>>__global__<</amber>> <<teal>>void<</teal>> tag(<<teal>>int<</teal>>* wv, <<teal>>int<</teal>>* ln)
@@ -29,32 +38,58 @@
         ln[k] = threadIdx.x % warpSize;
     }
 
-  How many waves does a block have? Divide its thread count by the wave
-  size and round up, because a last wave that is only partly full still
-  counts. A block of 100 threads has 2 waves on gfx942 and 4 on RDNA.
+  There is no check against the end of the rows here. That is fine when
+  a task says that there is exactly one thread for each element. Then
+  no thread is left over.
 
-# LANE MASKS ARE 64 BITS
+# HOW MANY WAVES A BLOCK HAS
 
-  A <<bold>>lane mask<</bold>> is an integer used as a row of switches, one bit per
-  lane: bit 0 for lane 0, bit 1 for lane 1, and so on. The GPU has
-  functions that build one for you.
+  Divide the threads of the block by the size of a wave, and round up.
+  The last wave may be only partly full, and it counts too.
 
-  The first is the <<bold>>ballot<</bold>>. Each lane answers a yes-or-no question,
-  and every lane gets back the same mask of the lanes that said yes. In
-  an 8-lane picture:
+    a block of 100 threads
+    gfx942   64 + 36         2 waves
+    RDNA     32 + 32 + 32 + 4    4 waves
 
-    <<dim>>// CUDA and HIP<</dim>>
-    lane      7 6 5 4 3 2 1 0
-    v < 0     n n y n n y y n
-    mask bit  0 0 1 0 0 1 1 0
+  A whole division rounds down. You know the way out from counting
+  blocks in CUDA: add one less than the divisor first. The divisor is
+  the number you divide by.
 
-  The number of 1 bits in a mask is its <<bold>>population count<</bold>>: here 3
-  lanes said yes. CUDA packs 32 answers into an unsigned int. A gfx942
-  wave has 64 lanes, so in HIP every lane mask is an
-  <<teal>>unsigned long long<</teal>>, on wave32 GPUs too.
+# A MASK: ONE BIT FOR EACH LANE
+
+  Inside the computer a whole number is a row of <<bold>>bits<</bold>>, and each bit is
+  0 or 1. A <<bold>>lane mask<</bold>> uses such a row as switches, one bit for each
+  lane. Bit 0 stands at the right end and belongs to lane 0. Here lanes
+  1, 2 and 5 are switched on:
+
+    lane       7 6 5 4 3 2 1 0
+    mask bit   0 0 1 0 0 1 1 0
+
+  A wave on gfx942 has 64 lanes, so its mask needs 64 bits. The type
+  for that is <<teal>>unsigned long long<</teal>>. It is a whole number of 64 bits, and
+  unsigned means that it is never below 0. HIP uses it for every lane
+  mask, also on GPUs with waves of 32.
+
+  CUDA code keeps a mask in an <<teal>>unsigned int<</teal>>. That has only 32 bits. In
+  HIP it loses lanes 32 to 63, and nobody tells you.
+
+# THE BALLOT: ASK THE WHOLE WAVE
+
+  In a <<bold>>ballot<</bold>> each lane answers a yes-or-no question. Then every lane
+  gets the same mask back, with a 1 for each lane that said yes.
+  <<purple>>__ballot<</purple>> does this. Its name starts with two underscores. Here each
+  lane holds a number v and is asked whether it is below 0:
+
+    lane       7 6 5 4 3 2 1 0
+    v < 0 ?    n n y n n y y n
+    mask bit   0 0 1 0 0 1 1 0
+
+  How many lanes said yes? Count the 1 bits. <<purple>>__popcll<</purple>> counts them in 64
+  bits, and here it gives 3. This count is called the <<bold>>population count<</bold>>
+  of the mask.
 
     <<dim>>// CUDA<</dim>>
-    <<teal>>unsigned<</teal>> neg =
+    <<teal>>unsigned<</teal>> <<teal>>int<</teal>> neg =
         <<purple>>__ballot_sync<</purple>>(<<blue>>0xffffffff<</blue>>, v < <<blue>>0<</blue>>);
     <<teal>>int<</teal>> n_neg = <<purple>>__popc<</purple>>(neg);
 
@@ -63,41 +98,43 @@
         <<purple>>__ballot<</purple>>(v < <<blue>>0<</blue>>);
     <<teal>>int<</teal>> n_neg = <<purple>>__popcll<</purple>>(neg);
 
-  Two edits matter. The type grew from 32 to 64 bits, and <<purple>>__popc<</purple>>, which
-  counts 32 bits, became <<purple>>__popcll<</purple>>, which counts 64. Keep the old type or
-  the old count and the code still compiles, but lanes 32 to 63 vanish
-  from the answer.
+  The CUDA call takes a mask first, and 0xffffffff is a way to write 32
+  bits that are all 1. HIP has <<purple>>__ballot<</purple>>, which needs no such mask.
 
-  <<blue>>0x<</blue>> starts a hexadecimal number. Each f in it is four 1 bits, so
-  <<blue>>0xffffffff<</blue>> is 32 ones: all 32 lanes of a warp.
+  <<purple>>__popc<</purple>> without the ll exists in HIP too, but it counts only 32 bits.
+  For a lane mask always take <<purple>>__popcll<</purple>>.
 
-  The first argument of the CUDA call names the lanes that take part.
-  HIP also has the shorter form above, with no mask argument.
+# WHICH LANES ARE RUNNING
 
-  When lanes of a wave disagree at an <<amber>>if<</amber>>, the hardware runs one side
-  with the other lanes switched off. A lane that is running is
-  <<bold>>active<</bold>>. <<purple>>__activemask<</purple>> returns the mask of the active lanes.
+  At an <<amber>>if<</amber>> some lanes of a wave may say yes and others no. The GPU then
+  runs the lines for the yes lanes, while the others are switched off.
+  A lane that is running now is <<bold>>active<</bold>>. <<purple>>__activemask()<</purple>> gives you the
+  mask of the active lanes. It takes nothing, and the round brackets
+  stay.
 
     <<dim>>// CUDA: inside the branch<</dim>>
-    <<teal>>unsigned<</teal>> on = <<purple>>__activemask<</purple>>();
+    <<teal>>unsigned<</teal>> <<teal>>int<</teal>> on = <<purple>>__activemask<</purple>>();
     <<teal>>int<</teal>> here = <<purple>>__popc<</purple>>(on);
 
-    <<dim>>// HIP<</dim>>
+    <<dim>>// HIP: inside the branch<</dim>>
     <<amber>>if<</amber>> (v < <<blue>>0<</blue>>) {
         <<teal>>int<</teal>> here =
             <<purple>>__popcll<</purple>>(<<purple>>__activemask<</purple>>());
         cost[k] = here;
     }
 
-  Inside that branch, here is the number of lanes that took it.
+  The box <<amber>>here<</amber>> now has the number of lanes that said yes at the <<amber>>if<</amber>>. A
+  lane mask that you keep in a box needs the 64-bit type in HIP, and
+  this one does too.
 
-# STREAMS
+# A STREAM OF YOUR OWN
 
-  Most of the calls below take a stream. A <<bold>>stream<</bold>> is a queue of GPU
-  work: things in one stream run in order, and different streams may
-  overlap. The type is <<teal>>cudaStream_t<</teal>> in CUDA and <<teal>>hipStream_t<</teal>> in HIP.
-  Functions whose name ends in Async put work in the queue and return at
-  once, so the host can go on.
+  A stream is a queue of work for the GPU. Work in one stream runs in
+  the order in which you put it there. Work in two streams may run at
+  the same time. The type is <<teal>>hipStream_t<</teal>>.
+
+  A call whose name ends in <<bold>>Async<</bold>> only puts its work into a queue and
+  returns at once. The stream comes last in its brackets.
 
     <<dim>>// CUDA<</dim>>
     <<teal>>cudaStream_t<</teal>> side;
@@ -111,82 +148,99 @@
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemsetAsync<</purple>>(d_sum, <<blue>>0<</blue>>,
                           bytes, side));
 
-  The stream comes last, and the size is in <<bold>>bytes<</bold>>: the number of
-  elements times the size of one.
+  Read the last call as: fill what <<amber>>d_sum<</amber>> points to with 0, for so many
+  bytes, on the stream <<amber>>side<</amber>>. The bytes are the number of elements times
+  the size of one, with the type of the elements in <<amber>>sizeof<</amber>>.
 
-# MANAGED MEMORY AND PREFETCH
+# MANAGED MEMORY, MOVED IN TIME
 
-  <<bold>>Managed memory<</bold>> is one pointer that works on the host and on the
-  device; the runtime can move its pages to the side that uses them.
-  Moving a page at the moment of use makes the kernel wait, so a
-  <<bold>>prefetch<</bold>> moves the pages ahead of time.
+  <<purple>>hipMallocManaged<</purple>> is CUDA's <<purple>>cudaMallocManaged<</purple>> with the new prefix. You
+  get one pointer that works on the host and on the GPU. The data moves
+  by itself to the side that uses it, in pieces called <<bold>>pages<</bold>>.
+
+  A page that is not there yet makes the kernel wait. So move the pages
+  before the launch. That is a <<bold>>prefetch<</bold>>.
 
     <<dim>>// CUDA<</dim>>
     <<purple>>cudaMallocManaged<</purple>>(&u_map, bytes);
     <<purple>>cudaMemPrefetchAsync<</purple>>(u_map, bytes,
                          gpu, side);
 
-  Both calls are prefix swaps. This one goes the other way: it brings
-  the results back to the host.
+  The first call fills your pointer, so it takes <<amber>>&u_map<</amber>>. The second one
+  only uses it. It takes four things: the pointer, the size in bytes,
+  where to, and the stream. A GPU is named by its number.
 
-    <<dim>>// HIP<</dim>>
+    <<dim>>// HIP: back to the host<</dim>>
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemPrefetchAsync<</purple>>(u_map,
         bytes, hipCpuDeviceId, side));
 
-  The third argument is the destination: a device number, or
-  <<amber>>hipCpuDeviceId<</amber>> for host memory. See <<qid:hip_ama_04>>.
+  <<purple>>hipCpuDeviceId<</purple>> stands for the host. With the number of a GPU the
+  pages go there.
 
 # LAUNCHING WITH LDS AND A STREAM
 
-  AMD calls shared memory <<bold>>LDS<</bold>>, the local data share. It is still
-  declared <<amber>>__shared__<</amber>>, one copy per block. Dynamic LDS, declared
-  <<amber>>extern __shared__<</amber>> with no size, gets its size from the launch, in
-  bytes.
+  AMD's name for shared memory is <<bold>>LDS<</bold>>, the local data share. In the
+  code it is still <<amber>>__shared__<</amber>>, one copy for each block.
+
+  When a kernel declares <<amber>>extern __shared__<</amber>> without a size, the launch
+  gives the size, in bytes. In the macro this is place 4, and the
+  stream is place 5.
 
     <<dim>>// CUDA<</dim>>
     rank_all<<<g, <<blue>>128<</blue>>,
-        <<blue>>128<</blue>> * <<amber>>sizeof<</amber>>(<<teal>>double<</teal>>), side>>>
+        <<blue>>128<</blue>> * sizeof(<<teal>>double<</teal>>), side>>>
         (d_v, count);
 
     <<dim>>// HIP<</dim>>
     <<purple>>hipLaunchKernelGGL<</purple>>(rank_all,
         <<teal>>dim3<</teal>>(g), <<teal>>dim3<</teal>>(<<blue>>128<</blue>>),
-        <<blue>>128<</blue>> * <<amber>>sizeof<</amber>>(<<teal>>double<</teal>>), side,
+        <<blue>>128<</blue>> * sizeof(<<teal>>double<</teal>>), side,
         d_v, count);
 
-  Slot four of the macro is the byte count and slot five is the stream,
-  in the same order as in the chevrons. A kernel that keeps several
-  arrays in LDS needs the sum of their sizes.
+  That is room for one row of 128 doubles. A kernel that keeps several
+  rows in LDS needs the sum of their sizes.
 
-# SYMBOLS
+# SETTING A GPU VARIABLE FROM THE HOST
 
-  A variable declared at file scope with <<amber>>__constant__<</amber>> or <<amber>>__device__<</amber>>
-  lives on the GPU. Host code cannot assign to it; it copies bytes into
-  it by name. The name is called a <<bold>>symbol<</bold>>.
+  A variable at the top of the file with <<amber>>__constant__<</amber>> lives on the GPU.
+  Host code cannot just write = 4 to it. It copies bytes into it, and
+  it finds the variable by its name. Such a name is called a <<bold>>symbol<</bold>>.
 
     <<dim>>// CUDA<</dim>>
     <<amber>>__constant__<</amber>> <<teal>>int<</teal>> limits[<<blue>>4<</blue>>];
     <<purple>>cudaMemcpyToSymbol<</purple>>(limits, h_limits,
-                       <<amber>>sizeof<</amber>>(h_limits));
+                       sizeof(h_limits));
 
     <<dim>>// HIP<</dim>>
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemcpyToSymbol<</purple>>(
-        HIP_SYMBOL(limits), h_limits,
-        <<amber>>sizeof<</amber>>(h_limits)));
+        <<purple>>HIP_SYMBOL<</purple>>(limits), h_limits,
+        sizeof(h_limits)));
 
-  <<amber>>HIP_SYMBOL<</amber>>(x) is only x. <<bold>>hipify<</bold>>, AMD's script that renames CUDA code to
-  HIP, writes it so the same source also builds for NVIDIA. Give it the variable itself: no ampersand and no
-  quotes. The source is an ordinary host pointer.
+  First where to, then where from, then how many bytes.
+
+  Where to is the bare name, with no <<amber>>&<</amber>>. In HIP it stands inside
+  <<purple>>HIP_SYMBOL(...)<</purple>>. That macro gives back just what you put in. AMD's
+  script <<bold>>hipify<</bold>>, which renames CUDA code to HIP, writes it so that the
+  same file still builds for NVIDIA.
+
+  Where from is an address on the host. <<amber>>h_limits<</amber>> is a row, and the name
+  of a row is an address already. An ordinary box is not. Write <<amber>>&<</amber>> in
+  front of its name to get its address, as you do in <<amber>>&d_ids<</amber>>.
 
 # ATOMICS
 
-  Two threads that add to one address at the same moment can lose an
-  addition. An <<bold>>atomic<</bold>> does the read, the change and the write as one
-  step that nothing can interrupt. <<purple>>atomicAdd<</purple>> adds, and returns the value
-  that was there before.
+  Adding to a box is three steps: read it, add, write it back. Two
+  threads may do that at the same moment, and then one addition is
+  lost:
 
-  CUDA also has names ending in _block, a cheaper promise that only
-  covers threads of one block. HIP does not have them.
+    the box holds 5
+    thread A reads 5, thread B reads 5
+    A writes 6, B writes 6
+    two were added, but it holds 6
+
+  An <<bold>>atomic<</bold>> does the three steps as one, and no other thread can come
+  in between. <<purple>>atomicAdd<</purple>> takes the address of the box and the number to
+  add. It also gives back the old value, which you may ignore.
 
     <<dim>>// CUDA<</dim>>
     <<amber>>__shared__<</amber>> <<teal>>int<</teal>> tally[<<blue>>10<</blue>>];
@@ -196,15 +250,20 @@
     <<amber>>__shared__<</amber>> <<teal>>int<</teal>> tally[<<blue>>10<</blue>>];
     <<purple>>atomicAdd<</purple>>(&tally[k], weight);
 
-  Nothing is lost: only one block can see its LDS, so an atomic on it
-  already stays inside the block.
+  <<amber>>tally[k]<</amber>> is one box in the row, and <<amber>>&tally[k]<</amber>> is the address of that
+  box.
+
+  The ending _block is a cheaper kind in CUDA that counts only for the
+  threads of one block. HIP has no such names, and you lose nothing.
+  Only one block can see its LDS, so a plain atomic there stays in the
+  block anyway.
 
 # ONE RESULT PER WAVE
 
-  A thread's local variables are its own: no other wave can read them.
-  When each wave has computed one number, one lane of it writes the number into an LDS
-  array with a slot per wave, and after a barrier any thread can combine
-  the slots.
+  The boxes that a kernel makes belong to one thread. No other wave can
+  read them. Say a wave has worked out one number together, and one of
+  its lanes holds it. Then that lane writes it into a row in LDS, with
+  one place for each wave.
 
     <<dim>>// CUDA: the last lane has the result<</dim>>
     <<amber>>if<</amber>> (threadIdx.x % <<blue>>32<</blue>> == <<blue>>31<</blue>>)
@@ -218,22 +277,24 @@
         high[wave_no] = m;
     <<purple>>__syncthreads<</purple>>();
 
-  On a wave64 GPU the CUDA version writes from lanes 31 and 63 of each
-  wave. Lane 31 does not hold the result, and the slot numbers are wrong
-  too. It compiles, and it is quietly incorrect. When the result ends up
-  in the first lane instead, the lane to test for is 0.
+  The question in the <<amber>>if<</amber>> picks one lane in each wave. The number of the
+  wave picks the place. Here it is the last lane. When the first lane
+  holds the result, ask for lane 0.
 
-  NEXT TIER: how one lane reads another lane's value (<<bold>>shuffles<</bold>>), the
-  64 KiB LDS budget, and what the hipify script leaves for you.
+  The CUDA version still compiles in HIP, and it is wrong without a
+  word. On gfx942 lane 31 is in the middle of the wave.
 
-  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with
-  the list of this tier's questions.
+  NEXT TIER: how a lane reads the value of another lane, how much LDS
+  there is, and what the hipify script leaves for you.
+
+  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with the
+  list of this tier's questions.
 
 ---
 
 # EXAMPLE 1
 
-  A kernel with no warps in it: the port is a copy.
+  A kernel without a word about waves. The port is a copy.
 
     <<dim>>// CUDA and HIP<</dim>>
     <<amber>>__global__<</amber>> <<teal>>void<</teal>> mix(<<amber>>const<</amber>> <<teal>>float<</teal>>* a,
@@ -246,11 +307,9 @@
         out[k] = a[k] + t * gap;
     }
 
-  <<dim>>The bounds check, the index and the arithmetic are all plain CUDA.<</dim>>
-
 # EXAMPLE 2
 
-  Is the wave unanimous? Compare the ballot with the active lanes.
+  Did every lane say yes? Compare the ballot with the active lanes.
 
     <<dim>>// HIP<</dim>>
     <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> done =
@@ -258,16 +317,16 @@
     <<teal>>bool<</teal>> all_done =
         done == <<purple>>__activemask<</purple>>();
 
-  <<dim>>Both sides are 64 bits, so the comparison covers every lane of a
-  wave64 and of a wave32.<</dim>>
+  Both sides are 64 bits wide, so every lane is compared.
 
 # EXAMPLE 3
 
-  Read one bit of a mask: did lane 5 vote yes?
+  Read one bit of a mask: did lane 5 say yes? The sign >> moves all
+  bits to the right. After 5 steps the bit of lane 5 stands at the
+  right end, and & 1 keeps only that one.
 
-    <<dim>>// CUDA and HIP<</dim>>
     mask            ...0010 0110
-    shifted right 5 ...0000 0001
+    5 to the right  ...0000 0001
     last bit        1, so yes
 
     <<dim>>// HIP<</dim>>
@@ -275,7 +334,7 @@
 
 # EXAMPLE 4
 
-  Clear a buffer, launch on the same stream, then wait for the stream.
+  Clear a row, launch on the same stream, then wait for that stream.
 
     <<dim>>// HIP<</dim>>
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemsetAsync<</purple>>(d_hits, <<blue>>0<</blue>>,
@@ -285,27 +344,27 @@
         d_keys, d_hits, count);
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipStreamSynchronize<</purple>>(st));
 
-  <<dim>>Same stream, so the clear always finishes before the kernel starts.<</dim>>
+  Both jobs are in one stream, so the row is empty before the kernel
+  starts.
 
 # EXAMPLE 5
 
-  Read a device symbol back to the host.
+  Copy a GPU variable back to the host. Now the host box comes first,
+  because the first place is always where to.
 
     <<dim>>// CUDA<</dim>>
     <<purple>>cudaMemcpyFromSymbol<</purple>>(&h_seen, seen,
-                         <<amber>>sizeof<</amber>>(<<teal>>int<</teal>>));
+                         sizeof(<<teal>>int<</teal>>));
 
     <<dim>>// HIP<</dim>>
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemcpyFromSymbol<</purple>>(
-        &h_seen, HIP_SYMBOL(seen),
-        <<amber>>sizeof<</amber>>(<<teal>>int<</teal>>)));
-
-  <<dim>>The destination comes first in both directions.<</dim>>
+        &h_seen, <<purple>>HIP_SYMBOL<</purple>>(seen),
+        sizeof(<<teal>>int<</teal>>)));
 
 # EXAMPLE 6
 
-  Combine the per-wave slots after the barrier. This block has 128
-  threads.
+  After the barrier one thread puts the results of all waves together.
+  This block has 128 threads.
 
     <<dim>>// HIP<</dim>>
     <<teal>>int<</teal>> waves = blockDim.x / warpSize;
@@ -316,12 +375,13 @@
         out[blockIdx.x] = top;
     }
 
-  <<dim>>128 divides evenly by both wave sizes, so plain division is enough
-  here. For any block size, round up.<</dim>>
+  128 can be divided by 64 and by 32 with nothing left, so there is no
+  need to round up here.
 
 # EXAMPLE 7
 
-  An atomic maximum on LDS, then one on global memory.
+  The largest value with an atomic: first in LDS, then in global
+  memory.
 
     <<dim>>// HIP<</dim>>
     <<purple>>atomicMax<</purple>>(&best[bucket], score);
@@ -330,9 +390,7 @@
         <<purple>>atomicMax<</purple>>(&all_best[threadIdx.x],
                   best[threadIdx.x]);
 
-  <<dim>>The first kind stays inside the block. The second is seen by every
-  block. Preview of Intermediate tier: with a shuffle a whole wave can
-  agree on its maximum without touching LDS at all.<</dim>>
+  Only this block sees <<amber>>best<</amber>>. All blocks see <<amber>>all_best<</amber>>.
 
 # QUESTIONS IN THIS TIER
 

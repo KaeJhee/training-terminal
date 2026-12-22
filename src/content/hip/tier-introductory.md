@@ -1,34 +1,26 @@
 # HIP · TIER 1 CONCEPTS (INTRODUCTORY)
 
-  <<dim>>Read this once. The first ten questions move small pieces of CUDA to
-  HIP: names, error checks, launches, and the group of threads AMD calls
-  a wavefront.<</dim>>
+  Read this once. To see it again, type <<purple>>concepts<</purple>>.
 
-  <<bold>>HIP<</bold>> is AMD's C++ for GPUs. It was designed so CUDA code can move to
-  it with small edits: grids, blocks, threads and kernels mean the same
-  thing and keep their names. <<bold>>ROCm<</bold>> is AMD's software platform: the
-  compiler, the HIP runtime library and the tools around them.
+  You can write a kernel in CUDA, launch it and move its data. HIP is
+  AMD's C++ for GPUs. It was made so that CUDA code can move to it with
+  small edits. Blocks, grids, threads and kernels mean the same thing,
+  and they keep their names. <<bold>>ROCm<</bold>> is AMD's toolbox around HIP. It holds
+  the compiler and the functions that your host code calls.
 
   Moving code from one platform to another is called <<bold>>porting<</bold>>. This
-  whole track is taught that way: first the CUDA line, then the HIP one.
+  track shows the CUDA line first, and then the HIP line.
+
+  Write only the lines that the task asks for, with the names that it
+  gives you. What is given or declared is there already, so do not
+  declare it again. When you do have to declare a box, fill it in the
+  same line. Write the size of a type with <<amber>>sizeof<</amber>>, as in <<amber>>sizeof(int)<</amber>>,
+  and not as the number 4.
 
 # SAME KERNEL, NEW HEADER
 
-  Two things change in every file: the header you include and the
-  command that builds it.
-
-    <<dim>>// CUDA<</dim>>
-    <<amber>>#include<</amber>> <cuda_runtime.h>
-    <<dim>>// nvcc -arch=sm_80 app.cu<</dim>>
-
-    <<dim>>// HIP<</dim>>
-    <<amber>>#include<</amber>> <hip/hip_runtime.h>
-    <<dim>>// amdclang++ -x hip<</dim>>
-    <<dim>>//   --offload-arch=gfx942 app.hip<</dim>>
-
-  amdclang++ is ROCm's compiler. <<bold>>gfx942<</bold>> names the GPU to build for,
-  the way sm_80 does for NVIDIA: it is the MI300 series, the target of
-  this track. The kernel itself does not change at all.
+  The kernel itself does not change at all. This one is right in both
+  languages:
 
     <<dim>>// CUDA and HIP<</dim>>
     <<amber>>__global__<</amber>> <<teal>>void<</teal>> halve(<<teal>>float<</teal>>* v,
@@ -38,59 +30,121 @@
         <<amber>>if<</amber>> (k < count) v[k] *= <<blue>>0.5f<</blue>>;
     }
 
-  <<amber>>__global__<</amber>>, <<amber>>__device__<</amber>>, <<amber>>__host__<</amber>> and the index variables all
-  carry over, including the pair <<amber>>__host__ __device__<</amber>> for a function
-  both sides may call.
+  One line at the top of the file changes. It brings in the header, a
+  file with the names of all the ready-made functions.
+
+    <<dim>>// CUDA<</dim>>
+    <<amber>>#include<</amber>> <cuda_runtime.h>
+
+    <<dim>>// HIP<</dim>>
+    <<amber>>#include<</amber>> <hip/hip_runtime.h>
+
+  The compiler also has to know for which GPU it builds. In this track
+  that is always <<bold>>gfx942<</bold>>. This is the compiler's name for AMD's MI300
+  series, big GPUs for data centres.
 
 # THE RUNTIME API: SWAP THE PREFIX
 
-  The <<bold>>runtime API<</bold>> is the set of host functions that allocate, copy
-  and wait. For most of them the port is a <<bold>>prefix swap<</bold>>: <<amber>>cuda<</amber>>
-  becomes <<amber>>hip<</amber>>, and the arguments stay as they were.
+  Host code talks to the GPU through ready-made functions, such as
+  <<purple>>cudaMalloc<</purple>>. All of them together are called the <<bold>>runtime API<</bold>>. For most
+  of them the port is a <<bold>>prefix swap<</bold>>. You write <<amber>>hip<</amber>> for <<amber>>cuda<</amber>>, and what
+  stands in the round brackets stays as it was.
 
     <<dim>>// CUDA<</dim>>
-    <<purple>>cudaMemcpy<</purple>>(d_ids, h_ids, bytes,
-        cudaMemcpyHostToDevice);
+    <<teal>>size_t<</teal>> bytes = count * sizeof(<<teal>>int<</teal>>);
+    <<purple>>cudaMalloc<</purple>>(&d_ids, bytes);
     <<purple>>cudaFree<</purple>>(d_ids);
 
     <<dim>>// HIP<</dim>>
-    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemcpy<</purple>>(d_ids, h_ids,
-        bytes, hipMemcpyHostToDevice));
-    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipFree<</purple>>(d_ids));
+    <<teal>>size_t<</teal>> bytes = count * sizeof(<<teal>>int<</teal>>);
+    <<purple>>hipMalloc<</purple>>(&d_ids, bytes);
+    <<purple>>hipFree<</purple>>(d_ids);
 
-  <<purple>>HIP_CHECK<</purple>> tests the result of a call; it is explained below.
+  These two HIP calls work, but something is still missing around them.
+  The next section adds it.
 
-  Two groups of names need more care. Some swaps exist but are
-  <<bold>>deprecated<</bold>>: they still compile, and new code should not use them.
+  A few names change in another way. This lesson tells you where. The
+  full table comes when you type <<purple>>cheatsheet<</purple>>.
 
-    <<dim>>// CUDA name, then the HIP name<</dim>>
-    cudaMallocHost
-      hipHostMalloc
-      <<dim>>(not hipMallocHost)<</dim>>
-    cudaErrorMemoryAllocation
-      hipErrorOutOfMemory
-      <<dim>>(not hipErrorMemoryAllocation)<</dim>>
+# ERRORS: STATUS VALUES AND HIP_CHECK
 
-  Others were renamed, so the swap does not exist at all.
+  A runtime call tells you how it went. In CUDA the answer has the type
+  <<teal>>cudaError_t<</teal>>. In HIP it is a <<teal>>hipError_t<</teal>>, and <<amber>>hipSuccess<</amber>> means that all
+  went well. Such an answer is called a <<bold>>status<</bold>>.
 
-    <<dim>>// CUDA name, then the HIP name<</dim>>
-    cudaDeviceProp
-      hipDeviceProp_t
-    cudaDevAttrPciBusId
-      hipDeviceAttributePciBusId
+  CUDA lets you forget the status. HIP does not like that: its compiler
+  prints a warning when a status is thrown away. So this track puts
+  <<purple>>HIP_CHECK<</purple>> around each call.
 
-  Type <<purple>>cheatsheet<</purple>> for the full porting table.
+    <<dim>>// CUDA: nobody looks<</dim>>
+    <<purple>>cudaMemset<</purple>>(d_ids, <<blue>>0<</blue>>, bytes);
+
+    <<dim>>// HIP: checked<</dim>>
+    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemset<</purple>>(d_ids, <<blue>>0<</blue>>,
+                        bytes));
+
+  Count the brackets. The last one closes <<purple>>HIP_CHECK<</purple>>, and the semicolon
+  comes after it.
+
+  <<purple>>HIP_CHECK<</purple>> runs the call once. If the status is an error, it prints
+  the name of the error and stops the program. It is a <<bold>>macro<</bold>>, a named
+  piece of text that the compiler pastes into your code before it
+  compiles. HIP does not bring this one along. Every question has it
+  ready for you.
+
+# LAUNCHING WITH THE MACRO
+
+  The launch with three chevrons works in HIP as it is.
+
+    <<dim>>// CUDA and HIP<</dim>>
+    halve<<<blocks, 128>>>(d_v, count);
+
+  HIP has a second way, and ported code is full of it. It is a macro
+  with the name <<purple>>hipLaunchKernelGGL<</purple>>. It wants one thing that you have
+  not met yet. A <<bold>>stream<</bold>> is a queue of work for the GPU, and each launch
+  joins one.
+
+  First the macro takes five values, always in this order:
+
+    1  the kernel
+    2  the grid: how many blocks
+    3  the block: how many threads in it
+    4  extra shared memory, in bytes
+    5  the stream
+
+  After these five come the values for the kernel itself, as many as it
+  takes. Here is the launch from above once more:
+
+    <<dim>>// HIP<</dim>>
+    <<purple>>hipLaunchKernelGGL<</purple>>(halve,
+        <<teal>>dim3<</teal>>(blocks), <<teal>>dim3<</teal>>(<<blue>>128<</blue>>), <<blue>>0<</blue>>, <<blue>>0<</blue>>,
+        d_v, count);
+
+  Place 2 and place 3 are sizes, so a <<teal>>dim3<</teal>> stands there. <<teal>>dim3(128)<</teal>> is a
+  size with one number.
+
+  Place 4 is for shared memory whose size is known only at the launch,
+  as in CUDA. 0 means that there is none.
+
+  Place 5 names the stream. 0 is the <<bold>>default stream<</bold>>, the queue that is
+  used when nobody names one.
+
+  With chevrons you may leave the last two out. The macro always needs
+  all five places, so write 0 for each one that you do not use.
 
 # PINNED HOST MEMORY
 
-  Ordinary host memory is <<bold>>pageable<</bold>>: the operating system may move it
-  at any time. <<bold>>Pinned<</bold>> memory is locked in place, so the GPU can copy
-  to and from it directly. <<bold>>Mapped<</bold>> pinned memory also has an address
-  the GPU can use, so a kernel can read it with no copy at all.
+  The computer may move ordinary host memory to another place at any
+  time. <<bold>>Pinned<</bold>> memory is locked in place. So the GPU can copy to it and
+  from it directly.
 
-  CUDA allocates it with <<purple>>cudaHostAlloc<</purple>>, whose last argument is a flag
-  for the kind of pinned memory. This flag, write-combined, makes a
-  buffer the CPU only writes and the GPU reads.
+  Pinned memory can also be <<bold>>mapped<</bold>>. Then it has an address that the GPU
+  can use, and a kernel reads it with no copy at all.
+
+  CUDA gives you pinned memory with <<purple>>cudaHostAlloc<</purple>>. In HIP the call is
+  <<purple>>hipHostMalloc<</purple>>, so here you change more than the prefix. It takes the
+  address of your pointer, the size in bytes, and a <<bold>>flag<</bold>>. A flag is a
+  ready-made value that says which kind you want.
 
     <<dim>>// CUDA<</dim>>
     <<teal>>int<</teal>>* h_in = <<amber>>nullptr<</amber>>;
@@ -99,141 +153,100 @@
 
     <<dim>>// HIP<</dim>>
     <<teal>>int<</teal>>* h_in = <<amber>>nullptr<</amber>>;
-    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipHostMalloc<</purple>>(&h_in,
-        bytes,
+    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipHostMalloc<</purple>>(&h_in, bytes,
         hipHostMallocWriteCombined));
 
-  In HIP the call is <<purple>>hipHostMalloc<</purple>> and its flags start with the same
-  word, hipHostMalloc. The mapped flag ends in Mapped. Pinned memory goes
-  back through <<purple>>hipHostFree<</purple>>, never through <<purple>>hipFree<</purple>>, which is for
-  device memory.
+  Write-combined is meant for memory that the CPU only writes. The name
+  of each flag starts with the name of the call, and the kind stands at
+  the end.
 
-# ERRORS: STATUS VALUES AND HIP_CHECK
-
-  Almost every runtime call returns a <<teal>>hipError_t<</teal>>; <<amber>>hipSuccess<</amber>> means
-  it worked. CUDA lets you ignore a status in silence. HIP does not: its
-  error type is marked <<bold>>nodiscard<</bold>>, a C++17 mark that makes the
-  compiler warn when a returned value is thrown away.
-
-    <<dim>>// CUDA: ignored, no warning<</dim>>
-    <<purple>>cudaMemset<</purple>>(d_ids, <<blue>>0<</blue>>, bytes);
-
-    <<dim>>// HIP: checked<</dim>>
-    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemset<</purple>>(d_ids, <<blue>>0<</blue>>,
-                        bytes));
-
-  <<purple>>HIP_CHECK<</purple>> is a <<bold>>macro<</bold>>, a named piece of text the compiler pastes
-  in before it compiles. It runs the call once and, if the status is an
-  error, prints the error name and exits. HIP does not ship one; this
-  track uses the definition at the end of the cheatsheet, already in
-  place for every question.
-
-  Sometimes ignoring is right, for example in cleanup code that is
-  already handling a failure. Then cast the call to <<teal>>void<</teal>>: the warning
-  goes away, and the reader sees you meant it.
-
-    <<dim>>// HIP: ignored on purpose<</dim>>
-    (<<teal>>void<</teal>>)<<purple>>hipEventDestroy<</purple>>(ev);
-
-# LAUNCHING A KERNEL
-
-  CUDA's triple chevrons work in HIP unchanged.
-
-    <<dim>>// CUDA and HIP<</dim>>
-    halve<<<blocks, 128>>>(d_v, count);
-
-  HIP also has a launch macro, and ported code is full of it. The name
-  is <<purple>>hipLaunchKernelGGL<</purple>>. It takes five values before the arguments of
-  the kernel:
-
-    <<dim>>// CUDA slot        macro slot<</dim>>
-    <<dim>>// the kernel       1<</dim>>
-    <<dim>>// grid (blocks)    2<</dim>>
-    <<dim>>// threads/block    3<</dim>>
-    <<dim>>// shared bytes     4<</dim>>
-    <<dim>>// stream           5<</dim>>
-
-    <<dim>>// HIP<</dim>>
-    <<purple>>hipLaunchKernelGGL<</purple>>(halve,
-        <<teal>>dim3<</teal>>(blocks), <<teal>>dim3<</teal>>(<<blue>>128<</blue>>), <<blue>>0<</blue>>, <<blue>>0<</blue>>,
-        d_v, count);
-
-  Chevrons let you leave the last two out. The macro does not: write 0
-  for no dynamic shared memory and 0 for the default stream (the queue
-  that work goes to when you name none). The macro is a statement, so it
-  returns nothing and cannot sit on the right of an equals sign.
+  Give pinned memory back with <<purple>>hipHostFree<</purple>>. <<purple>>hipFree<</purple>> is only for memory
+  on the GPU.
 
 # WAVEFRONTS
 
-  The hardware does not run threads one by one. NVIDIA GPUs cut each
-  block into <<bold>>warps<</bold>> of 32 neighbouring threads that run the same
-  instruction together. A thread's place in its warp, 0 to 31, is its
-  <<bold>>lane<</bold>>.
+  The GPU does not run the threads of a block one by one. It cuts the
+  block into groups of neighbours. All threads of a group run the same
+  line at the same moment.
 
-    <<dim>>// CUDA: thread 100 of a block<</dim>>
-    <<teal>>int<</teal>> warp_no = threadIdx.x / <<blue>>32<</blue>>;
-    <<dim>>// 100 / 32 = 3, lane 4<</dim>>
+  On an NVIDIA GPU such a group is a <<bold>>warp<</bold>>, and it always has 32
+  threads. AMD calls it a <<bold>>wavefront<</bold>>, or wave for short. A thread's
+  place in its group is its <<bold>>lane<</bold>>. The first lane is lane 0.
 
-  AMD calls the same thing a <<bold>>wavefront<</bold>>, or wave, and its size depends
-  on the GPU: 64 lanes on gfx942, 32 lanes on <<bold>>RDNA<</bold>>, AMD's gaming
-  GPUs. Code that writes either number is right on one family only.
-  Device code reads the size from <<amber>>warpSize<</amber>>.
+  How many lanes a wave has depends on the GPU:
 
-    <<dim>>// HIP: thread 100 of a block<</dim>>
+    gfx942                64 lanes
+    RDNA, for gaming PCs  32 lanes
+
+  So never write 64 or 32 in a kernel. That is right on one of them and
+  wrong on the other. HIP has a name for the number: <<amber>>warpSize<</amber>>. (The
+  word is still warp, as in CUDA.)
+
+    <<dim>>// HIP<</dim>>
     <<teal>>int<</teal>> wave_no = threadIdx.x / warpSize;
-    <<dim>>// gfx942: 1, and the lane is 36<</dim>>
-    <<dim>>// RDNA:   3, and the lane is 4<</dim>>
 
-  The lane is the remainder of the same division.
+  This is the number of my wave in the block. The rest of the same
+  division is my lane. In C++ the sign for the rest is <<amber>>%<</amber>>. Take thread
+  100:
 
-  <<amber>>warpSize<</amber>> is a <<bold>>run-time value<</bold>>: the compiler does not treat it as a
-  constant, so it cannot be an array size, a template argument or the
-  value of a constexpr variable. A plain int is fine.
+    on gfx942  100 / 64 = 1   rest 36
+    on RDNA    100 / 32 = 3   rest 4
+
+  The compiler does not know the value of <<amber>>warpSize<</amber>> while it builds. The
+  kernel reads it when it runs. An ordinary <<teal>>int<</teal>> can hold what you work
+  out with it:
 
     <<dim>>// HIP<</dim>>
     <<teal>>int<</teal>> last_lane = warpSize - <<blue>>1<</blue>>;
 
 # WAVES IN A 2-D BLOCK
 
-  A block can have rows and columns of threads. The hardware numbers its
-  threads row by row first, and cuts that single line into waves. The
-  number in the line is the <<bold>>flattened<</bold>> thread index.
+  A block can have rows and columns of threads. The GPU then puts all
+  of them in one long line, row after row, and cuts the waves out of
+  that line. The place in the line is called the <<bold>>flattened<</bold>> thread
+  index.
 
     <<dim>>// HIP<</dim>>
     <<teal>>int<</teal>> flat = threadIdx.y * blockDim.x
              + threadIdx.x;
     <<teal>>int<</teal>> wave_no = flat / warpSize;
 
-  In a block 16 threads wide, the thread at x = 3, y = 5 has flat index
-  5 * 16 + 3 = 83. On gfx942 that is wave 1, lane 19. See
-  <<qid:hip_intro_04>>.
+  <<amber>>threadIdx.y<</amber>> full rows stand before mine, and each row has <<amber>>blockDim.x<</amber>>
+  threads. Then come <<amber>>threadIdx.x<</amber>> more steps.
 
-# ASKING FROM THE HOST
+  Say a block is 16 threads wide, and a thread has x = 3 and y = 5. Its
+  place in the line is 5 * 16 + 3 = 83. On gfx942 that is wave 1, lane
+  19.
 
-  <<amber>>warpSize<</amber>> exists only in device code. Host code asks the runtime for
-  a <<bold>>device attribute<</bold>>, one fact about one GPU, by name.
+  Be careful when you do it all in one line. <<amber>>/<</amber>> and <<amber>>%<</amber>> are worked out
+  before <<amber>>+<</amber>>. So a sum that comes first needs round brackets around it:
+  (6 + 5) % 4 is 3, and 6 + 5 % 4 is 7.
 
-    <<dim>>// CUDA<</dim>>
-    <<teal>>int<</teal>> bus = <<blue>>0<</blue>>;
-    <<purple>>cudaDeviceGetAttribute<</purple>>(&bus,
-        cudaDevAttrPciBusId, <<blue>>0<</blue>>);
+# THROWING A STATUS AWAY ON PURPOSE
 
-    <<dim>>// HIP<</dim>>
-    <<teal>>int<</teal>> bus = <<blue>>0<</blue>>;
-    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipDeviceGetAttribute<</purple>>(&bus,
-        hipDeviceAttributePciBusId, <<blue>>0<</blue>>));
+  Sometimes you do not want the check. A program that is stopping
+  anyway gives its memory back, and it does not matter whether that
+  works. Then write <<amber>>(void)<</amber>> in front of the call:
 
-  This one is the GPU's PCI bus number, which tells identical cards
-  apart; the last argument is the device to ask. The attribute that holds
-  the wave size ends in WarpSize.
+    <<dim>>// HIP: st is a stream<</dim>>
+    (<<teal>>void<</teal>>)<<purple>>hipStreamDestroy<</purple>>(st);
+
+  A type in round brackets in front of a value turns the value into
+  that type. This is called a <<bold>>cast<</bold>>. <<teal>>void<</teal>> means nothing, so the status
+  becomes nothing. The compiler gives no warning, and a reader sees
+  that you meant it.
 
 # LAUNCH ERRORS
 
-  A launch returns nothing, so there are two separate questions. Did it
-  start? <<purple>>hipGetLastError<</purple>> returns the last error and resets it to
-  <<amber>>hipSuccess<</amber>>. Did it run cleanly? A launch does not wait, so an error
-  inside the kernel is reported by the next call that does wait, such as
-  <<purple>>hipDeviceSynchronize<</purple>>.
+  A launch gives no status back, with chevrons or with the macro. So
+  you ask twice after it.
+
+  First, did the kernel start? <<purple>>hipGetLastError()<</purple>> returns the last
+  error, and sets it back to <<amber>>hipSuccess<</amber>>.
+
+  Second, did it run well? A launch does not wait, so an error inside
+  the kernel shows up later. <<purple>>hipDeviceSynchronize()<</purple>> waits until all
+  work on the GPU is done, and returns such an error.
 
     <<dim>>// CUDA<</dim>>
     halve<<<g, 128>>>(d_v, count);
@@ -242,22 +255,56 @@
     <<dim>>// HIP<</dim>>
     halve<<<g, 128>>>(d_v, count);
     <<teal>>hipError_t<</teal>> bad = <<purple>>hipGetLastError<</purple>>();
-    <<amber>>if<</amber>> (bad != hipSuccess)
-        std::<<purple>>puts<</purple>>(<<purple>>hipGetErrorName<</purple>>(bad));
 
-  Always in that order: launch, ask for the last error, then wait.
+  Always keep this order: launch, ask for the last error, wait. Both
+  calls return a status, so <<purple>>HIP_CHECK<</purple>> fits around them too.
 
-  NEXT TIER: whole kernels, the 64-bit <<bold>>lane masks<</bold>> that HIP uses for
-  waves, and memory both sides can see.
+# ASKING FROM THE HOST
 
-  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with
-  the list of this tier's questions.
+  <<amber>>warpSize<</amber>> exists only in code that runs on the GPU. Host code has to
+  ask. One fact about one GPU is a <<bold>>device attribute<</bold>>, and each has a
+  name.
+
+    <<dim>>// CUDA<</dim>>
+    <<teal>>int<</teal>> khz = <<blue>>0<</blue>>;
+    <<purple>>cudaDeviceGetAttribute<</purple>>(&khz,
+        cudaDevAttrClockRate, <<blue>>0<</blue>>);
+
+    <<dim>>// HIP<</dim>>
+    <<teal>>int<</teal>> khz = <<blue>>0<</blue>>;
+    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipDeviceGetAttribute<</purple>>(&khz,
+        hipDeviceAttributeClockRate, <<blue>>0<</blue>>));
+
+  This asks how fast the clock of the GPU runs, in kilohertz. The call
+  takes three things: the address of the box for the answer, the name
+  of the fact, and the number of the GPU. GPUs count from 0.
+
+  Look at the names. <<purple>>cudaDevAttr<</purple>> becomes <<amber>>hipDeviceAttribute<</amber>>, and the
+  end stays. For the size of a wave the end is WarpSize.
+
+# ONE HELPER FOR BOTH SIDES
+
+  <<amber>>__host__<</amber>> and <<amber>>__device__<</amber>> keep their names. A function with both words
+  in front is built twice, once for the CPU and once for the GPU. So
+  host code and kernels can call it.
+
+    <<dim>>// CUDA and HIP<</dim>>
+    <<amber>>__host__<</amber>> <<amber>>__device__<</amber>>
+    <<teal>>int<</teal>> left_over(<<teal>>int<</teal>> have, <<teal>>int<</teal>> group) {
+        <<amber>>return<</amber>> have % group;
+    }
+
+  NEXT TIER: whole kernels, a stream of your own, and masks with one
+  bit for each lane.
+
+  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with the
+  list of this tier's questions.
 
 ---
 
 # EXAMPLE 1
 
-  A complete round trip, in CUDA and then in HIP.
+  There and back again, in CUDA and then in HIP.
 
     <<dim>>// CUDA<</dim>>
     <<teal>>int<</teal>>* d_ids = <<amber>>nullptr<</amber>>;
@@ -279,13 +326,13 @@
         bytes, hipMemcpyDeviceToHost));
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipFree<</purple>>(d_ids));
 
-  <<dim>>Seven lines, one prefix, and a check around every call that returns a
-  status. The launch line did not change.<</dim>>
+  One new prefix, and a check around every call that returns a status.
+  The launch line did not change.
 
 # EXAMPLE 2
 
-  The same launch, written with chevrons and with the macro. The grid is
-  two-dimensional.
+  The same launch with chevrons and with the macro. The grid has two
+  sizes.
 
     <<dim>>// CUDA and HIP<</dim>>
     blur<<<
@@ -297,38 +344,35 @@
         <<teal>>dim3<</teal>>(gx, gy), <<teal>>dim3<</teal>>(<<blue>>16<</blue>>, <<blue>>16<</blue>>),
         <<blue>>0<</blue>>, <<blue>>0<</blue>>, d_img, cols, rows);
 
-  <<dim>>Leave out the 0, 0 and the macro takes d_img as the shared-memory size
-  and cols as the stream, so the line does not compile.<</dim>>
+  Leave out the 0, 0, and the macro takes <<amber>>d_img<</amber>> for the size of the
+  shared memory and <<amber>>cols<</amber>> for the stream. That does not compile.
 
 # EXAMPLE 3
 
-  Wave numbers by hand: thread 200 of a 256-thread block.
+  Wave numbers by hand: thread 200 of a block with 256 threads.
 
-    <<dim>>// CUDA word: warp<</dim>>
-    200 / 32 = 6, remainder 8
-    <<dim>>// gfx942, 64 lanes per wave<</dim>>
-    200 / 64 = 3, remainder 8
-    <<dim>>// waves in the whole block<</dim>>
-    256 / 32 = 8  and  256 / 64 = 4
+    gfx942  200 / 64 = 3   rest 8
+            256 / 64 = 4 waves
+    RDNA    200 / 32 = 6   rest 8
+            256 / 32 = 8 waves
 
-  <<dim>>Same thread, another wave. That is why HIP code divides by warpSize
-  and never by a number.<</dim>>
+  It is lane 8 both times, but of another wave.
 
 # EXAMPLE 4
 
-  What a forgotten rename looks like.
+  A CUDA name that somebody forgot in a HIP file.
 
-    <<dim>>// CUDA line left in a .hip file<</dim>>
+    <<dim>>// CUDA<</dim>>
     <<purple>>cudaMalloc<</purple>>(&d_ids, bytes);
 
-  <<dim>>The compiler answers: use of undeclared identifier 'cudaMalloc'. CUDA
-  leftovers fail loudly; the wave-size mistakes do not, so look for
-  those yourself.<</dim>>
+  The compiler stops and says: use of undeclared identifier
+  'cudaMalloc'. So a forgotten name is loud. A forgotten 32 is not: the
+  code compiles and gives wrong numbers. Look for those yourself.
 
 # EXAMPLE 5
 
-  A pinned buffer that every GPU in the machine may use, not only the
-  one that was current when it was allocated.
+  Pinned memory that every GPU of the computer may use. The flag for
+  that ends in Portable.
 
     <<dim>>// CUDA<</dim>>
     <<purple>>cudaHostAlloc<</purple>>(&h_log, len,
@@ -338,11 +382,9 @@
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipHostMalloc<</purple>>(&h_log, len,
         hipHostMallocPortable));
 
-  <<dim>>The size is in bytes, as in every allocation call.<</dim>>
-
 # EXAMPLE 6
 
-  A helper both sides can call: round a count up to a whole number of
+  A helper for both sides that rounds a count up to a whole number of
   groups.
 
     <<dim>>// CUDA and HIP<</dim>>
@@ -353,22 +395,21 @@
                     : have;
     }
 
-  <<dim>>Host code can size buffers with it and a kernel can use the same
-  source.<</dim>>
+  fill_up(10, 4) is 12, and fill_up(12, 4) is 12 too.
 
 # EXAMPLE 7
 
-  Launch, check, wait for one stream.
+  Launch on a stream of your own, look at the error, then wait for that
+  stream only.
 
     <<dim>>// HIP<</dim>>
     fade<<<g, <<blue>>256<</blue>>, <<blue>>0<</blue>>, st>>>(d_px, count);
     <<teal>>hipError_t<</teal>> code = <<purple>>hipGetLastError<</purple>>();
-    <<amber>>if<</amber>> (code != hipSuccess) <<amber>>return<</amber>> code;
+    <<amber>>if<</amber>> (code != <<amber>>hipSuccess<</amber>>) <<amber>>return<</amber>> code;
     <<amber>>return<</amber>> <<purple>>hipStreamSynchronize<</purple>>(st);
 
-  <<dim>>A function that hands the status to its caller needs no HIP_CHECK: the
-  value is used, so there is no warning. Preview of Amateur tier: streams,
-  and what the waves inside those blocks can tell each other.<</dim>>
+  These lines stand in a function that returns a <<teal>>hipError_t<</teal>>. It hands
+  the status to whoever called it, so it needs no <<purple>>HIP_CHECK<</purple>>.
 
 # QUESTIONS IN THIS TIER
 
