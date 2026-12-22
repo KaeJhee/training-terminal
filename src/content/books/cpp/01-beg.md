@@ -1003,7 +1003,7 @@ piece: did you mean 'loaves'? | a hint | You do not always get one. This time it
 
 This is a [[compile-error|compile error]]: a rule of the language is broken, so there is no program to run. Every compiler words it in its own way, but the line number is nearly always there.
 
-The word scope means the part of the program where a name counts. More about that later.
+The word [[block-scope|scope]] means the part of the program where a name counts. More about that later.
 
 This message even offers a guess. It does not act on it, though. Whether you meant loaves is for you to say.
 
