@@ -4282,5 +4282,143 @@
   "input": "using namespace nvcuda;\nint bay_count = 4;",
   "expect": "reject",
   "reason": "v4.5.0 E4-1b: namespace nvcuda is not declared in C++ (g++ rejects the directive); P1 dropped it in every engine before VENDOR_NS"
+ },
+ {
+  "id": "cpp_intro_01#53",
+  "input": "int bay_count = 4';",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a digit separator stands between two digits only"
+ },
+ {
+  "id": "cpp_intro_01#54",
+  "input": "int bay_count = 4'';",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: an empty character literal behind the number"
+ },
+ {
+  "id": "cpp_intro_01#55",
+  "input": "int bay_count = 4 ';",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: an open character literal"
+ },
+ {
+  "id": "cpp_intro_01#56",
+  "input": "int bay_count = '4;",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: an open character literal"
+ },
+ {
+  "id": "cpp_intro_01#57",
+  "input": "int bay_count = 0''4;",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a digit separator stands between two digits only"
+ },
+ {
+  "id": "cpp_intro_01#58",
+  "input": "int bay_count = 0x'4;",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a digit separator stands between two digits only"
+ },
+ {
+  "id": "cpp_intro_01#60",
+  "input": "int bay_count = 0b1'0'0;",
+  "expect": "accept",
+  "reason": "v5.0 chunk 11: separators in a binary number"
+ },
+ {
+  "id": "cpp_intro_01#61",
+  "input": "int bay_count = 4f;",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: an f needs a decimal point"
+ },
+ {
+  "id": "cpp_intro_01#62",
+  "input": "int bay_count = 04;",
+  "expect": "accept",
+  "reason": "v5.0 chunk 11: octal 4 is 4"
+ },
+ {
+  "id": "cpp_intro_05#14",
+  "input": "int square(int x()) { return x * x; }",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: x would be a function"
+ },
+ {
+  "id": "cpp_intro_05#15",
+  "input": "int square(int x)() { return x * x; }",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a function cannot return a function"
+ },
+ {
+  "id": "cpp_intro_05#16",
+  "input": "int square[](int x) { return x * x; }",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: an array cannot hold functions"
+ },
+ {
+  "id": "cpp_intro_08#16",
+  "input": "for (int i = 08; i < n; ++i) total += i;",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: 8 is no octal digit"
+ },
+ {
+  "id": "cpp_intro_08#17",
+  "input": "for (int i = 0x; i < n; ++i) total += i;",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: 0x has no digits"
+ },
+ {
+  "id": "cpp_ama_01#52",
+  "input": "std::vector<int()> bays = {1, 2, 3};",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: int() is a function type"
+ },
+ {
+  "id": "cpp_ama_01#53",
+  "input": "std::vector<int static> bays = {1, 2, 3};",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a type has no storage class"
+ },
+ {
+  "id": "cpp_ama_08#53",
+  "input": "float total = std::accumulate(losses.begin(), losses.end(), 0f);",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: 0f is no number: the f needs a decimal point"
+ },
+ {
+  "id": "cpp_ama_08#54",
+  "input": "float total = std::accumulate(losses.begin(), losses.end(), 0.'0f);",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a digit separator stands between two digits only"
+ },
+ {
+  "id": "cpp_ama_08#55",
+  "input": "float total = std::accumulate(losses.begin(), losses.end(), 0.0'0f);",
+  "expect": "accept",
+  "reason": "v5.0 chunk 11: a separator between two digits of a fraction"
+ },
+ {
+  "id": "cpp_ama_08#56",
+  "input": "float total = std::accumulate(losses.begin(), losses.end(), 0x0p0f);",
+  "expect": "accept",
+  "reason": "v5.0 chunk 11: a hexadecimal float with its exponent"
+ },
+ {
+  "id": "cpp_ama_08#57",
+  "input": "float total = std::accumulate(losses.begin(), losses.end(), 0x0.0f);",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a hexadecimal fraction without its exponent"
+ },
+ {
+  "id": "cpp_mas_05#42",
+  "input": "struct alignas(3'2) Lane8 { float v[8]; };",
+  "expect": "accept",
+  "reason": "v5.0 chunk 11: 3'2 is 32"
+ },
+ {
+  "id": "cpp_mas_05#43",
+  "input": "struct alignas(32') Lane8 { float v[8]; };",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a digit separator stands between two digits only"
  }
 ]

@@ -150,11 +150,75 @@ CORPUS_BAD = [
     ('rs_ama_03', 'let count: i32 = items.len();', 'type of `count`'),
 ]
 
+# Attributes, comments, `pub`, `use` and white space (v5 chunk 11). What the
+# engine drops before it compares must be real Rust: the compile gate builds
+# every line of the first list, and refuses every line of the second.
+LEX_OK = [
+    ('rs_intro_01', '#[allow(unused_variables)]\nlet shop_open = true;'),
+    ('rs_intro_01', '#[allow(unused_variables, unused_mut)] let shop_open = true;'),
+    ('rs_intro_01', '#[allow(unused, reason = "a demo")] let shop_open = true;'),
+    ('rs_intro_01', '#[expect(unused_variables)] #[warn(clippy::all)] let shop_open = true;'),
+    ('rs_intro_01', '#![allow(unused)]\nlet shop_open = true;'),
+    ('rs_intro_01', '#[rustfmt::skip] #[must_use] let shop_open = true;'),
+    ('rs_intro_01', '/* a /* b */ c */ let shop_open = true;'),
+    ('rs_intro_01', 'let shop_open = true; /* open /* all day */ */ // yes'),
+    ('rs_intro_01', '/***/ let /**/ shop_open = true;'),
+    ('rs_intro_08', '#[inline]\npub fn double(x: i32) -> i32 { x * 2 }'),
+    ('rs_intro_08', '#[inline(always)] #[must_use] pub(crate) fn double(x: i32) -> i32 { x * 2 }'),
+    ('rs_intro_08', '/// Twice x.\n#[cold]\nfn double(x: i32,) -> i32 { x * 2 }'),
+    ('rs_intro_08', '#[doc = "Twice x."] #[deprecated] fn double(x: i32) -> i32 { x * 2 }'),
+    ('rs_intro_10', 'let position = ( 3 , 5 , );'),
+    ('rs_ama_01', 'use std::vec::Vec;\nlet mut scores: Vec<i32> = Vec :: new(); scores . push(5);'),
+    ('rs_exp_01', 'trait Greeter { #[must_use] fn greet(&self) -> String; }'),
+    ('rs_exp_02', 'impl Greeter for Person { #[inline] fn greet(&self) -> String { String::from("hi") } }'),
+    ('rs_exp_04', "#[derive(Debug)]\nstruct Doc<'a> { text: &'a str }"),
+    ('rs_exp_04', "#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]\n#[allow(dead_code)]\npub struct Doc<'a> { #[allow(dead_code)] pub(crate) text: &'a str }"),
+    ('rs_exp_04', "#[repr(C)] #[non_exhaustive] #[must_use] struct Doc<'a> { text: &'a str, }"),
+    ('rs_mas_04', 'use std::{rc::Rc, fmt};\nlet table = Rc::new(vec![0.1, 0.2]);\nlet table_ref = Rc::clone(&table);'),
+]
+
+LEX_BAD = [
+    ('rs_intro_01', '#[x] let shop_open = true;', '`#[x]` does not belong here'),
+    ('rs_intro_01', '#![x] let shop_open = true;', '`#![x]` does not belong here'),
+    ('rs_intro_01', '#[inline] let shop_open = true;', 'does not belong here'),
+    ('rs_intro_01', '#[derive(Debug)] let shop_open = true;', 'does not belong here'),
+    ('rs_intro_01', 'let #[allow(unused)] shop_open = true;', 'does not belong here'),
+    ('rs_intro_01', 'let shop_open = #[allow(unused)] true;', 'does not belong here'),
+    ('rs_intro_01', 'let shop_open = true; #[allow(unused)]', 'does not belong here'),
+    ('rs_intro_01', '#[allow(3)] let shop_open = true;', 'does not belong here'),
+    ('rs_intro_01', '#[cfg(test)] let shop_open = true;', 'does not belong here', 'the line is only there in a test build'),
+    ('rs_intro_01', 'let shop_open = true; /*', 'never ends'),
+    ('rs_intro_01', 'let shop_open = true; /* open', 'never ends'),
+    ('rs_intro_01', '/* a /* b */ let shop_open = true;', 'never ends'),
+    ('rs_intro_01', 'let shop_open = true; */', 'missing `;`'),
+    ('rs_intro_01', 'let shop_open: = true;', 'structure mismatch'),
+    ('rs_intro_01', 'pub let shop_open = true;', 'structure mismatch'),
+    ('rs_intro_01', 'use x; let shop_open = true;', 'structure mismatch'),
+    ('rs_intro_01', 'let shop_open = = true;', 'structure mismatch'),
+    ('rs_intro_03', 'let rate: f64 = 0. 0;', 'structure mismatch'),
+    ('rs_intro_03', 'let rate: f64 = 0 .0;', 'structure mismatch'),
+    ('rs_intro_08', '#[derive(Debug)] fn double(x: i32) -> i32 { x * 2 }', 'does not belong here'),
+    ('rs_intro_08', '#[inline(often)] fn double(x: i32) -> i32 { x * 2 }', 'does not belong here'),
+    ('rs_intro_08', '#[test] fn double(x: i32) -> i32 { x * 2 }', 'does not belong here', 'the function is only there in a test build'),
+    ('rs_intro_08', 'fn double(pub x: i32) -> i32 { x * 2 }', 'structure mismatch'),
+    ('rs_intro_08', 'fn double(x: i32) - > i32 { x * 2 }', 'missing `->`'),
+    ('rs_intro_09', 'let label = match n { 1 => "one", 2 => "two", _ => "many"; };', 'structure mismatch'),
+    ('rs_intro_09', 'let label = match n { 1 = > "one", 2 => "two", _ => "many" };', 'missing `1 =>`'),
+    ('rs_ama_01', 'let mut scores: Vec<i32> = Vec: :new(); scores.push(5);', 'missing `Vec::new()`'),
+    ('rs_ama_01', 'let mut scores: Vec<i32> = Vec::new(,); scores.push(5);', 'missing `Vec::new()`'),
+    ('rs_exp_04', "#[derive(Copy)] struct Doc<'a> { text: &'a str }", 'does not belong here'),
+    ('rs_exp_04', "#[derive(Debug, Debug)] struct Doc<'a> { text: &'a str }", 'does not belong here'),
+    ('rs_exp_04', "#[derive(Shiny)] struct Doc<'a> { text: &'a str }", 'does not belong here'),
+    ('rs_exp_04', "struct Doc<'a> { text: pub &'a str }", 'structure mismatch'),
+]
+
 CASES = (
     BASIC
     + [(q, s, True, None) for q, s in CORPUS_OK]
     + [(q, s, False, m, why) for q, s, m, why in CORPUS_INTENTIONAL]
     + [(q, s, False, m) for q, s, m in CORPUS_BAD]
+    + [c if len(c) > 2 else (*c, True, None) for c in LEX_OK]
+    + [(q, s, False, *rest) for q, s, *rest in LEX_BAD]
 )
 
 
@@ -178,6 +242,7 @@ def main():
     print(f'audit corpus: {ok_corpus}/{len(CORPUS_OK)} idiomatic answers accepted; '
           f'{len(CORPUS_INTENTIONAL)} compiling answers rejected on purpose; '
           f'{len(CORPUS_BAD)} non-compiling inputs checked')
+    print(f'attributes, comments, white space: {len(LEX_OK)} good, {len(LEX_BAD)} bad lines')
     if failed:
         print(f'{failed} variant case(s) failed')
         return 1

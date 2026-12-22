@@ -3052,5 +3052,17 @@
   "input": "__threadfence_system();\n__syncwarp();\nif (threadIdx.x == 0) atomicAdd_system(done, 1u);",
   "expect": "reject",
   "reason": "semantic: waits for one wave, not the block [compiles]"
+ },
+ {
+  "id": "hip_intro_09.r6",
+  "input": "__host__ __device__ int ceil_div(int a, int b) { return (a + b - 1') / b; }",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a digit separator stands between two digits only"
+ },
+ {
+  "id": "hip_intro_09.r7",
+  "input": "__host__ __device__ int ceil_div(int a(), int b) { return (a + b - 1) / b; }",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a would be a function"
  }
 ]
