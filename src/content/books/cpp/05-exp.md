@@ -529,7 +529,7 @@ piece: <Cake> | what to build | The type of the object.
 piece: (8); | how to build it | These values go to the constructor of Cake.
 ```
 
-The maker is [[make-unique|std::make_unique]]. The type goes between `<` and `>`, and the parentheses hold what the constructor wants. To reach a member, write an [[arrow-operator|arrow]]: `cake->slices` is short for `(*cake).slices`. Plain pointers know the arrow too.
+The maker is [[make-unique|std::make_unique]]. The type goes between `<` and `>`, and the parentheses hold what the constructor wants. To reach a member, write an [[arrow-operator|arrow]]: `cake->slices` is short for `(*cake).slices`. Plain pointers know the arrow too, and so does `this`.
 
 ### You cannot copy a key
 
@@ -1325,7 +1325,7 @@ step: Now it is Ben's turn. He reads the 6, and writes a 7.
 
 ### A lock without a name
 
-`std::lock_guard` is a class template, and here the compiler can fill in the blank by itself. So `std::lock_guard turn(spoon);` means the same. But do not leave out the name. An object without a name is destroyed at the end of its own line.
+`std::lock_guard` is a class template, and here the compiler can fill in the blank by itself. So `std::lock_guard turn(spoon);` means the same. But do not leave out the name. An object without a name is a temporary, and as a rule that is gone when its statement ends.
 
 ```widget spot id=nameless
 title: Too short a turn
