@@ -269,7 +269,7 @@ Before the audit: 36 questions S0, 11 S1, 3 S2, 0 ok. Nothing is open. `rs_intro
 | `rs_intro_04` | what a macro is; the word literals; (2) that the form with {} is refused | S1 | P, H; (2) P | yes |
 | `rs_intro_05` | `type-argument`, "growable array", "immutable"; (2) whether the type has to be written | S1 | L Introductory: A ROW OF VALUES: VEC; P, H; (2) P | yes |
 | `rs_intro_06` | `str-slice`, hint 1 names the owned type, that the type must be written | S0 | L Introductory: THE TYPE OF A TEXT; P, H | yes |
-| `rs_intro_07` | `task-given`, `if-else`, `comparison`, hint 1 compares with C | S0 | L Introductory: BINDING VALUES, CHOOSING WITH IF AND ELSE, ASKING QUESTIONS; P, H | yes |
+| `rs_intro_07` | `task-given`, `if-else`, `comparison`, hint 1 compares with C | S0 | L Introductory: BINDING VALUES, CHOOSING WITH IF AND ELSE, ASKING QUESTIONS; P, H; chunk 11: P and CHOOSING WITH IF AND ELSE say "without round brackets", because `(cost > 1000)` is refused | yes |
 | `rs_intro_08` | `function`, `parameter`, `return-type` | S0 | L Introductory: FUNCTIONS FROM ZERO; P, H | yes |
 | `rs_intro_09` | `match-arm`, `wildcard`, `exhaustive-match` | S0 | L Introductory: CHOOSING WITH MATCH; P, H | yes |
 | `rs_intro_10` | "2-tuple" | S2 | P, H | yes |

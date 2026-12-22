@@ -404,7 +404,7 @@ def lesson_cases() -> None:
         ("tier-master.md", "relax3d<<<\n        <<teal>>dim3<</teal>>(", "relax3d<<<dim3(", "coloured"),
         ("tier-master.md", "  Type <<purple>>examples<</purple>> for", "  See the", "question list"),
         ("tier-master.md", "(full,\n                      t > deadline);", "(full, t > deadline);", "over 41"),
-        ("tier-amateur.md", "// CUDA: inside the branch", "// HIP: inside the branch", "HIP-SPEC 6"),
+        ("tier-amateur.md", "// CUDA: inside the if", "// HIP: inside the if", "HIP-SPEC 6"),
         ("cheatsheet.md", "    <<teal>>→<</teal>> hipSuccess", "    → hipSuccess", "colour"),
         ("cheatsheet.md", '"did you mean"', "other", "did-you-mean"),
     ]:
