@@ -1303,7 +1303,7 @@ Each new section goes before the first question that needs it. No example may pa
 | YES OR NO, DOING SUMS | javascript | `true` and `false`; `/`, and which sign comes first | 100 |
 | FUNCTIONS FROM ZERO, ASKING QUESTIONS, LOOPS, SHORT FUNCTIONS | javascript, at the start of **Amateur** | no Introductory question needs them, and 37 of the 50 questions rest on them; a table with one row per round for a loop, for `map` and for `reduce` | 650 |
 
-About 1,700 new words in all, on top of the rewritten text. The C++ lesson grows by about 450 words, on top of the 500-700 the plan names. That is long for one screen, so the lesson is split under clear headers and hint 2 of each question names its header.
+About 1,700 new words in all, on top of the rewritten text. (Chunk 10 needed more. Its Introductory lessons have, above the `---` line and with their examples, 1,017 words in Python, 657 in SQL, 985 in JavaScript and 1,205 in Rust.) The C++ lesson grows by about 450 words, on top of the 500-700 the plan names. That is long for one screen, so the lesson is split under clear headers and hint 2 of each question names its header.
 
 ### 5.7 Head start for the later C++ tiers
 

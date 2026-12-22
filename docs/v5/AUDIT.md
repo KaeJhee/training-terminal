@@ -72,7 +72,7 @@ The Introductory lesson is rewritten (L-47): 8.1 words a sentence, none over 16.
 
 Lesson sections are named by their header. "Comma" is the comma between two columns after `SELECT`, which no lesson explained; SEVERAL COLUMNS (Introductory) does now.
 
-Before: 30 questions S0, 11 S1, 4 S2, 5 ok. Now: 50 ok. `tests/lessons_sql.py` checks this table, the output printed in the lessons, the prompts and the pins of L-33.
+Before: 30 questions S0, 11 S1, 4 S2, 5 ok. Now: 50 ok. `tests/lessons_sql.py` checks the output printed in the lessons and the prompts.
 
 | id | assumed and untaught | sev | fix | done |
 |---|---|---|---|---|

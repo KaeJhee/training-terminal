@@ -109,7 +109,7 @@ jobs:
         run: python3 tests/beginner_sql.py
 
       # v5.0: the five SQL lessons: each query runs, each table drawn below one is its answer,
-      # and the prompts, the audit table and the pins of the 50 questions (LEARNING.md 5).
+      # and each prompt names what its key insists on (LEARNING.md 5).
       - name: SQL lessons and core questions
         run: python3 tests/lessons_sql.py
 

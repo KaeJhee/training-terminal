@@ -7,9 +7,11 @@
         track over its ordered ids and tiers (E96). Both were taken before the audit (3ee7dd0).
   L-35  docs/v5/AUDIT.md has one row per question, in the order of the bank
   L-36  no S0 is open, no S1 in Introductory and Amateur, and every other open row has its reason
+  HINT  "See FOR LOOPS in the Amateur concepts." in a hint names a header of that tier's lesson; without a
+        tier it is the question's own
   L-47  an Introductory lesson keeps to L-38: at most 14 words a sentence on average, none over 25
 
-L-33 holds for all tracks. The other three hold for a track in HARD of tests/concept_check.py; before that they
+L-33 holds for all tracks. The others hold for a track in HARD of tests/concept_check.py; before that they
 are notices. Then each rule is shown red on a broken copy.
 
 Usage: python3 tests/audit_check.py [--record]
@@ -112,6 +114,26 @@ def check_rows(bank: list[dict], text: str, t: str) -> list[str]:
     return out
 
 
+def check_hints(bank: list[dict], w: cc.World, t: str) -> list[str]:
+    """HINT: a learner who types `concepts` finds the section that a hint sends him to. Each side of a colon will do for a header."""
+    heads = {tier: {form for h in re.findall(r"(?m)^# (.+)$", w.strip(text)) for form in (h.strip(), *h.strip().split(": "))}
+             for tier, text in w.lessons[t].items()}
+    out = []
+    for x in (x for x in bank if x["track"] == t):
+        for k, hint in enumerate(x["q"]["hints"], 1):
+            for said in re.findall(r"\bSee ([^.]+)\.", re.sub(r"`[^`]*`", "", hint)):
+                # "A in the Master concepts and B in the Intermediate ones": a name without a tier takes the next one that is named.
+                parts, tier = re.split(r",? and (?=[A-Z]|the section on )", said), x["tier"]
+                for part in reversed(parts):
+                    name, _, place = part.partition(" in the ")
+                    if place:
+                        tier = place.split()[0].lower()
+                    whole = re.fullmatch(r"the (\w+) concepts", name)       # the page itself, no section of it
+                    if name.removeprefix("the section on ") not in heads.get(tier, ()) and not (whole and whole[1].lower() in heads):
+                        out.append(f"[HINT] {x['q']['id']}: hint {k} names {name!r}, no header of the {tier} lesson")
+    return out
+
+
 def sentences(w: cc.World, t: str) -> list[str]:
     """The sentences of an Introductory lesson. Code and tables (indented by four or more) are not prose; a blank line ends one."""
     out, run = [], []
@@ -195,6 +217,17 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
     out += ["short sentences must pass"] if spoken("# T\n\n  One two three. Four five.\n\n      a = 1  # " + "x " * 30 + "\n") else []
     cases += [("a sentence of 26 words", spoken("# T\n\n  " + "a " * 25 + "b.\n" + "\n  One.\n" * 9), "[L-47] python: a sentence of 26"),
               ("sentences of 15 words", spoken("# T\n\n  " + ("a " * 14 + "b. ") * 4 + "\n"), "[L-47] python: 15.0 words")]
+    def hinted(q: str, text: str) -> list[str]:
+        x = next(x for x in bank if x["q"]["id"] == q)
+        return check_hints([{**x, "q": {**x["q"], "hints": ["h", text, "h"]}}], w, x["track"])
+
+    sound = {"js_mas_03": "Go. See TYPED ARRAYS in the Master concepts and VECTORS in the Intermediate ones.", "py_exp_09": "See IMPORT AND Counter.",
+             "sql_am_10": "See the section on CASE.", "cpp_intro_01": "See the Introductory concepts.", "rs_intro_07": "See ASKING QUESTIONS and CHOOSING WITH IF AND ELSE in the Introductory concepts."}
+    out += [f"a sound hint must pass, got {bad}" for q, text in sound.items() if (bad := hinted(q, text))]
+    cases += [("a hint that names no header", hinted("sql_intro_08", "See ORDERING."), "[HINT] sql_intro_08: hint 2 names 'ORDERING'"),
+              ("a header of another tier", hinted("py_am_01", "See RECURSION."), "[HINT] py_am_01: hint 2 names 'RECURSION'"),
+              ("the second of two names", hinted("rs_int_10", "See CLOSURES and MAPS in the Intermediate concepts."), "[HINT] rs_int_10: hint 2 names 'MAPS'"),
+              ("a tier that does not have it", hinted("js_int_01", "See SOFTMAX in the Master concepts."), "[HINT] js_int_01: hint 2 names 'SOFTMAX'")]
     out += [f"{what}: must be red with {want!r}, got {got[:3]}" for what, got, want in cases if not any(g.startswith(want) for g in got)]
     print(f"audit_check self-test: {len(cases)} broken copies" + (", all red" if not out else ""))
     return [f"[selftest] {x}" for x in out]
@@ -202,7 +235,7 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    p = argparse.ArgumentParser(description="L-33, L-35, L-36 and L-47 of the audit.")
+    p = argparse.ArgumentParser(description="L-33, L-35, L-36, L-47 and the headers in hints.")
     p.add_argument("--record", action="store_true", help="write the pin files anew")
     a = p.parse_args()
     bank = read_bank()
@@ -214,7 +247,7 @@ def main() -> int:
     w, text = cc.World(), AUDIT.read_text(encoding="utf-8")
     errors, notices = check_pins(bank, read_pins(IDS), read_pins(ANSWERS)), []
     for t in TRACKS:
-        found = check_rows(bank, text, t) + ([] if t in OWN_WORDS else check_voice(w, t))
+        found = check_rows(bank, text, t) + check_hints(bank, w, t) + ([] if t in OWN_WORDS else check_voice(w, t))
         if t in cc.HARD:
             errors += found
         elif found:

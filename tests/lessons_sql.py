@@ -5,20 +5,14 @@ the page's own tables. tests/concept_check.py says where an idea is explained; t
   OUT   each query of a lesson runs, and the table drawn below it is what SQLite gives. Three dots at the
         end stand for the rows left out. A drawing with no query above it has its proof in DRAWN
   SAYS  what a lesson says in words about the garage or about SQLite, FACTS
-  L-33  ids, order, tiers, keys, setup, `required` and `qa` of the 50 questions are those of the pin
-        tests/lessons_sql.sha256 (one line per tier)
   L-34  a prompt names each table of its key, and each text and number that the key looks for
-  HEAD  a header that a hint names ("See SORTING.") stands in the lesson of that tier
-  L-35  docs/v5/AUDIT.md has one row for each question, in order; L-36: no S0, no S1 in the first two
-        tiers, and an open S1 has its reason
 
-Then each rule is shown to be red on a broken copy. Usage: python3 tests/lessons_sql.py [--pin]
---pin writes the pin anew: only for a change of the questions that is meant (it moves share codes).
+The pins of the questions, the rows of AUDIT.md and the headers that a hint names: tests/audit_check.py.
+Then each rule is shown to be red on a broken copy. Usage: python3 tests/lessons_sql.py
 """
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
 import re
 import sqlite3
@@ -28,12 +22,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 TEMPLATE = REPO / "src" / "index.template.html"
-PIN = REPO / "tests" / "lessons_sql.sha256"
 TIERS = ("introductory", "amateur", "intermediate", "experienced", "master")
 TAG = re.compile(r"<<(?:/?[a-z]+|qid:[a-z0-9_]+)>>")
 RULER = re.compile(r"-+(?:-\+-+)*")
 START = re.compile(r"(SELECT|WITH|CREATE|DELETE|UPDATE)\b(?!\s{2})")
-FREE = ("prompt", "hint", "hints")         # what an audit may change (L-33); the rest is pinned
 
 # Drawings that stand under no query: header -> a query that gives them.
 DRAWN = {
@@ -170,15 +162,6 @@ def lesson_problems(tier: str, text: str, tables: str) -> list[str]:
     return out
 
 
-def frozen(questions: dict) -> str:
-    """One line per tier: the sha256 of everything an audit may not touch, ids and their order included."""
-    lines = []
-    for tier in questions:
-        fixed = [{k: v for k, v in q.items() if k not in FREE} for q in questions[tier]]
-        lines.append(hashlib.sha256(json.dumps(fixed, sort_keys=True).encode()).hexdigest() + f"  sql {tier} {len(fixed)}")
-    return "\n".join(lines) + "\n"
-
-
 def prompt_problems(q: dict) -> list[str]:
     key, prompt, out = q["expected_query"], q["prompt"].lower(), []
     for table in ("customers", "mechanics", "vehicles", "work_orders"):
@@ -206,30 +189,9 @@ def check(d: dict) -> list[str]:
             out.append(f"[SAYS] {tier}: does not say {says!r}")
         if value != want:
             out.append(f"[SAYS] {tier}: {says!r} is not true: {got}")
-    if frozen(d["questions"]) != d["pin"]:
-        out.append("[L-33] an id, an order, a key, `setup`, `required` or `qa` of an SQL question has changed (tests/lessons_sql.sha256)")
-    order = []
     for tier in TIERS:
-        heads = [x[2:] for x in d["lessons"][tier].split("\n") if x.startswith("# ")]
         for q in d["questions"][tier]:
-            order.append((q["id"], tier))
             out += [f"[L-34] {q['id']}: the prompt does not name {x}" for x in prompt_problems(q)]
-            for k, hint in enumerate(q["hints"], 1):
-                for part in re.findall(r"See ([^.]+)\.", re.sub(r"`[^`]*`", "", hint)):
-                    for name in re.split(r", and ", part):
-                        form = name.removeprefix("the section on ")
-                        if form not in heads and not (form != name and any(h.startswith(form + ":") for h in heads)):
-                            out.append(f"[HEAD] {q['id']}: hint {k} names {name!r}, which is no header of the {tier} lesson")
-    part = re.search(r"(?m)^## SQL$(.*?)(?=^## |\Z)", d["audit"], re.S)
-    rows = [[c.strip() for c in x.strip().strip("|").split(" | ")] for x in (part.group(1) if part else "").split("\n") if x.startswith("| `")]
-    if [r[0].strip("`") for r in rows] != [q for q, _ in order] or any(len(r) != 5 or not all(r) for r in rows):
-        out.append("[L-35] docs/v5/AUDIT.md, SQL: not one full row for each of the 50 questions, in their order")
-    for r, (_, tier) in zip(rows, order):
-        now = r[-1]
-        if not re.match(r"(ok|S2|S1)\b", now) or now.startswith("S1") and (tier in TIERS[:2] or len(now.split()) < 4):
-            out.append(f"[L-36] {r[0]}: is left at {now!r}")
-        if not re.fullmatch(r"ok|S[012]", r[2]):
-            out.append(f"[L-35] {r[0]}: {r[2]!r} is no severity")
     return out
 
 
@@ -243,27 +205,10 @@ def selftest(data: dict) -> tuple[list[str], int]:
     def q(qid: str, field: str, old: str, new: str):
         def change(d: dict) -> None:
             x = next(x for t in TIERS for x in d["questions"][t] if x["id"] == qid)
-            k = 1 if field == "hints" else None
-            text = x[field] if k is None else x[field][k]
-            assert old in text, (qid, old)
-            text = text.replace(old, new, 1)
-            if k is None:
-                x[field] = text
-            else:
-                x[field][k] = text
+            assert old in x[field], (qid, old)
+            x[field] = x[field].replace(old, new, 1)
         return change
 
-    def audit(old: str, new: str):
-        def change(d: dict) -> None:
-            assert old in d["audit"], old
-            d["audit"] = d["audit"].replace(old, new, 1)
-        return change
-
-    def swap(d: dict) -> None:
-        x = d["questions"]["master"]
-        x[3], x[4] = x[4], x[3]
-
-    row = lambda qid: next(x for x in data["audit"].split("\n") if x.startswith(f"| `{qid}`"))
     cases = [
         ("OUT", "a wrong value in a drawn answer", lesson("introductory", "Supra MK4        | 1998", "Supra MK4        | 1999")),
         ("OUT", "a drawn answer that leaves out rows and does not say so", lesson("introductory", "| 1998\n      ...", "| 1998")),
@@ -276,18 +221,9 @@ def selftest(data: dict) -> tuple[list[str], int]:
         ("OUT", "a drawing that nobody checks", lesson("amateur", "# THE TOP FEW", "      a | b\n      --+--\n      1 | 2\n\n# THE TOP FEW")),
         ("SAYS", "a sentence that is gone", lesson("amateur", "Job 10 costs exactly", "Job 11 costs exactly")),
         ("SAYS", "a table that has changed", lambda d: d.update(tables=d["tables"].replace("'Completed',1500.00", "'Completed',1501.00"))),
-        ("L-33", "another key", q("sql_int_06", "expected_query", ">= 2", ">= 3")),
-        ("L-33", "another order", swap),
-        ("L-33", "a qa case less", lambda d: d["questions"]["master"][0]["qa"]["reject"].pop()),
         ("L-34", "a prompt without its table", q("sql_intro_04", "prompt", "vehicles", "cars")),
         ("L-34", "a prompt without its text", q("sql_int_02", "prompt", "'Completed'", "completed")),
         ("L-34", "a prompt without its border", q("sql_am_10", "prompt", "2000", "much")),
-        ("HEAD", "a hint that names no header", q("sql_intro_08", "hints", "See SORTING", "See ORDERING")),
-        ("HEAD", "a header that is renamed", lesson("master", "# NTILE", "# QUARTILES")),
-        ("L-35", "a question without its row", audit(row("sql_int_07") + "\n", "")),
-        ("L-36", "an open S0", audit(row("sql_mas_02"), row("sql_mas_02")[:-5] + " S0 |")),
-        ("L-36", "an open S1 in Amateur", audit(row("sql_am_02"), row("sql_am_02")[:-5] + " S1: because it is not so bad |")),
-        ("L-36", "an open S1 without a reason", audit(row("sql_exp_02"), row("sql_exp_02")[:-5] + " S1 |")),
     ]
     out = []
     for rule, what, change in cases:
@@ -302,17 +238,12 @@ def selftest(data: dict) -> tuple[list[str], int]:
 def load() -> dict:
     text = lambda p: p.read_text(encoding="utf-8")
     return {"lessons": {t: TAG.sub("", text(REPO / "src" / "content" / "sql" / f"tier-{t}.md")) for t in TIERS},
-            "tables": site(text(TEMPLATE)), "questions": bank(TEMPLATE), "audit": text(REPO / "docs" / "v5" / "AUDIT.md"),
-            "pin": text(PIN) if PIN.is_file() else ""}
+            "tables": site(text(TEMPLATE)), "questions": bank(TEMPLATE)}
 
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     data = load()
-    if sys.argv[1:] == ["--pin"]:
-        PIN.write_text(frozen(data["questions"]), encoding="utf-8", newline="\n")
-        print(f"lessons_sql: wrote {PIN.name}")
-        return 0
     problems, n = check(data), 0
     if not problems:
         problems, n = selftest(data)
