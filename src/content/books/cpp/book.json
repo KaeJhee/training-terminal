@@ -28,7 +28,7 @@
         {"id": "intro.branches", "title": "Choosing between values", "words": 290, "for": ["cpp_intro_10"]},
         {"id": "intro.loops", "title": "Doing it again", "words": 400, "for": ["cpp_intro_08"]},
         {"id": "intro.functions", "title": "Recipes with a name", "words": 390, "for": ["cpp_intro_05"]},
-        {"id": "intro.void", "title": "Functions that just do something", "words": 280, "for": ["cpp_intro_06"]},
+        {"id": "intro.void", "title": "Functions that hand nothing back", "words": 280, "for": ["cpp_intro_06"]},
         {"id": "intro.recap", "title": "Recap", "words": 100, "for": []}
       ]
     },

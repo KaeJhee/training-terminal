@@ -206,7 +206,7 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 
 /* scenes: all steps in one place, as high as the highest */
 .rd-walk { font: 15px/1.75 var(--mono); tab-size: 4; margin-bottom: 12px; overflow-x: auto; display: grid }
-.rd-walk > span { white-space: pre; padding: 0 12px; border-left: 3px solid transparent }
+.rd-walk > span { white-space: pre; padding: 0 10px; border-left: 3px solid transparent }
 .is-lit { background: var(--r-tint) }
 .rd-walk > .is-lit { border-left-color: var(--r-amber) }
 .rd-stage { display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; margin-bottom: 12px; background: var(--r-bg); border: var(--r-rule) }
@@ -249,13 +249,16 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-wires path { fill: none; stroke: var(--r-amber); stroke-width: 2 }
 .rd-wires .is-dead { stroke-dasharray: 5 4 }
 .rd-cells { display: flex; gap: 4px; overflow-x: auto }
-.rd-c { flex: none; min-width: 46px; text-align: center }
+.rd-c { flex: none; min-width: 52px; text-align: center }
 .rd-c > .rd-v { min-height: 42px; padding: 4px 9px; font: 500 18px/1.2 var(--mono); white-space: nowrap; border: 1px var(--s) var(--e); background: var(--r-panel) }
 .rd-c > small { display: block; margin-top: 4px; font: 13px/1.3 var(--mono); color: var(--r-muted) }
 .rd-c.is-empty { --s: dashed }
 .rd-c:is(.is-new, .is-read, .is-write) > .rd-v { box-shadow: inset 0 -3px 0 var(--e) }
 .rd-tags { justify-content: center; gap: 4px; margin-top: 8px }
 .rd-tags:empty { margin: 0 }
+/* a label does not widen its cell, so a row stands still from step to step */
+.rd-c > .rd-tags { flex-direction: column; align-items: center }
+.rd-c .rd-label small { display: block; margin: 0 }
 .rd-p > .rd-tags { justify-content: flex-start }
 .rd-label { position: relative; padding: 2px 8px; font: 14px/1.4 var(--mono); border: 1px var(--s) var(--r-violet); background: var(--r-panel) }
 .rd-label::before { content: ''; position: absolute; top: -5px; left: calc(50% - 4px); width: 7px; height: 7px; transform: rotate(45deg); border: solid var(--r-violet); border-width: 1px 0 0 1px; background: inherit }

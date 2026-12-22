@@ -269,12 +269,12 @@ These parts cover all 51 scenes planned in BOOK-CPP.md section 3:
 
 | Parts | Scenes |
 |---|---|
-| `tile` | from-code-to-screen, stamp, early, cut, line-up, chain |
+| `tile` | from-code-to-screen, sharing, stamp, early, cut, line-up, chain |
 | `box`, `label` | two-boxes, shapes, replace, narrow, two-labels, loop-trace |
 | `expr`, `fork` | reduce, fork, truth, fork-value, fold-index |
-| `row` | sharing, row, grow, letters, walk, fold, walk-pointer, pairs, fit, carry, regrow, zip, shelf-marks, window, lanes |
+| `row` | row, grow, letters, walk, fold, arrow, walk-pointer, pairs, fit, carry, regrow, zip, shelf-marks, window, lanes |
 | `object`, `frame` | call, stack-of-calls, box-of-boxes, who-is-asking, build, scope, unwind |
-| `stack`, `heap` | arrow, leak, one-key, self, count |
+| `stack`, `heap` | leak, one-key, self, count |
 | `lane`, `grid`, `meter` | lost-update, locked, unroll, planes, lines, ruler, room |
 
 | id | Rule | Acceptance check |
@@ -283,7 +283,7 @@ These parts cover all 51 scenes planned in BOOK-CPP.md section 3:
 | R101 | Player: Back, Next, Play or Pause, and "Step 2 of 4". Next is off at the last step. Left and Right work while focus is in the player. Play advances every 1.8 s, only after a press, and stops at the end, on Pause, on any other control, when the widget leaves the screen, and when the tab is hidden. | no motion without a press |
 | R102 | The caption is the `role="status"`. The stage is `role="img"`; its name is a sentence built from the parts: "loaves, int, holds 12. rolls, int, holds 30, new." During Play each caption is announced once. | names for one scene of each part kind |
 | R103 | Full motion: a part moves or changes in 240 ms, new parts fade in, `gone` parts fade out, cells of a grid, roads and lit code that change light up where they are, arrows draw with `GhostMotion.draw`; at most 400 ms a step. Next during a move snaps to its end. Reduced: 120 ms fade, no travel, Play becomes a plain slide change. Off: jump. | part positions at 0, 120 and 400 ms at each motion level; Next pressed at 100 ms |
-| R104 | HTML and inline SVG, no canvas, so text stays text and follows the theme. On a phone `stack` and `heap` go one above the other; a `row` or `grid` wider than the box scrolls inside it, and the marked cell is scrolled into view. | 375 px, widest scene |
+| R104 | HTML and inline SVG, no canvas, so text stays text and follows the theme. On a phone `stack` and `heap` go one above the other; a `row` or `grid` wider than the box scrolls inside it, and the marked cell is scrolled into view. A cell is at least 52 px wide, which holds a label of four letters, so a row keeps its shape from step to step. | 375 px, widest scene |
 | R105 | With `follows=<block>`, the code is shown beside or above the stage and `line: 2` in a step lights line 2. The gate checks the last step (B49). | line 2 is lit at step 2; no `follows` target fails the build |
 | R106 | `table` has one live control, an input for `value` (numbers only) that refilters at once and announces "3 of 8 rows stay". It is plain JavaScript on the rows in the file; the build compares rows with the seeded database. | SQL fixture |
 | R107 | v5.0.0 ships every part except `table`; `grid` with `groups` is proved by a CUDA fixture. `table` lands with the SQL book in v5.1. | one drawn fixture per part; a `table` fixture passes in v5.1 |
@@ -431,6 +431,7 @@ File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book
 | T17 | Reset clears, import keeps, two tabs, broken storage | R170 |
 | T18 | Other six tracks: message, lessons, no `first_page` | R23 |
 | T19 | Fresh visitor and returning learner with Ctrl+K over the reader; update banner clickable | R36, R39 |
+| WRITTEN | The real book as far as it is written, by the Next link, at 1280 dark and 375 paper: every page, widget, scene and word card; no sideways scrolling, code included; only the records of the book, its words and the badges change | R59, R101 |
 
 Lints run in `build.py --check`, one broken fixture each in `tests/book_guards.py`: R65, R70-R74, R81-R83, R90, R95, R100, R105, R110, R125, and the rules of BOOK-CPP.md.
 `answer_leak.mjs` reads `--dump-book` (B30), and includes `vary` cells filled at three values.

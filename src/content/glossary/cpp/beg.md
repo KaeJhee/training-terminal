@@ -12,7 +12,7 @@ id: compiler
 term: compiler
 also: compile, compiling, g++
 section: beg.program
-def: The program that reads your text, checks it, and builds a program the computer can run. It checks all of it first, so one mistake that it finds means that nothing runs.
+def: The program that reads your text, checks it, and builds a program the computer can run. It checks all of it first, so one mistake that it finds means that nothing runs. You start it with a line called the build command.
 example:
   std::cout << "Checked, then run\n";
 see: compile-error, warning, program
@@ -41,7 +41,7 @@ id: cout
 term: std::cout
 also: cout, print, printing, standard output
 section: beg.printing
-def: The place your program prints to, usually the screen. You send it a value with `<<`. It needs [[include|#include <iostream>]] at the top of the program.
+def: The place your program prints to, usually the screen. You send it a value with `<<`. It needs [[include|#include <iostream>]] at the top of the program. Sending waiting text out at once is a flush.
 example:
   std::cout << "Fresh bread\n";
   std::cout << 12;
@@ -61,7 +61,7 @@ id: string-literal
 term: string literal
 also: text in quotes, quoted text, quotes
 section: beg.printing
-def: Text between quotes, taken as it stands, apart from signs such as `\n`. The quotes mark where it starts and stops, and are not printed.
+def: Text between quotes, taken as it stands, apart from signs such as `\n`. The quotes mark where it starts and stops, and are not printed. Single quotes hold one character, a [[char]].
 example:
   std::cout << "Rye bread";
 see: newline, char, literal
@@ -240,7 +240,7 @@ id: literal
 term: literal
 also: literal value
 section: beg.types
-def: A value written straight into the code, such as 12, 1.5, true or 'B'. Its spelling decides its type: 12 is an int, and 12.0 is a double.
+def: A value written straight into the code, such as 12, 1.5, true or 'B'. Its spelling decides its type: 12 is an int, and 12.0 is a double. With an f behind it, 1.5f is a [[float]]. `1e-3` is short for 0.001.
 example:
   int buns = 12;
   double kilos = 12.0;
@@ -304,7 +304,7 @@ id: comparison
 term: comparison
 also: comparisons, ==, !=, <, >, <=, >=
 section: beg.decisions
-def: A question about two values, with true or false as its answer. The six signs are `<`, `>`, `<=`, `>=`, `==` (the same) and `!=` (different). A single `=` stores a value instead.
+def: A question about two values, with true or false as its answer. The six signs are `<`, `>`, `<=`, `>=`, `==` (the same) and `!=` (different). The boundary is the value right on the edge.
 example:
   int eggs = 5;
   bool same = eggs == 5;   // true
@@ -315,7 +315,7 @@ id: if-else
 term: if / else
 also: if statement, else branch
 section: beg.decisions
-def: The way to run some lines only when a condition is true, and others when it is false. You can leave out the else part.
+def: The way to run some lines only when a condition is true, and others when it is false. You can leave out the else part. An else if asks one more question.
 example:
   int buns = 0;
   if (buns > 0) { std::cout << "Open"; }
