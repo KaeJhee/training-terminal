@@ -354,8 +354,9 @@ def shipped_cases() -> None:
     _, _, out = lint(texts, final=True, qids=items)
     cells = [w for w in out["dump"]["widgets"] if w["kind"] == "cell" and w["d"]["form"] == "task"]
     typed = json.loads((REPO / "tests" / "fixtures" / "book_replies.json").read_text(encoding="utf-8"))
-    check(set(typed) == {f"{w['section']}/{w['id']}" for w in cells if w["section"].startswith(("beg.", "intro."))},
-          "R81: every task cell of chapters 1 and 2 has answers that readers typed", str(sorted(typed)))
+    there = {f"{w['section']}/{w['id']}" for w in cells}
+    check(set(typed) == there, "R81: every task cell of the book has answers that readers typed, and no answer waits for a cell",
+          str(sorted(set(typed) ^ there)))
     broken = [{**w, "d": {**w["d"], "coach": [[r">=" if "200" in r and ">=" in r else r, s] for r, s in w["d"]["coach"]]}} for w in cells]
     r = subprocess.run(["node", "tests/lib/book_cells.mjs"], cwd=REPO, input=json.dumps(broken).encode(), capture_output=True)
     check(r.returncode == 1 and b"[R81]" in r.stdout and b">= 230" in r.stdout, "R81: a reply that is not true of what was typed is red",

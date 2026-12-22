@@ -201,6 +201,11 @@
 "stdout": "\n@8",
 "timed_out": false
 },
+"6168e1e232104e4699af6e21c44a021c087223950e099de84038f9131369521b": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
 "63df8c217a0fd1926c7f34592753690f94a56926215f579d41cccf0ed553132c": {
 "code": 0,
 "ok": true,
@@ -336,6 +341,11 @@
 "run_stderr": "",
 "stderr": "",
 "stdout": "44",
+"timed_out": false
+},
+"a4a0a2a97f41cc1d877444924b398b81346b45e56e0dbb02f9b13c9e51eca822": {
+"ok": true,
+"stderr": "",
 "timed_out": false
 },
 "a76da6c2d01a157a84dd73d8a50e1a8a34c3182a5196bd873077bc4ab5a8264b": {
@@ -541,12 +551,22 @@
 "stderr": "book: In function 'int main()':\nbook:2:8: error: 'cout' is not a member of 'std'\nbook:1:1: note: 'std::cout' is defined in header '<iostream>'; did you forget to '#include <iostream>'?",
 "timed_out": false
 },
+"f5a5a655b9b96a4b111c5ffaee259b96b48bf0f78c3b356c274d1fb99d7202cb": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
 "f686cd47a121a0eb8aaa6cc7647e2e7385522788e96f88f23d2681314d609b4c": {
 "code": 0,
 "ok": true,
 "run_stderr": "",
 "stderr": "",
 "stdout": "4",
+"timed_out": false
+},
+"f8a4e2c271512d70c750c86f24f42b0241a70432770cf8fdae6e0ab2458190f9": {
+"ok": false,
+"stderr": "book: In function 'int main()':\nbook:4:23: error: 'accumulate' is not a member of 'std'",
 "timed_out": false
 },
 "f8d4174bcfb53076231bc68a5c8b30703d20617f9cbfc7eaadc33359b0129d19": {

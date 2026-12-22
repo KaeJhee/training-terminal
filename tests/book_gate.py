@@ -138,7 +138,10 @@ class Case:
 
 
 def program(code, *front, headers=True):
-    """`code` in main() behind `front`; a code that has its own main stays as it is."""
+    """`code` in main() behind `front`; a code that has its own main stays as it is, and one that also has its
+    own #include lines gets no others (B43), so that a missing header is seen."""
+    if MAIN_RE.search(code) and re.search(r'^\s*#include\b', code, re.M):
+        headers = False
     lines = [f'#include <{h}>' for h in HEADERS] if headers else []
     if MAIN_RE.search(code) or not headers:
         return '\n'.join([*lines, *front, '#line 1 "book"', code, ''])
@@ -543,6 +546,10 @@ SELFTEST = [
      'answer: 1\nfixed: int a = 1;\nwhy: It is const.\n```'),
     ('spot with two mistakes', False,
      '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 1;\n  int 2b = 2;\n  int 3c = 3;\nanswer: 2\nwhy: A digit.\n```'),
+    ('spot a missing header', True, '```widget spot id=aa\nprompt: Which?\ncode:\n  #include <iostream>\n  int main() {\n'
+     '      std::cout << 7;\n      std::cout << std::accumulate("a", "b", 0);\n  }\nanswer: 4\nwhy: No <numeric>.\n```'),
+    ('spot a missing header that is there', False, '```widget spot id=aa\nprompt: Which?\ncode:\n  #include <iostream>\n  #include <numeric>\n'
+     '  int main() {\n      std::cout << 7;\n      int a[2] = {1, 2};\n      std::cout << std::accumulate(a, a + 2, 0);\n  }\nanswer: 6\nwhy: No.\n```'),
     ('spot a warning', True, '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 1;\n  a == 2;\nanswer: 2\nfixed: a = 2;\n'
      'because: warning\nwhy: It compares.\n```'),
     ('spot a warning on another line', False, '```widget spot id=aa\nprompt: Which?\ncode:\n  int a = 1;\n  a == 2;\nanswer: 1\n'

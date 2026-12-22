@@ -390,5 +390,92 @@
   "void printlabel(char shelf, int tray) { std::cout << shelf << tray << '\\n'; }": "Fill this in: void name(type box, type",
   "void print_label(char shelf, int tray) { print(shelf, tray); }": "Fill this in: void name(type box, type",
   "void print_label('B', 7);": "That ; comes too early."
+ },
+ "ama.vectors/flour-shelves": {
+  "std::vector<double> shelf_kg(5, 0.); shelf_kg[2] = 2.50;": "Yes",
+  "std::vector<double> shelf_kg(5); shelf_kg[2] = 2.5;": "Yes",
+  "std::vector shelf_kg(5, 0.0); shelf_kg[2] = 2.5;": "Yes",
+  "std::vector<double> shelf_kg{5, 0.0}; shelf_kg[2] = 2.5;": "Braces make a list.",
+  "std::vector<double> shelf_kg(0.0, 5); shelf_kg[2] = 2.5;": "The count comes first",
+  "std::vector<double> shelf_kg(5, 0.0); shelf_kg[3] = 2.5;": "That is the fourth.",
+  "std::vector<double> shelf_kg(5, 0.0); shelf_kg(2) = 2.5;": "An index goes in square brackets.",
+  "std::vector<double> shelf_kg(5, 0.0); double shelf_kg[2] = 2.5;": "The row exists already.",
+  "std::vector<double> shelf_kg(5, 0.0); shelf_kg[2] = 2.5": "One mark is missing at the very end.",
+  "std::vector<double> shelf_kg(5, 0.0); shelf_kg[1] = 2.5": "First the row",
+  "std::vector<double> shelf_kg(5, 0.0);": "First the row"
+ },
+ "ama.growing/one-more-guest": {
+  "ages.emplace_back(21);": "Yes",
+  "ages.insert(ages.end(), 21);": "Yes",
+  "ages.push_back(21)": "One mark is missing at the very end.",
+  "ages.push_back(20)": "Fill this in",
+  "ages[2] = 21;": "That box does not exist yet.",
+  "push_back(21);": "Say who should do it",
+  "ages += 21;": "A vector does not know that sign",
+  "ages.push_back = 21;": "The value goes in parentheses.",
+  "ages.push_back(\"21\");": "In quotes it is text.",
+  "ages.append(21);": "Fill this in"
+ },
+ "ama.strings/street-sign": {
+  "std::string sign = street + ',' + ' ' + town;": "Yes",
+  "std::string sign; sign = street + \", \" + town;": "Yes",
+  "std::string sign = street + \", \" + town": "One mark is missing at the very end.",
+  "std::string sign = street + town;": "Nothing comes in between",
+  "std::string sign = street + \",\" + town;": "The space is missing.",
+  "std::string sign = street + ',' + town;": "The space is missing.",
+  "std::string sign = street + \",\" + town + \" \";": "Fill this in",
+  "std::string sign = \"street\" + \", \" + \"town\";": "In quotes you get the word itself.",
+  "std::string sign = street + ', ' + town;": "Single quotes hold one character.",
+  "string sign = street + \", \" + town;": "string lives in the toolbox",
+  "std::string sign = street << \", \" << town;": "That sign prints."
+ },
+ "ama.references/empty-tray": {
+  "void empty_tray(int &buns) { buns = 0; }": "Yes",
+  "void empty_tray(int& buns) { buns *= 0; }": "Yes",
+  "void empty_tray(int buns) { buns = 0; }": "That empties a copy.",
+  "int empty_tray(int& buns) { buns = 0; }": "It gives nothing back.",
+  "void empty_tray(const int& buns) { buns = 0; }": "const forbids",
+  "void empty_tray(int& buns) { buns == 0; }": "Two signs ask.",
+  "void empty_tray(int& buns) { return 0; }": "Returning is not storing.",
+  "void empty_tray(int& buns) { int buns = 0; }": "That makes a new box inside.",
+  "void empty_tray(int& buns) { buns = 0 }": "The statement in the braces",
+  "void empty_tray(int& buns) { buns = 0;": "The { has no partner yet."
+ },
+ "ama.range-for/two-years-on": {
+  "for (int &age : ages) age = age + 2;": "Yes",
+  "for (auto& age : ages) { age += 1; age += 1; }": "Yes",
+  "for (auto age : ages) { age += 2; }": "Without its & that is a copy.",
+  "for (const auto& age : ages) { age += 2; }": "const lets you look",
+  "for (auto& age in ages) { age += 2; }": "C++ writes a colon",
+  "for (auto& age : ages) { age = 2; }": "That makes everybody two years old.",
+  "for (auto& age : ages) { age + 2; }": "That works out the sum",
+  "for (auto& age : ages) { ages += 2; }": "You add to one element at a time",
+  "for (auto& age : ages) { age += 2 }": "The statement in the braces",
+  "for (auto& a : ages) { a += 2; }": "Fill this in"
+ },
+ "ama.algorithms/cake-votes": {
+  "int cast = std::accumulate(votes.cbegin(), votes.cend(), 0);": "Yes",
+  "auto cast = std::accumulate(votes.begin(), votes.end(), 0);": "Yes",
+  "int cast = std::accumulate(votes.begin(), votes.end(), 0)": "One mark is missing at the very end.",
+  "int cast = std::accumulate(votes.begin(), votes.end());": "One thing is missing",
+  "int cast = std::accumulate(0, votes.begin(), votes.end());": "Fill this in",
+  "int cast = std::accumulate(votes, 0);": "It wants two markers",
+  "int cast = std::accumulate(votes.begin, votes.end, 0);": "begin and end are calls.",
+  "int cast = accumulate(votes.begin(), votes.end(), 0);": "It lives in the toolbox",
+  "int cast = std::accumulate(votes.begin(), votes.end(), 0.0f);": "These votes are whole numbers.",
+  "int cast = std::accumulate(votes.begin(), votes.end(), 1);": "Before the first vote",
+  "int cast = 14;": "Fill this in"
+ },
+ "ama.headers/call-me-cout": {
+  "std::cout << std::max(rye, spelt);": "Yes",
+  "int best = std::max(rye, spelt); cout << best;": "Yes",
+  "cout << std::max(rye, spelt)": "One mark is missing at the very end.",
+  "cout << max(rye, spelt);": "The using line invited cout",
+  "std::max(rye, spelt);": "It finds the 7",
+  "cout << spelt;": "True today",
+  "cout << rye << spelt;": "Fill this in",
+  "cout << std::max(rye);": "Larger than what?",
+  "cout << std::min(rye, spelt);": "That finds the smaller one.",
+  "cout << \"std::max(rye, spelt)\";": "In quotes that is only text."
  }
 }
