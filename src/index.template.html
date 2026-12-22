@@ -6297,7 +6297,7 @@
             "The loop goes through the row by itself. Each round has one element.",
             "for (const auto& x : row) reads each element without a copy. Read the colon as \"in\". See LOOPS OVER A ROW.",
             "`for (const auto& id : ids) std::cout << id << ' ';` prints all ids on one line. Yours starts a new line after each element." ],
-          "prompt":"const std::vector<std::string>& names is given, a row of texts. Print each element, and '\\n' after each one. Use a range-based for loop over names with const auto& name.",
+          "prompt":"const std::vector<std::string>& names is given, a row of texts. Print each element with std::cout, and '\\n' after each one. Use a range-based for loop over names with const auto& name.",
           "ctx":{"kind":"fn", "sig":"void _q(const std::vector<std::string>& names)"},
           "assertion":{
             "type":"pattern",

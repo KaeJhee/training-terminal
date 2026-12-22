@@ -24,8 +24,8 @@
   starts empty.
 
   To reach one element, write its position in square brackets. The
-  position is called the <<bold>>index<</bold>>. It counts from 0, so the first element
-  has index 0.
+  position is called the <<bold>>index<</bold>>, and several of them are indices. They
+  count from 0, so the first element has index 0.
 
       <<teal>>std::cout<</teal>> << lifts[<<blue>>0<</blue>>];    <<dim>>// 4<</dim>>
       lifts[<<blue>>1<</blue>>] = <<blue>>7<</blue>>;

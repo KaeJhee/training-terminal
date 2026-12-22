@@ -188,7 +188,9 @@
       <<dim>>// Long day<</dim>>
 
   You may leave out <<amber>>else<</amber>> and its lines. Then nothing happens when the
-  answer is false.
+  answer is false. When only one statement stands between <<amber>>{<</amber>> and <<amber>>}<</amber>>, you
+  may leave out the two brackets as well. That is also true for the
+  loops below.
 
 # CHOOSING IN ONE LINE
 
