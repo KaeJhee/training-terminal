@@ -835,7 +835,7 @@
   "qualifier": "const",
   "macro": "macro",
   "mutable": ["mutable", "mut"],
-  "truthy": "truthy",
+  "truthy": [],
   "concatenate": ["concatenation", "text-vs-number"],
   "interpolation": ["interpolation", "template-literal", "f-string"],
   "parse": "type-conversion",

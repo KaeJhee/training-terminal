@@ -102,9 +102,9 @@
       ==    the same?   3 == 3  3 == 4
       !=    different?  3 != 4  3 != 3
 
-  Look at the edge. <<amber>>3 > 3<</amber>> is false, because 3 is not more than itself. <<amber>>3
-  >= 3<</amber>> is true, because at least 3 includes 3. The sign <<amber>>==<</amber>> is doubled,
-  because a single <<amber>>=<</amber>> already means: put this in the box.
+  Look at the edge. <<amber>>3 > 3<</amber>> is false, because 3 is not more than itself.
+  <<amber>>3 >= 3<</amber>> is true, because at least 3 includes 3. The sign <<amber>>==<</amber>> is
+  doubled, because a single <<amber>>=<</amber>> already means: put this in the box.
 
   The answer can go into a box:
 
