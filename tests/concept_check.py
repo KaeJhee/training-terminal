@@ -43,7 +43,7 @@ COUNTS = {"core": 50, "item": 10, "exam": 36}
 
 # Tracks whose audit is done: K1-K7 are failures there (L-31), and so are the rules of tests/audit_check.py.
 # Chunks 10 and 11 add theirs.
-HARD: tuple[str, ...] = ("python",)
+HARD: tuple[str, ...] = ("python", "sql")
 
 # 4.2: the last tier of another track that a question may lean on. `reach` in concepts.json says the same.
 REACH = {"cuda": {"beginner": {"cpp": "introductory"}, "core": {"cpp": "intermediate"}},
