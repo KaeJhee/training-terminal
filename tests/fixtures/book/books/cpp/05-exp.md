@@ -110,7 +110,7 @@ Look at the two functions. `show` takes a `const` reference, so it only looks. `
 
 ### Do you need one?
 
-Often you do not. `OvenTimer timer(25);` is shorter, and it cleans up too. Reach for `unique_ptr` when the object must outlive the function that made it, or when it is too big to pass around by copying. It costs almost nothing: on common compilers it is the same size as a plain pointer.
+Often you do not. `OvenTimer timer(25);` is shorter, and it cleans up too. Reach for `unique_ptr` when an object must stay after its braces close and returning it will not do, or when it is too big for the stack. It costs almost nothing: on common compilers it is the same size as a plain pointer.
 
 ### Your turn
 
