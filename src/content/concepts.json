@@ -5,7 +5,7 @@
 "python": {
   "program": {"label": "a program is a list of instructions", "tier": "beginner", "taught": [{"kind": "page", "ref": "py_beg_r1", "probe": "list of instructions"}]},
   "run-order": {"label": "lines run from top to bottom, one at a time", "tier": "beginner", "taught": [{"kind": "page", "ref": "py_beg_r1", "probe": "does the first line, then the next one, from top to bottom"}]},
-  "print": {"label": "print shows something on the screen", "tier": "beginner", "taught": [{"kind": "page", "ref": "py_beg_r1", "probe": "show on the screen"}, {"kind": "lesson", "ref": "introductory#OUTPUT", "probe": "With multiple arguments it joins them with a space"}], "tokens": ["print("]},
+  "print": {"label": "print shows something on the screen", "tier": "beginner", "taught": [{"kind": "page", "ref": "py_beg_r1", "probe": "show on the screen"}], "tokens": ["print("]},
   "string-literal": {"label": "text goes between quote marks", "tier": "beginner", "taught": [{"kind": "page", "ref": "py_beg_r1", "probe": "The quote marks say where the text starts and stops"}, {"kind": "lesson", "ref": "introductory#BINDING NAMES", "probe": "Single or double quotes both make strings"}]},
   "line-end": {"label": "an instruction ends where its line ends", "tier": "beginner", "taught": [{"kind": "page", "ref": "py_beg_r1", "probe": "It ends where the line ends"}]},
   "error-message": {"label": "Python stops and names the line", "tier": "beginner", "taught": [{"kind": "page", "ref": "py_beg_r1", "probe": "You get an error message that names the line"}]},

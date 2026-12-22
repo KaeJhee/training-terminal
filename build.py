@@ -4170,7 +4170,7 @@ def glossary_page(track: str, entries: list[dict], links: Links, planned: dict, 
         if re.fullmatch(BEG_PREFIX[track] + "_(?:intro|ama?|int|exp|mas)_[0-9]+", qid):
             for eid in dict.fromkeys(leads.get(term_key(c)) for c in concepts):
                 need.setdefault(eid, []).append(qid)
-    order = lambda qid: ([k[:2] for k in BOOK_CHAPTERS].index(qid.split("_")[1][:2]), qid)      # `py_am_01`, but `cpp_ama_01`
+    order = lambda qid: ([*BOOK_CHAPTERS].index({"am": "ama"}.get(qid.split("_")[1], qid.split("_")[1])), qid)      # `py_am_01`, but `cpp_ama_01`
     p, out = BookParser(track, BookLint(f"glossary/{track}", False, [], []), links, set()), []
     for e in sorted(entries, key=lambda e: e["term"].lower()):
         code = e["example"].split("\n")

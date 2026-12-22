@@ -428,18 +428,20 @@ class Checker:
                         r.add("K4", t, "beginner", cid, f"the tier explains it, but no {name} needs it", concept=cid)
 
         # K5. In CUDA and HIP the tokens of a base track count only where the idea is out of reach: there, a
-        # question that does not list it hides a gap. What is in reach need not be listed for each loop and dot.
+        # question that does not list it hides a gap. What is in reach need not be listed for each loop and dot,
+        # but it answers for its token: with `cuda:byte-count`, `sizeof` is no gap although C++ explains it later.
         for q in (q for q in core if q["id"] in self.assumes):
-            code, hits = bare_code(q["key"], t), {}
+            code, hits, asks = bare_code(q["key"], t), {}, set()
             for home in (t, *BASES[t]):
                 for cid, e in self.map.get(home, {}).items():
                     full = cid if home == t else f"{home}:{cid}"
-                    if home != t and self.explained(t, q["tier"], full):
-                        continue
+                    in_reach = home != t and self.explained(t, q["tier"], full)
                     for token in e.get("tokens", []):
                         if has_token(code, token, t):
                             hits.setdefault(token, []).append(full)
-            for token, cids in hits.items():
+                            if not in_reach:
+                                asks.add(token)
+            for token, cids in ((k, v) for k, v in hits.items() if k in asks):
                 if len(listed(q)) == 10 and any(self.explained(t, q["tier"], c) for c in cids):
                     continue                    # no room for it (L-29), and no gap: it is explained
                 if not set(cids) & set(listed(q)):
@@ -557,9 +559,55 @@ def show(r: Report, c: Checker | None, tracks: tuple[str, ...], brief: bool) -> 
 ASKING = ["", "# ASKING QUESTIONS", "", "  A comparison sign asks a question about two values.", "  The answer, true or false, can go in a box."]
 
 
+def joint_cases(doc: dict, w: World) -> list[tuple]:
+    """What only the whole map can show: (what, change, rows, tracks). Three seams between C++, CUDA and HIP,
+    and for each track that a changed lesson and a missing line are seen there too, not only in C++."""
+    def forget(home: str, cid: str):
+        def change(d: dict, w2: World) -> None:
+            d["tracks"][home][cid]["taught"] = []
+        return change
+
+    def only_later(d: dict, w2: World) -> None:
+        d["tracks"]["cuda"]["byte-count"].update(tier="master", taught=[
+            {"kind": "lesson", "ref": "master#ATOMICS AND REDUCTIONS", "probe": "update one address without a race"}])
+
+    out = [
+        ("4.2: C++ forgets what a HIP question needs", forget("cpp", "declaration"), None, "hip", "cpp:declaration"),
+        ("4.2: CUDA forgets what a HIP question needs", forget("cuda", "byte-count"), None, "hip", "cuda:byte-count"),
+        ("4.2: CUDA explains it only above the reach of HIP", only_later, None, "hip", "cuda:byte-count"),
+        ("K5: `sizeof` without an idea that explains it", lambda d, w2: d["assumes"]["hip_ama_04"].remove("cuda:byte-count"),
+         [("K5", "hip_ama_04", "`sizeof`")], "hip", ""),
+    ]
+    for t in TRACKS:
+        # the first idea of a core question that one lesson place alone explains
+        for q in (q for q in w.core if q["track"] == t):
+            cid = next((c for c in doc["assumes"].get(q["id"], []) if [p["kind"] for p in doc["tracks"][t].get(c, {"taught": []})["taught"]
+                                                                       if p["kind"] != "book"] == ["lesson"]), None)
+            if cid:
+                break
+        tier, _, head = next(p for p in doc["tracks"][t][cid]["taught"] if p["kind"] == "lesson")["ref"].partition("#")
+
+        def empty(d: dict, w2: World, t=t, tier=tier, head=head) -> None:
+            gone = {n for n, _ in w2.lesson_parts(t, tier)[head]}
+            w2.lessons[t][tier] = "\n".join("" if n in gone else x for n, x in enumerate(w2.lessons[t][tier].split("\n"), 1))
+
+        out.append((f"{t}: the text of {tier}#{head} is gone", empty,
+                    [("K2", f"{tier}#{head}", f"should explain {cid}"), ("K1", q["id"], f"needs {cid},")], t, ""))
+        for qid in (next(q["id"] for q in reversed(w.core) if q["track"] == t), w.items[t]["items"][0]["id"], w.exam[t][0]["id"]):
+            out.append((f"{t}: {qid} is not mapped", lambda d, w2, qid=qid: d["assumes"].pop(qid), [("K6", qid, "no line")], t, ""))
+    rows = []
+    for what, change, want, t, cid in out:
+        if want is None:            # each question of the track that lists the idea
+            want = [("K1", q["id"], f"needs {cid},") for q in w.core if q["track"] == t and cid in doc["assumes"].get(q["id"], [])]
+            if not want:
+                want = [("K1", "-", f"no {t} question lists {cid}: choose another idea for this case")]
+        rows.append((what, change, want, (t,)))
+    return rows
+
+
 def selftest(doc: dict, w: World) -> list[str]:
     """Each rule must be red on a copy with one change, in the C++ part of the map; `hard` is on for the
-    copies, so a notice counts as the failure that it will be after the audit."""
+    copies, so a notice counts as the failure that it will be after the audit. Then joint_cases()."""
     cpp = ("cpp",)
     lesson = lambda w2: w2.lessons["cpp"]["introductory"]
 
@@ -658,11 +706,16 @@ def selftest(doc: dict, w: World) -> list[str]:
     clean = {(x["check"], x["where"], x["text"]) for x in check(base_doc, base_w, cpp)[0].rows}
     if any(k == "map" for k, _, _ in clean) or any(k == "K1" and "needs comparison" in text for k, _, text in clean):
         out.append("the copy with an ASKING QUESTIONS section must be sound, and explain `comparison`")
-    for what, change, want in cases:
+    cases = [(*case, cpp) for case in cases]
+    before = {cpp: clean}
+    if set(TRACKS) <= set(doc["tracks"]):
+        cases += joint_cases(doc, w)
+        before |= {(t,): {(x["check"], x["where"], x["text"]) for x in check(base_doc, base_w, (t,))[0].rows} for t in TRACKS if t != "cpp"}
+    for what, change, want, on in cases:
         d, w2 = copy.deepcopy(base_doc), copy.deepcopy(base_w)
         change(d, w2)
-        red = [(x["check"], x["where"], x["text"]) for x in check(d, w2, cpp)[0].errors(hard=cpp)]
-        new = [x for x in red if x not in clean]
+        red = [(x["check"], x["where"], x["text"]) for x in check(d, w2, on)[0].errors(hard=on)]
+        new = [x for x in red if x not in before[on]]
         out += [f"{what}: must be red with [{k}] {where} ... {text!r}, got {new[:4]}" for k, where, text in want
                 if not any(k == a and where == b and text in c for a, b, c in new)]
     if any(x["check"] != "map" for x in check(doc, w, cpp)[0].errors(hard=())):

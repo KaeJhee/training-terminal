@@ -4,6 +4,7 @@
 The two sample sections under tests/fixtures/book are broken in one way at a time:
 
   parser   build.py must name the rule (R65, R70-R74, R81-R83, R90, R95, R100, R105, R110, B10-B62)
+  map      the real concepts.json reaches the glossary cards of all seven tracks and the question index
   build    with the samples as src/content, `python build.py` writes books/book-cpp.json; without
            them the page gets nothing new
   gate     tests/book_gate.py --dry-run finds cells, scenes and questions that are wrong (B48, B49, R95)
@@ -372,6 +373,30 @@ def shipped_cases() -> None:
         check(any(says in x for x in rows), f"{says}: {what} is red in the shipped chapter", "\n".join(rows) or "no error")
 
 
+def map_cases() -> None:
+    """The real concept map meets the shipped files: what a card shows under "Used in" (B26), and the section
+    of each C++ tier item (E84). Each track writes its own part of the map, and one build reads them all."""
+    cmap = json.loads((SRC / "concepts.json").read_text(encoding="utf-8"))
+    bank = (REPO / "src" / "index.template.html").read_text(encoding="utf-8")
+    ids = list(dict.fromkeys(re.findall(r'\bid"?:\s*["\']((?:py|sql|js|rs|cpp|cuda|hip)_(?:intro|ama?|int|exp|mas)_\d+)["\']', bank)))
+    check(len(ids) == 350, f"the bank has 350 core questions (found {len(ids)})")
+    cards = {}
+    for track, prefix in b.BEG_PREFIX.items():
+        mine = [q for q in ids if q.startswith(prefix + "_")]
+        words = json.loads((REPO / "books" / f"glossary-{track}.json").read_text(encoding="utf-8"))["entries"]
+        cards[track] = [(e["id"], e["q"], [q for q in mine if e["id"] in cmap["assumes"][q]]) for e in words]
+    wrong = [f"{t} {cid}: {sorted(set(need) - set(q))} missing" for t, rows in cards.items() for cid, q, need in rows if set(need) - set(q)]
+    check(not wrong, "B26: each card names every core question whose `assumes` lists its word, in all seven tracks", "; ".join(wrong[:3]))
+    wrong = [f"{t} {cid}" for t, rows in cards.items() for cid, q, _ in rows if len(set(q)) != len(q) or q != sorted(q, key=ids.index)]
+    check(not wrong, "B26: the questions of a card stand in the order of the track, each once", "; ".join(wrong[:3]))
+    tiers = {t: {q.split("_")[1][:2] for _, q, _ in rows for q in q} for t, rows in cards.items()}
+    check(all({"in", "am", "ex"} <= x for x in tiers.values()), "B26: no tier name is lost (`py_am_01` and `cpp_ama_01`)", str(tiers))
+    index = (REPO / "beginner-bundle.js").read_text(encoding="utf-8")
+    of = json.loads(re.search(r'"of":\s*(\{[^{}]*\})', index).group(1))
+    lost = [f"cpp_beg_{k:02}" for k in range(1, 11) if f"cpp_beg_{k:02}" not in of]
+    check(not lost, "E84: each C++ tier item leads to a book section", ", ".join(lost))
+
+
 def build_cases() -> None:
     page = json.loads(read_or("books/book-cpp.json", "null"))
     code, out = bg.build()
@@ -573,6 +598,7 @@ def main() -> int:
     try:
         parser_cases()
         shipped_cases()
+        map_cases()
         build_cases()
         gate_cases()
         leak_cases()
