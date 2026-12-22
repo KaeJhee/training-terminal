@@ -88,7 +88,7 @@ FACTS = [
     ("introductory#EXAMPLE 6", "320 x 200 pixels", "10 * 32 == 320 && 50 * 4 == 200"),
     ("introductory#EXAMPLE 7", "1024 threads. The last 24", "4 * 256 - 1000 == 24"),
     ("amateur#THE SPARE THREADS", "1024 threads. The last 24 have no element", "up(1000, 256) * 256 - 1000 == 24"),
-    ("amateur#COUNTING IN BYTES", "A float takes 4 bytes, and so does an int. A double takes 8", "sizeof(float) == 4 && sizeof(int) == 4 && sizeof(double) == 8"),
+    ("amateur#COUNTING IN BYTES", "A float takes 4 bytes, and so does an int. A double takes 8", "sizeof(float) == 4 && sizeof(int) == 4 && sizeof(unsigned int) == 4 && sizeof(double) == 8"),
     ("amateur#COUNTING IN BYTES", "200 * sizeof(float) 800 bytes", "200 * sizeof(float) == 800"),
     ("amateur#A MATRIX IN ONE ROW", "index / 3 0 0 0 1 1 1 index % 3 0 1 2 0 1 2", "2 / 3 == 0 && 3 / 3 == 1 && 5 / 3 == 1 && 2 % 3 == 2 && 3 % 3 == 0 && 5 % 3 == 2"),
     ("intermediate#MEMORY FOR ONE BLOCK", "room for 12288 floats", "48 * 1024 / sizeof(float) == 12288"),

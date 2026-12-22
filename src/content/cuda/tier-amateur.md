@@ -64,8 +64,9 @@
 # COUNTING IN BYTES
 
   Memory is measured in <<bold>>bytes<</bold>>. A float takes 4 bytes, and so does an
-  int. A double takes 8. You need not remember that, because <<amber>>sizeof<</amber>>
-  tells you: <<amber>>sizeof(float)<</amber>> is 4.
+  int. A double takes 8. An <<teal>>unsigned int<</teal>> is an int that is never
+  negative, and it takes 4 as well. You need not remember that, because
+  <<amber>>sizeof<</amber>> tells you: <<amber>>sizeof(float)<</amber>> is 4.
 
   All calls that work on memory want a size in bytes. That is the number
   of elements times the size of one:
