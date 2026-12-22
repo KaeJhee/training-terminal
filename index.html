@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-djDkq40xpNBSyQlsOBPwszrJsh/uel/qlwhyxYwRxxY=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mKvWhzozzl4x5a3kdPq2lmH/WfO8I1EODJZU8uekxgs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,9 +2083,10 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"64db9c618ffa","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"3626ff5135d1","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"5f680b35e482","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"3626ff5135d1","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
   const PY_EVAL_TIMEOUT_MS = 5000;
   const SQL_INIT_TIMEOUT_MS = 30_000;
@@ -10395,7 +10396,7 @@
           "hints":[
             "The number 64 stands twice in the line: in the type and in the call.",
             "cg::tiled_partition<N>(block) cuts the block into tiles of N threads and gives you the tile you are in. Its type is cg::thread_block_tile<N>. See COOPERATIVE GROUPS: TILES.",
-            "`cg::thread_block_tile<16> quad = cg::tiled_partition<16>(cg::this_thread_block());` makes tiles of 16 threads. Yours makes tiles of 64, and its name is wave." ],
+            "`cg::thread_block_tile<16> part = cg::tiled_partition<16>(cg::this_thread_block());` makes tiles of 16 threads. Yours makes tiles of 64, and its name is wave." ],
           "prompt":"Cut this thread's block into tiles of 64 threads. Declare wave with the type cg::thread_block_tile<64>. Fill it in the same line with cg::tiled_partition<64>, which takes the block, cg::this_thread_block(). Write the type and not auto. On gfx942 such a tile is exactly one wavefront.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out)", "prelude": "#include <hip/hip_cooperative_groups.h>\nnamespace cg = cooperative_groups;"},
           "assertion":{
@@ -11398,68 +11399,12 @@
   };
 
   /* ============================================================
-     PROGRESS MIRROR (E1-9, v4.3.1): ghost.progress.mirror.v1.
-     A tab still running an older release rebuilds ghostTerminal.state
-     from the tracks it knows (v4.2: four) and LearnLog keeps only the
-     qids it knows, so its next save silently drops newer-track progress.
-     The mirror keeps, for MIRROR_TRACKS (tracks the oldest live release
-     may not know; HIP is appended later), the completed qids and their
-     ghost.learn.v1 entries, outside the versioned state.
+     PROGRESS MIRROR (E1-9, v4.3.1): ghost.progress.mirror.v1,
        { v:1, ln, tracks: { <track>: { done: [qid], learn: { qid: item } } } }
-     ln = the ledger's `n` when the mirror last saw it: `n` only grows
-     until the ledger is cleared, so a smaller one means it was cleared.
-     Merge (boot and, after a short settle, the storage event):
-       completions  a track KEY missing from the stored `completed` (or
-                    not an object) means the writer did not know the
-                    track (v4.2): its mirrored qids are put back. A key
-                    that is present was written by a v4.3.0+ tab, which
-                    may still be stale (opened before newer work): a
-                    mirrored qid it lacks is put back only when the
-                    ledger proves it, i.e. ghost.learn.v1 exists, has the
-                    same lineage (n >= ln) and still holds the qid with
-                    c:1. Otherwise the key stands and the mirror follows
-                    it; such a drop means a reset or import elsewhere, so
-                    the mirror keeps only the ledger items stored now. A
-                    reset or import in any v4.3.x tab clears the ledger
-                    (v4.3.1 also clears or replaces the mirror first), so
-                    it is not undone (v4.4.0: nor by this tab's memory copy
-                    of a ledger write that failed, see _ledgerText). The ledger is judged as stored,
-                    before any mirrored item is put back into it.
-       ledger       mirrored items missing from a ledger of the same
-                    lineage are put back; a cleared ledger clears them.
-     v4.5 (HIP-SPEC H10, R1-R3): hip is mirrored too. cpp and cuda (in
-     ShareCode.LEGACY_6) keep the rules above exactly. For a mirrored track
-     outside LEGACY_6 (hip) the writer's `tracks` marker (GameState.save,
-     R2) decides: a writer whose marker names the track knew it, and the
-     c:1 proof rule above applies. A parsed state without such a marker
-     came from a writer that did not know the track (a v4.4 or v4.3.0 tab,
-     whose `hip` map may be stale; a v4.2 / v4.1 tab, or a reset in any
-     older release, which writes no hip key): whether the key is there or
-     not, its mirrored qids come back only when the lineage holds (ledger
-     present, n >= ln), never by per-qid proof. When the lineage fails (a
-     reset or import there cleared the ledger), the track's mirrored done
-     list is cleared before ln moves, so a later ledger write cannot make
-     the lineage hold again and bring the reset work back, provided a v4.5
-     merge sees the cleared ledger before the old tab's new ledger reaches
-     ln again. Still open (rare): an older tab's reset that no v4.5 tab
-     sees, followed by enough graded answers there (n >= ln; one after a
-     v4.5 import, which sets ln to 0), puts the mirrored HIP qids back at
-     the next v4.5 merge (fix round, persistence m1; pinned in
-     engine_regress). A missing or unreadable state (no writer) keeps the
-     key-absent rule: its qids come back. restoreMissing (storage event, no
-     ledger) handles LEGACY_6 tracks only; for hip the storage listener
-     remembers which tracks the adopted writers did not know and passes
-     them to the settle merge (opts.unknown), so a save in this tab before
-     the settle (which writes this tab's marker) does not count as a writer
-     that knew hip.
-     reset clears the mirror; import replaces it with the imported
-     progress (ledger part empty). Every read is validated: known tracks
-     keep only their own known qids; a later release's track (a key this
-     build does not know) is carried unchanged in shape, so this build
-     never erases another release's mirror. Reads go to localStorage
-     first (PromoStore's memory copy only when the read throws); since
-     v4.4.0 so does the ledger read behind the lineage proof (_ledgerText).
-     Size-capped. Never throws.
+     A tab that still runs an older release drops the progress of tracks it
+     does not know. The mirror keeps that of MIRROR_TRACKS and puts it back,
+     but never undoes a reset or an import. ln = the ledger's `n` when last
+     seen. The rules, and why: docs/PROGRESS-MIRROR.md. Read them first.
      ============================================================ */
   const MIRROR_TRACKS = ['cpp', 'cuda', 'hip'];
   const MIRROR_MAX_CHARS = 262144;
@@ -12863,6 +12808,7 @@
       const e = app._engineFor(track);
       if (!e.ready && !e.failed) {
         this._say(app, `>> ${trackUpper(track)} engine loading… Ctrl+C cancels.`, app.C.amber);
+        if (track === 'python' && IS_IOS) this._say(app, IOS_PYTHON.trim());
         const pending = e.init();
         app.updateEngineStatus();
         await pending;
@@ -12937,7 +12883,7 @@
     _tag(app, text) { app.writeWrapped(`  ${app.C.label}[${trackUpper(app._beg.track)} / ${this._exam(app) ? 'EXAM' : 'BEGINNER'} / ${text}]${app.C.reset}`); },
     _page(app, page) {
       const text = app._wrap(page.ansi), tall = text.split('\n').length + 4 > app.term.rows;
-      this._tag(app, 'READ' + (tall ? ' · scroll down for the rest' : ''));
+      this._tag(app, 'READ' + (tall ? ' · scroll down for the rest' + (isNarrowView() ? '' : ' (Page Down)') : ''));
       app.write('\r\n' + text + '\r\n');
     },
     _draw(app) {
@@ -13217,7 +13163,7 @@
       } else if (word === 'examples') this._tell(app, 'Examples start in Introductory. `hint` helps with this item.');
       else if (word === 'help') {
         this._keys(app, [['Enter', 'Checks the answer, or goes on from a page. In item 10 it starts a new line'], ['Ctrl+Enter', 'Checks the answer, in every item'],
-          ['hint', 'A nudge, three for each item'], ['show', 'The answer, after two tries'], ...(B.track === 'sql' ? [['schema', 'The tables of the garage, with their columns']] : []), ['next, back', 'Move between the pages and items you have done'],
+          ['hint', 'A nudge, three for each item'], ['show', 'The answer, after two tries'], ...(B.track === 'sql' ? [['schema', 'The tables of the garage, with their columns']] : []), ['next, back', 'Move between the pages and items you have done'], ['Page Up', 'Scrolls back in the terminal. Page Down goes on'],
           ['concepts', 'The last page again'], ['exam', 'Test out: 12 questions, 10 right opens Introductory'], ...BookHost.help('The book, where you stopped'), ['exit', 'Leave. Your progress is kept']]);
       } else return false;
       return true;
@@ -17927,7 +17873,7 @@
         stat('Cleared', String(d.cleared || 0), { n: d.cleared || 0, good: d.cleared > 0 });
         body.appendChild(grid);
         const tp = (d.topics || []);
-        row('Topics practised', tp.length ? tp.slice(0, 6).map((t) => t.label + ' ×' + t.n).join(', ') + (tp.length > 6 ? ', +' + (tp.length - 6) + ' more' : '') : 'none graded yet');
+        if (tp.length) row('Topics practised', tp.slice(0, 6).map((t) => t.label + ' ×' + t.n).join(', ') + (tp.length > 6 ? ', +' + (tp.length - 6) + ' more' : ''));
         if (d.weakest) row('Lowest mastery', `${d.weakest.label} · ${Math.round(d.weakest.score * 100)}% (${d.weakest.cleared}/${d.weakest.n} cleared)`);
         if (!d.attempts) body.appendChild(hEl('p', 'rc-note', 'No graded submits yet.'));
       }
@@ -17995,7 +17941,7 @@
         stats = [['TIME', fmtClock(d.ms)], ['ATTEMPTS', String(d.attempts || 0)], ['ACCURACY', d.acc == null ? '—' : d.acc + '%'],
                  ['BEST STREAK', String(d.best || 0)], ['CLEARED', String(d.cleared || 0)]];
         const tp = d.topics || [];
-        rows = [['TOPICS', tp.length ? tp.slice(0, 6).map((t) => t.label + ' ×' + t.n).concat(tp.length > 6 ? ['+' + (tp.length - 6) + ' more'] : []) : ['none graded yet']]];
+        rows = tp.length ? [['TOPICS', tp.slice(0, 6).map((t) => t.label + ' ×' + t.n).concat(tp.length > 6 ? ['+' + (tp.length - 6) + ' more'] : [])]] : [];
         if (d.weakest) rows.push(['LOWEST MASTERY', d.weakest.label + ' · ' + Math.round(d.weakest.score * 100) + '%']);
       }
       text('GHOST TRAINING', 40, 50, 12, tok('--h-muted'), '500');
@@ -29712,6 +29658,10 @@ function stringifyArg(v) {
       return ran > 0;
     }
     writePrompt() {
+      if (!this._storeTold && Object.values(PromoStore.failed).some(Boolean)) {
+        this._storeTold = true;
+        this.writeWrapped(this.C.amber + '  This browser does not let the page save. What you do now lasts until you close this tab.' + this.C.reset);
+      }
       this.term.write(this.C.amber + this.prompt + this.C.reset);
       this.renderedLines = 1;
       this.cursorPos = 0;
@@ -29885,14 +29835,13 @@ function stringifyArg(v) {
       // HIP bank) is not announced; its rail row says NO ITEMS.
       const bootLocked = TRACKS_DISPLAY.filter((t) => !bootOpen.includes(t) && TRACK_META[t].requires && !trackLockedEmpty(this.state, t))
         .map((t) => ' ' + trackLabel(t) + ' unlocks after ' + trackLabel(TRACK_META[t].requires.track) + ' ' + TIER_LABELS[TRACK_META[t].requires.tier] + '.').join('');
-      this.writeWrapped(this.C.dim + '  System ready. Type `help` or `start <track>` (' + bootOpen.join(' / ') + ') to begin.' + bootLocked + this.C.reset);
-
-      if (IS_IOS) {
-        this.writeWrapped(this.C.dim + '  iOS detected — Python runtime can take up to 90s on first load.' + this.C.reset);
-        this.writeWrapped(this.C.dim + '  If Pyodide fails, Python falls back to pattern-match mode. SQL is unaffected.' + this.C.reset);
-      }
-
       const saved = this.state.getActiveTrack();
+      if (!saved && BEG_TRACKS.includes('python') && !this.state.totalCompleted() && !BegLog.any()) {
+        const b = document.querySelector('#start-bar [data-track="python"]');     // its text is shorter on a phone
+        this.writeWrapped(`  ${this.C.amber}New to coding? Press ${(b && b.innerText.trim() || 'Start Python').toUpperCase()}, or type \`start python\`. It begins at zero.${this.C.reset}`);
+      }
+      this.writeWrapped(this.C.dim + '  System ready. Type `help`, or `start` and a track: ' + bootOpen.join(' / ') + '.' + bootLocked + this.C.reset);
+
       if (saved && TRACKS.includes(saved) && !trackUnlocked(this.state, saved)) {
         // A saved specialization that is locked again (an import or reset).
         const go = trackLockStart(this.state, saved);
@@ -29909,7 +29858,7 @@ function stringifyArg(v) {
       }
       // For learners from before the beginner tier, once.
       if (BEG_TRACKS.length && this.state.totalCompleted() && !BegLog.any() && BegLog.news()) {
-        this.writeWrapped(this.C.amber + '  New in v5.0: a new track starts with Absolute Beginner, ten short steps from zero. Tracks you have begun stay open.' + this.C.reset);
+        this.writeWrapped(this.C.amber + '  New in v5.0: a new track starts with Absolute Beginner, ten short steps from zero. Tracks in which you have answered a question right stay open.' + this.C.reset);
       }
       // v4.5 (H13, U7): a learner already past CUDA Intermediate is told
       // once that HIP is open (seen key hip:announced; _promote marks it
@@ -31071,11 +31020,12 @@ function stringifyArg(v) {
      *  debrief when it had graded submits. */
     _leaveTrack(opts) {
       const o = opts || {};
-      const track = this.state.getActiveTrack();
+      const track = this.state.getActiveTrack(), tier = this._beg && this._beg.mode === 'tier';
       this.ui.promoDismiss();
       this._leaveBeginner();
       if (this._sprintRunning()) this.writeWrapped(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim + ' Not saved to the board.' + this.C.reset);
       this.writeln(this.C.dim + '  Exiting track.' + this.C.reset);
+      if (tier && !PromoStore.failed[BegLog.KEY]) this.writeWrapped(this.C.dim + `  Your progress is kept. Type \`start ${track}\` to go on.` + this.C.reset);
       if (track) this.state.logActivity('exit', `${trackUpper(track)}`);
       this.mode = 'IDLE'; this.currentQ = null; this._review = null; this._practice = null;
       this._missPos.clear();
@@ -31554,9 +31504,8 @@ function stringifyArg(v) {
       this.writeWrapped(`  ${C.label}time ${C.reset}${fmtClock(d.ms)}   ${C.label}attempts ${C.reset}${d.attempts}   ${C.label}accuracy ${C.reset}${d.acc === null ? '—' : d.acc + '%'}`);
       this.writeWrapped(`  ${C.label}best streak ${C.reset}${d.best}   ${C.label}cleared ${C.reset}${d.cleared}`);
       const shown = d.topics.slice(0, 8);
-      this.writeWrapped(`  ${C.label}topics ${C.reset}` + (shown.length
-        ? shown.map((t) => `${t.label} ×${t.n}`).join(', ') + (d.topics.length > shown.length ? `${C.dim}, +${d.topics.length - shown.length} more${C.reset}` : '')
-        : `${C.dim}none graded yet${C.reset}`), { hang: 9 });
+      if (shown.length) this.writeWrapped(`  ${C.label}topics ${C.reset}` + shown.map((t) => `${t.label} ×${t.n}`).join(', ')
+        + (d.topics.length > shown.length ? `${C.dim}, +${d.topics.length - shown.length} more${C.reset}` : ''), { hang: 9 });
       if (d.weakest) {
         this.writeWrapped(`  ${C.label}lowest ${C.reset}${d.weakest.label}${C.dim} · ${Math.round(d.weakest.score * 100)}% mastery, ${d.weakest.cleared}/${d.weakest.n} cleared (topics practised here; \`topics\` lists all)${C.reset}`, { hang: 9 });
       }
@@ -31824,9 +31773,12 @@ function stringifyArg(v) {
     }
 
     async handleCommand(input, seq) {
+      input = input.replace(/^`([^`]*)`$/, '$1').trim();     // copied from a text, with its marks
       if (!input) { this.writePrompt(); return; }
       if (await BookHost.command(this, input, seq)) return;
-      const [cmd, ...rest] = input.split(/\s+/);
+      let [cmd, ...rest] = input.split(/\s+/);
+      const bare = (w) => String(w || '').replace(/^<([^<>]*)>$/, '$1');
+      if (!rest.length && resolveTrack(bare(cmd))) { rest = [cmd]; cmd = 'start'; }     // `python` alone
       switch (cmd.toLowerCase()) {
         case 'help':    this.cmdHelp();            break;
         case 'status':  this.cmdStatus();          break;
@@ -31844,7 +31796,7 @@ function stringifyArg(v) {
         case 'debrief':
           if (rest.length) { this.writeln(this.C.red + '  Usage: debrief' + this.C.reset); break; }
           this.cmdDebrief(); break;
-        case 'start':   await this.cmdStart(rest[0], seq, { beg: BeginnerFlow.parse(rest.slice(1)) }); return;
+        case 'start':   await this.cmdStart(bare(rest[0]), seq, { beg: BeginnerFlow.parse(rest.slice(1)) }); return;
         case 'clear': case 'cls': this.term.clear(); break;
         case 'reset':   this.cmdReset();           return;
         case 'export':  this.cmdExport();          break;
@@ -31901,7 +31853,7 @@ function stringifyArg(v) {
       this.writeln('  ' + this.C.label + '────────' + this.C.reset);
       rows.forEach(([c,d]) => this.writeWrapped(`  ${this.C.amber}${c.padEnd(17)}${this.C.reset}${this.C.dim}${d}${this.C.reset}`, { hang: 19 }));
       this.writeln('');
-      this.writeWrapped(this.C.dim + '  Tab = complete.  ↑/↓ = history.  Ctrl+C = abort.  Ctrl+K = command palette.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  Tab = complete.  ↑/↓ = history.  Page Up/Down = scroll.  Ctrl+C = abort.  Ctrl+K = command palette.' + this.C.reset);
       this.writeln('');
     }
 
@@ -32003,6 +31955,7 @@ function stringifyArg(v) {
           this.writeWrapped(this.C.red + '  Usage: start <track>' + this.C.reset);
           this.writeWrapped(this.C.red + '  tracks: ' + TRACKS.join(', ') + this.C.reset);
         }
+        this.writeWrapped(this.C.dim + '  For example: start python' + this.C.reset);
         this.writePrompt(); return;
       }
       if (seq === undefined) seq = this._abortSeq;
@@ -32011,6 +31964,7 @@ function stringifyArg(v) {
         this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
+        if (track === 'python' && IS_IOS) this.writeWrapped(this.C.dim + IOS_PYTHON + this.C.reset);
         const pending = engine.init();
         this.updateEngineStatus();
         await pending;
@@ -32050,7 +32004,7 @@ function stringifyArg(v) {
         this.writeln('');
       };
       this.writeln('');
-      if (fromBeg) this.writeWrapped(`  ${this.C.amber}Read this first. It teaches what the next ten questions need. Type \`concepts\` to see it again.${this.C.reset}`);
+      if (fromBeg) this.writeWrapped(`  ${this.C.amber}Read this first. It teaches what the next ten questions need. Type \`concepts\` to see it again. ${isNarrowView() ? 'Scroll down' : 'Scroll down or press Page Down'} to read on.${this.C.reset}`);
       else {
         this.writeWrapped(`  ${this.C.amber}>> ${trackUpper(track)} TRACK ENGAGED${this.C.reset}  ${this.C.dim}(${TIER_LABELS[tier]}, ${done}/${GATE_SIZE})${this.C.reset}`);
         keys();
@@ -32991,6 +32945,11 @@ function stringifyArg(v) {
         return false;
       }
       app._escArmed = (e.key === 'Escape');
+      // xterm scrolls only on Shift+PageUp; a plain one would jump to the end.
+      if ((e.key === 'PageUp' || e.key === 'PageDown') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault(); term.scrollPages(e.key === 'PageUp' ? -1 : 1);
+        return false;
+      }
       const isEnter = e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter';
       if (!isEnter) return true;
 
@@ -33089,6 +33048,8 @@ function stringifyArg(v) {
     try { GhostFX.init(app, term, onResize); } catch (_) {}
     // Phase 3 panels: result table, schema, mission map, palette, sheets.
     try { GhostPanels.init(app, term); } catch (_) {}
+    // A learner can type at once. Not on a touch screen: its keyboard would cover the page.
+    if (!isNarrowView() && window.matchMedia('(pointer: fine)').matches && document.activeElement === document.body) term.focus();
 
     // Lessons are not needed to show the prompt. Fetch them after the shell
     // is up so they don't compete with xterm on a slow link.

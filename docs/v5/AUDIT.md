@@ -46,15 +46,26 @@ A difference is a question that is not ok: this page called all 200 done. `reade
 | Rust | 2, grader | 2 of 10 FAILED | 5 of 10 FAILED | 4 of 10 FAILED | 3 of 10 FAILED | 5 of 10 FAILED |
 | Rust | 3, reader | 0 of 10 | 0 of 10 | 0 of 10 | 0 of 10 | 1 of 10 |
 
+**The first blind reading of C++, CUDA and HIP, 2026-12-22.** What was read: all 150 questions, in the text of commit 374acf3, in the same way: three fresh AI readers, one per track, with blind packets, and a grader for each. **150 of 150 first answers passed the checks of the page itself**, and so did the second answers that some readers gave (174 of 174 in all). Five tiers FAILED all the same.
+
+| Track | reading, count of | Introductory | Amateur | Intermediate | Experienced | Master |
+|---|---|---|---|---|---|---|
+| C++ | 1, reader | 1 of 10 | 1 of 10 | 0 of 10 | 0 of 10 | 0 of 10 |
+| C++ | 1, grader | 1 of 10 | 1 of 10 | 1 of 10 | 2 of 10 FAILED | 1 of 10 |
+| CUDA | 1, reader | 1 of 10 | 0 of 10 | 2 of 10 FAILED | 0 of 10 | 2 of 10 FAILED |
+| CUDA | 1, grader | 1 of 10 | 0 of 10 | 2 of 10 FAILED | 0 of 10 | 2 of 10 FAILED |
+| HIP | 1, reader | 1 of 10 | 5 of 10 FAILED | 0 of 10 | 1 of 10 | 2 of 10 FAILED |
+| HIP | 1, grader | 1 of 10 | 5 of 10 FAILED | 1 of 10 | 1 of 10 | 3 of 10 FAILED |
+
 | Track | blind reading (L-37) | beginner read (L-47, B52) |
 |---|---|---|
 | Python | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
 | SQL | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
 | JavaScript | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
 | Rust | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
-| C++ | open: not read yet | open: not done |
-| CUDA | open: not read yet | open: not done |
-| HIP | open: not read yet | open: not done |
+| C++ | open: a new reader has to read Experienced again | open: not done |
+| CUDA | open: a new reader has to read Intermediate and Master again | open: not done |
+| HIP | open: a new reader has to read Amateur and Master again | open: not done |
 
 - The readers gave 16 questions S2, and no S0 or S1. The graders gave 37 questions a severity: 35 S2, and S1 for `sql_int_10` and `js_mas_02`. Ten of the 19 of Rust are one word, "model", which no lesson explained.
 - All 37 are fixed, and so is every place where the text led to an answer that is refused: `sql_int_10`, `rs_intro_04`, `rs_int_01` and `rs_int_10`. In the rows below, "(2)" marks what this reading found.
@@ -62,6 +73,7 @@ A difference is a question that is not ok: this page called all 200 done. `reade
 - **The third reading, 2026-12-22**, of the 11 tiers that FAILED (110 questions, commit 0dd1273), by another AI agent that wrote none of the text: no S0 and no S1, two S2. `sql_exp_03`: a subquery inside a subquery after `HAVING` is told, not shown. `rs_mas_09`: no example of `max_by` with pairs. All 110 of its answers passed the checks of the page. It was not fully blind: its task named the 37 gaps, it saw the rows of Python up to Intermediate here, and it read prompts and hints together. The lead of the build let it count, with that said.
 - The beginner read covered the Introductory and Amateur lessons of the four tracks. An AI in that role is no beginner. A real one is still wanted (L-20).
 - The packets had lost the question names that a lesson links to ("See ."). The page shows them, so that is no gap.
+- **C++, CUDA and HIP, first reading:** the readers gave 16 questions S2 and the graders 22, no S0 and no S1. C++ Experienced fails only in the count of the grader: `cpp_exp_07` and `cpp_exp_10` refused a right answer that keeps a part in a box first. All are fixed; "(1)" in a row marks them, and also what two other checks of the same day found: a professional who read the facts, and a check of the prompts against the grader. The five tiers that FAILED were then gone through question by question, lesson, prompt and hints, by the one who wrote the fixes. So that is no reading, and a new reader has to read them.
 
 ## Python
 
@@ -310,12 +322,12 @@ Before the audit: 33 questions S0, 13 S1, 4 S2, 0 ok. The worst gap decides. Not
 - An idea stands as its id in `src/content/concepts.json`; the fix names the section that explains it now. Every hint 2 names its section.
 - The four sections of LEARNING.md 5.6 are there, and those of 5.7 too: pointers, `*p` and `p[i]` in Amateur (L-51), built-in arrays, `&x`, `auto`, row-major, the heap, threads, bytes, rounding up.
 - 232 answers that a reader of the lessons might write were graded. Where the checker refuses one that sounds right, the prompt now rules it out. Keys and `qa` cases are as they were (L-33).
-- `cpp_intro_01` to `_04` have coach texts for the usual slips (LQ1); `tests/core_coach.mjs` holds 76 of them.
+- `cpp_intro_01` to `_04` have coach texts for the usual slips (LQ1); `tests/core_coach.mjs` holds 79 of them.
 - Taken out of the lessons, because no question needs it: curly brackets for a single box and narrowing (now an example), the word stride.
 
 | id | assumed and untaught | sev | fix | done |
 |---|---|---|---|---|
-| `cpp_intro_01` | "fixed at compile time" in hint 2 | S2 | B; H; coach texts (LQ1) | yes |
+| `cpp_intro_01` | "fixed at compile time" in hint 2; (1) hint 2 named a page that does not hold the pattern | S2 | B; H; coach texts (LQ1); (1) H2 | yes |
 | `cpp_intro_02` | `literal`; "qualifier" and "read-only" in the hints; const had no line of code of its own | S1 | L Introductory: NUMBERS WITH A POINT, VALUES THAT NEVER CHANGE; P; H; coach texts (LQ1) | yes |
 | `cpp_intro_03` | "insertion operator", "output stream" in the hints; that two statements are refused | S2 | L Introductory: PRINTING SEVERAL THINGS; P; H; coach texts (LQ1) | yes |
 | `cpp_intro_04` | `quote-kinds`; the space inside the text was hidden; "pointer arithmetic" in hint 2 | S1 | L Introductory: TWO KINDS OF QUOTES, PRINTING SEVERAL THINGS; P; H; coach texts (LQ1) | yes |
@@ -329,17 +341,17 @@ Before the audit: 33 questions S0, 13 S1, 4 S2, 0 ok. The worst gap decides. Not
 | `cpp_ama_02` | `reference`, `dot-operator`, `push-back` | S0 | L Amateur: A SECOND NAME FOR A BOX, THE DOT; P; H | yes |
 | `cpp_ama_03` | that += on a second line is refused | S1 | L Amateur: TEXT: STD::STRING; P; H | yes |
 | `cpp_ama_04` | `auto`, `reference`, `quote-kinds`; how `std::vector<std::string>` is read | S0 | L Introductory: TWO KINDS OF QUOTES; Amateur: LOOPS OVER A ROW, A SECOND NAME FOR A BOX; P; H | yes |
-| `cpp_ama_05` | `auto`, `reference`, `compound-assignment`, `literal-suffix`; that /= 2 is refused | S0 | L Introductory: LOOPS FROM ZERO, NUMBERS WITH A POINT; Amateur: LOOPS OVER A ROW, A SECOND NAME FOR A BOX; P; H | yes |
+| `cpp_ama_05` | `auto`, `reference`, `compound-assignment`, `literal-suffix`; that /= 2 is refused; (1) "biases" in hint 3 | S0 | L Introductory: LOOPS FROM ZERO, NUMBERS WITH A POINT; Amateur: LOOPS OVER A ROW, A SECOND NAME FOR A BOX; P; H; (1) H3 | yes |
 | `cpp_ama_06` | `function`, `parameter`, `increment` | S0 | L Introductory: FUNCTIONS FROM ZERO, LOOPS FROM ZERO; Amateur: A SECOND NAME FOR A BOX; H | yes |
 | `cpp_ama_07` | `container-size`, `dot-operator`, `auto`; that int is refused | S0 | L Amateur: THE DOT, LOOPS OVER A ROW; P; H | yes |
-| `cpp_ama_08` | `iterator`, `half-open-range`, `dot-operator`, `literal-suffix`; the whole call of std::accumulate; "the epoch's summed loss" | S0 | L Introductory: NUMBERS WITH A POINT; Amateur: ADDING UP A ROW, THE DOT; P; H | yes |
+| `cpp_ama_08` | `iterator`, `half-open-range`, `dot-operator`, `literal-suffix`; the whole call of std::accumulate; "the epoch's summed loss"; (1) that the sum has to stand on the same line | S0 | L Introductory: NUMBERS WITH A POINT; Amateur: ADDING UP A ROW, THE DOT; P; H; (1) P | yes |
 | `cpp_ama_09` | `literal-suffix`; "one-hot encoding", three facts in one sentence; that 1 and at() are refused | S1 | L Introductory: NUMBERS WITH A POINT; Amateur: A ROW OF VALUES: STD::VECTOR; P; H | yes |
 | `cpp_ama_10` | `dot-operator`, `char`, `quote-kinds`, `auto`; "CSV row", "member function"; that other functions than find are refused | S0 | L Introductory: TWO KINDS OF QUOTES; Amateur: THE DOT, LOOPS OVER A ROW, TEXT: STD::STRING; P; H | yes |
 | `cpp_int_01` | `data-member`, `literal-suffix`, `struct`; what a struct is; the order of the members; that 0 and {} are refused for 0.0f | S1 | L Introductory: NUMBERS WITH A POINT; Intermediate: STRUCT: YOUR OWN TYPE; P; H | yes |
 | `cpp_int_02` | `access-control`, `parameter`, `data-member`; the form with the colon; "empty body"; that a default for count_ is refused | S0 | L Introductory: FUNCTIONS FROM ZERO; Intermediate: CLASS, STRUCT: YOUR OWN TYPE, CONSTRUCTORS; P; H | yes |
 | `cpp_int_03` | `data-member`, `member-function`, `return-value`, `container-size`, `dot-operator`, `struct`; where const stands | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: THE DOT; Intermediate: STRUCT: YOUR OWN TYPE, FUNCTIONS INSIDE A STRUCT; P; H | yes |
 | `cpp_int_04` | `data-member`, `dot-operator`, `braced-return`, `function`, `parameter`, `return-value`, `struct`; how an operator is written; "component-wise" | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: THE DOT; Intermediate: STRUCT: YOUR OWN TYPE, OPERATORS FOR YOUR OWN TYPES; P; H | yes |
-| `cpp_int_05` | `data-member`, `member-function`, `parameter`, `row-major`, `return-reference`, `precedence`, `struct`, `return-value`; that at() is refused | S0 | L Introductory: FUNCTIONS FROM ZERO, DIVIDING; Intermediate: STRUCT: YOUR OWN TYPE, FUNCTIONS INSIDE A STRUCT, A TABLE IN ONE ROW; P; H | yes |
+| `cpp_int_05` | `data-member`, `member-function`, `parameter`, `row-major`, `return-reference`, `precedence`, `struct`, `return-value`; that at() is refused; (1) that a box for the index is refused | S0 | L Introductory: FUNCTIONS FROM ZERO, DIVIDING; Intermediate: STRUCT: YOUR OWN TYPE, FUNCTIONS INSIDE A STRUCT, A TABLE IN ONE ROW; P; H; (1) P | yes |
 | `cpp_int_06` | `struct`; what a destructor looks like; that it stands alone in the struct | S1 | L Intermediate: STRUCT: YOUR OWN TYPE, DESTRUCTORS; P; H | yes |
 | `cpp_int_07` | `data-member`, `dot-operator`, `reference`, `quote-kinds`, `function`, `parameter`, `return-value`, `struct`; how operator<< is written; that two statements are refused | S0 | L Introductory: TWO KINDS OF QUOTES, FUNCTIONS FROM ZERO; Amateur: THE DOT, A SECOND NAME FOR A BOX; Intermediate: STRUCT: YOUR OWN TYPE, PRINTING YOUR OWN TYPES; P; H | yes |
 | `cpp_int_08` | `data-member`, `compound-assignment`, `auto`, `reference`, `this-pointer`, `function`, `parameter`, `return-value`; which type stands in front | S0 | L Introductory: LOOPS FROM ZERO, FUNCTIONS FROM ZERO; Amateur: LOOPS OVER A ROW, A SECOND NAME FOR A BOX; Intermediate: STRUCT: YOUR OWN TYPE, THE OBJECT ITSELF; P; H | yes |
@@ -349,20 +361,20 @@ Before the audit: 33 questions S0, 13 S1, 4 S2, 0 ok. The worst gap decides. Not
 | `cpp_exp_02` | `heap`, `function-call`, `auto`, `struct`; the call of make_unique; "default-constructed" | S1 | L Introductory: FUNCTIONS FROM ZERO; Amateur: LOOPS OVER A ROW; Intermediate: STRUCT: YOUR OWN TYPE; Experienced: SMART POINTERS; P; H | yes |
 | `cpp_exp_03` | "rvalue" in hint 2; what a buffer is; that a second line is refused | S2 | L Experienced: MOVE SEMANTICS; P; H | yes |
 | `cpp_exp_04` | `data-member`, `dot-operator`, `struct`; "lvalue" in hint 2; "throw"; the order of the pieces | S0 | L Amateur: THE DOT; Intermediate: STRUCT: YOUR OWN TYPE; Experienced: MOVE CONSTRUCTORS; P; H | yes |
-| `cpp_exp_05` | `argument`, `auto` | S1 | L Introductory: FUNCTIONS FROM ZERO; Amateur: LOOPS OVER A ROW; Experienced: SMART POINTERS; P; H | yes |
+| `cpp_exp_05` | `argument`, `auto`; (1) what std::make_shared does stood only in code | S1 | L Introductory: FUNCTIONS FROM ZERO; Amateur: LOOPS OVER A ROW; Experienced: SMART POINTERS; P; H; (1) L SMART POINTERS | yes |
 | `cpp_exp_06` | `reference`, `thread`, `mutex`, `block-scope`, `increment`; the line with lock_guard; that `std::lock_guard lock(m)` and { } around the lines are refused | S1 | L Introductory: LOOPS FROM ZERO; Amateur: A SECOND NAME FOR A BOX; Experienced: RAII LOCKS; P; H | yes |
-| `cpp_exp_07` | `data-member`, `iterator`, `value-initialisation`, `return-value`, `class-template`, `struct`, `dot-operator`; that T(0) is refused | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: ADDING UP A ROW, THE DOT; Intermediate: STRUCT: YOUR OWN TYPE; Experienced: A STRUCT WITH AN OPEN TYPE; P; H | yes |
+| `cpp_exp_07` | `data-member`, `iterator`, `value-initialisation`, `return-value`, `class-template`, `struct`, `dot-operator`; that T(0) is refused; (1) that a box for the sum is refused | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: ADDING UP A ROW, THE DOT; Intermediate: STRUCT: YOUR OWN TYPE; Experienced: A STRUCT WITH AN OPEN TYPE; P; H; (1) P | yes |
 | `cpp_exp_08` | `reference`, `dot-operator`, `push-back` | S0 | L Amateur: A SECOND NAME FOR A BOX, THE DOT; Experienced: MOVE SEMANTICS; P; H | yes |
 | `cpp_exp_09` | `std-array`, `function`, `iterator`, `inner-product`, `literal-suffix`, `parameter`, `return-value`, `dot-operator` | S0 | L Introductory: FUNCTIONS FROM ZERO, NUMBERS WITH A POINT; Amateur: ADDING UP A ROW, THE DOT; Experienced: AN OPEN NUMBER, MULTIPLY IN PAIRS; P; H | yes |
-| `cpp_exp_10` | `reference`, `iterator`, `half-open-range`, `return-value`, `dot-operator`; transform over two rows; "SGD step"; that cbegin() is refused | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: A SECOND NAME FOR A BOX, ADDING UP A ROW, THE DOT; Experienced: ALGORITHMS WITH CAPTURES; P; H | yes |
+| `cpp_exp_10` | `reference`, `iterator`, `half-open-range`, `return-value`, `dot-operator`; transform over two rows; "SGD step"; that cbegin() is refused; (1) that a box for the lambda is refused | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: A SECOND NAME FOR A BOX, ADDING UP A ROW, THE DOT; Experienced: ALGORITHMS WITH CAPTURES; P; H; (1) P | yes |
 | `cpp_mas_01` | `function`, `parameter`, `return-value`, `ceiling-division`, `parentheses`; "cover" | S0 | L Introductory: FUNCTIONS FROM ZERO, DIVIDING; Master: ROUNDING UP, WORK FOR THE COMPILER; P; H | yes |
 | `cpp_mas_02` | `sizeof`, `byte`, `equality`; the form static_assert(question, message); whether the full stop belongs to the message | S0 | L Introductory: ASKING QUESTIONS; Master: CHECKS AT COMPILE TIME; P; H | yes |
 | `cpp_mas_03` | `type-trait`, `function`, `parameter`, `return-value`; "SFINAE", "activations"; what `= 0` is for | S0 | L Introductory: FUNCTIONS FROM ZERO; Master: CHOOSING CODE BY TYPE, A TEMPLATE FOR SOME TYPES ONLY; P; H | yes |
 | `cpp_mas_04` | `function`, `type-trait`, `return-value`, `literal-suffix`, `scientific-notation`; "layer norm" | S0 | L Introductory: FUNCTIONS FROM ZERO, NUMBERS WITH A POINT; Master: CHOOSING CODE BY TYPE; P; H | yes |
 | `cpp_mas_05` | `data-member`, `alignment`, `byte`, `built-in-array`, `struct`; where alignas stands; "activations"; that first values are refused | S1 | L Amateur: BUILT-IN ARRAYS; Intermediate: STRUCT: YOUR OWN TYPE; Master: WHERE DATA STARTS, CHECKS AT COMPILE TIME; P; H | yes |
-| `cpp_mas_06` | `row-major`, `parentheses`; "contiguously", "scale" | S1 | L Introductory: DIVIDING; Intermediate: A TABLE IN ONE ROW; Master: A TABLE WITH MORE THAN TWO SIDES; P; H | yes |
+| `cpp_mas_06` | `row-major`, `parentheses`; "contiguously", "scale"; (1) that a cast is refused; the lesson said that a std::size_t box is enough for a big index | S1 | L Introductory: DIVIDING; Intermediate: A TABLE IN ONE ROW; Master: A TABLE WITH MORE THAN TWO SIDES; P; H; (1) L A TABLE WITH MORE THAN TWO SIDES; P | yes |
 | `cpp_mas_07` | `reallocation`, `dot-operator`, `push-back`; "capacity" | S1 | L Amateur: THE DOT; Master: ROOM FOR MORE; P; H | yes |
-| `cpp_mas_08` | `pointer`, `intrinsic`, `function-call`; the order of _mm256_storeu_ps(to, value) | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: POINTERS; Master: EIGHT NUMBERS AT ONCE; P; H | yes |
+| `cpp_mas_08` | `pointer`, `intrinsic`, `function-call`; the order of _mm256_storeu_ps(to, value); (1) "AVX" | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: POINTERS; Master: EIGHT NUMBERS AT ONCE; P; H; (1) L EIGHT NUMBERS AT ONCE | yes |
 | `cpp_mas_09` | `pointer`, `pointer-indexing`, `row-major`, `for-loop`, `loop-counter`, `comparison`, `compound-assignment`, `increment`; "matmul"; loops inside loops | S0 | L Introductory: LOOPS FROM ZERO, ASKING QUESTIONS; Amateur: POINTERS; Intermediate: A TABLE IN ONE ROW; Master: THE ORDER OF LOOPS; P; H | yes |
 | `cpp_mas_10` | `function`, `parameter`, `std-count`, `iterator`, `half-open-range`, `char`, `quote-kinds`, `return-value`, `dot-operator`; "tokens"; that a box for the result is refused | S0 | L Introductory: FUNCTIONS FROM ZERO, TWO KINDS OF QUOTES; Amateur: ADDING UP A ROW, THE DOT; Master: LOOKING AT TEXT; P; H | yes |
 
@@ -384,13 +396,13 @@ Before: 25 questions S0, 10 S1, 11 S2, 4 ok. Nothing is open. The severities are
 | `cuda_intro_01` | `cpp:parameter`; `pointer` was taught by the beginner tier only; "qualifier" in hint 1 | S0 | C++; L Introductory: WRITING A KERNEL; P, H | yes |
 | `cuda_intro_02` | nothing; what an element and an index are was said in passing | ok | L Introductory: FINDING YOUR PLACE; P, H | yes |
 | `cuda_intro_03` | nothing; the prompt did not say that the names are given | ok | L Introductory: THE LAUNCH; P, H | yes |
-| `cuda_intro_04` | `cpp:function`, `cpp:parameter`, `cpp:return-value`; "qualifier" in hint 1 | S0 | C++; L Introductory: HELPERS FOR THE GPU; P "only GPU code", H | yes |
+| `cuda_intro_04` | `cpp:function`, `cpp:parameter`, `cpp:return-value`; "qualifier" in hint 1; (1) the type that comes back | S0 | C++; L Introductory: HELPERS FOR THE GPU; P "only GPU code", H; (1) P | yes |
 | `cuda_intro_05` | "ceiling division" in the prompt, `cpp:parentheses`; that only the form with the sum first counts | S1 | C++; L Introductory: HOW MANY BLOCKS; P, H | yes |
 | `cuda_intro_06` | `cpp:return-value`; `error-status` was in Amateur; "surface", "faults" | S0 | C++; L Introductory: WAITING FOR THE GPU; P two steps, H | yes |
 | `cuda_intro_07` | `dim3-variable` | S1 | L Introductory: TWO OR THREE SIZES: DIM3; P, H | yes |
 | `cuda_intro_08` | which of row and column is y; "matrix" | S2 | L Introductory: ROWS AND COLUMNS; P, H | yes |
 | `cuda_intro_09` | `cpp:comparison`, `cpp:conditional-operator`, `cpp:function`; what relu does; "qualifiers" in hint 1 | S0 | C++; L Introductory: ONE FUNCTION FOR BOTH SIDES; P says what it does and which form counts, H | yes |
-| `cuda_intro_10` | `dim3-variable`; one sentence with five facts; that help variables and 16 are refused | S1 | L Introductory: TWO OR THREE SIZES: DIM3, COVERING AN IMAGE; P, H | yes |
+| `cuda_intro_10` | `dim3-variable`; one sentence with five facts; that help variables and 16 are refused; (1) that only one form of rounding up counts | S1 | L Introductory: TWO OR THREE SIZES: DIM3, COVERING AN IMAGE; P, H; (1) P | yes |
 | `cuda_ama_01` | `cpp:if-else`, `cpp:comparison`, `cpp:parameter`, `const-pointer` | S0 | C++; L Amateur: THE SPARE THREADS, ROWS THAT ARE ONLY READ; P, H | yes |
 | `cuda_ama_02` | `byte`; that the size must be written with sizeof, inside the call | S1 | L Amateur: COUNTING IN BYTES, MAKING ROOM: CUDAMALLOC; P, H | yes |
 | `cuda_ama_03` | `byte`; "batch"; that the size must be written with sizeof | S2 | L Amateur: COUNTING IN BYTES, COPYING IN AND BACK; P, H | yes |
@@ -404,9 +416,9 @@ Before: 25 questions S0, 10 S1, 11 S2, 4 ok. Nothing is open. The severities are
 | `cuda_int_01` | `cpp:built-in-array`; "on-chip" | S0 | C++; L Intermediate: MEMORY FOR ONE BLOCK; P, H | yes |
 | `cuda_int_02` | `const-pointer`; three facts in one sentence | S2 | L Intermediate: WAITING FOR THE BLOCK; P, H | yes |
 | `cuda_int_03` | `cpp:built-in-array`; "file scope"; that start values and 3 x 3 are refused | S0 | C++; L Intermediate: CONSTANT MEMORY; P, H | yes |
-| `cuda_int_04` | "symbol"; `const-pointer`, `byte` | S2 | L Intermediate: CONSTANT MEMORY; P, H | yes |
+| `cuda_int_04` | "symbol"; `const-pointer`, `byte`; (1) which sizeof; that a pointer has the size of an address | S2 | L Intermediate: CONSTANT MEMORY; P, H; (1) L CONSTANT MEMORY, in an example; P | yes |
 | `cuda_int_05` | `cpp:for-loop`, `cpp:loop-counter`, `cpp:increment`, `cpp:comparison`, `cpp:compound-assignment`, `cpp:running-total`, `matmul`, `two-dim-array` | S0 | C++; L Intermediate: MULTIPLYING TWO MATRICES, TABLES WITH TWO BRACKETS; P, H | yes |
-| `cuda_int_06` | `cpp:row-major`, `two-dim-array`, `matmul`; how row and column become one index; that row, col, tx, ty are given | S0 | C++; L Intermediate: TILE BY TILE, TABLES WITH TWO BRACKETS; P, H | yes |
+| `cuda_int_06` | `cpp:row-major`, `two-dim-array`, `matmul`; how row and column become one index; that row, col, tx, ty are given; (1) brackets around a row that is a sum | S0 | C++; L Intermediate: TILE BY TILE, TABLES WITH TWO BRACKETS; P, H; (1) L TILE BY TILE | yes |
 | `cuda_int_07` | `byte`; the word extern | S2 | L Intermediate: A SIZE KNOWN ONLY AT THE LAUNCH; P, H | yes |
 | `cuda_int_08` | "softmax"; `byte` | S2 | L Intermediate: A SIZE KNOWN ONLY AT THE LAUNCH; P, H | yes |
 | `cuda_int_09` | `two-dim-array`: which bracket holds the rows; "transpose", "bank" | S0 | L Intermediate: TABLES WITH TWO BRACKETS, ONE EXTRA COLUMN: BANK CONFLICTS; P, H | yes |
@@ -423,14 +435,14 @@ Before: 25 questions S0, 10 S1, 11 S2, 4 ok. Nothing is open. The severities are
 | `cuda_exp_10` | `reinterpret-cast`, `const-pointer`, `byte`; "transaction" | S0 | L Experienced: SEVERAL NUMBERS IN ONE READ; P, H | yes |
 | `cuda_mas_01` | `cpp:for-loop`, `cpp:comparison`, `cpp:compound-assignment`; "partial loss"; what 0xffffffff is | S0 | C++; L Master: LANES THAT TALK: SHUFFLES, ADDING UP A WARP; P, H | yes |
 | `cuda_mas_02` | `cpp:if-else`, `cpp:equality`; "race"; the two values of atomicAdd | S0 | C++; L Master: MANY THREADS, ONE NUMBER: ATOMICS; P, H | yes |
-| `cuda_mas_03` | `cpp:for-loop`, `cpp:if-else`, `cpp:comparison`, `cpp:compound-assignment`; unsigned int; one sentence of 45 words | S0 | C++; L Master: ADDING UP A BLOCK; P, H | yes |
+| `cuda_mas_03` | `cpp:for-loop`, `cpp:if-else`, `cpp:comparison`, `cpp:compound-assignment`; unsigned int; one sentence of 45 words; (1) that the number of threads must be a power of 2 | S0 | C++; L Master: ADDING UP A BLOCK; P, H; (1) L ADDING UP A BLOCK; P | yes |
 | `cuda_mas_04` | `fragment-type`, `cpp:row-major`, `cpp:namespace`, `matmul` | S0 | C++; L Master: TENSOR CORES; Intermediate: MULTIPLYING TWO MATRICES; P, H | yes |
 | `cuda_mas_05` | `fragment-type`, `fill-fragment` | S0 | L Master: TENSOR CORES, WORKING WITH FRAGMENTS; P, H | yes |
 | `cuda_mas_06` | `matmul`; "accumulates" | S2 | L Master: WORKING WITH FRAGMENTS; P, H | yes |
-| `cuda_mas_07` | `flop`, `integer-overflow`, `matmul`, `cpp:literal`; n^3 where ^ is no power; that round brackets are refused | S1 | C++; L Master: COUNTING THE WORK; P, H | yes |
+| `cuda_mas_07` | `flop`, `integer-overflow`, `matmul`, `cpp:literal`; n^3 where ^ is no power; that round brackets are refused; (1) the sign ^ in hint 2 | S1 | C++; L Master: COUNTING THE WORK; P, H; (1) H2 | yes |
 | `cuda_mas_08` | `cpp:function-call`; "intrinsic" | S0 | C++; L Master: SMALL FLOATS; P, H | yes |
 | `cuda_mas_09` | "softmax"; what 0xffffffff is | S2 | L Master: LANES THAT TALK: SHUFFLES, THE SAME ANSWER ON EVERY LANE; P, H | yes |
-| `cuda_mas_10` | `cpp:for-loop`, `cpp:comparison`, `cpp:compound-assignment`; "butterfly", "softmax" | S0 | C++; L Master: THE SAME ANSWER ON EVERY LANE, ADDING UP A WARP; P, H | yes |
+| `cuda_mas_10` | `cpp:for-loop`, `cpp:comparison`, `cpp:compound-assignment`; "butterfly", "softmax"; (1) m was the mask in the lesson and is the value here | S0 | C++; L Master: THE SAME ANSWER ON EVERY LANE, ADDING UP A WARP; P, H; (1) L LANES THAT TALK: SHUFFLES | yes |
 
 ## HIP
 
@@ -449,36 +461,36 @@ Before: S0 20, S1 8, S2 11, ok 11. Nothing is open. The severities are the first
 | `hip_intro_01` | `cuda:byte`; "evaluates", [[nodiscard]] in hint 2 | S2 | CUDA Amateur; L Introductory: ERRORS: STATUS VALUES AND HIP_CHECK; P two sentences, H | yes |
 | `hip_intro_02` | nothing; what a stream is came after its first use | ok | L Introductory: LAUNCHING WITH THE MACRO, the five places as a list; P, H | yes |
 | `hip_intro_03` | `cuda:byte`; one long prompt with three facts about names; what a flag is | S1 | CUDA Amateur; L Introductory: PINNED HOST MEMORY; P task first, then the CUDA line; H | yes |
-| `hip_intro_04` | `cpp:parentheses`; "modulo" | S1 | C++; L Introductory: WAVES IN A 2-D BLOCK (why the sum needs brackets); P "the rest"; H | yes |
+| `hip_intro_04` | `cpp:parentheses`; "modulo"; (1) whether a box for the index counts | S1 | C++; L Introductory: WAVES IN A 2-D BLOCK (why the sum needs brackets); P "the rest"; H; (1) P | yes |
 | `hip_intro_05` | the reason came before the task; what a cast is, only in passing | S2 | L Introductory: THROWING A STATUS AWAY ON PURPOSE; P says no HIP_CHECK; H | yes |
 | `hip_intro_06` | "stream" in hint 3 | S2 | L Introductory: LAUNCH ERRORS as two questions; P two lines in order; H | yes |
 | `hip_intro_07` | `cpp:constexpr`, a C++ Master word, in prompt and hint | S1 | L Introductory: WAVEFRONTS without the word; P, H | yes |
 | `hip_intro_08` | the reason came before the task; "device-side object" | S2 | L Introductory: ASKING FROM THE HOST, the three things in the call; P, H | yes |
 | `hip_intro_09` | `cpp:function`, `cpp:parameter`, `cpp:return-value`, `cpp:parentheses`; "qualifiers" in hints 1 and 2 | S0 | C++; L Introductory: ONE HELPER FOR BOTH SIDES; P, H | yes |
 | `hip_intro_10` | nothing | ok | P with the CUDA line; H | yes |
-| `hip_ama_01` | `cpp:parameter`; why no check against the end is needed | S0 | C++; L Amateur: THE NUMBER OF MY WAVE with a table of threads; P, H | yes |
+| `hip_ama_01` | `cpp:parameter`; why no check against the end is needed; (1) the same for the place | S0 | C++; L Amateur: THE NUMBER OF MY WAVE with a table of threads; P, H; (1) P | yes |
 | `hip_ama_02` | what a bit is was never said | S2 | L Amateur: A MASK: ONE BIT FOR EACH LANE, WHICH LANES ARE RUNNING; P, H | yes |
-| `hip_ama_03` | `cpp:comparison`, `cpp:literal-suffix` | S0 | C++; L Amateur: THE BALLOT: ASK THE WHOLE WAVE; P, H | yes |
-| `hip_ama_04` | `cuda:byte`; "pages", "stages" in the hints | S2 | CUDA Amateur; L Amateur: MANAGED MEMORY, MOVED IN TIME; P two lines, H | yes |
+| `hip_ama_03` | `cpp:comparison`, `cpp:literal-suffix`; (1) the same for the mask | S0 | C++; L Amateur: THE BALLOT: ASK THE WHOLE WAVE; P, H; (1) P | yes |
+| `hip_ama_04` | `cuda:byte`; "pages", "stages" in the hints; (1) the type long in hint 3 | S2 | CUDA Amateur; L Amateur: MANAGED MEMORY, MOVED IN TIME; P two lines, H; (1) H3 | yes |
 | `hip_ama_05` | `cuda:byte` | S2 | CUDA Amateur; L Amateur: LAUNCHING WITH LDS AND A STREAM; P one fact in a sentence, H | yes |
 | `hip_ama_06` | `cpp:parentheses`; that only a sum before the division counts | S1 | C++; L Amateur: HOW MANY WAVES A BLOCK HAS; P "add first, then divide"; H | yes |
 | `hip_ama_07` | `cuda:byte`; "histogram"; that only sizeof(unsigned int) counts | S2 | CUDA Amateur; L Amateur: A STREAM OF YOUR OWN; P without the word and with the type; H | yes |
-| `hip_ama_08` | `cpp:address`: & on an ordinary box | S1 | C++; L Amateur: SETTING A GPU VARIABLE FROM THE HOST (a row is an address already, a box is not); P, H | yes |
-| `hip_ama_09` | `cpp:built-in-array`, `cpp:address`: & on one place of a row | S0 | C++; L Amateur: ATOMICS, the lost addition step by step; P, H | yes |
+| `hip_ama_08` | `cpp:address`: & on an ordinary box; (1) what may stand in sizeof | S1 | C++; L Amateur: SETTING A GPU VARIABLE FROM THE HOST (a row is an address already, a box is not); P, H; (1) P | yes |
+| `hip_ama_09` | `cpp:built-in-array`, `cpp:address`: & on one place of a row; (1) "nothing is lost with the ending _block" in hint 2 could be read two ways | S0 | C++; L Amateur: ATOMICS, the lost addition step by step; P, H; (1) H2 | yes |
 | `hip_ama_10` | `cpp:if-else`, `cpp:equality`; "reduction" before Intermediate explains it | S0 | C++; L Amateur: ONE RESULT PER WAVE; P says that no barrier is asked for; H | yes |
 | `hip_int_01` | `cpp:built-in-array`, `cuda:byte`; how much a KiB is | S0 | C++, CUDA Amateur; L Intermediate: HOW MUCH LDS A BLOCK HAS; P, H | yes |
 | `hip_int_02` | `cpp:built-in-array`; "constant" for a plain number | S0 | C++; L Intermediate: A PLACE FOR EACH WAVE; P with both wave sizes, H | yes |
 | `hip_int_03` | `cpp:for-loop`, `cpp:if-else`, `cpp:compound-assignment`, `cpp:comparison`; "argmin", "halving" in one long sentence | S0 | C++; L Intermediate: ADDING UP A WAVE, THE BEST VALUE AND ITS PLACE; P one step in a sentence, in the order that counts; H | yes |
 | `hip_int_04` | `cpp:comparison`, `cpp:literal-suffix`; "residual" | S0 | C++; L Intermediate: COUNTING IN THE WHOLE BLOCK; P, H | yes |
 | `hip_int_05` | `any-vote`: __any_sync stood only in an example; `cpp:equality` | S0 | L Intermediate: THE 64-BIT MASK RULE; C++; P, H | yes |
-| `hip_int_06` | `cpp:compound-assignment`; `shuffle-xor` came one tier later; what ~ does | S0 | C++; L Intermediate: THE 64-BIT MASK RULE says what the shuffle is and explains ~; P "you need not know yet"; H | yes |
+| `hip_int_06` | `cpp:compound-assignment`; `shuffle-xor` came one tier later; what ~ does; (1) "turns every bit into a 1" in hint 2 is not what ~ does | S0 | C++; L Intermediate: THE 64-BIT MASK RULE says what the shuffle is and explains ~; P "you need not know yet"; H; (1) H2 | yes |
 | `hip_int_07` | `cpp:struct`; "ABI-versioned function" in hint 2 | S2 | C++; L Intermediate: DEVICE PROPERTIES; P, H | yes |
 | `hip_int_08` | `printf` and %s, used and never explained; `cpp:data-member`, `cpp:dot-operator` | S0 | L Intermediate: PRINTING WITH PRINTF; C++; P, H | yes |
 | `hip_int_09` | nothing; "inclusive scan" in hint 2 | ok | L Intermediate: ONE LANE TELLS ALL; P says that total is given and that the width is left out; H | yes |
 | `hip_int_10` | `cpp:if-else`, `cpp:equality`, `cpp:compound-assignment`, `cuda:byte`; that the declaration and the call are one line | S0 | C++, CUDA Amateur; L Intermediate: ERROR CODES WITH NEW NAMES, with the word deprecated; P, H | yes |
 | `hip_exp_01` | nothing; four facts in one sentence | ok | L Experienced: TIMING WITH EVENTS; P three steps, H | yes |
 | `hip_exp_02` | nothing; "the current error" | ok | L Experienced: LOOKING AT AN ERROR WITHOUT TAKING IT; P, H | yes |
-| `hip_exp_03` | nothing; hint 2 quoted the C++ standard | ok | L Experienced: THE BIT OF ONE LANE, a shift drawn; P names the shift; H | yes |
+| `hip_exp_03` | nothing; hint 2 quoted the C++ standard; (1) the 2ull and the - 1 of hint 3 | ok | L Experienced: THE BIT OF ONE LANE, a shift drawn; P names the shift; H; (1) H3 | yes |
 | `hip_exp_04` | nothing; & was explained two sections later | ok | L Experienced: READY-MADE MASKS, MY RANK with one lane worked out; P names both masks; H | yes |
 | `hip_exp_05` | nothing | ok | L Experienced: THE LEADER: THE LOWEST LANE; P, H | yes |
 | `hip_exp_06` | nothing; "serialize" in hint 2, a call with a priority in hint 3 | ok | L Experienced: STREAMS THAT DO NOT WAIT; P, H | yes |
@@ -489,10 +501,10 @@ Before: S0 20, S1 8, S2 11, ok 11. Nothing is open. The severities are the first
 | `hip_mas_01` | `cpp:if-else`, `cpp:equality`, `cpp:dereference`: `*counter` in the prompt | S0 | C++; L Master: ONE ATOMIC FOR A WHOLE WAVE with numbers, and why tail has no &; P two steps, "the number that counter points to"; H | yes |
 | `hip_mas_02` | `cpp:template` is above the reach | S1 | L Master: TEMPLATE KERNELS AND THE MACRO opens with what a template is; P, H | yes |
 | `hip_mas_03` | `cpp:namespace`; that auto does not count | S1 | L Master: COOPERATIVE GROUPS: TILES explains cg:: and auto; P "write the type"; H | yes |
-| `hip_mas_04` | `cpp:comparison`, `cpp:dot-operator`, `cpp:literal-suffix`; "compaction slot"; six steps in one sentence | S0 | C++; L Master: ASKING A TILE, THE BITS BELOW MY OWN drawn; P two lines, H | yes |
-| `hip_mas_05` | `cpp:if-else`, `cpp:equality`; `*total` | S0 | C++; L Master: FINISHING WHAT HIPIFY STARTED, with threadIdx.x & 31 explained; P, H | yes |
+| `hip_mas_04` | `cpp:comparison`, `cpp:dot-operator`, `cpp:literal-suffix`; "compaction slot"; six steps in one sentence; (1) which of - and & goes first | S0 | C++; L Master: ASKING A TILE, THE BITS BELOW MY OWN drawn; P two lines, H; (1) L THE BITS BELOW MY OWN | yes |
+| `hip_mas_05` | `cpp:if-else`, `cpp:equality`; `*total`; (1) "unsigned" without int | S0 | C++; L Master: FINISHING WHAT HIPIFY STARTED, with threadIdx.x & 31 explained; P, H; (1) P | yes |
 | `hip_mas_06` | nothing; "elect a leader" in hint 2, a call never shown in hint 3 | ok | L Master: LANES WITH THE SAME VALUE; P, H | yes |
 | `hip_mas_07` | nothing | ok | L Master: ADDING UP IN ONE CALL; P, H | yes |
-| `hip_mas_08` | `cpp:for-loop`, `cpp:comparison`, `cpp:compound-assignment`, `cpp:if-else`; "Hillis-Steele" in hint 2 | S0 | C++; L Master: RUNNING TOTALS: THE WAVE SCAN; P one step in a sentence, H | yes |
+| `hip_mas_08` | `cpp:for-loop`, `cpp:comparison`, `cpp:compound-assignment`, `cpp:if-else`; "Hillis-Steele" in hint 2; (1) that d is doubled with *= | S0 | C++; L Master: RUNNING TOTALS: THE WAVE SCAN; P one step in a sentence, H; (1) P | yes |
 | `hip_mas_09` | `cuda:byte`; two meanings of tile | S2 | CUDA Amateur; L Master: LDS BUDGETS FOR TILES says so; P squares, H | yes |
 | `hip_mas_10` | `cpp:if-else`, `cpp:equality`, `cpp:dereference`: `*done`; 60 words in one sentence; that 1u counts and 1 does not | S0 | C++; L Master: TELLING THE HOST THAT YOU ARE DONE, three fences and three steps; P three steps and the u, H | yes |

@@ -37,7 +37,7 @@
       <<purple>>__syncthreads<</purple>>();
       <<teal>>int<</teal>> first = score[<<blue>>0<</blue>>];
 
-  First write, then wait, then read. Without the barrier, first may be
+  Here k is the thread's global index. First write, then wait, then read. Without the barrier, first may be
   read before thread 0 has written it.
 
   All threads of the block must reach the same barrier. So never put it

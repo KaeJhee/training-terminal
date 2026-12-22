@@ -4546,7 +4546,7 @@ if (!process.env.SKIP_PYTHON) {
     const b2 = (await t.screen(app)).replace(/\s+/g, ' ');
     const emptyHip = !t.hasHip();
     if (emptyHip && /HIP unlocks after/.test(b2)) fails.push('boot ready line names HIP with no HIP questions: ' + b2.slice(0, 400));
-    if (!emptyHip && t.hasCuda() && !/\/ hip\)/.test(b2)) fails.push('boot ready line: hip not listed as open: ' + b2.slice(0, 400));
+    if (!emptyHip && t.hasCuda() && !/\/ hip\./.test(b2)) fails.push('boot ready line: hip not listed as open: ' + b2.slice(0, 400));
     await t.fresh();
     return fails;
   }));
@@ -9641,6 +9641,54 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         return fails;
       }, track));
     }
+    // The first minutes of somebody who has never coded (chunk 11): real keys, no click.
+    for (const phone of [false, true]) {
+      const pN = await newFlow(phone ? { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true } : undefined), fails = [];
+      const text = () => pN.evaluate(() => window.__f.text());
+      const say = async (w) => pN.evaluate((x) => window.__f.send(x + '\r'), w);
+      const boot = await text(), focus = await pN.evaluate(() => document.activeElement === window.__ghost.app.term.textarea);
+      if (!boot.includes(`New to coding? Press ${phone ? 'PY' : 'START PYTHON'}, or type \`start python\`. It begins at zero.`)) fails.push('first line: ' + boot.slice(0, 500));
+      if (focus === phone) fails.push('the terminal has the focus at boot: ' + focus);
+      if (!phone) {
+        await pN.keyboard.type('`start sql`'); await pN.keyboard.press('Enter');
+        await pN.evaluate(() => window.__f.idle());
+        if (await pN.evaluate(() => window.__f.at()) !== 'first') fails.push('typing without a click did not start the track');
+        if (!(await say('exit')).includes('Your progress is kept. Type `start sql` to go on.')) fails.push('no word on how to come back');
+      }
+      for (const w of ['start <cpp>', 'cpp', '<cpp>', '`cpp`', 'C++']) {
+        await say(w);
+        if (await pN.evaluate(() => window.__f.at() + ' ' + window.__ghost.app._beg?.track) !== 'first cpp') fails.push(`"${w}" does not start C++`);
+        if (await pN.evaluate(() => window.__ghost.app.mode) !== 'IDLE') await say('exit');
+      }
+      for (const w of ['start', 'start <track>', 'start <>', 'start cobol']) if (!(await say(w)).includes('For example: start python')) fails.push(`"${w}" gives no example`);
+      if (!(await say('zebra')).includes('Unknown command: zebra')) fails.push('an unknown command');
+      // A lesson is taller than the window: Page Down reads on, and leaves the line at the prompt alone.
+      if (!phone) {
+        await pN.evaluate(() => { const t = window.__ghost.app.term; for (let i = 0; i < 200; i++) t.writeln('line'); t.write('', () => t.scrollToLine(20)); }); await pN.waitForTimeout(50);
+        await pN.evaluate(() => window.__ghost.app.term.focus());
+        const at = () => pN.evaluate(() => { const { app } = window.__ghost, b = app.term.buffer.active; return [b.viewportY, app.term.rows, app.inputBuffer]; });
+        const seen = [];
+        for (const k of ['PageDown', 'PageDown', 'PageUp']) { await pN.keyboard.press(k); await pN.waitForTimeout(30); seen.push(await at()); }
+        const rows = seen[0][1] - 1;
+        if (JSON.stringify(seen.map((x) => x[0])) !== JSON.stringify([20 + rows, 20 + 2 * rows, 20 + rows]) || seen.some((x) => x[2])) fails.push('Page Down, Page Down, Page Up: ' + JSON.stringify(seen));
+      }
+      await pN.context().close();
+      report(`v5.0 L-20: the first screen${phone ? ' on a phone' : ''}: a new learner is told where to start${phone ? ', and no keyboard opens' : ', can type at once, reads on with Page Down'}; copied marks and a bare track name work, a wrong \`start\` shows an example`, fails);
+    }
+    report('v5.0 E34: a browser that does not save says so once, and `exit` then does not promise anything', await pT.evaluate(async () => {
+      const f = window.__f, { app, PromoStore } = window.__ghost, fails = [], set = Storage.prototype.setItem, SAID = 'This browser does not let the page save.';
+      f.fresh(); app._storeTold = false;
+      if ((await f.start('cpp')).includes(SAID)) fails.push('said although it saves');
+      Storage.prototype.setItem = function () { throw new Error('full'); };
+      try {
+        const out = await f.send('\r') + await f.send('\r') + await f.send('back\r');
+        if (out.split(SAID).length !== 2) fails.push('said ' + (out.split(SAID).length - 1) + ' times: ' + out.slice(-600));
+        const bye = await f.send('exit\r');
+        if (bye.includes('Your progress is kept') || !bye.includes('Exiting track.')) fails.push('exit: ' + bye);
+      } finally { Storage.prototype.setItem = set; }
+      f.fresh(); Object.keys(PromoStore.failed).forEach((k) => { PromoStore.failed[k] = false; }); app._storeTold = false;
+      return fails;
+    }));
     report('v5.0 L-48: Python item 10 with jsDelivr dead: lines that Python cannot read, and that only look like the answer, get the coach text and end nothing; the good spellings pass', await pT.evaluate(async () => {
       const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
       const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });

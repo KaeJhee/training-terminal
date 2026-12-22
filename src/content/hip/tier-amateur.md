@@ -112,11 +112,11 @@
   mask of the active lanes. It takes nothing, and the round brackets
   stay.
 
-    <<dim>>// CUDA: inside the branch<</dim>>
+    <<dim>>// CUDA: inside the if<</dim>>
     <<teal>>unsigned<</teal>> <<teal>>int<</teal>> on = <<purple>>__activemask<</purple>>();
     <<teal>>int<</teal>> here = <<purple>>__popc<</purple>>(on);
 
-    <<dim>>// HIP: inside the branch<</dim>>
+    <<dim>>// HIP: inside the if<</dim>>
     <<amber>>if<</amber>> (v < <<blue>>0<</blue>>) {
         <<teal>>int<</teal>> here =
             <<purple>>__popcll<</purple>>(<<purple>>__activemask<</purple>>());

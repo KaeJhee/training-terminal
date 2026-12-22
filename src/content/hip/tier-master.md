@@ -59,6 +59,7 @@
 
   T is the gap for the type, and N is the gap for the number.
   tint<short, 3> is that kernel with short for T and 3 for N.
+  A <<teal>>short<</teal>> is a small whole number of 2 bytes.
 
   A macro cuts what stands in its brackets into pieces at each comma.
   Round brackets protect a comma, but < and > do not. So the macro
@@ -140,7 +141,8 @@
 # FINISHING WHAT HIPIFY STARTED
 
   Here every lane votes, and one lane in each warp keeps the largest
-  count. hipify-perl changes nothing in it, because all the names exist
+  count. atomicMax is the atomic for that: it keeps the larger of two
+  numbers. hipify-perl changes nothing here, because all the names exist
   in HIP too.
 
     <<dim>>// CUDA<</dim>>
