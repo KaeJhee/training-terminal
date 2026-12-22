@@ -84,7 +84,8 @@
 # COUNTING ROWS
 
   Sometimes you want to know how many rows there are, not to see them.
-  <<amber>>COUNT<</amber>>(*) gives that number. The answer is one row with one number.
+  <<amber>>COUNT<</amber>>(*) gives that number. Here the star does not mean columns. It means:
+  count every row. The answer is one row with one number.
 
       <<amber>>SELECT COUNT<</amber>>(*) <<amber>>FROM<</amber>> customers;
 

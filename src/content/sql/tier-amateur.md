@@ -33,23 +33,8 @@
       total_cost < <<blue>>1500<</blue>>   less than <<blue>>1500<</blue>>
       total_cost <= <<blue>>1500<</blue>>  <<blue>>1500<</blue>> or less
 
-  Job 10 costs exactly 1500. It passes the second and the fourth test, and not
-  the other two. So "2 or more" is >= 2, and "over 5000" is > 5000.
-
-  The answer to a test is a value too: SQL writes 1 for yes and 0 for no.
-
-      <<amber>>SELECT<</amber>> id,
-             total_cost >= <<blue>>1500<</blue>> <<amber>>AS<</amber>> big
-      <<amber>>FROM<</amber>> work_orders;
-
-      id | big
-      ---+----
-      1  | 1
-      2  | 0
-      3  | 1
-      ...
-
-  <<amber>>AS<</amber>> big gives the new column a name. More about <<amber>>AS<</amber>> below.
+  Job 10 costs exactly 1500. It passes >= 1500 and <= 1500, and not the
+  other two. So "2 or more" is >= 2, and "over 5000" is > 5000.
 
 # RANGES AND LISTS
 
@@ -86,9 +71,9 @@
   <<amber>>NOT LIKE<</amber>> is the opposite. It keeps the rows that do not fit the pattern.
 
   For the letters A to Z, <<amber>>LIKE<</amber>> does not care about capitals, so <<green>>'s%'<</green>> and <<green>>'S%'<</green>> find the
-  same rows. = does see the difference. Some other databases are strict in
-  <<amber>>LIKE<</amber>> too. There, people write <<amber>>LOWER<</amber>>(model), which gives the text in small
-  letters, and then use a pattern in small letters. That works here as well.
+  same rows. = does see the difference. In some other databases <<amber>>LIKE<</amber>> does
+  too. People there write <<amber>>LOWER<</amber>>(model), which gives the text in small letters,
+  and a pattern in small letters. You may, but here you do not need it.
 
 # NULL: NOTHING IS KNOWN
 
@@ -120,8 +105,9 @@
   The total is all values added up. The average is the total, shared out
   equally: 10 and 20 have the average 15.
 
-  Words like these are called <<bold>>aggregates<</bold>>. They skip empty fields. You can
-  ask for several, with a comma between them:
+  Words like these are called <<bold>>aggregates<</bold>>. The four above skip empty fields,
+  while <<amber>>COUNT<</amber>>(*) counts every row. You can ask for several, with a comma
+  between them:
 
       <<amber>>SELECT<</amber>> <<amber>>MIN<</amber>>(year), <<amber>>AVG<</amber>>(year)
       <<amber>>FROM<</amber>> vehicles;
@@ -178,6 +164,20 @@
 
   The name after <<amber>>AS<</amber>> is called an <<bold>>alias<</bold>>. You choose it, or the task gives
   it. Without one, the whole <<amber>>CASE<</amber>> would stand at the top of the column.
+
+  A test can also stand there without a <<amber>>CASE<</amber>>. The answer to a test is a value
+  too: SQL writes 1 for yes and 0 for no.
+
+      <<amber>>SELECT<</amber>> id,
+             total_cost >= <<blue>>1500<</blue>> <<amber>>AS<</amber>> big
+      <<amber>>FROM<</amber>> work_orders;
+
+      id | big
+      ---+----
+      1  | 1
+      2  | 0
+      3  | 1
+      ...
 
   NEXT TIER: joins. They bring together facts that live in two tables.
 
