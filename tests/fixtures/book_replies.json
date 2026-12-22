@@ -434,7 +434,10 @@
   "std::vector<double> shelf_kg(5, 0.0); double shelf_kg[2] = 2.5;": "The row exists already.",
   "std::vector<double> shelf_kg(5, 0.0); shelf_kg[2] = 2.5": "One mark is missing at the very end.",
   "std::vector<double> shelf_kg(5, 0.0); shelf_kg[1] = 2.5": "First the row",
-  "std::vector<double> shelf_kg(5, 0.0);": "First the row"
+  "std::vector<double> shelf_kg(5, 0.0);": "First the row",
+  "std::vector<double> shelf_kg(5, 0.0)\nshelf_kg[2] = 2.5;": "The first line needs its own ;",
+  "std::vector<double> shelf_kg = {0, 0, 0, 0, 0} shelf_kg[2] = 2.5;": "The first line needs its own ;",
+  "std::vector<double>(5, 0.0) shelf_kg; shelf_kg[2] = 2.5;": "First the row"
  },
  "ama.growing/one-more-guest": {
   "ages.emplace_back(21);": "Yes",
@@ -471,7 +474,9 @@
   "void empty_tray(int& buns) { return 0; }": "Returning is not storing.",
   "void empty_tray(int& buns) { int buns = 0; }": "That makes a new box inside.",
   "void empty_tray(int& buns) { buns = 0 }": "The statement in the braces",
-  "void empty_tray(int& buns) { buns = 0;": "The { has no partner yet."
+  "void empty_tray(int& buns) { buns = 0;": "The { has no partner yet.",
+  "void empty_tray(int buns&) { buns = 0; }": "The & goes behind int.",
+  "void empty_tray(&int buns) { buns = 0; }": "The & goes behind int."
  },
  "ama.range-for/two-years-on": {
   "for (int &age : ages) age = age + 2;": "Yes",
@@ -483,7 +488,9 @@
   "for (auto& age : ages) { age + 2; }": "That works out the sum",
   "for (auto& age : ages) { ages += 2; }": "You add to one element at a time",
   "for (auto& age : ages) { age += 2 }": "The statement in the braces",
-  "for (auto& a : ages) { a += 2; }": "Fill this in"
+  "for (auto& a : ages) { a += 2; }": "Call it age.",
+  "for (int& years : ages) years += 2;": "Call it age.",
+  "for (auto a : ages) { a += 2; }": "Fill this in"
  },
  "ama.algorithms/cake-votes": {
   "int tally = std::accumulate(votes.cbegin(), votes.cend(), 0);": "Yes",
@@ -508,6 +515,9 @@
   "cout << rye << spelt;": "Fill this in",
   "cout << std::max(rye);": "Larger than what?",
   "cout << std::min(rye, spelt);": "That finds the smaller one.",
-  "cout << \"std::max(rye, spelt)\";": "In quotes that is only text."
+  "cout << \"std::max(rye, spelt)\";": "In quotes that is only text.",
+  "using std::cout;\ncout << std::max(rye, spelt);": "Yes",
+  "using std::cout\ncout << std::max(rye, spelt);": "The using line needs its own ;",
+  "cout << std::max(rye, spelt);\nusing std::cout": "The using line needs its own ;"
  }
 }

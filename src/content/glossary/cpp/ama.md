@@ -172,7 +172,7 @@ id: std-max
 term: std::max
 also: std::min
 section: ama.algorithms
-def: Hands back the larger of two values. Both must have the same type. `std::min` gives the smaller one in the same way.
+def: Hands back the larger of two values. Hand it two of the same type. `std::min` gives the smaller one in the same way.
 example:
   int most = std::max(3, 8);   // 8
   double longest = std::max(3.0, 4.5);   // 4.5
@@ -192,7 +192,7 @@ id: pointer
 term: pointer
 also: pointers, raw pointer, T*, pointer indexing
 section: ama.pointers
-def: A box that holds the address of another box. `*p` follows it to the value. It may hold `nullptr`, which means "points at nothing" and must not be followed.
+def: A box that holds the address of another box. `*p` follows it to the value. It may hold `nullptr`, which means "points at nothing" and must not be followed. `p[1]` is one element further on.
 example:
   int buns = 8;
   int* p = &buns;

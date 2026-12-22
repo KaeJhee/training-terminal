@@ -27,11 +27,12 @@ There are two common ways to fill a row. Braces list the elements, one after the
 std::vector<int> cups = {5, 2};
 std::vector<int> mugs(5, 2);
 mugs[1] = 7;
-std::cout << cups[1] << mugs[1];
+std::cout << cups[1] << ' '
+          << mugs[1];
 ```
 
 ```output
-27
+2 7
 ```
 
 The same two numbers, and two very different rows. Step through them.
@@ -53,18 +54,18 @@ step: The second box of each row is read. The same index, but another row.
   line: 4
   row cups 5 2!read
   row mugs 2 7!read 2 2 2
-  screen 27
+  screen 2 7
 ```
 
-A row may also start with nothing in it: `std::vector<int> none;`. That is no box without a value. It is a row of no boxes, and it knows that. The next section fills such a row.
+A row may also start with nothing in it: `std::vector<int> none;`. Do not mix that up with a box that has no value. This is a row with no boxes, and it knows that. The next section fills such a row.
 
 ```widget predict id=brace-or-round
 prompt: Each line prints the first element of its row. What do you see?
 code:
   std::vector<int> pies = {4, 1};
   std::vector<int> tarts(4, 1);
-  std::cout << pies[0] << '\n';
-  std::cout << tarts[0] << '\n';
+  std::cout << pies[0] << ' ';
+  std::cout << tarts[0];
 option: 4 4
   why: The second row has parentheses. There the 4 is a count, not an element.
 option: 4 1 (x)
@@ -104,6 +105,7 @@ reject: std::vector<int> shelf_kg(5, 0); shelf_kg[2] = 2.5; => structure mismatc
 reject: std::vector<double> shelf_kg(5, 0.0); => structure mismatch
 reject: std::vector<double> shelf_kg(5, 0.0); shelf_kg(2) = 2.5; => structure mismatch
 reject: std::vector<double> shelf_kg(5, 0.0); shelf_kg[2] = 2.5 => missing `;`
+coach: shelf_kg\s*=?\s*[({][^(){};]*[)}]\s*shelf_kg => The first line needs its own ;
 coach: \{\s*5\s*, => Braces make a list. You want a count and a value: parentheses.
 coach: \(\s*0(\.0*)?\s*, => The count comes first, then the value.
 coach: shelf_kg\s*\[\s*3\s*\] => That is the fourth. Count from 0.
@@ -209,9 +211,23 @@ if (cups.size() - 1 > 1000) {
 So many cups!
 ```
 
-There is not one cup in the house. But 0 minus 1 cannot be -1 here, so it wraps round to the largest number the type can hold. The cure is to add on the other side. Write `k + 1 < cups.size()`, not `k < cups.size() - 1`.
+There is not one cup in the house. But 0 minus 1 cannot be -1 here, so it wraps round to the largest number the type can hold. Think of the counter in a car, turned back past zero. The cure is never to take 1 away from a size.
 
-For the same reason, let a loop counter be a `std::size_t` when you compare it with a size. Mix it with an `int`, and a compiler with its warnings on will usually complain.
+You need a size as soon as a loop walks along a row. Its counter is the index:
+
+```cpp body id=by-index
+std::vector<int> bills = {4, 9};
+for (std::size_t k = 0;
+     k < bills.size(); ++k) {
+    std::cout << bills[k] << ' ';
+}
+```
+
+```output
+4 9
+```
+
+`k` starts at 0, and the `<` stops it before it steps off the end. Need every element but the last? Then add on the other side: `k + 1 < bills.size()`, not `k < bills.size() - 1`. The counter is a `std::size_t` too. Compare an `int` with a size, and a compiler with its warnings on will usually complain.
 
 ```widget cell id=one-more-guest
 title: One more guest
@@ -504,7 +520,7 @@ code:
   fold_b(napkins);
   std::cout << napkins;
 option: 8
-  why: fold_a has no &. It folds five copies and throws them away.
+  why: fold_a has no &. Its 5 goes into a copy, and the box never hears of it.
 option: 3 (x)
   why: Yes. Only fold_b works on the real box: 1 + 2.
 option: 1
@@ -537,6 +553,7 @@ reject: void empty_tray(const int& buns) { buns = 0; } => structure mismatch
 reject: void empty_tray(int& buns) { buns == 0; } => structure mismatch
 reject: void empty_tray(int& buns) { buns = 0 } => missing `;`
 reject: void empty_tray(buns) { buns = 0; } => structure mismatch
+coach: int\s+buns\s*&|&\s*int\b => The & goes behind int.
 coach: \(\s*int\s+buns => That empties a copy. The caller's tray stays full.
 coach: ^\s*int\b => It gives nothing back. Which word says that?
 coach: \bconst\b => const forbids the very change you want to make.
@@ -638,12 +655,13 @@ code:
   for (auto& p : pans) {
       p += 1;
   }
-  std::cout << pans[0] << pans[1];
-option: 78
-  why: The first loop adds 5 to copies. Those are gone.
-option: 12
+  std::cout << pans[0] << ' '
+            << pans[1];
+option: 7 8
+  why: The first loop adds 5 to copies.
+option: 1 2
   why: The second loop has an &, so it reaches the row.
-option: 23 (x)
+option: 2 3 (x)
   why: Yes. Only the second loop changes the row.
 ```
 
@@ -672,6 +690,7 @@ reject: for (auto& age in ages) { age += 2; } => structure mismatch
 reject: for (auto& age : ages) { age = 2; } => structure mismatch
 coach: \bconst\b => const lets you look, but not write.
 coach: \b(auto|int)\s+age\s*: => Without its & that is a copy. The row stays as it was.
+coach: &\s*(?!age\b)\w+\s*: => Call it age.
 coach: \bin\b => C++ writes a colon where you say "in".
 coach: ages\s*\+= => You add to one element at a time: age.
 coach: age\s*=\s*2 => That makes everybody two years old. Add instead.
@@ -692,8 +711,9 @@ predict: What does this print?
     for (auto c : cans) {
         c = 0;
     }
-    std::cout << cans[0] << cans[1];
-  answer: 74
+    std::cout << cans[0] << ' '
+              << cans[1];
+  answer: 7 4
   why: There is no &, so each c is a copy. The row keeps its 7 and its 4.
 fill: This loop should set the row itself to 0. What is missing?
   code:
@@ -702,7 +722,7 @@ fill: This loop should set the row itself to 0. What is missing?
         b = 0;
     }
   blank: & | one sign
-  wrong: * => That sign belongs to another tool, two sections from here.
+  wrong: * => That sign belongs to another tool.
   why: With auto& the name b stands for the element itself.
 choose: You print a row of long texts. Which form fits best?
   ( ) for (auto s : texts) | It works, but it copies every text first.
@@ -752,25 +772,25 @@ title: A marker walks, a total grows
 step: The total starts at 0. The marker stands on the first element.
   line: 2
   row pies 4 7 2 _
-  label marker -> pies[0] new
+  label here -> pies[0] new
   label end -> pies[3] new
   box "so far" int 0 new
 step: 0 + 4 is 4. The marker goes one place on.
   line: 2
   row pies 4!read 7 2 _
-  label marker -> pies[1]
+  label here -> pies[1]
   label end -> pies[3]
   box "so far" int 4 write
 step: 4 + 7 is 11, and on it goes.
   line: 2
   row pies 4 7!read 2 _
-  label marker -> pies[2]
+  label here -> pies[2]
   label end -> pies[3]
   box "so far" int 11 write
 step: 11 + 2 is 13. Now the marker has reached end, so the walk is over.
   line: 2
   row pies 4 7 2!read _
-  label marker -> pies[3]
+  label here -> pies[3]
   label end -> pies[3]
   box "so far" int 13 write
 step: The total went into sold, and now it is on the screen.
@@ -802,7 +822,7 @@ option: 0 and 0
 
 ### The larger of two
 
-[[std-max|std::max]] takes two values and hands back the larger one: `std::max(3, 8)` is 8. It insists on one thing. Both values must have the same type.
+[[std-max|std::max]] takes two values and hands back the larger one: `std::max(3, 8)` is 8. Hand it two values of the same type.
 
 ```cpp body id=mixed-max error="no matching function"
 std::cout << std::max(3, 4.5);
@@ -943,7 +963,7 @@ option: 10 (x)
 
 ### A card that says nowhere
 
-A reference gets its box at once, and keeps it. A pointer may have none, and you can aim it at another box later. For "points at nothing" there is [[nullptr]]. Never follow that one. It is undefined behaviour, and most of the time the program stops on the spot. Ask first.
+A reference gets its box at once, and keeps it. A pointer may have none, and you can aim it at another box later. For "points at nothing" there is [[nullptr]]. Never follow that one. It is undefined behaviour, and most of the time the program stops on the spot. Ask first. And give every pointer a value at once, an address or `nullptr`. A bare `int* p;` holds neither, and asking will not help you.
 
 ```widget spot id=empty-card
 title: Nobody home
@@ -970,11 +990,11 @@ C++ has an older kind of row, the [[built-in-array|built-in array]]. Its length 
 ```cpp body id=three-tins
 int tins[3] = {5, 6, 7};
 int* p = tins;
-std::cout << p[0] << p[2];
+std::cout << p[0] << ' ' << p[2];
 ```
 
 ```output
-57
+5 7
 ```
 
 ```widget scene id=walk-pointer follows=three-tins
@@ -992,12 +1012,12 @@ step: p[2] is two elements further on. p itself has not moved.
   row tins 5 6 7!read
   label p -> tins[0]
   label p[2] -> tins[2]
-  screen 57
+  screen 5 7
 ```
 
 This is [[pointer-indexing|indexing through a pointer]]. The pointer does not know where the row stops. So a function that takes a pointer to a row usually takes the length too. And a `const int*` lets it read the row, but not write in it.
 
-You can now say what an address is, follow a pointer, and index through one. The fastest code in this track leans on that. If you want to see where it leads, peek at <<qid:cpp_mas_08>> and <<qid:cpp_mas_09>>. They are a long way off, so wave and walk on.
+You can now say what an address is, follow a pointer, and index through one. The last tier hands you its rows in this way. If you are curious, peek at <<qid:cpp_mas_08>> and <<qid:cpp_mas_09>>. They are a long way off, so wave and walk on.
 
 ```checkpoint
 predict: What does this print?
@@ -1030,7 +1050,7 @@ The tools are sorted into cupboards, and each cupboard has a [[header]]. That is
 - `<algorithm>` brings `std::sort` and `std::max`.
 - `<numeric>` brings `std::accumulate`.
 
-Here is a whole program again:
+A whole program again:
 
 ```cpp program id=flour-total
 #include <iostream>
@@ -1071,9 +1091,9 @@ why 5: <iostream> brought std::cout, and that is all this line needs.
 
 ### The family name
 
-Two bakeries may both sell a plait. So you ask for the one from Miller's. `std` is such a family name, short for standard. The word for it is [[namespace]], and the two colons mean "from".
+Two bakeries may sell a plum cake. So you ask for Miller's. `std` is such a family name, short for standard. The word for it is [[namespace]]. Read `std::cout` as "std's cout".
 
-If you are tired of typing it, say once whom you mean. `using std::cout;` is a [[using-declaration|using declaration]]. Below it, `cout` alone will do, and every other name keeps its `std::`. You will also meet `using namespace std;`, which lets in the whole family at once. Then one of its many names may clash with yours. Better invite them one by one.
+If you are tired of typing it, say once whom you mean. `using std::cout;` is a [[using-declaration|using declaration]]. Below it, `cout` alone will do, and every other name keeps its `std::`. You will also meet `using namespace std;`, which lets in the whole family at once. Then one of them may clash with yours. Better invite them one by one.
 
 ```widget cell id=call-me-cout
 title: On first-name terms
@@ -1081,7 +1101,7 @@ given:
   using std::cout;
   int rye = 4;
   int spelt = 7;
-task: Let std::max find the larger of rye and spelt, and print it. Leave out std:: where you may.
+task: In one statement, let std::max find the larger of rye and spelt, and print it. Leave out std:: where you may.
 ctx: fn void _q(int rye, int spelt)
 key: cout << std::max(rye, spelt);
 accept: cout << std::max(spelt, rye);
@@ -1102,6 +1122,7 @@ reject: cout << std::max(rye spelt); => structure mismatch
 reject: cout << std::max(rye); => structure mismatch
 reject: cout << "std::max(rye, spelt)"; => structure mismatch
 reject: cout << std::min(rye, spelt); => structure mismatch
+coach: \busing\b[^;]*?(\n|$) => The using line needs its own ;
 coach: (^|[^:\w])max\b => The using line invited cout, and nobody else.
 coach: "\s*std => In quotes that is only text.
 coach: \bmin\b => That finds the smaller one.
@@ -1116,7 +1137,7 @@ says: 7. One prefix saved, one kept.
 
 ### Building it at home
 
-On your own computer you save the text in a file, say `main.cpp`, and call the compiler with one line. That line is the [[build-command|build command]]. This one is for g++, a compiler that costs nothing.
+On your own computer you save the text in a file, say `main.cpp`. Then you open a command window in the same folder, a window for typing orders. One line calls the compiler: the [[build-command|build command]]. This one is for g++, which is free, but has to be installed.
 
 ```widget anatomy id=build-line
 title: One line builds the bakery
@@ -1130,7 +1151,7 @@ piece: main.cpp | your text | The file to read.
 piece: -o bakery | the name | What the finished program will be called.
 ```
 
-The name `-Wall` sounds like all warnings. It is not, or nobody would have needed `-Wextra`. Turn both on. Afterwards `./bakery` runs your program on Linux or a Mac.
+The name `-Wall` sounds like all warnings. It is not, or nobody would have needed `-Wextra`. Turn both on. Afterwards `./bakery` runs your program on Linux or a Mac, and `.\bakery` on Windows.
 
 You can now pick the header a name needs, and build a program yourself. In <<qid:cpp_ama_08>> you use a tool from `<numeric>`.
 
