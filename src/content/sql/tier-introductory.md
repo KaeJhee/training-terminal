@@ -49,10 +49,11 @@
   <<amber>>WHERE<</amber>> puts a question to each row and keeps the rows where the answer is
   yes. The = sign asks: are these two equal?
 
-      <<amber>>WHERE<</amber>> model = <<green>>'NSX'<</green>>     <<dim>>-- text needs single quote marks<</dim>>
-      <<amber>>WHERE<</amber>> year = <<blue>>1998<</blue>>       <<dim>>-- a number stands as it is<</dim>>
+      <<amber>>WHERE<</amber>> model = <<green>>'NSX'<</green>>    <<dim>>-- text<</dim>>
+      <<amber>>WHERE<</amber>> year = <<blue>>1998<</blue>>      <<dim>>-- a number<</dim>>
 
-  <<dim>>Two dashes start a note for people. SQL skips the rest of that line.<</dim>>
+  Text needs a single quote mark on each side. A number stands as it is.
+  <<dim>>(Two dashes start a note for people. SQL skips the rest of that line.)<</dim>>
 
   Text has to match letter by letter, capitals too, so <<green>>'nsx'<</green>> finds nothing.
   You get no error then, only an empty answer: no row passed the test. When an
@@ -108,7 +109,8 @@
   column status, and you get fifteen lines with many repeats. <<amber>>DISTINCT<</amber>> shows
   each different value only once:
 
-      <<amber>>SELECT DISTINCT<</amber>> status <<amber>>FROM<</amber>> work_orders;
+      <<amber>>SELECT DISTINCT<</amber>> status
+      <<amber>>FROM<</amber>> work_orders;
 
       status
       -----------
