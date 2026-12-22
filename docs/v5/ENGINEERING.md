@@ -587,7 +587,7 @@ The chunks, their files, estimates and checkpoints are [README.md](README.md) se
 | R | `READER_BEGIN/END`: the reader's host part (the reader itself is `book-reader.js` and `.css`) |
 | Q | `QUESTIONS` prompts and hints |
 
-**E96, audit limits.** Audit lanes may change prompts, hints and lessons but never an id, an order or a tier: `ShareCode`'s set tag is computed from the ordered ids. A new pin, `tests/core_ids.sha256`, checks them. The one new field a core question may get is `coach`, on `cpp_intro_01` to `_04` (LQ1). A move under F5's last resort stops the lane and goes to the integrator.
+**E96, audit limits.** Audit lanes may change prompts, hints and lessons but never an id, an order or a tier: `ShareCode`'s set tag is computed from the ordered ids. A new pin, `tests/core_ids.sha256`, checks them (`tests/audit_check.py`, which also pins the keys: LEARNING.md L-33). The one new field a core question may get is `coach`, on `cpp_intro_01` to `_04` (LQ1). A move under F5's last resort stops the lane and goes to the integrator.
 
 ## 13. Release and rollback
 
