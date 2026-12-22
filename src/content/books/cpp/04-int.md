@@ -505,6 +505,10 @@ accept: class Till { int notes_, coins_; public: Till(int notes, int coins) : no
 accept: class Till { private: int notes_; int coins_; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
 accept: class Till { private: int notes_; int coins_; public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
 accept: class Till { private: int notes_, coins_; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { private: int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { private: int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
 accept: class Till { public: Till(const int notes, const int coins) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; };
 reject: class Till { public: Till(int notes, int coins) { notes_ = notes; coins_ = coins; } private: int notes_; int coins_; }; => structure mismatch
 reject: class Till { public: void Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; }; => structure mismatch
@@ -669,21 +673,15 @@ key:
                     << floor;
       }
   };
-accept: struct Door { int floor; ~Door() { std::cout << "shut " << floor; } };
 accept: struct Door { int floor{0}; ~Door() { std::cout << "shut " << floor; } };
-accept: struct Door { int floor; ~Door() { std::cout << "shut " << floor << '\n'; } };
-accept: struct Door { int floor; ~Door() { std::cout << "shut " << floor << "\n"; } };
 accept: struct Door { int floor = 0; ~Door() { std::cout << "shut " << floor << '\n'; } };
 accept: struct Door { int floor = 0; ~Door() { std::cout << "shut " << floor << "\n"; } };
 accept: struct Door { int floor{0}; ~Door() { std::cout << "shut " << floor << '\n'; } };
 accept: struct Door { int floor{}; ~Door() { std::cout << "shut " << floor; } };
-accept: struct Door { int floor = 1; ~Door() { std::cout << "shut " << floor; } };
-accept: struct Door { int floor = 1; ~Door() { std::cout << "shut " << floor << '\n'; } };
-accept: struct Door { int floor = 1; ~Door() { std::cout << "shut " << floor << "\n"; } };
-accept: struct Door { int floor; ~Door() { std::cout << "shut" << ' ' << floor; } };
-accept: struct Door { int floor; ~Door() { std::cout << "shut" << ' ' << floor << '\n'; } };
-accept: struct Door { ~Door() { std::cout << "shut " << floor; } int floor; };
-accept: struct Door { ~Door() { std::cout << "shut " << floor << '\n'; } int floor; };
+accept: struct Door { int floor = 0; ~Door() { std::cout << "shut" << ' ' << floor; } };
+accept: struct Door { int floor = 0; ~Door() { std::cout << "shut" << ' ' << floor << '\n'; } };
+accept: struct Door { ~Door() { std::cout << "shut " << floor; } int floor = 0; };
+accept: struct Door { ~Door() { std::cout << "shut " << floor << '\n'; } int floor = 0; };
 reject: struct Door { int floor = 0; Door() { std::cout << "shut " << floor; } }; => structure mismatch
 reject: struct Door { int floor = 0; void ~Door() { std::cout << "shut " << floor; } }; => structure mismatch
 reject: struct Door { int floor = 0; ~Door(int floor) { std::cout << "shut " << floor; } }; => structure mismatch
@@ -703,7 +701,7 @@ coach: ^[^"]*("[^"]*"[^"]*|)("[^"]*"[^"]*|)"[^"]*\bfloor\b[^"]*" => In quotes, f
 coach: "shut"\s*<<\s*floor => The space is missing.
 coach: <<\s*(floor|"\\n"|'\\n')\s*\} => The print line needs its own ;
 coach: \}\s*$ => One ; is missing, at the very end.
-coach: int\s+floor\s*(=|\{)\s*([2-9]|\d\d) => Let floor start at 0 here.
+coach: int\s+floor\s*(;|(=|\{)\s*[1-9]) => Let floor start at 0 here.
 miss: First the member. Then ~Door() with its print line in braces.
 hint: The lamp does nearly the same.
 says: No more draughts.

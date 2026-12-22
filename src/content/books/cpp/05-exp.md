@@ -1609,7 +1609,7 @@ That was a steep climb. Sit down and have a bun.
 - One key, one owner: <<sec:cpp:exp.unique-ptr|One owner: std::unique_ptr>>.
 - `std::move` only gives permission: <<sec:cpp:exp.move|Moving instead of copying>>.
 - Destructors run on the way out: <<sec:cpp:exp.errors|When something goes wrong>>.
-- Members that know how to move save you the work: <<sec:cpp:exp.move-constructor|A type that moves>>.
+- Members that look after themselves save you the work: <<sec:cpp:exp.move-constructor|A type that moves>>.
 - The last one switches off the radio: <<sec:cpp:exp.shared-ptr|Several owners>>.
 - A lock needs a name: <<sec:cpp:exp.threads|Two cooks, one bowl>>. A lambda needs a packed bag: <<sec:cpp:exp.transform|Lambdas that remember>>.
 
