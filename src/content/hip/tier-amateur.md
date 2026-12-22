@@ -251,7 +251,8 @@
     <<purple>>atomicAdd<</purple>>(&tally[k], weight);
 
   <<amber>>tally[k]<</amber>> is one box in the row, and <<amber>>&tally[k]<</amber>> is the address of that
-  box.
+  box. When the box is an <<teal>>unsigned int<</teal>>, you may also write the number
+  as 1u. The u says that it is unsigned.
 
   The ending _block is a cheaper kind in CUDA that counts only for the
   threads of one block. HIP has no such names, and you lose nothing.

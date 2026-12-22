@@ -8,7 +8,7 @@
   and they keep their names. <<bold>>ROCm<</bold>> is AMD's toolbox around HIP. It holds
   the compiler and the functions that your host code calls.
 
-  Moving code from one platform to another is called <<bold>>porting<</bold>>. This
+  Moving code from one kind of GPU to another is called <<bold>>porting<</bold>>. This
   track shows the CUDA line first, and then the HIP line.
 
   Write only the lines that the task asks for, with the names that it
@@ -192,9 +192,9 @@
     on gfx942  100 / 64 = 1   rest 36
     on RDNA    100 / 32 = 3   rest 4
 
-  The compiler does not know the value of <<amber>>warpSize<</amber>> while it builds. The
-  kernel reads it when it runs. An ordinary <<teal>>int<</teal>> can hold what you work
-  out with it:
+  The compiler does not treat <<amber>>warpSize<</amber>> as a fixed number. It is read
+  when the kernel runs. An ordinary <<teal>>int<</teal>> can hold what you work out with
+  it:
 
     <<dim>>// HIP<</dim>>
     <<teal>>int<</teal>> last_lane = warpSize - <<blue>>1<</blue>>;
@@ -275,9 +275,10 @@
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipDeviceGetAttribute<</purple>>(&khz,
         hipDeviceAttributeClockRate, <<blue>>0<</blue>>));
 
-  This asks how fast the clock of the GPU runs, in kilohertz. The call
-  takes three things: the address of the box for the answer, the name
-  of the fact, and the number of the GPU. GPUs count from 0.
+  This asks how fast the clock of the GPU runs, in thousands of ticks a
+  second. The call takes three things: the address of the box for the
+  answer, the name of the fact, and the number of the GPU. GPUs count
+  from 0.
 
   Look at the names. <<purple>>cudaDevAttr<</purple>> becomes <<amber>>hipDeviceAttribute<</amber>>, and the
   end stays. For the size of a wave the end is WarpSize.

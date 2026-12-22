@@ -158,10 +158,10 @@
 
 # PITCHED IMAGES
 
-  A GPU likes each row of an image to start at a round address. So a
-  <<bold>>pitched<</bold>> image makes every row a bit longer than you asked for. The
-  new length in bytes is the <<bold>>pitch<</bold>>. The runtime chooses it and tells
-  you.
+  A GPU reads an image fastest when the address of each row can be
+  divided by a certain number of bytes. So a <<bold>>pitched<</bold>> image makes every
+  row a bit longer than you asked for. The new length in bytes is the
+  <<bold>>pitch<</bold>>. The runtime chooses it and tells you.
 
     <<dim>>// CUDA: rows of short, 2 bytes each<</dim>>
     <<teal>>size_t<</teal>> step = <<blue>>0<</blue>>;

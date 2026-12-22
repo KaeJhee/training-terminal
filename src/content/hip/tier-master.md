@@ -57,6 +57,7 @@
         px[threadIdx.x] += N;
     }
 
+  T is the gap for the type, and N is the gap for the number.
   tint<short, 3> is that kernel with short for T and 3 for N.
 
   A macro cuts what stands in its brackets into pieces at each comma.

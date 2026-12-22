@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-02XyC90WL/MvuaW4YjOaTD+MivrkmUJL6VXiBsBvab0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-66JuiPo3zyMqomsLVNBWuh5/0all9Mk+ppHJriTWWGk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"a4aa7668ece4","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"55476aecce3f","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -9306,7 +9306,7 @@
             "Write the kernel as you would in CUDA. Its body needs one line.",
             "The first warpSize threads of a block are wave 0, the next ones are wave 1. So a division by warpSize gives the number of the wave. See THE NUMBER OF MY WAVE.",
             "`__global__ void lane_of(int* out) { out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x % warpSize; }` stores the lanes. Yours stores the numbers of the waves, and its name is wave_of." ],
-          "prompt":"Define the kernel wave_of. It takes one thing, int* out. There is exactly one thread for each element of out, so no check against the end is needed. Each thread stores the number of its wavefront in the block, threadIdx.x / warpSize. It stores it at its own place in the grid, out[blockIdx.x * blockDim.x + threadIdx.x].",
+          "prompt":"Define the kernel wave_of. It takes one thing, int* out. There is exactly one thread for each element of out, so no check against the end is needed. Each thread works out the number of its wavefront in the block, threadIdx.x / warpSize. It stores this number in out at its own place, blockIdx.x * blockDim.x + threadIdx.x.",
           "ctx":{"kind": "item"},
           "assertion":{
             "type":"pattern",
@@ -9556,7 +9556,7 @@
           "hints":[
             "One call adds in a way that no other thread can disturb. It wants to know where the box is, not what is in it.",
             "atomicAdd takes the address of the box and the number to add. On LDS it stays inside the block anyway, so nothing is lost with the ending _block. See ATOMICS.",
-            "`atomicAdd(&counts[k], 2u);` adds 2 to counts[k]. The u says that the 2 is unsigned, and it is optional. Yours adds 1 to bins[b]." ],
+            "`atomicAdd(&counts[k], 2u);` adds 2 to counts[k]. The u is optional. Yours adds 1 to bins[b]." ],
           "prompt":"__shared__ unsigned int bins[256] and int b are given. Many threads may count in the same place at once. Add 1 to bins[b] with an atomic, so that no addition is lost. The CUDA code used atomicAdd_block, and HIP does not have that name. You do not need the old value, so write only the call.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const unsigned char* in)", "pre": "__shared__ unsigned int bins[256];\nint b = in[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
@@ -9753,7 +9753,7 @@
             "It is a vote. The mask comes first and says who takes part.",
             "__any_sync(mask, question) asks whether at least one lane of the mask says yes. The mask needs 64 bits, and __activemask() has them. See THE 64-BIT MASK RULE.",
             "`int all_done = __all_sync(__activemask(), left == 0);` asks whether every active lane has a left of 0. Yours asks whether any lane is bad." ],
-          "prompt":"Each lane has an int bad, already declared. Declare int any_bad. It must not be 0 when bad != 0 in at least one active lane of the wavefront. Use __any_sync, with __activemask() as its mask.",
+          "prompt":"Each lane has an int bad, already declared. Declare int any_bad, and store the answer to this question in it: is bad != 0 in at least one active lane of the wavefront? Use __any_sync, with __activemask() as its mask.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const int* flags)", "pre": "int bad = flags[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -10199,7 +10199,7 @@
             "One loop, two lines in it. In each round two lanes trade their values.",
             "a |= b keeps each bit that is 1 in either, and a &= b keeps each bit that is 1 in both. See BUTTERFLIES and COMBINING BITS: OR AND AND.",
             "`for (int s = warpSize / 2; s > 0; s /= 2) { lo = min(lo, __shfl_xor_sync(~0ull, lo, s)); hi = max(hi, __shfl_xor_sync(~0ull, hi, s)); }` finds the smallest and the largest value. Yours joins flags with |= and &=." ],
-          "prompt":"unsigned int any_f and unsigned int all_f are given, and in each lane both start with the lane's own flags. At the end every lane shall have in any_f all flags joined with or, and in all_f all flags joined with and. Write a for loop with int off. It starts at warpSize / 2, goes on while off > 0, and halves off each time. In each round use any_f |= with __shfl_xor_sync(~0ull, any_f, off), and all_f &= with __shfl_xor_sync(~0ull, all_f, off).",
+          "prompt":"unsigned int any_f and unsigned int all_f are given, and both start with the lane's own flags. Here flags are the bits of a number. At the end any_f must hold the flags of all lanes joined with or, and all_f the flags of all lanes joined with and. Write a for loop with int off. It starts at warpSize / 2, goes on while off > 0, and halves off each time. In each round use any_f |= with __shfl_xor_sync(~0ull, any_f, off), and all_f &= with __shfl_xor_sync(~0ull, all_f, off).",
           "ctx":{"kind": "fn", "sig": "__device__ void _q(unsigned int flags)", "pre": "unsigned int any_f = flags, all_f = flags;"},
           "assertion":{
             "type":"pattern",
@@ -10545,7 +10545,7 @@
             "Every thread makes sure that its own writes have arrived. The block waits. Then one thread tells the host.",
             "A fence counts only for the thread that calls it, so every thread calls it. The barrier makes sure that all have done so. The ending _system is for the host. See TELLING THE HOST THAT YOU ARE DONE.",
             "`__threadfence(); __syncthreads(); if (threadIdx.x == 0) atomicAdd(tickets, 1u);` tells only the other blocks on the GPU. Yours tells the host, through done." ],
-          "prompt":"Every thread of a block has written a result into mapped pinned memory. The host reads the results as soon as the counter changes that unsigned int* done points to. Write three steps. First every thread calls __threadfence_system(), so that the host sees its writes. Then the block meets at __syncthreads(). Then, if threadIdx.x is 0, that thread adds 1u to the counter with atomicAdd_system. Write 1u and not 1, because the counter is unsigned.",
+          "prompt":"Every thread of a block has written a result into mapped pinned memory. The host watches the counter that unsigned int* done points to, and reads the results as soon as it changes. Write three steps. First every thread calls __threadfence_system(), so that the host sees its writes. Then the block meets at __syncthreads(). Then, if threadIdx.x is 0, that thread adds 1u to the counter with atomicAdd_system. Write 1u and not 1, because the counter is unsigned.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out, unsigned int* done)", "pre": "int i = blockIdx.x * blockDim.x + threadIdx.x;\nout[i] = 2.0f * in[i];"},
           "assertion":{
             "type":"pattern",
