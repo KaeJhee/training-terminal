@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-b8u6/QOcO3EEq9G1g65iwBrxbQHCQ3lqfq2zUbERYJk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qGxjYW8rvaR8+p//j5jjPdKs/nTS1TGNVAjr9vyNsZE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -21740,9 +21740,9 @@ function stringifyArg(v) {
         const s = i;
         const spec = parseDeclSpec({ noClassDef: true });
         if (!spec.tn && !spec.words.length) fail('expected a type');
-          if (spec.storage.length) fail('storage of a type');
         const d = parseDeclarator({ abstract: true });
         if (d.name) fail('a type-id has no name');
+        if (spec.storage.length) spec.stray = spec.storage.join(' ');   // `vector<int static>`: it prints as no other type
         return fin({ k: 'typeid', spec, d }, s);
       };
 
@@ -22852,7 +22852,7 @@ function stringifyArg(v) {
       const cv = [];
       if (spec.cv.includes('const')) cv.push('const');
       if (spec.cv.includes('volatile')) cv.push('volatile');
-      let t = (cv.length ? cv.join(' ') + ' ' : '') + base;
+      let t = (spec.stray ? spec.stray + ' ' : '') + (cv.length ? cv.join(' ') + ' ' : '') + base;
       for (const op of (d && d.ops) || []) {
         if (op.op === '*') {
           t += '*';
