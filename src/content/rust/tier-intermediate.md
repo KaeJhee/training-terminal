@@ -1,121 +1,226 @@
 # RUST · TIER 3 CONCEPTS (INTERMEDIATE)
 
-  <<dim>>The heart of Rust: who owns a value, who may borrow it, and how to
-  transform collections with iterators and closures.<</dim>>
+  <<dim>>The heart of Rust: who owns a value, who may borrow it, and how to work
+  on a whole row without writing each step.<</dim>>
 
-  Every value has a single owner. You can hand out <<bold>>borrows<</bold>> — temporary
-  read or write access — but the compiler enforces one rule that prevents
-  whole classes of bugs. Then iterators let you express "do this to each
-  element" without a manual loop.
+# WHO OWNS A VALUE
+
+  Every value has one <<bold>>owner<</bold>>: the box it lives in. Put the value into
+  another box or give it to a function, and it <<bold>>moves<</bold>>. The first box is
+  empty from then on, and the compiler does not let you read it.
+
+      <<amber>>let<</amber>> parts = <<purple>>vec!<</purple>>[<<blue>>3<</blue>>, <<blue>>8<</blue>>];
+      <<amber>>let<</amber>> shelf = parts;         <<dim>>// shelf is [3, 8]<</dim>>
+
+  After these lines <<amber>>shelf<</amber>> owns the row, and using <<amber>>parts<</amber>> is an error.
+  Numbers, <<amber>>true<</amber>> and <<amber>>false<</amber>> are the exception. They are small, so Rust
+  copies them, and both boxes stay full.
 
 # OWNERSHIP AND BORROWING
 
-  Passing a value by name <<bold>>moves<</bold>> it. To let a function read a value
-  without taking it, pass a <<bold>>borrow<</bold>> with <<amber>>&<</amber>>. A shared borrow <<amber>>&T<</amber>>
-  is read-only; an exclusive borrow <<amber>>&mut T<</amber>> can modify.
+  Often a function only has to look at a value. Then you <<bold>>lend<</bold>> it. Write <<amber>>&<</amber>>
+  before the type of the parameter, and <<amber>>&<</amber>> before the name in the call.
 
-      <<amber>>fn<</amber>> <<teal>>peek<</teal>>(xs: &<<teal>>Vec<i32><</teal>>)      <<dim>>reads, caller keeps ownership<</dim>>
-      <<amber>>fn<</amber>> <<teal>>grow<</teal>>(xs: &<<amber>>mut<</amber>> <<teal>>Vec<i32><</teal>>)  <<dim>>can push; needs mut access<</dim>>
+      <<amber>>fn<</amber>> <<teal>>is_busy<</teal>>(queue: &<<teal>>Vec<i32><</teal>>) -> <<teal>>bool<</teal>> {
+          queue.<<purple>>len<</purple>>() > <<blue>>5<</blue>>
+      }
+      <<amber>>let<</amber>> queue = <<purple>>vec!<</purple>>[<<blue>>4<</blue>>, <<blue>>9<</blue>>];
+      <<amber>>let<</amber>> busy = is_busy(&queue);  <<dim>>// false<</dim>>
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, queue[<<blue>>0<</blue>>]);    <<dim>>// 4<</dim>>
 
-  A function that only reads can take a slice, <<amber>>&[i32]<</amber>>, instead of
-  <<amber>>&Vec<i32><</amber>>: a <<amber>>&Vec<</amber>> coerces to it, and so does an array. <<qid:rs_int_01>>
+  <<amber>>&Vec<i32><</amber>> is a loan to read. The function sees the row, and the row
+  stays yours. That is why the last line still works.
+
+  A function that has to change the row needs <<amber>>&mut<</amber>>, a loan to write. Say
+  so in both places, and make the box with <<amber>>mut<</amber>>.
+
+      <<amber>>fn<</amber>> <<teal>>start_over<</teal>>(queue: &<<amber>>mut<</amber>> <<teal>>Vec<i32><</teal>>) {
+          queue.<<purple>>clear<</purple>>();
+      }
+      <<amber>>let<</amber>> <<amber>>mut<</amber>> queue = <<purple>>vec!<</purple>>[<<blue>>4<</blue>>, <<blue>>9<</blue>>];
+      start_over(&<<amber>>mut<</amber>> queue);    <<dim>>// queue is []<</dim>>
+
+  There is no <<amber>>-><</amber>> here, so nothing comes back. The change itself is the
+  result. Inside the function, methods such as <<amber>>clear<</amber>> and <<amber>>push<</amber>> work on the
+  borrowed row with the usual dot.
+
+  One rule holds for all loans. A value may be lent to many readers, or to
+  one writer, but never to both at the same time. So nobody can change a
+  value while somebody else reads it. The compiler checks that before the
+  program runs.
+
+  You will also meet <<amber>>&[i32]<</amber>>, called a slice: a loan of values that lie in
+  a row. A function with that type takes a <<amber>>&Vec<i32><</amber>> too, and <<qid:rs_int_01>>
   accepts either.
-
-  The one rule the borrow checker enforces, at compile time:
-
-      at any moment, a value has EITHER
-        - any number of  &T   shared borrows   (readers)   OR
-        - exactly one    &mut T exclusive borrow (writer)
-      never both at once
-
-  <<red>>A writer and a reader cannot coexist.<</red>> That is what stops data races
-  and use-after-free before the program ever runs.
-
-# ITERATORS
-
-  <<purple>>.iter()<</purple>> turns a collection into a lazy sequence of <<amber>>&T<</amber>> references.
-  Chain adapters, then finish with a consumer.
-
-      <<amber>>let<</amber>> total: <<teal>>i32<</teal>> = xs.<<purple>>iter<</purple>>().<<purple>>sum<</purple>>();
-      <<amber>>let<</amber>> evens: <<teal>>Vec<i32><</teal>> = xs.<<purple>>iter<</purple>>().<<purple>>filter<</purple>>(|&&x| x % <<blue>>2<</blue>> == <<blue>>0<</blue>>).<<purple>>copied<</purple>>().<<purple>>collect<</purple>>();
-
-  <<purple>>.map<</purple>> transforms, <<purple>>.filter<</purple>> keeps, <<purple>>.fold<</purple>> accumulates,
-  <<purple>>.sum<</purple>>/<<purple>>.count<</purple>>/<<purple>>.collect<</purple>> finish.
 
 # CLOSURES
 
-  A closure is an inline function written <<amber>>|args| body<</amber>>; it can capture
-  variables from the surrounding scope. Since <<purple>>.iter()<</purple>> yields references,
-  closures often deref their argument.
+  A <<bold>>closure<</bold>> is a small function without a name of its own. What goes in
+  stands between two bars. What comes out stands behind them. You can keep
+  it in a box and call it like any function.
 
-      xs.<<purple>>iter<</purple>>().<<purple>>map<</purple>>(|&x| x * x)    <<dim>>|&x| binds x as the value<</dim>>
-      xs.<<purple>>iter<</purple>>().<<purple>>map<</purple>>(|x| *x * *x)   <<dim>>or deref in the body<</dim>>
+      <<amber>>let<</amber>> add_two = |n| n + <<blue>>2<</blue>>;
+      <<amber>>let<</amber>> six = add_two(<<blue>>4<</blue>>);      <<dim>>// 6<</dim>>
 
-  <<purple>>.filter<</purple>> is one level deeper: it lends the closure a reference to each
-  item, so over <<purple>>.iter()<</purple>> the closure sees <<amber>>&&T<</amber>>. Write <<amber>>|&&x|<</amber>>, or
-  <<amber>>|&x| *x<</amber>>, or <<amber>>|x| **x<</amber>> — <<red>>|&x| x > 0.0 does not compile<</red>>, because x
-  is still a <<amber>>&f64<</amber>>. <<qid:rs_int_05>> and <<qid:rs_int_09>> practice it.
+  A closure may use the boxes around it. That is called <<bold>>capturing<</bold>>.
 
-  Add <<amber>>move<</amber>> to force the closure to <<bold>>own<</bold>> its captures — required when
-  the closure outlives the current scope (e.g. handed to a thread). A closure
-  used right where it is made can simply borrow, whatever the captured type.
+      <<amber>>let<</amber>> fee = <<blue>>5<</blue>>;
+      <<amber>>let<</amber>> with_fee = |n| n + fee;
+      <<amber>>let<</amber>> bill = with_fee(<<blue>>10<</blue>>);   <<dim>>// 15<</dim>>
 
-  NEXT TIER: <<bold>>traits<</bold>> (shared behavior across types) and <<bold>>generics<</bold>>
-  (<<amber>><T><</amber>> with bounds). You'll define an interface once and implement it
-  for many types, and write functions that work over any type that fits.
+  It only borrows what it captures. Write <<amber>>move<</amber>> in front, and the closure
+  takes it over and owns it. You need that when the closure lives longer
+  than the boxes around it. With nothing going in, the bars stand
+  together: <<amber>>||<</amber>>.
+
+      <<amber>>let<</amber>> tags = <<purple>>vec!<</purple>>[<<green>>"a"<</green>>, <<green>>"b"<</green>>];
+      <<amber>>let<</amber>> count_tags = <<amber>>move<</amber>> || tags.<<purple>>len<</purple>>();
+      <<amber>>let<</amber>> n = count_tags();      <<dim>>// 2<</dim>>
+
+  One more thing for looking at rows. The hole <<amber>>{}<</amber>> cannot show a whole <<teal>>Vec<</teal>>,
+  but <<amber>>{:?}<</amber>> can. It is called the <<bold>>debug format<</bold>>, and it is made for looking
+  inside while you work.
+
+      <<purple>>println!<</purple>>(<<green>>"{:?}"<</green>>, <<purple>>vec!<</purple>>[<<blue>>4<</blue>>, <<blue>>9<</blue>>]);  <<dim>>// [4, 9]<</dim>>
+
+# ITERATORS
+
+  <<amber>>.iter()<</amber>> walks along a row and hands out one value after the other. That
+  is an <<bold>>iterator<</bold>>. Behind it you chain steps with dots, and the last step
+  brings the result: <<amber>>sum<</amber>> adds up, <<amber>>count<</amber>> counts, and <<amber>>collect<</amber>> puts the
+  values into a new row.
+
+      <<amber>>let<</amber>> bills = <<purple>>vec!<</purple>>[<<blue>>4.0<</blue>>, <<blue>>6.5<</blue>>];
+      <<amber>>let<</amber>> paid: <<teal>>f64<</teal>> = bills.<<purple>>iter<</purple>>().<<purple>>sum<</purple>>();  <<dim>>// 10.5<</dim>>
+      <<amber>>let<</amber>> n = bills.<<purple>>iter<</purple>>().<<purple>>count<</purple>>();        <<dim>>// 2<</dim>>
+
+  <<amber>>sum<</amber>> and <<amber>>collect<</amber>> can make more than one type, so you have to say which.
+  The usual place is after the name, as in <<amber>>paid: f64<</amber>>. You can also put it
+  in the call: <<amber>>.sum::<f64>()<</amber>>. <<amber>>count<</amber>> always gives a <<teal>>usize<</teal>>.
+
+# MAP: CHANGE EVERY VALUE
+
+  <<amber>>.map<</amber>> runs a closure once for each value and passes on what comes out.
+
+      <<amber>>let<</amber>> bays = <<purple>>vec!<</purple>>[<<blue>>1<</blue>>, <<blue>>2<</blue>>, <<blue>>3<</blue>>];
+      <<amber>>let<</amber>> signs: <<teal>>Vec<i32><</teal>> = bays.<<purple>>iter<</purple>>().<<purple>>map<</purple>>(|b| b + <<blue>>10<</blue>>).<<purple>>collect<</purple>>();
+      <<purple>>println!<</purple>>(<<green>>"{:?}"<</green>>, signs);   <<dim>>// [11, 12, 13]<</dim>>
+
+      b    b + 10
+      1    11
+      2    12
+      3    13
+
+  The old row stays as it is. Without <<amber>>collect<</amber>> at the end nothing happens
+  at all, because the steps wait until somebody asks for the result.
+
+# THE & INSIDE A CLOSURE
+
+  <<amber>>.iter()<</amber>> lends you the values, so the closure of <<amber>>map<</amber>> gets a reference
+  such as <<amber>>&1<</amber>>. Adding and multiplying work with a reference as they do with
+  the value. Sometimes you want the plain value, and there are two ways to
+  get it:
+
+      |&b| b + 10   takes the & off
+      |b| *b + 10   reads behind the &
+
+  In the first line, the <<amber>>&<</amber>> in the bars takes the other one away. In the
+  second, the <<amber>>*<</amber>> reads the value behind the <<amber>>&<</amber>>. Reading through a <<amber>>&<</amber>> with <<amber>>*<</amber>>
+  is called <<bold>>dereferencing<</bold>>.
+
+# FILTER: KEEP SOME VALUES
+
+  <<amber>>.filter<</amber>> runs a closure that answers <<amber>>true<</amber>> or <<amber>>false<</amber>>. It keeps the value
+  when the answer is <<amber>>true<</amber>>.
+
+      <<amber>>let<</amber>> hours = <<purple>>vec!<</purple>>[<<blue>>4<</blue>>, <<blue>>6<</blue>>, <<blue>>2<</blue>>];
+      <<amber>>let<</amber>> long = hours.<<purple>>iter<</purple>>().<<purple>>filter<</purple>>(|&&h| h >= <<blue>>4<</blue>>).<<purple>>count<</purple>>();  <<dim>>// 2<</dim>>
+
+  There are two <<amber>>&<</amber>> here. <<amber>>.iter()<</amber>> has lent the value, and <<amber>>filter<</amber>> only lends
+  it once more. The 4 is a plain number, and Rust compares it only with a
+  plain number. So both <<amber>>&<</amber>> have to go. Take them off in the bars, or read
+  through them with two stars:
+
+      |&&h| h >= 4
+      |h| **h >= 4
+
+  With only one of them gone, the line does not compile. <<qid:rs_int_05>> and
+  <<qid:rs_int_09>> practise this.
+
+# FOLD: CARRY A VALUE ALONG
+
+  <<amber>>.fold<</amber>> walks along the row and carries a running value with it. It takes
+  two things: the value to start with, and a closure with two inputs. The
+  first input is the running value, called the <<bold>>accumulator<</bold>>. The second is
+  the next value of the row. What comes out is the new running value.
+
+      <<amber>>let<</amber>> hours = <<purple>>vec!<</purple>>[<<blue>>4<</blue>>, <<blue>>6<</blue>>, <<blue>>2<</blue>>];
+      <<amber>>let<</amber>> left: <<teal>>i32<</teal>> = hours.<<purple>>iter<</purple>>().<<purple>>fold<</purple>>(<<blue>>40<</blue>>, |rest, &h| rest - h);  <<dim>>// 28<</dim>>
+
+      rest    h    rest - h
+      40      4    36
+      36      6    30
+      30      2    28
+
+  40 is the start. <<amber>>|rest, &h|<</amber>> has a comma between the two inputs, and one
+  <<amber>>&<</amber>> for the lent value.
+
+  NEXT TIER: types of your own, what they promise to do, and functions
+  that work for many types.
 
 ---
 
 # EXAMPLE 1
 
-  Borrow a slice to read it; take &mut to change it. Two functions, two
-  kinds of access.
+  One function that reads and one that changes. <<amber>>for<</amber>> takes the values of a
+  row one by one.
 
       <<amber>>fn<</amber>> <<teal>>biggest<</teal>>(xs: &<<teal>>Vec<i32><</teal>>) -> <<teal>>i32<</teal>> {
           <<amber>>let<</amber>> <<amber>>mut<</amber>> best = xs[<<blue>>0<</blue>>];
-          <<amber>>for<</amber>> &v <<amber>>in<</amber>> xs { <<amber>>if<</amber>> v > best { best = v; } }
+          <<amber>>for<</amber>> &x <<amber>>in<</amber>> xs {
+              <<amber>>if<</amber>> x > best { best = x; }
+          }
           best
       }
-      <<amber>>fn<</amber>> <<teal>>bump<</teal>>(xs: &<<amber>>mut<</amber>> <<teal>>Vec<i32><</teal>>) { xs.<<purple>>push<</purple>>(<<blue>>0<</blue>>); }
+      <<amber>>fn<</amber>> <<teal>>add_zero<</teal>>(xs: &<<amber>>mut<</amber>> <<teal>>Vec<i32><</teal>>) { xs.<<purple>>push<</purple>>(<<blue>>0<</blue>>); }
+      <<amber>>let<</amber>> <<amber>>mut<</amber>> bays = <<purple>>vec!<</purple>>[<<blue>>3<</blue>>, <<blue>>8<</blue>>, <<blue>>5<</blue>>];
+      <<amber>>let<</amber>> top = biggest(&bays);                 <<dim>>// 8<</dim>>
+      add_zero(&<<amber>>mut<</amber>> bays);                      <<dim>>// bays is [3, 8, 5, 0]<</dim>>
 
-  <<dim>>biggest only reads, so &Vec is enough. bump mutates, so it needs
-  &mut. You could not hold both borrows at the same time.<</dim>>
+  <<dim>>biggest only reads, so & is enough. add_zero changes the row, so it
+  needs &mut.<</dim>>
 
 # EXAMPLE 2
 
-  Replace a manual loop with an iterator chain: keep the big readings,
-  scale them, collect the result.
+  Three steps in one chain: keep the big readings, scale them, collect.
 
       <<amber>>let<</amber>> readings = <<purple>>vec!<</purple>>[<<blue>>0.2<</blue>>, <<blue>>0.9<</blue>>, <<blue>>0.5<</blue>>];
       <<amber>>let<</amber>> strong: <<teal>>Vec<f64><</teal>> = readings.<<purple>>iter<</purple>>()
           .<<purple>>filter<</purple>>(|&&r| r > <<blue>>0.4<</blue>>)
           .<<purple>>map<</purple>>(|r| r * <<blue>>10.0<</blue>>)
           .<<purple>>collect<</purple>>();
+      <<purple>>println!<</purple>>(<<green>>"{:?}"<</green>>, strong);                 <<dim>>// [9.0, 5.0]<</dim>>
 
-  <<dim>>Each adapter is lazy; nothing runs until .collect() consumes the chain.
-  Read it top to bottom as a pipeline: filter, then map, then gather.<</dim>>
+  <<dim>>Read it from top to bottom, like stations in a workshop. {:?} shows the
+  point of an f64, also when the part behind it is zero.<</dim>>
 
 # EXAMPLE 3
 
-  A closure can capture a value from its scope. Here it captures a
-  threshold and counts how many readings clear it.
+  A closure that captures a limit.
 
-      <<amber>>let<</amber>> cutoff = <<blue>>0.5<</blue>>;
-      <<amber>>let<</amber>> passing = readings.<<purple>>iter<</purple>>().<<purple>>filter<</purple>>(|&&r| r >= cutoff).<<purple>>count<</purple>>();
+      <<amber>>let<</amber>> readings = <<purple>>vec!<</purple>>[<<blue>>0.2<</blue>>, <<blue>>0.9<</blue>>, <<blue>>0.5<</blue>>];
+      <<amber>>let<</amber>> limit = <<blue>>0.5<</blue>>;
+      <<amber>>let<</amber>> low = readings.<<purple>>iter<</purple>>().<<purple>>filter<</purple>>(|&&r| r < limit).<<purple>>count<</purple>>();  <<dim>>// 1<</dim>>
 
-  <<dim>>cutoff is captured by the closure automatically, as a borrow. No move is
-  needed because the closure is used right here; move matters only when a
-  closure must outlive the scope that made it, whatever it captures.<</dim>>
+  <<dim>>limit is only borrowed, and that is enough: the closure is used right
+  here.<</dim>>
 
 # EXAMPLE 4
 
-  A preview of Experienced tier: a <<bold>>generic<</bold>> function that works for any
-  type implementing a <<teal>>trait<</teal>>. This one debug-prints any such value.
+  Fold can do more than add. Here it finds the longest wait.
 
-      <<amber>>fn<</amber>> <<teal>>describe<</teal>><<amber>><T: std::fmt::Debug><</amber>>(item: &<<teal>>T<</teal>>) {
-          <<purple>>println!<</purple>>(<<green>>"{:?}"<</green>>, item);
-      }
+      <<amber>>let<</amber>> waits = <<purple>>vec!<</purple>>[<<blue>>12<</blue>>, <<blue>>45<</blue>>, <<blue>>30<</blue>>];
+      <<amber>>let<</amber>> longest = waits.<<purple>>iter<</purple>>().<<purple>>fold<</purple>>(<<blue>>0<</blue>>, |top, &w| <<amber>>if<</amber>> w > top { w } <<amber>>else<</amber>> { top });
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, longest);                  <<dim>>// 45<</dim>>
 
-  <<dim>>The <<amber>><T: Debug><</amber>> bound says "any type T that can be debug-printed."
-  Next tier defines traits and implements them, instead of just requiring
-  one as a bound here.<</dim>>
+  <<dim>>The running value stays the same until a bigger one comes along.<</dim>>

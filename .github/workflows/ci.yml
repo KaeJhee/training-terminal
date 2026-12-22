@@ -261,6 +261,12 @@ jobs:
         if: ${{ !cancelled() }}
         run: python3 tests/beginner_rust.py
 
+      # The code of the five tier lessons and of the third hints, and the
+      # errors that the lessons promise (docs/v5/LEARNING.md 5).
+      - name: Rust lessons (rustc, compile and run)
+        if: ${{ !cancelled() }}
+        run: python3 tests/rust_lessons.py
+
   # C++ and CUDA compile gates (spec 8.3 / 8.7, D23 / D24). Each compiles
   # every canonical answer, alternate and accept of its track, every init
   # form rule P11 generates, and every reject (a reject that compiles needs

@@ -1,166 +1,253 @@
 # RUST · TIER 4 CONCEPTS (EXPERIENCED)
 
-  <<dim>>Abstraction without overhead: traits define shared behavior, generics
-  write code once for many types, and lifetimes keep borrows honest.<</dim>>
+  <<dim>>This tier is about types of your own, the promises they make, and
+  functions that work for many types.<</dim>>
 
-  Intermediate moved values around safely. Now you generalize: a <<teal>>trait<</teal>>
-  names behavior any type can implement, a generic works over every type
-  that satisfies its bounds, and a lifetime annotation lets a struct hold a
-  borrow without ever dangling.
+# STRUCTS
+
+  A <<bold>>struct<</bold>> is a type that you design. It puts several values under one
+  name, and each one has a label. A label with its value is called a
+  <<bold>>field<</bold>>.
+
+      <<amber>>struct<</amber>> <<teal>>Job<</teal>> { hours: <<teal>>f64<</teal>>, done: <<teal>>bool<</teal>> }
+      <<amber>>let<</amber>> job = <<teal>>Job<</teal>> { hours: <<blue>>2.5<</blue>>, done: <<amber>>false<</amber>> };
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, job.hours); <<dim>>// 2.5<</dim>>
+
+  The first line designs the type: its name, then each field with its
+  type. The second line makes one value of that type and fills the fields.
+  A dot reads a field. There are no round brackets behind it, because a
+  field is a value and not a function.
+
+  A struct may also have no fields at all: <<amber>>struct Lamp;<</amber>>. Its name alone is
+  then the value.
+
+# METHODS: THE IMPL BLOCK
+
+  Functions that belong to your type stand in an <<amber>>impl<</amber>> block. You call them
+  with the dot, like <<amber>>len<</amber>> and <<amber>>push<</amber>>.
+
+      <<amber>>struct<</amber>> <<teal>>Tank<</teal>> { litres: <<teal>>f64<</teal>> }
+      <<amber>>impl<</amber>> <<teal>>Tank<</teal>> {
+          <<amber>>fn<</amber>> <<teal>>is_low<</teal>>(&<<amber>>self<</amber>>) -> <<teal>>bool<</teal>> {
+              <<amber>>self<</amber>>.litres < <<blue>>5.0<</blue>>
+          }
+          <<amber>>fn<</amber>> <<teal>>drain<</teal>>(&<<amber>>mut<</amber>> <<amber>>self<</amber>>, out: <<teal>>f64<</teal>>) {
+              <<amber>>self<</amber>>.litres -= out;
+          }
+      }
+      <<amber>>let<</amber>> <<amber>>mut<</amber>> tank = <<teal>>Tank<</teal>> { litres: <<blue>>9.0<</blue>> };
+      tank.<<purple>>drain<</purple>>(<<blue>>6.0<</blue>>);
+      <<amber>>let<</amber>> low = tank.<<purple>>is_low<</purple>>();   <<dim>>// true<</dim>>
+
+  <<amber>>self<</amber>> is the value in front of the dot. In <<amber>>tank.is_low()<</amber>> it is <<amber>>tank<</amber>>, so
+  <<amber>>self.litres<</amber>> is the field of that tank. You never pass it yourself: <<amber>>drain<</amber>>
+  is called with one value, the one for <<amber>>out<</amber>>.
+
+  The signs before <<amber>>self<</amber>> are the loans you know. <<amber>>&self<</amber>> borrows the value to
+  read it. <<amber>>&mut self<</amber>> borrows it to change it, and only then may the method
+  put something new into a field.
+
+  <<amber>>self.litres -= out<</amber>> is short for <<amber>>self.litres = self.litres - out<</amber>>. In the
+  same way, <<amber>>+=<</amber>> adds to what is in the box.
 
 # TRAITS
 
-  A <<amber>>trait<</amber>> is an interface — a set of methods a type promises to provide.
-  <<amber>>impl<</amber>> <<teal>>Trait<</teal>> <<amber>>for<</amber>> <<teal>>Type<</teal>> supplies them. A trait may give a
-  <<bold>>default<</bold>> method body, which implementors inherit unless they override.
+  A <<bold>>trait<</bold>> is a list of methods that a type promises to have, like a job
+  description. It says what the type can do.
 
-      <<amber>>trait<</amber>> <<teal>>Layer<</teal>> {
-          <<amber>>fn<</amber>> <<teal>>forward<</teal>>(&self, x: <<teal>>f64<</teal>>) -> <<teal>>f64<</teal>>;          <<dim>>required<</dim>>
-          <<amber>>fn<</amber>> <<teal>>name<</teal>>(&self) -> &<<teal>>str<</teal>> { <<green>>"layer"<</green>> }       <<dim>>default<</dim>>
+      <<amber>>trait<</amber>> <<teal>>Describe<</teal>> {
+          <<amber>>fn<</amber>> <<teal>>label<</teal>>(&<<amber>>self<</amber>>) -> <<teal>>String<</teal>>;
+          <<amber>>fn<</amber>> <<teal>>kind<</teal>>(&<<amber>>self<</amber>>) -> &<<teal>>str<</teal>> { <<green>>"part"<</green>> }
       }
+
+  <<amber>>label<</amber>> ends with a semicolon and has no curly brackets. It is a <<bold>>required<</bold>>
+  method: every type has to write it. <<amber>>kind<</amber>> has a body, and that is a
+  <<bold>>default<</bold>>. A type gets it for free, and it may write its own version
+  instead.
+
+  <<amber>>impl Describe for Bolt<</amber>> keeps the promise for one type. Read it as: here
+  is how a Bolt does it.
+
+      <<amber>>struct<</amber>> <<teal>>Bolt<</teal>> { size: <<teal>>i32<</teal>> }
+      <<amber>>impl<</amber>> <<teal>>Describe<</teal>> <<amber>>for<</amber>> <<teal>>Bolt<</teal>> {
+          <<amber>>fn<</amber>> <<teal>>label<</teal>>(&<<amber>>self<</amber>>) -> <<teal>>String<</teal>> {
+              <<green>>"bolt"<</green>>.<<purple>>to_string<</purple>>()
+          }
+      }
+      <<amber>>let<</amber>> bolt = <<teal>>Bolt<</teal>> { size: <<blue>>8<</blue>> };
+      <<purple>>println!<</purple>>(<<green>>"{} is a {}"<</green>>, bolt.<<purple>>label<</purple>>(), bolt.<<purple>>kind<</purple>>());  <<dim>>// bolt is a part<</dim>>
+
+  The first line of the method has to be the same as in the trait. Only
+  the semicolon turns into a body.
 
 # GENERICS AND BOUNDS
 
-  A generic parameter <<amber>><T><</amber>> stands for a type chosen by the caller.
-  <<bold>>Bounds<</bold>> constrain it: <<amber>>T: Clone<</amber>> means "any T that is Clone." Combine
-  bounds with <<amber>>+<</amber>>.
+  Some functions do the same job for every type. Then you write a
+  placeholder instead of the type. It stands in angle brackets behind the
+  name of the function, and by custom it is a capital letter.
 
-      <<amber>>fn<</amber>> <<teal>>first<</teal>><<amber>><T: Clone><</amber>>(xs: &[<<teal>>T<</teal>>]) -> <<teal>>T<</teal>> { xs[<<blue>>0<</blue>>].<<purple>>clone<</purple>>() }
+      <<amber>>fn<</amber>> <<teal>>second<</teal>><<amber>><T><</amber>>(pair: (<<teal>>T<</teal>>, <<teal>>T<</teal>>)) -> <<teal>>T<</teal>> {
+          pair.<<blue>>1<</blue>>
+      }
+      <<amber>>let<</amber>> n = second((<<blue>>4<</blue>>, <<blue>>9<</blue>>));      <<dim>>// 9<</dim>>
+      <<amber>>let<</amber>> s = second((<<green>>"a"<</green>>, <<green>>"b"<</green>>));  <<dim>>// "b"<</dim>>
 
-  Without the <<amber>>Clone<</amber>> bound this would not compile — you can't clone a
-  value whose type isn't known to support it. Long bounds can move to a
-  <<amber>>where<</amber>> clause after the signature; it means the same thing.
+  The caller chooses what <<teal>>T<</teal>> is: a whole number the first time, a text the
+  second time. Such a function is called <<bold>>generic<</bold>>. <<amber>>(T, T)<</amber>> is the type of a
+  tuple with two values of type <<teal>>T<</teal>>.
 
-      <<amber>>fn<</amber>> <<teal>>show<</teal>><<amber>><T><</amber>>(x: <<teal>>T<</teal>>) -> <<teal>>String<</teal>> <<amber>>where<</amber>> <<teal>>T<</teal>>: std::fmt::<<teal>>Debug<</teal>> { <<purple>>format!<</purple>>(<<green>>"{:?}"<</green>>, x) }
+  With a bare <<teal>>T<</teal>> you can only pass the value on. If the function has to do
+  more with it, <<teal>>T<</teal>> must promise that it can. Such a promise is called a
+  <<bold>>bound<</bold>>. It stands behind a colon, and it names a trait.
 
-# IMPL TRAIT
+      T: Copy        copied, not moved
+      T: PartialOrd  < and > work
 
-  <<amber>>impl<</amber>> <<teal>>Trait<</teal>> means "some type that implements Trait" without naming
-  it. Stable Rust allows it in three places: a function argument (shorthand
-  for a generic parameter), a function's return type, and, since Rust 1.75,
-  the return type of a trait method. The return form matters most for
-  iterator chains and closures, whose real types are long or unnameable.
+  <<amber>>T: Copy + PartialOrd<</amber>> makes both promises.
 
-      <<amber>>fn<</amber>> <<teal>>tag<</teal>>(x: <<amber>>impl<</amber>> std::fmt::<<teal>>Display<</teal>>) -> <<teal>>String<</teal>> { <<purple>>format!<</purple>>(<<green>>"#{x}"<</green>>) }
-      <<amber>>fn<</amber>> <<teal>>squares<</teal>>(n: <<teal>>u32<</teal>>) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = u32><</teal>> { (<<blue>>1<</blue>>..=n).<<purple>>map<</purple>>(|k| k * k) }
-      <<amber>>trait<</amber>> <<teal>>Source<</teal>> { <<amber>>fn<</amber>> <<teal>>items<</teal>>(&self) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = u8><</teal>>; }
+      <<amber>>fn<</amber>> <<teal>>three<</teal>><<amber>><T: Copy><</amber>>(x: <<teal>>T<</teal>>) -> (<<teal>>T<</teal>>, <<teal>>T<</teal>>, <<teal>>T<</teal>>) {
+          (x, x, x)
+      }
+      <<amber>>fn<</amber>> <<teal>>fits<</teal>><<amber>><T: PartialOrd><</amber>>(part: <<teal>>T<</teal>>, gap: <<teal>>T<</teal>>) -> <<teal>>bool<</teal>> {
+          part < gap
+      }
+      <<amber>>let<</amber>> t = three(<<blue>>7<</blue>>);          <<dim>>// (7, 7, 7)<</dim>>
+      <<amber>>let<</amber>> ok = fits(<<blue>>2.5<</blue>>, <<blue>>3.0<</blue>>);   <<dim>>// true<</dim>>
 
-  It is <<red>>not<</red>> allowed as a <<amber>>let<</amber>> type or an associated type on stable;
-  the compiler says so (E0562, E0658).
-
-  <<bold>>What a returned impl Trait captures.<</bold>> In edition 2024 the hidden
-  type may use every lifetime and type parameter in scope, so a borrowing
-  iterator needs no extra bound. Edition 2021 rejected this (E0700) until
-  you added <<amber>>+ '_<</amber>>.
-
-      <<amber>>fn<</amber>> <<teal>>big<</teal>>(xs: &[<<teal>>i32<</teal>>]) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = i32><</teal>> { xs.<<purple>>iter<</purple>>().<<purple>>copied<</purple>>().<<purple>>filter<</purple>>(|&x| x > <<blue>>10<</blue>>) }
-
-  The cost: the caller's borrow now lasts as long as the returned value,
-  even when the value does not use it. A <<amber>>+ use<..><</amber>> bound (Rust 1.82)
-  lists exactly what is captured, and <<amber>>use<><</amber>> captures nothing.
-  Example 4 shows why you would want that.
+  Without <<teal>>Copy<</teal>> the first <<amber>>x<</amber>> would move the value away, and nothing would be
+  left for the second. Numbers, <<teal>>bool<</teal>> and <<amber>>&str<</amber>> are <<teal>>Copy<</teal>>. <<teal>>String<</teal>> and <<teal>>Vec<</teal>> are
+  not. In other code a bound may stand at the end of the line, after the
+  word <<amber>>where<</amber>>. It means the same.
 
 # LIFETIMES
 
-  When a struct stores a reference, Rust needs to know the reference will
-  outlive the struct. A lifetime parameter <<amber>>'a<</amber>> expresses that tie.
+  A struct may hold a borrowed value. Then the struct must not live longer
+  than the value it borrows, and Rust wants that in writing.
 
-      <<amber>>struct<</amber>> <<teal>>View<'a><</teal>> { data: &<<amber>>'a<</amber>> <<teal>>[f64]<</teal>> }
+      <<amber>>struct<</amber>> <<teal>>Shelf<'a><</teal>> { parts: &<<amber>>'a<</amber>> <<teal>>Vec<i32><</teal>> }
 
-  <<red>>Always anchor lifetimes to a real scenario<</red>> — a struct holding a
-  slice, a function returning a borrow. They are bookkeeping for borrows,
-  not a puzzle to solve in the abstract.
+  <<amber>>'a<</amber>> is a <<bold>>lifetime<</bold>>: a name for how long the loan lasts. It starts with a
+  single quote mark. It stands twice here: in angle brackets behind the
+  name of the struct, and right behind the <<amber>>&<</amber>> of the field. That ties the
+  two together. A <<teal>>Shelf<</teal>> can be used only as long as the row is there.
+
+# AN ITERATOR OF YOUR OWN
+
+  <<teal>>Iterator<</teal>> is a trait that Rust brings along. Any type that keeps its
+  promise can hand out values one by one, like <<amber>>.iter()<</amber>> does. It asks for
+  two things. <<amber>>type Item<</amber>> names the type of the values, and <<amber>>next<</amber>> hands out
+  the next one.
+
+      <<amber>>struct<</amber>> <<teal>>Doubling<</teal>> { at: <<teal>>i32<</teal>> }
+      <<amber>>impl<</amber>> <<teal>>Iterator<</teal>> <<amber>>for<</amber>> <<teal>>Doubling<</teal>> {
+          <<amber>>type<</amber>> <<teal>>Item<</teal>> = <<teal>>i32<</teal>>;
+          <<amber>>fn<</amber>> <<teal>>next<</teal>>(&<<amber>>mut<</amber>> <<amber>>self<</amber>>) -> <<teal>>Option<i32><</teal>> {
+              <<amber>>if<</amber>> <<amber>>self<</amber>>.at < <<blue>>50<</blue>> {
+                  <<amber>>let<</amber>> now = <<amber>>self<</amber>>.at;
+                  <<amber>>self<</amber>>.at *= <<blue>>2<</blue>>;
+                  <<amber>>Some<</amber>>(now)
+              } <<amber>>else<</amber>> {
+                  <<amber>>None<</amber>>
+              }
+          }
+      }
+      <<amber>>let<</amber>> all: <<teal>>Vec<i32><</teal>> = <<teal>>Doubling<</teal>> { at: <<blue>>10<</blue>> }.<<purple>>collect<</purple>>();  <<dim>>// [10, 20, 40]<</dim>>
+
+  <<amber>>next<</amber>> runs again each time somebody wants a value. <<amber>>Some<</amber>> hands one out,
+  and <<amber>>None<</amber>> says that there are no more. <<amber>>*=<</amber>> multiplies what is in the box,
+  just as <<amber>>+=<</amber>> adds to it.
+
+  Look at the order of the three lines after the question. First keep the
+  value, then move on, then hand out what you kept. In other code you may
+  see <<teal>>Option<Self::Item><</teal>>. That is the same type, named through <<amber>>type Item<</amber>>.
 
 # RETURNING RESULTS
 
-  A fallible function returns <<teal>>Result<T, E><</teal>>. The <<amber>>?<</amber>> operator unwraps
-  an <<amber>>Ok<</amber>> or returns the <<amber>>Err<</amber>> to the caller — <<red>>it propagates, it does
-  not crash<</red>> (that is .unwrap()).
-  See <<qid:rs_exp_10>>.
+  <<amber>>parse<</amber>> is a method that tries to read a number out of a text. That can
+  fail, so it answers with a <<teal>>Result<</teal>>. It has to know which kind of number
+  to look for. Put the type in the call, as with <<amber>>sum<</amber>>, or write it after
+  the name.
 
-      <<amber>>let<</amber>> n: <<teal>>i32<</teal>> = text.<<purple>>parse<</purple>>()?;
+      <<amber>>let<</amber>> good = <<green>>"42"<</green>>.<<purple>>parse<</purple>>::<<amber>><i32><</amber>>();  <<dim>>// Ok(42)<</dim>>
 
-  When nothing fixes a generic's type, for example a result that is thrown
-  away, Rust falls back to a default. Edition 2024 made that fallback the
-  never type <<amber>>!<</amber>> instead of <<amber>>()<</amber>>, so a <<amber>>T: Default<</amber>> bound fails with
-  "the trait bound `!: Default` is not satisfied" (current compilers report
-  it in edition 2021 too). Name the type and it compiles everywhere:
+  The sign <<amber>>?<</amber>> behind a <<teal>>Result<</teal>> opens it. When it is <<amber>>Ok<</amber>>, you get the value
+  and the function goes on. When it is <<amber>>Err<</amber>>, the function stops there and
+  returns that <<amber>>Err<</amber>> to its caller. So <<amber>>?<</amber>> works only in a function that
+  returns a <<teal>>Result<</teal>> itself.
 
-      <<amber>>fn<</amber>> <<teal>>make<</teal>><<amber>><T: Default><</amber>>() -> <<teal>>Result<T, String><</teal>> { <<amber>>Ok<</amber>>(<<teal>>T<</teal>>::<<purple>>default<</purple>>()) }
-      make::<()>()?;                  <<dim>>not make()?;<</dim>>
+      <<amber>>fn<</amber>> <<teal>>next_bay<</teal>>(text: &<<teal>>str<</teal>>) -> <<teal>>Result<i32, std::num::ParseIntError><</teal>> {
+          <<amber>>let<</amber>> n: <<teal>>i32<</teal>> = text.<<purple>>parse<</purple>>()?;
+          <<amber>>Ok<</amber>>(n + <<blue>>1<</blue>>)
+      }
+      <<amber>>let<</amber>> bay = next_bay(<<green>>"4"<</green>>);   <<dim>>// Ok(5)<</dim>>
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, next_bay(<<green>>"four"<</green>>).<<purple>>is_err<</purple>>());  <<dim>>// true<</dim>>
 
-  NEXT TIER: heap and shared ownership — <<teal>>Box<</teal>>, <<teal>>Rc<</teal>>, <<teal>>Arc<</teal>> — plus
-  <<amber>>async<</amber>>/<<amber>>.await<</amber>> and <<amber>>unsafe<</amber>>. The capstone composes these into a
-  small machine-learning primitive.
+  <<amber>>std::num::ParseIntError<</amber>> is the full name of the error for whole numbers.
+  <<amber>>std<</amber>> is the library that comes with Rust, and <<amber>>num<</amber>> is its part for
+  numbers. For an <<teal>>f64<</teal>> the error is called <<teal>>ParseFloatError<</teal>>.
+
+  There is also <<amber>>.unwrap()<</amber>>. It takes the value out without asking. If there
+  is none, the whole program stops. Rust calls that a <<bold>>panic<</bold>>, so use it
+  only when you are sure.
+
+  NEXT TIER: work that waits, values with several owners, and the edge
+  where Rust meets other languages.
 
 ---
 
 # EXAMPLE 1
 
-  Define a trait with one required method, then implement it for a type.
+  A struct, a trait, and the block that joins them.
 
       <<amber>>trait<</amber>> <<teal>>Score<</teal>> {
-          <<amber>>fn<</amber>> <<teal>>score<</teal>>(&self) -> <<teal>>f64<</teal>>;
+          <<amber>>fn<</amber>> <<teal>>score<</teal>>(&<<amber>>self<</amber>>) -> <<teal>>f64<</teal>>;
       }
       <<amber>>struct<</amber>> <<teal>>Run<</teal>> { hits: <<teal>>f64<</teal>>, total: <<teal>>f64<</teal>> }
       <<amber>>impl<</amber>> <<teal>>Score<</teal>> <<amber>>for<</amber>> <<teal>>Run<</teal>> {
-          <<amber>>fn<</amber>> <<teal>>score<</teal>>(&self) -> <<teal>>f64<</teal>> { self.hits / self.total }
+          <<amber>>fn<</amber>> <<teal>>score<</teal>>(&<<amber>>self<</amber>>) -> <<teal>>f64<</teal>> { <<amber>>self<</amber>>.hits / <<amber>>self<</amber>>.total }
       }
+      <<amber>>let<</amber>> run = <<teal>>Run<</teal>> { hits: <<blue>>8.0<</blue>>, total: <<blue>>10.0<</blue>> };
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, run.<<purple>>score<</purple>>());              <<dim>>// 0.8<</dim>>
 
-  <<dim>>The impl block fills in every required method. Once implemented, a Run
-  can be used anywhere a Score is expected.<</dim>>
+  <<dim>>score has a semicolon in the trait and a body in the impl block.<</dim>>
 
 # EXAMPLE 2
 
-  A generic function with a trait bound: it works for any type that can be
-  added, returning the sum.
+  A bound with a value of its own: Add says that + works, and Output names
+  what comes out.
 
       <<amber>>use<</amber>> std::ops::<<teal>>Add<</teal>>;
-      <<amber>>fn<</amber>> <<teal>>combine<</teal>><<amber>><T: Add<Output = T> + Copy><</amber>>(a: <<teal>>T<</teal>>, b: <<teal>>T<</teal>>) -> <<teal>>T<</teal>> {
+      <<amber>>fn<</amber>> <<teal>>combine<</teal>><<amber>><T: Add<Output = T>><</amber>>(a: <<teal>>T<</teal>>, b: <<teal>>T<</teal>>) -> <<teal>>T<</teal>> {
           a + b
       }
+      <<purple>>println!<</purple>>(<<green>>"{} {}"<</green>>, combine(<<blue>>2<</blue>>, <<blue>>3<</blue>>), combine(<<blue>>0.5<</blue>>, <<blue>>0.25<</blue>>));  <<dim>>// 5 0.75<</dim>>
 
-  <<dim>>The bound T: Add<Output = T> says "T can be added to itself and yields a
-  T." Copy lets the function use a and b by value. Bounds are the contract a
-  generic relies on.<</dim>>
+  <<dim>>One function, two types. use brings a name in, so that you need not
+  write std::ops::Add each time.<</dim>>
 
 # EXAMPLE 3
 
-  A struct that borrows data needs a lifetime so the borrow can't outlive
-  its source.
+  A struct that borrows a row, with a method of its own.
 
-      <<amber>>struct<</amber>> <<teal>>Window<'a><</teal>> { samples: &<<amber>>'a<</amber>> <<teal>>[i32]<</teal>> }
+      <<amber>>struct<</amber>> <<teal>>Window<'a><</teal>> { samples: &<<amber>>'a<</amber>> <<teal>>Vec<i32><</teal>> }
       <<amber>>impl<</amber>><<amber>><'a><</amber>> <<teal>>Window<'a><</teal>> {
-          <<amber>>fn<</amber>> <<teal>>first<</teal>>(&self) -> <<teal>>i32<</teal>> { self.samples[<<blue>>0<</blue>>] }
+          <<amber>>fn<</amber>> <<teal>>first<</teal>>(&<<amber>>self<</amber>>) -> <<teal>>i32<</teal>> { <<amber>>self<</amber>>.samples[<<blue>>0<</blue>>] }
       }
+      <<amber>>let<</amber>> data = <<purple>>vec!<</purple>>[<<blue>>5<</blue>>, <<blue>>6<</blue>>];
+      <<amber>>let<</amber>> w = <<teal>>Window<</teal>> { samples: &data };
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, w.<<purple>>first<</purple>>());                <<dim>>// 5<</dim>>
 
-  <<dim>>Window borrows a slice it does not own; 'a ties the two together so the
-  compiler rejects any use of Window after samples is gone.<</dim>>
+  <<dim>>The lifetime comes along in the impl line. Window owns nothing: data
+  keeps the row.<</dim>>
 
 # EXAMPLE 4
 
-  Return an iterator that borrows nothing. <<amber>>use<><</amber>> tells the compiler the
-  result does not capture <<amber>>xs<</amber>>, so the caller may change the vector while
-  the iterator is alive.
+  A function can say "I return some iterator" without naming the type.
 
-      <<amber>>fn<</amber>> <<teal>>slots<</teal>>(xs: &[<<teal>>u8<</teal>>]) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = usize><</teal>> + <<amber>>use<><</amber>> {
-          <<blue>>0<</blue>>..xs.<<purple>>len<</purple>>()
+      <<amber>>fn<</amber>> <<teal>>doubled<</teal>>(xs: &<<teal>>Vec<i32><</teal>>) -> <<amber>>impl<</amber>> <<teal>>Iterator<Item = i32><</teal>> {
+          xs.<<purple>>iter<</purple>>().<<purple>>map<</purple>>(|x| x * <<blue>>2<</blue>>)
       }
-      <<amber>>let<</amber>> <<amber>>mut<</amber>> queue: <<teal>>Vec<u8><</teal>> = <<purple>>vec!<</purple>>[<<blue>>3<</blue>>, <<blue>>1<</blue>>];
-      <<amber>>let<</amber>> open = slots(&queue);
-      queue.<<purple>>push<</purple>>(<<blue>>9<</blue>>);                    <<dim>>allowed: open holds no borrow<</dim>>
-      <<amber>>let<</amber>> n = open.<<purple>>count<</purple>>();             <<dim>>2<</dim>>
+      <<amber>>let<</amber>> sum: <<teal>>i32<</teal>> = doubled(&<<purple>>vec!<</purple>>[<<blue>>1<</blue>>, <<blue>>2<</blue>>, <<blue>>3<</blue>>]).<<purple>>sum<</purple>>();  <<dim>>// 12<</dim>>
 
-  <<dim>>Drop the + use<> and edition 2024 assumes the iterator borrows queue,
-  so the push fails with E0502. Needs Rust 1.82 or later.<</dim>>
-
-# EXAMPLE 5
-
-  A preview of Master tier: <<teal>>Box<</teal>> puts a value on the heap, and a
-  <<teal>>Box<dyn Score><</teal>> holds any scorer behind its trait interface.
-
-      <<amber>>let<</amber>> boxed: <<teal>>Box<dyn Score><</teal>> = <<teal>>Box<</teal>>::new(<<teal>>Run<</teal>> { hits: <<blue>>8.0<</blue>>, total: <<blue>>10.0<</blue>> });
-
-  <<dim>>boxed holds a heap-allocated Run, reachable only through the Score
-  trait. Next tier adds Rc/Arc for sharing, async for awaiting, and the ML
-  capstone.<</dim>>
+  <<dim>>The real type of such a chain is long. impl Iterator says all that the
+  caller has to know. No question asks for it.<</dim>>
