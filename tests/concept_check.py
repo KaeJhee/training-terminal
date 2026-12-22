@@ -63,6 +63,10 @@ REPEATED = {
                       "pinned-memory", "shuffle-down", "shuffle-reduction", "shuffle-xor", "stream"},
 }
 ID = re.compile(r"[a-z][a-z0-9-]{1,31}")
+# The words of 7.3. Each needs its line in `jargon`: a word that is left out would switch K7 off without a sound.
+JARGON = ("bind", "literal", "qualifier", "macro", "mutable", "truthy", "concatenate", "interpolation", "parse", "stdout", "scope",
+          "exhaustive", "slice", "stream", "constexpr", "modulo", "ascending", "projection",
+          "narrowing", "truncate", "operand", "expression", "initialiser", "machine code", "standard output")
 # Jargon that only lesson text must explain; the other words count in prompts and hints too (7.3).
 LESSON_ONLY = {"narrowing", "truncate", "operand", "expression", "initialiser", "machine code", "standard output"}
 LESSON_TOP = "TOP"            # `introductory#TOP`: what stands under the title, above the first section
@@ -162,14 +166,24 @@ def item_texts(item: dict) -> tuple[list[str], list[str]]:
 # ------------------------------------------------------------------ tokens and words (K5, K7)
 
 OPERATORS = sorted("<<< >>> <<= >>= ... ..= <=> === !== -> => ++ -- && || << >> <= >= == != += -= *= /= %= :: ?. ?? ** .. "
-                   "+ - * / % < > = ! & | ^ ~ ? : ; , . ( ) [ ] { } @ #".split(), key=len, reverse=True)
-LEX = re.compile("|".join(map(re.escape, OPERATORS)))
+                   ".await + - * / % < > = ! & | ^ ~ ? : ; , . ( ) [ ] { } @ #".split(), key=len, reverse=True)
+# A number is one piece: neither the point in 0.5 nor the minus in 1e-6 is a sign. `a.1.len()` and `0..n` keep theirs.
+NUMBER = r"(?<![\w.])\d[\d_]*(?:\.(?:\d[\d_]*|f\b|(?![\w.])))?(?:[eE][+-]?\d+)?\w*"
+LEX = re.compile("|".join([NUMBER, *map(re.escape, OPERATORS)]))
+COMMENT = {"python": r"#[^\n]*", "sql": r"--[^\n]*|/\*.*?\*/"}
+TEXT = {"any": r'"(?:\\.|[^"\\\n])*"|\x27(?:\\.|[^\x27\\\n])*\x27', "rust": r'"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])\x27'}   # \x27 is '
+TEXT |= {"python": r'""".*?"""|\x27{3}.*?\x27{3}|' + TEXT["any"], "javascript": TEXT["any"] + r"|`(?:\\.|[^`\\])*`"}
 
 
 def bare_code(key: str, track: str) -> str:
-    """The key with its texts emptied, so that no word inside quotes counts as code."""
-    key = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', key)
-    return re.sub(r"'(?:\\.|[^'\\])'" if track == "rust" else r"'(?:\\.|[^'\\\n])*'", "''", key)
+    """The key with its texts emptied and its comments gone, so that no word in them counts as code. One pass:
+    a comment sign inside a text is text, and a quote mark inside a comment is comment."""
+    def empty(m: re.Match) -> str:
+        piece = m.group(0)
+        if piece[0] == "`":                     # what stands in ${ } is code again
+            return "``" + "".join(f" {bare_code(x, track)} " for x in re.findall(r"\$\{([^{}]*)\}", piece))
+        return piece[0] * 2 if m.group("text") else " "
+    return re.sub(rf"(?P<text>{TEXT.get(track, TEXT["any"])})|{COMMENT.get(track, r'//[^\n]*|/[*].*?[*]/')}", empty, key, flags=re.S)
 
 
 def has_token(code: str, token: str, track: str) -> bool:
@@ -186,8 +200,9 @@ def has_token(code: str, token: str, track: str) -> bool:
 
 
 def word_rx(word: str) -> re.Pattern:
-    """A jargon word in its common forms: parse, parses, parsed, parsing; macro, macros."""
+    """A jargon word in its common forms: parse, parses, parsed, parsing; macro, macros; bind, bound."""
     forms = f"{re.escape(word[:-1])}(?:e|es|ed|er|ing|ion)" if word[-1] == "e" else f"{re.escape(word)}(?:s|es|ed|ing)?"
+    forms = "(?:bound|" + forms + ")" if word == "bind" else forms
     return re.compile(rf"(?<![\w-]){forms}(?![\w-])", re.I)
 
 
@@ -291,6 +306,8 @@ def check_shape(doc, w: World, tracks: tuple[str, ...], r: Report) -> bool:
             elif bare not in known.get(base or t, {bare}):
                 near = [f"{b}:{bare}" for b in BASES[t] if not base and bare in known.get(b, ())]
                 bad(t, qid, f"unknown concept {c!r}" + (f"; is it {' or '.join(near)}?" if near else ""))
+    for word in (x for x in JARGON if x not in doc.get("jargon", {})):
+        bad("", f"jargon {word}", "is a word of LEARNING.md 7.3 and needs its line here, or K7 never looks for it")
     for word, cids in doc.get("jargon", {}).items():
         cids = [cids] if isinstance(cids, str) else cids
         if not isinstance(cids, list) or not all(isinstance(c, str) and ID.fullmatch(c) for c in cids):
@@ -380,11 +397,12 @@ class Checker:
             "explained nowhere in the terminal" + (f" (home in the book: {book})" if book else "")
 
     def fix_place(self, t: str, tier: str, cid: str) -> tuple[str, str]:
-        """(track, tier) of the text that should explain it: where a question of its own track needs it first."""
+        """(track, tier) of the text that should explain it: where a question of its own track needs it first. Out of
+        the reach of 4.2 (a CUDA idea in a HIP beginner item) that is this track itself."""
         home, bare = self.of(t, cid)
         need = self.needed.get((home, bare))
-        return (home, need) if need and (home == t or rank(need) <= rank(REACH[t]["beginner" if tier == "beginner" else "core"][home])) \
-            else (t, tier)
+        last = tier if home == t else REACH[t]["beginner" if tier == "beginner" else "core"].get(home)
+        return (home, need) if need and last and (home == t or rank(need) <= rank(last)) else (t, tier)
 
     def needs(self, t: str, tier: str, qid: str, listed: list[str], until: float = 99) -> None:
         for cid in listed:
@@ -559,9 +577,37 @@ def show(r: Report, c: Checker | None, tracks: tuple[str, ...], brief: bool) -> 
 ASKING = ["", "# ASKING QUESTIONS", "", "  A comparison sign asks a question about two values.", "  The answer, true or false, can go in a box."]
 
 
+def reading_errors(w: World) -> list[str]:
+    """How the texts are read: a lesson ends at its `---`, and which signs and words of a key or a text count."""
+    out, cut = [], 0
+    for t in TRACKS:
+        for tier in CORE_TIERS:
+            n, lines = w.lessons[t][tier].count("\n") + 1, (CONTENT / t / f"tier-{tier}.md").read_text(encoding="utf-8").split("\n")
+            cut += n < len(lines)
+            if any(re.match(r"---+\s*$", x) for x in lines[:n]):
+                out.append(f"{t} {tier}: text below `---` counts as an explanation")
+    if not cut:
+        out.append("no lesson is cut at its `---`")
+    for track, code, token, want in (
+            ("cpp", "// static_cast<int> here\nint x = 1;", "static_cast", False), ("cpp", "/* a\n / b */ int x = 1;", "/", False),
+            ("cpp", 'f("// no comment"); static_cast<int>(y);', "static_cast", True), ("cpp", "x = 7 / 2; // it's cut", "/", True),
+            ("cpp", "float x = 0.5f + 1.f;", ".", False), ("cpp", "x = 1e-6f;", "-", False), ("cpp", "v.size()", ".", True),
+            ("python", "x = 1  # a / b", "/", False), ("python", "x = '#' + str(a / b)", "/", True), ("python", '"""a / b"""', "/", False),
+            ("sql", "SELECT 1 -- a / b", "/", False), ("sql", "SELECT 'it''s -- ' || a / b", "/", True),
+            ("javascript", "x = `a / b`;", "/", False), ("javascript", "x = `a ${b / c}`;", "/", True), ("javascript", "x = 1; // a => b", "=>", False),
+            ("rust", "let x = 0.5; // a.len()", ".", False), ("rust", "a.1.max(b)", ".", True), ("rust", "for i in 0..5 {}", "..", True),
+            ("rust", "f().await", ".", False), ("rust", "f().await", ".await", True), ("rust", "fn f<'a>(x: &'a str) { x.len() }", ".", True)):
+        if has_token(bare_code(code, track), token, track) != want:
+            out.append(f"K5: {token!r} in the {track} key {code!r} must {'count' if want else 'not count'}")
+    for word, text, want in (("bind", "a name bound to it", True), ("bind", "the bounds check", False), ("parse", "parsing", True), ("macro", "macros", True)):
+        if bool(word_rx(word).search(text)) != want:
+            out.append(f"K7: {word!r} must {'be' if want else 'not be'} found in {text!r}")
+    return out
+
+
 def joint_cases(doc: dict, w: World) -> list[tuple]:
-    """What only the whole map can show: (what, change, rows, tracks). Three seams between C++, CUDA and HIP,
-    and for each track that a changed lesson and a missing line are seen there too, not only in C++."""
+    """What only the whole map can show: (what, change, rows, tracks). The seams between C++, CUDA and HIP, and for
+    each track that a changed lesson, a missing line and a token without its idea are seen there too, not only in C++."""
     def forget(home: str, cid: str):
         def change(d: dict, w2: World) -> None:
             d["tracks"][home][cid]["taught"] = []
@@ -571,7 +617,15 @@ def joint_cases(doc: dict, w: World) -> list[tuple]:
         d["tracks"]["cuda"]["byte-count"].update(tier="master", taught=[
             {"kind": "lesson", "ref": "master#ATOMICS AND REDUCTIONS", "probe": "update one address without a race"}])
 
+    add = lambda qid, cid: lambda d, w2: d["assumes"][qid].append(cid)
     out = [
+        ("4.2: a CUDA beginner item leans on C++ Amateur", add("cuda_beg_05", "cpp:vector"),
+         [("K1", "cuda_beg_05", "needs cpp:vector, explained only in cpp")], "cuda", ""),
+        ("4.2: a HIP beginner item leans on CUDA", add("hip_beg_05", "cuda:kernel"),
+         [("K1", "hip_beg_05", "needs cuda:kernel, explained only in cuda")], "hip", ""),
+        ("4.2: a HIP exam question leans on CUDA", add("hip_bx_01", "cuda:kernel"), [("K1", "hip_bx_01", "needs cuda:kernel")], "hip", ""),
+        ("L-28: HIP copies an id of C++", lambda d, w2: d["tracks"]["hip"].update({"vector": d["tracks"]["cpp"]["vector"] | {"taught": []}}),
+         [("map", "vector", "cpp:vector")], "hip", ""),
         ("4.2: C++ forgets what a HIP question needs", forget("cpp", "declaration"), None, "hip", "cpp:declaration"),
         ("4.2: CUDA forgets what a HIP question needs", forget("cuda", "byte-count"), None, "hip", "cuda:byte-count"),
         ("4.2: CUDA explains it only above the reach of HIP", only_later, None, "hip", "cuda:byte-count"),
@@ -595,6 +649,15 @@ def joint_cases(doc: dict, w: World) -> list[tuple]:
                     [("K2", f"{tier}#{head}", f"should explain {cid}"), ("K1", q["id"], f"needs {cid},")], t, ""))
         for qid in (next(q["id"] for q in reversed(w.core) if q["track"] == t), w.items[t]["items"][0]["id"], w.exam[t][0]["id"]):
             out.append((f"{t}: {qid} is not mapped", lambda d, w2, qid=qid: d["assumes"].pop(qid), [("K6", qid, "no line")], t, ""))
+        # the first question whose key has a token that one listed idea alone answers for
+        def alone(q: dict, cid: str, t=t) -> str:
+            code, own = bare_code(q["key"], t), doc["tracks"][t]
+            return next((x for x in own.get(cid, {}).get("tokens", []) if has_token(code, x, t)
+                         and not any(x in own.get(c, {}).get("tokens", []) for c in doc["assumes"][q["id"]] if c != cid)), "")
+        qid, cid, token = next(((q["id"], c, alone(q, c)) for q in w.core if q["track"] == t and 3 < len(doc["assumes"].get(q["id"], [])) < 10
+                                for c in doc["assumes"][q["id"]] if alone(q, c)), ("-", "", ""))
+        out.append((f"{t}: {qid} has `{token}` and does not list {cid}", lambda d, w2, qid=qid, cid=cid: cid and d["assumes"][qid].remove(cid),
+                    [("K5", qid, f"`{token}`" if cid else "no idea of this track has a `tokens` that a key needs")], t, ""))
     rows = []
     for what, change, want, t, cid in out:
         if want is None:            # each question of the track that lists the idea
@@ -649,6 +712,9 @@ def selftest(doc: dict, w: World) -> list[str]:
             i["concepts"], i["assumes"] = ([c for c in i[k] if c != cid] for k in ("concepts", "assumes"))
             d["assumes"][i["id"]] = [c for c in d["assumes"][i["id"]] if c != cid]
 
+    def hint(d: dict, w2: World, qid: str, text: str) -> None:
+        next(q for q in w2.core if q["id"] == qid)["hints"][-1] += text
+
     def ask(d: dict, w2: World, qid: str, text: str) -> None:
         next(q for q in w2.core if q["id"] == qid)["prompt"] += text
 
@@ -668,6 +734,7 @@ def selftest(doc: dict, w: World) -> list[str]:
         ("L-30: an empty `taught`", lambda d, w2: entry(d, "variable").update(taught=[]), [("K1", "cpp_intro_01", "needs variable")]),
         ("K1: a lesson of a later tier does not count", lambda d, w2: a(d, "intro_01").append("constexpr"),
          [("K1", "cpp_intro_01", "explained only in master#COMPILE TIME")]),
+        ("K1: an exam question", lambda d, w2: a(d, "bx_01").append("constexpr"), [("K1", "cpp_bx_01", "explained only in master#COMPILE TIME")]),
         ("K2: `tier` is not the first place", lambda d, w2: entry(d, "int").update(tier="amateur"), [("K2", "int", "`tier` says amateur")]),
         ("K2: a page explains more than the map says", lambda d, w2: drop_places(d, w2, "type", ("page",)), [("K2", "cpp_beg_r2", "explains type")]),
         ("K3: the `why` of an item comes too late for the item", lambda d, w2: entry(d, "newline").update(
@@ -682,6 +749,8 @@ def selftest(doc: dict, w: World) -> list[str]:
          [("K6", "core", "49 of this kind")]),
         ("K6: the map leaves out what the item's file lists", lambda d, w2: a(d, "beg_04").remove("name"), [("K6", "cpp_beg_04", "also lists name")]),
         ("K7: jargon in a prompt", lambda d, w2: ask(d, w2, "cpp_intro_01", " Parse it."), [("K7", "cpp_intro_01", "prompt says 'Parse'")]),
+        ("K7: jargon in a hint", lambda d, w2: hint(d, w2, "cpp_intro_01", " Parse it."), [("K7", "cpp_intro_01", "says 'Parse'")]),
+        ("7.3: a jargon word without its line", lambda d, w2: d["jargon"].pop("bind"), [("map", "jargon bind", "7.3")]),
         ("K7: jargon in a lesson above its explanation", lambda d, w2: w2.lessons["cpp"].update(introductory=lesson(w2).replace(
             "\n", "\n  Narrowing is bad.\n", 1)), [("K7", "lesson", "line 2 says 'Narrowing', which")]),
         ("L-25: a concept nobody needs", lambda d, w2: d["tracks"]["cpp"].update({"spare-idea": {"label": "a spare", "tier": "master", "taught": []}}),
@@ -697,6 +766,7 @@ def selftest(doc: dict, w: World) -> list[str]:
         ("L-28: a concept of a track out of reach", lambda d, w2: a(d, "intro_01").append("python:print"), [("map", "cpp_intro_01", "cannot name a concept of 'python'")]),
         ("L-29: two ids", lambda d, w2: d["assumes"].update(cpp_int_01=["struct", "float"]), [("map", "cpp_int_01", "lists 2 concepts")]),
         ("L-29: eleven ids", lambda d, w2: d["assumes"].update(cpp_int_01=list(d["tracks"]["cpp"])[:11]), [("map", "cpp_int_01", "lists 11 concepts")]),
+        ("a concept that is listed twice", lambda d, w2: a(d, "intro_01").append(a(d, "intro_01")[0]), [("map", "cpp_intro_01", "twice")]),
         ("a question that does not exist", lambda d, w2: d["assumes"].update(cpp_intro_11=["int", "name", "type"]), [("map", "cpp_intro_11", "no question")]),
         ("another reach than LEARNING.md 4.2", lambda d, w2: d.update(reach={}), [("map", "reach", "4.2")]),
     ]
@@ -725,6 +795,7 @@ def selftest(doc: dict, w: World) -> list[str]:
         out.append("a key that stands twice must be red")
     except ValueError:
         pass
+    out += reading_errors(w)
     print(f"concept_check self-test: {len(cases)} broken copies" + (", all red" if not out else ""))
     return out
 
