@@ -1,162 +1,241 @@
 # PYTHON · TIER 3 CONCEPTS (INTERMEDIATE)
 
-  <<dim>>The shift this tier: from imperative "do these steps" to declarative
-  "describe the result." Comprehensions, lambdas, and the functional triad
-  (map, filter, reduce-style) all serve that shift.<</dim>>
+  <<dim>>Until now you told Python each step. In this tier you say what the result
+  looks like, and Python does the steps. Read the section that your question
+  needs.<</dim>>
 
 # LIST COMPREHENSIONS
 
-  A comprehension is a one-line expression that builds a collection from an
-  iterable. Three pieces: the output expression, the <<amber>>for<</amber>> clause,
-  and an optional <<amber>>if<</amber>> filter.
+  You know this loop: start with an empty list, go through the values, append
+  one thing per round. A <<bold>>list comprehension<</bold>> does the same work in one line.
 
-      squared    = [x**<<blue>>2<</blue>> <<amber>>for<</amber>> x <<amber>>in<</amber>> nums]
-      cheap      = [p <<amber>>for<</amber>> p <<amber>>in<</amber>> prices <<amber>>if<</amber>> p < <<blue>>200<</blue>>]
-      labeled    = [(name, len(name)) <<amber>>for<</amber>> name <<amber>>in<</amber>> mechanics]
+      bills = [<<blue>>40<</blue>>, <<blue>>25<</blue>>, <<blue>>60<</blue>>]
+      <<amber>>print<</amber>>([b + <<blue>>5<</blue>> <<amber>>for<</amber>> b <<amber>>in<</amber>> bills])         <<dim>># [45, 30, 65]<</dim>>
 
-  <<dim>>Read it left-to-right: "for each x in nums, give me x squared." The
-  filter, when present, runs before the output expression.<</dim>>
+      b + <<blue>>5<</blue>>             what goes into the new list
+      <<amber>>for<</amber>> b <<amber>>in<</amber>> bills    where b comes from, one value per round
 
-  When the filter and the output need the same computed value, bind it once
-  with the walrus operator <<bold>>:=<</bold>> (Python 3.8+) inside the filter. The
-  output expression can then reuse the name instead of computing it again.
+  Read it from the <<amber>>for<</amber>>: for each b in bills, put in b + 5.
 
-      quotes = [<<blue>>120<</blue>>, <<blue>>80<</blue>>, <<blue>>300<</blue>>]
-      big = [q <<amber>>for<</amber>> p <<amber>>in<</amber>> quotes <<amber>>if<</amber>> (q := p + <<blue>>25<</blue>>) > <<blue>>120<</blue>>]   <<dim>># [145, 325]<</dim>>
+  An <<amber>>if<</amber>> at the end keeps only some of the values:
 
-# DICT AND SET COMPREHENSIONS
+      <<amber>>print<</amber>>([b <<amber>>for<</amber>> b <<amber>>in<</amber>> bills <<amber>>if<</amber>> b < <<blue>>50<</blue>>])   <<dim>># [40, 25]<</dim>>
 
-  Same shape, different braces. Dict comprehensions need a key:value pair in
-  the output expression.
+  The question comes first. A value that gets the answer <<amber>>False<</amber>> is left out.
+  The part in front is plain <<bold>>b<</bold>> here, so the values go in unchanged.
 
-      cubes   = {x: x**<<blue>>3<</blue>> <<amber>>for<</amber>> x <<amber>>in<</amber>> <<amber>>range<</amber>>(<<blue>>1<</blue>>, <<blue>>4<</blue>>)}   <<dim>># {1: 1, 2: 8, 3: 27}<</dim>>
-      lower   = {tag.lower() <<amber>>for<</amber>> tag <<amber>>in<</amber>> tags}
+# DICT COMPREHENSIONS
 
-# LAMBDAS
+  This is the same shape for a dict. Use curly braces, and write a key, a
+  colon and a value in front of the <<amber>>for<</amber>>.
 
-  An anonymous, single-expression function. Useful as an argument to
-  higher-order functions like <<amber>>sorted<</amber>>, <<amber>>map<</amber>>, <<amber>>filter<</amber>>.
-  No statements, just an expression.
+      names = [<<green>>'Ana'<</green>>, <<green>>'Boris'<</green>>]
+      <<amber>>print<</amber>>({n: <<amber>>len<</amber>>(n) <<amber>>for<</amber>> n <<amber>>in<</amber>> names})     <<dim>># {'Ana': 3, 'Boris': 5}<</dim>>
 
-      sorted(people, key=<<amber>>lambda<</amber>> p: p[<<green>>'name'<</green>>])
+  In place of a list you can go through a <<amber>>range<</amber>>. Remember that it stops
+  before its second number. To count from 1 to 10 with the 10, you write
+  <<bold>>range(1, 11)<</bold>>.
 
-  <<dim>>If your lambda is more than one expression, write a real function with
-  <</dim>><<amber>>def<</amber>><<dim>>. Readability matters more than brevity.<</dim>>
+  Two stars mean "to the power of". <<bold>>5**2<</bold>> is 5 * 5, so 25: the <<bold>>square<</bold>> of 5.
+  <<bold>>2**3<</bold>> is 2 * 2 * 2, so 8.
 
-# MAP, FILTER, AND THE COMPREHENSION TRADEOFF
+# DEFAULT ARGUMENTS
 
-  <<amber>>map<</amber>>(fn, iter) applies fn to every element. <<amber>>filter<</amber>>(pred,
-  iter) keeps elements where pred is truthy. Both return iterators, so you
-  usually wrap them in <<amber>>list<</amber>>().
-
-      <<amber>>list<</amber>>(<<amber>>map<</amber>>(<<amber>>lambda<</amber>> x: x + <<blue>>1<</blue>>, nums))
-      <<amber>>list<</amber>>(<<amber>>filter<</amber>>(<<amber>>lambda<</amber>> x: x > <<blue>>2<</blue>>, nums))
-
-  Most Pythonistas prefer comprehensions for these because the syntax is more
-  direct: <<bold>>[x + 1 for x in nums]<</bold>> vs the map version. Both are correct.
-  Comprehensions chain better and skip the <<amber>>list<</amber>>() wrapper.
-
-# DEFAULT ARGUMENTS AND .get()
-
-  Function defaults handle "usually this, sometimes that" without a wrapper.
-  <<bold>>dict.get<</bold>>(key, default) does the same thing for dictionary lookups.
+  A parameter can have a value to fall back on, its <<bold>>default<</bold>>. Write it with
+  <<bold>>=<</bold>> in the first line of the function. The caller may then leave that
+  argument out.
 
       <<amber>>def<</amber>> <<teal>>with_discount<</teal>>(amount, pct=<<blue>>0.10<</blue>>):
           <<amber>>return<</amber>> amount * (<<blue>>1<</blue>> - pct)
 
-      d.get(<<green>>'missing'<</green>>, <<blue>>0<</blue>>)
+      <<amber>>print<</amber>>(with_discount(<<blue>>200<</blue>>))             <<dim>># 180.0<</dim>>
+      <<amber>>print<</amber>>(with_discount(<<blue>>200<</blue>>, <<blue>>0.5<</blue>>))        <<dim>># 100.0<</dim>>
 
-  <<dim>>Both protect you from "this thing might not be present." Pick the form
-  that fits the call site.<</dim>>
+  In the first call <<bold>>pct<</bold>> is 0.10. In the second call 0.5 takes its place.
+  Parameters with a default come last.
+
+  What stands in brackets is worked out first. Without them Python
+  multiplies before it adds or takes away: <<bold>>200 * 1 - 0.10<</bold>> is 199.9.
+
+# A LIST OF DICTS
+
+  Data often comes as a list with one dict per row.
+
+      jobs = [{<<green>>'car'<</green>>: <<green>>'Golf'<</green>>, <<green>>'hours'<</green>>: <<blue>>2<</blue>>}, {<<green>>'car'<</green>>: <<green>>'Civic'<</green>>, <<green>>'hours'<</green>>: <<blue>>5<</blue>>}]
+      <<amber>>print<</amber>>(jobs[<<blue>>0<</blue>>][<<green>>'hours'<</green>>])               <<dim>># 2<</dim>>
+
+  In a loop or a comprehension each round gives you one dict. Square
+  brackets read a key from it.
+
+      <<amber>>print<</amber>>([j[<<green>>'car'<</green>>] <<amber>>for<</amber>> j <<amber>>in<</amber>> jobs])       <<dim>># ['Golf', 'Civic']<</dim>>
+
+# ADDING UP WITHOUT A LIST
+
+  Between the brackets of <<amber>>sum<</amber>> you may leave out the square brackets of a
+  comprehension. What is left is called a <<bold>>generator expression<</bold>>. It hands
+  its values to <<amber>>sum<</amber>> one by one, and no list is made on the way.
+
+      <<amber>>print<</amber>>(<<amber>>sum<</amber>>(b + <<blue>>5<</blue>> <<amber>>for<</amber>> b <<amber>>in<</amber>> bills))      <<dim>># 140<</dim>>
+
+  An <<amber>>if<</amber>> at the end works here too: <<bold>>sum(b for b in bills if b < 50)<</bold>> is 65.
+
+# LAMBDAS
+
+  A <<bold>>lambda<</bold>> is a small function without a name, on one line.
+
+      add_five = <<amber>>lambda<</amber>> price: price + <<blue>>5<</blue>>
+      <<amber>>print<</amber>>(add_five(<<blue>>20<</blue>>))                   <<dim>># 25<</dim>>
+
+      <<amber>>lambda<</amber>>        a small function starts here
+      price         what goes in
+      price + <<blue>>5<</blue>>     what comes back; there is no return
+
+  Most lambdas never get a name. You write them right where another tool
+  asks for a function, as in the next two sections.
+
+# MAP AND FILTER
+
+  <<amber>>map<</amber>> calls a function on every value. <<amber>>filter<</amber>> keeps the values for which
+  the function gives back <<amber>>True<</amber>>. Both take the function first and the list
+  second.
+
+      ages = [<<blue>>12<</blue>>, <<blue>>30<</blue>>, <<blue>>17<</blue>>, <<blue>>45<</blue>>]
+      <<amber>>print<</amber>>(<<amber>>list<</amber>>(<<amber>>map<</amber>>(<<amber>>lambda<</amber>> a: a + <<blue>>1<</blue>>, ages)))        <<dim>># [13, 31, 18, 46]<</dim>>
+      <<amber>>print<</amber>>(<<amber>>list<</amber>>(<<amber>>filter<</amber>>(<<amber>>lambda<</amber>> a: a >= <<blue>>18<</blue>>, ages)))   <<dim>># [30, 45]<</dim>>
+
+  Like <<amber>>zip<</amber>>, both hand out their values one by one. <<bold>>list(...)<</bold>> collects them
+  into a list.
+
+  For numbers there is one more sign. <<bold>>%<</bold>> gives the <<bold>>remainder<</bold>>: what is left
+  over after dividing. <<bold>>7 % 2<</bold>> is 1, and <<bold>>8 % 2<</bold>> is 0. A number is <<bold>>even<</bold>> when
+  nothing is left over after dividing by 2.
+
+# SORTING BY ONE PART
+
+  <<amber>>sorted<</amber>> puts numbers or strings in order by itself. It cannot say which of
+  two dicts comes first. Give it <<bold>>key=<</bold>> and a function. <<amber>>sorted<</amber>> calls the
+  function on every value, and compares what comes back.
+
+      stock = [{<<green>>'sku'<</green>>: <<green>>'pad'<</green>>, <<green>>'price'<</green>>: <<blue>>30<</blue>>}, {<<green>>'sku'<</green>>: <<green>>'bolt'<</green>>, <<green>>'price'<</green>>: <<blue>>2<</blue>>}]
+      in_order = <<amber>>sorted<</amber>>(stock, key=<<amber>>lambda<</amber>> s: s[<<green>>'price'<</green>>])
+      <<amber>>print<</amber>>([s[<<green>>'sku'<</green>>] <<amber>>for<</amber>> s <<amber>>in<</amber>> in_order])   <<dim>># ['bolt', 'pad']<</dim>>
+
+  The whole dicts are sorted, not only their prices. Lowest first is called
+  <<bold>>ascending<</bold>>, highest first <<bold>>descending<</bold>>. <<bold>>reverse=True<</bold>> still turns the order
+  around.
+
+# A KEY THAT MAY BE MISSING
+
+  Square brackets stop with a <<red>>KeyError<</red>> when the dict does not have the key.
+  The method <<bold>>.get<</bold>> does not stop. It takes the key and a default. It returns
+  the value of the key, or the default when the key is not there.
+
+      part = {<<green>>'sku'<</green>>: <<green>>'BRK-01'<</green>>, <<green>>'qty'<</green>>: <<blue>>4<</blue>>}
+      <<amber>>print<</amber>>(part.get(<<green>>'qty'<</green>>, <<blue>>0<</blue>>))             <<dim>># 4<</dim>>
+      <<amber>>print<</amber>>(part.get(<<green>>'bin'<</green>>, <<green>>'none'<</green>>))        <<dim>># none<</dim>>
 
 # SETS
 
-  Unordered collections of unique elements. Useful when you need fast
-  membership tests or set algebra. <<bold>>a & b<</bold>> is intersection, <<bold>>a |
-  b<</bold>> is union, <<bold>>a - b<</bold>> is difference.
+  A <<bold>>set<</bold>> holds each value only once, in no order that you can count on. It
+  has curly braces like a dict, but no colons.
 
-# MERGING DICTS
+      monday = {<<green>>'Ana'<</green>>, <<green>>'Bo'<</green>>, <<green>>'Kim'<</green>>}
+      tuesday = {<<green>>'Bo'<</green>>, <<green>>'Kim'<</green>>, <<green>>'Lee'<</green>>}
 
-  Since Python 3.9, <<bold>>|<</bold>> merges two dicts into a new one and <<bold>>|=<</bold>>
-  updates the left one in place. On a shared key the right side wins, so put
-  defaults on the left and overrides on the right.
+      monday & tuesday    who is in both: the intersection
+      monday | tuesday    who is in at least one: the union
+      monday - tuesday    who is only in monday: the difference
 
-      defaults = {<<green>>'shift'<</green>>: <<green>>'day'<</green>>, <<green>>'lift'<</green>>: <<green>>'Bay 1'<</green>>}
-      tonight  = defaults | {<<green>>'shift'<</green>>: <<green>>'night'<</green>>}
-      <<dim>># {'shift': 'night', 'lift': 'Bay 1'}, defaults unchanged<</dim>>
+  <<amber>>sorted<</amber>> takes a set too, and returns a list in order:
 
-  <<dim>>Older code writes {**a, **b} for the same result. Both build a new dict.<</dim>>
+      <<amber>>print<</amber>>(<<amber>>sorted<</amber>>(monday | tuesday))       <<dim>># ['Ana', 'Bo', 'Kim', 'Lee']<</dim>>
 
 # F-STRING FORMATTING
 
-  Specifiers go after a colon inside the brace. <<bold>>:.2f<</bold>> is two-decimal
-  float. <<bold>>:,<</bold>> is thousand separators. They compose: <<bold>>:,.2f<</bold>>.
+  Inside the braces, a colon after the value says how to show it. <<bold>>:.2f<</bold>> means
+  two digits after the point.
 
-      <<green>>f'Total: ${total:.2f}'<</green>>    <<dim>># Total: $89.50<</dim>>
-      <<green>>f'Count: {n:,}'<</green>>            <<dim>># Count: 1,234,567<</dim>>
+      liters = <<blue>>3.456<</blue>>
+      <<amber>>print<</amber>>(<<green>>f'{liters:.2f} L in the can'<</green>>)   <<dim>># 3.46 L in the can<</dim>>
+      <<amber>>print<</amber>>(<<green>>f'{12:.2f}'<</green>>)                    <<dim>># 12.00<</dim>>
+      <<amber>>print<</amber>>(<<green>>f'{1234567:,}'<</green>>)                 <<dim>># 1,234,567<</dim>>
 
-  Python 3.12 loosened the rules inside the braces. You can reuse the outer
-  quote character and write a backslash; before 3.12 both were a
-  <<red>>SyntaxError<</red>>, so older code switches quote styles instead.
+  A sign outside the braces, such as $, is shown as you typed it.
+
+# COPYING A DICT WITH ONE MORE KEY
+
+  Two stars in front of a dict pour all its pairs into a new one. Add your
+  own pair after them.
+
+      job = {<<green>>'car'<</green>>: <<green>>'Golf'<</green>>, <<green>>'hours'<</green>>: <<blue>>2<</blue>>}
+      <<amber>>print<</amber>>({**job, <<green>>'bay'<</green>>: <<blue>>3<</blue>>})
+      <<dim>># {'car': 'Golf', 'hours': 2, 'bay': 3}<</dim>>
+
+  <<bold>>job<</bold>> itself does not change. If a key comes twice, the last one wins.
+  Since Python 3.9 you can also write <<bold>>job | {'bay': 3}<</bold>>.
+
+# EXTRA
+
+  <<dim>>No question needs this section. Come back to it when you want more.<</dim>>
+
+  Curly braces without a colon build a set: <<bold>>{n[0] for n in names}<</bold>>.
+
+  <<bold>>:=<</bold>> gives a value a name in the middle of a line (Python 3.8 and later). The
+  question and the result can then share it:
+
+      quotes = [<<blue>>120<</blue>>, <<blue>>80<</blue>>, <<blue>>300<</blue>>]
+      big = [q <<amber>>for<</amber>> p <<amber>>in<</amber>> quotes <<amber>>if<</amber>> (q := p + <<blue>>25<</blue>>) > <<blue>>120<</blue>>]
+      <<amber>>print<</amber>>(big)                            <<dim>># [145, 325]<</dim>>
+
+  Since Python 3.12 you can use the same quote marks again inside the braces
+  of an f-string. Before that it was a <<red>>SyntaxError<</red>>.
 
       car = {<<green>>'model'<</green>>: <<green>>'Miata'<</green>>}
-      <<green>>f'Model: {car['model']}'<</green>>           <<dim>># Model: Miata<</dim>>
-      <<green>>f'{'\n'.join(['oil', 'belt'])}'<</green>>     <<dim>># one item per line<</dim>>
+      <<amber>>print<</amber>>(<<green>>f'Model: {car['<</green>>model<<green>>']}'<</green>>)       <<dim>># Model: Miata<</dim>>
 
-  <<dim>>ML aside: comprehensions and lambdas are how you transform features in
-  preprocessing pipelines without reaching for pandas or numpy. The "describe
-  the result" mindset translates directly to vectorized operations.<</dim>>
+  <<dim>>For machine learning: comprehensions and lambdas are how you prepare
+  data before it goes into a model.<</dim>>
 
-  NEXT TIER: classes, exception handling, and the standard-library data
-  structures (Counter, defaultdict). Once you can model entities and handle
-  error paths, you can build real applications.
+  NEXT TIER: classes, which keep facts and functions together, a way to
+  catch errors, and more tools for counting.
 
 ---
 
 # EXAMPLE 1
 
-  Comprehension with a filter. The shape is <<bold>>[output for item in iter
-  if predicate]<</bold>>.
+  Keep some rows and read one key from each. The question uses another key
+  than the result.
 
-      orders = [{<<green>>'cost'<</green>>: <<blue>>100<</blue>>, <<green>>'status'<</green>>: <<green>>'Open'<</green>>},
-                {<<green>>'cost'<</green>>: <<blue>>250<</blue>>, <<green>>'status'<</green>>: <<green>>'Closed'<</green>>},
-                {<<green>>'cost'<</green>>: <<blue>>75<</blue>>,  <<green>>'status'<</green>>: <<green>>'Open'<</green>>}]
-      open_costs = [o[<<green>>'cost'<</green>>] <<amber>>for<</amber>> o <<amber>>in<</amber>> orders <<amber>>if<</amber>> o[<<green>>'status'<</green>>] == <<green>>'Open'<</green>>]
-      <<amber>>print<</amber>>(<<amber>>sum<</amber>>(open_costs))    <<dim>># 175<</dim>>
+      tires = [{<<green>>'id'<</green>>: <<green>>'FL'<</green>>, <<green>>'depth'<</green>>: <<blue>>2<</blue>>}, {<<green>>'id'<</green>>: <<green>>'FR'<</green>>, <<green>>'depth'<</green>>: <<blue>>6<</blue>>},
+               {<<green>>'id'<</green>>: <<green>>'RL'<</green>>, <<green>>'depth'<</green>>: <<blue>>1<</blue>>}]
+      worn = [t[<<green>>'id'<</green>>] <<amber>>for<</amber>> t <<amber>>in<</amber>> tires <<amber>>if<</amber>> t[<<green>>'depth'<</green>>] < <<blue>>3<</blue>>]
+      <<amber>>print<</amber>>(worn)                           <<dim>># ['FL', 'RL']<</dim>>
 
-  <<dim>>Replace the for-loop-with-append-and-condition pattern with this. Same
-  result, half the lines, easier to read once you've internalized the shape.<</dim>>
+  <<dim>>The loop with an empty list and an append takes four lines for this.<</dim>>
 
 # EXAMPLE 2
 
-  Sort by a derived key with a lambda. Without a key, sorted compares whole
-  elements. With one, sorted compares whatever the key returns.
+  Sort by two things. The lambda returns a tuple: first the team, then the
+  score with a minus sign, so that a high score comes first.
 
-      people = [{<<green>>'name'<</green>>: <<green>>'Dave'<</green>>, <<green>>'age'<</green>>: <<blue>>30<</blue>>},
-                {<<green>>'name'<</green>>: <<green>>'Emily'<</green>>, <<green>>'age'<</green>>: <<blue>>22<</blue>>}]
-      youngest_first = <<amber>>sorted<</amber>>(people, key=<<amber>>lambda<</amber>> p: p[<<green>>'age'<</green>>])
+      players = [{<<green>>'name'<</green>>: <<green>>'Bo'<</green>>, <<green>>'team'<</green>>: <<green>>'B'<</green>>, <<green>>'score'<</green>>: <<blue>>7<</blue>>},
+                 {<<green>>'name'<</green>>: <<green>>'Ana'<</green>>, <<green>>'team'<</green>>: <<green>>'A'<</green>>, <<green>>'score'<</green>>: <<blue>>4<</blue>>},
+                 {<<green>>'name'<</green>>: <<green>>'Kim'<</green>>, <<green>>'team'<</green>>: <<green>>'A'<</green>>, <<green>>'score'<</green>>: <<blue>>9<</blue>>}]
+      ranked = <<amber>>sorted<</amber>>(players, key=<<amber>>lambda<</amber>> p: (p[<<green>>'team'<</green>>], -p[<<green>>'score'<</green>>]))
+      <<amber>>print<</amber>>([p[<<green>>'name'<</green>>] <<amber>>for<</amber>> p <<amber>>in<</amber>> ranked])    <<dim>># ['Kim', 'Ana', 'Bo']<</dim>>
 
-  <<dim>>Add reverse=True to flip the order. Return a tuple from the key for<</dim>>
-  <<dim>>tiebreakers. This sorts by team ascending, then by score descending:<</dim>>
-
-      <<amber>>sorted<</amber>>(players, key=<<amber>>lambda<</amber>> p: (p[<<green>>'team'<</green>>], -p[<<green>>'score'<</green>>]))
+  <<dim>>Python compares the first part of the tuples. Only when it is the same
+  does it look at the second part.<</dim>>
 
 # EXAMPLE 3
 
-  Class-shaped data, previewing OOP at the next tier. Right now you model an
-  entity as a dict and act on it with functions:
+  Facts in a dict, and a function that works on them:
 
-      <<amber>>def<</amber>> <<teal>>is_open<</teal>>(order):
-          <<amber>>return<</amber>> order[<<green>>'status'<</green>>] == <<green>>'Open'<</green>>
+      <<amber>>def<</amber>> <<teal>>is_late<</teal>>(job):
+          <<amber>>return<</amber>> job[<<green>>'days'<</green>>] > <<blue>>3<</blue>>
 
-      orders = [{<<green>>'cost'<</green>>: <<blue>>100<</blue>>, <<green>>'status'<</green>>: <<green>>'Open'<</green>>},
-                {<<green>>'cost'<</green>>: <<blue>>40<</blue>>, <<green>>'status'<</green>>: <<green>>'Closed'<</green>>}]
-      open_jobs = [o <<amber>>for<</amber>> o <<amber>>in<</amber>> orders <<amber>>if<</amber>> <<teal>>is_open<</teal>>(o)]
+      job = {<<green>>'car'<</green>>: <<green>>'Golf'<</green>>, <<green>>'days'<</green>>: <<blue>>5<</blue>>}
+      <<amber>>print<</amber>>(is_late(job))                   <<dim>># True<</dim>>
 
-  <<dim>>At Experienced tier the function moves onto the entity itself:<</dim>>
-
-      <<amber>>class<</amber>> <<teal>>Job<</teal>>:
-          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, cost, status): ...
-          <<amber>>def<</amber>> <<teal>>is_open<</teal>>(self): <<amber>>return<</amber>> self.status == <<green>>'Open'<</green>>
-
-  <<dim>>Same logic, different attachment point. See <</dim>><<qid:py_exp_01>><<dim>>.<</dim>>
+  <<dim>>At the next tier the facts and the function move into one place, a
+  class. See <</dim>><<qid:py_exp_01>><<dim>>.<</dim>>
