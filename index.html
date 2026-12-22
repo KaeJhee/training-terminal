@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HeEIGti+QQdY7wCEhOAttEUfNtpe9/AEOxVj2pAvVaw=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-l6xWuo8QfEzlbHIKTaBnMMa/yBpiLTqee7McwgTTvoY=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"70fea72e7a2e","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"3626ff5135d1","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"587baf6aab2e","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"3626ff5135d1","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;

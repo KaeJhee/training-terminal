@@ -50,6 +50,10 @@ jobs:
       - name: Coach texts of the first C++ questions
         run: node tests/core_coach.mjs
 
+      # v5.0: no lesson, page or hint shows a sign that the page's engine cannot read.
+      - name: The code in the texts against the engines
+        run: node tests/lesson_lexers.mjs
+
       # v5.0: the same for the HIP beginner tier.
       - name: Beginner HIP tier
         run: node tests/beginner_hip.mjs

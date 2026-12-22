@@ -1,5 +1,9 @@
 # C++ · TIER 1 CONCEPTS (INTRODUCTORY)
 
+  You know the box with a name on it, and how to print what is inside.
+  This tier brings new kinds of boxes. Then your program learns to
+  choose, to repeat, and to use a recipe that has a name.
+
   Read the section that your question needs. To see this page again,
   type <<bold>>concepts<</bold>>. To see more code, type <<bold>>examples<</bold>>, and then <<bold>>next<</bold>> for the
   one after it.
