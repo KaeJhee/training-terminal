@@ -2124,7 +2124,7 @@ _JS_OPEN_WORDS_RE = re.compile(
     r"import|in|instanceof|let|new|of|return|static|throw|try|typeof|var|void|yield)\Z")
 # Fields the page does not need: they feed the code gate and the concept map.
 BEG_NOT_SHIPPED = ("assumes", "run", "proof")
-CONCEPT_ID_RE = re.compile(r"[a-z][a-z0-9-]{1,23}")
+CONCEPT_ID_RE = re.compile(r"[a-z][a-z0-9-]{1,31}")
 BLANK_RE = re.compile(r"\[\[([1-3])\]\]")
 BEG_RULER_RE = re.compile(r"-+(?:\+-+)+")       # the line under the column names of a drawn table
 # LEARNING.md 7.3. "just" is banned in one sense only, so it is left to the reviewer.
@@ -4166,11 +4166,11 @@ def glossary_page(track: str, entries: list[dict], links: Links, planned: dict, 
               for e in entries}
     leads = {term_key(w): e["id"] for e in entries for w in [e["id"], e["term"], *e["also"], *folded[e["id"]]]}
     need: dict[str, list[str]] = {}
-    for qid, concepts in assumes.items() if isinstance(assumes, dict) else []:
-        if re.fullmatch(BEG_PREFIX[track] + "_(?:intro|ama|int|exp|mas)_[0-9]+", qid):
+    for qid, concepts in assumes.items():
+        if re.fullmatch(BEG_PREFIX[track] + "_(?:intro|ama?|int|exp|mas)_[0-9]+", qid):
             for eid in dict.fromkeys(leads.get(term_key(c)) for c in concepts):
                 need.setdefault(eid, []).append(qid)
-    order = lambda qid: (list(BOOK_CHAPTERS).index(qid.split("_")[1]), qid)
+    order = lambda qid: ([*BOOK_CHAPTERS].index({"am": "ama"}.get(qid.split("_")[1], qid.split("_")[1])), qid)      # `py_am_01`, but `cpp_ama_01`
     p, out = BookParser(track, BookLint(f"glossary/{track}", False, [], []), links, set()), []
     for e in sorted(entries, key=lambda e: e["term"].lower()):
         code = e["example"].split("\n")
@@ -4323,6 +4323,29 @@ def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
 
 # ------------------------------------------------------------- the whole folder
 
+def read_concept_map(path: Path, errors: list[str]) -> tuple[dict, dict]:
+    """(tracks, assumes) of concepts.json, empty before the map exists. Only the shape that this build
+    reads is checked; tests/concept_check.py checks the rest (E64)."""
+    if not path.is_file():
+        return {}, {}
+    doc = read_strict_json(path, label="concepts.json", errors=errors) or {}
+    tracks, assumes = doc.get("tracks", {}), doc.get("assumes", {})
+    place = lambda p: isinstance(p, dict) and isinstance(p.get("kind"), str) and isinstance(p.get("ref"), str)
+    if not isinstance(tracks, dict) or not all(isinstance(t, dict) for t in tracks.values()):
+        errors.append("concepts.json: [E77.7] `tracks` holds one object of concepts for each track")
+        return {}, {}
+    for t, own in tracks.items():
+        for cid, e in own.items():
+            if not CONCEPT_ID_RE.fullmatch(cid) or not isinstance(e, dict) or not isinstance(e.get("taught"), list) \
+                    or not all(map(place, e["taught"])):
+                errors.append(f"concepts.json: [E77.7] {t} {cid}: not a concept with places (tests/concept_check.py says more)")
+                return {}, {}
+    if not isinstance(assumes, dict) or not all(isinstance(v, list) and all(isinstance(c, str) for c in v) for v in assumes.values()):
+        errors.append("concepts.json: [E77.7] `assumes` holds one list of concept ids for each question")
+        return tracks, {}
+    return tracks, assumes
+
+
 def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, valid_qids: set[str], links: Links,
                    errors: list[str], notices: list[str]) -> tuple[dict, list[str], dict[str, dict]]:
     """Read and lint the beginner tiers, the books and the glossaries. Returns the contents of
@@ -4330,12 +4353,7 @@ def build_beginner(repo_root: Path, content_dir: Path, template_text: str, *, va
     that has only a glossary: that)."""
     root = content_dir / "beginner"
     bundle: dict = {"v": 1, "tracks": {}, "books": {}}
-    concepts: dict = {}
-    assumes: dict = {}
-    if (content_dir / "concepts.json").is_file():
-        doc = read_strict_json(content_dir / "concepts.json", label="concepts.json", errors=errors) or {}
-        concepts = doc["tracks"] if isinstance(doc.get("tracks"), dict) else {}
-        assumes = doc.get("assumes", {})
+    concepts, assumes = read_concept_map(content_dir / "concepts.json", errors)
 
     bank = question_bank(template_text)
     core = list(dict.fromkeys(_QID_RE.findall(bank)))

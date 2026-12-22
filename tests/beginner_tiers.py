@@ -5,7 +5,8 @@ lints each file by itself; this reads a tier in the order a learner meets it:
   K3      each concept is explained on an earlier page, or by the pieces or prompt of the item (LEARNING.md
           L-2). What an item lists in `concepts` is a claim, not a proof: the exceptions stand in PIECES
   K4      each concept is needed by a tier item and by an exam question (L-3, L-41)
-          Both with what items.json says; concept_check.py takes them over with concepts.json (E64).
+          Both with what items.json says; concept_check.py asks the same of concepts.json, as notices until
+          the track is in its HARD list (E64, L-31).
   voice   no text of a tier, nor the glossary of a track without a book, names another language or its print statement: tiers are written next to
           each other, and a sentence is easily copied with one word too many. CUDA and HIP are C++.
   colour  each page has colour tags, as the pages of the other tiers do
