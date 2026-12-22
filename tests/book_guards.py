@@ -350,6 +350,18 @@ def shipped_cases() -> None:
                                                 for a in also if (a.partition(" @ ")[2] or home) == sid}
             check(planned <= taught and taught - planned <= {"keyword", "run-time", "copy", "object", "temporary"}, f"B63: {sid} teaches what section 3 lists",
                   f"missing {sorted(planned - taught)}, extra {sorted(taught - planned)}")
+    # A card of one section promises the idea to a later one (`capture-by-value @ exp.transform` on the card of
+    # chapter 4): that section, once written, has to open it. Two chapters can be written by two people.
+    late = [a.split(" @ ") for rows in terms.values() for also in rows.values() for a in also if " @ " in a]
+
+    def unopened(now: dict[str, str]) -> list[str]:
+        body = {m[1]: m[2] for rel, t in now.items() if rel.startswith("books/")
+                for m in re.finditer(r"^## [^\n]*\{#([\w.-]+)\}\n(.*?)(?=^## |\Z)", t, re.M | re.S)}
+        return [f"{idea} in {sid}" for idea, sid in late if sid in body and not re.search(rf"\[\[{idea}[\]|]", body[sid])]
+
+    check(len(late) > 10 and not (rows := unopened(texts)), "B63: each idea a card promises to a later section is opened there", str(rows))
+    check(unopened({**texts, EXP: texts[EXP].replace("[[capture-by-value|", "[[capture-list|")}) == ["capture-by-value in exp.transform"],
+          "B63: an idea of a card of chapter 4 that chapter 5 never opens is red")
     # What readers typed (tests/fixtures/book_replies.json) goes to cells that are there; the gate checks the replies.
     _, _, out = lint(texts, final=True, qids=items)
     cells = [w for w in out["dump"]["widgets"] if w["kind"] == "cell" and w["d"]["form"] == "task"]
@@ -381,6 +393,9 @@ def shipped_cases() -> None:
             ("a link of chapter 3 to a section that is not there", AMA, "<<sec:cpp:ama.headers|", "<<sec:cpp:ama.header|", "[R65]"),
             ("a word of chapter 4 in chapter 3", AMA, "At closing time the baker", "At closing time the destructor", "[B11] 'destructor'"),
             ("a word of chapter 4 that its section never shows", INT, "[[raii|RAII]]", "RAII", "[[raii]]"),
+            ("a word of chapter 5 in chapter 4", INT, "The lamp does it.", "The lamp does it. No smart pointer is needed.", "[B11] 'smart pointer'"),
+            ("a word of chapter 5 that its section never shows", EXP, "[[weak-ptr|std::weak_ptr]]", "std::weak_ptr", "[[weak-ptr]]"),
+            ("a link of chapter 5 to a section that is not there", EXP, "<<sec:cpp:exp.threads|", "<<sec:cpp:exp.thread|", "[R65]"),
             ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
             ("a recap with a fence that is no text", INTRO, "One chapter ago, a loop was something on a jumper.",
              "```cpp body id=recap-code\nint one = 1;\n```\n\nOne chapter ago.", "[B15]"),

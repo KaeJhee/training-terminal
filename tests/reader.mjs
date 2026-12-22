@@ -1458,7 +1458,7 @@ await part('T19', 'the palette and the update banner over the reader', async () 
 await part('WRITTEN', 'from the welcome page through every written chapter by the Next link, wide and dark, narrow and on paper', async () => {
   const real = await bookSite({ content: new URL('../src/content', import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, '') });
   const secs = real.book.chapters.flatMap((c) => c.sections).filter((s) => s.blocks.length);
-  check(secs.length >= 27, 'chapters 1 to 3 are there', secs.length);
+  check(secs.length >= 48, 'chapters 1 to 5 are there', secs.length);
   for (const [width, theme] of [[1280, 'ghost'], [375, 'paper']]) {
     const p = await visit({ at: real, hash: '#book/cpp/' + secs[0].id, store: { 'ghost.theme': theme }, viewport: { width, height: 800 } });
     const saved = () => p.evaluate(() => ({ ...localStorage }));
