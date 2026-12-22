@@ -954,6 +954,7 @@ function checkPy(r, a) {
 }
 
 const PY_LIMIT_MS = 5000;      // one grading; the page stops Python after 5 s too
+const PY_TOTAL_MS = 120000;    // one process with all its gradings; a normal one needs a few seconds
 const PY_LIMIT_MB = 512;       // one process; the page has no more than its tab gives it
 
 async function makePythonGrader() {
@@ -976,11 +977,12 @@ async function makePythonGrader() {
     const current = () => order.find((i) => !finished(got[i], want[i]));
     // -I: isolated mode, so a content block can't import files from the repo.
     // cwd is a scratch dir so any file a block writes lands outside the repo.
-    let child, timer = null, settled = false, ran = false, lines = 0, rest = '', err = '';
+    let child, timer = null, total = null, settled = false, ran = false, lines = 0, rest = '', err = '';
     const end = (why) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(total);
       if (child && child.exitCode === null) child.kill('SIGKILL');
       resolve(why);
     };
@@ -998,9 +1000,13 @@ async function makePythonGrader() {
       got[i].push({ err: `time limit, ${ms / 1000} s`, limit: true });
       end('limit');
     };
+    // The code can write to this pipe too. Only the lines that are due start the clock again:
+    // "ready" once, "ran" once for a grading, and the result that comes next.
     const read = (line) => {
-      lines++;
       const x = JSON.parse(line);
+      if (x === 'ran' && ran) return;
+      if (!Array.isArray(x) && x !== (lines ? 'ran' : 'ready')) throw new Error('a line that is not due');
+      lines++;
       if (x === 'ran') ran = true;
       else if (Array.isArray(x)) {
         const [i, k, r] = x;
@@ -1018,6 +1024,7 @@ async function makePythonGrader() {
       return;
     }
     wait(attempt ? 90000 : 30000);
+    total = setTimeout(() => end(`total limit, ${o.totalMs / 1000} s`), o.totalMs);
     child.on('error', (e) => end('spawn: ' + e.message));
     child.stdin.on('error', () => {});
     child.stderr.on('data', (d) => { err += d; });
@@ -1043,7 +1050,7 @@ async function makePythonGrader() {
   // A grading that hits a limit does have a result: the page stops such code too, so it does not pass.
   let retries = 0;
   const gradeMany = async (code, qs, opt = {}) => {
-    const o = { limitMs: PY_LIMIT_MS, ...opt };
+    const o = { limitMs: PY_LIMIT_MS, totalMs: PY_TOTAL_MS, ...opt };
     const want = qs.map(checksOf), got = want.map(() => []), stuck = new Set();
     let failed = '';
     for (let attempt = 0; ;) {
@@ -1051,7 +1058,7 @@ async function makePythonGrader() {
       if (!why) break;
       if (why === 'limit') continue;
       failed = why;
-      if (attempt++) break;
+      if (attempt++ || why.startsWith('total limit')) break;
       if (!opt.limitMs) retries++;
       await new Promise((r) => setTimeout(r, 300));
     }
@@ -1070,11 +1077,13 @@ async function makePythonGrader() {
     const q = (setup) => ({ id: 'selftest', setup, assertion: { type: 'binding', name: 'x', value: 1 } });
     const three = [q('go = True'), q('go = False'), q('go = True\n')];
     const quick = { limitMs: 1000 };
-    const [mem, time, late, once, always] = await Promise.all([
+    const [mem, time, late, forged, tooLong, once, always] = await Promise.all([
       gradeMany('k = 2\nwhile k < 11:\n    kept.append([k] * 99)', [q('kept = []')], { limitMs: 10000 }),
       gradeMany('while go:\n    pass\nx = 1', three, quick),
       gradeMany('def slow():\n    while True: pass\nx = 1',
         [{ ...q(''), assertion: { type: 'call', call: 'slow()', expected: 1 } }, q('')], quick),
+      gradeMany('import sys\nwhile True:\n    sys.__stdout__.write(\'"ran"\\n\')', [q('')], quick),
+      gradeMany('import time\ntime.sleep(0.4)\nx = 1', Array.from({ length: 40 }, () => q('')), { limitMs: 20000, totalMs: 4000 }),
       gradeMany('x = 1', three, { limitMs: 20000, drop: (attempt) => !attempt }),
       gradeMany('x = 1', three, { limitMs: 20000, drop: () => true }),
     ]);
@@ -1083,6 +1092,8 @@ async function makePythonGrader() {
       ['a loop that fills the memory', is(mem, 'limit') && (process.platform === 'darwin' || /memory/.test(mem[0].detail))],
       ['a loop without end, for some of the questions', is(time, 'limit,ok,limit')],
       ['a call without end', is(late, 'limit,ok')],
+      ['a loop that prints "ran" for ever', is(forged, 'limit')],
+      ['a process over its total limit', missing(tooLong) > 0 && /total limit/.test(tooLong[39].detail)],
       ['a result that is missing once', is(once, 'ok,ok,ok') && !missing(once)],
       ['a result that stays missing', is(always, 'ok,ok,missing') && missing(always) === 1],
     ].filter(([, ok]) => !ok).map(([what]) => what);
