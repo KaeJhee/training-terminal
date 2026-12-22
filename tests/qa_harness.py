@@ -122,16 +122,49 @@ def strip_comments(s):
                 i += 1
             continue
         if c == '/' and i + 1 < n and s[i + 1] == '*':
-            i += 2
-            while i + 1 < n and not (s[i] == '*' and s[i + 1] == '/'):
-                i += 1
-            if i + 1 < n:
-                i += 2
-            out.append(' ')
+            # Block comments nest; an open one stays in the text as `/*`.
+            end = _comment_end(s, i)
+            out.append(' /*' if end < 0 else ' ')
+            i = n if end < 0 else end
             continue
         out.append(c)
         i += 1
     return ''.join(out)
+
+
+def _comment_end(s, i):
+    depth = 0
+    while i + 1 < len(s):
+        if s.startswith('/*', i):
+            depth += 1
+            i += 2
+        elif s.startswith('*/', i):
+            depth -= 1
+            i += 2
+            if not depth:
+                return i
+        else:
+            i += 1
+    return -1
+
+
+def _split_token(out, prev, s, j):
+    """Mirrors RustEngine._splitToken: white space inside one sign or number."""
+    nxt = s[j] if j < len(s) else ''
+    after = s[j + 1] if j + 1 < len(s) else ''
+    if prev == ':':
+        return nxt == ':' and after != ':'
+    if nxt == '=':
+        return prev != '' and prev in '=!<+-*/%^&|' and after not in ('=', '>')
+    if nxt == '>':
+        return prev in ('-', '=')
+    if prev == '.':
+        if not _digit(nxt):
+            return False
+    elif not (nxt == '.' and _digit(prev) and _digit(after)):
+        return False
+    tail = ''.join(out[-40:])
+    return re.search(r'(^|[^A-Za-z0-9_.])[0-9][0-9_]*' + (r'\.' if prev == '.' else '') + r'\Z', tail) is not None
 
 
 def normalize(s):
@@ -199,14 +232,14 @@ def normalize(s):
                 j += 1
             prev = out[-1][-1] if out else ''
             nxt = s[j] if j < n else ''
-            if WORD_RE.match(prev) and WORD_RE.match(nxt):
+            if (WORD_RE.match(prev) and WORD_RE.match(nxt)) or _split_token(out, prev, s, j):
                 out.append(' ')
             i = j
             continue
         out.append(c)
         i += 1
     result = ''.join(out)
-    result = re.sub(r",(\s*[\)\]\}])", r"\1", result)
+    result = re.sub(r"([^(\[{,;]),(?=[\)\]\}])", r"\1", result)
     return result.strip()
 
 
@@ -481,7 +514,7 @@ def _strip_use(s):
         at_stmt = i == 0 or s[i - 1] in ';{}'
         if at_stmt and (_kw_at(s, i, 'use') or (_kw_at(s, i, 'pub') and s.startswith('pub use ', i))):
             end = s.find(';', i)
-            if end >= 0:
+            if end >= 0 and _RE_USE.match(s[i:end]) and not _kw_at(s, end + 1, 'else'):
                 i = end + 1
                 continue
         out.append(s[i])
@@ -489,20 +522,105 @@ def _strip_use(s):
     return ''.join(out)
 
 
-def _strip_attrs(s):
-    out = []
+# Mirrors RustEngine._attrOk and its statics: attributes that change nothing.
+_LIT = '\x01[^\x01\x02]\x02'
+_PUB = r'^(pub(\([^()]*\))? ?)?'
+_RE_ITEM = re.compile(_PUB + r'(const|async|unsafe|extern|fn|struct|enum|trait|type|static|mod|impl)(?![A-Za-z0-9_$])')
+_RE_FN = re.compile(_PUB + r'(const )?(async )?(unsafe )?(extern ?(' + _LIT + r')? ?)?fn ')
+_RE_DATA = re.compile(_PUB + r'(struct|enum) ')
+_RE_USE = re.compile(r'^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z][A-Za-z0-9_]*::)[A-Za-z0-9_:{},* ]+\Z')
+_RE_LINT = re.compile(r'^(allow|warn|expect)\((.*)\)\Z')
+_RE_LINT_NAME = re.compile(r'^[a-z_][a-z0-9_]*(::[a-z_][a-z0-9_]*)?\Z')
+_RE_FIELD = re.compile(_PUB + r'[a-z_][a-z0-9_]*:(?!:)')
+_RE_FN_ATTR = re.compile(r'^(inline(\((always|never)\))?|cold|no_mangle|unsafe\(no_mangle\))\Z')
+_DERIVES = {'Debug': '', 'Clone': '', 'Default': '', 'Hash': '', 'PartialEq': '', 'Copy': 'Clone', 'Eq': 'PartialEq',
+            'PartialOrd': 'PartialEq', 'Ord': 'Eq,PartialOrd'}
+
+
+def _attr_at(s, i):
+    inner = s.startswith('#![', i)
+    if not inner and not s.startswith('#[', i):
+        return None
+    b = i + (2 if inner else 1)
+    e = _close_idx(s, b)
+    return (e + 1, s[b + 1:e], inner) if e > 0 else None
+
+
+def _attr_ok(body, nxt, prev, inner):
+    lint = _RE_LINT.match(body)
+    if lint:
+        names = lint.group(2).split(',')
+        if len(names) > 1 and re.match(r'^reason=' + _LIT + r'\Z', names[-1]):
+            names.pop()
+        if not all(_RE_LINT_NAME.match(x) for x in names):
+            return False
+        return bool(inner or nxt.startswith('let ') or _RE_ITEM.match(nxt)
+                    or (prev != '' and prev in '{,(' and _RE_FIELD.match(nxt)))
+    if inner:
+        return False
+    if body == 'rustfmt::skip':
+        return bool(nxt.startswith('let ') or _RE_ITEM.match(nxt))
+    if re.match(r'^doc=' + _LIT + r'\Z', body) or body == 'deprecated':
+        return bool(_RE_ITEM.match(nxt))
+    if _RE_FN_ATTR.match(body):
+        return bool(_RE_FN.match(nxt))
+    if body == 'must_use':
+        return bool(nxt.startswith('let ') or _RE_FN.match(nxt) or _RE_DATA.match(nxt))
+    if body in ('non_exhaustive', 'repr(C)'):
+        return bool(_RE_DATA.match(nxt))
+    dv = re.match(r'^derive\(([A-Za-z,]*)\)\Z', body)
+    if not dv or not _RE_DATA.match(nxt):
+        return False
+    has = dv.group(1).split(',')
+    return len(set(has)) == len(has) and all(
+        x in _DERIVES and (not _DERIVES[x] or all(y in has for y in _DERIVES[x].split(','))) for x in has)
+
+
+def _attrs(s):
+    """[text without the attributes that change nothing, the first one that stays or '']."""
+    out = ''
+    bad = ''
     i = 0
-    n = len(s)
-    while i < n:
-        if s[i] == '#' and (s.startswith('#[', i) or s.startswith('#![', i)):
-            b = s.index('[', i)
-            e = _close_idx(s, b)
-            if e > 0:
-                i = e + 1
-                continue
-        out.append(s[i])
-        i += 1
-    return ''.join(out)
+    top = True
+    while i < len(s):
+        at = _attr_at(s, i) if s[i] == '#' else None
+        if not at:
+            out += s[i]
+            i += 1
+            top = False
+            continue
+        end, body, inner = at
+        j = end
+        nx = _attr_at(s, j)
+        while nx:
+            j = nx[0]
+            nx = _attr_at(s, j)
+        prev = out[-1:]
+        place = top if inner else (prev == '' or prev in ';{},(')
+        if place and _attr_ok(body, s[j:j + 200], prev, inner):
+            i = end
+            if not inner:
+                top = False
+            continue
+        if not bad:
+            bad = s[i:end]
+        out += s[i:end]
+        i = end
+        top = False
+    return out, bad
+
+
+def _strip_attrs(s):
+    return _attrs(s)[0]
+
+
+def refused(norm):
+    """Mirrors RustEngine._refused."""
+    m, lits = mask_literals(norm)
+    if m.endswith('/*'):
+        return 'the comment that starts with `/*` never ends: close it with `*/`'
+    bad = _attrs(_strip_use(m))[1]
+    return '`' + truncate(unmask_literals(bad, lits), 40) + '` does not belong here: leave it out' if bad else ''
 
 
 _RE_TRAIT_HDR = re.compile(r"^(pub(\([^)]*\))? ?)?(unsafe )?trait\b")
@@ -510,9 +628,23 @@ _RE_IMPL_HDR = re.compile(r"^(unsafe )?impl\b")
 _RE_FOR = re.compile(r"(?<![A-Za-z0-9_$])for(?![A-Za-z0-9_$])")
 
 
+def _pub_ok(s, i, last, ctx):
+    prev = s[i - 1] if i > 0 else ''
+    w = s[i:i + 200]
+    end = re.match(r'pub(\([^()]*\))? ?', w).end()
+    nxt = s[i + end:i + end + 200]
+    if ctx == 'struct':
+        return prev in ('{', ',') and re.match(r'[a-z_][A-Za-z0-9_]*:(?!:)', nxt) is not None
+    if ctx != 'other':
+        return False
+    if prev in ('(', ',') and re.match(r'struct\b[^(]*\(', s[last:i]):
+        return True
+    return (prev == '' or prev in ';{}') and _RE_ITEM.match(nxt) is not None and not re.match(r'(pub|impl)\b', nxt)
+
+
 def _strip_pub(s):
-    """Drop `pub` / `pub(crate)` except inside trait and trait-impl bodies,
-    where a visibility qualifier is a compile error."""
+    """Drop `pub` / `pub(crate)` in front of an item or a struct field, never
+    inside a trait or a trait-impl body. `pub let` stays."""
     out = []
     stack = []
     last = 0
@@ -526,6 +658,8 @@ def _strip_pub(s):
                 stack.append('trait')
             elif _RE_IMPL_HDR.match(hdr) and _RE_FOR.search(hdr):
                 stack.append('timpl')
+            elif re.match(r'^(pub(\([^)]*\))? ?)?struct\b', hdr):
+                stack.append('struct')
             else:
                 stack.append('other')
             last = i + 1
@@ -535,7 +669,7 @@ def _strip_pub(s):
             last = i + 1
         elif c == ';':
             last = i + 1
-        elif _kw_at(s, i, 'pub') and (not stack or stack[-1] == 'other'):
+        elif _kw_at(s, i, 'pub') and _pub_ok(s, i, last, stack[-1] if stack else 'other'):
             j = i + 3
             if j < n and s[j] == '(':
                 k = _close_idx(s, j)
@@ -1117,6 +1251,8 @@ def _parse_arms(body):
             nxt = end + 1 if end < n and body[end] == ',' else end
         else:
             end = _expr_end(body, e)
+            if end < n and body[end] != ',':
+                return None   # `1 => "one";` is no arm
             nxt = end + 1
         arms.append((pat, body[e:end]))
         i = nxt
@@ -1304,6 +1440,8 @@ def strip_let_annotations(text):
             hdr_end = eq if 0 <= eq < end else end
             lhs = m[hs:hdr_end]
             c = _top_colon(lhs)
+            if c == len(lhs) - 1:
+                c = -1   # `let x: = 1`: the type is missing
             init = m[eq + 1:end] if 0 <= eq < end else ''
             out.append(m[last:hs])
             if c >= 0:
@@ -1532,6 +1670,10 @@ def grade_pattern(user_code, question):
     tags = question.get('grader_tags', []) or []
     forms = user_forms(user_code, a)
     user_norm, user_canon, user_bare = forms['norm'], forms['canon'], forms['bare']
+
+    no = refused(user_norm)
+    if no:
+        return {'ok': False, 'detail': no}
 
     for f in (a.get('forbidden') or []):
         f_norm = normalize(f)

@@ -160,6 +160,18 @@ jobs:
           fi
           exit $status
 
+      - name: First steps of a new learner in all seven tracks (docs/v5/README.md 5, Checkpoint B)
+        shell: bash
+        run: |
+          set +e
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
+            node tests/first_steps.mjs http://127.0.0.1:8765/ 2>&1 | tee /tmp/first_steps.out
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            { grep -A2 '^FAIL' /tmp/first_steps.out || tail -25 /tmp/first_steps.out; } | head -60 | sed 's/^/::error title=first_steps::/'
+          fi
+          exit $status
+
       - name: Engine regression checks (terminal, JS sandbox, SQL/Python workers, CSP, service worker)
         shell: bash
         run: |

@@ -59,8 +59,8 @@
  *    input); the first one that is not (or that differs from its listing)
  *    is printed, old and new, and the run exits 1. A listed record that no
  *    longer differs fails too, and so does a listed record outside
- *    EXPECTED_CLASS (E4-1b's one intended class: cpp records whose input
- *    holds `nvcuda` and that does not turn a reject into an accept; a later
+ *    EXPECTED_CLASS (cpp records whose input holds `nvcuda` and that do not
+ *    turn a reject into an accept; answers refused on both sides, or now and by the red-team set; a later
  *    intended change edits it with its listing). The sorted JSON lines of both sides go to
  *    --out (default: the OS temp directory) with their sha256.
  *    --write-expected rewrites tests/engine_diff_expected.json with the
@@ -315,12 +315,19 @@ function renameIsomorphism(engines) {
  * Shared by the differential and --selftest
  * ---------------------------------------------------------------------- */
 
-/* The only class of difference E4-1b may list (HIP spec 2.1): cpp records
- * whose input holds `nvcuda`, none of them turning a reject into an accept. */
+/* The classes of difference that may be listed: cpp records whose input
+ * holds `nvcuda`, none of them turning a reject into an accept (E4-1b, HIP
+ * spec 2.1); answers refused before and after with another message; and an
+ * answer that is refused now and is a `reject` of the red-team set (v5.0
+ * chunk 11: numbers, second parameter lists). */
+const REDTEAM_REJECTS = new Set(['cpp', 'cuda'].flatMap((t) => JSON.parse(fs.readFileSync(path.join(REPO, 'tests', `redteam_${t}.json`), 'utf8'))
+  .filter((c) => c.expect === 'reject').map((c) => /^[a-z]+_[a-z]+_\d+/.exec(c.id)[0] + '\n' + c.input)));
 const isOk = (rec) => !!(rec && rec.grade && rec.grade.ok === true);
 const EXPECTED_CLASS = {
-  about: 'cpp records whose input holds `nvcuda`, never reject -> accept (E4-1b)',
-  ok: (x) => x.track === 'cpp' && /nvcuda/.test(String(x.before && x.before.input)) && /nvcuda/.test(String(x.after && x.after.input))
+  about: 'cpp records whose input holds `nvcuda`, never reject -> accept (E4-1b), an answer refused before and after, or one refused now that is a red-team `reject`',
+  ok: (x) => (x.before && x.after && x.before.grade && x.after.grade && x.after.grade.ok === false
+      && (x.before.grade.ok === false || REDTEAM_REJECTS.has(x.before.qid + '\n' + x.before.input)))
+    || x.track === 'cpp' && /nvcuda/.test(String(x.before && x.before.input)) && /nvcuda/.test(String(x.after && x.after.input))
     && !(isOk(x.after) && !isOk(x.before)),
 };
 /** A track graded on fewer inputs is not a proof (V1-m3). */

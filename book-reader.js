@@ -844,10 +844,9 @@
     return (code) => {
       const got = toks(code);
       if (got.err) {
-        const word = /string/.test(got.err) ? 'a text has no closing `"`.' : /character/.test(got.err) ? "a `'` has no partner." : /comment/.test(got.err) ? 'a comment has no end.' : got.err + '.';
+        const word = /string/.test(got.err) ? 'a text has no closing `"`.' : /character/.test(got.err) ? "a `'` has no partner." : /comment/.test(got.err) ? 'a comment has no end.' : /octal/.test(got.err) ? 'a number that starts with 0 has no 8 or 9. Leave out the 0.' : got.err + '.';
         return { no: `${lang} would stop here: ${word}` };
       }
-      if (got.some((x) => /^0'?\d+$/.test(x.t.raw) && !WHOLE.test(x.t.raw))) return { no: `${lang} would stop here: a number that starts with 0 has no 8 or 9. Leave out the 0.` };
       const values = fits(got, plain);
       if (values) return { out: d.output.join('\n').replace(/\{\{(.*?)\}\}/g, (m, x) => String(sum(x.split(':')[0], values))) };
       if (plain.some((t, i) => t.t.v === ';' && fits(got, plain.filter((x, k) => k !== i)))) return { no: `${lang} would stop here: a \`;\` is missing.` };

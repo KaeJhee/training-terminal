@@ -12706,11 +12706,13 @@
       const btn = (e) => e.target && e.target.closest && e.target.closest('[data-beg]');
       document.addEventListener('mousedown', (e) => { if (btn(e)) e.preventDefault(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && this.held(app, e)) e.preventDefault(); });   // Enter held on a button
-      document.addEventListener('click', (e) => { const b = btn(e); if (b && !this.twice(e)) this.pick(app, b.dataset.beg, b.parentNode.id, e); });
+      document.addEventListener('click', (e) => { const b = btn(e); if (b) this.pick(app, b.dataset.beg, b.parentNode.id, e); });
+      // Before anything else sees it: after the last step a panel tab, a Start button or SUBMIT may stand under the finger.
+      document.addEventListener('click', (e) => { if (this.twice(app, e)) { e.preventDefault(); e.stopPropagation(); } }, true);
     },
     /** The second half of a double click: it was not meant for the new step. In
-     *  the exam no touch that soon counts either: an answer there is final. */
-    twice(e) { return (e.pointerType === 'mouse' ? e.detail > 1 : this._strict && e.detail > 0) && e.timeStamp - this._t < 350; },
+     *  the exam, and when the tier just ended, no touch that soon counts either. */
+    twice(app, e) { return (e.pointerType === 'mouse' ? e.detail > 1 : (this._strict || !app._beg) && e.detail > 0) && e.timeStamp - this._t < 350; },
     /** Enter that began in the tier and is still down, also when its answer led out. */
     held(app, e) { if (!e.repeat) this._held = !!app._beg; return e.repeat && (this._held || !!app._beg); },
     _exam: (app) => !!app._beg && app._beg.mode === 'exam',
@@ -18999,6 +19001,9 @@
       const tags = question.grader_tags || [];
       const forms = R.userForms(userCode, a);
 
+      const refused = R._refused(forms.norm);
+      if (refused) return { ok: false, detail: refused };
+
       for (const f of (a.forbidden || [])) {
         const fNorm = R.normalize(f);
         if (fNorm && forms.norm.indexOf(fNorm) !== -1) {
@@ -19080,16 +19085,27 @@
           continue;
         }
         if (c === '/' && s[i + 1] === '*') {
-          i += 2;
-          while (i + 1 < n && !(s[i] === '*' && s[i + 1] === '/')) i += 1;
-          if (i + 1 < n) i += 2;
-          out += ' ';
+          // Block comments nest. One that is never closed stays in the text
+          // as `/*`, so nothing with it can equal a key.
+          const end = RustEngine._commentEnd(s, i);
+          out += end < 0 ? ' /*' : ' ';
+          i = end < 0 ? n : end;
           continue;
         }
         out += c;
         i += 1;
       }
       return out;
+    }
+    /* The index after the block comment that opens at i, or -1. */
+    static _commentEnd(s, i) {
+      let depth = 0;
+      while (i + 1 < s.length) {
+        if (s[i] === '/' && s[i + 1] === '*') { depth += 1; i += 2; }
+        else if (s[i] === '*' && s[i + 1] === '/') { depth -= 1; i += 2; if (!depth) return i; }
+        else i += 1;
+      }
+      return -1;
     }
     /* ---------- canonicalisation (v4.0.6) ----------
      * Every pass works on normalize()d text with string and char literals
@@ -19265,27 +19281,88 @@
         const atStmt = i === 0 || ';{}'.indexOf(s[i - 1]) !== -1;
         if (atStmt && (R._kwAt(s, i, 'use') || (R._kwAt(s, i, 'pub') && s.startsWith('pub use ', i)))) {
           const end = s.indexOf(';', i);
-          if (end >= 0) { i = end + 1; continue; }
+          // A path that can exist: the standard library, a path word, or a
+          // type in scope. `use x;` does not compile.
+          if (end >= 0 && R._USE_RE.test(s.slice(i, end)) && !R._kwAt(s, end + 1, 'else')) { i = end + 1; continue; }
         }
         out += s[i]; i += 1;
       }
       return out;
     }
-    static _stripAttrs(s) {
+    static get _ITEM_RE() { return /^(pub(\([^()]*\))? ?)?(const|async|unsafe|extern|fn|struct|enum|trait|type|static|mod|impl)(?![A-Za-z0-9_$])/; }
+    static get _FN_RE() { return /^(pub(\([^()]*\))? ?)?(const )?(async )?(unsafe )?(extern ?(\x01[^\x01\x02]\x02)? ?)?fn /; }
+    static get _DATA_RE() { return /^(pub(\([^()]*\))? ?)?(struct|enum) /; }
+    static get _USE_RE() { return /^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z][A-Za-z0-9_]*::)[A-Za-z0-9_:{},* ]+$/; }
+    /* The attribute at i: {end, body, inner}, or null. */
+    static _attrAt(s, i) {
+      const inner = s.startsWith('#![', i);
+      if (!inner && !s.startsWith('#[', i)) return null;
+      const b = i + (inner ? 2 : 1);
+      const e = RustEngine._closeIdx(s, b);
+      return e > 0 ? { end: e + 1, body: s.slice(b + 1, e), inner } : null;
+    }
+    /* True when Rust takes the attribute `body` in front of `next` and it
+     * changes nothing the page grades. A closed list: an unknown name, a
+     * known one in front of the wrong thing, and `cfg` / `test` (they can
+     * take the code away) are not dropped, so the answer is refused. */
+    static _attrOk(body, next, prev, inner) {
+      const R = RustEngine;
+      const lint = /^(allow|warn|expect)\((.*)\)$/.exec(body);
+      if (lint) {
+        const names = lint[2].split(',');
+        if (names.length > 1 && /^reason=\x01[^\x01\x02]\x02$/.test(names[names.length - 1])) names.pop();
+        if (!names.every((x) => /^[a-z_][a-z0-9_]*(::[a-z_][a-z0-9_]*)?$/.test(x))) return false;
+        return inner || /^let /.test(next) || R._ITEM_RE.test(next)
+          || (prev !== '' && '{,('.indexOf(prev) !== -1 && /^(pub(\([^()]*\))? ?)?[a-z_][a-z0-9_]*:(?!:)/.test(next));
+      }
+      if (inner) return false;
+      if (body === 'rustfmt::skip') return /^let /.test(next) || R._ITEM_RE.test(next);
+      if (/^doc=\x01[^\x01\x02]\x02$/.test(body) || body === 'deprecated') return R._ITEM_RE.test(next);
+      if (/^(inline(\((always|never)\))?|cold|no_mangle|unsafe\(no_mangle\))$/.test(body)) return R._FN_RE.test(next);
+      if (body === 'must_use') return /^let /.test(next) || R._FN_RE.test(next) || R._DATA_RE.test(next);
+      if (body === 'non_exhaustive' || body === 'repr(C)') return R._DATA_RE.test(next);
+      const dv = /^derive\(([A-Za-z,]*)\)$/.exec(body);
+      if (!dv || !R._DATA_RE.test(next)) return false;
+      const NEEDS = { Debug: '', Clone: '', Default: '', Hash: '', PartialEq: '', Copy: 'Clone', Eq: 'PartialEq', PartialOrd: 'PartialEq', Ord: 'Eq,PartialOrd' };
+      const has = dv[1].split(',');
+      return new Set(has).size === has.length && has.every((x) => Object.prototype.hasOwnProperty.call(NEEDS, x)
+        && (!NEEDS[x] || NEEDS[x].split(',').every((y) => has.indexOf(y) !== -1)));
+    }
+    /* Drop the attributes that change nothing. Returns [text, the first one
+     * that stays or '']. */
+    static _attrs(s) {
+      const R = RustEngine;
       let out = '';
+      let bad = '';
       let i = 0;
+      let top = true;   // only inner attributes so far
       while (i < s.length) {
-        if (s[i] === '#' && (s.startsWith('#[', i) || s.startsWith('#![', i))) {
-          const b = s.indexOf('[', i);
-          const e = RustEngine._closeIdx(s, b);
-          if (e > 0) { i = e + 1; continue; }
-        }
-        out += s[i]; i += 1;
+        const at = s[i] === '#' ? R._attrAt(s, i) : null;
+        if (!at) { out += s[i]; i += 1; top = false; continue; }
+        let j = at.end;
+        for (let nx = R._attrAt(s, j); nx; nx = R._attrAt(s, j)) j = nx.end;
+        const prev = out.slice(-1);
+        const place = at.inner ? top : (prev === '' || ';{},('.indexOf(prev) !== -1);
+        if (place && R._attrOk(at.body, s.slice(j, j + 200), prev, at.inner)) { i = at.end; if (!at.inner) top = false; continue; }
+        if (!bad) bad = s.slice(i, at.end);
+        out += s.slice(i, at.end);
+        i = at.end;
+        top = false;
       }
-      return out;
+      return [out, bad];
     }
-    /* Drop `pub` / `pub(crate)` except inside trait and trait-impl bodies,
-     * where a visibility qualifier is a compile error. */
+    static _stripAttrs(s) { return RustEngine._attrs(s)[0]; }
+    /* Code no Rust compiler takes, said in words: '' when there is none. */
+    static _refused(norm) {
+      const R = RustEngine;
+      const ml = R.maskLiterals(norm);
+      if (ml[0].endsWith('/*')) return 'the comment that starts with `/*` never ends: close it with `*/`';
+      const bad = R._attrs(R._stripUse(ml[0]))[1];
+      return bad ? '`' + truncate(R.unmaskLiterals(bad, ml[1]), 40) + '` does not belong here: leave it out' : '';
+    }
+    /* Drop `pub` / `pub(crate)` where Rust takes it: in front of an item or
+     * a struct field, and never inside a trait or a trait-impl body. `pub
+     * let` stays, so it cannot equal a key. */
     static _stripPub(s) {
       const R = RustEngine;
       let out = '';
@@ -19299,6 +19376,7 @@
           const hdr = s.slice(last, i);
           if (/^(pub(\([^)]*\))? ?)?(unsafe )?trait\b/.test(hdr)) stack.push('trait');
           else if (/^(unsafe )?impl\b/.test(hdr) && /(^|[^A-Za-z0-9_$])for(?![A-Za-z0-9_$])/.test(hdr)) stack.push('timpl');
+          else if (/^(pub(\([^)]*\))? ?)?struct\b/.test(hdr)) stack.push('struct');
           else stack.push('other');
           last = i + 1;
         } else if (c === '}') {
@@ -19306,7 +19384,7 @@
           last = i + 1;
         } else if (c === ';') {
           last = i + 1;
-        } else if (R._kwAt(s, i, 'pub') && (!stack.length || stack[stack.length - 1] === 'other')) {
+        } else if (R._kwAt(s, i, 'pub') && R._pubOk(s, i, last, stack.length ? stack[stack.length - 1] : 'other')) {
           let j = i + 3;
           if (j < n && s[j] === '(') {
             const k = R._closeIdx(s, j);
@@ -19320,6 +19398,16 @@
         out += c; i += 1;
       }
       return out;
+    }
+
+    static _pubOk(s, i, last, ctx) {
+      const prev = i > 0 ? s[i - 1] : '';
+      const m = /^pub(\([^()]*\))? ?/.exec(s.slice(i, i + 200));
+      const next = s.slice(i + m[0].length, i + m[0].length + 200);
+      if (ctx === 'struct') return (prev === '{' || prev === ',') && /^[a-z_][A-Za-z0-9_]*:(?!:)/.test(next);
+      if (ctx !== 'other') return false;
+      if ((prev === '(' || prev === ',') && /^struct\b[^(]*\(/.test(s.slice(last, i))) return true;
+      return (prev === '' || ';{}'.indexOf(prev) !== -1) && RustEngine._ITEM_RE.test(next) && !/^(pub|impl)\b/.test(next);
     }
 
     static _rewriteFmtArgs(args, fi, lits) {
@@ -19809,6 +19897,7 @@
           nxt = (end < n && body[end] === ',') ? end + 1 : end;
         } else {
           end = R._exprEnd(body, e);
+          if (end < n && body[end] !== ',') return null;   // `1 => "one";` is no arm
           nxt = end + 1;
         }
         arms.push([pat, body.slice(e, end)]);
@@ -19992,7 +20081,8 @@
           const end = R._stmtEnd(m, hs);
           const hdrEnd = (eq >= 0 && eq < end) ? eq : end;
           const lhs = m.slice(hs, hdrEnd);
-          const c = R._topColon(lhs);
+          let c = R._topColon(lhs);
+          if (c === lhs.length - 1) c = -1;   // `let x: = 1`: the type is missing
           const init = (eq >= 0 && eq < end) ? m.slice(eq + 1, end) : '';
           out += m.slice(last, hs);
           if (c >= 0) {
@@ -20213,7 +20303,7 @@
           while (j < n && /\s/.test(s[j])) j += 1;
           const prev = out.length > 0 ? out[out.length - 1].slice(-1) : '';
           const next = j < n ? s[j] : '';
-          if (wordRe.test(prev) && wordRe.test(next)) out.push(' ');
+          if ((wordRe.test(prev) && wordRe.test(next)) || RustEngine._splitToken(out, prev, s, j)) out.push(' ');
           i = j;
           continue;
         }
@@ -20221,8 +20311,25 @@
         i += 1;
       }
       let result = out.join('');
-      result = result.replace(/,(\s*[\)\]\}])/g, '$1');
+      // A trailing comma goes, but only behind something: `f(,)` is no Rust.
+      result = result.replace(/([^(\[{,;]),(?=[\)\]\}])/g, '$1');
       return result.trim();
+    }
+
+    /* True when the white space before s[j] splits what Rust reads as one
+     * sign or one number (`: :`, `= =`, `0. 5`). It must stay in the text:
+     * dropped, the broken code would equal a key. `a: ::std::x` and
+     * `$(..),* => x` are fine as they are. */
+    static _splitToken(out, prev, s, j) {
+      const next = j < s.length ? s[j] : '';
+      const after = j + 1 < s.length ? s[j + 1] : '';
+      if (prev === ':') return next === ':' && after !== ':';
+      if (next === '=') return prev !== '' && '=!<+-*/%^&|'.indexOf(prev) !== -1 && after !== '=' && after !== '>';
+      if (next === '>') return prev === '-' || prev === '=';
+      const digit = RustEngine._digit;
+      if (prev === '.' ? !digit(next) : !(next === '.' && digit(prev) && digit(after))) return false;
+      const tail = out.slice(-40).join('');
+      return (prev === '.' ? /(^|[^A-Za-z0-9_.])[0-9][0-9_]*\.$/ : /(^|[^A-Za-z0-9_.])[0-9][0-9_]*$/).test(tail);
     }
 
     /* Reverse map: canonical(alt) → canonical(key). Sorted by alt length
@@ -20680,8 +20787,11 @@
       return cands[cands.length - 1];
     }
 
+    /** The number at src[i] as a token. A `'` counts only between two digits
+     *  ([lex.icon]), so `4'` ends before it and the rest is an open character
+     *  literal. `bad` says why a text that looks like a number is none. */
     static _number(src, i) {
-      const m = /^(?:0[xX][0-9a-fA-F']*(?:\.[0-9a-fA-F']*)?(?:[pP][+-]?[0-9]+)?|0[bB][01']+|[0-9][0-9']*(?:\.[0-9']*)?(?:[eE][+-]?[0-9]+)?|\.[0-9][0-9']*(?:[eE][+-]?[0-9]+)?)([A-Za-z_][A-Za-z0-9_]*)?/.exec(src.slice(i));
+      const m = /^(?:0[xX][0-9a-fA-F](?:'?[0-9a-fA-F])*(?:\.(?:[0-9a-fA-F](?:'?[0-9a-fA-F])*)?)?(?:[pP][+-]?[0-9](?:'?[0-9])*)?|0[bB][01](?:'?[01])*|[0-9](?:'?[0-9])*(?:\.(?:[0-9](?:'?[0-9])*)?)?(?:[eE][+-]?[0-9](?:'?[0-9])*)?|\.[0-9](?:'?[0-9])*(?:[eE][+-]?[0-9](?:'?[0-9])*)?)([A-Za-z_][A-Za-z0-9_]*)?/.exec(src.slice(i));
       if (!m) return null;
       const raw = m[0];
       const suf = m[1] || '';
@@ -20690,6 +20800,9 @@
       const isBin = /^0[bB]/.test(body);
       const isFloat = isHex ? /[.pP]/.test(body) : (!isBin && /[.eE]/.test(body));
       const tok = { t: 'num', raw, s: i, e: i + raw.length };
+      if (isHex && isFloat && !/[pP]/.test(body)) tok.bad = 'a hexadecimal number with a dot needs a `p` exponent';
+      else if (!isFloat && !isHex && !isBin && /^[fF]$/.test(suf)) tok.bad = 'the `' + suf + '` needs a decimal point before it';
+      else if (!isFloat && !isHex && !isBin && /^0[0-9]*[89]/.test(body)) tok.bad = 'a whole number that starts with 0 is octal, with the digits 0 to 7';
       if (isFloat || (suf && /^[fF]$/.test(suf) && !isHex && !isBin)) {
         let x = isHex ? NaN : parseFloat(body);
         if (isHex) {
@@ -20831,6 +20944,7 @@
         }
         if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
           const tk = E._number(src, i);
+          if (tk && tk.bad) return { err: '`' + truncate(tk.raw, 40) + '` is not a number in C++: ' + tk.bad };
           if (tk) { tk.nl = tnl; toks.push(tk); i = tk.e; continue; }
         }
         // CUDA launch tokens (profile C only).
@@ -21128,6 +21242,7 @@
         if (!spec.tn && !spec.words.length) fail('expected a type');
         const d = parseDeclarator({ abstract: true });
         if (d.name) fail('a type-id has no name');
+        if (spec.storage.length) spec.stray = spec.storage.join(' ');   // `vector<int static>`: it prints as no other type
         return fin({ k: 'typeid', spec, d }, s);
       };
 
@@ -21231,11 +21346,14 @@
             i++;
             const size = isP(']') ? null : withGT(false, () => parseExpr());
             expect(']');
+            if (d.suffix.some((x) => x.k === 'fn')) fail('a function cannot return an array');
             d.suffix.push({ k: 'arr', size });
             continue;
           }
           if (isP('(') && !o.noFn && (o.forceFn || (o.abstract && !d.name) || looksLikeParams())) {
             if (o.abstract && !d.name && !looksLikeParams()) break;
+            // [dcl.fct]: no function returns a function, no array holds one.
+            if (d.suffix.length) fail('a second parameter list');
             d.suffix.push(parseFnSuffix());
             continue;
           }
@@ -21765,6 +21883,7 @@
               params.push(fin({ k: 'tparam', kw, name, def, pack }, ps));
             } else {
               const spec = parseDeclSpec({ noClassDef: true });
+              if (spec.storage.length) fail('a storage class on a template parameter');
               const d = withGT(true, () => parseDeclarator({ abstract: true }));
               const def = eat('=') ? withGT(true, () => parseBin(4)) : null;
               params.push(fin({ k: 'ntparam', spec, d, def }, ps));
@@ -22233,7 +22352,7 @@
       const cv = [];
       if (spec.cv.includes('const')) cv.push('const');
       if (spec.cv.includes('volatile')) cv.push('volatile');
-      let t = (cv.length ? cv.join(' ') + ' ' : '') + base;
+      let t = (spec.stray ? spec.stray + ' ' : '') + (cv.length ? cv.join(' ') + ' ' : '') + base;
       for (const op of (d && d.ops) || []) {
         if (op.op === '*') {
           t += '*';
@@ -22244,6 +22363,12 @@
       }
       for (const sx of (d && d.suffix) || []) {
         if (sx.k === 'arr') t += '[' + (sx.size ? E._boundText(sx.size, cx) : '') + ']';
+        else if (sx.k === 'fn') {
+          // A function type names its parameter types; a top-level const on
+          // one is no part of it ([dcl.fct]/5).
+          t += '(' + sx.params.map((p) => (p.k !== 'param' ? '...'
+            : E._normType(p.d.ops.length ? p.spec : Object.assign({}, p.spec, { cv: [] }), p.d, cx))).filter((x) => x !== 'void').join(',') + ')';
+        }
       }
       return t.trim();
     }
@@ -32419,7 +32544,7 @@
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('mousedown', e => e.preventDefault());
-      el.addEventListener('click', (e) => { if (BeginnerFlow.twice(e)) return; app.ui.promoDismiss(); fn(e); });
+      el.addEventListener('click', (e) => { app.ui.promoDismiss(); fn(e); });
     };
     wireBtn('btn-run',    () => { app.doRun();    term.focus(); });
     // In the beginner tier NEXT must not open a phone's keyboard over the page.
@@ -32504,7 +32629,7 @@
 
     document.addEventListener('click', (e) => {
       const btn = e.target && e.target.closest && e.target.closest('[data-track]');
-      if (!btn || BeginnerFlow.twice(e)) return;
+      if (!btn) return;
       const track = btn.getAttribute('data-track');
       if (!track) return;
       e.preventDefault();

@@ -150,7 +150,7 @@ The alternative is `beginner` as `TIER_ORDER[0]`.
 Sources are strict JSON or markdown, so tests and `build.py` read them without a JS parser:
 
 ```
-src/content/beginner/index.json            {"v":1, "ready":["cpp", ...], "open":[]}; open -> BEG_TRACKS
+src/content/beginner/index.json            {"v":1, "ready":["cpp", ...], "open":["sql", ...]}; open -> BEG_TRACKS
 src/content/beginner/<track>/items.json    items and groups
 src/content/beginner/<track>/exam.json     exam pool
 src/content/beginner/<track>/page-N.md     read pages, N = 1..4, existing tag syntax
@@ -313,7 +313,7 @@ The prompt says what to type: `type> `, `gap 1 of 2> `, `A-D> `, `line> `, `outp
 
 ### 5.4 Touch and screen reader
 
-- **E68.** `#guided-bar` sits in the action bar. Option and spot formats show one real `<button>` per choice (letter or number, `aria-label` with the full text), at least 40 by 40 px at 900 px and below. RUN is hidden for guided items; SUBMIT reads "CHECK"; a read page shows "NEXT". A tap runs the same path as typing the letter and Enter, and prints it in the terminal. At 900 px and below, and for any touch, a tap does not call `term.focus()`, so the device's keyboard stays down; a mouse click or Enter on a wide screen does, so typing goes on. The second click of a mouse double click within 350 ms of a new step is ignored, and so is any tap that soon in the exam, where the answer to a question that nobody has read would be final. This holds also when that step was the last one and RUN, SUBMIT or a Start button now stands there. An Enter that is held down from the tier into the core counts once. If focus was inside the group, it moves to the group's first button afterwards, or to CHECK or NEXT when the next step has no buttons. For the same reason a tap on a Start button puts the focus on NEXT at 900 px and below, not into the terminal. At 320 px the Start row makes the action bar two rows high at GHOST>; until v4.5.0 its second row was cut off.
+- **E68.** `#guided-bar` sits in the action bar. Option and spot formats show one real `<button>` per choice (letter or number, `aria-label` with the full text), at least 40 by 40 px at 900 px and below. RUN is hidden for guided items; SUBMIT reads "CHECK"; a read page shows "NEXT". A tap runs the same path as typing the letter and Enter, and prints it in the terminal. At 900 px and below, and for any touch, a tap does not call `term.focus()`, so the device's keyboard stays down; a mouse click or Enter on a wide screen does, so typing goes on. The second click of a mouse double click within 350 ms of a new step is ignored, and so is any tap that soon in the exam, where the answer to a question that nobody has read would be final. This holds also when that step was the last one, of the exam or of the tier, whatever stands there now: SUBMIT, a Start button, a panel tab. One listener on the document, in the capture phase, drops such a click before any button sees it (chunk 11). An Enter that is held down from the tier into the core counts once. If focus was inside the group, it moves to the group's first button afterwards, or to CHECK or NEXT when the next step has no buttons. For the same reason a tap on a Start button puts the focus on NEXT at 900 px and below, not into the terminal. At 320 px the Start row makes the action bar two rows high at GHOST>; until v4.5.0 its second row was cut off.
 - **E69.** The question card shows the item as HTML built with `hEl` and `textContent`: prompt, numbered code lines, options as buttons. Page HTML comes only from `build.py`'s renderer, like the cheatsheet.
 - **E70.** One `#sr-live` message per step, holding the verdict, the feedback and the next item: "Correct. ... Item 4 of 10. Choose one. A: ... B: ...". Code over 300 characters is replaced by "The code is in the Question panel".
 
@@ -541,9 +541,10 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
 | `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples; the real concept map reaches the cards of all seven tracks and the question index (B26, E84) | `content` |
 | `tests/reader.mjs` (new) | READER.md section 9 | `test` |
-| `tests/beginner_guards.py` (new) | one mutation per lint; notices do not fail; an empty `open` list builds and behaves as v4.5.0 | `content` |
+| `tests/beginner_guards.py` (new) | one mutation per lint; notices do not fail; the shipped `open` list, an empty one and one with a track less differ in that list alone (E101; `engine_regress` shows the empty one behaves as v4.5.0) | `content` |
 | `tests/answer_leak.mjs` | BEG pages, `code`, `line`, filled gaps, `write` keys, hints and book cells pass no core question of their track; CUDA and HIP also against C++, as today | `content` |
 | `tests/answer_keys.mjs` | every `write` item's key grades right in the browser | `test` |
+| `tests/first_steps.mjs` (new) | Checkpoint B on the page as served, nothing switched or replaced by the test: seven tracks from `start` to an answered core question by keyboard, by taps at 375 px and through the exam, with reloads; progress and a GT1 code written by the v4.5.0 page; GT2; offline | `test` |
 | `tests/engine_regress.mjs` | flow, exam table, storage, share, gate table E61, keyboard, tap, screen reader, offline | `test` |
 | `tests/pattern_qa.mjs` | also reads the cpp, cuda and hip `write` questions from `items.json` | `test`, `hip` |
 
@@ -580,7 +581,7 @@ All existing jobs green; no red-team floor lowered; `git diff` clean after a reb
 
 ## 12. Build rules
 
-The chunks, their files, estimates and checkpoints are [README.md](README.md) sections 4 and 5. `BEG_TRACKS` stays `[]` until the last audit chunk, so a half-built tier is never visible.
+The chunks, their files, estimates and checkpoints are [README.md](README.md) sections 4 and 5. `BEG_TRACKS` stayed `[]` until the last audit chunk (11), so a half-built tier was never visible.
 
 **Template regions** (no two open lanes share one):
 

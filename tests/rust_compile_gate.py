@@ -129,7 +129,9 @@ def balanced(src):
         elif c in ')]}':
             if not stack or stack.pop() != pairs[c]:
                 return False
-    return not stack
+    # A comment that never ends (normalize leaves its `/*`) or one that only
+    # ends would swallow or break the snippets after it.
+    return not stack and '/*' not in masked and '*/' not in masked
 
 
 def wrap(qid, src):
@@ -312,7 +314,7 @@ def check_group(backend, variants, edition, verbose, cache=None):
     for v in pending:
         if not balanced(v.src):
             v.compiles = False
-            v.error = 'unbalanced delimiters'
+            v.error = 'unbalanced delimiters or comment'
     pending = [v for v in pending if v.compiles is None]
     rounds = 0
     while pending:

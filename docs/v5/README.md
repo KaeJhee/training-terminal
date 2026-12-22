@@ -54,7 +54,7 @@ If two files disagree, the owner is right and the other is a bug in the spec. Th
 
 ## 4. Build plan
 
-Branch `feature/v5.0`. Every chunk ends with all CI jobs green, `git diff` clean after a rebuild and no red-team floor lowered (E95). `BEG_TRACKS` stays `[]` until chunk 11, so nothing half-built is visible. Estimates are agent tokens from the size of the work, not measurements. At 1.0M with work left: commit what is green and start the next chunk. Regions are named in ENGINEERING.md 12; no two open lanes share one.
+Branch `feature/v5.0`. Every chunk ends with all CI jobs green, `git diff` clean after a rebuild and no red-team floor lowered (E95). `BEG_TRACKS` stays `[]` until chunk 11, which opens all seven, so nothing half-built is visible. Estimates are agent tokens from the size of the work, not measurements. At 1.0M with work left: commit what is green and start the next chunk. Regions are named in ENGINEERING.md 12; no two open lanes share one.
 
 | # | Chunk | Lanes | Files | Needs | Accepted when | Est. |
 |---|---|---|---|---|---|---|
