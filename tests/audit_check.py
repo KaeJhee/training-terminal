@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""The audit of the 350 core questions changes only what a learner reads (docs/v5/LEARNING.md 5, 5.6).
+
+  L-33  ids, order, tiers, keys, setup, qa cases and required names stay. tests/core_answers.sha256 has one
+        hash per question over everything but its texts (prompt, hint, hints, coach): assertion, expected_query,
+        setup, qa, the hidden checks of the Python bank and the rest. tests/core_ids.sha256 has one hash per
+        track over its ordered ids and tiers (E96). Both were taken before the audit (3ee7dd0).
+  L-35  docs/v5/AUDIT.md has one row per question, in the order of the bank
+  L-36  no S0 is open, no S1 in Introductory and Amateur, and every other open row has its reason
+  L-47  an Introductory lesson keeps to L-38: at most 14 words a sentence on average, none over 25
+
+L-33 holds for all tracks. The other three hold for a track in HARD of tests/concept_check.py; before that they
+are notices. Then each rule is shown red on a broken copy.
+
+Usage: python3 tests/audit_check.py [--record]
+--record writes the two pin files anew: only when a question is added or changed on purpose, never in an audit.
+Exit 0 clean (notices allowed), 1 errors. Needs node, which reads the question bank.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import concept_check as cc                       # noqa: E402
+
+REPO, TRACKS = cc.REPO, cc.TRACKS
+IDS, ANSWERS = REPO / "tests" / "core_ids.sha256", REPO / "tests" / "core_answers.sha256"
+AUDIT = REPO / "docs" / "v5" / "AUDIT.md"
+TEXTS = ("prompt", "hint", "hints", "coach")     # what an audit may change; `coach` is the new field of LQ1
+TITLES = {"python": "Python", "sql": "SQL", "javascript": "JavaScript", "rust": "Rust", "cpp": "C++", "cuda": "CUDA", "hip": "HIP"}
+HEAD = ["id", "assumed and untaught", "sev", "fix", "done"]
+AVERAGE, LONGEST = 14, 25                        # L-38
+OWN_WORDS = ("hip",)                             # L-47: HIP's lesson goes on from CUDA Intermediate, only its unexplained words change
+
+READ_BANK = r"""
+const fs = require('fs'), t = fs.readFileSync(process.argv[1], 'utf8');
+const cut = (name, end) => { const s = t.indexOf(`const ${name} = {`); return t.slice(s, t.indexOf(end, s)) + '};'; };
+const lib = cut('RUST_ALTERNATIVES_LIBRARY', '\n  };'), hid = cut('PYTHON_HIDDEN', '\n  };');
+const s = t.indexOf('const QUESTIONS'), bank = t.slice(s, t.indexOf('/* QUESTIONS_END */', s)) + '};';
+const [Q, H] = new Function(`${lib}\n${bank}\n${hid}\nreturn [QUESTIONS, PYTHON_HIDDEN];`)();
+const js = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), out = [];
+for (const [track, tiers] of Object.entries(Q)) for (const [tier, qs] of Object.entries(tiers)) for (const q of qs)
+  out.push({track, tier, q, hidden: H[q.id] || null, solution: js[q.id] || null});
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+def read_bank() -> list[dict]:
+    done = subprocess.run(["node", "-e", READ_BANK, str(REPO / "src/index.template.html"), str(REPO / "tests/js_solutions.json")],
+                          capture_output=True, encoding="utf-8")
+    if done.returncode:
+        sys.exit(f"audit_check: node could not read the question bank: {done.stderr[:400]}")
+    return json.loads(done.stdout)
+
+
+def sha(value) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+
+
+def pins(bank: list[dict]) -> tuple[dict[str, str], dict[str, str]]:
+    """(track: hash of its ids in order, id: hash of everything but the texts)"""
+    ids = {t: sha([[x["tier"], x["q"]["id"]] for x in bank if x["track"] == t]) for t in TRACKS}
+    return ids, {x["q"]["id"]: sha([{k: v for k, v in x["q"].items() if k not in TEXTS}, x["hidden"], x["solution"]]) for x in bank}
+
+
+def read_pins(path: Path) -> dict[str, str]:
+    return {name: h for h, name in (line.split("  ", 1) for line in path.read_text(encoding="utf-8").splitlines() if line)}
+
+
+def check_pins(bank: list[dict], ids: dict[str, str], answers: dict[str, str]) -> list[str]:
+    """L-33 and E96."""
+    now_ids, now = pins(bank)
+    out = [f"[E96] {t}: the ids, their order or their tiers changed" for t in TRACKS if now_ids[t] != ids.get(t)]
+    out += [f"[L-33] {q}: something besides its prompt and hints changed" for q in now if q in answers and now[q] != answers[q]]
+    return out + [f"[L-33] {q}: {'is new' if q in now else 'is gone'}" for q in sorted(set(now) ^ set(answers))]
+
+
+def section(text: str, t: str) -> str:
+    m = re.search(rf"(?ms)^## {re.escape(TITLES[t])}$(.*?)(?=^## |\Z)", text)
+    return m.group(1) if m else ""
+
+
+def check_rows(bank: list[dict], text: str, t: str) -> list[str]:
+    """L-35 and L-36 for one track. Every table row in its section counts, so a double one is seen."""
+    out, tiers = [], {x["q"]["id"]: x["tier"] for x in bank if x["track"] == t}
+    rows = [[c.strip() for c in re.split(r"(?<!\\)\|", line.strip())[1:-1]] for line in section(text, t).split("\n") if line.startswith("|")]
+    rows = [r for r in rows if r != HEAD and not all(re.fullmatch(r":?-+:?", c) for c in r)]
+    named = [r[0].strip("`") for r in rows]
+    if named != list(tiers):
+        out += [f"[L-35] {t}: {q} has {named.count(q)} rows, must be 1" for q in tiers if named.count(q) != 1]
+        out += [f"[L-35] {t}: a row for {q!r}, which is no question of this track" for q in named if q not in tiers]
+        out += [f"[L-35] {t}: the rows are not in the order of the bank"] if not out else []
+    for q, r in zip(named, rows):
+        if len(r) != len(HEAD) or not all(r):
+            out.append(f"[L-35] {q}: a row is | {' | '.join(HEAD)} |, all five filled")
+            continue
+        sev, done = r[2], r[4]
+        if sev not in ("S0", "S1", "S2", "ok"):
+            out.append(f"[L-35] {q}: severity {sev!r} must be S0, S1, S2 or ok")
+        if done != "yes":
+            if not re.match(r"open: \S+ \S+", done):
+                out.append(f"[L-36] {q}: `done` is `yes`, or `open: ` and the reason")
+            if sev == "S0" or sev == "S1" and tiers.get(q) in ("introductory", "amateur"):
+                out.append(f"[L-36] {q}: an {sev} of {tiers.get(q)} may not stay open")
+    return out
+
+
+def sentences(w: cc.World, t: str) -> list[str]:
+    """The sentences of an Introductory lesson. Code and tables (indented by four or more) are not prose; a blank line ends one."""
+    out, run = [], []
+    for line in [*w.lessons[t]["introductory"].split("\n"), ""]:
+        if line.startswith("  ") and not line.startswith("    ") and line.strip():
+            run.append(w.strip(line).strip())
+        elif run:
+            out += [s for s in re.split(r"(?<=[.!?:])\s+", " ".join(run)) if s.strip()]
+            run = []
+    return out
+
+
+def check_voice(w: cc.World, t: str) -> list[str]:
+    said = sentences(w, t)
+    sizes = [len(s.split()) for s in said]
+    out = [f"[L-47] {t}: a sentence of {n} words, at most {LONGEST}: {s[:60]!r}" for s, n in zip(said, sizes) if n > LONGEST]
+    if not sizes or sum(sizes) > AVERAGE * len(sizes):
+        out.append(f"[L-47] {t}: {sum(sizes) / max(1, len(sizes)):.1f} words a sentence on average, at most {AVERAGE}")
+    return out
+
+
+def selftest(bank: list[dict], w: cc.World) -> list[str]:
+    """Each rule is red on a broken copy, and an edit that an audit may make is not."""
+    ids, answers = pins(bank)
+
+    def bank_with(q: str, change) -> list[dict]:
+        b = copy.deepcopy(bank)
+        change(next(x for x in b if x["q"]["id"] == q))
+        return b
+
+    def swap(b: list[dict], i: int, j: int) -> list[dict]:
+        b = list(b)
+        b[i], b[j] = b[j], b[i]
+        return b
+
+    put = lambda **kw: lambda x: x["q"].update(kw)
+    moved = lambda b: check_pins(b, ids, answers)
+    first = {t: next(x["q"]["id"] for x in bank if x["track"] == t) for t in TRACKS}
+    out = [f"{t}: a new prompt and new hints must pass" for t in TRACKS
+           if moved(bank_with(first[t], put(prompt="p", hints=["a", "b", "c"], hint="h", coach=[])))]
+    cases = [(f"{t}: another assertion", moved(bank_with(first[t], put(assertion={"type": "x"}))), f"[L-33] {first[t]}:") for t in TRACKS]
+    at = next(k for k, x in enumerate(bank) if x["q"]["id"] == "py_am_03")
+    cases += [
+        ("another expected_query", moved(bank_with("sql_intro_01", put(expected_query="SELECT 1"))), "[L-33] sql_intro_01:"),
+        ("another setup", moved(bank_with("py_am_04", put(setup="n = 6"))), "[L-33] py_am_04:"),
+        ("a qa case less", moved(bank_with("cpp_int_03", lambda x: x["q"]["qa"]["accept"].pop())), "[L-33] cpp_int_03:"),
+        ("a hidden check less", moved(bank_with("py_mas_02", lambda x: x["hidden"].pop())), "[L-33] py_mas_02:"),
+        ("another key", moved(bank_with("py_mas_02", put(fallback_expected="x"))), "[L-33] py_mas_02:"),
+        ("another JavaScript solution", moved(bank_with("js_int_01", lambda x: x.update(solution="x"))), "[L-33] js_int_01:"),
+        ("two questions change places", moved(swap(bank, at, at + 1)), "[E96] python:"),
+        ("a question in another tier", moved(bank_with("py_am_10", lambda x: x.update(tier="intermediate"))), "[E96] python:"),
+        ("a question is gone", moved([x for x in bank if x["q"]["id"] != "rs_mas_10"]), "[L-33] rs_mas_10: is gone"),
+        ("a question is new", moved([*bank, {**bank[0], "q": {**bank[0]["q"], "id": "py_intro_11"}}]), "[L-33] py_intro_11: is new"),
+    ]
+    mine = [x["q"]["id"] for x in bank if x["track"] == "python"]
+    row = lambda q, sev="S0", done="yes": f"| `{q}` | a | {sev} | L | {done} |"
+    text = lambda rows: "\n".join(["## Python", "", "| " + " | ".join(HEAD) + " |", "|---|---|---|---|---|", *rows, "", "## SQL", ""])
+    full = [row(q) for q in mine]
+    one = lambda q, **kw: text([row(x, **kw) if x == q else row(x) for x in mine])
+    rows = lambda t: check_rows(bank, t, "python")
+    good = [text(full), one("py_int_01", sev="S1", done="open: the prompt gives it"), one("py_intro_01", sev="S2", done="open: not touched")]
+    out += [f"a sound table must pass, got {bad[:2]}" for x in good if (bad := rows(x))]
+    cases += [
+        ("a row is missing", rows(text(full[:-1])), "[L-35] python: py_mas_10 has 0 rows"),
+        ("a row stands twice", rows(text([*full, full[0]])), "[L-35] python: py_intro_01 has 2 rows"),
+        ("a row of another track", rows(text([*full, row("sql_intro_01")])), "[L-35] python: a row for 'sql_intro_01'"),
+        ("two rows change places", rows(text([full[1], full[0], *full[2:]])), "[L-35] python: the rows are not in the order"),
+        ("no table", rows("## Python\n\nNot audited yet.\n"), "[L-35] python: py_intro_01 has 0 rows"),
+        ("an empty cell", rows(text([full[0].replace("| a |", "| |"), *full[1:]])), "[L-35] py_intro_01: a row is"),
+        ("an unknown severity", rows(one("py_mas_01", sev="S3")), "[L-35] py_mas_01: severity"),
+        ("an open S0", rows(one("py_mas_01", done="open: no time left")), "[L-36] py_mas_01: an S0"),
+        ("an open S1 in Amateur", rows(one("py_am_01", sev="S1", done="open: no time left")), "[L-36] py_am_01: an S1"),
+        ("an open S1 without a reason", rows(one("py_mas_01", sev="S1", done="open")), "[L-36] py_mas_01: `done`"),
+    ]
+
+    def spoken(extra: str) -> list[str]:
+        w2 = copy.deepcopy(w)
+        w2.lessons["python"]["introductory"] = extra
+        return check_voice(w2, "python")
+
+    out += ["short sentences must pass"] if spoken("# T\n\n  One two three. Four five.\n\n      a = 1  # " + "x " * 30 + "\n") else []
+    cases += [("a sentence of 26 words", spoken("# T\n\n  " + "a " * 25 + "b.\n" + "\n  One.\n" * 9), "[L-47] python: a sentence of 26"),
+              ("sentences of 15 words", spoken("# T\n\n  " + ("a " * 14 + "b. ") * 4 + "\n"), "[L-47] python: 15.0 words")]
+    out += [f"{what}: must be red with {want!r}, got {got[:3]}" for what, got, want in cases if not any(g.startswith(want) for g in got)]
+    print(f"audit_check self-test: {len(cases)} broken copies" + (", all red" if not out else ""))
+    return [f"[selftest] {x}" for x in out]
+
+
+def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8")
+    p = argparse.ArgumentParser(description="L-33, L-35, L-36 and L-47 of the audit.")
+    p.add_argument("--record", action="store_true", help="write the pin files anew")
+    a = p.parse_args()
+    bank = read_bank()
+    if a.record:
+        for path, values in zip((IDS, ANSWERS), pins(bank)):
+            path.write_text("".join(f"{h}  {name}\n" for name, h in values.items()), encoding="utf-8", newline="\n")
+            print(f"wrote {path.relative_to(REPO).as_posix()}: {len(values)} lines")
+        return 0
+    w, text = cc.World(), AUDIT.read_text(encoding="utf-8")
+    errors, notices = check_pins(bank, read_pins(IDS), read_pins(ANSWERS)), []
+    for t in TRACKS:
+        found = check_rows(bank, text, t) + ([] if t in OWN_WORDS else check_voice(w, t))
+        if t in cc.HARD:
+            errors += found
+        elif found:
+            notices.append(f"{t}: {len(found)} open points, its audit chunk is not merged (HARD)")
+    errors += selftest(bank, w)
+    for line in errors:
+        print(f"FAIL {line}")
+    for line in notices:
+        print(f"notice: {line}")
+    print(f"audit_check: {f'RED, {len(errors)} errors' if errors else 'ok'}; {len(bank)} questions pinned, audited: {', '.join(cc.HARD) or 'none'}")
+    return bool(errors)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

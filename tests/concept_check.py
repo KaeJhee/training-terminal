@@ -719,6 +719,11 @@ def selftest(doc: dict, w: World) -> list[str]:
     def ask(d: dict, w2: World, qid: str, text: str) -> None:
         next(q for q in w2.core if q["id"] == qid)["prompt"] += text
 
+    def full_and_untaught(d: dict, w2: World) -> None:
+        """L-29 excuses a full list only from ideas that something explains."""
+        drop_places(d, w2, "static-cast")
+        d["assumes"]["cpp_intro_09"] = [c for c in d["tracks"]["cpp"] if "tokens" not in d["tracks"]["cpp"][c]][:10]
+
     a = lambda d, q: d["assumes"][f"cpp_{q}"]
     entry = lambda d, c: d["tracks"]["cpp"][c]
     # (what, change, the rows that must appear: check, where, a piece of the text)
@@ -767,6 +772,11 @@ def selftest(doc: dict, w: World) -> list[str]:
         ("L-28: a concept of a track out of reach", lambda d, w2: a(d, "intro_01").append("python:print"), [("map", "cpp_intro_01", "cannot name a concept of 'python'")]),
         ("L-29: two ids", lambda d, w2: d["assumes"].update(cpp_int_01=["struct", "float"]), [("map", "cpp_int_01", "lists 2 concepts")]),
         ("L-29: eleven ids", lambda d, w2: d["assumes"].update(cpp_int_01=list(d["tracks"]["cpp"])[:11]), [("map", "cpp_int_01", "lists 11 concepts")]),
+        ("K5: ten ids are full, but the idea of the token is explained nowhere", full_and_untaught,
+         [("K5", "cpp_intro_09", "`static_cast`")]),
+        ("a place that is named twice", lambda d, w2: entry(d, "int")["taught"].append(dict(entry(d, "int")["taught"][0])), [("map", "int", "twice")]),
+        ("a label of one character", lambda d, w2: entry(d, "int").update(label="x"), [("map", "int", "2-90 characters")]),
+        ("a label of 91 characters", lambda d, w2: entry(d, "int").update(label="x" * 91), [("map", "int", "2-90 characters")]),
         ("a concept that is listed twice", lambda d, w2: a(d, "intro_01").append(a(d, "intro_01")[0]), [("map", "cpp_intro_01", "twice")]),
         ("a question that does not exist", lambda d, w2: d["assumes"].update(cpp_intro_11=["int", "name", "type"]), [("map", "cpp_intro_11", "no question")]),
         ("another reach than LEARNING.md 4.2", lambda d, w2: d.update(reach={}), [("map", "reach", "4.2")]),
