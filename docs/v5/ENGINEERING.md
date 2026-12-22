@@ -150,7 +150,7 @@ The alternative is `beginner` as `TIER_ORDER[0]`.
 Sources are strict JSON or markdown, so tests and `build.py` read them without a JS parser:
 
 ```
-src/content/beginner/index.json            {"v":1, "ready":["cpp", ...], "open":[]}; open -> BEG_TRACKS
+src/content/beginner/index.json            {"v":1, "ready":["cpp", ...], "open":["sql", ...]}; open -> BEG_TRACKS
 src/content/beginner/<track>/items.json    items and groups
 src/content/beginner/<track>/exam.json     exam pool
 src/content/beginner/<track>/page-N.md     read pages, N = 1..4, existing tag syntax
@@ -537,9 +537,10 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
 | `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples; the real concept map reaches the cards of all seven tracks and the question index (B26, E84) | `content` |
 | `tests/reader.mjs` (new) | READER.md section 9 | `test` |
-| `tests/beginner_guards.py` (new) | one mutation per lint; notices do not fail; an empty `open` list builds and behaves as v4.5.0 | `content` |
+| `tests/beginner_guards.py` (new) | one mutation per lint; notices do not fail; the shipped `open` list, an empty one and one with a track less differ in that list alone (E101; `engine_regress` shows the empty one behaves as v4.5.0) | `content` |
 | `tests/answer_leak.mjs` | BEG pages, `code`, `line`, filled gaps, `write` keys, hints and book cells pass no core question of their track; CUDA and HIP also against C++, as today | `content` |
 | `tests/answer_keys.mjs` | every `write` item's key grades right in the browser | `test` |
+| `tests/first_steps.mjs` (new) | Checkpoint B on the page as served, nothing switched or replaced by the test: seven tracks from `start` to an answered core question by keyboard, by taps at 375 px and through the exam, with reloads; progress and a GT1 code written by the v4.5.0 page; GT2; offline | `test` |
 | `tests/engine_regress.mjs` | flow, exam table, storage, share, gate table E61, keyboard, tap, screen reader, offline | `test` |
 | `tests/pattern_qa.mjs` | also reads the cpp, cuda and hip `write` questions from `items.json` | `test`, `hip` |
 
@@ -576,7 +577,7 @@ All existing jobs green; no red-team floor lowered; `git diff` clean after a reb
 
 ## 12. Build rules
 
-The chunks, their files, estimates and checkpoints are [README.md](README.md) sections 4 and 5. `BEG_TRACKS` stays `[]` until the last audit chunk, so a half-built tier is never visible.
+The chunks, their files, estimates and checkpoints are [README.md](README.md) sections 4 and 5. `BEG_TRACKS` stayed `[]` until the last audit chunk (11), so a half-built tier was never visible.
 
 **Template regions** (no two open lanes share one):
 
