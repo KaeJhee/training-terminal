@@ -808,7 +808,7 @@ option: 0 and 0
 std::cout << std::max(3, 4.5);
 ```
 
-It knows a max, but none that takes one `int` and one `double`. The compiler could settle on either type, and it will not guess. Write `std::max(3.0, 4.5)`, and everybody is happy.
+The compiler knows a max, but none that takes one `int` and one `double`. It could settle on either type, and it will not guess. Write `std::max(3.0, 4.5)`, and everybody is happy.
 
 ```widget cell id=cake-votes
 title: Cake of the month
@@ -847,7 +847,7 @@ hint: Look at the pies above.
 says: 14 votes. The lemon tart wins again.
 ```
 
-You can now sort a row, total it from the right start value, and read `begin()` and `end()`. The same three things go into <<qid:cpp_ama_08>>.
+You can now sort a row, total it from the right start value, and read `begin()` and `end()`. Adding up a row is what <<qid:cpp_ama_08>> is about.
 
 ```checkpoint
 predict: Mind the start value. What does this print?
