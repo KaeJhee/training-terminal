@@ -454,17 +454,17 @@
   "for (auto& a : ages) { a += 2; }": "Fill this in"
  },
  "ama.algorithms/cake-votes": {
-  "int cast = std::accumulate(votes.cbegin(), votes.cend(), 0);": "Yes",
-  "auto cast = std::accumulate(votes.begin(), votes.end(), 0);": "Yes",
-  "int cast = std::accumulate(votes.begin(), votes.end(), 0)": "One mark is missing at the very end.",
-  "int cast = std::accumulate(votes.begin(), votes.end());": "One thing is missing",
-  "int cast = std::accumulate(0, votes.begin(), votes.end());": "Fill this in",
-  "int cast = std::accumulate(votes, 0);": "It wants two markers",
-  "int cast = std::accumulate(votes.begin, votes.end, 0);": "begin and end are calls.",
-  "int cast = accumulate(votes.begin(), votes.end(), 0);": "It lives in the toolbox",
-  "int cast = std::accumulate(votes.begin(), votes.end(), 0.0f);": "These votes are whole numbers.",
-  "int cast = std::accumulate(votes.begin(), votes.end(), 1);": "Before the first vote",
-  "int cast = 14;": "Fill this in"
+  "int tally = std::accumulate(votes.cbegin(), votes.cend(), 0);": "Yes",
+  "auto tally = std::accumulate(votes.begin(), votes.end(), 0);": "Yes",
+  "int tally = std::accumulate(votes.begin(), votes.end(), 0)": "One mark is missing at the very end.",
+  "int tally = std::accumulate(votes.begin(), votes.end());": "One thing is missing",
+  "int tally = std::accumulate(0, votes.begin(), votes.end());": "Fill this in",
+  "int tally = std::accumulate(votes, 0);": "It wants two markers",
+  "int tally = std::accumulate(votes.begin, votes.end, 0);": "begin and end are calls.",
+  "int tally = accumulate(votes.begin(), votes.end(), 0);": "It lives in the toolbox",
+  "int tally = std::accumulate(votes.begin(), votes.end(), 0.0f);": "These votes are whole numbers.",
+  "int tally = std::accumulate(votes.begin(), votes.end(), 1);": "Before the first vote",
+  "int tally = 14;": "Fill this in"
  },
  "ama.headers/call-me-cout": {
   "std::cout << std::max(rye, spelt);": "Yes",

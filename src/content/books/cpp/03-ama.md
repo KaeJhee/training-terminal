@@ -813,27 +813,27 @@ The compiler knows a max, but none that takes one `int` and one `double`. It cou
 ```widget cell id=cake-votes
 title: Cake of the month
 given: std::vector<int> votes = {9, 5};
-task: Make an int named cast and fill it with all the votes together. Let std::accumulate do the work.
+task: Make an int named tally and fill it with all the votes together. Let std::accumulate do the work.
 ctx: fn void _q(std::vector<int>& votes)
-start: int cast =
-key: int cast = std::accumulate(votes.begin(), votes.end(), 0);
-accept: int cast = std::accumulate(votes.cbegin(), votes.cend(), 0);
-accept: int cast = std::accumulate(std::begin(votes), std::end(votes), 0);
-accept: int cast{std::accumulate(votes.begin(), votes.end(), 0)};
-accept: int cast(std::accumulate(votes.begin(), votes.end(), 0));
-accept: int cast = {std::accumulate(votes.begin(), votes.end(), 0)};
-accept: auto cast = std::accumulate(votes.begin(), votes.end(), 0);
-accept: int cast = 0; cast = std::accumulate(votes.begin(), votes.end(), 0);
-accept: int cast; cast = std::accumulate(votes.begin(), votes.end(), 0);
-accept: int cast = 0; cast = std::accumulate(votes.begin(), votes.end(), cast);
-reject: int cast = std::accumulate(votes.begin(), votes.end()); => structure mismatch
-reject: int cast = std::accumulate(votes, 0); => structure mismatch
-reject: int cast = std::accumulate(votes.begin(), votes.end(), 0.0); => structure mismatch
-reject: int cast = std::accumulate(votes.begin(), votes.end(), 1); => structure mismatch
-reject: int cast = std::accumulate(votes.end(), votes.begin(), 0); => structure mismatch
-reject: int cast = std::accumulate(votes.begin, votes.end, 0); => structure mismatch
-reject: int cast = accumulate(votes.begin(), votes.end(), 0); => needs `std::`
-reject: int cast = std::accumulate(votes.begin(), votes.end(), 0) => missing `;`
+start: int tally =
+key: int tally = std::accumulate(votes.begin(), votes.end(), 0);
+accept: int tally = std::accumulate(votes.cbegin(), votes.cend(), 0);
+accept: int tally = std::accumulate(std::begin(votes), std::end(votes), 0);
+accept: int tally{std::accumulate(votes.begin(), votes.end(), 0)};
+accept: int tally(std::accumulate(votes.begin(), votes.end(), 0));
+accept: int tally = {std::accumulate(votes.begin(), votes.end(), 0)};
+accept: auto tally = std::accumulate(votes.begin(), votes.end(), 0);
+accept: int tally = 0; tally = std::accumulate(votes.begin(), votes.end(), 0);
+accept: int tally; tally = std::accumulate(votes.begin(), votes.end(), 0);
+accept: int tally = 0; tally = std::accumulate(votes.begin(), votes.end(), tally);
+reject: int tally = std::accumulate(votes.begin(), votes.end()); => structure mismatch
+reject: int tally = std::accumulate(votes, 0); => structure mismatch
+reject: int tally = std::accumulate(votes.begin(), votes.end(), 0.0); => structure mismatch
+reject: int tally = std::accumulate(votes.begin(), votes.end(), 1); => structure mismatch
+reject: int tally = std::accumulate(votes.end(), votes.begin(), 0); => structure mismatch
+reject: int tally = std::accumulate(votes.begin, votes.end, 0); => structure mismatch
+reject: int tally = accumulate(votes.begin(), votes.end(), 0); => needs `std::`
+reject: int tally = std::accumulate(votes.begin(), votes.end(), 0) => missing `;`
 coach: \(\s*votes\.begin\s*\(\s*\)\s*,\s*votes\.end\s*\(\s*\)\s*\)\s*;?\s*$ => One thing is missing: the value to start from.
 coach: accumulate\s*\(\s*votes\s*, => It wants two markers, not the row: begin and end.
 coach: \b(begin|end)\s*, => begin and end are calls. They need their own ( ).
@@ -841,8 +841,8 @@ coach: ,\s*0?\.\d*f?\s*\) => These votes are whole numbers. Start from an int.
 coach: ,\s*[1-9]\d*\s*\) => Before the first vote is counted, the total is nothing.
 coach: accumulate\s*\(\s*votes\.end => First where to start, then where to stop.
 coach: (=|[({])\s*accumulate => It lives in the toolbox: std::
-coach: ^\s*int\s+cast\s*=\s*std::accumulate\s*\(\s*votes\.begin\(\)\s*,\s*votes\.end\(\)\s*,\s*0\s*\)\s*$ => One mark is missing at the very end.
-miss: Fill this in: int cast = std::accumulate(start, stop, first value);
+coach: ^\s*int\s+tally\s*=\s*std::accumulate\s*\(\s*votes\.begin\(\)\s*,\s*votes\.end\(\)\s*,\s*0\s*\)\s*$ => One mark is missing at the very end.
+miss: Fill this in: int tally = std::accumulate(start, stop, first value);
 hint: Look at the pies above.
 says: 14 votes. The lemon tart wins again.
 ```
