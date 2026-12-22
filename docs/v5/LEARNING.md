@@ -1136,9 +1136,9 @@ Steps per question, in this order:
 
 | Id | Requirement | Acceptance check |
 |---|---|---|
-| L-33 | Fixes change prompts, hints and lessons only. Ids, order, tiers, keys, setup, `qa` cases and required names stay. | E96 (`tests/core_ids.sha256`), and a test that hashes every `assertion`, `expected_query`, `setup` and `qa` before and after. |
+| L-33 | Fixes change prompts, hints and lessons only. Ids, order, tiers, keys, setup, `qa` cases and required names stay. | `tests/audit_check.py`: E96 (`tests/core_ids.sha256`), and `tests/core_answers.sha256`, one hash per question over everything but `prompt`, `hint`, `hints` and `coach`: assertion, `expected_query`, `setup`, `qa`, the hidden checks of `PYTHON_HIDDEN` and the JavaScript solutions. Taken before the audit, and equal to v4.5.0. |
 | L-34 | A rewritten prompt asks for exactly the same answers. | The full existing suites pass with no changed expectation. |
-| L-35 | Every one of the 350 has a row in the audit table (`docs/v5/AUDIT.md`): id, assumed and untaught, severity, fix, done. | K6, and a row count. |
+| L-35 | Every one of the 350 has a row in the audit table (`docs/v5/AUDIT.md`): id, assumed and untaught, severity, fix, done. | K6, and a row count (`tests/audit_check.py`, for the tracks in `HARD`). |
 | L-36 | At release: no S0 anywhere, no S1 in Introductory and Amateur, and every other open S1 has a reason. | The table; K1 green. |
 | L-37 | A second reader who did not write the fix audits 10 of every 50 again, blind. If more than 1 of the 10 differs by a severity step, the whole tier is redone. | Notes in the PR. |
 
@@ -1291,6 +1291,8 @@ Each new section goes before the first question that needs it. No example may pa
 | ASKING QUESTIONS | python, rust, cpp | `>`, `<`, `>=`, `<=`, `==`, `!=` each with a true and a false case; the result is true or false and can go in a box; the border case spelled out | 90 each |
 | FUNCTIONS FROM ZERO | rust, cpp | a function is a recipe with a name; what goes in (parameter), what comes out (return value); one function taken apart piece by piece, then used; for C++ also one that gives nothing back (`void`) | 170 each |
 | LOOPS FROM ZERO | cpp | `++` and `+=` first; then the three parts of `for`; a table with one row per round, showing the counter and the total | 150 |
+| WHEN SOMETHING IS GIVEN | python | "given" and "already defined": the line has run, use the name; the check runs the answer again with another value | 70 |
+| WHAT A CALL GIVES BACK | python | a call returns a value and `=` keeps it; `len` and the word length | 80 |
 | JOINING TEXT | python, javascript | `+` between texts; a space must be typed; text and a number do not join by themselves in Python | 60 each |
 | ROWS AND LABELLED VALUES | python, javascript | what a list or array is for, positions from 0; what a dict or object is for | 100 each |
 | COUNTING, SHOWN | sql | an example each for COUNT, DISTINCT, COUNT with WHERE, ASC and DESC | 90 |

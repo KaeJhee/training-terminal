@@ -92,6 +92,12 @@ jobs:
       - name: Concept map (K1-K7)
         run: python3 tests/concept_check.py
 
+      # v5.0: an audit changes prompts, hints and lessons only: ids, order, keys, setup and
+      # qa of all 350 questions are pinned; docs/v5/AUDIT.md has a row for each question of
+      # an audited track (HARD in concept_check.py). Then each rule is shown red.
+      - name: Audit of the core questions (L-33 to L-36, L-47)
+        run: python3 tests/audit_check.py
+
       # v5.0: the Python tier: its pages and glossary run, no snippet answers a
       # core question, each listed wrong answer fails and gets its coach text;
       # every rule is shown red on a broken copy (a few seconds, no browser).
