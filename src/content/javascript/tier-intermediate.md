@@ -47,7 +47,9 @@
 
   <<bold>>Magnitude<</bold>> is the length of a vector, often written |a|. Square each
   number, add the squares, take the square root. For [3, 4] that is
-  Math.sqrt(9 + 16), so 5.
+  Math.sqrt(9 + 16), so 5. Take care with the word length. a.length
+  counts the numbers in a, and that is 2 here. The magnitude is 5. "Two
+  vectors of the same length" means: they hold equally many numbers.
 
   <<bold>>Euclidean distance<</bold>> is how far two vectors lie apart, in a straight
   line. It is the magnitude of their differences. From [1, 1] to [4, 5]
@@ -258,8 +260,8 @@
 
 # GOOD TO KNOW
 
-  No question asks for these, but you will meet them. They need a
-  browser from 2024 or later:
+  No question asks for these, but you will meet them. Object.groupBy
+  needs a browser from 2024 or later:
 
       <<amber>>const<</amber>> jobs = [{ id: <<blue>>1<</blue>>, open: <<amber>>true<</amber>> }, { id: <<blue>>2<</blue>>, open: <<amber>>false<</amber>> }]
       <<amber>>const<</amber>> groups = <<amber>>Object<</amber>>.<<purple>>groupBy<</purple>>(jobs, j => j.open ? <<green>>'open'<</green>> : <<green>>'done'<</green>>)

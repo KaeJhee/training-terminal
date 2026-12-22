@@ -4004,7 +4004,7 @@
       { id:'js_mas_03',
         tags:["arrays", "vector-math"],
         hints:[
-          "First the length of the vector, then divide each element by it. The typed array comes last.",
+          "First the magnitude of the vector, then divide each element by it. The typed array comes last.",
           "The magnitude is Math.sqrt of the sum of x * x. Divide with map. Then new Float32Array(arr) makes a typed copy of a normal array. See TYPED ARRAYS in the Master concepts and VECTORS in the Intermediate ones.",
           "`const halves_i8 = xs => new Int8Array(xs.map(x => x / 2))` divides by 2 and makes an array of small whole numbers. You divide by the magnitude, and need Float32Array." ],
         prompt:"Define a function normalize_f32(xs) that takes a normal array " +

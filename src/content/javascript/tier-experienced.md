@@ -133,6 +133,9 @@
       <<amber>>const<</amber>> body = <<amber>>await<</amber>> resp.<<purple>>json<</purple>>()
       body.number      <<dim>>// 512<</dim>>
 
+  load_order gives an object, so its { } stands in round brackets.
+  Without them the arrow function would take it for a block of steps.
+
   Each step needs an await. The second one is easy to forget. Then body
   is a Promise, and body.number is undefined.
 
@@ -193,12 +196,13 @@
 
   A neural network is built from layers. One layer takes a vector x and
   gives a new vector. It has a matrix W, the <<bold>>weights<</bold>>, and a vector b,
-  the <<bold>>bias<</bold>>. For each row of W it does four small steps:
+  the <<bold>>bias<</bold>>. For each row of W it does three small steps:
 
   - take the dot product of that row with x
   - add the bias at the same index
   - turn a negative result into 0
-  - that is one number of the output
+
+  What is left is one number of the output.
 
   The third step has a name, <<bold>>ReLU<</bold>>. It is Math.max(0, z): the larger of 0
   and z. For x = [1, 2]:
