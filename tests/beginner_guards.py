@@ -14,7 +14,8 @@ the C++ fixture tests/fixtures/beginner/ installed as if it were real content.
              made here they pass all.
   mutations  one break per rule must turn `--check` red with that rule's tag. While
              a track is not in `ready`, only E77.1 is red and the rest are notices.
-  switch     `open` fills BEG_TRACKS; `"open": []` is the rollback build (E101); sw.js
+  switch     `open` fills BEG_TRACKS; `"open": []` is the rollback build (E101), proven on the shipped
+             tiers too, also with one track less; sw.js
              installs without beginner-bundle.js (tests/lib/sw_selfcheck.mjs).
   book       `"final": false` gives a notice, `true` an error; B60 and B65 mutations.
   leaks      answer_leak.mjs --beginner: a core key on a page, item 10's answer in a hint
@@ -693,12 +694,24 @@ def shipped_cases() -> None:
     """The tiers as they are shipped, all together, before a fixture takes their place."""
     index = json.loads(read(CONTENT / "beginner" / "index.json"))
     ready, was = index["ready"], read("index.html")
-    write_json(CONTENT / "beginner" / "index.json", {**index, "open": ready})
+    # E7, E101: the switch, and the way back. Without `open`, or without one bad track, the page differs in
+    # that list alone (and the hash of its script) and the lessons stay as they are, so nothing a learner has is lost.
+    tracks, files = index["open"], ("beginner-bundle.js", "content-bundle.js", "sw.js")
+    check(sorted(tracks) == sorted(ready) and len(tracks) == 7, "E7: all seven tiers are ready and open", str(index))
     code, out = build()
-    page = re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", read("index.html"))
-    check(code == 0 and bool(page) and json.loads(page.group(1)) == ready, f"tiers: {ready} can be opened together", out)
-    code, out = build("--check")
-    check(code == 0, "tiers: and --check is clean", out)
+    same = lambda page, now: re.sub(r"'sha256-[^']+'|/\*@BEG_TRACKS\*/.*?/\*@END_BEG_TRACKS\*/", "", page) == re.sub(
+        r"'sha256-[^']+'|/\*@BEG_TRACKS\*/.*?/\*@END_BEG_TRACKS\*/", "", now)
+    check(code == 0 and read("index.html") == was, "switch: the committed page is what the seven open tiers build", out)
+    kept = [read(f) for f in files]
+    for what, left in (('`"open": []`', []), ("one track less", [t for t in tracks if t != "rust"])):
+        write_json(CONTENT / "beginner" / "index.json", {**index, "open": left})
+        code, out = build()
+        page = read("index.html")
+        got = json.loads(re.search(r"/\*@BEG_TRACKS\*/(.*?)/\*@END_BEG_TRACKS\*/", page).group(1))
+        check(code == 0 and got == left and same(was, page) and page != was and [read(f) for f in files] == kept,
+              f"E101: rollback with {what}: the list is all that changes", out)
+        code, out = build("--check")
+        check(code == 0, f"E101: {what}, and --check is clean", out)
     write_json(CONTENT / "beginner" / "index.json", index)
     write("index.html", was)
     for t in ready:

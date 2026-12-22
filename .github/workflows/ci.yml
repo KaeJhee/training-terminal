@@ -46,6 +46,14 @@ jobs:
       - name: Beginner CUDA tier
         run: node tests/beginner_cuda.mjs
 
+      # v5.0 (LQ1): what the first four C++ questions say about the usual slips.
+      - name: Coach texts of the first C++ questions
+        run: node tests/core_coach.mjs
+
+      # v5.0: no lesson, page or hint shows a sign that the page's engine cannot read.
+      - name: The code in the texts against the engines
+        run: node tests/lesson_lexers.mjs
+
       # v5.0: the same for the HIP beginner tier.
       - name: Beginner HIP tier
         run: node tests/beginner_hip.mjs
@@ -153,6 +161,18 @@ jobs:
           status=${PIPESTATUS[0]}
           if [ "$status" -ne 0 ]; then
             { grep -A2 '^FAIL' /tmp/reader.out || tail -25 /tmp/reader.out; } | head -60 | sed 's/^/::error title=reader::/'
+          fi
+          exit $status
+
+      - name: First steps of a new learner in all seven tracks (docs/v5/README.md 5, Checkpoint B)
+        shell: bash
+        run: |
+          set +e
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
+            node tests/first_steps.mjs http://127.0.0.1:8765/ 2>&1 | tee /tmp/first_steps.out
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            { grep -A2 '^FAIL' /tmp/first_steps.out || tail -25 /tmp/first_steps.out; } | head -60 | sed 's/^/::error title=first_steps::/'
           fi
           exit $status
 
@@ -329,6 +349,12 @@ jobs:
           [ "$status" -ne 0 ] && { grep '^PROBLEM' /tmp/beg.out || tail -5 /tmp/beg.out; } | head -40 | sed 's/^/::error title=cpp beginner gate::/'
           exit $status
 
+      # The code of the five tier lessons and of the third hints, and what
+      # the lessons say the compiler refuses (docs/v5/LEARNING.md 5).
+      - name: C++ lessons (g++, compile and run)
+        if: ${{ !cancelled() }}
+        run: python3 tests/cpp_lessons.py
+
       - name: C++ book gate (g++, compile and run)
         if: ${{ !cancelled() }}
         shell: bash
@@ -377,6 +403,11 @@ jobs:
           sudo chown -R "$(id -u):$(id -g)" "$HOME/cuda-apt"
           echo "$CUDA_HOME/bin" >> "$GITHUB_PATH"
           echo "::notice title=cuda apt install::$(( $(date +%s) - start ))s; $cached .deb files were cached; archive now $(find "$HOME/cuda-apt" -maxdepth 1 -name "*.deb" | wc -l) files, $(du -sh "$HOME/cuda-apt" | cut -f1)"
+
+      # v5.0: the lines marked CUDA in the HIP lessons (docs/v5/LEARNING.md 5).
+      - name: CUDA lines of the HIP lessons (nvcc)
+        if: ${{ !cancelled() }}
+        run: python3 tests/hip_lessons.py --track cuda
 
       - name: Check headers the bank needs
         shell: bash
@@ -438,6 +469,12 @@ jobs:
           status=${PIPESTATUS[0]}
           [ "$status" -ne 0 ] && { grep '^PROBLEM' /tmp/beg.out || tail -5 /tmp/beg.out; } | head -40 | sed 's/^/::error title=cuda beginner gate::/'
           exit $status
+
+      # v5.0: the code of the five CUDA lessons and of the hints, the arithmetic in
+      # the text, and what the lessons say nvcc refuses (docs/v5/LEARNING.md 5).
+      - name: CUDA lessons (nvcc)
+        if: ${{ !cancelled() }}
+        run: python3 tests/cuda_lessons.py
 
   # HIP compile gate (HIP-SPEC 7.1 / 7.8, D-C): ROCm 10.0 HIP-Clang for
   # gfx942 from AMD's apt repo, compiler and headers only, no GPU. Derived
@@ -563,6 +600,12 @@ jobs:
             tail -25 /tmp/fixtures.out | sed 's/%/%25/g; s/^/::error title=hip fixtures::/'
           fi
           exit $status
+
+      # v5.0: the HIP code of the five lessons and of the third hints, and the
+      # numbers in their tables (docs/v5/LEARNING.md 5).
+      - name: HIP lessons (HIP-Clang)
+        if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}
+        run: python3 tests/hip_lessons.py
 
       # Two gate runs. The self-test bank (tests/hip_gate_selftest.json)
       # always has questions, so the syntax check, both code-generation

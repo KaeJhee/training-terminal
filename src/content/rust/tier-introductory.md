@@ -138,8 +138,8 @@
           <<purple>>println!<</purple>>(<<green>>"Short day"<</green>>);
       }
 
-  The question needs no round brackets around it. The curly brackets are
-  always needed, also around a single line.
+  Write the question without round brackets around it. The curly brackets
+  are always needed, also around a single line.
 
   An <<amber>>if<</amber>> can also hand back a value and fill a box. Then the value stands
   alone in its curly brackets, with no semicolon behind it. The semicolon

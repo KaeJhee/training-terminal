@@ -1,9 +1,9 @@
 {
   "about": "Known false rejects of tests/redteam.mjs: red-team cases a fair grader should accept that CppEngine / CudaEngine / HipEngine reject today. A false reject not listed here fails the runner; remove an id once it passes (the runner warns). Never add a false accept here: the runner has no allowance for them. `counts` is the floor of accept and reject cases graded per track: fewer fails the runner, more warns (raise the floor). `guided` is the Absolute Beginner set, tests/redteam_guided.json: the limits of docs/v5/ENGINEERING.md 11.2 apply too (at most 2% of its accept cases here, and none in type_along that differs only in spacing).",
   "counts": {
-    "cpp": { "accept": 275, "reject": 439 },
-    "cuda": { "accept": 249, "reject": 402 },
-    "hip": { "accept": 170, "reject": 339 },
+    "cpp": { "accept": 280, "reject": 466 },
+    "cuda": { "accept": 249, "reject": 410 },
+    "hip": { "accept": 170, "reject": 343 },
     "guided": { "accept": 330, "reject": 1385 }
   },
   "cpp": [

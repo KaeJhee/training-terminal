@@ -8,11 +8,13 @@
   L-35  docs/v5/AUDIT.md has one row per question, in the order of the bank
   L-36  no S0 is open, no S1 in Introductory and Amateur, and every other open row has its reason
   HINT  "See FOR LOOPS in the Amateur concepts." in a hint names a header of that tier's lesson; without a
-        tier it is the question's own. A hint says "the task", as the lessons do, and not "the prompt"
+        tier it is the question's own. CUDA and HIP may name a tier of a track in their reach: "in the C++
+        Amateur concepts". A hint says "the task", as the lessons do, and not "the prompt"
   L-37  what counts is the severity of the text as it ships, on a full blind reading: one row for each count of a
         reading, with `n of 10` for each tier (`-`: not read again), and FAILED behind each n above 1. The last reading
         of a tier decides. A track is `closed` only when no tier has more than 1 of 10 there, in any count, else `open: `
-        and the reason. The failed first reading stays. The beginner read (L-47, B52) is `open: ` and the reason, or
+        and the reason. A track that nobody has read yet has no counts, and its reading is `open: `. The failed
+        first reading stays. The beginner read (L-47, B52) is `open: ` and the reason, or
         says who read, a beginner or an AI reader in that role, and when. Without a beginner it stays a notice (L-20)
   L-47  an Introductory lesson keeps to L-38: at most 14 words a sentence on average, none over 25. Its code
         and its tables, above the examples, fit on a phone: at most 41 columns, indent included
@@ -47,7 +49,6 @@ TITLES = {"python": "Python", "sql": "SQL", "javascript": "JavaScript", "rust": 
 HEAD = ["id", "assumed and untaught", "sev", "fix", "done"]
 AVERAGE, LONGEST = 14, 25                        # L-38
 PHONE = 41                                       # columns of the terminal at 375 px; a longer line of code breaks, even inside a number
-OWN_WORDS = ("hip",)                             # L-47: HIP's lesson goes on from CUDA Intermediate, only its unexplained words change
 
 READ_BANK = r"""
 const fs = require('fs'), t = fs.readFileSync(process.argv[1], 'utf8');
@@ -134,7 +135,8 @@ def check_readings(text: str, t: str) -> tuple[list[str], list[str]]:
     out += [f"[L-37] {t}: a row for {r[0]!r}, which is no track" for r in table if r[0] not in TITLES.values() and r[0] != "Track" and not re.fullmatch(r":?-+:?", r[0])]
     out += [f"[L-37] {t}: the row of `{who}` must stay, once" for who in (f"{1 + old}, reader", f"{1 + old}, grader") if counts and [r[0] for r in counts].count(who) != 1]
     out += [f"[L-37] {t}: the row of `{r[0]}` counts no tier" for r in counts if set(r[1:]) == {"-"}]
-    if len(state) != 1 or not counts:
+    unread = not counts and not old and len(state) == 1 and state[0][0] != "closed"
+    if len(state) != 1 or not counts and not unread:
         return out + [f"[L-37] {t}: must have a row for each count of a reading, and one row that says what is open"], []
     last: dict[str, tuple[int, int]] = {}         # tier: (its last reading, the largest count in it)
     for who, *cells in counts:
@@ -148,7 +150,7 @@ def check_readings(text: str, t: str) -> tuple[list[str], list[str]]:
                 last[tier] = max(last.get(tier, (0, 0)), (int(m[1]), int(c[1])))
             elif cell != "-":
                 out.append(f"[L-37] {t}: {tier}: a count is `n of 10`, with FAILED behind it when n is more than 1, not {cell!r}")
-    out += [f"[L-37] {t}: {tier} was never read" for tier in cc.CORE_TIERS if tier not in last]
+    out += [f"[L-37] {t}: {tier} was never read" for tier in cc.CORE_TIERS if tier not in last and not unread]
     reading, beginner = state[0]
     if reading != "closed" and not re.match(r"open: \S+ \S+", reading):
         out.append(f"[L-37] {t}: the blind reading is `closed`, or `open: ` and the reason")
@@ -162,8 +164,10 @@ def check_readings(text: str, t: str) -> tuple[list[str], list[str]]:
 
 def check_hints(bank: list[dict], w: cc.World, t: str) -> list[str]:
     """HINT: a learner who types `concepts` finds the section that a hint sends him to. Each side of a colon will do for a header."""
-    heads = {tier: {form for h in re.findall(r"(?m)^# (.+)$", w.strip(text)) for form in (h.strip(), *h.strip().split(": "))}
-             for tier, text in w.lessons[t].items()}
+    near = {TITLES[b]: b for b in cc.REACH.get(t, {}).get("core", {})}      # C++ for CUDA; both of them for HIP
+    heads = {(b, tier): {form for h in re.findall(r"(?m)^# (.+)$", w.strip(text)) for form in (h.strip(), *h.strip().split(": "))}
+             for b in (t, *near.values()) for tier, text in w.lessons[b].items()
+             if b == t or cc.CORE_TIERS.index(tier) <= cc.CORE_TIERS.index(cc.REACH[t]["core"][b])}
     out = []
     for x in (x for x in bank if x["track"] == t):
         for k, hint in enumerate(x["q"]["hints"], 1):
@@ -171,14 +175,15 @@ def check_hints(bank: list[dict], w: cc.World, t: str) -> list[str]:
                 out.append(f"[HINT] {x['q']['id']}: hint {k} says 'prompt', the lessons call it the task")
             for said in re.findall(r"\bSee ([^.]+)\.", re.sub(r"`[^`]*`", "", hint)):
                 # "A in the Master concepts and B in the Intermediate ones": a name without a tier takes the next one that is named.
-                parts, tier = re.split(r",? and (?=[A-Z]|the section on )", said), x["tier"]
+                parts, tier, track = re.split(r",? and (?=[A-Z]|the section on )", said), x["tier"], t
                 for part in reversed(parts):
                     name, _, place = part.partition(" in the ")
                     if place:
-                        tier = place.split()[0].lower()
+                        first, *rest = place.split()
+                        track, tier = (near[first], rest[0].lower()) if first in near and rest else (t, first.lower())
                     whole = re.fullmatch(r"the (\w+) concepts", name)       # the page itself, no section of it
-                    if name.removeprefix("the section on ") not in heads.get(tier, ()) and not (whole and whole[1].lower() in heads):
-                        out.append(f"[HINT] {x['q']['id']}: hint {k} names {name!r}, no header of the {tier} lesson")
+                    if name.removeprefix("the section on ") not in heads.get((track, tier), ()) and not (whole and (t, whole[1].lower()) in heads):
+                        out.append(f"[HINT] {x['q']['id']}: hint {k} names {name!r}, no header of the {tier} lesson{'' if track == t else ' of ' + TITLES[track]}")
     return out
 
 
@@ -207,6 +212,11 @@ def check_voice(w: cc.World, t: str) -> list[str]:
     if not sizes or sum(sizes) > AVERAGE * len(sizes):
         out.append(f"[L-47] {t}: {sum(sizes) / max(1, len(sizes)):.1f} words a sentence on average, at most {AVERAGE}")
     return out
+
+
+def check_lesson(w: cc.World, t: str) -> list[str]:
+    """L-47 for the Introductory lesson of every track, HIP included."""
+    return check_voice(w, t) + check_width(w, t)
 
 
 def selftest(bank: list[dict], w: cc.World) -> list[str]:
@@ -297,10 +307,17 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
         ("the row of the grader is there twice", read("2, reader", "2, grader", "2, grader"), "the row of `2, grader`"),
         ("a cell is missing in a count", read(more=("| Rust | 3, reader | 0 of 10 |",)), "must have a row"),
         ("a count with a cell too many", read(more=(f"| Rust | 3, reader | {' | '.join([fine] * 6)} |",)), "a row of 8 cells"),
+        ("a track of chunk 10 without a count", check_readings("| Rust | 7 of 10 | 2 of 10 | open: more than 1 of 10 differs | open: not done |\n| Rust | open: not read yet | open: not done |", "rust")[:1], "must have a row"),
         ("a name that is no track", read(more=(f"| Rsut | 3, grader | {' | '.join([twice] * 5)} |",)), "a row for 'Rsut'"),
         ("a count without a tier", read(more=(f"| Rust | 3, reader | {' | '.join('-' * 5)} |",)), "the row of `3, reader` counts no tier"),
         ("no row that says what is open", read(times=0), "must have a row"),
         ("two rows that say what is open", read(times=2), "must have a row"))]
+
+    unread = lambda reading: check_readings(f"| C++ | {reading} | open: not done |", "cpp")
+    out += [] if unread("open: not read yet") == ([], ["cpp: the blind reading is open: not read yet", "cpp: the beginner read: open: not done; a real beginner is still wanted (L-20)"]) \
+        else [f"a track that nobody has read yet is open and nothing else, got {unread('open: not read yet')}"]
+    cases += [("a track closed that nobody read", unread("closed")[0], "[L-37] cpp: must have a row for each count"),
+              ("an unread track without a reason", unread("open")[0], "[L-37] cpp: the blind reading is `closed`, or")]
 
     def spoken(extra: str) -> list[str]:
         w2 = copy.deepcopy(w)
@@ -320,17 +337,29 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
     cases += [("a line of 42 columns", wide("      " + "x" * 36), "[L-47] sql: a line of 42 columns"),
               ("a table that is too wide", wide("      a" + " " * 34 + "b"), "[L-47] sql: a line of 42 columns")]
 
+    def longer(t: str, extra: str) -> list[str]:
+        w2 = copy.deepcopy(w)
+        w2.lessons[t]["introductory"] += extra
+        return check_lesson(w2, t)
+
+    for t in TRACKS:                                                   # no track is left out
+        cases += [(f"{t}: a line of 80 columns", longer(t, "\n    " + "x" * 76 + "\n"), f"[L-47] {t}: a line of 80 columns"),
+                  (f"{t}: a long sentence", longer(t, "\n\n  " + "a " * 25 + "b.\n"), f"[L-47] {t}: a sentence of 26")]
+
     def hinted(q: str, text: str) -> list[str]:
         x = next(x for x in bank if x["q"]["id"] == q)
         return check_hints([{**x, "q": {**x["q"], "hints": ["h", text, "h"]}}], w, x["track"])
 
     sound = {"js_mas_03": "Go. See TYPED ARRAYS in the Master concepts and VECTORS in the Intermediate ones.", "py_exp_09": "See IMPORT AND Counter.",
-             "sql_am_10": "See the section on CASE.", "cpp_intro_01": "See the Introductory concepts.", "rs_intro_07": "See ASKING QUESTIONS and CHOOSING WITH IF AND ELSE in the Introductory concepts."}
+             "sql_am_10": "See the section on CASE.", "cpp_intro_01": "See the Introductory concepts.", "rs_intro_07": "See ASKING QUESTIONS and CHOOSING WITH IF AND ELSE in the Introductory concepts.",
+             "hip_ama_01": "See POINTERS in the C++ Amateur concepts.", "cuda_int_01": "See FUNCTIONS FROM ZERO and LOOPS FROM ZERO in the C++ Introductory concepts."}
     out += [f"a sound hint must pass, got {bad}" for q, text in sound.items() if (bad := hinted(q, text))]
     cases += [("a hint that names no header", hinted("sql_intro_08", "See ORDERING."), "[HINT] sql_intro_08: hint 2 names 'ORDERING'"),
               ("a hint that says prompt", hinted("rs_intro_01", "Use the prompt's name."), "[HINT] rs_intro_01: hint 2 says 'prompt'"),
               ("a header of another tier", hinted("py_am_01", "See RECURSION."), "[HINT] py_am_01: hint 2 names 'RECURSION'"),
               ("the second of two names", hinted("rs_int_10", "See CLOSURES and MAPS in the Intermediate concepts."), "[HINT] rs_int_10: hint 2 names 'MAPS'"),
+              ("a tier of C++ out of reach", hinted("cuda_int_01", "See TEMPLATES in the C++ Experienced concepts."), "[HINT] cuda_int_01: hint 2 names 'TEMPLATES'"),
+              ("another track out of reach", hinted("cpp_int_01", "See POINTERS in the CUDA Introductory concepts."), "[HINT] cpp_int_01: hint 2 names 'POINTERS'"),
               ("a tier that does not have it", hinted("js_int_01", "See SOFTMAX in the Master concepts."), "[HINT] js_int_01: hint 2 names 'SOFTMAX'")]
     out += [f"{what}: must be red with {want!r}, got {got[:3]}" for what, got, want in cases if not any(g.startswith(want) for g in got)]
     print(f"audit_check self-test: {len(cases)} broken copies" + (", all red" if not out else ""))
@@ -351,7 +380,7 @@ def main() -> int:
     w, text = cc.World(), AUDIT.read_text(encoding="utf-8")
     errors, notices = check_pins(bank, read_pins(IDS), read_pins(ANSWERS)), []
     for t in TRACKS:
-        found = check_rows(bank, text, t) + check_hints(bank, w, t) + ([] if t in OWN_WORDS else check_voice(w, t) + check_width(w, t))
+        found = check_rows(bank, text, t) + check_hints(bank, w, t) + check_lesson(w, t)
         if t in cc.HARD:
             bad, still = check_readings(text, t)
             errors += found + bad

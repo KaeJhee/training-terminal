@@ -3909,5 +3909,53 @@
   "input": "__half h{__float2half(x), };",
   "expect": "accept",
   "reason": "v4.4.0 fix round (B1): a braced initialiser may end in a comma"
+ },
+ {
+  "id": "cuda_ama_08.a6",
+  "input": "__global__ void relu(float* x, int n) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < n) x[i] = fmaxf(x[i], 0f);\n}",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: 0f is no number: the f needs a decimal point"
+ },
+ {
+  "id": "cuda_intro_04.a6",
+  "input": "__device__ float square(float x)() { return x * x; }",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a function cannot return a function"
+ },
+ {
+  "id": "cuda_mas_05.a5",
+  "input": "wmma::fragment<wmma::accumulator, 16', 16, 16, float> c_frag;\nwmma::fill_fragment(c_frag, 0.0f);",
+  "expect": "reject",
+  "reason": "v5.0 chunk 11: a digit separator stands between two digits only"
+ },
+ {
+  "id": "cuda_intro_01.r101",
+  "input": "__global__ void fill(float* out, int n) { return }",
+  "expect": "reject",
+  "reason": "no ; behind return"
+ },
+ {
+  "id": "cuda_ama_07.r101",
+  "input": "__global__ void scale(float* x, float s, int n) { int i = blockIdx.x * blockDim.x + threadIdx.x; if (i >= n) { return } x[i] *= s; }",
+  "expect": "reject",
+  "reason": "no ; behind return"
+ },
+ {
+  "id": "cuda_ama_07.r102",
+  "input": "__global__ void scale(inline float* x, float s, int n) { int i = blockIdx.x * blockDim.x + threadIdx.x; if (i < n) x[i] *= s; }",
+  "expect": "reject",
+  "reason": "inline on a parameter"
+ },
+ {
+  "id": "cuda_ama_07.r103",
+  "input": "__global__ void scale(__forceinline__ float* x, float s, int n) { int i = blockIdx.x * blockDim.x + threadIdx.x; if (i < n) x[i] *= s; }",
+  "expect": "reject",
+  "reason": "__forceinline__ on a parameter"
+ },
+ {
+  "id": "cuda_ama_02.r101",
+  "input": "cudaError_t err = cudaMalloc(&d_x, n * sizeof(float inline));",
+  "expect": "reject",
+  "reason": "inline inside a type"
  }
 ]

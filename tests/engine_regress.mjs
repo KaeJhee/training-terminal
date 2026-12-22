@@ -4546,7 +4546,7 @@ if (!process.env.SKIP_PYTHON) {
     const b2 = (await t.screen(app)).replace(/\s+/g, ' ');
     const emptyHip = !t.hasHip();
     if (emptyHip && /HIP unlocks after/.test(b2)) fails.push('boot ready line names HIP with no HIP questions: ' + b2.slice(0, 400));
-    if (!emptyHip && t.hasCuda() && !/\/ hip\)/.test(b2)) fails.push('boot ready line: hip not listed as open: ' + b2.slice(0, 400));
+    if (!emptyHip && t.hasCuda() && !/\/ hip\./.test(b2)) fails.push('boot ready line: hip not listed as open: ' + b2.slice(0, 400));
     await t.fresh();
     return fails;
   }));
@@ -8031,8 +8031,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 // ------------------------------------------- Absolute Beginner: flow (v5.0)
 // E12-E46, E51, E61 and E68-E74 of docs/v5/ENGINEERING.md, on the C++ fixture tier
 // (tests/lib/beg_fixture.py) and on copies of it for the other tracks made here;
-// its 12 exam items are tripled to a pool of 36. The shipped
-// page has no open tier, so none of this can be seen in it.
+// its 12 exam items are tripled to a pool of 36. The seven shipped tiers are walked by
+// tests/first_steps.mjs, on the page as it is served.
 {
   const built = await (await fetch(pageUrl)).text(), open = openBeginner(built, ['python', 'cpp', 'cuda']), none = openBeginner(built, []), bundle = fixtureBundle();
   const fErrors = [], net = { cdn: true, bundle: true, page: open, real: false };   // bundle: true, false (blocked) or another body; real: that body is the shipped one
@@ -8316,6 +8316,10 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await send('int bay_count = 4;', 'Control+Shift+Enter');
     const q2 = await pK.evaluate(() => [window.__ghost.app.currentQ.id, Object.keys(window.__ghost.app.state.state.completed.cpp || {})]);
     if (JSON.stringify(q2) !== '["cpp_intro_02",["cpp_intro_01"]]') fails.push('the first core answer: ' + JSON.stringify(q2));
+    // LQ1: a usual slip gets its coach text, any other wrong answer the words of the grader. Both stay wrong.
+    await send('double tax_rate = 0.08;', 'Control+Shift+Enter');
+    const slip = await pK.evaluate(async () => [window.__ghost.app.currentQ.id, (await window.__f.text()).replace(/\s+/g, ' ').split('Incorrect.').pop()]);
+    if (slip[0] !== 'cpp_intro_02' || !slip[1].includes('This box can still be changed. One word in front of the type closes it for good.')) fails.push('a slip on a core question: ' + JSON.stringify(slip));
     await pK.context().close();
     report('v5.0 E36, E70, E72: keyboard only' + (sr === '1' ? ', screen-reader mode on' : '') + ': from `start cpp` through the tier and the lesson to a graded core question; one live message per step', fails);
   }
@@ -9446,6 +9450,26 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       await pT.waitForTimeout(400); await pT.touchscreen.tap(x, y); await settled(pT);
       eq('a later tap counts', await pT.evaluate(() => window.__f.run().a.length), 6);
     }
+    // The same on question 12 and on item 10: the action bar moves and a panel tab, a Start button or SUBMIT comes
+    // under the finger. Nothing opens; a tap after that does what it says.
+    const sheet = () => pT.evaluate(() => { const g = window.__ghost, w = document.getElementById('m-sheet-wrap'); return [g.app.mode, !w.hidden, g.app.state.sessionAttempts]; });
+    for (const [name, prepare, sel, end] of [
+      ['question 12, failed', () => pT.evaluate(async () => { const f = window.__f, { app } = window.__ghost; f.fresh(); for (let k = 0; k < 60; k++) { await f.start('cpp beginner exam new'); if ((app._beg.path[11].item.options || []).length === 4) break; } await f.answers('x'.repeat(11)); await f.idle(); app.state.sessionAttempts = 0; document.activeElement.blur(); }), '#guided-bar [data-beg="A"]', ['IDLE', false, 0]],
+      ['item 10', () => pT.evaluate(async () => { const f = window.__f, { app } = window.__ghost; f.fresh(); f.upTo(9); await f.start('cpp beginner 10'); app.state.sessionAttempts = 0; app._replaceBuffer(f.right()[0]); document.activeElement.blur(); }), '#btn-submit', ['TRACK', false, 1]],
+    ]) for (const gap of [0, 60, 150]) {
+      for (const target of ['the same place', '#m-tabs [data-sheet-open="progress"]']) {
+        await prepare(); await pT.waitForTimeout(400);
+        const mid = async (q) => { const b = await pT.locator(q).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+        const one = await mid(sel), two = target[0] === '#' ? await mid(target) : one;
+        await pT.touchscreen.tap(...one); await pT.waitForTimeout(gap); await pT.touchscreen.tap(...two); await settled(pT);
+        eq(`${name}: a second tap ${gap} ms later on ${target}`, await sheet(), end);
+        await pT.evaluate(() => window.__ghost.GhostPanels.closeSheet(false));
+        await pT.waitForTimeout(400);
+        await pT.locator('#m-tabs [data-sheet-open="progress"]').tap(); await pT.waitForTimeout(80);
+        eq(`${name}: a later tap opens the sheet`, (await sheet())[1], true);
+        await pT.evaluate(() => window.__ghost.GhostPanels.closeSheet(false));
+      }
+    }
     // The exam ends on an option button that has the focus: it is not lost.
     await pT.evaluate(async () => { const f = window.__f, { app } = window.__ghost; f.fresh(); for (let k = 0; k < 60; k++) { await f.start('cpp beginner exam new'); if ((app._beg.path[11].item.options || []).length === 4) break; } await f.answers('x'.repeat(11)); await f.idle(); document.querySelector(`#guided-bar [data-beg="${f.wrong()[0]}"]`).focus(); });
     await pT.keyboard.press('Enter'); await settled(pT);
@@ -9617,6 +9641,54 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         return fails;
       }, track));
     }
+    // The first minutes of somebody who has never coded (chunk 11): real keys, no click.
+    for (const phone of [false, true]) {
+      const pN = await newFlow(phone ? { viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true } : undefined), fails = [];
+      const text = () => pN.evaluate(() => window.__f.text());
+      const say = async (w) => pN.evaluate((x) => window.__f.send(x + '\r'), w);
+      const boot = await text(), focus = await pN.evaluate(() => document.activeElement === window.__ghost.app.term.textarea);
+      if (!boot.includes(`New to coding? Press ${phone ? 'PY' : 'START PYTHON'}, or type \`start python\`. It begins at zero.`)) fails.push('first line: ' + boot.slice(0, 500));
+      if (focus === phone) fails.push('the terminal has the focus at boot: ' + focus);
+      if (!phone) {
+        await pN.keyboard.type('`start sql`'); await pN.keyboard.press('Enter');
+        await pN.evaluate(() => window.__f.idle());
+        if (await pN.evaluate(() => window.__f.at()) !== 'first') fails.push('typing without a click did not start the track');
+        if (!(await say('exit')).includes('Your progress is kept. Type `start sql` to go on.')) fails.push('no word on how to come back');
+      }
+      for (const w of ['start <cpp>', 'cpp', '<cpp>', '`cpp`', 'C++']) {
+        await say(w);
+        if (await pN.evaluate(() => window.__f.at() + ' ' + window.__ghost.app._beg?.track) !== 'first cpp') fails.push(`"${w}" does not start C++`);
+        if (await pN.evaluate(() => window.__ghost.app.mode) !== 'IDLE') await say('exit');
+      }
+      for (const w of ['start', 'start <track>', 'start <>', 'start cobol']) if (!(await say(w)).includes('For example: start python')) fails.push(`"${w}" gives no example`);
+      if (!(await say('zebra')).includes('Unknown command: zebra')) fails.push('an unknown command');
+      // A lesson is taller than the window: Page Down reads on, and leaves the line at the prompt alone.
+      if (!phone) {
+        await pN.evaluate(() => { const t = window.__ghost.app.term; for (let i = 0; i < 200; i++) t.writeln('line'); t.write('', () => t.scrollToLine(20)); }); await pN.waitForTimeout(50);
+        await pN.evaluate(() => window.__ghost.app.term.focus());
+        const at = () => pN.evaluate(() => { const { app } = window.__ghost, b = app.term.buffer.active; return [b.viewportY, app.term.rows, app.inputBuffer]; });
+        const seen = [];
+        for (const k of ['PageDown', 'PageDown', 'PageUp']) { await pN.keyboard.press(k); await pN.waitForTimeout(30); seen.push(await at()); }
+        const rows = seen[0][1] - 1;
+        if (JSON.stringify(seen.map((x) => x[0])) !== JSON.stringify([20 + rows, 20 + 2 * rows, 20 + rows]) || seen.some((x) => x[2])) fails.push('Page Down, Page Down, Page Up: ' + JSON.stringify(seen));
+      }
+      await pN.context().close();
+      report(`v5.0 L-20: the first screen${phone ? ' on a phone' : ''}: a new learner is told where to start${phone ? ', and no keyboard opens' : ', can type at once, reads on with Page Down'}; copied marks and a bare track name work, a wrong \`start\` shows an example`, fails);
+    }
+    report('v5.0 E34: a browser that does not save says so once, and `exit` then does not promise anything', await pT.evaluate(async () => {
+      const f = window.__f, { app, PromoStore } = window.__ghost, fails = [], set = Storage.prototype.setItem, SAID = 'This browser does not let the page save.';
+      f.fresh(); app._storeTold = false;
+      if ((await f.start('cpp')).includes(SAID)) fails.push('said although it saves');
+      Storage.prototype.setItem = function () { throw new Error('full'); };
+      try {
+        const out = await f.send('\r') + await f.send('\r') + await f.send('back\r');
+        if (out.split(SAID).length !== 2) fails.push('said ' + (out.split(SAID).length - 1) + ' times: ' + out.slice(-600));
+        const bye = await f.send('exit\r');
+        if (bye.includes('Your progress is kept') || !bye.includes('Exiting track.')) fails.push('exit: ' + bye);
+      } finally { Storage.prototype.setItem = set; }
+      f.fresh(); Object.keys(PromoStore.failed).forEach((k) => { PromoStore.failed[k] = false; }); app._storeTold = false;
+      return fails;
+    }));
     report('v5.0 L-48: Python item 10 with jsDelivr dead: lines that Python cannot read, and that only look like the answer, get the coach text and end nothing; the good spellings pass', await pT.evaluate(async () => {
       const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
       const put = async (t) => f.out(async () => { app._replaceBuffer(t); await app.doSubmit(); });
@@ -9828,43 +9900,61 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
   await p.context().close();
 }
 
-// v5.0 E80, E83, E84: beginner-bundle.js holds the question index of the books
-// and nothing waits for it. While no tier is open, no beginner word is on the page.
-for (const blocked of [false, true]) {
-  const fails = [];
-  const ctxB = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
-  const pB = await ctxB.newPage();
-  const requests = [];
-  pB.on('request', (r) => { if (r.url().includes('beginner-bundle.js')) requests.push(new URL(r.url()).search); });
-  pB.on('pageerror', (e) => fails.push('pageerror: ' + e.message));
-  if (blocked) await pB.route('**/beginner-bundle.js*', (route) => route.abort());
-  await pB.goto(pageUrl, { waitUntil: 'domcontentloaded' });
-  await pB.waitForFunction(() => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready, { timeout: 20000 });
-  if (!blocked) await pB.waitForFunction(() => window.BEGINNER_BUNDLE, { timeout: 10000 }).catch(() => fails.push('BEGINNER_BUNDLE did not load'));
-  const r = await pB.evaluate(async () => {
-    const { app, QUESTIONS } = window.__ghost;
-    app.inputBuffer = 'start sql';
-    await app._onEnter();
-    const t0 = Date.now();
-    while (!(app.currentQ && !app._busy) && Date.now() - t0 < 10000) await new Promise((x) => setTimeout(x, 50));
-    const buf = app.term.buffer.active;
-    let text = '';
-    for (let i = 0; i < buf.length; i++) text += buf.getLine(i).translateToString(true) + '\n';
-    const b = window.BEGINNER_BUNDLE;
-    const cpp = b && b.books && b.books.cpp;
-    const ids = cpp ? cpp.sections.map((s) => s[0]) : [];
-    const core = Object.values(QUESTIONS.cpp).flat().map((q) => q.id);
-    return { q: app.currentQ && app.currentQ.id, bundle: !!b, tracks: b ? Object.keys(b.tracks) : [],
-      index: ids.length, homeless: cpp ? core.filter((q) => !ids.includes(cpp.of[q])) : [],
-      seen: /absolute beginner/i.test(document.body.innerText + text) };
-  });
-  if (r.q !== 'sql_intro_01') fails.push('`start sql` did not serve sql_intro_01: ' + r.q);
-  if (r.seen) fails.push('the page names Absolute Beginner while BEG_TRACKS is empty');
-  if (requests.length !== 1 || !/^\?v=[0-9a-f]{12}$/.test(requests[0])) fails.push('expected one hashed request: ' + JSON.stringify(requests));
-  if (r.bundle === blocked) fails.push('bundle present: ' + r.bundle);
-  if (!blocked && (r.index !== 60 || r.homeless.length)) fails.push('question index: ' + r.index + ' sections, without one: ' + r.homeless.join(' '));
-  await ctxB.close();
-  report('beginner bundle ' + (blocked ? 'blocked: the prompt and `start sql` work without it' : 'loads once, hashed, with a section for each C++ question'), fails);
+// v5.0 E80, E83, E84, E101: beginner-bundle.js holds the tiers and the question index of the books,
+// and the first prompt never waits for it. As shipped, all seven tiers are open and a new learner's
+// `start sql` leads into one. The rollback build ("open": []) says nothing about them and serves the
+// core question, as v4.5 did, with or without that file.
+{
+  const shipped = JSON.parse(fs.readFileSync(new URL('../src/content/beginner/index.json', import.meta.url), 'utf8')).open;
+  const built = await (await fetch(pageUrl)).text();
+  for (const rollback of [false, true]) for (const blocked of [false, true]) {
+    const fails = [];
+    const ctxB = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    if (rollback) await ctxB.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(built, []) }));
+    const pB = await ctxB.newPage();
+    const requests = [];
+    pB.on('request', (r) => { if (r.url().includes('beginner-bundle.js')) requests.push(new URL(r.url()).search); });
+    pB.on('pageerror', (e) => fails.push('pageerror: ' + e.message));
+    if (blocked) await pB.route('**/beginner-bundle.js*', (route) => route.abort());
+    await pB.goto(pageUrl, { waitUntil: 'domcontentloaded' });
+    await pB.waitForFunction(() => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready, { timeout: 20000 });
+    if (!blocked) await pB.waitForFunction(() => window.BEGINNER_BUNDLE, { timeout: 10000 }).catch(() => fails.push('BEGINNER_BUNDLE did not load'));
+    const r = await pB.evaluate(async () => {
+      const { app, QUESTIONS, BEG_TRACKS } = window.__ghost;
+      app.inputBuffer = 'start sql';
+      await app._onEnter();
+      const t0 = Date.now();
+      while (app._busy && Date.now() - t0 < 10000) await new Promise((x) => setTimeout(x, 50));
+      await new Promise((x) => app.term.write('', x));
+      const buf = app.term.buffer.active;
+      let text = '';
+      for (let i = 0; i < buf.length; i++) text += (buf.getLine(i).isWrapped ? '' : ' ') + buf.getLine(i).translateToString(true);
+      const b = window.BEGINNER_BUNDLE;
+      const cpp = b && b.books && b.books.cpp;
+      const ids = cpp ? cpp.sections.map((s) => s[0]) : [];
+      const core = Object.values(QUESTIONS.cpp).flat().map((q) => q.id);
+      return { open: BEG_TRACKS, mode: app.mode, q: app.currentQ && (app.currentQ.beg || app.currentQ.id), bundle: !!b, tiers: b ? Object.keys(b.tracks).length : 0,
+        index: ids.length, homeless: cpp ? core.filter((q) => !ids.includes(cpp.of[q])) : [], stored: localStorage.getItem('ghost.beg.v1'),
+        text: text.replace(/\s+/g, ' '), seen: /absolute beginner/i.test(document.body.innerText + text) };
+    });
+    if (JSON.stringify(r.open) !== JSON.stringify(rollback ? [] : shipped)) fails.push('BEG_TRACKS ' + JSON.stringify(r.open));
+    if (rollback) {
+      if (r.q !== 'sql_intro_01') fails.push('`start sql` did not serve sql_intro_01: ' + r.q);
+      if (r.seen) fails.push('the page names Absolute Beginner while BEG_TRACKS is empty');
+    } else if (!r.seen) fails.push('the page does not name Absolute Beginner');
+    else if (blocked) {
+      if (r.mode !== 'IDLE' || r.q) fails.push('without its lessons the tier must not open: ' + r.mode + ' ' + r.q);
+      if (!r.text.includes('The beginner lessons did not load. Check the connection and type `start sql` again.')) fails.push('no word on the missing lessons: ' + r.text.slice(-300));
+    } else if (r.q !== 'page' || !r.text.includes('Know the basics already? Type `exam`') || !r.text.includes('Press Enter to start.')) fails.push('`start sql` did not open the tier: ' + r.q + ' ' + r.text.slice(-300));
+    if (r.stored !== null) fails.push('something was stored: ' + r.stored);
+    if (requests.length < 1 || (rollback || !blocked) && requests.length !== 1 || requests.some((x) => !/^\?v=[0-9a-f]{12}(&|$)/.test(x))) fails.push('expected one hashed request: ' + JSON.stringify(requests));
+    if (r.bundle === blocked) fails.push('bundle present: ' + r.bundle);
+    if (!blocked && (r.index !== 60 || r.homeless.length)) fails.push('question index: ' + r.index + ' sections, without one: ' + r.homeless.join(' '));
+    if (!blocked && r.tiers !== 7) fails.push('tiers in the bundle: ' + r.tiers);
+    await ctxB.close();
+    report((rollback ? 'rollback build ("open": []), beginner bundle ' : 'beginner bundle ') + (blocked ? 'blocked: the prompt works, `start sql` ' + (rollback ? 'serves its core question' : 'says what is missing and changes nothing')
+      : 'loads once, hashed, with seven tiers and a section for each C++ question; `start sql` ' + (rollback ? 'serves its core question and no tier is named' : 'opens the beginner tier')), fails);
+  }
 }
 
 await browser.close();

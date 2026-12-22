@@ -13,7 +13,7 @@
  *    git history. Local only since v4.5.0: the CI job was for the HIP refactor) and the new ones from the working tree. Both are
  *    evaluated with the working tree's src/grade-helpers.js, so the harness
  *    first checks that file is unchanged since REV, and that the cpp / cuda
- *    question JSON is byte-identical in both templates. Questions come from
+ *    question JSON is byte-identical in both templates, prompts and hints left out. Questions come from
  *    the new template. Inputs per track:
  *      own      every structure, structure_alt, qa accept and qa reject
  *      corpus   every tests/cpp_variants.mjs case
@@ -59,8 +59,8 @@
  *    input); the first one that is not (or that differs from its listing)
  *    is printed, old and new, and the run exits 1. A listed record that no
  *    longer differs fails too, and so does a listed record outside
- *    EXPECTED_CLASS (E4-1b's one intended class: cpp records whose input
- *    holds `nvcuda` and that does not turn a reject into an accept; a later
+ *    EXPECTED_CLASS (cpp records whose input holds `nvcuda` and that do not
+ *    turn a reject into an accept; answers refused on both sides, or now and by the red-team set; a later
  *    intended change edits it with its listing). The sorted JSON lines of both sides go to
  *    --out (default: the OS temp directory) with their sha256.
  *    --write-expected rewrites tests/engine_diff_expected.json with the
@@ -315,12 +315,19 @@ function renameIsomorphism(engines) {
  * Shared by the differential and --selftest
  * ---------------------------------------------------------------------- */
 
-/* The only class of difference E4-1b may list (HIP spec 2.1): cpp records
- * whose input holds `nvcuda`, none of them turning a reject into an accept. */
+/* The classes of difference that may be listed: cpp records whose input
+ * holds `nvcuda`, none of them turning a reject into an accept (E4-1b, HIP
+ * spec 2.1); answers refused before and after with another message; and an
+ * answer that is refused now and is a `reject` of the red-team set (v5.0
+ * chunk 11: numbers, second parameter lists) or holds `return }`, which no compiler takes. */
+const REDTEAM_REJECTS = new Set(['cpp', 'cuda'].flatMap((t) => JSON.parse(fs.readFileSync(path.join(REPO, 'tests', `redteam_${t}.json`), 'utf8'))
+  .filter((c) => c.expect === 'reject').map((c) => /^[a-z]+_[a-z]+_\d+/.exec(c.id)[0] + '\n' + c.input)));
 const isOk = (rec) => !!(rec && rec.grade && rec.grade.ok === true);
 const EXPECTED_CLASS = {
-  about: 'cpp records whose input holds `nvcuda`, never reject -> accept (E4-1b)',
-  ok: (x) => x.track === 'cpp' && /nvcuda/.test(String(x.before && x.before.input)) && /nvcuda/.test(String(x.after && x.after.input))
+  about: 'cpp records whose input holds `nvcuda`, never reject -> accept (E4-1b), an answer refused before and after, or one refused now that is a red-team `reject` or holds `return }`',
+  ok: (x) => (x.before && x.after && x.before.grade && x.after.grade && x.after.grade.ok === false
+      && (x.before.grade.ok === false || REDTEAM_REJECTS.has(x.before.qid + '\n' + x.before.input) || /\breturn\s*\}/.test(x.before.input)))
+    || x.track === 'cpp' && /nvcuda/.test(String(x.before && x.before.input)) && /nvcuda/.test(String(x.after && x.after.input))
     && !(isOk(x.after) && !isOk(x.before)),
 };
 /** A track graded on fewer inputs is not a proof (V1-m3). */
@@ -399,7 +406,11 @@ const OLD = loadPatternEngines(oldTpl);
 const markerBlock = (tpl, track) => {
   const tag = track.toUpperCase();
   const a = tpl.indexOf('/* ' + tag + '_QUESTIONS_BEGIN */'), b = tpl.indexOf('/* ' + tag + '_QUESTIONS_END */');
-  return a < 0 || b < a ? null : tpl.slice(a, b);
+  // The audit of v5.0 changes prompts and hints (L-33); no engine reads them, and tests/audit_check.py pins the rest.
+  const str = '"(?:[^"\\\\]|\\\\.)*"';
+  const texts = new RegExp('"prompt":\\s*' + str + '|"hint":\\s*' + str + '|"hints":\\s*\\[(?:\\s*' + str + ',?)*\\s*\\]', 'g');
+  const coach = new RegExp('\\n\\s*"coach":\\s*\\[(?:\\s*\\[' + str + ',\\s*' + str + '\\],?)*\\s*\\],', 'g');      // LQ1, a new field
+  return a < 0 || b < a ? null : tpl.slice(a, b).replace(coach, '').replace(texts, '');
 };
 for (const t of TRACKS) {
   const a = markerBlock(oldTpl, t), b = markerBlock(newTpl, t);
@@ -575,7 +586,7 @@ function inputsFor(track, E, qs) {
 
 
 const t0 = Date.now();
-console.log('engine_diff: base ' + args.base + ' vs working tree; src/grade-helpers.js unchanged; ' + TRACKS.join('/') + ' question JSON identical');
+console.log('engine_diff: base ' + args.base + ' vs working tree; src/grade-helpers.js unchanged; ' + TRACKS.join('/') + ' question JSON identical but for prompts and hints');
 const oldLines = [], newLines = [];
 const found = [];
 const seenExpected = new Set();

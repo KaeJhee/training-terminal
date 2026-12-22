@@ -1,1 +1,1 @@
-{"v": 1, "ready": ["cpp", "cuda", "python", "rust", "sql", "javascript", "hip"], "open": []}
+{"v": 1, "ready": ["cpp", "cuda", "python", "rust", "sql", "javascript", "hip"], "open": ["sql", "python", "javascript", "rust", "cpp", "cuda", "hip"]}
