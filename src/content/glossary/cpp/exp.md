@@ -45,7 +45,7 @@ id: value-initialisation
 term: value initialisation
 also: value initialization, value-initialized, T{}
 section: exp.class-templates
-def: Empty braces behind a type give the zero of that type. That is 0 for a number, `false` for a `bool`, an empty text for a string. In a template you write it as `T{}`.
+def: Empty braces behind a type make a value from nothing. That is 0 for a number, `false` for a `bool`, an empty text for a string. A type of your own gets its defaults. In a template you write it as `T{}`.
 example:
   int none = int{};   // 0
   bool open = bool{};   // false
@@ -147,7 +147,7 @@ id: unique-ptr
 term: std::unique_ptr
 also: unique pointer, smart pointer, std::make_unique, move-only
 section: exp.unique-ptr
-def: The only owner of a thing on the heap. It works like a pointer, and deletes the thing when it goes. `std::make_unique` makes both. It is move-only: you can hand it on, but not copy it.
+def: The only owner of a thing on the heap, from the header `<memory>`. It works like a pointer, and deletes the thing when it goes. `std::make_unique` makes both. It is move-only: you can hand it on, but not copy it.
 example:
   auto a = std::make_unique<int>(5);
   auto b = std::move(a);
@@ -168,7 +168,7 @@ see: dot-operator, pointer, unique-ptr
 id: std-move
 term: std::move
 section: exp.unique-ptr
-def: Permission to take a value's insides instead of copying them. It moves nothing by itself. Afterwards, only give the old variable a new value or let it go.
+def: Permission to take a value's insides instead of copying them. It moves nothing by itself. The header is `<utility>`. Afterwards, only give the old variable a new value or let it go.
 example:
   std::string label = "rye";
   std::string kept = std::move(label);
@@ -211,7 +211,7 @@ id: exception
 term: exception
 also: exceptions, try and catch, runtime_error
 section: exp.errors
-def: An alarm that a function throws when it cannot go on. The program leaves one function after another until a `catch` fits. `try` marks the part that is watched.
+def: An alarm that a function throws when it cannot go on. The program leaves one function after another until a `catch` fits. `try` marks the part that is watched. `std::runtime_error` comes from the header `<stdexcept>`.
 example:
   try {
       throw std::runtime_error("smoke");
@@ -284,7 +284,7 @@ id: shared-ptr
 term: std::shared_ptr
 also: shared pointer, std::make_shared
 section: exp.shared-ptr
-def: A pointer that can share its object with other owners. The last one that goes deletes it. `std::make_shared` builds an object together with its first owner.
+def: A pointer that can share its object with other owners. The last one that goes deletes it. `std::make_shared` builds an object together with its first owner. The header is `<memory>`.
 example:
   auto ann = std::make_shared<int>(7);
   auto ben = ann;   // a second owner

@@ -23,7 +23,7 @@ std::cout << second.who << ' '
 Otto 6
 ```
 
-A [[struct]] is a type that keeps several values together. Think of the pad of order slips beside the till. Every slip has the same printed lines. But nobody can eat the pad, and nobody can bake from it either. You have to tear off a slip and fill it in. That slip is an [[object]]. Here there are two of them, `first` and `second`.
+A [[struct]] is a type that keeps several values together. Think of the pad of order slips beside the till. Every slip has the same printed lines. But the pad is not an order. You have to tear off a slip and fill it in. That slip is an [[object]]. Here there are two of them, `first` and `second`.
 
 Write the struct above `main`, like a function. It makes no box yet. It only tells the compiler what an Order looks like.
 
@@ -241,7 +241,7 @@ So make it a habit. If a member function only looks, put `const` behind its pare
 
 ```widget cell id=flour-bag
 title: How much flour is left?
-task: Give this struct a member function named grams_left. It returns bought minus used, and promises not to change the bag.
+task: Give this struct a member function named grams_left. Its one line returns bought minus used, and it promises not to change the bag.
 ctx: item
 start:
   struct FlourBag {
@@ -272,7 +272,7 @@ reject: struct FlourBag { int bought = 1000; int used = 250; int grams_left() co
 reject: struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { return bought - used; } } => missing `;`
 reject: struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { bought -= used; return bought; } }; => structure mismatch
 coach: (^|\}\s*;)\s*(int|auto)\s+grams_left => It belongs inside the struct, before the last }
-coach: (const\s+int|int\s+const)\s+grams_left => That const is about the int. The promise goes behind the parentheses.
+coach: (const\s+int|int\s+const)\s+grams_left\s*\([^)]*\)\s*\{ => That const is about the int. The promise goes behind the parentheses.
 coach: \bvoid\s+grams_left => A number comes back, so not void.
 coach: grams_left\s*\(\s*[^)\s] => Nothing goes in. The bag knows its own members.
 coach: \)\s*\{\s*(return|int|std) => One word is missing behind the parentheses: the promise.
@@ -332,9 +332,49 @@ predict: What does this print?
 
 ## Keeping the inside safe {#int.classes}
 
-A tin has room for two cookies. In a struct, everybody can get at the members, so anybody may write `tin.cookies = 4000;`. C++ does not mind. The lid will.
+A tin has room for two cookies. In a struct like `Order`, everybody can get at the members, so anybody may write `tin.cookies = 4000;`. C++ does not mind. The lid will.
 
 Some things should always be true for an object. Such a rule is an [[invariant]]. Ours is short: never more cookies than there is room for. A rule needs a guard, and that is what a [[class]] is for.
+
+```cpp item id=small-tin
+class Tin {
+public:
+    void put_one() {
+        if (cookies_ < 2) {
+            ++cookies_;
+        }
+    }
+    int cookies() const {
+        return cookies_;
+    }
+private:
+    int cookies_ = 0;
+};
+```
+
+```cpp body id=three-tries uses=small-tin
+Tin gift;
+gift.put_one();
+gift.put_one();
+gift.put_one();
+std::cout << gift.cookies();
+```
+
+```output
+2
+```
+
+Three tries, two cookies. The third one is yours.
+
+The words `public:` and `private:` are the doors. This is [[access-control|access control]]. What stands below `public:` is for everybody. What stands below `private:` is only for the functions of the class itself. So nobody outside gets at `cookies_`. Everyone has to go through `put_one`, and that one knows the rule.
+
+The `_` at the end means nothing to C++. It is a common way to mark a private member.
+
+And how does a class differ from a struct? Only in what holds until you say otherwise. A class starts out private, a struct public. As a rule of thumb, take a class when there is something to guard.
+
+### Ready from the first moment
+
+Every tin has room for two so far. The next customer wants a tin for four. So the number has to go in when the tin is made. That is a job for the [[constructor]], the function that has the name of the type. It runs when an object is made. It has no type in front, not even `void`.
 
 ```cpp item id=cookie-tin
 class Tin {
@@ -356,31 +396,21 @@ private:
 };
 ```
 
-```cpp body id=three-tries uses=cookie-tin
-Tin gift(2);
-gift.put_one();
-gift.put_one();
-gift.put_one();
-std::cout << gift.cookies();
+```cpp body id=room-for-four uses=cookie-tin
+Tin big(4);
+big.put_one();
+big.put_one();
+big.put_one();
+std::cout << big.cookies();
 ```
 
 ```output
-2
+3
 ```
 
-Three tries, two cookies. The third one is yours.
+Three tries again, and this time there is none left over for you.
 
-In `Tin gift(2);` the 2 says how much room there is. `Tin gift;` alone is refused, because this class insists on a number.
-
-The words `public:` and `private:` are the doors. This is [[access-control|access control]]. What stands below `public:` is for everybody. What stands below `private:` is only for the functions of the class itself. So nobody outside gets at `cookies_`. Everyone has to go through `put_one`, and that one knows the rule.
-
-The `_` at the end means nothing to C++. It is a common way to mark a private member.
-
-And how does a class differ from a struct? Only in what holds until you say otherwise. A class starts out private, a struct public. As a rule of thumb, take a class when there is something to guard.
-
-### Ready from the first moment
-
-Closed doors are not enough. Somebody has to see to it that a tin is right from the start. That is the [[constructor]], the function that has the name of the type. It runs when an object is made. It has no type in front, not even `void`. Even `Tin odd(-4);` cannot break the rule. That tin has room for nothing, and holds nothing.
+In `Tin big(4);` the 4 says how much room there is. `Tin big;` alone is now refused, because this class insists on a number. And `Tin odd(-4);` cannot break the rule either. That tin has room for nothing, and holds nothing.
 
 ```widget anatomy id=make-a-tin
 title: How a tin is made
@@ -391,7 +421,7 @@ code:
       cookies_(0) {}
 piece: explicit | no surprises | More about this word below.
 piece: Tin | the name | The same as that of the class.
-piece: (int room) | what goes in | The 2 of gift arrives here.
+piece: (int room) | what goes in | The 4 of big arrives here.
 piece: : | the list begins | First values come next.
 piece: room_(std::max(room, 0)), | the first member | Ask for less than nothing, and you get 0.
 piece: cookies_(0) | the second member | A new tin is empty.
@@ -401,19 +431,19 @@ piece: {} | the body | For any other work. Here, there is none.
 The part between the `:` and the body is the [[member-initialiser-list|member initialiser list]]. It fills the members before the body runs. They are built in the order in which the class declares them, whatever the order in the list. So write both in the same order, and nobody gets confused.
 
 ```widget scene id=build
-title: Tin gift(2), piece by piece
+title: Tin big(4), piece by piece
 step: A place for the new tin. Its members have no values yet.
-  expr {Tin gift(2);}
-  object gift Tin room_=? cookies_=? new
+  expr {Tin big(4);}
+  object big Tin room_=? cookies_=? new
 step: The list starts with room_, which the class declares first.
   expr {room_(std::max(room, 0))},
-  object gift Tin room_=2 cookies_=? write
+  object big Tin room_=4 cookies_=? write
 step: Then comes cookies_. Now every member has a value.
   expr {cookies_(0)}
-  object gift Tin room_=2 cookies_=0 write
+  object big Tin room_=4 cookies_=0 write
 step: Last comes the body. It is empty here, and the tin is ready.
-  expr {Tin gift(2);}
-  object gift Tin room_=2 cookies_=0
+  expr {Tin big(4);}
+  object big Tin room_=4 cookies_=0
 ```
 
 What is [[explicit]] for? Say a function wants a Tin, and by mistake you hand it a 5. Without that word, C++ would quietly build a tin for five cookies. With it, you get an error, and that is the better surprise.
@@ -464,6 +494,11 @@ accept: class Till { public: Till(int notes, int coins) : notes_{notes}, coins_{
 accept: class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_ = 0; int coins_ = 0; };
 accept: class Till { public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_ = 0; int coins_ = 0; };
 accept: class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_{0}; int coins_{0}; };
+accept: class Till { public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_ = 0; int coins_ = 0; };
+accept: class Till { public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_ = 0; int coins_ = 0; };
+accept: class Till { public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_{0}; int coins_{0}; };
+accept: class Till { public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_{0}; int coins_{0}; };
+accept: class Till { public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_{0}; int coins_{0}; };
 accept: class Till { int notes_; int coins_; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
 accept: class Till { int notes_; int coins_; public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
 accept: class Till { int notes_, coins_; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
@@ -558,9 +593,9 @@ hall off
 home
 ```
 
-Nobody told the lamps to go off. A variable that is made between two braces lives until the closing one. That is its [[object-lifetime|lifetime]]. When it ends, C++ calls the [[destructor]]. Its name is a `~` and the name of the type. Nothing goes in, and no type stands in front.
+Nobody told the lamps to go off. The braces here belong to no `if` and no loop. That is allowed. They make a small room of their own. A variable that is made between two braces lives until the closing one. That is its [[object-lifetime|lifetime]]. When it ends, C++ calls the [[destructor]]. Its name is a `~` and the name of the type. Nothing goes in, and no type stands in front.
 
-It is the same with every pair of braces: a function, one round of a loop, and `main` itself. (You cannot find the `~` on your keyboard? Copy it from here. Many people do.)
+It is the same in a function, in one round of a loop, and in `main` itself. (You cannot find the `~` on your keyboard? Copy it from here. Many people do.)
 
 Look at the order, too. The hall was first to come and last to go. The [[destruction-order|order of destruction]] is the order of building, turned round. It is like a pile of plates, where the last one you put on is the first one you take off. There is a good reason for it. A later object may lean on an earlier one, so the earlier one has to stay longer.
 
@@ -623,7 +658,7 @@ option: 2 3 1 (x)
 
 ```widget cell id=shut-the-door
 title: The door shuts itself
-task: Make a struct named Door with an int member named floor. When a Door goes, it prints the word shut, a space and its floor, all in one statement.
+task: Make a struct named Door with an int member named floor that starts at 0. When a Door goes, it prints the word shut, a space and its floor, all in one statement.
 ctx: item
 start: struct Door {
 key:
@@ -641,6 +676,7 @@ accept: struct Door { int floor; ~Door() { std::cout << "shut " << floor << "\n"
 accept: struct Door { int floor = 0; ~Door() { std::cout << "shut " << floor << '\n'; } };
 accept: struct Door { int floor = 0; ~Door() { std::cout << "shut " << floor << "\n"; } };
 accept: struct Door { int floor{0}; ~Door() { std::cout << "shut " << floor << '\n'; } };
+accept: struct Door { int floor{}; ~Door() { std::cout << "shut " << floor; } };
 accept: struct Door { int floor = 1; ~Door() { std::cout << "shut " << floor; } };
 accept: struct Door { int floor = 1; ~Door() { std::cout << "shut " << floor << '\n'; } };
 accept: struct Door { int floor = 1; ~Door() { std::cout << "shut " << floor << "\n"; } };
@@ -655,7 +691,7 @@ reject: struct Door { int floor = 0; ~Door() { std::cout << "shut " << floor; } 
 reject: struct Door { int floor = 0; ~Door() { std::cout << "shut " << floor } }; => missing `;`
 reject: struct Door { int floor = 0; ~Door() { std::cout << "shut floor"; } }; => structure mismatch
 reject: struct Door { int floor = 0; ~Lamp() { std::cout << "shut " << floor; } }; => structure mismatch
-coach: \}\s*;\s*~ => The destructor belongs inside the struct.
+coach: ^\s*(struct|class)\s+Door\s*\{[^{}]*(\{[^{}]*\}|)[^{}]*\}\s*;\s*~ => The destructor belongs inside the struct.
 coach: -\s*Door => That is a minus. The ~ has a wave in it.
 coach: "Shut => Small letters: shut.
 coach: (^|[^:\w])cout\b => Put std:: in front of cout.
@@ -663,10 +699,11 @@ coach: \b(void|int)\s*~ => No type goes in front of the ~.
 coach: ~\s*Door\s*\(\s*[^)\s] => Nothing goes in between the parentheses.
 coach: ~\s*(?!Door)\w => Behind the ~ comes the name of this type: Door.
 coach: ^[^~]*\bDoor\s*\(\s*\) => Without the ~ this is a constructor.
-coach: "[^"]*floor[^"]*" => In quotes, floor is only a word.
+coach: ^[^"]*("[^"]*"[^"]*|)("[^"]*"[^"]*|)"[^"]*\bfloor\b[^"]*" => In quotes, floor is only a word.
 coach: "shut"\s*<<\s*floor => The space is missing.
-coach: floor\s*\} => The print line needs its own ;
+coach: <<\s*(floor|"\\n"|'\\n')\s*\} => The print line needs its own ;
 coach: \}\s*$ => One ; is missing, at the very end.
+coach: int\s+floor\s*(=|\{)\s*([2-9]|\d\d) => Let floor start at 0 here.
 miss: First the member. Then ~Door() with its print line in braces.
 hint: The lamp does nearly the same.
 says: No more draughts.
@@ -708,7 +745,7 @@ fill: This one should run when a Fan goes. Which sign is missing?
 
 ## A table in one row {#int.grids}
 
-A muffin tin has three rows of four cups. You see a table. The computer sees nothing of the kind. Its memory is one long shelf, so the rows have to stand there one behind the other.
+A muffin tin has three rows of four cups. You see a table. The computer sees nothing of the kind. Its memory is one long shelf, so the rows go there one behind the other.
 
 This is called [[row-major|row-major order]]: first all of row 0, then all of row 1, and so on. Where on the shelf is row 1, column 2? Count what you walk past. That is one full row of four, and then two more cups. 1 * 4 + 2 makes 6.
 
@@ -807,7 +844,7 @@ code:
   t.bun(0) = 7;
   t.look(1) = 7;
 answer: 4
-why: look has no & behind its int, so it hands back a copy. C++ will not store a 7 in something that is about to vanish.
+why: look has no & behind its int, so it hands back a copy. C++ will not store a 7 in a plain number that is about to vanish.
 why 2: Reading a copy is fine.
 why 3: bun hands back the box itself.
 ```
@@ -926,7 +963,7 @@ given:
   struct Money {
       int cents = 0;
   };
-task: Write operator* for a Money and an int. Its parameters are const Money& m and int n. It returns the new Money.
+task: Write operator* for a Money and an int. Its parameters are const Money& m and int n. Its one line returns the new Money.
 ctx: item
 start: Money operator
 key:
@@ -1370,7 +1407,7 @@ why 3: 1.0f is a float, and so is kg.
 
 ```widget cell id=to-grams
 title: From kilos to grams
-task: Make a lambda named to_grams. It takes a double named kg, and returns the same weight in grams.
+task: Make a lambda named to_grams. It takes a double named kg, and its one line returns the same weight in grams.
 ctx: fn void _q()
 start: auto to_grams =
 key:

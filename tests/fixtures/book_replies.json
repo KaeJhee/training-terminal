@@ -552,7 +552,8 @@
   "struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { return bought - used; } }": "One ; is missing, at the very end.",
   "int grams_left() const { return bought - used; }": "It belongs inside the struct",
   "struct FlourBag { int bought = 1000; int used = 250; }; int grams_left() const { return bought - used; }": "It belongs inside the struct",
-  "struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { std::cout << bought - used; } };": "In the empty line"
+  "struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { std::cout << bought - used; } };": "In the empty line",
+  "struct FlourBag { int bought = 1000; int used = 250; const int grams_left() const { return bought - used; } };": "In the empty line"
  },
  "int.classes/first-till": {
   "class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; };": "Yes",
@@ -574,7 +575,17 @@
   "class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; }": "One ; is missing, at the very end.",
   "class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} int notes_; int coins_; };": "Below public",
   "class Till { public: Till(int coins, int notes) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; };": "Below public",
-  "class Till { public: Till(int notes, int coins) : notes_(coins), coins_(notes) {} private: int notes_; int coins_; };": "Below public"
+  "class Till { public: Till(int notes, int coins) : notes_(coins), coins_(notes) {} private: int notes_; int coins_; };": "Below public",
+  "class Till { public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_ = 0; int coins_ = 0; };": "Yes",
+  "class Till { public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_ = 0; int coins_ = 0; };": "Yes",
+  "class Till { public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_{0}; int coins_{0}; };": "Yes",
+  "class Till { public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_{0}; int coins_{0}; };": "Yes",
+  "class Till { public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_{0}; int coins_{0}; };": "Yes",
+  "class Till { public: explicit void Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_ = 0; int coins_ = 0; };": "A constructor has no type",
+  "class Till { public: explicit Till(int notes, int coins) : notes_(coins), coins_(notes) {} private: int notes_ = 0; int coins_ = 0; };": "Below public",
+  "class Till { public: explicit Till(int notes, int coins) : notes_(notes) {} private: int notes_ = 0; int coins_ = 0; };": "Below public",
+  "class Till { public: explicit Till(int notes, int coins) {} private: int notes_ = 0; int coins_ = 0; };": "The list goes between",
+  "class Till { public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins); private: int notes_ = 0; int coins_ = 0; };": "Right behind the list"
  },
  "int.lifetime/shut-the-door": {
   "struct Door { int floor = 0; ~Door() { std::cout << \"shut \" << floor; } };": "Yes",
@@ -592,7 +603,20 @@
   "struct Door { int floor = 0; ~Door() { std::cout << \"shut \" << floor } };": "The print line needs its own ;",
   "struct Door { int floor = 0; ~Door() { std::cout << \"shut \" << floor; } }": "One ; is missing, at the very end.",
   "struct Door { int floor = 0; }; ~Door() { std::cout << \"shut \" << floor; }": "The destructor belongs inside",
-  "struct Door { int floor = 0; ~Door() { std::cout << \"shut \"; } };": "First the member."
+  "struct Door { int floor = 0; ~Door() { std::cout << \"shut \"; } };": "First the member.",
+  "struct Door { int floor{}; ~Door() { std::cout << \"shut \" << floor; } };": "Yes",
+  "struct Door { int floor{2}; ~Door() { std::cout << \"shut \" << floor; } };": "Let floor start at 0",
+  "struct Door { int floor = 2; ~Door() { std::cout << \"shut \" << floor << \"\\n\"; } };": "Let floor start at 0",
+  "struct Door { int floor = 0; ~Door() { std::cout << \"shut\" << floor << \"\\n\"; } };": "The space is missing.",
+  "struct Door { int floor = 0; ~Door() { std::cout << \"shut \" << floor << \"\\n\" } };": "The print line needs its own ;",
+  "struct Door { int floor{0}; ~Door() { std::cout << \"shut \" << floor << '\\n' } };": "The print line needs its own ;",
+  "struct Door { int floor{0}; ~Door() { std::cout << \"shut \" << floor; } }": "One ; is missing, at the very end.",
+  "struct Door { int floor{0}; ~Door() { cout << \"shut \" << floor << \"\\n\"; } };": "Put std:: in front",
+  "struct Door { int floor{0}; }; ~Door() { std::cout << \"shut \" << floor; }": "The destructor belongs inside",
+  "struct Door { int floor = 0; ~Door() { std::cout << \"shut \" << \"floor\"; } };": "In quotes, floor",
+  "struct Door { int floor = 0; ~Door() { std::cout << \"shut \" << floor << \" off\\n\"; } };": "First the member.",
+  "struct Door { int floor = 0; ~Door() { std::cout << \"shut \" floor \"\\n\"; } };": "First the member.",
+  "struct Door { ~Door() { std::cout << \"shut \" << floor; } int floor };": "First the member."
  },
  "int.operators/three-coffees": {
   "Money operator*(const Money& m, int n) { return {m.cents * n}; }": "Yes",
@@ -684,6 +708,8 @@
   "lock_guard<mutex> turn(rail); orders.push_back(number);": "Put std:: in front of it.",
   "std::lock_guard<std::mutex> turn(rail); orders.push_back(number)": "One mark is missing at the very end.",
   "std::lock_guard<std::mutex> turn(rail); orders.push_back(rail);": "First the lock with its name",
-  "std::lock_guard<std::mutex> turn(rail);": "First the lock with its name"
+  "std::lock_guard<std::mutex> turn(rail);": "First the lock with its name",
+  "auto turn = std::lock_guard(rail); orders.push_back(number);": "First the lock with its name",
+  "{ std::lock_guard{rail}; orders.push_back(number); }": "It needs a name"
  }
 }

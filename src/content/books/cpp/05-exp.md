@@ -49,7 +49,7 @@ Then the compiler writes the real function, with `int` in place of every `T`. Su
 
 ```widget scene id=stamp
 title: Two calls, two cookies
-step: So far there is only a cutter. Nobody can eat a cutter.
+step: So far there is only a cutter, and nothing on the plate.
   tile template "T twice(const T& x)" new
 step: A call with an int. The compiler fills it in and writes a function.
   expr {twice(4)}
@@ -98,11 +98,11 @@ Spoon s;
 twice(s);
 ```
 
-Nobody has taught a `Spoon` what `+` means. The message points into the template, which looks innocent. Search for the words "required from here". With g++ they stand beside the line of yours that started it all.
+Nobody has taught a `Spoon` what `+` means. The message points into the template, which looks innocent. With g++, search for the words "required from here". On a Mac, where `g++` is usually another compiler called Clang, they are "requested here". Beside them stands the line of yours that started it all.
 
 ```widget cell id=three-times
 title: Three of everything
-task: Write a template named triple with one type parameter, T. It takes one value named x, and returns x + x + x.
+task: Write a template named triple with one type parameter, T. It takes one value named x, and its one line returns x + x + x.
 ctx: item
 start: template <
 key:
@@ -200,7 +200,7 @@ Here you say yourself what goes in the blank, between `<` and `>`. The two jars 
 
 ### Nothing, in any type
 
-What does an empty jar hold? The template cannot say `0`, because its `T` may be a text. So it says `T{}`, the zero of the type, whatever that type is. For an `int` that is 0, for a `double` 0.0, for a `bool` it is `false`, and for a string an empty text. The name for this is [[value-initialisation|value initialisation]]. It makes a fine start for adding things up.
+What does an empty jar hold? The template cannot say `0`, because its `T` may be a text. So it says `T{}`, a `T` made from empty braces. For an `int` that is 0, for a `double` 0.0, for a `bool` it is `false`, and for a string an empty text. A type of your own gets its defaults, so `Order{}` from the last chapter asks for 2 buns. The name for this is [[value-initialisation|value initialisation]]. It makes a fine start for adding things up.
 
 ```widget predict id=start-empty
 prompt: What does this print?
@@ -262,11 +262,20 @@ void show(
 }
 ```
 
+```cpp body id=show-a-box uses=any-box
+std::array<int, 3> box{5, 6, 7};
+show(box);
+```
+
+```output
+3 eggs
+```
+
 The compiler reads `N` off the box you hand over. Because the length is part of the type, it must be known before the program runs. If you only learn it later, take a vector.
 
 ### Multiply in pairs
 
-Two cakes at 9 coins, three buns at 2, one tart at 4. You multiply in pairs and add it all up. [[inner-product|std::inner_product]] from `<numeric>` does that:
+One more finished loop from the library, because a bill is the same every time. Two cakes at 9 coins, three buns at 2, one tart at 4. You multiply in pairs and add it all up. [[inner-product|std::inner_product]] from `<numeric>` does that:
 
 ```cpp body id=party-bill
 std::vector<int> many = {2, 3, 1};
@@ -461,7 +470,7 @@ choose: What happens when you `delete` the same object twice?
 
 There is a wedding cake in the fridge, and the fridge has one key. Whoever holds the key looks after the cake, and clears the fridge before going home. With only one key, nobody has to ask whose job it is.
 
-Holding that key is called [[ownership]]. In the last section it was not clear who should `delete` a thing, so it was forgotten, or done twice. [[unique-ptr|std::unique_ptr]] is the key. It is a small object that owns one thing on the heap. When the owner goes away, it deletes what it owns.
+Holding that key is called [[ownership]]. In the last section it was not clear who should `delete` a thing, so it was forgotten, or done twice. [[unique-ptr|std::unique_ptr]], from the header `<memory>`, is the key. It is a small object that owns one thing on the heap. When the owner goes away, it deletes what it owns.
 
 Here is something to own. It tells us when it is destroyed.
 
@@ -509,7 +518,7 @@ step: The arrow follows the pointer and reads slices.
   screen 8 slices
 step: The brace closes. The owner is destroyed, and it deletes what it owns.
   line: 6
-  stack all gone
+  stack cake gone
   heap A Cake slices=8 gone
   screen all gone
 step: Nothing is left on the heap, and nobody had to remember.
@@ -529,7 +538,7 @@ piece: <Cake> | what to build | The type of the object.
 piece: (8); | how to build it | These values go to the constructor of Cake.
 ```
 
-The maker is [[make-unique|std::make_unique]]. The type goes between `<` and `>`, and the parentheses hold what the constructor wants. To reach a member, write an [[arrow-operator|arrow]]: `cake->slices` is short for `(*cake).slices`. Plain pointers know the arrow too, and so does `this`.
+The maker is [[make-unique|std::make_unique]], from the same header. The type goes between `<` and `>`, and the parentheses hold what the constructor wants. To reach a member, write an [[arrow-operator|arrow]]: `cake->slices` is short for `(*cake).slices`. Plain pointers know the arrow too, and so does `this`.
 
 ### You cannot copy a key
 
@@ -545,7 +554,7 @@ auto second = cake;
 
 ### Handing the key over
 
-You can still give the key away. You say so out loud, with [[std-move|std::move]]. A thing that you can hand over but not copy is called [[move-only]].
+You can still give the key away. You say so out loud, with [[std-move|std::move]] from `<utility>`. A thing that you can hand over but not copy is called [[move-only]].
 
 ```cpp item id=look-or-eat uses=cake
 void look(const Cake& c) {
@@ -599,7 +608,7 @@ option: a is empty, b has 0
 
 ### Do you need one?
 
-Often you do not. `Cake cake(8);` is shorter, and it cleans up too. Reach for `unique_ptr` when the object must outlive the function that made it, or when it is too big to pass around by copying. On common compilers it is no larger than a plain pointer.
+Often you do not. `Cake cake(8);` is shorter, and it cleans up too. Reach for `unique_ptr` when an object must stay after its braces close and returning it will not do, or when it is too big for the stack. On common compilers it is no larger than a plain pointer.
 
 ```widget cell id=one-mixer
 title: Your own mixer
@@ -688,7 +697,7 @@ Both new racks have three elements, but they got them in very different ways.
 ```widget scene id=carry
 title: Page by page, or the whole folder
 step: rack is a small box on the stack. Its elements stand on a shelf on the heap.
-  expr {std::vector<int> rack} = {4, 7, 9};
+  expr {std::vector<int> rack}
   stack rack -> A new
   heap A shelf holds=4,7,9 new
 step: This is a copy. First, twin needs a shelf of its own.
@@ -704,7 +713,7 @@ step: Then every element is copied, one after the other. Three are quick. Three 
   heap A shelf holds=4,7,9 read
   heap B shelf holds=4,7,9 write
 step: next takes over the shelf of rack. No element is touched. Only the arrow is new.
-  expr auto next = {std::move(rack)};
+  expr {std::move(rack)}
   stack rack ?
   stack twin -> B
   stack next -> A new
@@ -829,9 +838,9 @@ hat off
 smoke
 ```
 
-`throw` raises the alarm. What it throws is an [[exception]], here a `std::runtime_error` with a short text. From then on, nothing goes as planned. The program leaves one function after another, until it comes to a `catch` that fits. [[try-catch|try and catch]] belong together. Try this, and if something flies out, do that. `e.what()` hands you the text.
+`throw` raises the alarm. What it throws is an [[exception]], here a `std::runtime_error` with a short text. Its header is `<stdexcept>`. From then on, nothing goes as planned. The program leaves one function after another, until it comes to a `catch` that fits. A `std::runtime_error` is one kind of `std::exception`, so this one does. As a rule, the errors of the library belong to that family too. [[try-catch|try and catch]] belong together. Try this, and if something flies out, do that. `e.what()` hands you the text.
 
-So there was no bread, and no next batch either. Below the `catch`, the program goes on as usual. If nobody catches the exception, the program is ended.
+So there was no bread, and no next batch either. Below the `catch`, the program goes on as usual. If nobody catches the exception, the program is ended, and nobody promises that anything is tidied up first.
 
 ### Clean-up on the way out
 
@@ -968,7 +977,7 @@ struct Crate {
     std::string tag;
     std::vector<int> jam;
     explicit Crate(std::string t)
-        : tag(t) {}
+        : tag(std::move(t)) {}
     Crate(Crate&& old) noexcept :
         tag(std::move(old.tag)),
         jam(std::move(old.jam)) {}
@@ -1004,7 +1013,7 @@ The two `&` behind the type make an [[rvalue-reference|rvalue reference]]. This 
 
 ### Say it again for each member
 
-Inside, `old` has a name. A thing with a name is an lvalue, so its parts would be copied. That is why each member gets a `std::move` of its own. Leave one out, and the program still works. It only gets slower, and hardly anybody will tell you.
+Inside, `old` has a name. A thing with a name is an lvalue, so its parts would be copied. That is why each member gets a `std::move` of its own. Leave one out, and that part is copied. For a text or a row, the program usually still works. It only gets slower, and hardly anybody will tell you. A `unique_ptr` would not even compile.
 
 ```widget spot id=slow-member
 title: One part takes the slow way
@@ -1025,7 +1034,7 @@ fixed: eggs(std::move(old.eggs)) {}
 
 ### Why a vector asks for the promise
 
-A full vector needs a longer shelf, and brings its elements along. Suppose something throws halfway. After three moves, three elements are over there and the rest are here, and the old shelf is spoilt. With copies it would still be whole.
+A full vector needs a longer shelf, and brings its elements along. Suppose something throws halfway. After three moves, three elements are over there and the rest are here, and the old shelf is spoilt. Carrying them back might throw as well. With copies it would still be whole.
 
 So a growing vector looks for `noexcept`. With the promise it moves its elements. Without it, it copies them, as long as they can be copied. This is known as [[move-if-noexcept|move if noexcept]].
 
@@ -1033,13 +1042,13 @@ So a growing vector looks for `noexcept`. With the promise it moves its elements
 title: Two ways to a longer shelf
 step: The shelf is full, and a longer one is ready. These crates promise noexcept.
   row old fig nut
-  row longer _ _ _ _ new
+  row longer _ _ _ _
 step: So each one is moved. Do not count on what stays behind.
   row old ?!read ?!read
   row longer fig!new nut!new _ _
 step: The same again, with crates that promise nothing.
   row old fig nut
-  row longer _ _ _ _ new
+  row longer _ _ _ _
 step: The vector copies the first one. Say the next copy throws.
   row old fig!read nut
   row longer fig!new _ _ _
@@ -1049,7 +1058,7 @@ step: No harm done. The new shelf is thrown out, and the old one is as good as b
 
 ### The best one is the one you do not write
 
-Now the good news. Remove both constructors from `Crate`, and it still moves, with the promise and all. `std::string` and `std::vector` know how, and the compiler puts the pieces together. This is the [[rule-of-zero|rule of zero]]. If every member looks after itself, write no destructor and nothing for copying or moving. Then you cannot forget a member either.
+Now the good news. Take the move constructor out of `Crate`, and it still moves, with the promise and all. `std::string` and `std::vector` know how, and the compiler puts the pieces together. This is the [[rule-of-zero|rule of zero]]. If every member looks after itself, write no destructor and nothing for copying or moving. Then you cannot forget a member either.
 
 Once you write one of them, C++ may stop making the others. Our `Crate`, for example, can no longer be copied.
 
@@ -1074,7 +1083,7 @@ spot: Which member is copied, although it should be moved?
   because: danger
   fixed: who(std::move(old.who)),
 choose: When do you write no move constructor at all?
-  (x) When every member knows how to move | Yes. The compiler puts it together for you.
+  (x) When every member looks after itself | Yes. The compiler puts the moving together for you.
   ( ) When the type has more than one member | The number does not matter.
   ( ) When speed is important | The one you get for free moves every member too.
 ```
@@ -1083,7 +1092,7 @@ choose: When do you write no move constructor at all?
 
 The radio in the kitchen belongs to everybody. In the morning, nobody knows who will stay longest. So there is a rule: the last one to leave switches it off.
 
-One owner is not enough here. [[shared-ptr|std::shared_ptr]] allows several. They all own the same object, and it is deleted when the last of them goes.
+One owner is not enough here. [[shared-ptr|std::shared_ptr]], also from `<memory>`, allows several. They all own the same object, and it is deleted when the last of them goes.
 
 ```cpp item id=radio
 struct Radio {
@@ -1191,6 +1200,23 @@ fixed: b->pal = nullptr;
 
 The cure is a [[weak-ptr|std::weak_ptr]]. It knows the object, but does not count as an owner. Ask it with `lock()`, and you get a `shared_ptr`. If the object is gone by then, that one is empty.
 
+```cpp body id=only-a-hint
+auto ann =
+    std::make_shared<int>(7);
+std::weak_ptr<int> hint = ann;
+std::cout << ann.use_count();
+ann = nullptr;
+if (hint.lock() == nullptr) {
+    std::cout << " gone";
+}
+```
+
+```output
+1 gone
+```
+
+Still one owner, because `hint` does not count. So nobody is left waiting at the door.
+
 ### Which one first?
 
 Start with `unique_ptr`. Then "Who cleans up?" has one clear answer, and there is no count to keep. Take `shared_ptr` only when you cannot say who will be last.
@@ -1272,11 +1298,11 @@ step: Two eggs went in, and the note went up by one.
   lane ben "done"
 ```
 
-This is a [[data-race|data race]]. Two threads use the same box at the same time, at least one of them writes, and nothing makes them take turns. That is undefined behaviour, so a wrong number is not even the worst of it. C++ promises nothing at all, and the program may still look fine on the day you test it.
+This is a [[data-race|data race]]. Two threads use the same box at the same time, at least one of them writes, and nothing makes them take turns. That is undefined behaviour, so a wrong number is not even the worst of it. C++ promises nothing, and the program may still look fine on the day you test it.
 
 ### One spoon
 
-Put one wooden spoon beside the bowl. You may only touch the note while you hold it. If somebody else has it, you wait. That spoon is a [[mutex]], short for mutual exclusion: my turn means not yours. [[lock-guard|std::lock_guard]] picks it up in its constructor, and its destructor puts it back. You know this habit: the clean-up belongs to an object.
+Put one wooden spoon beside the bowl. You may only touch the note while you hold it. If somebody else has it, you wait. That spoon is a [[mutex]], short for mutual exclusion: my turn means not yours. Picking it up is called locking, and putting it back unlocking. [[lock-guard|std::lock_guard]] picks it up in its constructor, and its destructor puts it back. You know this habit: the clean-up belongs to an object.
 
 ```cpp item id=one-spoon
 std::mutex spoon;
@@ -1301,7 +1327,7 @@ std::cout << eggs;
 7
 ```
 
-Seven, every time. The stretch that only one thread may be in is the [[critical-section|critical section]]. Here it goes from the line with `turn` to the closing brace. Keep it short, because somebody may be waiting. If a function has more to do, give the locked part its own pair of braces. And everybody has to use the same spoon, also a cook who only wants to read.
+Seven, every time. The stretch that only one thread may be in is the [[critical-section|critical section]]. Here it goes from the line with `turn` to the closing brace. Keep it short, because somebody may be waiting. If a function has more to do, give the locked part its own pair of braces. And everybody has to use the same spoon, also a cook who only wants to read. After both joins, `main` may read `eggs` without it.
 
 ```widget scene id=locked
 title: The second one waits
@@ -1325,7 +1351,7 @@ step: Now it is Ben's turn. He reads the 6, and writes a 7.
 
 ### A lock without a name
 
-`std::lock_guard` is a class template, and here the compiler can fill in the blank by itself. So `std::lock_guard turn(spoon);` means the same. But do not leave out the name. An object without a name is a temporary, and as a rule that is gone when its statement ends.
+`std::lock_guard` is a class template, and the compiler can fill in this blank. So `std::lock_guard turn(spoon);` means the same. But do not leave out the name. A guard without a name is a temporary, and as a rule that is gone when its statement ends.
 
 ```widget spot id=nameless
 title: Too short a turn
@@ -1375,7 +1401,7 @@ reject: { std::lock_guard<std::mutex> turn(rail); } orders.push_back(number); =>
 reject: rail.lock(); orders.push_back(number); rail.unlock(); => structure mismatch
 reject: std::lock_guard<std::mutex> turn(rail); orders.push_back(number) => missing `;`
 reject: std::lock_guard<std::mutex> turn(rail) orders.push_back(number); => structure mismatch
-coach: lock_guard\s*(<\s*std::mutex\s*>)?\s*[({] => It needs a name, or it lets go at the end of its own line.
+coach: (^|[;{])\s*std::lock_guard\s*(<\s*std::mutex\s*>)?\s*[({] => It needs a name, or it lets go at the end of its own line.
 coach: rail\s*\.\s*lock => Then you have to remember unlock. Let a std::lock_guard do it.
 coach: push_back[\s\S]*lock_guard => First the lock, then the work.
 coach: scoped_lock => That one works too, but the task asks for std::lock_guard.
@@ -1398,7 +1424,7 @@ You can now spot a data race, and lock the shared part properly. That is <<qid:c
 ```checkpoint
 choose: What is a data race?
   ( ) Two threads that run at the same time | That alone is fine.
-  (x) Two threads use one box at the same time, one of them writes, and nobody takes turns | Yes. And then C++ promises nothing.
+  (x) Two threads use one box without turns, and one writes | Yes. And then C++ promises nothing.
   ( ) Two threads that only read the same box | Reading together does no harm.
 spot: Two helpers count guests. Which line does not really lock the door?
   given:
@@ -1426,7 +1452,7 @@ choose: A `std::lock_guard` is made inside a function. When does it open the loc
 
 ## Lambdas that remember {#exp.transform}
 
-A lambda is like a helper in a room without windows. It cannot see the boxes in the function around it. What it needs, you put in its lunch bag, and the bag is the pair of square brackets.
+A lambda is like a helper in a room without windows. As a rule, it cannot see the boxes in the function around it. What it needs, you put in its lunch bag, and the bag is the pair of square brackets.
 
 ```cpp body id=lunch-bag
 int bag = 1;
@@ -1564,8 +1590,10 @@ fill: This lambda adds the box called fee. What must be in its brackets?
     };
   blank: fee or &fee | the name
   wrong: x => x comes in through the parentheses with every call.
+  wrong: = => That works too. Here, pack the one box, by its name.
+  wrong: & => That works too. Here, pack the one box, by its name.
   wrong: 3 => Not the number. Pack the box, by its name.
-  why: What the lambda uses from the function around it has to be packed.
+  why: As a rule, what the lambda uses from the function around it has to be packed.
 choose: You hand `std::transform` the `begin()` of the first row as the place for the answers. Where do they go?
   ( ) Into a new row | It makes no rows. It writes where you point.
   (x) Back into the first row | Yes. Each answer replaces its element.

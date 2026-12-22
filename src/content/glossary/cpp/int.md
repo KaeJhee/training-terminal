@@ -105,7 +105,7 @@ def: The function that runs when an object is made. It has the type's own name a
 kind: item
 example:
   struct Till {
-      explicit Till(int coins) : coins(coins) {}
+      explicit Till(int n) : coins(n) {}
       int coins;
   };
 see: member-initialiser-list, destructor, explicit
@@ -175,7 +175,7 @@ id: raii
 term: RAII
 also: resource acquisition is initialization, resource acquisition is initialisation, scope-bound clean-up
 section: int.lifetime
-def: Tie a resource to an object: the constructor takes it, the destructor gives it back. Clean-up then happens on every way out, even when an error is thrown. The letters matter less than the habit.
+def: Tie a resource to an object: the constructor takes it, the destructor gives it back. Clean-up then happens on every way out, even when an error is thrown and caught further up. The letters matter less than the habit.
 example:
   {
       std::vector<int> ages(100);   // memory taken
