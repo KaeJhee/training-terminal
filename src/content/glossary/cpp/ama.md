@@ -95,7 +95,7 @@ id: reference
 term: reference
 also: &, pass by reference, dangling reference
 section: ama.references
-def: A second name for a box that already exists. Writing through it changes the original. It must be tied to a variable when it is made, and it must not outlive that variable.
+def: A second name for a box that already exists. Writing through it changes the original. It is tied to a variable when it is made, and must not outlive it. A function can return one, and then the caller gets the box itself.
 example:
   int buns = 8;
   int& same = buns;
