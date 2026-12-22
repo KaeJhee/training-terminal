@@ -309,7 +309,7 @@ Before the audit: 33 questions S0, 13 S1, 4 S2, 0 ok. The worst gap decides. Not
 - All five lessons are rewritten, one idea under each header. `tests/cpp_lessons.py` compiles and runs their code with g++, compares each comment with what the program does, proves what a lesson says the compiler refuses, and compiles the 50 third hints.
 - An idea stands as its id in `src/content/concepts.json`; the fix names the section that explains it now. Every hint 2 names its section.
 - The four sections of LEARNING.md 5.6 are there, and those of 5.7 too: pointers, `*p` and `p[i]` in Amateur (L-51), built-in arrays, `&x`, `auto`, row-major, the heap, threads, bytes, rounding up.
-- About 110 answers that a reader of the lessons might write were graded. Where the checker refuses one that sounds right, the prompt now rules it out. Keys and `qa` cases are as they were (L-33).
+- 232 answers that a reader of the lessons might write were graded. Where the checker refuses one that sounds right, the prompt now rules it out. Keys and `qa` cases are as they were (L-33).
 - `cpp_intro_01` to `_04` have coach texts for the usual slips (LQ1); `tests/core_coach.mjs` holds 76 of them.
 - Taken out of the lessons, because no question needs it: curly brackets for a single box and narrowing (now an example), the word stride.
 
