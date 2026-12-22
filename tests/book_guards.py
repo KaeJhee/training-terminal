@@ -30,7 +30,7 @@ bg.TREE = REPO / ".tmp" / "book_guards"
 FIXTURE = REPO / "tests" / "fixtures" / "book"
 TEXTS = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
          for f in sorted(FIXTURE.rglob("*.md"))}
-BEG, INTRO, AMA, EXP = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "05-exp"))
+BEG, INTRO, AMA, INT, EXP = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "04-int", "05-exp"))
 G, WELCOME = "glossary/cpp/", "books/cpp/00-welcome.md"
 
 spec = importlib.util.spec_from_file_location("ghost_build", REPO / "build.py")
@@ -348,7 +348,7 @@ def shipped_cases() -> None:
             # An idea folded into an entry is taught at home, or in the section it names (`literal-suffix @ intro.declarations`).
             taught = set(terms.get(sid, {})) | {a.partition(" @ ")[0] for home, rows in terms.items() for also in rows.values()
                                                 for a in also if (a.partition(" @ ")[2] or home) == sid}
-            check(planned <= taught and taught - planned <= {"keyword", "run-time", "copy"}, f"B63: {sid} teaches what section 3 lists",
+            check(planned <= taught and taught - planned <= {"keyword", "run-time", "copy", "object", "temporary"}, f"B63: {sid} teaches what section 3 lists",
                   f"missing {sorted(planned - taught)}, extra {sorted(taught - planned)}")
     # What readers typed (tests/fixtures/book_replies.json) goes to cells that are there; the gate checks the replies.
     _, _, out = lint(texts, final=True, qids=items)
@@ -379,6 +379,8 @@ def shipped_cases() -> None:
             ("a word before its section in chapter 2", INTRO, "That is a loop.", "That is a loop, not a function.", "[B11] 'function'"),
             ("a word of chapter 3 without its link in chapter 2", INTRO, "That is a loop.", "That is a loop, not a std::vector.", "[B11] 'std::vector'"),
             ("a link of chapter 3 to a section that is not there", AMA, "<<sec:cpp:ama.headers|", "<<sec:cpp:ama.header|", "[R65]"),
+            ("a word of chapter 4 in chapter 3", AMA, "At closing time the baker", "At closing time the destructor", "[B11] 'destructor'"),
+            ("a word of chapter 4 that its section never shows", INT, "[[raii|RAII]]", "RAII", "[[raii]]"),
             ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
             ("a recap with a fence that is no text", INTRO, "One chapter ago, a loop was something on a jumper.",
              "```cpp body id=recap-code\nint one = 1;\n```\n\nOne chapter ago.", "[B15]"),
