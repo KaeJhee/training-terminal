@@ -224,10 +224,10 @@
 
 # THE ORDER OF LOOPS
 
-  The processor does not fetch single numbers. It fetches 64 bytes at a
-  time, a <<bold>>cache line<</bold>>. That is 16 floats that lie side by side. A loop
-  that walks along memory uses all 16. A loop that jumps from row to row
-  uses one and fetches again.
+  The processor does not fetch single numbers. On most machines it
+  fetches 64 bytes at a time, a <<bold>>cache line<</bold>>. That is 16 floats that lie
+  side by side. A loop that walks along memory uses all 16. A loop that
+  jumps from row to row uses one and fetches again.
 
   So with loops inside loops, look at the innermost one. Its counter
   should be the one that is added at the end of the index, without a

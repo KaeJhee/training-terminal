@@ -4,9 +4,9 @@
   what they can do, and what + or << means for them. Read the section
   that your question needs.
 
-  Some tasks show only the inside of a type. "Inside struct Tank, define
-  ..." means: the struct is there already. Write only the function that
-  goes into it.
+  Some tasks show only the inside of a type. "For the inside of the
+  struct, define ..." means: the struct is there already. Write only the
+  function that goes into it.
 
 # STRUCT: YOUR OWN TYPE
 

@@ -13,7 +13,7 @@
  *    git history. Local only since v4.5.0: the CI job was for the HIP refactor) and the new ones from the working tree. Both are
  *    evaluated with the working tree's src/grade-helpers.js, so the harness
  *    first checks that file is unchanged since REV, and that the cpp / cuda
- *    question JSON is byte-identical in both templates. Questions come from
+ *    question JSON is byte-identical in both templates, prompts and hints left out. Questions come from
  *    the new template. Inputs per track:
  *      own      every structure, structure_alt, qa accept and qa reject
  *      corpus   every tests/cpp_variants.mjs case
@@ -399,7 +399,11 @@ const OLD = loadPatternEngines(oldTpl);
 const markerBlock = (tpl, track) => {
   const tag = track.toUpperCase();
   const a = tpl.indexOf('/* ' + tag + '_QUESTIONS_BEGIN */'), b = tpl.indexOf('/* ' + tag + '_QUESTIONS_END */');
-  return a < 0 || b < a ? null : tpl.slice(a, b);
+  // The audit of v5.0 changes prompts and hints (L-33); no engine reads them, and tests/audit_check.py pins the rest.
+  const str = '"(?:[^"\\\\]|\\\\.)*"';
+  const texts = new RegExp('"prompt":\\s*' + str + '|"hint":\\s*' + str + '|"hints":\\s*\\[(?:\\s*' + str + ',?)*\\s*\\]', 'g');
+  const coach = new RegExp('\\n\\s*"coach":\\s*\\[(?:\\s*\\[' + str + ',\\s*' + str + '\\],?)*\\s*\\],', 'g');      // LQ1, a new field
+  return a < 0 || b < a ? null : tpl.slice(a, b).replace(coach, '').replace(texts, '');
 };
 for (const t of TRACKS) {
   const a = markerBlock(oldTpl, t), b = markerBlock(newTpl, t);
@@ -575,7 +579,7 @@ function inputsFor(track, E, qs) {
 
 
 const t0 = Date.now();
-console.log('engine_diff: base ' + args.base + ' vs working tree; src/grade-helpers.js unchanged; ' + TRACKS.join('/') + ' question JSON identical');
+console.log('engine_diff: base ' + args.base + ' vs working tree; src/grade-helpers.js unchanged; ' + TRACKS.join('/') + ' question JSON identical but for prompts and hints');
 const oldLines = [], newLines = [];
 const found = [];
 const seenExpected = new Set();
