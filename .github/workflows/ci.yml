@@ -46,6 +46,10 @@ jobs:
       - name: Beginner CUDA tier
         run: node tests/beginner_cuda.mjs
 
+      # v5.0 (LQ1): what the first four C++ questions say about the usual slips.
+      - name: Coach texts of the first C++ questions
+        run: node tests/core_coach.mjs
+
       # v5.0: the same for the HIP beginner tier.
       - name: Beginner HIP tier
         run: node tests/beginner_hip.mjs
@@ -328,6 +332,12 @@ jobs:
           status=${PIPESTATUS[0]}
           [ "$status" -ne 0 ] && { grep '^PROBLEM' /tmp/beg.out || tail -5 /tmp/beg.out; } | head -40 | sed 's/^/::error title=cpp beginner gate::/'
           exit $status
+
+      # The code of the five tier lessons and of the third hints, and what
+      # the lessons say the compiler refuses (docs/v5/LEARNING.md 5).
+      - name: C++ lessons (g++, compile and run)
+        if: ${{ !cancelled() }}
+        run: python3 tests/cpp_lessons.py
 
       - name: C++ book gate (g++, compile and run)
         if: ${{ !cancelled() }}

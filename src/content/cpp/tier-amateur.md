@@ -92,8 +92,11 @@
       <<teal>>std::size_t<</teal>> dash = plate.<<purple>>find<</purple>>(<<green>>'-'<</green>>);
       <<dim>>// dash is 2<</dim>>
 
-  When there is none, you get the special value <<amber>>std::string::npos<</amber>>. It
-  means: not found.
+  When the character is not there, you get the special value
+  <<amber>>std::string::npos<</amber>>. It means: not found.
+
+  A row can hold texts too. Its type is <<teal>>std::vector<std::string><</teal>>, a
+  vector of <<teal>>std::string<</teal>>.
 
 # A SECOND NAME FOR A BOX
 

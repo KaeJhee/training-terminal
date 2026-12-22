@@ -8316,6 +8316,10 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await send('int bay_count = 4;', 'Control+Shift+Enter');
     const q2 = await pK.evaluate(() => [window.__ghost.app.currentQ.id, Object.keys(window.__ghost.app.state.state.completed.cpp || {})]);
     if (JSON.stringify(q2) !== '["cpp_intro_02",["cpp_intro_01"]]') fails.push('the first core answer: ' + JSON.stringify(q2));
+    // LQ1: a usual slip gets its coach text, any other wrong answer the words of the grader. Both stay wrong.
+    await send('double tax_rate = 0.08;', 'Control+Shift+Enter');
+    const slip = await pK.evaluate(async () => [window.__ghost.app.currentQ.id, (await window.__f.text()).replace(/\s+/g, ' ').split('Incorrect.').pop()]);
+    if (slip[0] !== 'cpp_intro_02' || !slip[1].includes('This box can still be changed. One word in front of the type closes it for good.')) fails.push('a slip on a core question: ' + JSON.stringify(slip));
     await pK.context().close();
     report('v5.0 E36, E70, E72: keyboard only' + (sr === '1' ? ', screen-reader mode on' : '') + ': from `start cpp` through the tier and the lesson to a graded core question; one live message per step', fails);
   }

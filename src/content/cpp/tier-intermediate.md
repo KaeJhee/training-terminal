@@ -21,7 +21,8 @@
   The values inside are called <<bold>>members<</bold>>. Each one has a type and a name.
   The value behind the <<amber>>=<</amber>> is its <<bold>>default<</bold>>: the member gets it when nobody
   says otherwise. A task may call this a default member initializer.
-  Note the semicolon behind the last <<amber>>}<</amber>>.
+  Without the <<amber>>=<</amber>>, as in <<amber>>int bay;<</amber>>, a member has no default. Note the
+  semicolon behind the last <<amber>>}<</amber>>.
 
   The struct is only the form. Now fill in two of them. One filled form
   is called an <<bold>>object<</bold>>.

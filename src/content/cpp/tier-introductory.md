@@ -257,9 +257,9 @@
   there would be one round more. "From 0 up to 9" means: start at 0 and
   go on while the counter is < 10.
 
-  A box made between <<amber>>{<</amber>> and <<amber>>}<</amber>> is gone after the <<amber>>}<</amber>>. The counter of a <<amber>>for<</amber>>
-  loop belongs to its loop too. The place where a name counts is called
-  its <<bold>>scope<</bold>>.
+  The part between <<amber>>{<</amber>> and <<amber>>}<</amber>> is called a block. A box that is made in a
+  block is gone after the <<amber>>}<</amber>>. The counter of a <<amber>>for<</amber>> loop belongs to its
+  loop too. The place where a name counts is called its <<bold>>scope<</bold>>.
 
 # DIVIDING
 

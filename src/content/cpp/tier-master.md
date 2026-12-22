@@ -111,9 +111,10 @@
 
 # WHERE DATA STARTS
 
-  Some instructions of the processor want data that starts at a round
-  address, for example at a multiple of 32. The rule for a type is
-  called its <<bold>>alignment<</bold>>. <<amber>>alignas<</amber>> asks for a stricter one.
+  The <<bold>>processor<</bold>> is the part of the computer that calculates. Some of its
+  instructions want data that starts at a round address, for example at
+  a multiple of 32. The rule for a type is called its <<bold>>alignment<</bold>>. <<amber>>alignas<</amber>>
+  asks for a stricter one.
 
       <<amber>>struct<</amber>> <<amber>>alignas<</amber>>(<<blue>>16<</blue>>) <<teal>>Quad<</teal>> { <<teal>>float<</teal>> q[<<blue>>4<</blue>>]; };
       <<teal>>std::cout<</teal>> << alignof(<<teal>>Quad<</teal>>) << <<green>>' '<</green>> << <<amber>>sizeof<</amber>>(<<teal>>Quad<</teal>>);
@@ -133,7 +134,8 @@
   In memory a tensor is one row of numbers. The order of the dimensions
   says what comes after what. <<bold>>CHW<</bold>> means the whole first channel, then
   the whole second one. Inside a channel, row after row. <<bold>>HWC<</bold>> means the
-  first pixel with all its channels, then the next pixel.
+  first pixel, so one dot of the picture, with all its channels. Then
+  comes the next pixel.
 
   Where is one element? You know the rule for two dimensions: r * cols +
   c. For more dimensions you repeat it. Start with the first index.

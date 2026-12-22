@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GP+Djrx4PJUUnLssZ7tuKbC3KibgqLc92mzf1IMRwu8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NsT5ebLaEQZsPxJ42ePBK51/Ahpe3fDMDIs8Ag94718=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"12fc78e37609","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"2e8107f531de","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -5804,9 +5804,26 @@
         { "id":"cpp_intro_01",
           "tags":["variables-types"],
           "hints":[
-            "A declaration needs a type before the name and a semicolon at the end.",
-            "C++ declares with type name = value;. int holds whole numbers, and the type is fixed at compile time, so it comes first. See the Introductory concepts.",
-            "`int lift_count = 2;` declares a different counter with a different start. Use the prompt's name and value." ],
+            "Start with the type. Then come the name, a =, and the first value. What closes the line?",
+            "The pattern is type name = value; and int is the type for whole numbers. See the Introductory concepts.",
+            "`int lift_count = 2;` makes another box with another value. Take the name and the value from the task." ],
+          "coach":[
+            ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. Code needs the plain ones: \" and ' and ;"],
+            ["^\\s*//[^\\n]*\\s*$", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
+            ["\\bmain\\s*\\(", "That is what a full program looks like. Here, type only the line inside the braces."],
+            ["^\\s*bay_count\\s*=\\s*4\\s*;?\\s*$", "The name and the value are right. The box does not exist yet, so start the line with its type."],
+            ["^\\s*(Int|INT|integer|Integer|let|var|declare|Declare)\\b", "The line starts with the type. C++ spells this one int, in small letters."],
+            ["^\\s*(double|float|long|short|char|bool)\\b", "That is a real type, but the task asks for an int."],
+            ["==", "One = is enough. It puts the value in the box."],
+            ["[\"'`]", "No quote marks in this line. Only text gets them, never a number or a name."],
+            ["^\\s*int\\s+bay(\\s+|-)count", "A name cannot have a space or a dash in it. Join the two words with an underscore, as the task does."],
+            ["^\\s*int\\s+(?!bay_count\\b)[A-Za-z_]", "Check the name. It has to match the task letter for letter."],
+            ["^\\s*int\\s+bay_count\\s*;?\\s*$", "You made the box, but there is no value in it. Put the first value in on the same line."],
+            ["^\\s*int\\s+bay_count\\s*;\\s*bay_count\\s*=", "That works in C++. The task wants it in one step: make the box and put the value in on the same line."],
+            ["^\\s*int\\s+bay_count\\s*=\\s*4\\s*$", "Nearly there. One mark is missing at the very end. What closes every statement?"],
+            ["^\\s*int\\s+bay_count\\s*=\\s*4\\s*[:,.]\\s*$", "Look at the very last mark. A statement ends with a semicolon, the dot above a comma."],
+            ["^\\s*int\\s+bay_count\\s*=\\s*(?!4\\s*;)-?\\d[\\w.]*\\s*;\\s*$", "The shape is right. Check the value: copy the number from the task."],
+            ["^\\s*int\\s+bay_count\\s*=\\s*4\\s*;\\s*\\S", "Your first line is right. Send only that line."] ],
           "prompt":"Declare an int variable named bay_count and initialize it to 4.",
           "ctx":{"kind":"fn", "sig":"void _q()"},
           "assertion":{
@@ -5839,10 +5856,28 @@
         { "id":"cpp_intro_02",
           "tags":["variables-types"],
           "hints":[
-            "Something must stop later code from assigning to tax_rate. Which qualifier does that?",
-            "const in front of a type makes the variable read-only after initialisation, so it must be initialised where it is declared. A literal with a decimal point is a double.",
-            "`const int max_bays = 6;` is a read-only int. You need a read-only double with the prompt's name and value." ],
-          "prompt":"Declare a double named tax_rate equal to 0.08 that the rest of the program cannot change.",
+            "Which word in front of the type closes the box for good?",
+            "const stands in front of the type, and the first value stands on the same line. See VALUES THAT NEVER CHANGE.",
+            "`const int max_bays = 6;` closes an int box. Yours is a double, with the name and the value from the task." ],
+          "coach":[
+            ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. Code needs the plain ones: \" and ' and ;"],
+            ["^\\s*//[^\\n]*\\s*$", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
+            ["\\bmain\\s*\\(", "That is what a full program looks like. Here, type only the line inside the braces."],
+            ["^\\s*(Const|CONST)\\b", "The word is right. It is written in small letters: const."],
+            ["^\\s*tax_rate\\b", "Two words are missing in front of the name: one that closes the box, and the type."],
+            ["^\\s*const\\s+tax_rate\\b", "const is right. The type is missing between const and the name."],
+            ["^\\s*(let|var|final|constant)\\b", "That word comes from another language. In C++ the word that closes a box is const."],
+            ["^(?!.*\\bconst)\\s*double\\b", "This box can still be changed. One word in front of the type closes it for good."],
+            ["\\bfloat\\b|\\bint\\b", "Look at the type. The task asks for a double."],
+            ["0,08", "Write the number with a point and not with a comma: 0.08"],
+            ["[\"'`]", "No quote marks in this line. 0.08 is a number, and only text gets quote marks."],
+            ["==", "One = is enough. It puts the value in the box."],
+            ["\\bdouble\\s+(?!const\\b)(?!tax_rate\\b)[A-Za-z_]", "Check the name. It has to match the task letter for letter."],
+            ["^\\s*const\\s+double\\s+tax_rate\\s*;?\\s*$", "A closed box needs its value on the same line. Later nothing can go in."],
+            ["^\\s*const\\s+double\\s+tax_rate\\s*=\\s*0?\\.08\\s*$", "Nearly there. One mark is missing at the very end. What closes every statement?"],
+            ["0?\\.08[fF]\\s*;", "The f makes the number a float. A double needs it without the f."],
+            ["^\\s*const\\s+double\\s+tax_rate\\s*=\\s*(?!0?\\.08\\b)-?[\\d.]+\\s*;\\s*$", "The shape is right. Check the value: copy the number from the task."] ],
+          "prompt":"Declare a double named tax_rate and initialize it to 0.08. Nobody may be able to change it later.",
           "ctx":{"kind":"fn", "sig":"void _q()"},
           "assertion":{
             "type":"pattern",
@@ -5870,10 +5905,27 @@
         { "id":"cpp_intro_03",
           "tags":["io"],
           "hints":[
-            "std::cout takes text through the insertion operator. Which way do the angle brackets point?",
-            "<< pushes a value into an output stream. Text goes in double quotes, and \\n inside it ends the line. Single quotes hold exactly one character.",
-            "`std::cout << \"Bay closed\\n\";` prints a different message. Print the prompt's text instead." ],
-          "prompt":"Print Shop open followed by a newline using std::cout.",
+            "The text goes to the screen with std::cout and <<. Which quote marks does a text need?",
+            "The text stands in double quotes. The newline is \\n, inside the text or as a piece of its own. See PRINTING SEVERAL THINGS.",
+            "`std::cout << \"Bay closed\\n\";` prints another text. Take yours from the task." ],
+          "coach":[
+            ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. Code needs the plain ones: \" and ' and ;"],
+            ["^\\s*//[^\\n]*\\s*$", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
+            ["\\bmain\\s*\\(", "That is what a full program looks like. Here, type only the line inside the braces."],
+            ["^\\s*(print|println|printf|echo|puts)\\b", "That comes from another language, or from an older way. Here the text goes to the screen with std::cout and <<."],
+            ["^\\s*cout\\b", "That is the right word. It lives in the standard toolbox, so it needs std:: in front."],
+            ["^\\s*S(td|TD)|Cout|COUT", "Small letters all the way: std::cout. Big and small letters are different in C++."],
+            [">>", "The arrows point the other way. They point at the screen, because the text travels to it: <<"],
+            ["cout\\s*<<\\s*'[^']*Shop", "Single quotes hold one character only. A text needs double quotes: \""],
+            ["cout\\s*<<\\s*Shop", "The computer looks for a box named Shop. Put the text between double quotes."],
+            ["cout\\s*\"", "The two arrows are missing. They go between std::cout and the text: <<"],
+            ["cout\\s*<\\s*\"", "One arrow is missing. It is two < signs side by side: <<"],
+            ["/n", "A newline starts with the other slash, the one that leans to the left: \\n"],
+            ["^\\s*std::cout\\s*<<\\s*\"Shop open\"\\s*;?\\s*$", "The text is right. The task wants a newline after it as well: \\n"],
+            ["^\\s*std::cout\\s*<<\\s*\"Shop open\"\\s*;\\s*std::cout\\b", "That prints the right thing. The task wants it in one statement, so with one semicolon at the very end."],
+            ["^\\s*std::cout\\s*<<\\s*\"Shop open\\\\n\"\\s*$", "Nearly there. One mark is missing at the very end. What closes every statement?"],
+            ["\"\\s*(?!Shop open\\b)[A-Za-z][^\"]*\"", "Compare the text with the task, letter for letter. Big letters and spaces count."] ],
+          "prompt":"Use one std::cout statement to print the text Shop open and then a newline.",
           "ctx":{"kind":"fn", "sig":"void _q()"},
           "assertion":{
             "type":"pattern",
@@ -5902,10 +5954,28 @@
         { "id":"cpp_intro_04",
           "tags":["io"],
           "hints":[
-            "Chain three pieces with <<: some text, the variable, then a newline. Watch the space inside the quotes.",
-            "Each << sends one value and numbers are formatted for you. + between a string literal and an int is pointer arithmetic, not joining, so chain the pieces instead.",
-            "`std::cout << \"Lift \" << lift << '\\n';` prints Lift 2 when lift is 2. Your label and variable come from the prompt." ],
-          "prompt":"Given int bay, print Bay , then the value of bay, then a newline, in one std::cout statement (for bay = 3 the output is Bay 3).",
+            "There are three pieces: a text, a box and a newline. Put << in front of each one.",
+            "Nothing is printed between the pieces, so the space has to stand inside the quote marks. + does not join a text and a number. See PRINTING SEVERAL THINGS.",
+            "`std::cout << \"Lift \" << lift << '\\n';` prints Lift 2 when lift is 2. Take the text and the box from the task." ],
+          "coach":[
+            ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. Code needs the plain ones: \" and ' and ;"],
+            ["^\\s*//[^\\n]*\\s*$", "Everything after // is a note that the computer skips. Take the // away and your line counts."],
+            ["\\bmain\\s*\\(", "That is what a full program looks like. Here, type only the line inside the braces."],
+            ["^\\s*int\\s+bay\\b", "The box bay is given, so it is there already. Do not make it again. Start with std::cout."],
+            ["^\\s*(print|println|printf|echo|puts)\\b", "That comes from another language, or from an older way. Here everything goes to the screen with std::cout and <<."],
+            ["^\\s*cout\\b", "That is the right word. It lives in the standard toolbox, so it needs std:: in front."],
+            [">>", "The arrows point the other way. They point at the screen: <<"],
+            ["\\+", "A + does not join a text and a number. Put << between the pieces."],
+            ["/n", "A newline starts with the other slash, the one that leans to the left: \\n"],
+            ["^[^\"]*\"bay ?\"\\s*<<\\s*bay\\b", "The text begins with a big B, as in the task. Big and small letters are different."],
+            ["^[^\"]*\"[^\"]*\\bbay\\b|<<\\s*\"\\s*bay\\b", "Look inside the quote marks: bay stands there as plain text. To print the value of the box, write bay without quote marks."],
+            ["^\\s*std::cout\\s*<<\\s*\"Bay\"\\s*<<\\s*bay\\b", "Nothing is printed between two pieces, so you would see Bay3. Where does the space go?"],
+            ["cout\\s*<<\\s*'Bay", "Single quotes hold one character only. A text needs double quotes: \""],
+            ["^\\s*std::cout\\s*<<\\s*\"Bay \"\\s*;\\s*std::cout\\b", "That prints the right thing. The task wants it in one statement, so with one semicolon at the very end."],
+            ["^\\s*std::cout\\s*<<\\s*\"Bay \"\\s*<<\\s*bay\\s*;?\\s*$", "The text and the value are right. The third piece is missing, the newline."],
+            ["^\\s*std::cout\\s*<<\\s*\"Bay\\s?\\d", "The task shows the output for one case only. Print the value that is in the box: bay, without quote marks."],
+            ["<<\\s*(?:'\\\\n'|\"\\\\n\"|std::endl)\\s*$", "Nearly there. One mark is missing at the very end. What closes every statement?"] ],
+          "prompt":"int bay is given. Use one std::cout statement to print the text \"Bay \" (with a space after the y), then the value of bay, then a newline. For bay = 3 the output is Bay 3.",
           "ctx":{"kind":"fn", "sig":"void _q(int bay)"},
           "assertion":{
             "type":"pattern",
@@ -5932,10 +6002,10 @@
         { "id":"cpp_intro_05",
           "tags":["functions"],
           "hints":[
-            "A function needs a return type, a parameter list and a return statement.",
-            "int name(int p) { return expr; }: the type before the name is what comes back. Falling off the end of a non-void function is undefined behaviour, and ^ is XOR, not a power.",
-            "`int cube(int v) { return v * v * v; }` returns v cubed. Yours squares a parameter named x." ],
-          "prompt":"Define a function named square that takes an int x and returns x * x.",
+            "A function has four pieces: the type that comes out, its name, what goes in, and the steps.",
+            "The steps stand between { and }, and return hands back the answer. See FUNCTIONS FROM ZERO.",
+            "`int cube(int v) { return v * v * v; }` uses its value, v, three times. Yours uses its value, x, twice." ],
+          "prompt":"Define a function named square. It takes an int x and returns x * x as an int, all in one return line.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -5965,10 +6035,10 @@
         { "id":"cpp_intro_06",
           "tags":["functions", "io"],
           "hints":[
-            "A function that only prints gives nothing back. Which return type says that?",
-            "void means no return value. The body can still print with std::cout, and no return statement is needed.",
-            "`void print_bay(int bay) { std::cout << \"Bay: \" << bay << '\\n'; }` prints a bay number. Use the prompt's function name, parameter and label." ],
-          "prompt":"Define a function named print_total that takes an int total, prints Total: , the value and a newline with std::cout, and returns nothing.",
+            "The function only prints. Which type stands in front when nothing comes out?",
+            "void means that nothing comes out, so there is no return. Between { and } stands the line that prints. See FUNCTIONS THAT GIVE NOTHING BACK.",
+            "`void print_bay(int bay) { std::cout << \"Bay: \" << bay << '\\n'; }` prints the number of a bay. Take the names and the text from the task." ],
+          "prompt":"Define a function named print_total that takes an int total and returns nothing. In one std::cout statement it prints the text \"Total: \" (with a space after the colon), then the value of total, then a newline. For total = 3 the output is Total: 3.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -5997,10 +6067,10 @@
         { "id":"cpp_intro_07",
           "tags":["variables-types", "control-flow"],
           "hints":[
-            "A comparison already produces true or false. Store it directly.",
-            "Relational operators return bool, so bool b = x > y; needs no if. > excludes the boundary value; >= includes it.",
-            "`bool sold_out = stock == 0;` is true only at zero. Yours is true for any positive stock." ],
-          "prompt":"Given int stock, declare a bool named in_stock that is true when stock is greater than 0.",
+            "A comparison gives true or false. That answer can go straight into a bool box.",
+            "The sign > asks: more than? The edge itself does not count, so 0 > 0 is false. See ASKING QUESTIONS.",
+            "`bool sold_out = stock == 0;` is true only when nothing is left. Yours asks the question from the task." ],
+          "prompt":"int stock is given. Declare a bool named in_stock that is true when stock is greater than 0, and false when it is not. Put the comparison straight into the box, without if.",
           "ctx":{"kind":"fn", "sig":"void _q(int stock)"},
           "assertion":{
             "type":"pattern",
@@ -6033,10 +6103,10 @@
         { "id":"cpp_intro_08",
           "tags":["control-flow"],
           "hints":[
-            "A classic for loop has three parts separated by semicolons: start, condition, step.",
-            "for (int i = 0; i < n; ++i) visits 0 to n - 1. Declaring the counter in the header scopes it to the loop. <= n would go one step too far.",
-            "`for (int k = 1; k <= m; ++k) sum += k;` adds 1 to m into sum. Yours starts at 0, stops before n and uses i and total." ],
-          "prompt":"Given int n and int total (already 0), add every integer from 0 up to n - 1 to total with a classic for loop over int i.",
+            "The round brackets hold three parts: the start, the question and the step.",
+            "Start at 0, and go on while the counter is < n. In each round, += adds the counter to the total. See LOOPS FROM ZERO.",
+            "`for (int k = 1; k <= m; ++k) sum += k;` adds the numbers from 1 to m. Yours starts at 0 and stops before n. Take the names from the task." ],
+          "prompt":"int n and int total are given, and total is already 0. Write a classic for loop with int i that goes from 0 up to n - 1 and adds each i to total. Use < in the question.",
           "ctx":{"kind":"fn", "sig":"void _q(int n, int total)"},
           "assertion":{
             "type":"pattern",
@@ -6064,10 +6134,10 @@
         { "id":"cpp_intro_09",
           "tags":["variables-types"],
           "hints":[
-            "int divided by int truncates. Convert one operand before the division happens.",
-            "If either operand is a double the division is real. static_cast<double>(x) converts explicitly; casting the result of an int division is too late, the fraction is already gone.",
-            "`double avg = static_cast<double>(sum) / count;` divides as doubles. Use the prompt's names and cast the numerator." ],
-          "prompt":"Given int done and int total, declare a double named ratio equal to done divided by total as real (not integer) division: apply static_cast<double> to done.",
+            "Between two int boxes, / throws away the part after the point. One of them has to be a double first.",
+            "static_cast<double>(x) gives the value of x as a double. After the division it comes too late. See DIVIDING.",
+            "`double avg = static_cast<double>(sum) / count;` keeps the part after the point. Take the names from the task." ],
+          "prompt":"int done and int total are given. Declare a double named ratio that holds done divided by total, and keep the part after the point. For that, put static_cast<double> around done before you divide.",
           "ctx":{"kind":"fn", "sig":"void _q(int done, int total)"},
           "assertion":{
             "type":"pattern",
@@ -6095,10 +6165,10 @@
         { "id":"cpp_intro_10",
           "tags":["functions", "control-flow"],
           "hints":[
-            "The conditional operator picks one of two values: condition ? if_true : if_false.",
-            "c ? a : b is an expression, so it can be returned directly. The first result is chosen when the condition holds, so the order of the two results matters.",
-            "`int min_of(int a, int b) { return a < b ? a : b; }` returns the smaller value. You want the larger one, under the prompt's name." ],
-          "prompt":"Define a function named max_of that takes two ints a and b and returns the larger one, using the conditional operator ?: (not std::max).",
+            "First ask which one is larger. Then write the value for yes and the value for no.",
+            "question ? yes value : no value gives one value, and return can hand it back. See CHOOSING IN ONE LINE.",
+            "`int min_of(int a, int b) { return a < b ? a : b; }` returns the smaller one. Yours returns the larger one and has the name from the task." ],
+          "prompt":"Define a function named max_of that takes two ints, a and b, and returns the larger one. Use the conditional operator ?: in the return line, and not if or the ready-made function std::max.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -6130,10 +6200,10 @@
         { "id":"cpp_ama_01",
           "tags":["containers"],
           "hints":[
-            "std::vector names its element type in angle brackets. A braced list gives the starting elements.",
-            "std::vector<int> v = {...}; uses the initializer-list constructor. Parentheses mean something else: (3, 0) is three zeros, not the values 3 and 0.",
-            "`std::vector<int> lanes = {4, 5};` starts with two lanes. Yours has three values and the prompt's name." ],
-          "prompt":"Declare a std::vector<int> named bays holding 1, 2 and 3, using an initializer list.",
+            "The type of the elements stands between < and >. The first values stand in curly brackets.",
+            "{3, 9} lists two elements. (3, 9) would make three elements, and each would be 9. See A ROW OF VALUES: STD::VECTOR.",
+            "`std::vector<int> lanes = {4, 5};` starts with two values. Yours has three, and the name from the task." ],
+          "prompt":"Declare a std::vector<int> named bays that holds 1, 2 and 3. List the three values in curly brackets (an initializer list).",
           "ctx":{"kind":"fn", "sig":"void _q()"},
           "assertion":{
             "type":"pattern",
@@ -6161,10 +6231,10 @@
         { "id":"cpp_ama_02",
           "tags":["containers"],
           "hints":[
-            "Vectors grow at the back. Which member function appends one element?",
-            "push_back(v) adds v after the last element and grows the storage when needed. std::vector has no push or append member.",
-            "`ids.push_back(42);` appends 42 to ids. Append the prompt's value to queue." ],
-          "prompt":"Given std::vector<int>& queue, append the value 7 to its end.",
+            "A vector has a function of its own for this. You reach it with a dot.",
+            "push_back adds one element at the end. The value goes into its round brackets. See THE DOT.",
+            "`ids.push_back(42);` adds 42 at the end of ids. Take the row and the value from the task." ],
+          "prompt":"std::vector<int>& queue is given. Add the value 7 at its end.",
           "ctx":{"kind":"fn", "sig":"void _q(std::vector<int>& queue)"},
           "assertion":{
             "type":"pattern",
@@ -6192,10 +6262,10 @@
         { "id":"cpp_ama_03",
           "tags":["strings"],
           "hints":[
-            "std::string supports +. Remember the space between the two parts.",
-            "Adding a std::string and a literal gives a new std::string, left to right. Two bare literals cannot be added, so keep a std::string on the left of the first +.",
-            "`std::string label = make + \"-\" + model;` joins two strings with a dash. You want first, a space, then last, stored in full." ],
-          "prompt":"Given std::string first and std::string last, declare a std::string named full holding first, one space, then last.",
+            "+ joins texts. What has to stand between the two names?",
+            "+ puts nothing between the texts, so the space is a piece of its own: \" \". See TEXT: STD::STRING.",
+            "`std::string label = make + \"-\" + model;` puts a dash between two texts. Yours puts a space there. Take the names from the task." ],
+          "prompt":"std::string first and std::string last are given. Declare a std::string named full that holds first, then one space, then last. Join them with + on the same line.",
           "ctx":{"kind":"fn", "sig":"void _q(std::string first, std::string last)"},
           "assertion":{
             "type":"pattern",
@@ -6224,10 +6294,10 @@
         { "id":"cpp_ama_04",
           "tags":["containers", "references", "control-flow"],
           "hints":[
-            "Loop over the vector itself, not over indexes, and avoid copying each string.",
-            "for (const auto& x : v) binds each element by const reference: no copy and no modification. Plain auto copies every string.",
-            "`for (const auto& id : ids) std::cout << id << ' ';` prints ids on one line. Yours prints each name on its own line." ],
-          "prompt":"Given const std::vector<std::string>& names, print each name followed by '\\n' using a range-based for loop over const auto& name.",
+            "The loop goes through the row by itself. Each round has one element.",
+            "for (const auto& x : row) reads each element without a copy. Read the colon as \"in\". See LOOPS OVER A ROW.",
+            "`for (const auto& id : ids) std::cout << id << ' ';` prints all ids on one line. Yours starts a new line after each element." ],
+          "prompt":"const std::vector<std::string>& names is given, a row of texts. Print each element, and '\\n' after each one. Use a range-based for loop over names with const auto& name.",
           "ctx":{"kind":"fn", "sig":"void _q(const std::vector<std::string>& names)"},
           "assertion":{
             "type":"pattern",
@@ -6256,10 +6326,10 @@
         { "id":"cpp_ama_05",
           "tags":["references", "containers"],
           "hints":[
-            "To change elements inside a range-for, the loop variable must refer to them, not copy them.",
-            "auto& binds each element by reference, so writes reach the vector. With plain auto you modify a copy and the vector is unchanged.",
-            "`for (auto& b : biases) b += 0.1f;` shifts every bias in place. Yours scales weights by 0.5f." ],
-          "prompt":"Given std::vector<float>& weights, halve every weight in place: multiply each by 0.5f in a range-based for loop over auto& w.",
+            "The change has to reach the row. So the name in the loop must not be a copy.",
+            "auto& w is a second name for the element itself, and *= multiplies what is in it. See LOOPS OVER A ROW.",
+            "`for (auto& b : biases) b += 0.1f;` adds a little to every element. Yours multiplies. Take the names and the value from the task." ],
+          "prompt":"std::vector<float>& weights is given. Multiply every element by 0.5f, in the row itself. Use a range-based for loop with auto& w.",
           "ctx":{"kind":"fn", "sig":"void _q(std::vector<float>& weights)"},
           "assertion":{
             "type":"pattern",
@@ -6287,9 +6357,9 @@
         { "id":"cpp_ama_06",
           "tags":["references", "functions"],
           "hints":[
-            "The caller's int must change. How does a parameter refer to the caller's variable?",
-            "A reference parameter (int& p) is another name for the argument, so ++p changes it. Passed by value, the function only gets a copy.",
-            "`void reset(int& count) { count = 0; }` sets the caller's int to zero. Yours adds one, under the prompt's function name." ],
+            "The function has to change your own box and not a copy. Which sign stands behind the type?",
+            "int& count makes count a second name for the box that you hand over, and ++ adds 1. See A SECOND NAME FOR A BOX.",
+            "`void reset(int& count) { count = 0; }` puts 0 into your box. Yours adds 1 and has the name from the task." ],
           "prompt":"Define a function named increment that takes an int by reference (int& count), adds 1 to it, and returns nothing.",
           "ctx":{"kind":"item"},
           "assertion":{
@@ -6319,10 +6389,10 @@
         { "id":"cpp_ama_07",
           "tags":["containers", "variables-types"],
           "hints":[
-            "Containers report their element count through a member function. What type does it return?",
-            "size() returns std::size_t, an unsigned type. sizeof gives the bytes of the vector object, not its element count, and int narrows the result.",
-            "`std::size_t rows = grid.size();` counts the rows of grid. Count the elements of losses, under the prompt's name." ],
-          "prompt":"Given const std::vector<double>& losses, declare n holding its element count. The count's type is std::size_t; declaring n with auto is fine.",
+            "A vector knows how many elements it has. You ask it with a dot.",
+            "size() gives the number of elements. Nothing goes into its round brackets, but they have to be there. See THE DOT.",
+            "`std::size_t rows = grid.size();` counts the elements of grid. Take the names from the task." ],
+          "prompt":"const std::vector<double>& losses is given. Declare n, a box that holds how many elements losses has. Its type is std::size_t. You may write auto instead, but not int.",
           "ctx":{"kind":"fn", "sig":"void _q(const std::vector<double>& losses)"},
           "assertion":{
             "type":"pattern",
@@ -6353,10 +6423,10 @@
         { "id":"cpp_ama_08",
           "tags":["algorithms", "containers"],
           "hints":[
-            "std::accumulate takes a range and a starting value. The start's type decides the sum's type.",
-            "std::accumulate(first, last, init) adds into a value of init's type, so 0 makes an int sum that truncates every float. It lives in <numeric>.",
-            "`int hits = std::accumulate(counts.begin(), counts.end(), 0);` sums ints. You sum floats into total, so the start must be a float." ],
-          "prompt":"Given const std::vector<float>& losses, declare a float named total holding the epoch's summed loss: std::accumulate over the whole vector, starting from 0.0f.",
+            "std::accumulate wants three things: where to begin, where to end, and the first value of the total.",
+            "begin() and end() of losses mark the whole row. The start has to be a float, or the total becomes an int. See ADDING UP A ROW.",
+            "`int hits = std::accumulate(counts.begin(), counts.end(), 0);` adds up a row of int. Yours is a row of float, so the last value is another one." ],
+          "prompt":"const std::vector<float>& losses is given. Declare a float named total that holds the sum of all its elements. Use std::accumulate, and start from 0.0f.",
           "ctx":{"kind":"fn", "sig":"void _q(const std::vector<float>& losses)"},
           "assertion":{
             "type":"pattern",
@@ -6384,10 +6454,10 @@
         { "id":"cpp_ama_09",
           "tags":["containers"],
           "hints":[
-            "Build the vector from a count and a fill value, then write one element by index.",
-            "std::vector<float> v(n, x) holds n copies of x. Braces would make a two-element list instead. v[k] = y overwrites element k.",
-            "`std::vector<int> votes(5, 0); votes[2] = 1;` marks slot 2 of five. Yours uses num_classes floats and the label index." ],
-          "prompt":"One-hot encoding: given int label and int num_classes, declare a std::vector<float> named one_hot holding num_classes zeros (the (count, value) constructor with 0.0f), then set element label to 1.0f.",
+            "Two statements: the first makes the row, the second changes one element.",
+            "v(n, x) makes a row of n elements, and each has the value x. v[k] = y changes the element with the index k. See A ROW OF VALUES: STD::VECTOR.",
+            "`std::vector<int> votes(5, 0); votes[2] = 1;` marks one place of five. Yours holds float values, and both numbers come from the given boxes." ],
+          "prompt":"Make a row of zeros with a single 1 in it. int label and int num_classes are given. First declare a std::vector<float> named one_hot with num_classes elements, each 0.0f. Use round brackets: how many, then which value. Then set the element with the index label to 1.0f. Use square brackets for that.",
           "ctx":{"kind":"fn", "sig":"void _q(int label, int num_classes)"},
           "assertion":{
             "type":"pattern",
@@ -6414,10 +6484,10 @@
         { "id":"cpp_ama_10",
           "tags":["strings"],
           "hints":[
-            "std::string has a member function that searches for a character and returns its index.",
-            "s.find(c) returns the position of the first c, or std::string::npos when there is none. The result is a std::size_t, so int is the wrong type.",
-            "`auto dot = name.find('.');` finds the first dot in name. Yours searches line for a comma." ],
-          "prompt":"Given const std::string& line (one CSV row), declare comma holding the position of the first ',' using the string's find member function.",
+            "A std::string can look for a character. You reach that function with a dot.",
+            "find(c) gives the index of the first c. A single character stands in single quotes. See TEXT: STD::STRING.",
+            "`auto dot = name.find('.');` finds the first dot in name. Yours looks for a comma in line." ],
+          "prompt":"const std::string& line is given, a text with commas in it. Declare comma, a box that holds the index of the first ','. Use the function find that belongs to line. The type is std::size_t, and you may write auto instead.",
           "ctx":{"kind":"fn", "sig":"void _q(const std::string& line)"},
           "assertion":{
             "type":"pattern",
@@ -6449,10 +6519,10 @@
         { "id":"cpp_int_01",
           "tags":["classes"],
           "hints":[
-            "Members can carry a default value right where they are declared.",
-            "A default member initializer (float x = 0.0f;) applies whenever a constructor does not set the member. struct members are public by default; class members are private.",
-            "`struct Size { int w = 0; int h = 0; };` defaults two ints. Yours is Point, with float members x and y." ],
-          "prompt":"Define a struct named Point with two float members x and y, each given 0.0f by a default member initializer.",
+            "You declare a member like a box: type, name, = and a value.",
+            "The word struct, the name, curly brackets around the members, and a semicolon at the very end. See STRUCT: YOUR OWN TYPE.",
+            "`struct Size { int w = 0; int h = 0; };` has two int members. Take the names and the type from the task." ],
+          "prompt":"Define a struct named Point with two float members, first x and then y. Give each one the default 0.0f with a =, where you declare it (a default member initializer).",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -6482,10 +6552,10 @@
         { "id":"cpp_int_02",
           "tags":["classes"],
           "hints":[
-            "Initialise the member before the constructor body runs, after a colon.",
-            "A member initializer list (: m(arg)) constructs the member directly; assigning in the body default-constructs it first. Put the constructor under public: so others can call it.",
-            "`class Timer { public: Timer(int s) : secs_(s) {} private: int secs_; };` stores secs_. Yours is Counter, with start and count_." ],
-          "prompt":"Define class Counter. Its public section has a constructor Counter(int start) that initializes count_ from start in the member initializer list (empty body); its private section declares int count_.",
+            "The first value of count_ stands behind a colon, in front of the curly brackets.",
+            "Name(int x) : member_(x) {} is the form of the constructor. public: and private: have a colon behind them. See CONSTRUCTORS and CLASS.",
+            "`class Timer { public: Timer(int s) : secs_(s) {} private: int secs_; };` keeps its value in secs_. Take the names from the task." ],
+          "prompt":"Define a class named Counter. Its public section has a constructor Counter(int start). In the member initializer list it gives count_ the value of start, and its body is empty. The private section declares int count_, without a default.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -6514,10 +6584,10 @@
         { "id":"cpp_int_03",
           "tags":["classes"],
           "hints":[
-            "A member function that does not modify the object should promise that in its signature.",
-            "const after the parameter list lets the function run on const objects. std::vector reports its length with size(), not length().",
-            "`bool empty() const { return data.empty(); }` is a const query on data. Yours returns the element count as std::size_t." ],
-          "prompt":"Inside struct Tensor1D, which has a member std::vector<float> data, define a const member function named size that returns data.size() as std::size_t.",
+            "The function only reads. Where does the word for that promise stand?",
+            "const stands behind the round brackets, in front of the {. See FUNCTIONS INSIDE A STRUCT.",
+            "`bool empty() const { return data.empty(); }` asks data whether it has no elements. Yours returns how many there are." ],
+          "prompt":"Struct Tensor1D has a member std::vector<float> data. Write a member function for the inside of the struct. Its name is size, and it returns data.size() as a std::size_t. It changes nothing, so mark it const.",
           "ctx":{"kind":"member", "head":"struct Tensor1D { std::vector<float> data;", "tail":"};"},
           "assertion":{
             "type":"pattern",
@@ -6549,10 +6619,10 @@
         { "id":"cpp_int_04",
           "tags":["operators"],
           "hints":[
-            "Take both operands by const reference and build the result in the return statement.",
-            "A non-member T operator+(const T& a, const T& b) makes a + b work. const& avoids copies and accepts temporaries; return {...}; builds the return type from a braced list.",
-            "`Vec2 operator-(const Vec2& a, const Vec2& b) { return {a.x - b.x, a.y - b.y}; }` subtracts. Yours adds component by component." ],
-          "prompt":"Given struct Vec2 { float x, y; };, define a non-member operator+ taking const Vec2& a and const Vec2& b that returns their component-wise sum as a braced list: return {..., ...};",
+            "The name of the function is operator+. Two Vec2 go in, and one comes out.",
+            "a.x is the x of the left side, and b.x the x of the right side. The values in the curly brackets fill the members in order. See OPERATORS FOR YOUR OWN TYPES.",
+            "`Vec2 operator-(const Vec2& a, const Vec2& b) { return {a.x - b.x, a.y - b.y}; }` takes one away from the other. Yours adds them." ],
+          "prompt":"struct Vec2 { float x, y; }; is given. Define operator+ for it, as a non-member function. It takes const Vec2& a and const Vec2& b. It returns a new Vec2: the two x added up, and the two y added up. Build it in the return line with curly brackets: return {..., ...};",
           "ctx":{"kind":"item", "prelude":"struct Vec2 { float x, y; };"},
           "assertion":{
             "type":"pattern",
@@ -6580,10 +6650,10 @@
         { "id":"cpp_int_05",
           "tags":["classes", "references"],
           "hints":[
-            "Row-major means each row is cols elements long. Return a reference so callers can write.",
-            "In row-major storage a row's elements are adjacent, so the row index is scaled by the row length. Returning float& lets m.at(r, c) = v change the stored value; a plain float is a copy.",
-            "`float& at_cm(int r, int c) { return data[c * rows + r]; }` is the column-major layout. Yours stores rows contiguously." ],
-          "prompt":"Struct Matrix has int rows, int cols and std::vector<float> data stored row-major. Inside it, define a member function at(int r, int c) that returns a float& to the element at row r, column c.",
+            "Go past r full rows, and then c elements further. How long is one row?",
+            "One row has cols elements. float& hands back the element itself, so the caller can change it. See A TABLE IN ONE ROW.",
+            "`float& at_cm(int r, int c) { return data[c * rows + r]; }` is for a table that lies column after column. Yours lies row after row." ],
+          "prompt":"Struct Matrix has the members int rows, int cols and std::vector<float> data. The table lies in data row after row (row-major). For the inside of the struct, define a member function at(int r, int c). It returns a float& to the element in row r and column c. Reach the element with square brackets.",
           "ctx":{"kind":"member", "head":"struct Matrix { int rows; int cols; std::vector<float> data;", "tail":"};"},
           "assertion":{
             "type":"pattern",
@@ -6612,10 +6682,10 @@
         { "id":"cpp_int_06",
           "tags":["classes", "raii"],
           "hints":[
-            "The destructor is named after the class with a tilde and takes no arguments.",
-            "~T() runs automatically when an object goes out of scope. It has no return type, not even void. RAII is built on this hook.",
-            "`struct Timer { ~Timer() { std::cout << \"stopped\\n\"; } };` prints when a Timer dies. Yours is Logger and prints closed." ],
-          "prompt":"Define a struct named Logger whose destructor prints closed and a newline with std::cout.",
+            "A destructor has the name of the struct, with a ~ in front.",
+            "Nothing goes into it, and no type stands in front of it, not even void. See DESTRUCTORS.",
+            "`struct Timer { ~Timer() { std::cout << \"stopped\\n\"; } };` prints when a Timer is gone. Take the name and the text from the task." ],
+          "prompt":"Define a struct named Logger. Its only content is a destructor that prints the text closed and a newline, in one std::cout statement.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -6646,10 +6716,10 @@
         { "id":"cpp_int_07",
           "tags":["operators", "io"],
           "hints":[
-            "Take the stream by reference, write into it, and return the same stream so calls chain.",
-            "std::ostream& operator<<(std::ostream& os, const T& v) lets std::cout << v << '\\n' work. The stream comes first and is returned by reference.",
-            "`std::ostream& operator<<(std::ostream& os, const Size& s) { return os << s.w << 'x' << s.h; }` prints 3x4. Yours prints a Vec2 as (x, y)." ],
-          "prompt":"Given struct Vec2 { float x, y; };, define operator<< that writes v as (x, y), for example (1, 2), to std::ostream& os and returns os, in one return statement.",
+            "The stream goes in, takes the pieces with <<, and comes out again.",
+            "return os << piece << piece; prints and returns at once. The brackets and the comma are text, so they need quote marks. See PRINTING YOUR OWN TYPES.",
+            "`std::ostream& operator<<(std::ostream& os, const Size& s) { return os << s.w << 'x' << s.h; }` prints a Size as 3x4. Yours prints a Vec2 as (x, y)." ],
+          "prompt":"struct Vec2 { float x, y; }; is given. Define operator<< for it. It takes std::ostream& os and const Vec2& v, and it returns os. It prints v as (x, y), with a comma and a space in the middle. For x = 1 and y = 2 that is (1, 2). Print and return in one return statement.",
           "ctx":{"kind":"item", "prelude":"struct Vec2 { float x, y; };"},
           "assertion":{
             "type":"pattern",
@@ -6676,10 +6746,10 @@
         { "id":"cpp_int_08",
           "tags":["operators", "references"],
           "hints":[
-            "Compound assignment changes this object and returns it by reference.",
-            "Compound operators return T& to *this, so they chain like the built-in ones. Iterate with auto& so the writes reach data.",
-            "`Grad& operator+=(float b) { for (auto& x : data) x += b; return *this; }` shifts every element. Yours scales them by s." ],
-          "prompt":"Struct Grad has a member std::vector<float> data. Inside it, define operator*=(float s) that scales every element by s (a learning-rate factor) with a range-for over auto& x, then returns *this as Grad&.",
+            "The function stands inside the struct, so only s goes in. It changes data and hands back the object.",
+            "auto& x reaches the element itself. *this is the object, and Grad& hands it back without a copy. See THE OBJECT ITSELF.",
+            "`Grad& operator+=(float b) { for (auto& x : data) x += b; return *this; }` adds b to every element. Yours multiplies by s." ],
+          "prompt":"Struct Grad has a member std::vector<float> data. For the inside of the struct, define operator*=(float s). It multiplies every element of data by s, in a range-based for loop with auto& x. Then it returns *this. The type in front of the function is Grad&.",
           "ctx":{"kind":"member", "head":"struct Grad { std::vector<float> data;", "tail":"};"},
           "assertion":{
             "type":"pattern",
@@ -6709,10 +6779,10 @@
         { "id":"cpp_int_09",
           "tags":["lambdas", "algorithms"],
           "hints":[
-            "A lambda is [captures](params) { body }. This one needs no captures.",
-            "auto f = [](float x) { return ...; }; stores a lambda with a deduced return type. std::max needs both arguments of the same type, so pair 0.0f with a float.",
-            "`auto clip = [](float x) { return std::min(1.0f, x); };` caps at 1. Yours floors at 0 with std::max." ],
-          "prompt":"Declare a lambda named relu that takes a float x and returns std::max(0.0f, x).",
+            "A lambda has three pairs of brackets: [ ], ( ) and { }.",
+            "The type of the box is auto, and a semicolon stands at the very end. See LAMBDAS.",
+            "`auto clip = [](float x) { return std::min(1.0f, x); };` never gives more than 1. Yours never gives less than 0." ],
+          "prompt":"Declare a lambda named relu that takes a float x and returns std::max(0.0f, x). It takes nothing else along, so its square brackets stay empty.",
           "ctx":{"kind":"fn", "sig":"void _q()"},
           "assertion":{
             "type":"pattern",
@@ -6741,10 +6811,10 @@
         { "id":"cpp_int_10",
           "tags":["classes"],
           "hints":[
-            "Two data members and one const member function that computes from them.",
-            "Member functions read data members by name. Mark forward const because it does not change the neuron. Multiplication binds tighter than addition.",
-            "`struct Scaler { float k; float apply(float x) const { return k * x; } };` only scales. Yours also adds a bias, and is Neuron with forward." ],
-          "prompt":"Define a struct named Neuron with float members weight and bias and a const member function forward(float x) that returns weight * x + bias.",
+            "Two members, and below them one function that calculates with them.",
+            "The function uses weight and bias by their names. const stands behind its round brackets. See FUNCTIONS INSIDE A STRUCT.",
+            "`struct Scaler { float k; float apply(float x) const { return k * x; } };` only multiplies. Yours adds something too. Take the names from the task." ],
+          "prompt":"Define a struct named Neuron with two float members, first weight and then bias, both without a default. Below them stands a member function forward(float x) that returns weight * x + bias as a float. It changes nothing, so mark it const.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -6775,10 +6845,10 @@
         { "id":"cpp_exp_01",
           "tags":["templates"],
           "hints":[
-            "Write the template header first, then use T as the type everywhere.",
-            "template <typename T> introduces a type parameter. Taking const T& lets add(1, 2) bind temporaries; non-const references cannot.",
-            "`template <typename T> T twice(const T& v) { return v + v; }` doubles one value. Yours adds two parameters, a and b." ],
-          "prompt":"Define a function template add with type parameter T that takes const T& a and const T& b and returns a + b as T.",
+            "The first line leaves the type open. Below it, T stands wherever a type can stand.",
+            "template <typename T> comes first. Then comes a normal function: type, name, what goes in, and the steps. See TEMPLATES.",
+            "`template <typename T> T twice(const T& v) { return v + v; }` takes one value. Yours takes two, a and b." ],
+          "prompt":"Define a function template named add with the type parameter T. It takes const T& a and const T& b, and it returns a + b as a T.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -6805,10 +6875,10 @@
         { "id":"cpp_exp_02",
           "tags":["smart-pointers", "raii"],
           "hints":[
-            "Smart-pointer factories avoid writing new. Which one creates a single owner?",
-            "std::make_unique<T>(args) allocates a T and returns a std::unique_ptr<T>, which deletes it at the end of its scope. No raw new is needed.",
-            "`auto head = std::make_unique<Head>(8);` owns a Head built from 8. Yours owns a default-constructed Layer named layer." ],
-          "prompt":"Given struct Layer {};, declare layer as a std::unique_ptr<Layer> owning a new default-constructed Layer, created with std::make_unique.",
+            "There is a ready-made function that makes a thing on the heap and gives you its only owner.",
+            "std::make_unique takes the type between < and >. Its round brackets hold what the constructor needs, and here that is nothing. See SMART POINTERS.",
+            "`auto head = std::make_unique<Head>(8);` makes a Head from the value 8. Yours makes a Layer from nothing. Take the name from the task." ],
+          "prompt":"struct Layer {}; is given, a struct without members. Declare a std::unique_ptr<Layer> named layer that owns a new, default-constructed Layer. Make it with std::make_unique. You may write auto for the type.",
           "ctx":{"kind":"fn", "sig":"void _q()", "prelude":"struct Layer {};"},
           "assertion":{
             "type":"pattern",
@@ -6835,10 +6905,10 @@
         { "id":"cpp_exp_03",
           "tags":["move-semantics"],
           "hints":[
-            "Copying duplicates the buffer. How do you tell the compiler batch's storage can be taken?",
-            "std::move(x) casts x to an rvalue, so the move constructor takes its buffer and leaves x valid but unspecified. A reference only aliases; it owns nothing.",
-            "`std::string label = std::move(name);` takes over name's characters. Yours takes over a std::vector<float> called batch." ],
-          "prompt":"Given a local std::vector<float> batch you no longer need, declare std::vector<float> owned that takes over batch's buffer by moving instead of copying.",
+            "A normal = copies every element. Say that the elements may be taken instead.",
+            "std::move(x) says: you may take what is in x. It stands where the value comes from. See MOVE SEMANTICS.",
+            "`std::string label = std::move(name);` takes over the text of name. Yours takes over the elements of batch." ],
+          "prompt":"A std::vector<float> batch is given, and you do not need it any more. Declare a std::vector<float> named owned that takes over its buffer, on the same line. Move it, and do not copy it.",
           "ctx":{"kind":"fn", "sig":"void _q(std::vector<float> batch)"},
           "assertion":{
             "type":"pattern",
@@ -6865,10 +6935,10 @@
         { "id":"cpp_exp_04",
           "tags":["move-semantics", "classes"],
           "hints":[
-            "A move constructor takes T&&. Containers only use it while growing if it promises not to throw.",
-            "Inside the constructor other is an lvalue, so move its members explicitly. noexcept lets std::vector move elements on reallocation instead of copying them.",
-            "`Pool(Pool&& o) noexcept : slots(std::move(o.slots)) {}` moves a Pool's slots. Yours is Buffer, and it moves data." ],
-          "prompt":"Struct Buffer has a member std::vector<float> data (a tensor's storage). Inside it, define a move constructor marked noexcept that moves other.data into data in the member initializer list, with an empty body.",
+            "Two & say that other may be emptied. One more word promises that nothing throws.",
+            "The order is: name, round brackets, noexcept, colon, list, { }. other has a name, so its member needs std::move. See MOVE CONSTRUCTORS.",
+            "`Pool(Pool&& o) noexcept : slots(std::move(o.slots)) {}` moves the slots of a Pool. Take the names from the task." ],
+          "prompt":"Struct Buffer has a member std::vector<float> data. For the inside of the struct, define a move constructor. It takes Buffer&& other, and it is marked noexcept. In the member initializer list it moves other.data into data. Its body is empty.",
           "ctx":{"kind":"member", "head":"struct Buffer { std::vector<float> data;", "tail":"};"},
           "assertion":{
             "type":"pattern",
@@ -6900,10 +6970,10 @@
         { "id":"cpp_exp_05",
           "tags":["smart-pointers"],
           "hints":[
-            "Shared ownership has its own factory, which forwards constructor arguments.",
-            "std::make_shared<T>(args...) allocates the object and its control block together and returns a std::shared_ptr<T>. Copies of it share ownership.",
-            "`auto cache = std::make_shared<Cache>(64);` shares a Cache of 64 slots. Yours builds an Embedding from vocab and dim." ],
-          "prompt":"Given struct Embedding with a constructor Embedding(int vocab, int dim), and ints vocab and dim, declare table as a std::shared_ptr<Embedding> built with std::make_shared, passing vocab and dim.",
+            "A ready-made function makes a thing that may have several owners. What does the constructor need?",
+            "std::make_shared takes the type between < and >. The values for the constructor go into its round brackets, in order. See SMART POINTERS.",
+            "`auto cache = std::make_shared<Cache>(64);` makes a Cache from one value. Yours makes an Embedding from two." ],
+          "prompt":"Struct Embedding has a constructor Embedding(int vocab, int dim). int vocab and int dim are given too. Declare a std::shared_ptr<Embedding> named table, and make it with std::make_shared from vocab and dim. You may write auto for the type.",
           "ctx":{"kind":"fn", "sig":"void _q(int vocab, int dim)", "prelude":"struct Embedding { Embedding(int vocab, int dim) {} };"},
           "assertion":{
             "type":"pattern",
@@ -6930,10 +7000,10 @@
         { "id":"cpp_exp_06",
           "tags":["raii"],
           "hints":[
-            "Let an object own the lock, so it is released on every path out of the scope.",
-            "std::lock_guard<std::mutex> locks in its constructor and unlocks in its destructor (RAII). Name it: an unnamed temporary unlocks at the end of its own statement.",
-            "`std::lock_guard<std::mutex> guard(log_mtx); lines.push_back(msg);` protects a push. Yours locks m with a guard named lock, then increments counter." ],
-          "prompt":"Given std::mutex& m and int& counter, lock m for the rest of the scope with a std::lock_guard<std::mutex> named lock, then increment counter.",
+            "An object takes the key when it is made, and hands it back when it is gone.",
+            "The mutex goes into the round brackets of the lock_guard. Without a name the lock would be gone at once. See RAII LOCKS.",
+            "`std::lock_guard<std::mutex> guard(log_mtx); lines.push_back(msg);` locks log_mtx and then adds a line. Take the names from the task." ],
+          "prompt":"std::mutex& m and int& counter are given. Write two statements, without { } around them. First lock m for the rest of the scope with a std::lock_guard<std::mutex> named lock. Write its type in full. Then add 1 to counter.",
           "ctx":{"kind":"fn", "sig":"void _q(std::mutex& m, int& counter)", "prelude":"#include <mutex>"},
           "assertion":{
             "type":"pattern",
@@ -6960,10 +7030,10 @@
         { "id":"cpp_exp_07",
           "tags":["templates", "algorithms"],
           "hints":[
-            "Make the struct a template and start the sum from a value-initialised T.",
-            "template <typename T> struct S { ... }; parameterises a whole type. T{} is zero for arithmetic T, so std::accumulate sums in T instead of int.",
-            "`template <typename T> struct Box { T value; T get() const { return value; } };` wraps one T. Yours holds a std::vector<T> named data and sums it." ],
-          "prompt":"Define a class template Tensor<T> as a struct with a member std::vector<T> data and a const member function sum() that returns std::accumulate over data starting from T{}.",
+            "template <typename T> stands in front of the struct. Inside it, T is a type like any other.",
+            "T{} is the zero of the type T, and begin() and end() mark the whole row. See A STRUCT WITH AN OPEN TYPE in the Experienced concepts and ADDING UP A ROW in the Amateur ones.",
+            "`template <typename T> struct Box { T value; T get() const { return value; } };` holds a single T. Yours holds a row of them and adds them up." ],
+          "prompt":"Define a class template named Tensor, written as a struct with the type parameter T. It has a member std::vector<T> data. Below it stands a member function sum() that returns a T and is marked const. It returns what std::accumulate gives for all of data, starting from T{}.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -6994,10 +7064,10 @@
         { "id":"cpp_exp_08",
           "tags":["smart-pointers", "move-semantics"],
           "hints":[
-            "A unique_ptr cannot be copied into the vector. It has to be handed over.",
-            "unique_ptr is move-only, so push_back(p) tries to copy and fails to compile. std::move(p) transfers ownership and leaves p empty.",
-            "`heads.push_back(std::move(head));` hands head to heads. Use the prompt's vector and pointer." ],
-          "prompt":"Given std::vector<std::unique_ptr<Layer>>& layers and a std::unique_ptr<Layer> layer, append layer to layers by moving it in.",
+            "A thing on the heap has only one owner here. So the owner has to be handed over.",
+            "push_back adds an element at the end, and std::move(p) says that p may be emptied. See MOVE SEMANTICS.",
+            "`heads.push_back(std::move(head));` hands head over to heads. Take both names from the task." ],
+          "prompt":"std::vector<std::unique_ptr<Layer>>& layers and a std::unique_ptr<Layer> layer are given. Add layer at the end of layers. It cannot be copied, so move it.",
           "ctx":{"kind":"fn", "sig":"void _q(std::vector<std::unique_ptr<Layer>>& layers, std::unique_ptr<Layer> layer)", "prelude":"struct Layer {};"},
           "assertion":{
             "type":"pattern",
@@ -7024,10 +7094,10 @@
         { "id":"cpp_exp_09",
           "tags":["templates", "algorithms"],
           "hints":[
-            "The array size is a template parameter of type std::size_t, not a type.",
-            "template <std::size_t N> is a non-type parameter, so std::array<float, N> fits any length. std::inner_product(a0, a1, b0, init) multiplies pairs and sums them from init.",
-            "`template <std::size_t N> float total(const std::array<float, N>& a) { return std::accumulate(a.begin(), a.end(), 0.0f); }` sums one array. Yours is a dot product." ],
-          "prompt":"Define template <std::size_t N> float dot(const std::array<float, N>& a, const std::array<float, N>& b) whose body returns std::inner_product(a.begin(), a.end(), b.begin(), 0.0f).",
+            "A number is left open here, and not a type. Its own type stands in front of the N.",
+            "template <std::size_t N> comes first. Then std::array<float, N> is an array of any length. See AN OPEN NUMBER and MULTIPLY IN PAIRS.",
+            "`template <std::size_t N> float total(const std::array<float, N>& a) { return std::accumulate(a.begin(), a.end(), 0.0f); }` adds up one array. Yours takes two arrays." ],
+          "prompt":"Define a function template with an open number: std::size_t N. The function is named dot and returns a float. It takes const std::array<float, N>& a and const std::array<float, N>& b. Its only line returns std::inner_product(a.begin(), a.end(), b.begin(), 0.0f).",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7055,10 +7125,10 @@
         { "id":"cpp_exp_10",
           "tags":["lambdas", "algorithms"],
           "hints":[
-            "The binary form of std::transform takes two input ranges and an output iterator.",
-            "std::transform(a0, a1, b0, out, f) writes f(a[i], b[i]) to out; writing to the first range's begin() updates it in place. A lambda that uses lr must capture it.",
-            "`std::transform(xs.begin(), xs.end(), ys.begin(), xs.begin(), [k](float x, float y) { return x + k * y; });` adds k * y to xs. Yours does an SGD step." ],
-          "prompt":"SGD step: given std::vector<float>& weights, const std::vector<float>& grads and float lr, use std::transform over weights and grads, writing back into weights, with a lambda [lr](float w, float g) that returns w - lr * g.",
+            "std::transform can go through two rows at once. Here the results go back into the first one.",
+            "The order is: begin and end of the first row, begin of the second one, the place for the results, the lambda. See ALGORITHMS WITH CAPTURES.",
+            "`std::transform(xs.begin(), xs.end(), ys.begin(), xs.begin(), [k](float x, float y) { return x + k * y; });` adds k * y to every x. Take the names and the formula from the task." ],
+          "prompt":"std::vector<float>& weights, const std::vector<float>& grads and float lr are given. Put w - lr * g in the place of every element w of weights, where g is the element of grads with the same index. Use std::transform with begin() and end(), and write the results back into weights. Its lambda is [lr](float w, float g), and it returns w - lr * g.",
           "ctx":{"kind":"fn", "sig":"void _q(std::vector<float>& weights, const std::vector<float>& grads, float lr)"},
           "assertion":{
             "type":"pattern",
@@ -7088,10 +7158,10 @@
         { "id":"cpp_mas_01",
           "tags":["compile-time"],
           "hints":[
-            "The function must be usable at compile time, and it must round up, not down.",
-            "constexpr functions can run during compilation, for array bounds or static_assert. Integer division truncates, so ceiling division adds divisor - 1 before dividing.",
-            "`constexpr int halves(int n) { return (n + 1) / 2; }` rounds n / 2 up. Apply the same trick to division by tile, under the prompt's name." ],
-          "prompt":"Define a constexpr function tile_count(int n, int tile) that returns how many tiles of size tile cover n elements, by ceiling division: (n + tile - 1) / tile.",
+            "One word in front lets the function run at compile time.",
+            "constexpr stands in front of the type that comes out. The rest is a normal function. See WORK FOR THE COMPILER and ROUNDING UP.",
+            "`constexpr int halves(int n) { return (n + 1) / 2; }` divides by 2 and rounds up. Yours divides by tile." ],
+          "prompt":"Define a constexpr function tile_count(int n, int tile) that returns an int: how many tiles you need for n elements, with tile elements in each. Round up with this formula: (n + tile - 1) / tile.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7120,10 +7190,10 @@
         { "id":"cpp_mas_02",
           "tags":["compile-time"],
           "hints":[
-            "The check must happen at compile time, and it takes a message.",
-            "static_assert(condition, \"message\") fails the build when the condition is false; assert() only runs at runtime. sizeof counts bytes, not bits.",
-            "`static_assert(sizeof(int) >= 4, \"int too small\");` checks int. Yours checks that float is exactly 4 bytes, with the prompt's message." ],
-          "prompt":"Write a static_assert that sizeof(float) is 4, with the message float must be 32-bit.",
+            "The check runs at compile time. It takes a question and a message.",
+            "First comes the question with ==, then a comma, then the message in double quotes. See CHECKS AT COMPILE TIME.",
+            "`static_assert(sizeof(int) >= 4, \"int too small\");` checks the size of an int. Take the type, the size and the message from the task." ],
+          "prompt":"Write a static_assert that checks that sizeof(float) is 4. Its message is \"float must be 32-bit\", without a full stop.",
           "ctx":{"kind":"fn", "sig":"void _q()"},
           "assertion":{
             "type":"pattern",
@@ -7151,10 +7221,10 @@
         { "id":"cpp_mas_03",
           "tags":["templates", "compile-time"],
           "hints":[
-            "Add a second template parameter that only exists when T is a floating-point type.",
-            "std::enable_if_t<cond, int> = 0 is a valid parameter only when cond holds; otherwise substitution fails and the overload disappears. std::is_floating_point_v<T> is the test.",
-            "`template <typename T, std::enable_if_t<std::is_integral_v<T>, int> = 0> T half(T x) { return x / 2; }` exists only for integers. Yours is scale, for floats." ],
-          "prompt":"SFINAE: define template <typename T, std::enable_if_t<std::is_floating_point_v<T>, int> = 0> T scale(T x, T s) returning x * s, so scale only exists for float and double activations. (C++20 concepts would write requires std::floating_point<T>; this track stays on C++17.)",
+            "The first line is the longest part, and the task gives it to you. A normal function follows.",
+            "Below the template line, T is the type that goes in twice and comes out once. See A TEMPLATE FOR SOME TYPES ONLY.",
+            "`template <typename T, std::enable_if_t<std::is_integral_v<T>, int> = 0> T half(T x) { return x / 2; }` exists only for whole numbers. Take the question, the name and the formula from the task." ],
+          "prompt":"Define a function template named scale that exists only for types with a point, such as float and double. Its first line is template <typename T, std::enable_if_t<std::is_floating_point_v<T>, int> = 0>. The function takes T x and T s and returns x * s as a T.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7182,10 +7252,10 @@
         { "id":"cpp_mas_04",
           "tags":["templates", "compile-time"],
           "hints":[
-            "The branch must be chosen at compile time, so only one return statement is checked for each T.",
-            "if constexpr (cond) discards the false branch once T is known; a runtime if compiles both. std::is_same_v<T, float> tests the type.",
-            "`template <typename T> int bits() { if constexpr (std::is_same_v<T, double>) return 64; else return 32; }` picks by type. Yours returns epsilons, float first." ],
-          "prompt":"Define template <typename T> T epsilon() that uses if constexpr (std::is_same_v<T, float>) to return 1e-6f for float and otherwise 1e-12 (the eps a layer norm adds before dividing).",
+            "The compiler makes the choice, because it knows T. Which word stands behind if?",
+            "if constexpr has the question in round brackets, then a return for yes. Behind else stands a return for no. See CHOOSING CODE BY TYPE.",
+            "`template <typename T> int bits() { if constexpr (std::is_same_v<T, double>) return 64; else return 32; }` picks a whole number by the type. Yours picks one of two very small numbers." ],
+          "prompt":"Define template <typename T> T epsilon(), a function that takes nothing. With if constexpr it asks std::is_same_v<T, float>. For yes it returns 1e-6f, for no it returns 1e-12.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7217,10 +7287,10 @@
         { "id":"cpp_mas_05",
           "tags":["memory-layout"],
           "hints":[
-            "Alignment is requested on the class head, between struct and the name.",
-            "struct alignas(N) S { ... }; makes every S start on an N-byte boundary. Written before struct, alignas is ignored. An AVX register holds eight floats, 32 bytes.",
-            "`struct alignas(16) Quad { float v[4]; };` fits one SSE register. Yours holds eight floats aligned for AVX." ],
-          "prompt":"Define a struct named Lane8, aligned to 32 bytes with alignas(32), holding float v[8]: eight activations, one AVX register.",
+            "One word with a number asks for that start. It belongs to the struct.",
+            "alignas(32) stands between the word struct and the name. In front of the word struct it would have no effect. See WHERE DATA STARTS.",
+            "`struct alignas(16) Quad { float v[4]; };` holds four floats and starts at a multiple of 16. Take the name and both numbers from the task." ],
+          "prompt":"Define a struct named Lane8. Its only member is the built-in array float v[8], without first values. Use alignas(32), so that every Lane8 starts at a multiple of 32 bytes.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",
@@ -7249,10 +7319,10 @@
         { "id":"cpp_mas_06",
           "tags":["memory-layout"],
           "hints":[
-            "Start from c, multiply by the next dimension, add the next index, and repeat.",
-            "In row-major order each index is scaled by the product of all later dimensions. Horner form folds that into one running value: multiply by a dimension, then add the next index.",
-            "`std::size_t off = r * cols + k;` is the 2-D version. Extend it to three indices for the CHW tensor, named idx." ],
-          "prompt":"A C x H x W tensor is stored contiguously in row-major (CHW) order. Given ints C, H, W and indices c, h, w, declare std::size_t idx as the element's flat offset in Horner form: start from c, scale by the next dimension, add the next index, and repeat.",
+            "Start with c. Which size comes next in C, H, W, and which index belongs to it?",
+            "For each next dimension: multiply by its size, then add its index. Round brackets keep the first step together. See A TABLE WITH MORE THAN TWO SIDES.",
+            "`std::size_t off = r * cols + k;` does it for two dimensions. Yours has one more." ],
+          "prompt":"A tensor lies in memory in CHW order: channel after channel, and row after row inside a channel. The ints C, H and W are given, its numbers of channels, rows and columns. The ints c, h and w are the indices of one element. Declare a std::size_t named idx with the flat offset of that element. Write it on one line in Horner form: start with c, multiply by the next size, add the next index, and repeat.",
           "ctx":{"kind":"fn", "sig":"void _q(int C, int H, int W, int c, int h, int w)"},
           "assertion":{
             "type":"pattern",
@@ -7280,10 +7350,10 @@
         { "id":"cpp_mas_07",
           "tags":["performance", "containers"],
           "hints":[
-            "Allocate capacity without adding any elements.",
-            "reserve(n) allocates room for n elements and leaves size() at 0, so later push_backs do not reallocate. resize(n) and the (n) constructor add n elements.",
-            "`std::vector<int> ids; ids.reserve(64);` prepares 64 slots. Yours names the vector activations and reserves n floats." ],
-          "prompt":"Given std::size_t n, declare an empty std::vector<float> named activations, then reserve capacity for n elements so the push_back loop that follows never reallocates.",
+            "Ask for the room, but add no elements.",
+            "reserve(n) makes the room and leaves the size at 0. resize(n) would add n elements. See ROOM FOR MORE.",
+            "`std::vector<int> ids; ids.reserve(64);` makes room for 64 ints. Take the type, the name and the number from the task." ],
+          "prompt":"std::size_t n is given. Declare an empty std::vector<float> named activations. Then reserve room for n elements, so that later calls of push_back never need a reallocation.",
           "ctx":{"kind":"fn", "sig":"void _q(std::size_t n)"},
           "assertion":{
             "type":"pattern",
@@ -7311,10 +7381,10 @@
         { "id":"cpp_mas_08",
           "tags":["performance", "memory-layout"],
           "hints":[
-            "Load both arrays into __m256 registers, add them with the AVX intrinsic, then store.",
-            "_mm256_loadu_ps reads 8 floats from any address; _mm256_load_ps needs 32-byte alignment. _mm256_add_ps adds lane by lane and _mm256_storeu_ps writes 8 floats.",
-            "`__m256 vx = _mm256_loadu_ps(x); _mm256_storeu_ps(y, _mm256_mul_ps(vx, vx));` squares 8 floats. Yours adds a and b into out." ],
-          "prompt":"Add 8 floats with AVX: given const float* a, const float* b and float* out, load a into __m256 va and b into __m256 vb with _mm256_loadu_ps, then store _mm256_add_ps(va, vb) to out with _mm256_storeu_ps. If you keep the sum in a variable first, make it __m256 vsum.",
+            "Three steps: load both rows, add them, store the sum.",
+            "_mm256_loadu_ps takes a pointer. _mm256_storeu_ps takes the place first and then the value. See EIGHT NUMBERS AT ONCE.",
+            "`__m256 vx = _mm256_loadu_ps(x); _mm256_storeu_ps(y, _mm256_mul_ps(vx, vx));` multiplies 8 floats by themselves. Yours loads two rows and adds them." ],
+          "prompt":"const float* a, const float* b and float* out are given, and each points to 8 floats. Add a and b in pairs with AVX. First load a into __m256 va, then b into __m256 vb, both with _mm256_loadu_ps. Then store _mm256_add_ps(va, vb) to out with _mm256_storeu_ps. If you keep the sum in a box first, it has to be __m256 vsum.",
           "ctx":{"kind":"fn", "sig":"void _q(const float* a, const float* b, float* out)", "prelude":"#include <immintrin.h>"},
           "assertion":{
             "type":"pattern",
@@ -7343,10 +7413,10 @@
         { "id":"cpp_mas_09",
           "tags":["performance", "memory-layout"],
           "hints":[
-            "Put k in the middle loop so the innermost j walks B and C row by row.",
-            "In row-major storage consecutive j are adjacent in memory. With j innermost, B and C stream contiguously; with k innermost, every step of B jumps n floats.",
-            "`for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j) y[i] += M[i * n + j] * x[j];` is a matrix-vector product. Yours is the full matmul in i, k, j order." ],
-          "prompt":"n x n matmul, all row-major: given float* C, const float* A, const float* B and int n, write the triple loop in i, k, j order (innermost j walks memory contiguously) with int loop variables, accumulating C[i * n + j] += A[i * n + k] * B[k * n + j].",
+            "The task gives you the line inside. Which counter belongs to the innermost loop?",
+            "With j innermost, C and B move one float further in each round. A for loop can be the only step of another one. See THE ORDER OF LOOPS.",
+            "`for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j) y[i] += M[i * n + j] * x[j];` has two loops. Yours has a third one in the middle." ],
+          "prompt":"Three tables with n rows and n columns are given: float* C, const float* A and const float* B, and int n too. All of them lie in memory row after row. Write three for loops inside each other, in i, k, j order. Each counter is an int, starts at 0 and stays below n. The innermost loop has one line: C[i * n + j] += A[i * n + k] * B[k * n + j]; (That multiplies the tables A and B.)",
           "ctx":{"kind":"fn", "sig":"void _q(float* C, const float* A, const float* B, int n)"},
           "assertion":{
             "type":"pattern",
@@ -7373,10 +7443,10 @@
         { "id":"cpp_mas_10",
           "tags":["strings", "performance"],
           "hints":[
-            "Take a non-owning view of the text and count one character with an algorithm.",
-            "std::string_view is a pointer and a length, so passing it copies no characters. std::count(first, last, value) counts matches; compare with a char ' ', not a string.",
+            "Look at the text without a copy, and let a ready-made function count one character.",
+            "std::count(first, last, value) counts the elements that are the same as value. A space is one character. See LOOKING AT TEXT.",
             "`std::size_t count_commas(std::string_view s) { return std::count(s.begin(), s.end(), ','); }` counts commas. Yours counts spaces and adds 1." ],
-          "prompt":"Define count_tokens taking a std::string_view text (no copy of the caller's string) and returning std::size_t: the number of spaces in text plus 1, counted with std::count.",
+          "prompt":"Define a function named count_tokens that takes a std::string_view text and returns a std::size_t: the number of spaces in text plus 1. Count the spaces with std::count, and do all of it in one return line.",
           "ctx":{"kind":"item", "prelude":"#include <string_view>"},
           "assertion":{
             "type":"pattern",
@@ -30539,6 +30609,9 @@ function stringifyArg(v) {
       catch (e) { result = { ok:false, detail:`engine error: ${e.message || e}` }; }
       // Ctrl+C already printed "Aborted." and restored the buffer.
       if ((result && result.aborted) || this._aborted(seq)) return;
+      // v5.0 (LQ1): the first questions of C++ know the usual slips. Only the text changes, never the verdict.
+      const slip = result.ok ? '' : GuidedEngine._coach(q, userInput);
+      if (slip) result = { ...result, detail: slip };
 
       this.state.recordAttempt(result.ok);
       Stats.grade(track, !!result.ok);   // E2-2: per-day attempts (never throws)

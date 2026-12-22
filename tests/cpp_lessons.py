@@ -8,7 +8,7 @@ a learner copies what a lesson shows, so each piece of code must compile and do 
              ++used;              // used is 5     the value of that box or member now
              std::cout << km;     // 12.5          what was printed since the last comment; also on lines of its own
              vat = 0.19;          // refused: ...  the compiler refuses the program with this line in it
-           `// note: ...` is a remark. USES holds what a section takes over from the one before it
+           `// note: ...` is a remark. Each section stands on its own, as a learner would copy it
   signs    the table of ASKING QUESTIONS (as in rust_lessons.py)
   hints    the first piece of code in each third hint compiles (HINTS has what stands around it)
 
@@ -40,11 +40,22 @@ template <typename T> void qa_show(const std::vector<T>& v) { qa_show_all(v); }
 template <typename T, std::size_t N> void qa_show(const std::array<T, N>& v) { qa_show_all(v); }
 template <typename T, std::size_t N> void qa_show(const T (&v)[N]) { qa_show_all(v); }
 inline void qa_mark(int k) { std::cout << "\\n@" << k << "\\n"; }"""
-SIZE = "struct Size { int w, h; };"
-# section: code that a section takes over from an earlier one
-USES: dict[str, str] = {}
-# What stands around the code of a third hint: names of its own that the task would give. `item`: the code stands outside of a function.
-HINTS: dict[str, tuple[str, str]] = {}
+# What stands around the code of a third hint: (code in front of it, "item") outside of a function, (a struct up to it, "}")
+# inside of that struct, (code, names that its own task would give) in a function. Without a row it stands alone in one.
+SIZE, VEC2, HEAD = "struct Size { int w, h; };", "struct Vec2 { float x, y; };", "struct Head { int n; Head() {} explicit Head(int k) : n(k) {} };"
+HINTS: dict[str, tuple[str, str]] = {
+    **{q: ("", "item") for q in ("cpp_intro_05", "cpp_intro_06", "cpp_intro_10", "cpp_ama_06", "cpp_int_01", "cpp_int_02", "cpp_int_06", "cpp_int_10",
+                                 "cpp_exp_01", "cpp_exp_07", "cpp_exp_09", "cpp_mas_01", "cpp_mas_02", "cpp_mas_03", "cpp_mas_04", "cpp_mas_05", "cpp_mas_10")},
+    "cpp_intro_04": ("", "int lift = 2;"), "cpp_intro_07": ("", "int stock = 0;"), "cpp_intro_08": ("", "int m = 3, sum = 0;"), "cpp_intro_09": ("", "int sum = 9, count = 2;"),
+    "cpp_ama_02": ("", "std::vector<int> ids;"), "cpp_ama_03": ("", 'std::string make = "a", model = "b";'), "cpp_ama_04": ("", "std::vector<std::string> ids;"),
+    "cpp_ama_05": ("", "std::vector<float> biases;"), "cpp_ama_07": ("", "std::vector<int> grid;"), "cpp_ama_08": ("", "std::vector<int> counts;"),
+    "cpp_ama_10": ("", 'std::string name = "a.b";'), "cpp_int_03": ("struct Inside { std::vector<float> data;", "}"), "cpp_int_04": (VEC2, "item"),
+    "cpp_int_05": ("struct Inside { int rows, cols; std::vector<float> data;", "}"), "cpp_int_07": (SIZE, "item"), "cpp_int_08": ("struct Grad { std::vector<float> data;", "}"),
+    "cpp_exp_02": (HEAD, ""), "cpp_exp_03": ("", 'std::string name = "a";'), "cpp_exp_04": ("struct Pool { std::vector<int> slots;", "}"),
+    "cpp_exp_05": ("struct Cache { explicit Cache(int) {} };", ""), "cpp_exp_06": ("", "std::mutex log_mtx; std::vector<std::string> lines; std::string msg;"),
+    "cpp_exp_08": (HEAD, "std::vector<std::unique_ptr<Head>> heads; std::unique_ptr<Head> head;"), "cpp_exp_10": ("", "std::vector<float> xs, ys; float k = 1.0f;"),
+    "cpp_mas_06": ("", "int r = 1, cols = 2, k = 1;"), "cpp_mas_08": ("", "float x[8] = {}, y[8];"), "cpp_mas_09": ("", "int n = 2; float M[4] = {}, x[2] = {}, y[2] = {};"),
+}
 
 DECL = re.compile(r"^(?:const(?:expr)? )?[\w:]+(?:<.*>)?(?: const)?[&*]? (\w+)\s*(?:\[\w*\])?\s*(?:=(?!=)|\(|\{)")
 OUTSIDE = re.compile(r"^(?:struct|class|template|static_assert|constexpr [\w:]+ \w+\()\b|^(?!for|if|while|else|auto|return|\{)[\w:<>&*, ]+?[ &*](?:\w+|operator\S+)\([^;]*\{", re.S)
@@ -71,8 +82,8 @@ def pieces(lines: list[str]) -> list[list[str]]:
 class Program:
     """The program of one section, and what its comments say."""
 
-    def __init__(self, blocks: list[list[str]], uses: str = ""):
-        self.top, self.body, self.refused, self.checks = [uses] if uses else [], [], [], []
+    def __init__(self, blocks: list[list[str]]):
+        self.top, self.body, self.refused, self.checks = [], [], [], []
         for piece in (p for b in blocks for p in pieces(b)):
             self.add(piece)
 
@@ -127,7 +138,7 @@ def flags_of(source: str) -> list[str]:
 
 def check_section(at: str, blocks: list[list[str]], run) -> list[str]:
     try:
-        p = Program(blocks, USES.get(at, ""))
+        p = Program(blocks)
     except ValueError as e:
         return [f"[code] {at}: {e}"]
     r = run(p.source(), True)
@@ -169,7 +180,7 @@ def check_hints(bank: list[dict], run) -> list[str]:
     for q in bank:
         before, inside = HINTS.get(q["id"], ("", ""))
         code = rust_lessons.hint_code(q)
-        body = f"{before}\n{code}" if inside == "item" else f"{before}\nstruct {inside} {{\n{code}\n}};" if inside.isidentifier() else f"{before}\nvoid shown() {{ {inside}\n{code}\n}}"
+        body = f"{before}\n{code}" + ("\n};" if inside == "}" else "") if inside in ("item", "}") else f"{before}\nvoid shown() {{ {inside}\n{code}\n}}"
         parts.append(f'namespace {q["id"]} {{\n#line 1 "{q["id"]}"\n{body}\n}}')
     source = "\n".join([*(f"#include <{h}>" for h in HEADERS), "#include <immintrin.h>", *parts, "int main() {}", ""])
     r = run(source, True)
