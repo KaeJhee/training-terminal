@@ -821,7 +821,7 @@ std::cout << buns;
 6
 ```
 
-`buns` is a [[running-total|running total]]: a box that gets a bit more in every round. It is made in front of the loop, and it starts at 0. Make it inside the loop, and it starts at 0 again in every round. The same idea works for coins, guests and burnt rolls: start at 0, add in every round, and look when the loop is over.
+`buns` is a [[running-total|running total]]: a box that gets a bit more in every round. It is made in front of the loop, and it starts at 0. Make it inside the loop, and it starts at 0 again in every round. The same idea works for coins, guests and burnt rolls: start at 0, add in every round, and look afterwards.
 
 ```widget scene id=loop-trace follows=bun-tower
 title: A tower, row by row
@@ -859,7 +859,7 @@ step: k becomes 0, and 0 is not above 0. The loop is over, and its counter is go
 
 ### One round too many
 
-Programmers love to count from 0. From there, `k < 3` gives three rounds: 0, 1 and 2. Now look closely at this one.
+Programmers love to count from 0. From there, `k < 3` gives three rounds: 0, 1 and 2. Now this one.
 
 ```widget predict id=how-often
 title: Count the rounds
