@@ -216,6 +216,24 @@
   "reason": "two newlines"
  },
  {
+  "id": "cpp_intro_03#u1",
+  "input": "using namespace std\ncout << \"Shop open\\n\";",
+  "expect": "reject",
+  "reason": "no ; after the using line: it does not compile"
+ },
+ {
+  "id": "cpp_intro_03#u2",
+  "input": "using std::cout\nstd::cout << \"Shop open\\n\";",
+  "expect": "reject",
+  "reason": "no ; after the using declaration"
+ },
+ {
+  "id": "cpp_intro_03#u3",
+  "input": "std::cout << \"Shop open\\n\";\nusing namespace std",
+  "expect": "reject",
+  "reason": "no ; after a using line at the end"
+ },
+ {
   "id": "cpp_intro_04#01",
   "input": "std::cout << \"Bay\" << ' ' << bay << '\\n';",
   "expect": "accept",

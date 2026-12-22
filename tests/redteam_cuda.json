@@ -1016,6 +1016,12 @@
   "reason": "using namespace std (P1)"
  },
  {
+  "id": "cuda_ama_05.x90",
+  "input": "using namespace std\ncudaError_t err = cudaGetLastError();\nif (err != cudaSuccess) cerr << cudaGetErrorString(err) << '\\n';",
+  "expect": "reject",
+  "reason": "no ; after using namespace std"
+ },
+ {
   "id": "cuda_ama_05.a5",
   "input": "const auto err = cudaGetLastError();\nif (err != cudaSuccess) std::cerr << cudaGetErrorString(err) << '\\n';",
   "expect": "accept",

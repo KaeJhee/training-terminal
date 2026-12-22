@@ -23102,15 +23102,15 @@
 
     /* ---------------- passes (spec 2.6), table order ---------------- */
 
-    /** P1: drop preprocessor lines, empty statements and the std / VENDOR_NS
-     *  using statements (not at class scope, where they are errors). */
+    /** P1: drop preprocessor lines, empty statements, std / VENDOR_NS using
+     *  lines (errors in a class or with no `;`). */
     static _pass_P1(ast, cx) {
       const memberTu = !!(cx && cx.env && cx.env.kind === 'member');
       const vr = this._vendorNsRe();
       // An empty statement or empty declaration (`;;`, `};` after a function
       // or an in-class member definition) is nothing; only list entries are
       // dropped, never the `;` body of an if / for / while.
-      const drop = (st, owner) => st.k === 'pp' || st.k === 'empty' || (st.k === 'using' && !(owner.k === 'class' || (owner.k === 'tu' && memberTu))
+      const drop = (st, owner) => st.k === 'pp' || st.k === 'empty' || (st.k === 'using' && st.semi !== false && !(owner.k === 'class' || (owner.k === 'tu' && memberTu))
         && (/^(::)?std$/.test(st.ns || '') || (!!vr && vr.ns.test(st.ns || '')) || /^(::)?std::/.test(st.decl || '')));
       this._eachList(ast, (list, owner) => list.filter((st) => !drop(st, owner)));
     }
