@@ -1299,7 +1299,7 @@ Each new section goes before the first question that needs it. No example may pa
 | TWO TESTS AT ONCE; MORE THAN, LESS THAN (in Amateur) | sql | AND and OR; `>`, `>=`, `<`, `<=` with the border case. SQL needs them one tier later than the other tracks | 190 |
 | TWO KINDS OF QUOTES | cpp | `"text"` and `'x'`; `'\n'` is one character | 40 |
 | Match, `Vec<i32>`, `&str` | rust | one arm per line with `=>` and `_`; how to read the angle brackets; `&str` as one word for now | 120 |
-| Small additions | cuda | `float* out`, `cudaError_t`, `dim3` with parentheses | 70 |
+| WRITING A KERNEL, FINDING YOUR PLACE, THE LAUNCH, HELPERS FOR THE GPU, ONE FUNCTION FOR BOTH SIDES, HOW MANY BLOCKS, WAITING FOR THE GPU, TWO OR THREE SIZES: DIM3, ROWS AND COLUMNS, COVERING AN IMAGE | cuda, the whole lesson rewritten | one question each; `float* out`, `cudaError_t` and `dim3` with round brackets are explained | 1,200 |
 | YES OR NO, DOING SUMS | javascript | `true` and `false`; `/`, and which sign comes first | 100 |
 | FUNCTIONS FROM ZERO, ASKING QUESTIONS, LOOPS, SHORT FUNCTIONS | javascript, at the start of **Amateur** | no Introductory question needs them, and 37 of the 50 questions rest on them; a table with one row per round for a loop, for `map` and for `reduce` | 650 |
 

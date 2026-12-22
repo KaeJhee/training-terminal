@@ -7727,7 +7727,7 @@
           "hints":[
             "First find your place. Then ask whether it is inside the row.",
             "See THE SPARE THREADS. i < n keeps them out. i <= n would let one thread too many through, because the last index is n - 1.",
-            "`if (i < n) c[i] = a[i] - b[i];` is the guarded line of a kernel that subtracts. Yours adds, and it needs the kernel and the line with the index around it." ],
+            "`if (i < n) c[i] = a[i] - b[i];` is the line with the check in a kernel that subtracts. Yours adds, and it needs the kernel and the line with the index around it." ],
           "prompt":"Define a kernel named vec_add that takes const float* a, const float* b, float* c and int n, in that order. Declare int i as the thread's global index. If i is smaller than n, set c[i] to a[i] + b[i].",
           "ctx":{"kind":"item"},
           "assertion":{
@@ -7853,9 +7853,9 @@
           "tags":["error-handling"],
           "hints":[
             "First ask for the status of the launch. Then one if decides whether there is something to print.",
-            "See DID IT WORK? cudaGetLastError() belongs right after the launch. std::cerr takes texts with << just like std::cout, and cudaGetErrorString turns the status into a text.",
+            "See DID IT WORK: ERRORS. cudaGetLastError() belongs right after the launch. std::cerr takes texts with << just like std::cout, and cudaGetErrorString turns the status into a text.",
             "`cudaError_t st = cudaDeviceSynchronize(); if (st != cudaSuccess) std::cerr << \"sync failed\\n\";` checks another call and prints a fixed text. Yours checks the launch and prints the text for err." ],
-          "prompt":"A kernel was launched in the line before, so do not launch it again. Declare cudaError_t err with what cudaGetLastError() returns. If err is not cudaSuccess, print cudaGetErrorString(err) and then a newline to std::cerr.",
+          "prompt":"A kernel was launched in the line before, so do not launch it again. Declare cudaError_t err with what cudaGetLastError() returns. If err is not cudaSuccess, print cudaGetErrorString(err) and then a newline, in one std::cerr line.",
           "ctx":{"kind":"fn", "sig":"void _q(float* out, int n, int blocks, int threads)", "pre":"fill<<<blocks, threads>>>(out, n);", "prelude":"__global__ void fill(float* out, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -8110,7 +8110,7 @@
             "One word in front of the row puts it into constant memory.",
             "See CONSTANT MEMORY. __constant__ stands in front of a normal array with its size in square brackets.",
             "`__constant__ int offsets[4];` is a row of 4 ints that all threads can read. Yours holds 9 floats and is named conv_w." ],
-          "prompt":"Outside any function, declare conv_w: one row of 9 floats in constant memory. The 9 numbers belong to an image filter, and the host will fill them in later. So give no values here.",
+          "prompt":"Outside any function, declare conv_w: one row of 9 floats in constant memory. The host will fill it in later, so give no values here.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",

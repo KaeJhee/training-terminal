@@ -111,7 +111,7 @@
   takes half the room, so twice as many fit through the same pipe. The
   type also has a short name, <<teal>>half<</teal>>.
 
-  A number does not become a half by itself. You call a function:
+  A function turns a float into a half, and another one turns it back:
 
       <<teal>>__half<</teal>> small = <<purple>>__float2half<</purple>>(<<blue>>1.5f<</blue>>);
       <<teal>>float<</teal>> back = <<purple>>__half2float<</purple>>(small);

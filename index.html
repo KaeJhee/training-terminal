@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1tZCaJSXX3JqR7oRwRcXp+pAxCYUMV+vOBsxIhZA1AU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3Uwggi0ENxOkE3+YuYV51+zRNjKZt8z2aCcALYPNrkc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"32377e1228d3","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"358e8a262271","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -7727,7 +7727,7 @@
           "hints":[
             "First find your place. Then ask whether it is inside the row.",
             "See THE SPARE THREADS. i < n keeps them out. i <= n would let one thread too many through, because the last index is n - 1.",
-            "`if (i < n) c[i] = a[i] - b[i];` is the guarded line of a kernel that subtracts. Yours adds, and it needs the kernel and the line with the index around it." ],
+            "`if (i < n) c[i] = a[i] - b[i];` is the line with the check in a kernel that subtracts. Yours adds, and it needs the kernel and the line with the index around it." ],
           "prompt":"Define a kernel named vec_add that takes const float* a, const float* b, float* c and int n, in that order. Declare int i as the thread's global index. If i is smaller than n, set c[i] to a[i] + b[i].",
           "ctx":{"kind":"item"},
           "assertion":{
@@ -7853,9 +7853,9 @@
           "tags":["error-handling"],
           "hints":[
             "First ask for the status of the launch. Then one if decides whether there is something to print.",
-            "See DID IT WORK? cudaGetLastError() belongs right after the launch. std::cerr takes texts with << just like std::cout, and cudaGetErrorString turns the status into a text.",
+            "See DID IT WORK: ERRORS. cudaGetLastError() belongs right after the launch. std::cerr takes texts with << just like std::cout, and cudaGetErrorString turns the status into a text.",
             "`cudaError_t st = cudaDeviceSynchronize(); if (st != cudaSuccess) std::cerr << \"sync failed\\n\";` checks another call and prints a fixed text. Yours checks the launch and prints the text for err." ],
-          "prompt":"A kernel was launched in the line before, so do not launch it again. Declare cudaError_t err with what cudaGetLastError() returns. If err is not cudaSuccess, print cudaGetErrorString(err) and then a newline to std::cerr.",
+          "prompt":"A kernel was launched in the line before, so do not launch it again. Declare cudaError_t err with what cudaGetLastError() returns. If err is not cudaSuccess, print cudaGetErrorString(err) and then a newline, in one std::cerr line.",
           "ctx":{"kind":"fn", "sig":"void _q(float* out, int n, int blocks, int threads)", "pre":"fill<<<blocks, threads>>>(out, n);", "prelude":"__global__ void fill(float* out, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -8110,7 +8110,7 @@
             "One word in front of the row puts it into constant memory.",
             "See CONSTANT MEMORY. __constant__ stands in front of a normal array with its size in square brackets.",
             "`__constant__ int offsets[4];` is a row of 4 ints that all threads can read. Yours holds 9 floats and is named conv_w." ],
-          "prompt":"Outside any function, declare conv_w: one row of 9 floats in constant memory. The 9 numbers belong to an image filter, and the host will fill them in later. So give no values here.",
+          "prompt":"Outside any function, declare conv_w: one row of 9 floats in constant memory. The host will fill it in later, so give no values here.",
           "ctx":{"kind":"item"},
           "assertion":{
             "type":"pattern",

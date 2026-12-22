@@ -134,7 +134,7 @@
   One rule stays. Before the host reads what a kernel wrote, it calls
   <<purple>>cudaDeviceSynchronize<</purple>>().
 
-# DID IT WORK?
+# DID IT WORK: ERRORS
 
   <<purple>>cudaMalloc<</purple>>, <<purple>>cudaMemcpy<</purple>> and the others give back a status of the type
   <<teal>>cudaError_t<</teal>>. The value <<amber>>cudaSuccess<</amber>> means: no error. So you ask with <<amber>>!=<</amber>>
@@ -171,7 +171,7 @@
 
   Look at the second line. The larger of a value and 0 is never
   negative. That is all that <<bold>>relu<</bold>> does: it keeps positive numbers and
-  turns negative ones into 0. Machine learning uses it very often.
+  turns negative ones into 0. You will meet it often in GPU code.
 
 # A MATRIX IN ONE ROW
 

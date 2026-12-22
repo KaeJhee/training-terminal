@@ -45,7 +45,7 @@ NAMES = {
     "ids": "const int* ids = nullptr;", "M": "const float* M = nullptr;", "bias": "const float* bias = nullptr;",
     # numbers and sizes
     **{n: f"int {n} = 4;" for n in ("k", "count", "n", "a_n", "per_box", "parts", "cols", "rows", "len", "size", "tx", "ty", "r", "c", "z", "lines", "groups", "width",
-                                      "m", "g", "w", "t", "plane", "j", "block_peak", "block_max", "i")},
+                                      "m", "g", "w", "t", "row", "plane", "j", "block_peak", "block_max", "i")},
     **{n: f"float {n} = 0.0f;" for n in ("best", "all", "tail", "total", "acc", "a", "b", "s")},
     "tile": "dim3 tile(8, 8);", "work": "cudaStream_t work;", "load": "cudaStream_t load;", "copy_stream": "cudaStream_t copy_stream;", "s2": "cudaStream_t s2;",
     "t0": "cudaEvent_t t0;", "t1": "cudaEvent_t t1;",
@@ -60,12 +60,12 @@ NAMES = {
 WHERE = {
     "introductory#HOW MANY BLOCKS": {"a": "int a = 9;", "b": "int b = 4;"},
     "experienced#HOW FULL IS THE GPU: OCCUPANCY": {"best": "int best = 0;"},
-    "experienced#EXAMPLE 2": {"y": "int y = 4;"}, "experienced#EXAMPLE 3": {}, "experienced#EXAMPLE 6": {},
-    "master#EXAMPLE 2": {"all": "int all = 1;"}, "master#EXAMPLE 3": {}, "master#WORKING WITH FRAGMENTS": {},
-    "cuda_intro_10": {"b": "dim3 b(8, 8);"}, "cuda_intro_02": {}, "cuda_ama_01": {"a": "const float* a = nullptr;", "b": "const float* b = nullptr;", "c": "float* c = nullptr;"},
+    "experienced#EXAMPLE 2": {"y": "int y = 4;"},
+    "master#EXAMPLE 2": {"all": "int all = 1;"},
+    "cuda_intro_10": {"b": "dim3 b(8, 8);", "v": "int* v = nullptr;"}, "cuda_ama_01": {"a": "const float* a = nullptr;", "b": "const float* b = nullptr;", "c": "float* c = nullptr;"},
     "cuda_mas_02": {"best": "int* best = nullptr;"}, "cuda_int_10": {"v": "float* v = nullptr;"}, "cuda_exp_07": {"g": "int g = 0;", "b": "int b = 0;"},
-    "cuda_int_02": {"buf": "__shared__ float buf[64];", "src": "const float* src = nullptr;"}, "cuda_intro_03": {}, "cuda_intro_06": {},
-    "cuda_exp_04": {}, "cuda_int_08": {"v": "int* v = nullptr;"},
+    "cuda_int_02": {"buf": "__shared__ float buf[64];", "src": "const float* src = nullptr;"},
+    "cuda_int_08": {"v": "int* v = nullptr;"},
 }
 DEVICE = re.compile(r"threadIdx|blockIdx|blockDim|gridDim|__shared__|__syncthreads|__shfl|atomic|wmma::|fmaxf|fminf|warpSize|int2|__half")
 FILE = re.compile(r"\s*(?:extern \"C\" )?(?:__global__|__device__|__host__|__constant__)")
@@ -112,17 +112,15 @@ FACTS = [
 
 # (section that says so, code, words of nvcc's error)
 REFUSED = [
-    ("introductory#WRITING A KERNEL", "__global__ int fade(float* lamp, int count) { return 1; }", "must have void return type"),
+    ("introductory#WRITING A KERNEL", "__global__ int fade(float* lamp, int count) { return 1; }", "must have a void return type"),
     ("introductory#HELPERS FOR THE GPU", "float half_of(float v) { return v * 0.5f; }\n__global__ void k(float* x) { x[0] = half_of(x[0]); }", 'calling a __host__ function'),
     ("introductory#TWO OR THREE SIZES: DIM3", "void f() { dim3 tile(8, 8, 1, 1); }", "no instance of constructor"),
     ("amateur#ROWS THAT ARE ONLY READ", "__global__ void copy_row(const float* from, float* to, int count) { from[0] = to[0]; }", "must be a modifiable lvalue"),
     ("amateur#MAKING ROOM: CUDAMALLOC", "void f() { float* d_gas = cudaMalloc(&d_gas, 200 * sizeof(float)); }", "cannot be used to initialize"),
     ("intermediate#MEMORY FOR ONE BLOCK", "__global__ void k() { __shared__ int score[64] = {0}; }", "initializer not allowed"),
-    ("intermediate#CONSTANT MEMORY", "__constant__ int shift[4];\n__global__ void k() { shift[0] = 1; }", "must be a modifiable lvalue"),
     ("intermediate#TILE BY TILE", "__global__ void k(const float* A, float* y) { y[0] = A[1][2]; }", "must have pointer-to-object type"),
     ("intermediate#A SIZE KNOWN ONLY AT THE LAUNCH", "__global__ void k() { __shared__ int pile[]; }", "incomplete type"),
     ("experienced#SEVERAL NUMBERS IN ONE READ", "__global__ void k(const int* ids) { int2 pair = reinterpret_cast<int2*>(ids)[3]; }", "cannot cast away const"),
-    ("master#SMALL FLOATS", "__global__ void k(float x) { __half h = x; }", "no suitable constructor"),
 ]
 
 
@@ -138,7 +136,7 @@ def around(at: str, block: list[str]) -> tuple[list[str], list[str]]:
     todo, done = [text], set()
     while todo:
         for name in dict.fromkeys(re.findall(r"(?<![\w.:])[A-Za-z_]\w*", todo.pop())):
-            made = re.search(rf"(?:\b(?:int|float|double|void|dim3|bool|int2|float4|__half|half|cuda\w+_t)\*?|>|,) (?:__launch_bounds__\(\d+\)\s)?{name}\b(?!\s*[<>=]=)", text)
+            made = re.search(rf"(?:\b(?:int|float|double|void|dim3|bool|int2|float4|__half|half|cuda\w+_t)\*?|>|,|__launch_bounds__\(\d+\))\s{name}\b(?!\s*[<>=]=)", text)
             if name in names and name not in done and not (made and not re.search(rf", {name}\b", made[0])) and not re.search(rf"\b(?:cudaEvent_t|cudaStream_t) \w+, {name}\b", text):
                 done.add(name)
                 line = names[name]
@@ -153,7 +151,7 @@ def wrapped(k: int, at: str, block: list[str]) -> list[str]:
     if FILE.match(text) and not text.startswith("__shared__"):
         body = [*front, *block]
     else:
-        body = [*front, f"{'__global__ ' if DEVICE.search(text) and '<<<' not in text else ''}void piece() {{", *inside, *block, "}"]
+        body = [*front, f"{'__global__ ' if DEVICE.search(text + ' '.join(inside)) and '<<<' not in text else ''}void piece() {{", *inside, *block, "}"]
     return [f"namespace n{k} {{", *body, "}"]
 
 

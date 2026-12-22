@@ -52,8 +52,8 @@
 
       <<amber>>__constant__<</amber>> <<teal>>int<</teal>> shift[<<blue>>4<</blue>>];
 
-  A place outside any function is called <<bold>>file scope<</bold>>. A kernel can read
-  shift, but it cannot write to it. The host fills it:
+  A place outside any function is called <<bold>>file scope<</bold>>. Kernels only read
+  shift and never write to it. The host fills it:
 
       <<purple>>cudaMemcpyToSymbol<</purple>>(
           shift, h_shift,

@@ -305,7 +305,69 @@ Not audited yet.
 
 ## CUDA
 
-Not audited yet.
+Before: 25 questions S0, 10 S1, 11 S2, 4 ok. Nothing is open. The severities are the first reader's (chunk 9), with the C++ ideas counted.
+
+- All five lessons are rewritten: one idea under each header, in the order of the questions. The Introductory one has 8.5 words a sentence, none over 16. No code or table in any of the five is wider than 41 columns.
+- `C++` in a row: the idea is explained by a C++ lesson up to Intermediate, written in the same chunk. `tests/concept_check.py` (K1) holds the two tracks together.
+- An idea stands as its id in `src/content/concepts.json`; the fix names the section that explains it now. Every hint 2 names its section.
+- Prompts say what the checker insists on: a size written with sizeof inside the call, a loop or a sum without a help variable, the order of two lines. Keys and `qa` cases are as they were (L-33).
+- Words that were only decoration are gone from the prompts: batch, gradient, activations, partial loss, forward pass.
+- Work for each byte (the roofline), Nsight and cuBLAS stand behind the `---` now, because no question needs them. nvcc only warns when a kernel writes to constant memory, and it turns a float into a `__half` without a call too, so no lesson says that either is refused.
+- `tests/cuda_lessons.py` compiles all code of the lessons and hints with nvcc, checks the arithmetic in the text and what the lessons say is refused. No machine here has a GPU, so no lesson says what a kernel prints.
+- `cuda_bx_05` of the exam needs to know what a function is: C++ Introductory, FUNCTIONS FROM ZERO.
+
+| id | assumed and untaught | sev | fix | done |
+|---|---|---|---|---|
+| `cuda_intro_01` | `cpp:parameter`; `pointer` was taught by the beginner tier only; "qualifier" in hint 1 | S0 | C++; L Introductory: WRITING A KERNEL; P, H | yes |
+| `cuda_intro_02` | nothing; what an element and an index are was said in passing | ok | L Introductory: FINDING YOUR PLACE; P, H | yes |
+| `cuda_intro_03` | nothing; the prompt did not say that the names are given | ok | L Introductory: THE LAUNCH; P, H | yes |
+| `cuda_intro_04` | `cpp:function`, `cpp:parameter`, `cpp:return-value`; "qualifier" in hint 1 | S0 | C++; L Introductory: HELPERS FOR THE GPU; P "only GPU code", H | yes |
+| `cuda_intro_05` | "ceiling division" in the prompt, `cpp:parentheses`; that only the form with the sum first counts | S1 | C++; L Introductory: HOW MANY BLOCKS; P, H | yes |
+| `cuda_intro_06` | `cpp:return-value`; `error-status` was in Amateur; "surface", "faults" | S0 | C++; L Introductory: WAITING FOR THE GPU; P two steps, H | yes |
+| `cuda_intro_07` | `dim3-variable` | S1 | L Introductory: TWO OR THREE SIZES: DIM3; P, H | yes |
+| `cuda_intro_08` | which of row and column is y; "matrix" | S2 | L Introductory: ROWS AND COLUMNS; P, H | yes |
+| `cuda_intro_09` | `cpp:comparison`, `cpp:conditional-operator`, `cpp:function`; what relu does; "qualifiers" in hint 1 | S0 | C++; L Introductory: ONE FUNCTION FOR BOTH SIDES; P says what it does and which form counts, H | yes |
+| `cuda_intro_10` | `dim3-variable`; one sentence with five facts; that help variables and 16 are refused | S1 | L Introductory: TWO OR THREE SIZES: DIM3, COVERING AN IMAGE; P, H | yes |
+| `cuda_ama_01` | `cpp:if-else`, `cpp:comparison`, `cpp:parameter`, `const-pointer` | S0 | C++; L Amateur: THE SPARE THREADS, ROWS THAT ARE ONLY READ; P, H | yes |
+| `cuda_ama_02` | `byte`; that the size must be written with sizeof, inside the call | S1 | L Amateur: COUNTING IN BYTES, MAKING ROOM: CUDAMALLOC; P, H | yes |
+| `cuda_ama_03` | `byte`; "batch"; that the size must be written with sizeof | S2 | L Amateur: COUNTING IN BYTES, COPYING IN AND BACK; P, H | yes |
+| `cuda_ama_04` | `byte`; "model", "predictions" | S2 | L Amateur: COPYING IN AND BACK; P, H | yes |
+| `cuda_ama_05` | `cpp:if-else`, `cpp:equality`, `cerr`, cudaGetErrorString, `cpp:quote-kinds`; that two lines to std::cerr are refused | S0 | C++; L Amateur: DID IT WORK: ERRORS; P, H | yes |
+| `cuda_ama_06` | the order of the three values of cudaMemset; `byte`; "gradient buffer" | S1 | L Amateur: FILLING WITH ZEROS; P, H | yes |
+| `cuda_ama_07` | `cpp:if-else`, `cpp:comparison`, `cpp:compound-assignment`, `cpp:parameter`; "in place", "activations" | S0 | C++; L Amateur: THE SPARE THREADS, CHANGING A ROW IN PLACE; P, H | yes |
+| `cuda_ama_08` | `cpp:if-else`, `cpp:comparison`, `cpp:parameter`; "applies ReLU" | S0 | C++; L Amateur: CHANGING A ROW IN PLACE; P, H | yes |
+| `cuda_ama_09` | how cudaMallocManaged is called; `byte`; "migrates" | S1 | L Amateur: ONE POINTER FOR BOTH SIDES; P, H | yes |
+| `cuda_ama_10` | `cpp:if-else`, `cpp:row-major`, `cpp:comparison`, `cpp:compound-assignment`, `cpp:parameter`, `const-pointer` | S0 | C++; L Amateur: A MATRIX IN ONE ROW, ROWS THAT ARE ONLY READ; P, H | yes |
+| `cuda_int_01` | `cpp:built-in-array`; "on-chip" | S0 | C++; L Intermediate: MEMORY FOR ONE BLOCK; P, H | yes |
+| `cuda_int_02` | `const-pointer`; three facts in one sentence | S2 | L Intermediate: WAITING FOR THE BLOCK; P, H | yes |
+| `cuda_int_03` | `cpp:built-in-array`; "file scope"; that start values and 3 x 3 are refused | S0 | C++; L Intermediate: CONSTANT MEMORY; P, H | yes |
+| `cuda_int_04` | "symbol"; `const-pointer`, `byte` | S2 | L Intermediate: CONSTANT MEMORY; P, H | yes |
+| `cuda_int_05` | `cpp:for-loop`, `cpp:loop-counter`, `cpp:increment`, `cpp:comparison`, `cpp:compound-assignment`, `cpp:running-total`, `matmul`, `two-dim-array` | S0 | C++; L Intermediate: MULTIPLYING TWO MATRICES, TABLES WITH TWO BRACKETS; P, H | yes |
+| `cuda_int_06` | `cpp:row-major`, `two-dim-array`, `matmul`; how row and column become one index; that row, col, tx, ty are given | S0 | C++; L Intermediate: TILE BY TILE, TABLES WITH TWO BRACKETS; P, H | yes |
+| `cuda_int_07` | `byte`; the word extern | S2 | L Intermediate: A SIZE KNOWN ONLY AT THE LAUNCH; P, H | yes |
+| `cuda_int_08` | "softmax"; `byte` | S2 | L Intermediate: A SIZE KNOWN ONLY AT THE LAUNCH; P, H | yes |
+| `cuda_int_09` | `two-dim-array`: which bracket holds the rows; "transpose", "bank" | S0 | L Intermediate: TABLES WITH TWO BRACKETS, ONE EXTRA COLUMN: BANK CONFLICTS; P, H | yes |
+| `cuda_int_10` | `cpp:for-loop`, `cpp:loop-counter`, `cpp:comparison`, `cpp:compound-assignment`; "stride"; that a help variable is refused | S0 | C++; L Intermediate: STEPPING OVER THE GRID; P, H | yes |
+| `cuda_exp_01` | nothing; the lane was explained in one sentence | ok | L Experienced: WARPS AND LANES; P, H | yes |
+| `cuda_exp_02` | `cpp:row-major`; "offset", "unit-stride" in hint 2 | S0 | C++; L Experienced: READING SIDE BY SIDE; P, H | yes |
+| `cuda_exp_03` | `stream-create`; "handle", "opaque" | S1 | L Experienced: QUEUES FOR THE GPU: STREAMS; P, H | yes |
+| `cuda_exp_04` | nothing; that the third value cannot be left out stood in hint 2 | ok | L Experienced: QUEUES FOR THE GPU: STREAMS; P, H | yes |
+| `cuda_exp_05` | `const-pointer`; "batch", "overlaps" | S2 | L Experienced: COPIES THAT DO NOT WAIT; P, H | yes |
+| `cuda_exp_06` | `byte`; "page-locked" | S2 | L Experienced: COPIES THAT DO NOT WAIT; P, H | yes |
+| `cuda_exp_07` | occupancy was explained with "SM" and "resident"; the order of the five values | S1 | L Experienced: HOW FULL IS THE GPU: OCCUPANCY; P, H | yes |
+| `cuda_exp_08` | `cpp:parameter` | S0 | C++; L Experienced: HOW FULL IS THE GPU: OCCUPANCY; P, H | yes |
+| `cuda_exp_09` | the order of the values of cudaEventElapsedTime; "forward pass" | S1 | L Experienced: TIMING THE GPU: EVENTS; P, H | yes |
+| `cuda_exp_10` | `reinterpret-cast`, `const-pointer`, `byte`; "transaction" | S0 | L Experienced: SEVERAL NUMBERS IN ONE READ; P, H | yes |
+| `cuda_mas_01` | `cpp:for-loop`, `cpp:comparison`, `cpp:compound-assignment`; "partial loss"; what 0xffffffff is | S0 | C++; L Master: LANES THAT TALK: SHUFFLES, ADDING UP A WARP; P, H | yes |
+| `cuda_mas_02` | `cpp:if-else`, `cpp:equality`; "race"; the two values of atomicAdd | S0 | C++; L Master: MANY THREADS, ONE NUMBER: ATOMICS; P, H | yes |
+| `cuda_mas_03` | `cpp:for-loop`, `cpp:if-else`, `cpp:comparison`, `cpp:compound-assignment`; unsigned int; one sentence of 45 words | S0 | C++; L Master: ADDING UP A BLOCK; P, H | yes |
+| `cuda_mas_04` | `fragment-type`, `cpp:row-major`, `cpp:namespace`, `matmul` | S0 | C++; L Master: TENSOR CORES; Intermediate: MULTIPLYING TWO MATRICES; P, H | yes |
+| `cuda_mas_05` | `fragment-type`, `fill-fragment` | S0 | L Master: TENSOR CORES, WORKING WITH FRAGMENTS; P, H | yes |
+| `cuda_mas_06` | `matmul`; "accumulates" | S2 | L Master: WORKING WITH FRAGMENTS; P, H | yes |
+| `cuda_mas_07` | `flop`, `integer-overflow`, `matmul`, `cpp:literal`; n^3 where ^ is no power; that round brackets are refused | S1 | C++; L Master: COUNTING THE WORK; P, H | yes |
+| `cuda_mas_08` | `cpp:function-call`; "intrinsic" | S0 | C++; L Master: SMALL FLOATS; P, H | yes |
+| `cuda_mas_09` | "softmax"; what 0xffffffff is | S2 | L Master: LANES THAT TALK: SHUFFLES, THE SAME ANSWER ON EVERY LANE; P, H | yes |
+| `cuda_mas_10` | `cpp:for-loop`, `cpp:comparison`, `cpp:compound-assignment`; "butterfly", "softmax" | S0 | C++; L Master: THE SAME ANSWER ON EVERY LANE, ADDING UP A WARP; P, H | yes |
 
 ## HIP
 
