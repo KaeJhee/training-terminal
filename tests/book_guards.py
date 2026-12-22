@@ -30,7 +30,7 @@ bg.TREE = REPO / ".tmp" / "book_guards"
 FIXTURE = REPO / "tests" / "fixtures" / "book"
 TEXTS = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
          for f in sorted(FIXTURE.rglob("*.md"))}
-BEG, INTRO, AMA, INT, EXP = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "04-int", "05-exp"))
+BEG, INTRO, AMA, INT, EXP, MAS = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "04-int", "05-exp", "06-mas"))
 G, WELCOME = "glossary/cpp/", "books/cpp/00-welcome.md"
 
 spec = importlib.util.spec_from_file_location("ghost_build", REPO / "build.py")
@@ -368,9 +368,10 @@ def shipped_cases() -> None:
     # From the section about headers on, a program of the book can be built at home: each tool of its code has its
     # header in the text by then. A tool that this table does not know is red too.
     tools = {h: names.split() for h, names in {
-        "iostream": "cout boolalpha ostream", "string": "string", "vector": "vector", "algorithm": "sort max transform",
+        "iostream": "cout boolalpha ostream", "string": "string", "vector": "vector", "algorithm": "sort max transform count",
         "numeric": "accumulate inner_product", "array": "array", "utility": "move", "stdexcept": "runtime_error exception",
-        "memory": "unique_ptr make_unique shared_ptr make_shared weak_ptr", "thread": "thread", "mutex": "mutex lock_guard"}.items()}
+        "memory": "unique_ptr make_unique shared_ptr make_shared weak_ptr", "thread": "thread", "mutex": "mutex lock_guard",
+        "type_traits": "is_same_v is_integral_v enable_if_t", "string_view": "string_view"}.items()}
     home = {n: h for h, names in tools.items() for n in names} | {"size_t": ""}
 
     def homeless(now: dict[str, str]) -> list[str]:
@@ -383,9 +384,11 @@ def shipped_cases() -> None:
                 if order.index(x["section"]) >= order.index("ama.headers")}
         return sorted(f"std::{n} in {sid}" for n, sid in used if home.get(n) != "" and at.get(home.get(n), 99) > order.index(sid))
 
-    check(not (rows := homeless(texts)), "B43: each tool of chapters 4 and 5 has its header in the text by then", str(rows))
+    check(not (rows := homeless(texts)), "B43: each tool of chapters 4 to 6 has its header in the text by then", str(rows))
     check(homeless({**texts, EXP: texts[EXP].replace("`<stdexcept>`", "its header")}) == ["std::exception in exp.errors", "std::runtime_error in exp.errors"],
           "B43: a tool whose header is never named is red")
+    check(homeless({**texts, MAS: texts[MAS].replace("`<string_view>`", "its header")}) == ["std::string_view in mas.views"],
+          "B43: a tool of the last chapter whose header is never named is red")
     # What readers typed (tests/fixtures/book_replies.json) goes to cells that are there; the gate checks the replies.
     _, _, out = lint(texts, final=True, qids=items)
     cells = [w for w in out["dump"]["widgets"] if w["kind"] == "cell" and w["d"]["form"] == "task"]
@@ -401,6 +404,10 @@ def shipped_cases() -> None:
     r = subprocess.run(["node", "tests/lib/book_cells.mjs"], cwd=REPO, input=json.dumps(broken).encode(), capture_output=True)
     check(r.returncode == 1 and b"[R81]" in r.stdout and b">= 230" in r.stdout, "R81: a reply that is not true of what was typed is red",
           r.stdout.decode("utf-8", "replace"))
+    loose = [{**w, "d": {k: v for k, v in w["d"].items() if k != "needs"}} for w in cells]
+    r = subprocess.run(["node", "tests/lib/book_cells.mjs"], cwd=REPO, input=json.dumps(loose).encode(), capture_output=True)
+    check(any("needs" in w["d"] for w in cells) and r.returncode == 1 and b'the reject "int eggs(int dozens)' in r.stdout,
+          "R81: without `needs`, a function that forgets its constexpr would pass", r.stdout.decode("utf-8", "replace"))
     # Must fail, on the chapter that ships.
     for what, rel, old, new, says in (
             ("a section without its checkpoint", BEG, "```checkpoint", "```text", "[B14]"),
@@ -420,6 +427,10 @@ def shipped_cases() -> None:
             ("a word of chapter 5 in chapter 4", INT, "The lamp does it.", "The lamp does it. No smart pointer is needed.", "[B11] 'smart pointer'"),
             ("a word of chapter 5 that its section never shows", EXP, "[[weak-ptr|std::weak_ptr]]", "std::weak_ptr", "[[weak-ptr]]"),
             ("a link of chapter 5 to a section that is not there", EXP, "<<sec:cpp:exp.threads|", "<<sec:cpp:exp.thread|", "[R65]"),
+            ("a word of chapter 6 in chapter 5", EXP, "Even the text came out well", "Even the padding came out well", "[B11] 'padding'"),
+            ("a word of chapter 6 that its section never shows", MAS, "[[stride]]", "stride", "[[stride]]"),
+            ("a word of chapter 6 before its section", MAS, "Memory is counted in", "The cache is counted in", "[B11] 'cache'"),
+            ("a link of chapter 6 to a section that is not there", MAS, "<<sec:cpp:mas.simd|", "<<sec:cpp:mas.avx|", "[R65]"),
             ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
             ("a recap with a fence that is no text", INTRO, "One chapter ago, a loop was something on a jumper.",
              "```cpp body id=recap-code\nint one = 1;\n```\n\nOne chapter ago.", "[B15]"),
