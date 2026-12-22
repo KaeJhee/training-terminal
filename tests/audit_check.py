@@ -9,11 +9,13 @@
   L-36  no S0 is open, no S1 in Introductory and Amateur, and every other open row has its reason
   HINT  "See FOR LOOPS in the Amateur concepts." in a hint names a header of that tier's lesson; without a
         tier it is the question's own. A hint says "the task", as the lessons do, and not "the prompt"
+  L-37  the table of the second reading has one row per track. A reading or a beginner read (L-47, B52) is `closed`
+        or `open: ` and the reason. With more than 1 of 10 different, in either count, it may not be closed
   L-47  an Introductory lesson keeps to L-38: at most 14 words a sentence on average, none over 25. Its code
         and its tables, above the examples, fit on a phone: at most 41 columns, indent included
 
 L-33 holds for all tracks. The others hold for a track in HARD of tests/concept_check.py; before that they
-are notices. Then each rule is shown red on a broken copy.
+are notices, and so is a reading that is still open. Then each rule is shown red on a broken copy.
 
 Usage: python3 tests/audit_check.py [--record]
 --record writes the two pin files anew: only when a question is added or changed on purpose, never in an audit.
@@ -114,6 +116,19 @@ def check_rows(bank: list[dict], text: str, t: str) -> list[str]:
             if sev == "S0" or sev == "S1" and tiers.get(q) in ("introductory", "amateur"):
                 out.append(f"[L-36] {q}: an {sev} of {tiers.get(q)} may not stay open")
     return out
+
+
+def check_readings(text: str, t: str) -> tuple[list[str], list[str]]:
+    """L-37 and the beginner read of L-47: (errors, what is still open). The table stands above the first track."""
+    rows = [[c.strip() for c in line.strip().strip("|").split("|")] for line in text.split("\n## ")[0].split("\n") if line.startswith(f"| {TITLES[t]} |")]
+    if len(rows) != 1 or len(rows[0]) != 5:
+        return [f"[L-37] {t}: must have one row of five cells in the table of the second reading"], []
+    counts, reads = [re.fullmatch(r"(\d+) of 10", c) for c in rows[0][1:3]], dict(zip(("second reading", "beginner read"), rows[0][3:]))
+    out = [] if all(counts) else [f"[L-37] {t}: a count is `n of 10`"]
+    out += [f"[L-37] {t}: the {name} is `closed`, or `open: ` and the reason" for name, c in reads.items() if c != "closed" and not re.match(r"open: \S+ \S+", c)]
+    if reads["second reading"] == "closed" and any(int(m[1]) > 1 for m in counts if m):
+        out.append(f"[L-37] {t}: more than 1 of 10 differs, so the second reading may not be closed")
+    return out, [f"{t}: the {name} is {c}" for name, c in reads.items() if c.startswith("open")]
 
 
 def check_hints(bank: list[dict], w: cc.World, t: str) -> list[str]:
@@ -219,6 +234,19 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
         ("an open S1 without a reason", rows(one("py_mas_01", sev="S1", done="open")), "[L-36] py_mas_01: `done`"),
     ]
 
+    def read(before="1 of 10", now="0 of 10", second="closed", beginner="closed", times=1) -> list[str]:
+        return check_readings(f"# A\n\n{f'| Rust | {before} | {now} | {second} | {beginner} |' + chr(10)}" * times + "\n## Rust\n", "rust")[0]
+
+    out += [f"a sound reading must pass, got {bad}" for bad in (read(), read("7 of 10", second="open: more than 1 differs", beginner="open: not done")) if bad]
+    out += [] if check_readings("| Rust | 1 of 10 | 0 of 10 | closed | open: not done |\n", "rust")[1] else ["an open beginner read must be told"]
+    cases += [("a failed reading is closed", read("2 of 10"), "[L-37] rust: more than 1 of 10"),
+              ("the shipped text differs twice", read(now="2 of 10"), "[L-37] rust: more than 1 of 10"),
+              ("a reading that is open without a reason", read(second="open"), "[L-37] rust: the second reading"),
+              ("a beginner read without a result", read(beginner="-"), "[L-37] rust: the beginner read"),
+              ("a count with a remark", read(now="0 of 10; two are S2"), "[L-37] rust: a count"),
+              ("no row for a track", read(times=0), "[L-37] rust: must have one row"),
+              ("two rows for a track", read(times=2), "[L-37] rust: must have one row")]
+
     def spoken(extra: str) -> list[str]:
         w2 = copy.deepcopy(w)
         w2.lessons["python"]["introductory"] = extra
@@ -256,7 +284,7 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
-    p = argparse.ArgumentParser(description="L-33, L-35, L-36, L-47 and the headers in hints.")
+    p = argparse.ArgumentParser(description="L-33, L-35, L-36, L-37, L-47 and the headers in hints.")
     p.add_argument("--record", action="store_true", help="write the pin files anew")
     a = p.parse_args()
     bank = read_bank()
@@ -270,7 +298,9 @@ def main() -> int:
     for t in TRACKS:
         found = check_rows(bank, text, t) + check_hints(bank, w, t) + ([] if t in OWN_WORDS else check_voice(w, t) + check_width(w, t))
         if t in cc.HARD:
-            errors += found
+            bad, still = check_readings(text, t)
+            errors += found + bad
+            notices += still
         elif found:
             notices.append(f"{t}: {len(found)} open points, its audit chunk is not merged (HARD)")
     errors += selftest(bank, w)

@@ -1140,7 +1140,7 @@ Steps per question, in this order:
 | L-34 | A rewritten prompt asks for exactly the same answers. | The full existing suites pass with no changed expectation. |
 | L-35 | Every one of the 350 has a row in the audit table (`docs/v5/AUDIT.md`): id, assumed and untaught, severity, fix, done. | K6, and a row count (`tests/audit_check.py`, for the tracks in `HARD`). |
 | L-36 | At release: no S0 anywhere, no S1 in Introductory and Amateur, and every other open S1 has a reason. | The table; K1 green. |
-| L-37 | A second reader who did not write the fix audits 10 of every 50 again, blind. If more than 1 of the 10 differs by a severity step, the whole tier is redone. Compared is the severity of the text as it ships, which is what a learner meets. A difference in the severity before the fix is noted, and an entry that was wrong is corrected. | The table in `docs/v5/AUDIT.md`; notes in the PR. |
+| L-37 | A second reader who did not write the fix audits 10 of every 50 again, blind. If more than 1 of the 10 differs by a severity step, the whole tier is redone. | The table in `docs/v5/AUDIT.md`, which may not call a reading closed that failed (`tests/audit_check.py`); notes in the PR. |
 
 ### 5.4 Result: the 70 Introductory questions
 

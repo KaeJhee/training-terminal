@@ -11,14 +11,18 @@ A track starts at its header; its lane edits only the part below that header.
 
 **Second reading (L-37).** After the lanes were joined, a second reader read 40 questions, two of each tier of the four tracks, and wrote the severities down before opening this file.
 
-| Track | severity before the fix differs | severity of the shipped text differs |
-|---|---|---|
-| Python | 3 of 10 | 0 of 10 |
-| SQL | 4 of 10 | 0 of 10 |
-| JavaScript | 2 of 10 | 0 of 10 |
-| Rust | 7 of 10 | 0 of 10; a word search afterwards made two of them S2 (`rs_exp_09`, `rs_mas_03`: the word "implement"), and TRAITS explains it now |
+| Track | severity before the fix differs | severity of the shipped text differs | second reading (L-37) | beginner read (L-47, B52) |
+|---|---|---|---|---|
+| Python | 3 of 10 | 0 of 10 | open: more than 1 of 10 differs | open: not done |
+| SQL | 4 of 10 | 0 of 10 | open: more than 1 of 10 differs | open: not done |
+| JavaScript | 2 of 10 | 0 of 10 | open: more than 1 of 10 differs | open: not done |
+| Rust | 7 of 10 | 2 of 10 | open: more than 1 of 10 differs | open: not done |
 
-In 14 of the 16 differences this table is the stricter one: it counts a basic idea such as the dot or "given" as S0, as 5.2 says. `sql_am_07` was wrong here and is corrected. The reading was not fully blind: the reader had the totals of the lanes, saw old and new lessons side by side, and is no beginner. The read by an outside beginner (L-47, B52) is still open.
+The two of Rust are `rs_exp_09` and `rs_mas_03`: the reader rated them ok, and a word search afterwards made them S2, for the word "implement". TRAITS explains it now, but nobody has read the two blind again.
+
+In 14 of the 16 differences before the fix this table is the stricter one: it counts a basic idea such as the dot or "given" as S0, as 5.2 says. `sql_am_07` was wrong here and is corrected. The reading was not fully blind: the reader had the totals of the lanes, saw old and new lessons side by side, and is no beginner.
+
+**Still to decide.** L-37 does not say which severity is compared. The rows below hold the one before the fix, so by the letter all four tracks fail. The proposal of the second reader is to compare the shipped text only, because that is what a learner meets. It came after the result was known, so it is the product owner's decision and not part of the rule. Without it, a fresh reader repeats the sample. Rust needs a fresh reading either way.
 
 ## Python
 
