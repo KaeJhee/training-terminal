@@ -218,7 +218,7 @@ def main() -> int:
         ("a missing semicolon", broken("introductory", "let shift = (9, 17);", "let shift = (9, 17)"), "[code] introductory#A SMALL GROUP: TUPLE: "),
         ("a remark behind a let", broken("introductory", "// 95.5", "// the price"), "[code] introductory#NUMBERS: the comment"),
         ("a sign in the wrong column", broken("introductory", "3 > 3\n", "4 > 3\n"), "[signs] introductory#ASKING QUESTIONS: 4 > 3"),
-        ("a sign less", broken("introductory", "      !=     different?    3 != 4    3 != 3\n", ""), "[signs] introductory#ASKING QUESTIONS: 5 signs"),
+        ("a sign less", broken("introductory", "      !=    different?  3 != 4  3 != 3\n", ""), "[signs] introductory#ASKING QUESTIONS: 5 signs"),
         ("a refusal that compiles", check_refused([(REFUSED[0][0], "let tyres = 4;", "E0384")], heads, run), "[refused] introductory#BINDING VALUES: must give E0384"),
         ("a refusal of no section", check_refused([("introductory#NOWHERE", *REFUSED[0][1:])], heads, run), "[refused] introductory#NOWHERE: no such section"),
         ("a hint that does not compile", one("`let x = 1`"), "[hints] error"),

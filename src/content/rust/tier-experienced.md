@@ -100,9 +100,10 @@
   more with it, <<teal>>T<</teal>> must promise that it can. Such a promise is called a
   <<bold>>bound<</bold>>. It stands behind a colon, and it names a trait.
 
-      T: Copy                 the value is copied, not moved
-      T: PartialOrd           < and > work between two of them
-      T: Copy + PartialOrd    both promises
+      T: Copy        copied, not moved
+      T: PartialOrd  < and > work
+
+  <<amber>>T: Copy + PartialOrd<</amber>> makes both promises.
 
       <<amber>>fn<</amber>> <<teal>>three<</teal>><<amber>><T: Copy><</amber>>(x: <<teal>>T<</teal>>) -> (<<teal>>T<</teal>>, <<teal>>T<</teal>>, <<teal>>T<</teal>>) {
           (x, x, x)

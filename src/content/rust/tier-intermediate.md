@@ -121,10 +121,12 @@
   the value. Sometimes you want the plain value, and there are two ways to
   get it:
 
-      |&b| b + 10     the & in the bars takes the & off
-      |b| *b + 10     the * reads the value behind the &
+      |&b| b + 10   takes the & off
+      |b| *b + 10   reads behind the &
 
-  Reading through a <<amber>>&<</amber>> with <<amber>>*<</amber>> is called <<bold>>dereferencing<</bold>>.
+  In the first line, the <<amber>>&<</amber>> in the bars takes the other one away. In the
+  second, the <<amber>>*<</amber>> reads the value behind the <<amber>>&<</amber>>. Reading through a <<amber>>&<</amber>> with <<amber>>*<</amber>>
+  is called <<bold>>dereferencing<</bold>>.
 
 # FILTER: KEEP SOME VALUES
 

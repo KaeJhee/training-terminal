@@ -94,13 +94,13 @@
   A comparison puts a sign between two values and asks a question. The
   answer is <<amber>>true<</amber>> or <<amber>>false<</amber>>.
 
-      sign   asks          true      false
-      >      more than?    5 > 3     3 > 3
-      <      less than?    3 < 5     3 < 3
-      >=     at least?     3 >= 3    2 >= 3
-      <=     at most?      3 <= 3    4 <= 3
-      ==     the same?     3 == 3    3 == 4
-      !=     different?    3 != 4    3 != 3
+      sign  asks        true    false
+      >     more than?  5 > 3   3 > 3
+      <     less than?  3 < 5   3 < 3
+      >=    at least?   3 >= 3  2 >= 3
+      <=    at most?    3 <= 3  4 <= 3
+      ==    the same?   3 == 3  3 == 4
+      !=    different?  3 != 4  3 != 3
 
   Look at the edge. <<amber>>3 > 3<</amber>> is false, because 3 is not more than itself. <<amber>>3
   >= 3<</amber>> is true, because at least 3 includes 3. The sign <<amber>>==<</amber>> is doubled,
@@ -165,12 +165,12 @@
           bill + <<blue>>5<</blue>>
       }
 
-      fn           a recipe starts here
-      with_tip     its name
-      bill: i32    what goes in: a name and a type
-      -> i32       what comes out: a whole number
-      { }          hold the steps
-      bill + 5     the answer
+      fn         a recipe starts here
+      with_tip   its name
+      bill: i32  goes in: name and type
+      -> i32     the type that comes out
+      { }        hold the steps
+      bill + 5   the answer
 
   What goes in is called a <<bold>>parameter<</bold>>. Inside the recipe it works like a
   box that is filled already. What comes out is called the <<bold>>return value<</bold>>,

@@ -132,9 +132,9 @@
       }
       <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, to_km(<<blue>>10.0<</blue>>));  <<dim>>// 16.09<</dim>>
 
-      pub                    it can be used from outside
-      extern "C"             it is called the way C calls functions
-      #[unsafe(no_mangle)]   its name stays to_km
+      pub                   usable from outside
+      extern "C"            called as in C
+      #[unsafe(no_mangle)]  its name stays
 
   Nearly every language knows how to call a C function, so <<amber>>extern "C"<</amber>>
   opens the door to all of them. The compiler normally changes the names
