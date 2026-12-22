@@ -487,7 +487,7 @@ coach: \{\s*notes_\s*=\s*notes\s*; => Good C++, but this task wants the list, be
 coach: [:,]\s*(notes|coins)_\s*= => In the list, the value stands in parentheses.
 coach: [:,]\s*(notes|coins)\s*[({] => The member goes first, and the new value in its parentheses.
 coach: notes_\s*[({]\s*notes\s*[)}]\s*coins_ => A comma goes between the two.
-coach: coins_\s*[({]\s*coins\s*[)}]\s*(;|\}|private|int) => The body is missing. Write empty braces.
+coach: coins_\s*[({]\s*coins\s*[)}]\s*(;|\}|private|int) => Right behind the list comes the body: {}
 coach: Till\s*\([^()]*\)\s*\{ => The list goes between the ) and the {
 coach: \b(public|private)\s*[^:\s] => A colon goes behind public and private.
 coach: ^\s*struct\b => The task asks for a class.

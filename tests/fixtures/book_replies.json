@@ -564,7 +564,7 @@
   "class Till { public: Till(int notes, int coins) : notes_ = notes, coins_ = coins {} private: int notes_; int coins_; };": "In the list, the value stands in parentheses.",
   "class Till { public: Till(int notes, int coins) : notes(notes_), coins(coins_) {} private: int notes_; int coins_; };": "The member goes first",
   "class Till { public: Till(int notes, int coins) : notes_(notes) coins_(coins) {} private: int notes_; int coins_; };": "A comma goes between",
-  "class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins); private: int notes_; int coins_; };": "The body is missing.",
+  "class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins); private: int notes_; int coins_; };": "Right behind the list",
   "class Till { public: Till(int notes, int coins) {} private: int notes_; int coins_; };": "The list goes between",
   "class Till { public: Till(int notes, int coins) { int coins_ = coins; } private: int notes_; int coins_; };": "The list goes between",
   "class Till { public Till(int notes, int coins) : notes_(notes), coins_(coins) {} private int notes_; int coins_; };": "A colon goes behind",
