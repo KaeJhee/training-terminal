@@ -139,8 +139,8 @@
   "std::cout << \"Oven \" << oven_no << \\n;": "From left to right: the screen, the",
   "std::cout << \"Oven \" << \"oven_no\" << '\\n';": "In quotes, oven_no is only letters. Give",
   "std::cout << \"Oven oven_no\\n\";": "In quotes, oven_no is only letters. Give",
-  "std::cout << \"Oven 3\\n\";": "Right until the number changes. Print oven_no.",
-  "std::cout << \"Oven \" << 3 << '\\n';": "Right until the number changes. Print oven_no.",
+  "std::cout << \"Oven 3\\n\";": "That fits number 3 only.",
+  "std::cout << \"Oven \" << 3 << '\\n';": "That fits number 3 only.",
   "std::cout << 'Oven ' << oven_no << '\\n';": "A word takes double quotes.",
   "std::cout << \"oven \" << oven_no << '\\n';": "Oven has a capital.",
   "std::cout << \"Oven \" oven_no '\\n';": "oven_no needs its own <<",
@@ -258,8 +258,8 @@
   "int cooler = left < right ? left;": "From left to right: the question, ?,",
   "int cooler = left < right ? left": "From left to right: the question, ?,",
   "int cooler = left < right ? 210 : 195;": "From left to right: the question, ?,",
-  "int cooler = 195;": "Right for these numbers only. Use the",
-  "int cooler = 210 < 195 ? 210 : 195;": "Right for these numbers only. Use the",
+  "int cooler = 195;": "Use the names, not the numbers.",
+  "int cooler = 210 < 195 ? 210 : 195;": "Use the names, not the numbers.",
   "int cooler = right;": "First ask which one is lower.",
   "cooler = left < right ? left : right;": "A new box starts with its type.",
   "bool cooler = left < right ? left : right;": "From left to right: the question, ?,",
@@ -270,7 +270,8 @@
   "int cooler; if (left < right) { cooler = left; } else { cooler = right; }": "An if works too. Here, try the",
   "int cooler = ? left : right;": "From left to right: the question, ?,",
   "int cooler = left < right ? left , right;": "From left to right: the question, ?,",
-  "int cooler = left < right ? (left) : (right);": "Yes"
+  "int cooler = left < right ? (left) : (right);": "Yes",
+  "int cooler = 210;": "Use the names, not the numbers."
  },
  "intro.loops/one-to-m": {
   "for (int k = 1; k <= m; ++k) { sum += k; }": "Yes",
@@ -349,7 +350,8 @@
   "int change(int paid, int price)": "Nothing comes back yet. Which word hands",
   "int change(10, 2);": "That ; comes too early.",
   "int change(int a, int b) { return a - b; }": "Fill this in: type name(type box, type",
-  "int change(int paid, int price) { return paid - price; };": "Yes"
+  "int change(int paid, int price) { return paid - price; };": "Yes",
+  "int change(int paid, int price) { return -(price - paid); }": "Yes"
  },
  "intro.void/tray-label": {
   "void print_label(char shelf, int tray) { std::cout << shelf << tray << '\\n'; }": "Yes",

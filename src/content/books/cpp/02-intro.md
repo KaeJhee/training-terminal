@@ -230,7 +230,7 @@ coach: ;\s*std::cout => One std::cout is enough.
 coach: /n => A new line is \n, with a backslash.
 coach: ^[^"]*"[^"]*"\s*,?\s*oven_no => oven_no needs its own <<
 coach: "oven_no"|"[^"<]*oven_no => In quotes, oven_no is only letters. Give it its own <<
-coach: "\s*[Oo]ven[^"]*3|<<\s*3 => Right until the number changes. Print oven_no.
+coach: "\s*[Oo]ven[^"]*3|<<\s*3 => That fits number 3 only. Print oven_no.
 coach: "oven => Oven has a capital.
 coach: "Oven"\s*<<\s*oven_no => Where does the space go?
 coach: "Oven "\s*<<\s*oven_no\s*;?\s*$ => Now go down a line.
@@ -695,7 +695,7 @@ reject: int cooler = left < right ? left : right => missing `;`
 coach: \bmin\b => That tool works. Here, try ? and :
 coach: \bif\b => An if works too. Here, try the short form.
 coach: ^\s*cooler\b => A new box starts with its type.
-coach: =\s*\d => Right for these numbers only. Use the names.
+coach: =\s*\d => Use the names, not the numbers.
 coach: (left\s*>=?\s*right|right\s*<=?\s*left)\s*\)?\s*\?\s*left\s*:|(right\s*>=?\s*left|left\s*<=?\s*right)\s*\)?\s*\?\s*right\s*: => That picks the hotter one.
 coach: :[^?]*\? => The ? comes first, then the :
 coach: =\s*(left|right)\s*;?\s*$ => First ask which one is lower.
@@ -1076,7 +1076,7 @@ reject: int change(int paid, int price) { return paid - price } => missing `;`
 reject: int change(int paid, int price); { return paid - price; } => structure mismatch
 coach: ^\s*change\b => Say first what type comes back.
 coach: cout => Do not print it. Hand it back.
-coach: price\s*-\s*paid => Pay 10 for a bun of 2, and this gives -8. Turn it round.
+coach: (return|=)[\s(]*price\s*-\s*paid => Pay 10 for a bun of 2, and this gives -8. Turn it round.
 coach: \(\s*int\s+paid\s*,\s*price => Each box in the parentheses needs its own type.
 coach: \(\s*int\s+price\s*,\s*int\s+paid => The task names paid first.
 coach: ^[^{]*\)\s*; => That ; comes too early.
