@@ -32,27 +32,27 @@
 
 # A STEP IN A JOIN
 
-  You can join a step to a table, with <<amber>>JOIN<</amber>> and <<amber>>ON<</amber>> as usual. This step counts the
-  cars of each owner. The table customers brings the name:
+  You can join a step to a table, with <<amber>>JOIN<</amber>> and <<amber>>ON<</amber>> as usual. This step finds the
+  newest year among the cars of each owner. The table customers brings the name:
 
       <<amber>>WITH<</amber>> per_owner <<amber>>AS<</amber>> (
-          <<amber>>SELECT<</amber>> customer_id, <<amber>>COUNT<</amber>>(*) <<amber>>AS<</amber>> cars
+          <<amber>>SELECT<</amber>> customer_id, <<amber>>MAX<</amber>>(year) <<amber>>AS<</amber>> newest
           <<amber>>FROM<</amber>> vehicles
           <<amber>>GROUP BY<</amber>> customer_id
       )
-      <<amber>>SELECT<</amber>> customers.name, per_owner.cars
+      <<amber>>SELECT<</amber>> customers.name, per_owner.newest
       <<amber>>FROM<</amber>> customers
       <<amber>>JOIN<</amber>> per_owner <<amber>>ON<</amber>> per_owner.customer_id = customers.id
-      <<amber>>WHERE<</amber>> per_owner.cars > <<blue>>1<</blue>>;
+      <<amber>>WHERE<</amber>> per_owner.newest > <<blue>>2010<</blue>>;
 
-      name              | cars
-      ------------------+-----
-      Kristopher Gallow | 2
-      Alice Chen        | 2
-      Marcus Okafor     | 2
+      name              | newest
+      ------------------+-------
+      Kristopher Gallow | 2020
+      Alice Chen        | 2019
+      Marcus Okafor     | 2014
 
   The step has a column customer_id, so <<amber>>ON<</amber>> can use it. The dot works as with
-  any table: per_owner.cars is the column cars of the step.
+  any table: per_owner.newest is the column newest of the step.
 
 # TWO STEPS, SIDE BY SIDE
 
