@@ -181,7 +181,7 @@ def bare_code(key: str, track: str) -> str:
     def empty(m: re.Match) -> str:
         piece = m.group(0)
         if piece[0] == "`":                     # what stands in ${ } is code again
-            return "``" + "".join(f" {bare_code(x, track)} " for x in re.findall(r"\$\{([^{}]*)\}", piece))
+            return "``" + "".join(f" ${{{bare_code(x, track)}}} " for x in re.findall(r"\$\{([^{}]*)\}", piece))
         return piece[0] * 2 if m.group("text") else " "
     return re.sub(rf"(?P<text>{TEXT.get(track, TEXT["any"])})|{COMMENT.get(track, r'//[^\n]*|/[*].*?[*]/')}", empty, key, flags=re.S)
 
@@ -594,7 +594,8 @@ def reading_errors(w: World) -> list[str]:
             ("cpp", "float x = 0.5f + 1.f;", ".", False), ("cpp", "x = 1e-6f;", "-", False), ("cpp", "v.size()", ".", True),
             ("python", "x = 1  # a / b", "/", False), ("python", "x = '#' + str(a / b)", "/", True), ("python", '"""a / b"""', "/", False),
             ("sql", "SELECT 1 -- a / b", "/", False), ("sql", "SELECT 'it''s -- ' || a / b", "/", True),
-            ("javascript", "x = `a / b`;", "/", False), ("javascript", "x = `a ${b / c}`;", "/", True), ("javascript", "x = 1; // a => b", "=>", False),
+            ("javascript", "x = `a / b`;", "/", False), ("javascript", "x = `a ${b / c}`;", "/", True),
+            ("javascript", "x = `a ${b}`;", "${", True), ("javascript", "x = 1; // a => b", "=>", False),
             ("rust", "let x = 0.5; // a.len()", ".", False), ("rust", "a.1.max(b)", ".", True), ("rust", "for i in 0..5 {}", "..", True),
             ("rust", "f().await", ".", False), ("rust", "f().await", ".await", True), ("rust", "fn f<'a>(x: &'a str) { x.len() }", ".", True)):
         if has_token(bare_code(code, track), token, track) != want:
