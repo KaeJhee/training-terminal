@@ -47,7 +47,7 @@
       }
       <<teal>>floor_area<</teal>>(<<blue>>3<</blue>>, <<blue>>4<</blue>>)      <<dim>>// 12<</dim>>
 
-  Two things go wrong at the start:
+  Two mistakes that beginners often make:
 
   - No <<bold>>return<</bold>>, nothing comes out. The call then gives undefined.
     console.log only shows a value on the screen, it hands nothing back.
@@ -92,8 +92,8 @@
       <<teal>>size_of<</teal>>(<<blue>>8<</blue>>)      <<dim>>// 'van'<</dim>>
       <<teal>>size_of<</teal>>(<<blue>>5<</blue>>)      <<dim>>// 'car'<</dim>>
 
-  For one single line you may leave out the { }. Add <<bold>>else<</bold>> for lines that
-  run only when the answer is false:
+  Add <<bold>>else<</bold>> for lines that run only when the answer is false. (When { } hold
+  one single line, you may leave them out, as here.)
 
       <<amber>>const<</amber>> left = <<blue>>2<</blue>>
       <<amber>>if<</amber>> (left > <<blue>>0<</blue>>) console.<<amber>>log<</amber>>(<<green>>'Open'<</green>>)
@@ -200,7 +200,7 @@
       greet()         <<dim>>// 'Hello'<</dim>>
 
   An arrow function may have several lines. Then it needs { }, and
-  return is back:
+  return is back. (Steps on one line need a semicolon between them.)
 
       <<amber>>const<</amber>> rush_price = price => {
           <<amber>>const<</amber>> extra = price * <<blue>>0.5<</blue>>
@@ -214,7 +214,8 @@
   small function, and it runs that function once for each element. A
   function that you hand over like this is called a <<bold>>callback<</bold>>.
 
-  <<bold>>map<</bold>> changes every element. You get a new array of the same length:
+  <<bold>>map<</bold>> makes a new array of the same length. Each element of it is the
+  changed copy of an old one:
 
       <<amber>>const<</amber>> rates = [<<blue>>0.1<</blue>>, <<blue>>0.25<</blue>>]
       <<amber>>const<</amber>> pct = rates.<<purple>>map<</purple>>(r => r * <<blue>>100<</blue>>)
@@ -225,7 +226,8 @@
       2      0.25       25
 
   You choose the name r. It stands for one element at a time. map
-  collects what comes out. The array rates stays as it was.
+  collects what comes out. The array rates stays as it was. (The app
+  prints an array without spaces, and texts in it with double quotes.)
 
   <<bold>>filter<</bold>> keeps some elements and drops the rest. Its callback asks a
   question. An element stays when the answer is true:
@@ -235,7 +237,8 @@
       console.<<amber>>log<</amber>>(big)     <<dim>>// [1600,2100]<</dim>>
 
   <<bold>>reduce<</bold>> turns the whole array into one value. It needs two things: a
-  callback, and after a comma the value to start with:
+  callback, and after a comma the value to start with. A long
+  instruction like this one may run over several lines:
 
       <<amber>>const<</amber>> sides = [<<blue>>2<</blue>>, <<blue>>3<</blue>>, <<blue>>4<</blue>>]
       <<amber>>const<</amber>> volume = sides.<<purple>>reduce<</purple>>(
@@ -255,8 +258,7 @@
   without it, reduce stops with an error when the array is empty.
 
   <<bold>>The index comes along.<</bold>> map and filter also hand the index to your
-  callback, as a second value. reduce hands it over as a third. Take it
-  if you need it:
+  callback, as a second value. Take it if you need it:
 
       <<amber>>const<</amber>> queue = [<<green>>'Kim'<</green>>, <<green>>'Ana'<</green>>]
       <<amber>>const<</amber>> list = queue.<<purple>>map<</purple>>(
@@ -300,12 +302,16 @@
       { length: <<blue>>4<</blue>> }  how many elements
       (_, i) => ...  gives each value
 
+  The length can also come from a box. With a box named size you write
+  { length: size }. The word before the colon is the key, and it is always
+  length. After the colon stands the name of your box, whatever it is.
+
   The function runs once for each place, and what comes out is the value
   that stands there.
 
-  i is the index of the place. The first parameter would be the old
-  element, but there is none. By habit, _ is the name for a value that
-  you do not use.
+  As in map, it gets two values: the element and its index, i. There are
+  no elements yet, so you need only i. By habit, _ is the name for a
+  value that you do not use.
 
 # TAKING VALUES OUT: DESTRUCTURING
 
@@ -386,13 +392,14 @@
       console.<<amber>>log<</amber>>(bays)
       <<dim>>// ["A1","B2","B3"]<</dim>>
 
-  <<bold>>push<</bold>> adds an element at the end. push, <<bold>>sort<</bold>> and <<bold>>reverse<</bold>> change the
-  array itself. map and filter leave it alone and give you a new one.
+  <<bold>>push<</bold>> adds an element at the end. So it changes the array itself.
+  <<bold>>sort<</bold>>, which puts texts in order, and <<bold>>reverse<</bold>>, which turns the array
+  around, do that too. map and filter leave it alone and give you a new one.
 
 # NAMES FROM MACHINE LEARNING
 
   Some questions use names from machine learning. You need no maths for
-  them, only arrays.
+  them, only arrays. A <<bold>>model<</bold>> is a program that has learned from examples.
 
   A <<bold>>class<</bold>> is one of the groups that a model can choose from, such as cat
   or dog. The model gives each class a <<bold>>score<</bold>>, a number that says how

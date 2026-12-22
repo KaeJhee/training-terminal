@@ -3,8 +3,9 @@
   <<dim>>You know the box, the text in quotes and console.log. In this tier you
   meet arrays and objects. They let one box hold many values.<</dim>>
 
-  Read one section, then try its question. You can come back here at any
-  time: type <<bold>>concepts<</bold>>. A note after <<bold>>//<</bold>> shows what a line gives.
+  Read one section, then try the questions about it. You can come back
+  here at any time: type <<bold>>concepts<</bold>>. A note after <<bold>>//<</bold>> shows what a line
+  gives. To see it on your own screen, put it in console.log( ).
 
 # MAKING A BOX
 
@@ -79,6 +80,8 @@
       element  'jack'  'lamp'  'saw'
       index       0       1      2
 
+  When you talk about more than one index, you say indices.
+
   To read one element, write the name of the array. Then put the index
   in square brackets:
 
@@ -96,7 +99,7 @@
       lifts.length    <<dim>>// 3<</dim>>
 
   The dot means: this belongs to lifts. <<bold>>length<</bold>> is a fact that the array
-  carries with it, like the number on a number plate. You only read it,
+  carries with it, like the number of pages of a book. You only read it,
   so no round brackets come after it.
 
   console.log is different. It does something, so it needs ( ).
@@ -110,9 +113,9 @@
       <<amber>>const<</amber>> card = { id: <<blue>>1<</blue>>, name: <<green>>'Ana'<</green>> }
 
       { }      hold the whole object
-      name     the label, called the <<bold>>key<</bold>>
+      id       the label, called the <<bold>>key<</bold>>
       :        between key and value
-      'Ana'    the value for that key
+      1        the value for that key
       ,        stands between two pairs
 
   A key with its value is called a <<bold>>property<</bold>>. This object has two
@@ -160,9 +163,9 @@
   to the left of the 1. It is not a quote mark: 'Open in ${town}' in
   quotes shows the letters ${town}, because only backticks fill gaps.
 
-  You will meet three names for this. A value that is typed into the
-  code, such as 7 or 'Osaka', is called a <<bold>>literal<</bold>>. A text in backticks
-  is a <<bold>>template literal<</bold>>. Filling its gaps is called <<bold>>interpolation<</bold>>.
+  Three words to know. A value that is typed into the code, such as 7 or
+  'Osaka', is called a <<bold>>literal<</bold>>. A text in backticks is a
+  <<bold>>template literal<</bold>>. Filling its gaps is called <<bold>>interpolation<</bold>>.
 
   <<dim>>Next tier: you write your own functions, ask questions such as "is it
   more than 5?", and let the computer walk through an array for you.<</dim>>

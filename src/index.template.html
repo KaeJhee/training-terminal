@@ -3373,8 +3373,8 @@
         tags:["functions", "arrays", "vector-math"],
         hints:[
           "First you need an array of the right length. Then each place asks itself: is this my index?",
-          "Array.from({ length: n }, (_, i) => ...) makes n elements, and i is the index of each place. A question with ? and : chooses between two values. See AN ARRAY OF A GIVEN LENGTH and ASKING QUESTIONS in the Amateur concepts.",
-          "`const mask = (n, cut) => Array.from({ length: n }, (_, i) => (i < cut ? 1 : 0))` puts a 1 in every place before cut. You want a 1 in one place only." ],
+          "Array.from({ length: n }, (_, i) => ...) makes n elements, and i is the index of each place. length is the key, and n is the name of a box. In yours that box is called length too. A question with ? and : chooses between two values. See AN ARRAY OF A GIVEN LENGTH and ASKING QUESTIONS in the Amateur concepts.",
+          "`const mask = (n, cut) => Array.from({ length: n }, (_, i) => i < cut ? 1 : 0)` puts a 1 in every place before cut. You want a 1 in one place only." ],
         prompt:"Define a function one_hot(index, length) that returns an array " +
                "with length elements. Every element is 0, but the one at the " +
                "given index is 1. one_hot(2, 5) should return [0, 0, 1, 0, 0]. " +
@@ -3428,8 +3428,8 @@
         prompt:"The object customer is provided. It has the properties name " +
                "and phone, and one more. Define two variables, name and phone, " +
                "that hold the values of these two properties. Do it in one " +
-               "line with object destructuring. Do not write customer.name or " +
-               "customer[...].",
+               "line with object destructuring. In your code, no dot and no " +
+               "square bracket may follow the word customer.",
         hint:"const { key1, key2 } = obj binds two names from the object's " +
              "matching properties.",
         setup:"const customer = { id:5, name:'Kara', phone:'555-0100' };",
@@ -3462,12 +3462,12 @@
         tags:["functions", "iteration", "vector-math"],
         hints:[
           "You need the place of the largest value. So remember a place while you walk through the array.",
-          "Keep a box best that starts at 0. Go through the other indices with a for loop. When arr[i] is larger than arr[best], put i into best. See LOOPS in the Amateur concepts.",
-          "`function argmin(xs) { let lo = 0; for (let i = 1; i < xs.length; i++) if (xs[i] < xs[lo]) lo = i; return lo }` finds the smallest value. You look for the largest." ],
+          "Keep a box best that starts at 0. Go through the other places with a for loop, from index 1 on. When arr[i] is larger than arr[best], put i into best. See LOOPS in the Amateur concepts.",
+          "`if (xs[i] < xs[lo]) lo = i` is the step inside the loop when you look for the smallest value. You look for the largest. After the loop, return the box that remembers the place." ],
         prompt:"Define a function argmax(arr) that returns the index of the " +
                "largest value in the array arr, not the value itself. " +
                "argmax([0.1, 0.7, 0.2]) should return 1. If the largest value " +
-               "is there more than once, return the first of its indices.",
+               "is there more than once, return the lowest index.",
         hint:"Track the best index as you iterate. Compare each element to " +
              "the current best; update the index when you find a larger value.",
         assertion:{ type:'expression',
@@ -3759,7 +3759,7 @@
         hints:[
           "Change the value on its way, without waiting for it. The result is still a Promise.",
           "p.then(callback) gives you a new Promise. It resolves to what your callback returns. So you can write a second .then after the first. See PROMISE CHAINING in the Experienced concepts.",
-          "`const pct = load_ratio().then(r => r * 100).then(p => Math.round(p))` changes another value in two steps. Yours has other steps." ],
+          "`const pct = load_ratio().then(r => r * 100).then(p => p - 5)` changes another value in two steps. Yours has other steps." ],
         prompt:"The function fetch_score() is provided. It returns a Promise " +
                "that resolves to a number. Define a variable scaled: a Promise " +
                "that resolves to that number times 2, plus 1. Build it with " +
@@ -3781,14 +3781,14 @@
         hints:[
           "First the envelope arrives, then you open it. Each of the two steps takes time.",
           "Await the call and keep the response. Then await response.json() and keep the data. Only now can you read a property of the data. See FETCH in the Experienced concepts.",
-          "`const page = (await load_page('/jobs')).json()` has only one await, so page is still a Promise. Wait for the second step too, then read the property." ],
+          "This line has a mistake: `const page = (await load_page('/jobs')).json()`. It has only one await, so page is still a Promise. Wait for the second step too, then read the property." ],
         prompt:"The function fake_fetch(url) is provided. It works like the " +
                "fetch of a browser: it returns a Promise that resolves to a " +
                "response object. The response has a method json(). It returns " +
                "a second Promise, which resolves to the data, an object. Await " +
-               "both, one after the other. Then put the value property of the " +
-               "data into a variable named retrieved. You may use any text as " +
-               "the url.",
+               "both, one after the other. The data has a property called " +
+               "value. Put what this property holds into a variable named " +
+               "retrieved. You may use any text as the url.",
         hint:"const resp = await fake_fetch(...); const data = await " +
              "resp.json(); — two awaits because each step returns a Promise.",
         setup:"function fake_fetch(url) {\n" +
@@ -3834,7 +3834,7 @@
         hints:[
           "Walk through one vector, and use the index to find the partner in the other one.",
           "map hands your callback the element and its index. So a.map((x, i) => ...) can also read b[i]. See VECTORS, ELEMENT BY ELEMENT in the Experienced concepts.",
-          "`const hadamard = (a, b) => a.map((x, i) => x * b[i])` multiplies the pairs. You add them." ],
+          "`const vec_mul = (a, b) => a.map((x, i) => x * b[i])` multiplies the pairs. You add them." ],
         prompt:"Define a function vec_add(a, b) that adds two vectors of the " +
                "same length. It returns a new array, and the element at each " +
                "index i is a[i] + b[i]. vec_add([1, 2], [3, 4]) should return " +
@@ -3899,7 +3899,7 @@
         hints:[
           "Each row of W gives one number. So start with a map over the rows.",
           "For one row: multiply it with x element by element and add up. Then add b at the index of the row, and use Math.max(0, ...). See ONE LAYER OF A NEURAL NETWORK in the Experienced concepts.",
-          "`const sig_layer = (x, W, b) => W.map((row, i) => 1 / (1 + Math.exp(-(row.reduce((s, w, j) => s + w * x[j], 0) + b[i]))))` has another last step. Yours ends with ReLU." ],
+          "`const row_sums = (x, W) => W.map(row => row.reduce((s, w, j) => s + w * x[j], 0))` gives the dot product of each row with x. Yours also adds the bias and ends with ReLU." ],
         prompt:"Define a function tiny_forward(x, W, b) that works out one " +
                "layer of a neural network. x is a vector. W is an array of " +
                "rows, and each row is as long as x. b is a vector with one " +
@@ -3983,9 +3983,9 @@
       { id:'js_mas_02',
         tags:["objects"],
         hints:[
-          "Only reading has to change. Writing may go straight to the empty object.",
+          "Only reading has to change. Writing may go straight to the empty object, {}.",
           "new Proxy(object, { get(target, prop) { ... } }) runs get at each read. Ask with in whether the property is there. target[prop] reads it. See PROXY in the Master concepts.",
-          "`const strict = o => new Proxy(o, { get(t, p) { if (!(p in t)) throw new Error(String(p)); return t[p] } })` stops with an error when the property is missing. You give 0 instead." ],
+          "`const strict = o => new Proxy(o, { get(t, p) { if (!(p in t)) throw new Error('missing'); return t[p] } })` stops with an error when the property is missing. You give 0 instead." ],
         prompt:"Define a function default_dict() that returns a Proxy around " +
                "an empty object. Reading a property that does not exist gives " +
                "0. Writing a property stores it as usual. For const d = " +

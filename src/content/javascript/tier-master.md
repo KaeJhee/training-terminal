@@ -51,6 +51,9 @@
       <<green>>'make'<</green>> <<amber>>in<</amber>> car          <<dim>>// true<</dim>>
       <<green>>'colour'<</green>> <<amber>>in<</amber>> car        <<dim>>// false<</dim>>
 
+  An object may also have no properties yet. Such an empty object is
+  written {}, two curly brackets with nothing between them.
+
   A <<bold>>Proxy<</bold>> is a doorkeeper in front of an object. Whoever reads or writes
   a property has to pass the door. new Proxy takes two things: the
   object behind the door, and an object with the doorkeeper's orders:
