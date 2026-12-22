@@ -916,7 +916,7 @@ The result of `paid - coffee` is an object without a name, a [[temporary]]. As a
 
 This minus stands outside the struct. It is a [[non-member-function|non-member function]]. A minus has two sides, and neither is the boss. Out here, both go in the same way.
 
-A plus works the same way. Write `operator+`, and add the cents instead. Each sign you want takes a function of its own.
+A plus is no different. Write `operator+`, and add the cents instead. Each sign you want takes a function of its own.
 
 Two limits. You cannot invent new signs, and at least one side has to be a type that somebody made. The minus between two ints is not for sale. And please keep the meaning. C++ would let your `+` take things away. Your colleagues would not.
 
@@ -1136,7 +1136,7 @@ predict: What does this print?
 
 ## Changing yourself, then handing yourself back {#int.compound}
 
-Point at your own nose. Everybody in the room can do that, and every finger points at somebody else. Objects can do it too. The word for it is `this`.
+Point at your own nose. Everybody in the room can do that, and every finger points at another nose. Objects can do it too. The word for it is `this`.
 
 ```cpp item id=purse
 struct Purse {
