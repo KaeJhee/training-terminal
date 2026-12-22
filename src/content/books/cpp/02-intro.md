@@ -1120,7 +1120,7 @@ fill: The answer never comes back. Which word is missing?
   why: return hands the value back to the caller.
 ```
 
-## Functions that just do something {#intro.void}
+## Functions that hand nothing back {#intro.void}
 
 Some helpers hand you something. Others ring the bell, and that is it. For those, C++ has the word [[void]]. It stands where the type of the answer would stand, and it means: nothing comes back.
 
