@@ -22,7 +22,7 @@ id: float
 term: float
 also: 2.5f
 section: intro.declarations
-def: A smaller type for numbers with a decimal point. It usually keeps about 7 digits, where a double keeps about 15. An f behind a number makes it a float.
+def: A smaller type for numbers with a decimal point. It usually keeps about 7 digits, where a double keeps about 15. An f behind a number with a point makes it a float.
 example:
   float salt = 2.5f;
   float pinch = 0.5f;

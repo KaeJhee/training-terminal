@@ -17,11 +17,11 @@ int trays{3.7};
 
 The first box is made as usual: `int trays{3};` does the same as `int trays = 3;`. At the second one the compiler stops. It has seen that an `int` cannot hold all of 3.7.
 
-A first value in braces is called [[list-initialisation|list initialisation]]. Squeezing a value into a box that may not hold all of it is called [[narrowing]]. The equals sign lets it pass. Braces do not.
+A first value in braces is called [[list-initialisation|list initialisation]]. Squeezing a value into a box that may not hold all of it is called [[narrowing]]. The equals sign lets it pass. Braces object. (When the value comes out of another box, g++ may only warn.)
 
 ```widget scene id=narrow
 title: The same value at two doors
-step: Behind an equals sign, 3.7 walks in. The .7 stays outside, and nobody mentions it.
+step: Behind an equals sign, 3.7 walks in. The .7 stays outside, and often nobody mentions it.
   expr int trays = {3.7};
   box trays int 3 new
 step: Now with braces. This time the compiler compares the value and the box first.
@@ -32,7 +32,7 @@ step: It does not, so there is no program. Nothing was lost in silence.
   tile compiler "stops here"
 ```
 
-Braces are strict. They turn even 3.0 away from an `int` box, because they look at the type and not at your luck. So take `=` for a plain value that you can see fits. Take braces when nothing may get lost. Both are good C++.
+Braces are strict. They turn even 3.0 away from an `int` box, because a `double` is a `double`. So take `=` for a plain value that you can see fits. Take braces when nothing may get lost. Both are good C++.
 
 ### Closed for good
 
@@ -43,30 +43,26 @@ const int dozen = 12;
 dozen = 13;
 ```
 
-A baker's dozen is 13, but C++ has no ear for tradition. From now on you can look in the box, and that is all. So the first value has to go in on the line that makes it. There is no later.
+A baker's dozen is 13, but C++ has no ear for tradition. From now on you can look in the box, and that is all. So the first value has to go in on the line that makes it.
 
 Why tie your own hands? Because one day you will be tired, and the compiler will not.
 
 ### A smaller box for decimals
 
-A [[float]] is the little brother of `double`. It usually takes half the room, and it keeps about 7 digits where a `double` keeps about 15. People take it when they have millions of numbers and not much room. Write an f behind its values:
+A [[float]] is the little brother of `double`. It usually takes half the room, and it keeps about 7 digits where a `double` keeps about 15. People take it when they have millions of numbers and not much room. Give its values a point and an f:
 
 ```cpp body id=little-brother
 float salt = 2.5f;
-double yeast = 1e-3;
 std::cout << salt;
-std::cout << "\n";
-std::cout << yeast;
 ```
 
 ```output
 2.5
-0.001
 ```
 
 That f is a [[literal-suffix|literal suffix]]. Without it, 2.5 is a `double`.
 
-And `1e-3` is no typing error. It is [[scientific-notation|scientific notation]], a short way to write very small and very large numbers. It means 1 with the point moved three places to the left. `1e3` moves it to the right, which makes 1000.
+You may also meet `1e-3`. It is [[scientific-notation|scientific notation]], for very small and very large numbers. It means 1 with the point moved three places to the left: 0.001. `1e3` moves it to the right, which makes 1000.
 
 ```widget predict id=one-of-three
 title: Three lines at the door
@@ -138,7 +134,7 @@ The board in the window says how many loaves are left. The word stays, and the n
 ```cpp body id=loaves-left
 int loaves = 12;
 std::cout << "Loaves: "
-          << loaves << '\n';
+          << loaves << "\n";
 ```
 
 ```output
@@ -173,7 +169,7 @@ option: Tea fortwo
   why: two has no quotes, so C++ looks in the box.
 ```
 
-You may be tempted to use a plus. Do not. `"Oven" + 4` does not join the text and the number. The compiler may let it pass all the same, and then letters go missing. With `<<`, every part arrives whole.
+You may be tempted to use a plus. Do not. `"Oven" + 4` does not join the text and the number. C++ lets it pass all the same, and then the letters go missing. With `<<`, every part arrives whole.
 
 ### Two kinds of quotes
 
@@ -229,7 +225,7 @@ coach: (^|[^:\w])(cout|endl)\b => Put std:: in front of cout and endl.
 coach: ;\s*std::cout => One std::cout is enough.
 coach: /n => A new line is \n, with a backslash.
 coach: ^[^"]*"[^"]*"\s*,?\s*oven_no => oven_no needs its own <<
-coach: "oven_no"|"[^"<]*oven_no => In quotes, oven_no is only letters. Give it its own <<
+coach: "oven_no"|"[^"<>]*oven_no => In quotes, oven_no is only letters. Give it its own <<
 coach: "\s*[Oo]ven[^"]*3|<<\s*3 => That fits number 3 only. Print oven_no.
 coach: "oven => Oven has a capital.
 coach: "Oven"\s*<<\s*oven_no => Where does the space go?
@@ -352,7 +348,7 @@ title: Rolls per tray
 given:
   int rolls = 17;
   int trays = 4;
-task: Print the average number of rolls on a tray, with what comes behind the point.
+task: In one statement, print the average number of rolls on a tray, decimals included.
 ctx: fn void _q()
 start: std::cout <<
 key: std::cout << static_cast<double>(rolls) / trays;
@@ -377,6 +373,8 @@ accept: std::cout << static_cast<double>(rolls) / static_cast<double>(trays) << 
 accept: std::cout << static_cast<double>(rolls) / static_cast<double>(trays) << "\n";
 accept: std::cout << 1.0 * rolls / trays;
 accept: std::cout << rolls * 1.0 / trays;
+accept: std::cout << 1.0 * rolls / trays << '\n';
+accept: std::cout << rolls * 1.0 / trays << '\n';
 reject: std::cout << rolls / trays; => structure mismatch
 reject: std::cout << static_cast<double>(rolls / trays); => structure mismatch
 reject: std::cout << 4.25; => structure mismatch
@@ -390,6 +388,7 @@ coach: static_cast\s*<\s*double\s*>\s*\w => The value goes in parentheses.
 coach: \btrays\s*\)*\s*/ => That is trays per roll. Turn it round.
 coach: <<\s*rolls\s*/\s*trays\b => Two whole numbers, so the tail falls off. One side must be a double.
 coach: static_cast\s*<\s*double\s*>\s*\(\s*rolls\s*\)\s*/\s*trays\s*$ => One mark is missing at the very end.
+coach: ^\s*double\b => Print it directly.
 miss: From left to right: the cast around rolls, the slash, trays, the semicolon.
 hint: Borrow the cast from the buns and the bags.
 output: 4.25
@@ -425,7 +424,7 @@ spot: This should print 4.5, but it prints 4. Which line is to blame?
 
 ## True, false and joined questions {#intro.logic}
 
-So far you acted on an answer at once. You can also keep it for later. It is a value, and a `bool` box has room for it.
+The baker checks the oven once and hangs a red card on the door: hot. Now nobody has to ask again. Your program can keep an answer too. It is a value, and a `bool` box has room for it.
 
 ```cpp body id=kept-answer
 int degrees = 230;
@@ -442,7 +441,7 @@ true
 
 The [[comparison-result|answer to a comparison]] is `true` or `false`, and here it goes into `hot`. C++ prints true as 1 and false as 0, unless you say otherwise. `std::boolalpha` says otherwise. From there on you get the words.
 
-A good name makes such a box a pleasure to use. `if (hot)` reads almost like a sentence, and it needs no comparison, since the answer is in the box already.
+With such a box, `if (hot)` reads almost like a sentence. It needs no comparison any more.
 
 The question is asked once, when its line runs. If `degrees` drops to 90 afterwards, `hot` does not notice. The box holds the answer, not the question.
 
@@ -455,8 +454,6 @@ Is the oven on, and is the timer set? Three signs help you with such questions. 
 - `!` means not. It turns true into false, and false into true.
 
 Mind the second one. Ask C++ whether you want tea or coffee, and the answer is "true".
-
-C++ compares first, and joins the answers afterwards.
 
 ```cpp body id=lamps
 bool oven_on = true;
@@ -499,7 +496,7 @@ int degrees = 900;
 bool baking = 180 < degrees < 220;
 ```
 
-It compares twice, from left to right. First, 180 < 900 is true. Then it asks whether that true is below 220. Here true counts as 1 and false as 0, so the answer is always yes. Write two whole questions instead: `degrees > 180 && degrees < 220`.
+It compares twice, from left to right. First, 180 < 900 is true. Then it asks whether that true is below 220. Here true counts as 1 and false as 0, so the answer is always yes. Write two whole questions instead: `degrees > 180 && degrees < 220`. Here C++ compares first, and joins the answers afterwards.
 
 Each question has its own [[boundary]]. Try the value that sits right on it.
 
@@ -577,11 +574,11 @@ fill: The bread goes in when both are true. Which sign joins them?
     bool go = oven_on [[1]] dough_ready;
   blank: && or and | the sign
   wrong: || => That one is happy with one.
-  wrong: & => Nearly. The sign is doubled.
+  wrong: & => Nearly. Double it.
   why: && is true only when both sides are true.
 choose: The line `bool late = hour > 9;` runs. What is in late?
   ( ) The number in hour | That one stays where it is.
-  ( ) The question, for later | It is asked once, on this line.
+  ( ) The question, for later | It is asked once.
   (x) true or false | Yes. The answer, and nothing else.
 ```
 
@@ -646,7 +643,7 @@ std::cout << coins;
 
 Are there more than 2 loaves? Then the price is 10, else it is 12. You could read the line out loud in a shop. The signs `?` and `:` together are the [[conditional-operator|conditional operator]]. In front of the `?` stands the question. Then comes the value for yes, and behind the `:` the value for no. An `if` chooses what to do. This chooses a value. Behind `<<` it needs parentheses around all of it.
 
-The short form is at its best when it stays short. You may put one inside another. You may also carry soup in a paper bag.
+The short form is at its best when it stays short. You may put one inside another. You may also wear three hats.
 
 ```widget scene id=fork-value follows=bag-price
 title: A fork that hands back a value
@@ -686,6 +683,10 @@ accept: int cooler = (left > right) ? right : left;
 accept: int cooler = (right > left) ? left : right;
 accept: int cooler = (left < right ? left : right);
 accept: int cooler{left < right ? left : right};
+accept: int cooler; cooler = left < right ? left : right;
+accept: int cooler; cooler = right < left ? right : left;
+accept: int cooler; cooler = left > right ? right : left;
+accept: int cooler; cooler = right > left ? left : right;
 reject: int cooler = left > right ? left : right; => structure mismatch
 reject: int cooler = 195; => structure mismatch
 reject: int cooler = left < right : left ? right; => structure mismatch
@@ -698,7 +699,7 @@ coach: ^\s*cooler\b => A new box starts with its type.
 coach: =\s*\d => Use the names, not the numbers.
 coach: (left\s*>=?\s*right|right\s*<=?\s*left)\s*\)?\s*\?\s*left\s*:|(right\s*>=?\s*left|left\s*<=?\s*right)\s*\)?\s*\?\s*right\s*: => That picks the hotter one.
 coach: :[^?]*\? => The ? comes first, then the :
-coach: =\s*(left|right)\s*;?\s*$ => First ask which one is lower.
+coach: ^[^?]*=\s*(left|right)\s*;?\s*$ => First ask which one is lower.
 coach: ^[^?]*$ => Now say what to take: ? this : that
 coach: :[\s(]*(left|right)[\s)]*$ => One mark is missing at the very end.
 miss: From left to right: the question, ?, the value for yes, :, the value for no.
@@ -878,7 +879,7 @@ option: 0
   why: rounds starts at 0, but every round adds one.
 ```
 
-One round too many or too few is called an [[off-by-one|off-by-one mistake]]. Everybody makes them, and most hide in one small sign. With `<`, the last number gets no round. With `<=`, it does. The cure is to walk through the first round and the last one by hand.
+One round too many or too few is called an [[off-by-one|off-by-one mistake]]. Everybody makes them, and most hide in one small sign. With `k < 4`, the 4 gets no round. With `k <= 4`, it does. The cure is to walk through the first round and the last one by hand.
 
 ```widget cell id=one-to-m
 title: Add them all
@@ -898,6 +899,12 @@ accept: for (int k = 1; k <= m; ++k) { sum = sum + k; }
 accept: for (int k = 1; k < m + 1; ++k) { sum += k; }
 accept: for (int k = 1; m >= k; ++k) { sum += k; }
 accept: for (int k = 0; k <= m; ++k) { sum += k; }
+accept: for (int k = 0; k < m; ++k) { sum += k + 1; }
+accept: for (int k = 0; k < m; ++k) { sum += (k + 1); }
+accept: for (int k = 0; k <= m - 1; ++k) { sum += k + 1; }
+accept: for (int k = 0; k < m; ++k) { sum += 1 + k; }
+accept: for (int k = 0; k < m; ++k) { sum = sum + k + 1; }
+accept: for (int k = 0; k < m; ++k) { sum = sum + (k + 1); }
 accept: for (int k = m; k > 0; --k) { sum += k; }
 accept: for (int k = m; k >= 1; --k) { sum += k; }
 reject: for (int k = 1; k < m; ++k) { sum += k; } => structure mismatch
@@ -912,12 +919,14 @@ coach: ^\s*for\s*\([^;()]*, => Semicolons stand between the three parts, not com
 coach: ^\s*for\s*\(\s*k\b => The counter is new, so it needs a type.
 coach: ^\s*for\s*\([^()]*\)\s*; => That ; leaves the loop with nothing to repeat.
 coach: ^\s*for\s*\(\s*int\s+(?!k\b)\w => The task calls the counter k.
-coach: k\s*<\s*m\s*;|m\s*>\s*k\s*; => That stops one round before m.
+coach: ^(?![\s\S]*(k\s*[+-]\s*\d|\d\s*\+\s*k))[\s\S]*(k\s*<\s*m\s*;|m\s*>\s*k\s*;) => That stops one round before m.
 coach: int\s+sum => sum is there already. Leave out the int.
 coach: sum\s*=\s*\+ => The plus goes first: +=
 coach: sum\s*=\s*k\s*; => That throws away what you had. Add to it.
+coach: \+=\s*1\s*([;}]|$)|\+\+\s*sum|sum\s*\+\+ => That counts rounds. Add k.
+coach: <=\s*5\b => The last number is m.
 coach: \{[^}]*$ => The { has no partner yet. Close it with }
-coach: \bk\s*\}?\s*$ => The line in the loop needs its own ;
+coach: (\bk|\+\s*1)\s*\)?\s*\}?\s*$ => The line in the loop needs its own ;
 miss: Fill this in: for ( start ; question ; step ) { add to sum }
 hint: Start at 1, and go on as long as k is at most m.
 says: With 5 for m, that makes 15.
@@ -992,7 +1001,7 @@ A function stands beside `main` in the file, and never inside it. For now, put i
 
 ### Use the name
 
-A recipe on its own bakes nothing. You have to call for it: write the name, and the values in parentheses. That is a [[function-call|function call]]. The values you hand over are the [[argument|arguments]]. They go in by their place, the first to the first box and the second to the second. Hand over 1 and 3 by mistake, and you pay for three cakes.
+A recipe on its own bakes nothing. You have to call for it: write the name, and the values in parentheses. That is a [[function-call|function call]], and whoever makes it is the caller. The values you hand over are the [[argument|arguments]]. They go in by their place, the first to the first box and the second to the second. Hand over 1 and 3 by mistake, and you pay for three cakes.
 
 An argument does not have to be a plain number. A box will do, or a whole sum. C++ works it out first, and hands over the result.
 
@@ -1050,11 +1059,11 @@ option: 1
   why: --buns takes one away. It does not leave one.
 ```
 
-To use the new value, catch it: `buns = bite(buns);`. Here nobody did, and it was lost. Did it bother you that there were two boxes called `buns`? C++ does not mind. Each belongs to its own function, and neither knows about the other.
+To use the new value, catch it: `buns = bite(buns);`. Here nobody did, and it was lost. Did it bother you that there were two boxes called `buns`? C++ does not mind. Each belongs to its own function.
 
 ```widget cell id=change-back
 title: The change
-task: A customer pays. Define a function named change that takes two ints, paid and price. It returns what the customer gets back.
+task: A customer pays. Define a function named change that takes two ints, paid and price. Its one line returns what the customer gets back.
 ctx: item
 start: int change(
 key:
@@ -1124,27 +1133,25 @@ fill: The answer never comes back. Which word is missing?
 
 Some helpers hand you something. Others ring the bell, and that is it. For those, C++ has the word [[void]]. It stands where the type of the answer would stand, and it means: nothing comes back.
 
-```cpp program id=service
-#include <iostream>
-
+```cpp item id=service
 void ring_bell() {
     std::cout << "Ding!\n";
 }
 
 void serve(int guest) {
     ring_bell();
-    std::cout << "Tea for no. ";
+    std::cout << "Tea for guest ";
     std::cout << guest << '\n';
 }
+```
 
-int main() {
-    serve(4);
-}
+```cpp body id=first-guest uses=service
+serve(4);
 ```
 
 ```output
 Ding!
-Tea for no. 4
+Tea for guest 4
 ```
 
 `ring_bell` needs nothing to do its work, so its parentheses are empty. You still write them, also in the call.
@@ -1155,32 +1162,31 @@ Printing and returning look alike when you try things out. They are not. Printin
 
 One function can call another. Each call puts a tray on a pile, with its own boxes on it. The function on top is at work, and those below wait. When it is done, its tray goes, and the one below goes on where it stopped. This pile is the [[call-stack|call stack]].
 
-```widget scene id=stack-of-calls follows=service
+```widget scene id=stack-of-calls follows=first-guest
 title: Who is at work?
 step: main calls serve.
-  line: 14
+  line: 1
   frame main
 step: A tray for serve lands on top. Its first line calls ring_bell.
-  line: 8
+  line: 1
   frame main
   frame serve guest=4 new
+  expr {ring_bell();}
 step: Another tray. ring_bell works, and two others wait.
-  line: 4
+  line: 1
   frame main
   frame serve guest=4
   frame ring_bell new
   screen Ding!
-step: The bell is done. serve goes on below the call.
-  line: 10
+step: The bell is done. serve goes on below the call, and prints a line of its own.
+  line: 1
   frame main
   frame serve guest=4 read
   frame ring_bell gone
-  screen Tea for no. 4
+  screen Tea for guest 4
 step: serve is done too, and main has nothing left to do.
-  line: 15
   frame main
   frame serve gone
-  screen Tea for no. 4
 ```
 
 ### Known before it is used
@@ -1204,7 +1210,7 @@ why 4: This line only comes too late.
 
 There is another way. Copy the first line of the function to the top, with a `;` instead of the braces: `void close_up();`. This is a [[prototype]]. It is a promise that the recipe follows, and in a long program it saves you a lot of shuffling.
 
-One more slip has a name. A function with a type in front must [[missing-return|return]] something. If it reaches its last brace without doing so, that is undefined behaviour, and you may get only a warning. Only `main` gets away with it.
+One more slip is the [[missing-return|missing return]]. A function with a type in front must hand something back. If it reaches its last brace without doing so, that is undefined behaviour, and you may get only a warning. Only `main` gets away with it.
 
 ```widget cell id=tray-label
 title: Labels for the trays
@@ -1270,7 +1276,7 @@ choose: A program calls `int dozens(int n) { return 12 * n; }` and does nothing 
 
 ## Recap {#intro.recap}
 
-From one box to whole recipes:
+One chapter ago, a loop was something on a jumper.
 
 - Braces refuse what does not fit, and `const` closes a box: <<sec:cpp:intro.declarations|Boxes that refuse to lose anything>>.
 - One chain prints many parts: <<sec:cpp:intro.output|Words and values in one line>>.
@@ -1278,6 +1284,6 @@ From one box to whole recipes:
 - `&&` wants both, `||` is happy with one: <<sec:cpp:intro.logic|True, false and joined questions>>.
 - At the first yes, an `else if` ladder stops asking: <<sec:cpp:intro.branches|Choosing between values>>.
 - A loop asks before every round: <<sec:cpp:intro.loops|Doing it again>>.
-- A function gets copies and hands a value back: <<sec:cpp:intro.functions|Recipes with a name>>. With `void` it does not: <<sec:cpp:intro.void>>.
+- A function gets copies and hands a value back: <<sec:cpp:intro.functions|Recipes with a name>>. Not with `void`: <<sec:cpp:intro.void|Functions that hand nothing back>>.
 
-The Introductory tier has ten questions. Start with <<qid:cpp_intro_01>>, and take the rest in order.
+The Introductory tier has ten questions. Start with <<qid:cpp_intro_01>>.

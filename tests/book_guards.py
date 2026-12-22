@@ -380,8 +380,8 @@ def shipped_cases() -> None:
             ("a word of chapter 3 without its link in chapter 2", INTRO, "That is a loop.", "That is a loop, not a std::vector.", "[B11] 'std::vector'"),
             ("a link of chapter 3 to a section that is not there", AMA, "<<sec:cpp:ama.headers|", "<<sec:cpp:ama.header|", "[R65]"),
             ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
-            ("a recap with a fence that is no text", INTRO, "From one box to whole recipes:",
-             "```cpp body id=recap-code\nint one = 1;\n```\n\nFrom one box:", "[B15]"),
+            ("a recap with a fence that is no text", INTRO, "One chapter ago, a loop was something on a jumper.",
+             "```cpp body id=recap-code\nint one = 1;\n```\n\nOne chapter ago.", "[B15]"),
             ("a cell without its last word", INTRO, "miss: From left to right: the cast", "says: From left to right: the cast", "[R81]")):
         check(old in texts[rel], f"the shipped {rel} still holds {old!r}")
         rows = faults({**texts, rel: texts[rel].replace(old, new, 1)})
