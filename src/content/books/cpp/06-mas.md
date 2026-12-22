@@ -286,11 +286,11 @@ choose: When does `static_assert` check?
 spot: Which line does the compiler refuse?
   code:
     constexpr int trays = 6;
-    int cups = 40;
+    int eggs = 40;
     static_assert(trays > 4, "few");
-    static_assert(cups > 4, "few");
+    static_assert(eggs > 4, "few");
   answer: 4
-  why: cups is an ordinary box, so its value is not known yet.
+  why: eggs is an ordinary box, so its value is not known yet.
   why 3: trays is constexpr, so its value is known.
 ```
 
