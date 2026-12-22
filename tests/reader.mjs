@@ -807,7 +807,7 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
   await w.scrollIntoViewIfNeeded(); await button(w, 'Play').click(); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.clock.runFor(4000); check(await stepOf(w) === 'Step 1 of 3', 'R101: in a hidden tab it stops', await stepOf(w));
   await p.context().close();
 
-  // How a step moves (R103): the label of the row, one cell of 52 px and a gap of 4 to the right.
+  // How a step moves (R103): the label of the row, one cell of 53 px and a gap of 4 to the right.
   const place = {};
   for (const motion of ['full', 'reduced', 'off']) {
     p = await widgetsOf(PARTS, { motion }); w = box(p, 'A label walks along a row'); await w.scrollIntoViewIfNeeded(); await p.waitForTimeout(150);
@@ -1478,7 +1478,7 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
         let n = 1; const widths = new Set(await cells());
         for (; n < 9 && await next.isEnabled(); n++) { await next.click(); (await cells()).forEach((x) => widths.add(x)); }
         check(n === b.d.steps.length, `${at}: ${b.id} runs to its end`, n);
-        // less than a pixel is the font (three letters are 52.4 px wide here and 52.5 on Linux, an empty place is 52), not a label
+        // an empty place is as wide as three letters: 53 px, also with the whole-pixel fonts of Linux; less than a pixel is the font, not a label
         check(!widths.size || Math.max(...widths) - Math.min(...widths) < 1, `${at}: the row in ${b.id} stands still, whatever labels it gets`, [...widths]);
       }
       for (const word of await p.locator('.rd-page a[role=button]').all()) {
