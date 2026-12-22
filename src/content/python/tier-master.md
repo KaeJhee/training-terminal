@@ -192,7 +192,8 @@
 
   <<bold>>bay: int<</bold>> is a name, a colon and the kind of value that belongs there: <<amber>>int<</amber>>,
   <<amber>>float<</amber>>, <<amber>>str<</amber>> or <<bold>>bool<</bold>>. This is called an <<bold>>annotation<</bold>>. It is a note for
-  people and tools. Python does not check it.
+  people and tools. Python does not check it. The kind of a value is also
+  called its <<bold>>type<</bold>>.
 
 # EXTRA
 

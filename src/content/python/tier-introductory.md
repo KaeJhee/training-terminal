@@ -42,7 +42,8 @@
       is_full = <<amber>>False<</amber>>
 
   Each starts with a capital letter and has no quote marks. With quote marks
-  it would be text. A third word, <<amber>>None<</amber>>, means "no value here".
+  it would be text. A third word, <<amber>>None<</amber>>, is neither of the
+  two. It means "no value here".
 
 # ROWS AND LABELLED VALUES
 
@@ -59,7 +60,7 @@
 
   A <<bold>>dict<</bold>> holds labelled values, like a form with a word in front of each
   line. The label is called the <<bold>>key<</bold>>. Curly braces go around the dict. Each
-  pair is a key, a colon and a value.
+  pair is a key, a colon and a value. A comma stands between two pairs.
 
       part = {<<green>>'sku'<</green>>: <<green>>'B7'<</green>>, <<green>>'price'<</green>>: <<blue>>89.5<</blue>>}
 
@@ -72,13 +73,14 @@
 # WHAT A CALL GIVES BACK
 
   Python has tools that are ready to use. You know <<amber>>print<</amber>>. Another one is
-  <<amber>>len<</amber>>. It counts the values in a list, which is called the <<bold>>length<</bold>> of the
-  list. You write its name, and in brackets what it should work on. That is
-  a <<bold>>call<</bold>>.
+  <<amber>>len<</amber>>. It counts the values in a list. That number is called the <<bold>>length<</bold>> of
+  the list. Write the name, then round brackets, and between them the thing
+  that it should work on. That is a <<bold>>call<</bold>>.
 
   Many calls give a value back. Programmers say: the call <<bold>>returns<</bold>> it. Put
   it in a box to keep it.
 
+      bays = [<<green>>'Bay 1'<</green>>, <<green>>'Bay 2'<</green>>, <<green>>'Bay 3'<</green>>]
       bay_total = <<amber>>len<</amber>>(bays)
       <<amber>>print<</amber>>(bay_total)          <<dim>># 3<</dim>>
 
@@ -97,6 +99,9 @@
 
   Both sides must be text. <<bold>>'Bay ' + 7<</bold>> stops with an error, because 7 without
   quote marks is a number.
+
+  Between quote marks, <<bold>>#<</bold>> is part of the text. It starts no comment there:
+  <<bold>>'Bay #' + '7'<</bold>> gives <<bold>>'Bay #7'<</bold>>.
 
 # CONVERSIONS
 
@@ -159,9 +164,15 @@
   colon and the spaces are part of the code: without them Python stops.
 
   When the answer is <<amber>>False<</amber>>, Python skips the block, and nothing is shown.
-  Do you want something to happen then too? Add <<bold>>else:<</bold>> and a second block.
-  The two blocks are also called branches. EXAMPLE 3 shows them: type
-  <<bold>>examples<</bold>>, then <<bold>>next<</bold>> until you are there.
+  Do you want something to happen then too? Add <<bold>>else:<</bold>> below the block, right
+  under the <<amber>>if<</amber>>, and give it a block of its own:
+
+      <<amber>>if<</amber>> miles > <<blue>>100000<</blue>>:
+          <<amber>>print<</amber>>(<<green>>'Service due'<</green>>)
+      <<amber>>else<</amber>>:
+          <<amber>>print<</amber>>(<<green>>'All good'<</green>>)
+
+  Exactly one of the two blocks runs. They are also called branches.
 
 # PRINTING MORE THAN ONE VALUE
 

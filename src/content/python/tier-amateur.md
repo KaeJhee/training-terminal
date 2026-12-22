@@ -16,11 +16,10 @@
 
   <<bold>>bay<</bold>> is a box, and you choose its name. In the first round it holds
   <<green>>'Bay 1'<</green>>, in the second round <<green>>'Bay 2'<</green>>. The colon and the four spaces work
-  as they do with <<amber>>if<</amber>>: the lines that stand to the right are the block.
+  as they do with <<amber>>if<</amber>>: the lines that start with four spaces are the block.
 
-  Anything that a <<amber>>for<</amber>> loop can go through is called an <<bold>>iterable<</bold>>. A list
-  is one. So is a string (one character per round) and a dict (one key per
-  round).
+  A <<amber>>for<</amber>> loop can also go through a string, one character per round, or
+  through a dict, one key per round. The word for all of these is <<bold>>iterable<</bold>>.
 
   <<amber>>range<</amber>> makes numbers to go through. <<bold>>range(1, 4)<</bold>> gives 1, 2 and 3: it starts
   at the first number and stops before the second. <<bold>>range(3)<</bold>> starts at 0 and
@@ -151,7 +150,8 @@
       <<dim>># [25, 40, 60]<</dim>>
 
   For highest first, give <<amber>>sorted<</amber>> a second argument, <<bold>>reverse=True<</bold>>. It is a
-  switch: <<bold>>sorted(bills, reverse=True)<</bold>> returns [60, 40, 25].
+  keyword argument that works like a switch, and <<amber>>True<</amber>> means on:
+  <<bold>>sorted(bills, reverse=True)<</bold>> returns [60, 40, 25].
 
   Both return their answer, so put a name and <<bold>>=<</bold>> in front to keep it.
 
@@ -181,11 +181,12 @@
 
       hours = [<<blue>>9<</blue>>, <<blue>>10<</blue>>]
       cars = [<<green>>'Civic'<</green>>, <<green>>'Golf'<</green>>]
-      <<amber>>print<</amber>>(<<amber>>list<</amber>>(zip(hours, cars)))
+      pairs = <<amber>>list<</amber>>(zip(hours, cars))
+      <<amber>>print<</amber>>(pairs)
       <<dim>># [(9, 'Civic'), (10, 'Golf')]<</dim>>
 
-  <<amber>>zip<</amber>> hands out its pairs one by one and does not make a list. <<bold>>list(...)<</bold>>
-  around it collects everything that it hands out into a list.
+  <<amber>>zip<</amber>> alone only hands out the pairs, one by one. <<bold>>list(...)<</bold>> around it
+  collects them and makes a list of them.
 
   If one list is longer, <<amber>>zip<</amber>> stops at the end of the shorter one and says
   nothing.
@@ -198,7 +199,8 @@
   length (Python 3.10 and later).
 
   <<bold>>.removeprefix<</bold>> and <<bold>>.removesuffix<</bold>> cut one exact piece off an end (Python 3.9
-  and later). <<bold>>.strip<</bold>> is no good for that: it takes away single characters.
+  and later). <<bold>>.rstrip<</bold>> is no good for that. It takes single characters away
+  from the right end, here each . and t and x that it finds there.
 
       <<amber>>print<</amber>>(<<green>>'INV-7'<</green>>.removeprefix(<<green>>'INV-'<</green>>))
       <<dim>># 7<</dim>>

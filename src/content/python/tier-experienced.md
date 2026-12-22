@@ -97,7 +97,7 @@
 
   Some functions fit into a class but do not look at an object. Put
   <<purple>>@staticmethod<</purple>> above such a method. It gets no <<bold>>self<</bold>>, and you call it on the
-  class itself:
+  class itself. (<<bold>>/<</bold>> divides.)
 
       <<amber>>class<</amber>> <<teal>>Clock<</teal>>:
           <<purple>>@staticmethod<</purple>>
@@ -108,8 +108,8 @@
 
 # WHEN SOMETHING GOES WRONG: try AND except
 
-  <<bold>>/<</bold>> divides. The answer always has a decimal point: <<bold>>9 / 3<</bold>> is 3.0. Nobody can
-  divide by 0, so <<bold>>9 / 0<</bold>> stops the program with a <<red>>ZeroDivisionError<</red>>.
+  <<bold>>/<</bold>> divides, and the answer always has a decimal point: <<bold>>9 / 3<</bold>> is 3.0. Nobody
+  can divide by 0, so <<bold>>9 / 0<</bold>> stops the program with a <<red>>ZeroDivisionError<</red>>.
 
   Python calls this <<bold>>raising<</bold>> an error. You can catch it. <<amber>>try<</amber>> runs its block.
   If the error named after <<amber>>except<</amber>> is raised in there, Python goes on with
