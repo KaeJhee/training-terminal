@@ -849,7 +849,7 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
   await p.context().close();
 
   // Predict and spot (R95-R98).
-  p = await widgetsOf(CPP + BEG); w = box(p, 'What does this print?'); const kept = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'ghost.book.v1').sort())), before = await kept();
+  p = await widgetsOf(CPP + BEG); w = box(p, 'What does this print?'); const kept = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'ghost.book.v1' && k !== 'ghost.achv.v1').sort())), before = await kept();
   check(await w.locator('fieldset > legend').innerText() === 'What does the second line print?' && await w.getByRole('radio', { name: 'loaves', exact: true }).count() === 1 && await off(button(w, 'Check')), 'R96, R97: radios in a fieldset; Check is off');
   await w.locator('input').first().focus(); await p.keyboard.press('Space'); check(!await off(button(w, 'Check')), 'R96: a choice switches Check on'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); check(await w.locator('input').nth(2).isChecked(), 'R97: arrow keys change the choice');
   await p.keyboard.press('ArrowUp'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('Tab'); await heard(p); await p.keyboard.press('Enter'); said = await heard(p); let t = await words(w);
@@ -920,7 +920,7 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
 await part('T10', 'cells: tasks, outputs, programs that run', async () => {
   const type = (w, code) => w.locator('textarea').fill(code), out = (w) => words(w.locator('.rd-res')), press = async (w, name) => { await button(w, name).click(); await w.page().waitForTimeout(30); return out(w); };
   let p = await widgetsOf(CPP + BEG), w = box(p, 'Your turn'), t;
-  const stored = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'ghost.book.v1').sort())), before = await stored();
+  const stored = () => p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== 'ghost.book.v1' && k !== 'ghost.achv.v1').sort())), before = await stored();
   check(await w.locator('textarea').inputValue() === 'int' && await w.locator('.rd-tag').textContent() === 'C++' && await off(button(w, 'Reset')), 'R84, R88: the start, the language, Reset is off');
   check(await w.locator('textarea').evaluate((e) => ['spellcheck', 'autocapitalize', 'autocorrect', 'autocomplete'].map((k) => e.getAttribute(k)).join()) === 'false,off,off,off', 'R88: the phone keyboard leaves the code alone');
   check((await p.locator('.rd-page').innerText()).split('it does not run it').length === 2, 'R84: said once');
@@ -1452,6 +1452,41 @@ await part('T19', 'the palette and the update banner over the reader', async () 
   const t = () => app(p, (a, g) => { g.Stats.visibility(true, Date.now()); return localStorage.getItem('ghost.stats.v1'); }), before = await t();
   for (let i = 0; i < 12; i++) { await p.keyboard.press('ArrowDown'); await p.waitForTimeout(250); }
   check(await t() === before, 'R39: no practice time while reading'); await p.context().close();
+});
+
+/* ---------- the book that is being written ---------- */
+await part('WRITTEN', 'from the welcome page through every written chapter by the Next link, wide and dark, narrow and on paper', async () => {
+  const real = await bookSite({ content: new URL('../src/content', import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, '') });
+  const secs = real.book.chapters.flatMap((c) => c.sections).filter((s) => s.blocks.length);
+  check(secs.length >= 27, 'chapters 1 to 3 are there', secs.length);
+  for (const [width, theme] of [[1280, 'ghost'], [375, 'paper']]) {
+    const p = await visit({ at: real, hash: '#book/cpp/' + secs[0].id, store: { 'ghost.theme': theme }, viewport: { width, height: 800 } });
+    const saved = () => p.evaluate(() => ({ ...localStorage }));
+    await shown(p); const before = await saved();
+    for (const [i, s] of secs.entries()) {
+      const at = `${s.id} at ${width}`;
+      if (!await title(p, s.title)) { check(false, `${at}: Next leads here`, await shown(p)); break; }
+      passed++;
+      const wide = await p.evaluate(() => { const v = document.querySelector('.rd-page'); return [document.documentElement.scrollWidth - innerWidth, v.scrollWidth - v.clientWidth, ...[...v.querySelectorAll('pre')].map((e) => e.scrollWidth - e.clientWidth)]; });
+      check(wide.every((x) => x <= 1), `${at}: nothing scrolls sideways, code included`, wide);
+      const widgets = s.blocks.filter((b) => b.t === 'w' || b.t === 'check');
+      check(await p.locator('.rd-page .rd-w').count() === widgets.length, `${at}: every widget is drawn`);
+      for (const [k, b] of widgets.entries()) {
+        if (b.kind !== 'scene') continue;
+        const next = p.locator('.rd-page .rd-w').nth(k).getByRole('button', { name: 'Next', exact: true });
+        let n = 1; for (; n < 9 && await next.isEnabled(); n++) await next.click();
+        check(n === b.d.steps.length, `${at}: ${b.id} runs to its end`, n);
+      }
+      for (const word of await p.locator('.rd-page a[role=button]').all()) {
+        await word.click(); check(await p.locator('.rd-card').count() === 1, `${at}: a card for ${await word.innerText()}`); await p.keyboard.press('Escape');
+      }
+      if (i < secs.length - 1) await p.locator('.rd-next a[data-r-next]').click();
+    }
+    const now = await saved(), changed = [...new Set([...Object.keys(before), ...Object.keys(now)])].filter((k) => before[k] !== now[k] && !['ghost.book.v1', 'ghost.gloss.v1', 'ghost.achv.v1'].includes(k));
+    check(!changed.length, `reading changes nothing but the records of the book, its words and the badges, at ${width}`, changed.map((k) => [k, before[k], now[k]]));
+    await p.context().close();
+  }
+  await real.close();
 });
 
 /* ---------- the page as it ships ---------- */

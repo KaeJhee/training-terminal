@@ -431,6 +431,7 @@ File `tests/reader.mjs`, Playwright, CI job `test`, against a small fixture book
 | T17 | Reset clears, import keeps, two tabs, broken storage | R170 |
 | T18 | Other six tracks: message, lessons, no `first_page` | R23 |
 | T19 | Fresh visitor and returning learner with Ctrl+K over the reader; update banner clickable | R36, R39 |
+| WRITTEN | The real book as far as it is written, by the Next link, at 1280 dark and 375 paper: every page, widget, scene and word card; no sideways scrolling, code included; only the records of the book, its words and the badges change | R59, R101 |
 
 Lints run in `build.py --check`, one broken fixture each in `tests/book_guards.py`: R65, R70-R74, R81-R83, R90, R95, R100, R105, R110, R125, and the rules of BOOK-CPP.md.
 `answer_leak.mjs` reads `--dump-book` (B30), and includes `vary` cells filled at three values.
