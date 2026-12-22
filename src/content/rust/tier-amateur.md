@@ -15,7 +15,8 @@
 
       <<amber>>let<</amber>> <<amber>>mut<</amber>> queue: <<teal>>Vec<i32><</teal>> = <<teal>>Vec<</teal>>::new();
       queue.<<purple>>push<</purple>>(<<blue>>7<</blue>>);
-      queue.<<purple>>push<</purple>>(<<blue>>12<</blue>>);            <<dim>>// queue is [7, 12]<</dim>>
+      queue.<<purple>>push<</purple>>(<<blue>>12<</blue>>);
+      <<dim>>// queue is [7, 12]<</dim>>
 
   <<amber>>queue.push(7)<</amber>> has a dot instead. The dot calls a function that belongs
   to the value in front of it. Here <<amber>>push<</amber>> works on <<amber>>queue<</amber>>, and 7 is what
@@ -25,9 +26,12 @@
   <<amber>>mut<</amber>>. When a <<amber>>push<</amber>> follows, Rust can work out the type of the row from it.
   Then you may leave <<amber>>: Vec<i32><</amber>> out. <<qid:rs_ama_01>> takes both.
 
+# HOW MANY VALUES: LEN
+
   <<amber>>len<</amber>> is a method too. It tells how many values there are. Nothing goes
   in, but the round brackets stay.
 
+      <<amber>>let<</amber>> queue = <<purple>>vec!<</purple>>[<<blue>>7<</blue>>, <<blue>>12<</blue>>];
       <<amber>>let<</amber>> waiting = queue.<<purple>>len<</purple>>(); <<dim>>// 2<</dim>>
 
   The answer has the type <<teal>>usize<</teal>>. That is the type for counts and
@@ -44,12 +48,13 @@
 
       <<amber>>let<</amber>> <<amber>>mut<</amber>> note: <<teal>>String<</teal>> = <<teal>>String<</teal>>::from(<<green>>"tyres"<</green>>);
       note.<<purple>>push_str<</purple>>(<<green>>" ok"<</green>>);
-      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, note);      <<dim>>// tyres ok<</dim>>
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, note);  <<dim>>// tyres ok<</dim>>
 
   <<amber>>String::from<</amber>> makes a <<teal>>String<</teal>> out of a text in quote marks. Look at the <<amber>>::<</amber>>
   again: <<amber>>from<</amber>> belongs to the type. A method on the text does the same job:
 
-      <<amber>>let<</amber>> label = <<green>>"tyres"<</green>>.<<purple>>to_string<</purple>>();  <<dim>>// "tyres"<</dim>>
+      <<amber>>let<</amber>> label = <<green>>"tyres"<</green>>.<<purple>>to_string<</purple>>();
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, label);  <<dim>>// tyres<</dim>>
 
 # A FIRST LOOK AT &
 
@@ -87,7 +92,8 @@
   <<amber>>None<</amber>> nothing happens. There is a single <<amber>>=<</amber>> here, as in a <<amber>>let<</amber>> line.
 
       <<amber>>if<</amber>> <<amber>>let<</amber>> <<amber>>Some<</amber>>(n) = found {
-          <<purple>>println!<</purple>>(<<green>>"bay {}"<</green>>, n); <<dim>>// bay 10<</dim>>
+          <<purple>>println!<</purple>>(<<green>>"bay {}"<</green>>, n);
+          <<dim>>// bay 10<</dim>>
       }
 
   <<bold>>Three: with match.<</bold>> Take this when both cases count.
@@ -105,8 +111,11 @@
   Some methods answer with an <<teal>>Option<</teal>>. <<amber>>first<</amber>> is one of them: a row may be
   empty.
 
-      <<amber>>let<</amber>> hours = <<purple>>vec!<</purple>>[<<blue>>9<</blue>>, <<blue>>10<</blue>>];
-      <<amber>>let<</amber>> opening = hours.<<purple>>first<</purple>>();  <<dim>>// Some(9)<</dim>>
+      <<amber>>let<</amber>> bays = <<purple>>vec!<</purple>>[<<blue>>9<</blue>>, <<blue>>10<</blue>>];
+      <<amber>>let<</amber>> top = bays.<<purple>>first<</purple>>();  <<dim>>// Some(9)<</dim>>
+
+  The row keeps its 9, and first only lends it to you. So the type here is
+  <<teal>>Option<&i32><</teal>>, with an &. You may leave the type out.
 
 # RESULT: MAYBE A FAILURE
 
@@ -118,13 +127,13 @@
 
       <<amber>>fn<</amber>> <<teal>>order<</teal>>(parts: <<teal>>i32<</teal>>) -> <<teal>>Result<i32, String><</teal>> {
           <<amber>>if<</amber>> parts > <<blue>>50<</blue>> {
-              <<amber>>Err<</amber>>(<<teal>>String<</teal>>::from(<<green>>"too many"<</green>>))
+              <<amber>>Err<</amber>>(<<teal>>String<</teal>>::from(<<green>>"full"<</green>>))
           } <<amber>>else<</amber>> {
               <<amber>>Ok<</amber>>(parts)
           }
       }
-      <<amber>>let<</amber>> small = order(<<blue>>8<</blue>>);      <<dim>>// Ok(8)<</dim>>
-      <<amber>>let<</amber>> large = order(<<blue>>80<</blue>>);     <<dim>>// Err("too many")<</dim>>
+      <<amber>>let<</amber>> yes = order(<<blue>>8<</blue>>);  <<dim>>// Ok(8)<</dim>>
+      <<amber>>let<</amber>> no = order(<<blue>>80<</blue>>);  <<dim>>// Err("full")<</dim>>
 
   As in every function, the last value without a semicolon is what comes
   back. It has to be wrapped in <<amber>>Ok<</amber>> or <<amber>>Err<</amber>>, because the type after <<amber>>-><</amber>> says

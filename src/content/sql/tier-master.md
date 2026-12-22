@@ -28,8 +28,31 @@
       <<amber>>SELECT<</amber>> ...      the real query, which reads from it
 
   Give each counted or added-up column a name with <<amber>>AS<</amber>>. The query below asks for
-  it by that name. You can also join a step to a table, with <<amber>>JOIN<</amber>> and <<amber>>ON<</amber>> as
-  usual. The step exists only in this one query.
+  it by that name. The step exists only in this one query.
+
+# A STEP IN A JOIN
+
+  You can join a step to a table, with <<amber>>JOIN<</amber>> and <<amber>>ON<</amber>> as usual. This step counts the
+  cars of each owner. The table customers brings the name:
+
+      <<amber>>WITH<</amber>> per_owner <<amber>>AS<</amber>> (
+          <<amber>>SELECT<</amber>> customer_id, <<amber>>COUNT<</amber>>(*) <<amber>>AS<</amber>> cars
+          <<amber>>FROM<</amber>> vehicles
+          <<amber>>GROUP BY<</amber>> customer_id
+      )
+      <<amber>>SELECT<</amber>> customers.name, per_owner.cars
+      <<amber>>FROM<</amber>> customers
+      <<amber>>JOIN<</amber>> per_owner <<amber>>ON<</amber>> per_owner.customer_id = customers.id
+      <<amber>>WHERE<</amber>> per_owner.cars > <<blue>>1<</blue>>;
+
+      name              | cars
+      ------------------+-----
+      Kristopher Gallow | 2
+      Alice Chen        | 2
+      Marcus Okafor     | 2
+
+  The step has a column customer_id, so <<amber>>ON<</amber>> can use it. The dot works as with
+  any table: per_owner.cars is the column cars of the step.
 
 # TWO STEPS, SIDE BY SIDE
 
@@ -240,84 +263,8 @@
   query makes new rows until something stops it. Look at the border too. The
   test is on the old value, so 6 passes and still makes an 8.
 
-  <<dim>>You have now seen all that the ten Master questions need. The next three<</dim>>
-  <<dim>>sections are extras.<</dim>>
-
-# EXTRA: JSON IN SQLITE
-
-  JSON is a way to write lists and labelled values as text. SQLite can build it
-  and read it. <<amber>>json_group_array<</amber>>(x) is an aggregate that puts the values of a
-  group into one list:
-
-      <<amber>>SELECT<</amber>> make, <<amber>>json_group_array<</amber>>(model) <<amber>>AS<</amber>> models
-      <<amber>>FROM<</amber>> vehicles
-      <<amber>>GROUP BY<</amber>> make;
-
-      make    | models
-      --------+-----------------
-      Ferrari | ["458 Speciale"]
-      Honda   | ["NSX"]
-      Mazda   | ["RX-7 FD3S"]
-      ...
-
-  To read a value, give its path. $ is the whole text, .trims a label, and [1]
-  the second place, because places are counted from 0. <<bold>>-><</bold>> gives JSON back, so
-  a text keeps its quote marks. <<bold>>->><</bold>> and <<amber>>json_extract<</amber>> give a plain value.
-
-      <<amber>>SELECT<</amber>> <<green>>'{"trims": ["base", "Type R"]}'<</green>> ->  <<green>>'$.trims[1]'<</green>> <<amber>>AS<</amber>> as_json,
-             <<green>>'{"trims": ["base", "Type R"]}'<</green>> ->> <<green>>'$.trims[1]'<</green>> <<amber>>AS<</amber>> as_text,
-             <<amber>>json_extract<</amber>>(<<green>>'{"hp": 276}'<</green>>, <<green>>'$.hp'<</green>>) + <<blue>>1<</blue>> <<amber>>AS<</amber>> hp_plus;
-
-      as_json  | as_text | hp_plus
-      ---------+---------+--------
-      "Type R" | Type R  | 277
-
-# EXTRA: CHANGING DATA
-
-  <<amber>>DELETE<</amber>>, <<amber>>UPDATE<</amber>> and <<amber>>INSERT<</amber>> change a table. With <<amber>>RETURNING<</amber>> they also show
-  the rows they have touched.
-
-      <<amber>>DELETE FROM<</amber>> work_orders
-      <<amber>>WHERE<</amber>> status = <<green>>'Open'<</green>> <<amber>>AND<</amber>> total_cost < <<blue>>2000<</blue>>
-      <<amber>>RETURNING<</amber>> id, vehicle_id, total_cost;
-
-      id | vehicle_id | total_cost
-      ---+------------+-----------
-      8  | 8          | 1650
-      13 | 3          | 1800
-
-  An <<bold>>upsert<</bold>> adds a row, or changes the row that is already there. Below, make
-  is the <<amber>>PRIMARY KEY<</amber>>: no two rows may have the same one. <<amber>>ON CONFLICT<</amber>> says what
-  to do when that would happen. excluded.n is the value you tried to add.
-
-      <<amber>>CREATE TABLE<</amber>> make_counts (make <<teal>>TEXT<</teal>> <<amber>>PRIMARY KEY<</amber>>, n <<teal>>INTEGER<</teal>> <<amber>>NOT NULL<</amber>>);
-      <<amber>>INSERT INTO<</amber>> make_counts <<amber>>SELECT<</amber>> make, <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> vehicles <<amber>>GROUP BY<</amber>> make;
-      <<amber>>INSERT INTO<</amber>> make_counts (make, n) <<amber>>VALUES<</amber>> (<<green>>'Nissan'<</green>>, <<blue>>1<</blue>>), (<<green>>'Lotus'<</green>>, <<blue>>1<</blue>>)
-      <<amber>>ON CONFLICT<</amber>>(make) <<amber>>DO UPDATE SET<</amber>> n = n + excluded.n
-      <<amber>>RETURNING<</amber>> make, n;
-
-  Nissan was there with 3 and now has 4. Lotus is new and has 1. Run the whole
-  block at once in <<bold>>scratch sql<</bold>>: every run starts with a fresh copy of the
-  garage, so you cannot break anything.
-
-# EXTRA: STRICT TABLES
-
-  SQLite stores what you give it, even the text 'cheap' in a column for prices.
-  <<amber>>STRICT<</amber>> at the end of <<amber>>CREATE TABLE<</amber>> makes that an error. A <<bold>>generated column<</bold>>
-  is worked out from other columns of its row, so it always fits them.
-
-      <<amber>>CREATE TABLE<</amber>> parts (
-          sku   <<teal>>TEXT<</teal>> <<amber>>PRIMARY KEY<</amber>>,
-          price <<teal>>REAL<</teal>> <<amber>>NOT NULL<</amber>>,
-          qty   <<teal>>INTEGER<</teal>> <<amber>>NOT NULL<</amber>>,
-          value <<teal>>REAL<</teal>> <<amber>>GENERATED ALWAYS AS<</amber>> (price * qty) <<amber>>VIRTUAL<</amber>>
-      ) <<amber>>STRICT<</amber>>;
-      <<amber>>INSERT INTO<</amber>> parts (sku, price, qty)
-      <<amber>>VALUES<</amber>> (<<green>>'BRK-PAD'<</green>>, <<blue>>45.5<</blue>>, <<blue>>4<</blue>>), (<<green>>'OIL-5W30'<</green>>, <<blue>>8.25<</blue>>, <<blue>>12<</blue>>);
-      <<amber>>SELECT<</amber>> sku, value <<amber>>FROM<</amber>> parts;
-
-  The values are 182 and 99. Try to add a part with the price 'cheap', and
-  SQLite stops with <<red>>cannot store TEXT value in REAL column parts.price<</red>>.
+  <<dim>>You have now seen all that the ten Master questions need. The examples add<</dim>>
+  <<dim>>some extras: JSON, changing rows, and strict tables. Type<</dim>> <<bold>>examples<</bold>><<dim>>, then<</dim>> <<bold>>next<</bold>><<dim>>.<</dim>>
 
   There is no next tier. You can now read and write the queries that people use
   to study data every day. After this comes speed: how a database finds rows
@@ -369,43 +316,6 @@
 
 # EXAMPLE 3
 
-  An extra: one JSON list of jobs for each mechanic, built straight from a join.
-
-      <<amber>>SELECT<</amber>> m.name,
-             <<amber>>json_group_array<</amber>>(
-                 <<amber>>json_object<</amber>>(<<green>>'id'<</green>>, w.id, <<green>>'cost'<</green>>, w.total_cost)
-             ) <<amber>>AS<</amber>> jobs
-      <<amber>>FROM<</amber>> mechanics m
-      <<amber>>JOIN<</amber>> work_orders w <<amber>>ON<</amber>> w.mechanic_id = m.id
-      <<amber>>WHERE<</amber>> w.status = <<green>>'In Progress'<</green>>
-      <<amber>>GROUP BY<</amber>> m.id;
-
-      name           | jobs
-      ---------------+--------------------------
-      Frank Castillo | [{"id":11,"cost":5200.0}]
-      Hiro Nakamura  | [{"id":5,"cost":1200.0}]
-
-  <<dim>>json_object makes labelled values out of one row. json_group_array collects<</dim>>
-  <<dim>>them for the group.<</dim>>
-
-# EXAMPLE 4
-
-  An extra: change rows and see the result at once.
-
-      <<amber>>UPDATE<</amber>> work_orders
-      <<amber>>SET<</amber>> total_cost = <<amber>>ROUND<</amber>>(total_cost * <<blue>>1.08<</blue>>, <<blue>>2<</blue>>)
-      <<amber>>WHERE<</amber>> status = <<green>>'In Progress'<</green>>
-      <<amber>>RETURNING<</amber>> id, total_cost <<amber>>AS<</amber>> with_markup;
-
-      id | with_markup
-      ---+------------
-      5  | 1296
-      11 | 5616
-
-  <<dim>>RETURNING shows the values after the change, not before.<</dim>>
-
-# EXAMPLE 5
-
   A named step with two windows on top: the income of each status, its place,
   and how far it is from the average.
 
@@ -427,3 +337,120 @@
 
   <<dim>>If you can read this query line by line, you can read most queries that<</dim>>
   <<dim>>people write at work.<</dim>>
+
+# EXAMPLE 4
+
+  An extra: JSON, a way to write lists and labelled values as text. SQLite can
+  build it and read it. <<amber>>json_group_array<</amber>>(x) is an aggregate that puts the values
+  of a group into one list:
+
+      <<amber>>SELECT<</amber>> make, <<amber>>json_group_array<</amber>>(model) <<amber>>AS<</amber>> models
+      <<amber>>FROM<</amber>> vehicles
+      <<amber>>GROUP BY<</amber>> make;
+
+      make    | models
+      --------+-----------------
+      Ferrari | ["458 Speciale"]
+      Honda   | ["NSX"]
+      Mazda   | ["RX-7 FD3S"]
+      ...
+
+  To read a value, give its path. $ is the whole text, .trims a label, and [1]
+  the second place, because places are counted from 0. <<bold>>-><</bold>> gives JSON back, so
+  a text keeps its quote marks. <<bold>>->><</bold>> and <<amber>>json_extract<</amber>> give a plain value.
+
+      <<amber>>SELECT<</amber>> <<green>>'{"trims": ["base", "Type R"]}'<</green>> ->  <<green>>'$.trims[1]'<</green>> <<amber>>AS<</amber>> as_json,
+             <<green>>'{"trims": ["base", "Type R"]}'<</green>> ->> <<green>>'$.trims[1]'<</green>> <<amber>>AS<</amber>> as_text,
+             <<amber>>json_extract<</amber>>(<<green>>'{"hp": 276}'<</green>>, <<green>>'$.hp'<</green>>) + <<blue>>1<</blue>> <<amber>>AS<</amber>> hp_plus;
+
+      as_json  | as_text | hp_plus
+      ---------+---------+--------
+      "Type R" | Type R  | 277
+
+# EXAMPLE 5
+
+  An extra: one JSON list of jobs for each mechanic, straight from a join.
+
+      <<amber>>SELECT<</amber>> m.name,
+             <<amber>>json_group_array<</amber>>(
+                 <<amber>>json_object<</amber>>(<<green>>'id'<</green>>, w.id, <<green>>'cost'<</green>>, w.total_cost)
+             ) <<amber>>AS<</amber>> jobs
+      <<amber>>FROM<</amber>> mechanics m
+      <<amber>>JOIN<</amber>> work_orders w <<amber>>ON<</amber>> w.mechanic_id = m.id
+      <<amber>>WHERE<</amber>> w.status = <<green>>'In Progress'<</green>>
+      <<amber>>GROUP BY<</amber>> m.id;
+
+      name           | jobs
+      ---------------+--------------------------
+      Frank Castillo | [{"id":11,"cost":5200.0}]
+      Hiro Nakamura  | [{"id":5,"cost":1200.0}]
+
+  <<dim>>json_object makes labelled values out of one row. json_group_array collects<</dim>>
+  <<dim>>them for the group.<</dim>>
+
+# EXAMPLE 6
+
+  An extra: change rows and see the result at once.
+
+      <<amber>>UPDATE<</amber>> work_orders
+      <<amber>>SET<</amber>> total_cost = <<amber>>ROUND<</amber>>(total_cost * <<blue>>1.08<</blue>>, <<blue>>2<</blue>>)
+      <<amber>>WHERE<</amber>> status = <<green>>'In Progress'<</green>>
+      <<amber>>RETURNING<</amber>> id, total_cost <<amber>>AS<</amber>> with_markup;
+
+      id | with_markup
+      ---+------------
+      5  | 1296
+      11 | 5616
+
+  <<dim>>RETURNING shows the values after the change, not before.<</dim>>
+
+# EXAMPLE 7
+
+  An extra: delete rows and see which ones went. <<amber>>DELETE<</amber>>, <<amber>>UPDATE<</amber>> and <<amber>>INSERT<</amber>>
+  change a table, and <<amber>>RETURNING<</amber>> shows the rows they have touched.
+
+      <<amber>>DELETE FROM<</amber>> work_orders
+      <<amber>>WHERE<</amber>> status = <<green>>'Open'<</green>> <<amber>>AND<</amber>> total_cost < <<blue>>2000<</blue>>
+      <<amber>>RETURNING<</amber>> id, vehicle_id, total_cost;
+
+      id | vehicle_id | total_cost
+      ---+------------+-----------
+      8  | 8          | 1650
+      13 | 3          | 1800
+
+# EXAMPLE 8
+
+  An extra: the <<bold>>upsert<</bold>>. It adds a row, or changes the row that is already
+  there. Below, make is the <<amber>>PRIMARY KEY<</amber>>: no two rows may have the same one.
+  <<amber>>ON CONFLICT<</amber>> says what to do when that would happen. excluded.n is the value
+  you tried to add.
+
+      <<amber>>CREATE TABLE<</amber>> make_counts (make <<teal>>TEXT<</teal>> <<amber>>PRIMARY KEY<</amber>>, n <<teal>>INTEGER<</teal>> <<amber>>NOT NULL<</amber>>);
+      <<amber>>INSERT INTO<</amber>> make_counts <<amber>>SELECT<</amber>> make, <<amber>>COUNT<</amber>>(*) <<amber>>FROM<</amber>> vehicles <<amber>>GROUP BY<</amber>> make;
+      <<amber>>INSERT INTO<</amber>> make_counts (make, n) <<amber>>VALUES<</amber>> (<<green>>'Nissan'<</green>>, <<blue>>1<</blue>>), (<<green>>'Lotus'<</green>>, <<blue>>1<</blue>>)
+      <<amber>>ON CONFLICT<</amber>>(make) <<amber>>DO UPDATE SET<</amber>> n = n + excluded.n
+      <<amber>>RETURNING<</amber>> make, n;
+
+  Nissan was there with 3 and now has 4. Lotus is new and has 1. Run the whole
+  block at once in <<bold>>scratch sql<</bold>>: every run starts with a fresh copy of the
+  garage, so you cannot break anything.
+
+# EXAMPLE 9
+
+  An extra: strict tables. SQLite stores what you give it, even the text
+  'cheap' in a column for prices. <<amber>>STRICT<</amber>> at the end of <<amber>>CREATE TABLE<</amber>> makes that
+  an error. A <<bold>>generated column<</bold>> is worked out from other columns of its row, so
+  it always fits them.
+
+      <<amber>>CREATE TABLE<</amber>> parts (
+          sku   <<teal>>TEXT<</teal>> <<amber>>PRIMARY KEY<</amber>>,
+          price <<teal>>REAL<</teal>> <<amber>>NOT NULL<</amber>>,
+          qty   <<teal>>INTEGER<</teal>> <<amber>>NOT NULL<</amber>>,
+          value <<teal>>REAL<</teal>> <<amber>>GENERATED ALWAYS AS<</amber>> (price * qty) <<amber>>VIRTUAL<</amber>>
+      ) <<amber>>STRICT<</amber>>;
+      <<amber>>INSERT INTO<</amber>> parts (sku, price, qty)
+      <<amber>>VALUES<</amber>> (<<green>>'BRK-PAD'<</green>>, <<blue>>45.5<</blue>>, <<blue>>4<</blue>>), (<<green>>'OIL-5W30'<</green>>, <<blue>>8.25<</blue>>, <<blue>>12<</blue>>);
+      <<amber>>SELECT<</amber>> sku, value <<amber>>FROM<</amber>> parts;
+
+  The values are 182 and 99. Try to add a part with the price 'cheap', and
+  SQLite stops with <<red>>cannot store TEXT value in REAL column parts.price<</red>>.

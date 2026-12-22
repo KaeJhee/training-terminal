@@ -2,10 +2,12 @@
 
   <<dim>>In tier 1 you stored values. Now the computer works with them.<</dim>>
 
-  Three tools come first, because all later code is built from them:
-  functions, questions and loops. After that come the array methods,
-  which do most of this tier's work. This page is long. Read one
-  section, try the example, then go on.
+  This page is long, so do not read it in one go. For questions 1 to 3,
+  read FUNCTIONS FROM ZERO, ASKING QUESTIONS, SHORT FUNCTIONS and ARRAY
+  METHODS. After that, read the section that your question needs.
+
+  Leave LOOPS until question 10. A loop repeats the same lines again and
+  again, and the array methods do that work for you.
 
 # FUNCTIONS FROM ZERO
 
@@ -16,11 +18,11 @@
           <<amber>>return<</amber>> price + <<blue>>5<</blue>>
       }
 
-      function    here comes a recipe
-      add_fee     its name
-      (price)     what goes in
-      { }         hold the steps
-      return      what comes out: hand this value back
+      <<amber>>function<</amber>>  here comes a recipe
+      <<teal>>add_fee<</teal>>   its name
+      (price)   what goes in
+      { }       hold the steps
+      <<amber>>return<</amber>>    hands this value back
 
   Writing a recipe cooks nothing. To run it, write its name, and put a
   value in the round brackets. That is called a <<bold>>call<</bold>>:
@@ -60,13 +62,16 @@
   These signs ask a question about two values. The answer is always true
   or false:
 
-      <<blue>>7<</blue>> > <<blue>>5<</blue>>        <<dim>>// true    more than<</dim>>
-      <<blue>>7<</blue>> < <<blue>>5<</blue>>        <<dim>>// false   less than<</dim>>
-      <<blue>>5<</blue>> > <<blue>>5<</blue>>        <<dim>>// false   5 is not more than 5<</dim>>
-      <<blue>>5<</blue>> >= <<blue>>5<</blue>>       <<dim>>// true    more than, or the same<</dim>>
-      <<blue>>4<</blue>> <= <<blue>>3<</blue>>       <<dim>>// false   less than, or the same<</dim>>
-      <<blue>>7<</blue>> === <<blue>>7<</blue>>      <<dim>>// true    the same<</dim>>
-      <<blue>>7<</blue>> !== <<blue>>7<</blue>>      <<dim>>// false   not the same<</dim>>
+      <<blue>>7<</blue>> > <<blue>>5<</blue>>    <<dim>>// true    more than<</dim>>
+      <<blue>>7<</blue>> < <<blue>>5<</blue>>    <<dim>>// false   less than<</dim>>
+      <<blue>>5<</blue>> > <<blue>>5<</blue>>    <<dim>>// false   more than<</dim>>
+      <<blue>>5<</blue>> >= <<blue>>5<</blue>>   <<dim>>// true    at least<</dim>>
+      <<blue>>4<</blue>> <= <<blue>>3<</blue>>   <<dim>>// false   at most<</dim>>
+      <<blue>>7<</blue>> === <<blue>>7<</blue>>  <<dim>>// true    the same<</dim>>
+      <<blue>>7<</blue>> !== <<blue>>7<</blue>>  <<dim>>// false   not the same<</dim>>
+
+  Look at the border. 5 > 5 is false, because 5 is not more than itself.
+  5 >= 5 is true, because "at least 5" means 5 or more.
 
   One = puts a value into a box. Three === ask whether two values are
   the same. It works for text too, and a capital letter counts:
@@ -90,30 +95,34 @@
   For one single line you may leave out the { }. Add <<bold>>else<</bold>> for lines that
   run only when the answer is false:
 
-      <<amber>>const<</amber>> hours_left = <<blue>>2<</blue>>
-      <<amber>>if<</amber>> (hours_left > <<blue>>0<</blue>>) console.<<amber>>log<</amber>>(<<green>>'Still open'<</green>>)
+      <<amber>>const<</amber>> left = <<blue>>2<</blue>>
+      <<amber>>if<</amber>> (left > <<blue>>0<</blue>>) console.<<amber>>log<</amber>>(<<green>>'Open'<</green>>)
       <<amber>>else<</amber>> console.<<amber>>log<</amber>>(<<green>>'Closed'<</green>>)
-      <<dim>>// Still open<</dim>>
+      <<dim>>// Open<</dim>>
 
   To choose between two values there is a short form, with ? and a
   colon:
 
       <<amber>>const<</amber>> seats = <<blue>>8<</blue>>
-      <<amber>>const<</amber>> kind = seats > <<blue>>5<</blue>> ? <<green>>'van'<</green>> : <<green>>'car'<</green>>      <<dim>>// 'van'<</dim>>
+      seats > <<blue>>5<</blue>> ? <<green>>'van'<</green>> : <<green>>'car'<</green>>  <<dim>>// 'van'<</dim>>
 
-      seats > 5     the question
-      ? 'van'       the value when the answer is true
-      : 'car'       the value when it is false
+      seats > <<blue>>5<</blue>>  the question
+      ? <<green>>'van'<</green>>    the value when true
+      : <<green>>'car'<</green>>    the value when false
+
+  The whole line stands for one value. So it can go into a box, or stand
+  behind return.
 
 # LOOPS
 
   First two short forms for changing a number in a let box:
 
       <<amber>>let<</amber>> count = <<blue>>10<</blue>>
-      count += <<blue>>5<</blue>>        <<dim>>// 15     the same as count = count + 5<</dim>>
-      count++           <<dim>>// adds 1, so count is 16 now<</dim>>
+      count += <<blue>>5<</blue>>  <<dim>>// 15<</dim>>
+      count++     <<dim>>// adds 1: now 16<</dim>>
 
-  -=, *= and /= work like +=.
+  count += 5 does the same as count = count + 5. The signs -=, *= and /=
+  work like +=.
 
   A <<bold>>loop<</bold>> runs the same lines again and again. This one adds up an array:
 
@@ -127,16 +136,19 @@
   The brackets after <<bold>>for<</bold>> hold three parts. A semicolon stands between
   two of them:
 
-      let i = 0             start: make a counter
-      i < hours.length      before each round: go on?
-      i++                   after each round: add 1 to the counter
+      <<amber>>let<</amber>> i = <<blue>>0<</blue>>         make a counter
+      i < hours.length  go on?
+      i++               add 1 to it
+
+  The first part runs once, at the start. The question is asked before
+  each round. The last part runs after each round.
 
   The counter i is the index. Here is every round:
 
-      round    i    hours[i]    sum after it
-        1      0       2            2
-        2      1       5            7
-        3      2       1            8
+      round  i  hours[i]  sum after it
+      1      0  2         2
+      2      1  5         7
+      3      2  1         8
 
   Then i is 3. The question 3 < 3 gives false, and the loop ends. Use <
   here, not <=: there is no element with index 3.
@@ -147,7 +159,9 @@
       <<amber>>const<</amber>> prices = [<<blue>>40<</blue>>, <<blue>>15<</blue>>, <<blue>>30<</blue>>]
       <<amber>>let<</amber>> cheapest = prices[<<blue>>0<</blue>>]
       <<amber>>for<</amber>> (<<amber>>let<</amber>> i = <<blue>>1<</blue>>; i < prices.length; i++) {
-          <<amber>>if<</amber>> (prices[i] < cheapest) cheapest = prices[i]
+          <<amber>>if<</amber>> (prices[i] < cheapest) {
+              cheapest = prices[i]
+          }
       }
       console.<<amber>>log<</amber>>(cheapest)     <<dim>>// 15<</dim>>
 
@@ -157,7 +171,9 @@
   When you do not need the index, this form is shorter. h is each
   element in turn:
 
-      <<amber>>for<</amber>> (<<amber>>const<</amber>> h <<amber>>of<</amber>> hours) console.<<amber>>log<</amber>>(h)
+      <<amber>>for<</amber>> (<<amber>>const<</amber>> h <<amber>>of<</amber>> hours) {
+          console.<<amber>>log<</amber>>(h)
+      }
       <<dim>>// 2<</dim>>
       <<dim>>// 5<</dim>>
       <<dim>>// 1<</dim>>
@@ -169,19 +185,19 @@
       <<amber>>const<</amber>> cut = price => price - <<blue>>10<</blue>>
       <<teal>>cut<</teal>>(<<blue>>50<</blue>>)       <<dim>>// 40<</dim>>
 
-      price        what goes in
-      =>           the arrow. Read it as "gives"
-      price - 10   what comes out, no return needed
+      price       what goes in
+      =>          read it as "gives"
+      price - <<blue>>10<</blue>>  what comes out
 
-  Read it aloud: "take price, give price - 10". It does the same as
-  function cut(price) { return price - 10 }.
+  Read it aloud: "take price, give price - 10". You write no return here.
+  It does the same as function cut(price) { return price - 10 }.
 
   With two parameters, or with none, round brackets are needed:
 
-      <<amber>>const<</amber>> total_of = (parts, labour) => parts + labour
+      <<amber>>const<</amber>> pay = (job, tip) => job + tip
       <<amber>>const<</amber>> greet = () => <<green>>'Hello'<</green>>
-      <<teal>>total_of<</teal>>(<<blue>>80<</blue>>, <<blue>>40<</blue>>)     <<dim>>// 120<</dim>>
-      <<teal>>greet<</teal>>()              <<dim>>// 'Hello'<</dim>>
+      pay(<<blue>>80<</blue>>, <<blue>>40<</blue>>)     <<dim>>// 120<</dim>>
+      greet()         <<dim>>// 'Hello'<</dim>>
 
   An arrow function may have several lines. Then it needs { }, and
   return is back:
@@ -201,11 +217,12 @@
   <<bold>>map<</bold>> changes every element. You get a new array of the same length:
 
       <<amber>>const<</amber>> rates = [<<blue>>0.1<</blue>>, <<blue>>0.25<</blue>>]
-      <<amber>>const<</amber>> as_pct = rates.<<purple>>map<</purple>>(r => r * <<blue>>100<</blue>>)     <<dim>>// [10, 25]<</dim>>
+      <<amber>>const<</amber>> pct = rates.<<purple>>map<</purple>>(r => r * <<blue>>100<</blue>>)
+      console.<<amber>>log<</amber>>(pct)     <<dim>>// [10,25]<</dim>>
 
-      round    r goes in    r * 100 comes out
-        1        0.1              10
-        2        0.25             25
+      round  r goes in  r * 100 comes out
+      1      0.1        10
+      2      0.25       25
 
   You choose the name r. It stands for one element at a time. map
   collects what comes out. The array rates stays as it was.
@@ -213,19 +230,24 @@
   <<bold>>filter<</bold>> keeps some elements and drops the rest. Its callback asks a
   question. An element stays when the answer is true:
 
-      <<amber>>const<</amber>> weights = [<<blue>>900<</blue>>, <<blue>>1600<</blue>>, <<blue>>2100<</blue>>]
-      <<amber>>const<</amber>> heavy = weights.<<purple>>filter<</purple>>(w => w > <<blue>>1500<</blue>>)     <<dim>>// [1600, 2100]<</dim>>
+      <<amber>>const<</amber>> kg = [<<blue>>800<</blue>>, <<blue>>1600<</blue>>, <<blue>>2100<</blue>>]
+      <<amber>>const<</amber>> big = kg.<<purple>>filter<</purple>>(w => w > <<blue>>900<</blue>>)
+      console.<<amber>>log<</amber>>(big)     <<dim>>// [1600,2100]<</dim>>
 
   <<bold>>reduce<</bold>> turns the whole array into one value. It needs two things: a
   callback, and after a comma the value to start with:
 
-      <<amber>>const<</amber>> factors = [<<blue>>2<</blue>>, <<blue>>3<</blue>>, <<blue>>4<</blue>>]
-      <<amber>>const<</amber>> product = factors.<<purple>>reduce<</purple>>((acc, f) => acc * f, <<blue>>1<</blue>>)     <<dim>>// 24<</dim>>
+      <<amber>>const<</amber>> sides = [<<blue>>2<</blue>>, <<blue>>3<</blue>>, <<blue>>4<</blue>>]
+      <<amber>>const<</amber>> volume = sides.<<purple>>reduce<</purple>>(
+          (acc, s) => acc * s,
+          <<blue>>1<</blue>>
+      )
+      console.<<amber>>log<</amber>>(volume)     <<dim>>// 24<</dim>>
 
-      round    acc    f    acc * f comes out
-        1       1     2          2
-        2       2     3          6
-        3       6     4         24
+      round  acc  s  acc * s comes out
+      1      1    2  2
+      2      2    3  6
+      3      6    4  24
 
   acc is short for accumulator, the result so far. What comes out of one
   round goes back in as acc. The 1 at the end is the first acc. For
@@ -237,7 +259,16 @@
   if you need it:
 
       <<amber>>const<</amber>> queue = [<<green>>'Kim'<</green>>, <<green>>'Ana'<</green>>]
-      queue.<<purple>>map<</purple>>((name, i) => <<green>>`${i}: ${name}`<</green>>)     <<dim>>// ['0: Kim', '1: Ana']<</dim>>
+      <<amber>>const<</amber>> list = queue.<<purple>>map<</purple>>(
+          (name, i) => <<green>>`${i}: ${name}`<</green>>
+      )
+      console.<<amber>>log<</amber>>(list)
+      <<dim>>// ["0: Kim","1: Ana"]<</dim>>
+
+  Two more names stand in some tasks. arr.forEach(...) also runs your
+  function once for each element, but it gives you no new array.
+  a.concat(b) joins two arrays into a new one. When a task says "not" in
+  front of such a name, do the work without it.
 
 # CHAINING
 
@@ -245,11 +276,11 @@
   right after the first one:
 
       <<amber>>const<</amber>> cars = [
-          { plate: <<green>>'OS-1'<</green>>, days_in_shop: <<blue>>9<</blue>> },
-          { plate: <<green>>'KB-7'<</green>>, days_in_shop: <<blue>>2<</blue>> },
+          { plate: <<green>>'OS-1'<</green>>, days: <<blue>>9<</blue>> },
+          { plate: <<green>>'KB-7'<</green>>, days: <<blue>>2<</blue>> },
       ]
       <<amber>>const<</amber>> late_plates = cars
-          .<<purple>>filter<</purple>>(c => c.days_in_shop > <<blue>>7<</blue>>)
+          .<<purple>>filter<</purple>>(c => c.days > <<blue>>7<</blue>>)
           .<<purple>>map<</purple>>(c => c.plate)
       late_plates      <<dim>>// ['OS-1']<</dim>>
 
@@ -260,10 +291,17 @@
 
   Sometimes there is no array yet, only a length. <<bold>>Array.from<</bold>> builds one:
 
-      <<amber>>Array<</amber>>.<<purple>>from<</purple>>({ length: <<blue>>4<</blue>> }, (_, i) => i * <<blue>>10<</blue>>)     <<dim>>// [0, 10, 20, 30]<</dim>>
+      <<amber>>const<</amber>> tens = <<amber>>Array<</amber>>.<<purple>>from<</purple>>(
+          { length: <<blue>>4<</blue>> },
+          (_, i) => i * <<blue>>10<</blue>>
+      )
+      console.<<amber>>log<</amber>>(tens)  <<dim>>// [0,10,20,30]<</dim>>
 
-      { length: 4 }       how many elements to make
-      (_, i) => ...       runs for each place and gives its value
+      { length: <<blue>>4<</blue>> }  how many elements
+      (_, i) => ...  gives each value
+
+  The function runs once for each place, and what comes out is the value
+  that stands there.
 
   i is the index of the place. The first parameter would be the old
   element, but there is none. By habit, _ is the name for a value that
@@ -276,28 +314,38 @@
 
       <<amber>>const<</amber>> coords = [<<blue>>35<</blue>>, <<blue>>139<</blue>>]
       <<amber>>const<</amber>> [lat, lng] = coords
-      console.<<amber>>log<</amber>>(lat, lng)          <<dim>>// 35 139<</dim>>
+      console.<<amber>>log<</amber>>(lat, lng)  <<dim>>// 35 139<</dim>>
 
-      <<amber>>const<</amber>> truck = { make: <<green>>'Isuzu'<</green>>, year: <<blue>>2004<</blue>>, doors: <<blue>>2<</blue>> }
+      <<amber>>const<</amber>> truck = {
+          make: <<green>>'Isuzu'<</green>>,
+          year: <<blue>>2004<</blue>>,
+          doors: <<blue>>2<</blue>>
+      }
       <<amber>>const<</amber>> { make, year } = truck
-      console.<<amber>>log<</amber>>(make, year)        <<dim>>// Isuzu 2004<</dim>>
+      console.<<amber>>log<</amber>>(make, year)
+      <<dim>>// Isuzu 2004<</dim>>
 
   With square brackets the place counts: the first name gets the first
   element. You choose the names. With curly brackets the name counts: it
   must be a key of the object, and the order does not matter.
 
-  This is called <<bold>>destructuring<</bold>>. It works for parameters too, as example
-  3 shows.
+  This is called <<bold>>destructuring<</bold>>. It works for parameters too. EXAMPLE 3
+  shows that: type <<bold>>examples<</bold>>, then <<bold>>next<</bold>> until you are there.
+
+  One trap: never start a line with [ or (. Without a semicolon,
+  JavaScript joins such a line to the one above it. With const or let in
+  front, as here, nothing goes wrong.
 
 # DEFAULT ARGUMENTS
 
   A parameter can have a value for the case that the call leaves it out:
 
-      <<amber>>function<</amber>> <<teal>>apply_discount<</teal>>(price, pct = <<blue>>10<</blue>>) {
-          <<amber>>return<</amber>> price - price * pct / <<blue>>100<</blue>>
+      <<amber>>function<</amber>> <<teal>>sale<</teal>>(price, pct = <<blue>>10<</blue>>) {
+          <<amber>>const<</amber>> off = price * pct / <<blue>>100<</blue>>
+          <<amber>>return<</amber>> price - off
       }
-      <<teal>>apply_discount<</teal>>(<<blue>>200<</blue>>)        <<dim>>// 180    pct is 10<</dim>>
-      <<teal>>apply_discount<</teal>>(<<blue>>200<</blue>>, <<blue>>50<</blue>>)    <<dim>>// 100    pct is 50<</dim>>
+      <<teal>>sale<</teal>>(<<blue>>200<</blue>>)      <<dim>>// 180   pct is 10<</dim>>
+      <<teal>>sale<</teal>>(<<blue>>200<</blue>>, <<blue>>50<</blue>>)  <<dim>>// 100   pct is 50<</dim>>
 
   The = 10 stands inside the round brackets, right after the name. It is
   used when the argument is missing or undefined.
@@ -311,16 +359,21 @@
   Three dots in front of an array lay its elements out one by one:
 
       <<amber>>const<</amber>> morning = [<<green>>'Ana'<</green>>, <<green>>'Ben'<</green>>]
-      <<amber>>const<</amber>> crew = [...morning, <<green>>'Cleo'<</green>>]      <<dim>>// ['Ana', 'Ben', 'Cleo']<</dim>>
-      <<amber>>const<</amber>> nested = [morning, <<green>>'Cleo'<</green>>]       <<dim>>// [['Ana', 'Ben'], 'Cleo']<</dim>>
+      <<amber>>const<</amber>> crew = [...morning, <<green>>'Cleo'<</green>>]
+      console.<<amber>>log<</amber>>(crew)
+      <<dim>>// ["Ana","Ben","Cleo"]<</dim>>
+      <<amber>>const<</amber>> nested = [morning, <<green>>'Cleo'<</green>>]
+      console.<<amber>>log<</amber>>(nested)
+      <<dim>>// [["Ana","Ben"],"Cleo"]<</dim>>
 
   With the dots, Ana and Ben are elements of the new row. Without them
   the whole array sits inside as one element. The dots also work in a
   call:
 
-      <<amber>>Math<</amber>>.<<purple>>max<</purple>>(...[<<blue>>4<</blue>>, <<blue>>9<</blue>>, <<blue>>2<</blue>>])      <<dim>>// 9     the same as Math.max(4, 9, 2)<</dim>>
+      <<amber>>Math<</amber>>.<<purple>>max<</purple>>(...[<<blue>>4<</blue>>, <<blue>>9<</blue>>, <<blue>>2<</blue>>])  <<dim>>// 9<</dim>>
 
-  Math.max gives the largest of the numbers you hand it.
+  That is the same as Math.max(4, 9, 2). Math.max gives the largest of
+  the numbers you hand it, and Math.min the smallest.
 
 # CHANGING IN PLACE
 
@@ -330,7 +383,8 @@
       <<amber>>const<</amber>> bays = [<<green>>'B1'<</green>>, <<green>>'B2'<</green>>]
       bays[<<blue>>0<</blue>>] = <<green>>'A1'<</green>>
       bays.<<purple>>push<</purple>>(<<green>>'B3'<</green>>)
-      console.<<amber>>log<</amber>>(bays)        <<dim>>// ["A1","B2","B3"]<</dim>>
+      console.<<amber>>log<</amber>>(bays)
+      <<dim>>// ["A1","B2","B3"]<</dim>>
 
   <<bold>>push<</bold>> adds an element at the end. push, <<bold>>sort<</bold>> and <<bold>>reverse<</bold>> change the
   array itself. map and filter leave it alone and give you a new one.

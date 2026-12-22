@@ -50,7 +50,7 @@ REFUSED = [
     ("intermediate#WHO OWNS A VALUE", 'let parts = vec![3, 8];\nlet shelf = parts;\nprintln!("{:?}", parts);', "E0382"),
     ("intermediate#OWNERSHIP AND BORROWING", "fn start_over(queue: &Vec<i32>) { queue.clear(); }", "E0596"),
     ("intermediate#OWNERSHIP AND BORROWING", "let mut q = vec![4];\nlet reader = &q;\nlet writer = &mut q;\nwriter.push(1);\nlet n = reader.len();", "E0502"),
-    ("intermediate#CLOSURES", 'println!("{}", vec![4, 9]);', "E0277"),
+    ("intermediate#SHOWING A WHOLE ROW", 'println!("{}", vec![4, 9]);', "E0277"),
     ("intermediate#ITERATORS", "let bills = vec![4.0, 6.5];\nlet paid = bills.iter().sum();", "E0283"),
     ("intermediate#FILTER: KEEP SOME VALUES", "let hours = vec![4, 6, 2];\nlet long = hours.iter().filter(|&h| h >= 4).count();", "E0308"),
     ("experienced#METHODS: THE IMPL BLOCK", "struct Tank { litres: f64 }\nimpl Tank { fn drain(&self, out: f64) { self.litres -= out; } }", "E0594"),

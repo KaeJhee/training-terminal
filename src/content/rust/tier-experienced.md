@@ -66,7 +66,7 @@
   instead.
 
   <<amber>>impl Describe for Bolt<</amber>> keeps the promise for one type. Read it as: here
-  is how a Bolt does it.
+  is how a Bolt does it. Programmers say: Bolt <<bold>>implements<</bold>> Describe.
 
       <<amber>>struct<</amber>> <<teal>>Bolt<</teal>> { size: <<teal>>i32<</teal>> }
       <<amber>>impl<</amber>> <<teal>>Describe<</teal>> <<amber>>for<</amber>> <<teal>>Bolt<</teal>> {
@@ -250,4 +250,5 @@
       <<amber>>let<</amber>> sum: <<teal>>i32<</teal>> = doubled(&<<purple>>vec!<</purple>>[<<blue>>1<</blue>>, <<blue>>2<</blue>>, <<blue>>3<</blue>>]).<<purple>>sum<</purple>>();  <<dim>>// 12<</dim>>
 
   <<dim>>The real type of such a chain is long. impl Iterator says all that the
-  caller has to know. No question asks for it.<</dim>>
+  caller has to know. This short form needs edition 2024. No question asks
+  for it.<</dim>>

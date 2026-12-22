@@ -17,6 +17,9 @@
   <<bold>>const<</bold>> makes a box whose value stays the same. <<bold>>let<</bold>> makes one whose
   value may change later. When both would do, take const.
 
+  A name of two words has an underscore here: shop_city. Most JavaScript
+  code writes shopCity. Both work. Use the name that the task gives.
+
   Text needs quote marks, single or double. A number has none. A decimal
   number is written with a point: 82.5.
 
@@ -39,22 +42,22 @@
 
   You know +, - and *. The slash <<bold>>/<</bold>> divides:
 
-      <<amber>>const<</amber>> half = <<blue>>9<</blue>> / <<blue>>2<</blue>>             <<dim>>// 4.5<</dim>>
-      <<amber>>const<</amber>> no_brackets = <<blue>>2<</blue>> + <<blue>>3<</blue>> * <<blue>>4<</blue>>       <<dim>>// 14<</dim>>
-      <<amber>>const<</amber>> brackets = (<<blue>>2<</blue>> + <<blue>>3<</blue>>) * <<blue>>4<</blue>>        <<dim>>// 20<</dim>>
+      <<amber>>const<</amber>> half = <<blue>>9<</blue>> / <<blue>>2<</blue>>           <<dim>>// 4.5<</dim>>
+      <<amber>>const<</amber>> plain = <<blue>>2<</blue>> + <<blue>>3<</blue>> * <<blue>>4<</blue>>      <<dim>>// 14<</dim>>
+      <<amber>>const<</amber>> grouped = (<<blue>>2<</blue>> + <<blue>>3<</blue>>) * <<blue>>4<</blue>>  <<dim>>// 20<</dim>>
 
-  * and / are worked out first, then + and -. That is why the second
-  line gives 14. Round brackets change the order: what stands inside
-  them is worked out before the rest.
+  The signs * and / are worked out first, then + and -. That is why
+  the second line gives 14. Round brackets change the order: what
+  stands inside them is worked out before the rest.
 
 # JOINING TEXT
 
   A + between two texts glues them together:
 
       <<amber>>const<</amber>> city = <<green>>'Osaka'<</green>>
-      <<green>>'Open in '<</green>> + city     <<dim>>// 'Open in Osaka'<</dim>>
-      <<green>>'Open in'<</green>> + city      <<dim>>// 'Open inOsaka'<</dim>>
-      <<green>>'Bay '<</green>> + <<blue>>3<</blue>>            <<dim>>// 'Bay 3'<</dim>>
+      <<green>>'Near '<</green>> + city    <<dim>>// 'Near Osaka'<</dim>>
+      <<green>>'Near'<</green>> + city     <<dim>>// 'NearOsaka'<</dim>>
+      <<green>>'Bay '<</green>> + <<blue>>3<</blue>>        <<dim>>// 'Bay 3'<</dim>>
 
   Look at the second line. No space was typed before the quote mark, so
   there is no space in the result. The computer never adds one for you.
@@ -64,7 +67,7 @@
   A garage has many tools. Ten boxes with ten names would be hard work.
   An <<bold>>array<</bold>> is a row of values under one name:
 
-      <<amber>>const<</amber>> tools = [<<green>>'wrench'<</green>>, <<green>>'jack'<</green>>, <<green>>'scanner'<</green>>]
+      <<amber>>const<</amber>> kit = [<<green>>'jack'<</green>>, <<green>>'lamp'<</green>>, <<green>>'saw'<</green>>]
 
   Square brackets hold the row. A comma stands between two values. The
   values keep the order in which you wrote them. Each value in the row
@@ -73,14 +76,14 @@
   Every element has a number, its place in the row. That number is
   called the <<bold>>index<</bold>>, and it starts at 0:
 
-      element   'wrench'   'jack'   'scanner'
-      index         0         1         2
+      element  'jack'  'lamp'  'saw'
+      index       0       1      2
 
   To read one element, write the name of the array. Then put the index
   in square brackets:
 
-      tools[<<blue>>1<</blue>>]        <<dim>>// 'jack'<</dim>>
-      tools[<<blue>>2<</blue>>]        <<dim>>// 'scanner'<</dim>>
+      kit[<<blue>>1<</blue>>]    <<dim>>// 'lamp'<</dim>>
+      kit[<<blue>>2<</blue>>]    <<dim>>// 'saw'<</dim>>
 
   So the first element has index 0. The last index is always one less
   than the number of elements.
@@ -104,33 +107,35 @@
   number, a name and a phone. What means what? An <<bold>>object<</bold>> gives each
   value a label, like the lines on a job card:
 
-      <<amber>>const<</amber>> customer = { id: <<blue>>1<</blue>>, name: <<green>>'Alice'<</green>> }
+      <<amber>>const<</amber>> card = { id: <<blue>>1<</blue>>, name: <<green>>'Ana'<</green>> }
 
-      { }        hold the whole object
-      name       the label, also called the <<bold>>key<</bold>>
-      :          stands between a key and its value
-      'Alice'    the value for that key
-      ,          stands between two pairs
+      { }      hold the whole object
+      name     the label, called the <<bold>>key<</bold>>
+      :        between key and value
+      'Ana'    the value for that key
+      ,        stands between two pairs
 
   A key with its value is called a <<bold>>property<</bold>>. This object has two
   properties, id and name. Keys need no quote marks. Text values do.
 
   To read one property, write the object, a dot and the key:
 
-      customer.name    <<dim>>// 'Alice'<</dim>>
-      customer.id      <<dim>>// 1<</dim>>
+      card.name    <<dim>>// 'Ana'<</dim>>
+      card.id      <<dim>>// 1<</dim>>
 
   Did you mistype the key? Then you get <<bold>>undefined<</bold>>, not an error. That is
   the value for "there is nothing here":
 
-      customer.nmae    <<dim>>// undefined<</dim>>
+      card.nmae    <<dim>>// undefined<</dim>>
 
 # OUTPUT
 
   <<bold>>console.log<</bold>> shows a value on the screen and then ends the line:
 
-      console.<<amber>>log<</amber>>(<<green>>'Bay 3 is free'<</green>>)     <<dim>>// Bay 3 is free<</dim>>
-      console.<<amber>>log<</amber>>(<<green>>'Bays free:'<</green>>, <<blue>>3<</blue>>)     <<dim>>// Bays free: 3<</dim>>
+      console.<<amber>>log<</amber>>(<<green>>'Bay 3 is free'<</green>>)
+      <<dim>>// Bay 3 is free<</dim>>
+      console.<<amber>>log<</amber>>(<<green>>'Bays free:'<</green>>, <<blue>>3<</blue>>)
+      <<dim>>// Bays free: 3<</dim>>
 
   With a comma you can show several values on one line. They get one
   space between them. Capitals and spaces must be right: a task that
@@ -142,12 +147,14 @@
   text between two backticks, and leave a gap for each value:
 
       <<amber>>const<</amber>> town = <<green>>'Osaka'<</green>>
-      <<amber>>const<</amber>> sign = <<green>>`Open in ${town}`<</green>>    <<dim>>// 'Open in Osaka'<</dim>>
+      <<amber>>const<</amber>> sign = <<green>>`Open in ${town}`<</green>>
+      console.<<amber>>log<</amber>>(sign)
+      <<dim>>// Open in Osaka<</dim>>
 
-      `          a backtick, at the start and at the end
-      Open in    text, taken as it is, with its spaces
-      ${ }       a gap
-      town       the box whose value goes into the gap
+      `        a backtick, at each end
+      Open in  text, kept with its spaces
+      ${ }     a gap
+      town     the box that fills the gap
 
   The backtick is a small slanted mark. On many keyboards it is the key
   to the left of the 1. It is not a quote mark: 'Open in ${town}' in

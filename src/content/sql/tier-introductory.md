@@ -1,6 +1,7 @@
 # SQL · TIER 1 CONCEPTS (INTRODUCTORY)
 
-  <<dim>>Read this page once. The first ten questions need nothing more.<</dim>>
+  <<dim>>Read this page once. The first ten questions need nothing more. To see<</dim>>
+  <<dim>>it again, type<</dim>> <<bold>>concepts<</bold>><<dim>>.<</dim>>
 
   The page starts with a short look back at the parts of a query. Then come
   four new moves: several columns, sorting, counting, and showing each value
@@ -80,7 +81,7 @@
   <<amber>>DESC<</amber>> is short for descending, which means going down: Z to A, or large to
   small. With <<amber>>ORDER BY<</amber>> year <<amber>>DESC<</amber>> the car from 2020 comes first.
 
-# COUNTING, SHOWN
+# COUNTING ROWS
 
   Sometimes you want to know how many rows there are, not to see them.
   <<amber>>COUNT<</amber>>(*) gives that number. The answer is one row with one number.

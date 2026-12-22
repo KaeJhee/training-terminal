@@ -1,6 +1,10 @@
 # RUST · TIER 1 CONCEPTS (INTRODUCTORY)
 
-  <<dim>>Read this once. To see it again, type concepts.<</dim>>
+  <<dim>>Read this once. To see it again, type<</dim>> <<bold>>concepts<</bold>><<dim>>.<</dim>>
+
+  Write only the lines that the task asks for. In this track your answer
+  is compared with the right one, piece by piece. An extra line, such as
+  a <<purple>>println!<</purple>> to look into your box, makes it not count.
 
   You know the box from the first pages. <<amber>>let<</amber>> makes it, <<amber>>mut<</amber>> keeps it open,
   and <<purple>>println!<</purple>> shows what is inside. In this tier you meet more kinds of
@@ -13,7 +17,10 @@
   later line must change it.
 
       <<amber>>let<</amber>> <<amber>>mut<</amber>> tyres = <<blue>>4<</blue>>;
-      tyres = <<blue>>5<</blue>>;                 <<dim>>// fine, because of mut<</dim>>
+      tyres = <<blue>>5<</blue>>;  <<dim>>// fine, because of mut<</dim>>
+
+  Write <<amber>>mut<</amber>> only when the task says mutable, or when a later line changes
+  the box. Otherwise leave it out.
 
   A task may say that a box is <<bold>>given<</bold>>, or that it exists already. Then its
   line has been written for you. Use the name, and do not make the box
@@ -45,8 +52,10 @@
   that the <<amber>>!<</amber>> belongs to its name. The hole <<amber>>{}<</amber>> takes a value. With no hole,
   the text is shown as it is.
 
-      <<purple>>println!<</purple>>(<<green>>"tyres: {}"<</green>>, <<blue>>5<</blue>>);  <<dim>>// tyres: 5<</dim>>
-      <<purple>>println!<</purple>>(<<green>>"Back at nine"<</green>>);  <<dim>>// Back at nine<</dim>>
+      <<purple>>println!<</purple>>(<<green>>"tyres: {}"<</green>>, <<blue>>5<</blue>>);
+      <<dim>>// tyres: 5<</dim>>
+      <<purple>>println!<</purple>>(<<green>>"Back at nine"<</green>>);
+      <<dim>>// Back at nine<</dim>>
 
 # A ROW OF VALUES: VEC
 
@@ -59,7 +68,7 @@
   values. The type of this row is <<teal>>Vec<i32><</teal>>. Read that as "a Vec of i32".
   The angle brackets < and > hold the type of the values inside.
 
-      <<amber>>let<</amber>> prices: <<teal>>Vec<f64><</teal>> = <<purple>>vec!<</purple>>[<<blue>>9.5<</blue>>, <<blue>>12.0<</blue>>];
+      <<amber>>let<</amber>> kms: <<teal>>Vec<f64><</teal>> = <<purple>>vec!<</purple>>[<<blue>>9.5<</blue>>, <<blue>>4.0<</blue>>];
 
   To read one value, write its position in square brackets. Positions
   count from 0, so the first value has position 0.
@@ -120,7 +129,8 @@
 
       <<amber>>let<</amber>> cars = <<blue>>9<</blue>>;
       <<amber>>if<</amber>> cars >= <<blue>>8<</blue>> {
-          <<purple>>println!<</purple>>(<<green>>"Long day"<</green>>);  <<dim>>// Long day<</dim>>
+          <<purple>>println!<</purple>>(<<green>>"Long day"<</green>>);
+          <<dim>>// Long day<</dim>>
       } <<amber>>else<</amber>> {
           <<purple>>println!<</purple>>(<<green>>"Short day"<</green>>);
       }
@@ -131,7 +141,12 @@
   An <<amber>>if<</amber>> can also hand back a value and fill a box. Then the value stands
   alone in its curly brackets, with no semicolon behind it.
 
-      <<amber>>let<</amber>> size = <<amber>>if<</amber>> cars > <<blue>>20<</blue>> { <<green>>"big"<</green>> } <<amber>>else<</amber>> { <<green>>"small"<</green>> };  <<dim>>// "small"<</dim>>
+      <<amber>>let<</amber>> size = <<amber>>if<</amber>> cars > <<blue>>20<</blue>> {
+          <<green>>"big"<</green>>
+      } <<amber>>else<</amber>> {
+          <<green>>"small"<</green>>
+      };
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, size);      <<dim>>// small<</dim>>
 
 # CHOOSING WITH MATCH
 
@@ -182,7 +197,8 @@
 
       <<amber>>let<</amber>> total = with_tip(<<blue>>40<</blue>>);  <<dim>>// 45<</dim>>
 
-  That is a <<bold>>call<</bold>>. 40 goes in as <<amber>>bill<</amber>>, and 45 comes back.
+  That is a <<bold>>call<</bold>>. 40 goes in as <<amber>>bill<</amber>>, and 45 comes back. When a task
+  says define, write only the recipe and no call.
 
   The last line of the recipe is the answer, so it has no semicolon. With
   a semicolon the answer is thrown away, and the compiler complains.
@@ -194,7 +210,7 @@
       <<amber>>fn<</amber>> <<teal>>greet<</teal>>() {
           <<purple>>println!<</purple>>(<<green>>"Welcome in"<</green>>);
       }
-      greet();                   <<dim>>// Welcome in<</dim>>
+      greet();  <<dim>>// Welcome in<</dim>>
 
   NEXT TIER: rows that grow, text of your own, and values that may be
   missing.

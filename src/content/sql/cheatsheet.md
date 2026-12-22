@@ -134,7 +134,7 @@
 
   <<amber>>json_extract<</amber>>(doc, path) is the function form of <<bold>>->><</bold>>.
   <<amber>>json_group_array<</amber>>(x) and <<amber>>json_group_object<</amber>>(k, v) are aggregates that
-  build JSON from the rows of each group. See the Master concepts.
+  build JSON from the rows of each group. See the Master examples.
 
       <<amber>>SELECT<</amber>> <<amber>>json_extract<</amber>>(<<green>>'{"parts": [12, 40]}'<</green>>, <<green>>'$.parts[1]'<</green>>);
       <<amber>>SELECT<</amber>> specialty, <<amber>>json_group_array<</amber>>(name) <<amber>>FROM<</amber>> mechanics <<amber>>GROUP BY<</amber>> specialty;

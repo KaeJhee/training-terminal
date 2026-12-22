@@ -143,7 +143,8 @@
   the question fake_fetch does it.
 
   With a real fetch, ask <<bold>>resp.ok<</bold>> first. It is false when the server says
-  "no such page". fetch itself rejects only when no answer comes at all.
+  "no such page". fetch itself rejects only when the page gets no answer
+  that it may read, for example without a network.
 
 # VECTORS, ELEMENT BY ELEMENT
 

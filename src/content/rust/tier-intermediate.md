@@ -68,18 +68,19 @@
       <<amber>>let<</amber>> with_fee = |n| n + fee;
       <<amber>>let<</amber>> bill = with_fee(<<blue>>10<</blue>>);   <<dim>>// 15<</dim>>
 
-  It only borrows what it captures. Write <<amber>>move<</amber>> in front, and the closure
-  takes it over and owns it. You need that when the closure lives longer
-  than the boxes around it. With nothing going in, the bars stand
-  together: <<amber>>||<</amber>>.
+  Most closures only borrow what they capture. Write <<amber>>move<</amber>> in front,
+  and the closure takes it over and owns it. You need that when the
+  closure lives longer than the boxes around it. With nothing going in,
+  the bars stand together: <<amber>>||<</amber>>.
 
       <<amber>>let<</amber>> tags = <<purple>>vec!<</purple>>[<<green>>"a"<</green>>, <<green>>"b"<</green>>];
       <<amber>>let<</amber>> count_tags = <<amber>>move<</amber>> || tags.<<purple>>len<</purple>>();
       <<amber>>let<</amber>> n = count_tags();      <<dim>>// 2<</dim>>
 
-  One more thing for looking at rows. The hole <<amber>>{}<</amber>> cannot show a whole <<teal>>Vec<</teal>>,
-  but <<amber>>{:?}<</amber>> can. It is called the <<bold>>debug format<</bold>>, and it is made for looking
-  inside while you work.
+# SHOWING A WHOLE ROW
+
+  The hole <<amber>>{}<</amber>> cannot show a whole <<teal>>Vec<</teal>>, but <<amber>>{:?}<</amber>> can. It is called the
+  <<bold>>debug format<</bold>>, and it is made for looking inside while you work.
 
       <<purple>>println!<</purple>>(<<green>>"{:?}"<</green>>, <<purple>>vec!<</purple>>[<<blue>>4<</blue>>, <<blue>>9<</blue>>]);  <<dim>>// [4, 9]<</dim>>
 
@@ -111,8 +112,9 @@
       2    12
       3    13
 
-  The old row stays as it is. Without <<amber>>collect<</amber>> at the end nothing happens
-  at all, because the steps wait until somebody asks for the result.
+  The old row stays as it is. Without a last step such as <<amber>>collect<</amber>>
+  nothing happens at all, because the steps wait until somebody asks for
+  the result.
 
 # THE & INSIDE A CLOSURE
 

@@ -25,6 +25,7 @@ TEMPLATE = REPO / "src" / "index.template.html"
 TIERS = ("introductory", "amateur", "intermediate", "experienced", "master")
 TAG = re.compile(r"<<(?:/?[a-z]+|qid:[a-z0-9_]+)>>")
 RULER = re.compile(r"-+(?:-\+-+)*")
+PATTERNS = re.compile(r"'[^']+' {2,}\w")       # a table of LIKE patterns: the pattern, then what it finds
 START = re.compile(r"(SELECT|WITH|CREATE|DELETE|UPDATE)\b(?!\s{2})")
 
 # Drawings that stand under no query: header -> a query that gives them.
@@ -55,6 +56,10 @@ FACTS = [      # (tier, what the lesson says, a query, its first value; ERROR: S
     ("amateur", "Riley Evans gave no phone number", N + "customers WHERE name = 'Riley Evans' AND phone IS NULL", 1),
     ("amateur", "LIKE does not care about capitals, so 's%' and 'S%' find the same rows",
      "SELECT (" + N + "vehicles WHERE model LIKE 's%') = (" + N + "vehicles WHERE model LIKE 'S%')", 1),
+    ("amateur", "letters, digits, spaces, or nothing at all", "SELECT ('K1 b' LIKE 'K%') + ('K' LIKE 'K%') + ('K' LIKE 'K_') + ('K1' LIKE 'K_')", 3),
+    ("amateur", "NOT LIKE '210%' leaves out Riley Evans", N + "customers WHERE name = 'Riley Evans' AND (phone LIKE '210%' OR phone NOT LIKE '210%')", 0),
+    ("amateur", "10 and 20 have the average 15", "SELECT AVG(x) FROM (SELECT 10 AS x UNION ALL SELECT 20)", 15),
+    ("intermediate", "An id is never empty in a real row", N + "vehicles WHERE id IS NULL", 0),
     ("amateur", "Job 2 costs 850", "SELECT total_cost FROM work_orders WHERE id = 2", 850),
     ("amateur", "The answers are 2 and 1. There are eight makes",
      "SELECT SUM(make = 'Toyota') || SUM(make = 'Honda') || COUNT(DISTINCT make) FROM vehicles", "218"),
@@ -157,7 +162,7 @@ def lesson_problems(tier: str, text: str, tables: str) -> list[str]:
             if isinstance(answer, str) or answer is None or not answer[1]:
                 out.append(f"[OUT] {at}: {block[0]!r} ... gives {answer}")
                 answer = None
-        elif not code.startswith(("CASE ", "WITH  ", "SELECT  ", "FROM ", "WHERE ", "COUNT(", "SUM(", "RANK() ", "total_cost ", "vehicles.")):
+        elif not all(map(PATTERNS.match, block)) and not code.startswith(("CASE ", "WITH  ", "SELECT  ", "FROM ", "WHERE ", "COUNT(", "SUM(", "RANK() ", "total_cost ", "vehicles.")):
             out.append(f"[OUT] {at}: a block that is no query, no drawing and no known form: {block[0]!r}")
     return out
 
@@ -219,6 +224,7 @@ def selftest(data: dict) -> tuple[list[str], int]:
         ("OUT", "a wrong round of the recursion", lesson("master", "4     | 8        | no", "4     | 8        | yes")),
         ("OUT", "a car of somebody else", lesson("intermediate", "3  | 2           | Supra", "3  | 1           | Supra")),
         ("OUT", "a drawing that nobody checks", lesson("amateur", "# THE TOP FEW", "      a | b\n      --+--\n      1 | 2\n\n# THE TOP FEW")),
+        ("OUT", "a pattern with no word beside it", lesson("amateur", "'%RS'   ends with RS", "'%RS'")),
         ("SAYS", "a sentence that is gone", lesson("amateur", "Job 10 costs exactly", "Job 11 costs exactly")),
         ("SAYS", "a table that has changed", lambda d: d.update(tables=d["tables"].replace("'Completed',1500.00", "'Completed',1501.00"))),
         ("L-34", "a prompt without its table", q("sql_intro_04", "prompt", "vehicles", "cars")),

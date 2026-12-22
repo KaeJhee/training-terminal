@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rS8UmfBEStHNfZfmvZ79yMIRhGhD05u63WdTuZlRatU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u8kManYJMXWz3iOHHEKzzQoJMKLikMeHFBebMwJuQp4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"09b6321d06fd","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"9dbab7b46751","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -2301,7 +2301,7 @@
           hints:[
             "The check runs your code again with another list, so do not type the names yourself.",
             "for, a name of your choice, in, the list, a colon. The block below it runs once for each value. Each print starts a new line. See FOR LOOPS in the Amateur concepts.",
-            "`for tool in toolbox:` with `print(tool.upper())` below it prints each value in capital letters. Go through the list of the task and print each value as it is." ],
+            "`for tool in toolbox:` with `print('Tool:', tool)` below it prints a word and then the value. Go through the list of the task and print only the value." ],
           prompt:"Given mechanics = ['Kris', 'Alex', 'Sam'], use a for loop to print each name on a line of its own.",
           setup:"mechanics = ['Kris', 'Alex', 'Sam']",
           hint:"for item in list: print(item)",
@@ -2747,7 +2747,7 @@
           tags:["aggregation"],
           hints:[
             "You need one number, not the rows themselves.",
-            "COUNT(*) stands after SELECT, where a column would stand. The answer is one row with one number. See COUNTING, SHOWN.",
+            "COUNT(*) stands after SELECT, where a column would stand. The answer is one row with one number. See COUNTING ROWS.",
             "`SELECT COUNT(*) FROM mechanics;` returns 6, the number of mechanics. The same shape works on any table." ],
           prompt:"Count the rows in the vehicles table.", hint:"COUNT(*) counts rows.", expected_query:"SELECT COUNT(*) FROM vehicles" },
         { id:'sql_intro_05',
@@ -2789,7 +2789,7 @@
           tags:["aggregation", "filtering"],
           hints:[
             "Two steps in one query: keep only some rows, then say how many are left.",
-            "WHERE drops rows first, and COUNT(*) counts the rest. The answer is a single number. See COUNTING, SHOWN.",
+            "WHERE drops rows first, and COUNT(*) counts the rest. The answer is a single number. See COUNTING ROWS.",
             "`SELECT COUNT(*) FROM vehicles WHERE make = 'Toyota';` counts only the Toyotas and returns 2." ],
           prompt:"Count the jobs in the work_orders table whose status is 'Open'.", expected_query:"SELECT COUNT(*) FROM work_orders WHERE status = 'Open'" },
       ],
@@ -2814,7 +2814,7 @@
           tags:["pattern-matching"],
           hints:[
             "You know only the start of the text, not all of it. So = will not do.",
-            "LIKE compares with a pattern. In it, % stands for any letters that follow. 'X%' means: starts with X. See SEARCHING IN TEXT.",
+            "LIKE compares with a pattern. In it, % stands for anything that follows, spaces too. 'X%' means: starts with X. See SEARCHING IN TEXT.",
             "`SELECT * FROM mechanics WHERE name LIKE 'G%';` finds mechanics whose name starts with G." ],
           prompt:"Find all customers whose name starts with K. Show all columns.", hint:"LIKE with a % wildcard.",
           expected_query:"SELECT * FROM customers WHERE name LIKE 'K%'" },
@@ -2855,7 +2855,7 @@
           hints:[
             "The letters can stand anywhere in the make, so there may be other letters before and after them.",
             "In a pattern, % on both sides ('%abc%') means: somewhere in the text. LIKE does not care about capitals here. LOWER(column) also turns the text into small letters. See SEARCHING IN TEXT.",
-            "`SELECT * FROM customers WHERE LOWER(name) LIKE '%an%';` finds customers with an somewhere in their name." ],
+            "`SELECT * FROM customers WHERE LOWER(name) LIKE '%an%';` finds customers with the letters an somewhere in their name." ],
           prompt:"Find all vehicles whose make has the letters iss somewhere in it, in capitals or small letters. Show all columns.", hint:"LIKE with % on both sides. SQLite's LIKE already ignores case for ASCII letters; LOWER() makes that explicit.",
           expected_query:"SELECT * FROM vehicles WHERE LOWER(make) LIKE '%iss%'" },
         { id:'sql_am_09',
@@ -4031,7 +4031,7 @@
         hints:[
           "The new function needs a memory that stays between the calls.",
           "Make the Map inside memoize, before you return the new function. In the new function ask cache.has(x) first. If it is not there, call fn(x) and store the result with set. See FUNCTIONS AS VALUES in the Master concepts.",
-          "`function once(fn) { let done = false, val; return x => { if (!done) { val = fn(x); done = true } return val } }` keeps one single result. You keep one for each argument." ],
+          "`function once(fn) { let done = false; let val; return x => { if (!done) { val = fn(x); done = true } return val } }` keeps one single result. You keep one for each argument." ],
         prompt:"Define a function memoize(fn) that returns a new function. fn " +
                "takes one argument. The new function gives the same results as " +
                "fn, but keeps them in a Map. When it gets an argument for the " +
@@ -4079,7 +4079,7 @@
         hints:[
           "Work out two numbers for the whole array first. Then change each element with them.",
           "First the mean. Then the mean of the squared distances from it, and Math.sqrt of that. Last a map with (x - mean) / stddev. See MEAN, SPREAD AND LAYER NORMALISATION in the Master concepts.",
-          "`const min_max = xs => { const lo = Math.min(...xs), hi = Math.max(...xs); return xs.map(x => (x - lo) / (hi - lo)) }` also works out two numbers and then maps. Yours are the mean and the standard deviation." ],
+          "`const min_max = xs => { const lo = Math.min(...xs); const hi = Math.max(...xs); return xs.map(x => (x - lo) / (hi - lo)) }` also works out two numbers and then maps. Yours are the mean and the standard deviation." ],
         prompt:"Define a function layer_norm(xs) that returns a new array. " +
                "Each new element is (x - mean) / stddev. mean is the average " +
                "of xs. stddev, the standard deviation, is the square root of " +
@@ -4218,7 +4218,7 @@
           "hints":[
             "true and false are written in small letters, with no quote marks.",
             "let makes the box: let name = value;. A yes or no is written true or false. See BINDING VALUES in the Introductory concepts.",
-            "`let in_stock = false;` fills another box with the other answer. Use the prompt's name and value." ],
+            "`let in_stock = false;` fills another box with the other answer. Use the task's name and value." ],
           "prompt":"Bind a variable named shop_open to true.",
           "hint":"Rust booleans are lowercase: true and false (not True/False).",
           "assertion":{
@@ -4249,7 +4249,7 @@
           "hints":[
             "A box is closed once it is filled. Which small word keeps it open?",
             "mut stands between let and the name: let mut name = value;. See BINDING VALUES in the Introductory concepts.",
-            "`let mut retries = 3; retries = 2;` makes an open box and then changes it. You need only the first of the two lines, with the prompt's name and value." ],
+            "`let mut retries = 3; retries = 2;` makes an open box and then changes it. You need only the first of the two lines, with the task's name and value." ],
           "prompt":"Bind a mutable variable named counter to 0.",
           "hint":"Rust requires you to mark variables as mutable explicitly with `mut`.",
           "assertion":{
@@ -4315,7 +4315,7 @@
           "hints":[
             "Printing uses a word that ends in !",
             "The text goes in round brackets and quote marks, and a semicolon ends the line. With nothing to fill in, you need no {}. See PRINTING in the Introductory concepts.",
-            "`println!(\"Bay {} ready\", 2);` shows Bay 2 ready. Your text has no hole, so leave out the {} and the 2, and use the prompt's text." ],
+            "`println!(\"Bay {} ready\", 2);` shows Bay 2 ready. Your text has no hole, so leave out the {} and the 2, and use the task's text." ],
           "prompt":"Print the text Shop open using println!. Write it exactly like that, with a capital S.",
           "hint":"`println!` is a macro (note the `!`). String literals use double quotes.",
           "assertion":{
@@ -4344,7 +4344,7 @@
             "One ready-made command, ending in !, builds a row from a list of values.",
             "vec! takes square brackets, with commas between the values. You may write the type Vec<i32> after the name, or leave it out. See A ROW OF VALUES: VEC in the Introductory concepts.",
             "`let ports: Vec<i32> = vec![80, 443];` makes a row of two. Change the name and the values." ],
-          "prompt":"Define a Vec<i32> named values that holds 1, 2 and 3. It never has to change, so leave out mut.",
+          "prompt":"Bind a variable named values, of type Vec<i32>, to a row that holds 1, 2 and 3. It never has to change, so leave out mut.",
           "hint":"`Vec<T>` is Rust's growable array. The `vec![]` macro is the idiomatic constructor. Integer literals default to `i32`, so `let values = vec![1, 2, 3];` is already a `Vec<i32>`; writing `: Vec<i32>` states it.",
           "assertion":{
             "type":"pattern",
@@ -4465,7 +4465,7 @@
           "hints":[
             "A match hands back a value, so all of it can stand behind let label =. What covers the other numbers?",
             "Each arm is case => value, with a comma after it. The last arm starts with _ and takes the rest. A semicolon ends the let line. See CHOOSING WITH MATCH in the Introductory concepts.",
-            "`let size = match k { 0 => \"empty\", _ => \"full\" };` has two arms. You need three, with the names and texts of the prompt." ],
+            "`let size = match k { 0 => \"empty\", _ => \"full\" };` has two arms. You need three, with the names and texts of the task." ],
           "prompt":"An i32 named n is given. Use match on n to bind a variable named label to a text: \"one\" when n is 1, \"two\" when n is 2, and \"many\" for every other number.",
           "hint":"`match` is an expression — it produces a value, so you can `let label = match n { ... };`. The wildcard arm `_ => ...` covers everything else and is required for exhaustiveness.",
           "assertion":{
@@ -4530,7 +4530,7 @@
           "hints":[
             "Two lines: make the empty row, then add to it. Which word lets a box change?",
             "new belongs to the type Vec, so it comes after ::. push belongs to your row, so it comes after a dot. See GROWING A VEC in the Amateur concepts.",
-            "`let mut ids: Vec<i32> = Vec::new(); ids.push(10); ids.push(20);` adds two values. Change the name, and push only the value of the prompt." ],
+            "`let mut ids: Vec<i32> = Vec::new(); ids.push(10); ids.push(20);` adds two values. Change the name, and push only the value of the task." ],
           "prompt":"Create an empty mutable Vec<i32> named scores using Vec::new(). Then push 5 onto it.",
           "hint":"`Vec::new()` makes an empty vector, and the binding needs `mut` so you can push to it. Rust infers the element type from the first `push`, so `let mut scores = Vec::new();` works; `: Vec<i32>` (or `Vec::<i32>::new()`) states it up front. Only with no push and no annotation would the compiler have nothing to infer from.",
           "assertion":{
@@ -4561,8 +4561,8 @@
           "hints":[
             "A text in quote marks is only borrowed. Turn it into text of your own.",
             "String::from(text) makes a String, and text.to_string() does so too. See TEXT YOU OWN: STRING in the Amateur concepts.",
-            "`let farewell = String::from(\"Bye\"); println!(\"{}\", farewell);` makes a text and shows it. You need only the first line, with the prompt's name and text." ],
-          "prompt":"Create a String named greeting from the text \"Hello\". The text alone is not enough: it is a &str, and you need one that you own.",
+            "`let farewell = String::from(\"Bye\"); println!(\"{}\", farewell);` makes a text and shows it. You need only the first line, with the task's name and text." ],
+          "prompt":"Create a String named greeting from the text \"Hello\". The text alone is not enough: it is a &str, and you need one that you own. It never has to change, so leave out mut.",
           "hint":"An owned `String` is heap-allocated and growable, distinct from `&str` (a borrowed string slice). Convert with `String::from(\"...\")`, `.to_string()`, or `.to_owned()` — all accepted, with or without `: String`. `.into()` works too, but only with the `: String` annotation, because `into` needs to know its target type.",
           "assertion":{
             "type":"pattern",
@@ -4592,8 +4592,8 @@
           "tags":["collections"],
           "hints":[
             "A row knows how many values it has. Ask it with a dot.",
-            "The method is called len. It needs round brackets, although nothing goes in. A Vec has no .length() and no .size(). See GROWING A VEC in the Amateur concepts.",
-            "`let nothing_left = crates.is_empty();` asks a row another question. Use the method that counts, and the prompt's names." ],
+            "The method is called len. It needs round brackets, although nothing goes in. A Vec has no .length() and no .size(). See HOW MANY VALUES: LEN in the Amateur concepts.",
+            "`let nothing_left = crates.is_empty();` asks a row another question. Use the method that counts, and the task's names." ],
           "prompt":"A Vec<i32> named items is given. Bind a variable named count to its length: the number of values in it.",
           "hint":"`Vec::len()` returns the number of elements as `usize`. Call it as a method: `items.len()`.",
           "assertion":{
@@ -4622,7 +4622,7 @@
           "hints":[
             "The number goes into an envelope. Which word makes a full one?",
             "An Option is Some(value) or None. You may write its type, Option<i32>, after the name, or leave it out. See OPTION: MAYBE A VALUE in the Amateur concepts.",
-            "`let missing: Option<i32> = None;` makes an empty one. Make a full one, with the prompt's name and value." ],
+            "`let missing: Option<i32> = None;` makes an empty one. Make a full one, with the task's name and value." ],
           "prompt":"Bind a variable named maybe_first to the Option value Some(42).",
           "hint":"`Option<T>` represents a value that might be missing. `Some(x)` wraps a present value; `None` represents absence. Both are constructors of the `Option` enum.",
           "assertion":{
@@ -4653,7 +4653,7 @@
           "hints":[
             "Only the full envelope matters here, so there is no else.",
             "if let Some(name) = option { ... } opens the envelope, gives the value a name and runs the lines. For None nothing happens. See OPTION: MAYBE A VALUE in the Amateur concepts.",
-            "`if let Some(port) = saved { println!(\"port {}\", port); } else { println!(\"none\"); }` handles both cases. Drop the else, and use the names and the text of the prompt." ],
+            "`if let Some(port) = saved { println!(\"port {}\", port); } else { println!(\"none\"); }` handles both cases. Drop the else, and use the names and the text of the task." ],
           "prompt":"An Option<f64> named confidence is given. It says how sure a model is, and it may be missing. Use if let to print the value when there is one: call it c, and run println!(\"conf: {}\", c);",
           "hint":"`if let Some(name) = expr { body }` runs the body only when `expr` matches `Some(...)`, binding the inner value to `name`. It's the lightweight alternative to `match` when you only care about one arm.",
           "assertion":{
@@ -4683,7 +4683,7 @@
           "hints":[
             "One arm for the full envelope, one for the empty one.",
             "Some(_) fits any value. The whole match stands behind let, and a semicolon ends the line. See OPTION: MAYBE A VALUE in the Amateur concepts.",
-            "`let shown = match outcome { Ok(_) => \"fine\", Err(_) => \"broken\" };` does this for a Result. Use the two cases of an Option, and the names and texts of the prompt." ],
+            "`let shown = match outcome { Ok(_) => \"fine\", Err(_) => \"broken\" };` does this for a Result. Use the two cases of an Option, and the names and texts of the task." ],
           "prompt":"An Option<i32> named kind is given. Use match to bind a variable named label to a &str: \"some\" when there is a value, \"none\" when there is not. Write one arm for Some and one for None. You do not need the value itself, so put _ in its place.",
           "hint":"A `match` on `Option<T>` has two arms: `Some(_) => ...` for the present case and `None => ...` for the absent case. Use the wildcard `_` when you don't need the inner value.",
           "assertion":{
@@ -4776,7 +4776,7 @@
           "hints":[
             "The dot works on a borrowed row as it does on your own.",
             "first answers with an Option, because the row may be empty. Do not open it: here the whole Option goes into the box. See OPTION: MAYBE A VALUE in the Amateur concepts.",
-            "`let newest = events.last();` asks for the last value. You want the first one, with the prompt's names." ],
+            "`let newest = events.last();` asks for the last value. You want the first one, with the task's names." ],
           "prompt":"A &Vec<f64> named logits is given: a borrowed row with the raw scores of a model. Bind a variable named first_logit to what logits.first() gives.",
           "hint":"`.first()` on a slice/Vec returns `Option<&T>` — an Option wrapping a borrowed reference, not the value itself. Empty vector → `None`; non-empty → `Some(&first_value)`. This is the first place you'll see `Option` carrying a reference.",
           "assertion":{
@@ -4807,7 +4807,7 @@
           "hints":[
             "Two cases, two arms, and a text in each.",
             "Each arm is case => text, with a comma after it. Some(_) fits any value inside. See OPTION: MAYBE A VALUE in the Amateur concepts.",
-            "`let safe = match reading { Some(v) => v, None => 0.0 };` takes the value out. You give a text in both arms, and nothing of the value. Use the prompt's names and texts." ],
+            "`let safe = match reading { Some(v) => v, None => 0.0 };` takes the value out. You give a text in both arms, and nothing of the value. Use the task's names and texts." ],
           "prompt":"An Option<f64> named prediction is given: the answer of a model, which may be missing. Use match to bind a variable named status to a &str: \"predicted\" for Some, \"unknown\" for None. You do not need the value itself, so put _ in its place.",
           "hint":"Same `match` shape as rs_ama_06, applied here to a model output. In Intermediate tier you'll see closures like `|x| x * 2` and iterator chains like `vec.iter().filter(...)` — both are the building blocks for processing collections of these predictions.",
           "assertion":{
@@ -4869,7 +4869,7 @@
           "hints":[
             "A loan to read is not enough here. Which loan lets a function write?",
             "The loan to write is &mut, and it stands before the type. No -> means that nothing comes back. See OWNERSHIP AND BORROWING in the Intermediate concepts.",
-            "`fn clear_all(queue: &mut Vec<String>) { queue.clear(); }` empties a borrowed row. Use the prompt's names and type, and push instead." ],
+            "`fn clear_all(queue: &mut Vec<String>) { queue.clear(); }` empties a borrowed row. Use the task's names and type, and push instead." ],
           "prompt":"Define a function named add_five that borrows a Vec<i32> named items so that it may change it. The function pushes 5 onto items and returns nothing.",
           "hint":"`&mut T` is an exclusive (mutable) borrow — only one can exist at a time, and no shared `&T` borrows can coexist with it. That's the borrow checker's core invariant.",
           "assertion":{
@@ -4898,7 +4898,7 @@
           "hints":[
             "Walk along the row, then take the step that adds up. It has to know which type to make.",
             "sum can make several types. Write the one you want after the name, or in the call: .sum::<i32>(). See ITERATORS in the Intermediate concepts.",
-            "`let product: i32 = ys.iter().product();` multiplies all the values. Take the step that adds, and the prompt's names." ],
+            "`let product: i32 = ys.iter().product();` multiplies all the values. Take the step that adds, and the task's names." ],
           "prompt":"A Vec<i32> named xs is given. Bind a variable named total, of type i32, to the sum of its values. Use .iter() and .sum().",
           "hint":"`.iter()` produces an iterator over `&i32` references. `.sum()` consumes the iterator and returns the total. `.sum()` can produce several types, so it needs to be told which: the annotation `: i32` does that, and so does the turbofish `.sum::<i32>()`.",
           "assertion":{
@@ -5001,7 +5001,7 @@
           "hints":[
             "Multiply in one step, add up in the next.",
             "map gets one borrowed value at a time, and you can multiply it by itself as it is. sum needs a type, so write it after the name. See MAP: CHANGE EVERY VALUE in the Intermediate concepts.",
-            "`let cubes: f64 = ys.iter().map(|&y| y * y * y).sum();` adds up cubes. You want squares, with the prompt's names." ],
+            "`let cubes: f64 = ys.iter().map(|&y| y * y * y).sum();` adds up cubes. You want squares, with the task's names." ],
           "prompt":"A &Vec<f64> named xs is given. Bind a variable named ss, of type f64, to the sum of squares of xs: multiply each value by itself, then add up the results. Use .iter(), .map() and .sum().",
           "hint":"`.map` hands its closure a `&f64`. `|&x| x * x` pattern-matches the reference away; `|x| x * x` works too, because `&f64 * &f64` is implemented. (`|&&x|` is the `filter` shape and does not compile here.) The annotation `: f64`, or `.sum::<f64>()`, tells `.sum()` what to produce.",
           "assertion":{
@@ -5040,7 +5040,7 @@
             "Carry the total along the row yourself, starting from zero.",
             "fold takes the start and a closure with two inputs: the running value, then the next value. What the closure gives is the new running value. See FOLD: CARRY A VALUE ALONG in the Intermediate concepts.",
             "`let product: f64 = ys.iter().fold(1.0, |acc, &y| acc * y);` multiplies. Which start and which sign does a sum need?" ],
-          "prompt":"A &Vec<f64> named xs is given. Bind a variable named total, of type f64, to the sum of xs. Use .iter() and .fold(). The running value, the accumulator, starts at 0.0.",
+          "prompt":"A &Vec<f64> named xs is given. Bind a variable named total, of type f64, to the sum of xs. Use .iter() and .fold(). The running value, the accumulator, starts at 0.0. Write the type down.",
           "hint":"`.fold(init, |acc, &x| ...)` threads an accumulator through the iterator: each step receives the running `acc` and the next element. `.fold` hands the closure a `&f64`; `&x` pattern-matches it into a plain `f64`. `|acc, x| acc + x` also works (`f64 + &f64` is implemented); `|acc, &&x|` does not compile.",
           "assertion":{
             "type":"pattern",
@@ -5072,8 +5072,8 @@
           "tags":["closures"],
           "hints":[
             "Fill the row, make the closure, call it. One word makes the closure own what it uses.",
-            "move stands before the bars, and || says that nothing goes in. You call a closure like a function. See CLOSURES in the Intermediate concepts.",
-            "`let tags = vec![\"a\", \"b\"]; let show = move || println!(\"{}\", tags.len()); show();` prints a length. Print the whole row with {:?}, and use the prompt's names and values." ],
+            "move stands before the bars, and || says that nothing goes in. You call a closure like a function. See CLOSURES and SHOWING A WHOLE ROW in the Intermediate concepts.",
+            "`let tags = vec![\"a\", \"b\"]; let show = move || println!(\"{}\", tags.len()); show();` prints a length. Print the whole row with {:?}, and use the task's names and values." ],
           "prompt":"Write three lines. Bind weights to a Vec<f64> that holds 0.1, 0.2, 0.3. Then bind print_weights to a move closure that takes nothing and prints weights: the text in its println! is \"{:?}\". Then call it with print_weights().",
           "hint":"Without `move`, a closure *borrows* its captures; with `move`, it *owns* them. That matters when the closure must outlive the scope that created it (returned from a function, sent to a thread). Here the closure is called right away, so it would also work without `move` — the prompt asks for `move` to practice the syntax. For Copy types like `f64` or `i32`, `move` copies.",
           "assertion":{
@@ -5106,7 +5106,7 @@
           "hints":[
             "Keep the values that pass the test, then count them.",
             "The closure of filter gets each value behind two &. Take both off in the bars, or read through them with **. See FILTER: KEEP SOME VALUES in the Intermediate concepts.",
-            "`let cold = temps.iter().filter(|&&t| t < -5.0).count();` counts very cold days. Turn the sign around, and use the prompt's names and number." ],
+            "`let cold = temps.iter().filter(|&&t| t < -5.0).count();` counts very cold days. Turn the sign around, and use the task's names and number." ],
           "prompt":"A &Vec<f64> named scores is given. Bind a variable named high to the count of scores greater than 0.5. Use .iter(), .filter() with a closure, and .count().",
           "hint":"Same shape as rs_int_05: `.filter` on `.iter()` hands the closure `&&f64`. `|&&s| s > 0.5`, `|&s| *s > 0.5` and `|s| **s > 0.5` are all accepted.",
           "assertion":{
@@ -5139,7 +5139,7 @@
           "hints":[
             "A closure can use the boxes around it. You do not have to pass scale in.",
             "map changes each value, and collect builds the new row. The type after the name tells collect what to build. See CLOSURES and MAP: CHANGE EVERY VALUE in the Intermediate concepts.",
-            "`let shifted: Vec<f64> = xs.iter().map(|&x| x + offset).collect();` adds a captured number. Multiply instead, with the prompt's names." ],
+            "`let shifted: Vec<f64> = xs.iter().map(|&x| x + offset).collect();` adds a captured number. Multiply instead, with the task's names." ],
           "prompt":"A &Vec<f64> named logits is given: the raw scores of a model. An f64 named scale is given too. Bind a variable named scaled, of type Vec<f64>, to a new row that holds each value of logits times scale. Use .iter(), .map() with a closure that uses scale, and .collect().",
           "hint":"The closure captures `scale` from the enclosing scope automatically — a regular borrow capture works here because `scale` outlives the closure and `f64` is Copy anyway, so `move` is unnecessary. `|&x| x * scale` and `|x| x * scale` both compile (`&f64 * f64` is implemented). In Experienced tier you'll see how to write a generic version via trait bounds like `<T: Mul<Output = T>>`.",
           "assertion":{
@@ -5174,7 +5174,7 @@
           "hints":[
             "A trait only promises. What ends the line of a method that has no body?",
             "trait Name { ... } holds the lines of its methods. Each one starts with fn, like a function. See TRAITS in the Experienced concepts.",
-            "`trait Named { fn name(&self) -> &str; fn id(&self) -> i32; }` promises two methods. You need one, with the prompt's names and a String that comes back." ],
+            "`trait Named { fn name(&self) -> &str; fn id(&self) -> i32; }` promises two methods. You need one, with the task's names and a String that comes back." ],
           "prompt":"Define a trait named Greeter with one required method: greet takes &self and returns a String.",
           "hint":"Traits define interfaces — methods that types can implement. `&self` borrows the instance.",
           "assertion":{
@@ -5203,7 +5203,7 @@
           "hints":[
             "One block joins the trait and the type. In it, the method gets its body.",
             "The block starts with impl Trait for Type. The first line of the method is the same as in the trait. See TRAITS in the Experienced concepts.",
-            "`impl Named for Robot { fn name(&self) -> &str { \"r2\" } fn id(&self) -> i32 { 7 } }` keeps the promise of another trait. Use the prompt's names, and return a String." ],
+            "`impl Named for Robot { fn name(&self) -> &str { \"r2\" } fn id(&self) -> i32 { 7 } }` keeps the promise of another trait. Use the task's names, and return a String." ],
           "prompt":"The trait Greeter and the struct Person exist already. Greeter has one method, greet(&self) -> String. Implement Greeter for Person, so that greet returns the String \"hi\". Use String::from or .to_string().",
           "hint":"`impl Trait for Type` defines how a type satisfies a trait. Either `String::from(\"hi\")` or `\"hi\".to_string()` works.",
           "assertion":{
@@ -5262,7 +5262,7 @@
           "hints":[
             "The struct only borrows the text, so the lifetime has to be written down, in two places.",
             "The lifetime stands in angle brackets behind the name of the struct, and again right behind the & of the field. See LIFETIMES in the Experienced concepts.",
-            "`struct Page<'p> { words: &'p Vec<String> }` borrows a row of texts. Use the prompt's name and lifetime, and the type of a string slice." ],
+            "`struct Page<'p> { words: &'p Vec<String> }` borrows a row of texts. Use the task's name and lifetime, and the type of a string slice." ],
           "prompt":"Define a struct named Doc with the lifetime 'a. It has one field, with a name of your choice, that holds a string slice (a &str) with that lifetime.",
           "hint":"Structs holding references must declare a lifetime parameter. The convention is `'a`.",
           "assertion":{
@@ -5383,7 +5383,7 @@
           "hints":[
             "The block carries the name of the struct. Inside it, the method reaches the field through self.",
             "There is no trait here, so the block starts with impl and the name of the type. += adds to what is in a field. See METHODS: THE IMPL BLOCK in the Experienced concepts.",
-            "`impl Counter { fn reset(&mut self) { self.hits = 0; } }` puts a new value into a field. Use the prompt's names, take x along, and add it to the field." ],
+            "`impl Counter { fn reset(&mut self) { self.hits = 0; } }` puts a new value into a field. Use the task's names, take x along, and add it to the field." ],
           "prompt":"The struct Accumulator is given. It has one field: total, an f64. Write an impl block for it with one method, add. It takes &mut self and x: f64, adds x to self.total, and returns nothing.",
           "hint":"`&mut self` borrows the instance mutably so the method can modify its fields. Compare to `&self` (read-only borrow) — you need the `mut` form to assign to `self.total`.",
           "assertion":{
@@ -5413,8 +5413,8 @@
           "hints":[
             "The block needs two things: type Item and next. In next, first ask whether current is still less than max.",
             "next takes &mut self and returns an Option<usize>. Keep the number in a box before you change the field, then return it in Some. See AN ITERATOR OF YOUR OWN in the Experienced concepts.",
-            "`impl Iterator for Countdown { type Item = i32; fn next(&mut self) -> Option<i32> { if self.n == 0 { None } else { self.n -= 1; Some(self.n) } } }` counts down and stops at 0. You count up and stop at max." ],
-          "prompt":"The struct EpochIter { current: usize, max: usize } is given. An epoch is one round of training. Implement Iterator for EpochIter, with type Item = usize. Write next as one if with an else. While current is less than max, it returns the current number in Some, and raises current by 1 with +=. Otherwise it returns None.",
+            "`impl Iterator for Countdown { type Item = i32; fn next(&mut self) -> Option<i32> { if self.n > 0 { let now = self.n; self.n -= 1; Some(now) } else { None } } }` counts down and stops after 1. You count up and stop before max." ],
+          "prompt":"The struct EpochIter { current: usize, max: usize } is given. An epoch is one round of training. Implement Iterator for EpochIter, with type Item = usize. Write next as one if with an else. The if asks whether current is less than max. Then next keeps the current number in a box, raises current by 1 with +=, and returns the kept number in Some. Otherwise it returns None.",
           "hint":"`impl Iterator for T` requires two things: an associated type `type Item = ...;` declaring what the iterator yields, and `fn next(&mut self) -> Option<Self::Item>`. Return `Some(value)` to yield, `None` to stop.",
           "assertion":{
             "type":"pattern",
@@ -5446,7 +5446,7 @@
             "Reading a number can fail. One sign passes the error on to the caller.",
             "The ? stands right behind the call. It gives you the number, or leaves the function with the Err. The number then goes back in Ok. See RETURNING RESULTS in the Experienced concepts.",
             "`fn parse_port(s: &str) -> Result<i32, std::num::ParseIntError> { let p: i32 = s.trim().parse()?; Ok(p) }` reads a whole number, without the spaces around it. Change the name and both types, and call s.parse() directly." ],
-          "prompt":"Define a function named parse_lr that takes s: &str and returns Result<f64, std::num::ParseFloatError>. It reads s as an f64 with s.parse(), passes any error on with ?, and returns the number in Ok. (lr is short for learning rate.)",
+          "prompt":"Define a function named parse_lr that takes s: &str and returns Result<f64, std::num::ParseFloatError>. It reads s as an f64 with s.parse(), passes any error on with ?, and returns the number in Ok. Write no type in the call of parse: the type after -> already says f64. (lr is short for learning rate.)",
           "hint":"The `?` operator propagates: on Ok(v) it gives you v, on Err(e) it returns that error from your function early — it does NOT panic (that's what .unwrap() does). So `let v = s.parse()?;` then `Ok(v)`. In Master tier you'll see `?` used inside async functions and combined with owned-sharing wrappers like Rc/Arc/Box.",
           "assertion":{
             "type":"pattern",
@@ -5484,7 +5484,7 @@
           "hints":[
             "One word in front of fn makes a function that can wait.",
             "Behind that word everything looks like a normal function, with -> and the type that comes back. See ASYNC AND AWAIT in the Master concepts.",
-            "`async fn fetch_ids() -> Vec<i32> { vec![7, 8, 9] }` has other numbers in its row. Use the prompt's name, type and values." ],
+            "`async fn fetch_ids() -> Vec<i32> { vec![7, 8, 9] }` has other numbers in its row. Use the task's name, type and values." ],
           "prompt":"Define an async function named load_checkpoint that takes nothing and returns a Vec<f64>. Its answer is vec![0.0, 1.0]: two numbers of a saved model.",
           "hint":"`async fn` declares a function that returns a Future instead of running immediately — the caller drives it with `.await`. The signature is `async fn name() -> T`; the body looks like any other function body.",
           "assertion":{
@@ -5512,7 +5512,7 @@
           "hints":[
             "The word that waits comes after the call, not before it.",
             ".await has a dot in front and no round brackets of its own. See ASYNC AND AWAIT in the Master concepts.",
-            "`let n = fetch_ids().await.len();` waits for a row and then asks for its length. You want the row itself, with the prompt's names." ],
+            "`let n = fetch_ids().await.len();` waits for a row and then asks for its length. You want the row itself, with the task's names." ],
           "prompt":"You are inside an async function, and load_checkpoint() from the last question is given. Call it, await its result, and bind the Vec<f64> that you get to a variable named weights.",
           "hint":"Rust's await is POSTFIX: `expr.await`, not `await expr`. This differs from Python/JavaScript, where await is a prefix keyword. Chain it onto the call: `something().await`.",
           "assertion":{
@@ -5542,7 +5542,7 @@
           "hints":[
             "The type on the left hides the Relu. The call on the right puts it on the heap.",
             "A Box<dyn Trait> holds any value that has the trait. A struct without fields is made by writing its name. See ANY TYPE WITH THIS TRAIT: DYN in the Master concepts.",
-            "`let shape: Box<dyn Shape> = Box::new(Circle { r: 1.0 });` boxes a struct that has a field. Use the prompt's names. Your struct has none." ],
+            "`let shape: Box<dyn Shape> = Box::new(Circle { r: 1.0 });` boxes a struct that has a field. Use the task's names. Your struct has none." ],
           "prompt":"The trait Activation is given, with the method apply(&self, x: f64) -> f64. The struct Relu is given too: it has no fields, and it implements Activation. Bind a variable named layer, of type Box<dyn Activation>, to a Relu on the heap. Use Box::new.",
           "hint":"`Box<dyn Trait>` is a trait object — a heap-allocated value accessed through its trait interface, with the concrete type erased. `dyn` marks dynamic dispatch. Construct with `Box::new(value)`.",
           "assertion":{
@@ -5571,7 +5571,7 @@
           "hints":[
             "Two lines. The second one copies no numbers, it only adds an owner.",
             "Rc::new makes the first handle, and the row goes into its round brackets. Rc::clone borrows that handle and gives you another one. See SEVERAL OWNERS: RC AND ARC in the Master concepts.",
-            "`let names = Rc::new(vec![\"a\"]); let owners = Rc::strong_count(&names);` counts the owners. Make a second handle instead, with the prompt's names." ],
+            "`let names = Rc::new(vec![\"a\"]); let owners = Rc::strong_count(&names);` counts the owners. Make a second handle instead, with the task's names." ],
           "prompt":"Bind table to an Rc<Vec<f64>> that holds vec![0.1, 0.2], a table that two parts of a model share. Then bind table_ref to a second handle on the same data with Rc::clone(&table). The line use std::rc::Rc; is there already.",
           "hint":"`Rc<T>` is a reference-counted smart pointer for single-threaded shared ownership. `Rc::clone(&x)` makes a new handle to the SAME data (cheap — it bumps a counter, doesn't deep-copy). Many owners, one allocation.",
           "assertion":{
@@ -5603,7 +5603,7 @@
           "hints":[
             "The data will be used by several threads. Which of the two counting pointers may do that?",
             "Arc is made like Rc: new belongs to the type, and the row goes into the round brackets. See SEVERAL OWNERS: RC AND ARC in the Master concepts.",
-            "`let config = Rc::new(vec![1.0]);` stays inside one thread. Take the other type, and the prompt's name and values." ],
+            "`let config = Rc::new(vec![1.0]);` stays inside one thread. Take the other type, and the task's name and values." ],
           "prompt":"Bind weights to an Arc<Vec<f64>> that holds vec![0.5, 0.6]: the numbers of a model that several threads will share. The line use std::sync::Arc; is there already.",
           "hint":"`Arc<T>` is the atomic (thread-safe) counterpart to `Rc<T>`: use `Arc` when shared data crosses threads, `Rc` when it stays single-threaded. The 'A' is for atomic — the refcount uses atomic operations, slightly slower but thread-safe.",
           "assertion":{
@@ -5633,7 +5633,7 @@
           "hints":[
             "Making the pointer is safe. Reading through it is the step that needs the block.",
             "The * in front of p reads the value behind it. The block hands that value back, so it can stand behind let y =. See RAW POINTERS AND UNSAFE in the Master concepts.",
-            "`let n = 7; let q = &n as *const i32; let copy = unsafe { q.read() };` reads with a method. Use the prompt's names, and read with *." ],
+            "`let n = 7; let q = &n as *const i32; let copy = unsafe { q.read() };` reads with a method. Use the task's names, and read with *." ],
           "prompt":"Write three lines. Bind x to 42. Bind p to a raw pointer to x, with &x as *const i32. Then read the value behind p in an unsafe block, and bind it to y.",
           "hint":"Creating a raw pointer is safe; dereferencing one is not — the compiler can't guarantee it's still valid, so deref must go inside `unsafe { }`. Syntax: `&x as *const i32` makes the pointer, `*p` dereferences it.",
           "assertion":{
@@ -5664,7 +5664,7 @@
           "hints":[
             "Only the first line is special. The body is a normal if that hands back a value.",
             "pub and extern \"C\" stand in front of fn, in this order. After them the function looks as usual. See TALKING TO OTHER LANGUAGES: FFI in the Master concepts.",
-            "`#[unsafe(no_mangle)] pub extern \"C\" fn halve(v: f64) -> f64 { v * 0.5 }` does another calculation. Use the prompt's names and its if." ],
+            "`#[unsafe(no_mangle)] pub extern \"C\" fn halve(v: f64) -> f64 { v * 0.5 }` does another calculation. Use the task's names and its if." ],
           "prompt":"Define a function named relu that other languages can call. It is pub extern \"C\", takes x: f64 and returns an f64. Its body is if x > 0.0 { x } else { 0.0 }. A real export also has #[unsafe(no_mangle)] in front. Your answer counts with or without it.",
           "hint":"`extern \"C\"` gives a function the C ABI so it can be called across the FFI boundary (e.g. from C, Python ctypes, or a CUDA host). `pub` exports it. `#[unsafe(no_mangle)]` keeps the symbol named `relu` for the linker; Edition 2024 requires the `unsafe(...)` wrapper, while older editions write `#[no_mangle]`. The body is ordinary Rust.",
           "assertion":{
@@ -5695,7 +5695,7 @@
           "hints":[
             "The type is long. Read it from the inside: a closure, in a Box, in a Vec.",
             "The type stands after the name, as always. vec! builds the row, and the Box::new is its only value. See CLOSURES IN A BOX in the Master concepts.",
-            "`let checks: Vec<Box<dyn Fn(i32) -> bool>> = vec![Box::new(|n| n > 0)];` stores a closure that answers yes or no. Use the prompt's name, type and closure." ],
+            "`let checks: Vec<Box<dyn Fn(i32) -> bool>> = vec![Box::new(|n| n > 0)];` stores a closure that answers yes or no. Use the task's name, type and closure." ],
           "prompt":"Bind a variable named layers to a Vec that holds one closure in a Box: Box::new(|x| x * 2.0). Write the type down: Vec<Box<dyn Fn(f64) -> f64>>.",
           "hint":"`Box<dyn Fn(f64) -> f64>` is a heap-boxed closure behind the Fn trait — needed because closures have anonymous types, so a Vec can't hold them directly without boxing. Each element is `Box::new(|x| ...)`.",
           "assertion":{
@@ -5728,7 +5728,7 @@
           "hints":[
             "Give each value its position, keep the largest pair, then keep only its position.",
             "enumerate makes pairs, and the value is the second half: a.1 and b.1 in the closure of max_by. total_cmp answers directly, partial_cmp needs .unwrap() behind it. See THE LARGEST VALUE: MAX_BY in the Master concepts.",
-            "`let shortest = words.iter().enumerate().min_by_key(|(_, w)| w.len()).map(|(i, _)| i);` finds the position of the shortest word. Use max_by with a comparison of two f64, and the prompt's names." ],
+            "`let shortest = words.iter().enumerate().min_by_key(|(_, w)| w.len()).map(|(i, _)| i);` finds the position of the shortest word. Use max_by with a comparison of two f64, and the task's names." ],
           "prompt":"A &Vec<f64> named logits is given: one score for each answer that a model can give. Find the position of the largest score and bind it to a variable named predicted. Use .iter().enumerate(), then .max_by() that compares the values with .partial_cmp() or .total_cmp(), then .map(|(i, _)| i). The result stays an Option.",
           "hint":"argmax = index of the max. `.enumerate()` pairs each value with its index as `(i, v)`. `.max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())` finds the max by value: `f64` is only `PartialOrd` (NaN has no order), so `partial_cmp` returns an Option and `.unwrap()` panics on NaN. `a.1.total_cmp(b.1)` gives a total order and never panics. `.map(|(i, _)| i)` keeps just the index.",
           "assertion":{
@@ -5763,7 +5763,7 @@
           "hints":[
             "Walk along both rows in step, multiply each pair, then add up.",
             "The closure of map gets a pair, so give both halves a name in round brackets. sum needs a type, so write it after the name. See PAIRS: ZIP AND ENUMERATE in the Master concepts.",
-            "`let gap: f64 = p.iter().zip(q.iter()).map(|(x, y)| (x - y).abs()).sum();` adds up the differences, each without its minus sign. Multiply instead, with the prompt's names." ],
+            "`let gap: f64 = p.iter().zip(q.iter()).map(|(x, y)| (x - y).abs()).sum();` adds up the differences, each without its minus sign. Multiply instead, with the task's names." ],
           "prompt":"Two rows are given, a and b, both of type &Vec<f64>. Bind a variable named dot, of type f64, to their dot product: multiply the two first values, then the two second ones and so on, and add up the results. Use a.iter().zip(b.iter()), .map() with a closure that takes each pair apart, and .sum().",
           "hint":"`a.iter().zip(b.iter())` yields pairs `(&f64, &f64)`. A tuple-destructuring closure `|(x, y)| x * y` unpacks each pair and multiplies. `.sum()` totals the products. The annotation `: f64` tells `.sum()` its output type. This is the dot product — the inner loop of every matrix multiply and dense layer.",
           "assertion":{

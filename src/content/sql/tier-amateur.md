@@ -11,8 +11,13 @@
   <<amber>>AND<</amber>> between two tests keeps a row only when both are true. <<amber>>OR<</amber>> keeps a row
   when at least one of them is true.
 
-      <<amber>>WHERE<</amber>> make = <<green>>'Toyota'<</green>> <<amber>>AND<</amber>> year = <<blue>>1998<</blue>>     <<dim>>-- one car passes both<</dim>>
-      <<amber>>WHERE<</amber>> make = <<green>>'Mazda'<</green>> <<amber>>OR<</amber>> make = <<green>>'Honda'<</green>>    <<dim>>-- two cars pass one<</dim>>
+      <<amber>>WHERE<</amber>> make = <<green>>'Toyota'<</green>>
+        <<amber>>AND<</amber>> year = <<blue>>1998<</blue>>
+      <<dim>>-- one car passes both<</dim>>
+
+      <<amber>>WHERE<</amber>> make = <<green>>'Mazda'<</green>>
+         <<amber>>OR<</amber>> make = <<green>>'Honda'<</green>>
+      <<dim>>-- two cars pass one<</dim>>
 
   Write a whole test on each side: a column, a sign and a value. With
   make = <<green>>'Mazda'<</green>> <<amber>>OR<</amber>> <<green>>'Honda'<</green>> you would only get the Mazda, because 'Honda'
@@ -23,17 +28,19 @@
   Four more signs compare a column with a value. When an = follows the sign,
   the border itself counts too:
 
-      total_cost > <<blue>>1500<</blue>>      more than <<blue>>1500<</blue>>
-      total_cost >= <<blue>>1500<</blue>>     <<blue>>1500<</blue>> or more
-      total_cost < <<blue>>1500<</blue>>      less than <<blue>>1500<</blue>>
-      total_cost <= <<blue>>1500<</blue>>     <<blue>>1500<</blue>> or less
+      total_cost > <<blue>>1500<</blue>>   more than <<blue>>1500<</blue>>
+      total_cost >= <<blue>>1500<</blue>>  <<blue>>1500<</blue>> or more
+      total_cost < <<blue>>1500<</blue>>   less than <<blue>>1500<</blue>>
+      total_cost <= <<blue>>1500<</blue>>  <<blue>>1500<</blue>> or less
 
   Job 10 costs exactly 1500. It passes the second and the fourth test, and not
   the other two. So "2 or more" is >= 2, and "over 5000" is > 5000.
 
   The answer to a test is a value too: SQL writes 1 for yes and 0 for no.
 
-      <<amber>>SELECT<</amber>> id, total_cost >= <<blue>>1500<</blue>> <<amber>>AS<</amber>> big <<amber>>FROM<</amber>> work_orders;
+      <<amber>>SELECT<</amber>> id,
+             total_cost >= <<blue>>1500<</blue>> <<amber>>AS<</amber>> big
+      <<amber>>FROM<</amber>> work_orders;
 
       id | big
       ---+----
@@ -56,20 +63,25 @@
   <<amber>>IN<</amber>> keeps a value that stands in your list. The list has brackets around it
   and a comma between the values. Each text has its own quote marks.
 
-      <<amber>>WHERE<</amber>> specialty <<amber>>IN<</amber>> (<<green>>'Brakes'<</green>>, <<green>>'Electrical'<</green>>)
+      <<amber>>WHERE<</amber>> specialty
+         <<amber>>IN<</amber>> (<<green>>'Brakes'<</green>>, <<green>>'Electrical'<</green>>)
 
   That is short for specialty = <<green>>'Brakes'<</green>> <<amber>>OR<</amber>> specialty = <<green>>'Electrical'<</green>>.
 
 # SEARCHING IN TEXT
 
   = compares the whole text. <<amber>>LIKE<</amber>> compares it with a pattern. In a pattern,
-  % stands for any letters, however many, also for none. The sign _ stands for
-  exactly one letter.
+  % stands for any piece of text: letters, digits, spaces, or nothing at all.
+  The sign _ stands for exactly one character.
 
-      <<amber>>WHERE<</amber>> model <<amber>>LIKE<</amber>> <<green>>'S%'<</green>>       <<dim>>-- starts with S<</dim>>
-      <<amber>>WHERE<</amber>> model <<amber>>LIKE<</amber>> <<green>>'%RS'<</green>>      <<dim>>-- ends with RS<</dim>>
-      <<amber>>WHERE<</amber>> model <<amber>>LIKE<</amber>> <<green>>'%GT%'<</green>>     <<dim>>-- has GT somewhere in it<</dim>>
-      <<amber>>WHERE<</amber>> name <<amber>>LIKE<</amber>> <<green>>'_a%'<</green>>       <<dim>>-- a is the second letter<</dim>>
+      <<amber>>WHERE<</amber>> model <<amber>>LIKE<</amber>> <<green>>'S%'<</green>>
+
+  Such a pattern can ask for many things:
+
+      <<green>>'S%'<</green>>    starts with S
+      <<green>>'%RS'<</green>>   ends with RS
+      <<green>>'%GT%'<</green>>  has GT somewhere in it
+      <<green>>'_a%'<</green>>   a is the second letter
 
   <<amber>>NOT LIKE<</amber>> is the opposite. It keeps the rows that do not fit the pattern.
 
@@ -86,27 +98,37 @@
   Is an unknown number equal to another one? Nobody can say. So a test with
   = NULL is never true and finds nothing. There are two tests of their own:
 
-      <<amber>>WHERE<</amber>> vehicle_id <<amber>>IS NULL<</amber>>         <<dim>>-- the field is empty<</dim>>
-      <<amber>>WHERE<</amber>> vehicle_id <<amber>>IS NOT NULL<</amber>>     <<dim>>-- something stands in it<</dim>>
+      <<amber>>WHERE<</amber>> vehicle_id <<amber>>IS NULL<</amber>>
+      <<dim>>-- the field is empty<</dim>>
+
+      <<amber>>WHERE<</amber>> vehicle_id <<amber>>IS NOT NULL<</amber>>
+      <<dim>>-- something stands in it<</dim>>
+
+  <<amber>>LIKE<</amber>> and <<amber>>NOT LIKE<</amber>> are never true for an empty field either. So
+  phone <<amber>>NOT LIKE<</amber>> <<green>>'210%'<</green>> leaves out Riley Evans.
 
 # ONE NUMBER FROM MANY ROWS
 
   <<amber>>COUNT<</amber>>(*) turns many rows into one number. Four more words do that with a
   column. Its name goes in the brackets:
 
-      <<amber>>SUM<</amber>>(total_cost)     the total: all values added up
-      <<amber>>AVG<</amber>>(total_cost)     the average: the total, shared out equally
-      <<amber>>MIN<</amber>>(total_cost)     the smallest value
-      <<amber>>MAX<</amber>>(total_cost)     the largest value
+      <<amber>>SUM<</amber>>(total_cost)  the total
+      <<amber>>AVG<</amber>>(total_cost)  the average
+      <<amber>>MIN<</amber>>(total_cost)  the smallest value
+      <<amber>>MAX<</amber>>(total_cost)  the largest value
+
+  The total is all values added up. The average is the total, shared out
+  equally: 10 and 20 have the average 15.
 
   Words like these are called <<bold>>aggregates<</bold>>. They skip empty fields. You can
   ask for several, with a comma between them:
 
-      <<amber>>SELECT MIN<</amber>>(year), <<amber>>MAX<</amber>>(year), <<amber>>AVG<</amber>>(year) <<amber>>FROM<</amber>> vehicles;
+      <<amber>>SELECT<</amber>> <<amber>>MIN<</amber>>(year), <<amber>>AVG<</amber>>(year)
+      <<amber>>FROM<</amber>> vehicles;
 
-      MIN(year) | MAX(year) | AVG(year)
-      ----------+-----------+-------------------
-      1985      | 2020      | 2002.1818181818182
+      MIN(year) | AVG(year)
+      ----------+-------------------
+      1985      | 2002.1818181818182
 
 # THE TOP FEW
 
@@ -130,18 +152,21 @@
   Sometimes the answer needs a column that no table has, such as a label.
   <<amber>>CASE<</amber>> makes one. It looks at each row and picks a value:
 
-      <<amber>>CASE<</amber>>       a choice starts here
-      <<amber>>WHEN<</amber>>       the test
-      <<amber>>THEN<</amber>>       the value if the answer is yes
-      <<amber>>ELSE<</amber>>       the value for all other rows
-      <<amber>>END<</amber>>        the choice is complete
-      <<amber>>AS<</amber>>         the name of the new column
+      <<amber>>CASE<</amber>>   a choice starts here
+      <<amber>>WHEN<</amber>>   the test
+      <<amber>>THEN<</amber>>   the value if it is true
+      <<amber>>ELSE<</amber>>   the value for all other rows
+      <<amber>>END<</amber>>    the choice is complete
+      <<amber>>AS<</amber>>     the name of the new column
 
   It stands after <<amber>>SELECT<</amber>>, like any other column. So it needs a comma before
   it when another column comes first.
 
       <<amber>>SELECT<</amber>> model,
-             <<amber>>CASE WHEN<</amber>> year < <<blue>>2000<</blue>> <<amber>>THEN<</amber>> <<green>>'classic'<</green>> <<amber>>ELSE<</amber>> <<green>>'modern'<</green>> <<amber>>END AS<</amber>> era
+             <<amber>>CASE<</amber>> <<amber>>WHEN<</amber>> year < <<blue>>2000<</blue>>
+                  <<amber>>THEN<</amber>> <<green>>'classic'<</green>>
+                  <<amber>>ELSE<</amber>> <<green>>'modern'<</green>>
+             <<amber>>END<</amber>> <<amber>>AS<</amber>> era
       <<amber>>FROM<</amber>> vehicles;
 
       model            | era

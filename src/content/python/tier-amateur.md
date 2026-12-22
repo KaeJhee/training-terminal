@@ -34,10 +34,10 @@
       <<amber>>def<</amber>> <<teal>>area<</teal>>(width, height):
           <<amber>>return<</amber>> width * height
 
-      <<amber>>def<</amber>>              a function starts here
-      area             its name
-      width, height    names for what goes in
-      <<amber>>return<</amber>>           hands the answer back
+      <<amber>>def<</amber>>            a function starts
+      area           its name
+      width, height  what goes in
+      <<amber>>return<</amber>>         hands an answer back
 
   The names between the brackets are called <<bold>>parameters<</bold>>. They are boxes
   that are filled when somebody uses the function.
@@ -84,7 +84,8 @@
 
       jobs = [<<green>>'oil'<</green>>, <<green>>'tires'<</green>>]
       jobs.append(<<green>>'brakes'<</green>>)
-      <<amber>>print<</amber>>(jobs)               <<dim>># ['oil', 'tires', 'brakes']<</dim>>
+      <<amber>>print<</amber>>(jobs)
+      <<dim>># ['oil', 'tires', 'brakes']<</dim>>
 
   Read <<bold>>jobs.append('brakes')<</bold>> as: jobs, put 'brakes' at your end. <<bold>>.append<</bold>>
   changes the list itself. It has no answer to give back, so do not put
@@ -108,16 +109,16 @@
       <<amber>>while<</amber>> i > <<blue>>0<</blue>>:
           countdown.append(i)
           i -= <<blue>>1<</blue>>
-      <<amber>>print<</amber>>(countdown)          <<dim>># [3, 2, 1]<</dim>>
+      <<amber>>print<</amber>>(countdown)    <<dim>># [3, 2, 1]<</dim>>
 
   <<bold>>i -= 1<</bold>> is short for <<bold>>i = i - 1<</bold>>: take 1 away from what is in the box.
   <<bold>>i += 1<</bold>> adds 1 to it. Other numbers work too.
 
-      round    i    i > 0    countdown after it
-      1        3    True     [3]
-      2        2    True     [3, 2]
-      3        1    True     [3, 2, 1]
-               0    False    the loop stops
+      round  i  i > 0  countdown after
+      1      3  True   [3]
+      2      2  True   [3, 2]
+      3      1  True   [3, 2, 1]
+             0  False  the loop stops
 
   Look at the border. 0 is not in the list, because <<bold>>0 > 0<</bold>> is <<amber>>False<</amber>>. With
   <<bold>>i >= 0<</bold>> it would be in.
@@ -133,7 +134,7 @@
 
       number = <<blue>>3<</blue>>
       sign = <<green>>f'Bay {number} is free'<</green>>
-      <<amber>>print<</amber>>(sign)               <<dim>># Bay 3 is free<</dim>>
+      <<amber>>print<</amber>>(sign)    <<dim>># Bay 3 is free<</dim>>
 
   Everything outside the braces stays as you typed it, spaces too. The value
   may be a number: here you need no <<amber>>str<</amber>>. An f-string can stand wherever a
@@ -145,8 +146,9 @@
   new list in order, lowest first. The old list stays as it is.
 
       bills = [<<blue>>40<</blue>>, <<blue>>25<</blue>>, <<blue>>60<</blue>>]
-      <<amber>>print<</amber>>(<<amber>>sum<</amber>>(bills))         <<dim>># 125<</dim>>
-      <<amber>>print<</amber>>(<<amber>>sorted<</amber>>(bills))      <<dim>># [25, 40, 60]<</dim>>
+      <<amber>>print<</amber>>(<<amber>>sum<</amber>>(bills))    <<dim>># 125<</dim>>
+      <<amber>>print<</amber>>(<<amber>>sorted<</amber>>(bills))
+      <<dim>># [25, 40, 60]<</dim>>
 
   For highest first, give <<amber>>sorted<</amber>> a second argument, <<bold>>reverse=True<</bold>>. It is a
   switch: <<bold>>sorted(bills, reverse=True)<</bold>> returns [60, 40, 25].
@@ -167,7 +169,8 @@
   the string in the brackets. It returns the pieces as a list.
 
       time = <<green>>'10:45:00'<</green>>
-      <<amber>>print<</amber>>(time.split(<<green>>':'<</green>>))    <<dim>># ['10', '45', '00']<</dim>>
+      <<amber>>print<</amber>>(time.split(<<green>>':'<</green>>))
+      <<dim>># ['10', '45', '00']<</dim>>
 
   The colons are gone, and the pieces are still strings.
 
@@ -176,10 +179,10 @@
   <<amber>>zip<</amber>> joins two lists like the two sides of a zipper: first with first,
   second with second. Each pair is a tuple.
 
-      slots = [<<green>>'9:00'<</green>>, <<green>>'10:00'<</green>>]
+      hours = [<<blue>>9<</blue>>, <<blue>>10<</blue>>]
       cars = [<<green>>'Civic'<</green>>, <<green>>'Golf'<</green>>]
-      <<amber>>print<</amber>>(<<amber>>list<</amber>>(<<amber>>zip<</amber>>(slots, cars)))
-      <<dim>># [('9:00', 'Civic'), ('10:00', 'Golf')]<</dim>>
+      <<amber>>print<</amber>>(<<amber>>list<</amber>>(zip(hours, cars)))
+      <<dim>># [(9, 'Civic'), (10, 'Golf')]<</dim>>
 
   <<amber>>zip<</amber>> hands out its pairs one by one and does not make a list. <<bold>>list(...)<</bold>>
   around it collects everything that it hands out into a list.
@@ -197,9 +200,13 @@
   <<bold>>.removeprefix<</bold>> and <<bold>>.removesuffix<</bold>> cut one exact piece off an end (Python 3.9
   and later). <<bold>>.strip<</bold>> is no good for that: it takes away single characters.
 
-      <<amber>>print<</amber>>(<<green>>'INV-2041'<</green>>.removeprefix(<<green>>'INV-'<</green>>))     <<dim>># 2041<</dim>>
-      <<amber>>print<</amber>>(<<green>>'report.txt'<</green>>.removesuffix(<<green>>'.txt'<</green>>))   <<dim>># report<</dim>>
-      <<amber>>print<</amber>>(<<green>>'report.txt'<</green>>.rstrip(<<green>>'.txt'<</green>>))         <<dim>># repor<</dim>>
+      <<amber>>print<</amber>>(<<green>>'INV-7'<</green>>.removeprefix(<<green>>'INV-'<</green>>))
+      <<dim>># 7<</dim>>
+      file = <<green>>'report.txt'<</green>>
+      <<amber>>print<</amber>>(file.removesuffix(<<green>>'.txt'<</green>>))
+      <<dim>># report<</dim>>
+      <<amber>>print<</amber>>(file.rstrip(<<green>>'.txt'<</green>>))
+      <<dim>># repor<</dim>>
 
   NEXT TIER: lists and dicts built in one line, small functions without a
   name, and arguments that you may leave out.

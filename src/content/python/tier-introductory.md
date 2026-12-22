@@ -2,7 +2,8 @@
 
   <<dim>>You know how to put a value in a box and how to print it. This tier
   brings new kinds of values, and lets your program choose. You need not
-  learn the page by heart: read the section that your question needs.<</dim>>
+  learn the page by heart: read the section that your question needs. To
+  see this page again, type<</dim>> <<bold>>concepts<</bold>><<dim>>.<</dim>>
 
 # TEXT AND NUMBERS
 
@@ -21,7 +22,8 @@
 
   Many tasks start like this:
 
-      Given tire_price = 90, store the price of 4 tires in set_price.
+      Given tire_price = 90, store the
+      price of 4 tires in set_price.
 
   Given means that the line has already run. The box is there, so use its
   name and do not type that line again. "Already defined" means the same.
@@ -59,7 +61,7 @@
   line. The label is called the <<bold>>key<</bold>>. Curly braces go around the dict. Each
   pair is a key, a colon and a value.
 
-      part = {<<green>>'sku'<</green>>: <<green>>'BRK-01'<</green>>, <<green>>'price'<</green>>: <<blue>>89.5<</blue>>}
+      part = {<<green>>'sku'<</green>>: <<green>>'B7'<</green>>, <<green>>'price'<</green>>: <<blue>>89.5<</blue>>}
 
   You look a value up by its key, in square brackets:
 
@@ -101,9 +103,9 @@
   <<green>>'42000'<</green>> looks like a number, but it is text. Python will not turn it into
   a number by itself. You ask for it with a call:
 
-      miles = <<amber>>int<</amber>>(<<green>>'42000'<</green>>)      <<dim>># the whole number 42000<</dim>>
-      price = <<amber>>float<</amber>>(<<green>>'15.50'<</green>>)    <<dim>># the number 15.5<</dim>>
-      label = <<amber>>str<</amber>>(<<blue>>42<</blue>>)           <<dim>># the text '42'<</dim>>
+      miles = <<amber>>int<</amber>>(<<green>>'42000'<</green>>)      <<dim>># 42000<</dim>>
+      price = <<amber>>float<</amber>>(<<green>>'15.50'<</green>>)    <<dim>># 15.5<</dim>>
+      label = <<amber>>str<</amber>>(<<blue>>42<</blue>>)           <<dim>># '42'<</dim>>
 
   <<amber>>int<</amber>> gives a whole number. <<amber>>float<</amber>> gives a number with a decimal point, and
   such a number is called a <<bold>>float<</bold>>. <<amber>>str<</amber>> gives a string.
@@ -116,13 +118,13 @@
   A comparison sign asks a question about two values. The answer is always
   <<amber>>True<</amber>> or <<amber>>False<</amber>>.
 
-      sign   asks              True      False
-      >      more than?        4 > 3     3 > 3
-      <      less than?        2 < 3     3 < 3
-      >=     at least?         3 >= 3    2 >= 3
-      <=     at most?          3 <= 3    4 <= 3
-      ==     the same?         3 == 3    3 == 4
-      !=     different?        3 != 4    3 != 3
+      sign  asks        True    False
+      >     more than?  4 > 3   3 > 3
+      <     less than?  2 < 3   3 < 3
+      >=    at least?   3 >= 3  2 >= 3
+      <=    at most?    3 <= 3  4 <= 3
+      ==    the same?   3 == 3  3 == 4
+      !=    different?  3 != 4  3 != 3
 
   Take care at the border. Is 3 more than 3? No, so <<bold>>3 > 3<</bold>> is <<amber>>False<</amber>>. Is 3
   at least 3? Yes, so <<bold>>3 >= 3<</bold>> is <<amber>>True<</amber>>.
@@ -147,10 +149,10 @@
 
   This shows Service due. The pieces:
 
-      <<amber>>if<</amber>>                the choice starts here
-      miles > <<blue>>100000<</blue>>    the question
-      :                 it ends the first line
-      <<amber>>print<</amber>>(...)        the line that may run
+      <<amber>>if<</amber>>              the choice starts
+      miles > <<blue>>100000<</blue>>  the question
+      :               ends the first line
+      <<amber>>print<</amber>>(...)      a line that may run
 
   The last line starts with four spaces. They say that the line belongs to
   the <<amber>>if<</amber>>. Lines that belong together like this are called a <<bold>>block<</bold>>. The
@@ -158,14 +160,16 @@
 
   When the answer is <<amber>>False<</amber>>, Python skips the block, and nothing is shown.
   Do you want something to happen then too? Add <<bold>>else:<</bold>> and a second block.
-  EXAMPLE 3 shows one. The two blocks are also called branches.
+  The two blocks are also called branches. EXAMPLE 3 shows them: type
+  <<bold>>examples<</bold>>, then <<bold>>next<</bold>> until you are there.
 
 # PRINTING MORE THAN ONE VALUE
 
   <<amber>>print<</amber>> can show several values. Put commas between them, and it shows them
   on one line with a space in between.
 
-      <<amber>>print<</amber>>(<<green>>'Bay'<</green>>, <<blue>>3<</blue>>, <<green>>'is free'<</green>>)    <<dim>># Bay 3 is free<</dim>>
+      <<amber>>print<</amber>>(<<green>>'Bay'<</green>>, <<blue>>3<</blue>>, <<green>>'is free'<</green>>)
+      <<dim>># Bay 3 is free<</dim>>
 
   NEXT TIER: loops, which repeat work, and functions, which give work a
   name. You will also meet the tools that add up, sort and count a list.

@@ -132,8 +132,9 @@
       <<amber>>COUNT<</amber>>(*)                 counts lines, so Riley gets <<blue>>1<</blue>>
       <<amber>>COUNT<</amber>>(vehicles.model)    skips <<amber>>NULL<</amber>>, so Riley gets <<blue>>0<</blue>>
 
-  So a count that must be able to show 0 needs two things: a <<amber>>LEFT JOIN<</amber>>, and
-  <<amber>>COUNT<</amber>> with a column of the joined table in its brackets.
+  So a join that must be able to count 0 needs two things: <<amber>>LEFT JOIN<</amber>>, and
+  <<amber>>COUNT<</amber>> with a column of the joined table in its brackets. Take its id. An id
+  is never empty in a real row, so no row is missed.
 
 # WHERE OR HAVING
 

@@ -123,7 +123,7 @@
 
 # TALKING TO OTHER LANGUAGES: FFI
 
-  A Rust function can be called from C, from Python or from a GPU program.
+  A Rust function can be called from C, from C++ or from Python.
   That is called FFI, short for foreign function interface.
 
       <<amber>>#[unsafe(no_mangle)]<</amber>>

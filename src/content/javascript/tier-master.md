@@ -290,8 +290,9 @@
       watched.days           <<dim>>// 2<</dim>>
       console.<<amber>>log<</amber>>(reads)     <<dim>>// 3<</dim>>
 
-  <<dim>>Web frameworks work like this. They notice which data a part of the
-  page reads, and redraw that part when the data changes.<</dim>>
+  <<dim>>Some web frameworks, such as Vue, work like this. They notice which
+  data a part of the page reads, and redraw that part when the data
+  changes.<</dim>>
 
 # EXAMPLE 3
 

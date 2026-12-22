@@ -33,7 +33,7 @@
       <<amber>>print<</amber>>({n: <<amber>>len<</amber>>(n) <<amber>>for<</amber>> n <<amber>>in<</amber>> names})     <<dim>># {'Ana': 3, 'Boris': 5}<</dim>>
 
   In place of a list you can go through a <<amber>>range<</amber>>. Remember that it stops
-  before its second number. To count from 1 to 10 with the 10, you write
+  before its second number. To count from 1 up to and including 10, write
   <<bold>>range(1, 11)<</bold>>.
 
   Two stars mean "to the power of". <<bold>>5**2<</bold>> is 5 * 5, so 25: the <<bold>>square<</bold>> of 5.
