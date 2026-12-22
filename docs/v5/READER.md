@@ -176,7 +176,7 @@ Three forms. The build picks one from the keys and rejects mixtures.
 
 | Form | Keys | Button | Used in |
 |---|---|---|---|
-| **task** | `task`, `key`; optional `accept` (many), `reject: code => message part` (many), `coach: regex => text` (many), `miss: text`, `start`, `ctx`, `given`, `hint` (up to 3), `output`, `says` (line shown when right) | Check | C++, Rust, CUDA, HIP |
+| **task** | `task`, `key`; optional `accept` (many), `needs` (many), `reject: code => message part` (many), `coach: regex => text` (many), `miss: text`, `start`, `ctx`, `given`, `hint` (up to 3), `output`, `says` (line shown when right) | Check | C++, Rust, CUDA, HIP |
 | **vary** | `code` with slots `{{name:int 0..999=12}}` (range, then the value shown first), `output` with `{{name}}` or one `+ - *` sum of slots | Show output | same tracks |
 | **run** | `code`; optional `task`, `expect`, `hint` | Run | Python, SQL, JavaScript (v5.1; fixtures now) |
 
@@ -184,7 +184,7 @@ Three forms. The build picks one from the keys and rejects mixtures.
 
 | id | Rule | Acceptance check |
 |---|---|---|
-| R81 | **task** asks `host.grade(track, code, item)`, which calls the track engine's `grade` on a throwaway question: `ctx` as given, `assertion.structure` = `key`, `assertion.structure_alts` = the `accept` lines, every other assertion field empty. So a spelling that is not listed is refused: `std::unique_ptr<Mixer> mixer = ...` passes against an `auto` key only because it is an `accept` line. Never `recordAttempt`. **Right** gives "Yes", `says`, and, if there is an `output`, "A real compiler prints:" and the text. **Wrong** gives "Not yet" and the first `coach` text whose regex matches the code as typed, else `miss`, else the engine's message. In the chapters `beg` and `intro`, `miss` and at least one `coach` are required, so the engine's message is never shown there (LD3); `reject` checks it in the gate only. A form the engine does not know gives "I can't tell. This page checks code by its shape, and I don't know this one." and never "wrong C++" (B48). | `key` and every `accept` pass, each `reject` fails with its part of the engine's message, in Node and in the page; a `beg` cell without `miss` fails the build; `trays = 6;` and `auto trays = 6;` in cell `make-trays` show no text with "structure" in it |
+| R81 | **task** asks `host.grade(track, code, item)`, which calls the track engine's `grade` on a throwaway question: `ctx` as given, `assertion.structure` = `key`, `assertion.structure_alts` = the `accept` lines, `assertion.required` = the `needs` lines, every other assertion field empty. `needs: constexpr` is for a word that the engine takes as optional, but the task is about. So a spelling that is not listed is refused: `std::unique_ptr<Mixer> mixer = ...` passes against an `auto` key only because it is an `accept` line. Never `recordAttempt`. **Right** gives "Yes", `says`, and, if there is an `output`, "A real compiler prints:" and the text. **Wrong** gives "Not yet" and the first `coach` text whose regex matches the code as typed, else `miss`, else the engine's message. In the chapters `beg` and `intro`, `miss` and at least one `coach` are required, so the engine's message is never shown there (LD3); `reject` checks it in the gate only. A form the engine does not know gives "I can't tell. This page checks code by its shape, and I don't know this one." and never "wrong C++" (B48). | `key` and every `accept` pass, each `reject` fails with its part of the engine's message, in Node and in the page; a `beg` cell without `miss` fails the build; `trays = 6;` and `auto trays = 6;` in cell `make-trays` show no text with "structure" in it |
 | R82 | **vary** cuts the learner's code into tokens with `CppEngine.lex` and compares it with the original, token by token; spaces and comments do not matter. Slot values in range: fill in `output`. Numbers other than the slots are compared as typed. Otherwise, in this order: a lexer error in words; a lexer error about a number such as `08` gets words of its own ("a number that starts with 0 has no 8 or 9. Leave out the 0."); one missing `;`: "C++ would stop here: a `;` is missing."; else "I can't show that one. This page has no C++ compiler. It knows what this program prints for any whole number from 0 to 999." Never an invented output: `0x` and `1''2` get the last answer; `12'` is a lexer error since chunk 11 ("a `'` has no partner."). The build refuses a `vary` cell for Rust (no lexer), and a slot inside a text, a comment, a name or a `#` line. | in range, both ends, out of range, renamed variable, missing `;`, malformed numbers |
 | R83 | The book gate compiles and runs a `vary` cell at the lowest value of each slot, the one above it (so odd and even both occur), a middle one and the highest, and compares with `output`. Sums must stay in `int`. | B40-B48 plus this row |
 | R84 | The first cell in the book says: "This page reads your code; it does not run it. Outputs were recorded from a real compiler." The header of each cell names the language. | text present in the first section that has a cell, `beg.printing` |
@@ -269,13 +269,13 @@ These parts cover all 51 scenes planned in BOOK-CPP.md section 3:
 
 | Parts | Scenes |
 |---|---|
-| `tile` | from-code-to-screen, sharing, stamp, early, cut, line-up |
+| `tile` | from-code-to-screen, sharing, stamp, early, cut, line-up, lanes |
 | `box`, `label` | two-boxes, shapes, replace, narrow, two-labels, loop-trace |
 | `expr`, `fork` | reduce, fork, truth, fork-value, fold-index, chain |
-| `row` | row, grow, letters, walk, fold, arrow, walk-pointer, pairs, fit, regrow, zip, shelf-marks, window, lanes |
+| `row` | row, grow, letters, walk, fold, arrow, walk-pointer, pairs, fit, regrow, zip, planes, window |
 | `object`, `frame` | call, stack-of-calls, box-of-boxes, who-is-asking, build, scope, unwind, self |
 | `stack`, `heap` | leak, one-key, carry, count |
-| `lane`, `grid`, `meter` | lost-update, locked, unroll, planes, lines, ruler, room |
+| `lane`, `grid`, `meter` | lost-update, locked, unroll, shelf-marks, lines, ruler, room |
 
 | id | Rule | Acceptance check |
 |---|---|---|

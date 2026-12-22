@@ -509,7 +509,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 | `book-reader.js` | 100 KB | 30 KB |
 | `book-reader.css` | 30 KB | 8 KB |
 | `books/book-cpp.json` (from the two samples: 485 to 540 KB, 120 to 160 KB compressed, for 18,160 words) | 620 KB | 180 KB |
-| `books/glossary-cpp.json` | 120 KB | 35 KB |
+| `books/glossary-cpp.json` (161 entries; 138 of them took 118 KB, so the first 120 KB were too few for the last chapter) | 145 KB | 35 KB |
 | each other `books/glossary-<track>.json` | 30 KB | 9 KB |
 
 The first prompt must not wait for any new file. *Accept:* with `beginner-bundle.js` blocked, the prompt appears and `start sql` works for a cleared learner.
