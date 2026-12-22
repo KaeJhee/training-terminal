@@ -5,7 +5,7 @@
  *   task  `key` and every `accept` pass; each `reject` fails with its part of the engine's
  *         message; in the chapters beg and intro a coach line or `miss` answers each reject,
  *         so the reader never sees the engine's own words.
- *         tests/fixtures/book_replies.json holds what readers typed into the cells of chapter 1, right
+ *         tests/fixtures/book_replies.json holds what readers typed into the cells of chapters 1 and 2, right
  *         and wrong, and the start of the reply each must get (chunk 15's reviews, B51 and B52).
  *   vary  the code lexes for every slot value that the gate runs, and with one `;` taken out.
  *

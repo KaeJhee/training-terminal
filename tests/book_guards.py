@@ -30,7 +30,7 @@ bg.TREE = REPO / ".tmp" / "book_guards"
 FIXTURE = REPO / "tests" / "fixtures" / "book"
 TEXTS = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
          for f in sorted(FIXTURE.rglob("*.md"))}
-BEG, EXP = "books/cpp/01-beg.md", "books/cpp/05-exp.md"
+BEG, INTRO, EXP = "books/cpp/01-beg.md", "books/cpp/02-intro.md", "books/cpp/05-exp.md"
 G, WELCOME = "glossary/cpp/", "books/cpp/00-welcome.md"
 
 spec = importlib.util.spec_from_file_location("ghost_build", REPO / "build.py")
@@ -344,16 +344,18 @@ def shipped_cases() -> None:
     spec = (REPO / "docs" / "v5" / "BOOK-CPP.md").read_text(encoding="utf-8")
     for sid, cell in re.findall(r"^\| \d\.\d+ \| `([a-z.-]+)`<br>[^|]*\|[^|]*\| ([^|]*) \|", spec, re.M):
         if sid.partition(".")[0] in written:
-            planned = set() if cell == "none new" else set(cell.split(", "))
-            taught = {t for t in terms.get(sid, {})} | {a for also in terms.get(sid, {}).values() for a in also if "@" not in a}
-            check(planned <= taught and taught - planned <= {"keyword", "run-time"}, f"B63: {sid} teaches what section 3 lists",
+            planned = set() if cell == "none new" else set(re.sub(r" \(.*?\)", "", cell).split(", "))
+            # An idea folded into an entry is taught at home, or in the section it names (`literal-suffix @ intro.declarations`).
+            taught = set(terms.get(sid, {})) | {a.partition(" @ ")[0] for home, rows in terms.items() for also in rows.values()
+                                                for a in also if (a.partition(" @ ")[2] or home) == sid}
+            check(planned <= taught and taught - planned <= {"keyword", "run-time", "copy"}, f"B63: {sid} teaches what section 3 lists",
                   f"missing {sorted(planned - taught)}, extra {sorted(taught - planned)}")
     # What readers typed (tests/fixtures/book_replies.json) goes to cells that are there; the gate checks the replies.
     _, _, out = lint(texts, final=True, qids=items)
     cells = [w for w in out["dump"]["widgets"] if w["kind"] == "cell" and w["d"]["form"] == "task"]
     typed = json.loads((REPO / "tests" / "fixtures" / "book_replies.json").read_text(encoding="utf-8"))
-    check(set(typed) == {f"{w['section']}/{w['id']}" for w in cells if w["section"].startswith("beg.")},
-          "R81: every task cell of chapter 1 has answers that readers typed", str(sorted(typed)))
+    check(set(typed) == {f"{w['section']}/{w['id']}" for w in cells if w["section"].startswith(("beg.", "intro."))},
+          "R81: every task cell of chapters 1 and 2 has answers that readers typed", str(sorted(typed)))
     broken = [{**w, "d": {**w["d"], "coach": [[r">=" if "200" in r and ">=" in r else r, s] for r, s in w["d"]["coach"]]}} for w in cells]
     r = subprocess.run(["node", "tests/lib/book_cells.mjs"], cwd=REPO, input=json.dumps(broken).encode(), capture_output=True)
     check(r.returncode == 1 and b"[R81]" in r.stdout and b">= 230" in r.stdout, "R81: a reply that is not true of what was typed is red",
@@ -367,7 +369,13 @@ def shipped_cases() -> None:
             ("a recap line without a link", BEG, ": <<sec:cpp:beg.errors|When the compiler says no>>", "", "[B15]"),
             ("a link to an item that is not there", BEG, "<<qid:cpp_beg_01>>", "<<qid:cpp_beg_11>>", "[R65]"),
             ("an entry that is missing", G + "beg.md", "id: braces", "id: bracess", "the entry braces is not written"),
-            ("a section that is missing", BEG, "{#beg.math}", "{#beg.maths}", "sections not written: beg.math")):
+            ("a section that is missing", BEG, "{#beg.math}", "{#beg.maths}", "sections not written: beg.math"),
+            ("a word of chapter 2 without its link in chapter 1", BEG, "[[block-scope|scope]]", "scope", "[B11] 'scope'"),
+            ("a word before its section in chapter 2", INTRO, "That is a loop.", "That is a loop, not a function.", "[B11] 'function'"),
+            ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
+            ("a recap with a fence that is no text", INTRO, "From one box to whole recipes:",
+             "```cpp body id=recap-code\nint one = 1;\n```\n\nFrom one box:", "[B15]"),
+            ("a cell without its last word", INTRO, "miss: From left to right: the cast", "says: From left to right: the cast", "[R81]")):
         check(old in texts[rel], f"the shipped {rel} still holds {old!r}")
         rows = faults({**texts, rel: texts[rel].replace(old, new, 1)})
         check(any(says in x for x in rows), f"{says}: {what} is red in the shipped chapter", "\n".join(rows) or "no error")
