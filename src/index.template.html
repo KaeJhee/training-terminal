@@ -3178,7 +3178,7 @@
             "The costs are in work_orders, and the way from there to a customer goes through vehicles. Add them up for each customer, then keep the top one.",
             "Two JOINs reach the costs, GROUP BY the customer adds them up, and ORDER BY that sum with DESC and LIMIT 1 keeps the highest. All of these are from Intermediate and Amateur.",
             "`SELECT mechanics.name, SUM(work_orders.total_cost) AS earned FROM mechanics JOIN work_orders ON work_orders.mechanic_id = mechanics.id GROUP BY mechanics.id ORDER BY earned DESC LIMIT 1;`" ],
-          prompt:"Find the customer who has spent the most: the one with the highest sum of total_cost over all jobs on their vehicles. Return one row with two columns: the customer's name and that sum, named total_spent.",
+          prompt:"Find the customer who has spent the most. For each customer, add up the total_cost of all jobs in work_orders on that customer's vehicles, and take the highest sum. Return one row with two columns: the customer's name and that sum, named total_spent.",
           hint:"Join through vehicles, GROUP BY customer, ORDER BY sum DESC, LIMIT 1.",
           expected_query:"SELECT customers.name, SUM(work_orders.total_cost) AS total_spent FROM customers JOIN vehicles ON vehicles.customer_id = customers.id JOIN work_orders ON work_orders.vehicle_id = vehicles.id GROUP BY customers.id ORDER BY SUM(work_orders.total_cost) DESC LIMIT 1",
           order_sensitive:true },

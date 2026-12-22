@@ -22,7 +22,7 @@
 
   Take the new line apart:
 
-      <<purple>>RANK<</purple>>()                what to work out: a place (its brackets stay empty)
+      <<purple>>RANK<</purple>>()                what to work out: a place (nothing goes in here)
       <<amber>>OVER<</amber>> ( ... )          this is a window; how it works stands inside
       <<amber>>ORDER BY<</amber>> year <<amber>>DESC<</amber>>    who comes first: the highest year
       <<amber>>AS<</amber>> place              the name of the new column
@@ -181,9 +181,9 @@
   <<amber>>COALESCE<</amber>>(a, b) gives the first of its values that is not <<amber>>NULL<</amber>>. So b is the
   spare that steps in when a is empty:
 
-      <<amber>>SELECT COALESCE<</amber>>(<<green>>'first'<</green>>, <<green>>'spare'<</green>>) <<amber>>AS<</amber>> one, <<amber>>COALESCE<</amber>>(<<amber>>NULL<</amber>>, <<green>>'spare'<</green>>) <<amber>>AS<</amber>> two;
+      <<amber>>SELECT COALESCE<</amber>>(<<green>>'first'<</green>>, <<green>>'spare'<</green>>) <<amber>>AS<</amber>> x, <<amber>>COALESCE<</amber>>(<<amber>>NULL<</amber>>, <<green>>'spare'<</green>>) <<amber>>AS<</amber>> y;
 
-      one   | two
+      x     | y
       ------+------
       first | spare
 

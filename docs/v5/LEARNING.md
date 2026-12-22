@@ -1293,7 +1293,8 @@ Each new section goes before the first question that needs it. No example may pa
 | LOOPS FROM ZERO | cpp | `++` and `+=` first; then the three parts of `for`; a table with one row per round, showing the counter and the total | 150 |
 | JOINING TEXT | python, javascript | `+` between texts; a space must be typed; text and a number do not join by themselves in Python | 60 each |
 | ROWS AND LABELLED VALUES | python, javascript | what a list or array is for, positions from 0; what a dict or object is for | 100 each |
-| COUNTING, SHOWN | sql | an example each for COUNT, DISTINCT, COUNT with WHERE, ASC and DESC | 90 |
+| SEVERAL COLUMNS, SORTING, COUNTING, SHOWN and EACH VALUE ONCE | sql | the comma between two columns; ASC and DESC; an example with its output for COUNT, COUNT with WHERE, and DISTINCT | 330 |
+| TWO TESTS AT ONCE; MORE THAN, LESS THAN (in Amateur) | sql | AND and OR; `>`, `>=`, `<`, `<=` with the border case. SQL needs them one tier later than the other tracks | 190 |
 | TWO KINDS OF QUOTES | cpp | `"text"` and `'x'`; `'\n'` is one character | 40 |
 | Match, `Vec<i32>`, `&str` | rust | one arm per line with `=>` and `_`; how to read the angle brackets; `&str` as one word for now | 120 |
 | Small additions | cuda | `float* out`, `cudaError_t`, `dim3` with parentheses | 70 |

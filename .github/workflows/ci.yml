@@ -102,6 +102,11 @@ jobs:
       - name: Beginner SQL tier
         run: python3 tests/beginner_sql.py
 
+      # v5.0: the five SQL lessons: each query runs, each table drawn below one is its answer,
+      # and the prompts, the audit table and the pins of the 50 questions (LEARNING.md 5).
+      - name: SQL lessons and core questions
+        run: python3 tests/lessons_sql.py
+
       # The same for JavaScript, through src/js-worker.js and the page's grader.
       - name: Beginner JavaScript tier
         run: node tests/beginner_javascript.mjs
