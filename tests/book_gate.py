@@ -50,6 +50,7 @@ FLAGS = ['-std=c++17', '-pedantic-errors', '-Wall', '-Wextra', '-Wno-unused-vari
          '-Wno-unused-but-set-variable', '-Wno-unused-parameter']
 ASAN = ['-O1', '-g', '-pthread', '-fsanitize=address,undefined', '-fno-sanitize-recover=all']
 TSAN = ['-O1', '-g', '-pthread', '-fsanitize=thread']
+AVX = ['-mavx2']         # for a widget, a question or a card that uses `_mm256_...`; a block says flags=avx2 (B43)
 RUN = '@run'            # not a compiler flag: tells the backend to link and run (part of the cache key)
 RUN_SECONDS = 10
 ANSI_RE = re.compile(r'\x1b\[[0-9;]*[mK]')
@@ -367,6 +368,15 @@ def glossary_case(e):
         yield Case(name, source, GO, prints('\n'.join(v.strip('"\'') for _, v in e['checks'])))
 
 
+def avx(todo):
+    """The programs of widgets, questions and cards that use AVX get its switch (B43). A block of the text asks for
+    it with `flags=avx2`, so that the book can also show what happens without."""
+    for c in todo:
+        if c.source and re.search(r'\b_mm256_\w', c.source):
+            c.flags = c.flags + AVX
+        yield c
+
+
 def cases(dump):
     out = []
     for sid in dict.fromkeys(b['section'] for b in dump['blocks'] + dump['widgets'] + dump['items']):
@@ -376,15 +386,15 @@ def cases(dump):
             out += block_cases(b, items)
         for w in (w for w in dump['widgets'] if w['section'] == sid):
             if w['kind'] == 'scene' and w['follows']:
-                out += scene_case(w, next(b for b in blocks if b['id'] == w['follows']), items)
+                out += avx(scene_case(w, next(b for b in blocks if b['id'] == w['follows']), items))
             elif w['kind'] == 'cell':
-                out += cell_cases(w)
+                out += avx(cell_cases(w))
             elif w['kind'] == 'anatomy':
-                out += anatomy_case(w, items)
+                out += avx(anatomy_case(w, items))
         for row in (r for r in dump['items'] if r['section'] == sid):
-            out += item_cases(row)
+            out += avx(item_cases(row))
     for e in dump['glossary']:
-        out += glossary_case(e)
+        out += avx(glossary_case(e))
     return out
 
 
@@ -496,6 +506,8 @@ SELFTEST = [
      '```\n```output\n1.5\n```'),
     ('AVX code without the flag', False, CPP + 'body id=aa\n__m256 v = _mm256_set1_ps(1.5f);\n'
      'std::cout << _mm256_cvtss_f32(v);\n```\n```output\n1.5\n```'),
+    ('AVX code in a question', True, '```widget predict id=aa\nprompt: What?\ncode:\n  __m256 v = _mm256_set1_ps(1.5f);\n'
+     '  std::cout << _mm256_cvtss_f32(v);\nanswer: 1.5\nwhy: Eight of them.\n```'),
     ('predict', True, '```widget predict id=aa\nprompt: What?\ncode: std::cout << 7 / 2;\nanswer: 3\nwhy: Whole.\n```'),
     ('predict with a wrong answer', False,
      '```widget predict id=aa\nprompt: What?\ncode: std::cout << 7 / 2;\nanswer: 3.5\nwhy: Half.\n```'),
