@@ -1474,11 +1474,12 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
       for (const [k, b] of widgets.entries()) {
         if (b.kind !== 'scene') continue;
         const next = p.locator('.rd-page .rd-w').nth(k).getByRole('button', { name: 'Next', exact: true });
-        const cells = () => p.locator('.rd-page .rd-w').nth(k).evaluate((e) => [...e.querySelectorAll('.rd-layer.is-now .rd-c')].map((c) => Math.round(c.getBoundingClientRect().width)));
+        const cells = () => p.locator('.rd-page .rd-w').nth(k).evaluate((e) => [...e.querySelectorAll('.rd-layer.is-now .rd-c')].map((c) => c.getBoundingClientRect().width));
         let n = 1; const widths = new Set(await cells());
         for (; n < 9 && await next.isEnabled(); n++) { await next.click(); (await cells()).forEach((x) => widths.add(x)); }
         check(n === b.d.steps.length, `${at}: ${b.id} runs to its end`, n);
-        check(widths.size < 2, `${at}: the row in ${b.id} stands still, whatever labels it gets`, [...widths]);
+        // less than a pixel is the font (three letters are 52.4 px wide here and 52.5 on Linux, an empty place is 52), not a label
+        check(!widths.size || Math.max(...widths) - Math.min(...widths) < 1, `${at}: the row in ${b.id} stands still, whatever labels it gets`, [...widths]);
       }
       for (const word of await p.locator('.rd-page a[role=button]').all()) {
         await word.click(); check(await p.locator('.rd-card').count() === 1, `${at}: a card for ${await word.innerText()}`); await p.keyboard.press('Escape');
