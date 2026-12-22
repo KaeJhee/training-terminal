@@ -1032,20 +1032,19 @@ So a growing vector looks for `noexcept`. With the promise it moves its elements
 ```widget scene id=regrow
 title: Two ways to a longer shelf
 step: The shelf is full, and a longer one is ready. These crates promise noexcept.
-  row old plum fig
+  row old fig nut
   row longer _ _ _ _ new
 step: So each one is moved. Do not count on what stays behind.
   row old ?!read ?!read
-  row longer plum!new fig!new _ _
+  row longer fig!new nut!new _ _
 step: The same again, with crates that promise nothing.
-  row old plum fig
+  row old fig nut
   row longer _ _ _ _ new
 step: The vector copies the first one. Say the next copy throws.
-  row old plum!read fig
-  row longer plum!new _ _ _
+  row old fig!read nut
+  row longer fig!new _ _ _
 step: No harm done. The new shelf is thrown out, and the old one is as good as before.
-  row old plum fig
-  row longer _ _ _ _ gone
+  row old fig nut
 ```
 
 ### The best one is the one you do not write
