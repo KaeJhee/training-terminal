@@ -9,8 +9,11 @@
   L-36  no S0 is open, no S1 in Introductory and Amateur, and every other open row has its reason
   HINT  "See FOR LOOPS in the Amateur concepts." in a hint names a header of that tier's lesson; without a
         tier it is the question's own. A hint says "the task", as the lessons do, and not "the prompt"
-  L-37  the table of the second reading has one row per track. A reading or a beginner read (L-47, B52) is `closed`
-        or `open: ` and the reason. With more than 1 of 10 different, in either count, it may not be closed
+  L-37  what counts is the severity of the text as it ships, on a full blind reading: one row for each count of a
+        reading, with `n of 10` for each tier (`-`: not read again), and FAILED behind each n above 1. The last reading
+        of a tier decides. A track is `closed` only when no tier has more than 1 of 10 there, in any count, else `open: `
+        and the reason. The failed first reading stays. The beginner read (L-47, B52) is `open: ` and the reason, or
+        says who read, a beginner or an AI reader in that role, and when. Without a beginner it stays a notice (L-20)
   L-47  an Introductory lesson keeps to L-38: at most 14 words a sentence on average, none over 25. Its code
         and its tables, above the examples, fit on a phone: at most 41 columns, indent included
 
@@ -119,16 +122,34 @@ def check_rows(bank: list[dict], text: str, t: str) -> list[str]:
 
 
 def check_readings(text: str, t: str) -> tuple[list[str], list[str]]:
-    """L-37 and the beginner read of L-47: (errors, what is still open). The table stands above the first track."""
-    rows = [[c.strip() for c in line.strip().strip("|").split("|")] for line in text.split("\n## ")[0].split("\n") if line.startswith(f"| {TITLES[t]} |")]
-    if len(rows) != 1 or len(rows[0]) != 5:
-        return [f"[L-37] {t}: must have one row of five cells in the table of the second reading"], []
-    counts, reads = [re.fullmatch(r"(\d+) of 10", c) for c in rows[0][1:3]], dict(zip(("second reading", "beginner read"), rows[0][3:]))
-    out = [] if all(counts) else [f"[L-37] {t}: a count is `n of 10`"]
-    out += [f"[L-37] {t}: the {name} is `closed`, or `open: ` and the reason" for name, c in reads.items() if c != "closed" and not re.match(r"open: \S+ \S+", c)]
-    if reads["second reading"] == "closed" and any(int(m[1]) > 1 for m in counts if m):
-        out.append(f"[L-37] {t}: more than 1 of 10 differs, so the second reading may not be closed")
-    return out, [f"{t}: the {name} is {c}" for name, c in reads.items() if c.startswith("open")]
+    """L-37 and the beginner read of L-47: (errors, what is still open). The tables stand above the first track."""
+    rows = [[c.strip() for c in line.strip().strip("|").split("|")][1:] for line in text.split("\n## ")[0].split("\n") if line.startswith(f"| {TITLES[t]} |")]
+    first, counts, state = ([r for r in rows if len(r) == n] for n in (4, 6, 2))
+    out = [] if len(first) == 1 else [f"[L-37] {t}: the failed first reading must stay, one row of five cells"]
+    if len(state) != 1 or not counts:
+        return out + [f"[L-37] {t}: must have a row for each count of a reading, and one row that says what is open"], []
+    last: dict[str, tuple[int, int]] = {}         # tier: (its last reading, the largest count in it)
+    for who, *cells in counts:
+        m = re.fullmatch(r"(\d+), (reader|grader)", who)
+        if not m:
+            out.append(f"[L-37] {t}: a count is of `2, reader` or `2, grader`, not of {who!r}")
+            continue
+        for tier, cell in zip(cc.CORE_TIERS, cells):
+            c = re.fullmatch(r"(\d|10) of 10( FAILED)?", cell)
+            if c and bool(c[2]) == (int(c[1]) > 1):
+                last[tier] = max(last.get(tier, (0, 0)), (int(m[1]), int(c[1])))
+            elif cell != "-":
+                out.append(f"[L-37] {t}: {tier}: a count is `n of 10`, with FAILED behind it when n is more than 1, not {cell!r}")
+    out += [f"[L-37] {t}: {tier} was never read" for tier in cc.CORE_TIERS if tier not in last]
+    reading, beginner = state[0]
+    if reading != "closed" and not re.match(r"open: \S+ \S+", reading):
+        out.append(f"[L-37] {t}: the blind reading is `closed`, or `open: ` and the reason")
+    if reading == "closed":
+        out += [f"[L-37] {t}: more than 1 of 10 differs in {tier}, so the reading may not be closed" for tier, (_, n) in last.items() if n > 1]
+    if not re.match(r"open: \S+ \S+|read by (a beginner|an AI reader in the role of a beginner) on \d{4}-\d\d-\d\d$", beginner):
+        out.append(f"[L-37] {t}: the beginner read is `open: ` and the reason, or says who read and when")
+    still = [f"{t}: the blind reading is {reading}"] if reading != "closed" else []
+    return out, still + ([] if beginner.startswith("read by a beginner") else [f"{t}: the beginner read: {beginner}; a real beginner is still wanted (L-20)"])
 
 
 def check_hints(bank: list[dict], w: cc.World, t: str) -> list[str]:
@@ -234,18 +255,37 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
         ("an open S1 without a reason", rows(one("py_mas_01", sev="S1", done="open")), "[L-36] py_mas_01: `done`"),
     ]
 
-    def read(before="1 of 10", now="0 of 10", second="closed", beginner="closed", times=1) -> list[str]:
-        return check_readings(f"# A\n\n{f'| Rust | {before} | {now} | {second} | {beginner} |' + chr(10)}" * times + "\n## Rust\n", "rust")[0]
+    fine, twice = "0 of 10", "2 of 10 FAILED"
+    ai = "read by an AI reader in the role of a beginner on 2026-12-22"
 
-    out += [f"a sound reading must pass, got {bad}" for bad in (read(), read("7 of 10", second="open: more than 1 differs", beginner="open: not done")) if bad]
-    out += [] if check_readings("| Rust | 1 of 10 | 0 of 10 | closed | open: not done |\n", "rust")[1] else ["an open beginner read must be told"]
-    cases += [("a failed reading is closed", read("2 of 10"), "[L-37] rust: more than 1 of 10"),
-              ("the shipped text differs twice", read(now="2 of 10"), "[L-37] rust: more than 1 of 10"),
-              ("a reading that is open without a reason", read(second="open"), "[L-37] rust: the second reading"),
-              ("a beginner read without a result", read(beginner="-"), "[L-37] rust: the beginner read"),
-              ("a count with a remark", read(now="0 of 10; two are S2"), "[L-37] rust: a count"),
-              ("no row for a track", read(times=0), "[L-37] rust: must have one row"),
-              ("two rows for a track", read(times=2), "[L-37] rust: must have one row")]
+    def read(*counts: str, state="closed", beginner="read by a beginner on 2026-12-24", first=1, times=1) -> tuple[list[str], list[str]]:
+        """Each count: who, then the cells that are not `0 of 10`, as `tier=cell`."""
+        lines = ["| Rust | 7 of 10 | 2 of 10 | open: more than 1 of 10 differs | open: not done |"] * first
+        for who, *said in (c.split("; ") for c in counts or ("2, reader", "2, grader; master=1 of 10")):
+            cells = dict(x.split("=") for x in said)
+            lines.append(f"| Rust | {who} | {' | '.join(cells.get(tier, cells.get('all', fine)) for tier in cc.CORE_TIERS)} |")
+        return check_readings("\n".join(["# A", "", *lines, *[f"| Rust | {state} | {beginner} |"] * times, "", "## Rust", ""]), "rust")
+
+    failed, again = f"2, reader; amateur={twice}", "3, reader; all=-; amateur=1 of 10"
+    sound = [read(), read(failed, state="open: a new reader follows", beginner="open: not done"), read(failed, again), read(beginner=ai)]
+    out += [f"a sound reading must pass, got {bad}" for bad, _ in sound if bad]
+    out += [f"what is open must be told, and nothing else: {[s for _, s in sound]}"] if [len(s) for _, s in sound] != [0, 2, 0, 1] else []
+    cases += [(what, got[0], f"[L-37] rust: {want}") for what, got, want in (
+        ("a failed tier is closed", read(failed), "more than 1 of 10 differs in amateur"),
+        ("only the grader found a second one", read("2, reader", f"2, grader; master={twice}"), "more than 1 of 10 differs in master"),
+        ("the new reader failed it again", read(failed, f"3, reader; all=-; amateur={twice}"), "more than 1 of 10 differs in amateur"),
+        ("only another tier was read again", read(failed, "3, reader; all=-; master=0 of 10"), "more than 1 of 10 differs in amateur"),
+        ("a failed tier without the word", read("2, reader; amateur=2 of 10", state="open: a new reader follows"), "amateur: a count"),
+        ("the word at a tier that passed", read("2, reader; amateur=1 of 10 FAILED"), "amateur: a count"),
+        ("a count with a remark", read("2, reader; amateur=0 of 10, two are S2"), "amateur: a count"),
+        ("a tier that nobody read", read("2, reader; master=-"), "master was never read"),
+        ("a count of nobody", read("second"), "a count is of"),
+        ("a reading that is open without a reason", read(state="open"), "the blind reading"),
+        ("a beginner read without a result", read(beginner="-"), "the beginner read"),
+        ("a beginner read that hides who read", read(beginner="closed"), "the beginner read"),
+        ("the failed first reading is gone", read(first=0), "the failed first reading"),
+        ("no row that says what is open", read(times=0), "must have a row"),
+        ("two rows that say what is open", read(times=2), "must have a row"))]
 
     def spoken(extra: str) -> list[str]:
         w2 = copy.deepcopy(w)
