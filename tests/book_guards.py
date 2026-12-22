@@ -30,7 +30,7 @@ bg.TREE = REPO / ".tmp" / "book_guards"
 FIXTURE = REPO / "tests" / "fixtures" / "book"
 TEXTS = {f.relative_to(FIXTURE).as_posix(): f.read_text(encoding="utf-8").replace("\r\n", "\n")
          for f in sorted(FIXTURE.rglob("*.md"))}
-BEG, INTRO, EXP = "books/cpp/01-beg.md", "books/cpp/02-intro.md", "books/cpp/05-exp.md"
+BEG, INTRO, AMA, EXP = (f"books/cpp/{n}.md" for n in ("01-beg", "02-intro", "03-ama", "05-exp"))
 G, WELCOME = "glossary/cpp/", "books/cpp/00-welcome.md"
 
 spec = importlib.util.spec_from_file_location("ghost_build", REPO / "build.py")
@@ -357,6 +357,10 @@ def shipped_cases() -> None:
     there = {f"{w['section']}/{w['id']}" for w in cells}
     check(set(typed) == there, "R81: every task cell of the book has answers that readers typed, and no answer waits for a cell",
           str(sorted(set(typed) ^ there)))
+    # A box that the reader must name is not called like a word of the book: `cast` for votes, after static_cast.
+    words = {w.lower() for e in out["dump"]["glossary"] for w in (e["term"], *e["also"])}
+    named = {n: f"{w['section']}/{w['id']}" for w in cells for n in re.findall(r"\b(?:named|called|call the element) ([a-z_]+)", w["d"]["task"])}
+    check(len(named) > 10 and not words & set(named), "B11: no task asks for a name that is a word of the glossary", str({n: at for n, at in named.items() if n in words}))
     broken = [{**w, "d": {**w["d"], "coach": [[r">=" if "200" in r and ">=" in r else r, s] for r, s in w["d"]["coach"]]}} for w in cells]
     r = subprocess.run(["node", "tests/lib/book_cells.mjs"], cwd=REPO, input=json.dumps(broken).encode(), capture_output=True)
     check(r.returncode == 1 and b"[R81]" in r.stdout and b">= 230" in r.stdout, "R81: a reply that is not true of what was typed is red",
@@ -373,6 +377,8 @@ def shipped_cases() -> None:
             ("a section that is missing", BEG, "{#beg.math}", "{#beg.maths}", "sections not written: beg.math"),
             ("a word of chapter 2 without its link in chapter 1", BEG, "[[block-scope|scope]]", "scope", "[B11] 'scope'"),
             ("a word before its section in chapter 2", INTRO, "That is a loop.", "That is a loop, not a function.", "[B11] 'function'"),
+            ("a word of chapter 3 without its link in chapter 2", INTRO, "That is a loop.", "That is a loop, not a std::vector.", "[B11] 'std::vector'"),
+            ("a link of chapter 3 to a section that is not there", AMA, "<<sec:cpp:ama.headers|", "<<sec:cpp:ama.header|", "[R65]"),
             ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
             ("a recap with a fence that is no text", INTRO, "From one box to whole recipes:",
              "```cpp body id=recap-code\nint one = 1;\n```\n\nFrom one box:", "[B15]"),
