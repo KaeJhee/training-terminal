@@ -8031,8 +8031,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 // ------------------------------------------- Absolute Beginner: flow (v5.0)
 // E12-E46, E51, E61 and E68-E74 of docs/v5/ENGINEERING.md, on the C++ fixture tier
 // (tests/lib/beg_fixture.py) and on copies of it for the other tracks made here;
-// its 12 exam items are tripled to a pool of 36. The shipped
-// page has no open tier, so none of this can be seen in it.
+// its 12 exam items are tripled to a pool of 36. The seven shipped tiers are walked by
+// tests/first_steps.mjs, on the page as it is served.
 {
   const built = await (await fetch(pageUrl)).text(), open = openBeginner(built, ['python', 'cpp', 'cuda']), none = openBeginner(built, []), bundle = fixtureBundle();
   const fErrors = [], net = { cdn: true, bundle: true, page: open, real: false };   // bundle: true, false (blocked) or another body; real: that body is the shipped one
@@ -9446,6 +9446,26 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       await pT.waitForTimeout(400); await pT.touchscreen.tap(x, y); await settled(pT);
       eq('a later tap counts', await pT.evaluate(() => window.__f.run().a.length), 6);
     }
+    // The same on question 12 and on item 10: the action bar moves and a panel tab, a Start button or SUBMIT comes
+    // under the finger. Nothing opens; a tap after that does what it says.
+    const sheet = () => pT.evaluate(() => { const g = window.__ghost, w = document.getElementById('m-sheet-wrap'); return [g.app.mode, !w.hidden, g.app.state.sessionAttempts]; });
+    for (const [name, prepare, sel, end] of [
+      ['question 12, failed', () => pT.evaluate(async () => { const f = window.__f, { app } = window.__ghost; f.fresh(); for (let k = 0; k < 60; k++) { await f.start('cpp beginner exam new'); if ((app._beg.path[11].item.options || []).length === 4) break; } await f.answers('x'.repeat(11)); await f.idle(); app.state.sessionAttempts = 0; document.activeElement.blur(); }), '#guided-bar [data-beg="A"]', ['IDLE', false, 0]],
+      ['item 10', () => pT.evaluate(async () => { const f = window.__f, { app } = window.__ghost; f.fresh(); f.upTo(9); await f.start('cpp beginner 10'); app.state.sessionAttempts = 0; app._replaceBuffer(f.right()[0]); document.activeElement.blur(); }), '#btn-submit', ['TRACK', false, 1]],
+    ]) for (const gap of [0, 60, 150]) {
+      for (const target of ['the same place', '#m-tabs [data-sheet-open="progress"]']) {
+        await prepare(); await pT.waitForTimeout(400);
+        const mid = async (q) => { const b = await pT.locator(q).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+        const one = await mid(sel), two = target[0] === '#' ? await mid(target) : one;
+        await pT.touchscreen.tap(...one); await pT.waitForTimeout(gap); await pT.touchscreen.tap(...two); await settled(pT);
+        eq(`${name}: a second tap ${gap} ms later on ${target}`, await sheet(), end);
+        await pT.evaluate(() => window.__ghost.GhostPanels.closeSheet(false));
+        await pT.waitForTimeout(400);
+        await pT.locator('#m-tabs [data-sheet-open="progress"]').tap(); await pT.waitForTimeout(80);
+        eq(`${name}: a later tap opens the sheet`, (await sheet())[1], true);
+        await pT.evaluate(() => window.__ghost.GhostPanels.closeSheet(false));
+      }
+    }
     // The exam ends on an option button that has the focus: it is not lost.
     await pT.evaluate(async () => { const f = window.__f, { app } = window.__ghost; f.fresh(); for (let k = 0; k < 60; k++) { await f.start('cpp beginner exam new'); if ((app._beg.path[11].item.options || []).length === 4) break; } await f.answers('x'.repeat(11)); await f.idle(); document.querySelector(`#guided-bar [data-beg="${f.wrong()[0]}"]`).focus(); });
     await pT.keyboard.press('Enter'); await settled(pT);
@@ -9828,43 +9848,61 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
   await p.context().close();
 }
 
-// v5.0 E80, E83, E84: beginner-bundle.js holds the question index of the books
-// and nothing waits for it. While no tier is open, no beginner word is on the page.
-for (const blocked of [false, true]) {
-  const fails = [];
-  const ctxB = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
-  const pB = await ctxB.newPage();
-  const requests = [];
-  pB.on('request', (r) => { if (r.url().includes('beginner-bundle.js')) requests.push(new URL(r.url()).search); });
-  pB.on('pageerror', (e) => fails.push('pageerror: ' + e.message));
-  if (blocked) await pB.route('**/beginner-bundle.js*', (route) => route.abort());
-  await pB.goto(pageUrl, { waitUntil: 'domcontentloaded' });
-  await pB.waitForFunction(() => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready, { timeout: 20000 });
-  if (!blocked) await pB.waitForFunction(() => window.BEGINNER_BUNDLE, { timeout: 10000 }).catch(() => fails.push('BEGINNER_BUNDLE did not load'));
-  const r = await pB.evaluate(async () => {
-    const { app, QUESTIONS } = window.__ghost;
-    app.inputBuffer = 'start sql';
-    await app._onEnter();
-    const t0 = Date.now();
-    while (!(app.currentQ && !app._busy) && Date.now() - t0 < 10000) await new Promise((x) => setTimeout(x, 50));
-    const buf = app.term.buffer.active;
-    let text = '';
-    for (let i = 0; i < buf.length; i++) text += buf.getLine(i).translateToString(true) + '\n';
-    const b = window.BEGINNER_BUNDLE;
-    const cpp = b && b.books && b.books.cpp;
-    const ids = cpp ? cpp.sections.map((s) => s[0]) : [];
-    const core = Object.values(QUESTIONS.cpp).flat().map((q) => q.id);
-    return { q: app.currentQ && app.currentQ.id, bundle: !!b, tracks: b ? Object.keys(b.tracks) : [],
-      index: ids.length, homeless: cpp ? core.filter((q) => !ids.includes(cpp.of[q])) : [],
-      seen: /absolute beginner/i.test(document.body.innerText + text) };
-  });
-  if (r.q !== 'sql_intro_01') fails.push('`start sql` did not serve sql_intro_01: ' + r.q);
-  if (r.seen) fails.push('the page names Absolute Beginner while BEG_TRACKS is empty');
-  if (requests.length !== 1 || !/^\?v=[0-9a-f]{12}$/.test(requests[0])) fails.push('expected one hashed request: ' + JSON.stringify(requests));
-  if (r.bundle === blocked) fails.push('bundle present: ' + r.bundle);
-  if (!blocked && (r.index !== 60 || r.homeless.length)) fails.push('question index: ' + r.index + ' sections, without one: ' + r.homeless.join(' '));
-  await ctxB.close();
-  report('beginner bundle ' + (blocked ? 'blocked: the prompt and `start sql` work without it' : 'loads once, hashed, with a section for each C++ question'), fails);
+// v5.0 E80, E83, E84, E101: beginner-bundle.js holds the tiers and the question index of the books,
+// and the first prompt never waits for it. As shipped, all seven tiers are open and a new learner's
+// `start sql` leads into one. The rollback build ("open": []) says nothing about them and serves the
+// core question, as v4.5 did, with or without that file.
+{
+  const shipped = JSON.parse(fs.readFileSync(new URL('../src/content/beginner/index.json', import.meta.url), 'utf8')).open;
+  const built = await (await fetch(pageUrl)).text();
+  for (const rollback of [false, true]) for (const blocked of [false, true]) {
+    const fails = [];
+    const ctxB = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    if (rollback) await ctxB.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(built, []) }));
+    const pB = await ctxB.newPage();
+    const requests = [];
+    pB.on('request', (r) => { if (r.url().includes('beginner-bundle.js')) requests.push(new URL(r.url()).search); });
+    pB.on('pageerror', (e) => fails.push('pageerror: ' + e.message));
+    if (blocked) await pB.route('**/beginner-bundle.js*', (route) => route.abort());
+    await pB.goto(pageUrl, { waitUntil: 'domcontentloaded' });
+    await pB.waitForFunction(() => window.__ghost && window.__ghost.app && window.__ghost.app.sql.ready, { timeout: 20000 });
+    if (!blocked) await pB.waitForFunction(() => window.BEGINNER_BUNDLE, { timeout: 10000 }).catch(() => fails.push('BEGINNER_BUNDLE did not load'));
+    const r = await pB.evaluate(async () => {
+      const { app, QUESTIONS, BEG_TRACKS } = window.__ghost;
+      app.inputBuffer = 'start sql';
+      await app._onEnter();
+      const t0 = Date.now();
+      while (app._busy && Date.now() - t0 < 10000) await new Promise((x) => setTimeout(x, 50));
+      await new Promise((x) => app.term.write('', x));
+      const buf = app.term.buffer.active;
+      let text = '';
+      for (let i = 0; i < buf.length; i++) text += (buf.getLine(i).isWrapped ? '' : ' ') + buf.getLine(i).translateToString(true);
+      const b = window.BEGINNER_BUNDLE;
+      const cpp = b && b.books && b.books.cpp;
+      const ids = cpp ? cpp.sections.map((s) => s[0]) : [];
+      const core = Object.values(QUESTIONS.cpp).flat().map((q) => q.id);
+      return { open: BEG_TRACKS, mode: app.mode, q: app.currentQ && (app.currentQ.beg || app.currentQ.id), bundle: !!b, tiers: b ? Object.keys(b.tracks).length : 0,
+        index: ids.length, homeless: cpp ? core.filter((q) => !ids.includes(cpp.of[q])) : [], stored: localStorage.getItem('ghost.beg.v1'),
+        text: text.replace(/\s+/g, ' '), seen: /absolute beginner/i.test(document.body.innerText + text) };
+    });
+    if (JSON.stringify(r.open) !== JSON.stringify(rollback ? [] : shipped)) fails.push('BEG_TRACKS ' + JSON.stringify(r.open));
+    if (rollback) {
+      if (r.q !== 'sql_intro_01') fails.push('`start sql` did not serve sql_intro_01: ' + r.q);
+      if (r.seen) fails.push('the page names Absolute Beginner while BEG_TRACKS is empty');
+    } else if (!r.seen) fails.push('the page does not name Absolute Beginner');
+    else if (blocked) {
+      if (r.mode !== 'IDLE' || r.q) fails.push('without its lessons the tier must not open: ' + r.mode + ' ' + r.q);
+      if (!r.text.includes('The beginner lessons did not load. Check the connection and type `start sql` again.')) fails.push('no word on the missing lessons: ' + r.text.slice(-300));
+    } else if (r.q !== 'page' || !r.text.includes('Know the basics already? Type `exam`') || !r.text.includes('Press Enter to start.')) fails.push('`start sql` did not open the tier: ' + r.q + ' ' + r.text.slice(-300));
+    if (r.stored !== null) fails.push('something was stored: ' + r.stored);
+    if (requests.length < 1 || (rollback || !blocked) && requests.length !== 1 || requests.some((x) => !/^\?v=[0-9a-f]{12}(&|$)/.test(x))) fails.push('expected one hashed request: ' + JSON.stringify(requests));
+    if (r.bundle === blocked) fails.push('bundle present: ' + r.bundle);
+    if (!blocked && (r.index !== 60 || r.homeless.length)) fails.push('question index: ' + r.index + ' sections, without one: ' + r.homeless.join(' '));
+    if (!blocked && r.tiers !== 7) fails.push('tiers in the bundle: ' + r.tiers);
+    await ctxB.close();
+    report((rollback ? 'rollback build ("open": []), beginner bundle ' : 'beginner bundle ') + (blocked ? 'blocked: the prompt works, `start sql` ' + (rollback ? 'serves its core question' : 'says what is missing and changes nothing')
+      : 'loads once, hashed, with seven tiers and a section for each C++ question; `start sql` ' + (rollback ? 'serves its core question and no tier is named' : 'opens the beginner tier')), fails);
+  }
 }
 
 await browser.close();

@@ -12636,11 +12636,13 @@
       const btn = (e) => e.target && e.target.closest && e.target.closest('[data-beg]');
       document.addEventListener('mousedown', (e) => { if (btn(e)) e.preventDefault(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && this.held(app, e)) e.preventDefault(); });   // Enter held on a button
-      document.addEventListener('click', (e) => { const b = btn(e); if (b && !this.twice(e)) this.pick(app, b.dataset.beg, b.parentNode.id, e); });
+      document.addEventListener('click', (e) => { const b = btn(e); if (b) this.pick(app, b.dataset.beg, b.parentNode.id, e); });
+      // Before anything else sees it: after the last step a panel tab, a Start button or SUBMIT may stand under the finger.
+      document.addEventListener('click', (e) => { if (this.twice(app, e)) { e.preventDefault(); e.stopPropagation(); } }, true);
     },
     /** The second half of a double click: it was not meant for the new step. In
-     *  the exam no touch that soon counts either: an answer there is final. */
-    twice(e) { return (e.pointerType === 'mouse' ? e.detail > 1 : this._strict && e.detail > 0) && e.timeStamp - this._t < 350; },
+     *  the exam, and when the tier just ended, no touch that soon counts either. */
+    twice(app, e) { return (e.pointerType === 'mouse' ? e.detail > 1 : (this._strict || !app._beg) && e.detail > 0) && e.timeStamp - this._t < 350; },
     /** Enter that began in the tier and is still down, also when its answer led out. */
     held(app, e) { if (!e.repeat) this._held = !!app._beg; return e.repeat && (this._held || !!app._beg); },
     _exam: (app) => !!app._beg && app._beg.mode === 'exam',
@@ -32469,7 +32471,7 @@
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('mousedown', e => e.preventDefault());
-      el.addEventListener('click', (e) => { if (BeginnerFlow.twice(e)) return; app.ui.promoDismiss(); fn(e); });
+      el.addEventListener('click', (e) => { app.ui.promoDismiss(); fn(e); });
     };
     wireBtn('btn-run',    () => { app.doRun();    term.focus(); });
     // In the beginner tier NEXT must not open a phone's keyboard over the page.
@@ -32554,7 +32556,7 @@
 
     document.addEventListener('click', (e) => {
       const btn = e.target && e.target.closest && e.target.closest('[data-track]');
-      if (!btn || BeginnerFlow.twice(e)) return;
+      if (!btn) return;
       const track = btn.getAttribute('data-track');
       if (!track) return;
       e.preventDefault();

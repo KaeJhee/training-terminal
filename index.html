@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wiQTERvgfKOylX3PHrJ0lB4Nb9yHccdmC7SVo9PAP0A=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-b8u6/QOcO3EEq9G1g65iwBrxbQHCQ3lqfq2zUbERYJk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -12320,7 +12320,7 @@
      them, and a core question answered there makes the track "skipped"
      here; both are right (E75).
      ============================================================ */
-  const BEG_TRACKS = /*@BEG_TRACKS*/[]/*@END_BEG_TRACKS*/;
+  const BEG_TRACKS = /*@BEG_TRACKS*/["sql","python","javascript","rust","cpp","cuda","hip"]/*@END_BEG_TRACKS*/;
   const BEG_SIZE = 10, BEG_PAGES = 4, BEG_EXAM_N = 12, BEG_EXAM_PASS = 10;
   const BEG_PREFIX = { python: 'py', sql: 'sql', javascript: 'js', rust: 'rs', cpp: 'cpp', cuda: 'cuda', hip: 'hip' };
   /** 'cpp_beg_03'; computed, so nothing here waits for the bundle. */
@@ -12709,11 +12709,13 @@
       const btn = (e) => e.target && e.target.closest && e.target.closest('[data-beg]');
       document.addEventListener('mousedown', (e) => { if (btn(e)) e.preventDefault(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && this.held(app, e)) e.preventDefault(); });   // Enter held on a button
-      document.addEventListener('click', (e) => { const b = btn(e); if (b && !this.twice(e)) this.pick(app, b.dataset.beg, b.parentNode.id, e); });
+      document.addEventListener('click', (e) => { const b = btn(e); if (b) this.pick(app, b.dataset.beg, b.parentNode.id, e); });
+      // Before anything else sees it: after the last step a panel tab, a Start button or SUBMIT may stand under the finger.
+      document.addEventListener('click', (e) => { if (this.twice(app, e)) { e.preventDefault(); e.stopPropagation(); } }, true);
     },
     /** The second half of a double click: it was not meant for the new step. In
-     *  the exam no touch that soon counts either: an answer there is final. */
-    twice(e) { return (e.pointerType === 'mouse' ? e.detail > 1 : this._strict && e.detail > 0) && e.timeStamp - this._t < 350; },
+     *  the exam, and when the tier just ended, no touch that soon counts either. */
+    twice(app, e) { return (e.pointerType === 'mouse' ? e.detail > 1 : (this._strict || !app._beg) && e.detail > 0) && e.timeStamp - this._t < 350; },
     /** Enter that began in the tier and is still down, also when its answer led out. */
     held(app, e) { if (!e.repeat) this._held = !!app._beg; return e.repeat && (this._held || !!app._beg); },
     _exam: (app) => !!app._beg && app._beg.mode === 'exam',
@@ -33039,7 +33041,7 @@ function stringifyArg(v) {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('mousedown', e => e.preventDefault());
-      el.addEventListener('click', (e) => { if (BeginnerFlow.twice(e)) return; app.ui.promoDismiss(); fn(e); });
+      el.addEventListener('click', (e) => { app.ui.promoDismiss(); fn(e); });
     };
     wireBtn('btn-run',    () => { app.doRun();    term.focus(); });
     // In the beginner tier NEXT must not open a phone's keyboard over the page.
@@ -33124,7 +33126,7 @@ function stringifyArg(v) {
 
     document.addEventListener('click', (e) => {
       const btn = e.target && e.target.closest && e.target.closest('[data-track]');
-      if (!btn || BeginnerFlow.twice(e)) return;
+      if (!btn) return;
       const track = btn.getAttribute('data-track');
       if (!track) return;
       e.preventDefault();
