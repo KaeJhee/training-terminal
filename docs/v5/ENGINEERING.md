@@ -532,7 +532,7 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py` is hard for the track (L-31): what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page; a step of `ci.yml` runs `beginner_gate.py` for each track | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
-| `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples | `content` |
+| `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples; the real concept map reaches the cards of all seven tracks and the question index (B26, E84) | `content` |
 | `tests/reader.mjs` (new) | READER.md section 9 | `test` |
 | `tests/beginner_guards.py` (new) | one mutation per lint; notices do not fail; an empty `open` list builds and behaves as v4.5.0 | `content` |
 | `tests/answer_leak.mjs` | BEG pages, `code`, `line`, filled gaps, `write` keys, hints and book cells pass no core question of their track; CUDA and HIP also against C++, as today | `content` |
