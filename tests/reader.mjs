@@ -1467,15 +1467,18 @@ await part('WRITTEN', 'from the welcome page through every written chapter by th
       const at = `${s.id} at ${width}`;
       if (!await title(p, s.title)) { check(false, `${at}: Next leads here`, await shown(p)); break; }
       passed++;
-      const wide = await p.evaluate(() => { const v = document.querySelector('.rd-page'); return [document.documentElement.scrollWidth - innerWidth, v.scrollWidth - v.clientWidth, ...[...v.querySelectorAll('pre')].map((e) => e.scrollWidth - e.clientWidth)]; });
+      const wide = await p.evaluate(() => { const v = document.querySelector('.rd-page'); return [document.documentElement.scrollWidth - innerWidth, v.scrollWidth - v.clientWidth, ...[...v.querySelectorAll('pre, .rd-walk')].map((e) => e.scrollWidth - e.clientWidth)]; });
       check(wide.every((x) => x <= 1), `${at}: nothing scrolls sideways, code included`, wide);
       const widgets = s.blocks.filter((b) => b.t === 'w' || b.t === 'check');
       check(await p.locator('.rd-page .rd-w').count() === widgets.length, `${at}: every widget is drawn`);
       for (const [k, b] of widgets.entries()) {
         if (b.kind !== 'scene') continue;
         const next = p.locator('.rd-page .rd-w').nth(k).getByRole('button', { name: 'Next', exact: true });
-        let n = 1; for (; n < 9 && await next.isEnabled(); n++) await next.click();
+        const cells = () => p.locator('.rd-page .rd-w').nth(k).evaluate((e) => [...e.querySelectorAll('.rd-layer.is-now .rd-c')].map((c) => Math.round(c.getBoundingClientRect().width)));
+        let n = 1; const widths = new Set(await cells());
+        for (; n < 9 && await next.isEnabled(); n++) { await next.click(); (await cells()).forEach((x) => widths.add(x)); }
         check(n === b.d.steps.length, `${at}: ${b.id} runs to its end`, n);
+        check(widths.size < 2, `${at}: the row in ${b.id} stands still, whatever labels it gets`, [...widths]);
       }
       for (const word of await p.locator('.rd-page a[role=button]').all()) {
         await word.click(); check(await p.locator('.rd-card').count() === 1, `${at}: a card for ${await word.innerText()}`); await p.keyboard.press('Escape');
