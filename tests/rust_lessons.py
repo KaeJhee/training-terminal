@@ -76,7 +76,7 @@ HINTS = {
     "rs_exp_02": "struct Robot; trait Named { fn name(&self) -> &str; fn id(&self) -> i32; }", "rs_exp_08": "struct Counter { hits: i32 }",
     "rs_exp_09": "struct Countdown { n: i32 }", "rs_mas_02": "async fn fetch_ids() -> Vec<i32> { vec![7] }",
     "rs_mas_03": "trait Shape {} struct Circle { r: f64 } impl Shape for Circle {}", "rs_mas_04": "use std::rc::Rc;",
-    "rs_mas_05": "use std::rc::Rc;", "rs_mas_09": 'let words = vec!["to", "a"];', "rs_mas_10": "let p: &Vec<f64> = &vec![0.5]; let q = &vec![1.5];",
+    "rs_mas_05": "use std::rc::Rc;", "rs_mas_09": "let temps: Vec<f64> = vec![18.5, 2.0];", "rs_mas_10": "let p: &Vec<f64> = &vec![0.5]; let q = &vec![1.5];",
 }
 
 

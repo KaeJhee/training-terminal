@@ -4316,7 +4316,7 @@
             "Printing uses a word that ends in !",
             "The text goes in round brackets and quote marks, and a semicolon ends the line. With nothing to fill in, you need no {}. See PRINTING in the Introductory concepts.",
             "`println!(\"Bay {} ready\", 2);` shows Bay 2 ready. Your text has no hole, so leave out the {} and the 2, and use the task's text." ],
-          "prompt":"Print the text Shop open using println!. Write it exactly like that, with a capital S.",
+          "prompt":"Print the text Shop open using println!. Write the text itself between the quote marks, with a capital S and without {}.",
           "hint":"`println!` is a macro (note the `!`). String literals use double quotes.",
           "assertion":{
             "type":"pattern",
@@ -4344,7 +4344,7 @@
             "One ready-made command, ending in !, builds a row from a list of values.",
             "vec! takes square brackets, with commas between the values. You may write the type Vec<i32> after the name, or leave it out. See A ROW OF VALUES: VEC in the Introductory concepts.",
             "`let ports: Vec<i32> = vec![80, 443];` makes a row of two. Change the name and the values." ],
-          "prompt":"Bind a variable named values, of type Vec<i32>, to a row that holds 1, 2 and 3. It never has to change, so leave out mut.",
+          "prompt":"Bind a variable named values, of type Vec<i32>, to a row that holds 1, 2 and 3. You may write the type down or leave it out. It never has to change, so leave out mut.",
           "hint":"`Vec<T>` is Rust's growable array. The `vec![]` macro is the idiomatic constructor. Integer literals default to `i32`, so `let values = vec![1, 2, 3];` is already a `Vec<i32>`; writing `: Vec<i32>` states it.",
           "assertion":{
             "type":"pattern",
@@ -4592,8 +4592,8 @@
           "tags":["collections"],
           "hints":[
             "A row knows how many values it has. Ask it with a dot.",
-            "The method is called len. It needs round brackets, although nothing goes in. A Vec has no .length() and no .size(). See HOW MANY VALUES: LEN in the Amateur concepts.",
-            "`let nothing_left = crates.is_empty();` asks a row another question. Use the method that counts, and the task's names." ],
+            "The method is called len. It needs round brackets, although nothing goes in. See HOW MANY VALUES: LEN in the Amateur concepts.",
+            "`let nothing_left = crates.is_empty();` asks a row another question: is there nothing in it? The answer is true or false. Use the method that counts, and the task's names." ],
           "prompt":"A Vec<i32> named items is given. Bind a variable named count to its length: the number of values in it.",
           "hint":"`Vec::len()` returns the number of elements as `usize`. Call it as a method: `items.len()`.",
           "assertion":{
@@ -4841,7 +4841,7 @@
             "The function only looks at the row. Which sign lends it?",
             "The & stands before the type of the parameter. The length is the last value, with no semicolon, and it comes back. See OWNERSHIP AND BORROWING in the Intermediate concepts.",
             "`fn first_bay(bays: &Vec<i32>) -> i32 { bays[0] }` borrows a row and returns one value of it. Change the names, the type that comes back and the answer." ],
-          "prompt":"Define a function named count that takes a borrowed Vec<i32> named items and returns its length as a usize.",
+          "prompt":"Define a function named count that takes a borrowed Vec<i32> named items and returns its length as a usize. Use the method len.",
           "hint":"`&T` is a shared (immutable) borrow. Passing `&Vec<i32>` lets the function read the vector without taking ownership — the caller keeps it. Idiomatic Rust often takes a slice, `items: &[i32]`, which accepts a `&Vec<i32>` and arrays too; both are accepted.",
           "assertion":{
             "type":"pattern",
@@ -5074,7 +5074,7 @@
             "Fill the row, make the closure, call it. One word makes the closure own what it uses.",
             "move stands before the bars, and || says that nothing goes in. You call a closure like a function. See CLOSURES and SHOWING A WHOLE ROW in the Intermediate concepts.",
             "`let tags = vec![\"a\", \"b\"]; let show = move || println!(\"{}\", tags.len()); show();` prints a length. Print the whole row with {:?}, and use the task's names and values." ],
-          "prompt":"Write three lines. Bind weights to a Vec<f64> that holds 0.1, 0.2, 0.3. Then bind print_weights to a move closure that takes nothing and prints weights: the text in its println! is \"{:?}\". Then call it with print_weights().",
+          "prompt":"Write three lines. Bind weights to a Vec<f64> that holds 0.1, 0.2, 0.3. You may write that type down or leave it out. Then bind print_weights to a move closure that takes nothing and prints weights: the text in its println! is \"{:?}\". Then call it with print_weights().",
           "hint":"Without `move`, a closure *borrows* its captures; with `move`, it *owns* them. That matters when the closure must outlive the scope that created it (returned from a function, sent to a thread). Here the closure is called right away, so it would also work without `move` — the prompt asks for `move` to practice the syntax. For Copy types like `f64` or `i32`, `move` copies.",
           "assertion":{
             "type":"pattern",
@@ -5140,7 +5140,7 @@
             "A closure can use the boxes around it. You do not have to pass scale in.",
             "map changes each value, and collect builds the new row. The type after the name tells collect what to build. See CLOSURES and MAP: CHANGE EVERY VALUE in the Intermediate concepts.",
             "`let shifted: Vec<f64> = xs.iter().map(|&x| x + offset).collect();` adds a captured number. Multiply instead, with the task's names." ],
-          "prompt":"A &Vec<f64> named logits is given: the raw scores of a model. An f64 named scale is given too. Bind a variable named scaled, of type Vec<f64>, to a new row that holds each value of logits times scale. Use .iter(), .map() with a closure that uses scale, and .collect().",
+          "prompt":"A &Vec<f64> named logits is given: the raw scores of a model. An f64 named scale is given too. Bind a variable named scaled, of type Vec<f64>, to a new row that holds each value of logits times scale. Use .iter(), .map() with a closure that uses scale, and .collect(). The closure only borrows scale, so leave out move.",
           "hint":"The closure captures `scale` from the enclosing scope automatically — a regular borrow capture works here because `scale` outlives the closure and `f64` is Copy anyway, so `move` is unnecessary. `|&x| x * scale` and `|x| x * scale` both compile (`&f64 * f64` is implemented). In Experienced tier you'll see how to write a generic version via trait bounds like `<T: Mul<Output = T>>`.",
           "assertion":{
             "type":"pattern",
@@ -5446,7 +5446,7 @@
             "Reading a number can fail. One sign passes the error on to the caller.",
             "The ? stands right behind the call. It gives you the number, or leaves the function with the Err. The number then goes back in Ok. See RETURNING RESULTS in the Experienced concepts.",
             "`fn parse_port(s: &str) -> Result<i32, std::num::ParseIntError> { let p: i32 = s.trim().parse()?; Ok(p) }` reads a whole number, without the spaces around it. Change the name and both types, and call s.parse() directly." ],
-          "prompt":"Define a function named parse_lr that takes s: &str and returns Result<f64, std::num::ParseFloatError>. It reads s as an f64 with s.parse(), passes any error on with ?, and returns the number in Ok. Write no type in the call of parse: the type after -> already says f64. (lr is short for learning rate.)",
+          "prompt":"Define a function named parse_lr that takes s: &str and returns Result<f64, std::num::ParseFloatError>. It reads s as an f64 with s.parse(), passes any error on with ?, and returns the number in Ok. Write no type in the call of parse. You may write f64 after a name, or leave it out, because the type after -> says it already. (lr is short for learning rate: how big the steps are when a model is trained.)",
           "hint":"The `?` operator propagates: on Ok(v) it gives you v, on Err(e) it returns that error from your function early — it does NOT panic (that's what .unwrap() does). So `let v = s.parse()?;` then `Ok(v)`. In Master tier you'll see `?` used inside async functions and combined with owned-sharing wrappers like Rc/Arc/Box.",
           "assertion":{
             "type":"pattern",
@@ -5601,7 +5601,7 @@
         { "id":"rs_mas_05",
           "tags":["smart-pointers"],
           "hints":[
-            "The data will be used by several threads. Which of the two counting pointers may do that?",
+            "The data will be used by several threads. Which of the two, Rc or Arc, may do that?",
             "Arc is made like Rc: new belongs to the type, and the row goes into the round brackets. See SEVERAL OWNERS: RC AND ARC in the Master concepts.",
             "`let config = Rc::new(vec![1.0]);` stays inside one thread. Take the other type, and the task's name and values." ],
           "prompt":"Bind weights to an Arc<Vec<f64>> that holds vec![0.5, 0.6]: the numbers of a model that several threads will share. The line use std::sync::Arc; is there already.",
@@ -5665,7 +5665,7 @@
             "Only the first line is special. The body is a normal if that hands back a value.",
             "pub and extern \"C\" stand in front of fn, in this order. After them the function looks as usual. See TALKING TO OTHER LANGUAGES: FFI in the Master concepts.",
             "`#[unsafe(no_mangle)] pub extern \"C\" fn halve(v: f64) -> f64 { v * 0.5 }` does another calculation. Use the task's names and its if." ],
-          "prompt":"Define a function named relu that other languages can call. It is pub extern \"C\", takes x: f64 and returns an f64. Its body is if x > 0.0 { x } else { 0.0 }. A real export also has #[unsafe(no_mangle)] in front. Your answer counts with or without it.",
+          "prompt":"Define a function named relu that other languages can call. It is pub extern \"C\", takes x: f64 and returns an f64. Its body is if x > 0.0 { x } else { 0.0 }. In real code #[unsafe(no_mangle)] also stands in front. Your answer counts with or without it.",
           "hint":"`extern \"C\"` gives a function the C ABI so it can be called across the FFI boundary (e.g. from C, Python ctypes, or a CUDA host). `pub` exports it. `#[unsafe(no_mangle)]` keeps the symbol named `relu` for the linker; Edition 2024 requires the `unsafe(...)` wrapper, while older editions write `#[no_mangle]`. The body is ordinary Rust.",
           "assertion":{
             "type":"pattern",
@@ -5728,7 +5728,7 @@
           "hints":[
             "Give each value its position, keep the largest pair, then keep only its position.",
             "enumerate makes pairs, and the value is the second half: a.1 and b.1 in the closure of max_by. total_cmp answers directly, partial_cmp needs .unwrap() behind it. See THE LARGEST VALUE: MAX_BY in the Master concepts.",
-            "`let shortest = words.iter().enumerate().min_by_key(|(_, w)| w.len()).map(|(i, _)| i);` finds the position of the shortest word. Use max_by with a comparison of two f64, and the task's names." ],
+            "`let coldest = temps.iter().enumerate().min_by(|a, b| a.1.total_cmp(b.1));` finds the pair with the smallest value. Find the largest, keep only its position with .map, and use the task's names." ],
           "prompt":"A &Vec<f64> named logits is given: one score for each answer that a model can give. Find the position of the largest score and bind it to a variable named predicted. Use .iter().enumerate(), then .max_by() that compares the values with .partial_cmp() or .total_cmp(), then .map(|(i, _)| i). The result stays an Option.",
           "hint":"argmax = index of the max. `.enumerate()` pairs each value with its index as `(i, v)`. `.max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())` finds the max by value: `f64` is only `PartialOrd` (NaN has no order), so `partial_cmp` returns an Option and `.unwrap()` panics on NaN. `a.1.total_cmp(b.1)` gives a total order and never panics. `.map(|(i, _)| i)` keeps just the index.",
           "assertion":{

@@ -3,12 +3,14 @@
   <<dim>>Read this once. To see it again, type<</dim>> <<bold>>concepts<</bold>><<dim>>.<</dim>>
 
   Write only the lines that the task asks for. In this track your answer
-  is compared with the right one, piece by piece. An extra line, such as
-  a <<purple>>println!<</purple>> to look into your box, makes it not count.
+  is compared with the right one, word by word and sign by sign. Extra
+  spaces and new lines do not matter, except inside quote marks. An extra
+  line of code, such as a <<purple>>println!<</purple>> to look into your box, makes it not
+  count.
 
   You know the box from the first pages. <<amber>>let<</amber>> makes it, <<amber>>mut<</amber>> keeps it open,
   and <<purple>>println!<</purple>> shows what is inside. In this tier you meet more kinds of
-  values. Then your program learns to choose, and you write your first own
+  values. Then your program learns to choose, and you write your first
   function.
 
 # BINDING VALUES
@@ -36,8 +38,9 @@
 # NUMBERS
 
   <<teal>>i32<</teal>> is the type of a whole number. A number with a decimal point, such
-  as 95.5, has the type <<teal>>f64<</teal>>. The f is short for floating point, the usual
-  name for such numbers. The 64 says how much room the number gets.
+  as 95.5, has the type <<teal>>f64<</teal>>. The f comes from floating point, the name
+  that programmers use for such numbers. The 64 says how much room the
+  number gets.
 
       <<amber>>let<</amber>> hourly = <<blue>>95.5<</blue>>;         <<dim>>// 95.5<</dim>>
       <<amber>>let<</amber>> discount: <<teal>>f64<</teal>> = <<blue>>20.0<</blue>>;  <<dim>>// 20.0<</dim>>
@@ -60,7 +63,7 @@
 # A ROW OF VALUES: VEC
 
   One box can hold a whole row of values. Rust calls such a row a <<teal>>Vec<</teal>>,
-  which rhymes with deck. All values in it have the same type.
+  short for vector. It rhymes with deck. All values in it have the same type.
 
       <<amber>>let<</amber>> hours = <<purple>>vec!<</purple>>[<<blue>>9<</blue>>, <<blue>>10<</blue>>, <<blue>>11<</blue>>];
 
@@ -139,7 +142,8 @@
   always needed, also around a single line.
 
   An <<amber>>if<</amber>> can also hand back a value and fill a box. Then the value stands
-  alone in its curly brackets, with no semicolon behind it.
+  alone in its curly brackets, with no semicolon behind it. The semicolon
+  after the last <<amber>>}<</amber>> ends the <<amber>>let<</amber>> line.
 
       <<amber>>let<</amber>> size = <<amber>>if<</amber>> cars > <<blue>>20<</blue>> {
           <<green>>"big"<</green>>
@@ -204,8 +208,8 @@
   a semicolon the answer is thrown away, and the compiler complains.
 
   Two parameters get a comma between them. No parameter leaves the round
-  brackets empty. Without <<amber>>-><</amber>> nothing comes back: such a function only does
-  something.
+  brackets empty. A function without <<amber>>-><</amber>> gives no value back. It only runs
+  its steps, for example to print a line.
 
       <<amber>>fn<</amber>> <<teal>>greet<</teal>>() {
           <<purple>>println!<</purple>>(<<green>>"Welcome in"<</green>>);

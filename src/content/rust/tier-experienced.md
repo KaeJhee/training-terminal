@@ -131,6 +131,9 @@
   name of the struct, and right behind the <<amber>>&<</amber>> of the field. That ties the
   two together. A <<teal>>Shelf<</teal>> can be used only as long as the row is there.
 
+  A text works the same way. The type <<amber>>&str<</amber>> is an <<amber>>&<</amber>> and the word <<teal>>str<</teal>>,
+  and the lifetime goes between the two.
+
 # AN ITERATOR OF YOUR OWN
 
   <<teal>>Iterator<</teal>> is a trait that Rust brings along. Any type that keeps its

@@ -7,6 +7,9 @@
   fill it. Then you meet two types that say honestly: there may be nothing
   here, or something may have failed.
 
+  Some tasks speak of a <<bold>>model<</bold>>. That is a program that has learned from
+  examples, and it answers with numbers. The learning is called <<bold>>training<</bold>>.
+
 # GROWING A VEC
 
   <<amber>>Vec::new()<</amber>> makes an empty row. The <<amber>>::<</amber>> says that <<amber>>new<</amber>> is a function that
@@ -44,14 +47,16 @@
   <<amber>>&str<</amber>>, also called a <<bold>>string slice<</bold>>.
 
   A <<teal>>String<</teal>> is text of your own. It lives in your box, and it can grow. You
-  own it, so it is cleared away together with the box.
+  own it. When the program is done with the box, the text goes with it.
 
       <<amber>>let<</amber>> <<amber>>mut<</amber>> note: <<teal>>String<</teal>> = <<teal>>String<</teal>>::from(<<green>>"tyres"<</green>>);
       note.<<purple>>push_str<</purple>>(<<green>>" ok"<</green>>);
       <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, note);  <<dim>>// tyres ok<</dim>>
 
   <<amber>>String::from<</amber>> makes a <<teal>>String<</teal>> out of a text in quote marks. Look at the <<amber>>::<</amber>>
-  again: <<amber>>from<</amber>> belongs to the type. A method on the text does the same job:
+  again: <<amber>>from<</amber>> belongs to the type. <<amber>>push_str<</amber>> adds a text at the end, as
+  <<amber>>push<</amber>> adds a value to a row. A method on the text in quote marks makes a
+  <<teal>>String<</teal>> too:
 
       <<amber>>let<</amber>> label = <<green>>"tyres"<</green>>.<<purple>>to_string<</purple>>();
       <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, label);  <<dim>>// tyres<</dim>>
@@ -135,9 +140,10 @@
       <<amber>>let<</amber>> yes = order(<<blue>>8<</blue>>);  <<dim>>// Ok(8)<</dim>>
       <<amber>>let<</amber>> no = order(<<blue>>80<</blue>>);  <<dim>>// Err("full")<</dim>>
 
-  As in every function, the last value without a semicolon is what comes
-  back. It has to be wrapped in <<amber>>Ok<</amber>> or <<amber>>Err<</amber>>, because the type after <<amber>>-><</amber>> says
-  so. You open a <<teal>>Result<</teal>> like an <<teal>>Option<</teal>>, for example with <<amber>>match<</amber>>.
+  The <<amber>>if<</amber>> stands last in the function and has no semicolon, so the value it
+  gives is what comes back. It has to be wrapped in <<amber>>Ok<</amber>> or <<amber>>Err<</amber>>, because
+  the type after <<amber>>-><</amber>> says so. You open a <<teal>>Result<</teal>> like an <<teal>>Option<</teal>>, for example
+  with <<amber>>match<</amber>>.
 
   NEXT TIER: lending a value to a function with <<amber>>&<</amber>>, and working on a whole
   row in one line.

@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-S6f8EkzyeiNF3Sx/iWr3kmx6ntczqSQl14WKSfrqQYk=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zGEaiq0NOjKNWXQdtr9hmIoJwA4M4BvE3CzcSyw/HSI=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"b9712678c0c7","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"6b4792aaaa1d","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -2239,8 +2239,8 @@
           hints:[
             "The text may appear only when the answer to the question is True. There is no second part.",
             "The first line is if, the question and a colon. The line that prints comes below it and starts with four spaces. See CHOOSING WITH if in the Introductory concepts.",
-            "`if miles > 100000:` with `print('Service due')` below it, four spaces to the right. Change the name, the number and the text to those of the task." ],
-          prompt:"The variable cost is already defined. Write an if statement that prints 'High' when cost > 1000. In all other cases print nothing, so leave out else.",
+            "The first line is `if miles > 100000:`. The second line is `print('Service due')`, moved four spaces to the right. Change the name, the number and the text to those of the task." ],
+          prompt:"The variable cost is already defined. Use if to print 'High' when cost > 1000. In all other cases print nothing, so leave out else.",
           setup:"cost = 1500",
           hint:"Indentation matters. Four spaces or a tab inside the if block.",
           fallback_expected:"if cost > 1000:\n    print('High')",
@@ -2419,7 +2419,7 @@
           hints:[
             "Each round gives one pair: a number and its square. The last number must be n itself.",
             "The shape is {key: value for x in range(first, stop)}. range stops before its second number, so that number has to be one more than n. See DICT COMPREHENSIONS.",
-            "`halves = {x: x / 2 for x in range(2, 6)}` has the keys 2, 3, 4 and 5. Yours starts at 1, stops after n and needs another value behind the colon." ],
+            "`tens = {x: x * 10 for x in range(2, 6)}` has the keys 2, 3, 4 and 5. Yours starts at 1, stops after n and needs another value behind the colon." ],
           prompt:"Given n = 5, use a dict comprehension to build a dict named squares. The keys are the whole numbers from 1 up to and including n. The value of each key is its square, the number times itself.",
           setup:"n = 5",
           hint:"{key: value for x in ...}. range(a, b) stops before b.",
@@ -2619,10 +2619,10 @@
         { id:'py_mas_01',
           tags:["functions", "builtins", "collections"],
           hints:[
-            "Take two steps. Put the dicts in order, then number them from 1. Build new dicts, so that the old ones do not change.",
-            "sorted with key= and reverse=True gives the order. enumerate with start=1 gives the numbers. {**d, 'k': v} copies a dict and adds one key.",
-            "In a function rank_laps, `ordered = sorted(laps, key=lambda l: l['secs'])` and then `[{**l, 'place': i} for i, l in enumerate(ordered, start=1)]` number the fastest laps. Yours sorts by its own key, the other way around." ],
-          prompt:"Define a function rank_revenue(mechanics). It takes a list of dicts with the keys 'name' and 'revenue'. It returns a new list with the highest revenue first. Each dict in the new list also has the key 'rank': 1 for the first, 2 for the second, and so on.",
+            "Take two steps. Put the dicts in order, then number them from 1. It is good style to build new dicts, so that the old ones do not change.",
+            "sorted with key= and reverse=True gives the order. enumerate with start=1 gives the numbers. {**d, 'k': v} copies a dict and adds one key. See SORTING BY ONE PART and COPYING A DICT WITH ONE MORE KEY in the Intermediate concepts, and ENUMERATE in the Experienced concepts.",
+            "In a function rank_laps, `ordered = sorted(laps, key=lambda lap: lap['secs'])` and then `[{**lap, 'place': i} for i, lap in enumerate(ordered, start=1)]` number the fastest laps. Yours sorts by its own key, the other way around." ],
+          prompt:"Define a function rank_revenue(mechanics). It takes a list of dicts with the keys 'name' and 'revenue'. It returns a new list with the highest revenue first. Each dict in the new list also has the key 'rank': 1 for the first, 2 for the second, and so on. The check looks only at the list that you return.",
           setup:"_mechanics = [{'name': 'Dave', 'revenue': 5000}, {'name': 'Emily', 'revenue': 8000}, {'name': 'Frank', 'revenue': 3000}]",
           fallback_expected:"def rank_revenue(mechanics):\n    sorted_m = sorted(mechanics, key=lambda m: m['revenue'], reverse=True)\n    return [{**m, 'rank': i+1} for i, m in enumerate(sorted_m)]",
           assertion:{ type:'expression', expression:"rank_revenue(_mechanics)",
@@ -2642,7 +2642,7 @@
           hints:[
             "The function hands out one number after the other. It builds no list. The last line of your answer stands outside the function.",
             "yield in place of return makes a function a generator. A for loop over a range can hand out one number per round. Take care where range stops. See GENERATORS.",
-            "`def evens_below(n):` with `for i in range(0, n, 2):` and `yield i` in it counts in steps of two. `small = list(evens_below(7))` collects 0, 2, 4 and 6." ],
+            "`def from_five(stop):` with `for i in range(5, stop):` and `yield i` in it starts at 5. `few = list(from_five(8))` collects 5, 6 and 7. Yours starts at 1, and n itself comes too." ],
           prompt:"Define a generator count_up_to(n) that yields the numbers from 1 up to and including n, one at a time. Then collect count_up_to(4) with list() and store the list in result.",
           hint:"def count_up_to(n): for i in range(1, n+1): yield i",
           fallback_expected:"def count_up_to(n):\n    for i in range(1, n + 1):\n        yield i\nresult = list(count_up_to(4))",
@@ -2653,7 +2653,7 @@
             "double takes a function and returns a new one. The new one calls the old one and changes its answer.",
             "Inside the decorator, define a wrapper with *a, **kw that calls fn(*a, **kw). Then return the wrapper without brackets. See DECORATORS in the Master concepts.",
             "`def plus_one(fn):` has `def wrap(*a, **kw):` in it with `return fn(*a, **kw) + 1`, and ends with `return wrap`. Yours multiplies, and uses the names of the task." ],
-          prompt:"Define a decorator double. The function that it returns gives back 2 times the result of the old one. Then define a function val() that returns 21, and put @double above it, so that val() returns 42.",
+          prompt:"Define a decorator double. It takes a function and returns a new one, and the new one gives back 2 times the result of the old one. Then define a function val() that returns 21, and put @double above it, so that val() returns 42.",
           hint:"def double(fn): def wrapper(*a, **kw): return fn(*a, **kw) * 2; return wrapper",
           fallback_expected:"def double(fn):\n    def wrapper(*a, **kw):\n        return fn(*a, **kw) * 2\n    return wrapper\n@double\ndef val():\n    return 21",
           assertion:{ type:'call', call:'val()', expected:42 } },
@@ -2714,7 +2714,7 @@
             "Two inputs have an answer that you know at once. All others need two smaller calls. Look in the dict before you start, and write into it before you return.",
             "Work in this order: is n in the dict, is n a base case, then make the two calls, store their sum and return it. See RECURSION and KEEPING RESULTS: MEMOIZATION.",
             "`steps = {}` stands above `def ways(n):`. It returns `steps[n]` when that is there, returns n when `n < 3`, and otherwise stores the sum of `ways(n - 1)` and `ways(n - 2)`. Yours has its own names and base cases." ],
-          prompt:"The Fibonacci numbers start with fib(0) = 0 and fib(1) = 1. Each later one is the sum of the two before it. Make an empty dict named cache at module level. Then define a function fib(n) that calls itself and keeps every sum that it works out in cache. Do not use lru_cache. fib(10) is 55.",
+          prompt:"The Fibonacci numbers start with fib(0) = 0 and fib(1) = 1. Each later one is the sum of the two before it. Make an empty dict named cache at module level. Then define a function fib(n) that calls itself and keeps every sum that it works out in cache. Do not use lru_cache, a ready-made tool that would do it for you. fib(10) is 55.",
           hint:"Check the dict first. On a miss, handle the base cases, recurse, store the result, return it.",
           fallback_expected:"cache = {}\ndef fib(n):\n    if n in cache:\n        return cache[n]\n    if n < 2:\n        return n\n    cache[n] = fib(n-1) + fib(n-2)\n    return cache[n]",
           assertion:{ type:'call', call:'fib(10)', expected:55 } },
@@ -2854,8 +2854,8 @@
           tags:["pattern-matching"],
           hints:[
             "The letters can stand anywhere in the make, so there may be other letters before and after them.",
-            "In a pattern, % on both sides ('%abc%') means: somewhere in the text. LIKE does not care about capitals here. LOWER(column) also turns the text into small letters. See SEARCHING IN TEXT.",
-            "`SELECT * FROM customers WHERE LOWER(name) LIKE '%an%';` finds customers with the letters an somewhere in their name." ],
+            "In a pattern, % on both sides ('%abc%') means: somewhere in the text. LIKE does not care about capitals, so one test is enough. See SEARCHING IN TEXT.",
+            "`SELECT * FROM customers WHERE name LIKE '%an%';` finds customers with the letters an somewhere in their name." ],
           prompt:"Find all vehicles whose make has the letters iss somewhere in it, in capitals or small letters. Show all columns.", hint:"LIKE with % on both sides. SQLite's LIKE already ignores case for ASCII letters; LOWER() makes that explicit.",
           expected_query:"SELECT * FROM vehicles WHERE LOWER(make) LIKE '%iss%'" },
         { id:'sql_am_09',
@@ -2907,14 +2907,14 @@
             "The jobs are in one table and the names in another. Join first, then group.",
             "A JOIN gives one line for each job, with its mechanic. GROUP BY then makes one pile for each mechanic, and COUNT(*) counts it. See JOIN, and GROUP BY.",
             "`SELECT vehicles.model, COUNT(*) FROM vehicles JOIN work_orders ON vehicles.id = work_orders.vehicle_id GROUP BY vehicles.id;` counts the jobs of each car." ],
-          prompt:"For each mechanic, return the mechanic's name and the number of jobs that mechanic has in work_orders.", hint:"JOIN work_orders to mechanics, GROUP BY name.",
+          prompt:"For each mechanic, return the mechanic's name and the number of jobs that mechanic has in work_orders. Every mechanic has at least one job.", hint:"JOIN work_orders to mechanics, GROUP BY name.",
           expected_query:"SELECT mechanics.name, COUNT(*) FROM mechanics JOIN work_orders ON mechanics.id = work_orders.mechanic_id GROUP BY mechanics.name" },
         { id:'sql_int_05',
           tags:["joins", "grouping", "null-handling"],
           hints:[
             "Some customers own no vehicle. A plain join would lose them, so start from customers and keep every one.",
             "LEFT JOIN keeps every row of the first table and fills the rest with NULL. COUNT(column) skips NULL, so it can give 0 where COUNT(*) gives 1. See LEFT JOIN AND ZEROS.",
-            "`SELECT mechanics.name, COUNT(work_orders.id) FROM mechanics LEFT JOIN work_orders ON work_orders.mechanic_id = mechanics.id AND work_orders.status = 'Open' GROUP BY mechanics.id;` counts open jobs, zeros too." ],
+            "`SELECT vehicles.model, COUNT(work_orders.id) FROM vehicles LEFT JOIN work_orders ON work_orders.vehicle_id = vehicles.id GROUP BY vehicles.id;` counts the jobs of each car. A car without a job would get 0." ],
           prompt:"For each customer, return the customer's name and the number of vehicles they own. Customers without a vehicle must be in the answer too, with 0. Use LEFT JOIN.",
           hint:"LEFT JOIN vehicles on customer_id, GROUP BY customers.id, COUNT(vehicles.id).",
           expected_query:"SELECT customers.name, COUNT(vehicles.id) FROM customers LEFT JOIN vehicles ON customers.id = vehicles.customer_id GROUP BY customers.id" },
@@ -2950,7 +2950,7 @@
           hints:[
             "Each job points to a vehicle, and each vehicle points to a customer. Follow both links.",
             "Write one JOIN with its own ON for each table you add. Each ON sets a foreign key equal to the id it points to. See JOINING THREE TABLES.",
-            "`SELECT mechanics.name, vehicles.make, work_orders.status FROM work_orders JOIN mechanics ON work_orders.mechanic_id = mechanics.id JOIN vehicles ON work_orders.vehicle_id = vehicles.id;`" ],
+            "`SELECT mechanics.name, vehicles.make, work_orders.status FROM work_orders JOIN mechanics ON work_orders.mechanic_id = mechanics.id JOIN vehicles ON work_orders.vehicle_id = vehicles.id;` gives each job its mechanic and its car. In your query, the second ON links vehicles to customers." ],
           prompt:"Join three tables. For each job in work_orders, return three columns: the customer's name, the vehicle's model and the total_cost.",
           hint:"customers -> vehicles -> work_orders.",
           expected_query:"SELECT customers.name, vehicles.model, work_orders.total_cost FROM work_orders JOIN vehicles ON work_orders.vehicle_id = vehicles.id JOIN customers ON vehicles.customer_id = customers.id" },
@@ -2960,7 +2960,7 @@
             "One test drops jobs before anything is added up. Then the groups are made, one for each mechanic_id.",
             "WHERE comes before GROUP BY, so only the rows that pass it reach the SUM. A test on a single row belongs in WHERE. See WHERE OR HAVING.",
             "`SELECT make, MIN(year) FROM vehicles WHERE year >= 1990 GROUP BY make;` drops cars from before 1990, then finds the oldest one left for each make." ],
-          prompt:"For each mechanic_id in work_orders, add up the total_cost of the jobs whose status is 'Completed'. Return mechanic_id and the sum.",
+          prompt:"For each mechanic_id in work_orders, add up the total_cost of the jobs whose status is 'Completed'. Return mechanic_id and the sum. Leave out mechanics without a 'Completed' job.",
           expected_query:"SELECT mechanic_id, SUM(total_cost) FROM work_orders WHERE status = 'Completed' GROUP BY mechanic_id" },
       ],
       experienced: [
@@ -2970,7 +2970,7 @@
             "Group first, to get the revenue of each mechanic. Then add a column that ranks these groups.",
             "RANK() OVER (ORDER BY x DESC) gives 1 to the highest x. With GROUP BY in the query, x may be a SUM. See RANKING GROUPS.",
             "`SELECT make, MAX(year) AS newest, RANK() OVER (ORDER BY MAX(year) DESC) AS r FROM vehicles GROUP BY make;` ranks the makes by their newest car." ],
-          prompt:"For each mechanic_id in work_orders, return three columns: mechanic_id, the revenue (the sum of total_cost), and a rank. The highest revenue gets rank 1. Use a window function.", hint:"RANK() OVER (ORDER BY ... DESC)",
+          prompt:"For each mechanic_id in work_orders, return three columns: mechanic_id, the revenue (the sum of total_cost), and a rank. The highest revenue gets rank 1. Use a window function. No two revenues are equal, so RANK and DENSE_RANK give the same answer.", hint:"RANK() OVER (ORDER BY ... DESC)",
           expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue, RANK() OVER (ORDER BY SUM(total_cost) DESC) AS rnk FROM work_orders GROUP BY mechanic_id" },
         { id:'sql_exp_02',
           tags:["grouping"],
@@ -3034,7 +3034,7 @@
             "Each status gets a ranking of its own that starts again at 1.",
             "PARTITION BY column inside OVER makes a separate window for each value. ORDER BY comes after it and decides who is first. See PARTITION BY.",
             "`SELECT id, make, year, RANK() OVER (PARTITION BY make ORDER BY year) AS oldest_first FROM vehicles;` ranks the cars by age within each make." ],
-          prompt:"Rank the jobs in work_orders within each status. In each status, the highest total_cost gets 1. Return id, status, total_cost and the rank, in a column named within_rank.",
+          prompt:"Rank the jobs in work_orders within each status. In each status, the highest total_cost gets 1. Return id, status, total_cost and the rank, in a column named within_rank. No two jobs cost the same, so RANK and DENSE_RANK give the same answer.",
           hint:"PARTITION BY status ORDER BY total_cost DESC.",
           expected_query:"SELECT id, status, total_cost, RANK() OVER (PARTITION BY status ORDER BY total_cost DESC) AS within_rank FROM work_orders" },
         { id:'sql_exp_07',
@@ -3042,7 +3042,7 @@
           hints:[
             "Show another text wherever the phone number is missing, and the real number everywhere else.",
             "COALESCE(a, b) gives a, or b when a is NULL. Put the column first and the other text second. See COALESCE.",
-            "`SELECT customers.name, COALESCE(vehicles.make, 'none') AS make FROM customers LEFT JOIN vehicles ON vehicles.customer_id = customers.id;` shows 'none' for customers without a car." ],
+            "`SELECT id, COALESCE(vehicle_id, 'no car') AS car FROM work_orders;` shows the number of the car, or 'no car' for a job that has none." ],
           prompt:"For each customer, return three columns: id, name and phone_display. phone_display is the phone number, or the text 'N/A' when phone is NULL.",
           hint:"COALESCE(col, 'N/A').",
           expected_query:"SELECT id, name, COALESCE(phone, 'N/A') AS phone_display FROM customers" },
@@ -3069,7 +3069,7 @@
           hints:[
             "For each customer, ask a yes-or-no question about the vehicles table. The inner query has to look at the customer whose turn it is.",
             "EXISTS (subquery) is true when the subquery finds a row. Two tests go in its WHERE: the vehicle belongs to this customer, and its year fits. A CASE turns the answer into 1 or 0. See EXISTS.",
-            "`SELECT id, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE work_orders.mechanic_id = mechanics.id AND work_orders.status = 'Open') THEN 1 ELSE 0 END AS busy FROM mechanics;`" ],
+            "`SELECT id, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE work_orders.mechanic_id = mechanics.id AND work_orders.status = 'Open') THEN 1 ELSE 0 END AS busy FROM mechanics;` gives 1 to each mechanic with an open job, and 0 to the others." ],
           prompt:"For each customer, return two columns: the id, and 1 or 0. It is 1 when the customer owns a vehicle from the year 2020 or later, and 0 when not. Use EXISTS.",
           hint:"SELECT ... , CASE WHEN EXISTS (subquery) THEN 1 ELSE 0 END.",
           expected_query:"SELECT id, CASE WHEN EXISTS (SELECT 1 FROM vehicles v WHERE v.customer_id = customers.id AND v.year >= 2020) THEN 1 ELSE 0 END AS owns_modern FROM customers" },
@@ -3373,8 +3373,8 @@
         tags:["functions", "arrays", "vector-math"],
         hints:[
           "First you need an array of the right length. Then each place asks itself: is this my index?",
-          "Array.from({ length: n }, (_, i) => ...) makes n elements, and i is the index of each place. A question with ? and : chooses between two values. See AN ARRAY OF A GIVEN LENGTH and ASKING QUESTIONS in the Amateur concepts.",
-          "`const mask = (n, cut) => Array.from({ length: n }, (_, i) => (i < cut ? 1 : 0))` puts a 1 in every place before cut. You want a 1 in one place only." ],
+          "Array.from({ length: n }, (_, i) => ...) makes n elements, and i is the index of each place. length is the key, and n is the name of a box. In yours that box is called length too. A question with ? and : chooses between two values. See AN ARRAY OF A GIVEN LENGTH and ASKING QUESTIONS in the Amateur concepts.",
+          "`const mask = (n, cut) => Array.from({ length: n }, (_, i) => i < cut ? 1 : 0)` puts a 1 in every place before cut. You want a 1 in one place only." ],
         prompt:"Define a function one_hot(index, length) that returns an array " +
                "with length elements. Every element is 0, but the one at the " +
                "given index is 1. one_hot(2, 5) should return [0, 0, 1, 0, 0]. " +
@@ -3428,8 +3428,8 @@
         prompt:"The object customer is provided. It has the properties name " +
                "and phone, and one more. Define two variables, name and phone, " +
                "that hold the values of these two properties. Do it in one " +
-               "line with object destructuring. Do not write customer.name or " +
-               "customer[...].",
+               "line with object destructuring. In your code, no dot and no " +
+               "square bracket may follow the word customer.",
         hint:"const { key1, key2 } = obj binds two names from the object's " +
              "matching properties.",
         setup:"const customer = { id:5, name:'Kara', phone:'555-0100' };",
@@ -3462,12 +3462,12 @@
         tags:["functions", "iteration", "vector-math"],
         hints:[
           "You need the place of the largest value. So remember a place while you walk through the array.",
-          "Keep a box best that starts at 0. Go through the other indices with a for loop. When arr[i] is larger than arr[best], put i into best. See LOOPS in the Amateur concepts.",
-          "`function argmin(xs) { let lo = 0; for (let i = 1; i < xs.length; i++) if (xs[i] < xs[lo]) lo = i; return lo }` finds the smallest value. You look for the largest." ],
+          "Keep a box best that starts at 0. Go through the other places with a for loop, from index 1 on. When arr[i] is larger than arr[best], put i into best. See LOOPS in the Amateur concepts.",
+          "`if (xs[i] < xs[lo]) lo = i` is the step inside the loop when you look for the smallest value. You look for the largest. After the loop, return the box that remembers the place." ],
         prompt:"Define a function argmax(arr) that returns the index of the " +
                "largest value in the array arr, not the value itself. " +
                "argmax([0.1, 0.7, 0.2]) should return 1. If the largest value " +
-               "is there more than once, return the first of its indices.",
+               "is there more than once, return the lowest index.",
         hint:"Track the best index as you iterate. Compare each element to " +
              "the current best; update the index when you find a larger value.",
         assertion:{ type:'expression',
@@ -3759,7 +3759,7 @@
         hints:[
           "Change the value on its way, without waiting for it. The result is still a Promise.",
           "p.then(callback) gives you a new Promise. It resolves to what your callback returns. So you can write a second .then after the first. See PROMISE CHAINING in the Experienced concepts.",
-          "`const pct = load_ratio().then(r => r * 100).then(p => Math.round(p))` changes another value in two steps. Yours has other steps." ],
+          "`const pct = load_ratio().then(r => r * 100).then(p => p - 5)` changes another value in two steps. Yours has other steps." ],
         prompt:"The function fetch_score() is provided. It returns a Promise " +
                "that resolves to a number. Define a variable scaled: a Promise " +
                "that resolves to that number times 2, plus 1. Build it with " +
@@ -3781,14 +3781,14 @@
         hints:[
           "First the envelope arrives, then you open it. Each of the two steps takes time.",
           "Await the call and keep the response. Then await response.json() and keep the data. Only now can you read a property of the data. See FETCH in the Experienced concepts.",
-          "`const page = (await load_page('/jobs')).json()` has only one await, so page is still a Promise. Wait for the second step too, then read the property." ],
+          "This line has a mistake: `const page = (await load_page('/jobs')).json()`. It has only one await, so page is still a Promise. Wait for the second step too, then read the property." ],
         prompt:"The function fake_fetch(url) is provided. It works like the " +
                "fetch of a browser: it returns a Promise that resolves to a " +
                "response object. The response has a method json(). It returns " +
                "a second Promise, which resolves to the data, an object. Await " +
-               "both, one after the other. Then put the value property of the " +
-               "data into a variable named retrieved. You may use any text as " +
-               "the url.",
+               "both, one after the other. The data has a property called " +
+               "value. Put what this property holds into a variable named " +
+               "retrieved. You may use any text as the url.",
         hint:"const resp = await fake_fetch(...); const data = await " +
              "resp.json(); — two awaits because each step returns a Promise.",
         setup:"function fake_fetch(url) {\n" +
@@ -3834,7 +3834,7 @@
         hints:[
           "Walk through one vector, and use the index to find the partner in the other one.",
           "map hands your callback the element and its index. So a.map((x, i) => ...) can also read b[i]. See VECTORS, ELEMENT BY ELEMENT in the Experienced concepts.",
-          "`const hadamard = (a, b) => a.map((x, i) => x * b[i])` multiplies the pairs. You add them." ],
+          "`const vec_mul = (a, b) => a.map((x, i) => x * b[i])` multiplies the pairs. You add them." ],
         prompt:"Define a function vec_add(a, b) that adds two vectors of the " +
                "same length. It returns a new array, and the element at each " +
                "index i is a[i] + b[i]. vec_add([1, 2], [3, 4]) should return " +
@@ -3899,7 +3899,7 @@
         hints:[
           "Each row of W gives one number. So start with a map over the rows.",
           "For one row: multiply it with x element by element and add up. Then add b at the index of the row, and use Math.max(0, ...). See ONE LAYER OF A NEURAL NETWORK in the Experienced concepts.",
-          "`const sig_layer = (x, W, b) => W.map((row, i) => 1 / (1 + Math.exp(-(row.reduce((s, w, j) => s + w * x[j], 0) + b[i]))))` has another last step. Yours ends with ReLU." ],
+          "`const row_sums = (x, W) => W.map(row => row.reduce((s, w, j) => s + w * x[j], 0))` gives the dot product of each row with x. Yours also adds the bias and ends with ReLU." ],
         prompt:"Define a function tiny_forward(x, W, b) that works out one " +
                "layer of a neural network. x is a vector. W is an array of " +
                "rows, and each row is as long as x. b is a vector with one " +
@@ -3983,9 +3983,9 @@
       { id:'js_mas_02',
         tags:["objects"],
         hints:[
-          "Only reading has to change. Writing may go straight to the empty object.",
+          "Only reading has to change. Writing may go straight to the empty object, {}.",
           "new Proxy(object, { get(target, prop) { ... } }) runs get at each read. Ask with in whether the property is there. target[prop] reads it. See PROXY in the Master concepts.",
-          "`const strict = o => new Proxy(o, { get(t, p) { if (!(p in t)) throw new Error(String(p)); return t[p] } })` stops with an error when the property is missing. You give 0 instead." ],
+          "`const strict = o => new Proxy(o, { get(t, p) { if (!(p in t)) throw new Error('missing'); return t[p] } })` stops with an error when the property is missing. You give 0 instead." ],
         prompt:"Define a function default_dict() that returns a Proxy around " +
                "an empty object. Reading a property that does not exist gives " +
                "0. Writing a property stores it as usual. For const d = " +
@@ -4316,7 +4316,7 @@
             "Printing uses a word that ends in !",
             "The text goes in round brackets and quote marks, and a semicolon ends the line. With nothing to fill in, you need no {}. See PRINTING in the Introductory concepts.",
             "`println!(\"Bay {} ready\", 2);` shows Bay 2 ready. Your text has no hole, so leave out the {} and the 2, and use the task's text." ],
-          "prompt":"Print the text Shop open using println!. Write it exactly like that, with a capital S.",
+          "prompt":"Print the text Shop open using println!. Write the text itself between the quote marks, with a capital S and without {}.",
           "hint":"`println!` is a macro (note the `!`). String literals use double quotes.",
           "assertion":{
             "type":"pattern",
@@ -4344,7 +4344,7 @@
             "One ready-made command, ending in !, builds a row from a list of values.",
             "vec! takes square brackets, with commas between the values. You may write the type Vec<i32> after the name, or leave it out. See A ROW OF VALUES: VEC in the Introductory concepts.",
             "`let ports: Vec<i32> = vec![80, 443];` makes a row of two. Change the name and the values." ],
-          "prompt":"Bind a variable named values, of type Vec<i32>, to a row that holds 1, 2 and 3. It never has to change, so leave out mut.",
+          "prompt":"Bind a variable named values, of type Vec<i32>, to a row that holds 1, 2 and 3. You may write the type down or leave it out. It never has to change, so leave out mut.",
           "hint":"`Vec<T>` is Rust's growable array. The `vec![]` macro is the idiomatic constructor. Integer literals default to `i32`, so `let values = vec![1, 2, 3];` is already a `Vec<i32>`; writing `: Vec<i32>` states it.",
           "assertion":{
             "type":"pattern",
@@ -4592,8 +4592,8 @@
           "tags":["collections"],
           "hints":[
             "A row knows how many values it has. Ask it with a dot.",
-            "The method is called len. It needs round brackets, although nothing goes in. A Vec has no .length() and no .size(). See HOW MANY VALUES: LEN in the Amateur concepts.",
-            "`let nothing_left = crates.is_empty();` asks a row another question. Use the method that counts, and the task's names." ],
+            "The method is called len. It needs round brackets, although nothing goes in. See HOW MANY VALUES: LEN in the Amateur concepts.",
+            "`let nothing_left = crates.is_empty();` asks a row another question: is there nothing in it? The answer is true or false. Use the method that counts, and the task's names." ],
           "prompt":"A Vec<i32> named items is given. Bind a variable named count to its length: the number of values in it.",
           "hint":"`Vec::len()` returns the number of elements as `usize`. Call it as a method: `items.len()`.",
           "assertion":{
@@ -4841,7 +4841,7 @@
             "The function only looks at the row. Which sign lends it?",
             "The & stands before the type of the parameter. The length is the last value, with no semicolon, and it comes back. See OWNERSHIP AND BORROWING in the Intermediate concepts.",
             "`fn first_bay(bays: &Vec<i32>) -> i32 { bays[0] }` borrows a row and returns one value of it. Change the names, the type that comes back and the answer." ],
-          "prompt":"Define a function named count that takes a borrowed Vec<i32> named items and returns its length as a usize.",
+          "prompt":"Define a function named count that takes a borrowed Vec<i32> named items and returns its length as a usize. Use the method len.",
           "hint":"`&T` is a shared (immutable) borrow. Passing `&Vec<i32>` lets the function read the vector without taking ownership — the caller keeps it. Idiomatic Rust often takes a slice, `items: &[i32]`, which accepts a `&Vec<i32>` and arrays too; both are accepted.",
           "assertion":{
             "type":"pattern",
@@ -5074,7 +5074,7 @@
             "Fill the row, make the closure, call it. One word makes the closure own what it uses.",
             "move stands before the bars, and || says that nothing goes in. You call a closure like a function. See CLOSURES and SHOWING A WHOLE ROW in the Intermediate concepts.",
             "`let tags = vec![\"a\", \"b\"]; let show = move || println!(\"{}\", tags.len()); show();` prints a length. Print the whole row with {:?}, and use the task's names and values." ],
-          "prompt":"Write three lines. Bind weights to a Vec<f64> that holds 0.1, 0.2, 0.3. Then bind print_weights to a move closure that takes nothing and prints weights: the text in its println! is \"{:?}\". Then call it with print_weights().",
+          "prompt":"Write three lines. Bind weights to a Vec<f64> that holds 0.1, 0.2, 0.3. You may write that type down or leave it out. Then bind print_weights to a move closure that takes nothing and prints weights: the text in its println! is \"{:?}\". Then call it with print_weights().",
           "hint":"Without `move`, a closure *borrows* its captures; with `move`, it *owns* them. That matters when the closure must outlive the scope that created it (returned from a function, sent to a thread). Here the closure is called right away, so it would also work without `move` — the prompt asks for `move` to practice the syntax. For Copy types like `f64` or `i32`, `move` copies.",
           "assertion":{
             "type":"pattern",
@@ -5140,7 +5140,7 @@
             "A closure can use the boxes around it. You do not have to pass scale in.",
             "map changes each value, and collect builds the new row. The type after the name tells collect what to build. See CLOSURES and MAP: CHANGE EVERY VALUE in the Intermediate concepts.",
             "`let shifted: Vec<f64> = xs.iter().map(|&x| x + offset).collect();` adds a captured number. Multiply instead, with the task's names." ],
-          "prompt":"A &Vec<f64> named logits is given: the raw scores of a model. An f64 named scale is given too. Bind a variable named scaled, of type Vec<f64>, to a new row that holds each value of logits times scale. Use .iter(), .map() with a closure that uses scale, and .collect().",
+          "prompt":"A &Vec<f64> named logits is given: the raw scores of a model. An f64 named scale is given too. Bind a variable named scaled, of type Vec<f64>, to a new row that holds each value of logits times scale. Use .iter(), .map() with a closure that uses scale, and .collect(). The closure only borrows scale, so leave out move.",
           "hint":"The closure captures `scale` from the enclosing scope automatically — a regular borrow capture works here because `scale` outlives the closure and `f64` is Copy anyway, so `move` is unnecessary. `|&x| x * scale` and `|x| x * scale` both compile (`&f64 * f64` is implemented). In Experienced tier you'll see how to write a generic version via trait bounds like `<T: Mul<Output = T>>`.",
           "assertion":{
             "type":"pattern",
@@ -5446,7 +5446,7 @@
             "Reading a number can fail. One sign passes the error on to the caller.",
             "The ? stands right behind the call. It gives you the number, or leaves the function with the Err. The number then goes back in Ok. See RETURNING RESULTS in the Experienced concepts.",
             "`fn parse_port(s: &str) -> Result<i32, std::num::ParseIntError> { let p: i32 = s.trim().parse()?; Ok(p) }` reads a whole number, without the spaces around it. Change the name and both types, and call s.parse() directly." ],
-          "prompt":"Define a function named parse_lr that takes s: &str and returns Result<f64, std::num::ParseFloatError>. It reads s as an f64 with s.parse(), passes any error on with ?, and returns the number in Ok. Write no type in the call of parse: the type after -> already says f64. (lr is short for learning rate.)",
+          "prompt":"Define a function named parse_lr that takes s: &str and returns Result<f64, std::num::ParseFloatError>. It reads s as an f64 with s.parse(), passes any error on with ?, and returns the number in Ok. Write no type in the call of parse. You may write f64 after a name, or leave it out, because the type after -> says it already. (lr is short for learning rate: how big the steps are when a model is trained.)",
           "hint":"The `?` operator propagates: on Ok(v) it gives you v, on Err(e) it returns that error from your function early — it does NOT panic (that's what .unwrap() does). So `let v = s.parse()?;` then `Ok(v)`. In Master tier you'll see `?` used inside async functions and combined with owned-sharing wrappers like Rc/Arc/Box.",
           "assertion":{
             "type":"pattern",
@@ -5601,7 +5601,7 @@
         { "id":"rs_mas_05",
           "tags":["smart-pointers"],
           "hints":[
-            "The data will be used by several threads. Which of the two counting pointers may do that?",
+            "The data will be used by several threads. Which of the two, Rc or Arc, may do that?",
             "Arc is made like Rc: new belongs to the type, and the row goes into the round brackets. See SEVERAL OWNERS: RC AND ARC in the Master concepts.",
             "`let config = Rc::new(vec![1.0]);` stays inside one thread. Take the other type, and the task's name and values." ],
           "prompt":"Bind weights to an Arc<Vec<f64>> that holds vec![0.5, 0.6]: the numbers of a model that several threads will share. The line use std::sync::Arc; is there already.",
@@ -5665,7 +5665,7 @@
             "Only the first line is special. The body is a normal if that hands back a value.",
             "pub and extern \"C\" stand in front of fn, in this order. After them the function looks as usual. See TALKING TO OTHER LANGUAGES: FFI in the Master concepts.",
             "`#[unsafe(no_mangle)] pub extern \"C\" fn halve(v: f64) -> f64 { v * 0.5 }` does another calculation. Use the task's names and its if." ],
-          "prompt":"Define a function named relu that other languages can call. It is pub extern \"C\", takes x: f64 and returns an f64. Its body is if x > 0.0 { x } else { 0.0 }. A real export also has #[unsafe(no_mangle)] in front. Your answer counts with or without it.",
+          "prompt":"Define a function named relu that other languages can call. It is pub extern \"C\", takes x: f64 and returns an f64. Its body is if x > 0.0 { x } else { 0.0 }. In real code #[unsafe(no_mangle)] also stands in front. Your answer counts with or without it.",
           "hint":"`extern \"C\"` gives a function the C ABI so it can be called across the FFI boundary (e.g. from C, Python ctypes, or a CUDA host). `pub` exports it. `#[unsafe(no_mangle)]` keeps the symbol named `relu` for the linker; Edition 2024 requires the `unsafe(...)` wrapper, while older editions write `#[no_mangle]`. The body is ordinary Rust.",
           "assertion":{
             "type":"pattern",
@@ -5728,7 +5728,7 @@
           "hints":[
             "Give each value its position, keep the largest pair, then keep only its position.",
             "enumerate makes pairs, and the value is the second half: a.1 and b.1 in the closure of max_by. total_cmp answers directly, partial_cmp needs .unwrap() behind it. See THE LARGEST VALUE: MAX_BY in the Master concepts.",
-            "`let shortest = words.iter().enumerate().min_by_key(|(_, w)| w.len()).map(|(i, _)| i);` finds the position of the shortest word. Use max_by with a comparison of two f64, and the task's names." ],
+            "`let coldest = temps.iter().enumerate().min_by(|a, b| a.1.total_cmp(b.1));` finds the pair with the smallest value. Find the largest, keep only its position with .map, and use the task's names." ],
           "prompt":"A &Vec<f64> named logits is given: one score for each answer that a model can give. Find the position of the largest score and bind it to a variable named predicted. Use .iter().enumerate(), then .max_by() that compares the values with .partial_cmp() or .total_cmp(), then .map(|(i, _)| i). The result stays an Option.",
           "hint":"argmax = index of the max. `.enumerate()` pairs each value with its index as `(i, v)`. `.max_by(|a, b| a.1.partial_cmp(&b.1).unwrap())` finds the max by value: `f64` is only `PartialOrd` (NaN has no order), so `partial_cmp` returns an Option and `.unwrap()` panics on NaN. `a.1.total_cmp(b.1)` gives a total order and never panics. `.map(|(i, _)| i)` keeps just the index.",
           "assertion":{

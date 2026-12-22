@@ -77,6 +77,12 @@
       <<amber>>let<</amber>> count_tags = <<amber>>move<</amber>> || tags.<<purple>>len<</purple>>();
       <<amber>>let<</amber>> n = count_tags();      <<dim>>// 2<</dim>>
 
+  A closure may also just do something, such as print. The <<purple>>println!<</purple>> stands
+  behind the bars, and one semicolon ends the <<amber>>let<</amber>> line.
+
+      <<amber>>let<</amber>> ring = || <<purple>>println!<</purple>>(<<green>>"ding"<</green>>);
+      ring();  <<dim>>// ding<</dim>>
+
 # SHOWING A WHOLE ROW
 
   The hole <<amber>>{}<</amber>> cannot show a whole <<teal>>Vec<</teal>>, but <<amber>>{:?}<</amber>> can. It is called the
