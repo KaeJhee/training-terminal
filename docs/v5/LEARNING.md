@@ -1300,6 +1300,8 @@ Each new section goes before the first question that needs it. No example may pa
 | TWO KINDS OF QUOTES | cpp | `"text"` and `'x'`; `'\n'` is one character | 40 |
 | Match, `Vec<i32>`, `&str` | rust | one arm per line with `=>` and `_`; how to read the angle brackets; `&str` as one word for now | 120 |
 | Small additions | cuda | `float* out`, `cudaError_t`, `dim3` with parentheses | 70 |
+| YES OR NO, DOING SUMS | javascript | `true` and `false`; `/`, and which sign comes first | 100 |
+| FUNCTIONS FROM ZERO, ASKING QUESTIONS, LOOPS, SHORT FUNCTIONS | javascript, at the start of **Amateur** | no Introductory question needs them, and 37 of the 50 questions rest on them; a table with one row per round for a loop, for `map` and for `reduce` | 650 |
 
 About 1,700 new words in all, on top of the rewritten text. The C++ lesson grows by about 450 words, on top of the 500-700 the plan names. That is long for one screen, so the lesson is split under clear headers and hint 2 of each question names its header.
 

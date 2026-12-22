@@ -117,6 +117,9 @@ jobs:
       - name: Beginner JavaScript tier
         run: node tests/beginner_javascript.mjs
 
+      - name: JavaScript lessons show true results
+        run: node tests/lesson_javascript.mjs
+
       # v5.0 (E94): the code of the beginner tiers that need only CPython,
       # its sqlite3 or node is run and compared with what the items say. The job
       # `cpp` does C++.

@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-T9XHtk9IeTmd117kg8UiWd4ooH9BjEbVNnnXMLtyshs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pB/ugwAKLHUugmD6OcHn9PbWHwJjaKTj90wtUUwh9xc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"46b4667583c1","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"9e9ab8355d7b","gloss_python":"0f0dba127266","gloss_rust":"6e42b2b3e35d","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"999e478cc068","book_cpp":"dd99658b2cc4","bundle":"1ad3945a271a","gloss_cpp":"3ff5fbdb535b","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"6e42b2b3e35d","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"d780125e232a","readercss":"3733d2e27312","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
@@ -3189,9 +3189,9 @@
       { id:'js_intro_01',
         tags:["variables", "strings"],
         hints:[
-          "Give the value a name with a declaration keyword, then = and the text in quotes.",
-          "const binds a name that won't be reassigned; let allows reassignment. Text values are strings: wrap them in single or double quotes.",
-          "Same shape, different name and text: `const shop_city = 'Osaka'`. Swap in the name and the string the prompt asks for." ],
+          "You need a new box with a name, and a text inside it.",
+          "Start with const or let, then the name, then = and the text in quote marks. See MAKING A BOX in the Introductory concepts.",
+          "Another name and another text: `const shop_city = 'Osaka'`. Take the name and the text from the task." ],
         prompt:"Define a variable garage_name and set it to 'Terminal Auto'.",
         hint:"Use let or const — both work. Single or double quotes are fine.",
         assertion:{ type:'binding', name:'garage_name', value:'Terminal Auto' } },
@@ -3199,9 +3199,9 @@
       { id:'js_intro_02',
         tags:["variables"],
         hints:[
-          "Numbers are written bare, without quotes.",
-          "A number literal like 12 or 3.5 is a Number. Quoting it ('7') makes a string, which does not equal the number 7.",
-          "`const bays_free = 3` binds a number. `const bays_free = '3'` would bind a string instead, which fails a numeric check." ],
+          "A number is written with digits only.",
+          "With quote marks, '7' is a text, and that is not the same as the number 7. So leave the quote marks away.",
+          "`const bays_free = 3` holds a number. `const bays_free = '3'` holds a text, and a check for a number would refuse it." ],
         prompt:"Define a variable open_jobs and set it to the number 7.",
         hint:"Numbers don't need quotes. const is idiomatic when the value " +
              "won't be reassigned.",
@@ -3210,9 +3210,9 @@
       { id:'js_intro_03',
         tags:["variables"],
         hints:[
-          "A yes/no value is a boolean. Watch its spelling and its case.",
-          "JavaScript booleans are the lowercase keywords true and false. True with a capital T is not defined and throws a ReferenceError.",
-          "`const accepts_cards = false` binds a boolean. Leave off the quotes: 'false' in quotes is a non-empty string, which counts as truthy." ],
+          "The value is a yes, one of the two yes/no values.",
+          "JavaScript writes them true and false, in small letters and without quote marks. True with a capital stops the program with an error. See YES OR NO in the Introductory concepts.",
+          "`const takes_cards = false` holds a no. With quote marks, 'false' would only be a text of five letters." ],
         prompt:"Define a variable shop_is_open and set it to true.",
         hint:"Booleans in JS are lowercase: true / false (not True/False).",
         assertion:{ type:'binding', name:'shop_is_open', value:true } },
@@ -3220,21 +3220,21 @@
       { id:'js_intro_04',
         tags:["strings"],
         hints:[
-          "You need JavaScript's version of print, with the exact text from the prompt.",
-          "console.log(value) writes the value to stdout followed by a newline. Several arguments are joined with single spaces.",
-          "`console.log('Bay 3 is free')` prints Bay 3 is free. Match the prompt's text exactly, including capitals." ],
-        prompt:"Print the string 'Shop open' to stdout.",
+          "One instruction shows a value on the screen. You used it in the beginner tier.",
+          "console.log( ) shows what stands between its round brackets. A text needs quote marks there. The quote marks themselves are not shown.",
+          "`console.log('Bay 3 is free')` prints Bay 3 is free. Copy the text from the task exactly, with its capital and its space." ],
+        prompt:"Print the text 'Shop open' on the screen with console.log.",
         hint:"console.log() is JavaScript's print. Pass the string as the argument.",
         assertion:{ type:'stdout', value:'Shop open' } },
 
       { id:'js_intro_05',
         tags:["arrays"],
         hints:[
-          "An ordered list of values goes in square brackets.",
-          "An array literal is [a, b, c]: elements separated by commas, kept in the order written. Strings inside still need quotes.",
-          "`const tools = ['wrench', 'jack', 'scanner']` binds a three-item array. Order matters: the grader compares element by element." ],
-        prompt:"Define a variable mechanics as an array containing 'Kris', " +
-               "'Alex', 'Sam' (in that order).",
+          "Three values go into one box, as a row.",
+          "An array stands in square brackets, with a comma between two values. Each text has its own quote marks. See AN ARRAY IS A ROW OF VALUES in the Introductory concepts.",
+          "`const tools = ['wrench', 'jack', 'scanner']` puts three texts into one box. The order counts, so write yours in the order of the task." ],
+        prompt:"Define a variable mechanics and set it to an array with three " +
+               "texts: 'Kris', 'Alex' and 'Sam', in this order.",
         hint:"Square brackets around the elements, commas between them.",
         assertion:{ type:'binding', name:'mechanics',
                     value:['Kris','Alex','Sam'] } },
@@ -3242,11 +3242,11 @@
       { id:'js_intro_06',
         tags:["arrays"],
         hints:[
-          "Read the element by its position. Where does counting start?",
-          "arr[i] reads the element at index i. Indexes start at 0, so the last one is at arr.length - 1 (or arr.at(-1)).",
-          "With `const bays = ['B1', 'B2', 'B3']`, `const middle_bay = bays[1]` gives 'B2'. Pick the index you need and the names from the prompt." ],
-        prompt:"The mechanics array is provided. Define a variable " +
-               "first_mechanic as the first element of mechanics.",
+          "Read one element by its place in the row. At which number does the counting start?",
+          "Write the name of the array, then the index in square brackets. The first element has index 0. See AN ARRAY IS A ROW OF VALUES in the Introductory concepts.",
+          "With `const bays = ['B1', 'B2', 'B3']`, the line `const middle_bay = bays[1]` takes 'B2'. You need another index and the names from the task." ],
+        prompt:"The array mechanics is provided. Define a variable " +
+               "first_mechanic and set it to the first element of mechanics.",
         hint:"Arrays are zero-indexed in JS. Use square brackets to read.",
         setup:"const mechanics = ['Kris', 'Alex', 'Sam'];",
         assertion:{ type:'binding', name:'first_mechanic', value:'Kris' } },
@@ -3254,11 +3254,12 @@
       { id:'js_intro_07',
         tags:["arrays"],
         hints:[
-          "Arrays know how many items they hold. You read that number; you don't call anything.",
-          "arr.length is a property holding the number of elements. It takes no parentheses: arr.length() throws a TypeError.",
-          "`const tool_count = tools.length` counts a different array. Use the prompt's array and binding name." ],
-        prompt:"The vehicles array is provided. Define a variable " +
-               "vehicle_count as the number of items in vehicles.",
+          "Do not count by hand. The array knows how many elements it has.",
+          "Write the array, a dot and length. It is a fact that you read, so no round brackets come after it. See HOW MANY ELEMENTS in the Introductory concepts.",
+          "`const tool_count = tools.length` counts another array. Use the two names from the task." ],
+        prompt:"The array vehicles is provided. Define a variable " +
+               "vehicle_count and set it to the number of elements in " +
+               "vehicles.",
         hint:".length is a property, not a function — no parentheses.",
         setup:"const vehicles = ['Skyline R33', 'Supra MK4', 'NSX', 'RX-7 FD'];",
         assertion:{ type:'binding', name:'vehicle_count', value:4 } },
@@ -3266,12 +3267,12 @@
       { id:'js_intro_08',
         tags:["objects"],
         hints:[
-          "Named fields go in curly braces as key: value pairs.",
-          "An object literal is { key: value, key2: value2 }. Keys are usually bare names; string values need quotes, numbers do not.",
-          "`const truck = { make: 'Ford', payload_kg: 900 }` builds a two-field object. Yours needs the prompt's three keys and values." ],
-        prompt:"Define a variable car as an object with three properties: " +
-               "make set to 'Nissan', model set to 'Skyline GT-R', " +
-               "year set to 1996.",
+          "Three labelled values about one car go into one box.",
+          "An object stands in curly brackets. Write each property as key: value, with a comma between two of them. Text values need quote marks, keys and numbers do not. See AN OBJECT HOLDS LABELLED VALUES in the Introductory concepts.",
+          "`const truck = { make: 'Ford', payload_kg: 900 }` makes an object with two properties. Yours has the three keys and values from the task." ],
+        prompt:"Define a variable car and set it to an object with three " +
+               "properties: make is 'Nissan', model is 'Skyline GT-R' and year " +
+               "is the number 1996.",
         hint:"Object literals use {key: value, key: value} syntax. Quote " +
              "string values; leave keys unquoted.",
         assertion:{ type:'binding', name:'car',
@@ -3280,11 +3281,11 @@
       { id:'js_intro_09',
         tags:["objects"],
         hints:[
-          "Read one field from the object that is already provided.",
-          "obj.key reads a property with dot notation; obj['key'] does the same with a string. A missing key gives undefined, not an error.",
-          "`const truck_payload = truck.payload_kg` reads one field of a different object. Read the field the prompt names." ],
-        prompt:"The car object is provided. Define a variable car_make as " +
-               "the make property of car.",
+          "Read one labelled value of the object that is there already.",
+          "Write the object, a dot and the key. If the key is mistyped, you get undefined and no error. See AN OBJECT HOLDS LABELLED VALUES in the Introductory concepts.",
+          "`const truck_payload = truck.payload_kg` reads one property of another object. Take the object and the key from the task." ],
+        prompt:"The object car is provided. Define a variable car_make and set " +
+               "it to the make property of car.",
         hint:"Dot notation reads a property: object.propertyName.",
         setup:"const car = { make:'Nissan', model:'Skyline GT-R', year:1996 };",
         assertion:{ type:'binding', name:'car_make', value:'Nissan' } },
@@ -3292,12 +3293,13 @@
       { id:'js_intro_10',
         tags:["strings"],
         hints:[
-          "Build the text from shop_name instead of typing it out. Which quote character allows that?",
-          "Template literals are written with backticks. Inside them ${expr} inserts the value of expr; in single or double quotes ${...} stays literal text.",
-          "const banner = `Now serving ${customer_name}` builds a string around a variable. Change the fixed text, the variable and the binding name." ],
-        prompt:"The shop_name variable is provided. Using a template literal, " +
-               "define a variable greeting that produces the string " +
-               "'Welcome to Terminal Auto'. Use shop_name in the interpolation.",
+          "Do not type the name of the shop. Let the box shop_name fill it in.",
+          "Write the text between two backticks. Put ${ } where the value goes, with the name of the box inside. In normal quote marks nothing is filled in. See TEXT WITH GAPS in the Introductory concepts.",
+          "const sign = `Now serving ${customer_name}` fills one gap. Change the words, the box in the gap and the name of the new variable. Mind the space before the gap." ],
+        prompt:"The variable shop_name is provided and holds 'Terminal Auto'. " +
+               "Define a variable greeting that holds the text 'Welcome to " +
+               "Terminal Auto'. Use a template literal, a text in backticks, " +
+               "and put shop_name into its gap.",
         hint:"Template literals use backticks (not quotes). Interpolate " +
              "expressions with ${expression}.",
         setup:"const shop_name = 'Terminal Auto';",
@@ -3309,11 +3311,12 @@
       { id:'js_am_01',
         tags:["array-methods"],
         hints:[
-          "One output value per input value, same length. Loops are not allowed here.",
-          "arr.map(fn) calls fn on each element and returns a new array of the results. The original array is not changed.",
-          "`const as_pct = rates.map(r => r * 100)` scales every element of a different array. Change the factor and the names for this question." ],
-        prompt:"The scores array is provided. Define a variable doubled as " +
-               "a new array with each value multiplied by 2. Use array.map.",
+          "One new value for each old value, so the new array is as long as the old one.",
+          "arr.map(...) runs your small function once for each element and collects what comes out. An arrow function says what goes in and what comes out. See ARRAY METHODS in the Amateur concepts.",
+          "`const as_pct = rates.map(r => r * 100)` multiplies each element of another array by 100. Change the number and the names." ],
+        prompt:"The array scores is provided. Define a variable doubled: a new " +
+               "array in which each value of scores is multiplied by 2. Use " +
+               "scores.map, not a loop or forEach.",
         hint:"array.map(x => transform(x)) returns a new array.",
         setup:"const scores = [0.2, 0.5, 0.8];",
         assertion:{ type:'binding', name:'doubled', value:[0.4, 1.0, 1.6],
@@ -3322,12 +3325,13 @@
       { id:'js_am_02',
         tags:["array-methods"],
         hints:[
-          "Keep some elements and drop the rest. Loops are not allowed here.",
-          "arr.filter(fn) returns a new array of the elements for which fn returns true. Kept values are unchanged; only the count shrinks.",
-          "`const heavy = weights.filter(w => w > 1500)` keeps weights over 1500. Change the array, the threshold and the name." ],
-        prompt:"The probs array holds prediction scores. Define a variable " +
-               "above_threshold as a new array containing only the values " +
-               "from probs that are greater than 0.5. Use array.filter.",
+          "Some elements stay and the others go. The ones that stay do not change.",
+          "arr.filter(...) runs your question once for each element. The element stays when the answer is true. See ARRAY METHODS in the Amateur concepts.",
+          "`const heavy = weights.filter(w => w > 1500)` keeps the weights above 1500. Change the array, the limit and the name." ],
+        prompt:"The array probs is provided. It holds numbers between 0 and 1. " +
+               "Define a variable above_threshold: a new array with only the " +
+               "values of probs that are greater than 0.5. Use probs.filter, " +
+               "not a loop or forEach.",
         hint:"array.filter(x => predicate(x)) keeps elements where the " +
              "predicate returns true.",
         setup:"const probs = [0.1, 0.7, 0.4, 0.9, 0.3];",
@@ -3338,12 +3342,12 @@
       { id:'js_am_03',
         tags:["array-methods"],
         hints:[
-          "Fold the whole array into one number. Remember the starting value.",
-          "arr.reduce((acc, x) => next, init) carries acc through every element and returns the final acc. Pass init: on an empty array, reduce without it throws.",
-          "`const product = factors.reduce((acc, f) => acc * f, 1)` multiplies everything together. A sum needs a different operator and a different start." ],
-        prompt:"The counts array is provided. Define a variable total as " +
-               "the sum of all values in counts. Use array.reduce with an " +
-               "initial accumulator of 0.",
+          "The whole array becomes one number.",
+          "arr.reduce(callback, start) gives your callback two things each round: the result so far and the next element. What comes out is the result so far in the next round. The table under ARRAY METHODS in the Amateur concepts shows each round.",
+          "`const product = factors.reduce((acc, f) => acc * f, 1)` multiplies everything and starts with 1. For a sum you need another sign and another start value." ],
+        prompt:"The array counts is provided. Define a variable total: the sum " +
+               "of all values in counts. Use counts.reduce with 0 as the start " +
+               "value, not a loop or forEach.",
         hint:"reduce takes (acc, val) => newAcc, plus an initial accumulator " +
              "as the second argument.",
         setup:"const counts = [3, 5, 2, 7, 4];",
@@ -3353,11 +3357,13 @@
       { id:'js_am_04',
         tags:["destructuring", "arrays"],
         hints:[
-          "Bind both names in one declaration, by position, without indexing into point.",
-          "Array destructuring: const [a, b] = arr binds a to arr[0] and b to arr[1]. Matching is by position; extra elements are ignored.",
-          "`const [lat, lng] = coords` unpacks a two-element array into two names. Use the names and the array from the prompt." ],
-        prompt:"The point array holds two coordinates. Use array destructuring " +
-               "to bind x to point[0] and y to point[1] in a single statement.",
+          "One line can fill two boxes from an array.",
+          "Put the new names in square brackets on the left of the =, and the array on the right. The first name gets the first element. See DESTRUCTURING in the Amateur concepts.",
+          "`const [lat, lng] = coords` fills two boxes from another array. Use the names from the task." ],
+        prompt:"The array point is provided and holds two numbers. Define two " +
+               "variables in one line with array destructuring: x for the " +
+               "first element of point, and y for the second. Do not write " +
+               "point[0] or point[1].",
         hint:"const [a, b] = arr binds a and b in one declaration.",
         setup:"const point = [3, 4];",
         assertion:{ type:'expression', expression:'[x, y]', expected:[3, 4],
@@ -3366,14 +3372,13 @@
       { id:'js_am_05',
         tags:["functions", "arrays", "vector-math"],
         hints:[
-          "Start from an array of the right length, then decide each cell from its position.",
-          "Array.from({ length: n }, (_, i) => ...) builds an n-element array from each index i. new Array(n).fill(0) gives n zeros you can then change.",
-          "`const mask = (n, cut) => Array.from({ length: n }, (_, i) => (i < cut ? 1 : 0))` sets every cell before cut. One-hot sets a single cell instead." ],
-        prompt:"Define a function one_hot(index, length) that returns an " +
-               "array of the given length where every element is 0 except " +
-               "the element at the given index, which is 1. " +
-               "one_hot(2, 5) should return [0, 0, 1, 0, 0]. " +
-               "(This pattern is called 'one-hot encoding' in machine learning.)",
+          "First you need an array of the right length. Then each place asks itself: is this my index?",
+          "Array.from({ length: n }, (_, i) => ...) makes n elements, and i is the index of each place. A question with ? and : chooses between two values. See AN ARRAY OF A GIVEN LENGTH and ASKING QUESTIONS in the Amateur concepts.",
+          "`const mask = (n, cut) => Array.from({ length: n }, (_, i) => (i < cut ? 1 : 0))` puts a 1 in every place before cut. You want a 1 in one place only." ],
+        prompt:"Define a function one_hot(index, length) that returns an array " +
+               "with length elements. Every element is 0, but the one at the " +
+               "given index is 1. one_hot(2, 5) should return [0, 0, 1, 0, 0]. " +
+               "(Machine learning calls this one-hot encoding.)",
         hint:"Array.from({length:n}, (_, i) => ...) builds an array of length " +
              "n where each cell is computed from its index. Or build an array " +
              "of zeros and assign 1 at the index.",
@@ -3384,13 +3389,13 @@
       { id:'js_am_06',
         tags:["arrays"],
         hints:[
-          "Build a new array literal that unpacks both arrays inside it. concat and push are blocked.",
-          "Spread ...arr inside [ ] expands an array's elements in place, so [...a, ...b] is a new array with a's items followed by b's.",
-          "`const lineup = [...starters, 'Reserve']` spreads one array and adds a single item. Spread both provided arrays instead, in the order asked." ],
+          "Write a new array, and lay out the elements of both old ones in it.",
+          "Inside square brackets, ...arr puts the elements of arr there one by one. You can do that more than once, with a comma in between. See SPREAD OPERATOR in the Amateur concepts.",
+          "`const lineup = [...starters, 'Reserve']` lays out one array and adds one text. Lay out both arrays from the task, in the right order." ],
         prompt:"The arrays primary and backup are provided. Define a variable " +
-               "all_mechanics as a single array containing every element of " +
-               "primary followed by every element of backup. Use the spread " +
-               "operator.",
+               "all_mechanics: one array with every element of primary, " +
+               "followed by every element of backup. Use the spread operator, " +
+               "the three dots, and not concat or push.",
         hint:"[...arr1, ...arr2] builds a new array by unpacking each.",
         setup:"const primary = ['Kris', 'Alex'];\n" +
               "const backup  = ['Sam', 'Pat'];",
@@ -3401,12 +3406,13 @@
       { id:'js_am_07',
         tags:["functions"],
         hints:[
-          "Give the second parameter a fallback value right in the function's signature.",
-          "Default parameters: function f(a, b = 5). The default applies when the argument is missing or undefined, not when it is null.",
-          "`function with_fee(amount, fee = 5) { return amount + fee }` adds a flat fee. This question multiplies by (1 + rate) and has its own default." ],
+          "Two things go in, and the second one has a value for the case that nobody gives it.",
+          "Write the = and the value right after the second name, inside the round brackets of the function. Then return the result. See DEFAULT ARGUMENTS in the Amateur concepts.",
+          "`function with_fee(amount, fee = 5) { return amount + fee }` adds a fee of 5 when none is given. Yours multiplies, and the brackets around 1 + rate matter." ],
         prompt:"Define a function total_with_tax(amount, rate=0.08) that " +
-               "returns amount multiplied by (1 + rate). When called with " +
-               "just an amount, it should use 0.08 as the rate.",
+               "returns amount multiplied by (1 + rate). When a call leaves " +
+               "rate out, the function uses 0.08. total_with_tax(100) should " +
+               "return 108, and total_with_tax(100, 0.20) should return 120.",
         hint:"Default values go after = in the parameter list. The default " +
              "is used only when the argument is omitted, not when it's null.",
         assertion:{ type:'expression',
@@ -3416,12 +3422,14 @@
       { id:'js_am_08',
         tags:["destructuring", "objects"],
         hints:[
-          "Pull both fields out by name in one declaration, without writing customer. or customer[.",
-          "Object destructuring: const { a, b } = obj binds a = obj.a and b = obj.b. It matches by key name, so order inside the braces doesn't matter.",
-          "`const { make, year } = vehicle` binds two fields of a different object. Use the field names and the object the prompt gives." ],
-        prompt:"The customer object is provided. Use object destructuring to " +
-               "bind name and phone to the corresponding properties of " +
-               "customer in a single statement.",
+          "One line can fill two boxes from an object.",
+          "Put the keys in curly brackets on the left of the =, and the object on the right. The name of each box must be the key. The order does not matter. See DESTRUCTURING in the Amateur concepts.",
+          "`const { make, year } = truck` takes two values out of another object. Use the keys and the object from the task." ],
+        prompt:"The object customer is provided. It has the properties name " +
+               "and phone, and one more. Define two variables, name and phone, " +
+               "that hold the values of these two properties. Do it in one " +
+               "line with object destructuring. Do not write customer.name or " +
+               "customer[...].",
         hint:"const { key1, key2 } = obj binds two names from the object's " +
              "matching properties.",
         setup:"const customer = { id:5, name:'Kara', phone:'555-0100' };",
@@ -3432,12 +3440,13 @@
       { id:'js_am_09',
         tags:["array-methods", "objects"],
         hints:[
-          "Two steps: narrow to the matching orders, then turn each one into a single value. No loops.",
-          "Array methods return arrays, so they chain: arr.filter(pred).map(fn). filter decides which items stay; map decides what each one becomes.",
-          "`const late_plates = cars.filter(c => c.days > 7).map(c => c.plate)` picks the plates of late cars. Match the status test and field this question wants." ],
-        prompt:"The orders array holds objects with cost and status fields. " +
-               "Define a variable open_costs as an array of just the cost " +
-               "values from orders whose status is 'Open'. Use filter then map.",
+          "Two steps: first keep the right orders, then turn each order into one number.",
+          "filter gives you an array, so .map can follow at once. In both callbacks the element is a whole object, and a dot reads one property of it. Ask with ===. See CHAINING in the Amateur concepts.",
+          "`const late_plates = cars.filter(c => c.days_in_shop > 7).map(c => c.plate)` takes the plates of the late cars. Change the question and the property." ],
+        prompt:"The array orders is provided. Each element is an object with a " +
+               "cost and a status. Define a variable open_costs: an array with " +
+               "only the cost of each order whose status is 'Open'. Use " +
+               "filter, then map, and no loop or forEach.",
         hint:"You can chain array methods: arr.filter(...).map(...). filter " +
              "narrows; map transforms.",
         setup:"const orders = [\n" +
@@ -3452,14 +3461,13 @@
       { id:'js_am_10',
         tags:["functions", "iteration", "vector-math"],
         hints:[
-          "You need the position of the biggest value, not the value itself. Track the position as you scan.",
-          "Keep a best index starting at 0. Loop from index 1; when arr[i] beats arr[best], move best to i. A strict > keeps the first of tied maxima.",
-          "`function argmin(xs) { let lo = 0; for (let i = 1; i < xs.length; i++) if (xs[i] < xs[lo]) lo = i; return lo }` finds the smallest. Flip it for the largest." ],
-        prompt:"Define a function argmax(arr) that returns the INDEX of the " +
-               "largest element in arr. argmax([0.1, 0.7, 0.2]) should " +
-               "return 1. (This pattern is called 'argmax' in machine " +
-               "learning — picking the highest-scoring class from a vector " +
-               "of scores.)",
+          "You need the place of the largest value. So remember a place while you walk through the array.",
+          "Keep a box best that starts at 0. Go through the other indices with a for loop. When arr[i] is larger than arr[best], put i into best. See LOOPS in the Amateur concepts.",
+          "`function argmin(xs) { let lo = 0; for (let i = 1; i < xs.length; i++) if (xs[i] < xs[lo]) lo = i; return lo }` finds the smallest value. You look for the largest." ],
+        prompt:"Define a function argmax(arr) that returns the index of the " +
+               "largest value in the array arr, not the value itself. " +
+               "argmax([0.1, 0.7, 0.2]) should return 1. If the largest value " +
+               "is there more than once, return the first of its indices.",
         hint:"Track the best index as you iterate. Compare each element to " +
              "the current best; update the index when you find a larger value.",
         assertion:{ type:'expression',
@@ -3472,14 +3480,16 @@
       { id:'js_int_01',
         tags:["vector-math", "array-methods"],
         hints:[
-          "Two passes: one to total something up, one to divide by that total.",
-          "Softmax maps each x to Math.exp(x) / S, where S is the sum of Math.exp over all inputs. Compute S once, then map. See the Intermediate concepts.",
-          "`const shares = xs => { const t = xs.reduce((a, x) => a + x, 0); return xs.map(x => x / t) }` scales raw values to sum to 1. Softmax does this to exp(x)." ],
-        prompt:"Define a function softmax(xs) that returns a new array where " +
-               "each element is exp(x) / sum_of_all_exp_values. The output " +
-               "values sum to 1 and are all positive — they form a " +
-               "probability distribution over the inputs. Don't worry about " +
-               "numerical stability for this version.",
+          "Two steps: first one sum over everything, then divide each part by that sum.",
+          "Work out the sum of all Math.exp(x) once, with reduce or a loop. Then use map: each x becomes Math.exp(x) divided by that sum. See SOFTMAX in the Intermediate concepts.",
+          "`const shares = xs => { const t = xs.reduce((a, x) => a + x, 0); return xs.map(x => x / t) }` turns plain numbers into shares. Softmax does this with Math.exp(x) in place of x." ],
+        prompt:"Define a function softmax(xs) for an array of numbers xs. It " +
+               "returns a new array of the same length. Each new element is " +
+               "Math.exp(x) divided by the sum of Math.exp over all elements " +
+               "of xs. The results are above 0 and add up to 1. softmax([1, 2, " +
+               "3]) should return about [0.0900, 0.2447, 0.6652]. The numbers " +
+               "stay small here, so you do not have to protect it against very " +
+               "large ones.",
         hint:"Two passes: first compute Math.exp(x) for each element, then " +
              "divide each exponential by the sum of all exponentials.",
         assertion:{ type:'approx',
@@ -3490,13 +3500,13 @@
       { id:'js_int_02',
         tags:["closures", "functions"],
         hints:[
-          "The count has to survive between calls, yet stay private to one counter.",
-          "A closure: a function returned from another function keeps access to the outer function's local variables. Each outer call makes a fresh set.",
-          "`function make_doubler() { let n = 1; return () => (n *= 2) }` returns 2, 4, 8 on successive calls. Your counter needs a different step." ],
-        prompt:"Define a function make_counter() that returns a NEW function. " +
-               "Each time the returned function is called, it returns the " +
-               "next integer starting from 1. Two separate calls to " +
-               "make_counter() should return independent counters.",
+          "The number must still be there at the next call, but no other counter may touch it.",
+          "Make a let box inside make_counter, and return a function that changes it and gives it back. The returned function keeps the box. See CLOSURES in the Intermediate concepts.",
+          "`function make_doubler() { let n = 1; return () => { n *= 2; return n } }` gives 2, 4, 8. Your counter takes another step and another start." ],
+        prompt:"Define a function make_counter() that returns a new function. " +
+               "Each call of that new function returns the next whole number: " +
+               "first 1, then 2, then 3. Every call of make_counter() makes a " +
+               "counter of its own, and each one starts at 1.",
         hint:"The outer function declares a local variable; the inner arrow " +
              "function reads and increments it. The inner function is what " +
              "you return.",
@@ -3509,13 +3519,14 @@
       { id:'js_int_03',
         tags:["strings", "objects"],
         hints:[
-          "Three steps: text to object, change one field, object back to text.",
-          "JSON.parse(text) turns JSON text into a value; JSON.stringify(value) turns it back, compact unless you pass an indent as the third argument.",
-          "`const cfg = JSON.parse(settings_text); cfg.retries = 0; const saved = JSON.stringify(cfg)` resets a field. Here you increment count and bind the result to out." ],
-        prompt:"The raw variable holds a JSON string. Parse it into an " +
-               "object, increment its count property by 1, and assign the " +
-               "JSON string of the modified object to a variable named out. " +
-               "Keep it compact: no spaces or indentation in the output string.",
+          "Three steps: text to object, change one property, object to text.",
+          "JSON.parse(text) gives you the object. JSON.stringify(object) gives you a compact text. In between, change the property with a dot and = or +=. See JSON in the Intermediate concepts.",
+          "`const cfg = JSON.parse(settings_text); cfg.retries = 0; const saved = JSON.stringify(cfg)` sets one property to 0. You add 1 to another one." ],
+        prompt:"The variable raw is provided. It holds a JSON text with a name " +
+               "and a count. Turn it into an object, add 1 to its count, and " +
+               "turn the object back into JSON text. Put that text into a " +
+               "variable named out. Keep it compact, without extra spaces or " +
+               "lines.",
         hint:"JSON.parse(str) gives you an object. JSON.stringify(obj) gives " +
              "you a compact string back; a third argument such as 2 would " +
              "add indentation, which this question does not want.",
@@ -3526,12 +3537,12 @@
       { id:'js_int_04',
         tags:["async"],
         hints:[
-          "fake_fetch gives you a Promise, not the number. Unwrap it.",
-          "await p pauses until the Promise p settles, then gives its resolved value (or throws its rejection). The grader runs your code in an async context.",
-          "`const job = await load_job(42)` waits for a different promise-returning call. Call the provided function and bind the name the prompt asks for." ],
-        prompt:"The fake_fetch function is provided — it returns a Promise " +
-               "that resolves to the number 42. Use await to bind the " +
-               "resolved value to a variable named result.",
+          "The call gives you a Promise, not the number. You have to wait for the number.",
+          "Write await in front of the call. Then the line stands for the value itself. See WAITING FOR A VALUE in the Intermediate concepts.",
+          "`const job = await load_job(42)` waits for the value of another function. Yours needs nothing in the brackets." ],
+        prompt:"The function fake_fetch() is provided. It returns a Promise " +
+               "that resolves to the number 42. Call it, wait for the number " +
+               "with await, and put the number into a variable named result.",
         hint:"await unwraps a Promise. It only works inside async contexts; " +
              "the grading runner provides one for you.",
         setup:"function fake_fetch() {\n" +
@@ -3544,15 +3555,16 @@
       { id:'js_int_05',
         tags:["vector-math", "iteration"],
         hints:[
-          "You need three sums over the same index: one mixing both vectors, one for each vector alone.",
-          "Cosine similarity = dot(a, b) / (|a| * |b|), where |v| is Math.sqrt of the sum of v[i] squared. One loop can build all three sums.",
-          "`const norm = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0))` gives one vector's length. Divide the dot product of a and b by both lengths." ],
+          "You need three sums: one over both vectors together, and one for each vector alone.",
+          "One loop can build all three sums: a[i] * b[i], a[i] * a[i] and b[i] * b[i]. Take Math.sqrt of the last two. Then divide the first by their product, and put brackets around that product. See VECTORS in the Intermediate concepts.",
+          "`const norm = v => Math.sqrt(v.reduce((s, x) => s + x * x, 0))` gives the magnitude of one vector. The dot product is the other half of the work." ],
         prompt:"Define a function cosine_sim(a, b) that returns the cosine " +
-               "similarity of two equal-length vectors: dot(a,b) divided by " +
-               "(magnitude(a) * magnitude(b)). Magnitude of a vector is the " +
-               "square root of the sum of its squared elements. " +
-               "cosine_sim([1,0], [1,0]) should return 1; " +
-               "cosine_sim([1,0], [0,1]) should return 0.",
+               "similarity of two vectors of the same length: the dot product " +
+               "of a and b, divided by (magnitude of a * magnitude of b). The " +
+               "dot product is the sum of all a[i] * b[i]. The magnitude is " +
+               "the square root of the sum of the squared elements. " +
+               "cosine_sim([1, 0], [1, 0]) should return 1, and cosine_sim([1, " +
+               "0], [0, 1]) should return 0.",
         hint:"Three accumulators: sum of a[i]*b[i] (the dot product), sum " +
              "of a[i]*a[i], sum of b[i]*b[i]. Final answer is dot / " +
              "(Math.sqrt(magA) * Math.sqrt(magB)).",
@@ -3569,16 +3581,17 @@
       { id:'js_int_06',
         tags:["async", "destructuring"],
         hints:[
-          "Start all three calls before waiting on any of them. Awaiting one at a time fails the in-flight check.",
-          "Promise.all([p1, p2, p3]) fulfils with an array of results, in input order, once all of them fulfil; it rejects as soon as any one rejects. Each call starts when it is made, so all run together.",
-          "`const [user, cart] = await Promise.all([load_user(), load_cart()])` waits for two calls at once. Use the three provided functions, then add the results." ],
-        prompt:"Three async functions are provided: fetch_checkpoint_a, " +
-               "fetch_checkpoint_b, fetch_checkpoint_c. Each resolves to the " +
-               "size in MB of one shard of a model's weights. Use Promise.all " +
-               "to fetch all three in parallel, then assign their total size " +
-               "to a variable named total_mb. The grader also checks that " +
-               "all three requests were in flight at the same time, so " +
-               "awaiting them one after another does not pass.",
+          "Start all three first. Wait only once.",
+          "Promise.all takes an array with the three calls. Await it, and you get an array with the three numbers, in the same order. Add them up after that. See WAITING FOR SEVERAL in the Intermediate concepts.",
+          "`const [user, cart] = await Promise.all([load_user(), load_cart()])` waits for two calls together. Do it with your three, then add." ],
+        prompt:"Three functions are provided: fetch_checkpoint_a, " +
+               "fetch_checkpoint_b and fetch_checkpoint_c. You call each with " +
+               "empty brackets. Each returns a Promise that resolves to a " +
+               "number, the size in MB of one part of a model. Use Promise.all " +
+               "to load all three at the same time. Then put the sum of the " +
+               "three sizes into a variable named total_mb. The checker looks " +
+               "whether all three were running at the same time, so awaiting " +
+               "one after another does not pass.",
         hint:"Promise.all([p1, p2, p3]) returns a Promise that resolves to " +
              "an array of values. await unwraps it; destructure the array, " +
              "then sum.",
@@ -3601,13 +3614,14 @@
       { id:'js_int_07',
         tags:["objects", "iteration"],
         hints:[
-          "You only need the numbers stored in the object, then a total.",
-          "Object.values(obj) returns an array of the object's values; Object.entries gives [key, value] pairs. Sum the array with reduce.",
-          "`const busiest = Math.max(...Object.values(bay_counts))` finds the largest value in a different object. You want the sum instead." ],
-        prompt:"The class_correct object maps each class label to the count " +
-               "of correctly-predicted samples in that class. Define a " +
-               "variable total_correct as the sum of all per-class counts. " +
-               "Use Object.entries (or Object.values).",
+          "Only the numbers matter here, not the keys.",
+          "Object.values(obj) gives you an array with all the values of the object. Then add that array up, for example with reduce. See OBJECT ITERATION in the Intermediate concepts.",
+          "`const busiest = Math.max(...Object.values(bay_counts))` finds the largest value in another object. You want the sum." ],
+        prompt:"The object class_correct is provided. Each key is a class, " +
+               "such as cat or dog. Each value is a number: how many examples " +
+               "of that class a model got right. Define a variable " +
+               "total_correct: the sum of all these numbers. Use Object.values " +
+               "or Object.entries.",
         hint:"Object.values(obj) gives an array of values. From there, " +
              "reduce or sum is a one-liner.",
         setup:"const class_correct = { cat:5, dog:12, fish:3, bird:2 };",
@@ -3618,13 +3632,14 @@
       { id:'js_int_08',
         tags:["vector-math", "iteration"],
         hints:[
-          "Pair up elements at the same index, combine each pair, then total the results.",
-          "Dot product = a[0]*b[0] + a[1]*b[1] + ... One accumulator and one index loop, or reduce using the callback's index argument.",
-          "`const l1 = (a, b) => a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0)` totals per-index differences. A dot product totals per-index products." ],
+          "Pair the numbers at the same index. Each pair gives one number, and all of them are added up.",
+          "Use a for loop with one index for both arrays. Or use reduce on a, take the index as the third name, and read the partner b[i]. See VECTORS in the Intermediate concepts.",
+          "`const l1 = (a, b) => a.reduce((s, x, i) => s + Math.abs(x - b[i]), 0)` adds up the differences at each index. A dot product adds up the products." ],
         prompt:"Define a function dot(a, b) that returns the dot product of " +
-               "two equal-length vectors: the sum of element-wise products. " +
-               "dot([1, 2, 3], [4, 5, 6]) should return 32 " +
-               "(1*4 + 2*5 + 3*6 = 4 + 10 + 18 = 32).",
+               "two vectors of the same length: multiply the numbers at the " +
+               "same index, then add up all the results. dot([1, 2, 3], [4, 5, " +
+               "6]) should return 32, because 1*4 + 2*5 + 3*6 = 4 + 10 + 18 = " +
+               "32.",
         hint:"One accumulator. Iterate by index; add a[i]*b[i] to the total.",
         assertion:{ type:'approx',
                     expression:'[dot([1,2,3],[4,5,6]), dot([1,0],[0,1]), dot([2,3],[2,3])]',
@@ -3636,16 +3651,16 @@
       { id:'js_int_09',
         tags:["async", "functions"],
         hints:[
-          "Two ways to fail: the promise rejects, or it resolves with bad numbers. Both end in the same fallback.",
-          "Inside an async function, await throws when the promise rejects, so try/catch around it catches that. Number.isNaN(x) spots NaN after it resolves.",
-          "`async function safe_count(id) { try { const rows = await load_rows(id); return rows.length } catch { return 0 } }` covers rejection only. Add the NaN check and return the max." ],
-        prompt:"A predict_logits(input) function is provided that returns a " +
-               "Promise resolving to an array of class logits. The Promise " +
-               "may reject (model unavailable), OR resolve to logits " +
-               "containing NaN (numerical instability). Define an async " +
-               "function safe_predict(input) that calls predict_logits and " +
-               "returns the maximum logit on success, or null if anything " +
-               "goes wrong. Use try/catch.",
+          "There are two bad cases, and they need two different checks. Both end with null.",
+          "A rejected Promise jumps to catch when you await it inside try. NaN is no error, so ask for it: arr.some(x => Number.isNaN(x)). For the largest number, use Math.max with three dots. See WHEN SOMETHING GOES WRONG in the Intermediate concepts.",
+          "`async function safe_count(id) { try { const rows = await load_rows(id); return rows.length } catch (e) { return 0 } }` handles only the rejected Promise, and gives 0. You also need the check for NaN." ],
+        prompt:"The function predict_logits(input) is provided. It returns a " +
+               "Promise that resolves to an array of numbers, the scores of a " +
+               "model (called logits). Two things can go wrong: the Promise " +
+               "rejects, or the array contains NaN. Define an async function " +
+               "safe_predict(input) that calls predict_logits(input) and " +
+               "returns the largest number of the array. In both bad cases it " +
+               "returns null instead. Use try/catch.",
         hint:"async function safe_predict(input) { try { const logits = " +
              "await predict_logits(input); if (logits.some(x => " +
              "Number.isNaN(x))) return null; return Math.max(...logits); } " +
@@ -3670,13 +3685,14 @@
       { id:'js_int_10',
         tags:["vector-math", "iteration"],
         hints:[
-          "Difference per index, square it, total it, then one final step.",
-          "Euclidean distance = Math.sqrt(sum of (a[i] - b[i]) ** 2). Accumulate the squared differences in a loop or reduce, then take the root once.",
-          "`const max_gap = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i])))` returns the largest per-index gap. Euclidean squares every gap, sums them, then roots." ],
-        prompt:"Define a function euclidean(a, b) that returns the " +
-               "Euclidean distance between two equal-length vectors: the " +
-               "square root of the sum of squared element-wise differences. " +
-               "euclidean([0,0], [3,4]) should return 5.",
+          "At each index: difference, then square, then add. The root comes last, and only once.",
+          "Walk through both arrays with one index, in a loop or with reduce. d * d and d ** 2 both square d. After the last round, take Math.sqrt of the sum. See VECTORS in the Intermediate concepts.",
+          "`const max_gap = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i])))` gives the largest difference. You need all of them: squared, added up, and the root of that." ],
+        prompt:"Define a function euclidean(a, b) that returns the Euclidean " +
+               "distance of two vectors of the same length. Take the " +
+               "difference a[i] - b[i] at each index and square it. Add up the " +
+               "squares and return the square root of that sum. euclidean([0, " +
+               "0], [3, 4]) should return 5.",
         hint:"Iterate by index; accumulate (a[i] - b[i])**2 in a sum, then " +
              "Math.sqrt at the end.",
         assertion:{ type:'approx',
@@ -3693,13 +3709,13 @@
       { id:'js_exp_01',
         tags:["classes"],
         hints:[
-          "A class with a constructor that stores the three arguments, plus one method that answers yes or no.",
-          "In a class, constructor(...) runs on new and stores data on this. Methods are written name() { ... } without the function keyword.",
-          "`class Bay { constructor(number, car) { this.number = number; this.car = car } is_free() { return this.car === null } }` stores two fields and has one check." ],
-        prompt:"Define a class WorkOrder with a constructor that takes id, " +
-               "cost, and status and stores them as instance properties. " +
-               "Add a method is_open() that returns true when status is " +
-               "'Open' and false otherwise.",
+          "The class has two parts: one that stores three values, and one that answers a question.",
+          "The constructor runs at new and stores values with this.name = name. A method is written name() { ... } without the word function, and it reads the values with this. too. See CLASSES in the Experienced concepts.",
+          "`class Bay { constructor(number, car) { this.number = number; this.car = car } is_free() { return this.car === null } }` stores two values and answers one question. Yours stores three." ],
+        prompt:"Define a class WorkOrder. Its constructor takes id, cost and " +
+               "status, in this order, and stores each one as a property with " +
+               "the same name. Add a method is_open() that returns true when " +
+               "status is 'Open' and false otherwise.",
         hint:"class WorkOrder { constructor(id, cost, status) { this.id = id; ... } " +
              "is_open() { return ...; } }",
         assertion:{ type:'expression',
@@ -3712,14 +3728,16 @@
       { id:'js_exp_02',
         tags:["classes"],
         hints:[
-          "The subclass constructor must hand make and year to the parent before it touches this.",
-          "class Child extends Parent { constructor(...) { super(...); ... } }. super(...) runs the parent constructor; reading this before it throws.",
-          "`class Manager extends Employee { constructor(name, pay, reports) { super(name, pay); this.reports = reports } has_team() { return this.reports > 0 } }` adds a field and a check." ],
-        prompt:"A Vehicle class is provided. Define a SportsCar class that " +
-               "extends Vehicle, with a constructor taking make, year, and " +
-               "topSpeed. Pass make and year to the parent constructor with " +
-               "super, store topSpeed as an instance property, and add an " +
-               "is_fast() method that returns true when topSpeed > 150.",
+          "Vehicle can store make and year already. Let it do that first.",
+          "Write class Child extends Parent. In its constructor, super(...) runs the constructor of the parent. It must come before the first this. See INHERITANCE in the Experienced concepts.",
+          "`class Manager extends Employee { constructor(name, pay, reports) { super(name, pay); this.reports = reports } has_team() { return this.reports > 0 } }` adds one property and one question to another class." ],
+        prompt:"The class Vehicle is provided. Its constructor takes make and " +
+               "year. Define a class SportsCar that extends Vehicle. Its " +
+               "constructor takes make, year and topSpeed, in this order. Hand " +
+               "make and year to the constructor of Vehicle with super, and " +
+               "store topSpeed as a property. Add a method is_fast() that " +
+               "returns true when topSpeed is greater than 150, and false " +
+               "otherwise.",
         hint:"class SportsCar extends Vehicle { constructor(...) { super(make, year); " +
              "this.topSpeed = topSpeed; } ... }",
         setup:"class Vehicle {\n" +
@@ -3739,14 +3757,14 @@
       { id:'js_exp_03',
         tags:["async"],
         hints:[
-          "Transform the promise's value without awaiting it. Each step hands back a new promise.",
-          "p.then(fn) returns a new Promise that resolves to fn's return value, so .then calls chain. This question rejects any code containing await.",
-          "`const pct = load_ratio().then(r => r * 100).then(Math.round)` chains two steps on a different promise. Use the provided function and this question's arithmetic." ],
-        prompt:"The fetch_score function returns a Promise that resolves to " +
-               "a number. Use .then chaining to build a promise called scaled " +
-               "that resolves to (score * 2 + 1). Don't await anything " +
-               "yourself: leave scaled as a Promise and the grader awaits it. " +
-               "Code containing await is rejected.",
+          "Change the value on its way, without waiting for it. The result is still a Promise.",
+          "p.then(callback) gives you a new Promise. It resolves to what your callback returns. So you can write a second .then after the first. See PROMISE CHAINING in the Experienced concepts.",
+          "`const pct = load_ratio().then(r => r * 100).then(p => Math.round(p))` changes another value in two steps. Yours has other steps." ],
+        prompt:"The function fetch_score() is provided. It returns a Promise " +
+               "that resolves to a number. Define a variable scaled: a Promise " +
+               "that resolves to that number times 2, plus 1. Build it with " +
+               ".then. Do not wait for the value yourself: code that contains " +
+               "the word await is rejected. The checker waits for scaled.",
         hint:"p.then(x => x * 2).then(x => x + 1) chains transforms. Each " +
              ".then returns a new Promise with the transformed value.",
         setup:"function fetch_score() { return new Promise(r => Promise.resolve().then(() => r(10))); }",
@@ -3761,14 +3779,16 @@
       { id:'js_exp_04',
         tags:["async", "objects"],
         hints:[
-          "The first await gives you a response object, not the body. The body needs its own await.",
-          "A Response-like object returns its body from .json(), which is itself a Promise. Await the call, then await resp.json(), then read the field.",
-          "`const page = (await load_page('/jobs')).json()` leaves page as a pending Promise, because .json() was not awaited. Await both steps, then read the value field." ],
-        prompt:"The fake_fetch function returns a Promise resolving to a " +
-               "Response-like object with a .json() method that returns " +
-               "ANOTHER Promise resolving to the parsed body. Use two " +
-               "awaits to get the parsed body, then bind its 'value' " +
-               "property to a variable named retrieved.",
+          "First the envelope arrives, then you open it. Each of the two steps takes time.",
+          "Await the call and keep the response. Then await response.json() and keep the data. Only now can you read a property of the data. See FETCH in the Experienced concepts.",
+          "`const page = (await load_page('/jobs')).json()` has only one await, so page is still a Promise. Wait for the second step too, then read the property." ],
+        prompt:"The function fake_fetch(url) is provided. It works like the " +
+               "fetch of a browser: it returns a Promise that resolves to a " +
+               "response object. The response has a method json(). It returns " +
+               "a second Promise, which resolves to the data, an object. Await " +
+               "both, one after the other. Then put the value property of the " +
+               "data into a variable named retrieved. You may use any text as " +
+               "the url.",
         hint:"const resp = await fake_fetch(...); const data = await " +
              "resp.json(); — two awaits because each step returns a Promise.",
         setup:"function fake_fetch(url) {\n" +
@@ -3786,14 +3806,15 @@
       { id:'js_exp_05',
         tags:["classes"],
         hints:[
-          "One property name has to run code both when it is read and when it is assigned. Store only celsius.",
-          "Inside a class, get name() { ... } runs when obj.name is read and set name(v) { ... } when it is assigned. Both share the name; callers use no parentheses.",
-          "`class Distance { constructor(km) { this.km = km } get miles() { return this.km / 1.609344 } set miles(v) { this.km = v * 1.609344 } }` converts km to miles." ],
-        prompt:"Define a class Temperature with a constructor that takes a " +
-               "celsius value. Add a getter fahrenheit that returns " +
-               "(celsius * 9/5 + 32) and a setter fahrenheit that sets " +
-               "celsius to (value - 32) * 5/9. The getter and setter share " +
-               "the name 'fahrenheit'.",
+          "Only celsius is stored. fahrenheit is worked out when somebody reads it, and worked back when somebody sets it.",
+          "In the class, get name() { ... } runs when the property is read. set name(v) { ... } runs when a value v is put into it. Both work with this.celsius. See GETTERS AND SETTERS in the Experienced concepts.",
+          "`class Distance { constructor(km) { this.km = km } get miles() { return this.km / 1.609344 } set miles(v) { this.km = v * 1.609344 } }` does it for kilometres and miles." ],
+        prompt:"Define a class Temperature. Its constructor takes a " +
+               "temperature in celsius and stores it as the property celsius. " +
+               "Add a getter fahrenheit that returns celsius * 9/5 + 32. Add a " +
+               "setter fahrenheit that takes a value and sets celsius to " +
+               "(value - 32) * 5/9. The getter and the setter both have the " +
+               "name fahrenheit.",
         hint:"get name() { ... } and set name(v) { ... } inside the class " +
              "body. Caller uses obj.fahrenheit (no parens) for both read " +
              "and write.",
@@ -3811,12 +3832,13 @@
       { id:'js_exp_06',
         tags:["vector-math", "array-methods"],
         hints:[
-          "Walk one vector with its index so you can reach the matching element of the other.",
-          "map's callback receives (value, index), so a.map((x, i) => ...) can read b[i]. The result is a new array the same length as a.",
-          "`const hadamard = (a, b) => a.map((x, i) => x * b[i])` multiplies element by element. Addition has the same shape with a different operator." ],
-        prompt:"Define a function vec_add(a, b) that returns a new array " +
-               "where each element is a[i] + b[i]. Both inputs are vectors " +
-               "of equal length. vec_add([1, 2], [3, 4]) should return [4, 6].",
+          "Walk through one vector, and use the index to find the partner in the other one.",
+          "map hands your callback the element and its index. So a.map((x, i) => ...) can also read b[i]. See VECTORS, ELEMENT BY ELEMENT in the Experienced concepts.",
+          "`const hadamard = (a, b) => a.map((x, i) => x * b[i])` multiplies the pairs. You add them." ],
+        prompt:"Define a function vec_add(a, b) that adds two vectors of the " +
+               "same length. It returns a new array, and the element at each " +
+               "index i is a[i] + b[i]. vec_add([1, 2], [3, 4]) should return " +
+               "[4, 6].",
         hint:"map over indices using a.map((x, i) => x + b[i]), or build " +
              "the result with a for loop.",
         assertion:{ type:'expression',
@@ -3830,11 +3852,11 @@
       { id:'js_exp_07',
         tags:["vector-math", "array-methods"],
         hints:[
-          "Total the values, then scale by how many there are.",
-          "Mean = sum / count. Sum with reduce((s, x) => s + x, 0) and divide by xs.length. The input is never empty here, so no zero check is needed.",
-          "`const vec_max = xs => xs.reduce((m, x) => Math.max(m, x), -Infinity)` folds an array to one number. A mean folds to a sum, then divides." ],
-        prompt:"Define a function vec_mean(xs) that returns the arithmetic " +
-               "mean of a non-empty array of numbers. " +
+          "First the sum, then one division.",
+          "Add everything up with reduce or a loop. Then divide by the number of elements, xs.length. See VECTORS, ELEMENT BY ELEMENT in the Experienced concepts.",
+          "`const shortest = xs => xs.reduce((m, x) => Math.min(m, x), xs[0])` turns an array into its smallest value. For a mean, turn it into its sum, then divide." ],
+        prompt:"Define a function vec_mean(xs) that returns the mean, the " +
+               "average, of an array of numbers. The array is never empty. " +
                "vec_mean([1, 2, 3, 4]) should return 2.5.",
         hint:"Sum the array (reduce or for-loop), divide by length.",
         assertion:{ type:'approx',
@@ -3850,15 +3872,16 @@
       { id:'js_exp_08',
         tags:["vector-math", "array-methods"],
         hints:[
-          "Shift every input down by the same amount before exponentiating, so the largest becomes exp(0).",
-          "softmax(x) equals softmax(x - c) for any constant c. Using c = Math.max(...xs) keeps every exp at most 1, so nothing overflows. See the Experienced concepts.",
-          "`function lse(xs) { const m = Math.max(...xs); return m + Math.log(xs.reduce((s, x) => s + Math.exp(x - m), 0)) }` applies the shift to log-sum-exp. Softmax divides instead." ],
-        prompt:"Define a function stable_softmax(xs) that computes softmax " +
-               "but FIRST subtracts max(xs) from every element before " +
-               "exponentiating. The result is mathematically identical but " +
-               "doesn't overflow on large inputs. Verify by checking that " +
-               "stable_softmax([1000, 1001, 1002]) gives sensible numbers " +
-               "(naive softmax would return [NaN, NaN, NaN]).",
+          "It is the softmax you know, with one step before it that makes every number 0 or less.",
+          "Math.max(...xs) gives the largest value. Subtract it from x inside Math.exp, both in the sum and in the shares. See SOFTMAX THAT DOES NOT BREAK in the Experienced concepts.",
+          "`function lse(xs) { const m = Math.max(...xs); return m + Math.log(xs.reduce((s, x) => s + Math.exp(x - m), 0)) }` uses the same first step in another formula. Softmax divides each part by the sum." ],
+        prompt:"Define a function stable_softmax(xs) that returns the softmax " +
+               "of the array xs and also works for large numbers. First take " +
+               "the largest value of xs away from every element. Then do the " +
+               "usual softmax: Math.exp of each element, divided by the sum of " +
+               "all of these. stable_softmax([1000, 1001, 1002]) should return " +
+               "about [0.0900, 0.2447, 0.6652]. Without the first step it " +
+               "would be [NaN, NaN, NaN].",
         hint:"shift = Math.max(...xs); exps = xs.map(x => Math.exp(x - shift)); " +
              "then divide each by their sum. The subtraction shifts the " +
              "input but cancels out in the division.",
@@ -3874,16 +3897,18 @@
       { id:'js_exp_09',
         tags:["vector-math", "array-methods"],
         hints:[
-          "One output per row of W: combine that row with x, add the matching bias, then clamp at zero.",
-          "A linear+ReLU layer: out[i] = Math.max(0, dot(W[i], x) + b[i]). Map over W's rows and use the row index to pick b[i]. See the Experienced concepts.",
-          "`const sig_layer = (x, W, b) => W.map((row, i) => 1 / (1 + Math.exp(-(row.reduce((s, w, j) => s + w * x[j], 0) + b[i]))))` uses a sigmoid. Swap the activation." ],
-        prompt:"Define a function tiny_forward(x, W, b) that computes a " +
-               "single linear+ReLU layer. x is the input vector. W is a " +
-               "weight matrix represented as an array of rows (each row is " +
-               "an array of the same length as x). b is a bias vector with " +
-               "one entry per row of W. Output: an array where output[i] = " +
-               "max(0, dot(W[i], x) + b[i]). " +
-               "(ReLU = rectified linear; max(0, x) is the activation.)",
+          "Each row of W gives one number. So start with a map over the rows.",
+          "For one row: multiply it with x element by element and add up. Then add b at the index of the row, and use Math.max(0, ...). See ONE LAYER OF A NEURAL NETWORK in the Experienced concepts.",
+          "`const sig_layer = (x, W, b) => W.map((row, i) => 1 / (1 + Math.exp(-(row.reduce((s, w, j) => s + w * x[j], 0) + b[i]))))` has another last step. Yours ends with ReLU." ],
+        prompt:"Define a function tiny_forward(x, W, b) that works out one " +
+               "layer of a neural network. x is a vector. W is an array of " +
+               "rows, and each row is as long as x. b is a vector with one " +
+               "number for each row of W. Return an array with one number for " +
+               "each row. The number at index i is Math.max(0, d + b[i]), " +
+               "where d is the dot product of W[i] and x. Math.max(0, ...) " +
+               "turns a negative number into 0 and is called ReLU. " +
+               "tiny_forward([1, 2], [[3, 1], [0, -4]], [1, 2]) should return " +
+               "[6, 0].",
         hint:"For each row of W, compute dot(W[i], x), add b[i], apply " +
              "Math.max(0, ...). Return the array of outputs. Same length " +
              "as W.",
@@ -3911,15 +3936,15 @@
       { id:'js_exp_10',
         tags:["vector-math", "functions"],
         hints:[
-          "Only one probability matters: the one at the true class's index.",
-          "Cross-entropy for one example is -log(p), where p is the probability the model gave the correct class. Math.log is the natural log.",
-          "`const confidence = (probs, k) => probs[k]` returns the probability itself. The loss is its negative natural log, so it grows as confidence drops." ],
-        prompt:"Define a function cross_entropy(probs, true_index) that " +
-               "returns -log of the predicted probability for the true " +
-               "class. probs is an array of class probabilities (sums to 1); " +
-               "true_index is the index of the correct class. " +
-               "cross_entropy([0.7, 0.2, 0.1], 0) should return -log(0.7) " +
-               "≈ 0.357.",
+          "Only one of the probabilities counts: the one of the class that was right.",
+          "Read that probability with true_index in square brackets. Math.log is the natural log, and a minus in front turns the sign around. See CROSS-ENTROPY LOSS in the Experienced concepts.",
+          "`const confidence = (probs, k) => probs[k]` gives the probability itself. The loss is minus the log of it." ],
+        prompt:"Define a function cross_entropy(probs, true_index). probs is " +
+               "an array with one probability for each class. true_index is " +
+               "the index of the class that was right. Return minus the " +
+               "natural log of the probability at that index. " +
+               "cross_entropy([0.7, 0.2, 0.1], 0) should return about 0.357, " +
+               "which is -log(0.7).",
         hint:"One line: -Math.log(probs[true_index]). When the model is " +
              "confident on the right class, the loss is small; when it's " +
              "confident on the wrong class, the loss is large.",
@@ -3937,13 +3962,14 @@
       { id:'js_mas_01',
         tags:["iteration", "functions"],
         hints:[
-          "You need a function that pauses after each value it hands out. Note the special declaration syntax.",
-          "function* name() declares a generator; each yield v hands out v and pauses until the next value is requested. Array.from collects every value.",
-          "`function* countdown(n) { while (n > 0) yield n-- }` yields n down to 1. Count upward from start and stop before end." ],
+          "The function hands out one number, waits, and goes on. It counts up.",
+          "function* name(...) { ... } makes a generator, and yield v hands out v. Put the yield into a loop that runs from start and stops before end. See GENERATORS in the Master concepts.",
+          "`function* countdown(n) { while (n > 0) { yield n; n-- } }` counts down to 1. You count up, and stop before end." ],
         prompt:"Define a generator function range_gen(start, end) that yields " +
-               "each integer from start (inclusive) to end (exclusive). " +
-               "Array.from(range_gen(1, 5)) should equal [1, 2, 3, 4]. Use " +
-               "function* and yield.",
+               "each whole number from start up to end, one at a time. start " +
+               "itself belongs to them, end does not. Array.from(range_gen(1, " +
+               "5)) should give [1, 2, 3, 4]. When start and end are the same, " +
+               "it yields nothing. Use function* and yield.",
         hint:"function* declares a generator. Inside, use yield to produce " +
              "each value. Wrap the call in Array.from() or [...gen()] to " +
              "materialize the sequence.",
@@ -3957,13 +3983,14 @@
       { id:'js_mas_02',
         tags:["objects"],
         hints:[
-          "Wrap an empty object so that reads of unknown keys can be intercepted.",
-          "new Proxy(target, handler) routes operations through handler traps. A get(target, prop) trap runs on every read; with no set trap, writes go to target.",
-          "`const strict = o => new Proxy(o, { get(t, p) { if (!(p in t)) throw new Error(String(p)); return t[p] } })` throws on unknown keys. Return a fallback instead." ],
-        prompt:"Define a function default_dict() that returns a Proxy " +
-               "wrapping an empty object. Reading any property that doesn't " +
-               "exist returns 0. Writing to any property stores it normally. " +
-               "After d.a = 5, d.a should be 5 and d.unknown should be 0.",
+          "Only reading has to change. Writing may go straight to the empty object.",
+          "new Proxy(object, { get(target, prop) { ... } }) runs get at each read. Ask with in whether the property is there. target[prop] reads it. See PROXY in the Master concepts.",
+          "`const strict = o => new Proxy(o, { get(t, p) { if (!(p in t)) throw new Error(String(p)); return t[p] } })` stops with an error when the property is missing. You give 0 instead." ],
+        prompt:"Define a function default_dict() that returns a Proxy around " +
+               "an empty object. Reading a property that does not exist gives " +
+               "0. Writing a property stores it as usual. For const d = " +
+               "default_dict(), after d.a = 5, d.a should be 5 and d.unknown " +
+               "should be 0.",
         hint:"new Proxy({}, { get(target, prop) { return prop in target ? " +
              "target[prop] : 0; } }). The set trap can be omitted; default " +
              "set behavior writes to target.",
@@ -3977,14 +4004,15 @@
       { id:'js_mas_03',
         tags:["arrays", "vector-math"],
         hints:[
-          "Find the vector's length first, divide every element by it, and return the typed-array version.",
-          "L2 norm = Math.sqrt(sum of squares), or Math.hypot(...xs). new Float32Array(arr) copies a regular array into 32-bit floats.",
-          "`const halves_i8 = xs => new Int8Array(xs.map(x => x / 2))` halves into an Int8Array, which truncates to integers. Use Float32Array and divide by the norm." ],
-        prompt:"Define a function normalize_f32(xs) that takes a regular " +
-               "array of numbers and returns a Float32Array containing the " +
-               "L2-normalized version of xs (each element divided by the " +
-               "vector's magnitude). The output's elements should sum-of-" +
-               "squares to ~1.0.",
+          "First the magnitude of the vector, then divide each element by it. The typed array comes last.",
+          "The magnitude is Math.sqrt of the sum of x * x. Divide with map. Then new Float32Array(arr) makes a typed copy of a normal array. See TYPED ARRAYS in the Master concepts and VECTORS in the Intermediate ones.",
+          "`const halves_i8 = xs => new Int8Array(xs.map(x => x / 2))` divides by 2 and makes an array of small whole numbers. You divide by the magnitude, and need Float32Array." ],
+        prompt:"Define a function normalize_f32(xs) that takes a normal array " +
+               "of numbers and returns a Float32Array of the same length. Each " +
+               "element is divided by the magnitude of xs, the square root of " +
+               "the sum of the squared elements. normalize_f32([3, 4]) should " +
+               "return a Float32Array with about 0.6 and 0.8. (This is called " +
+               "L2 normalisation.)",
         hint:"Compute magnitude = Math.sqrt(sum of squares). Build a " +
              "Float32Array of the same length where out[i] = xs[i]/magnitude. " +
              "Float32Array can be constructed from a regular array " +
@@ -4001,15 +4029,15 @@
       { id:'js_mas_04',
         tags:["closures", "functions"],
         hints:[
-          "The returned function needs a private cache that survives between calls.",
-          "A closure over a Map: create the Map inside memoize; the returned function checks map.has(arg) before calling fn and stores new results with map.set.",
-          "`function once(fn) { let done = false, val; return (...a) => { if (!done) { val = fn(...a); done = true } return val } }` remembers one result. Keep one per argument." ],
-        prompt:"Define a function memoize(fn) that returns a NEW function. " +
-               "The returned function caches results by its single argument " +
-               "(use a Map). Calling the memoized function with an argument " +
-               "it has seen returns the cached result; calling with a new " +
-               "argument computes and caches. Verify that memoized fn calls " +
-               "the underlying fn at most once per distinct argument.",
+          "The new function needs a memory that stays between the calls.",
+          "Make the Map inside memoize, before you return the new function. In the new function ask cache.has(x) first. If it is not there, call fn(x) and store the result with set. See FUNCTIONS AS VALUES in the Master concepts.",
+          "`function once(fn) { let done = false, val; return x => { if (!done) { val = fn(x); done = true } return val } }` keeps one single result. You keep one for each argument." ],
+        prompt:"Define a function memoize(fn) that returns a new function. fn " +
+               "takes one argument. The new function gives the same results as " +
+               "fn, but keeps them in a Map. When it gets an argument for the " +
+               "first time, it calls fn and stores the result. When the same " +
+               "argument comes again, it returns the stored result and does " +
+               "not call fn.",
         hint:"Inside memoize, create a Map. Return a function that checks " +
              "the cache before calling fn. If hit, return cached value; if " +
              "miss, call fn, store, return.",
@@ -4028,14 +4056,15 @@
       { id:'js_mas_05',
         tags:["arrays", "array-methods"],
         hints:[
-          "Each index picks one row. The output follows the order of indices, not the order of matrix.",
-          "Map over the index list and use each index to read a row of the matrix. Rows come back by reference, not copied, which is fine here.",
-          "`const pick_names = (people, ids) => ids.map(id => people[id].name)` looks up one field per id. Return whole rows instead." ],
-        prompt:"Define a function embed(matrix, indices) that returns an " +
-               "array of rows from matrix, in the order given by indices. " +
-               "matrix is a 2D array; each row is the embedding of the " +
-               "token at that row's index. " +
-               "embed([[1,2],[3,4],[5,6]], [2, 0]) should return [[5,6], [1,2]].",
+          "The order of indices decides. Each number in it asks for one row.",
+          "Use map on indices, not on matrix. Your callback gets a row number, and matrix with that number in square brackets is the row. See HOW A MODEL SEARCHES in the Master concepts.",
+          "`const pick_names = (people, ids) => ids.map(id => people[id].name)` takes one name for each number. You take the whole row." ],
+        prompt:"Define a function embed(matrix, indices). matrix is an array " +
+               "of rows. indices is an array of row numbers, counted from 0. " +
+               "Return an array with the rows that indices asks for, in the " +
+               "order of indices. embed([[1, 2], [3, 4], [5, 6]], [2, 0]) " +
+               "should return [[5, 6], [1, 2]]. (In a model, each row is the " +
+               "embedding of one token.)",
         hint:"indices.map(i => matrix[i]) produces the lookup result. The " +
              "rows are returned by reference, not copied — that's fine for " +
              "this exercise.",
@@ -4048,14 +4077,16 @@
       { id:'js_mas_06',
         tags:["vector-math", "array-methods"],
         hints:[
-          "Two statistics first (centre and spread), then rescale every element with them.",
-          "mean = sum / n; variance = mean of (x - mean) ** 2; std = Math.sqrt(variance). Output (x - mean) / std. Divide by n, not n - 1.",
-          "`const min_max = xs => { const lo = Math.min(...xs), hi = Math.max(...xs); return xs.map(x => (x - lo) / (hi - lo)) }` rescales to [0, 1]. Standardising uses mean and std." ],
-        prompt:"Define a function layer_norm(xs) that returns a new array " +
-               "where each element has been standardized: (xs[i] - mean) / " +
-               "stddev. mean is the arithmetic mean of xs; stddev is the " +
-               "square root of the average squared deviation from the mean. " +
-               "(This is a core normalization step in transformers.)",
+          "Work out two numbers for the whole array first. Then change each element with them.",
+          "First the mean. Then the mean of the squared distances from it, and Math.sqrt of that. Last a map with (x - mean) / stddev. See MEAN, SPREAD AND LAYER NORMALISATION in the Master concepts.",
+          "`const min_max = xs => { const lo = Math.min(...xs), hi = Math.max(...xs); return xs.map(x => (x - lo) / (hi - lo)) }` also works out two numbers and then maps. Yours are the mean and the standard deviation." ],
+        prompt:"Define a function layer_norm(xs) that returns a new array. " +
+               "Each new element is (x - mean) / stddev. mean is the average " +
+               "of xs. stddev, the standard deviation, is the square root of " +
+               "the variance. The variance is the average of all (x - mean) ** " +
+               "2, so divide by the number of elements. layer_norm([1, 2, 3, " +
+               "4, 5]) should return about [-1.4142, -0.7071, 0, 0.7071, " +
+               "1.4142].",
         hint:"Two passes. First compute mean. Second compute the average " +
              "of (x - mean)^2 — that's the variance. Take sqrt for stddev. " +
              "Then map each element to (x - mean) / stddev.",
@@ -4074,17 +4105,16 @@
       { id:'js_mas_07',
         tags:["async", "closures"],
         hints:[
-          "Check which start the callback actually reads. A callback parameter can hide the outer one.",
-          "Promise.resolve() with no argument resolves to undefined, and .then passes that to its callback. An arrow with no parameters reads start from the enclosing scope.",
-          "`const later_double = n => Promise.resolve().then(() => n * 2)` closes over n. Written as function (n) { return n * 2 }, the callback would get undefined." ],
+          "Ask yourself which start the callback reads: the outer one, or one of its own?",
+          "An arrow function with empty brackets has no parameter that could hide something. So it reads start from the function around it. See WHEN ONE NAME HIDES ANOTHER in the Master concepts.",
+          "`const later_double = n => Promise.resolve().then(() => n * 2)` reads the outer n. Written as function (n) { return n * 2 }, the callback would get undefined." ],
         prompt:"Define a function delayed_increment(start) that returns a " +
-               "Promise resolving to start + 1. Implementation: use " +
-               "Promise.resolve().then() with a callback that reads start. " +
-               "(Subtle: a regular function expression like " +
-               "function(start) { return start + 1; } shadows the captured " +
-               "start with its own parameter — and Promise.resolve() with " +
-               "no argument resolves to undefined, giving you NaN. An arrow " +
-               "function () => start + 1 closes over the outer start cleanly.)",
+               "Promise resolving to start + 1. Build it with " +
+               "Promise.resolve().then(...) and a callback that reads start. " +
+               "Leave the brackets of Promise.resolve() empty. Take care: such " +
+               "a Promise resolves to undefined, and then hands that to your " +
+               "callback. If the callback has a parameter of its own named " +
+               "start, it hides the outer start, and the result is NaN.",
         hint:"Promise.resolve().then(() => start + 1). The arrow has no " +
              "parameter, so it reads the outer-scope start via closure. " +
              "Don't pass an argument to Promise.resolve(); the .then " +
@@ -4101,14 +4131,14 @@
       { id:'js_mas_08',
         tags:["array-methods", "vector-math"],
         hints:[
-          "Sorting the scores loses their positions. Keep each score attached to its index before you sort.",
-          "Pair each value with its index ([score, i]), sort with a compare that orders by score descending and index ascending on ties, slice, keep the indices.",
-          "`const bottom_two = xs => xs.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(p => p[1])` gives the two lowest. Reverse the order, take k, tie-break." ],
-        prompt:"Define a function top_k(scores, k) that returns the indices " +
-               "of the k highest scores in descending order of score. " +
-               "top_k([0.1, 0.5, 0.3, 0.9, 0.2], 2) should return [3, 1] " +
-               "(score 0.9 at index 3, then 0.5 at index 1). Ties may be " +
-               "broken by lower index first.",
+          "After sorting, the old places are lost. So tie each score to its index before you sort.",
+          "Four steps: map each score to a pair [score, index]. Sort the pairs, large scores first, and settle ties by the index with ||. Take the first k with slice. Map each pair to its index. See SORTING BY YOUR OWN RULE in the Master concepts.",
+          "`const bottom_two = xs => xs.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]).slice(0, 2).map(p => p[1])` gives the places of the two lowest. You want the k highest, and a rule for ties." ],
+        prompt:"Define a function top_k(scores, k) that returns the indices of " +
+               "the k highest scores, the highest first. top_k([0.1, 0.5, 0.3, " +
+               "0.9, 0.2], 2) should return [3, 1]: 0.9 stands at index 3, and " +
+               "0.5 at index 1. When two scores are equal, the lower index " +
+               "comes first.",
         hint:"Pair each score with its index ([score, index]), sort by " +
              "score descending (with index ascending as tiebreak), slice " +
              "the first k pairs, map to just the indices.",
@@ -4125,14 +4155,14 @@
       { id:'js_mas_09',
         tags:["vector-math", "array-methods"],
         hints:[
-          "One output per row of M: every row combines with x the same way.",
-          "Matrix-vector product: out[i] = dot(M[i], x). Map over M's rows; inside, reduce each row against x using the column index.",
-          "`const row_sums = M => M.map(row => row.reduce((s, w) => s + w, 0))` sums each row. Weight each entry by x at the same column before summing." ],
-        prompt:"Define a function matvec(M, x) that computes the matrix-" +
-               "vector product. M is a 2D array (array of rows); x is a " +
-               "1D array whose length matches the row length of M. Return " +
-               "an array where output[i] is dot(M[i], x). " +
-               "matvec([[1,2],[3,4]], [5,6]) should return [17, 39].",
+          "Each row of M gives one number, and each row is treated in the same way.",
+          "Use map on the rows. Inside, work out the dot product of the row and x, with reduce and its index. See HOW A MODEL SEARCHES in the Master concepts.",
+          "`const row_sums = M => M.map(row => row.reduce((s, w) => s + w, 0))` adds up each row. You also multiply each number by its partner in x." ],
+        prompt:"Define a function matvec(M, x) that multiplies a matrix with a " +
+               "vector. M is an array of rows, and each row is as long as the " +
+               "array x. Return an array with one number for each row: the dot " +
+               "product of that row and x. matvec([[1, 2], [3, 4]], [5, 6]) " +
+               "should return [17, 39].",
         hint:"For each row of M, compute the dot product with x. M.map(row " +
              "=> row.reduce((acc, w, i) => acc + w * x[i], 0)) is the " +
              "one-liner; a for-loop version is also fine.",
@@ -4151,20 +4181,18 @@
       { id:'js_mas_10',
         tags:["vector-math", "array-methods"],
         hints:[
-          "Score every row against the query with cosine similarity, then rank as in top-k.",
-          "cos(a, b) = dot(a, b) / (|a| * |b|). Compute it per row, pair it with the row index, sort descending with lower index first on ties, keep k indices.",
-          "`const closest = (rows, q, k) => rows.map((r, i) => [Math.hypot(...r.map((x, j) => x - q[j])), i]).sort((a, b) => a[0] - b[0]).slice(0, k).map(p => p[1])` ranks by distance." ],
-        prompt:"Define a function nearest(embeddings, query, k) that " +
-               "returns the k embedding indices most similar to query, " +
-               "ranked by cosine similarity (descending). embeddings is a " +
-               "2D array; query is a vector of the same dimensionality as " +
-               "each row. " +
-               "Example: with embeddings=[[1,0],[0,1],[1,1]] and " +
-               "query=[1,0], the rankings by cosine sim are " +
-               "row 0 (1.0), row 2 (~0.707), row 1 (0.0). " +
-               "nearest(embeddings, [1,0], 2) should return [0, 2]. " +
-               "(This is the core operation of semantic search — the " +
-               "capstone of the JavaScript track.)",
+          "You have written both halves before: the cosine similarity of two vectors, and the top k.",
+          "Write cosine similarity again as a helper: the dot product divided by the product of both magnitudes. Map each row to a pair of score and index. Then sort, slice and map as in top-k. See HOW A MODEL SEARCHES in the Master concepts.",
+          "`const closest = (rows, q, k) => rows.map((r, i) => [Math.hypot(...r.map((x, j) => x - q[j])), i]).sort((a, b) => a[0] - b[0]).slice(0, k).map(p => p[1])` ranks by distance, smallest first. You rank by cosine similarity, largest first, with a rule for ties." ],
+        prompt:"Define a function nearest(embeddings, query, k). embeddings is " +
+               "an array of rows, and query is a vector as long as each row. " +
+               "Score every row by its cosine similarity to query. Return the " +
+               "indices of the k rows with the highest score, the highest " +
+               "first. When two scores are equal, the lower index comes first. " +
+               "For embeddings = [[1, 0], [0, 1], [1, 1]] and query = [1, 0] " +
+               "the scores are 1, 0 and about 0.707. So nearest(embeddings, " +
+               "[1, 0], 2) should return [0, 2]. (This is semantic search, the " +
+               "last question of the JavaScript track.)",
         hint:"For each embedding row, compute cosine_sim(row, query). Pair " +
              "with index, sort descending by similarity, slice first k, " +
              "map to indices. You can reuse the cosine_sim shape from Q25; " +

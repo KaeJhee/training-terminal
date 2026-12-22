@@ -68,6 +68,7 @@ python3 tests/beginner_gate.py --track cuda [--godbolt --cache DIR]   # nvcc com
 node tests/beginner_cuda.mjs          # the CUDA beginner tier through CudaEngine: coach rows (tests/coach_rows/cuda.json), item 10's spellings, near misses, glossary against the core questions (shared with HIP: `tests/lib/gpu_tier.mjs`)
 python3 tests/beginner_gate.py --track hip [--godbolt --cache DIR]   # the same for HIP with amdclang++ for gfx942, then g++ on the CPU (class Hip)
 node tests/beginner_hip.mjs           # the HIP beginner tier through HipEngine: tests/coach_rows/hip.json; every text that gives the size of a wave names the GPU
+node tests/lesson_javascript.mjs      # runs every code block of the five JavaScript lessons: each result after `//` must be what the line gives, and each section must also run as it is pasted; then each rule is shown red on a broken copy
 node tests/answer_leak.mjs --beginner DIR [--track cpp]   # only the beginner tiers in DIR; a normal run checks src/content/beginner too
 python3 tests/beginner_guards.py     # v5 beginner content and books: each lint of docs/v5/ENGINEERING.md E77 on a broken copy, size budgets, the empty `open` build, the install step of `sw.js` (`tests/lib/sw_selfcheck.mjs`); then GuidedEngine grades the fixture and the built bundle, and its E66 verdicts must equal build.py's
 python3 build.py --dump-book cpp [--content DIR]   # the parsed C++ book as JSON for the gates; exit 1 on a lint error
