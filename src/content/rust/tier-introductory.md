@@ -1,7 +1,6 @@
 # RUST · TIER 1 CONCEPTS (INTRODUCTORY)
 
-  <<dim>>Read this once, then type next. You can come back at any time with
-  concepts.<</dim>>
+  <<dim>>Read this once. To see it again, type concepts.<</dim>>
 
   You know the box from the first pages. <<amber>>let<</amber>> makes it, <<amber>>mut<</amber>> keeps it open,
   and <<purple>>println!<</purple>> shows what is inside. In this tier you meet more kinds of
