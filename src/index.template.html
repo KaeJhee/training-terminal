@@ -5386,7 +5386,7 @@
             "The block needs two things: type Item and next. In next, first ask whether current is still less than max.",
             "next takes &mut self and returns an Option<usize>. Keep the number in a box before you change the field, then return it in Some. See AN ITERATOR OF YOUR OWN in the Experienced concepts.",
             "`impl Iterator for Countdown { type Item = i32; fn next(&mut self) -> Option<i32> { if self.n == 0 { None } else { self.n -= 1; Some(self.n) } } }` counts down and stops at 0. You count up and stop at max." ],
-          "prompt":"The struct EpochIter { current: usize, max: usize } is given. An epoch is one round of training. Implement Iterator for EpochIter, with type Item = usize. Write next as one if with an else. While current is less than max, it returns the current number in Some, and raises current by 1. Otherwise it returns None.",
+          "prompt":"The struct EpochIter { current: usize, max: usize } is given. An epoch is one round of training. Implement Iterator for EpochIter, with type Item = usize. Write next as one if with an else. While current is less than max, it returns the current number in Some, and raises current by 1 with +=. Otherwise it returns None.",
           "hint":"`impl Iterator for T` requires two things: an associated type `type Item = ...;` declaring what the iterator yields, and `fn next(&mut self) -> Option<Self::Item>`. Return `Some(value)` to yield, `None` to stop.",
           "assertion":{
             "type":"pattern",

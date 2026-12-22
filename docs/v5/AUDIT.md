@@ -45,7 +45,7 @@ Before the audit: 36 questions S0, 10 S1, 4 S2, 0 ok. Nothing is open.
 | `rs_ama_01` | `type-argument`, `associated-function`, `dot-operator` | S0 | L Introductory: A ROW OF VALUES: VEC; Amateur: GROWING A VEC; P, H | yes |
 | `rs_ama_02` | `associated-function`, `str-slice`, "heap-allocated", "owned" | S1 | L Amateur: GROWING A VEC; Introductory: THE TYPE OF A TEXT; P, H | yes |
 | `rs_ama_03` | `task-given`, `type-argument`, `dot-operator` | S0 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Amateur: GROWING A VEC; P, H | yes |
-| `rs_ama_04` | nothing; hint 2 said prelude and variants | S2 | P, H | yes |
+| `rs_ama_04` | nothing; hint 2 said prelude and variants | S2 | H | yes |
 | `rs_ama_05` | `task-given`, `type-argument` | S1 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; P, H | yes |
 | `rs_ama_06` | `type-argument`, `match-arm`, `wildcard`, `str-slice`, hint 1 points to another question, that the value must stay unnamed | S0 | L Introductory: A ROW OF VALUES: VEC, CHOOSING WITH MATCH, THE TYPE OF A TEXT; P, H | yes |
 | `rs_ama_07` | `type-argument`, `function`, `return-type` | S0 | L Introductory: A ROW OF VALUES: VEC, FUNCTIONS FROM ZERO; P, H | yes |
@@ -70,7 +70,7 @@ Before the audit: 36 questions S0, 10 S1, 4 S2, 0 ok. Nothing is open.
 | `rs_exp_06` | `parameter`, `return-type`, `required-method`, `self-parameter`, `function`, `str-slice` | S0 | L Introductory: FUNCTIONS FROM ZERO, THE TYPE OF A TEXT; Experienced: TRAITS, METHODS: THE IMPL BLOCK; P, H | yes |
 | `rs_exp_07` | `comparison`, `function`, `parameter`, `return-type`, `copy-trait`, `partial-ord`, one long sentence | S0 | L Introductory: ASKING QUESTIONS, FUNCTIONS FROM ZERO; Experienced: GENERICS AND BOUNDS; P, H | yes |
 | `rs_exp_08` | `task-given`, `parameter`, `self-parameter`, `struct`, `impl-block`, `compound-assignment`, `function`, `dot-operator` | S0 | L Introductory: BINDING VALUES, FUNCTIONS FROM ZERO; Experienced: METHODS: THE IMPL BLOCK, STRUCTS; Amateur: GROWING A VEC; P, H | yes |
-| `rs_exp_09` | `task-given`, `comparison`, `self-parameter`, `struct`, `compound-assignment`, `iterator-trait`, `function`, `return-type`, `dot-operator`, `type-argument`, "epoch"; usize, that next has to be one if with an else | S0 | L Introductory: BINDING VALUES, ASKING QUESTIONS, FUNCTIONS FROM ZERO, A ROW OF VALUES: VEC; Experienced: METHODS: THE IMPL BLOCK, STRUCTS, AN ITERATOR OF YOUR OWN; Amateur: GROWING A VEC; P, H | yes |
+| `rs_exp_09` | `task-given`, `comparison`, `self-parameter`, `struct`, `compound-assignment`, `iterator-trait`, `function`, `return-type`, `dot-operator`, `type-argument`, "epoch"; usize, that next has to be one if with an else, and that += is needed | S0 | L Introductory: BINDING VALUES, ASKING QUESTIONS, FUNCTIONS FROM ZERO, A ROW OF VALUES: VEC; Experienced: METHODS: THE IMPL BLOCK, STRUCTS, AN ITERATOR OF YOUR OWN; Amateur: GROWING A VEC; P, H | yes |
 | `rs_exp_10` | `function`, `parameter`, `return-type`, `parse`, `str-slice`, `dot-operator`, `type-argument`, the path std::num::ParseFloatError | S0 | L Introductory: FUNCTIONS FROM ZERO, THE TYPE OF A TEXT, A ROW OF VALUES: VEC; Experienced: RETURNING RESULTS; Amateur: GROWING A VEC; P, H | yes |
 | `rs_mas_01` | `type-argument`, `function`, `return-type` | S0 | L Introductory: A ROW OF VALUES: VEC, FUNCTIONS FROM ZERO; P, H | yes |
 | `rs_mas_02` | `function`, "async context" | S0 | L Introductory: FUNCTIONS FROM ZERO; P, H | yes |
