@@ -434,4 +434,65 @@ Before: 25 questions S0, 10 S1, 11 S2, 4 ok. Nothing is open. The severities are
 
 ## HIP
 
-Not audited yet.
+Before: S0 20, S1 8, S2 11, ok 11. Nothing is open. The severities are the first reader's (chunk 9), with the C++ and CUDA ideas counted, and one added while the lessons were written (`hip_ama_02`).
+
+- All five lessons are rewritten in the voice of LEARNING.md 7, one idea under each header, in the order of the questions. The Introductory one has 10.1 words a sentence, none over 22. No code or table in any of the five is wider than 41 columns.
+- `C++` or `CUDA` in a row: the idea is explained by a lesson of that track up to Intermediate, written in the same chunk. `tests/concept_check.py` (K1) holds the three tracks together.
+- Every hint 2 names its section. Hint 3 is the near miss, and it shows no call that the lessons do not have.
+- Prompts say what the checker insists on: the type, the order of two lines, `off > 0`, `1u`, the form of a rounding division, and that `auto` does not count in `hip_mas_03`. The opening of the Introductory lesson says it for all tasks: sizes with sizeof, and a box is declared and filled in one line. Keys and `qa` cases are as they were (L-33).
+- What no question needs is gone or stands behind the `---`: the build commands, pinned flags in detail, `__launch_bounds__`, `__AMDGCN_WAVEFRONT_SIZE`, the second lane of a mask, finding a row in a pitched image.
+- `tests/hip_lessons.py` compiles all code of the lessons and third hints, the HIP blocks with AMD's compiler for gfx942 and the CUDA blocks with nvcc, and works out again each number in the tables. No machine here has a GPU, so no lesson says what a kernel prints.
+- `hip_beg_06` and `hip_bx_06` need to know what a function is and gives back: C++ Introductory, FUNCTIONS FROM ZERO.
+
+| id | assumed and untaught | sev | fix | done |
+|---|---|---|---|---|
+| `hip_intro_01` | `cuda:byte`; "evaluates", [[nodiscard]] in hint 2 | S2 | CUDA Amateur; L Introductory: ERRORS: STATUS VALUES AND HIP_CHECK; P two sentences, H | yes |
+| `hip_intro_02` | nothing; what a stream is came after its first use | ok | L Introductory: LAUNCHING WITH THE MACRO, the five places as a list; P, H | yes |
+| `hip_intro_03` | `cuda:byte`; one long prompt with three facts about names; what a flag is | S1 | CUDA Amateur; L Introductory: PINNED HOST MEMORY; P task first, then the CUDA line; H | yes |
+| `hip_intro_04` | `cpp:parentheses`; "modulo" | S1 | C++; L Introductory: WAVES IN A 2-D BLOCK (why the sum needs brackets); P "the rest"; H | yes |
+| `hip_intro_05` | the reason came before the task; what a cast is, only in passing | S2 | L Introductory: THROWING A STATUS AWAY ON PURPOSE; P says no HIP_CHECK; H | yes |
+| `hip_intro_06` | "stream" in hint 3 | S2 | L Introductory: LAUNCH ERRORS as two questions; P two lines in order; H | yes |
+| `hip_intro_07` | `cpp:constexpr`, a C++ Master word, in prompt and hint | S1 | L Introductory: WAVEFRONTS without the word; P, H | yes |
+| `hip_intro_08` | the reason came before the task; "device-side object" | S2 | L Introductory: ASKING FROM THE HOST, the three things in the call; P, H | yes |
+| `hip_intro_09` | `cpp:function`, `cpp:parameter`, `cpp:return-value`, `cpp:parentheses`; "qualifiers" in hints 1 and 2 | S0 | C++; L Introductory: ONE HELPER FOR BOTH SIDES; P, H | yes |
+| `hip_intro_10` | nothing | ok | P with the CUDA line; H | yes |
+| `hip_ama_01` | `cpp:parameter`; why no check against the end is needed | S0 | C++; L Amateur: THE NUMBER OF MY WAVE with a table of threads; P, H | yes |
+| `hip_ama_02` | what a bit is was never said | S2 | L Amateur: A MASK: ONE BIT FOR EACH LANE, WHICH LANES ARE RUNNING; P, H | yes |
+| `hip_ama_03` | `cpp:comparison`, `cpp:literal-suffix` | S0 | C++; L Amateur: THE BALLOT: ASK THE WHOLE WAVE; P, H | yes |
+| `hip_ama_04` | `cuda:byte`; "pages", "stages" in the hints | S2 | CUDA Amateur; L Amateur: MANAGED MEMORY, MOVED IN TIME; P two lines, H | yes |
+| `hip_ama_05` | `cuda:byte` | S2 | CUDA Amateur; L Amateur: LAUNCHING WITH LDS AND A STREAM; P one fact in a sentence, H | yes |
+| `hip_ama_06` | `cpp:parentheses`; that only a sum before the division counts | S1 | C++; L Amateur: HOW MANY WAVES A BLOCK HAS; P "add first, then divide"; H | yes |
+| `hip_ama_07` | `cuda:byte`; "histogram"; that only sizeof(unsigned int) counts | S2 | CUDA Amateur; L Amateur: A STREAM OF YOUR OWN; P without the word and with the type; H | yes |
+| `hip_ama_08` | `cpp:address`: & on an ordinary box | S1 | C++; L Amateur: SETTING A GPU VARIABLE FROM THE HOST (a row is an address already, a box is not); P, H | yes |
+| `hip_ama_09` | `cpp:built-in-array`, `cpp:address`: & on one place of a row | S0 | C++; L Amateur: ATOMICS, the lost addition step by step; P, H | yes |
+| `hip_ama_10` | `cpp:if-else`, `cpp:equality`; "reduction" before Intermediate explains it | S0 | C++; L Amateur: ONE RESULT PER WAVE; P says that no barrier is asked for; H | yes |
+| `hip_int_01` | `cpp:built-in-array`, `cuda:byte`; how much a KiB is | S0 | C++, CUDA Amateur; L Intermediate: HOW MUCH LDS A BLOCK HAS; P, H | yes |
+| `hip_int_02` | `cpp:built-in-array`; "constant" for a plain number | S0 | C++; L Intermediate: A PLACE FOR EACH WAVE; P with both wave sizes, H | yes |
+| `hip_int_03` | `cpp:for-loop`, `cpp:if-else`, `cpp:compound-assignment`, `cpp:comparison`; "argmin", "halving" in one long sentence | S0 | C++; L Intermediate: ADDING UP A WAVE, THE BEST VALUE AND ITS PLACE; P one step in a sentence, in the order that counts; H | yes |
+| `hip_int_04` | `cpp:comparison`, `cpp:literal-suffix`; "residual" | S0 | C++; L Intermediate: COUNTING IN THE WHOLE BLOCK; P, H | yes |
+| `hip_int_05` | `any-vote`: __any_sync stood only in an example; `cpp:equality` | S0 | L Intermediate: THE 64-BIT MASK RULE; C++; P, H | yes |
+| `hip_int_06` | `cpp:compound-assignment`; `shuffle-xor` came one tier later; what ~ does | S0 | C++; L Intermediate: THE 64-BIT MASK RULE says what the shuffle is and explains ~; P "you need not know yet"; H | yes |
+| `hip_int_07` | `cpp:struct`; "ABI-versioned function" in hint 2 | S2 | C++; L Intermediate: DEVICE PROPERTIES; P, H | yes |
+| `hip_int_08` | `printf` and %s, used and never explained; `cpp:data-member`, `cpp:dot-operator` | S0 | L Intermediate: PRINTING WITH PRINTF; C++; P, H | yes |
+| `hip_int_09` | nothing; "inclusive scan" in hint 2 | ok | L Intermediate: ONE LANE TELLS ALL; P says that total is given and that the width is left out; H | yes |
+| `hip_int_10` | `cpp:if-else`, `cpp:equality`, `cpp:compound-assignment`, `cuda:byte`; that the declaration and the call are one line | S0 | C++, CUDA Amateur; L Intermediate: ERROR CODES WITH NEW NAMES, with the word deprecated; P, H | yes |
+| `hip_exp_01` | nothing; four facts in one sentence | ok | L Experienced: TIMING WITH EVENTS; P three steps, H | yes |
+| `hip_exp_02` | nothing; "the current error" | ok | L Experienced: LOOKING AT AN ERROR WITHOUT TAKING IT; P, H | yes |
+| `hip_exp_03` | nothing; hint 2 quoted the C++ standard | ok | L Experienced: THE BIT OF ONE LANE, a shift drawn; P names the shift; H | yes |
+| `hip_exp_04` | nothing; & was explained two sections later | ok | L Experienced: READY-MADE MASKS, MY RANK with one lane worked out; P names both masks; H | yes |
+| `hip_exp_05` | nothing | ok | L Experienced: THE LEADER: THE LOWEST LANE; P, H | yes |
+| `hip_exp_06` | nothing; "serialize" in hint 2, a call with a priority in hint 3 | ok | L Experienced: STREAMS THAT DO NOT WAIT; P, H | yes |
+| `hip_exp_07` | `cuda:byte` | S2 | CUDA Amateur; L Experienced: PITCHED IMAGES, what the call fills and what you say; P, H | yes |
+| `hip_exp_08` | `cpp:comparison` | S0 | C++; L Experienced: A BALLOT WITH A MASK (new); P, H | yes |
+| `hip_exp_09` | `cpp:for-loop`, `cpp:compound-assignment`, `cpp:comparison`; "OR-s into" | S0 | C++; L Experienced: BUTTERFLIES round by round, COMBINING BITS: OR AND AND (new); P, H | yes |
+| `hip_exp_10` | `cpp:data-member`, `cpp:dot-operator`, `cpp:parentheses` | S1 | C++; L Experienced: WAVE ARITHMETIC ON THE HOST; P "add first, then divide"; H | yes |
+| `hip_mas_01` | `cpp:if-else`, `cpp:equality`, `cpp:dereference`: `*counter` in the prompt | S0 | C++; L Master: ONE ATOMIC FOR A WHOLE WAVE with numbers, and why tail has no &; P two steps, "the number that counter points to"; H | yes |
+| `hip_mas_02` | `cpp:template` is above the reach | S1 | L Master: TEMPLATE KERNELS AND THE MACRO opens with what a template is; P, H | yes |
+| `hip_mas_03` | `cpp:namespace`; that auto does not count | S1 | L Master: COOPERATIVE GROUPS: TILES explains cg:: and auto; P "write the type"; H | yes |
+| `hip_mas_04` | `cpp:comparison`, `cpp:dot-operator`, `cpp:literal-suffix`; "compaction slot"; six steps in one sentence | S0 | C++; L Master: ASKING A TILE, THE BITS BELOW MY OWN drawn; P two lines, H | yes |
+| `hip_mas_05` | `cpp:if-else`, `cpp:equality`; `*total` | S0 | C++; L Master: FINISHING WHAT HIPIFY STARTED, with threadIdx.x & 31 explained; P, H | yes |
+| `hip_mas_06` | nothing; "elect a leader" in hint 2, a call never shown in hint 3 | ok | L Master: LANES WITH THE SAME VALUE; P, H | yes |
+| `hip_mas_07` | nothing | ok | L Master: ADDING UP IN ONE CALL; P, H | yes |
+| `hip_mas_08` | `cpp:for-loop`, `cpp:comparison`, `cpp:compound-assignment`, `cpp:if-else`; "Hillis-Steele" in hint 2 | S0 | C++; L Master: RUNNING TOTALS: THE WAVE SCAN; P one step in a sentence, H | yes |
+| `hip_mas_09` | `cuda:byte`; two meanings of tile | S2 | CUDA Amateur; L Master: LDS BUDGETS FOR TILES says so; P squares, H | yes |
+| `hip_mas_10` | `cpp:if-else`, `cpp:equality`, `cpp:dereference`: `*done`; 60 words in one sentence; that 1u counts and 1 does not | S0 | C++; L Master: TELLING THE HOST THAT YOU ARE DONE, three fences and three steps; P three steps and the u, H | yes |

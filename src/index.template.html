@@ -9059,10 +9059,10 @@
           "tags":["porting", "memory-management"],
           "hip_specific":false,
           "hints":[
-            "Same allocation call as CUDA with a hip prefix. The size is in bytes.",
-            "hipMalloc(&ptr, bytes) returns a [[nodiscard]] hipError_t. HIP_CHECK(e) evaluates e once and exits with the error name if it is not hipSuccess. Bytes are count * sizeof(element).",
-            "`HIP_CHECK(hipMalloc(&d_idx, k * sizeof(int)));` allocates k ints into d_idx. Yours allocates m doubles into d_w." ],
-          "prompt":"Ported from CUDA: given double* d_w (declared) and int m, allocate room for m doubles on the GPU with hipMalloc, wrapped in HIP_CHECK.",
+            "This is the call that you know from CUDA, with the new prefix. Think of the size: it counts bytes, not doubles.",
+            "hipMalloc takes the address of your pointer and the size in bytes. The bytes are the number of elements times sizeof their type. HIP_CHECK goes around the whole call. See ERRORS: STATUS VALUES AND HIP_CHECK.",
+            "`HIP_CHECK(hipMalloc(&d_idx, k * sizeof(int)));` makes room for k ints and fills d_idx. Yours makes room for m doubles and fills d_w." ],
+          "prompt":"double* d_w and int m are given. Make room on the GPU for m doubles with hipMalloc, and let the call fill d_w. Put HIP_CHECK around the call.",
           "ctx":{"kind": "fn", "sig": "void _q(int m)", "pre": "double* d_w = nullptr;"},
           "assertion":{
             "type":"pattern",
@@ -9090,10 +9090,10 @@
           "tags":["launch", "porting"],
           "hip_specific":true,
           "hints":[
-            "HIP's launch macro takes the kernel, the grid, the block, the shared-memory bytes and the stream, then the arguments.",
-            "hipLaunchKernelGGL(k, grid, block, shmem, stream, args...) expands to k<<<grid, block, shmem, stream>>>(args...). Unlike <<<>>>, the shared-memory and stream slots cannot be left out.",
-            "`hipLaunchKernelGGL(zero, dim3(g), dim3(128), 0, 0, buf, len);` launches zero with g blocks of 128. Yours launches saxpy with blocks and threads." ],
-          "prompt":"Launch kernel saxpy with hipLaunchKernelGGL: dim3(blocks) blocks of dim3(threads) threads, no dynamic shared memory (0), the default stream (0), passing a, x, y and n.",
+            "Fill the five places of the macro first. The values for the kernel come after them.",
+            "The five places are the kernel, the grid, the block, the bytes of extra shared memory and the stream. None of them may be left out. See LAUNCHING WITH THE MACRO.",
+            "`hipLaunchKernelGGL(zero, dim3(g), dim3(128), 0, 0, buf, len);` launches the kernel zero with g blocks of 128 threads and gives it buf and len. Yours launches saxpy." ],
+          "prompt":"Launch the kernel saxpy with the macro hipLaunchKernelGGL. The grid is dim3(blocks), and the block is dim3(threads). There is no extra shared memory, and the stream is the default one: write 0 for each of them. The kernel takes a, x, y and n, in this order.",
           "ctx":{"kind": "fn", "sig": "void _q(float a, const float* x, float* y, int n, int blocks, int threads)", "prelude": "__global__ void saxpy(float a, const float* x, float* y, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -9121,10 +9121,10 @@
           "tags":["porting", "memory-management"],
           "hip_specific":true,
           "hints":[
-            "HIP has more than one pinned-memory allocator. The one the prompt names takes flags with its own prefix.",
-            "hipHostMalloc(&ptr, bytes, flags) allocates pinned host memory; its mapped flag is hipHostMallocMapped. cudaHostAlloc also ports as hipHostAlloc; cudaMallocHost's swap hipMallocHost is deprecated.",
-            "`HIP_CHECK(hipHostMalloc(&h_rows, len, hipHostMallocPortable));` pins len bytes for all contexts. Yours maps bytes into h_stage." ],
-          "prompt":"Port this CUDA line to HIP: cudaHostAlloc(&h_stage, bytes, cudaHostAllocMapped); (float* h_stage is declared). Call hipHostMalloc, whose flags are spelled hipHostMalloc*, keep the mapped flag explicit as hipHostMallocMapped, and wrap the call in HIP_CHECK.",
+            "The CUDA line has three things in its brackets. HIP wants the same three. Only the names change.",
+            "hipHostMalloc takes the address of your pointer, the size in bytes and a flag. The flag says which kind of pinned memory you want. See PINNED HOST MEMORY.",
+            "`HIP_CHECK(hipHostMalloc(&h_rows, len, hipHostMallocPortable));` gets len bytes that every GPU may use, and fills h_rows. Yours gets mapped memory and fills h_stage." ],
+          "prompt":"float* h_stage and the size bytes are given. Get that many bytes of mapped pinned memory, and let the call fill h_stage. Use hipHostMalloc with the flag hipHostMallocMapped, and put HIP_CHECK around the call. The CUDA line was cudaHostAlloc(&h_stage, bytes, cudaHostAllocMapped);",
           "ctx":{"kind": "fn", "sig": "void _q(size_t bytes)", "pre": "float* h_stage = nullptr;"},
           "assertion":{
             "type":"pattern",
@@ -9152,10 +9152,10 @@
           "tags":["wavefronts", "thread-indexing"],
           "hip_specific":true,
           "hints":[
-            "A lane number is the flattened thread index modulo the wavefront width. HIP gives you the width as a name.",
-            "Waves are cut from the flattened index y * blockDim.x + x. warpSize is 64 on gfx942 and 32 on RDNA GPUs; code that writes 32 or 64 is right on one family only.",
-            "`int wave_in_block = (threadIdx.y * blockDim.x + threadIdx.x) / warpSize;` numbers the waves. Yours numbers the lanes, named lane_in_wave." ],
-          "prompt":"A kernel runs with 2-D blocks, and its wavefronts are cut from the flattened thread index threadIdx.y * blockDim.x + threadIdx.x. Declare int lane_in_wave, this thread's position in its wavefront: that index modulo warpSize. A gfx942 wavefront has 64 lanes and an RDNA one 32, so never write the number.",
+            "Two steps: the place in the long line of threads, then the rest of a division. The sign for the rest is %.",
+            "Waves are cut from the flattened index. The rest after a division by warpSize is the lane. In one line, put the sum in round brackets. See WAVES IN A 2-D BLOCK.",
+            "`int wave_in_block = (threadIdx.y * blockDim.x + threadIdx.x) / warpSize;` is the number of the wave. Yours is the lane in that wave, and its name is lane_in_wave." ],
+          "prompt":"A kernel runs with blocks that have rows and columns. Declare int lane_in_wave, the lane of this thread in its wavefront. First work out the flattened thread index, threadIdx.y * blockDim.x + threadIdx.x. The lane is the rest when you divide that index by warpSize. Do not write 32 or 64.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(float* out)"},
           "assertion":{
             "type":"pattern",
@@ -9185,10 +9185,10 @@
           "tags":["error-handling", "porting"],
           "hip_specific":true,
           "hints":[
-            "A cast can tell the compiler that throwing a value away is deliberate.",
-            "HIP declares hipError_t as an enum marked [[nodiscard]] (C++17), so every runtime call that is not checked warns. Casting the call to void silences that one warning on purpose.",
-            "`(void)hipStreamDestroy(side);` ignores a destroy result on purpose. Yours frees d_tmp." ],
-          "prompt":"Cleanup code frees d_tmp and deliberately ignores the result. hipError_t is [[nodiscard]] in HIP, so a bare call warns. Call hipFree on d_tmp with the result cast to void.",
+            "The compiler warns when a status is thrown away. A cast in front of the call says that you mean it.",
+            "A type in round brackets in front of a value is a cast. A cast to void turns the status into nothing, so there is no warning. See THROWING A STATUS AWAY ON PURPOSE.",
+            "`(void)hipStreamDestroy(side);` gives a stream back and ignores the status. Yours frees d_tmp." ],
+          "prompt":"The program is stopping, and it does not matter whether the last calls work. Free the GPU memory d_tmp with hipFree, and throw the status away on purpose: cast the result of the call to void. Do not use HIP_CHECK here.",
           "ctx":{"kind": "fn", "sig": "void _q()", "pre": "float* d_tmp = nullptr;"},
           "assertion":{
             "type":"pattern",
@@ -9216,10 +9216,10 @@
           "tags":["error-handling", "synchronization"],
           "hip_specific":false,
           "hints":[
-            "Two checks: one for the launch itself, one for the kernel run. Order matters.",
-            "A launch returns nothing. hipGetLastError returns the last launch or API error in this thread and resets it to hipSuccess; hipDeviceSynchronize waits and returns faults from inside the kernel.",
-            "A checker that only needs one stream finishes with `HIP_CHECK(hipStreamSynchronize(side));`. Yours checks the launch status first, then waits for the whole device." ],
-          "prompt":"Right after the launch, check it with the call that returns and clears the last error, then wait for all work on the device to finish. Wrap each call in HIP_CHECK.",
+            "You ask twice: did the kernel start, and did it run well? The order matters.",
+            "A launch gives no status back. hipGetLastError() tells you whether it started. hipDeviceSynchronize() waits, and returns errors from inside the kernel. See LAUNCH ERRORS.",
+            "`HIP_CHECK(hipStreamSynchronize(side));` waits for one stream only. Yours looks at the last error first, and then waits for the whole GPU." ],
+          "prompt":"A kernel has just been launched. Write two lines, each with HIP_CHECK around its call. The first line checks the launch: it returns the last error and sets it back. The second line waits until all work on the GPU is done.",
           "ctx":{"kind": "fn", "sig": "void _q(float* x, int n)", "pre": "scale<<<(n + 255) / 256, 256>>>(x, 2.0f, n);", "prelude": "__global__ void scale(float* x, float a, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -9246,10 +9246,10 @@
           "tags":["wavefronts"],
           "hip_specific":true,
           "hints":[
-            "Divide the wave width HIP gives you. Do not ask the compiler to treat it as a constant.",
-            "Before ROCm 7.0 warpSize was constexpr. Now it is a device-side object read at run time (still folded early), so constexpr int w = warpSize no longer compiles. A plain int works.",
-            "`int quarter = warpSize / 4;` is a quarter wave. Yours is half a wave, named half_wave." ],
-          "prompt":"warpSize is a runtime value in HIP, not a constexpr. Inside a kernel, declare int half_wave as warpSize / 2.",
+            "HIP has a name for the number of lanes. Divide it, and write no number for the size itself.",
+            "warpSize is read when the kernel runs. It is 64 on gfx942 and 32 on RDNA. An ordinary int can hold what you work out with it. See WAVEFRONTS.",
+            "`int quarter = warpSize / 4;` is a quarter of a wave. Yours is half a wave, and its name is half_wave." ],
+          "prompt":"Inside a kernel, declare int half_wave and store half the number of lanes in it: warpSize / 2.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(float* out)"},
           "assertion":{
             "type":"pattern",
@@ -9279,10 +9279,10 @@
           "tags":["device-query", "wavefronts"],
           "hip_specific":true,
           "hints":[
-            "Ask the runtime for one device attribute. The attribute names start hipDeviceAttribute.",
-            "hipDeviceGetAttribute(&value, attribute, device) fills one int. CUDA's cudaDevAttrX becomes hipDeviceAttributeX. On the host this is how you learn the wave size; warpSize only exists in device code.",
-            "`HIP_CHECK(hipDeviceGetAttribute(&cus, hipDeviceAttributeMultiprocessorCount, gpu));` reads the compute-unit count. Yours reads the wave size of dev into w." ],
-          "prompt":"Host code cannot read warpSize: it is a device-side object. Given int dev and int w, fill w with the wavefront size of device dev using hipDeviceGetAttribute and hipDeviceAttributeWarpSize, wrapped in HIP_CHECK.",
+            "Three things go into the brackets: where the answer goes, which fact you want, and which GPU you ask.",
+            "hipDeviceGetAttribute takes the address of an int, the name of the attribute and the number of the GPU. See ASKING FROM THE HOST.",
+            "`HIP_CHECK(hipDeviceGetAttribute(&most, hipDeviceAttributeMaxThreadsPerBlock, gpu));` asks how many threads a block may have. Yours asks for the size of a wave on the GPU dev, and fills w." ],
+          "prompt":"This is host code, so you cannot use warpSize. int w and int dev are given. Ask how many lanes a wave has on the GPU with the number dev, and let the call fill w. Use hipDeviceGetAttribute with the attribute hipDeviceAttributeWarpSize, and put HIP_CHECK around the call.",
           "ctx":{"kind": "fn", "sig": "void _q(int dev)", "pre": "int w = 0;"},
           "assertion":{
             "type":"pattern",
@@ -9309,10 +9309,10 @@
           "tags":["kernels", "launch"],
           "hip_specific":false,
           "hints":[
-            "One function, two kinds of caller. Combine the two execution-space qualifiers.",
-            "__host__ __device__ compiles a function for the CPU and the GPU. HIP keeps CUDA's qualifiers unchanged. Ceiling division adds b - 1 before dividing.",
-            "`__host__ __device__ int round_up(int v, int m) { return (v + m - 1) / m * m; }` rounds v up to a multiple. Yours returns the count, named ceil_div." ],
-          "prompt":"Grid sizing is shared by host code and kernels. Define ceil_div so both can call it: it takes int a and int b and returns (a + b - 1) / b.",
+            "One function for two sides. Two words in front of it say so, and each has two underscores on both ends.",
+            "With __host__ and __device__ in front, a function is built for the CPU and for the GPU. Then come the type it returns, its name, and what it takes. See ONE HELPER FOR BOTH SIDES.",
+            "`__host__ __device__ int round_up(int v, int m) { return (v + m - 1) / m * m; }` rounds v up to the next multiple of m. Yours returns only the count, and its name is ceil_div." ],
+          "prompt":"Define a function ceil_div that host code and kernels can both call. It takes int a and int b, and returns an int: (a + b - 1) / b. That is a divided by b, rounded up.",
           "ctx":{"kind": "item"},
           "assertion":{
             "type":"pattern",
@@ -9340,10 +9340,10 @@
           "tags":["porting", "memory-management"],
           "hip_specific":true,
           "hints":[
-            "Pinned memory is freed by the partner of the call that allocated it.",
-            "The pinned-host pair in HIP is hipHostMalloc / hipHostFree (CUDA: cudaMallocHost / cudaFreeHost). hipFreeHost, the plain prefix swap, is also current; hipFree is only for device memory.",
-            "`HIP_CHECK(hipFree(d_rows));` releases a device buffer. Pinned host memory goes back through the partner of hipHostMalloc, not through hipFree." ],
-          "prompt":"Free the pinned host buffer h_stage that hipHostMalloc allocated, with HIP's name for cudaFreeHost, wrapped in HIP_CHECK.",
+            "Pinned memory does not go back through hipFree. It has a call of its own.",
+            "hipHostMalloc and hipHostFree belong together. hipFree is only for memory on the GPU. See PINNED HOST MEMORY.",
+            "`HIP_CHECK(hipFree(d_rows));` gives GPU memory back. Yours gives host memory back, so it needs the other call." ],
+          "prompt":"h_stage points to pinned host memory that came from hipHostMalloc. Give this memory back, and put HIP_CHECK around the call. The CUDA line was cudaFreeHost(h_stage);",
           "ctx":{"kind": "fn", "sig": "void _q(float* h_stage)"},
           "assertion":{
             "type":"pattern",
@@ -9373,10 +9373,10 @@
           "tags":["kernels", "thread-indexing", "wavefronts"],
           "hip_specific":true,
           "hints":[
-            "A HIP kernel looks exactly like a CUDA one. Wave numbers come from dividing by the wave width.",
-            "__global__ void, blockIdx / blockDim / threadIdx and the global index formula port unchanged. Within a block, threads 0 to warpSize - 1 are wave 0, the next warpSize are wave 1, and so on.",
-            "`__global__ void lane_of(int* out) { out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x % warpSize; }` stores lanes. Yours stores wave numbers, named wave_of." ],
-          "prompt":"Kernel syntax ports to HIP unchanged. Define kernel wave_of(int* out), launched with exactly one thread per element of out, whose body stores in out[blockIdx.x * blockDim.x + threadIdx.x] the index of this thread's wavefront within its block, threadIdx.x / warpSize.",
+            "Write the kernel as you would in CUDA. Its body needs one line.",
+            "The first warpSize threads of a block are wave 0, the next ones are wave 1. So a division by warpSize gives the number of the wave. See THE NUMBER OF MY WAVE.",
+            "`__global__ void lane_of(int* out) { out[blockIdx.x * blockDim.x + threadIdx.x] = threadIdx.x % warpSize; }` stores the lanes. Yours stores the numbers of the waves, and its name is wave_of." ],
+          "prompt":"Define the kernel wave_of. It takes one thing, int* out. There is exactly one thread for each element of out, so no check against the end is needed. Each thread works out the number of its wavefront in the block, threadIdx.x / warpSize. It stores this number in out at its own place, blockIdx.x * blockDim.x + threadIdx.x.",
           "ctx":{"kind": "item"},
           "assertion":{
             "type":"pattern",
@@ -9404,10 +9404,10 @@
           "tags":["lane-masks", "wavefronts"],
           "hip_specific":true,
           "hints":[
-            "The active-lane mask has one bit per lane. How many lanes can a gfx942 wavefront have?",
-            "Every HIP lane mask is a 64-bit unsigned long long, also on wave32 targets. A 32-bit unsigned silently drops lanes 32-63 of a wave64.",
-            "`unsigned long long voters = __ballot(ok);` stores a 64-bit ballot. Yours stores the active-lane mask in active." ],
-          "prompt":"Inside a kernel, record which lanes of this wavefront are active: declare unsigned long long active from __activemask(). HIP lane masks are 64-bit, even on wave32 GPUs.",
+            "One bit for each lane, and a wave can have 64 lanes. That is why the type is so long.",
+            "__activemask() takes nothing and returns a mask with a 1 for each active lane. In HIP a lane mask always has 64 bits. See WHICH LANES ARE RUNNING.",
+            "`unsigned long long voters = __ballot(ok);` stores the mask of the lanes that said yes. Yours stores the active lanes, and its name is active." ],
+          "prompt":"Inside a kernel, declare unsigned long long active, and store in it the mask of the lanes that are running now. The call for that is __activemask().",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)"},
           "assertion":{
             "type":"pattern",
@@ -9436,10 +9436,10 @@
           "tags":["lane-masks", "warp-intrinsics"],
           "hip_specific":true,
           "hints":[
-            "A ballot gives one bit per lane; counting the set bits counts the lanes.",
-            "__ballot(p) returns a 64-bit mask of the lanes where p is true. __popc counts 32 bits and __popcll counts 64, so only __popcll sees all of a wave64.",
-            "`int idle = __popcll(__ballot(work == 0));` counts idle lanes. Yours counts lanes whose score is above 0.5f." ],
-          "prompt":"Given float score (this thread's), declare int voters: the number of lanes in the wavefront with score > 0.5f, from __ballot and the 64-bit population count __popcll.",
+            "First every lane answers the question. Then you count how many said yes.",
+            "__ballot(question) returns a mask with a 1 for each lane that said yes. __popcll counts the 1 bits of a mask with 64 bits. See THE BALLOT: ASK THE WHOLE WAVE.",
+            "`int idle = __popcll(__ballot(work == 0));` counts the lanes whose work is 0. Yours counts the lanes whose score is more than 0.5f." ],
+          "prompt":"Each lane has a float score, already declared. Declare int voters: the number of lanes in the wavefront whose score is more than 0.5f. Ask the wave with __ballot, and count the 1 bits with __popcll.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* scores)", "pre": "float score = scores[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -9468,10 +9468,10 @@
           "tags":["memory-management", "streams-events"],
           "hip_specific":false,
           "hints":[
-            "Allocate first, then move the pages to the GPU before the kernel needs them.",
-            "hipMallocManaged gives one pointer valid on host and device (flags default to hipMemAttachGlobal). hipMemPrefetchAsync(ptr, bytes, device, stream) migrates the pages ahead of use.",
-            "`HIP_CHECK(hipMallocManaged(&ids, k * sizeof(long)));` then `HIP_CHECK(hipMemPrefetchAsync(ids, k * sizeof(long), gpu, side));` stages k longs. Yours stages n ints on s." ],
-          "prompt":"Given int* counts (declared), int n, int dev and hipStream_t s: allocate n ints of managed memory with hipMallocManaged, then prefetch them to device dev on stream s with hipMemPrefetchAsync. Wrap both calls in HIP_CHECK.",
+            "Get the memory first. You cannot move what is not there yet.",
+            "hipMallocManaged fills your pointer, so it takes its address, and then the bytes. hipMemPrefetchAsync takes the pointer, the bytes, where to, and the stream. See MANAGED MEMORY, MOVED IN TIME.",
+            "`HIP_CHECK(hipMallocManaged(&ids, k * sizeof(long)));` and then `HIP_CHECK(hipMemPrefetchAsync(ids, k * sizeof(long), gpu, side));` do this for k numbers of the type long. Yours works with n ints, dev and s." ],
+          "prompt":"int* counts, int n, int dev and hipStream_t s are given. Write two lines, each with HIP_CHECK around its call. First get managed memory for n ints with hipMallocManaged, and let the call fill counts. Then move all of it to the GPU with the number dev, on the stream s, with hipMemPrefetchAsync.",
           "ctx":{"kind": "fn", "sig": "void _q(int n, int dev, hipStream_t s)", "pre": "int* counts = nullptr;"},
           "assertion":{
             "type":"pattern",
@@ -9499,10 +9499,10 @@
           "tags":["launch", "lds"],
           "hip_specific":true,
           "hints":[
-            "The macro's fourth and fifth slots are the LDS bytes and the stream, in that order.",
-            "hipLaunchKernelGGL(k, grid, block, ldsBytes, stream, args...). Dynamic LDS (extern __shared__) is sized in bytes by the launch, so two arrays of 256 floats need 2 * 256 * sizeof(float).",
-            "`hipLaunchKernelGGL(scan, dim3(g), dim3(128), 128 * sizeof(int), side, v, len);` gives scan 128 ints of LDS on side. Yours launches pair_sum." ],
-          "prompt":"Launch pair_sum with hipLaunchKernelGGL: dim3(blocks) blocks of dim3(256) threads, dynamic LDS for two 256-float arrays (2 * 256 * sizeof(float) bytes), on stream s, passing a, b, out and n.",
+            "Five places first: the kernel, the grid, the block, the bytes of LDS, the stream.",
+            "Place 4 of the macro is the size of the extra LDS in bytes, for all rows together. Place 5 is the stream. See LAUNCHING WITH LDS AND A STREAM.",
+            "`hipLaunchKernelGGL(scan, dim3(g), dim3(128), 128 * sizeof(int), side, v, len);` launches scan with room for one row of 128 ints, on the stream side. Yours launches pair_sum with room for two rows of floats." ],
+          "prompt":"Launch the kernel pair_sum with the macro hipLaunchKernelGGL, on the stream s. The grid is dim3(blocks), and the block is dim3(256). The kernel keeps two rows of 256 floats each in LDS, and the launch gives the size: 2 * 256 * sizeof(float) bytes. The kernel takes a, b, out and n, in this order.",
           "ctx":{"kind": "fn", "sig": "void _q(const float* a, const float* b, float* out, int n, int blocks, hipStream_t s)", "prelude": "__global__ void pair_sum(const float* a, const float* b, float* out, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -9530,10 +9530,10 @@
           "tags":["wavefronts", "launch"],
           "hip_specific":true,
           "hints":[
-            "Ceiling-divide the block size by the wave width.",
-            "A block of blockDim.x threads runs as ceil(blockDim.x / warpSize) wavefronts: 4 for 256 threads on gfx942, 8 on RDNA. Integer ceiling division adds divisor - 1 first.",
-            "`int tiles = (len + width - 1) / width;` rounds up for tiles of width. Yours divides blockDim.x by warpSize." ],
-          "prompt":"Inside a kernel, declare int waves: how many wavefronts the block has, rounding up, from blockDim.x and warpSize.",
+            "Threads divided by lanes. A last wave that is only partly full counts too.",
+            "A division of whole numbers rounds down. Add one less than the divisor to the threads first, and it rounds up. See HOW MANY WAVES A BLOCK HAS.",
+            "`int tiles = (len + width - 1) / width;` rounds up for tiles of the size width. Yours divides blockDim.x by warpSize." ],
+          "prompt":"Inside a kernel, declare int waves: how many wavefronts the block has, rounded up. The block has blockDim.x threads, and a wavefront has warpSize lanes. Round up the way you do for blocks in CUDA: add first, then divide.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(float* out)"},
           "assertion":{
             "type":"pattern",
@@ -9562,10 +9562,10 @@
           "tags":["memory-management", "streams-events"],
           "hip_specific":false,
           "hints":[
-            "The async memset takes the same three arguments as hipMemset, plus a stream.",
-            "hipMemsetAsync(ptr, byteValue, bytes, stream) queues the fill on stream, so it runs in order with that stream's kernels and copies. The size is in bytes.",
-            "`HIP_CHECK(hipMemsetAsync(d_flags, 0, k * sizeof(int), side));` clears k ints on side. Yours clears bins unsigned ints on s." ],
-          "prompt":"Zero the device histogram d_hist (bins unsigned ints) asynchronously on stream s with hipMemsetAsync, wrapped in HIP_CHECK.",
+            "It is the call that fills memory with zeros, and it ends in Async. The stream comes last.",
+            "hipMemsetAsync takes the pointer, the value, the size in bytes and the stream. The bytes are the number of elements times the size of one. See A STREAM OF YOUR OWN.",
+            "`HIP_CHECK(hipMemsetAsync(d_flags, 0, k * sizeof(int), side));` sets k ints to 0 on the stream side. Yours sets bins unsigned ints to 0 on s." ],
+          "prompt":"d_hist points to a row of unsigned ints on the GPU, and int bins says how many there are. Set the whole row to 0 on the stream s. Use hipMemsetAsync, write the size with sizeof(unsigned int), and put HIP_CHECK around the call.",
           "ctx":{"kind": "fn", "sig": "void _q(unsigned int* d_hist, int bins, hipStream_t s)"},
           "assertion":{
             "type":"pattern",
@@ -9592,10 +9592,10 @@
           "tags":["porting", "memory-management"],
           "hip_specific":true,
           "hints":[
-            "A __constant__ variable is set through the symbol API, not hipMemcpy. The source is a host address.",
-            "hipMemcpyToSymbol(symbol, src, bytes) copies host bytes into a device symbol. HIP_SYMBOL(x) is defined as x; hipify, the script that renames CUDA code to HIP, adds it so code also builds for NVIDIA.",
-            "`HIP_CHECK(hipMemcpyFromSymbol(&h_scale, HIP_SYMBOL(scale), sizeof(double)));` reads a double back to the host. Yours copies the other way, into eps from h_eps." ],
-          "prompt":"Set the __constant__ float eps from host float h_eps with hipMemcpyToSymbol, naming the symbol through HIP_SYMBOL as hipify writes it (HIP_SYMBOL expands to its argument), wrapped in HIP_CHECK.",
+            "Where to, where from, how many bytes. One of the first two needs an &.",
+            "The target is the bare name inside HIP_SYMBOL. The source is an address on the host, and h_eps is an ordinary box. See SETTING A GPU VARIABLE FROM THE HOST.",
+            "`HIP_CHECK(hipMemcpyFromSymbol(&h_scale, HIP_SYMBOL(scale), sizeof(double)));` copies a double the other way, from the GPU to the host. In yours the GPU variable comes first." ],
+          "prompt":"eps is a float on the GPU, declared with __constant__. The host has a float h_eps. Copy h_eps into eps with hipMemcpyToSymbol. Write the target as HIP_SYMBOL(eps), the size with sizeof, and HIP_CHECK around the call.",
           "ctx":{"kind": "fn", "sig": "void _q(float h_eps)", "prelude": "__constant__ float eps;"},
           "assertion":{
             "type":"pattern",
@@ -9624,10 +9624,10 @@
           "tags":["atomics-reductions", "lds"],
           "hip_specific":true,
           "hints":[
-            "Many threads may hit the same bin. Use the atomic add, and pass the bin's address.",
-            "HIP provides atomicAdd and the _system variants but no _block ones. An atomic on __shared__ (LDS) memory is only visible inside the block anyway, so plain atomicAdd is the port.",
-            "`atomicAdd(&counts[k], 2u);` adds 2 to bin k. Yours adds 1 to bins[b]." ],
-          "prompt":"Given __shared__ unsigned int bins[256] and int b (this thread's bin), add 1 to bins[b] atomically. CUDA code often writes atomicAdd_block here; HIP has no _block variants, and atomicAdd on LDS already stays inside the block.",
+            "One call adds in a way that no other thread can disturb. It wants to know where the box is, not what is in it.",
+            "atomicAdd takes the address of the box and the number to add. On LDS it stays inside the block anyway, so nothing is lost with the ending _block. See ATOMICS.",
+            "`atomicAdd(&counts[k], 2u);` adds 2 to counts[k]. The u is optional. Yours adds 1 to bins[b]." ],
+          "prompt":"__shared__ unsigned int bins[256] and int b are given. Many threads may count in the same place at once. Add 1 to bins[b] with an atomic, so that no addition is lost. The CUDA code used atomicAdd_block, and HIP does not have that name. You do not need the old value, so write only the call.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const unsigned char* in)", "pre": "__shared__ unsigned int bins[256];\nint b = in[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -9655,10 +9655,10 @@
           "tags":["wavefronts", "lds", "thread-indexing"],
           "hip_specific":true,
           "hints":[
-            "One lane per wavefront writes, into the slot numbered by its wavefront.",
-            "Lane 0 of wave w is the thread with threadIdx.x % warpSize == 0, and w = threadIdx.x / warpSize. Writing 32 instead of warpSize picks the wrong lanes on gfx942.",
-            "`if (threadIdx.x % warpSize == warpSize - 1) tails[threadIdx.x / warpSize] = s;` lets each wave's last lane write. Yours lets the first lane write v into partial." ],
-          "prompt":"After a wavefront reduction, float v holds the wave's sum in the wave's first lane. If threadIdx.x % warpSize == 0, write v to partial[threadIdx.x / warpSize] (partial is a __shared__ array).",
+            "One lane of each wave writes. The number of its wave says where.",
+            "The rest after a division by warpSize is the lane, and the first lane is 0. The division itself gives the number of the wave. See ONE RESULT PER WAVE.",
+            "`if (threadIdx.x % warpSize == warpSize - 1) tails[threadIdx.x / warpSize] = s;` lets the last lane of each wave write. Yours lets the first lane write v into partial." ],
+          "prompt":"Each wavefront has added up its values, and the sum now stands in float v of its first lane. partial is a row of floats in LDS with one place for each wavefront. Write an if: when threadIdx.x % warpSize is 0, store v in partial at the place threadIdx.x / warpSize. No barrier is asked for here.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(float v)", "pre": "__shared__ float partial[32];"},
           "assertion":{
             "type":"pattern",
@@ -9688,10 +9688,10 @@
           "tags":["lds", "performance"],
           "hip_specific":true,
           "hints":[
-            "Divide the LDS budget in bytes by the size of a float.",
-            "MI300-series (gfx942) compute units have 64 KiB of LDS, and one workgroup may use all 65536 bytes. A float is 4 bytes; 65536 / sizeof(float) is fine as the bound. The compiler checks the limit only in code generation.",
-            "`__shared__ double big[8192];` fills 64 KiB with doubles. Yours fills it with floats, named lds." ],
-          "prompt":"On gfx942 a workgroup can use 64 KiB of LDS (__shared__ memory). Inside a kernel, declare __shared__ float lds sized to use all of it.",
+            "First turn the 64 KiB into bytes. Then ask how many bytes one float needs.",
+            "1 KiB is 1024 bytes, so 64 KiB are 65536 bytes. A float has 4 bytes. You may write the size as one number or work it out from plain numbers in the brackets. See HOW MUCH LDS A BLOCK HAS.",
+            "`__shared__ double big[8192];` fills the 64 KiB with doubles of 8 bytes each. Yours fills it with floats, and its name is lds." ],
+          "prompt":"On gfx942 a workgroup may use 64 KiB of LDS. Inside a kernel, declare __shared__ float lds with as many floats as fit into all of it.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(float* out)"},
           "assertion":{
             "type":"pattern",
@@ -9722,10 +9722,10 @@
           "tags":["lds", "wavefronts"],
           "hip_specific":true,
           "hints":[
-            "An array bound must be known at compile time, so it cannot read warpSize. Which wave width gives the most waves?",
-            "A 256-thread block is 4 wavefronts on gfx942 and 8 on RDNA (wave32). Sizing per-wave slots for the narrowest wave is right on both; warpSize cannot appear in a bound.",
-            "`__shared__ int wave_max[512 / 32];` gives a 512-thread block one slot per wave on any target. Yours is for 256 threads, named wave_sums." ],
-          "prompt":"A block of 256 threads keeps one float per wavefront in __shared__ float wave_sums. Size it with the smallest constant that gives every wavefront a slot on both wave64 (gfx942) and wave32 (RDNA) GPUs.",
+            "The size cannot be warpSize, so think of both GPUs. Which one cuts the block into more waves?",
+            "Small waves give more waves. Count with the smallest wave, and the row is long enough on both GPUs. See A PLACE FOR EACH WAVE.",
+            "`__shared__ int wave_max[512 / 32];` has one place for each wave of a block with 512 threads. Yours is for 256 threads, and its name is wave_sums." ],
+          "prompt":"A block has 256 threads. Declare __shared__ float wave_sums with one place for each wavefront of the block. It must be long enough on gfx942, with waves of 64, and on RDNA, with waves of 32, and no longer than needed. Write the size with plain numbers.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in)"},
           "assertion":{
             "type":"pattern",
@@ -9755,10 +9755,10 @@
           "tags":["warp-intrinsics", "wavefronts", "atomics-reductions"],
           "hip_specific":true,
           "hints":[
-            "Shuffle the value and its index together, and only then decide whether to keep them.",
-            "HIP's maskless __shfl_down(var, delta, width = warpSize) works on int and float. Starting at warpSize / 2 folds a whole wave64 or wave32; lane 0 ends with the minimum and where it came from.",
-            "`for (int s = warpSize / 2; s > 0; s /= 2) { float h = __shfl_down(hi, s); int h_at = __shfl_down(id, s); if (h > hi) { hi = h; id = h_at; } }` is an argmax. Yours is an argmin of lo and at." ],
-          "prompt":"Wavefront argmin: float lo is this lane's value and int at its index. Loop int off from warpSize / 2, halving while off > 0. Each step reads float o = __shfl_down(lo, off) and int o_at = __shfl_down(at, off), and if o < lo takes both (lo = o; at = o_at;). Leave the shuffle width at its default (warpSize).",
+            "It is the loop that adds up a wave, but here it keeps the smaller value. The place moves along with it.",
+            "Both shuffles stand before the if, so that every lane takes part. Then take both values or none. The loop is the one that adds up a wave. See THE BEST VALUE AND ITS PLACE and ADDING UP A WAVE.",
+            "`for (int s = warpSize / 2; s > 0; s /= 2) { float h = __shfl_down(hi, s); int h_at = __shfl_down(id, s); if (h > hi) { hi = h; id = h_at; } }` finds the largest value hi and its place id. Yours finds the smallest one, with lo and at." ],
+          "prompt":"Find the smallest value in the wavefront and the place it came from. float lo is this lane's value, and int at is its place. Both are given. Write a for loop with int off. It starts at warpSize / 2, goes on while off > 0, and halves off each time. In each round declare float o = __shfl_down(lo, off), and then int o_at = __shfl_down(at, off). If o < lo, store o in lo and o_at in at.",
           "ctx":{"kind": "fn", "sig": "__device__ void _q(float lo, int at)"},
           "assertion":{
             "type":"pattern",
@@ -9789,10 +9789,10 @@
           "tags":["synchronization"],
           "hip_specific":false,
           "hints":[
-            "One call can both wait for the block and count a condition across it.",
-            "__syncthreads_count(p) is a block barrier that returns, to every thread, how many threads passed a nonzero p. A ballot only sees one wavefront.",
-            "`int done = __syncthreads_count(left == 0);` counts finished threads. Yours counts negative residuals." ],
-          "prompt":"Every thread holds float r, its residual. Declare int negatives: the number of threads in the block with r < 0.0f, using the counting barrier __syncthreads_count.",
+            "One call waits for the block and counts who says yes.",
+            "__syncthreads_count(question) waits for all threads of the block. Then it tells each of them how many said yes. A ballot sees only one wave. See COUNTING IN THE WHOLE BLOCK.",
+            "`int done = __syncthreads_count(left == 0);` counts the threads whose left is 0. Yours counts the threads whose r is below 0.0f." ],
+          "prompt":"Each thread has a float r, already declared. Declare int negatives: how many threads in the whole block have an r below 0.0f. Use the barrier that counts, __syncthreads_count.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* res)", "pre": "float r = res[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -9820,10 +9820,10 @@
           "tags":["lane-masks", "warp-intrinsics"],
           "hip_specific":true,
           "hints":[
-            "A vote across the wave. The mask names the lanes taking part, and HIP wants it 64 bits wide.",
-            "Every HIP *_sync intrinsic static_asserts that its mask is an 8-byte integer, on wave32 targets too. __activemask() returns unsigned long long, so it always fits; 0xffffffff and -1 do not.",
-            "`int all_done = __all_sync(__activemask(), left == 0);` asks whether every lane is done. Yours asks whether any lane is bad." ],
-          "prompt":"Declare int any_bad: nonzero when any active lane of the wavefront has bad != 0, using __any_sync with __activemask() as the mask.",
+            "It is a vote. The mask comes first and says who takes part.",
+            "__any_sync(mask, question) asks whether at least one lane of the mask says yes. The mask needs 64 bits, and __activemask() has them. See THE 64-BIT MASK RULE.",
+            "`int all_done = __all_sync(__activemask(), left == 0);` asks whether every active lane has a left of 0. Yours asks whether any lane is bad." ],
+          "prompt":"Each lane has an int bad, already declared. Declare int any_bad, and store the answer to this question in it: is bad != 0 in at least one active lane of the wavefront? Use __any_sync, with __activemask() as its mask.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const int* flags)", "pre": "int bad = flags[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -9851,10 +9851,10 @@
           "tags":["hipify", "lane-masks"],
           "hip_specific":true,
           "hints":[
-            "hipify changes API names only, and this one keeps its name. The mask literal is still 32 bits wide.",
-            "HIP masks are 64-bit. ~0ull is all 64 bits set; 0xffffffff, ~0u and ~0 are 32-bit types and trip the header's static_assert. hipify-perl has no rule that widens a mask.",
-            "`m = fmaxf(m, __shfl_xor_sync(~0ull, m, step));` is a fixed max step. Yours adds into v with bit." ],
-          "prompt":"hipify-perl left this CUDA line unchanged (HIP keeps the name __shfl_xor_sync), including its 32-bit mask: v += __shfl_xor_sync(0xffffffff, v, bit); which fails HIP's 64-bit mask check. Write the line again with the full 64-lane mask spelled ~0ull.",
+            "Only the first value in the brackets changes.",
+            "0ull is a 0 with 64 bits, and ~ turns every bit into a 1. 0xffffffff has only 32 bits. See THE 64-BIT MASK RULE.",
+            "`m = fmaxf(m, __shfl_xor_sync(~0ull, m, step));` is another line with the right mask. It keeps the larger value. Yours adds to v, as the CUDA line does." ],
+          "prompt":"hipify-perl left this CUDA line as it was: v += __shfl_xor_sync(0xffffffff, v, bit); It does not compile in HIP, because the mask has only 32 bits. Write the line again with the mask for the whole wave, ~0ull. Keep everything else. You need not know yet what this shuffle does.",
           "ctx":{"kind": "fn", "sig": "__device__ void _q(float v, int bit)"},
           "assertion":{
             "type":"pattern",
@@ -9883,10 +9883,10 @@
           "tags":["device-query", "porting"],
           "hip_specific":true,
           "hints":[
-            "One struct holds every device property. Its HIP name is not a plain prefix swap.",
-            "cudaDeviceProp becomes hipDeviceProp_t; hipGetDeviceProperties takes a pointer to the struct, then the device number (a macro for an ABI-versioned function, which does not change how you call it).",
-            "`hipDeviceProp_t info; HIP_CHECK(hipGetDeviceProperties(&info, 0));` reads device 0. Yours reads dev into prop." ],
-          "prompt":"Given int dev, declare hipDeviceProp_t prop and fill it with hipGetDeviceProperties, wrapped in HIP_CHECK. (CUDA's cudaDeviceProp gains a _t in HIP.)",
+            "Two lines: first the empty struct, then the call that fills it.",
+            "The call fills your struct, so it takes the address of the struct, and then the number of the GPU. In CUDA the type is cudaDeviceProp. In HIP its name ends in _t. See DEVICE PROPERTIES.",
+            "`hipDeviceProp_t info; HIP_CHECK(hipGetDeviceProperties(&info, 0));` fills info for GPU number 0. Yours fills prop for the GPU dev." ],
+          "prompt":"int dev is given. Declare hipDeviceProp_t prop, and fill it with all the properties of the GPU with the number dev. Use hipGetDeviceProperties, and put HIP_CHECK around the call.",
           "ctx":{"kind": "fn", "sig": "void _q(int dev)"},
           "assertion":{
             "type":"pattern",
@@ -9915,10 +9915,10 @@
           "tags":["device-query"],
           "hip_specific":true,
           "hints":[
-            "The architecture string is a char array inside the properties struct; %s prints it.",
-            "hipDeviceProp_t has fields CUDA lacks, such as gcnArchName (\"AMD GCN Arch Name. HIP Only.\"): the gfx target plus feature flags. prop.name is the product name.",
-            "`std::printf(\"%d\\n\", prop.multiProcessorCount);` prints the compute-unit count. Yours prints the arch string." ],
-          "prompt":"Given a filled hipDeviceProp_t prop, print the GPU architecture name from the HIP-only field gcnArchName (for example gfx942:sramecc+:xnack-) with std::printf and the format \"%s\\n\".",
+            "The pattern has one gap. Which value goes into it?",
+            "%s is a gap for a text. The value comes after the pattern, behind a comma. You read a member of a struct with the dot. See PRINTING WITH PRINTF and DEVICE PROPERTIES.",
+            "`std::printf(\"%d\\n\", prop.multiProcessorCount);` prints a whole number, the count of compute units. Yours prints the text in gcnArchName." ],
+          "prompt":"hipDeviceProp_t prop is given, and it is filled. Print its member gcnArchName, the compiler's name for the GPU, and then a new line. Use std::printf with the pattern \"%s\\n\".",
           "ctx":{"kind": "fn", "sig": "void _q(const hipDeviceProp_t& prop)"},
           "assertion":{
             "type":"pattern",
@@ -9945,10 +9945,10 @@
           "tags":["warp-intrinsics", "wavefronts"],
           "hip_specific":true,
           "hints":[
-            "Lanes are numbered 0 to warpSize - 1. Read from the last one.",
-            "After an inclusive scan the last lane holds the wave total. On gfx942 that is lane 63, on RDNA lane 31: write warpSize - 1. __shfl(var, src) reads var from lane src.",
-            "`first = __shfl(first, 0);` broadcasts lane 0. Yours broadcasts the last lane's total." ],
-          "prompt":"Broadcast the running total of the wavefront's last lane (lane warpSize - 1) to every lane: set float total with HIP's maskless __shfl, leaving the width at its default.",
+            "All lanes read from the same lane. Store what comes back, or it is lost.",
+            "__shfl(v, n) gives every lane the v of lane n. Lanes count from 0, so the last one is warpSize - 1. See ONE LANE TELLS ALL.",
+            "`first = __shfl(first, 0);` gives every lane the value of lane 0. Yours gives every lane the total of the last lane." ],
+          "prompt":"Inside a kernel, float total is given. Only the last lane of the wavefront, lane warpSize - 1, has the right value in it. Give that value to every lane: set total to what __shfl reads from the last lane. Leave the width out.",
           "ctx":{"kind": "fn", "sig": "__device__ void _q(float total)"},
           "assertion":{
             "type":"pattern",
@@ -9975,10 +9975,10 @@
           "tags":["error-handling", "porting"],
           "hip_specific":true,
           "hints":[
-            "Compare the status with HIP's out-of-memory code. The plain cuda-to-hip swap is only a deprecated alias.",
-            "Some error codes have new HIP names: cudaErrorMemoryAllocation is hipErrorOutOfMemory, cudaErrorInvalidResourceHandle is hipErrorInvalidHandle. The prefix swaps compile but are deprecated aliases.",
-            "`if (st == hipErrorInvalidValue) n = 0;` reacts to one specific code. Yours reacts to out of memory by halving bytes." ],
-          "prompt":"Try to allocate bytes of device memory into d_big, keeping the status in hipError_t err; if err is HIP's out-of-memory code, halve bytes. CUDA calls it cudaErrorMemoryAllocation; use HIP's current name, not the deprecated alias.",
+            "Keep the status this time, and compare it with one special error. That error has a new name in HIP.",
+            "Two error codes are no plain prefix swap. The one for too little memory has the words OutOfMemory in its name. The sign == compares, and /= 2 halves. See ERROR CODES WITH NEW NAMES.",
+            "`if (st == hipErrorInvalidValue) n = 0;` reacts to one other error, a value that is not allowed. Yours reacts to out of memory, and halves bytes." ],
+          "prompt":"The pointer d_big and size_t bytes are given. First declare hipError_t err, and store in it what hipMalloc returns when it gets bytes of GPU memory for d_big. Do both in one line. Then write an if: when err is HIP's code for out of memory, halve bytes. CUDA calls this code cudaErrorMemoryAllocation. Use the new HIP name, not the deprecated one.",
           "ctx":{"kind": "fn", "sig": "void _q(size_t bytes)", "pre": "float* d_big = nullptr;"},
           "assertion":{
             "type":"pattern",
@@ -10010,10 +10010,10 @@
           "tags":["streams-events", "launch"],
           "hip_specific":false,
           "hints":[
-            "Event, launch, event: all three on the same stream.",
-            "hipEventRecord(e, stream) puts a timestamp into stream order, so two records around a launch on the same stream time that launch. The macro's fifth slot is the stream.",
-            "`HIP_CHECK(hipEventRecord(go, side)); hipLaunchKernelGGL(fill, dim3(g), dim3(64), 0, side, p); HIP_CHECK(hipEventRecord(halt, side));` times fill on side. Yours times gemv on s." ],
-          "prompt":"Time a launch on stream s: record event t0 on s; launch gemv with hipLaunchKernelGGL (dim3(rows) blocks of dim3(256), no LDS, on s, passing A, x, y and cols); record t1 on s. Wrap the two records in HIP_CHECK.",
+            "Marker, work, marker, and all three in the same stream.",
+            "hipEventRecord takes the event and the stream. The launch must name the same stream, in place 5 of the macro. See TIMING WITH EVENTS.",
+            "`HIP_CHECK(hipEventRecord(go, side)); hipLaunchKernelGGL(fill, dim3(g), dim3(64), 0, side, p); HIP_CHECK(hipEventRecord(halt, side));` times the kernel fill on the stream side. Yours times gemv on s." ],
+          "prompt":"Measure how long a launch takes on the stream s. hipEvent_t t0 and t1 are given. Write three lines: put the marker t0 into s, launch the kernel gemv with the macro hipLaunchKernelGGL, and put the marker t1 into s. The grid is dim3(rows), the block is dim3(256), and there is no extra LDS: write 0. The kernel takes A, x, y and cols. Put HIP_CHECK around the two marker calls.",
           "ctx":{"kind": "fn", "sig": "void _q(const float* A, const float* x, float* y, int rows, int cols, hipStream_t s, hipEvent_t t0, hipEvent_t t1)", "prelude": "__global__ void gemv(const float* A, const float* x, float* y, int cols) {}"},
           "assertion":{
             "type":"pattern",
@@ -10040,10 +10040,10 @@
           "tags":["error-handling"],
           "hip_specific":false,
           "hints":[
-            "There are two ways to read the last error. Only one leaves it in place.",
-            "hipGetLastError returns the last error and resets it to hipSuccess; hipPeekAtLastError returns it unchanged (\"does not reset the saved error code\"). Since ROCm 7.0 both report the last real error in this thread.",
-            "`hipError_t seen = hipGetLastError();` reads and clears. Yours must read and keep." ],
-          "prompt":"A later handler must still see any launch error. Read the current error into hipError_t err without clearing it.",
+            "Two calls return the last error. Only one of them leaves it where it is.",
+            "hipGetLastError() sets the place back to hipSuccess. hipPeekAtLastError() only looks. See LOOKING AT AN ERROR WITHOUT TAKING IT.",
+            "`hipError_t seen = hipGetLastError();` returns the error and takes it away. Yours must leave it there, and its name is err." ],
+          "prompt":"A launch may have failed, and other code will deal with that later. Declare hipError_t err and store the last error in it, but leave the error in its place for the other code.",
           "ctx":{"kind": "fn", "sig": "void _q(float* x, int n)", "pre": "scale<<<(n + 255) / 256, 256>>>(x, 2.0f, n);", "prelude": "__global__ void scale(float* x, float a, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -10071,10 +10071,10 @@
           "tags":["lane-masks"],
           "hip_specific":true,
           "hints":[
-            "The shift happens in the type of the 1, before it is stored.",
-            "A shift by at least the width of the promoted left operand is undefined ([expr.shift]). 1 and 1u are 32 bits, and gfx942 lanes reach 63, so the 1 must be unsigned long long.",
-            "`unsigned long long upto = (2ull << lane) - 1;` is the mask of the lanes up to and including this one. Yours is the lane's own bit, named my_bit." ],
-          "prompt":"Given int lane (0 to warpSize - 1), declare unsigned long long my_bit, this lane's bit in a lane mask. On gfx942 lane goes up to 63, so the 1 must be 64-bit.",
+            "Start with a 1 at the right end, and move it to the left. What type does the 1 need?",
+            "1 << n moves the 1 by n places. A plain 1 has 32 bits, and 1ull has 64. The shift is done before the result goes into the box. See THE BIT OF ONE LANE.",
+            "`unsigned long long upto = (2ull << lane) - 1;` has the bits of this lane and of all lanes below it. Yours has only the bit of this lane, and its name is my_bit." ],
+          "prompt":"int lane is given, a number from 0 to warpSize - 1. Declare unsigned long long my_bit, the mask with only the bit of this lane. Build it by shifting a 1. On gfx942 lane can be 63, so the 1 needs 64 bits.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)", "pre": "int lane = threadIdx.x % warpSize;"},
           "assertion":{
             "type":"pattern",
@@ -10111,10 +10111,10 @@
           "tags":["lane-masks", "warp-intrinsics"],
           "hip_specific":true,
           "hints":[
-            "Mask off the lanes at or above this one, then count what is left.",
-            "__lanemask_lt() has a bit for each active lane below the caller at the point of the call (64-bit). AND it with the mask you saved to keep only those lanes, then count with __popcll.",
-            "`int above = __popcll(active & __lanemask_gt());` counts active lanes above. Yours counts the ones below." ],
-          "prompt":"Given unsigned long long active (the active-lane mask), declare int rank: how many active lanes sit below this one, from active, __lanemask_lt() and __popcll.",
+            "First cut the mask down to the lanes below you. Then count what is left.",
+            "The sign & keeps the bits that are 1 in both masks. __lanemask_lt() has the lanes below yours. See READY-MADE MASKS and MY RANK.",
+            "`int above = __popcll(active & __lanemask_gt());` counts the active lanes above. Yours counts the ones below, and its name is rank." ],
+          "prompt":"unsigned long long active is given, the mask of the active lanes. Declare int rank: how many active lanes stand below this one. Keep the bits of active that are also in __lanemask_lt(), and count them with __popcll.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)", "pre": "unsigned long long active = __activemask();"},
           "assertion":{
             "type":"pattern",
@@ -10142,10 +10142,10 @@
           "tags":["lane-masks", "warp-intrinsics"],
           "hip_specific":true,
           "hints":[
-            "\"Find first set\" gives the position of the lowest 1 bit, counting from 1.",
-            "__ffsll(x) returns 1 + the index of the least significant set bit of a 64-bit value, or 0 for 0. The 32-bit __ffs would see only lanes 0-31.",
-            "`int top = 63 - __clzll(active);` is the highest active lane. Yours is the lowest." ],
-          "prompt":"Given unsigned long long active, declare int leader: the lowest active lane. __ffsll returns a 1-based bit position (0 when no bit is set).",
+            "Find the lowest 1 bit. Then look at how it is counted.",
+            "__ffsll(mask) gives the place of the lowest 1 bit, and the first place is 1. Lane 0 stands at place 1. See THE LEADER: THE LOWEST LANE.",
+            "`int shown = __ffsll(done);` is the place of the lowest 1 bit in done, counted from 1. Yours is the number of the lane, which counts from 0." ],
+          "prompt":"unsigned long long active is given, the mask of the active lanes. At least one bit in it is 1. Declare int leader, the number of the lowest active lane. Use __ffsll on active. Remember that __ffsll counts its places from 1, and lanes count from 0.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(int* out)", "pre": "unsigned long long active = __activemask();"},
           "assertion":{
             "type":"pattern",
@@ -10173,10 +10173,10 @@
           "tags":["streams-events"],
           "hip_specific":false,
           "hints":[
-            "Streams can be created with flags. One flag stops the stream waiting on the null stream.",
-            "hipStreamCreateWithFlags takes a pointer to the stream, then a flag. hipStreamNonBlocking gives a stream whose work does not serialize with the null stream (stream 0). hipStreamCreate makes a blocking one.",
-            "`hipStream_t io; HIP_CHECK(hipStreamCreateWithPriority(&io, hipStreamNonBlocking, -1));` also sets a priority. Yours only sets the flag on s." ],
-          "prompt":"Declare hipStream_t s and create it as a non-blocking stream (one that does not synchronize with the null stream) with hipStreamCreateWithFlags, wrapped in HIP_CHECK.",
+            "Two lines: declare the stream, then create it. One flag says that it does not wait.",
+            "hipStreamCreateWithFlags takes the address of the stream and a flag. The flag is CUDA's cudaStreamNonBlocking with the new prefix. See STREAMS THAT DO NOT WAIT.",
+            "`hipStream_t io; HIP_CHECK(hipStreamCreate(&io));` makes an ordinary stream, which does wait. Yours uses the call that takes a flag, and its name is s." ],
+          "prompt":"Declare hipStream_t s, and create it as a stream that does not wait for the null stream. Use hipStreamCreateWithFlags, and put HIP_CHECK around the call.",
           "ctx":{"kind": "fn", "sig": "void _q()"},
           "assertion":{
             "type":"pattern",
@@ -10205,10 +10205,10 @@
           "tags":["memory-management", "performance"],
           "hip_specific":false,
           "hints":[
-            "A pitched allocation pads each row. You give the row width in bytes and the number of rows.",
-            "hipMallocPitch(&ptr, &pitch, widthBytes, height) allocates height rows, each padded to pitch bytes for aligned access, and returns the pitch. Index rows by pitch, not by w.",
-            "`HIP_CHECK(hipMallocPitch(&d_grid, &stride, cols * sizeof(double), rows));` pitches a double grid. Yours pitches a float image of w by h." ],
-          "prompt":"Allocate a pitched w x h float image: given float* d_img and size_t pitch (declared), call hipMallocPitch with the row width in bytes and h rows, wrapped in HIP_CHECK.",
+            "Four things go into the brackets. The call fills two of them, and two say what you want.",
+            "hipMallocPitch takes the address of the pointer, the address of the pitch, the length of a row in bytes and the number of rows. See PITCHED IMAGES.",
+            "`HIP_CHECK(hipMallocPitch(&d_grid, &stride, cols * sizeof(double), rows));` makes an image of doubles. Yours has w floats in a row and h rows." ],
+          "prompt":"float* d_img, size_t pitch, int w and int h are given. Make a pitched image of floats on the GPU, with w floats in a row and h rows. Use hipMallocPitch, and let the call fill d_img and pitch. The length of a row counts in bytes. Put HIP_CHECK around the call.",
           "ctx":{"kind": "fn", "sig": "void _q(int w, int h)", "pre": "float* d_img = nullptr;\nsize_t pitch = 0;"},
           "assertion":{
             "type":"pattern",
@@ -10235,10 +10235,10 @@
           "tags":["lane-masks", "warp-intrinsics"],
           "hip_specific":true,
           "hints":[
-            "Both the mask you pass and the ballot you get back are 64 bits wide.",
-            "__ballot_sync(mask, p) returns an unsigned long long with a bit per lane where p holds. The mask must be an 8-byte integer; ~0ull names all 64 lanes.",
-            "`unsigned long long cold = __ballot_sync(~0ull, temp < floor_t);` collects cold lanes. Yours collects lanes above limit." ],
-          "prompt":"Declare unsigned long long hot: the lanes of the full wavefront whose temp > limit, from __ballot_sync with the 64-bit full mask ~0ull.",
+            "This ballot takes two things: first who takes part, then the question.",
+            "__ballot_sync(mask, question) returns a mask of 64 bits, with a 1 for each lane that said yes. The mask you hand over needs 64 bits too. See A BALLOT WITH A MASK.",
+            "`unsigned long long cold = __ballot_sync(~0ull, temp < lowest);` has the lanes whose temp is below lowest. Yours has the lanes above limit, and its name is hot." ],
+          "prompt":"Each lane has a float temp and a float limit, already declared. Declare unsigned long long hot, the mask of the lanes whose temp is more than limit. Use __ballot_sync with the mask for the whole wave, ~0ull.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* t, float limit)", "pre": "float temp = t[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -10266,10 +10266,10 @@
           "tags":["warp-intrinsics", "wavefronts"],
           "hip_specific":true,
           "hints":[
-            "XOR pairs lanes symmetrically, so every lane ends with the full result. One loop can carry two results.",
-            "In a butterfly each step exchanges with lane ^ off, so after log2(warpSize) steps all lanes agree. Start at warpSize / 2 and pass ~0ull: a HIP mask is 64-bit.",
-            "`for (int s = warpSize / 2; s > 0; s /= 2) { lo = min(lo, __shfl_xor_sync(~0ull, lo, s)); hi = max(hi, __shfl_xor_sync(~0ull, hi, s)); }` all-reduces a range. Yours ORs any_f and ANDs all_f." ],
-          "prompt":"Every lane needs both the OR and the AND of unsigned int flags across the wavefront (any_f and all_f start as flags). Loop int off from warpSize / 2, halving while off > 0; each step OR-s __shfl_xor_sync(~0ull, any_f, off) into any_f and AND-s __shfl_xor_sync(~0ull, all_f, off) into all_f.",
+            "One loop, two lines in it. In each round two lanes trade their values.",
+            "a |= b keeps each bit that is 1 in either, and a &= b keeps each bit that is 1 in both. See BUTTERFLIES and COMBINING BITS: OR AND AND.",
+            "`for (int s = warpSize / 2; s > 0; s /= 2) { lo = min(lo, __shfl_xor_sync(~0ull, lo, s)); hi = max(hi, __shfl_xor_sync(~0ull, hi, s)); }` finds the smallest and the largest value. Yours joins flags with |= and &=." ],
+          "prompt":"unsigned int any_f and unsigned int all_f are given, and both start with the lane's own flags. Here flags are the bits of a number. At the end any_f must hold the flags of all lanes joined with or, and all_f the flags of all lanes joined with and. Write a for loop with int off. It starts at warpSize / 2, goes on while off > 0, and halves off each time. In each round use any_f |= with __shfl_xor_sync(~0ull, any_f, off), and all_f &= with __shfl_xor_sync(~0ull, all_f, off).",
           "ctx":{"kind": "fn", "sig": "__device__ void _q(unsigned int flags)", "pre": "unsigned int any_f = flags, all_f = flags;"},
           "assertion":{
             "type":"pattern",
@@ -10300,10 +10300,10 @@
           "tags":["device-query", "wavefronts"],
           "hip_specific":true,
           "hints":[
-            "Same ceiling division as on the device, but the wave width comes from the properties struct.",
-            "warpSize exists only in device code; on the host it does not compile. hipDeviceProp_t::warpSize (or hipDeviceAttributeWarpSize) gives 64 on gfx942.",
-            "`int groups = (items + prop.maxThreadsPerBlock - 1) / prop.maxThreadsPerBlock;` rounds up by block size. Yours rounds threads up by the wave size." ],
-          "prompt":"Host code sizing work in wavefronts: given a filled hipDeviceProp_t prop and int threads, declare int waves = threads / prop.warpSize rounded up. (Host code reads the wave size from prop; warpSize is device-only.)",
+            "It is the same rounding as in a kernel. Only the size of a wave comes from another place.",
+            "Host code cannot read the bare name warpSize, so it takes the member of the struct. Add one less than the size of a wave, then divide by that size. See WAVE ARITHMETIC ON THE HOST.",
+            "`int groups = (items + prop.maxThreadsPerBlock - 1) / prop.maxThreadsPerBlock;` rounds up by the largest size of a block. Yours rounds threads up by the size of a wave." ],
+          "prompt":"This is host code. int threads is given, and so is hipDeviceProp_t prop, already filled. Declare int waves: how many wavefronts these threads make, rounded up. The size of a wave is prop.warpSize. Round up as before: add first, then divide.",
           "ctx":{"kind": "fn", "sig": "void _q(const hipDeviceProp_t& prop, int threads)"},
           "assertion":{
             "type":"pattern",
@@ -10332,10 +10332,10 @@
           "tags":["atomics-reductions", "lane-masks"],
           "hip_specific":true,
           "hints":[
-            "One lane reserves room for the whole wave, then shares where the room starts.",
-            "Instead of one atomic per lane, the leader adds the active count once and gets the old value back. __shfl(base, leader) copies it to every lane, which then writes at base + rank.",
-            "`if (rank == 0) start = atomicAdd(tail, __popcll(active) * 2); start = __shfl(start, leader);` reserves two slots per lane. Yours reserves one into base." ],
-          "prompt":"Wave-aggregated append. Given unsigned long long active, int rank (active lanes below this one), int leader (lowest active lane), int* counter and int base = 0: the lane with rank 0 adds __popcll(active) to *counter with atomicAdd and keeps the old value in base; then every lane reads base from lane leader with __shfl.",
+            "One lane asks for all of them. Then it tells the others.",
+            "atomicAdd returns the old value, and that is where the places start. Only one lane knows it, so a broadcast follows behind the if. See ONE ATOMIC FOR A WHOLE WAVE.",
+            "`if (rank == 0) start = atomicAdd(tail, __popcll(active) * 2); start = __shfl(start, leader);` asks for two places for each lane. Yours asks for one, and keeps the start in base." ],
+          "prompt":"Every active lane of a wavefront wants a place in a shared list. Given are unsigned long long active, the mask of the active lanes; int rank, how many active lanes stand below this one; int leader, the lowest active lane; int* counter; and int base, which is 0. Write two steps. First, the lane with rank 0 adds the number of active lanes, __popcll(active), to the number that counter points to. It uses atomicAdd and stores the old value in base. Then every lane sets base to what __shfl reads from lane leader.",
           "ctx":{"kind": "fn", "sig": "__device__ void _q(int* counter, unsigned long long active, int rank, int leader)", "pre": "int base = 0;"},
           "assertion":{
             "type":"pattern",
@@ -10363,10 +10363,10 @@
           "tags":["launch", "hipify"],
           "hip_specific":true,
           "hints":[
-            "A preprocessor macro splits its arguments at every top-level comma, including the one inside <...>.",
-            "HIP_KERNEL_NAME(...) expands to its arguments, so hipLaunchKernelGGL sees fill<float, 4> as one argument. hipify-perl adds it to templated kernels when it writes the macro form.",
-            "`hipLaunchKernelGGL(HIP_KERNEL_NAME(scale<double, 2>), dim3(g), dim3(64), 0, 0, p);` launches another template. Yours launches fill<float, 4> with blocks of 256." ],
-          "prompt":"Launch the template kernel fill<float, 4> with hipLaunchKernelGGL (dim3(blocks) blocks of dim3(256), no LDS, the default stream, passing out). The comma in the template arguments would split the macro's arguments, so wrap the kernel in HIP_KERNEL_NAME, as hipify does.",
+            "Protect the comma first. The rest is an ordinary launch with the macro.",
+            "A macro cuts at every comma, also at the one between < and >. HIP_KERNEL_NAME(...) keeps the name of the kernel in one piece. See TEMPLATE KERNELS AND THE MACRO.",
+            "`hipLaunchKernelGGL(HIP_KERNEL_NAME(scale<double, 2>), dim3(g), dim3(64), 0, 0, p);` launches another template kernel. Yours launches fill<float, 4> with blocks of 256." ],
+          "prompt":"Launch the template kernel fill<float, 4> with the macro hipLaunchKernelGGL. Its name has a comma in it, so put HIP_KERNEL_NAME around the name. The grid is dim3(blocks), and the block is dim3(256). There is no extra LDS, and the stream is the default one: write 0 for each. The kernel takes out.",
           "ctx":{"kind": "fn", "sig": "void _q(float* out, int blocks)", "prelude": "template <typename T, int N> __global__ void fill(T* p) { p[threadIdx.x] = T(N); }"},
           "assertion":{
             "type":"pattern",
@@ -10393,10 +10393,10 @@
           "tags":["cooperative-groups", "wavefronts"],
           "hip_specific":true,
           "hints":[
-            "A compile-time tile size goes in the template argument, and the tile is cut from the block.",
-            "cg::tiled_partition<N>(parent) returns a tile of N threads that converts to thread_block_tile<N>; its shfl, ballot and sync members act on those N threads. With N = 64 on gfx942 that is one whole wavefront.",
-            "`cg::thread_block_tile<16> quad = cg::tiled_partition<16>(cg::this_thread_block());` makes 16-thread tiles. Yours makes the 64-thread tile named wave." ],
-          "prompt":"With cooperative groups (namespace cg), declare cg::thread_block_tile<64> wave as a 64-thread tile of this block (cg::this_thread_block()) made with cg::tiled_partition<64>. On gfx942 that tile is exactly one wavefront.",
+            "The number 64 stands twice in the line: in the type and in the call.",
+            "cg::tiled_partition<N>(block) cuts the block into tiles of N threads and gives you the tile you are in. Its type is cg::thread_block_tile<N>. See COOPERATIVE GROUPS: TILES.",
+            "`cg::thread_block_tile<16> quad = cg::tiled_partition<16>(cg::this_thread_block());` makes tiles of 16 threads. Yours makes tiles of 64, and its name is wave." ],
+          "prompt":"Cut this thread's block into tiles of 64 threads. Declare wave with the type cg::thread_block_tile<64>. Fill it in the same line with cg::tiled_partition<64>, which takes the block, cg::this_thread_block(). Write the type and not auto. On gfx942 such a tile is exactly one wavefront.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out)", "prelude": "#include <hip/hip_cooperative_groups.h>\nnamespace cg = cooperative_groups;"},
           "assertion":{
             "type":"pattern",
@@ -10423,10 +10423,10 @@
           "tags":["cooperative-groups", "lane-masks"],
           "hip_specific":true,
           "hints":[
-            "The tile votes like a wave, into one bit per lane. The lanes below you are the bits under your own.",
-            "thread_block_tile<64>::ballot(p) returns an unsigned long long. (1ull << r) - 1 sets bits 0 to r - 1; the 1 must be 64-bit because r reaches 63. __popcll counts the bits.",
-            "`unsigned long long cold = quad.ballot(t < 0.0f); unsigned int above = __popcll(cold >> (quad.thread_rank() + 1));` counts voters above you in a 16-tile. Yours counts voters below you in wave." ],
-          "prompt":"Given the 64-lane tile wave (cg::thread_block_tile<64>) and float v, compute each lane's compaction slot: declare unsigned long long hot, the tile's vote on v > 1.0f from wave.ballot, then unsigned int below, the number of voting lanes with a lower wave.thread_rank(): __popcll of hot masked with (1ull << wave.thread_rank()) - 1.",
+            "First the vote. Then keep the bits below your own place, and count them.",
+            "A 1 shifted by r, minus 1, has a 1 for each place below r. The sign & keeps the bits that are 1 in both numbers. See ASKING A TILE and THE BITS BELOW MY OWN.",
+            "`unsigned long long cold = quad.ballot(t < 0.0f); unsigned int up_to_me = __popcll(cold & ((2ull << quad.thread_rank()) - 1));` counts the cold threads up to and including this one. Yours leaves this one out, and asks about v > 1.0f." ],
+          "prompt":"wave is given, a tile of 64 threads, and each thread has a float v. How many threads with a lower place in the tile have a v above 1.0f? Write two lines. First declare unsigned long long hot, the vote of the tile on v > 1.0f, with wave.ballot. Then declare unsigned int below. Keep the bits of hot that are also in (1ull << wave.thread_rank()) - 1, and count them with __popcll.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out)", "prelude": "#include <hip/hip_cooperative_groups.h>\nnamespace cg = cooperative_groups;", "pre": "cg::thread_block_tile<64> wave = cg::tiled_partition<64>(cg::this_thread_block());\nfloat v = in[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -10455,10 +10455,10 @@
           "tags":["hipify", "lane-masks", "atomics-reductions"],
           "hip_specific":true,
           "hints":[
-            "hipify-perl changes names only. Every 32 here is a wave32 assumption: mask, vote type, count and lane test.",
-            "On gfx942 a ballot is 64 bits: keep it in an unsigned long long, pass ~0ull and count with __popcll. Pick one lane per wave with threadIdx.x % warpSize == 0, and vote before that branch so every lane takes part.",
-            "`unsigned long long idle = __ballot_sync(~0ull, q == 0); if (lane == 0) atomicAdd(n_idle, __popcll(idle));` counts idle lanes. Yours counts lanes where ok holds, into total." ],
-          "prompt":"hipify-perl does not fix wave-width assumptions, so this CUDA code needs a hand port: unsigned votes = __ballot_sync(0xffffffff, ok); if ((threadIdx.x & 31) == 0) atomicAdd(total, __popc(votes)); Rewrite both lines for any wave width: unsigned long long votes from __ballot_sync with the 64-bit full mask ~0ull, then, if threadIdx.x % warpSize == 0, add __popcll(votes) to *total with atomicAdd.",
+            "Look for each 32 in the old code, also for the hidden ones: the mask, its type, the count and the test for the lane.",
+            "All four must fit waves of 64. The vote stays before the if, because every lane has to take part in it. See FINISHING WHAT HIPIFY STARTED.",
+            "`unsigned long long idle = __ballot_sync(~0ull, q == 0); if (lane == 0) atomicAdd(n_idle, __popcll(idle));` counts the lanes whose q is 0. Yours counts the lanes where ok is true, and adds to total." ],
+          "prompt":"hipify-perl left this CUDA code as it was: unsigned votes = __ballot_sync(0xffffffff, ok); if ((threadIdx.x & 31) == 0) atomicAdd(total, __popc(votes)); Write both lines again, so that they are right for every wave size. First declare unsigned long long votes with __ballot_sync and the mask ~0ull. Then, if threadIdx.x % warpSize is 0, add __popcll(votes) with atomicAdd to the number that total points to.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(unsigned int* total, const float* x)", "pre": "bool ok = x[blockIdx.x * blockDim.x + threadIdx.x] > 0.0f;"},
           "assertion":{
             "type":"pattern",
@@ -10488,10 +10488,10 @@
           "tags":["lane-masks", "warp-intrinsics"],
           "hip_specific":true,
           "hints":[
-            "One intrinsic compares a value across lanes and returns who matches you.",
-            "__match_any_sync(mask, v) returns, to each lane, the 64-bit mask of lanes in mask whose v equals its own. Lanes with the same bucket can then elect a leader and do one atomic.",
-            "`int all_same; unsigned long long m = __match_all_sync(__activemask(), row, &all_same);` asks whether every active lane has the same row. Yours finds the lanes that share this lane's bucket." ],
-          "prompt":"Group lanes by bucket: declare unsigned long long peers, the mask of active lanes whose int bucket equals this lane's, with __match_any_sync and __activemask().",
+            "One call compares a value across the lanes and tells you who has the same.",
+            "__match_any_sync(mask, value) gives each lane the mask of the lanes with its own value. Only the lanes in the first mask count. See LANES WITH THE SAME VALUE.",
+            "`unsigned long long twins = __match_any_sync(~0ull, page);` finds the lanes with the same page in the whole wave. Yours looks only at the active lanes, and compares bucket." ],
+          "prompt":"Each lane has an int bucket, already declared. Declare unsigned long long peers, the mask of the active lanes whose bucket is the same as this lane's. Use __match_any_sync, with __activemask() as its mask.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const int* keys)", "pre": "int bucket = keys[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -10518,10 +10518,10 @@
           "tags":["warp-intrinsics", "atomics-reductions"],
           "hip_specific":true,
           "hints":[
-            "There is a single intrinsic that adds a value across the lanes named by a mask.",
-            "__reduce_add_sync(mask, v) returns the sum of v over the lanes in mask, to each of them. Like every HIP *_sync call it static_asserts a 64-bit mask.",
-            "`unsigned int most = __reduce_max_sync(~0ull, load);` takes the wave maximum. Yours takes the sum of hits." ],
-          "prompt":"Sum unsigned int hits over the full wavefront in one call: declare unsigned int total with __reduce_add_sync and the 64-bit full mask ~0ull.",
+            "No loop this time. One call adds up what all lanes of the mask have.",
+            "__reduce_add_sync(mask, value) gives every lane the sum. The mask comes first and needs 64 bits. See ADDING UP IN ONE CALL.",
+            "`unsigned int most = __reduce_max_sync(~0ull, load);` gives every lane the largest load. Yours gives every lane the sum of hits." ],
+          "prompt":"Each lane has an unsigned int hits, already declared. Declare unsigned int total, the sum of hits over the whole wavefront. Do it with one call, __reduce_add_sync, and the mask ~0ull.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const unsigned int* h)", "pre": "unsigned int hits = h[blockIdx.x * blockDim.x + threadIdx.x];"},
           "assertion":{
             "type":"pattern",
@@ -10549,10 +10549,10 @@
           "tags":["warp-intrinsics", "wavefronts"],
           "hip_specific":true,
           "hints":[
-            "Double the distance each step until it reaches the wave width. Every lane must take part in each shuffle.",
-            "A Hillis-Steele scan adds the value from lane - d for d = 1, 2, 4, ... while d < warpSize (6 steps on wave64). Shuffle first, unconditionally, then add only where lane >= d.",
-            "`for (int d = 1; d < warpSize; d *= 2) { int u = __shfl_up(c, d); if (lane >= d) c += u; }` scans an int count. Yours scans float v." ],
-          "prompt":"Inclusive wavefront scan of float v, given int lane (threadIdx.x % warpSize): for int d from 1 while d < warpSize, doubling, read float t = __shfl_up(v, d), then if lane >= d add t to v.",
+            "Read from 1 lane below, then from 2, then from 4. The shuffle comes first in each round, and the question after it.",
+            "Lanes with a number below d have nobody d places lower, so they do not add. But they take part in the shuffle. See RUNNING TOTALS: THE WAVE SCAN.",
+            "`for (int d = 1; d < warpSize; d *= 2) { int u = __shfl_up(c, d); if (lane >= d) c += u; }` is the scan of an int c. Yours is the scan of a float, with v and t." ],
+          "prompt":"float v and int lane are given, and lane is this thread's lane in its wavefront. Turn v into the inclusive scan of the wavefront: the sum of all v from lane 0 up to this lane. Write a for loop with int d. It starts at 1, goes on while d < warpSize, and doubles d each time. In each round declare float t = __shfl_up(v, d). Then, if lane >= d, add t to v.",
           "ctx":{"kind": "fn", "sig": "__device__ void _q(float v, int lane)"},
           "assertion":{
             "type":"pattern",
@@ -10580,10 +10580,10 @@
           "tags":["launch", "lds"],
           "hip_specific":true,
           "hints":[
-            "Grid, block, LDS bytes, stream, then the kernel arguments. The LDS size is two tiles in bytes.",
-            "Two 64 x 64 float tiles are 2 * 64 * 64 * 4 = 32768 bytes, half of gfx942's 64 KiB of LDS per CU. Asking for more than a workgroup may have makes the launch fail with hipErrorInvalidValue.",
-            "`hipLaunchKernelGGL(conv, dim3(w / 32, h / 32), dim3(32, 8), 34 * 34 * sizeof(float), side, in, out, w);` stages one halo tile. Yours stages two 64 x 64 tiles for tile_gemm on s." ],
-          "prompt":"Launch tile_gemm with hipLaunchKernelGGL on stream s: grid dim3(n / 64, n / 64), block dim3(16, 16), dynamic LDS for two 64 x 64 float tiles (2 * 64 * 64 * sizeof(float) bytes: 32 KiB of gfx942's 64 KiB), passing A, B, C and n.",
+            "Five places first: the kernel, the grid, the block, the bytes of LDS, the stream.",
+            "The bytes of all squares together stand in place 4. Here that is 32768 bytes, half of what a workgroup may use on gfx942. See LDS BUDGETS FOR TILES.",
+            "`hipLaunchKernelGGL(conv, dim3(w / 32, h / 32), dim3(32, 8), 34 * 34 * sizeof(float), side, in, out, w);` asks for one square of 34 x 34 floats. Yours asks for two of 64 x 64, for tile_gemm on s." ],
+          "prompt":"Launch the kernel tile_gemm with the macro hipLaunchKernelGGL, on the stream s. The grid is dim3(n / 64, n / 64), and the block is dim3(16, 16). The kernel keeps two squares of 64 x 64 floats in LDS, so the launch asks for 2 * 64 * 64 * sizeof(float) bytes. The kernel takes A, B, C and n, in this order.",
           "ctx":{"kind": "fn", "sig": "void _q(const float* A, const float* B, float* C, int n, hipStream_t s)", "prelude": "__global__ void tile_gemm(const float* A, const float* B, float* C, int n) {}"},
           "assertion":{
             "type":"pattern",
@@ -10612,10 +10612,10 @@
           "tags":["atomics-reductions", "synchronization"],
           "hip_specific":false,
           "hints":[
-            "Each writer fences its own writes; a barrier then makes sure all have done so before one thread publishes.",
-            "__threadfence_system() orders the calling thread's writes for every observer, the host included, so every writer calls it. After __syncthreads(), thread 0 publishes with atomicAdd_system; atomicAdd is device scope.",
-            "`__threadfence(); __syncthreads(); if (threadIdx.x == 0) atomicAdd(tickets, 1u);` publishes to other blocks on the GPU only. Yours publishes to the host through done." ],
-          "prompt":"Each thread has written out[i] to mapped pinned memory, and the host reads out after it sees unsigned int* done change. Publish the block's completion: every thread makes its own writes visible system-wide with __threadfence_system(), the block waits at __syncthreads(), then thread 0 adds 1u to *done with the system-scope atomic atomicAdd_system.",
+            "Every thread makes sure that its own writes have arrived. The block waits. Then one thread tells the host.",
+            "A fence counts only for the thread that calls it, so every thread calls it. The barrier makes sure that all have done so. The ending _system is for the host. See TELLING THE HOST THAT YOU ARE DONE.",
+            "`__threadfence(); __syncthreads(); if (threadIdx.x == 0) atomicAdd(tickets, 1u);` tells only the other blocks on the GPU. Yours tells the host, through done." ],
+          "prompt":"Every thread of a block has written a result into mapped pinned memory. The host watches the counter that unsigned int* done points to, and reads the results as soon as it changes. Write three steps. First every thread calls __threadfence_system(), so that the host sees its writes. Then the block meets at __syncthreads(). Then, if threadIdx.x is 0, that thread adds 1u to the counter with atomicAdd_system. Write 1u and not 1, because the counter is unsigned.",
           "ctx":{"kind": "fn", "sig": "__global__ void _q(const float* in, float* out, unsigned int* done)", "pre": "int i = blockIdx.x * blockDim.x + threadIdx.x;\nout[i] = 2.0f * in[i];"},
           "assertion":{
             "type":"pattern",

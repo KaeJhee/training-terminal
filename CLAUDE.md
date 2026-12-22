@@ -71,6 +71,7 @@ python3 tests/beginner_rust.py        # the Rust tier: pages, glossary, coach ro
 python3 tests/beginner_gate.py --track cuda [--godbolt --cache DIR]   # nvcc compiles the CUDA beginner tier and its glossary; g++ then runs the same lines on the CPU, one call per thread (class Cuda)
 node tests/beginner_cuda.mjs          # the CUDA beginner tier through CudaEngine: coach rows (tests/coach_rows/cuda.json), item 10's spellings, near misses, glossary against the core questions (shared with HIP: `tests/lib/gpu_tier.mjs`)
 python3 tests/beginner_gate.py --track hip [--godbolt --cache DIR]   # the same for HIP with amdclang++ for gfx942, then g++ on the CPU (class Hip)
+python3 tests/hip_lessons.py          # the HIP tier lessons and third hints: AMD's compiler builds every HIP block for gfx942, `--track cuda` every CUDA block with nvcc, and the numbers in the tables are worked out again; `--godbolt --cache DIR` locally, `--offline` for the numbers only. A new block of code needs its line in CTX, a new hint one in HINTS
 node tests/beginner_hip.mjs           # the HIP beginner tier through HipEngine: tests/coach_rows/hip.json; every text that gives the size of a wave names the GPU
 node tests/lesson_javascript.mjs      # runs every code block of the five JavaScript lessons: each result after `//` must be what the line gives, and each section must also run as it is pasted; then each rule is shown red on a broken copy
 node tests/answer_leak.mjs --beginner DIR [--track cpp]   # only the beginner tiers in DIR; a normal run checks src/content/beginner too

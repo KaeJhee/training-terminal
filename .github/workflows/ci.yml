@@ -388,6 +388,11 @@ jobs:
           echo "$CUDA_HOME/bin" >> "$GITHUB_PATH"
           echo "::notice title=cuda apt install::$(( $(date +%s) - start ))s; $cached .deb files were cached; archive now $(find "$HOME/cuda-apt" -maxdepth 1 -name "*.deb" | wc -l) files, $(du -sh "$HOME/cuda-apt" | cut -f1)"
 
+      # v5.0: the lines marked CUDA in the HIP lessons (docs/v5/LEARNING.md 5).
+      - name: CUDA lines of the HIP lessons (nvcc)
+        if: ${{ !cancelled() }}
+        run: python3 tests/hip_lessons.py --track cuda
+
       - name: Check headers the bank needs
         shell: bash
         run: |
@@ -579,6 +584,12 @@ jobs:
             tail -25 /tmp/fixtures.out | sed 's/%/%25/g; s/^/::error title=hip fixtures::/'
           fi
           exit $status
+
+      # v5.0: the HIP code of the five lessons and of the third hints, and the
+      # numbers in their tables (docs/v5/LEARNING.md 5).
+      - name: HIP lessons (HIP-Clang)
+        if: ${{ !cancelled() && steps.rocm.outcome == 'success' }}
+        run: python3 tests/hip_lessons.py
 
       # Two gate runs. The self-test bank (tests/hip_gate_selftest.json)
       # always has questions, so the syntax check, both code-generation

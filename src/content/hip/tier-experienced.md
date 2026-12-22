@@ -1,26 +1,30 @@
 # HIP · TIER 4 CONCEPTS (EXPERIENCED)
 
-  <<dim>>Read this once. These questions time work, keep streams out of each
-  other's way, and build lane masks by hand, where a 32-bit habit costs
-  half a wave.<</dim>>
+  Read this once. To see it again, type <<purple>>concepts<</purple>>.
+
+  Now you measure time, keep streams out of each other's way, and build
+  lane masks by hand. That is where an old habit of 32 bits costs you
+  half a wave.
 
 # TIMING WITH EVENTS
 
-  A launch returns before the kernel runs, so a CPU clock around it
-  measures almost nothing. An <<bold>>event<</bold>> is a marker you put into a
-  stream; when the GPU reaches it, it writes down the time. Two markers
-  around a piece of work, on the same stream, time that work.
+  A launch returns before the kernel runs. So a clock on the host sees
+  almost nothing. An <<bold>>event<</bold>> is a marker that you put into a stream. When
+  the GPU reaches the marker, it writes down the time. The type is
+  <<teal>>hipEvent_t<</teal>>.
+
+  Put one marker before the work and one behind it, all in the same
+  stream. Then you know how long the work took.
+  <<purple>>hipEventRecord(event, stream)<</purple>> puts a marker in. Here two markers time
+  a copy:
 
     <<dim>>// CUDA<</dim>>
-    <<teal>>cudaEvent_t<</teal>> go, stop;
-    <<purple>>cudaEventCreate<</purple>>(&go);
-    <<purple>>cudaEventCreate<</purple>>(&stop);
     <<purple>>cudaEventRecord<</purple>>(go, side);
     <<purple>>cudaMemcpyAsync<</purple>>(d_v, h_v, bytes,
         cudaMemcpyHostToDevice, side);
     <<purple>>cudaEventRecord<</purple>>(stop, side);
 
-    <<dim>>// HIP: the same, timing a copy<</dim>>
+    <<dim>>// HIP<</dim>>
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipEventRecord<</purple>>(go, side));
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipMemcpyAsync<</purple>>(d_v, h_v,
         bytes, hipMemcpyHostToDevice,
@@ -28,8 +32,11 @@
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipEventRecord<</purple>>(stop,
                              side));
 
-  To read the result, wait until the second marker has been reached and
-  then ask for the distance. It is in milliseconds.
+  A launch between two markers works the same way. With the macro, the
+  stream stands in place 5.
+
+  To read the time, wait for the second marker, and then ask for the
+  distance. You get it in milliseconds.
 
     <<dim>>// HIP<</dim>>
     <<teal>>float<</teal>> ms = <<blue>>0.0f<</blue>>;
@@ -37,160 +44,177 @@
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipEventElapsedTime<</purple>>(&ms,
         go, stop));
 
-  All the event calls are prefix swaps. If the timed work is a macro
-  launch, remember that its fifth slot must name the same stream.
-
 # LOOKING AT AN ERROR WITHOUT TAKING IT
 
-  The runtime keeps the last error of each host thread in one place.
-  <<purple>>hipGetLastError<</purple>> returns it and resets the place to <<amber>>hipSuccess<</amber>>. That
-  is right for the code that handles the error, and wrong for code that
-  only wants to look, because a later handler will find nothing.
-  <<purple>>hipPeekAtLastError<</purple>> returns the same value and leaves it there.
+  The runtime keeps the last error in one place. <<purple>>hipGetLastError()<</purple>>
+  returns it and sets the place back to <<amber>>hipSuccess<</amber>>. That is right for
+  the code that deals with the error.
+
+  Other code only wants to look, for example to write a line into a
+  log. If it took the error away, a later check would find nothing. So
+  it uses <<purple>>hipPeekAtLastError()<</purple>>. That returns the same status and leaves
+  it where it is.
 
     <<dim>>// CUDA<</dim>>
     <<amber>>if<</amber>> (<<purple>>cudaPeekAtLastError<</purple>>()
-        != cudaSuccess)
+        != <<amber>>cudaSuccess<</amber>>)
         ++failures;
 
-    <<dim>>// HIP: a log line that only looks<</dim>>
-    std::<<purple>>printf<</purple>>(<<green>>"status: %s\n"<</green>>,
+    <<dim>>// HIP<</dim>>
+    std::printf(<<green>>"status: %s\n"<</green>>,
         <<purple>>hipGetErrorName<</purple>>(
             <<purple>>hipPeekAtLastError<</purple>>()));
 
-  Rule of thumb: libraries and logging peek, the owner of the launch
-  gets.
+# THE BIT OF ONE LANE
 
-# BUILDING LANE MASKS
+  a << n moves all bits of a to the left by n places. This is called a
+  <<bold>>shift<</bold>>. The number 1 has a single 1 bit, at the right end. So 1
+  shifted by the number of a lane is the mask with only that lane:
 
-  A lane's own bit is a 1 shifted left by its lane number. The type of
-  the 1 decides whether that works. <<blue>>1<</blue>> and <<blue>>1u<</blue>> are 32 bits wide, and
-  shifting a 32-bit value by 32 or more is <<bold>>undefined<</bold>>: C++ gives no
-  meaning to the result. On gfx942 lanes go up to 63, so the 1 must be a
-  64-bit <<blue>>1ull<</blue>>.
+    1         0 0 0 0 0 0 0 1
+    1 << 3    0 0 0 0 1 0 0 0
 
-    <<dim>>// CUDA: the last lane's bit<</dim>>
-    <<teal>>unsigned<</teal>> top = <<blue>>1u<</blue>> << <<blue>>31<</blue>>;
+  The type of the 1 decides how much room there is. A plain 1 is an <<teal>>int<</teal>>
+  with 32 bits. When you shift it by 32 or more, C++ does not promise
+  any result. On gfx942 the last lane is 63. So take a 1 with 64 bits,
+  <<amber>>1ull<</amber>>.
 
-    <<dim>>// HIP: the last lane's bit<</dim>>
+    <<dim>>// CUDA: the bit of the last lane<</dim>>
+    <<teal>>unsigned<</teal>> <<teal>>int<</teal>> top = <<blue>>1u<</blue>> << <<blue>>31<</blue>>;
+
+    <<dim>>// HIP: the bit of the last lane<</dim>>
     <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> top =
         <<blue>>1ull<</blue>> << (warpSize - <<blue>>1<</blue>>);
 
-  <<blue>>1ul<</blue>> looks like a fix and is one on Linux only: on Windows it has 4
-  bytes. <<amber>>uint64_t{1}<</amber>> is fine everywhere.
+  The box on the left has 64 bits too, but that alone does not help.
+  The shift is done before the result goes into the box. Do not write
+  1ul either. On Windows that has only 32 bits.
 
-  Often HIP has the mask ready. <<purple>>__lanemask_lt<</purple>> returns the bits of the
-  active lanes below yours, <<purple>>__lanemask_gt<</purple>> the active lanes above, and
-  <<purple>>__lanemask_eq<</purple>> only your own bit. Do not count on them in CUDA, where code builds the lower
-  bits by hand, as <<blue>>(1u << lane) - 1<</blue>>.
+# READY-MADE MASKS
+
+  HIP has the masks that you need most often. <<purple>>__lanemask_lt()<</purple>> holds the
+  active lanes below mine, and lt is short for less than.
+  <<purple>>__lanemask_gt()<</purple>> holds the active lanes above mine. <<purple>>__lanemask_eq()<</purple>>
+  holds only my own lane. This is what lane 3 gets when all lanes are
+  active:
 
     <<dim>>// HIP: lane 3 of 8<</dim>>
-    lane          7 6 5 4 3 2 1 0
-    __lanemask_lt 0 0 0 0 0 1 1 1
-    __lanemask_eq 0 0 0 0 1 0 0 0
-    __lanemask_gt 1 1 1 1 0 0 0 0
+    lane           7 6 5 4 3 2 1 0
+    __lanemask_lt  0 0 0 0 0 1 1 1
+    __lanemask_eq  0 0 0 0 1 0 0 0
+    __lanemask_gt  1 1 1 1 0 0 0 0
 
-# RANKS AND LEADERS
+# MY RANK
 
-  Two questions come up again and again when only some lanes are active.
+  Say only lanes 1, 4 and 6 are in a mask. They want to write their
+  results side by side, with no holes. So each one asks: how many of us
+  stand below me? That number is my <<bold>>rank<</bold>>, and it starts at 0.
 
-  <<bold>>Which of us am I?<</bold>> Your <<bold>>rank<</bold>> is how many chosen lanes sit below
-  you: keep only the lower bits of the mask, with a bitwise and, then
-  count them. Ranks run 0, 1, 2 with no gaps even when the lanes have
-  gaps, which makes them good output positions.
+  First cut the mask down to the lanes below mine. The sign <<amber>>&<</amber>> between
+  two numbers does that. It keeps each bit that is 1 in both of them.
+  This is lane 4:
 
-    <<dim>>// CUDA and HIP: chosen lanes 6 4 1<</dim>>
-    lane 1   0 chosen below   rank 0
-    lane 4   1 chosen below   rank 1
-    lane 6   2 chosen below   rank 2
+    lane         7 6 5 4 3 2 1 0
+    the mask     0 1 0 1 0 0 1 0
+    below me     0 0 0 0 1 1 1 1
+    both, with & 0 0 0 0 0 0 1 0
 
-  <<bold>>Who speaks for us?<</bold>> The usual <<bold>>leader<</bold>> is the lowest chosen lane.
-  <<purple>>__ffsll<</purple>>, find first set, returns the position of the lowest 1 bit
-  counting from 1, and 0 when there is none. Subtract 1 to get a lane
-  number.
+  Then count the 1 bits that are left, with <<purple>>__popcll<</purple>>. Lane 4 finds one,
+  so its rank is 1. Lane 1 has rank 0, and lane 6 has rank 2.
 
-    <<dim>>// CUDA<</dim>>
-    <<teal>>unsigned<</teal>> odd =
-        <<purple>>__ballot_sync<</purple>>(<<blue>>0xffffffff<</blue>>, k & <<blue>>1<</blue>>);
-    <<teal>>int<</teal>> second =
-        <<purple>>__ffs<</purple>>(odd & (odd - <<blue>>1<</blue>>)) - <<blue>>1<</blue>>;
+# THE LEADER: THE LOWEST LANE
 
-    <<dim>>// HIP<</dim>>
-    <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> odd =
-        <<purple>>__ballot<</purple>>(k & <<blue>>1<</blue>>);
-    <<teal>>int<</teal>> second =
-        <<purple>>__ffsll<</purple>>(odd & (odd - <<blue>>1<</blue>>)) - <<blue>>1<</blue>>;
+  Often one lane has to speak for all. The usual <<bold>>leader<</bold>> is the lowest
+  lane in the mask. <<purple>>__ffsll(mask)<</purple>> finds it. The letters stand for find
+  first set. It gives the place of the lowest 1 bit.
 
-  This finds the second chosen lane: m & (m - 1) clears the lowest 1 bit,
-  so the next one becomes the lowest. <<purple>>__ffs<</purple>> reads 32 bits, so in HIP
-  use the ll form, as with <<purple>>__popcll<</purple>>.
+  Mind how it counts. Its places start at 1, and 0 means that there is
+  no 1 bit at all. Lanes start at 0. For the mask of lanes 1, 4 and 6
+  it gives 2, and the leader is lane 1.
+
+    <<dim>>// CUDA looks at 32 bits<</dim>>
+    <<teal>>int<</teal>> place = <<purple>>__ffs<</purple>>(mask32);
+
+    <<dim>>// HIP looks at 64 bits<</dim>>
+    <<teal>>int<</teal>> place = <<purple>>__ffsll<</purple>>(mask);
 
 # STREAMS THAT DO NOT WAIT
 
   The default stream, number 0, is also called the <<bold>>null stream<</bold>>. An
-  ordinary stream and the null stream wait for each other, so one launch
-  that names no stream can stall all the others. A <<bold>>non-blocking<</bold>> stream
-  opts out of that.
+  ordinary stream and the null stream wait for each other. So one
+  launch that names no stream can hold up all the others.
+
+  A <<bold>>non-blocking<</bold>> stream does not wait for the null stream. You ask for
+  it with a flag when you create the stream:
 
     <<dim>>// CUDA<</dim>>
     <<teal>>cudaStream_t<</teal>> io;
     <<purple>>cudaStreamCreateWithFlags<</purple>>(&io,
         cudaStreamNonBlocking);
 
-  The port is a prefix swap, on the function and on the flag. Work inside
-  one stream still runs in order; only the wait on stream 0 is gone, so
-  if you need it, ask for it.
+  In HIP the call and the flag both get the new prefix. The call fills
+  your variable, so it takes the address.
 
-    <<dim>>// HIP: wait for a marker elsewhere<</dim>>
-    <<purple>>HIP_CHECK<</purple>>(<<purple>>hipStreamWaitEvent<</purple>>(io,
-                              stop, <<blue>>0<</blue>>));
-
-  This holds back io, not the host, until the event is reached. The last
-  argument is a flag word that is always 0.
+  The work inside one stream still runs in order.
 
 # PITCHED IMAGES
 
-  GPUs read rows fastest when each row starts at an aligned address. A
-  <<bold>>pitched<</bold>> allocation pads every row to such a boundary and tells you
-  the padded length, the <<bold>>pitch<</bold>>, in bytes.
+  A GPU reads an image fastest when the address of each row can be
+  divided by a certain number of bytes. So a <<bold>>pitched<</bold>> image makes every
+  row a bit longer than you asked for. The new length in bytes is the
+  <<bold>>pitch<</bold>>. The runtime chooses it and tells you.
 
-    <<dim>>// CUDA<</dim>>
+    <<dim>>// CUDA: rows of short, 2 bytes each<</dim>>
     <<teal>>size_t<</teal>> step = <<blue>>0<</blue>>;
     <<purple>>cudaMallocPitch<</purple>>(&d_z, &step,
-        cols * <<amber>>sizeof<</amber>>(<<teal>>short<</teal>>), rows);
+        cols * sizeof(<<teal>>short<</teal>>), rows);
 
-  You pass the row width in bytes and the number of rows, and you get
-  back the pointer and the pitch. To reach row r, move by r pitches, in
-  bytes, and only then use the element type.
+  There are four things in the brackets. The call fills the first two,
+  so they need <<amber>>&<</amber>>: your pointer and the pitch. Then you say what you
+  want: the length of a row in bytes, and how many rows. In HIP the
+  call is <<purple>>hipMallocPitch<</purple>>.
 
-    <<dim>>// CUDA and HIP<</dim>>
-    <<amber>>__device__<</amber>> <<teal>>short<</teal>> at(<<amber>>const<</amber>> <<teal>>char<</teal>>* base,
-        <<teal>>size_t<</teal>> step, <<teal>>int<</teal>> r, <<teal>>int<</teal>> c) {
-        <<amber>>const<</amber>> <<teal>>char<</teal>>* row = base
-                        + r * step;
-        <<amber>>return<</amber>> ((<<amber>>const<</amber>> <<teal>>short<</teal>>*)row)[c];
-    }
+  To find row r, go r times the pitch from the start, counted in bytes.
 
-  Using the width where the pitch belongs works in tests with small, lucky
-  sizes and shears the image in all the others. The function is
-  <<purple>>hipMallocPitch<</purple>> in HIP, and <<purple>>hipMemcpy2D<</purple>> copies such images.
+# A BALLOT WITH A MASK
+
+  <<purple>>__ballot_sync(mask, question)<</purple>> is the ballot that takes a mask first.
+  Only lanes in the mask count. It returns 64 bits, like <<purple>>__ballot<</purple>>.
+
+    <<dim>>// CUDA: every lane of the warp<</dim>>
+    <<teal>>unsigned<</teal>> <<teal>>int<</teal>> even = <<purple>>__ballot_sync<</purple>>(
+        <<blue>>0xffffffff<</blue>>, (k & <<blue>>1<</blue>>) == <<blue>>0<</blue>>);
+
+    <<dim>>// HIP: only the active lanes<</dim>>
+    <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> even =
+        <<purple>>__ballot_sync<</purple>>(<<purple>>__activemask<</purple>>(),
+                      (k & <<blue>>1<</blue>>) == <<blue>>0<</blue>>);
+
+  For the full wave the mask is <<amber>>~0ull<</amber>>, as you know from Intermediate.
+  In the question here <<amber>>k & 1<</amber>> keeps the last bit of k. An even number
+  has a 0 there.
 
 # BUTTERFLIES
 
-  A shuffle down leaves the answer in lane 0 only. An xor shuffle lets
-  two lanes trade places instead: lane L reads lane L ^ d, and that lane
-  reads L. The operator ^ is exclusive or: it flips the bits of L that are
-  set in d, so 5 ^ 4 is 1 and 1 ^ 4 is 5. After the last distance every lane has the answer. The
-  crossing lines give the pattern its name, the <<bold>>butterfly<</bold>>.
+  A shuffle down leaves the sum in lane 0 only. With <<purple>>__shfl_xor<</purple>> every
+  lane gets it. In this shuffle two lanes trade their values. With a
+  distance of 4 the pairs are 0 and 4, 1 and 5, 2 and 6, 3 and 7.
 
-    <<dim>>// CUDA and HIP: 4 lanes, one sum<</dim>>
-    lane     0   1   2   3
-    start    a   b   c   d
-    d = 2    ac  bd  ac  bd
-    d = 1    all all all all
+  The partner of a lane is <<amber>>lane ^ d<</amber>>. The sign ^ is called exclusive or.
+  It turns around the bits of the lane number that are 1 in d. 1 ^ 4 is
+  5, and 5 ^ 4 is 1 again.
 
-  One loop can carry several results at once. Here each lane ends with
-  the wave's total and the number of lanes that put something in.
+  Trade, add, halve the distance, and do it again. Here 4 lanes start
+  with 5, 1, 2 and 4:
+
+    lane         0   1   2   3
+    start        5   1   2   4
+    after d = 2  7   5   7   5
+    after d = 1  12  12  12  12
+
+  The lines between the partners cross, and that looks like a
+  butterfly. One loop can carry two results. Here <<amber>>tot<</amber>> adds up values,
+  and <<amber>>cnt<</amber>> counts.
 
     <<dim>>// CUDA<</dim>>
     <<amber>>for<</amber>> (<<teal>>int<</teal>> d = <<blue>>16<</blue>>; d > <<blue>>0<</blue>>; d /= <<blue>>2<</blue>>) {
@@ -207,80 +231,86 @@
         cnt += <<purple>>__shfl_xor<</purple>>(cnt, d);
     }
 
-  This is the maskless form. The _sync form works too, with a 64-bit mask
-  as its first argument. Any operator that can combine in any order fits:
-  a |= b is a = a | b and keeps every bit set in either, and a &= b is
-  a = a & b and keeps the bits set in both.
+  The _sync form gives the same in HIP. It takes the mask <<amber>>~0ull<</amber>> first.
 
-  That is 6 rounds for 64 lanes and 5 for 32. If a yes or no is all you
-  need, a ballot does it in one instruction.
+# COMBINING BITS: OR AND AND
+
+  A butterfly can do more than add. It can also combine bits. <<bold>>Or<</bold>>, the
+  sign |, keeps each bit that is 1 in at least one of two numbers. <<bold>>And<</bold>>,
+  the sign &, keeps each bit that is 1 in both.
+
+    a        0 1 1 0
+    b        0 0 1 1
+    a or b   0 1 1 1
+    a and b  0 0 1 0
+
+  You know <<amber>>a += b<</amber>>. In the same way <<amber>>a |= b<</amber>> means a = a | b, and <<amber>>a &= b<</amber>>
+  means a = a & b.
 
 # WAVE ARITHMETIC ON THE HOST
 
-  Host code often sizes blocks in waves. It cannot read <<amber>>warpSize<</amber>>, which
-  lives in device code: host code that names it does not compile. The
-  filled <<teal>>hipDeviceProp_t<</teal>> has a field of the same name.
+  Host code sometimes needs to know how many waves a job has. It cannot
+  read <<amber>>warpSize<</amber>>. That name lives in code for the GPU, and on the host
+  it does not compile. But the struct <<teal>>hipDeviceProp_t<</teal>> has a member with
+  the same name. You read it with the dot.
 
     <<dim>>// CUDA: 32 is always right<</dim>>
     <<teal>>int<</teal>> odd_lanes = tpb % <<blue>>32<</blue>>;
 
     <<dim>>// HIP: info is a filled struct<</dim>>
     <<teal>>int<</teal>> odd_lanes = tpb % info.warpSize;
-    <<amber>>if<</amber>> (odd_lanes)
-        std::<<purple>>puts<</purple>>(<<green>>"last wave not full"<</green>>);
 
-  When you turn threads into waves, round up as you do for blocks. See
-  <<qid:hip_exp_10>>.
+  To turn threads into waves, round up, as you do in a kernel. Add one
+  less than the size of a wave first, and then divide.
 
-  NEXT TIER: these pieces together. One atomic for a whole wave, scans,
-  cooperative groups, and a full port of code that hipify got half right.
+  NEXT TIER: all these pieces together. One atomic for a whole wave,
+  running totals, and a port that hipify got half right.
 
-  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with
-  the list of this tier's questions.
+  Type <<purple>>examples<</purple>> for seven worked examples. The last one ends with the
+  list of this tier's questions.
 
 ---
 
 # EXAMPLE 1
 
-  Create two events, use them, give them back.
+  Make two events, use them, give them back.
 
     <<dim>>// HIP<</dim>>
     <<teal>>hipEvent_t<</teal>> go, stop;
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipEventCreate<</purple>>(&go));
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipEventCreate<</purple>>(&stop));
-    <<dim>>// record, work, record, read<</dim>>
+    <<dim>>// marker, work, marker, read<</dim>>
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipEventDestroy<</purple>>(go));
     <<purple>>HIP_CHECK<</purple>>(<<purple>>hipEventDestroy<</purple>>(stop));
 
-  <<dim>>Read the time before you destroy the events.<</dim>>
+  Read the time before you destroy the events.
 
 # EXAMPLE 2
 
-  Pack values with ranks. A lane with something to keep writes it at its
-  rank, so the output has no holes.
+  Write results side by side. A lane that has one writes it at the
+  place of its rank.
 
-    <<dim>>// CUDA and HIP<</dim>>
-    lane    0 1 2 3 4 5 6 7
-    keep    . k . . k . k .
-    rank      0     1   2
+    lane    0 1  2 3 4  5 6  7
+    has     . v1 . . v4 . v6 .
+    rank      0      1    2
     output  v1 v4 v6
-
-  <<dim>>Three lanes kept a value, and the first three output slots are full.
-  Master tier finishes the job for many waves at once.<</dim>>
 
 # EXAMPLE 3
 
-  Test one lane of a mask, chosen at run time.
+  The second lane of a mask. Taking 1 away from a number clears its
+  lowest 1 bit and sets the bits below it. So m & (m - 1) is m without
+  its lowest lane.
 
     <<dim>>// HIP<</dim>>
-    <<teal>>bool<</teal>> voted = (odd >> pick) & <<blue>>1ull<</blue>>;
-
-  <<dim>>Shifting the mask right avoids building a 1 to shift left. The mask is
-  already 64 bits.<</dim>>
+    <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> odd =
+        <<purple>>__ballot<</purple>>(k & <<blue>>1<</blue>>);
+    <<teal>>int<</teal>> second =
+        <<purple>>__ffsll<</purple>>(odd & (odd - <<blue>>1<</blue>>)) - <<blue>>1<</blue>>;
 
 # EXAMPLE 4
 
-  The same vote with the two mask forms.
+  Two ballots in one. Or puts the masks together, so a lane that said
+  yes twice still counts once.
 
     <<dim>>// HIP<</dim>>
     <<teal>>unsigned<</teal>> <<teal>>long<</teal>> <<teal>>long<</teal>> a_hits =
@@ -289,17 +319,15 @@
         <<purple>>__ballot<</purple>>(key == hi);
     <<teal>>int<</teal>> both = <<purple>>__popcll<</purple>>(a_hits | b_hits);
 
-  <<dim>>With every lane of the wave active the two calls mean the same. Or
-  joins the two masks, so a lane that said yes to either counts once.<</dim>>
-
 # EXAMPLE 5
 
-  Range of a wave: smallest and largest in one butterfly.
+  The smallest and the largest value of a wave in one butterfly.
 
     <<dim>>// HIP<</dim>>
-    <<teal>>int<</teal>> lo = v, hi = v;
+    <<teal>>int<</teal>> lo = v;
+    <<teal>>int<</teal>> hi = v;
     <<amber>>for<</amber>> (<<teal>>int<</teal>> d = warpSize / <<blue>>2<</blue>>; d > <<blue>>0<</blue>>;
-         d >>= <<blue>>1<</blue>>) {
+         d /= <<blue>>2<</blue>>) {
         lo = <<purple>>min<</purple>>(lo, <<purple>>__shfl_xor_sync<</purple>>(
             ~<<blue>>0ull<</blue>>, lo, d));
         hi = <<purple>>max<</purple>>(hi, <<purple>>__shfl_xor_sync<</purple>>(
@@ -307,11 +335,9 @@
     }
     <<teal>>int<</teal>> range = hi - lo;
 
-  <<dim>>The two shuffles of a round are independent, so the loop stays short.<</dim>>
-
 # EXAMPLE 6
 
-  Two streams, one dependency.
+  Two streams, and one that has to wait for the other.
 
     <<dim>>// HIP<</dim>>
     fade<<<g, <<blue>>128<</blue>>, <<blue>>0<</blue>>, a_st>>>(d_a, n);
@@ -321,19 +347,24 @@
     join<<<g, <<blue>>128<</blue>>, <<blue>>0<</blue>>, b_st>>>(d_a, d_b,
                               n);
 
-  <<dim>>join starts only after fade is done. The host never waited.<</dim>>
+  join starts only when fade is done. The host does not wait at all.
+  The 0 in <<purple>>hipStreamWaitEvent<</purple>> is a flag that is always 0.
 
 # EXAMPLE 7
 
-  Make a block size a whole number of waves, on the host.
+  Find one place in a pitched image. A char is 1 byte, so a char
+  pointer counts in bytes.
 
-    <<dim>>// HIP: info is a filled struct<</dim>>
-    <<teal>>int<</teal>> tpb = asked;
-    tpb -= tpb % info.warpSize;
-    <<amber>>if<</amber>> (tpb == <<blue>>0<</blue>>) tpb = info.warpSize;
+    <<dim>>// CUDA and HIP<</dim>>
+    <<amber>>__device__<</amber>> <<teal>>short<</teal>> at(<<amber>>const<</amber>> <<teal>>char<</teal>>* base,
+        <<teal>>size_t<</teal>> step, <<teal>>int<</teal>> r, <<teal>>int<</teal>> c) {
+        <<amber>>const<</amber>> <<teal>>char<</teal>>* row = base
+                        + r * step;
+        <<amber>>return<</amber>> ((<<amber>>const<</amber>> <<teal>>short<</teal>>*)row)[c];
+    }
 
-  <<dim>>Rounding down keeps the block within its limit. Preview of Master tier:
-  with whole waves, one lane can do the shared work for all of them.<</dim>>
+  Take the length of a row where the pitch belongs, and the image comes
+  out crooked.
 
 # QUESTIONS IN THIS TIER
 

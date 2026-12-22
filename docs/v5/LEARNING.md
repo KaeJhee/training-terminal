@@ -1014,7 +1014,7 @@ Checked with `CudaEngine`, `HipEngine` and `CppEngine` at the base commit: none 
 | cuda, core tier T | cuda as above, **and C++ up to Intermediate** (`TRACK_META.cuda.requires`) |
 | hip, core tier T | hip as above, **CUDA up to Intermediate, and C++ up to Intermediate** |
 
-The core rows matter. Example: `hip_intro_01` needs `sizeof`. The HIP Introductory lesson never mentions it; the CUDA Amateur lesson teaches it. Without the CUDA row the check would be red for a question that is fine.
+The core rows matter. Example: `hip_intro_01` needs `sizeof`. The HIP Introductory lesson only says to use it; the CUDA Amateur lesson teaches it. Without the CUDA row the check would be red for a question that is fine.
 
 ### 4.3 What one concept is, and its name
 
@@ -1282,7 +1282,7 @@ The lessons are read right after the beginner tier, so they must continue in its
 
 | Id | Requirement | Acceptance check |
 |---|---|---|
-| L-47 | The Introductory lesson of each of the seven tracks is rewritten to section 7, sections below included. It uses a jargon word only after the line that explains it, and no word banned in 7.3 without its explanation. For example: "double holds a number with a decimal point, like 0.08." "7 / 2 between whole numbers gives 3. The part after the point is thrown away." HIP's lesson continues from CUDA Intermediate, so only its unexplained words change. Its code and tables, above the examples, are at most 41 columns wide, indent included: that is the terminal at 375 px, and a longer line breaks in the middle of a number or a table. | K7 over the lesson text; L-38 and the width (`tests/audit_check.py`); the beginner read of B52, by someone who did not write it, before the audit chunk merges. The table below gives sizes, not text: the text gets the same read. |
+| L-47 | The Introductory lesson of each of the seven tracks is rewritten to section 7, sections below included. It uses a jargon word only after the line that explains it, and no word banned in 7.3 without its explanation. For example: "double holds a number with a decimal point, like 0.08." "7 / 2 between whole numbers gives 3. The part after the point is thrown away." HIP's lesson continues from CUDA Intermediate, so nothing of CUDA is taught again; it was rewritten in the same voice in chunk 11, with the two new sections THROWING A STATUS AWAY ON PURPOSE and ONE HELPER FOR BOTH SIDES. Its code and tables, above the examples, are at most 41 columns wide, indent included: that is the terminal at 375 px, and a longer line breaks in the middle of a number or a table. | K7 over the lesson text; L-38 and the width (`tests/audit_check.py`); the beginner read of B52, by someone who did not write it, before the audit chunk merges. The table below gives sizes, not text: the text gets the same read. |
 
 Each new section goes before the first question that needs it. No example may pass a question.
 
