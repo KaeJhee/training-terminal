@@ -807,7 +807,7 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
   await w.scrollIntoViewIfNeeded(); await button(w, 'Play').click(); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.clock.runFor(4000); check(await stepOf(w) === 'Step 1 of 3', 'R101: in a hidden tab it stops', await stepOf(w));
   await p.context().close();
 
-  // How a step moves (R103): the label of the row, 50 px to the right.
+  // How a step moves (R103): the label of the row, one cell of 52 px and a gap of 4 to the right.
   const place = {};
   for (const motion of ['full', 'reduced', 'off']) {
     p = await widgetsOf(PARTS, { motion }); w = box(p, 'A label walks along a row'); await w.scrollIntoViewIfNeeded(); await p.waitForTimeout(150);
@@ -818,7 +818,7 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
       return { times, ends, travel: all.some((a) => a.effect.getKeyframes().some((k) => /translate/.test(k.transform || ''))) };
     });
     const [t0, t1, t2] = run.times;
-    if (motion === 'full') check(Math.abs(t0) < 1.5 && t1 > 5 && t1 < 60 && t2 > 45 && t2 < 56 && Math.max(...run.ends) <= 400, 'R103: full: it slides over, in at most 400 ms', run);
+    if (motion === 'full') check(Math.abs(t0) < 1.5 && t1 > 5 && t1 < 66 && t2 > 51 && t2 < 62 && Math.max(...run.ends) <= 400, 'R103: full: it slides over, in at most 400 ms', run);
     else check(t0 === t2 && t0 > 45 && !run.travel && (motion === 'off' ? !run.ends.length : run.ends.every((e) => e <= 120)), `R103: ${motion}: no travel`, run);
     await p.context().close();
     // Next at 100 ms: the first move ends at once, and the end is the same at every level.
