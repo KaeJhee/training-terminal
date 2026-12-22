@@ -17,8 +17,9 @@
     <<amber>>__shared__<</amber>> <<teal>>int<</teal>> seen[<<blue>>2048<</blue>>];
 
   The number in the square brackets must be known when the compiler
-  builds the kernel. You may write a sum of plain numbers there.
-  <<amber>>warpSize<</amber>> is read only when the kernel runs, so it cannot stand there.
+  builds the kernel. You may also work it out there from plain numbers,
+  such as 8 * 256. <<amber>>warpSize<</amber>> is read only when the kernel runs, so it
+  cannot stand there.
 
 # A PLACE FOR EACH WAVE
 
@@ -213,8 +214,8 @@
         d.name, d.multiProcessorCount);
 
   The first gap gets the first value, the second gap the second. This
-  prints the name of the GPU and how many units it has. Members like
-  these you read with the dot.
+  prints the name of the GPU and how many compute units it has, the
+  parts that run the blocks. You read a member with the dot.
 
 # ERROR CODES WITH NEW NAMES
 

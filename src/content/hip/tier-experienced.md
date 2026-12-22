@@ -10,7 +10,8 @@
 
   A launch returns before the kernel runs. So a clock on the host sees
   almost nothing. An <<bold>>event<</bold>> is a marker that you put into a stream. When
-  the GPU reaches the marker, it writes down the time.
+  the GPU reaches the marker, it writes down the time. The type is
+  <<teal>>hipEvent_t<</teal>>.
 
   Put one marker before the work and one behind it, all in the same
   stream. Then you know how long the work took.
