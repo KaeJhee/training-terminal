@@ -52,6 +52,9 @@ A difference is a question that is not ok: this page called all 200 done. `reade
 | SQL | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
 | JavaScript | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
 | Rust | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
+| C++ | open: not read yet | open: not done |
+| CUDA | open: not read yet | open: not done |
+| HIP | open: not read yet | open: not done |
 
 - The readers gave 16 questions S2, and no S0 or S1. The graders gave 37 questions a severity: 35 S2, and S1 for `sql_int_10` and `js_mas_02`. Ten of the 19 of Rust are one word, "model", which no lesson explained.
 - All 37 are fixed, and so is every place where the text led to an answer that is refused: `sql_int_10`, `rs_intro_04`, `rs_int_01` and `rs_int_10`. In the rows below, "(2)" marks what this reading found.
@@ -301,7 +304,67 @@ Before the audit: 36 questions S0, 11 S1, 3 S2, 0 ok. Nothing is open. `rs_intro
 
 ## C++
 
-Not audited yet.
+Before the audit: 33 questions S0, 13 S1, 4 S2, 0 ok. The worst gap decides. Nothing is open.
+
+- All five lessons are rewritten, one idea under each header. `tests/cpp_lessons.py` compiles and runs their code with g++, compares each comment with what the program does, proves what a lesson says the compiler refuses, and compiles the 50 third hints.
+- An idea stands as its id in `src/content/concepts.json`; the fix names the section that explains it now. Every hint 2 names its section.
+- The four sections of LEARNING.md 5.6 are there, and those of 5.7 too: pointers, `*p` and `p[i]` in Amateur (L-51), built-in arrays, `&x`, `auto`, row-major, the heap, threads, bytes, rounding up.
+- 232 answers that a reader of the lessons might write were graded. Where the checker refuses one that sounds right, the prompt now rules it out. Keys and `qa` cases are as they were (L-33).
+- `cpp_intro_01` to `_04` have coach texts for the usual slips (LQ1); `tests/core_coach.mjs` holds 76 of them.
+- Taken out of the lessons, because no question needs it: curly brackets for a single box and narrowing (now an example), the word stride.
+
+| id | assumed and untaught | sev | fix | done |
+|---|---|---|---|---|
+| `cpp_intro_01` | "fixed at compile time" in hint 2 | S2 | B; H; coach texts (LQ1) | yes |
+| `cpp_intro_02` | `literal`; "qualifier" and "read-only" in the hints; const had no line of code of its own | S1 | L Introductory: NUMBERS WITH A POINT, VALUES THAT NEVER CHANGE; P; H; coach texts (LQ1) | yes |
+| `cpp_intro_03` | "insertion operator", "output stream" in the hints; that two statements are refused | S2 | L Introductory: PRINTING SEVERAL THINGS; P; H; coach texts (LQ1) | yes |
+| `cpp_intro_04` | `quote-kinds`; the space inside the text was hidden; "pointer arithmetic" in hint 2 | S1 | L Introductory: TWO KINDS OF QUOTES, PRINTING SEVERAL THINGS; P; H; coach texts (LQ1) | yes |
+| `cpp_intro_05` | `function`, `parameter`, `return-value`; the word define; XOR and undefined behaviour in hint 2; that a box for the result is refused | S0 | L Introductory: FUNCTIONS FROM ZERO; P; H | yes |
+| `cpp_intro_06` | `function`, `parameter`, `quote-kinds`; "prints Total: , the value" cannot be told apart from its commas; "define", "returns nothing" | S0 | L Introductory: FUNCTIONS FROM ZERO, TWO KINDS OF QUOTES, FUNCTIONS THAT GIVE NOTHING BACK; P; H | yes |
+| `cpp_intro_07` | `comparison`, `comparison-result`; "relational operators" in hint 2; that an if is refused | S0 | L Introductory: ASKING QUESTIONS; P; H | yes |
+| `cpp_intro_08` | `for-loop`, `loop-counter`, `comparison`, `increment`, `compound-assignment`, `running-total`, `off-by-one`; two tasks and three facts in one sentence; "scopes" in hint 2; that i <= n - 1 is refused | S0 | L Introductory: LOOPS FROM ZERO, ASKING QUESTIONS; P; H | yes |
+| `cpp_intro_09` | a sentence of 26 words; how static_cast is written; "numerator" | S1 | L Introductory: DIVIDING; P; H | yes |
+| `cpp_intro_10` | `function`, `parameter`, `return-value`, `conditional-operator`, `comparison`; std::max is named and not explained; that an if is refused | S0 | L Introductory: FUNCTIONS FROM ZERO, CHOOSING IN ONE LINE, ASKING QUESTIONS; P; H | yes |
+| `cpp_ama_01` | "initializer list"; the form with = was never shown | S2 | L Amateur: A ROW OF VALUES: STD::VECTOR; P; H | yes |
+| `cpp_ama_02` | `reference`, `dot-operator`, `push-back` | S0 | L Amateur: A SECOND NAME FOR A BOX, THE DOT; P; H | yes |
+| `cpp_ama_03` | that += on a second line is refused | S1 | L Amateur: TEXT: STD::STRING; P; H | yes |
+| `cpp_ama_04` | `auto`, `reference`, `quote-kinds`; how `std::vector<std::string>` is read | S0 | L Introductory: TWO KINDS OF QUOTES; Amateur: LOOPS OVER A ROW, A SECOND NAME FOR A BOX; P; H | yes |
+| `cpp_ama_05` | `auto`, `reference`, `compound-assignment`, `literal-suffix`; that /= 2 is refused | S0 | L Introductory: LOOPS FROM ZERO, NUMBERS WITH A POINT; Amateur: LOOPS OVER A ROW, A SECOND NAME FOR A BOX; P; H | yes |
+| `cpp_ama_06` | `function`, `parameter`, `increment` | S0 | L Introductory: FUNCTIONS FROM ZERO, LOOPS FROM ZERO; Amateur: A SECOND NAME FOR A BOX; P; H | yes |
+| `cpp_ama_07` | `container-size`, `dot-operator`, `auto`; that int is refused | S0 | L Amateur: THE DOT, LOOPS OVER A ROW; P; H | yes |
+| `cpp_ama_08` | `iterator`, `half-open-range`, `dot-operator`, `literal-suffix`; the whole call of std::accumulate; "the epoch's summed loss" | S0 | L Introductory: NUMBERS WITH A POINT; Amateur: ADDING UP A ROW, THE DOT; P; H | yes |
+| `cpp_ama_09` | `literal-suffix`; "one-hot encoding", three facts in one sentence; that 1 and at() are refused | S1 | L Introductory: NUMBERS WITH A POINT; Amateur: A ROW OF VALUES: STD::VECTOR; P; H | yes |
+| `cpp_ama_10` | `dot-operator`, `char`, `quote-kinds`, `auto`; "CSV row", "member function"; that other functions than find are refused | S0 | L Introductory: TWO KINDS OF QUOTES; Amateur: THE DOT, LOOPS OVER A ROW, TEXT: STD::STRING; P; H | yes |
+| `cpp_int_01` | `data-member`, `literal-suffix`, `struct`; what a struct is; the order of the members; that 0 and {} are refused for 0.0f | S1 | L Introductory: NUMBERS WITH A POINT; Intermediate: STRUCT: YOUR OWN TYPE; P; H | yes |
+| `cpp_int_02` | `access-control`, `parameter`, `data-member`; the form with the colon; "empty body"; that a default for count_ is refused | S0 | L Introductory: FUNCTIONS FROM ZERO; Intermediate: CLASS, STRUCT: YOUR OWN TYPE, CONSTRUCTORS; P; H | yes |
+| `cpp_int_03` | `data-member`, `member-function`, `return-value`, `container-size`, `dot-operator`, `struct`; where const stands | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: THE DOT; Intermediate: STRUCT: YOUR OWN TYPE, FUNCTIONS INSIDE A STRUCT; P; H | yes |
+| `cpp_int_04` | `data-member`, `dot-operator`, `braced-return`, `function`, `parameter`, `return-value`, `struct`; how an operator is written; "component-wise" | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: THE DOT; Intermediate: STRUCT: YOUR OWN TYPE, OPERATORS FOR YOUR OWN TYPES; P; H | yes |
+| `cpp_int_05` | `data-member`, `member-function`, `parameter`, `row-major`, `return-reference`, `precedence`, `struct`, `return-value`; that at() is refused | S0 | L Introductory: FUNCTIONS FROM ZERO, DIVIDING; Intermediate: STRUCT: YOUR OWN TYPE, FUNCTIONS INSIDE A STRUCT, A TABLE IN ONE ROW; P; H | yes |
+| `cpp_int_06` | `struct`; what a destructor looks like; that it stands alone in the struct | S1 | L Intermediate: STRUCT: YOUR OWN TYPE, DESTRUCTORS; P; H | yes |
+| `cpp_int_07` | `data-member`, `dot-operator`, `reference`, `quote-kinds`, `function`, `parameter`, `return-value`, `struct`; how operator<< is written; that two statements are refused | S0 | L Introductory: TWO KINDS OF QUOTES, FUNCTIONS FROM ZERO; Amateur: THE DOT, A SECOND NAME FOR A BOX; Intermediate: STRUCT: YOUR OWN TYPE, PRINTING YOUR OWN TYPES; P; H | yes |
+| `cpp_int_08` | `data-member`, `compound-assignment`, `auto`, `reference`, `this-pointer`, `function`, `parameter`, `return-value`; which type stands in front | S0 | L Introductory: LOOPS FROM ZERO, FUNCTIONS FROM ZERO; Amateur: LOOPS OVER A ROW, A SECOND NAME FOR A BOX; Intermediate: STRUCT: YOUR OWN TYPE, THE OBJECT ITSELF; P; H | yes |
+| `cpp_int_09` | `auto`, `parameter`, `return-value`, `deduced-return-type`, `std-max`, `literal-suffix`; how a lambda is written; that [&] is refused | S0 | L Introductory: FUNCTIONS FROM ZERO, NUMBERS WITH A POINT; Amateur: LOOPS OVER A ROW; Intermediate: LAMBDAS; P; H | yes |
+| `cpp_int_10` | `data-member`, `member-function`, `parameter`, `return-value`, `precedence`, `struct`; that a default and another order of the members are refused | S0 | L Introductory: FUNCTIONS FROM ZERO, DIVIDING; Intermediate: STRUCT: YOUR OWN TYPE, FUNCTIONS INSIDE A STRUCT; P; H | yes |
+| `cpp_exp_01` | `function`, `parameter`, `return-value` | S0 | L Introductory: FUNCTIONS FROM ZERO; Experienced: TEMPLATES; P; H | yes |
+| `cpp_exp_02` | `heap`, `function-call`, `auto`, `struct`; the call of make_unique; "default-constructed" | S1 | L Introductory: FUNCTIONS FROM ZERO; Amateur: LOOPS OVER A ROW; Intermediate: STRUCT: YOUR OWN TYPE; Experienced: SMART POINTERS; P; H | yes |
+| `cpp_exp_03` | "rvalue" in hint 2; what a buffer is; that a second line is refused | S2 | L Experienced: MOVE SEMANTICS; P; H | yes |
+| `cpp_exp_04` | `data-member`, `dot-operator`, `struct`; "lvalue" in hint 2; "throw"; the order of the pieces | S0 | L Amateur: THE DOT; Intermediate: STRUCT: YOUR OWN TYPE; Experienced: MOVE CONSTRUCTORS; P; H | yes |
+| `cpp_exp_05` | `argument`, `auto` | S1 | L Introductory: FUNCTIONS FROM ZERO; Amateur: LOOPS OVER A ROW; Experienced: SMART POINTERS; P; H | yes |
+| `cpp_exp_06` | `reference`, `thread`, `mutex`, `block-scope`, `increment`; the line with lock_guard; that `std::lock_guard lock(m)` and { } around the lines are refused | S1 | L Introductory: LOOPS FROM ZERO; Amateur: A SECOND NAME FOR A BOX; Experienced: RAII LOCKS; P; H | yes |
+| `cpp_exp_07` | `data-member`, `iterator`, `value-initialisation`, `return-value`, `class-template`, `struct`, `dot-operator`; that T(0) is refused | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: ADDING UP A ROW, THE DOT; Intermediate: STRUCT: YOUR OWN TYPE; Experienced: A STRUCT WITH AN OPEN TYPE; P; H | yes |
+| `cpp_exp_08` | `reference`, `dot-operator`, `push-back` | S0 | L Amateur: A SECOND NAME FOR A BOX, THE DOT; Experienced: MOVE SEMANTICS; P; H | yes |
+| `cpp_exp_09` | `std-array`, `function`, `iterator`, `inner-product`, `literal-suffix`, `parameter`, `return-value`, `dot-operator` | S0 | L Introductory: FUNCTIONS FROM ZERO, NUMBERS WITH A POINT; Amateur: ADDING UP A ROW, THE DOT; Experienced: AN OPEN NUMBER, MULTIPLY IN PAIRS; P; H | yes |
+| `cpp_exp_10` | `reference`, `iterator`, `half-open-range`, `return-value`, `dot-operator`; transform over two rows; "SGD step"; that cbegin() is refused | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: A SECOND NAME FOR A BOX, ADDING UP A ROW, THE DOT; Experienced: ALGORITHMS WITH CAPTURES; P; H | yes |
+| `cpp_mas_01` | `function`, `parameter`, `return-value`, `ceiling-division`, `parentheses`; "cover" | S0 | L Introductory: FUNCTIONS FROM ZERO, DIVIDING; Master: ROUNDING UP, WORK FOR THE COMPILER; P; H | yes |
+| `cpp_mas_02` | `sizeof`, `byte`, `equality`; the form static_assert(question, message); whether the full stop belongs to the message | S0 | L Introductory: ASKING QUESTIONS; Master: CHECKS AT COMPILE TIME; P; H | yes |
+| `cpp_mas_03` | `type-trait`, `function`, `parameter`, `return-value`; "SFINAE", "activations"; what `= 0` is for | S0 | L Introductory: FUNCTIONS FROM ZERO; Master: CHOOSING CODE BY TYPE, A TEMPLATE FOR SOME TYPES ONLY; P; H | yes |
+| `cpp_mas_04` | `function`, `type-trait`, `return-value`, `literal-suffix`, `scientific-notation`; "layer norm" | S0 | L Introductory: FUNCTIONS FROM ZERO, NUMBERS WITH A POINT; Master: CHOOSING CODE BY TYPE; P; H | yes |
+| `cpp_mas_05` | `data-member`, `alignment`, `byte`, `built-in-array`, `struct`; where alignas stands; "activations"; that first values are refused | S1 | L Amateur: BUILT-IN ARRAYS; Intermediate: STRUCT: YOUR OWN TYPE; Master: WHERE DATA STARTS, CHECKS AT COMPILE TIME; P; H | yes |
+| `cpp_mas_06` | `row-major`, `parentheses`; "contiguously", "scale" | S1 | L Introductory: DIVIDING; Intermediate: A TABLE IN ONE ROW; Master: A TABLE WITH MORE THAN TWO SIDES; P; H | yes |
+| `cpp_mas_07` | `reallocation`, `dot-operator`, `push-back`; "capacity" | S1 | L Amateur: THE DOT; Master: ROOM FOR MORE; P; H | yes |
+| `cpp_mas_08` | `pointer`, `intrinsic`, `function-call`; the order of _mm256_storeu_ps(to, value) | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: POINTERS; Master: EIGHT NUMBERS AT ONCE; P; H | yes |
+| `cpp_mas_09` | `pointer`, `pointer-indexing`, `row-major`, `for-loop`, `loop-counter`, `comparison`, `compound-assignment`, `increment`; "matmul"; loops inside loops | S0 | L Introductory: LOOPS FROM ZERO, ASKING QUESTIONS; Amateur: POINTERS; Intermediate: A TABLE IN ONE ROW; Master: THE ORDER OF LOOPS; P; H | yes |
+| `cpp_mas_10` | `function`, `parameter`, `std-count`, `iterator`, `half-open-range`, `char`, `quote-kinds`, `return-value`, `dot-operator`; "tokens"; that a box for the result is refused | S0 | L Introductory: FUNCTIONS FROM ZERO, TWO KINDS OF QUOTES; Amateur: ADDING UP A ROW, THE DOT; Master: LOOKING AT TEXT; P; H | yes |
 
 ## CUDA
 

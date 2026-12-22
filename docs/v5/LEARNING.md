@@ -32,7 +32,7 @@ Contents: 0 decisions, contract problems, open questions. 1 the beginner and the
 
 | # | Question | Default |
 |---|---|---|
-| LQ1 | Should coach text also cover the first Introductory questions? | Yes for `cpp_intro_01` to `cpp_intro_04` in v5.0.0 (the pilot track); other tracks in v5.1. It changes only the text after a failed grade. |
+| LQ1 | Should coach text also cover the first Introductory questions? | Yes for `cpp_intro_01` to `cpp_intro_04` in v5.0.0 (the pilot track); other tracks in v5.1. It changes only the text after a failed grade. Done in chunk 11: the field `coach` of these four, as in a beginner item; without a text that fits, the grader's own detail stays (`tests/core_coach.mjs`). |
 | LQ2 | Can a beginner get stuck on an item? | No. `show` works after 2 misses in every format, `write` included, and prints the answer and why. The learner still enters it to finish the item. |
 | LQ3 | A raw-pointer section in the C++ Amateur lesson? It would serve C++ Master, CUDA and HIP at once (5.7). | Yes, and it is required (L-51): L-30 does not let the book alone teach `pointer` for `cpp_mas_08` and `cpp_mas_09`. The CUDA and HIP beginner tiers teach pointers themselves either way. |
 | LQ4 | HIP learners have cleared CUDA Intermediate. Do they need GPU-from-zero? | F4 says yes. C3 marks the tier cleared once any HIP core item is done, and the exam is the fast way past. The first page says so in one line. |
@@ -1064,7 +1064,7 @@ So 12 beginner-level ideas and 19 later ones have no explanation in the terminal
 | Id | Requirement | Acceptance check |
 |---|---|---|
 | L-31 | K1-K7 are hard failures for a track from the merge of its audit chunk (`HARD` in the test). Before that they print a notice. A map that is broken is an error from the start: its shape, an id or a place that does not exist, L-26, L-28, L-29. The one exception is the book probe in K2, which waits for `final: true`. | CI log. |
-| L-32 | The check has teeth. | Four mutations each turn it red: delete the ASKING QUESTIONS section; move page 3 after item 8; drop `static-cast` from `cpp_intro_09`; change a `probe` word in the lesson. The test makes them on copies in memory at every full run, with one more for each rule in the C++ part, and joint ones: C++ or CUDA forgets what a HIP question needs, a CUDA beginner item leans on C++ Amateur, a HIP one on CUDA; and in each of the seven tracks a lesson section is emptied, a line of `assumes` is missing, and an idea is not listed though the key has its token. Until the C++ audit writes ASKING QUESTIONS, the copy gets one. |
+| L-32 | The check has teeth. | Four mutations each turn it red: delete the ASKING QUESTIONS section; move page 3 after item 8; drop `static-cast` from `cpp_intro_09`; change a `probe` word in the lesson. The test makes them on copies in memory at every full run, with one more for each rule in the C++ part, and joint ones: C++ or CUDA forgets what a HIP question needs, a CUDA beginner item leans on C++ Amateur, a HIP one on CUDA; and in each of the seven tracks a lesson section is emptied, a line of `assumes` is missing, and an idea is not listed though the key has its token. |
 
 ### 4.6 Four ids this tier brought to the book's list
 
@@ -1140,7 +1140,7 @@ Steps per question, in this order:
 | L-34 | A rewritten prompt asks for exactly the same answers. | The full existing suites pass with no changed expectation. |
 | L-35 | Every one of the 350 has a row in the audit table (`docs/v5/AUDIT.md`): id, assumed and untaught, severity, fix, done. | K6, and a row count (`tests/audit_check.py`, for the tracks in `HARD`). |
 | L-36 | At release: no S0 anywhere, no S1 in Introductory and Amateur, and every other open S1 has a reason. | The table; K1 green. |
-| L-37 | A second reader who did not write the fix audits the questions again, blind. If more than 1 of the 10 of a tier differs by a severity step, the whole tier is redone, and a new reader reads it. **Compared is the severity of the text as it ships, on a full blind reading.** Decided by the lead of the build on 2026-12-22, before that reading began and after a first reading, 10 of every 50, had failed on the severity before the fix. Why: the severity before the fix describes a text that no learner will meet. | The tables in `docs/v5/AUDIT.md`, which keep the failed first reading. A reading is closed only when every tier has at most 1 of 10 different (`tests/audit_check.py`); notes in the PR. |
+| L-37 | A second reader who did not write the fix audits the questions again, blind. If more than 1 of the 10 of a tier differs by a severity step, the whole tier is redone, and a new reader reads it. **Compared is the severity of the text as it ships, on a full blind reading.** Decided by the lead of the build on 2026-12-22, before that reading began and after a first reading, 10 of every 50, had failed on the severity before the fix. Why: the severity before the fix describes a text that no learner will meet. | The tables in `docs/v5/AUDIT.md`, which keep the failed first reading. A reading is closed only when every tier has at most 1 of 10 different (`tests/audit_check.py`); notes in the PR. A track that nobody has read yet has one row there, `open: ` and the reason, and no counts. |
 
 ### 5.4 Result: the 70 Introductory questions
 
@@ -1303,7 +1303,7 @@ Each new section goes before the first question that needs it. No example may pa
 | YES OR NO, DOING SUMS | javascript | `true` and `false`; `/`, and which sign comes first | 100 |
 | FUNCTIONS FROM ZERO, ASKING QUESTIONS, LOOPS, SHORT FUNCTIONS | javascript, at the start of **Amateur** | no Introductory question needs them, and 37 of the 50 questions rest on them; a table with one row per round for a loop, for `map` and for `reduce` | 650 |
 
-About 1,700 new words in all, on top of the rewritten text. (Chunk 10 needed more. Its Introductory lessons have, above the `---` line and with their examples, 1,017 words in Python, 657 in SQL, 985 in JavaScript and 1,205 in Rust.) The C++ lesson grows by about 450 words, on top of the 500-700 the plan names. That is long for one screen, so the lesson is split under clear headers and hint 2 of each question names its header.
+About 1,700 new words in all, on top of the rewritten text. (Chunk 10 needed more. Its Introductory lessons have, above the `---` line and with their examples, 1,017 words in Python, 657 in SQL, 985 in JavaScript and 1,205 in Rust.) The C++ lesson grows by about 450 words, on top of the 500-700 the plan names. That is long for one screen, so the lesson is split under clear headers and hint 2 of each question names its header. (Chunk 11: 1,700 words above the `---` line, with code and tables, in 12 sections. `void` has a section of its own, FUNCTIONS THAT GIVE NOTHING BACK, and so has `if`, which no C++ question needs before Master, but CUDA and HIP do from Amateur on. The C++ questions of 5.7 are done under the headers named in `concepts.json`.)
 
 ### 5.7 Head start for the later C++ tiers
 

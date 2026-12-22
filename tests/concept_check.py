@@ -43,7 +43,7 @@ COUNTS = {"core": 50, "item": 10, "exam": 36}
 
 # Tracks whose audit is done: K1-K7 are failures there (L-31), and so are the rules of tests/audit_check.py.
 # Chunk 11 adds C++, CUDA and HIP.
-HARD: tuple[str, ...] = ("python", "sql", "javascript", "rust")
+HARD: tuple[str, ...] = ("python", "sql", "javascript", "rust", "cpp")
 
 # 4.2: the last tier of another track that a question may lean on. `reach` in concepts.json says the same.
 REACH = {"cuda": {"beginner": {"cpp": "introductory"}, "core": {"cpp": "intermediate"}},
@@ -575,7 +575,6 @@ def show(r: Report, c: Checker | None, tracks: tuple[str, ...], brief: bool) -> 
 
 # ------------------------------------------------------------------ the check has teeth (L-32)
 
-ASKING = ["", "# ASKING QUESTIONS", "", "  A comparison sign asks a question about two values.", "  The answer, true or false, can go in a box."]
 
 
 def reading_errors(w: World) -> list[str]:
@@ -676,17 +675,6 @@ def selftest(doc: dict, w: World) -> list[str]:
     cpp = ("cpp",)
     lesson = lambda w2: w2.lessons["cpp"]["introductory"]
 
-    def add_asking(d: dict, w2: World) -> None:
-        """Until the audit writes the section (LEARNING.md 5.6), a copy gets one, with its two places."""
-        if "# ASKING QUESTIONS" not in lesson(w2):
-            w2.lessons["cpp"]["introductory"] += "\n".join(ASKING)
-        parts = " ".join(x for _, x in w2.lesson_parts("cpp", "introductory")["ASKING QUESTIONS"])
-        for cid, probe in (("comparison", ASKING[3]), ("comparison-result", ASKING[4])):
-            e = d["tracks"]["cpp"][cid]
-            if not any(p["ref"].startswith("introductory#") for p in e["taught"]) and probe in parts:
-                e["taught"].insert(0, {"kind": "lesson", "ref": "introductory#ASKING QUESTIONS", "probe": probe.strip()})
-                e["tier"] = "introductory"
-
     def cut_asking(d: dict, w2: World) -> None:
         text = lesson(w2)
         a = text.index("# ASKING QUESTIONS")
@@ -699,8 +687,9 @@ def selftest(doc: dict, w: World) -> list[str]:
 
     def cut_asking_and_places(d: dict, w2: World) -> None:
         cut_asking(d, w2)
-        drop_places(d, w2, "comparison")
-        drop_places(d, w2, "comparison-result")
+        for cid, e in d["tracks"]["cpp"].items():
+            if any(p["ref"] == "introductory#ASKING QUESTIONS" for p in e["taught"]):
+                drop_places(d, w2, cid)
 
     def change_probe_word(d: dict, w2: World) -> None:
         word = next(p for p in d["tracks"]["cpp"]["static-cast"]["taught"] if p["kind"] == "lesson")["probe"].split()[-1]
@@ -735,13 +724,13 @@ def selftest(doc: dict, w: World) -> list[str]:
         ("L-32: page 3 comes after item 8", move_page, [("K3", "cpp_beg_07", "needs variable-use"), ("K3", "cpp_beg_08", "needs assignment")]),
         ("L-32: static-cast is not listed", lambda d, w2: a(d, "intro_09").remove("static-cast"), [("K5", "cpp_intro_09", "`static_cast`")]),
         ("L-32: a word of a probe changes in the lesson", change_probe_word,
-         [("K2", "introductory#ARITHMETIC AND CASTS", "static-cast"), ("K1", "cpp_intro_09", "needs static-cast")]),
+         [("K2", "introductory#DIVIDING", "static-cast"), ("K1", "cpp_intro_09", "needs static-cast")]),
         ("E64: only the book explains `variable`", lambda d, w2: drop_places(d, w2, "variable"),
          [("K1", "cpp_intro_01", "needs variable, explained nowhere"), ("K1", "cpp_beg_04", "needs variable")]),
         ("L-30: an empty `taught`", lambda d, w2: entry(d, "variable").update(taught=[]), [("K1", "cpp_intro_01", "needs variable")]),
         ("K1: a lesson of a later tier does not count", lambda d, w2: a(d, "intro_01").append("constexpr"),
-         [("K1", "cpp_intro_01", "explained only in master#COMPILE TIME")]),
-        ("K1: an exam question", lambda d, w2: a(d, "bx_01").append("constexpr"), [("K1", "cpp_bx_01", "explained only in master#COMPILE TIME")]),
+         [("K1", "cpp_intro_01", "explained only in master#WORK FOR THE COMPILER")]),
+        ("K1: an exam question", lambda d, w2: a(d, "bx_01").append("constexpr"), [("K1", "cpp_bx_01", "explained only in master#WORK FOR THE COMPILER")]),
         ("K2: `tier` is not the first place", lambda d, w2: entry(d, "int").update(tier="amateur"), [("K2", "int", "`tier` says amateur")]),
         ("K2: a page explains more than the map says", lambda d, w2: drop_places(d, w2, "type", ("page",)), [("K2", "cpp_beg_r2", "explains type")]),
         ("K3: the `why` of an item comes too late for the item", lambda d, w2: entry(d, "newline").update(
@@ -784,10 +773,9 @@ def selftest(doc: dict, w: World) -> list[str]:
     ]
     out = []
     base_doc, base_w = copy.deepcopy(doc), copy.deepcopy(w)
-    add_asking(base_doc, base_w)
     clean = {(x["check"], x["where"], x["text"]) for x in check(base_doc, base_w, cpp)[0].rows}
     if any(k == "map" for k, _, _ in clean) or any(k == "K1" and "needs comparison" in text for k, _, text in clean):
-        out.append("the copy with an ASKING QUESTIONS section must be sound, and explain `comparison`")
+        out.append("the lesson must have a sound ASKING QUESTIONS section that explains `comparison`")
     cases = [(*case, cpp) for case in cases]
     before = {cpp: clean}
     if set(TRACKS) <= set(doc["tracks"]):

@@ -402,7 +402,8 @@ const markerBlock = (tpl, track) => {
   // The audit of v5.0 changes prompts and hints (L-33); no engine reads them, and tests/audit_check.py pins the rest.
   const str = '"(?:[^"\\\\]|\\\\.)*"';
   const texts = new RegExp('"prompt":\\s*' + str + '|"hint":\\s*' + str + '|"hints":\\s*\\[(?:\\s*' + str + ',?)*\\s*\\]', 'g');
-  return a < 0 || b < a ? null : tpl.slice(a, b).replace(texts, '');
+  const coach = new RegExp('\\n\\s*"coach":\\s*\\[(?:\\s*\\[' + str + ',\\s*' + str + '\\],?)*\\s*\\],', 'g');      // LQ1, a new field
+  return a < 0 || b < a ? null : tpl.slice(a, b).replace(coach, '').replace(texts, '');
 };
 for (const t of TRACKS) {
   const a = markerBlock(oldTpl, t), b = markerBlock(newTpl, t);
