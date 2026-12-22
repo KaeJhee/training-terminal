@@ -132,6 +132,9 @@ MUTATIONS = [
     ("R100", "a lit part inside a lit part", BEG, SHELF, SHELF + "  expr {a {b} c}\n", "between spaces"),
     ("R100", "an arrow to nothing", EXP, "stack timer -> A new", "stack timer -> B new"),
     ("R100", "a table before the SQL book (R107)", BEG, SHELF, SHELF + "  table rolls\n"),
+    ("R100", "a list of the code that would lose its braces", BEG, SHELF, SHELF + "  expr {row} = { 4, 7 };\n", "loses its braces"),
+    ("R100", "a mark that stands loose behind a row", BEG, SHELF, SHELF + "  row shelf _ _ new\n", "a mark hangs on its cell"),
+    ("R100", "a part that goes under another name than it had", EXP, "stack timer gone", "stack all gone", "the step before does not show it"),
     ("R105", "a scene that follows nothing", BEG, "follows=two-lines", "follows=two-line", "only a scene follows"),
     ("R105", "a `line` that the block does not have", BEG, SHELF, SHELF + "  line: 4\n", "`line:`"),
     ("R110", "a checkpoint of one question", EXP, TEXTS[EXP][TEXTS[EXP].index("spot: Which line"):].removesuffix("```\n"), ""),
@@ -362,6 +365,27 @@ def shipped_cases() -> None:
     check(len(late) > 10 and not (rows := unopened(texts)), "B63: each idea a card promises to a later section is opened there", str(rows))
     check(unopened({**texts, EXP: texts[EXP].replace("[[capture-by-value|", "[[capture-list|")}) == ["capture-by-value in exp.transform"],
           "B63: an idea of a card of chapter 4 that chapter 5 never opens is red")
+    # From the section about headers on, a program of the book can be built at home: each tool of its code has its
+    # header in the text by then. A tool that this table does not know is red too.
+    tools = {h: names.split() for h, names in {
+        "iostream": "cout boolalpha ostream", "string": "string", "vector": "vector", "algorithm": "sort max transform",
+        "numeric": "accumulate inner_product", "array": "array", "utility": "move", "stdexcept": "runtime_error exception",
+        "memory": "unique_ptr make_unique shared_ptr make_shared weak_ptr", "thread": "thread", "mutex": "mutex lock_guard"}.items()}
+    home = {n: h for h, names in tools.items() for n in names} | {"size_t": ""}
+
+    def homeless(now: dict[str, str]) -> list[str]:
+        dump, order = lint(now, final=True, qids=items)[2]["dump"], list(TITLES["cpp"])
+        at = {}
+        for x in dump["prose"]:
+            for h in re.findall(r"<(\w+)>", x["text"]):
+                at.setdefault(h, order.index(x["section"]) if x["section"] in order else 0)
+        used = {(n, x["section"]) for x in dump["blocks"] for n in re.findall(r"\bstd::(\w+)", x["code"])
+                if order.index(x["section"]) >= order.index("ama.headers")}
+        return sorted(f"std::{n} in {sid}" for n, sid in used if home.get(n) != "" and at.get(home.get(n), 99) > order.index(sid))
+
+    check(not (rows := homeless(texts)), "B43: each tool of chapters 4 and 5 has its header in the text by then", str(rows))
+    check(homeless({**texts, EXP: texts[EXP].replace("`<stdexcept>`", "its header")}) == ["std::exception in exp.errors", "std::runtime_error in exp.errors"],
+          "B43: a tool whose header is never named is red")
     # What readers typed (tests/fixtures/book_replies.json) goes to cells that are there; the gate checks the replies.
     _, _, out = lint(texts, final=True, qids=items)
     cells = [w for w in out["dump"]["widgets"] if w["kind"] == "cell" and w["d"]["form"] == "task"]
