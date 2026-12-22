@@ -2033,6 +2033,18 @@ def indent_block(text: str, prefix: str) -> str:
     return "\n".join(prefix + line if line else line for line in text.rstrip("\n").split("\n"))
 
 
+def drop_comment_lines(text: str, *, label: str, errors: list[str]) -> str:
+    """`text` without the lines that hold only a // comment (E83): the page needs the code, a
+    reader finds the comments in src/. A line inside a template literal is text and must stay.
+    So no literal may span lines here: each line that is kept has an even number of backticks."""
+    kept = [line for line in text.split("\n") if not line.lstrip().startswith("//")]
+    for line in kept:
+        if line.count("`") % 2:
+            errors.append(f"{label}: [E83] a template literal over more than one line: {line.strip()[:60]!r}")
+            return text
+    return "\n".join(kept)
+
+
 def paste_grade_helpers(text: str, helpers: str, *, label: str, errors: list[str]) -> str:
     """Replace the one GRADE_HELPERS marker line in `text` with the helpers,
     indented like the marker. Reports an error unless there is exactly one."""
@@ -4502,11 +4514,13 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     check_vendor_manifest(repo_root, errors=errors)
     check_gitattributes_binary(repo_root, errors=errors)
     helpers = (repo_root / GRADE_HELPERS_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
-    template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), helpers,
+    bare_helpers = drop_comment_lines(helpers, label=GRADE_HELPERS_SRC.as_posix(), errors=errors)
+    template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), bare_helpers,
                                         label="src/index.template.html", errors=errors)
     worker_src = (repo_root / JS_WORKER_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
     worker_src = paste_grade_helpers(worker_src, helpers, label=JS_WORKER_SRC.as_posix(), errors=errors)
     check_js_worker(worker_src, errors=errors)
+    worker_src = drop_comment_lines(worker_src, label=JS_WORKER_SRC.as_posix(), errors=errors)
     for name in VERSIONED_WORKERS.values():
         if not (repo_root / name).is_file():
             errors.append(f"{name}: missing (the page and sw.js load it as {name}?v=<hash>)")

@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mV6kG57T+NB4Cl6rao5Ill82wegBNgDZmbe+kCTBCoA=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HeEIGti+QQdY7wCEhOAttEUfNtpe9/AEOxVj2pAvVaw=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -10649,20 +10649,6 @@
      HELPERS
      ============================================================ */
   // deepEq, truncate, cleanError: src/grade-helpers.js, pasted here by build.py.
-  // grade-helpers.js — the one copy of deepEq / truncate / cleanError.
-  //
-  // build.py pastes this file, indented to match, in three places:
-  //   - src/index.template.html and src/js-worker.js: in place of a line that
-  //     holds only the GRADE_HELPERS marker comment (at build time);
-  //   - pyodide-worker.js, which ships as written: between its GRADE_HELPERS
-  //     and END_GRADE_HELPERS marker lines, rewritten in place.
-  // Edit this file, then run `python build.py`. `build.py --check` fails while
-  // pyodide-worker.js holds an older copy. tests/answer_leak.mjs and
-  // tests/rust_engine_parity.py load the helpers from this file too.
-  //
-  // The helpers live in their own closure and capture the built-ins they use
-  // when this text runs. In the workers that is at boot, before learner code,
-  // so learner code that replaces String or Object.keys cannot change them.
   const { deepEq, truncate, cleanError } = (function () {
     'use strict';
     const StringCtor = String;
@@ -10670,19 +10656,6 @@
     const isArray = Array.isArray;
     const abs = Math.abs;
 
-    // Structural equality for graded values: arrays by index, plain objects by
-    // own enumerable keys, everything else by ===.
-    //
-    // Numbers: equal under === unless `tol` is a positive number, then equal
-    // when |a - b| < tol. The two graders that call this differ on purpose:
-    //   - Python passes 1e-9. Values arrive as converted Python floats, and an
-    //     answer that sums or divides in a different order than the key can
-    //     differ in the last bits; that should not fail a right answer.
-    //   - JavaScript passes nothing (strict). Its float questions use an
-    //     `approx` assertion with an explicit `tol`; a binding/call answer must
-    //     match exactly, as it always has.
-    // Before v4.2 these were two functions (deepEq, jsDeepEq) that differed only
-    // in that line. Grading is unchanged for both tracks.
     function deepEq(a, b, tol) {
       if (a === b) return true;
       if (typeof a !== typeof b) return false;
@@ -10702,19 +10675,11 @@
       return false;
     }
 
-    // Shorten text for a one-line message: at most n characters, ending in an
-    // ellipsis (U+2026) when cut.
     function truncate(s, n = 120) {
       s = StringCtor(s);
       return s.length > n ? s.slice(0, n - 1) + '\u2026' : s;
     }
 
-    // An error as at most 3 non-empty lines, joined with the indent the
-    // terminal uses for continuation lines. `keep` picks which 3:
-    //   'head' (default) — JavaScript: the message leads with the useful line.
-    //   'tail'           — Python: a traceback ends with `Type: message`, and
-    //                      its first line is always "Traceback (most recent
-    //                      call last):".
     function cleanError(e, keep) {
       const msg = StringCtor((e && e.message) || e);
       const lines = msg.split('\n').map((l) => l.trimEnd()).filter((l) => l.length);
@@ -19012,37 +18977,10 @@
     }
   }
 
-  JsEngine.BOOT_SOURCE = `// js-worker.js — runs INSIDE the worker on startup (browser or worker_threads).
-// Applies the sandbox, then waits for ONE message carrying a private
-// MessagePort plus the code to run. It replies only on that port.
-//
-// build.py inlines this file into index.html as JsEngine.BOOT_SOURCE (a
-// template literal; it escapes \\, \` and \${), and the page turns that string
-// into a Blob URL per run. The browser never loads this file by URL. Edit it
-// as plain JS, then run \`python build.py\`. No closing script tag in here:
-// it would end the page's inline script (build.py --check rejects one).
-//
-// INTEGRITY MODEL (v4.1)
-// - Everything below lives inside one IIFE, so learner code (which runs via
-//   indirect eval at global scope) cannot name or overwrite any helper here.
-// - The worker never receives expected values. It runs setup + learner code,
-//   reads the expression the assertion names, and returns plain data. The
-//   PAGE grades it (JsEngine on the main thread). Forging a pass from inside
-//   the worker therefore means producing the expected value, which is the
-//   same as answering the question.
-// - The reply port arrives in the first message and is captured (with a
-//   bound postMessage) before any learner code runs. Learner code can call
-//   self.postMessage, but the page does not listen on that channel.
-// - Top-level \`return\` in learner code is rejected: the reads are handed to a
-//   per-run, randomly named seal function, and the result only counts if the
-//   wrapper returned the seal's private token.
-
+  JsEngine.BOOT_SOURCE = `
 (function () {
 'use strict';
 
-// ============================================================================
-// PRIMORDIALS — captured before learner code can patch them.
-// ============================================================================
 
 const G = globalThis;
 const ObjectKeys = Object.keys;
@@ -19059,22 +18997,6 @@ const weakSetHas = WeakSet.prototype.has;
 const weakSetAdd = WeakSet.prototype.add;
 const getRandomValues = (G.crypto && G.crypto.getRandomValues) ? G.crypto.getRandomValues.bind(G.crypto) : null;
 
-// deepEq, truncate, cleanError: src/grade-helpers.js, pasted here by build.py
-// (only cleanError is used in the worker; it keeps an error's first 3 lines).
-// grade-helpers.js — the one copy of deepEq / truncate / cleanError.
-//
-// build.py pastes this file, indented to match, in three places:
-//   - src/index.template.html and src/js-worker.js: in place of a line that
-//     holds only the GRADE_HELPERS marker comment (at build time);
-//   - pyodide-worker.js, which ships as written: between its GRADE_HELPERS
-//     and END_GRADE_HELPERS marker lines, rewritten in place.
-// Edit this file, then run \`python build.py\`. \`build.py --check\` fails while
-// pyodide-worker.js holds an older copy. tests/answer_leak.mjs and
-// tests/rust_engine_parity.py load the helpers from this file too.
-//
-// The helpers live in their own closure and capture the built-ins they use
-// when this text runs. In the workers that is at boot, before learner code,
-// so learner code that replaces String or Object.keys cannot change them.
 const { deepEq, truncate, cleanError } = (function () {
   'use strict';
   const StringCtor = String;
@@ -19082,19 +19004,6 @@ const { deepEq, truncate, cleanError } = (function () {
   const isArray = Array.isArray;
   const abs = Math.abs;
 
-  // Structural equality for graded values: arrays by index, plain objects by
-  // own enumerable keys, everything else by ===.
-  //
-  // Numbers: equal under === unless \`tol\` is a positive number, then equal
-  // when |a - b| < tol. The two graders that call this differ on purpose:
-  //   - Python passes 1e-9. Values arrive as converted Python floats, and an
-  //     answer that sums or divides in a different order than the key can
-  //     differ in the last bits; that should not fail a right answer.
-  //   - JavaScript passes nothing (strict). Its float questions use an
-  //     \`approx\` assertion with an explicit \`tol\`; a binding/call answer must
-  //     match exactly, as it always has.
-  // Before v4.2 these were two functions (deepEq, jsDeepEq) that differed only
-  // in that line. Grading is unchanged for both tracks.
   function deepEq(a, b, tol) {
     if (a === b) return true;
     if (typeof a !== typeof b) return false;
@@ -19114,19 +19023,11 @@ const { deepEq, truncate, cleanError } = (function () {
     return false;
   }
 
-  // Shorten text for a one-line message: at most n characters, ending in an
-  // ellipsis (U+2026) when cut.
   function truncate(s, n = 120) {
     s = StringCtor(s);
     return s.length > n ? s.slice(0, n - 1) + '\\u2026' : s;
   }
 
-  // An error as at most 3 non-empty lines, joined with the indent the
-  // terminal uses for continuation lines. \`keep\` picks which 3:
-  //   'head' (default) — JavaScript: the message leads with the useful line.
-  //   'tail'           — Python: a traceback ends with \`Type: message\`, and
-  //                      its first line is always "Traceback (most recent
-  //                      call last):".
   function cleanError(e, keep) {
     const msg = StringCtor((e && e.message) || e);
     const lines = msg.split('\\n').map((l) => l.trimEnd()).filter((l) => l.length);
@@ -19140,35 +19041,20 @@ function put(obj, key, value) {
   defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
 }
 
-// ============================================================================
-// SANDBOX CONFIG
-// ============================================================================
 
-// The execution time cap (JS_EXEC_CAP_MS) is enforced by the page, which
-// terminates this worker; a busy loop here cannot be interrupted from inside.
 const SANDBOX_LIMITS = {
   maxNestedWorkers: 0,
 };
 
 const SANDBOX_DELETIONS = [
-  // Network egress
   'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'importScripts',
-  // Cross-context messaging — MessageChannel KEPT
   'BroadcastChannel',
-  // Persistent storage
   'indexedDB', 'Cache', 'caches',
-  // UI side effects
   'Notification',
 ];
 
-// ============================================================================
-// SANDBOX APPLICATION — runs once at boot, before any user code.
-// ============================================================================
 
 function nuke(prop) {
-  // Delete the name on globalThis AND on every prototype up the chain.
-  // Shadowing globalThis.fetch is not enough: WorkerGlobalScope.prototype.fetch
-  // is still reachable via Object.getPrototypeOf.
   let obj = G;
   const seen = [];
   while (obj && seen.indexOf(obj) === -1) {
@@ -19249,9 +19135,6 @@ function installWorkerProxy() {
 }
 
 function lockStackTraceApi() {
-  // V8's structured stack traces (Error.prepareStackTrace) hand out function
-  // objects for sloppy frames, which would expose the wrapper's source and
-  // with it the seal name. Pin the hook to undefined.
   try {
     defineProperty(Error, 'prepareStackTrace', {
       value: undefined, writable: false, configurable: false,
@@ -19259,11 +19142,6 @@ function lockStackTraceApi() {
   } catch (_) {}
 }
 
-// Learner code runs in a sloppy function, so a learner function can reach
-// the wrapper through \`fn.caller\` (V8 gives sloppy functions a
-// non-configurable own \`caller\`). The wrapper's source names the seal, so
-// hide the source of functions registered here: toString() on them returns
-// a native-code stub. The real toString is only held in this closure.
 function hideSourceOf(fn) { reflectApply(weakSetAdd, HIDDEN_SOURCE, [fn]); }
 function lockFunctionSource() {
   const toString = function toString() {
@@ -19279,8 +19157,6 @@ function lockFunctionSource() {
 }
 
 function applySandbox() {
-  // Patches FIRST (they read existing API surface before it's gutted), then
-  // deletions. Ordering matters for crypto / performance / navigator.
   installCryptoAllowlist();
   installPerformanceAllowlist();
   installNavigatorPatch();
@@ -19288,15 +19164,11 @@ function applySandbox() {
   lockStackTraceApi();
   lockFunctionSource();
   for (const prop of SANDBOX_DELETIONS) nuke(prop);
-  // Older builds passed a marker on a global; make sure nothing is left there.
   try { delete G.GHOST_MARKER; } catch (_) {}
 }
 
 applySandbox();
 
-// ============================================================================
-// CHANNEL — the first inbound message carries the private reply port.
-// ============================================================================
 
 let handled = false;
 
@@ -19305,8 +19177,6 @@ async function onFirstMessage(data) {
   handled = true;
   const port = data && data.port;
   if (!port || typeof port.postMessage !== 'function') return;
-  // Bound now, before learner code runs: patching MessagePort.prototype
-  // later does not affect this function.
   const send = port.postMessage.bind(port);
   const kind = data.kind;
   if (kind !== 'evaluate' && kind !== 'preview') return;
@@ -19319,7 +19189,6 @@ async function onFirstMessage(data) {
   }
   try { send(out); }
   catch (e) {
-    // e.g. DataCloneError from something toPlain did not anticipate.
     send({ kind: 'result', error: 'could not report the result: ' + cleanError(e), stdout: '' });
   }
 }
@@ -19327,14 +19196,10 @@ async function onFirstMessage(data) {
 if (typeof self !== 'undefined' && typeof self.addEventListener === 'function') {
   self.onmessage = (e) => { self.onmessage = null; onFirstMessage(e.data); };
 } else {
-  // Node worker_threads (test harness).
   const { parentPort } = require('worker_threads');
   parentPort.once('message', onFirstMessage);
 }
 
-// ============================================================================
-// USER CODE EXECUTION
-// ============================================================================
 
 function randomIdent() {
   let hex = '';
@@ -19348,24 +19213,7 @@ function randomIdent() {
   return '__ghost_seal_' + hex;
 }
 
-// =====================================================================
-// runUserCode — execute setup + user code and evaluate the read
-// expression IN THE SAME SCOPE.
-//
-// User code runs inside an async arrow function. Top-level \`const\` and
-// \`let\` declarations are visible to the read because the read expression
-// is concatenated INSIDE the same function body. (Indirect eval at global
-// scope would only leak \`var\` declarations.)
-//
-//   - Top-level \`await\` works (the wrapper is async).
-//   - User declarations don't pollute globalThis.
-//   - Top-level \`return\` is an error, as in a real script: the wrapper only
-//     counts if it returns the seal token.
-//   - Top-level \`throw\` propagates as a user-code error.
-// =====================================================================
 async function runUserCode(userCode, setupCode, read) {
-  // Stdout capture: replace console with a buffer-pushing facade. Frozen so
-  // user code can't restore the real console mid-run.
   const stdoutLines = [];
   const log = (...a) => { put(stdoutLines, stdoutLines.length, a.map(stringifyArg).join(' ')); };
   const consoleFacade = Object.freeze({ log, info: log, warn: log, error: log, debug: log });
@@ -19376,9 +19224,6 @@ async function runUserCode(userCode, setupCode, read) {
   } catch (_) { /* ok if already frozen on retry */ }
   const stdoutText = () => stdoutLines.join('\\n');
 
-  // The read: one expression (variable name, call, or expression), wrapped
-  // in its own try/catch so an undefined binding or thrown getter is
-  // reported, not fatal. It may use await (safe_predict, delayed_increment).
   const expr = (read && typeof read.expr === 'string') ? read.expr : null;
   const readSrc = expr === null ? 'null' :
     'await (async function(){ try { var __v=(' + expr + ');' +
@@ -19426,13 +19271,6 @@ async function runUserCode(userCode, setupCode, read) {
   return out;
 }
 
-// ============================================================================
-// VALUE TRANSPORT — reduce a learner value to structured-clone-safe data that
-// the page's deepEq treats exactly like the original: own enumerable keys for
-// objects (Map/Set/Date have none), index-by-index for arrays. Functions,
-// symbols, cycles, and very deep values become marker strings that never
-// equal an expected value.
-// ============================================================================
 
 const UNCLONABLE = '\\u0000ghost:';
 
@@ -19461,10 +19299,6 @@ function toPlain(v, depth, seen) {
   }
 }
 
-// Display form of a value for "got ..." feedback and Run previews. JSON-like,
-// but NaN, Infinity, -0 and undefined print as themselves: JSON.stringify
-// turns them into null, which hides exactly the bug some questions teach
-// (js_mas_07's NaN from a shadowed parameter).
 function showValue(v) {
   const seen = [];
   const fmt = (x, depth) => {

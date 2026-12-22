@@ -504,7 +504,7 @@ Messages carry the rule: `[E77.n]`, or `[L-38]` and `[L-39]` for the voice lints
 
 | File | Raw | Gzip |
 |---|---|---|
-| `index.html`, growth over v4.5.0: engine and flow, and the reader's host part (measured after chunk 13: 22 KB / 6.7 KB, history and loading cost more than the 12 / 4 first planned) | 160 KB | 48 KB (80 / 22 at first, 130 / 40 after chunk 2, 160 / 48 after chunk 13, for the audit's prompts and small fixes; that is 11% over v4.5.0. Do not raise it again: trim) |
+| `index.html`, growth over v4.5.0: engine and flow, and the reader's host part (measured after chunk 13: 22 KB / 6.7 KB, history and loading cost more than the 12 / 4 first planned) | 160 KB | 48 KB (80 / 22 at first, 130 / 40 after chunk 2, 160 / 48 after chunk 13, for the audit's prompts and small fixes; that is 11% over v4.5.0. Do not raise it again: trim. After chunk 11 the build leaves the comment lines of `js-worker.js` and `grade-helpers.js` out of the page) |
 | `beginner-bundle.js` (7 tracks by 46 items and up to 4 pages; the index of E84) | 420 KB | 110 KB |
 | `book-reader.js` | 100 KB | 30 KB |
 | `book-reader.css` | 30 KB | 8 KB |
