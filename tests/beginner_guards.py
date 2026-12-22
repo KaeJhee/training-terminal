@@ -454,6 +454,10 @@ def switch_cases() -> None:
 
 def book_cases() -> None:
     install(ITEMS, POOL)
+    # Every chapter of the C++ book is written, so its last one goes away for the two rows about an unwritten book.
+    last = CONTENT / "books" / "cpp" / "06-mas.md"
+    text_of_last = read(last)
+    (TREE / last).unlink()
     code, out = build("--check")
     check(code == 0 and "[B62] no text yet" in out and "Notices" in out, "E85: an unwritten book is a printed notice", out)
     book = json.loads(read(BOOK))
@@ -470,6 +474,7 @@ def book_cases() -> None:
     first = book["chapters"][0]["sections"]
     n_var = [s["id"] for s in first].index("beg.variables")
     broken("B62", "the same book with `final: true`", lambda d: d.update(final=True))
+    write(last, text_of_last)
     broken("B60", "59 sections", lambda d: d["chapters"][0]["sections"].pop(2))
     broken("B60", "a section id of another chapter", lambda d: d["chapters"][0]["sections"][2].update(id="intro.first-program"))
     broken("B60", "a repeated section id", lambda d: d["chapters"][0]["sections"][2].update(id="beg.program"))
