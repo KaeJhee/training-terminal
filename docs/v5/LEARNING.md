@@ -1028,7 +1028,7 @@ The core rows matter. Example: `hip_intro_01` needs `sizeof`. The HIP Introducto
 | L-29 | For a core question `assumes` lists 3-10 ids. It includes words used in the prompt, not only pieces of the answer. | Lint and review. |
 | L-30 | A book section alone does not count as taught, because the book is optional and six tracks have none. It is a failure, not a notice. (C6 as adopted, README section 3.) | K1, with a concept whose only place is `book`. |
 
-Expected size: C++ 224 ids (`BOOK-CPP.md` section 3), of which 145 are in the table below; other tracks 80-130 each.
+Expected size: C++ 224 ids (`BOOK-CPP.md` section 3), of which 145 are in the table below; other tracks 75-130 each (SQL has 76: JSON, upsert and STRICT tables are taught, but no question needs them, L-25).
 
 ### 4.4 The C++ list, beginner to master
 
