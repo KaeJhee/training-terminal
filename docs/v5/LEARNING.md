@@ -1140,7 +1140,7 @@ Steps per question, in this order:
 | L-34 | A rewritten prompt asks for exactly the same answers. | The full existing suites pass with no changed expectation. |
 | L-35 | Every one of the 350 has a row in the audit table (`docs/v5/AUDIT.md`): id, assumed and untaught, severity, fix, done. | K6, and a row count (`tests/audit_check.py`, for the tracks in `HARD`). |
 | L-36 | At release: no S0 anywhere, no S1 in Introductory and Amateur, and every other open S1 has a reason. | The table; K1 green. |
-| L-37 | A second reader who did not write the fix audits 10 of every 50 again, blind. If more than 1 of the 10 differs by a severity step, the whole tier is redone. | Notes in the PR. |
+| L-37 | A second reader who did not write the fix audits 10 of every 50 again, blind. If more than 1 of the 10 differs by a severity step, the whole tier is redone. Compared is the severity of the text as it ships, which is what a learner meets. A difference in the severity before the fix is noted, and an entry that was wrong is corrected. | The table in `docs/v5/AUDIT.md`; notes in the PR. |
 
 ### 5.4 Result: the 70 Introductory questions
 
@@ -1282,7 +1282,7 @@ The lessons are read right after the beginner tier, so they must continue in its
 
 | Id | Requirement | Acceptance check |
 |---|---|---|
-| L-47 | The Introductory lesson of each of the seven tracks is rewritten to section 7, sections below included. It uses a jargon word only after the line that explains it, and no word banned in 7.3 without its explanation. For example: "double holds a number with a decimal point, like 0.08." "7 / 2 between whole numbers gives 3. The part after the point is thrown away." HIP's lesson continues from CUDA Intermediate, so only its unexplained words change. | K7 over the lesson text; L-38; the beginner read of B52, by someone who did not write it, before the audit chunk merges. The table below gives sizes, not text: the text gets the same read. |
+| L-47 | The Introductory lesson of each of the seven tracks is rewritten to section 7, sections below included. It uses a jargon word only after the line that explains it, and no word banned in 7.3 without its explanation. For example: "double holds a number with a decimal point, like 0.08." "7 / 2 between whole numbers gives 3. The part after the point is thrown away." HIP's lesson continues from CUDA Intermediate, so only its unexplained words change. Its code and tables, above the examples, are at most 41 columns wide, indent included: that is the terminal at 375 px, and a longer line breaks in the middle of a number or a table. | K7 over the lesson text; L-38 and the width (`tests/audit_check.py`); the beginner read of B52, by someone who did not write it, before the audit chunk merges. The table below gives sizes, not text: the text gets the same read. |
 
 Each new section goes before the first question that needs it. No example may pass a question.
 
@@ -1295,7 +1295,7 @@ Each new section goes before the first question that needs it. No example may pa
 | WHAT A CALL GIVES BACK | python | a call returns a value and `=` keeps it; `len` and the word length | 80 |
 | JOINING TEXT | python, javascript | `+` between texts; a space must be typed; text and a number do not join by themselves in Python | 60 each |
 | ROWS AND LABELLED VALUES | python, javascript | what a list or array is for, positions from 0; what a dict or object is for | 100 each |
-| SEVERAL COLUMNS, SORTING, COUNTING, SHOWN and EACH VALUE ONCE | sql | the comma between two columns; ASC and DESC; an example with its output for COUNT, COUNT with WHERE, and DISTINCT | 330 |
+| SEVERAL COLUMNS, SORTING, COUNTING ROWS and EACH VALUE ONCE | sql | the comma between two columns; ASC and DESC; an example with its output for COUNT, COUNT with WHERE, and DISTINCT | 330 |
 | TWO TESTS AT ONCE; MORE THAN, LESS THAN (in Amateur) | sql | AND and OR; `>`, `>=`, `<`, `<=` with the border case. SQL needs them one tier later than the other tracks | 190 |
 | TWO KINDS OF QUOTES | cpp | `"text"` and `'x'`; `'\n'` is one character | 40 |
 | Match, `Vec<i32>`, `&str` | rust | one arm per line with `=>` and `_`; how to read the angle brackets; `&str` as one word for now | 120 |

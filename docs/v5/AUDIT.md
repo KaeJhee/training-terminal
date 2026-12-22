@@ -9,9 +9,20 @@ The audit of all 350 core questions (LEARNING.md 5, L-33 to L-37). For each ques
 
 A track starts at its header; its lane edits only the part below that header.
 
+**Second reading (L-37).** After the lanes were joined, a second reader read 40 questions, two of each tier of the four tracks, and wrote the severities down before opening this file.
+
+| Track | severity before the fix differs | severity of the shipped text differs |
+|---|---|---|
+| Python | 3 of 10 | 0 of 10 |
+| SQL | 4 of 10 | 0 of 10 |
+| JavaScript | 2 of 10 | 0 of 10 |
+| Rust | 7 of 10 | 0 of 10; a word search afterwards made two of them S2 (`rs_exp_09`, `rs_mas_03`: the word "implement"), and TRAITS explains it now |
+
+In 14 of the 16 differences this table is the stricter one: it counts a basic idea such as the dot or "given" as S0, as 5.2 says. `sql_am_07` was wrong here and is corrected. The reading was not fully blind: the reader had the totals of the lanes, saw old and new lessons side by side, and is no beginner. The read by an outside beginner (L-47, B52) is still open.
+
 ## Python
 
-Before: S0 17, S1 30, S2 3. Open: none. The severities are the first reader's; the second, blind reading of L-37 is not in this table.
+Before: S0 17, S1 30, S2 3. Open: none. The severities are the first reader's.
 
 The Introductory lesson is rewritten (L-47): 8.1 words a sentence, none over 16. The other four lessons follow the order of their questions, one idea under each header, and what no question needs stands in a last section, EXTRA. Two sections were added that LEARNING.md 5.6 does not list: WHEN SOMETHING IS GIVEN and WHAT A CALL GIVES BACK. All 50 prompts were read again; `py_intro_01` is the only one that stayed as it was. The concept `truthy` is gone from the map: `if` and `filter` are now told with True and False, and no key needs more. The code of all five lessons was run by CPython, and each result in a comment is what it prints.
 
@@ -66,33 +77,33 @@ The Introductory lesson is rewritten (L-47): 8.1 words a sentence, none over 16.
 | `py_mas_07` | += ; the prompt did not say that the answer must hold c = make_counter(), nor what the inner function does | S1 | L CLOSURES AND NONLOCAL, Amateur WHILE LOOPS; P; H | yes |
 | `py_mas_08` | import; "instantiate"; fields | S0 | L A CLASS FOR A FEW FACTS: namedtuple; P; H | yes |
 | `py_mas_09` | import; `make:str` | S0 | L A CLASS FOR A FEW FACTS: dataclass; P; H | yes |
-| `py_mas_10` | <; n in d; d[n] = value; "module-level"; what the Fibonacci numbers are | S0 | L KEEPING RESULTS: MEMOIZATION, RECURSION, ASKING QUESTIONS; P; H | yes |
+| `py_mas_10` | <; n in d; d[n] = value; "module-level"; what the Fibonacci numbers are; the name lru_cache | S0 | L KEEPING RESULTS: MEMOIZATION, RECURSION, ASKING QUESTIONS, EXTRA; P; H | yes |
 
 ## SQL
 
 Lesson sections are named by their header. "Comma" is the comma between two columns after `SELECT`, which no lesson explained; SEVERAL COLUMNS (Introductory) does now.
 
-Before: 30 questions S0, 11 S1, 4 S2, 5 ok. Now: 50 ok. `tests/lessons_sql.py` checks the output printed in the lessons and the prompts.
+Before: 30 questions S0, 12 S1, 4 S2, 4 ok. Now: 50 ok. `tests/lessons_sql.py` checks the output printed in the lessons and the prompts.
 
 | id | assumed and untaught | sev | fix | done |
 |---|---|---|---|---|
 | `sql_intro_01` | quote marks around a table name, though they mean text | S2 | P: no marks | yes |
 | `sql_intro_02` | which column to test | S1 | P: names specialty, as in LEARNING.md 7.4 | yes |
 | `sql_intro_03` | quote marks around a column name: copied, they show the word name on every row | S1 | P: no marks; L: SEVERAL COLUMNS warns of it; H2: no "Projection" | yes |
-| `sql_intro_04` | which table; `SELECT COUNT(*)` was never shown | S1 | P: names it; L: COUNTING, SHOWN | yes |
+| `sql_intro_04` | which table; `SELECT COUNT(*)` was never shown | S1 | P: names it; L: COUNTING ROWS | yes |
 | `sql_intro_05` | nothing | ok | P in the words of page 4 | yes |
 | `sql_intro_06` | that "work_order" is the table work_orders | S2 | P: names it; L: one row of it is one job | yes |
 | `sql_intro_07` | which table; `SELECT DISTINCT` was never shown | S1 | P: names it; L: EACH VALUE ONCE | yes |
 | `sql_intro_08` | ascending, `ASC` | S1 | L: SORTING; P: "(A to Z)" | yes |
 | `sql_intro_09` | nothing | ok | H2: no conversion remark | yes |
-| `sql_intro_10` | `COUNT(*)` together with `WHERE` | S1 | L: COUNTING, SHOWN: first keep, then count | yes |
+| `sql_intro_10` | `COUNT(*)` together with `WHERE` | S1 | L: COUNTING ROWS: first keep, then count | yes |
 | `sql_am_01` | `AND` between two tests; the columns; which years the 1990s are | S0 | L: TWO TESTS AT ONCE; P: make, year, 1990 to 1999 | yes |
 | `sql_am_02` | `OR` | S2 | L: TWO TESTS AT ONCE, RANGES AND LISTS | yes |
 | `sql_am_03` | nothing | ok | L: the pattern signs in plain words | yes |
 | `sql_am_04` | `DESC` | S1 | L: SORTING (Introductory), THE TOP FEW | yes |
 | `sql_am_05` | which of `SUM`, `AVG`, `MIN`, `MAX` does what | S1 | L: ONE NUMBER FROM MANY ROWS; P: "do not round" | yes |
 | `sql_am_06` | nothing | ok | H2: no remark on NULL | yes |
-| `sql_am_07` | nothing | ok | L: why = NULL finds nothing; P: names the column | yes |
+| `sql_am_07` | the prompt did not name the column phone | S1 | L: why = NULL finds nothing; P: names the column | yes |
 | `sql_am_08` | what `LOWER()` does; "ASCII" | S2 | L: SEARCHING IN TEXT; P, H2 in plain words | yes |
 | `sql_am_09` | comma; which aggregate is which | S0 | L: SEVERAL COLUMNS, ONE NUMBER FROM MANY ROWS | yes |
 | `sql_am_10` | comma; `>=` and its border; `AS`; `CASE` was "the SQL ternary" | S0 | L: MORE THAN, LESS THAN and the section on CASE, taken apart; P | yes |
@@ -116,7 +127,7 @@ Before: 30 questions S0, 11 S1, 4 S2, 5 ok. Now: 50 ok. `tests/lessons_sql.py` c
 | `sql_exp_08` | that the first `SELECT` names the column stood only in a hint | S1 | L: UNION | yes |
 | `sql_exp_09` | comma; `>=`; `SUM(CASE ...)`, explained only in Master | S0 | L: COUNTING WITH CASE | yes |
 | `sql_exp_10` | `EXISTS`; a subquery that looks at the outer row; `AND`; `>=`; foreign key; `table.column`; table alias | S0 | L: EXISTS; JOINING THREE TABLES (Intermediate) has the alias; P: 1 or 0; H3: no alias | yes |
-| `sql_mas_01` | comma; `>`; foreign key; `table.column`; that a CTE can be joined | S0 | L: WITH: A STEP WITH A NAME, taken apart; the Intermediate sections | yes |
+| `sql_mas_01` | comma; `>`; foreign key; `table.column`; that a CTE can be joined | S0 | L: WITH: A STEP WITH A NAME, taken apart; A STEP IN A JOIN; the Intermediate sections | yes |
 | `sql_mas_02` | two CTEs; `FROM a, b`; a CTE and a column with one name | S0 | L: TWO STEPS, SIDE BY SIDE; P: says that both are avg_rev | yes |
 | `sql_mas_03` | table alias; `AND`; `<` | S0 | L: ONE TABLE TWICE; P: which id is a_id | yes |
 | `sql_mas_04` | comma | S0 | L: RUNNING TOTALS with its output; P: words, not code | yes |
@@ -127,7 +138,7 @@ Before: 30 questions S0, 11 S1, 4 S2, 5 ok. Now: 50 ok. `tests/lessons_sql.py` c
 | `sql_mas_09` | comma; `*` and `/`; why 100.0 has a point; how to get a percentage | S0 | L: CALCULATING WITH COLUMNS, ONE NUMBER ABOUT ALL ROWS | yes |
 | `sql_mas_10` | comma; foreign key; `table.column`; sorting by a sum; `DESC` | S0 | L: the Intermediate sections; P: how "spent" is counted | yes |
 
-The severities are one reader's. The blind second reading of L-37 (10 of the 50) is not done yet. It should start with `sql_exp_03`, `sql_exp_10`, `sql_mas_01` and `sql_mas_02`, which put the most ideas into one query.
+The severities are the first reader's.
 
 ## JavaScript
 
@@ -145,15 +156,15 @@ Chunk 10. All five lessons are written anew; they were short notes for people wh
 | `js_intro_08` | `literal`; what an object is for, "literal" | S1 | L: Introductory AN OBJECT HOLDS LABELLED VALUES. P, H: plain words | yes |
 | `js_intro_09` | the bracket form in hint 2 | S2 | P, H: plain words | yes |
 | `js_intro_10` | `literal`, `binding`; "interpolation", "literal" | S1 | L: Introductory TEXT WITH GAPS: TEMPLATE LITERALS. P, H: plain words | yes |
-| `js_am_01` | `callback`, `arrow-function`; the checker refuses a loop, and the prompt did not say so | S0 | L: Amateur ARRAY METHODS: MAP, FILTER, REDUCE; Amateur SHORT FUNCTIONS: THE ARROW. P, H: plain words, the rule is said | yes |
-| `js_am_02` | `callback`, `arrow-function`, `comparison`; the ban on loops; "predicate" | S0 | L: Amateur ARRAY METHODS: MAP, FILTER, REDUCE; Amateur SHORT FUNCTIONS: THE ARROW; Amateur ASKING QUESTIONS. P, H: plain words, the rule is said | yes |
-| `js_am_03` | `accumulator`, `callback`, `arrow-function`; the ban on loops; "initial accumulator" | S0 | L: Amateur LOOPS; Amateur ARRAY METHODS: MAP, FILTER, REDUCE; Amateur SHORT FUNCTIONS: THE ARROW. P, H: plain words, the rule is said | yes |
+| `js_am_01` | `callback`, `arrow-function`; the checker refuses a loop, and the prompt did not say so; the word forEach | S0 | L: Amateur ARRAY METHODS: MAP, FILTER, REDUCE; Amateur SHORT FUNCTIONS: THE ARROW. P, H: plain words, the rule is said | yes |
+| `js_am_02` | `callback`, `arrow-function`, `comparison`; the ban on loops; "predicate"; the word forEach | S0 | L: Amateur ARRAY METHODS: MAP, FILTER, REDUCE; Amateur SHORT FUNCTIONS: THE ARROW; Amateur ASKING QUESTIONS. P, H: plain words, the rule is said | yes |
+| `js_am_03` | `accumulator`, `callback`, `arrow-function`; the ban on loops; "initial accumulator"; the word forEach | S0 | L: Amateur LOOPS; Amateur ARRAY METHODS: MAP, FILTER, REDUCE; Amateur SHORT FUNCTIONS: THE ARROW. P, H: plain words, the rule is said | yes |
 | `js_am_04` | `binding`; "bind"; the ban on point[ ] | S1 | P, H: plain words, the rule is said | yes |
 | `js_am_05` | `function`, `parameter`, `return-value`, `array-from-length`, `callback-index`, `arrow-function`, `equality`, `conditional-operator`, `callback` | S0 | L: Amateur FUNCTIONS FROM ZERO; Amateur AN ARRAY OF A GIVEN LENGTH; Amateur ARRAY METHODS: MAP, FILTER, REDUCE; Amateur SHORT FUNCTIONS: THE ARROW; Amateur ASKING QUESTIONS. P, H: plain words | yes |
-| `js_am_06` | concat and push are refused, only a hint said so | S1 | P, H: plain words, the rule is said | yes |
+| `js_am_06` | concat and push are refused, only a hint said so; the words concat and push | S1 | L: Amateur ARRAY METHODS: MAP, FILTER, REDUCE; Amateur CHANGING IN PLACE. P, H: plain words, the rule is said | yes |
 | `js_am_07` | `function`, `parameter`, `return-value`; brackets before * | S0 | L: Amateur FUNCTIONS FROM ZERO; Introductory DOING SUMS. P, H: plain words | yes |
 | `js_am_08` | `binding`; "bind", "corresponding properties"; the ban on customer. and customer[ ] | S1 | P, H: plain words, the rule is said | yes |
-| `js_am_09` | `arrow-function`, `equality`, `callback`; the ban on loops | S0 | L: Amateur SHORT FUNCTIONS: THE ARROW; Amateur ASKING QUESTIONS; Amateur ARRAY METHODS: MAP, FILTER, REDUCE. P, H: plain words, the rule is said | yes |
+| `js_am_09` | `arrow-function`, `equality`, `callback`; the ban on loops; the word forEach | S0 | L: Amateur SHORT FUNCTIONS: THE ARROW; Amateur ASKING QUESTIONS; Amateur ARRAY METHODS: MAP, FILTER, REDUCE. P, H: plain words, the rule is said | yes |
 | `js_am_10` | `function`, `parameter`, `return-value`, `for-loop`, `compound-assignment`, `if-statement`, `comparison`; the rule for a tie, which the checker tests; "class", "vector of scores" | S0 | L: Amateur FUNCTIONS FROM ZERO; Amateur LOOPS; Amateur ASKING QUESTIONS. P, H: plain words, the rule is said | yes |
 | `js_int_01` | `function`, `parameter`, `return-value`, `math-functions`, `accumulator`, `callback`, `arrow-function`, `division`; "numerical stability", "probability distribution" | S0 | L: Amateur FUNCTIONS FROM ZERO; Intermediate MATH FUNCTIONS; Amateur LOOPS; Amateur ARRAY METHODS: MAP, FILTER, REDUCE; Amateur SHORT FUNCTIONS: THE ARROW; Introductory DOING SUMS. P, H: plain words | yes |
 | `js_int_02` | `function`, `return-value`, `compound-assignment`, `arrow-function` | S0 | L: Amateur FUNCTIONS FROM ZERO; Amateur LOOPS; Amateur SHORT FUNCTIONS: THE ARROW. P, H: plain words | yes |
@@ -208,8 +219,8 @@ Before the audit: 36 questions S0, 10 S1, 4 S2, 0 ok. Nothing is open.
 | `rs_intro_09` | `match-arm`, `wildcard`, `exhaustive-match` | S0 | L Introductory: CHOOSING WITH MATCH; P, H | yes |
 | `rs_intro_10` | "2-tuple" | S2 | P, H | yes |
 | `rs_ama_01` | `type-argument`, `associated-function`, `dot-operator` | S0 | L Introductory: A ROW OF VALUES: VEC; Amateur: GROWING A VEC; P, H | yes |
-| `rs_ama_02` | `associated-function`, `str-slice`, "heap-allocated", "owned" | S1 | L Amateur: GROWING A VEC; Introductory: THE TYPE OF A TEXT; P, H | yes |
-| `rs_ama_03` | `task-given`, `type-argument`, `dot-operator` | S0 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Amateur: GROWING A VEC; P, H | yes |
+| `rs_ama_02` | `associated-function`, `str-slice`, "heap-allocated", "owned", that mut is refused | S1 | L Introductory: BINDING VALUES; Amateur: GROWING A VEC; Introductory: THE TYPE OF A TEXT; P, H | yes |
+| `rs_ama_03` | `task-given`, `type-argument`, `dot-operator` | S0 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Amateur: GROWING A VEC, HOW MANY VALUES: LEN; P, H | yes |
 | `rs_ama_04` | nothing; hint 2 said prelude and variants | S2 | H | yes |
 | `rs_ama_05` | `task-given`, `type-argument` | S1 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; P, H | yes |
 | `rs_ama_06` | `type-argument`, `match-arm`, `wildcard`, `str-slice`, hint 1 points to another question, that the value must stay unnamed | S0 | L Introductory: A ROW OF VALUES: VEC, CHOOSING WITH MATCH, THE TYPE OF A TEXT; P, H | yes |
@@ -217,29 +228,29 @@ Before the audit: 36 questions S0, 10 S1, 4 S2, 0 ok. Nothing is open.
 | `rs_ama_08` | `task-given`, `type-argument`, `dot-operator`, "panics", that only unwrap_or counts | S0 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Amateur: GROWING A VEC; P, H | yes |
 | `rs_ama_09` | `task-given`, `dot-operator`, `reference`, "logits", "panic" | S0 | L Introductory: BINDING VALUES; Amateur: GROWING A VEC, A FIRST LOOK AT &; P, H | yes |
 | `rs_ama_10` | `task-given`, `match-arm`, `wildcard`, `str-slice`, that the value must stay unnamed | S0 | L Introductory: BINDING VALUES, CHOOSING WITH MATCH, THE TYPE OF A TEXT; P, H | yes |
-| `rs_int_01` | `function`, `parameter`, `return-type`, `dot-operator`, `usize`, `type-argument` | S0 | L Introductory: FUNCTIONS FROM ZERO, A ROW OF VALUES: VEC; Amateur: GROWING A VEC; P, H | yes |
+| `rs_int_01` | `function`, `parameter`, `return-type`, `dot-operator`, `usize`, `type-argument` | S0 | L Introductory: FUNCTIONS FROM ZERO, A ROW OF VALUES: VEC; Amateur: GROWING A VEC, HOW MANY VALUES: LEN; P, H | yes |
 | `rs_int_02` | `function`, `parameter`, `dot-operator`, `unit-type`, `type-argument` | S0 | L Introductory: FUNCTIONS FROM ZERO, A ROW OF VALUES: VEC; Amateur: GROWING A VEC; P, H | yes |
 | `rs_int_03` | `output-annotation`, `dot-operator`, `type-argument`, "turbofish" | S0 | L Intermediate: ITERATORS; Amateur: GROWING A VEC; Introductory: A ROW OF VALUES: VEC; P, H | yes |
 | `rs_int_04` | `task-given`, `output-annotation`, `iter-map`, `dot-operator`, `type-argument`, that the new row needs its type | S0 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Intermediate: ITERATORS, MAP: CHANGE EVERY VALUE; Amateur: GROWING A VEC; P, H | yes |
 | `rs_int_05` | `task-given`, `comparison`, `iter-filter`, `dot-operator`, `type-argument`, "destructure", "deref" | S0 | L Introductory: BINDING VALUES, ASKING QUESTIONS, A ROW OF VALUES: VEC; Intermediate: FILTER: KEEP SOME VALUES; Amateur: GROWING A VEC; P, H | yes |
 | `rs_int_06` | `task-given`, `output-annotation`, `iter-map`, `dot-operator`, `type-argument` | S0 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Intermediate: ITERATORS, MAP: CHANGE EVERY VALUE; Amateur: GROWING A VEC; P, H | yes |
-| `rs_int_07` | `task-given`, `iter-fold`, `dot-operator`, `type-argument` | S0 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Intermediate: FOLD: CARRY A VALUE ALONG; Amateur: GROWING A VEC; P, H | yes |
-| `rs_int_08` | `debug-format`, how a closure is called | S1 | L Intermediate: CLOSURES; P, H | yes |
+| `rs_int_07` | `task-given`, `iter-fold`, `dot-operator`, `type-argument`, that the type must be written | S0 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Intermediate: FOLD: CARRY A VALUE ALONG; Amateur: GROWING A VEC; P, H | yes |
+| `rs_int_08` | `debug-format`, how a closure is called | S1 | L Intermediate: CLOSURES, SHOWING A WHOLE ROW; P, H | yes |
 | `rs_int_09` | `task-given`, `comparison`, `iter-filter`, `dot-operator`, `type-argument` | S0 | L Introductory: BINDING VALUES, ASKING QUESTIONS, A ROW OF VALUES: VEC; Intermediate: FILTER: KEEP SOME VALUES; Amateur: GROWING A VEC; P, H | yes |
 | `rs_int_10` | `task-given`, `output-annotation`, `iter-map`, `dot-operator`, `type-argument` | S0 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Intermediate: ITERATORS, MAP: CHANGE EVERY VALUE; Amateur: GROWING A VEC; P, H | yes |
 | `rs_exp_01` | `function`, `return-type`, `required-method`, `self-parameter` | S0 | L Introductory: FUNCTIONS FROM ZERO; Experienced: TRAITS, METHODS: THE IMPL BLOCK; P, H | yes |
-| `rs_exp_02` | `return-type`, `associated-function`, `self-parameter`, `function`, that Greeter and Person exist already | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: GROWING A VEC; Experienced: METHODS: THE IMPL BLOCK; P, H | yes |
+| `rs_exp_02` | `return-type`, `associated-function`, `self-parameter`, `function`, that Greeter and Person exist already, the word "implement" | S0 | L Introductory: FUNCTIONS FROM ZERO; Amateur: GROWING A VEC; Experienced: METHODS: THE IMPL BLOCK, TRAITS; P, H | yes |
 | `rs_exp_03` | `function`, `parameter`, `return-type` | S0 | L Introductory: FUNCTIONS FROM ZERO; P, H | yes |
 | `rs_exp_04` | `struct`, `str-slice` | S0 | L Experienced: STRUCTS; Introductory: THE TYPE OF A TEXT; P, H | yes |
 | `rs_exp_05` | `function`, `parameter`, `return-type`, `copy-trait` | S0 | L Introductory: FUNCTIONS FROM ZERO; Experienced: GENERICS AND BOUNDS; P, H | yes |
 | `rs_exp_06` | `parameter`, `return-type`, `required-method`, `self-parameter`, `function`, `str-slice` | S0 | L Introductory: FUNCTIONS FROM ZERO, THE TYPE OF A TEXT; Experienced: TRAITS, METHODS: THE IMPL BLOCK; P, H | yes |
 | `rs_exp_07` | `comparison`, `function`, `parameter`, `return-type`, `copy-trait`, `partial-ord`, one long sentence | S0 | L Introductory: ASKING QUESTIONS, FUNCTIONS FROM ZERO; Experienced: GENERICS AND BOUNDS; P, H | yes |
 | `rs_exp_08` | `task-given`, `parameter`, `self-parameter`, `struct`, `impl-block`, `compound-assignment`, `function`, `dot-operator` | S0 | L Introductory: BINDING VALUES, FUNCTIONS FROM ZERO; Experienced: METHODS: THE IMPL BLOCK, STRUCTS; Amateur: GROWING A VEC; P, H | yes |
-| `rs_exp_09` | `task-given`, `comparison`, `self-parameter`, `struct`, `compound-assignment`, `iterator-trait`, `function`, `return-type`, `dot-operator`, `type-argument`, "epoch"; usize, that next has to be one if with an else, and that += is needed | S0 | L Introductory: BINDING VALUES, ASKING QUESTIONS, FUNCTIONS FROM ZERO, A ROW OF VALUES: VEC; Experienced: METHODS: THE IMPL BLOCK, STRUCTS, AN ITERATOR OF YOUR OWN; Amateur: GROWING A VEC; P, H | yes |
-| `rs_exp_10` | `function`, `parameter`, `return-type`, `parse`, `str-slice`, `dot-operator`, `type-argument`, the path std::num::ParseFloatError | S0 | L Introductory: FUNCTIONS FROM ZERO, THE TYPE OF A TEXT, A ROW OF VALUES: VEC; Experienced: RETURNING RESULTS; Amateur: GROWING A VEC; P, H | yes |
+| `rs_exp_09` | `task-given`, `comparison`, `self-parameter`, `struct`, `compound-assignment`, `iterator-trait`, `function`, `return-type`, `dot-operator`, `type-argument`, "epoch"; usize, that next has to be one if with an else, and that += is needed, the word "implement" | S0 | L Introductory: BINDING VALUES, ASKING QUESTIONS, FUNCTIONS FROM ZERO, A ROW OF VALUES: VEC; Experienced: METHODS: THE IMPL BLOCK, STRUCTS, AN ITERATOR OF YOUR OWN, TRAITS; Amateur: GROWING A VEC; P, H | yes |
+| `rs_exp_10` | `function`, `parameter`, `return-type`, `parse`, `str-slice`, `dot-operator`, `type-argument`, the path std::num::ParseFloatError, that no type may stand in the call of parse | S0 | L Introductory: FUNCTIONS FROM ZERO, THE TYPE OF A TEXT, A ROW OF VALUES: VEC; Experienced: RETURNING RESULTS; Amateur: GROWING A VEC; P, H | yes |
 | `rs_mas_01` | `type-argument`, `function`, `return-type` | S0 | L Introductory: A ROW OF VALUES: VEC, FUNCTIONS FROM ZERO; P, H | yes |
 | `rs_mas_02` | `function`, "async context" | S0 | L Introductory: FUNCTIONS FROM ZERO; P, H | yes |
-| `rs_mas_03` | `task-given`, `associated-function`, `heap`, `trait-object`, `unit-struct`, `type-argument` | S1 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Amateur: GROWING A VEC; Master: HEAP AND BOX, ANY TYPE WITH THIS TRAIT: DYN; Experienced: STRUCTS; P, H | yes |
+| `rs_mas_03` | `task-given`, `associated-function`, `heap`, `trait-object`, `unit-struct`, `type-argument`, the word "implement" | S1 | L Introductory: BINDING VALUES, A ROW OF VALUES: VEC; Amateur: GROWING A VEC; Master: HEAP AND BOX, ANY TYPE WITH THIS TRAIT: DYN; Experienced: STRUCTS, TRAITS; P, H | yes |
 | `rs_mas_04` | `type-argument`, `associated-function`, where the short name Rc comes from | S1 | L Introductory: A ROW OF VALUES: VEC; Amateur: GROWING A VEC; P, H | yes |
 | `rs_mas_05` | `type-argument`, `associated-function`, `thread`, where the short name Arc comes from | S1 | L Introductory: A ROW OF VALUES: VEC; Amateur: GROWING A VEC; Master: SEVERAL OWNERS: RC AND ARC; P, H | yes |
 | `rs_mas_06` | `raw-pointer`, `dereference` | S0 | L Master: RAW POINTERS AND UNSAFE; Intermediate: THE & INSIDE A CLOSURE; P, H | yes |

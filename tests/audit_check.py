@@ -8,8 +8,9 @@
   L-35  docs/v5/AUDIT.md has one row per question, in the order of the bank
   L-36  no S0 is open, no S1 in Introductory and Amateur, and every other open row has its reason
   HINT  "See FOR LOOPS in the Amateur concepts." in a hint names a header of that tier's lesson; without a
-        tier it is the question's own
-  L-47  an Introductory lesson keeps to L-38: at most 14 words a sentence on average, none over 25
+        tier it is the question's own. A hint says "the task", as the lessons do, and not "the prompt"
+  L-47  an Introductory lesson keeps to L-38: at most 14 words a sentence on average, none over 25. Its code
+        and its tables, above the examples, fit on a phone: at most 41 columns, indent included
 
 L-33 holds for all tracks. The others hold for a track in HARD of tests/concept_check.py; before that they
 are notices. Then each rule is shown red on a broken copy.
@@ -39,6 +40,7 @@ TEXTS = ("prompt", "hint", "hints", "coach")     # what an audit may change; `co
 TITLES = {"python": "Python", "sql": "SQL", "javascript": "JavaScript", "rust": "Rust", "cpp": "C++", "cuda": "CUDA", "hip": "HIP"}
 HEAD = ["id", "assumed and untaught", "sev", "fix", "done"]
 AVERAGE, LONGEST = 14, 25                        # L-38
+PHONE = 41                                       # columns of the terminal at 375 px; a longer line of code breaks, even inside a number
 OWN_WORDS = ("hip",)                             # L-47: HIP's lesson goes on from CUDA Intermediate, only its unexplained words change
 
 READ_BANK = r"""
@@ -121,6 +123,8 @@ def check_hints(bank: list[dict], w: cc.World, t: str) -> list[str]:
     out = []
     for x in (x for x in bank if x["track"] == t):
         for k, hint in enumerate(x["q"]["hints"], 1):
+            if re.search(r"\bprompts?\b", hint):
+                out.append(f"[HINT] {x['q']['id']}: hint {k} says 'prompt', the lessons call it the task")
             for said in re.findall(r"\bSee ([^.]+)\.", re.sub(r"`[^`]*`", "", hint)):
                 # "A in the Master concepts and B in the Intermediate ones": a name without a tier takes the next one that is named.
                 parts, tier = re.split(r",? and (?=[A-Z]|the section on )", said), x["tier"]
@@ -144,6 +148,12 @@ def sentences(w: cc.World, t: str) -> list[str]:
             out += [s for s in re.split(r"(?<=[.!?:])\s+", " ".join(run)) if s.strip()]
             run = []
     return out
+
+
+def check_width(w: cc.World, t: str) -> list[str]:
+    """No line of code and no row of a table is wider than a phone."""
+    lines = [w.strip(x).rstrip() for x in w.lessons[t]["introductory"].split("\n") if x.startswith("    ")]
+    return [f"[L-47] {t}: a line of {len(x)} columns, at most {PHONE}: {x.strip()!r}" for x in lines if len(x) > PHONE]
 
 
 def check_voice(w: cc.World, t: str) -> list[str]:
@@ -217,6 +227,16 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
     out += ["short sentences must pass"] if spoken("# T\n\n  One two three. Four five.\n\n      a = 1  # " + "x " * 30 + "\n") else []
     cases += [("a sentence of 26 words", spoken("# T\n\n  " + "a " * 25 + "b.\n" + "\n  One.\n" * 9), "[L-47] python: a sentence of 26"),
               ("sentences of 15 words", spoken("# T\n\n  " + ("a " * 14 + "b. ") * 4 + "\n"), "[L-47] python: 15.0 words")]
+
+    def wide(line: str) -> list[str]:
+        w2 = copy.deepcopy(w)
+        w2.lessons["sql"]["introductory"] = f"# T\n\n  {'Prose may be as long as it likes. ' * 3}\n\n{line}\n"
+        return check_width(w2, "sql")
+
+    out += ["41 columns must pass"] if wide("      <<amber>>" + "x" * 35 + "<</amber>>") else []
+    cases += [("a line of 42 columns", wide("      " + "x" * 36), "[L-47] sql: a line of 42 columns"),
+              ("a table that is too wide", wide("      a" + " " * 34 + "b"), "[L-47] sql: a line of 42 columns")]
+
     def hinted(q: str, text: str) -> list[str]:
         x = next(x for x in bank if x["q"]["id"] == q)
         return check_hints([{**x, "q": {**x["q"], "hints": ["h", text, "h"]}}], w, x["track"])
@@ -225,6 +245,7 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
              "sql_am_10": "See the section on CASE.", "cpp_intro_01": "See the Introductory concepts.", "rs_intro_07": "See ASKING QUESTIONS and CHOOSING WITH IF AND ELSE in the Introductory concepts."}
     out += [f"a sound hint must pass, got {bad}" for q, text in sound.items() if (bad := hinted(q, text))]
     cases += [("a hint that names no header", hinted("sql_intro_08", "See ORDERING."), "[HINT] sql_intro_08: hint 2 names 'ORDERING'"),
+              ("a hint that says prompt", hinted("rs_intro_01", "Use the prompt's name."), "[HINT] rs_intro_01: hint 2 says 'prompt'"),
               ("a header of another tier", hinted("py_am_01", "See RECURSION."), "[HINT] py_am_01: hint 2 names 'RECURSION'"),
               ("the second of two names", hinted("rs_int_10", "See CLOSURES and MAPS in the Intermediate concepts."), "[HINT] rs_int_10: hint 2 names 'MAPS'"),
               ("a tier that does not have it", hinted("js_int_01", "See SOFTMAX in the Master concepts."), "[HINT] js_int_01: hint 2 names 'SOFTMAX'")]
@@ -247,7 +268,7 @@ def main() -> int:
     w, text = cc.World(), AUDIT.read_text(encoding="utf-8")
     errors, notices = check_pins(bank, read_pins(IDS), read_pins(ANSWERS)), []
     for t in TRACKS:
-        found = check_rows(bank, text, t) + check_hints(bank, w, t) + ([] if t in OWN_WORDS else check_voice(w, t))
+        found = check_rows(bank, text, t) + check_hints(bank, w, t) + ([] if t in OWN_WORDS else check_voice(w, t) + check_width(w, t))
         if t in cc.HARD:
             errors += found
         elif found:
