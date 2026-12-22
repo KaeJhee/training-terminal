@@ -35,23 +35,28 @@ A difference is a question that is not ok: this page called all 200 done. `reade
 |---|---|---|---|---|---|---|
 | Python | 2, reader | 2 of 10 FAILED | 0 of 10 | 0 of 10 | 0 of 10 | 1 of 10 |
 | Python | 2, grader | 3 of 10 FAILED | 0 of 10 | 1 of 10 | 0 of 10 | 3 of 10 FAILED |
+| Python | 3, reader | 0 of 10 | - | - | - | 0 of 10 |
 | SQL | 2, reader | 0 of 10 | 0 of 10 | 2 of 10 FAILED | 2 of 10 FAILED | 0 of 10 |
 | SQL | 2, grader | 0 of 10 | 0 of 10 | 2 of 10 FAILED | 2 of 10 FAILED | 0 of 10 |
+| SQL | 3, reader | - | - | 0 of 10 | 1 of 10 | - |
 | JavaScript | 2, reader | 0 of 10 | 3 of 10 FAILED | 0 of 10 | 1 of 10 | 1 of 10 |
 | JavaScript | 2, grader | 0 of 10 | 3 of 10 FAILED | 0 of 10 | 3 of 10 FAILED | 1 of 10 |
+| JavaScript | 3, reader | - | 0 of 10 | - | 0 of 10 | - |
 | Rust | 2, reader | 1 of 10 | 1 of 10 | 1 of 10 | 1 of 10 | 0 of 10 |
 | Rust | 2, grader | 2 of 10 FAILED | 5 of 10 FAILED | 4 of 10 FAILED | 3 of 10 FAILED | 5 of 10 FAILED |
+| Rust | 3, reader | 0 of 10 | 0 of 10 | 0 of 10 | 0 of 10 | 1 of 10 |
 
 | Track | blind reading (L-37) | beginner read (L-47, B52) |
 |---|---|---|
-| Python | open: Introductory and Master were worked over, a new reader follows | read by an AI reader in the role of a beginner on 2026-12-22 |
-| SQL | open: Intermediate and Experienced were worked over, a new reader follows | read by an AI reader in the role of a beginner on 2026-12-22 |
-| JavaScript | open: Amateur and Experienced were worked over, a new reader follows | read by an AI reader in the role of a beginner on 2026-12-22 |
-| Rust | open: all five tiers were worked over, a new reader follows | read by an AI reader in the role of a beginner on 2026-12-22 |
+| Python | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
+| SQL | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
+| JavaScript | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
+| Rust | closed | read by an AI reader in the role of a beginner on 2026-12-22 |
 
 - The readers gave 16 questions S2, and no S0 or S1. The graders gave 37 questions a severity: 35 S2, and S1 for `sql_int_10` and `js_mas_02`. Ten of the 19 of Rust are one word, "model", which no lesson explained.
 - All 37 are fixed, and so is every place where the text led to an answer that is refused: `sql_int_10`, `rs_intro_04`, `rs_int_01` and `rs_int_10`. In the rows below, "(2)" marks what this reading found.
 - In the tiers that FAILED, each question was gone through once more, prompt, hints and the lesson that it needs. The one who did that wrote the fixes, so it is no reading.
+- **The third reading, 2026-12-22**, of the 11 tiers that FAILED (110 questions, commit 0dd1273), by another AI agent that wrote none of the text: no S0 and no S1, two S2. `sql_exp_03`: a subquery inside a subquery after `HAVING` is told, not shown. `rs_mas_09`: no example of `max_by` with pairs. All 110 of its answers passed the checks of the page. It was not fully blind: its task named the 37 gaps, it saw the rows of Python up to Intermediate here, and it read prompts and hints together. The lead of the build let it count, with that said.
 - The beginner read covered the Introductory and Amateur lessons of the four tracks. An AI in that role is no beginner. A real one is still wanted (L-20).
 - The packets had lost the question names that a lesson links to ("See ."). The page shows them, so that is no gap.
 

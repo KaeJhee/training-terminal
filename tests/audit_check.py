@@ -42,6 +42,7 @@ REPO, TRACKS = cc.REPO, cc.TRACKS
 IDS, ANSWERS = REPO / "tests" / "core_ids.sha256", REPO / "tests" / "core_answers.sha256"
 AUDIT = REPO / "docs" / "v5" / "AUDIT.md"
 TEXTS = ("prompt", "hint", "hints", "coach")     # what an audit may change; `coach` is the new field of LQ1
+FIRST_FAILED = ("python", "sql", "javascript", "rust")      # tracks with a first reading of 10 questions, which failed
 TITLES = {"python": "Python", "sql": "SQL", "javascript": "JavaScript", "rust": "Rust", "cpp": "C++", "cuda": "CUDA", "hip": "HIP"}
 HEAD = ["id", "assumed and untaught", "sev", "fix", "done"]
 AVERAGE, LONGEST = 14, 25                        # L-38
@@ -123,9 +124,16 @@ def check_rows(bank: list[dict], text: str, t: str) -> list[str]:
 
 def check_readings(text: str, t: str) -> tuple[list[str], list[str]]:
     """L-37 and the beginner read of L-47: (errors, what is still open). The tables stand above the first track."""
-    rows = [[c.strip() for c in line.strip().strip("|").split("|")][1:] for line in text.split("\n## ")[0].split("\n") if line.startswith(f"| {TITLES[t]} |")]
+    table = [[c.strip() for c in line.strip().strip("|").split("|")] for line in text.split("\n## ")[0].split("\n") if line.lstrip().startswith("|")]
+    rows = [r[1:] for r in table if r[0] == TITLES[t]]
     first, counts, state = ([r for r in rows if len(r) == n] for n in (4, 6, 2))
-    out = [] if len(first) == 1 else [f"[L-37] {t}: the failed first reading must stay, one row of five cells"]
+    old = t in FIRST_FAILED
+    out = [] if len(first) == old else [f"[L-37] {t}: the failed first reading must stay, one row of five cells" if old else f"[L-37] {t}: a row of five cells, but there was no first reading of 10 questions"]
+    # A row that falls out of the count would hide a failed tier, so every row must be one that is understood.
+    out += [f"[L-37] {t}: a row of {len(r) + 1} cells is no row of these tables: {' | '.join(r)}" for r in rows if len(r) not in (4, 6, 2)]
+    out += [f"[L-37] {t}: a row for {r[0]!r}, which is no track" for r in table if r[0] not in TITLES.values() and r[0] != "Track" and not re.fullmatch(r":?-+:?", r[0])]
+    out += [f"[L-37] {t}: the row of `{who}` must stay, once" for who in (f"{1 + old}, reader", f"{1 + old}, grader") if counts and [r[0] for r in counts].count(who) != 1]
+    out += [f"[L-37] {t}: the row of `{r[0]}` counts no tier" for r in counts if set(r[1:]) == {"-"}]
     if len(state) != 1 or not counts:
         return out + [f"[L-37] {t}: must have a row for each count of a reading, and one row that says what is open"], []
     last: dict[str, tuple[int, int]] = {}         # tier: (its last reading, the largest count in it)
@@ -258,13 +266,14 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
     fine, twice = "0 of 10", "2 of 10 FAILED"
     ai = "read by an AI reader in the role of a beginner on 2026-12-22"
 
-    def read(*counts: str, state="closed", beginner="read by a beginner on 2026-12-24", first=1, times=1) -> tuple[list[str], list[str]]:
+    def read(*counts: str, more: tuple[str, ...] = (), whole=True, state="closed", beginner="read by a beginner on 2026-12-24", first=1, times=1) -> tuple[list[str], list[str]]:
         """Each count: who, then the cells that are not `0 of 10`, as `tier=cell`."""
         lines = ["| Rust | 7 of 10 | 2 of 10 | open: more than 1 of 10 differs | open: not done |"] * first
-        for who, *said in (c.split("; ") for c in counts or ("2, reader", "2, grader; master=1 of 10")):
+        counts = counts or ("2, reader", "2, grader; master=1 of 10")
+        for who, *said in (c.split("; ") for c in (*counts, *(w for w in ("2, reader", "2, grader") if whole and not any(c.startswith(w) for c in counts)))):
             cells = dict(x.split("=") for x in said)
             lines.append(f"| Rust | {who} | {' | '.join(cells.get(tier, cells.get('all', fine)) for tier in cc.CORE_TIERS)} |")
-        return check_readings("\n".join(["# A", "", *lines, *[f"| Rust | {state} | {beginner} |"] * times, "", "## Rust", ""]), "rust")
+        return check_readings("\n".join(["# A", "", *lines, *[f"| Rust | {state} | {beginner} |"] * times, *more, "", "## Rust", ""]), "rust")
 
     failed, again = f"2, reader; amateur={twice}", "3, reader; all=-; amateur=1 of 10"
     sound = [read(), read(failed, state="open: a new reader follows", beginner="open: not done"), read(failed, again), read(beginner=ai)]
@@ -278,12 +287,18 @@ def selftest(bank: list[dict], w: cc.World) -> list[str]:
         ("a failed tier without the word", read("2, reader; amateur=2 of 10", state="open: a new reader follows"), "amateur: a count"),
         ("the word at a tier that passed", read("2, reader; amateur=1 of 10 FAILED"), "amateur: a count"),
         ("a count with a remark", read("2, reader; amateur=0 of 10, two are S2"), "amateur: a count"),
-        ("a tier that nobody read", read("2, reader; master=-"), "master was never read"),
+        ("a tier that nobody read", read("2, reader; master=-", "2, grader; master=-"), "master was never read"),
         ("a count of nobody", read("second"), "a count is of"),
         ("a reading that is open without a reason", read(state="open"), "the blind reading"),
         ("a beginner read without a result", read(beginner="-"), "the beginner read"),
         ("a beginner read that hides who read", read(beginner="closed"), "the beginner read"),
         ("the failed first reading is gone", read(first=0), "the failed first reading"),
+        ("the row of the grader is gone", read("2, reader", whole=False), "the row of `2, grader`"),
+        ("the row of the grader is there twice", read("2, reader", "2, grader", "2, grader"), "the row of `2, grader`"),
+        ("a cell is missing in a count", read(more=("| Rust | 3, reader | 0 of 10 |",)), "must have a row"),
+        ("a count with a cell too many", read(more=(f"| Rust | 3, reader | {' | '.join([fine] * 6)} |",)), "a row of 8 cells"),
+        ("a name that is no track", read(more=(f"| Rsut | 3, grader | {' | '.join([twice] * 5)} |",)), "a row for 'Rsut'"),
+        ("a count without a tier", read(more=(f"| Rust | 3, reader | {' | '.join('-' * 5)} |",)), "the row of `3, reader` counts no tier"),
         ("no row that says what is open", read(times=0), "must have a row"),
         ("two rows that say what is open", read(times=2), "must have a row"))]
 
