@@ -8204,7 +8204,7 @@
             "As[ty][tx] has two brackets, but A is a pointer. So it needs one index, made from the row and the column.",
             "See TILE BY TILE. With n columns, the element in row r and column c has the index r * n + c. For B the row is a sum, so it needs round brackets before you multiply.",
             "`Ts[ty][tx] = M[r * w + t * 8 + tx];` loads a tile of 8 x 8 from a matrix with w columns. Yours loads As and Bs, with 16 and with n columns." ],
-          "prompt":"A and B are n x n matrices. Each is stored row after row behind a const float*. n, row, col, tx, ty and t, the number of the tile, are given as ints. Tiles are 16 x 16. Write two lines with no help variables. First set As[ty][tx] to the element of A in row number row and column t * 16 + tx. Then set Bs[ty][tx] to the element of B in row t * 16 + ty and column number col.",
+          "prompt":"A and B are n x n matrices. Each is stored row after row behind a const float*. n, row, col, tx, ty and t, the number of the tile, are given as ints. Tiles are 16 x 16. Write two lines with no help variables. First set As[ty][tx] to the element of A whose row is row and whose column is t * 16 + tx. Then set Bs[ty][tx] to the element of B whose row is t * 16 + ty and whose column is col.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* A, const float* B, int n, int t)", "pre":"__shared__ float As[16][16];\n__shared__ float Bs[16][16];\nint tx = threadIdx.x, ty = threadIdx.y;\nint row = blockIdx.y * 16 + ty;\nint col = blockIdx.x * 16 + tx;"},
           "assertion":{
             "type":"pattern",
@@ -8266,7 +8266,7 @@
             "The launch has a third value: how many bytes of shared memory each block gets.",
             "See A SIZE KNOWN ONLY AT THE LAUNCH. After the blocks and the threads comes the number of bytes: how many floats, times the size of one.",
             "`scan<<<groups, width, width * sizeof(int)>>>(v, n);` gives each block room for one int per thread. Yours launches softmax, with floats." ],
-          "prompt":"softmax is a kernel with a shared row whose size comes from the launch. Launch it with rows blocks of threads threads. Give each block room for threads floats: write that size inside the launch, in bytes and with sizeof(float). Pass x and cols.",
+          "prompt":"softmax is a kernel with a shared row whose size comes from the launch. int rows, int threads, float* x and int cols are given. Launch softmax with rows blocks of threads threads. Give each block room for threads floats: write that size inside the launch, in bytes and with sizeof(float). Pass x and cols.",
           "ctx":{"kind":"fn", "sig":"void _q(float* x, int rows, int cols, int threads)", "prelude":"__global__ void softmax(float* x, int cols) {}"},
           "assertion":{
             "type":"pattern",
@@ -8390,7 +8390,7 @@
             "Skip the full rows before yours, then add the column.",
             "See READING SIDE BY SIDE. Each full row has cols elements. The column is added on its own, so the next thread reads the next element.",
             "`int start = plane * (rows * cols) + row * cols;` is where a row begins in a stack of matrices. Yours has one matrix and also adds the column." ],
-          "prompt":"A matrix with rows rows and cols columns is stored row after row, and in points to it. int row and int col are given. Threads that stand side by side have col values side by side. Declare int idx, the index of the element in that row and that column. Then the reads in[idx] of a warp are coalesced.",
+          "prompt":"const float* in is a matrix with rows rows and cols columns, stored row after row. int row and int col are given. Threads that stand side by side have col values side by side. Declare int idx, the index of the element in that row and that column. Then the reads in[idx] of a warp are coalesced.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q(const float* in, int rows, int cols)", "pre":"int row = blockIdx.y;\nint col = blockIdx.x * blockDim.x + threadIdx.x;"},
           "assertion":{
             "type":"pattern",
@@ -8451,7 +8451,7 @@
             "A launch can have four values: blocks, threads, bytes and stream.",
             "See QUEUES FOR THE GPU: STREAMS. The stream is the fourth value. The third one is the size of the shared memory, and you cannot leave it out.",
             "`scale<<<groups, width, 0, copy_stream>>>(v, n);` launches scale in the stream copy_stream. Yours launches relu in s." ],
-          "prompt":"Launch the kernel relu in the stream s, with blocks blocks of threads threads. It needs no dynamic shared memory. Pass x and n.",
+          "prompt":"int blocks, int threads, float* x, int n and a stream named s are given. Launch the kernel relu in the stream s, with that many blocks and that many threads in each block. It needs no dynamic shared memory. Pass x and n.",
           "ctx":{"kind":"fn", "sig":"void _q(float* x, int n, int blocks, int threads, cudaStream_t s)", "prelude":"__global__ void relu(float* x, int n) {}"},
           "assertion":{
             "type":"pattern",

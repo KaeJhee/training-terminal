@@ -71,7 +71,8 @@ DEVICE = re.compile(r"threadIdx|blockIdx|blockDim|gridDim|__shared__|__syncthrea
 FILE = re.compile(r"\s*(?:extern \"C\" )?(?:__global__|__device__|__host__|__constant__)")
 
 # (section, the words that say it, what the compiler must find true). `up` is the ceiling division of the lesson.
-UP = "constexpr int up(int a, int b) { return (a + b - 1) / b; }"
+UP = """constexpr int up(int a, int b) { return (a + b - 1) / b; }
+constexpr int halvings(int n) { int rounds = 0; for (int d = n; d > 0; d /= 2) ++rounds; return rounds; }"""
 FACTS = [
     ("introductory#FINDING YOUR PLACE", "2 * 256 + 3, which is 515", "2 * 256 + 3 == 515"),
     ("introductory#THE LAUNCH", "That makes 10240 threads", "40 * 256 == 10240"),
@@ -103,6 +104,7 @@ FACTS = [
     ("experienced#SEVERAL NUMBERS IN ONE READ", "multiple of 16", "sizeof(float4) == 16 && alignof(float4) == 16"),
     ("master#LANES THAT TALK: SHUFFLES", "32 ones, a one for each lane", "0xffffffff == ~0u && sizeof(0xffffffff) * 8 == 32"),
     ("master#ADDING UP A WARP", "start 5 2 7 1 d = 2 12 3 d = 1 15", "5 + 7 == 12 && 2 + 1 == 3 && 12 + 3 == 15"),
+    ("master#ADDING UP A WARP", "++rounds; // 5 at the end", "halvings(16) == 5"),
     ("master#ADDING UP A BLOCK", "start 5 2 7 1 4 6 3 8 s = 4 9 8 10 9 s = 2 19 17 s = 1 36",
      "5+4 == 9 && 2+6 == 8 && 7+3 == 10 && 1+8 == 9 && 9+10 == 19 && 8+9 == 17 && 19+17 == 36"),
     ("master#SMALL FLOATS", "a float of only 2 bytes", "sizeof(__half) == 2"),

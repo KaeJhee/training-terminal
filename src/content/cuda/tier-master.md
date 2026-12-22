@@ -45,7 +45,11 @@
 
   For 32 lanes, d is 16, then 8, 4, 2 and 1. A loop can halve it:
   <<amber>>d /= 2<</amber>>. After 1 comes 0, because 1 / 2 between whole numbers is 0. So
-  the loop runs while d > 0.
+  the loop runs while d > 0. This one only counts its rounds:
+
+      <<teal>>int<</teal>> rounds = <<blue>>0<</blue>>;
+      <<amber>>for<</amber>> (<<teal>>int<</teal>> d = <<blue>>16<</blue>>; d > <<blue>>0<</blue>>; d /= <<blue>>2<</blue>>)
+          ++rounds;       <<dim>>// 5 at the end<</dim>>
 
   The same loop finds the largest value, if you keep the larger one with
   <<purple>>fmaxf<</purple>> in each step.

@@ -11,8 +11,8 @@
   are warp 1. The place of a thread in its warp is its <<bold>>lane<</bold>>, from 0 to
   31.
 
-  You find both with the sum that gave you row and column of an index.
-  Here it is with groups of 4:
+  You find both as you found the row and the column of an index. Here it
+  is with groups of 4:
 
       thread       0  1  2  3  4  5  6  7
       thread / 4   0  0  0  0  1  1  1  1
@@ -39,9 +39,6 @@
   elements of one row: same row, next column. That is why the column
   should follow <<amber>>threadIdx.x<</amber>>. The index itself is the C++ formula that
   you know: skip the full rows before yours, then add the column.
-
-  Some tasks say <<bold>>offset<</bold>> for such an index: how far it is from the start
-  of the row.
 
 # QUEUES FOR THE GPU: STREAMS
 
