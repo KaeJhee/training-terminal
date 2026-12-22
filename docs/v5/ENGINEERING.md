@@ -527,10 +527,13 @@ The first prompt must not wait for any new file. *Accept:* with `beginner-bundle
 | `tests/beginner_sql.py` (new) | the same for the SQL tier in sqlite3, with L-23 and the rows of `tests/coach_rows/sql.json`; numbers and names that a text states about the tables are true | `test` |
 | `tests/beginner_javascript.mjs` (new) | the same for the JavaScript tier through `src/js-worker.js` and the page's grader, with `tests/coach_rows/javascript.json`; L-7 for its glossary only, since `answer_leak` has the rest | `test` |
 | `tests/beginner_rust.py` (new) | the Rust tier: pages and glossary examples compiled and run, L-7 for the glossary, L-17 to L-19 and L-48 with the rows of `tests/coach_rows/rust.json`; a wrong answer to item 10 that rustc accepts needs a reason; each rule red on a broken copy | `rust` |
+| `tests/rust_lessons.py` (new) | the Rust tier lessons and third hints: each code block compiles, runs and prints what its comment says; the table of comparison signs; what a lesson says the compiler refuses gives that error; then each rule red on a broken copy | `rust` |
 | `tests/beginner_cuda.mjs` (new) | the CUDA tier through CudaEngine: L-17 to L-19, L-48 with the rows of `tests/coach_rows/cuda.json`, L-7 for the glossary; each rule red on a broken copy (the rules shared with HIP: `tests/lib/gpu_tier.mjs`) | `test` |
 | `tests/beginner_hip.mjs` (new) | the HIP tier through HipEngine: the same rules with `tests/coach_rows/hip.json`, L-23 as LEARNING.md 3.6 says it, no CUDA call in an item, and no text that gives the size of a wave without its GPU | `test` |
 | `tests/beginner_tiers.py` (new) | every tier in `ready`: K3 and K4 from what `items.json` says, until `concept_check.py` is hard for the track (L-31): what an item lists in `concepts` does not count as explained, only the pages and the few pieces named in `PIECES`; no word of another track's language, the glossary of a track without a book included; colour tags on each page; a step of `ci.yml` runs `beginner_gate.py` for each track | `test` |
 | `tests/concept_check.py` (new) | E64 | `test` |
+| `tests/audit_check.py` (new) | E96 and the pins of L-33 for all tracks; for a track in `HARD`: the rows of `AUDIT.md` (L-35, L-36), no reading called closed while a tier has more than 1 of 10 different (L-37), the sentence lengths and the code width of L-47, and each section that a hint names is a header of that lesson; each rule red on a broken copy | `test` |
+| `tests/lessons_sql.py`, `tests/lesson_javascript.mjs` (new) | the tier lessons of SQL and JavaScript: each example runs and gives the result written beside it; for SQL also that a prompt names the tables, texts and numbers of its key (L-34); each rule red on a broken copy | `test` |
 | `tests/book_gate.py` (new) | BOOK-CPP.md, B50; reads `build.py --dump-book`; `--dry-run` needs no compiler | `cpp`; `test` with `--dry-run` |
 | `tests/book_guards.py` (new) | each lint of the book, the gate and the leak test on a broken copy of the samples; the real concept map reaches the cards of all seven tracks and the question index (B26, E84) | `content` |
 | `tests/reader.mjs` (new) | READER.md section 9 | `test` |
@@ -587,7 +590,7 @@ The chunks, their files, estimates and checkpoints are [README.md](README.md) se
 | R | `READER_BEGIN/END`: the reader's host part (the reader itself is `book-reader.js` and `.css`) |
 | Q | `QUESTIONS` prompts and hints |
 
-**E96, audit limits.** Audit lanes may change prompts, hints and lessons but never an id, an order or a tier: `ShareCode`'s set tag is computed from the ordered ids. A new pin, `tests/core_ids.sha256`, checks them. The one new field a core question may get is `coach`, on `cpp_intro_01` to `_04` (LQ1). A move under F5's last resort stops the lane and goes to the integrator.
+**E96, audit limits.** Audit lanes may change prompts, hints and lessons but never an id, an order or a tier: `ShareCode`'s set tag is computed from the ordered ids. A new pin, `tests/core_ids.sha256`, checks them (`tests/audit_check.py`, which also pins the keys: LEARNING.md L-33). The one new field a core question may get is `coach`, on `cpp_intro_01` to `_04` (LQ1). A move under F5's last resort stops the lane and goes to the integrator.
 
 ## 13. Release and rollback
 

@@ -1,134 +1,219 @@
 # RUST · TIER 2 CONCEPTS (AMATEUR)
 
-  <<dim>>This tier is about collections that grow, strings you own, and values
-  that might be missing or might fail.<</dim>>
+  <<dim>>This tier is about rows that grow, text you own, and values that may be
+  missing or go wrong.<</dim>>
 
-  Introductory bound and printed values. Now you build them up: push onto a
-  <<teal>>Vec<</teal>>, own a <<teal>>String<</teal>>, and model "maybe absent" with <<teal>>Option<</teal>> and
-  "maybe failed" with <<teal>>Result<</teal>> — Rust's stand-ins for null and exceptions.
+  You can build a full row with <<purple>>vec!<</purple>>. Now you start with an empty one and
+  fill it. Then you meet two types that say honestly: there may be nothing
+  here, or something may have failed.
 
-# VECTORS AND STRINGS
+  Some tasks speak of a <<bold>>model<</bold>>. That is a program that has learned from
+  examples, and it answers with numbers. The learning is called <<bold>>training<</bold>>.
 
-  <<teal>>Vec<T><</teal>> starts empty with <<teal>>Vec<</teal>>::new() and grows with <<purple>>.push<</purple>>;
-  pushing needs <<amber>>mut<</amber>>. An owned <<teal>>String<</teal>> (heap, growable) is distinct
-  from a borrowed <<teal>>&str<</teal>> slice; build one with <<teal>>String<</teal>>::from.
+# GROWING A VEC
+
+  <<amber>>Vec::new()<</amber>> makes an empty row. The <<amber>>::<</amber>> says that <<amber>>new<</amber>> is a function that
+  belongs to the type <<teal>>Vec<</teal>>. There is no row yet, so you ask the type itself
+  to make one.
 
       <<amber>>let<</amber>> <<amber>>mut<</amber>> queue: <<teal>>Vec<i32><</teal>> = <<teal>>Vec<</teal>>::new();
       queue.<<purple>>push<</purple>>(<<blue>>7<</blue>>);
-      <<amber>>let<</amber>> shop: <<teal>>String<</teal>> = <<teal>>String<</teal>>::from(<<green>>"Terminal"<</green>>);
+      queue.<<purple>>push<</purple>>(<<blue>>12<</blue>>);
+      <<dim>>// queue is [7, 12]<</dim>>
 
-  The <<teal>>Vec<i32><</teal>> annotation is optional when a later <<purple>>.push<</purple>> tells Rust the
-  element type; <<qid:rs_ama_01>> accepts it either way.
+  <<amber>>queue.push(7)<</amber>> has a dot instead. The dot calls a function that belongs
+  to the value in front of it. Here <<amber>>push<</amber>> works on <<amber>>queue<</amber>>, and 7 is what
+  goes in. Such a function is called a <<bold>>method<</bold>>.
 
-  <<purple>>.len()<</purple>> returns the element count as <<teal>>usize<</teal>> — a method, <<red>>not a
-  field, and not .length()<</red>>.
+  <<amber>>push<</amber>> adds one value at the end. That changes the row, so the box needs
+  <<amber>>mut<</amber>>. When a <<amber>>push<</amber>> follows, Rust can work out the type of the row from it.
+  Then you may leave <<amber>>: Vec<i32><</amber>> out. <<qid:rs_ama_01>> takes both.
+
+# HOW MANY VALUES: LEN
+
+  <<amber>>len<</amber>> is a method too. It tells how many values there are. Nothing goes
+  in, but the round brackets stay.
+
+      <<amber>>let<</amber>> queue = <<purple>>vec!<</purple>>[<<blue>>7<</blue>>, <<blue>>12<</blue>>];
+      <<amber>>let<</amber>> waiting = queue.<<purple>>len<</purple>>(); <<dim>>// 2<</dim>>
+
+  The answer has the type <<teal>>usize<</teal>>. That is the type for counts and
+  positions: a whole number that is never below 0.
+
+# TEXT YOU OWN: STRING
+
+  There are two kinds of text in Rust. A text in quote marks is part of
+  the program itself. You can read it, but it never changes. Its type is
+  <<amber>>&str<</amber>>, also called a <<bold>>string slice<</bold>>.
+
+  A <<teal>>String<</teal>> is text of your own. It lives in your box, and it can grow. You
+  own it. When the program is done with the box, the text goes with it.
+
+      <<amber>>let<</amber>> <<amber>>mut<</amber>> note: <<teal>>String<</teal>> = <<teal>>String<</teal>>::from(<<green>>"tyres"<</green>>);
+      note.<<purple>>push_str<</purple>>(<<green>>" ok"<</green>>);
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, note);  <<dim>>// tyres ok<</dim>>
+
+  <<amber>>String::from<</amber>> makes a <<teal>>String<</teal>> out of a text in quote marks. Look at the <<amber>>::<</amber>>
+  again: <<amber>>from<</amber>> belongs to the type. <<amber>>push_str<</amber>> adds a text at the end, as
+  <<amber>>push<</amber>> adds a value to a row. A method on the text in quote marks makes a
+  <<teal>>String<</teal>> too:
+
+      <<amber>>let<</amber>> label = <<green>>"tyres"<</green>>.<<purple>>to_string<</purple>>();
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, label);  <<dim>>// tyres<</dim>>
+
+# A FIRST LOOK AT &
+
+  The <<amber>>&<</amber>> in front of a type means <<bold>>borrowed<</bold>>. You may read the value, but
+  somebody else keeps it.
+
+      &Vec<f64>    a borrowed Vec of f64
+      &str         borrowed text
+
+  You use a borrowed row like your own: the dot works the same way. A
+  borrowed value is also called a <<bold>>reference<</bold>>. Intermediate has the full
+  story.
 
 # OPTION: MAYBE A VALUE
 
-  <<teal>>Option<T><</teal>> is either <<amber>>Some(v)<</amber>> or <<amber>>None<</amber>>. It's how Rust says "this
-  might be empty" without a null that could crash you later.
+  Sometimes there is no value to give. An empty row has no first value.
+  For that Rust has the type <<teal>>Option<</teal>>. Think of an envelope: there is
+  something in it, or it is empty.
 
       <<amber>>let<</amber>> found: <<teal>>Option<i32><</teal>> = <<amber>>Some<</amber>>(<<blue>>10<</blue>>);
+      <<amber>>let<</amber>> lost: <<teal>>Option<i32><</teal>> = <<amber>>None<</amber>>;
 
-  Pull the value out safely with <<purple>>.unwrap_or<</purple>>(default), or branch with
-  <<amber>>if let<</amber>> (one case) or <<amber>>match<</amber>> (both cases). Reach for <<amber>>if let<</amber>> when
-  you only care about the <<amber>>Some<</amber>> case and want to ignore <<amber>>None<</amber>>; reach
-  for <<amber>>match<</amber>> when both arms do real work and the compiler should force
-  you to handle each.
+  Read <<teal>>Option<i32><</teal>> as "maybe an i32". <<amber>>Some(10)<</amber>> is an envelope with 10 in
+  it, and <<amber>>None<</amber>> is an empty one. You cannot calculate with the envelope.
+  You have to open it first, and there are three ways.
 
-      <<amber>>if let<</amber>> <<amber>>Some<</amber>>(v) = found { <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, v); }
+  <<bold>>One: with a spare value.<</bold>> <<amber>>unwrap_or<</amber>> gives you what is inside, or the
+  value in the brackets when there is nothing.
 
-  <<amber>>let<</amber>>-<<amber>>else<</amber>> (Rust 1.65) is the early-exit form: bind the value, or run an
-  <<amber>>else<</amber>> block that must leave the scope (return, break, continue, panic).
+      <<amber>>let<</amber>> a = found.<<purple>>unwrap_or<</purple>>(<<blue>>0<</blue>>);  <<dim>>// 10<</dim>>
+      <<amber>>let<</amber>> b = lost.<<purple>>unwrap_or<</purple>>(<<blue>>0<</blue>>);   <<dim>>// 0<</dim>>
 
-      <<amber>>let<</amber>> <<amber>>Some<</amber>>(v) = found <<amber>>else<</amber>> { <<amber>>return<</amber>>; };
+  <<bold>>Two: with if let.<</bold>> Take this when only the full envelope matters. Read it
+  as: if there is something in <<amber>>found<</amber>>, call it <<amber>>n<</amber>> and run these lines. For
+  <<amber>>None<</amber>> nothing happens. There is a single <<amber>>=<</amber>> here, as in a <<amber>>let<</amber>> line.
 
-  A <<bold>>let chain<</bold>> (Rust 1.88, edition 2024) joins <<amber>>let<</amber>> patterns and plain
-  conditions with <<amber>>&&<</amber>> in one <<amber>>if<</amber>>. The body runs only when every part
-  holds, and a name bound on the left is usable on the right. Edition 2021
-  rejects it ("let chains are only allowed in Rust 2024 or later"); there you
-  nest an <<amber>>if<</amber>> inside the <<amber>>if let<</amber>>.
+      <<amber>>if<</amber>> <<amber>>let<</amber>> <<amber>>Some<</amber>>(n) = found {
+          <<purple>>println!<</purple>>(<<green>>"bay {}"<</green>>, n);
+          <<dim>>// bay 10<</dim>>
+      }
 
-      <<amber>>if let<</amber>> <<amber>>Some<</amber>>(v) = found && v > <<blue>>5<</blue>> { <<purple>>println!<</purple>>(<<green>>"big: {}"<</green>>, v); }
+  <<bold>>Three: with match.<</bold>> Take this when both cases count.
+
+      <<amber>>let<</amber>> state = <<amber>>match<</amber>> lost {
+          <<amber>>Some<</amber>>(_) => <<green>>"here"<</green>>,
+          <<amber>>None<</amber>> => <<green>>"gone"<</green>>,
+      };
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, state);     <<dim>>// gone<</dim>>
+
+  The <<amber>>_<</amber>> in <<amber>>Some(_)<</amber>> says: there is a value, but I do not need it. Write
+  <<amber>>Some(n)<</amber>> when you do. The two arms cover every case, so no <<amber>>_<</amber>> arm is
+  needed at the end.
+
+  Some methods answer with an <<teal>>Option<</teal>>. <<amber>>first<</amber>> is one of them: a row may be
+  empty.
+
+      <<amber>>let<</amber>> bays = <<purple>>vec!<</purple>>[<<blue>>9<</blue>>, <<blue>>10<</blue>>];
+      <<amber>>let<</amber>> top = bays.<<purple>>first<</purple>>();  <<dim>>// Some(9)<</dim>>
+
+  The row keeps its 9, and first only lends it to you. So the type here is
+  <<teal>>Option<&i32><</teal>>, with an &. You may leave the type out.
 
 # RESULT: MAYBE A FAILURE
 
-  <<teal>>Result<T, E><</teal>> is <<amber>>Ok(v)<</amber>> for success or <<amber>>Err(e)<</amber>> for failure.
-  A function that can fail returns one; the caller decides what to do.
+  A <<teal>>Result<</teal>> is an envelope that can also say what went wrong. It is <<amber>>Ok<</amber>> with
+  a value, or <<amber>>Err<</amber>> with a reason.
 
-      <<amber>>fn<</amber>> <<teal>>half<</teal>>(n: <<teal>>i32<</teal>>) -> <<teal>>Result<i32, String><</teal>> {
-          <<amber>>if<</amber>> n % <<blue>>2<</blue>> == <<blue>>0<</blue>> { <<amber>>Ok<</amber>>(n / <<blue>>2<</blue>>) } <<amber>>else<</amber>> { <<amber>>Err<</amber>>(<<teal>>String<</teal>>::from(<<green>>"odd"<</green>>)) }
+  <<teal>>Result<i32, String><</teal>> names two types. The first belongs to <<amber>>Ok<</amber>>, the second
+  to <<amber>>Err<</amber>>. Read it as: an i32, or a String that says why not.
+
+      <<amber>>fn<</amber>> <<teal>>order<</teal>>(parts: <<teal>>i32<</teal>>) -> <<teal>>Result<i32, String><</teal>> {
+          <<amber>>if<</amber>> parts > <<blue>>50<</blue>> {
+              <<amber>>Err<</amber>>(<<teal>>String<</teal>>::from(<<green>>"full"<</green>>))
+          } <<amber>>else<</amber>> {
+              <<amber>>Ok<</amber>>(parts)
+          }
       }
+      <<amber>>let<</amber>> yes = order(<<blue>>8<</blue>>);  <<dim>>// Ok(8)<</dim>>
+      <<amber>>let<</amber>> no = order(<<blue>>80<</blue>>);  <<dim>>// Err("full")<</dim>>
 
-  NEXT TIER: <<bold>>ownership<</bold>> and <<bold>>borrowing<</bold>> — passing a value by reference
-  (<<amber>>&<</amber>>) instead of moving it — plus iterators and closures for transforming
-  collections without writing the loop yourself.
+  The <<amber>>if<</amber>> stands last in the function and has no semicolon, so the value it
+  gives is what comes back. It has to be wrapped in <<amber>>Ok<</amber>> or <<amber>>Err<</amber>>, because
+  the type after <<amber>>-><</amber>> says so. You open a <<teal>>Result<</teal>> like an <<teal>>Option<</teal>>, for example
+  with <<amber>>match<</amber>>.
+
+  NEXT TIER: lending a value to a function with <<amber>>&<</amber>>, and working on a whole
+  row in one line.
 
 ---
 
 # EXAMPLE 1
 
-  Grow a vector, then ask it for its length.
+  Fill a row, count it, and read from it.
 
-      <<amber>>let<</amber>> <<amber>>mut<</amber>> tickets: <<teal>>Vec<i32><</teal>> = <<teal>>Vec<</teal>>::new();
+      <<amber>>let<</amber>> <<amber>>mut<</amber>> tickets = <<teal>>Vec<</teal>>::new();
       tickets.<<purple>>push<</purple>>(<<blue>>101<</blue>>);
       tickets.<<purple>>push<</purple>>(<<blue>>102<</blue>>);
-      <<amber>>let<</amber>> open = tickets.<<purple>>len<</purple>>();    <<dim>>2, a usize<</dim>>
+      <<purple>>println!<</purple>>(<<green>>"{} open"<</green>>, tickets.<<purple>>len<</purple>>());       <<dim>>// 2 open<</dim>>
+      <<purple>>println!<</purple>>(<<green>>"next: {}"<</green>>, tickets[<<blue>>0<</blue>>]);         <<dim>>// next: 101<</dim>>
 
-  <<dim>>Without <<amber>>mut<</amber>> the push lines would not compile. .len() reads the
-  count back; it never changes the vector.<</dim>>
+  <<dim>>Without mut the push lines would not compile. len only reads, so it
+  would work on a closed box as well.<</dim>>
 
 # EXAMPLE 2
 
-  Own a String, then borrow it as a &str to read without taking ownership.
+  A box of text that you own, and a borrowed look at it.
 
       <<amber>>let<</amber>> make = <<teal>>String<</teal>>::from(<<green>>"Nissan"<</green>>);
-      <<amber>>let<</amber>> view: &<<teal>>str<</teal>> = &make;      <<dim>>a borrowed slice of make<</dim>>
-      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, view);
+      <<amber>>let<</amber>> view: &<<teal>>str<</teal>> = &make;
+      <<purple>>println!<</purple>>(<<green>>"{} and {}"<</green>>, make, view);        <<dim>>// Nissan and Nissan<</dim>>
 
-  <<dim>>make owns the text; view borrows it. Both can be read here because a
-  shared borrow doesn't move the owner. More on borrowing next tier.<</dim>>
+  <<dim>>make owns the text, view only borrows it. The & in front of make says:
+  borrow this.<</dim>>
 
 # EXAMPLE 3
 
-  Handle an Option both ways: a default with unwrap_or, and a branch with
-  match.
+  One envelope, opened in two ways.
 
       <<amber>>let<</amber>> reading: <<teal>>Option<f64><</teal>> = <<amber>>None<</amber>>;
-      <<amber>>let<</amber>> safe = reading.<<purple>>unwrap_or<</purple>>(<<blue>>0.0<</blue>>);   <<dim>>0.0, since None<</dim>>
-      <<amber>>let<</amber>> tag = <<amber>>match<</amber>> reading {
+      <<amber>>let<</amber>> safe = reading.<<purple>>unwrap_or<</purple>>(<<blue>>1.5<</blue>>);        <<dim>>// 1.5<</dim>>
+      <<amber>>let<</amber>> shown = <<amber>>match<</amber>> reading {
           <<amber>>Some<</amber>>(v) => v,
-          <<amber>>None<</amber>> => <<blue>>-1.0<</blue>>,
+          <<amber>>None<</amber>> => <<blue>>0.0<</blue>>,
       };
+      <<purple>>println!<</purple>>(<<green>>"{} {}"<</green>>, safe, shown);           <<dim>>// 1.5 0<</dim>>
 
-  <<dim>>unwrap_or gives a fallback in one move; match lets each arm do
-  different work. Reach for match when the cases diverge.<</dim>>
+  <<dim>>unwrap_or is the short way. match is longer, but each arm can do work of
+  its own.<</dim>>
 
 # EXAMPLE 4
 
-  A let chain checks that a value is present and that it passes a test,
-  with one else branch for both failures.
+  Two questions in one if. && means "and": both parts must hold.
 
-      <<amber>>let<</amber>> ticket: <<teal>>Option<u32><</teal>> = <<amber>>Some<</amber>>(<<blue>>17<</blue>>);
-      <<amber>>if let<</amber>> <<amber>>Some<</amber>>(id) = ticket && id % <<blue>>2<</blue>> == <<blue>>1<</blue>> {
-          <<purple>>println!<</purple>>(<<green>>"odd ticket {}"<</green>>, id);
+      <<amber>>let<</amber>> ticket: <<teal>>Option<i32><</teal>> = <<amber>>Some<</amber>>(<<blue>>17<</blue>>);
+      <<amber>>if<</amber>> <<amber>>let<</amber>> <<amber>>Some<</amber>>(id) = ticket && id > <<blue>>10<</blue>> {
+          <<purple>>println!<</purple>>(<<green>>"late ticket {}"<</green>>, id);       <<dim>>// late ticket 17<</dim>>
       } <<amber>>else<</amber>> {
-          <<purple>>println!<</purple>>(<<green>>"no ticket, or an even one"<</green>>);
+          <<purple>>println!<</purple>>(<<green>>"no ticket, or an early one"<</green>>);
       }
 
-  <<dim>>Without the chain you would nest an if inside the if let and write the
-  else branch twice. Needs Rust 1.88 or later and edition 2024.<</dim>>
+  <<dim>>This needs Rust 1.88 or later and edition 2024. In older code you will
+  see an if inside the if let. No question asks for it.<</dim>>
 
 # EXAMPLE 5
 
-  A preview of Intermediate tier: borrow a Vec by reference so a function
-  can read it without taking ownership.
+  Use a function that may fail.
 
-      <<amber>>fn<</amber>> <<teal>>total<</teal>>(xs: &<<teal>>Vec<i32><</teal>>) -> <<teal>>i32<</teal>> {
-          <<amber>>let<</amber>> <<amber>>mut<</amber>> sum = <<blue>>0<</blue>>;
-          <<amber>>for<</amber>> v <<amber>>in<</amber>> xs { sum += v; }
-          sum
+      <<amber>>fn<</amber>> <<teal>>half<</teal>>(n: <<teal>>i32<</teal>>) -> <<teal>>Result<i32, String><</teal>> {
+          <<amber>>if<</amber>> n < <<blue>>2<</blue>> { <<amber>>Err<</amber>>(<<teal>>String<</teal>>::from(<<green>>"too small"<</green>>)) } <<amber>>else<</amber>> { <<amber>>Ok<</amber>>(n / <<blue>>2<</blue>>) }
+      }
+      <<amber>>match<</amber>> half(<<blue>>9<</blue>>) {
+          <<amber>>Ok<</amber>>(v) => <<purple>>println!<</purple>>(<<green>>"half: {}"<</green>>, v),     <<dim>>// half: 4<</dim>>
+          <<amber>>Err<</amber>>(why) => <<purple>>println!<</purple>>(<<green>>"sorry, {}"<</green>>, why),
       }
 
-  <<dim>>The <<amber>>&<</amber>> means total borrows the vector; the caller keeps owning it.
-  Next tier replaces this hand-written loop with .iter().sum().<</dim>>
+  <<dim>>The sign / divides. Between whole numbers the part after the point is
+  thrown away, so 9 / 2 is 4.<</dim>>

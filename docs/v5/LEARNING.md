@@ -1136,11 +1136,11 @@ Steps per question, in this order:
 
 | Id | Requirement | Acceptance check |
 |---|---|---|
-| L-33 | Fixes change prompts, hints and lessons only. Ids, order, tiers, keys, setup, `qa` cases and required names stay. | E96 (`tests/core_ids.sha256`), and a test that hashes every `assertion`, `expected_query`, `setup` and `qa` before and after. |
+| L-33 | Fixes change prompts, hints and lessons only. Ids, order, tiers, keys, setup, `qa` cases and required names stay. | `tests/audit_check.py`: E96 (`tests/core_ids.sha256`), and `tests/core_answers.sha256`, one hash per question over everything but `prompt`, `hint`, `hints` and `coach`: assertion, `expected_query`, `setup`, `qa`, the hidden checks of `PYTHON_HIDDEN` and the JavaScript solutions. Taken before the audit, and equal to v4.5.0. |
 | L-34 | A rewritten prompt asks for exactly the same answers. | The full existing suites pass with no changed expectation. |
-| L-35 | Every one of the 350 has a row in the audit table (`docs/v5/AUDIT.md`): id, assumed and untaught, severity, fix, done. | K6, and a row count. |
+| L-35 | Every one of the 350 has a row in the audit table (`docs/v5/AUDIT.md`): id, assumed and untaught, severity, fix, done. | K6, and a row count (`tests/audit_check.py`, for the tracks in `HARD`). |
 | L-36 | At release: no S0 anywhere, no S1 in Introductory and Amateur, and every other open S1 has a reason. | The table; K1 green. |
-| L-37 | A second reader who did not write the fix audits 10 of every 50 again, blind. If more than 1 of the 10 differs by a severity step, the whole tier is redone. | Notes in the PR. |
+| L-37 | A second reader who did not write the fix audits the questions again, blind. If more than 1 of the 10 of a tier differs by a severity step, the whole tier is redone, and a new reader reads it. **Compared is the severity of the text as it ships, on a full blind reading.** Decided by the lead of the build on 2026-12-22, before that reading began and after a first reading, 10 of every 50, had failed on the severity before the fix. Why: the severity before the fix describes a text that no learner will meet. | The tables in `docs/v5/AUDIT.md`, which keep the failed first reading. A reading is closed only when every tier has at most 1 of 10 different (`tests/audit_check.py`); notes in the PR. |
 
 ### 5.4 Result: the 70 Introductory questions
 
@@ -1282,7 +1282,7 @@ The lessons are read right after the beginner tier, so they must continue in its
 
 | Id | Requirement | Acceptance check |
 |---|---|---|
-| L-47 | The Introductory lesson of each of the seven tracks is rewritten to section 7, sections below included. It uses a jargon word only after the line that explains it, and no word banned in 7.3 without its explanation. For example: "double holds a number with a decimal point, like 0.08." "7 / 2 between whole numbers gives 3. The part after the point is thrown away." HIP's lesson continues from CUDA Intermediate, so only its unexplained words change. | K7 over the lesson text; L-38; the beginner read of B52, by someone who did not write it, before the audit chunk merges. The table below gives sizes, not text: the text gets the same read. |
+| L-47 | The Introductory lesson of each of the seven tracks is rewritten to section 7, sections below included. It uses a jargon word only after the line that explains it, and no word banned in 7.3 without its explanation. For example: "double holds a number with a decimal point, like 0.08." "7 / 2 between whole numbers gives 3. The part after the point is thrown away." HIP's lesson continues from CUDA Intermediate, so only its unexplained words change. Its code and tables, above the examples, are at most 41 columns wide, indent included: that is the terminal at 375 px, and a longer line breaks in the middle of a number or a table. | K7 over the lesson text; L-38 and the width (`tests/audit_check.py`); the beginner read of B52, by someone who did not write it, before the audit chunk merges. The table below gives sizes, not text: the text gets the same read. |
 
 Each new section goes before the first question that needs it. No example may pass a question.
 
@@ -1291,14 +1291,19 @@ Each new section goes before the first question that needs it. No example may pa
 | ASKING QUESTIONS | python, rust, cpp | `>`, `<`, `>=`, `<=`, `==`, `!=` each with a true and a false case; the result is true or false and can go in a box; the border case spelled out | 90 each |
 | FUNCTIONS FROM ZERO | rust, cpp | a function is a recipe with a name; what goes in (parameter), what comes out (return value); one function taken apart piece by piece, then used; for C++ also one that gives nothing back (`void`) | 170 each |
 | LOOPS FROM ZERO | cpp | `++` and `+=` first; then the three parts of `for`; a table with one row per round, showing the counter and the total | 150 |
+| WHEN SOMETHING IS GIVEN | python | "given" and "already defined": the line has run, use the name; the check runs the answer again with another value | 70 |
+| WHAT A CALL GIVES BACK | python | a call returns a value and `=` keeps it; `len` and the word length | 80 |
 | JOINING TEXT | python, javascript | `+` between texts; a space must be typed; text and a number do not join by themselves in Python | 60 each |
 | ROWS AND LABELLED VALUES | python, javascript | what a list or array is for, positions from 0; what a dict or object is for | 100 each |
-| COUNTING, SHOWN | sql | an example each for COUNT, DISTINCT, COUNT with WHERE, ASC and DESC | 90 |
+| SEVERAL COLUMNS, SORTING, COUNTING ROWS and EACH VALUE ONCE | sql | the comma between two columns; ASC and DESC; an example with its output for COUNT, COUNT with WHERE, and DISTINCT | 330 |
+| TWO TESTS AT ONCE; MORE THAN, LESS THAN (in Amateur) | sql | AND and OR; `>`, `>=`, `<`, `<=` with the border case. SQL needs them one tier later than the other tracks | 190 |
 | TWO KINDS OF QUOTES | cpp | `"text"` and `'x'`; `'\n'` is one character | 40 |
 | Match, `Vec<i32>`, `&str` | rust | one arm per line with `=>` and `_`; how to read the angle brackets; `&str` as one word for now | 120 |
 | Small additions | cuda | `float* out`, `cudaError_t`, `dim3` with parentheses | 70 |
+| YES OR NO, DOING SUMS | javascript | `true` and `false`; `/`, and which sign comes first | 100 |
+| FUNCTIONS FROM ZERO, ASKING QUESTIONS, LOOPS, SHORT FUNCTIONS | javascript, at the start of **Amateur** | no Introductory question needs them, and 37 of the 50 questions rest on them; a table with one row per round for a loop, for `map` and for `reduce` | 650 |
 
-About 1,700 new words in all, on top of the rewritten text. The C++ lesson grows by about 450 words, on top of the 500-700 the plan names. That is long for one screen, so the lesson is split under clear headers and hint 2 of each question names its header.
+About 1,700 new words in all, on top of the rewritten text. (Chunk 10 needed more. Its Introductory lessons have, above the `---` line and with their examples, 1,017 words in Python, 657 in SQL, 985 in JavaScript and 1,205 in Rust.) The C++ lesson grows by about 450 words, on top of the 500-700 the plan names. That is long for one screen, so the lesson is split under clear headers and hint 2 of each question names its header.
 
 ### 5.7 Head start for the later C++ tiers
 

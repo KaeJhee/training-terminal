@@ -1,56 +1,110 @@
 # PYTHON · TIER 5 CONCEPTS (MASTER)
 
-  <<dim>>The mental model that makes everything else click: in Python, functions
-  are values. You pass them, return them, decorate them, and close over their
-  environment. The same machinery that makes generators lazy makes decorators
-  declarative.<</dim>>
+  <<dim>>The big idea of this tier: a function is a value. You can put it in a box,
+  hand it to another function and get one back. Read the section that your
+  question needs.<</dim>>
+
+# FUNCTIONS ARE VALUES
+
+  <<amber>>def<</amber>> makes a function and puts it in a box with its name. With brackets you
+  call it. Without brackets you talk about the function itself.
+
+      <<amber>>def<</amber>> <<teal>>ready<</teal>>():
+          <<amber>>return<</amber>> <<green>>'ready'<</green>>
+
+      check = ready
+      <<amber>>print<</amber>>(check())                <<dim>># ready<</dim>>
+
+  <<bold>>check = ready<</bold>> calls nothing. Now two names lead to the same function.
+  You have used this already: <<amber>>map<</amber>> and <<amber>>sorted<</amber>> take a function as an argument.
+  A function can also return one, as the sections on closures and decorators
+  show.
+
+# RECURSION
+
+  A function may call itself. This is called <<bold>>recursion<</bold>>. It needs two parts:
+
+      base <<amber>>case<</amber>>    the smallest input, answered at once
+      step         a call of itself with a smaller input
+
+  Fold a sheet of paper, and the number of layers doubles. How many layers
+  are there after some folds?
+
+      <<amber>>def<</amber>> <<teal>>layers<</teal>>(folds):
+          <<amber>>if<</amber>> folds == <<blue>>0<</blue>>:
+              <<amber>>return<</amber>> <<blue>>1<</blue>>
+          <<amber>>return<</amber>> <<blue>>2<</blue>> * layers(folds - <<blue>>1<</blue>>)
+
+      <<amber>>print<</amber>>(layers(<<blue>>3<</blue>>))              <<dim>># 8<</dim>>
+
+  Follow the calls. Each one waits for the one below it:
+
+      layers(3) = 2 * layers(2)
+      layers(2) = 2 * layers(1)
+      layers(1) = 2 * layers(0)
+      layers(0) = 1                 the base case
+
+  Then the answers go back up: 1, 2, 4, 8. Without a base case the calls
+  never end, and Python stops with a <<red>>RecursionError<</red>>.
+
+# KEEPING RESULTS: MEMOIZATION
+
+  Work that was done once need not be done again. Keep each answer in a dict,
+  and look there first. This is called <<bold>>memoization<</bold>>.
+
+      labels = {}
+      <<amber>>def<</amber>> <<teal>>label<</teal>>(code):
+          <<amber>>if<</amber>> code <<amber>>not<</amber>> <<amber>>in<</amber>> labels:
+              <<amber>>print<</amber>>(<<green>>'making'<</green>>, code)
+              labels[code] = <<green>>f'Part {code}'<</green>>
+          <<amber>>return<</amber>> labels[code]
+
+      <<amber>>print<</amber>>(label(<<blue>>7<</blue>>))
+      <<amber>>print<</amber>>(label(<<blue>>7<</blue>>))
+      <<dim>># making 7<</dim>>
+      <<dim>># Part 7<</dim>>
+      <<dim>># Part 7<</dim>>
+
+  The second call finds the answer and makes nothing.
+
+  <<bold>>code in labels<</bold>> asks whether the dict has this key. The answer is <<amber>>True<</amber>> or
+  <<amber>>False<</amber>>. <<bold>>not in<</bold>> asks the opposite.
+
+  The dict must live longer than one call. A box that is made inside a function
+  is gone when the call ends. So <<bold>>labels = {}<</bold>> stands outside of every <<amber>>def<</amber>>,
+  with no spaces in front. That place is called <<bold>>module level<</bold>>.
+
+  A recursive function can use such a dict too. It looks there first. If the
+  answer is not there, it works it out with smaller calls, writes it down and
+  returns it.
 
 # GENERATORS
 
-  A function that contains <<amber>>yield<</amber>> is a generator. Each <<amber>>yield<</amber>>
-  produces a value and pauses execution. The next call resumes where it left
-  off. State persists across yields without you wiring it up.
+  <<amber>>yield<</amber>> hands out one value and then waits. A function with <<amber>>yield<</amber>> in it is
+  called a <<bold>>generator<</bold>>. When the next value is wanted, it goes on right after
+  the <<amber>>yield<</amber>>, and its boxes still hold what they held.
 
       <<amber>>def<</amber>> <<teal>>countdown<</teal>>(n):
           <<amber>>while<</amber>> n > <<blue>>0<</blue>>:
               <<amber>>yield<</amber>> n
               n -= <<blue>>1<</blue>>
 
-  <<bold>>list(countdown(3))<</bold>> gives <<bold>>[3, 2, 1]<</bold>>. The list call
-  drives the generator to exhaustion. In a <<amber>>for<</amber>> loop the generator
-  yields one value per iteration with no intermediate list.
+      <<amber>>print<</amber>>(<<amber>>list<</amber>>(countdown(<<blue>>3<</blue>>)))     <<dim>># [3, 2, 1]<</dim>>
 
-  <<dim>>A generator is one easy way to build an iterator: an object with<</dim>>
-  <<dim>>__next__ that raises StopIteration when it runs out. zip and enumerate<</dim>>
-  <<dim>>are iterators written in C, not with yield. range and dict.items() are<</dim>>
-  <<dim>>iterables, not iterators: they have no __next__, but iter() on them<</dim>>
-  <<dim>>hands back a C iterator. A for loop calls iter() once, then next()<</dim>>
-  <<dim>>until StopIteration.<</dim>>
-
-# PAIRWISE AND BATCHED
-
-  <<bold>>itertools<</bold>> has lazy building blocks for common loop shapes.
-  <<teal>>pairwise<</teal>> (Python 3.10+) yields each overlapping pair of neighbours.
-  <<teal>>batched<</teal>> (Python 3.12+) cuts a stream into tuples of n; the last one
-  may be short.
-
-      <<amber>>from<</amber>> itertools <<amber>>import<</amber>> <<teal>>pairwise<</teal>>, <<teal>>batched<</teal>>
-      odometer = [<<blue>>1200<</blue>>, <<blue>>1350<</blue>>, <<blue>>1610<</blue>>, <<blue>>1700<</blue>>]
-      [b - a <<amber>>for<</amber>> a, b <<amber>>in<</amber>> <<teal>>pairwise<</teal>>(odometer)]   <<dim>># [150, 260, 90]<</dim>>
-      <<amber>>list<</amber>>(<<teal>>batched<</teal>>(<<green>>'ABCDEFG'<</green>>, <<blue>>3<</blue>>))   <<dim>># [('A', 'B', 'C'), ('D', 'E', 'F'), ('G',)]<</dim>>
-
-  <<dim>>Both replace index arithmetic (items[i], items[i + 1]) that breaks on
-  generators, which have no indexes. Since 3.13, batched(..., strict=True)
-  raises ValueError if the last batch is short.<</dim>>
+  <<bold>>countdown(3)<</bold>> alone gives no number yet. <<bold>>list(...)<</bold>> asks for one value after
+  the other until there are no more, and collects them. A <<amber>>for<</amber>> loop asks in
+  the same way.
 
 # CLOSURES AND NONLOCAL
 
-  An inner function "closes over" the names visible at definition. Reading
-  them is automatic. <<bold>>Rebinding<</bold>> one (any assignment, including +=)
-  requires <<amber>>nonlocal<</amber>> (for an enclosing function's name) or
-  <<amber>>global<</amber>> (for a module name); without it, the assignment creates a new
-  local name instead. Mutating the object a name refers to, like
-  <<bold>>items.append(x)<</bold>>, is not rebinding and needs neither.
+  You can write a <<amber>>def<</amber>> inside another <<amber>>def<</amber>>. The inner function can read the
+  boxes of the outer one, even after the outer call is over. A function that
+  remembers in this way is called a <<bold>>closure<</bold>>.
+
+  Reading needs nothing special. To put a new value in a box of the outer
+  function, the inner one must first say <<amber>>nonlocal<</amber>> and the name. <<bold>>+=<</bold>> puts in a
+  new value too. If you forget <<amber>>nonlocal<</amber>>, <<bold>>+=<</bold>> looks for a box of the inner
+  function itself, finds none and stops with an error.
 
       <<amber>>def<</amber>> <<teal>>make_tally<</teal>>(start):
           total = start
@@ -60,196 +114,183 @@
               <<amber>>return<</amber>> total
           <<amber>>return<</amber>> add
 
-  Each call to <<bold>>make_tally(0)<</bold>> creates a fresh <<bold>>total<</bold>> in a fresh
-  scope. The returned <<bold>>add<</bold>> keeps a private reference to it. This is
-  how state lives inside functional-looking code.
+      tally = make_tally(<<blue>>10<</blue>>)
+      <<amber>>print<</amber>>(tally(<<blue>>5<</blue>>))               <<dim>># 15<</dim>>
+      <<amber>>print<</amber>>(tally(<<blue>>5<</blue>>))               <<dim>># 20<</dim>>
+
+  <<bold>>return add<</bold>> has no brackets: it hands out the function, not its answer. So
+  <<bold>>tally<</bold>> holds a function that you can call. Each call of <<bold>>make_tally<</bold>> makes a
+  new total of its own.
 
 # DECORATORS
 
-  A decorator is a function that takes a function and returns a function.
-  <<purple>>@name<</purple>> above a <<amber>>def<</amber>> is sugar for <<bold>>fn = name(fn)<</bold>>.
-
-      <<amber>>import<</amber>> functools
+  A <<bold>>decorator<</bold>> is a function that takes a function and returns a new one. The
+  new one calls the old one and does something more.
 
       <<amber>>def<</amber>> <<teal>>shout<</teal>>(fn):
-          <<purple>>@functools.wraps<</purple>>(fn)
           <<amber>>def<</amber>> <<teal>>wrapper<</teal>>(*a, **kw):
               <<amber>>return<</amber>> fn(*a, **kw).upper()
           <<amber>>return<</amber>> wrapper
 
       <<purple>>@shout<</purple>>
-      <<amber>>def<</amber>> <<teal>>greet<</teal>>(): <<amber>>return<</amber>> <<green>>'ready'<</green>>
+      <<amber>>def<</amber>> <<teal>>greet<</teal>>(name):
+          <<amber>>return<</amber>> <<green>>'hello '<</green>> + name
 
-  <<bold>>greet()<</bold>> now returns <<green>>'READY'<</green>>. The wrapper closure intercepts every
-  call and transforms the result. <<purple>>@functools.wraps<</purple>>(fn) copies the
-  original's name and docstring onto the wrapper, so <<bold>>greet.__name__<</bold>> is
-  still <<green>>'greet'<</green>> and tracebacks stay readable. Logging, retries, caching,
-  timing, auth checks are all decorators in production code.
-  <<purple>>@functools.cache<</purple>> is memoization in one line.
+      <<amber>>print<</amber>>(greet(<<green>>'Kim'<</green>>))           <<dim>># HELLO KIM<</dim>>
 
-# RECURSION AND MEMOIZATION
+  <<bold>>fn<</bold>> is the function that comes in, here <<bold>>greet<</bold>>. <<bold>>wrapper<</bold>> is the new one. It
+  calls <<bold>>fn<</bold>> and changes what comes back.
 
-  A recursive function calls itself with a smaller argument and a base case.
-  Pure recursion blows up on overlapping subproblems. Caching the results
-  (<<bold>>memoization<</bold>>) restores polynomial behavior. Here: how many ways can
-  you climb n stairs taking 1 or 2 steps at a time?
+  <<purple>>@shout<</purple>> above a <<amber>>def<</amber>> is short for a line below it: <<bold>>greet = shout(greet)<</bold>>.
 
-      memo = {}
-      <<amber>>def<</amber>> <<teal>>stairs<</teal>>(n):
-          <<amber>>if<</amber>> n <<amber>>in<</amber>> memo: <<amber>>return<</amber>> memo[n]
-          <<amber>>if<</amber>> n <= <<blue>>1<</blue>>: <<amber>>return<</amber>> <<blue>>1<</blue>>
-          memo[n] = <<teal>>stairs<</teal>>(n - <<blue>>1<</blue>>) + <<teal>>stairs<</teal>>(n - <<blue>>2<</blue>>)
-          <<amber>>return<</amber>> memo[n]
-
-  <<dim>>ML aside: this is exactly the dynamic-programming trick used in
-  Viterbi decoding, RNN forward passes, and any pipeline where overlapping
-  subcomputations would otherwise dominate the cost.<</dim>>
+  <<bold>>*a, **kw<</bold>> collect all arguments of a call, whatever they are: <<bold>>*a<</bold>> those
+  without a name, <<bold>>**kw<</bold>> those with one. In <<bold>>fn(*a, **kw)<</bold>> they are handed on as
+  they came. So the wrapper fits every function.
 
 # REDUCE
 
-  <<amber>>functools.reduce<</amber>>(fn, iter) folds an iterable to a single value
-  using a binary function. <<amber>>sum<</amber>> is reduce with addition.
-  <<amber>>max<</amber>> is reduce with the larger-of-two function.
+  <<bold>>reduce<</bold>> turns a list into one value. It is in the module functools, so it
+  needs an import. You give it a function with two parameters and a list. The
+  first parameter is the result so far, the second is the next value.
 
-      <<amber>>from<</amber>> functools <<amber>>import<</amber>> <<teal>>reduce<</teal>>
-      <<teal>>reduce<</teal>>(<<amber>>lambda<</amber>> a, b: a * b, [<<blue>>2<</blue>>, <<blue>>3<</blue>>, <<blue>>4<</blue>>])   <<dim>># 24<</dim>>
+      <<amber>>from<</amber>> functools <<amber>>import<</amber>> reduce
+      <<amber>>print<</amber>>(reduce(<<amber>>lambda<</amber>> a, b: a * b, [<<blue>>2<</blue>>, <<blue>>3<</blue>>, <<blue>>4<</blue>>]))     <<dim>># 24<</dim>>
 
-  Mostly the built-ins (<<amber>>sum<</amber>>, <<amber>>max<</amber>>, <<amber>>min<</amber>>) are
-  clearer. Reach for <<amber>>reduce<</amber>> when the operation is custom: building
-  a tree, composing transforms, applying a reduction not in the stdlib.
+      round    a    b    a * b
+      1        2    3    6
+      2        6    4    24
 
-# NAMEDTUPLE AND DATACLASS
+  <<bold>>import functools<</bold>> works as well. You then write <<bold>>functools.reduce(...)<</bold>>.
 
-  Two ways to define a record type without writing <<bold>>__init__<</bold>>
-  yourself.
+# A CLASS FOR A FEW FACTS: namedtuple
 
-      <<amber>>from<</amber>> collections <<amber>>import<</amber>> <<teal>>namedtuple<</teal>>
-      <<teal>>Part<</teal>> = <<teal>>namedtuple<</teal>>(<<green>>'Part'<</green>>, [<<green>>'sku'<</green>>, <<green>>'price'<</green>>])
+  A <<bold>>namedtuple<</bold>> is a tuple whose values also have names. The names are called
+  fields.
+
+      <<amber>>from<</amber>> collections <<amber>>import<</amber>> namedtuple
+      <<teal>>Part<</teal>> = namedtuple(<<green>>'Part'<</green>>, [<<green>>'sku'<</green>>, <<green>>'price'<</green>>])
       pad = <<teal>>Part<</teal>>(<<green>>'BRK-01'<</green>>, <<blue>>89.5<</blue>>)
-      pad.price, pad[<<blue>>1<</blue>>]    <<dim>># both work<</dim>>
+      <<amber>>print<</amber>>(pad.price)              <<dim>># 89.5<</dim>>
 
-      <<amber>>from<</amber>> dataclasses <<amber>>import<</amber>> <<teal>>dataclass<</teal>>
+  The line with <<bold>>namedtuple(...)<</bold>> makes a small class. First comes its name as a
+  string, then a list of the field names. After that you make objects and read
+  their fields with a dot. Like every tuple, an object never changes.
+
+# A CLASS FOR A FEW FACTS: dataclass
+
+  <<purple>>@dataclass<</purple>> writes <<bold>>__init__<</bold>> for you. You list the fields, one per line.
+
+      <<amber>>from<</amber>> dataclasses <<amber>>import<</amber>> dataclass
       <<purple>>@dataclass<</purple>>
       <<amber>>class<</amber>> <<teal>>Job<</teal>>:
-          bay: <<teal>>int<</teal>>
-          hours: <<teal>>float<</teal>> = <<blue>>1.0<</blue>>
+          bay: <<amber>>int<</amber>>
+          hours: <<amber>>float<</amber>>
 
-  <<dim>>namedtuple is immutable, lightweight, and tuple-compatible. dataclass
-  is mutable by default, takes type hints, and gives you __eq__ /
-  __repr__ / __init__ for free. Use namedtuple for value objects you'll never
-  mutate. Use dataclass for everything else.<</dim>>
+      repair = <<teal>>Job<</teal>>(<<blue>>2<</blue>>, <<blue>>1.5<</blue>>)
+      <<amber>>print<</amber>>(repair.hours)           <<dim>># 1.5<</dim>>
+      <<amber>>print<</amber>>(repair)                 <<dim>># Job(bay=2, hours=1.5)<</dim>>
 
-# GENERIC TYPE HINTS
+  <<bold>>bay: int<</bold>> is a name, a colon and the kind of value that belongs there: <<amber>>int<</amber>>,
+  <<amber>>float<</amber>>, <<amber>>str<</amber>> or <<bold>>bool<</bold>>. This is called an <<bold>>annotation<</bold>>. It is a note for
+  people and tools. Python does not check it. The kind of a value is also
+  called its <<bold>>type<</bold>>.
 
-  Python 3.12 added a short syntax for generics (PEP 695). Square brackets
-  after the name declare a type parameter, and <<amber>>type<</amber>> declares an
-  alias. Before 3.12 you needed <<bold>>T = TypeVar('T')<</bold>> first.
+# EXTRA
 
-      <<amber>>def<</amber>> <<teal>>last<</teal>>[T](items: <<teal>>list<</teal>>[T]) -> T:
-          <<amber>>return<</amber>> items[-<<blue>>1<</blue>>]
+  <<dim>>No question needs this section. Come back to it when you want more.<</dim>>
 
-      <<amber>>class<</amber>> <<teal>>Shelf<</teal>>[T]:
-          <<amber>>def<</amber>> <<teal>>__init__<</teal>>(self, *things: T):
-              self.things = <<amber>>list<</amber>>(things)
+  <<purple>>@functools.cache<</purple>> above a function does the memoization for you. In older
+  code you will see lru_cache, an earlier form of the same tool. EXAMPLE 3
+  uses cache: type <<bold>>examples<</bold>>, then <<bold>>next<</bold>> until you are there.
 
-      <<amber>>type<</amber>> <<teal>>Grid<</teal>> = <<teal>>list<</teal>>[<<teal>>list<</teal>>[<<teal>>float<</teal>>]]
+  <<purple>>@functools.wraps(fn)<</purple>> above a wrapper keeps the name of the old function.
+  Without it, greet.__name__ would be wrapper.
 
-  <<dim>>Like every hint, these are for readers and type checkers. Python does
-  not check them when the code runs: last(['a', 'b']) returns 'b' either way.<</dim>>
+  Annotations also work on functions: <<bold>>def area(w: float, h: float) -> float:<</bold>>.
+  Since Python 3.12, <<bold>>def last[T](items: list[T]) -> T:<</bold>> says that any kind of
+  value will do.
 
-# THE ML CONNECTION
+  The module itertools has more tools that hand out values one by one.
+  <<bold>>pairwise<</bold>> (3.10) gives each value with the next one. <<bold>>batched<</bold>> (3.12) cuts a
+  list into tuples of a fixed length.
 
-  Generators are the pattern behind data loaders streaming batches without
-  materializing the dataset. Decorators are how training-loop annotations
-  (<<purple>>@torch.no_grad<</purple>>, <<purple>>@tf.function<</purple>>) hook in without
-  changing the function body. A PyTorch optimizer keeps references to the
-  model's parameters in <<bold>>optimizer.param_groups<</bold>>, which is why
-  <<bold>>optimizer.step()<</bold>> needs no arguments: the object carries that state, the
-  way a closure carries its enclosing names. Recursion + memoization is the
-  pattern behind any DP-style inference algorithm.
+      <<amber>>from<</amber>> itertools <<amber>>import<</amber>> pairwise, batched
+      miles = [<<blue>>1200<</blue>>, <<blue>>1350<</blue>>, <<blue>>1610<</blue>>, <<blue>>1700<</blue>>]
+      <<amber>>print<</amber>>([b - a <<amber>>for<</amber>> a, b <<amber>>in<</amber>> pairwise(miles)])       <<dim>># [150, 260, 90]<</dim>>
+      <<amber>>print<</amber>>(<<amber>>list<</amber>>(batched(<<green>>'ABCDEFG'<</green>>, <<blue>>3<</blue>>))[-<<blue>>1<</blue>>])           <<dim>># ('G',)<</dim>>
 
-  The Python tier ends here. The next axis is libraries: numpy for
-  vectorized math, pandas for tabular data, then a deep-learning framework.
-  But the language itself doesn't get harder than what's above.
+  In machine learning you meet all of this again. Generators feed the data in
+  small batches. Decorators such as <<purple>>@torch.no_grad()<</purple>> switch something on or
+  off around a function.
+
+  The Python track ends here. The next step is a library: numpy for fast
+  sums, pandas for tables.
 
 ---
 
 # EXAMPLE 1
 
-  A decorator that times a function. Real-world decorators are this shape:
-  wrap, do something around the call, return the result.
+  A decorator that says when a function starts and ends.
 
-      <<amber>>import<</amber>> functools, time
-
-      <<amber>>def<</amber>> <<teal>>timed<</teal>>(fn):
-          <<purple>>@functools.wraps<</purple>>(fn)
+      <<amber>>def<</amber>> <<teal>>logged<</teal>>(fn):
           <<amber>>def<</amber>> <<teal>>wrapper<</teal>>(*a, **kw):
-              start = time.perf_counter()
+              <<amber>>print<</amber>>(<<green>>'start'<</green>>)
               result = fn(*a, **kw)
-              elapsed = time.perf_counter() - start
-              <<amber>>print<</amber>>(<<green>>f'{fn.__name__} took {elapsed:.4f}s'<</green>>)
+              <<amber>>print<</amber>>(<<green>>'end'<</green>>)
               <<amber>>return<</amber>> result
           <<amber>>return<</amber>> wrapper
 
-      <<purple>>@timed<</purple>>
-      <<amber>>def<</amber>> <<teal>>heavy<</teal>>():
-          <<amber>>return<</amber>> <<amber>>sum<</amber>>(<<amber>>range<</amber>>(<<blue>>10**6<</blue>>))
+      <<purple>>@logged<</purple>>
+      <<amber>>def<</amber>> <<teal>>add_up<</teal>>(values):
+          <<amber>>return<</amber>> <<amber>>sum<</amber>>(values)
 
-      <<teal>>heavy<</teal>>()    <<dim>># prints something like: heavy took 0.0142s<</dim>>
+      <<amber>>print<</amber>>(add_up([<<blue>>2<</blue>>, <<blue>>3<</blue>>]))
+      <<dim>># start<</dim>>
+      <<dim>># end<</dim>>
+      <<dim>># 5<</dim>>
 
-  <<dim>>Logging frameworks, retry libraries, caching layers, and authorization
-  hooks are all variations on this template. Read once, reach for it forever.<</dim>>
+  <<dim>>The wrapper keeps the result in a box, so it can still do something
+  before it returns it.<</dim>>
 
 # EXAMPLE 2
 
-  A generator that streams transformed data without materializing the
-  intermediate list. This is roughly how data pipelines work at scale.
-  <<bold>>io.StringIO<</bold>> stands in for a file here, so you can paste and run it;
-  with a real file you'd write <<bold>>with open('orders.csv') as f:<</bold>> instead.
+  Two generators in a row. The second one asks the first for a line each time
+  it needs one, so only one line is in memory.
 
       <<amber>>import<</amber>> io
-      orders_csv = io.StringIO(<<green>>'19.99,2\n5.00,10\n'<</green>>)
+      orders_csv = io.<<teal>>StringIO<</teal>>(<<green>>'19.99,2\n5.00,10\n'<</green>>)
 
       <<amber>>def<</amber>> <<teal>>read_rows<</teal>>(f):
           <<amber>>for<</amber>> line <<amber>>in<</amber>> f:
               <<amber>>yield<</amber>> line.strip().split(<<green>>','<</green>>)
 
-      <<amber>>def<</amber>> <<teal>>as_floats<</teal>>(rows):
-          <<amber>>for<</amber>> row <<amber>>in<</amber>> rows:
-              <<amber>>yield<</amber>> [<<amber>>float<</amber>>(x) <<amber>>for<</amber>> x <<amber>>in<</amber>> row]
+      <<amber>>def<</amber>> <<teal>>costs<</teal>>(rows):
+          <<amber>>for<</amber>> price, qty <<amber>>in<</amber>> rows:
+              <<amber>>yield<</amber>> <<amber>>float<</amber>>(price) * <<amber>>int<</amber>>(qty)
 
-      <<amber>>for<</amber>> cost, qty <<amber>>in<</amber>> <<teal>>as_floats<</teal>>(<<teal>>read_rows<</teal>>(orders_csv)):
-          <<amber>>print<</amber>>(cost * qty)       <<dim>># 39.98, then 50.0<</dim>>
+      <<amber>>print<</amber>>(<<amber>>list<</amber>>(costs(read_rows(orders_csv))))        <<dim>># [39.98, 50.0]<</dim>>
 
-  <<dim>>Two generators chained. Constant memory regardless of file size. This
-  is the same pattern behind PyTorch's DataLoader and TensorFlow's
-  tf.data.Dataset, just with batching and shuffling layered on.<</dim>>
+  <<dim>>io.StringIO stands in for a file here, so that you can run the example.
+  .strip() takes the end of the line away.<</dim>>
 
 # EXAMPLE 3
 
-  Putting it all together: a memoized recursive function defined with a
-  decorator, applied to a problem that would be exponential without it. This
-  is the production-ready pattern.
+  How many ways lead from one corner of a parking lot to the other, if you
+  only go right or down?
 
-      <<amber>>from<</amber>> functools <<amber>>import<</amber>> <<teal>>cache<</teal>>
+      <<amber>>from<</amber>> functools <<amber>>import<</amber>> cache
 
       <<purple>>@cache<</purple>>
-      <<amber>>def<</amber>> <<teal>>fib<</teal>>(n):
-          <<amber>>if<</amber>> n < <<blue>>2<</blue>>:
-              <<amber>>return<</amber>> n
-          <<amber>>return<</amber>> <<teal>>fib<</teal>>(n - <<blue>>1<</blue>>) + <<teal>>fib<</teal>>(n - <<blue>>2<</blue>>)
+      <<amber>>def<</amber>> <<teal>>ways<</teal>>(rows, cols):
+          <<amber>>if<</amber>> rows == <<blue>>1<</blue>>:
+              <<amber>>return<</amber>> <<blue>>1<</blue>>
+          <<amber>>if<</amber>> cols == <<blue>>1<</blue>>:
+              <<amber>>return<</amber>> <<blue>>1<</blue>>
+          <<amber>>return<</amber>> ways(rows - <<blue>>1<</blue>>, cols) + ways(rows, cols - <<blue>>1<</blue>>)
 
-      <<amber>>print<</amber>>(<<teal>>fib<</teal>>(<<blue>>100<</blue>>))
+      <<amber>>print<</amber>>(ways(<<blue>>3<</blue>>, <<blue>>3<</blue>>))             <<dim>># 6<</dim>>
+      <<amber>>print<</amber>>(ways(<<blue>>18<</blue>>, <<blue>>18<</blue>>))           <<dim>># 2333606220<</dim>>
 
-  <<dim>>Without the decorator, fib(100) makes about 1.15e21 calls (2 x fib(101)
-  - 1). With it, 199 calls, and only 101 of them (n = 0..100) do real work;
-  the rest are cache hits. <</dim>><<purple>>@cache<</purple>><<dim>> (Python 3.9+) is closure +
-  decorator + dict, all the ideas from this tier composed into a stdlib
-  one-liner. Use <</dim>><<purple>>@lru_cache<</purple>><<dim>>(maxsize=N) when the cache needs a size
-  limit.
-
-  That's the Python track. From a first <</dim>><<amber>>print<</amber>>()<<dim>> in tier 1
-  to a memoized recursive Fibonacci in five tiers. The vocabulary fits on a
-  page; the patterns take longer to internalize. See <</dim>><<qid:py_mas_10>><<dim>> for
-  the manual version of the same idea, then come back here when you want it
-  in one line.<</dim>>
+  <<dim>>Without @cache the last line takes more than four thousand million calls.
+  With it, each pair of rows and cols is worked out once. In <</dim>><<qid:py_mas_10>><<dim>> you
+  build such a cache by hand.<</dim>>

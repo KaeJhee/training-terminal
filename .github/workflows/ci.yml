@@ -92,6 +92,12 @@ jobs:
       - name: Concept map (K1-K7)
         run: python3 tests/concept_check.py
 
+      # v5.0: an audit changes prompts, hints and lessons only: ids, order, keys, setup and
+      # qa of all 350 questions are pinned; docs/v5/AUDIT.md has a row for each question of
+      # an audited track (HARD in concept_check.py). Then each rule is shown red.
+      - name: Audit of the core questions (L-33 to L-36, L-47)
+        run: python3 tests/audit_check.py
+
       # v5.0: the Python tier: its pages and glossary run, no snippet answers a
       # core question, each listed wrong answer fails and gets its coach text;
       # every rule is shown red on a broken copy (a few seconds, no browser).
@@ -102,9 +108,17 @@ jobs:
       - name: Beginner SQL tier
         run: python3 tests/beginner_sql.py
 
+      # v5.0: the five SQL lessons: each query runs, each table drawn below one is its answer,
+      # and each prompt names what its key insists on (LEARNING.md 5).
+      - name: SQL lessons and core questions
+        run: python3 tests/lessons_sql.py
+
       # The same for JavaScript, through src/js-worker.js and the page's grader.
       - name: Beginner JavaScript tier
         run: node tests/beginner_javascript.mjs
+
+      - name: JavaScript lessons show true results
+        run: node tests/lesson_javascript.mjs
 
       # v5.0 (E94): the code of the beginner tiers that need only CPython,
       # its sqlite3 or node is run and compared with what the items say. The job
@@ -246,6 +260,12 @@ jobs:
       - name: Beginner Rust tier
         if: ${{ !cancelled() }}
         run: python3 tests/beginner_rust.py
+
+      # The code of the five tier lessons and of the third hints, and the
+      # errors that the lessons promise (docs/v5/LEARNING.md 5).
+      - name: Rust lessons (rustc, compile and run)
+        if: ${{ !cancelled() }}
+        run: python3 tests/rust_lessons.py
 
   # C++ and CUDA compile gates (spec 8.3 / 8.7, D23 / D24). Each compiles
   # every canonical answer, alternate and accept of its track, every init
