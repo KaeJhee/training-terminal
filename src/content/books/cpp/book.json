@@ -90,7 +90,7 @@
         {"id": "mas.views", "title": "Looking without copying", "words": 290, "for": ["cpp_mas_10"]},
         {"id": "mas.cache", "title": "Why loop order matters", "words": 350, "for": ["cpp_mas_09"]},
         {"id": "mas.simd", "title": "Eight at a time", "words": 330, "for": ["cpp_mas_08"]},
-        {"id": "mas.recap", "title": "Recap", "words": 120, "for": []}
+        {"id": "mas.recap", "title": "Recap", "words": 175, "for": []}
       ]
     }
   ]
