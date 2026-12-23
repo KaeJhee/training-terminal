@@ -140,7 +140,7 @@ jobs:
       - name: Install Playwright
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" playwright@1.55.0
-          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium firefox
 
       - name: Grade SQL, Python, and JavaScript answer keys
         run: |
@@ -151,6 +151,20 @@ jobs:
           done
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
             node tests/answer_keys.mjs http://127.0.0.1:8765/
+
+      - name: The same answer keys and the page rows in Firefox (its workers differ from Chrome's)
+        shell: bash
+        run: |
+          set +e
+          export PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" BROWSER=firefox
+          node tests/answer_keys.mjs http://127.0.0.1:8765/ 2>&1 | tee /tmp/firefox.out
+          keys=${PIPESTATUS[0]}
+          node tests/page_rows.mjs http://127.0.0.1:8765/ 2>&1 | tee -a /tmp/firefox.out
+          rows=${PIPESTATUS[0]}
+          if [ "$keys" -ne 0 ] || [ "$rows" -ne 0 ]; then
+            { grep -A4 '^FAIL' /tmp/firefox.out || tail -25 /tmp/firefox.out; } | head -60 | sed 's/^/::error title=firefox::/'
+            exit 1
+          fi
 
       - name: Book reader (docs/v5/READER.md 9, on the fixture book)
         shell: bash

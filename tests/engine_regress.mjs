@@ -97,6 +97,8 @@
  *              (theme-boot.js included) and serves the app offline, with
  *              theme-boot.js applied before <body> on the offline reload
  *
+ *   page rows  (v5.0) tests/page_rows.mjs: what the pre-release test found, on the page as served
+ *
  * Usage (same as answer_keys.mjs):
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.js node tests/engine_regress.mjs http://127.0.0.1:8771/
  * Set SKIP_PYTHON=1 to skip the checks that download Pyodide.
@@ -105,6 +107,7 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { begSeed, fixtureBundle, openBeginner } from './lib/beg_seed.mjs';
+import { pageRows } from './page_rows.mjs';
 
 const pageUrl = process.argv[2] || 'http://127.0.0.1:8765/';
 // HIP-SPEC 7.2 / section 8: the Checkpoint B switch. Once tests/hip_bank.json
@@ -9956,6 +9959,9 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       : 'loads once, hashed, with seven tiers and a section for each C++ question; `start sql` ' + (rollback ? 'serves its core question and no tier is named' : 'opens the beginner tier')), fails);
   }
 }
+
+// ------------------------------------------------ rows of the v5.0 pre-release test
+await pageRows({ browser, pageUrl, report });
 
 await browser.close();
 if (waitingAll.length) console.log('\nRows that ran in part, waiting on a bank (' + waitingAll.length + '): ' + waitingAll.join('; '));
