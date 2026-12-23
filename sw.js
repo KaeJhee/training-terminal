@@ -71,6 +71,7 @@ const PRECACHE_OPTIONAL = [
   versioned('./beginner-bundle.js', VERSIONED['/beginner-bundle.js']),
 ];
 const OPTIONAL_WAIT_MS = 5000;
+const HTML_WAIT_MS = 4000;
 
 /* The versioned file a same-origin URL refers to ('/content-bundle.js', …),
    matched on the path's last segment so it works under any base path
@@ -120,17 +121,27 @@ function isHtml(request, url) {
   return request.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/');
 }
 
-async function networkFirst(request) {
-  const cache = await caches.open(CACHE);
-  try {
-    const fresh = await fetch(request);
-    if (fresh && fresh.ok) cache.put(request, fresh.clone());
+/* The page, from the network. The stored copy of the same address answers when
+   the network does not within HTML_WAIT_MS, or answers with an error (a 503,
+   the redirect of a sign-in page); offline, any address gets the app. The
+   download goes on behind it and is stored for the next visit. */
+async function networkFirst(event) {
+  const { request } = event, cache = await caches.open(CACHE);
+  const own = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
+  const load = fetch(request).then((fresh) => {
+    if (!fresh.ok) return own || fresh;
+    // Stored only when it is this page and whole: not a sign-in page, not half of ours.
+    const kept = fresh.clone(), text = fresh.clone().text();
+    event.waitUntil(text.then((t) => /Content-Security-Policy[\s\S]*<\/html>\s*$/.test(t) && cache.put(request, kept)).catch(() => {}));
     return fresh;
-  } catch (_) {
-    const cached = await cache.match(request) || await cache.match('./index.html');
-    if (cached) return cached;
-    throw _;
-  }
+  });
+  event.waitUntil(load.catch(() => {}));
+  const page = load.catch(async (err) => {
+    const any = own || await cache.match('./index.html');
+    if (any) return any;
+    throw err;
+  });
+  return own ? Promise.race([page, new Promise((done) => setTimeout(() => done(own), HTML_WAIT_MS))]) : page;
 }
 
 /* A cached opaque (no-cors) response must not answer a CORS request: the
@@ -183,7 +194,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin === self.location.origin) {
-    if (isHtml(request, url)) { event.respondWith(networkFirst(request)); return; }
+    if (isHtml(request, url)) { event.respondWith(networkFirst(event)); return; }
     const key = versionedKey(url);
     event.respondWith(key ? versionedFirst(request, url, key) : cacheFirst(request));
     return;

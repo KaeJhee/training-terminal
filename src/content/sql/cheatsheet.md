@@ -5,8 +5,8 @@
 # SELECT AND PROJECTION
 
   <<amber>>SELECT<</amber>> picks columns out of a table. <<bold>>*<</bold>> grabs every column;
-  naming columns is better practice because the query keeps working when the
-  schema changes.
+  naming columns is better practice because the answer keeps its shape when
+  somebody adds a column.
 
       <<amber>>SELECT<</amber>> name, phone <<amber>>FROM<</amber>> customers;
       <<amber>>SELECT<</amber>> <<amber>>DISTINCT<</amber>> specialty <<amber>>FROM<</amber>> mechanics;
@@ -36,8 +36,8 @@
       <<amber>>SELECT<</amber>> mechanic_id, <<amber>>AVG<</amber>>(total_cost) <<amber>>FROM<</amber>> work_orders <<amber>>GROUP BY<</amber>> mechanic_id;
 
   <<amber>>HAVING<</amber>> filters groups after aggregation. <<amber>>WHERE<</amber>> filters rows
-  before. A plain column in HAVING is a bug: SQLite reads it from one arbitrary
-  row of the group.
+  before. A column in HAVING that you did not group by is a bug: SQLite
+  reads it from one arbitrary row of the group.
 
       <<amber>>GROUP BY<</amber>> customer_id <<amber>>HAVING<</amber>> <<amber>>COUNT<</amber>>(*) >= <<blue>>2<</blue>>
 
@@ -100,7 +100,8 @@
   <<amber>>COALESCE<</amber>>(col, <<green>>'fallback'<</green>>) replaces NULLs. <<amber>>ROUND<</amber>>(x, <<blue>>2<</blue>>)
   trims float noise. <<amber>>LOWER<</amber>>/<<amber>>UPPER<</amber>> normalize case for <<bold>>=<</bold>> comparisons;
   SQLite's LIKE already ignores ASCII case, though other databases' LIKE may
-  not. <<amber>>ORDER BY<</amber>> x <<amber>>DESC<</amber>> <<amber>>LIMIT<</amber>> <<blue>>N<</blue>> is the standard top-N pattern.
+  not. <<amber>>ORDER BY<</amber>> x <<amber>>DESC<</amber>> <<amber>>LIMIT<</amber>> <<blue>>N<</blue>> is the usual top-N
+  pattern; SQL Server writes SELECT TOP (N) instead.
 
 # WRITING DATA
 
@@ -115,10 +116,10 @@
       <<amber>>VALUES<</amber>> (<<blue>>4<</blue>>, <<green>>'Grace Park'<</green>>, <<green>>'Brakes and ABS'<</green>>)
       <<amber>>ON CONFLICT<</amber>>(id) <<amber>>DO UPDATE SET<</amber>> specialty = excluded.specialty;
 
-  <<amber>>CREATE TABLE<</amber>> ... <<amber>>STRICT<</amber>> turns off type affinity for that table, so
-  inserting <<green>>'abc'<</green>> into an INTEGER column is an error instead of a quiet
-  conversion. Every write here runs on a fresh copy of the database, so you
-  can experiment freely.
+  <<amber>>CREATE TABLE<</amber>> ... <<amber>>STRICT<</amber>> makes the types binding. <<green>>'42'<</green>> in an
+  INTEGER column still becomes 42, but <<green>>'abc'<</green>> is an error. A normal table
+  stores <<green>>'abc'<</green>> as text and says nothing. Every write here runs on a fresh
+  copy of the database, so you can experiment freely.
 
   A generated column is computed from other columns of its row and can't be
   written directly. <<amber>>VIRTUAL<</amber>> computes on read, <<amber>>STORED<</amber>> on write.

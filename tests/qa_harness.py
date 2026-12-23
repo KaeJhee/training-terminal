@@ -1842,21 +1842,33 @@ def first_diff_span(user_raw, structure):
     2.9). Both texts are normalize()d; the token is the identifier run
     holding the first character where the learner's text leaves the key's
     (else that one character), cut to 40 characters. An identifier the
-    learner cut short (`tru` for `true`) is that token. When the learner's
-    text is a prefix of the key, it is the learner's last token. It is
+    learner cut short (`tru` for `true`, `0` for `0.08`) is that token. A
+    type that only the key writes (`let v: Vec<i32> = `) is skipped, unless
+    nothing else differs. When the learner's text is a prefix of the key,
+    it is the learner's last token. It is
     always the learner's own text and never includes the shared prefix, so
     the message cannot quote the key. Mirrors RustEngine._firstDiffSpan."""
     u = normalize(user_raw)
     k = normalize(structure)
     if not u:
         return ''
-    n = min(len(u), len(k))
-    i = 0
-    while i < n and u[i] == k[i]:
-        i += 1
+
+    def diff(key):
+        j = 0
+        while j < len(u) and j < len(key) and u[j] == key[j]:
+            j += 1
+        return j
+
+    i = diff(k)
+    typed = u[i:i + 1] == '=' and re.match(r':[^:=][^=]*(?==)', k[i:])
+    if typed:
+        bare = k[:i] + k[i + typed.end():]
+        j = diff(bare)
+        if j < max(len(u), len(bare)):
+            k, i = bare, j
     if i >= len(u):
         i = len(u) - 1
-    elif i > 0 and i < len(k) and _span_ident(u[i - 1]) and _span_ident(k[i]):
+    elif i > 0 and i < len(k) and _span_ident(u[i - 1]) and (_span_ident(k[i]) or k[i] == '.'):
         i -= 1  # the learner's identifier stops short (`tru` for `true`)
     if u[i] == ' ' and i + 1 < len(u):
         i += 1

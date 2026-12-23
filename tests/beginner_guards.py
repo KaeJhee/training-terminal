@@ -269,6 +269,8 @@ MUTATIONS = [
     ("E77.5", "an answer that is a command in the exam (`book cpp 1`)", lambda i, x: at(i, 7).update(expect="book cpp 1", run={"stdout": "book cpp 1"})),
     ("E77.5", "an answer that is a command in the exam (`glossary a b`)", lambda i, x: at(i, 7).update(expect="glossary a b", run={"stdout": "glossary a b"})),
     ("E77.5", "an answer that is a command in the exam (`start`)", lambda i, x: at(x, 0).update(expect="start", run={"stdout": "start"})),
+    ("E77.5", "an answer that is a command in the exam (`share`)", lambda i, x: at(x, 0).update(expect="share", run={"stdout": "share"})),
+    ("E77.5", "an answer that starts an import (`import {a}`)", lambda i, x: at(x, 0).update(expect="import {a}", run={"stdout": "import {a}"})),
     ("E77.5", "a command as the page prints it, in backticks", lambda i, x: at(x, 6)["blanks"][0]["accept"].append("`back`")),
     ("E77.5", "a filled gap that is a command (`back`)", lambda i, x: at(x, 6)["blanks"][0]["accept"].append("back")),
     ("E77.6", "a name that a core key declares", lambda i, x: at(i, 3)["steps"][0].update(line="int bay_count = 2;", parts=[["int", "the type"]])),

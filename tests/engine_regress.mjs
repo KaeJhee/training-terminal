@@ -97,6 +97,8 @@
  *              (theme-boot.js included) and serves the app offline, with
  *              theme-boot.js applied before <body> on the offline reload
  *
+ *   page rows  (v5.0) tests/page_rows.mjs: what the pre-release test found, on the page as served
+ *
  * Usage (same as answer_keys.mjs):
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.js node tests/engine_regress.mjs http://127.0.0.1:8771/
  * Set SKIP_PYTHON=1 to skip the checks that download Pyodide.
@@ -105,6 +107,7 @@ import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { begSeed, fixtureBundle, openBeginner } from './lib/beg_seed.mjs';
+import { pageRows } from './page_rows.mjs';
 
 const pageUrl = process.argv[2] || 'http://127.0.0.1:8765/';
 // HIP-SPEC 7.2 / section 8: the Checkpoint B switch. Once tests/hip_bank.json
@@ -658,6 +661,19 @@ if (!process.env.SKIP_PYTHON) {
   // A refused boot leaves Pyodide's own fetch promise rejected inside the
   // worker, which Chrome reports as a page error. Expected here; not counted.
   const errorsBefore = pageErrors.length;
+  report('Python: an error shows the learner\'s own lines, not the inside of the page; the caret stands under the mistake', await page.evaluate(async () => {
+    const { app } = window.__ghost, fails = [], q = { id: 'err', setup: '', assertion: { type: 'binding', name: 'x', value: 1 } };
+    const name = (await app.py.evaluate("x = [Kris, 'Alex']", q)).detail;
+    if (!/^File "<exec>", line 1, in <module>/.test(name.trim()) || !/NameError: name 'Kris' is not defined/.test(name) || /coroutine|eval\(/.test(name)) fails.push(name);
+    const deep = (await app.py.evaluate('def f():\n    return y\ndef g():\n    return f()\nx = g()', q)).detail;
+    if (!/NameError: name 'y' is not defined$/.test(deep) || /coroutine/.test(deep)) fails.push(deep);
+    const rows = ('  ' + (await app.py.evaluate('garage_name = Terminal Auto', q)).detail).split('\n');   // as the page prints it
+    const code = rows.findIndex((l) => l.includes('garage_name')), caret = rows[code + 1] || '';
+    if (code < 0 || !/^(Terminal )?Auto$/.test(rows[code].slice(caret.indexOf('^'), caret.lastIndexOf('^') + 1))) fails.push(JSON.stringify(rows));
+    const two = (await app.py.evaluate('x = 2', q)).detail.split('\n');
+    if (two[0].indexOf('x =') + 2 !== two[1].indexOf('x =')) fails.push('expected and got do not line up: ' + JSON.stringify(two));
+    return fails;
+  }));
   report('Python: SRI is enforced on what runs (tampered hashes refuse to boot)', await page.evaluate(async () => {
     const { PYODIDE_SRI, PYODIDE_INDEX_URL } = window.__ghost;
     const fails = [];
@@ -4133,7 +4149,7 @@ if (!process.env.SKIP_PYTHON) {
       const r = g.CppEngine.grade(wrong, q);
       await t.submit(app, wrong);
       if (r.ok || !r.detail) fails.push('setup: the wrong answer passed');
-      else if (!sq((await rows()).join(' ')).includes(sq(r.detail))) fails.push('detail split mid-word: ' + JSON.stringify(r.detail));
+      else if (!sq((await rows()).join(' ')).includes(sq(r.detail.replace('structure mismatch: first difference', 'This differs from what the task asks for')))) fails.push('detail split mid-word: ' + JSON.stringify(r.detail));
       for (let i = 0; i < 2; i++) await t.submit(app, wrong);
       app.term.clear();
       await t.typeLine(app, 'reveal');
@@ -8157,7 +8173,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 
   report('v5.0 E12, L-49: `start cpp` as a new learner: the first screen with the help block, then page 1; the block never again', await p.evaluate(async () => {
     const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
-    const HELP = 'You type at the bottom and press Enter. Three words always work here: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. Press Enter to start.';
+    const HELP = 'You type at the bottom and press Enter. Three words help at every question: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. Press Enter to start.';
     f.fresh();
     let out = await f.send('start cpp\r');
     f.has(fails, 'first screen', out, '>> C++ TRACK ENGAGED (Absolute Beginner, 0/10)', 'These are the first steps in C++. Ten short items', 'Know the basics already? Type `exam`: 12 questions, 10 right opens Introductory.', HELP);
@@ -8184,6 +8200,80 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     return fails;
   }));
 
+  report('v5.0 E41: `hint`, `show`, `exit` run behind a kept answer and alone on the last line, and the answer comes back; not inside code, not from a paste', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog } = window.__ghost, fails = [], bad = 'double tax_rate = 0.8;', box = () => [app.inputBuffer, app.cursorPos];
+    const kept = (label, text) => f.eq(fails, label + ': the answer is back', box(), [text, text.length]);
+    const core = async () => { f.fresh(); BegLog.exam('cpp', 10, [], []); app.state.markComplete('cpp', 'cpp_intro_01'); await f.start('cpp'); app._replaceBuffer(''); };
+    await core();
+    f.eq(fails, 'question', app.currentQ && app.currentQ.id, 'cpp_intro_02');
+    app._replaceBuffer(bad);
+    f.has(fails, 'miss', await f.out(() => app.doSubmit()), 'Revise your answer below'); kept('miss', bad);
+    f.has(fails, 'hint', await f.send('hint\r'), 'Hint 1 of 3'); kept('hint', bad);
+    f.has(fails, 'HINT', await f.send('HINT\r'), 'Hint 2 of 3'); kept('HINT', bad);
+    f.has(fails, 'show', await f.send('show\r'), 'reveal unlocks after 3 tries on this question (1 of 3 so far)'); kept('show', bad);
+    f.has(fails, 'help', await f.send('help\r'), 'IN-TRACK HELP'); kept('help', bad);
+    for (let i = 0; i < 2; i++) await f.out(() => app.doSubmit());
+    f.has(fails, 'reveal', await f.send('reveal\r'), 'CANONICAL ANSWER'); kept('reveal', bad);
+    f.has(fails, 'after RUN', await f.out(() => app.doRun()), 'C++ does not run on this page. The check reads your answer like this: double tax_rate = 0.8;'); kept('RUN', bad);
+    f.has(fails, 'hint after RUN', await f.send('hint\r'), 'Hint 3 of 3'); kept('hint after RUN', bad);
+    app._replaceBuffer(''); await f.send('const double\r');
+    f.has(fails, 'after an Enter', await f.send('hint\r'), 'Hint 3 of 3'); kept('after an Enter', 'const double');
+    // Text stays text: a longer line, a changed answer, a caret in the middle, a paste.
+    for (const line of ['int hint', 'const double exit', 'hint;', 'showing']) { app._replaceBuffer(line); await f.send('\r'); f.eq(fails, line, app.inputBuffer, line + '\n'); }
+    app._replaceBuffer('int a;\nhint'); app.cursorPos = 3; app.redrawInput(); await f.send('\r'); f.eq(fails, 'caret in the middle', app.inputBuffer, 'int\n a;\nhint');
+    app._replaceBuffer(''); await f.send('int a;\rhint\rexit\rint b;'); f.eq(fails, 'a paste', [app.inputBuffer, app.mode], ['int a;\nhint\nexit\nint b;', 'TRACK']);
+    app._replaceBuffer(bad); await f.out(() => app.doSubmit());
+    f.has(fails, 'exit', await f.send('exit\r'), 'Exiting track.'); f.eq(fails, 'exit', [app.mode, app.inputBuffer], ['IDLE', '']);
+    await f.start('cpp'); f.has(fails, 'Ctrl+C names the way back', await f.send('\x03'), '^C', 'Type `start cpp` to go on.'); f.eq(fails, 'Ctrl+C', app.mode, 'IDLE');
+    // Item 10 of the beginner tier: the same words, with `back`.
+    f.fresh(); f.upTo(9); await f.start('cpp');
+    f.eq(fails, 'item 10', f.at(), 'item 10');
+    await f.send('std::cout\r');
+    f.has(fails, 'item 10: show', await f.send('show\r'), 'One more try first.'); kept('item 10: show', 'std::cout');
+    await f.send('\r'); f.has(fails, 'item 10: hint', await f.send('hint\r'), 'Hint 1 of 3'); kept('item 10: hint', 'std::cout');
+    for (let i = 0; i < 2; i++) { app._replaceBuffer('zz9'); await f.out(() => app.doSubmit()); }
+    await f.send('zz9\r'); f.has(fails, 'item 10: granted', await f.send('show\r'), 'Now enter it yourself.'); f.eq(fails, 'item 10: granted, an empty box', app.inputBuffer, '');
+    await f.send('zz9\r'); await f.send('back\r'); f.eq(fails, 'item 10: back', [/^(item 9|page \d)$/.test(f.at()), app.inputBuffer], [true, '']);
+    f.has(fails, 'Ctrl+C in the tier', await f.send('\x03'), 'Type `start cpp` to go on.');
+    await f.exam(2); const out = await f.send('\x03');
+    f.has(fails, 'Ctrl+C in the exam', out, 'Paused at question 2 of 12.'); if (out.includes('Type `start cpp`')) fails.push('Ctrl+C in the exam says it twice');
+    return fails;
+  }));
+
+  report('v5.0: a wrong gap is named when an item has two; core feedback and RUN say it in plain words', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog, QUESTIONS } = window.__ghost, fails = [];
+    f.fresh(); f.upTo(2); await f.start('cpp beginner 3');
+    await f.send('enter\r');
+    f.has(fails, 'gap 1 of 2', await f.send(';\r'), 'Not quite. Look at gap 1.');
+    f.eq(fails, 'and asks for it again', app.prompt, 'gap 1 of 2> ');
+    await f.send('\\n\r');
+    f.has(fails, 'gap 2 of 2', await f.send('zz9\r'), 'Not quite. Look at gap 2.');
+    const it = window.BEGINNER_BUNDLE.tracks.cpp.items[2], { code, blanks } = it;
+    it.code = code.map((l) => l.replace(/\[\[2\]\]|__2__/, blanks[1].accept[0])); it.blanks = [blanks[0]];
+    f.fresh(); f.upTo(2); await f.start('cpp beginner 3');
+    let out = await f.send('zz9\r'); f.has(fails, 'one gap', out, 'Not quite.'); if (/Look at gap \d/.test(out)) fails.push('one gap: ' + out);
+    Object.assign(it, { code, blanks });
+    // `track` at question n of its Introductory tier; one answer by SUBMIT, one by RUN.
+    const at = async (track, n) => { f.fresh(); f.before(track); BegLog.exam(track, 10, [], []); QUESTIONS[track].introductory.slice(0, n - 1).forEach((q) => app.state.markComplete(track, q.id)); await f.start(track); };
+    const say = async (label, code, ...want) => { app._replaceBuffer(code); out = await f.out(() => app.doSubmit()); f.has(fails, label, out, ...want); if (/structure mismatch|stdout|result set|undefined/.test(out)) fails.push(label + ' speaks to programmers: ' + out); };
+    await at('rust', 5);
+    await say('rust 5', 'let values = vec![1 2 3];', 'This differs from what the task asks for near `2`');
+    out = await f.out(() => app.doRun()); f.has(fails, 'Rust RUN', out, 'Rust does not run on this page. The check reads your answer like this:', 'let values'); if (/no execution|normalized:/.test(out)) fails.push('Rust RUN: ' + out);
+    await at('rust', 3); await say('rust 3', 'let rate: f64 = 0;', 'asks for near `0`');
+    await at('cpp', 5);
+    f.eq(fails, 'the card of a track that does not run', /Ctrl\+Enter shows how your code is read/.test(document.getElementById('active-question').textContent.replace(/\s+/g, ' ')), true);
+    await say('cpp 5', 'square(int x) { return x * x; }', 'This differs from what the task asks for near `');
+    await at('cuda', 2); await say('cuda 2', 'int i = blockIdx * blockDim + threadIdx;', 'blockIdx holds three numbers: write blockIdx.x');
+    await say('cuda 2 without blockIdx', 'int i = threadIdx.x;', 'every block computes the same indices');
+    await at('sql', 2); await say('sql, no row', "SELECT name FROM mechanics WHERE specialty = 'engines';", 'your query found no rows. Check the spelling and the capitals');
+    f.has(fails, 'sql RUN, no row', await f.out(() => app.doRun()), '(no rows)');
+    await at('javascript', 1 + QUESTIONS.javascript.introductory.findIndex((q) => q.assertion.type === 'stdout')); await say('js, nothing shown', 'const x = 1;', 'the screen should show: "', 'your code showed: ""');
+    f.has(fails, 'js RUN', await f.out(async () => { app._replaceBuffer('console.log("hi")'); await app.doRun(); }), 'the screen shows: hi');
+    f.eq(fails, 'the card of a track that runs', /Ctrl\+Enter runs your code/.test(document.getElementById('active-question').textContent.replace(/\s+/g, ' ')), true);
+    f.has(fails, 'schema', await (async () => { await at('sql', 1); return f.send('schema\r'); })(), '10 customers (2 without a phone number)');
+    return fails;
+  }));
+
   report('v5.0 E12: the words after `start <track>`; which item opens', await p.evaluate(async () => {
     const f = window.__f, { app, BegLog, BeginnerFlow } = window.__ghost, fails = [];
     const parse = (s) => { const x = BeginnerFlow.parse(s.split(' ')); return x && [x.n, x.exam, x.fresh]; };
@@ -8204,7 +8294,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await go('cpp please', 'item 4');
     await go('cpp beginner 4', 'item 4');
     await go('cpp beg 2', 'item 2', 'You did this one already. `next` goes on.');
-    const out = await go('C++ BEGINNER 7', 'item 4', 'Item 7 opens after item 4. Here is item 4.');
+    const out = await go('C++ BEGINNER 7', 'item 4', 'The items open in order. Next is item 4.');
     if (/not quite/i.test(out)) fails.push('a refusal reads like a mistake');
     BegLog.exam('cpp', 10, [], []);
     await go('cpp', 'TRACK', 'Introductory, 0/10');              // cleared: straight to the core
@@ -9069,7 +9159,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await f.answers(items.slice(0, 11).map((_, i) => (miss.includes(i) ? 'x' : 'o')).join(''));
     f.said.length = 0;
     const out = await f.out(() => f.miss()), groups = tier.groups.filter((g) => miss.some((i) => items[i].group === g.id));
-    f.has(fails, 'the result', out, '9 of 12 right. A pass is 10.', 'Worth another look:', 'the questions change.', ...groups.map((g) => g.label + ':'));
+    f.has(fails, 'the result', out, '9 of 12 right. A pass is 10.', 'Worth another look:', 'Try the exam again any time with `start cpp beginner exam`: the questions change.', ...groups.map((g) => g.label + ':'));
     tier.groups.filter((g) => !groups.includes(g)).forEach((g) => { if (out.includes(g.label)) fails.push('a group without a miss: ' + g.label); });
     items.forEach((it) => { if (out.includes(it.prompt.split('\n')[0]) || out.includes(it.why.slice(0, 6))) fails.push('it names a question: ' + it.id); });
     if (/_bx_|question \d/.test(out)) fails.push('it names a question: ' + out);
@@ -9956,6 +10046,9 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       : 'loads once, hashed, with seven tiers and a section for each C++ question; `start sql` ' + (rollback ? 'serves its core question and no tier is named' : 'opens the beginner tier')), fails);
   }
 }
+
+// ------------------------------------------------ rows of the v5.0 pre-release test
+await pageRows({ browser, pageUrl, report });
 
 await browser.close();
 if (waitingAll.length) console.log('\nRows that ran in part, waiting on a bank (' + waitingAll.length + '): ' + waitingAll.join('; '));

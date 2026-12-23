@@ -11,7 +11,9 @@ On a phone the same page is one terminal with tabbed sheets:
 [mobile screenshot](docs/screenshots/mobile.png) (390 x 844).
 
 A browser trainer for SQL, Python, JavaScript, Rust and C++, plus CUDA and
-HIP specializations. Seven tracks, five tiers, ten questions each (350 total).
+HIP specializations. Seven tracks, five tiers, ten questions each (350 total),
+and before them, in every track, ten small steps for people who have never
+written code.
 It looks like a terminal. It is a practice tool, not a brokerage product and
 not investment advice.
 
@@ -29,6 +31,10 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
 
 ## What you can do with it
 
+- Start from zero: each track opens with Absolute Beginner, ten short items
+  with a page to read before each new idea. Who knows the basics takes the
+  test-out exam instead (`exam`: 12 questions, 10 right opens Introductory).
+  Progress from before v5.0 goes straight on to its next question.
 - Pick a track and answer questions in the page. SQL runs in SQLite, Python
   runs in Pyodide, JavaScript runs in a Web Worker. Rust, C++, CUDA and HIP
   are checked against a canonical form. There is no compiler in the page.
@@ -40,6 +46,7 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
   `topics` shows how each topic went (also as a radar in the left rail),
   and `achievements` lists what you have earned on this device.
 - Practice outside the tier order:
+  Each track joins once its Absolute Beginner tier is passed or tested out.
   - `sprint`: five random questions from the tiers you have unlocked,
     against the clock, with a best-times board.
   - `daily`: one question per open track, picked by date, with a streak.
@@ -62,7 +69,8 @@ fragments. Hopper and Blackwell features (thread-block clusters, TMA,
 - Settings: motion (full, reduced, off), glow, dark or paper theme, terminal
   font size, screen-reader mode.
 - Progress stays in this browser (`localStorage`). `share` prints a short
-  code (76 characters with the `GT1-` prefix) for your completions and copies it;
+  code for your completions and copies it (76 characters that start with `GT1-`,
+  or 94 with `GT2-` once it carries Absolute Beginner progress);
   `import <code>` restores them in another browser. `export` / `import`
   still work with the full JSON. The code has a checksum to catch typos;
   it is not a signature and proves nothing about who did the work. Older
@@ -106,7 +114,11 @@ engine restarts. With text selected in the terminal, Ctrl+C copies.
 - **Python needs jsDelivr** the first time you open that track (about 10 MB).
   If that CDN is blocked, Python falls back to a strict text match and says
   so. SQL, JavaScript, and the terminal shell are files in this repo.
-- **Answer keys are in the page source.** This is practice, not an exam.
+- **Answer keys are in the page source.** This is practice. The test-out exam
+  opens the next tier for you; it proves nothing to anybody else.
+- **On a slow network you may see the version of your last visit once.** When
+  the page does not come within 4 seconds, the stored copy opens and the new
+  one is there the next time.
 - Progress does not sync across devices. See `docs/performance.md`.
 
 ## Run it
@@ -135,12 +147,15 @@ python3 tests/gate_selftest.py       # HIP compile gate logic, offline (no compi
 python3 tests/hip_guards.py          # the HIP bank guards catch their mutations (throwaway copies)
 node tests/hip_guards_browser.mjs http://127.0.0.1:8765/   # the same for engine_regress (needs PLAYWRIGHT_MODULE)
 node tests/answer_leak.mjs           # no lesson snippet passes a question
+python3 tests/beginner_tiers.py      # the Absolute Beginner tiers (tests/beginner_*.py and .mjs: one per track)
 node tests/redteam.mjs               # C++/CUDA/HIP and beginner red-team sets: no false accepts, no new false rejects, case counts at their floors
 ```
 
 CI runs those, rebuilds and diffs the built files, and in headless Chrome
-grades every answer key in all seven tracks (`tests/answer_keys.mjs`) and runs
-the engine regression checks (`tests/engine_regress.mjs`). Separate jobs run
+grades every answer key in all seven tracks (`tests/answer_keys.mjs`), walks a
+new learner through each track (`tests/first_steps.mjs`) and runs the engine
+regression checks (`tests/engine_regress.mjs`). The answer keys and
+`tests/page_rows.mjs` run in Firefox too. Separate jobs run
 the Rust compile gate with `rustc`, the C++ gate with g++, the CUDA gate with
 nvcc 12.9 from NVIDIA's apt repository, and the HIP gate with ROCm 10.0's
 `amdclang++` from AMD's.
@@ -169,6 +184,8 @@ screen. Each script prints `errors: none` when the page loaded cleanly.
 ```
 index.html                  built shell (committed)
 content-bundle.js           built lessons (committed)
+beginner-bundle.js          built Absolute Beginner tiers and exams (committed)
+book-reader.js, .css, books/   built book reader, book and glossaries (committed; no book is open yet)
 pyodide-worker.js           Python worker (runs code; the page grades)
 sql-worker.js               SQL worker (sql.js with a time cap)
 sw.js                       repeat-visit cache
@@ -178,6 +195,8 @@ src/index.template.html     page, questions, engines
 src/js-worker.js            JavaScript worker source (build.py inlines it)
 src/grade-helpers.js        shared grading helpers (build.py copies them in)
 src/content/{sql,python,javascript,rust,cpp,cuda,hip}/
+src/content/beginner/       the ten steps and the exam questions of each track
+src/content/{books,glossary}/
 vendor/                     xterm, sql.js, fonts
 tests/                      graders, compile gate, leak check, browser runners
 tools/                      og.png and README screenshot scripts (dev-only)

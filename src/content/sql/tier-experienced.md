@@ -124,7 +124,8 @@
 
   Read it from the inside out. First the cars are counted for each make. Then
   the highest of these counts is taken. The alias cars is needed here: it is
-  the name that the outer query asks for.
+  the name that the outer query asks for. <<dim>>(MySQL, and PostgreSQL before version
+  16, want a name for the inner table too: AS counts behind the last bracket.)<</dim>>
 
   You can combine the two. A query like this last one gives one value, so it
   can stand after a = in brackets of its own.

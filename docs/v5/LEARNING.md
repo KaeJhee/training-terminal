@@ -190,9 +190,9 @@ Where an option describes the screen in words ("Two lines: Oil, then TiresBrakes
 
 ```text
   You type at the bottom and press Enter.
-  Three words always work here: `hint`
-  gives you a nudge, `show` shows the
-  answer after two tries, `back` goes
+  Three words help at every question:
+  `hint` gives you a nudge, `show` shows
+  the answer after two tries, `back` goes
   back. You cannot break anything. Press
   Enter to start.
 ```
@@ -412,7 +412,7 @@ Then page 1:
     ["^\\s*I(nt|NT)\\b", "The type is written in small letters: int."],
     ["door\\s+count|door-count", "A name is one word, with no space or dash. The underscore _ joins the two parts: door_count."],
     ["==", "Just one = here. One = puts a value in the box."],
-    ["\"|two", "Write the number as a plain digit, with no quote marks."],
+    ["\"|=\\s*[Tt]wo\\b", "Write the number as a plain digit, with no quote marks."],
     ["^\\s*int\\s+door_count\\s*=\\s*2\\s*$", "Everything is there except the end of the statement."]
   ],
   "miss": "Compare your line with the one above, one piece at a time, from the left.",
@@ -462,7 +462,7 @@ Then page 1:
   "code": ["[[1]] seat_count [[2]] 5;"],
   "blanks": [
     {
-      "accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int"],
+      "accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int", "short int", "signed int", "const int", "int const"],
       "label": "the type",
       "wrong": [
         {"input": ["Int", "INT"], "say": "Right word. Write it in small letters."},
@@ -708,8 +708,9 @@ Then page 1:
     ],
     ["^\\s*tire_count\\s*=", "The box does not exist yet, so start the line with its type. Then check the value."],
     ["^\\s*tire_count\\b", "The type comes first, then the name. What is the type in this task?"],
+    ["^\\s*(declare|Declare)\\b", "The task says declare, but that word is for you, not for the compiler. Start with the type."],
     [
-      "^\\s*(Int|INT|integer|Integer|number|let|var|declare|Declare)\\b",
+      "^\\s*(Int|INT|integer|Integer|number|let|var)\\b",
       "The line starts with the type, and C++ spells this one int, in small letters."
     ],
     ["^\\s*(double|float|long|short|char|bool)\\b", "That is a real type, but the task asks for an int."],
@@ -775,7 +776,7 @@ I ran these through `CppEngine` at the base commit and through the `coach` list 
 | `int car_count = 6;` | Check the name. It has to match the task letter for letter, small letters and underscore included. |
 | `int tire_count; tire_count = 8;` | Close. The task wants one statement: make the box and put the value in on the same line. |
 | `let tire_count = 8;` | The line starts with the type, and C++ spells this one int, in small letters. |
-| `declare int tire_count = 8;` | The line starts with the type, and C++ spells this one int, in small letters. |
+| `declare int tire_count = 8;` | The task says declare, but that word is for you, not for the compiler. Start with the type. |
 | `// int tire_count = 8;` | Everything after // is a note that the computer skips. Take the // away and your line counts. |
 | `int “tire_count” = 8;` | Your keyboard typed a curly quote or a wide semicolon. This task needs no quotes, and the semicolon is the plain one. |
 | `int tire_count = 8；` | Your keyboard typed a curly quote or a wide semicolon. This task needs no quotes, and the semicolon is the plain one. |
@@ -1438,7 +1439,7 @@ Two per group, one typed and one with options. Together they are one valid exam.
     "prompt": "Make a whole-number variable called ramp_total that starts at 11.",
     "code": ["[[1]] ramp_total [[2]] 11[[3]]"],
     "blanks": [
-      {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int"], "label": "the type"},
+      {"accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int", "short int", "signed int", "const int", "int const"], "label": "the type"},
       {"accept": ["="], "label": "the sign that fills the box"},
       {"accept": [";"], "label": "the end mark"}
     ],

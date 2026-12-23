@@ -1,5 +1,5 @@
 /**
- * Grade every shipped answer key in headless Chrome.
+ * Grade every shipped answer key in a headless browser, Chrome unless BROWSER says otherwise.
  *
  *   SQL:      each expected_query, through SqlEngine
  *   Python:   each fallback_expected, through Pyodide (includes hidden checks)
@@ -18,6 +18,7 @@
  *   PLAYWRIGHT_MODULE=/path/to/playwright/index.js \
  *   CHROME_PATH=/usr/bin/google-chrome \
  *   node tests/answer_keys.mjs http://127.0.0.1:8765/
+ *   BROWSER=firefox … runs them in Playwright's Firefox (its workers differ: CI does both)
  */
 import fs from 'fs';
 import path from 'path';
@@ -26,9 +27,10 @@ import { pathToFileURL } from 'url';
 const pageUrl = process.argv[2] || 'http://127.0.0.1:8765/';
 const modPath = process.env.PLAYWRIGHT_MODULE || 'playwright';
 const pw = await import(path.isAbsolute(modPath) ? pathToFileURL(modPath).href : modPath);
-const chromium = (pw.chromium) || (pw.default && pw.default.chromium);
-if (!chromium) {
-  console.error('playwright chromium export not found');
+const name = process.env.BROWSER || 'chromium';   // also firefox, webkit
+const type = pw[name] || (pw.default && pw.default[name]);
+if (!type) {
+  console.error(`playwright ${name} export not found`);
   process.exit(1);
 }
 
@@ -36,10 +38,10 @@ const solutions = JSON.parse(
   fs.readFileSync(new URL('./js_solutions.json', import.meta.url), 'utf8')
 );
 
-const launchOpts = { headless: true, args: ['--disable-dev-shm-usage'] };
-if (process.env.CHROME_PATH) launchOpts.executablePath = process.env.CHROME_PATH;
+const launchOpts = { headless: true, args: name === 'chromium' ? ['--disable-dev-shm-usage'] : [] };
+if (process.env.CHROME_PATH && name === 'chromium') launchOpts.executablePath = process.env.CHROME_PATH;
 
-const browser = await chromium.launch(launchOpts);
+const browser = await type.launch(launchOpts);
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await context.newPage();
 const errors = [];

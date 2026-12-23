@@ -1,4 +1,6 @@
 {"refused": [
+  ["cpp_intro_03", "Shop open", "To show a text, start the line with std::cout and <<"],
+  ["cpp_intro_03", "std::cout << \"Shop open\" << \\n;", "Text needs quote marks, and \\n is text too."],
   ["cpp_intro_01", "int const bay_count = 4", ""],
   ["cpp_intro_01", "int const baycount = 4;", "Check the name. It has to match the task letter for letter."],
   ["cpp_intro_02", "double constexpr tax_rate = 0.8;", ""],

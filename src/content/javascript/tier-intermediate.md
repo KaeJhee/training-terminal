@@ -19,7 +19,7 @@
       <<amber>>Math<</amber>>.<<purple>>log<</purple>>(<<blue>>1<</blue>>)         <<dim>>// 0    the natural log, the way back from exp<</dim>>
 
   <<bold>>Math.exp(x)<</bold>> raises the number e, about 2.718, to the power x. All you
-  need to know: the result is always above 0, and it grows fast.
+  need to know: the result is never below 0, and it grows fast.
   <<bold>>Math.log<</bold>> undoes it.
 
   For the largest value of an array, lay the elements out with three
@@ -91,7 +91,7 @@
       shares       <<dim>>// [0.2, 0.3, 0.5]<</dim>>
 
   Softmax does the same, but with Math.exp(x) in place of x. Then a
-  score below 0 works too, because exp is always above 0:
+  score below 0 works too, because exp never gives a minus:
 
       the scores           0       1
       Math.exp of each     1       2.72

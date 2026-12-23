@@ -412,6 +412,7 @@
         ["^\\s*__global__\\s+park\\b", "One word is missing between __global__ and the name. It says that the kernel gives nothing back."],
         ["\\bvoid\\s*\\(", "The name is missing. What does the task call the kernel?"],
         ["\\bvoid\\s+void\\b", "The word void is there twice. Once is enough."],
+        ["\\}\\s*__global__", "Your kernel ends at the }. Send only that, with nothing after it."],
         ["\\bvoid\\s+(?!park\\b|__global__)\\w", "Check the name of the kernel. It has to match the task letter for letter."],
         ["\\bpark\\s*[{;]|\\bpark\\s*$|\\bpark\\s+\\w", "What the kernel takes goes between ( and ), right after its name."],
         ["\\bpark\\s*[\\[<]", "What the kernel takes goes between round brackets: ( and )"],

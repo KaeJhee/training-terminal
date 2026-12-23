@@ -154,7 +154,7 @@
         ["^\\s*I(nt|NT)\\b", "The type is written in small letters: int."],
         ["door\\s+count|door-count", "A name is one word, with no space or dash. The underscore _ joins the two parts: door_count."],
         ["==", "Just one = here. One = puts a value in the box."],
-        ["\"|two", "Write the number as a plain digit, with no quote marks."],
+        ["\"|=\\s*[Tt]wo\\b", "Write the number as a plain digit, with no quote marks."],
         ["^\\s*int\\s+door_count\\s*=\\s*2\\s*$", "Everything is there except the end of the statement."]
       ],
       "miss": "Compare your line with the one above, one piece at a time, from the left.",
@@ -198,7 +198,7 @@
       "code": ["[[1]] seat_count [[2]] 5;"],
       "blanks": [
         {
-          "accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int"],
+          "accept": ["int", "long", "short", "unsigned", "unsigned int", "long long", "auto", "signed", "long int", "unsigned long", "long long int", "short int", "signed int", "const int", "int const"],
           "label": "the type",
           "wrong": [
             {"input": ["Int", "INT"], "say": "Right word. Write it in small letters."},
@@ -354,8 +354,9 @@
         ],
         ["^\\s*tire_count\\s*=", "The box does not exist yet, so start the line with its type. Then check the value."],
         ["^\\s*tire_count\\b", "The type comes first, then the name. What is the type in this task?"],
+        ["^\\s*(declare|Declare)\\b", "The task says declare, but that word is for you, not for the compiler. Start with the type."],
         [
-          "^\\s*(Int|INT|integer|Integer|number|let|var|declare|Declare)\\b",
+          "^\\s*(Int|INT|integer|Integer|number|let|var)\\b",
           "The line starts with the type, and C++ spells this one int, in small letters."
         ],
         ["^\\s*(double|float|long|short|char|bool)\\b", "That is a real type, but the task asks for an int."],

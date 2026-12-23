@@ -98,6 +98,7 @@
   Between two whole numbers, / throws away what comes after the point. One
   number with a point, such as 7.0 or 100.0, is enough to keep it. The last one is
   how you get a percentage: the part, times 100.0, divided by the whole.
+  <<dim>>(Some databases, such as MySQL, keep what comes after the point.)<</dim>>
 
 # ONE TABLE TWICE
 

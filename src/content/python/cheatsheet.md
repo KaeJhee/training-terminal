@@ -25,7 +25,8 @@
       tags   = {<<green>>'jdm'<</green>>, <<green>>'turbo'<</green>>}                <<dim>># set:   unordered, unique<</dim>>
       car    = {<<green>>'make'<</green>>: <<green>>'Nissan'<</green>>, <<green>>'year'<</green>>: <<blue>>1996<</blue>>}     <<dim>># dict:  key -> value<</dim>>
 
-  Index with <<bold>>obj[i]<</bold>>. Slice with <<bold>>obj[a:b]<</bold>>. Length with
+  Lists and tuples: index with <<bold>>obj[i]<</bold>>, slice with <<bold>>obj[a:b]<</bold>>. A dict takes a
+  key: <<bold>>car['make']<</bold>>. A set has no positions. Length with
   <<amber>>len<</amber>>(obj). Membership with <<amber>>in<</amber>>.
 
 # CONTROL FLOW
@@ -64,6 +65,7 @@
 # FUNCTIONS
 
   <<amber>>def<</amber>> declares one. Default arguments go after required ones.
+  Never use [] or {} as a default: all calls would share the same one.
   <<amber>>return<</amber>> sends a value back; without it, the function returns
   <<amber>>None<</amber>>.
 

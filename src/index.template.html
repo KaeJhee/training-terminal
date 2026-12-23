@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, graded in the page. Not investment advice.">
+<meta name="description" content="Ghost Training Terminal is an educational browser coding trainer: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), first steps for absolute beginners and 350 graded questions, graded in the page. Not investment advice.">
 <meta property="og:title" content="Ghost Training Terminal">
-<meta property="og:description" content="Practice in a Bloomberg-style terminal: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, graded in the browser.">
+<meta property="og:description" content="Practice in a Bloomberg-style terminal: seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), first steps for absolute beginners and 350 graded questions, graded in the browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kaejhee.github.io/training-terminal/">
 <meta property="og:image" content="https://kaejhee.github.io/training-terminal/og.png">
@@ -14,7 +14,7 @@
 <meta property="og:image:alt" content="The training terminal after clearing the C++ Intermediate tier: a promotion record to Experienced that opens the CUDA specialization, the next question, and progress rails for all seven tracks.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ghost Training Terminal">
-<meta name="twitter:description" content="Seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), 350 graded questions, in the browser.">
+<meta name="twitter:description" content="Seven tracks (SQL, Python, JavaScript, Rust, C++, a CUDA specialization and HIP), first steps for absolute beginners and 350 graded questions, in the browser.">
 <meta name="twitter:image" content="https://kaejhee.github.io/training-terminal/og.png">
 <!-- CSP. build.py fills the two {{…}} tokens: the sha256 of each
      inline script element (so script-src needs no unsafe-inline) and the
@@ -1472,6 +1472,14 @@
   @media (max-width: 900px) and (min-width: 721px) {
     .action-btn .kbd { display: none; }
   }
+  @media (max-width: 900px) and (max-height: 480px) {
+    .ticker, .footer-bar { display: none; }
+    body { grid-template-rows: 48px minmax(0, 1fr) 48px minmax(52px, auto); }
+  }
+  .xterm { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  @media (forced-colors: active) {
+    [aria-selected="true"], .seg-opt input:checked + span { outline: 2px solid Highlight; outline-offset: -3px; }
+  }
 </style>
 </head>
 <body>
@@ -1793,7 +1801,7 @@
         <div class="set-group">
           <h3 class="hud-label">Keyboard shortcuts</h3>
           <dl class="kbd-list">
-            <dt>Ctrl+Enter</dt><dd>Run your code (preview)</dd>
+            <dt>Ctrl+Enter</dt><dd>Run or check your code</dd>
             <dt>Ctrl+Shift+Enter</dt><dd>Submit your answer for grading</dd>
             <dt>Enter</dt><dd>In a track: newline, or run a one-line command (hint, exit)</dd>
             <dt>Tab</dt><dd>Indent in a track; complete a command at GHOST&gt;</dd>
@@ -1801,7 +1809,7 @@
             <dt>↑ / ↓</dt><dd>Command history</dd>
             <dt>Ctrl+C</dt><dd>Abort a run; copy when text is selected</dd>
             <dt>Ctrl+A / Ctrl+E</dt><dd>Start / end of line</dd>
-            <dt>Ctrl+K</dt><dd>Command palette (every terminal command)</dd>
+            <dt>Ctrl+K</dt><dd>Command palette</dd>
             <dt>Ctrl+U</dt><dd>Delete to start of line</dd>
             <dt>Ctrl+,</dt><dd>Open these settings (or type <code>settings</code>)</dd>
             <dt>Esc</dt><dd>Close this dialog</dd>
@@ -2579,7 +2587,7 @@
             "No object is made here, so the method has no use for self.",
             "Write @staticmethod on a line of its own, right above the method. The method then has only the parameters that you give it. See METHODS THAT NEED NO OBJECT.",
             "`class Units:` with `@staticmethod` above `def km_to_mi(km):` and `return km * 0.621`. Yours has its own class, name, parameters and sign." ],
-          prompt:"Define a class MathKit with a method add(x, y) that returns x + y. Make it a @staticmethod, because the check calls it on the class itself: MathKit.add(2, 3).",
+          prompt:"Define a class MathKit with a method add(x, y) that returns x + y. Make it a @staticmethod, so that it needs no object and no self: MathKit.add(2, 3).",
           fallback_expected:"class MathKit:\n    @staticmethod\n    def add(x, y):\n        return x + y",
           assertion:{ type:'expression', expression:"MathKit.add(2, 3)", expected:5 } },
         { id:'py_exp_08',
@@ -5355,7 +5363,7 @@
             "T makes two promises. The body is one if that hands back a value.",
             "Both bounds stand in the angle brackets, with a + between them. PartialOrd makes the comparison work. No semicolon behind the values that come out. See GENERICS AND BOUNDS in the Experienced concepts.",
             "`fn in_order<T: PartialOrd>(a: T, b: T) -> bool { a <= b }` only compares. Add the second bound, and return one of the two values." ],
-          "prompt":"Define a generic function named larger. It takes a and b, both of type T, and returns the larger one, also a T. Use if a > b with an else. T needs two bounds: Copy + PartialOrd.",
+          "prompt":"Define a generic function named larger. It takes a and b, both of type T, and returns the larger one, also a T. Use if a > b with an else. T needs two bounds: Copy + PartialOrd. Write the values without the word return.",
           "hint":"Multiple trait bounds combine with `+`: `T: Copy + PartialOrd`. `Copy` lets you return `a` or `b` by value; `PartialOrd` enables the `>` comparison. Bounds go after the type parameter in the angle brackets.",
           "assertion":{
             "type":"pattern",
@@ -5415,7 +5423,7 @@
             "The block needs two things: type Item and next. In next, first ask whether current is still less than max.",
             "next takes &mut self and returns an Option<usize>. Keep the number in a box before you change the field, then return it in Some. See AN ITERATOR OF YOUR OWN in the Experienced concepts.",
             "`impl Iterator for Countdown { type Item = i32; fn next(&mut self) -> Option<i32> { if self.n > 0 { let now = self.n; self.n -= 1; Some(now) } else { None } } }` counts down and stops after 1. You count up and stop before max." ],
-          "prompt":"The struct EpochIter { current: usize, max: usize } is given. An epoch is one round of training. Implement Iterator for EpochIter, with type Item = usize. Write next as one if with an else. The if asks whether current is less than max. Then next keeps the current number in a box, raises current by 1 with +=, and returns the kept number in Some. Otherwise it returns None.",
+          "prompt":"The struct EpochIter { current: usize, max: usize } is given. An epoch is one round of training. Implement Iterator for EpochIter, with type Item = usize. Write next as one if with an else. The if asks whether current is less than max. Then next keeps the current number in a box, raises current by 1 with +=, and returns the kept number in Some. Otherwise it returns None. Write both answers without the word return.",
           "hint":"`impl Iterator for T` requires two things: an associated type `type Item = ...;` declaring what the iterator yields, and `fn next(&mut self) -> Option<Self::Item>`. Return `Some(value)` to yield, `None` to stop.",
           "assertion":{
             "type":"pattern",
@@ -5921,6 +5929,8 @@
             ["cout\\s*<<\\s*Shop", "The computer looks for a box named Shop. Put the text between double quotes."],
             ["cout\\s*\"", "The two arrows are missing. They go between std::cout and the text: <<"],
             ["cout\\s*<\\s*\"", "One arrow is missing. It is two < signs side by side: <<"],
+            ["^\\s*\"?Shop", "To show a text, start the line with std::cout and <<"],
+            ["<<\\s*\\\\n", "Text needs quote marks, and \\n is text too."],
             ["/n", "A newline starts with the other slash, the one that leans to the left: \\n"],
             ["^\\s*std::cout\\s*<<\\s*\"Shop open\"\\s*;?\\s*$", "The text is right. The task wants a newline after it as well: \\n"],
             ["^\\s*std::cout\\s*<<\\s*\"Shop open\"\\s*;\\s*std::cout\\b", "That prints the right thing. The task wants it in one statement, so with one semicolon at the very end."],
@@ -8366,7 +8376,7 @@
           "hints":[
             "A table has two pairs of square brackets. The rows come first.",
             "See ONE EXTRA COLUMN: BANK CONFLICTS. TABLES WITH TWO BRACKETS shows how a table is declared: the word for shared memory, the type, the name, then rows and columns.",
-            "`__shared__ float t8[8][9];` has 8 rows and one extra column. Yours has 32 rows and is named tile." ],
+            "`__shared__ float t16[16][17];` has 16 rows and one extra column. Yours has 32 rows and is named tile." ],
           "prompt":"Inside a kernel, declare tile: a shared table of floats with 32 rows and 33 columns. The kernel uses 32 columns to swap the rows and columns of a matrix. The extra one avoids bank conflicts.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
           "assertion":{
@@ -10731,52 +10741,8 @@
     return `${trackLabel(req.track)} ${TIER_LABELS[req.tier]} ${state.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE}`;
   }
 
-  /* ============================================================
-     SHARE CODE (v4.2) — progress as a short line: "GT1-" + base64url
-     of 54 bytes, 72 characters, for the 350-question bank (v4.5):
-       [0]      format version (1)
-       [1]      active track: 0 = none, i + 1 = TRACKS[i]
-       [2..3]   question-set tag: low 16 bits of CRC-32 over the
-                ordered question ids (big-endian), so a code made for a
-                different or reordered bank is refused
-       [4..5]   N = number of questions (big-endian)
-       [6..]    bitset, ceil(N / 8) bytes; bit i = question i in the
-                order TRACKS x TIER_ORDER x pool index, most significant
-                bit first; unused pad bits must be 0
-       [last 4] CRC-32 (IEEE) over every byte before it, big-endian
-     The CRC-32 is a CHECKSUM, NOT A SIGNATURE: it catches a mistyped or
-     cut-off code. Anyone can build a valid code claiming any progress,
-     and nothing client-side could stop that, so a code proves nothing.
-     A pasted code is untrusted input: length-capped before decoding,
-     alphabet-checked, every field validated, and decoding must give
-     back the exact same text (canonical form). Error messages never
-     repeat the pasted text.
-     v4.3 (D18): still GT1. The body length picks the bank table before
-     any other check: 47 characters = LEGACY_4, a v4.2 code over the
-     first four tracks (200 questions); 64 = LEGACY_6, a v4.3 / v4.4 code
-     over the six original tracks (300 questions); the current bank
-     (TRACKS, 350 questions with HIP: 72 characters) is the third table.
-     Each legacy table recomputes its set tag from its own ids.
-     v4.5 (HIP-SPEC H9, C1): two tables can share a body length (a bank
-     of 301-304 questions is 64 characters too, and while the HIP bank is
-     empty the current list IS LEGACY_6). decode keeps the tables whose
-     question count equals the header's N and whose set tag equals the
-     header's tag (both covered by the CRC); tables that remain have the
-     same id list, and the current one is taken. A decode carries
-     `legacy: 'v4.2' | 'v4.3' | false` and `tracks`, the table's track
-     list (completed holds only those tracks).
-     v5.0 (docs/v5/ENGINEERING.md 8.3): Absolute Beginner progress does not
-     fit in a GT1 code, and an older page would call a longer GT1 code "cut
-     off". So a state with such progress is written as "GT2-", 67 bytes, 90
-     characters. Bytes 0 to 49 are those of GT1 with version 2. Then
-       [50..51] set tag of the beginner list (begNames)
-       [52]     B = its length, 77
-       [53..62] bitset: per track in TRACKS order, items 1 to 10, then
-                "exam passed"; pad bits must be 0
-       [63..66] CRC-32
-     With no beginner bit set the code is GT1, as v4.5 writes it. A GT2 code
-     always covers the current bank: no release wrote one for another.
-     ============================================================ */
+  /* SHARE CODE (v4.2): progress as a short line, GT1 or GT2. A code is untrusted input and proves nothing: length-capped,
+     every field validated, no error repeats the text. The bytes, and which bank table reads a code: docs/SHARE-CODE.md. */
   const ShareCode = (() => {
     const PREFIX = 'GT1-', PREFIX2 = 'GT2-';
     const MAX_LEN = 160;   // far above a real code; checked before any decoding
@@ -11012,7 +10978,7 @@
         const v = src[t];
         const out = {};
         if (v && typeof v === 'object' && !Array.isArray(v)) {
-          Object.keys(v).forEach(k => { if (v[k] === true) out[k] = true; });
+          Object.keys(v).forEach(k => { if (v[k] === true && /^\w{1,64}$/.test(k)) out[k] = true; });
         }
         completed[t] = out;
       });
@@ -11047,12 +11013,12 @@
             return {
               ts: Number.isFinite(ts) ? ts : 0,
               type: a.type,
-              detail: (a.detail === undefined || a.detail === null) ? '' : String(a.detail).slice(0, 200),
+              detail: (a.detail === undefined || typeof a.detail === 'object') ? '' : String(a.detail).replace(/[\x00-\x1f\x7f-\x9f]/g, '').slice(0, 200),
             };
           }),
         stats: {
-          attempts: Number(stats.attempts) || 0,
-          correct: Number(stats.correct) || 0,
+          attempts: Math.max(0, Number(stats.attempts) || 0),
+          correct: Math.max(0, Number(stats.correct) || 0),
           streak: Number(stats.streak) || 0,
         },
       };
@@ -11100,7 +11066,7 @@
       // exported; _normalize does not keep it (older builds drop it too,
       // which is the point). Reset and import save, so both rewrite it.
       try { localStorage.setItem(this.storageKey, JSON.stringify(Object.assign({}, this.state, { tracks: TRACKS.slice() }))); }
-      catch (e) { console.warn('GameState save failed:', e); }
+      catch (e) { console.warn('GameState save failed:', e); PromoStore.lost(); }
     }
 
     setActiveTrack(track) { this.state.activeTrack = track; this.save(); }
@@ -11209,10 +11175,12 @@
       if (beg === false) throw new Error('progress JSON has a beginner part in a shape this page cannot read');
       // v4.5: an export made before a track existed says nothing about it (a
       // v4.4 one has no `hip` key), so this device's completions there stay,
-      // as they do for a legacy share code. The six v4.3 tracks are replaced
-      // as before. Returns {tracks, beg}: the tracks the JSON replaced, and
+      // as they do for a legacy share code. Every export since the first names
+      // Python and SQL; another file (`completed: {}`) clears the six v4.3
+      // tracks. Returns {tracks, beg}: the tracks the JSON replaced, and
       // whether it replaced the Absolute Beginner progress.
-      const kept = TRACKS.filter((t) => !ShareCode.LEGACY_6.includes(t) && !Object.prototype.hasOwnProperty.call(parsed.completed, t));
+      const has = (t) => Object.prototype.hasOwnProperty.call(parsed.completed, t), whole = has('python') && has('sql');
+      const kept = TRACKS.filter((t) => !has(t) && (whole || !ShareCode.LEGACY_6.includes(t)));
       kept.forEach((t) => { next.completed[t] = Object.assign({}, this.state.completed[t] || {}); });
       this._adopt(next, beg);
       return { tracks: TRACKS.filter((t) => !kept.includes(t)), beg: !!beg };
@@ -11352,7 +11320,13 @@
     },
     set(k, v) {
       this.mem[k] = v;
-      try { localStorage.setItem(k, v); this.failed[k] = false; } catch (_) { this.failed[k] = true; }
+      try { localStorage.setItem(k, v); this.failed[k] = false; } catch (_) { this.failed[k] = true; this.lost(); }
+    },
+    /** Once a visit: says that a write failed. */
+    lost() {
+      const app = this.app; this.app = null;
+      const say = () => app.runAside(() => BeginnerFlow._tell(app, 'This browser could not save your progress. It is lost when you close the page. Type `share` and keep the code.')) || setTimeout(say, 400);
+      if (app) setTimeout(say);
     },
     del(k) {
       delete this.mem[k]; this.failed[k] = false;
@@ -12627,8 +12601,8 @@
   const BEG_ABOUT = 'Ten short items, with a page to read before each new idea.', BEG_NOTHING = 'There is nothing to answer here. Press Enter.',
     BEG_SEALED = 'Not during the exam. `exit` pauses it.',
     // Commands in the exam only, where a graded slip is final: READER.md R21's
-    // words, and `start` without a track. E77.5 keeps answers off this list.
-    BEG_WAITS = /^(book(\s+\w[\w.+-]*){0,2}|glossary(\s+[^\s;(="'`]+){0,4}|exam\s+new|start(\s.*)?)$/;
+    // words, `start` without a track, and what works at GHOST>. E77.5 keeps answers off this list.
+    BEG_WAITS = /^(book(\s+\w[\w.+-]*){0,2}|glossary(\s+[^\s;(="'`]+){0,4}|exam\s+new|start(\s.*)?|status|share|export|reset|import(\s+(gt\d|\{).*)?)$/;
   const BeginnerFlow = {
     WORDS: ['next', 'back', 'show', 'exam', 'skip'],
     _loadFailed: false,
@@ -12648,6 +12622,7 @@
       document.body.appendChild(s);
     },
     init(app) {
+      document.addEventListener('pointerdown', (e) => { this._ptr = e.pointerType; }, true);
       const btn = (e) => e.target && e.target.closest && e.target.closest('[data-beg]');
       document.addEventListener('mousedown', (e) => { if (btn(e)) e.preventDefault(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && this.held(app, e)) e.preventDefault(); });   // Enter held on a button
@@ -12657,7 +12632,7 @@
     },
     /** The second half of a double click: it was not meant for the new step. In
      *  the exam, and when the tier just ended, no touch that soon counts either. */
-    twice(app, e) { return (e.pointerType === 'mouse' ? e.detail > 1 : (this._strict || !app._beg) && e.detail > 0) && e.timeStamp - this._t < 350; },
+    twice(app, e) { return (this.by(e) === 'mouse' ? e.detail > 1 : (this._strict || !app._beg) && e.detail > 0) && e.timeStamp - this._t < 350; },
     /** Enter that began in the tier and is still down, also when its answer led out. */
     held(app, e) { if (!e.repeat) this._held = !!app._beg; return e.repeat && (this._held || !!app._beg); },
     _exam: (app) => !!app._beg && app._beg.mode === 'exam',
@@ -12671,7 +12646,8 @@
       return !!gap && !this._exam(app) && !B.misses && (gap.wrong || []).some((w) => [].concat(w.input).some((x) => x.toLowerCase() === 'show'));
     },
     /** Would the focus open a keyboard over the page? */
-    quiet: (e) => isNarrowView() || e.pointerType === 'touch',
+    quiet: (e) => isNarrowView() || BeginnerFlow.by(e) === 'touch',
+    by: (e) => (e.detail && BeginnerFlow._ptr) || e.pointerType,
     _tier(track) {
       const t = window.BEGINNER_BUNDLE && window.BEGINNER_BUNDLE.tracks;
       return (t && Object.prototype.hasOwnProperty.call(t, track) && t[track]) || null;
@@ -12700,7 +12676,7 @@
       if (!tier) { this._tell(app, `The beginner lessons did not load. Check the connection and type \`start ${track}${want.exam ? ' beginner exam' : ''}\` again.`); return; }
       // Only item 10 waits for it (L-9), and the first core question after a pass.
       const engine = app._engineFor(track);
-      if (!engine.ready && !engine.failed) { Promise.resolve(engine.init()).catch(() => {}); app.updateEngineStatus(); }
+      if (!engine.ready && (!engine.failed || engine === app.py)) { Promise.resolve(engine.init()).catch(() => {}); app.updateEngineStatus(); }
       if (want.exam) { await this.exam(app, track, want.fresh, seq); this._calm(app); return; }
       const st = app.state, cleared = begCleared(st, track), isNew = begState(st, track) === 'new', first = !BegLog.any();
 
@@ -12713,7 +12689,7 @@
       let pos = want.n ? at(want.n) : 0, note = '';
       if (!cleared && !d.includes(want.n)) {
         const undone = path.findIndex((p) => p.item && !d.includes(p.n));
-        if (want.n && pos !== undone) note = `Item ${want.n} opens after item ${path[undone].n}. Here is item ${path[undone].n}.`;
+        if (want.n && pos !== undone) note = `The items open in order. Next is item ${path[undone].n}.`;
         pos = want.n ? undone : this._todo(path, track);
       }
       // Before any state changes, so Ctrl+C leaves things as they were.
@@ -12724,7 +12700,7 @@
         // Waits for Enter: page 1 would push it out of sight.
         const lines = [`These are the first steps in ${trackLabel(track)}. ${BEG_ABOUT}`,
           `Know the basics already? Type \`exam\`: ${BEG_EXAM_N} questions, ${BEG_EXAM_PASS} right opens Introductory.`,
-          (first ? 'You type at the bottom and press Enter. Three words always work here: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. ' : '') + 'Press Enter to start.'];
+          (first ? 'You type at the bottom and press Enter. Three words help at every question: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. ' : '') + 'Press Enter to start.'];
         this._show(app, -1);
         lines.forEach((t) => { app.writeln(''); this._say(app, t, C.reset); });
         app.writeln('');
@@ -12762,6 +12738,9 @@
       const B = app._beg;
       if (this._writes(B.path[pos]) && !(await this._engine(app, B.track, seq))) return;
       this._show(app, pos);
+      app.fit();                                                   // the answer buttons may have come or gone
+      await new Promise((done) => app.term.write('', done));       // _step reads where the cursor is
+      if (app._aborted(seq)) return;
       this._draw(app);
       this._ready(app, (said ? said + ' ' : '') + this._sr(app));
     },
@@ -12843,20 +12822,29 @@
       app.term.write('', () => { top.mark = app.term.registerMarker(0); });
     },
     _tag(app, text) { app.writeWrapped(`  ${app.C.label}[${trackUpper(app._beg.track)} / ${this._exam(app) ? 'EXAM' : 'BEGINNER'} / ${text}]${app.C.reset}`); },
-    _page(app, page) {
-      const text = app._wrap(page.ansi), tall = text.split('\n').length + 4 > app.term.rows;
-      this._tag(app, 'READ' + (tall ? ' · scroll down for the rest' + (isNarrowView() ? '' : ' (Page Down)') : ''));
-      app.write('\r\n' + text + '\r\n');
+    /** The tag line and what `body` prints below it. A step that ends below the
+     *  terminal says so in its tag: `body` runs first on a stand-in, for its rows. */
+    _step(app, name, body) {
+      const term = app.term, b = term.buffer.active, m = this._top && this._top.mark;
+      let s = `[${trackUpper(app._beg.track)} / ${this._exam(app) ? 'EXAM' : 'BEGINNER'} / ${name}]\r\n`;
+      app.term = Object.create(term, { write: { value: (x) => { s += x; } } });
+      try { body(); } finally { app.term = term; }
+      const rows = s.replace(/\x1b\[[\d;]*m/g, '').split('\r\n').reduce((n, l) => n + Math.ceil(l.length / term.cols || 1), m && m.line >= 0 ? b.baseY + b.cursorY - m.line : 0);
+      this._tag(app, name + (rows > term.rows ? ' · scroll down for the rest' + (isNarrowView() ? '' : ' (Page Down)') : ''));
+      body();
+    },
+    _page(app, page, foot) {
+      this._step(app, 'READ', () => { app.write('\r\n' + app._wrap(page.ansi) + '\r\n'); if (foot) this._say(app, foot, app.C.label); });
     },
     _draw(app) {
-      const B = app._beg, C = app.C, at = this.here(app);
-      if (at.page) { this._page(app, at.page); this._say(app, 'Press Enter to go on.', C.label); return; }
-      const exam = this._exam(app);
-      this._tag(app, exam ? `${at.n} of ${BEG_EXAM_N}` : `${at.n}/${BEG_SIZE}`);
-      this._say(app, app.currentQ.prompt, C.bold);
-      if (this.typing(app) && B.track === 'python' && app.py.failed) this._say(app, 'Python did not load. Your answer is compared with the expected text instead.');
-      if (!exam && BegLog.get(B.track).d.includes(at.n)) this._say(app, 'You did this one already. `next` goes on.');
-      this._drawCode(app);
+      const B = app._beg, at = this.here(app), exam = this._exam(app);
+      if (at.page) { this._page(app, at.page, 'Press Enter to go on.'); return; }
+      this._step(app, `${at.n}${exam ? ' of ' + BEG_EXAM_N : '/' + BEG_SIZE}`, () => {
+        this._say(app, app.currentQ.prompt, app.C.bold);
+        if (this.typing(app) && B.track === 'python' && app.py.failed) this._say(app, 'Python did not load. Your answer is compared with the expected text instead.');
+        if (!exam && BegLog.get(B.track).d.includes(at.n)) this._say(app, 'You did this one already. `next` goes on.');
+        this._drawCode(app);
+      });
     },
     _drawCode(app) {
       const B = app._beg, C = app.C, it = this.here(app).item, code = this._code(B, it), list = this._choices(B, it);
@@ -12916,7 +12904,7 @@
       const cleared = begCleared(st, track), last = r.ok && (!it.steps || B.step >= it.steps.length - 1);
       st.recordAttempt(r.ok, { streak: false });
       app._sessGrade(app.currentQ, track, r.ok, last && !BegLog.get(track).d.includes(at.n));
-      const [head, ...rest] = r.ok ? r.detail.split('\n') : ['Not quite.', ...r.detail.split('\n')];
+      const [head, ...rest] = r.ok ? r.detail.split('\n') : ['Not quite.' + (it.blanks && it.blanks[1] ? ` Look at gap ${r.blank}.` : ''), ...r.detail.split('\n')];
       if (!r.ok && (it.steps || it.q)) rest.push('Up brings your line back.');
       if (!r.ok && B.misses === 1) rest.push(...[BookHost.stuck(app.currentQ.id)].filter(Boolean));
       this._say(app, (r.ok ? '✓ ' : '✗ ') + head, r.ok ? C.green : C.amber);
@@ -12989,6 +12977,7 @@
       await app.cmdStart(track, seq, { fromBeg: true });
       if (app.mode !== 'TRACK' || app._aborted(seq)) return;
       this._ready(app, said + 'Read the lesson first, then question 1.', true);
+      if (isNarrowView() && document.activeElement === document.body) document.getElementById('btn-submit').focus();
       const motion = promoMotion();
       if (!first || motion === 'off') return;
       try {
@@ -13000,16 +12989,17 @@
     /** `start <track> beginner exam [new]`, and `exam` in the tier (7.2). */
     async exam(app, track, fresh, seq) {
       const pool = this._tier(track).exam || [];
-      let run = ExamRun.read(), note = '';
+      let run = ExamRun.read(), note = '', left;
       const same = !!run && run.track === track && !fresh, at = run ? run.a.length + 1 : 1;
       if (run && !(same && run.q.every((id) => pool.some((it) => it.id === id)))) {
         note = same ? 'The questions have changed since your last visit, so here is a new exam. The old one does not count.'
           : `Your ${trackLabel(run.track)} exam, paused at question ${at}, is dropped. It does not count.`;
+        if (run.track === track) left = run.q;
         run = null;
       }
       const isNew = !run;
       if (isNew) {
-        const seed = hash32(randomNonce()), ids = drawExam(pool, seed, BegLog.get(track).x.l || []);
+        const seed = hash32(randomNonce()), ids = drawExam(pool, seed, left || BegLog.get(track).x.l || []);
         run = ids.length === BEG_EXAM_N ? ExamRun.start(track, seed, ids) : null;
         if (!run) { this._tell(app, ids.length === BEG_EXAM_N ? 'The exam did not start: this browser could not save it.' : `The ${trackLabel(track)} exam is not open yet.`); return; }
       }
@@ -13022,6 +13012,7 @@
       this._engage(app, { track, mode: 'exam', path, run: run.id, seed: run.seed, skip: run.a.includes(2) }, 'EXAM', 'the way past Absolute Beginner');
       lines.forEach((l) => this._say(app, l));
       app.writeln('');
+      this._mark(app);
       await this._go(app, run.a.length, seq, lines.join(' '));
     },
     /** What `exit`, Ctrl+C and a Start button say: the run is stored already. */
@@ -13069,7 +13060,7 @@
           return `· ${g.label}: ${[refs('page', /_r(\d)$/).s, items.s].filter(Boolean).join(', ')}.` + (go ? ` \`start ${track} beginner ${go}\`` : '');
         }), book = BookHost.weak(track, weak);
         if (book.length) lines.push('In the book:', ...book.map((s) => `· ${s.title}: \`book ${track} ${s.no}\``));
-        this._quit(app, ['Worth another look:', ...lines, `\`start ${track} beginner\` ${todo > 1 ? 'goes on with the ten steps' : 'takes you through the ten steps'}. Try the exam again any time: the questions change.`], said);
+        this._quit(app, ['Worth another look:', ...lines, `\`start ${track} beginner\` ${todo > 1 ? 'goes on with the ten steps' : 'takes you through the ten steps'}. Try the exam again any time with \`start ${track} beginner exam\`: the questions change.`], said);
         BookHost.again(book);
       }
       app._fx('achievements', earned);
@@ -13082,9 +13073,10 @@
         if (B.skip) { this._mark(app); await this._examAnswer(app, '', seq, true); return true; }
         B.skip = true;
         this._tell(app, 'A skipped question counts as not right, and you cannot come back to it. Type `skip` again to go on.');
-      } else if (word === 'help') this._keys(app, [['Enter', 'Answers the question. You go on, and nothing says yet if it was right'], ['skip', 'Goes on without an answer. It counts as not right'],
+      } else if (word === 'schema' && this.here(app).item.options) await this._examAnswer(app, word, seq);   // the text of an option
+      else if (word === 'help') this._keys(app, [['Enter', 'Answers the question. You go on, and nothing says yet if it was right'], ['skip', 'Goes on without an answer. It counts as not right'],
         ['back', 'The gap before, when a question has two or three gaps'], ['exit', 'Pauses the exam. It goes on at this question']], 'The exam is for you: nobody else checks it.');
-      else if (/^(next|back|show|reveal|hint|concepts|examples|cheatsheet|review|(sprint|daily|scratch)( .*)?)$/.test(word) || BEG_WAITS.test(word)) this._tell(app, BEG_SEALED);
+      else if (/^(next|back|show|reveal|hint|concepts|examples|cheatsheet|schema|tables|review|(describe|peek|sprint|daily|scratch)( .*)?)$/.test(word) || BEG_WAITS.test(word)) this._tell(app, BEG_SEALED);
       else return false;
       return true;
     },
@@ -13251,6 +13243,8 @@
       const list = it ? this._choices(B, it) : [], key = JSON.stringify(list);
       if (box.dataset.key !== key) { box.dataset.key = key; box.textContent = ''; this._buttons(box, list, 'action-btn', false); }
       box.hidden = !list.length;
+      const live = document.querySelector('.live-region');   // xterm's own: here `announce` says it all
+      if (live) live.setAttribute('aria-live', B ? 'off' : 'assertive');
       if (!B) return;
       const exam = this._exam(app);
       rev.hidden = !this.canShow(app);
@@ -13909,61 +13903,7 @@
     clear() { PromoStore.del(this.KEY); },
   };
 
-  /* ============================================================
-     LEARNER STATS (E2, v4.4.0): `stats`, `stats export [csv]`.
-     Most figures are computed from the stores above (LearnLog, PromoLog
-     via the ledger it mirrors, SprintLog, DailyLog, Achievements) and
-     the progress state. Time on task and the accuracy trend need one
-     new key, ghost.stats.v1, read and written through PromoStore:
-       { v:1, days: { 'YYYY-MM-DD': { track: { a, ok, ms } } },
-         since?, pre?, sb?, ra? }
-         a / ok   graded submits / correct ones that local day (<= 999)
-         ms       active time in the track that day (<= 24 h)
-         since    ms of the last import: sprint runs, daily drills and
-                  achievements from before it are not stats figures
-                  (those stores are kept on import as device records)
-         pre      tracks whose daily drill was already done on the
-                  import day when it happened (same reason)
-         sb       after an import only: the best sprint run per track
-                  since it, { ok, ms, at } (the board keeps its top 5
-                  across an import, so a post-import run can miss it)
-         ra       after an import only: ids of achievements held from
-                  before it whose check passed again since it (a held
-                  id is never awarded twice, so it would never count)
-       A `since` more than a day ahead (the clock was set back after an
-       import, or a hand edit) would hide post-import records until
-       then: a read takes it as now and saves that once.
-     Active time: every key, pointer, input or wheel event credits the
-     gap since the previous one to the track being worked at that moment,
-     capped at STATS_GAP_CAP_MS. Nothing is credited while the page is
-     hidden: hiding drops the mark, showing sets a new one. A gap that
-     crosses local midnight is split between the two days. Time held
-     from before a reset or import (in this tab or another one: the
-     storage event) is dropped, never written into the new record.
-     Why 2 minutes: while a question is open the learner types, clicks or
-     scrolls every few seconds; reading a prompt or a hint rarely runs
-     two minutes without a scroll, and a longer silence with the tab
-     still visible usually means they stepped away. Each such gap adds
-     at most 2 minutes, so an abandoned visible tab over-counts by at
-     most that, once.
-     Size: the newest STATS_KEEP_DAYS recorded days up to tomorrow (days
-     further ahead, from a clock that was ahead or was set back, only
-     fill what is left, nearest first, and are dropped first), and the
-     stored text is at most STATS_MAX_CHARS (ASCII, so bytes). 90 days x
-     6 tracks at the clamps is ~23.6 KB, 7 tracks ~27.5 KB, so every
-     day is kept; past that the writer drops days in the order above.
-     A read rejects a longer value, junk, or another `v` (a later
-     release's `v` is discarded and overwritten by the next write); bad
-     days or entries are dropped one by one; extra fields from a later
-     release are ignored, and a later release's track (an id this build
-     does not know) is carried unchanged in shape and exported per day,
-     but not added into the headline (which is the sum of the rows).
-     The ids all / constructor / prototype are never track ids.
-       reset   clears it            import  clears it, keeps `since`
-                                            (and `pre`)
-     Pending time is held in memory and written on a grade, every
-     STATS_FLUSH_MS of credit, when the page hides and on `stats`.
-     ============================================================ */
+  /* LEARNER STATS (E2, v4.4.0): `stats`, `stats export [csv]`, ghost.stats.v1. The rules: docs/LEARNER-STATS.md. */
   const STATS_KEEP_DAYS = 90;
   const STATS_MAX_CHARS = 32768;
   const STATS_GAP_CAP_MS = 120000;
@@ -14905,7 +14845,7 @@
       return deepEq(p.value, a.value, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-               '\n   got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
+               '\n  got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
       };
     }
     if (a.type === 'stdout') {
@@ -14913,8 +14853,8 @@
       const got = String(r.stdout || '').trim();
       return exp === got ? { ok:true } : {
         ok:false,
-        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
-               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+        detail:'the screen should show: ' + truncate(JSON.stringify(exp)) +
+               '\n  your code showed:       ' + truncate(JSON.stringify(got)),
       };
     }
     if (a.type === 'call' || a.type === 'expression') {
@@ -14923,7 +14863,7 @@
       return deepEq(p.value, a.expected, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-               '\n   got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
+               '\n  got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
       };
     }
     return { ok:false, detail:'unknown assertion type: ' + a.type };
@@ -15459,7 +15399,7 @@
       if (user.length > 1 && expected.length <= 1) {
         return { ok:false, detail:`your input returned ${user.length} result sets; submit a single statement (one query)` };
       }
-      if (uEmpty) return { ok:false, detail:'your query returned no result set' };
+      if (uEmpty) return { ok:false, detail:'your query found no rows. Check the spelling and the capitals' };
       if (eEmpty) return { ok:false, detail:'your query should not return a result set' };
       if (user.length !== expected.length) {
         return { ok:false, detail:`result set count: got ${user.length}, expected ${expected.length}` };
@@ -18175,7 +18115,7 @@
       const ownTier = review || pr;
       const tier = ownTier ? (tierOfQuestion(track, question.id) || this.state.getCurrentTier(track)) : this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
-      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> runs your code. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
+      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
       const tagText = review
         ? `${esc(trackUpper(track))} · review · ${esc(question.id)}`
         : pr && pr.kind === 'sprint'
@@ -18596,14 +18536,14 @@
       else res = deepEq(r.v, a.value) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-               '\n   got       ' + a.name + ' = ' + shown(r),
+               '\n  got       ' + a.name + ' = ' + shown(r),
       };
     } else if (a.type === 'stdout') {
       const exp = String(a.value).trim(), got = stdout.trim();
       res = exp === got ? { ok:true } : {
         ok:false,
-        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
-               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+        detail:'the screen should show: ' + truncate(JSON.stringify(exp)) +
+               '\n  your code showed:       ' + truncate(JSON.stringify(got)),
       };
     } else if (a.type === 'call' || a.type === 'expression') {
       const expr = a.call || a.expression;
@@ -18611,7 +18551,7 @@
       else res = deepEq(r.v, a.expected) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-               '\n   got       ' + expr + ' == ' + shown(r),
+               '\n  got       ' + expr + ' == ' + shown(r),
       };
     } else if (a.type === 'approx') {
       if (!r) res = { ok:false, detail:"approx assertion needs 'name' or 'expression'" };
@@ -18731,8 +18671,8 @@
           if (code[k + m].t !== pat[m].t && !(pat[m].t === 'p' && code[k + m].t === 'p')) { hit = false; break; }
           if (code[k + m].v !== pat[m].v) { hit = false; break; }
         }
-        // A bare identifier entry must not match a property name (`x.for`).
-        if (hit && pat.length === 1 && pat[0].t === 'id' && isMemberName(k)) hit = false;
+        // A keyword entry must not match a property name (`x.for`).
+        if (hit && pat.length === 1 && /^(for|while|await)$/.test(pat[0].v) && isMemberName(k)) hit = false;
         if (hit) return 'forbidden pattern: ' + entry;
       }
       // 2. Member entries (`Obj.member`): refuse evasions of the token match.
@@ -20433,21 +20373,27 @@
      * are normalize()d; the token is the identifier run holding the first
      * character where the learner's text leaves the key's (else that one
      * character), cut to 40 characters. An identifier the learner cut short
-     * (`tru` for `true`) is that token. When the learner's text is a prefix
-     * of the key, it is the learner's last token. It never includes the
+     * (`tru` for `true`, `0` for `0.08`) is that token. A type that only the
+     * key writes (`let v: Vec<i32> = `) is skipped, unless nothing else
+     * differs. When the learner's text is a prefix of the key, it is the
+     * learner's last token. It never includes the
      * shared prefix, so the message cannot quote the key. Mirrors
      * first_diff_span in tests/qa_harness.py (rust_engine_parity.py checks). */
     static _firstDiffSpan(userRaw, structure) {
       // Code points, as in Python: a lone surrogate must never be quoted.
       const u = Array.from(RustEngine.normalize(userRaw));
-      const k = Array.from(RustEngine.normalize(structure));
+      let k = Array.from(RustEngine.normalize(structure));
       if (!u.length) return '';
       const isId = (c) => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c === '_';
-      const n = Math.min(u.length, k.length);
-      let i = 0;
-      while (i < n && u[i] === k[i]) i += 1;
+      const diff = (b) => { let j = 0; while (j < u.length && j < b.length && u[j] === b[j]) j += 1; return j; };
+      let i = diff(k);
+      const type = u[i] === '=' && /^:[^:=][^=]*(?==)/.exec(k.slice(i).join(''));
+      if (type) {
+        const bare = k.slice(0, i).concat(k.slice(i + type[0].length)), j = diff(bare);
+        if (j < Math.max(u.length, bare.length)) { k = bare; i = j; }
+      }
       if (i >= u.length) i = u.length - 1;
-      else if (i > 0 && i < k.length && isId(u[i - 1]) && isId(k[i])) i -= 1;  // `tru` for `true`
+      else if (i > 0 && i < k.length && isId(u[i - 1]) && (isId(k[i]) || k[i] === '.')) i -= 1;
       if (u[i] === ' ' && i + 1 < u.length) i += 1;
       let s = i, e = i;
       if (isId(u[i])) {
@@ -26157,7 +26103,7 @@
     }
 
     /** Detectors 14-20 (spec 2.8). The key decides what each one looks for. */
-    static _profileDetect(L, K) {
+    static _profileDetect(L, K, q, env, toks) {
       const li = L.info && L.info.cuda, ki = K.info && K.info.cuda;
       if (!li || !ki) return null;
       // 14 kernel return
@@ -26173,7 +26119,7 @@
         return 'no bounds check: threads past ' + nm + ' write out of range';
       }
       // 17 blockIdx
-      if (ki.blockIdx && !li.blockIdx) return 'every block computes the same indices';
+      if (ki.blockIdx && !li.blockIdx) return toks.some((t, i) => t.v === 'blockIdx' && (toks[i + 1] || {}).v !== '.') ? 'blockIdx holds three numbers: write blockIdx.x' : 'every block computes the same indices';
       // 18 memcpy order
       for (const lc of li.copies) {
         const kc = ki.copies.find((c) => c.name === lc.name && c.a0 === lc.a1 && c.a1 === lc.a0 && c.a0 !== c.a1);
@@ -29599,11 +29545,11 @@
       const flush = () => { if (run) { this.insertText(run); run = ''; } };
       for (const ch of data) {
         const code = ch.codePointAt(0);
-        if (code >= 32 && code !== 127) { run += ch; continue; }
+        if (code >= 32 && !(code > 126 && code < 160)) { run += ch; continue; }
         flush();
         if (this._busy) return; // an earlier Enter in this chunk started a command
         if (code === 13) {
-          this._onEnter();
+          this._onEnter(data.length > 1);
         } else if (code === 9) {
           this.handleTab();
         } else if (code === 127 || code === 8) {
@@ -29813,6 +29759,7 @@
       }
       this._cursorToInputEnd();
       this.writeln('^C');
+      if (this.mode === 'TRACK' && !this._scratch && !this._practice && !(this._beg && this._beg.mode === 'exam')) this.writeWrapped(`  ${this.C.dim}Type \`start ${this.state.getActiveTrack()}\` to go on.${this.C.reset}`);
       this._exitCurrentContext();
     }
 
@@ -29867,18 +29814,27 @@
      *  - TRACK mode, single-line meta-command (exit, hint, …): run it.
      *  - TRACK mode otherwise: insert a newline. Code runs with Ctrl+Enter.
      *  - IDLE / other modes: Enter submits the line. */
-    _onEnter() {
+    _onEnter(pasted) {
       if (this._busy) return;
       if (this._beg && !BeginnerFlow.typing(this)) { this.doSubmit(); return; }
       if (this.mode === 'TRACK') {
-        const meta = this._tryMetaCommand(this.inputBuffer);
+        let meta = this._tryMetaCommand(this.inputBuffer), draft = '';
+        // Also alone on the last line, or right behind the answer that a wrong grade left here.
+        const w = !meta && !pasted && this.cursorPos === this.inputBuffer.length && /^([^]*?)(hint|show|reveal|back|help|concepts|exit)$/i.exec(this.inputBuffer);
+        if (w && (w[1] === this._kept || w[1].endsWith('\n')) && (this.currentQ || w[2].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[2]); draft = w[1].trimEnd(); }
         if (meta) {
+          const q = this.currentQ;
           this.write('\r\n');
           this.inputBuffer = '';
           this.cursorPos = 0;
           this.renderedLines = 1;
-          this._pushHistory(meta);
-          this._runBusy('', (seq) => this.handleAnswer(meta, seq));
+          this._pushHistory(draft || meta);
+          this._runBusy('', (seq) => this.handleAnswer(meta, seq)).then(() => {
+            if (!draft || (this._beg && /^(show|reveal)$/i.test(meta) && BeginnerFlow.canShow(this)) || this.currentQ !== q || this.inputBuffer) return;
+            this.inputBuffer = this._kept = draft;
+            this.cursorPos = draft.length;
+            this.redrawInput();
+          });
           return;
         }
         // Insert \n at cursor position. If cursor is at end, fast path; else redraw.
@@ -29910,6 +29866,7 @@
       if (this._beg) trimmed = trimmed.replace(/^`(.*)`$/, '$1').trim();   // typed as the page prints it
       if (!trimmed || trimmed.includes('\n')) return null;
       const lower = trimmed.toLowerCase();
+      if (lower === 'show' && !this._beg && this.currentQ) return 'reveal';
       const track = this._scratch ? this._scratch.track : this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
       const metaWords = ['exit','quit','hint','reveal','schema','help','clear','cls',
@@ -29950,7 +29907,7 @@
       const buf = this.inputBuffer;
       if (!buf.trim()) {
         this.term.write('\r\n');
-        this.writeWrapped(this.C.dim + '  Type your query first, then Run.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Type your answer first, then Run.' + this.C.reset);
         this.writePrompt();
         return;
       }
@@ -29976,7 +29933,7 @@
       if (aborted) return;
       // Preserve the user's buffer so they can edit or Submit without retyping.
       // runPreview() ended with writePrompt(), so set the caret after it.
-      this.inputBuffer = buf;
+      this.inputBuffer = this._kept = buf;
       this.cursorPos = buf.length;
       this.redrawInput();
     }
@@ -30192,6 +30149,7 @@
       // v5.0 (LQ1): the first questions of C++ know the usual slips. Only the text changes, never the verdict.
       const slip = result.ok ? '' : GuidedEngine._coach(q, userInput);
       if (slip) result = { ...result, detail: slip };
+      else if (!result.ok) result.detail = String(result.detail || '').replace(/^structure mismatch(: first difference)?/, 'This differs from what the task asks for');
 
       this.state.recordAttempt(result.ok);
       Stats.grade(track, !!result.ok);   // E2-2: per-day attempts (never throws)
@@ -30254,11 +30212,11 @@
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
         if (result.detail) this.writeWrapped(`  ${this.C.dim}${result.detail}${this.C.reset}`);
-        this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Revise your answer below and try again.' + this.C.reset);
         this._noteMiss(q);
         this._writeEarned(earned);
         this._fx('achievements', earned);
-        this.inputBuffer = userInput;
+        this.inputBuffer = this._kept = userInput;
         this.ui.renderAll(this);
         this.updateActionBar();
         // writePrompt() zeroes cursorPos, so the caret must be restored AFTER
@@ -30299,11 +30257,11 @@
       this.state.logActivity('incorrect', q.id + ' review');
       this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
       if (result.detail) this.writeWrapped(`  ${this.C.dim}${result.detail}${this.C.reset}`);
-      this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  Revise your answer below and try again.' + this.C.reset);
       this._noteMiss(q);
       this._writeEarned(earned);
       this._fx('achievements', earned);
-      this.inputBuffer = userInput;
+      this.inputBuffer = this._kept = userInput;
       this.ui.renderAll(this);
       this.updateActionBar();
       this.writePrompt();
@@ -30949,7 +30907,7 @@
       }
       if (this.mode === 'TRACK' && !this._scratch) this._leaveTrack({ debrief: true });
       const engine = this._engineFor(track);
-      if (!engine.ready && !engine.failed) {
+      if (!engine.ready && (!engine.failed || engine === this.py)) {
         this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB) Ctrl+C cancels.' + this.C.reset);
         const pending = engine.init();
@@ -31315,9 +31273,9 @@
       btnRun.disabled    = !(inTrack && (hasQ || scratch));
       btnSubmit.disabled = !(inTrack && hasQ);
       const ladder = hasQ ? hintLadder(this.currentQ) : [];
-      btnHint.disabled   = !(inTrack && hasQ && ladder.length);
+      btnHint.disabled   = !(inTrack && hasQ && (this._beg || ladder.length));
       const btnReveal = document.getElementById('btn-reveal');
-      if (btnReveal) btnReveal.hidden = !this._revealState().open;
+      if (btnReveal) btnReveal.hidden = !(this._beg ? BeginnerFlow.canShow(this) : this._revealState().open);
       // Next rung on the button ("1/3"); the last one repeats.
       const step = document.getElementById('hint-step');
       if (step) {
@@ -31441,7 +31399,7 @@
         ['clear',         'Clear the terminal'],
         ['export',        'Dump progress as JSON (promotion records, review queue, achievements, sprint times and daily history stay on this device)'],
         ['share',         'Print a short progress code (completions' + (BEG_TRACKS.length ? ', Absolute Beginner progress' : '') + ' and active track) and copy it'],
-        ['import <code|json>', 'Restore progress from a share code (GT1-… or GT2-…) or exported JSON'],
+        ['import <code|json> ', 'Restore progress from a share code (GT1-… or GT2-…) or exported JSON'],
         ['reset',         'Wipe all saved progress'],
       ];
       this.writeln('');
@@ -31483,7 +31441,7 @@
         ['work_orders', 'id, vehicle_id, mechanic_id, status, total_cost'],
       ];
       rows.forEach(([n,c]) => this.writeln(`  ${this.C.amber}${n.padEnd(14)}${this.C.reset}${this.C.dim}( ${c} )${this.C.reset}`));
-      this.writeWrapped(this.C.dim + '  Seed: 10 customers (2 with NULL phone), 6 mechanics, 11 vehicles, 15 work_orders.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  10 customers (2 without a phone number), 6 mechanics, 11 vehicles, 15 work_orders.' + this.C.reset);
       this.writeln('');
     }
 
@@ -31529,7 +31487,7 @@
       // changes no state at all.
       if (this._refuseLocked(track)) { this.writePrompt(); return; }
       const want = (opts && opts.beg) || null, fromBeg = !!(opts && opts.fromBeg);
-      if (this._leaveBeginner(want && want.exam && !want.fresh && this._beg && this._beg.track === track)) {   // and so Ctrl+C while something loads ends at GHOST>
+      if (this._leaveBeginner(want && want.exam)) {   // and so Ctrl+C while something loads ends at GHOST>
         this.mode = 'IDLE'; this.currentQ = null; this.prompt = 'GHOST> ';
         this.ui.renderActiveQuestion(null); this.updateActionBar();
       }
@@ -31556,7 +31514,7 @@
       }
       if (seq === undefined) seq = this._abortSeq;
       const engine = this._engineFor(track);
-      if (!engine.ready && !engine.failed) {
+      if (!engine.ready && (!engine.failed || engine === this.py)) {
         this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
@@ -31802,13 +31760,14 @@
           if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  Error:' + this.C.reset);
-            res.error.split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
+            this.writeWrapped('  ' + this.C.dim + res.error + this.C.reset);
             this.writePrompt(); return;
           }
           const hasStdout = res.stdout && res.stdout.length;
           if (hasStdout) {
-            this.writeln(this.C.label + '  stdout:' + this.C.reset);
-            res.stdout.replace(/\n$/, '').split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
+            const shape = REVEAL_ENGINES.includes(track);
+            this.writeWrapped('  ' + this.C.label + (shape ? trackLabel(track) + ' does not run on this page. The check reads your answer like this:' : 'the screen shows:') + this.C.reset);
+            (shape ? res.stdout.replace(/^.*\n(normalized: )?/, '') : res.stdout).replace(/\n$/, '').split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
           }
           if (res.probe) {
             if (res.probe.undef) {
@@ -32077,7 +32036,7 @@
         ['💡 HINT button',        'Next hint for the active question (1 of 3 …)'],
         ['Ctrl+Enter',            'Keyboard shortcut for RUN'],
         ['Ctrl+Shift+Enter',      'Keyboard shortcut for SUBMIT'],
-        ['Enter',                 'Newline only — never executes'],
+        ['Enter',                 'Newline, or runs a one-line command'],
         ['Shift+Enter',           'Newline (same as Enter)'],
         ['Tab',                   'Insert 4 spaces for indentation'],
       ];
@@ -32196,7 +32155,7 @@
     renderSqlTable(columns, rows) {
       this.writeln('');
       if (!columns || columns.length === 0 || !rows) {
-        this.writeln(this.C.dim + '  (no result set)' + this.C.reset);
+        this.writeln(this.C.dim + '  (no rows)' + this.C.reset);
         this.writeln('');
         return;
       }
@@ -32502,6 +32461,7 @@
     const hip   = new HipEngine();   // v4.5 — HIP pattern grader (HIP-SPEC 2.2).
     const ui    = new UI(state);
     const app   = new TerminalApp(term, state, py, sql, js, rust, ui, cpp, cuda, hip);
+    app.fit = onResize;
 
     term.onData(d => app.onData(d));
     py.onchange = () => app.updateEngineStatus();
@@ -32575,10 +32535,15 @@
 
     // Wire the three action buttons. `mousedown` preventDefault keeps xterm focused
     // so the on-screen keyboard stays open on iOS when the user taps a button.
+    let pend = '';
+    term.textarea.addEventListener('compositionupdate', (e) => { pend = e.data; });
+    term.textarea.addEventListener('compositionend', () => { pend = ''; });
     const wireBtn = (id, fn) => {
       const el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('mousedown', e => e.preventDefault());
+      // A phone's keyboard may still compose the last word: blur drops it, so it goes in here.
+      el.addEventListener('click', () => { const t = pend; if (t) { term.textarea.blur(); term.focus(); term.input(t); } }, true);
       el.addEventListener('click', (e) => { app.ui.promoDismiss(); fn(e); });
     };
     wireBtn('btn-run',    () => { app.doRun();    term.focus(); });
@@ -32635,6 +32600,7 @@
     });
 
     BookHost.init(app);
+    PromoStore.app = app;
     app._shellReady = true;
     app.boot();
     app.updateEngineStatus();
