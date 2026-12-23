@@ -126,6 +126,7 @@
             {"input": "()", "say": "That is the pair in one place. The text goes between them, so gap 2 takes only the second of the two."},
             {"input": ["')", "\")", ")'"], "say": "The text has its quote marks already. Gap 2 takes only one mark."},
             {"input": ["'", "\""], "say": "The text has its quote marks already. Something else is still open at this point."},
+            {"input": ");", "say": "The bracket is right. Python needs no mark after it."},
             {"input": [";", ".", ":", "!"], "say": "Python needs no end mark. But something you opened in gap 1 has to be closed."}
           ],
           "miss": "Gap 2 is the very end of the line. What you open in gap 1 has to be closed here."
@@ -162,7 +163,7 @@
         [":", "No colon here. The = does the job on its own."],
         ["^\\s*['\"]?(2|two)\\b.*=", "The box goes on the left of = and the value on the right. Turn them around."],
         ["['\"]\\s*door_count|door_count\\s*['\"]\\s*=", "A name has no quote marks. Only text gets them."],
-        ["=\\s*['\"]|two", "Write the number as a plain digit, with no quote marks."],
+        ["=\\s*['\"]|=\\s*[Tt]wo\\b", "Write the number as a plain digit, with no quote marks."],
         ["[;,.]\\s*$", "Python needs no mark at the end of a line. Take the last one away."],
         ["^\\s+door_count\\s*=\\s*2\\s*$", "Take away the space in front. This line starts at the very left."]
       ],

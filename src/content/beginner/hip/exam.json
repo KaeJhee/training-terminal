@@ -217,7 +217,7 @@
       "id": "hip_bx_21", "group": "kernels", "fmt": "fill_gap", "concepts": ["task-words", "kernel"], "assumes": ["global"],
       "prompt": "The task: Declare a kernel named idle with an empty body. Everything is there except the body. Type it.",
       "code": ["__global__ void idle() [[1]]"],
-      "blanks": [{"accept": ["{}"], "label": "the empty body"}],
+      "blanks": [{"accept": ["{}", "{};"], "label": "the empty body"}],
       "why": "Empty does not mean missing. The two curly braces have to be there, with nothing between them.",
       "run": {"post": ["int main() {", "idle<<<1, 2>>>();", "std::cout << \"ok\";", "}"], "stdout": "ok"}
     },

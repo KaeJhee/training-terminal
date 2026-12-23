@@ -29,7 +29,8 @@ SQL runs in sqlite3 on the page's own tables, and on each small table that is dr
 printed row by row, the values with ` | ` between them. The line `.count` in `pre` prints the number
 of rows instead, `.columns` the number of columns.
 
-A final newline that Python's print, Rust's println! or console.log adds need not be in `run.stdout`; in C++ it counts. A track in
+A final newline that Python's print, Rust's println! or console.log adds need not be in `run.stdout`; in C++ it counts,
+unless a gap of the item accepts its text with a new line at the end as well. A track in
 `ready` without a runner here is an error: the chunk that writes the track adds one to RUNNERS.
 It also runs what the red team typed (tests/redteam_guided.json, E93): an answer the case calls right
 must do the same as the item's own. With `--rejects`, a wrong one that does the same must carry
@@ -315,6 +316,11 @@ plain = lambda text: re.sub(r"""[\s"'`]""", '', str(text)).lower()
 quiet = lambda text: ' '.join(str(text).split())
 
 
+def ends_line(item, runner):
+    """May the output have one more new line at its end than `run.stdout`?"""
+    return runner.adds_newline or any(a.endswith('\\n"') and a[:-3] + '"' in b['accept'] for b in item.get('blanks', []) for a in b['accept'])
+
+
 def corrected(item):
     """The code of a spot_mistake with its `fix` in place."""
     at = item['answer'] - 1
@@ -341,7 +347,7 @@ def problems_of(item, runner):
     pre, post, want = run.get('pre', []), run.get('post', []), run.get('stdout', '')
     # `same` is exact but for blanks at the end of a line, which a page cannot show either.
     ends = lambda text: [x.rstrip(' \t') for x in text.split('\n')]
-    same = lambda out: ends(out) == ends(want) or (runner.adds_newline and ends(out.removesuffix('\n')) == ends(want))
+    same = lambda out: ends(out) == ends(want) or (ends_line(item, runner) and ends(out.removesuffix('\n')) == ends(want))
 
     def go(code, strict=True, after=post):
         nonlocal count
@@ -439,7 +445,7 @@ def redteam_problems(item, case, runner):
         r = {'ok': False, 'stdout': '', 'error': str(e)[:300]}
     ends = lambda text: [x.rstrip(' \t') for x in text.split('\n')]
     want, got = run.get('stdout', ''), r['stdout']
-    same = r['ok'] and (ends(got) == ends(want) or (runner.adds_newline and ends(got.removesuffix('\n')) == ends(want)))
+    same = r['ok'] and (ends(got) == ends(want) or (ends_line(item, runner) and ends(got.removesuffix('\n')) == ends(want)))
     if right and not same:
         return [f'called right, but it ' + (f'prints {got!r}, not {want!r}' if r['ok'] else f'stops: {r["error"]}')]
     if not right and same != case.get('works', False):
@@ -484,6 +490,10 @@ def selftest_items(track):
     yield 'a second option that stops', {**halt, 'options': [*halt['options'], {'text': put('5', 'b')}]}
     yield 'a line that does not run', {**along, 'steps': [{'line': put('a', 4)}, {'line': show('b')}]}
     if cpp:
+        text = {'fmt': 'fill_gap', 'code': ['std::cout << [[1]];'], 'run': {'stdout': '4'}}
+        yield None, {**text, 'blanks': [{'accept': ['"4"', '"4\\n"']}]}
+        yield 'an accepted new line in front of the text', {**text, 'blanks': [{'accept': ['"4"', '"\\n4"']}]}
+        yield 'an accepted new line, and the text without it is refused', {**text, 'blanks': [{'accept': ['"4\\n"']}]}
         yield 'a new line that `run.stdout` does not have', {**along, 'steps': [{'line': 'std::cout << "4\\n";'}]}
 
 
