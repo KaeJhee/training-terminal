@@ -48,8 +48,12 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
   };
   /** What is typed at the bottom: `words` as a paste (no key at a time), then Enter. */
   const say = async (p, words, key = 'Enter') => {
-    await p.evaluate(() => window.__ghost.app.term.focus());
-    if (words) await p.keyboard.insertText(words);
+    const was = await p.evaluate(() => { const { app } = window.__ghost; app.term.focus(); return app.inputBuffer; });
+    if (words) {
+      await p.keyboard.insertText(words);
+      // Firefox hands the text over a moment later: Enter must not overtake it. (Text that the page refuses never comes.)
+      await p.waitForFunction((b) => window.__ghost.app.inputBuffer !== b, was, { timeout: 1500 }).catch(() => {});
+    }
     await p.keyboard.press(key);
     await idle(p);
   };
