@@ -73,7 +73,7 @@ example:
   template <typename T, std::enable_if_t<
     std::is_integral_v<T>, int> = 0> T more(T n) { return n; }
   double more(double x) { return x + 0.5; }
-  double kg = more(2.0);   // 2.5
+  double kg = more(2.0f);   // 2.5
 see: enable-if, overloading, concepts
 
 id: enable-if
@@ -126,7 +126,7 @@ see: alignment, sizeof, data-member
 id: alignas
 term: alignas
 section: mas.alignment
-def: Asks for a stricter place in memory. It stands between `struct` and the name, with a power of two in parentheses. It can ask for more than the type needs, never for less.
+def: Asks for a stricter place in memory. For a whole struct, it stands between `struct` and the name. For one box, it stands in front of the type. The number is a power of two. It cannot ask for less than the type needs.
 kind: item
 example:
   struct alignas(64) Crate { int jars = 6; };

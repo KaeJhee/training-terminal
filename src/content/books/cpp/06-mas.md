@@ -34,10 +34,10 @@ step: It does the sum. 50 + 3 is 53, and 53 / 4 is 13.
   tile compiler "at work"
 step: Now the answer stands where the call was.
   expr constexpr int need = {13};
-  tile compiler "done" read
+  tile compiler "done"
   tile program "ready to run" new
 step: The program runs. The 13 is there already.
-  tile program "running" read
+  tile program "running"
   box need int 13
 ```
 
@@ -122,9 +122,10 @@ coach: ^\s*constexpr\s+eggs => The type of what comes back is missing.
 coach: \bvoid\s+eggs => A number comes back, so not void.
 coach: \bcout\b => Hand the number back, and print nothing.
 coach: \b(double|float)\b => Eggs come whole: int.
-coach: \bdozen\b => Letter for letter: dozens.
+coach: ^(?![\s\S]*\bdozen\s*[={(])[\s\S]*(\(|return|\*)\s*(const\s+)?(int\s+)?dozen\b => Letter for letter: dozens.
 coach: dozens\s*[+/]|12\s*[+/] => Multiply: each dozen has 12.
-coach: \)\s*return\b => The body stands in braces.
+coach: ^[^{]*\)\s*return\b => The body stands in braces.
+coach: \{\s*(dozens\s*\*\s*12|12\s*\*\s*dozens)\s*;?\s*\} => The word return is missing.
 coach: (12|dozens)\s*\}\s*$ => The return line needs its own ;
 miss: Fill this in: constexpr type name(type name) { return the sum; }
 hint: Look at boxes.
@@ -210,11 +211,11 @@ static_assert(sizeof(char) == 2,
     "a char is not that wide");
 ```
 
-You may leave out the comma and the text. Then you learn that something is wrong, but not what. That is how relatives do it.
+You may leave out the comma and the text. Then the compiler shows you what is wrong, but not why it matters. That is how relatives do it.
 
 The check happens at compile time, so its question must be a constant expression. How many guests come today? The compiler cannot know that, and refuses the question itself. Ask it with an `if`, while the program runs.
 
-One trap with `sizeof`. Ask it about a `std::vector`, and it measures the small box on the stack. It never looks at the shelf on the heap, so three loaves and three thousand give the same answer.
+One trap with `sizeof`. Ask it about a `std::vector`, and it measures only the small box itself, wherever that stands. It never looks at the shelf on the heap, so three loaves and three thousand give the same answer.
 
 ```widget predict id=two-checks
 title: One of them says no
@@ -226,7 +227,7 @@ code:
       "narrow");
   std::cout << "ready";
 option: ready
-  why: For that, both answers have to be yes.
+  why: For that, both have to be yes.
 option: An error with the text wide
   why: An int usually has four bytes.
 option: An error with the text narrow (x)
@@ -254,21 +255,23 @@ reject: static_assert(sizeof(double) == 8, "eight bytes, please") => missing `;`
 reject: static_assert(sizeof(double == 8), "eight bytes, please"); => structure mismatch
 reject: assert(sizeof(double) == 8); => structure mismatch
 reject: static_assert(sizeof(float) == 8, "eight bytes, please"); => structure mismatch
+coach: static[\s-]*assert\b => One word, with an underscore: static_assert.
+coach: ==\s*"\s*8\s*"|"\s*8\s*"\s*==|sizeof\s*\(\s*" => Only the message takes quotes.
 coach: (^|[^_\w])assert\s*\( => That one checks at run time. Write static_assert.
 coach: \)\s*=(?!=)|\b8\s*=(?!=) => One = stores. Ask with ==
-coach: \(\s*" => First the question, then the text.
+coach: assert\s*\(\s*" => First the question, then the text.
 coach: assert\s*\(\s*double\b|==\s*double\b => Measure the type with sizeof.
-coach: sizeof\s*\(\s*double\s*== => Close the parentheses right behind double.
+coach: sizeof\s*\(\s*double\s*== => Close the parentheses behind double.
 coach: ==\s*64\b => That counts bits. sizeof counts bytes.
 coach: assert\s*\(\s*sizeof\s*\(\s*(float|int|char)\b => The task asks about a double.
 coach: ^[^"]*,\s*[Ee]ight => The message goes in quotes.
 coach: ^[^",]*$ => A comma and the message are missing.
-coach: sizeof\s*\(\s*double\s*\)\s*[!<>]= => The size should be 8, so ask with ==
-coach: 8\s*\)?\s*" => A comma goes in front of the message.
-coach: "(?!eight bytes, please")[^"]*" => The message goes letter for letter.
+coach: sizeof\s*\(\s*double\s*\)\s*[!<>]= => It should be 8, so ask with ==
+coach: ^[^",{]*" => A comma goes in front of the message.
+coach: ,\s*"(?!eight bytes, please")[^"]*" => The message goes letter for letter.
 coach: "\s*\)\s*$ => One mark is missing at the very end.
 miss: Fill this in: static_assert(question, "text");
-hint: Look at the oven check.
+hint: Look at the first check.
 says: Checked twice, if you count the title.
 ```
 
@@ -434,7 +437,7 @@ choose: When does `if constexpr` choose its branch?
 
 There is a note in the shop window: "Helper wanted. Must own a bicycle." If you have none, nobody shouts at you. You read the note and walk on.
 
-A template can hang up such a note. Here are two functions called `pack`. The first one only wants whole numbers.
+A template can hang up such a note. Then a wrong type is turned away at the door, or another function takes the call. Here are two functions called `pack`. The first one only wants whole numbers.
 
 ```cpp item id=two-packers
 template <typename T,
@@ -451,7 +454,7 @@ void pack(double kg) {
 
 ```cpp body id=who-packs uses=two-packers
 pack(3);
-pack(2.5);
+pack(2.5f);
 ```
 
 ```output
@@ -462,7 +465,7 @@ pack(2.5);
 
 When several functions share a name, C++ lines them up for each call. Those that cannot take the values are out. Of the others, the best fit gets the call. This is [[overload-resolution|overload resolution]].
 
-The 3 is an `int`. The template takes it as it is. The other function would first have to turn it into a `double`, so it fits less well. Then why does the template not get the 2.5 too? It has a blank for any type, after all. The note stops it.
+The 3 is an `int`. The template takes it as it is. The other function would first have to turn it into a `double`, so it fits less well. Then why does the template not get the `2.5f` too? It has a blank for any type, so it would take a `float` as it is. The note stops it.
 
 ### Reading the note
 
@@ -483,7 +486,7 @@ piece: = 0> | a value | It fills the second blank, so that no caller has to.
 
 [[enable-if|std::enable_if_t]] lives in `<type_traits>` too. For a yes, it is the type behind the comma, here `int`. Then the template has a second blank, a number, and the 0 fills it. Nobody uses that number.
 
-For a no, it is nothing. There is no such type, so the head of the template cannot be written for this `T`. That is a [[substitution-failure|substitution failure]], and C++ does not call it an error. The function steps out of the line, and the others stay. People say SFINAE, short for "substitution failure is not an error". It sounds like a Greek island, and some days you will wish it were one.
+For a no, it is nothing. There is no such type, so the head of the template cannot be written for this `T`. That is a [[substitution-failure|substitution failure]], and C++ does not call it an error. The function steps out of the line, and the others stay. People say SFINAE, short for "substitution failure is not an error". Say "sfee-nay". It sounds like a Greek island, and some days you will wish it were one.
 
 ```widget scene id=line-up
 title: Two candidates, two calls
@@ -495,19 +498,17 @@ step: T is int, so the note says yes. This one takes the 3 as it is, and gets th
   expr {pack(3)};
   tile whole "pack(T), whole only" read
   tile double "pack(double)"
-  screen 3 bagged,
-step: The next call. Now T would be double. Is that a type for whole numbers?
-  expr {pack(2.5)};
+step: The next call. Now T would be float. Is that a type for whole numbers?
+  expr {pack(2.5f)};
   tile whole "pack(T), whole only" read
   tile double "pack(double)"
 step: No. The head cannot be written, so the template steps out. No error, no shouting.
-  expr {pack(2.5)};
+  expr {pack(2.5f)};
   tile whole "pack(T), whole only" gone
   tile double "pack(double)"
-step: One is left, and it fits.
-  expr {pack(2.5)};
+step: One is left. It turns the float into a double, and that fits. All this is settled before the program runs.
+  expr {pack(2.5f)};
   tile double "pack(double)" read
-  screen 3 bagged, 2.5kg boxed
 ```
 
 This forgiveness has limits. Only the head counts, so a mistake in the body is still an error. And if nobody is left in the line, that is an error as well:
@@ -533,8 +534,6 @@ option: An error, because no function fits (x)
   why: Yes. T would be double, so the only candidate steps out. g++ says: no matching function.
 ```
 
-That can be what you want. A function that makes no sense for a type is better refused at the door.
-
 C++20, the next edition of the language, says all this in plainer words, with [[concepts]]. This book and its exercises stay with C++17. But if you meet a concept one day, you will know what it is for.
 
 You can now read a template that chooses its types. In <<qid:cpp_mas_03>> you hang up a note of your own.
@@ -544,20 +543,20 @@ choose: For some type, the head of a template cannot be written. What does C++ d
   ( ) It stops with an error | Only if nobody else can take the call.
   (x) It leaves the template out, and looks at the others | Yes. That is SFINAE.
   ( ) It picks another type that fits | T comes from the call. C++ does not shop around.
-choose: What is the plainer way of C++20 to say this?
-  ( ) Comments | Friendly, but the compiler skips them.
-  (x) Concepts | Yes. The same idea, kinder to the eyes.
-  ( ) Exceptions | Those fly at run time. This is settled before.
+choose: The head fits, so the template gets the call. But its body has a mistake for this type. What now?
+  ( ) It steps aside after all | Only a head that cannot be written does that.
+  (x) You get an error | Yes. Only the head counts when C++ chooses.
+  ( ) The next function takes over | The choice is made, and it stays.
 spot: Whole numbers should go in a bag, but this prints box. Which line is to blame?
   code:
     template <typename T,
         std::enable_if_t<
             !std::is_integral_v<T>,
             int> = 0>
-    void put(T) {
+    void put(T n) {
         std::cout << "bag";
     }
-    void put(double) {
+    void put(double kg) {
         std::cout << "box";
     }
     int main() { put(3); }
@@ -616,7 +615,7 @@ step: At 4 there is a mark. The int takes 4 to 7, and the gap stays empty.
 
 The gap is called [[padding]]: bytes that belong to the object and hold nothing. There can be some at the end too. In a row of slips, the next one has to start at a mark as well. That is why the size of a type is always a multiple of its alignment.
 
-Members stay in the order you wrote them. So the order can cost you something:
+Members like these stay in the order you wrote them. So the order can cost you something:
 
 ```widget predict id=three-fields
 title: Pack it badly
@@ -664,14 +663,14 @@ Mind the place of the word. In front of `struct`, it looks every bit as good:
 
 ```widget spot id=too-early
 title: One word too early
-prompt: The compiler builds this, but it ignores a wish and warns you. Which line?
+prompt: g++ builds this, but it ignores a wish and warns you. Which line?
 code:
   alignas(16) struct Tray {
       int buns[2] = {3, 3};
   };
   Tray t;
 answer: 1
-why: The wish has to stand between struct and the name. Out here, g++ drops it.
+why: The wish has to stand between struct and the name. Out here, g++ drops it, and Clang does not even build it.
 because: warning
 fixed: struct alignas(16) Tray {
 ```
@@ -689,8 +688,8 @@ predict: What does this print on a common machine?
     std::cout << sizeof(Jar);
   answer: 8
   why: 4 and 1, and three bytes at the end. The next Jar in a row must start at a mark too.
-choose: Where does `alignas(16)` go?
-  ( ) In front of struct | There, g++ ignores it.
+choose: A whole struct should start at a multiple of 16. Where does `alignas(16)` go?
+  ( ) In front of struct | There, g++ ignores it, and Clang refuses it.
   (x) Between struct and the name | Yes. It belongs to the type.
   ( ) Behind the closing brace | By then the type is finished.
 choose: What is padding?
@@ -724,7 +723,7 @@ And the number of crates? It is not in there. You need it to know where to stop,
 
 ```widget scene id=fold-index
 title: The way to the ring
-step: Thirty buns. Each line is a tray, and two lines make a crate. The ring is in the lit one.
+step: Thirty buns. Each line is a tray, and two lines make a crate. The ring is in the lit bun.
   grid buns 6x5 at=5,3
 step: Start with the crate. Two whole crates stand in front of yours.
   expr {2}
@@ -765,7 +764,7 @@ The next bun is one place further. The next tray is 5 places further, and the ne
 
 ### The same picture, twice
 
-A colour picture is a tensor too. It has a height H, a width W and three channels C: how red, how green and how blue each dot is. Which direction comes first? Two orders are common, and they are named by their letters. With [[chw-hwc|CHW]], all the red comes first, then all the green, then all the blue. With HWC, each dot keeps its three colours together.
+A colour picture is a tensor too. It has a height H, a width W and three channels C: how red, how green and how blue each dot is. Which direction comes first? Two orders are common, and they are named by their letters. With [[chw-hwc|CHW]], all the red comes first, then all the green, then all the blue. With HWC, each dot keeps its three colours together. In CHW the channel is your crate, the row is your tray, and the column is your bun.
 
 ```widget scene id=planes
 title: Two dots, six numbers
@@ -999,7 +998,7 @@ code:
   std::cout << a;
   std::cout << b;
 answer: 3
-why: top + "s" is a temporary. It is gone at the end of this line, and b looks after it.
+why: top + "s" is a temporary. It is gone at the end of this line, and b still looks at it.
 why 2: top is still there at the end, so this window is safe.
 why 5: Here the trouble shows. Where did it begin?
 because: danger
@@ -1010,7 +1009,7 @@ As a parameter, a view is fine, because the text of the caller lasts as long as 
 
 ### Counting
 
-A view has a `begin()` and an `end()`, like a vector. So the algorithms work on it too. One is still missing in your collection. [[std-count|std::count]], from `<algorithm>`, counts the elements that are equal to a value:
+A view has a `begin()` and an `end()`, like a vector. So the algorithms that only look work on it too. `std::sort` does not, because it would move letters that belong to somebody else. One is still missing in your collection. [[std-count|std::count]], from `<algorithm>`, counts the elements that are equal to a value:
 
 ```cpp body id=five-stars
 std::vector<int> v = {5, 3, 5};
@@ -1054,7 +1053,7 @@ spot: The caller gets a view of a text that is gone. Which line hands it out?
         return s;
     }
   answer: 3
-  why: s goes at the closing brace, and the view stays behind. Return the std::string itself.
+  why: s goes at the closing brace, and the view stays behind. A text in quotes stays. Or let the function return a std::string.
   why 2: An ordinary text, and a fine one. How long does it live?
   because: danger
   fixed: return "8 to 6";
@@ -1188,7 +1187,7 @@ std::cout << out[0] << ' '
 2 16
 ```
 
-A processor works on what is in its registers, a few places of its own. A [[vector-register|vector register]] is a wide one. `__m256` is a box for 256 bits, so for eight floats side by side. The set of instructions for it is called AVX.
+A processor works on what is in its registers, a few places of its own. A [[vector-register|vector register]] is a wide one. `__m256` is a box for 256 bits, so for eight floats side by side, 32 bits each. The set of instructions for it is called AVX.
 
 A function such as `_mm256_mul_ps` is an [[intrinsic]]. It stands for an instruction of the processor, mostly for a single one. Such functions come from `<immintrin.h>`, and they belong to the compiler, not to C++ itself. Load, work, store: nearly all such code has this shape.
 
@@ -1227,7 +1226,7 @@ piece: ; | the semicolon | An old friend, among all that.
 
 ### What the u is for
 
-The u in `loadu` and `storeu` means unaligned. An [[unaligned-load|unaligned load]] takes eight floats from any address. Without the u, the address must be a multiple of 32. Otherwise the program will often stop on the spot. So use the forms with the u, unless you have made sure of the place with `alignas(32)`.
+The u in `loadu` and `storeu` means unaligned. An [[unaligned-load|unaligned load]] takes eight floats from any address. Without the u, the address must be a multiple of 32. Otherwise the program will often stop on the spot. So use the forms with the u, unless you have made sure of the place, as `alignas(32) float in[8];` does.
 
 ```widget spot id=off-the-mark
 title: Off the mark
@@ -1256,7 +1255,7 @@ float in[8] = {};
 __m256 x = _mm256_loadu_ps(in);
 ```
 
-Only use the switch when you know that your processor has AVX. One without it stops the program on the spot. And on Windows, some versions of g++ stumble over such boxes by themselves. If in doubt, watch.
+Only use the switch when you know that your processor has AVX. Its maker's web page tells you. One without AVX stops the program on the spot. On Windows, with some versions of g++, even good code may stop here. If in doubt, watch.
 
 With the switch `-O3`, compilers often turn a plain loop into such code on their own. So write the plain loop first, and measure.
 
@@ -1290,17 +1289,19 @@ predict: sub takes the second away from the first. What does this print?
 
 You are at the top. Enjoy the view.
 
-- Sums on Friday: <<sec:cpp:mas.constexpr|Work done before the program runs>>.
-- Measure, then bake: <<sec:cpp:mas.static-assert|Checks that cost nothing>>.
-- One branch stays: <<sec:cpp:mas.type-traits|Asking about a type>>. Or none does: <<sec:cpp:mas.sfinae|Functions that step aside>>.
-- Gaps have a reason: <<sec:cpp:mas.alignment|Where data may sit>>.
-- Times size, plus index: <<sec:cpp:mas.flat-index|Three numbers, one position>>.
-- Booked is not seated: <<sec:cpp:mas.capacity|Room before you need it>>. Views own nothing: <<sec:cpp:mas.views|Looking without copying>>.
-- Neighbours first: <<sec:cpp:mas.cache|Why loop order matters>>.
-- Press once: <<sec:cpp:mas.simd|Eight at a time>>.
+- `constexpr` lets a sum be done early: <<sec:cpp:mas.constexpr|Work done before the program runs>>.
+- `static_assert` stops the build on a no: <<sec:cpp:mas.static-assert|Checks that cost nothing>>.
+- `if constexpr` keeps one branch: <<sec:cpp:mas.type-traits|Asking about a type>>. `std::enable_if_t` can send a function out of the line: <<sec:cpp:mas.sfinae|Functions that step aside>>.
+- Members start at their marks, and padding fills the gaps: <<sec:cpp:mas.alignment|Where data may sit>>.
+- Times the next size, plus the next index: <<sec:cpp:mas.flat-index|Three numbers, one position>>.
+- `reserve` books room, and seats nobody: <<sec:cpp:mas.capacity|Room before you need it>>. A view owns nothing: <<sec:cpp:mas.views|Looking without copying>>.
+- The last index likes the innermost loop: <<sec:cpp:mas.cache|Why loop order matters>>.
+- One instruction, eight floats: <<sec:cpp:mas.simd|Eight at a time>>.
 
-Try these next: <<qid:cpp_mas_01>> to <<qid:cpp_mas_10>>.
+Try these next. The Master tier has ten questions, from <<qid:cpp_mas_01>> to <<qid:cpp_mas_10>>.
 
-This was the last page. You can now read and write the C++ this track asks for. There is more: inheritance and virtual functions, your own iterators, `std::variant`, coroutines, modules, build systems, reading files, `std::cin`. The track needs none of it. You know enough to learn it.
+This was the last page. In chapter 1 you could read only the middle of a line about a shop. Now you can read and write the C++ this track asks for.
+
+There is more. `std::cin` reads what somebody types. Then come files, inheritance and virtual functions, your own iterators, `std::variant`, coroutines, modules and build systems. The track needs none of it. You know enough to learn it.
 
 Come back when you like. The ovens stay warm.

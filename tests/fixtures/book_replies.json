@@ -750,7 +750,15 @@
   "constexpr int eggs(dozens) { return dozens * 12; }": "Fill this in",
   "constexpr int eggs = 12;": "Fill this in",
   "int eggs(constexpr int dozens) { return dozens * 12; }": "Fill this in",
-  "// constexpr\nint eggs(int dozens) { return dozens * 12; }": "Fill this in"
+  "// constexpr\nint eggs(int dozens) { return dozens * 12; }": "Fill this in",
+  "constexpr int eggs(int dozens) { constexpr int dozen = 12; return dozens * dozen; }": "Fill this in",
+  "constexpr int eggs(int dozens) { const int dozen{12}; return dozen * dozens; }": "Fill this in",
+  "constexpr int eggs(int dozens) { return 12 * dozen; }": "Letter for letter",
+  "constexpr int eggs(int dozen) { return dozen * 12; }": "Letter for letter",
+  "constexpr int eggs(int dozens) { if (dozens > 0) return dozens * 12; return 0; }": "Fill this in",
+  "constexpr int eggs(int dozens) { dozens * 12; }": "The word return is missing.",
+  "constexpr int eggs(int dozens) { 12 * dozens }": "The word return is missing.",
+  "constexpr int eggs(int dozens)\n    return dozens * 12;": "The body stands in braces."
  },
  "mas.static-assert/double-check": {
   "static_assert(sizeof(double) == 8, \"eight bytes, please\");": "Yes",
@@ -771,14 +779,24 @@
   "assert(sizeof(double) == 8);": "That one checks at run time.",
   "static_assert(sizeof(float) == 8, \"eight bytes, please\");": "The task asks about a double.",
   "static_assert(sizeof(int) == 8, \"eight bytes, please\");": "The task asks about a double.",
-  "static_assert(sizeof(double) != 8, \"eight bytes, please\");": "The size should be 8",
-  "static_assert(sizeof(double) >= 8, \"eight bytes, please\");": "The size should be 8",
+  "static_assert(sizeof(double) != 8, \"eight bytes, please\");": "It should be 8",
+  "static_assert(sizeof(double) >= 8, \"eight bytes, please\");": "It should be 8",
   "static_assert(sizeof(double) == 8, \"Eight bytes, please\");": "The message goes letter",
   "static_assert(sizeof(double) == 8, \"8 bytes, please\");": "The message goes letter",
   "static_assert(sizeof(double) == 8 \"eight bytes, please\");": "A comma goes",
   "static_assert(sizeof(double) == 8, 'eight bytes, please');": "Fill this in",
   "static_assert sizeof(double) == 8, \"eight bytes, please\";": "Fill this in",
   "if (sizeof(double) == 8) { std::cout << \"eight bytes, please\"; }": "Fill this in",
-  "static_assert(size(double) == 8, \"eight bytes, please\");": "Fill this in"
+  "static_assert(size(double) == 8, \"eight bytes, please\");": "Fill this in",
+  "static assert(sizeof(double) == 8, \"eight bytes, please\");": "One word, with an underscore",
+  "static-assert(sizeof(double) == 8, \"eight bytes, please\");": "One word, with an underscore",
+  "staticassert(sizeof(double) == 8, \"eight bytes, please\");": "One word, with an underscore",
+  "static_assert(sizeof(\"double\") == 8, \"eight bytes, please\");": "Only the message takes quotes.",
+  "static_assert(sizeof(double) == \"8\", \"eight bytes, please\");": "Only the message takes quotes.",
+  "static_assert(\"8\" == sizeof(double), \"eight bytes, please\");": "Only the message takes quotes.",
+  "static_assert(sizeof(double) == 8, \"this must be 8\");": "The message goes letter",
+  "static_assert(sizeof(double) == \"eight bytes, please\");": "A comma goes",
+  "static_assert(8 == sizeof(double) \"eight bytes, please\");": "A comma goes",
+  "static_assert(sizeof(double) == 8, \"8\");": "The message goes letter"
  }
 }
