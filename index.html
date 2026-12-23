@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PHo5kyVLcsv+xWzC5AyRH4tybV/AJFzKcegmbVcaTX0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Am0LXrL8/yj6ZnMTGQQE3QtrxKCM0cCtsdD2AkLD8KE=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"71519f743a94","book_cpp":"ab4e828aeb35","bundle":"92a1f21f5485","gloss_cpp":"dd911980d6f9","gloss_cuda":"ceb576819d38","gloss_hip":"d3f63581116c","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"0d5af076d9b1","reader":"3626ff5135d1","readercss":"eb74a9963fbe","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"71519f743a94","book_cpp":"ab4e828aeb35","bundle":"92a1f21f5485","gloss_cpp":"dd911980d6f9","gloss_cuda":"ceb576819d38","gloss_hip":"20612d9629b5","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"0d5af076d9b1","reader":"3626ff5135d1","readercss":"eb74a9963fbe","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -26489,7 +26489,7 @@ function stringifyArg(v) {
         return 'no bounds check: threads past ' + nm + ' write out of range';
       }
       // 17 blockIdx
-      if (ki.blockIdx && !li.blockIdx) return toks.some((t) => t.v === 'blockIdx') ? 'blockIdx holds three numbers: write blockIdx.x' : 'every block computes the same indices';
+      if (ki.blockIdx && !li.blockIdx) return toks.some((t, i) => t.v === 'blockIdx' && (toks[i + 1] || {}).v !== '.') ? 'blockIdx holds three numbers: write blockIdx.x' : 'every block computes the same indices';
       // 18 memcpy order
       for (const lc of li.copies) {
         const kc = ki.copies.find((c) => c.name === lc.name && c.a0 === lc.a1 && c.a1 === lc.a0 && c.a0 !== c.a1);
@@ -32406,7 +32406,7 @@ function stringifyArg(v) {
         ['💡 HINT button',        'Next hint for the active question (1 of 3 …)'],
         ['Ctrl+Enter',            'Keyboard shortcut for RUN'],
         ['Ctrl+Shift+Enter',      'Keyboard shortcut for SUBMIT'],
-        ['Enter',                 'New line. On `hint`, `exit` and other commands: runs it'],
+        ['Enter',                 'Newline, or runs a one-line command'],
         ['Shift+Enter',           'Newline (same as Enter)'],
         ['Tab',                   'Insert 4 spaces for indentation'],
       ];

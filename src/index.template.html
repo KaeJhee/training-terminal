@@ -26083,7 +26083,7 @@
         return 'no bounds check: threads past ' + nm + ' write out of range';
       }
       // 17 blockIdx
-      if (ki.blockIdx && !li.blockIdx) return toks.some((t) => t.v === 'blockIdx') ? 'blockIdx holds three numbers: write blockIdx.x' : 'every block computes the same indices';
+      if (ki.blockIdx && !li.blockIdx) return toks.some((t, i) => t.v === 'blockIdx' && (toks[i + 1] || {}).v !== '.') ? 'blockIdx holds three numbers: write blockIdx.x' : 'every block computes the same indices';
       // 18 memcpy order
       for (const lc of li.copies) {
         const kc = ki.copies.find((c) => c.name === lc.name && c.a0 === lc.a1 && c.a1 === lc.a0 && c.a0 !== c.a1);
@@ -32000,7 +32000,7 @@
         ['💡 HINT button',        'Next hint for the active question (1 of 3 …)'],
         ['Ctrl+Enter',            'Keyboard shortcut for RUN'],
         ['Ctrl+Shift+Enter',      'Keyboard shortcut for SUBMIT'],
-        ['Enter',                 'New line. On `hint`, `exit` and other commands: runs it'],
+        ['Enter',                 'Newline, or runs a one-line command'],
         ['Shift+Enter',           'Newline (same as Enter)'],
         ['Tab',                   'Insert 4 spaces for indentation'],
       ];
