@@ -658,6 +658,19 @@ if (!process.env.SKIP_PYTHON) {
   // A refused boot leaves Pyodide's own fetch promise rejected inside the
   // worker, which Chrome reports as a page error. Expected here; not counted.
   const errorsBefore = pageErrors.length;
+  report('Python: an error shows the learner\'s own lines, not the inside of the page; the caret stands under the mistake', await page.evaluate(async () => {
+    const { app } = window.__ghost, fails = [], q = { id: 'err', setup: '', assertion: { type: 'binding', name: 'x', value: 1 } };
+    const name = (await app.py.evaluate("x = [Kris, 'Alex']", q)).detail;
+    if (!/^File "<exec>", line 1, in <module>/.test(name.trim()) || !/NameError: name 'Kris' is not defined/.test(name) || /coroutine|eval\(/.test(name)) fails.push(name);
+    const deep = (await app.py.evaluate('def f():\n    return y\ndef g():\n    return f()\nx = g()', q)).detail;
+    if (!/NameError: name 'y' is not defined$/.test(deep) || /coroutine/.test(deep)) fails.push(deep);
+    const rows = ('  ' + (await app.py.evaluate('garage_name = Terminal Auto', q)).detail).split('\n');   // as the page prints it
+    const code = rows.findIndex((l) => l.includes('garage_name')), caret = rows[code + 1] || '';
+    if (code < 0 || !/^(Terminal )?Auto$/.test(rows[code].slice(caret.indexOf('^'), caret.lastIndexOf('^') + 1))) fails.push(JSON.stringify(rows));
+    const two = (await app.py.evaluate('x = 2', q)).detail.split('\n');
+    if (two[0].indexOf('x =') + 2 !== two[1].indexOf('x =')) fails.push('expected and got do not line up: ' + JSON.stringify(two));
+    return fails;
+  }));
   report('Python: SRI is enforced on what runs (tampered hashes refuse to boot)', await page.evaluate(async () => {
     const { PYODIDE_SRI, PYODIDE_INDEX_URL } = window.__ghost;
     const fails = [];
@@ -4133,7 +4146,7 @@ if (!process.env.SKIP_PYTHON) {
       const r = g.CppEngine.grade(wrong, q);
       await t.submit(app, wrong);
       if (r.ok || !r.detail) fails.push('setup: the wrong answer passed');
-      else if (!sq((await rows()).join(' ')).includes(sq(r.detail))) fails.push('detail split mid-word: ' + JSON.stringify(r.detail));
+      else if (!sq((await rows()).join(' ')).includes(sq(r.detail.replace('structure mismatch: first difference', 'This differs from what the task asks for')))) fails.push('detail split mid-word: ' + JSON.stringify(r.detail));
       for (let i = 0; i < 2; i++) await t.submit(app, wrong);
       app.term.clear();
       await t.typeLine(app, 'reveal');
@@ -8157,7 +8170,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
 
   report('v5.0 E12, L-49: `start cpp` as a new learner: the first screen with the help block, then page 1; the block never again', await p.evaluate(async () => {
     const f = window.__f, { app, BegLog } = window.__ghost, fails = [];
-    const HELP = 'You type at the bottom and press Enter. Three words always work here: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. Press Enter to start.';
+    const HELP = 'You type at the bottom and press Enter. Three words help at every question: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. Press Enter to start.';
     f.fresh();
     let out = await f.send('start cpp\r');
     f.has(fails, 'first screen', out, '>> C++ TRACK ENGAGED (Absolute Beginner, 0/10)', 'These are the first steps in C++. Ten short items', 'Know the basics already? Type `exam`: 12 questions, 10 right opens Introductory.', HELP);
@@ -8278,7 +8291,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await go('cpp please', 'item 4');
     await go('cpp beginner 4', 'item 4');
     await go('cpp beg 2', 'item 2', 'You did this one already. `next` goes on.');
-    const out = await go('C++ BEGINNER 7', 'item 4', 'Item 7 opens after item 4. Here is item 4.');
+    const out = await go('C++ BEGINNER 7', 'item 4', 'The items open in order. Next is item 4.');
     if (/not quite/i.test(out)) fails.push('a refusal reads like a mistake');
     BegLog.exam('cpp', 10, [], []);
     await go('cpp', 'TRACK', 'Introductory, 0/10');              // cleared: straight to the core
@@ -9143,7 +9156,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await f.answers(items.slice(0, 11).map((_, i) => (miss.includes(i) ? 'x' : 'o')).join(''));
     f.said.length = 0;
     const out = await f.out(() => f.miss()), groups = tier.groups.filter((g) => miss.some((i) => items[i].group === g.id));
-    f.has(fails, 'the result', out, '9 of 12 right. A pass is 10.', 'Worth another look:', 'the questions change.', ...groups.map((g) => g.label + ':'));
+    f.has(fails, 'the result', out, '9 of 12 right. A pass is 10.', 'Worth another look:', 'Try the exam again any time with `start cpp beginner exam`: the questions change.', ...groups.map((g) => g.label + ':'));
     tier.groups.filter((g) => !groups.includes(g)).forEach((g) => { if (out.includes(g.label)) fails.push('a group without a miss: ' + g.label); });
     items.forEach((it) => { if (out.includes(it.prompt.split('\n')[0]) || out.includes(it.why.slice(0, 6))) fails.push('it names a question: ' + it.id); });
     if (/_bx_|question \d/.test(out)) fails.push('it names a question: ' + out);

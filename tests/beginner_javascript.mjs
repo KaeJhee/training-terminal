@@ -36,7 +36,7 @@ const passes = (code, q) => once(JSON.stringify([code, q.setup || '', q.assertio
 async function output(code) {
   const mark = '(no program shows this)';
   const r = await once('out ' + code, () => run(code, { assertion: { type: 'stdout', value: mark } }));
-  const m = /got stdout: +(.*)$/s.exec(r.detail || '');
+  const m = /(?:got stdout|your code showed): +(.*)$/s.exec(r.detail || '');
   return m ? { shown: JSON.parse(m[1]), error: '' } : { shown: '', error: r.detail || '' };
 }
 

@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nYvv8ZwzeCN6yV8sKV9Fl+WANumFo5Bb3pZr1k4t9Uc=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PHo5kyVLcsv+xWzC5AyRH4tybV/AJFzKcegmbVcaTX0=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"71519f743a94","book_cpp":"ab4e828aeb35","bundle":"92a1f21f5485","gloss_cpp":"dd911980d6f9","gloss_cuda":"ceb576819d38","gloss_hip":"d3f63581116c","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"3626ff5135d1","readercss":"eb74a9963fbe","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"71519f743a94","book_cpp":"ab4e828aeb35","bundle":"92a1f21f5485","gloss_cpp":"dd911980d6f9","gloss_cuda":"ceb576819d38","gloss_hip":"d3f63581116c","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"0d5af076d9b1","reader":"3626ff5135d1","readercss":"eb74a9963fbe","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -5921,6 +5921,8 @@
             ["cout\\s*<<\\s*Shop", "The computer looks for a box named Shop. Put the text between double quotes."],
             ["cout\\s*\"", "The two arrows are missing. They go between std::cout and the text: <<"],
             ["cout\\s*<\\s*\"", "One arrow is missing. It is two < signs side by side: <<"],
+            ["^\\s*\"?Shop", "To show a text, start the line with std::cout and <<"],
+            ["<<\\s*\\\\n", "Text needs quote marks, and \\n is text too."],
             ["/n", "A newline starts with the other slash, the one that leans to the left: \\n"],
             ["^\\s*std::cout\\s*<<\\s*\"Shop open\"\\s*;?\\s*$", "The text is right. The task wants a newline after it as well: \\n"],
             ["^\\s*std::cout\\s*<<\\s*\"Shop open\"\\s*;\\s*std::cout\\b", "That prints the right thing. The task wants it in one statement, so with one semicolon at the very end."],
@@ -10684,7 +10686,8 @@
     function cleanError(e, keep) {
       const msg = StringCtor((e && e.message) || e);
       const lines = msg.split('\n').map((l) => l.trimEnd()).filter((l) => l.length);
-      return (keep === 'tail' ? lines.slice(-3) : lines.slice(0, 3)).join('\n   ');
+      const own = keep === 'tail' ? lines.findIndex((l) => l.includes('File "<exec>"')) : 0;
+      return (keep === 'tail' ? lines.slice(Math.max(own, 0)).slice(-3) : lines.slice(0, 3)).join('\n  ');
     }
 
     return { deepEq, truncate, cleanError };
@@ -12707,7 +12710,7 @@
       let pos = want.n ? at(want.n) : 0, note = '';
       if (!cleared && !d.includes(want.n)) {
         const undone = path.findIndex((p) => p.item && !d.includes(p.n));
-        if (want.n && pos !== undone) note = `Item ${want.n} opens after item ${path[undone].n}. Here is item ${path[undone].n}.`;
+        if (want.n && pos !== undone) note = `The items open in order. Next is item ${path[undone].n}.`;
         pos = want.n ? undone : this._todo(path, track);
       }
       // Before any state changes, so Ctrl+C leaves things as they were.
@@ -12718,7 +12721,7 @@
         // Waits for Enter: page 1 would push it out of sight.
         const lines = [`These are the first steps in ${trackLabel(track)}. ${BEG_ABOUT}`,
           `Know the basics already? Type \`exam\`: ${BEG_EXAM_N} questions, ${BEG_EXAM_PASS} right opens Introductory.`,
-          (first ? 'You type at the bottom and press Enter. Three words always work here: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. ' : '') + 'Press Enter to start.'];
+          (first ? 'You type at the bottom and press Enter. Three words help at every question: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. ' : '') + 'Press Enter to start.'];
         this._show(app, -1);
         lines.forEach((t) => { app.writeln(''); this._say(app, t, C.reset); });
         app.writeln('');
@@ -12910,7 +12913,7 @@
       const cleared = begCleared(st, track), last = r.ok && (!it.steps || B.step >= it.steps.length - 1);
       st.recordAttempt(r.ok, { streak: false });
       app._sessGrade(app.currentQ, track, r.ok, last && !BegLog.get(track).d.includes(at.n));
-      const [head, ...rest] = r.ok ? r.detail.split('\n') : ['Not quite.', ...r.detail.split('\n')];
+      const [head, ...rest] = r.ok ? r.detail.split('\n') : ['Not quite.' + (it.blanks && it.blanks[1] ? ` Look at gap ${r.blank}.` : ''), ...r.detail.split('\n')];
       if (!r.ok && (it.steps || it.q)) rest.push('Up brings your line back.');
       if (!r.ok && B.misses === 1) rest.push(...[BookHost.stuck(app.currentQ.id)].filter(Boolean));
       this._say(app, (r.ok ? '✓ ' : '✗ ') + head, r.ok ? C.green : C.amber);
@@ -13063,7 +13066,7 @@
           return `· ${g.label}: ${[refs('page', /_r(\d)$/).s, items.s].filter(Boolean).join(', ')}.` + (go ? ` \`start ${track} beginner ${go}\`` : '');
         }), book = BookHost.weak(track, weak);
         if (book.length) lines.push('In the book:', ...book.map((s) => `· ${s.title}: \`book ${track} ${s.no}\``));
-        this._quit(app, ['Worth another look:', ...lines, `\`start ${track} beginner\` ${todo > 1 ? 'goes on with the ten steps' : 'takes you through the ten steps'}. Try the exam again any time: the questions change.`], said);
+        this._quit(app, ['Worth another look:', ...lines, `\`start ${track} beginner\` ${todo > 1 ? 'goes on with the ten steps' : 'takes you through the ten steps'}. Try the exam again any time with \`start ${track} beginner exam\`: the questions change.`], said);
         BookHost.again(book);
       }
       app._fx('achievements', earned);
@@ -14845,7 +14848,7 @@
       return deepEq(p.value, a.value, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-               '\n   got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
+               '\n  got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
       };
     }
     if (a.type === 'stdout') {
@@ -14853,8 +14856,8 @@
       const got = String(r.stdout || '').trim();
       return exp === got ? { ok:true } : {
         ok:false,
-        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
-               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+        detail:'the screen should show: ' + truncate(JSON.stringify(exp)) +
+               '\n  your code showed:       ' + truncate(JSON.stringify(got)),
       };
     }
     if (a.type === 'call' || a.type === 'expression') {
@@ -14863,7 +14866,7 @@
       return deepEq(p.value, a.expected, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-               '\n   got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
+               '\n  got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
       };
     }
     return { ok:false, detail:'unknown assertion type: ' + a.type };
@@ -15399,7 +15402,7 @@
       if (user.length > 1 && expected.length <= 1) {
         return { ok:false, detail:`your input returned ${user.length} result sets; submit a single statement (one query)` };
       }
-      if (uEmpty) return { ok:false, detail:'your query returned no result set' };
+      if (uEmpty) return { ok:false, detail:'your query found no rows. Check the spelling and the capitals' };
       if (eEmpty) return { ok:false, detail:'your query should not return a result set' };
       if (user.length !== expected.length) {
         return { ok:false, detail:`result set count: got ${user.length}, expected ${expected.length}` };
@@ -18115,7 +18118,7 @@
       const ownTier = review || pr;
       const tier = ownTier ? (tierOfQuestion(track, question.id) || this.state.getCurrentTier(track)) : this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
-      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> runs your code. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
+      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
       const tagText = review
         ? `${esc(trackUpper(track))} · review · ${esc(question.id)}`
         : pr && pr.kind === 'sprint'
@@ -18536,14 +18539,14 @@
       else res = deepEq(r.v, a.value) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-               '\n   got       ' + a.name + ' = ' + shown(r),
+               '\n  got       ' + a.name + ' = ' + shown(r),
       };
     } else if (a.type === 'stdout') {
       const exp = String(a.value).trim(), got = stdout.trim();
       res = exp === got ? { ok:true } : {
         ok:false,
-        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
-               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+        detail:'the screen should show: ' + truncate(JSON.stringify(exp)) +
+               '\n  your code showed:       ' + truncate(JSON.stringify(got)),
       };
     } else if (a.type === 'call' || a.type === 'expression') {
       const expr = a.call || a.expression;
@@ -18551,7 +18554,7 @@
       else res = deepEq(r.v, a.expected) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-               '\n   got       ' + expr + ' == ' + shown(r),
+               '\n  got       ' + expr + ' == ' + shown(r),
       };
     } else if (a.type === 'approx') {
       if (!r) res = { ok:false, detail:"approx assertion needs 'name' or 'expression'" };
@@ -18879,7 +18882,8 @@ const { deepEq, truncate, cleanError } = (function () {
   function cleanError(e, keep) {
     const msg = StringCtor((e && e.message) || e);
     const lines = msg.split('\\n').map((l) => l.trimEnd()).filter((l) => l.length);
-    return (keep === 'tail' ? lines.slice(-3) : lines.slice(0, 3)).join('\\n   ');
+    const own = keep === 'tail' ? lines.findIndex((l) => l.includes('File "<exec>"')) : 0;
+    return (keep === 'tail' ? lines.slice(Math.max(own, 0)).slice(-3) : lines.slice(0, 3)).join('\\n  ');
   }
 
   return { deepEq, truncate, cleanError };
@@ -26469,7 +26473,7 @@ function stringifyArg(v) {
     }
 
     /** Detectors 14-20 (spec 2.8). The key decides what each one looks for. */
-    static _profileDetect(L, K) {
+    static _profileDetect(L, K, q, env, toks) {
       const li = L.info && L.info.cuda, ki = K.info && K.info.cuda;
       if (!li || !ki) return null;
       // 14 kernel return
@@ -26485,7 +26489,7 @@ function stringifyArg(v) {
         return 'no bounds check: threads past ' + nm + ' write out of range';
       }
       // 17 blockIdx
-      if (ki.blockIdx && !li.blockIdx) return 'every block computes the same indices';
+      if (ki.blockIdx && !li.blockIdx) return toks.some((t) => t.v === 'blockIdx') ? 'blockIdx holds three numbers: write blockIdx.x' : 'every block computes the same indices';
       // 18 memcpy order
       for (const lc of li.copies) {
         const kc = ki.copies.find((c) => c.name === lc.name && c.a0 === lc.a1 && c.a1 === lc.a0 && c.a0 !== c.a1);
@@ -30273,7 +30277,7 @@ function stringifyArg(v) {
       const buf = this.inputBuffer;
       if (!buf.trim()) {
         this.term.write('\r\n');
-        this.writeWrapped(this.C.dim + '  Type your query first, then Run.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Type your answer first, then Run.' + this.C.reset);
         this.writePrompt();
         return;
       }
@@ -30515,6 +30519,7 @@ function stringifyArg(v) {
       // v5.0 (LQ1): the first questions of C++ know the usual slips. Only the text changes, never the verdict.
       const slip = result.ok ? '' : GuidedEngine._coach(q, userInput);
       if (slip) result = { ...result, detail: slip };
+      else if (!result.ok) result.detail = String(result.detail || '').replace(/^structure mismatch(: first difference)?/, 'This differs from what the task asks for');
 
       this.state.recordAttempt(result.ok);
       Stats.grade(track, !!result.ok);   // E2-2: per-day attempts (never throws)
@@ -31806,7 +31811,7 @@ function stringifyArg(v) {
         ['work_orders', 'id, vehicle_id, mechanic_id, status, total_cost'],
       ];
       rows.forEach(([n,c]) => this.writeln(`  ${this.C.amber}${n.padEnd(14)}${this.C.reset}${this.C.dim}( ${c} )${this.C.reset}`));
-      this.writeWrapped(this.C.dim + '  Seed: 10 customers (2 with NULL phone), 6 mechanics, 11 vehicles, 15 work_orders.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  10 customers (2 without a phone number), 6 mechanics, 11 vehicles, 15 work_orders.' + this.C.reset);
       this.writeln('');
     }
 
@@ -32125,13 +32130,14 @@ function stringifyArg(v) {
           if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  Error:' + this.C.reset);
-            res.error.split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
+            this.writeWrapped('  ' + this.C.dim + res.error + this.C.reset);
             this.writePrompt(); return;
           }
           const hasStdout = res.stdout && res.stdout.length;
           if (hasStdout) {
-            this.writeln(this.C.label + '  stdout:' + this.C.reset);
-            res.stdout.replace(/\n$/, '').split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
+            const shape = REVEAL_ENGINES.includes(track);
+            this.writeWrapped('  ' + this.C.label + (shape ? trackLabel(track) + ' does not run on this page. The check reads your answer like this:' : 'the screen shows:') + this.C.reset);
+            (shape ? res.stdout.replace(/^.*\n(normalized: )?/, '') : res.stdout).replace(/\n$/, '').split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
           }
           if (res.probe) {
             if (res.probe.undef) {
@@ -32400,7 +32406,7 @@ function stringifyArg(v) {
         ['💡 HINT button',        'Next hint for the active question (1 of 3 …)'],
         ['Ctrl+Enter',            'Keyboard shortcut for RUN'],
         ['Ctrl+Shift+Enter',      'Keyboard shortcut for SUBMIT'],
-        ['Enter',                 'Newline only — never executes'],
+        ['Enter',                 'New line. On `hint`, `exit` and other commands: runs it'],
         ['Shift+Enter',           'Newline (same as Enter)'],
         ['Tab',                   'Insert 4 spaces for indentation'],
       ];
@@ -32519,7 +32525,7 @@ function stringifyArg(v) {
     renderSqlTable(columns, rows) {
       this.writeln('');
       if (!columns || columns.length === 0 || !rows) {
-        this.writeln(this.C.dim + '  (no result set)' + this.C.reset);
+        this.writeln(this.C.dim + '  (no rows)' + this.C.reset);
         this.writeln('');
         return;
       }

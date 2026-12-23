@@ -119,7 +119,9 @@
     function cleanError(e, keep) {
       const msg = StringCtor((e && e.message) || e);
       const lines = msg.split('\n').map((l) => l.trimEnd()).filter((l) => l.length);
-      return (keep === 'tail' ? lines.slice(-3) : lines.slice(0, 3)).join('\n   ');
+      // The lines above the learner's own code are the inside of the page.
+      const own = keep === 'tail' ? lines.findIndex((l) => l.includes('File "<exec>"')) : 0;
+      return (keep === 'tail' ? lines.slice(Math.max(own, 0)).slice(-3) : lines.slice(0, 3)).join('\n  ');
     }
 
     return { deepEq, truncate, cleanError };

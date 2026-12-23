@@ -701,7 +701,7 @@ const PORTED_SQL_COMPARE = function (user, expected, orderSensitive) {
   // Ported from SqlEngine._compare (v4.0.5). Used only if extraction fails.
   const uEmpty = !user.length, eEmpty = !expected.length;
   if (uEmpty && eEmpty) return { ok: true };
-  if (uEmpty) return { ok: false, detail: 'your query returned no result set' };
+  if (uEmpty) return { ok: false, detail: 'your query found no rows' };
   if (eEmpty) return { ok: false, detail: 'your query should not return a result set' };
   const u = user[0], e = expected[0];
   if (u.columns.length !== e.columns.length) return { ok: false, detail: 'column count' };
