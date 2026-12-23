@@ -123,7 +123,7 @@ coach: \bvoid\s+eggs => A number comes back, so not void.
 coach: \bcout\b => Hand the number back, and print nothing.
 coach: \b(double|float)\b => Eggs come whole: int.
 coach: ^(?![\s\S]*\bdozen\s*[={(])[\s\S]*(\(|return|\*)\s*(const\s+)?(int\s+)?dozen\b => Letter for letter: dozens.
-coach: dozens\s*[+/]|12\s*[+/] => Multiply: each dozen has 12.
+coach: ^(?![\s\S]*(dozens\s*\*|\*\s*dozens))[\s\S]*(dozens|12)\s*[+/] => Multiply: each dozen has 12.
 coach: ^[^{]*\)\s*return\b => The body stands in braces.
 coach: \{\s*(dozens\s*\*\s*12|12\s*\*\s*dozens)\s*;?\s*\} => The word return is missing.
 coach: (12|dozens)\s*\}\s*$ => The return line needs its own ;
@@ -265,7 +265,7 @@ coach: sizeof\s*\(\s*double\s*== => Close the parentheses behind double.
 coach: ==\s*64\b => That counts bits. sizeof counts bytes.
 coach: assert\s*\(\s*sizeof\s*\(\s*(float|int|char)\b => The task asks about a double.
 coach: ^[^"]*,\s*[Ee]ight => The message goes in quotes.
-coach: ^[^",]*$ => A comma and the message are missing.
+coach: assert\s*\([^",]*$ => A comma and the message are missing.
 coach: sizeof\s*\(\s*double\s*\)\s*[!<>]= => It should be 8, so ask with ==
 coach: ^[^",{]*" => A comma goes in front of the message.
 coach: ,\s*"(?!eight bytes, please")[^"]*" => The message goes letter for letter.
