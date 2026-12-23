@@ -29511,7 +29511,7 @@
         flush();
         if (this._busy) return; // an earlier Enter in this chunk started a command
         if (code === 13) {
-          this._onEnter();
+          this._onEnter(data.length > 1);
         } else if (code === 9) {
           this.handleTab();
         } else if (code === 127 || code === 8) {
@@ -29721,6 +29721,7 @@
       }
       this._cursorToInputEnd();
       this.writeln('^C');
+      if (this.mode === 'TRACK' && !this._scratch && !this._practice && !(this._beg && this._beg.mode === 'exam')) this.writeWrapped(`  ${this.C.dim}Type \`start ${this.state.getActiveTrack()}\` to go on.${this.C.reset}`);
       this._exitCurrentContext();
     }
 
@@ -29775,18 +29776,27 @@
      *  - TRACK mode, single-line meta-command (exit, hint, …): run it.
      *  - TRACK mode otherwise: insert a newline. Code runs with Ctrl+Enter.
      *  - IDLE / other modes: Enter submits the line. */
-    _onEnter() {
+    _onEnter(pasted) {
       if (this._busy) return;
       if (this._beg && !BeginnerFlow.typing(this)) { this.doSubmit(); return; }
       if (this.mode === 'TRACK') {
-        const meta = this._tryMetaCommand(this.inputBuffer);
+        let meta = this._tryMetaCommand(this.inputBuffer), draft = '';
+        // Also alone on the last line, or right behind the answer that a wrong grade left here.
+        const w = !meta && !pasted && this.cursorPos === this.inputBuffer.length && /^([^]*?)(hint|show|reveal|back|help|concepts|exit)$/i.exec(this.inputBuffer);
+        if (w && (w[1] === this._kept || w[1].endsWith('\n')) && (this.currentQ || w[2].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[2]); draft = w[1].trimEnd(); }
         if (meta) {
+          const q = this.currentQ;
           this.write('\r\n');
           this.inputBuffer = '';
           this.cursorPos = 0;
           this.renderedLines = 1;
-          this._pushHistory(meta);
-          this._runBusy('', (seq) => this.handleAnswer(meta, seq));
+          this._pushHistory(draft || meta);
+          this._runBusy('', (seq) => this.handleAnswer(meta, seq)).then(() => {
+            if (!draft || (this._beg && /^(show|reveal)$/i.test(meta) && BeginnerFlow.canShow(this)) || this.currentQ !== q || this.inputBuffer) return;
+            this.inputBuffer = this._kept = draft;
+            this.cursorPos = draft.length;
+            this.redrawInput();
+          });
           return;
         }
         // Insert \n at cursor position. If cursor is at end, fast path; else redraw.
@@ -29818,6 +29828,7 @@
       if (this._beg) trimmed = trimmed.replace(/^`(.*)`$/, '$1').trim();   // typed as the page prints it
       if (!trimmed || trimmed.includes('\n')) return null;
       const lower = trimmed.toLowerCase();
+      if (lower === 'show' && !this._beg && this.currentQ) return 'reveal';
       const track = this._scratch ? this._scratch.track : this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
       const metaWords = ['exit','quit','hint','reveal','schema','help','clear','cls',
@@ -29884,7 +29895,7 @@
       if (aborted) return;
       // Preserve the user's buffer so they can edit or Submit without retyping.
       // runPreview() ended with writePrompt(), so set the caret after it.
-      this.inputBuffer = buf;
+      this.inputBuffer = this._kept = buf;
       this.cursorPos = buf.length;
       this.redrawInput();
     }
@@ -30162,11 +30173,11 @@
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
         if (result.detail) this.writeWrapped(`  ${this.C.dim}${result.detail}${this.C.reset}`);
-        this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Revise your answer below and try again.' + this.C.reset);
         this._noteMiss(q);
         this._writeEarned(earned);
         this._fx('achievements', earned);
-        this.inputBuffer = userInput;
+        this.inputBuffer = this._kept = userInput;
         this.ui.renderAll(this);
         this.updateActionBar();
         // writePrompt() zeroes cursorPos, so the caret must be restored AFTER
@@ -30207,11 +30218,11 @@
       this.state.logActivity('incorrect', q.id + ' review');
       this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
       if (result.detail) this.writeWrapped(`  ${this.C.dim}${result.detail}${this.C.reset}`);
-      this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  Revise your answer below and try again.' + this.C.reset);
       this._noteMiss(q);
       this._writeEarned(earned);
       this._fx('achievements', earned);
-      this.inputBuffer = userInput;
+      this.inputBuffer = this._kept = userInput;
       this.ui.renderAll(this);
       this.updateActionBar();
       this.writePrompt();
