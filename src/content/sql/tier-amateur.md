@@ -166,7 +166,8 @@
   it. Without one, the whole <<amber>>CASE<</amber>> would stand at the top of the column.
 
   A test can also stand there without a <<amber>>CASE<</amber>>. The answer to a test is a value
-  too: SQL writes 1 for yes and 0 for no.
+  too: SQL writes 1 for yes and 0 for no here. <<dim>>(Some other databases, such as
+  PostgreSQL, have the values true and false for it.)<</dim>>
 
       <<amber>>SELECT<</amber>> id,
              total_cost >= <<blue>>1500<</blue>> <<amber>>AS<</amber>> big

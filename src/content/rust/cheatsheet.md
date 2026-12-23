@@ -98,7 +98,7 @@
   <<amber>>Ok(v)<</amber>> or <<amber>>Err(e)<</amber>>. The <<amber>>?<</amber>> operator returns Err to your
   caller; <<red>>.unwrap() instead crashes the program on Err<</red>>.
 
-      <<amber>>let<</amber>> v = s.<<purple>>parse<</purple>>()?;            <<dim>>returns Err early<</dim>>
+      <<amber>>let<</amber>> v: <<teal>>f64<</teal>> = s.<<purple>>parse<</purple>>()?;       <<dim>>returns Err early<</dim>>
       x.<<purple>>unwrap_or<</purple>>(<<blue>>0.0<</blue>>)                <<dim>>value, or a default<</dim>>
       <<amber>>let<</amber>> <<amber>>Some<</amber>>(v) = x <<amber>>else<</amber>> { <<amber>>return<</amber>>; };  <<dim>>let-else: bind, or leave the scope<</dim>>
       <<amber>>if let<</amber>> <<amber>>Some<</amber>>(v) = x && v > <<blue>>0.0<</blue>> { <<dim>>..<</dim>> }  <<dim>>let chain: 1.88+, edition 2024<</dim>>

@@ -56,7 +56,8 @@
   Text needs a single quote mark on each side. A number stands as it is.
   <<dim>>(Two dashes start a note for people. SQL skips the rest of that line.)<</dim>>
 
-  Text has to match letter by letter, capitals too, so <<green>>'nsx'<</green>> finds nothing.
+  Text has to match letter by letter, capitals too, so <<green>>'nsx'<</green>> finds
+  nothing here. <<dim>>(Some databases, such as MySQL, do not look at capitals.)<</dim>>
   You get no error then, only an empty answer: no row passed the test. When an
   answer is empty, check the spelling first.
 

@@ -51,7 +51,8 @@
 
   You will also meet <<amber>>&[i32]<</amber>>, called a slice: a loan of values that lie in
   a row. A function with that type takes a <<amber>>&Vec<i32><</amber>> too, and <<qid:rs_int_01>>
-  accepts either.
+  accepts either. Rust programmers prefer the slice, because it takes an array
+  or a part of a row as well.
 
 # CLOSURES
 

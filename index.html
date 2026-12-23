@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vWzrKS54MmFsb/6SDYeN4BD3cgks+gkPHXNqJ1EDbDU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Z6mmJGf6TOEhFlQSvpDGjP2pKyGU33bNB4KUEQr8mlg=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2083,7 +2083,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"71519f743a94","book_cpp":"ab4e828aeb35","bundle":"5f680b35e482","gloss_cpp":"dd911980d6f9","gloss_cuda":"ceb576819d38","gloss_hip":"47732f231ce6","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"3626ff5135d1","readercss":"eb74a9963fbe","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"71519f743a94","book_cpp":"ab4e828aeb35","bundle":"92a1f21f5485","gloss_cpp":"dd911980d6f9","gloss_cuda":"ceb576819d38","gloss_hip":"d3f63581116c","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"c7f41fd49eee","reader":"3626ff5135d1","readercss":"eb74a9963fbe","sqlworker":"7b226570e14d","themeboot":"5443f8bf8137"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -8366,7 +8366,7 @@
           "hints":[
             "A table has two pairs of square brackets. The rows come first.",
             "See ONE EXTRA COLUMN: BANK CONFLICTS. TABLES WITH TWO BRACKETS shows how a table is declared: the word for shared memory, the type, the name, then rows and columns.",
-            "`__shared__ float t8[8][9];` has 8 rows and one extra column. Yours has 32 rows and is named tile." ],
+            "`__shared__ float t16[16][17];` has 16 rows and one extra column. Yours has 32 rows and is named tile." ],
           "prompt":"Inside a kernel, declare tile: a shared table of floats with 32 rows and 33 columns. The kernel uses 32 columns to swap the rows and columns of a matrix. The extra one avoids bank conflicts.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
           "assertion":{
@@ -10769,52 +10769,8 @@
     return `${trackLabel(req.track)} ${TIER_LABELS[req.tier]} ${state.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE}`;
   }
 
-  /* ============================================================
-     SHARE CODE (v4.2) — progress as a short line: "GT1-" + base64url
-     of 54 bytes, 72 characters, for the 350-question bank (v4.5):
-       [0]      format version (1)
-       [1]      active track: 0 = none, i + 1 = TRACKS[i]
-       [2..3]   question-set tag: low 16 bits of CRC-32 over the
-                ordered question ids (big-endian), so a code made for a
-                different or reordered bank is refused
-       [4..5]   N = number of questions (big-endian)
-       [6..]    bitset, ceil(N / 8) bytes; bit i = question i in the
-                order TRACKS x TIER_ORDER x pool index, most significant
-                bit first; unused pad bits must be 0
-       [last 4] CRC-32 (IEEE) over every byte before it, big-endian
-     The CRC-32 is a CHECKSUM, NOT A SIGNATURE: it catches a mistyped or
-     cut-off code. Anyone can build a valid code claiming any progress,
-     and nothing client-side could stop that, so a code proves nothing.
-     A pasted code is untrusted input: length-capped before decoding,
-     alphabet-checked, every field validated, and decoding must give
-     back the exact same text (canonical form). Error messages never
-     repeat the pasted text.
-     v4.3 (D18): still GT1. The body length picks the bank table before
-     any other check: 47 characters = LEGACY_4, a v4.2 code over the
-     first four tracks (200 questions); 64 = LEGACY_6, a v4.3 / v4.4 code
-     over the six original tracks (300 questions); the current bank
-     (TRACKS, 350 questions with HIP: 72 characters) is the third table.
-     Each legacy table recomputes its set tag from its own ids.
-     v4.5 (HIP-SPEC H9, C1): two tables can share a body length (a bank
-     of 301-304 questions is 64 characters too, and while the HIP bank is
-     empty the current list IS LEGACY_6). decode keeps the tables whose
-     question count equals the header's N and whose set tag equals the
-     header's tag (both covered by the CRC); tables that remain have the
-     same id list, and the current one is taken. A decode carries
-     `legacy: 'v4.2' | 'v4.3' | false` and `tracks`, the table's track
-     list (completed holds only those tracks).
-     v5.0 (docs/v5/ENGINEERING.md 8.3): Absolute Beginner progress does not
-     fit in a GT1 code, and an older page would call a longer GT1 code "cut
-     off". So a state with such progress is written as "GT2-", 67 bytes, 90
-     characters. Bytes 0 to 49 are those of GT1 with version 2. Then
-       [50..51] set tag of the beginner list (begNames)
-       [52]     B = its length, 77
-       [53..62] bitset: per track in TRACKS order, items 1 to 10, then
-                "exam passed"; pad bits must be 0
-       [63..66] CRC-32
-     With no beginner bit set the code is GT1, as v4.5 writes it. A GT2 code
-     always covers the current bank: no release wrote one for another.
-     ============================================================ */
+  /* SHARE CODE (v4.2): progress as a short line, GT1 or GT2. A code is untrusted input and proves nothing: length-capped,
+     every field validated, no error repeats the text. The bytes, and which bank table reads a code: docs/SHARE-CODE.md. */
   const ShareCode = (() => {
     const PREFIX = 'GT1-', PREFIX2 = 'GT2-';
     const MAX_LEN = 160;   // far above a real code; checked before any decoding
@@ -13947,61 +13903,7 @@
     clear() { PromoStore.del(this.KEY); },
   };
 
-  /* ============================================================
-     LEARNER STATS (E2, v4.4.0): `stats`, `stats export [csv]`.
-     Most figures are computed from the stores above (LearnLog, PromoLog
-     via the ledger it mirrors, SprintLog, DailyLog, Achievements) and
-     the progress state. Time on task and the accuracy trend need one
-     new key, ghost.stats.v1, read and written through PromoStore:
-       { v:1, days: { 'YYYY-MM-DD': { track: { a, ok, ms } } },
-         since?, pre?, sb?, ra? }
-         a / ok   graded submits / correct ones that local day (<= 999)
-         ms       active time in the track that day (<= 24 h)
-         since    ms of the last import: sprint runs, daily drills and
-                  achievements from before it are not stats figures
-                  (those stores are kept on import as device records)
-         pre      tracks whose daily drill was already done on the
-                  import day when it happened (same reason)
-         sb       after an import only: the best sprint run per track
-                  since it, { ok, ms, at } (the board keeps its top 5
-                  across an import, so a post-import run can miss it)
-         ra       after an import only: ids of achievements held from
-                  before it whose check passed again since it (a held
-                  id is never awarded twice, so it would never count)
-       A `since` more than a day ahead (the clock was set back after an
-       import, or a hand edit) would hide post-import records until
-       then: a read takes it as now and saves that once.
-     Active time: every key, pointer, input or wheel event credits the
-     gap since the previous one to the track being worked at that moment,
-     capped at STATS_GAP_CAP_MS. Nothing is credited while the page is
-     hidden: hiding drops the mark, showing sets a new one. A gap that
-     crosses local midnight is split between the two days. Time held
-     from before a reset or import (in this tab or another one: the
-     storage event) is dropped, never written into the new record.
-     Why 2 minutes: while a question is open the learner types, clicks or
-     scrolls every few seconds; reading a prompt or a hint rarely runs
-     two minutes without a scroll, and a longer silence with the tab
-     still visible usually means they stepped away. Each such gap adds
-     at most 2 minutes, so an abandoned visible tab over-counts by at
-     most that, once.
-     Size: the newest STATS_KEEP_DAYS recorded days up to tomorrow (days
-     further ahead, from a clock that was ahead or was set back, only
-     fill what is left, nearest first, and are dropped first), and the
-     stored text is at most STATS_MAX_CHARS (ASCII, so bytes). 90 days x
-     6 tracks at the clamps is ~23.6 KB, 7 tracks ~27.5 KB, so every
-     day is kept; past that the writer drops days in the order above.
-     A read rejects a longer value, junk, or another `v` (a later
-     release's `v` is discarded and overwritten by the next write); bad
-     days or entries are dropped one by one; extra fields from a later
-     release are ignored, and a later release's track (an id this build
-     does not know) is carried unchanged in shape and exported per day,
-     but not added into the headline (which is the sum of the rows).
-     The ids all / constructor / prototype are never track ids.
-       reset   clears it            import  clears it, keeps `since`
-                                            (and `pre`)
-     Pending time is held in memory and written on a grade, every
-     STATS_FLUSH_MS of credit, when the page hides and on `stats`.
-     ============================================================ */
+  /* LEARNER STATS (E2, v4.4.0): `stats`, `stats export [csv]`, ghost.stats.v1. The rules: docs/LEARNER-STATS.md. */
   const STATS_KEEP_DAYS = 90;
   const STATS_MAX_CHARS = 32768;
   const STATS_GAP_CAP_MS = 120000;

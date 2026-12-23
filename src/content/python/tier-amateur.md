@@ -90,6 +90,9 @@
   changes the list itself. It has no answer to give back, so do not put
   <<bold>>jobs =<</bold>> in front of it.
 
+  After <<bold>>other = jobs<</bold>> there is still only one list, with two names. What you
+  append to one shows up under the other too. <<bold>>list(jobs)<</bold>> makes a real copy.
+
   A list may start with nothing in it. <<bold>>[]<</bold>> is an <<bold>>empty list<</bold>>, ready to be
   filled:
 

@@ -8366,7 +8366,7 @@
           "hints":[
             "A table has two pairs of square brackets. The rows come first.",
             "See ONE EXTRA COLUMN: BANK CONFLICTS. TABLES WITH TWO BRACKETS shows how a table is declared: the word for shared memory, the type, the name, then rows and columns.",
-            "`__shared__ float t8[8][9];` has 8 rows and one extra column. Yours has 32 rows and is named tile." ],
+            "`__shared__ float t16[16][17];` has 16 rows and one extra column. Yours has 32 rows and is named tile." ],
           "prompt":"Inside a kernel, declare tile: a shared table of floats with 32 rows and 33 columns. The kernel uses 32 columns to swap the rows and columns of a matrix. The extra one avoids bank conflicts.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
           "assertion":{
