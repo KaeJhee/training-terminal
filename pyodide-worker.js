@@ -261,9 +261,9 @@
   }
 
   /* importScripts exists in both kinds of worker but throws in a module
-     worker. Called with no URLs it does nothing in a classic one. */
+     worker (a TypeError; Firefox throws it only when there is a URL). */
   function isClassicWorker() {
-    try { G.importScripts(); return true; } catch (_) { return false; }
+    try { G.importScripts('data:text/javascript,'); return true; } catch (e) { return !(e instanceof TypeError); }
   }
 
   async function boot(msg) {
