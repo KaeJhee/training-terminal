@@ -5,7 +5,7 @@ programs, not by trusting the draft.
 
 ## What the agents did
 
-The teaching notes, the 200 questions, and the page itself were drafted in
+The teaching notes, the questions, and the page itself were drafted in
 stages. `PROMPTS.md` is the work plan those stages used. `docs/` keeps the
 stage handoff notes. The product decisions (what a correct answer is, what
 the sandbox is allowed to do, what the terminal should feel like) were

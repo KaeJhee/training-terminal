@@ -106,7 +106,7 @@ Total about 19.3M (16.5M before the reviews; the growth is chunks 4, 9 and 12, t
 
 **E101, rollback.** Triggers: a learner with core progress in a track is sent to its beginner tier; any loss of stored progress; a page error on boot; items refusing their own answers in more than one track.
 
-- **Default: v5.0.1 with a new `CACHE` name and `"open": []`** in `src/content/beginner/index.json` (or without the one bad track). `begCleared` is then true for the switched-off tracks, their beginner rows and commands vanish (`start cpp beginner` says the tier is paused), and books stay. All `ghost.*` keys, GT2 decoding and the achievements remain, so nothing is lost when the tier returns. It is one JSON line and a rebuild; `beginner_guards.py` proves that build on every push.
+- **Default: v5.0.1 with a new `CACHE` name and `"open": []`** in `src/content/beginner/index.json` (or without the one bad track). `begCleared` is then true for the switched-off tracks, their beginner rows and commands vanish (with one track off, `start cpp beginner` says that it is not open right now; with none open it acts as in v4.5), and books stay. All `ghost.*` keys, GT2 decoding and the achievements remain, so nothing is lost when the tier returns. It is one JSON line and a rebuild; `beginner_guards.py` proves that build on every push.
 - **Full revert to v4.5.x code** (new number, new `CACHE`) is also safe, because no key that v4.5 reads was changed. Cost: GT2 codes are refused with a clear message, and learners with only beginner progress see Introductory 0/10.
 - Never deploy an old `CACHE` name again.
 
