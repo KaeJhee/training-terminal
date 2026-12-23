@@ -32,7 +32,7 @@ id: integer-division
 term: integer division
 also: whole-number division, truncation, ceiling division @ mas.constexpr
 section: intro.division
-def: Dividing one whole number by another drops everything after the point, so 7 / 2 is 3. Turn one side into a double first to keep the decimals.
+def: Dividing one whole number by another drops everything after the point, so 7 / 2 is 3. Turn one side into a double first to keep the decimals. Ceiling division rounds up instead: first add one less than the number you divide by.
 example:
   int plates = 7 / 2;      // 3
   double each = 7.0 / 2;   // 3.5

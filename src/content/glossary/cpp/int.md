@@ -196,7 +196,7 @@ id: overloading
 term: overloading
 also: overload, overloads, function overloading, overload resolution @ mas.sfinae
 section: int.operators
-def: Several functions share one name, and differ in their parameters. The compiler looks at the types you hand over, and takes the one that fits best.
+def: Several functions share one name, and differ in their parameters. The compiler looks at the types you hand over, and takes the one that fits best. That choice is called overload resolution.
 kind: item
 example:
   void pack(int buns) { std::cout << "bag"; }

@@ -912,7 +912,7 @@
         else tell(ctx, out, r.no ? 'no' : '', r.no ? 'Not yet' : '', para('', r.no || r.cannot), changed);
       };
     } else if (d.form === 'task') {
-      const q = { id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: d.key }, d.accept.length ? { structure_alts: d.accept } : {}) };
+      const q = { id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: d.key }, d.accept.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}) };
       act = () => {
         const code = typed();
         if (!code.trim()) { tell(ctx, out, '', '', para('', 'The box is empty. Type your line first.')); return; }

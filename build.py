@@ -2183,7 +2183,7 @@ KB = 1024
 INDEX_BASE = (1_787_320, 432_595)
 SIZE_BUDGETS = {"index.html": (160, 48), BEG_BUNDLE: (420, 110), "books/book-cpp.json": (620, 180),
                 "book-reader.js": (100, 30), "book-reader.css": (30, 8),
-                **{f"books/glossary-{t}.json": (120, 35) if t == "cpp" else (30, 9) for t in TRACKS}}
+                **{f"books/glossary-{t}.json": (145, 35) if t == "cpp" else (30, 9) for t in TRACKS}}
 QUESTION_INDEX_BUDGET = (8, 3)
 
 
@@ -3188,12 +3188,12 @@ WIDGET_KEYS = {
                 "accept": "1*", "wrong": "1*", "miss": "1", "why": "1"},
     "spot": {"title": "1", "prompt": "1!", "given": "c", "code": "c!", "answer": "1!", "why": "1!*n",
              "fixed": "1", "because": "1"},
-    "cell": {"title": "1", "task": "1", "ctx": "1", "given": "c", "start": "c", "key": "c", "accept": "1*",
+    "cell": {"title": "1", "task": "1", "ctx": "1", "given": "c", "start": "c", "key": "c", "accept": "1*", "needs": "1*",
              "reject": "1*", "coach": "1*", "miss": "1", "hint": "1*", "says": "1", "code": "c", "output": "c",
              "expect": "c"},
 }
 # (required, optional) keys of the three forms of a cell, R81 to R85.
-CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "reject", "coach", "miss", "start", "ctx", "given",
+CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "reject", "coach", "miss", "start", "ctx", "given",
                                          "hint", "output", "says")),
               "vary": (("code", "output"), ("title",)),
               "run": (("code",), ("title", "task", "expect", "hint"))}
@@ -3874,6 +3874,8 @@ class BookParser:
             d["h"] = colour_code(d["given"])
         if "output" in f:
             d["out"] = "\n".join(block("output"))
+        if "needs" in f:      # a word that the engine lets go, such as constexpr in front of a function
+            d["needs"] = [n.value for n in f["needs"]]
         if sid.partition(".")[0] in ("beg", "intro") and not (d["miss"] and d["coach"]):
             l("R81", at, "in the first two chapters a cell needs `miss` and at least one `coach`")
         return d, "\n".join([d["task"], *d["given"], "One way to write it: " + d["key"]])

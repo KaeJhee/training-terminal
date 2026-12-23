@@ -348,6 +348,14 @@
 "stderr": "",
 "timed_out": false
 },
+"a6c534360d4c5ff0f71131487fc9e5761d8178f9270aa28fe1d12d799443f56a": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "1.5",
+"timed_out": false
+},
 "a76da6c2d01a157a84dd73d8a50e1a8a34c3182a5196bd873077bc4ab5a8264b": {
 "code": 0,
 "ok": true,
