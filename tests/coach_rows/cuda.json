@@ -19,6 +19,8 @@
  "__global__ void reset(int*data){}",
  "__global__ void\nreset(int* data) {}"],
 "refused": [
+ ["cuda_beg_10", "__global__ void reset(int* data) {}\n__global__ void reset2(int* data) {}", "Your kernel ends at the }. Send only that, with nothing after it."],
+ ["cuda_beg_10", "__global__ void reset(int* data) {} __global__ void other() {}", "Your kernel ends at the }. Send only that, with nothing after it."],
  ["cuda_beg_03", "out[0] = 1.5f", "Everything is there except the end of the statement."],
  ["cuda_beg_03", "Out[0] = 1.5f;", "Small letters: out. Big and small letters are different in CUDA too."],
  ["cuda_beg_03", "OUT[0] = 1.5f;", "Small letters: out. Big and small letters are different in CUDA too."],

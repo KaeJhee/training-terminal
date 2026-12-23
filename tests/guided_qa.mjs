@@ -646,6 +646,12 @@ section('coach', () => {
   }
   for (const m of part.slice(0, part.indexOf('| Typed')).split('Accepted:')[1].split('The engine also')[0].matchAll(/`(.+?)`/g)) check(CppEngine.grade(m[1], ten.q).ok, `2.12 accepted: ${m[1]}`);
 
+  // Item 4: "write a plain digit" only when there is none.
+  for (const [typed, plain] of [['int door_count = two;', true], ['int door_count =Two;', true], ['int door_count = "2";', true], ['int two_count = 2;', false], ['int door_count = 2; // two', false]]) {
+    const got = G.coachText(byId.cpp_beg_04, typed);
+    check(got.startsWith('Write the number as a plain digit') === plain, `item 4: ${typed}`, got);
+  }
+
   // L-17, L-19: the first core question is item 10 with another name and value, and item 10 takes each of its spellings.
   const first = loadTrackQuestions(tpl, 'cpp').introductory[0], as = (t, ...pairs) => pairs.reduce((x, [from, to]) => x.replace(new RegExp(`\\b${from}\\b`, 'g'), to), t);
   check(first.id === 'cpp_intro_01' && as(ten.q.assertion.structure, ['tire_count', 'bay_count'], ['8', '4']) === first.assertion.structure, 'L-17: item 10 leads to cpp_intro_01', first.assertion.structure);

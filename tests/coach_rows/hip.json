@@ -19,6 +19,7 @@
  "__global__ void park(int*slots){}",
  "__global__ void\npark(int* slots) {}"],
 "refused": [
+ ["hip_beg_10", "__global__ void park(int* data) {}\n__global__ void park2(int* data) {}", "Your kernel ends at the }. Send only that, with nothing after it."],
  ["hip_beg_02", "_global_ void warm_lights() {}", "Count the underscores. The word global has two on each side."],
  ["hip_beg_02", "__global_ void warm_lights() {}", "Count the underscores. The word global has two on each side."],
  ["hip_beg_02", "_global__ void warm_lights() {}", "Count the underscores. The word global has two on each side."],
