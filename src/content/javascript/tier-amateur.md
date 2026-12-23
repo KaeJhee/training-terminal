@@ -80,6 +80,9 @@
       status === <<green>>'Open'<</green>>     <<dim>>// true<</dim>>
       status === <<green>>'open'<</green>>     <<dim>>// false<</dim>>
 
+  For arrays and objects, === asks something else: are both sides the
+  very same one? So [1, 2] === [1, 2] is false. These are two arrays.
+
   <<bold>>if<</bold>> uses the answer. When it is true, the lines in { } run. When it is
   false, they are skipped:
 

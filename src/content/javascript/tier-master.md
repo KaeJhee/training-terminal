@@ -44,7 +44,8 @@
 
   First two things about plain objects. Reading a property that is not
   there gives <<bold>>undefined<</bold>>, the value for "there is nothing here". And <<bold>>in<</bold>>
-  asks whether an object has a key:
+  asks whether an object has a key, its own or one that every object gets,
+  such as toString:
 
       <<amber>>const<</amber>> car = { make: <<green>>'NSX'<</green>> }
       car.colour             <<dim>>// undefined<</dim>>

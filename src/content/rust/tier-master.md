@@ -185,7 +185,8 @@
   with an <<teal>>Option<</teal>>, because an <<teal>>f64<</teal>> can hold NaN, "not a number", and NaN is
   neither larger nor smaller than anything. So <<amber>>partial_cmp<</amber>> needs <<amber>>.unwrap()<</amber>>
   behind it, which stops the program when there is a NaN in the row.
-  <<amber>>total_cmp<</amber>> always has an answer.
+  <<amber>>total_cmp<</amber>> always has an answer. But it can put a NaN above every number,
+  and then the NaN comes out as the largest.
 
   An <<teal>>Option<</teal>> has a <<amber>>map<</amber>> too. It changes the value inside <<amber>>Some<</amber>> and leaves
   <<amber>>None<</amber>> as it is.

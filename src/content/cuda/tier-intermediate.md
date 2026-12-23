@@ -155,9 +155,10 @@
   at door 0. This is for elements of 4 bytes, such as floats.
 
   The hardware runs a block in groups of 32 threads. Such a group is
-  called a <<bold>>warp<</bold>>. All threads of a warp read at once, but each one needs
-  a door of its own. If all 32 want the same door, they have to queue.
-  That is a <<bold>>bank conflict<</bold>>.
+  called a <<bold>>warp<</bold>>. All threads of a warp read at once. If they want
+  different elements behind the same door, they have to queue. That is a
+  <<bold>>bank conflict<</bold>>. If they all want the same element, one read serves
+  them all.
 
   It happens when they read down a column of a table with 32 columns.
   One row further is 32 elements further, so it is the same door again.
@@ -170,8 +171,8 @@
       0 1 2 3         2 3 0 1 2
 
   On the left, the first column is all door 0. On the right it is door
-  0, then 1, then 2. So a tile of 8 x 8 becomes a table with 8 rows and
-  9 columns.
+  0, then 1, then 2. So a tile of 16 x 16 becomes a table with 16 rows and
+  17 columns.
 
   Reading down columns is needed to <<bold>>transpose<</bold>> a matrix, which means to
   swap its rows and columns.
@@ -270,9 +271,9 @@
 
 # EXAMPLE 5
 
-  A tile of 8 x 8 ints with one extra column, and a read down a column.
+  A tile of 16 x 16 ints with one extra column, and a read down a column.
 
-      <<amber>>__shared__<</amber>> <<teal>>int<</teal>> cell[<<blue>>8<</blue>>][<<blue>>9<</blue>>];
+      <<amber>>__shared__<</amber>> <<teal>>int<</teal>> cell[<<blue>>16<</blue>>][<<blue>>17<</blue>>];
       <<teal>>int<</teal>> down = cell[tx][ty];
 
   <<dim>>tx is in the first brackets here. So threads that stand side by side

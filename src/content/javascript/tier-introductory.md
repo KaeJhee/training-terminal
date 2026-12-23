@@ -61,7 +61,7 @@
       <<green>>'Bay '<</green>> + <<blue>>3<</blue>>        <<dim>>// 'Bay 3'<</dim>>
 
   Look at the second line. No space was typed before the quote mark, so
-  there is no space in the result. The computer never adds one for you.
+  there is no space in the result. + never adds one for you.
 
 # AN ARRAY IS A ROW OF VALUES
 
@@ -119,7 +119,8 @@
       ,        stands between two pairs
 
   A key with its value is called a <<bold>>property<</bold>>. This object has two
-  properties, id and name. Keys need no quote marks. Text values do.
+  properties, id and name. A key that is one plain word needs
+  no quote marks. Text values do.
 
   To read one property, write the object, a dot and the key:
 

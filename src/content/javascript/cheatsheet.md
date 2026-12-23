@@ -74,9 +74,12 @@
 
       <<amber>>const<</amber>> ranked = scores.<<purple>>toSorted<</purple>>((a, b) => b - a)
       <<amber>>const<</amber>> fixed  = scores.<<purple>>with<</purple>>(<<blue>>0<</blue>>, <<blue>>99<</blue>>)    <<dim>>copy with index 0 replaced<</dim>>
-      scores.<<purple>>at<</purple>>(-<<blue>>1<</blue>>)                        <<dim>>last element<</dim>>
       scores.<<purple>>toReversed<</purple>>()                  <<dim>>reversed copy<</dim>>
       scores.<<purple>>toSpliced<</purple>>(<<blue>>1<</blue>>, <<blue>>2<</blue>>)               <<dim>>copy without items 1 and 2<</dim>>
+
+  From the end <<dim>>(2022+ browsers)<</dim>>, and nothing is copied or changed:
+
+      scores.<<purple>>at<</purple>>(-<<blue>>1<</blue>>)                        <<dim>>last element<</dim>>
       scores.<<purple>>findLast<</purple>>(s => s > <<blue>>50<</blue>>)         <<dim>>last match; findLastIndex gives its index<</dim>>
 
   Without a compare function, sort compares as strings: [10, 9, 1].sort()
@@ -172,8 +175,8 @@
       <<amber>>const<</amber>> by_make = <<amber>>Object<</amber>>.<<purple>>groupBy<</purple>>(cars, c => c.make)  <<dim>>{ Nissan: [...], Toyota: [...] }<</dim>>
 
   <<bold>>??<</bold>> replaces only null and undefined; <<bold>>||<</bold>> also replaces 0, ''
-  and false. <<bold>>structuredClone<</bold>> copies data, not functions or class
-  prototypes.
+  and false. <<bold>>structuredClone<</bold>> copies data only: a function inside
+  stops it with an error, and an object of a class comes back as a plain one.
 
 # NEWER BUILT-INS
 

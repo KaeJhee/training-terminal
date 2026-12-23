@@ -175,8 +175,9 @@
 
   The sign <<amber>>?<</amber>> behind a <<teal>>Result<</teal>> opens it. When it is <<amber>>Ok<</amber>>, you get the value
   and the function goes on. When it is <<amber>>Err<</amber>>, the function stops there and
-  returns that <<amber>>Err<</amber>> to its caller. So <<amber>>?<</amber>> works only in a function that
-  returns a <<teal>>Result<</teal>> itself.
+  returns that <<amber>>Err<</amber>> to its caller. So the function has to return a
+  <<teal>>Result<</teal>> itself. <<amber>>?<</amber>> opens an <<teal>>Option<</teal>> too, in a function that returns
+  an <<teal>>Option<</teal>>: then <<amber>>None<</amber>> goes back to the caller.
 
       <<amber>>fn<</amber>> <<teal>>next_bay<</teal>>(text: &<<teal>>str<</teal>>) -> <<teal>>Result<i32, std::num::ParseIntError><</teal>> {
           <<amber>>let<</amber>> n: <<teal>>i32<</teal>> = text.<<purple>>parse<</purple>>()?;

@@ -190,9 +190,9 @@ Where an option describes the screen in words ("Two lines: Oil, then TiresBrakes
 
 ```text
   You type at the bottom and press Enter.
-  Three words always work here: `hint`
-  gives you a nudge, `show` shows the
-  answer after two tries, `back` goes
+  Three words help at every question:
+  `hint` gives you a nudge, `show` shows
+  the answer after two tries, `back` goes
   back. You cannot break anything. Press
   Enter to start.
 ```

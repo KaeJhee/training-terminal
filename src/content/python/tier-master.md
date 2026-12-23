@@ -145,7 +145,8 @@
 
   <<bold>>*a, **kw<</bold>> collect all arguments of a call, whatever they are: <<bold>>*a<</bold>> those
   without a name, <<bold>>**kw<</bold>> those with one. In <<bold>>fn(*a, **kw)<</bold>> they are handed on as
-  they came. So the wrapper fits every function.
+  they came. So the wrapper can pass on the arguments of any function. Only
+  .upper() still needs a function that returns text.
 
 # REDUCE
 
@@ -199,9 +200,10 @@
 
   <<dim>>No question needs this section. Come back to it when you want more.<</dim>>
 
-  <<purple>>@functools.cache<</purple>> above a function does the memoization for you. In older
-  code you will see lru_cache, an earlier form of the same tool. EXAMPLE 3
-  uses cache: type <<bold>>examples<</bold>>, then <<bold>>next<</bold>> until you are there.
+  <<purple>>@functools.cache<</purple>> above a function does the memoization for you. Its
+  relative lru_cache keeps only the last 128 answers, unless you give it
+  another maxsize. EXAMPLE 3 uses cache: type <<bold>>examples<</bold>>, then <<bold>>next<</bold>>
+  until you are there.
 
   <<purple>>@functools.wraps(fn)<</purple>> above a wrapper keeps the name of the old function.
   Without it, greet.__name__ would be wrapper.

@@ -168,6 +168,10 @@
       : bolts(...)   the member takes over the old one
       { }            nothing more to do
 
+  For a struct like Crate the compiler writes this one by itself, as long
+  as you write no copy, move or destructor of your own. Here you write it
+  to see how it works. Once you do, a Crate can be moved but not copied.
+
   Two <<amber>>&<</amber>> behind the type mean: this object may be emptied. Inside the
   constructor, from has a name again. So you say <<teal>>std::move<</teal>> once more,
   for the member.
@@ -327,8 +331,8 @@
       <<teal>>std::for_each<</teal>>(kms.<<purple>>begin<</purple>>(), kms.<<purple>>end<</purple>>(), [&total](<<teal>>int<</teal>> km) { total += km; });
       <<dim>>// total is 49<</dim>>
 
-  <<dim>>With [total] the lambda would hold a copy, and C++ does not let a<</dim>>
-  <<dim>>lambda change its copy.<</dim>>
+  <<dim>>With [total] the lambda would hold a copy, and it may not change its<</dim>>
+  <<dim>>copy, unless you write mutable behind the round brackets.<</dim>>
 
 # EXAMPLE 7
 

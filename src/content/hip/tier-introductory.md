@@ -164,8 +164,8 @@
   of each flag starts with the name of the call, and the kind stands at
   the end.
 
-  Give pinned memory back with <<purple>>hipHostFree<</purple>>. <<purple>>hipFree<</purple>> is only for memory
-  on the GPU.
+  Give pinned memory back with <<purple>>hipHostFree<</purple>>. <<purple>>hipFree<</purple>> does not take
+  pinned memory.
 
 # WAVEFRONTS
 

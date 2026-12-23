@@ -8,6 +8,7 @@ a learner copies what a lesson shows, so each piece of code must compile and do 
   signs    the table of ASKING QUESTIONS: what stands under `true` is true, what stands under `false` is false
   refused  what a lesson says the compiler refuses (REFUSED), with the error it gives
   hints    the first piece of code in each third hint compiles (HINTS has what stands around it)
+  sheet    each line of code of the cheat sheet compiles (SHEET has what stands around it)
 
 Then each rule is shown to be red on a broken copy.
   python3 tests/rust_lessons.py                              rustc (CI)
@@ -77,6 +78,24 @@ HINTS = {
     "rs_exp_09": "struct Countdown { n: i32 }", "rs_mas_02": "async fn fetch_ids() -> Vec<i32> { vec![7] }",
     "rs_mas_03": "trait Shape {} struct Circle { r: f64 } impl Shape for Circle {}", "rs_mas_04": "use std::rc::Rc;",
     "rs_mas_05": "use std::rc::Rc;", "rs_mas_09": "let temps: Vec<f64> = vec![18.5, 2.0];", "rs_mas_10": "let p: &Vec<f64> = &vec![0.5]; let q = &vec![1.5];",
+}
+
+# The cheat sheet, section by section: @0 is its first line of code, @1<x> its second with x in the empty braces.
+SHEET = {
+    "VARIABLES AND TYPES": "@0 @1 count += 1; @2",
+    "OWNERSHIP AND BORROWING": "@0 @1",
+    "COLLECTIONS": "@0 @1 @2 @3",
+    "CONTROL FLOW": "let (cost, n) = (1200, 1); let a = @0; let b = @1;",
+    "MACROS": "let (count, n) = (1, 2); @0 @1",
+    "FUNCTIONS AND CLOSURES": "let weights = vec![1]; @0 @1 let w = @2;",
+    "ITERATORS": "let xs = vec![0.5_f64]; @0 @1",
+    "OPTION AND RESULT": "fn a(s: &str, x: Option<f64>) -> Result<f64, std::num::ParseFloatError> { @0 let y = @1; Ok(v + y) } "
+                         "fn b(x: Option<f64>) { @2 } fn c(x: Option<f64>) { @3 }",
+    "TRAITS AND GENERICS": "struct Relu; @0 @1<fn apply(&self, x: f64) -> f64 { x }> @2",
+    "LIFETIMES": "@0",
+    "SMART POINTERS": "use std::rc::Rc; trait Activation {} struct Relu; impl Activation for Relu {} let table = vec![1]; @0 @1",
+    "ASYNC AND UNSAFE": "async fn load_checkpoint() -> i32 { 1 } async fn a(p: *const i32) { @0 let v = @1; }",
+    "EDITION 2024": "@0",
 }
 
 
@@ -185,6 +204,23 @@ def check_hints(bank: list[dict], run) -> list[str]:
     return out + ([] if r["ok"] else [f"[hints] {r['error']} (line {r['line']} of the {len(bank)} hints, 3 each)"])
 
 
+def check_sheet(text: str, strip, run) -> list[str]:
+    """Its remarks are dim and have no //, its drawings stand further in: both go."""
+    found = sections(re.sub(r"<<dim>>.*?<</dim>>", "", text), strip)
+    found = {name: [x for b in blocks for x in b if x.strip() and not x.startswith("    ")] for name, blocks in found.items()}
+    out, parts = [], []
+    for name in sorted({*SHEET, *(n for n, lines in found.items() if lines)}):
+        lines, around = found.get(name, []), SHEET.get(name, "")
+        if sorted(re.findall(r"@(\d)", around)) != [str(i) for i in range(len(lines))]:
+            out.append(f"[sheet] {name}: SHEET must use each of its {len(lines)} lines of code once")
+            continue
+        body = re.sub(r"@(\d)(?:<(.*?)>(?= @))?", lambda m: re.sub(r"\{\s*\}$", lambda _: f"{{ {m[2]} }}", lines[int(m[1])].rstrip()) if m[2]
+                      else lines[int(m[1])].rstrip(), around)
+        parts.append(f"fn sheet_{len(parts)}() {{ {body} }}")
+    r = run(parts)
+    return out + ([] if r["ok"] else [f"[sheet] {r['error']}"])
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="The Rust lessons and third hints by rustc.")
@@ -200,7 +236,8 @@ def main() -> int:
     heads = {f"{t}#{h}" for t in TIERS for h in w.lesson_parts("rust", t)}
 
     out, ran, tables = check_lessons(texts, w.strip, run)
-    out += check_refused(REFUSED, heads, run) + check_hints(bank, run)
+    sheet = (concept_check.CONTENT / "rust" / "cheatsheet.md").read_text(encoding="utf-8")
+    out += check_refused(REFUSED, heads, run) + check_hints(bank, run) + check_sheet(sheet, w.strip, run)
 
     # the check has teeth
     def broken(tier: str, old: str, new: str) -> list[str]:
@@ -222,12 +259,14 @@ def main() -> int:
         ("a refusal that compiles", check_refused([(REFUSED[0][0], "let tyres = 4;", "E0384")], heads, run), "[refused] introductory#BINDING VALUES: must give E0384"),
         ("a refusal of no section", check_refused([("introductory#NOWHERE", *REFUSED[0][1:])], heads, run), "[refused] introductory#NOWHERE: no such section"),
         ("a hint that does not compile", one("`let x = 1`"), "[hints] error"),
+        ("a line of the sheet without its type", check_sheet(sheet.replace("v: <<teal>>f64<</teal>> =", "v ="), w.strip, run), "[sheet] error[E0277]"),
+        ("a line of the sheet that nobody compiles", check_sheet(sheet.replace("# LIFETIMES\n", "# LIFETIMES\n\n      let x = 1;\n"), w.strip, run), "[sheet] LIFETIMES: "),
         ("a hint without code", one("no code"), "[hints] rs_intro_01: its third hint"),
     ]
     out += [f"[selftest] {what}: must be red with {want!r}, got {got[:2]}" for what, got, want in cases if not any(g.startswith(want) for g in got)]
     for line in out:
         print(f"FAIL {line}")
-    print(f"rust_lessons: {rust.name}; {ran} blocks of code, {tables} tables, {len(REFUSED)} refusals, {len(bank)} hints; "
+    print(f"rust_lessons: {rust.name}; {ran} blocks of code, {tables} tables, {len(REFUSED)} refusals, {len(bank)} hints, {len(SHEET)} parts of the cheat sheet; "
           f"self-test {len(cases)} broken copies: {f'{len(out)} PROBLEMS' if out else 'ok'}")
     return bool(out)
 

@@ -138,6 +138,10 @@ CORPUS_INTENTIONAL = [
 
 # Corpus inputs that do not compile.
 CORPUS_BAD = [
+    # The message names what is wrong, not the sign beside it.
+    ('rs_intro_05', 'let values = vec![1 2 3];', 'first difference near `2`'),
+    ('rs_intro_05', 'let values: Vec<i32> = vec![1 2 3];', 'first difference near `2`'),
+    ('rs_intro_03', 'let rate: f64 = 0;', 'first difference near `0`'),
     ('rs_int_05', 'let positive = weights.iter().filter(|&w| w > 0.0).count();', 'wrong borrow syntax'),
     ('rs_int_05', 'let positive = weights.iter().filter(|w| *w > 0.0).count();', 'wrong borrow syntax'),
     ('rs_int_09', 'let high = scores.iter().filter(|&s| s > 0.5).count();', 'wrong borrow syntax'),

@@ -5929,6 +5929,8 @@
             ["cout\\s*<<\\s*Shop", "The computer looks for a box named Shop. Put the text between double quotes."],
             ["cout\\s*\"", "The two arrows are missing. They go between std::cout and the text: <<"],
             ["cout\\s*<\\s*\"", "One arrow is missing. It is two < signs side by side: <<"],
+            ["^\\s*\"?Shop", "To show a text, start the line with std::cout and <<"],
+            ["<<\\s*\\\\n", "Text needs quote marks, and \\n is text too."],
             ["/n", "A newline starts with the other slash, the one that leans to the left: \\n"],
             ["^\\s*std::cout\\s*<<\\s*\"Shop open\"\\s*;?\\s*$", "The text is right. The task wants a newline after it as well: \\n"],
             ["^\\s*std::cout\\s*<<\\s*\"Shop open\"\\s*;\\s*std::cout\\b", "That prints the right thing. The task wants it in one statement, so with one semicolon at the very end."],
@@ -8374,7 +8376,7 @@
           "hints":[
             "A table has two pairs of square brackets. The rows come first.",
             "See ONE EXTRA COLUMN: BANK CONFLICTS. TABLES WITH TWO BRACKETS shows how a table is declared: the word for shared memory, the type, the name, then rows and columns.",
-            "`__shared__ float t8[8][9];` has 8 rows and one extra column. Yours has 32 rows and is named tile." ],
+            "`__shared__ float t16[16][17];` has 16 rows and one extra column. Yours has 32 rows and is named tile." ],
           "prompt":"Inside a kernel, declare tile: a shared table of floats with 32 rows and 33 columns. The kernel uses 32 columns to swap the rows and columns of a matrix. The extra one avoids bank conflicts.",
           "ctx":{"kind":"fn", "sig":"__global__ void _q()"},
           "assertion":{
@@ -10739,52 +10741,8 @@
     return `${trackLabel(req.track)} ${TIER_LABELS[req.tier]} ${state.countCompleteInTier(req.track, req.tier)}/${GATE_SIZE}`;
   }
 
-  /* ============================================================
-     SHARE CODE (v4.2) — progress as a short line: "GT1-" + base64url
-     of 54 bytes, 72 characters, for the 350-question bank (v4.5):
-       [0]      format version (1)
-       [1]      active track: 0 = none, i + 1 = TRACKS[i]
-       [2..3]   question-set tag: low 16 bits of CRC-32 over the
-                ordered question ids (big-endian), so a code made for a
-                different or reordered bank is refused
-       [4..5]   N = number of questions (big-endian)
-       [6..]    bitset, ceil(N / 8) bytes; bit i = question i in the
-                order TRACKS x TIER_ORDER x pool index, most significant
-                bit first; unused pad bits must be 0
-       [last 4] CRC-32 (IEEE) over every byte before it, big-endian
-     The CRC-32 is a CHECKSUM, NOT A SIGNATURE: it catches a mistyped or
-     cut-off code. Anyone can build a valid code claiming any progress,
-     and nothing client-side could stop that, so a code proves nothing.
-     A pasted code is untrusted input: length-capped before decoding,
-     alphabet-checked, every field validated, and decoding must give
-     back the exact same text (canonical form). Error messages never
-     repeat the pasted text.
-     v4.3 (D18): still GT1. The body length picks the bank table before
-     any other check: 47 characters = LEGACY_4, a v4.2 code over the
-     first four tracks (200 questions); 64 = LEGACY_6, a v4.3 / v4.4 code
-     over the six original tracks (300 questions); the current bank
-     (TRACKS, 350 questions with HIP: 72 characters) is the third table.
-     Each legacy table recomputes its set tag from its own ids.
-     v4.5 (HIP-SPEC H9, C1): two tables can share a body length (a bank
-     of 301-304 questions is 64 characters too, and while the HIP bank is
-     empty the current list IS LEGACY_6). decode keeps the tables whose
-     question count equals the header's N and whose set tag equals the
-     header's tag (both covered by the CRC); tables that remain have the
-     same id list, and the current one is taken. A decode carries
-     `legacy: 'v4.2' | 'v4.3' | false` and `tracks`, the table's track
-     list (completed holds only those tracks).
-     v5.0 (docs/v5/ENGINEERING.md 8.3): Absolute Beginner progress does not
-     fit in a GT1 code, and an older page would call a longer GT1 code "cut
-     off". So a state with such progress is written as "GT2-", 67 bytes, 90
-     characters. Bytes 0 to 49 are those of GT1 with version 2. Then
-       [50..51] set tag of the beginner list (begNames)
-       [52]     B = its length, 77
-       [53..62] bitset: per track in TRACKS order, items 1 to 10, then
-                "exam passed"; pad bits must be 0
-       [63..66] CRC-32
-     With no beginner bit set the code is GT1, as v4.5 writes it. A GT2 code
-     always covers the current bank: no release wrote one for another.
-     ============================================================ */
+  /* SHARE CODE (v4.2): progress as a short line, GT1 or GT2. A code is untrusted input and proves nothing: length-capped,
+     every field validated, no error repeats the text. The bytes, and which bank table reads a code: docs/SHARE-CODE.md. */
   const ShareCode = (() => {
     const PREFIX = 'GT1-', PREFIX2 = 'GT2-';
     const MAX_LEN = 160;   // far above a real code; checked before any decoding
@@ -12731,7 +12689,7 @@
       let pos = want.n ? at(want.n) : 0, note = '';
       if (!cleared && !d.includes(want.n)) {
         const undone = path.findIndex((p) => p.item && !d.includes(p.n));
-        if (want.n && pos !== undone) note = `Item ${want.n} opens after item ${path[undone].n}.${isNew ? '' : ` Here is item ${path[undone].n}.`}`;
+        if (want.n && pos !== undone) note = `The items open in order. Next is item ${path[undone].n}.`;
         pos = want.n ? undone : this._todo(path, track);
       }
       // Before any state changes, so Ctrl+C leaves things as they were.
@@ -12742,7 +12700,7 @@
         // Waits for Enter: page 1 would push it out of sight.
         const lines = [`These are the first steps in ${trackLabel(track)}. ${BEG_ABOUT}`,
           `Know the basics already? Type \`exam\`: ${BEG_EXAM_N} questions, ${BEG_EXAM_PASS} right opens Introductory.`,
-          (first ? 'You type at the bottom and press Enter. Three words always work here: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. ' : '') + 'Press Enter to start.'];
+          (first ? 'You type at the bottom and press Enter. Three words help at every question: `hint` gives you a nudge, `show` shows the answer after two tries, `back` goes back. You cannot break anything. ' : '') + 'Press Enter to start.'];
         this._show(app, -1);
         lines.forEach((t) => { app.writeln(''); this._say(app, t, C.reset); });
         app.writeln('');
@@ -12946,7 +12904,7 @@
       const cleared = begCleared(st, track), last = r.ok && (!it.steps || B.step >= it.steps.length - 1);
       st.recordAttempt(r.ok, { streak: false });
       app._sessGrade(app.currentQ, track, r.ok, last && !BegLog.get(track).d.includes(at.n));
-      const [head, ...rest] = r.ok ? r.detail.split('\n') : ['Not quite.', ...r.detail.split('\n')];
+      const [head, ...rest] = r.ok ? r.detail.split('\n') : ['Not quite.' + (it.blanks && it.blanks[1] ? ` Look at gap ${r.blank}.` : ''), ...r.detail.split('\n')];
       if (!r.ok && (it.steps || it.q)) rest.push('Up brings your line back.');
       if (!r.ok && B.misses === 1) rest.push(...[BookHost.stuck(app.currentQ.id)].filter(Boolean));
       this._say(app, (r.ok ? '✓ ' : '✗ ') + head, r.ok ? C.green : C.amber);
@@ -13102,7 +13060,7 @@
           return `· ${g.label}: ${[refs('page', /_r(\d)$/).s, items.s].filter(Boolean).join(', ')}.` + (go ? ` \`start ${track} beginner ${go}\`` : '');
         }), book = BookHost.weak(track, weak);
         if (book.length) lines.push('In the book:', ...book.map((s) => `· ${s.title}: \`book ${track} ${s.no}\``));
-        this._quit(app, ['Worth another look:', ...lines, `\`start ${track} beginner\` ${todo > 1 ? 'goes on with the ten steps' : 'takes you through the ten steps'}. Try the exam again any time: the questions change.`], said);
+        this._quit(app, ['Worth another look:', ...lines, `\`start ${track} beginner\` ${todo > 1 ? 'goes on with the ten steps' : 'takes you through the ten steps'}. Try the exam again any time with \`start ${track} beginner exam\`: the questions change.`], said);
         BookHost.again(book);
       }
       app._fx('achievements', earned);
@@ -14887,7 +14845,7 @@
       return deepEq(p.value, a.value, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-               '\n   got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
+               '\n  got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
       };
     }
     if (a.type === 'stdout') {
@@ -14895,8 +14853,8 @@
       const got = String(r.stdout || '').trim();
       return exp === got ? { ok:true } : {
         ok:false,
-        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
-               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+        detail:'the screen should show: ' + truncate(JSON.stringify(exp)) +
+               '\n  your code showed:       ' + truncate(JSON.stringify(got)),
       };
     }
     if (a.type === 'call' || a.type === 'expression') {
@@ -14905,7 +14863,7 @@
       return deepEq(p.value, a.expected, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-               '\n   got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
+               '\n  got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
       };
     }
     return { ok:false, detail:'unknown assertion type: ' + a.type };
@@ -15441,7 +15399,7 @@
       if (user.length > 1 && expected.length <= 1) {
         return { ok:false, detail:`your input returned ${user.length} result sets; submit a single statement (one query)` };
       }
-      if (uEmpty) return { ok:false, detail:'your query returned no result set' };
+      if (uEmpty) return { ok:false, detail:'your query found no rows. Check the spelling and the capitals' };
       if (eEmpty) return { ok:false, detail:'your query should not return a result set' };
       if (user.length !== expected.length) {
         return { ok:false, detail:`result set count: got ${user.length}, expected ${expected.length}` };
@@ -18157,7 +18115,7 @@
       const ownTier = review || pr;
       const tier = ownTier ? (tierOfQuestion(track, question.id) || this.state.getCurrentTier(track)) : this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
-      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> runs your code. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
+      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
       const tagText = review
         ? `${esc(trackUpper(track))} · review · ${esc(question.id)}`
         : pr && pr.kind === 'sprint'
@@ -18578,14 +18536,14 @@
       else res = deepEq(r.v, a.value) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-               '\n   got       ' + a.name + ' = ' + shown(r),
+               '\n  got       ' + a.name + ' = ' + shown(r),
       };
     } else if (a.type === 'stdout') {
       const exp = String(a.value).trim(), got = stdout.trim();
       res = exp === got ? { ok:true } : {
         ok:false,
-        detail:'expected stdout: ' + truncate(JSON.stringify(exp)) +
-               '\n   got stdout:      ' + truncate(JSON.stringify(got)),
+        detail:'the screen should show: ' + truncate(JSON.stringify(exp)) +
+               '\n  your code showed:       ' + truncate(JSON.stringify(got)),
       };
     } else if (a.type === 'call' || a.type === 'expression') {
       const expr = a.call || a.expression;
@@ -18593,7 +18551,7 @@
       else res = deepEq(r.v, a.expected) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-               '\n   got       ' + expr + ' == ' + shown(r),
+               '\n  got       ' + expr + ' == ' + shown(r),
       };
     } else if (a.type === 'approx') {
       if (!r) res = { ok:false, detail:"approx assertion needs 'name' or 'expression'" };
@@ -20415,21 +20373,27 @@
      * are normalize()d; the token is the identifier run holding the first
      * character where the learner's text leaves the key's (else that one
      * character), cut to 40 characters. An identifier the learner cut short
-     * (`tru` for `true`) is that token. When the learner's text is a prefix
-     * of the key, it is the learner's last token. It never includes the
+     * (`tru` for `true`, `0` for `0.08`) is that token. A type that only the
+     * key writes (`let v: Vec<i32> = `) is skipped, unless nothing else
+     * differs. When the learner's text is a prefix of the key, it is the
+     * learner's last token. It never includes the
      * shared prefix, so the message cannot quote the key. Mirrors
      * first_diff_span in tests/qa_harness.py (rust_engine_parity.py checks). */
     static _firstDiffSpan(userRaw, structure) {
       // Code points, as in Python: a lone surrogate must never be quoted.
       const u = Array.from(RustEngine.normalize(userRaw));
-      const k = Array.from(RustEngine.normalize(structure));
+      let k = Array.from(RustEngine.normalize(structure));
       if (!u.length) return '';
       const isId = (c) => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c === '_';
-      const n = Math.min(u.length, k.length);
-      let i = 0;
-      while (i < n && u[i] === k[i]) i += 1;
+      const diff = (b) => { let j = 0; while (j < u.length && j < b.length && u[j] === b[j]) j += 1; return j; };
+      let i = diff(k);
+      const type = u[i] === '=' && /^:[^:=][^=]*(?==)/.exec(k.slice(i).join(''));
+      if (type) {
+        const bare = k.slice(0, i).concat(k.slice(i + type[0].length)), j = diff(bare);
+        if (j < Math.max(u.length, bare.length)) { k = bare; i = j; }
+      }
       if (i >= u.length) i = u.length - 1;
-      else if (i > 0 && i < k.length && isId(u[i - 1]) && isId(k[i])) i -= 1;  // `tru` for `true`
+      else if (i > 0 && i < k.length && isId(u[i - 1]) && (isId(k[i]) || k[i] === '.')) i -= 1;
       if (u[i] === ' ' && i + 1 < u.length) i += 1;
       let s = i, e = i;
       if (isId(u[i])) {
@@ -26139,7 +26103,7 @@
     }
 
     /** Detectors 14-20 (spec 2.8). The key decides what each one looks for. */
-    static _profileDetect(L, K) {
+    static _profileDetect(L, K, q, env, toks) {
       const li = L.info && L.info.cuda, ki = K.info && K.info.cuda;
       if (!li || !ki) return null;
       // 14 kernel return
@@ -26155,7 +26119,7 @@
         return 'no bounds check: threads past ' + nm + ' write out of range';
       }
       // 17 blockIdx
-      if (ki.blockIdx && !li.blockIdx) return 'every block computes the same indices';
+      if (ki.blockIdx && !li.blockIdx) return toks.some((t, i) => t.v === 'blockIdx' && (toks[i + 1] || {}).v !== '.') ? 'blockIdx holds three numbers: write blockIdx.x' : 'every block computes the same indices';
       // 18 memcpy order
       for (const lc of li.copies) {
         const kc = ki.copies.find((c) => c.name === lc.name && c.a0 === lc.a1 && c.a1 === lc.a0 && c.a0 !== c.a1);
@@ -29585,7 +29549,7 @@
         flush();
         if (this._busy) return; // an earlier Enter in this chunk started a command
         if (code === 13) {
-          this._onEnter();
+          this._onEnter(data.length > 1);
         } else if (code === 9) {
           this.handleTab();
         } else if (code === 127 || code === 8) {
@@ -29795,6 +29759,7 @@
       }
       this._cursorToInputEnd();
       this.writeln('^C');
+      if (this.mode === 'TRACK' && !this._scratch && !this._practice && !(this._beg && this._beg.mode === 'exam')) this.writeWrapped(`  ${this.C.dim}Type \`start ${this.state.getActiveTrack()}\` to go on.${this.C.reset}`);
       this._exitCurrentContext();
     }
 
@@ -29849,18 +29814,27 @@
      *  - TRACK mode, single-line meta-command (exit, hint, …): run it.
      *  - TRACK mode otherwise: insert a newline. Code runs with Ctrl+Enter.
      *  - IDLE / other modes: Enter submits the line. */
-    _onEnter() {
+    _onEnter(pasted) {
       if (this._busy) return;
       if (this._beg && !BeginnerFlow.typing(this)) { this.doSubmit(); return; }
       if (this.mode === 'TRACK') {
-        const meta = this._tryMetaCommand(this.inputBuffer);
+        let meta = this._tryMetaCommand(this.inputBuffer), draft = '';
+        // Also alone on the last line, or right behind the answer that a wrong grade left here.
+        const w = !meta && !pasted && this.cursorPos === this.inputBuffer.length && /^([^]*?)(hint|show|reveal|back|help|concepts|exit)$/i.exec(this.inputBuffer);
+        if (w && (w[1] === this._kept || w[1].endsWith('\n')) && (this.currentQ || w[2].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[2]); draft = w[1].trimEnd(); }
         if (meta) {
+          const q = this.currentQ;
           this.write('\r\n');
           this.inputBuffer = '';
           this.cursorPos = 0;
           this.renderedLines = 1;
-          this._pushHistory(meta);
-          this._runBusy('', (seq) => this.handleAnswer(meta, seq));
+          this._pushHistory(draft || meta);
+          this._runBusy('', (seq) => this.handleAnswer(meta, seq)).then(() => {
+            if (!draft || (this._beg && /^(show|reveal)$/i.test(meta) && BeginnerFlow.canShow(this)) || this.currentQ !== q || this.inputBuffer) return;
+            this.inputBuffer = this._kept = draft;
+            this.cursorPos = draft.length;
+            this.redrawInput();
+          });
           return;
         }
         // Insert \n at cursor position. If cursor is at end, fast path; else redraw.
@@ -29892,6 +29866,7 @@
       if (this._beg) trimmed = trimmed.replace(/^`(.*)`$/, '$1').trim();   // typed as the page prints it
       if (!trimmed || trimmed.includes('\n')) return null;
       const lower = trimmed.toLowerCase();
+      if (lower === 'show' && !this._beg && this.currentQ) return 'reveal';
       const track = this._scratch ? this._scratch.track : this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
       const metaWords = ['exit','quit','hint','reveal','schema','help','clear','cls',
@@ -29932,7 +29907,7 @@
       const buf = this.inputBuffer;
       if (!buf.trim()) {
         this.term.write('\r\n');
-        this.writeWrapped(this.C.dim + '  Type your query first, then Run.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Type your answer first, then Run.' + this.C.reset);
         this.writePrompt();
         return;
       }
@@ -29958,7 +29933,7 @@
       if (aborted) return;
       // Preserve the user's buffer so they can edit or Submit without retyping.
       // runPreview() ended with writePrompt(), so set the caret after it.
-      this.inputBuffer = buf;
+      this.inputBuffer = this._kept = buf;
       this.cursorPos = buf.length;
       this.redrawInput();
     }
@@ -30174,6 +30149,7 @@
       // v5.0 (LQ1): the first questions of C++ know the usual slips. Only the text changes, never the verdict.
       const slip = result.ok ? '' : GuidedEngine._coach(q, userInput);
       if (slip) result = { ...result, detail: slip };
+      else if (!result.ok) result.detail = String(result.detail || '').replace(/^structure mismatch(: first difference)?/, 'This differs from what the task asks for');
 
       this.state.recordAttempt(result.ok);
       Stats.grade(track, !!result.ok);   // E2-2: per-day attempts (never throws)
@@ -30236,11 +30212,11 @@
         this.state.logActivity('incorrect', q.id);
         this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
         if (result.detail) this.writeWrapped(`  ${this.C.dim}${result.detail}${this.C.reset}`);
-        this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Revise your answer below and try again.' + this.C.reset);
         this._noteMiss(q);
         this._writeEarned(earned);
         this._fx('achievements', earned);
-        this.inputBuffer = userInput;
+        this.inputBuffer = this._kept = userInput;
         this.ui.renderAll(this);
         this.updateActionBar();
         // writePrompt() zeroes cursorPos, so the caret must be restored AFTER
@@ -30281,11 +30257,11 @@
       this.state.logActivity('incorrect', q.id + ' review');
       this.writeln(this.C.red + '  ✗ Incorrect.' + this.C.reset);
       if (result.detail) this.writeWrapped(`  ${this.C.dim}${result.detail}${this.C.reset}`);
-      this.writeWrapped(this.C.dim + '  Revise your answer and try again (your query is preserved below).' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  Revise your answer below and try again.' + this.C.reset);
       this._noteMiss(q);
       this._writeEarned(earned);
       this._fx('achievements', earned);
-      this.inputBuffer = userInput;
+      this.inputBuffer = this._kept = userInput;
       this.ui.renderAll(this);
       this.updateActionBar();
       this.writePrompt();
@@ -31465,7 +31441,7 @@
         ['work_orders', 'id, vehicle_id, mechanic_id, status, total_cost'],
       ];
       rows.forEach(([n,c]) => this.writeln(`  ${this.C.amber}${n.padEnd(14)}${this.C.reset}${this.C.dim}( ${c} )${this.C.reset}`));
-      this.writeWrapped(this.C.dim + '  Seed: 10 customers (2 with NULL phone), 6 mechanics, 11 vehicles, 15 work_orders.' + this.C.reset);
+      this.writeWrapped(this.C.dim + '  10 customers (2 without a phone number), 6 mechanics, 11 vehicles, 15 work_orders.' + this.C.reset);
       this.writeln('');
     }
 
@@ -31784,13 +31760,14 @@
           if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  Error:' + this.C.reset);
-            res.error.split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
+            this.writeWrapped('  ' + this.C.dim + res.error + this.C.reset);
             this.writePrompt(); return;
           }
           const hasStdout = res.stdout && res.stdout.length;
           if (hasStdout) {
-            this.writeln(this.C.label + '  stdout:' + this.C.reset);
-            res.stdout.replace(/\n$/, '').split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
+            const shape = REVEAL_ENGINES.includes(track);
+            this.writeWrapped('  ' + this.C.label + (shape ? trackLabel(track) + ' does not run on this page. The check reads your answer like this:' : 'the screen shows:') + this.C.reset);
+            (shape ? res.stdout.replace(/^.*\n(normalized: )?/, '') : res.stdout).replace(/\n$/, '').split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
           }
           if (res.probe) {
             if (res.probe.undef) {
@@ -32178,7 +32155,7 @@
     renderSqlTable(columns, rows) {
       this.writeln('');
       if (!columns || columns.length === 0 || !rows) {
-        this.writeln(this.C.dim + '  (no result set)' + this.C.reset);
+        this.writeln(this.C.dim + '  (no rows)' + this.C.reset);
         this.writeln('');
         return;
       }

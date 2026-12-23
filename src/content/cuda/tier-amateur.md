@@ -48,8 +48,8 @@
 
 # MEMORY OF ITS OWN
 
-  The GPU has its own memory. A kernel cannot read a row that is stored
-  in the memory of the host. So a program does five things:
+  The GPU has its own memory. A kernel cannot read an ordinary row in the
+  memory of the host. So a program does five things:
 
       1  make room on the device
       2  copy the data in

@@ -12,7 +12,8 @@
  *    (default REV 43a2c1f, whose CppEngine / CudaEngine are v4.5.0's; needs
  *    git history. Local only since v4.5.0: the CI job was for the HIP refactor) and the new ones from the working tree. Both are
  *    evaluated with the working tree's src/grade-helpers.js, so the harness
- *    first checks that file is unchanged since REV, and that the cpp / cuda
+ *    first checks that file is unchanged since REV (cleanError aside: no
+ *    pattern engine calls it), and that the cpp / cuda
  *    question JSON is byte-identical in both templates, prompts and hints left out. Questions come from
  *    the new template. Inputs per track:
  *      own      every structure, structure_alt, qa accept and qa reject
@@ -395,7 +396,10 @@ try {
   die('cannot read ' + args.base + ' from git (' + String(e.stderr || e.message).trim().split('\n')[0]
     + '): the harness needs the history, e.g. actions/checkout with fetch-depth: 0');
 }
-if (lf(oldHelpers) !== lf(fs.readFileSync(GRADE_HELPERS, 'utf8'))) {
+// Error texts of Python, JavaScript and SQL only: it may change, as long as no pattern engine uses it.
+const noErrors = (src) => lf(src).replace(/\n( *)function cleanError\([^]*?\n\1\}\n/, '\n');
+const engines = (tpl) => tpl.slice(tpl.indexOf('  class CppEngine {'), tpl.indexOf('  class TerminalApp {'));
+if (noErrors(oldHelpers) !== noErrors(fs.readFileSync(GRADE_HELPERS, 'utf8')) || [oldTplText, fs.readFileSync(path.join(REPO, 'src/index.template.html'), 'utf8')].some((t) => !engines(t) || /\bcleanError\b/.test(engines(t)))) {
   die('src/grade-helpers.js changed since ' + args.base + ': both engine sets are evaluated with the working-tree copy, so the comparison would not hold');
 }
 const tmpFile = path.join(os.tmpdir(), 'engine_diff_base_' + process.pid + '.html');
@@ -586,7 +590,7 @@ function inputsFor(track, E, qs) {
 
 
 const t0 = Date.now();
-console.log('engine_diff: base ' + args.base + ' vs working tree; src/grade-helpers.js unchanged; ' + TRACKS.join('/') + ' question JSON identical but for prompts and hints');
+console.log('engine_diff: base ' + args.base + ' vs working tree; src/grade-helpers.js unchanged but for cleanError; ' + TRACKS.join('/') + ' question JSON identical but for prompts and hints');
 const oldLines = [], newLines = [];
 const found = [];
 const seenExpected = new Set();

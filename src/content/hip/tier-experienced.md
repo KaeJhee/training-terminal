@@ -348,7 +348,7 @@
                               n);
 
   join starts only when fade is done. The host does not wait at all.
-  The 0 in <<purple>>hipStreamWaitEvent<</purple>> is a flag that is always 0.
+  The 0 in <<purple>>hipStreamWaitEvent<</purple>> means: nothing special.
 
 # EXAMPLE 7
 
