@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Z6mmJGf6TOEhFlQSvpDGjP2pKyGU33bNB4KUEQr8mlg=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1BzIPi2CQMUJdiBmwnLid+ZSUJEKppB8j+cHXzKBjsw=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -20739,21 +20739,27 @@ function stringifyArg(v) {
      * are normalize()d; the token is the identifier run holding the first
      * character where the learner's text leaves the key's (else that one
      * character), cut to 40 characters. An identifier the learner cut short
-     * (`tru` for `true`) is that token. When the learner's text is a prefix
-     * of the key, it is the learner's last token. It never includes the
+     * (`tru` for `true`, `0` for `0.08`) is that token. A type that only the
+     * key writes (`let v: Vec<i32> = `) is skipped, unless nothing else
+     * differs. When the learner's text is a prefix of the key, it is the
+     * learner's last token. It never includes the
      * shared prefix, so the message cannot quote the key. Mirrors
      * first_diff_span in tests/qa_harness.py (rust_engine_parity.py checks). */
     static _firstDiffSpan(userRaw, structure) {
       // Code points, as in Python: a lone surrogate must never be quoted.
       const u = Array.from(RustEngine.normalize(userRaw));
-      const k = Array.from(RustEngine.normalize(structure));
+      let k = Array.from(RustEngine.normalize(structure));
       if (!u.length) return '';
       const isId = (c) => (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c === '_';
-      const n = Math.min(u.length, k.length);
-      let i = 0;
-      while (i < n && u[i] === k[i]) i += 1;
+      const diff = (b) => { let j = 0; while (j < u.length && j < b.length && u[j] === b[j]) j += 1; return j; };
+      let i = diff(k);
+      const type = u[i] === '=' && /^:[^:=][^=]*(?==)/.exec(k.slice(i).join(''));
+      if (type) {
+        const bare = k.slice(0, i).concat(k.slice(i + type[0].length)), j = diff(bare);
+        if (j < Math.max(u.length, bare.length)) { k = bare; i = j; }
+      }
       if (i >= u.length) i = u.length - 1;
-      else if (i > 0 && i < k.length && isId(u[i - 1]) && isId(k[i])) i -= 1;  // `tru` for `true`
+      else if (i > 0 && i < k.length && isId(u[i - 1]) && (isId(k[i]) || k[i] === '.')) i -= 1;
       if (u[i] === ' ' && i + 1 < u.length) i += 1;
       let s = i, e = i;
       if (isId(u[i])) {
