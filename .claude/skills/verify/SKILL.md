@@ -16,6 +16,7 @@ The draft is cheap; the check is the product. Finish with evidence: the command 
 
 - Success is a line that starts with `SUITE-OK`. Anything else is not green: for each line that is not `exit 0`, read `.tmp/suite/<its number>.log`.
 - `quick` leaves out the answer-leak check, which takes minutes. After a change to a lesson, hint, book or question run `node tests/answer_leak.mjs` too.
+- In a synced folder (OneDrive and the like) `full` tests a copy of the last commit in `~/.cache/ghost-training/check`, so commit first; the logs are there too.
 - The full run is long. Start it in the background, and give each checkout its own port.
 - The first full run on a computer fetches compiler answers from Compiler Explorer and keeps them. It may send only code that is in this repository.
 - The suite runs `build.py`. Commit the built files it changes together with their source.

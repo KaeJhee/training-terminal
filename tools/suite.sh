@@ -18,6 +18,15 @@ PY=${PYTHON:-}
 [ -n "$PY" ] || { python3 -c "" >/dev/null 2>&1 && PY=python3 || PY=python; }
 TOOLS=$(native "${GTT_TOOLS:-$HOME/.cache/ghost-training}")
 CE=${CE_CACHE:-$TOOLS/ce}
+# A sync client marks folders read-only and holds files while it copies them, and the
+# guards build and delete many. So a full run in such a folder tests a clean copy.
+if [ "$MODE" = full ]; then case "$PWD" in *OneDrive*|*Dropbox*|*"Google Drive"*)
+  [ -z "$(git status --porcelain)" ] || { echo "commit first: the full run tests a copy of the last commit"; git status --short; echo SUITE-FAIL; exit 2; }
+  COPY="$TOOLS/check"; rm -rf "$COPY"; mkdir -p "$TOOLS"
+  git clone -q "$PWD" "$COPY" || { echo SUITE-FAIL; exit 2; }
+  echo "synced folder: testing $(git rev-parse --short HEAD) in $COPY"
+  exec sh "$COPY/tools/suite.sh" full "$PORT"
+esac; fi
 LOGS=${SUITE_LOGS:-.tmp/suite}
 export PYTHONIOENCODING=utf-8
 export PLAYWRIGHT_MODULE="${PLAYWRIGHT_MODULE:-$TOOLS/pw/node_modules/playwright/index.js}"

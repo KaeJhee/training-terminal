@@ -8,7 +8,7 @@
  * Needs Python, as build.py does. It runs its own server. Exit 0 when every check is green.
  */
 import fs from 'fs';
-import { pathToFileURL } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { begSeed } from './lib/beg_seed.mjs';
 import { bookSite } from './lib/book_site.mjs';
 
@@ -1456,7 +1456,7 @@ await part('T19', 'the palette and the update banner over the reader', async () 
 
 /* ---------- the book that is being written ---------- */
 await part('WRITTEN', 'from the welcome page through every written chapter by the Next link, wide and dark, narrow and on paper', async () => {
-  const real = await bookSite({ content: new URL('../src/content', import.meta.url).pathname.replace(/^\/(?=[A-Za-z]:)/, '') });
+  const real = await bookSite({ content: fileURLToPath(new URL('../src/content', import.meta.url)) });
   const secs = real.book.chapters.flatMap((c) => c.sections).filter((s) => s.blocks.length);
   check(secs.length >= 48, 'chapters 1 to 5 are there', secs.length);
   for (const [width, theme] of [[1280, 'ghost'], [375, 'paper']]) {
