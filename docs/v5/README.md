@@ -98,7 +98,7 @@ Total about 19.3M (16.5M before the reviews; the growth is chunks 4, 9 and 12, t
 1. Version sites: footer, `CONTENT BUNDLE` comment, mobile and desktop boot banners, README badge, `CHANGELOG.md` entry with md5s (now also `beginner-bundle.js`, `book-reader.js`, `book-reader.css`, `books/*`), `CACHE` in `sw.js`.
 2. Totals: "350 graded questions" stays true for the core. Add "plus a 10-step Absolute Beginner tier per track" to `og:description`, the README's totals line and `help`. Grep `350`, `five tiers`, `seven` and `GT1`, and justify each hit.
 3. `og.png` with `tools/og_shot.mjs` (the rail has a new row), `og:image:alt`, README screenshots.
-4. `CLAUDE.md`: storage table, share codes, new files, lints, commands, and the exception that book files are not in `PRECACHE` (RP6).
+4. `docs/ARCHITECTURE.md` and `docs/COMMANDS.md` (rules in `CLAUDE.md`): storage table, share codes, new files, lints, commands, and the exception that book files are not in `PRECACHE` (RP6).
 5. CHANGELOG downgrade note: "v4.5 ignores Absolute Beginner progress and cannot read GT2 codes". If L-20's hallway test was not done, the release notes say so.
 6. Review by an agent that built none of it; findings fixed.
 7. Tag after every job is green on `main` and Pages has deployed.

@@ -5669,7 +5669,7 @@ if (!process.env.SKIP_PYTHON) {
       await reload8();
       r = await state8('v4.3.0 reset + n=1');
       if (r.hip || r.mirror) fails.push('v4.3.0 reset then a ledger write: HIP came back ' + JSON.stringify(r));
-      // (e2) Known limit (fix round, persistence m1; CLAUDE.md "Still open
+      // (e2) Known limit (fix round, persistence m1; docs/ARCHITECTURE.md "Still open
       // (rare)"): the same v4.3.0 reset that NO v4.5 tab sees, then enough
       // answers graded there that its new ledger reaches n >= ln, before the
       // next v4.5 merge. The lineage holds again, so the mirrored HIP qids
@@ -5681,12 +5681,12 @@ if (!process.env.SKIP_PYTHON) {
       await p8.evaluate((n) => localStorage.setItem('ghost.learn.v1', JSON.stringify({ v: 1, n: Math.max(1, n), items: {} })), ln);
       await reload8();
       r = await state8('v4.3.0 reset unseen + n >= ln');
-      if (r.hip !== want2 || r.cpp) limitFails.push('known limit changed: ' + JSON.stringify(r) + ' (want HIP ' + want2 + ' back, cpp 0); if this is a fix, update CLAUDE.md, the ProgressMirror comment and this check');
+      if (r.hip !== want2 || r.cpp) limitFails.push('known limit changed: ' + JSON.stringify(r) + ' (want HIP ' + want2 + ' back, cpp 0); if this is a fix, update docs/ARCHITECTURE.md, the ProgressMirror comment and this check');
       // (c2) After a v4.5 import (one HIP item), a stale v4.4 save brings
       // back nothing from before the import. (The import cleared the ledger,
       // so the lineage fails and the imported item itself is not protected
       // from that stale save either: the trade-off cpp / cuda have with a
-      // stale v4.3.0 tab, documented in CLAUDE.md.)
+      // stale v4.3.0 tab, documented in docs/ARCHITECTURE.md.)
       await seed();
       await p8.evaluate((hip) => {
         const app = window.__ghost.app;

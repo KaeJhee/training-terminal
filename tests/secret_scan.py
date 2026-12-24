@@ -11,7 +11,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SKIP_DIRS = {'.git', 'node_modules', 'vendor', '.work', '.claude', '__pycache__'}
+# Folder names below ROOT. Of .claude only skills/ is public, so only that is read.
+SKIP_DIRS = {'.git', 'node_modules', 'vendor', '.work', 'worktrees', '__pycache__'}
 SKIP_SUFFIXES = {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.woff', '.woff2', '.wasm', '.zip'}
 
 # Patterns are built at runtime so this file does not contain a literal token.
@@ -30,7 +31,11 @@ def iter_files():
     for path in ROOT.rglob('*'):
         if not path.is_file():
             continue
-        if any(part in SKIP_DIRS for part in path.parts):
+        # Relative to ROOT: a checkout inside a folder called .claude is scanned too.
+        parts = path.relative_to(ROOT).parts
+        if any(part in SKIP_DIRS for part in parts):
+            continue
+        if parts[0] == '.claude' and parts[1] != 'skills':
             continue
         if path.suffix.lower() in SKIP_SUFFIXES:
             continue
@@ -42,7 +47,9 @@ def iter_files():
 def main():
     compiled = [(name, re.compile(pat)) for name, pat in RULES]
     hits = []
+    files = 0
     for path in iter_files():
+        files += 1
         try:
             text = path.read_text(encoding='utf-8')
         except (UnicodeDecodeError, OSError):
@@ -55,7 +62,10 @@ def main():
         print('secret scan failed:')
         print('\n'.join(hits))
         return 1
-    print('secret scan clean')
+    if not files:
+        print('secret scan failed: no file was read')
+        return 1
+    print(f'secret scan clean ({files} files)')
     return 0
 
 

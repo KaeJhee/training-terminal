@@ -21,6 +21,7 @@ src.zip
 
 # Agent scratch
 .work/
-.claude/
+.claude/*
+!.claude/skills/
 __pycache__/
 *.pyc
