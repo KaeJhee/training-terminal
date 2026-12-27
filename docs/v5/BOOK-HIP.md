@@ -531,6 +531,6 @@ Taken already, without any change to the tools: `book.json` with all 57 ids, `te
 
 1. *CPU-only programs with an output in a HIP book.* The frame said "no output unless recorded on a GPU". I read that as a rule about GPU code. Default: H-20. If the answer is no, the 13 vary cells become predicts with the same sums.
 2. *`hip_intro_05` sits in `intro.errors`*, and its list of assumed ideas names the stream, whose home is three sections later in the same chapter. The answer does not need it. Default: leave it.
-3. *One world with the CUDA book?* The CUDA plan was not there to compare when I wrote this. Default: the integrator checks that no other book uses a stadium.
+3. *The world.* I compared the drafts of the other five plans on 26 December 2026: the CUDA book plays in a postal sorting hall at night, and none of the five uses a stadium. Default: keep the ground.
 4. *Barrier in chapter 3.* The lessons bring `__syncthreads()` later. LDS without it would teach a mistake, so the book has it in `ama.lds`. Default: keep.
 5. *The scan `int.trades` before the bit signs.* The question on hipify needs the xor shuffle at Intermediate, the signs come at Experienced. Default: H-34.
