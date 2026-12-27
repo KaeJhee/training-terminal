@@ -407,7 +407,7 @@ You can now give all threads a short list to read. <<qid:cuda_int_03>> makes a b
 choose: Who fills constant memory?
   ( ) The first thread | Threads only read it.
   (x) The host | Yes, before the launch.
-  ( ) Each block, for itself | There is one board for all.
+  ( ) Every team hangs up its own | There is one board for all.
 choose: When is reading it quickest?
   (x) When all threads read the same place | Yes. One look serves them all.
   ( ) When every thread reads another place | That takes many looks.
@@ -1015,7 +1015,7 @@ why: That skips one team only.
 
 ```widget cell id=big-steps
 title: Down the rows
-task: Another kernel walks down the rows of a tall sheet, so it counts with y. Make an int called step: the number of threads in the whole grid, in the y direction.
+task: Another kernel walks down the rows of a tall sheet, so it counts with y. Make an int called step. It counts all threads of the shift, in the y direction.
 ctx: fn __global__ void _q()
 start: int step =
 key: int step = blockDim.y * gridDim.y;
