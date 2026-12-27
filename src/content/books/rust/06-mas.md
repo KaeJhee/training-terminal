@@ -31,23 +31,19 @@ empty again
 
 What lies in `b` is an address. The point follows it for you, so `b.seats` works as always. For the whole value you write `*b`, as you do with a loan. But a `Box` is no loan. It owns the thing, and when `b` goes, the thing goes with it. You never have to clear out the shed yourself.
 
-```widget scene id=shed follows=in-the-shed
+```widget scene id=shed
 title: A ticket and a boat
 step: The boat goes into the shed. The ticket stays on the desk.
-  line: 2
   stack b -> A new
   heap A Boat seats=2 afloat=true new
 step: b.seats follows the address and reads the field.
-  line: 6
   stack b -> A read
   heap A Boat seats=2 afloat=true read
   screen 2
 step: The brace closes. The ticket goes, and it takes the boat with it.
-  line: 7
   stack b gone
   heap A Boat gone
 step: Nobody had to clear out the shed.
-  line: 8
   tile desk "empty"
   tile shed "empty"
   screen empty again
@@ -147,6 +143,8 @@ impl Loud for Siren {
 }
 ```
 
+Try a plain row first:
+
 ```rust body id=two-kinds uses=loud error="E0308 mismatched types"
 let row = vec![
     Siren { wails: 2 },
@@ -195,21 +193,18 @@ A `dyn Loud` is a [[trait-object|trait object]]. All that is known about it is w
 
 With the open types of the last chapter, the compiler settles that before the program runs. Here it cannot, because the row is mixed. So each ticket has a second note on it, which says where the methods of this type are. The program looks there while it runs. That is the `dyn`: dynamic, settled on the way.
 
-```widget scene id=mixed-row follows=eight-sharp
+```widget scene id=mixed-row
 title: Same call, two answers
 step: The row holds two tickets, S and G. Behind them lie two types.
-  line: 7
   row row S G
   heap S Siren wails=2 new
   heap G Gull fish=3 new
 step: The first round. The ticket leads to a siren, so its own methods run.
-  line: 10
   row row S!read G
   heap S Siren wails=2 read
   heap G Gull fish=3
   screen 2x weee
-step: The same line again. This time the gull's methods run.
-  line: 10
+step: The second round. Now the gull's methods run.
   row row S G!read
   heap S Siren wails=2
   heap G Gull fish=3 read
@@ -307,27 +302,23 @@ The first line is new. `Rc` lives at the address `std::rc::Rc`. With [[use-decla
 
 `drop` hands in a key before its time. Without that, it happens at the closing brace.
 
-```widget scene id=keys follows=two-keys
+```widget scene id=keys
 title: Count the keys
 step: One chart, one owner.
-  line: 3
   stack marit -> A new
   heap A String text=chart new
   meter owners 1/2
 step: A second key. The chart is still the only one.
-  line: 6
   stack marit -> A
   stack odd -> A new
   heap A String text=chart
   meter owners 2/2 write
 step: Odd hands his in. The chart stays, for Marit has a key.
-  line: 9
   stack marit -> A
   stack odd gone
   heap A String text=chart
   meter owners 1/2 write
 step: One owner is left.
-  line: 11
   stack marit -> A read
   heap A String text=chart read
   meter owners 1/2
@@ -468,26 +459,25 @@ println!("{}", n);
 9
 ```
 
-`lock` waits until the key is free. What you get is a guard, here `n`, and `*n` is the value. The lock opens again when the guard is dropped, so at the closing brace. It is not like a loan, which ends at its last use. Without the inner braces, `main` would keep the key and wait at `join`, while Tamsin waits for the key.
+`lock` waits until the key is free. What you get is a guard, here `n`, and `*n` is the value. The lock opens again when the guard is dropped, so at the closing brace. It is not like a loan, which ends at its last use. Without the inner braces, `main` might keep the key and wait at `join`, while Tamsin waits for the key.
 
-```widget scene id=rowers follows=two-rowers
+```widget scene id=rowers
 title: One key, two rowers
 step: Both are under way. Who comes first is luck. This is one way it can go.
-  line: 12
   lane main "on the way"
   lane tam "on the way" new
 step: Tamsin has the key. main has to wait at the door.
-  line: 14
   lane main "waits" wait
   lane tam "4 + 3 is 7" write
+  expr {*n += 3}
 step: Her brace closes, and the lock opens. Now it is main's turn.
-  line: 15
   lane main "7 + 2 is 9" write
+  expr {*n += 2}
   lane tam "done"
 step: main joins her. Only then does it read.
-  line: 19
   lane main "reads 9" read
   lane tam "done"
+  expr tam.{join()}
   screen 9
 ```
 
@@ -1031,8 +1021,9 @@ fill: Take the pair apart. What stands between the bars?
 
 Marit has written down how high the tide came each day. Which day was the worst? For whole numbers you write `.max()` behind `.iter()`. For numbers with a point:
 
-```rust body id=no-order error="Ord` is not satisfied"
-let tides = vec![2.5, 4.0, 3.5];
+```rust body id=no-order error="E0277 the trait bound `f64: Ord` is not satisfied"
+let tides: Vec<f64> =
+    vec![2.5, 4.0, 3.5];
 let top = tides.iter().max();
 ```
 

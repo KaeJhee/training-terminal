@@ -179,23 +179,20 @@ What is [[self-parameter|self]]? It is the value in front of the point. In `tern
 
 The point does you another favour. The method wants a loan, but you write `tern`, and not `&tern`. Rust lends the boat out for you. It did the same for `pots.push(6)`, long ago.
 
-```widget scene id=who-is-asking follows=five-people
+```widget scene id=who-is-asking
 title: Who is self?
 step: Two boats, built from one drawing.
-  line: 4
   object tern Boat seats=8 afloat=true
   object skiff Boat seats=2 afloat=true new
-step: The Tern stands in front of the point. So self is the Tern.
-  line: 7
+step: The Tern stands in front of the point. So self is the Tern, and 5 is at most 8.
   object tern Boat seats=8 afloat=true read
   object skiff Boat seats=2 afloat=true
-  expr 5 <= {8}
+  expr {tern}.takes(5)
   screen true
-step: The same function. This time self is the skiff.
-  line: 8
+step: The same function. This time self is the skiff, and 5 is more than 2.
   object tern Boat seats=8 afloat=true
   object skiff Boat seats=2 afloat=true read
-  expr 5 <= {2}
+  expr {skiff}.takes(5)
   screen false
 ```
 
