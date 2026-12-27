@@ -76,30 +76,28 @@ step: Four finds. The wish: black or red, and worth more than 8.
     "garden gnome" red 15
     tuba gold 240
 step: No brackets: AND goes first. Red, and more than 8. That is the gnome.
-  tile first "colour = 'red' AND worth > 8" new
+  tile now "colour = 'red' AND worth > 8" new
   table finds thing colour worth
     umbrella black 6
     "left glove" red 2
     "garden gnome" red 15 read
     tuba gold 240
 step: Then OR lets in everything black, at any price. A cheap umbrella slips through.
-  tile first "colour = 'red' AND worth > 8"
-  tile then "OR colour = 'black'" new
+  tile now "OR colour = 'black'" new
   table finds thing colour worth
     umbrella black 6 read
     "left glove" red 2
     "garden gnome" red 15 read
     tuba gold 240
 step: With brackets, OR goes first. Three are black or red.
-  tile first "colour = 'black' OR colour = 'red'" new
+  tile now "colour = 'black' OR colour = 'red'" new
   table finds thing colour worth
     umbrella black 6 read
     "left glove" red 2 read
     "garden gnome" red 15 read
     tuba gold 240
 step: Then AND asks for their worth. The gnome is left, as we wished.
-  tile first "colour = 'black' OR colour = 'red'"
-  tile then "AND worth > 8" new
+  tile now "AND worth > 8" new
   table finds thing colour worth
     umbrella black 6
     "left glove" red 2
@@ -140,9 +138,9 @@ reject: SELECT id, station_id FROM finds WHERE colour = 'green';
 reject: SELECT * FROM finds WHERE thing = 'umbrella' AND colour = 'green';
 expect: 4 | 3
 coach: \b[Oo][Rr]\b => OR is happy with one yes. You need two.
-coach: ^\s*\w+\s+(?!id\s*,\s*station_id\s) => Show id and station_id, in this order.
-coach: ^(?![\s\S]*\bcolour\b) => Those are umbrellas of any colour.
-coach: ^(?![\s\S]*\bthing\b) => The green ones, yes. One of them has feathers.
+coach: ^\s*\w+\s+(?!id\s*,\s*station_id\s) => Show two columns: id, then station_id.
+coach: ^(?![\s\S]*\bcolour\b) => Where is the test for the colour?
+coach: ^(?![\s\S]*\bthing\b) => Every green thing? One has feathers.
 miss: Two whole tests, with AND between them.
 ```
 
@@ -294,9 +292,10 @@ reject: SELECT thing FROM finds WHERE colour IN ('blue, white');
 expect:
   false teeth
   left glove
+coach: Blue|White|BLUE|WHITE => Small letters, as in the table.
 coach: '\s*\w+\s*,\s*\w+\s*' => Each colour needs its own quote marks.
-coach: [Nn][Oo][Tt] => That shows all the other colours.
-coach: \* => Only the thing, please.
+coach: [Nn][Oo][Tt] => That shows the other colours.
+coach: \*|thing\s*, => Only the thing, please.
 miss: Two texts in the brackets, with a comma between them.
 ```
 
@@ -476,6 +475,7 @@ step: The parrot: neither yes nor no. Nobody can tell.
     tuba 240
     parrot NULL read
 step: Without a yes, the parrot leaves as well.
+  fork "worth > 30?" open
   table finds thing worth
     tuba 240
     parrot NULL gone
@@ -531,7 +531,7 @@ expect:
 coach: \*|, => Only the claimant, please.
 coach: '\s*([Nn][Uu][Ll][Ll])?\s*' => That is a text, and the empty place is not.
 coach: (=|<>)\s*[Nn][Uu][Ll][Ll] => This sign never gets a yes from NULL.
-coach: [Nn][Oo][Tt] => Those are the ones with a fee.
+coach: [Ii][Ss]\s+[Nn][Oo][Tt] => Those are the ones with a fee.
 coach: =\s*0 => A 0 would be written down. These places are empty.
 miss: Ask whether fee is empty.
 ```
@@ -658,16 +658,17 @@ reject: SELECT colour || thing FROM finds WHERE id = 9;
 reject: SELECT colour, thing FROM finds WHERE id = 9;
 reject: SELECT colour + ' ' + thing FROM finds WHERE id = 9;
 expect: red garden gnome
-coach: \+ => In SQL, plus is for numbers. Texts are joined with two bars.
+coach: \+ => In SQLite, plus is for numbers. Two bars join texts.
 coach: colour\s*\|\|\s*thing => They stick together. Hang a space between them.
 coach: colour\s*, => Those are two columns. The label is one text.
 coach: '\s*colour => In quote marks, colour is only a word.
+coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => That labels everything. We need find 9.
 miss: colour, two bars, a space in quote marks, two bars, thing.
 ```
 
 ### A number with fewer digits
 
-[[round|ROUND]] takes two values: a number, and how many digits you want to keep after the point. `ROUND(33.36, 1)` gives 33.4. It rounds the number, and that is all it does. It never hangs zeros on the end.
+[[round|ROUND]] takes two values: a number, and how many digits you want to keep after the point. `ROUND(33.36, 1)` gives 33.4. It rounds the number, but it does not dress it up for a bill. In SQLite, 2.5 with two digits stays 2.5.
 
 You can now put a value through a tool, join texts, and round a number.
 
@@ -680,7 +681,7 @@ predict: The gnome is worth 15 crowns. What comes back?
     SELECT ROUND(worth / 2.0, 2)
     FROM finds WHERE id = 9;
   answer: 7.5
-  wrong: 7.50 => It does not hang zeros on the end.
+  wrong: 7.50 => SQLite leaves the zero out.
   wrong: 8 => The 2 keeps up to two digits after the point.
   why: 15 / 2.0 is 7.5, and there is nothing to round.
 fill: Which sign joins two texts?
@@ -802,7 +803,8 @@ reject: SELECT MAX(worth) FROM finds WHERE station_id = 1;
 expect: 17
 coach: [Cc][Oo][Uu][Nn][Tt] => That says how many, not how much.
 coach: ^(?![\s\S]*(SUM|sum|Sum)) => Which tool adds up?
-coach: ^(?![\s\S]*station_id) => That is the sum of all finds.
+coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => That is the sum of all finds.
+coach: [Ww][Hh][Ee][Rr][Ee]\s+id\b => id is the number of the find.
 miss: SUM around worth, and the test for station 1.
 ```
 
@@ -825,7 +827,7 @@ choose: How many rows does `SELECT MIN(worth) FROM finds;` give?
 
 ## The top few {#ama.limit}
 
-The Mirrow Gazette prints the latest finds. There is room for three, between the weather and the prize marrow.
+The Mirrow Gazette prints the latest finds. There is room for three, between the weather and a very large pumpkin.
 
 ```sql body id=gazette
 SELECT thing, found_on FROM finds
@@ -890,7 +892,7 @@ expect:
   garden gnome
 coach: \*|,\s*\w+\s+[Ff] => Only the thing, please.
 coach: ^(?![\s\S]*[Dd][Ee][Ss][Cc]) => Dearest first needs a DESC.
-coach: ^(?![\s\S]*[Oo][Ff][Ff]) => Those start at the top. Skip the first two.
+coach: ^(?![\s\S]*([Oo][Ff][Ff]|\d\s*,)) => Those start at the top. Skip the first two.
 miss: Sort by worth, going down. Then two rows, after skipping two.
 ```
 
@@ -965,21 +967,22 @@ A `CASE` can stand where a column can. Give it a name with `AS`, or SQLite write
 ```widget scene id=three-doors
 title: The first yes counts
 step: The left glove has a price. The first door stays shut.
-  fork "worth IS NULL?" no
   tile find "left glove, 2"
+  fork "worth IS NULL?" no
 step: Is 2 at least 35? No. Shut as well.
-  fork "worth IS NULL?" no
-  fork "worth >= 35?" no
   tile find "left glove, 2"
-step: No door is left, so ELSE takes it.
   fork "worth IS NULL?" no
   fork "worth >= 35?" no
+step: No door is left, so ELSE takes it.
   tile find "left glove, 2"
   tile place "shelf" new
+  fork "worth IS NULL?" no
+  fork "worth >= 35?" no
 step: The parrot has no price. The first door says yes, and nobody asks at the next.
-  fork "worth IS NULL?" yes
   tile find "parrot, NULL"
   tile place "ask Odile" new
+  fork "worth IS NULL?" yes
+  fork "worth >= 35?" open
 ```
 
 ### The order of the doors
@@ -1031,7 +1034,7 @@ expect:
   Crab End | quiet
   Tolling Halt | quiet
 coach: >\s*2 => That leaves out the 2 itself.
-coach: ^(?![\s\S]*[Ee][Ll][Ss][Ee]) => Without ELSE, the others get NULL.
+coach: ^(?=[\s\S]*[Cc][Aa][Ss][Ee])(?![\s\S]*[Ee][Ll][Ss][Ee]) => Without ELSE, the others get NULL.
 coach: (Busy|Quiet|BUSY|QUIET) => Letter for letter: busy, quiet.
 miss: The door asks for 2 or more. ELSE takes the rest.
 ```

@@ -104,7 +104,7 @@ id: round
 term: ROUND
 also: rounding, digits after the point
 section: ama.functions
-def: Rounds a number to as many digits after the point as you say. It adds no zeros, so 2.5 with two digits stays 2.5.
+def: Rounds a number to as many digits after the point as you say. SQLite adds no zeros for show: 2.5 with two digits stays 2.5.
 example:
   SELECT id, ROUND(worth / 7.0, 1)
   FROM finds;
