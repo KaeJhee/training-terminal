@@ -158,6 +158,11 @@ class JavaScript(Bench):
     def show(self, names):
         return ['console.log("@");', *(f'console.log(({n} === null ? "null" : Array.isArray({n}) ? "array" : typeof {n}) + "\\t", {n});' for n in names)]
 
+    def same(self, got, text):
+        """The page shows [1,2] and {"beds":2} where Node shows [ 1, 2 ] and { beds: 2 }: blanks and quote marks do not count there (BJ20)."""
+        bare = lambda x: re.sub(r'\s*([\[\]{},:])\s*', r'\1', re.sub(r'["\']', '', x)).strip()
+        return super().same(got, text) or re.search(r'[\[{]', text) is not None and bare(got['stdout']) == bare(text)
+
     def go(self, front, code, how):
         whole = '\n'.join([*front, code])
         m = self.NODE_ONLY.search(whole)
