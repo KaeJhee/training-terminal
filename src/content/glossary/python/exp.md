@@ -59,7 +59,7 @@ see: method, constructor, attribute
 
 id: method
 term: method
-also: methods
+also: method of a class
 section: exp.methods
 def: A function that belongs to a class. You call it with a dot behind an object, and that object becomes `self`.
 example:
@@ -118,7 +118,7 @@ see: method, class, self
 
 id: inheritance
 term: inheritance
-also: parent, child, inherits, parent class
+also: parent class, child class, inherits
 section: exp.inheritance
 def: A class can be built on another one, its parent. It has all that the parent has, and adds or replaces some of it. The parent stands in brackets behind the name.
 example:

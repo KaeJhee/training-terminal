@@ -27,17 +27,17 @@ print(weigh([2, [1, 3]]))
 
 `isinstance(x, list)` asks whether `x` is a list. If so, `weigh` calls `weigh`. A function that calls itself is called [[recursion|recursive]].
 
-That sounds like a snake with its own tail in its mouth. It is not, because each call gets a tray of its own. The big suitcase waits with its `kg`, while the small one counts in another `kg`.
+That sounds like a snake with its own tail in its mouth. It is not, because each call gets a basket of its own. The big suitcase waits with its `kg`, while the small one counts in another `kg`.
 
 You will meet this shape again. A folder on your computer holds files, and more folders. A comment has answers, and those have answers.
 
 ```widget scene id=unpack follows=two-cases
-title: Two calls, two trays
+title: Two calls, two baskets
 step: The big suitcase is opened. First comes a 2.
-  expr weigh([ {2} , [1, 3]])
+  expr weigh([{2}, [1, 3]])
   frame "big weigh" kg=2 new
 step: Next comes a list. The big one waits, and a new call begins.
-  expr weigh([2, {[1, 3]} ])
+  expr weigh([2, {[1, 3]}])
   frame "big weigh" kg=2 wait
   frame "small weigh" kg=0 new
 step: In the small one there are only numbers.
@@ -276,19 +276,24 @@ The stairs to the balcony have 30 steps, and Pip takes 1 or 3 at a time. In how 
 
 ```widget cell id=to-the-balcony
 title: To the balcony
-task: This is right, but it asks the same things over and over. Let ways keep its answers in known. The last line checks that.
+task: This is right, but ways is called 116,849 times. Let it look in known first, and keep its answers there. The last two lines check that.
 code:
   known = {}
+  asked = []
   def ways(n):
+      asked.append(n)
       if n < 3:
           return 1
       return ways(n-1) + ways(n-3)
 
   print(ways(30))
   print(len(known) > 20)
+  print(len(asked) < 100)
 key:
   known = {}
+  asked = []
   def ways(n):
+      asked.append(n)
       if n < 3:
           return 1
       if n not in known:
@@ -297,11 +302,13 @@ key:
 
   print(ways(30))
   print(len(known) > 20)
+  print(len(asked) < 100)
 expect:
   58425
   True
+  True
 coach: @ => This time, write in known yourself.
-coach: def\s+ways[^\n]*\n\s+known\s*=\s*(\{\s*\}|dict\s*\() => That makes a new notebook in each call.
+coach: \n[ \t]+known\s*=\s*(\{\s*\}|dict\s*\() => That makes a new notebook in each call.
 coach: known\s*\.\s*append => known is a dict: known[n] = ...
 coach: known\s*\[\s*n\s*\]\s*== => One = to write it down.
 coach: ^(?![\s\S]*known\s*\[) => Nobody has written in known yet.
@@ -377,7 +384,7 @@ step: The program goes on without it.
   screen ready
 step: next asks. Now it runs as far as the first yield.
   line: 3
-  tile job "running" read
+  tile job "running"
   screen unlock
 step: It hands out the broom, and stops there.
   line: 3
@@ -385,7 +392,7 @@ step: It hands out the broom, and stops there.
   screen broom
 step: Asked again, it goes on from there.
   line: 4
-  tile job "running" read
+  tile job "running"
   screen sweep
 step: It hands out the tickets, and waits once more.
   line: 4
@@ -581,7 +588,7 @@ option: A TypeError
   why: Python does not compare the value with the note.
 ```
 
-One default is refused: `things: list = []`. All forms would share that one list. `field(default_factory=list)` gives each form its own. (`field` comes from the same module.)
+A list as a default is refused, as in `things: list = []`. All forms would share that one list. `field(default_factory=list)` gives each form its own. (`field` comes from the same module.)
 
 ### Smaller still
 
@@ -696,7 +703,7 @@ MY HAT?
 
 Look at the last line of `shouter`. There are no brackets behind `shout`. So it hands back the function, and does not call it. `bellows` and `olive` are two functions now, from one pattern.
 
-But `shouter('!')` is over before anybody shouts. Its tray should be gone, and `end` with it. But `shout` still needs that name. So it keeps it, as if in a pocket. A function with such a pocket is called a [[closure]]. Each call of `shouter` sews a new one.
+But `shouter('!')` is over before anybody shouts. Its basket should be empty, and `end` gone with it. Yet `shout` still needs that name. So it keeps it, as if in a pocket. A function with such a pocket is called a [[closure]]. Each call of `shouter` sews a new one.
 
 The pocket holds the name itself, and not a copy of its value. If the value changes, the function sees the new one at its next call.
 
@@ -874,6 +881,8 @@ These are [[star-arguments|star arguments]]. Values without a name land in a tup
 
 Inside the function, `things` is a tuple like any other. You can loop over it, or ask for its `len`. If nobody comes, it is empty, and that is no error at all.
 
+Ordinary parameters may stand in front. With `def pack(case, *things):`, the first value goes to `case`, and the star gets the rest.
+
 ```widget anatomy id=the-stars
 because: fragment
 code: def show(*things, **notes):
@@ -897,8 +906,6 @@ option: hat ⏎ None
 ```
 
 ### The other way round
-
-Ordinary parameters may stand in front. With `def pack(case, *things):`, the first value goes to `case`, and the star gets the rest.
 
 In a call, a star does the opposite. It takes a list apart, and hands over each thing as a value of its own. Two stars do the same with a dict. Its keys then become the names. So stars before a parameter collect, and stars in a call hand out.
 
@@ -1147,7 +1154,7 @@ predict: What does this print?
   why: The wrapper calls the old function two times.
 choose: What does `@cache` from `functools` do?
   (x) It keeps the answers | Yes. The same question is not worked out twice.
-  ( ) It makes the first call faster | That one has all the work.
+  ( ) It works out all the answers in advance | It waits until somebody asks.
 ```
 
 ## From many to one {#mas.reduce}
@@ -1277,8 +1284,8 @@ The last page of the register.
 
 The Master tier has ten questions, from <<qid:py_mas_01>> to <<qid:py_mas_10>>.
 
-This was the last evening. The trombone has been collected. It belonged to Mr Bellows, who had asked about it every night, in capitals. Nobody had thought to look at the name on the case. Monty stays. His owner is still `None`, and he seems content with that.
+This was the last evening. The trombone has been collected. It belonged to Mr Bellows, who had asked after it for days, in capitals. Nobody had thought to look at the name on the case. Monty stays. His owner is still `None`, and he seems content with that.
 
-There is more to learn, and this track needs none of it. `input()` asks people for text, and `open` reads files. Then come programs in several files, `with`, `match`, regular expressions, tools for testing, and `async`. A tool named `pip` fetches packages that other people wrote. Pip was very pleased about that.
+There is more to learn, and this track needs none of it. `input()` asks people for text, and `open` reads files. Then come programs in several files, `with`, `match`, regular expressions, tools for testing, `async` and threads. A tool named `pip` fetches packages that other people wrote. Pip was very pleased about that.
 
 You began with one line that printed a word. Now you can read a page of Python, and write one. Take your coat. The curtain goes up again tomorrow, and it will be late.

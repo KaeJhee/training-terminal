@@ -372,7 +372,7 @@ one hat
 Found: one hat
 ```
 
-Nobody in this program writes the word `__str__` behind a dot. Python calls it when it needs a text: for `print`, for `str`, and also between the curly brackets of an f-string. Names with two underscores on each side are meant for such calls. They are called [[dunder-method|dunder methods]], short for "double underscore". `__init__` was your first one.
+Nobody in this program writes the word `__str__` behind a dot. Python calls it when it needs a text: for `print`, for `str`, and also between the curly braces of an f-string. A method with two underscores on each side of its name is meant for such calls. It is called a [[dunder-method|dunder method]], short for "double underscore". `__init__` was your first one.
 
 ```widget scene id=asks-by-itself
 title: Who calls whom?
@@ -455,7 +455,7 @@ expect:
   hat (1 kg)
   drum (3 kg)
 coach: \ndef\s => It belongs to the class. Move it four spaces in.
-coach: def\s+_?str_?_?\s*\(|def\s+__str\s*\( => Two underscores on each side: `__str__`
+coach: def\s+(?!__str__\s*\()_*str(ing)?_*\s*\( => Two underscores on each side: `__str__`
 coach: def\s+__str__\s*\(\s*\) => self is missing between the brackets.
 coach: def\s+__str__[^\n:]*(\n|$) => A colon goes at the end of the def line.
 coach: \n[ \t]+print\s*\( => Do not print it. Return it.
@@ -492,7 +492,7 @@ choose: You print a list of your own objects. Which method does the list ask?
 
 ## Methods in disguise {#exp.properties}
 
-What does a find cost today? The first day is free. After that it is 2 coins for each day, and 5 for the form. You could write the fee on the form, next to the days. But tomorrow the days are one more, and the fee is wrong. What follows from other facts is better worked out when somebody asks.
+What does a find cost today? Whoever comes within a day pays nothing. Everybody else pays 2 coins for each day, and 5 for the form. You could write the fee on the form, next to the days. But tomorrow the days are one more, and the fee is wrong. What follows from other facts is better worked out when somebody asks.
 
 ```python item id=fee-form
 class Find:
@@ -1117,7 +1117,7 @@ step: The same for blue, and its bag.
   line: 3
   tile red "['hat']"
   tile blue "['bag']" new
-step: Red is there already. The fan goes next to the hat.
+step: Red is there. The fan joins the hat. Red is printed.
   line: 5
   tile red "['hat', 'fan']" write
   tile blue "['bag']"

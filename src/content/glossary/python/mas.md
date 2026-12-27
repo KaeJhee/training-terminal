@@ -126,7 +126,7 @@ see: closure, assignment
 
 id: star-arguments
 term: star arguments
-also: *args, **kwargs, stars
+also: *args, **kwargs
 section: mas.star-arguments
 def: A star before a parameter collects the values without a name in a tuple. Two stars collect those with a name in a dict. In a call, stars spread them out.
 example:
