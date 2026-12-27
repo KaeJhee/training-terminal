@@ -1,9 +1,9 @@
 # HIP · TIER 3 CONCEPTS (INTERMEDIATE)
 
-  Read this once. To see it again, type <<purple>>concepts<</purple>>.
-
   This tier is about what a block and a wave can share, and about the
   parts of a port that a renaming script leaves to you.
+
+  Read this once. To see it again, type <<purple>>concepts<</purple>>.
 
 # HOW MUCH LDS A BLOCK HAS
 

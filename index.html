@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5fSYORWtRUIflefTEXVIHZ0V3vxiavta8ueREPlT6f4=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vD+gURqNIPbzcMmtsPr0j1k+VpT8uuOXnSzy9aykzBo=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1185,7 +1185,7 @@
   .achv-toast[hidden] { display: none; }
   /* E1-5: new-version banner (fixed, so it takes no body grid row). */
   .update-banner {
-    position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 45;
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 45; width: max-content;
     display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; max-width: calc(100vw - 20px);
     font-family: var(--mono); font-size: 12px; color: hsl(var(--h-fg));
     box-shadow: 0 0 calc(18px * var(--glow-strength)) hsl(var(--h-amber) / .3);
@@ -1240,6 +1240,7 @@
     background: transparent; border: 1px solid hsl(var(--h-control)); border-radius: 0; cursor: pointer;
   }
   .daily-tracks button[data-done="1"] { color: hsl(var(--h-blue)); border-color: hsl(var(--h-blue) / .7); background: hsl(var(--h-blue) / .1); }
+  .sprint-best button[aria-disabled="true"] { color: hsl(var(--h-dim)); border-style: dashed; }
   .daily-tracks button[aria-disabled="true"] { color: hsl(var(--h-dim)); border-style: dashed; white-space: nowrap; letter-spacing: 0; padding: 0 2px; }
   .daily-tracks button:hover, .sprint-best button:hover { color: hsl(var(--h-fg)); border-color: hsl(var(--h-fg) / .5); }
   .daily-heat { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 1px; margin-top: 6px; }
@@ -1466,6 +1467,7 @@
     .mode-bar .mode-act { height: 32px; min-width: 40px; }
     .mode-clock { font-size: 14px; min-width: 52px; }
     .daily-tracks button, .sprint-best button { height: 40px; }
+    .track-row { min-height: 40px; }
     .daily-heat i { height: 16px; }
   }
   /* 41 columns from 320 px on. */
@@ -2075,7 +2077,7 @@
     introductory: 1, amateur: 2, intermediate: 3, experienced: 4, master: 5,
   };
 
-  const COMMANDS_IDLE = ['help','status','stats','start','schema','rank','review','reveal','topics','achievements','sprint','daily','scratch','debrief','settings','clear','reset','export','share','import','exit'];
+  const COMMANDS_IDLE = ['help','status','stats','start','schema','rank','review','reveal','topics','achievements','sprint','daily','scratch','debrief','concepts','examples','cheatsheet','settings','clear','reset','export','share','import','exit'];
 
   const PYODIDE_VERSION   = '314.0.8';   // Python 3.14
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -2096,7 +2098,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"7252b73e0822","book_cpp":"fa04e6c71216","bundle":"4a32464cc565","gloss_cpp":"a484369748fc","gloss_cuda":"ceb576819d38","gloss_hip":"20612d9629b5","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"a759ce380a58","reader":"db9b3a032b1b","readercss":"a7e8a211e068","sqlworker":"7b226570e14d","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"7252b73e0822","book_cpp":"fa04e6c71216","bundle":"ec458d4e9865","gloss_cpp":"a484369748fc","gloss_cuda":"ceb576819d38","gloss_hip":"20612d9629b5","gloss_javascript":"23aafe6f5bfa","gloss_python":"0f0dba127266","gloss_rust":"ef0b90ed0d74","gloss_sql":"281786ebebab","pyworker":"a759ce380a58","reader":"db9b3a032b1b","readercss":"a7e8a211e068","sqlworker":"7b226570e14d","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -12885,7 +12887,7 @@
     NO_SCREEN: ['sql', 'cuda', 'hip'],
     _how(B, it) {
       return it.steps ? 'Type the line, then press Enter.' : it.blanks ? `Type what goes into gap ${B.gaps.length + 1}, then press Enter.`
-        : it.fmt === 'write' ? 'Enter starts a new line. CHECK or Ctrl+Enter checks your answer.'
+        : it.fmt === 'write' ? 'Enter starts a new line. CHECK' + (isTouch() ? '' : ' or Ctrl+Enter') + ' checks your answer.'
           : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : this.NO_SCREEN.includes(B.track) ? 'Type your answer, with nothing around it, then press Enter.' : 'Type what the screen shows, with nothing around it, then press Enter.';
     },
 
@@ -12978,7 +12980,7 @@
       const typed = B.gaps.concat(input);
       let r;
       if (it.fmt !== 'write') r = GuidedEngine.grade(it, it.blanks ? typed : input, { lang: track, step: B.step, order: B.order, misses: B.misses });
-      else if (!input.trim()) r = { detail: 'Type your answer first. Then press CHECK or Ctrl+Enter.' };
+      else if (!input.trim()) r = { detail: 'Type your answer first. Then press CHECK' + (isTouch() ? '.' : ' or Ctrl+Enter.') };
       else {
         const e = app._engineFor(track);
         try { r = await e.evaluate(input, it.q); } catch (_) { r = {}; }
@@ -13065,7 +13067,8 @@
       const e = app._engineFor(track);
       if (!e.ready && !e.failed) { announce(said.replace(/`/g, '')); said = ''; }
       app._busyBuffer = '';
-      await app.cmdStart(track, seq, { fromBeg: true });
+      app._srMute = true;
+      try { await app.cmdStart(track, seq, { fromBeg: true }); } finally { app._srMute = false; }
       if (app.mode !== 'TRACK' || app._aborted(seq)) return;
       this._ready(app, said + 'Read the lesson first, then question 1.', true);
       if (isNarrowView() && document.activeElement === document.body) document.getElementById('btn-submit').focus();
@@ -16380,6 +16383,8 @@
   }
   // The phone rules of the CSS, a wide phone on its side included.
   const NARROW = '(max-width: 900px), (max-width: 1000px) and (max-height: 480px)';
+  /** A finger and no keyboard: texts leave the keys out. */
+  function isTouch() { return window.matchMedia('(pointer: coarse)').matches; }
   function isNarrowView() {
     return window.matchMedia(NARROW).matches;
   }
@@ -16865,7 +16870,8 @@
       const cap = this._mapCap;
       if (!cap) return;
       const n = this._mapDue ? this._mapDue.size : 0;
-      cap.textContent = n ? 'Lit = done. Ringed = due for review (' + n + '). Click to preview.' : 'Lit = done. Click a cell to preview it.';
+      const press = isTouch() ? 'Tap' : 'Click';
+      cap.textContent = n ? 'Lit = done. Ringed = due for review (' + n + '). ' + press + ' to preview.' : 'Lit = done. ' + press + ' a cell to preview it.';
     },
     renderMap() {
       const st = this.app && this.app.state;
@@ -17018,6 +17024,7 @@
         add('hint', 'Show the hint for the current question', 'track');
         if (app._revealState().open) add('reveal', 'Show a canonical answer (counts as a full hint)', 'track');
         add('concepts', 'Show this tier’s concepts', 'track');
+        TIER_ORDER.slice(0, TIER_ORDER.indexOf(app.state.getCurrentTier(track))).forEach((t) => add('concepts ' + t, `The ${TIER_LABELS[t]} lesson`, 'track'));
         add('cheatsheet', 'Open the quick reference (REF)', 'track');
         add('examples', 'Walk through worked examples for this tier', 'track');
         if (app.exState) {
@@ -17056,6 +17063,11 @@
         add('help', 'Show the command list', 'general');
         add('status', 'Current track, rank and progress', 'general');
         add('schema', 'SQL training database schema', 'general');
+        if (track && !begNow(app.state, track)) {
+          TIER_ORDER.slice(0, TIER_ORDER.indexOf(app.state.getCurrentTier(track)) + 1).forEach((t) => add('concepts ' + t, `The ${TIER_LABELS[t]} lesson of ${trackLabel(track)}`, 'track'));
+          add('examples', 'Worked examples of ' + trackLabel(track), 'track');
+          add('cheatsheet', 'The quick reference of ' + trackLabel(track), 'track');
+        }
         add('rank', 'Rank insignia and records', 'rank');
         TRACKS_SQL_FIRST.forEach((t) => add('rank ' + t, 'Service record for ' + t, 'rank'));
         add('rank brief', 'Promotion records as three lines', 'rank');
@@ -17683,7 +17695,7 @@
           });
           this._pips = joined;
         }
-        x.textContent = P.finished ? 'Done' : `${Math.min(done + 1, n)} of ${n} · Esc abandons`;
+        x.textContent = P.finished ? 'Done' : `${Math.min(done + 1, n)} of ${n}${isTouch() ? '' : ' · Esc abandons'}`;
         clock.hidden = false;
         if (P.finished) setAct(null); else setAct('abandon', '✕', 'Abandon', 'Abandon sprint (Esc)');
         this._startClock();
@@ -17810,9 +17822,12 @@
           const t = b.dataset.strack;
           const best = (all[t] || [])[0] || null;
           const v = b.querySelector('.sb-v');
-          v.textContent = best ? `${fmtClock(best.ms, true)} · ${best.ok}/${SPRINT_SIZE}` : 'no run yet';
-          v.classList.toggle('none', !best);
-          b.setAttribute('aria-label', `Start a ${t} sprint. Best: ` + (best ? `${best.ok} of ${SPRINT_SIZE} in ${fmtClock(best.ms)}` : 'none yet'));
+          // As above: closed, and still clickable.
+          const lock = (trackLockText(app.state, t) || BeginnerFlow.gate(app.state, t).replace(/`/g, ''));
+          v.textContent = lock ? (trackLockText(app.state, t) ? 'locked' : 'beginner tier first') : best ? `${fmtClock(best.ms, true)} · ${best.ok}/${SPRINT_SIZE}` : 'no run yet';
+          v.classList.toggle('none', !best || !!lock);
+          if (lock) { b.setAttribute('aria-disabled', 'true'); b.title = lock; } else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
+          b.setAttribute('aria-label', lock ? `${t} sprint, locked. ${lock}` : `Start a ${t} sprint. Best: ` + (best ? `${best.ok} of ${SPRINT_SIZE} in ${fmtClock(best.ms)}` : 'none yet'));
         });
       }
     },
@@ -18210,7 +18225,8 @@
       const ownTier = review || pr;
       const tier = ownTier ? (tierOfQuestion(track, question.id) || this.state.getCurrentTier(track)) : this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
-      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
+      const flowHint = isTouch() ? `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. RUN ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. SUBMIT grades it.${pr && pr.kind === 'sprint' ? ' <code>skip</code> moves on.' : ''}</div>`
+        : `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
       const tagText = review
         ? `${esc(trackUpper(track))} · review · ${esc(question.id)}`
         : pr && pr.kind === 'sprint'
@@ -18618,9 +18634,9 @@
   /* Grade the worker's report against the assertion. Messages match the
      pre-v4.1 in-worker grader. `out.target` = { ok, undef, v, shown } | { ok:false, err }.
      deepEq gets no tolerance here: JS values must match exactly (approx exists for floats). */
-  // A name that is nowhere is an error of its own, so here the box exists and is empty.
-  const jsUndef = (name) => "'" + name + "' holds undefined, so no value arrived. Check the names on the right of =.";
   function gradeJsResult(a, out) {
+    // A name that is nowhere is an error of its own, so here the box exists and is empty.
+    const jsUndef = (name) => "'" + name + "' holds undefined, so no value arrived. Check the names on the right of =.";
     const stdout = String((out && out.stdout) || '');
     if (out && out.error !== undefined) return { ok:false, detail: String(out.error), stdout };
     if (!a) return { ok:false, detail:'Question is missing an assertion.', stdout };
@@ -26323,6 +26339,8 @@ function stringifyArg(v) {
         return 'no bounds check: threads past ' + nm + ' write out of range';
       }
       if (ki.blockIdx && !li.blockIdx) return toks.some((t, i) => t.v === 'blockIdx' && (toks[i + 1] || {}).v !== '.') ? 'blockIdx holds three numbers: write blockIdx.x' : 'every block computes the same indices';
+      const bare = ki.blockIdx && toks.find((t, i) => ['blockDim', 'threadIdx', 'gridDim'].includes(t.v) && (toks[i + 1] || {}).v !== '.');
+      if (bare) return `${bare.v} holds three numbers: write ${bare.v}.x`;
       for (const lc of li.copies) {
         const kc = ki.copies.find((c) => c.name === lc.name && c.a0 === lc.a1 && c.a1 === lc.a0 && c.a0 !== c.a1);
         if (!kc) continue;
@@ -29211,7 +29229,7 @@ function stringifyArg(v) {
       // page session (since load, reset or import).
       this._visit = null;
       this._page = newScope(null, state.sessionStart);
-      this._reportKeep = false; this._debriefSrText = '';
+      this._reportKeep = false; this._debriefSrText = ''; this._srText = '';
     }
 
     // v4.1: 16-colour SGR so the xterm theme (ghost / paper) decides the
@@ -29791,6 +29809,7 @@ function stringifyArg(v) {
       const words = this.inputBuffer.split(' '), part = words.pop(), n = words.length;
       const list = !n ? COMMANDS_IDLE.concat(BookHost.on() ? ['book', 'glossary'] : []) : words[0] !== 'start' ? [] : n === 1 ? TRACKS_DISPLAY
         : !BEG_TRACKS.includes(resolveTrack(words[1])) ? [] : n === 2 ? ['beginner'] : n === 3 && words[2] === 'beginner' ? ['exam'] : [];
+      if (n === 1 && words[0] === 'concepts') list.push(...TIER_ORDER);
       const matches = list.filter(c => c.startsWith(part));
       if (matches.length === 1) {
         const add = matches[0].slice(part.length) + ' ';
@@ -29955,6 +29974,9 @@ function stringifyArg(v) {
       // `rank`; `sprint board` too. Anything else still goes to the grader.
       const tp = /^(topics|sprint|daily|scratch)\s+(\S+)$/.exec(lower);
       if (tp && (resolveTrack(tp[2]) || (tp[1] === 'sprint' && tp[2] === 'board'))) return trimmed;
+      // `concepts <tier>`: the five tier names only.
+      const ct = /^concepts\s+(\S+)$/.exec(lower);
+      if (ct && TIER_ORDER.includes(ct[1])) return trimmed;
       // `skip` only while a sprint is running.
       if (lower === 'skip' && this._sprintRunning()) return trimmed;
       // `rank <track|brief|full>`: only the known arguments, so any other
@@ -30274,7 +30296,7 @@ function stringifyArg(v) {
         this.updateHeader();
         this.ui.renderAll(this);
         this.updateActionBar();
-        announce('Correct.' + extra);
+        this._srText = 'Correct.' + extra;
         this.serveNextQuestion();
         this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore, practice: pr.kind || undefined, practiceOnDone });
         this._fx('achievements', earned);
@@ -30320,7 +30342,7 @@ function stringifyArg(v) {
         this.updateHeader();
         this.ui.renderAll(this);
         this.updateActionBar();
-        announce('Correct. ' + (res.passed ? 'Review passed.' : 'It comes back for review later.') + extra);
+        this._srText = 'Correct. ' + (res.passed ? 'Review passed.' : 'It comes back for review later.') + extra;
         this._serveReview();
         this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore, review: true });
         this._fx('achievements', earned);
@@ -30390,6 +30412,7 @@ function stringifyArg(v) {
       const x = due.length ? qIndex(due[0]) : null;
       if (!x) {
         this.writeWrapped(`  ${this.C.dim}Review done for ${trackUpper(track)}. Back to the next question.${this.C.reset}`);
+        this._srText = (this._srText ? this._srText + ' ' : '') + 'Review done.';
         this.writeln('');
         this.serveNextQuestion();
         return;
@@ -30407,6 +30430,7 @@ function stringifyArg(v) {
       this.writeln('');
       this.prompt = `${track}> `;
       this.updateActionBar();
+      this._speakQuestion(`${trackLabel(track)}, review, ${due.length} due`, q);
       this.writePrompt();
       this._fx('learnChanged');
     }
@@ -30694,9 +30718,9 @@ function stringifyArg(v) {
       const cur = this.state.getCurrentTier(track);
       const span = cur === TIER_ORDER[0] ? TIER_LABELS[cur] : `${TIER_LABELS[TIER_ORDER[0]]} to ${TIER_LABELS[cur]}`;
       this.writeWrapped(`  ${this.C.amber}>> SPRINT · ${trackUpper(track)}${this.C.reset}  ${this.C.dim}${items.length} random questions from your unlocked tiers (${span}). The clock runs until the last one is cleared or skipped.${this.C.reset}`);
-      this.writeWrapped(`  ${this.C.dim}Submit as usual; a cleared question counts toward progress. \`skip\` moves on (not correct). Esc abandons.${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.dim}Submit as usual; a cleared question counts toward progress. \`skip\` moves on (not correct). ${isTouch() ? '\`exit\`' : 'Esc'} abandons.${this.C.reset}`);
       this.writeln('');
-      this._announceAfterDebrief(`Sprint started: ${items.length} ${track} questions. Esc abandons.`);
+      this._srText = `Sprint started: ${items.length} ${track} questions.${isTouch() ? '' : ' Esc abandons.'}`;
     }
     _sprintServe() {
       const P = this._practice;
@@ -30724,6 +30748,7 @@ function stringifyArg(v) {
       this.writeln('');
       this.prompt = `${P.track}> `;
       this.updateActionBar();
+      this._speakQuestion(`${trackLabel(P.track)} sprint, question ${i} of ${n}`, q);
       this.writePrompt();
       this._fx('practiceChanged');
     }
@@ -30747,13 +30772,13 @@ function stringifyArg(v) {
       const P = this._practice;
       P.results.push({ qid: P.qid, ok: false, skip: true });
       this.writeln(this.C.dim + `  Skipped ${P.qid}.` + this.C.reset);
-      if (P.results.length < P.items.length) { this.writeln(''); this._sprintServe(); return; }
+      if (P.results.length < P.items.length) { this.writeln(''); this._srText = 'Skipped.'; this._sprintServe(); return; }
       this._sprintClose();
       const earned = [];
       if (P.items.length >= SPRINT_SIZE) { try { Achievements.award('sprint_done', { into: earned }); } catch (_) {} }
       this.writeln('');
       this._writeEarned(earned);
-      announce(this._sprintSrText() + (earned.length ? ' ' + Achievements.text(earned) : ''));
+      this._srText = this._sprintSrText() + (earned.length ? ' ' + Achievements.text(earned) : '');
       this._fx('achievements', earned);
       this._practiceNext({});
     }
@@ -30767,7 +30792,7 @@ function stringifyArg(v) {
       this.writeWrapped(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim +
         ` ${P.results.length} of ${P.items.length} answered in ${fmtClock(Date.now() - (P.t0 || Date.now()))}. Not saved to the board.` + this.C.reset);
       this.writeln('');
-      announce('Sprint abandoned.');
+      this._srText = 'Sprint abandoned.';
       this._practice = null;
       this._fx('practiceChanged');
       this.serveNextQuestion({ plain: true });
@@ -30912,6 +30937,7 @@ function stringifyArg(v) {
       this.writeln('');
       this.prompt = `${P.track}> `;
       this.updateActionBar();
+      this._speakQuestion(`${trackLabel(P.track)}, daily drill`, q);
       this.writePrompt();
       this._fx('practiceChanged');
     }
@@ -31006,7 +31032,7 @@ function stringifyArg(v) {
       this.writeln('');
       this.updateHeader(); this.ui.renderAll(this); this.updateActionBar();
       this._fx('practiceChanged');
-      this._announceAfterDebrief(`Scratch mode, ${track}. Runs are not graded.`);
+      this._speak(`Scratch mode, ${track}. Runs are not graded.`);
       this.writePrompt();
     }
     _leaveScratch(say) {
@@ -31148,11 +31174,18 @@ function stringifyArg(v) {
       this._debriefSrText = this._debriefSr(d) + (earned.length ? ' ' + Achievements.text(earned) : '');
       announce(this._debriefSrText);
     }
-    /** A start message (sprint, scratch) in the same command as a debrief
-     *  is added to the debrief's #sr-live message, not written over it. */
-    _announceAfterDebrief(text) {
-      announce(this._reportKeep && this._debriefSrText ? this._debriefSrText + ' ' + text : text);
+    /** One step is one #sr-live message: a second one would write over the
+     *  first. `_srText` holds what the step said so far (the grade, a sprint
+     *  start); the question that follows is added and all of it is spoken.
+     *  A debrief of the same command stays in front. */
+    _speak(text) {
+      const said = [this._reportKeep ? this._debriefSrText : '', this._srText, text].filter(Boolean).join(' ').replace(/`/g, '');
+      this._srText = '';
+      if (this._srMute || !said) return;    // the beginner tier speaks for its own step
+      this._debriefSrText = '';
+      announce(said);
     }
+    _speakQuestion(head, q) { this._speak(`${head}. ${q.prompt}`); }
 
     /** Cell width of plain text (SGR already stripped by the caller). */
     _promoWidth(s) {
@@ -31274,7 +31307,7 @@ function stringifyArg(v) {
       }
       this.ui.renderAll(this);
       this.updateActionBar();
-      announce(built.sr + (srExtra || ''));
+      this._srText = built.sr + (srExtra || '');
       if (kind === 'promote') this.serveNextQuestion();
       else this.serveNextQuestion({ closed: true });
       try {
@@ -31392,7 +31425,7 @@ function stringifyArg(v) {
 
     async handleLine(line, seq) {
       const input = line.trim();
-      this._reportKeep = false; this._debriefSrText = '';
+      this._reportKeep = false; this._debriefSrText = ''; this._srText = '';
       if (this.mode === 'IDLE')          await this.handleCommand(input, seq);
       else if (this.mode === 'TRACK')    await this.handleAnswer(input, seq);
       else if (this.mode === 'CONFIRM_RESET') await this.handleConfirmReset(input);
@@ -31406,6 +31439,7 @@ function stringifyArg(v) {
       let [cmd, ...rest] = input.split(/\s+/);
       const bare = (w) => String(w || '').replace(/^<([^<>]*)>$/, '$1');
       if (!rest.length && resolveTrack(bare(cmd))) { rest = [cmd]; cmd = 'start'; }     // `python` alone
+      if (this._lesson(input)) { this.writePrompt(); return; }
       switch (cmd.toLowerCase()) {
         case 'help':    this.cmdHelp();            break;
         case 'status':  this.cmdStatus();          break;
@@ -31464,6 +31498,7 @@ function stringifyArg(v) {
         ['daily [track]', 'Today\'s drill: one question per track, picked by date. The streak counts days with at least one drill cleared'],
         ['scratch [track]', 'Free runs, never graded or saved. scratch: ' + TRACKS_DISPLAY.filter((t) => TRACK_META[t].scratch).map(trackLabel).join(', ')
           + ' (' + andList(TRACKS_DISPLAY.filter((t) => !TRACK_META[t].scratch).map(trackLabel)) + ' are pattern-graded; no compiler in the page)'],
+        ['concepts [tier]', 'The lesson of a tier that is open in the active track. `examples` and `cheatsheet` work here too'],
         ['debrief',       'Summary of this session (in a track: this visit); also shown when you exit a track'],
         ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
@@ -31694,7 +31729,7 @@ function stringifyArg(v) {
           // _promote at the moment it closes, never from `start`.
           if (!opts.closed) {
             const it = promoTrackItems(this.state, track);
-            this.writeWrapped(`  ${this.C.dim}${trackUpper(track)} track closed (${it.done}/${it.total}). \`rank ${track}\` shows the record.${this.C.reset}`);
+            this.writeWrapped(`  ${this.C.dim}${trackUpper(track)} track closed (${it.done}/${it.total}). \`rank ${track}\` shows the record. \`concepts <tier>\`, \`examples\` and \`cheatsheet\` still open its lessons.${this.C.reset}`);
             this.writeln('');
           }
         } else {
@@ -31704,6 +31739,7 @@ function stringifyArg(v) {
         this.mode = 'IDLE'; this.prompt = 'GHOST> '; this.currentQ = null; this._missPos.clear();
         this.updateHeader(); this.ui.renderAll(this);
         this.updateActionBar();
+        this._speak(opts.closed ? '' : `No question is open in ${trackLabel(track)}.`);
         this.writePrompt();
         return;
       }
@@ -31723,6 +31759,7 @@ function stringifyArg(v) {
       this.writeln('');
       this.prompt = `${track}> `;
       this.updateActionBar();
+      this._speakQuestion(`${trackLabel(track)}, ${TIER_LABELS[tier]}, question ${done + 1} of ${GATE_SIZE}`, q);
       this.writePrompt();
     }
 
@@ -31742,7 +31779,7 @@ function stringifyArg(v) {
       if (this._scratch) {
         if (lower === 'exit' || lower === 'quit') { this._leaveScratch(true); this.writePrompt(); return; }
         if (lower === 'help') { this.cmdScratchHelp(); this.writePrompt(); return; }
-        if (['hint', 'reveal', 'concepts', 'cheatsheet', 'examples', 'skip'].includes(lower)) {
+        if (['hint', 'reveal', 'concepts', 'cheatsheet', 'examples', 'skip'].includes(lower.split(/\s/)[0])) {
           this.writeWrapped(this.C.dim + '  Scratch has no question. `exit` leaves scratch.' + this.C.reset);
           this.writePrompt(); return;
         }
@@ -31778,17 +31815,7 @@ function stringifyArg(v) {
         this.term.clear(); this.writePrompt(); return;
       }
       // v3.8a: learning-layer meta-commands.
-      if (lower === 'concepts') { this.cmdConcepts(); this.writePrompt(); return; }
-      if (lower === 'cheatsheet') { this.cmdCheatsheet(); this.writePrompt(); return; }
-      if (lower === 'examples') { this.cmdExamples(); this.writePrompt(); return; }
-      if (this.exState && lower === 'next') { this.cmdExamplesStep(+1); this.writePrompt(); return; }
-      if (this.exState && lower === 'back') { this.cmdExamplesStep(-1); this.writePrompt(); return; }
-      if (this.exState && lower === 'done') {
-        this.exState = null;
-        this.writeln(this.C.dim + '  Examples walkthrough closed.' + this.C.reset);
-        this.writePrompt();
-        return;
-      }
+      if (this._lesson(lower)) { this.writePrompt(); return; }
 
       // SQL-only inspection commands.
       if (track === 'sql') {
@@ -31881,18 +31908,40 @@ function stringifyArg(v) {
       return (window.CONTENT_BUNDLE && window.CONTENT_BUNDLE[track]) || null;
     }
 
+    /** The tier of the question on screen when it is a lower one (sprint,
+     *  daily, review), else the current tier of `track`. */
+    _tierHere(track) {
+      const tier = this.state.getCurrentTier(track);
+      const qt = this.mode === 'TRACK' && this.currentQ ? tierOfQuestion(track, this.currentQ.id) : '';
+      return qt && TIER_ORDER.indexOf(qt) < TIER_ORDER.indexOf(tier) ? qt : tier;
+    }
+    /** `concepts [tier]`, `examples`, `cheatsheet` and the steps of a walkthrough,
+     *  in a track and at GHOST> (there for the active track). False: another command. */
+    _lesson(line) {
+      const [cmd, arg, more] = line.toLowerCase().split(/\s+/);
+      if (!['concepts', 'examples', 'cheatsheet'].includes(cmd) && !(this.exState && ['next', 'back', 'done'].includes(cmd))) return false;
+      const track = this.state.getActiveTrack(), say = (text) => { this.writeWrapped(this.C.dim + '  ' + text + this.C.reset); announce(text.replace(/`/g, '')); };
+      if (more || (arg && (cmd !== 'concepts' || !TIER_ORDER.includes(arg)))) say('Usage: ' + (cmd === 'concepts' ? 'concepts [' + TIER_ORDER.join('|') + ']' : cmd));
+      else if (cmd === 'next' || cmd === 'back') this.cmdExamplesStep(cmd === 'next' ? 1 : -1);
+      else if (cmd === 'done') { this.exState = null; this.writeln(this.C.dim + '  Examples walkthrough closed.' + this.C.reset); }
+      else if (!track) say('No track yet. `start sql` begins one.');
+      else if (this.mode === 'IDLE' && begNow(this.state, track)) say(`${trackLabel(track)} is in its Absolute Beginner tier, which has its own pages. \`start ${track}\` goes on there.`);
+      else if (arg && TIER_ORDER.indexOf(arg) > TIER_ORDER.indexOf(this.state.getCurrentTier(track)))
+        say(`${TIER_LABELS[arg]} is not open yet in ${trackLabel(track)}. Open: ${andList(TIER_ORDER.slice(0, TIER_ORDER.indexOf(this.state.getCurrentTier(track)) + 1).map((t) => TIER_LABELS[t]))}.`);
+      else if (cmd === 'concepts') this.cmdConcepts(arg ? { tier: arg } : undefined);
+      else if (cmd === 'examples') this.cmdExamples();
+      else this.cmdCheatsheet();
+      return true;
+    }
+
     /** `concepts` — print the current tier's concepts block to the terminal. */
     cmdConcepts(opts) {
       const other = opts && opts.track, track = other || this.state.getActiveTrack();
       if (!track) { this.writeln(this.C.dim + '  No active track.' + this.C.reset); return; }
-      let tier = this.state.getCurrentTier(track);
       // Typed `concepts` on a lower-tier item (sprint, daily, review) shows
       // that item's tier, where its hints point. Auto-show keeps the
       // current tier (it is keyed on it).
-      if (!(opts && opts.markShown) && !other && this.mode === 'TRACK' && this.currentQ) {
-        const qt = tierOfQuestion(track, this.currentQ.id);
-        if (qt && TIER_ORDER.indexOf(qt) < TIER_ORDER.indexOf(tier)) tier = qt;
-      }
+      const tier = (opts && opts.tier) || (other || (opts && opts.markShown) ? this.state.getCurrentTier(track) : this._tierHere(track));
       const tierNum = TIER_NUM[tier];
       const bundle = this._bundleFor(track);
       const ansi = bundle && bundle.tiers && bundle.tiers[tierNum];
@@ -31933,7 +31982,7 @@ function stringifyArg(v) {
         this.writeln('');
       } else {
         this.toggleCheatsheet(true);
-        this.writeWrapped(this.C.dim + `  Cheatsheet open in side panel. Click QUESTION tab or 📖 REF to close.` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Cheatsheet open in side panel. ${this.mode === 'TRACK' ? 'Click QUESTION tab or 📖 REF' : 'Click the QUESTION tab'} to close.` + this.C.reset);
       }
     }
 
@@ -31982,11 +32031,11 @@ function stringifyArg(v) {
       }
     }
 
-    /** `examples` — start or continue an examples walkthrough for the current tier. */
+    /** `examples` — start or continue an examples walkthrough for the tier of the question. */
     cmdExamples() {
       const track = this.state.getActiveTrack();
       if (!track) { this.writeln(this.C.dim + '  No active track.' + this.C.reset); return; }
-      const tier = this.state.getCurrentTier(track);
+      const tier = this._tierHere(track);
       const tierNum = TIER_NUM[tier];
       const bundle = this._bundleFor(track);
       const items = (bundle && bundle.examples && bundle.examples[tierNum]) || [];
@@ -32133,7 +32182,7 @@ function stringifyArg(v) {
         ['daily [track]',     'Today\'s daily drill for this track'],
         ['scratch [track]',   'Leave the track for free runs that are never graded'],
         ['debrief',           'Summary of this visit so far'],
-        ['concepts',          'Show the current tier concepts (auto-shown on tier entry)'],
+        ['concepts [tier]',   'Show the concepts of this tier (auto-shown on tier entry), or of another one that is open'],
         ['cheatsheet',        'Open quick reference (right rail on desktop, inline on mobile)'],
         ['examples',          'Walk through worked examples for the current tier'],
         ...BookHost.help('Read more on this question'),

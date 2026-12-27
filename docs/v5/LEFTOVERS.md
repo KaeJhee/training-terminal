@@ -6,15 +6,15 @@ Working list for the second blast. Report names point to the build notes of the 
 Each one is to be FIXED, or shown to be impossible or harmful with evidence. "Known and accepted" is no longer an answer.
 
 App and engines
-1. Book cells refuse valid answers: 2.4 `degrees >= 241 && bread_in == true`; 2.7 a helper box named `c`; 2.1 `2305 / 10.0`; 4.3 `int notes_{};`; 4.4 `const int grams_left() const`, a start value other than 0 (reply only); 5.9 `auto turn = std::lock_guard(rail);`; the 13 valid answers of chapter 5 listed in v5out/c17/exp_report.md and fix_report.md.
-2. Two coach replies that miss their case: 2.2, and 2.6 `sum += ++k`.
-3. RustEngine refuses right answers written the other way round where the language gives the same result, and the legal comma in `if let P { a, }` and `for P { a, } in`. Keys stay; a looser rule is attacked with malformed input first. No false accept is worth a true one.
-4. After a failed SQL load inside the book, `start sql` leaves the engine failed.
-5. Opening the book is one long task (180 to 340 ms at 4x CPU slowdown). Split it, if it can be done inside the size budget.
-6. redteam_baseline: the C++ accepts could go from 280 to 281. Decide and settle the number.
-7. The phone bottom bar with `100vh` (test_phone.md, Not done): use `100dvh` with the old value as fallback.
-8. The iPhone line of the lessons has no test.
-8b. `cpp_mas_05` in src/index.template.html says that `alignas(32)` in front of `struct` gives "only a warning". Clang refuses it (chapter 6 audit). Correct the text.
+1. **Done, 26 Dec 2026:** the new accept lines and replies stand in the cells, and `book_gate.py --godbolt` compiled them. (Was: Book cells refuse valid answers: 2.4 `degrees >= 241 && bread_in == true`; 2.7 a helper box named `c`; 2.1 `2305 / 10.0`; 4.3 `int notes_{};`; 4.4 `const int grams_left() const`, a start value other than 0 (reply only); 5.9 `auto turn = std::lock_guard(rail);`; the 13 valid answers of chapter 5 listed in v5out/c17/exp_report.md and fix_report.md.)
+2. **Done, 26 Dec 2026:** both replies meet their case. (Was: Two coach replies that miss their case: 2.2, and 2.6 `sum += ++k`.)
+3. **Done, 26 Dec 2026:** mirrored comparisons and legal commas count; swapped brackets, commas in a type, an attribute or `pub(crate)` and keywords as names do not (`tests/rust_variants.py`). (Was: RustEngine refuses right answers written the other way round where the language gives the same result, and the legal comma in `if let P { a, }` and `for P { a, } in`. Keys stay; a looser rule is attacked with malformed input first. No false accept is worth a true one.)
+4. **Done, 26 Dec 2026:** a second `start sql` loads the engine again (`tests/page_rows.mjs`, sqlretry). (Was: After a failed SQL load inside the book, `start sql` leaves the engine failed.)
+5. **Done, 26 Dec 2026:** the opening is split into steps. (Was: Opening the book is one long task (180 to 340 ms at 4x CPU slowdown). Split it, if it can be done inside the size budget.)
+6. **Done, 26 Dec 2026:** baseline and run count the same. (Was: redteam_baseline: the C++ accepts could go from 280 to 281. Decide and settle the number.)
+7. **Done, 26 Dec 2026:** `100dvh`, with `100vh` as the fallback. (Was: The phone bottom bar with `100vh` (test_phone.md, Not done): use `100dvh` with the old value as fallback.)
+8. **Done, 26 Dec 2026:** `tests/page_rows.mjs`, iphone. (Was: The iPhone line of the lessons has no test.)
+8b. **Done, 26 Dec 2026:** the text says that Clang refuses it. (Was: `cpp_mas_05` in src/index.template.html says that `alignas(32)` in front of `struct` gives "only a warning". Clang refuses it (chapter 6 audit). Correct the text.)
 Content
 9. Scenes taller than a small phone (667 px): 2.3 (789), 2.4 (760), one-key (698), leak (673), count (672). Tighten where the picture stays readable.
 10. Five longer code lines in the JavaScript and Rust Amateur lessons wrap on a phone; two book lines give the 37-character notice.
@@ -28,14 +28,14 @@ Needs a person, not an agent: a real phone, a real screen reader, a real beginne
 14. `py_intro_02` ("create a list") accepts a tuple. Refuse it with a kind reply (the ready line is in v5out/blast/fix_content.md, 10). Core keys do not change.
 15. `py_intro_04` accepts `total = 15` although the task asks for the names.
 16. JavaScript core questions accept a line without `const` or `let`: accept, but say "Start with const or let."
-17. `start cpp` with a paused exam does not say that the exam waits.
-18. CUDA can still point at `blockIdx` when `gridDim` is wrong (needs an engine change).
+17. **Done, 26 Dec 2026:** `start` names the exam that waits, at every track. (Was: `start cpp` with a paused exam does not say that the exam waits.)
+18. **Done, 26 Dec 2026:** the reply points at the name that is wrong, and `blockDim` or `threadIdx` without `.x` is named too. (Was: CUDA can still point at `blockIdx` when `gridDim` is wrong (needs an engine change).)
 19. Techniques a prompt asks for that the grader does not check (`js_intro_10`, `sql_exp_08`, others: test_grade-core.md 5): check them, or let the prompt stop demanding them.
-20. If only fonts.css hangs on a first visit, no prompt for 15 to 20 s.
-21. Phone nits never checked (34 columns, wide landscape phones, headings, group names, button min-height): check and fix.
-22. ENGINEERING.md E41 says `back` runs behind a kept answer at core questions; it becomes text there. Make both agree.
-23. Two messages, one after the other, when storage is full.
-24. A cut or foreign page with status 200 is still seen once (never stored).
+20. **Done, 26 Dec 2026:** the font file never holds the page back, WebKit included (`tests/page_rows.mjs`, fonts). (Was: If only fonts.css hangs on a first visit, no prompt for 15 to 20 s.)
+21. **Done, 26 Dec 2026:** 41 columns from 320 px on, 40 px controls, the phone layout on a phone on its side. (Was: Phone nits never checked (34 columns, wide landscape phones, headings, group names, button min-height): check and fix.)
+22. **Done, 26 Dec 2026:** the text matches the code. (Was: ENGINEERING.md E41 says `back` runs behind a kept answer at core questions; it becomes text there. Make both agree.)
+23. **Done, 26 Dec 2026:** one line, and it says how to get the code from where the learner is. (Was: Two messages, one after the other, when storage is full.)
+24. **Done, 26 Dec 2026:** such a page is never served from the cache; on a first visit there is no other copy to show. (Was: A cut or foreign page with status 200 is still seen once (never stored).)
 25. Facts in the hints and prompts of the 350 core questions, and in the C++ exam: nobody has checked them.
-26. Outlines of buttons on the main page use `--h-border-strong` (about 1.7:1 dark, 1.9:1 paper): bring them to 3:1 with `--h-control`, as in the reader (found 24 Dec 2026).
-27. An imported JSON file has no length cap (found 24 Dec 2026): refuse an absurdly large one with a clear message.
+26. **Done, 26 Dec 2026:** at least 3:1 in both themes (`tests/page_rows.mjs`, outlines). (Was: Outlines of buttons on the main page use `--h-border-strong` (about 1.7:1 dark, 1.9:1 paper): bring them to 3:1 with `--h-control`, as in the reader (found 24 Dec 2026).)
+27. **Done, 26 Dec 2026:** more than 262,144 characters are refused with a reason. (Was: An imported JSON file has no length cap (found 24 Dec 2026): refuse an absurdly large one with a clear message.)

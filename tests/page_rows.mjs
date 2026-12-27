@@ -112,6 +112,51 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
       }
     }],
 
+    pyhang: ['Python: when the download hangs after a failure, `start python` gives a question within 12 s; when it comes back, Python is ready without another command', {}, async (fails) => {
+      if (process.env.SKIP_PYTHON) return;
+      const p = await open({}, { passed: true });
+      await p.context().route(CDN, (r) => r.abort());
+      await say(p, 'start python');
+      await p.waitForFunction(() => window.__ghost.app.py.failed);
+      await say(p, 'exit');
+      await p.context().unroute(CDN);
+      const held = [];
+      await p.context().route(CDN, (r) => { held.push(r); });
+      const t = Date.now();
+      await say(p, 'start python');
+      const ms = Date.now() - t;
+      if (ms > 12000) fails.push('the prompt came after ' + ms + ' ms');
+      eq(fails, 'the question is there', await p.evaluate(() => { const a = window.__ghost.app; return [a.mode, !!a.currentQ, a.py.failed, a.py.ready]; }), ['TRACK', true, true, false]);
+      has(fails, 'what it says', await text(p), 'Python keeps loading behind it; your code runs as soon as it is here.');
+      has(fails, 'graded by its text', await reply(p, 'zz9', 'Control+Shift+Enter'), 'Incorrect.');
+      await p.context().unroute(CDN);
+      for (const r of held) await r.continue().catch(() => {});
+      await p.waitForFunction(() => window.__ghost.app.py.ready, null, { timeout: 90000 }).catch(() => fails.push('Python did not come back'));
+      eq(fails, 'ready, failed, reason', await p.evaluate(() => { const y = window.__ghost.app.py; return [y.ready, y.failed, y.failReason]; }), [true, false, '']);
+      await p.context().close();
+    }],
+
+    pywords: ['Python: the replies write True, False and None; an empty box is named; a hidden check shows its data; no frame of the page in an error', {}, async (fails) => {
+      if (process.env.SKIP_PYTHON) return;
+      const p = await open({}, { passed: true });
+      await say(p, 'start python');
+      await p.waitForFunction(() => window.__ghost.app.py.ready, null, { timeout: 90000 });
+      const got = await p.evaluate(async () => {
+        const { app, QUESTIONS } = window.__ghost, all = Object.values(QUESTIONS.python).flat(), out = {};
+        for (const [id, code] of [['py_intro_10', "is_open = 'True'"], ['py_am_02', 'def add_two(a, b):\n    a + b'], ['py_am_07', 'desc = nums.sort(reverse=True)'], ['py_int_08', "value = d.get('c')"],
+          ['py_intro_10', 'open = 1'], ['py_am_02', 'def add_two(a, b):\n    return a + c']]) {
+          const r = await app.py.evaluate(code, all.find((q) => q.id === id)); out[id + (id in out ? ' b' : '')] = r.ok ? 'ok' : r.detail;
+        }
+        const h = window.__ghost.PYTHON_HIDDEN, id = 'py_int_01'; out.hidden = !!h[id];
+        const r = await app.py.evaluate(all.find((q) => q.id === id).fallback_expected.replace(/>(?!=)/g, '>='), all.find((q) => q.id === id)); out.int01 = r.ok ? 'ok' : r.detail;
+        return out;
+      });
+      for (const [id, ...want] of [['py_intro_10', 'is_open = True', 'is_open = "True"'], ['py_am_02', '== None'], ['py_am_07', 'desc = None'], ['py_int_08', 'value = '], ['py_intro_10 b', 'is_open'], ['py_am_02 b', "name 'c' is not defined"], ['int01', 'Passed the sample but failed a hidden check, with ']]) want.forEach((w) => has(fails, id, got[id], w));
+      if (!got.hidden) fails.push('py_int_01 has no hidden check'); delete got.hidden;
+      Object.entries(got).forEach(([id, r]) => { if (/in <module>|<check>|\btrue\b|\bnull\b|_ghost/.test(r) || r === 'ok') fails.push(id + ': ' + r); });
+      await p.context().close();
+    }],
+
     loop: ['JavaScript: a loop that never ends is stopped after 3 s and called that', {}, async (fails) => {
       const p = await open();
       const r = await p.evaluate(async () => {
@@ -229,9 +274,59 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
       const out = await text(p);
       if (/does not let the page save/.test(out)) fails.push('a second message says the same');
       eq(fails, 'times printed and spoken', [out.split(LINE).length - 1, await p.evaluate(() => window.__said)], [1, 1]);
-      has(fails, 'what to do', out, 'It is lost when you close the page. Type `share` and keep the code.');
+      has(fails, 'what to do', out, 'It is lost when you close the page. Type `exit`, then `share`, and keep the code.');
       if (!/SELECT 5/.test(out)) fails.push('the draft was lost: ' + out.slice(-300));
       await p.context().close();
+      // The exam: `share` waits there, and an answer that is not kept is not called saved.
+      const q = await open({}, { passed: true, before });
+      await say(q, 'start sql beginner exam');
+      const answer = async () => { let out = ''; for (const x of (await here(q)).right) out = await reply(q, x); return out; };
+      has(fails, 'saved', await answer(), 'Saved.');
+      await q.evaluate(() => { window.__full = true; });
+      const said = await answer();
+      has(fails, 'full', said, 'Noted.');
+      if (/Saved\./.test(said)) fails.push('the exam says Saved. with full storage: ' + said.slice(-300));
+      await q.waitForTimeout(900);
+      has(fails, 'exam', await text(q), 'Type `exit`, then `share`, and keep the code.');
+      await q.context().close();
+    }],
+
+    pasted: ['a paste comes once and keeps its lines; one insertText with a line break is a paste too', {}, async (fails) => {
+      const p = await open({}, { passed: true });
+      await say(p, 'start sql');
+      const clear = () => p.evaluate(() => window.__ghost.app._replaceBuffer(''));
+      await p.evaluate(() => { const t = window.__ghost.app.term.textarea, d = new DataTransfer(); d.setData('text/plain', 'SELECT 1\nFROM x'); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+      await idle(p);
+      eq(fails, 'paste event', await buffer(p), 'SELECT 1\nFROM x');
+      await clear();
+      if (name === 'chromium') {
+        await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+        await p.evaluate(() => navigator.clipboard.writeText('SELECT 2\nFROM y'));
+        await p.evaluate(() => window.__ghost.app.term.focus());
+        await p.keyboard.press('Control+V'); await p.waitForTimeout(200); await idle(p);
+        eq(fails, 'Ctrl+V', await buffer(p), 'SELECT 2\nFROM y');
+        await clear();
+      }
+      await p.evaluate(() => window.__ghost.app.term.focus());
+      await p.keyboard.insertText('SELECT 3\nFROM z'); await p.waitForTimeout(100); await idle(p);
+      eq(fails, 'insertText', await buffer(p), 'SELECT 3\nFROM z');
+      await p.context().close();
+    }],
+
+    lastrow: ['the input line is inside the terminal after `daily sql` and after a long lesson, at three sizes', {}, async (fails) => {
+      for (const [w, h] of [[1280, 800], [1440, 900], [375, 812]]) {
+        const p = await open({ viewport: { width: w, height: h } }, { passed: true });
+        for (const words of ['daily sql', 'concepts']) {
+          await say(p, words);
+          await p.waitForTimeout(250);
+          const gap = await p.evaluate(() => {
+            const t = window.__ghost.app.term, box = document.querySelector('.terminal-container').getBoundingClientRect(), rows = document.querySelector('.xterm-screen').getBoundingClientRect();
+            return [Math.round(box.bottom - rows.bottom), t.buffer.active.viewportY === t.buffer.active.baseY];
+          });
+          if (gap[0] < 0 || !gap[1]) fails.push(`${w}x${h} ${words}: the last row ends ${-gap[0]} px below its box, at the end: ${gap[1]}`);
+        }
+        await p.context().close();
+      }
     }],
 
     iphone: ['iPhone and iPad: the 90 seconds are named where Python loads, in the lesson and at item 10; nowhere else', {}, async (fails) => {
