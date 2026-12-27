@@ -1243,7 +1243,7 @@ step: Four sorters, four slots. No two of them reach for the same letter.
 
 ### The line that forgets to multiply
 
-This one looks right, and nvcc says nothing about it:
+This one looks right, and no message warns you:
 
 ```cuda danger id=no-skip
 int mine = blockIdx.x + threadIdx.x;
@@ -1274,7 +1274,7 @@ hint: Your own place in the team is threadIdx.x.
 
 ### In a task
 
-A task may say "this thread's global index". It means the number you worked out here. Some tasks ask for it in a single line. Then the two steps stand in one sum, and C++ multiplies before it adds.
+Tasks have [[task-words|words of their own]]. One may say "this thread's global index". It means the number you worked out here. Some tasks ask for it in a single line. Then the two steps stand in one sum, and C++ multiplies before it adds.
 
 You can now tell every thread which slot is its own, and that is the heart of nearly every kernel.
 
