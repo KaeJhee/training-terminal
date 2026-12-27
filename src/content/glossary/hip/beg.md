@@ -151,7 +151,7 @@ id: wave
 term: wave
 also: waves, wavefront, move in step
 section: beg.waves
-def: A group of threads inside a block that move in step. The GPU makes the waves, you do not choose their size. The GPU of this track makes waves of 64 threads. Many other AMD GPUs have waves of 32.
+def: A group of threads inside a block that move in step. The GPU makes the waves, you do not choose their size. The GPU of this track makes waves of 64 threads. Some other AMD GPUs have waves of 32.
 example:
   // a block of 448 threads on gfx942
   int waves_here = 448 / 64;
