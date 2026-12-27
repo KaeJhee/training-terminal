@@ -1,10 +1,10 @@
 # HIP · TIER 4 CONCEPTS (EXPERIENCED)
 
-  Read this once. To see it again, type <<purple>>concepts<</purple>>.
-
   Now you measure time, keep streams out of each other's way, and build
   lane masks by hand. That is where an old habit of 32 bits costs you
   half a wave.
+
+  Read this once. To see it again, type <<purple>>concepts<</purple>>.
 
 # TIMING WITH EVENTS
 

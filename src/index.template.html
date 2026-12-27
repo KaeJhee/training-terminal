@@ -40,7 +40,6 @@
      before the first paint (same-origin, so script-src 'self' covers it).
      build.py fills the content hash. -->
 <script src="theme-boot.js?v={{THEME_BOOT_V}}"></script>
-<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="vendor/xterm/xterm.css">
 <style>
   /* ══════════════════════════════════════════════════════════════════
@@ -59,6 +58,7 @@
     --h-panel-2:       200 32% 9%;     /* inset  */
     --h-border:        182 30% 14%;
     --h-border-strong: 180 32% 20%;
+    --h-control:       182 16% 42%;
     --h-fg:            195 25% 92%;
     --h-muted:         204 11% 65%;
     --h-dim:           204 10% 55%;
@@ -101,6 +101,7 @@
     --h-panel-2:       195 20% 92%;
     --h-border:        190 16% 80%;
     --h-border-strong: 190 16% 66%;
+    --h-control:       190 12% 45%;
     --h-fg:            205 30% 10%;
     --h-muted:         205 12% 30%;
     --h-dim:           205 10% 38%;
@@ -133,8 +134,8 @@
   body {
     display: grid;
     grid-template-rows: 40px 28px 1fr 44px 24px;
-    grid-template-columns: 1fr;
-    height: 100vh;
+    grid-template-columns: minmax(0, 1fr);
+    height: 100vh; height: 100dvh;
     /* Stage: static grid + scanline + one soft teal wash. No animation. */
     background:
       repeating-linear-gradient(0deg, hsl(0 0% 100% / calc(.014 * var(--glow-strength))) 0 1px, transparent 1px 3px),
@@ -209,7 +210,7 @@
     height: 28px; padding: 0 10px; white-space: nowrap; flex-shrink: 0;
     font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
     color: hsl(var(--h-muted));
-    border: 1px solid hsl(var(--h-border-strong));
+    border: 1px solid hsl(var(--h-control));
     background: hsl(var(--h-panel));
     border-radius: 0; cursor: pointer;
     transition: color .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
@@ -246,7 +247,7 @@
   .nav-pill {
     display: inline-flex; align-items: center;
     height: 22px; padding: 0 8px;
-    border: 1px solid hsl(var(--h-border-strong));
+    border: 1px solid hsl(var(--h-control));
     color: hsl(var(--h-muted));
     font-size: 11px; letter-spacing: .1em;
     font-family: var(--mono);
@@ -550,7 +551,7 @@
   .gq-opt {
     display: flex; gap: 10px; min-height: 32px; padding: 6px 10px; align-items: baseline;
     font: inherit; font-size: 12px; line-height: 1.5; text-align: left; overflow-wrap: anywhere;
-    color: hsl(var(--h-fg)); background: hsl(var(--h-panel-2)); border: 1px solid hsl(var(--h-border-strong)); cursor: pointer;
+    color: hsl(var(--h-fg)); background: hsl(var(--h-panel-2)); border: 1px solid hsl(var(--h-control)); cursor: pointer;
   }
   .gq-opt b, #guided-bar b { color: hsl(var(--h-blue)); font-weight: 500; }
   .gq-opt:hover { border-color: hsl(var(--h-blue) / .8); }
@@ -592,7 +593,7 @@
   }
   /* v4.3: a locked specialization stays clickable (cmdStart explains the
      lock) but reads as unavailable. */
-  .start-btn[aria-disabled="true"] { color: hsl(var(--h-dim)); border-color: hsl(var(--h-border-strong)); border-style: dashed; }
+  .start-btn[aria-disabled="true"] { color: hsl(var(--h-dim)); border-color: hsl(var(--h-control)); border-style: dashed; }
   .start-btn[aria-disabled="true"]:hover { background: transparent; color: hsl(var(--h-muted)); box-shadow: none; }
   .start-btn .sl-short { display: none; }
   /* Seven long labels need about 824px with DM Mono on Windows Chromium
@@ -787,7 +788,7 @@
     height: 30px;
     background: hsl(var(--h-panel));
     color: hsl(var(--h-muted));
-    border: 1px solid hsl(var(--h-border-strong));
+    border: 1px solid hsl(var(--h-control));
     padding: 0 12px;
     font-family: var(--mono);
     font-size: 11px;
@@ -813,9 +814,9 @@
   .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .action-btn[hidden] { display: none; }
   .action-btn.reveal { --btn: var(--h-amber); border-style: dashed; }
-  .action-btn.run    { --btn: var(--h-amber); border-color: hsl(var(--h-amber) / .5); color: hsl(var(--h-amber)); }
-  .action-btn.submit { --btn: var(--h-up);    border-color: hsl(var(--h-up) / .55);   color: hsl(var(--h-up)); }
-  .action-btn.ref    { --btn: var(--h-violet); border-color: hsl(var(--h-violet) / .5); color: hsl(var(--h-violet)); }
+  .action-btn.run    { --btn: var(--h-amber); border-color: hsl(var(--btn) / .75); color: hsl(var(--h-amber)); }
+  .action-btn.submit { --btn: var(--h-up);    border-color: hsl(var(--btn) / .75); color: hsl(var(--h-up)); }
+  .action-btn.ref    { --btn: var(--h-violet); border-color: hsl(var(--btn) / .75); color: hsl(var(--h-violet)); }
   .action-btn.ref.active { border-color: hsl(var(--h-violet)); background: hsl(var(--h-violet) / .12); }
   .action-btn.submit.is-busy {
     color: hsl(var(--h-amber)); border-color: hsl(var(--h-amber) / .8);
@@ -985,7 +986,7 @@
   .hud-backdrop { position: absolute; inset: 0; background: hsl(var(--h-bg) / .78); }
   .hud-dialog {
     position: relative; z-index: 1;
-    width: min(520px, 100%); max-height: calc(100vh - 32px);
+    width: min(520px, 100%); max-height: 100%;
     display: flex; flex-direction: column;
     box-shadow: 0 24px 60px -24px hsl(var(--h-up) / calc(.35 * var(--glow-strength))), 0 12px 40px -12px hsl(0 0% 0% / .5);
   }
@@ -1004,7 +1005,7 @@
   .seg-opt input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
   .seg-opt span {
     display: inline-flex; align-items: center; height: 28px; padding: 0 12px;
-    border: 1px solid hsl(var(--h-border-strong)); margin-right: -1px;
+    border: 1px solid hsl(var(--h-control)); margin-right: -1px;
     font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: hsl(var(--h-muted));
     background: hsl(var(--h-bg) / .5);
   }
@@ -1018,9 +1019,9 @@
   .hud-range { -webkit-appearance: none; appearance: none; height: 22px; background: transparent; cursor: pointer; --pct: 50%; }
   .hud-range::-webkit-slider-runnable-track {
     height: 4px;
-    background: linear-gradient(90deg, hsl(var(--h-up)) 0 var(--pct), hsl(var(--h-border-strong)) var(--pct) 100%);
+    background: linear-gradient(90deg, hsl(var(--h-up)) 0 var(--pct), hsl(var(--h-control)) var(--pct) 100%);
   }
-  .hud-range::-moz-range-track { height: 4px; background: hsl(var(--h-border-strong)); }
+  .hud-range::-moz-range-track { height: 4px; background: hsl(var(--h-control)); }
   .hud-range::-moz-range-progress { height: 4px; background: hsl(var(--h-up)); }
   .hud-range::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
@@ -1078,7 +1079,7 @@
   }
   .schema-btn.tbl { color: hsl(var(--h-amber)); font-weight: 500; padding-left: 0; }
   .schema-btn .cnt { color: hsl(var(--h-dim)); font-weight: 400; margin-left: 6px; }
-  .schema-btn.col { border-color: hsl(var(--h-border)); background: hsl(var(--h-bg) / .4); }
+  .schema-btn.col { border-color: hsl(var(--h-control)); background: hsl(var(--h-bg) / .4); }
   .schema-btn.col.key { color: hsl(var(--h-fg)); }
   .schema-btn:hover, .schema-btn:focus-visible { color: hsl(var(--h-up)); border-color: hsl(var(--h-up) / .6); }
   .schema-btn:focus-visible { outline-offset: 1px; }
@@ -1112,7 +1113,7 @@
   /* Each cell also carries its tier class (.introductory …), which sets --tier. */
   .mmap-cell {
     display: block; width: 100%; aspect-ratio: 1; min-height: 6px;
-    padding: 0; margin: 0; border: 1px solid hsl(var(--tier) / .45);
+    padding: 0; margin: 0; border: 1px solid hsl(var(--tier) / .8);
     background: transparent; border-radius: 0; cursor: pointer;
   }
   .mmap-cell.done { background: hsl(var(--tier)); border-color: hsl(var(--tier)); box-shadow: 0 0 calc(5px * var(--glow-strength)) hsl(var(--tier) / .6); }
@@ -1138,7 +1139,7 @@
   .topics-tracks button {
     flex: 1 1 0; min-width: 0; height: 22px; padding: 0;
     font-family: var(--mono); font-size: 11px; letter-spacing: .02em;
-    color: hsl(var(--h-muted)); background: transparent; border: 1px solid hsl(var(--h-border-strong)); border-radius: 0; cursor: pointer;
+    color: hsl(var(--h-muted)); background: transparent; border: 1px solid hsl(var(--h-control)); border-radius: 0; cursor: pointer;
   }
   .topics-tracks button[aria-pressed="true"] { color: hsl(var(--h-violet)); border-color: hsl(var(--h-violet) / .7); background: hsl(var(--h-violet) / .1); }
   .topics-tracks button:hover { color: hsl(var(--h-fg)); }
@@ -1184,7 +1185,7 @@
   .achv-toast[hidden] { display: none; }
   /* E1-5: new-version banner (fixed, so it takes no body grid row). */
   .update-banner {
-    position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 45;
+    position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 45; width: max-content;
     display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; max-width: calc(100vw - 20px);
     font-family: var(--mono); font-size: 12px; color: hsl(var(--h-fg));
     box-shadow: 0 0 calc(18px * var(--glow-strength)) hsl(var(--h-amber) / .3);
@@ -1236,9 +1237,10 @@
   .daily-tracks button, .sprint-best button {
     display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 0; height: 24px; padding: 0 4px;
     font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: hsl(var(--h-muted));
-    background: transparent; border: 1px solid hsl(var(--h-border-strong)); border-radius: 0; cursor: pointer;
+    background: transparent; border: 1px solid hsl(var(--h-control)); border-radius: 0; cursor: pointer;
   }
   .daily-tracks button[data-done="1"] { color: hsl(var(--h-blue)); border-color: hsl(var(--h-blue) / .7); background: hsl(var(--h-blue) / .1); }
+  .sprint-best button[aria-disabled="true"] { color: hsl(var(--h-dim)); border-style: dashed; }
   .daily-tracks button[aria-disabled="true"] { color: hsl(var(--h-dim)); border-style: dashed; white-space: nowrap; letter-spacing: 0; padding: 0 2px; }
   .daily-tracks button:hover, .sprint-best button:hover { color: hsl(var(--h-fg)); border-color: hsl(var(--h-fg) / .5); }
   .daily-heat { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); gap: 1px; margin-top: 6px; }
@@ -1278,7 +1280,7 @@
   .palette-search input {
     flex: 1; min-width: 0; height: 30px; padding: 0 8px;
     font-family: var(--mono); font-size: 13px; color: hsl(var(--h-fg));
-    background: hsl(var(--h-bg) / .6); border: 1px solid hsl(var(--h-border-strong)); border-radius: 0;
+    background: hsl(var(--h-bg) / .6); border: 1px solid hsl(var(--h-control)); border-radius: 0;
   }
   .palette-search input:focus { outline: none; border-color: hsl(var(--h-amber) / .8); }
   .palette-list { list-style: none; overflow-y: auto; padding: 4px 0; margin: 0; flex: 1; min-height: 0; }
@@ -1343,8 +1345,19 @@
     html:not([data-motion]) .progress-bar-fill { transition: none; }
   }
 
+  @media (min-width: 901px) and (max-width: 1200px) {
+    .main-grid { grid-template-columns: 210px minmax(0, 1fr) 260px; }
+    .nav-pill { padding: 0 6px; letter-spacing: .06em; }
+    .nav-pills { margin-left: 10px; gap: 4px; }
+    .settings-btn .btn-text { display: none; }
+    .settings-btn { width: 28px; padding: 0; }
+    .palette-btn .btn-text { display: none; }
+  }
+  @media (max-width: 1100px) and (min-width: 901px) {
+    .palette-btn .kbd { display: none; }
+  }
   /* ─── MOBILE ─────────────────────────────────────────── */
-  @media (max-width: 900px) {
+  @media (max-width: 900px), (max-width: 1000px) and (max-height: 480px) {
     .main-grid { grid-template-columns: minmax(0, 1fr); padding: 6px; }
     .side-rail { display: none; }
     .indicators { gap: 12px; font-size: 11px; }
@@ -1387,23 +1400,14 @@
   @media (max-width: 430px) {
     .brand-sub { display: none; }
     .stat-hide-xs { display: none; }
+    .header-left { flex-shrink: 999; }   /* the name gives way first */
+    .indicators, .stat { flex-shrink: 1; min-width: 0; overflow: hidden; }
     .ghost-mark { display: none; }
-  }
-  @media (min-width: 901px) and (max-width: 1200px) {
-    .main-grid { grid-template-columns: 210px minmax(0, 1fr) 260px; }
-    .nav-pill { padding: 0 6px; letter-spacing: .06em; }
-    .nav-pills { margin-left: 10px; gap: 4px; }
-    .settings-btn .btn-text { display: none; }
-    .settings-btn { width: 28px; padding: 0; }
-    .palette-btn .btn-text { display: none; }
-  }
-  @media (max-width: 1100px) and (min-width: 901px) {
-    .palette-btn .kbd { display: none; }
   }
   /* Mobile: bottom tab bar above the action bar opens a sheet over the
      terminal; every touch target is at least 40px. */
-  @media (max-width: 900px) {
-    body { grid-template-rows: 48px 41px minmax(0, 1fr) 48px minmax(52px, auto) 24px; }
+  @media (max-width: 900px), (max-width: 1000px) and (max-height: 480px) {
+    body { grid-template-rows: 48px 41px minmax(0, 1fr) minmax(48px, auto) minmax(52px, auto) 24px; }
     /* v5.0: the answer buttons get a row of their own above the tools. */
     .action-bar { flex-wrap: wrap; row-gap: 0; }
     #track-tools { min-height: 51px; }
@@ -1432,7 +1436,7 @@
     .settings-btn, .palette-btn { width: 40px; padding: 0; }
     .palette-btn .btn-text, .palette-btn .kbd, .settings-btn .btn-text { display: none; }
     .ticker-toggle { width: 44px; }
-    .action-btn, .start-btn { height: 40px; min-width: 40px; }
+    .action-btn, .start-btn { height: auto; min-height: 40px; min-width: 40px; }
     .rail-tab { height: 40px; }
     .schema-btn { min-height: 40px; min-width: 40px; padding: 8px 10px; }
     .schema-btn.tbl { padding-left: 0; }
@@ -1463,8 +1467,11 @@
     .mode-bar .mode-act { height: 32px; min-width: 40px; }
     .mode-clock { font-size: 14px; min-width: 52px; }
     .daily-tracks button, .sprint-best button { height: 40px; }
+    .track-row { min-height: 40px; }
     .daily-heat i { height: 16px; }
   }
+  /* 41 columns from 320 px on. */
+  @media (max-width: 374px) { .main-grid { padding-inline: 0; } .terminal-container { padding-inline: 4px; } }
   @media (max-width: 430px) {
     .mode-bar .mode-x { display: none; }
     .mode-bar .mode-act .btn-text { display: none; }
@@ -1472,9 +1479,9 @@
   @media (max-width: 900px) and (min-width: 721px) {
     .action-btn .kbd { display: none; }
   }
-  @media (max-width: 900px) and (max-height: 480px) {
+  @media (max-width: 1000px) and (max-height: 480px) {
     .ticker, .footer-bar { display: none; }
-    body { grid-template-rows: 48px minmax(0, 1fr) 48px minmax(52px, auto); }
+    body { grid-template-rows: 48px minmax(0, 1fr) minmax(48px, auto) minmax(52px, auto); }
   }
   .xterm { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   @media (forced-colors: active) {
@@ -1690,7 +1697,7 @@
       <button type="button" class="start-btn" data-track="cuda" aria-disabled="true"><span class="sl-long">Start CUDA</span><span class="sl-short">CUDA</span></button>
       <button type="button" class="start-btn" data-track="hip" aria-disabled="true"><span class="sl-long">Start HIP</span><span class="sl-short">HIP</span></button>
     </div>
-    <div id="guided-bar" role="group" aria-label="Answers" hidden></div>
+    <div id="guided-bar" role="group" aria-label="Answer buttons" hidden></div>
     <div id="track-tools" hidden>
     <button type="button" class="action-btn run" id="btn-run" disabled>
       ▶ RUN<span class="kbd">Ctrl+Enter</span>
@@ -1839,7 +1846,7 @@
      ============================================================ */
   const GhostSettings = (() => {
     const KEYS = { motion: 'ghost.motion', glow: 'ghost.glow', theme: 'ghost.theme', termFont: 'ghost.termFont', sr: 'ghost.sr' };
-    const DEFAULTS = { motion: 'auto', glow: 100, theme: 'ghost', termFont: 13, sr: false };
+    const DEFAULTS = { motion: 'auto', glow: 100, theme: 'ghost', termFont: innerWidth < 350 ? 12 : 13, sr: false };
     const num = (v, lo, hi) => {
       if (v === null || v === undefined || v === '') return null;
       const n = Number(v);
@@ -2070,7 +2077,7 @@
     introductory: 1, amateur: 2, intermediate: 3, experienced: 4, master: 5,
   };
 
-  const COMMANDS_IDLE = ['help','status','stats','start','schema','rank','review','reveal','topics','achievements','sprint','daily','scratch','debrief','settings','clear','reset','export','share','import','exit'];
+  const COMMANDS_IDLE = ['help','status','stats','start','schema','rank','review','reveal','topics','achievements','sprint','daily','scratch','debrief','concepts','examples','cheatsheet','settings','clear','reset','export','share','import','exit'];
 
   const PYODIDE_VERSION   = '314.0.8';   // Python 3.14
   const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -2095,6 +2102,7 @@
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
+  const PY_RETRY_WAIT_MS = 10_000;   // how long a second `start python` waits after a load that failed
   const PYODIDE_TIMEOUT_MS = IS_IOS ? 90_000 : 60_000;
   const PY_EVAL_TIMEOUT_MS = 5000;
   const SQL_INIT_TIMEOUT_MS = 30_000;
@@ -2810,7 +2818,13 @@
             "AND joins two tests that must both be true. BETWEEN a AND b takes everything from a to b, both ends too. See TWO TESTS AT ONCE, and RANGES AND LISTS.",
             "`SELECT * FROM work_orders WHERE status = 'Completed' AND total_cost BETWEEN 1000 AND 1999;` joins a test on text with a range." ],
           prompt:"Find all vehicles whose make is 'Nissan' and whose year is from 1990 to 1999 (both years count). Show all columns.", hint:"BETWEEN is inclusive on both sides.",
-          expected_query:"SELECT * FROM vehicles WHERE make = 'Nissan' AND year BETWEEN 1990 AND 1999" },
+          expected_query:"SELECT * FROM vehicles WHERE make = 'Nissan' AND year BETWEEN 1990 AND 1999",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO vehicles (customer_id, make, model, year) VALUES (1, 'Nissan', 'x', 1989), (1, 'Nissan', 'x', 1990), (1, 'Nissan', 'x', 1999), (1, 'Nissan', 'x', 2000)",
+                    "extra_why": "a Nissan from exactly 1990 and one from exactly 1999 are then in the table, and both years count. 1989 and 2000 do not."},
+          qa:{"accept":["SELECT * FROM vehicles WHERE make = 'Nissan' AND year >= 1990 AND year <= 1999"],
+           "reject":[{"input": "SELECT * FROM vehicles WHERE make = 'Nissan' AND year > 1990 AND year < 1999", "expect_msg": "with more rows"},
+            {"input": "SELECT * FROM vehicles WHERE make = 'Nissan' AND year > 1990 AND year < 2000", "expect_msg": "with more rows"}]} },
         { id:'sql_am_02',
           tags:["filtering"],
           hints:[
@@ -2866,7 +2880,13 @@
             "In a pattern, % on both sides ('%abc%') means: somewhere in the text. LIKE does not care about capitals, so one test is enough. See SEARCHING IN TEXT.",
             "`SELECT * FROM customers WHERE name LIKE '%an%';` finds customers with the letters an somewhere in their name." ],
           prompt:"Find all vehicles whose make has the letters iss somewhere in it, in capitals or small letters. Show all columns.", hint:"LIKE with % on both sides. SQLite's LIKE already ignores case for ASCII letters; LOWER() makes that explicit.",
-          expected_query:"SELECT * FROM vehicles WHERE LOWER(make) LIKE '%iss%'" },
+          expected_query:"SELECT * FROM vehicles WHERE LOWER(make) LIKE '%iss%'",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO vehicles (customer_id, make, model, year) VALUES (1, 'SWISSCAR', 'x', 1989)",
+                    "extra_why": "a make in capitals, SWISSCAR, has the letters iss in the middle, and it counts too."},
+          qa:{"accept":["SELECT * FROM vehicles WHERE make LIKE '%ISS%'"],
+           "reject":[{"input": "SELECT * FROM vehicles WHERE make = 'Nissan'", "expect_msg": "with more rows"},
+            {"input": "SELECT * FROM vehicles WHERE make LIKE 'Niss%'", "expect_msg": "with more rows"}]} },
         { id:'sql_am_09',
           tags:["aggregation"],
           hints:[
@@ -2883,7 +2903,12 @@
             "`SELECT name, CASE WHEN phone IS NULL THEN 'missing' ELSE 'ok' END AS contact FROM customers;` gives each customer a label." ],
           prompt:"For each row in work_orders, return two columns: id, and a label named bracket. The label is 'High' when total_cost is 2000 or more, and 'Low' otherwise.",
           hint:"CASE WHEN cond THEN a ELSE b END AS bracket.",
-          expected_query:"SELECT id, CASE WHEN total_cost >= 2000 THEN 'High' ELSE 'Low' END AS bracket FROM work_orders" },
+          expected_query:"SELECT id, CASE WHEN total_cost >= 2000 THEN 'High' ELSE 'Low' END AS bracket FROM work_orders",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 1, 'Open', 2000)",
+                    "extra_why": "a job of exactly 2000 is then in the table, and it has to be High."},
+          qa:{"accept":["SELECT id, CASE WHEN total_cost < 2000 THEN 'Low' ELSE 'High' END AS bracket FROM work_orders"],
+           "reject":[{"input": "SELECT id, CASE WHEN total_cost > 2000 THEN 'High' ELSE 'Low' END AS bracket FROM work_orders", "expect_msg": "with more rows"}]} },
       ],
       intermediate: [
         { id:'sql_int_01',
@@ -2935,7 +2960,12 @@
             "`SELECT make, COUNT(*) FROM vehicles GROUP BY make HAVING COUNT(*) >= 3;` keeps only makes with three or more cars." ],
           prompt:"Find the customers who own 2 or more vehicles. Return the customer's name and the number of vehicles.",
           hint:"GROUP BY customer then HAVING COUNT(*) >= 2.",
-          expected_query:"SELECT customers.name, COUNT(vehicles.id) FROM customers JOIN vehicles ON customers.id = vehicles.customer_id GROUP BY customers.id HAVING COUNT(vehicles.id) >= 2" },
+          expected_query:"SELECT customers.name, COUNT(vehicles.id) FROM customers JOIN vehicles ON customers.id = vehicles.customer_id GROUP BY customers.id HAVING COUNT(vehicles.id) >= 2",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO vehicles (customer_id, make, model, year) VALUES (1, 'Nissan', 'x', 1989), (1, 'Nissan', 'x', 1989)",
+                    "extra_why": "a customer with more than two vehicles is then in the table, and 2 or more counts."},
+          qa:{"accept":["SELECT c.name, COUNT(*) FROM customers c JOIN vehicles v ON v.customer_id = c.id GROUP BY c.id HAVING COUNT(*) > 1"],
+           "reject":[{"input": "SELECT c.name, COUNT(*) FROM customers c JOIN vehicles v ON v.customer_id = c.id GROUP BY c.id HAVING COUNT(*) = 2", "expect_msg": "with more rows"}]} },
         { id:'sql_int_07',
           tags:["grouping", "sorting-limiting"],
           hints:[
@@ -2988,7 +3018,14 @@
             "HAVING comes after GROUP BY and tests a whole group, as in HAVING SUM(column) > n. WHERE cannot do that. You met it in Intermediate, under WHERE OR HAVING.",
             "`SELECT customer_id, MIN(year) AS oldest FROM vehicles GROUP BY customer_id HAVING MIN(year) < 1995;` keeps customers whose oldest car is from before 1995." ],
           prompt:"Find the mechanics whose revenue (the sum of total_cost in work_orders) is more than 5000. Return mechanic_id and the revenue.", hint:"HAVING filters groups after aggregation.",
-          expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) > 5000" },
+          expected_query:"SELECT mechanic_id, SUM(total_cost) AS revenue FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) > 5000",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO mechanics VALUES (90, 'x', 'x'), (91, 'y', 'y'); INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 90, 'Open', 5000), (1, 91, 'Open', 5000.5)",
+                    "extra_why": "a mechanic with exactly 5000 is then in the table and stays out. One with a little more comes in."},
+          qa:{"accept":["SELECT m.id, SUM(w.total_cost) FROM mechanics m JOIN work_orders w ON w.mechanic_id = m.id GROUP BY m.id HAVING SUM(w.total_cost) > 5000"],
+           "reject":[{"input": "SELECT mechanic_id, SUM(total_cost) FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) >= 5000", "expect_msg": "with more rows"},
+            {"input": "SELECT m.id, SUM(w.total_cost) FROM mechanics m JOIN work_orders w ON w.mechanic_id = m.id GROUP BY m.id HAVING SUM(w.total_cost) >= 5000", "expect_msg": "with more rows"},
+            {"input": "SELECT mechanic_id, SUM(total_cost) FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) > 5001", "expect_msg": "with more rows"}]} },
         { id:'sql_exp_03',
           tags:["subqueries", "grouping"],
           hints:[
@@ -3072,7 +3109,12 @@
             "`SELECT make, SUM(CASE WHEN year >= 2000 THEN 1 ELSE 0 END) AS modern FROM vehicles GROUP BY make;` counts the cars from 2000 or later for each make, zeros too." ],
           prompt:"For each status in work_orders, return the status and the number of big jobs. A job is big when its total_cost is 4000 or more. A status without a big job must be in the answer too, with 0, so a WHERE will not do. Count with SUM and CASE WHEN.",
           hint:"SUM(CASE WHEN ... THEN 1 ELSE 0 END) adds 1 for each matching row and 0 for the rest.",
-          expected_query:"SELECT status, SUM(CASE WHEN total_cost >= 4000 THEN 1 ELSE 0 END) AS big_count FROM work_orders GROUP BY status" },
+          expected_query:"SELECT status, SUM(CASE WHEN total_cost >= 4000 THEN 1 ELSE 0 END) AS big_count FROM work_orders GROUP BY status",
+          required:{"pattern": "select", "label": "a SELECT", "why": "Start with SELECT.",
+                    "extra_seed": "INSERT INTO work_orders (vehicle_id, mechanic_id, status, total_cost) VALUES (1, 1, 'Completed', 4000)",
+                    "extra_why": "a job of exactly 4000 is then in the table, and it is a big job."},
+          qa:{"accept":["SELECT status, SUM(CASE WHEN total_cost < 4000 THEN 0 ELSE 1 END) FROM work_orders GROUP BY status"],
+           "reject":[{"input": "SELECT status, SUM(CASE WHEN total_cost > 4000 THEN 1 ELSE 0 END) FROM work_orders GROUP BY status", "expect_msg": "with more rows"}]} },
         { id:'sql_exp_10',
           tags:["subqueries", "conditional-logic"],
           hints:[
@@ -3229,7 +3271,7 @@
       { id:'js_intro_04',
         tags:["strings"],
         hints:[
-          "One instruction shows a value on the screen. You used it in the beginner tier.",
+          "One instruction shows a value on the screen. Its name has two parts, with a dot between them.",
           "console.log( ) shows what stands between its round brackets. A text needs quote marks there. The quote marks themselves are not shown.",
           "`console.log('Bay 3 is free')` prints Bay 3 is free. Copy the text from the task exactly, with its capital and its space." ],
         prompt:"Print the text 'Shop open' on the screen with console.log.",
@@ -4027,11 +4069,13 @@
              "Float32Array can be constructed from a regular array " +
              "(new Float32Array(arr)) and assigned-into by index.",
         assertion:{ type:'approx',
-                    // Convert Float32Array to regular array via Array.from for
-                    // the assertion's array equality semantics.
-                    expression:'Array.from(normalize_f32([3, 4]))',
-                    // [3,4] has magnitude 5, so normalized = [0.6, 0.8].
-                    expected:[0.6, 0.8],
+                    // Two vectors, so that a pasted result does not pass. Magnitudes 5 and 2.
+                    // The numbers first, then the kind of array (Array.from would hide it).
+                    label:'[...normalize_f32([3, 4]), ...normalize_f32([0, 2])]',
+                    expression:'(() => { const all = [[3, 4], [0, 2]].map((xs) => normalize_f32(xs)), n = all.flatMap((r) => Array.from(r || [])); ' +
+                               'if (!all.every((r) => r instanceof Float32Array) && [0.6, 0.8, 0, 1].every((x, i) => Math.abs(x - n[i]) <= 1e-4)) ' +
+                               'throw new TypeError("The numbers are right, but the task asks for a Float32Array and not for a normal array."); return n; })()',
+                    expected:[0.6, 0.8, 0, 1],
                     tol:1e-4 } },
 
       // Q44 — memoization with a Map in a closure.
@@ -5814,7 +5858,7 @@
           "tags":["variables-types"],
           "hints":[
             "Start with the type. Then come the name, a =, and the first value. What closes the line?",
-            "The pattern is type name = value; and int is the type for whole numbers. You met it in the Absolute Beginner tier, on the page about the labelled box.",
+            "The pattern is type name = value; and int is the type for whole numbers. The Absolute Beginner tier has a page about it, with the labelled box.",
             "`int lift_count = 2;` makes another box with another value. Take the name and the value from the task." ],
           "coach":[
             ["[“”‘’；]", "Your keyboard typed a curly quote or a wide semicolon. Code needs the plain ones: \" and ' and ;"],
@@ -7299,7 +7343,7 @@
           "tags":["memory-layout"],
           "hints":[
             "One word with a number asks for that start. It belongs to the struct.",
-            "alignas(32) stands between the word struct and the name. In front of the word struct it would have no effect. See WHERE DATA STARTS.",
+            "alignas(32) stands between the word struct and the name. In front of the word struct it is not C++: g++ ignores it with a warning, other compilers refuse it. See WHERE DATA STARTS.",
             "`struct alignas(16) Quad { float v[4]; };` holds four floats and starts at a multiple of 16. Take the name and both numbers from the task." ],
           "prompt":"Define a struct named Lane8. Its only member is the built-in array float v[8], without first values. Use alignas(32), so that every Lane8 starts at a multiple of 32 bytes.",
           "ctx":{"kind":"item"},
@@ -7322,7 +7366,7 @@
               "struct Lane8 { alignas(32) float v[8]; };"
             ],
             "reject":[
-              {"input":"alignas(32) struct Lane8 { float v[8]; };", "expect_msg":"structure mismatch", "intentional":"alignas in front of struct is ignored (only a warning): the type is not aligned"},
+              {"input":"alignas(32) struct Lane8 { float v[8]; };", "expect_msg":"structure mismatch", "intentional":"alignas in front of struct is not C++: g++ ignores it with a warning, so the type is not aligned, and Clang refuses it"},
               {"input":"struct Lane8 { float v[8]; } alignas(32);", "expect_msg":"structure mismatch", "intentional":"alignas goes between struct and the name"},
               {"input":"struct alignas(8) Lane8 { float v[8]; };", "expect_msg":"structure mismatch", "intentional":"8-byte alignment; an AVX register is 32 bytes"}
             ]
@@ -7547,7 +7591,7 @@
             ],
             "reject":[
               {"input":"int i = blockIdx.x + threadIdx.x;", "expect_msg":"first difference near `blockIdx`", "intentional":"block index is not scaled by the block size"},
-              {"input":"int i = blockIdx.x * gridDim.x + threadIdx.x;", "expect_msg":"first difference near `blockIdx`", "intentional":"gridDim is the number of blocks, not threads per block"},
+              {"input":"int i = blockIdx.x * gridDim.x + threadIdx.x;", "expect_msg":"first difference near `gridDim`", "intentional":"gridDim is the number of blocks, not threads per block"},
               {"input":"int i = threadIdx;", "expect_msg":"every block computes the same indices", "why":"threadIdx is a uint3; use .x"}
             ]
           } },
@@ -8490,8 +8534,8 @@
               "const int idx = row * cols + col;"
             ],
             "reject":[
-              {"input":"int idx = col * rows + row;", "expect_msg":"first difference near `col`", "intentional":"column-major: neighbouring threads are rows apart"},
-              {"input":"int idx = row * rows + col;", "expect_msg":"first difference near `row`", "intentional":"row stride is cols"},
+              {"input":"int idx = col * rows + row;", "expect_msg":"first difference near `rows`", "intentional":"column-major: neighbouring threads are rows apart"},
+              {"input":"int idx = row * rows + col;", "expect_msg":"first difference near `rows`", "intentional":"row stride is cols"},
               {"input":"int idx = row + col;", "expect_msg":"first difference near `col`", "intentional":"not a 2-D offset"}
             ]
           } },
@@ -8769,7 +8813,7 @@
               "for (int offset = 16; offset >= 1; offset /= 2) val += __shfl_down_sync(0xffffffff, val, offset);"
             ],
             "reject":[
-              {"input":"for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down(val, offset);", "expect_msg":"first difference near `val`", "why":"the mask-less shuffles were removed for sm_70 and later"},
+              {"input":"for (int offset = 16; offset > 0; offset /= 2) val += __shfl_down(val, offset);", "expect_msg":"first difference near `__shfl_down`", "why":"the mask-less shuffles were removed for sm_70 and later"},
               {"input":"for (int offset = 16; offset > 0; offset /= 2) val += __shfl_up_sync(0xffffffff, val, offset);", "expect_msg":"first difference near `__shfl_up_sync`", "intentional":"shuffling up leaves the total in lane 31"},
               {"input":"for (int offset = 16; offset > 0; offset /= 2) val = __shfl_down_sync(0xffffffff, val, offset);", "expect_msg":"structure mismatch", "intentional":"overwrites instead of adding"}
             ]
@@ -10702,6 +10746,12 @@
     }
     return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
   }
+  /** The words of an engine, for a learner. The engines keep theirs: tests read them. */
+  function plainMiss(text) {
+    return String(text || '').replace(/^structure mismatch(: first difference)?/, 'This differs from what the task asks for')
+      .replace(/^forbidden pattern: (\S+?)(?: ?\()?$/, 'The task asks for a way without `$1`.')
+      .replace(/^forbidden pattern: (\S+)/, 'The task asks for a way without `$1`');
+  }
   function announce(text) {
     const el = document.getElementById('sr-live');
     if (!el) return;
@@ -11216,6 +11266,7 @@
      *  for a current code, and for JSON unless it predates a track). `beg`:
      *  true when it replaced the Absolute Beginner progress too. */
     importAny(text) {
+      if (text.length > MIRROR_MAX_CHARS) throw new Error('this text is too long for a progress export');
       if (ShareCode.looks(text)) return Object.assign({ kind: 'code' }, this.importCode(text));
       return Object.assign({ kind: 'json', legacy: false }, this.importJson(text));
     }
@@ -11325,7 +11376,7 @@
     /** Once a visit: says that a write failed. */
     lost() {
       const app = this.app; this.app = null;
-      const say = () => app.runAside(() => BeginnerFlow._tell(app, 'This browser could not save your progress. It is lost when you close the page. Type `share` and keep the code.')) || setTimeout(say, 400);
+      const say = () => app.runAside(() => BeginnerFlow._tell(app, 'This browser could not save your progress. It is lost when you close the page. Type ' + (app.mode === 'IDLE' ? '`share`' : '`exit`, then `share`,') + ' and keep the code.')) || setTimeout(say, 400);
       if (app) setTimeout(say);
     },
     del(k) {
@@ -12676,7 +12727,7 @@
       if (!tier) { this._tell(app, `The beginner lessons did not load. Check the connection and type \`start ${track}${want.exam ? ' beginner exam' : ''}\` again.`); return; }
       // Only item 10 waits for it (L-9), and the first core question after a pass.
       const engine = app._engineFor(track);
-      if (!engine.ready && (!engine.failed || engine === app.py)) { Promise.resolve(engine.init()).catch(() => {}); app.updateEngineStatus(); }
+      if (!engine.ready && (!engine.failed || engine !== app.js)) { Promise.resolve(engine.init()).catch(() => {}); app.updateEngineStatus(); }
       if (want.exam) { await this.exam(app, track, want.fresh, seq); this._calm(app); return; }
       const st = app.state, cleared = begCleared(st, track), isNew = begState(st, track) === 'new', first = !BegLog.any();
 
@@ -12695,6 +12746,7 @@
       // Before any state changes, so Ctrl+C leaves things as they were.
       if (this._writes(path[pos]) && !(await this._engine(app, track, seq))) return;
       this._engage(app, { track, mode: 'tier', path, pos: -1 }, 'TRACK ENGAGED', `Absolute Beginner, ${d.length}/${BEG_SIZE}`);
+      if (!want.left) note = (note + ' ' + this.rests()).trim();
       if (note) this._say(app, note);
       if (isNew && !cleared) {
         // Waits for Enter: page 1 would push it out of sight.
@@ -12704,7 +12756,7 @@
         this._show(app, -1);
         lines.forEach((t) => { app.writeln(''); this._say(app, t, C.reset); });
         app.writeln('');
-        this._ready(app, lines.join(' '));
+        this._ready(app, (note + ' ' + lines.join(' ')).trim());
       } else { app.writeln(''); await this._go(app, pos, seq, note); }
       this._calm(app);
     },
@@ -12794,7 +12846,7 @@
     NO_SCREEN: ['sql', 'cuda', 'hip'],
     _how(B, it) {
       return it.steps ? 'Type the line, then press Enter.' : it.blanks ? `Type what goes into gap ${B.gaps.length + 1}, then press Enter.`
-        : it.fmt === 'write' ? 'Enter starts a new line. CHECK or Ctrl+Enter checks your answer.'
+        : it.fmt === 'write' ? 'Enter starts a new line. CHECK' + (isTouch() ? '' : ' or Ctrl+Enter') + ' checks your answer.'
           : it.options ? 'Type a letter and press Enter, or pick an answer.' : it.fmt === 'spot_mistake' ? 'Type a number and press Enter, or pick one.' : this.NO_SCREEN.includes(B.track) ? 'Type your answer, with nothing around it, then press Enter.' : 'Type what the screen shows, with nothing around it, then press Enter.';
     },
 
@@ -12887,7 +12939,7 @@
       const typed = B.gaps.concat(input);
       let r;
       if (it.fmt !== 'write') r = GuidedEngine.grade(it, it.blanks ? typed : input, { lang: track, step: B.step, order: B.order, misses: B.misses });
-      else if (!input.trim()) r = { detail: 'Type your answer first. Then press CHECK or Ctrl+Enter.' };
+      else if (!input.trim()) r = { detail: 'Type your answer first. Then press CHECK' + (isTouch() ? '.' : ' or Ctrl+Enter.') };
       else {
         const e = app._engineFor(track);
         try { r = await e.evaluate(input, it.q); } catch (_) { r = {}; }
@@ -12974,7 +13026,8 @@
       const e = app._engineFor(track);
       if (!e.ready && !e.failed) { announce(said.replace(/`/g, '')); said = ''; }
       app._busyBuffer = '';
-      await app.cmdStart(track, seq, { fromBeg: true });
+      app._srMute = true;
+      try { await app.cmdStart(track, seq, { fromBeg: true }); } finally { app._srMute = false; }
       if (app.mode !== 'TRACK' || app._aborted(seq)) return;
       this._ready(app, said + 'Read the lesson first, then question 1.', true);
       if (isNarrowView() && document.activeElement === document.body) document.getElementById('btn-submit').focus();
@@ -13015,13 +13068,18 @@
       this._mark(app);
       await this._go(app, run.a.length, seq, lines.join(' '));
     },
+    /** An exam that waits, or ''. */
+    rests() {
+      const run = ExamRun.read();
+      return run && BEG_TRACKS.includes(run.track) ? `Your ${trackLabel(run.track)} exam is paused at question ${run.a.length + 1} of ${BEG_EXAM_N}. Type \`start ${run.track} beginner exam\` to go on.` : '';
+    },
     /** What `exit`, Ctrl+C and a Start button say: the run is stored already. */
     paused(B) {
       const run = ExamRun.read();
       return !run || run.id !== B.run ? 'This exam has ended in another tab.'
         : `Paused at question ${run.a.length + 1} of ${BEG_EXAM_N}. \`start ${B.track} beginner exam\` goes on.`;
     },
-    /** Grades, stores and says no more than "Saved.". */
+    /** Grades, stores and says no more than "Saved." ("Noted." when the browser keeps nothing). */
     async _examAnswer(app, input, seq, skip) {
       const B = app._beg, it = this.here(app).item, typed = B.gaps.concat(input);
       const r = skip ? { ok: 2, graded: true } : GuidedEngine.grade(it, it.blanks ? typed : input, { lang: B.track, order: B.order, exam: true });
@@ -13029,7 +13087,7 @@
       const { state, run } = ExamRun.answer(B.run, B.pos, r.ok);
       if (state === 'over') { await this._score(app, run, seq); return; }
       if (state === 'gone' || state === 'replaced') { this._quit(app, [`This exam ${state === 'gone' ? 'has ended' : 'was replaced'} in another tab.`]); return; }
-      const said = state === 'ok' ? 'Saved.' : 'You went on in another tab. Here is where you are.';
+      const said = state === 'ok' ? (PromoStore.failed[ExamRun.KEY] ? 'Noted.' : 'Saved.') : 'You went on in another tab. Here is where you are.';
       this._say(app, said);
       app.writeln('');
       await this._go(app, run.a.length, seq, said);
@@ -13588,7 +13646,7 @@
         this.now = e;
         const { failed, requested } = e;
         // A load that failed before is tried again.
-        if (failed && e._kill) { e._kill(); e.failed = false; }
+        if (failed && !e.loading && e._kill) { e._kill(); e.failed = false; }
         await e.init();
         const r = this.now && go('run') ? await e.preview(code, t === 'javascript' ? {} : null) : { aborted: true };
         // A load that failed here is no reason for the Python track to give up.
@@ -14834,6 +14892,11 @@
      (stdout, the named value); expected values never enter the worker, so
      nothing learner code does in there can turn a wrong answer into a pass. */
   const PY_FLOAT_TOL = 1e-9;   // deepEq tolerance for Python values; see src/grade-helpers.js
+  /* A value as Python writes it. Text in quotes stays as it is. */
+  function pyShow(v) {
+    const words = { true: 'True', false: 'False', null: 'None' };
+    return JSON.stringify(v === undefined ? null : v).replace(/"(?:[^"\\]|\\.)*"|true|false|null/g, (m) => words[m] || m);
+  }
   function gradePythonRun(r, a) {
     if (!r) return { ok:false, detail:'Python worker returned nothing.' };
     if (r.setupError !== undefined) return { ok:false, detail:'setup error: ' + r.setupError };
@@ -14844,8 +14907,8 @@
       if (p.undef) return { ok:false, detail:"Variable '" + a.name + "' was not defined." };
       return deepEq(p.value, a.value, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
-        detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
-               '\n  got       ' + a.name + ' = ' + truncate(JSON.stringify(p.value)),
+        detail:'expected  ' + a.name + ' = ' + truncate(pyShow(a.value)) +
+               '\n  got       ' + a.name + ' = ' + truncate(pyShow(p.value)),
       };
     }
     if (a.type === 'stdout') {
@@ -14862,8 +14925,8 @@
       if (p.error !== undefined) return { ok:false, detail:"error evaluating '" + expr + "': " + p.error };
       return deepEq(p.value, a.expected, PY_FLOAT_TOL) ? { ok:true } : {
         ok:false,
-        detail:'expected  ' + expr + ' == ' + truncate(JSON.stringify(a.expected)) +
-               '\n  got       ' + expr + ' == ' + truncate(JSON.stringify(p.value)),
+        detail:'expected  ' + expr + ' == ' + truncate(pyShow(a.expected)) +
+               '\n  got       ' + expr + ' == ' + truncate(pyShow(p.value)),
       };
     }
     return { ok:false, detail:'unknown assertion type: ' + a.type };
@@ -14977,8 +15040,6 @@
       this._gen += 1;
       this._kill();
       this.ready = false;
-      this.failed = false;
-      this.failReason = '';
       this.loading = null;
       this.requested = false;   // header shows idle; the next run loads again
       pending.forEach(p => {
@@ -15003,8 +15064,8 @@
     _load() {
       if (this.ready) return Promise.resolve();
       if (this.loading) return this.loading;
-      this.failed = false;
-      this.failReason = '';
+      // After a first failure `failed` stays true until a load works, so the
+      // answers go on by pattern match while the next try runs.
       const gen = this._gen;
       const loading = (async () => {
         try {
@@ -15020,6 +15081,7 @@
           if (reply.kind !== 'ready') throw new Error(reply.detail || 'Pyodide failed to start');
           this.ready = true;
           this.failed = false;
+          this.failReason = '';
         } catch (e) {
           if (gen !== this._gen) return;
           this.failed = true;
@@ -15084,8 +15146,10 @@
         if (reply.kind === 'error') return { ok:false, detail: reply.detail || 'Python worker error' };
         const g = gradePythonRun(reply.result, pass.assertion);
         if (!g.ok) {
+          // The boxes that this check filled in another way than the task.
+          const data = pass.setup === passes[0].setup ? '' : pass.setup.split('\n').filter((l) => /^[a-z]\w* = /.test(l)).join(', ');
           return pass.hidden
-            ? { ok:false, detail:'Passed the sample but failed a hidden check.\n   ' + (g.detail || '') }
+            ? { ok:false, detail:'Passed the sample but failed a hidden check' + (data ? ', with ' + data : '') + '.\n   ' + (g.detail || '') }
             : g;
         }
       }
@@ -15124,7 +15188,7 @@
      runs on a freshly rebuilt DB (see sql-worker.js). */
   class SqlEngine {
     constructor() {
-      this.ready = false; this.failed = false; this.failReason = ''; this.loading = null; this.retryable = false;
+      this.ready = false; this.failed = false; this.failReason = ''; this.loading = null;
       this.worker = null; this._pending = new Map(); this._gen = 0;
       this.onchange = null;   // see PythonEngine.onchange
     }
@@ -15201,10 +15265,11 @@
     init() {
       if (this.ready) return Promise.resolve();
       if (this.loading) return this.loading;
-      if (this.failed) return Promise.resolve();
+      if (this.failed) { this._kill(); this.failed = false; }   // a load that failed is tried again
       const gen = this._gen;
       const loading = (async () => {
         try {
+          await 0;   // `loading` is set before anything can fail
           if (typeof Worker !== 'function') throw new Error('Web Workers are unavailable in this browser');
           this._spawn();
           const r = await this._rpc({
@@ -15217,11 +15282,9 @@
           if (gen !== this._gen) return;          // killed meanwhile; a restart owns it now
           if (r.kind === 'timeout') {
             // Slow network, not a broken engine: fail this attempt with a clear
-            // message, drop the half-loaded worker, and let the next SQL
-            // action retry (see _ensure).
+            // message, drop the half-loaded worker; the next SQL action retries.
             if (this.worker) { try { this.worker.terminate(); } catch (_) {} this.worker = null; }
-            this.retryable = true;
-            throw new Error(`sql.js did not load within ${Math.round(SQL_INIT_TIMEOUT_MS / 1000)}s (slow connection?). Run the query again to retry.`);
+            throw new Error(`sql.js did not load within ${Math.round(SQL_INIT_TIMEOUT_MS / 1000)}s (slow connection?)`);
           }
           if (r.kind !== 'ready') throw new Error(r.detail || 'sql.js failed to start');
           this.ready = true;
@@ -15240,15 +15303,11 @@
 
     /** Ready the engine. Returns null when ready, else an error/aborted result. */
     async _ensure() {
-      if (this.failed && this.retryable) {          // a timed-out load: try again
-        this.failed = false; this.retryable = false; this.failReason = '';
-      }
-      if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` };
       // Twice: if the first load was superseded by a restart (Ctrl+C or a
       // runaway-query kill), wait for the restart's load instead of
       // reporting a spurious "Aborted.".
-      for (let i = 0; i < 2 && !this.ready && !this.failed; i++) await this.init();
-      if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}` };
+      for (let i = 0; i < 2 && !this.ready && !(i && this.failed); i++) await this.init();
+      if (this.failed) return { error:`SQL engine unavailable: ${this.failReason}. Run the query again to retry.` };
       if (!this.ready) return { aborted:true, error:'Aborted.' };
       return null;
     }
@@ -15302,7 +15361,7 @@
       // (a no-row statement in front could carry the technique), then needs
       // the technique it teaches, checked once the rows match so a wrong
       // answer still gets row feedback first, and then the same rows with
-      // required.extra_seed added (a tie the seed data does not have).
+      // required.extra_seed added (a tie or a border the seed data does not have).
       const one = SqlEngine.statementMiss(userQuery, question);
       let graded = one ? { ok:false, detail: one } : this._compare(r.user, r.expected, !!question.order_sensitive);
       if (graded.ok) {
@@ -15374,7 +15433,7 @@
     /** E3-4 (v4.4.0): the feedback when the rows stop matching once
      *  required.extra_seed is added. */
     static extraMiss(question) {
-      return `the rows match this data, but not with more rows: ${question.required.extra_why}`;
+      return `Right for the rows of today, but not with more rows: ${question.required.extra_why}`;
     }
     /** E3-4 (v4.4.0): null when `question.required` is absent or its
      *  pattern (case-insensitive) occurs in the query; else the feedback,
@@ -15399,7 +15458,7 @@
       if (user.length > 1 && expected.length <= 1) {
         return { ok:false, detail:`your input returned ${user.length} result sets; submit a single statement (one query)` };
       }
-      if (uEmpty) return { ok:false, detail:'your query found no rows. Check the spelling and the capitals' };
+      if (uEmpty) return { ok:false, detail:'your answer brought back no rows. Does it start with SELECT? Check the spelling and the capitals, then the test: can any row pass it?' };
       if (eEmpty) return { ok:false, detail:'your query should not return a result set' };
       if (user.length !== expected.length) {
         return { ok:false, detail:`result set count: got ${user.length}, expected ${expected.length}` };
@@ -15706,11 +15765,7 @@
     spark: [],
     _sweepStop: null,
 
-    // Same test as the CSS that hides the side rails.
-    _narrow() {
-      try { return window.matchMedia('(max-width: 900px)').matches; }
-      catch (_) { return (window.innerWidth || document.documentElement.clientWidth || 0) <= 900; }
-    },
+    _narrow() { return isNarrowView(); },
     /** Where result feedback lands: the question card on desktop, the
      *  terminal panel when the rails are hidden (mobile). */
     _target() {
@@ -16285,8 +16340,12 @@
     if (text != null) e.textContent = String(text);
     return e;
   }
+  // The phone rules of the CSS, a wide phone on its side included.
+  const NARROW = '(max-width: 900px), (max-width: 1000px) and (max-height: 480px)';
+  /** A finger and no keyboard: texts leave the keys out. */
+  function isTouch() { return window.matchMedia('(pointer: coarse)').matches; }
   function isNarrowView() {
-    try { return window.matchMedia('(max-width: 900px)').matches; } catch (_) { return (window.innerWidth || 0) <= 900; }
+    return window.matchMedia(NARROW).matches;
   }
 
   const GhostPanels = {
@@ -16544,7 +16603,7 @@
       sec.setAttribute('data-accent', info.source === 'submit' ? (info.ok ? 'teal' : 'red') : 'amber');
       if (!set || !Array.isArray(set.columns) || !set.columns.length) {
         meta.textContent = src + mark + ' · 0 rows';
-        body.appendChild(hEl('div', 'sqlr-note', '(no result set)'));
+        body.appendChild(hEl('div', 'sqlr-note', '(no rows)'));
         return;
       }
       const rows = Array.isArray(set.rows) ? set.rows : [];
@@ -16770,7 +16829,8 @@
       const cap = this._mapCap;
       if (!cap) return;
       const n = this._mapDue ? this._mapDue.size : 0;
-      cap.textContent = n ? 'Lit = done. Ringed = due for review (' + n + '). Click to preview.' : 'Lit = done. Click a cell to preview it.';
+      const press = isTouch() ? 'Tap' : 'Click';
+      cap.textContent = n ? 'Lit = done. Ringed = due for review (' + n + '). ' + press + ' to preview.' : 'Lit = done. ' + press + ' a cell to preview it.';
     },
     renderMap() {
       const st = this.app && this.app.state;
@@ -16923,6 +16983,7 @@
         add('hint', 'Show the hint for the current question', 'track');
         if (app._revealState().open) add('reveal', 'Show a canonical answer (counts as a full hint)', 'track');
         add('concepts', 'Show this tier’s concepts', 'track');
+        TIER_ORDER.slice(0, TIER_ORDER.indexOf(app.state.getCurrentTier(track))).forEach((t) => add('concepts ' + t, `The ${TIER_LABELS[t]} lesson`, 'track'));
         add('cheatsheet', 'Open the quick reference (REF)', 'track');
         add('examples', 'Walk through worked examples for this tier', 'track');
         if (app.exState) {
@@ -16961,6 +17022,11 @@
         add('help', 'Show the command list', 'general');
         add('status', 'Current track, rank and progress', 'general');
         add('schema', 'SQL training database schema', 'general');
+        if (track && !begNow(app.state, track)) {
+          TIER_ORDER.slice(0, TIER_ORDER.indexOf(app.state.getCurrentTier(track)) + 1).forEach((t) => add('concepts ' + t, `The ${TIER_LABELS[t]} lesson of ${trackLabel(track)}`, 'track'));
+          add('examples', 'Worked examples of ' + trackLabel(track), 'track');
+          add('cheatsheet', 'The quick reference of ' + trackLabel(track), 'track');
+        }
         add('rank', 'Rank insignia and records', 'rank');
         TRACKS_SQL_FIRST.forEach((t) => add('rank ' + t, 'Service record for ' + t, 'rank'));
         add('rank brief', 'Promotion records as three lines', 'rank');
@@ -17200,7 +17266,7 @@
         h.addEventListener('pointercancel', up);
       });
       try {
-        const mq = window.matchMedia('(max-width: 900px)');
+        const mq = window.matchMedia(NARROW);
         const onMq = () => { if (!mq.matches && this._sheet) this.closeSheet(false); };
         if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
       } catch (_) {}
@@ -17588,7 +17654,7 @@
           });
           this._pips = joined;
         }
-        x.textContent = P.finished ? 'Done' : `${Math.min(done + 1, n)} of ${n} · Esc abandons`;
+        x.textContent = P.finished ? 'Done' : `${Math.min(done + 1, n)} of ${n}${isTouch() ? '' : ' · Esc abandons'}`;
         clock.hidden = false;
         if (P.finished) setAct(null); else setAct('abandon', '✕', 'Abandon', 'Abandon sprint (Esc)');
         this._startClock();
@@ -17607,7 +17673,7 @@
           setAct('leave', '⟲', 'Leave', 'Leave scratch');
         }
       }
-      if (wasHidden) GhostMotion.reveal(bar, { y: -6, duration: 260 });
+      if (wasHidden) { this.app.fit(); GhostMotion.reveal(bar, { y: -6, duration: 260 }); }   // Safari's ResizeObserver misses the padding
     },
     _startClock() {
       const lv = GhostMotion.level();
@@ -17715,9 +17781,12 @@
           const t = b.dataset.strack;
           const best = (all[t] || [])[0] || null;
           const v = b.querySelector('.sb-v');
-          v.textContent = best ? `${fmtClock(best.ms, true)} · ${best.ok}/${SPRINT_SIZE}` : 'no run yet';
-          v.classList.toggle('none', !best);
-          b.setAttribute('aria-label', `Start a ${t} sprint. Best: ` + (best ? `${best.ok} of ${SPRINT_SIZE} in ${fmtClock(best.ms)}` : 'none yet'));
+          // As above: closed, and still clickable.
+          const lock = (trackLockText(app.state, t) || BeginnerFlow.gate(app.state, t).replace(/`/g, ''));
+          v.textContent = lock ? (trackLockText(app.state, t) ? 'locked' : 'beginner tier first') : best ? `${fmtClock(best.ms, true)} · ${best.ok}/${SPRINT_SIZE}` : 'no run yet';
+          v.classList.toggle('none', !best || !!lock);
+          if (lock) { b.setAttribute('aria-disabled', 'true'); b.title = lock; } else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
+          b.setAttribute('aria-label', lock ? `${t} sprint, locked. ${lock}` : `Start a ${t} sprint. Best: ` + (best ? `${best.ok} of ${SPRINT_SIZE} in ${fmtClock(best.ms)}` : 'none yet'));
         });
       }
     },
@@ -18115,7 +18184,8 @@
       const ownTier = review || pr;
       const tier = ownTier ? (tierOfQuestion(track, question.id) || this.state.getCurrentTier(track)) : this.state.getCurrentTier(track);
       const done = this.state.countCompleteInTier(track, tier);
-      const flowHint = `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
+      const flowHint = isTouch() ? `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. RUN ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. SUBMIT grades it.${pr && pr.kind === 'sprint' ? ' <code>skip</code> moves on.' : ''}</div>`
+        : `<div class="q-hint"><code>Enter</code> runs a one-line command such as exit or hint. <code>Ctrl+Enter</code> ${REVEAL_ENGINES.includes(track) ? 'shows how your code is read' : 'runs your code'}. <code>Ctrl+Shift+Enter</code> submits it.${pr && pr.kind === 'sprint' ? ' <code>Esc</code> abandons the sprint; <code>skip</code> moves on.' : ''}</div>`;
       const tagText = review
         ? `${esc(trackUpper(track))} · review · ${esc(question.id)}`
         : pr && pr.kind === 'sprint'
@@ -18288,7 +18358,7 @@
     promoShow(info, motion) {
       if (this._promo) this._promoExit(0);
       clearTimeout(this._promoExitTimer);
-      if ((window.innerWidth || document.documentElement.clientWidth || 0) <= 900) return;  // rails hidden
+      if (isNarrowView()) return;  // rails hidden
       const el = this._promoEnsureStamp();
       if (!el) return;
       try { el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); } catch (_) {}
@@ -18524,6 +18594,8 @@
      pre-v4.1 in-worker grader. `out.target` = { ok, undef, v, shown } | { ok:false, err }.
      deepEq gets no tolerance here: JS values must match exactly (approx exists for floats). */
   function gradeJsResult(a, out) {
+    // A name that is nowhere is an error of its own, so here the box exists and is empty.
+    const jsUndef = (name) => "'" + name + "' holds undefined, so no value arrived. Check the names on the right of =.";
     const stdout = String((out && out.stdout) || '');
     if (out && out.error !== undefined) return { ok:false, detail: String(out.error), stdout };
     if (!a) return { ok:false, detail:'Question is missing an assertion.', stdout };
@@ -18532,7 +18604,7 @@
     let res;
     if (a.type === 'binding') {
       if (!r || !r.ok) res = { ok:false, detail:"error evaluating '" + a.name + "': " + (r && r.err) };
-      else if (r.undef) res = { ok:false, detail:"Variable '" + a.name + "' was not defined." };
+      else if (r.undef) res = { ok:false, detail: jsUndef(a.name) };
       else res = deepEq(r.v, a.value) ? { ok:true } : {
         ok:false,
         detail:'expected  ' + a.name + ' = ' + truncate(JSON.stringify(a.value)) +
@@ -18558,9 +18630,9 @@
       else if (typeof a.tol !== 'number' || !(a.tol >= 0)) res = { ok:false, detail:"approx assertion missing required numeric 'tol'" };
       else if (a.expected === undefined) res = { ok:false, detail:"approx assertion missing 'expected'" };
       else {
-        const label = a.name || a.expression;
+        const label = a.name || a.label || a.expression;
         if (!r.ok) res = { ok:false, detail:"error evaluating '" + label + "': " + r.err };
-        else if (r.undef) res = { ok:false, detail:"Variable '" + label + "' was not defined." };
+        else if (r.undef) res = { ok:false, detail: jsUndef(label) };
         else res = Array.isArray(a.expected)
           ? jsApproxArray(r.v, a.expected, a.tol, label)
           : jsApproxScalar(r.v, a.expected, a.tol, label);
@@ -18816,7 +18888,7 @@
       let probe = null;
       const r = out.target;
       if (a && r) {
-        const label = a.name || a.call || a.expression;
+        const label = a.name || a.call || a.label || a.expression;
         if (!r.ok) probe = { label, error: r.err };
         else if (r.undef) probe = { label, undef: true };
         else probe = { label, value: r.v, shown: r.shown };
@@ -18875,7 +18947,7 @@
       return RustEngine.grade(userCode, question);
     }
 
-    /* Synchronous grading core (also used by the parity test). */
+    // Synchronous grading core (also used by the parity test).
     static grade(userCode, question) {
       const R = RustEngine;
       const a = question.assertion;
@@ -18908,7 +18980,12 @@
 
       const canon = R.canonicalForm(a.structure || '');
       const cmp = R.compareStructures(forms, canon, a);
-      if (cmp.ok) return { ok: true };
+      if (cmp.ok) {
+        // The passes skip some brackets without a look at their kind: `println!("Hi"};` is no Rust.
+        let t = R.maskLiterals(forms.norm)[0].replace(/[^()[\]{}]/g, ''), u;
+        do { u = t; t = t.replace(/\(\)|\[\]|\{\}/g, ''); } while (t !== u);
+        return t ? { ok: false, detail: 'a bracket has no partner: each ( [ { is closed by its own kind' } : { ok: true };
+      }
       if (cmp.detail) return { ok: false, detail: cmp.detail };
       return { ok: false, detail: R._grammarLite(forms.canon, canon, userCode, a, tags) };
     }
@@ -18921,8 +18998,8 @@
       };
     }
 
-    /* Drop // and block comments outside strings so a trailing note is not
-     * graded as a missing semicolon. Mirrors tests/qa_harness.py. */
+    // Drop // and block comments outside strings so a trailing note is not
+    // graded as a missing semicolon. Mirrors tests/qa_harness.py.
     static _copyString(s, i) {
       const n = s.length;
       let j = i + 1;
@@ -18983,7 +19060,7 @@
       }
       return out;
     }
-    /* The index after the block comment that opens at i, or -1. */
+    // The index after the block comment that opens at i, or -1.
     static _commentEnd(s, i) {
       let depth = 0;
       while (i + 1 < s.length) {
@@ -18993,9 +19070,9 @@
       }
       return -1;
     }
-    /* ---------- canonicalisation (v4.0.6) ----------
-     * Every pass works on normalize()d text with string and char literals
-     * masked out, so braces and keywords inside strings are inert. */
+    // ---------- canonicalisation (v4.0.6) ----------
+    // Every pass works on normalize()d text with string and char literals
+    // masked out, so braces and keywords inside strings are inert.
     static _alpha(c) { return !!c && ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')); }
     static _digit(c) { return !!c && c >= '0' && c <= '9'; }
     static _idch(c) { return !!c && /^[A-Za-z0-9_$]$/.test(c); }
@@ -19128,8 +19205,8 @@
       }
       return -1;
     }
-    /* In a `let` header angle brackets nest (no comparisons there), so
-     * `Vec<Box<T>>=v` finds the right '='. */
+    // In a `let` header angle brackets nest (no comparisons there), so
+    // `Vec<Box<T>>=v` finds the right '='.
     static _letEq(s, start) {
       let depth = 0;
       for (let i = start; i < s.length; i++) {
@@ -19169,17 +19246,21 @@
           const end = s.indexOf(';', i);
           // A path that can exist: the standard library, a path word, or a
           // type in scope. `use x;` does not compile.
-          if (end >= 0 && R._USE_RE.test(s.slice(i, end)) && !R._kwAt(s, end + 1, 'else')) { i = end + 1; continue; }
+          if (end >= 0 && R._USE_RE.test(s.slice(i, end)) && !R._USE_BAD.test(s.slice(i, end)) && !R._kwAt(s, end + 1, 'else')) { i = end + 1; continue; }
         }
         out += s[i]; i += 1;
       }
       return out;
     }
     static get _ITEM_RE() { return /^(pub(\([^()]*\))? ?)?(const|async|unsafe|extern|fn|struct|enum|trait|type|static|mod|impl)(?![A-Za-z0-9_$])/; }
+    static get _PUB_RE() { return /^pub(\((crate|self|super|in [\w:]+)\))? ?/; }
     static get _FN_RE() { return /^(pub(\([^()]*\))? ?)?(const )?(async )?(unsafe )?(extern ?(\x01[^\x01\x02]\x02)? ?)?fn /; }
     static get _DATA_RE() { return /^(pub(\([^()]*\))? ?)?(struct|enum) /; }
-    static get _USE_RE() { return /^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z][A-Za-z0-9_]*::)[A-Za-z0-9_:{},* ]+$/; }
-    /* The attribute at i: {end, body, inner}, or null. */
+    static get _USE_RE() { return /^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z]\w*::)([a-zA-Z_]\w*::)*([a-zA-Z_]\w*( as \w+)?|\*|\{[\w:{},* ]+\})$/; }
+    // `use std::sync::Rc;` names nothing: Rc lives in rc, Arc in sync.
+    static get _USE_BAD() { return /^(?!.*\brc::(\{[^}]*)?\bRc\b).*\bRc\b|^(?!.*\bsync::(\{[^}]*)?\bArc\b).*\bArc\b|[{,],/; }
+    static get _KEYWORD() { return /^(as|async|await|break|const|continue|crate|dyn|else|enum|extern|false|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|[sS]elf|static|struct|super|trait|true|type|unsafe|use|where|while|_)$/; }
+    // The attribute at i: {end, body, inner}, or null.
     static _attrAt(s, i) {
       const inner = s.startsWith('#![', i);
       if (!inner && !s.startsWith('#[', i)) return null;
@@ -19187,10 +19268,10 @@
       const e = RustEngine._closeIdx(s, b);
       return e > 0 ? { end: e + 1, body: s.slice(b + 1, e), inner } : null;
     }
-    /* True when Rust takes the attribute `body` in front of `next` and it
-     * changes nothing the page grades. A closed list: an unknown name, a
-     * known one in front of the wrong thing, and `cfg` / `test` (they can
-     * take the code away) are not dropped, so the answer is refused. */
+    // True when Rust takes the attribute `body` in front of `next` and it
+    // changes nothing the page grades. A closed list: an unknown name, a
+    // known one in front of the wrong thing, and `cfg` / `test` (they can
+    // take the code away) are not dropped, so the answer is refused.
     static _attrOk(body, next, prev, inner) {
       const R = RustEngine;
       const lint = /^(allow|warn|expect)\((.*)\)$/.exec(body);
@@ -19214,8 +19295,8 @@
       return new Set(has).size === has.length && has.every((x) => Object.prototype.hasOwnProperty.call(NEEDS, x)
         && (!NEEDS[x] || NEEDS[x].split(',').every((y) => has.indexOf(y) !== -1)));
     }
-    /* Drop the attributes that change nothing. Returns [text, the first one
-     * that stays or '']. */
+    // Drop the attributes that change nothing. Returns [text, the first one
+    // that stays or ''].
     static _attrs(s) {
       const R = RustEngine;
       let out = '';
@@ -19238,7 +19319,7 @@
       return [out, bad];
     }
     static _stripAttrs(s) { return RustEngine._attrs(s)[0]; }
-    /* Code no Rust compiler takes, said in words: '' when there is none. */
+    // Code no Rust compiler takes, said in words: '' when there is none.
     static _refused(norm) {
       const R = RustEngine;
       const ml = R.maskLiterals(norm);
@@ -19246,9 +19327,9 @@
       const bad = R._attrs(R._stripUse(ml[0]))[1];
       return bad ? '`' + truncate(R.unmaskLiterals(bad, ml[1]), 40) + '` does not belong here: leave it out' : '';
     }
-    /* Drop `pub` / `pub(crate)` where Rust takes it: in front of an item or
-     * a struct field, and never inside a trait or a trait-impl body. `pub
-     * let` stays, so it cannot equal a key. */
+    // Drop `pub` / `pub(crate)` where Rust takes it: in front of an item or
+    // a struct field, and never inside a trait or a trait-impl body. `pub
+    // let` stays, so it cannot equal a key.
     static _stripPub(s) {
       const R = RustEngine;
       let out = '';
@@ -19271,12 +19352,7 @@
         } else if (c === ';') {
           last = i + 1;
         } else if (R._kwAt(s, i, 'pub') && R._pubOk(s, i, last, stack.length ? stack[stack.length - 1] : 'other')) {
-          let j = i + 3;
-          if (j < n && s[j] === '(') {
-            const k = R._closeIdx(s, j);
-            if (k > 0) j = k + 1;
-          }
-          if (j < n && s[j] === ' ') j += 1;
+          const j = i + R._PUB_RE.exec(s.slice(i, i + 200))[0].length;
           if (last === i) last = j;
           i = j;
           continue;
@@ -19288,7 +19364,7 @@
 
     static _pubOk(s, i, last, ctx) {
       const prev = i > 0 ? s[i - 1] : '';
-      const m = /^pub(\([^()]*\))? ?/.exec(s.slice(i, i + 200));
+      const m = RustEngine._PUB_RE.exec(s.slice(i, i + 200));
       const next = s.slice(i + m[0].length, i + m[0].length + 200);
       if (ctx === 'struct') return (prev === '{' || prev === ',') && /^[a-z_][A-Za-z0-9_]*:(?!:)/.test(next);
       if (ctx !== 'other') return false;
@@ -19344,7 +19420,7 @@
       lits.push('"' + pieces.join('') + '"');
       return args.slice(0, fi).concat([RustEngine._tok(lits.length - 1)], newArgs);
     }
-    /* println!("{c}") and println!("{}", c) become the same text. */
+    // println!("{c}") and println!("{}", c) become the same text.
     static _inlineFormatArgs(s, lits) {
       const R = RustEngine;
       const FMT = { println: 0, print: 0, eprintln: 0, eprint: 0, format: 0, panic: 0, write: 1, writeln: 1 };
@@ -19416,8 +19492,8 @@
       if (R.typeMatch(newT, ann)) return 'let ' + pat + ':' + ann + '=' + newInit;
       return stmt;
     }
-    /* `let t = it.sum::<i32>();` reads as `let t: i32 = it.sum();`, and
-     * `Vec::<i32>::new()` as a `Vec<i32>` annotation. */
+    // `let t = it.sum::<i32>();` reads as `let t: i32 = it.sum();`, and
+    // `Vec::<i32>::new()` as a `Vec<i32>` annotation.
     static _liftTurbofish(s) {
       const R = RustEngine;
       let out = '';
@@ -19446,7 +19522,7 @@
       while ((m = re.exec(s)) !== null) out.push(m.index + m[0].length);
       return out;
     }
-    /* fn f<T>(..) -> R where T: B {..}  ->  fn f<T: B>(..) -> R {..} */
+    // fn f<T>(..) -> R where T: B {..}  ->  fn f<T: B>(..) -> R {..}
     static _mergeWhere(s) {
       const R = RustEngine;
       let searchFrom = 0;
@@ -19467,7 +19543,7 @@
           else if ((c === '{' || c === ';') && depth === 0) { clauseEnd = j; break; }
         }
         if (clauseEnd < 0) continue;
-        const preds = R._splitTop(s.slice(k + 6, clauseEnd), ',', true).filter((p) => p);
+        const preds = R._splitTop(s.slice(k + 5, clauseEnd).trim().replace(/,$/, ''), ',', true);
         const heads = R._genHeads(s.slice(0, k));
         if (!heads.length || !preds.length) continue;
         const glOpen = heads[heads.length - 1] - 1;
@@ -19495,7 +19571,7 @@
       }
     }
     static _cmpStr(x, y) { return x < y ? -1 : (x > y ? 1 : 0); }
-    /* <T: PartialOrd + Copy> and <T: Copy + PartialOrd> read the same. */
+    // <T: PartialOrd + Copy> and <T: Copy + PartialOrd> read the same.
     static _sortBounds(s) {
       const R = RustEngine;
       let out = '';
@@ -19517,7 +19593,7 @@
       }
       return out + s.slice(i);
     }
-    /* The bracket that is still open at s[i], or -1. */
+    // The bracket that is still open at s[i], or -1.
     static _opener(s, i) {
       let depth = 0;
       for (let j = i - 1; j >= 0; j--) {
@@ -19527,10 +19603,10 @@
       }
       return -1;
     }
-    /* What the `{` at s[o] opens, read from the words in front of it: 'fn' (a
-     * function or a closure), 'loop', 'match', 'data' (fields, variants, a
-     * `use` list), 'items' (trait, impl, mod), 'value' (a block whose value
-     * goes into a box; a match can do that too) or 'block' (if, else, unsafe, an arm, a plain one). */
+    // What the `{` at s[o] opens, read from the words in front of it: 'fn' (a
+    // function or a closure), 'loop', 'match', 'data' (fields, variants, a
+    // `use` list), 'items' (trait, impl, mod), 'value' (a block whose value
+    // goes into a box; a match can do that too) or 'block' (if, else, unsafe, an arm, a plain one).
     static _braceKind(s, o) {
       let depth = 0, j = o - 1;
       for (; j >= 0; j--) {
@@ -19549,13 +19625,15 @@
       if (arm >= 0) head = head.slice(arm + 2);
       const bound = /^let(?![A-Za-z0-9_$])/.test(head) || /^[A-Za-z0-9_$.*\[\]]+([-+*\/%&|^]|<<|>>)?=(?![=>])/.test(head);
       const last = words(/(?:^|[^A-Za-z0-9_$'.])(match|if|while|for|loop|else|unsafe)(?![A-Za-z0-9_$])/g).pop();
+      // `if let P {` and `for P {`: no `=` or `in` yet, so it is still the pattern.
+      if (/(^|[^\w$'.])((if|while) let [^=]*|for (?!.*[^\w$'.]in(?![\w$])).*)$/.test(head)) return 'data';
       if (last === 'while' || last === 'for' || last === 'loop') return 'loop';
       if (last === 'match') return bound ? 'match into a box' : 'match';
       if (!last && /[A-Za-z0-9_$>!]$/.test(head)) return 'data';
       return bound || /=$/.test(head) ? 'value' : 'block';
     }
-    /* True when the value of the block around s[i] is what the function or
-     * closure hands back, so that `return` changes nothing there. */
+    // True when the value of the block around s[i] is what the function or
+    // closure hands back, so that `return` changes nothing there.
     static _tailOfBody(s, i) {
       const R = RustEngine;
       for (let o = R._opener(s, i), inner = true; o >= 0; o = R._opener(s, o), inner = false) {
@@ -19566,7 +19644,7 @@
       }
       return true;
     }
-    /* A comma before the `}` of a list goes; at the end of a block it stays, because it is no Rust. */
+    // A comma before the `}` of a list goes; at the end of a block it stays, because it is no Rust.
     static _listCommas(s) {
       const R = RustEngine;
       let out = '';
@@ -19579,8 +19657,8 @@
       }
       return out;
     }
-    /* `{ return e; }` at the tail of a body reads as `{ e }`: only where it is
-     * the function's own tail, and only in front of an expression. */
+    // `{ return e; }` at the tail of a body reads as `{ e }`: only where it is
+    // the function's own tail, and only in front of an expression.
     static _dropReturn(s) {
       const R = RustEngine;
       let i = 0;
@@ -19625,8 +19703,8 @@
       }
       return R._topAssign(x, 0) >= 0;
     }
-    /* `{ println!("x"); }` and `{ println!("x") }` read the same; only for
-     * statements that are unit-typed whatever the context. */
+    // `{ println!("x"); }` and `{ println!("x") }` read the same; only for
+    // statements that are unit-typed whatever the context.
     static _dropUnitSemis(s) {
       const drops = [];
       for (let t = 0; t < s.length - 1; t++) {
@@ -19704,9 +19782,9 @@
       }
       return out;
     }
-    /* Rename closure parameters by position ($a0, $a1, …; nesting picks the
-     * letter), drop parameter type annotations, and unwrap a block body that
-     * holds a single expression. */
+    // Rename closure parameters by position ($a0, $a1, …; nesting picks the
+    // letter), drop parameter type annotations, and unwrap a block body that
+    // holds a single expression.
     static _canonClosures(s, level) {
       const R = RustEngine;
       level = level || 0;
@@ -19793,8 +19871,8 @@
       if (lx !== ly) return lx < ly;
       return x < y;
     }
-    /* `2 * x` and `x * 2` (and `a + b` / `b + a`) read the same when the
-     * whole expression is two plain operands. */
+    // `2 * x` and `x * 2` (and `a + b` / `b + a`) read the same when the
+    // whole expression is two plain operands.
     static _sortCommutative(s) {
       const R = RustEngine;
       let out = '';
@@ -19823,6 +19901,12 @@
       return out;
     }
 
+    // `0.5 < s` reads as `s > 0.5`, and `<=` as `>=`: PartialOrd makes them the same. Only when a
+    // closure body or a whole `if` / `while` question is two plain operands.
+    static _flipLess(s) {
+      const o = '(\\**[\\w$]+(?:\\.[\\w$]+)*)';
+      return s.replace(new RegExp("(\\||(?:^|[^\\w$'.])(?:if|while)(?: |(?=\\*)))" + o + '<(=?)' + o + '(?=[{)])', 'g'), '$1$4>$3$2');
+    }
     static _parseArms(body) {
       const R = RustEngine;
       const arms = [];
@@ -19856,8 +19940,8 @@
       }
       return arms;
     }
-    /* Arms with disjoint literal / constructor patterns can come in any
-     * order. A trailing `_` or binding arm stays last. */
+    // Arms with disjoint literal / constructor patterns can come in any
+    // order. A trailing `_` or binding arm stays last.
     static _sortMatchArms(s) {
       const R = RustEngine;
       const positions = [];
@@ -19909,7 +19993,7 @@
       return s;
     }
 
-    /* Apply every equivalence pass to normalize()d text. */
+    // Apply every equivalence pass to normalize()d text.
     static canonicalize(norm) {
       const R = RustEngine;
       const ml = R.maskLiterals(norm);
@@ -19925,15 +20009,15 @@
       m = R._dropReturn(m);
       m = R._dropUnitSemis(m);
       m = R._canonClosures(m, 0);
-      m = R._sortCommutative(m);
+      m = R._flipLess(R._sortCommutative(m));
       m = R._sortMatchArms(m);
       return R.unmaskLiterals(m, lits);
     }
     static canonicalForm(code) { return RustEngine.canonicalize(RustEngine.normalize(code)); }
 
-    /* True when type text u equals c, with `_` in u matching any one type.
-     * The expected side c may hold the placeholders {integer} (any integer
-     * type), {float} (f32/f64) and {closure} (only `_` matches). */
+    // True when type text u equals c, with `_` in u matching any one type.
+    // The expected side c may hold the placeholders {integer} (any integer
+    // type), {float} (f32/f64) and {closure} (only `_` matches).
     static _typeTokEq(t, ct) {
       if (t === ct) return ct.charAt(0) !== '{';
       if (ct === '{integer}') {
@@ -19967,28 +20051,28 @@
       };
       return m(0, 0);
     }
-    /* typeMatch for a learner's annotation against the type the code really
-     * has. `'static` / `'_` are dropped when the expected type names no
-     * lifetime (`&'static str` is a `&str` here). */
+    // typeMatch for a learner's annotation against the type the code really
+    // has. `'static` / `'_` are dropped when the expected type names no
+    // lifetime (`&'static str` is a `&str` here).
     static bindingTypeOk(u, c) {
       let uu = String(u || '');
       if (String(c || '').indexOf("'") === -1) uu = uu.replace(/'(?:static|_)(?![A-Za-z0-9_$]) ?/g, '');
       return RustEngine.typeMatch(uu, c);
     }
-    /* `Option<{integer}>` is shown as `Option<i32>`; a bare placeholder as words. */
+    // `Option<{integer}>` is shown as `Option<i32>`; a bare placeholder as words.
     static _showType(t) {
       if (t === '{integer}') return 'an integer type';
       if (t === '{float}') return 'a float type';
       return '`' + String(t).replace(/\{integer\}/g, 'i32').replace(/\{float\}/g, 'f64') + '`';
     }
-    /* Type a suffixed numeric literal gives its binding: `0u32` -> `u32`. */
+    // Type a suffixed numeric literal gives its binding: `0u32` -> `u32`.
     static _literalType(init) {
       const m = /^-?[0-9][0-9_]*(?:\.[0-9][0-9_]*)?(?:[eE][+-]?[0-9_]+)?_?(i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f32|f64)$/.exec(String(init || ''));
       return m ? m[1] : null;
     }
-    /* Closure parameter annotations in source order: one list per closure of
-     * [pattern, type|null]. Read from normalize()d text, before the
-     * alternatives pass (which works on annotation-free closures). */
+    // Closure parameter annotations in source order: one list per closure of
+    // [pattern, type|null]. Read from normalize()d text, before the
+    // alternatives pass (which works on annotation-free closures).
     static closureAnnotations(norm) {
       const R = RustEngine;
       const ml = R.maskLiterals(norm);
@@ -20012,8 +20096,8 @@
       }
       return out;
     }
-    /* Remove `: Type` from every `let` pattern. Returns [text, lets] where
-     * lets holds [pattern, type|null, initializer]. */
+    // Remove `: Type` from every `let` pattern. Returns [text, lets] where
+    // lets holds [pattern, type|null, initializer].
     static stripLetAnnotations(text) {
       const R = RustEngine;
       const ml = R.maskLiterals(text);
@@ -20052,8 +20136,8 @@
       out += m.slice(last);
       return [un(out), lets];
     }
-    /* RegExp matching canonText where each free name may be any identifier
-     * (the same one at every use). */
+    // RegExp matching canonText where each free name may be any identifier
+    // (the same one at every use).
     static _freeNameRegex(canonText, freeNames) {
       const R = RustEngine;
       if (!freeNames || !freeNames.length) return null;
@@ -20102,7 +20186,7 @@
         const mt = rx ? rx.exec(us[0]) : null;
         if (!mt) return { ok: false, detail: null };
         const names = mt.slice(1);
-        if (new Set(names).size !== names.length) return { ok: false, detail: null };
+        if (new Set(names).size !== names.length || names.some((x) => R._KEYWORD.test(x))) return { ok: false, detail: null };
       }
       // Every graded binding has a known type: the key's own annotation, or
       // `binding_types` for bindings the key leaves to inference. A learner
@@ -20130,8 +20214,8 @@
         }
         if (tcKey !== null && tl === null && (ann === null || ann === '_')
             && /\.(collect|sum|product|into|parse)\(\)\??$|^Default::default\(\)$/.test(ic)) {
-          return { ok: false, detail: '`' + name + '` needs its type here: write `let ' + pc + ': ' + tcKey
-                                      + '` (or a turbofish on the call)' };
+          const typed = '`let ' + pc + ': ' + tcKey + '`';
+          return { ok: false, detail: '`' + name + '` needs its type here: write ' + typed + ' (or a turbofish on the call)' };
         }
       }
       // Closure parameter annotations must name what the call hands the
@@ -20155,10 +20239,10 @@
       }
       return { ok: true, detail: null };
     }
-    /* The learner's code as raw-normalized, canonical and annotation-free
-     * text (a required token may appear in any of them), plus the type of
-     * each `let` whose value is a suffixed literal and the closure
-     * parameter annotations, both read before the alternatives pass. */
+    // The learner's code as raw-normalized, canonical and annotation-free
+    // text (a required token may appear in any of them), plus the type of
+    // each `let` whose value is a suffixed literal and the closure
+    // parameter annotations, both read before the alternatives pass.
     static userForms(userCode, assertion) {
       const R = RustEngine;
       const norm = R.normalize(userCode);
@@ -20170,7 +20254,7 @@
       const closureAnns = R.closureAnnotations(norm);
       return { norm, canon, bare, litTypes, closureAnns };
     }
-    /* Parameter lists of the closures in text, e.g. ['&&$a0', '$a0,&$a1']. */
+    // Parameter lists of the closures in text, e.g. ['&&$a0', '$a0,&$a1'].
     static _closureParams(text) {
       const R = RustEngine;
       const m = R.maskLiterals(text)[0];
@@ -20189,9 +20273,9 @@
       return out;
     }
 
-    /* Strip comments, then pass 1: identify string/char literal ranges.
-     * Pass 2: emit char-by-char, preserving literal interiors verbatim and
-     * collapsing/dropping whitespace outside literals per the locked design. */
+    // Strip comments, then pass 1: identify string/char literal ranges.
+    // Pass 2: emit char-by-char, preserving literal interiors verbatim and
+    // collapsing/dropping whitespace outside literals per the locked design.
     static normalize(input) {
       if (input == null) return '';
       const s = RustEngine._stripComments(String(input));
@@ -20263,15 +20347,28 @@
       }
       let result = out.join('');
       // A trailing comma goes, but only behind something: `f(,)` is no Rust.
-      const masked = RustEngine.maskLiterals(result.replace(/([^(\[{,;]),(?=[\)\]])/g, '$1'));
-      result = RustEngine.unmaskLiterals(RustEngine._listCommas(masked[0]), masked[1]);
+      const masked = RustEngine.maskLiterals(result);
+      const less = masked[0].replace(/([^(\[{,;]),(?=[\)\]])/g, (all, c, at, s) => RustEngine._commaOk(s, at + c.length) ? c : all);
+      result = RustEngine.unmaskLiterals(RustEngine._listCommas(less), masked[1]);
       return result.trim();
     }
 
-    /* True when the white space before s[j] splits what Rust reads as one
-     * sign or one number (`: :`, `= =`, `0. 5`). It must stay in the text:
-     * dropped, the broken code would equal a key. `a: ::std::x` and
-     * `$(..),* => x` are fine as they are. */
+    // The comma at s[k] in front of a `]`: fine at the end of a list of values
+    // or patterns, no Rust in a type, in an index, in or around an attribute or in `pub(crate)`.
+    static _commaOk(s, k) {
+      if (/(^|[^\w$])pub\s*\(\s*(crate|self|super|in\b)[^()]*$|#\s*\[\s*unsafe\s*\([^()]*$/.test(s.slice(Math.max(0, k - 40), k))) return false;
+      const o = s[k + 1] === ']' ? RustEngine._opener(s, k) : -1;
+      if (o < 0) return true;
+      const head = s.slice(0, o), body = s.slice(o + 1, k), w = /([\w$']+|[)\]])$/.exec(head);
+      if (/#!?$/.test(head) || (w && !/^(in|return|mut|if|match|else|move|let|ref|break|while)$/.test(w[1]))) return false;
+      return !(/(^|[^\w$'.])(bool|char|str|[iu](8|16|32|64|128|size)|f(32|64))(?![\w$:(])/.test(body) && !/ as /.test(body))
+        && !(/(->|<|[^:]:)&?(mut)?$/.test(head) && /^&?[A-Z]\w*(<.*>)?$/.test(body));
+    }
+
+    // True when the white space before s[j] splits what Rust reads as one
+    // sign or one number (`: :`, `= =`, `0. 5`). It must stay in the text:
+    // dropped, the broken code would equal a key. `a: ::std::x` and
+    // `$(..),* => x` are fine as they are.
     static _splitToken(out, prev, s, j) {
       const next = j < s.length ? s[j] : '';
       const after = j + 1 < s.length ? s[j + 1] : '';
@@ -20284,8 +20381,8 @@
       return (prev === '.' ? /(^|[^A-Za-z0-9_.])[0-9][0-9_]*\.$/ : /(^|[^A-Za-z0-9_.])[0-9][0-9_]*$/).test(tail);
     }
 
-    /* Reverse map: canonical(alt) → canonical(key). Sorted by alt length
-     * descending so longest matches are tried first per position. */
+    // Reverse map: canonical(alt) → canonical(key). Sorted by alt length
+    // descending so longest matches are tried first per position.
     static _buildReverseAltMap(altsMap) {
       const entries = [];
       for (const canon in altsMap) {
@@ -20302,8 +20399,8 @@
       return entries;
     }
 
-    /* Walk input emitting canonical text where alt-keys match with word
-     * boundaries. Single-pass: emitted canonical is not re-scanned. */
+    // Walk input emitting canonical text where alt-keys match with word
+    // boundaries. Single-pass: emitted canonical is not re-scanned.
     static _applyAlternatives(input, reverseMap) {
       if (reverseMap.length === 0) return input;
       const word = (c) => !!c && /^[A-Za-z0-9_'$]$/.test(c);
@@ -20322,6 +20419,8 @@
           if (word(e.alt[0]) && word(prev)) continue;
           if (word(e.alt[e.alt.length - 1]) && word(next)) continue;
           if (e.alt[e.alt.length - 1] === '.' && RustEngine._digit(next)) continue;
+          // `return` takes one value, not a row of statements.
+          if (/(^|[^\w$])return $/.test(input.slice(Math.max(0, i - 8), i)) && RustEngine._stmtEnd(e.alt, 0) < e.alt.length - 1) continue;
           matched = e;
           break;
         }
@@ -20336,8 +20435,8 @@
       return out.join('');
     }
 
-    /* Conditional-on-tag refined error messages for structure mismatches.
-     * Ordered by specificity; first match wins. */
+    // Conditional-on-tag refined error messages for structure mismatches.
+    // Ordered by specificity; first match wins.
     static _grammarLite(userNorm, canonNorm, userRaw, assertion, tags) {
       const has = (t) => tags.indexOf(t) !== -1;
 
@@ -20369,16 +20468,16 @@
       return 'structure mismatch: first difference near `' + span + '`';
     }
 
-    /* The learner's token at the first difference from the key. Both texts
-     * are normalize()d; the token is the identifier run holding the first
-     * character where the learner's text leaves the key's (else that one
-     * character), cut to 40 characters. An identifier the learner cut short
-     * (`tru` for `true`, `0` for `0.08`) is that token. A type that only the
-     * key writes (`let v: Vec<i32> = `) is skipped, unless nothing else
-     * differs. When the learner's text is a prefix of the key, it is the
-     * learner's last token. It never includes the
-     * shared prefix, so the message cannot quote the key. Mirrors
-     * first_diff_span in tests/qa_harness.py (rust_engine_parity.py checks). */
+    // The learner's token at the first difference from the key. Both texts
+    // are normalize()d; the token is the identifier run holding the first
+    // character where the learner's text leaves the key's (else that one
+    // character), cut to 40 characters. An identifier the learner cut short
+    // (`tru` for `true`, `0` for `0.08`) is that token. A type that only the
+    // key writes (`let v: Vec<i32> = `) is skipped, unless nothing else
+    // differs. When the learner's text is a prefix of the key, it is the
+    // learner's last token. It never includes the
+    // shared prefix, so the message cannot quote the key. Mirrors
+    // first_diff_span in tests/qa_harness.py (rust_engine_parity.py checks).
     static _firstDiffSpan(userRaw, structure) {
       // Code points, as in Python: a lone surrogate must never be quoted.
       const u = Array.from(RustEngine.normalize(userRaw));
@@ -20393,7 +20492,7 @@
         if (j < Math.max(u.length, bare.length)) { k = bare; i = j; }
       }
       if (i >= u.length) i = u.length - 1;
-      else if (i > 0 && i < k.length && isId(u[i - 1]) && (isId(k[i]) || k[i] === '.')) i -= 1;
+      else if (i > 0 && i < k.length && isId(u[i - 1]) && (isId(k[i]) || (k[i] === '.' && /\d/.test(u[i - 1])))) i -= 1;
       if (u[i] === ' ' && i + 1 < u.length) i += 1;
       let s = i, e = i;
       if (isId(u[i])) {
@@ -20404,17 +20503,17 @@
     }
   }
 
-  /* ============================================================
-     C++ / CUDA PATTERN GRADERS (v4.3, spec docs/CPP-CUDA-SPEC.md §2)
-     No compiler in the page. Answer and key are lexed, parsed into a small
-     tree and printed fully parenthesised after the same tolerance passes
-     (CppEngine.PASSES, §2.6), so two different trees never print the same
-     text. Reordering is type-gated: an unknown type never reorders, which
-     can only cost a false reject. Self-contained: these classes use only
-     `truncate` and their own statics, always through `this`, so that
-     CudaEngine overrides dispatch (tests extract them by the class line and
-     the END marker).
-     ============================================================ */
+  // ============================================================
+  // C++ / CUDA PATTERN GRADERS (v4.3, spec docs/CPP-CUDA-SPEC.md §2)
+  // No compiler in the page. Answer and key are lexed, parsed into a small
+  // tree and printed fully parenthesised after the same tolerance passes
+  // (CppEngine.PASSES, §2.6), so two different trees never print the same
+  // text. Reordering is type-gated: an unknown type never reorders, which
+  // can only cost a false reject. Self-contained: these classes use only
+  // `truncate` and their own statics, always through `this`, so that
+  // CudaEngine overrides dispatch (tests extract them by the class line and
+  // the END marker).
+  // ============================================================
   class CppEngine {
     constructor() {
       this.ready = true;
@@ -24629,6 +24728,11 @@
         return w && '`' + w + '` belongs to a function, ';
       };
       E._eachNode(ast, (n) => {
+        // `class int x`: the word can stand in front of a class name only ([dcl.type.elab]).
+        const tn = n.spec && n.spec.tn, last = tn && tn.elab && tn.parts && tn.parts.length ? tn.parts[tn.parts.length - 1].id : '';
+        if (last && (last === 'auto' || last === 'string' || E.KW_BUILTIN.has(last) || (tn.elab !== 'enum' && E.SCALAR_TYPES.has(last)) || E.TYPEDEFS[last])) {
+          note(n.s || 0, '`' + tn.elab + '` cannot stand in front of `' + last + '`: leave it out');
+        }
         if ((n.k === 'param' || n.k === 'ntparam') && inlined(n)) note(n.s, inlined(n) + 'not to a parameter');
         else if (n.k === 'typeid' && inlined(n)) note(n.s === undefined ? 0 : n.s, inlined(n) + 'not inside a type');
         else if (n.k === 'rfor' && inlined(n)) note(n.s, inlined(n) + 'not to the variable of a loop');
@@ -24882,7 +24986,12 @@
         try { t = E._exprPrint(node, L.cx); } catch (e) { return false; }
         return !!t && (' ' + best.K.text + ' ').indexOf(' ' + t + ' ') !== -1;
       };
-      if (E.SORTED_PARENT_QUOTE && nodeInKey()) {
+      const inKey = E.SORTED_PARENT_QUOTE && nodeInKey();
+      // A right operand in another slot is not the slip: a name or a number behind it that this key
+      // never uses is (`gridDim` in `blockIdx.x * gridDim.x + threadIdx.x`).
+      const other = inKey ? L.pieces.find((p, i) => i > idx && /^#?\w/.test(p.s) && !best.K.pieces.some((x) => x.s === p.s)) : null;
+      if (other) node = other.n;
+      else if (inKey) {
         const stack = [];
         for (let k = 0; k < idx; k++) {
           const ps = L.pieces[k].s;
@@ -26120,6 +26229,8 @@
       }
       // 17 blockIdx
       if (ki.blockIdx && !li.blockIdx) return toks.some((t, i) => t.v === 'blockIdx' && (toks[i + 1] || {}).v !== '.') ? 'blockIdx holds three numbers: write blockIdx.x' : 'every block computes the same indices';
+      const bare = ki.blockIdx && toks.find((t, i) => ['blockDim', 'threadIdx', 'gridDim'].includes(t.v) && (toks[i + 1] || {}).v !== '.');
+      if (bare) return `${bare.v} holds three numbers: write ${bare.v}.x`;
       // 18 memcpy order
       for (const lc of li.copies) {
         const kc = ki.copies.find((c) => c.name === lc.name && c.a0 === lc.a1 && c.a1 === lc.a0 && c.a0 !== c.a1);
@@ -28504,7 +28615,7 @@
   HipEngine.HIP_POPC32 = new Set(['__popc', '__ffs']);
   HipEngine.HIP_POPC_NAME = '__popc';
   HipEngine.HIP_D9_MSG = '`warpSize` is not a constant expression in HIP (ROCm 7 and later)';
-  HipEngine.HIP_TARG_WARP_RE = /^the type of `[^`]+` does not match the prompt: check template argument \d+, `warpSize`$/;
+  HipEngine.HIP_TARG_WARP_RE = /^the type of \x60[^\x60]+\x60 does not match the prompt: check template argument \d+, \x60warpSize\x60$/;
   HipEngine.HIP_TYPEID_NODES = new Set(['sizeof', 'cast', 'ccast', 'fcast']);
   /* Object-like macros of <cstddef>, <climits> and <cstdint>: no variable can have such a name (H-P6). */
   HipEngine.HIP_STD_MACRO_RE = /^(NULL|(S|U)?CHAR_M(IN|AX)|U?(SHRT|INT|LONG|LLONG)_M(IN|AX)|U?INT(8|16|32|64|PTR|MAX)_M(IN|AX)|(SIZE|PTRDIFF|WCHAR)_M(IN|AX))$/;
@@ -29132,7 +29243,7 @@
       // page session (since load, reset or import).
       this._visit = null;
       this._page = newScope(null, state.sessionStart);
-      this._reportKeep = false; this._debriefSrText = '';
+      this._reportKeep = false; this._debriefSrText = ''; this._srText = '';
     }
 
     // v4.1: 16-colour SGR so the xterm theme (ghost / paper) decides the
@@ -29200,10 +29311,6 @@
       return ran > 0;
     }
     writePrompt() {
-      if (!this._storeTold && Object.values(PromoStore.failed).some(Boolean)) {
-        this._storeTold = true;
-        this.writeWrapped(this.C.amber + '  This browser does not let the page save. What you do now lasts until you close this tab.' + this.C.reset);
-      }
       this.term.write(this.C.amber + this.prompt + this.C.reset);
       this.renderedLines = 1;
       this.cursorPos = 0;
@@ -29394,10 +29501,8 @@
         const beg = begNow(this.state, saved);
         this.writeWrapped(this.C.dim + `  Previous session: ${trackUpper(saved)} (${beg ? 'Absolute Beginner, ' + beg : `${TIER_LABELS[tier]}, ${done}/${GATE_SIZE}`}). Type \`start ${saved}\` to resume.` + this.C.reset);
       }
-      const exam = ExamRun.read();
-      if (exam && BEG_TRACKS.includes(exam.track)) {
-        this.writeWrapped(this.C.dim + `  Your ${trackLabel(exam.track)} exam is paused at question ${exam.a.length + 1} of ${BEG_EXAM_N}. Type \`start ${exam.track} beginner exam\` to go on.` + this.C.reset);
-      }
+      const exam = BeginnerFlow.rests();
+      if (exam) BeginnerFlow._say(this, exam);
       // For learners from before the beginner tier, once.
       if (BEG_TRACKS.length && this.state.totalCompleted() && !BegLog.any() && BegLog.news()) {
         this.writeWrapped(this.C.amber + '  New in v5.0: a new track starts with Absolute Beginner, ten short steps from zero. Tracks in which you have answered a question right stay open.' + this.C.reset);
@@ -29718,6 +29823,7 @@
       const words = this.inputBuffer.split(' '), part = words.pop(), n = words.length;
       const list = !n ? COMMANDS_IDLE.concat(BookHost.on() ? ['book', 'glossary'] : []) : words[0] !== 'start' ? [] : n === 1 ? TRACKS_DISPLAY
         : !BEG_TRACKS.includes(resolveTrack(words[1])) ? [] : n === 2 ? ['beginner'] : n === 3 && words[2] === 'beginner' ? ['exam'] : [];
+      if (n === 1 && words[0] === 'concepts') list.push(...TIER_ORDER);
       const matches = list.filter(c => c.startsWith(part));
       if (matches.length === 1) {
         const add = matches[0].slice(part.length) + ' ';
@@ -29821,7 +29927,7 @@
         let meta = this._tryMetaCommand(this.inputBuffer), draft = '';
         // Also alone on the last line, or right behind the answer that a wrong grade left here.
         const w = !meta && !pasted && this.cursorPos === this.inputBuffer.length && /^([^]*?)(hint|show|reveal|back|help|concepts|exit)$/i.exec(this.inputBuffer);
-        if (w && (w[1] === this._kept || w[1].endsWith('\n')) && (this.currentQ || w[2].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[2]); draft = w[1].trimEnd(); }
+        if (w && (w[1] === this._kept || w[1].endsWith('\n')) && (this.currentQ || w[2].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[2]); draft = w[1].trim() && w[1]; }
         if (meta) {
           const q = this.currentQ;
           this.write('\r\n');
@@ -29866,7 +29972,7 @@
       if (this._beg) trimmed = trimmed.replace(/^`(.*)`$/, '$1').trim();   // typed as the page prints it
       if (!trimmed || trimmed.includes('\n')) return null;
       const lower = trimmed.toLowerCase();
-      if (lower === 'show' && !this._beg && this.currentQ) return 'reveal';
+      if (lower === 'show' && !this._beg && this.currentQ) return this._revealState().why === 'track' ? 'show' : 'reveal';
       const track = this._scratch ? this._scratch.track : this.state.getActiveTrack();
       // v3.8a: learning-layer meta-commands.
       const metaWords = ['exit','quit','hint','reveal','schema','help','clear','cls',
@@ -29882,6 +29988,9 @@
       // `rank`; `sprint board` too. Anything else still goes to the grader.
       const tp = /^(topics|sprint|daily|scratch)\s+(\S+)$/.exec(lower);
       if (tp && (resolveTrack(tp[2]) || (tp[1] === 'sprint' && tp[2] === 'board'))) return trimmed;
+      // `concepts <tier>`: the five tier names only.
+      const ct = /^concepts\s+(\S+)$/.exec(lower);
+      if (ct && TIER_ORDER.includes(ct[1])) return trimmed;
       // `skip` only while a sprint is running.
       if (lower === 'skip' && this._sprintRunning()) return trimmed;
       // `rank <track|brief|full>`: only the known arguments, so any other
@@ -30149,7 +30258,7 @@
       // v5.0 (LQ1): the first questions of C++ know the usual slips. Only the text changes, never the verdict.
       const slip = result.ok ? '' : GuidedEngine._coach(q, userInput);
       if (slip) result = { ...result, detail: slip };
-      else if (!result.ok) result.detail = String(result.detail || '').replace(/^structure mismatch(: first difference)?/, 'This differs from what the task asks for');
+      else if (!result.ok) result.detail = plainMiss(result.detail);
 
       this.state.recordAttempt(result.ok);
       Stats.grade(track, !!result.ok);   // E2-2: per-day attempts (never throws)
@@ -30201,7 +30310,7 @@
         this.updateHeader();
         this.ui.renderAll(this);
         this.updateActionBar();
-        announce('Correct.' + extra);
+        this._srText = 'Correct.' + extra;
         this.serveNextQuestion();
         this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore, practice: pr.kind || undefined, practiceOnDone });
         this._fx('achievements', earned);
@@ -30247,7 +30356,7 @@
         this.updateHeader();
         this.ui.renderAll(this);
         this.updateActionBar();
-        announce('Correct. ' + (res.passed ? 'Review passed.' : 'It comes back for review later.') + extra);
+        this._srText = 'Correct. ' + (res.passed ? 'Review passed.' : 'It comes back for review later.') + extra;
         this._serveReview();
         this._fx('onGraded', { ok: true, track, qid: q.id, tierBefore, review: true });
         this._fx('achievements', earned);
@@ -30317,6 +30426,7 @@
       const x = due.length ? qIndex(due[0]) : null;
       if (!x) {
         this.writeWrapped(`  ${this.C.dim}Review done for ${trackUpper(track)}. Back to the next question.${this.C.reset}`);
+        this._srText = (this._srText ? this._srText + ' ' : '') + 'Review done.';
         this.writeln('');
         this.serveNextQuestion();
         return;
@@ -30334,6 +30444,7 @@
       this.writeln('');
       this.prompt = `${track}> `;
       this.updateActionBar();
+      this._speakQuestion(`${trackLabel(track)}, review, ${due.length} due`, q);
       this.writePrompt();
       this._fx('learnChanged');
     }
@@ -30621,9 +30732,9 @@
       const cur = this.state.getCurrentTier(track);
       const span = cur === TIER_ORDER[0] ? TIER_LABELS[cur] : `${TIER_LABELS[TIER_ORDER[0]]} to ${TIER_LABELS[cur]}`;
       this.writeWrapped(`  ${this.C.amber}>> SPRINT · ${trackUpper(track)}${this.C.reset}  ${this.C.dim}${items.length} random questions from your unlocked tiers (${span}). The clock runs until the last one is cleared or skipped.${this.C.reset}`);
-      this.writeWrapped(`  ${this.C.dim}Submit as usual; a cleared question counts toward progress. \`skip\` moves on (not correct). Esc abandons.${this.C.reset}`);
+      this.writeWrapped(`  ${this.C.dim}Submit as usual; a cleared question counts toward progress. \`skip\` moves on (not correct). ${isTouch() ? '\`exit\`' : 'Esc'} abandons.${this.C.reset}`);
       this.writeln('');
-      this._announceAfterDebrief(`Sprint started: ${items.length} ${track} questions. Esc abandons.`);
+      this._srText = `Sprint started: ${items.length} ${track} questions.${isTouch() ? '' : ' Esc abandons.'}`;
     }
     _sprintServe() {
       const P = this._practice;
@@ -30651,6 +30762,7 @@
       this.writeln('');
       this.prompt = `${P.track}> `;
       this.updateActionBar();
+      this._speakQuestion(`${trackLabel(P.track)} sprint, question ${i} of ${n}`, q);
       this.writePrompt();
       this._fx('practiceChanged');
     }
@@ -30674,13 +30786,13 @@
       const P = this._practice;
       P.results.push({ qid: P.qid, ok: false, skip: true });
       this.writeln(this.C.dim + `  Skipped ${P.qid}.` + this.C.reset);
-      if (P.results.length < P.items.length) { this.writeln(''); this._sprintServe(); return; }
+      if (P.results.length < P.items.length) { this.writeln(''); this._srText = 'Skipped.'; this._sprintServe(); return; }
       this._sprintClose();
       const earned = [];
       if (P.items.length >= SPRINT_SIZE) { try { Achievements.award('sprint_done', { into: earned }); } catch (_) {} }
       this.writeln('');
       this._writeEarned(earned);
-      announce(this._sprintSrText() + (earned.length ? ' ' + Achievements.text(earned) : ''));
+      this._srText = this._sprintSrText() + (earned.length ? ' ' + Achievements.text(earned) : '');
       this._fx('achievements', earned);
       this._practiceNext({});
     }
@@ -30694,7 +30806,7 @@
       this.writeWrapped(this.C.amber + '  Sprint abandoned.' + this.C.reset + this.C.dim +
         ` ${P.results.length} of ${P.items.length} answered in ${fmtClock(Date.now() - (P.t0 || Date.now()))}. Not saved to the board.` + this.C.reset);
       this.writeln('');
-      announce('Sprint abandoned.');
+      this._srText = 'Sprint abandoned.';
       this._practice = null;
       this._fx('practiceChanged');
       this.serveNextQuestion({ plain: true });
@@ -30839,6 +30951,7 @@
       this.writeln('');
       this.prompt = `${P.track}> `;
       this.updateActionBar();
+      this._speakQuestion(`${trackLabel(P.track)}, daily drill`, q);
       this.writePrompt();
       this._fx('practiceChanged');
     }
@@ -30907,7 +31020,7 @@
       }
       if (this.mode === 'TRACK' && !this._scratch) this._leaveTrack({ debrief: true });
       const engine = this._engineFor(track);
-      if (!engine.ready && (!engine.failed || engine === this.py)) {
+      if (!engine.ready && (!engine.failed || engine !== this.js)) {
         this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB) Ctrl+C cancels.' + this.C.reset);
         const pending = engine.init();
@@ -30933,7 +31046,7 @@
       this.writeln('');
       this.updateHeader(); this.ui.renderAll(this); this.updateActionBar();
       this._fx('practiceChanged');
-      this._announceAfterDebrief(`Scratch mode, ${track}. Runs are not graded.`);
+      this._speak(`Scratch mode, ${track}. Runs are not graded.`);
       this.writePrompt();
     }
     _leaveScratch(say) {
@@ -30972,7 +31085,7 @@
           if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           const out = String((res && res.stdout) || '');
           if (out) {
-            this.writeln(C.label + '  stdout:' + C.reset);
+            this.writeln(C.label + '  the screen shows:' + C.reset);
             out.replace(/\n$/, '').split('\n').forEach((l) => this.writeln('  ' + C.dim + l + C.reset));
           }
           if (res.error) {
@@ -31075,11 +31188,18 @@
       this._debriefSrText = this._debriefSr(d) + (earned.length ? ' ' + Achievements.text(earned) : '');
       announce(this._debriefSrText);
     }
-    /** A start message (sprint, scratch) in the same command as a debrief
-     *  is added to the debrief's #sr-live message, not written over it. */
-    _announceAfterDebrief(text) {
-      announce(this._reportKeep && this._debriefSrText ? this._debriefSrText + ' ' + text : text);
+    /** One step is one #sr-live message: a second one would write over the
+     *  first. `_srText` holds what the step said so far (the grade, a sprint
+     *  start); the question that follows is added and all of it is spoken.
+     *  A debrief of the same command stays in front. */
+    _speak(text) {
+      const said = [this._reportKeep ? this._debriefSrText : '', this._srText, text].filter(Boolean).join(' ').replace(/`/g, '');
+      this._srText = '';
+      if (this._srMute || !said) return;    // the beginner tier speaks for its own step
+      this._debriefSrText = '';
+      announce(said);
     }
+    _speakQuestion(head, q) { this._speak(`${head}. ${q.prompt}`); }
 
     /** Cell width of plain text (SGR already stripped by the caller). */
     _promoWidth(s) {
@@ -31201,7 +31321,7 @@
       }
       this.ui.renderAll(this);
       this.updateActionBar();
-      announce(built.sr + (srExtra || ''));
+      this._srText = built.sr + (srExtra || '');
       if (kind === 'promote') this.serveNextQuestion();
       else this.serveNextQuestion({ closed: true });
       try {
@@ -31319,7 +31439,7 @@
 
     async handleLine(line, seq) {
       const input = line.trim();
-      this._reportKeep = false; this._debriefSrText = '';
+      this._reportKeep = false; this._debriefSrText = ''; this._srText = '';
       if (this.mode === 'IDLE')          await this.handleCommand(input, seq);
       else if (this.mode === 'TRACK')    await this.handleAnswer(input, seq);
       else if (this.mode === 'CONFIRM_RESET') await this.handleConfirmReset(input);
@@ -31333,6 +31453,7 @@
       let [cmd, ...rest] = input.split(/\s+/);
       const bare = (w) => String(w || '').replace(/^<([^<>]*)>$/, '$1');
       if (!rest.length && resolveTrack(bare(cmd))) { rest = [cmd]; cmd = 'start'; }     // `python` alone
+      if (this._lesson(input)) { this.writePrompt(); return; }
       switch (cmd.toLowerCase()) {
         case 'help':    this.cmdHelp();            break;
         case 'status':  this.cmdStatus();          break;
@@ -31391,6 +31512,7 @@
         ['daily [track]', 'Today\'s drill: one question per track, picked by date. The streak counts days with at least one drill cleared'],
         ['scratch [track]', 'Free runs, never graded or saved. scratch: ' + TRACKS_DISPLAY.filter((t) => TRACK_META[t].scratch).map(trackLabel).join(', ')
           + ' (' + andList(TRACKS_DISPLAY.filter((t) => !TRACK_META[t].scratch).map(trackLabel)) + ' are pattern-graded; no compiler in the page)'],
+        ['concepts [tier]', 'The lesson of a tier that is open in the active track. `examples` and `cheatsheet` work here too'],
         ['debrief',       'Summary of this session (in a track: this visit); also shown when you exit a track'],
         ['settings',      'Motion, theme, glow, font size, screen-reader mode'],
         ['hint',          '(in-track) show hint for the active question'],
@@ -31486,13 +31608,14 @@
       // the [data-track] buttons all come here). A locked specialization
       // changes no state at all.
       if (this._refuseLocked(track)) { this.writePrompt(); return; }
-      const want = (opts && opts.beg) || null, fromBeg = !!(opts && opts.fromBeg);
+      if (this.mode === 'IDLE') this.toggleCheatsheet(false);   // read at GHOST>: the question comes to the front
+      const want = (opts && opts.beg) || null, fromBeg = !!(opts && opts.fromBeg), left = BeginnerFlow._exam(this);
       if (this._leaveBeginner(want && want.exam)) {   // and so Ctrl+C while something loads ends at GHOST>
         this.mode = 'IDLE'; this.currentQ = null; this.prompt = 'GHOST> ';
         this.ui.renderActiveQuestion(null); this.updateActionBar();
       }
       if (BEG_TRACKS.includes(track) && (want || !begCleared(this.state, track))) {
-        await BeginnerFlow.enter(this, track, want || {}, seq === undefined ? this._abortSeq : seq); return;
+        await BeginnerFlow.enter(this, track, { ...want, left }, seq === undefined ? this._abortSeq : seq); return;
       }
       if (want && BEG_TRACKS.length && TRACKS.includes(track)) this.writeWrapped(`  ${this.C.dim}The Absolute Beginner tier of ${trackLabel(track)} is not open right now.${this.C.reset}`);
       this._review = null;
@@ -31514,14 +31637,16 @@
       }
       if (seq === undefined) seq = this._abortSeq;
       const engine = this._engineFor(track);
-      if (!engine.ready && (!engine.failed || engine === this.py)) {
+      if (!engine.ready && (!engine.failed || engine !== this.js)) {
         this.writeWrapped(this.C.amber + `  >> ${trackUpper(track)} engine loading…` + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  (one-time Pyodide download, about 10 MB)' + this.C.reset);
         if (track === 'python') this.writeWrapped(this.C.dim + '  Ctrl+C cancels; `start python` again retries.' + this.C.reset);
+        if (track === 'sql') this.writeWrapped(this.C.dim + '  Ctrl+C cancels.' + this.C.reset);
         if (track === 'python' && IS_IOS) this.writeWrapped(this.C.dim + IOS_PYTHON + this.C.reset);
-        const pending = engine.init();
+        const again = engine === this.py && engine.failed, pending = engine.init();
         this.updateEngineStatus();
-        await pending;
+        // Python that failed before does not hold the learner up for a whole minute again.
+        await (again ? Promise.race([pending, new Promise((r) => setTimeout(r, PY_RETRY_WAIT_MS))]) : pending);
         this.updateEngineStatus();
       }
       // Lessons load in the background at boot; wait for them before changing
@@ -31529,12 +31654,12 @@
       await this._ensureBundle();
       if (this._aborted(seq)) { this.updateEngineStatus(); return; }
       if (engine.failed && track === 'sql') {
-        this.writeln(this.C.red + `  SQL engine failed: ${engine.failReason}` + this.C.reset);
+        this.writeWrapped(this.C.red + `  SQL engine failed: ${engine.failReason}. Check the connection, then type \`start sql\` again.` + this.C.reset);
         this.writePrompt(); return;
       }
       if (engine.failed && track === 'python') {
         this.writeWrapped(this.C.amber + `  Python runtime unavailable: ${engine.failReason}` + this.C.reset);
-        this.writeWrapped(this.C.dim + '  Starting in DEGRADED mode (pattern-match only). Open on desktop for full execution.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  Starting in DEGRADED mode (pattern-match only). ' + (engine.loading ? 'Python keeps loading behind it; your code runs as soon as it is here.' : 'Open on desktop for full execution.') + this.C.reset);
       }
 
       this.state.setActiveTrack(track);
@@ -31553,14 +31678,17 @@
       const done = this.state.countCompleteInTier(track, tier);
       const keys = () => {
         this.writeWrapped(this.C.dim + '  ' + this.C.amber + 'Enter' + this.C.reset + this.C.dim + ' runs a one-line command (exit, hint, …) and otherwise inserts a newline.' + this.C.reset);
-        this.writeWrapped(this.C.dim + '  ' + this.C.amber + '▶ RUN' + this.C.reset + this.C.dim + ' or Ctrl+Enter previews. ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + ' or Ctrl+Shift+Enter grades.' + this.C.reset);
-        this.writeWrapped(this.C.dim + '  Ctrl+C aborts a running program. 💡 HINT shows the hint (it is not on the card).' + this.C.reset);
+        const touch = isTouch();
+        this.writeWrapped(this.C.dim + '  ' + this.C.amber + '▶ RUN' + this.C.reset + this.C.dim + (touch ? '' : ' or Ctrl+Enter') + ' previews. ' + this.C.green + '✓ SUBMIT' + this.C.reset + this.C.dim + (touch ? '' : ' or Ctrl+Shift+Enter') + ' grades.' + this.C.reset);
+        this.writeWrapped(this.C.dim + '  ' + (touch ? '' : 'Ctrl+C aborts a running program. ') + '💡 HINT shows the hint (it is not on the card).' + this.C.reset);
         this.writeln('');
       };
       this.writeln('');
       if (fromBeg) this.writeWrapped(`  ${this.C.amber}Read this first. It teaches what the next ten questions need. Type \`concepts\` to see it again. ${isNarrowView() ? 'Scroll down' : 'Scroll down or press Page Down'} to read on.${this.C.reset}`);
       else {
         this.writeWrapped(`  ${this.C.amber}>> ${trackUpper(track)} TRACK ENGAGED${this.C.reset}  ${this.C.dim}(${TIER_LABELS[tier]}, ${done}/${GATE_SIZE})${this.C.reset}`);
+        const exam = !opts && !left && BeginnerFlow.rests();
+        if (exam) BeginnerFlow._say(this, exam);
         keys();
       }
       this.mode = 'TRACK';
@@ -31617,7 +31745,7 @@
           // _promote at the moment it closes, never from `start`.
           if (!opts.closed) {
             const it = promoTrackItems(this.state, track);
-            this.writeWrapped(`  ${this.C.dim}${trackUpper(track)} track closed (${it.done}/${it.total}). \`rank ${track}\` shows the record.${this.C.reset}`);
+            this.writeWrapped(`  ${this.C.dim}${trackUpper(track)} track closed (${it.done}/${it.total}). \`rank ${track}\` shows the record. \`concepts <tier>\`, \`examples\` and \`cheatsheet\` still open its lessons.${this.C.reset}`);
             this.writeln('');
           }
         } else {
@@ -31627,6 +31755,7 @@
         this.mode = 'IDLE'; this.prompt = 'GHOST> '; this.currentQ = null; this._missPos.clear();
         this.updateHeader(); this.ui.renderAll(this);
         this.updateActionBar();
+        this._speak(opts.closed ? '' : `No question is open in ${trackLabel(track)}.`);
         this.writePrompt();
         return;
       }
@@ -31646,6 +31775,7 @@
       this.writeln('');
       this.prompt = `${track}> `;
       this.updateActionBar();
+      this._speakQuestion(`${trackLabel(track)}, ${TIER_LABELS[tier]}, question ${done + 1} of ${GATE_SIZE}`, q);
       this.writePrompt();
     }
 
@@ -31665,7 +31795,7 @@
       if (this._scratch) {
         if (lower === 'exit' || lower === 'quit') { this._leaveScratch(true); this.writePrompt(); return; }
         if (lower === 'help') { this.cmdScratchHelp(); this.writePrompt(); return; }
-        if (['hint', 'reveal', 'concepts', 'cheatsheet', 'examples', 'skip'].includes(lower)) {
+        if (['hint', 'reveal', 'concepts', 'cheatsheet', 'examples', 'skip'].includes(lower.split(/\s/)[0])) {
           this.writeWrapped(this.C.dim + '  Scratch has no question. `exit` leaves scratch.' + this.C.reset);
           this.writePrompt(); return;
         }
@@ -31682,6 +31812,7 @@
       if (lower === 'skip' && this._sprintRunning()) { this._sprintSkip(); return; }
       if (lower === 'hint') { this._hintStep(); this.writePrompt(); return; }
       if (lower === 'reveal') { this._revealStep(); this.writePrompt(); return; }
+      if (lower === 'show') { BeginnerFlow._tell(this, 'There is no `show` for this question. Try `hint`.'); return; }
       if (lower === 'review') { if (seq === undefined) seq = this._abortSeq; await this.cmdReview(seq); return; }
       if (lower === 'topics' || /^topics\s/.test(lower)) { this.cmdTopics(lower.slice(6).trim()); this.writePrompt(); return; }
       if (lower === 'achievements') { this.cmdAchievements(); this.writePrompt(); return; }
@@ -31700,17 +31831,7 @@
         this.term.clear(); this.writePrompt(); return;
       }
       // v3.8a: learning-layer meta-commands.
-      if (lower === 'concepts') { this.cmdConcepts(); this.writePrompt(); return; }
-      if (lower === 'cheatsheet') { this.cmdCheatsheet(); this.writePrompt(); return; }
-      if (lower === 'examples') { this.cmdExamples(); this.writePrompt(); return; }
-      if (this.exState && lower === 'next') { this.cmdExamplesStep(+1); this.writePrompt(); return; }
-      if (this.exState && lower === 'back') { this.cmdExamplesStep(-1); this.writePrompt(); return; }
-      if (this.exState && lower === 'done') {
-        this.exState = null;
-        this.writeln(this.C.dim + '  Examples walkthrough closed.' + this.C.reset);
-        this.writePrompt();
-        return;
-      }
+      if (this._lesson(lower)) { this.writePrompt(); return; }
 
       // SQL-only inspection commands.
       if (track === 'sql') {
@@ -31760,7 +31881,7 @@
           if ((res && res.aborted) || this._aborted(seq)) return { aborted: true };
           if (res.error) {
             this.writeln(this.C.red + '  Error:' + this.C.reset);
-            this.writeWrapped('  ' + this.C.dim + res.error + this.C.reset);
+            this.writeWrapped('  ' + this.C.dim + plainMiss(res.error) + this.C.reset);
             this.writePrompt(); return;
           }
           const hasStdout = res.stdout && res.stdout.length;
@@ -31771,14 +31892,14 @@
           }
           if (res.probe) {
             if (res.probe.undef) {
-              this.writeln(this.C.dim + `  (variable '${res.probe.label}' not defined yet)` + this.C.reset);
+              this.writeln(this.C.dim + `  (${track === 'python' ? `variable '${res.probe.label}' not defined yet` : `'${res.probe.label}' holds undefined`})` + this.C.reset);
             } else if (res.probe.error) {
               this.writeln(this.C.red + `  error evaluating ${res.probe.label}:` + this.C.reset);
               res.probe.error.split('\n').forEach(l => this.writeln('  ' + this.C.dim + l + this.C.reset));
             } else {
               // JsEngine sends `shown` (JSON text built in the worker) because
-              // the raw value may not survive structured clone; Python sends value.
-              const shown = (typeof res.probe.shown === 'string') ? res.probe.shown : JSON.stringify(res.probe.value);
+              // the raw value may not survive structured clone; Python sends the value.
+              const shown = (typeof res.probe.shown === 'string') ? res.probe.shown : pyShow(res.probe.value);
               this.writeln(this.C.amber + `  ${res.probe.label} = ` + this.C.reset + this.C.dim + truncate(shown, 200) + this.C.reset);
             }
           }
@@ -31803,18 +31924,40 @@
       return (window.CONTENT_BUNDLE && window.CONTENT_BUNDLE[track]) || null;
     }
 
+    /** The tier of the question on screen when it is a lower one (sprint,
+     *  daily, review), else the current tier of `track`. */
+    _tierHere(track) {
+      const tier = this.state.getCurrentTier(track);
+      const qt = this.mode === 'TRACK' && this.currentQ ? tierOfQuestion(track, this.currentQ.id) : '';
+      return qt && TIER_ORDER.indexOf(qt) < TIER_ORDER.indexOf(tier) ? qt : tier;
+    }
+    /** `concepts [tier]`, `examples`, `cheatsheet` and the steps of a walkthrough,
+     *  in a track and at GHOST> (there for the active track). False: another command. */
+    _lesson(line) {
+      const [cmd, arg, more] = line.toLowerCase().split(/\s+/);
+      if (!['concepts', 'examples', 'cheatsheet'].includes(cmd) && !(this.exState && ['next', 'back', 'done'].includes(cmd))) return false;
+      const track = this.state.getActiveTrack(), say = (text) => { this.writeWrapped(this.C.dim + '  ' + text + this.C.reset); announce(text.replace(/`/g, '')); };
+      if (more || (arg && (cmd !== 'concepts' || !TIER_ORDER.includes(arg)))) say('Usage: ' + (cmd === 'concepts' ? 'concepts [' + TIER_ORDER.join('|') + ']' : cmd));
+      else if (cmd === 'next' || cmd === 'back') this.cmdExamplesStep(cmd === 'next' ? 1 : -1);
+      else if (cmd === 'done') { this.exState = null; this.writeln(this.C.dim + '  Examples walkthrough closed.' + this.C.reset); }
+      else if (!track) say('No track yet. `start sql` begins one.');
+      else if (this.mode === 'IDLE' && begNow(this.state, track)) say(`${trackLabel(track)} is in its Absolute Beginner tier, which has its own pages. \`start ${track}\` goes on there.`);
+      else if (arg && TIER_ORDER.indexOf(arg) > TIER_ORDER.indexOf(this.state.getCurrentTier(track)))
+        say(`${TIER_LABELS[arg]} is not open yet in ${trackLabel(track)}. Open: ${andList(TIER_ORDER.slice(0, TIER_ORDER.indexOf(this.state.getCurrentTier(track)) + 1).map((t) => TIER_LABELS[t]))}.`);
+      else if (cmd === 'concepts') this.cmdConcepts(arg ? { tier: arg } : undefined);
+      else if (cmd === 'examples') this.cmdExamples();
+      else this.cmdCheatsheet();
+      return true;
+    }
+
     /** `concepts` — print the current tier's concepts block to the terminal. */
     cmdConcepts(opts) {
       const other = opts && opts.track, track = other || this.state.getActiveTrack();
       if (!track) { this.writeln(this.C.dim + '  No active track.' + this.C.reset); return; }
-      let tier = this.state.getCurrentTier(track);
       // Typed `concepts` on a lower-tier item (sprint, daily, review) shows
       // that item's tier, where its hints point. Auto-show keeps the
       // current tier (it is keyed on it).
-      if (!(opts && opts.markShown) && !other && this.mode === 'TRACK' && this.currentQ) {
-        const qt = tierOfQuestion(track, this.currentQ.id);
-        if (qt && TIER_ORDER.indexOf(qt) < TIER_ORDER.indexOf(tier)) tier = qt;
-      }
+      const tier = (opts && opts.tier) || (other || (opts && opts.markShown) ? this.state.getCurrentTier(track) : this._tierHere(track));
       const tierNum = TIER_NUM[tier];
       const bundle = this._bundleFor(track);
       const ansi = bundle && bundle.tiers && bundle.tiers[tierNum];
@@ -31846,8 +31989,7 @@
         this.writeln(this.C.dim + '  (cheatsheet not available for this track)' + this.C.reset);
         return;
       }
-      const isNarrow = (window.innerWidth || document.documentElement.clientWidth || 0) <= 900;  // the CSS breakpoint: max-width 900px
-      if (isNarrow) {
+      if (isNarrowView()) {
         this.writeln('');
         this.writeln('  ' + this.C.bold + `${trackUpper(track)} CHEATSHEET` + this.C.reset);
         this.writeln(this._rule());
@@ -31856,7 +31998,7 @@
         this.writeln('');
       } else {
         this.toggleCheatsheet(true);
-        this.writeWrapped(this.C.dim + `  Cheatsheet open in side panel. Click QUESTION tab or 📖 REF to close.` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Cheatsheet open in side panel. ${this.mode === 'TRACK' ? 'Click QUESTION tab or 📖 REF' : 'Click the QUESTION tab'} to close.` + this.C.reset);
       }
     }
 
@@ -31905,11 +32047,11 @@
       }
     }
 
-    /** `examples` — start or continue an examples walkthrough for the current tier. */
+    /** `examples` — start or continue an examples walkthrough for the tier of the question. */
     cmdExamples() {
       const track = this.state.getActiveTrack();
       if (!track) { this.writeln(this.C.dim + '  No active track.' + this.C.reset); return; }
-      const tier = this.state.getCurrentTier(track);
+      const tier = this._tierHere(track);
       const tierNum = TIER_NUM[tier];
       const bundle = this._bundleFor(track);
       const items = (bundle && bundle.examples && bundle.examples[tierNum]) || [];
@@ -32016,7 +32158,7 @@
       if (isComplete) {
         this.writeln(this.C.dim + '  ✓ Already completed.' + this.C.reset);
       } else if (activeTrack !== foundTrack) {
-        this.writeWrapped(this.C.dim + `  Type \`start ${foundTrack}\` to attempt.` + this.C.reset);
+        this.writeWrapped(this.C.dim + `  Type ${this.mode === 'TRACK' && !this._beg ? '\`exit\`, then ' : ''}\`start ${foundTrack}\` to attempt.` + this.C.reset);
       } else if (this.state.getCurrentTier(foundTrack) !== foundTier) {
         this.writeWrapped(this.C.dim + `  Locked — clear ${TIER_LABELS[this.state.getCurrentTier(foundTrack)]} first.` + this.C.reset);
       }
@@ -32056,7 +32198,7 @@
         ['daily [track]',     'Today\'s daily drill for this track'],
         ['scratch [track]',   'Leave the track for free runs that are never graded'],
         ['debrief',           'Summary of this visit so far'],
-        ['concepts',          'Show the current tier concepts (auto-shown on tier entry)'],
+        ['concepts [tier]',   'Show the concepts of this tier (auto-shown on tier entry), or of another one that is open'],
         ['cheatsheet',        'Open quick reference (right rail on desktop, inline on mobile)'],
         ['examples',          'Walk through worked examples for the current tier'],
         ...BookHost.help('Read more on this question'),
@@ -32483,6 +32625,8 @@
       // Ctrl+K / Cmd+K opens the command palette (document listener); xterm
       // must not also send ^K (kill to end of line).
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) return false;
+      // Ctrl+V: the browser pastes; xterm would send ^V and stop it.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'v' || e.key === 'V')) return false;
       // Ctrl+C (or Cmd+C) with text selected in the terminal is "copy", not
       // abort/exit. Returning false keeps xterm from sending ^C; the browser's
       // own copy event still fires (xterm copies the selection on it) and the
@@ -32535,6 +32679,8 @@
 
     // Wire the three action buttons. `mousedown` preventDefault keeps xterm focused
     // so the on-screen keyboard stays open on iOS when the user taps a button.
+    // Text from a keyboard's clipboard row or dictation: xterm would drop its line breaks.
+    term.textarea.addEventListener('beforeinput', (e) => { if (e.inputType === 'insertText' && /\n./.test(e.data || '')) { e.preventDefault(); term.paste(e.data); } }, true);
     let pend = '';
     term.textarea.addEventListener('compositionupdate', (e) => { pend = e.data; });
     term.textarea.addEventListener('compositionend', () => { pend = ''; });
@@ -32556,8 +32702,7 @@
     // v3.8a: REF button toggles cheatsheet panel (or prints inline on mobile).
     wireBtn('btn-ref', () => {
       if (app.mode !== 'TRACK' || app._busy) { term.focus(); return; }
-      const isNarrow = (window.innerWidth || document.documentElement.clientWidth || 0) <= 900;  // the CSS breakpoint: max-width 900px
-      if (isNarrow) {
+      if (isNarrowView()) {
         app.cmdCheatsheet();
         app.writePrompt();
       } else {
@@ -32678,17 +32823,14 @@
       let ownSha = '';
       try { ownSha = shaOf(document.querySelector('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')); } catch (_) {}
       const servesOtherBuild = async () => {
-        const ctl = navigator.serviceWorker.controller;
-        if (ctl && ctl.scriptURL && ctl.scriptURL !== ownSw) return true;
-        if (!ownSha || !window.caches) return false;
         try {
-          const res = await caches.match(new URL('index.html', location.href).href);
-          if (!res) return false;
-          const html = await res.text();
-          const m = /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(html);
-          const sha = m ? shaOf(m[1]) : '';
-          return !!sha && sha !== ownSha;
-        } catch (_) { return false; }
+          const k = (await caches.keys()).filter((x) => /^ghost-training-/.test(x)).pop();
+          const res = k && await (await caches.open(k)).match(new URL('index.html', location.href).href);
+          const m = res && /<meta http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(await res.text());
+          if (m && ownSha) return shaOf(m[1]) !== ownSha;
+        } catch (_) {}
+        const ctl = navigator.serviceWorker.controller;
+        return !!ctl && ctl.scriptURL !== ownSw;
       };
       const onControllerChange = () => {
         const had = hadController;

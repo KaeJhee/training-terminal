@@ -409,7 +409,7 @@ def switch_cases() -> None:
           "switch: `open` reaches BEG_TRACKS", f"{beg_tracks()}\n{out}")
     check([len(cpp.get(k, [])) for k in ("groups", "pages", "items", "exam")] == [6, 4, 10, 36],
           "E80: the bundle holds the track's groups, pages, items and exam")
-    check(all(p["ansi"] and '<h4 class="cs-h">' in p["html"] for p in cpp.get("pages", []))
+    check(all(p["ansi"] and '<h3 class="cs-h">' in p["html"] for p in cpp.get("pages", []))
           and not re.search(r'"(run|proof|assumes)":', json.dumps(cpp)),
           "E80: pages are rendered to ANSI and HTML; `run`, `proof`, `assumes` stay in the sources")
     book = bundle["books"]["cpp"]

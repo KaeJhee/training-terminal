@@ -97,14 +97,14 @@
   Add a <<amber>>WHERE<</amber>>, and SQL does two steps. First it keeps the rows that pass the
   test. Then it counts those rows.
 
-      <<amber>>SELECT COUNT<</amber>>(*) <<amber>>FROM<</amber>> vehicles
-      <<amber>>WHERE<</amber>> make = <<green>>'Toyota'<</green>>;
+      <<amber>>SELECT COUNT<</amber>>(*) <<amber>>FROM<</amber>> mechanics
+      <<amber>>WHERE<</amber>> specialty = <<green>>'Brakes'<</green>>;
 
       COUNT(*)
       --------
-      2
+      1
 
-  The garage knows eleven cars, and two of them passed the test.
+  The garage has six mechanics, and one of them passed the test.
 
 # EACH VALUE ONCE
 

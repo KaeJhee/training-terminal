@@ -91,9 +91,9 @@ SHEET = {
     "ITERATORS": "let xs = vec![0.5_f64]; @0 @1",
     "OPTION AND RESULT": "fn a(s: &str, x: Option<f64>) -> Result<f64, std::num::ParseFloatError> { @0 let y = @1; Ok(v + y) } "
                          "fn b(x: Option<f64>) { @2 } fn c(x: Option<f64>) { @3 }",
-    "TRAITS AND GENERICS": "struct Relu; @0 @1<fn apply(&self, x: f64) -> f64 { x }> @2",
+    "TRAITS AND GENERICS": "struct Tanh; @0 @1<fn apply(&self, x: f64) -> f64 { x }> @2",
     "LIFETIMES": "@0",
-    "SMART POINTERS": "use std::rc::Rc; trait Activation {} struct Relu; impl Activation for Relu {} let table = vec![1]; @0 @1",
+    "SMART POINTERS": "use std::rc::Rc; trait Activation {} struct Tanh; impl Activation for Tanh {} let table = vec![1]; @0 @1",
     "ASYNC AND UNSAFE": "async fn load_checkpoint() -> i32 { 1 } async fn a(p: *const i32) { @0 let v = @1; }",
     "EDITION 2024": "@0",
 }
