@@ -262,7 +262,7 @@ accept: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDefault, drums)
 accept: hipError_t news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); HIP_CHECK(news);
 reject: HIP_CHECK(hipMemcpyAsync(d_loud, h_loud, bytes, hipMemcpyDeviceToHost, drums)); => host pointer first
 reject: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyHostToDevice, drums)); => structure mismatch
-reject: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost)); => structure mismatch
+reject: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost)); => has 4 arguments
 reject: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost)); => structure mismatch
 reject: hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); => missing `HIP_CHECK`
 reject: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums)) => missing `;`

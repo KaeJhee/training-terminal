@@ -351,8 +351,8 @@ accept: int all_dry = __all(drops == 0);
 accept: int all_dry = !__any_sync(__activemask(), drops != 0);
 accept: int all_dry = __all_sync(__activemask(), drops == 0) != 0;
 reject: int all_dry = __any_sync(__activemask(), drops == 0); => structure mismatch
-reject: int all_dry = __all_sync(drops == 0); => structure mismatch
-reject: int all_dry = __all_sync(drops == 0, __activemask()); => structure mismatch
+reject: int all_dry = __all_sync(drops == 0); => lane mask is 64-bit
+reject: int all_dry = __all_sync(drops == 0, __activemask()); => lane mask is 64-bit
 reject: int all_dry = __all_sync(__activemask, drops == 0); => structure mismatch
 reject: int all_dry = __all_sync(__activemask(), drops = 0); => structure mismatch
 reject: int all_dry = __all_sync(__activemask(), drops == 0) => missing `;`
@@ -545,8 +545,8 @@ accept: next_card = __shfl_down_sync(0xffffffffffffffff, card, 1);
 accept: next_card = __shfl_down_sync(0xffffffffffffffffull, card, 1);
 reject: next_card = __shfl_down_sync(0xffffffff, card, 1); => 64-bit
 reject: next_card = __shfl_down_sync(~0u, card, 1); => 64-bit
-reject: next_card = __shfl_down_sync(0ull, card, 1); => structure mismatch
-reject: next_card = __shfl_down_sync(card, 1); => structure mismatch
+reject: next_card = __shfl_down_sync(0ull, card, 1); => sets no lanes
+reject: next_card = __shfl_down_sync(card, 1); => lane mask is 64-bit
 reject: next_card = __shfl_down_sync(~0ull, card, 1) => missing `;`
 coach: 0xf{8}\s*, => Those are 32 ones. A mask has 64 bits.
 coach: activemask => That is for those who are here.
