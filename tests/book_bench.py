@@ -515,7 +515,7 @@ class Gpu(Compiled):
                 return told(False, error=f'tests/lib/gpu_on_cpu.h cannot run this, so the book cannot show an output for it: {why}', ran=False)
             if res['code'] != 0:
                 why = res['run_stderr'].strip().lstrip('=').strip()
-                return told(False, res['stdout'], 'the CPU uses the memory of the card' if 'use-after-poison' in why else why[:300], warnings=warnings)
+                return told(False, res['stdout'], 'the CPU uses the memory of the card, or managed memory before it waits' if 'use-after-poison' in why else why[:300], warnings=warnings)
             out.append(res['stdout'])
         if out[0] != out[1]:
             return told(False, out[0], f'the output depends on which thread goes first: {out[0]!r} or {out[1]!r}')
