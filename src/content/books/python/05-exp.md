@@ -992,10 +992,10 @@ choose: Why is `except:` without a name a bad habit?
   ( ) Python refuses it | It is allowed. That is the trouble.
   ( ) It is slower | Speed is not the trouble.
   (x) It hides mistakes that you did not expect | Yes. You would not hear about them.
-choose: A line in the `try` block has stopped. When do the lines below it in that block run?
-  (x) Never | Yes. Python does not come back for them.
-  ( ) After the `except` block | The program goes on below both blocks.
-  ( ) Before the `except` block | Python jumps there at once.
+choose: A line in the `try` block has stopped. What happens to the lines below it in that block?
+  (x) They are skipped | Yes. Python does not come back for them.
+  ( ) They run after `except` | The program goes on below both blocks.
+  ( ) They run before `except` | Python jumps there at once.
 ```
 
 ## The counter on the counter {#exp.counter}

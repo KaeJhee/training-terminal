@@ -189,7 +189,7 @@ step: A tag is tied to the 3, and the last line shows it.
 
 You have made calls since the first page. `print` is a tool, and so is `type`. But they differ in one thing that trips up many beginners. `print` does its job on the screen, and what it hands back is of no use. `len` works in silence. It hands you the answer and says no more. If you do not keep that answer or print it, it is gone.
 
-You can also put one call inside another: `print(len(shelf))`. Python does the inner one first, and hands its answer to the outer one. Two hatches, one behind the other. Read such a line from the inside out, like an onion.
+You can also put one call inside another: `print(len(shelf))`. Python does the inner one first, and hands its answer to the outer one. Two hatches, one behind the other. So read such a line from the inside out.
 
 ### It counts texts, too
 

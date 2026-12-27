@@ -328,7 +328,7 @@ You can now give a function a memory: look, work, keep. <<qid:py_mas_06>> wants 
 ```checkpoint
 choose: Where must the notebook be made?
   ( ) At the top of the function | Then each call starts with an empty one.
-  ( ) In the print line | Then nobody could find it again.
+  ( ) Below the last `return` | No call gets past that.
   (x) Outside the function | Yes. There it outlives the call.
 predict: What does this print?
   code:
@@ -1226,7 +1226,7 @@ predict: What does this print?
 choose: What does `@cache` from `functools` do?
   (x) It keeps the answers | Yes. The same question is not worked out twice.
   ( ) It works out all the answers in advance | It waits until somebody asks.
-  ( ) It makes the first call faster | That one does all the work.
+  ( ) It writes the answers to a file | They are gone when the program ends.
 ```
 
 ## From many to one {#mas.reduce}

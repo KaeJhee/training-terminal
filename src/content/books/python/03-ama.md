@@ -182,7 +182,7 @@ code:
   left = ['hat', 'Hat', 'hat']
   print(left.count('hat'))
 option: 1
-  why: It counts all of them.
+  why: It goes on, and finds one more.
 option: 2 (x)
   why: Yes. With its capital letter, 'Hat' is another text.
 option: 3
