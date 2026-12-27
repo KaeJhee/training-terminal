@@ -48,7 +48,7 @@ class Bench:
 
     def show(self, names):
         """Lines that print the values of `names`, each behind a line `@`."""
-        return [self.PRINT % ('"@"', ), *(self.PRINT % (n,) for n in names)]
+        return [self.PRINT % '"@"', *(self.PRINT % (n,) for n in names)]
 
     def cell(self, code):
         """A `run` cell as the page runs it."""
@@ -646,7 +646,7 @@ def glossary_rule(bench, e):
         return f"stops: {r['error']}"
     out = r['stdout'].split('\n')
     if names:
-        cut = len(out) - 1 - out[::-1].index('@')
+        cut = max(k for k, x in enumerate(out) if x.strip('"') == '@')       # Rust shows a text with its quote marks
         got, out = out[cut + 1:], out[:cut]
         for n, g, v in zip(names, got, (v for n, v in e['checks'] if n)):
             if g.strip('"\'') != v.strip('"\''):

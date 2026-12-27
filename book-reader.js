@@ -19,6 +19,11 @@
   const BOOK = 'ghost.book.v1', KEEP = 5, NAMES = {
     python: 'Python', sql: 'SQL', javascript: 'JavaScript', rust: 'Rust', cpp: 'C++', cuda: 'CUDA', hip: 'HIP',
   };
+  /** Languages whose code stops while it runs: the message is not a compiler's. */
+  const RUNS = ['python', 'sql', 'javascript'];
+  /** R84: said above the first cell that is only read, and before what a right answer prints. */
+  const GPU = ['This page reads your code; it does not run it. Our tests compiled the code with a real GPU compiler. No GPU ran it: an ordinary processor worked out what it prints.', 'It prints:'];
+  const PROOF = { cuda: GPU, hip: GPU, other: ['This page reads your code; it does not run it. Outputs were recorded from a real compiler.', 'A real compiler prints:'] };
   const TIER = { beginner: '--h-blue', introductory: '--h-up', amateur: '--h-hit', intermediate: '--h-amber', experienced: '--h-violet', master: '--h-magenta' };
   /* Widgets by kind: (box, block, ctx) fills `box` and may throw (R79). ctx is
      { host, track, section, blocks, head, done(), on(), safe() }: `head` is the title line,
@@ -280,12 +285,22 @@
     const p = el('pre', cls || 'rd-code', attrs(el('code', '', html(h)), { translate: 'no' }));
     return p;
   }
-  function codeBlock(b) {
+  /** An `output` of SQL that is drawn with a line under its head is a table (R107). */
+  function drawn(text) {
+    const lines = text.split('\n').filter((x) => x.trim()), cells = (x) => x.split('|').map((c) => c.trim());
+    if (lines.length < 2 || !/^\s*-+(\+-+)*\s*$/.test(lines[1])) return null;
+    return table({ columns: cells(lines[0]), rows: lines.slice(2).map((x) => cells(x).map((v) => (v === 'NULL' ? null : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v))) });
+  }
+  function codeBlock(b, t) {
     const box = el('div', 'rd-codebox');
     if (b.kind === 'danger') box.append(el('p', 'rd-k is-bad', 'Do not do this:'));
     box.append(code(b.h, 'rd-code' + (b.kind === 'danger' ? ' is-bad' : '')));
-    if (b.out != null) box.append(el('p', 'rd-k', 'The screen shows:'), el('pre', 'rd-out', attrs(el('samp', '', b.out), { translate: 'no' })));
-    if (b.error) box.append(el('p', 'rd-k is-bad', 'The compiler refuses it:'), el('pre', 'rd-out', attrs(el('samp', '', b.error), { translate: 'no' })));
+    const rows = t === 'sql' && b.out ? drawn(b.out) : null, then = b.out != null;
+    if (rows) box.append(el('p', 'rd-k', 'The answer:'), ...rows.filter(Boolean));
+    else if (then) box.append(el('p', 'rd-k', t === 'sql' ? 'The answer:' : 'The screen shows:'), el('pre', 'rd-out', attrs(el('samp', '', b.out), { translate: 'no' })));
+    // Rust can refuse a program, or stop while it runs.
+    const says = then ? 'Then it stops with an error:' : RUNS.includes(t) ? 'It stops with an error:' : t === 'rust' ? 'Rust stops here:' : 'The compiler refuses it:';
+    if (b.error) box.append(el('p', 'rd-k is-bad', says), el('pre', 'rd-out', attrs(el('samp', '', b.error), { translate: 'no' })));
     return box;
   }
   let nth = 0;
@@ -308,7 +323,7 @@
     return blocks.flatMap((b) => {
       if (b.t === 'html') return [...html(b.h).children];
       if (b.t === 'text') return [el('div', 'rd-codebox', code(b.h, 'rd-out'))];
-      return b.t === 'code' ? [codeBlock(b)] : [widget(b, Object.assign({ blocks }, ctx))];
+      return b.t === 'code' ? [codeBlock(b, ctx.track)] : [widget(b, Object.assign({ blocks }, ctx))];
     });
   }
   function column(t, s) {
@@ -333,7 +348,15 @@
     if (pages.size > KEEP) pages.delete(pages.keys().next().value);
     python(col);
     questions(col);
+    away(col);
     return col;
+  }
+  /** A link to a book that this page has not is plain text. */
+  function away(box) {
+    box.querySelectorAll('a[href^="#book/"]').forEach((a) => {
+      const [, t, id] = a.getAttribute('href').split('/');
+      if (t !== view.t && !host.section(t, id)) a.replaceWith(...a.childNodes);
+    });
   }
   function front(t, no) {
     const b = book(t), col = el('article', 'rd-col'), rec = record(t), first = b.list.find((s) => !state(rec, s)) || b.list[0];
@@ -376,7 +399,7 @@
   }
   function other() {
     if (view.k === 'book') host.go({ k: 'glossary', t: view.t, id: '' });
-    else host.go(lastBook ? { k: 'book', t: lastBook.t, id: lastBook.id, last: true } : { k: 'book', t: 'cpp', id: '' });
+    else host.go(lastBook ? { k: 'book', t: lastBook.t, id: lastBook.id, last: true } : { k: 'book', t: host.section(view.t, '1.1') ? view.t : 'cpp', id: '' });
   }
 
   /* ---------- words: the card (READER.md 5.7) ---------- */
@@ -879,7 +902,7 @@
     ctx.head.append(el('span', 'rd-tag', lang));
     // R84: the first cell of the book that is not run says so.
     const cells = (s) => (s.blocks || []).filter((x) => x.t === 'w' && x.kind === 'cell' && x.d && x.d.form !== 'run'), home = books[t] && books[t].list.find((s) => cells(s).length);
-    if (home && home.id === ctx.section && cells(home)[0] === b) box.append(el('p', 'rd-small', 'This page reads your code; it does not run it. Outputs were recorded from a real compiler.'));
+    if (home && home.id === ctx.section && cells(home)[0] === b) box.append(el('p', 'rd-small', (PROOF[t] || PROOF.other)[0]));
     const h3 = ctx.head.querySelector('h3'), task = d.task ? attrs(para('rd-task', d.task), { id: 'rd-t' + ++nth }) : null;
     if (task) box.append(task);
     if (d.given && d.given.length) box.append(el('p', 'rd-k', 'This is there already:'), codeLines(d.h || d.given));
@@ -918,7 +941,7 @@
         if (!code.trim()) { tell(ctx, out, '', '', para('', 'The box is empty. Type your line first.')); return; }
         ctx.host.grade(t, code, q).then(ctx.safe((r) => {
           if (r.ok) {
-            tell(ctx, out, 'ok', 'Yes', para('', d.says || 'That does what the task asks.'), ...(d.out ? [el('p', 'rd-k', 'A real compiler prints:'), samp(d.out)] : []), changed);
+            tell(ctx, out, 'ok', 'Yes', para('', d.says || 'That does what the task asks.'), ...(d.out ? [el('p', 'rd-k', (PROOF[t] || PROOF.other)[1]), samp(d.out)] : []), changed);
             right();
             return;
           }
@@ -1018,6 +1041,12 @@
     });
     return out;
   };
+  const TESTS = { '=': (a, b) => a === b, '<>': (a, b) => a !== b, '!=': (a, b) => a !== b, '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
+  const IS = { '=': 'is', '<>': 'is not', '!=': 'is not', '<': 'is less than', '>': 'is more than', '<=': 'is at most', '>=': 'is at least' };
+  /** Which rows of a table pass `where column op value` (R106). NULL passes no test. */
+  const kept = (p, want) => p.rows.map((r) => { const v = r[p.cols.indexOf(p.where[0])]; return v !== null && TESTS[p.where[1]](v, want); });
+  /** The names of a table's rows: a row that comes back in the next step is the same row, wherever it stands. */
+  const rowKeys = (p) => { const n = {}; return p.rows.map((r) => { const k = JSON.stringify(r); n[k] = (n[k] || 0) + 1; return `${p.name}#${n[k]}${k}`; }); };
   /** Which row of the picture a part stands in, and how it is drawn. */
   const PARTS = {
     box: ['boxes', (p) => [el('span', 'rd-nm', el('b', '', p.name), el('i', '', p.type)), value(p.value), markOf(p.marks) || el('span', 'rd-mark', '\u00a0')]],
@@ -1029,7 +1058,7 @@
     lane: ['lanes', (p) => [el('b', '', p.name), value(p.text, ' is-long'), markOf(p.marks)]],
     grid: ['', (p) => {
       const n = p.rows * p.cols, on = listOf(p.on, n), seen = listOf(p.seen, n), at = p.at ? p.at.split(',').reduce((r, c) => r * p.cols + Number(c), 0) : -1, per = Number(p.groups) || n, inner = Math.min(p.cols, per);
-      const one = (i) => named(el('span', 'rd-g' + (on.has(i) ? ' is-on' : p.on ? ' is-off' : '') + (seen.has(i) ? ' is-seen' : '') + (i === at ? ' is-at' : ''), String(i)), `${p.name}[${i}]`);
+      const one = (i) => named(el('span', 'rd-g' + (on.has(i) ? ' is-on' : p.on ? ' is-off' : '') + (seen.has(i) ? ' is-seen' : '') + (i === at ? ' is-at' : ''), String(p.ids === 'local' ? i % per : i)), `${p.name}[${i}]`);
       const groups = Array.from({ length: Math.ceil(n / per) }, (_, g) => {
         const cells = el('div', 'rd-gs', ...Array.from({ length: Math.min(per, n - g * per) }, (x, i) => one(g * per + i)));
         cells.style.gridTemplateColumns = `repeat(${inner}, minmax(26px, 40px))`;
@@ -1038,6 +1067,12 @@
       const wrap = el('div', 'rd-groups', ...groups);
       wrap.style.maxWidth = p.groups ? Math.max(1, Math.floor(p.cols / inner)) * (inner * 44 + 34) + 'px' : p.cols * 44 + 'px';
       return [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks)), wrap];
+    }],
+    table: ['tables', (p) => {
+      const keys = rowKeys(p), stays = p.where && kept(p, p.where[2]);
+      const row = (r, i) => named(el('tr', 'rd-tr' + (p.on[i] ? ' is-' + p.on[i] : '') + (stays && !stays[i] ? ' is-off' : ''),
+        ...r.map((v) => el('td', v === null ? 'is-null' : typeof v === 'number' ? 'is-num' : '', v === null ? 'NULL' : String(v))), el('td', 'rd-tm', p.on[i] ? el('span', 'rd-mark', MARK[p.on[i]]) : null)), keys[i]);
+      return [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks)), el('div', 'rd-table', el('table', '', el('thead', '', el('tr', '', ...p.cols.map((c) => el('th', '', c)), el('td'))), el('tbody', '', ...p.rows.map(row))))];
     }],
     meter: ['', (p) => { const bar = el('i'); bar.style.transform = `scaleX(${p.used / p.total})`; return [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks), value(`${p.used} of ${p.total}`, ' is-long')), named(el('span', 'rd-gauge', bar), p.name + '.bar')]; }],
     expr: ['', (p) => [el('code', '', ...p.text.split(/\{([^{}]+)\}/).map((x, i) => (i % 2 ? el('mark', '', x) : x)))]],
@@ -1052,12 +1087,16 @@
     const points = (to) => (to === 'null' ? 'points to nothing' : `points to ${to}${dead(to)}`), fields = (p) => p.fields.map(([k, v]) => `, ${k} ${v.startsWith('->') ? points(v.slice(2).trim()) : held(v)}`).join('');
     const top = [...parts].reverse().find((p) => p.k === 'frame');
     const words = {
+      table: (p) => {
+        const stays = p.where && kept(p, p.where[2]);
+        return `${p.name}, a table with the columns ${p.cols.join(', ')}: ` + (p.rows.map((r, i) => r.map((v) => (v === null ? 'NULL' : v)).join(' ') + (p.on[i] ? ' ' + MARK[p.on[i]] : '') + (stays ? (stays[i] ? ' stays' : ' leaves') : '')).join('; ') || 'no rows');
+      },
       box: (p) => `${p.name}, ${p.type}, holds ${held(p.value)}`, label: (p) => `${p.name}, a label on ${p.to}`,
       row: (p) => `${p.name}, a row of ${p.cells.length}: ` + p.cells.map(([v, m]) => (v === '_' ? 'empty' : v) + (m ? ' ' + MARK[m] : '')).join(', '),
       object: (p) => `${p.name}, ${p.type}${fields(p)}`, stack: (p) => `${p.name}, on the stack` + (p.to ? ', ' + points(p.to) : p.value ? `, holds ${held(p.value)}` : ''),
       heap: (p) => `${p.name}, on the heap, ${p.type}${fields(p)}`, frame: (p) => `call of ${p.name}${fields(p)}${p === top ? ', on top' : ''}`,
       lane: (p) => `${p.name}: ${p.text}`, meter: (p) => `${p.name}, ${p.used} of ${p.total}`, tile: (p) => p.name + (p.text ? ', ' + p.text : ''),
-      grid: (p) => `${p.name}, ${p.rows} rows of ${p.cols}` + (p.groups ? `, in groups of ${p.groups} called ${p.as || 'group'}` : '') + (p.on ? `, working: ${p.on.replace(/,/g, ' ')}` : '') + (p.seen ? `, seen: ${p.seen.replace(/,/g, ' ')}` : '') + (p.at ? `, now at row ${p.at.replace(',', ' column ')}` : ''),
+      grid: (p) => `${p.name}, ${p.rows} rows of ${p.cols}` + (p.groups ? `, in groups of ${p.groups} called ${p.as || 'group'}` + (p.ids === 'local' ? ', the numbers start again in each one' : '') : '') + (p.on ? `, working: ${p.on.replace(/,/g, ' ')}` : '') + (p.seen ? `, seen: ${p.seen.replace(/,/g, ' ')}` : '') + (p.at ? `, now at row ${p.at.replace(',', ' column ')}` : ''),
       expr: (p) => { const lit = p.text.match(/\{([^{}]+)\}/g).map((x) => x.slice(1, -1)).join(' and '); return `${p.text.replace(/\{([^{}]+)\}/g, '$1')}, with ${lit} lit`; },
       fork: (p) => `${p.name} ${p.road === 'open' ? 'Not decided yet' : p.road[0].toUpperCase() + p.road.slice(1)}`, screen: (p) => `The screen shows ${p.text}`,
     };
@@ -1135,7 +1174,7 @@
       moved.set(e, [dx, dy]);
       if (Math.abs(dx - px) > 1 || Math.abs(dy - py) > 1) jobs.push([e, [{ transform: `translate(${dx - px}px, ${dy - py}px)` }, { transform: 'none' }], TWEEN, 0]);
       // A cell, a road or a lit part changes where it is.
-      if (e.matches('.rd-g, .rd-road, .rd-p-expr') && !e.isEqualNode(was)) jobs.push([e, [{ opacity: 0.35 }, { opacity: 1 }], TWEEN, Math.min(120, 8 * [...e.parentNode.children].indexOf(e) * e.matches('.rd-g'))]);
+      if (e.matches('.rd-g, .rd-road, .rd-p-expr, .rd-tr') && !e.isEqualNode(was)) jobs.push([e, [{ opacity: 0.35 }, { opacity: 1 }], TWEEN, Math.min(120, 8 * [...e.parentNode.children].indexOf(e) * e.matches('.rd-g'))]);
       const v = text(e), w = text(was);
       if (v && w && v.textContent !== w.textContent) jobs.push([v, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], TWEEN, 40, k]);
       const bar = e.matches('.rd-gauge') && e.firstChild;
@@ -1166,6 +1205,29 @@
     const walk = src && attrs(el('div', 'rd-walk', ...src.h.split('\n').map((l) => el('span', '', html(l || ' ')))), { translate: 'no' });
     let i = 0, timer = 0, seen = null, unhide = null, tidy = null, tidyAt = 0;
     const pos = el('span', 'rd-pos');
+    /** The number in `where` can be changed: the rows that fail it fade at once (R106). It stands below the picture, which has no controls. */
+    const asks = steps.map((s) => s.parts.find((p) => p.where)), some = asks.find(Boolean), test = some && el('div', 'rd-test'), left = some && live('rd-small');
+    const filter = (want) => {
+      const p = asks[i], stays = kept(p, want), keys = rowKeys(p);
+      stays.forEach((yes, k) => pics[i].at.get(keys[k]).classList.toggle('is-off', !yes));
+      left.textContent = `${stays.filter(Boolean).length} of ${stays.length} rows stay.`;
+      stage.setAttribute('aria-label', described({ parts: steps[i].parts.map((x) => (x === p ? Object.assign({}, p, { where: [p.where[0], p.where[1], want] }) : x)) }));
+    };
+    const testRow = () => {
+      if (!some) return;
+      const p = asks[i];
+      test.classList.toggle('is-idle', !p);
+      left.textContent = '';
+      if (!p) { test.querySelectorAll('input, select').forEach((x) => { x.disabled = true; }); return; }
+      const [col, op, want] = p.where, number = typeof want === 'number', at = p.cols.indexOf(col), id = 'rd-t' + ++nth;
+      const field = attrs(number ? el('input') : el('select', '', ...[...new Set([want, ...p.rows.map((r) => r[at])])].filter((v) => v !== null).map((v) => el('option', '', v))), { id, 'aria-label': `Keep the rows where ${col} ${IS[op]}` });
+      if (number) attrs(field, { type: 'number', step: 'any', inputmode: 'decimal' });
+      field.value = want;
+      ctx.on(field, 'input', () => { if (number ? field.value !== '' && Number.isFinite(Number(field.value)) : true) { stop(); filter(number ? Number(field.value) : field.value); } });
+      const back = control(ctx, 'Reset', () => { field.value = want; filter(want); });
+      test.replaceChildren(el('code', '', `WHERE ${col} ${op}`), field, back);
+      if (p.rows.length) filter(want);
+    };
     /** Ends what is moving, at its end (R103). */
     const snap = () => {
       clearTimeout(tidyAt);
@@ -1190,6 +1252,7 @@
       pos.textContent = `Step ${i + 1} of ${n}`;
       turnOff(back, !i); turnOff(next, i === n - 1);
       say.replaceChildren(...rich(s.say));
+      testRow();
     };
     /** A row or grid that is wider than the box shows its marked cell (R104). */
     const follow = (from) => pics[i].layer.querySelectorAll('.rd-cells, .rd-gs').forEach((c) => {
@@ -1240,7 +1303,7 @@
     if (window.ResizeObserver) new ResizeObserver(ctx.safe(() => { if (stage.offsetWidth) { snap(); follow(); wires(pics[i], motion); } })).observe(stage);
     paint();
     if (walk) box.append(walk);
-    box.append(stage, el('div', 'rd-stackbox', ...sizers(steps, (s) => rich(s.say)), say), bar);
+    box.append(stage, ...(some ? [test, left] : []), el('div', 'rd-stackbox', ...sizers(steps, (s) => rich(s.say)), say), bar);
   };
 
   /* ---------- drawing a view ---------- */

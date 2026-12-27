@@ -281,6 +281,17 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-opt.is-tried, .rd-road.is-dark, .rd-g.is-off { border-style: dashed }
 .rd-road.is-dark { color: var(--r-muted) }
 .rd-g.is-at { outline: 2px solid var(--r-amber); outline-offset: -1px; color: var(--r-fg) }
+/* a table: a row that a test drops fades, and stays readable */
+.rd-w .rd-stage .rd-table { max-height: none; margin: 0 }
+.rd-tr.is-off { color: var(--r-muted) }
+.rd-tr.is-off > td:not(.rd-tm) { text-decoration: line-through }
+.rd-tr:is(.is-new, .is-read, .is-write) > td { border-bottom-color: var(--r-amber) }
+.rd-tr.is-gone > td:not(.rd-tm) { text-decoration: line-through }
+.rd-table .rd-tm { padding-right: 0; border: 0 }
+.rd-test { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 6px }
+.rd-test.is-idle, .rd-test.is-idle + .rd-small { visibility: hidden }
+.rd-test + .rd-small { min-height: 1.5em }
+.rd-test :is(input, select) { width: 9em; max-width: 100%; min-height: 44px; padding: 6px 10px; font: 16px/1.4 var(--mono) }
 .rd-p-meter { width: min(420px, 100%) }
 .rd-gauge { display: block; height: 16px; border: var(--r-edge); background: var(--r-panel) }
 .rd-gauge i { display: block; height: 100%; background: var(--r-up); transform-origin: 0 50% }
