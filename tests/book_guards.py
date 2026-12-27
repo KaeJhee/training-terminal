@@ -438,7 +438,7 @@ def shipped_cases() -> None:
             ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
             ("a recap with a fence that is no text", INTRO, "One chapter ago, a loop was something on a jumper.",
              "```cpp body id=recap-code\nint one = 1;\n```\n\nOne chapter ago.", "[B15]"),
-            ("a cell without its last word", INTRO, "miss: From left to right: the cast", "says: From left to right: the cast", "[R81]")):
+            ("a cell without its last word", INTRO, "\nmiss: From left to right: the cast around rolls, the slash, trays, the semicolon.", "", "[R81]")):
         check(old in texts[rel], f"the shipped {rel} still holds {old!r}")
         rows = faults({**texts, rel: texts[rel].replace(old, new, 1)})
         check(any(says in x for x in rows), f"{says}: {what} is red in the shipped chapter", "\n".join(rows) or "no error")
@@ -801,6 +801,7 @@ def other_cases() -> None:
 
 def main() -> int:
     bg.make_tree()
+    bg.close_books()
     for part in ("books", "glossary"):      # the copy starts without the text of the C++ book: the samples take its place
         for f in (bg.TREE / bg.CONTENT / part / "cpp").glob("*.md"):
             f.unlink()

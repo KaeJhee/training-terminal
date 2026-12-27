@@ -43,6 +43,7 @@ const VERSIONED = {
   '/glossary-cuda.json':       PARAMS.get('gloss_cuda'),
   '/glossary-hip.json':        PARAMS.get('gloss_hip'),
 };
+const ON_DEMAND = /^\/(book|glossary)-/;
 function versioned(file, v) {
   return v ? file + '?v=' + encodeURIComponent(v) : file;
 }
@@ -112,12 +113,20 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    const cache = await caches.open(CACHE), old = keys.filter((k) => k !== CACHE);
+    // What was fetched on demand stays readable offline until its new version is stored.
+    for (const k of old) {
+      const from = await caches.open(k);
+      for (const req of await from.keys()) {
+        if (!ON_DEMAND.test(versionedKey(new URL(req.url))) || await cache.match(req, { ignoreSearch: true })) continue;
+        try { await cache.put(req, await from.match(req)); } catch (_) {}   // a full disk costs this copy, not the update
+      }
+    }
+    await Promise.all(old.map((k) => caches.delete(k)));
     // Same CACHE name across deploys: drop versions this worker does not use.
-    const cache = await caches.open(CACHE);
     await Promise.all(Object.keys(VERSIONED).map((key) => {
       const v = VERSIONED[key];
-      return v ? pruneVersions(cache, key, '?v=' + encodeURIComponent(v)) : null;
+      return v && !ON_DEMAND.test(key) ? pruneVersions(cache, key, '?v=' + encodeURIComponent(v)) : null;
     }));
     await self.clients.claim();
   })());

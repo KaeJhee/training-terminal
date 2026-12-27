@@ -233,6 +233,44 @@ option: 0
   why: T{} is only the start. The loop adds to it.
 ```
 
+### Multiply in pairs
+
+A first value is useful right away. Say there is a bill to work out: two cakes at 9 coins, three buns at 2, one tart at 4. You multiply in pairs and add it all up. [[inner-product|std::inner_product]] from `<numeric>` does both:
+
+```cpp body id=party-bill
+std::vector<int> many = {2, 3, 1};
+std::vector<int> cost = {9, 2, 4};
+std::cout << std::inner_product(
+    many.begin(), many.end(),
+    cost.begin(), 0);
+```
+
+```output
+28
+```
+
+```widget scene id=pairs
+title: Two rows, one bill
+step: Both markers stand at the front. The total starts at 0.
+  row many 2 3 1
+  row cost 9 2 4
+  tile total 0 new
+step: 2 times 9 is 18.
+  row many 2!read 3 1
+  row cost 9!read 2 4
+  tile total "0 + 18 = 18" write
+step: 3 times 2 is 6. That makes 24.
+  row many 2 3!read 1
+  row cost 9 2!read 4
+  tile total "18 + 6 = 24" write
+step: 1 times 4 is 4. The first row is at its end, so the bill is done.
+  row many 2 3 1!read
+  row cost 9 2 4!read
+  tile total "24 + 4 = 28" write
+```
+
+`std::inner_product` never asks where the second row ends, so make sure that it is long enough. The last value, here the 0, is the start of the total, and the total takes its type.
+
 ### A length in the type
 
 An egg box for six holds six eggs. You may ask it nicely, but there will be no seventh. [[std-array|std::array]] is a row like that. You say its length once, and it never grows. Its header is `<array>`. The length stands between `<` and `>`, so it is a part of the type.
@@ -282,44 +320,6 @@ show(box);
 
 The compiler reads `N` off the box you hand over. Because the length is part of the type, it must be known before the program runs. If you only learn it later, take a vector.
 
-### Multiply in pairs
-
-One more finished loop from the library, because a bill is the same every time. Two cakes at 9 coins, three buns at 2, one tart at 4. You multiply in pairs and add it all up. [[inner-product|std::inner_product]] from `<numeric>` does that:
-
-```cpp body id=party-bill
-std::vector<int> many = {2, 3, 1};
-std::vector<int> cost = {9, 2, 4};
-std::cout << std::inner_product(
-    many.begin(), many.end(),
-    cost.begin(), 0);
-```
-
-```output
-28
-```
-
-```widget scene id=pairs
-title: Two rows, one bill
-step: Both markers stand at the front. The total starts at 0.
-  row many 2 3 1
-  row cost 9 2 4
-  tile total 0 new
-step: 2 times 9 is 18.
-  row many 2!read 3 1
-  row cost 9!read 2 4
-  tile total "0 + 18 = 18" write
-step: 3 times 2 is 6. That makes 24.
-  row many 2 3!read 1
-  row cost 9 2!read 4
-  tile total "18 + 6 = 24" write
-step: 1 times 4 is 4. The first row is at its end, so the bill is done.
-  row many 2 3 1!read
-  row cost 9 2 4!read
-  tile total "24 + 4 = 28" write
-```
-
-Nobody asks where the second row ends, so make sure that it is long enough. The last value is the start of the total, and the total takes its type.
-
 You can now read a type with a blank in it, and fill a row whose length is fixed. Try <<qid:cpp_exp_07>> and <<qid:cpp_exp_09>>.
 
 ```checkpoint
@@ -344,7 +344,7 @@ predict: What does this print?
 
 ## Shelves you must hand back {#exp.heap}
 
-So far, nobody had to tidy up. A function ends, its tray leaves the pile, and the boxes on it are gone. The memory for this pile is called the [[stack]]. It is quick and neat, and it has one rule: at the closing brace, everything goes.
+So far, the tidying up took care of itself. A function ends, its tray leaves the pile, and the boxes on it are gone. The memory for this pile is called the [[stack]]. It is quick and neat, and it has one rule: at the closing brace, everything goes.
 
 Sometimes a thing has to stay longer. Then you rent a place in the big storage hall across the road, the [[heap]]. It is yours until you hand it back.
 
@@ -388,7 +388,7 @@ step: The brace closes, and p is gone. That was the only card with the address o
   line: 4
   stack p gone
   heap A int value=24
-step: The 24 is still there, but nobody can hand it back.
+step: The 24 is still there, but there is no way left to hand it back.
   line: 5
   heap A int value=24
 step: Say this runs for every customer. By noon the hall looks like this.
@@ -413,7 +413,7 @@ code:
       return kg;
   }
 answer: 4
-why: This return leaves before line 7, so nobody hands the place back.
+why: This return leaves before line 7, so the place is never handed back.
 why 8: By now line 7 has done its work.
 because: danger
 fixed: delete scales; return 0;
@@ -423,7 +423,7 @@ Leaks like to hide on the way out that you use least.
 
 ### Tidying up twice
 
-You can also overdo it. After `delete p`, nobody tells the pointer. It is like a card for a hotel room that you have left. Follow it, and that is undefined behaviour. Calling `delete` on it again is, too. That slip has a name, [[double-delete|double delete]]. It often starts with a copy of a pointer, because then two people hold a card for one room.
+You can also overdo it. After `delete p`, the pointer is still there. It is a card for a place in the hall that you have given back. Somebody else's things may stand there now. Follow the card, and that is undefined behaviour. Calling `delete` on it again is, too. That slip has a name, [[double-delete|double delete]]. It often starts with a copy of a pointer, because then two people hold a card for one place.
 
 ```widget predict id=rented
 title: Count the shelves
@@ -465,7 +465,7 @@ spot: Two places are rented, and one is never handed back. Which line loses it?
     std::cout << *p;
     delete p;
   answer: 2
-  why: The new address goes over the old one. Nobody knows the way to the 1 any more.
+  why: The new address goes over the old one. The way to the 1 is lost.
   why 4: This hands back the place that p leads to now, the one with the 2.
   because: danger
   fixed: *p = 2;
@@ -477,7 +477,7 @@ choose: What happens when you `delete` the same object twice?
 
 ## One owner: std::unique_ptr {#exp.unique-ptr}
 
-There is a wedding cake in the fridge, and the fridge has one key. Whoever holds the key looks after the cake, and clears the fridge before going home. With only one key, nobody has to ask whose job it is.
+There is a wedding cake in the fridge, and the fridge has one key. Whoever holds the key looks after the cake, and clears the fridge before going home. With only one key, it is always clear whose job it is.
 
 Holding that key is called [[ownership]]. In the last section it was not clear who should `delete` a thing, so it was forgotten, or done twice. [[unique-ptr|std::unique_ptr]], from the header `<memory>`, is the key. It is a small object that owns one thing on the heap. When the owner goes away, it deletes what it owns.
 
@@ -530,7 +530,7 @@ step: The brace closes. The owner is destroyed, and it deletes what it owns.
   stack cake gone
   heap A Cake slices=8 gone
   screen all gone
-step: Nothing is left on the heap, and nobody had to remember.
+step: Nothing is left on the heap, and you did not have to remember a thing.
   line: 7
   tile heap "empty"
   screen kitchen closed
@@ -563,7 +563,7 @@ auto second = cake;
 
 ### Handing the key over
 
-You can still give the key away. You say so out loud, with [[std-move|std::move]] from `<utility>`. A thing that you can hand over but not copy is called [[move-only]].
+You can still give the key away. You say so out loud, with [[std-move|std::move]] from `<utility>`. A thing that you can hand over but not copy is called [[move-only|move-only]].
 
 ```cpp item id=look-or-eat uses=cake
 void look(const Cake& c) {
@@ -617,7 +617,7 @@ option: a is empty, b has 0
 
 ### Do you need one?
 
-Often you do not. `Cake cake(8);` is shorter, and it cleans up too. Reach for `unique_ptr` when an object must stay after its braces close and returning it will not do, or when it is too big for the stack. On common compilers it is no larger than a plain pointer.
+Often you do not. `Cake cake(8);` is shorter, and it cleans up too. Take a `unique_ptr` when the cake must stay after the braces close, and handing it back with `return` is not enough. Or take one when the cake is too big for the stack. On common compilers it is no larger than a plain pointer.
 
 ```widget cell id=one-mixer
 title: Your own mixer
@@ -672,7 +672,7 @@ You can now give a heap object one owner, look at it without taking it, and hand
 
 ```checkpoint
 choose: When is the object behind a unique_ptr deleted?
-  ( ) When you call delete | Nobody writes delete here.
+  ( ) When you call delete | You never write delete here.
   (x) When its owner is destroyed | Yes. The owner's destructor does it.
   ( ) When the program ends | It happens much sooner.
 spot: Which line does not compile?
@@ -749,7 +749,7 @@ Taking over the insides instead of copying them is called [[move-semantics|movin
 How does C++ choose? It looks at the value it takes from. Roughly, there are two kinds.
 
 - An [[lvalue]] has a name, or a place you can come back to, like `rack`. Somebody may still need it, so C++ copies.
-- An [[rvalue]] is on its way, like the text that comes out of `top + who`. Nobody can ask for it again, so its insides may be taken.
+- An [[rvalue]] is on its way, like the text you get when you join two strings with `+`. There is no way to ask for it again, so its insides may be taken.
 
 The l and the r once stood for left and right of the `=`. Do not take that too seriously today.
 
@@ -772,7 +772,7 @@ option: 5 (x)
 
 ### What is left behind
 
-`rack` still exists. It is [[moved-from]]: still a proper vector, but do not count on what is in it. For the types of the library, two things are always fine. Give it a new value, or let it go.
+`rack` still exists. It is now a [[moved-from|moved-from]] vector: still a proper one, but do not count on what is in it. For the types of the library, two things are always fine. Give it a new value, or let it go.
 
 Some types promise more. An emptied `unique_ptr` holds `nullptr`, and you may rely on that. For a string there is no such promise, and there the slip begins:
 
@@ -785,7 +785,7 @@ code:
   std::cout << b << ' ';
   std::cout << a;
 answer: 4
-why: The text was given away in line 2. Nobody promises what a holds now.
+why: The text was given away in line 2. C++ does not promise what a holds now.
 why 2: This is a fine move. The trouble comes later.
 why 3: b has the text, so this works.
 because: wrong result
@@ -814,7 +814,7 @@ spot: One line reads a text that has been given away. Which one?
   fixed: std::cout << c;
 choose: `row` is a moved-from vector. Which two things are safe?
   (x) Give it a new value, or let it go | Yes. Neither of them asks what is in there.
-  ( ) Print row[0], or change it | Is there a row[0]? Nobody promised one.
+  ( ) Print row[0], or change it | Is there a row[0]? That was never promised.
   ( ) Use it as before, since it kept its elements | A new owner may have them now.
 ```
 
@@ -855,7 +855,7 @@ smoke
 
 `throw` raises the alarm. What it throws is an [[exception]], here a `std::runtime_error` with a short text. Its header is `<stdexcept>`. From then on, nothing goes as planned. The program leaves one function after another, until it comes to a `catch` that fits. A `std::runtime_error` is one kind of `std::exception`, so this one does. As a rule, the errors of the library belong to that family too. [[try-catch|try and catch]] belong together. Try this, and if something flies out, do that. `e.what()` hands you the text.
 
-So there was no bread, and no next batch either. Below the `catch`, the program goes on as usual. If nobody catches the exception, the program is ended, and nobody promises that anything is tidied up first.
+So there was no bread, and no next batch either. Below the `catch`, the program goes on as usual. If there is no `catch` for it, the program is ended, and C++ does not promise that anything is tidied up first.
 
 ### Clean-up on the way out
 
@@ -937,7 +937,7 @@ code:
       std::cout << "stop";
   }
 option: 3 stop 2
-  why: After the catch, nobody goes back into the try.
+  why: After the catch, the program does not go back into the try.
 option: 3 stop (x)
   why: Yes. The second call throws, and the third one is never made.
 option: stop
@@ -991,8 +991,9 @@ The movers ring the bell. Most of your things they carry out as they are. For on
 struct Crate {
     std::string tag;
     std::vector<int> jam;
-    explicit Crate(std::string t)
-        : tag(std::move(t)) {}
+    explicit Crate(
+        const std::string& t)
+        : tag(t) {}
     Crate(Crate&& old) noexcept :
         tag(std::move(old.tag)),
         jam(std::move(old.jam)) {}
@@ -1011,7 +1012,7 @@ std::cout << b.tag << ' '
 plum 9
 ```
 
-`b` is built by the last constructor in there, the [[move-constructor|move constructor]]. It makes a new crate and takes the parts of an old one. Tap its first line.
+The first constructor takes a text and puts a copy of it in `tag`. You know that kind. The news is the last one. `b` is built by it, the [[move-constructor|move constructor]]. It makes a new crate and takes the parts of an old one. Tap its first line.
 
 ```widget anatomy id=move-head
 title: The head of a move constructor
@@ -1049,7 +1050,7 @@ fixed: eggs(std::move(old.eggs)) {}
 
 ### Why a vector asks for the promise
 
-A full vector needs a longer shelf, and brings its elements along. Suppose something throws halfway. After three moves, three elements are over there and the rest are here, and the old shelf is spoilt. Carrying them back might throw as well. With copies it would still be whole.
+A full vector needs a longer shelf, and brings its elements along. Say there are six, and something throws after the third. If it was moving them, three are over there and three are here, and neither shelf is whole. Moving them back might throw as well. If it was copying them, the old shelf was never touched. The vector gives the new one back, and all is as before.
 
 So a growing vector looks for `noexcept`. With the promise it moves its elements. Without it, it copies them, as long as they can be copied. This is known as [[move-if-noexcept|move if noexcept]].
 
@@ -1137,7 +1138,7 @@ std::cout << ann.use_count()
 1 click
 ```
 
-[[make-shared|std::make_shared]] builds the radio on the heap and hands you its first owner. The 5 goes to the constructor, as with `make_unique`. The difference comes in line 4. This copy is allowed. It does not make a second radio. It makes a second owner.
+[[make-shared|std::make_shared]] builds the radio on the heap and hands you its first owner. The 5 goes to the constructor, as with `make_unique`. The difference comes in `auto ben = ann;`. This copy is allowed. It does not make a second radio. It makes a second owner.
 
 How do they know who is last? The owners keep a [[reference-count|reference count]]. Each new owner adds 1, and each one that goes takes 1 away. `use_count()` lets you look at it.
 
@@ -1424,7 +1425,7 @@ reject: { auto turn = std::lock_guard(rail); } orders.push_back(number); => stru
 reject: rail.lock(); orders.push_back(number); rail.unlock(); => structure mismatch
 reject: std::lock_guard<std::mutex> turn(rail); orders.push_back(number) => missing `;`
 reject: std::lock_guard<std::mutex> turn(rail) orders.push_back(number); => structure mismatch
-coach: (^|;|^\s*\{)\s*std::lock_guard\s*(<\s*std::mutex\s*>)?\s*[({] => It needs a name, or it lets go at the end of its own line.
+coach: (^|;|^\s*\{)\s*std::lock_guard\s*(<\s*std::mutex\s*>)?\s*[({] => It needs a name of its own. Call it turn.
 coach: rail\s*\.\s*lock => Then you have to remember unlock. Let a std::lock_guard do it.
 coach: push_back[\s\S]*lock_guard => First the lock, then the work.
 coach: scoped_lock => That one works too, but the task asks for std::lock_guard.
@@ -1435,6 +1436,7 @@ coach: rail\s*[)}]\s*;\s*\} => That brace gives the lock back too early.
 coach: rail\s*[)}]\s*orders => The first line needs its own ;
 coach: ^\s*orders => Nobody holds the rail yet. Lock first.
 coach: (^|[^:\w])(lock_guard|mutex)\b => Put std:: in front of it.
+coach: (push|emplace)_back\s*\(\s*12\s*\) => That hangs up order 12 every time. Use number.
 coach: push_back\s*\(\s*number\s*\)\s*$ => One mark is missing at the very end.
 miss: First the lock with its name, and rail in parentheses. Then push_back.
 hint: Look at the two lines with turn in cook.
@@ -1493,7 +1495,7 @@ std::cout << with_bag(9);
 
 `[bag]` packs a copy of `bag`, and that is a [[capture-by-value|capture by value]]. The copy is made where the lambda is made. So the 50 comes too late.
 
-With an `&`, the lambda gets no copy but the box itself. `[&bag]` is a [[capture-by-reference|capture by reference]]. Then the call above would give 59. Use it when the lambda should see later changes, or make some itself. But the box must still be there when the lambda runs.
+With an `&`, the lambda gets no copy but the box itself. `[&bag]` is a [[capture-by-reference|capture by reference]]. In these brackets, the `&` does not ask for an address. It makes a second name, as it does behind a type. Then the call above would give 59. Use it when the lambda should see later changes, or make some itself. But the box must still be there when the lambda runs.
 
 ```widget predict id=two-bags
 title: A copy, and the real thing
@@ -1524,7 +1526,7 @@ auto pay = [](int price) {
 
 ### Two rows in, one row out
 
-Now give such a helper a whole row to work on. [[transform|std::transform]] calls it for every element and writes down each answer. It can also walk along two rows at once. Then the helper gets one element of each. Here are three customers, with their buns and their cakes:
+Now give such a helper a whole row to work on. [[transform|std::transform]] calls it for every element and writes down each answer. It lives in `<algorithm>`, beside `std::sort`. It can also walk along two rows at once. Then the helper gets one element of each. Here are three customers, with their buns and their cakes:
 
 ```cpp body id=three-bills
 std::vector<int> buns = {2, 1, 3};
@@ -1606,7 +1608,7 @@ predict: What does this print?
     std::cout << oven;
   answer: 180 220
   why: The lambda has carried its copy since it was made. The box outside holds the 220.
-fill: This lambda adds the box called fee. What must be in its brackets?
+fill: This lambda adds the box called fee. Pack that one box, by its name.
   code:
     int fee = 3;
     auto pay = [[[1]]](int x) {
@@ -1630,7 +1632,7 @@ That was a steep climb. Sit down and have a bun.
 
 - A template is a cutter: <<sec:cpp:exp.templates|One recipe, many types>>. Types can have blanks too: <<sec:cpp:exp.class-templates|Containers for any type>>.
 - Every `new` wants its `delete`: <<sec:cpp:exp.heap|Shelves you must hand back>>.
-- One key, one owner: <<sec:cpp:exp.unique-ptr|One owner: std::unique_ptr>>.
+- One key means one owner: <<sec:cpp:exp.unique-ptr|std::unique_ptr>>.
 - `std::move` only gives permission: <<sec:cpp:exp.move|Moving instead of copying>>.
 - Destructors run on the way out: <<sec:cpp:exp.errors|When something goes wrong>>.
 - Members that look after themselves save you the work: <<sec:cpp:exp.move-constructor|A type that moves>>.

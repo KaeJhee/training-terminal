@@ -187,7 +187,7 @@ screen. Each script prints `errors: none` when the page loaded cleanly.
 index.html                  built shell (committed)
 content-bundle.js           built lessons (committed)
 beginner-bundle.js          built Absolute Beginner tiers and exams (committed)
-book-reader.js, .css, books/   built book reader, book and glossaries (committed; no book is open yet)
+book-reader.js, .css, books/   built book reader, book and glossaries (committed; the C++ book is open)
 pyodide-worker.js           Python worker (runs code; the page grades)
 sql-worker.js               SQL worker (sql.js with a time cap)
 sw.js                       repeat-visit cache

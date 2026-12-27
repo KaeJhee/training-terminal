@@ -13066,7 +13066,7 @@
         if (!a || this.layer || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
         // A link of the reader that has just crashed on it opens nothing.
-        if (!a.closest('.reader')) this.open(this.read(a.hash) || this.more(), e.detail ? null : a);
+        if (!a.closest('.reader')) this.open(this.read(a.hash) || this.more(), e.detail && e.pointerType !== '' ? null : a);   // Firefox counts Enter on a link as a click, but names no pointer
       });
       ['pointerover', 'focusin'].forEach((ev) => document.addEventListener(ev, (e) => {
         if (link(e) && !this.layer && e.pointerType !== 'touch' && !(navigator.connection || {}).saveData) this.load(this.more()).catch(() => 0);
@@ -13074,7 +13074,7 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !GhostSettingsUI.isOpen()) this.leave(); });
       window.addEventListener('error', (e) => { if (/book-reader\.js/.test(e.filename)) this.crash(); });
       // E82: offline also after a release.
-      if (BOOK_KEYS.some((k) => PromoStore.get(k))) setTimeout(() => Object.values(this.urls(this.more())).forEach((u) => fetch(u).catch(() => 0)), 8000);
+      if (PromoStore.get(BOOK_KEYS[0])) setTimeout(() => Object.values(this.urls({ t: this.last() })).forEach((u) => fetch(u).catch(() => 0)), 8000);
     },
     start() { if (this.on() && !this.layer) this.pop(); },
     book(t) { return (BOOKS_ON.includes(t) && ((window.BEGINNER_BUNDLE || {}).books || {})[t]) || { sections: [], of: {} }; },
@@ -13131,11 +13131,11 @@
       else {
         const b = at.t || (t && (!at.ref || BOOKS_ON.includes(t)) ? t : this.last()), s = this.section(b, at.ref);
         if (!BOOKS_ON.includes(b)) {
-          const text = `The ${trackLabel(b)} book is not ready yet. These are its lessons:`;
-          app.writeWrapped(`  ${app.C.amber}${text}${app.C.reset}`);
+          const text = `The ${trackLabel(b)} book is not ready yet. Its lessons are above.`;
           await app._ensureBundle();
           if (app._aborted(seq)) return true;
           app.cmdConcepts({ track: b });
+          app.writeWrapped(`  ${app.C.amber}${text}${app.C.reset}`);
           announce(text);
           app.writePrompt();
           return true;
@@ -13184,14 +13184,16 @@
      *  can be missing or older than the book: then the reader decides. */
     read(hash) {
       const [, k, t, id] = /^#(book|glossary)\/([a-z]+)(?:\/([a-z0-9.-]{1,60}))?$/.exec(hash) || [];
-      return k && (k === 'book' ? BOOKS_ON.includes(t) && (!id || this.section(t, id) || !this.book(t).sections.length || (history.state || {}).ghostBook) : ASSET_V['gloss_' + t]) ? { k, t, id: id || '' } : null;
+      const s = k === 'book' && this.section(t, id), no = k === 'book' && !s && /^\d/.test(id) ? id : '';
+      return k && (k === 'book' ? BOOKS_ON.includes(t) && (!id || s || !this.book(t).sections.length || (history.state || {}).ghostBook) : ASSET_V['gloss_' + t]) ? { k, t, id: s ? s.id : no ? '' : id || '', no } : null;
     },
+    at: (v) => `#${v.k}/${v.t}${v.id ? '/' + v.id : ''}`,
     open(v, from, own) {
       if (this._away) { this._next = v; return; }
       const no = this.waits(own);
       if (no) { this.say(no); return; }
       const d = this.layer ? this.v.d + 1 : 1;
-      history.pushState({ ghostBook: 1, d }, '', `#${v.k}/${v.t}${v.id ? '/' + v.id : ''}`);
+      history.pushState({ ghostBook: 1, d }, '', this.at(v));
       this.top = d;
       this.show({ ...v, d }, from);
     },
@@ -13206,7 +13208,7 @@
       }
       v.d = old ? Number(s.d) || 0 : was ? was.d + 1 : 0;
       if (was && ['k', 't', 'id', 'd'].every((x) => was[x] === v[x])) return;
-      if (!old) history.replaceState({ ghostBook: 1, d: v.d }, '');
+      if (!old) history.replaceState({ ghostBook: 1, d: v.d }, '', this.at(v));
       if (!old || !(this.top >= v.d)) this.top = v.d;
       this.show(v, null, old && !(was && was.d < v.d));
     },
@@ -13376,8 +13378,8 @@
     /** R24 */
     state(qid) {
       const st = this.app.state, q = qIndex(qid), t = q ? q.track : /_beg_/.test(qid) && TRACKS.find((x) => qid.startsWith(BEG_PREFIX[x] + '_')), at = q && TIER_ORDER.indexOf(q.tier), next = q && st.getNextQuestion(t);
-      const why = !t || (!q && !BEG_TRACKS.includes(t)) ? '' : !trackUnlocked(st, t) ? trackLockText(st, t) : !q ? null : !begCleared(st, t) ? 'opens after Absolute Beginner'
-        : at > TIER_ORDER.indexOf(st.getCurrentTier(t)) ? 'opens after ' + TIER_LABELS[TIER_ORDER[at - 1]] : null;
+      const why = !t || (!q && !BEG_TRACKS.includes(t)) ? '' : !trackUnlocked(st, t) ? trackLockText(st, t) : !q ? null
+        : at > (begCleared(st, t) ? TIER_ORDER.indexOf(st.getCurrentTier(t)) : -1) ? 'opens after ' + (TIER_LABELS[TIER_ORDER[at - 1]] || 'Absolute Beginner') : null;
       return { t, q, why, state: why !== null ? 'locked' : !q || (next && next.id === qid) ? 'next' : st.isComplete(t, qid) ? 'done' : 'open' };
     },
     goto(qid, sure) {
@@ -13406,7 +13408,7 @@
     },
     stuck(qid) { const s = this.of(qid); return s && !this.waits(true) ? `Still stuck? \`book\` opens ${s.name}.` : ''; },
     weak(track, groups) {
-      return [...new Set(groups.flatMap((g) => g.read.filter((x) => x.kind === 'book').map((x) => x.ref)))].map((id) => this.section(track, id)).filter(Boolean);
+      return this.sections(track).filter((s) => groups.some((g) => g.read.some((x) => x.kind === 'book' && x.ref === s.id)));
     },
     again(list) {
       const row = hEl('div', 'start-row');
@@ -16668,7 +16670,9 @@
       const add = (line, desc, group, extra) => items.push(Object.assign({ line, label: line, desc, group }, extra || {}));
       const mode = app.mode;
       const track = app.state.getActiveTrack();
-      BookHost.palette(add);
+      // Over the book its rows lead; else the first row stays Check, Run or `start`.
+      const book = () => BookHost.layer || BookHost.palette(add);
+      if (BookHost.layer) BookHost.palette(add);
       if (mode === 'TRACK' && app._scratch) {
         // v4.2 scratch: runs only; the rest leaves scratch first.
         const st = app._scratch.track;
@@ -16682,6 +16686,7 @@
           SCHEMA_INFO.tables.forEach((t) => add('describe ' + t.name, 'Columns, types and constraints of ' + t.name, 'sql'));
           SCHEMA_INFO.tables.forEach((t) => add('peek ' + t.name, 'First 5 rows of ' + t.name, 'sql'));
         }
+        book();
         add('schema', 'SQL database schema overview', 'scratch');
         add('debrief', 'Summary of this session', 'practice');
         add('stats', 'Your stats per track and tier', 'learn');
@@ -16691,6 +16696,7 @@
         add('clear', 'Clear the screen', 'scratch');
       } else if (mode === 'TRACK' && app._beg) {
         if (BeginnerFlow.palette(app, add)) return items;
+        book();
         add('settings', 'Motion, theme, glow, font size, screen reader', 'track');
         add('help', 'The keys and words of this tier', 'track');
         add('clear', 'Clear the screen', 'track');
@@ -16711,6 +16717,7 @@
         TIER_ORDER.slice(0, TIER_ORDER.indexOf(app.state.getCurrentTier(track))).forEach((t) => add('concepts ' + t, `The ${TIER_LABELS[t]} lesson`, 'track'));
         add('cheatsheet', 'Open the quick reference (REF)', 'track');
         add('examples', 'Walk through worked examples for this tier', 'track');
+        book();
         if (app.exState) {
           add('next', 'Next example', 'track');
           add('back', 'Previous example', 'track');
@@ -16744,6 +16751,7 @@
       } else if (mode === 'IDLE') {
         TRACKS_SQL_FIRST.forEach((t) => add('start ' + t, this._palLock(t) || 'Begin or resume the ' + t + ' track', 'tracks'));
         this._palBeg((line, desc) => add(line, desc, 'tracks'));
+        book();
         add('help', 'Show the command list', 'general');
         add('status', 'Current track, rank and progress', 'general');
         add('schema', 'SQL training database schema', 'general');
@@ -29692,8 +29700,9 @@
       if (this.mode === 'TRACK') {
         let meta = this._tryMetaCommand(this.inputBuffer), draft = '';
         // Also alone on the last line, or right behind the answer that a wrong grade left here.
-        const w = !meta && !pasted && this.cursorPos === this.inputBuffer.length && /^([^]*?)(hint|show|reveal|back|help|concepts|exit)$/i.exec(this.inputBuffer);
-        if (w && (w[1] === this._kept || w[1].endsWith('\n')) && (this.currentQ || w[2].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[2]); draft = w[1].trim() && w[1]; }
+        const b = this.inputBuffer, k = this._kept || '', at = Math.max(b.startsWith(k) ? k.length : 0, b.lastIndexOf('\n') + 1);
+        const w = at && !meta && !pasted && this.cursorPos === b.length && /^(hint|show|reveal|back|help|concepts|exit|(book|glossary)( .*)?)$/i.exec(b.slice(at));
+        if (w && (this.currentQ || w[1].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[1]); draft = b.slice(0, at).trim() && b.slice(0, at); }
         if (meta) {
           const q = this.currentQ;
           this.write('\r\n');

@@ -181,6 +181,7 @@
     on(root, 'pointerout', out);
   }
   function scrolled() {
+    if (!root) return;   // the scroll went on after the book had closed
     const p = ui.page, room = p.scrollHeight - p.clientHeight;
     ui.line.style.transform = `scaleX(${view.k !== 'book' || !view.id ? 0 : room > 4 ? Math.min(1, p.scrollTop / room) : 1})`;
     if (card) place(card);
@@ -377,7 +378,7 @@
   function questions(box) {
     box.querySelectorAll('[data-r-qid]').forEach((q) => {
       const s = host.questionState(q.dataset.rQid), locked = s.state === 'locked', text = q.dataset.rText || (q.dataset.rText = q.textContent);
-      q.textContent = text + (locked && s.why ? ` (${s.why})` : '');
+      q.textContent = text + (locked && s.why ? ` (${s.why.replace(/ \((.*)\)$/, '; $1')})` : '');
       q.classList.toggle('is-locked', locked);
       if (locked) { q.removeAttribute('role'); q.removeAttribute('tabindex'); } else attrs(q, { role: 'link', tabindex: '0' });
     });
@@ -509,7 +510,7 @@
   }
 
   /* ---------- the glossary page (READER.md 6) ---------- */
-  const key = (s) => String(s).toLowerCase().replace(/^std::/, '').replace(/[\s_-]/g, '');
+  const bare = (s) => String(s).replace(/^std::(?=.)/i, ''), key = (s) => bare(s).toLowerCase().replace(/[\s_-]/g, '');
   /** The entry that is called `word`, or undefined. */
   function find(g, word) {
     const k = key(word), names = (e) => [e.id, e.term, ...e.also, ...e.keys];
@@ -525,14 +526,14 @@
     };
     return g.entries.map((e) => [rank(e), e]).filter(([r]) => r < 4).sort((a, b) => a[0] - b[0]).map(([, e]) => e);
   }
-  const letter = (e) => { const c = e.term.replace(/^std::/, '')[0].toUpperCase(); return c >= 'A' && c <= 'Z' ? c : 'Symbols'; };
+  const letter = (e) => { const c = bare(e.term)[0].toUpperCase(); return c >= 'A' && c <= 'Z' ? c : 'Symbols'; };
   function wordList(t) {
     const g = glossary[t], word = asked[t] || '', hits = search(g, word), ul = ui.words;
     ui.count.textContent = hits.length ? `${hits.length} of ${g.entries.length} words` : 'No word like that yet. Try a shorter part of it.';
     ui.clear.hidden = !word;
     const items = [];
     let last = '';
-    const sorted = key(word) ? hits : [...hits].sort((a, b) => (letter(a) === 'Symbols' ? 0 : 1) - (letter(b) === 'Symbols' ? 0 : 1) || a.term.replace(/^std::/, '').localeCompare(b.term.replace(/^std::/, ''), 'en', { sensitivity: 'base' }));
+    const sorted = key(word) ? hits : [...hits].sort((a, b) => (letter(a) === 'Symbols' ? 0 : 1) - (letter(b) === 'Symbols' ? 0 : 1) || bare(a.term).localeCompare(bare(b.term), 'en', { sensitivity: 'base' }));
     sorted.forEach((e) => {
       if (!key(word) && letter(e) !== last) { last = letter(e); items.push(attrs(el('li', 'rd-letter', last), { 'aria-hidden': 'true' })); }
       const b = link(e.term, 'glossary', t, e.id);
