@@ -1,7 +1,7 @@
 {
   "title": "The Rust book",
   "final": false,
-  "common_words": ["let", "type", "name", "names", "box", "move", "drop", "match", "field", "path", "future"],
+  "common_words": ["let", "type", "name", "names", "box", "move", "drop", "match", "field", "path", "future", "text", "number", "whole number", "named", "show", "result"],
   "chapters": [
     {
       "tier": "beginner",
