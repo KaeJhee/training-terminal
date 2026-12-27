@@ -530,6 +530,9 @@ choose: The host changes `h_shout`. When do the threads see the new number?
 fill: Every thread reads it, no thread writes it.
   code:
     [[1]] float loudest;
+    __global__ void sing(float* d) {
+      d[threadIdx.x] = loudest;
+    }
   blank: __constant__ | the word in front
   wrong: const => Your promise to the compiler. We need the word for memory of the GPU.
   wrong: constant => Two underscores on each side.

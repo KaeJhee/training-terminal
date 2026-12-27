@@ -602,19 +602,20 @@ step: And this error, for when the room runs out, got a plainer name.
   tile HIP hipErrorOutOfMemory new
 ```
 
-An old name of that kind is often marked as [[deprecated-name|deprecated]]. It still compiles, so that old code goes on working, and new code should not use it. One day it may be gone. For `hipMallocHost` the compiler tells you. For the old error name, `hipErrorMemoryAllocation`, it says nothing.
+An old name of that kind is often marked as [[deprecated-name|deprecated]]. It still compiles, so that old code goes on working, and new code should not use it. One day it may be gone. For `hipMallocHost` the compiler tells you, and it names the new one, too. For the old error name, `hipErrorMemoryAllocation`, it says nothing. That one you have to know.
 
 ```widget spot id=old-sign
-prompt: Which line gets a warning?
+prompt: A void* is an address without a type. Which line gets a warning?
+given: void* h = nullptr;
 code:
-  int* h = nullptr;
+  size_t room = 64;
   HIP_CHECK(
-    hipMallocHost(&h, 64));
+    hipMallocHost(&h, room));
   HIP_CHECK(hipHostFree(h));
 answer: 3
 why: That is the old name.
 because: warning
-fixed: hipHostMalloc(&h, 64, hipHostMallocDefault));
+fixed: hipHostMalloc(&h, room, hipHostMallocDefault));
 ```
 
 ### One error is special
@@ -651,7 +652,7 @@ fill: New code gives pinned room back.
     HIP_CHECK([[1]](h_songs));
   blank: hipHostFree | the call
   wrong: hipFreeHost => That works, and it is the old order of the words.
-  wrong: hipFree => That is for memory of the GPU.
+  wrong: hipFree => That is the partner of hipMalloc.
   why: First Host, then what you want.
 ```
 
