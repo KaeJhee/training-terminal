@@ -328,7 +328,7 @@ You can now give a function a memory: look, work, keep. <<qid:py_mas_06>> wants 
 ```checkpoint
 choose: Where must the notebook be made?
   ( ) At the top of the function | Then each call starts with an empty one.
-  ( ) Below the last `return` | No call gets past that.
+  ( ) At the end of the function | No call gets past the last `return`.
   (x) Outside the function | Yes. There it outlives the call.
 predict: What does this print?
   code:
