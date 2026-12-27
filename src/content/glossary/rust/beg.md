@@ -58,7 +58,7 @@ example:
   println("Tea");
   // no ! after println, so the
   // compiler stops at this line
-kind: danger
+error: cannot find function `println`
 see: semicolon, program
 
 id: binding
@@ -98,7 +98,7 @@ def: Closed once it is filled. A box made without mut keeps its first value. If 
 example:
   let oven = 180;
   oven = 200;   // the compiler stops
-kind: danger
+error: E0384 cannot assign twice
 see: mut, let
 
 id: mut

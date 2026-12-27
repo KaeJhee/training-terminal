@@ -782,6 +782,9 @@ def item_rules(bench, row):
 def glossary_rule(bench, e):
     """B25 and B45: the example is good code, `name = expr   // value` holds that value, and a line that prints says what."""
     front, code = [e['given']] if e['given'] else [], e['example']
+    if e.get('error'):
+        return block_rule(bench, {'uses': [], 'code': code, 'warn': None, 'error': e['error'], 'output': None, 'kind': e['kind']}, []) if not front else \
+            'an example that must stop has no `given:`'
     if e['kind'] == 'danger':
         r = bench.go(front, code, 'read')
         return None if r['ok'] else f"is no good code: {r['error']}"

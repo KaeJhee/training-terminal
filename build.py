@@ -3232,7 +3232,7 @@ CHECK_KEYS = {
     "spot": {k: v for k, v in WIDGET_KEYS["spot"].items() if k not in ("title", "prompt")},
 }
 GLOSSARY_KEYS = {"id": "1!", "term": "1!", "also": "1", "section": "1!", "def": "1!", "kind": "1", "given": "c",
-                 "example": "c!", "see": "1"}
+                 "example": "c!", "error": "1", "see": "1"}
 # The text of a comment that states a result (B45): a value at its start or after a word like "is", or
 # "prints ..." and the like. `said` is what it states.
 def _result_comment(value: str) -> re.Pattern:
@@ -4349,6 +4349,8 @@ def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict
                     l(rule, at, f"{hit.group(0)[:20]!r} in `def`")
             if len(example) > 4 or any(len(x) > BOOK_CODE_COLS for x in example) or kind not in ("item", "body", "danger"):
                 l("B25", at, f"`example` has at most 4 lines of {BOOK_CODE_COLS} characters; `kind` is item, body or danger")
+            if "error" in fields and (track == "cpp" or kind == "danger" or len(one("error")) < 8):
+                l("B25", at, "`error:` is a phrase of the message, 8 characters or more, for an example that must stop; not in C++, and not with `kind: danger`")
             checks = []
             said, prints = [], PRINTED_RESULT_IN.get(track)      # [name, value]; a name of "" is a line that prints it
             for above, line in zip(["", *example], example if has_book or track in PATTERN_CONTENT_TRACKS else []):
@@ -4362,13 +4364,13 @@ def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict
                 said += here
                 if m and here == [m.group(2).strip()]:
                     checks.append([m.group(1), m.group(2).strip()])
-            if len(said) > sum(bool(c[0]) for c in checks) or (said or checks) and kind == "danger":
+            if len(said) > sum(bool(c[0]) for c in checks) or (said or checks) and (kind == "danger" or "error" in fields):
                 say("B45", at, f"the example states {', '.join(map(repr, said or [c[1] for c in checks]))}: a result is written "
                                f"{'behind or below the line that prints it, or as ' if prints else ''}`type name = expr;   "
                                "// value`, and never in a `danger` example, which does not run")
             entries.append({"id": eid, "term": one("term"), "also": [word_of(a) for a in also], "section": section,
                             **({"was": old} if old else {}), "def": one("def"), "kind": kind, "given": "\n".join(given), "example": "\n".join(example),
-                            "checks": checks, "see": [s.strip() for s in one("see").split(",") if s.strip()],
+                            "checks": checks, **({"error": one("error")} if "error" in fields else {}), "see": [s.strip() for s in one("see").split(",") if s.strip()],
                             "file": f.name, "line": group[0][0]})
     ids = {e["id"] for e in entries}
     for e in entries:
