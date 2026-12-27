@@ -768,11 +768,11 @@ def selftest(doc: dict, w: World) -> list[str]:
          [("map", "for-loop", "cpp:for-loop")]),
         ("a place in a book that does not build on this track", lambda d, w2: entry(d, "int")["taught"].append({"kind": "book", "ref": "python:beg.names", "probe": ""}),
          [("map", "int", "no book 'python:beg.names'")]),
-        ("a place in a section that the CUDA book does not have", lambda d, w2: (w2.sections.update(cuda=["beg.gpu"]), entry(d, "int")["taught"].append(
+        ("a place in a section that the CUDA book does not have", lambda d, w2: (w2.sections.update(cuda=[*w2.sections.get("cuda", []), "beg.gpu"]), entry(d, "int")["taught"].append(
             {"kind": "book", "ref": "cuda:beg.gpus", "probe": ""})), [("map", "int", "no book 'cuda:beg.gpus'")]),
-        ("a written section of the CUDA book, and an empty probe", lambda d, w2: (w2.sections.update(cuda=["beg.gpu"]), w2.prose.update({"cuda:beg.gpu": "Text."}),
+        ("a written section of the CUDA book, and an empty probe", lambda d, w2: (w2.sections.update(cuda=[*w2.sections.get("cuda", []), "beg.gpu"]), w2.prose.update({"cuda:beg.gpu": "Text."}),
             entry(d, "int")["taught"].append({"kind": "book", "ref": "cuda:beg.gpu", "probe": ""})), [("map", "int", "at least two")]),
-        ("a finished CUDA book that does not explain it", lambda d, w2: (w2.sections.update(cuda=["beg.gpu"]), w2.prose.update({"cuda:beg.gpu": "Text."}), w2.final.update(cuda=True),
+        ("a finished CUDA book that does not explain it", lambda d, w2: (w2.sections.update(cuda=[*w2.sections.get("cuda", []), "beg.gpu"]), w2.prose.update({"cuda:beg.gpu": "Text."}), w2.final.update(cuda=True),
             entry(d, "int")["taught"].append({"kind": "book", "ref": "cuda:beg.gpu", "probe": "whole numbers"})), [("K2", "cuda:beg.gpu", "'whole numbers'")]),
         ("L-28: a concept of a track out of reach", lambda d, w2: a(d, "intro_01").append("python:print"), [("map", "cpp_intro_01", "cannot name a concept of 'python'")]),
         ("L-29: two ids", lambda d, w2: d["assumes"].update(cpp_int_01=["struct", "float"]), [("map", "cpp_int_01", "lists 2 concepts")]),

@@ -3,7 +3,7 @@
 Section owner: BOOK-PYTHON. Base: `cd77534`. Requirement ids start with **PY**.
 This file holds only what differs from [BOOK-CPP.md](BOOK-CPP.md). Everything that is not mentioned here holds as written there, with "Python" for "C++": the promise (1), voice and section shape (B10-B17), the meaning of the table columns (3), the glossary fields (B20-B28), the leak rules (7), both reviews (B51, B52), the hand-back (B63) and what a writer reads (B64, with this file added). Fence syntax is [READER.md](READER.md) 5. The C++ chapters are the model for length, rhythm and humour. Read one before you write.
 
-The data that goes with this file is in [book-python/](book-python/): `book.json`, `terms.json`, `concepts.json` and `apply.py`. Section 9.1 says why it is not in `src/content` yet.
+The data that goes with this file is in `src/content` (section 9).
 
 ## 1. Promise and scope
 
@@ -283,7 +283,7 @@ Four choices that are not the first concept of the row: `py_intro_04` opens `beg
 | `mas.reduce` | `reduce` |
 | `mas.small-classes` | `namedtuple`; `dataclass`; `annotation` |
 
-**The sixteen entries that exist** (`glossary/python/beg.md`) keep their ids. `apply.py` moves them to their sections. Writer 1 then goes through them:
+**The sixteen entries that exist** (`glossary/python/beg.md`) keep their ids and have their sections already. Writer 1 then goes through them:
 
 - `variable`, `initialisation`, `variable-use`, `assignment` speak of a box. They are read beside the book and beside the tier pages, so they must be true for both: "A name for a value. Picture a label on a box, or a tag tied to a thing." Writer 1 rewrites these four.
 - `error-message` says to read the last line first. Keep that.
@@ -552,34 +552,9 @@ choose: What does `a is b` ask?
 
 ## 9. Data and tools
 
-### 9.1 Why the data waits in `docs/v5/book-python/`
+The data is in place: `src/content/books/python/book.json`, `src/content/glossary/python/terms.json`, and a place in the book for all 163 concepts in `concepts.json`. `probe` is empty until the text is there; each writer fills in those of their sections (K2).
 
-`build.py` at the base takes `book.json`, `terms.json` and the concept rows in form, and `concept_check.py` is content with them. Two things stop the build:
-
-1. `lint_book` (the line with `order.index(q.split("_")[1])`) fails with a `ValueError`: the Python questions say `py_am_01`, the chapter is `ama`.
-2. The index of sections and questions (E84, `QUESTION_INDEX_BUDGET`) is 8,282 bytes with this book, the budget is 8 KB. Seven books need about seven times one book.
-
-With those two lines changed in a scratch clone, `build.py`, `build.py --check` and the quick suite were green. The budget is a decision for the toolsmith, so the data waits here. When the tools are ready:
-
-```
-python docs/v5/book-python/apply.py
-python build.py
-```
-
-`apply.py` writes the two JSON files, gives all 163 concepts their place in the book, adds the 58 new rows and moves the sixteen glossary entries (section 5). A second run changes nothing. Then delete the folder in the same commit.
-
-### 9.2 What the tools need for this book
-
-| # | Need | Without it |
-|---|---|---|
-| 1 | the two points of 9.1; `BOOK_SECTIONS["python"] = 60`; size budgets for `book-python.json` and a larger one for `glossary-python.json` | the data cannot go in |
-| 2 | `--dump-book`, `book_gate.py`, the book part of `answer_leak.mjs` and `book_site.mjs --content` for any track. Today they are written for `cpp`. | no gate, no leak test, no preview of a draft |
-| 3 | `key:` on a run cell: a solution for the gate, and for "Show me" after two misses | the gate cannot prove that a cell can be solved |
-| 4 | `because: endless` for `spot`, and a mark for a cell whose start code is broken on purpose | `ama.while` and `beg.errors` cannot use their widgets |
-| 5 | colours for Python in code blocks (`colour_code` knows C++ only). Widget code is coloured already. | plain grey code in the text |
-| 6 | the line under the first cell (R84) in a form for run cells: "Run is real here. The first time it fetches Python, about 10 MB." | the sentence is only on the welcome page |
-| 7 | a decision on `error="..."` for Python blocks: compare the last traceback line (PY31) | the error sections cannot show real messages |
-| 8 | optional: `coach:` lines on a run cell, chosen by the name of the error | the general text stays |
+The tools have what this book asked for: the 60 sections, the gate, the leak test and the preview for Python, `key:` on a run cell, `because: endless`, colours, the sentence under the first cell, `error="..."` against the last line of the traceback, and `coach:` with `miss:` on a run cell. The rules, the keys and the fences are in [BOOK-CPP.md](BOOK-CPP.md) 9.1 and 9.2; where this file differs, that one is right.
 
 A scene with names as tags needs nothing new: `row "the list" hat coat` with `label shelf -> "the list"` works today. A single value is a row with one cell and its tag below. The widget `box` is not used in this book (PY10).
 

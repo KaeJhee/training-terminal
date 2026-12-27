@@ -1,0 +1,94 @@
+{
+  "title": "The SQL book",
+  "final": false,
+  "common_words": ["from", "where", "select", "find", "return", "show", "only", "question", "answer", "result", "test", "filter", "condition", "number", "text", "between", "limit", "join", "round", "having", "union", "exists", "rank", "index", "insert", "update", "delete", "returning"],
+  "chapters": [
+    {
+      "tier": "beginner",
+      "sections": [
+        {"id": "beg.tables", "title": "What a table is", "words": 250, "for": []},
+        {"id": "beg.asking", "title": "Asking a question", "words": 270, "for": []},
+        {"id": "beg.star", "title": "Everything, please", "words": 210, "for": []},
+        {"id": "beg.where", "title": "Keeping some rows", "words": 280, "for": []},
+        {"id": "beg.values", "title": "Words and numbers", "words": 250, "for": []},
+        {"id": "beg.clause-order", "title": "Everything in its place", "words": 210, "for": []},
+        {"id": "beg.errors", "title": "When SQL says no", "words": 260, "for": []},
+        {"id": "beg.tasks", "title": "Reading a task", "words": 230, "for": ["sql_intro_01", "sql_intro_02", "sql_intro_05", "sql_intro_06", "sql_intro_09"]},
+        {"id": "beg.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "introductory",
+      "sections": [
+        {"id": "intro.columns", "title": "Choosing your columns", "words": 230, "for": ["sql_intro_03"]},
+        {"id": "intro.sorting", "title": "Putting rows in order", "words": 290, "for": ["sql_intro_08"]},
+        {"id": "intro.comparing", "title": "More, less, and not the same", "words": 230, "for": []},
+        {"id": "intro.distinct", "title": "Each value once", "words": 200, "for": ["sql_intro_07"]},
+        {"id": "intro.counting", "title": "How many?", "words": 260, "for": ["sql_intro_04", "sql_intro_10"]},
+        {"id": "intro.calculating", "title": "A column that is not there", "words": 280, "for": []},
+        {"id": "intro.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "amateur",
+      "sections": [
+        {"id": "ama.and-or", "title": "Two tests at once", "words": 280, "for": []},
+        {"id": "ama.ranges", "title": "From here to there, and lists", "words": 220, "for": ["sql_am_01", "sql_am_02"]},
+        {"id": "ama.patterns", "title": "Searching inside text", "words": 260, "for": ["sql_am_03", "sql_am_06", "sql_am_08"]},
+        {"id": "ama.null", "title": "Nobody knows", "words": 300, "for": ["sql_am_07"]},
+        {"id": "ama.functions", "title": "Small tools for one value", "words": 250, "for": []},
+        {"id": "ama.aggregates", "title": "One number from many rows", "words": 250, "for": ["sql_am_05", "sql_am_09", "sql_int_02"]},
+        {"id": "ama.limit", "title": "The top few", "words": 210, "for": ["sql_am_04"]},
+        {"id": "ama.case", "title": "A label that depends", "words": 270, "for": ["sql_am_10"]},
+        {"id": "ama.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "intermediate",
+      "sections": [
+        {"id": "int.keys", "title": "Tables that point at each other", "words": 280, "for": []},
+        {"id": "int.join", "title": "Two tables side by side", "words": 310, "for": ["sql_int_01"]},
+        {"id": "int.three-tables", "title": "Three tables, short names", "words": 240, "for": ["sql_int_09"]},
+        {"id": "int.groups", "title": "Rows in piles", "words": 310, "for": ["sql_int_03", "sql_int_04"]},
+        {"id": "int.having", "title": "Tests for whole piles", "words": 240, "for": ["sql_int_10", "sql_exp_02"]},
+        {"id": "int.left-join", "title": "Rows without a partner", "words": 310, "for": ["sql_int_05", "sql_int_06"]},
+        {"id": "int.rounding", "title": "Tidy numbers, sorted piles", "words": 220, "for": ["sql_int_07", "sql_int_08", "sql_mas_10"]},
+        {"id": "int.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "experienced",
+      "sections": [
+        {"id": "exp.subqueries", "title": "A query inside a query", "words": 250, "for": []},
+        {"id": "exp.derived-tables", "title": "Asking the answer", "words": 210, "for": ["sql_exp_03"]},
+        {"id": "exp.exists", "title": "Is there any?", "words": 280, "for": ["sql_exp_10"]},
+        {"id": "exp.coalesce", "title": "A spare for nothing", "words": 170, "for": ["sql_exp_07"]},
+        {"id": "exp.conditional-counting", "title": "Counting with CASE", "words": 200, "for": ["sql_exp_09"]},
+        {"id": "exp.union", "title": "Two answers, one list", "words": 230, "for": ["sql_exp_08"]},
+        {"id": "exp.windows", "title": "A column that looks around", "words": 270, "for": []},
+        {"id": "exp.ranking", "title": "First, second, second, fourth", "words": 220, "for": ["sql_exp_04"]},
+        {"id": "exp.partitions", "title": "A fresh start for each group", "words": 230, "for": ["sql_exp_06"]},
+        {"id": "exp.ranking-groups", "title": "Ranking the piles", "words": 180, "for": ["sql_exp_01", "sql_exp_05"]},
+        {"id": "exp.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "master",
+      "sections": [
+        {"id": "mas.cte", "title": "Steps with a name", "words": 250, "for": ["sql_mas_01"]},
+        {"id": "mas.cross-join", "title": "Everybody meets everybody", "words": 190, "for": ["sql_mas_02"]},
+        {"id": "mas.self-join", "title": "One table, twice", "words": 240, "for": ["sql_mas_03"]},
+        {"id": "mas.row-subqueries", "title": "A small question for each row", "words": 190, "for": ["sql_mas_06"]},
+        {"id": "mas.running", "title": "Adding up as you go", "words": 230, "for": ["sql_mas_04"]},
+        {"id": "mas.whole-window", "title": "Each row and the whole", "words": 210, "for": ["sql_mas_05", "sql_mas_09"]},
+        {"id": "mas.pivot", "title": "Rows into columns", "words": 190, "for": ["sql_mas_08"]},
+        {"id": "mas.recursive", "title": "A query that feeds itself", "words": 270, "for": ["sql_mas_07"]},
+        {"id": "mas.changing", "title": "Changing what is stored", "words": 260, "for": []},
+        {"id": "mas.upsert", "title": "Rules at the door", "words": 210, "for": []},
+        {"id": "mas.json", "title": "Labels inside one box", "words": 200, "for": []},
+        {"id": "mas.indexes", "title": "How the answer is found", "words": 200, "for": []},
+        {"id": "mas.recap", "title": "Recap", "words": 120, "for": []}
+      ]
+    }
+  ]
+}

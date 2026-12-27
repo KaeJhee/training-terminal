@@ -1,0 +1,192 @@
+{
+ "beg.why-gpu": {
+  "cpu-gpu": [],
+  "cuda": [],
+  "thread": [],
+  "same-code": []
+ },
+ "beg.two-sides": {
+  "host-device": []
+ },
+ "beg.rows": {
+  "data-row": ["last-place"]
+ },
+ "beg.pointers": {
+  "pointer": []
+ },
+ "beg.kernel": {
+  "kernel": [],
+  "global": []
+ },
+ "beg.teams": {
+  "block": [],
+  "grid": []
+ },
+ "beg.launch": {
+  "launch-read": []
+ },
+ "beg.who-am-i": {
+  "block-index": [],
+  "thread-index": [],
+  "block-size": [],
+  "component": []
+ },
+ "beg.own-place": {
+  "global-index": [],
+  "task-words": []
+ },
+ "beg.errors": {
+  "nvcc": [],
+  "silent-failure": []
+ },
+ "intro.first-kernel": {
+  "kernel-parameter": [],
+  "grid-size": [],
+  "no-order": []
+ },
+ "intro.launching": {
+  "async-launch": [],
+  "device-sync": [],
+  "error-status": ["error-text @ ama.errors"]
+ },
+ "intro.helpers": {
+  "device-function": ["host-device-function"]
+ },
+ "intro.rounding-up": {
+  "ceiling-division": ["grid-cover", "image-cover @ intro.covering"]
+ },
+ "intro.sizes": {
+  "dim3": ["dim3-variable"],
+  "block-limit": []
+ },
+ "intro.two-ways": {
+  "two-dim-index": [],
+  "row-after-row": ["row-from-index @ ama.columns"]
+ },
+ "ama.bounds": {
+  "bounds-check": [],
+  "early-return": []
+ },
+ "ama.several-rows": {
+  "const-pointer": []
+ },
+ "ama.bytes": {
+  "byte": ["byte-count"],
+  "unsigned-int": []
+ },
+ "ama.device-memory": {
+  "device-memory": [],
+  "device-alloc": ["out-address"],
+  "cuda-free": []
+ },
+ "ama.copying": {
+  "device-copy": [],
+  "device-memset": []
+ },
+ "ama.errors": {
+  "launch-error": [],
+  "cerr": []
+ },
+ "ama.whole-program": {
+  "five-steps": ["side-names", "cuda-runtime"]
+ },
+ "ama.unified": {
+  "unified-memory": []
+ },
+ "ama.in-place": {
+  "in-place": [],
+  "float-max": ["relu"]
+ },
+ "ama.columns": {
+  "column-bias": []
+ },
+ "int.shared": {
+  "shared-memory": ["fixed-row"],
+  "memory-kinds": []
+ },
+ "int.barrier": {
+  "barrier": []
+ },
+ "int.constant": {
+  "constant-memory": ["file-scope"],
+  "symbol-copy": []
+ },
+ "int.matmul": {
+  "two-dim-array": [],
+  "matmul": []
+ },
+ "int.tiles": {
+  "tiled-matmul": []
+ },
+ "int.dynamic": {
+  "dynamic-shared": []
+ },
+ "int.banks": {
+  "warp": [],
+  "bank-conflict": [],
+  "transpose": []
+ },
+ "int.strides": {
+  "grid-stride": []
+ },
+ "exp.warps": {
+  "lane": [],
+  "divergence": []
+ },
+ "exp.coalescing": {
+  "coalescing": ["memory-transaction"]
+ },
+ "exp.vectors": {
+  "vector-load": [],
+  "reinterpret-cast": []
+ },
+ "exp.streams": {
+  "stream": ["stream-create", "launch-stream"],
+  "stream-zero": []
+ },
+ "exp.async-copies": {
+  "async-copy": [],
+  "pinned-memory": []
+ },
+ "exp.occupancy": {
+  "occupancy": ["block-size-helper"],
+  "multiprocessor": [],
+  "register": [],
+  "launch-bounds": []
+ },
+ "exp.timing": {
+  "event": []
+ },
+ "mas.shuffles": {
+  "lane-shuffle": ["shuffle-down", "shuffle-xor @ mas.everyone", "lane-broadcast @ mas.everyone"],
+  "mask-argument": []
+ },
+ "mas.warp-sum": {
+  "shuffle-reduction": []
+ },
+ "mas.atomics": {
+  "atomic": [],
+  "lost-update": [],
+  "one-per-block": []
+ },
+ "mas.block-sum": {
+  "tree-reduction": []
+ },
+ "mas.half": {
+  "half-precision": []
+ },
+ "mas.tensor-cores": {
+  "tensor-core": [],
+  "wmma-fragment": ["fragment-type", "accumulator-fragment", "fill-fragment"],
+  "angle-brackets": []
+ },
+ "mas.mma": {
+  "mma-sync": ["tile-load-store"]
+ },
+ "mas.counting": {
+  "flop": [],
+  "integer-overflow": [],
+  "work-per-byte": [],
+  "profiling": []
+ }
+}

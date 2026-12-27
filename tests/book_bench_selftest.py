@@ -128,6 +128,8 @@ PYTHON = every_kind(
     ('output of code that never starts', False, '```python body id=aa error="SyntaxError"\nprint(7)\nprint(8\n```\n```output\n7\n```'),
     ('glossary line that prints', True, 'id: aa\nterm: aa\nsection: beg.a\ndef: One.\nexample: print("Rye")   # Rye'),
     ('glossary line that prints something else', False, 'id: aa\nterm: aa\nsection: beg.a\ndef: One.\nexample: print("Rye")   # Oat'),
+    ('glossary line that prints, with the result below', True, 'id: aa\nterm: aa\nsection: beg.a\ndef: One.\nexample:\n  print(4, "loaves")\n  # 4 loaves'),
+    ('glossary line that prints, with a wrong result below', False, 'id: aa\nterm: aa\nsection: beg.a\ndef: One.\nexample:\n  print(4, "loaves")\n  # 5 loaves'),
     ('code that waits for the keyboard', False, '```python body id=aa\nname = input()\n```'),
     ('error in a text that is run as code', True, '```python body id=aa error="SyntaxError"\nprint(7)\neval("1 +")\n```\n```output\n7\n```'),
     ('set of texts, whose order changes', False, '```python body id=aa\nprint({"rye", "oat", "malt", "bran"})\n```\n```output\n{\'rye\', \'oat\', \'malt\', \'bran\'}\n```'),

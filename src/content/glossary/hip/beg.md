@@ -84,7 +84,7 @@ see: pointer
 
 id: pointer
 term: pointer
-also: float*, int*, star, *, points to, address
+also: float*, int*, star, *, points to
 section: beg.pointers
 def: A value that says where something is. A [[kernel]] mostly gets one that says where a row of numbers starts. The `*` right after the type makes it a pointer.
 kind: item

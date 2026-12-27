@@ -915,19 +915,9 @@ The parts of READER.md 5.5 carry the book. Two things are special for Rust:
 
 B49 compares the last step with real values. For Rust it must print with `{:?}` (or `2.0` becomes `2`), and it must skip a box that has moved: reading it does not compile.
 
-### 6.10 What the tools need, in one list
+### 6.10 What the tools have
 
-| Need | Where | Why |
-|---|---|---|
-| `BOOK_SECTIONS["rust"] = 60`; size budgets for `books/book-rust.json` (580 / 170 KB) and `books/glossary-rust.json` (125 / 32 KB) | `build.py` | fixed count; the glossary budget of 30 KB is for 18 entries |
-| **`QUESTION_INDEX_BUDGET` of 8 KB** | `build.py` | with the Rust titles the index stands at 8,185 bytes of 8,192. I shortened seven titles for that. The next book breaks it: seven books need about 30 KB |
-| the entry for `books/book-rust.json` in `VERSIONED_TEXTS` and `sw.js` | build, worker | loaded by URL |
-| `body async`, `panics=`, `warn=` on blocks that run | parser, gate | 6.1 |
-| colouring and comment reading for Rust | `build.py` | RS7; `CPP_WORDS_RE` is C++ |
-| `accept` lines, `closure_types`, `lex` | RustEngine and the cell | 6.2 |
-| `--track rust` for the book part of the leak test, with a tokenizer and the reserved names for Rust | `tests/answer_leak.mjs`, `tests/lib/book_leak.mjs` | 6.3 |
-| the mark `moved` in a scene | reader, build | 6.9 |
-| `expect` of the last step with `{:?}` | `tests/book_gate.py` | 6.9 |
+All of it but `lex`, which only `vary` cells need: there are none in Rust (B76). `panics=` is written `error=` with an `output` fence, and `closure_types` is `closure:` in the cell. The rules, the keys and the fences are in [BOOK-CPP.md](BOOK-CPP.md) 9.1 and 9.2; where this file differs, that one is right.
 
 ## 7. Three writers
 

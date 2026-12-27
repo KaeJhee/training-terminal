@@ -4351,8 +4351,10 @@ def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict
                 l("B25", at, f"`example` has at most 4 lines of {BOOK_CODE_COLS} characters; `kind` is item, body or danger")
             checks = []
             said, prints = [], PRINTED_RESULT_IN.get(track)      # [name, value]; a name of "" is a line that prints it
-            for line in example if has_book or track in PATTERN_CONTENT_TRACKS else []:
-                m = prints and prints.fullmatch(line.strip())
+            for above, line in zip(["", *example], example if has_book or track in PATTERN_CONTENT_TRACKS else []):
+                # The result stands behind the line that prints it or, on a phone, on the line below it.
+                m = prints and (prints.fullmatch(line.strip()) or line.strip().startswith(("//", "#")) and not prints.fullmatch(above.strip())
+                                and stated_results(line, track=track) and prints.fullmatch(f"{above.strip()}   {line.strip()}"))
                 if m:
                     checks.append(["", m.group(1).strip()])
                     continue
@@ -4362,7 +4364,7 @@ def read_glossary(track: str, folder: Path, homes: dict[str, int], planned: dict
                     checks.append([m.group(1), m.group(2).strip()])
             if len(said) > sum(bool(c[0]) for c in checks) or (said or checks) and kind == "danger":
                 say("B45", at, f"the example states {', '.join(map(repr, said or [c[1] for c in checks]))}: a result is written "
-                               f"{'behind the line that prints it, or as ' if prints else ''}`type name = expr;   "
+                               f"{'behind or below the line that prints it, or as ' if prints else ''}`type name = expr;   "
                                "// value`, and never in a `danger` example, which does not run")
             entries.append({"id": eid, "term": one("term"), "also": [word_of(a) for a in also], "section": section,
                             **({"was": old} if old else {}), "def": one("def"), "kind": kind, "given": "\n".join(given), "example": "\n".join(example),

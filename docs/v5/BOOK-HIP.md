@@ -208,7 +208,7 @@ Worked out by script from `concepts.json` (what each question assumes) and the p
 
 ### 4.1 Borrowed ideas and their homes here
 
-`concepts.json` keeps these rows in the C++ or CUDA map, and rule K1 forbids a second row of the same name in the HIP map. So their home in this book cannot be written there yet (section 9, T4). Until then this table is the data.
+`concepts.json` keeps these rows in the C++ or CUDA map, and rule K1 forbids a second row of the same name in the HIP map. So their home in this book is a place `"ref": "hip:<section>"` on that row. This table is the same list.
 
 | Section | Ideas it teaches | In the map as |
 |---|---|---|
@@ -513,19 +513,11 @@ One writer per file, as in B60 and B61. Each also writes the entries of their se
 
 Order of work: A's chapter 1 first gets a beginner read; B and C may be running by then. Each hand-back has the five parts of B63, and the twins' output.
 
-## 9. What the tools must learn
+## 9. What the tools have
 
-| # | Need | Where it bites today |
-|---|---|---|
-| T1 | limits per track: words of a finished book (HIP 10,800 to 13,200), at most 60 sections, no exact number | `BOOK_WORDS` is 14,000 to 20,000 for every track; `BOOK_SECTIONS` knows only `cpp` |
-| T2 | sizes: `books/book-hip.json` (420, 125) KB, `books/glossary-hip.json` (125, 32) KB; the question index of E84 with seven books about (32, 10) KB | the glossary may have (30, 9) KB; the question index may have (8, 3) KB, and with the C++ and HIP plans alone it is 8,184 bytes of 8,192. I shortened titles to fit; **the next book does not fit** |
-| T3 | `host-only` blocks, twins and the seven points of 7.2 in `book_gate.py --book hip`; `--dump-book hip` through `answer_leak.mjs` with the banks of HIP and CUDA | `--book` takes `cpp` only, and runs every program |
-| T4 | a home in this book for ideas that live in another track's map: a `book` place with a track, such as `"ref": "hip:intro.memory"` on `cuda:byte`, that K2 reads and that B28 counts | 4.1 holds the data until then |
-| T5 | `book_hip` beside `book_cpp` in the page's asset list and the service worker, and `hip` in `BOOKS_ON` when the text is there | only `book_cpp` exists |
-| T6 | cells of the book graded by HipEngine in the page, with `prelude` and `ctx` as the questions have them (`mas.tiles` needs the namespace line) | tested for CppEngine only |
-| T7 | `reserved names` of the leak test from the HIP and CUDA banks (H-9 is a list by hand) | C++ only |
+T1 to T7 are there. T3 differs: there is no word `host-only`. Every block goes to `amdclang++` first; with an `output` it also runs, GPU code on the stand-in of B72. The rules, the keys and the fences are in [BOOK-CPP.md](BOOK-CPP.md) 9.1 and 9.2; where this file differs, that one is right.
 
-Taken already, without any change to the tools: `book.json` with all 57 ids, `terms.json`, the 20 written entries moved to book sections, a book place for each of the 107 old HIP ideas, and 10 new rows. The page still says that the book is on its way.
+The data is in place: `book.json` with all 57 ids, `terms.json`, 20 written entries with book sections, a book place for each of the 107 old HIP ideas, 10 new rows, and the borrowed ideas of 4.1 as `"ref": "hip:<section>"` on their row in the C++ or CUDA map.
 
 ## 10. Open questions, with the default I chose
 

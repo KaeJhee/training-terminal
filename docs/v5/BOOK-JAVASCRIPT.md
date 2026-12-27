@@ -421,20 +421,9 @@ For the technical reviewer (B51), in place of the C++ list. Every line was compa
 
 ## 8. Files, data and the three writers
 
-### 8.1 The data is ready, the tools are not
+### 8.1 The data is in place
 
-`build.py` does not take the files yet. With `src/content/books/javascript/book.json` in place, `build.py --check` stops with `ValueError: list.index(x): x not in list` in `lint_book`: it looks for the chapter `am` of `js_am_01`. So the data waits beside this file, as data, and nothing under `src/` has changed:
-
-| File | Goes to |
-|---|---|
-| [book-javascript/book.json](book-javascript/book.json) | `src/content/books/javascript/book.json` (`"final": false`, 60 ids with titles, word targets and `for`) |
-| [book-javascript/terms.json](book-javascript/terms.json) | `src/content/glossary/javascript/terms.json` (142 entries) |
-| [book-javascript/concepts.json](book-javascript/concepts.json) | rows for `tracks.javascript`: `new` holds 85 whole rows, `places` the book section to add to each of the 107 old rows |
-| [book-javascript/apply.py](book-javascript/apply.py) | puts all of it in place and moves the 17 glossary entries: `python docs/v5/book-javascript/apply.py docs/v5/book-javascript .` |
-
-Tried in a throwaway clone with three lines of `build.py` changed (T1, T2 and the index budget): the data is taken, `concept_check.py --track javascript` says `ok; 0 notices, 192 book places wait`, and `build.py` has no lint warning left. How the page shows the empty book was not looked at in a browser.
-
-`probe` is empty for all book places. Each writer fills in the ones of their chapters from the finished text (K2).
+`src/content/books/javascript/book.json` (60 ids with titles, word targets and `for`), `src/content/glossary/javascript/terms.json` (142 entries), and in `concepts.json` 85 new rows and a book place for each of the 107 old ones. `probe` is empty for all book places. Each writer fills in the ones of their chapters from the finished text (K2).
 
 ### 8.2 The split
 
@@ -471,16 +460,7 @@ A writer who needs another concept, term, section or name asks the integrator; `
 
 ## 9. What the book needs from the tools
 
-| # | Needed | Why, and where |
-|---|---|---|
-| T1 | `lint_book`: map `am` to `ama` | stops `build.py` today; `glossary_page` already has the map |
-| T2 | `BOOK_SECTIONS` 60 for javascript; size budgets for `books/book-javascript.json` (as C++: 620/180 KB is enough) and `glossary-javascript.json` (30/9 KB now; 142 entries need about what the C++ one has, 145/35); a larger question index | with this book's data alone the index has 8,272 bytes against 8 KB; C++ alone has 4,276, so seven books need about 28 KB raw, or an index per track |
-| T3 | `run` cells with `given`, `start`, `key`, `accept`, `reject`, `coach`, `miss`, `says` beside `code`, `task`, `expect`, `hint` | today a wrong try shows only "Not yet" and the expected text, or a raw message. A beginner needs the coach's sentence first and the raw message below it. A cell without `coach` keeps working as now |
-| T4 | `src/js-worker.js`: `console.log` prints `NaN`, `Infinity` and functions truthfully, and an error keeps its kind (`ReferenceError: ...`) | `console.log(NaN)` prints `null`, a function prints an empty line, and the message "stiars is not defined" has lost its kind. The worker is part of the engines, so this belongs to the run that fixes them. Until then: templates in the text, and `beg.errors` shows the kind in its own fence |
-| T5 | the JavaScript block gate (section 6), `--dump-book javascript`, B45 for `//` comments | today C++ only |
-| T6 | leak test: a book source for javascript, the reserved names of BJ41, a tokeniser with templates | `answer_leak.mjs`, `tests/lib/book_leak.mjs` |
-| T7 | colouring of JavaScript in book code, and `book_site.mjs` for `javascript` | the page |
-| T8 | the sentence of BJ1 in place of R84 where a book's cells run | the first cell |
+All of T1 to T8 is there: the chapter `am`, the sizes, `run` cells with `key`, `accept`, `reject`, `coach` and `miss`, a gate and a leak test for JavaScript, colours, and the sentence under the first cell. The page's worker prints `NaN`, `Infinity`, functions, maps and sets as they are, and an error keeps its kind (`ReferenceError: ...`). The rules, the keys and the fences are in [BOOK-CPP.md](BOOK-CPP.md) 9.1 and 9.2; where this file differs, that one is right.
 
 No new scene part is needed: `stack` draws the call stack, `tile` the notes on the tray, `lane` the slips, `grid` the lamps and the walk, `object` with `->` the two names for one array.
 
