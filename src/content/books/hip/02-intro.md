@@ -708,10 +708,11 @@ HIP_CHECK(hipGetLastError());
 It does not say that the kernel worked. The kernel may not even have started. For that you have to wait:
 
 ```hip body id=now-wait
-HIP_CHECK(hipDeviceSynchronize());
+hipError_t report =
+    hipDeviceSynchronize();
 ```
 
-[[device-sync|hipDeviceSynchronize()]] holds the host until the GPU has done all its work. It returns a status as well. Trouble inside a kernel shows there or later, if at all.
+[[device-sync|hipDeviceSynchronize()]] holds the host until the GPU has done all its work. It returns a status as well, so `HIP_CHECK` fits around it. Trouble inside a kernel shows there or later, if at all.
 
 ```widget scene id=ask-then-wait
 title: Launch, ask, wait
@@ -972,7 +973,7 @@ It is the sum for your own card again: full rows before mine, plus my place in t
 
 ### The office has to ask
 
-`warpSize` exists only in code for the GPU. The host asks for it, as one [[device-attribute|attribute]] of a GPU. It gets the address of a box, the name of the fact, and the number of the GPU. GPUs count from 0:
+`warpSize` exists only in code for the GPU. The host has a call for such questions. It gets the address of a box, the name of the fact, and the number of the GPU. A fact of this kind is an [[device-attribute|attribute]]. GPUs count from 0, like everything here:
 
 ```hip body id=ask-a-fact
 int widest = 0;
@@ -1009,7 +1010,7 @@ Tim has learned to count in bytes, to read reports, and to leave the crate where
 
 - Memory counts in bytes, so write `n * sizeof(float)`: <<sec:hip:intro.bytes>>.
 - `hipMalloc` fills the pointer whose address it gets: <<sec:hip:intro.memory>>.
-- Every call returns a status, and somebody reads it: <<sec:hip:intro.errors>>.
+- Most calls return a status, and somebody reads it: <<sec:hip:intro.errors>>.
 - In a copy, where to comes first: <<sec:hip:intro.copying>>.
 - Round the blocks up, and send the last threads home: <<sec:hip:intro.last-stand>>.
 - Launch, ask, wait: <<sec:hip:intro.waiting>>.
