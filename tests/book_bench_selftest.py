@@ -289,6 +289,8 @@ def gpu(track, card):
         'std::cout << 4;', 'std::cout << 44;', 'int 4;') + vary_cells('std::cout << {{n:int 1..9=2}} * 3;') + [
         ('kernel with its output', True, block(launch, show, '0 5 10 15')),
         ('kernel with another output', False, block(launch, show, '0 5 10 20')),
+        ('a whole program with the header of its runtime', True, f'```{track} program id=aa\n#include <{"hip/hip" if track == "hip" else "cuda"}_runtime.h>\n#include <iostream>\n{lines(launch)}\n'
+         f'int main() {{\n{show}\n}}\n```\n```output\n0 5 10 15\n```'),
         ('kernel that must return nothing', True, f'```{track} item id=aa error="{"must have" if track == "cuda" else "must have void return type"}"\n__global__ int five() {{ return 5; }}\n```'),
         ('threads that wait for each other', True, block(shared.replace('turn', 'five'), show, '3 2 1 0')),
         ('threads that do not wait', False, block(shared.replace('turn', 'five').replace('  __syncthreads();\n', ''), show, '3 2 1 0')),
