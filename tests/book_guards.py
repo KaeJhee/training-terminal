@@ -660,6 +660,12 @@ console.log([...reservedNames(loadPatternEngines(t).CppEngine, flattenTiers(load
                        (REPO / "docs" / "v5" / "BOOK-CPP.md").read_text(encoding="utf-8")).group(1)
     check(set(names.split()) == set(listed.split()), "B32: the names found in the bank are the list of the spec",
           str(set(names.split()) ^ set(listed.split())))
+    names = in_tree("node", "--input-type=module", "-e", """
+import { langFor } from './tests/lib/book_langs.mjs';
+import { reservedNames } from './tests/lib/book_leak.mjs';
+const key = 'class Crate:\\n    def __init__(self, kg):\\n        self.kg = kg\\n    def lift(self):\\n        return self.kg';
+console.log([...reservedNames(langFor('python', {}), [{ id: 'q' }], { q: [key] }).keys()].join(' '));""")[1]
+    check(sorted(names.split()) == ["Crate", "lift"], "B32: in Python the names of a key are reserved, `__init__` is not", names)
 
 
 # (track, rule, what is broken, old text in its 01-beg.md or book.json, new text, part of the message)

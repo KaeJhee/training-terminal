@@ -171,9 +171,9 @@ see: number, string-literal, type-conversion
 
 id: type
 term: type
-also: types, kind of value, str, type()
+also: types, kind of value, str, type(), isinstance
 section: beg.types
-def: The kind of a value. int is a whole number, float has a point, str is text. type() tells you which kind you have.
+def: The kind of a value. int is a whole number, float has a point, str is text. type() tells you which kind you have. isinstance(3, int) asks whether a value is of one kind.
 example:
   print(type(3))     # <class 'int'>
   print(type('3'))   # <class 'str'>
