@@ -1173,7 +1173,7 @@ coach: split\s*\(\s*['"][;,\\ ]['"] => That sign is not in the slip. It has a /
 coach: \.\s*join\s*\(\s*['"]\W => The glue goes in front of the dot.
 coach: join\s*\(\s*['"]\w => In quote marks, a name is only a text.
 coach: ['"],['"]\s*\.\s*join => A gap goes behind the comma.
-coach: join\s*\(\s*slip\s*\) => Split the slip first.
+coach: join\s*\(\s*slip\s*\) => slip is still the whole text. Join the pieces that split hands back.
 coach: print\s*\(\s*(things|slip\s*\.\s*split\s*\([^)]*\))\s*\) => That shows the list. Join the pieces first.
 miss: Split with '/', join with ', ' and print.
 ```

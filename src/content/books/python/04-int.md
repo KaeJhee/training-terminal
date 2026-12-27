@@ -1060,11 +1060,13 @@ title: In case the gentleman comes
 task: This program stops at the trombone. If a thing is not in the register, it should print not here.
 code:
   places = {'hat': 3, 'cane': 1}
-  for thing in ['cane', 'trombone']:
+  asked = ['cane', 'trombone']
+  for thing in asked:
       print(places[thing])
 key:
   places = {'hat': 3, 'cane': 1}
-  for thing in ['cane', 'trombone']:
+  asked = ['cane', 'trombone']
+  for thing in asked:
       print(places.get(
           thing, 'not here'))
 expect:
