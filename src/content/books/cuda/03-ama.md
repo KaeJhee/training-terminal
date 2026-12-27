@@ -22,12 +22,12 @@ __global__ void postmark(
 
 ```widget scene id=spare
 title: Ten letters, three teams of four
-step: Twelve people, counted right through. count is 10.
+step: Twelve people, and count is 10.
   grid shift 3x4 groups=4 as=block on=0-11
-step: Place 1 of team 1 gets slot 5. That is below 10, so there is a letter.
+step: Place 1 of team 1: slot 5 has a letter.
   grid shift 3x4 groups=4 as=block on=5
   expr {5 < 10}
-step: Place 2 of team 2 gets slot 10. That is not below 10.
+step: Place 2 of team 2: slot 10 has none.
   grid shift 3x4 groups=4 as=block on=10
   expr {10 < 10}
 step: Barnaby gets 11. He puts his stamp away.
@@ -174,7 +174,7 @@ step: The thread for slot 2 reads slot 2 of both.
   row paid 5 3 9!read
   row price 2 3 4!read
   row left _ _ _
-step: 9 minus 4 is 5. Mr Tupper gets five coins back. That goes in slot 2 too.
+step: 9 minus 4: five coins back for Mr Tupper.
   row paid 5 3 9
   row price 2 3 4
   row left _ _ 5!write
@@ -898,8 +898,9 @@ code:
   postmark<<<3, 3>>>(d_mail, 9);
   cudaDeviceSynchronize();
   cudaFree(d_mail);
-  cudaMemcpy(h_mail, d_mail, bytes,
-      cudaMemcpyDeviceToHost);
+  cudaMemcpy(h_mail, d_mail,
+    bytes,
+    cudaMemcpyDeviceToHost);
 answer: 3
 because: danger
 fixed: cudaFree(d_spare);
@@ -941,10 +942,11 @@ spot: Which line sends the hall to the wrong row?
     int h_mail[1] = {7};
     int* d_mail;
     cudaMalloc(&d_mail, bytes);
-    cudaMemcpy(d_mail, h_mail, bytes,
-        cudaMemcpyHostToDevice);
+    cudaMemcpy(d_mail, h_mail,
+      bytes,
+      cudaMemcpyHostToDevice);
     sweep<<<1, 1>>>(h_mail);
-  answer: 6
+  answer: 7
   because: danger
   fixed: sweep<<<1, 1>>>(d_mail);
   why: h_mail lies in the office.

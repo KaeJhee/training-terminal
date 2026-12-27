@@ -720,17 +720,17 @@ And the dot? `blockIdx` is a small bundle of three numbers, called x, y and z. T
 
 ```widget scene id=badges
 title: Three teams of four
-step: The numbers are places, and they start at 0 in each team.
+step: The places start at 0 in each team.
   grid shift 3x4 groups=4 as=block ids=local
-step: These four are team 1, and all of them read the same number.
+step: All four in team 1 read the same number.
   grid shift 3x4 groups=4 as=block ids=local on=4-7
   lane team_1 "blockIdx.x is 1"
-step: Place 0 exists three times, so that number alone names nobody.
+step: Three people have the number 0.
   grid shift 3x4 groups=4 as=block ids=local on=0,4,8
-  lane three_threads "threadIdx.x is 0"
-step: Both together do. This is place 2 of team 1.
+  lane three "threadIdx.x is 0"
+step: Both numbers together name one sorter.
   grid shift 3x4 groups=4 as=block ids=local on=6
-  lane this_one "blockIdx.x 1, threadIdx.x 2"
+  lane sorter "team 1, place 2"
 step: The size is the same for all.
   grid shift 3x4 groups=4 as=block ids=local on=0-11
   lane everybody "blockDim.x is 4"
@@ -831,7 +831,7 @@ Watch the second team find its slots.
 
 ```widget scene id=team-one
 title: Team 1 counts along
-step: Two teams of four, counted right through. We follow team 1.
+step: Two teams of four. We follow team 1.
   grid shift 2x4 groups=4 as=block on=4-7
 step: One team of four is in front, so skip is 4.
   grid shift 2x4 groups=4 as=block on=4-7 seen=0-3
@@ -839,11 +839,11 @@ step: One team of four is in front, so skip is 4.
 step: Place 0 adds nothing and gets slot 4.
   grid shift 2x4 groups=4 as=block on=4
   box skip int 4
-  lane place_0 "mine is 4"
+  box mine int 4 new
 step: Place 3 adds 3 and gets slot 7.
   grid shift 2x4 groups=4 as=block on=7
   box skip int 4
-  lane place_3 "mine is 7"
+  box mine int 7 new
 step: Four sorters, four slots, and no quarrel.
   grid shift 2x4 groups=4 as=block on=4-7
 ```

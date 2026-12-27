@@ -592,7 +592,7 @@ step: x says how many stand side by side.
 step: y says how many such rows there are.
   grid layer_0 3x4 on=0-11
   expr dim3 crew(4, {3}, 2)
-step: z puts one layer on top of the other. Four times three times two is 24.
+step: z puts a second layer on top. That is 24.
   grid layer_0 3x4 on=0-11
   grid layer_1 3x4 on=0-11 new
   expr dim3 crew(4, 3, {2})

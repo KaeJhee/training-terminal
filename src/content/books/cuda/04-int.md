@@ -452,11 +452,11 @@ Alma's bill goes along her row and down the weekday column. Small times small, l
 
 ```widget scene id=row-times-column
 title: Four bills
-step: Alma's row. Below it the prices: slot 0 is a weekday, slot 1 a Sunday.
+step: Alma's row, and prices: weekday, Sunday.
   row order 2 1
   row small 3 5
   row large 4 6
-step: Small ones first: 2 of them, at 3 coins on a weekday.
+step: A weekday. First 2 small ones, at 3 coins.
   row order 2!read 1
   row small 3!read 5
   row large 4 6
@@ -466,7 +466,7 @@ step: Then the large one, at 4 coins. The bill is 10.
   row small 3 5
   row large 4!read 6
   expr 2 * 3 + {1 * 4}
-step: The same row, and the Sunday column. That is another bill.
+step: The same row on a Sunday: another bill.
   row order 2 1
   row small 3 5!read
   row large 4 6!read
@@ -476,7 +476,7 @@ step: Now Bert's row, on a weekday.
   row small 3!read 5
   row large 4!read 6
   expr 0 * 3 + 3 * 4 = {12}
-step: Bert on a Sunday. Four bills, and each has its own row and column.
+step: Bert on a Sunday. That makes four bills.
   row order 0 3
   row small 3 5!read
   row large 4 6!read
@@ -601,17 +601,17 @@ There are 8 such rounds, because 8 tiles of 8 cover a side of 64. That makes 16 
 Why two barriers? The first one you know: nobody multiplies before both tubs are full. The second one guards the end of the round. If a quick thread fetched the next tile already, it would throw out numbers that a slow one still needs.
 
 ```widget scene id=three-tiles
-title: One team, three rounds
-step: The team works on two rows of A and two columns of B. Tiles are 2 by 2.
+title: Tiles of 2 by 2, in three rounds
+step: Two rows of A meet two columns of B.
   grid A 2x6
   grid B 6x2
-step: Round 0. Fetch the first tile of each, and wait.
+step: Round 0. Fetch the first two, and wait.
   grid A 2x6 on=0,1,6,7
   grid B 6x2 on=0-3
 step: Multiply from the tubs. Nobody walks.
   grid A 2x6 seen=0,1,6,7
   grid B 6x2 seen=0-3
-step: Round 1. In A the tile moves along, in B it moves down.
+step: Round 1. In A go along, in B go down.
   grid A 2x6 on=2,3,8,9 seen=0,1,6,7
   grid B 6x2 on=4-7 seen=0-3
 step: Multiply, and add that to the same bills.
@@ -620,7 +620,7 @@ step: Multiply, and add that to the same bills.
 step: Round 2, the last tile of each.
   grid A 2x6 on=4,5,10,11 seen=0-3,6-9
   grid B 6x2 on=8-11 seen=0-7
-step: Multiply once more. All four bills are complete, and go on the wall.
+step: Multiply once more. The bills are done.
   grid A 2x6 seen=0-11
   grid B 6x2 seen=0-11
 ```
