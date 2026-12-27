@@ -41,18 +41,18 @@ Arrays do the same. The number in the square brackets is the [[index]]. It tells
 title: Which door is number 1?
 step: One name, three rooms. Under the corridor stands the index of each.
   line: 1
-  row corridor 'Pettigrew' 'Bell' 'Reed'
+  row corridor Pettigrew Bell Reed
 step: Line 4 asks for index 1. Start at the door, where the index is 0.
   line: 4
-  row corridor 'Pettigrew' 'Bell' 'Reed'
+  row corridor Pettigrew Bell Reed
   expr corridor[{1}]
 step: Walk past one room, and you stand before Bell.
   line: 4
-  row corridor 'Pettigrew' 'Bell'!read 'Reed'
+  row corridor Pettigrew Bell!read Reed
   expr corridor[{1}]
 step: The value goes to the screen. Bell also stays in the corridor.
   line: 4
-  row corridor 'Pettigrew' 'Bell' 'Reed'
+  row corridor Pettigrew Bell Reed
   screen Bell
 ```
 
@@ -126,7 +126,7 @@ An array can tell you [[array-length|how long it is]]. Write a dot and `length` 
 
 ```js body id=floors
 const floors = [
-  'desk', 'sea view', 'attic'
+  'desk', 'rooms', 'attic'
 ]
 console.log(floors.length)
 console.log(floors[2])
@@ -147,18 +147,18 @@ What about index 3? No such room. JavaScript does not complain. It gives you [[u
 title: The button that leads nowhere
 step: Three elements. Their indexes are 0, 1 and 2.
   line: 1
-  row floors 'desk' 'sea view' 'attic'
+  row floors desk rooms attic
 step: length counts the elements. There are 3.
   line: 4
-  row floors 'desk' 'sea view' 'attic'
+  row floors desk rooms attic
   screen 3
 step: Index 2 is the last room. That is 3 - 1.
   line: 5
-  row floors 'desk' 'sea view' 'attic'!read
+  row floors desk rooms attic!read
   screen attic
 step: Nobody ever built a room 3. You get undefined, and the program goes on.
   line: 6
-  row floors 'desk' 'sea view' 'attic'
+  row floors desk rooms attic
   screen undefined
 ```
 
@@ -168,7 +168,7 @@ To reach the [[last-element|last element]] of an array, let JavaScript do the su
 prompt: What does this print?
 code:
   const floors = [
-    'desk', 'sea view', 'attic'
+    'desk', 'rooms', 'attic'
   ]
   console.log(floors[floors.length])
 option: attic
@@ -280,14 +280,14 @@ So when do you take an array, and when an object? Take an array for many things 
 title: Opening one drawer
 step: One object with two properties. Each has its label.
   line: 1
-  object lift Object works=false floors=3
+  object lift object works=false floors=3
 step: The dot opens the drawer with the label floors. The other one stays shut.
   line: 5
-  object lift Object works=false floors=3
+  object lift object works=false floors=3
   expr lift.{floors}
 step: The 3 goes to the screen. It is still in the drawer, too.
   line: 5
-  object lift Object works=false floors=3
+  object lift object works=false floors=3
   screen 3
 ```
 
@@ -514,7 +514,7 @@ choose: What does `Number('12') + 1` give?
 
 ## Text with holes in it {#intro.templates}
 
-Mabel has a stack of printed cards for the key board. Each says "____ in ____". She fills in the guest and the room, and nobody has to write the whole card again.
+Mabel has a stack of printed cards for the hall. Each says "____ in ____". She fills in the guest and the room, and nobody has to write the whole card again.
 
 JavaScript has such cards too. They are called [[template-literal|template literals]], or templates for short. The text stands there as a whole, and each blank is a hole for a value.
 
@@ -684,20 +684,18 @@ Garden view
 
 ```widget scene id=three-doors follows=which-room
 title: The first yes wins
-step: Mr Bell stays 5 nights.
+step: Mr Bell stays 5 nights. The first question waits for him.
   line: 1
-  box nights number 5 new
+  fork "nights > 9?" open
 step: Are 5 nights more than 9? No. On to the next question.
   line: 2
-  box nights number 5 read
-  fork "nights > 9?" no
+  fork "5 > 9?" no
 step: Are they more than 2? Yes. This road is taken.
   line: 4
-  box nights number 5 read
-  fork "nights > 2?" yes
+  fork "5 > 2?" yes
 step: His line runs. Nobody comes to the else below it.
   line: 5
-  box nights number 5
+  fork "5 > 2?" yes
   screen Garden view
 ```
 
@@ -767,9 +765,9 @@ You can now join questions, line them up, and choose a value in one line.
 
 ```checkpoint
 choose: Which row holds only values that count as false?
-  ( ) 0, '0', false | '0' is a text with a sign in it. It counts as true.
-  (x) 0, '', undefined | Yes. All three count as false.
-  ( ) '', [], 0 | Even an empty array counts as true.
+  ( ) `0`, `'0'`, `false` | '0' is a text with a sign in it. It counts as true.
+  (x) `0`, `''`, `undefined` | Yes. All three count as false.
+  ( ) `''`, `[]`, `0` | Even an empty array counts as true.
 predict: What does this print?
   code:
     const age = 70
@@ -926,7 +924,7 @@ predict: What does this print?
   why: There is no return, so you get undefined.
 choose: What is the difference between `ring` and `ring()`?
   ( ) None, the brackets are for show | The brackets do the work.
-  (x) The first is the function, the second calls it | Yes. ring() is what comes back.
+  (x) The first is the function, the second calls it | Yes. The brackets make it run.
   ( ) The first is for texts, the second for numbers | Brackets have nothing to do with types.
 predict: What does this print?
   code:

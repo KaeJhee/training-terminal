@@ -34,7 +34,7 @@ step: Then it goes back to the top and does line 1.
   tile text "two lines"
   tile engine "does line 1"
   screen Tray is up
-step: Line 2 is next, and its words appear below the first ones. There is no line 3, so the program is over.
+step: Line 2 is next, and its words go to the screen too. There is no line 3, so the program is over.
   line: 2
   tile text "two lines"
   tile engine "does line 2"
@@ -580,7 +580,7 @@ hint: Change true into '12'. Then write the line once more, without the quote ma
 You can now tell a number, a text and a yes or no apart. The second and the third question of the Introductory tier want one each: <<qid:js_intro_02>> and <<qid:js_intro_03>>.
 
 ```checkpoint
-choose: Which type has the value `'false'`?
+choose: What is the type of `'false'`?
   ( ) boolean | It would, without the quote marks.
   (x) string | Yes. Five letters in quote marks are a text.
   ( ) It has none | Every value has one.
@@ -712,21 +712,18 @@ This is an [[if-statement|if statement]]. You may leave out `else` and its brack
 
 ```widget scene id=fork follows=suitcase
 title: Two roads, and one is taken
-step: There are 14 steps up to this room.
+step: There are 14 steps. Below, a question waits.
   line: 1
-  box steps number 14 new
-step: JavaScript comes to the question. The road splits.
-  line: 2
-  box steps number 14 read
   fork "steps > 10?" open
-step: 14 is above 10, so the answer is true.
+step: JavaScript looks in the box: is 14 above 10?
   line: 2
-  box steps number 14
-  fork "steps > 10?" yes
+  fork "14 > 10?" open
+step: The answer is true.
+  line: 2
+  fork "14 > 10?" yes
 step: The line in the first pair runs. The one behind else is skipped.
   line: 3
-  box steps number 14
-  fork "steps > 10?" yes
+  fork "14 > 10?" yes
   screen Igor carries it
 ```
 
