@@ -1129,7 +1129,8 @@ __global__ void count_us(int* n) {
 
 int main() {
   int* n;
-  cudaMallocManaged(&n, sizeof(int));
+  cudaMallocManaged(
+      &n, sizeof(int));
   *n = 0;
   count_us<<<2, 8>>>(n);
   cudaDeviceSynchronize();
@@ -1202,7 +1203,7 @@ The rules, the keys and the fences are in [BOOK-CPP.md](BOOK-CPP.md) 9.1 and 9.2
 - CU27. Each writer hands back the list of B63, and besides it: the near-copy score of each block over 0.80, and each hardware number with its row in section 5.
 - CU28. After the three parts, one reader goes through the whole book in order, as in W5 of BOOK-CPP.md, and looks for three things: a picture used in two ways, a word before its home, and a sentence that claims that a GPU ran something.
 
-**Order of the checks.** A part can be written and reviewed before the CUDA gate exists, since section 8 is compiled already. It is not done before `book_gate.py --book cuda` is green for it.
+**Order of the checks.** Section 8 is compiled already, so a writer starts from its wording. A part is done when `book_gate.py --book cuda` is green for it, and not before.
 
 ## 11. One section in full
 
@@ -1250,7 +1251,8 @@ step: Four sorters, four slots. No two of them reach for the same letter.
 This one looks right, and no message warns you:
 
 ```cuda danger id=no-skip
-int mine = blockIdx.x + threadIdx.x;
+int mine =
+    blockIdx.x + threadIdx.x;
 ```
 
 Team 0, place 1 gets slot 1. Team 1, place 0 gets slot 1 as well. Two sorters pull at one letter, and other letters lie there all night. The dog finds this very comfortable.

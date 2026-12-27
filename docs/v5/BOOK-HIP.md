@@ -372,7 +372,7 @@ Two sentences stay out because I could not find them confirmed: that LDS or `hip
 - H-22. **What the stand-in has not:** tiles, `hipGetDeviceProperties`, `hipDeviceGetAttribute`, `hipMemPrefetchAsync`, `hipStreamCreateWithFlags`, `hipMallocPitch`, `hipEventElapsedTime`, and any wave call or barrier that only some lanes reach. On Compiler Explorer it also cannot start a full wave whose lanes wait for each other (64 of them: "Resource temporarily unavailable"). So a program with a barrier, a vote or a shuffle uses blocks of 8 or fewer. That is a wave with 8 lanes in it, which HIP allows, and the text says so. Sections about these have no output. Their numbers are plain C++ sums, and the reviewer reads the sentences against section 6.
 - H-23. A `predict` prints one number, mask or place, or a short row.
 - H-24. `error=` texts come from `amdclang++` and have 8 characters or more. A warning is planned only where the pinned compiler gives one: the unread status, a deprecated name such as `hipMallocHost`, and a 64-bit mask that goes into 32 bits (the gate asks for `-Wshorten-64-to-32`).
-- H-25. Common text in front of every GPU block (never shown): the headers and `HIP_CHECK` of the question gate. `intro.errors` shows our own `HIP_CHECK` once, in full, and says that other projects write it otherwise. Sections that use tiles add `#include <hip/hip_cooperative_groups.h>` and `namespace cg = cooperative_groups;`; `mas.tiles` shows both lines.
+- H-25. Common text in front of every GPU block (never shown): the headers and `HIP_CHECK` of the question gate. `intro.errors` shows our own `HIP_CHECK` once, in full, and says that other projects write it otherwise. Sections that use tiles add `#include <hip/hip_cooperative_groups.h>` and `namespace cg = cooperative_groups;`. `mas.tiles` shows the second line. The first has 39 characters and cannot be broken, too long for a phone (B80), so the prose names the header.
 
 ### 7.2 What the gate has to do for this track
 
@@ -448,7 +448,8 @@ __global__ void bench_talk(
       cg::this_thread_block();
   cg::thread_block_tile<32>
       friends =
-      cg::tiled_partition<32>(stand);
+      cg::tiled_partition<32>(
+          stand);
   out[place] = next_card + first
       + all_dry + long_way
       + friends.thread_rank();
