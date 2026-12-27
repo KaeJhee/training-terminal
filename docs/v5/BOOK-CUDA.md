@@ -413,7 +413,7 @@ One file, so that it can be compiled as it stands. **It is laid out as the book 
 
 Each key under `// KEY` was graded right by CudaEngine as its own question, fails without its last sign, passes **no** question of the `cuda`, `hip` and `cpp` banks and not `cuda_beg_10`, and stays under the near-copy bar together with its given lines. Highest score among the cells: 0.846 (`a-clean-start`). The `shape` parts are the wording to use where a section teaches something close to a question. None of the names is reserved.
 
-A writer who changes a key measures it again. The lines around a key are the `ctx` and `given` of the cell.
+A writer who changes a key measures it again. The head around a key is the `ctx` of the cell. A line in front of the key inside the kernel, such as `int skip`, becomes a parameter of that head, because the gate puts `given:` in front of the whole function: `ctx: fn __global__ void _q(int skip)`.
 
 ```cuda program probe id=cells
 #include <cuda_runtime.h>
@@ -1257,10 +1257,7 @@ So multiply first. A whole team is in front of you, not one person.
 
 ```widget cell id=own-slot
 task: The people in front are counted already, in int skip. Declare int mine: skip plus this thread's place in its block.
-ctx: fn __global__ void _q()
-given:
-  int skip =
-      blockIdx.x * blockDim.x;
+ctx: fn __global__ void _q(int skip)
 start: int
 key: int mine = skip + threadIdx.x;
 accept: int mine = threadIdx.x + skip;
