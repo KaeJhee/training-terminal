@@ -142,7 +142,7 @@
   "local-name": {"label": "a name made in a function is gone after the call", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.frames", "probe": "They live in one call, and nowhere else"}]},
   "call-stack": {"label": "a call waits for the call above it", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.frames", "probe": "the first job waits, and a second basket is put on top"}]},
   "passing-objects": {"label": "a function gets your list itself, not a copy", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.frames", "probe": "A call makes no copy"}]},
-  "string-join": {"label": "', '.join(pieces) glues a list of texts", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.strings", "probe": "the glue stands in front of the dot, and the pieces go in the brackets"}]},
+  "string-join": {"label": "', '.join(pieces) glues a list of texts", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.strings", "probe": "the glue stands in front of the dot, and the list of pieces goes in the brackets"}]},
   "slice": {"label": "text[1:4] takes a part, without the end", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.strings", "probe": "It stops before its second number"}]},
   "string-methods": {"label": ".upper and .strip give back a new text", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.strings", "probe": "They hand you a new text and leave the old one as it is"}]},
   "immutable": {"label": "a text or a tuple cannot be changed", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.strings", "probe": "because a text never changes"}]},
