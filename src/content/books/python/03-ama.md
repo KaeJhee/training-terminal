@@ -1090,9 +1090,9 @@ print(' and '.join(things))
 hat and coat and scarf
 ```
 
-[[string-split|split]] cuts a text at a sign that you name, and hands you a list. The sign itself is gone. The pieces are always texts, also when they look like numbers. With nothing in the brackets, it cuts at the gaps between words, however wide they are.
+[[string-split|split]] cuts a text at a sign that you name, and hands you a list. The sign itself is gone, and nobody misses it. The pieces are always texts, also when they look like numbers. With nothing in the brackets, it cuts at the gaps between words, however wide they are.
 
-[[string-join|join]] goes the other way. It reads backwards at first: the glue stands in front of the dot, and the pieces go in the brackets. All the pieces have to be texts. With a number among them, Python stops with a TypeError.
+[[string-join|join]] goes the other way. It reads backwards at first: the glue stands in front of the dot, and the list of pieces goes in the brackets. All the pieces have to be texts. With a number among them, Python stops with a TypeError.
 
 ### A piece of the middle
 
@@ -1173,7 +1173,7 @@ coach: split\s*\(\s*['"][;,\\ ]['"] => That sign is not in the slip. It has a /
 coach: \.\s*join\s*\(\s*['"]\W => The glue goes in front of the dot.
 coach: join\s*\(\s*['"]\w => In quote marks, a name is only a text.
 coach: ['"],['"]\s*\.\s*join => A gap goes behind the comma.
-coach: join\s*\(\s*slip\s*\) => slip is still the whole text. Join the pieces that split hands back.
+coach: join\s*\(\s*slip\s*\) => slip is still one text. Join the pieces.
 coach: print\s*\(\s*(things|slip\s*\.\s*split\s*\([^)]*\))\s*\) => That shows the list. Join the pieces first.
 miss: Split with '/', join with ', ' and print.
 ```
