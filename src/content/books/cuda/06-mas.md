@@ -768,10 +768,9 @@ A third tile collects the result. Its part is called [[accumulator-fragment|accu
 ```cuda body id=collecting-tile
 wmma::fragment<wmma::accumulator,
     16, 16, 16, half> sums;
-wmma::fill_fragment(sums, 0.0f);
 ```
 
-It names no order at the end. It only gets one when it is written to memory. And like a new tub, it holds nothing that you can count on. `fill_fragment` puts the same value in every place.
+It names no order at the end. It only gets one when it is written to memory. And like a new tub, it holds nothing that you can count on. `wmma::fill_fragment(sums, 0.0f)` puts the same value in every place, here a zero.
 
 Why fill it? Because the machine does not only multiply. It adds the product to what is there.
 
@@ -826,7 +825,7 @@ coach: 0\.0 => The task wants ones.
 coach: ^\s*sums.*= => No = here. One call fills it.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: Fill this in: wmma::fill_fragment(tile, value);
-hint: sums was filled with 0.0f above.
+hint: The call for zeros stands above.
 says: 256 ones, on 32 pairs of knees.
 ```
 
@@ -853,18 +852,18 @@ Three tiles are ready to be used, and the machine hums. Four steps are left. Fil
 
 ```cuda item id=one-tile
 __global__ void one_tile(
-    const half* a_tile,
-    const half* b_tile,
-    half* out_tile) {
+    const __half* a_tile,
+    const __half* b_tile,
+    __half* out_tile) {
   wmma::fragment<wmma::matrix_a,
-      16, 16, 16, half,
-      wmma::row_major> left;
+      16, 16, 16, __half,
+      wmma::col_major> left;
   wmma::fragment<wmma::matrix_b,
-      16, 16, 16, half,
+      16, 16, 16, __half,
       wmma::row_major> right;
   wmma::fragment<
       wmma::accumulator,
-      16, 16, 16, half>
+      16, 16, 16, __half>
       sums, next;
   wmma::fill_fragment(sums, 0.0f);
 
@@ -884,7 +883,7 @@ Do not let the length scare you. Half of it is types. Read the calls below the e
 
 [[mma-sync|mma_sync]] gets four tiles. The first one is where the result goes. Then come the left and the right one. The last one is added to the product. In short: `next` is `left` times `right`, plus `sums`.
 
-[[tile-load-store|Load and store]] carry a tile between memory and the knees of the bench. Both want to know how the tile lies in memory. The 16 says how many elements it is from the start of one row to the start of the next. If the tile is cut from a big sheet, that is the width of the sheet, not of the tile. With `col_major`, it counts from column to column.
+[[tile-load-store|Load and store]] carry a tile between memory and the knees of the bench. Both want to know how the tile lies in memory. The right one is `row_major`, so its 16 says how many elements it is from the start of one row to the start of the next. If the tile is cut from a big sheet, that is the width of the sheet, not of the tile. The left one is `col_major`, and there it counts from column to column.
 
 ```widget scene id=four-steps
 title: Four steps for one tile
@@ -920,15 +919,15 @@ This kernel does one tile. A big matrix is cut into many, and each bench gets it
 title: The wrong tile
 prompt: The product should land in out_tile. Which line is wrong?
 given:
-  half* out_tile = nullptr;
+  __half* out_tile = nullptr;
   wmma::fragment<wmma::matrix_a,
-    16, 16, 16, half,
-    wmma::row_major> left;
+    16, 16, 16, __half,
+    wmma::col_major> left;
   wmma::fragment<wmma::matrix_b,
-    16, 16, 16, half,
+    16, 16, 16, __half,
     wmma::row_major> right;
   wmma::fragment<wmma::accumulator,
-    16, 16, 16, half> sums, next;
+    16, 16, 16, __half> sums, next;
 code:
   wmma::mma_sync(
     next, left, right, sums);

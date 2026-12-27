@@ -243,16 +243,16 @@ A thread gets both numbers with one read, and not with two. That can save time, 
 
 ```widget scene id=pairs
 title: The same bytes, twice
-step: Six ints on the wall.
-  row mail 4 0 2 9 1 7
-step: Through the other glasses: three pairs.
-  row mail 4 0 2 9 1 7
-  row pairs "4 0" "2 9" "1 7"
+step: Four ints on the wall.
+  row mail 4 0 2 9
+step: Through the other glasses: two pairs.
+  row mail 4 0 2 9
+  row pairs "4 0" "2 9"
 step: A thread reads pair 1. That is one grab.
-  row mail 4 0 2!read 9!read 1 7
-  row pairs "4 0" "2 9!read" "1 7"
+  row mail 4 0 2!read 9!read
+  row pairs "4 0" "2 9!read"
 step: The first of the two is called x, and the second y.
-  row mail 4 0 2 9 1 7
+  row mail 4 0 2 9
   object two int2 x=2 y=9 new
 ```
 
@@ -641,10 +641,10 @@ So the first thing to run out decides, and the rest stays empty.
 title: How many teams?
 prompt: The floor has room for 12 teams, the pockets for 5, the tubs for 7. What does this print?
 code:
-  int teams = 12;
-  if (teams > 5) { teams = 5; }
-  if (teams > 7) { teams = 7; }
-  std::cout << teams;
+  int fit = 12;
+  if (fit > 5) { fit = 5; }
+  if (fit > 7) { fit = 7; }
+  std::cout << fit;
 option: 24
   why: Every team needs all three things.
 option: 5 (x)
@@ -664,10 +664,10 @@ choose: What does occupancy compare?
   ( ) The bytes in use with all the bytes | It counts warps.
 predict: The floor has room for 8 teams, the pockets for 6 and the tubs for 10. How many teams fit?
   code:
-    int teams = 8;
-    if (teams > 6) { teams = 6; }
-    if (teams > 10) { teams = 10; }
-    std::cout << teams;
+    int fit = 8;
+    if (fit > 6) { fit = 6; }
+    if (fit > 10) { fit = 10; }
+    std::cout << fit;
   answer: 6
   why: The pockets run out first.
 choose: What does more occupancy buy you?

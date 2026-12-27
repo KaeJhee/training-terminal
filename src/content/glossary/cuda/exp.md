@@ -5,7 +5,7 @@ section: exp.warps
 def: The place of a thread in its warp, from 0 to 31. In a block with one row of threads, it is what `% 32` leaves of `threadIdx.x`.
 example:
   int place = 77;
-  int lane = place % 32;   // 13
+  int seat = place % 32;   // 13
 see: divergence, thread-index
 
 id: divergence
@@ -14,8 +14,7 @@ also: diverge, warp divergence, two roads
 section: exp.warps
 def: Lanes of one warp take different roads at an `if`. The warp then goes down the roads one after the other, and that takes longer.
 example:
-  int lane = threadIdx.x % 32;
-  if (lane == 0) {
+  if (threadIdx.x % 32 == 0) {
     // one lane works, 31 wait
   }
 see: lane

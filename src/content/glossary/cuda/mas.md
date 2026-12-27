@@ -107,9 +107,9 @@ also: fragment, wmma::fragment, accumulator, fill_fragment
 section: mas.tensor-cores
 def: A tile that lies spread over a whole warp. Its type names the part, three sizes, the type of the elements and, for the two inputs, the order. The accumulator collects the result, and `fill_fragment` fills it.
 example:
-  wmma::fragment<wmma::matrix_a,
+  wmma::fragment<wmma::matrix_b,
       16, 16, 16, half,
-      wmma::col_major> first;
+      wmma::col_major> second;
 see: tensor-core, angle-brackets, mma-sync
 
 id: angle-brackets
@@ -128,7 +128,7 @@ term: mma_sync
 also: wmma::mma_sync, load_matrix_sync, store_matrix_sync
 section: mas.mma
 def: Multiplies two tiles and adds a third. The first name is where the result goes. `load_matrix_sync` and `store_matrix_sync` carry a tile from memory and back. All lanes of the warp have to make these calls.
-given: wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> l; wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::row_major> r; wmma::fragment<wmma::accumulator, 16, 16, 16, half> old, fresh;
+given: wmma::fragment<wmma::matrix_a, 16, 16, 16, __half, wmma::col_major> l; wmma::fragment<wmma::matrix_b, 16, 16, 16, __half, wmma::row_major> r; wmma::fragment<wmma::accumulator, 16, 16, 16, half> old, fresh;
 example:
   // fresh = l times r, plus old
   wmma::mma_sync(fresh, l, r, old);

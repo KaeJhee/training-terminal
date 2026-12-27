@@ -140,7 +140,7 @@ Threads that talk to each other, one number from many, and the hardware built fo
 | 6.5 | `mas.block-sum`<br>A whole team in ten passes | Add up a block in shared memory, by halves. | tree-reduction | 280 | scene `halves` (6 steps, 8 places): the lower half adds the upper half, wait, half again; predict: passes for a block of 256 (8); spot: the barrier inside the `if` (`because: danger`) | `cuda_mas_03` | predict: passes for 64 places (6); choose: where the sum ends up (place 0); choose: why every pass ends in a barrier (the next one reads what this one wrote) |
 | 6.6 | `mas.half`<br>Half the room | Store numbers in 16 bits, and know what that costs. | half-precision | 210 | scene `two-in-one` (3 steps): two halves in the room of one `float`; predict: bytes for 1000 of them (2000); cell: turn `tiny` back into a `float` | `cuda_mas_08` | choose: what you give up (digits and range); choose: how to get from `float` to `__half` (with the function for it); predict: bytes in 300 `__half`s (600) |
 | 6.7 | `mas.tensor-cores`<br>The machine that does tiles | Declare the fragments for a tensor core, and clear the one that collects. | tensor-core, wmma-fragment, fragment-type, accumulator-fragment, fill-fragment, **angle-brackets** | 330 | anatomy: `wmma::fragment<wmma::matrix_b, 16, 16, 16, half, wmma::col_major> right;`; scene `machine` (4 steps): one element of the collecting tile is followed: it holds 1, row (1, 2) times column (3, 4) comes as 11 (the bill of 4.4), it holds 12. The text says that the whole bench holds the tile; spot: `sums[5] = 0.0f;`, which nvcc refuses (a layout on the accumulator cannot be put right in one line); cell: fill `sums` with 1 | `cuda_mas_04`, `cuda_mas_05` | choose: what the first word between the angle brackets says (the part the tile plays); choose: which fragment collects the result (the accumulator); choose: which thread holds element 5 (CUDA does not say) |
-| 6.8 | `mas.mma`<br>Load, multiply, store | Put the four WMMA steps in order. | mma-sync, **tile-load-store** | 260 | scene `four-steps` (5 steps): load two tiles, multiply and add, store; spot: the store takes `sums` in place of `next` (`because: danger`; two steps in the wrong order cannot be put right in one line); cell: write `sums` to `out_tile`; block: the four calls of shape b26, both tiles `row_major`, with the result in a third fragment | `cuda_mas_06` | choose: what `mma_sync` adds to the product (the tile you hand it last); choose: who has to call it (all lanes of the warp); choose: what the last number in a load says for a `row_major` tile (elements from the start of one row to the start of the next; the text adds: with `col_major`, from one column to the next) |
+| 6.8 | `mas.mma`<br>Load, multiply, store | Put the four WMMA steps in order. | mma-sync, **tile-load-store** | 260 | scene `four-steps` (5 steps): load two tiles, multiply and add, store; spot: the store takes `sums` in place of `next` (`because: danger`; two steps in the wrong order cannot be put right in one line); cell: write `sums` to `out_tile`; block: the four calls of shape b26, the left tile `col_major` and the right one `row_major` (a left tile of `half` in `row_major` is the key of `cuda_mas_04` with another name), with the result in a third fragment | `cuda_mas_06` | choose: what `mma_sync` adds to the product (the tile you hand it last); choose: who has to call it (all lanes of the warp); choose: what the last number in a load says for a `row_major` tile (elements from the start of one row to the start of the next; the text adds: with `col_major`, from one column to the next) |
 | 6.9 | `mas.counting`<br>Is it the sums or the stairs? | Count the work of a job in the right type, and compare it with the bytes it moves. | flop, integer-overflow, **work-per-byte**, **profiling** | 330 | scene `two-limits` (4 steps, `meter`): a job short of data and a job short of arithmetic; predict: 5 rounds of `bill += price * count`, one multiplication and one addition each (10); the loop is shown; spot: `5 * n * n * n` in `int`, with n at 1000 (`because: danger`); cell: the bytes of an n x n sheet of `double`s | `cuda_mas_07` | choose: what an `int` that gets too big promises (nothing); choose: what to do first with a slow program (measure it); choose: what helps when the data is the limit (fewer bytes moved, not more arithmetic) |
 | 6.10 | `mas.recap`<br>Recap, and what this book left out | Recall the chapter, and know where to read on. | none new | 120 | none | the ten `cuda_mas_*` questions | none |
 
@@ -156,6 +156,8 @@ The welcome page (`00-welcome.md`, 150 words) introduces the sorting hall, says 
   | grid-stride `for` loop, start and step in its head | 1.000 (`cuda_intro_02`) | a `while` loop with the step in a variable |
   | two events, then the elapsed time into one `float` | 1.000 (`cuda_exp_09`) | several timings, kept in a row |
   | warp sum with `+=` on the shuffle | 0.923 (`cuda_mas_01`) | the note goes into a variable first, then the sum |
+  | a left tile of `half` in `row_major` | 1.000 (`cuda_mas_04`) | `__half` and `col_major` for the left tile (0.810) |
+  | an accumulator, and a fill with `0.0f` right below it | 0.923 (`cuda_mas_05`) | the declaration alone, the fill in a sentence; or two tiles in one declaration (0.889) |
 
   Close to the bar, so change only with the tool at hand: the matrix loop (0.875), loading two tiles (0.868), the block size helper (0.857), the sum that all lanes get (0.846).
 - CU11. **Two sides, always said.** The fences know no word for the side (B70): the gate puts a `body` that uses `threadIdx` and the like into a kernel, and any other one into `main`. So the sentence in front of a block says which side it is on. In names, `h_` and `d_` appear from `ama.device-memory` on, where both sides have a row of the same thing.
@@ -1052,15 +1054,15 @@ __global__ void _q() {
 }
 // mas.mma: shape b26
 namespace b26 {
-__global__ void _q(const half* a_tile, const half* b_tile, half* out_tile) {
+__global__ void _q(const __half* a_tile, const __half* b_tile, __half* out_tile) {
   wmma::fragment<wmma::matrix_a,
-      16, 16, 16, half,
-      wmma::row_major> left;
+      16, 16, 16, __half,
+      wmma::col_major> left;
   wmma::fragment<wmma::matrix_b,
-      16, 16, 16, half,
+      16, 16, 16, __half,
       wmma::row_major> right;
   wmma::fragment<wmma::accumulator,
-      16, 16, 16, half> sums, next;
+      16, 16, 16, __half> sums, next;
   wmma::fill_fragment(sums, 0.0f);
   wmma::load_matrix_sync(
       left, a_tile, 16);
