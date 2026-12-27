@@ -9,6 +9,7 @@ Status: spec, reviewed once by an engineering and a teaching reviewer; no produc
 | [LEARNING.md](LEARNING.md) (L.., LD, LQ, K1-K7) | what each beginner tier teaches, final C++ copy, concept map shape and checks (4), audit (5), exam pool (6), voice (7) |
 | [READER.md](READER.md) (R.., RP, RQ) | reader, transition, fence and markup syntax, widgets, glossary page, accessibility |
 | [BOOK-CPP.md](BOOK-CPP.md) (B.., BP, BQ) | C++ section, concept and glossary ids, both sample sections, book voice, compile gate, leak rules |
+| [BOOK-SQL.md](BOOK-SQL.md) (SB.., SN, SQ) | the SQL book: sections, homes, terms, slips, the office and its tables, gate, splits |
 | [mock-reader.html](mock-reader.html) | the look of the reader; its text is sample text |
 
 If two files disagree, the owner is right and the other is a bug in the spec. The decisions F1-F13 are in [V5-FOUNDATIONS-PLAN.md](../V5-FOUNDATIONS-PLAN.md).
