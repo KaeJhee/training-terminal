@@ -331,7 +331,7 @@ step: The text grows in the shed. On the desk, there is still one ticket.
   stack sign "in the program"
   stack slate -> S
   heap S String "text=Fog till noon" write
-step: println! follows the ticket and shows the text.
+step: println! follows the ticket to the text.
   line: 5
   stack sign "in the program" read
   stack slate -> S read

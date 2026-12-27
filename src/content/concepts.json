@@ -655,7 +655,7 @@
   "dangling-reference": {"label": "a loan of something that is gone", "tier": "intermediate", "taught": [{"kind": "book", "ref": "exp.lifetimes", "probe": ""}]},
   "lazy-iterator": {"label": "the steps wait for the last one", "tier": "intermediate", "taught": [{"kind": "book", "ref": "int.iterators", "probe": "no step is taken that nobody has asked for"}]},
   "into-iter": {"label": "for x in row takes the row", "tier": "intermediate", "taught": [{"kind": "book", "ref": "int.iterators", "probe": "the loop takes the row for good"}]},
-  "accumulator": {"label": "the running value of a fold", "tier": "intermediate", "taught": [{"kind": "book", "ref": "int.fold", "probe": "The carried value has a grand name"}]},
+  "accumulator": {"label": "the running value of a fold", "tier": "intermediate", "taught": [{"kind": "book", "ref": "int.fold", "probe": "The carried value has a long name"}]},
   "field": {"label": "a labelled value inside a struct", "tier": "experienced", "taught": [{"kind": "book", "ref": "exp.structs", "probe": ""}]},
   "derive": {"label": "#[derive(...)] lets Rust write an impl", "tier": "experienced", "taught": [{"kind": "book", "ref": "exp.structs", "probe": ""}]},
   "constructor-function": {"label": "new is a function that builds a value", "tier": "experienced", "taught": [{"kind": "book", "ref": "exp.methods", "probe": ""}]},

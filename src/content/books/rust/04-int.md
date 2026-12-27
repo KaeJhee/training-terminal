@@ -1329,7 +1329,7 @@ println!("{}", all);
 22
 ```
 
-[[iter-fold|fold]] takes two things. The first is the start, here the 10 from yesterday. The second is a closure with two parameters: what you carry, and the next value. What the closure gives back is what you carry to the next pot. The `&` stands only in front of the `k`, because the pots are borrowed. The basket is your own. The carried value has a grand name, the [[accumulator]]. Often you see it as `acc`.
+[[iter-fold|fold]] takes two things. The first is the start, here the 10 from yesterday. The second is a closure with two parameters: what you carry, and the next value. What the closure gives back is what you carry to the next pot. The `&` stands only in front of the `k`, because the pots are borrowed. The basket is your own. The carried value has a long name, the [[accumulator]]. Often you see it as `acc`.
 
 ```widget scene id=carry follows=basket
 title: The basket goes along
