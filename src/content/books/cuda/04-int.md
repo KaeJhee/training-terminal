@@ -445,29 +445,34 @@ Alma's bill goes along her row and down the weekday column. Small times small, l
 
 ```widget scene id=row-times-column
 title: Four bills
-step: Alma's row, and the weekday column.
-  grid count 2x2 on=0,1
-  grid price 2x2 on=0,2
-  expr {2 * 3 + 1 * 4}
-step: First pair: 2 small ones at 3 coins.
-  grid count 2x2 on=0
-  grid price 2x2 on=0
+step: Alma's row. Below it the prices: slot 0 is a weekday, slot 1 a Sunday.
+  row order 2 1
+  row small 3 5
+  row large 4 6
+step: Small ones first: 2 of them, at 3 coins on a weekday.
+  row order 2!read 1
+  row small 3!read 5
+  row large 4 6
   expr {2 * 3} + 1 * 4
-step: Second pair: 1 large one at 4 coins. The bill is 10.
-  grid count 2x2 on=1
-  grid price 2x2 on=2
+step: Then the large one, at 4 coins. The bill is 10.
+  row order 2 1!read
+  row small 3 5
+  row large 4!read 6
   expr 2 * 3 + {1 * 4}
 step: The same row, and the Sunday column. That is another bill.
-  grid count 2x2 on=0,1
-  grid price 2x2 on=1,3
+  row order 2 1
+  row small 3 5!read
+  row large 4 6!read
   expr 2 * 5 + 1 * 6 = {16}
-step: Bert's row, weekdays.
-  grid count 2x2 on=2,3
-  grid price 2x2 on=0,2
+step: Now Bert's row, on a weekday.
+  row order 0 3
+  row small 3!read 5
+  row large 4!read 6
   expr 0 * 3 + 3 * 4 = {12}
-step: Bert on a Sunday. Four bills, and each one had its own row and column.
-  grid count 2x2 on=2,3
-  grid price 2x2 on=1,3
+step: Bert on a Sunday. Four bills, and each has its own row and column.
+  row order 0 3
+  row small 3 5!read
+  row large 4 6!read
   expr 0 * 5 + 3 * 6 = {18}
 ```
 
@@ -596,27 +601,21 @@ step: The team works on two rows of A and two columns of B. Tiles are 2 by 2.
 step: Round 0. Fetch the first tile of each, and wait.
   grid A 2x6 on=0,1,6,7
   grid B 6x2 on=0-3
-  lane team "fetches, then waits" wait
 step: Multiply from the tubs. Nobody walks.
   grid A 2x6 seen=0,1,6,7
   grid B 6x2 seen=0-3
-  lane team "adds to its bills"
 step: Round 1. In A the tile moves along, in B it moves down.
   grid A 2x6 on=2,3,8,9 seen=0,1,6,7
   grid B 6x2 on=4-7 seen=0-3
-  lane team "fetches, then waits" wait
 step: Multiply, and add that to the same bills.
   grid A 2x6 seen=0-3,6-9
   grid B 6x2 seen=0-7
-  lane team "adds to its bills"
 step: Round 2, the last tile of each.
   grid A 2x6 on=4,5,10,11 seen=0-3,6-9
   grid B 6x2 on=8-11 seen=0-7
-  lane team "fetches, then waits" wait
-step: Multiply once more. All four bills are complete.
+step: Multiply once more. All four bills are complete, and go on the wall.
   grid A 2x6 seen=0-11
   grid B 6x2 seen=0-11
-  lane team "writes its bills on the wall" write
 ```
 
 ### Which number is mine to fetch?
@@ -863,7 +862,7 @@ step: Down the column again: slots 0, 5, 10 and 15. Divide by 4, and the remaind
   lane rounds "1 round"
 ```
 
-Is it worth the fuss? If you only read along the rows, no. If you turn a sheet on its side, so that rows become columns, it can pay well.
+Is it worth the fuss? If you only read along the rows, no. Everybody has a door there. If you turn a sheet on its side, so that rows become columns, it can pay well.
 
 ```widget predict id=queue
 title: How long is the queue?
@@ -895,8 +894,7 @@ reject: int sheet[8][9]; => structure mismatch
 reject: __shared__ int sheet[8, 9]; => structure mismatch
 reject: __shared__ int sheet[8][9] => missing `;`
 coach: ^\s*int\b => Then every thread gets a table of its own.
-coach: ^\s*(?!__shared__\s)_*(shared|Shared|SHARED)_*\s => Small letters, and two underscores on each side.
-coach: = => No first values here.
+coach: ^\s*(?!__shared__\s)_*(shared|Shared|SHARED)_*\s => Two underscores on each side.
 coach: \[\s*8\s*\]\s*\[\s*8\s*\] => And the spare one?
 coach: \[\s*9\s*\]\s*\[\s*8\s*\] => That is a spare row. Rows stand first.
 coach: \[\s*9\s*\]\s*\[\s*9\s*\] => One spare column, and no spare row.
@@ -957,15 +955,20 @@ who_was_it<<<2, 4>>>(mail, 20);
 cudaDeviceSynchronize();
 for (int k = 0; k < 20; ++k) {
   std::cout << mail[k] << ' ';
+  if (k % 8 == 7) {
+    std::cout << '\n';
+  }
 }
 cudaFree(mail);
 ```
 
 ```output
-0 1 2 3 4 5 6 7 0 1 2 3 4 5 6 7 0 1 2 3
+0 1 2 3 4 5 6 7
+0 1 2 3 4 5 6 7
+0 1 2 3
 ```
 
-Each letter was done, and none of them twice. In the last round, only four people had something to do. The others found that `k` was past the end, and stopped. So the question in the `while` is a bounds check as well, and you need no other one.
+That is one line for each round. Each letter was done, and none of them twice. In the last round, only four people had something to do. The others found that `k` was past the end, and stopped. So the question in the `while` is a bounds check as well, and you need no other one.
 
 ```widget scene id=rounds
 title: Eight people, twenty letters

@@ -24,22 +24,17 @@ __global__ void postmark(
 title: Ten letters, three teams of four
 step: Twelve people, counted right through. count is 10.
   grid shift 3x4 groups=4 as=block on=0-11
-  box count int 10
 step: Place 1 of team 1 gets slot 5. That is below 10, so there is a letter.
   grid shift 3x4 groups=4 as=block on=5
-  box count int 10 read
   expr {5 < 10}
 step: Place 2 of team 2 gets slot 10. That is not below 10.
   grid shift 3x4 groups=4 as=block on=10
-  box count int 10 read
   expr {10 < 10}
 step: Barnaby gets 11. He puts his stamp away.
   grid shift 3x4 groups=4 as=block on=11
-  box count int 10 read
   expr {11 < 10}
 step: Ten letters are stamped, and the dog is not.
   grid shift 3x4 groups=4 as=block on=0-9 seen=10,11
-  box count int 10
 ```
 
 It has to be `<` and not `<=`. A hundred letters have the slots 0 to 99. With `<=` one person too many gets through, and we know who he meets.
@@ -253,12 +248,12 @@ Why not write 4? It would work on most computers. But `sizeof(int)` says what yo
 
 ```widget scene id=boxes-of-bytes
 title: A row of five ints
-step: Each cell is one byte. The first four make one int.
-  grid bytes 5x4 groups=4 on=0-3
+step: Each cell is one byte. A row of four makes one int.
+  grid bytes 5x4 on=0-3
 step: Five ints are 20 bytes.
-  grid bytes 5x4 groups=4 on=0-19
+  grid bytes 5x4 on=0-19
 step: Forget sizeof, and you ask for 5 bytes. That is one int and a crumb.
-  grid bytes 5x4 groups=4 on=0-4
+  grid bytes 5x4 on=0-4
 ```
 
 ```widget cell id=own-bytes
@@ -1007,7 +1002,7 @@ fixed: int seen = 0;
 why: The hall may be in the middle of it.
 ```
 
-When is it worth it? For a first version, or when it is hard to say which numbers will be needed where. You can always write the copies later.
+When is it worth it? For a first version, for trying things out, or when it is hard to say which numbers will be needed where. You can always write the copies later.
 
 ```widget cell id=one-key-only
 title: Room for both
@@ -1029,7 +1024,7 @@ reject: cudaMallocManaged(&mail, bytes) => missing `;`
 coach: ^\s*cudaMalloc\s*\( => That row is for the device only.
 coach: \(\s*mail => Say where the note lies: which sign?
 coach: ,\s*40\s*\) => In bytes, please.
-coach: ,\s*160\s*\) => The number has a name: bytes
+coach: ,\s*160\s*\) => Write bytes.
 coach: \(\s*bytes => The note first, then the size.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: From left to right: the call(where the note lies, bytes);
