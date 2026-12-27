@@ -157,9 +157,11 @@ if [ "$MODE" = full ]; then
     sleep 5
   done
   LOCK=$W; echo $$ >"$W/pid"
-  if curl -s -o /dev/null "http://127.0.0.1:$PORT/"; then
-    echo "port $PORT is in use; pass another: sh tools/suite.sh full 8771"; echo SUITE-FAIL; exit 2
-  fi
+  for p in "$PORT" $((PORT+1)); do
+    if curl -s -o /dev/null "http://127.0.0.1:$p/"; then
+      echo "port $p is in use (a full run takes two in a row); pass another: sh tools/suite.sh full 8771"; echo SUITE-FAIL; exit 2
+    fi
+  done
   lane G leak1; lane H leak2; lane I leak3; lane J guards1; lane K guards2; lane L guards3; lane M compiler; lane N browser
   if has_firefox; then lane O firefox; else echo "O. Firefox does not start here (set PLAYWRIGHT_BROWSERS_PATH): its checks run in CI only"; fi
   join
