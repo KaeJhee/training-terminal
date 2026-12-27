@@ -29354,6 +29354,8 @@
         if (data.indexOf('\x03') !== -1) this._abort();
         return;
       }
+      // Several lines at once from a keyboard's clipboard row or dictation (Firefox: a composition).
+      if (data.length > 1) data = data.replace(/\r?\n/g, '\r');
       if (this._beg) data = BeginnerFlow.paste(this, data);
       // Handle full ANSI sequences first (arrow keys, Home/End, Delete, etc.)
       // These arrive as multi-byte sequences. Order matters — check before per-char loop.

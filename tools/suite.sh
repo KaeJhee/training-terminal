@@ -131,6 +131,17 @@ browser() {
   stop
 }
 
+# The same page in Firefox, where one can start (CI runs this too).
+firefox() {
+  BROWSER=firefox; export BROWSER
+  P2=$((PORT+1)); $PY -m http.server "$P2" --bind 127.0.0.1 >"$LOGS/server2.log" 2>&1 & SERVER=$!
+  sleep 2
+  run node tests/answer_keys.mjs http://127.0.0.1:$P2/
+  run node tests/page_rows.mjs http://127.0.0.1:$P2/
+  stop
+}
+has_firefox() { node -e 'require(process.env.PLAYWRIGHT_MODULE).firefox.launch().then((b) => b.close(), () => process.exit(1))' >/dev/null 2>&1; }
+
 if [ "$MODE" = full ]; then
   [ -f "$PLAYWRIGHT_MODULE" ] || {
     echo "no Playwright at $PLAYWRIGHT_MODULE"
@@ -150,9 +161,10 @@ if [ "$MODE" = full ]; then
     echo "port $PORT is in use; pass another: sh tools/suite.sh full 8771"; echo SUITE-FAIL; exit 2
   fi
   lane G leak1; lane H leak2; lane I leak3; lane J guards1; lane K guards2; lane L guards3; lane M compiler; lane N browser
+  if has_firefox; then lane O firefox; else echo "O. Firefox does not start here (set PLAYWRIGHT_BROWSERS_PATH): its checks run in CI only"; fi
   join
 fi
-n=$(ls "$LOGS"/*.log | grep -vc server.log); bad=0; [ -f "$LOGS/failed" ] && bad=1
+n=$(ls "$LOGS"/*.log | grep -vc 'server2*.log'); bad=0; [ -f "$LOGS/failed" ] && bad=1
 
 grep -hE "^ *FAIL" "$LOGS"/*.log | head -20
 echo "files the build or a check changed (commit them, or find out why):"

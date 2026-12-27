@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wmrJe7JkYz9u0rX9NZpWtaMokE7r4dVVSpqCBUENYT8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cXk73QD2T3ZLUlcmW82BOohJhSe/OJbmX9HQmEj1IqU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -29349,6 +29349,8 @@ function stringifyArg(v) {
         if (data.indexOf('\x03') !== -1) this._abort();
         return;
       }
+      // Several lines at once from a keyboard's clipboard row or dictation (Firefox: a composition).
+      if (data.length > 1) data = data.replace(/\r?\n/g, '\r');
       if (this._beg) data = BeginnerFlow.paste(this, data);
       // Handle full ANSI sequences first (arrow keys, Home/End, Delete, etc.)
       // These arrive as multi-byte sequences. Order matters — check before per-char loop.

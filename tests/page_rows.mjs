@@ -295,13 +295,20 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
       const p = await open({}, { passed: true });
       await say(p, 'start sql');
       const clear = () => p.evaluate(() => window.__ghost.app._replaceBuffer(''));
-      await p.evaluate(() => { const t = window.__ghost.app.term.textarea, d = new DataTransfer(); d.setData('text/plain', 'SELECT 1\nFROM x'); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+      // Firefox gives a made event an empty clipboard: there only the real paste below counts.
+      if (name !== 'firefox') await p.evaluate(() => { const t = window.__ghost.app.term.textarea, d = new DataTransfer(); d.setData('text/plain', 'SELECT 1\nFROM x'); t.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
       await idle(p);
-      eq(fails, 'paste event', await buffer(p), 'SELECT 1\nFROM x');
+      if (name !== 'firefox') eq(fails, 'paste event', await buffer(p), 'SELECT 1\nFROM x');
       await clear();
-      if (name === 'chromium') {
-        await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-        await p.evaluate(() => navigator.clipboard.writeText('SELECT 2\nFROM y'));
+      if (name !== 'webkit') {
+        if (name === 'chromium') {
+          await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+          await p.evaluate(() => navigator.clipboard.writeText('SELECT 2\nFROM y'));
+        } else {
+          await p.evaluate(() => { const a = document.createElement('textarea'); a.id = 'copy-me'; a.value = 'SELECT 2\nFROM y'; document.body.append(a); a.select(); });
+          await p.keyboard.press('Control+C');
+          await p.evaluate(() => document.getElementById('copy-me').remove());
+        }
         await p.evaluate(() => window.__ghost.app.term.focus());
         await p.keyboard.press('Control+V'); await p.waitForTimeout(200); await idle(p);
         eq(fails, 'Ctrl+V', await buffer(p), 'SELECT 2\nFROM y');
