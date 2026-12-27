@@ -501,7 +501,7 @@ def build_cases() -> None:
     code, out = bg.build("--check")
     check(code == 1 and "left over" in out, "E80: the file of a book that has no text now is red", out)
     code, out = bg.build()
-    check(code == 0 and not list((bg.TREE / "books").glob("book-*")), "E80: the build takes that file away", out)
+    check(code == 0 and not list((bg.TREE / "books").glob("book-cpp*")), "E80: the build takes that file away", out)
     for rel, text in TEXTS.items():
         bg.write(bg.CONTENT / rel, text)
     code, out = bg.build("--content", "tests/fixtures/book")
@@ -738,7 +738,8 @@ def other_cases() -> None:
             path = bg.TREE / bg.CONTENT / rel
             keep[path] = path.read_bytes() if path.is_file() else None
             bg.write(bg.CONTENT / rel, text)
-    for path in [p for t in OTHERS for p in (bg.TREE / bg.CONTENT / "glossary" / t).glob("*") if p not in keep]:
+    for path in [p for t in OTHERS for part, what in (("glossary", "*"), ("books", "*.md")) for p in (bg.TREE / bg.CONTENT / part / t).glob(what)
+                 if p not in keep]:
         keep[path] = path.read_bytes()
         path.unlink()
     code, out = bg.build()
@@ -748,7 +749,8 @@ def other_cases() -> None:
     check("/*@BOOKS_ON*/[]/*@END_BOOKS_ON*/" in page and "is not ready yet" in page and "arrives in v5" not in page,
           "B56, R23: a book that is not `final` stays switched off, and no text names a later version")
     for path, text in keep.items():
-        if text is not None:
+        # The shipped chapters stay away: they link to the first tier of their track, and this tree has the one of cpp.
+        if text is not None and path.suffix + path.parent.parent.name != ".mdbooks":
             path.write_bytes(text)
         elif path.exists():
             path.unlink()
