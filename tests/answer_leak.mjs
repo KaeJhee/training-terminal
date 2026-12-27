@@ -901,10 +901,12 @@ def grade_one(code, setup, a, ran):
     finally:
         sys.stdout = old
 
-def limit_memory(mb):
-    # Past the limit Python raises MemoryError inside the code that asks for more.
+def set_limits(mb, seconds):
+    # Past the memory limit Python raises MemoryError inside the code that asks for more. The limit on processor
+    # time is for a process that nobody stops any more, because the test itself was killed: the system ends it.
     if sys.platform != "win32":
         import resource
+        resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds))
         try: resource.setrlimit(resource.RLIMIT_AS, (mb << 20, mb << 20))
         except (ValueError, OSError): pass          # macOS: the time limit alone
         return
@@ -921,11 +923,12 @@ def limit_memory(mb):
     k.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD]
     k.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
     info = Extended()
-    info.basic.flags, info.process = 0x100, mb << 20     # JOB_OBJECT_LIMIT_PROCESS_MEMORY
+    info.basic.flags, info.process = 0x102, mb << 20     # JOB_OBJECT_LIMIT_PROCESS_MEMORY and _PROCESS_TIME
+    info.basic.a = seconds * 10**7                       # in units of 100 ns
     job = k.CreateJobObjectW(None, None)
     if not (k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
             and k.AssignProcessToJobObject(job, k.GetCurrentProcess())):
-        sys.exit("no memory limit, error %d" % ctypes.get_last_error())
+        sys.exit("no limits, error %d" % ctypes.get_last_error())
 
 job = json.loads(sys.stdin.read())
 OUT = sys.stdout
@@ -934,7 +937,7 @@ def say(x):
     OUT.flush()
 
 # One line for each step: "ready", "ran" when the learner's code has ended, and [question, check, result].
-limit_memory(job["mb"])
+set_limits(job["mb"], job["cpu"])
 stuck, said = set(job["stuck"]), 0
 say("ready")
 for q in job["questions"]:
@@ -959,8 +962,10 @@ for q in job["questions"]:
 function findPython() {
   const names = process.platform === 'win32' ? ['python', 'python3', 'py'] : ['python3', 'python'];
   for (const n of names) {
-    const r = spawnSync(n, ['-c', 'import sys; print(sys.version_info[0])'], { encoding: 'utf8' });
-    if (r.status === 0 && String(r.stdout).trim() === '3') return n;
+    // The program itself, not its name: the name can be a launcher, and stopping that leaves Python running.
+    const r = spawnSync(n, ['-c', 'import sys; print(sys.version_info[0]); print(ascii(sys.executable))'], { encoding: 'utf8' });
+    const [major, exe] = String(r.stdout).trim().split(/\r?\n/);
+    if (r.status === 0 && major === '3') return exe && exe !== "''" ? (0, eval)(exe) : n;
   }
   return null;
 }
@@ -990,6 +995,7 @@ function checkPy(r, a) {
 
 const PY_LIMIT_MS = 5000;      // one grading; the page stops Python after 5 s too
 const PY_TOTAL_MS = 120000;    // one process with all its gradings; a normal one needs a few seconds
+const PY_CPU_S = 150;          // processor time of one process, for when this test is killed and cannot stop it
 const PY_LIMIT_MB = 512;       // one process; the page has no more than its tab gives it
 
 async function makePythonGrader() {
@@ -1075,7 +1081,7 @@ async function makePythonGrader() {
       end(left ? `exit ${codeNum}${signal ? ' ' + signal : ''}, ${left} question(s) without a result ${err.trim()}` : '');
     });
     child.stdin.end(JSON.stringify({
-      code, mb: PY_LIMIT_MB, stuck: [...stuck], drop: o.drop && o.drop(attempt) ? 1 : null,
+      code, mb: PY_LIMIT_MB, cpu: o.cpuS, stuck: [...stuck], drop: o.drop && o.drop(attempt) ? 1 : null,
       questions: order.map((i) => ({ i, from: got[i].length, checks: want[i] })),
     }));
   });
@@ -1085,7 +1091,7 @@ async function makePythonGrader() {
   // A grading that hits a limit does have a result: the page stops such code too, so it does not pass.
   let retries = 0;
   const gradeMany = async (code, qs, opt = {}) => {
-    const o = { limitMs: PY_LIMIT_MS, totalMs: PY_TOTAL_MS, ...opt };
+    const o = { limitMs: PY_LIMIT_MS, totalMs: PY_TOTAL_MS, cpuS: PY_CPU_S, ...opt };
     const want = qs.map(checksOf), got = want.map(() => []), stuck = new Set();
     let failed = '';
     for (let attempt = 0; ;) {
@@ -1112,13 +1118,14 @@ async function makePythonGrader() {
     const q = (setup) => ({ id: 'selftest', setup, assertion: { type: 'binding', name: 'x', value: 1 } });
     const three = [q('go = True'), q('go = False'), q('go = True\n')];
     const quick = { limitMs: 1000 };
-    const [mem, time, late, forged, tooLong, once, always] = await Promise.all([
+    const [mem, time, late, forged, tooLong, left, once, always] = await Promise.all([
       gradeMany('k = 2\nwhile k < 11:\n    kept.append([k] * 99)', [q('kept = []')], { limitMs: 10000 }),
       gradeMany('while go:\n    pass\nx = 1', three, quick),
       gradeMany('def slow():\n    while True: pass\nx = 1',
         [{ ...q(''), assertion: { type: 'call', call: 'slow()', expected: 1 } }, q('')], quick),
       gradeMany('import sys\nwhile True:\n    sys.__stdout__.write(\'"ran"\\n\')', [q('')], quick),
       gradeMany('import time\ntime.sleep(0.4)\nx = 1', Array.from({ length: 40 }, () => q('')), { limitMs: 20000, totalMs: 4000 }),
+      gradeMany('while True: pass', [q('')], { limitMs: 60000, cpuS: 1 }),
       gradeMany('x = 1', three, { limitMs: 20000, drop: (attempt) => !attempt }),
       gradeMany('x = 1', three, { limitMs: 20000, drop: () => true }),
     ]);
@@ -1129,6 +1136,7 @@ async function makePythonGrader() {
       ['a call without end', is(late, 'limit,ok')],
       ['a loop that prints "ran" for ever', is(forged, 'limit')],
       ['a process over its total limit', missing(tooLong) > 0 && /total limit/.test(tooLong[39].detail)],
+      ['a process that only the system can stop', missing(left) === 1 && /exit/.test(left[0].detail)],
       ['a result that is missing once', is(once, 'ok,ok,ok') && !missing(once)],
       ['a result that stays missing', is(always, 'ok,ok,missing') && missing(always) === 1],
     ].filter(([, ok]) => !ok).map(([what]) => what);
