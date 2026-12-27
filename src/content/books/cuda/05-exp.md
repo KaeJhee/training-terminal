@@ -84,6 +84,8 @@ accept: bool last = (threadIdx.x + 1) % 32 == 0;
 accept: bool last = threadIdx.x % 32 > 30;
 accept: bool last = threadIdx.x % 32 >= 31;
 accept: auto last = threadIdx.x % 32 == 31;
+accept: bool last = threadIdx.x % 32u == 31u;
+accept: bool last = threadIdx.x % 32 == 31 ? true : false;
 reject: bool last = threadIdx.x == 31; => structure mismatch
 reject: bool last = threadIdx.x / 32 == 31; => structure mismatch
 reject: bool last = threadIdx.x % 32 = 31; => structure mismatch
@@ -91,7 +93,7 @@ reject: bool last = threadIdx.x % 32 == 32; => structure mismatch
 reject: bool last = threadIdx.x % 32 == 31 => missing `;`
 reject: int last = threadIdx.x % 32 == 31; => structure mismatch
 coach: \b31\s*=(?!=)|32\s*=(?!=) => Ask with ==
-coach: /\s*(32|warpSize) => That gives the bench. Use %.
+coach: ^[^%]*/\s*(32|warpSize)\s*== => That gives the bench. Use %.
 coach: ==\s*32 => The last lane is 31.
 coach: ^\s*int\s+last => The task wants a bool.
 coach: threadIdx\s*(%|/|=|$) => threadIdx is a bundle. Pick x.

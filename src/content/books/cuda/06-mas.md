@@ -85,7 +85,7 @@ coach: __shfl_up => That one asks the lane in front.
 coach: __shfl_down\s*\( => The name ends in _sync now.
 coach: sync\s*\(\s*grams => First the mask.
 coach: ,\s*1\s*,\s*grams => First the variable, then the distance.
-coach: sync\s*\(\s*0x[fF]{1,7}\s*, => The mask has eight letters f.
+coach: sync\s*\(\s*0x([fF]{1,7}|[fF]{9,})\s*, => The mask has eight letters f.
 coach: grams\s*\[ => grams is one number, not a row.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: Fill this in: int next = __shfl_down_sync(mask, variable, distance);
@@ -814,14 +814,16 @@ key: wmma::fill_fragment(sums, 1.0f);
 accept: wmma::fill_fragment(sums, 1.0);
 accept: wmma::fill_fragment(sums, 1);
 accept: wmma::fill_fragment(sums, __float2half(1.0f));
+accept: wmma::fill_fragment(sums, half(1.0f));
+accept: wmma::fill_fragment(sums, (half)1.0f);
 accept: nvcuda::wmma::fill_fragment(sums, 1.0f);
 reject: wmma::fill_fragment(1.0f, sums); => structure mismatch
 reject: wmma::fill_fragment(sums, 0.0f); => structure mismatch
 reject: wmma::fill_fragment(sums, 1.0f) => missing `;`
 reject: sums = 1.0f; => structure mismatch
-coach: \(\s*1 => First the tile, then the value.
+coach: fragment\s*\(\s*1 => First the tile, then the value.
 coach: 0\.0 => The task wants ones.
-coach: ^\s*sums => No = here. One call fills it.
+coach: ^\s*sums.*= => No = here. One call fills it.
 coach: \)\s*$ => One mark is missing at the very end.
 miss: Fill this in: wmma::fill_fragment(tile, value);
 hint: sums was filled with 0.0f above.
@@ -1082,6 +1084,11 @@ accept: double bytes = (double)8 * n * n;
 accept: double bytes = 8LL * n * n;
 accept: double bytes = 8ll * n * n;
 accept: double bytes = (long long)n * n * 8;
+accept: double bytes = (long long)8 * n * n;
+accept: double bytes = (size_t)8 * n * n;
+accept: double bytes = 8 * 1.0 * n * n;
+accept: double bytes = static_cast<double>(n) * static_cast<double>(n) * 8;
+accept: double bytes = static_cast<double>(n) * static_cast<double>(n) * 8.0;
 reject: double bytes = 8 * n * n; => structure mismatch
 reject: double bytes = n * n * 8.0; => structure mismatch
 reject: double bytes = n * n * sizeof(double); => structure mismatch
