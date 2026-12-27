@@ -343,10 +343,10 @@ step: 0.5 fits exactly.
   row carton 0.5!write 0 0
 step: 0.1 is moved to the nearest stop, a tiny bit higher.
   line: 4
-  row carton 0.5 0.10000000149!write 0
+  row carton 0.5 0.1+!write 0
 step: Out comes what was stored, not what you typed.
   line: 6
-  row carton 0.5 0.10000000149!read 0
+  row carton 0.5 0.1+!read 0
   screen 0.10000000149011612
 ```
 
