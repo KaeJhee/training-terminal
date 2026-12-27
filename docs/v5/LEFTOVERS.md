@@ -10,7 +10,7 @@ App and engines
 2. **Done, 26 Dec 2026:** both replies meet their case. (Was: Two coach replies that miss their case: 2.2, and 2.6 `sum += ++k`.)
 3. **Done, 26 Dec 2026:** mirrored comparisons and legal commas count; swapped brackets, commas in a type, an attribute or `pub(crate)` and keywords as names do not (`tests/rust_variants.py`). (Was: RustEngine refuses right answers written the other way round where the language gives the same result, and the legal comma in `if let P { a, }` and `for P { a, } in`. Keys stay; a looser rule is attacked with malformed input first. No false accept is worth a true one.)
 4. **Done, 26 Dec 2026:** a second `start sql` loads the engine again (`tests/page_rows.mjs`, sqlretry). (Was: After a failed SQL load inside the book, `start sql` leaves the engine failed.)
-5. **Done, 26 Dec 2026:** the opening is split into steps. (Was: Opening the book is one long task (180 to 340 ms at 4x CPU slowdown). Split it, if it can be done inside the size budget.)
+5. **Done, 27 Dec 2026:** the opening is split into steps. Longest task at 4x CPU slowdown, median of 5, section 1.4: 90 ms at 375 px (was 260), 162 ms at 1280 px (was 202; the list of contents is in view there, so it is drawn with the page). (Was: Opening the book is one long task (180 to 340 ms at 4x CPU slowdown). Split it, if it can be done inside the size budget.)
 6. **Done, 26 Dec 2026:** baseline and run count the same. (Was: redteam_baseline: the C++ accepts could go from 280 to 281. Decide and settle the number.)
 7. **Done, 26 Dec 2026:** `100dvh`, with `100vh` as the fallback. (Was: The phone bottom bar with `100vh` (test_phone.md, Not done): use `100dvh` with the old value as fallback.)
 8. **Done, 26 Dec 2026:** `tests/page_rows.mjs`, iphone. (Was: The iPhone line of the lessons has no test.)
@@ -21,7 +21,7 @@ Content
 11. **Done, 26 Dec 2026:** compiled with g++ 13.3: a value from another box in braces is a warning. (Was: The g++ narrowing warning statement was never compiled.)
 12. **Done, 26 Dec 2026:** coach tables for the first five questions of every track, `src/content/coach/`. (Was: Other tracks have no `coach` for the first Introductory questions (LQ1 put that off; test_walk-b.md 2 shows why it matters).)
 Not tested so far
-13. The untested parts that the ten testers name at the end of v5out/blast/test_*.md (core questions beyond the first five as a learner, all 252 exam questions with wrong answers, hints of the 350 one by one, C++ exam facts, cheat sheets compiled, sprint, daily and map on phones, two tabs, full storage and private mode in Firefox and WebKit, contrast of borders and focus rings, a finished bank of 350).
+13. **Done, 26 Dec 2026:** tested in the second blast, and what was found is fixed. Not covered: taps on a phone for all 252 exam questions, and whether one question of a drawn exam gives away another. (Was: The untested parts that the ten testers name at the end of v5out/blast/test_*.md (core questions beyond the first five as a learner, all 252 exam questions with wrong answers, hints of the 350 one by one, C++ exam facts, cheat sheets compiled, sprint, daily and map on phones, two tabs, full storage and private mode in Firefox and WebKit, contrast of borders and focus rings, a finished bank of 350).)
 Needs a person, not an agent: a real phone, a real screen reader, a real beginner.
 
 ## Added after the first blast (merged 22 Dec 2026). What its agents declined, deferred or marked "v5.1". There is no v5.1: fix these too.
