@@ -117,8 +117,8 @@ Threads of a wave talk to each other, and the reader finds what an automatic por
 |---|---|---|---|---|---|---|---|
 | 4.1 | `int.lds-budget`<br>How big is the whiteboard? | Work out what fits into 64 KiB of LDS, and size a row for the narrowest wave. | lds-budget, constant-size, narrowest-wave | 240 | scene `sixty-four-k` (3 steps, `meter`): a row of 4,096 floats takes a quarter, two take half, five do not fit; cell (vary, plain C++): bytes to doubles; spot: a `__shared__` row whose size is a kernel argument (the compiler refuses) | `hip_int_01`, `hip_int_02` | predict: `64 * 1024 / sizeof(double)`, the doubles in 64 KiB (8192); choose: slots for a block of 128 that must suit waves of 64 and of 32 (4); choose: why `[blockDim.x / warpSize]` fails (the compiler does not know the number) |
 | 4.2 | `int.shuffles`<br>Your neighbour's card | Read a value from another lane, and say what a lane near the end gets. | lane-shuffle, shuffle-down, shuffle-width, lane-broadcast | 250 | scene `pass-it-down` (4 steps, two `row`s of eight): each lane reads from two lanes up; the last two keep their own; then lane 3 tells everybody; predict: what lane 7 of 8 gets from `__shfl_down(v, 1, 8)`; cell: read the value of the next lane into `next_card` | `hip_int_09` | predict: eight lanes hold 10 to 17, lane 2 reads at distance 3 (lane 5's value, 15); choose: what `__shfl(v, 0)` gives each lane (the value of lane 0); choose: whose values a shuffle can reach (those of its own wave; not the next wave; not the whole block) |
-| 4.3 | `int.reduction`<br>Sixty-four numbers, six steps | Add up a wave by halving the distance, and keep a value and its place together. | shuffle-reduction, arg-best | 280 | scene `halving` (5 steps, `row` of eight): distances 4, 2, 1; the right sum ends in lane 0; predict: rounds for 64 lanes (6); spot: a loop that starts at 16 on waves of 64 (`because: wrong result`, a whole program); spot: the value is swapped and its place is not (`because: danger`) | `hip_int_03` | predict: `64 / 2`, the first distance with waves of 64 (32); choose: which lane has the whole sum at the end (lane 0); choose: why value and place are shuffled in the same round (they must come from the same lane); spot: the loop that starts too low |
-| 4.4 | `int.votes`<br>Asking the bench and the stand | Ask one wave whether anybody says yes, and count the yeses of a whole block. | counting-barrier, any-vote, mask-argument | 230 | scene `two-questions` (4 steps, `grid ... as=wavefront`): `__any_sync` answers per wave, `__syncthreads_count` for the block; cell: `int all_dry` with `__all_sync` and `__activemask()`; block with `output`: a block of 128 in which only place 70 says yes: the first wave gets 0, the second something else, so the program prints `!= 0` | `hip_int_04`, `hip_int_05` | choose: who answers `__syncthreads_count` (every thread of the block); choose: what `__any_sync` gives (0 or not 0, not a count); choose: what the first argument of a `_sync` call says (which lanes take part); fill: the call that asks whether all say yes (`__all_sync`) |
+| 4.3 | `int.reduction`<br>Sixty-four numbers, six steps | Add up a wave by halving the distance, and keep a value and its place together. | shuffle-reduction, arg-best | 280 | scene `halving` (5 steps, `row` of eight): distances 4, 2, 1; the right sum ends in lane 0; predict: rounds for 64 lanes (6); spot: a loop that starts at 16 on waves of 64 (`because: danger`: a full wave cannot run on the stand-in, H-22); spot: the value is swapped and its place is not (`because: danger`) | `hip_int_03` | predict: `64 / 2`, the first distance with waves of 64 (32); choose: which lane has the whole sum at the end (lane 0); choose: why value and place are shuffled in the same round (they must come from the same lane); spot: the loop that starts too low |
+| 4.4 | `int.votes`<br>Asking the bench and the stand | Ask one wave whether anybody says yes, and count the yeses of a whole block. | counting-barrier, any-vote, mask-argument | 230 | scene `two-questions` (4 steps, `grid ... as=wavefront`): `__any_sync` answers per wave, `__syncthreads_count` for the block; cell: `int all_dry` with `__all_sync` and `__activemask()`; block with `output`: 2 blocks of 8 in which only card 14 says yes: the first wave gets 0, the second something else, so the program prints `!= 0` | `hip_int_04`, `hip_int_05` | choose: who answers `__syncthreads_count` (every thread of the block); choose: what `__any_sync` gives (0 or not 0, not a count); choose: what the first argument of a `_sync` call says (which lanes take part); fill: the call that asks whether all say yes (`__all_sync`) |
 | 4.5 | `int.trades`<br>Swap with a partner | Pair lanes with xor, and give every lane the full answer. | shuffle-xor | 190 | scene `partners` (4 steps, `row` of eight, `lane` pairs): groups of 8, 4 and 2 trade halves; everybody ends with the sum; predict: lane 5 stands in the upper half of its group of 8, who is its partner? (`5 - 4`, 1); block: the loop with `__shfl_xor_sync`; the sign `^` is not shown | none | predict: groups of 4, the partner of lane 6 (`6 - 2`, 4); choose: the difference to `__shfl_down` (every lane has the answer, not only lane 0) |
 | 4.6 | `int.hipify`<br>What the robot leaves behind | Read code that went through hipify, and find the masks and the 32s it kept. | hipify-tool, hex-ones, full-mask, hipify-limits | 250 | scene `robot` (4 steps, `screen`): a CUDA file, the names changed, a mask and a 31 still there, a finger on both; spot: `% 32` for the lane (`because: wrong result`, a whole program that prints the lane of place 40); spot: `0xffffffff` as a mask argument (the compiler refuses); cell: a `__shfl_down_sync` line gets its full mask | `hip_int_06` | choose: what `hipify-perl` does (it swaps names by pattern); spot: the leftover that compiles and is still wrong (`% 32`); choose: how many ones are in `0xffffffff` (32) |
 | 4.7 | `int.renamed`<br>Old names and new names | Choose the name that new code should use, and react to one special status. | renamed-error, deprecated-name | 170 | scene `phone-book` (3 steps, `table`): five CUDA names; the plain swap works for three; for two of them AMD has a better name, and the plain swap exists as well; the text asks: which name should new code use?; spot: `hipMallocHost` in new code (`because: warning`) | `hip_int_10` | choose: the name for "out of memory" that new code uses (`hipErrorOutOfMemory`; `hipErrorMemoryAllocation` still compiles and is the old name); choose: what "deprecated" means (it still compiles, new code should not use it); fill: the call that new code uses to give pinned memory back (`hipHostFree`) |
@@ -149,7 +149,7 @@ Whole-wave tricks, groups with a name, a port finished by hand, and a flag that 
 | # | Section id and title | Learning goal | Concepts | Words | Widgets and what each shows | Questions | Checkpoint |
 |---|---|---|---|---|---|---|---|
 | 6.1 | `mas.aggregation`<br>One trip to the tea hut | Replace 64 atomics by one, and still give every lane its own place. | wave-aggregation | 250 | scene `one-trip` (5 steps, `row`, `box`, `lane`): five lanes want tea; the leader asks for five in one go; the start comes back; it is passed along; start plus rank; the text works out the places of the five when the count stood at 40 (40 to 44); spot: the start not passed on (`because: danger`) | `hip_mas_01` | choose: atomics for one wave with 40 active lanes (1); predict: `100 + 3`, the place of the lane with rank 3 when the start is 100 (103); choose: who has the start before the shuffle (only the leader) |
-| 6.2 | `mas.scan`<br>Running totals along the bench | Give every lane the total of all lanes up to its own. | wave-scan, shuffle-up | 230 | scene `growing-reach` (5 steps, `row` of eight ones): distances 1, 2, 4; reach 2, 4, 8; predict: rounds for 64 lanes (6); block with `output`: the whole scan over 64 ones, places 0, 1, 2 and 63 printed; spot: the loop without the `if` for the lowest lanes (`because: wrong result`, that program: they add their own value again) | `hip_mas_08` | predict: the scan of 3 1 4, in plain C++ with a running sum (3 4 8); choose: what lane 0 gets from `__shfl_up(v, 1)` (its own value); choose: why the `if` is there (lanes below the distance have nobody to read from) |
+| 6.2 | `mas.scan`<br>Running totals along the bench | Give every lane the total of all lanes up to its own. | wave-scan, shuffle-up | 230 | scene `growing-reach` (5 steps, `row` of eight ones): distances 1, 2, 4; reach 2, 4, 8; predict: rounds for 64 lanes (6); block with `output`: the scan over 8 ones; spot: the loop without the `if` for the lowest lanes (`because: wrong result`, that program: they add their own value again) | `hip_mas_08` | predict: the scan of 3 1 4, in plain C++ with a running sum (3 4 8); choose: what lane 0 gets from `__shfl_up(v, 1)` (its own value); choose: why the `if` is there (lanes below the distance have nobody to read from) |
 | 6.3 | `mas.calls`<br>Same scarf, same group | Use the calls that work for a whole wave: one adds, one finds the lanes that hold what I hold. | reduce-call, match-lanes | 210 | scene `scarves` (4 steps, `row` of eight): red, blue, red, green; each lane gets the mask of its own colour; predict: the mask of a lane with a colour nobody else has (its own bit); cell: `long_way`, the largest of the whole numbers `metres` in the wave, with `__reduce_max_sync` | `hip_mas_06`, `hip_mas_07` | choose: which lanes get the result of `__reduce_add_sync` (all in the mask); choose: how many different masks when three colours are worn (3); choose: what `__reduce_add_sync` adds over (one wave; not the block; not the launch); fill: the call that finds the lanes with my value (`__match_any_sync`) |
 | 6.4 | `mas.templates`<br>A kernel with blanks | Launch a template kernel whose name has a comma. | template-kernel, template* | 180 | scene `comma-trouble` (3 steps, `expr`): the preprocessor cuts at the comma, two halves, the wrapper keeps them together; anatomy: `template <typename T, int Rows>`; spot: the launch without the wrapper (the compiler refuses) | `hip_mas_02` | choose: who cuts at the comma (the preprocessor, before C++ reads the line); choose: what the wrapper changes about the kernel (nothing); fill: the wrapper (`HIP_KERNEL_NAME`) |
 | 6.5 | `mas.tiles`<br>Groups with a name | Cut a block into tiles, and say when a tile is a wave. | cooperative-group, thread-tile, tile-size, element-type* | 200 | scene `cutting` (3 steps, `grid ... as=tile`): a block of 256, tiles of 64, then tiles of 16; anatomy: the line that makes a tile of 32; predict: tiles of 32 in a block of 256 (8) | `hip_mas_03` | choose: which of 16, 48 and 64 is no tile size (48); choose: where a tile of 64 is a whole wave (on GPUs with waves of 64); predict: `128 / 16`, the tiles of 16 in a block of 128 (8) |
@@ -369,7 +369,7 @@ Two sentences stay out because I could not find them confirmed: that LDS or `hip
 
 - H-20. **Kinds and outputs are those of every GPU book:** `body`, `item`, `program`, `danger` (B70), and an `output` that the stand-in works out in three orders (B72). There is no word `host-only` and there are no twins. A block is shown as `hip` even when it is plain C++; the text says so where it matters.
 - H-21. **Say where a number comes from.** The first output stands in `beg.own-place`, below two sentences: AMD's compiler has accepted the code; an ordinary processor worked out the numbers, with stand-ins for the threads. No text says that a GPU printed something. More outputs stand in `intro.copying`, `ama.lds`, `ama.atomics`, `int.votes` and `mas.scan`; a writer may add more.
-- H-22. **What the stand-in has not:** tiles, `hipGetDeviceProperties`, `hipDeviceGetAttribute`, `hipMemPrefetchAsync`, `hipStreamCreateWithFlags`, `hipMallocPitch`, `hipEventElapsedTime`, and any wave call or barrier that only some lanes reach. Sections about these have no output. Their numbers are plain C++ sums, and the reviewer reads the sentences against section 6.
+- H-22. **What the stand-in has not:** tiles, `hipGetDeviceProperties`, `hipDeviceGetAttribute`, `hipMemPrefetchAsync`, `hipStreamCreateWithFlags`, `hipMallocPitch`, `hipEventElapsedTime`, and any wave call or barrier that only some lanes reach. On Compiler Explorer it also cannot start a full wave whose lanes wait for each other (64 of them: "Resource temporarily unavailable"). So a program with a barrier, a vote or a shuffle uses blocks of 8 or fewer. That is a wave with 8 lanes in it, which HIP allows, and the text says so. Sections about these have no output. Their numbers are plain C++ sums, and the reviewer reads the sentences against section 6.
 - H-23. A `predict` prints one number, mask or place, or a short row.
 - H-24. `error=` texts come from `amdclang++` and have 8 characters or more. A warning is planned only where the pinned compiler gives one: the unread status, a deprecated name such as `hipMallocHost`, and a 64-bit mask that goes into 32 bits (the gate asks for `-Wshorten-64-to-32`).
 - H-25. Common text in front of every GPU block (never shown): the headers and `HIP_CHECK` of the question gate. `intro.errors` shows our own `HIP_CHECK` once, in full, and says that other projects write it otherwise. Sections that use tiles add `#include <hip/hip_cooperative_groups.h>` and `namespace cg = cooperative_groups;`; `mas.tiles` shows both lines.
@@ -612,15 +612,17 @@ int main() {
 16
 ```
 
-`int.votes`, one block of 128, place 70 says yes. The answer of a wave with a yes is "not 0", so the program turns it into 0 or 1:
+`int.votes`, 2 blocks of 8, so two waves that are not full; only card 14 says yes. The answer of a wave with a yes is "not 0", so the program turns it into 0 or 1:
 
 ```hip program probe id=two-questions
 __global__ void ask(int* wet) {
-  int place = threadIdx.x;
+  int before =
+      blockIdx.x * blockDim.x;
+  int my_card = before + threadIdx.x;
   int yes = __any_sync(
-      __activemask(), place == 70);
-  if (place % warpSize == 0) {
-    wet[place / warpSize] = yes != 0;
+      __activemask(), my_card == 14);
+  if (threadIdx.x == 0) {
+    wet[blockIdx.x] = yes != 0;
   }
 }
 
@@ -628,7 +630,7 @@ int main() {
   int* wet = nullptr;
   HIP_CHECK(hipMallocManaged(
       &wet, 2 * sizeof(int)));
-  ask<<<1, 128>>>(wet);
+  ask<<<2, 8>>>(wet);
   HIP_CHECK(hipDeviceSynchronize());
   std::cout << wet[0] << ' '
             << wet[1];
@@ -640,7 +642,7 @@ int main() {
 0 1
 ```
 
-`mas.scan`, 64 lanes that each hold 1. (Close to `hip_mas_08`: the writer checks it with the leak test, and renames or cuts it if it is refused.)
+`mas.scan`, a wave with 8 lanes that each hold 1; the far rounds change nothing here, and the text says so. (Close to `hip_mas_08`: the writer checks it with the leak test, and renames or cuts it if it is refused.)
 
 ```hip program probe id=scan-line
 __global__ void add_up(int* sums) {
@@ -659,19 +661,41 @@ __global__ void add_up(int* sums) {
 int main() {
   int* sums = nullptr;
   HIP_CHECK(hipMallocManaged(
-      &sums, 64 * sizeof(int)));
-  add_up<<<1, 64>>>(sums);
+      &sums, 8 * sizeof(int)));
+  add_up<<<1, 8>>>(sums);
   HIP_CHECK(hipDeviceSynchronize());
-  std::cout << sums[0] << ' '
-            << sums[1] << ' '
-            << sums[2] << ' '
-            << sums[63];
+  for (int i = 0; i < 8; i++) {
+    std::cout << sums[i] << ' ';
+  }
   HIP_CHECK(hipFree(sums));
 }
 ```
 
 ```output
-1 2 3 64
+1 2 3 4 5 6 7 8
+```
+
+`int.hipify`, the good version of the spot with `% 32`. The threads of this block do not wait for each other, so 64 of them are no trouble:
+
+```hip program probe id=lane-of-40
+__global__ void seat_no(int* lane) {
+  int place = threadIdx.x;
+  lane[place] = place % warpSize;
+}
+
+int main() {
+  int* lane = nullptr;
+  HIP_CHECK(hipMallocManaged(
+      &lane, 64 * sizeof(int)));
+  seat_no<<<1, 64>>>(lane);
+  HIP_CHECK(hipDeviceSynchronize());
+  std::cout << lane[40];
+  HIP_CHECK(hipFree(lane));
+}
+```
+
+```output
+40
 ```
 
 ### 7.4 What the compiler says to the planned mistakes
@@ -737,7 +761,7 @@ __global__ void t(int* out) { out[0] = __popc(__ballot(out[0] > 0)); }
 __global__ void t(unsigned long long* out) { int lane_no = 40; out[0] = 1 << lane_no; }
 ```
 
-```hip item probe id=m16 error="call to __device__ function"
+```hip item probe id=m16 error="no matching function for call to 'half_of'"
 __device__ float half_of(float shade) { return shade * 0.5f; }
 float t() { return half_of(4.0f); }
 ```
@@ -767,7 +791,7 @@ bool u(hipError_t e) { return e == hipErrorMemoryAllocation; }
 | 12, 13 | a mask in 32 bits; `__popc` on a 64-bit mask | **nothing** with these flags; with `-Wshorten-64-to-32` a warning: implicit conversion loses integer precision |
 | 14 | a plain 1 shifted by 40 | **nothing**; it compiles and is wrong |
 | 15 | 80 KiB in one `__shared__` row | error: local memory (81920) exceeds limit (65536); seen only when device code is built, so not by the gate |
-| 16 | the office calls a `__device__` helper | error: no matching function, or reference to a `__device__` function |
+| 16 | the office calls a `__device__` helper | error: no matching function for call to 'half_of' |
 | 17 | `hipFree` on pinned memory | **nothing** |
 | 18 | the plain swaps `hipFreeHost` and `hipErrorMemoryAllocation` | **nothing**; both are good code |
 
