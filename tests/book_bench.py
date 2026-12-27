@@ -666,13 +666,13 @@ def cell_rules(bench, w):
         for k, code in enumerate(w.get('reject', []), 1):
             yield f'{name} reject {k}', lambda k=k, code=code: f'reject {k} does the task: {code!r}' if fits(bench.cell(code)) else None
 
-        def reply(code, want):
+        def reply(code, starts):
             """What the reader sees (KINDS.cell in book-reader.js): Yes, a coach line, the error, or `miss`."""
             r = bench.cell(code)
             got = 'Yes' if fits(r) else next((say for rx, say in d.get('coach', []) if re.search(rx, code)), None) or (d.get('miss', '') if r['ok'] else r['error'])
-            return None if got.startswith(want) else f'[R81] {code!r} must get {want!r}, got: {got!r}'
-        for k, (code, want) in enumerate(typed_by_readers(bench.track).get(name, {}).items() if d['expect'] else (), 1):
-            yield f'{name} typed {k}', lambda code=code, want=want: reply(code, want)
+            return None if got.startswith(starts) else f'[R81] {code!r} must get {starts!r}, got: {got!r}'
+        for k, (code, starts) in enumerate(typed_by_readers(bench.track).get(name, {}).items() if d['expect'] else (), 1):    # not `want`: `fits` reads that
+            yield f'{name} typed {k}', lambda code=code, starts=starts: reply(code, starts)
     else:
         given = ['\n'.join(d['given'])] if d['given'] else []
         for k, code in enumerate([d['key'], *d['accept']]):
