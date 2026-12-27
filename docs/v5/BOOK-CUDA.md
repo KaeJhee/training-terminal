@@ -1206,7 +1206,7 @@ The rules, the keys and the fences are in [BOOK-CPP.md](BOOK-CPP.md) 9.1 and 9.2
 
 ## 11. One section in full
 
-`beg.own-place`, the section on which the rest stands. It has no output: a scene and a question about slots take the place of the printed result. In the predict, plain C++ stands in for one thread, because a predict has to print. @SAMPLE@
+`beg.own-place`, the section on which the rest stands. It has no output: a scene and a question about slots take the place of the printed result. In the predict, plain C++ stands in for one thread, because a predict has to print. On 27 December 2026 this text passed `book_gate.py --book cuda` with nvcc 12.9.1.
 
 ````markdown
 ## Everyone finds a slot {#beg.own-place}

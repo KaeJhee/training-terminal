@@ -954,6 +954,7 @@ The files, fences, widgets and rules are those of sections 2 to 8. These points 
 - B82. **HIP: 64 lanes.** `32`, `31` or `0xffffffff` beside the name of a lane, a mask or a wave is an error. Only a `spot` and a `danger` block may show that mistake.
 - B83. **More reasons in `because:`.** `wrong result` needs an `output`: what the code shows once the line is `fixed` (not in C++). `stops elsewhere`: the marked line is the mistake, and the program or the message stops at another one. `endless` (Python, SQL, JavaScript): the code never ends, and the fixed one does. A `fill` whose prompt says that something shows or prints needs an `output` too.
 - B84. **Borrowed ideas.** CUDA and HIP teach ideas that have their row in the map of C++ or CUDA (L-28: no second row). Their home in this book is a place on that row, `{"kind": "book", "ref": "hip:intro.memory", "probe": ""}`. K2, B28 and B63 read it as a place of the HIP book.
+- B85. **Probes.** Whoever writes a section also fills the empty `probe` of its book places in `concepts.json`: a few words that stand in the finished text and in no other section by accident. Until then K2 gives a notice, and a book with `final: true` gives an error.
 
 ### 9.2 The gate
 
