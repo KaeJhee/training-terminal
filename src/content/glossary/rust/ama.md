@@ -70,7 +70,7 @@ id: option
 term: Option
 also: options, Some, None, Option<i32>, missing value
 section: ama.option
-def: A value that may be missing. It is Some with the value in it, or None. Rust has no null: a type without Option always has its value.
+def: A value that may be missing. It is Some with the value in it, or None. Ordinary Rust has no null: a plain i32 always holds a number.
 example:
   let bun: Option<i32> = Some(2);
   println!("{:?}", bun);

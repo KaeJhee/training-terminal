@@ -127,7 +127,7 @@ id: arithmetic-operator
 term: plus, minus, times
 also: +, -, *, adding, sum, arithmetic
 section: beg.math
-def: The signs + for add, - for take away and * for multiply. Rust works out the right side first, then fills the box with the answer.
+def: The signs + for add, - for take away, * for multiply and / for divide. Rust works out the right side first, then fills the box with the answer.
 example:
   let mut tables = 6;
   tables = tables * 4;

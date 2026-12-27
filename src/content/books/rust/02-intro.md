@@ -120,8 +120,9 @@ reject: let share: f64 = (kilos / 4) as f64; => structure mismatch
 reject: let share: f64 = kilos as f64 / 4; => structure mismatch
 reject: let share: f64 = 2.5; => structure mismatch
 reject: let share: f64 = kilos as f64 / 4.0 => missing `;`
+coach: ^\s*let\s+kilos\b => kilos is there already. Start with let share
 coach: ^\s*share\b => A new box starts with let.
-coach: \(\s*kilos\s*/\s*4(\.0)?\s*\)\s*as => Too late. The .5 is gone before as gets its turn.
+coach: \(\s*kilos\s*/\s*4\s*\)\s*as => Too late. The .5 is gone before as gets its turn.
 coach: =\s*(2\.5|10) => True today. Let Rust divide the kilos.
 coach: =\s*\(\s*kilos\s+as\s+f64\s*/ => It runs, but Rust warns about the brackets.
 coach: share\s*:\s*(i32|f32|int|float)\b|\bas\s+(i32|u8|i64|int|float|double)\b => The type is f64.
@@ -296,6 +297,7 @@ reject: let flag = if wind > 8 { "red" }; => structure mismatch
 reject: if wind > 8 { "red" } else { "green" } => missing `;`
 reject: let flag = if wind > 8 { "green" } else { "red" }; => structure mismatch
 reject: let flag = if (wind > 8) { "red" } else { "green" }; => structure mismatch
+coach: ^\s*let\s+wind\b => wind is there already. Start with let flag =
 coach: ^\s*if\b => Start with the box: let flag =
 coach: \bmatch\b => Here, take an if.
 coach: \bflag\s*=\s*"|"\s*;\s*flag\b => Write let flag = once, in front of the if.
@@ -438,12 +440,15 @@ accept: println!("{0} sails at {1}", ferry, 8);
 accept: println!("{0} sails at 8", ferry);
 accept: println!("{} {}", ferry, "sails at 8");
 accept: print!("{} sails at 8\n", ferry);
+accept: print!("{}", ferry); println!(" sails at 8");
+accept: print!("{ferry}"); println!(" sails at 8");
 accept: print!("{ferry} sails at 8\n");
 reject: println!("Tern sails at 8"); => structure mismatch
 reject: println!("{} sails at {}", 8, ferry); => structure mismatch
 reject: println!("ferry sails at 8"); => structure mismatch
 reject: println!("{} sails at 8"); => structure mismatch
 reject: println!("{} sails at 8", ferry) => missing `;`
+coach: ^\s*let\s+ferry\b => ferry is there already. Start with println!
 coach: \bprintln\s*\( => The ! is missing.
 coach: \(\s*' => A text takes double quotes.
 coach: \bTern => The name should come from the box.
@@ -623,7 +628,7 @@ println!("{:?}", jetty);
 [3, 5, 7, 1]
 ```
 
-A row like this is a [[vec|Vec]], short for vector. You make one with `vec!` and square brackets. Round brackets by themselves make a tuple. All its values have the same type. (And yes, `vec!` is a macro. You can hear it.)
+A row like this is a [[vec|Vec]], short for vector. You make one with `vec!` and square brackets. Round brackets with commas in them make a tuple. All its values have the same type. (And yes, `vec!` is a macro. You can hear it.)
 
 To reach one value, write its place in square brackets behind the name. That number is the [[index]]. It starts at 0, as in a tuple. So the row has four values, and the last one stands at place 3. That feels odd for a day or two.
 
@@ -918,7 +923,7 @@ hint: Look at the seats. You add k, where they add 8.
 says: sum is 10 now.
 ```
 
-Last, the loop that everybody writes once. If your own program hangs like this, click on its window and press Ctrl and C together.
+Last, the loop that everybody writes once. If your own program hangs like this, click on its window and press Ctrl and C together. (On a Mac it is Ctrl too, not Cmd.)
 
 ```widget spot id=no-end
 title: He is still bailing
@@ -935,7 +940,7 @@ because: danger
 fixed: water -= 1;
 ```
 
-You can now write a loop that runs the right number of times and adds things up. Loops hide in many later questions, up to <<qid:rs_exp_09>>.
+You can now write a loop that runs the right number of times and adds things up. No question of this track makes you write one. But chapter 4 does the same rounds in a shorter way, and in <<qid:rs_exp_09>> you build a thing that a `for` can walk along.
 
 ```checkpoint
 predict: What does this print?
@@ -1072,6 +1077,10 @@ accept: fn change(paid: i32, price: i32) -> i32 { return paid - price; }
 accept: fn change(paid: i32, price: i32) -> i32 { -price + paid }
 accept: fn change(paid: i32, price: i32) -> i32 { let coins = paid - price; coins }
 accept: fn change(paid: i32, price: i32) -> i32 { -(price - paid) }
+accept: fn change(paid: i32, price: i32) -> i32 { let change = paid - price; change }
+accept: fn change(paid: i32, price: i32) -> i32 { let result = paid - price; result }
+accept: fn change(paid: i32, price: i32) -> i32 { let back = paid - price; back }
+accept: fn change(paid: i32, price: i32) -> i32 { let rest = paid - price; rest }
 accept: fn change(paid: i32, price: i32) -> i32 { let coins = paid - price; return coins; }
 reject: fn change(paid: i32, price: i32) -> i32 { paid - price; } => structure mismatch
 reject: fn change(paid: i32, price: i32) { paid - price } => structure mismatch
@@ -1092,7 +1101,9 @@ coach: \(\s*paid\s*,|,\s*price\s*\)\s*- => Each parameter needs its type, such a
 coach: \{\s*(return\s+)?price\s*-\s*paid => Turn it round.
 coach: paid\s*:\s*i32\s*;|paid\s*:\s*i32\s+price => A comma goes between them.
 coach: \{\s*paid\s*-\s*price\s*; => That ; throws the answer away.
-coach: \)\s*\{ => Announce the type of the answer with ->
+coach: \}\s*fn\s+main\b => Leave main out. Only change goes here.
+coach: ^[^{]*\{\s*let\s+(?!coins\b)\w+[^;]*paid\s*-\s*price\s*; => A box of your own may work. This page knows it as coins.
+coach: ^[^{]*\)\s*\{ => Announce the type of the answer with ->
 coach: println => Hand the coins back instead.
 coach: ^[^{]*$ => Braces go around what it does.
 coach: \{[^}]*$ => Close the { with a }
@@ -1238,6 +1249,8 @@ accept: fn ring(times: i32) -> () { println!("ding {}", times); }
 accept: fn ring(times: i32) { println!("ding {}", times) }
 accept: fn ring(times: i32) { print!("ding {}\n", times); }
 accept: fn ring(times: i32) { println!("ding {0}", times); }
+accept: fn ring(times: i32) { print!("ding "); println!("{}", times); }
+accept: fn ring(times: i32) { print!("ding "); println!("{times}"); }
 accept: fn ring(times: i32) { println!("{} {}", "ding", times); }
 reject: fn ring(times: i32) -> i32 { println!("ding {}", times); } => structure mismatch
 reject: fn ring(times) { println!("ding {}", times); } => structure mismatch
@@ -1420,8 +1433,11 @@ accept: let crew: i32 = match wind { 0 => 1, 1 | 2 | 3 | 4 | 5 => 2, _ => 4 };
 accept: let crew: i32 = match wind { 1..=5 => 2, 0 => 1, _ => 4 };
 accept: let crew: i32 = match wind { 0 => 1, 1..6 => 2, _ => 4 };
 accept: let crew: i32 = match wind { 0 => { 1 } 1..=5 => { 2 } _ => { 4 } };
+accept: let crew: i32 = match wind { 0 => { 1 }, 1..=5 => { 2 }, _ => { 4 } };
 accept: let crew: i32 = match wind { 0 => 1, 1..=5 => 2, other => 4 };
 accept: let crew: i32 = match wind { 0 => 1, 1..=5 => 2, n => 4 };
+coach: ^\s*let\s+wind\b => wind is there already. Start with let crew =
+coach: \bmut\b => Leave out mut.
 coach: ^\s*match\b => Start with the box: let crew =
 coach: =\s*if\b => Here, take a match.
 coach: match\s*\( => It runs, but Rust warns about the brackets.

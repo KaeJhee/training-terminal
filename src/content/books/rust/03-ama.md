@@ -101,7 +101,8 @@ coach: (^|;)\s*push => Whom do you mean? pots, then a dot.
 coach: pots\s*\[ => That place does not exist yet. Use push.
 coach: push\s*(=|\[|\d) => The value goes in round brackets.
 coach: push\s*\([^()]*, => push takes one value at a time.
-coach: pots\s*(\+|=) => A row has no such sign. Use push.
+coach: pots\s*\+ => A row has no such sign. Use push.
+coach: ^\s*pots\s*= => An = gives pots a new value. Let the old row grow, with push.
 coach: "\s*\d => No quotes.
 coach: push\s*\(\s*2\s*\)[\s\S]*push\s*\(\s*6 => First the 6, then the 2.
 coach: \)\s*(\n\s*)?pots => The first line needs its own ;
@@ -246,6 +247,11 @@ accept: let last_place: usize = pots.len() - 1; let last: i32 = pots[last_place]
 accept: let last_index: usize = pots.len() - 1; let last: i32 = pots[last_index];
 accept: let i: usize = pots.len() - 1; let last: i32 = pots[i];
 accept: let last: i32 = pots[pots.len() - 1usize];
+accept: let index: usize = pots.len() - 1; let last: i32 = pots[index];
+accept: let idx: usize = pots.len() - 1; let last: i32 = pots[idx];
+accept: let position: usize = pots.len() - 1; let last: i32 = pots[position];
+accept: let length: usize = pots.len(); let last: i32 = pots[length - 1];
+accept: let size: usize = pots.len(); let last: i32 = pots[size - 1];
 reject: let last = pots[2]; => structure mismatch
 reject: let last = pots[pots.len()]; => structure mismatch
 reject: let last = pots.len() - 1; => structure mismatch
@@ -253,6 +259,9 @@ reject: let last = pots[len - 1]; => structure mismatch
 reject: let last = pots[len(pots) - 1]; => structure mismatch
 reject: let last = pots[-1]; => structure mismatch
 reject: let last = pots[pots.len() - 1] => missing `;`
+coach: ^\s*let\s+pots\b => pots is there already. Leave that line out.
+coach: ^\s*let\s+(?!last\b)\w+\s*=[^;]*len\s*\(\s*\)[^;]*;\s*let\s+last\s*= => A second box may work. Name it end, and put pots.len() - 1 in it.
+coach: \.\s*get\s*\( => Square brackets fetch the value itself.
 coach: =\s*\(\s*pots|\[\s*\( => Rust warns about the outer brackets.
 coach: ^\s*last\b => A new box starts with let.
 coach: \bmut\b => Leave out mut.
@@ -263,7 +272,7 @@ coach: \.\s*len\s*\(\s*\)\s*\]\s*-\s*1 => The - 1 goes inside the square bracket
 coach: \[\s*pots\s*\.\s*len\s*\(\s*\)\s*\] => That is one step past the end.
 coach: =\s*pots\s*\.\s*len\s*\(\s*\)\s*-\s*1\s*;?\s*$ => That is the place. Now fetch the value there.
 coach: pots\s*\(\s*pots => A place goes in square brackets.
-coach: \.\s*(last|first|get)\b => Here, use len.
+coach: \.\s*(last|first)\b => Here, use len.
 coach: \]\s*$ => Only the ; is missing.
 miss: From left to right: pots, [, the length minus 1, ].
 hint: Put the two lines of far end together in one.
@@ -405,6 +414,7 @@ reject: let sign = println!("{} is open", place); => structure mismatch
 reject: let sign = format("{} is open", place); => structure mismatch
 reject: let sign: &str = format!("{} is open", place); => sign
 reject: let sign = format!("{} is open", place) => missing `;`
+coach: ^\s*let\s+place\b => place is there already. Start with let sign =
 coach: =\s*\(\s*format => Rust warns about the outer brackets.
 coach: ^\s*(format|sign)\b => Start with the box: let sign =
 coach: \bmut\b => Leave out mut.
@@ -589,7 +599,7 @@ piece: pot | the value | The pot to open.
 piece: { | the opening brace | These lines run if it fits.
 ```
 
-`Some(kilos)` is a pattern, like the ones in front of the arrows of a `match`. It does two jobs at once. It asks whether the pot is full, and it unpacks the value. `kilos` is a plain `i32`, so now you can count with it. After the closing brace, the name is gone. The pot itself is still there, and still full.
+`Some(kilos)` is a pattern, like the ones in front of the arrows of a `match`. It does two jobs at once. It asks whether the pot is full, and it unpacks the value. `kilos` is a plain `i32`, so now you can count with it. After the closing brace, the name is gone. The pot itself is still there. With a number in it, it is still full, too.
 
 And with an empty pot? Then the braces are skipped, without a word. If you want a word, add an `else`.
 
@@ -688,10 +698,13 @@ accept: let sold: i32 = match pot { None => 0, Some(k) => 2 * k };
 accept: let sold: i32 = match pot { Some(k) => k * 2, _ => 0 };
 accept: let sold: i32 = match pot { Some(k) => k + k, None => 0 };
 accept: let sold: i32 = match pot { Some(k) => { k * 2 } None => { 0 } };
+accept: let sold: i32 = match pot { Some(k) => { k * 2 } None => 0 };
+accept: let sold: i32 = match pot { None => 0, Some(k) => { k * 2 } };
+coach: ^\s*let\s+pot\b => pot is there already. Start with let sold =
 coach: =>\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(match|sold)\b => Start with the box: let sold =
 coach: \bmut\b => Leave out mut.
-coach: =\s*if\b => Here, take a match.
+coach: =\s*if\b|\bunwrap => Here, take a match.
 coach: match\s*\( => Rust warns about the brackets.
 coach: -> => The arrow here is =>
 coach: \b(some|none)\b => Capital letters: Some and None
@@ -757,7 +770,7 @@ println!("{}", dusk.unwrap_or(2));
 2
 ```
 
-[[unwrap-or|unwrap_or]] lifts the lid. Is there a value? Then you get it, without its pot. Is there none? Then you get the spare from the brackets. The spare has the same type as the value, so you hold a plain number either way. It is a `match` with two arms, in one word. The pot itself stays as it is: `dusk` is a `None` afterwards, too.
+[[unwrap-or|unwrap_or]] lifts the lid. Is there a value? Then you get it, without its pot. Is there none? Then you get the spare from the brackets. The spare has the same type as the value, so you hold a plain number either way. It is a `match` with two arms, in one word. A pot of numbers stays as it is: `dusk` is a `None` afterwards, too.
 
 ```widget scene id=spare follows=how-many-wait
 title: Two pots and one spare
@@ -833,6 +846,7 @@ reject: let crew = answer.unwrap_or(Some(2)); => structure mismatch
 reject: let crew = unwrap_or(answer, 2); => structure mismatch
 reject: let crew = answer.unwrap_or(3); => structure mismatch
 reject: let crew = answer.unwrap_or(2) => missing `;`
+coach: ^\s*let\s+answer\b => answer is there already. Start with let crew =
 coach: =\s*\(\s*answer => Rust warns about the outer brackets.
 coach: ^\s*(crew|answer)\b => Start with the box: let crew =
 coach: \bmut\b => Leave out mut.
@@ -877,8 +891,8 @@ choose: What is the text in `expect("no crew")` for?
 ```rust body id=ask-for-the-first
 let depths = vec![2.5, 4.0, 3.5];
 println!("{:?}", depths.first());
-let none: Vec<f64> = Vec::new();
-println!("{:?}", none.first());
+let empty: Vec<f64> = Vec::new();
+println!("{:?}", empty.first());
 ```
 
 ```output
@@ -959,20 +973,20 @@ fixed: println!("{:?}", mail.first());
 ```widget cell id=third-depth
 title: The third one, perhaps
 given: let depths = vec![2.5, 4.0, 3.5];
-task: Bind a variable named third to the third value of depths. Ask with get.
+task: Ask depths for its third value, with get. Bind a variable named third to the Option that comes back.
 ctx: fn _q()
 start: let third =
 key:
   let third: Option<&f64> =
       depths.get(2);
 accept: let third: Option<&f64> = depths.get(2usize);
-accept: let third: Option<&f64> = depths.iter().nth(2);
 reject: let third = depths.get(3); => structure mismatch
 reject: let third = depths[2]; => structure mismatch
 reject: let third = depths.get[2]; => structure mismatch
 reject: let third = get(depths, 2); => structure mismatch
 reject: let third = depths.get(2).unwrap(); => structure mismatch
 reject: let third = depths.get(2) => missing `;`
+coach: ^\s*let\s+depths\b => depths is there already. Start with let third =
 coach: =\s*\(\s*depths => Rust warns about the outer brackets.
 coach: ^\s*(third|depths)\b => Start with the box: let third =
 coach: \bmut\b => Leave out mut.
@@ -1132,6 +1146,15 @@ accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { retur
 accept: fn load_boat(people: i32) -> Result<i32, String> { if 8 < people { Err(String::from("full")) } else { Ok(people) } }
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err("full".to_owned()) } else { Ok(people) } }
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err("full".into()) } else { Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err(String::from("full")) } Ok(people) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err(String::from("full")) } else { return Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people); } else { return Err(String::from("full")); } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people); } Err("full".to_string()) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { return Ok(people); } Err(String::from("full")) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err("full".into()); } Ok(people) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { Err("full".to_string()) } else { Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { Ok(people) } else { Err("full".to_string()) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { match people { ..=8 => Ok(people), _ => Err(String::from("full")) } }
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people); } Err(String::from("full")) }
 accept: fn load_boat(people: i32) -> Result<i32, String> { match people > 8 { true => Err(String::from("full")), false => Ok(people) } }
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err("full") } else { Ok(people) } } => structure mismatch

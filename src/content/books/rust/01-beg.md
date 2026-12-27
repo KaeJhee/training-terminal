@@ -47,7 +47,7 @@ step: Now a text with a typo. One quote mark is gone, so the compiler stops. No 
 
 ### One typo stops everything
 
-You might expect the good half to run, up to the typo. It does not. The compiler reads the whole text before anything runs. One missing sign in the last line, and even the first line stays quiet.
+You might expect the good half to run, up to the typo. It does not. The compiler reads the whole text before anything runs. One missing quote mark in the last line, and even the first line stays quiet.
 
 That is strict. But a hole in a boat is best found on land.
 
@@ -58,8 +58,8 @@ choose: Who turns your text into a program?
   ( ) The screen | The screen only shows what a program puts on it.
   (x) The compiler | Yes. It reads your text, checks it and builds the program.
   ( ) You do, when you run it | Running comes later. By then the program must be there already.
-choose: A program has three lines. The last one has a typo. What does the first line put on the screen?
-  ( ) Its text, because the typo comes later | The compiler reads all three lines before any of them runs.
+choose: A program has three lines. In the last one, a quote mark is missing. What does the first line put on the screen?
+  ( ) Its text, because the mistake comes later | The compiler reads all three lines before any of them runs.
   (x) Nothing at all | Yes. No program was built, so nothing can run.
   ( ) Half of its text | Rust does not do halves here. Either there is a program, or there is none.
 ```
@@ -925,6 +925,9 @@ accept: if wind > 8 { println!("{}", "stay in"); }
 accept: if wind > 8 { print!("stay in\n"); }
 accept: if !(wind <= 8) { println!("stay in"); }
 accept: if wind > 8 { println!("stay in"); };
+accept: if !(wind < 9) { println!("stay in"); }
+accept: if wind <= 8 {} else { println!("stay in"); }
+accept: if wind < 9 {} else { println!("stay in"); }
 reject: if wind >= 8 { println!("stay in"); } => structure mismatch
 reject: if wind < 8 { println!("stay in"); } => structure mismatch
 reject: if (wind > 8) { println!("stay in"); } => structure mismatch
@@ -940,7 +943,7 @@ coach: \bwind\s*=\s*\d => One = stores. Ask with >
 coach: ==\s*9 => That is true at 9 only.
 coach: wind\s*>\s*9 => But 9 is above 8 too.
 coach: >=\s*8\b(?!\s*\+)|\b8\s*<= => That lets 8 itself through.
-coach: wind\s*<|\b[89]\s*> => That asks for less wind, not for more.
+coach: ^(?![^"]*\belse\b)\s*if\s+(wind\s*<|[89]\s*>)[^"]*" => That asks for less wind, not for more.
 coach: \bif\s+wind\s*\{ => What about the wind? Ask with > 8
 coach: ^\s*if\s+[^{;"]*; => A ; right after the question ends it there.
 coach: ^[^"]*\bthen\b => Rust has no then. Braces do that job.
