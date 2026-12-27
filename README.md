@@ -104,6 +104,8 @@ engine restarts. With text selected in the terminal, Ctrl+C copies.
   the page Content-Security-Policy limits connections to this site and the
   pinned Pyodide folder on jsDelivr. The JS grader uses `eval`, so
   `'unsafe-eval'` stays in the policy. Do not paste secrets into an answer.
+- **Python can reach the network.** Python code can use the network through
+  `import js`, and the page policy does not cover that worker.
 - **Rust, C++, CUDA and HIP are not compiled in the page.** CI compiles every key
   and every accepted variant, but a correct program written in a shape the
   canonical form does not cover can still be marked wrong. After three

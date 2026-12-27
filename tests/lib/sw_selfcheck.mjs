@@ -110,8 +110,8 @@ sees('a page that comes after the 4 s is stored for the next visit', await visit
 sees('an address with ?x=1 gets the stored page too', await visit(have, hang, 'http://x/?x=1'), { then: OLD });
 sees('a 503 is answered with the stored page', await visit(have, () => new Response('busy', { status: 503 })), { before: OLD, root: OLD });
 sees('a redirect (a sign-in page) is answered with the stored page', await visit(have, () => ({ ok: false, type: 'opaqueredirect', text: async () => 'login' })), { before: OLD, root: OLD });
-sees('a foreign page with status 200 is not stored', await visit(have, ok('<html><p>Sign in</p></html>')), { root: OLD });
-sees('a page that is cut off is not stored', await visit(have, cut), { root: OLD });
+sees('a foreign page with status 200 is not stored, and the stored page is shown', await visit(have, ok('<html><p>Sign in</p></html>')), { before: OLD, root: OLD });
+sees('a page that is cut off is not stored, and the stored page is shown', await visit(have, cut), { before: OLD, root: OLD });
 sees('no network: the stored page at once', await visit(have, dead), { before: OLD, root: OLD });
 sees('no network, an address that is not stored: the app', await visit(have, dead, 'http://x/other/'), { before: OLD });
 sees('a missing page of this site stays missing, and is not stored', await visit(have, () => new Response('not here', { status: 404 }), 'http://x/other/'), { before: 'not here', files: 2 });

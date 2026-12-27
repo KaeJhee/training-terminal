@@ -23,7 +23,7 @@
     },
     {
       "id": "cpp_bx_03", "group": "printing", "fmt": "fill_gap", "concepts": ["cout", "insertion-operator", "std-prefix"], "assumes": ["string-literal", "semicolon"],
-      "prompt": "Make this line show Wash bay free on the screen.",
+      "prompt": "Make this line show the words Wash bay free on the screen.",
       "code": ["[[1]]::cout [[2]] \"Wash bay free\";"],
       "blanks": [
         {"accept": ["std"], "label": "the toolbox"},

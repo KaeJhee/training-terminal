@@ -262,6 +262,8 @@ accept: struct FlourBag { int bought = 1000; int grams_left() const { return bou
 accept: struct FlourBag { int bought = 1000; int used = 250; auto grams_left() const { return bought - used; } };
 accept: struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { int left = bought - used; return left; } };
 accept: struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { return -used + bought; } };
+accept: struct FlourBag { int bought = 1000; int used = 250; const int grams_left() const { return bought - used; } };
+free: left
 accept: struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { return {bought - used}; } };
 reject: struct FlourBag { int bought = 1000; int used = 250; int grams_left() { return bought - used; } }; => should be `const`
 reject: struct FlourBag { int bought = 1000; int used = 250; const int grams_left() { return bought - used; } }; => should be `const`
@@ -509,6 +511,22 @@ accept: class Till { int notes_; int coins_; public: explicit Till(int notes, in
 accept: class Till { int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
 accept: class Till { private: int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
 accept: class Till { private: int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_{}; int coins_{}; };
+accept: class Till { public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_{}; int coins_{}; };
+accept: class Till { public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_{}; int coins_{}; };
+accept: class Till { public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_{}; int coins_{}; };
+accept: class Till { int notes_{}; int coins_{}; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_{}; int coins_{}; public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_{}; int coins_{}; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_{}; int coins_{}; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_ = 0; int coins_ = 0; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_ = 0; int coins_ = 0; public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_ = 0; int coins_ = 0; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_ = 0; int coins_ = 0; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_{0}; int coins_{0}; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_{0}; int coins_{0}; public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_{0}; int coins_{0}; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_{0}; int coins_{0}; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
 accept: class Till { public: Till(const int notes, const int coins) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; };
 reject: class Till { public: Till(int notes, int coins) { notes_ = notes; coins_ = coins; } private: int notes_; int coins_; }; => structure mismatch
 reject: class Till { public: void Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; }; => structure mismatch
@@ -530,6 +548,7 @@ coach: coins_\s*[({]\s*coins\s*[)}]\s*(;|\}|private|int) => Right behind the lis
 coach: Till\s*\([^()]*\)\s*\{ => The list goes between the ) and the {
 coach: \b(public|private)\s*[^:\s] => A colon goes behind public and private.
 coach: ^\s*struct\b => The task asks for a class.
+coach: notes_\s*[({]\s*notes\s*[)}]\s*,\s*coins_\s*[({]\s*coins\s*[)}][\s\S]*int\s+(notes|coins)_\s*[={(] => Leave out the start values here. The list brings the values.
 coach: \}\s*$ => One ; is missing, at the very end.
 miss: Below public: the constructor. Below private: the members.
 hint: Look at the constructor of the tin.
@@ -701,7 +720,7 @@ coach: ^[^"]*("[^"]*"[^"]*|)("[^"]*"[^"]*|)"[^"]*\bfloor\b[^"]*" => In quotes, f
 coach: "shut"\s*<<\s*floor => The space is missing.
 coach: <<\s*(floor|"\\n"|'\\n')\s*\} => The print line needs its own ;
 coach: \}\s*$ => One ; is missing, at the very end.
-coach: int\s+floor\s*(;|(=|\{)\s*[1-9]) => Let floor start at 0 here.
+coach: int\s+floor\s*(;|(=|\{)\s*-?\s*[1-9]) => Let floor start at 0 here.
 miss: First the member. Then ~Door() with its print line in braces.
 hint: The lamp does nearly the same.
 says: No more draughts.
@@ -979,6 +998,7 @@ accept: Money operator*(const Money& m, int n) { Money r; r.cents = m.cents * n;
 accept: Money operator*(const Money& m, int n) { Money r{m.cents * n}; return r; }
 accept: Money operator*(const Money& m, int n) { Money r = {m.cents * n}; return r; }
 accept: Money operator*(const Money& m, int n) { Money r = m; r.cents *= n; return r; }
+free: r
 accept: Money operator*(const Money& m, const int& n) { return {m.cents * n}; }
 reject: Money operator*(const Money& m, int n) { return {m * n}; } => structure mismatch
 reject: Money operator*(const Money& m, int n) { return m.cents * n; } => structure mismatch
@@ -1425,7 +1445,7 @@ accept: auto to_grams = [=](double kg) { return kg * 1000; };
 accept: auto to_grams = [&](double kg) { return kg * 1000; };
 accept: auto to_grams = [](double kg) { return (kg * 1000); };
 accept: auto to_grams = [](double kg) { double g = kg * 1000; return g; };
-accept: auto to_grams = [](double kg) { double grams = kg * 1000; return grams; };
+free: g
 accept: auto to_grams = [](double kg) { kg *= 1000; return kg; };
 accept: auto to_grams{[](double kg) { return kg * 1000; }};
 accept: const auto to_grams = [](double kg) { return kg * 1000; };

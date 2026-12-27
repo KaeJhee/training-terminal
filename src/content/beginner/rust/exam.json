@@ -63,7 +63,7 @@
     },
     {
       "id": "rs_bx_07", "group": "printing", "fmt": "fill_gap", "concepts": ["println"], "assumes": ["string-literal", "semicolon"],
-      "prompt": "This line should show Mind the step on the screen, but its start and its end are gone. Fill the gaps, marks included.",
+      "prompt": "This line should show the words Mind the step on the screen, but its start and its end are gone. Fill the gaps, marks included.",
       "code": ["[[1]](\"Mind the step\"[[2]]"],
       "blanks": [
         {"accept": ["println!", "print!"], "label": "the word that prints, with its mark"},
@@ -118,7 +118,7 @@
     },
     {
       "id": "rs_bx_12", "group": "printing", "fmt": "spot_mistake", "concepts": ["string-literal"], "assumes": ["println", "semicolon", "compiler"],
-      "prompt": "This line should show Slow lane, but the compiler stops. Which piece is wrong?",
+      "prompt": "This line should show the words Slow lane, but the compiler stops. Which piece is wrong?",
       "code": ["println!('Slow lane');"],
       "target": "token", "tokens": ["println!", "(", "'Slow lane'", ")", ";"], "answer": 3, "fix": "println!(\"Slow lane\");",
       "why": "In Rust, text goes between double quote marks. The single mark has another job.",

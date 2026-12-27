@@ -1,0 +1,71 @@
+{
+  "sql_intro_01": [
+    ["^\\s*--[^\\n]*\\s*$", "Everything after -- is a note that the computer skips. Take the -- away and your line counts."],
+    ["^\\s*(?![Ss][Ee][Ll][Ee][Cc][Tt]\\b)[A-Za-z]", "A question to a table starts with the word SELECT. Check the first word."],
+    ["^(?![\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b)", "FROM is missing. Behind it stands the table to look in."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s*[Ff][Rr][Oo][Mm]\\b", "Between SELECT and FROM stands what you want to see. The sign for all columns is a star."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s*\\*\\s*,", "The star already means every column. Nothing has to stand beside it."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s+(?!\\*)\\S", "All columns are wanted. The sign for that is a star, right behind SELECT."],
+    ["[Ff][Rr][Oo][Mm]\\b(?!\\s*[\\\"'`\\[]?[Cc][Uu][Ss][Tt][Oo][Mm][Ee][Rr][Ss]\\b)", "Check the name behind FROM. The task asks for customers, and the table has that name too."],
+    ["\\b([Ww][Hh][Ee][Rr][Ee]|[Ll][Ii][Mm][Ii][Tt])\\b", "The task wants every row. So nothing comes behind the name of the table."]
+  ],
+  "sql_intro_02": [
+    ["[“”‘’]", "Your keyboard typed curly quote marks. Code needs the plain ones: ' or \""],
+    ["^\\s*--[^\\n]*\\s*$", "Everything after -- is a note that the computer skips. Take the -- away and your line counts."],
+    ["^\\s*(?![Ss][Ee][Ll][Ee][Cc][Tt]\\b)[A-Za-z]", "A question to a table starts with the word SELECT. Check the first word."],
+    ["^(?![\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b)", "FROM is missing. Behind it stands the table to look in."],
+    ["[Ww][Hh][Ee][Rr][Ee][\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b", "FROM comes before WHERE: first the table, then the test."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s+(?!\\*)\\S", "All columns are wanted. The sign for that is a star, right behind SELECT."],
+    ["[Ff][Rr][Oo][Mm]\\b(?!\\s*[\\\"'`\\[]?[Mm][Ee][Cc][Hh][Aa][Nn][Ii][Cc][Ss]\\b)", "Check the name behind FROM. The task asks for mechanics, and the table has that name too."],
+    ["^(?![\\s\\S]*\\b[Ww][Hh][Ee][Rr][Ee]\\b)", "That gives every row of the table. WHERE keeps only the rows that pass a test."],
+    ["[Ww][Hh][Ee][Rr][Ee]\\s+'", "The column gets no quote marks. With them it is only a text."],
+    ["[Ww][Hh][Ee][Rr][Ee]\\b(?!\\s*(?:mechanics\\.)?[\\\"`\\[]?[Ss][Pp][Ee][Cc][Ii][Aa][Ll][Tt][Yy]\\b)", "Check the column behind WHERE. Its name is specialty, spelled as in the task."],
+    ["[Ss][Pp][Ee][Cc][Ii][Aa][Ll][Tt][Yy]\\s*['\\\"]", "The = is missing. It stands between the column and the text."],
+    ["[Ss][Pp][Ee][Cc][Ii][Aa][Ll][Tt][Yy]\\s*=+\\s*[A-Za-z]", "Engines is a text. Put it between two single quote marks."],
+    ["[Ss][Pp][Ee][Cc][Ii][Aa][Ll][Tt][Yy]\\s*=+\\s*'[^']*$", "The text has no quote mark at its end. Put a single one right behind it."],
+    ["'(?!Engines')[Ee][Nn][Gg][Ii][Nn][Ee][Ss]'", "Capitals count between quote marks. Write the text as the task does."],
+    ["[Ss][Pp][Ee][Cc][Ii][Aa][Ll][Tt][Yy]\\s*=+\\s*['\\\"](?!Engines['\\\"])", "The text is different from the one in the task. Compare it letter by letter, capitals and spaces too."]
+  ],
+  "sql_intro_03": [
+    ["^\\s*--[^\\n]*\\s*$", "Everything after -- is a note that the computer skips. Take the -- away and your line counts."],
+    ["^\\s*(?![Ss][Ee][Ll][Ee][Cc][Tt]\\b)[A-Za-z]", "A question to a table starts with the word SELECT. Check the first word."],
+    ["^(?![\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b)", "FROM is missing. Behind it stands the table to look in."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s*\\*", "A star brings every column. The task wants only one: write its name there."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s*[Ff][Rr][Oo][Mm]\\b", "Between SELECT and FROM stands the column that you want to see."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s+'", "With quote marks that is only a text, and it comes back once for each row. A column has none."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s+customers\\s+[Ff][Rr][Oo][Mm]", "The two names are the wrong way round. The column stands behind SELECT, the table behind FROM."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s+[^\\n]*,", "Only one column is wanted. So there is one name behind SELECT, and no comma."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\b(?!\\s*[Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]\\b)(?!\\s*(?:customers\\.)?[\\\"`\\[]?[Nn][Aa][Mm][Ee]\\b)", "Check the column behind SELECT. The task gives its name."],
+    ["[Ff][Rr][Oo][Mm]\\b(?!\\s*[\\\"'`\\[]?[Cc][Uu][Ss][Tt][Oo][Mm][Ee][Rr][Ss]\\b)", "Check the name behind FROM. The task asks for customers, and the table has that name too."],
+    ["\\b([Ww][Hh][Ee][Rr][Ee]|[Ll][Ii][Mm][Ii][Tt])\\b", "The task wants every row. So nothing comes behind the name of the table."]
+  ],
+  "sql_intro_04": [
+    ["^\\s*--[^\\n]*\\s*$", "Everything after -- is a note that the computer skips. Take the -- away and your line counts."],
+    ["^\\s*(?![Ss][Ee][Ll][Ee][Cc][Tt]\\b)[A-Za-z]", "A question to a table starts with the word SELECT. Check the first word."],
+    ["\\b[Ss][Uu][Mm]\\b", "SUM adds up values. The word that counts rows is COUNT."],
+    ["^(?![\\s\\S]*\\b[Cc][Oo][Uu][Nn][Tt])", "That shows rows. The task wants their number, so let COUNT do the counting."],
+    ["^(?![\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b)", "FROM is missing. Behind it stands the table to look in."],
+    ["[Cc][Oo][Uu][Nn][Tt]\\s*(\\*|[Ff][Rr][Oo][Mm])", "COUNT needs round brackets right behind it, with a star inside."],
+    ["[Cc][Oo][Uu][Nn][Tt]\\s*\\(\\s*([Vv][Ee][Hh][Ii][Cc][Ll][Ee][Ss]|[Rr][Oo][Ww][Ss])\\s*\\)", "A star goes between the round brackets. It means: every row."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s*\\*\\s*,|[Cc][Oo][Uu][Nn][Tt]\\s*\\([^)]*\\)\\s*,|,\\s*[Cc][Oo][Uu][Nn][Tt]", "One number is wanted, so only COUNT with its brackets stands behind SELECT."],
+    ["[Ff][Rr][Oo][Mm]\\b(?!\\s*[\\\"'`\\[]?[Vv][Ee][Hh][Ii][Cc][Ll][Ee][Ss]\\b)", "Check the name behind FROM. The task asks for vehicles, and the table has that name too."],
+    ["[Gg][Rr][Oo][Uu][Pp]\\s+[Bb][Yy]|[Ww][Hh][Ee][Rr][Ee]", "Every row counts here. So nothing comes behind the name of the table."]
+  ],
+  "sql_intro_05": [
+    ["[“”‘’]", "Your keyboard typed curly quote marks. Code needs the plain ones: ' or \""],
+    ["^\\s*--[^\\n]*\\s*$", "Everything after -- is a note that the computer skips. Take the -- away and your line counts."],
+    ["^\\s*(?![Ss][Ee][Ll][Ee][Cc][Tt]\\b)[A-Za-z]", "A question to a table starts with the word SELECT. Check the first word."],
+    ["^(?![\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b)", "FROM is missing. Behind it stands the table to look in."],
+    ["[Ww][Hh][Ee][Rr][Ee][\\s\\S]*\\b[Ff][Rr][Oo][Mm]\\b", "FROM comes before WHERE: first the table, then the test."],
+    ["[Ss][Ee][Ll][Ee][Cc][Tt]\\s+(?!\\*)\\S", "All columns are wanted. The sign for that is a star, right behind SELECT."],
+    ["[Ff][Rr][Oo][Mm]\\b(?!\\s*[\\\"'`\\[]?[Vv][Ee][Hh][Ii][Cc][Ll][Ee][Ss]\\b)", "Check the name behind FROM. The task asks for vehicles, and the table has that name too."],
+    ["^(?![\\s\\S]*\\b[Ww][Hh][Ee][Rr][Ee]\\b)", "That gives every row of the table. WHERE keeps only the rows that pass a test."],
+    ["[Ww][Hh][Ee][Rr][Ee]\\s+'", "The column gets no quote marks. With them it is only a text."],
+    ["[Ww][Hh][Ee][Rr][Ee]\\b(?!\\s*(?:vehicles\\.)?[\\\"`\\[]?[Mm][Aa][Kk][Ee]\\b)", "Check the column behind WHERE. Its name is make, spelled as in the task."],
+    ["[Mm][Aa][Kk][Ee]\\s*['\\\"]", "The = is missing. It stands between the column and the text."],
+    ["[Mm][Aa][Kk][Ee]\\s*=+\\s*[A-Za-z]", "Nissan is a text. Put it between two single quote marks."],
+    ["[Mm][Aa][Kk][Ee]\\s*=+\\s*'[^']*$", "The text has no quote mark at its end. Put a single one right behind it."],
+    ["'(?!Nissan')[Nn][Ii][Ss][Ss][Aa][Nn]'", "Capitals count between quote marks. Write the text as the task does."],
+    ["[Mm][Aa][Kk][Ee]\\s*=+\\s*['\\\"](?!Nissan['\\\"])", "The text is different from the one in the task. Compare it letter by letter, capitals and spaces too."]
+  ]
+}

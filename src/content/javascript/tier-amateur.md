@@ -130,8 +130,9 @@
   A <<bold>>loop<</bold>> runs the same lines again and again. This one adds up an array:
 
       <<amber>>const<</amber>> hours = [<<blue>>2<</blue>>, <<blue>>5<</blue>>, <<blue>>1<</blue>>]
+      <<amber>>const<</amber>> n = hours.length      <<dim>>// 3<</dim>>
       <<amber>>let<</amber>> sum = <<blue>>0<</blue>>
-      <<amber>>for<</amber>> (<<amber>>let<</amber>> i = <<blue>>0<</blue>>; i < hours.length; i++) {
+      <<amber>>for<</amber>> (<<amber>>let<</amber>> i = <<blue>>0<</blue>>; i < n; i++) {
           sum += hours[i]
       }
       console.<<amber>>log<</amber>>(sum)       <<dim>>// 8<</dim>>
@@ -140,7 +141,7 @@
   two of them:
 
       <<amber>>let<</amber>> i = <<blue>>0<</blue>>         make a counter
-      i < hours.length  go on?
+      i < n             go on?
       i++               add 1 to it
 
   The first part runs once, at the start. The question is asked before
@@ -160,8 +161,9 @@
   <<bold>>accumulator<</bold>>. It can also remember the best value so far:
 
       <<amber>>const<</amber>> prices = [<<blue>>40<</blue>>, <<blue>>15<</blue>>, <<blue>>30<</blue>>]
+      <<amber>>const<</amber>> end = prices.length
       <<amber>>let<</amber>> cheapest = prices[<<blue>>0<</blue>>]
-      <<amber>>for<</amber>> (<<amber>>let<</amber>> i = <<blue>>1<</blue>>; i < prices.length; i++) {
+      <<amber>>for<</amber>> (<<amber>>let<</amber>> i = <<blue>>1<</blue>>; i < end; i++) {
           <<amber>>if<</amber>> (prices[i] < cheapest) {
               cheapest = prices[i]
           }

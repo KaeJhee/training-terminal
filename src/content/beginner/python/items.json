@@ -101,7 +101,7 @@
       "fmt": "fill_gap",
       "concepts": ["print"],
       "assumes": ["string-literal"],
-      "prompt": "This line should show Lights on, but two small pieces are missing. Fill the two gaps.",
+      "prompt": "This line should show the words Lights on, but two small pieces are missing. Fill the two gaps.",
       "code": ["print[[1]]'Lights on'[[2]]"],
       "blanks": [
         {

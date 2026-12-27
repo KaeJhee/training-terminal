@@ -14,10 +14,10 @@ The draft is cheap; the check is the product. Finish with evidence: the command 
 | while working, before each commit | `sh tools/suite.sh quick` | Python, Node |
 | before a merge or push | `sh tools/suite.sh full 8771` | also Playwright with Chromium |
 
-- Success is a line that starts with `SUITE-OK`. Anything else is not green: for each line that is not `exit 0`, read `.tmp/suite/<its number>.log`.
+- Success is a line that starts with `SUITE-OK`. Anything else is not green: for each line that is not `exit 0`, read `.tmp/suite/<its name>.log` (`L4.log`).
 - `quick` leaves out the answer-leak check, which takes minutes. After a change to a lesson, hint, book or question run `node tests/answer_leak.mjs` too.
 - In a synced folder (OneDrive and the like) `full` tests a copy of the last commit in `~/.cache/ghost-training/check`, so commit first; the logs are there too.
-- The full run is long. Start it in the background, and give each checkout its own port.
+- The full run takes 10 minutes or more. Start it in the background, and give each checkout its own port. Its checks run side by side, so only one full run at a time works on a computer; the next one waits by itself.
 - The first full run on a computer fetches compiler answers from Compiler Explorer and keeps them. It may send only code that is in this repository.
 - The suite runs `build.py`. Commit the built files it changes together with their source.
 - g++, rustc, nvcc and ROCm run only in CI. After a push, wait until every job of the commit is green before calling it done.

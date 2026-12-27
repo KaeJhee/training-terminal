@@ -867,7 +867,7 @@ miss: Two bars with m: f64 between them, then the question.
 hint: A question with > gives a bool.
 ```
 
-You can now write a closure, let it read its surroundings, and send it off with `move`. <<qid:rs_int_08>> wants exactly that, and <<qid:rs_int_10>> has a closure with a captured number. Much later, <<qid:rs_mas_08>> puts several closures in one row.
+You can now write a closure, let it read its surroundings, and hand it its own copies with `move`. <<qid:rs_int_08>> wants exactly that, and <<qid:rs_int_10>> has a closure with a captured number. Much later, <<qid:rs_mas_08>> puts several closures in one row.
 
 ```checkpoint
 choose: What stands between the bars?

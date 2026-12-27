@@ -46,6 +46,7 @@ from qa_harness import (  # noqa: E402
     TEMPLATE_PATH,
     extract_alt_library,
     extract_rust_questions,
+    grade_pattern,
     mask_literals,
     normalize,
 )
@@ -178,6 +179,14 @@ def collect():
         qid, src, expect_ok = case[0], case[1], case[2]
         reason = case[4] if len(case) > 4 else None
         out.append(Variant(qid, 'var-accept' if expect_ok else 'var-reject', src, reason))
+    for src, _, same, reason in rust_variants.spot_texts():
+        out.append(Variant('rs_exp_03', 'var-accept' if same else 'var-reject', src, reason))
+    # What the grader says about one comma more, anywhere in a key, is what rustc says.
+    for tier in tiers.values():
+        for q in tier:
+            for src in rust_variants.key_commas(q['assertion']['structure']):
+                out.append(Variant(q['id'], 'var-accept' if grade_pattern(src, q).get('ok') else 'var-reject', src,
+                                   rust_variants.KEY_COMMA_OTHER.get(src)))
     # Same (qid, src) checked once; the strictest expectation wins.
     uniq = []
     for v in out:
@@ -204,7 +213,9 @@ def build_crate(variants):
         lines.append('mod v%d { // %s %s' % (idx, v.qid, v.kind))
         lines.append('#![allow(warnings)]')
         lines.append('macro_rules! gate_snippet { () => {')
-        lines.extend(wrap(v.qid, v.src).split('\n'))
+        # Two functions exported under one name do not fit into one crate.
+        src = re.sub(r'\bfn\s+relu\b', 'fn relu_%d' % idx, v.src) if 'no_mangle' in v.src else v.src
+        lines.extend(wrap(v.qid, src).split('\n'))
         lines.append('}; }')
         lines.append('gate_snippet!();')
         lines.append('}')
