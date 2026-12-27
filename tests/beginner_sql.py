@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The SQL Absolute Beginner tier, checked in sqlite3 with the page's own tables. tests/beginner_gate.py
+"""The SQL Absolute Beginner tier, checked in the page's own SQLite and tables. tests/beginner_gate.py
 runs the code of the items (docs/v5/ENGINEERING.md E94); this file has what is about SQL alone, and the
 requirements of docs/v5/LEARNING.md that need to run a learner's answer:
 
@@ -21,12 +21,13 @@ from __future__ import annotations
 
 import argparse
 import copy
+import functools
 import json
 import re
-import sqlite3
 import sys
 from pathlib import Path
 
+import page_sqlite as sqlite3
 from beginner_gate import Sql
 from beginner_python import PRAISE, TAG, bank, glossary_examples, glossary_stops
 
@@ -53,10 +54,15 @@ FACTS = [
 
 def answers(code: str, drawn: tuple = ()) -> list | None:
     """[(columns, rows)] for each query in `code`, or None when one does not run."""
+    return asked(code, tuple(drawn), SQL.site)
+
+
+@functools.cache        # the key of a question is asked again for every answer that is tried
+def asked(code: str, drawn: tuple, site: str) -> list | None:
     tables, rest = SQL.drawings([*drawn, *code.split("\n")])
     db = sqlite3.connect(":memory:")
     try:
-        db.executescript(SQL.site)
+        db.executescript(site)
         for name, (columns, rows) in tables.items():
             db.execute(f"CREATE TABLE {name} ({', '.join(columns)})")
             db.executemany(f"INSERT INTO {name} VALUES ({', '.join('?' * len(columns))})", rows)
@@ -162,6 +168,9 @@ def check(repo: Path, data: dict) -> tuple[list[str], str]:
             SQL.drawings(lines)                                             # stops the test when it cannot be read
         elif len(lines) == 1 and f"'{lines[0]}'" in re.search(r"\bmetaWords\s*=\s*\[(.*?)\]", template, re.S).group(1):
             continue                                                        # a word for the terminal
+        elif k == "empty-answer":                                           # the card about it has to show one
+            if not (got := answers(code)) or len(got) != 1 or got[0][1]:
+                out.append(f"[E94] glossary {k}: {code!r} does not run, or finds rows")
         elif not (got := answers(code)) or len(got) != 1 or not got[0][1]:
             out.append(f"[E94] glossary {k}: {code!r} does not run, or finds nothing")
 

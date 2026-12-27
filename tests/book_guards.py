@@ -438,7 +438,7 @@ def shipped_cases() -> None:
             ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
             ("a recap with a fence that is no text", INTRO, "One chapter ago, a loop was something on a jumper.",
              "```cpp body id=recap-code\nint one = 1;\n```\n\nOne chapter ago.", "[B15]"),
-            ("a cell without its last word", INTRO, "miss: From left to right: the cast", "says: From left to right: the cast", "[R81]")):
+            ("a cell without its last word", INTRO, "\nmiss: From left to right: the cast around rolls, the slash, trays, the semicolon.", "", "[R81]")):
         check(old in texts[rel], f"the shipped {rel} still holds {old!r}")
         rows = faults({**texts, rel: texts[rel].replace(old, new, 1)})
         check(any(says in x for x in rows), f"{says}: {what} is red in the shipped chapter", "\n".join(rows) or "no error")
@@ -501,7 +501,7 @@ def build_cases() -> None:
     code, out = bg.build("--check")
     check(code == 1 and "left over" in out, "E80: the file of a book that has no text now is red", out)
     code, out = bg.build()
-    check(code == 0 and not list((bg.TREE / "books").glob("book-*")), "E80: the build takes that file away", out)
+    check(code == 0 and not list((bg.TREE / "books").glob("book-cpp*")), "E80: the build takes that file away", out)
     for rel, text in TEXTS.items():
         bg.write(bg.CONTENT / rel, text)
     code, out = bg.build("--content", "tests/fixtures/book")
@@ -660,6 +660,12 @@ console.log([...reservedNames(loadPatternEngines(t).CppEngine, flattenTiers(load
                        (REPO / "docs" / "v5" / "BOOK-CPP.md").read_text(encoding="utf-8")).group(1)
     check(set(names.split()) == set(listed.split()), "B32: the names found in the bank are the list of the spec",
           str(set(names.split()) ^ set(listed.split())))
+    names = in_tree("node", "--input-type=module", "-e", """
+import { langFor } from './tests/lib/book_langs.mjs';
+import { reservedNames } from './tests/lib/book_leak.mjs';
+const key = 'class Crate:\\n    def __init__(self, kg):\\n        self.kg = kg\\n    def lift(self):\\n        return self.kg';
+console.log([...reservedNames(langFor('python', {}), [{ id: 'q' }], { q: [key] }).keys()].join(' '));""")[1]
+    check(sorted(names.split()) == ["Crate", "lift"], "B32: in Python the names of a key are reserved, `__init__` is not", names)
 
 
 # (track, rule, what is broken, old text in its 01-beg.md or book.json, new text, part of the message)
@@ -738,7 +744,8 @@ def other_cases() -> None:
             path = bg.TREE / bg.CONTENT / rel
             keep[path] = path.read_bytes() if path.is_file() else None
             bg.write(bg.CONTENT / rel, text)
-    for path in [p for t in OTHERS for p in (bg.TREE / bg.CONTENT / "glossary" / t).glob("*") if p not in keep]:
+    for path in [p for t in OTHERS for part, what in (("glossary", "*"), ("books", "*.md")) for p in (bg.TREE / bg.CONTENT / part / t).glob(what)
+                 if p not in keep]:
         keep[path] = path.read_bytes()
         path.unlink()
     code, out = bg.build()
@@ -748,7 +755,8 @@ def other_cases() -> None:
     check("/*@BOOKS_ON*/[]/*@END_BOOKS_ON*/" in page and "is not ready yet" in page and "arrives in v5" not in page,
           "B56, R23: a book that is not `final` stays switched off, and no text names a later version")
     for path, text in keep.items():
-        if text is not None:
+        # The shipped chapters stay away: they link to the first tier of their track, and this tree has the one of cpp.
+        if text is not None and path.suffix + path.parent.parent.name != ".mdbooks":
             path.write_bytes(text)
         elif path.exists():
             path.unlink()
@@ -799,6 +807,7 @@ def other_cases() -> None:
 
 def main() -> int:
     bg.make_tree()
+    bg.close_books()
     for part in ("books", "glossary"):      # the copy starts without the text of the C++ book: the samples take its place
         for f in (bg.TREE / bg.CONTENT / part / "cpp").glob("*.md"):
             f.unlink()

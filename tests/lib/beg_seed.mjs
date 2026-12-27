@@ -32,7 +32,7 @@ export function begSeed() {
   try { if (localStorage.getItem(KEY) === null) window.__begSeed(); } catch (_) {}
 }
 
-export function openBeginner(html, tracks) {
+export function openBeginner(html, tracks, books) {
   const hash = (page) => {
     const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
     if (scripts.length !== 1) throw new Error('expected one inline script, found ' + scripts.length);
@@ -40,7 +40,12 @@ export function openBeginner(html, tracks) {
   };
   const list = /\/\*@BEG_TRACKS\*\/.*?\/\*@END_BEG_TRACKS\*\//, was = hash(html);
   if (!list.test(html) || !html.includes(was)) throw new Error('the page has no BEG_TRACKS list, or its script hash is not in the CSP');
-  const open = html.replace(list, () => '/*@BEG_TRACKS*/' + JSON.stringify(tracks) + '/*@END_BEG_TRACKS*/');
+  let open = html.replace(list, () => '/*@BEG_TRACKS*/' + JSON.stringify(tracks) + '/*@END_BEG_TRACKS*/');
+  if (books) {   // also other open books; [] is the page before any book is `final`
+    const on = /\/\*@BOOKS_ON\*\/.*?\/\*@END_BOOKS_ON\*\//;
+    if (!on.test(open)) throw new Error('the page has no BOOKS_ON list');
+    open = open.replace(on, () => '/*@BOOKS_ON*/' + JSON.stringify(books) + '/*@END_BOOKS_ON*/');
+  }
   return open.replace(was, () => hash(open));
 }
 

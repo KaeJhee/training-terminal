@@ -112,7 +112,7 @@ jobs:
       - name: Beginner Python tier
         run: python3 tests/beginner_python.py
 
-      # v5.0: the same for SQL, in sqlite3 with the site's own tables.
+      # v5.0: the same for SQL, in the site's own SQLite and tables.
       - name: Beginner SQL tier
         run: python3 tests/beginner_sql.py
 
@@ -129,7 +129,7 @@ jobs:
         run: node tests/lesson_javascript.mjs
 
       # v5.0 (E94): the code of the beginner tiers that need only CPython,
-      # its sqlite3 or node is run and compared with what the items say. The job
+      # its SQLite or node is run and compared with what the items say. The job
       # `cpp` does C++.
       - name: Beginner code gate (Python, SQL, JavaScript)
         run: python3 tests/beginner_gate.py --track python,sql,javascript --rejects
@@ -152,7 +152,7 @@ jobs:
           PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.js" \
             node tests/answer_keys.mjs http://127.0.0.1:8765/
 
-      - name: The same answer keys and the page rows in Firefox (its workers differ from Chrome's)
+      - name: The same answer keys, the page rows and the ways in and out of a book in Firefox (its workers and clicks differ from Chrome's)
         shell: bash
         run: |
           set +e
@@ -161,7 +161,9 @@ jobs:
           keys=${PIPESTATUS[0]}
           node tests/page_rows.mjs http://127.0.0.1:8765/ 2>&1 | tee -a /tmp/firefox.out
           rows=${PIPESTATUS[0]}
-          if [ "$keys" -ne 0 ] || [ "$rows" -ne 0 ]; then
+          node tests/reader.mjs T1 T3 T4 T5 SHIPPED 2>&1 | tee -a /tmp/firefox.out
+          book=${PIPESTATUS[0]}
+          if [ "$keys" -ne 0 ] || [ "$rows" -ne 0 ] || [ "$book" -ne 0 ]; then
             { grep -A4 '^FAIL' /tmp/firefox.out || tail -25 /tmp/firefox.out; } | head -60 | sed 's/^/::error title=firefox::/'
             exit 1
           fi
@@ -250,7 +252,11 @@ jobs:
         run: |
           bad=0
           for t in python sql javascript rust cpp cuda hip; do
-            python3 tests/book_gate.py --book $t --dry-run || { bad=1; echo "::error title=book gate::the $t book fails its offline checks"; }
+            python3 tests/book_gate.py --book $t --dry-run > /tmp/book.out 2>&1 && ok=1 || ok=0
+            cat /tmp/book.out
+            [ $ok = 1 ] && continue
+            bad=1
+            { echo "the $t book fails its offline checks"; grep '^PROBLEM' /tmp/book.out || tail -5 /tmp/book.out; } | head -8 | sed 's/%/%25/g; s/^/::error title=book gate::/'
           done
           exit $bad
 

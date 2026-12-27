@@ -1,6 +1,6 @@
 {
   "title": "The C++ book",
-  "final": false,
+  "final": true,
   "common_words": ["type", "name", "object", "copy", "index", "run", "this"],
   "chapters": [
     {
@@ -51,7 +51,7 @@
       "sections": [
         {"id": "int.structs", "title": "Your own kind of box", "words": 310, "for": ["cpp_int_01"]},
         {"id": "int.member-functions", "title": "Functions that belong to a type", "words": 330, "for": ["cpp_int_03", "cpp_int_10"]},
-        {"id": "int.classes", "title": "Keeping the inside safe", "words": 380, "for": ["cpp_int_02"]},
+        {"id": "int.classes", "title": "Keeping the inside safe", "words": 410, "for": ["cpp_int_02"]},
         {"id": "int.lifetime", "title": "Clean-up you cannot forget", "words": 350, "for": ["cpp_int_06"]},
         {"id": "int.grids", "title": "A table in one row", "words": 310, "for": ["cpp_int_05"]},
         {"id": "int.operators", "title": "Teaching + to your type", "words": 290, "for": ["cpp_int_04"]},
@@ -83,14 +83,14 @@
         {"id": "mas.constexpr", "title": "Work done before the program runs", "words": 310, "for": ["cpp_mas_01"]},
         {"id": "mas.static-assert", "title": "Checks that cost nothing", "words": 250, "for": ["cpp_mas_02"]},
         {"id": "mas.type-traits", "title": "Asking about a type", "words": 300, "for": ["cpp_mas_04"]},
-        {"id": "mas.sfinae", "title": "Functions that step aside", "words": 350, "for": ["cpp_mas_03"]},
+        {"id": "mas.sfinae", "title": "Functions that step aside", "words": 370, "for": ["cpp_mas_03"]},
         {"id": "mas.alignment", "title": "Where data may sit", "words": 280, "for": ["cpp_mas_05"]},
         {"id": "mas.flat-index", "title": "Three numbers, one position", "words": 350, "for": ["cpp_mas_06"]},
         {"id": "mas.capacity", "title": "Room before you need it", "words": 270, "for": ["cpp_mas_07"]},
         {"id": "mas.views", "title": "Looking without copying", "words": 290, "for": ["cpp_mas_10"]},
         {"id": "mas.cache", "title": "Why loop order matters", "words": 350, "for": ["cpp_mas_09"]},
         {"id": "mas.simd", "title": "Eight at a time", "words": 330, "for": ["cpp_mas_08"]},
-        {"id": "mas.recap", "title": "Recap", "words": 175, "for": []}
+        {"id": "mas.recap", "title": "Recap", "words": 195, "for": []}
       ]
     }
   ]

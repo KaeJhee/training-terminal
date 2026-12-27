@@ -614,8 +614,10 @@ function nearCopyCheck(items) {
 function findPython() {
   const names = process.platform === 'win32' ? ['python', 'python3', 'py'] : ['python3', 'python'];
   for (const n of names) {
-    const r = spawnSync(n, ['-c', 'import sys; print(sys.version_info[0])'], { encoding: 'utf8' });
-    if (r.status === 0 && String(r.stdout).trim() === '3') return n;
+    // The program itself, not its name, which can be a launcher (see tests/answer_leak.mjs).
+    const r = spawnSync(n, ['-c', 'import sys; print(sys.version_info[0]); print(ascii(sys.executable))'], { encoding: 'utf8' });
+    const [major, exe] = String(r.stdout).trim().split(/\r?\n/);
+    if (r.status === 0 && major === '3') return exe && exe !== "''" ? (0, eval)(exe) : n;
   }
   return null;
 }

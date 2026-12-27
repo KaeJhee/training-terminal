@@ -15,8 +15,8 @@ term: data member
 also: data members, member variable, members
 section: int.structs
 def: A value inside a type of your own. It has a type and a name, and every object has one of its own. A dot reaches it.
-given: struct Tea { int cups = 1; };
 example:
+  struct Tea { int cups = 1; };
   Tea mine;
   mine.cups = 3;
   int seen = mine.cups;   // 3
@@ -38,9 +38,9 @@ id: object
 term: object
 also: objects, instance
 section: int.structs
-def: One thing made from a type, with values of its own. The type is the pad of forms, and an object is one form filled in.
-given: struct Cake { int candles = 8; };
+def: One thing made from a type, with values of its own. The type is the pad of slips, and an object is one slip filled in.
 example:
+  struct Cake { int candles = 8; };
   Cake small;
   Cake big{40};
   int fire = big.candles;   // 40
@@ -118,7 +118,7 @@ def: The part of a constructor between the colon and the body. It gives the memb
 kind: item
 example:
   struct Tray { int buns; int free;
-      Tray(int b) : buns(b), free(12 - b) {}
+      explicit Tray(int b) : buns(b), free(12 - b) {}
   };
 see: constructor, default-member-initialiser, explicit
 
@@ -163,7 +163,7 @@ id: destructor
 term: destructor
 also: destructors, dtor, destruction order, order of destruction
 section: int.lifetime
-def: The function that runs when an object goes away. Its name is `~` and the name of the type. Variables of one block go in turned-round order: the last one built is destroyed first.
+def: The function that runs when an object goes away. Its name is `~` and the name of the type. In one block, the order of destruction is turned round: the last one built is destroyed first.
 kind: item
 example:
   struct Lamp {
@@ -265,7 +265,7 @@ id: capture-list
 term: capture list
 also: captures, capture, capture by value @ exp.transform, capture by reference @ exp.transform
 section: int.lambdas
-def: The square brackets in front of a lambda. They name what it takes along from outside. A plain name packs a copy, and an `&` in front of the name packs the box itself. Empty brackets pack nothing.
+def: The square brackets in front of a lambda. They name what it takes along from outside. A plain name packs a copy: capture by value. An `&` in front of it packs the box itself: capture by reference. Empty brackets pack nothing.
 example:
   int tip = 2;
   auto pay = [tip](int coins) { return coins + tip; };

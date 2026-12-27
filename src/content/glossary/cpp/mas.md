@@ -117,8 +117,8 @@ term: padding
 also: padding bytes
 section: mas.alignment
 def: Bytes in an object that hold nothing. They push the next member to a place where it may start, or fill up the end.
-given: struct Tag { char row = 'a'; int no = 4; };
 example:
+  struct Tag { char row = 'a'; int no = 4; };
   // the gap is behind row
   std::size_t all = sizeof(Tag);   // 8
 see: alignment, sizeof, data-member
@@ -222,8 +222,8 @@ term: cache
 also: cache line, locality, loop order
 section: mas.cache
 def: Small, fast memory beside the processor. It takes in a whole cache line at a time, usually 64 bytes. Locality means using neighbours together. The loop order, which loop runs inside which, decides whether that happens.
-given: std::vector<double> readings{1.5, 2.5};
 example:
+  std::vector<double> readings{1.5, 2.5};
   double sum = 0.0;
   // neighbours, in order
   for (double x : readings) { sum += x; }
@@ -235,7 +235,7 @@ also: AVX, vector register, __m256
 section: mas.simd
 def: Single instruction, multiple data: one instruction works on several numbers. They sit side by side in a vector register. AVX is such a set of instructions, on processors from Intel and AMD. Its `__m256` holds eight floats.
 example:
-  float in[8] = {}, out[8];
+  float in[8] = {}, out[8] = {};
   __m256 one = _mm256_set1_ps(1.0f);
   _mm256_storeu_ps(out,
       _mm256_sub_ps(_mm256_loadu_ps(in), one));

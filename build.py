@@ -2585,7 +2585,7 @@ def _lint_options(l: BegLint, where: str, item: dict, exam: bool) -> None:
         at = f"{where} option {k}"
         if not l.keys(at, o, ("text",), ("ok",) if exam else ("ok", "why")) or not l.text(f"{at} text", o["text"]):
             continue
-        text = " ".join(o["text"].split())
+        text = re.sub(r"[^\S\n]+", " ", o["text"]).strip()      # two lines are another output than one
         if text in seen:
             l("E77.1", at, "the same text as another option, spaces aside")
         seen.add(text)
@@ -2902,6 +2902,11 @@ def beg_item_texts(item: dict) -> list[str]:
     for b in item.get("blanks", []):
         out += [b["label"], b.get("miss", "")] + [w["say"] for w in b.get("wrong", [])]
     return [t for t in out if t]
+
+
+def _option_lines(text: str) -> str:
+    """An output of several lines in an option: `hat ⏎ coat` is two lines on the page (R96)."""
+    return re.sub(r"\s*⏎\s*", "\n", text)
 
 
 def _is_prose(option: str) -> bool:
@@ -3595,6 +3600,22 @@ def sql_ordered(key: str) -> bool:
     return bool(re.search(r"\bORDER\s+BY\b", text.strip().rstrip(";").rpartition(";")[2], re.I))
 
 
+NUMBER_WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+
+
+def number_words(answer: str, rows: bool) -> list[str]:
+    """B77: in the SQL book a whole number may be typed as a word, and a number of rows with the word rows."""
+    if not re.fullmatch(r"\d{1,2}", answer) or int(answer) >= len(NUMBER_WORDS):
+        return []
+    word = NUMBER_WORDS[int(answer)]
+    out = [word, word.capitalize()]
+    if rows:
+        out = [f"{x}{end}" for x in (answer, *out) for end in ("", " row" if answer == "1" else " rows")][1:]
+        if answer == "0":
+            out += ["none", "None", "no rows", "No rows", "nothing", "Nothing"]
+    return out
+
+
 class BookParser:
     """Reads the text files of one book: `sections` hold what the reader page gets, and the flat
     lists `blocks`, `widgets`, `items`, `prose` and `texts` add line numbers and gate fields to the same."""
@@ -3809,13 +3830,13 @@ class BookParser:
         l, at, state = self.l, f"{name}:{n}", self.info[sec["id"]]
         words: list[str] = []
         attrs: dict[str, str] = {}
-        for key, quoted, bare, word in re.findall(r'([a-z]+)=(?:"([^"]*)"|(\S+))|(\S+)', info):
+        for key, quoted, single, bare, word in re.findall(r"""([a-z]+)=(?:"([^"]*)"|'([^']*)'|(\S+))|(\S+)""", info):
             if word:
                 words.append(word)
             elif key in attrs:
                 l("R70", at, f"`{key}=` is there twice")
             else:
-                attrs[key] = quoted or bare
+                attrs[key] = quoted or single or bare
         what = words[0] if words else ""
         code = [t.rstrip() for _, t in body]
         state["fences"].append(what)
@@ -4129,7 +4150,7 @@ class BookParser:
         for o in f.get("option", []):
             below = read_fields(l, f"{at} option", o.body, {"why": "1!"})
             text = o.value.removesuffix(" (x)")
-            choices = (choices or []) + [(text != o.value, text, below["why"][0].value if "why" in below else "")]
+            choices = (choices or []) + [(text != o.value, _option_lines(text), below["why"][0].value if "why" in below else "")]
         if choices is not None:
             right = [w for ok, _, w in choices if ok]
             if len(right) != 1 or any(k in f for k in ("answer", "accept", "wrong", "miss", "why")):
@@ -4200,6 +4221,9 @@ class BookParser:
                            "because": one("because"), "item": item, **({"asks": one("asks")} if "asks" in f else {}),
                            **({"output": "\n".join(f["output"][0].lines())} if "output" in f else {})})
         shown = {**item, **({"h": colour_code(code, self.track)} if code and kind != "fill" else {})}
+        if self.track == "sql" and kind == "predict" and choices is None:
+            more = number_words(item["expect"], one("asks") == "rows")
+            shown["accept"] = item["accept"] + [x for x in more if x not in item["accept"]]
         return {**shown, "given": colour_code(given, self.track)} if given else shown
 
     @staticmethod
@@ -4230,7 +4254,7 @@ class BookParser:
                 m = re.fullmatch(r"\(( |x)\) (.+)", r[1]) if kind in ("choose", "predict") else None
                 if m:
                     bits = split_bar(m.group(2))
-                    choices.append((m.group(1) == "x", bits[0], bits[1] if len(bits) == 2 else ""))
+                    choices.append((m.group(1) == "x", _option_lines(bits[0]), bits[1] if len(bits) == 2 else ""))
                 else:
                     rest.append(r)
             f = read_fields(l, f"{at} {kind}", rest, CHECK_KEYS[kind])
@@ -4476,7 +4500,8 @@ def lint_first_use(l: BookLint, p: BookParser, entries: list[dict], planned: dic
     # An entry that still names a beginner item was there before the book; B23 asks for its section in the end.
     texts += [(e["section"], f"{e['file']}:{e['line']}", e["def"]) for e in entries if e["section"] in homes]
     for sid, where, text in texts:
-        bare = RE_TERM_LINK.sub(" ", text)
+        # A section link shows its text; the id behind it (`exp.classes`) is no word that a reader sees.
+        bare = RE_SEC_LINK.sub(lambda m: m.group(3) or " ", RE_TERM_LINK.sub(" ", text))
         prose = re.sub(r"`[^`]*`", " ", bare)      # a word like `std::move` counts in backticks too
         for w, eid, place, home, rx in rows:
             if place > homes.get(sid, 0) and rx.search(bare if re.search(r"[^a-z ]", w) else prose):
@@ -4602,6 +4627,7 @@ def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
     core = [q for q in _QID_RE.findall(question_bank(template)) if q.startswith(BEG_PREFIX[track] + "_")]
     book = lint_book(track, home / "books" / track, core_ids=list(dict.fromkeys(core)), errors=errors, notices=[])
     if book:
+        book["final"] = book["final"] and home == content_dir      # with a borrowed plan it is a sample of a book
         titles = {**book_titles(src), **book_titles(content_dir)}      # a book links to the others too
         out = read_book(track, book, content_dir, Links(titles), concepts={},
                         valid_qids=extract_valid_qids(template) | beginner_item_ids(src), errors=errors, notices=[], fallback=src)

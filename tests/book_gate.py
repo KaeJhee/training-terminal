@@ -16,7 +16,7 @@ or more programs, and a rule says what each program must do:
 
   python tests/book_gate.py [--book cpp]                 local g++ (CI job `cpp`)
   python tests/book_gate.py --book rust                  local rustc; cuda: nvcc and g++; hip: amdclang++ and g++
-  python tests/book_gate.py --book python                CPython; sql: sqlite3 on the tables of the page; javascript: Node
+  python tests/book_gate.py --book python                CPython; sql: the page's SQLite on its tables; javascript: Node
   python tests/book_gate.py --godbolt [--cache DIR]      Compiler Explorer, gcc 13.3 (or the compiler of the track)
   python tests/book_gate.py --dry-run                    no compiler and no network
 
@@ -329,7 +329,7 @@ def item_cases(row):
         said = it['expect'] if 'expect' in it else next(o['text'] for o in it['options'] if o.get('ok'))
         said = ' '.join(said.split())
         shows = lambda res: ' '.join(res.get('stdout', '').split())
-        if 'options' in it and re.search(r'\berror\b|not compile', said):
+        if 'options' in it and re.search(r'\berrors?\b|not compile', said):
             # The words may also be what the program prints, so it runs first.
             seen = {}
             yield Case(name + ' as run', snippet(code, given), GO, lambda res: seen.update(
@@ -539,6 +539,10 @@ SELFTEST = [
      '```widget predict id=aa\nprompt: What?\ncode: std::cout << 7 / 2;\nanswer: 3.5\nwhy: Half.\n```'),
     ('predict an error', True, '```widget predict id=aa\nprompt: What?\ncode: int n = 7\noption: 7\n  why: That is not it.\n'
      'option: It is an error (x)\n  why: Yes.\n```'),
+    ('predict errors', True, '```widget predict id=aa\nprompt: What?\ncode: int n = 7\noption: 7\n  why: That is not it.\n'
+     'option: These are errors (x)\n  why: Yes.\n```'),
+    ('predict errors that are none', False, '```widget predict id=aa\nprompt: What?\ncode: int n = 7;\noption: 7\n  why: That is not it.\n'
+     'option: These are errors (x)\n  why: Yes.\n```'),
     ('predict an error that is none', False, '```widget predict id=aa\nprompt: What?\ncode: int n = 7;\noption: 7\n  why: That is not it.\n'
      'option: It is an error (x)\n  why: Yes.\n```'),
     ('predict an error in a function that is right', False, WIDGET + 'code: int twice(int n) { return n + n; }\noption: Nothing\n'

@@ -41,13 +41,16 @@ with tempfile.TemporaryDirectory() as tmp:
         for home in (SRC, texts):
             for f in (home / part / "cpp").glob("*.json" if home == SRC != texts else "*"):
                 shutil.copyfile(f, content / part / "cpp" / f.name)
+    if texts == FIXTURES / "book":      # two sections of the book, however far the real one is
+        plan = content / "books" / "cpp" / "book.json"
+        plan.write_text(json.dumps({**json.loads(plan.read_text(encoding="utf-8")), "final": False}), encoding="utf-8")
     others = [t for t in build.TRACKS if t != "cpp" and (texts / "books" / t / "book.json").is_file()] if args.all or texts != FIXTURES / "book" else []
     for part in ("books", "glossary"):
         for t in others:
             shutil.copytree(texts / part / t, content / part / t)
     (content / "beginner" / "index.json").write_text('{"v": 1, "ready": [], "open": []}', encoding="utf-8")
     # A real book links to the beginner items of its track, and only those of C++ have a fixture.
-    items = {q for t in others for f in (texts / "beginner" / t).glob("items.json") for q in re.findall(r'"id": "(\w+_beg_\d+)"', f.read_text(encoding="utf-8"))}
+    items = {q for t in others for f in (texts / "beginner" / t).glob("*.json") for q in re.findall(r'"id": "(\w+_(?:beg|bx)_\d+)"', f.read_text(encoding="utf-8"))}
     bundle, _, books = build.build_beginner(REPO, content, template, valid_qids=build.extract_valid_qids(template) | items,
                                             links=build.Links(build.book_titles(content)), errors=errors, notices=[])
 small = {}
