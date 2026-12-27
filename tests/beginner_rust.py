@@ -3,7 +3,7 @@
 E94) leaves open, and the requirements of docs/v5/LEARNING.md that need a learner's answer:
 
   E94     the code of each page and glossary example compiles and runs, and `// v` behind a println! is
-          what it prints; a `danger` example stops; options in words say what is printed
+          what it prints; an example with `error:` stops with that message; options in words say what is printed
   L-7     no glossary example passes a core question or item 10 (tests/answer_leak.mjs has the rest)
   L-17    item 10's key with the core question's name and value is rs_intro_01's key
   L-18    tests/coach_rows/rust.json: each wrong answer is refused and gets its text; one to item 10
@@ -42,16 +42,16 @@ def page_code(text: str) -> list[str]:
     return [x.strip() for x in text.split("\n") if x.startswith("      ") and is_code(x.strip())]
 
 
-def glossary(text: str) -> dict[str, tuple[str, bool]]:
-    """{entry: (its example, whether it has to stop)}"""
+def glossary(text: str) -> dict[str, tuple[str, str]]:
+    """{entry: (its example, the phrase of the message when it has to stop)}"""
     out = {}
     for entry in re.split(r"(?m)^(?=id:)", text)[1:]:
         m = re.search(r"(?m)^example:\n((?:  .*\n?)+)", entry)
-        out[entry.split("\n")[0][3:].strip()] = (re.sub(r"(?m)^  ", "", m.group(1)).strip("\n") if m else "", "\nkind: danger" in entry)
+        out[entry.split("\n")[0][3:].strip()] = (re.sub(r"(?m)^  ", "", m.group(1)).strip("\n") if m else "", (re.search(r"(?m)^error: *(.*)$", entry) or ["", ""])[1].strip())
     return out
 
 
-def commented(run, code: str, at: str, stops: bool = False) -> list[str]:
+def commented(run, code: str, at: str, stops: str = "") -> list[str]:
     """Runs `code`. A comment behind a println!, or alone on the line after it, states what it shows."""
     lines, said = [x for x in code.split("\n") if x.strip()], []
     for k, x in enumerate(lines):
@@ -60,7 +60,10 @@ def commented(run, code: str, at: str, stops: bool = False) -> list[str]:
             said.append(note and note.group(1).strip())
     r = run([], lines, [], True)
     if stops:
-        return [] if not r["ok"] else [f"[E94] {at}: marked `danger`, but it runs"]
+        number, phrase = re.match(r"(E\d{4} )?(.*)", stops).groups()
+        if r["ok"]:
+            return [f"[E94] {at}: has `error:`, but it runs"]
+        return [] if phrase in r["error"] and (number or "").strip() in r["error"] else [f"[E94] {at}: {r['error']}, without {stops!r}"]
     if not r["ok"]:
         return [f"[E94] {at}: {r['error']}"]
     if any(said) and said != r["stdout"].splitlines():
@@ -165,7 +168,8 @@ def selftest(data: dict, run) -> tuple[list[str], int]:
         ("E94", "a comment on a page that is not the result", swap("pages", "// keys: 10", "// keys: 9", "page-3.md")),
         ("E94", "a page whose code stops", swap("pages", "let mut key_total", "let key_total", "page-3.md")),
         ("E94", "a glossary example that stops", swap("glossary", "let mut tables", "let tables")),
-        ("E94", "a `danger` example that runs", swap("glossary", 'println("Tea");', 'println!("Tea");')),
+        ("E94", "an example with `error:` that runs", swap("glossary", 'println("Tea");', 'println!("Tea");')),
+        ("E94", "an example that stops with another message", swap("glossary", "error: E0384 cannot assign twice", "error: E0384 cannot borrow twice")),
         ("L-7", "a core answer in the glossary", swap("glossary", 'println!("Two eggs");', 'println!("Shop open");')),
         ("L-7", "item 10's answer in the glossary", swap("glossary", "let spoons = 8;", "let spare_count = 8;")),
         ("L-17", "an item 10 of another shape", lambda d: item(d, "rs_beg_10")["q"]["assertion"].update(structure="let mut spare_count = 8;")),

@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 from beginner_gate import Sql
-from beginner_python import PRAISE, TAG, bank, glossary_examples
+from beginner_python import PRAISE, TAG, bank, glossary_examples, glossary_stops
 
 REPO = Path(__file__).resolve().parent.parent
 TIER = REPO / "src" / "content" / "beginner" / "sql"
@@ -152,11 +152,13 @@ def check(repo: Path, data: dict) -> tuple[list[str], str]:
             out.append(f"[E94] {at}: does not say {says.format(WORDS[number])!r}, which is what the tables say")
         if want is NAMES and " and ".join(", ".join(got[0]).rsplit(", ", 1)) not in says or want not in (COUNT, NAMES, shown(got)):
             out.append(f"[E94] {at}: {says!r} is not true: {got}")
-    examples = glossary_examples(data["glossary"])
+    examples, stops = glossary_examples(data["glossary"]), glossary_stops(data["glossary"])
     template = (repo / "src/index.template.html").read_text(encoding="utf-8")
     for k, code in examples.items():
         lines = code.strip().split("\n")
-        if any(SQL.RULER.fullmatch(x) for x in lines):
+        if k in stops:                                                      # book_gate.py compares the message
+            out += [f"[E94] glossary {k}: has an `error:` line, but it runs"] if answers(code) is not None else []
+        elif any(SQL.RULER.fullmatch(x) for x in lines):
             SQL.drawings(lines)                                             # stops the test when it cannot be read
         elif len(lines) == 1 and f"'{lines[0]}'" in re.search(r"\bmetaWords\s*=\s*\[(.*?)\]", template, re.S).group(1):
             continue                                                        # a word for the terminal
@@ -231,6 +233,7 @@ def selftest(repo: Path, data: dict) -> tuple[list[str], int]:
         ("E94", "a query on a page that finds nothing", page("page-3.md", "'Lamp';", "'lamp';")),
         ("E94", "a wrong number in a text", lambda d: item(d, 2).update(why=item(d, 2)["why"].replace("six", "seven"))),
         ("E94", "a glossary example that stops", glossary("SELECT total_cost FROM", "SELECT cost FROM")),
+        ("E94", "an example with `error:` that runs", lambda d: d.update(glossary=re.sub(r"(?m)(^example:\n  SELECT .*\n(?:  .*\n)*)", r"\1error: no such column\n", d["glossary"], count=1))),
         ("L-7", "a core answer in the glossary", glossary("SELECT * FROM vehicles;", "SELECT * FROM customers;")),
         ("L-7", "item 10's answer in the glossary", glossary("SELECT make FROM vehicles;", "SELECT model FROM vehicles;")),
         ("L-23", "an item 10 of another shape", lambda d: item(d, 10)["q"].update(expected_query="SELECT model, year FROM vehicles;")),
