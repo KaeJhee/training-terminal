@@ -208,6 +208,7 @@ given:
     ones<<<1, 32>>>(out);
     cudaDeviceSynchronize();
     std::cout << out[0];
+    cudaFree(out);
   }
 code:
   __global__ void ones(int* out) {
@@ -807,7 +808,7 @@ given:
   wmma::fragment<wmma::accumulator,
     16, 16, 16, half> sums;
 task: Put 1.0f in every place of sums.
-ctx: fn __global__ void _q()
+ctx: fn __device__ void _q(wmma::fragment<wmma::accumulator, 16, 16, 16, half>& sums)
 start: wmma::
 key: wmma::fill_fragment(sums, 1.0f);
 accept: wmma::fill_fragment(sums, 1.0);
@@ -946,7 +947,7 @@ given:
   wmma::fragment<wmma::accumulator,
     16, 16, 16, float> sums;
 task: Store sums in the memory that float* out_tile leads to. The rows there are 16 elements apart, and they lie row after row.
-ctx: fn __global__ void _q(float* out_tile)
+ctx: fn __device__ void _q(float* out_tile, wmma::fragment<wmma::accumulator, 16, 16, 16, float>& sums)
 start: wmma::store_matrix_sync(
 key:
   wmma::store_matrix_sync(
