@@ -932,7 +932,7 @@ Chapter themes (drawn from the present tier lessons, with the from-zero chapter 
 | hip | why a GPU, CUDA and HIP side by side, arrays and pointers, waves of threads | runtime API, launching, errors, wavefronts | 64-bit masks, streams, symbols, atomics | LDS, shuffles, what hipify leaves | events, lane masks, ranks | wave scans, cooperative groups, LDS budgets |
 
 - B55. CUDA and HIP assume only C++ Absolute Beginner and Introductory (F4). So their first chapter teaches the array, the pointer, `p[i]` and `const float*` from zero, and may link to `cpp:ama.pointers` but not lean on it.
-- B56. Until a book is `final`, `book` in its track says "The <track> book is not ready yet. These are its lessons:" and opens the lessons (C7, R23). No text names a later version. No empty book file ships.
+- B56. Until a book is `final`, `book` in its track prints the lessons and then says "The <track> book is not ready yet. Its lessons are above." (C7, R23). No text names a later version. No empty book file ships.
 - B57. A section id that means the same in two tracks uses the same slug (`beg.variables`, `beg.decisions`, `beg.errors`), so that the books can link to each other: `<<sec:python:beg.variables|the Python book>>`. A link to a book that is not switched on is plain text on the page.
 
 ### 9.1 What is different for a writer

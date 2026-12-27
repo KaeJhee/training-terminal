@@ -111,7 +111,7 @@ coach: ^\s*(struct|class)\s+bun\b => Capitals count: Bun.
 coach: \b(double|float)\b => The grams are whole here: int.
 coach: ^\s*(struct|class)\s+Bun\s*(=|\() => Behind the name come the braces, and nothing before them.
 coach: grams\s*(=\s*60|=?\s*\{\s*60\s*\})?\s*\} => The line inside needs its own ;
-coach: grams\s*;[\s\S]*\bBun\s*\( => That can work too. Here, write the default right behind the member.
+coach: grams\s*;[\s\S]*\bBun\s*\(\s*\)[^;]*\b60\b => That can work too. Here, write the default right behind the member.
 coach: grams\s*; => That bun has no default yet.
 coach: \}\s*$ => One ; is missing, at the very end.
 miss: Fill this in: struct Name { type member = value; };
@@ -1339,7 +1339,7 @@ spot: `(b += 1) += 1` leaves only one candle in the box b. Which line is to blam
     }
   answer: 3
   why: Without the &, a copy comes back. The second candle goes into the copy.
-  why 5: This hands back the object, if the type in line 3 lets it.
+  why 5: This hands back the object itself. What the caller gets depends on the return type.
   because: wrong result
   fixed: Box& operator+=(int n) {
 ```

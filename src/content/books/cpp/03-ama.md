@@ -1021,7 +1021,7 @@ step: p[2] is two elements further on. p itself has not moved.
 
 This is [[pointer-indexing|indexing through a pointer]]. The pointer does not know where the row stops. So a function that takes a pointer to a row usually takes the length too. And a `const int*` lets it read the row, but not write in it.
 
-You can now say what an address is, follow a pointer, and index through one. The last tier hands you its rows in this way. If you are curious, peek at <<qid:cpp_mas_08>> and <<qid:cpp_mas_09>>. They are a long way off, so wave and walk on.
+You can now say what an address is, follow a pointer, and index through one. The last tier hands you its rows in this way. You will meet them in <<qid:cpp_mas_08>> and <<qid:cpp_mas_09>>. Those are a long way off, so wave and walk on.
 
 ```checkpoint
 predict: What does this print?

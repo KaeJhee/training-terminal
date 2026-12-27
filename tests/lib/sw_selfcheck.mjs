@@ -118,4 +118,30 @@ sees('a missing page of this site stays missing, and is not stored', await visit
 sees('a first visit with nothing stored', await visit({}, ok(NEW)), { before: NEW, root: NEW });
 sees('nothing stored and a 503', await visit({}, () => new Response('busy', { status: 503 })), { before: 'busy', files: 0 });
 sees('nothing stored and no network is an error', await visit({}, dead), { before: 'error: TypeError' });
+
+/** Activate with these caches (name -> address -> text). `full`: the disk takes nothing more. */
+async function activate(have, full) {
+  const all = new Map(Object.entries(have).map(([n, files]) => [n, new Map(Object.entries(files))])), on = {}, bare = (u) => u.split('?')[0];
+  const open = async (n) => {
+    if (!all.has(n)) all.set(n, new Map());
+    const kept = all.get(n);
+    return { keys: async () => [...kept.keys()].map((url) => ({ url })), delete: async (r) => kept.delete(r.url),
+      match: async (r, o) => kept.get([...kept.keys()].find((k) => (o && o.ignoreSearch ? bare(k) === bare(r.url) : k === r.url))),
+      put: async (r, body) => { if (full) throw new Error('QuotaExceededError'); kept.set(r.url, body); } };
+  };
+  let claimed = false, wait;
+  const self = { location: { href: 'http://x/sw.js?bundle=c2&reader=r2&book_cpp=b2&gloss_sql=g1', origin: 'http://x' }, addEventListener: (name, fn) => { on[name] = fn; }, clients: { claim: async () => { claimed = true; } } };
+  vm.runInNewContext(src, { self, URL, caches: { open, keys: async () => [...all.keys()], delete: async (n) => all.delete(n) }, encodeURIComponent });
+  on.activate({ waitUntil: (p) => { wait = p; } });
+  await wait.catch(() => {});
+  return { claimed, all: Object.fromEntries([...all].map(([n, m]) => [n, Object.fromEntries(m)])) };
+}
+const NAME = /const CACHE = '([^']+)'/.exec(src)[1], at = (f) => 'http://x/' + f;
+const before = { [at('')]: 'page', [at('content-bundle.js?v=c1')]: 'c1', [at('book-reader.js?v=r1')]: 'r1', [at('books/book-cpp.json?v=b1')]: 'b1', [at('books/glossary-sql.json?v=g1')]: 'g1', 'https://cdn.jsdelivr.net/x.js': 'cdn' };
+const same = (label, r, want) => check(r.claimed && JSON.stringify(r.all) === JSON.stringify(want), 'sw: ' + label, r);
+same('a release takes over the reader, books and glossaries, and nothing else', await activate({ [NAME]: { [at('')]: 'new' }, 'ghost-training-v0': before }),
+  { [NAME]: { [at('')]: 'new', [at('book-reader.js?v=r1')]: 'r1', [at('books/book-cpp.json?v=b1')]: 'b1', [at('books/glossary-sql.json?v=g1')]: 'g1' } });
+same('a new version that is there already wins', await activate({ [NAME]: { [at('books/book-cpp.json?v=b2')]: 'b2' }, 'ghost-training-v0': { [at('books/book-cpp.json?v=b1')]: 'b1' } }), { [NAME]: { [at('books/book-cpp.json?v=b2')]: 'b2' } });
+same('the same release with another book keeps the old book, and drops the old bundle', await activate({ [NAME]: { [at('books/book-cpp.json?v=b1')]: 'b1', [at('content-bundle.js?v=c1')]: 'c1' } }), { [NAME]: { [at('books/book-cpp.json?v=b1')]: 'b1' } });
+same('a full disk does not stop the update', await activate({ [NAME]: { [at('')]: 'new' }, 'ghost-training-v0': before }, true), { [NAME]: { [at('')]: 'new' } });
 process.exit(bad ? 1 : 0);

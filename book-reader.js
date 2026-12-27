@@ -181,6 +181,7 @@
     on(root, 'pointerout', out);
   }
   function scrolled() {
+    if (!root) return;   // the scroll went on after the book had closed
     const p = ui.page, room = p.scrollHeight - p.clientHeight;
     ui.line.style.transform = `scaleX(${view.k !== 'book' || !view.id ? 0 : room > 4 ? Math.min(1, p.scrollTop / room) : 1})`;
     if (card) place(card);
@@ -377,7 +378,7 @@
   function questions(box) {
     box.querySelectorAll('[data-r-qid]').forEach((q) => {
       const s = host.questionState(q.dataset.rQid), locked = s.state === 'locked', text = q.dataset.rText || (q.dataset.rText = q.textContent);
-      q.textContent = text + (locked && s.why ? ` (${s.why})` : '');
+      q.textContent = text + (locked && s.why ? ` (${s.why.replace(/ \((.*)\)$/, '; $1')})` : '');
       q.classList.toggle('is-locked', locked);
       if (locked) { q.removeAttribute('role'); q.removeAttribute('tabindex'); } else attrs(q, { role: 'link', tabindex: '0' });
     });

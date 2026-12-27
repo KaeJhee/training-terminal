@@ -10,7 +10,7 @@
 import fs from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { begSeed } from './lib/beg_seed.mjs';
-import { bookSite } from './lib/book_site.mjs';
+import { bookSite, withMarks } from './lib/book_site.mjs';
 
 const pw = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
 const kind = process.env.BROWSER || 'chromium', type = pw[kind] || pw.default[kind];   // index.mjs, or index.js as in CI
@@ -216,6 +216,8 @@ await part('T1', 'every way in, from GHOST> and from a track', async () => {
   await p.context().close();
   p = await bare('#book/cpp/' + BEG);
   check(await shown(p) === 'What a variable is', 'R20: an address without the index'); await p.context().close();
+  p = await bare('#book/cpp/1.4');
+  check(await shown(p) === 'What a variable is' && (await where(p)).hash === '#book/cpp/' + BEG, 'R20: a number without the index', await where(p)); await p.context().close();
   site.fail.clear();
   p = await visit();
   await p.evaluate(() => { const b = window.BEGINNER_BUNDLE.books.cpp; b.sections = b.sections.filter(([id]) => id !== 'beg.types'); });
@@ -223,7 +225,15 @@ await part('T1', 'every way in, from GHOST> and from a track', async () => {
   await p.click('.rd-next a[data-r-next]'); await title(p, 'Kinds of value'); await p.click('.rd-next a[data-r-next]'); await p.waitForFunction(() => !/types/.test(location.hash)); await p.goBack();
   check(await title(p, 'Kinds of value') && await isOpen(p), 'R63: an old page with a newer book: Back to a section that its index does not have');
   await p.context().close();
-  for (const hash of ['#book/cpp/beg.nothing', '#book/python/beg.variables', '#book', '#glossary/latin']) {
+  p = await visit({ hash: '#book/cpp/1.4' });
+  check(await shown(p) === 'What a variable is' && (await where(p)).hash === '#book/cpp/' + BEG, 'R20: an address with a number', await where(p));
+  await p.reload(); await ready(p); check(await shown(p) === 'What a variable is', 'R20: and a reload of it');
+  // The scroll of a section goes on for a moment after Esc.
+  const warned = []; p.on('console', (m) => { if (/book reader/.test(m.text())) warned.push(m.text()); });
+  await p.evaluate(() => { window.__old = document.querySelector('.rd-page'); }); await p.keyboard.press('Escape'); await gone(p);
+  await p.evaluate(() => window.__old.dispatchEvent(new Event('scroll'))); await p.waitForTimeout(50);
+  check(!warned.length, 'R31: a scroll that is still running when the book closes', warned); await p.context().close();
+  for (const hash of ['#book/cpp/9.9', '#book/cpp/beg.nothing', '#book/python/beg.variables', '#book', '#glossary/latin']) {
     p = await visit({ hash });
     await p.waitForTimeout(150);
     check(!await isOpen(p) && (await where(p)).hash === '', 'R20: an unknown address is taken away: ' + hash, await where(p));
@@ -260,6 +270,8 @@ await part('T1b', 'exam result (R19) and the words of the tier', async () => {
   await p.waitForFunction(() => window.__ghost.app.mode === 'IDLE', null, { timeout: 5000 });
   const text = flat(await screen(p)), links = await p.$$eval('#active-question a[href^="#book/cpp/"]', (l) => l.map((a) => a.textContent));
   check(/In the book: · .*`book cpp 1\.\d+`/.test(text) && links.length > 0 && /^1\.\d+ /.test(links[0]), 'R19: a failed exam names sections, as text and as links', { links, text: text.slice(-600) });
+  const order = await app(p, (a, g) => { const all = g.BookHost.sections('cpp'); return g.BookHost.weak('cpp', [[2, 0], [1, 2]].map((l) => ({ read: l.map((i) => ({ kind: 'book', ref: all[i].id })) }))).map((s) => s.no); });
+  check(order.join() === '1.1,1.2,1.3', 'R19: in the order of the book, each once', order);
   await p.click('#active-question a[href^="#book/cpp/"]');
   check(links[0].endsWith(await shown(p)), 'R19: the link opens it');
   await p.context().close();
@@ -1346,6 +1358,30 @@ await part('T16', 'what is loaded, and when', async () => {
   // E82: a book that was used is fetched again some time after a visit begins, without opening it.
   p = await visit({ store: { 'ghost.book.v1': { v: 1, last: 'cpp', b: { cpp: { s: BEG, y: 0, r: [], c: [], m: [] } } } } }); from = site.asked.length; await p.waitForTimeout(8600);
   check(ours(from).length === 4, 'E82: a used book is stored again after a release', ours(from)); await p.context().close();
+  // Not for somebody who only looked words up; and it is the book last read, whatever the track is now.
+  const used = { v: 1, last: 'cpp', b: { cpp: { s: BEG, y: 0, r: [], c: [], m: [] } } }; from = site.asked.length;
+  const at = widgets.asked.length, two = await Promise.all([visit({ store: { 'ghost.gloss.v1': { v: 1, t: { sql: ['input'] } } } }), visit({ at: widgets, store: { 'ghost.book.v1': used } })]);
+  await line(two[1], 'start sql'); await two[1].waitForTimeout(8600);
+  check(!ours(from).length, 'E82: words looked up download no book', ours(from));
+  check(widgets.asked.slice(at).filter((x) => /\/books\//.test(x)).sort().join() === '/books/book-cpp.json,/books/glossary-cpp.json', 'E82: the last book, not the one of the track', widgets.asked.slice(at)); for (const x of two) await x.context().close();
+  // E82: offline right after a release, with the real worker: the old text until the new one is there.
+  const rel = await bookSite(), sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), keys = JSON.parse(/\/\*@ASSET_V\*\/(.*?)\/\*@END_ASSET_V\*\//.exec(rel.html)[1]);
+  p = await visit({ at: rel, serviceWorkers: 'allow' }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: WALL }).catch(() => p.reload()); await ready(p);
+  await line(p, 'glossary sql'); await line(p, 'start sql'); await line(p, 'glossary input'); await line(p, 'exit'); await line(p, 'book cpp 1.4'); await title(p, 'What a variable is'); await p.waitForTimeout(500); await p.keyboard.press('Escape'); await gone(p);
+  const book = JSON.parse(rel.files.get('/books/book-cpp.json')); book.chapters[0].sections.find((s) => s.id === BEG).title = 'The new text';
+  rel.files.set('/books/book-cpp.json', JSON.stringify(book)); rel.files.set('/sw.js', sw.replace(/const CACHE = '[^']+'/, "const CACHE = 'ghost-training-next'"));
+  rel.files.set('/index.html', withMarks(rel.html, { ASSET_V: { ...keys, book_cpp: 'new', gloss_sql: 'new' } }));
+  const names = () => p.evaluate(() => caches.keys()), held = () => p.evaluate(async () => (await (await caches.open('ghost-training-next')).keys()).map((r) => new URL(r.url)).filter((u) => /\/books\/|book-reader/.test(u.pathname)).map((u) => u.pathname + u.search).sort());
+  for (const f of ['/books/book-cpp.json', '/books/glossary-sql.json']) rel.fail.add(f);   // the visit is too short for them
+  await p.reload(); await ready(p); for (let i = 0; i < 150 && (await names()).join() !== 'ghost-training-next'; i++) await p.waitForTimeout(100);
+  check((await names()).join() === 'ghost-training-next' && (await held()).length === 5, 'E82: the new worker takes over what was read', [await names(), await held()]);
+  await p.context().setOffline(true); await p.reload(); await ready(p);
+  await line(p, 'book cpp 1.4'); check(await title(p, 'What a variable is'), 'E82: offline after a short visit to a new release: the old text opens', await p.textContent('#reader').catch(() => 'closed')); await p.keyboard.press('Escape'); await gone(p);
+  await clearScreen(p); await line(p, 'start sql'); await line(p, 'glossary input'); check(/What goes in\./.test(await screen(p)), 'E82: and the words of another track', (await screen(p)).slice(-300));
+  await p.context().setOffline(false); rel.fail.clear(); await p.reload(); await ready(p); await p.waitForTimeout(8900);
+  check((await held()).filter((x) => /book-cpp/.test(x)).join() === '/books/book-cpp.json?v=new', 'E82: a longer visit stores the new version and drops the old one', await held());
+  await p.context().setOffline(true); await p.reload(); await ready(p); await line(p, 'book cpp 1.4'); check(await title(p, 'The new text'), 'E82: and then the new text opens offline');
+  await p.context().close(); await rel.close();
   if (kind !== 'chromium') return;   // the rest slows the processor down, which only Chrome can
   // R168, on this machine and without a throttle: far under the limits for a phone.
   p = await visit(); await p.evaluate(() => window.__ghost.BookHost.load({ k: 'book', t: 'cpp', id: '' })); const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
@@ -1423,7 +1459,9 @@ await part('T18', 'the other six tracks', async () => {
   const p = await visit(), names = { python: 'Python', sql: 'SQL', javascript: 'JavaScript', rust: 'Rust', cuda: 'CUDA', hip: 'HIP' };
   const ask = async (words, t) => {
     await clearScreen(p); await line(p, words); const text = flat(await screen(p));
-    check(!await isOpen(p) && text.includes(`The ${await app(p, (a, g, x) => g.TRACK_META[x].label, t)} book is not ready yet. These are its lessons:`) && /CONCEPTS/.test(text), 'R23: `' + words + '`', text.slice(0, 300));
+    check(!await isOpen(p) && text.includes(`The ${await app(p, (a, g, x) => g.TRACK_META[x].label, t)} book is not ready yet. Its lessons are above.`) && /CONCEPTS/.test(text), 'R23: `' + words + '`', text.slice(-300));
+    const seen = await p.evaluate(() => { const t = window.__ghost.app.term, b = t.buffer.active; return Array.from({ length: t.rows }, (_, i) => b.getLine(b.viewportY + i)).map((l) => (l ? l.translateToString(true) : '')).join(' '); });
+    check(/is not ready yet/.test(seen), 'R23: and the line is on the screen: `' + words + '`', seen.slice(-300));
   };
   for (const t of Object.keys(names)) await ask('book ' + t, t);
   await line(p, 'start cpp');
@@ -1625,7 +1663,7 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   check(!real.asked.some((x) => /book-reader|\/books\//.test(x)), 'open: nothing of a book is loaded before it is opened', real.asked);
   for (const [t, name] of Object.entries(names)) {
     await clearScreen(p); await line(p, 'book ' + t); text = flat(await screen(p));
-    if (list.includes(t)) { check(await isOpen(p), `open: the ${name} book`); await p.keyboard.press('Escape'); await gone(p); } else check(!await isOpen(p) && text.includes(`The ${name} book is not ready yet. These are its lessons:`), 'R23: ' + name, text.slice(0, 200));
+    if (list.includes(t)) { check(await isOpen(p), `open: the ${name} book`); await p.keyboard.press('Escape'); await gone(p); } else check(!await isOpen(p) && text.includes(`The ${name} book is not ready yet. Its lessons are above.`), 'R23: ' + name, text.slice(-200));
     await clearScreen(p); await line(p, 'glossary ' + t); check(/No word like that yet|Type `glossary` for the whole list/.test(flat(await screen(p))), 'open: `glossary <word>` answers');
   }
   await line(p, 'book'); check(await shown(p) === 'The C++ book' && /^0 of 60/.test(await p.textContent('.rd-sum')), 'open: `book` for a new learner is the contents');
@@ -1639,12 +1677,23 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   check(more && await p.isVisible('#btn-book'), 'open: the button and the line on the card');
   await miss(p); const once = /Still stuck\?/.test(await screen(p)); await miss(p); text = flat(await screen(p));
   check(!once && more && text.includes(`Still stuck? \`book\` opens ${more[1].trim()}.`), 'open: the line after the second miss names the same section', [more && more[1], text.slice(-300)]);
+  for (const back of [false, true]) {   // as the line says, with the refused answer still there
+    if (back) await p.keyboard.press('Enter');
+    const kept = await app(p, (a) => a.inputBuffer); await p.keyboard.type('book'); await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+    check(await isOpen(p), 'open: `book` ' + (back ? 'on a line below' : 'right behind') + ' the refused answer opens it', await app(p, (a) => a.inputBuffer));
+    if (await isOpen(p)) { await shown(p); await p.keyboard.press('Escape'); await gone(p); }
+    check(await app(p, (a) => a.inputBuffer) === kept, 'open: and the answer comes back', await app(p, (a) => a.inputBuffer));
+  }
   await app(p, (a) => a._replaceBuffer('')); await p.keyboard.type('int bay_cou');
   await p.click('#active-question .q-card a'); check(more && (await shown(p), await p.title()) === `${more[1].trim()}, C++ book`, 'open: the line opens that section', await p.title());
   await p.keyboard.press('Escape'); await gone(p); await p.keyboard.type('n');
   check(await app(p, (a) => a.inputBuffer) === 'int bay_coun' && await app(p, (a) => a.currentQ.id) === 'cpp_intro_01', 'open: Esc comes back to the question with the typed text');
   check(!(await p.evaluate(() => window.__csp)).length, 'open: the policy of the page stops nothing', await p.evaluate(() => window.__csp));
   await p.context().close();
+  // Words of a locked track: no brackets inside brackets.
+  const word = JSON.parse(fs.readFileSync(new URL('../books/glossary-cuda.json', import.meta.url), 'utf8')).entries.find((e) => e.q.length);
+  p = await visit({ at: real, seed: false, hash: '#glossary/cuda/' + word.id }); await p.waitForSelector('.rd-page [data-r-qid]'); text = await p.textContent('.rd-page');
+  check(/\(CUDA unlocks after [^()]*; you are on [^()]*\)/.test(text) && !/\([^()]*\(/.test(text), 'R24: why a question is locked', text.slice(-300)); await p.context().close();
   // A cold load of an address, and the second visit without a connection, with the real worker.
   p = await visit({ at: real, hash: '#book/cpp/' + BEG, serviceWorkers: 'allow' }); check(await shown(p) === 'What a variable is', 'open: an address');
   await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: WALL }).catch(() => p.reload()); await ready(p);

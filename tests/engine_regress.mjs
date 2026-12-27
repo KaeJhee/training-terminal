@@ -748,7 +748,7 @@ if (!process.env.SKIP_PYTHON) {
     };
   });
 
-  report('promotion: no answer key is a meta-command in its track', await p2.evaluate((jsSol) => {
+  report('promotion: no answer key is a meta-command in its track', await p2.evaluate(async (jsSol) => {
     const { app, QUESTIONS } = window.__ghost;
     const fails = [];
     // One list per track in the bank (HIP-SPEC 7.6: a hip question must not
@@ -789,6 +789,30 @@ if (!process.env.SKIP_PYTHON) {
     host.on = () => true;
     try {
       Object.values(keys).flat().forEach((k) => { if (host.parse(k.trim())) fails.push('an answer opens the book: ' + JSON.stringify(k).slice(0, 80)); });
+      // E41: a word also runs alone on the last line, so no line of an answer may be one.
+      Object.values(keys).flat().forEach((k) => k.split('\n').slice(1).forEach((l) => { if (host.parse(l.trim())) fails.push('a line of an answer opens the book: ' + JSON.stringify(l).slice(0, 80)); }));
+      const own = Object.getOwnPropertyDescriptor(app, 'handleAnswer'), was = [app.currentQ, app.mode, app._kept], ran = [];
+      app.handleAnswer = async (s) => { ran.push(s); };
+      try {
+        app.state.setActiveTrack('cpp'); app.mode = 'TRACK'; app.currentQ = QUESTIONS.cpp.introductory[0];
+        const kept = 'int a = 2;', enter = async (kp, text, pasted) => { ran.length = 0; app._kept = kp; app._replaceBuffer(text); app._onEnter(pasted); await window.__t.idle(app); await window.__t.sleep(0); return [ran.join(), app.inputBuffer]; };
+        for (const s of ['book', 'BOOK', 'book 1.4', 'book cpp 1.4', 'glossary', 'glossary const', 'glossary move semantics', 'glossary std::move', 'hint', 'exit']) {
+          for (const [kp, before] of [[kept, kept], [kept, kept + '\n'], ['', kept + '\n'], ['call book x', 'call book x']]) {
+            const got = await enter(kp, before + s);
+            if (got[0] !== s || got[1] !== before) fails.push(JSON.stringify(before + s) + ' did not run the word and bring the answer back: ' + JSON.stringify(got));
+          }
+        }
+        for (const s of ['book = 4;', 'book;', 'book(1);', 'books', 'notebook', 'book[0]', 'book.title', 'book 4 = x', 'book constructor', 'book cpp x', 'book 1.4 1.5', 'glossary = 1;', 'glossary["x"]', 'glossary.size()', 'glossary a b c d e', 'glossary(x)', 'x book', '// book', 'hint x', 'exit 1.4', 'book ;']) {
+          for (const [kp, before] of [[kept, kept], ['', kept + '\n']]) {
+            const got = await enter(kp, before + s);
+            if (got[0] || got[1] !== before + s + '\n') fails.push(JSON.stringify(before + s) + ' is text, not a word: ' + JSON.stringify(got));
+          }
+        }
+        for (const [kp, text, pasted, why] of [[kept, kept + '\nbook', true, 'a paste'], ['', kept + 'book', false, 'no refused answer'], [kept, 'int b = 2;book', false, 'another answer']]) {
+          const got = await enter(kp, text, pasted);
+          if (got[0]) fails.push(why + ' ran a word: ' + JSON.stringify(got));
+        }
+      } finally { if (own) Object.defineProperty(app, 'handleAnswer', own); else delete app.handleAnswer; app._replaceBuffer(''); [app.currentQ, app.mode, app._kept] = was; app.state.setActiveTrack(saved); }
       ['book', 'BOOK cpp', 'book 1.4', 'glossary', 'glossary std::move'].forEach((s) => { if (!host.parse(s)) fails.push(JSON.stringify(s) + ' is not a word of the book'); });
       ['book = 4', 'book(1)', 'book foo', 'books', 'glossary(x)', 'glossary = {}'].forEach((s) => { if (host.parse(s)) fails.push(JSON.stringify(s) + ' was caught as a word of the book'); });
     } finally { host.on = on; }

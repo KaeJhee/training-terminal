@@ -173,7 +173,7 @@ id: return-value
 term: return value
 also: returned value, return statement
 section: intro.functions
-def: The value that a function hands back to whoever called it. `return` sends it and ends the function. Its type stands in front of the name of the function. Braces behind `return` build it from a list of values. Without `return` you get undefined behaviour.
+def: The value that a function hands back. `return` sends it and ends the function. Its type stands in front of the function's name. Braces behind `return` build it from a list. A function that promises one and forgets it has undefined behaviour, except `main`.
 kind: item
 example:
   int slices(int cakes) { return 8 * cakes; }

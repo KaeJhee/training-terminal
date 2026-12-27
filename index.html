@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mRAENraVafBcLnhL8ZwvA0vIr1bqeR1QiQ2xliHTtM8=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-q9N4SgXwmohG2gY+PXRoIFxf14Oa+wXtejjXWsCLxYs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -2098,7 +2098,7 @@
   // Content hashes of the files the page loads by URL. build.py rewrites the
   // object between the markers on every build; the URLs carry ?v=<hash> so a
   // deploy never pairs a new index.html with a cached old worker or bundle.
-  const ASSET_V = /*@ASSET_V*/{"beginner":"909273531b43","book_cpp":"2cf48afa2f9a","book_cuda":"","book_hip":"","book_javascript":"","book_python":"","book_rust":"","book_sql":"","bundle":"0123d9bcdbd6","gloss_cpp":"42a36500de71","gloss_cuda":"5d478962421f","gloss_hip":"de4faa6fd55a","gloss_javascript":"046b40d37d94","gloss_python":"c5592e90eed4","gloss_rust":"c7716f100a94","gloss_sql":"d22e140ad454","pyworker":"08474a72e285","reader":"6180c0ad04b5","readercss":"f2fbaaa960a5","sqlworker":"cf89df3ba52f","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
+  const ASSET_V = /*@ASSET_V*/{"beginner":"909273531b43","book_cpp":"bf1b4960199a","book_cuda":"","book_hip":"","book_javascript":"","book_python":"","book_rust":"","book_sql":"","bundle":"0123d9bcdbd6","gloss_cpp":"3a5b6715c8a7","gloss_cuda":"5d478962421f","gloss_hip":"de4faa6fd55a","gloss_javascript":"046b40d37d94","gloss_python":"c5592e90eed4","gloss_rust":"c7716f100a94","gloss_sql":"d22e140ad454","pyworker":"08474a72e285","reader":"6436ba365c12","readercss":"f2fbaaa960a5","sqlworker":"cf89df3ba52f","themeboot":"e2e082aab194"}/*@END_ASSET_V*/;
   const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
                  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const IOS_PYTHON = '  On an iPhone or iPad this can take 90 seconds. If it fails, your answer is compared with the expected text instead.';
@@ -13115,7 +13115,7 @@
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !GhostSettingsUI.isOpen()) this.leave(); });
       window.addEventListener('error', (e) => { if (/book-reader\.js/.test(e.filename)) this.crash(); });
       // E82: offline also after a release.
-      if (BOOK_KEYS.some((k) => PromoStore.get(k))) setTimeout(() => Object.values(this.urls(this.more())).forEach((u) => fetch(u).catch(() => 0)), 8000);
+      if (PromoStore.get(BOOK_KEYS[0])) setTimeout(() => Object.values(this.urls({ t: this.last() })).forEach((u) => fetch(u).catch(() => 0)), 8000);
     },
     start() { if (this.on() && !this.layer) this.pop(); },
     book(t) { return (BOOKS_ON.includes(t) && ((window.BEGINNER_BUNDLE || {}).books || {})[t]) || { sections: [], of: {} }; },
@@ -13172,11 +13172,11 @@
       else {
         const b = at.t || (t && (!at.ref || BOOKS_ON.includes(t)) ? t : this.last()), s = this.section(b, at.ref);
         if (!BOOKS_ON.includes(b)) {
-          const text = `The ${trackLabel(b)} book is not ready yet. These are its lessons:`;
-          app.writeWrapped(`  ${app.C.amber}${text}${app.C.reset}`);
+          const text = `The ${trackLabel(b)} book is not ready yet. Its lessons are above.`;
           await app._ensureBundle();
           if (app._aborted(seq)) return true;
           app.cmdConcepts({ track: b });
+          app.writeWrapped(`  ${app.C.amber}${text}${app.C.reset}`);
           announce(text);
           app.writePrompt();
           return true;
@@ -13225,14 +13225,16 @@
      *  can be missing or older than the book: then the reader decides. */
     read(hash) {
       const [, k, t, id] = /^#(book|glossary)\/([a-z]+)(?:\/([a-z0-9.-]{1,60}))?$/.exec(hash) || [];
-      return k && (k === 'book' ? BOOKS_ON.includes(t) && (!id || this.section(t, id) || !this.book(t).sections.length || (history.state || {}).ghostBook) : ASSET_V['gloss_' + t]) ? { k, t, id: id || '' } : null;
+      const s = k === 'book' && this.section(t, id), no = k === 'book' && !s && /^\d/.test(id) ? id : '';
+      return k && (k === 'book' ? BOOKS_ON.includes(t) && (!id || s || !this.book(t).sections.length || (history.state || {}).ghostBook) : ASSET_V['gloss_' + t]) ? { k, t, id: s ? s.id : no ? '' : id || '', no } : null;
     },
+    at: (v) => `#${v.k}/${v.t}${v.id ? '/' + v.id : ''}`,
     open(v, from, own) {
       if (this._away) { this._next = v; return; }
       const no = this.waits(own);
       if (no) { this.say(no); return; }
       const d = this.layer ? this.v.d + 1 : 1;
-      history.pushState({ ghostBook: 1, d }, '', `#${v.k}/${v.t}${v.id ? '/' + v.id : ''}`);
+      history.pushState({ ghostBook: 1, d }, '', this.at(v));
       this.top = d;
       this.show({ ...v, d }, from);
     },
@@ -13247,7 +13249,7 @@
       }
       v.d = old ? Number(s.d) || 0 : was ? was.d + 1 : 0;
       if (was && ['k', 't', 'id', 'd'].every((x) => was[x] === v[x])) return;
-      if (!old) history.replaceState({ ghostBook: 1, d: v.d }, '');
+      if (!old) history.replaceState({ ghostBook: 1, d: v.d }, '', this.at(v));
       if (!old || !(this.top >= v.d)) this.top = v.d;
       this.show(v, null, old && !(was && was.d < v.d));
     },
@@ -13447,7 +13449,7 @@
     },
     stuck(qid) { const s = this.of(qid); return s && !this.waits(true) ? `Still stuck? \`book\` opens ${s.name}.` : ''; },
     weak(track, groups) {
-      return [...new Set(groups.flatMap((g) => g.read.filter((x) => x.kind === 'book').map((x) => x.ref)))].map((id) => this.section(track, id)).filter(Boolean);
+      return this.sections(track).filter((s) => groups.some((g) => g.read.some((x) => x.kind === 'book' && x.ref === s.id)));
     },
     again(list) {
       const row = hEl('div', 'start-row');
@@ -29665,8 +29667,9 @@ function stringifyArg(v) {
       if (this.mode === 'TRACK') {
         let meta = this._tryMetaCommand(this.inputBuffer), draft = '';
         // Also alone on the last line, or right behind the answer that a wrong grade left here.
-        const w = !meta && !pasted && this.cursorPos === this.inputBuffer.length && /^([^]*?)(hint|show|reveal|back|help|concepts|exit)$/i.exec(this.inputBuffer);
-        if (w && (w[1] === this._kept || w[1].endsWith('\n')) && (this.currentQ || w[2].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[2]); draft = w[1].trim() && w[1]; }
+        const b = this.inputBuffer, k = this._kept || '', at = Math.max(b.startsWith(k) ? k.length : 0, b.lastIndexOf('\n') + 1);
+        const w = at && !meta && !pasted && this.cursorPos === b.length && /^(hint|show|reveal|back|help|concepts|exit|(book|glossary)( .*)?)$/i.exec(b.slice(at));
+        if (w && (this.currentQ || w[1].toLowerCase() === 'exit')) { meta = this._tryMetaCommand(w[1]); draft = b.slice(0, at).trim() && b.slice(0, at); }
         if (meta) {
           const q = this.currentQ;
           this.write('\r\n');

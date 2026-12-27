@@ -129,7 +129,7 @@ coach: \{\s*(dozens\s*\*\s*12|12\s*\*\s*dozens)\s*;?\s*\} => The word return is 
 coach: (12|dozens)\s*\}\s*$ => The return line needs its own ;
 miss: Fill this in: constexpr type name(type name) { return the sum; }
 hint: Look at boxes.
-says: Three dozen are 36, and the compiler did the counting.
+says: Three dozen are 36, and the compiler can do the counting.
 ```
 
 You can now let the compiler do a sum early, and round a division up. <<qid:cpp_mas_01>> wants both at once.

@@ -63,7 +63,7 @@ const smallGlossary = (t) => ({ schema: 1, track: t, entries: ['input', 'output'
   id: w, term: w, also: [], keys: [], section: `${PREFIX[t]}_beg_0${i + 2}`, def: `What goes ${i ? 'out' : 'in'}.`, h: `What goes ${i ? 'out' : 'in'}.`, example: w, x: w, see: [i ? 'input' : 'output'], q: [] })) });
 
 /** The page with other lists in its marks ({ BOOKS_ON: ['cpp'] }), and the hash of its script in the CSP. */
-function withMarks(html, marks) {
+export function withMarks(html, marks) {
   const csp = () => {
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
     if (scripts.length !== 1) throw new Error('expected one inline script, found ' + scripts.length);

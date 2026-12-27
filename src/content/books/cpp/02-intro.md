@@ -73,9 +73,9 @@ code:
   const int pans;
 option: Only line 1. The others are errors
   why: An int cannot hold the .5, and braces do not look away.
-option: Only line 2. The others are an error (x)
+option: Only line 2. The others are errors (x)
   why: Yes. Line 1 would lose the .5, and line 3 closes a box with nothing in it.
-option: Only line 3. The others are an error
+option: Only line 3. The others are errors
   why: Nothing can go in a const box later, so this one stays empty forever.
 ```
 
@@ -390,7 +390,7 @@ reject: std::cout << static_cast<double>(rolls) / trays => missing `;`
 reject: std::cout << static_cast<double>(trays) / rolls; => structure mismatch
 coach: (static_cast\s*<\s*double\s*>|\(\s*double\s*\)|\bdouble)\s*\(\s*rolls\s*/\s*trays\s*\) => Too late: the division is done before the cast.
 coach: 4\.25 => True today. Let C++ divide.
-coach: <<[\s(]*(17\.\d*f?\s*/|17\s*/\s*4\.) => Right today, but not when a tray is added. Use rolls and trays.
+coach: <<[\s(]*(17\.0*f?\s*/\s*(4\b|trays)|(17|rolls)\s*/\s*4\.0*f?(?!\d)) => Right today, but not when the numbers change. Use rolls and trays.
 coach: static_cast\s*(\(|[a-z]) => The type goes between < and >: static_cast<double>
 coach: static_cast\s*<\s*double\s*>\s*\w => The value goes in parentheses.
 coach: \btrays\s*\)*\s*/ => That is trays per roll. Turn it round.
