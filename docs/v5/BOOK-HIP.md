@@ -140,7 +140,7 @@ Whole-wave tricks, groups with a name, a port finished by hand, and a flag that 
 |---|---|---|---|---|---|---|---|
 | 6.1 | `mas.aggregation`<br>One trip to the tea hut | Replace 64 atomics by one, and still give every lane its own place. | wave-aggregation | 250 | scene `one-trip` (5 steps, `row`, `box`, `lane`): five lanes want tea; the leader asks for five in one go; the start comes back; it is passed along; start plus rank; predict: the places of the five when the count stood at 40 (40 to 44); spot: the start not passed on (because: wrong result) | `hip_mas_01` | choose: atomics for one wave with 40 active lanes (1); choose: the place of the lane with rank 3 when the start is 100 (103); choose: who has the start before the shuffle (only the leader) |
 | 6.2 | `mas.scan`<br>Running totals along the row | Give every lane the total of all lanes up to its own. | wave-scan, shuffle-up | 230 | scene `growing-reach` (5 steps, `row` of eight ones): distances 1, 2, 4; reach 2, 4, 8; predict: rounds for 64 lanes (6); spot: the loop without the `if` for the lowest lanes (because: they add their own value again) | `hip_mas_08` | choose: the scan of 3 1 4 (3 4 8); choose: what lane 0 gets from `__shfl_up(v, 1)` (its own value); choose: why the `if` is there (lanes below the distance have nobody to read from) |
-| 6.3 | `mas.calls`<br>Same scarf, same group | Use the calls that work for a whole wave: one adds, one finds the lanes that hold what I hold. | reduce-call, match-lanes | 210 | scene `scarves` (4 steps, `row` of eight): red, blue, red, green; each lane gets the mask of its own colour; predict: the mask of a lane with a colour nobody else has (its own bit); cell: `long_way`, the largest `metres` of the wave with `__reduce_max_sync` | `hip_mas_06`, `hip_mas_07` | choose: which lanes get the result of `__reduce_add_sync` (all in the mask); choose: how many different masks when three colours are worn (3); choose: does `__reduce_add_sync` add over the block? (no, over one wave) |
+| 6.3 | `mas.calls`<br>Same scarf, same group | Use the calls that work for a whole wave: one adds, one finds the lanes that hold what I hold. | reduce-call, match-lanes | 210 | scene `scarves` (4 steps, `row` of eight): red, blue, red, green; each lane gets the mask of its own colour; predict: the mask of a lane with a colour nobody else has (its own bit); cell: `long_way`, the largest of the whole numbers `metres` in the wave, with `__reduce_max_sync` | `hip_mas_06`, `hip_mas_07` | choose: which lanes get the result of `__reduce_add_sync` (all in the mask); choose: how many different masks when three colours are worn (3); choose: does `__reduce_add_sync` add over the block? (no, over one wave) |
 | 6.4 | `mas.templates`<br>A kernel with blanks | Launch a template kernel whose name has a comma. | template-kernel, template* | 180 | scene `comma-trouble` (3 steps, `expr`): the preprocessor cuts at the comma, two halves, the wrapper keeps them together; anatomy: `template <typename T, int Rows>`; spot: the launch without the wrapper (because: the compiler refuses) | `hip_mas_02` | choose: who cuts at the comma (the preprocessor, before C++ reads the line); choose: what the wrapper changes about the kernel (nothing) |
 | 6.5 | `mas.tiles`<br>Groups with a name | Cut a block into tiles, and say when a tile is a wave. | cooperative-group, thread-tile, tile-size, element-type* | 200 | scene `cutting` (3 steps, `grid ... as=tile`): a block of 256, tiles of 64, then tiles of 16; anatomy: the line that makes a tile of 32; predict: tiles of 32 in a block of 256 (8) | `hip_mas_03` | choose: which of 16, 48 and 64 is no tile size (48); choose: where a tile of 64 is a whole wave (on GPUs with waves of 64) |
 | 6.6 | `mas.tile-votes`<br>Votes with a rank | Let a tile vote, and count the hands below your own. | thread-rank, tile-ballot, lower-bits | 230 | scene `below-me` (4 steps, `row`): the vote, the bits below rank 5, both, the count; cell (vary, plain C++): `(1ull << 5) - 1`; predict: bits set in `(1ull << 6) - 1` (6); spot: `(1 << r) - 1` with a rank of 40 (because: the result is not defined) | `hip_mas_04` | choose: `(1ull << 4) - 1` (15); choose: which lanes that keeps (0 to 3); choose: what bit k of a tile's vote stands for (the thread with rank k) |
@@ -336,6 +336,7 @@ The C++ list (BOOK-CPP.md 8.4) holds for all plain C++ in this book. The reviewe
 | 38 | wait for the device after every launch | work in one stream stays in order by itself; wait when the host needs the result, or when you look for a mistake | AS |
 | 39 | `gfx942` is a graphics card | a name the compiler builds for; several products share it | FACTS |
 | 40 | `hipMemset(p, 1, n)` fills with ones | it writes the byte 1 into every byte; only 0 is safe for each type | MR |
+| 41 | `__reduce_add_sync` adds any type | `int` and `unsigned int`; with a `float` the call does not compile unless a switch in front of the header adds more types | HDR, 7.3 |
 
 Two sentences stay out because I could not find them confirmed: that LDS or `hipMalloc` memory "contains garbage" (say: nobody promises what is in it), and what AMD means by "the default stream is a blocking operation" (AS).
 
@@ -399,7 +400,8 @@ __global__ void row_talk(const float* roar, float* out, unsigned long long* m) {
     float next_card = __shfl_down(v, 1);
     float first = __shfl(v, 0);
     int all_dry = __all_sync(__activemask(), v < 1.0f);
-    float longest = __reduce_max_sync(~0ull, v);
+    int metres = threadIdx.x % 10;
+    int longest = __reduce_max_sync(~0ull, metres);
     cg::thread_block_tile<32> friends = cg::tiled_partition<32>(cg::this_thread_block());
     out[threadIdx.x] = next_card + first + all_dry + longest + friends.thread_rank();
     m[threadIdx.x] = friends.ballot(v > 0.5f);
@@ -427,6 +429,50 @@ void day_at_the_ground(const float* h_shade, float* h_back, int n) {
 ```
 
 (compiler result follows)
+
+### 7.4 What the compiler says to the planned mistakes
+
+The source of the 15 cases, as sent, and the first message of each. A `spot` may claim only what stands here or in the log of the gate.
+
+```hip
+// in front of each case
+#include <hip/hip_runtime.h>
+__constant__ int shout;
+__global__ void cheer(float* p, int n) {}
+template <typename T, int Rows> __global__ void wall(T* p) {}
+// 1 kernel: write through a pointer to const
+__global__ void t(const float* shade) { shade[0] = 1.0f; }
+// 2 kernel: write to a __constant__ value
+__global__ void t(int* out) { shout = 4; }
+// 3 kernel: a row with warpSize places
+__global__ void t(int* out) { int row[warpSize]; row[0] = 1; out[0] = row[0]; }
+// 4 kernel: a __shared__ row whose size is an argument
+__global__ void t(float* out, int n) { __shared__ float board[n]; out[0] = board[0]; }
+// 5 kernel: 32 ones as a mask argument
+__global__ void t(float* out) { out[0] = __shfl_down_sync(0xffffffff, out[1], 1); }
+// 6 host: warpSize
+int t() { return warpSize; }
+// 7 host: the arguments in brackets of their own
+void t(float* p, int n) { hipLaunchKernelGGL(cheer, dim3(4), dim3(64), 0, 0, (p, n)); }
+// 8 host: a template kernel without the wrapper
+void t(float* p) { hipLaunchKernelGGL(wall<float, 4>, dim3(4), dim3(64), 0, 0, p); }
+// 9 host: a status that nobody reads
+void t(float* p) { hipFree(p); }
+// 10 host: a deprecated name
+hipError_t t(float** p) { return hipMallocHost((void**)p, 64); }
+// 11 kernel: _global_ with one underscore
+_global_ void t(float* p) {}
+// 12 kernel: a mask in 32 bits
+__global__ void t(int* out) { unsigned int m = __ballot(out[0] > 0); out[1] = m; }
+// 13 kernel: __popc on a 64-bit mask
+__global__ void t(int* out) { out[0] = __popc(__ballot(out[0] > 0)); }
+// 14 kernel: a plain 1 shifted by 40
+__global__ void t(unsigned long long* out) { int lane_no = 40; out[0] = 1 << lane_no; }
+// 15 kernel: 80 KiB in one __shared__ row (device code)
+__global__ void t(float* out) { __shared__ float board[20480]; board[threadIdx.x] = 1.0f; __syncthreads(); out[0] = board[1]; }
+```
+
+(compiler results follow)
 
 ## 8. Three writers at the same time
 
