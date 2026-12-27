@@ -412,7 +412,7 @@ A cell is graded by `RustEngine`, as the questions are, and the output comes fro
 - names. A cell fixes every name in its task. It uses no `free_names`.
 - `ctx` as in `tests/rust_compile_gate.py`: `item`, or the head of a function such as `fn _q(wind: i32)`.
 - `vary` cells (1.4, 1.7) need a tokenizer for Rust (R82). `RustEngine` has no `lex`.
-- types. The engine takes `let boats: i32 = 7;` for the key `let boats = 7;`, and `let depth = 3.5;` for `let depth: f64 = 3.5;`. When writing the type is the point (1.5), the cell needs `require: : f64`. A closure whose key has a type in the bars, such as `|m: f64|` in 4.6, is refused even when it equals the key; its cell needs `closure_types`, as in the bank.
+- types. The engine takes `let boats: i32 = 7;` for the key `let boats = 7;`, and `let depth = 3.5;` for `let depth: f64 = 3.5;`. When writing the type is the point (1.5), the cell needs `needs: : f64`. A closure whose key has a type in the bars, such as `|m: f64|` in 4.6, is refused even when it equals the key; its cell needs `closure_types`, as in the bank.
 - `crabs = crabs + 4;` is refused for the key `crabs += 4;`. Cell 1.6 lists it under `accept`.
 - In chapters `beg` and `intro`, a refusal needs a coach line for each of: no `let`, no `!`, no `;`, `=` for `==`, round brackets round the question of an `if` (rustc only warns, so the reply says "Rust needs no brackets there"), a decimal comma, a missing `.0`, capital letters.
 
@@ -444,7 +444,7 @@ depth = 4;
 println!("{}", depth);
 ```
 
-```rust probe id=no-bang error="E0423 function `println`"
+```rust probe id=no-bang error="E0423 `println`"
 println("tide");
 ```
 
@@ -904,7 +904,7 @@ reading
 
 ### 6.8 Where it runs
 
-`tests/book_gate.py --book rust`, in the CI job `rust`, after the question gate. Without a local rustc: `--godbolt --cache DIR`, as `tests/beginner_gate.py` does it (compiler id `r1990`, `GodboltRust`). It sends committed book code only. RECORDED
+`tests/book_gate.py --book rust`, in the CI job `rust`, after the question gate. Without a local rustc: `--godbolt --cache DIR`, as `tests/beginner_gate.py` does it (compiler id `r1990`, `GodboltRust`). It sends committed book code only. On 26 Dec 2026 all 49 programs of 6.5 to 6.7 did what they say here with rustc 1.85.0 and 1.99.0, each error phrase included; those with an output gave it with `-O` too. (E0423 is worded differently in the two, so its phrase is only the name.)
 
 ### 6.9 Diagrams
 
