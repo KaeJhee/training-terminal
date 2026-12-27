@@ -509,28 +509,28 @@ step: Now it compiles. The 32 is still there, and only you can find it.
 title: Night shift
 prompt: Thread 40 is lane 40 on our GPU. This program prints 8. Which line did the robot leave behind?
 given:
-  __global__ void find(int* seats);
+  __global__ void find(int* row);
   int main() {
-    int* seats = nullptr;
+    int* row = nullptr;
     HIP_CHECK(hipMallocManaged(
-        &seats, 64 * sizeof(int)));
-    find<<<1, 64>>>(seats);
+        &row, 64 * sizeof(int)));
+    find<<<1, 64>>>(row);
     HIP_CHECK(
         hipDeviceSynchronize());
-    std::cout << seats[40];
-    HIP_CHECK(hipFree(seats));
+    std::cout << row[40];
+    HIP_CHECK(hipFree(row));
   }
 code:
   __global__ void find(
-      int* seats) {
+      int* row) {
     int place = threadIdx.x;
-    seats[place] = place % 32;
+    row[place] = place % 32;
   }
 answer: 4
 why: That 32 meant a bench at the Shed.
 because: wrong result
 output: 40
-fixed: seats[place] = place % warpSize;
+fixed: row[place] = place % warpSize;
 ```
 
 ```widget cell id=paint-it-right
