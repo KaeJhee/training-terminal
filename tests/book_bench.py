@@ -639,6 +639,8 @@ def glossary_rule(bench, e):
     if e['kind'] == 'danger':
         r = bench.go(front, code, 'read')
         return None if r['ok'] else f"is no good code: {r['error']}"
+    if bench.track == 'sql' and (code.strip() == 'schema' or re.search(r'(?m)^-+\+[-+]+$', code) and ';' not in code):
+        return None         # a command of the page, or the picture of a table
     names = [n for n, _ in e['checks'] if n]
     if not e['checks']:
         return stands(bench, front, code, e['kind'] == 'item')
