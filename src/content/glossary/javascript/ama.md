@@ -16,7 +16,8 @@ section: ama.loops
 def: A box that collects one value after the other in a loop. You make it above the loop. Inside, every round would start with a new one.
 example:
   let tally = 0
-  for (const n of [2, 3]) tally += n
+  tally += 2
+  tally += 3
   console.log(tally)   // 5
 see: for-loop, array-reduce
 
@@ -27,8 +28,9 @@ section: ama.loops
 def: Repeats its lines as long as the answer to its question is yes. Something in the loop has to change the answer some day. If not, you have an endless loop.
 example:
   let n = 9
-  while (n > 0) n -= 4
-  console.log(n)   // -3
+  while (n > 0) {
+    n -= 4
+  }
 see: for-loop, condition
 
 id: off-by-one

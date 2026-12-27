@@ -152,8 +152,8 @@ predict: What does this print?
   wrong: soft => That came out at the first next().
   why: There is only one egg. After that, value is undefined.
 choose: Why may a generator have a loop without end?
-  ( ) JavaScript stops it after a while | It has no such limit.
   (x) It works only when somebody asks | Yes. In between, it sleeps.
+  ( ) JavaScript stops it after a while | It has no such limit.
   ( ) It is very quick | There is no end to the values.
 ```
 
@@ -247,7 +247,7 @@ What is it good for? A default answer, a note of who asked for what, or a check 
 
 ```widget cell id=guest-book
 title: Who is in room 9?
-task: Teach desk a better answer. For a guest who is not in the book, it says no such guest.
+task: Teach desk a better answer. For a guest who is not in the book, it says 'no such guest'.
 code:
   const book = { Bell: 9 }
   const desk = new Proxy(book, {
@@ -406,8 +406,8 @@ You can now store many numbers in a small space, and say what that costs. <<qid:
 ```checkpoint
 choose: What is in a new `Float32Array(12)`?
   ( ) Nothing, so undefined | That is the way of an ordinary array.
-  (x) Twelve zeros | Yes. All places are there from the start.
   ( ) One number, 12 | That would be with square brackets inside.
+  (x) Twelve zeros | Yes. All places are there from the start.
 choose: How do you add a thirteenth place to it?
   (x) You cannot | Yes. Make a larger one, and copy the numbers.
   ( ) With `push` | There is no push here.
@@ -575,7 +575,7 @@ Ding
 
 ```widget cell id=numbered
 title: Number the calls
-task: Let the coat count. The screen should show Call 1 and then Call 2.
+task: Let the coat count. The screen should show 'Call 1' and then 'Call 2'.
 code:
   function counted(work) {
     return n => {
@@ -625,8 +625,8 @@ predict: What does this print?
   wrong: 4 => A Map goes from the key to the value, not back.
   why: 12 hangs there as a value. Nothing has the key 12.
 choose: `{ room: 7 }` is a key in a Map. You ask with another object, `{ room: 7 }`. What do you get?
-  ( ) What was stored | They only look alike.
   (x) undefined | Yes. For a Map they are two keys.
+  ( ) What was stored | They only look alike.
   ( ) An error | get does not complain.
 choose: Which function may remember its answers?
   ( ) One that gives you the time | Old answers are wrong here.
@@ -696,6 +696,8 @@ output: [1,9,10]
 fixed: bills.sort((a, b) => a - b)
 ```
 
+When we tried this, Firefox put the row in order, and Chrome left it alone. So a test in one browser proves little.
+
 ### It moves the furniture
 
 `sort` does not hand you a tidy copy. It moves the elements of the array itself. This is called [[sort-in-place|sorting in place]].
@@ -753,6 +755,8 @@ accept: const guests = [{ who: 'Reed', stay: 3 }, { who: 'Mrs P', stay: 6940 }, 
 reject: const guests = [{ who: 'Reed', stay: 3 }, { who: 'Mrs P', stay: 6940 }, { who: 'Bell', stay: 12 }]; guests.sort((a, b) => a.stay - b.stay); for (const g of guests) { console.log(g.who) }
 reject: const guests = [{ who: 'Reed', stay: 3 }, { who: 'Mrs P', stay: 6940 }, { who: 'Bell', stay: 12 }]; guests.sort((a, b) => b - a); for (const g of guests) { console.log(g.who) }
 reject: const guests = [{ who: 'Reed', stay: 3 }, { who: 'Mrs P', stay: 6940 }, { who: 'Bell', stay: 12 }]; guests.sort((a, b) => b.stay > a.stay); for (const g of guests) { console.log(g.who) }
+coach: =>\s*\{(?![\s\S]*return) => With curly brackets you need return.
+coach: =\s*\[\s*\.\.\.guests\s*\][\s\S]*of\s+guests\b => You sorted a copy, and the loop walks along guests.
 coach: sort\(\s*\) => sort needs a rule: (a, b) => ...
 coach: a\.stay\s*-\s*b\.stay => That puts the shortest stay first.
 coach: \bb\s*-\s*a\b(?!\s*\.) => a and b are whole guests. Take their stay.
@@ -772,12 +776,13 @@ predict: What does this print?
     const keys = [7, 4, 9, 2, 5]
     console.log(keys.slice(1, 3))
   answer: [4,9]
+  accept: [4, 9]
   wrong: [4,9,2] => The second number is where it stops.
   why: Index 1 and index 2.
 choose: You need a sorted row, and also the old order. What do you do?
   ( ) `const tidy = asked.sort(...)` | Then both names lead to the sorted one.
-  (x) `const tidy = [...asked].sort(...)` | Yes. Only the copy is sorted.
   ( ) Nothing, the old order is kept | sort moves the only row there is.
+  (x) `const tidy = [...asked].sort(...)` | Yes. Only the copy is sorted.
 ```
 
 ## The hard marker and the soft marker {#mas.normalising}
@@ -887,7 +892,8 @@ accept: const gaps = [-5, 1, 1, 3]; let tally = 0; for (const g of gaps) { tally
 reject: const gaps = [-5, 1, 1, 3]; let tally = 0; for (const g of gaps) { tally += g ** 2 } console.log(tally / 4)
 reject: const gaps = [-5, 1, 1, 3]; let tally = 0; for (const g of gaps) { tally += g ** 2 } console.log(Math.sqrt(tally))
 reject: const gaps = [-5, 1, 1, 3]; let tally = 0; for (const g of gaps) { tally += Math.sqrt(g ** 2) } console.log(tally / 4)
-coach: ^(?![\s\S]*(\*\*|g\s*\*\s*g)) => Square each gap first: g ** 2
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
+coach: ^(?![\s\S]*(\*\*|g\s*\*\s*g|pow\()) => Square each gap first: g ** 2
 coach: ^(?![\s\S]*/) => Divide by 4 before you take the root.
 coach: ^(?![\s\S]*(sqrt|0?\.5)) => The square root is missing.
 miss: Square, average, root. In this order.
@@ -902,8 +908,8 @@ choose: Four marks are all 8. What is their spread?
   ( ) 1 | There is no gap at all here.
 choose: Why do real models add a tiny number before they divide?
   ( ) To make the row louder | It is far too small for that.
-  (x) The spread may be 0 | Yes. Dividing by it would ruin the row.
   ( ) To round the numbers | It rounds nothing.
+  (x) The spread may be 0 | Yes. Dividing by it would ruin the row.
 choose: What do these steps not change?
   ( ) The average | It is 0 afterwards.
   ( ) The spread | It is 1 afterwards, or nearly.
@@ -981,7 +987,7 @@ option: Nothing, only an error
 
 ```widget cell id=three-rows
 title: Fetch three rows
-task: Print the row of numbers for each word in order.
+task: Print the row of numbers for each word in order, one row to a line.
 code:
   const words = {
     tea: 0, eggs: 1, ham: 2
@@ -1014,11 +1020,12 @@ accept: const words = { tea: 0, eggs: 1, ham: 2 }; const shelf = [[4, 0], [1, 5]
 reject: const words = { tea: 0, eggs: 1, ham: 2 }; const shelf = [[4, 0], [1, 5], [3, 2]]; const order = ['ham', 'tea', 'ham']; for (const w of order) { console.log(shelf[w]) }
 reject: const words = { tea: 0, eggs: 1, ham: 2 }; const shelf = [[4, 0], [1, 5], [3, 2]]; const order = ['ham', 'tea', 'ham']; for (const w of order) { console.log(words[shelf[w]]) }
 reject: const words = { tea: 0, eggs: 1, ham: 2 }; const shelf = [[4, 0], [1, 5], [3, 2]]; const order = ['ham', 'tea', 'ham']; for (const w of order) { console.log(shelf[words.w]) }
+coach: shelf\[\s*words\[\s*w\s*\]\s*\](?!\s*\[) => Right rows. Print them alone, one to a line.
 coach: words\.w\b => w holds the word, so: words[w]
 coach: shelf\[\s*w\s*\] => shelf wants a number. The word list has it.
 coach: words\[\s*shelf => The other way round: first the number, then the row.
 miss: The number is there. Use it as an index of shelf.
-hint: You have words[w]. Put it between shelf[ and ].
+hint: Put words[w] between shelf[ and ].
 ```
 
 ### A row through a table
@@ -1153,7 +1160,7 @@ code:
 
 Swap the breakfast cards for embeddings, and you have a [[semantic-search|semantic search]]. Each text becomes a row of numbers, and texts that mean something similar have rows close to each other. Then a question about a wet floor finds the note about the leaking tap, though they share no word.
 
-Such a search often uses the angle score in place of the distance. Then the largest score is the best one, so the sorting turns round. And one guest needs care. A row of zeros has no direction and no length, and you cannot divide by 0. Skip that guest. With distance it works, and it tells you little. He has said nothing yet.
+Such a search often uses the angle score in place of the distance. Then the largest score is the best one, so the sorting turns round. And one guest needs care. A row of zeros has no direction. Its length is 0, and you cannot divide by that. Skip that guest. With distance it works, and it tells you little. He has said nothing yet.
 
 ```widget predict id=twins
 title: Exactly your taste
@@ -1178,8 +1185,8 @@ You can now build a small search out of four old ideas. <<qid:js_mas_10>> is the
 
 ```checkpoint
 choose: In which order does the search work?
-  ( ) Sort, score, take the first few | Sort by what? There are no scores yet.
   (x) Score, sort, take the first few | Yes. Then answer.
+  ( ) Sort, score, take the first few | Sort by what? There are no scores yet.
   ( ) Take the first few, score, sort | The best one may not be among them.
 choose: Why does each score travel with its room?
   ( ) sort needs an object | It sorts bare numbers as well.

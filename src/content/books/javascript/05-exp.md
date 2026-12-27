@@ -55,7 +55,7 @@ piece: } | the last one | End of the plan.
 
 What happens at `new Lift(2)`? JavaScript makes a new object and runs the [[constructor]] on it. The 2 goes into the parameter, as in any function. The constructor fills the drawers, and you get the finished lift. You have seen `new` in front of `Promise` and `Error`. Those are classes too, and their plans come with JavaScript.
 
-By custom, the name of a class has a capital. It tells everybody that `new` belongs in front. If you forget `new`, you get a TypeError. `typeof` will not warn you. It calls a class a `function`.
+By custom, the name of a class has a capital. It tells everybody that `new` belongs in front. If you forget `new` in front of a class of your own, you get a TypeError. `typeof` will not warn you. It calls a class a `function`.
 
 ### Which lift is "this"?
 
@@ -279,22 +279,32 @@ why: super(number) builds the room, and it comes too late here. That is a Refere
 
 ```widget cell id=and-a-bath
 title: And a bath
-task: Give Suite its own describe(). It takes what the room says, and joins and a bath to it. The screen should show Two beds and a bath.
+task: Give Suite its own describe(). It takes what the room says, and joins ' and a bath' to it. That should work for any number of beds.
 code:
   class Room {
+    constructor(beds) {
+      this.beds = beds
+    }
     describe() {
-      return 'Two beds'
+      return `${this.beds} beds`
     }
   }
   class Suite extends Room {
   }
-  const nine = new Suite()
+  const nine = new Suite(2)
+  const ten = new Suite(3)
   console.log(nine.describe())
-expect: Two beds and a bath
+  console.log(ten.describe())
+expect:
+  2 beds and a bath
+  3 beds and a bath
 key:
   class Room {
+    constructor(beds) {
+      this.beds = beds
+    }
     describe() {
-      return 'Two beds'
+      return `${this.beds} beds`
     }
   }
   class Suite extends Room {
@@ -303,12 +313,15 @@ key:
         ' and a bath'
     }
   }
-  const nine = new Suite()
+  const nine = new Suite(2)
+  const ten = new Suite(3)
   console.log(nine.describe())
-accept: class Room { describe() { return 'Two beds' } } class Suite extends Room { describe() { return `${super.describe()} and a bath` } } const nine = new Suite(); console.log(nine.describe())
-reject: class Room { describe() { return 'Two beds' } } class Suite extends Room { describe() { return super.describe() + 'and a bath' } } const nine = new Suite(); console.log(nine.describe())
-reject: class Room { describe() { return 'Two beds' } } class Suite extends Room { describe() { return this.describe() + ' and a bath' } } const nine = new Suite(); console.log(nine.describe())
-reject: class Room { describe() { return 'Two beds' } } class Suite extends Room { describe() { return ' and a bath' } } const nine = new Suite(); console.log(nine.describe())
+  console.log(ten.describe())
+accept: class Room { constructor(beds) { this.beds = beds } describe() { return `${this.beds} beds` } } class Suite extends Room { describe() { return `${super.describe()} and a bath` } } const nine = new Suite(2); const ten = new Suite(3); console.log(nine.describe()); console.log(ten.describe())
+reject: class Room { constructor(beds) { this.beds = beds } describe() { return `${this.beds} beds` } } class Suite extends Room { describe() { return super.describe() + 'and a bath' } } const nine = new Suite(2); const ten = new Suite(3); console.log(nine.describe()); console.log(ten.describe())
+reject: class Room { constructor(beds) { this.beds = beds } describe() { return `${this.beds} beds` } } class Suite extends Room { describe() { return this.describe() + ' and a bath' } } const nine = new Suite(2); const ten = new Suite(3); console.log(nine.describe()); console.log(ten.describe())
+reject: class Room { constructor(beds) { this.beds = beds } describe() { return `${this.beds} beds` } } class Suite extends Room { describe() { return '2 beds and a bath' } } const nine = new Suite(2); const ten = new Suite(3); console.log(nine.describe()); console.log(ten.describe())
+reject: class Room { constructor(beds) { this.beds = beds } describe() { return `${this.beds} beds` } } class Suite extends Room { describe() { return ' and a bath' } } const nine = new Suite(2); const ten = new Suite(3); console.log(nine.describe()); console.log(ten.describe())
 coach: this\.describe => That calls itself, for ever. Ask the parent: super.
 coach: super\.describe(?!\s*\() => A call needs its brackets: super.describe()
 coach: \+\s*["'`]and => A space is missing in front of and.
@@ -447,7 +460,7 @@ What if there is a getter and no setter, as in `Bill`? In a class or a module, s
 
 ```widget cell id=in-weeks
 title: Nineteen years, in weeks
-task: Give Stay a getter weeks: the nights divided by 7. The last line then prints 2.
+task: Give Stay a getter weeks: the nights divided by 7. The last line then prints 3.
 code:
   class Stay {
     constructor(nights) {
@@ -455,8 +468,9 @@ code:
     }
   }
   const visit = new Stay(14)
+  visit.nights = 21
   console.log(visit.weeks)
-expect: 2
+expect: 3
 key:
   class Stay {
     constructor(nights) {
@@ -467,18 +481,24 @@ key:
     }
   }
   const visit = new Stay(14)
+  visit.nights = 21
   console.log(visit.weeks)
-accept: class Stay { constructor(nights) { this.nights = nights } get weeks() { const n = this.nights; return n / 7 } } const visit = new Stay(14); console.log(visit.weeks)
-reject: class Stay { constructor(nights) { this.nights = nights } weeks() { return this.nights / 7 } } const visit = new Stay(14); console.log(visit.weeks)
-reject: class Stay { constructor(nights) { this.nights = nights } get weeks() { return nights / 7 } } const visit = new Stay(14); console.log(visit.weeks)
-reject: class Stay { constructor(nights) { this.nights = nights } get weeks() { this.nights / 7 } } const visit = new Stay(14); console.log(visit.weeks)
+accept: class Stay { constructor(nights) { this.nights = nights } get weeks() { const n = this.nights; return n / 7 } } const visit = new Stay(14); visit.nights = 21; console.log(visit.weeks)
+reject: class Stay { constructor(nights) { this.nights = nights } weeks() { return this.nights / 7 } } const visit = new Stay(14); visit.nights = 21; console.log(visit.weeks)
+reject: class Stay { constructor(nights) { this.nights = nights } get weeks() { return nights / 7 } } const visit = new Stay(14); visit.nights = 21; console.log(visit.weeks)
+reject: class Stay { constructor(nights) { this.nights = nights } get weeks() { this.nights / 7 } } const visit = new Stay(14); visit.nights = 21; console.log(visit.weeks)
+reject: class Stay { constructor(nights) { this.nights = nights; this.weeks = nights / 7 } } const visit = new Stay(14); visit.nights = 21; console.log(visit.weeks)
 coach: weeks\(\)[\s\S]*visit\.weeks\(\) => Read a getter without brackets.
-coach: ^(?![\s\S]*\bget\b) => Put the word get in front of weeks().
+coach: this\.weeks\s*= => That is stored once. A getter follows the nights.
+coach: ^(?![\s\S]*\bget\b)[\s\S]*\bweeks\(\)\s*\{ => Put the word get in front of weeks().
+coach: ^(?![\s\S]*\bget\b) => Write get weeks() below the constructor.
 coach: (return|[{\n])\s*nights\s*/ => Whose nights? this.nights
 coach: ^(?![\s\S]*return[\s\S]*visit) => Hand the result back with return.
 miss: Below the constructor: get weeks() and a return.
 hint: Look at get coins() in the class Bill.
 ```
+
+The nights change after the visit is made. A getter notices, and a stored number does not.
 
 You can now offer a value that is always up to date, and turn a bad one away. Try <<qid:js_exp_05>>.
 
@@ -612,7 +632,9 @@ option: one ⏎ three ⏎ two ⏎ tea (x)
   why: Yes. First the running code, then the small jobs, then the timer.
 ```
 
-`Promise.resolve()` with empty brackets has nothing on it. So its callback is handed `undefined`. Watch what that does when a parameter has the same name as a box outside:
+### A slip with nothing on it
+
+`Promise.resolve()` with empty brackets is an empty slip. So its callback is handed `undefined`, like a waiter who carries in an empty tray. Watch what that does when a parameter has the same name as a box outside:
 
 ```js body id=hidden-room
 const room = 7
@@ -648,7 +670,7 @@ Sorry, pan on fire
 
 ```widget cell id=room-is-free
 title: Two steps to a sentence
-task: Add a second then to note. Out of the number it makes the text Room 8 is free.
+task: Add a second then to note. Out of the number it makes the text 'Room 8 is free'.
 code:
   const note = Promise.resolve(7)
     .then(n => n + 1)
@@ -664,6 +686,8 @@ accept: const note = Promise.resolve(7).then(n => n + 1).then(n => { return `Roo
 reject: const note = Promise.resolve(7).then(n => n + 1).then(n => { `Room ${n} is free` }); console.log(await note)
 reject: const note = Promise.resolve(7).then(n => n + 1).then(n => 'Room ${n} is free'); console.log(await note)
 reject: const note = Promise.resolve(7).then(n => n + 1).then(n => `Room ${n} is free`); console.log(note)
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
+coach: =>\s*\{?\s*console\.log => log prints, and hands nothing on. Let the callback give back the sentence.
 coach: ["'][^"'`\n]*\$\{ => A hole needs backticks at the ends.
 coach: =>\s*\{(?![\s\S]*return) => With curly brackets you need return.
 coach: log\(\s*note => That prints the slip. await waits for the text.
@@ -698,9 +722,9 @@ choose: When does the callback of a `then` run?
 
 Is there a free room at the hotel across the bay? Mabel writes to them. First an envelope comes back, with a stamp on it that says how things went. The letter is inside, and it has to be opened.
 
-A browser asks another machine with `fetch('/rooms')`. It works in the same two steps, and each of them takes time. So you wait twice.
+A browser asks another machine with `fetch('/rooms')`. `'/rooms'` is the address. Asking works in the same two steps, and each of them takes time. So you wait twice.
 
-This page keeps your code away from the network, so we have to pretend. `ask` below behaves like `fetch`, but it asks nobody. Its answer is always the same, and always good news. (An arrow function can be `async` too.)
+This page keeps your code away from the network, so we have to pretend. `ask` below behaves like `fetch`, but it asks nobody. Its answer is always the same, and always good news. You can skip the first six lines. The last four are the point. (An arrow function can be `async` too.)
 
 ```js item id=pretend
 const paper = { rooms: 3 }
@@ -823,6 +847,7 @@ accept: const paper = { view: 'wall' }; const ask = async () => ({ ok: true, jso
 reject: const paper = { view: 'wall' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/view'); const letter = reply.json(); console.log(letter.view)
 reject: const paper = { view: 'wall' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/view'); console.log(reply.view)
 reject: const paper = { view: 'wall' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/view'); const letter = await reply.json; console.log(letter.view)
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: reply\.view => The view stands in the letter, not on the envelope.
 coach: json(?!\s*\()(?!\s*:) => json needs its brackets.
 coach: ^(?![\s\S]*reply\.json) => The letter comes from reply.json()
@@ -841,10 +866,10 @@ choose: What makes `fetch` itself fail?
   ( ) A page that does not exist | Then you get an answer, with 404 on it.
   ( ) A very long letter | That only takes longer.
   (x) No connection at all | Yes. Then there is no envelope.
-choose: Why does this section use `ask` and not `fetch`?
-  ( ) fetch is out of date | It is the usual way.
-  (x) Your code has no network here | Yes. On a page of your own you write fetch.
-  ( ) ask is faster | It only pretends.
+choose: `const letter = reply.json()` has no `await`. What is in `letter`?
+  ( ) The object with the rooms | Nobody has waited for it yet.
+  ( ) undefined | Something is in the box. But you cannot read it yet.
+  (x) A promise | Yes. And a promise has no drawer called rooms.
 ```
 
 ## Row by row {#exp.element-wise}
@@ -906,6 +931,8 @@ accept: const igor = [4, 5, 0]; const mabel = [1, 5, 3]; const row = []; for (le
 reject: const igor = [4, 5, 0]; const mabel = [1, 5, 3]; console.log(igor.map((n, i) => Math.max(n, mabel)))
 reject: const igor = [4, 5, 0]; const mabel = [1, 5, 3]; console.log(Math.max(...igor, ...mabel))
 reject: const igor = [4, 5, 0]; const mabel = [1, 5, 3]; console.log(igor.map((n, i) => Math.min(n, mabel[i])))
+coach: =>\s*\{(?![\s\S]*return) => With curly brackets you need return.
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: Math\.min => min takes the smaller one.
 coach: max\(\s*\.\.\. => That is one number for both rows.
 coach: max\(\s*igor\s*, => Those are whole rows. Walk along with map.
@@ -1049,6 +1076,7 @@ accept: const loud = [703, 710, 708]; const loudest = Math.max(...loud); const c
 reject: const loud = [703, 710, 708]; const loudest = Math.max(...loud); console.log(loud.map(n => loudest - n))
 reject: const loud = [703, 710, 708]; const loudest = Math.max(...loud); console.log(loud - loudest)
 reject: const loud = [703, 710, 708]; const loudest = Math.max(...loud); console.log(loud.map(n => { n - loudest }))
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: loudest\s*-\s*\w => The other way round: the score first.
 coach: loud\s*-\s*loudest => Not the whole row at once: map.
 coach: =>\s*\{(?![\s\S]*return) => With curly brackets you need return.
@@ -1086,6 +1114,7 @@ predict: What does this print?
       .map(n => n - 802)
     console.log(calm)
   answer: [0,-2]
+  accept: [0, -2]
   miss: One number for each score, in square brackets.
   why: 802 - 802 is 0, and 800 - 802 is -2.
 ```
@@ -1202,8 +1231,10 @@ accept: const guest = [4, 5, 0]; const weights = [2, -1, 3]; const bias = 1; con
 reject: const guest = [4, 5, 0]; const weights = [2, -1, 3]; const bias = 1; let tally = 0; for (let i = 0; i < 3; i++) { tally += guest[i] * weights[i] } console.log(tally)
 reject: const guest = [4, 5, 0]; const weights = [2, -1, 3]; const bias = 1; let tally = 0; for (let i = 0; i < 3; i++) { tally += guest[i] * weights[i] + bias } console.log(tally)
 reject: const guest = [4, 5, 0]; const weights = [2, -1, 3]; const bias = 1; console.log(guest * weights + bias)
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: guest\s*\*\s*weights => Two whole rows cannot be multiplied. Go place by place.
 coach: weights\[i\]\s*\+\s*bias => The bias is added once, not in every round.
+coach: log\(\s*guest\s*\) => That prints the marks of the guest. First multiply each mark by its weight.
 coach: ^(?![\s\S]*bias[\s\S]*bias) => And his bias?
 miss: Three products, added up, plus one bias.
 hint: 4 times 2 is the first one.
@@ -1315,10 +1346,11 @@ accept: const shares = [0.9, 0.5, 0.1]; for (const s of shares) { console.log((0
 reject: const shares = [0.9, 0.5, 0.1]; for (const s of shares) { console.log(Math.log(s).toFixed(2)) }
 reject: const shares = [0.9, 0.5, 0.1]; for (const s of shares) { console.log(-Math.log(s)) }
 reject: const shares = [0.9, 0.5, 0.1]; for (const s of shares) { console.log(-Math.log(s).toFixed(2)) }
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: Math\.exp => exp goes up. The way back is Math.log.
 coach: ^(?![\s\S]*Math\.log) => It begins with Math.log(s).
-coach: -\s*Math\.log\([^)]*\)\.toFixed => toFixed comes last. Put the penalty into a box first.
-coach: ^(?![\s\S]*-\s*Math) => The minus in front is missing.
+coach: -\s*(Math\.log\([^)]*\)|\w+)\.toFixed => toFixed comes last, after the minus. Put the penalty into a box first, minus and all.
+coach: ^(?![\s\S]*(-|abs|1\s*/)) => The minus in front is missing.
 coach: ^(?![\s\S]*toFixed) => Two places: toFixed(2)
 miss: Minus the logarithm of s, then toFixed(2).
 hint: Put the penalty into a box first.

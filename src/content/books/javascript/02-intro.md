@@ -199,6 +199,8 @@ reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells[bells.lengt
 reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells.length - 1)
 reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells[-1])
 reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells[length - 1])
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
+coach: 'kitchen'\s*,\s*['"] => You have added a bell. Is the last one on the screen? Then your line is right. This task wants kitchen.
 coach: log\(\s*["'] => In quote marks, that is only a text.
 coach: lenght|Length|LENGTH => Check how you spelt length.
 coach: length\s*\( => length takes no round brackets.
@@ -211,7 +213,7 @@ miss: In square brackets stands the length minus 1.
 hint: The last index is bells.length - 1
 ```
 
-Add a fourth bell to the array, and run it again. Does it still find the last one?
+Now add a fourth bell at the end, and run it again. The page still waits for kitchen, so it will say Not yet. But is the new bell on the screen? If you see kitchen, your index is a fixed number. Work it out from the length.
 
 You can now count an array and reach its end, and you know what `undefined` wants to tell you. Try <<qid:js_intro_07>>.
 
@@ -307,10 +309,10 @@ code:
   console.log(lift.flors)
 option: 3
   why: The label is floors, with two o's. JavaScript does not guess.
-option: undefined (x)
-  why: Yes. There is no drawer with this label, and no error either.
 option: Nothing, only an error
   why: That is what a misspelt box gives you. A misspelt drawer is quiet.
+option: undefined (x)
+  why: Yes. There is no drawer with this label, and no error either.
 ```
 
 ```widget cell id=add-a-drawer
@@ -336,6 +338,7 @@ reject: const guest = { surname: 'Pettigrew', years: 19 }; console.log(guest.roo
 reject: const guest = { surname: 'Pettigrew', years: 19, room: 7 }; console.log(guest)
 reject: const guest = { surname: 'Pettigrew', years: 19, room: 7 }; console.log(room)
 reject: const guest = { surname: 'Pettigrew', years: 19 room: 7 }; console.log(guest.room)
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: 19\s+room => A comma is missing behind 19.
 coach: ,\s*room\s*= => Inside the curly brackets, a colon stands between key and value.
 coach: == => To store a value, write one =.
@@ -424,7 +427,7 @@ QUIET PLEASE
 quiet please
 ```
 
-`toUpperCase` gives you the text in capitals. `toLowerCase` does the opposite, and `trim` takes away blanks at both ends. These are [[string-methods|string methods]]. Each of them hands you a new text, and the old one stays as it was. A text never changes. If you want to keep the new one, put it in a box.
+`toUpperCase` gives you the text in capitals. `toLowerCase` does the opposite, and `trim` takes away spaces at both ends. These are [[string-methods|string methods]]. Each of them hands you a new text, and the old one stays as it was. A text never changes. If you want to keep the new one, put it in a box.
 
 ```widget scene id=text-stays follows=louder
 title: Two signs out of one
@@ -441,11 +444,11 @@ step: The box still holds the old one.
   screen quiet please
 ```
 
-How long is a text? Ask as you ask an array: `'Bell'.length` is 4. Here there are no brackets, because [[string-length|the length]] is a property. Blanks count too.
+How long is a text? Ask as you ask an array: `'Bell'.length` is 4. Here there are no brackets, because [[string-length|the length]] is a property. Spaces count too, and many an emoji counts as two.
 
 ### Numbers and text
 
-What a guest types into a form reaches your program as a text, even when it looks like a number. `Number('12')` makes a number of it, and `String(12)` goes the other way. This is [[type-conversion|type conversion]]. If there is no number to be found, as in `Number('soap')`, you get `NaN`, short for "not a number". There is more about this odd fellow in <<sec:javascript:int.numbers|a later chapter>>.
+What a guest types into a form reaches your program as a text, even when it looks like a number. `Number('12')` makes a number of it, and `String(12)` goes the other way. This is [[type-conversion|type conversion]]. Not every text will do. `Number('soap')` gives you `NaN`, short for "not a number", and so does `Number('12 beds')`. There is more about this odd fellow in <<sec:javascript:int.numbers|a later chapter>>.
 
 ```widget predict id=plus-in-a-row
 title: Plus, plus
@@ -453,10 +456,10 @@ prompt: What does this print?
 code: console.log('room ' + 1 + 2)
 option: room 3
   why: JavaScript goes from left to right. When does it meet the 2?
-option: room 12 (x)
-  why: Yes. 'room ' + 1 is a text already, so the 2 is joined on as well.
 option: room 1 2
   why: Joining adds no space.
+option: room 12 (x)
+  why: Yes. 'room ' + 1 is a text already, so the 2 is joined on as well.
 ```
 
 ```widget cell id=shout
@@ -476,6 +479,7 @@ reject: const notice = 'mind the step'; console.log(notice.toUpperCase + '!')
 reject: const notice = 'mind the step'; console.log(notice + '!')
 reject: const notice = 'mind the step'; console.log(notice.toUpperCase(), '!')
 reject: const notice = 'mind the step'; console.log(notice.toUppercase() + '!')
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: ["']notice => In quote marks, notice is only a word.
 coach: ["']!["']\.to => That turns only the ! into capitals.
 coach: toUpperCase\(\s*notice => The text goes in front of the dot: notice.toUpperCase()
@@ -492,7 +496,7 @@ hint: First the capitals, then + '!'
 
 ### A quote mark inside
 
-The apostrophe in Igor's is the same sign as a single quote mark. So `'Igor's desk'` ends too early. Use double quotes outside: `"Igor's desk"`. Or put a backslash in front of it: `'Igor\'s desk'`. That is called an [[escape]]. The backslash tells JavaScript to take the next sign as part of the text.
+The apostrophe in Igor's is the same sign as a single quote mark. So `'Igor's desk'` ends too early. Use double quotes outside: `"Igor's desk"`. Or put a backslash in front of it: `'Igor\'s desk'`. That is called an [[escape]]. The backslash tells JavaScript that this quote mark is a part of the text and not its end.
 
 You can now join, measure and change text, and get a number out of it.
 
@@ -503,8 +507,8 @@ predict: What does this print?
   wrong: 3 => That would be the index of the last letter.
   why: Four letters. The quote marks are not counted.
 choose: `sign` holds a text. What does `sign.toUpperCase()` do to it?
-  ( ) It turns its letters into capitals | The new text has capitals. And the old one?
   (x) Nothing, it gives you a new text | Yes. Put the new one in a box if you need it.
+  ( ) It turns its letters into capitals | The new text has capitals. And the old one?
   ( ) It empties the box | Reading a box does not empty it.
 choose: What does `Number('12') + 1` give?
   ( ) 121 | It would, without Number.
@@ -562,15 +566,15 @@ code:
   console.log('${beds} beds')
 option: 2 beds ⏎ 2 beds
   why: The second one has other ends.
-option: 2 beds ⏎ ${beds} beds (x)
-  why: Yes. Only backticks make holes.
 option: Nothing, only an error
   why: Both lines are good JavaScript.
+option: 2 beds ⏎ ${beds} beds (x)
+  why: Yes. Only backticks make holes.
 ```
 
 ```widget cell id=room-card
 title: Fill in the card
-task: Print Room 7 has 2 beds. Take both numbers out of their boxes.
+task: Print 'Room 7 has 2 beds'. Take both numbers out of their boxes.
 code:
   const room = 7
   const beds = 2
@@ -588,6 +592,8 @@ reject: const room = 7; const beds = 2; console.log(`Room room has beds beds`)
 reject: const room = 7; const beds = 2; console.log(`Room ${room} has ${beds} beds.`)
 reject: const room = 7; const beds = 2; console.log(`Room ${room}has ${beds} beds`)
 reject: const room = 7; const beds = 2; console.log(`Room ${room} has ${bed} beds`)
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
+coach: beds\s*=\s*3\b => A third bed! Does the sentence say 3? Then your holes work. The task is about 2 beds.
 coach: ´ => That is an accent, not a backtick.
 coach: log\(\s*Room => The first backtick is missing.
 coach: ["'][^"'`\n]*\$\{ => Those are quote marks. A template needs backticks.
@@ -601,6 +607,8 @@ coach: \}[A-Za-z]|[A-Za-z]\$\{ => A space is missing next to a hole.
 miss: Compare your sentence with the task, sign by sign: Room 7 has 2 beds.
 hint: You have the first half already.
 ```
+
+Now put a third bed in the room, and run it again. Does your sentence know? (The page still waits for 2.)
 
 You can now write a sentence with values in it, the way it will look. <<qid:js_intro_10>> asks for one.
 
@@ -707,41 +715,53 @@ It fits where a value fits: behind an `=`, in the brackets of `console.log`, or 
 
 ```widget cell id=open-or-shut
 title: The sign on the bar
-task: The bar opens at 18. Print open when hour is 18 or more, else shut. Use ? and : for it.
+task: The bar opens at 18. Print 'open' at 18 or later, else 'shut': first for early, then for late. Use ? and : for both.
 code:
-  const hour = 17
-  console.log('open')
-expect: shut
+  const early = 17
+  const late = 18
+  console.log(early)
+  console.log(late)
+expect:
+  shut
+  open
 key:
-  const hour = 17
-  console.log(hour >= 18 ? 'open' : 'shut')
-accept: const hour = 17; const sign = hour < 18 ? 'shut' : 'open'; console.log(sign)
-accept: const hour = 17; if (hour >= 18) { console.log('open') } else { console.log('shut') }
-reject: const hour = 17; console.log(hour >= 18 ? 'shut' : 'open')
-reject: const hour = 17; console.log(hour >= 18)
-reject: const hour = 17; console.log(hour >= 18 ? open : shut)
-reject: const hour = 17; console.log('hour >= 18 ? open : shut')
-reject: const hour = 17; console.log(hour >= 18 : 'open' ? 'shut')
-coach: hour\s*=\s*18 => Leave hour at 17 for now.
+  const early = 17
+  const late = 18
+  console.log(early >= 18 ? 'open' : 'shut')
+  console.log(late >= 18 ? 'open' : 'shut')
+accept: const early = 17; const late = 18; console.log(early < 18 ? 'shut' : 'open'); console.log(late < 18 ? 'shut' : 'open')
+accept: const early = 17; const late = 18; console.log(early > 17 ? 'open' : 'shut'); console.log(late > 17 ? 'open' : 'shut')
+reject: const early = 17; const late = 18; console.log(early > 18 ? 'open' : 'shut'); console.log(late > 18 ? 'open' : 'shut')
+reject: const early = 17; const late = 18; console.log(early <= 18 ? 'shut' : 'open'); console.log(late <= 18 ? 'shut' : 'open')
+reject: const early = 17; const late = 18; console.log(early >= 18 ? 'shut' : 'open'); console.log(late >= 18 ? 'shut' : 'open')
+reject: const early = 17; const late = 18; console.log(early >= 18); console.log(late >= 18)
+reject: const early = 17; const late = 18; console.log(early >= 18 ? open : shut); console.log(late >= 18 ? open : shut)
+reject: const early = 17; const late = 18; console.log('early >= 18 ? open : shut'); console.log('late >= 18 ? open : shut')
+reject: const early = 17; const late = 18; console.log(early >= 18 : 'open' ? 'shut'); console.log(late >= 18 : 'open' ? 'shut')
+coach: early\s*=\s*(?!17\b)\d|late\s*=\s*(?!18\b)\d => Leave both hours alone.
 coach: ^(?![\s\S]*console) => Nobody prints it yet.
-coach: log\(\s*["']\s*hour => In quote marks, that is only a text.
+coach: log\(\s*["']\s*(early|late) => In quote marks, that is only a text.
 coach: => => At least is written >=
-coach: 18\s*: => First comes the question mark, then the colon.
+coach: 18\s*: => The question mark comes first.
 coach: \?\s*(open|shut)\b => open and shut are texts here, so they need quote marks.
-coach: \?\s*["']shut["']\s*:|<\s*18\s*\?\s*["']open => The two words stand the wrong way round.
-coach: <=\s*18 => That asks for at most 18. Turn the sign round.
+coach: >\s*18|18\s*<(?!=) => At least is written >=
+coach: <=\s*18 => Both hours are at most 18, so both get a yes.
+coach: >=\s*18\s*\?\s*["']shut["']\s*:|<\s*18\s*\?\s*["']open => The two words stand the wrong way round.
 coach: >=\s*17 => Then the bar opens an hour early.
-coach: hour\s*>=?\s*18\s*\) => That prints true or false. Which word belongs to which?
+coach: (early|late)\s*>=\s*18\s*\) => That prints true or false. Which word belongs to which?
 coach: ["'](Open|Shut|OPEN|SHUT|closed) => The two words are open and shut, in small letters.
-miss: First the question, then ? and the word for yes, then : and the word for no.
-hint: hour >= 18 is the question.
+coach: log\(\s*(early|late)\s*\) => That prints the hour itself. Ask about it first.
+coach: ^(?![\s\S]*log[\s\S]*log) => One line for each hour.
+coach: ^(?![\s\S]*late[\s\S]*late)(?=[\s\S]*early[\s\S]*early)|log\([^\n]*late[^\n]*\n\s*console\.log\([^\n]*early => First early, then late.
+miss: First the question, then ? and one word, then : and the other.
+hint: early >= 18 is the first question.
 ```
 
-Set the hour to 18 as well. The edge is where such signs go wrong.
+Why two hours? They stand on either side of the edge. A sign that is slightly wrong gives itself away there, and one hour alone would have let it pass.
 
 ### What counts as yes
 
-An `if` wants true or false. Give it something else, and JavaScript takes it as one of the two. `0`, the empty text `''` and `undefined` count as false. Most other values count as true, and are called [[truthy]]. That is why `if (guests)` can mean "if there are any guests". The full list of the false ones is short, and comes in <<sec:javascript:int.numbers|a later chapter>>.
+An `if` wants true or false. Give it something else, and JavaScript takes it as one of the two. `0`, the empty text `''` and `undefined` count as false. Most other values count as true, and are called [[truthy]]. That is why `if (guests)` can mean "if there are any guests", as long as guests is a number. The full list of the false ones is short, and comes in <<sec:javascript:int.numbers|a later chapter>>.
 
 ```widget predict id=zero-or-text
 title: Two zeros
@@ -766,8 +786,8 @@ You can now join questions, line them up, and choose a value in one line.
 ```checkpoint
 choose: Which row holds only values that count as false?
   ( ) `0`, `'0'`, `false` | '0' is a text with a sign in it. It counts as true.
-  (x) `0`, `''`, `undefined` | Yes. All three count as false.
   ( ) `''`, `[]`, `0` | Even an empty array counts as true.
+  (x) `0`, `''`, `undefined` | Yes. All three count as false.
 predict: What does this print?
   code:
     const age = 70
@@ -845,7 +865,7 @@ step: Now the line can finish its own job.
   screen 135
 ```
 
-`return` also ends the function. Lines below it do not run, however good they are. Put what still has to happen above it.
+`return` also ends the function. Lines below it do not run, however good they are. Put what still has to happen above it. And keep the value on the same line as `return`, or `undefined` comes back.
 
 Is one line worth a function? If you need it in three places, yes. And its name tells the reader what the sum is for. `nights * 45` keeps that to itself.
 
@@ -923,8 +943,8 @@ predict: What does this print?
   wrong: 24 => It was worked out. But was it handed back?
   why: There is no return, so you get undefined.
 choose: What is the difference between `ring` and `ring()`?
-  ( ) None, the brackets are for show | The brackets do the work.
   (x) The first is the function, the second calls it | Yes. The brackets make it run.
+  ( ) None, the brackets are for show | The brackets do the work.
   ( ) The first is for texts, the second for numbers | Brackets have nothing to do with types.
 predict: What does this print?
   code:

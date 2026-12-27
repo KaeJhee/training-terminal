@@ -53,9 +53,26 @@ A box like `tally`, which collects one value after the other, is called an [[acc
 
 ### Along an array
 
-Give `i` the job of an index, and the loop walks along an array. It starts at 0, because the rooms do. It goes on while `i < bells.length`.
+Give `i` the job of an index, and the loop walks along an array. It starts at 0, because the rooms do. It goes on while `i` is below the length:
+
+```js body id=every-bell
+const bells = ['desk', 'door']
+const all = bells.length
+for (let i = 0; i < all; i++) {
+  console.log(bells[i])
+}
+```
+
+```output
+desk
+door
+```
+
+In the first round `bells[i]` is `bells[0]`, and in the second it is `bells[1]`.
 
 Write `<=` there, and you ask for one room too many. That mistake has a name, [[off-by-one|off by one]], because everybody makes it. When a loop gives a strange answer, look at its first and its last round.
+
+One `console.log` can show two values. Put a comma between them, and they stand on one line.
 
 ```widget predict id=less-or-most
 title: How many rounds?
@@ -170,8 +187,8 @@ predict: What does this print?
   wrong: 6 => With i at 6 the answer is no, so that round never runs.
   why: The rounds have i at 2, 3, 4 and 5.
 choose: When does a for loop ask its question?
-  ( ) Once, at the start | Then nothing could end it.
   (x) Before every round | Yes. The first no ends the loop.
+  ( ) Once, at the start | Then nothing could end it.
   ( ) After the last round | How would it know that it was the last?
 spot: The stairs add up to 41, but this prints 11. Which line is to blame?
   code:
@@ -219,10 +236,10 @@ code:
   for (const r of rooms) {
     console.log(r)
   }
-option: 0 ⏎ 1
-  why: Those are the indexes. This loop does not count.
 option: 4 ⏎ 9 (x)
   why: Yes. You get the values themselves.
+option: 0 ⏎ 1
+  why: Those are the indexes. This loop does not count.
 option: [4,9] ⏎ [4,9]
   why: Each round gets one element, not the whole array.
 ```
@@ -384,7 +401,7 @@ step: There is only one value to return. So the curly brackets go, and return go
   expr const up_d = n => {n + 1}
 ```
 
-The second way is called a [[function-expression|function expression]]. All four do the same work here. There is one difference that matters, and it waits in <<sec:javascript:exp.classes|chapter 5>>.
+The second way is called a [[function-expression|function expression]]. All four do the same work here. The first one you may call even above its own lines. The other three lie in a box, so the box has to be made first. One more difference waits in <<sec:javascript:exp.classes|chapter 5>>.
 
 One plain parameter needs no round brackets. Two do, `(a, b) => a + b`, and so does none at all: `() => 'Ding'`.
 
@@ -419,10 +436,10 @@ code:
   console.log(up(1))
 option: 2
   why: It was worked out. But was it handed back?
-option: undefined (x)
-  why: Yes. Curly brackets, and no return.
 option: Nothing, only an error
   why: It is good JavaScript, and not very useful.
+option: undefined (x)
+  why: Yes. Curly brackets, and no return.
 ```
 
 An object has curly brackets too, and JavaScript would take them for the long form. So put round ones around it: `n => ({ room: n })`.
@@ -468,8 +485,8 @@ predict: What does this print?
   why: ask gets the function greet, calls it, and returns what comes back.
 choose: Which one gives back an object?
   ( ) `n => { beds: n }` | JavaScript takes these brackets for the long form.
-  (x) `n => ({ beds: n })` | Yes. The round brackets make the difference.
   ( ) `n => [beds: n]` | Square brackets make an array, and an array has no labels.
+  (x) `n => ({ beds: n })` | Yes. The round brackets make the difference.
 fill: Which sign is missing?
   code:
     const half = n [[1]] n / 2
@@ -568,6 +585,7 @@ coach: =>\s*\{(?![^}]*return) => With curly brackets you need return.
 coach: prices\s*\+\s*9 => That adds 9 to the whole array. Do it for one price p.
 coach: map\(\s*\w+\s*\+ => map wants a function: p => p + 9
 coach: Map\b => map takes a small letter.
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: (^|\n|;)\s*prices\.map\([\s\S]*log\(\s*prices\s*\) => The new prices were made, and nobody kept them.
 coach: ^(?![\s\S]*\bmap\b) => Call map on prices.
 miss: Hand map a function that adds 9 to one price.
@@ -589,8 +607,8 @@ predict: What does this print?
   wrong: 1 => The answer is the same each time, but it is given for every element.
   why: Five elements go in, so five come out.
 choose: Who calls the function that you give to map?
-  ( ) You do, on the next line | You only hand it over.
   (x) map does, once for each element | Yes. That is why it is a callback.
+  ( ) You do, on the next line | You only hand it over.
   ( ) Nobody, map only stores it | Then nothing would come out.
 fill: Fill the gap, so that every room gets its index.
   code:
@@ -620,6 +638,8 @@ console.log(sea[1])
 2
 8
 ```
+
+`r % 2` is what is left over when you divide by 2. For an even number that is 0.
 
 [[array-filter|filter]] asks your function about each element. The answer is a yes or a no. Every element with a yes goes into a new array, unchanged. The others stay behind. If nobody passes, you get an empty array, `[]`, and no error.
 
@@ -660,10 +680,10 @@ code:
   console.log(nice[1].no)
 option: 7
   why: That one looks at the wall.
-option: 8 (x)
-  why: Yes. Rooms 4 and 8 pass.
 option: sea
   why: You ask for no, not for view.
+option: 8 (x)
+  why: Yes. Rooms 4 and 8 pass.
 ```
 
 ```widget cell id=shared-bath
@@ -684,7 +704,9 @@ reject: const rooms = [2, 5, 7, 8, 11]; console.log(rooms.filter(r => r >= 5 || 
 reject: const rooms = [2, 5, 7, 8, 11]; console.log(rooms.map(r => r >= 5 && r <= 8))
 reject: const rooms = [2, 5, 7, 8, 11]; console.log(rooms.filter(r => r >= 5))
 reject: const rooms = [2, 5, 7, 8, 11]; console.log(rooms.filter(r => 5 <= r <= 8))
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: \.map\( => map keeps them all. You want to pick.
+coach: (^|\n|;)\s*rooms\.filter\([\s\S]*log\(\s*rooms\s*\) => The rooms were picked, and nobody kept them.
 coach: \|\| => Every number passes one of the two. Use &&
 coach: 5\s*<=?\s*r\s*<=?\s*8 => Ask twice, with && in between.
 coach: r\s*>\s*5|r\s*<\s*8 => 5 and 8 belong to them too.
@@ -730,9 +752,11 @@ accept: const prices = [45, 65, 80]; const cheap = prices.filter(p => p < 70); c
 reject: const prices = [45, 65, 80]; console.log(prices.map(p => p + 9).filter(p => p < 70))
 reject: const prices = [45, 65, 80]; console.log(prices.filter(p => p < 70))
 reject: const prices = [45, 65, 80]; console.log(prices.filter(p < 70).map(p => p + 9))
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: map[\s\S]*\.\s*filter => Pick first, then add.
 coach: filter\(\s*p\s*< => filter wants a function: p => p < 70
 coach: ^(?![\s\S]*filter) => Put a filter in front of map.
+coach: =>\s*\{(?![^}]*return) => With curly brackets you need return.
 miss: First filter the prices below 70, then map them.
 ```
 
@@ -878,6 +902,8 @@ miss: Is n larger than far? Then n, else far.
 hint: Use ? and : behind the arrow.
 ```
 
+Is 0 a safe start here? Yes, because no corridor is shorter than that. On a frosty morning you would start with the first element, as before.
+
 And if a `reduce` makes you frown, write a loop with a tally. Nobody will think less of you, and the tea gets poured either way.
 
 You can now fold a whole array into one value. <<qid:js_am_03>> is the best known case.
@@ -904,10 +930,10 @@ choose: What does your function have to return?
 
 ## Opening the parcel {#ama.unpacking}
 
-A parcel has come for the front desk, with string in it and a lamp. Mabel could take out one thing, put it away, come back, and take out the next. She does it in one go:
+A parcel has come for the front desk, with a rope in it and a lamp. Mabel could take out one thing, put it away, come back, and take out the next. She does it in one go:
 
 ```js body id=tip-it-out
-const parcel = ['string', 'lamp']
+const parcel = ['rope', 'lamp']
 const [first, second] = parcel
 console.log(second)
 ```
@@ -937,10 +963,10 @@ That is [[object-destructuring|object destructuring]]. You get a box `view` and 
 ```widget scene id=parcel
 title: By place, or by label
 step: An array. What counts is where a value stands.
-  row parcel string lamp
+  row parcel rope lamp
 step: The first name takes index 0, and the second takes index 1.
-  row parcel string!read lamp!read
-  box first string string new
+  row parcel rope!read lamp!read
+  box first string rope new
   box second string lamp new
 step: An object. What counts is the label on the drawer.
   object room object beds=2 view=sea new
@@ -971,7 +997,7 @@ option: undefined
 
 ```widget cell id=lift-report
 title: Two facts about the lift
-task: Take works and floors out of lift in one line. Then print them, works first.
+task: Take works and floors out of lift in one line. Then print both with one console.log, works first.
 code:
   const lift = {
     floors: 3, works: true
@@ -994,6 +1020,7 @@ reject: const lift = { floors: 3, works: true }; { works, floors } = lift; conso
 coach: \[\s*\w+\s*,\s*\w+\s*\]\s*= => An object has no places. Use curly brackets.
 coach: (const|let)\s+\w+\s*,\s*\w+\s*= => Put curly brackets around the two names.
 coach: (^|[\n;])\s*\{\s*\w+\s*,\s*\w+\s*\}\s*= => These boxes are new, so const goes in front.
+coach: log\(\s*(works|floors)\s*\)[\s\S]*log\( => One console.log shows both: put a comma between the names.
 coach: log\(\s*floors => works goes first.
 coach: \{\s*(?!works|floors)[a-z_]+\s*, => The names have to be the labels: works, floors.
 miss: Curly brackets with both labels, then = lift
@@ -1131,6 +1158,7 @@ reject: function wake(knocks) { return `Knock 3 times` } console.log(wake()); co
 reject: function wake(knocks: 3) { return `Knock ${knocks} times` } console.log(wake()); console.log(wake(1))
 reject: function wake(knocks) { return `Knock ${knocks} times` } console.log(wake(3)); console.log(wake(3))
 reject: function wake(3) { return `Knock ${knocks} times` } console.log(wake()); console.log(wake(1))
+coach: ^(?=[\s\S]*=\s*3)[\s\S]*knocks\s*(={2,3}|[!<>]=*)\s*1\b => That is better English than the task asks for. Here it wants: Knock 1 times
 coach: \{\s*knocks\s*=\s*3 => Now it is always 3.
 coach: \(\s*knocks\s*(===?|:)\s*3 => A single = gives the default.
 coach: \(\s*3\s*\)\s*\{ => The name stays: knocks = 3
@@ -1141,7 +1169,7 @@ miss: The default goes into the round brackets, behind knocks.
 hint: Look at the sugar.
 ```
 
-Once is enough for a deep sleeper, but "1 times" is not English. You know how to repair that: `? :`.
+Once is enough for a deep sleeper, but "1 times" is not English. You know how to repair that: `? :`. The page will then say Not yet, because the task is written in bad English. You know better.
 
 You can now write functions that can cope with silence. <<qid:js_am_07>> needs one.
 
@@ -1155,10 +1183,10 @@ predict: What does this print?
   why: The default steps in for undefined only.
 choose: When is a default value worked out?
   ( ) Once, when the page loads | It does not wait in a drawer.
-  (x) At each call that needs it | Yes, new every time.
   ( ) At each call, needed or not | Not when the caller gives a value.
+  (x) At each call that needs it | Yes, new every time.
 choose: What is the difference between `null` and `undefined`?
-  (x) null is empty on purpose, undefined means nobody said | Yes.
+  (x) null is empty on purpose, undefined means nobody said | Yes. NONE on the card, and a line left blank.
   ( ) There is none | Ask with ===, and you get false.
 ```
 
@@ -1235,26 +1263,28 @@ title: Three courses
 task: Make one array out of starters, the text 'fish' and puddings, in this order. Print it.
 code:
   const starters = ['soup']
-  const puddings = ['cake', 'figs']
+  const puddings = ['pie', 'figs']
   console.log(starters)
-expect: ["soup","fish","cake","figs"]
+expect: ["soup","fish","pie","figs"]
 key:
   const starters = ['soup']
-  const puddings = ['cake', 'figs']
+  const puddings = ['pie', 'figs']
   console.log([...starters,
     'fish', ...puddings])
-accept: const starters = ['soup']; const puddings = ['cake', 'figs']; const menu = [...starters, 'fish']; menu.push(...puddings); console.log(menu)
-accept: const starters = ['soup']; const puddings = ['cake', 'figs']; starters.push('fish'); console.log([...starters, ...puddings])
-reject: const starters = ['soup']; const puddings = ['cake', 'figs']; console.log([starters, 'fish', puddings])
-reject: const starters = ['soup']; const puddings = ['cake', 'figs']; console.log(starters + 'fish' + puddings)
-reject: const starters = ['soup']; const puddings = ['cake', 'figs']; console.log(...starters, 'fish', ...puddings)
-reject: const starters = ['soup']; const puddings = ['cake', 'figs']; console.log([...starters, fish, ...puddings])
-reject: const starters = ['soup']; const puddings = ['cake', 'figs']; console.log([...starters, ...puddings, 'fish'])
+accept: const starters = ['soup']; const puddings = ['pie', 'figs']; const menu = [...starters, 'fish']; menu.push(...puddings); console.log(menu)
+accept: const starters = ['soup']; const puddings = ['pie', 'figs']; starters.push('fish'); console.log([...starters, ...puddings])
+reject: const starters = ['soup']; const puddings = ['pie', 'figs']; console.log([starters, 'fish', puddings])
+reject: const starters = ['soup']; const puddings = ['pie', 'figs']; console.log(starters + 'fish' + puddings)
+reject: const starters = ['soup']; const puddings = ['pie', 'figs']; console.log(...starters, 'fish', ...puddings)
+reject: const starters = ['soup']; const puddings = ['pie', 'figs']; console.log([...starters, fish, ...puddings])
+reject: const starters = ['soup']; const puddings = ['pie', 'figs']; console.log([...starters, ...puddings, 'fish'])
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: starters\s*\+ => + makes a text out of it all.
 coach: ,\s*fish\s*, => fish is a text, so it needs quote marks.
 coach: log\(\s*\.\.\. => They need square brackets around them.
 coach: [\[,]\s*(starters|puddings)\b => That puts an array into the array. The three dots are missing.
 coach: puddings\s*,\s*["']fish => The fish comes before the pudding.
+coach: log\(\s*starters\s*\) => That is the first course alone. Open new square brackets, and put all three in.
 coach: ^(?![\s\S]*[Ff]ish) => And the fish?
 miss: In square brackets: starters, the fish, puddings. The arrays take three dots.
 hint: ...starters is the first part.
@@ -1290,8 +1320,8 @@ predict: What does this print?
   wrong: 1 => keys and spare lead to the same array.
   why: There is one array with two names.
 choose: `bells` was made with `const`. What does it protect?
-  ( ) The array, so nothing can be added | push works, as you saw.
   (x) The box, so it always leads to this array | Yes. The array can change.
+  ( ) The array, so nothing can be added | push works, as you saw.
   ( ) Nothing | Try to give bells a new value, and the program stops.
 spot: Sunday has a cake, and the weekday menu should still have 2 dishes. This prints 3. Which line is to blame?
   code:
@@ -1339,10 +1369,10 @@ code:
   console.log(steps[3])
 option: 40
   why: The fourth one has index 3.
-option: 30 (x)
-  why: Yes. The array is 0, 10, 20, 30.
 option: undefined
   why: The array has 4 places, and 3 is the last index.
+option: 30 (x)
+  why: Yes. The array is 0, 10, 20, 30.
 ```
 
 `_` is a name like any other. People use it to say: something comes in here, and I am not going to use it.
@@ -1366,7 +1396,9 @@ reject: const doors = Array.from({ length: 6 }, (_, i) => 301); console.log(door
 reject: const doors = Array.from({ length: 6 }, (_, i) => _ + 301); console.log(doors)
 reject: const doors = Array.from({ length: 306 }, (_, i) => 301 + i); console.log(doors)
 reject: const doors = Array.from({ length: 6 }, i => 301 + i); console.log(doors)
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: length:\s*(?!6\b)\d => There are 6 rooms. Leave the length.
+coach: =>\s*\{(?![^}]*return) => With curly brackets you need return.
 coach: \(\s*i\s*(,\s*_\s*)?\)\s*=>|,\s*i\s*=> => The index comes second: (_, i)
 coach: =>\s*_|\+\s*_ => _ holds undefined. The index is i.
 coach: =>\s*30\d\s*\) => Now every door has the same number. Use i as well.
@@ -1426,6 +1458,7 @@ Twelve rooms no longer mean twelve lines.
 - `map` changes each one, `filter` picks: <<sec:javascript:ama.map|One for every room>>, <<sec:javascript:ama.filter|Only the ones that fit>>.
 - `reduce` needs a start value: <<sec:javascript:ama.reduce|From many to one>>.
 - Arrays unpack by place, objects by label: <<sec:javascript:ama.unpacking|Opening the parcel>>.
-- `=` copies the way, `[...a]` the elements: <<sec:javascript:ama.spread|Two boxes, one corridor>>.
+- A default steps in for `undefined`: <<sec:javascript:ama.defaults|When nobody says>>.
+- `=` copies the way, `[...a]` the elements: <<sec:javascript:ama.spread|Two boxes, one corridor>>. `Array.from` builds: <<sec:javascript:ama.building|Building a list from nothing>>.
 
 Now try <<qid:js_am_01>>, <<qid:js_am_04>> and <<qid:js_am_06>>.

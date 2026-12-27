@@ -59,8 +59,8 @@ You can now say, in order, what happens between typing a line and seeing its res
 ```checkpoint
 choose: Who reads the text that you type?
   ( ) The screen | The screen is only where the words end up.
-  (x) The JavaScript engine | Yes. It is a part of your browser.
   ( ) Nobody, before something goes wrong | Somebody does, and long before that.
+  (x) The JavaScript engine | Yes. It is a part of your browser.
 choose: A program has three lines. Which one runs first?
   (x) The top one | Yes. Then the next, and so on down.
   ( ) The shortest one | Length does not count here. Where does the list begin?
@@ -137,7 +137,7 @@ option: Bar shut (x)
 
 ```widget cell id=ring-twice
 title: A new board
-task: Print the words Ring twice for Igor, and nothing else.
+task: Print 'Ring twice for Igor', and nothing else.
 code: console.log('No vacancies')
 expect: Ring twice for Igor
 key: console.log('Ring twice for Igor')
@@ -309,10 +309,13 @@ coach: log\(\s*umbrellas[\s\S]*umbrellas\s*= => Make the box first, and print it
 coach: umbrellas\s*=\s*12 => There are 5 umbrellas. The 12 belonged to the rooms.
 coach: umbrellas\s*=\s*["']?five => Write the number as a digit: 5.
 coach: umbrellas\s*=\s*["'] => The number needs no quote marks.
+coach: \bprint\s*\( => In JavaScript, printing is console.log( )
 coach: umbrellas\s*=\s*5(?![\s\S]*console) => The box is there. Now print what is in it.
 miss: Two lines. The first makes the box, and the second prints it.
 hint: Take the two lines that are there. Change the name in both, and the number.
 ```
+
+Did it work without `const` as well? This page lets that pass. In some other places the program stops with an error. So do write the word.
 
 ### Words you will meet in tasks
 
@@ -323,8 +326,8 @@ You can now make a variable, name each part of the line, and print what is insid
 ```checkpoint
 choose: What does `const stairs = 40` do?
   ( ) It asks whether stairs is 40 | Asking has a sign of its own. You will meet it soon.
-  (x) It makes a box called stairs with 40 in it | Yes. And there the 40 stays.
   ( ) It prints 40 | Nothing appears. Printing is a job for console.log.
+  (x) It makes a box called stairs with 40 in it | Yes. And there the 40 stays.
 spot: JavaScript cannot read this program. Which line has the mistake?
   code:
     const lamps = 30
@@ -573,7 +576,7 @@ coach: ["']typeof => typeof goes in front of the quote marks.
 coach: ^(?![\s\S]*\btypeof\b) => Put typeof in front, in small letters.
 coach: typeof[\s(]+12[\s\S]*typeof[\s(]+["']12 => The text comes first, and the number below it.
 coach: ^(?![\s\S]*log[\s\S]*log) => Use two lines, one for each type.
-miss: Two lines, each with console.log and typeof.
+miss: Ask twice with typeof: about '12', then about 12.
 hint: Change true into '12'. Then write the line once more, without the quote marks.
 ```
 
@@ -582,8 +585,8 @@ You can now tell a number, a text and a yes or no apart. The second and the thir
 ```checkpoint
 choose: What is the type of `'false'`?
   ( ) boolean | It would, without the quote marks.
-  (x) string | Yes. Five letters in quote marks are a text.
   ( ) It has none | Every value has one.
+  (x) string | Yes. Five letters in quote marks are a text.
 predict: What does this print?
   code: console.log('2' + '2')
   answer: 22
@@ -783,7 +786,7 @@ A box that holds `true` or `false` is an answer already. Then its name is the wh
 
 ```widget cell id=lift-today
 title: Does the lift work today?
-task: Print going up when lift_works is true. Else print take the stairs.
+task: Print 'going up' when lift_works is true, and 'take the stairs' when it is not.
 code:
   const lift_works = false
   console.log('going up')
@@ -803,7 +806,7 @@ reject: const lift_works = false; if (lift_works) { console.log('going up') }
 reject: const lift_works = false; if (lift_works) { console.log('going up') } console.log('Take the stairs')
 reject: const lift_works = false; if (lift_works === 'false') { console.log('take the stairs') } else { console.log('going up') }
 reject: const lift_works = false; if lift_works { console.log('going up') } else { console.log('take the stairs') }
-coach: lift_works\s*=\s*true\s*\n => Leave false as it is for now.
+coach: lift_works\s*=\s*true\s*\n => With true, going up is right. This task wants the answer for false.
 coach: ^(?![\s\S]*\b[Ii]f\b) => Ask first: if, and lift_works in round brackets.
 coach: \bIf\b|\bElse\b => if and else take small letters.
 coach: if\s+[^(\s] => The question stands in round brackets.
@@ -817,7 +820,7 @@ miss: Fill this in: if (question) { line } else { other line }
 hint: Take the suitcase at the top of this section. Only the question and the words change.
 ```
 
-Now change false to true, and run it once more. A good question gives a good answer both ways.
+Now change `false` to `true`, and run it once more. The page still waits for the stairs and will say Not yet. Never mind. If the screen shows going up, your question works both ways.
 
 You can now let a program choose between two roads.
 
@@ -847,8 +850,8 @@ spot: This prints Sea view for every floor. Which line is to blame?
   output: Car park
   fixed: if (floor === 3) {
 choose: What does `'3' === 3` give?
-  ( ) true, both are a 3 | One of them wears quote marks.
   (x) false, a text is not a number | Yes. The type counts too.
+  ( ) true, both are a 3 | One of them wears quote marks.
   ( ) An error | It is a fair question, and it gets an answer.
 ```
 
@@ -882,7 +885,7 @@ piece: is not defined | what is wrong | Nobody has made a box with this name.
 You will mostly meet three kinds.
 
 - [[syntax-error|SyntaxError]]: the text is not JavaScript. A quote mark or a bracket is missing, or something stands in the wrong place.
-- [[reference-error|ReferenceError]]: there is no box with that name. Often it is a typo.
+- [[reference-error|ReferenceError]]: there is no box with that name, or its line comes further down. Often it is a typo.
 - [[type-error|TypeError]]: the value is there, but it cannot do what you ask. A new value for a `const` box is one of these.
 
 ### Two moments
@@ -957,9 +960,8 @@ code:
   drips = drips + 1
   taps = taps - 1
 answer: 4
-why: taps is a const box. That is a TypeError, and lines 1 to 3 have run.
+why: taps is a const box, so this is a TypeError. If the number has to change, make the box with let.
 why 3: drips was made with let, so it may change.
-fixed: console.log(taps - 1)
 ```
 
 You can now tell a program that never starts from one that stops half-way, and find the line that did it.

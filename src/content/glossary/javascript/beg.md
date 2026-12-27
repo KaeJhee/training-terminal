@@ -120,7 +120,7 @@ id: initialisation
 term: first value
 also: =, equals sign, initialise, initialize
 section: beg.variables
-def: The first value you put in a box, with the = sign. The value on the right goes into the box on the left.
+def: The first value you put in a box, with the = sign. Giving it is called initialisation. The value on the right goes into the box on the left.
 example:
   const spoons = 8
 see: assignment, variable
@@ -340,7 +340,7 @@ id: reference-error
 term: ReferenceError
 also: reference error, not defined
 section: beg.errors
-def: The program uses a name that no box has. Often it is a typo. The program stops when it gets to that line.
+def: The program uses a name that no box has, or a box whose line has not run yet. Often it is a typo. The program stops when it gets to that line.
 error: ReferenceError
 example:
   const kettle = 1

@@ -3,9 +3,9 @@
 The kitchen writes one menu for the whole house, and today it says eggs. Mrs Pettigrew in room 7 has hung up a menu of her own, on the inside of her door. It says cake. What is for dinner?
 
 ```js body id=two-menus
-const room = 7
+const door = 7
 const menu = 'eggs'
-if (room === 7) {
+if (door === 7) {
   const menu = 'cake'
   console.log(menu)
 }
@@ -19,7 +19,7 @@ eggs
 
 Curly brackets are the walls of a room. A box that is made between them is known in there, and nowhere else. This is called [[block-scope|block scope]]. The brackets of an `if` do it, and so do those of a loop and of a function.
 
-You can look out of a room, but not in. Inside the brackets, the program first looks for a name in the room itself. If it finds nothing, it looks outside. So `room` can be used in there as well.
+You can look out of a room, but not in. Inside the brackets, the program first looks for a name in the room itself. If it finds nothing, it looks outside. So `door` can be used in there too.
 
 Here it does find something, a second box called `menu`. For a while the inner one hides the outer one, and this is called [[shadowing]]. The outer box has not changed. It was out of sight. The parameter of a function can hide an outer box in the same way.
 
@@ -27,18 +27,18 @@ Here it does find something, a second box called `menu`. For a while the inner o
 title: Look here first, then outside
 step: Two boxes for the whole house.
   line: 2
-  object house outside room=7 menu=eggs new
+  object house outside door=7 menu=eggs new
 step: The brackets open a room, and it gets its own menu.
   line: 4
-  object house outside room=7 menu=eggs
+  object house outside door=7 menu=eggs
   object if inside menu=cake new
 step: Who asks for the menu in here finds cake first, and stops looking.
   line: 5
-  object house outside room=7 menu=eggs
+  object house outside door=7 menu=eggs
   object if inside menu=cake read
 step: The room is closed, and its box is gone. The house still has eggs.
   line: 7
-  object house outside room=7 menu=eggs read
+  object house outside door=7 menu=eggs read
 ```
 
 ```widget spot id=lost-sign
@@ -78,7 +78,7 @@ option: Nothing, only an error
 
 [[var-keyword|var]] still works, because pages from 1996 still work. In new code you do not need it.
 
-And what if you give a value to a name that nobody has made, `mneu = 'soup'`? In old-style code JavaScript quietly makes a box for the whole page, a [[global-variable|global variable]]. In [[class|classes]], and in modules (files that share their parts with other files), the program stops with a `ReferenceError`. That is the better deal, and it comes with chapter 5. Write `let` or `const`, and it cannot happen to you.
+And what if you give a value to a name that nobody has made, `mneu = 'soup'`? In old-style code JavaScript quietly makes a box for the whole page, a [[global-variable|global variable]]. In [[class|classes]], and in modules (files that share their parts with other files), the program stops with a `ReferenceError`. That is the better deal, and it comes with chapter 5. Until then, look twice at a name on the left of `=`. Nobody tells you about a typo there.
 
 You can now say where a name is known, and which of two boxes is meant.
 
@@ -216,12 +216,13 @@ reject: function safe(tries) { return () => { let n = tries; n -= 1; return n } 
 reject: function safe(tries) { return () => { return tries; tries -= 1 } } const dial = safe(3); console.log(dial(), dial())
 reject: function safe(tries) { return () => { const tries = 3; tries -= 1; return tries } } const dial = safe(3); console.log(dial(), dial())
 reject: function safe(tries) { return () => { tries += 1; return tries } } const dial = safe(3); console.log(dial(), dial())
+coach: =\s*tries\s*--|(let|const|var)\s+(\w+)\s*=\s*tries\b[\s\S]*\btries\s*(-=|--|=)[\s\S]*return\s+\2\b => That returns the old value. Take the 1 away first.
 coach: return tries\s*;?\s*tries => After return nothing more happens.
 coach: return tries\s*-- => That returns the old value. Take the 1 away first.
 coach: return tries\s*- => That works out one less, and stores it nowhere.
 coach: (let|const|var)\s+\w+\s*=\s*(tries|3\b) => That is a new box at every call. Change tries.
 coach: tries\s*\+ => The tries should go down.
-coach: \{\s*tries\s*(-=|=)[^}]*return\s*\(\) => That happens once. It belongs in the inner function.
+coach: \{\s*(--\s*)?tries\s*(-=|=|--|;|\n)[^}]*return\s*\(\) => That happens once. It belongs in the inner function.
 miss: Take 1 away from tries before you return it.
 hint: One new line, above return tries.
 ```
@@ -243,8 +244,8 @@ predict: This box is made in the function itself. What does it print?
   why: Every call makes a new box with 3 in it.
 choose: What does the inner function keep?
   ( ) A copy of the value | Then every bottle would be the first one.
-  (x) The box itself | Yes. Changes stay in it.
   ( ) Everything it has ever returned | It keeps no such list.
+  (x) The box itself | Yes. Changes stay in it.
 choose: You call `minibar` for four rooms. How many boxes `bottles` are there?
   ( ) One | That would be one fridge for all of them.
   (x) Four | Yes. Every call makes a new one.
@@ -364,7 +365,7 @@ coach: of\s+bar\b => An object is no array. Go along Object.entries(bar).
 coach: bar\.(what|item|row|key|name)\b => The label is in a box, so use square brackets.
 coach: of\s+Object\.values => Those are the prices alone.
 coach: log\(\s*row\s*\) => That is the whole pair. Unpack it.
-miss: Each line has the drink first, then a blank, then the price.
+miss: Each line has the drink first, then a space, then the price.
 hint: for (const [what, n] of rows)
 ```
 
@@ -382,8 +383,8 @@ predict: What does this print?
   wrong: 3 => tea was there already, so it only got a new value.
   why: There are two drawers, tea and gin.
 choose: What do you get from `Object.entries(bill)`?
-  ( ) An object with the drawers in order | You want an array for your loop.
   (x) An array of pairs | Yes. Each one is a label and a value.
+  ( ) An object with the drawers in order | You want an array for your loop.
   ( ) One long text | A loop could do little with that.
 predict: What does this print?
   code:
@@ -400,7 +401,7 @@ predict: What does this print?
 
 Mabel wants to tell the plumber about room 7. She cannot push a filing cabinet through a letter box. But she can describe it in a letter, and the plumber can build the same cabinet at his end.
 
-Programs do that too. What goes from one machine to another, or into a file, is mostly text. When you look at the weather on your phone, the numbers have most likely come as a letter of this kind. The usual way to write an object as a text is called [[json|JSON]].
+Programs do that too. What one program sends to another, or writes into a file, is often plain text. When you look at the weather on your phone, the numbers have most likely come as a letter of this kind. The usual way to write an object as a text is called [[json|JSON]].
 
 ```js body id=to-the-plumber
 const note = {
@@ -464,10 +465,10 @@ code:
   console.log(JSON.stringify(note))
 option: {"room":7,"tip":undefined}
   why: JSON has no word undefined.
-option: {"room":7} (x)
-  why: Yes. The drawer tip is left out.
 option: {"room":7,"tip":null}
   why: Not here. An object leaves the drawer out.
+option: {"room":7} (x)
+  why: Yes. The drawer tip is left out.
 ```
 
 ```widget cell id=stay-longer
@@ -477,13 +478,15 @@ code:
   const letter = '{"nights":3}'
   const stay = JSON.parse(letter)
   // your line goes here
-  console.log(JSON.stringify(stay))
+  const out = JSON.stringify(stay)
+  console.log(out)
 expect: {"nights":5}
 key:
   const letter = '{"nights":3}'
   const stay = JSON.parse(letter)
   stay.nights = 5
-  console.log(JSON.stringify(stay))
+  const out = JSON.stringify(stay)
+  console.log(out)
 accept: const letter = '{"nights":3}'; const stay = JSON.parse(letter); stay.nights += 2; console.log(JSON.stringify(stay))
 accept: const letter = '{"nights":3}'; const stay = JSON.parse(letter); stay['nights'] = 5; console.log(JSON.stringify(stay))
 reject: const letter = '{"nights":3}'; const stay = JSON.parse(letter); letter.nights = 5; console.log(JSON.stringify(stay))
@@ -583,32 +586,40 @@ console.log(2 ** 3)
 
 ```widget cell id=whole-cents
 title: Whole cents
-task: Theo's sum says 12.346. Round it to whole cents, so that it prints 12.35.
+task: Theo's sums say 12.346 and 3.124. Round both to whole cents, so that they print 12.35 and 3.12.
 code:
-  const price = 12.346
-  const cents = Math.round(price)
-  console.log(cents)
-expect: 12.35
+  const soup = 12.346
+  const tea = 3.124
+  console.log(Math.round(soup))
+  console.log(Math.round(tea))
+expect:
+  12.35
+  3.12
 key:
-  const price = 12.346
-  const cents =
-    Math.round(price * 100)
-  console.log(cents / 100)
-accept: const price = 12.346; console.log(Number(price.toFixed(2)))
-accept: const price = 12.346; console.log(Math.ceil(price * 100) / 100)
-reject: const price = 12.346; console.log(Math.round(price * 100))
-reject: const price = 12.346; console.log(Math.round(price / 100) * 100)
-reject: const price = 12.346; console.log(Math.floor(price * 100) / 100)
-reject: const price = 12.346; console.log(Math.round(price, 2))
-reject: const price = 12.346; console.log(round(price * 100) / 100)
-reject: const price = 12.346; console.log(Math.round(price) * 100 / 100)
+  const soup = 12.346
+  const tea = 3.124
+  const a = Math.round(soup * 100)
+  const b = Math.round(tea * 100)
+  console.log(a / 100)
+  console.log(b / 100)
+accept: const soup = 12.346; const tea = 3.124; console.log(Math.round(soup * 100) / 100); console.log(Math.round(tea * 100) / 100)
+accept: const soup = 12.346; const tea = 3.124; console.log(Number(soup.toFixed(2))); console.log(Number(tea.toFixed(2)))
+reject: const soup = 12.346; const tea = 3.124; console.log(Math.ceil(soup * 100) / 100); console.log(Math.ceil(tea * 100) / 100)
+reject: const soup = 12.346; const tea = 3.124; console.log(Math.floor(soup * 100) / 100); console.log(Math.floor(tea * 100) / 100)
+reject: const soup = 12.346; const tea = 3.124; console.log(Math.round(soup * 100)); console.log(Math.round(tea * 100))
+reject: const soup = 12.346; const tea = 3.124; console.log(Math.round(soup / 100) * 100); console.log(Math.round(tea / 100) * 100)
+reject: const soup = 12.346; const tea = 3.124; console.log(Math.round(soup, 2)); console.log(Math.round(tea, 2))
+reject: const soup = 12.346; const tea = 3.124; console.log(round(soup * 100) / 100); console.log(round(tea * 100) / 100)
+reject: const soup = 12.346; const tea = 3.124; console.log(Math.round(soup) * 100 / 100); console.log(Math.round(tea) * 100 / 100)
 coach: \bmath\. => Math takes a capital letter.
 coach: (^|[^.])\bround\( => round lives in Math: Math.round
 coach: round\([^)]*,\s*2 => round takes one number only.
-coach: floor => floor goes down, to 12.34.
+coach: floor => floor always goes down. You want the nearest one: round.
+coach: ceil => ceil always goes up. You want the nearest one: round.
+coach: round\([^)]*\*\s*100\s*/ => Round first, and divide after it.
 coach: round\([^)]*/\s*100 => First make cents: times 100.
-coach: round\(\s*price\s*\) => That leaves no cents at all. Times 100 comes first.
-coach: round\(\s*(price\s*\*\s*100|100\s*\*\s*price)\s*\)(?![\s\S]*/) => Those are cents. Now go back, with / 100
+coach: round\(\s*(soup|tea)\s*\) => That leaves no cents at all. Times 100 comes first.
+coach: round\(\s*((soup|tea)\s*\*\s*100|100\s*\*\s*(soup|tea))\s*\)(?![\s\S]*/) => Those are cents. Now go back, with / 100
 miss: Times 100, round, and then divided by 100.
 hint: 12.346 coins are 1234.6 cents.
 ```
@@ -863,8 +874,8 @@ You can now measure both, near and alike. <<qid:js_int_10>> asks for the first, 
 ```checkpoint
 choose: Two guests like the same things, but one gives twice the marks. What do you get?
   ( ) Distance 0, angle score 1 | Their marks differ, so there is a distance.
-  (x) A distance above 0, angle score 1 | Yes. Far apart, and of one mind.
   ( ) Distance 0, angle score 2 | The angle score stops at 1.
+  (x) A distance above 0, angle score 1 | Yes. Far apart, and of one mind.
 choose: Why does `[0, 0, 0]` have no angle score?
   (x) Its length is 0, and you would divide by it | Yes. You would get NaN.
   ( ) Its score is always 1 | With whom would it agree?
@@ -901,6 +912,8 @@ reject: const votes = [6, 3, 1]; const all = 10; console.log(votes / all)
 reject: const votes = [6, 3, 1]; const all = 10; console.log(votes.map(v => v % all))
 reject: const votes = [6, 3, 1]; const all = 10; console.log(votes.map(v => { v / all }))
 reject: const votes = [6, 3, 1]; const all = 10; console.log(votes.map(v => v - all))
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
+coach: \*\s*0?\.1|0?\.1\s*\*|1\s*/\s*(all|10) => Good thinking, but 0.1 is a little off, as you have seen. Divide by all.
 coach: votes\s*/ => That divides the whole array. Do it for one v.
 coach: (all|10)\s*/\s*v => The other way round: a part of the whole.
 coach: =>\s*\{(?![^}]*return) => With curly brackets you need return.
@@ -977,8 +990,8 @@ choose: What do the shares from a softmax add up to?
   ( ) The sum of the scores | The scores can be anything. Shares are parts of one whole.
   ( ) 0 | Each of them is above zero.
 choose: Every score goes up by 10. What do the shares do?
-  ( ) They grow | They still have to make one whole.
   (x) They stay as they are | Yes. Only the steps between the scores count.
+  ( ) They grow | They still have to make one whole.
   ( ) They become equal | The first is still one step above the second.
 predict: Two dishes have the same score, 3. What is the share of each?
   code:
@@ -993,7 +1006,7 @@ predict: Two dishes have the same score, 3. What is the share of each?
 
 You have ordered eggs. Theo does not come running with them, because eggs take time, and Theo takes a little more. But you do get something at once: a slip of paper. It is not the eggs. It says that there will be eggs.
 
-In JavaScript such a slip is called a [[promise]]. A program needs one whenever an answer takes a while. We have no kitchen here, so this function plays the cook:
+In JavaScript such a slip is called a [[promise]]. You will get one in many places where an answer takes a while. We have no kitchen here, so this function plays the cook:
 
 ```js item id=after
 function after(ms, dish) {
@@ -1060,10 +1073,10 @@ code:
   await slip
 option: I eat eggs
   why: Nobody has waited yet when this line runs.
-option: I eat [object Promise] (x)
-  why: Yes. That is the slip, and it tastes of paper.
 option: I eat undefined
   why: There is something in the box. It is a promise.
+option: I eat [object Promise] (x)
+  why: Yes. That is the slip, and it tastes of paper.
 ```
 
 This is the [[forgotten-await|forgotten await]], and everybody forgets it at times. If you find `[object Promise]` where a value should be, you know what to look for.
@@ -1134,13 +1147,13 @@ choose: What does an async function give back?
   (x) A promise | Yes, even if it has nothing to wait for.
   ( ) undefined, until it is ready | You get something at once, and it is not nothing.
 choose: What does `await` pause?
-  ( ) The whole page | Then you could not even scroll.
   (x) The function it stands in | Yes. Everything else goes on.
+  ( ) The whole page | Then you could not even scroll.
   ( ) The cook | He is the one who works.
 choose: `console.log('get up')` stands below a line with `await after(10, 'tea')`. When does it run?
   ( ) At once | The lines below an await have to wait.
-  (x) When the tea is there | Yes. Then the function goes on where it stopped.
   ( ) Before the tea is ordered | The lines above it come first.
+  (x) When the tea is there | Yes. Then the function goes on where it stopped.
 ```
 
 ## One receptionist, many bells {#int.event-loop}
@@ -1174,7 +1187,7 @@ third
 second
 ```
 
-The alarm was set to 0, and still it came last. A timer never interrupts. When it rings, it only puts a note in the tray. Mabel reads the note when her hands are free. So the number is the shortest wait, and it can take longer. (The last line keeps the desk open until the timer has rung.)
+The alarm was set to 0, and still it came last. A timer never interrupts. When it rings, it only puts a note in the tray. Mabel reads the note when her hands are free. So the number is the shortest wait, and it can take longer. (On this page the program is over when its last line is done, and a timer that rings later prints nothing. So the last line waits. On a page of your own, the timer would ring all the same.)
 
 What she is doing right now is the [[call-stack|call stack]]. It is a pile: a function calls another, that one goes on top, and the work goes on at the top. When the pile is empty, she reaches for the tray, which is called the [[task-queue|task queue]]. This coming and going, empty the pile, take a note, empty the pile, is the [[event-loop|event loop]].
 
@@ -1279,8 +1292,8 @@ choose: You set a timer to 0. When does its function run?
   ( ) Before the first line | It has not been set by then.
 choose: A loop works for two seconds. What do the timers do meanwhile?
   ( ) They run between two rounds | The desk is not free between two rounds.
-  (x) They wait until it is over | Yes. Their notes lie in the tray.
   ( ) They are lost | They come late, but they come.
+  (x) They wait until it is over | Yes. Their notes lie in the tray.
 choose: One timer is set to 20 and prints tea. Right after it, one is set to 10 and prints toast. What do you see first?
   ( ) tea | It was set first, but it rings later.
   (x) toast | Yes. The shorter wait is over first.
@@ -1315,7 +1328,7 @@ console.log(tray[0], tray[1])
 toast tea
 ```
 
-Both calls of `after` return at once, so both clocks are running by the time the array is ready. `Promise.all` takes the array of slips and makes one slip out of it. That one is filled in when the last of them is. On it is an array with all the answers. This is [[promise-all|Promise.all]].
+Both calls of `after` return at once, so both clocks are running by the time the array is ready. [[promise-all|Promise.all]] takes the array of slips and makes one slip out of it. That one is filled in when the last of them is. On it is an array with all the answers.
 
 It does not start anything. The two calls have done that. All it does is wait.
 
@@ -1404,6 +1417,7 @@ reject: function after(ms, dish) { return new Promise(done => { setTimeout(done,
 reject: function after(ms, dish) { return new Promise(done => { setTimeout(done, ms, dish) }) } const a = after(30, 'toast'); const b = after(20, 'tea'); const both = await Promise.all(a, b); console.log(both)
 reject: function after(ms, dish) { return new Promise(done => { setTimeout(done, ms, dish) }) } const a = after(30, 'toast'); const b = after(20, 'tea'); const both = await Promise.all([b, a]); console.log(both)
 reject: function after(ms, dish) { return new Promise(done => { setTimeout(done, ms, dish) }) } const a = after(30, 'toast'); const b = after(20, 'tea'); const both = await promise.all([a, b]); console.log(both)
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: \bpromise\.all|Promise\.All => It is written Promise.all
 coach: all\(\s*a\s*, => It wants one array: [a, b]
 coach: \[\s*b\s*,\s*a\s*\] => The toast comes first.
@@ -1477,7 +1491,7 @@ Next, please
 
 [[throw]] stops the work on the spot. It throws something, and that is usually an [[error-object|error]]: a small object with a `message` that says what went wrong. You make it with `new Error(...)`.
 
-If nobody catches it, the program stops, as you know from chapter 1. Until now that was always the end. [[try-catch|try and catch]] are a net. The lines in `try` are tried. As soon as one of them throws, the rest of the block is skipped, and `catch` gets the error. If nothing goes wrong, `catch` is skipped. After it, the program goes on in either case.
+If nobody catches it, the program stops, as you know from chapter 1. Until now that was always the end. [[try-catch|try and catch]] are a net. The lines in `try` are tried. As soon as one of them throws, the rest of the block is skipped, and `catch` gets the error. If nothing goes wrong, `catch` is skipped. After it, the program goes on in either case. If you do not need the error, leave its name out and write `catch {`.
 
 ```widget scene id=falling-tray
 title: How far does the tray fall?
@@ -1586,12 +1600,12 @@ choose: An order fails, and nobody waits for it inside `try`. What does `catch` 
 
 Your programs can now remember, wait, and fall without breaking anything.
 
-- The inner of two boxes hides the outer one: <<sec:javascript:int.scope|Who can see which box>>.
-- A closure keeps the box itself: <<sec:javascript:int.closures|The porter who remembers>>.
-- `bill[item]` looks into the box first: <<sec:javascript:int.objects|Drawers without a fixed label>>.
-- JSON is a text: <<sec:javascript:int.json|Posting an object>>.
+- The inner of two boxes hides the outer one, and a closure keeps the box itself: <<sec:javascript:int.scope|Who can see which box>>, <<sec:javascript:int.closures|The porter who remembers>>.
+- `bill[item]` looks into the box first, and JSON is a text: <<sec:javascript:int.objects|Drawers without a fixed label>>, <<sec:javascript:int.json|Posting an object>>.
+- 0.1 is a little off, and `NaN` is not equal to itself: <<sec:javascript:int.numbers|Numbers with a sense of humour>>.
+- Multiply pair by pair, or fly straight there: <<sec:javascript:int.vectors|A guest in three numbers>>, <<sec:javascript:int.distance|Near and alike>>.
 - Softmax makes shares out of scores: <<sec:javascript:int.softmax|From scores to shares>>.
-- A promise is a slip, and `await` gets you the eggs: <<sec:javascript:int.promises|The breakfast slip>>.
+- A promise is a slip, and `await` gets you the eggs: <<sec:javascript:int.promises|The breakfast slip>>. `Promise.all` waits for the whole tray: <<sec:javascript:int.together|All the breakfasts at once>>.
 - A timer waits for a free desk: <<sec:javascript:int.event-loop|One receptionist, many bells>>.
 - `catch` hears a promise only with `await`: <<sec:javascript:int.errors|Catching what falls>>.
 

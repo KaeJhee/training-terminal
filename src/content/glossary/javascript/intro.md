@@ -82,7 +82,7 @@ id: string-methods
 term: string methods
 also: toUpperCase, toLowerCase, trim, string length
 section: intro.text
-def: What a text can do for you, such as toUpperCase, toLowerCase and trim. Each gives you a new text, and the old one stays the same. The string length, with .length, counts the letters, signs and blanks.
+def: What a text can do for you, such as toUpperCase, toLowerCase and trim. Each gives you a new text, and the old one stays the same. The string length, with .length, counts the letters, signs and spaces.
 example:
   console.log('Tea'.toUpperCase())   // TEA
   console.log('Tea'.length)          // 3
@@ -92,7 +92,7 @@ id: type-conversion
 term: type conversion
 also: convert, Number(), String()
 section: intro.text
-def: To make a value of another type out of a value. Number('12') gives the number 12, and String(12) gives the text '12'. When a text holds no number, Number gives [[nan|NaN]].
+def: To make a value of another type out of a value. Number('12') gives the number 12, and String(12) gives the text '12'. When a text is not a number, as 'soap' or '12 beds', Number gives [[nan|NaN]]. An empty text gives 0.
 example:
   console.log(Number('12') + 1)   // 13
   console.log(String(12) + 1)     // 121
