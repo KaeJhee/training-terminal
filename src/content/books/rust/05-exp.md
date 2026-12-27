@@ -134,6 +134,7 @@ spot: Which line starts the boat that the compiler refuses?
     };
   answer: 4
   why: Nobody says whether b floats. Every field needs a value.
+  fixed: let b = Boat { afloat: true,
 ```
 
 ## What a boat can do {#exp.methods}
@@ -410,6 +411,7 @@ code:
 answer: 2
 why: Nobody says what happens with Ice.
 why 1: Ice is on the list, so this is fine.
+fixed: let rowers = match today { Signal::Ice => 0,
 ```
 
 That is a good reason to go without `_` here. It would swallow the ice without a word.
@@ -535,22 +537,23 @@ Take the `&` in `&str` as it stands. Its story comes three sections from here. A
 title: He forgot something
 prompt: The compiler refuses this. At which line does it point?
 given:
-  trait Loud {
-      fn times(&self) -> i32 {
-          1
+  trait Kind {
+      fn kind(&self) -> &str {
+          "thing"
       }
-      fn call(&self) -> String;
+      fn legs(&self) -> i32;
   }
 code:
-  struct Bell;
-  impl Loud for Bell {
-      fn times(&self) -> i32 {
-          4
+  struct Crab;
+  impl Kind for Crab {
+      fn kind(&self) -> &str {
+          "crab"
       }
   }
 answer: 2
-why: This promise is half kept. call is missing, and it has no ready answer.
+why: This promise is half kept. legs is missing, and it has no ready answer.
 why 3: Your own answer in place of the ready one is allowed.
+fixed: impl Kind for Crab { fn legs(&self) -> i32 { 10 }
 ```
 
 ```widget cell id=sign-the-foghorn
@@ -822,7 +825,6 @@ code:
 answer: 3
 why: The value has moved to left. With T: Copy it would still be there.
 why 1: The cure belongs in here, T: Copy. But this line is good Rust.
-because: stops elsewhere
 fixed: let right = left;
 ```
 
@@ -1272,7 +1274,6 @@ code:
 answer: 2
 why: The ? may have to hand back an Err. But this function promised an i32.
 why 1: The cure belongs here, a Result behind the arrow. But the line itself is good Rust.
-because: stops elsewhere
 fixed: let n: i32 = s.parse().unwrap();
 ```
 

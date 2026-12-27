@@ -160,7 +160,7 @@ id: partial-ord
 term: PartialOrd
 also: partial ord, comparable
 section: exp.bounds
-def: The trait behind < and >, <= and >=. Numbers and texts have it. A type of your own has it only when you ask for it. Partial, because one odd f64, NaN, has no place in the order.
+def: The trait behind < and >, <= and >=. Numbers and texts have it. A type of your own has it only when you ask for it. Partial, because one odd value of f64 has no place in the order.
 example:
   fn less<T: PartialOrd>(a: T, b: T)
       -> bool { a < b }
