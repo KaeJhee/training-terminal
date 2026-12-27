@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qVnsTkA5dYqefCEeTQLtDCdI4pAtsvQxJk20PTK0S7s=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-grnZ97eymiTbuc0Ch2CWLP8axSwWZuZYJJ38GUkgVUs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -31594,6 +31594,7 @@ function stringifyArg(v) {
       // the [data-track] buttons all come here). A locked specialization
       // changes no state at all.
       if (this._refuseLocked(track)) { this.writePrompt(); return; }
+      if (this.mode === 'IDLE') this.toggleCheatsheet(false);   // read at GHOST>: the question comes to the front
       const want = (opts && opts.beg) || null, fromBeg = !!(opts && opts.fromBeg), left = BeginnerFlow._exam(this);
       if (this._leaveBeginner(want && want.exam)) {   // and so Ctrl+C while something loads ends at GHOST>
         this.mode = 'IDLE'; this.currentQ = null; this.prompt = 'GHOST> ';

@@ -31608,6 +31608,7 @@
       // the [data-track] buttons all come here). A locked specialization
       // changes no state at all.
       if (this._refuseLocked(track)) { this.writePrompt(); return; }
+      if (this.mode === 'IDLE') this.toggleCheatsheet(false);   // read at GHOST>: the question comes to the front
       const want = (opts && opts.beg) || null, fromBeg = !!(opts && opts.fromBeg), left = BeginnerFlow._exam(this);
       if (this._leaveBeginner(want && want.exam)) {   // and so Ctrl+C while something loads ends at GHOST>
         this.mode = 'IDLE'; this.currentQ = null; this.prompt = 'GHOST> ';

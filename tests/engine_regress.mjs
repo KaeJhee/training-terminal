@@ -8313,7 +8313,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     document.getElementById('tab-question').click();
     f.eq(fails, 'sheet closed', document.getElementById('cheatsheet-panel').classList.contains('active'), false);
     // In the track: the meta-command, and a lower question decides for `examples` too.
-    await f.start('sql');
+    await f.send('cheatsheet\r'); await f.start('sql');
+    f.eq(fails, 'a start brings the question to the front', document.getElementById('cheatsheet-panel').classList.contains('active'), false);
     f.has(fails, 'in the track', await f.send('concepts amateur\r'), 'SQL · AMATEUR · CONCEPTS');
     f.eq(fails, 'no miss', app.state.state.stats.attempts, 0);
     const q = app.currentQ; app.currentQ = QUESTIONS.sql.introductory[0];
