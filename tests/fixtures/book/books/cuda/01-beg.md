@@ -13,12 +13,15 @@ __global__ void stamp(int* tray) {
 
 ```cuda body id=start uses=stamp
 int* tray = nullptr;
-cudaMalloc(&tray, 4 * sizeof(int));
+int bytes = 4 * sizeof(int);
+cudaMalloc(&tray, bytes);
 stamp<<<1, 4>>>(tray);
 int here[4];
-cudaMemcpy(here, tray, sizeof(here),
-           cudaMemcpyDeviceToHost);
-for (int v : here) std::cout << v << ' ';
+cudaMemcpy(here, tray, bytes,
+    cudaMemcpyDeviceToHost);
+for (int v : here) {
+  std::cout << v << ' ';
+}
 cudaFree(tray);
 ```
 
@@ -29,11 +32,11 @@ cudaFree(tray);
 ```widget scene id=seats follows=start
 title: Four helpers, four seats
 step: One block has four threads. Each has its own number.
-  line: 3
+  line: 4
   grid threads 1x4 on=0-3
   row tray _ _ _ _
 step: Each one writes in its own place, all at once.
-  line: 3
+  line: 4
   grid threads 1x4 on=0-3
   row tray 0!new 5!new 10!new 15!new
 ```
@@ -62,7 +65,10 @@ You can now start one function many times.
 
 ```checkpoint
 predict: How many threads run?
-  given: __global__ void tick(int* n) { atomicAdd(n, 1); }
+  given:
+    __global__ void tick(int* n) {
+      atomicAdd(n, 1);
+    }
   code:
     int n = 0;
     tick<<<2, 3>>>(&n);
@@ -93,12 +99,15 @@ step: Four threads next to each other can also be drawn as a group of their own.
 ```cuda item id=both
 __global__ void rooms(int* tray) {
   int room = blockIdx.x;
-  tray[room * 4 + threadIdx.x] = room;
+  int seat = threadIdx.x;
+  tray[room * 4 + seat] = room;
 }
 ```
 
 ```cuda item id=wrong-back error="must have"
-__global__ int rooms() { return 1; }
+__global__ int rooms() {
+  return 1;
+}
 ```
 
 ```cuda danger id=no-check
@@ -120,7 +129,9 @@ title: The number of rooms
 prompt: What does thread 0 of the last block write?
 given:
   __global__ void last(int* tray) {
-    if (threadIdx.x == 0) tray[0] = blockIdx.x;
+    if (threadIdx.x == 0) {
+      tray[0] = blockIdx.x;
+    }
   }
 code:
   int n = 0;

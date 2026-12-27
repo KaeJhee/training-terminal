@@ -113,8 +113,13 @@ step: So the two rows make one new row.
 You can write a list of your own, and take rows out of it:
 
 ```sql item id=shelf
-CREATE TABLE shelf (jam TEXT, jars INTEGER);
-INSERT INTO shelf VALUES ('plum', 4), ('fig', NULL);
+CREATE TABLE shelf (
+  jam TEXT,
+  jars INTEGER
+);
+INSERT INTO shelf VALUES
+  ('plum', 4),
+  ('fig', NULL);
 ```
 
 ```sql body id=count-shelf uses=shelf

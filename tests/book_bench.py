@@ -354,7 +354,7 @@ class Rust(Compiled):
             return told(True, ran=False, warnings=warnings)
         out, panic = res['stdout'].removesuffix(ENDS), res['run_stderr'].strip()
         at = re.search(r'panicked at .*?:(\d+):\d+:\n?', panic)
-        return told(res['code'] == 0, out, (panic[at.end():] if at else panic)[:400], int(at[1]) - before if at else None, warnings=warnings)
+        return told(res['code'] == 0, out, (panic[at.end():] if at else panic).split('\nnote: ')[0][:400], int(at[1]) - before if at else None, warnings=warnings)
 
 
 class Gpu(Compiled):

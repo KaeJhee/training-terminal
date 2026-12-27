@@ -300,7 +300,7 @@
     else if (then) box.append(el('p', 'rd-k', t === 'sql' ? 'The answer:' : 'The screen shows:'), el('pre', 'rd-out', attrs(el('samp', '', b.out), { translate: 'no' })));
     // Rust can refuse a program, or stop while it runs.
     const says = then ? 'Then it stops with an error:' : RUNS.includes(t) ? 'It stops with an error:' : t === 'rust' ? 'Rust stops here:' : 'The compiler refuses it:';
-    if (b.error) box.append(el('p', 'rd-k is-bad', says), el('pre', 'rd-out', attrs(el('samp', '', b.error), { translate: 'no' })));
+    if (b.error) box.append(el('p', 'rd-k is-bad', says), el('pre', 'rd-out is-said', attrs(el('samp', '', b.error), { translate: 'no' })));
     return box;
   }
   let nth = 0;
@@ -1072,7 +1072,7 @@
       const keys = rowKeys(p), stays = p.where && kept(p, p.where[2]);
       const row = (r, i) => named(el('tr', 'rd-tr' + (p.on[i] ? ' is-' + p.on[i] : '') + (stays && !stays[i] ? ' is-off' : ''),
         ...r.map((v) => el('td', v === null ? 'is-null' : typeof v === 'number' ? 'is-num' : '', v === null ? 'NULL' : String(v))), el('td', 'rd-tm', p.on[i] ? el('span', 'rd-mark', MARK[p.on[i]]) : null)), keys[i]);
-      return [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks)), el('div', 'rd-table', el('table', '', el('thead', '', el('tr', '', ...p.cols.map((c) => el('th', '', c)), el('td'))), el('tbody', '', ...p.rows.map(row))))];
+      return [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks)), el('div', 'rd-table', el('table', '', el('thead', '', el('tr', '', ...p.cols.map((c) => el('th', '', c)), el('td', 'rd-tm'))), el('tbody', '', ...p.rows.map(row))))];
     }],
     meter: ['', (p) => { const bar = el('i'); bar.style.transform = `scaleX(${p.used / p.total})`; return [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks), value(`${p.used} of ${p.total}`, ' is-long')), named(el('span', 'rd-gauge', bar), p.name + '.bar')]; }],
     expr: ['', (p) => [el('code', '', ...p.text.split(/\{([^{}]+)\}/).map((x, i) => (i % 2 ? el('mark', '', x) : x)))]],

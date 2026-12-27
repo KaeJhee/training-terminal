@@ -96,7 +96,8 @@ Some mistakes only show while the program runs. Rust calls that a panic:
 ```rust body id=empty-shelf error="called `Option::unwrap()` on a `None` value"
 let shelf: Vec<i32> = Vec::new();
 println!("looking");
-println!("{}", shelf.first().unwrap());
+let jar = shelf.first().unwrap();
+println!("{jar}");
 ```
 
 ```output

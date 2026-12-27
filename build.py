@@ -3184,7 +3184,7 @@ BOOK_CODE_KINDS = ("body", "item", "program", "danger")
 BOOK_RUN_TRACKS = ("python", "sql", "javascript")
 # Here an `error=` can come while the code runs, so an `output` may stand above the message (BOOK-CPP.md 9.1).
 BOOK_RUN_ERRORS = (*BOOK_RUN_TRACKS, "rust")
-BOOK_CODE_COLS = 60
+BOOK_CODE_COLS, BOOK_PHONE_COLS = 60, 34      # a phone of 375 px shows 34 without scrolling, in a widget too
 BOOK_BANNED_RE = re.compile(r"\b(simply|just|obviously|easy|of course)\b", re.I)          # B13
 BOOK_SENTENCE_WORDS, BOOK_SENTENCE_AVERAGE = 30, {"beg": 14, "intro": 14}                 # B10; 18 later
 # B2, BOOK-CPP.md 9: the words a whole book may have. R61: how long they take.
@@ -3663,8 +3663,8 @@ class BookParser:
             line = SLOT_RE.sub(lambda m: m.group(4), line)
             if len(line) > BOOK_CODE_COLS:
                 self.l("R73", where, f"code line of {len(line)} characters, at most {BOOK_CODE_COLS}: {line!r}")
-            elif len(line) > BEG_CODE_COLS:
-                self.l.note("R73", where, f"code line of {len(line)} characters; a phone shows {BEG_CODE_COLS}")
+            elif len(line) > BOOK_PHONE_COLS:
+                self.l.note("R73", where, f"code line of {len(line)} characters; a phone shows {BOOK_PHONE_COLS}")
 
     # ---- files
 

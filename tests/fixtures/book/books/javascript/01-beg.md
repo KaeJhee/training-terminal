@@ -93,7 +93,9 @@ function label(jam) {
 
 ```js body id=use-label uses=label
 console.log(label("plum"));
-setTimeout(() => console.log("later"), 0);
+setTimeout(() => {
+  console.log("later");
+}, 0);
 console.log("first");
 ```
 

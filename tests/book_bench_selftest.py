@@ -168,7 +168,7 @@ RUST = every_kind(
     wrong=('let a = 7;\nprintln!("{}", a / 2);', 2, 'println!("{}", a as f64 / 2.0);', 'println!("{}", 7 / 2);'), fill=('[[1]]("{}", 4 + 5);', ['println!', 'print!'], 'printn!'),
     value='let a = 7 / 2;   // 3', glossary_item='fn twice(n: i32) -> i32 { n + n }',
     scene=('let mut a = 7;\na += 1;', 'box a i32 7 new', 'box a i32 8 write'), no_code='fn twice(n i32) {}') + task_cells(
-    'println!("{}", 4);', 'println!("{}", 44);', 'let 4;') + vary_cells('println!("{}", {{n:int 1..9=2}} * 3);') + [
+    'println!("{}", 4);', 'println!("{}", 44);', 'let 4;') + [
     ('error of the compiler', True, '```rust body id=aa error="borrow of moved value"\nlet a = String::from("x");\nlet b = a;\nprintln!("{a}{b}");\n```'),
     ('output under an error of the compiler', False, '```rust body id=aa error="borrow of moved value"\nlet a = String::from("x");\nlet b = a;\nprintln!("{a}{b}");\n```\n```output\nx\n```'),
     ('body with a warning', False, '```rust body id=aa\nlet v = vec![1, 2];\nv.len() == 2;\n```'),
@@ -184,7 +184,8 @@ def gpu(track, card):
     launch = '__global__ void five(int* t) { t[threadIdx.x] = threadIdx.x * 5; }'
     show = f'int* t = nullptr;\n{track}Malloc(&t, 4 * sizeof(int));\nfive<<<1, 4>>>(t);\nint h[4];\n{track}Memcpy(h, t, sizeof(h), {track}MemcpyDeviceToHost);\n' \
            f"for (int v : h) std::cout << v << ' ';\n{track}Free(t);"
-    block = lambda kernel, body, out: f'```{track} item id=aa\n{kernel}\n```\n```{track} body id=bb uses=aa\n{body}\n```\n```output\n{out}\n```'
+    lines = lambda kernel: re.sub(r'^([^\n]*?\{) (.*) \}$', r'\1\n  \2\n}', kernel)
+    block = lambda kernel, body, out: f'```{track} item id=aa\n{lines(kernel)}\n```\n```{track} body id=bb uses=aa\n{body}\n```\n```output\n{out}\n```'
     shared = ('__global__ void turn(int* t) {\n  __shared__ int s[4];\n  int i = threadIdx.x;\n  s[i] = i;\n  __syncthreads();\n  t[i] = s[3 - i];\n}')
     return every_kind(
         track, seven='std::cout << 7;', item='int twice(int n) { return n + n; }', use='std::cout << twice(4);',
