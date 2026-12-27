@@ -177,7 +177,7 @@ id: vote-before-branch
 term: vote before the if
 also: ballot in an if
 section: mas.hand-port
-def: A vote asks only the lanes that get to it. Behind an `if` some may be missing. So vote first, and let one lane act on the answer afterwards.
+def: A vote asks only the lanes that get to it. Inside an `if` some may be missing. So vote first, and let one lane act on the answer afterwards.
 kind: item
 example:
   __device__ void ask(int yes) {

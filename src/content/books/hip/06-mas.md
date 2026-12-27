@@ -742,7 +742,7 @@ spot: This always counts 1 or 0. Which line is to blame?
     if (first)
       atomicAdd(d_count, heads);
   answer: 3
-  why: Behind the if, lane 0 is alone. Nobody else is asked.
+  why: Inside the if, lane 0 is alone. Nobody else is asked.
   because: danger
   fixed: m = __ballot(fine);
 choose: Which type holds the result of a ballot?
