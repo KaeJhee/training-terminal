@@ -645,7 +645,10 @@ output: {{8 * b + t}}
 task: In a kernel, make an int named my_card for the thread's own place in the whole row. Use one line.
 ctx: fn __global__ void _q(int* cards)
 start: int my_card =
-key: int my_card = blockIdx.x * blockDim.x + threadIdx.x;
+key:
+  int my_card =
+      blockIdx.x * blockDim.x
+      + threadIdx.x;
 accept: int my_card = threadIdx.x + blockIdx.x * blockDim.x;
 accept: int before = blockIdx.x * blockDim.x; int my_card = before + threadIdx.x;
 reject: int my_card = blockIdx.x * gridDim.x + threadIdx.x; => structure mismatch
@@ -654,15 +657,17 @@ reject: int my_card = threadIdx.x; => every block computes
 reject: int my_card = blockIdx * blockDim + threadIdx; => holds three numbers
 reject: my_card = blockIdx.x * blockDim.x + threadIdx.x; => structure mismatch
 reject: int my_card = blockIdx.x * blockDim.x + threadIdx.x => missing `;`
+coach: (block|thread|grid)(idx|dim) => Capitals count: blockIdx, blockDim
+coach: ^(?![\s\S]*\bmy_card\b) => Letter for letter: my_card
 coach: (blockIdx|threadIdx|blockDim|gridDim)(?!\.) => Each name needs its .x
-coach: gridDim => That counts the blocks. You need the size of one.
-coach: threadIdx\.x\s*\*|\*\s*threadIdx => Add your place, do not multiply it.
+coach: gridDim => That counts the blocks. How big is one?
+coach: threadIdx\.x\s*\*|\*\s*threadIdx => Add your place, do not multiply.
 coach: ^\s*my_card => Its type comes first.
 coach: \{ => Use = here, not { }.
 coach: ^\s*(float|double|long|size_t|unsigned|auto)\b => Make it an int.
 coach: ^(?![\s\S]*threadIdx) => Your own place is missing.
 coach: ^(?![\s\S]*blockIdx) => Which block?
-coach: ^(?![\s\S]*blockDim)|blockIdx\.x\s*\+ => How big is each block before yours?
+coach: ^(?![\s\S]*blockDim)|blockIdx\.x\s*\+ => How big is a block?
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: Skip the blocks before mine, then add my place.
 ```
@@ -694,7 +699,7 @@ predict: Block 3, place 5, blocks of 8. Which card?
     int before = 3 * 8;
     std::cout << before + 5;
   answer: 29
-  why: Skip 24 cards, then go five more.
+  why: Skip 24, then go five more.
   miss: Skip three blocks first.
 spot: The cards get mixed up. Which line is to blame?
   given: int* cards = nullptr;
@@ -705,7 +710,7 @@ spot: The cards get mixed up. Which line is to blame?
         + threadIdx.x;
     cards[my_card] = 1;
   answer: 3
-  why: It skips one card for each block, not a whole block.
+  why: It skips one card a block, not a whole block.
   because: danger
   fixed: int my_card = stand * size
 choose: What does a kernel with that line do?

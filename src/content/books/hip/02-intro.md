@@ -119,8 +119,9 @@ reject: HIP_CHECK(hipMalloc(&d_metres, n * sizeof(int)); => unbalanced `(`
 reject: HIP_CHECK(hipMalloc(&d_metres, n * sizeof(int))) => missing `;`
 coach: cudaMalloc => This is HIP: hipMalloc
 coach: d_metres\s*= => The call itself fills the pointer.
-coach: ^(?![\s\S]*HIP_CHECK) => Something goes around the call.
-coach: hipMalloc\s*\(\s*d_metres => The call needs the address of it: &
+coach: hip_check|hipmalloc => Capitals count: HIP_CHECK, hipMalloc
+coach: ^(?![\s\S]*HIP_CHECK) => HIP_CHECK( ) goes around it.
+coach: hipMalloc\s*\(\s*\*?\s*d_metres => The call needs the address of it: &
 coach: \b4\b => Write the 4 as sizeof(int).
 coach: ^(?![\s\S]*sizeof) => That counts ints. The call wants bytes.
 coach: sizeof\s*\(\s*(float|int\s*\*|d_metres) => One int is the size you need.
@@ -145,7 +146,7 @@ fill: Room for 80 bytes.
   why: & gives the address of the pointer, so the call can fill it.
 choose: What is in the new room right after `hipMalloc`?
   ( ) Zeros | Perhaps, but nobody promises that.
-  ( ) The numbers of the host | You have to copy those yourself.
+  ( ) The numbers of the host | You copy those yourself.
   (x) Nobody promises anything | Yes. Write before you read.
 ```
 
@@ -338,7 +339,8 @@ reject: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyHostToDevice)); => s
 reject: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes)); => structure mismatch
 reject: hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost); => missing `HIP_CHECK`
 reject: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost)) => missing `;`
-coach: cuda => This is HIP: every cuda becomes hip.
+coach: cuda => This is HIP: hip, not cuda.
+coach: ^\s*h_loud\s*= => That copies the pointer only.
 coach: ^(?![\s\S]*HIP_CHECK) => HIP_CHECK( ) goes around it.
 coach: hipMemcpy\s*\(\s*d_loud => Where to comes first.
 coach: HostToDevice => That is the way there. We want the way back.
@@ -733,7 +735,7 @@ step: The kernel is done, and the host goes on.
 So the [[launch-check-order|order]] is launch, ask, wait. Do not wait after every launch, though. The office would do little else. Wait when the host needs the result.
 
 ```widget spot id=old-news
-prompt: Tim wants to check the launch. Which line is to blame?
+prompt: Tim wants to check the launch. Which line reads old news?
 given: __global__ void cheer() {}
 code:
   hipError_t news =
@@ -807,7 +809,7 @@ HIP_CHECK(hipHostFree(h_heads));
 
 The last value says which kind you want. This one is the ordinary kind. Another kind is [[mapped-memory|mapped]]: the GPU gets an address for the row, and a kernel can use it with no copy at all. It then reads the host's memory over the road between the two. Its name ends in `Mapped`.
 
-Coming from CUDA: here the swap of the prefix fails. `cudaHostAlloc` became `hipHostMalloc`.
+Coming from CUDA: `cudaHostAlloc` has two names here. `hipHostAlloc` works too, but this book says `hipHostMalloc`.
 
 ```widget spot id=wrong-return
 prompt: It compiles. Which line is wrong all the same?
@@ -836,19 +838,20 @@ key:
       &h_loud, n * sizeof(float),
       hipHostMallocDefault));
 accept: HIP_CHECK(hipHostMalloc(&h_loud, sizeof(float) * n, hipHostMallocDefault));
+accept: HIP_CHECK(hipHostAlloc(&h_loud, n * sizeof(float), hipHostMallocDefault));
 reject: HIP_CHECK(hipHostMalloc(h_loud, n * sizeof(float), hipHostMallocDefault)); => structure mismatch
 reject: HIP_CHECK(hipHostMalloc(&h_loud, n, hipHostMallocDefault)); => size is in bytes
 reject: HIP_CHECK(hipMalloc(&h_loud, n * sizeof(float))); => structure mismatch
 reject: HIP_CHECK(hipHostMalloc(&h_loud, n * sizeof(float))); => has 2 arguments
 reject: HIP_CHECK(hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault)) => missing `;`
-coach: cuda|hipHostAlloc => In HIP the name is hipHostMalloc.
+coach: cuda => This is HIP: hipHostMalloc
 coach: ^(?![\s\S]*HIP_CHECK) => HIP_CHECK( ) goes around it.
 coach: hipMalloc => That is room on the GPU.
 coach: hipHostMalloc\s*\(\s*h_loud => The call needs the address of it: &
 coach: \b4\b => Write the 4 as sizeof(float).
 coach: ^(?![\s\S]*sizeof) => That counts floats. The call wants bytes.
 coach: sizeof\s*\(\s*(?!float|\*|h_loud\[) => One float is the size you need.
-coach: ^(?![\s\S]*hipHostMallocDefault) => Which kind? That comes last.
+coach: ^(?![\s\S]*hipHostMallocDefault) => The kind comes last: hipHostMallocDefault
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: The address of the pointer, bytes, kind. Then ) twice.
 ```
@@ -871,7 +874,7 @@ choose: Why not pin all your memory?
 choose: What often happens first when a row is not pinned?
   (x) It is copied into a pinned row of HIP's own | Yes. That is the detour.
   ( ) The copy fails | It works. It takes longer.
-  ( ) A kernel reads it from the host | No kernel takes part in a copy.
+  ( ) A kernel of yours fetches it | You launched none. A copy is a call.
 ```
 
 ## Your place in the wave {#intro.lanes}
@@ -923,7 +926,9 @@ option: 0
 task: In one line, make an int named lane_no for the lane of this thread. The block is one row of threads.
 ctx: fn __global__ void _q()
 start: int lane_no =
-key: int lane_no = threadIdx.x % warpSize;
+key:
+  int lane_no =
+      threadIdx.x % warpSize;
 accept: int lane_no = threadIdx.x - threadIdx.x / warpSize * warpSize;
 reject: int lane_no = threadIdx.x / warpSize; => structure mismatch
 reject: int lane_no = threadIdx.x % 64; => hard-coded wave size
@@ -931,6 +936,8 @@ reject: int lane_no = threadIdx % warpSize; => structure mismatch
 reject: int lane_no = warpSize % threadIdx.x; => structure mismatch
 reject: lane_no = threadIdx.x % warpSize; => structure mismatch
 reject: int lane_no = threadIdx.x % warpSize => missing `;`
+coach: ^(?![\s\S]*\blane_no\b) => Letter for letter: lane_no
+coach: warpsize => A capital S: warpSize
 coach: \b(64|32)\b => Write the name, not the number.
 coach: / => That counts waves. We want the rest.
 coach: Idx(?!\.) => It needs its .x
