@@ -336,12 +336,13 @@ title: On everybody's chart
 prompt: Which line does the compiler refuse?
 code:
   use std::rc::Rc;
-  let mine = Rc::new(vec![3]);
+  let log = vec![3, 5];
+  let mine = Rc::new(log);
   let yours = Rc::clone(&mine);
-  mine.push(5);
-answer: 4
+  mine.push(8);
+answer: 5
 why: An Rc only lets you look, because others look at the same row.
-why 3: Handing out a key is always allowed.
+why 4: Handing out a key is always allowed.
 ```
 
 There is a type that allows such changes by rules of its own, `RefCell`. It checks them while the program runs.
