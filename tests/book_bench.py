@@ -11,7 +11,7 @@ ask it. `bench.go(front, code, how)` puts the texts `front` (items and `given`) 
         'look'    run it, whatever happens: what must fail, or print something wrong
         'read'    never run: a `danger` block
 
-  python       CPython                           sql    sqlite3 on the tables of the page
+  python       CPython                           sql    the page's SQLite on its tables
   javascript   Node; a cell also in the page's own worker (tests/lib/book_js.mjs)
   rust         rustc, edition 2024
   cuda, hip    nvcc 12.9 or amdclang++ (ROCm 10.0) says whether it is CUDA or HIP. There is no GPU: what a program
@@ -20,7 +20,6 @@ ask it. `bench.go(front, code, how)` puts the texts `front` (items and `given`) 
 import json
 import os
 import re
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -28,6 +27,7 @@ from pathlib import Path
 
 import book_gate as book
 import cpp_compile_gate as gate
+import page_sqlite as sqlite3
 
 ROOT = Path(__file__).resolve().parent.parent
 ENDS = '<end>'          # Compiler Explorer gives lines: without it a final newline would be lost
@@ -47,6 +47,10 @@ class Bench:
 
     def same(self, got, text):
         return book.same(got['stdout'], text)
+
+    def as_page(self, text):
+        """What is printed, as the page shows it."""
+        return text
 
     def show(self, names):
         """Lines that print the values of `names`, each behind a line `@`."""
@@ -93,6 +97,10 @@ class Python(Bench):
     def __init__(self, jobs=4):
         super().__init__(jobs)
         self.name = 'Python ' + sys.version.split()[0]
+
+    def repairs(self, lines, at):
+        """A line that should stand four spaces in is the mistake too."""
+        return [*super().repairs(lines, at), '\n'.join([*lines[:at], '    ' + lines[at], *lines[at + 1:]])]
 
     def show(self, names):
         return ['print("@")', *(f'print(type({n}).__name__, {n}, sep="\\t")' for n in names)]
@@ -153,6 +161,14 @@ class JavaScript(Bench):
 
     def show(self, names):
         return ['console.log("@");', *(f'console.log(({n} === null ? "null" : Array.isArray({n}) ? "array" : typeof {n}) + "\\t", {n});' for n in names)]
+
+    def same(self, got, text):
+        return super().same(got, text) or self.as_page(got['stdout']) == self.as_page(text)
+
+    def as_page(self, text):
+        """The page shows [1,2] and {"beds":2} where Node shows [ 1, 2 ] and { beds: 2 }: blanks and quote marks do not count there (BJ20)."""
+        bare = lambda x: re.sub(r'[ \t]*([\[\]{},:])[ \t]*', r'\1', re.sub(r'["\']', '', x)).strip()
+        return '\n'.join(bare(x) if re.search(r'[\[{]', x) else x.rstrip() for x in text.strip().split('\n'))
 
     def go(self, front, code, how):
         whole = '\n'.join([*front, code])
@@ -224,7 +240,7 @@ class Sql(Bench):
 
     def __init__(self, jobs=4):
         super().__init__(jobs)
-        self.name = 'sqlite3 ' + sqlite3.sqlite_version
+        self.name = 'SQLite ' + sqlite3.sqlite_version
         text = (ROOT / 'src' / 'index.template.html').read_text(encoding='utf-8')
         self.site = self.tables = '\n'.join(re.search(rf'\bconst {n} = `([^`]*)`', text).group(1) for n in ('SCHEMA_SQL', 'SEED_SQL'))
 
@@ -253,16 +269,10 @@ class Sql(Bench):
     def go(self, front, code, how):
         self.calls += 1
         db, sets = sqlite3.connect(':memory:', isolation_level=None), []
-        steps = [0]
-
-        def busy():
-            steps[0] += 1
-            return steps[0] > 4000      # about 40 million steps of its machine, near the 4 s that the page allows
         try:
             db.executescript(self.site)
             for text in front:
                 db.executescript(text)
-            db.set_progress_handler(busy, 10_000)
             for first, text in self.statements(code):
                 try:
                     if how == 'read':
@@ -543,7 +553,8 @@ def bench_for(track, args, recorded):
 
 # ------------------------------------------------------------------ rules
 
-quiet = lambda text: ' '.join(str(text).split())
+in_words = lambda text: ' '.join(str(text).split())
+in_lines = lambda text: '\n'.join(in_words(x) for x in str(text).strip().split('\n'))
 # How `accept` may differ from what is printed: quote marks, and spaces at a comma, a bracket or an operator.
 plain = lambda text: re.sub(r"""\s*([^\w\s.])\s*""", r'\1', re.sub(r"""["'`]""", '', ' '.join(str(text).split())))
 
@@ -626,6 +637,12 @@ def scene_rule(bench, w, b, items):
                      if not bench.holds(g, p['value'], p['type'])) or None
 
 
+def typed_by_readers(track):
+    """{section/cell: {what somebody typed: how the reply starts}}, as for the cells of C++ (tests/lib/book_cells.mjs)."""
+    f = ROOT / 'tests' / 'fixtures' / f'book_replies.{track}.json'
+    return json.loads(f.read_text(encoding='utf-8')) if f.is_file() else {}
+
+
 def cell_rules(bench, w):
     """B48, R81, R83. (name, rule) for each program of one cell."""
     d, name = w['d'], f"{w['section']}/{w['id']}"
@@ -655,6 +672,14 @@ def cell_rules(bench, w):
             yield f'{name} accept {k}', lambda k=k, code=code: does(f'accept {k}', code)
         for k, code in enumerate(w.get('reject', []), 1):
             yield f'{name} reject {k}', lambda k=k, code=code: f'reject {k} does the task: {code!r}' if fits(bench.cell(code)) else None
+
+        def reply(code, starts):
+            """What the reader sees (KINDS.cell in book-reader.js): Yes, a coach line, the error, or `miss`."""
+            r = bench.cell(code)
+            got = 'Yes' if fits(r) else next((say for rx, say in d.get('coach', []) if re.search(rx, code)), None) or (d.get('miss', '') if r['ok'] else r['error'])
+            return None if got.startswith(starts) else f'[R81] {code!r} must get {starts!r}, got: {got!r}'
+        for k, (code, starts) in enumerate(typed_by_readers(bench.track).get(name, {}).items() if d['expect'] else (), 1):    # not `want`: `fits` reads that
+            yield f'{name} typed {k}', lambda code=code, starts=starts: reply(code, starts)
     else:
         given = ['\n'.join(d['given'])] if d['given'] else []
         for k, code in enumerate([d['key'], *d['accept']]):
@@ -670,7 +695,15 @@ def cell_rules(bench, w):
 def inside(bench, given, sig, code):
     if not given and sig in ('main()', 'void _q()'):
         return stands(bench, [], code)
-    lines = '\n'.join([*given, f'fn {sig} {{' if bench.track == 'rust' else f'{sig} {{', code, '}'])
+    # A Rust answer with `.await` stands in an async function: the task says so, and the page grades the line alone.
+    waits = 'async ' if bench.track == 'rust' and re.search(r'\.await\b', code) else ''
+    head = f'{waits}fn {sig} {{' if bench.track == 'rust' else f'{sig} {{'
+    # A given may name a path first: `use std::rc::Rc;` stays outside, the `let` lines below it do not.
+    if bench.track == 'rust':
+        given = [x for g in given for x in re.split(r'\n(?=let\b)', g)]
+    # In Rust a `let` stands inside a function only, so a given such as `let crabs = 6;` goes in with the answer.
+    boxes = [g for g in given if bench.track == 'rust' and not bench.ITEM.match(g)]
+    lines = '\n'.join([*(g for g in given if g not in boxes), head, *boxes, code, '}'])
     return stands(bench, [], lines, True)
 
 
@@ -688,6 +721,10 @@ def item_rules(bench, row):
     it, front = row['item'], [row['given']] if row['given'] else []
     name, code = it['id'], '\n'.join(it.get('code', []))
     if row['kind'] == 'predict':
+        # `hat ⏎ coat` in an option: then the lines count, and not only the words.
+        lines = in_lines if any('\n' in o['text'] for o in it.get('options', [])) else in_words
+        quiet = lambda text: lines(bench.as_page(text))
+
         def predict():
             said = quiet(it['expect'] if 'expect' in it else next(o['text'] for o in it['options'] if o.get('ok')))
             if row.get('asks'):
@@ -805,9 +842,10 @@ def glossary_rule(bench, e):
             if not bench.holds(g, v):
                 return f"{n} is {' '.join(g.split())}, the comment says {v}"
     for v in (v for n, v in e['checks'] if not n):
-        if v not in out:
+        at = next((k for k, x in enumerate(out) if x == v or bench.as_page(x) == bench.as_page(v)), None)
+        if at is None:
             return f'the comment says that it prints {v!r}, it prints {r["stdout"]!r}'
-        out = out[out.index(v) + 1:]
+        out = out[at + 1:]
     return None
 
 

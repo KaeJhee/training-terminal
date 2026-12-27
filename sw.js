@@ -43,6 +43,7 @@ const VERSIONED = {
   '/glossary-cuda.json':       PARAMS.get('gloss_cuda'),
   '/glossary-hip.json':        PARAMS.get('gloss_hip'),
 };
+const ON_DEMAND = /^\/(book|glossary)-/;
 function versioned(file, v) {
   return v ? file + '?v=' + encodeURIComponent(v) : file;
 }
@@ -112,12 +113,20 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    const cache = await caches.open(CACHE), old = keys.filter((k) => k !== CACHE);
+    // What was fetched on demand stays readable offline until its new version is stored.
+    for (const k of old) {
+      const from = await caches.open(k);
+      for (const req of await from.keys()) {
+        if (!ON_DEMAND.test(versionedKey(new URL(req.url))) || await cache.match(req, { ignoreSearch: true })) continue;
+        try { await cache.put(req, await from.match(req)); } catch (_) {}   // a full disk costs this copy, not the update
+      }
+    }
+    await Promise.all(old.map((k) => caches.delete(k)));
     // Same CACHE name across deploys: drop versions this worker does not use.
-    const cache = await caches.open(CACHE);
     await Promise.all(Object.keys(VERSIONED).map((key) => {
       const v = VERSIONED[key];
-      return v ? pruneVersions(cache, key, '?v=' + encodeURIComponent(v)) : null;
+      return v && !ON_DEMAND.test(key) ? pruneVersions(cache, key, '?v=' + encodeURIComponent(v)) : null;
     }));
     await self.clients.claim();
   })());
@@ -129,17 +138,18 @@ function isHtml(request, url) {
 
 /* The page, from the network. The stored copy of the same address answers when
    the network does not within HTML_WAIT_MS, or answers with an error (a 503,
-   the redirect of a sign-in page); offline, any address gets the app. The
+   the redirect of a sign-in page), a foreign page or half a page; offline, any address gets the app. The
    download goes on behind it and is stored for the next visit. */
 async function networkFirst(event) {
   const { request } = event, cache = await caches.open(CACHE);
   const own = await cache.match(request) || await cache.match(request, { ignoreSearch: true });
-  const load = fetch(request).then((fresh) => {
+  const load = fetch(request).then(async (fresh) => {
     if (!fresh.ok) return own || fresh;
     // Stored only when it is this page and whole: not a sign-in page, not half of ours.
-    const kept = fresh.clone(), text = fresh.clone().text();
-    event.waitUntil(text.then((t) => /Content-Security-Policy[\s\S]*<\/html>\s*$/.test(t) && cache.put(request, kept)).catch(() => {}));
-    return fresh;
+    const kept = fresh.clone(), whole = fresh.clone().text().then((t) => /Content-Security-Policy[\s\S]*<\/html>\s*$/.test(t));
+    event.waitUntil(whole.then((yes) => yes && cache.put(request, kept)).catch(() => {}));
+    // With a stored copy at hand, nobody sees the other kind either.
+    return own && !(await whole) ? own : fresh;
   });
   event.waitUntil(load.catch(() => {}));
   const page = load.catch(async (err) => {

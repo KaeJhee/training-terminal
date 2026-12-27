@@ -104,6 +104,8 @@ engine restarts. With text selected in the terminal, Ctrl+C copies.
   the page Content-Security-Policy limits connections to this site and the
   pinned Pyodide folder on jsDelivr. The JS grader uses `eval`, so
   `'unsafe-eval'` stays in the policy. Do not paste secrets into an answer.
+- **Python can reach the network.** Python code can use the network through
+  `import js`, and the page policy does not cover that worker.
 - **Rust, C++, CUDA and HIP are not compiled in the page.** CI compiles every key
   and every accepted variant, but a correct program written in a shape the
   canonical form does not cover can still be marked wrong. After three
@@ -185,7 +187,7 @@ screen. Each script prints `errors: none` when the page loaded cleanly.
 index.html                  built shell (committed)
 content-bundle.js           built lessons (committed)
 beginner-bundle.js          built Absolute Beginner tiers and exams (committed)
-book-reader.js, .css, books/   built book reader, book and glossaries (committed; no book is open yet)
+book-reader.js, .css, books/   built book reader, book and glossaries (committed; the C++ book is open)
 pyodide-worker.js           Python worker (runs code; the page grades)
 sql-worker.js               SQL worker (sql.js with a time cap)
 sw.js                       repeat-visit cache

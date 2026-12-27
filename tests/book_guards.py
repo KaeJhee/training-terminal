@@ -305,6 +305,9 @@ def parser_cases() -> None:
         has = lambda rows: any(f"[{rule}]" in x and part in x for x in rows)
         check(not has(now[0]) and has(now[1]) and has(later[0]), f"{rule}: {what} is a notice, and red in a finished book",
               "\n".join(now[0] + later[0]))
+    replies = "".join(f"coach: zz{k} => {'Fill this from left to right. ' * 10}\n" for k in range(12))
+    check(not any("in widgets" in n for n in lint(changed((BEG, "miss: Fill this from left", replies + "miss: Fill this from left")))[1]),
+          "B3: of the coach replies of a cell only the longest counts")
     everyday = changed((BEG, "A few words are taken.", "A copy of a few words is taken."))
     check(not lint(everyday)[0] and any("[B11] 'copy'" in e for e in lint(everyday, common=[])[0]),
           "B11: everyday words pass only while they are in `common_words`")
@@ -438,7 +441,7 @@ def shipped_cases() -> None:
             ("an idea that is folded away and never linked", INTRO, "[[static-cast|static_cast]]", "static_cast", "[[static-cast]]"),
             ("a recap with a fence that is no text", INTRO, "One chapter ago, a loop was something on a jumper.",
              "```cpp body id=recap-code\nint one = 1;\n```\n\nOne chapter ago.", "[B15]"),
-            ("a cell without its last word", INTRO, "miss: From left to right: the cast", "says: From left to right: the cast", "[R81]")):
+            ("a cell without its last word", INTRO, "\nmiss: From left to right: the cast around rolls, the slash, trays, the semicolon.", "", "[R81]")):
         check(old in texts[rel], f"the shipped {rel} still holds {old!r}")
         rows = faults({**texts, rel: texts[rel].replace(old, new, 1)})
         check(any(says in x for x in rows), f"{says}: {what} is red in the shipped chapter", "\n".join(rows) or "no error")
@@ -660,6 +663,12 @@ console.log([...reservedNames(loadPatternEngines(t).CppEngine, flattenTiers(load
                        (REPO / "docs" / "v5" / "BOOK-CPP.md").read_text(encoding="utf-8")).group(1)
     check(set(names.split()) == set(listed.split()), "B32: the names found in the bank are the list of the spec",
           str(set(names.split()) ^ set(listed.split())))
+    names = in_tree("node", "--input-type=module", "-e", """
+import { langFor } from './tests/lib/book_langs.mjs';
+import { reservedNames } from './tests/lib/book_leak.mjs';
+const key = 'class Crate:\\n    def __init__(self, kg):\\n        self.kg = kg\\n    def lift(self):\\n        return self.kg';
+console.log([...reservedNames(langFor('python', {}), [{ id: 'q' }], { q: [key] }).keys()].join(' '));""")[1]
+    check(sorted(names.split()) == ["Crate", "lift"], "B32: in Python the names of a key are reserved, `__init__` is not", names)
 
 
 # (track, rule, what is broken, old text in its 01-beg.md or book.json, new text, part of the message)
@@ -801,10 +810,14 @@ def other_cases() -> None:
 
 def main() -> int:
     bg.make_tree()
+    bg.close_books()
     for part in ("books", "glossary"):      # the copy starts without the text of the C++ book: the samples take its place
         for f in (bg.TREE / bg.CONTENT / part / "cpp").glob("*.md"):
             f.unlink()
         (bg.TREE / "books" / f"{part.removesuffix('s')}-cpp.json").unlink(missing_ok=True)
+    for t in OTHERS:                        # nor with the chapters of the other six, which are being written
+        for f in (*(bg.TREE / bg.CONTENT / "books" / t).glob("*.md"), bg.TREE / "books" / f"book-{t}.json"):
+            f.unlink(missing_ok=True)
     try:
         parser_cases()
         shipped_cases()

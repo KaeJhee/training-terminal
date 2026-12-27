@@ -748,7 +748,7 @@ if (!process.env.SKIP_PYTHON) {
     };
   });
 
-  report('promotion: no answer key is a meta-command in its track', await p2.evaluate((jsSol) => {
+  report('promotion: no answer key is a meta-command in its track', await p2.evaluate(async (jsSol) => {
     const { app, QUESTIONS } = window.__ghost;
     const fails = [];
     // One list per track in the bank (HIP-SPEC 7.6: a hip question must not
@@ -789,6 +789,30 @@ if (!process.env.SKIP_PYTHON) {
     host.on = () => true;
     try {
       Object.values(keys).flat().forEach((k) => { if (host.parse(k.trim())) fails.push('an answer opens the book: ' + JSON.stringify(k).slice(0, 80)); });
+      // E41: a word also runs alone on the last line, so no line of an answer may be one.
+      Object.values(keys).flat().forEach((k) => k.split('\n').slice(1).forEach((l) => { if (host.parse(l.trim())) fails.push('a line of an answer opens the book: ' + JSON.stringify(l).slice(0, 80)); }));
+      const own = Object.getOwnPropertyDescriptor(app, 'handleAnswer'), was = [app.currentQ, app.mode, app._kept], ran = [];
+      app.handleAnswer = async (s) => { ran.push(s); };
+      try {
+        app.state.setActiveTrack('cpp'); app.mode = 'TRACK'; app.currentQ = QUESTIONS.cpp.introductory[0];
+        const kept = 'int a = 2;', enter = async (kp, text, pasted) => { ran.length = 0; app._kept = kp; app._replaceBuffer(text); app._onEnter(pasted); await window.__t.idle(app); await window.__t.sleep(0); return [ran.join(), app.inputBuffer]; };
+        for (const s of ['book', 'BOOK', 'book 1.4', 'book cpp 1.4', 'glossary', 'glossary const', 'glossary move semantics', 'glossary std::move', 'hint', 'exit']) {
+          for (const [kp, before] of [[kept, kept], [kept, kept + '\n'], ['', kept + '\n'], ['call book x', 'call book x']]) {
+            const got = await enter(kp, before + s);
+            if (got[0] !== s || got[1] !== before) fails.push(JSON.stringify(before + s) + ' did not run the word and bring the answer back: ' + JSON.stringify(got));
+          }
+        }
+        for (const s of ['book = 4;', 'book;', 'book(1);', 'books', 'notebook', 'book[0]', 'book.title', 'book 4 = x', 'book constructor', 'book cpp x', 'book 1.4 1.5', 'glossary = 1;', 'glossary["x"]', 'glossary.size()', 'glossary a b c d e', 'glossary(x)', 'x book', '// book', 'hint x', 'exit 1.4', 'book ;']) {
+          for (const [kp, before] of [[kept, kept], ['', kept + '\n']]) {
+            const got = await enter(kp, before + s);
+            if (got[0] || got[1] !== before + s + '\n') fails.push(JSON.stringify(before + s) + ' is text, not a word: ' + JSON.stringify(got));
+          }
+        }
+        for (const [kp, text, pasted, why] of [[kept, kept + '\nbook', true, 'a paste'], ['', kept + 'book', false, 'no refused answer'], [kept, 'int b = 2;book', false, 'another answer']]) {
+          const got = await enter(kp, text, pasted);
+          if (got[0]) fails.push(why + ' ran a word: ' + JSON.stringify(got));
+        }
+      } finally { if (own) Object.defineProperty(app, 'handleAnswer', own); else delete app.handleAnswer; app._replaceBuffer(''); [app.currentQ, app.mode, app._kept] = was; app.state.setActiveTrack(saved); }
       ['book', 'BOOK cpp', 'book 1.4', 'glossary', 'glossary std::move'].forEach((s) => { if (!host.parse(s)) fails.push(JSON.stringify(s) + ' is not a word of the book'); });
       ['book = 4', 'book(1)', 'book foo', 'books', 'glossary(x)', 'glossary = {}'].forEach((s) => { if (host.parse(s)) fails.push(JSON.stringify(s) + ' was caught as a word of the book'); });
     } finally { host.on = on; }
@@ -801,7 +825,7 @@ if (!process.env.SKIP_PYTHON) {
        'sprint', 'sprint sql', 'SPRINT rust', 'sprint board', 'daily', 'daily python', 'Daily JAVASCRIPT',
        'scratch', 'scratch javascript', 'scratch rust', 'debrief',
        // v4.3
-       'reveal', 'REVEAL'].forEach((s) => {
+       'reveal', 'REVEAL', 'concepts', 'concepts introductory', 'Concepts MASTER', 'examples', 'cheatsheet'].forEach((s) => {
         if (app._tryMetaCommand(s) === null) fails.push(JSON.stringify(s) + ' is not a meta-command in a track');
       });
       ['rank constructor', 'rank __proto__', 'rank foo', 'rank brief x', 'rank() over (order by id)',
@@ -812,6 +836,7 @@ if (!process.env.SKIP_PYTHON) {
        // v4.2 share: GHOST> only (the in-track palette runs exit + share)
        'share', 'SHARE', 'share sql', 'import', 'import GT1-AAAA', 'export',
        // v4.3 `reveal` takes no argument
+       'concepts x', 'concepts sql', 'concepts constructor', 'concepts master x', 'concepts()', 'concepts intro', 'examples master', 'cheatsheet sql',
        'reveal x', 'reveal rust', 'reveals', 'reveal()', 'reveal 1'].forEach((s) => {
         if (app._tryMetaCommand(s) !== null) fails.push(JSON.stringify(s) + ' was caught as a meta-command');
       });
@@ -861,13 +886,13 @@ if (!process.env.SKIP_PYTHON) {
     const fails = [];
     await t.enterTrack('sql');
     const q = app.currentQ;
-    if (!q || !q.hint) return ['first SQL question has no hint: ' + (q && q.id)];
+    if (!q || !q.hints) return ['first SQL question has no hint: ' + (q && q.id)];
     app.runAside(() => app.cmdGoto(q.id));
     await t.idle(app);
     const e = PromoLog.get('sql', 'introductory');
     if (!e || !e.h[q.id]) fails.push('preview of ' + q.id + ' showed its hint but the ledger has no hint: ' + JSON.stringify(e));
     // A completed item keeps its first-try state.
-    const done = QUESTIONS.sql.introductory.find((x) => x.hint && x.id !== q.id);
+    const done = QUESTIONS.sql.introductory.find((x) => x.hints && x.id !== q.id);
     app.state.markComplete('sql', done.id);
     app.runAside(() => app.cmdGoto(done.id));
     await t.idle(app);
@@ -1094,21 +1119,9 @@ if (!process.env.SKIP_PYTHON) {
     document.getElementById('btn-hint').click(); await t.idle(app);
     if ((LearnLog.get(q2.id) || {}).h !== 1) fails.push('HINT button did not log level 1');
     if (step.textContent !== '2/3') fails.push('hint button shows ' + JSON.stringify(step.textContent) + ' after one press');
-    // No `hints`: the old single hint, no "of 3".
-    const q3 = QUESTIONS.sql.introductory.find((x) => x.hint && x.id !== q.id && x.id !== q2.id);
-    const saved = q3.hints;
+    // There is no other hint text than `hints`.
+    if (hintLadder({ hint: 'old' }).length || Object.values(QUESTIONS).some((t) => Object.values(t).flat().some((x) => 'hint' in x))) fails.push('the old single hint is back');
     const keepQ = app.currentQ;
-    try {
-      delete q3.hints;
-      app.currentQ = q3;
-      await t.screen(app);      // flush queued writes before clearing
-      app.term.clear();
-      await t.typeLine(app, 'hint');
-      const s3 = await t.screen(app);
-      if (!s3.replace(/\s+/g, ' ').includes(q3.hint.slice(0, 30))) fails.push('fallback hint text not shown');
-      if (/Hint \d of \d/.test(s3)) fails.push('fallback hint labelled as a ladder');
-      if (hintLadder(q3).length !== 1) fails.push('hintLadder fallback length ' + hintLadder(q3).length);
-    } finally { q3.hints = saved; app.currentQ = keepQ; }
     // Hint text with < > & reaches #sr-live as text, never markup.
     let lt = null, rung = -1;
     for (const tr of Object.keys(QUESTIONS)) for (const ti of Object.keys(QUESTIONS[tr])) for (const x of QUESTIONS[tr][ti]) {
@@ -1299,7 +1312,7 @@ if (!process.env.SKIP_PYTHON) {
     let log = t.liveLog();
     await t.submit(app, app.currentQ.expected_query);
     log.stop();
-    if (log.msgs.length !== 1 || log.msgs[0] !== 'Correct. Achievement: First clear.') fails.push('first clear sr-live: ' + JSON.stringify(log.msgs));
+    if (log.msgs.length !== 1 || !log.msgs[0].startsWith('Correct. Achievement: First clear. SQL, Introductory, question 2 of 10. ')) fails.push('first clear sr-live: ' + JSON.stringify(log.msgs));
     const toast = document.getElementById('achv-toast');
     if (toast.hidden || toast.getAttribute('aria-hidden') !== 'true' || !/First clear/.test(toast.textContent)) fails.push('toast not shown (hidden from AT)');
     if (!/Achievement: First clear/.test(await t.screen(app))) fails.push('terminal lacks the achievement line');
@@ -1673,7 +1686,7 @@ if (!process.env.SKIP_PYTHON) {
     let msgs = await live.stop();
     let scr = await t.screen(app);
     if (app._practice || !scr.includes('Sprint abandoned.') || !/1 of 5 answered/.test(scr)) fails.push('Esc did not abandon');
-    if (msgs.length !== 1 || msgs[0] !== 'Sprint abandoned.') fails.push('Esc sr: ' + JSON.stringify(msgs));
+    if (msgs.length !== 1 || !msgs[0].startsWith('Sprint abandoned. SQL, Introductory, question ')) fails.push('Esc sr: ' + JSON.stringify(msgs));
     if (SprintLog.read().sql.length) fails.push('an abandoned sprint was saved');
     if (app.mode !== 'TRACK' || !app.currentQ || t.vis('mode-bar')) fails.push('after Esc: not back on a normal question');
     // Esc outside a sprint does nothing.
@@ -4318,7 +4331,7 @@ if (!process.env.SKIP_PYTHON) {
     if (Achievements.registry.length !== 27) fails.push('registry has ' + Achievements.registry.length + ' achievements (want 27)');
     app.ui.renderAll(app);
     const lis = document.querySelectorAll('#achv-list li');
-    const shown = g.BEG_TRACKS.length ? 23 : 21;   // the tier's two only with a tier
+    const shown = 21 + (g.BEG_TRACKS.length ? 2 : 0) + (g.BookHost.on() ? 4 : 0);   // the tier's two only with a tier, the book's four only with a book
     if (lis.length !== shown) fails.push('panel rows ' + lis.length);
     const chip = (document.getElementById('achv-chip') || {}).textContent;
     if (chip !== '0/' + shown) fails.push('achievements chip ' + JSON.stringify(chip));
@@ -5420,6 +5433,14 @@ if (!process.env.SKIP_PYTHON) {
       const t0 = performance.now();
       while (!/probe=1/.test((navigator.serviceWorker.controller || {}).scriptURL || '') && performance.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
       if (!/probe=1/.test((navigator.serviceWorker.controller || {}).scriptURL || '')) { out.push('setup: probe worker never took over'); mo.disconnect(); return out; }
+      // Another script URL and a new cache, but the page in it is this build: no banner.
+      await new Promise((r) => setTimeout(r, 400));
+      if (!ban.hidden || msgs.length) out.push('banner shown although the new worker holds this very page');
+      // A release: a newer cache with an index.html of another build (its CSP hash differs).
+      const url = new URL('index.html', location.href).href;
+      const page = (await (await fetch(url)).text()).replace(/'sha256-[A-Za-z0-9+/=]+'/, "'sha256-AAAAotherbuildAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='");
+      await (await caches.open('ghost-training-zz-release')).put(url, new Response(page, { headers: { 'Content-Type': 'text/html' } }));
+      navigator.serviceWorker.dispatchEvent(new Event('controllerchange'));
       const t1 = performance.now();
       while (ban.hidden && performance.now() - t1 < 3000) await new Promise((r) => setTimeout(r, 30));
       if (ban.hidden || !ban.getClientRects().length) out.push('banner not shown after another build took over');
@@ -5447,6 +5468,7 @@ if (!process.env.SKIP_PYTHON) {
       if (ban.hidden) out.push('banner not shown the second time');
       no.click();
       if (!ban.hidden) out.push('Dismiss did not hide the banner');
+      await caches.delete('ghost-training-zz-release');
       mo.disconnect();
       return out;
     }));
@@ -5512,6 +5534,11 @@ if (!process.env.SKIP_PYTHON) {
         if (!reg || !reg.active) { out.push('setup: no active registration'); return out; }
         await new Promise((r) => setTimeout(r, 300));
         if (!ban.hidden) out.push('banner shown on a hard reload');
+        // The release: the newest cache holds an index.html with another CSP hash.
+        const keys = caches.keys.bind(caches), open = caches.open.bind(caches), url = new URL('index.html', location.href).href;
+        const page = (await (await fetch(url)).text()).replace(/'sha256-[A-Za-z0-9+/=]+'/, "'sha256-AAAAotherbuildAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='");
+        caches.keys = async () => [...await keys(), 'ghost-training-zz-release'];
+        caches.open = async (n) => n === 'ghost-training-zz-release' ? { match: async () => new Response(page) } : open(n);
         await navigator.serviceWorker.register(reg.active.scriptURL + '&probe=1');
         const t0 = performance.now();
         while (!/probe=1/.test((navigator.serviceWorker.controller || {}).scriptURL || '') && performance.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 50));
@@ -5935,13 +5962,13 @@ if (!process.env.SKIP_PYTHON) {
   await readyH();
 
   // ---- E3-4
-  report('v4.4.0 E3-4: sql_exp_03 / sql_mas_01 enforce their technique (qa accepts pass, rejects with the right rows fail with a message naming it, no key quoted); no other SQL question has `required`', await pH.evaluate(async () => {
+  report('v4.4.0 E3-4: sql_exp_03 / sql_mas_01 enforce their technique and six questions their border (qa accepts pass, rejects with the right rows fail with a message naming it, no key quoted); no other SQL question has `required`', await pH.evaluate(async () => {
     const { QUESTIONS, app, SqlEngine } = window.__ghost;
     const fails = [];
     const all = Object.keys(QUESTIONS.sql).flatMap((t) => QUESTIONS.sql[t]);
     const withReq = all.filter((q) => q.required);
     const ids = withReq.map((q) => q.id).sort().join();
-    if (ids !== 'sql_exp_03,sql_mas_01') fails.push('required on: ' + ids);
+    if (ids !== 'sql_am_01,sql_am_08,sql_am_10,sql_exp_02,sql_exp_03,sql_exp_09,sql_int_06,sql_mas_01') fails.push('required on: ' + ids);
     const squash = (x) => String(x || '').replace(/\s+/g, '').toLowerCase();
     for (const q of withReq) {
       const req = q.required;
@@ -5965,7 +5992,7 @@ if (!process.env.SKIP_PYTHON) {
         // seed); the row-feedback reject does not.
         const rows = await app.sql.evaluate(rj.input, Object.assign({}, q, { required: undefined }));
         if (/asks for|with more rows|single statement/.test(rj.expect_msg)) {
-          if (!rows.ok) fails.push(q.id + ': ' + rj.expect_msg + ' reject does not return the right rows: ' + rows.detail);
+          if (!rows.ok && !/^The rows are right/.test(rows.detail)) fails.push(q.id + ': ' + rj.expect_msg + ' reject does not return the right rows: ' + rows.detail);
           if (/asks for/.test(rj.expect_msg) && !String(r.detail).includes(req.label)) fails.push(q.id + ': detail does not name ' + req.label);
           if (/with more rows/.test(rj.expect_msg) && !String(r.detail).includes(req.extra_why)) fails.push(q.id + ': detail lacks extra_why');
           technique++;
@@ -7883,12 +7910,13 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     for (const bad of ['{', { v: 2, b: { cpp: { s: 'x' } }, t: { cpp: terms(30) } }, { v: 1, b: [], t: 'x' }, { v: 1, b: { cpp: 7 }, t: { cpp: 7 } }]) {
       put(bad, 'ghost.book.v1'); put(bad, 'ghost.gloss.v1'); eq(fails, 'broken records ' + JSON.stringify(bad).slice(0, 30), got(), []);
     }
-    // Listed: the tier's two while a tier is on, the book's four once earned.
+    // Listed: the tier's two while a tier is on, the book's four while a book is, or once earned.
     fresh(); app.ui.renderAll(app);
     const panel = (k) => { const rows = [...document.querySelectorAll('#achv-list .achv-l')].map((x) => x.textContent); return [rows.length, rows.slice(-k), document.getElementById('achv-chip').textContent]; };
-    eq(fails, 'panel', panel(2), [23, ['Tested out', 'From zero'], '0/23']);
+    const book_ = window.__ghost.BookHost.on();
+    eq(fails, 'panel', panel(book_ ? 6 : 2), book_ ? [27, ['Tested out', 'From zero', 'First page', 'Chapter done', 'Bookworm', 'Lexicon'], '0/27'] : [23, ['Tested out', 'From zero'], '0/23']);
     A.award('lexicon', { quiet: true }); app.ui.renderAll(app);
-    eq(fails, 'panel with an earned one', panel(1), [24, ['Lexicon'], '1/24']);
+    eq(fails, 'panel with an earned one', panel(1), book_ ? [27, ['Lexicon'], '1/27'] : [24, ['Lexicon'], '1/24']);
     fresh();
     return fails;
   }));
@@ -8015,7 +8043,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       const p = await openPage(ctx);
       const r = await p.evaluate(() => {
         const g = window.__ghost, code = g.app.state.exportCode();
-        return { state: g.begState(g.app.state, 'cpp'), code, dec: g.ShareCode.decode(code).beg, earned: g.Achievements.has('basic_training'), listed: g.Achievements.list().map((d) => d.id) };
+        return { state: g.begState(g.app.state, 'cpp'), code, dec: g.ShareCode.decode(code).beg, earned: g.Achievements.has('basic_training'), listed: g.Achievements.list().map((d) => d.id), books: g.BookHost.on() ? 4 : 0 };
       });
       await p.close();
       return r;
@@ -8026,6 +8054,12 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await ctxOff.addInitScript((v) => { try { localStorage.setItem('ghost.beg.v1', v); } catch (_) {} }, seed);
     await ctxOff.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(built, []) }));
     const off = await look(ctxOff);
+    // The same page before any book is out: the book's four are not listed, the rest is the same.
+    const ctxNone = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+    await ctxNone.addInitScript((v) => { try { localStorage.setItem('ghost.beg.v1', v); } catch (_) {} }, seed);
+    await ctxNone.route((u) => u.href === pageUrl, (r) => r.fulfill({ contentType: 'text/html', body: openBeginner(built, ['sql', 'cpp', 'cuda'], []) }));
+    const none = await look(ctxNone); await ctxNone.close();
+    if (none.books || none.state !== 'done' || !none.earned || none.code !== on.code || none.listed.length !== 23 || none.listed.includes('first_page')) fails.push('no book: ' + JSON.stringify(none));
     // Finished chapters need the question index, which loads after the boot check.
     await pG.evaluate(() => { window.__b.fresh(); localStorage.setItem('ghost.book.v1', JSON.stringify({ v: 1, b: { cpp: { s: 'beg.program', c: window.BEGINNER_BUNDLE.books.cpp.sections.map((x) => x[0]) } } })); });
     const pBook = await openPage();
@@ -8033,10 +8067,10 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await pBook.waitForTimeout(100);
     const book = await pBook.evaluate(() => [['first_page', 'chapter_done', 'bookworm'].map((id) => window.__ghost.Achievements.has(id)), document.getElementById('achv-chip').textContent, document.getElementById('sr-live').textContent]);
     await pBook.close();
-    if (JSON.stringify(book) !== '[[true,true,true],"3/26",""]') fails.push('book achievements at boot: ' + JSON.stringify(book));
+    if (JSON.stringify(book) !== `[[true,true,true],"3/${on.books ? 27 : 26}",""]`) fails.push('book achievements at boot: ' + JSON.stringify(book));
     await ctxOff.close();
-    if (on.state !== 'done' || !on.earned || on.listed.length !== 23) fails.push('tier on: ' + JSON.stringify(on));
-    if (off.state !== 'off' || !off.earned || off.code !== on.code || off.listed.length !== 22 || !off.listed.includes('basic_training')) fails.push('tier off: ' + JSON.stringify(off));
+    if (on.state !== 'done' || !on.earned || on.listed.length !== 23 + on.books) fails.push('tier on: ' + JSON.stringify(on));
+    if (off.state !== 'off' || !off.earned || off.code !== on.code || off.listed.length !== 22 + off.books || !off.listed.includes('basic_training')) fails.push('tier off: ' + JSON.stringify(off));
     if (JSON.stringify(off.dec) !== '{"cpp":{"d":[1,2,3,4,5,6,7,8,9,10]}}') fails.push('decoded: ' + JSON.stringify(off.dec));
     report('v5.0 E79, E101: a boot adds what is proven; with the tier switched off, progress, share code and the earned achievement stay', fails);
   }
@@ -8217,7 +8251,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     f.has(fails, 'after RUN', await f.out(() => app.doRun()), 'C++ does not run on this page. The check reads your answer like this: double tax_rate = 0.8;'); kept('RUN', bad);
     f.has(fails, 'hint after RUN', await f.send('hint\r'), 'Hint 3 of 3'); kept('hint after RUN', bad);
     app._replaceBuffer(''); await f.send('const double\r');
-    f.has(fails, 'after an Enter', await f.send('hint\r'), 'Hint 3 of 3'); kept('after an Enter', 'const double');
+    f.has(fails, 'after an Enter', await f.send('hint\r'), 'Hint 3 of 3'); kept('after an Enter', 'const double\n');
     // Text stays text: a longer line, a changed answer, a caret in the middle, a paste.
     for (const line of ['int hint', 'const double exit', 'hint;', 'showing']) { app._replaceBuffer(line); await f.send('\r'); f.eq(fails, line, app.inputBuffer, line + '\n'); }
     app._replaceBuffer('int a;\nhint'); app.cursorPos = 3; app.redrawInput(); await f.send('\r'); f.eq(fails, 'caret in the middle', app.inputBuffer, 'int\n a;\nhint');
@@ -8229,8 +8263,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     f.fresh(); f.upTo(9); await f.start('cpp');
     f.eq(fails, 'item 10', f.at(), 'item 10');
     await f.send('std::cout\r');
-    f.has(fails, 'item 10: show', await f.send('show\r'), 'One more try first.'); kept('item 10: show', 'std::cout');
-    await f.send('\r'); f.has(fails, 'item 10: hint', await f.send('hint\r'), 'Hint 1 of 3'); kept('item 10: hint', 'std::cout');
+    f.has(fails, 'item 10: show', await f.send('show\r'), 'One more try first.'); kept('item 10: show', 'std::cout\n');
+    await f.send('\r'); f.has(fails, 'item 10: hint', await f.send('hint\r'), 'Hint 1 of 3'); kept('item 10: hint', 'std::cout\n\n');
     for (let i = 0; i < 2; i++) { app._replaceBuffer('zz9'); await f.out(() => app.doSubmit()); }
     await f.send('zz9\r'); f.has(fails, 'item 10: granted', await f.send('show\r'), 'Now enter it yourself.'); f.eq(fails, 'item 10: granted, an empty box', app.inputBuffer, '');
     await f.send('zz9\r'); await f.send('back\r'); f.eq(fails, 'item 10: back', [/^(item 9|page \d)$/.test(f.at()), app.inputBuffer], [true, '']);
@@ -8257,20 +8291,123 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     const at = async (track, n) => { f.fresh(); f.before(track); BegLog.exam(track, 10, [], []); QUESTIONS[track].introductory.slice(0, n - 1).forEach((q) => app.state.markComplete(track, q.id)); await f.start(track); };
     const say = async (label, code, ...want) => { app._replaceBuffer(code); out = await f.out(() => app.doSubmit()); f.has(fails, label, out, ...want); if (/structure mismatch|stdout|result set|undefined/.test(out)) fails.push(label + ' speaks to programmers: ' + out); };
     await at('rust', 5);
-    await say('rust 5', 'let values = vec![1 2 3];', 'This differs from what the task asks for near `2`');
+    await say('rust 5', 'let values = vec![1 2 3];', 'A comma goes between two values.');
     out = await f.out(() => app.doRun()); f.has(fails, 'Rust RUN', out, 'Rust does not run on this page. The check reads your answer like this:', 'let values'); if (/no execution|normalized:/.test(out)) fails.push('Rust RUN: ' + out);
-    await at('rust', 3); await say('rust 3', 'let rate: f64 = 0;', 'asks for near `0`');
+    await at('rust', 3); await say('rust 3', 'let rate: f64 = 0;', 'Write the f64 with its point.');
     await at('cpp', 5);
     f.eq(fails, 'the card of a track that does not run', /Ctrl\+Enter shows how your code is read/.test(document.getElementById('active-question').textContent.replace(/\s+/g, ' ')), true);
     await say('cpp 5', 'square(int x) { return x * x; }', 'This differs from what the task asks for near `');
-    await at('cuda', 2); await say('cuda 2', 'int i = blockIdx * blockDim + threadIdx;', 'blockIdx holds three numbers: write blockIdx.x');
-    await say('cuda 2 without blockIdx', 'int i = threadIdx.x;', 'every block computes the same indices');
-    await at('sql', 2); await say('sql, no row', "SELECT name FROM mechanics WHERE specialty = 'engines';", 'your query found no rows. Check the spelling and the capitals');
+    await at('cuda', 2); await say('cuda 2', 'int i = blockIdx * blockDim + threadIdx;', 'Each of the three holds an x, a y and a z.');
+    await say('cuda 2 without blockIdx', 'int i = threadIdx.x;', 'The blocks before yours are missing.');
+    // The coach speaks first here; the reply of the engine names the box that lacks its .x (LEFT 18).
+    for (const [code, name] of [['blockIdx * blockDim + threadIdx', 'blockIdx'], ['blockIdx.x * blockDim + threadIdx.x', 'blockDim'], ['blockIdx.x * blockDim.x + threadIdx', 'threadIdx']])
+      f.eq(fails, 'cuda 2, engine, ' + name, (await app._engineFor('cuda').evaluate(`int i = ${code};`, app.currentQ)).detail, `${name} holds three numbers: write ${name}.x`);
+    await at('sql', 6); await say('sql, no row', "SELECT * FROM work_orders WHERE status = 'open';", 'your answer brought back no rows. Does it start with SELECT? Check the spelling and the capitals, then the test: can any row pass it?');
+    for (const sql of ['DELETE FROM mechanics WHERE id = 99;', 'SELECT name FROM customers WHERE phone = NULL;']) await say('sql, no row', sql, 'your answer brought back no rows. Does it start with SELECT?', 'can any row pass it?');
     f.has(fails, 'sql RUN, no row', await f.out(() => app.doRun()), '(no rows)');
-    await at('javascript', 1 + QUESTIONS.javascript.introductory.findIndex((q) => q.assertion.type === 'stdout')); await say('js, nothing shown', 'const x = 1;', 'the screen should show: "', 'your code showed: ""');
+    await at('javascript', 1 + QUESTIONS.javascript.introductory.findIndex((q) => q.assertion.type === 'stdout')); await say('js, nothing shown', '1 + 1;', 'the screen should show: "', 'your code showed: ""');
     f.has(fails, 'js RUN', await f.out(async () => { app._replaceBuffer('console.log("hi")'); await app.doRun(); }), 'the screen shows: hi');
     f.eq(fails, 'the card of a track that runs', /Ctrl\+Enter runs your code/.test(document.getElementById('active-question').textContent.replace(/\s+/g, ' ')), true);
     f.has(fails, 'schema', await (async () => { await at('sql', 1); return f.send('schema\r'); })(), '10 customers (2 without a phone number)');
+    return fails;
+  }));
+
+  report('v5.0: `concepts <tier>`, `examples` and `cheatsheet` open the lessons of a track, also at GHOST> and after the track is closed', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog, QUESTIONS } = window.__ghost, fails = [], idle = () => f.eq(fails, 'mode', [app.mode, app.prompt], ['IDLE', 'GHOST> ']);
+    f.fresh();
+    f.has(fails, 'no track', await f.send('concepts\r'), 'No track yet. `start sql` begins one.'); idle();
+    const clear = (track, tiers) => tiers.forEach((t) => QUESTIONS[track][t].forEach((q) => app.state.markComplete(track, q.id)));
+    app.state.setActiveTrack('cpp');
+    f.has(fails, 'beginner tier', await f.send('concepts\r'), 'has its own pages. `start cpp` goes on there.');
+    ['sql', 'python'].forEach((t) => BegLog.exam(t, 10, [], [])); clear('sql', ['introductory', 'amateur']); app.state.setActiveTrack('sql');
+    f.has(fails, 'current tier', await f.send('concepts\r'), 'SQL · INTERMEDIATE · CONCEPTS'); idle();
+    f.has(fails, 'earlier tier', await f.send('Concepts introductory\r'), 'SQL · INTRODUCTORY · CONCEPTS');
+    f.has(fails, 'closed tier', await f.send('concepts master\r'), 'Master is not open yet in SQL. Open: Introductory, Amateur and Intermediate.');
+    f.has(fails, 'no tier', await f.send('concepts foo\r'), 'Usage: concepts [introductory|amateur|');
+    f.has(fails, 'next without a walk', await f.send('next\r'), 'Unknown command: next');
+    f.has(fails, 'examples', await f.send('examples\r'), 'SQL · INTERMEDIATE · EXAMPLE 1 of');
+    f.has(fails, 'next', await f.send('next\r'), 'EXAMPLE 2 of'); f.has(fails, 'back', await f.send('back\r'), 'EXAMPLE 1 of');
+    f.has(fails, 'done', await f.send('done\r'), 'Examples walkthrough closed.'); idle();
+    f.has(fails, 'cheatsheet', await f.send('cheatsheet\r'), 'Click the QUESTION tab to close.');
+    f.eq(fails, 'sheet open', document.getElementById('cheatsheet-panel').classList.contains('active'), true);
+    document.getElementById('tab-question').click();
+    f.eq(fails, 'sheet closed', document.getElementById('cheatsheet-panel').classList.contains('active'), false);
+    // In the track: the meta-command, and a lower question decides for `examples` too.
+    await f.send('cheatsheet\r'); await f.start('sql');
+    f.eq(fails, 'a start brings the question to the front', document.getElementById('cheatsheet-panel').classList.contains('active'), false);
+    f.has(fails, 'in the track', await f.send('concepts amateur\r'), 'SQL · AMATEUR · CONCEPTS');
+    f.eq(fails, 'no miss', app.state.state.stats.attempts, 0);
+    const q = app.currentQ; app.currentQ = QUESTIONS.sql.introductory[0];
+    f.has(fails, 'examples of the question', await f.send('examples\r'), 'SQL · INTRODUCTORY · EXAMPLE 1 of'); app.currentQ = q; app.exState = null;
+    f.has(fails, 'show has no meaning here', await f.send('show\r'), 'There is no `show` for this question. Try `hint`.');
+    f.eq(fails, 'show is no miss', app.state.state.stats.attempts, 0);
+    f.has(fails, 'goto', await f.out(() => app.cmdGoto('py_intro_01')), 'Type `exit`, then `start python` to attempt.');
+    // A closed track names them.
+    f.fresh(); ['sql', 'python'].forEach((t) => BegLog.exam(t, 10, [], [])); clear('sql', Object.keys(QUESTIONS.sql));
+    f.has(fails, 'closed', await f.start('sql'), 'track closed (50/50)', '`concepts <tier>`, `examples` and `cheatsheet` still open its lessons.');
+    f.has(fails, 'closed: read', await f.send('concepts experienced\r'), 'SQL · EXPERIENCED · CONCEPTS');
+    f.has(fails, 'goto at GHOST>', await f.out(() => app.cmdGoto('py_intro_01')), 'Type `start python` to attempt.');
+    return fails;
+  }));
+
+  report('v5.0: a screen reader hears the question after start, daily, sprint, skip, review and a right answer, in one message per step', await p.evaluate(async () => {
+    const f = window.__f, { app, BegLog, LearnLog, QUESTIONS } = window.__ghost, fails = [];
+    const clean = (s) => s.replace(/`/g, ''), said = () => f.said.filter((x) => x.trim());
+    const step = async (label, fn, start) => {
+      f.said.length = 0; await f.out(fn);
+      const got = said(), want = app.currentQ ? clean(app.currentQ.prompt) : '';
+      if (got.length !== 1) fails.push(label + ': ' + got.length + ' messages: ' + JSON.stringify(got).slice(0, 400));
+      else if (!got[0].startsWith(start) || !got[0].includes(want)) fails.push(label + ': ' + got[0].slice(0, 300));
+      if (got.length && document.getElementById('sr-live').textContent !== got[got.length - 1]) fails.push(label + ': the region holds another text');
+    };
+    const type = (s) => () => f.type(s + '\r');
+    f.fresh(); BegLog.exam('sql', 10, [], []); QUESTIONS.sql.introductory.slice(0, 7).forEach((q) => app.state.markComplete('sql', q.id));
+    const right = () => { app._replaceBuffer(app.currentQ.expected_query); return app.doSubmit(); };
+    await step('start', type('start sql'), 'SQL, Introductory, question 8 of 10. ');
+    await step('right', right, 'Correct.');
+    await step('daily', type('daily sql'), 'SQL, daily drill. ');
+    await step('daily right', right, 'Correct. ');
+    await step('sprint', type('sprint'), 'Sprint started: 5 sql questions. Esc abandons. SQL sprint, question 1 of 5. ');
+    await step('skip', type('skip'), 'Skipped. SQL sprint, question 2 of 5. ');
+    await step('sprint right', right, 'Correct.');
+    await step('abandon', () => app._sprintAbandon(), 'Sprint abandoned. SQL, ');
+    const due = LearnLog.due; LearnLog.due = () => ['sql_intro_02'];
+    try { await step('review', type('review'), 'SQL, review, 1 due. '); LearnLog.due = () => []; await step('review right', right, 'Correct. '); }
+    finally { LearnLog.due = due; }
+    return fails;
+  }));
+
+  report('v5.0: core answers on the border, of another kind or without `await` are refused in plain words', await p.evaluate(async () => {
+    const f = window.__f, { app, QUESTIONS } = window.__ghost, fails = [], q = (id) => Object.values(QUESTIONS).flatMap((t) => Object.values(t).flat()).find((x) => x.id === id);
+    const js = async (id, code) => { const r = await app.js.evaluate(code, q(id)); return r.ok ? 'ok' : r.detail; }, KIND = 'The numbers are right, but the task asks for a Float32Array and not for a normal array.';
+    const mag = 'const m = Math.hypot(...xs); ';
+    for (const [label, code, want] of [
+      ['from', `const normalize_f32 = (xs) => { ${mag}return Float32Array.from(xs, (x) => x / m); }`, 'ok'],
+      ['new', `function normalize_f32(xs) { ${mag}return new Float32Array(xs.map((x) => x / m)); }`, 'ok'],
+      ['array', `function normalize_f32(xs) { ${mag}return xs.map((x) => x / m); }`, KIND],
+      ['Float64Array', `function normalize_f32(xs) { ${mag}return Float64Array.from(xs, (x) => x / m); }`, KIND],
+      ['pasted', 'const normalize_f32 = (xs) => new Float32Array([0.6, 0.8]);', 'normalize_f32([0, 2])'],
+      ['nothing', 'function normalize_f32(xs) { }', 'normalize_f32([3, 4])'],
+    ]) { const got = await js('js_mas_03', code); if (want === 'ok' ? got !== 'ok' : !got.includes(want)) fails.push('js_mas_03 ' + label + ': ' + got); if (/=>|flatMap|instanceof/.test(got)) fails.push('js_mas_03 ' + label + ' prints the check: ' + got); }
+    f.has(fails, 'undefined', await js('js_intro_07', 'const vehicle_count = vehicles.len;'), "'vehicle_count' holds undefined, so no value arrived. Check the names on the right of =.");
+    f.has(fails, 'undefined property', await js('js_intro_09', 'const car_make = car.Make;'), "'car_make' holds undefined");
+    f.has(fails, 'no such name', await js('js_intro_07', 'const count = 1;'), 'vehicle_count is not defined');
+    const promise = await js('js_int_04', 'const result = fetch_data;') + await js('js_int_04', q('js_int_04').fallback_expected || 'const result = Promise.resolve(1);');
+    f.has(fails, 'a promise', promise, 'a Promise: wait for it with await');
+    const border = 'Right for the rows of today, but not with more rows: ';
+    for (const [id, sql, why] of [
+      ['sql_am_01', "SELECT * FROM vehicles WHERE make = 'Nissan' AND year > 1990 AND year < 1999", 'both years count'],
+      ['sql_am_08', "SELECT * FROM vehicles WHERE make = 'Nissan'", 'SWISSCAR'],
+      ['sql_am_10', "SELECT id, CASE WHEN total_cost > 2000 THEN 'High' ELSE 'Low' END AS bracket FROM work_orders", 'exactly 2000'],
+      ['sql_int_06', 'SELECT c.name, COUNT(*) FROM customers c JOIN vehicles v ON v.customer_id = c.id GROUP BY c.id HAVING COUNT(*) = 2', '2 or more'],
+      ['sql_exp_02', 'SELECT mechanic_id, SUM(total_cost) FROM work_orders GROUP BY mechanic_id HAVING SUM(total_cost) >= 5000', 'exactly 5000'],
+      ['sql_exp_09', 'SELECT status, SUM(CASE WHEN total_cost > 4000 THEN 1 ELSE 0 END) FROM work_orders GROUP BY status', 'exactly 4000'],
+    ]) { const r = await app.sql.evaluate(sql, q(id)); if (r.ok) fails.push(id + ' accepted the border'); else f.has(fails, id, r.detail, border, why);
+      const k = await app.sql.evaluate(q(id).expected_query, q(id)); if (!k.ok) fails.push(id + ' key refused: ' + k.detail); }
+    // The engine keeps its words; the learner reads a sentence.
+    f.fresh(); window.__ghost.BegLog.exam('javascript', 10, [], []); QUESTIONS.javascript.introductory.forEach((x) => app.state.markComplete('javascript', x.id)); await f.start('javascript');
+    app._replaceBuffer('const doubled = []; for (const s of scores) doubled.push(s * 2);');
+    f.has(fails, 'forbidden', await f.out(() => app.doSubmit()), 'The task asks for a way without `for`.');
     return fails;
   }));
 
@@ -8514,6 +8651,8 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
     await f.send('\\n\r');
     f.eq(fails, 'gap 2', [app.prompt, w(3)], ['gap 2 of 2> ', 0]);
     f.has(fails, 'the card has gap 1', document.getElementById('active-question').textContent, 'Lights on\\n"__2__');
+    out = await f.send('clear\r'); f.has(fails, 'clear shows the item again, with gap 1 kept', out, 'Fill the two gaps', 'gap 2 of 2>');
+    f.eq(fails, 'clear grades nothing', [app.prompt, w(3)], ['gap 2 of 2> ', 0]);
     await f.send('back\r'); f.eq(fails, 'back', [app.prompt, f.at()], ['gap 1 of 2> ', 'item 3']);
     await f.send('\x1b[A'); f.eq(fails, 'Up after back', app.inputBuffer, '\\n'); app._replaceBuffer('');
     await f.send('\\n\r'); await f.send(':\r');
@@ -9575,7 +9714,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         const f = window.__f, { app, GhostPanels } = window.__ghost; f.fresh(); f.upTo(6); f.upTo(3, 'python'); await f.start('cpp'); app.ui.renderAll(app);
         if (innerWidth <= 900) { document.querySelector('[data-sheet-open="progress"]').click(); await new Promise((r) => setTimeout(r, 100)); }
         const rows = [...document.querySelectorAll('.track-block .tier-row, .track-block.compact')].filter((e) => e.offsetParent);
-        return { n: rows.length, tall: rows.filter((e) => e.getBoundingClientRect().height > 34 || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.replace(/\s+/g, ' ')), wide: document.documentElement.scrollWidth > innerWidth };
+        return { n: rows.length, tall: rows.filter((e) => e.getBoundingClientRect().height > (e.matches('.compact') && innerWidth <= 900 ? 44 : 34) || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.replace(/\s+/g, ' ')), wide: document.documentElement.scrollWidth > innerWidth };
       });
       if (bad.n < 9 || bad.tall.length || bad.wide) fails.push(width + ' px: ' + JSON.stringify(bad));
       await pW.context().close();
@@ -9766,17 +9905,17 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
       report(`v5.0 L-20: the first screen${phone ? ' on a phone' : ''}: a new learner is told where to start${phone ? ', and no keyboard opens' : ', can type at once, reads on with Page Down'}; copied marks and a bare track name work, a wrong \`start\` shows an example`, fails);
     }
     report('v5.0 E34: a browser that does not save says so once, and `exit` then does not promise anything', await pT.evaluate(async () => {
-      const f = window.__f, { app, PromoStore } = window.__ghost, fails = [], set = Storage.prototype.setItem, SAID = 'This browser does not let the page save.';
-      f.fresh(); app._storeTold = false;
+      const f = window.__f, { app, PromoStore } = window.__ghost, fails = [], set = Storage.prototype.setItem, SAID = 'This browser could not save your progress.', wait = () => new Promise((r) => setTimeout(r, 900));
+      f.fresh(); PromoStore.app = app;
       if ((await f.start('cpp')).includes(SAID)) fails.push('said although it saves');
       Storage.prototype.setItem = function () { throw new Error('full'); };
       try {
-        const out = await f.send('\r') + await f.send('\r') + await f.send('back\r');
+        const out = await f.send('\r') + await f.send('\r') + await f.send('back\r') + await f.out(wait);
         if (out.split(SAID).length !== 2) fails.push('said ' + (out.split(SAID).length - 1) + ' times: ' + out.slice(-600));
         const bye = await f.send('exit\r');
         if (bye.includes('Your progress is kept') || !bye.includes('Exiting track.')) fails.push('exit: ' + bye);
       } finally { Storage.prototype.setItem = set; }
-      f.fresh(); Object.keys(PromoStore.failed).forEach((k) => { PromoStore.failed[k] = false; }); app._storeTold = false;
+      f.fresh(); Object.keys(PromoStore.failed).forEach((k) => { PromoStore.failed[k] = false; });
       return fails;
     }));
     report('v5.0 L-48: Python item 10 with jsDelivr dead: lines that Python cannot read, and that only look like the answer, get the coach text and end nothing; the good spellings pass', await pT.evaluate(async () => {

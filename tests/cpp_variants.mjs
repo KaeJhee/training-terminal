@@ -201,6 +201,8 @@ export const CASES = [
   { qid: 'cpp_mas_04', src: 'template <typename T>\nT epsilon() {\n    if constexpr (std::is_same_v<T, float>) return 1e-6;\n    else return 1e-12;\n}', expect_ok: false, reason: 'double literal in the float branch' },
   // ---- cpp_mas_05
   { qid: 'cpp_mas_05', src: 'struct alignas(32) Lane8 {\n    float v[8];\n};', expect_ok: true, reason: 'layout' },
+  { qid: 'cpp_intro_01', src: 'class int bay_count = 4;', expect_ok: false, msg: '`class` cannot stand in front of `int`', reason: 'an elaborated specifier names a class' },
+  { qid: 'cuda_intro_02', src: 'int i = blockIdx.x * 256 + threadIdx.x;', expect_ok: false, msg: 'near `blockIdx.x * 256`', reason: 'the word that the key never uses, not a sorted neighbour' },
   { qid: 'cpp_mas_05', src: 'struct alignas(32) Lane8 { float v[4]; };', expect_ok: false, msg: 'type of `v` should be `float[8]`', reason: 'D14 array type' },
   { qid: 'cpp_mas_05', src: 'struct alignas(16) Lane8 { float v[8]; };', expect_ok: false, reason: '16 bytes' },
   // ---- cpp_mas_06

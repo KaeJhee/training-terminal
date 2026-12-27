@@ -316,9 +316,10 @@ const FREE_ALIASES = ['cg'];
 
 /** B32: the names that the keys, preludes and heads of `questions` declare. Parameters and names of one letter are free.
  *  In Python, SQL, JavaScript and Rust only functions and types are reserved: there a value may be called `total`, and
- *  B30 and B31 still see what is done with it. `more`: { id: [answers] } where the question itself has none. */
+ *  B30 and B31 still see what is done with it.
+ *  `__init__` and its like belong to the language, so they are free. `more`: { id: [answers] } where the question itself has none. */
 export function reservedNames(E, questions, more = {}) {
-  const out = new Map(), free = (d) => d.name.length < 2 || (E.declared ? d.kind === 'var' : d.kind === 'param' || [...RESERVED_METHODS, ...FREE_FIELDS, ...FREE_ALIASES].includes(d.name));
+  const out = new Map(), free = (d) => d.name.length < 2 || /^__\w+__$/.test(d.name) || (E.declared ? d.kind === 'var' : d.kind === 'param' || [...RESERVED_METHODS, ...FREE_FIELDS, ...FREE_ALIASES].includes(d.name));
   for (const q of questions) {
     const c = q.ctx || {}, a = q.assertion || {};
     for (const code of [a.structure, ...(a.structure_alts || []), ...(more[q.id] || []), c.prelude, c.pre, [c.head, a.structure, c.tail].filter(Boolean).join('\n')]) {

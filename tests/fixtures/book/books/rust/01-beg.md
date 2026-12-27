@@ -144,6 +144,7 @@ task: Make a closure named twice. It takes a number m and gives back m times 2.0
 key: let twice = |m: f64| m * 2.0;
 closure: f64
 reject: let twice = |m: f64| m * 3.0; => mismatch
+reject: let twice: f64 = |m: f64| m * 2.0; => holds a closure
 coach: ^\s*twice => Start the line with let.
 miss: let, the name, an equals sign, |m: f64| and then the sum.
 ```

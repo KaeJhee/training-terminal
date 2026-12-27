@@ -17,7 +17,7 @@ int trays{3.7};
 
 The first box is made as usual: `int trays{3};` does the same as `int trays = 3;`. At the second one the compiler stops. It has seen that an `int` cannot hold all of 3.7.
 
-A first value in braces is called [[list-initialisation|list initialisation]]. Squeezing a value into a box that may not hold all of it is called [[narrowing]]. The equals sign lets it pass. Braces object. (When the value comes out of another box, g++ may only warn.)
+A first value in braces is called [[list-initialisation|list initialisation]]. Squeezing a value into a box that may not hold all of it is called [[narrowing]]. The equals sign lets it pass. Braces object. (When the value comes out of another box, g++ gives only a warning.)
 
 ```widget scene id=narrow
 title: The same value at two doors
@@ -62,7 +62,7 @@ std::cout << salt;
 
 That f is a [[literal-suffix|literal suffix]]. Without it, 2.5 is a `double`.
 
-You may also meet `1e-3`. It is [[scientific-notation|scientific notation]], for very small and very large numbers. It means 1 with the point moved three places to the left: 0.001. `1e3` moves it to the right, which makes 1000.
+You may also meet `1e-3`, [[scientific-notation|scientific notation]] for very small and very large numbers. It is 1 with the point moved three places to the left: 0.001. `1e3` moves it to the right, which makes 1000.
 
 ```widget predict id=one-of-three
 title: Three lines at the door
@@ -71,11 +71,11 @@ code:
   int cups{2.5};
   double spoons{2.5};
   const int pans;
-option: Only line 1. The others are an error
+option: Only line 1. The others are errors
   why: An int cannot hold the .5, and braces do not look away.
-option: Only line 2. The others are an error (x)
+option: Only line 2. The others are errors (x)
   why: Yes. Line 1 would lose the .5, and line 3 closes a box with nothing in it.
-option: Only line 3. The others are an error
+option: Only line 3. The others are errors
   why: Nothing can go in a const box later, so this one stays empty forever.
 ```
 
@@ -91,15 +91,19 @@ accept: double const oven_max = 230.5;
 accept: double const oven_max{230.5};
 accept: constexpr double oven_max = 230.5;
 accept: constexpr double oven_max{230.5};
+accept: const double oven_max = 2305 / 10.0;
+accept: const double oven_max = 2305.0 / 10;
 reject: double oven_max = 230.5; => should be `const`
 reject: const int oven_max = 230.5; => structure mismatch
 reject: const oven_max = 230.5; => structure mismatch
 reject: const double oven_max = 230.5 => missing `;`
 reject: const double oven_max; => structure mismatch
+reject: const double oven_max = 2305 / 10; => structure mismatch
 coach: \b(int|float)\b => The task asks for a double.
 coach: \b(Const|CONST|Double|Oven|OVEN)|oven_Max => Small letters only.
 coach: ^\s*(const\s+)?oven_max\b => Which type? Write it in front of the name.
 coach: ^\s*double\s+oven_max\b => This box can still change. One word is missing in front.
+coach: 2305\s*/\s*10\s*; => That gives 230. Write the number as it is.
 coach: 230\s*,\s*5 => A point in a number, not a comma.
 coach: oven_max\s*;?\s*$ => It needs its value right here. Later is too late.
 coach: ^\s*(const\s+double|double\s+const)\s+oven_max\s*(=\s*230\.5|\{\s*230\.5\s*\})\s*$ => One mark is missing at the very end.
@@ -221,7 +225,8 @@ reject: std::cout << "Oven " << oven_no << '\n' => missing `;`
 reject: std::cout << 'Oven ' << oven_no << '\n'; => text goes in double quotes
 coach: \+ => A plus does not join them. Use <<
 coach: '\s*[Oo]ven => A word takes double quotes.
-coach: (^|[^:\w])(cout|endl)\b => Put std:: in front of cout and endl.
+coach: \busing\s+(namespace\s+std|std::\w+)\b\s*[^;\s] => using ends with ;
+coach: (^|[^:\w])(cout|endl)\b => Put std:: in front.
 coach: ;\s*std::cout => One std::cout is enough.
 coach: /n => A new line is \n, with a backslash.
 coach: ^[^"]*"[^"]*"\s*,?\s*oven_no => oven_no needs its own <<
@@ -232,8 +237,9 @@ coach: "Oven"\s*<<\s*oven_no => Where does the space go?
 coach: "Oven "\s*<<\s*oven_no\s*;?\s*$ => Now go down a line.
 coach: (std::endl|'\\n'|"\\n")\s*$ => One mark is missing at the very end.
 miss: From left to right: the screen, the word and its space, the box, the new line.
-hint: Look at the line about the loaves.
+hint: Look at the loaves.
 output: Oven 3
+says: Now the rolls find their oven.
 ```
 
 You can now print words and values in one line, with the spaces where you want them. Try <<qid:cpp_intro_03>> and then <<qid:cpp_intro_04>>.
@@ -253,7 +259,7 @@ spot: Which line prints a number instead of a word?
   because: warning
   fixed: std::cout << "Oven" << '\n';
 choose: Does `"Oven" + 4` join the word and the number?
-  ( ) Yes, you get Oven4 | That would be handy, but no.
+  ( ) Yes, you get Oven4 | Handy, but no.
   ( ) Only with a space in the quotes | A space changes nothing.
   (x) No | Yes. Each needs its own <<.
 ```
@@ -272,7 +278,7 @@ std::cout << buns / bags;
 3
 ```
 
-C++ has no knife, as long as both numbers are whole. Dividing one `int` by another is called [[integer-division|integer division]]. The answer is an `int` too, and what stands behind the point is gone. It is not rounded. So `99 / 100` is 0. That is no fault. Often it is what you want, because nobody puts half a tray in the oven.
+C++ has no knife, as long as both numbers are whole. Dividing one `int` by another is called [[integer-division|integer division]]. The answer is an `int` too, and what stands behind the point is gone. It is not rounded. So `99 / 100` is 0. Often that is what you want, because nobody puts half a tray in the oven.
 
 And the seventh bun? Ask for it with `%`. This sign gives you the [[remainder]], which is what is left over: `7 % 2` is 1. It has nothing to do with per cent, in spite of its looks. It is handy, too. `n % 2` is 0 for every even number, so it tells you whether all your buns can go in pairs.
 
@@ -297,20 +303,20 @@ std::cout << each;
 3.5
 ```
 
-Read it as: "Give me the value of buns, as a double." The new type stands between `<` and `>`, and the value in parentheses. The box itself does not change. It is still an `int`, and it still holds 7.
+Read it as: "Give me the value of buns, as a double." The new type stands between `<` and `>`, and the value in parentheses. The box itself does not change. It is still an `int`, and it still holds 7. You may also meet `(double)buns`, which does the same here.
 
 ```widget scene id=sharing follows=with-knife
 title: Seven buns, two bags
-step: Without a cast there are only whole buns. Three go in each bag, and one is left over.
+step: Without a cast there are only whole buns. Three go in each bag, one is left over.
   expr {7 / 2}
-  tile "first bag" "bun, bun, bun"
-  tile "second bag" "bun, bun, bun"
-  tile "left over" bun new
+  tile "first bag" "3 buns"
+  tile "second bag" "3 buns"
+  tile "left over" "1 bun" new
 step: The cast comes first. It looks in the box, finds 7, and makes 7.0 of it.
   line: 4
   box buns int 7 read
   expr {static_cast<double>(buns)} / bags
-step: One side is a double now, so C++ turns the 2 into 2.0 as well.
+step: One side is a double now, so C++ turns the 2 into 2.0.
   line: 4
   box buns int 7
   expr {7.0 / 2.0}
@@ -318,8 +324,8 @@ step: Now a bun can be cut. Each bag gets 3.5.
   line: 6
   box buns int 7
   box each double 3.5 read
-  tile "first bag" "bun, bun, bun, half" new
-  tile "second bag" "bun, bun, bun, half" new
+  tile "first bag" "3 and a half" new
+  tile "second bag" "3 and a half" new
   screen 3.5
 ```
 
@@ -336,9 +342,9 @@ code:
     static_cast<double>(jam / 4);
   std::cout << a << " and " << b;
 option: 2.25 and 2.25
-  why: Look at the last cast. Its parentheses go round the whole division.
+  why: The last cast holds the whole division.
 option: 2.25 and 2 (x)
-  why: Yes. In b the division comes first, among whole numbers. The cast then gets a 2.
+  why: Yes. In b the division comes first. The cast then gets a 2.
 option: 2 and 2
   why: In a, the cast comes before the division, so the tail stays.
 ```
@@ -375,6 +381,7 @@ accept: std::cout << 1.0 * rolls / trays;
 accept: std::cout << rolls * 1.0 / trays;
 accept: std::cout << 1.0 * rolls / trays << '\n';
 accept: std::cout << rolls * 1.0 / trays << '\n';
+accept: std::cout << (rolls + 0.0) / trays;
 reject: std::cout << rolls / trays; => structure mismatch
 reject: std::cout << static_cast<double>(rolls / trays); => structure mismatch
 reject: std::cout << 4.25; => structure mismatch
@@ -383,15 +390,17 @@ reject: std::cout << static_cast<double>(rolls) / trays => missing `;`
 reject: std::cout << static_cast<double>(trays) / rolls; => structure mismatch
 coach: (static_cast\s*<\s*double\s*>|\(\s*double\s*\)|\bdouble)\s*\(\s*rolls\s*/\s*trays\s*\) => Too late: the division is done before the cast.
 coach: 4\.25 => True today. Let C++ divide.
+coach: <<[\s(]*(17\.0*f?\s*/\s*(4\b(?!\.\d*[1-9])|trays)|(17|rolls)\s*/\s*4\.0*f?(?!\d)) => Right today, but not when the numbers change. Use rolls and trays.
 coach: static_cast\s*(\(|[a-z]) => The type goes between < and >: static_cast<double>
 coach: static_cast\s*<\s*double\s*>\s*\w => The value goes in parentheses.
 coach: \btrays\s*\)*\s*/ => That is trays per roll. Turn it round.
-coach: <<\s*rolls\s*/\s*trays\b => Two whole numbers, so the tail falls off. One side must be a double.
+coach: <<\s*(rolls|17)\s*/\s*(trays|4)\b(?!\.) => Two whole numbers, so the tail falls off. One side must be a double.
 coach: static_cast\s*<\s*double\s*>\s*\(\s*rolls\s*\)\s*/\s*trays\s*$ => One mark is missing at the very end.
 coach: ^\s*double\b => Print it directly.
 miss: From left to right: the cast around rolls, the slash, trays, the semicolon.
-hint: Borrow the cast from the buns and the bags.
+hint: Borrow the cast from the buns.
 output: 4.25
+says: Four and a quarter. The knife was worth it.
 ```
 
 You can now get a decimal answer out of two whole numbers. <<qid:cpp_intro_09>> wants exactly that.
@@ -407,7 +416,7 @@ predict: What does this print?
 choose: `a` and `b` are int. Which of these keeps the part behind the point?
   ( ) static_cast<double>(a / b) | The division is over before the cast gets its turn.
   (x) static_cast<double>(a) / b | Yes. One side is a double before C++ divides.
-  ( ) static_cast<int>(a) / b | That turns an int into an int. Nothing has changed.
+  ( ) static_cast<int>(a) / b | That turns an int into an int.
 spot: This should print 4.5, but it prints 4. Which line is to blame?
   code:
     int mugs = 9;
@@ -482,7 +491,6 @@ step: || is happy with one lamp, so this answer is true.
   box any bool true new
 step: ! turns an answer round. No timer, so silent is true.
   line: 5
-  box oven_on bool true
   box timer_set bool false read
   box both bool false
   box any bool true
@@ -532,6 +540,12 @@ accept: bool too_hot = 240 < degrees && bread_in;
 accept: bool too_hot = bread_in && 240 < degrees;
 accept: bool too_hot = degrees >= 241 && bread_in;
 accept: bool too_hot = degrees > 240 && bread_in == true;
+accept: bool too_hot = degrees >= 241 && bread_in == true;
+accept: bool too_hot = bread_in == true && degrees >= 241;
+accept: bool too_hot = degrees > 240 && bread_in != false;
+accept: bool too_hot = bread_in != false && degrees > 240;
+accept: bool too_hot = degrees >= 241 && bread_in != false;
+accept: bool too_hot = bread_in != false && degrees >= 241;
 accept: bool too_hot = (degrees > 240) && (bread_in == true);
 accept: bool too_hot = bread_in == true && degrees > 240;
 accept: bool too_hot = (degrees > 240 && bread_in);
@@ -554,6 +568,7 @@ coach: >=\s*240\b|\b240\s*<= => That lets 240 in. The task says above.
 coach: too_hot\s*=\s*(true|false)\s*;?\s*$ => Let C++ find the answer.
 coach: ^(?![\s\S]*bread_in) => And the bread?
 coach: (bread_in|240|\)|==\s*true)\s*$ => One mark is missing at the very end.
+coach: bread_in\s*[!=]=|[!=]=\s*bread_in => Write only bread_in.
 miss: From left to right: bool too_hot = question && question;
 hint: The second question is only the name of a bool.
 says: An empty oven may be as hot as it likes.
@@ -899,6 +914,7 @@ accept: for (int k = 1; k <= m; ++k) { sum = sum + k; }
 accept: for (int k = 1; k < m + 1; ++k) { sum += k; }
 accept: for (int k = 1; m >= k; ++k) { sum += k; }
 accept: for (int k = 0; k <= m; ++k) { sum += k; }
+accept: for (int k = 0; k < m + 1; ++k) { sum += k; }
 accept: for (int k = 0; k < m; ++k) { sum += k + 1; }
 accept: for (int k = 0; k < m; ++k) { sum += (k + 1); }
 accept: for (int k = 0; k <= m - 1; ++k) { sum += k + 1; }
@@ -907,6 +923,10 @@ accept: for (int k = 0; k < m; ++k) { sum = sum + k + 1; }
 accept: for (int k = 0; k < m; ++k) { sum = sum + (k + 1); }
 accept: for (int k = m; k > 0; --k) { sum += k; }
 accept: for (int k = m; k >= 1; --k) { sum += k; }
+accept: for (int k = 0; k < m; ) { sum += ++k; }
+accept: for (int k = 1; k <= m; ) { sum += k++; }
+accept: for (int k = 0; k < m; ) { ++k; sum += k; }
+accept: for (int k = 1; k <= m; ) { sum += k; ++k; }
 reject: for (int k = 1; k < m; ++k) { sum += k; } => structure mismatch
 reject: for (int k = 0; k < m; ++k) { sum += k; } => structure mismatch
 reject: for (int k = 1, k <= m, ++k) { sum += k; } => structure mismatch
@@ -914,11 +934,13 @@ reject: for (k = 1; k <= m; ++k) { sum += k; } => structure mismatch
 reject: for (int k = 1; k <= m; ++k) { sum = k; } => structure mismatch
 reject: for (int k = 1; k <= m; ++k); { sum += k; } => structure mismatch
 reject: for (int k = 1; k <= m; ++k) { sum += k } => missing `;`
+reject: for (int k = 0; k < m; ++k) { sum += ++k; } => structure mismatch
 coach: ^\s*while\b => A while can do this too. Try it with for.
 coach: ^\s*for\s*\([^;()]*, => Semicolons stand between the three parts, not commas.
 coach: ^\s*for\s*\(\s*k\b => The counter is new, so it needs a type.
 coach: ^\s*for\s*\([^()]*\)\s*; => That ; leaves the loop with nothing to repeat.
 coach: ^\s*for\s*\(\s*int\s+(?!k\b)\w => The task calls the counter k.
+coach: (\+\+\s*k|k\s*\+\+)\s*\)[\s\S]*(\+\+\s*k|k\s*\+\+) => k grows twice in each round.
 coach: ^(?![\s\S]*(k\s*[+-]\s*\d|\d\s*\+\s*k))[\s\S]*(k\s*<\s*m\s*;|m\s*>\s*k\s*;) => That stops one round before m.
 coach: int\s+sum => sum is there already. Leave out the int.
 coach: sum\s*=\s*\+ => The plus goes first: +=
@@ -1054,7 +1076,7 @@ code:
 option: 4
   why: The function took one from its copy. Who catches the 4 that comes back?
 option: 5 (x)
-  why: Yes. The box in main is another one, and nobody touched it.
+  why: Yes. The box in main is another one, still untouched.
 option: 1
   why: --buns takes one away. It does not leave one.
 ```
@@ -1072,7 +1094,9 @@ key:
   }
 accept: int change(int paid, int price) { return (paid - price); }
 accept: int change(int paid, int price) { int back = paid - price; return back; }
-accept: int change(int paid, int price) { int result = paid - price; return result; }
+accept: int change(int paid, int price) { const int back = paid - price; return back; }
+accept: int change(int paid, int price) { auto back = paid - price; return back; }
+free: back
 accept: int change(int paid, int price) { paid = paid - price; return paid; }
 accept: int change(int paid, int price) { paid -= price; return paid; }
 accept: int change(const int paid, const int price) { return paid - price; }
@@ -1083,6 +1107,8 @@ reject: change(int paid, int price) { return paid - price; } => structure mismat
 reject: int change(int paid, int price) { std::cout << paid - price; } => no `return`
 reject: int change(int paid, int price) { return paid - price } => missing `;`
 reject: int change(int paid, int price); { return paid - price; } => structure mismatch
+reject: int change(int paid, int price) { int paid = paid - price; return paid; } => structure mismatch
+reject: int change(int paid, int price) { int c = paid - price; return paid; } => structure mismatch
 coach: ^\s*change\b => Say first what type comes back.
 coach: cout => Do not print it. Hand it back.
 coach: (return|=)[\s(]*price\s*-\s*paid => Pay 10 for a bun of 2, and this gives -8. Turn it round.
@@ -1094,6 +1120,7 @@ coach: paid\s*-\s*price\s*\)?\s*\}?\s*$ => The line with return needs its own ;
 coach: \{[^}]*$ => The { has no partner yet. Close it with }
 miss: Fill this in: type name(type box, type box) { return sum; }
 hint: It is like cost, with a shorter sum.
+says: Correct to the last coin.
 ```
 
 You can now write a recipe once and call it as often as you like. Try <<qid:cpp_intro_05>>, and come back to <<qid:cpp_intro_10>>.
@@ -1250,6 +1277,7 @@ coach: ('\\n'|"\\n"|std::endl)\s*\}?\s*$ => The print line needs its own ;
 coach: \{[^}]*$ => The { has no partner yet. Close it with }
 miss: Fill this in: void name(type box, type box) { print line }
 hint: Look at the first line of serve.
+says: Now every tray knows its shelf.
 ```
 
 You can now write a function that does a job and hands nothing back, and put it where the compiler finds it. That is <<qid:cpp_intro_06>>.
@@ -1261,15 +1289,15 @@ choose: What does `void` say in `void greet()`?
   ( ) Nothing happens | A lot can happen.
 spot: Two recipes, and one gives a warning. Which line is it?
   code:
-    void warn() { std::cout << "Hot!\n"; }
-    int triple(int eggs) { eggs * 3; }
+    void warn() { std::cout << "Ow!\n"; }
+    int triple(int n) { n * 3; }
   answer: 2
   why: It promises an int, but return is missing.
   why 1: void needs no return.
   because: warning
-  fixed: int triple(int eggs) { return eggs * 3; }
+  fixed: int triple(int n) { return n * 3; }
 choose: A program calls `int dozens(int n) { return 12 * n; }` and does nothing else. What appears on the screen?
-  ( ) The number that dozens works out | It goes back to the caller. Nobody prints it.
+  ( ) The number that dozens works out | It goes back, unprinted.
   (x) Nothing | Yes. Returning is not printing.
   ( ) An error message | It is good C++.
 ```

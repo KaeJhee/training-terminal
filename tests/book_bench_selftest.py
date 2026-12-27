@@ -122,6 +122,10 @@ PYTHON = every_kind(
     'print("Open")', 'print("Closed")', 'Closed', 'print("closed")', 'print(tray)') + [
     ('two words in a fill that print different things', False, '```checkpoint\nfill: Fill it.\n  code: print([[1]](4, 5))\n  blank: max or min | the word\n'
      '  why: So.\nchoose: Which?\n  (x) one | Yes.\n  ( ) two | That is not it.\n```'),
+    ('predict two lines', True, '```widget predict id=aa\nprompt: What?\ncode:\n  print(7)\n  print(7)\noption: 7 7\n  why: That is one line.\noption: 7 ⏎ 7 (x)\n  why: Yes.\n```'),
+    ('predict two lines where one line is marked', False, '```widget predict id=aa\nprompt: What?\ncode:\n  print(7)\n  print(7)\noption: 7 7 (x)\n  why: Yes.\noption: 7 ⏎ 7\n  why: That is two lines.\n```'),
+    ('spot a line that should stand four spaces in', True, '```widget spot id=aa\nprompt: Which?\ncode:\n  if 2 > 1:\n  print(7)\nanswer: 2\nwhy: So it is.\n```'),
+    ('spot a line that four spaces do not mend', False, '```widget spot id=aa\nprompt: Which?\ncode:\n  if 2 > 1:\n  print(tray)\nanswer: 2\nwhy: So it is.\n```'),
     ('body that prints and does not show it', False, '```python body id=aa\nprint(7)\n```'),
     ('error in the middle that prints first and does not show it', False, '```python body id=aa error="NameError"\nprint(7)\nprint(tray)\n```'),
     ('error that no line comes before', True, '```python body id=aa error="SyntaxError"\nprint(7)\nprint(8\n```'),
@@ -175,6 +179,12 @@ JAVASCRIPT = every_kind(
     ('body that uses what only Node has', False, '```js body id=aa\nconst fs = require("fs");\n```'),
     ('run cell that uses what only Node has', False, '```widget cell id=aa\ncode: console.log(process.version.length > 1);\n```'),
     ('function of that name', True, '```js body id=aa\nfunction require(n) { return n; }\nconsole.log(require(7));\n```\n```output\n7\n```'),
+    ('body whose array is shown as the page prints it', True, '```js body id=aa\nconsole.log([7, "rye"], { jars: 2 });\n```\n```output\n[7,"rye"] {"jars":2}\n```'),
+    ('body whose array holds something else', False, '```js body id=aa\nconsole.log([7, 8]);\n```\n```output\n[7,9]\n```'),
+    ('question whose answer is an array', True, '```widget predict id=aa\nprompt: What does this print?\ncode: console.log([7, 8]);\noption: [7,8] (x)\n  why: Yes, in that order.\noption: [8,7]\n  why: No, the 7 is first.\n```'),
+    ('question whose wrong option is what it prints', False, '```widget predict id=aa\nprompt: What does this print?\ncode: console.log([7, 8]);\noption: [8,7] (x)\n  why: Yes, in that order.\noption: [7,8]\n  why: No, the 8 is first.\n```'),
+    ('glossary line that prints an array', True, 'id: aa\nterm: aa\nsection: beg.a\ndef: One.\nexample: console.log([7, 8]);   // [7, 8]'),
+    ('body whose lines run together', False, '```js body id=aa\nconsole.log([7], 8);\n```\n```output\n[78]\n```'),
     ('body that writes with console.error', True, '```js body id=aa\nconsole.error(7);\n```\n```output\n7\n```'),
     ('body that hides what console.error writes', False, '```js body id=aa\nconsole.error(7);\n```'),
     ('run cell with console.error', True, '```widget cell id=aa\ncode: console.error(7);\n```'),
@@ -241,6 +251,8 @@ RUST = every_kind(
     value='let a = 7 / 2;   // 3', glossary_item='fn twice(n: i32) -> i32 { n + n }',
     scene=('let mut a = 7;\na += 1;', 'box a i32 7 new', 'box a i32 8 write'), no_code='fn twice(n i32) {}') + task_cells(
     'println!("{}", 4);', 'println!("{}", 44);', 'let 4;') + [
+    ('cell with a box that is given', True, '```widget cell id=aa\ntask: Do it.\ngiven: let mut n = 7;\nkey: n += 4;\ncoach: ^4 => No.\nmiss: No.\n```'),
+    ('cell whose key does not fit the given box', False, '```widget cell id=aa\ntask: Do it.\ngiven: let n = 7;\nkey: n += 4;\ncoach: ^4 => No.\nmiss: No.\n```'),
     ('error of the compiler', True, '```rust body id=aa error="borrow of moved value"\nlet a = String::from("x");\nlet b = a;\nprintln!("{a}{b}");\n```'),
     ('output under an error of the compiler', False, '```rust body id=aa error="borrow of moved value"\nlet a = String::from("x");\nlet b = a;\nprintln!("{a}{b}");\n```\n```output\nx\n```'),
     ('body with a warning', False, '```rust body id=aa\nlet v = vec![1, 2];\nv.len() == 2;\n```'),

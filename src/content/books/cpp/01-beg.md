@@ -134,7 +134,7 @@ The slash has to lean back, like somebody who has had enough cake. With `/n` the
 
 ```widget cell id=good-morning
 title: Greet the first customer
-task: Print the words Good morning, and then go down a line.
+task: Greet the first customer with these two words: Good morning. Then go down a line.
 ctx: fn void _q()
 start: std::cout
 key: std::cout << "Good morning\n";
@@ -154,6 +154,7 @@ coach: ^\s*std:cout => Two colons: std::cout
 coach: <<\s*'\s*[Gg]ood => Text takes double quotes.
 coach: <<\s*[Gg]ood => Text needs quotes around it.
 coach: "\s*good|Morning => Capitals count: Good morning.
+coach: Good morning[.,! ] => Only the two words, with nothing behind them but the \n.
 coach: Good morning"\s*(\\n\s*)?;?\s*$ => The words are there. Now go down a line: \n goes inside the quotes, at the end.
 coach: ^\s*std::cout\s*<<\s*"Good morning(\\n"|"\s*(<<|;\s*std::cout\s*<<)\s*("\\n"|'\\n'|std::endl))\s*$ => One mark is missing at the very end.
 miss: Go from left to right: the screen, the arrows, the text in quotes, the semicolon.
@@ -284,7 +285,7 @@ choose: Where does the computer start?
   (x) At main | Yes, wherever it stands in the file.
   ( ) At the first comment | A comment is for people. The computer skips it.
 choose: What happens to a line that starts with two slashes?
-  ( ) It is printed | Only std::cout prints. This line is a note.
+  ( ) It is printed | Nobody prints it. This line is a note.
   ( ) It stops the program | Nothing stops. The next line runs as usual.
   (x) It is skipped | Yes. It is there for people.
 spot: Which line lacks its semicolon?
@@ -405,6 +406,7 @@ You might hope for 0. C++ does not promise that, or anything else. You may see a
 ### Your turn
 
 ```widget cell id=make-trays
+title: Six trays
 task: Make an int variable named trays that holds 6.
 ctx: fn void _q()
 start: int
@@ -419,6 +421,7 @@ coach: ^\s*int\s+trays\s*=\s*6\s*$ => One mark is missing at the very end.
 coach: ^\s*int\s+trays\s*;?\s*$ => You made the box. Now give it its first value, on the same line.
 miss: Fill this from left to right: type name = value;
 hint: Type, name, equals sign, value, semicolon. Look back at the loaves line.
+says: Six trays, in a box that you made yourself.
 ```
 
 ### Words you will meet in tasks
@@ -491,19 +494,13 @@ step: A box for yes or no, and a box for one character.
   box sugar_kg double 1.5
   box oven_on bool true new
   box shelf char B new
-step: bags is an int, with no room behind the point. Only the 1 goes in.
+step: bags is an int. Only the 1 goes in.
   line: 5
-  box buns int 12
   box sugar_kg double 1.5 read
-  box oven_on bool true
-  box shelf char B
   box bags int 1 new
 step: The screen shows 1. The sugar itself is still 1.5.
   line: 6
-  box buns int 12
   box sugar_kg double 1.5
-  box oven_on bool true
-  box shelf char B
   box bags int 1 read
   screen 1
 ```
@@ -546,6 +543,7 @@ coach: 2\s*,\s*5 => C++ wants a point in a number, not a comma.
 coach: ^\s*double\s+flour_kg\s*=\s*2\.5\s*$ => One mark is missing at the very end.
 miss: Fill this from left to right: type name = value;
 hint: The type for a number with a point is double.
+says: Two and a half kilos, and not a gram lost.
 ```
 
 You can now choose between `int`, `double`, `bool` and `char`. The Introductory tier starts with such boxes: <<qid:cpp_intro_01>> and <<qid:cpp_intro_02>>.
@@ -557,7 +555,7 @@ choose: A bag weighs 1.2 kilos. Which type holds that?
   ( ) bool | That one only knows true and false.
 choose: Which type answers "Is the oven on?"
   ( ) char | There is a better fit.
-  ( ) double | That is for numbers with a point. An oven is not 0.7 on.
+  ( ) double | An oven is not 0.7 on.
   (x) bool | Yes. true for on, false for off.
 choose: What does `int coins = 9.99;` put in the box?
   ( ) 9.99 | An int has no room behind the point.
@@ -914,6 +912,7 @@ accept: if (degrees > 200) { std::cout << "hot" << '\n'; }
 accept: if (degrees >= 201) { std::cout << "hot"; }
 accept: if (degrees >= 201) std::cout << "hot";
 accept: if (degrees >= 201) { std::cout << "hot\n"; }
+accept: if (!(degrees <= 200)) { std::cout << "hot"; }
 reject: if (degrees >= 200) { std::cout << "hot"; } => structure mismatch
 reject: if (degrees < 200) { std::cout << "hot"; } => structure mismatch
 reject: if degrees > 200 { std::cout << "hot"; } => structure mismatch

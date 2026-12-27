@@ -201,7 +201,7 @@ HIP_FAILS_IN = ("syntax", "device", "host")
 # fall back to the gate's default pass. `assertion` stays open (HipEngine
 # reads the cuda fields). cpp and cuda are not checked, so their lint output
 # is unchanged.
-CORE_COACHED = tuple(f"cpp_intro_0{k}" for k in range(1, 5))      # LQ1
+CORE_COACHED = {"cpp": 4}      # LQ1: the coach tables cover the first questions of a track, five where nothing else stands here
 HIP_QUESTION_KEYS = ("id", "tags", "hints", "prompt", "ctx", "assertion", "gate_flags",
                      "reveal_why", "qa", "hip_specific")
 HIP_QA_KEYS = ("accept", "reject")
@@ -949,7 +949,7 @@ def render_markdown(md_text: str, *, want_html: bool, file_label: str,
             )
             if want_html:
                 open_section()
-                html_chunks.append(f'<h4 class="cs-h">{_esc_html(payload)}</h4>')
+                html_chunks.append(f'<h3 class="cs-h">{_esc_html(payload)}</h3>')
             continue
 
         if kind == "blank":
@@ -1327,21 +1327,48 @@ def pattern_question_errors(q: dict, label: str, *, errors: list[str]) -> None:
                               f"{{\"type\": str, \"deduce\"?: str}}")
 
 
-def core_coach_errors(q: dict, label: str, *, errors: list[str]) -> None:
-    """v5.0 (LQ1): `coach` on a core question, `[[pattern, text], ...]` as in a beginner item."""
-    if "coach" not in q:
-        return
-    if q.get("id") not in CORE_COACHED:
-        errors.append(f"{label}: `coach` is only for {', '.join(CORE_COACHED)} (LEARNING.md LQ1)")
-    rows = q["coach"]
-    if not isinstance(rows, list) or not rows or not all(
-            isinstance(r, list) and len(r) == 2 and all(isinstance(x, str) and x.strip() for x in r) for r in rows):
-        errors.append(f"{label}: `coach` must be a list of [pattern, text]")
-        return
-    for rx, _ in rows:
-        why = coach_regex_problem(rx)
-        if why:
-            errors.append(f"{label}: coach pattern {rx!r} {why} (L-12)")
+def core_asks(track: str, content_dir: Path, valid_qids: set[str], *, errors: list[str]) -> dict:
+    """v5.0: src/content/asks/<track>.json, what a core prompt asks for and the result cannot show (askOf in the page,
+    tests/asks.mjs). {id: {asks: [what, pattern], names: [column], again: [[setup, expression, value, reply?]]}}"""
+    path = content_dir / "asks" / f"{track}.json"
+    if not path.is_file():
+        return {}
+    table = json.loads(path.read_text(encoding="utf-8"))
+    for qid, a in table.items():
+        asks, names, again = a.get("asks", ["", "."]), a.get("names", []), a.get("again", [])
+        if (qid not in valid_qids or not a or set(a) - {"asks", "names", "again"} or len(asks) != 2
+                or not all(isinstance(x, str) for x in asks + names)
+                or not all(3 <= len(x) <= 4 and isinstance(x[0], str) and isinstance(x[1], str) for x in again)):
+            errors.append(f"asks/{path.name}: {qid} is not a core question, or not of the form asks, names, again")
+            continue
+        try:
+            re.compile(asks[1])
+        except re.error as e:
+            errors.append(f"asks/{path.name}: {qid}: the pattern does not compile ({e})")
+    return table
+
+
+def core_coach(track: str, content_dir: Path, *, errors: list[str]) -> dict:
+    """v5.0 (LQ1): src/content/coach/<track>.json, `{id: [[pattern, text], ...]}` as in a beginner item. The page
+    shows a text after a refused answer and never grades with it, so the tables are in the content bundle."""
+    path = content_dir / "coach" / f"{track}.json"
+    if not path.is_file():
+        return {}
+    table = json.loads(path.read_text(encoding="utf-8"))
+    prefix = {"python": "py", "javascript": "js", "rust": "rs"}.get(track, track)
+    want = [f"{prefix}_intro_{k:02d}" for k in range(1, CORE_COACHED.get(track, 5) + 1)]
+    if list(table) != want:
+        errors.append(f"{path.name}: the coach tables are for {', '.join(want)}, in this order (LEARNING.md LQ1)")
+    for qid, rows in table.items():
+        if not isinstance(rows, list) or not rows or not all(
+                isinstance(r, list) and len(r) == 2 and all(isinstance(x, str) and x.strip() for x in r) for r in rows):
+            errors.append(f"{path.name}: {qid} must be a list of [pattern, text]")
+            continue
+        for rx, _ in rows:
+            why = coach_regex_problem(rx)
+            if why:
+                errors.append(f"{path.name}: {qid}: coach pattern {rx!r} {why} (L-12)")
+    return table
 
 
 def warn_pattern_question_shape(template_text: str, *, errors: list[str],
@@ -1426,7 +1453,6 @@ def warn_pattern_question_shape(template_text: str, *, errors: list[str],
                                           f"(a hip question has {', '.join(HIP_QUESTION_KEYS)})")
                 elif "hip_specific" in q:
                     errors.append(f"{label}: `hip_specific` is hip-only")
-                core_coach_errors(q, label, errors=errors)
                 qa = q.get("qa")
                 if track == "hip" and isinstance(qa, dict):
                     for key in qa:
@@ -1603,6 +1629,8 @@ def build_track_bundle(track: str, content_dir: Path, *, valid_qids: set[str],
         "cheatsheet": {"ansi": cs_ansi, "html": cs_html},
         "tiers": tiers,
         "examples": examples,
+        "coach": core_coach(track, content_dir, errors=errors),
+        "asks": core_asks(track, content_dir, valid_qids, errors=errors),
     }
 
 
@@ -2037,10 +2065,10 @@ def indent_block(text: str, prefix: str) -> str:
 def drop_comment_lines(text: str, *, label: str, errors: list[str]) -> str:
     """`text` without the lines that hold only a // comment (E83): the page needs the code, a
     reader finds the comments in src/. A line inside a template literal is text and must stay.
-    So no literal may span lines here: each line that is kept has an even number of backticks."""
+    So no literal may span lines here: each line of code has an even number of backticks."""
     kept = [line for line in text.split("\n") if not line.lstrip().startswith("//")]
     for line in kept:
-        if line.count("`") % 2:
+        if line.count("`") % 2 and not line.lstrip().startswith(("*", "/*")):
             errors.append(f"{label}: [E83] a template literal over more than one line: {line.strip()[:60]!r}")
             return text
     return "\n".join(kept)
@@ -2557,7 +2585,7 @@ def _lint_options(l: BegLint, where: str, item: dict, exam: bool) -> None:
         at = f"{where} option {k}"
         if not l.keys(at, o, ("text",), ("ok",) if exam else ("ok", "why")) or not l.text(f"{at} text", o["text"]):
             continue
-        text = " ".join(o["text"].split())
+        text = re.sub(r"[^\S\n]+", " ", o["text"]).strip()      # two lines are another output than one
         if text in seen:
             l("E77.1", at, "the same text as another option, spaces aside")
         seen.add(text)
@@ -2764,7 +2792,7 @@ def _lint_run(l: BegLint, where: str, item: dict, track: str) -> None:
         l.text(f"{where} proof", item["proof"], 12, 260)
     elif gpu and fmt == "predict":
         l("E77.1", where, "a CUDA or HIP `predict` needs `proof`")
-    if gpu and fmt == "predict" and re.fullmatch(r"-?\d+", str(item.get("expect", ""))) and "Type only" not in str(item.get("prompt", "")):
+    if (gpu or track == "sql") and fmt == "predict" and re.fullmatch(r"-?\d+", str(item.get("expect", ""))) and "Type only" not in str(item.get("prompt", "")):
         l("E77.1", where, "a number to type: the prompt ends with `Type only the number.` (L-44)")
     if "run" not in item:
         if ("code" in item or "steps" in item) and fmt != "choose" and "proof" not in item:
@@ -2874,6 +2902,11 @@ def beg_item_texts(item: dict) -> list[str]:
     for b in item.get("blanks", []):
         out += [b["label"], b.get("miss", "")] + [w["say"] for w in b.get("wrong", [])]
     return [t for t in out if t]
+
+
+def _option_lines(text: str) -> str:
+    """An output of several lines in an option: `hat ⏎ coat` is two lines on the page (R96)."""
+    return re.sub(r"\s*⏎\s*", "\n", text)
 
 
 def _is_prose(option: str) -> bool:
@@ -3214,12 +3247,12 @@ WIDGET_KEYS = {
                 "accept": "1*", "wrong": "1*", "miss": "1", "why": "1", "asks": "1"},
     "spot": {"title": "1", "prompt": "1!", "given": "c", "code": "c!", "answer": "1!", "why": "1!*n",
              "fixed": "1", "because": "1", "output": "c"},
-    "cell": {"title": "1", "task": "1", "ctx": "1", "given": "c", "start": "c", "key": "c", "accept": "1*", "needs": "1*",
+    "cell": {"title": "1", "task": "1", "ctx": "1", "given": "c", "start": "c", "key": "c", "accept": "1*", "needs": "1*", "free": "1",
              "reject": "1*", "coach": "1*", "miss": "1", "hint": "1*", "says": "1", "code": "c", "output": "c",
              "expect": "c", "closure": "1*"},
 }
 # (required, optional) keys of the three forms of a cell, R81 to R85.
-CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "reject", "coach", "miss", "start", "ctx", "given",
+CELL_FORMS = {"task": (("task", "key"), ("title", "accept", "needs", "free", "reject", "coach", "miss", "start", "ctx", "given",
                                          "hint", "output", "says", "closure")),
               "vary": (("code", "output"), ("title",)),
               "run": (("code",), ("title", "task", "expect", "key", "hint", "accept", "reject", "coach", "miss"))}
@@ -3567,6 +3600,22 @@ def sql_ordered(key: str) -> bool:
     return bool(re.search(r"\bORDER\s+BY\b", text.strip().rstrip(";").rpartition(";")[2], re.I))
 
 
+NUMBER_WORDS = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")
+
+
+def number_words(answer: str, rows: bool) -> list[str]:
+    """B77: in the SQL book a whole number may be typed as a word, and a number of rows with the word rows."""
+    if not re.fullmatch(r"\d{1,2}", answer) or int(answer) >= len(NUMBER_WORDS):
+        return []
+    word = NUMBER_WORDS[int(answer)]
+    out = [word, word.capitalize()]
+    if rows:
+        out = [f"{x}{end}" for x in (answer, *out) for end in ("", " row" if answer == "1" else " rows")][1:]
+        if answer == "0":
+            out += ["none", "None", "no rows", "No rows", "nothing", "Nothing"]
+    return out
+
+
 class BookParser:
     """Reads the text files of one book: `sections` hold what the reader page gets, and the flat
     lists `blocks`, `widgets`, `items`, `prose` and `texts` add line numbers and gate fields to the same."""
@@ -3659,12 +3708,12 @@ class BookParser:
             if n and lengths is not None:
                 lengths.append(n)
 
-    def says(self, sid: str, where: str, *texts: str, reply: bool = False) -> None:
+    def says(self, sid: str, where: str, *texts: str, reply: bool = False, count: bool = True) -> None:
         """Text inside a widget: counted apart (B3), the same voice (R74), no links."""
         for t in filter(None, texts):
             if RE_TERM_LINK.search(t) or "<<qid:" in t or "<<sec:" in t:
                 self.l("R70", where, f"a widget's text is plain, without links: {t[:60]!r}")
-            self.info[sid]["widget_words"] += len(t.split())
+            self.info[sid]["widget_words"] += len(t.split()) if count else 0
             self.voice(sid, where, t, reply=reply)
 
     def results(self, where: str, code: Iterable[str], shown: str = "") -> None:
@@ -3781,13 +3830,13 @@ class BookParser:
         l, at, state = self.l, f"{name}:{n}", self.info[sec["id"]]
         words: list[str] = []
         attrs: dict[str, str] = {}
-        for key, quoted, bare, word in re.findall(r'([a-z]+)=(?:"([^"]*)"|(\S+))|(\S+)', info):
+        for key, quoted, single, bare, word in re.findall(r"""([a-z]+)=(?:"([^"]*)"|'([^']*)'|(\S+))|(\S+)""", info):
             if word:
                 words.append(word)
             elif key in attrs:
                 l("R70", at, f"`{key}=` is there twice")
             else:
-                attrs[key] = quoted or bare
+                attrs[key] = quoted or single or bare
         what = words[0] if words else ""
         code = [t.rstrip() for _, t in body]
         state["fences"].append(what)
@@ -4002,7 +4051,9 @@ class BookParser:
             problem = pair and coach_regex_problem(pair[0])
             if problem:
                 l("R81", f"line {c.line}, {at}", f"`coach` {pair[0]!r} {problem}")
-            self.says(sid, at, pair[1] if pair else "", reply=True)
+            self.says(sid, at, pair[1] if pair else "", reply=True, count=False)
+        # A reader sees one of them at a time, and only after that slip: the longest counts (B3).
+        self.info[sid]["widget_words"] += max((len(pair[1].split()) for _, pair in coach if pair), default=0)
         if form == "run":
             # For the gate alone: programs that do the task, and programs that do not (B48).
             row.update(key="\n".join(block("key")), **{k: [x.value for x in f[k]] for k in ("accept", "reject") if k in f})
@@ -4035,6 +4086,12 @@ class BookParser:
             d["out"] = "\n".join(block("output"))
         if "needs" in f:      # a word that the engine lets go, such as constexpr in front of a function
             d["needs"] = [n.value for n in f["needs"]]
+        if one("free"):       # helper names of `key` and `accept` that may be any other name
+            d["free"] = one("free").split()
+            code = " ".join([d["key"], *d["accept"]])
+            for name in d["free"]:
+                if not re.fullmatch(r"[A-Za-z_]\w*", name) or not re.search(rf"\b{name}\b", code):
+                    l("R81", at, f"`free` {name!r} is no name in `key` or `accept`")
         if "closure" in f:    # the types between the bars of each closure of the key, `f64 | &f64`
             d["closures"] = [split_bar(x.value) for x in f["closure"]]
             if self.track != "rust":
@@ -4095,7 +4152,7 @@ class BookParser:
         for o in f.get("option", []):
             below = read_fields(l, f"{at} option", o.body, {"why": "1!"})
             text = o.value.removesuffix(" (x)")
-            choices = (choices or []) + [(text != o.value, text, below["why"][0].value if "why" in below else "")]
+            choices = (choices or []) + [(text != o.value, _option_lines(text), below["why"][0].value if "why" in below else "")]
         if choices is not None:
             right = [w for ok, _, w in choices if ok]
             if len(right) != 1 or any(k in f for k in ("answer", "accept", "wrong", "miss", "why")):
@@ -4166,6 +4223,9 @@ class BookParser:
                            "because": one("because"), "item": item, **({"asks": one("asks")} if "asks" in f else {}),
                            **({"output": "\n".join(f["output"][0].lines())} if "output" in f else {})})
         shown = {**item, **({"h": colour_code(code, self.track)} if code and kind != "fill" else {})}
+        if self.track == "sql" and kind == "predict" and choices is None:
+            more = number_words(item["expect"], one("asks") == "rows")
+            shown["accept"] = item["accept"] + [x for x in more if x not in item["accept"]]
         return {**shown, "given": colour_code(given, self.track)} if given else shown
 
     @staticmethod
@@ -4196,7 +4256,7 @@ class BookParser:
                 m = re.fullmatch(r"\(( |x)\) (.+)", r[1]) if kind in ("choose", "predict") else None
                 if m:
                     bits = split_bar(m.group(2))
-                    choices.append((m.group(1) == "x", bits[0], bits[1] if len(bits) == 2 else ""))
+                    choices.append((m.group(1) == "x", _option_lines(bits[0]), bits[1] if len(bits) == 2 else ""))
                 else:
                     rest.append(r)
             f = read_fields(l, f"{at} {kind}", rest, CHECK_KEYS[kind])
@@ -4442,7 +4502,8 @@ def lint_first_use(l: BookLint, p: BookParser, entries: list[dict], planned: dic
     # An entry that still names a beginner item was there before the book; B23 asks for its section in the end.
     texts += [(e["section"], f"{e['file']}:{e['line']}", e["def"]) for e in entries if e["section"] in homes]
     for sid, where, text in texts:
-        bare = RE_SEC_LINK.sub(lambda m: m.group(3) or " ", RE_TERM_LINK.sub(" ", text))   # the id of a link is not text
+        # A section link shows its text; the id behind it (`exp.classes`) is no word that a reader sees.
+        bare = RE_SEC_LINK.sub(lambda m: m.group(3) or " ", RE_TERM_LINK.sub(" ", text))
         prose = re.sub(r"`[^`]*`", " ", bare)      # a word like `std::move` counts in backticks too
         for w, eid, place, home, rx in rows:
             if place > homes.get(sid, 0) and rx.search(bare if re.search(r"[^a-z ]", w) else prose):
@@ -4568,6 +4629,7 @@ def dump_book(repo_root: Path, track: str, content_dir: Path) -> int:
     core = [q for q in _QID_RE.findall(question_bank(template)) if q.startswith(BEG_PREFIX[track] + "_")]
     book = lint_book(track, home / "books" / track, core_ids=list(dict.fromkeys(core)), errors=errors, notices=[])
     if book:
+        book["final"] = book["final"] and home == content_dir      # with a borrowed plan it is a sample of a book
         titles = {**book_titles(src), **book_titles(content_dir)}      # a book links to the others too
         out = read_book(track, book, content_dir, Links(titles), concepts={},
                         valid_qids=extract_valid_qids(template) | beginner_item_ids(src), errors=errors, notices=[], fallback=src)
@@ -4762,6 +4824,11 @@ def build(repo_root: Path, *, check_only: bool) -> int:
     bare_helpers = drop_comment_lines(helpers, label=GRADE_HELPERS_SRC.as_posix(), errors=errors)
     template_text = paste_grade_helpers(template_text.replace("\r\n", "\n"), bare_helpers,
                                         label="src/index.template.html", errors=errors)
+    # E83: the engines from RustEngine to HipEngine ship without their comment lines too.
+    start, end = template_text.find("\n  class RustEngine {\n"), template_text.find("\n  class GuidedEngine")
+    if 0 < start < end:
+        template_text = template_text[:start] + drop_comment_lines(
+            template_text[start:end], label="src/index.template.html", errors=errors) + template_text[end:]
     worker_src = (repo_root / JS_WORKER_SRC).read_text(encoding="utf-8").replace("\r\n", "\n")
     worker_src = paste_grade_helpers(worker_src, helpers, label=JS_WORKER_SRC.as_posix(), errors=errors)
     check_js_worker(worker_src, errors=errors)
@@ -5144,7 +5211,7 @@ def selftest_tags() -> int:
            f"errors={errs}")
     for probe in SELFTEST_HEADER_CLEAN:
         errs, _, html = run("# " + probe + "\n")
-        ok = not errs and f'<h4 class="cs-h">{_esc_html(probe)}</h4>' in html
+        ok = not errs and f'<h3 class="cs-h">{_esc_html(probe)}</h3>' in html
         report(ok, f"header {probe} (clean)", f"errors={errs} html={html!r}")
 
     print("prose that must pass unchanged:")

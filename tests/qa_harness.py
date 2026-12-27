@@ -22,7 +22,7 @@ SQL technique checks (v4.4.0, E3-4): an SQL question may carry
 whose rows match but whose query (comments, strings and quoted identifiers
 blanked) lacks the case-insensitive pattern. The Python port below mirrors
 it, and runs each such question's qa cases against the seeded schema with
-the stdlib sqlite3 module (rows compared like SqlEngine._compare), so a
+the page's own SQLite (rows compared like SqlEngine._compare), so a
 reject proves it returns the right rows. Their counts join the TOTAL line.
 
 Usage: python3 tests/qa_harness.py                  # qa cases + leak check
@@ -239,8 +239,8 @@ def normalize(s):
         out.append(c)
         i += 1
     result = ''.join(out)
-    masked, lits = mask_literals(re.sub(r"([^(\[{,;]),(?=[\)\]])", r"\1", result))
-    return unmask_literals(_list_commas(masked), lits).strip()
+    masked, lits = mask_literals(result)
+    return unmask_literals(_last_commas(masked), lits).strip()
 
 
 
@@ -514,7 +514,7 @@ def _strip_use(s):
         at_stmt = i == 0 or s[i - 1] in ';{}'
         if at_stmt and (_kw_at(s, i, 'use') or (_kw_at(s, i, 'pub') and s.startswith('pub use ', i))):
             end = s.find(';', i)
-            if end >= 0 and _RE_USE.match(s[i:end]) and not _kw_at(s, end + 1, 'else'):
+            if end >= 0 and _RE_USE.match(s[i:end]) and not _RE_USE_BAD.match(s[i:end]) and not _kw_at(s, end + 1, 'else'):
                 i = end + 1
                 continue
         out.append(s[i])
@@ -528,7 +528,9 @@ _PUB = r'^(pub(\([^()]*\))? ?)?'
 _RE_ITEM = re.compile(_PUB + r'(const|async|unsafe|extern|fn|struct|enum|trait|type|static|mod|impl)(?![A-Za-z0-9_$])')
 _RE_FN = re.compile(_PUB + r'(const )?(async )?(unsafe )?(extern ?(' + _LIT + r')? ?)?fn ')
 _RE_DATA = re.compile(_PUB + r'(struct|enum) ')
-_RE_USE = re.compile(r'^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z][A-Za-z0-9_]*::)[A-Za-z0-9_:{},* ]+\Z')
+_RE_USE = re.compile(r'^(pub(\([^()]*\))? )?use ?(((::)?(std|core)|crate|self|super)::|[A-Z]\w*::)([a-zA-Z_]\w*::)*([a-zA-Z_]\w*( as \w+)?|\*|\{[\w:{},* ]+\})\Z', re.ASCII)
+_RE_USE_BAD = re.compile(r'^(?!.*\brc::(\{[^}]*)?\bRc\b).*\bRc\b|^(?!.*\bsync::(\{[^}]*)?\bArc\b).*\bArc\b|.*[{,],')
+_RE_KEYWORD = re.compile(r'^(as|async|await|break|const|continue|crate|dyn|else|enum|extern|false|fn|for|if|impl|in|let|loop|match|mod|move|mut|pub|ref|return|[sS]elf|static|struct|super|trait|true|type|unsafe|use|where|while|_)\Z')
 _RE_LINT = re.compile(r'^(allow|warn|expect)\((.*)\)\Z')
 _RE_LINT_NAME = re.compile(r'^[a-z_][a-z0-9_]*(::[a-z_][a-z0-9_]*)?\Z')
 _RE_FIELD = re.compile(_PUB + r'[a-z_][a-z0-9_]*:(?!:)')
@@ -628,10 +630,13 @@ _RE_IMPL_HDR = re.compile(r"^(unsafe )?impl\b")
 _RE_FOR = re.compile(r"(?<![A-Za-z0-9_$])for(?![A-Za-z0-9_$])")
 
 
+_RE_PUB = re.compile(r'pub(\((crate|self|super|in [\w:]+)\))? ?', re.ASCII)
+
+
 def _pub_ok(s, i, last, ctx):
     prev = s[i - 1] if i > 0 else ''
     w = s[i:i + 200]
-    end = re.match(r'pub(\([^()]*\))? ?', w).end()
+    end = _RE_PUB.match(w).end()
     nxt = s[i + end:i + end + 200]
     if ctx == 'struct':
         return prev in ('{', ',') and re.match(r'[a-z_][A-Za-z0-9_]*:(?!:)', nxt) is not None
@@ -670,13 +675,7 @@ def _strip_pub(s):
         elif c == ';':
             last = i + 1
         elif _kw_at(s, i, 'pub') and _pub_ok(s, i, last, stack[-1] if stack else 'other'):
-            j = i + 3
-            if j < n and s[j] == '(':
-                k = _close_idx(s, j)
-                if k > 0:
-                    j = k + 1
-            if j < n and s[j] == ' ':
-                j += 1
+            j = i + _RE_PUB.match(s[i:i + 200]).end()
             if last == i:
                 last = j
             i = j
@@ -887,7 +886,7 @@ def _merge_where(s):
             j += 1
         if clause_end < 0:
             continue
-        preds = [p for p in _split_top(s[k + 6:clause_end], ',', angles=True) if p]
+        preds = _split_top(re.sub(r',\Z', '', s[k + 5:clause_end].strip()), ',', angles=True)
         heads = [m for m in _RE_GEN_HEAD.finditer(s, 0, k)]
         if not heads or not preds:
             continue
@@ -966,6 +965,81 @@ _RE_BRACE_LAST = re.compile(r"(?:^|[^A-Za-z0-9_$'.])(match|if|while|for|loop|els
 _RE_BRACE_BODY = re.compile(r"\|(->[^|]*)?\Z|(^|[^A-Za-z0-9_$])move\Z")
 _RE_BRACE_BOUND = re.compile(r"let(?![A-Za-z0-9_$])|[A-Za-z0-9_$.*\[\]]+([-+*/%&|^]|<<|>>)?=(?![=>])")
 
+_RE_BRACE_PATTERN = re.compile(r"(^|[^\w$'.])((if|while) let [^=]*|for (?!.*[^\w$'.]in(?![\w$])).*)\Z", re.ASCII)
+
+
+_RE_COMMA_WORD = re.compile(r"([\w$']+)!?\Z|[)\]?\x02]\Z", re.ASCII)
+_RE_COMMA_VALUE = re.compile(r"('.*|as|break|const|dyn|else|for|if|impl|in|let|match|move|mut|ref|return|unsafe|where|while)\Z")
+_RE_COMMA_PRIM = re.compile(r"(^|[^\w$'.])(bool|char|str|[iu](8|16|32|64|128|size)|f(32|64))(?![\w$:(])", re.ASCII)
+_RE_LIST_HEAD = re.compile(r"::\Z|(^|[^\w$'.])((fn|struct|enum|union|trait|type) \w+|impl|for)\Z", re.ASCII)
+
+
+def _comma_ok(s, end, nxt):
+    """May a list end in a comma here? (mirror of RustEngine._commaOk)."""
+    if end == '>':
+        return _list_open(s, len(s), nxt) >= 0
+    o = _opener(s, len(s))
+    body, head = s[o + 1:], s[max(0, o - 200):max(0, o)]
+    if end == '|':
+        parts = _split_top(body, '|')
+        return len(parts) > 1 and _closure_start(s, len(s) - len(parts[-1]) - 1)
+    if o < 0:
+        return True
+    if end == '}':
+        kind = _brace_kind(s, o)
+        if kind != 'data':
+            return kind.startswith('match')
+        return not re.search(r"(^|[^\w$'.])(async|const|return|break|in)\Z", head, re.ASCII) and not _split_top(body, ',')[-1].startswith('..')
+    w = _RE_COMMA_WORD.search(head)
+    value = not w or bool(w.group(1) and _RE_COMMA_VALUE.match(w.group(1)))
+    if end == ')':
+        if re.search(r'(^|[^\w$])pub\((crate|self|super|in\b)[^()]*\Z|#\[unsafe\([^()]*\Z', s[-40:], re.ASCII):
+            return False
+        if not value or (head.endswith('>') and _list_open(s, o - 1, '(') >= 0):
+            return True
+        at = o      # a tuple: a comma that stands in no `<..>`
+        for p in _split_top(body, ',')[:-1]:
+            at += len(p) + 1
+            if _list_open(s, at, '') < 0:
+                return True
+        return False
+    if re.search(r"#!?\Z|'\w+( mut)?\Z", head, re.ASCII) or (not value and not head.endswith('!')) or len(_split_top(body, ';')) > 1:
+        return False
+    if _RE_COMMA_PRIM.search(body) and ' as ' not in body:
+        return False
+    return not (re.search(r'(->|<|[^:]:)&?(mut)?\Z', head) and re.match(r'&?[A-Z]\w*(<.*>)?\Z', body, re.ASCII))
+
+
+def _list_open(s, k, nxt):
+    """The `<` of the list that a `>` at s[k] closes, or -1 (mirror of RustEngine._listOpen)."""
+    depth = angles = 0
+    j = k - 1
+    while j >= 0:
+        c = s[j]
+        if c in ')]}':
+            depth += 1
+        elif c in '([{':
+            if not depth:
+                return -1
+            depth -= 1
+        elif depth:
+            pass
+        elif c == ';':
+            return -1
+        elif c == '>' and not (j > 0 and s[j - 1] == '-'):
+            angles += 1
+        elif c == '<':
+            if not angles:
+                break
+            angles -= 1
+        j -= 1
+    head = s[max(0, j - 200):max(0, j)]
+    if _RE_LIST_HEAD.search(head):
+        return j
+    if re.search(r"(^|[^\w$'.])[A-Z]\w*\Z", head, re.ASCII) and not re.match(r'(?!(for|where|as|if)(?!\w))[\w\x01]', nxt, re.ASCII):
+        return j
+    return -1
+
 
 def _brace_kind(s, o):
     """What the `{` at s[o] opens, read from the words in front of it: 'fn' (a
@@ -998,6 +1072,8 @@ def _brace_kind(s, o):
     bound = _RE_BRACE_BOUND.match(head) is not None
     words = _RE_BRACE_LAST.findall(head)
     last = words[-1] if words else ''
+    if _RE_BRACE_PATTERN.search(head):      # `if let P {`, `for P {`: no `=` or `in` yet, so it is still the pattern
+        return 'data'
     if last in ('while', 'for', 'loop'):
         return 'loop'
     if last == 'match':
@@ -1023,17 +1099,14 @@ def _tail_of_body(s, i):
     return True
 
 
-def _list_commas(s):
-    """A comma before the `}` of a list goes; at the end of a block it stays, because it is no Rust."""
-    out = []
+def _last_commas(s):
+    """The last comma of a list goes, in ( ) [ ] { } < > and | |, but only behind something (mirror of RustEngine._lastCommas)."""
+    out = ''
     for i, c in enumerate(s):
-        if c == ',' and s[i + 1:i + 2] == '}' and i > 0 and s[i - 1] not in '([{,;':
-            o = _opener(s, i)
-            kind = 'data' if o < 0 else _brace_kind(s, o)
-            if kind == 'data' or kind.startswith('match'):
-                continue
-        out.append(c)
-    return ''.join(out)
+        if c == ',' and i > 0 and i + 1 < len(s) and s[i + 1] in ')]}>|' and s[i - 1] not in '([{<,;|' and _comma_ok(out, s[i + 1], s[i + 2:i + 10]):
+            continue
+        out += c
+    return out
 
 
 _RE_NO_VALUE = re.compile(r"(fn|let|pub|type|const|static|use|struct|enum|trait|impl|mod|extern|mut|ref|where|else|in|as)(?![A-Za-z0-9_$])|[A-Za-z0-9_$]+:(?!:)")
@@ -1318,6 +1391,15 @@ _RE_LIT_PAT = re.compile(r"^(-?[0-9]|true$|false$|" + MASK_OPEN + ")")
 _RE_BIND_PAT = re.compile(r"^[a-z_][a-z0-9_]*$")
 
 
+_OPERAND = r"(\**[\w$]+(?:\.[\w$]+)*)"
+_RE_LESS = re.compile(r"(\||(?:^|[^\w$'.])(?:if|while)(?: |(?=\*)))" + _OPERAND + '<(=?)' + _OPERAND + r"(?=[{)])", re.ASCII)
+
+
+def _flip_less(s):
+    """`0.5 < s` reads as `s > 0.5`, and `<=` as `>=` (mirror of RustEngine._flipLess)."""
+    return _RE_LESS.sub(r'\1\4>\3\2', s)
+
+
 def _parse_arms(body):
     arms = []
     i = 0
@@ -1428,7 +1510,7 @@ def canonicalize(norm):
     m = _drop_return(m)
     m = _drop_unit_semis(m)
     m = _canon_closures(m)
-    m = _sort_commutative(m)
+    m = _flip_less(_sort_commutative(m))
     m = _sort_match_arms(m)
     return unmask_literals(m, lits)
 
@@ -1610,7 +1692,7 @@ def compare_structures(forms, canon_canon, assertion=None):
         if not mt:
             return False, None
         names = list(mt.groupdict().values())
-        if len(set(names)) != len(names):
+        if len(set(names)) != len(names) or any(_RE_KEYWORD.match(x) for x in names):
             return False, None
     # Every graded binding has a known type: the key's own annotation, or
     # `binding_types` for bindings the key leaves to inference. A learner
@@ -1695,6 +1777,9 @@ def apply_alternatives(s, reverse_map):
             if _alt_word(alt[-1]) and _alt_word(nxt):
                 continue
             if alt[-1] == '.' and _digit(nxt):
+                continue
+            # `return` takes one value, not a row of statements.
+            if re.search(r'(^|[^\w$])return \Z', s[max(0, i - 8):i], re.ASCII) and _stmt_end(alt, 0) < len(alt) - 1:
                 continue
             matched = (alt, canon)
             break
@@ -1785,7 +1870,10 @@ def grade_pattern(user_code, question):
     canon = canonical_form(a.get('structure') or '')
     ok, detail = compare_structures(forms, canon, a)
     if ok:
-        return {'ok': True}
+        t, u = re.sub(r'[^()\[\]{}]', '', mask_literals(user_norm)[0]), None
+        while t != u:
+            u, t = t, re.sub(r'\(\)|\[\]|\{\}', '', t)
+        return {'ok': False, 'detail': 'a bracket has no partner: each ( [ { is closed by its own kind'} if t else {'ok': True}
     if detail:
         return {'ok': False, 'detail': detail}
     return {'ok': False, 'detail': grammar_lite(user_canon, canon, user_code, a, tags)}
@@ -1868,7 +1956,7 @@ def first_diff_span(user_raw, structure):
             k, i = bare, j
     if i >= len(u):
         i = len(u) - 1
-    elif i > 0 and i < len(k) and _span_ident(u[i - 1]) and (_span_ident(k[i]) or k[i] == '.'):
+    elif i > 0 and i < len(k) and _span_ident(u[i - 1]) and (_span_ident(k[i]) or (k[i] == '.' and '0' <= u[i - 1] <= '9')):
         i -= 1  # the learner's identifier stops short (`tru` for `true`)
     if u[i] == ' ' and i + 1 < len(u):
         i += 1
@@ -2139,7 +2227,7 @@ def sql_technique_miss(query, q):
 
 
 def sql_extra_miss(q):
-    return 'the rows match this data, but not with more rows: %s' % q['required'].get('extra_why')
+    return 'Right for the rows of today, but not with more rows: %s' % q['required'].get('extra_why')
 
 
 def _sql_template_literal(template, name):
@@ -2179,12 +2267,12 @@ def extract_sql_questions(template):
 
 
 class SqlRunner:
-    """The seeded schema in sqlite3; grade() mirrors SqlEngine.evaluate for
+    """The seeded schema in the page's SQLite; grade() mirrors SqlEngine.evaluate for
     one statement: statementMiss, rows like _compare / _compareSet, then
     techniqueMiss, then the rows again on seed + required.extra_seed."""
 
     def __init__(self, template):
-        import sqlite3
+        import page_sqlite as sqlite3
         self._sqlite3 = sqlite3
         self.schema = _sql_template_literal(template, 'SCHEMA_SQL')
         self.seed = _sql_template_literal(template, 'SEED_SQL')

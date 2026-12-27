@@ -50,7 +50,7 @@ piece: }; | the end | With a semicolon.
 
 The other way is a list in braces. It fills the members in order, from top to bottom, and it is called [[aggregate-initialisation|aggregate initialisation]]. You may stop early. Members that get nothing from the list keep their default.
 
-The usual slip sits at the very end. Behind the last brace of a function there is no semicolon. Behind the last brace of a struct there is one.
+The usual mistake sits at the very end. Behind the last brace of a function there is no semicolon. Behind the last brace of a struct there is one.
 
 ```widget scene id=box-of-boxes follows=two-orders
 title: Two slips from one pad
@@ -111,11 +111,12 @@ coach: ^\s*(struct|class)\s+bun\b => Capitals count: Bun.
 coach: \b(double|float)\b => The grams are whole here: int.
 coach: ^\s*(struct|class)\s+Bun\s*(=|\() => Behind the name come the braces, and nothing before them.
 coach: grams\s*(=\s*60|=?\s*\{\s*60\s*\})?\s*\} => The line inside needs its own ;
+coach: grams\s*;[\s\S]*\bBun\s*\(\s*\)[^;]*\b60\b => That can work too. Here, write the default right behind the member.
 coach: grams\s*; => That bun has no default yet.
 coach: \}\s*$ => One ; is missing, at the very end.
 miss: Fill this in: struct Name { type member = value; };
 hint: Look at the pad. Yours has one line.
-says: Sixty grams, unless somebody is hungry.
+says: Sixty grams, unless an order says otherwise.
 ```
 
 You can now group values into a type, and give each one a sensible start. That is <<qid:cpp_int_01>>.
@@ -262,6 +263,8 @@ accept: struct FlourBag { int bought = 1000; int grams_left() const { return bou
 accept: struct FlourBag { int bought = 1000; int used = 250; auto grams_left() const { return bought - used; } };
 accept: struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { int left = bought - used; return left; } };
 accept: struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { return -used + bought; } };
+accept: struct FlourBag { int bought = 1000; int used = 250; const int grams_left() const { return bought - used; } };
+free: left
 accept: struct FlourBag { int bought = 1000; int used = 250; int grams_left() const { return {bought - used}; } };
 reject: struct FlourBag { int bought = 1000; int used = 250; int grams_left() { return bought - used; } }; => should be `const`
 reject: struct FlourBag { int bought = 1000; int used = 250; const int grams_left() { return bought - used; } }; => should be `const`
@@ -370,6 +373,8 @@ The words `public:` and `private:` are the doors. This is [[access-control|acces
 
 The `_` at the end means nothing to C++. It is a common way to mark a private member.
 
+Did you notice that `put_one` uses `cookies_` before the line that makes it? Outside, that would be too early. Inside a class or a struct it is fine, because the compiler reads all the members first, and only then what stands in the braces of the functions.
+
 And how does a class differ from a struct? Only in what holds until you say otherwise. A class starts out private, a struct public. As a rule of thumb, take a class when there is something to guard.
 
 ### Ready from the first moment
@@ -409,6 +414,8 @@ std::cout << big.cookies();
 ```
 
 Three tries again, and this time there is none left over for you.
+
+Read the crowded line from the inside out. `room` is the number you hand over. `std::max(room, 0)` keeps it, unless it is below 0. What comes out goes into `room_`.
 
 In `Tin big(4);` the 4 says how much room there is. `Tin big;` alone is now refused, because this class insists on a number. And `Tin odd(-4);` cannot break the rule either. That tin has room for nothing, and holds nothing.
 
@@ -465,7 +472,7 @@ code:
   }
 answer: 10
 why: n_ is private, and main stands outside.
-why 3: This function belongs to the class, so it may.
+why 3: This function belongs to the class, so it may. And inside a class, n_ may come later.
 why 9: left is public.
 ```
 
@@ -509,6 +516,22 @@ accept: class Till { int notes_; int coins_; public: explicit Till(int notes, in
 accept: class Till { int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
 accept: class Till { private: int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
 accept: class Till { private: int notes_; int coins_; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_{}; int coins_{}; };
+accept: class Till { public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_{}; int coins_{}; };
+accept: class Till { public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_{}; int coins_{}; };
+accept: class Till { public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} private: int notes_{}; int coins_{}; };
+accept: class Till { int notes_{}; int coins_{}; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_{}; int coins_{}; public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_{}; int coins_{}; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_{}; int coins_{}; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_ = 0; int coins_ = 0; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_ = 0; int coins_ = 0; public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_ = 0; int coins_ = 0; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_ = 0; int coins_ = 0; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_{0}; int coins_{0}; public: Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_{0}; int coins_{0}; public: Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
+accept: class Till { int notes_{0}; int coins_{0}; public: explicit Till(int notes, int coins) : notes_(notes), coins_(coins) {} };
+accept: class Till { int notes_{0}; int coins_{0}; public: explicit Till(int notes, int coins) : notes_{notes}, coins_{coins} {} };
 accept: class Till { public: Till(const int notes, const int coins) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; };
 reject: class Till { public: Till(int notes, int coins) { notes_ = notes; coins_ = coins; } private: int notes_; int coins_; }; => structure mismatch
 reject: class Till { public: void Till(int notes, int coins) : notes_(notes), coins_(coins) {} private: int notes_; int coins_; }; => structure mismatch
@@ -530,6 +553,7 @@ coach: coins_\s*[({]\s*coins\s*[)}]\s*(;|\}|private|int) => Right behind the lis
 coach: Till\s*\([^()]*\)\s*\{ => The list goes between the ) and the {
 coach: \b(public|private)\s*[^:\s] => A colon goes behind public and private.
 coach: ^\s*struct\b => The task asks for a class.
+coach: notes_\s*[({]\s*notes\s*[)}]\s*,\s*coins_\s*[({]\s*coins\s*[)}][\s\S]*int\s+(notes|coins)_\s*[={(] => Leave out the start values here. The list brings the values.
 coach: \}\s*$ => One ; is missing, at the very end.
 miss: Below public: the constructor. Below private: the members.
 hint: Look at the constructor of the tin.
@@ -641,7 +665,7 @@ title: Closing time
 prompt: What does this print?
 given:
   struct Bell {
-      int no;
+      int no = 0;
       ~Bell() {
           std::cout << no << ' ';
       }
@@ -701,7 +725,7 @@ coach: ^[^"]*("[^"]*"[^"]*|)("[^"]*"[^"]*|)"[^"]*\bfloor\b[^"]*" => In quotes, f
 coach: "shut"\s*<<\s*floor => The space is missing.
 coach: <<\s*(floor|"\\n"|'\\n')\s*\} => The print line needs its own ;
 coach: \}\s*$ => One ; is missing, at the very end.
-coach: int\s+floor\s*(;|(=|\{)\s*[1-9]) => Let floor start at 0 here.
+coach: int\s+floor\s*(;|(=|\{)\s*-?\s*[1-9]) => Let floor start at 0 here.
 miss: First the member. Then ~Door() with its print line in braces.
 hint: The lamp does nearly the same.
 says: No more draughts.
@@ -713,7 +737,7 @@ You can now say when an object goes, and let it tidy up after itself. <<qid:cpp_
 predict: What does this print?
   given:
     struct Pan {
-        char id;
+        char id = '?';
         ~Pan() {
             std::cout << id << ' ';
         }
@@ -934,7 +958,7 @@ code:
   std::cout << 9 - 4 << ' ';
   Money c = a - b;
 option: tick 5 tick
-  why: 9 and 4 are plain ints, so they take the old minus.
+  why: 9 and 4 are ints, so they take the old minus.
 option: 5
   why: The last line calls the function for Money.
 option: 5 tick (x)
@@ -961,7 +985,7 @@ given:
   struct Money {
       int cents = 0;
   };
-task: Write operator* for a Money and an int. Its parameters are const Money& m and int n. Its one line returns the new Money.
+task: Write operator* for a Money m on the left and an int n on the right. Its one line returns the new Money, and m stays as it was.
 ctx: item
 start: Money operator
 key:
@@ -979,6 +1003,7 @@ accept: Money operator*(const Money& m, int n) { Money r; r.cents = m.cents * n;
 accept: Money operator*(const Money& m, int n) { Money r{m.cents * n}; return r; }
 accept: Money operator*(const Money& m, int n) { Money r = {m.cents * n}; return r; }
 accept: Money operator*(const Money& m, int n) { Money r = m; r.cents *= n; return r; }
+free: r
 accept: Money operator*(const Money& m, const int& n) { return {m.cents * n}; }
 reject: Money operator*(const Money& m, int n) { return {m * n}; } => structure mismatch
 reject: Money operator*(const Money& m, int n) { return m.cents * n; } => structure mismatch
@@ -992,7 +1017,7 @@ reject: Money operator*(const Money& m, int n) { m.cents *= n; return m; } => st
 coach: ^\s*int\b => What comes out is a Money.
 coach: operator\s*[-+/] => The sign behind operator is the star: *
 coach: \(\s*(const\s+)?int\b => The Money stands on the left, so it goes in first.
-coach: ,\s*(const\s+)?Money\b => The right side is a plain int.
+coach: ,\s*(const\s+)?Money\b => The right side is an int.
 coach: \bm\s*\*|\*\s*m\b(?!\s*\.) => m is a whole Money. Multiply its cents.
 coach: const\s+Money\s*&\s*m\b[^{]*\{\s*m\.cents\s*\*?= => m is only for reading. Build a new Money.
 coach: return\s+(m\.cents\s*\*\s*n|n\s*\*\s*m\.cents)\s*; => That is an int. Braces round it make a Money.
@@ -1276,7 +1301,7 @@ because: wrong result
 fixed: for (auto& p : all) {
 ```
 
-You can now write an operator that changes its object and hands it back. <<qid:cpp_int_08>> wants one, and a loop that uses it.
+You can now write an operator that changes its object and hands it back. <<qid:cpp_int_08>> wants one, with a loop inside.
 
 ```checkpoint
 choose: Inside a member function, what is `*this`?
@@ -1314,7 +1339,7 @@ spot: `(b += 1) += 1` leaves only one candle in the box b. Which line is to blam
     }
   answer: 3
   why: Without the &, a copy comes back. The second candle goes into the copy.
-  why 5: This hands back the object, if the type in line 3 lets it.
+  why 5: This hands back the object itself. What the caller gets depends on the return type.
   because: wrong result
   fixed: Box& operator+=(int n) {
 ```
@@ -1416,6 +1441,7 @@ accept: auto to_grams = [](double kg) { return 1000 * kg; };
 accept: auto to_grams = [](double kg) { return kg * 1000.0; };
 accept: auto to_grams = [](double kg) { return 1000.0 * kg; };
 accept: auto to_grams = [](double kg) { return kg * 1e3; };
+accept: auto to_grams = [](double kg) { return kg * 10 * 100; };
 accept: auto to_grams = [](double kg) -> double { return kg * 1000; };
 accept: auto to_grams = [](double kg) -> double { return 1000 * kg; };
 accept: auto to_grams = [](double kg) -> double { return kg * 1000.0; };
@@ -1425,7 +1451,7 @@ accept: auto to_grams = [=](double kg) { return kg * 1000; };
 accept: auto to_grams = [&](double kg) { return kg * 1000; };
 accept: auto to_grams = [](double kg) { return (kg * 1000); };
 accept: auto to_grams = [](double kg) { double g = kg * 1000; return g; };
-accept: auto to_grams = [](double kg) { double grams = kg * 1000; return grams; };
+free: g
 accept: auto to_grams = [](double kg) { kg *= 1000; return kg; };
 accept: auto to_grams{[](double kg) { return kg * 1000; }};
 accept: const auto to_grams = [](double kg) { return kg * 1000; };

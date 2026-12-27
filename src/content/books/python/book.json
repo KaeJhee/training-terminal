@@ -1,7 +1,7 @@
 {
   "title": "The Python book",
-  "final": false,
-  "common_words": ["type", "name", "list", "set", "map", "filter", "class", "sum", "number", "comment", "copy", "counter", "length", "index", "object", "method", "module", "digit", "digits"],
+  "final": true,
+  "common_words": ["type", "text", "error", "errors", "show", "round", "named", "numbers", "lists", "if", "else", "none", "call", "calls", "parentheses", "round brackets", "left over", "new line", "name", "list", "set", "map", "filter", "class", "sum", "number", "comment", "copy", "counter", "length", "index", "object", "method", "module", "digit", "digits"],
   "chapters": [
     {
       "tier": "beginner",

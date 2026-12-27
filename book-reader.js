@@ -181,6 +181,7 @@
     on(root, 'pointerout', out);
   }
   function scrolled() {
+    if (!root) return;   // the scroll went on after the book had closed
     const p = ui.page, room = p.scrollHeight - p.clientHeight;
     ui.line.style.transform = `scaleX(${view.k !== 'book' || !view.id ? 0 : room > 4 ? Math.min(1, p.scrollTop / room) : 1})`;
     if (card) place(card);
@@ -196,6 +197,7 @@
   /** Ends the opening at once; its styles go with the class (R42, R43). */
   function settle() {
     clearTimeout(timers.start);
+    if (root && ui.page.querySelector('.is-late')) lay(true);
     if (!root || !root.classList.contains('rd-in')) return;
     root.classList.remove('rd-in');
     root.style.removeProperty('--late');
@@ -372,11 +374,14 @@
     questions(col);
     return col;
   }
-  /** Questions named in the text (R24). A locked one is plain text. */
+  /** Questions named in the text (R24). A locked one is plain text; the page says each reason once. */
   function questions(box) {
+    const told = new Set();
     box.querySelectorAll('[data-r-qid]').forEach((q) => {
       const s = host.questionState(q.dataset.rQid), locked = s.state === 'locked', text = q.dataset.rText || (q.dataset.rText = q.textContent);
-      q.textContent = text + (locked && s.why ? ` (${s.why})` : '');
+      const why = s.why && s.why.replace(/ \((.*)\)$/, '; $1');
+      q.textContent = text + (locked && why && !told.has(why) ? ` (${why})` : '');
+      if (locked && why) { told.add(why); q.title = why; } else q.removeAttribute('title');
       q.classList.toggle('is-locked', locked);
       if (locked) { q.removeAttribute('role'); q.removeAttribute('tabindex'); } else attrs(q, { role: 'link', tabindex: '0' });
     });
@@ -508,7 +513,7 @@
   }
 
   /* ---------- the glossary page (READER.md 6) ---------- */
-  const key = (s) => String(s).toLowerCase().replace(/^std::/, '').replace(/[\s_-]/g, '');
+  const bare = (s) => String(s).replace(/^std::(?=.)/i, ''), key = (s) => bare(s).toLowerCase().replace(/[\s_-]/g, '');
   /** The entry that is called `word`, or undefined. */
   function find(g, word) {
     const k = key(word), names = (e) => [e.id, e.term, ...e.also, ...e.keys];
@@ -524,14 +529,14 @@
     };
     return g.entries.map((e) => [rank(e), e]).filter(([r]) => r < 4).sort((a, b) => a[0] - b[0]).map(([, e]) => e);
   }
-  const letter = (e) => { const c = e.term.replace(/^std::/, '')[0].toUpperCase(); return c >= 'A' && c <= 'Z' ? c : 'Symbols'; };
+  const letter = (e) => { const c = bare(e.term)[0].toUpperCase(); return c >= 'A' && c <= 'Z' ? c : 'Symbols'; };
   function wordList(t) {
     const g = glossary[t], word = asked[t] || '', hits = search(g, word), ul = ui.words;
     ui.count.textContent = hits.length ? `${hits.length} of ${g.entries.length} words` : 'No word like that yet. Try a shorter part of it.';
     ui.clear.hidden = !word;
     const items = [];
     let last = '';
-    const sorted = key(word) ? hits : [...hits].sort((a, b) => (letter(a) === 'Symbols' ? 0 : 1) - (letter(b) === 'Symbols' ? 0 : 1) || a.term.replace(/^std::/, '').localeCompare(b.term.replace(/^std::/, ''), 'en', { sensitivity: 'base' }));
+    const sorted = key(word) ? hits : [...hits].sort((a, b) => (letter(a) === 'Symbols' ? 0 : 1) - (letter(b) === 'Symbols' ? 0 : 1) || bare(a.term).localeCompare(bare(b.term), 'en', { sensitivity: 'base' }));
     sorted.forEach((e) => {
       if (!key(word) && letter(e) !== last) { last = letter(e); items.push(attrs(el('li', 'rd-letter', last), { 'aria-hidden': 'true' })); }
       const b = link(e.term, 'glossary', t, e.id);
@@ -691,7 +696,7 @@
     if (item.prompt.replace(/`/g, '') === ctx.head.querySelector('h3').textContent) q.firstChild.classList.add('rd-sr');   // the title of the widget says it
     const inputs = [], options = [], correct = item.options && item.options.find((o) => o.ok).text;
     /** Is an option words, or code? In a `predict` the right one is the exact output, or words about an error (B46). */
-    const about = (text) => /\berror\b|not compile|^Nothing/.test(text), words = (text) => (item.fmt === 'predict' ? about(text) || (prose(text) && (about(correct) || !prose(correct))) : prose(text));
+    const about = (text) => /\berror\b|not compile|^Nothing/.test(text), words = (text) => !text.includes('\n') && (item.fmt === 'predict' ? about(text) || (prose(text) && (about(correct) || !prose(correct))) : prose(text));
     let tries = 0, over = false;
     if (item.given) q.append(el('p', 'rd-k', 'This is there already:'), codeLines(item.given));
     if (item.h && !spot) q.append(codeLines(item.h));
@@ -728,7 +733,7 @@
     const gives = ctx.track === 'sql' ? 'The answer is ' : 'It prints ';
     /** The words for the right answer: what it prints, or which line it is. */
     const answer = () => (spot ? [`It is line ${item.answer}.`] : item.options ? (words(correct) ? rich(correct)
-      : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
+      : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', correct.includes('\n') ? 'is-lines' : '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
     const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : ctx.track === 'sql' ? 'This comes back' : 'It prints this') : 'This one';
     const why = () => String(item.why).replace(/^Yes[.,!] (.)/, (m, c) => c.toUpperCase());
     const fixed = () => item.fix && el('p', '', 'Put right: ', attrs(el('code', '', item.fix), { translate: 'no' }));
@@ -761,6 +766,9 @@
       const at = chosen(), typed = fill ? inputs.map((f) => f.value) : inputs.length ? inputs[0].value : spot ? String(at + 1) : String.fromCharCode(65 + at);
       const r = ctx.host.guided(item, typed, { lang: ctx.track, step: 0, misses: 0 });
       if (!r.graded) { tell(ctx, out, '', '', para('', r.detail.replace(/, then Enter\./, '.'))); return; }
+      // R95: only the spaces differ, and nobody wrote a reply for this answer.
+      const bare = (x) => String(x).replace(/\s+/g, '');
+      if (!r.ok && !fill && inputs.length && r.detail.endsWith(item.miss || 'one at a time.') && [item.expect, ...(item.accept || [])].some((x) => bare(x) === bare(typed))) r.detail = 'Nearly: check the spaces.';
       unmark();
       if (r.ok) {
         q.dataset.rRight = '1';
@@ -932,7 +940,7 @@
     const right = () => { if (ctx.host.motion.level() === 'full') ctx.host.motion.flash(box.parentNode, 'up'); };
     let act, job = null, slow = 0;
     /** The words for an answer that does not do it: the first `coach` that fits, or `miss`. */
-    const hint = (code) => ((d.coach || []).find(([re]) => new RegExp(re).test(code)) || [])[1] || d.miss;
+    const coached = (code) => ((d.coach || []).find(([re]) => new RegExp(re).test(code)) || [])[1], hint = (code) => coached(code) || d.miss;
     if (d.form === 'vary') {
       const read = vary(ctx, d);
       act = () => {
@@ -942,7 +950,7 @@
       };
     } else if (d.form === 'task') {
       // The Rust engine compares with one line at a time, so it is asked once for each.
-      const alts = t === 'rust' ? d.accept : [], q = (key) => ({ id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: key }, d.accept.length && !alts.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}, d.closures ? { closure_types: d.closures } : {}) });
+      const alts = t === 'rust' ? d.accept : [], q = (key) => ({ id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: key }, d.accept.length && !alts.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}, d.free ? { free_names: d.free } : {}, d.closures ? { closure_types: d.closures, binding_types: Object.fromEntries([...key.matchAll(/let (\w+)\s*=\s*(?:move\s*)?\|/g)].map((m) => [m[1], '{closure}'])) } : {}) });
       const graded = (code) => alts.reduce((was, key) => was.then((r) => (r.ok ? r : ctx.host.grade(t, code, q(key)).then((x) => (x.ok ? x : r)))), ctx.host.grade(t, code, q(d.key)));
       act = () => {
         const code = typed();
@@ -972,7 +980,7 @@
         if (error) {
           // The message of an error may have several lines.
           const lines = error.split('\n').map((x) => x.trim()).filter(Boolean), said = t === 'python' ? lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x)) || lines[lines.length - 1] : lines[0];
-          tell(ctx, out, 'no', 'It stopped with an error', ...before, el('p', '', attrs(el('code', '', said || error), { translate: 'no' })), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
+          tell(ctx, out, 'no', 'It stopped with an error', ...before, el('p', '', attrs(el('code', '', said || error), { translate: 'no' })), coached(ran) && para('', coached(ran)), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
           return;
         }
         const sets = r.sets || [], shown = r.sets ? sets.flatMap(table) : before;
@@ -1059,7 +1067,7 @@
   /** Which row of the picture a part stands in, and how it is drawn. */
   const PARTS = {
     box: ['boxes', (p) => [el('span', 'rd-nm', el('b', '', p.name), el('i', '', p.type)), value(p.value), markOf(p.marks) || el('span', 'rd-mark', '\u00a0')]],
-    row: ['', (p) => [el('span', 'rd-nm', el('b', '', p.name)), el('div', 'rd-cells', ...p.cells.map(([v, m], i) => named(el('div', 'rd-c' + (m ? ' is-' + m : '') + (v === '_' ? ' is-empty' : ''), value(v === '_' ? '' : v), el('small', '', String(i)), el('div', 'rd-tags'), m ? markOf([m]) : null), `${p.name}[${i}]`)))]],
+    row: ['', (p) => [el('span', 'rd-nm', el('b', '', p.name)), el('div', 'rd-cells', ...p.cells.map(([v, m], i) => named(el('div', 'rd-c' + (m ? ' is-' + m : '') + (v === '_' ? ' is-empty' : ''), value(v === '_' ? '' : v), p.cells.length > 1 || !/ /.test(p.name) ? el('small', '', String(i)) : null, el('div', 'rd-tags'), m ? markOf([m]) : null), `${p.name}[${i}]`)))]],
     object: ['boxes', (p, all) => [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks), el('i', '', p.type)), el('div', 'rd-fs', ...fieldsOf(p, all))]],
     stack: ['mem', (p, all) => [el('div', 'rd-f', el('b', '', p.name), markOf(p.marks), p.to ? pointer(p.to, p.name, all) : value(p.value, ' is-long'))]],
     heap: ['mem', (p, all) => [el('span', 'rd-nm', el('b', '', p.name), markOf(p.marks), el('i', '', p.type)), el('div', 'rd-fs', ...fieldsOf(p, all))]],
@@ -1101,7 +1109,7 @@
         return `${p.name}, a table with the columns ${p.cols.join(', ')}: ` + (p.rows.map((r, i) => r.map((v) => (v === null ? 'NULL' : v)).join(' ') + (p.on[i] ? ' ' + MARK[p.on[i]] : '') + (stays ? (stays[i] ? ' stays' : ' leaves') : '')).join('; ') || 'no rows');
       },
       box: (p) => `${p.name}, ${p.type}` + (p.marks.includes('moved') ? '' : `, holds ${held(p.value)}`), label: (p) => `${p.name}, a label on ${p.to}`,
-      row: (p) => `${p.name}, a row of ${p.cells.length}: ` + p.cells.map(([v, m]) => (v === '_' ? 'empty' : v) + (m ? ' ' + MARK[m] : '')).join(', '),
+      row: (p) => p.name + (p.cells.length > 1 || !/ /.test(p.name) ? `, a row of ${p.cells.length}: ` : ', ') + p.cells.map(([v, m]) => (v === '_' ? 'empty' : v) + (m ? ' ' + MARK[m] : '')).join(', '),
       object: (p) => `${p.name}, ${p.type}${fields(p)}`, stack: (p) => `${p.name}, on the stack` + (p.to ? ', ' + points(p.to) : p.value ? `, holds ${held(p.value)}` : ''),
       heap: (p) => `${p.name}, on the heap, ${p.type}${fields(p)}`, frame: (p) => `call of ${p.name}${fields(p)}${p === top ? ', on top' : ''}`,
       lane: (p) => `${p.name}: ${p.text}`, meter: (p) => `${p.name}, ${p.used} of ${p.total}`, tile: (p) => p.name + (p.text ? ', ' + p.text : ''),
@@ -1124,6 +1132,7 @@
       rows[p.k === 'stack' || p.k === 'heap' ? p.k : planKey(p)].append(e);
     });
     layer.querySelectorAll('[data-r-k]').forEach((e) => at.set(e.dataset.rK, e));
+    Object.entries(plan.wide).forEach(([k, n]) => { if (at.has(k)) at.get(k).firstElementChild.style.minWidth = `calc(${n}ch + 20px)`; });   // 20px: its padding and border
     step.parts.filter((p) => p.k === 'label').forEach((p) => {
       const on = at.get(p.to), tag = named(el('span', 'rd-label' + p.marks.map((m) => ' is-' + m).join(''), p.name, p.marks.length ? el('small', '', p.marks.map((m) => MARK[m]).join(', ')) : null), p.name);
       let into = on.querySelector(':scope > .rd-tags');
@@ -1135,9 +1144,10 @@
   }
   const planKey = (p) => PARTS[p.k][0] || `${p.k} ${p.name || ''}`;
   function planOf(steps) {
-    const plan = [], sides = new Set();
+    const plan = [], sides = new Set(), wide = plan.wide = {};   // wide: the longest value of each place in a row, so it is as wide in every step (R104)
     steps.forEach((s) => s.parts.forEach((p) => {
       if (p.k === 'label') return;
+      if (p.k === 'row') p.cells.forEach(([v], i) => { const k = `${p.name}[${i}]`; wide[k] = Math.max(wide[k] || 0, v.length); });
       if (p.k === 'stack' || p.k === 'heap') sides.add(p.k);
       if (!plan.includes(planKey(p))) plan.push(planKey(p));
     }));
@@ -1328,8 +1338,8 @@
     if (!ui.toc.classList.contains('rd-main')) { const n = attrs(el('nav', 'rd-toc rd-main'), { 'aria-label': 'Contents', id: 'rd-toc' }); ui.toc.replaceWith(n); ui.toc = n; }
     lastBook = { t, id: s ? id : '' };
     if (s) save(t, (e) => { if (e.s !== id) { e.s = id; e.y = 0; } });
-    ui.toc.replaceChildren(contents(t));
     ui.page.replaceChildren(s ? column(t, s) : front(t, view.no));
+    [...ui.page.firstChild.children].slice(3).forEach((x) => x.classList.add('is-late'));
     ui.name.textContent = name(t);
     ui.sub.textContent = s ? `${s.no} ${s.title}` : 'Contents';
     document.title = (s ? `${s.no} ${s.title}, ` : '') + name(t);
@@ -1348,8 +1358,14 @@
       ui.seen = new IntersectionObserver((hits) => { try { if (hits.some((x) => x.isIntersecting) && view === now) { ui.seen.disconnect(); wasRead(t, s); } } catch (err) { trouble(err); } }, { root: ui.page });
       ui.seen.observe(end);
     }
-    const cur = ui.toc.querySelector('[aria-current]');
-    if (cur) ui.toc.scrollTop = Math.max(0, cur.offsetTop - ui.toc.clientHeight / 2);
+    // In the drawer it is out of sight: a task of its own, after the page.
+    const list = () => {
+      ui.toc.replaceChildren(contents(t));
+      const cur = ui.toc.querySelector('[aria-current]');
+      if (cur) ui.toc.scrollTop = Math.max(0, cur.offsetTop - ui.toc.clientHeight / 2);
+    };
+    clearTimeout(timers.toc);
+    if (ui.toc.firstChild || wide()) list(); else timers.toc = setTimeout(list, 30);
   }
   function showWords(how) {
     const { t } = view, g = glossary[t] = how.data, e = g.entries.find((x) => x.id === view.id);
@@ -1368,6 +1384,19 @@
     if (got) host.announce(got);
     const cur = ui.words.querySelector('[aria-current]');
     if (cur) ui.words.scrollTop = Math.max(0, cur.offsetTop - ui.words.offsetTop - ui.words.clientHeight / 2);
+  }
+  /** The first layout of a long page is too much for one task. The blocks after the third
+   *  wait (`is-late`, not displayed): the window is filled at once, the rest follows in
+   *  tasks of a few ms. `all`: now, before something needs to know how tall the page is. */
+  function lay(all) {
+    const p = ui.page, late = [...p.querySelectorAll('.is-late')], t0 = performance.now();
+    if (all) late.splice(0).forEach((x) => x.classList.remove('is-late'));
+    while (late.length && (p.scrollHeight < p.clientHeight * 1.2 || (!ui.late && performance.now() - t0 < 12))) late.shift().classList.remove('is-late');
+    ui.late = false;
+    clearTimeout(timers.late);
+    if (late.length) timers.late = setTimeout(lay, 0);
+    else p.querySelectorAll('pre').forEach((x) => { if (x.scrollWidth > x.clientWidth) { x.tabIndex = 0; } });
+    scrolled();
   }
   /** The first use of a word in the page, marked for two seconds (R129). */
   function firstUse(id) {
@@ -1402,9 +1431,10 @@
     let y = 0;
     if (how.back) y = was && was.id === v.id ? was.y : rec && rec.s === v.id ? rec.y : 0;
     else if (v.last && rec && rec.s === v.id) y = rec.y;
+    ui.late = true;
+    lay(y || v.term);
     ui.page.scrollTop = y * ui.page.scrollHeight;
     if (v.term) firstUse(v.term);
-    ui.page.querySelectorAll('pre').forEach((p) => { if (p.scrollWidth > p.clientWidth) { p.tabIndex = 0; } });
     scrolled();
     if (!moved && !(stays && f.isConnected)) {
       const words = v.k === 'glossary' && (!v.id || v.last), row = words && ui.words.querySelector('a[tabindex="0"]');

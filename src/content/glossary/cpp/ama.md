@@ -2,7 +2,7 @@ id: vector
 term: std::vector
 also: vectors, element type, elements, brace or parenthesis
 section: ama.vectors
-def: A row of boxes under one name. All its elements have the same type, and the row can grow. Braces list the elements; parentheses say how many, and which value each gets.
+def: A row of boxes under one name. All its elements have the same type, the element type, and the row can grow. Braces list the elements; parentheses say how many, and which value each gets.
 example:
   std::vector<int> cups = {5, 2};
   std::vector<int> mugs(5, 2);
@@ -13,7 +13,7 @@ id: index
 term: index
 also: indices, subscript, out of range
 section: ama.vectors
-def: The number in square brackets that picks one element. It counts from 0, so a row of three has the indices 0, 1 and 2. C++ does not check it.
+def: The number in square brackets that picks one element. It counts from 0, so a row of three has the indices 0, 1 and 2. An index outside the row is out of range, and `[]` does not check that.
 example:
   std::vector<int> rolls = {12, 9};
   int first = rolls[0];   // 12
@@ -73,7 +73,7 @@ id: std-string
 term: std::string
 also: concatenation, substring, substr
 section: ama.strings
-def: A type for text of any length, which you can change. `+` joins two of them, and `substr` copies out a part.
+def: A type for text of any length, which you can change. `+` joins two of them, which is called concatenation. `substr` copies out a part.
 example:
   std::string cake = "plum";
   std::string part = cake.substr(0, 2);   // pl
@@ -95,7 +95,7 @@ id: reference
 term: reference
 also: &, pass by reference, dangling reference
 section: ama.references
-def: A second name for a box that already exists. Writing through it changes the original. It is tied to a variable when it is made, and must not outlive it. A function can return one, and then the caller gets the box itself.
+def: A second name for a box that already exists. Writing through it changes the original. It is tied to its box when it is made. One that outlives its box is a dangling reference. A function can return one: the caller gets the box itself.
 example:
   int buns = 8;
   int& same = buns;
@@ -141,7 +141,7 @@ id: iterator
 term: iterator
 also: iterators, begin(), end(), half-open range
 section: ama.algorithms
-def: A marker that stands at a place in a row. `begin()` marks the first element, `end()` the place behind the last one. An algorithm works from the first marker up to the second, without that one.
+def: A marker that stands at a place in a row. `begin()` marks the first element, `end()` the place behind the last one. An algorithm works from the first marker up to the second, without that one. Such a stretch is a half-open range.
 example:
   std::vector<int> bids = {30, 10, 20};
   std::sort(bids.begin(), bids.end());
@@ -182,7 +182,7 @@ id: address
 term: address (&x)
 also: address of, memory address, addresses
 section: ama.pointers
-def: The number of the place in memory where a box stands. An `&` in front of a name gives it.
+def: The number of the place in memory where a box stands. Where a value is expected, an `&` in front of a name gives it.
 example:
   int buns = 8;
   int* p = &buns;   // p holds the address of buns
@@ -247,7 +247,7 @@ id: namespace
 term: namespace
 also: namespaces, using declaration, using namespace
 section: ama.headers
-def: A family name for a group of names, so that they do not clash with others. `std` is the family of the standard library. `using std::cout;` lets you say cout alone.
+def: A family name for a group of names, so that they do not clash with others. `std` is the family of the standard library. The using declaration `using std::cout;` lets you say cout alone.
 example:
   using std::cout;
   cout << "Hello\n";

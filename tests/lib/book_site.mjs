@@ -15,6 +15,8 @@
  * (tests/fixtures/book/widgets), without an index in beginner-bundle.js. With `all`, every track has its
  * own fixture book of two sections, with a glossary and an index (tests/fixtures/book/books).
  *
+ * `shipped`: the checkout as it is, no fixture; with `on` (also []) only the list of open books in the page differs.
+ *
  * By hand, for reading a draft in the page:
  *   node tests/lib/book_site.mjs --serve 8790 [--content src/content] [--all] [--open cpp]
  * `--content`: a folder like src/content, instead of the fixture; every book in it is switched on. `--open`: the Absolute
@@ -60,8 +62,27 @@ function fill(book) {
 const smallGlossary = (t) => ({ schema: 1, track: t, entries: ['input', 'output'].map((w, i) => ({
   id: w, term: w, also: [], keys: [], section: `${PREFIX[t]}_beg_0${i + 2}`, def: `What goes ${i ? 'out' : 'in'}.`, h: `What goes ${i ? 'out' : 'in'}.`, example: w, x: w, see: [i ? 'input' : 'output'], q: [] })) });
 
-export async function bookSite({ port = 0, beg = [], content = '', all = false, on = null } = {}) {
-  const made = fixture(content, all), files = new Map(), wait = new Map(), type = new Map(), fail = new Set(), asked = [];
+/** The page with other lists in its marks ({ BOOKS_ON: ['cpp'] }), and the hash of its script in the CSP. */
+export function withMarks(html, marks) {
+  const csp = () => {
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    if (scripts.length !== 1) throw new Error('expected one inline script, found ' + scripts.length);
+    return "'sha256-" + createHash('sha256').update(scripts[0][1]).digest('base64') + "'";
+  };
+  const was = csp();
+  if (!html.includes(was)) throw new Error('the hash of the inline script is not in the CSP');
+  Object.entries(marks).forEach(([name, value]) => {
+    const re = new RegExp(`/\\*@${name}\\*/.*?/\\*@END_${name}\\*/`);
+    if (!re.test(html)) throw new Error('the page has no ' + name);
+    html = html.replace(re, () => `/*@${name}*/${JSON.stringify(value)}/*@END_${name}*/`);
+  });
+  return html.replace(was, csp());
+}
+
+export async function bookSite({ port = 0, beg = [], content = '', all = false, on = null, shipped = false } = {}) {
+  let html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
+  if (shipped) return serve({ port, files: new Map([['/index.html', on ? withMarks(html, { BOOKS_ON: on }) : html]]) });
+  const made = fixture(content, all), files = new Map();
   const book = content ? JSON.parse(made['books/book-cpp.json']) : fill(JSON.parse(made['books/book-cpp.json']));
   const put = (name, body) => files.set('/' + name, body);
   put('beginner-bundle.js', made['beginner-bundle.js']);
@@ -71,28 +92,17 @@ export async function bookSite({ port = 0, beg = [], content = '', all = false, 
   small.forEach((t) => put(`books/book-${t}.json`, made[`books/book-${t}.json`]));
   TRACKS.forEach((t) => put(`books/glossary-${t}.json`, made[`books/glossary-${t}.json`] || JSON.stringify(smallGlossary(t))));
 
-  let html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8');
   const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 12);
-  const csp = () => {
-    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-    if (scripts.length !== 1) throw new Error('expected one inline script, found ' + scripts.length);
-    return "'sha256-" + createHash('sha256').update(scripts[0][1]).digest('base64') + "'";
-  };
-  const was = csp();
-  if (!html.includes(was)) throw new Error('the hash of the inline script is not in the CSP');
-  const mark = (name, value) => {
-    const re = new RegExp(`/\\*@${name}\\*/.*?/\\*@END_${name}\\*/`);
-    if (!re.test(html)) throw new Error('the page has no ' + name);
-    html = html.replace(re, () => `/*@${name}*/${JSON.stringify(value)}/*@END_${name}*/`);
-  };
   const keys = JSON.parse(/\/\*@ASSET_V\*\/(.*?)\/\*@END_ASSET_V\*\//.exec(html)[1]);
-  mark('ASSET_V', { ...keys, beginner: hash(files.get('/beginner-bundle.js')), ...Object.fromEntries(['cpp', ...small].map((t) => ['book_' + t, hash(files.get(`/books/book-${t}.json`))])),
-    ...Object.fromEntries(TRACKS.map((t) => ['gloss_' + t, hash(files.get(`/books/glossary-${t}.json`))])) });
-  mark('BOOKS_ON', on);
-  mark('BEG_TRACKS', beg);
-  html = html.replace(was, csp());
+  html = withMarks(html, { BOOKS_ON: on, BEG_TRACKS: beg, ASSET_V: { ...keys, beginner: hash(files.get('/beginner-bundle.js')), ...Object.fromEntries(['cpp', ...small].map((t) => ['book_' + t, hash(files.get(`/books/book-${t}.json`))])),
+    ...Object.fromEntries(TRACKS.map((t) => ['gloss_' + t, hash(files.get(`/books/glossary-${t}.json`))])) } });
   put('index.html', html);
+  return { ...await serve({ port, files }), book, books: { ...Object.fromEntries(small.map((t) => [t, JSON.parse(made[`books/book-${t}.json`])])), cpp: book }, glossary: JSON.parse(made['books/glossary-cpp.json']), html };
+}
 
+/** The checkout on a port, with `files` (path to text) in place of its own. */
+async function serve({ port, files }) {
+  const wait = new Map(), type = new Map(), fail = new Set(), asked = [];
   const server = http.createServer((req, res) => {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (p.endsWith('/')) p += 'index.html';
@@ -111,7 +121,7 @@ export async function bookSite({ port = 0, beg = [], content = '', all = false, 
     if (ms) setTimeout(send, ms); else send();
   });
   await new Promise((ok, no) => { server.on('error', no); server.listen(port, '127.0.0.1', ok); });
-  return { url: `http://127.0.0.1:${server.address().port}/`, files, wait, type, fail, asked, book, books: { ...Object.fromEntries(small.map((t) => [t, JSON.parse(made[`books/book-${t}.json`])])), cpp: book }, glossary: JSON.parse(made['books/glossary-cpp.json']), html,
+  return { url: `http://127.0.0.1:${server.address().port}/`, files, wait, type, fail, asked,
     close: () => new Promise((ok) => { server.closeAllConnections(); server.close(ok); }) };
 }
 

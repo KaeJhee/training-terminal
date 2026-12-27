@@ -1,6 +1,6 @@
 {
   "title": "The JavaScript book",
-  "final": false,
+  "final": true,
   "common_words": ["type", "name", "object", "key", "index", "copy", "run", "this", "class", "method", "text", "number", "element", "super", "return", "let", "mean", "note", "box"],
   "chapters": [
     {
@@ -61,7 +61,7 @@
         {"id": "int.event-loop", "title": "One receptionist, many bells", "words": 280, "for": []},
         {"id": "int.together", "title": "All the breakfasts at once", "words": 250, "for": ["js_int_06"]},
         {"id": "int.errors", "title": "Catching what falls", "words": 290, "for": ["js_int_09"]},
-        {"id": "int.recap", "title": "Recap", "words": 90, "for": []}
+        {"id": "int.recap", "title": "Recap", "words": 130, "for": []}
       ]
     },
     {

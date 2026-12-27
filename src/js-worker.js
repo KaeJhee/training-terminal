@@ -401,6 +401,7 @@ function showValue(v) {
     if (kind === 'Date') return jsonStringify(x);
     const listy = isArray(x) || (ArrayBufferIsView(x) && typeof x.length === 'number');
     if (depth > 4) return listy ? '[…]' : '{…}';
+    if (typeof x.then === 'function') return 'a Promise: wait for it with await';
     seen.push(x);
     const parts = [];
     if (kind === 'Map' || kind === 'Set') {

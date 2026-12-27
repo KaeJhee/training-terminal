@@ -19,6 +19,7 @@
  * with its <<dim>> output annotations removed, and the blocks of one
  * section/example are also tried concatenated, because that is what a learner
  * would paste. SQL blocks are additionally tried one statement at a time.
+ * Every single line and every run of up to 14 lines of a block is tried too.
  *
  * The same goes for each question's hint ladder (`hints` in QUESTIONS): every
  * `backtick span`, the spans of one hint joined, the whole hint text (as
@@ -395,9 +396,10 @@ function contentFiles(track) {
   return names.filter((n) => fs.existsSync(path.join(dir, n)));
 }
 
+const RUN_LINES = 14;
 /**
  * Grading units: each block, plus the concatenation of all blocks in one
- * section/example. Each unit is tried as written and with annotations
+ * section/example, plus each run of up to RUN_LINES lines of a block. Each unit is tried as written and with annotations
  * stripped; duplicates collapse.
  */
 function unitsFor(track) {
@@ -424,6 +426,20 @@ function unitsFor(track) {
         seen.add(code);
         units.push({ file: r.file, line: r.line, tier: r.tier, region: r.region,
                      section: r.section, scope: r.scope, variant, code });
+      }
+    }
+    // A learner may copy one line, or a few: every run of whole lines, without the annotations.
+    const runs = new Set(units.map((u) => u.code));
+    for (const b of blocks) {
+      const lines = b.raw.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        for (let n = 1; n <= RUN_LINES && i + n <= lines.length; n++) {
+          const code = stripTags(stripAnnotations(dedent(lines.slice(i, i + n)))).trim();
+          if (!code || runs.has(code)) continue;
+          runs.add(code);
+          units.push({ file: b.file, line: b.line + i, tier: b.tier, region: b.region,
+                       section: b.section, scope: n > 1 ? 'lines ' + (b.line + i) + '-' + (b.line + i + n - 1) : 'one line', variant: 'annotations stripped', code });
+        }
       }
     }
   }
@@ -885,10 +901,12 @@ def grade_one(code, setup, a, ran):
     finally:
         sys.stdout = old
 
-def limit_memory(mb):
-    # Past the limit Python raises MemoryError inside the code that asks for more.
+def set_limits(mb, seconds):
+    # Past the memory limit Python raises MemoryError inside the code that asks for more. The limit on processor
+    # time is for a process that nobody stops any more, because the test itself was killed: the system ends it.
     if sys.platform != "win32":
         import resource
+        resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds))
         try: resource.setrlimit(resource.RLIMIT_AS, (mb << 20, mb << 20))
         except (ValueError, OSError): pass          # macOS: the time limit alone
         return
@@ -905,11 +923,12 @@ def limit_memory(mb):
     k.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD]
     k.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
     info = Extended()
-    info.basic.flags, info.process = 0x100, mb << 20     # JOB_OBJECT_LIMIT_PROCESS_MEMORY
+    info.basic.flags, info.process = 0x102, mb << 20     # JOB_OBJECT_LIMIT_PROCESS_MEMORY and _PROCESS_TIME
+    info.basic.a = seconds * 10**7                       # in units of 100 ns
     job = k.CreateJobObjectW(None, None)
     if not (k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))
             and k.AssignProcessToJobObject(job, k.GetCurrentProcess())):
-        sys.exit("no memory limit, error %d" % ctypes.get_last_error())
+        sys.exit("no limits, error %d" % ctypes.get_last_error())
 
 job = json.loads(sys.stdin.read())
 OUT = sys.stdout
@@ -918,7 +937,7 @@ def say(x):
     OUT.flush()
 
 # One line for each step: "ready", "ran" when the learner's code has ended, and [question, check, result].
-limit_memory(job["mb"])
+set_limits(job["mb"], job["cpu"])
 stuck, said = set(job["stuck"]), 0
 say("ready")
 for q in job["questions"]:
@@ -943,8 +962,10 @@ for q in job["questions"]:
 function findPython() {
   const names = process.platform === 'win32' ? ['python', 'python3', 'py'] : ['python3', 'python'];
   for (const n of names) {
-    const r = spawnSync(n, ['-c', 'import sys; print(sys.version_info[0])'], { encoding: 'utf8' });
-    if (r.status === 0 && String(r.stdout).trim() === '3') return n;
+    // The program itself, not its name: the name can be a launcher, and stopping that leaves Python running.
+    const r = spawnSync(n, ['-c', 'import sys; print(sys.version_info[0]); print(ascii(sys.executable))'], { encoding: 'utf8' });
+    const [major, exe] = String(r.stdout).trim().split(/\r?\n/);
+    if (r.status === 0 && major === '3') return exe && exe !== "''" ? (0, eval)(exe) : n;
   }
   return null;
 }
@@ -974,6 +995,7 @@ function checkPy(r, a) {
 
 const PY_LIMIT_MS = 5000;      // one grading; the page stops Python after 5 s too
 const PY_TOTAL_MS = 120000;    // one process with all its gradings; a normal one needs a few seconds
+const PY_CPU_S = 150;          // processor time of one process, for when this test is killed and cannot stop it
 const PY_LIMIT_MB = 512;       // one process; the page has no more than its tab gives it
 
 async function makePythonGrader() {
@@ -1059,7 +1081,7 @@ async function makePythonGrader() {
       end(left ? `exit ${codeNum}${signal ? ' ' + signal : ''}, ${left} question(s) without a result ${err.trim()}` : '');
     });
     child.stdin.end(JSON.stringify({
-      code, mb: PY_LIMIT_MB, stuck: [...stuck], drop: o.drop && o.drop(attempt) ? 1 : null,
+      code, mb: PY_LIMIT_MB, cpu: o.cpuS, stuck: [...stuck], drop: o.drop && o.drop(attempt) ? 1 : null,
       questions: order.map((i) => ({ i, from: got[i].length, checks: want[i] })),
     }));
   });
@@ -1069,7 +1091,7 @@ async function makePythonGrader() {
   // A grading that hits a limit does have a result: the page stops such code too, so it does not pass.
   let retries = 0;
   const gradeMany = async (code, qs, opt = {}) => {
-    const o = { limitMs: PY_LIMIT_MS, totalMs: PY_TOTAL_MS, ...opt };
+    const o = { limitMs: PY_LIMIT_MS, totalMs: PY_TOTAL_MS, cpuS: PY_CPU_S, ...opt };
     const want = qs.map(checksOf), got = want.map(() => []), stuck = new Set();
     let failed = '';
     for (let attempt = 0; ;) {
@@ -1096,13 +1118,14 @@ async function makePythonGrader() {
     const q = (setup) => ({ id: 'selftest', setup, assertion: { type: 'binding', name: 'x', value: 1 } });
     const three = [q('go = True'), q('go = False'), q('go = True\n')];
     const quick = { limitMs: 1000 };
-    const [mem, time, late, forged, tooLong, once, always] = await Promise.all([
+    const [mem, time, late, forged, tooLong, left, once, always] = await Promise.all([
       gradeMany('k = 2\nwhile k < 11:\n    kept.append([k] * 99)', [q('kept = []')], { limitMs: 10000 }),
       gradeMany('while go:\n    pass\nx = 1', three, quick),
       gradeMany('def slow():\n    while True: pass\nx = 1',
         [{ ...q(''), assertion: { type: 'call', call: 'slow()', expected: 1 } }, q('')], quick),
       gradeMany('import sys\nwhile True:\n    sys.__stdout__.write(\'"ran"\\n\')', [q('')], quick),
       gradeMany('import time\ntime.sleep(0.4)\nx = 1', Array.from({ length: 40 }, () => q('')), { limitMs: 20000, totalMs: 4000 }),
+      gradeMany('while True: pass', [q('')], { limitMs: 60000, cpuS: 1 }),
       gradeMany('x = 1', three, { limitMs: 20000, drop: (attempt) => !attempt }),
       gradeMany('x = 1', three, { limitMs: 20000, drop: () => true }),
     ]);
@@ -1113,6 +1136,7 @@ async function makePythonGrader() {
       ['a call without end', is(late, 'limit,ok')],
       ['a loop that prints "ran" for ever', is(forged, 'limit')],
       ['a process over its total limit', missing(tooLong) > 0 && /total limit/.test(tooLong[39].detail)],
+      ['a process that only the system can stop', missing(left) === 1 && /exit/.test(left[0].detail)],
       ['a result that is missing once', is(once, 'ok,ok,ok') && !missing(once)],
       ['a result that stays missing', is(always, 'ok,ok,missing') && missing(always) === 1],
     ].filter(([, ok]) => !ok).map(([what]) => what);
@@ -1239,7 +1263,8 @@ async function sanity(track, grader) {
  * literal (`const x = <value>` / `print(<value>)`) and grade it. If that
  * passes, nothing checks that the learner did the computation; the fix is a
  * hidden check with different setup data (Python: PYTHON_HIDDEN) or a
- * forbidden token / setup-derived assertion (JS).
+ * forbidden token / setup-derived assertion (JS), or a second run in
+ * src/content/asks/<track>.json (`again`; tests/asks.mjs proves those).
  */
 function literalAnswer(track, a) {
   if (track === 'javascript') {
@@ -1257,9 +1282,10 @@ function literalAnswer(track, a) {
 }
 
 async function literalPaste(track, grader) {
-  const pairs = [];
+  const pairs = [], file = path.join(CONTENT, 'asks', `${track}.json`);
+  const asks = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};   // the page also runs `again`, with other data
   for (const { q } of questionsFor(track)) {
-    if (!q.setup || !q.assertion) continue;
+    if (!q.setup || !q.assertion || (asks[q.id] || {}).again) continue;
     const code = literalAnswer(track, q.assertion);
     if (code) pairs.push({ q, code });
   }

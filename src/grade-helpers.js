@@ -59,17 +59,22 @@ const { deepEq, truncate, cleanError } = (function () {
   }
 
   // An error as at most 3 non-empty lines, joined with the indent the
-  // terminal uses for continuation lines. `keep` picks which 3:
+  // terminal uses for continuation lines. `keep` picks which:
   //   'head' (default) — JavaScript: the message leads with the useful line.
-  //   'tail'           — Python: a traceback ends with `Type: message`, and
+  //   'tail'           — Python, and 4 lines: a SyntaxError has its line
+  //                      number in the fourth line from the end. A
+  //                      traceback ends with `Type: message`, and
   //                      its first line is always "Traceback (most recent
   //                      call last):".
   function cleanError(e, keep) {
     const msg = StringCtor((e && e.message) || e);
     const lines = msg.split('\n').map((l) => l.trimEnd()).filter((l) => l.length);
-    // The lines above the learner's own code are the inside of the page.
-    const own = keep === 'tail' ? lines.findIndex((l) => l.includes('File "<exec>"')) : 0;
-    return (keep === 'tail' ? lines.slice(Math.max(own, 0)).slice(-3) : lines.slice(0, 3)).join('\n  ');
+    if (keep !== 'tail') return lines.slice(0, 3).join('\n  ');
+    // The lines above the learner's own code are the inside of the page, and
+    // so is the expression that a check runs (its file name is <check>).
+    const last = lines.map((l) => l.includes('File "<check>"')).lastIndexOf(true);
+    const own = lines.findIndex((l) => l.includes('File "<exec>"'));
+    return lines.slice(own < 0 ? last + 1 : own).slice(-4).join('\n  ');
   }
 
   return { deepEq, truncate, cleanError };

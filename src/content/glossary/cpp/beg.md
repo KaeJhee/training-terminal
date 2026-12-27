@@ -51,7 +51,7 @@ id: insertion-operator
 term: insertion operator (<<)
 also: <<, insertion operator, arrows
 section: beg.printing
-def: The two arrows that send the value on their right to the screen on their left. You can put several in one line, and the values appear in that order.
+def: The two arrows that send the value on their right to the screen on their left. Several in one line make an output chain, and the values appear in that order.
 example:
   std::cout << "Rolls\n";
   std::cout << "Rolls: " << 30;
@@ -172,7 +172,7 @@ id: declaration
 term: declaration
 also: declare, prototype @ intro.void, forward declaration
 section: beg.variables
-def: A line that tells the compiler a name exists and what type it has. `int loaves = 12;` declares loaves. A [[function]] can be declared first and written later.
+def: A line that tells the compiler a name exists and what type it has. `int loaves = 12;` declares loaves. A [[function]] can be declared first and written later. That first line is its prototype.
 example:
   int loaves = 12;
 see: initialisation, function
@@ -240,7 +240,7 @@ id: literal
 term: literal
 also: literal value
 section: beg.types
-def: A value written straight into the code, such as 12, 1.5, true or 'B'. Its spelling decides its type: 12 is an int, and 12.0 is a double. With an f behind it, 1.5f is a [[float]]. `1e-3` is short for 0.001.
+def: A value written straight into the code, such as 12, 1.5, true or 'B'. Its spelling decides its type: 12 is an int, and 12.0 is a double. With the literal suffix f, 1.5f is a [[float]]. `1e-3` is scientific notation for 0.001.
 example:
   int buns = 12;
   double kilos = 12.0;
@@ -250,7 +250,7 @@ id: assignment
 term: assignment
 also: assign, assignment operator, =
 section: beg.changing
-def: Putting a new value in a variable that exists. The right side is worked out first, then it replaces the old value. `n += 2` is short for `n = n + 2`.
+def: Putting a new value in a variable that exists. The right side is worked out first, then it replaces the old value. The compound assignment `n += 2` is short for `n = n + 2`.
 example:
   int loaves = 12;
   loaves = loaves - 4;
@@ -272,7 +272,7 @@ id: expression
 term: expression
 also: expressions, arithmetic
 section: beg.math
-def: A piece of code that C++ works out to one value, such as `2 * 3 + 1`. It may use the signs `+ - * /`, names and values.
+def: A piece of code that C++ works out to one value, such as `2 * 3 + 1`. It may use names, values and the arithmetic operators `+ - * /`.
 example:
   int bun = 2;
   int cost = 3 * bun + 9;   // 15

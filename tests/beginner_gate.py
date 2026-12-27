@@ -16,7 +16,7 @@ has `run` as `pre + code + post`, with a real compiler or interpreter:
   write         C++, CUDA and HIP through tests/cpp_compile_gate.py --bank; Python and Rust run their own key;
                 JavaScript runs the key in tests/js_solutions.json and reads the assertion after it
 
-  python tests/beginner_gate.py [--track cpp,python,sql,javascript]     g++, CPython, sqlite3 and node (CI)
+  python tests/beginner_gate.py [--track cpp,python,sql,javascript]     g++, CPython, the page's SQLite and node (CI)
   python tests/beginner_gate.py --track cpp --godbolt [--cache DIR]    Compiler Explorer, gcc 13.3
   python tests/beginner_gate.py --track rust [--godbolt [--cache DIR]]    rustc (CI), or Compiler Explorer, rustc 1.99
   python tests/beginner_gate.py --track cuda [--godbolt ...]    nvcc 12.9, then g++ (class Cuda)
@@ -24,7 +24,7 @@ has `run` as `pre + code + post`, with a real compiler or interpreter:
   python tests/beginner_gate.py --track cpp --rejects     runs the red team's wrong answers too (below)
   python tests/beginner_gate.py --dry-run                 lists the programs, runs none
 
-SQL runs in sqlite3 on the page's own tables, and on each small table that is drawn in `pre` or
+SQL runs in the page's SQLite on the page's own tables, and on each small table that is drawn in `pre` or
 `code`: its name, a line with the columns, a ruler (`-----+----`), then the rows. Each answer is
 printed row by row, the values with ` | ` between them. The line `.count` in `pre` prints the number
 of rows instead, `.columns` the number of columns.
@@ -45,7 +45,6 @@ import copy
 import importlib.util
 import json
 import re
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -54,6 +53,7 @@ from pathlib import Path
 
 import book_gate as book
 import cpp_compile_gate as gate
+import page_sqlite as sqlite3
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / 'src' / 'content' / 'beginner'
@@ -133,7 +133,7 @@ class Sql:
     RULER = re.compile(r'-+(?:\+-+)+')
 
     def __init__(self, args):
-        self.jobs, self.name = args.jobs, 'sqlite3 ' + sqlite3.sqlite_version
+        self.jobs, self.name = args.jobs, 'SQLite ' + sqlite3.sqlite_version
         text = (ROOT / 'src' / 'index.template.html').read_text(encoding='utf-8')
         self.site = '\n'.join(re.search(rf'\bconst {n} = `([^`]*)`', text).group(1) for n in ('SCHEMA_SQL', 'SEED_SQL'))
 
@@ -318,7 +318,8 @@ quiet = lambda text: ' '.join(str(text).split())
 
 def ends_line(item, runner):
     """May the output have one more new line at its end than `run.stdout`?"""
-    return runner.adds_newline or any(a.endswith('\\n"') and a[:-3] + '"' in b['accept'] for b in item.get('blanks', []) for a in b['accept'])
+    bare = lambda a: re.sub(r'''( << (std::endl|"\\n"|'\\n')|\\n(?="$))''', '', a)
+    return runner.adds_newline or any(bare(a) != a and bare(a) in b['accept'] for b in item.get('blanks', []) for a in b['accept'])
 
 
 def corrected(item):
