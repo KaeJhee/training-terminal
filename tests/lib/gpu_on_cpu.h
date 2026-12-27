@@ -2,6 +2,8 @@
 // because no machine here has a GPU (docs/v5/BOOK-CPP.md 9.2). The GPU compiler has accepted the same lines before.
 //
 // The threads of a block take turns: one runs until it reaches __syncthreads() or its end, then the next one.
+// So each is a stack of its own and no thread of the system: Compiler Explorer gives only a few of those, and a
+// warp needs 32 or 64.
 // With GPU_BACKWARDS the last thread and the last block go first, so an output that depends on the order differs
 // between the runs, and the gate refuses it. With GPU_ALONE no thread sees what another one wrote since the last
 // barrier, and no block sees another block (atomics aside): `t[0] = t[0] + 1` from 8 threads then gives 1, not 8.
@@ -13,17 +15,17 @@
 // API(x) puts `cuda` or `hip` in front of a name; WARP_SIZE is 32 or 64.
 #pragma once
 #include <algorithm>
-#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <functional>
 #include <iostream>
 #include <map>
-#include <mutex>
 #include <sanitizer/asan_interface.h>
-#include <thread>
+#include <sanitizer/common_interface_defs.h>
+#include <sys/mman.h>
 #include <type_traits>
+#include <ucontext.h>
 #include <vector>
 
 #define __global__
@@ -39,7 +41,7 @@ struct dim3 {
   dim3(unsigned x = 1, unsigned y = 1, unsigned z = 1) : x(x), y(y), z(z) {}
 };
 static dim3 blockIdx, blockDim, gridDim;
-static thread_local dim3 threadIdx;
+static dim3 threadIdx;
 static constexpr int warpSize = WARP_SIZE;
 
 namespace on_cpu {
@@ -126,8 +128,6 @@ template <class T> void look_at(const T& arg) {
 template <class... T> void look(T... args) { (look_at(args), ...); }
 
 struct Crew {
-  std::mutex m;
-  std::condition_variable cv;
   std::vector<bool> done;
   std::vector<int> at;        // the line where each thread waits: of a barrier, or below 0 of a warp call
   int n, turn;
@@ -137,7 +137,6 @@ struct Crew {
 #else
   int seat_of(int k) const { return k; }
 #endif
-  void wait(std::unique_lock<std::mutex>& hold, int me) { cv.wait(hold, [&] { return turn == me; }); }
   int next(int k) const { while (k < n && done[seat_of(k)]) ++k; return k; }
   void pass(int me) {
     take(&Part::now, by_threads);
@@ -147,7 +146,6 @@ struct Crew {
       k = next(0);
     }
     turn = k == n ? -1 : seat_of(k);
-    cv.notify_all();
   }
   // All threads stand still: they must stand at the same line.
   void meet() {
@@ -162,20 +160,53 @@ struct Crew {
   }
 };
 static Crew* crew;
-static thread_local int me;
+static int me;
 static long long slot[1024];
-
-// Every thread comes here before one of them goes on. `line` is where the kernel calls.
-inline void sync(int line) {
-  std::unique_lock<std::mutex> hold(crew->m);
-  crew->at[me] = line;
-  crew->pass(me);
-  crew->wait(hold, me);
-}
 
 inline void seat(int t) {
   me = t;
   threadIdx = dim3(t % blockDim.x, t / blockDim.x % blockDim.y, t / blockDim.x / blockDim.y);
+}
+
+// Where a thread of the block, or run_block, stopped, and its stack. `fake` belongs to -fsanitize=address, which
+// wants to know when the stack changes.
+struct Stop { ucontext_t at; void* fake = nullptr; const void* low = nullptr; size_t size = 0; };
+static std::vector<Stop> stops;
+static Stop start;
+static const std::function<void()>* card;      // the kernel of this block
+inline Stop& stop_of(int t) { return t < 0 ? start : stops[t]; }
+// `from` stops here and `to` goes on (-1: run_block). Comes back when it is the turn of `from`; never if it is done.
+__attribute__((noinline)) void change(int from, int to, bool done = false) {
+  if (from == to) return;
+  volatile bool back = false;
+  getcontext(&stop_of(from).at);
+  if (!back) {
+    back = true;
+    __sanitizer_start_switch_fiber(done ? nullptr : &stop_of(from).fake, stop_of(to).low, stop_of(to).size);
+    setcontext(&stop_of(to).at);
+  }
+  __sanitizer_finish_switch_fiber(stop_of(from).fake, nullptr, nullptr);
+  if (from >= 0) seat(from);
+}
+static void begin() {
+  const void* low;
+  size_t size;
+  __sanitizer_finish_switch_fiber(nullptr, &low, &size);
+  if (!start.low) start.low = low, start.size = size;
+  int t = crew->turn;
+  seat(t);
+  (*card)();
+  crew->done[t] = true;
+  crew->pass(t);
+  change(t, crew->turn, true);
+}
+
+// Every thread comes here before one of them goes on. `line` is where the kernel calls.
+inline void sync(int line) {
+  int t = me;
+  crew->at[t] = line;
+  crew->pass(t);
+  change(t, crew->turn);
 }
 
 inline void run_block(int n, const std::function<void()>& kernel) {
@@ -192,18 +223,25 @@ inline void run_block(int n, const std::function<void()>& kernel) {
   return;
 #endif
   crew = &now;
-  std::vector<std::thread> threads;
-  for (int t = 0; t < n; ++t) threads.emplace_back([&, t] {
-    seat(t);
-    std::unique_lock<std::mutex> hold(now.m);
-    now.wait(hold, t);
-    hold.unlock();
-    kernel();
-    hold.lock();
-    now.done[t] = true;
-    now.pass(t);
-  });
-  for (std::thread& t : threads) t.join();
+  card = &kernel;
+  const size_t room = 1 << 18;
+  if (stops.size() < size_t(n)) stops.resize(n);
+  for (int t = 0; t < n; ++t) {
+    Stop& s = stops[t];
+    if (!s.low) {
+      s.low = mmap(nullptr, room, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+      s.size = room;
+      if (s.low == MAP_FAILED) refuse("no memory for the stacks of the threads");
+    }
+    __asan_unpoison_memory_region(s.low, room);
+    s.fake = nullptr;
+    getcontext(&s.at);
+    s.at.uc_stack.ss_sp = const_cast<void*>(s.low);
+    s.at.uc_stack.ss_size = room;
+    s.at.uc_link = nullptr;
+    makecontext(&s.at, begin, 0);
+  }
+  change(-1, now.turn);
 }
 
 // What each lane of the warp hands in, and what `read` makes of it.
