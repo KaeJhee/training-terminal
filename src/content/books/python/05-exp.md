@@ -140,6 +140,7 @@ coach: found\s*=\s*Find\s*[\[{] => Round brackets go behind Find.
 coach: found\s*=\s*Find\s*\(\s*self => Python puts self in. Hand over two values.
 coach: found\s*=\s*Find\s*\(\s*drum => drum is a text and needs quote marks.
 coach: found\s*=\s*Find\s*\(\s*['"]\w+['"]\s*\) => The form asks for two values.
+coach: found\s*=\s*Find\s*\(\s*\d => The thing comes first.
 coach: print\s*\(\s*(thing|kg)\b => Whose? Put found and a dot in front.
 coach: print\s*\(\s*(self|Find)\. => The filled-in form is called found.
 coach: found\s*\[ => A form takes a dot, not square brackets.
@@ -184,11 +185,12 @@ class Find:
 
     def may_hang(self):
         return self.kg <= 4
+
+hat = Find('hat', 1)
+trunk = Find('trunk', 23)
 ```
 
 ```python body id=two-questions uses=form-that-answers
-hat = Find('hat', 1)
-trunk = Find('trunk', 23)
 print(hat.may_hang())
 print(trunk.may_hang())
 ```
@@ -209,22 +211,22 @@ The method says `self.kg`. Which form is that? It is the one in front of the dot
 ```widget scene id=who-is-asking follows=two-questions
 title: One method, two forms
 step: The question goes to hat. So self is that form.
-  line: 3
+  line: 1
   object hat Find thing='hat' kg=1 read
   object trunk Find thing='trunk' kg=23
   frame may_hang self=hat new
 step: Its kg is 1, and that is at most 4.
-  line: 3
+  line: 1
   object hat Find thing='hat' kg=1
   object trunk Find thing='trunk' kg=23
   screen True
 step: The same method again. This time self is the trunk.
-  line: 4
+  line: 2
   object hat Find thing='hat' kg=1
   object trunk Find thing='trunk' kg=23 read
   frame may_hang self=trunk new
 step: Its kg is 23. The hook stays on the wall.
-  line: 4
+  line: 2
   object hat Find thing='hat' kg=1
   object trunk Find thing='trunk' kg=23
   screen False
@@ -345,7 +347,7 @@ fill: What belongs in the brackets?
 
 ## How a find introduces itself {#exp.display}
 
-Ask Python to print a number, and you see the number. Ask it to print one of your finds, and you see something like `<__main__.Find object at 0x...>`. That is the name of the class, and a place in the memory of the computer. It is as if you asked a guest for a name, and got the number of a seat. Python means well. But it cannot know which of your fields matter to people.
+Ask Python to print a number, and you see the number. Ask it to print one of your finds, and you see something like `<Find object at 0x...>`, perhaps with a `__main__.` in it. That is the name of the class, and a place in the memory of the computer. It is as if you asked a guest for a name, and got the number of a seat. Python means well. But it cannot know which of your fields matter to people.
 
 So tell your class how its finds should introduce themselves:
 
@@ -1082,9 +1084,11 @@ A lady has lost something red. She is not sure what it was. If everything lies o
 
 In Python that is a dict of lists. The colour is the key, and the things of that colour are the value. There is one snag. Before the first red thing can go on the red shelf, somebody has to put up a red shelf. A plain dict stops with a `KeyError` if it is not there. A [[defaultdict]] puts it up for you, the first time somebody asks.
 
-```python body id=by-colour
+```python item id=fetch-it-first
 from collections import defaultdict
+```
 
+```python body id=by-colour uses=fetch-it-first
 shelves = defaultdict(list)
 shelves['red'].append('hat')
 shelves['blue'].append('bag')
@@ -1101,20 +1105,20 @@ Between the brackets stands `list`, with no brackets of its own. So you hand ove
 ```widget scene id=new-shelf follows=by-colour
 title: A shelf when you need it
 step: No shelves so far.
-  line: 3
+  line: 1
   tile shelves "empty" new
 step: Red is missing, so an empty list is put there.
-  line: 4
+  line: 2
   tile red "[]" new
 step: Now there is a list, and the hat goes in.
-  line: 4
+  line: 2
   tile red "['hat']" write
 step: The same for blue, and its bag.
-  line: 5
+  line: 3
   tile red "['hat']"
   tile blue "['bag']" new
 step: Red is there already. The fan goes next to the hat.
-  line: 7
+  line: 5
   tile red "['hat', 'fan']" write
   tile blue "['bag']"
   screen ['hat', 'fan']
@@ -1122,9 +1126,7 @@ step: Red is there already. The fan goes next to the hat.
 
 Three lines for three things is a lot of typing. With a loop, one line does it for any number of them:
 
-```python body id=a-whole-list
-from collections import defaultdict
-
+```python body id=a-whole-list uses=fetch-it-first
 shelves = defaultdict(list)
 finds = [('red', 'hat'),
          ('blue', 'bag')]
@@ -1147,11 +1149,11 @@ Python cannot tell why you ask. So a mere look into the square brackets adds the
 title: Only looking
 prompt: What does this print?
 code:
-  from collections import defaultdict
-  shelves = defaultdict(list)
-  shelves['red'].append('hat')
-  print(shelves['green'])
-  print(len(shelves))
+  import collections
+  by = collections.defaultdict(list)
+  by['red'].append('hat')
+  print(by['green'])
+  print(len(by))
 option: [] ⏎ 1
   why: The question has left something behind.
 option: [] ⏎ 2 (x)
@@ -1198,12 +1200,12 @@ You can now sort things into groups without putting up each group first. <<qid:p
 ```checkpoint
 predict: What does this print?
   code:
-    from collections import defaultdict
-    who = defaultdict(list)
-    who['Maud'].append('scarf')
-    who['Ravi'].append('cap')
-    who['Maud'].append('boot')
-    print(len(who['Maud']))
+    import collections
+    by = collections.defaultdict(list)
+    by['Maud'].append('scarf')
+    by['Ravi'].append('cap')
+    by['Maud'].append('boot')
+    print(len(by['Maud']))
   answer: 2
   wrong: 3 => One of the three belongs to Ravi.
   why: A scarf and a boot stand behind the key 'Maud'.

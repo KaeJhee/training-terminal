@@ -35,22 +35,22 @@ You will meet this shape again. A folder on your computer holds files, and more 
 title: Two calls, two trays
 step: The big suitcase is opened. First comes a 2.
   expr weigh([ {2} , [1, 3]])
-  frame "weigh, big" kg=2 new
+  frame "big weigh" kg=2 new
 step: Next comes a list. The big one waits, and a new call begins.
   expr weigh([2, {[1, 3]} ])
-  frame "weigh, big" kg=2 wait
-  frame "weigh, small" kg=0 new
+  frame "big weigh" kg=2 wait
+  frame "small weigh" kg=0 new
 step: In the small one there are only numbers.
   expr weigh({[1, 3]})
-  frame "weigh, big" kg=2 wait
-  frame "weigh, small" kg=4 write
+  frame "big weigh" kg=2 wait
+  frame "small weigh" kg=4 write
 step: The small call hands back its 4, and is over.
   expr kg += {4}
-  frame "weigh, big" kg=2 read
-  frame "weigh, small" gone
+  frame "big weigh" kg=2 read
+  frame "small weigh" gone
 step: The big one adds it, and goes on where it stopped.
   expr kg += {4}
-  frame "weigh, big" kg=6 write
+  frame "big weigh" kg=6 write
 step: Nothing is left in it. 6 goes to print.
   expr print({6})
   screen 6
@@ -122,7 +122,7 @@ key:
   trunk = ['fan', ['cap', 'hat']]
   print(things(trunk))
 expect: 3
-coach: ^(?![\s\S]*(isinstance|type\s*\()) => Ask in the loop whether x is a list.
+coach: ^(?![\s\S]*(isinstance|type\s*\()) => Ask with isinstance whether x is a list.
 coach: isinstance\s*\(\s*list => First x, then list.
 coach: isinstance\s*\(\s*x\s*,\s*['"] => list is a tool here, without quote marks.
 coach: isinstance\s*\(\s*case => Ask about x, not about the whole case.
@@ -307,6 +307,7 @@ coach: known\s*\[\s*n\s*\]\s*== => One = to write it down.
 coach: ^(?![\s\S]*known\s*\[) => Nobody has written in known yet.
 coach: ^(?![\s\S]*\bin\s+known|[\s\S]*known\.get) => First ask whether n is in known.
 coach: return\s+known\s*(\n|$) => That hands back the whole notebook. Which page?
+coach: if\s+n\s+in\s+known\s*:\s*\n\s*known => The other way round: if n is not in known.
 miss: If n is not in known, work it out and keep it. Then return known[n].
 hint: Look, work, keep. That is what fee does.
 ```
@@ -643,7 +644,7 @@ coach: @dataclass[ \t]*:|@dataclass[ \t]+class => The label stands alone on its 
 coach: thing\s*:[^\n]*\n\s*nr\s*: => First nr, then thing. The order counts.
 coach: \n\s+(nr|thing)\s*= => A colon and a kind go behind the name: nr: int
 coach: \n\s+(nr|thing)\s*(\n|$) => A field needs a colon and a kind.
-coach: :\s*(text|string|String|number|integer|Int|Str)\b => Python calls these kinds int and str.
+coach: ^(?![\s\S]*\bnr\b)|^(?![\s\S]*\bthing\b) => The two fields are nr and thing.
 miss: The label, the class line, and two fields with their kinds.
 hint: Look at Find, without the last field.
 ```
@@ -813,9 +814,9 @@ key:
 expect:
   110
   120
-coach: return\s+nr\s*\+\s*10 => That adds, but keeps nothing. Change nr itself.
+coach: ^(?![\s\S]*nr\s*(\+=|=\s*nr))[\s\S]*return\s+nr\s*\+\s*10 => That adds, but keeps nothing. Change nr itself.
 coach: \bglobal\b => nr belongs to the function around it: nonlocal.
-coach: nonlocal\s+nr\s*(=|\+) => nonlocal takes only the name.
+coach: nonlocal[ \t]+nr[ \t]*(=|\+) => nonlocal takes only the name.
 coach: nr\s*(\+=|=\s*nr)[\s\S]*nonlocal => nonlocal comes before the line that uses nr.
 coach: ^(?![\s\S]*nonlocal)[\s\S]*nr\s*(\+=|=\s*nr) => Without nonlocal, nr belongs to press alone.
 coach: return\s+nr\s*\n\s+nr\s*(\+=|=) => After return, press is over. Add first.
@@ -1157,14 +1158,16 @@ You do the same with a long bill. You keep only the sum so far, and forget the n
 
 [[reduce]] does that. It takes a function with two parameters, and a list. The first parameter is the answer so far, and the second is the next value. It lives in `functools`, next to `wraps` and `cache`, so it has to be fetched.
 
-```python body id=longer-name
+```python item id=longer
 from functools import reduce
 
 def longer(best, new):
     if len(new) > len(best):
         return new
     return best
+```
 
+```python body id=longer-name uses=longer
 bags = ['Ravi', 'Ingrid', 'Maud']
 print(reduce(longer, bags))
 ```
@@ -1176,19 +1179,19 @@ Ingrid
 ```widget scene id=fold follows=longer-name
 title: One answer goes down the list
 step: The first name is the first answer.
-  line: 9
+  line: 2
   row bags 'Ravi'!read 'Ingrid' 'Maud'
   tile best 'Ravi' new
 step: longer gets Ravi and Ingrid, and hands back Ingrid.
-  line: 9
+  line: 2
   row bags 'Ravi' 'Ingrid'!read 'Maud'
   tile best 'Ingrid' write
 step: Now it gets Ingrid and Maud. Ingrid stays.
-  line: 9
+  line: 2
   row bags 'Ravi' 'Ingrid' 'Maud'!read
   tile best 'Ingrid'
 step: The list is at its end, and one name is left.
-  line: 9
+  line: 2
   row bags 'Ravi' 'Ingrid' 'Maud'
   tile best 'Ingrid' read
   screen Ingrid
@@ -1270,7 +1273,7 @@ The last page of the register.
 - Write the fields, and get the form for free: <<sec:python:mas.small-classes>>.
 - An inner function keeps what it needs: <<sec:python:mas.closures>>.
 - Stars collect, and stars take apart: <<sec:python:mas.star-arguments>>.
-- A label is a function around a function: <<sec:python:mas.decorators>>. One answer goes down the list: <<sec:python:mas.reduce>>.
+- A label can wrap a function in another one: <<sec:python:mas.decorators>>. One answer goes down the list: <<sec:python:mas.reduce>>.
 
 The Master tier has ten questions, from <<qid:py_mas_01>> to <<qid:py_mas_10>>.
 
