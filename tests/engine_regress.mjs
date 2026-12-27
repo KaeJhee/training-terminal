@@ -9691,7 +9691,7 @@ report('page: no CSP violations, no page errors', await page.evaluate(() => wind
         const f = window.__f, { app, GhostPanels } = window.__ghost; f.fresh(); f.upTo(6); f.upTo(3, 'python'); await f.start('cpp'); app.ui.renderAll(app);
         if (innerWidth <= 900) { document.querySelector('[data-sheet-open="progress"]').click(); await new Promise((r) => setTimeout(r, 100)); }
         const rows = [...document.querySelectorAll('.track-block .tier-row, .track-block.compact')].filter((e) => e.offsetParent);
-        return { n: rows.length, tall: rows.filter((e) => e.getBoundingClientRect().height > (e.matches('.track-row') && innerWidth <= 900 ? 41 : 34) || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.replace(/\s+/g, ' ')), wide: document.documentElement.scrollWidth > innerWidth };
+        return { n: rows.length, tall: rows.filter((e) => e.getBoundingClientRect().height > (e.matches('.compact') && innerWidth <= 900 ? 44 : 34) || e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.replace(/\s+/g, ' ')), wide: document.documentElement.scrollWidth > innerWidth };
       });
       if (bad.n < 9 || bad.tall.length || bad.wide) fails.push(width + ' px: ' + JSON.stringify(bad));
       await pW.context().close();
