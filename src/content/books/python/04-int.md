@@ -144,17 +144,17 @@ print(size)
 {'hat': 3, 'coat': 4, 'scarf': 5}
 ```
 
-This is a [[dict-comprehension|dict comprehension]]. It has the shape you know, with two changes. The brackets are curly, and in front stands a pair: key, colon, value. A filter at the end works here too, and the brackets still collect what comes along.
+This is a [[dict-comprehension|dict comprehension]]. It has the shape you know, with two changes. Curly braces stand around it, and in front stands a pair: key, colon, value. A filter at the end works here too, and the braces collect what comes along.
 
 ```widget anatomy id=pair-in-front
 given: things = ['hat', 'coat', 'scarf']
 code: {t: len(t) for t in things}
-piece: { | the opening bracket | A curly one, so a dict is coming.
+piece: { | the opening brace | With a pair behind it: a dict is coming.
 piece: t | the key | The word itself.
 piece: : | the colon | Between key and value.
 piece: len(t) | the value | Worked out for each word.
 piece: for t in things | the loop | It brings the words, one by one.
-piece: } | the closing bracket | No more pairs.
+piece: } | the closing brace | No more pairs.
 ```
 
 A key can be there only once. So if two rounds make the same key, the later one wins.
@@ -222,7 +222,7 @@ coach: \bitems\s*[}:] => items is a tool, so it needs its round brackets.
 coach: \{\s*(\w+)\s*:\s*(\w+)\s+for\s+\1\s*,\s*\2\b => That is the old dict again. Swap the two in front.
 coach: \{\s*\w+\s*,\s*\w+\s+for => Between key and value goes a colon.
 coach: \{\s*\w+\s*:\s*\w+\s+for\s+\w+\s+in => A pair needs two names behind for, with a comma.
-miss: Print a dict in curly brackets: hook, colon, owner, and the loop over the pairs.
+miss: Print a dict in curly braces: hook, colon, owner, and the loop over the pairs.
 ```
 
 You can now build a dict in one line, and walk through its pairs. <<qid:py_int_02>> takes its keys from a `range`.
@@ -1027,7 +1027,7 @@ option: 0
 
 ### A copy with one line more
 
-Pip wants to try something out on a card, without touching the real one. Two stars in curly brackets spread out the pairs of an old dict in a new one. Behind them you can write more pairs.
+Pip wants to try something out on a card, without touching the real one. Two stars in curly braces spread out the pairs of an old dict in a new one. Behind them you can write more pairs.
 
 ```python body id=one-line-more
 card = {'thing': 'hat', 'days': 3}
@@ -1056,7 +1056,7 @@ option: {'thing': 'hat', 'hook': 3}
 ```
 
 ```widget cell id=the-trombone
-title: The gentleman with the empty case
+title: In case the gentleman comes
 task: This program stops at the trombone. If a thing is not in the register, it should print not here.
 code:
   places = {'hat': 3, 'cane': 1}
@@ -1101,7 +1101,7 @@ choose: In `{**card, 'days': 0}`, the key 'days' comes twice. Which value counts
 
 Some people come to the same play twice, and forget something both times. Mrs Thimble would like to know who. She has a list for Friday and one for Saturday, and some names stand there more than once.
 
-A [[set]] keeps each value once. You write it in curly brackets, without colons.
+A [[set]] keeps each value once. You write it in curly braces, without colons.
 
 ```widget predict id=each-once
 title: Two hats
@@ -1166,7 +1166,7 @@ step: The minus takes Friday, without anybody who was there on Saturday.
 
 ### Two traps
 
-Empty curly brackets were taken already, by the dict. So `{}` is an empty dict. An empty set is written `set()`.
+Empty curly braces were taken already, by the dict. So `{}` is an empty dict. An empty set is written `set()`.
 
 ```widget spot id=not-a-set
 title: It looks like a set
@@ -1183,7 +1183,7 @@ fixed: seen = set()
 output: 1
 ```
 
-And what goes into a set may not be able to change. Numbers and texts are fine, and so are tuples of them. A list is not. The word for what may go in is [[hashable]], and it is the same for the keys of a dict.
+And a list may not go into a set, because it can change. Numbers and texts are fine, and so are tuples of them. The word for what may go in is [[hashable]], and it is the same for the keys of a dict.
 
 ```python body id=list-in-a-set error="cannot use 'list' as a set element"
 pair = ['left boot', 'right boot']

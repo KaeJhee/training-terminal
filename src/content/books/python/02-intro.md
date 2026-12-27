@@ -265,7 +265,7 @@ hat
 7
 ```
 
-This is a [[dict]], short for dictionary. It has curly brackets, and it holds pairs. On the left of each colon stands the key. That is the label you look for. On the right stands the value that belongs to it.
+This is a [[dict]], short for dictionary. It has curly braces, and it holds pairs. On the left of each colon stands the key. That is the label you look for. On the right stands the value that belongs to it.
 
 To read a value, write the name, and then the key in square brackets. That looks like a list, and the brackets are the same ones. But a list wants to know how many steps, and a dict wants to know which label. So `card[0]` does not get you the first pair. Python looks for a key 0, and there is none.
 
@@ -276,16 +276,16 @@ code:
   card = {'thing': 'hat',
           'hook': 7}
 piece: card = | the name | As always.
-piece: { | the opening bracket | A curly one.
+piece: { | the opening brace | Curly, and not square.
 piece: 'thing' | a key | What you look things up by.
 piece: : | the colon | Stands between key and value.
 piece: 'hat' | its value | What you get for that key.
 piece: , | the comma | Another pair follows.
 piece: 'hook': 7 | the second pair | This value is a number.
-piece: } | the closing bracket | End of the card.
+piece: } | the closing brace | End of the card.
 ```
 
-A card with many pairs gets too long for one line. Then you may give each pair a line of its own. Python reads on until the curly bracket closes, and it does not mind a comma after the last pair.
+A card with many pairs gets too long for one line. Then you may give each pair a line of its own. Python reads on until the curly brace closes, and it does not mind a comma after the last pair.
 
 ```python body id=long-card
 card = {
@@ -382,7 +382,7 @@ expect: {'thing': 'fan', 'owner': 'Hugo'}
 coach: print\s*\(\s*card\s*\)[\s\S]*card\s*\[ => That comes after the print. Move it up.
 coach: card\s*\.\s*owner => The key goes in square brackets.
 coach: card\s*\( => Square brackets, not round ones.
-coach: card\s*\{ => Square brackets reach into a card, not curly ones.
+coach: card\s*\{ => Square brackets reach into a card, not curly braces.
 coach: card\s*\[\s*owner => The key is a text and needs quote marks.
 coach: card\s*\[[^\]]*\]\s*: => Here, an equals sign takes the place of the colon.
 coach: card\s*\[[^\]]*\]\s*== => Two signs ask a question. One stores the value.
@@ -1047,7 +1047,7 @@ choose: The owner on Monty's card is `None`. What does that say?
 
 ## Recap {#intro.recap}
 
-One chapter ago, Monty was a tortoise. Now he is a card without an owner.
+One chapter ago, Monty was half the name of a comedy show. Now he is a tortoise without an owner.
 
 - A list keeps its order, and the first place is 0: <<sec:python:intro.lists>>.
 - `len(shelf)` hands you an answer, so keep it or print it: <<sec:python:intro.calls>>.

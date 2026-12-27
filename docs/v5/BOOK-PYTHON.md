@@ -60,7 +60,7 @@ Totals: 60 sections, 163 concepts (105 from `concepts.json`, 58 new), 135 glossa
 
 55 outputs and errors behind these tables were run on CPython 3.14.4 on 26 Dec 2026, and all came out as written; the changed ones and the slips 52 to 62 on 27 Dec. That covers the exact ones, not every row; the gate runs the writer's real code. What a widget row calls "words" is an option that describes the output, because the exact text can differ from run to run.
 
-Planned widgets: 43 scenes, 21 anatomies, 63 predicts, 35 spots, 52 cells, and a checkpoint in every section that is not a recap.
+Widgets: 43 scenes, 20 anatomies, 61 predicts, 37 spots, 52 cells, and a checkpoint in every section that is not a recap.
 
 ### Chapter 1: Absolute Beginner (`beg`, 2,470 words)
 

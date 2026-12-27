@@ -26,7 +26,7 @@ The first part only makes the blank form. Nothing has been found yet. Then `Find
 
 By custom, the name of a class starts with a capital letter.
 
-What stands on a form are its [[attribute|attributes]]. You read one with a dot: `hat.thing`. There are no square brackets, and no quote marks. You can also change one, with `hat.kg = 2`.
+What stands on a form are its [[attribute|attributes]], or fields. You read one with a dot: `hat.thing`. There are no square brackets, and no quote marks. You can also change one, with `hat.kg = 2`.
 
 ### Who fills it in?
 
@@ -540,13 +540,13 @@ code:
       @property
       def fee(self):
           return 2 * self.days + 5
-  bag = Find(1)
+  bag = Find(2)
   print(bag.fee)
   bag.days = 3
   print(bag.fee)
-option: 7 ⏎ 11 (x)
+option: 9 ⏎ 11 (x)
   why: Yes. It is worked out each time you read it.
-option: 7 ⏎ 7
+option: 9 ⏎ 9
   why: The fee is stored nowhere. Asking again brings a new sum.
 ```
 
@@ -899,7 +899,7 @@ Python also takes `except:` with no name. That one catches everything: your own 
 
 ### Stopping on purpose
 
-Sometimes your own function is asked for nonsense. Then it is better to stop than to hang a coat on hook minus three. [[raise]] does that, with an error of your choice and a few words to go with it. Choose them well. Somebody will read them on a bad day, and it may be you.
+Sometimes your own function is asked for nonsense. Then it is better to stop than to hang a coat on hook minus three. [[raise]] does that, with an error of your choice and a few words to go with it. Choose the words well. Somebody will read them on a bad day, and in a hurry.
 
 ```python item id=hook-number
 def hook(number):
@@ -1043,7 +1043,8 @@ key:
   colours = ['black', 'red',
              'black', 'blue',
              'black']
-  print(Counter(colours).most_common(1))
+  tally = Counter(colours)
+  print(tally.most_common(1))
 expect: [('black', 3)]
 coach: ^(?![\s\S]*import) => Counter has to be fetched first.
 coach: import\s+counter|\bcounter\s*\( => Capital letter: Counter.
@@ -1324,7 +1325,8 @@ code:
       print(find)
 key:
   finds = ['cap', 'fan', 'boot']
-  for nr, find in enumerate(finds, start=1):
+  for nr, find in enumerate(
+          finds, start=1):
       print(f'{nr}. {find}')
 expect:
   1. cap

@@ -166,7 +166,7 @@ id: set
 term: set
 also: sets, set()
 section: int.sets
-def: Values without repeats, in curly brackets, with no order to count on. The empty one is set(), for {} is a dict. In a task, "set eggs to 3" means something else: store the value.
+def: Values without repeats, in curly braces, with no order to count on. The empty one is set(), for {} is a dict. In a task, "set eggs to 3" means something else: store the value.
 example:
   soups = {'pea', 'leek', 'pea'}
   print(len(soups))   # 2

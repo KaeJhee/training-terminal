@@ -4,7 +4,7 @@ Mr Bellows hands in a suitcase before his holiday. How heavy is what is in it? P
 
 As a list, it looks like this: `[2, [1, 3]]`. A loop meets a number first, and then a list. For the list it would need a second loop, and for a suitcase in that one a third. Nobody knows how many.
 
-But Pip already knows how to weigh a suitcase. So he does with the small one what he is doing with the big one:
+But Pip already knows how to weigh a suitcase. The small one is weighed in the same way as the big one:
 
 ```python item id=weigh
 def weigh(case):
@@ -272,7 +272,7 @@ why: Only the first 2 and the 5 are new.
 
 For a small sum, all this is more trouble than it is worth. It pays where the same question comes back thousands of times. Recursion is good at that.
 
-The stairs to the balcony have 30 steps, and Pip takes 1 or 3 at a time. In how many ways can he go up? His last move was a 1 or a 3. So it is the ways to 29, plus the ways to 27. Both of them ask for the ways to 26, and neither knows of the other. Without a notebook, that makes 116,849 calls for one staircase. With one, each step is worked out once.
+The stairs to the balcony have 30 steps, and Pip takes 1 or 3 at a time. In how many ways can Pip go up? The last move was a 1 or a 3. So it is the ways to 29, plus the ways to 27. Both of them ask for the ways to 26, and neither knows of the other. Without a notebook, that makes 116,849 calls for one staircase. With one, each step is worked out once.
 
 ```widget cell id=to-the-balcony
 title: To the balcony
@@ -297,7 +297,8 @@ key:
       if n < 3:
           return 1
       if n not in known:
-          known[n] = ways(n-1) + ways(n-3)
+          known[n] = (ways(n-1)
+                      + ways(n-3))
       return known[n]
 
   print(ways(30))
@@ -443,7 +444,7 @@ option: ['cap', 'hood'] ⏎ [] (x)
 
 A list of a million numbers has to keep them all. A generator keeps only its place. So it may even go on for ever, if you like.
 
-Pip would like a rise. He asks for 1 coin on the first evening, and on each evening after that for twice as much. Mrs Thimble says that this sounds modest, and works it out.
+Pip would like a rise. It need not be much: 1 coin on the first evening, and on each evening after that twice as much. Mrs Thimble says that this sounds modest, and works it out.
 
 ```python body id=a-small-rise
 def wages():
@@ -464,7 +465,7 @@ print(f'Evening {evenings}: {pay}')
 Evening 11: 1024
 ```
 
-The `while True` never ends by itself. That does no harm, because it runs only when somebody asks, and the loop stops asking. (Pip got a cake.)
+The `while True` never ends by itself. That does no harm, because it runs only when somebody asks, and the loop stops asking. The sign `*=` is to times what `+=` is to plus. (Pip got a cake.)
 
 ```widget cell id=even-shelves
 title: The shelves are numbered by twos
@@ -1070,7 +1071,7 @@ output: HAT
 
 ### A good wrapper
 
-So far, `wrapped` takes one value. With the two stars from the last section, it lets every kind of call through, and hands it on as it came.
+So far, `wrapped` takes one value. With both kinds of star from the last section, it lets every kind of call through, and hands it on as it came.
 
 The other trouble is the name. Every function knows the name it was made with, and keeps it in `__name__`. For `ask`, that would now be `wrapped`. So there is [[wraps]], a decorator for wrappers. It copies the old name over.
 

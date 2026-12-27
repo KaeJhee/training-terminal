@@ -62,9 +62,9 @@ see: list, dict, return-value
 
 id: dict
 term: dict
-also: dicts, dictionary, dictionaries, curly brackets, .items() @ int.dict-comprehensions
+also: dicts, dictionary, dictionaries, curly braces, curly brackets, .items() @ int.dict-comprehensions
 section: intro.dicts
-def: Pairs of a key and a value, between curly brackets. The key is the label you look things up by. Writing to a key replaces its value, or adds the pair. .items() hands out both, pair by pair.
+def: Pairs of a key and a value, between curly braces. The key is the label you look things up by. Writing to a key replaces its value, or adds the pair. .items() hands out both, pair by pair.
 example:
   prices = {'tea': 2, 'soup': 5}
   prices['tea'] = 3
