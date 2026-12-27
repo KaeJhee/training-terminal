@@ -106,6 +106,10 @@ def install(items: dict, exam: dict, *, ready: bool = True, opened: bool = False
         if not (TREE / CONTENT / "books" / d.name).is_dir():
             shutil.rmtree(d)
             (TREE / "books" / f"glossary-{d.name}.json").unlink(missing_ok=True)   # its built file (E80)
+    for d in (TREE / CONTENT / "books").iterdir():      # the chapters of the other books link to tiers that are gone
+        if d.name != "cpp":
+            for f in (*d.glob("*.md"), TREE / "books" / f"book-{d.name}.json"):
+                f.unlink(missing_ok=True)
     for f in FIXTURE.glob("cpp/page-*.md"):
         write(CPP / f.name, f.read_text(encoding="utf-8"))
     write_json(CPP / "items.json", items)
