@@ -90,7 +90,7 @@ predict: The start is 100. Three thirsty lanes sit below me. This is my cup.
   answer: 103
   why: 100, 101 and 102 are for the three before me.
 choose: Who knows the start before the shuffle?
-  ( ) Every lane | They all have a 0 there, but one.
+  ( ) All lanes | They have a 0 there, all but one.
   (x) Only the one that did the atomic | Yes. The old number came back to it alone.
   ( ) Nobody | One lane went and asked.
 ```
