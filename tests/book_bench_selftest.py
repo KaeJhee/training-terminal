@@ -241,6 +241,8 @@ RUST = every_kind(
     value='let a = 7 / 2;   // 3', glossary_item='fn twice(n: i32) -> i32 { n + n }',
     scene=('let mut a = 7;\na += 1;', 'box a i32 7 new', 'box a i32 8 write'), no_code='fn twice(n i32) {}') + task_cells(
     'println!("{}", 4);', 'println!("{}", 44);', 'let 4;') + [
+    ('cell with a box that is given', True, '```widget cell id=aa\ntask: Do it.\ngiven: let mut n = 7;\nkey: n += 4;\n```'),
+    ('cell whose key does not fit the given box', False, '```widget cell id=aa\ntask: Do it.\ngiven: let n = 7;\nkey: n += 4;\n```'),
     ('error of the compiler', True, '```rust body id=aa error="borrow of moved value"\nlet a = String::from("x");\nlet b = a;\nprintln!("{a}{b}");\n```'),
     ('output under an error of the compiler', False, '```rust body id=aa error="borrow of moved value"\nlet a = String::from("x");\nlet b = a;\nprintln!("{a}{b}");\n```\n```output\nx\n```'),
     ('body with a warning', False, '```rust body id=aa\nlet v = vec![1, 2];\nv.len() == 2;\n```'),

@@ -669,7 +669,10 @@ def cell_rules(bench, w):
 def inside(bench, given, sig, code):
     if not given and sig in ('main()', 'void _q()'):
         return stands(bench, [], code)
-    lines = '\n'.join([*given, f'fn {sig} {{' if bench.track == 'rust' else f'{sig} {{', code, '}'])
+    head = f'fn {sig} {{' if bench.track == 'rust' else f'{sig} {{'
+    # In Rust a `let` stands inside a function only, so a given such as `let crabs = 6;` goes in with the answer.
+    boxes = [g for g in given if bench.track == 'rust' and not bench.ITEM.match(g)]
+    lines = '\n'.join([*(g for g in given if g not in boxes), head, *boxes, code, '}'])
     return stands(bench, [], lines, True)
 
 
