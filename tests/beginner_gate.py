@@ -629,7 +629,10 @@ class Cuda(Cpp):
             else:
                 pre, post = ['__global__ void inside() {', *given], ['}', 'int main() {}']
             r = self.run(pre, example, post, True)
-            if not r['ok']:
+            stops = (re.search(r'(?m)^error: *(.*)$', entry) or ['', ''])[1].strip()
+            if stops and (r['ok'] or stops not in r['error']):
+                bad.append(f'glossary {entry.split()[1]}: must stop with {stops!r}, got {r["error"] or "no error"}')
+            elif not stops and not r['ok']:
                 bad.append(f'glossary {entry.split()[1]}: the example stops: {r["error"]}')
         return bad
 
