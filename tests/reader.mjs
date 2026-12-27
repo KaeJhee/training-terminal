@@ -477,6 +477,8 @@ await part('T6', 'nothing is graded', async () => {
   check(/cpp_intro_01/.test(text) && /You have done this one\./.test(text) && await app(p, (a) => a.currentQ.id) === next, 'R24: done: a preview', text);
   await line(p, 'book cpp 5.4'); await title(p, 'One owner: std::unique_ptr');
   check(/cpp_exp_02 \(opens after Intermediate\)/.test(await p.textContent('.rd-page')) && !await p.$('[data-r-qid="cpp_exp_02"][tabindex]'), 'R24: locked: plain text that says why');
+  const locks = await p.$$eval('.rd-page [data-r-qid].is-locked', (l) => l.map((x) => [x.textContent, x.title]));
+  check(locks.length === 2 && locks[1][0] === 'cpp_exp_08' && locks.every((x) => x[1] === 'opens after Intermediate'), 'R24: a page says each reason once', locks);
   await clearScreen(p); await p.evaluate(() => window.__ghost.BookHost.goto('cpp_intro_05')); await gone(p);
   text = flat(await screen(p));
   check(/cpp_intro_05/.test(text) && /You are on question 2\. This one comes later\./.test(text), 'R24: open: a preview', text);
@@ -1692,10 +1694,11 @@ await part('SHIPPED', 'the page as built: what a learner meets when the C++ book
   check(await app(p, (a) => a.inputBuffer) === 'int bay_coun' && await app(p, (a) => a.currentQ.id) === 'cpp_intro_01', 'open: Esc comes back to the question with the typed text');
   check(!(await p.evaluate(() => window.__csp)).length, 'open: the policy of the page stops nothing', await p.evaluate(() => window.__csp));
   await p.context().close();
-  // Words of a locked track: no brackets inside brackets.
+  // Words of a locked track: the reason stands once, in a line of its own.
   const word = JSON.parse(fs.readFileSync(new URL('../books/glossary-cuda.json', import.meta.url), 'utf8')).entries.find((e) => e.q.length);
   p = await visit({ at: real, seed: false, hash: '#glossary/cuda/' + word.id }); await p.waitForSelector('.rd-page [data-r-qid]'); text = await p.textContent('.rd-page');
-  check(/\(CUDA unlocks after [^()]*; you are on [^()]*\)/.test(text) && !/\([^()]*\(/.test(text), 'R24: why a question is locked', text.slice(-300)); await p.context().close();
+  const shut = await p.$$eval('.rd-page .rd-shut', (l) => l.map((x) => x.textContent)), ids = await p.$$eval('.rd-page [data-r-qid]', (l) => l.map((x) => x.textContent));
+  check(shut.length === 1 && /^Locked for now: CUDA unlocks after [^()]* \(you are on [^()]*\)\. You can read on without it\.$/.test(shut[0]) && ids.every((x) => /^cuda_\w+ \(locked\)$/.test(x)) && !/\([^()]*\(/.test(text), 'R24: why a question is locked', [shut, ids]); await p.context().close();
   // A cold load of an address, and the second visit without a connection, with the real worker.
   p = await visit({ at: real, hash: '#book/cpp/' + BEG, serviceWorkers: 'allow' }); check(await shown(p) === 'What a variable is', 'open: an address');
   await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: WALL }).catch(() => p.reload()); await ready(p);

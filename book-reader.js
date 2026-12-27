@@ -374,11 +374,21 @@
     questions(col);
     return col;
   }
-  /** Questions named in the text (R24). A locked one is plain text. */
+  /** Questions named in the text (R24). A locked one is plain text. The page says each reason once:
+      that of a tier in brackets, that of a whole locked track in a line below the paragraph. */
   function questions(box) {
+    const told = new Set();
+    box.querySelectorAll('.rd-shut').forEach((n) => n.remove());
     box.querySelectorAll('[data-r-qid]').forEach((q) => {
       const s = host.questionState(q.dataset.rQid), locked = s.state === 'locked', text = q.dataset.rText || (q.dataset.rText = q.textContent);
-      q.textContent = text + (locked && s.why ? ` (${s.why.replace(/ \((.*)\)$/, '; $1')})` : '');
+      const why = locked && s.why, whole = why && !why.startsWith('opens after');
+      q.textContent = text + (whole ? ' (locked)' : why && !told.has(why) ? ` (${why})` : '');
+      if (whole && !told.has(why)) {
+        let at = q;
+        while (at.parentNode !== box) at = at.parentNode;
+        at.after(el('p', 'rd-k rd-shut', `Locked for now: ${why}. You can read on without it.`));
+      }
+      if (why) { told.add(why); q.title = why; } else q.removeAttribute('title');
       q.classList.toggle('is-locked', locked);
       if (locked) { q.removeAttribute('role'); q.removeAttribute('tabindex'); } else attrs(q, { role: 'link', tabindex: '0' });
     });
