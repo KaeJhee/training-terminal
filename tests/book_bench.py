@@ -48,6 +48,10 @@ class Bench:
     def same(self, got, text):
         return book.same(got['stdout'], text)
 
+    def as_page(self, text):
+        """What is printed, as the page shows it."""
+        return text
+
     def show(self, names):
         """Lines that print the values of `names`, each behind a line `@`."""
         return [self.PRINT % '"@"', *(self.PRINT % (n,) for n in names)]
@@ -157,6 +161,14 @@ class JavaScript(Bench):
 
     def show(self, names):
         return ['console.log("@");', *(f'console.log(({n} === null ? "null" : Array.isArray({n}) ? "array" : typeof {n}) + "\\t", {n});' for n in names)]
+
+    def same(self, got, text):
+        return super().same(got, text) or self.as_page(got['stdout']) == self.as_page(text)
+
+    def as_page(self, text):
+        """The page shows [1,2] and {"beds":2} where Node shows [ 1, 2 ] and { beds: 2 }: blanks and quote marks do not count there (BJ20)."""
+        bare = lambda x: re.sub(r'[ \t]*([\[\]{},:])[ \t]*', r'\1', re.sub(r'["\']', '', x)).strip()
+        return '\n'.join(bare(x) if re.search(r'[\[{]', x) else x.rstrip() for x in text.strip().split('\n'))
 
     def go(self, front, code, how):
         whole = '\n'.join([*front, code])
@@ -707,7 +719,8 @@ def item_rules(bench, row):
     name, code = it['id'], '\n'.join(it.get('code', []))
     if row['kind'] == 'predict':
         # `hat ⏎ coat` in an option: then the lines count, and not only the words.
-        quiet = in_lines if any('\n' in o['text'] for o in it.get('options', [])) else in_words
+        lines = in_lines if any('\n' in o['text'] for o in it.get('options', [])) else in_words
+        quiet = lambda text: lines(bench.as_page(text))
 
         def predict():
             said = quiet(it['expect'] if 'expect' in it else next(o['text'] for o in it['options'] if o.get('ok')))
@@ -826,9 +839,10 @@ def glossary_rule(bench, e):
             if not bench.holds(g, v):
                 return f"{n} is {' '.join(g.split())}, the comment says {v}"
     for v in (v for n, v in e['checks'] if not n):
-        if v not in out:
+        at = next((k for k, x in enumerate(out) if x == v or bench.as_page(x) == bench.as_page(v)), None)
+        if at is None:
             return f'the comment says that it prints {v!r}, it prints {r["stdout"]!r}'
-        out = out[out.index(v) + 1:]
+        out = out[at + 1:]
     return None
 
 
