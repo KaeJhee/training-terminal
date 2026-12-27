@@ -116,7 +116,7 @@ piece: } | the end | The office closes.
 
 ### Two floors, two memories
 
-Each side has a memory of its own. A number on Mrs Quill's desk is not in the hall, and no sorter can see it from there. Somebody has to carry a copy down. When the work is done, the result lies downstairs, and she cannot see that from her desk either. Somebody has to carry a copy up again.
+Each side has a memory of its own. A number on Mrs Quill's desk is not in the hall, and as a rule no sorter can see it from there. Somebody has to carry a copy down. When the work is done, the result lies downstairs, and she cannot see that from her desk either. Somebody has to carry a copy up again.
 
 ```widget scene id=upstairs-downstairs
 title: One number takes the stairs
@@ -611,7 +611,7 @@ The line itself runs upstairs. What it starts runs downstairs: 24 threads, and e
 
 How big should a team be? Often it has 64, 128 or 256 places. Ours are tiny, so that they fit in a picture. The number of teams then follows from the pile of letters, and chapter 2 does that sum.
 
-One more thing about `mail`. The note must lead to a row in the hall, not to one in the office. A sorter with a note to Mrs Quill's desk would run into the wall. How you get a row downstairs is a story for chapter 3. Until then you will meet `nullptr` here and there. It is a note that leads nowhere yet.
+One more thing about `mail`. The note has to lead to a row that the hall can reach, not to one in the office. A sorter with a note to Mrs Quill's desk would usually run into the wall. How you get a row downstairs is a story for chapter 3. Until then you will meet `nullptr` here and there. It is a note that leads nowhere yet.
 
 ### Teams first
 
@@ -869,6 +869,7 @@ So multiply first. A whole team is in front of you, not one person.
 ### Your turn
 
 ```widget cell id=own-slot
+title: Find her slot
 task: int skip counts the people in front already. Make an int called mine: skip plus this thread's place in its block.
 ctx: fn __global__ void _q(int skip)
 start: int
