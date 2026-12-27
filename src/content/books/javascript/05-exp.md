@@ -125,7 +125,7 @@ reject: class Minibar { constructor(bottles) { this.bottles = bottles } take() {
 reject: class Minibar { constructor(bottles) { this.bottles = bottles } take() { this.bottles -= 1 } } const bar = new Minibar(4); console.log(bar.bottles)
 reject: class Minibar { constructor(bottles) { this.bottles = bottles } take() { this.bottles -= 1 } } const bar = new Minibar(4); bar.take; console.log(bar.bottles)
 coach: function\s+take => In a class, a method has no function in front.
-coach: (^|[^.\w])take\(\)\s*;?\s*\n\s*console => Say whose bottle: bar.take()
+coach: (^|[^.\w])take\(\)\s*[;\n]\s*console => Say whose bottle: bar.take()
 coach: bar\.take(?!\s*\() => Without brackets nothing is called.
 coach: [{;\n]\s*bottles\s*(-|=) => Whose bottles? Put this. in front.
 coach: ^(?![\s\S]*bar\.take) => Nobody takes a bottle yet: bar.take()
@@ -1234,6 +1234,7 @@ reject: const guest = [4, 5, 0]; const weights = [2, -1, 3]; const bias = 1; con
 coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: guest\s*\*\s*weights => Two whole rows cannot be multiplied. Go place by place.
 coach: weights\[i\]\s*\+\s*bias => The bias is added once, not in every round.
+coach: guest\[\s*\w+\s*\]\s*(\*=|=[^=])[\s\S]*log\(\s*guest\s*\) => Those are the products. Add them up, and then his bias.
 coach: log\(\s*guest\s*\) => That prints the marks of the guest. First multiply each mark by its weight.
 coach: ^(?![\s\S]*bias[\s\S]*bias) => And his bias?
 miss: Three products, added up, plus one bias.

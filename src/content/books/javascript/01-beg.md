@@ -806,7 +806,7 @@ reject: const lift_works = false; if (lift_works) { console.log('going up') }
 reject: const lift_works = false; if (lift_works) { console.log('going up') } console.log('Take the stairs')
 reject: const lift_works = false; if (lift_works === 'false') { console.log('take the stairs') } else { console.log('going up') }
 reject: const lift_works = false; if lift_works { console.log('going up') } else { console.log('take the stairs') }
-coach: lift_works\s*=\s*true\s*\n => With true, going up is right. This task wants the answer for false.
+coach: (^|[;\n])\s*((const|let|var)\s+)?lift_works\s*=\s*true\b => With true, going up is right. This task wants the answer for false.
 coach: ^(?![\s\S]*\b[Ii]f\b) => Ask first: if, and lift_works in round brackets.
 coach: \bIf\b|\bElse\b => if and else take small letters.
 coach: if\s+[^(\s] => The question stands in round brackets.
@@ -820,7 +820,7 @@ miss: Fill this in: if (question) { line } else { other line }
 hint: Take the suitcase at the top of this section. Only the question and the words change.
 ```
 
-Now change `false` to `true`, and run it once more. The page still waits for the stairs and will say Not yet. Never mind. If the screen shows going up, your question works both ways.
+Now change `false` to `true`, and run it once more. The page still waits for the stairs. So if your question is right, it says Not yet. Never mind. If the screen shows going up, your question works both ways.
 
 You can now let a program choose between two roads.
 

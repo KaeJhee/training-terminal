@@ -395,7 +395,7 @@ reject: const carton = new Float32Array(6); for (let i = 0; i < 6; i++) { carton
 reject: const carton = new Float32Array(6); for (let i = 0; i < 6; i++) { carton[i] = i + 0.5 } console.log(carton[5]); console.log(carton.length * 4)
 reject: const carton = new Float32Array(6); for (let i = 0; i < 6; i++) { carton[i] = i / 2 } console.log(carton[5]); console.log(carton.length * 8)
 coach: \+\s*0?\.5 => Place 0 should hold 0. Take half of i.
-coach: =\s*i\s*\n => i goes in whole steps. Take half.
+coach: ^(?![\s\S]*\]\s*[*/]=)[\s\S]*=\s*i\s*[;\n}] => i goes in whole steps. Take half.
 coach: log\(\s*carton\.length\s*\) => That counts places. Each has 4 bytes.
 miss: Half of i in the loop, and 4 bytes for each place below.
 hint: carton.byteLength also knows the size.

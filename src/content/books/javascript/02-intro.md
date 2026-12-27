@@ -200,7 +200,8 @@ reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells.length - 1)
 reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells[-1])
 reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells[length - 1])
 coach: ^(?![\s\S]*console) => Nobody prints it yet.
-coach: 'kitchen'\s*,\s*['"] => You have added a bell. Is the last one on the screen? Then your line is right. This task wants kitchen.
+coach: bells\[\s*\d+\s*\] => That is a fixed number. Work it out from bells.length.
+coach: ["']kitchen["']\s*,\s*["'`]|bells\.push\( => You have added a bell. Is the last one on the screen? Then your line is right. This task wants kitchen.
 coach: log\(\s*["'] => In quote marks, that is only a text.
 coach: lenght|Length|LENGTH => Check how you spelt length.
 coach: length\s*\( => length takes no round brackets.
@@ -213,7 +214,7 @@ miss: In square brackets stands the length minus 1.
 hint: The last index is bells.length - 1
 ```
 
-Now add a fourth bell at the end, and run it again. The page still waits for kitchen, so it will say Not yet. But is the new bell on the screen? If you see kitchen, your index is a fixed number. Work it out from the length.
+Now add a fourth bell at the end, and run it again. The page still waits for kitchen. So if your line is right, it says Not yet, and you see the new bell. If you see kitchen, your index is a fixed number. Work it out from the length.
 
 You can now count an array and reach its end, and you know what `undefined` wants to tell you. Try <<qid:js_intro_07>>.
 
@@ -488,7 +489,7 @@ coach: toUpperCase(?!\s*\() => A method needs its round brackets: toUpperCase()
 coach: \(\)\s*["'!]|\+\s*! => The ! takes quote marks, and a plus in front of them.
 coach: \(\)\s*, => A comma puts a space in between. Use a plus.
 coach: ["'] +!|! +["'] => There is a space too many next to the !.
-coach: (^|\n)\s*notice\.toUpperCase\(\)\s*;?\s*\n => The capitals were made, and nobody kept them.
+coach: (^|[;\n])\s*notice\.toUpperCase\(\)\s*[;\n] => The capitals were made, and nobody kept them.
 coach: ^(?![\s\S]*!) => And the exclamation mark? Join it on with a plus.
 miss: Take notice.toUpperCase() and join '!' on with a plus.
 hint: First the capitals, then + '!'
@@ -752,7 +753,7 @@ coach: (early|late)\s*>=\s*18\s*\) => That prints true or false. Which word belo
 coach: ["'](Open|Shut|OPEN|SHUT|closed) => The two words are open and shut, in small letters.
 coach: log\(\s*(early|late)\s*\) => That prints the hour itself. Ask about it first.
 coach: ^(?![\s\S]*log[\s\S]*log) => One line for each hour.
-coach: ^(?![\s\S]*late[\s\S]*late)(?=[\s\S]*early[\s\S]*early)|log\([^\n]*late[^\n]*\n\s*console\.log\([^\n]*early => First early, then late.
+coach: ^(?![\s\S]*late[\s\S]*late)(?=[\s\S]*early[\s\S]*early)|log\([^\n;]*late[^\n;]*[;\n]\s*console\.log\([^\n;]*early => First early, then late.
 miss: First the question, then ? and one word, then : and the other.
 hint: early >= 18 is the first question.
 ```
@@ -865,7 +866,7 @@ step: Now the line can finish its own job.
   screen 135
 ```
 
-`return` also ends the function. Lines below it do not run, however good they are. Put what still has to happen above it. And keep the value on the same line as `return`, or `undefined` comes back.
+`return` also ends the function. Lines below it do not run, however good they are. Put what still has to happen above it. And start the value on the same line as `return`, or `undefined` comes back.
 
 Is one line worth a function? If you need it in three places, yes. And its name tells the reader what the sum is for. `nights * 45` keeps that to itself.
 
@@ -917,8 +918,8 @@ coach: Return => return takes a small letter.
 coach: function beds_for\(\s*\) => What comes in needs a box: rooms.
 coach: rooms\s*[x×X]\s*2|2\s*[x×X]\s*rooms => Times is a star: *
 coach: \*\* => One star is enough.
-coach: return\s*\n => The value has to stand on the same line as return.
-coach: return\s+rooms\s*;?\s*\n[\s\S]*return => The first return ends the function.
+coach: return\s*[;\n] => The value has to start on the same line as return.
+coach: return\s+rooms\s*[;\n][\s\S]*return => The first return ends the function.
 coach: log\(\s*beds_for\s*\) => Without brackets nothing is called.
 coach: log\(\s*beds_for\(\s*\) => Hand over a number: beds_for(12)
 coach: return\s*["']|log\(\s*["'] => In quote marks it is only a text.

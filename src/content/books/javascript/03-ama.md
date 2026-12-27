@@ -122,7 +122,7 @@ reject: const stairs = [14, 16, 11]; let tally = 0; for (let i = 0; i < 3; i++) 
 reject: const stairs = [14, 16, 11]; let tally = 0; for (let i = 0; i <= 3; i++) { tally += stairs[i] } console.log(tally)
 reject: const stairs = [14, 16, 11]; let tally = 0; for (let i = 1; i < 3; i++) { tally += stairs[i] } console.log(tally)
 reject: const stairs = [14, 16, 11]; let tally = 0; for (let i = 0; i < 3; i++) { tally += stairs } console.log(tally)
-coach: ^(?![\s\S]*\n[^\n/]*tally\s*(\+=|=\s*(tally|stairs))) => In the loop, something has to go into tally, with +=
+coach: ^(?![\s\S]*(^|\n)[^\n/]*tally\s*(\+=|=\s*(tally|stairs))) => In the loop, something has to go into tally, with +=
 coach: i\s*<=\s*(3|all|stairs) => With <= you walk one too far.
 coach: let\s+i\s*=\s*1 => The first element has index 0.
 coach: tally\s*(\+=|=\s*tally\s*\+)\s*i\b => That adds the index. You want the stairs at that index.
@@ -1281,10 +1281,12 @@ reject: const starters = ['soup']; const puddings = ['pie', 'figs']; console.log
 coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: starters\s*\+ => + makes a text out of it all.
 coach: ,\s*fish\s*, => fish is a text, so it needs quote marks.
-coach: log\(\s*\.\.\. => They need square brackets around them.
-coach: [\[,]\s*(starters|puddings)\b => That puts an array into the array. The three dots are missing.
+coach: log\(\s*(\.\.\.|starters\s*,) => They need square brackets around them.
+coach: (^|[;\n])\s*starters\.concat\([\s\S]*log\(\s*starters\s*\) => concat makes a new array, and nobody kept it.
+coach: [\[,]\s*(starters|puddings)\b|push\(\s*puddings\b => That puts an array into the array. The three dots are missing.
 coach: puddings\s*,\s*["']fish => The fish comes before the pudding.
-coach: log\(\s*starters\s*\) => That is the first course alone. Open new square brackets, and put all three in.
+coach: (const|let|var)\s+\w+\s*=\s*\[\s*\.\.\.[\s\S]*log\(\s*starters\s*\) => That is the first course alone. Print the new array.
+coach: ^(?![\s\S]*(\.\.\.|starters\s*(\.|\[)))[\s\S]*log\(\s*starters\s*\) => That is the first course alone. Open new square brackets, and put all three in.
 coach: ^(?![\s\S]*[Ff]ish) => And the fish?
 miss: In square brackets: starters, the fish, puddings. The arrays take three dots.
 hint: ...starters is the first part.

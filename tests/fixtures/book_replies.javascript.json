@@ -206,7 +206,10 @@
   "const lift_works = true\nif (lift_works) {\n  console.log('going up')\n} else {\n  console.log('take the stairs')\n}": "With true, going up is right. This task wants the answer for false.",
   "const lift_works = false\nif (lift_works) {\n  console.log(going up)\n} else {\n  console.log(take the stairs)\n}": "The words are a text, so they need quote marks.",
   "const lift_works = false\nif (lift_works); {\n  console.log('going up')\n} else {\n  console.log('take the stairs')\n}": "SyntaxError: U",
-  "const lift_works = false\nif (lift_works) {\n  console.log('going up')\n} else if {\n  console.log('take the stairs')\n}": "The question stands in round brackets."
+  "const lift_works = false\nif (lift_works) {\n  console.log('going up')\n} else if {\n  console.log('take the stairs')\n}": "The question stands in round brackets.",
+  "const lift_works = true;\nif (lift_works) {\n  console.log('going up');\n} else {\n  console.log('take the stairs');\n}": "With true, going up",
+  "let lift_works = true // today\nif (lift_works) {\n  console.log('going up')\n} else {\n  console.log('take the stairs')\n}": "With true, going up",
+  "const lift_works = true; if (lift_works) { console.log('going up') } else { console.log('take the stairs') }": "With true, going up"
  },
  "intro.arrays/first-guest": {
   "const corridor = ['Pettigrew', 'Bell', 'Reed']\nconsole.log(corridor[0])": "Yes",
@@ -266,21 +269,25 @@
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells[bells.length() - 1])": "length takes no round brackets.",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells(bells.length - 1))": "The index stands in square brackets.",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells[bells.length - 2])": "In square brackets stands the length minus 1.",
-  "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells[3])": "In square brackets stands the length minus 1.",
+  "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells[3])": "That is a fixed number.",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells)": "In square brackets stands the length minus 1.",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells.length[-1])": "In square brackets stands the length minus 1.",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells.last)": "In square brackets stands the length minus 1.",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log('bells[bells.length - 1]')": "In quote marks, that is only a text.",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells[bells.length - 1)": "SyntaxError: U",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells[bells.length + 1])": "In square brackets stands the length minus 1.",
-  "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells[1])": "In square brackets stands the length minus 1.",
+  "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells[1])": "That is a fixed number.",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells[bells.Length - 1])": "Check how you spelt length.",
   "const bells = ['desk', 'door', 'kitchen']\nconsole.log(bells-1)": "In square brackets stands the length minus 1.",
   "const bells = [\n  'desk', 'door', 'kitchen', 'attic'\n]\nconsole.log(bells[bells.length - 1])": "You have added a bell. Is the last one on the screen? Then your line is right. This task wants kitchen.",
   "const bells = [\n  'desk', 'door', 'kitchen', 'attic'\n]\nconsole.log(bells[2])": "Yes",
   "const bells = [\n  'desk', 'door', 'kitchen', 'attic'\n]\nconsole.log(bells.length)": "You have added a bell. Is the last one on the screen? Then your line is right. This task wants kitchen.",
   "const bells = [\n  'desk', 'door', 'kitchen'\n]\nbells[bells.length - 1]": "Nobody prints it yet.",
-  "const bells = [\n  'attic', 'desk', 'door', 'kitchen'\n]\nconsole.log(bells[bells.length - 1])": "Yes"
+  "const bells = [\n  'attic', 'desk', 'door', 'kitchen'\n]\nconsole.log(bells[bells.length - 1])": "Yes",
+  "const bells = ['desk', 'door', 'kitchen']\nbells.push('attic')\nconsole.log(bells[bells.length - 1])": "You have added a bell.",
+  "const bells = [\"desk\", \"door\", \"kitchen\", \"attic\"];\nconsole.log(bells[bells.length - 1]);": "You have added a bell.",
+  "const bells = ['desk', 'door', 'kitchen', 'attic']\nconsole.log(bells[3])": "That is a fixed number.",
+  "const bells = ['desk', 'door', 'kitchen', 'attic']\nconsole.log(bells[2])": "Yes"
  },
  "intro.objects/add-a-drawer": {
   "const guest = {\n  surname: 'Pettigrew',\n  years: 19,\n  room: 7\n}\nconsole.log(guest.room)": "Yes",
@@ -351,7 +358,8 @@
   "const notice = 'mind the step'\nconsole.log('notice.toUpperCase()!')": "In quote marks, notice is only a word.",
   "const notice = 'mind the step'\nconsole.log(notice.toLowerCase() + '!')": "The capitals come from notice.toUpperCase()",
   "const notice = 'mind the step'\nconsole.log(notice toUpperCase() + '!')": "SyntaxError: m",
-  "const notice = 'mind the step'\nconsole.log(notice + '!'.toUpperCase())": "That turns only the ! into capitals."
+  "const notice = 'mind the step'\nconsole.log(notice + '!'.toUpperCase())": "That turns only the ! into capitals.",
+  "const notice = 'mind the step'; notice.toUpperCase(); console.log(notice + '!');": "The capitals were made"
  },
  "intro.templates/room-card": {
   "const room = 7\nconst beds = 2\nconsole.log(`Room ${room} has ${beds} beds`)": "Yes",
@@ -434,7 +442,8 @@
   "const early = 17\nconst late = 18\nconsole.log(early >= 18 ? 'open' : 'shut')\nconsole.log(early >= 18 ? 'open' : 'shut')": "First early, then late.",
   "const early = 17\nconst late = 18\nconsole.log(late >= 18 ? 'open' : 'shut')\nconsole.log(early >= 18 ? 'open' : 'shut')": "First early, then late.",
   "const early = 17\nconst late = 18\nconsole.log(early >= 18 ? 'open' : 'shut', late >= 18 ? 'open' : 'shut')": "One line for each hour.",
-  "const early = 17\nconst late = 18\nconsole.log(early == 18 ? 'open' : 'shut')\nconsole.log(late == 18 ? 'open' : 'shut')": "Yes"
+  "const early = 17\nconst late = 18\nconsole.log(early == 18 ? 'open' : 'shut')\nconsole.log(late == 18 ? 'open' : 'shut')": "Yes",
+  "const early = 17; const late = 18; console.log(late >= 18 ? 'open' : 'shut'); console.log(early >= 18 ? 'open' : 'shut');": "First early"
  },
  "intro.functions/beds-for": {
   "function beds_for(rooms) {\n  return rooms * 2\n}\nconsole.log(beds_for(12))": "Yes",
@@ -457,7 +466,7 @@
   "function beds_for(rooms) {\n  return 'rooms * 2'\n}\nconsole.log(beds_for(12))": "In quote marks it is only a text.",
   "function beds_for(rooms) {\n  return room * 2\n}\nconsole.log(beds_for(12))": "ReferenceError",
   "function beds_for() {\n  return rooms * 2\n}\nconsole.log(beds_for(12))": "What comes in needs a box: rooms.",
-  "function beds_for(rooms) {\n  return\n  rooms * 2\n}\nconsole.log(beds_for(12))": "The value has to stand on the same line as return.",
+  "function beds_for(rooms) {\n  return\n  rooms * 2\n}\nconsole.log(beds_for(12))": "The value has to start on the same line as return",
   "function beds_for(rooms) {\n  return rooms * 2\nconsole.log(beds_for(12))": "SyntaxError: U",
   "function beds_for(rooms)\n  return rooms * 2\nconsole.log(beds_for(12))": "SyntaxError: U",
   "function beds_for(rooms) {\n  return rooms * 2\n}\nbeds_for(12)": "The last line has to print what comes back.",
@@ -471,7 +480,11 @@
   "function beds_for(rooms) {\n  return rooms * 2\n}\nconsole.log(bedsfor(12))": "ReferenceError",
   "function beds_for(rooms) {\n  return rooms\n  return rooms * 2\n}\nconsole.log(beds_for(12))": "The first return ends the function.",
   "function beds_for(rooms) {\n  return 24\nconsole.log(beds_for(12))": "SyntaxError: U",
-  "function beds_for(rooms) {\n  const beds = rooms * 2\n}\nconsole.log(beds_for(12))": "The function works it out, and tells nobody."
+  "function beds_for(rooms) {\n  const beds = rooms * 2\n}\nconsole.log(beds_for(12))": "The function works it out, and tells nobody.",
+  "function beds_for(rooms) {\n  return;\n  rooms * 2;\n}\nconsole.log(beds_for(12));": "The value has to start on the same line as return",
+  "function beds_for(rooms) {\n  return (\n    rooms * 2\n  )\n}\nconsole.log(beds_for(12))": "Yes",
+  "function beds_for(rooms) {\n  return rooms *\n    2\n}\nconsole.log(beds_for(12))": "Yes",
+  "function beds_for(rooms) { return rooms; return rooms * 2; } console.log(beds_for(12));": "The first return ends"
  },
  "ama.loops/all-the-stairs": {
   "const stairs = [14, 16, 11]\nconst all = stairs.length\nlet tally = 0\nfor (let i = 0; i < all; i++) {\n  tally += stairs[i]\n}\nconsole.log(tally)": "Yes",
@@ -502,7 +515,9 @@
   "const stairs = [14, 16, 11]\nlet tally = 0\nfor (let i = 1; i < 3; i++) {\n  tally += stairs[i]\n}\nconsole.log(tally)": "The first element has index 0.",
   "const stairs = [14, 16, 11]\nfor (let i = 0; i < 3; i++) {\n  let tally = 0\n  tally += stairs[i]\n}\nconsole.log(tally)": "ReferenceError",
   "const stairs = [14, 16, 11]\nlet tally = 0\nfor (let i = 0, i < 3, i++) {\n  tally += stairs[i]\n}\nconsole.log(tally)": "SyntaxError: I",
-  "const stairs = [14, 16, 11]\nlet tally = 0\nfor (let i = 0; i < 3; ) {\n  tally += stairs[i]\n}\nconsole.log(tally)": "no end after 8"
+  "const stairs = [14, 16, 11]\nlet tally = 0\nfor (let i = 0; i < 3; ) {\n  tally += stairs[i]\n}\nconsole.log(tally)": "no end after 8",
+  "const stairs = [14, 16, 11]; let tally = 0; for (let i = 0; i < 3; i++) { tally += i; } console.log(tally);": "That adds the index.",
+  "const stairs = [14, 16, 11]; let tally = 0; for (let i = 0; i < 3; i++) { tally = stairs[i]; } console.log(tally);": "= throws the old tally away."
  },
  "ama.best/quietest": {
   "const noise = [58, 31, 29, 72]\nlet low = noise[0]\nfor (const n of noise) {\n  if (n < low) {\n    low = n\n  }\n}\nconsole.log(low)": "Yes",
@@ -754,7 +769,16 @@
   "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nconsole.log([...starters, 'Fish', ...puddings])": "In square brackets: starters, the fish, puddings. The arrays take three dots.",
   "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nconsole.log([...starters, ...'fish', ...puddings])": "In square brackets: starters, the fish, puddings. The arrays take three dots.",
   "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nconst menu = [...starters, 'fish', ...puddings]": "Nobody prints it yet.",
-  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nconsole.log(starters, 'fish', puddings)": "That puts an array into the array. The three dots are missing."
+  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nconsole.log(starters, 'fish', puddings)": "They need square brackets",
+  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nstarters.push('fish')\nstarters.push(puddings)\nconsole.log(starters)": "That puts an array into the array.",
+  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nstarters.push('fish', puddings)\nconsole.log(starters)": "That puts an array into the array.",
+  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nstarters.push('fish')\nstarters.push(...puddings)\nconsole.log(starters)": "Yes",
+  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nstarters.push('fish')\nconsole.log(starters)": "In square brackets:",
+  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nstarters.push(...puddings)\nconsole.log(starters)": "And the fish?",
+  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nstarters.concat('fish', puddings)\nconsole.log(starters)": "concat makes a new array",
+  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nconst menu = [...starters, 'fish', ...puddings]\nconsole.log(starters)": "That is the first course alone. Print the new",
+  "let starters = ['soup']\nconst puddings = ['pie', 'figs']\nstarters = [...starters, ...puddings]\nconsole.log(starters)": "And the fish?",
+  "const starters = ['soup']\nconst puddings = ['pie', 'figs']\nconsole.log(starters);": "That is the first course alone. Open"
  },
  "ama.building/third-floor": {
   "const doors = Array.from(\n  { length: 6 }, (_, i) => 301 + i)\nconsole.log(doors)": "Yes",
@@ -1121,7 +1145,9 @@
   "const guest = [4, 5, 0]\nconst weights = [2, -1, 3]\nconst bias = 1\nlet tally = bias\nfor (let i = 0; i <= 3; i++) {\n  tally += guest[i] * weights[i]\n}\nconsole.log(tally)": "Three products, added up, plus one bias.",
   "const guest = [4, 5, 0]\nconst weights = [2, -1, 3]\nconst bias = 1\nlet tally = bias\nfor (let i = 0; i < 3; i++) {\n  tally += guest(i) * weights(i)\n}\nconsole.log(tally)": "TypeError: gue",
   "const guest = [4, 5, 0]\nconst weights = [2, -1, 3]\nconst bias = 1\nconsole.log(guest[0] * weights[0] + bias)": "Three products, added up, plus one bias.",
-  "const guest = [4, 5, 0]\nconst weights = [2, -1, 3]\nconst bias = 1\nlet tally = 0\nfor (let i = 0; i < 3; i++) {\n  tally += guest[i] * weights[i]\n}\ntally + bias\nconsole.log(tally)": "Three products, added up, plus one bias."
+  "const guest = [4, 5, 0]\nconst weights = [2, -1, 3]\nconst bias = 1\nlet tally = 0\nfor (let i = 0; i < 3; i++) {\n  tally += guest[i] * weights[i]\n}\ntally + bias\nconsole.log(tally)": "Three products, added up, plus one bias.",
+  "const guest = [4, 5, 0]\nconst weights = [2, -1, 3]\nconst bias = 1\nfor (let i = 0; i < 3; i++) {\n  guest[i] *= weights[i]\n}\nconsole.log(guest)": "Those are the products.",
+  "const guest = [4, 5, 0]\nconst weights = [2, -1, 3]\nconst bias = 1\nfor (let i = 0; i < 3; i++) {\n  guest[i] = guest[i] * weights[i]\n}\nconsole.log(guest)": "Those are the products."
  },
  "exp.loss/three-guesses": {
   "const shares = [0.9, 0.5, 0.1]\nfor (const s of shares) {\n  const penalty = -Math.log(s)\n  console.log(penalty.toFixed(2))\n}": "Yes",
@@ -1186,7 +1212,8 @@
   "class Minibar {\n  constructor(bottles) {\n    this.bottles = bottles\n  }\n  take() {\n    bottles = bottles - 1\n  }\n}\nconst bar = new Minibar(4)\nbar.take()\nconsole.log(bar.bottles)": "Whose bottles? Put this. in front.",
   "class Minibar {\n  constructor(bottles) {\n    this.bottles = bottles\n  }\n}\nconst bar = new Minibar(4)\nbar.take()\nconsole.log(bar.bottles)": "TypeError: bar",
   "class Minibar {\n  constructor(bottles) {\n    this.bottles = bottles\n  }\n  Take() {\n    this.bottles -= 1\n  }\n}\nconst bar = new Minibar(4)\nbar.take()\nconsole.log(bar.bottles)": "TypeError: bar",
-  "class Minibar {\n  constructor(bottles) {\n    this.bottles = bottles\n  }\n  take() {\n    this.bottles -= 1\n}\nconst bar = new Minibar(4)\nbar.take()\nconsole.log(bar.bottles)": "SyntaxError: U"
+  "class Minibar {\n  constructor(bottles) {\n    this.bottles = bottles\n  }\n  take() {\n    this.bottles -= 1\n}\nconst bar = new Minibar(4)\nbar.take()\nconsole.log(bar.bottles)": "SyntaxError: U",
+  "class Minibar { constructor(bottles) { this.bottles = bottles; } take() { this.bottles -= 1; } } const bar = new Minibar(4); take(); console.log(bar.bottles);": "Say whose bottle"
  },
  "exp.inheritance/and-a-bath": {
   "class Room {\n  constructor(beds) {\n    this.beds = beds\n  }\n  describe() {\n    return `${this.beds} beds`\n  }\n}\nclass Suite extends Room {\n  describe() {\n    return super.describe() +\n      ' and a bath'\n  }\n}\nconst nine = new Suite(2)\nconst ten = new Suite(3)\nconsole.log(nine.describe())\nconsole.log(ten.describe())": "Yes",
@@ -1458,7 +1485,9 @@
   "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] += 0.5\n}\nconsole.log(carton[5])\nconsole.log(carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below.",
   "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i / 2\n}\nconsole.log(carton[4])\nconsole.log(carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below.",
   "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i / 2\n}\nconsole.log(carton[5], carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below.",
-  "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i * 2\n}\nconsole.log(carton[5])\nconsole.log(carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below."
+  "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i * 2\n}\nconsole.log(carton[5])\nconsole.log(carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below.",
+  "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i;\n}\nconsole.log(carton[5]);\nconsole.log(carton.byteLength);": "i goes in whole steps.",
+  "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i;\n  carton[i] /= 2;\n}\nconsole.log(carton[5]);\nconsole.log(carton.length);": "That counts places."
  },
  "mas.wrapping/numbered": {
   "function counted(work) {\n  let calls = 0\n  return n => {\n    calls += 1\n    console.log(`Call ${calls}`)\n    return work(n)\n  }\n}\nconst twice = counted(n => n * 2)\ntwice(4)\ntwice(5)": "Yes",
