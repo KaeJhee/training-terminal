@@ -41,9 +41,11 @@ export function proseCode(track, text) {
   }
   for (const m of bare.matchAll(new RegExp(`(?:\\b(?:let|const|var|auto|mut|int|double|float|bool)\\s+)*\\b[A-Za-z_][\\w.]*(?:\\s*,\\s*[A-Za-z_]\\w*)*\\s*=\\s*(?=[^\\s=])${ends}`, 'g'))) cut(m[0], 1);
   for (const m of bare.matchAll(/\b[A-Za-z_][\w.:]*!?\((?:[^()\n]|\((?:[^()\n]|\([^()\n]*\))*\))+\);?/g)) out.add(m[0]);
+  // A whole function or type: from its first word to the last brace of the line.
+  if (track !== 'python') for (const m of bare.matchAll(/\b(?:__\w+__|template|constexpr|void|int|float|double|bool|auto|fn|pub|struct|class|enum|impl|async|function)\b[^\n;{]*\{[^\n]*\}/g)) out.add(m[0]);
   const count = (x, c) => x.split(c).length;
-  const semi = (x) => (track === 'python' ? [x] : [x.replace(/;?$/, ';')]);
-  return [...out].flatMap(semi).filter((x) => /[=(].*[\w)\]}'"]\s*;?$/.test(x) && !/\w\s[a-z]+\s[a-z]+\s[a-z]+$/.test(x) && '() [] {}'.split(' ').every(([a, b]) => count(x, a) === count(x, b)));
+  const semi = (x) => (track === 'python' ? [x] : x.endsWith('}') ? [x, x + ';'] : [x.replace(/;?$/, ';')]);
+  return [...out].flatMap(semi).filter((x) => /[=({].*[\w)\]}'"]\s*;?$/.test(x) && !/\w\s[a-z]+\s[a-z]+\s[a-z]+$/.test(x) && '() [] {}'.split(' ').every(([a, b]) => count(x, a) === count(x, b)));
 }
 
 /** { codes: [{ where, line, scope, code, whole, quoted }], texts: [{ where, line, text }] } of a dump.

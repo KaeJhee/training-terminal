@@ -111,7 +111,7 @@ also: test, tests, filter, condition
 section: beg.where
 def: The keyword that starts a test. The computer asks it for every row. A row with a yes stays in the answer, and a row with a no is left out.
 example:
-  SELECT model FROM vehicles
+  SELECT year FROM vehicles
   WHERE make = 'Honda';
 see: equals, row, clause-order
 
@@ -121,7 +121,7 @@ also: =, equal, is equal to
 section: beg.where
 def: The sign = in a test. It asks if two values are the same. The column stands on its left and the value you look for on its right.
 example:
-  SELECT name FROM customers
+  SELECT phone FROM customers
   WHERE id = 4;
 see: where, string-literal, number
 

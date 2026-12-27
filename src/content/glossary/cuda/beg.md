@@ -158,7 +158,7 @@ id: block-size
 term: blockDim
 also: blockDim.x, block size, threads per block
 section: beg.who-am-i
-def: Says how big a block is. `blockDim.x` is the number of threads in each block, and it is the same for every thread.
+def: Says how big a block is. `blockDim.x` is the count of threads in one block, and it is the same for every thread.
 example:
   int team_size = blockDim.x;
 see: block, block-index

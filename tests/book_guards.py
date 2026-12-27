@@ -506,6 +506,8 @@ def build_cases() -> None:
         bg.write(bg.CONTENT / rel, text)
     code, out = bg.build("--content", "tests/fixtures/book")
     check(code == 2, "--content without --dump-book is refused", out)
+    shutil.rmtree(bg.TREE / bg.CONTENT / "books" / "sql", ignore_errors=True)
+    (bg.TREE / bg.CONTENT / "glossary" / "sql" / "terms.json").unlink(missing_ok=True)
     sql = bg.CONTENT / "glossary" / "sql" / "beg.md"
     bg.write(sql, "id: where\nterm: WHERE\nsection: sql_beg_99\ndef: Keeps some rows.\nexample: SELECT 1;\n")
     code, out = bg.build("--check")

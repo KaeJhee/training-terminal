@@ -358,7 +358,7 @@ Two notes for writers. The guide tells programmers that they can ignore the SIMT
 
 ## 6. Glossary
 
-The rules are B20-B28. 92 entries, one part file per chapter: beg 20, intro 12, ama 17, int 13, exp 14, mas 16. The 17 entries of today's `glossary/cuda/beg.md` keep their ids, titles and aliases, because the beginner tier and the cards that already ship use them; section 9.3 says what changes in them.
+The rules are B20-B28. 92 entries, one part file per chapter: beg 20, intro 12, ama 17, int 13, exp 14, mas 16. The 17 entries of today's `glossary/cuda/beg.md` keep their ids, titles and aliases, because the beginner tier and the cards that already ship use them; their homes are book sections now.
 
 "Also" lists the concepts that an entry covers. `x @ s` means that concept x is taught later, in section s.
 
