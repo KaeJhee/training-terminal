@@ -2585,7 +2585,7 @@ def _lint_options(l: BegLint, where: str, item: dict, exam: bool) -> None:
         at = f"{where} option {k}"
         if not l.keys(at, o, ("text",), ("ok",) if exam else ("ok", "why")) or not l.text(f"{at} text", o["text"]):
             continue
-        text = " ".join(o["text"].split())
+        text = re.sub(r"[^\S\n]+", " ", o["text"]).strip()      # two lines are another output than one
         if text in seen:
             l("E77.1", at, "the same text as another option, spaces aside")
         seen.add(text)
@@ -2902,6 +2902,11 @@ def beg_item_texts(item: dict) -> list[str]:
     for b in item.get("blanks", []):
         out += [b["label"], b.get("miss", "")] + [w["say"] for w in b.get("wrong", [])]
     return [t for t in out if t]
+
+
+def _option_lines(text: str) -> str:
+    """An output of several lines in an option: `hat ⏎ coat` is two lines on the page (R96)."""
+    return re.sub(r"\s*⏎\s*", "\n", text)
 
 
 def _is_prose(option: str) -> bool:
@@ -4145,7 +4150,7 @@ class BookParser:
         for o in f.get("option", []):
             below = read_fields(l, f"{at} option", o.body, {"why": "1!"})
             text = o.value.removesuffix(" (x)")
-            choices = (choices or []) + [(text != o.value, text, below["why"][0].value if "why" in below else "")]
+            choices = (choices or []) + [(text != o.value, _option_lines(text), below["why"][0].value if "why" in below else "")]
         if choices is not None:
             right = [w for ok, _, w in choices if ok]
             if len(right) != 1 or any(k in f for k in ("answer", "accept", "wrong", "miss", "why")):
@@ -4249,7 +4254,7 @@ class BookParser:
                 m = re.fullmatch(r"\(( |x)\) (.+)", r[1]) if kind in ("choose", "predict") else None
                 if m:
                     bits = split_bar(m.group(2))
-                    choices.append((m.group(1) == "x", bits[0], bits[1] if len(bits) == 2 else ""))
+                    choices.append((m.group(1) == "x", _option_lines(bits[0]), bits[1] if len(bits) == 2 else ""))
                 else:
                     rest.append(r)
             f = read_fields(l, f"{at} {kind}", rest, CHECK_KEYS[kind])
@@ -4495,8 +4500,8 @@ def lint_first_use(l: BookLint, p: BookParser, entries: list[dict], planned: dic
     # An entry that still names a beginner item was there before the book; B23 asks for its section in the end.
     texts += [(e["section"], f"{e['file']}:{e['line']}", e["def"]) for e in entries if e["section"] in homes]
     for sid, where, text in texts:
-        # The address of a section link is not a text of the page: `ama.null` does not say "null".
-        bare = RE_TERM_LINK.sub(" ", RE_SEC_LINK.sub(lambda m: f" {m[3] or ''} ", text))
+        # A section link shows its text; the id behind it (`exp.classes`) is no word that a reader sees.
+        bare = RE_SEC_LINK.sub(lambda m: m.group(3) or " ", RE_TERM_LINK.sub(" ", text))
         prose = re.sub(r"`[^`]*`", " ", bare)      # a word like `std::move` counts in backticks too
         for w, eid, place, home, rx in rows:
             if place > homes.get(sid, 0) and rx.search(bare if re.search(r"[^a-z ]", w) else prose):

@@ -324,6 +324,7 @@ key:
 accept: SELECT name FROM clerks WHERE id IN (SELECT clerk_id FROM claims WHERE fee > 5);
 reject: SELECT k.name FROM clerks k WHERE EXISTS (SELECT 1 FROM claims c WHERE c.id = k.id AND c.fee > 5);
 expect: Odile Plum
+coach: \b[Cc]\.clerk\b => The column of the claims is called clerk_id.
 coach: ^(?![\s\S]*clerk_id) => It never asks whose claim it is.
 coach: [Nn][Oo][Tt]\s+([Ee][Xx]|[Ii][Nn]\b) => Those are the others.
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Only the name, please.

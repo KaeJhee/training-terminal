@@ -139,6 +139,7 @@ reject: SELECT * FROM finds WHERE thing = 'umbrella' AND colour = 'green';
 expect: 4 | 3
 coach: \b[Oo][Rr]\b => OR is happy with one yes. You need two.
 coach: ^\s*\w+\s+(?!id\s*,\s*station_id\s) => Show two columns: id, then station_id.
+coach: \bcolor\b => Write colour.
 coach: ^(?![\s\S]*\bcolour\b) => Where is the test for the colour?
 coach: ^(?![\s\S]*\bthing\b) => Every green thing? One has feathers.
 miss: Two whole tests, with AND between them.
@@ -805,6 +806,7 @@ reject: SELECT COUNT(worth) FROM finds WHERE station_id = 1;
 reject: SELECT MAX(worth) FROM finds WHERE station_id = 1;
 expect: 17
 coach: [Cc][Oo][Uu][Nn][Tt]\s*\( => That says how many, not how much.
+coach: \b[Ss][Uu][Mm]\s+worth => SUM takes the column in round brackets.
 coach: ^(?![\s\S]*(SUM|sum|Sum)\s*\() => Which tool adds up?
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => That is the sum of all finds.
 coach: [Ww][Hh][Ee][Rr][Ee]\s+id\b => id is the number of the find.
@@ -1038,6 +1040,7 @@ expect:
   Fennel Road | busy
   Crab End | quiet
   Tolling Halt | quiet
+coach: =[>] => Write >=.
 coach: >\s*2\b => That leaves out the 2 itself.
 coach: ^(?=[\s\S]*[Cc][Aa][Ss][Ee])(?![\s\S]*[Ee][Ll][Ss][Ee]) => Without ELSE, the others get NULL.
 coach: '(Busy|Quiet|BUSY|QUIET) => Letter for letter: busy, quiet.

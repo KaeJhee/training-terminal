@@ -48,6 +48,10 @@ class Bench:
     def same(self, got, text):
         return book.same(got['stdout'], text)
 
+    def as_page(self, text):
+        """What is printed, as the page shows it."""
+        return text
+
     def show(self, names):
         """Lines that print the values of `names`, each behind a line `@`."""
         return [self.PRINT % '"@"', *(self.PRINT % (n,) for n in names)]
@@ -93,6 +97,10 @@ class Python(Bench):
     def __init__(self, jobs=4):
         super().__init__(jobs)
         self.name = 'Python ' + sys.version.split()[0]
+
+    def repairs(self, lines, at):
+        """A line that should stand four spaces in is the mistake too."""
+        return [*super().repairs(lines, at), '\n'.join([*lines[:at], '    ' + lines[at], *lines[at + 1:]])]
 
     def show(self, names):
         return ['print("@")', *(f'print(type({n}).__name__, {n}, sep="\\t")' for n in names)]
@@ -153,6 +161,14 @@ class JavaScript(Bench):
 
     def show(self, names):
         return ['console.log("@");', *(f'console.log(({n} === null ? "null" : Array.isArray({n}) ? "array" : typeof {n}) + "\\t", {n});' for n in names)]
+
+    def same(self, got, text):
+        return super().same(got, text) or self.as_page(got['stdout']) == self.as_page(text)
+
+    def as_page(self, text):
+        """The page shows [1,2] and {"beds":2} where Node shows [ 1, 2 ] and { beds: 2 }: blanks and quote marks do not count there (BJ20)."""
+        bare = lambda x: re.sub(r'[ \t]*([\[\]{},:])[ \t]*', r'\1', re.sub(r'["\']', '', x)).strip()
+        return '\n'.join(bare(x) if re.search(r'[\[{]', x) else x.rstrip() for x in text.strip().split('\n'))
 
     def go(self, front, code, how):
         whole = '\n'.join([*front, code])
@@ -542,7 +558,8 @@ def bench_for(track, args, recorded):
 
 # ------------------------------------------------------------------ rules
 
-quiet = lambda text: ' '.join(str(text).split())
+in_words = lambda text: ' '.join(str(text).split())
+in_lines = lambda text: '\n'.join(in_words(x) for x in str(text).strip().split('\n'))
 # How `accept` may differ from what is printed: quote marks, and spaces at a comma, a bracket or an operator.
 plain = lambda text: re.sub(r"""\s*([^\w\s.])\s*""", r'\1', re.sub(r"""["'`]""", '', ' '.join(str(text).split())))
 
@@ -625,10 +642,9 @@ def scene_rule(bench, w, b, items):
                      if not bench.holds(g, p['value'], p['type'])) or None
 
 
-def typed(track):
-    """tests/fixtures/book_replies.<track>.json: {section/id of a `run` cell: {what a reader typed: the start
-    of the reply}}. "Yes" when it does the task, else the coach line, or the message if the code stops."""
-    f = book.ROOT / 'tests' / 'fixtures' / f'book_replies.{track}.json'
+def typed_by_readers(track):
+    """{section/cell: {what somebody typed: how the reply starts}}, as for the cells of C++ (tests/lib/book_cells.mjs)."""
+    f = ROOT / 'tests' / 'fixtures' / f'book_replies.{track}.json'
     return json.loads(f.read_text(encoding='utf-8')) if f.is_file() else {}
 
 
@@ -662,13 +678,13 @@ def cell_rules(bench, w):
         for k, code in enumerate(w.get('reject', []), 1):
             yield f'{name} reject {k}', lambda k=k, code=code: f'reject {k} does the task: {code!r}' if fits(bench.cell(code)) else None
 
-        def reply(code, says):
+        def reply(code, starts):
+            """What the reader sees (KINDS.cell in book-reader.js): Yes, a coach line, the error, or `miss`."""
             r = bench.cell(code)
-            got = ('Yes' if fits(r) else r['error'] if not r['ok'] else
-                   next((say for rx, say in d.get('coach', []) if re.search(rx, code)), d.get('miss', '')))
-            return None if got.startswith(says) else f'{code!r} gets {got!r}, a reader should see {says!r}'
-        for code, says in (typed(bench.track).get(name, {}) if d['expect'] else {}).items():
-            yield f'{name} typed', lambda code=code, says=says: reply(code, says)
+            got = 'Yes' if fits(r) else next((say for rx, say in d.get('coach', []) if re.search(rx, code)), None) or (d.get('miss', '') if r['ok'] else r['error'])
+            return None if got.startswith(starts) else f'[R81] {code!r} must get {starts!r}, got: {got!r}'
+        for k, (code, starts) in enumerate(typed_by_readers(bench.track).get(name, {}).items() if d['expect'] else (), 1):    # not `want`: `fits` reads that
+            yield f'{name} typed {k}', lambda code=code, starts=starts: reply(code, starts)
     else:
         given = ['\n'.join(d['given'])] if d['given'] else []
         for k, code in enumerate([d['key'], *d['accept']]):
@@ -702,6 +718,10 @@ def item_rules(bench, row):
     it, front = row['item'], [row['given']] if row['given'] else []
     name, code = it['id'], '\n'.join(it.get('code', []))
     if row['kind'] == 'predict':
+        # `hat ⏎ coat` in an option: then the lines count, and not only the words.
+        lines = in_lines if any('\n' in o['text'] for o in it.get('options', [])) else in_words
+        quiet = lambda text: lines(bench.as_page(text))
+
         def predict():
             said = quiet(it['expect'] if 'expect' in it else next(o['text'] for o in it['options'] if o.get('ok')))
             if row.get('asks'):
@@ -819,9 +839,10 @@ def glossary_rule(bench, e):
             if not bench.holds(g, v):
                 return f"{n} is {' '.join(g.split())}, the comment says {v}"
     for v in (v for n, v in e['checks'] if not n):
-        if v not in out:
+        at = next((k for k, x in enumerate(out) if x == v or bench.as_page(x) == bench.as_page(v)), None)
+        if at is None:
             return f'the comment says that it prints {v!r}, it prints {r["stdout"]!r}'
-        out = out[out.index(v) + 1:]
+        out = out[at + 1:]
     return None
 
 

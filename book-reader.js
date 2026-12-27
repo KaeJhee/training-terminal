@@ -692,7 +692,7 @@
     if (item.prompt.replace(/`/g, '') === ctx.head.querySelector('h3').textContent) q.firstChild.classList.add('rd-sr');   // the title of the widget says it
     const inputs = [], options = [], correct = item.options && item.options.find((o) => o.ok).text;
     /** Is an option words, or code? In a `predict` the right one is the exact output, or words about an error (B46). */
-    const about = (text) => /\berror\b|not compile|^Nothing/.test(text), words = (text) => (item.fmt === 'predict' ? about(text) || (prose(text) && (about(correct) || !prose(correct))) : prose(text));
+    const about = (text) => /\berror\b|not compile|^Nothing/.test(text), words = (text) => !text.includes('\n') && (item.fmt === 'predict' ? about(text) || (prose(text) && (about(correct) || !prose(correct))) : prose(text));
     let tries = 0, over = false;
     if (item.given) q.append(el('p', 'rd-k', 'This is there already:'), codeLines(item.given));
     if (item.h && !spot) q.append(codeLines(item.h));
@@ -729,7 +729,7 @@
     const gives = ctx.track === 'sql' ? 'The answer is ' : 'It prints ';
     /** The words for the right answer: what it prints, or which line it is. */
     const answer = () => (spot ? [`It is line ${item.answer}.`] : item.options ? (words(correct) ? rich(correct)
-      : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
+      : [item.fmt === 'predict' ? gives : 'It is ', attrs(el('code', correct.includes('\n') ? 'is-lines' : '', correct), { translate: 'no' })]) : fill ? ['One way to fill it.'] : [gives, attrs(el('code', '', String(item.expect)), { translate: 'no' })]);
     const it = spot || !end || item.fmt === 'predict' ? (spot ? 'This line' : item.options && words(correct) ? 'This is what happens' : ctx.track === 'sql' ? 'This comes back' : 'It prints this') : 'This one';
     const why = () => String(item.why).replace(/^Yes[.,!] (.)/, (m, c) => c.toUpperCase());
     const fixed = () => item.fix && el('p', '', 'Put right: ', attrs(el('code', '', item.fix), { translate: 'no' }));
@@ -933,7 +933,7 @@
     const right = () => { if (ctx.host.motion.level() === 'full') ctx.host.motion.flash(box.parentNode, 'up'); };
     let act, job = null, slow = 0;
     /** The words for an answer that does not do it: the first `coach` that fits, or `miss`. */
-    const hint = (code) => ((d.coach || []).find(([re]) => new RegExp(re).test(code)) || [])[1] || d.miss;
+    const coached = (code) => ((d.coach || []).find(([re]) => new RegExp(re).test(code)) || [])[1], hint = (code) => coached(code) || d.miss;
     if (d.form === 'vary') {
       const read = vary(ctx, d);
       act = () => {
@@ -973,7 +973,7 @@
         if (error) {
           // The message of an error may have several lines.
           const lines = error.split('\n').map((x) => x.trim()).filter(Boolean), said = t === 'python' ? lines.find((x) => /^[\w.]+(?:Error|Exception|Interrupt|Exit)(?::|$)/.test(x)) || lines[lines.length - 1] : lines[0];
-          tell(ctx, out, 'no', 'It stopped with an error', ...before, el('p', '', attrs(el('code', '', said || error), { translate: 'no' })), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
+          tell(ctx, out, 'no', 'It stopped with an error', ...before, el('p', '', attrs(el('code', '', said || error), { translate: 'no' })), coached(ran) && para('', coached(ran)), lines.length > 1 ? el('details', '', el('summary', '', 'The whole message'), samp(error)) : null, changed);
           return;
         }
         const sets = r.sets || [], shown = r.sets ? sets.flatMap(table) : before;
@@ -1125,6 +1125,7 @@
       rows[p.k === 'stack' || p.k === 'heap' ? p.k : planKey(p)].append(e);
     });
     layer.querySelectorAll('[data-r-k]').forEach((e) => at.set(e.dataset.rK, e));
+    Object.entries(plan.wide).forEach(([k, n]) => { if (at.has(k)) at.get(k).firstElementChild.style.minWidth = `calc(${n}ch + 20px)`; });   // 20px: its padding and border
     step.parts.filter((p) => p.k === 'label').forEach((p) => {
       const on = at.get(p.to), tag = named(el('span', 'rd-label' + p.marks.map((m) => ' is-' + m).join(''), p.name, p.marks.length ? el('small', '', p.marks.map((m) => MARK[m]).join(', ')) : null), p.name);
       let into = on.querySelector(':scope > .rd-tags');
@@ -1136,9 +1137,10 @@
   }
   const planKey = (p) => PARTS[p.k][0] || `${p.k} ${p.name || ''}`;
   function planOf(steps) {
-    const plan = [], sides = new Set();
+    const plan = [], sides = new Set(), wide = plan.wide = {};   // wide: the longest value of each place in a row, so it is as wide in every step (R104)
     steps.forEach((s) => s.parts.forEach((p) => {
       if (p.k === 'label') return;
+      if (p.k === 'row') p.cells.forEach(([v], i) => { const k = `${p.name}[${i}]`; wide[k] = Math.max(wide[k] || 0, v.length); });
       if (p.k === 'stack' || p.k === 'heap') sides.add(p.k);
       if (!plan.includes(planKey(p))) plan.push(planKey(p));
     }));

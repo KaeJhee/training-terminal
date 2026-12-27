@@ -110,6 +110,8 @@ def install(items: dict, exam: dict, *, ready: bool = True, opened: bool = False
         if d.name != "cpp":
             for f in (*d.glob("*.md"), TREE / "books" / f"book-{d.name}.json"):
                 f.unlink(missing_ok=True)
+            b = CONTENT / "books" / d.name / "book.json"    # a finished book may not miss its chapters
+            write(b, read(b).replace('"final": true', '"final": false'))
     for f in FIXTURE.glob("cpp/page-*.md"):
         write(CPP / f.name, f.read_text(encoding="utf-8"))
     write_json(CPP / "items.json", items)

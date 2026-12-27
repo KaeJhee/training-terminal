@@ -564,7 +564,8 @@ key:
 reject: SELECT * FROM stations WHERE platforms = 4;
 reject: SELECT name FROM stations;
 expect: Mirrow
-coach: \*|, => The pieces were fine. Only their order was not.
+coach: , => No comma there.
+coach: \* => The pieces were fine, not their order.
 coach: ^(?![\s\S]*platforms\s*=\s*4) => The test is not the one from the pieces.
 miss: What to see, where to look, the test.
 hint: The line with the column goes to the top.
@@ -643,9 +644,9 @@ key:
   WHERE platforms = 4;
 reject: SELECT id FROM stations WHERE platforms = 4;
 expect: Mirrow
-coach: \bid\b|\* => It runs. But the task asks which station, so show its name.
-coach: ^(?![\s\S]*platforms\s*=\s*4) => It runs. But the test is not the one from the task.
-coach: , => It runs. Now show only the name.
+coach: \bid\b|\* => The task asks which station, so show its name.
+coach: ^(?![\s\S]*platforms\s*=\s*4) => The test is not the one from the task.
+coach: , => Show only the name.
 miss: It runs. Now read the task again, word by word.
 hint: The message names one word. A letter is missing there.
 ```

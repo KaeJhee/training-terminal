@@ -114,13 +114,14 @@ async function check(d) {
 /** One thing broken at a time, with the rule that must be red. */
 const it = (d, id) => [...d.items, ...d.exam].find((x) => x.id === id);
 const swap = (d, page, a, b) => { if (!d.pages[page].includes(a)) throw new Error(`${page} has no ${a}`); d.pages[page] = d.pages[page].replace(a, b); };
+const word = (d, a, b) => { if (!d.glossary.includes(a)) throw new Error(`the glossary has no ${a}`); d.glossary = d.glossary.replace(a, b); };
 const BROKEN = [
   ['E94', 'a comment on a page that is not the result', (d) => swap(d, 'page-3.md', '// 91', '// 10')],
   ['E94', 'a page line that does not run', (d) => swap(d, 'page-4.md', "const mirror_count = 5", 'const mirror_count = 5 6')],
-  ['E94', 'a glossary example that stops', (d) => { d.glossary = d.glossary.replace('let rolls = 20', 'const rolls = 20'); }],
+  ['E94', 'a glossary example that stops', (d) => word(d, 'let towels = 20', 'const towels = 20')],
   ['E94', 'an example with `error:` that runs', (d) => { d.glossary = d.glossary.replace(/^example:\n(?: {2}.*\n)+/m, (x) => `${x}error: is not defined\n`); }],
   ['E94', 'the wrong option marked right', (d) => { const o = it(d, 'js_beg_02').options; delete o[1].ok; o[2].ok = true; }],
-  ['L-7', 'a core answer in the glossary', (d) => { d.glossary = d.glossary.replace("console.log('Bread')\n  console.log('Butter')", "console.log('Shop open')"); }],
+  ['L-7', 'a core answer in the glossary', (d) => word(d, "console.log('Sea view')\n  console.log('Low ceiling')", "console.log('Shop open')")],
   ['L-17', 'an item 10 of another shape', (d) => { it(d, 'js_beg_10').q.fallback_expected = "let tire_brand = 'Apex'"; }],
   ['L-17', 'two keys', (d) => { d.keys.js_beg_10 = "const tire_brand = 'Volta'"; }],
   ['L-18', 'a missing coach text', (d) => { it(d, 'js_beg_10').coach.splice(6, 1); }],
