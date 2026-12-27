@@ -131,7 +131,7 @@ println!("{} {}", mine, yours);
 
 The line in the middle is the same as in the last section. But a number copies itself. Now there are two 7s, and each box has its own. It is the same when you hand a number to a function. The function gets a copy, and you still have yours.
 
-Types that do this are called [[copy-trait|Copy]]. You know most of them: `i32`, `f64`, `usize`, `bool` and `char`. A `&str` is one too, because it is only a look at a text. What they have in common is that nothing of their own lies in the shed. So a copy is quick, and nobody has to clear up. A `Vec` and a `String` are not `Copy`, so they move.
+Types that do this are called [[copy-trait|Copy]]. You know most of them: `i32`, `f64`, `usize`, `bool` and `char`. A `&str` is one too, because it is only a look at a text. What they have in common is that nothing of their own lies in the shed. So a copy is quick, and nobody has to clear up. A `Vec` and a `String` are not `Copy`, so they move. You need not learn a list by heart. Ask what lies in the shed, and you have the answer.
 
 ```widget scene id=two-ways
 title: The same line, two outcomes
@@ -212,6 +212,10 @@ accept: let spare: String = String::from(&list);
 accept: let spare: String = format!("{}", list);
 accept: let spare: String = format!("{list}");
 accept: let spare: String = String::clone(&list);
+accept: let spare: String = String::from(list.clone());
+accept: let spare: String = (&list).clone();
+accept: let spare: String = list.as_str().to_string();
+accept: let spare: String = (list.clone());
 reject: let spare = list; => structure mismatch
 reject: let spare = &list; => structure mismatch
 reject: let spare = clone(list); => structure mismatch
@@ -223,8 +227,8 @@ coach: \bmut\b => Leave out mut.
 coach: =\s*list\s*;?\s*$ => That gives the text away. list needs its own.
 coach: =\s*&\s*list\s*;?\s*$ => That only looks at the same text.
 coach: =\s*"|from\s*\(\s*" => Take the text from list.
-coach: \.\s*copy\b => The word is clone.
-coach: clone\s*\(\s*list|=\s*clone => First list, then a dot.
+coach: \b(copy|Copy|Clone)\b => The word is clone.
+coach: =\s*clone => First list, then a dot.
 coach: clone\s*;?\s*$ => Round brackets follow clone.
 coach: :\s*&\s*str => A second text of your own is a String.
 coach: \)\s*$ => Only the ; is missing.
@@ -238,7 +242,7 @@ What this saved you from: a change to the second text that quietly changes the f
 
 ```checkpoint
 choose: Which of these does not copy itself?
-  ( ) An i32 | Plain numbers do copy themselves.
+  ( ) An i32 | Numbers copy themselves.
   ( ) A bool | It is small, and copies itself.
   (x) A String | Yes. Its text lies in the shed, so it moves.
 predict: What does this print?
@@ -250,16 +254,16 @@ predict: What does this print?
     let more = twice(crabs);
     println!("{} {}", crabs, more);
   answer: 8 16
-  why: The function got a copy. crabs still holds its 8.
+  why: The function got a copy.
 choose: What does `clone` do with a row?
-  (x) It makes a second one | Yes, and only because you have asked.
+  (x) It makes a second one | Yes, because you ask for it.
   ( ) It gives the row a second owner | One owner each, so there are two rows now.
-  ( ) It moves the row | Then the old box would be empty.
+  ( ) It moves the row | The old box keeps its row.
 ```
 
 ## Lend it to read {#int.borrowing}
 
-Marit's chart hangs on the wall, and the captains come in to read it. If each of them took it along, she would spend her days asking for it back. A function that only wants to look should not get your row for good either. So lend it.
+Marit's chart hangs on the wall, and the captains come in to read it. If each of them took it along, she would spend her days asking for it back. A function that only wants to look should not get your row for good either. So lend it. You know the sign for that already.
 
 ```rust item id=report
 fn report(row: &Vec<f64>) {
@@ -278,7 +282,7 @@ println!("{:?}", log);
 [2.5, 4.0]
 ```
 
-There are two `&` here, one on each side. In the head of the function, `&Vec<f64>` says: [[borrow-parameter|I only want to look]]. In the call, `&log` says: here you are, and I want it back. That is a [[shared-borrow|shared borrow]], or a loan to read. Inside the function, you use `row` as if the row were there. The dot follows the `&` by itself. When the function is done, the loan is over. The row was yours all the time, so the last line can still read it.
+There are two `&` here, one on each side. In the head of the function, `&Vec<f64>` says: [[borrow-parameter|I only want to look]]. It is a promise, and the compiler sees to it that the function keeps it. In the call, `&log` says: here you are, and I want it back. That is a [[shared-borrow|shared borrow]], or a loan to read. Inside the function, you use `row` as if the row were there. The dot follows the `&` by itself. When the function is done, the loan is over. The row was yours all the time, so the last line can still read it.
 
 ```widget scene id=loan follows=keep-the-log
 title: A look at the log
@@ -317,7 +321,7 @@ fixed: show(&pots);
 
 ### Any row will do
 
-There is a second way to write such a parameter, and most Rust people prefer it. This function looks for the deepest place. It walks through all places of the row, and keeps the best value so far.
+There is a second way to write such a parameter, and most Rust people prefer it. This function looks for the deepest place in the bay. It walks through all places of the row, and keeps the best value so far. That is the pattern of the running total, only with an `if` and without a sum.
 
 ```rust item id=deepest
 fn deepest(row: &[f64]) -> f64 {
@@ -349,7 +353,7 @@ because: fragment
 piece: fn deepest | the name | It finds the largest number.
 piece: (row: | the parameter | Its box is called row.
 piece: &[f64]) | the type | A loan of f64 values, side by side.
-piece: -> f64 | what comes out | A plain number, not a loan.
+piece: -> f64 | what comes out | A plain number.
 piece: { | the opening brace | The job begins.
 ```
 
@@ -373,11 +377,11 @@ code:
   let bay = [1.5, 5.5, 3.0];
   println!("{}", deepest(&bay));
 option: 5.5 (x)
-  why: Yes. An array fits a slice as well.
+  why: Yes, the largest.
 option: 1.5
   why: That is only the first one.
 option: Nothing, it is an error
-  why: A slice takes an array too.
+  why: An array fits as well.
 ```
 
 ```widget cell id=long-log
@@ -400,6 +404,9 @@ accept: fn is_long(log: &Vec<f64>) -> bool { return log.len() > 9; }
 accept: fn is_long(log: &[f64]) -> bool { return log.len() > 9; }
 accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() > 9 { true } else { false } }
 accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { true } else { false } }
+accept: fn is_long(log: &Vec<f64>) -> bool { (log.len() > 9) }
+accept: fn is_long(log: &Vec<f64>) -> bool { !(log.len() <= 9) }
+accept: fn is_long(log: &Vec<f64>) -> bool { let n = log.len(); n > 9 }
 reject: fn is_long(log: Vec<f64>) -> bool { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &mut Vec<f64>) -> bool { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &Vec<f64>) -> bool { log.len() > 9; } => structure mismatch
@@ -408,18 +415,18 @@ reject: fn is_long(log: &Vec<f64>) -> bool { log.len() >= 9 } => structure misma
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!is_long\b)\w+ => Letter for letter: is_long
 coach: &\s*mut => It only reads. A plain & will do.
+coach: &\s*log\s*: => Write log: &Vec<f64>
 coach: :\s*Vec => That takes the row for good. Put an & in front.
-coach: &\s*log\s*: => The & goes to the type: log: &Vec<f64>
 coach: \(\s*(?!log\b)\w+\s*: => Letter for letter: log.
 coach: Vec\s*(\)|<\s*i) => It holds f64 values: &Vec<f64>
 coach: >=\s*9\b|9\s*<= => Nine is not more than 9.
-coach: len\s*\(\s*\)\s*< => That is true for a short one.
+coach: len\s*\(\s*\)\s*<(?!=) => That is true for a short one.
 coach: len\b(?!\s*\() => len needs its round brackets.
 coach: \)\s*\{\s*(return\s+)?(log|9|if) => Announce the bool with ->
 coach: \{\s*log\s*\.\s*len\s*\(\s*\)\s*>\s*9\s*;\s*\} => That ; throws the answer away.
 coach: println => Hand the answer back instead.
 coach: \{[^}]*$ => Close the { with a }
-miss: The head with its &, -> bool, and one question.
+miss: A head with & and ->, then the question.
 hint: A question is a bool already.
 ```
 
@@ -429,22 +436,22 @@ What this saved you from: a function that keeps or empties a row which it was on
 
 ```checkpoint
 choose: `show(&pots)` is running. Who owns the row?
-  ( ) The function show | It only has a loan.
-  (x) Still pots | Yes. Lending does not change that.
-  ( ) Nobody, until show is done | The owner stays the owner during a loan.
+  ( ) The function show | It has a loan.
+  (x) Still pots | Yes, all the time.
+  ( ) Nobody, until show is done | There is always an owner.
 fill: Which sign lends the row, and does not give it away?
   code:
     let nets = vec![3, 1];
     let look = [[1]]nets;
     println!("{:?} {:?}", nets, look);
   blank: & | the sign
-  wrong: * => That one comes later, and does something else.
+  wrong: * => That does something else.
   wrong: && => One is enough.
   why: The & lends, and nets keeps its row.
 choose: Why do people like `&[f64]` better than `&Vec<f64>`?
-  ( ) It makes a copy, so it is safer | Neither of the two copies the row.
-  (x) It takes a Vec, an array or a part of either | Yes, all three fit.
-  ( ) It lets the function change the row | Both are for looking only.
+  ( ) It makes a copy, so it is safer | Neither of them copies it.
+  (x) It takes a Vec, an array or a part of either | Yes, all of them.
+  ( ) It lets the function change the row | Both only look.
 ```
 
 ## Lend it to change {#int.exclusive}
@@ -477,7 +484,7 @@ title: One pencil
 step: The last entry is wrong.
   line: 1
   row log 2.0 4.0
-step: correct gets the pencil. Nobody else touches the row now.
+step: correct gets the pencil. Nobody else touches the row.
   line: 2
   row log 2.0 4.0
   label "row in correct" -> log new write
@@ -522,7 +529,7 @@ code:
   top_up(&mut tanks);
   println!("{:?}", tanks);
 option: [5, 8]
-  why: It worked on your row, not on a copy.
+  why: It worked on your row.
 option: [15, 8] (x)
   why: Yes. The change stays.
 option: [15, 18]
@@ -544,6 +551,10 @@ accept: fn drop_first(log: &mut Vec<f64>) { let _ = log.remove(0); }
 accept: fn drop_first(log: &mut Vec<f64>) { log.drain(0..1); }
 accept: fn drop_first(log: &mut Vec<f64>) -> () { log.remove(0); }
 accept: fn drop_first(log: &mut Vec<f64>) { log.remove(0); return; }
+accept: fn drop_first(log: &mut Vec<f64>) { log.remove(0usize); }
+accept: fn drop_first(log: &mut Vec<f64>) { (*log).remove(0); }
+accept: fn drop_first(log: &mut Vec<f64>) { Vec::remove(log, 0); }
+accept: fn drop_first(log: &mut Vec<f64>) { let _old = log.remove(0); }
 reject: fn drop_first(log: &Vec<f64>) { log.remove(0); } => structure mismatch
 reject: fn drop_first(log: Vec<f64>) { log.remove(0); } => structure mismatch
 reject: fn drop_first(mut log: Vec<f64>) { log.remove(0); } => structure mismatch
@@ -553,15 +564,15 @@ reject: fn drop_first(log: mut &Vec<f64>) { log.remove(0); } => structure mismat
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!drop_first\b)\w+ => Letter for letter: drop_first
 coach: mut\s*& => Turn the two round: &mut
-coach: \(\s*mut\s+log\s*:\s*Vec|:\s*Vec => That takes the row for good. Write &mut Vec<f64>.
+coach: \(\s*mut\s+log\s*:\s*Vec|:\s*Vec => That takes the row for good. Write &mut Vec.
 coach: :\s*&\s*Vec => A plain & may only look.
-coach: :\s*&\s*mut\s*\[ => A slice cannot get shorter. Take &mut Vec<f64>.
+coach: :\s*&\s*mut\s*\[ => A slice cannot shrink. Take &mut Vec<f64>.
 coach: \(\s*(?!log\b)\w+\s*: => Letter for letter: log.
 coach: Vec\s*(\)|<\s*i) => It holds f64 values: Vec<f64>
 coach: ->\s*[a-zV&] => Nothing comes back, so no arrow.
-coach: remove\s*\(\s*1\s*\) => The first place is 0.
+coach: remove\s*\(\s*1\s*\) => Places start at 0.
 coach: remove\s*\(\s*\)|remove\s*\[ => remove(0) names the place.
-coach: \{\s*remove|\(\s*log\s*, => First log, then a dot.
+coach: \{\s*remove => First log, then a dot.
 coach: remove\s*\(\s*0\s*\)\s*\} => remove hands the value back. A ; behind it stops that.
 coach: \{[^}]*$ => Close the { with a }
 miss: A head with &mut Vec<f64>, and one line with remove.
@@ -575,7 +586,7 @@ What this saved you from: a row that changes while nobody at the call can see it
 ```checkpoint
 choose: Your own function is to change a row. Where does `mut` stand?
   ( ) In the call only | The box and the parameter need it too.
-  ( ) At the box and in the parameter | Nearly. The call says it as well.
+  ( ) At the box and in the parameter | The call says it as well.
   (x) At the box, in the parameter and in the call | Yes, three times.
 predict: What does this print?
   code:
@@ -595,7 +606,7 @@ spot: One line lends the wrong kind of loan. Which one?
     let mut tides = vec![6, 1];
     wipe(&tides);
   answer: 5
-  why: The function wants to change the row, and this loan is only for looking.
+  why: The function wants to change the row, and this loan only looks.
   fixed: wipe(&mut tides);
 ```
 
@@ -609,12 +620,12 @@ Here somebody writes while a reader is still busy:
 
 ```rust body id=pencil-too-early error="E0502 cannot borrow `chart` as mutable because it is also borrowed as immutable"
 let mut chart = vec![3, 5];
-let view = &chart;
+let view = &chart[0];
 chart.push(8);
-println!("{:?}", view);
+println!("{}", view);
 ```
 
-`view` wants to read once more, in the last line. In between, `push` changes the row. Remember the shelf: when it is full, the values are carried to a longer one. Then `view` would point at a place where nothing stands any more. So the compiler says no.
+`view` points at the first value, and wants to read it in the last line. In between, `push` changes the row. Remember the shelf: when it is full, the values are carried to a longer one. Then `view` would point at a place where nothing stands any more. So the compiler says no.
 
 ### When a loan is over
 
@@ -731,7 +742,7 @@ piece: fare + 2 | the sum | What comes out. No return, and no arrow.
 piece: ; | the end | The let is done here. The sum runs when you call it.
 ```
 
-Did you miss the types? A closure rarely needs them. Rust sees how you use it, and works them out.
+Did you miss the types? A closure rarely needs them. Rust sees how you use it, and works them out. If it cannot, write one behind the name, as in a function: `|fare: i32|`.
 
 ### It knows its surroundings
 
@@ -751,7 +762,7 @@ println!("{}", toll);
 
 Nobody has handed the `toll` over. There is no second name between the bars. The closure takes it from the surroundings, and that is called [[capture]]. As a rule, it only borrows what it needs. So `toll` is still there afterwards.
 
-Sometimes a note has to travel, away from the box that it reads. Then it should own its things. The word [[move-closure|move]] in front of the bars does that:
+Sometimes a note has to travel, away from the box that it reads. Then it should own its things. A loan would tie it to the box. The word [[move-closure|move]] in front of the bars does that:
 
 ```rust body id=packed-note
 let list = vec![4, 6, 2];
@@ -793,7 +804,7 @@ code:
   println!("{:?}", crew);
 answer: 4
 why: move has taken crew into the closure, so the box is empty.
-why 3: You may call a closure as often as you like, this one too.
+why 3: This closure may be called again and again.
 ```
 
 ### A note for the pot
@@ -809,17 +820,17 @@ code:
       full.map(|k| k * 2),
       empty.map(|k| k * 2));
 option: 12 0
-  why: The lid stays on, and an empty pot does not turn into a 0.
+  why: The lids stay on, and None is no 0.
 option: Some(12) None (x)
-  why: Yes. The rule runs in the full pot, and leaves the empty one alone.
+  why: Yes. The rule runs in the full pot only.
 option: Some(12) Some(0)
-  why: There is no k in the empty pot, so there is nothing to double.
+  why: There is nothing to double in an empty pot.
 ```
 
 ```widget cell id=deep-enough
 title: Deep enough?
 given: let limit = 3.0;
-task: Bind a variable named is_deep to a closure. It takes a depth m, of type f64, and says whether m is more than limit.
+task: Bind a variable named is_deep to a closure. It takes an f64 named m, and says whether m is more than limit.
 ctx: fn _q()
 closure: f64
 start: let is_deep =
@@ -831,6 +842,11 @@ accept: let is_deep = |m: f64| { m > limit };
 accept: let is_deep = |m: f64| limit < m;
 accept: let is_deep = move |m: f64| m > limit;
 accept: let is_deep = |m: f64| if m > limit { true } else { false };
+accept: let is_deep = |m: f64| (m > limit);
+accept: let is_deep = |m: f64| { return m > limit; };
+accept: let is_deep = |m: f64| { return m > limit };
+accept: let is_deep = |m: f64| { let deep = m > limit; deep };
+accept: let is_deep = (|m: f64| m > limit);
 reject: let is_deep = |m: f64| m < limit; => structure mismatch
 reject: let is_deep = |m: f64| m >= limit; => structure mismatch
 reject: let is_deep = m > limit; => structure mismatch
@@ -839,8 +855,8 @@ reject: let is_deep = |m: f64| limit; => structure mismatch
 reject: let is_deep = |m: f64| m > limit => missing `;`
 coach: ^\s*(fn|is_deep)\b => Start with the box: let is_deep =
 coach: \bmut\b => Leave out mut.
-coach: =\s*(move\s*)?\( => A closure has bars, no brackets: |m: f64|
-coach: =\s*m\b => What goes in stands between two bars first.
+coach: =\s*(move\s*)?\(\s*m => A closure has bars, no brackets: |m: f64|
+coach: is_deep\s*=\s*m\b => What goes in stands between two bars first.
 coach: m\s*<\s*limit|limit\s*>\s*m => That is true in shallow water.
 coach: >= => More than limit, so without the =
 coach: limit\s*\| => limit is there already. Only m goes in.
@@ -856,7 +872,7 @@ You can now write a closure, let it read its surroundings, and send it off with 
 ```checkpoint
 choose: What stands between the bars?
   (x) What goes in | Yes, like the parameters of a function.
-  ( ) The name of the closure | That is the name of its box, in front of the =.
+  ( ) The name of the closure | That stands in front of the =.
   ( ) What comes out | That stands behind the second bar.
 predict: What does this print?
   code:
@@ -864,11 +880,11 @@ predict: What does this print?
     let climb = |m| m + step;
     println!("{}", climb(climb(1)));
   answer: 11
-  why: The inner call gives 6, and the outer one adds 5 again.
+  why: The inner call gives 6, the outer one 11.
 choose: What does `move` in front of the bars do?
   ( ) It runs the closure at once | Only a call runs it.
-  ( ) It moves the closure to the shed | It is about what the closure uses.
-  (x) It gives the closure the things it uses | Yes. It owns them, and does not only borrow.
+  ( ) It moves the closure to the shed | It is about what it uses.
+  (x) It gives the closure the things it uses | Yes. It owns them now.
 ```
 
 ## Walking the row {#int.iterators}
@@ -990,6 +1006,10 @@ key:
       catch.iter().sum();
 accept: let kilos = catch.iter().sum::<f64>();
 accept: let kilos: f64 = catch.iter().copied().sum();
+accept: let kilos: f64 = catch.iter().cloned().sum();
+accept: let kilos: f64 = catch.into_iter().sum();
+accept: let walk = catch.iter(); let kilos: f64 = walk.sum();
+accept: let kilos: f64 = (catch.iter().sum());
 accept: let kilos: f64 = catch.iter().fold(0.0, |a, b| a + b);
 reject: let kilos = catch.iter().sum(); => needs its type here
 reject: let kilos: i32 = catch.iter().sum(); => should be `f64`
@@ -1001,7 +1021,7 @@ coach: ^\s*(kilos|catch)\b => Start with the box: let kilos
 coach: \bmut\b => Leave out mut.
 coach: :\s*i32 => The values have a point, so the sum is an f64.
 coach: catch\s*\.\s*sum => A row has no sum. First iter, then sum.
-coach: \bsum\s*\(\s*\w|=\s*(sum|iter)\b => First catch, then a dot.
+coach: =\s*(sum|iter)\b => First catch, then a dot.
 coach: \.\s*count => count tells you how many. You want how much.
 coach: iter\s*\.|(iter|sum)\s*;?\s*$ => Round brackets go behind iter and behind sum.
 coach: ^\s*let\s+kilos\s*= => sum has to know the kind of number: let kilos: f64 =
@@ -1054,7 +1074,7 @@ println!("{:?}", signs);
 ["4 kg", "6 kg"]
 ```
 
-Read it from left to right. `iter` walks along the row. [[iter-map|map]] uses your closure on each value, and passes on what comes out. `collect` picks up the results and puts them in a new row. `pots` stays as it was.
+Read it from left to right. `iter` walks along the row. [[iter-map|map]] uses your closure on each value, and passes on what comes out. `collect` picks up the results and puts them in a new row. `pots` stays as it was. The new row has as many values as the old one, for `map` drops nothing and adds nothing.
 
 ```widget scene id=stamp follows=paper-signs
 title: One pot, one sign
@@ -1096,7 +1116,7 @@ It builds, and nothing happens. Nobody has asked for the results, so the closure
 
 ### What the closure gets
 
-`iter` only lends. So `p` is not a number, but [[closure-reference|a look at one]]. Often you do not notice. For `p + 1` and for a hole in a text, Rust follows the `&` for you. For a comparison, it does not:
+`iter` only lends. So `p` is not a number, but [[closure-reference|a look at one]]. Often you do not notice. For `p + 1` and for a hole in a text, Rust follows the `&` for you. When you compare it with a plain number, it does not:
 
 ```rust body id=deep-or-not
 let depths = vec![2.5, 4.0];
@@ -1147,6 +1167,7 @@ accept: let ropes: Vec<f64> = depths.iter().map(|m| 0.5 + m).collect();
 accept: let ropes = depths.iter().map(|m| m + 0.5).collect::<Vec<f64>>();
 accept: let ropes: Vec<_> = depths.iter().map(|m| m + 0.5).collect();
 accept: let ropes: Vec<f64> = depths.into_iter().map(|m| m + 0.5).collect();
+accept: let ropes: Vec<f64> = depths.iter().map(|m| (m + 0.5)).collect();
 reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5); => structure mismatch
 reject: let ropes: Vec<f64> = depths.map(|m| m + 0.5).collect(); => structure mismatch
 reject: let ropes = depths.iter().map(|m| m + 0.5).collect(); => needs its type here
@@ -1155,12 +1176,13 @@ reject: let ropes: Vec<f64> = depths + 0.5; => structure mismatch
 reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect() => missing `;`
 coach: ^\s*(ropes|depths)\b => Start with the box: let ropes: Vec<f64> =
 coach: \bmut\b => Leave out mut.
+coach: \|\s*&?\w+\s*: => Leave out the type between the bars.
 coach: depths\s*\.\s*map => A row has no map. First comes iter().
 coach: depths\s*[+] => A row has no such sign. Use iter and map.
 coach: iter\s*\. => Round brackets go behind iter.
-coach: map\s*\(\s*[^|&\s] => map wants a closure, with its two bars.
-coach: \|\s*\{?\s*m\s*\* => Larger by 0.5, so add it.
-coach: ^(?![\s\S]*collect) => Nobody asks for the results yet. What fills a row?
+coach: map\s*\(\s*(?!depths)[^|&\s] => map wants a closure, with its two bars.
+coach: \|\s*\{?\s*\*?m\s*[*-] => Larger by 0.5, so add it.
+coach: ^(?![\s\S]*([cC]ollect|sum|vec!)) => Nobody asks for the results yet. What fills a row?
 coach: collect\s*;?\s*$ => Round brackets go behind collect.
 coach: ^\s*let\s+ropes\s*=(?![\s\S]*::) => collect must be told what to fill: Vec<f64>
 coach: \)\s*$ => Only the ; is missing.
@@ -1183,10 +1205,10 @@ fill: Which method puts the results in a new row?
         .[[1]]();
   blank: collect | the method
   wrong: sum => That would add them up to one number.
-  wrong: push => push adds one value to a row. Here a whole walk comes in.
+  wrong: push => push adds one value. Here comes a whole walk.
   why: collect walks to the end, and fills a new row.
 choose: `d` is a loan of a number, `&f64`. What is `*d`?
-  ( ) d times something | A * between two values multiplies. This one stands in front of one.
+  ( ) d times something | That * stands between two values.
   ( ) A second loan | That would be &d.
   (x) The number itself | Yes. The * goes from the loan to its value.
 ```
@@ -1294,9 +1316,9 @@ predict: What does this print?
   answer: 2
   why: Both 9s pass, and count says how many.
 choose: Why does the closure of `map` get one `&`, and that of `filter` two?
-  (x) filter lends what it got once more | Yes. It only asks, and wants the value back.
-  ( ) filter looks at two values at a time | One at a time, but through two loans.
-  ( ) && means "and" | Between two questions it does. In the bars, it is two loans.
+  (x) filter lends what it got once more | Yes. It only asks.
+  ( ) filter looks at two values at a time | One value, through two loans.
+  ( ) && means "and" | Between two questions, yes. Not here.
 ```
 
 ## Carrying a total along {#int.fold}
@@ -1314,7 +1336,7 @@ println!("{}", all);
 22
 ```
 
-[[iter-fold|fold]] takes two things. The first is the start, here the 10. The second is a closure with two parameters: what you carry, and the next value. What the closure gives back is what you carry to the next pot. The `&` stands only in front of the `k`, because the pots are borrowed. The basket is your own. The carried value has a grand name, the [[accumulator]].
+[[iter-fold|fold]] takes two things. The first is the start, here the 10 from yesterday. The second is a closure with two parameters: what you carry, and the next value. What the closure gives back is what you carry to the next pot. The `&` stands only in front of the `k`, because the pots are borrowed. The basket is your own. The carried value has a grand name, the [[accumulator]]. Often you see it as `acc`.
 
 ```widget scene id=carry follows=basket
 title: The basket goes along
@@ -1341,7 +1363,7 @@ step: all gets the basket.
   screen 22
 ```
 
-Would `sum` not do? For adding up from zero, yes, and then it is the better word. `fold` is for the rest: another start, a product, the largest of all. You choose the start, and you choose the rule. There is nothing magic about it: it is a `for` loop with a `mut` box, packed into one line.
+Would `sum` not do? For adding up from zero, yes, and then it is the better word. `fold` is for the rest: another start, a product, the largest of all. You choose the start, and you choose the rule. There is nothing magic about it. You could write a `mut` box called `basket`, and a `for` loop that adds to it. `fold` is the same walk, packed into one line, and nothing outside needs to change.
 
 An empty row is no trouble either. Then the start comes out.
 
@@ -1358,9 +1380,9 @@ code:
 option: 19
   why: Nothing is added here.
 option: 9 (x)
-  why: Yes. It carries the largest so far.
+  why: Yes, the largest so far.
 option: 6
-  why: At the 6, best is 9 already.
+  why: best is 9 already.
 ```
 
 ```widget cell id=fuel-left
@@ -1376,6 +1398,10 @@ accept: let left = trips.iter().fold(50, |fuel, t| fuel - t);
 accept: let left: i32 = trips.iter().fold(50, |fuel, &t| fuel - t);
 accept: let left: i32 = trips.iter().fold(50, |fuel, t| fuel - t);
 accept: let left = trips.iter().fold(50, |fuel, t| fuel - *t);
+accept: let left = trips.into_iter().fold(50, |fuel, t| fuel - t);
+accept: let left = trips.iter().copied().fold(50, |fuel, t| fuel - t);
+accept: let left = trips.iter().fold(50, |fuel, &t| (fuel - t));
+accept: let left = trips.iter().fold(50i32, |fuel, &t| fuel - t);
 reject: let left = trips.iter().fold(50, |fuel, &t| fuel + t); => structure mismatch
 reject: let left = trips.iter().fold(0, |fuel, &t| fuel - t); => structure mismatch
 reject: let left = trips.iter().fold(50, |fuel, &t| t - fuel); => structure mismatch
@@ -1385,13 +1411,13 @@ reject: let left = trips.iter().fold(50, |fuel, &t| fuel - t) => missing `;`
 coach: ^\s*(left|trips)\b => Start with the box: let left =
 coach: \bmut\b => Leave out mut.
 coach: trips\s*\.\s*fold => A row has no fold. First comes iter().
-coach: fold\s*\(\s*\| => The start goes first: 50, and a comma.
-coach: fold\s*\(\s*(?!50\b)\d => The tank starts at 50.
-coach: \|[^|]*\|[^|]*\+ => A trip takes fuel away.
-coach: \|\s*&?\w+\s*\| => Two names go between the bars.
+coach: fold\s*\(\s*\| => First the start: 50, and a comma.
+coach: fold\s*\(\s*(?!50(i32)?\b)\d => The tank starts at 50.
+coach: \|[^|]*\|[^|]*\+ => A trip takes fuel.
+coach: \|\s*&?\w+\s*\| => It needs two names.
 coach: \|\s*(\w+)\s*,\s*&?(\w+)\s*\|\s*\*?\2\s*-\s*\1 => Turn it round: fuel first.
 coach: \)\s*$ => Only the ; is missing.
-miss: fold( 50, a closure with two names and a minus )
+miss: fold( 50, a closure with a minus )
 hint: Look at the basket.
 ```
 
@@ -1399,9 +1425,9 @@ You can now carry a value along a row, with a start and a rule of your own. <<qi
 
 ```checkpoint
 choose: In `fold(10, |basket, &k| basket + k)`, what is the 10?
-  ( ) The number of steps | The row says how many steps there are.
-  (x) What you carry at the start | Yes, before the first value comes.
-  ( ) The largest sum that fits | There is no limit here.
+  ( ) The number of steps | The row decides.
+  (x) What you carry at the start | Yes, before the first value.
+  ( ) The largest sum that fits | There is none.
 predict: What does this print?
   code:
     let legs = vec![2, 3];
@@ -1409,7 +1435,7 @@ predict: What does this print?
         .fold(1, |a, &b| a * b);
     println!("{}", far);
   answer: 6
-  why: It starts at 1, then 1 * 2, then 2 * 3.
+  why: First 1 * 2, then 2 * 3.
 choose: The row is empty. What comes out of `fold(7, ...)`?
   (x) 7 | Yes. Nothing changes the start.
   ( ) 0 | The start is yours to choose.

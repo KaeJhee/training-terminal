@@ -13,7 +13,7 @@ println!("{:?}", pots);
 [4, 6]
 ```
 
-`Vec::new()` makes an [[empty-vec|empty row]]. Read the two colons as "of": the `new` of `Vec`. No row is there yet that you could ask, so you ask the type itself. A function that belongs to a type and stands behind its `::` is called an [[associated-function|associated function]].
+`Vec::new()` makes an [[empty-vec|empty row]], and `pots` is its box. Read the two colons as "of": the `new` of `Vec`. No row is there yet that you could ask, so you ask the type itself. A function that belongs to a type and stands behind its `::` is called an [[associated-function|associated function]].
 
 In the next line, there is a row. Now you can talk to it: "pots, take a 4." The [[dot-operator|dot]] says whom you mean. A function that you call on a value, with a dot, is a [[method]]. You know the dot from tuples, where `buoy.1` fetched a value. With round brackets behind the name, it calls a method instead.
 
@@ -66,7 +66,7 @@ code:
   trips.push(5);
   println!("{:?}", trips);
 option: [5, 8, 3]
-  why: Each push goes to the end, not to the front.
+  why: Each push goes to the end.
 option: [8, 5]
   why: The 3 was there first, and it stays.
 option: [3, 8, 5] (x)
@@ -86,26 +86,29 @@ accept: pots.extend([6, 2]);
 accept: pots.extend(vec![6, 2]);
 accept: pots.append(&mut vec![6, 2]);
 accept: pots.insert(1, 6); pots.insert(2, 2);
+accept: pots.extend(&[6, 2]);
+accept: pots.extend_from_slice(&[6, 2]);
+accept: for k in [6, 2] { pots.push(k); }
 reject: pots.push(6, 2); => structure mismatch
 reject: pots.push(2); pots.push(6); => structure mismatch
 reject: pots::push(6); pots::push(2); => structure mismatch
 reject: pots[1] = 6; pots[2] = 2; => structure mismatch
 reject: push(6); push(2); => structure mismatch
 reject: pots.push(6); pots.push(2) => missing `;`
-coach: ^\s*let\b => The row is there. Start with its name.
+coach: ^\s*let\b => Start with the name of the row.
 coach: ::\s*push => pots is a value, so it takes a dot.
 coach: (^|;)\s*push => Whom do you mean? pots, then a dot.
 coach: pots\s*\[ => That place does not exist yet. Use push.
-coach: push\s*(=|\d) => The value goes in round brackets.
+coach: push\s*(=|\[|\d) => The value goes in round brackets.
 coach: push\s*\([^()]*, => push takes one value at a time.
 coach: pots\s*(\+|=) => A row has no such sign. Use push.
-coach: "\s*\d => Leave the quotes out.
+coach: "\s*\d => No quotes.
 coach: push\s*\(\s*2\s*\)[\s\S]*push\s*\(\s*6 => First the 6, then the 2.
 coach: \)\s*(\n\s*)?pots => The first line needs its own ;
 coach: ^\s*pots\s*\.\s*push\s*\(\s*6\s*\)\s*;?\s*$ => Now the 2, on a line of its own.
 coach: push\s*\(\s*2\s*\)\s*$ => Only the last ; is missing.
-miss: Two lines, each with pots, a dot, push and one value.
-hint: Look at the lines below Vec::new().
+miss: Two lines: pots, a dot, push, one value.
+hint: Look below Vec::new().
 ```
 
 You can now start with an empty row, let it grow, and tell `::` from the dot. That is what <<qid:rs_ama_01>> asks for. In <<qid:rs_int_02>>, a function does the pushing.
@@ -113,7 +116,7 @@ You can now start with an empty row, let it grow, and tell `::` from the dot. Th
 ```checkpoint
 choose: What stands in front of `::`, and what in front of the dot?
   (x) A type, and then a value | Yes. Vec::new(), but pots.push(6).
-  ( ) A value, and then a type | Turn it round, and you have it.
+  ( ) A value, and then a type | It is the other way round.
   ( ) It is a matter of taste | At Vec::new() there is no value yet, only the type.
 predict: What does this print?
   code:
@@ -125,9 +128,9 @@ predict: What does this print?
   answer: [5, 1, 5]
   why: Three pushes, three values, one 5 at each end.
 choose: Where does `push` put the new value?
-  ( ) At the start | Then the others would all have to move up.
+  ( ) At the start | The others would have to move up.
   (x) At the end | Yes, behind the last one.
-  ( ) In the place of the last value | Nothing is replaced. The row gets longer.
+  ( ) In the place of the last value | Nothing is replaced.
 ```
 
 ## How many, and the last one {#ama.counting}
@@ -239,6 +242,12 @@ accept: let end: usize = pots.len() - 1; let last: i32 = pots[end];
 accept: let place: usize = pots.len() - 1; let last: i32 = pots[place];
 accept: let n: usize = pots.len(); let last: i32 = pots[n - 1];
 accept: let len: usize = pots.len(); let last: i32 = pots[len - 1];
+accept: let last_place: usize = pots.len() - 1; let last: i32 = pots[last_place];
+accept: let last_index: usize = pots.len() - 1; let last: i32 = pots[last_index];
+accept: let i: usize = pots.len() - 1; let last: i32 = pots[i];
+accept: let last: i32 = pots[pots.len() - 1usize];
+accept: let last: i32 = pots[(pots.len() - 1)];
+accept: let last: i32 = (pots[pots.len() - 1]);
 reject: let last = pots[2]; => structure mismatch
 reject: let last = pots[pots.len()]; => structure mismatch
 reject: let last = pots.len() - 1; => structure mismatch
@@ -251,8 +260,8 @@ coach: \bmut\b => Leave out mut.
 coach: \[\s*2\s*\] => Right today. Let len find the place.
 coach: \[\s*-\s*1 => No place is below 0. Start from pots.len()
 coach: len\s*\(\s*pots|\bpots\s*\.\s*len\b(?!\s*\()|\[\s*len\b|=\s*len\b|\.\s*(length|size|count)\b => Write pots.len()
-coach: \[\s*pots\s*\.\s*len\s*\(\s*\)\s*\] => That is one step past the end.
 coach: \.\s*len\s*\(\s*\)\s*\]\s*-\s*1 => The - 1 goes inside the square brackets.
+coach: \[\s*pots\s*\.\s*len\s*\(\s*\)\s*\] => That is one step past the end.
 coach: =\s*pots\s*\.\s*len\s*\(\s*\)\s*-\s*1\s*;?\s*$ => That is the place. Now fetch the value there.
 coach: pots\s*\(\s*pots => A place goes in square brackets.
 coach: \.\s*(last|first|get)\b => Here, use len.
@@ -389,6 +398,9 @@ accept: let sign: String = format!("{place} is open");
 accept: let sign: String = format!("{0} is open", place);
 accept: let sign: String = format!("{} {}", place, "is open");
 accept: let sign: String = format!("{} is {}", place, "open");
+accept: let sign: String = format!("{}{}", place, " is open");
+accept: let sign: String = format!("{} is open", &place);
+accept: let sign: String = (format!("{} is open", place));
 reject: let sign = format!("Pinch is open"); => structure mismatch
 reject: let sign = "{} is open", place; => structure mismatch
 reject: let sign = println!("{} is open", place); => structure mismatch
@@ -402,7 +414,8 @@ coach: :\s*(&\s*str|str|string)\b => The type is String.
 coach: \bformat\s*\( => The ! is missing: format!
 coach: String::from|to_string => Here, build it with format!
 coach: "\s*Pinch => The name should come from the box.
-coach: "\s*place => In quotes, place is only letters. It needs a hole.
+coach: "place => In quotes, place is only letters.
+coach: "\s+place => A comma goes in front of place.
 coach: \}is|\}\s{2} => One space goes behind the hole.
 coach: Is|Open|\. *" => Letter for letter: is open
 coach: \{\}[^"]*"\s*\) => Nothing fills the hole.
@@ -506,6 +519,7 @@ task: Bind a variable named pot to the empty pot. Its type is Option<i32>. Write
 start: let pot
 key: let pot: Option<i32> = None;
 accept: let pot: Option<i32> = Option::None;
+accept: let pot: Option<i32> = (None);
 needs: : Option<i32>
 reject: let pot = None; => Option
 reject: let pot: Option<i32> = none; => structure mismatch
@@ -564,7 +578,7 @@ if let Some(kilos) = pot {
 12 coins
 ```
 
-This is [[if-let|if let]]. Read it aloud: "If pot is a Some, call what is in it kilos, and do these lines." Tap the pieces.
+This is [[if-let|if let]]. Read it aloud: "If pot is a Some, call what is in it kilos, and do these lines." There are quite a few signs in that line. Tap the pieces.
 
 ```widget anatomy id=lid-pieces
 code: if let Some(kilos) = pot {
@@ -675,7 +689,8 @@ accept: let sold: i32 = match pot { None => 0, Some(k) => 2 * k };
 accept: let sold: i32 = match pot { Some(k) => k * 2, _ => 0 };
 accept: let sold: i32 = match pot { Some(k) => k + k, None => 0 };
 accept: let sold: i32 = match pot { Some(k) => { k * 2 } None => { 0 } };
-coach: ^\s*match\b => Start with the box: let sold =
+accept: let sold: i32 = match pot { Some(k) => (k * 2), None => 0 };
+coach: ^\s*(match|sold)\b => Start with the box: let sold =
 coach: \bmut\b => Leave out mut.
 coach: =\s*if\b => Here, take a match.
 coach: match\s*\( => It works, but Rust warns about the brackets.
@@ -711,9 +726,9 @@ predict: What does this print?
   answer: back to sea
   why: The shape does not fit, so the braces are skipped.
 choose: When is `Some(_)` enough?
-  ( ) When the pot is empty | An empty one is None.
+  ( ) When the pot is empty | That one is None.
   (x) When you do not need the value itself | Yes. You know that there is one.
-  ( ) When you do not know its type | Rust knows the type either way.
+  ( ) When you do not know its type | Rust knows the type anyway.
 spot: This match forgets a case. Which arm should be another one?
   code:
     let mail = Some(4);
@@ -763,7 +778,7 @@ step: unknown is empty. So the spare steps in.
   screen 2
 ```
 
-Choose the spare with care. Two people on the quay is a fair guess. A water depth of 0 because nobody has measured is a lie, and the next line will believe it. If no spare is honest, open the pot with a `match`.
+Choose the spare with care, for nobody will see later that it was one. Two people on the quay is a fair guess. A water depth of 0 because nobody has measured is a lie, and the next line will believe it. If no spare is honest, open the pot with a `match`.
 
 ### The gamble
 
@@ -810,6 +825,8 @@ start: let crew =
 key: let crew: i32 = answer.unwrap_or(2);
 accept: let crew: i32 = Option::unwrap_or(answer, 2);
 accept: let crew: i32 = answer.unwrap_or(2i32);
+accept: let crew: i32 = answer.unwrap_or(2_i32);
+accept: let crew: i32 = (answer.unwrap_or(2));
 reject: let crew = answer.unwrap(); => structure mismatch
 reject: let crew = answer.unwrap_or(); => structure mismatch
 reject: let crew = answer.unwrap_or(Some(2)); => structure mismatch
@@ -818,13 +835,13 @@ reject: let crew = answer.unwrap_or(3); => structure mismatch
 reject: let crew = answer.unwrap_or(2) => missing `;`
 coach: ^\s*(crew|answer)\b => Start with the box: let crew =
 coach: \bmut\b => Leave out mut.
-coach: \bmatch\b|\bif\b => That can be done, but take unwrap_or here.
+coach: \bmatch\b|\bif\b => Here, take unwrap_or.
 coach: \.\s*(unwrap|expect)\s*\( => That stops when nobody answered. Take unwrap_or.
 coach: unwrap_or\s*\(\s*Some => The spare is a plain number.
 coach: unwrap_or\s*\(\s*\) => The spare goes in the brackets.
 coach: unwrap_or\s*\(\s*answer|=\s*unwrap_or => First answer, then a dot.
 coach: unwrap\s+or|unwrapor|unwrap-or|unwrapOr => One word, with a _ in the middle: unwrap_or
-coach: unwrap_or\s*\(\s*(?!2\b)\d+ => The task says that the spare is 2.
+coach: unwrap_or\s*\(\s*(?!2(_?i32)?\b)\d+ => The task says that the spare is 2.
 coach: "\s*2 => Leave the quotes out.
 coach: unwrap_or\s*\d => The spare goes in round brackets.
 coach: \)\s*$ => Only the ; is missing.
@@ -948,6 +965,8 @@ key:
   let third: Option<&f64> =
       depths.get(2);
 accept: let third: Option<&f64> = depths.get(2usize);
+accept: let third: Option<&f64> = depths.iter().nth(2);
+accept: let third: Option<&f64> = (depths.get(2));
 reject: let third = depths.get(3); => structure mismatch
 reject: let third = depths[2]; => structure mismatch
 reject: let third = depths.get[2]; => structure mismatch
@@ -958,8 +977,8 @@ coach: ^\s*(third|depths)\b => Start with the box: let third =
 coach: \bmut\b => Leave out mut.
 coach: get\s*\(\s*3\s*\) => That is the fourth. Count from 0.
 coach: =\s*&?\s*depths\s*\[ => A short row would stop that. Use get.
-coach: get\s*\[ => get is a method, so it takes round brackets.
-coach: get\s*\(\s*depths|=\s*get\b => First depths, then a dot.
+coach: get\s*(\[|\d) => get takes round brackets.
+coach: get\s*\(\s*depths\s*,|=\s*get\b => First depths, then a dot.
 coach: unwrap => Leave the lid on.
 coach: \.\s*(first|last)\b => That is one end of the row. Use get.
 coach: get\s*\(\s*\) => Which place? It goes in the brackets.
@@ -1015,7 +1034,7 @@ Ok(20)
 Err("closed")
 ```
 
-A [[result|Result]] has two shapes, as an `Option` has. `Ok` holds the good answer. `Err` is short for error, and holds [[error-value|the reason]]. Here that is a text of your own, so `String::from` makes one. Between the angle brackets stand both types, the good one first. So read `Result<i32, String>` as "an i32, or a String that says why not".
+A [[result|Result]] has two shapes, as an `Option` has. `Ok` holds the good answer. `Err` is short for error, and holds [[error-value|the reason]]. Here that is a text of your own, so `String::from` makes one. Between the angle brackets stand both types, the good one first. So read `Result<i32, String>` as "an i32, or a String that says why not". It is always one of the two, and never both.
 
 On day 7, nobody works at the mill. There, `return` hands back the `Err` at once. The function is over, and the last line does not run. This is called an [[early-return|early return]]. On all other days, the program comes to the last line. The price has to go in an `Ok`. The function has promised a `Result`, and a bare 20 is only a number.
 
@@ -1023,7 +1042,7 @@ On day 7, nobody works at the mill. There, `return` hands back the `Err` at once
 title: One question, two kinds of letter
 step: Five planks, please, on a Tuesday, day 2.
   tile "order(5, 2)" "on its way" new
-step: The last line runs. The price comes back in an Ok.
+step: The last line runs, and gives an Ok.
   tile "order(5, 2)" "answered"
   object reply Result Ok=20 new
 step: The same again, on a Sunday.
@@ -1035,7 +1054,7 @@ step: The function leaves early. The reason comes back in an Err.
 
 ### Opening the letter
 
-You open a `Result` as you open a pot. Only, the second arm has something to say:
+You open a `Result` as you open a pot. Only, the second arm has something to say. For day 7, that is the reason:
 
 ```rust body id=read-the-letter uses=order-planks
 match order(5, 7) {
@@ -1050,7 +1069,7 @@ closed
 
 The first arm calls the good answer `n`, and the second calls the reason `why`. You choose the names. Other tools for the pot work here too: `if let`, `unwrap_or` and `unwrap`.
 
-When do you take which? An `Option`, when a gap is normal and needs no reason. A `Result`, when somebody will ask "but why?". In Pinch, that is Juno. And if you never look at a `Result`, the compiler reminds you with a warning. A letter should be read.
+When do you take which? An `Option`, when a gap is normal and needs no reason. A `Result`, when somebody will ask "but why?". In Pinch, that is Juno. She has never yet stopped at the first why. And if you never look at a `Result`, the compiler reminds you with a warning. A letter should be read.
 
 ```widget predict id=paid-in-full
 prompt: What does this print?
@@ -1066,7 +1085,7 @@ option: Ok(12)
 option: 12 (x)
   why: Yes. n is 6, and the arm shows twice that.
 option: 6
-  why: The arm does something with n.
+  why: Look at the arm again.
 ```
 
 ```widget spot id=bare-number
@@ -1107,6 +1126,13 @@ accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { Ok(p
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { Err(String::from("full")) } else { Ok(people) } }
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people >= 9 { return Err(String::from("full")); } Ok(people) }
 accept: fn load_boat(people: i32) -> Result<i32, String> { if people < 9 { Ok(people) } else { Err(String::from("full")) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err(String::from("full")); } else { return Ok(people); } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err("full".to_string()); } else { return Ok(people); } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if 8 < people { Err(String::from("full")) } else { Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err("full".to_owned()) } else { Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err("full".into()) } else { Ok(people) } }
+accept: fn load_boat(people: i32) -> Result<i32, String> { if people <= 8 { return Ok(people); } Err(String::from("full")) }
+accept: fn load_boat(people: i32) -> Result<i32, String> { match people > 8 { true => Err(String::from("full")), false => Ok(people) } }
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err("full") } else { Ok(people) } } => structure mismatch
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err(String::from("full")) } else { people } } => structure mismatch
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people >= 8 { Err(String::from("full")) } else { Ok(people) } } => structure mismatch
@@ -1114,19 +1140,19 @@ reject: fn load_boat(people: i32) -> i32 { if people > 8 { Err(String::from("ful
 reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err(String::from("full")); } else { Ok(people); } } => structure mismatch
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!load_boat\b)\w+ => Letter for letter: load_boat
-coach: \(\s*(?!people\b)\w+\s*: => Letter for letter: people.
-coach: if\s*\([^()]*\)\s*\{ => It works, but Rust warns about the brackets.
+coach: ^[^{]*\(\s*(?!people\b)\w+\s*: => Letter for letter: people.
+coach: if\s*\([^()]*\)\s*\{ => Rust warns about the brackets.
 coach: people\s*>=\s*8|people\s*<\s*8|8\s*<=\s*people|8\s*>\s*people => Eight people still have a seat.
 coach: Err\s*\(\s*"[^"]*"\s*\) => That is a &str. Make a String of it.
 coach: "\s*Full|"FULL => Small letters: full
 coach: "full[.! ] => The text is full, and nothing more.
-coach: \b(err|ok|Error|Okay|OK)\s*\( => The two words are Ok and Err.
+coach: \b(err|ok|Error|Okay|OK)\s*\( => Write Ok and Err.
 coach: String\s*,\s*i32 => The good type goes first.
 coach: Result\s*<\s*i32\s*> => Both types: Result<i32, String>
-coach: \)\s*(->\s*i32\s*)?\{\s*if => Announce the Result with ->
-coach: \{\s*people\s*;?\s*\}|\}\s*people\s*;?\s*\}|return\s+people => The good answer needs its Ok.
+coach: \)\s*(->\s*i32\s*)?\{\s*if => The head needs -> Result<i32, String>
+coach: \{\s*people\s*;?\s*\}|\}\s*people\s*;?\s*\}|return\s+people => That needs its Ok.
 coach: (?<!return\s)Err\s*\((String::from\s*\([^)]*\)|"[^"]*"\s*\.\s*to_string\s*\(\s*\))\s*\)\s*;|(?<!return\s)Ok\s*\(\s*people\s*\)\s*; => That ; throws the value away.
-coach: println => Do not print it. Hand it back.
+coach: println => Hand it back instead.
 coach: \{[^}]*$ => Close the { with a }
 miss: The head, an if, then an Err and an Ok.
 hint: An if can give the value.
@@ -1137,9 +1163,9 @@ You can now return a `Result`, and deal with both answers. <<qid:rs_ama_07>> beg
 
 ```checkpoint
 choose: How do you read `Result<i32, String>`?
-  ( ) An i32 and a String | One of the two, never both.
+  ( ) An i32 and a String | You get one of the two.
   (x) An i32, or a String that says why not | Yes. The good answer stands first.
-  ( ) A text that holds a number | They belong to two different answers.
+  ( ) A text that holds a number | They belong to different answers.
 predict: What does this print?
   code:
     let post: Result<i32, String> =
@@ -1155,7 +1181,7 @@ fill: The boat is in. Which word goes around the 7?
     let pier: Result<i32, String> =
         [[1]](7);
   blank: Ok | the word
-  wrong: Some => That one belongs to an Option.
+  wrong: Some => That belongs to an Option.
   wrong: Err => The 7 is good news.
   why: A good answer stands in an Ok.
 ```
