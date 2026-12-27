@@ -579,6 +579,7 @@ key:
       cudaMemcpyDeviceToHost);
 accept: cudaMemcpy(&h_mail[0], &d_mail[0], bytes, cudaMemcpyDeviceToHost);
 accept: cudaMemcpy(h_mail, d_mail, bytes, cudaMemcpyDefault);
+accept: cudaMemcpy((void*)h_mail, (void*)d_mail, bytes, cudaMemcpyDeviceToHost);
 reject: cudaMemcpy(d_mail, h_mail, bytes, cudaMemcpyDeviceToHost); => puts the host pointer first
 reject: cudaMemcpy(h_mail, d_mail, bytes, cudaMemcpyHostToDevice); => structure mismatch
 reject: cudaMemcpy(h_mail, d_mail, cudaMemcpyDeviceToHost); => structure mismatch
@@ -1138,6 +1139,7 @@ accept: sack[mine] = fminf(sack[mine], 20.f);
 accept: sack[mine] = fminf(sack[mine], 20);
 accept: sack[mine] = fminf(sack[mine], 20.0);
 accept: float old = sack[mine]; sack[mine] = fminf(old, 20.0f);
+accept: float w = sack[mine]; sack[mine] = fminf(w, 20.0f);
 reject: fminf(sack[mine], 20.0f); => structure mismatch
 reject: sack[mine] = fmaxf(sack[mine], 20.0f); => structure mismatch
 reject: sack[mine] = 20.0f; => structure mismatch

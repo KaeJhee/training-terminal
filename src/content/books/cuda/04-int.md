@@ -69,6 +69,7 @@ task: Inside a kernel, make a row called tub with 64 ints. The whole block share
 ctx: fn __global__ void _q()
 start: __shared__
 key: __shared__ int tub[64];
+accept: static __shared__ int tub[64];
 reject: int tub[64]; => structure mismatch
 reject: __shared__ int tub; => structure mismatch
 reject: __shared__ int tub(64); => structure mismatch
@@ -886,6 +887,7 @@ task: Inside a kernel, make a shared table of ints called sheet. You need 8 rows
 ctx: fn __global__ void _q()
 start: __shared__ int sheet
 key: __shared__ int sheet[8][9];
+accept: static __shared__ int sheet[8][9];
 reject: __shared__ int sheet[8][8]; => structure mismatch
 reject: __shared__ int sheet[9][8]; => structure mismatch
 reject: __shared__ int sheet[9][9]; => structure mismatch
@@ -1021,6 +1023,7 @@ start: int step =
 key: int step = blockDim.y * gridDim.y;
 accept: int step = gridDim.y * blockDim.y;
 accept: int step; step = blockDim.y * gridDim.y;
+accept: int teams = gridDim.y; int step = blockDim.y * teams;
 reject: int step = blockDim.x * gridDim.x; => structure mismatch
 reject: int step = blockDim.y; => structure mismatch
 reject: int step = gridDim.y; => structure mismatch
