@@ -215,13 +215,13 @@ accept: let spare: String = String::clone(&list);
 accept: let spare: String = String::from(list.clone());
 accept: let spare: String = (&list).clone();
 accept: let spare: String = list.as_str().to_string();
-accept: let spare: String = (list.clone());
 reject: let spare = list; => structure mismatch
 reject: let spare = &list; => structure mismatch
 reject: let spare = clone(list); => structure mismatch
 reject: let spare = list.copy(); => structure mismatch
 reject: let spare = list.clone; => structure mismatch
 reject: let spare = list.clone() => missing `;`
+coach: =\s*\(\s*list => Rust warns about the outer brackets.
 coach: ^\s*(spare|list)\b => Start with the box: let spare =
 coach: \bmut\b => Leave out mut.
 coach: =\s*list\s*;?\s*$ => That gives the text away. list needs its own.
@@ -351,7 +351,7 @@ println!("{}", deepest(early));
 ```widget anatomy id=slice-head
 code: fn deepest(row: &[f64]) -> f64 {
 because: fragment
-piece: fn deepest | the name | It finds the largest number.
+piece: fn deepest | the name | It finds the largest.
 piece: (row: | the parameter | Its box is called row.
 piece: &[f64]) | the type | A loan of f64 values, side by side.
 piece: -> f64 | what comes out | A plain number.
@@ -363,7 +363,7 @@ piece: { | the opening brace | The job begins.
 Take the slice in your own programs, because more fits in. The questions in the terminal write `&Vec<...>`, so you should know both.
 
 ```widget predict id=from-an-array
-prompt: You know deepest from above. What does this print?
+prompt: What does this print?
 given:
   fn deepest(row: &[f64]) -> f64 {
       let mut best = 0.0;
@@ -405,7 +405,6 @@ accept: fn is_long(log: &Vec<f64>) -> bool { return log.len() > 9; }
 accept: fn is_long(log: &[f64]) -> bool { return log.len() > 9; }
 accept: fn is_long(log: &Vec<f64>) -> bool { if log.len() > 9 { true } else { false } }
 accept: fn is_long(log: &[f64]) -> bool { if log.len() > 9 { true } else { false } }
-accept: fn is_long(log: &Vec<f64>) -> bool { (log.len() > 9) }
 accept: fn is_long(log: &Vec<f64>) -> bool { !(log.len() <= 9) }
 accept: fn is_long(log: &Vec<f64>) -> bool { let n = log.len(); n > 9 }
 reject: fn is_long(log: Vec<f64>) -> bool { log.len() > 9 } => structure mismatch
@@ -413,6 +412,7 @@ reject: fn is_long(log: &mut Vec<f64>) -> bool { log.len() > 9 } => structure mi
 reject: fn is_long(log: &Vec<f64>) -> bool { log.len() > 9; } => structure mismatch
 reject: fn is_long(log: &Vec<f64>) { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &Vec<f64>) -> bool { log.len() >= 9 } => structure mismatch
+coach: \{\s*\(\s*log => Rust warns about the outer brackets.
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!is_long\b)\w+ => Letter for letter: is_long
 coach: &\s*mut => It only reads. A plain & will do.
@@ -439,7 +439,7 @@ What this saved you from: a function that keeps or empties a row which it was on
 choose: `show(&pots)` is running. Who owns the row?
   ( ) The function show | It has a loan.
   (x) Still pots | Yes, all the time.
-  ( ) Nobody, until show is done | There is always an owner.
+  ( ) Nobody, until show is done | There always is one.
 fill: Which sign lends the row, and does not give it away?
   code:
     let nets = vec![3, 1];
@@ -843,17 +843,16 @@ accept: let is_deep = |m: f64| { m > limit };
 accept: let is_deep = |m: f64| limit < m;
 accept: let is_deep = move |m: f64| m > limit;
 accept: let is_deep = |m: f64| if m > limit { true } else { false };
-accept: let is_deep = |m: f64| (m > limit);
 accept: let is_deep = |m: f64| { return m > limit; };
 accept: let is_deep = |m: f64| { return m > limit };
 accept: let is_deep = |m: f64| { let deep = m > limit; deep };
-accept: let is_deep = (|m: f64| m > limit);
 reject: let is_deep = |m: f64| m < limit; => structure mismatch
 reject: let is_deep = |m: f64| m >= limit; => structure mismatch
 reject: let is_deep = m > limit; => structure mismatch
 reject: let is_deep = (m: f64) m > limit; => structure mismatch
 reject: let is_deep = |m: f64| limit; => structure mismatch
 reject: let is_deep = |m: f64| m > limit => missing `;`
+coach: \|\s*\(|=\s*\(\s*\| => Rust warns about the outer brackets.
 coach: ^\s*(fn|is_deep)\b => Start with the box: let is_deep =
 coach: \bmut\b => Leave out mut.
 coach: =\s*(move\s*)?\(\s*m => A closure has bars, no brackets: |m: f64|
@@ -917,12 +916,12 @@ step: The iterator stands before the first pot, and has done nothing.
 step: The first next shows the 3.
   line: 3
   row pots 3!read 7
-  label walk -> pots[1] moved
+  label walk -> pots[1]
   screen Some(3)
 step: The second next shows the 7. Behind it, the row ends.
   line: 4
   row pots 3 7!read
-  tile walk "at the end" moved
+  tile walk "at the end" new
   screen Some(7)
 step: The third next. Nothing is left.
   line: 5
@@ -1010,13 +1009,13 @@ accept: let kilos: f64 = catch.iter().copied().sum();
 accept: let kilos: f64 = catch.iter().cloned().sum();
 accept: let kilos: f64 = catch.into_iter().sum();
 accept: let walk = catch.iter(); let kilos: f64 = walk.sum();
-accept: let kilos: f64 = (catch.iter().sum());
 reject: let kilos = catch.iter().sum(); => needs its type here
 reject: let kilos: i32 = catch.iter().sum(); => should be `f64`
 reject: let kilos: f64 = catch.sum(); => structure mismatch
 reject: let kilos: f64 = sum(catch); => structure mismatch
 reject: let kilos: f64 = catch.iter().count(); => structure mismatch
 reject: let kilos: f64 = catch.iter().sum() => missing `;`
+coach: =\s*\(\s*catch => Rust warns about the outer brackets.
 coach: ^\s*(kilos|catch)\b => Start with the box: let kilos
 coach: \bmut\b => Leave out mut.
 coach: :\s*i32 => The values have a point, so the sum is an f64.
@@ -1165,13 +1164,13 @@ accept: let ropes: Vec<f64> = depths.iter().map(|m| 0.5 + m).collect();
 accept: let ropes = depths.iter().map(|m| m + 0.5).collect::<Vec<f64>>();
 accept: let ropes: Vec<_> = depths.iter().map(|m| m + 0.5).collect();
 accept: let ropes: Vec<f64> = depths.into_iter().map(|m| m + 0.5).collect();
-accept: let ropes: Vec<f64> = depths.iter().map(|m| (m + 0.5)).collect();
 reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5); => structure mismatch
 reject: let ropes: Vec<f64> = depths.map(|m| m + 0.5).collect(); => structure mismatch
 reject: let ropes = depths.iter().map(|m| m + 0.5).collect(); => needs its type here
 reject: let ropes: Vec<f64> = depths.iter().map(m + 0.5).collect(); => structure mismatch
 reject: let ropes: Vec<f64> = depths + 0.5; => structure mismatch
 reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect() => missing `;`
+coach: \|\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(ropes|depths)\b => Start with the box: let ropes: Vec<f64> =
 coach: \bmut\b => Leave out mut.
 coach: \|\s*&?\w+\s*: => Leave out the type between the bars.
@@ -1180,7 +1179,7 @@ coach: depths\s*[+] => A row has no such sign. Use iter and map.
 coach: iter\s*\. => Round brackets go behind iter.
 coach: map\s*\(\s*(?!depths)[^|&\s] => map wants a closure, with its two bars.
 coach: \|\s*\{?\s*\*?m\s*[*-] => Larger by 0.5, so add it.
-coach: ^(?![\s\S]*([cC]ollect|sum|vec!)) => Nobody asks for the results yet. What fills a row?
+coach: ^(?![\s\S]*([cC]ollect|sum|vec!)) => Nobody asks for the results. What fills a row?
 coach: collect\s*;?\s*$ => Round brackets go behind collect.
 coach: ^\s*let\s+ropes\s*=(?![\s\S]*::) => collect must be told what to fill: Vec<f64>
 coach: \)\s*$ => Only the ; is missing.
@@ -1374,7 +1373,7 @@ code:
 option: 19
   why: Nothing is added here.
 option: 9 (x)
-  why: Yes, the largest so far.
+  why: Yes, the largest.
 option: 6
   why: best is 9 already.
 ```
@@ -1394,7 +1393,6 @@ accept: let left: i32 = trips.iter().fold(50, |fuel, t| fuel - t);
 accept: let left = trips.iter().fold(50, |fuel, t| fuel - *t);
 accept: let left = trips.into_iter().fold(50, |fuel, t| fuel - t);
 accept: let left = trips.iter().copied().fold(50, |fuel, t| fuel - t);
-accept: let left = trips.iter().fold(50, |fuel, &t| (fuel - t));
 accept: let left = trips.iter().fold(50i32, |fuel, &t| fuel - t);
 reject: let left = trips.iter().fold(50, |fuel, &t| fuel + t); => structure mismatch
 reject: let left = trips.iter().fold(0, |fuel, &t| fuel - t); => structure mismatch
@@ -1402,6 +1400,7 @@ reject: let left = trips.iter().fold(50, |fuel, &t| t - fuel); => structure mism
 reject: let left = trips.iter().fold(|fuel, &t| fuel - t); => structure mismatch
 reject: let left = trips.fold(50, |fuel, &t| fuel - t); => structure mismatch
 reject: let left = trips.iter().fold(50, |fuel, &t| fuel - t) => missing `;`
+coach: \|\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(left|trips)\b => Start with the box: let left =
 coach: \bmut\b => Leave out mut.
 coach: trips\s*\.\s*fold => A row has no fold. First comes iter().

@@ -246,8 +246,6 @@ accept: let last_place: usize = pots.len() - 1; let last: i32 = pots[last_place]
 accept: let last_index: usize = pots.len() - 1; let last: i32 = pots[last_index];
 accept: let i: usize = pots.len() - 1; let last: i32 = pots[i];
 accept: let last: i32 = pots[pots.len() - 1usize];
-accept: let last: i32 = pots[(pots.len() - 1)];
-accept: let last: i32 = (pots[pots.len() - 1]);
 reject: let last = pots[2]; => structure mismatch
 reject: let last = pots[pots.len()]; => structure mismatch
 reject: let last = pots.len() - 1; => structure mismatch
@@ -255,6 +253,7 @@ reject: let last = pots[len - 1]; => structure mismatch
 reject: let last = pots[len(pots) - 1]; => structure mismatch
 reject: let last = pots[-1]; => structure mismatch
 reject: let last = pots[pots.len() - 1] => missing `;`
+coach: =\s*\(\s*pots|\[\s*\( => Rust warns about the outer brackets.
 coach: ^\s*last\b => A new box starts with let.
 coach: \bmut\b => Leave out mut.
 coach: \[\s*2\s*\] => Right today. Let len find the place.
@@ -321,20 +320,20 @@ Where does a text go while it grows? Think of Marit's desk. It is tidy, and ever
 title: On the desk, and in the shed
 step: sign only says where the painted text is.
   line: 1
-  stack sign "part of the program" new
+  stack sign "in the program" new
 step: String::from puts a text in the shed, and its ticket on the desk.
   line: 3
-  stack sign "part of the program"
+  stack sign "in the program"
   stack slate -> S new
   heap S String text=Fog new
 step: The text grows in the shed. On the desk, there is still one ticket.
   line: 4
-  stack sign "part of the program"
+  stack sign "in the program"
   stack slate -> S
   heap S String "text=Fog till noon" write
 step: println! follows the ticket and shows the text.
   line: 5
-  stack sign "part of the program" read
+  stack sign "in the program" read
   stack slate -> S read
   heap S String "text=Fog till noon" read
   screen Office: Fog till noon
@@ -400,13 +399,13 @@ accept: let sign: String = format!("{} {}", place, "is open");
 accept: let sign: String = format!("{} is {}", place, "open");
 accept: let sign: String = format!("{}{}", place, " is open");
 accept: let sign: String = format!("{} is open", &place);
-accept: let sign: String = (format!("{} is open", place));
 reject: let sign = format!("Pinch is open"); => structure mismatch
 reject: let sign = "{} is open", place; => structure mismatch
 reject: let sign = println!("{} is open", place); => structure mismatch
 reject: let sign = format("{} is open", place); => structure mismatch
 reject: let sign: &str = format!("{} is open", place); => sign
 reject: let sign = format!("{} is open", place) => missing `;`
+coach: =\s*\(\s*format => Rust warns about the outer brackets.
 coach: ^\s*(format|sign)\b => Start with the box: let sign =
 coach: \bmut\b => Leave out mut.
 coach: print => That shows the text. format! hands it to you.
@@ -519,7 +518,6 @@ task: Bind a variable named pot to the empty pot. Its type is Option<i32>. Write
 start: let pot
 key: let pot: Option<i32> = None;
 accept: let pot: Option<i32> = Option::None;
-accept: let pot: Option<i32> = (None);
 needs: : Option<i32>
 reject: let pot = None; => Option
 reject: let pot: Option<i32> = none; => structure mismatch
@@ -527,6 +525,7 @@ reject: let pot: Option<i32> = Some(0); => structure mismatch
 reject: let pot: i32 = None; => Option
 reject: let pot: Option<i32> = 0; => structure mismatch
 reject: let pot: Option<i32> = None => missing `;`
+coach: =\s*\(\s*None => Rust warns about the outer brackets.
 coach: ^\s*pot\b => A new box starts with let.
 coach: \bmut\b => Leave out mut.
 coach: =\s*Some => That pot is full. Which word is the empty one?
@@ -539,7 +538,7 @@ coach: Option\s*<\s*(?!i32\s*>) => The task says Option<i32>.
 coach: ^\s*let\s+pot\s*=\s*None\s*;?\s*$ => Rust cannot see what is missing. Write the type.
 coach: None\s*$ => Only the ; is missing.
 miss: Fill this in: let pot: type = the word for empty;
-hint: Look at the box called other.
+hint: Look at other.
 ```
 
 You can now read `Some` and `None`, and say why Rust makes you look first. <<qid:rs_ama_04>> wants a full one.
@@ -558,7 +557,7 @@ fill: Nobody has written. Which word goes in the gap?
     let mail: Option<i32> = [[1]];
   blank: None | the word
   wrong: none => With a capital letter.
-  wrong: 0 => That is a report: zero letters.
+  wrong: 0 => That reports zero letters.
   why: None is the pot with nothing in it.
 ```
 
@@ -689,11 +688,11 @@ accept: let sold: i32 = match pot { None => 0, Some(k) => 2 * k };
 accept: let sold: i32 = match pot { Some(k) => k * 2, _ => 0 };
 accept: let sold: i32 = match pot { Some(k) => k + k, None => 0 };
 accept: let sold: i32 = match pot { Some(k) => { k * 2 } None => { 0 } };
-accept: let sold: i32 = match pot { Some(k) => (k * 2), None => 0 };
+coach: =>\s*\( => Rust warns about the outer brackets.
 coach: ^\s*(match|sold)\b => Start with the box: let sold =
 coach: \bmut\b => Leave out mut.
 coach: =\s*if\b => Here, take a match.
-coach: match\s*\( => It works, but Rust warns about the brackets.
+coach: match\s*\( => Rust warns about the brackets.
 coach: -> => The arrow here is =>
 coach: \b(some|none)\b => Capital letters: Some and None
 coach: pot\s*\*|\*\s*pot => The pot is no number. Use k.
@@ -703,12 +702,12 @@ coach: Some\s*=>|Some\s+k => Round brackets go around the k: Some(k)
 coach: [{,]\s*k\s*= => A full pot has the shape Some(k)
 coach: Some\s*\([^)]*\)\s*=>\s*Some => Only the number goes there.
 coach: "\s*0\s*" => Leave the quotes out.
-coach: ^(?![\s\S]*(\bNone\b|\b_\b)) => And when the pot is empty?
+coach: ^(?![\s\S]*(\bNone\b|\b_\b)) => And an empty pot?
 coach: ^(?![\s\S]*Some) => And when it is full?
 coach: 2\s+None|0\s+Some|;\s*(None|Some) => A comma goes between the arms.
 coach: \{[^}]*$ => Close the { with a }
 coach: \}\s*$ => The let still needs its ;
-miss: Two arms: a shape, => and a value.
+miss: Two arms: shape, => and value.
 hint: Look at the ropes.
 says: Six coins. A good day.
 ```
@@ -828,13 +827,13 @@ key:
 accept: let crew: i32 = Option::unwrap_or(answer, 2);
 accept: let crew: i32 = answer.unwrap_or(2i32);
 accept: let crew: i32 = answer.unwrap_or(2_i32);
-accept: let crew: i32 = (answer.unwrap_or(2));
 reject: let crew = answer.unwrap(); => structure mismatch
 reject: let crew = answer.unwrap_or(); => structure mismatch
 reject: let crew = answer.unwrap_or(Some(2)); => structure mismatch
 reject: let crew = unwrap_or(answer, 2); => structure mismatch
 reject: let crew = answer.unwrap_or(3); => structure mismatch
 reject: let crew = answer.unwrap_or(2) => missing `;`
+coach: =\s*\(\s*answer => Rust warns about the outer brackets.
 coach: ^\s*(crew|answer)\b => Start with the box: let crew =
 coach: \bmut\b => Leave out mut.
 coach: \bmatch\b|\bif\b => Here, take unwrap_or.
@@ -968,13 +967,13 @@ key:
       depths.get(2);
 accept: let third: Option<&f64> = depths.get(2usize);
 accept: let third: Option<&f64> = depths.iter().nth(2);
-accept: let third: Option<&f64> = (depths.get(2));
 reject: let third = depths.get(3); => structure mismatch
 reject: let third = depths[2]; => structure mismatch
 reject: let third = depths.get[2]; => structure mismatch
 reject: let third = get(depths, 2); => structure mismatch
 reject: let third = depths.get(2).unwrap(); => structure mismatch
 reject: let third = depths.get(2) => missing `;`
+coach: =\s*\(\s*depths => Rust warns about the outer brackets.
 coach: ^\s*(third|depths)\b => Start with the box: let third =
 coach: \bmut\b => Leave out mut.
 coach: get\s*\(\s*3\s*\) => That is the fourth. Count from 0.
@@ -987,7 +986,7 @@ coach: get\s*\(\s*\) => Which place? It goes in the brackets.
 coach: Option\s*<\s*f64 => get only looks: Option<&f64>
 coach: \)\s*$ => Only the ; is missing.
 miss: Name, dot, get, the place in round brackets.
-hint: Two others stand in front of it.
+hint: Count from 0.
 ```
 
 You can now ask a row for a value without risking a stop, and read the `&` in the answer. Try it in <<qid:rs_ama_09>>. In <<qid:rs_int_01>>, the `&` stands in front of a whole row.
@@ -995,7 +994,7 @@ You can now ask a row for a value without risking a stop, and read the `&` in th
 ```checkpoint
 choose: What does the `&` in `&f64` say?
   ( ) And another one | That would be &&, between two questions.
-  (x) This value is only borrowed | Yes. You may look.
+  (x) This value is only borrowed | Yes, only that.
   ( ) This value is a copy | You look at the value itself, in its place.
 choose: `row` is empty. What does `row.first()` give you?
   ( ) 0 | An empty row has no 0 either.
