@@ -1273,7 +1273,7 @@ spot: Which line throws the answer away?
         part + 1;
     }
   answer: 3
-  why: The answer takes no ; at the end.
+  why: The answer takes no ;
   why 2: This line makes a box, so it needs its ;
   because: stops elsewhere
   fixed: part + 1
