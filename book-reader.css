@@ -370,6 +370,8 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
   .rd-w { margin-left: -8px; margin-right: -8px }
   .rd-wh { padding: 8px 12px }
   .rd-wb { padding: 14px 12px }
+  /* 35 characters fit at 375 px, as in the code above it */
+  .rd-area { width: calc(100% + 16px); margin-left: -8px; padding: 11px 4px }
   /* a scene stays inside a 667 px window */
   .rd-layer { gap: 12px; padding: 12px }
   .rd-rank { gap: 10px 16px }
