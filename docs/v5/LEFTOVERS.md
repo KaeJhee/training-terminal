@@ -36,6 +36,6 @@ Needs a person, not an agent: a real phone, a real screen reader, a real beginne
 22. ENGINEERING.md E41 says `back` runs behind a kept answer at core questions; it becomes text there. Make both agree.
 23. Two messages, one after the other, when storage is full.
 24. A cut or foreign page with status 200 is still seen once (never stored).
-25. **Done, 26 Dec 2026:** all 350 questions and the C++ exam read against the official documentation, keys run or compiled. (Was: Facts in the hints and prompts of the 350 core questions, and in the C++ exam: nobody has checked them.)
+25. **Done, 26 Dec 2026:** all 350 questions and the C++ exam read by two fact checkers, with the keys run or compiled and doubtful points looked up in the official documentation. (Was: Facts in the hints and prompts of the 350 core questions, and in the C++ exam: nobody has checked them.)
 26. Outlines of buttons on the main page use `--h-border-strong` (about 1.7:1 dark, 1.9:1 paper): bring them to 3:1 with `--h-control`, as in the reader (found 24 Dec 2026).
 27. An imported JSON file has no length cap (found 24 Dec 2026): refuse an absurdly large one with a clear message.
