@@ -1,6 +1,6 @@
 {
   "title": "The C++ book",
-  "final": false,
+  "final": true,
   "common_words": ["type", "name", "object", "copy", "index", "run", "this"],
   "chapters": [
     {
