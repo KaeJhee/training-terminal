@@ -78,7 +78,11 @@ reject: const corridor = ['Pettigrew', 'Bell', 'Reed']; console.log(corridor[1])
 reject: const corridor = ['Pettigrew', 'Bell', 'Reed']; console.log(corridor)
 reject: const corridor = ['Pettigrew', 'Bell', 'Reed']; console.log(corridor(0))
 reject: const corridor = ['Pettigrew', 'Bell', 'Reed']; console.log('corridor[0]')
-coach: log\(\s*["'] => In quote marks, that is only a text. Take them away.
+coach: log\(\s*["'] => In quote marks, that is only a text.
+coach: corridor\s*[({.]\s*\d|corridor\s+\d => The index stands in square brackets.
+coach: corridor\[\s*["']?[A-Za-z]\w+ => Ask with the index, and not with a word.
+coach: corridor\[0\][\s\S]*corridor\[ => Only the first guest is asked for.
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
 coach: corridor\[1\] => 1 is the second room. Where does the count begin?
 coach: log\(\s*corridor\s*\) => That is everybody. Put an index in square brackets behind the name.
 coach: corridor\[2\] => That is still Reed, the last one.
@@ -135,7 +139,7 @@ attic
 undefined
 ```
 
-There are 3 elements, and the last index is 2. Because the count begins at 0, the last index is one less than the length.
+There are 3 elements, and the last index is 2. Count along with your finger: 0, 1, 2. Because the count begins at 0, the last index is one less than the length.
 
 What about index 3? No such room. JavaScript does not complain. It gives you [[undefined]], its value for "there is nothing here". Reading [[out-of-range|one too far]] is quiet, so you may not notice it at once. If the word undefined turns up on your screen, check your index first. It is a clue and not an insult. The program does not stop here, and carries on with the bricks in its hands.
 
@@ -195,10 +199,15 @@ reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells[bells.lengt
 reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells.length - 1)
 reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells[-1])
 reject: const bells = ['desk', 'door', 'kitchen']; console.log(bells[length - 1])
-coach: bells\[\s*bells\.length\s*\] => One too far. Take 1 away from the length.
-coach: bells\[\s*-\s*1\s*\] => There is no room before the first one. Count from the length.
-coach: log\(\s*bells\.length\s*(-\s*1\s*)?\) => That is a number. Use it as an index: bells[ ... ]
-miss: Behind bells, in square brackets, stands the length minus 1.
+coach: log\(\s*["'] => In quote marks, that is only a text.
+coach: lenght|Length|LENGTH => Check how you spelt length.
+coach: length\s*\( => length takes no round brackets.
+coach: bells\s*\( => The index stands in square brackets.
+coach: \[\s*length => Whose length? Write bells.length.
+coach: bells\[\s*bells\.length\s*\] => One too far. Take 1 away.
+coach: bells\[\s*-\s*1\s*\] => There is no room before the first.
+coach: log\(\s*bells\.length\s*(-\s*1\s*)?\) => Use that number as an index.
+miss: In square brackets stands the length minus 1.
 hint: The last index is bells.length - 1
 ```
 
@@ -220,11 +229,11 @@ predict: What does this print?
 choose: An array has 8 elements. What is its last index?
   ( ) 8 | One too far. The count begins at 0.
   (x) 7 | Yes. 8 minus 1.
-  ( ) 9 | That is two too far.
+  ( ) 9 | Two too far.
 choose: What happens when you read one element too far?
   (x) You get undefined | Yes, and no error.
   ( ) You get the last element again | It does not turn round.
-  ( ) The program stops | It goes on, without a word.
+  ( ) The program stops | No, it goes on.
 ```
 
 ## One thing with labelled drawers {#intro.objects}
@@ -288,6 +297,8 @@ With `=` you put a new value in a drawer: `lift.works = true`. If the object has
 
 That works with a `const` box too, which may surprise you. `const` means that the box `lift` keeps this cabinet and takes no other. What is in the drawers may change. Mabel may tidy the cabinet as often as she likes, as long as nobody carries it out.
 
+You can print a whole object as well. This page then puts quote marks around the keys, and other places may not. It is the same cabinet, seen through another window.
+
 ```widget predict id=wrong-label
 title: One letter
 prompt: What does this print?
@@ -325,10 +336,17 @@ reject: const guest = { surname: 'Pettigrew', years: 19 }; console.log(guest.roo
 reject: const guest = { surname: 'Pettigrew', years: 19, room: 7 }; console.log(guest)
 reject: const guest = { surname: 'Pettigrew', years: 19, room: 7 }; console.log(room)
 reject: const guest = { surname: 'Pettigrew', years: 19 room: 7 }; console.log(guest.room)
-coach: room\s*[:=]\s*7[\s\S]*log\(\s*guest\s*\) => That is the whole cabinet. Open one drawer, with a dot.
-coach: room\s*[:=]\s*7[\s\S]*log\(\s*guest\.(years|surname) => The room is in there. Now print that drawer.
-coach: ^(?![\s\S]*room\s*[:=]) => No drawer is called room yet. Add it below years, or with guest.room =
-miss: Two things are needed: a property room with 7 in it, and guest.room in the last line.
+coach: 19\s+room => A comma is missing behind 19.
+coach: ,\s*room\s*= => Inside the curly brackets, a colon stands between key and value.
+coach: == => To store a value, write one =.
+coach: \}\s*;?\s*room\s*[:=] => Say whose room it is: guest.room = 7
+coach: log\(\s*guest\.room\s*\)[\s\S]*guest\.room\s*= => The drawer is filled too late.
+coach: ^(?![\s\S]*room["']?\]?\s*[:=]) => No drawer is called room yet. Add it below years, or with guest.room =
+coach: log\(\s*["'] => In quote marks, that is only a text.
+coach: log\(\s*room\s*\) => Say whose room it is: guest.room
+coach: log\(\s*guest\s*\) => That is the whole cabinet. Open one drawer.
+coach: log\(\s*guest\.(years|surname) => The room is in there. Print only that drawer.
+miss: Put 7 in a drawer called room, and print guest.room.
 hint: Behind 19 comes a comma, and on the next line room: 7
 ```
 
@@ -458,9 +476,15 @@ reject: const notice = 'mind the step'; console.log(notice.toUpperCase + '!')
 reject: const notice = 'mind the step'; console.log(notice + '!')
 reject: const notice = 'mind the step'; console.log(notice.toUpperCase(), '!')
 reject: const notice = 'mind the step'; console.log(notice.toUppercase() + '!')
-coach: toUpperCase(?!\s*\() => A method needs its round brackets: toUpperCase()
+coach: ["']notice => In quote marks, notice is only a word.
+coach: ["']!["']\.to => That turns only the ! into capitals.
+coach: toUpperCase\(\s*notice => The text goes in front of the dot: notice.toUpperCase()
 coach: ^(?![\s\S]*toUpperCase) => The capitals come from notice.toUpperCase()
-coach: \(\)\s*,|["'] +!|!\s+["'] => There is a space too many. Join the ! on with a plus.
+coach: toUpperCase(?!\s*\() => A method needs its round brackets: toUpperCase()
+coach: \(\)\s*["'!]|\+\s*! => The ! takes quote marks, and a plus in front of them.
+coach: \(\)\s*, => A comma puts a space in between. Use a plus.
+coach: ["'] +!|! +["'] => There is a space too many next to the !.
+coach: (^|\n)\s*notice\.toUpperCase\(\)\s*;?\s*\n => The capitals were made, and nobody kept them.
 coach: ^(?![\s\S]*!) => And the exclamation mark? Join it on with a plus.
 miss: Take notice.toUpperCase() and join '!' on with a plus.
 hint: First the capitals, then + '!'
@@ -490,18 +514,18 @@ choose: What does `Number('12') + 1` give?
 
 ## Text with holes in it {#intro.templates}
 
-Mabel has a stack of printed cards. "Dear ____, your room is number ____." She fills in the blanks, and nobody has to write the whole card again.
+Mabel has a stack of printed cards for the key board. Each says "____ in ____". She fills in the guest and the room, and nobody has to write the whole card again.
 
 JavaScript has such cards too. They are called [[template-literal|template literals]], or templates for short. The text stands there as a whole, and each blank is a hole for a value.
 
 ```js body id=welcome-card
 const guest = 'Mr Reed'
 const room = 4
-console.log(`${guest}: room ${room}`)
+console.log(`${guest} in ${room}`)
 ```
 
 ```output
-Mr Reed: room 4
+Mr Reed in 4
 ```
 
 ```widget anatomy id=one-hole
@@ -521,7 +545,7 @@ The sign at both ends is a backtick. On many keyboards it is left of the 1, and 
 
 Putting a value into the text like this is called [[interpolation]]. You could do the same with plus signs:
 
-`guest + ': room ' + room`
+`guest + ' in ' + room`
 
 But then the spaces hide between the quote marks, and one is soon forgotten. In a template you see the sentence as it will be. For two short pieces, a plus is fine. From three pieces on, a template is kinder to your eyes.
 
@@ -536,9 +560,9 @@ code:
   const beds = 2
   console.log(`${beds} beds`)
   console.log('${beds} beds')
-option: 2 beds 2 beds
+option: 2 beds ⏎ 2 beds
   why: The second one has other ends.
-option: 2 beds ${beds} beds (x)
+option: 2 beds ⏎ ${beds} beds (x)
   why: Yes. Only backticks make holes.
 option: Nothing, only an error
   why: Both lines are good JavaScript.
@@ -564,12 +588,17 @@ reject: const room = 7; const beds = 2; console.log(`Room room has beds beds`)
 reject: const room = 7; const beds = 2; console.log(`Room ${room} has ${beds} beds.`)
 reject: const room = 7; const beds = 2; console.log(`Room ${room}has ${beds} beds`)
 reject: const room = 7; const beds = 2; console.log(`Room ${room} has ${bed} beds`)
+coach: ´ => That is an accent, not a backtick.
+coach: log\(\s*Room => The first backtick is missing.
 coach: ["'][^"'`\n]*\$\{ => Those are quote marks. A template needs backticks.
 coach: (^|[^$])\{\s*(room|beds)\s*\} => A hole begins with a dollar sign: ${
-coach: \$\((room|beds) => Curly brackets make the hole: ${ }
+coach: \$[(]?(room|beds) => Curly brackets make the hole: ${ }
+coach: \{\s*beds\s*\} has => The two holes have changed places.
+coach: ^(?![\s\S]*has) => The sentence goes on: has, and more.
+coach: ["'`]room\b => Room has a capital in the task.
 coach: beds\. *` => No full stop is asked for.
 coach: \}[A-Za-z]|[A-Za-z]\$\{ => A space is missing next to a hole.
-miss: Backticks at both ends, and ${ } around each name of a box.
+miss: Compare your sentence with the task, sign by sign: Room 7 has 2 beds.
 hint: You have the first half already.
 ```
 
@@ -617,6 +646,8 @@ These are the [[logical-operators|logical operators]]:
 
 JavaScript asks the left side first. With `false && …` or `true || …` the answer is known by then, and it [[short-circuit|does not look at the right side]].
 
+In a long question, round brackets show what belongs together: `(sunny && warm) || brave`. JavaScript takes the `&&` first here anyway, but not every reader knows that.
+
 ```widget predict id=and-or
 prompt: One is true and one is false. What does this print?
 code:
@@ -624,17 +655,17 @@ code:
   const warm = false
   console.log(sunny && warm)
   console.log(sunny || warm)
-option: true true
+option: true ⏎ true
   why: && is strict. It wants both.
-option: false true (x)
+option: false ⏎ true (x)
   why: Yes. One no spoils an &&, and one yes is enough for ||.
-option: false false
+option: false ⏎ false
   why: || is content with one, and sunny is true.
 ```
 
 ### More than two roads
 
-Between `if` and `else` there is room for more questions, each with [[else-if|else if]] in front. JavaScript goes down the list and stops at the first yes. The other roads are skipped, even if they would say yes too. So put the narrow question before the wide one.
+Between `if` and `else` there is room for more questions, each with [[else-if|else if]] in front. JavaScript goes down the list and stops at the first yes. The other roads are skipped, even if they would say yes too. So put the narrow question before the wide one: ask for more than 9 before you ask for more than 2.
 
 ```js body id=which-room
 const nights = 5
@@ -693,10 +724,17 @@ reject: const hour = 17; console.log(hour >= 18)
 reject: const hour = 17; console.log(hour >= 18 ? open : shut)
 reject: const hour = 17; console.log('hour >= 18 ? open : shut')
 reject: const hour = 17; console.log(hour >= 18 : 'open' ? 'shut')
-coach: ["']\s*hour => The question is in quote marks, so it is only a text. Take them away.
+coach: hour\s*=\s*18 => Leave hour at 17 for now.
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
+coach: log\(\s*["']\s*hour => In quote marks, that is only a text.
+coach: => => At least is written >=
+coach: 18\s*: => First comes the question mark, then the colon.
+coach: \?\s*(open|shut)\b => open and shut are texts here, so they need quote marks.
 coach: \?\s*["']shut["']\s*:|<\s*18\s*\?\s*["']open => The two words stand the wrong way round.
+coach: <=\s*18 => That asks for at most 18. Turn the sign round.
+coach: >=\s*17 => Then the bar opens an hour early.
 coach: hour\s*>=?\s*18\s*\) => That prints true or false. Which word belongs to which?
-coach: ["'](Open|Shut|OPEN|SHUT) => Small letters, please.
+coach: ["'](Open|Shut|OPEN|SHUT|closed) => The two words are open and shut, in small letters.
 miss: First the question, then ? and the word for yes, then : and the word for no.
 hint: hour >= 18 is the question.
 ```
@@ -719,7 +757,7 @@ code:
   }
 option: text (x)
   why: Yes. The number 0 counts as false. The text has a letter in it, so it is not empty.
-option: number text
+option: number ⏎ text
   why: The number 0 counts as false.
 option: Nothing
   why: The number stays quiet. But is '0' an empty text?
@@ -811,6 +849,8 @@ step: Now the line can finish its own job.
 
 `return` also ends the function. Lines below it do not run, however good they are. Put what still has to happen above it.
 
+Is one line worth a function? If you need it in three places, yes. And its name tells the reader what the sum is for. `nights * 45` keeps that to itself.
+
 ### Printing is not returning
 
 These two are often mixed up. `console.log` shows a value to you. `return` gives it back to the program, which can go on working with it. Shouting the price through the hall is one thing. Handing over the bill is another. A function [[missing-return|without return]] hands back `undefined`.
@@ -824,9 +864,9 @@ code:
   }
   const answer = ring()
   console.log(answer)
-option: Ding undefined (x)
+option: Ding ⏎ undefined (x)
   why: Yes. It printed a word, and handed back nothing.
-option: Ding Ding
+option: Ding ⏎ Ding
   why: The word went to the screen. Nobody handed it back.
 option: Ding
   why: The last line prints as well. What is in the box?
@@ -855,11 +895,19 @@ reject: function beds_for(rooms) { console.log(rooms * 2) }; console.log(beds_fo
 reject: function beds_for(rooms) { return rooms + 2 }; console.log(beds_for(12))
 reject: function beds_for(rooms) { return rooms * 2 }; console.log(beds_for)
 reject: function beds_for(rooms) { return 'rooms * 2' }; console.log(beds_for(12))
-coach: log\(\s*beds_for\s*\) => Without brackets nothing is called. Write beds_for(12).
-coach: return\s*["'] => In quote marks it is only a text.
+coach: Return => return takes a small letter.
+coach: function beds_for\(\s*\) => What comes in needs a box: rooms.
+coach: rooms\s*[x×X]\s*2|2\s*[x×X]\s*rooms => Times is a star: *
+coach: \*\* => One star is enough.
+coach: return\s*\n => The value has to stand on the same line as return.
+coach: return\s+rooms\s*;?\s*\n[\s\S]*return => The first return ends the function.
+coach: log\(\s*beds_for\s*\) => Without brackets nothing is called.
+coach: log\(\s*beds_for\(\s*\) => Hand over a number: beds_for(12)
+coach: return\s*["']|log\(\s*["'] => In quote marks it is only a text.
 coach: return\s+rooms\s*\+\s*2\b => Two for each room, so times 2 and not plus 2.
-coach: \{[^}]*console\.log[^}]*\} => Hand the number back with return. The last line does the printing.
-coach: ^(?![\s\S]*\breturn\b) => The function works it out, and tells nobody. Put return in front.
+coach: \{[^}]*console\.log[^}]*\} => Hand the number back with return.
+coach: ^(?![\s\S]*console) => The last line has to print what comes back.
+coach: ^(?![\s\S]*\breturn\b) => The function works it out, and tells nobody.
 miss: Behind return, work out two beds for each room.
 hint: Only the line with return needs a change.
 ```

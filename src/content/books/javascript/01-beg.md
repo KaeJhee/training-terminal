@@ -148,11 +148,14 @@ reject: console.log(Ring twice for Igor)
 reject: console.log('ring twice for Igor')
 reject: console.log('Ring twice for Igor.')
 reject: console.log('Ring twice for Igor)
-coach: vacancies => The old words are still there. Put yours in their place.
-coach: ^\s*// => Two slashes in front turn the line into a note.
+coach: vacancies => The old words are still there.
+coach: ^\s*// => Two slashes make a note of it.
+coach: Console|Log\b => console and log take small letters.
+coach: log\s*["'] => What you print stands in round brackets.
+coach: log\(\s*[A-Za-z]|log\(\s*'[^']*$|log\(\s*"[^"]*$ => A text needs the same quote mark at both ends.
 coach: \bring|\bigor|Twice|For|\b[A-Z]{2} => Capitals count: Ring twice for Igor.
 coach: ["'] +Ring|Igor +["']|\w {2,}\w => Look for a space too many.
-coach: Igor\s*[.!] => No full stop is asked for.
+coach: Igor\s*[.!] => In the task, nothing stands behind Igor.
 miss: Compare your words with the task, letter by letter.
 hint: Only the words between the quote marks change.
 ```
@@ -298,11 +301,15 @@ reject: const umbrellas = 5
 reject: umbrellas = 5
 reject: const umbrellas = 12; console.log(umbrellas)
 reject: const umbrellas = 5; const rooms = 12; console.log(rooms)
+coach: Umbrellas|UMBRELLAS => Capitals count. The name is umbrellas.
 coach: log\(\s*["'] => With quote marks you get the word itself. Take them away.
-coach: log\(\s*rooms\s*\) => That looks in the box called rooms.
+coach: log\(\s*rooms\s*\) => That prints the box called rooms.
+coach: 5\s*=\s*umbrellas => The name goes on the left, and the value on the right.
+coach: log\(\s*umbrellas[\s\S]*umbrellas\s*= => Make the box first, and print it on the line below.
 coach: umbrellas\s*=\s*12 => There are 5 umbrellas. The 12 belonged to the rooms.
+coach: umbrellas\s*=\s*["']?five => Write the number as a digit: 5.
 coach: umbrellas\s*=\s*["'] => The number needs no quote marks.
-coach: ^(?![\s\S]*console) => The box is there. Now print what is in it.
+coach: umbrellas\s*=\s*5(?![\s\S]*console) => The box is there. Now print what is in it.
 miss: Two lines. The first makes the box, and the second prints it.
 hint: Take the two lines that are there. Change the name in both, and the number.
 ```
@@ -383,7 +390,7 @@ Putting more into a box is so common that it has a short form. `towels += 10` me
 
 ```widget predict id=laundry-day
 title: Laundry day
-prompt: Follow the box line by line. What does this print?
+prompt: What does this print?
 code:
   let towels = 8
   towels = towels - 3
@@ -421,7 +428,7 @@ code:
   let guests = 6
   console.log(guests)
 answer: 2
-why: The second let asks for a new box with the same label. The name alone is enough.
+why: The second let asks for another box with the same label.
 fixed: guests = 6
 ```
 
@@ -443,9 +450,14 @@ reject: let guests = 4; guests + 2; console.log(guests)
 reject: let guests = 4; guests =+ 2; console.log(guests)
 reject: let guests = 4; console.log(guests); guests += 2
 reject: const guests = 4; guests += 2; console.log(guests)
-coach: guests\s*=\s*\+ => The plus goes first: +=. The other way round stores a plain 2.
-coach: log\(\s*guests\s*\)[\s;]*guests\s*(\+|=) => The guests come in too late. The number is on the screen by then.
-coach: guests\s*=\s*2 => That throws the 4 out. We want to add to it.
+coach: const\s+guests => A const box refuses. Leave it as let.
+coach: let\s+guests[\s\S]*let\s+guests => The box is there already. Leave let out.
+coach: log\(\s*["'] => In quote marks, guests is only a word.
+coach: ["']2 => The 2 takes no quote marks.
+coach: guests\s*=\s*\+ => The plus goes first: +=
+coach: log\(\s*guests\s*\)[\s;]*guests\s*(\+|=) => That line stands too late.
+coach: guests\s*=\s*2\s*($|\n|;) => That throws the 4 out.
+coach: guests\s*-|-- => They arrive, so add them.
 coach: (^|\n|;)\s*(guests\s*\+\s*2|2\s*\+\s*guests)\s*($|\n|;) => That works out 6, and stores it nowhere.
 miss: Your line stands between the other two, and adds 2 to guests.
 hint: The short form is +=
@@ -462,11 +474,11 @@ predict: What does this print?
     soap = soap + 3
     console.log(soap)
   answer: 18
-  miss: Write the number beside each line, and go down.
+  miss: Write the number beside each line.
   why: 20, then 14, then 15, then 18.
 choose: What does `=` do in `beds = 3`?
   (x) It puts 3 into the box beds | Yes. From right to left.
-  ( ) It asks whether beds is 3 | It never asks. It does.
+  ( ) It asks whether beds is 3 | It never asks.
   ( ) It says that beds and 3 are equal | That is the school book. Here = does something.
 choose: Line 5 of a program tries to change a const box. When does it stop?
   ( ) Before line 1 | The program gets further than that.
@@ -555,11 +567,12 @@ reject: console.log('typeof 12')
 reject: console.log(typeof '12')
 reject: console.log('12'); console.log(12)
 reject: console.log(typeof true); console.log(typeof '12'); console.log(typeof 12)
+coach: ^(?![\s\S]*\blog) => Nobody prints it yet.
 coach: typeof\s+true => The line with true is still there.
-coach: ["']typeof => typeof goes in front of the quote marks, not inside them.
-coach: ^(?![\s\S]*typeof) => That prints the value. Put typeof in front of it.
+coach: ["']typeof => typeof goes in front of the quote marks.
+coach: ^(?![\s\S]*\btypeof\b) => Put typeof in front, in small letters.
 coach: typeof[\s(]+12[\s\S]*typeof[\s(]+["']12 => The text comes first, and the number below it.
-coach: ^(?![\s\S]*log[\s\S]*log) => One line is still missing.
+coach: ^(?![\s\S]*log[\s\S]*log) => Use two lines, one for each type.
 miss: Two lines, each with console.log and typeof.
 hint: Change true into '12'. Then write the line once more, without the quote marks.
 ```
@@ -645,11 +658,13 @@ reject: console.log(3 + 45 + 6)
 reject: console.log('3 * 45 + 6')
 reject: console.log(3 * 45)
 reject: console.log(3 x 45 + 6)
+coach: \d\s*[x×X]\s*\d|\d\s*\(|\)\s*\d => Times is a star: 3 * 45.
+coach: ^(?![\s\S]*console) => Nobody prints it yet.
+coach: ["'][^"'\n]*[*+] => In quote marks a sum is only text.
+coach: ["'] => Numbers need no quote marks.
 coach: \*\s*\(\s*(45\s*\+\s*6|6\s*\+\s*45)|(45\s*\+\s*6|6\s*\+\s*45)\s*\)\s*\* => Those brackets charge for three baths.
-coach: ["'] => In quote marks a sum is only text. Take them away.
-coach: 3\s*\*\s*45\s*\)|45\s*\*\s*3\s*\)\s*;?\s*$ => And the bath?
-coach: \b3\s*\+\s*45|45\s*\+\s*3\b => Three nights is 3 times 45. Times is a star.
-coach: ^[^*]*$ => That is one night. Three of them are 3 times 45.
+coach: 3\s*\*\s*45\s*\)|45\s*\*\s*3\s*\) => Add the 6 for the bath to the same sum.
+coach: ^[^*]*$ => Three nights are 3 times 45.
 miss: First 3 times 45. Then add the bath.
 hint: The star goes before the plus by itself, so you need no brackets.
 ```
@@ -739,7 +754,7 @@ option: Igor
   why: Is 10 above 10? The sign for "at least" is another one.
 option: you (x)
   why: Yes. 10 is not above 10. With >= it would be Igor.
-option: Igor you
+option: Igor ⏎ you
   why: Only one of the two roads is taken.
 ```
 
@@ -791,10 +806,15 @@ reject: const lift_works = false; if (lift_works) { console.log('going up') }
 reject: const lift_works = false; if (lift_works) { console.log('going up') } console.log('Take the stairs')
 reject: const lift_works = false; if (lift_works === 'false') { console.log('take the stairs') } else { console.log('going up') }
 reject: const lift_works = false; if lift_works { console.log('going up') } else { console.log('take the stairs') }
-coach: ^(?![\s\S]*\bif\b) => Ask first: if, and lift_works in round brackets.
-coach: ["'](true|false|lift_works)["'] => In quote marks, that is a text and no yes or no.
+coach: lift_works\s*=\s*true\s*\n => Leave false as it is for now.
+coach: ^(?![\s\S]*\b[Ii]f\b) => Ask first: if, and lift_works in round brackets.
+coach: \bIf\b|\bElse\b => if and else take small letters.
+coach: if\s+[^(\s] => The question stands in round brackets.
+coach: if\s*\(\s*lift_works\s*=[^=] => One = stores. The name alone is question enough.
+coach: ["'](true|false|lift_works)["'] => In quote marks, that is only a text.
+coach: log\(\s*(going|take)\b => The words are a text, so they need quote marks.
 coach: Take|Going => Small letters, as in the task.
-coach: ^(?![\s\S]*\belse\b) => The lift is broken, and nobody says what to do. That part goes behind else.
+coach: ^(?![\s\S]*\belse\b) => There is no else yet. What happens when the answer is false?
 coach: \(\s*(lift_works\s*===?\s*false|!\s*lift_works)\s*\)\s*\{?\s*console\.log\(\s*["']going|\(\s*lift_works(\s*===?\s*true)?\s*\)\s*\{?\s*console\.log\(\s*["']take => The two signs hang the wrong way round.
 miss: Fill this in: if (question) { line } else { other line }
 hint: Take the suitcase at the top of this section. Only the question and the words change.
