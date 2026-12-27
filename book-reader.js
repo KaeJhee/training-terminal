@@ -1125,6 +1125,7 @@
       rows[p.k === 'stack' || p.k === 'heap' ? p.k : planKey(p)].append(e);
     });
     layer.querySelectorAll('[data-r-k]').forEach((e) => at.set(e.dataset.rK, e));
+    Object.entries(plan.wide).forEach(([k, n]) => { if (at.has(k)) at.get(k).firstElementChild.style.minWidth = `calc(${n}ch + 20px)`; });   // 20px: its padding and border
     step.parts.filter((p) => p.k === 'label').forEach((p) => {
       const on = at.get(p.to), tag = named(el('span', 'rd-label' + p.marks.map((m) => ' is-' + m).join(''), p.name, p.marks.length ? el('small', '', p.marks.map((m) => MARK[m]).join(', ')) : null), p.name);
       let into = on.querySelector(':scope > .rd-tags');
@@ -1136,9 +1137,10 @@
   }
   const planKey = (p) => PARTS[p.k][0] || `${p.k} ${p.name || ''}`;
   function planOf(steps) {
-    const plan = [], sides = new Set();
+    const plan = [], sides = new Set(), wide = plan.wide = {};   // wide: the longest value of each place in a row, so it is as wide in every step (R104)
     steps.forEach((s) => s.parts.forEach((p) => {
       if (p.k === 'label') return;
+      if (p.k === 'row') p.cells.forEach(([v], i) => { const k = `${p.name}[${i}]`; wide[k] = Math.max(wide[k] || 0, v.length); });
       if (p.k === 'stack' || p.k === 'heap') sides.add(p.k);
       if (!plan.includes(planKey(p))) plan.push(planKey(p));
     }));
