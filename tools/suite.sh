@@ -94,6 +94,7 @@ if [ "$MODE" = full ]; then
   URL=http://127.0.0.1:$PORT/
   run node tests/answer_keys.mjs $URL
   run node tests/engine_regress.mjs $URL
+  run node tests/asks.mjs $URL
   run node tests/first_steps.mjs $URL
   run node tests/reader.mjs
   stop

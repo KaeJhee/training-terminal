@@ -23,7 +23,7 @@
     },
     {
       "id": "cpp_bx_03", "group": "printing", "fmt": "fill_gap", "concepts": ["cout", "insertion-operator", "std-prefix"], "assumes": ["string-literal", "semicolon"],
-      "prompt": "Make this line show Wash bay free on the screen.",
+      "prompt": "Make this line show the words Wash bay free on the screen.",
       "code": ["[[1]]::cout [[2]] \"Wash bay free\";"],
       "blanks": [
         {"accept": ["std"], "label": "the toolbox"},
@@ -133,7 +133,7 @@
       "code": ["std::cout << [[1]];", "std::cout << \"Look\";", "std::cout << [[2]];"],
       "blanks": [
         {"accept": ["\"Stop\""], "label": "the text of line 1"},
-        {"accept": ["\"Go\""], "label": "the text of line 3"}
+        {"accept": ["\"Go\"", "\"Go\\n\""], "label": "the text of line 3"}
       ],
       "why": "Line 1 runs first, so it shows Stop. Line 3 runs last, so it shows Go. Text needs its quote marks.",
       "run": {"stdout": "StopLookGo"}
@@ -174,7 +174,7 @@
       "code": ["[[1]] << [[2]];"],
       "blanks": [
         {"accept": ["std::cout"], "label": "the screen"},
-        {"accept": ["\"Full\"", "\"Full\\n\""], "label": "the text"}
+        {"accept": ["\"Full\"", "\"Full\\n\"", "\"Full\" << \"\\n\"", "\"Full\" << '\\n'", "\"Full\" << std::endl"], "label": "the text"}
       ],
       "why": "std::cout is the screen, with std:: in front. The text to show sits between quote marks.",
       "run": {"stdout": "Full"}
@@ -201,7 +201,7 @@
     },
     {
       "id": "cpp_bx_20", "group": "printing", "fmt": "spot_mistake", "concepts": ["insertion-operator"], "assumes": ["cout", "string-literal", "semicolon", "std-prefix"],
-      "prompt": "This line should show Fast lane, but it does not. Which piece is wrong?",
+      "prompt": "This line should show the words Fast lane, but it does not. Which piece is wrong?",
       "code": ["std::cout >> \"Fast lane\";"],
       "target": "token", "tokens": ["std::cout", ">>", "\"Fast lane\"", ";"], "answer": 2, "fix": "std::cout << \"Fast lane\";",
       "why": "The text travels to the screen, so the arrows point at std::cout: <<",
@@ -337,7 +337,7 @@
       "code": ["int hook_count = 9;", "[[1]] << [[2]];"],
       "blanks": [
         {"accept": ["std::cout"], "label": "where it goes"},
-        {"accept": ["hook_count"], "label": "what is shown"}
+        {"accept": ["hook_count", "hook_count << \"\\n\"", "hook_count << '\\n'", "hook_count << std::endl"], "label": "what is shown"}
       ],
       "why": "To print is to show on the screen, std::cout. The value is in the box, so its name stands there without quote marks.",
       "run": {"stdout": "9"}

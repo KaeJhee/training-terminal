@@ -493,17 +493,11 @@ step: A box for yes or no, and a box for one character.
   box shelf char B new
 step: bags is an int, with no room behind the point. Only the 1 goes in.
   line: 5
-  box buns int 12
   box sugar_kg double 1.5 read
-  box oven_on bool true
-  box shelf char B
   box bags int 1 new
 step: The screen shows 1. The sugar itself is still 1.5.
   line: 6
-  box buns int 12
   box sugar_kg double 1.5
-  box oven_on bool true
-  box shelf char B
   box bags int 1 read
   screen 1
 ```

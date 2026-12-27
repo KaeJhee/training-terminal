@@ -32,7 +32,7 @@ Contents: 0 decisions, contract problems, open questions. 1 the beginner and the
 
 | # | Question | Default |
 |---|---|---|
-| LQ1 | Should coach text also cover the first Introductory questions? | Yes for `cpp_intro_01` to `cpp_intro_04` in v5.0.0 (the pilot track); other tracks in v5.1. It changes only the text after a failed grade. Done in chunk 11: the field `coach` of these four, as in a beginner item; without a text that fits, the grader's own detail stays (`tests/core_coach.mjs`). |
+| LQ1 | Should coach text also cover the first Introductory questions? | Yes, in v5.0.0: `cpp_intro_01` to `_04`, and the first five of each other track. It changes only the text after a failed grade. `src/content/coach/<track>.json`, `[[regex, say], ...]` as in a beginner item, in the content bundle; without a text that fits, the grader's own detail stays (`tests/core_coach.mjs`, `tests/asks.mjs`). |
 | LQ2 | Can a beginner get stuck on an item? | No. `show` works after 2 misses in every format, `write` included, and prints the answer and why. The learner still enters it to finish the item. |
 | LQ3 | A raw-pointer section in the C++ Amateur lesson? It would serve C++ Master, CUDA and HIP at once (5.7). | Yes, and it is required (L-51): L-30 does not let the book alone teach `pointer` for `cpp_mas_08` and `cpp_mas_09`. The CUDA and HIP beginner tiers teach pointers themselves either way. |
 | LQ4 | HIP learners have cleared CUDA Intermediate. Do they need GPU-from-zero? | F4 says yes. C3 marks the tier cleared once any HIP core item is done, and the exam is the fast way past. The first page says so in one line. |
@@ -1341,7 +1341,7 @@ Reading the lessons for 4.4 already found these. The C++ audit lane starts here.
 | L-41 | Every concept of the tier that is not `aware` is needed by at least one pool item. | Concept test, K4. |
 | L-42 | A pool item shares no prompt, no code line and no option set with a tier item, a page, a hint, a book checkpoint or another pool item. New numbers alone do not make it new: change the names, the values and what is asked. Another text in quotes does not make it new either. A short standard question that names nothing of the code ("What does the screen show?") may come again with other code. This holds between tracks too: a question whose names, values and texts are those of another track's question is not written for this language (L-22), and who learns both has answered it already. | Text test, plus the near-copy tool at 0.90, and between the ready tracks at most 70% of the names, values and texts in common: `tests/lib/exam_copies.mjs`, run by `guided_qa` (section 11; a note until the track is `ready`) and, against the book's checkpoints, by `answer_leak`. |
 | L-43 | A pool item needs nothing that the tier did not teach, and tests one idea. A learner who fails it must know which idea it was. | Concept test; review. |
-| L-44 | One right answer: the prompt rules out every other answer that would also work, or `accept` lists it. No trick: no two options that a careful learner could both defend, no mistake that hides in look-alike letters (`l` and `1`). | A second reader answers all 36 without the key; any miss is discussed. Lint for CUDA and HIP: a `predict` whose `expect` is a whole number says `Type only the number.` in its prompt. |
+| L-44 | One right answer: the prompt rules out every other answer that would also work, or `accept` lists it. No trick: no two options that a careful learner could both defend, no mistake that hides in look-alike letters (`l` and `1`). | A second reader answers all 36 without the key; any miss is discussed. Lint for SQL, CUDA and HIP: a `predict` whose `expect` is a whole number says `Type only the number.` in its prompt. |
 | L-45 | No hints and no per-item feedback. `why` is still written: a later release can show it, and it forces the author to say what is tested. It is never shown in v5.0.0. | Lint; browser test. |
 | L-46 | Every typed answer can be given in at most 12 characters, so the exam is not a typing test. A gap may also accept a longer spelling, such as `long long int`. | Lint. |
 
@@ -1412,7 +1412,7 @@ Two per group, one typed and one with options. Together they are one valid exam.
   },
   {
     "id": "cpp_bx_03", "group": "printing", "fmt": "fill_gap", "concepts": ["cout", "insertion-operator", "std-prefix"], "assumes": ["string-literal", "semicolon"],
-    "prompt": "Make this line show Wash bay free on the screen.",
+    "prompt": "Make this line show the words Wash bay free on the screen.",
     "code": ["[[1]]::cout [[2]] \"Wash bay free\";"],
     "blanks": [
       {"accept": ["std"], "label": "the toolbox"},

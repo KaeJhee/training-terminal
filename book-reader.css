@@ -353,6 +353,12 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
   .rd-w { margin-left: -8px; margin-right: -8px }
   .rd-wh { padding: 8px 12px }
   .rd-wb { padding: 14px 12px }
+  /* a scene stays inside a 667 px window */
+  .rd-layer { gap: 12px; padding: 12px }
+  .rd-rank { gap: 10px 16px }
+  .rd-p-box > .rd-v { min-height: 44px; font-size: 24px }
+  .rd-walk { line-height: 1.55 }
+  .rd-walk, .rd-stage { margin-bottom: 8px }
   .rd-next a { padding: 12px; font-size: 15px }
   .rd-player { display: grid; grid-template-columns: repeat(3, 1fr) }
   .rd-player .rd-pos { grid-area: 1 / 1 / auto / -1; margin: 0 }

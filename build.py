@@ -200,7 +200,7 @@ HIP_FAILS_IN = ("syntax", "device", "host")
 # fall back to the gate's default pass. `assertion` stays open (HipEngine
 # reads the cuda fields). cpp and cuda are not checked, so their lint output
 # is unchanged.
-CORE_COACHED = tuple(f"cpp_intro_0{k}" for k in range(1, 5))      # LQ1
+CORE_COACHED = {"cpp": 4}      # LQ1: the coach tables cover the first questions of a track, five where nothing else stands here
 HIP_QUESTION_KEYS = ("id", "tags", "hints", "prompt", "ctx", "assertion", "gate_flags",
                      "reveal_why", "qa", "hip_specific")
 HIP_QA_KEYS = ("accept", "reject")
@@ -1326,21 +1326,49 @@ def pattern_question_errors(q: dict, label: str, *, errors: list[str]) -> None:
                               f"{{\"type\": str, \"deduce\"?: str}}")
 
 
-def core_coach_errors(q: dict, label: str, *, errors: list[str]) -> None:
-    """v5.0 (LQ1): `coach` on a core question, `[[pattern, text], ...]` as in a beginner item."""
-    if "coach" not in q:
-        return
-    if q.get("id") not in CORE_COACHED:
-        errors.append(f"{label}: `coach` is only for {', '.join(CORE_COACHED)} (LEARNING.md LQ1)")
-    rows = q["coach"]
-    if not isinstance(rows, list) or not rows or not all(
-            isinstance(r, list) and len(r) == 2 and all(isinstance(x, str) and x.strip() for x in r) for r in rows):
-        errors.append(f"{label}: `coach` must be a list of [pattern, text]")
-        return
-    for rx, _ in rows:
-        why = coach_regex_problem(rx)
-        if why:
-            errors.append(f"{label}: coach pattern {rx!r} {why} (L-12)")
+def core_asks(track: str, content_dir: Path, valid_qids: set[str], *, errors: list[str]) -> dict:
+    """v5.0: src/content/asks/<track>.json, what a core prompt asks for and the result cannot show (askOf in the page,
+    tests/asks.mjs). {id: {asks: [what, pattern], names: [column], again: [[setup, expression, value, reply?]]}}"""
+    path = content_dir / "asks" / f"{track}.json"
+    if not path.is_file():
+        return {}
+    table = json.loads(path.read_text(encoding="utf-8"))
+    for qid, a in table.items():
+        asks, names, again = a.get("asks", ["", "."]), a.get("names", []), a.get("again", [])
+        if (qid not in valid_qids or not a or set(a) - {"asks", "names", "again", "rows"} or len(asks) != 2
+                or len(a.get("rows", ["", ""])) != 2
+                or not all(isinstance(x, str) for x in asks + names)
+                or not all(3 <= len(x) <= 4 and isinstance(x[0], str) and isinstance(x[1], str) for x in again)):
+            errors.append(f"asks/{path.name}: {qid} is not a core question, or not of the form asks, names, again")
+            continue
+        try:
+            re.compile(asks[1])
+        except re.error as e:
+            errors.append(f"asks/{path.name}: {qid}: the pattern does not compile ({e})")
+    return table
+
+
+def core_coach(track: str, content_dir: Path, *, errors: list[str]) -> dict:
+    """v5.0 (LQ1): src/content/coach/<track>.json, `{id: [[pattern, text], ...]}` as in a beginner item. The page
+    shows a text after a refused answer and never grades with it, so the tables are in the content bundle."""
+    path = content_dir / "coach" / f"{track}.json"
+    if not path.is_file():
+        return {}
+    table = json.loads(path.read_text(encoding="utf-8"))
+    prefix = {"python": "py", "javascript": "js", "rust": "rs"}.get(track, track)
+    want = [f"{prefix}_intro_{k:02d}" for k in range(1, CORE_COACHED.get(track, 5) + 1)]
+    if list(table) != want:
+        errors.append(f"{path.name}: the coach tables are for {', '.join(want)}, in this order (LEARNING.md LQ1)")
+    for qid, rows in table.items():
+        if not isinstance(rows, list) or not rows or not all(
+                isinstance(r, list) and len(r) == 2 and all(isinstance(x, str) and x.strip() for x in r) for r in rows):
+            errors.append(f"{path.name}: {qid} must be a list of [pattern, text]")
+            continue
+        for rx, _ in rows:
+            why = coach_regex_problem(rx)
+            if why:
+                errors.append(f"{path.name}: {qid}: coach pattern {rx!r} {why} (L-12)")
+    return table
 
 
 def warn_pattern_question_shape(template_text: str, *, errors: list[str],
@@ -1425,7 +1453,6 @@ def warn_pattern_question_shape(template_text: str, *, errors: list[str],
                                           f"(a hip question has {', '.join(HIP_QUESTION_KEYS)})")
                 elif "hip_specific" in q:
                     errors.append(f"{label}: `hip_specific` is hip-only")
-                core_coach_errors(q, label, errors=errors)
                 qa = q.get("qa")
                 if track == "hip" and isinstance(qa, dict):
                     for key in qa:
@@ -1602,6 +1629,8 @@ def build_track_bundle(track: str, content_dir: Path, *, valid_qids: set[str],
         "cheatsheet": {"ansi": cs_ansi, "html": cs_html},
         "tiers": tiers,
         "examples": examples,
+        "coach": core_coach(track, content_dir, errors=errors),
+        "asks": core_asks(track, content_dir, valid_qids, errors=errors),
     }
 
 
@@ -2761,7 +2790,7 @@ def _lint_run(l: BegLint, where: str, item: dict, track: str) -> None:
         l.text(f"{where} proof", item["proof"], 12, 260)
     elif gpu and fmt == "predict":
         l("E77.1", where, "a CUDA or HIP `predict` needs `proof`")
-    if gpu and fmt == "predict" and re.fullmatch(r"-?\d+", str(item.get("expect", ""))) and "Type only" not in str(item.get("prompt", "")):
+    if (gpu or track == "sql") and fmt == "predict" and re.fullmatch(r"-?\d+", str(item.get("expect", ""))) and "Type only" not in str(item.get("prompt", "")):
         l("E77.1", where, "a number to type: the prompt ends with `Type only the number.` (L-44)")
     if "run" not in item:
         if ("code" in item or "steps" in item) and fmt != "choose" and "proof" not in item:

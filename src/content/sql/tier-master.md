@@ -150,6 +150,8 @@
 
   Aggregates work as window functions too. With an <<amber>>ORDER BY<</amber>> in the brackets,
   each row gets the count, or the sum, of all rows up to and including itself.
+  Rows with the same value in that column come in together, so order by one
+  without repeats, such as id.
 
       <<amber>>SELECT<</amber>> id, make,
              <<amber>>COUNT<</amber>>(*) <<amber>>OVER<</amber>> (<<amber>>ORDER BY<</amber>> id) <<amber>>AS<</amber>> cars_so_far

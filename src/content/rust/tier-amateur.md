@@ -16,13 +16,13 @@
   belongs to the type <<teal>>Vec<</teal>>. There is no row yet, so you ask the type itself
   to make one.
 
-      <<amber>>let<</amber>> <<amber>>mut<</amber>> queue: <<teal>>Vec<i32><</teal>> = <<teal>>Vec<</teal>>::new();
-      queue.<<purple>>push<</purple>>(<<blue>>7<</blue>>);
-      queue.<<purple>>push<</purple>>(<<blue>>12<</blue>>);
-      <<dim>>// queue is [7, 12]<</dim>>
+      <<amber>>let<</amber>> <<amber>>mut<</amber>> ids: <<teal>>Vec<i32><</teal>> = <<teal>>Vec<</teal>>::new();
+      ids.<<purple>>push<</purple>>(<<blue>>7<</blue>>);
+      ids.<<purple>>push<</purple>>(<<blue>>12<</blue>>);
+      <<dim>>// ids is [7, 12]<</dim>>
 
-  <<amber>>queue.push(7)<</amber>> has a dot instead. The dot calls a function that belongs
-  to the value in front of it. Here <<amber>>push<</amber>> works on <<amber>>queue<</amber>>, and 7 is what
+  <<amber>>ids.push(7)<</amber>> has a dot instead. The dot calls a function that belongs
+  to the value in front of it. Here <<amber>>push<</amber>> works on <<amber>>ids<</amber>>, and 7 is what
   goes in. Such a function is called a <<bold>>method<</bold>>.
 
   <<amber>>push<</amber>> adds one value at the end. That changes the row, so the box needs
@@ -49,9 +49,9 @@
   A <<teal>>String<</teal>> is text of your own. It lives in your box, and it can grow. You
   own it. When the program is done with the box, the text goes with it.
 
-      <<amber>>let<</amber>> <<amber>>mut<</amber>> note: <<teal>>String<</teal>> = <<teal>>String<</teal>>::from(<<green>>"tyres"<</green>>);
+      <<amber>>let<</amber>> <<amber>>mut<</amber>> note = <<teal>>String<</teal>>::from(<<green>>"oil"<</green>>);
       note.<<purple>>push_str<</purple>>(<<green>>" ok"<</green>>);
-      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, note);  <<dim>>// tyres ok<</dim>>
+      <<purple>>println!<</purple>>(<<green>>"{}"<</green>>, note);  <<dim>>// oil ok<</dim>>
 
   <<amber>>String::from<</amber>> makes a <<teal>>String<</teal>> out of a text in quote marks. Look at the <<amber>>::<</amber>>
   again: <<amber>>from<</amber>> belongs to the type. <<amber>>push_str<</amber>> adds a text at the end, as
@@ -130,7 +130,8 @@
   <<teal>>Result<i32, String><</teal>> names two types. The first belongs to <<amber>>Ok<</amber>>, the second
   to <<amber>>Err<</amber>>. Read it as: an i32, or a String that says why not.
 
-      <<amber>>fn<</amber>> <<teal>>order<</teal>>(parts: <<teal>>i32<</teal>>) -> <<teal>>Result<i32, String><</teal>> {
+      <<amber>>fn<</amber>> <<teal>>order<</teal>>(parts: <<teal>>i32<</teal>>)
+          -> <<teal>>Result<i32, String><</teal>> {
           <<amber>>if<</amber>> parts > <<blue>>50<</blue>> {
               <<amber>>Err<</amber>>(<<teal>>String<</teal>>::from(<<green>>"full"<</green>>))
           } <<amber>>else<</amber>> {

@@ -17,7 +17,7 @@ int trays{3.7};
 
 The first box is made as usual: `int trays{3};` does the same as `int trays = 3;`. At the second one the compiler stops. It has seen that an `int` cannot hold all of 3.7.
 
-A first value in braces is called [[list-initialisation|list initialisation]]. Squeezing a value into a box that may not hold all of it is called [[narrowing]]. The equals sign lets it pass. Braces object. (When the value comes out of another box, g++ may only warn.)
+A first value in braces is called [[list-initialisation|list initialisation]]. Squeezing a value into a box that may not hold all of it is called [[narrowing]]. The equals sign lets it pass. Braces object. (When the value comes out of another box, g++ gives only a warning.)
 
 ```widget scene id=narrow
 title: The same value at two doors
@@ -303,9 +303,9 @@ Read it as: "Give me the value of buns, as a double." The new type stands betwee
 title: Seven buns, two bags
 step: Without a cast there are only whole buns. Three go in each bag, and one is left over.
   expr {7 / 2}
-  tile "first bag" "bun, bun, bun"
-  tile "second bag" "bun, bun, bun"
-  tile "left over" bun new
+  tile "first bag" "3 buns"
+  tile "second bag" "3 buns"
+  tile "left over" "1 bun" new
 step: The cast comes first. It looks in the box, finds 7, and makes 7.0 of it.
   line: 4
   box buns int 7 read
@@ -318,8 +318,8 @@ step: Now a bun can be cut. Each bag gets 3.5.
   line: 6
   box buns int 7
   box each double 3.5 read
-  tile "first bag" "bun, bun, bun, half" new
-  tile "second bag" "bun, bun, bun, half" new
+  tile "first bag" "3 and a half" new
+  tile "second bag" "3 and a half" new
   screen 3.5
 ```
 
@@ -482,7 +482,6 @@ step: || is happy with one lamp, so this answer is true.
   box any bool true new
 step: ! turns an answer round. No timer, so silent is true.
   line: 5
-  box oven_on bool true
   box timer_set bool false read
   box both bool false
   box any bool true
@@ -1261,13 +1260,13 @@ choose: What does `void` say in `void greet()`?
   ( ) Nothing happens | A lot can happen.
 spot: Two recipes, and one gives a warning. Which line is it?
   code:
-    void warn() { std::cout << "Hot!\n"; }
-    int triple(int eggs) { eggs * 3; }
+    void warn() { std::cout << "Ow!\n"; }
+    int triple(int n) { n * 3; }
   answer: 2
   why: It promises an int, but return is missing.
   why 1: void needs no return.
   because: warning
-  fixed: int triple(int eggs) { return eggs * 3; }
+  fixed: int triple(int n) { return n * 3; }
 choose: A program calls `int dozens(int n) { return 12 * n; }` and does nothing else. What appears on the screen?
   ( ) The number that dozens works out | It goes back to the caller. Nobody prints it.
   (x) Nothing | Yes. Returning is not printing.
