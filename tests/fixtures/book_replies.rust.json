@@ -31,7 +31,8 @@
   "println!(\"Low  tide at six\");": "Copy the four words",
   "print(\"Low tide at six\")": "Letter for letter: println!",
   "println!(\"Low tide at 6\");": "Copy the four words",
-  "println!();": "From left to right:"
+  "println!();": "From left to right:",
+  "fn main() {\nprintln!(\"Low tide at six\");\n}": "Leave main out. Only"
  },
  "beg.variables/nine-buoys": {
   "let buoys = 9;": "Yes",
@@ -65,7 +66,10 @@
   "let bouys = 9;": "Letter for letter: buoys.",
   "let buoys = 9.0;": "Fill this from left",
   "let buoys := 9;": "One equals sign goes",
-  "let buoys: f64 = 9;": "Fill this from left"
+  "let buoys: f64 = 9;": "Fill this from left",
+  "let buoys = 9; println!(\"{}\", buoys);": "The let line is",
+  "fn main() {\nlet buoys: i32 = 9;\n}": "Leave main out. Only",
+  "let buoys: i32 = 9;\nprintln!(\"{}\", buoys);": "The let line is"
  },
  "beg.types/how-deep": {
   "let depth: f64 = 3.5;": "Yes",
@@ -95,7 +99,9 @@
   "f64 depth = 3.5;": "A new box starts",
   "let depth = 3.5: f64;": "Fill this from left",
   "let depth: f64 = 3;": "Fill this from left",
-  "let depth: f64 3.5;": "Fill this from left"
+  "let depth: f64 3.5;": "Fill this from left",
+  "fn main() {\nlet depth: f64 = 3.5;\n}": "Leave main out. Only",
+  "let depth: f64 = 3.5;\nprintln!(\"{}\", depth);": "The let line is"
  },
  "beg.changing/more-crabs": {
   "crabs += 4;": "Yes",
@@ -130,7 +136,9 @@
   "let mut crabs = 10;": "The box is there",
   "crabs == 10;": "Fill this from left",
   "crabs = (crabs + 4);": "It runs, but Rust",
-  "crabs = (crabs) + 4;": "Fill this from left"
+  "crabs = (crabs) + 4;": "Fill this from left",
+  "let mut crabs = 6;\ncrabs += 4;": "The box is there",
+  "fn main() {\ncrabs += 4;\n}": "Leave main out. Only"
  },
  "beg.math/ferry-fare": {
   "let cost = people * 3 + 2;": "Yes",
@@ -162,7 +170,10 @@
   "let cost = people * 3 + people * 2;": "Write let cost =",
   "int cost = people * 3 + 2;": "A new box starts",
   "let cost = 12 + 2;": "Right for four only.",
-  "let cost = (people * 3 + 2);": "It runs, but Rust"
+  "let cost = (people * 3 + 2);": "It runs, but Rust",
+  "let people = 4;\nlet cost: i32 = people * 3 + 2;": "people is there",
+  "fn main() {\nlet cost: i32 = people * 3 + 2;\n}": "Leave main out. Only",
+  "let cost: i32 = people * 3 + 2;\nprintln!(\"{}\", cost);": "The let line is"
  },
  "beg.decisions/stay-in": {
   "if wind > 8 { println!(\"stay in\"); }": "Yes",
@@ -199,7 +210,9 @@
   "if wind { println!(\"stay in\"); }": "What about the wind?",
   "if wind > 8 { print!(\"stay in\"); }": "Use println! here.",
   "let wind = 9; if wind > 8 { println!(\"stay in\"); }": "Start with the word",
-  "if wind => 9 { println!(\"stay in\"); }": "At least is written"
+  "if wind => 9 { println!(\"stay in\"); }": "At least is written",
+  "let wind = 9;\nif wind > 8 {\n    println!(\"stay in\");\n}": "Start with the word",
+  "fn main() {\nif wind > 8 {\n    println!(\"stay in\");\n}\n}": "Leave main out. Only"
  },
  "intro.numbers/fair-share": {
   "let share: f64 = kilos as f64 / 4.0;": "Yes",
@@ -233,7 +246,15 @@
   "let share: f64 = kilos / 4 as f64;": "kilos is a whole",
   "let share: f64 = kilos as float / 4.0;": "The type is f64.",
   "let share: f64 = kilos as f64 / 4,0;": "A point, not a",
-  "let share: f64 = (kilos as f64) / 4.0": "Only the ; is"
+  "let share: f64 = (kilos as f64) / 4.0": "Only the ; is",
+  "let share = kilos as f64 / 4;": "A plain 4 is a whole",
+  "let share = (kilos as f64 / 4);": "A plain 4 is a whole",
+  "let share = (kilos as f64 / 4.0);": "It runs, but Rust",
+  "let share = (kilos as f64) / 4;": "A plain 4 is a whole",
+  "let share = (kilos as f64) / 4.0;": "Yes",
+  "let kilos = 10;\nlet share: f64 =\n    kilos as f64 / 4.0;": "kilos is there",
+  "fn main() {\nlet share: f64 =\n    kilos as f64 / 4.0;\n}": "Leave main out. Only",
+  "let share: f64 =\n    kilos as f64 / 4.0;\nprintln!(\"{}\", share);": "The let line is"
  },
  "intro.branches/which-flag": {
   "let flag = if wind > 8 { \"red\" } else { \"green\" };": "Yes",
@@ -269,7 +290,10 @@
   "let flag; if wind > 8 { flag = \"red\"; } else { flag = \"green\"; }": "Write let flag =",
   "let mut flag = if wind > 8 { \"red\" } else { \"green\" };": "Leave out mut.",
   "let flag = if wind > 9 { \"red\" } else { \"green\" };": "But 9 is above",
-  "let flag = match wind > 8 { true => \"red\", false => \"green\" };": "Here, take an if."
+  "let flag = match wind > 8 { true => \"red\", false => \"green\" };": "Here, take an if.",
+  "let wind = 9;\nlet flag: &str = if wind > 8 {\n    \"red\"\n} else {\n    \"green\"\n};": "wind is there",
+  "fn main() {\nlet flag: &str = if wind > 8 {\n    \"red\"\n} else {\n    \"green\"\n};\n}": "Leave main out. Only",
+  "let flag: &str = if wind > 8 {\n    \"red\"\n} else {\n    \"green\"\n};\nprintln!(\"{}\", flag);": "The let line is"
  },
  "intro.text/ferry-sign": {
   "println!(\"{} sails at 8\", ferry);": "Yes",
@@ -291,7 +315,7 @@
   "println!(\"{} sails at 8\", \"ferry\");": "In quotes, ferry is",
   "println!(\"{} sails at 8\", Tern);": "The name should come",
   "println!(\"{} sails at 8\", \"Tern\");": "The name should come",
-  "println!(\"{} sails at 8\", ferry)": "Only the ; is",
+  "println!(\"{} sails at 8\", ferry)": "The ; at the end is",
   "println(\"{} sails at 8\", ferry);": "The ! is missing.",
   "println!(\"{} sails at {}\", 8, ferry);": "The first value goes",
   "println!(ferry sails at 8);": "The text goes first.",
@@ -305,7 +329,9 @@
   "print!(\"{} sails at 8\", ferry);": "Use println! here.",
   "println!(\"(ferry) sails at 8\");": "Curly brackets make the",
   "println!('{} sails at 8', ferry);": "A text takes double",
-  "println!(\"{} sails at 8\" ferry);": "A comma goes between"
+  "println!(\"{} sails at 8\" ferry);": "A comma goes between",
+  "let ferry = \"Tern\";\nprintln!(\"{} sails at 8\", ferry);": "ferry is there",
+  "fn main() {\nprintln!(\"{} sails at 8\", ferry);\n}": "Leave main out. Only"
  },
  "intro.tuples/high-tide": {
   "let tide = (\"high\", 6);": "Yes",
@@ -318,7 +344,7 @@
   "let tide = (\"high\", 6i32);": "Yes",
   "let tide:(&str,i32)=(\"high\",6);": "Yes",
   "let  tide = (\"high\" , 6);": "Yes",
-  "let tide = (\"high\", 6)": "Only the ; is",
+  "let tide = (\"high\", 6)": "The ; at the end is",
   "let tide = (6, \"high\");": "The text comes first,",
   "let tide = \"high\", 6;": "Round brackets go around",
   "let tide = (high, 6);": "Text needs quotes.",
@@ -340,7 +366,9 @@
   "let tide: (i32, &str) = (\"high\", 6);": "Fill this in: let",
   "let tide (\"high\", 6);": "Fill this in: let",
   "let tide: (&str, u8) = (\"high\", 6);": "Yes",
-  "let mut tide = (\"high\", 6);": "Leave out mut."
+  "let mut tide = (\"high\", 6);": "Leave out mut.",
+  "fn main() {\nlet tide: (&str, i32) =\n    (\"high\", 6);\n}": "Leave main out. Only",
+  "let tide: (&str, i32) =\n    (\"high\", 6);\nprintln!(\"{}\", tide);": "The let line is"
  },
  "intro.vectors/three-depths": {
   "let depths = vec![2.5, 4.0, 3.5];": "Yes",
@@ -356,7 +384,7 @@
   "let depths = vec![2.5, 4., 3.5];": "Yes",
   "let depths = vec![2.5, 4.0, 3.5] ;": "Yes",
   "let depths: Vec<_> = vec![2.5, 4.0, 3.5];": "Yes",
-  "let depths = vec![2.5, 4.0, 3.5]": "Only the ; is",
+  "let depths = vec![2.5, 4.0, 3.5]": "The ; at the end is",
   "let depths = vec![2.5, 4, 3.5];": "4 is a whole",
   "let depths = [2.5, 4.0, 3.5];": "Another kind of row.",
   "let depths = vec[2.5, 4.0, 3.5];": "The ! is missing:",
@@ -378,7 +406,9 @@
   "let depths: Vec<f32> = vec![2.5, 4.0, 3.5];": "Yes",
   "let depths: vec<f64> = vec![2.5, 4.0, 3.5];": "The type has a",
   "let depths: Vec = vec![2.5, 4.0, 3.5];": "Say what the row",
-  "let depths = [2.5, 4.0, 3.5].to_vec();": "Fill this in: let"
+  "let depths = [2.5, 4.0, 3.5].to_vec();": "Fill this in: let",
+  "fn main() {\nlet depths: Vec<f64> =\n    vec![2.5, 4.0, 3.5];\n}": "Leave main out. Only",
+  "let depths: Vec<f64> =\n    vec![2.5, 4.0, 3.5];\nprintln!(\"{}\", depths);": "The let line is"
  },
  "intro.loops/add-up": {
   "for k in 0..5 { sum += k; }": "Yes",
@@ -418,7 +448,9 @@
   "for k in 0..5 sum += k;": "Braces go around what",
   "for k in 0..6 { sum += k; }": "The range is 0..5,",
   "for k in 0..5 { sum += k; };": "Yes",
-  "for k in (0..5).rev() { sum += k; }": "Fill this in: for"
+  "for k in (0..5).rev() { sum += k; }": "Fill this in: for",
+  "let mut sum = 0;\nfor k in 0..5 {\n    sum += k;\n}": "sum is there already.",
+  "fn main() {\nfor k in 0..5 {\n    sum += k;\n}\n}": "Leave main out. Only"
  },
  "intro.functions/small-change": {
   "fn change(paid: i32, price: i32) -> i32 { paid - price }": "Yes",
@@ -457,7 +489,10 @@
   "fn change(paid: i32, price: i32) -> i32 paid - price": "Braces go around what",
   "fn change(a: i32, b: i32) -> i32 { a - b }": "Letter for letter: paid",
   "fn change(paid: i32, price: i32) - > i32 { paid - price }": "The arrow is written",
-  "fn change(paid: i32, price: i32) -> i32 { (paid) - price }": "Fill this in: fn"
+  "fn change(paid: i32, price: i32) -> i32 { (paid) - price }": "Fill this in: fn",
+  "fn change(paid: i32, price: i32) -> i32 { paid - price };": "No ; after the last",
+  "fn main() {\nfn change(\n    paid: i32, price: i32\n) -> i32 {\n    paid - price\n}\n}": "Leave main out. Only",
+  "fn change(\n    paid: i32, price: i32\n) -> i32 {\n    paid - price\n};": "No ; after the last"
  },
  "intro.unit/ring-the-bell": {
   "fn ring(times: i32) { println!(\"ding {}\", times); }": "Yes",
@@ -492,7 +527,9 @@
   "fn ring(times: i32) { print!(\"ding {}\", times); }": "Use println! here.",
   "fn ring(times: i32) println!(\"ding {}\", times);": "Braces go around what",
   "fn ring(n: i32) { println!(\"ding {}\", n); }": "Letter for letter: times.",
-  "fn ring(times: i32) { println!(\"ding {times}\");": "Close the { with"
+  "fn ring(times: i32) { println!(\"ding {times}\");": "Close the { with",
+  "fn main() {\nfn ring(times: i32) {\n    println!(\"ding {}\", times);\n}\n}": "Leave main out. Only",
+  "fn ring(times: i32) {\n    println!(\"ding {}\", times);\n};": "No ; after the last"
  },
  "intro.match/how-many-rowers": {
   "let crew = match wind { 0 => 1, 1..=5 => 2, _ => 4 };": "Yes",
@@ -531,7 +568,11 @@
   "let crew = match wind { 0 => \"1\", 1..=5 => \"2\", _ => \"4\" };": "Numbers take no quotes.",
   "let crew = match wind { 0 => 1, 1...5 => 2, _ => 4 };": "From 1 to 5",
   "let crew: i32 = match wind { 0 => 1, 1..=5 => 2, n => 4 };": "Yes",
-  "let crew: i32 = match wind { 0 => 1, 1..=5 => 2 };": "The last arm is"
+  "let crew: i32 = match wind { 0 => 1, 1..=5 => 2 };": "The last arm is",
+  "crew = match wind { 0 => 2, _ => 4 };": "A new box starts with",
+  "let wind = 7;\nlet crew: i32 = match wind {\n    0 => 1,\n    1..=5 => 2,\n    _ => 4,\n};": "wind is there",
+  "fn main() {\nlet crew: i32 = match wind {\n    0 => 1,\n    1..=5 => 2,\n    _ => 4,\n};\n}": "Leave main out. Only",
+  "let crew: i32 = match wind {\n    0 => 1,\n    1..=5 => 2,\n    _ => 4,\n};\nprintln!(\"{}\", crew);": "The let line is"
  },
  "ama.growing/two-pots-more": {
   "pots.push(6);\npots.push(2);": "Yes",
@@ -576,7 +617,9 @@
   "pot.push(6); pot.push(2);": "Two lines: pots, a",
   "6 2": "Two lines: pots, a",
   "pots.push(6).push(2);": "Two lines: pots, a",
-  "pots.push = 6;": "The value goes in"
+  "pots.push = 6;": "The value goes in",
+  "let mut pots = vec![4];\npots.push(6);\npots.push(2);": "Start with the name",
+  "fn main() {\npots.push(6);\npots.push(2);\n}": "Leave main out. Only"
  },
  "ama.counting/last-pot": {
   "let last = pots[pots.len() - 1];": "Yes",
@@ -609,7 +652,7 @@
   "let last = pots[len - 1];": "Write pots.len()",
   "let last = pots[len(pots) - 1];": "Write pots.len()",
   "let last = pots[-1];": "No place is below",
-  "let last = pots[pots.len() - 1]": "Only the ; is",
+  "let last = pots[pots.len() - 1]": "The ; at the end is",
   "last = pots[pots.len() - 1];": "A new box starts",
   "let last = pots[pots.len()] - 1;": "The - 1 goes",
   "let last = pots(pots.len() - 1);": "A place goes in",
@@ -627,7 +670,10 @@
   "let last: usize = pots[pots.len() - 1];": "From left to right:",
   "let last = pots.get(pots.len() - 1);": "Square brackets fetch",
   "let last = pots.len();": "From left to right:",
-  "let last = pots[last];": "From left to right:"
+  "let last = pots[last];": "From left to right:",
+  "let pots = vec![4, 6, 2];\nlet last: i32 =\n    pots[pots.len() - 1];": "pots is there",
+  "fn main() {\nlet last: i32 =\n    pots[pots.len() - 1];\n}": "Leave main out. Only",
+  "let last: i32 =\n    pots[pots.len() - 1];\nprintln!(\"{}\", last);": "The let line is"
  },
  "ama.strings/open-sign": {
   "let sign = format!(\"{} is open\", place);": "Yes",
@@ -656,7 +702,7 @@
   "let sign = println!(\"{} is open\", place);": "That shows the text.",
   "let sign = format(\"{} is open\", place);": "The ! is missing:",
   "let sign: &str = format!(\"{} is open\", place);": "The type is String.",
-  "let sign = format!(\"{} is open\", place)": "Only the ; is",
+  "let sign = format!(\"{} is open\", place)": "The ; at the end is",
   "format!(\"{} is open\", place);": "Start with the box:",
   "sign = format!(\"{} is open\", place);": "Start with the box:",
   "let sign = format!(\"{} is open\");": "Nothing fills the hole.",
@@ -680,7 +726,10 @@
   "let sign = format!(\"{Place} is open\");": "let sign = format!(",
   "let sign = format!(\"is open {}\", place);": "let sign = format!(",
   "let sign: string = format!(\"{} is open\", place);": "The type is String.",
-  "let sign = print!(\"{} is open\", place);": "That shows the text."
+  "let sign = print!(\"{} is open\", place);": "That shows the text.",
+  "let place = \"Pinch\";\nlet sign: String =\n    format!(\"{} is open\", place);": "place is there",
+  "fn main() {\nlet sign: String =\n    format!(\"{} is open\", place);\n}": "Leave main out. Only",
+  "let sign: String =\n    format!(\"{} is open\", place);\nprintln!(\"{}\", sign);": "The let line is"
  },
  "ama.option/nothing-in-it": {
   "let pot: Option<i32> = None;": "Yes",
@@ -700,7 +749,7 @@
   "let pot: Option<i32> = Some(0);": "That pot is full.",
   "let pot: i32 = None;": "An i32 is never",
   "let pot: Option<i32> = 0;": "That is a value.",
-  "let pot: Option<i32> = None": "Only the ; is",
+  "let pot: Option<i32> = None": "The ; at the end is",
   "pot: Option<i32> = None;": "A new box starts",
   "let pot: Option = None;": "Use angle brackets: Option<i32>",
   "let pot: Option(i32) = None;": "Use angle brackets: Option<i32>",
@@ -722,7 +771,9 @@
   "let pot: Option<i32> = None();": "Fill this in: let",
   "let pot: Option<i32> None;": "Fill this in: let",
   "let pot = Option<i32> = None;": "Fill this in: let",
-  "let pot: Option<I32> = None;": "The task says Option<i32>."
+  "let pot: Option<I32> = None;": "The task says Option<i32>.",
+  "fn main() {\nlet pot: Option<i32> = None;\n}": "Leave main out. Only",
+  "let pot: Option<i32> = None;\nprintln!(\"{}\", pot);": "The let line is"
  },
  "ama.opening/what-was-sold": {
   "let sold = match pot {\n    Some(k) => k * 2,\n    None => 0,\n};": "Yes",
@@ -773,7 +824,10 @@
   "let sold = match pot { Some(k) => return k * 2, None => 0 };": "Two arms: shape, =>",
   "let sold = match pot { Some(k) => k * 2, None => None };": "Two arms: shape, =>",
   "let sold = match pot { Some(k) => k x 2, None => 0 };": "Two arms: shape, =>",
-  "let sold = match pot { Some(k) => k * 2, else => 0 };": "And an empty pot?"
+  "let sold = match pot { Some(k) => k * 2, else => 0 };": "And an empty pot?",
+  "let pot = Some(3);\nlet sold: i32 = match pot {\n    Some(k) => k * 2,\n    None => 0,\n};": "pot is there already.",
+  "fn main() {\nlet sold: i32 = match pot {\n    Some(k) => k * 2,\n    None => 0,\n};\n}": "Leave main out. Only",
+  "let sold: i32 = match pot {\n    Some(k) => k * 2,\n    None => 0,\n};\nprintln!(\"{}\", sold);": "The let line is"
  },
  "ama.fallback/who-rows": {
   "let crew = answer.unwrap_or(2);": "Yes",
@@ -797,7 +851,7 @@
   "let crew = answer.unwrap_or(Some(2));": "The spare is a",
   "let crew = unwrap_or(answer, 2);": "First answer, then a",
   "let crew = answer.unwrap_or(3);": "The task says that",
-  "let crew = answer.unwrap_or(2)": "Only the ; is",
+  "let crew = answer.unwrap_or(2)": "The ; at the end is",
   "crew = answer.unwrap_or(2);": "Start with the box:",
   "answer.unwrap_or(2);": "Start with the box:",
   "let crew = answer.unwrap or(2);": "One word, with a",
@@ -818,7 +872,10 @@
   "let crew = answer.unwrap_or(2.0);": "Fill this in: name,",
   "let crew = answer.unwrap_or(crew);": "Fill this in: name,",
   "let Crew = answer.unwrap_or(2);": "Fill this in: name,",
-  "let crew = Answer.unwrap_or(2);": "Fill this in: name,"
+  "let crew = Answer.unwrap_or(2);": "Fill this in: name,",
+  "let answer = Some(3);\nlet crew: i32 =\n    answer.unwrap_or(2);": "answer is there",
+  "fn main() {\nlet crew: i32 =\n    answer.unwrap_or(2);\n}": "Leave main out. Only",
+  "let crew: i32 =\n    answer.unwrap_or(2);\nprintln!(\"{}\", crew);": "The let line is"
  },
  "ama.first/third-depth": {
   "let third = depths.get(2);": "Yes",
@@ -840,7 +897,7 @@
   "let third = depths.get[2];": "get takes round brackets.",
   "let third = get(depths, 2);": "First depths, then a",
   "let third = depths.get(2).unwrap();": "Leave the lid on.",
-  "let third = depths.get(2)": "Only the ; is",
+  "let third = depths.get(2)": "The ; at the end is",
   "third = depths.get(2);": "Start with the box:",
   "depths.get(2);": "Start with the box:",
   "let third = &depths[2];": "A short row would",
@@ -861,7 +918,10 @@
   "let third = get(2);": "First depths, then a",
   "let third = depths[2].get();": "A short row would",
   "let Third = depths.get(2);": "Name, dot, get, the",
-  "let third = depths.get(depths.len() - 1);": "Name, dot, get, the"
+  "let third = depths.get(depths.len() - 1);": "Name, dot, get, the",
+  "let depths = vec![2.5, 4.0, 3.5];\nlet third: Option<&f64> =\n    depths.get(2);": "depths is there",
+  "fn main() {\nlet third: Option<&f64> =\n    depths.get(2);\n}": "Leave main out. Only",
+  "let third: Option<&f64> =\n    depths.get(2);\nprintln!(\"{}\", third);": "The let line is"
  },
  "ama.result/eight-seats": {
   "fn load_boat(people: i32) -> Result<i32, String> {\n    if people > 8 {\n        Err(String::from(\"full\"))\n    } else {\n        Ok(people)\n    }\n}": "Yes",
@@ -916,7 +976,9 @@
   "fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { return Err(String::from(\"full\")); } people }": "That needs its Ok.",
   "fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err(String::from(\"full\")) } else { Ok() } }": "The head, an if,",
   "fn load_boat(people: i32) Result<i32, String> { if people > 8 { Err(String::from(\"full\")) } else { Ok(people) } }": "The head, an if,",
-  "fn load_boat(people: i32) -> Result<i32, String>": "The head, an if,"
+  "fn load_boat(people: i32) -> Result<i32, String>": "The head, an if,",
+  "fn main() {\nfn load_boat(\n    people: i32\n) -> Result<i32, String> {\n    if people > 8 {\n        Err(String::from(\"full\"))\n    } else {\n        Ok(people)\n    }\n}\n}": "Leave main out. Only",
+  "fn load_boat(\n    people: i32\n) -> Result<i32, String> {\n    if people > 8 {\n        Err(String::from(\"full\"))\n    } else {\n        Ok(people)\n    }\n};": "No ; after the last"
  },
  "int.copies/spare-list": {
   "let spare = list.clone();": "Yes",
@@ -948,7 +1010,7 @@
   "let spare = clone(list);": "First list, then a",
   "let spare = list.copy();": "The word is clone.",
   "let spare = list.clone;": "Round brackets follow clone.",
-  "let spare = list.clone()": "Only the ; is",
+  "let spare = list.clone()": "The ; at the end is",
   "spare = list.clone();": "Start with the box:",
   "let spare = String::from(\"rope\");": "Take the text from",
   "let spare = \"rope\";": "Take the text from",
@@ -961,15 +1023,21 @@
   "let spare = list::clone();": "Name, dot, clone, round",
   "let spare = list + list;": "Name, dot, clone, round",
   "let spare = Clone(list);": "The word is clone.",
-  "let spare = String::from(list);": "Name, dot, clone, round",
+  "let spare = String::from(list);": "That gives the text",
   "let spare = clone list;": "First list, then a",
   "let spare = lists.clone();": "Name, dot, clone, round",
   "let spare = list.clone(list);": "Name, dot, clone, round",
-  "let list = list.clone();": "Name, dot, clone, round",
+  "let list = list.clone();": "list is there",
   "let spare = list.duplicate();": "Name, dot, clone, round",
   "let spare = move list;": "Name, dot, clone, round",
   "let Spare = list.clone();": "Name, dot, clone, round",
-  "let spare = *list;": "Name, dot, clone, round"
+  "let spare = *list;": "Name, dot, clone, round",
+  "let spare = Clone::clone(&list);": "Yes",
+  "let spare = Clone::clone(list);": "clone only looks at",
+  "let spare: i32 = list.clone();": "Name, dot, clone,",
+  "let list = String::from(\"rope\");\nlet spare: String = list.clone();": "list is there",
+  "fn main() {\nlet spare: String = list.clone();\n}": "Leave main out. Only",
+  "let spare: String = list.clone();\nprintln!(\"{}\", spare);": "The let line is"
  },
  "int.borrowing/long-log": {
   "fn is_long(log: &Vec<f64>) -> bool {\n    log.len() > 9\n}": "Yes",
@@ -1016,7 +1084,22 @@
   "fn is_long(log: &Vec<f64>) -> bool { if log.len() > 9 { true } }": "A head with &",
   "fn is_long(log: &Vec<f64>) -> bool { true }": "A head with &",
   "fn is_long(log: &Vec<f64>) bool { log.len() > 9 }": "A head with &",
-  "fn is_long(log: [f64]) -> bool { log.len() > 9 }": "A head with &"
+  "fn is_long(log: [f64]) -> bool { log.len() > 9 }": "A head with &",
+  "fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return false; } else { return true; } }": "Turn the two answers",
+  "fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return true; } true }": "A head with & and ->,",
+  "fn is_long(log: &[f64]) -> bool { let long = log.len() < 9; long }": "That is true for a",
+  "fn is_long(log: &[f64]) -> bool { let long = log.len() > 9; long; }": "That ; throws the",
+  "fn is_long(log: &[f64]) -> bool { let long = log.len() > 9; log }": "A head with & and ->,",
+  "fn is_long(log: &[f64]) -> bool { let long: i32 = log.len() > 9; long }": "A head with & and ->,",
+  "fn is_long(log: &[f64]) -> bool { let n: i32 = log.len(); n > 9 }": "A head with & and ->,",
+  "fn is_long(log: &[f64]) -> bool { let n = log.len(); n > 10 }": "A head with & and ->,",
+  "fn is_long(log: &[f64]) -> bool { !(log.len() < 9) }": "That is true for a",
+  "fn is_long(log: &[f64]) -> bool { if log.len() > 9 { return true; } else { false } }": "Yes",
+  "fn is_long(log: &Vec<f64>) -> bool { let answer = log.len() > 9; answer }": "Yes",
+  "fn is_long(log: Vec<f64>) -> bool { let answer = log.len() > 9; answer }": "That takes the row",
+  "fn is_long(log: &[f64]) -> bool { let n = log.len(); n > 9 }": "Yes",
+  "fn main() {\nfn is_long(\n    log: &Vec<f64>\n) -> bool {\n    log.len() > 9\n}\n}": "Leave main out. Only",
+  "fn is_long(\n    log: &Vec<f64>\n) -> bool {\n    log.len() > 9\n};": "No ; after the last"
  },
  "int.exclusive/oldest-entry": {
   "fn drop_first(log: &mut Vec<f64>) {\n    log.remove(0);\n}": "Yes",
@@ -1060,7 +1143,12 @@
   "fn drop_first(log: &mut Vec<f64>) { log.remove(0.0); }": "A head with &mut",
   "fn drop_first(log: &mut Vec<f64>) { &mut log.remove(0) }": "remove hands the value",
   "fn drop_first(log: &mut Vec<f64>) { log.push(0.0); }": "A head with &mut",
-  "fn drop_first(log: &mut Vec<f64>) { }": "A head with &mut"
+  "fn drop_first(log: &mut Vec<f64>) { }": "A head with &mut",
+  "fn drop_first(log: &mut Vec<f64>) { let x = log.remove(0); }": "That works too. Here,",
+  "fn drop_first(log: &mut Vec<f64>) { if !log.is_empty() { log.remove(0); } }": "A check is a good",
+  "fn drop_first(log: &mut Vec<f64>) { log.remove(0); }": "Yes",
+  "fn main() {\nfn drop_first(\n    log: &mut Vec<f64>\n) {\n    log.remove(0);\n}\n}": "Leave main out. Only",
+  "fn drop_first(\n    log: &mut Vec<f64>\n) {\n    log.remove(0);\n};": "No ; after the last"
  },
  "int.closures/deep-enough": {
   "let is_deep = |m: f64| m > limit;": "Yes",
@@ -1109,7 +1197,10 @@
   "let is_deep = |m: f64| m;": "Two bars with m:",
   "let is_deep: bool = |m: f64| m > limit;": "A closure has no",
   "let is_deep: i32 = |m: f64| m > limit;": "A closure has no",
-  "let is_deep: f64 = |m| m > limit;": "A closure has no"
+  "let is_deep: f64 = |m| m > limit;": "A closure has no",
+  "let limit = 3.0;\nlet is_deep =\n    |m: f64| m > limit;": "limit is there",
+  "fn main() {\nlet is_deep =\n    |m: f64| m > limit;\n}": "Leave main out. Only",
+  "let is_deep =\n    |m: f64| m > limit;\nprintln!(\"{}\", is_deep);": "The let line is"
  },
  "int.iterators/whole-catch": {
   "let kilos: f64 = catch.iter().sum();": "Yes",
@@ -1130,7 +1221,7 @@
   "let kilos: f64 = catch.sum();": "A row has no",
   "let kilos: f64 = sum(catch);": "First catch, then a",
   "let kilos: f64 = catch.iter().count();": "count tells you how",
-  "let kilos: f64 = catch.iter().sum()": "Only the ; is",
+  "let kilos: f64 = catch.iter().sum()": "The ; at the end is",
   "kilos: f64 = catch.iter().sum();": "Start with the box:",
   "catch.iter().sum();": "Start with the box:",
   "let kilos: f64 = catch.iter.sum();": "Round brackets go behind",
@@ -1153,7 +1244,16 @@
   "let kilos: f64 = catch.iter().sum(catch);": "The box with its",
   "let kilos: f64 = catch[0] + catch[1] + catch[2];": "The box with its",
   "let kilos: f64 = catch.iter() + sum();": "The box with its",
-  "let kilos f64 = catch.iter().sum();": "The box with its"
+  "let kilos f64 = catch.iter().sum();": "The box with its",
+  "let kilos: f64 = catch.iter().fold(0.0, |a, b| a + b);": "That can do it as",
+  "let mut kilos = 0.0; for k in &catch { kilos += k; }": "That can do it as",
+  "let kilos = catch.iter().sum::<i32>();": "sum has to know the",
+  "let k = catch.iter(); let kilos: f64 = k.sum();": "Yes",
+  "let k = catch.iter(); let kilos: f64 = j.sum();": "The box with its",
+  "let kilos: i32 = catch.iter().sum::<f64>();": "The values have a",
+  "let catch = vec![12.5, 8.0, 3.5];\nlet kilos: f64 =\n    catch.iter().sum();": "catch is there",
+  "fn main() {\nlet kilos: f64 =\n    catch.iter().sum();\n}": "Leave main out. Only",
+  "let kilos: f64 =\n    catch.iter().sum();\nprintln!(\"{}\", kilos);": "The let line is"
  },
  "int.map/ropes-for-depths": {
   "let ropes: Vec<f64> = depths.iter()\n    .map(|m| m + 0.5)\n    .collect();": "Yes",
@@ -1178,7 +1278,7 @@
   "let ropes = depths.iter().map(|m| m + 0.5).collect();": "collect must be told",
   "let ropes: Vec<f64> = depths.iter().map(m + 0.5).collect();": "map wants a closure,",
   "let ropes: Vec<f64> = depths + 0.5;": "A row has no",
-  "let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect()": "Only the ; is",
+  "let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect()": "The ; at the end is",
   "ropes = depths.iter().map(|m| m + 0.5).collect();": "Start with the box:",
   "let ropes: Vec<f64> = depths.iter.map(|m| m + 0.5).collect();": "Round brackets go behind",
   "let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect;": "Round brackets go behind",
@@ -1200,7 +1300,14 @@
   "let ropes: Vec<f64> = depths.iter().map(|m| m + 0,5).collect();": "depths, iter(), map with",
   "let ropes: Vec<f64> = depths.iter().filter(|m| m + 0.5).collect();": "depths, iter(), map with",
   "let ropes: Vec<f64> = depths.iter().map(|m| { m + 0.5; }).collect();": "depths, iter(), map with",
-  "let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).Collect();": "depths, iter(), map with"
+  "let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).Collect();": "depths, iter(), map with",
+  "let ropes: Vec<f64> = depths.iter().copied().map(|m| m + 0.5).collect();": "Yes",
+  "let ropes: Vec<f64> = depths.iter().copied().map(|m| m + 5.0).collect();": "depths, iter(), map",
+  "let mut ropes = Vec::new(); for d in &depths { ropes.push(d + 0.5); }": "A loop can do it as",
+  "let ropes: i32 = depths.iter().map(|m| m + 0.5).collect::<Vec<f64>>();": "depths, iter(), map",
+  "let depths = vec![2.5, 4.0];\nlet ropes: Vec<f64> =\n    depths.iter()\n        .map(|m| m + 0.5)\n        .collect();": "depths is there",
+  "fn main() {\nlet ropes: Vec<f64> =\n    depths.iter()\n        .map(|m| m + 0.5)\n        .collect();\n}": "Leave main out. Only",
+  "let ropes: Vec<f64> =\n    depths.iter()\n        .map(|m| m + 0.5)\n        .collect();\nprintln!(\"{}\", ropes);": "The let line is"
  },
  "int.fold/fuel-left": {
   "let left = trips.iter()\n    .fold(50, |fuel, &t| fuel - t);": "Yes",
@@ -1224,7 +1331,7 @@
   "let left = trips.iter().fold(50, |fuel, &t| t - fuel);": "Turn it round: fuel",
   "let left = trips.iter().fold(|fuel, &t| fuel - t);": "First the start: 50,",
   "let left = trips.fold(50, |fuel, &t| fuel - t);": "A row has no",
-  "let left = trips.iter().fold(50, |fuel, &t| fuel - t)": "Only the ; is",
+  "let left = trips.iter().fold(50, |fuel, &t| fuel - t)": "The ; at the end is",
   "left = trips.iter().fold(50, |fuel, &t| fuel - t);": "Start with the box:",
   "let left = trips.iter().fold(50, |t| 50 - t);": "It needs two names.",
   "let left = trips.iter().fold(50, |fuel| fuel - t);": "It needs two names.",
@@ -1246,7 +1353,19 @@
   "let left = trips.iter().fold(50, |fuel, &t| fuel);": "fold( 50, a closure",
   "let left = trips.iter().fold(50, |fuel, &t| { fuel - t; });": "fold( 50, a closure",
   "let left = trips.iter().fold(50, |fuel, &t| fuel * t);": "fold( 50, a closure",
-  "let left = trips.iter().fold(50, |fuel &t| fuel - t);": "fold( 50, a closure"
+  "let left = trips.iter().fold(50, |fuel &t| fuel - t);": "fold( 50, a closure",
+  "let left: String = trips.iter().fold(50, |fuel, &t| fuel - t);": "fold( 50, a closure",
+  "let left = trips.iter().fold(50, |fuel: i32, t: &i32| fuel - t);": "Leave out the types",
+  "let left: f64 = trips.iter().fold(50, |a, b| a - b);": "fold( 50, a closure",
+  "let left = trips.iter().fold(50, |a, b| a - b);": "Yes",
+  "let left = trips.iter().fold(50, |acc, x| acc - *x);": "Yes",
+  "let left = 50 - trips.iter().sum::<i32>();": "fold( 50, a closure",
+  "let left: i32 = 50 - trips.iter().sum();": "fold( 50, a closure",
+  "let left = trips.iter().fold(50, |fuel, &t| -t + fuel);": "fold( 50, a closure",
+  "let left = trips.iter().fold(50, |fuel, t| t - fuel);": "Turn it round: fuel",
+  "let trips = vec![10, 15];\nlet left: i32 = trips.iter()\n    .fold(50, |fuel, &t| fuel - t);": "trips is there",
+  "fn main() {\nlet left: i32 = trips.iter()\n    .fold(50, |fuel, &t| fuel - t);\n}": "Leave main out. Only",
+  "let left: i32 = trips.iter()\n    .fold(50, |fuel, &t| fuel - t);\nprintln!(\"{}\", left);": "The let line is"
  },
  "exp.structs/draw-a-buoy": {
   "struct Buoy { depth: f64, lit: bool, }": "Yes",
@@ -1280,7 +1399,10 @@
   "Buoy { depth: f64, lit: bool }": "Start with the word",
   "class Buoy { depth: f64, lit: bool }": "Start with the word",
   "struct Buoy { depth: f64, light: bool }": "Fill this in: struct",
-  "let b = Buoy { depth: 3.5, lit: true };": "This is the drawing."
+  "let b = Buoy { depth: 3.5, lit: true };": "This is the drawing.",
+  "struct Buoy { depth: f64, lit: bool };": "No ; after the last",
+  "fn main() {\nstruct Buoy {\n    depth: f64,\n    lit: bool,\n}\n}": "Leave main out. Only",
+  "struct Buoy {\n    depth: f64,\n    lit: bool,\n};": "No ; after the last"
  },
  "exp.methods/burn-fuel": {
   "impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } self.litres -= litres; true } }": "Yes",
@@ -1312,8 +1434,21 @@
   "impl Tank { fn burn(&mut self) -> bool { true } }": "Ask first, with an",
   "impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return false; } self.litres - litres; true } }": "Ask first, with an",
   "impl burn for Tank { fn burn(&mut self, litres: f64) -> bool { true } }": "Ask first, with an",
-  "struct Tank { fn burn(&mut self, litres: f64) -> bool { true } }": "Ask first, with an",
-  "impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return False; } self.litres -= litres; True } }": "Small letters: true, false"
+  "struct Tank { fn burn(&mut self, litres: f64) -> bool { true } }": "Tank is there",
+  "impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return False; } self.litres -= litres; True } }": "Small letters: true, false",
+  "impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; return true; } else { return false; } } }": "Yes",
+  "impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres > litres { self.litres -= litres; return true; } else { return false; } } }": "Ask first, with an",
+  "impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres < litres { return true; } self.litres -= litres; return false; } }": "Ask first, with an",
+  "impl Tank { fn burn(&mut self, litres: f64) -> bool { if self.litres >= litres { return true; self.litres -= litres; } return false; } }": "Ask first, with an",
+  "impl Tank { fn burn(&mut self, litres: f64) -> bool { self.litres -= litres; if self.litres < litres { return false; } true } }": "Ask first, with an",
+  "impl Tank { fn burn(&self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; true } else { false } } }": "It changes the tank:",
+  "impl Tank { fn burn(self, litres: f64) -> bool { if self.litres >= litres { self.litres -= litres; true } else { false } } }": "It changes the tank:",
+  "impl Tank { fn burn(&mut self, litres: f64) -> bool { if (self.litres >= litres) { self.litres -= litres; true } else { false } } }": "Rust needs no",
+  "impl Tank { fn burn(&mut self, litres: f64) -> bool { let enough = self.litres >= litres; if enough { self.litres -= litres; } enough } }": "Yes",
+  "impl Tank { fn burn(&mut self, litres: f64) -> bool { let enough = self.litres > litres; if enough { self.litres -= litres; } enough } }": "Ask first, with an",
+  "struct Tank {\n    litres: f64,\n}\nimpl Tank {\n    fn burn(\n        &mut self, litres: f64\n    ) -> bool {\n        if self.litres < litres {\n            return false;\n        }\n        self.litres -= litres;\n        true\n    }\n}": "Tank is there",
+  "fn main() {\nimpl Tank {\n    fn burn(\n        &mut self, litres: f64\n    ) -> bool {\n        if self.litres < litres {\n            return false;\n        }\n        self.litres -= litres;\n        true\n    }\n}\n}": "Leave main out. Only",
+  "impl Tank {\n    fn burn(\n        &mut self, litres: f64\n    ) -> bool {\n        if self.litres < litres {\n            return false;\n        }\n        self.litres -= litres;\n        true\n    }\n};": "No ; after the last"
  },
  "exp.traits/sign-the-foghorn": {
   "impl Loud for Foghorn { fn call(&self) -> String { String::from(\"ooo\") } fn times(&self) -> i32 { 3 } }": "Yes",
@@ -1339,7 +1474,15 @@
   "impl Loud for Foghorn { call(&self) -> String { String::from(\"ooo\") } times(&self) -> i32 { 3 } }": "Each method starts with",
   "impl Loud for Foghorn { fn call(&self) -> &str { \"ooo\" } fn times(&self) -> i32 { 3 } }": "That text is a",
   "impl Loud for Foghorn { fn call(&self) -> String { String::from(\"ooo\") } fn times(&self) -> i32 { 3 }": "impl Trait for Type,",
-  "trait Loud for Foghorn { fn call(&self) -> String { String::from(\"ooo\") } fn times(&self) -> i32 { 3 } }": "The trait is there"
+  "trait Loud for Foghorn { fn call(&self) -> String { String::from(\"ooo\") } fn times(&self) -> i32 { 3 } }": "The trait is there",
+  "impl Loud for Foghorn { fn call(&self) -> String { \"ooo\".to_owned() } fn times(&self) -> i32 { 3 } }": "Yes",
+  "impl Loud for Foghorn { fn call(&self) -> String { String::from(\"ooo\") } fn times(&self) -> i32 { 3; } }": "That ; throws the 3",
+  "impl Loud for Foghorn { fn call(&self) -> String { let s = String::from(\"ooo\"); s } fn times(&self) -> i32 { 3 } }": "Yes",
+  "impl Loud for Foghorn { fn call(&self) -> String { let s = String::from(\"ooo\"); s; } fn times(&self) -> i32 { 3 } }": "That ; throws the",
+  "impl Loud for Foghorn { fn call(&self) -> String { \"ooo\".to_string() } fn times(&self) -> i32 { let n = 3; n } }": "impl Trait for Type,",
+  "trait Loud {\n    fn times(&self) -> i32 {\n        1\n    }\n    fn call(&self) -> String;\n}\nstruct Foghorn;\nimpl Loud for Foghorn {\n    fn call(&self) -> String {\n        String::from(\"ooo\")\n    }\n    fn times(&self) -> i32 {\n        3\n    }\n}": "The trait is there",
+  "fn main() {\nimpl Loud for Foghorn {\n    fn call(&self) -> String {\n        String::from(\"ooo\")\n    }\n    fn times(&self) -> i32 {\n        3\n    }\n}\n}": "Leave main out. Only",
+  "impl Loud for Foghorn {\n    fn call(&self) -> String {\n        String::from(\"ooo\")\n    }\n    fn times(&self) -> i32 {\n        3\n    }\n};": "No ; after the last"
  },
  "exp.generics/keep-the-left-one": {
   "fn keep_left<L, R>(left: L, right: R) -> L { left }": "Yes",
@@ -1366,7 +1509,14 @@
   "fn keep_left<L, R>(left, right) -> L { left }": "The name, <L, R>,",
   "fn keep_left<L, R>(left: L, right: R) -> L { left": "The name, <L, R>,",
   "fn keep_left[L, R](left: L, right: R) -> L { left }": "The name, <L, R>,",
-  "fn left<L, R>(left: L, right: R) -> L { left }": "The name, <L, R>,"
+  "fn left<L, R>(left: L, right: R) -> L { left }": "The name, <L, R>,",
+  "fn keep_left<L, R>(left: L, _: R) -> L { left }": "Yes",
+  "fn keep_left<L, R>(left: L, _: R) -> R { left }": "The name, <L, R>, the",
+  "fn keep_left<L, R>(left: L, right: R) -> L { return right; }": "The name, <L, R>, the",
+  "fn keep_left<A, B>(left: A, right: B) -> A { left }": "The name, <L, R>, the",
+  "fn keep_left<L, R>(left: L, _right: R) -> L { left }": "Yes",
+  "fn main() {\nfn keep_left<L, R>(\n    left: L, right: R\n) -> L {\n    left\n}\n}": "Leave main out. Only",
+  "fn keep_left<L, R>(\n    left: L, right: R\n) -> L {\n    left\n};": "No ; after the last"
  },
  "exp.bounds/does-it-fit": {
   "fn fits<T: PartialOrd>(size: T, room: T) -> bool { size <= room }": "Yes",
@@ -1394,7 +1544,20 @@
   "fn fits(size: f64, room: f64) -> bool { size <= room }": "Announce T first: fits<T:",
   "fn fits<T: Copy>(size: T, room: T) -> bool { size <= room }": "Comparing needs PartialOrd.",
   "fn fits<T: partialord>(size: T, room: T) -> bool { size <= room }": "The name, the bound",
-  "fn fits<T: PartialOrd>(size, room) -> bool { size <= room }": "The name, the bound"
+  "fn fits<T: PartialOrd>(size, room) -> bool { size <= room }": "The name, the bound",
+  "fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return true; } else { return false; } }": "Yes",
+  "fn fits<T: PartialOrd>(size: T, room: T) -> bool { if size <= room { return false; } return true; }": "The name, the bound",
+  "fn fits<T: PartialOrd>(size: T, room: T) -> bool { let result = size <= room; result }": "Yes",
+  "fn fits<T: PartialOrd>(size: T, room: T) -> bool { let result = size < room; result }": "Exactly as big fits",
+  "fn fits<T: PartialOrd + Copy>(size: T, room: T) -> bool { size <= room }": "PartialOrd is enough.",
+  "fn fits<T: Ord>(size: T, room: T) -> bool { size <= room }": "Ord keeps every f64",
+  "fn fits<T: PartialOrd>(size: T, room: T) -> bool { size < room || size == room }": "One sign asks both: <=",
+  "fn fits<T: PartialOrd>(size: T, room: T) -> bool { (size <= room) }": "Rust warns about the",
+  "fn fits<T: PartialOrd>(size: T, room: T) -> bool { !(size > room) }": "The name, the bound",
+  "fn fits<T: PartialOrd>(size: T, room: T) -> bool { let result: i32 = size <= room; result }": "The name, the bound",
+  "fn fits<T: PartialOrd>(size: T, room: T) -> bool { let r = size <= room; r; }": "That ; throws the",
+  "fn main() {\nfn fits<T: PartialOrd>(\n    size: T, room: T\n) -> bool {\n    size <= room\n}\n}": "Leave main out. Only",
+  "fn fits<T: PartialOrd>(\n    size: T, room: T\n) -> bool {\n    size <= room\n};": "No ; after the last"
  },
  "exp.lifetimes/draw-a-chart": {
   "struct Chart<'a> { depths: &'a Vec<f64>, }": "Yes",
@@ -1424,7 +1587,9 @@
   "struct Chart<'a> { depths: &'a Vec<f64>": "Close the { with",
   "struct Chart<'b> { depths: &'b Vec<f64> }": "The task calls it",
   "struct Chart<'a> { depths: &'static Vec<f64> }": "That is for the",
-  "struct Chart(<'a>) { depths: &'a Vec<f64> }": "The name with <'a>,"
+  "struct Chart(<'a>) { depths: &'a Vec<f64> }": "The name with <'a>,",
+  "fn main() {\nstruct Chart<'a> {\n    depths: &'a Vec<f64>,\n}\n}": "Leave main out. Only",
+  "struct Chart<'a> {\n    depths: &'a Vec<f64>,\n};": "No ; after the last"
  },
  "exp.errors/seats-from-text": {
   "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Ok(n * 2) }": "Yes",
@@ -1444,7 +1609,7 @@
   "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse().unwrap(); Ok(n * 2) }": "That stops the program.",
   "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n = s.parse()?; Ok(n * 2) }": "A head with its",
   "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Ok(n) }": "A head with its",
-  "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Ok(n * 2); }": "A head with its",
+  "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Ok(n * 2); }": "That ; throws the Ok",
   "fn seats(s: &str) -> Result<i32, ParseIntError> { let n: i32 = s.parse()?; Ok(n * 2) }": "Write its whole path.",
   "fn seats(s: &str) -> Result<i32> { let n: i32 = s.parse()?; Ok(n * 2) }": "A head with its",
   "fn seats(s: str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Ok(n * 2) }": "A head with its",
@@ -1452,7 +1617,14 @@
   "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = parse(s)?; Ok(n * 2) }": "A head with its",
   "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse?; Ok(n * 2) }": "A head with its",
   "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s?.parse(); Ok(n * 2) }": "parse hands you a",
-  "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Err(n * 2) }": "A head with its"
+  "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Err(n * 2) }": "A head with its",
+  "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: String = s.parse()?; Ok(n * 2) }": "A head with its",
+  "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n = s.parse::<f64>()?; Ok(n * 2) }": "A head with its",
+  "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; let d = n * 2; Ok(d) }": "Yes",
+  "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let s: i32 = s.parse()?; Ok(s * 2) }": "A head with its",
+  "fn seats(s: &str) -> Result<i32, std::num::ParseIntError> { let n: i32 = s.parse()?; Ok(m * 2) }": "A head with its",
+  "fn main() {\nfn seats(\n    s: &str\n) -> Result<\n    i32, std::num::ParseIntError\n> {\n    let n: i32 = s.parse()?;\n    Ok(n * 2)\n}\n}": "Leave main out. Only",
+  "fn seats(\n    s: &str\n) -> Result<\n    i32, std::num::ParseIntError\n> {\n    let n: i32 = s.parse()?;\n    Ok(n * 2)\n};": "No ; after the last"
  },
  "mas.box/drop-anchor": {
   "let anchor: Box<f64> = Box::new(12.5);": "Yes",
@@ -1468,8 +1640,8 @@
   "let mut anchor: Box<f64> = Box::new(12.5);": "Leave out mut.",
   "let anchor: Box<f64> = 12.5;": "The value goes in",
   "let anchor: Box<f64> = Box.new(12.5);": "It belongs to the",
-  "let anchor: Box<f64> = new(12.5);": "let, the name, a",
-  "let anchor: Box<f64> = Box(12.5);": "let, the name, a",
+  "let anchor: Box<f64> = new(12.5);": "Letter for letter:",
+  "let anchor: Box<f64> = Box(12.5);": "Letter for letter:",
   "let anchor: Box<f64> = Box::new(12);": "A number with its",
   "let anchor: Box<f64> = Box::new(12.5)": "The ; at the",
   "let anchor: f64 = Box::new(12.5);": "let, the name, a",
@@ -1482,10 +1654,19 @@
   "let anchor: Box<f64> = Box::new(\"12.5\");": "A number with its",
   "let anchor: Box<f64> = Box::new(12,5);": "A number with its",
   "let anchor: Box<f64> = Box<12.5>;": "let, the name, a",
-  "let anchor: Box<f64> = Box::New(12.5);": "let, the name, a",
+  "let anchor: Box<f64> = Box::New(12.5);": "Letter for letter:",
   "let anchor: Box<f64> = vec![12.5];": "let, the name, a",
   "let anchor: Box<f64> = Box::new(12.50);": "Yes",
-  "anchor: Box<f64> = Box::new(12.5);": "Start with let."
+  "anchor: Box<f64> = Box::new(12.5);": "Start with let.",
+  "let anchor: f64 = 12.5;": "The value goes in",
+  "let anchor = Box(12.5);": "Letter for letter:",
+  "let anchor": "let, the name, a",
+  "let x = 12.5; let anchor = Box::new(x);": "Yes",
+  "let x = 12; let anchor = Box::new(x);": "let, the name, a",
+  "let x: f64 = 12.5; let anchor: Box<f64> = Box::new(y);": "let, the name, a",
+  "Box::new(12.5)": "let, the name, a",
+  "fn main() {\nlet anchor: Box<f64> =\n    Box::new(12.5);\n}": "Leave main out. Only",
+  "let anchor: Box<f64> =\n    Box::new(12.5);\nprintln!(\"{}\", anchor);": "The let line is"
  },
  "mas.trait-objects/safe-to-row": {
   "let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| w < 9);": "Yes",
@@ -1509,7 +1690,7 @@
   "let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| w < 9;": "The type is in",
   "let rule: dyn Fn(i32) -> bool = Box::new(|w| w < 9);": "The type is in",
   "let rule: Box<dyn fn(i32) -> bool> = Box::new(|w| w < 9);": "A capital letter: Fn",
-  "let rule = |w| w < 9;": "The note goes into",
+  "let rule = |w| w < 9;": "Write the type at the",
   "let rule: Box<dyn Fn(i32) -> i32> = Box::new(|w| w < 9);": "The type is in",
   "let rule: Box<dyn Fn(f64) -> bool> = Box::new(|w| w < 9);": "The type is in",
   "let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| w < 8);": "The type is in",
@@ -1518,7 +1699,19 @@
   "let rule: Box<dyn Fn(w: i32) -> bool> = Box::new(w < 9);": "A closure has bars:",
   "let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| !(w >= 9));": "Yes",
   "let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| -> bool { w < 9 });": "Yes",
-  "let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| if w < 9 { true } else { false });": "Yes"
+  "let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| if w < 9 { true } else { false });": "Yes",
+  "let rule: Box<dyn Fn(i32) -> bool> = Box::new(|w| (w < 9));": "Rust warns about the",
+  "let rule = Box::new(|w| w < 9);": "Write the type at the",
+  "let rule = Box::new(|w: i32| w < 9);": "Write the type at the",
+  "let rule: Box<_> = Box::new(|w: i32| w < 9);": "Write the type at the",
+  "let rule: Box<dyn Fn(i32)->bool> = Box::new(move |w| w < 9);": "Yes",
+  "let rule: Box< dyn Fn( i32 ) -> bool > = Box::new(|w| w < 9);": "Yes",
+  "let rule: Box<dyn std::ops::Fn(i32) -> bool> = Box::new(|w| w < 9);": "The type is in the",
+  "let rule = Box::new(|w| w < 9) as Box<dyn Fn(i32) -> bool>;": "Write the type at the",
+  "let rule: Box<dyn Fn(i32) -> bool> = Box::new(|wind| wind < 9);": "Yes",
+  "let rule: Box<(dyn Fn(i32) -> bool)> = Box::new(|w| w < 9);": "The type is in the",
+  "fn main() {\nlet rule: Box<\n    dyn Fn(i32) -> bool\n> = Box::new(|w| w < 9);\n}": "Leave main out. Only",
+  "let rule: Box<\n    dyn Fn(i32) -> bool\n> = Box::new(|w| w < 9);\nprintln!(\"{}\", rule);": "The let line is"
  },
  "mas.rc/a-key-for-you": {
   "let mine = Rc::clone(&chart);": "Yes",
@@ -1540,15 +1733,21 @@
   "let mine = Rc.clone(&chart);": "Two colons: Rc::clone",
   "let mine = clone(&chart);": "let mine = and",
   "let mine = Rc::clone(&chart)": "The ; at the",
-  "mine = Rc::clone(&chart);": "let mine = and",
+  "mine = Rc::clone(&chart);": "A new box starts with",
   "let mine = Rc::copy(&chart);": "let mine = and",
   "let mine = Rc::clone(&mut chart);": "let mine = and",
-  "let mine = Rc::Clone(&chart);": "let mine = and",
+  "let mine = Rc::Clone(&chart);": "clone has a small c.",
   "let mine = rc::clone(&chart);": "let mine = and",
   "let min = Rc::clone(&chart);": "let mine = and",
   "let mine = Arc::clone(&chart);": "let mine = and",
-  "let chart = Rc::clone(&mine);": "let mine = and",
-  "let mine = chart.clone();": "That works too. Here,"
+  "let chart = Rc::clone(&mine);": "That is there",
+  "let mine = chart.clone();": "That works too. Here,",
+  "let mine: i32 = Rc::clone(&chart);": "let mine = and then",
+  "let mine: Vec<i32> = Rc::clone(&chart);": "let mine = and then",
+  "let mine: Rc<Vec<f64>> = chart.clone();": "That works too. Here,",
+  "use std::rc::Rc;\nlet chart = Rc::new(vec![4, 2]);\nlet mine: Rc<Vec<i32>> =\n    Rc::clone(&chart);": "That is there",
+  "fn main() {\nlet mine: Rc<Vec<i32>> =\n    Rc::clone(&chart);\n}": "Leave main out. Only",
+  "let mine: Rc<Vec<i32>> =\n    Rc::clone(&chart);\nprintln!(\"{}\", mine);": "The let line is"
  },
  "mas.async/ask-the-depth": {
   "let depth = read_depth().await;": "Yes",
@@ -1577,11 +1776,19 @@
   "let depth = read_depth().Await;": "let, the name, the",
   "let depth = depth().await;": "let, the name, the",
   "let depth = read_depth.await();": "The call needs its",
-  "async fn read_depth() -> f64 { 3.5 }": "let, the name, the",
+  "async fn read_depth() -> f64 { 3.5 }": "read_depth is there",
   "let depth = 3.5;": "let, the name, the",
   "let depth: i32 = read_depth().await;": "The answer is an",
   "let f = read_depth(); let depth = f.await;": "Yes",
-  "let future = read_depth(); let depth: f64 = future.await;": "Yes"
+  "let future = read_depth(); let depth: f64 = future.await;": "Yes",
+  "let x = read_depth(); let depth = x.await;": "Yes",
+  "let depth = read_depth(); let depth = depth.await;": "Yes",
+  "let x = read_depth(); let depth = y.await;": "let, the name, the",
+  "let later: f64 = read_depth(); let depth = later.await;": "let, the name, the",
+  "let later = read_depth(); let depth = later.await;": "Yes",
+  "async fn read_depth() -> f64 {\n    3.5\n}\nlet depth: f64 =\n    read_depth().await;": "read_depth is there",
+  "fn main() {\nlet depth: f64 =\n    read_depth().await;\n}": "Leave main out. Only",
+  "let depth: f64 =\n    read_depth().await;\nprintln!(\"{}\", depth);": "The let line is"
  },
  "mas.raw-pointers/test-the-plank": {
   "let m = unsafe { *at };": "Yes",
@@ -1605,7 +1812,7 @@
   "let m = unsafe { *at; };": "That ; eats the",
   "let m = { *at };": "let m =, then",
   "let m = unsafe { *depth };": "let m =, then",
-  "m = unsafe { *at };": "let m =, then",
+  "m = unsafe { *at };": "A new box starts with",
   "let m = unsafe { depth };": "let m =, then",
   "let n = unsafe { *at };": "let m =, then",
   "let m = unsafe { **at };": "let m =, then",
@@ -1614,7 +1821,18 @@
   "println!(\"{}\", unsafe { *at });": "let m =, then",
   "let m = Unsafe { *at };": "let m =, then",
   "let m = unsafe { std::ptr::read(at) };": "Yes",
-  "let m: f64 = unsafe { std::ptr::read(at) };": "Yes"
+  "let m: f64 = unsafe { std::ptr::read(at) };": "Yes",
+  "let m: i32 = unsafe { *at };": "let m =, then the",
+  "let m: bool = unsafe { *at };": "let m =, then the",
+  "let m: f64; unsafe { m = *at; }": "Yes",
+  "let m: i32; unsafe { m = *at; }": "let m =, then the",
+  "let m": "let m =, then the",
+  "let m; unsafe { m = *at; }": "Yes",
+  "let m: f64; unsafe { m = *at }": "Yes",
+  "let m; unsafe { m = *at; };": "Yes",
+  "let depth = 3.5;\nlet at = &depth as *const f64;\nlet m: f64 = unsafe { *at };": "That is there",
+  "fn main() {\nlet m: f64 = unsafe { *at };\n}": "Leave main out. Only",
+  "let m: f64 = unsafe { *at };\nprintln!(\"{}\", m);": "The let line is"
  },
  "mas.pairs/the-bill": {
   "let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| n * p + 1).sum();": "Yes",
@@ -1646,6 +1864,14 @@
   "let bill: f64 = many.iter().zip(price.iter()).map(|(n, p)| n * p + 1).sum();": "All these numbers are",
   "let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| n * p + 1.0).sum();": "All these numbers are",
   "let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| n * p).sum() + 1;": "And the 1 for",
-  "let bill: i32 = many.iter().zip(price).map(|(n, p)| n * p + 1).sum();": "Yes"
+  "let bill: i32 = many.iter().zip(price).map(|(n, p)| n * p + 1).sum();": "Yes",
+  "let pairs = many.iter().zip(price.iter()); let bill: i32 = pairs.map(|(n, p)| n * p + 1).sum();": "Yes",
+  "let pairs = many.iter().zip(price.iter()); let bill: i32 = pairs.map(|(n, p)| n * p).sum();": "And the 1 for each",
+  "let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| (n * p + 1)).sum();": "Rust warns about the",
+  "let bill: i32 = many.iter().zip(price.iter()).map(|(&n, &p)| p * n + 1).sum();": "iter, zip, map with",
+  "let bill: i32 = many.iter().zip(price.iter()).map(|x| x.0 * x.1).sum();": "iter, zip, map with",
+  "let many = vec![2, 3];\nlet price = vec![5, 4];\nlet bill: i32 = many.iter()\n    .zip(price.iter())\n    .map(|(n, p)| n * p + 1)\n    .sum();": "The two rows are",
+  "fn main() {\nlet bill: i32 = many.iter()\n    .zip(price.iter())\n    .map(|(n, p)| n * p + 1)\n    .sum();\n}": "Leave main out. Only",
+  "let bill: i32 = many.iter()\n    .zip(price.iter())\n    .map(|(n, p)| n * p + 1)\n    .sum();\nprintln!(\"{}\", bill);": "The let line is"
  }
 }
