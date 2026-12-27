@@ -24,7 +24,7 @@ step: Four rows, and the board is full. A fifth one does not fit.
   tile "row five" "16 KiB too many" new
 ```
 
-A `double` is a number like a float, with more digits. It takes 8 bytes. How many of those fill the board? Try to get to 65536.
+You know `double` from the C++ book: like a `float`, with more digits. It takes 8 bytes. How many of those fill the board? Try to get to 65536.
 
 ```widget cell id=doubles
 title: Doubles on the board
@@ -88,7 +88,8 @@ __global__ void look_along(
     const int* cards, int* gaps) {
   int place = threadIdx.x;
   int card = cards[place];
-  int other = __shfl_down(card, 2);
+  int other =
+      __shfl_down(card, 2);
   gaps[place] = other - card;
 }
 ```
@@ -400,7 +401,8 @@ __device__ float everybody(
   for (int far = warpSize / 2;
        far > 0; far /= 2) {
     roar += __shfl_xor_sync(
-        __activemask(), roar, far);
+        __activemask(),
+        roar, far);
   }
   return roar;
 }
@@ -506,7 +508,7 @@ step: Now it compiles. The 32 is still there, and only you can find it.
 ```
 
 ```widget spot id=left-behind
-title: Night shift
+title: What the robot did at night
 prompt: Thread 40 is lane 40 on our GPU. This program prints 8. Which line did the robot leave behind?
 given:
   __global__ void find(int* row);
@@ -713,7 +715,9 @@ step: The dot picks one field.
 
 ```widget anatomy id=pattern
 given: hipDeviceProp_t sheet{};
-code: std::printf("%d\n", sheet.warpSize);
+code:
+  std::printf("%d\n",
+              sheet.warpSize);
 piece: std::printf( | the call | Prints.
 piece: "%d\n", | the pattern | %d is a place for a whole number, \n a new line.
 piece: sheet.warpSize | the value | It goes where the %d stands.

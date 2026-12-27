@@ -33,7 +33,7 @@ code:
   size_t bytes = n;
   std::cout << bytes;
 answer: 3
-why: That is room for 250 floats. The other 750 stand in the rain.
+why: That is room for 250 floats. The other 750 stay at the gate.
 because: danger
 fixed: size_t bytes = n * one;
 ```

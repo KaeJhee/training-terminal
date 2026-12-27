@@ -34,13 +34,14 @@ see: wave-count, warp-size
 
 id: lane-shuffle
 term: shuffle
-also: shuffles, __shfl_up
+also: shuffles
 section: int.shuffles
 def: A call with which a lane reads a value from another lane of the same wave. It needs no memory in between. All lanes have to come to the call.
 kind: item
 example:
-  __device__ int from_below(int v) {
-    return __shfl_up(v, 1);
+  __device__ int step_up(int v) {
+    // how much more has the next lane?
+    return __shfl_down(v, 1) - v;
   }
 see: shuffle-down, lane-broadcast
 

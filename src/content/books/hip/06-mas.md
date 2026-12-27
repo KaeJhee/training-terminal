@@ -31,7 +31,9 @@ __global__ void tea_for_all(
 }
 ```
 
-Follow the trip. The bench votes, and one lane is picked. That lane adds the number of cups, all of them, in the only atomic of the wave.
+This is for one bench. More of them would need more places in the rows, but the trip stays the same.
+
+Follow it. The bench votes, and one lane is picked. That lane adds the number of cups, all of them, in the only atomic of the wave.
 
 An atomic gives back the old number. That is where our cups start. But only the lane that went knows it! So it tells the bench, and `__shfl` from <<sec:hip:int.shuffles>> does that. All lanes have to be there to hear it. So the line stands behind the `if`, not inside.
 
@@ -97,7 +99,7 @@ choose: Who knows the start before the shuffle?
 
 ## Running totals along the bench {#mas.scan}
 
-The Shed has painted a banner. Each fan did a piece, some a long one, some a short one. Now they sit in a row and unroll it. Where does my piece end? At the lengths of all before me, plus my own.
+The fans have painted a banner. Each did a piece, some a long one, some a short one. Now they sit side by side and unroll it. Where does my piece end? At the lengths of all before me, plus my own.
 
 A list of such running totals is called a [[wave-scan|scan]]. For 3, 1 and 4 it is 3, 4 and 8.
 
@@ -289,7 +291,7 @@ You can now ask a whole wave with one call. Two questions want that: <<qid:hip_m
 
 ```checkpoint
 choose: Which lanes get the result of `__reduce_add_sync`?
-  ( ) Only lane 0 | That was so when we folded by hand.
+  ( ) Only lane 0 | That was so when we added up by hand.
   (x) All lanes that take part | Yes, every one of them.
   ( ) All threads of the block | Other waves have sums of their own.
 choose: Three colours are worn on a bench. How many different masks does `__match_any_sync` hand out?
@@ -338,7 +340,7 @@ piece: __global__ void dim_it(T* p) {} | the kernel | It may use T and Rows.
 
 ### The comma trap
 
-Now launch it with the form from <<sec:hip:intro.launching>>. The form is a macro, and macros are the job of the preprocessor. It works before the compiler and knows nothing of blanks. It sees a comma, and cuts. The compiler gets two halves and says `expected '>'`. That is true, and no help at all.
+Now launch it with the form from <<sec:hip:intro.launching>>. The form is a macro. In <<sec:hip:intro.errors>>, the compiler put in the text for such a name. To be exact, that is the job of its first helper, the preprocessor. It reads your code before anybody else and knows nothing of blanks. It sees a comma, and cuts. The compiler gets two halves and says `expected '>'`. That is true, and no help at all.
 
 ```widget scene id=comma-trouble
 title: Who cuts there?
@@ -408,7 +410,7 @@ fill: Keep the two blanks together.
 
 ## Groups with a name {#mas.tiles}
 
-"Lane number, place, remainder," says Tim. "Why can't I say: you four, over there?" We can.
+"Lane number, place, rest," says Tim. "Why can't I say: you four, over there?" We can.
 
 A [[cooperative-group|cooperative group]] is an object that stands for some threads that work together. You ask the group, and the sums with `%` are its business. The names come from a header of their own, `hip/hip_cooperative_groups.h`. They all start with `cooperative_groups::`, and everybody shortens that:
 
@@ -428,7 +430,7 @@ __global__ void in_groups(
 }
 ```
 
-`cg::this_thread_block()` is the block I sit in. `cg::tiled_partition` cuts it into [[thread-tile|tiles]], groups of the same fixed size. I get the one that I sit in. `friends.size()` says how many we are, here 32.
+`cg::this_thread_block()` is the block I sit in. `auto` leaves it to the compiler to work out the type, which saves you a long name. `cg::tiled_partition` cuts it into [[thread-tile|tiles]], groups of the same fixed size. I get the one that I sit in. `friends.size()` says how many we are, here 32.
 
 ```widget anatomy id=a-tile-of-32
 given: namespace cg = cooperative_groups; auto stand = cg::this_thread_block();
@@ -443,7 +445,7 @@ piece: cg::tiled_partition<32> | the cut | Into groups of 32.
 piece: (stand); | of what | Of my block.
 ```
 
-As in `std::vector<int>`, what stands between `<` and `>` belongs to the type. The compiler has to know the number. So `warpSize` cannot stand there, as you saw in <<sec:hip:int.lds-budget>>.
+What stands between `<` and `>` belongs to the type, so a tile of 16 is of another type than a tile of 32. The compiler has to know the number. So `warpSize` cannot stand there, as you saw in <<sec:hip:int.lds-budget>>.
 
 ```widget scene id=cutting
 title: A small block of 16 threads
@@ -652,11 +654,11 @@ choose: What does a launch do that asks for too much LDS?
 
 ## Finish the port by hand {#mas.hand-port}
 
-The robot from head office has been here, and it was proud of its work. Every sign that said CUDA now says HIP. On page 3 it still says "32 to a bench".
+Mrs Okonkwo reads the handbook for stewards once more. The robot has been through it, and the cover looks splendid. On page 3 it still says "32 to a bench".
 
-You know from <<sec:hip:int.hipify>> what it leaves behind. The rest of the port is a [[hand-port|hand port]], and that rest is yours. Go through the kernel with five questions:
+You know from <<sec:hip:int.hipify>> what the robot leaves behind. The rest of the port is a [[hand-port|hand port]], and that rest is yours. Go through the kernel with five questions:
 
-- Is there a mask of hex ones? The full one is `~0ull`.
+- Is there a mask of eight f? The full one is `~0ull`.
 - Does a mask sit in an `unsigned int`? It needs `unsigned long long`.
 - Is it counted by `__popc`, or searched by `__ffs`? Take `__popcll` and `__ffsll`.
 - Is there a 32, or a 31, that means the bench? Write `warpSize`, and `warpSize - 1`.
@@ -670,7 +672,7 @@ step: The answer has 64 bits. This box has 32.
   expr {unsigned int} on_list = ...
 step: This one counts 32 bits and drops the rest.
   expr {__popc}(on_list)
-step: This is the remainder after 32. Lane 32 becomes a second lane 0.
+step: This is the rest after 32. Lane 32 becomes a second lane 0.
   expr threadIdx.x & {31}
 step: In here one lane is left, so it votes alone.
   expr if (lane_no == 0) {__ballot(fine)}
@@ -723,7 +725,7 @@ coach: [^;]\s*$ => One mark is missing at the very end.
 miss: A whole number, and the call that counts ones in 64 bits.
 ```
 
-You can now finish what the robot began. <<qid:hip_mas_05>> gives you such a kernel.
+You can now go through a port with a list, and put it right. <<qid:hip_mas_05>> gives you such a kernel.
 
 ```checkpoint
 choose: Which of these does the compiler say nothing about?

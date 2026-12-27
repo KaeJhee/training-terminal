@@ -248,7 +248,7 @@ fill: This tool is for other people's programs. It must leave the note alone.
 
 An empty bench, and on it one fan in a red hat. He sits at place 0. "Three places along, please," says Mrs Okonkwo. Now the red hat is at place 3, and the rest of the bench is as empty as before.
 
-You can read a mask since <<sec:hip:ama.bits>>. Here you make one. The bit of lane 0 is worth 1. For the bit of any other lane, move that 1 along:
+You learned to read a mask in <<sec:hip:ama.bits>>. Here you make one. The bit of lane 0 is worth 1. For the bit of any other lane, move that 1 along:
 
 ```hip body id=red-hat
 std::cout << (1ull << 3);
@@ -464,7 +464,7 @@ choose: Which sign keeps only the lanes that are in both masks?
 
 Four drummers sit on the bench, at places 1, 3, 4 and 6. Four stools stand by the grass, side by side. Who gets which? Nobody has to call out names. Each drummer counts the drummers before him. None before me? The first stool is mine.
 
-That number is a [[lane-rank|rank]]. A wave finds it in two steps, and every lane does them at the same time.
+That number is a [[lane-rank|rank]]. A wave finds it in two steps, and every lane does them at the same time. We launch only one wave here, so the number of a lane is also its place in the row.
 
 First, leave out everybody who is not below you. [[lower-lanes|__lanemask_lt()]] gives each lane a mask of the active lanes below its own. The lt is short for less than. Lay that mask over the list with `&`, as in <<sec:hip:exp.and-or>>. What is left are the drummers before you. Second, count them:
 

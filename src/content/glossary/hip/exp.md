@@ -67,7 +67,7 @@ see: shift-width, bitwise-or
 
 id: shift-width
 term: 1ull
-also: ull, unsigned long long
+also: ull
 section: exp.shifts
 def: A one with 64 places. A plain `1` has 32 here, so it has no room for lanes 32 to 63. Moving it too far is undefined.
 example:
@@ -147,7 +147,7 @@ see: leader-lane
 
 id: host-wave-size
 term: wave size on the host
-also: sheet.warpSize, waves of a launch
+also: waves of a launch
 section: exp.host-waves
 def: The host reads it from the properties of the GPU. For the waves of a launch, round up the threads of one block, then multiply by the blocks.
 example:

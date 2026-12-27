@@ -187,7 +187,7 @@ fill: Count the hands in a HIP mask.
 
 ## The running order {#ama.streams}
 
-For the big day there is a running order: clear the pitch, start the drums, bring the results to the office. Bernard hands the list in and goes for tea. He does not stand beside the drummers until they are done.
+For the big day there is a running order: clear the grass, start the drums, bring the results to the office. Bernard hands the list in and goes for tea. He does not stand beside the drummers until they are done.
 
 That is a stream. You know the default one. Now you make your own:
 
@@ -222,7 +222,7 @@ A name that ends in [[async-call|Async]] means: put it in the queue, and come ba
 
 ```widget scene id=running-order
 title: Three jobs, one queue
-step: The host puts three jobs in the queue, and does not wait.
+step: The host queues the two jobs from above, and a copy behind them. It does not wait.
   lane host "queues three jobs"
   lane drums "clear, drum_roll, copy" new
 step: The stream takes the first one. The host is elsewhere.
@@ -746,7 +746,7 @@ __global__ void one_note(
 }
 ```
 
-The ballot stands in front of the `if`. Inside, only lane 0 would be asked.
+The ballot stands in front of the `if`. Inside, only lane 0 would be asked. And this kernel is made for one block. A second one would write over the notes of the first.
 
 ```widget spot id=everybody-writes
 title: Too many pens

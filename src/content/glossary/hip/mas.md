@@ -152,7 +152,7 @@ see: lane-bit, shift-width
 
 id: lds-launch-limit
 term: too much LDS
-also: LDS limit, 65536 bytes
+also: LDS limit
 section: mas.lds-launch
 def: A block may use 65536 bytes of LDS on `gfx942`. Ask for more at the launch, and the kernel does not run. `hipGetLastError` then says `hipErrorInvalidValue`.
 example:

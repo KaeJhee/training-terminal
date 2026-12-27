@@ -1,9 +1,9 @@
 ## Why anyone wants a GPU {#beg.why-gpu}
 
-It is two hours to kick-off. Twenty thousand cards lie in the ground, one for each fan, and somebody has to turn them face up. You have three stewards. They are fast, and each of them works like a loop:
+It is two hours to kick-off. In the ground lie 25,600 cards, one for each fan, and somebody has to turn them face up. You have three stewards. They are fast, and each of them works like a loop:
 
 ```hip body id=one-steward
-for (int k = 0; k < 20000; ++k) {
+for (int k = 0; k < 25600; ++k) {
   // turn card number k
 }
 ```
@@ -11,7 +11,7 @@ for (int k = 0; k < 20000; ++k) {
 One card, then the next. Or you let the fans in first. Then Bernard, the announcer, says: "Turn your card." A fan with a cup of tea in one hand is no match for a steward. But every fan has only one card.
 
 ```widget scene id=two-crews
-title: Twenty thousand cards, two crews
+title: 25,600 cards, two crews
 step: Three stewards start. They are fast, and three cards are up at once.
   tile stewards "3, very fast"
   row cards up!new up!new up!new _ _
@@ -19,9 +19,9 @@ step: They run on to the next cards. Many thousands are still waiting.
   tile stewards "3, very fast"
   row cards up up up up!new up!new
 step: Now the fans. They are slower, but each turns one card, and they all do it together.
-  tile fans "20,000, a bit slow" new
+  tile fans "25,600, a bit slow" new
   row cards up!new up!new up!new up!new up!new
-step: The next job is one long letter. Which crew do you want? One fast writer. 20,000 pens do not help.
+step: The next job is one long letter. Which crew do you want? One fast writer. 25,600 pens do not help.
   tile letter "one job, line after line" new
 ```
 
