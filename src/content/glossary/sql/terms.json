@@ -39,7 +39,7 @@
   "column-list": []
  },
  "intro.sorting": {
-  "order-by": ["ascending", "descending", "sort-tie", "order-by-aggregate @ int.rounding"],
+  "order-by": ["ascending", "descending", "sort-tie", "order-by-aggregate @ int.order-of-work"],
   "row-order": []
  },
  "intro.comparing": {
@@ -61,7 +61,8 @@
  },
  "ama.ranges": {
   "between": [],
-  "in-list": []
+  "in-list": [],
+  "iso-date": []
  },
  "ama.patterns": {
   "like-pattern": ["not-like"],
@@ -74,7 +75,7 @@
  "ama.functions": {
   "scalar-function": [],
   "concatenation": [],
-  "iso-date": []
+  "round": []
  },
  "ama.aggregates": {
   "aggregate": []
@@ -107,9 +108,6 @@
  "int.left-join": {
   "left-join": ["unmatched-rows"]
  },
- "int.rounding": {
-  "round": []
- },
  "exp.subqueries": {
   "subquery": ["scalar-subquery", "subquery-column @ mas.row-subqueries"]
  },
@@ -132,8 +130,7 @@
   "except-intersect": []
  },
  "exp.windows": {
-  "window-function": ["window-order", "window-over-groups @ exp.ranking-groups", "empty-window @ mas.whole-window"],
-  "lag-lead": []
+  "window-function": ["empty-window", "window-order", "window-over-groups @ exp.ranking-groups"]
  },
  "exp.ranking": {
   "rank": ["dense-rank", "row-number"]
@@ -155,6 +152,7 @@
   "window-frame": []
  },
  "mas.whole-window": {
+  "lag-lead": [],
   "ntile": []
  },
  "mas.pivot": {
@@ -164,9 +162,11 @@
   "recursive-cte": ["stop-condition"],
   "hierarchy": []
  },
- "mas.changing": {
+ "mas.creating": {
   "create-table": [],
-  "insert": [],
+  "insert": []
+ },
+ "mas.changing": {
   "update": [],
   "delete": [],
   "transaction": []

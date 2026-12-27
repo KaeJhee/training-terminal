@@ -25,7 +25,7 @@
         {"id": "intro.objects", "title": "One thing with labelled drawers", "words": 360, "for": ["js_intro_08", "js_intro_09"]},
         {"id": "intro.text", "title": "What text can do", "words": 270, "for": []},
         {"id": "intro.templates", "title": "Text with holes in it", "words": 260, "for": ["js_intro_10"]},
-        {"id": "intro.logic", "title": "Better questions", "words": 320, "for": []},
+        {"id": "intro.logic", "title": "Better questions", "words": 350, "for": []},
         {"id": "intro.functions", "title": "Teaching the hotel a trick", "words": 380, "for": []},
         {"id": "intro.recap", "title": "Recap", "words": 90, "for": []}
       ]
@@ -33,15 +33,15 @@
     {
       "tier": "amateur",
       "sections": [
-        {"id": "ama.arrows", "title": "Short functions with an arrow", "words": 280, "for": []},
         {"id": "ama.loops", "title": "Doing it again", "words": 360, "for": []},
         {"id": "ama.best", "title": "Finding the loudest room", "words": 270, "for": ["js_am_10"]},
+        {"id": "ama.arrows", "title": "Short functions with an arrow", "words": 280, "for": []},
         {"id": "ama.map", "title": "One for every room", "words": 310, "for": ["js_am_01"]},
         {"id": "ama.filter", "title": "Only the ones that fit", "words": 260, "for": ["js_am_02", "js_am_09"]},
         {"id": "ama.reduce", "title": "From many to one", "words": 300, "for": ["js_am_03"]},
         {"id": "ama.unpacking", "title": "Opening the parcel", "words": 300, "for": ["js_am_04", "js_am_08"]},
         {"id": "ama.defaults", "title": "When nobody says", "words": 230, "for": ["js_am_07"]},
-        {"id": "ama.spread", "title": "Two labels on one box", "words": 330, "for": ["js_am_06"]},
+        {"id": "ama.spread", "title": "Two boxes, one corridor", "words": 330, "for": ["js_am_06"]},
         {"id": "ama.building", "title": "Building a list from nothing", "words": 250, "for": ["js_am_05"]},
         {"id": "ama.recap", "title": "Recap", "words": 90, "for": []}
       ]
@@ -54,13 +54,13 @@
         {"id": "int.objects", "title": "Drawers without a fixed label", "words": 240, "for": ["js_int_07"]},
         {"id": "int.json", "title": "Posting an object", "words": 250, "for": ["js_int_03"]},
         {"id": "int.numbers", "title": "Numbers with a sense of humour", "words": 260, "for": []},
-        {"id": "int.event-loop", "title": "One receptionist, many bells", "words": 300, "for": []},
-        {"id": "int.promises", "title": "The breakfast slip", "words": 320, "for": ["js_int_04"]},
-        {"id": "int.together", "title": "All the breakfasts at once", "words": 250, "for": ["js_int_06"]},
-        {"id": "int.errors", "title": "Catching what falls", "words": 290, "for": ["js_int_09"]},
         {"id": "int.vectors", "title": "A guest in three numbers", "words": 230, "for": ["js_int_08"]},
         {"id": "int.distance", "title": "Near and alike", "words": 290, "for": ["js_int_05", "js_int_10"]},
-        {"id": "int.softmax", "title": "From scores to shares", "words": 250, "for": ["js_int_01"]},
+        {"id": "int.softmax", "title": "From scores to shares", "words": 300, "for": ["js_int_01"]},
+        {"id": "int.promises", "title": "The breakfast slip", "words": 340, "for": ["js_int_04"]},
+        {"id": "int.event-loop", "title": "One receptionist, many bells", "words": 280, "for": []},
+        {"id": "int.together", "title": "All the breakfasts at once", "words": 250, "for": ["js_int_06"]},
+        {"id": "int.errors", "title": "Catching what falls", "words": 290, "for": ["js_int_09"]},
         {"id": "int.recap", "title": "Recap", "words": 90, "for": []}
       ]
     },
@@ -75,7 +75,7 @@
         {"id": "exp.element-wise", "title": "Row by row", "words": 240, "for": ["js_exp_06", "js_exp_07"]},
         {"id": "exp.stable-softmax", "title": "Shares without an explosion", "words": 230, "for": ["js_exp_08"]},
         {"id": "exp.layer", "title": "A committee of opinions", "words": 300, "for": ["js_exp_09"]},
-        {"id": "exp.loss", "title": "How surprised were you?", "words": 210, "for": ["js_exp_10"]},
+        {"id": "exp.loss", "title": "How surprised were you?", "words": 260, "for": ["js_exp_10"]},
         {"id": "exp.recap", "title": "Recap", "words": 90, "for": []}
       ]
     },

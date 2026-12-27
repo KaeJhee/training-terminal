@@ -21,21 +21,21 @@
   "assignment": ["compound-assignment"],
   "comment": []
  },
- "beg.math": {
-  "arithmetic-operator": [],
-  "division": [],
-  "precedence": ["parentheses"],
-  "expression": []
- },
  "beg.types": {
   "number": [],
   "float": ["float-rounding @ int.formatting"],
   "text-vs-number": [],
   "type": ["isinstance @ mas.recursion"]
  },
+ "beg.math": {
+  "arithmetic-operator": [],
+  "division": [],
+  "precedence": ["parentheses"],
+  "expression": []
+ },
  "beg.decisions": {
   "condition": ["truthiness @ intro.branches"],
-  "comparison": ["equality", "chained-comparison @ intro.branches"],
+  "comparison": ["equality", "chained-comparison @ intro.truth"],
   "if-statement": ["else-branch", "elif @ intro.branches"],
   "indentation": []
  },
@@ -71,10 +71,10 @@
  },
  "intro.truth": {
   "bool": ["comparison-result"],
-  "none-value": []
+  "logical-operators": []
  },
  "intro.branches": {
-  "logical-operators": []
+  "none-value": []
  },
  "ama.for": {
   "for-loop": [],
@@ -223,6 +223,11 @@
   "generator": [],
   "next-value": []
  },
+ "mas.small-classes": {
+  "namedtuple": [],
+  "dataclass": [],
+  "annotation": []
+ },
  "mas.closures": {
   "closure": [],
   "nonlocal": []
@@ -236,10 +241,5 @@
  },
  "mas.reduce": {
   "reduce": []
- },
- "mas.small-classes": {
-  "namedtuple": [],
-  "dataclass": [],
-  "annotation": []
  }
 }

@@ -82,10 +82,6 @@
   "parameter": ["argument"],
   "return-value": ["missing-return"]
  },
- "ama.arrows": {
-  "arrow-function": ["implicit-return"],
-  "function-value": ["function-expression"]
- },
  "ama.loops": {
   "for-loop": ["loop-counter"],
   "accumulator": [],
@@ -95,6 +91,10 @@
  "ama.best": {
   "argmax": [],
   "for-of": []
+ },
+ "ama.arrows": {
+  "arrow-function": ["implicit-return"],
+  "function-value": ["function-expression"]
  },
  "ama.map": {
   "array-map": ["callback-index"],
@@ -146,25 +146,6 @@
   "nan": ["infinity"],
   "floating-point": []
  },
- "int.event-loop": {
-  "call-stack": ["blocking"],
-  "timer": [],
-  "event-loop": ["task-queue"]
- },
- "int.promises": {
-  "promise": [],
-  "await": ["top-level-await", "forgotten-await"],
-  "async-function": []
- },
- "int.together": {
-  "promise-all": [],
-  "concurrency": []
- },
- "int.errors": {
-  "try-catch": [],
-  "throw": ["error-object"],
-  "rejection": []
- },
  "int.vectors": {
   "vector": [],
   "dot-product": []
@@ -176,7 +157,27 @@
  },
  "int.softmax": {
   "softmax": [],
-  "probability-distribution": []
+  "probability-distribution": [],
+  "exponential": []
+ },
+ "int.promises": {
+  "promise": [],
+  "await": ["top-level-await", "forgotten-await"],
+  "async-function": [],
+  "timer": []
+ },
+ "int.event-loop": {
+  "call-stack": ["blocking"],
+  "event-loop": ["task-queue"]
+ },
+ "int.together": {
+  "promise-all": [],
+  "concurrency": []
+ },
+ "int.errors": {
+  "try-catch": [],
+  "throw": ["error-object"],
+  "rejection": []
  },
  "exp.classes": {
   "class": ["instance"],
@@ -213,7 +214,8 @@
   "relu": []
  },
  "exp.loss": {
-  "cross-entropy": []
+  "cross-entropy": [],
+  "logarithm": []
  },
  "mas.generators": {
   "generator": ["lazy"],
