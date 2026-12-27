@@ -156,7 +156,7 @@ id: list-copy
 term: copy of a list
 also: copy a list, .copy(), list copy
 section: ama.sharing
-def: A new list with the same things in it. list(soups) makes one, and so do soups.copy() and soups[:]. A list that lies inside is not copied. Both copies lead to it.
+def: A new list with the same things in it. list(soups) makes one, and so do soups.copy() and soups[:]. A list that lies inside is not copied. The old list and the new one both lead to it.
 example:
   mine = ['pea']
   yours = list(mine)
@@ -168,7 +168,7 @@ id: identity
 term: identity
 also: is or ==, the same object
 section: ama.sharing
-def: Whether two names lead to one and the same thing. The word is asks that. Two equals signs ask something else: whether two things look alike.
+def: Whether two names lead to one and the same thing. The word is asks that. Two equals signs ask something else: whether two things are equal.
 example:
   a = ['pea']
   b = ['pea']
@@ -235,7 +235,7 @@ id: unpacking
 term: unpacking
 also: unpack, take apart, swap two names
 section: ama.tuples
-def: To give each value of a tuple or a list its own name, in one line. There have to be as many names as values, or Python stops with a ValueError.
+def: To give each value of a tuple or a list its own name, in one line. With plain names, there have to be as many as there are values, or Python stops with a ValueError.
 example:
   kind, cups = ('green', 3)
   print(cups)   # 3

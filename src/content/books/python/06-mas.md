@@ -29,7 +29,7 @@ print(weigh([2, [1, 3]]))
 
 That sounds like a snake with its own tail in its mouth. It is not, because each call gets a basket of its own. The big suitcase waits with its `kg`, while the small one counts in another `kg`.
 
-You will meet this shape again. A folder on your computer holds files, and more folders. A comment has answers, and those have answers.
+You will meet this shape again. A folder on your computer holds files, and more folders. A message on the internet has replies, and those have replies.
 
 ```widget scene id=unpack follows=two-cases
 title: Two calls, two baskets
@@ -107,7 +107,8 @@ code:
           n += 1
       return n
 
-  trunk = ['fan', ['cap', 'hat']]
+  trunk = ['fan', ['cap',
+           ['hat', 'bag', 'boot']]]
   print(things(trunk))
 key:
   def things(case):
@@ -119,9 +120,10 @@ key:
               n += 1
       return n
 
-  trunk = ['fan', ['cap', 'hat']]
+  trunk = ['fan', ['cap',
+           ['hat', 'bag', 'boot']]]
   print(things(trunk))
-expect: 3
+expect: 5
 coach: ^(?![\s\S]*(isinstance|type\s*\()) => Ask with isinstance whether x is a list.
 coach: isinstance\s*\(\s*list => First x, then list.
 coach: isinstance\s*\(\s*x\s*,\s*['"] => list is a tool here, without quote marks.
@@ -138,8 +140,9 @@ You can now let a function open suitcases inside suitcases. <<qid:py_mas_02>> is
 
 ```checkpoint
 choose: What is the base case?
-  ( ) The first call | That one waits the longest.
   (x) The case that needs no further call | Yes. There the waiting ends.
+  ( ) The first call | That one waits the longest.
+  ( ) The largest suitcase | That one needs the most calls.
 predict: What does this print?
   code:
     def weigh(case):
@@ -191,7 +194,7 @@ Hugo: 11
 Ravi: 11
 ```
 
-The second time, nobody works. To keep answers like this is called [[memoisation]], from "memo", a note. There is no r in it, though many people put one in. (Do not worry. They mean the same.)
+The second time, nobody works. To keep answers like this is called [[memoisation]], from "memo", a note. There is no r in it, though many people put one in. (Do not worry. They mean the same.) A dict is good for this: the question is the key, and the answer is its value.
 
 ```widget scene id=notebook follows=ask-twice
 title: First the notebook, then the head
@@ -325,6 +328,7 @@ You can now give a function a memory: look, work, keep. <<qid:py_mas_06>> wants 
 ```checkpoint
 choose: Where must the notebook be made?
   ( ) At the top of the function | Then each call starts with an empty one.
+  ( ) In the print line | Then nobody could find it again.
   (x) Outside the function | Yes. There it outlives the call.
 predict: What does this print?
   code:
@@ -341,6 +345,7 @@ predict: What does this print?
 choose: What does the second call with the same value skip?
   (x) The work | Yes. It only looks the answer up.
   ( ) The function | The call takes place, but it is short.
+  ( ) The answer | You still get one.
 ```
 
 ## One at a time, please {#mas.generators}
@@ -418,6 +423,8 @@ option: made ⏎ first ⏎ cap (x)
   why: Yes. Nothing in hats runs before the loop asks.
 option: first ⏎ made ⏎ cap
   why: With return, yes. This one has a yield in it.
+option: made ⏎ cap
+  why: The loop runs every line of hats, the print too.
 ```
 
 ### Then it is empty
@@ -438,7 +445,11 @@ option: ['cap', 'hood'] ⏎ ['cap', 'hood']
   why: The first list took everything. For more, call hats again.
 option: ['cap', 'hood'] ⏎ [] (x)
   why: Yes. Nothing is left, and nobody complains.
+option: ['cap'] ⏎ ['hood']
+  why: list goes on asking until nothing is left.
 ```
+
+You have met a generator before, in round brackets, inside `sum`. `(k + 1 for k in range(3))` is one, too. It waits in the same way, and then hands out 1, 2 and 3.
 
 ### It need not have an end
 
@@ -491,7 +502,8 @@ key:
 expect:
   0
   [2, 4]
-coach: ^(?![\s\S]*(yield|iter|for[^\n:]*\))) => Somewhere in there it should say yield.
+coach: ^(?![\s\S]*yield)[\s\S]*return\s+nrs\b => even hands back a whole list. next wants something that yields.
+coach: ^(?![\s\S]*(yield|for[^\n:]*\)[ \t]*(\n|$))) => Somewhere in there it should say yield.
 coach: yield\s+nrs\s*(\n|$)|yield\s*\[ => That hands out a list. One number at a time.
 coach: yield\s+k\s*(\n|$) => By twos: 2 * k.
 coach: yield\s*(\n|$) => What should it hand out?
@@ -507,6 +519,7 @@ You can now hand things out one by one. That is the whole of <<qid:py_mas_03>>.
 ```checkpoint
 choose: `row = hats()`, and `hats` has a `yield` in it. When does its first line run?
   ( ) At once | For ordinary functions, yes.
+  ( ) When the program ends | Nobody would hear it then.
   (x) When somebody asks for a value | Yes. Until then it waits.
 predict: What does this print?
   code:
@@ -524,6 +537,7 @@ predict: What does this print?
 choose: You call `list` on the same generator a second time. What do you get?
   ( ) The same values | They have been handed out.
   (x) An empty list | Yes. More values take a new call.
+  ( ) An error | Python does not complain.
 ```
 
 ## Forms that fill themselves in {#mas.small-classes}
@@ -570,7 +584,7 @@ piece: row: str | one more | Another field, with a text.
 piece: = 'A' | the default | Used if nobody says a row.
 ```
 
-The word behind the colon is an [[annotation]]. It is a note for people and for their tools. Here Python uses it to see that this is a field. It does not check what you put in. You can write such notes in a `def` line, too, and you will see them there in other people's programs.
+The word behind the colon is an [[annotation]]. It is a note for people and for their tools. Here Python uses it to see that this is a field. Without the note, `owner = '?'` would be no field, and nobody would tell you. Python does not check what you put in. You can write such notes in a `def` line, too, and you will see them there in other people's programs.
 
 Fields with a default come last, for the same reason as in a `def`: Python must know who gets what.
 
@@ -587,6 +601,8 @@ option: Ticket(nr='seven') (x)
   why: Yes. The note says int, and nobody has looked.
 option: A TypeError
   why: Python does not compare the value with the note.
+option: Ticket(nr=7)
+  why: Python leaves the word as it is.
 ```
 
 A list as a default is refused, as in `things: list = []`. All forms would share that one list. `field(default_factory=list)` gives each form its own. (`field` comes from the same module.)
@@ -628,7 +644,7 @@ So which one? If the fields will change, take a dataclass. (With `@dataclass(fro
 
 ```widget cell id=a-real-ticket
 title: A ticket without the typing
-task: Make Ticket a dataclass with two fields: nr, a number, and thing, a text.
+task: Make Ticket a dataclass with two fields: nr, an int, and thing, a str.
 code:
   from dataclasses import dataclass
 
@@ -663,6 +679,7 @@ You can now make small classes without writing the same line nine times. Try <<q
 choose: Can you change a field of a dataclass object?
   (x) Yes, unless it was made frozen | Yes. A namedtuple always says no.
   ( ) No, never | That is a namedtuple.
+  ( ) Only one with a default | A default is for the start. Later, all fields are alike.
 choose: The note says `kg: int`, and you hand over a text. What does Python do?
   ( ) It stops | Nobody checks the note.
   ( ) It makes a number of it | It leaves the value alone.
@@ -702,7 +719,7 @@ MY TROMBONE!
 MY HAT?
 ```
 
-Look at the last line of `shouter`. There are no brackets behind `shout`. So it hands back the function, and does not call it. `bellows` and `olive` are two functions now, from one pattern.
+Look at the last line of `shouter`. There are no brackets behind `shout`. So it hands back the function, and does not call it. `bellows` and `olive` are two functions now, from one pattern. One adds an exclamation mark, and the other a question mark.
 
 But `shouter('!')` is over before anybody shouts. Its basket should be empty, and `end` gone with it. Yet `shout` still needs that name. So it keeps it, as if in a pocket. A function with such a pocket is called a [[closure]]. Each call of `shouter` sews a new one.
 
@@ -794,6 +811,8 @@ option: 1 (x)
   why: Yes. Each machine has a pocket of its own.
 option: 3
   why: That would be one machine with two names.
+option: 2
+  why: That is where the left machine stands.
 ```
 
 ```widget cell id=steps-of-ten
@@ -854,35 +873,40 @@ predict: What does this print?
 choose: When do you need `nonlocal`?
   ( ) For every name from the function around | Reading works without it.
   (x) When you tie such a name anew | Yes, with = or +=.
+  ( ) For every name inside a function | The function's own names need nothing.
 choose: The outer function changes the name after it has made the inner one. What does the inner one see?
   ( ) The old value | The pocket holds no copy.
+  ( ) None | The name still has a value.
   (x) The new value | Yes. It looks when it is called.
 ```
 
 ## However many come {#mas.star-arguments}
 
-On a wet evening, one guest hands in a hat, and the next one hands in a coat, two boots, a bag and a wet newspaper. `print` can deal with that. It takes one thing, or five, or none. Can your functions do that, too? They can. A star in front of a parameter collects all that comes.
+On a wet evening, one guest hands in a hat. The next one hands in a coat and two boots, and all of it is wet. `print` can deal with that. It takes one thing, or five, or none. Can your functions do that, too? They can. A star in front of a parameter collects all that comes.
 
 ```python item id=show
 def show(*things, **notes):
+    print(f'{len(things)} things')
     print(things)
     print(notes)
 ```
 
 ```python body id=hand-in uses=show
-show('hat', 'bag', place=3)
+show('coat', 'boot', 'boot',
+     wet=True)
 ```
 
 ```output
-('hat', 'bag')
-{'place': 3}
+3 things
+('coat', 'boot', 'boot')
+{'wet': True}
 ```
 
-These are [[star-arguments|star arguments]]. Values without a name land in a tuple. Values with a name, such as `place=3`, land in a dict, and for them there are two stars. The stars do the work. The names are yours, but in many programs you will read `*args` and `**kwargs`.
+These are [[star-arguments|star arguments]]. Values without a name land in a tuple. Values with a name, such as `wet=True`, land in a dict, and for them there are two stars. The stars do the work. The names are yours, but in many programs you will read `*args` and `**kwargs`.
 
-Inside the function, `things` is a tuple like any other. You can loop over it, or ask for its `len`. If nobody comes, it is empty, and that is no error at all.
+Inside the function, `things` is a tuple like any other. You can loop over it, or ask for its `len`. If nobody comes, it is empty, and that is no error at all. It is Monday.
 
-Ordinary parameters may stand in front. With `def pack(case, *things):`, the first value goes to `case`, and the star gets the rest.
+Ordinary parameters may stand in front. With `def pack(case, *things):`, the first value goes to `case`, and the star gets the rest. A `def` can have one of each kind of star. Two of a kind would quarrel over the same values.
 
 ```widget anatomy id=the-stars
 because: fragment
@@ -904,6 +928,8 @@ option: ('hat',) ⏎ () (x)
   why: Yes. A tuple with one thing, and one with none.
 option: hat ⏎ None
   why: things is a tuple, however many come.
+option: ('hat',), and then an error
+  why: No value at all is fine.
 ```
 
 ### The other way round
@@ -919,10 +945,12 @@ code:
   bags = ['red', 'blue']
   print(how_many(bags))
   print(how_many(*bags))
-option: 2 ⏎ 2
-  why: Without the star, the list is one thing.
 option: 1 ⏎ 2 (x)
   why: Yes. First one list, and then the two bags in it.
+option: 2 ⏎ 2
+  why: Without the star, the list is one thing.
+option: 2 ⏎ 1
+  why: The star takes the list apart.
 ```
 
 ```widget cell id=any-number-of-kilos
@@ -942,14 +970,15 @@ key:
 expect:
   8
   0
+coach: ^(?![\s\S]*\b(def|lambda)\b) => Your function is still missing.
 coach: def\s+weigh_all\s*\(\s*\w => A star goes in front of the parameter.
 coach: def\s+weigh_all\s*\(\s*\*\* => One star is enough. These have no names.
 coach: def\s+weigh_all[^\n:]*(\n|$) => A colon goes at the end of the def line.
 coach: \n[ \t]+print\s*\( => Do not print it. Return it.
-coach: sum\s*\(\s*\* => sum takes the tuple as it is, without a star.
+coach: sum\s*\(\s*\* => sum takes the tuple without a star.
 coach: \n[ \t]+sum\s*\( => The word return is missing.
-miss: One parameter with a star, and then the sum of it.
-hint: sum adds up a tuple as well as a list.
+miss: One starred parameter, and its sum.
+hint: sum adds up tuples as well as lists.
 ```
 
 You can now write a function that takes whatever comes. The next section needs that.
@@ -957,6 +986,7 @@ You can now write a function that takes whatever comes. The next section needs t
 ```checkpoint
 choose: What is `things` in `def show(*things):`?
   ( ) A list | Close. It cannot be changed.
+  ( ) A dict | That takes two stars.
   (x) A tuple | Yes, even if only one thing comes.
 predict: What does this print?
   code:
@@ -968,13 +998,40 @@ predict: What does this print?
 choose: Where does `place=3` go in `show('hat', place=3)`, with `*things` and `**notes`?
   ( ) Into `things` | It has a name, so no.
   (x) Into `notes` | Yes, as `{'place': 3}`.
+  ( ) Nowhere, Python stops | It would, without `**notes`.
 ```
 
 ## Gift wrapping {#mas.decorators}
 
-You have used three labels so far: `@property`, `@staticmethod` and `@dataclass`. Here is what stands behind such a label. It is a tool that takes what stands below it. What it hands back gets the name.
+You have used three labels so far: `@property`, `@staticmethod` and `@dataclass`. Here is what stands behind such a label.
 
 Mrs Thimble finds the notices too short. She does not want to rewrite them all. She wants a "please" on each, as you put paper around a gift. What is inside stays as it is.
+
+```python body id=the-long-way
+def polite(func):
+    def wrapped(thing):
+        text = func(thing)
+        return text + ', please'
+    return wrapped
+
+def ask(thing):
+    return f'Your {thing}'
+
+ask = polite(ask)
+print(ask('ticket'))
+```
+
+```output
+Your ticket, please
+```
+
+`polite` makes a new function, and `wrapped` is its name in there. It has a pocket, and `func` is in it. When it is called, it calls the old function, and adds something.
+
+Now look at the line before the last. `polite` takes the old function and hands back the new one, and the new one gets the old name. The old one is not gone. It sits in the pocket, and does its work there, the same as before.
+
+### The short way
+
+People do this so often that there is a short way to write it: `@polite`, on the line above the `def`. It means `ask = polite(ask)`, and no more. A function like `polite` is called a [[decorator]]. This one also says when it goes to work.
 
 ```python item id=polite
 def polite(func):
@@ -997,8 +1054,6 @@ print(ask('ticket'))
 wrapping
 Your ticket, please
 ```
-
-`wrapped` has a pocket, and `func` is in it. It calls the old function, and adds something. A function like `polite` is called a [[decorator]], and the `@` line is a short way to write `ask = polite(ask)`. So the name `ask` now belongs to the wrapped one. The old function is not gone. It sits in the pocket, and does its work there, the same as before.
 
 You write the wrapping once, and it fits around many functions. People use it to count calls, to measure time, or to check something first.
 
@@ -1048,6 +1103,8 @@ option: paper ⏎ ready ⏎ ribbon ⏎ hat (x)
   why: Yes. It is wrapped once, at the def. The rest waits for a call.
 option: ready ⏎ paper ⏎ ribbon ⏎ hat
   why: The label does its work at the def, not at the call.
+option: ready ⏎ ribbon ⏎ hat
+  why: The label calls shiny, and shiny prints paper.
 ```
 
 ```widget spot id=empty-box
@@ -1111,7 +1168,12 @@ code:
   def call():
       return 'Places'
 
+  @excited
+  def bow():
+      return 'Curtain'
+
   print(call())
+  print(bow())
 key:
   def excited(func):
       def wrapped():
@@ -1122,24 +1184,32 @@ key:
   def call():
       return 'Places'
 
+  @excited
+  def bow():
+      return 'Curtain'
+
   print(call())
-expect: Places!
-coach: return\s*['"]Places!['"] => Leave call as it is. The wrapper adds the sign.
+  print(bow())
+expect:
+  Places!
+  Curtain!
+coach: return\s*['"](Places|Curtain)!['"] => Leave the texts as they are. The wrapper adds the sign.
 coach: return\s+func\s*\+ => func is the function. Its text comes with brackets: func()
 coach: func\s*\(\s*['"] => The sign goes behind the brackets, not into them.
 coach: \+\s*! => The sign is a text and needs quote marks.
 coach: return\s+wrapped\s*\( => Hand back wrapped itself, without calling it.
 coach: return\s+wrapped\s*\+ => Add it inside wrapped, to the text.
-coach: print\s*\(\s*call\s*\(\s*\)\s*\+ => Do it in the wrapper. Then every call has it.
+coach: print\s*\(\s*(call|bow)\s*\(\s*\)\s*\+ => Do it in the wrapper. Then every call has it.
 miss: One line changes: return func() + '!'
 hint: Look at polite. It adds a text, too.
 ```
 
-You can now read what stands behind an `@`, and write such a thing. <<qid:py_mas_04>> has one to finish.
+You can now read what stands behind an `@`, and write such a thing. <<qid:py_mas_04>> asks for one of your own.
 
 ```checkpoint
 choose: `@polite` stands above `def ask(thing):`. What is that short for?
   ( ) `polite(ask)` | Nearly. But the answer must get the name `ask`.
+  ( ) `ask = polite` | Then ask would be the wrapping tool itself.
   (x) `ask = polite(ask)` | Yes. The name now belongs to what came back.
 predict: What does this print?
   code:
@@ -1156,6 +1226,7 @@ predict: What does this print?
 choose: What does `@cache` from `functools` do?
   (x) It keeps the answers | Yes. The same question is not worked out twice.
   ( ) It works out all the answers in advance | It waits until somebody asks.
+  ( ) It makes the first call faster | That one does all the work.
 ```
 
 ## From many to one {#mas.reduce}
@@ -1164,7 +1235,7 @@ Whose name is the longest on the list? You take the first one, and then go down 
 
 You do the same with a long bill. You keep only the sum so far, and forget the numbers behind you. One answer goes along, and it is up to date at each step.
 
-[[reduce]] does that. It takes a function with two parameters, and a list. The first parameter is the answer so far, and the second is the next value. It lives in `functools`, next to `wraps` and `cache`, so it has to be fetched.
+[[reduce]] does that. The name says it: many values are reduced to one. It takes a function with two parameters, and a list. The first parameter is the answer so far, and the second is the next value. It lives in `functools`, next to `wraps` and `cache`, so it has to be fetched.
 
 ```python item id=longer
 from functools import reduce
@@ -1207,7 +1278,7 @@ step: The list is at its end, and one name is left.
 
 You pass `longer` without brackets, since `reduce` does the calling. Three names take two calls.
 
-For many jobs there is a ready-made tool. To add up, use `sum`. For the biggest, take `max`. `reduce` is for the rest, and a plain loop is often clearer. An empty list has no first value, so `reduce` stops there with an error. Hand over a start value behind the list, and it begins with that one.
+For many jobs there is a ready-made tool. To add up, use `sum`. For the biggest, take `max`. `reduce` is for the rest, and a plain loop is often clearer. An empty list has no first value, so `reduce` stops there with an error. Hand over a start value behind the list, and it begins with that one. So `reduce(longer, [], '')` gives you the empty text back, and no error.
 
 ```widget predict id=last-one-stays
 title: Which one stays?
@@ -1221,6 +1292,8 @@ option: 5 (x)
   why: Yes. 10 less 3 is 7, and 7 less 2 is 5.
 option: 9
   why: It begins at the front, not at the back.
+option: 15
+  why: f does not add.
 ```
 
 ```widget cell id=multiply-them
@@ -1266,9 +1339,11 @@ predict: What does this print?
 choose: What is the first parameter of the function that `reduce` calls?
   (x) The answer so far | Yes. The next value comes second.
   ( ) The next value | That is the second one.
+  ( ) The whole list | reduce hands over one value at a time.
 choose: You want to add up a list. What do you take?
   ( ) `reduce` | It works. But there is something shorter.
   (x) `sum` | Yes. That is clear at a glance.
+  ( ) `max` | That picks the largest one.
 ```
 
 ## Recap {#mas.recap}

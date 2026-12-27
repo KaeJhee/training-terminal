@@ -70,7 +70,7 @@ piece: ] | the closing bracket | The list is full.
 
 Inside brackets a line may go on below, so a long one can be broken where it suits you. The usual places are in front of the `for` and in front of the `if`.
 
-If you want the values as they are, the front part is only the name: `[k for k in kilos if k <= 20]`. It looks odd to say `k` three times. You get used to it.
+If you want the values as they are, the front part is only the name: `[k for k in kilos if k <= 20]`.
 
 ```widget predict id=small-fees
 title: Filter first
@@ -81,10 +81,10 @@ code:
          if f < 5])
 option: [3, 10, 5]
   why: The 9 gets a no, so it never comes to the plus.
-option: [3, 5] (x)
-  why: Yes. The 9 is left out, and the others get one more.
 option: [2, 4]
   why: But the front part adds 1.
+option: [3, 5] (x)
+  why: Yes. The 9 is left out, and the others get one more.
 ```
 
 One piece of advice: if you have to read such a line three times, write the loop. It does the same work, and there are no prizes for long lines.
@@ -112,6 +112,8 @@ predict: What does this print?
     days = [1, 8, 3]
     print([d for d in days if d > 2])
   answer: [8, 3]
+  accept: [8,3]
+  wrong: 8, 3 => Nearly. A list is shown with its square brackets.
   wrong: [3, 8] => Nobody has sorted them. The old order stays.
   wrong: [1, 8, 3] => 1 is not above 2.
   why: Only the 1 is left out.
@@ -188,7 +190,7 @@ for owner, hook in hooks.items():
 7: Hugo
 ```
 
-You may change values during such a loop, with `hooks[owner] = 5`. Do not add keys to that dict on the way, or Python stops with a RuntimeError.
+You may change values during such a loop, with `hooks[owner] = 5`. Do not add keys on the way, or take any out, or Python stops with a RuntimeError.
 
 ### Two stars
 
@@ -231,6 +233,9 @@ You can now build a dict in one line, and walk through its pairs. <<qid:py_int_0
 predict: What does this print?
   code: print({n: n + 1 for n in [4, 6]})
   answer: {4: 5, 6: 7}
+  accept: {4:5, 6:7}
+  accept: {4:5,6:7}
+  accept: {4: 5,6: 7}
   why: The number is the key.
 fill: Which sign is missing between the key and its value?
   code: print({b[[1]] b * 2 for b in [3]})
@@ -390,8 +395,8 @@ predict: What does this print?
   why: Place 0 is the first card.
 choose: You leave out the square brackets inside `sum(...)`. What changes?
   ( ) The answer | It stays the same.
-  (x) No list is made on the way | Yes. sum gets each number as it comes.
   ( ) Only the first card counts | All of them do.
+  (x) No list is made on the way | Yes. sum gets each number as it comes.
 spot: Which line asks the stack instead of a card?
   code:
     finds = [{'days': 4}]
@@ -430,7 +435,6 @@ prompt: Python refuses this program. Which line has the slip?
 code:
   def sign(word='Lost', thing):
       return f'{word}: {thing}'
-
   print(sign('hat'))
 answer: 1
 why: A parameter without a default may not stand behind one with a default.
@@ -456,14 +460,14 @@ option: ['hat'] ⏎ ['fan']
 option: ['hat'] ⏎ ['hat', 'fan'] (x)
   why: Yes. Both calls got the same list.
 option: ['hat', 'fan'] ⏎ ['hat', 'fan']
-  why: The first line is printed before the fan arrives.
+  why: The first line comes before the fan.
 ```
 
 The empty brackets in the first line do not mean "a new list for each call". Python works out a default once, when it runs the `def`. From then on, all calls [[mutable-default|share that one list]].
 
 ```widget scene id=one-list-for-all
 title: One list for all
-step: Python runs the def, and makes the default list. This happens only once.
+step: Python runs the def, and makes the default list, once.
   row "the default" _
   tile put "ready" new
 step: The first call hands over no shelf. So its tag is tied to the default.
@@ -519,8 +523,9 @@ expect:
   12
 coach: \n\s+per_day\s*=\s*2 => That belongs in the first line, behind the name.
 coach: def\s+fee\s*\(\s*per_day\s*=[^)]*, => The one with a default comes last.
+coach: def\s+fee\s*\(\s*days\s*,\s*per_day\s*\)[\s\S]*fee\s*\(\s*3\s*\) => The first call hands over one value. Give per_day something to fall back on.
 coach: def\s+fee\s*\(\s*days\s*\) => The second call hands over two values.
-miss: Only the first line changes: the name, an equals sign, and the usual price.
+miss: Only the first line changes: name, equals sign, usual price.
 ```
 
 You can now give a parameter something to fall back on, and you know why it should not be a list. <<qid:py_int_03>> wants one default.
@@ -537,17 +542,17 @@ predict: What does this print?
   ( ) 5 9 | The function adds 1 to both.
 choose: When does Python work out a default?
   ( ) At each call | Then two calls could not share a list.
+  ( ) When the program ends | That is too late.
   (x) Once, when it runs the def | Yes. All calls share that value.
-  ( ) When the program ends | By then nobody would need it.
 choose: A function needs a new, empty list if none is handed over. What is the safe default?
-  ( ) [] | All calls would share it.
   (x) None | Yes. Then make the list in the block.
-  ( ) list | That is the tool itself, and not a list.
+  ( ) [] | All calls would share it.
+  ( ) list | That is the tool, not a list.
 ```
 
 ## Small functions without a name {#int.lambdas}
 
-A slip on each case says heavy or light. That is one word out of two, and for so little, five lines with `if` and `else` are a lot. There is a form that fits behind an equals sign.
+A slip on each case says heavy or light. That is one word out of two, and for so little, four lines with `if` and `else` are a lot. There is a form that fits behind an equals sign.
 
 ```python body id=heavy-or-light
 kilos = 23
@@ -563,6 +568,8 @@ heavy
 Read it as it stands: "heavy if kilos is above 20, else light." This is a [[conditional-expression|conditional expression]]. The question stands in the middle, and one of the two values comes out. The `else` cannot be left out, since some value has to come out. It fits wherever a value fits: behind an equals sign, in the brackets of a call, or behind `return`. For more than two values, a ladder of `if` and `elif` is kinder to the reader.
 
 ### A function is a thing, too
+
+Leave the heavy cases for a moment. They come back at the end.
 
 `def` ties a name to a function, as `=` ties a name to a number. So you can hand a function over like any other thing, and that is very useful. Write its name [[function-as-value|without brackets]].
 
@@ -580,7 +587,7 @@ announce(shout, 'curtain up')
 CURTAIN UP!
 ```
 
-`shout` alone is the function. `shout('hello')` is its answer. Inside `announce`, the function has the name `how`, and it is called there. Hand over another one, and the news sounds different. `announce` need not be changed for that.
+`shout` alone is the function. `shout('hello')` is its answer. Inside `announce`, the function has the name `how`, and it is called there. Hand over another one, and the news sounds different.
 
 ### Too small for a name
 
@@ -605,13 +612,13 @@ code:
            'Shh')
 option: Shh
   why: The small function adds three dots.
-option: Shh... (x)
-  why: Yes. Here, how is the function without a name.
 option: t...
   why: t is a parameter. In this call, it is tied to 'Shh'.
+option: Shh... (x)
+  why: Yes. Here, how is the function without a name.
 ```
 
-A lambda is no faster than a `def`, and no slower. It holds a single expression, so there is no room for a second line, or for `return`.
+A lambda is no faster than a `def`, and no slower. It holds a single expression, so there is no room for a second step, or for `return`. Below, some get a name, so that you can try them. In a real program, take `def` for that.
 
 ```widget spot id=one-word-too-many
 title: One word too many
@@ -650,7 +657,8 @@ coach: \bif\b[^\n:]*20\s*: => No colon behind the question here.
 coach: ^(?![\s\S]*\belse\b) => And if the answer is no? The else is missing.
 coach: (else|:)\s*[(]?\s*(heavy|light)\b => heavy and light are texts. They need quote marks.
 miss: Behind the colon: 'heavy', if and the question, else 'light'.
-hint: Round brackets let you break the line.
+hint: Behind the colon comes the line about the slip: one word, if, the question, else, the other word.
+hint: Round brackets around all of that let you break the line.
 ```
 
 You can now write a function where you need it, and hand it over. That is worth most with the tools of the next two sections, and in <<qid:py_int_06>>.
@@ -668,8 +676,8 @@ predict: What does this print?
   why: n is tied to 4, and 4 + 3 is handed back.
 choose: kilos is 20. What comes out of `'heavy' if kilos > 20 else 'light'`?
   ( ) 'heavy' | 20 is not above 20.
-  (x) 'light' | Yes. The question gets a no.
   ( ) False | That is the answer to the question. But one of the two texts comes out.
+  (x) 'light' | Yes. The question gets a no.
 ```
 
 ## Every one, or only some {#int.map-filter}
@@ -713,7 +721,7 @@ step: list(...) asks for one. Is 4 at most 20? Yes, it gets through.
   line: 4
   row kilos 4!read 23 7
   row out 4!new
-step: 23 gets a no, so it falls off the belt.
+step: 23 gets a no, so the gate stays shut.
   line: 4
   row kilos 4 23!read 7
   row out 4
@@ -792,6 +800,7 @@ predict: What does this print?
     bags = ['red', 'blue']
     print(list(map(len, bags)))
   answer: [3, 4]
+  accept: [3,4]
   wrong: 7 => `map` gives an answer for each one. It adds nothing up.
   why: One answer for each word, in the same order.
 choose: Which of the two can hand out fewer values than the list has?
@@ -800,8 +809,8 @@ choose: Which of the two can hand out fewer values than the list has?
   ( ) Both | One of them has an answer for every value.
 choose: Which line gives the same as `list(filter(lambda b: b > 2, bags))`?
   ( ) [b > 2 for b in bags] | That collects the answers, True and False.
-  (x) [b for b in bags if b > 2] | Yes. The question goes to the end.
   ( ) [b if bags > 2] | That has no loop in it.
+  (x) [b for b in bags if b > 2] | Yes. The question goes to the end.
 ```
 
 ## Sorting by one part {#int.sort-key}
@@ -847,7 +856,7 @@ hat 3
 cane 10
 ```
 
-The function reads one card, and hands back the number that counts. `sorted` never looks at anything else. So you can sort the same cards by whatever you like: another function, another order.
+The function reads one card, and hands back the number that counts. `sorted` never looks at anything else. So you can sort the same cards by whatever you like.
 
 ```widget scene id=key-tags
 title: A number for each card
@@ -879,7 +888,7 @@ fixed: print(sorted(left, key=len))
 
 ### A draw
 
-What if two things get the same number? Then they keep the order they had. This is called a [[stable-sort|stable sort]], and you can count on it. It is useful, too. Sort by the owner first and by the days second, and the cards with the same number of days are still in order of their owners.
+What if two things get the same number? Then they keep the order they had. This is called a [[stable-sort|stable sort]], and you can count on it. Sort by the owner first and by the days second, and the cards with the same number of days are still in order of their owners.
 
 ```widget predict id=same-length
 title: Two words of three letters
@@ -887,10 +896,10 @@ prompt: What does this print?
 code:
   things = ['coat', 'hat', 'fan']
   print(sorted(things, key=len))
-option: ['fan', 'hat', 'coat']
-  why: Only the length counts here, and not the letters.
 option: ['hat', 'fan', 'coat'] (x)
   why: Yes. The hat stood in front of the fan.
+option: ['fan', 'hat', 'coat']
+  why: Only the length counts here, and not the letters.
 option: [3, 3, 4]
   why: You get the words, not the numbers.
 ```
@@ -940,13 +949,17 @@ predict: What does this print?
     finds = ['ring', 'fan']
     print(sorted(finds, key=len))
   answer: ['fan', 'ring']
+  accept: ['fan','ring']
+  accept: ["fan", "ring"]
+  accept: ["fan","ring"]
+  wrong: [fan, ring] => Nearly. In a list, Python shows the quote marks, too.
   wrong: ['ring', 'fan'] => The smaller number goes first.
   wrong: [3, 4] => You get the words, not the numbers.
   why: 3 comes before 4.
 choose: You sort cards with `key=days_of`. What comes out?
   ( ) A list of numbers | They are only used for comparing.
-  (x) A list of cards | Yes, in the order of their numbers.
   ( ) The first card | `sorted` always hands back a list.
+  (x) A list of cards | Yes, in the order of their numbers.
 choose: Two cards get the same number. In which order do they come out?
   (x) In their old order | Yes. That is what stable means.
   ( ) Nobody can say | Python makes a promise here.
@@ -1039,7 +1052,7 @@ print(len(card), len(new))
 2 3
 ```
 
-That is a [[dict-merge|merged dict]]. The old one stays as it is. (Between two numbers, the stars mean a power. In front of a dict, they mean "all its pairs". From Python 3.9 on, `card | {'owner': 'Olive'}` does the same.)
+That is a [[dict-merge|merged dict]]. The old one stays as it is. Like a copied list, the new dict goes one layer deep: a list on the card is shared. (Between two numbers, two stars still mean a power. From Python 3.9 on, `card | {'owner': 'Olive'}` does the same.)
 
 ```widget predict id=last-one-wins
 title: The same key twice
@@ -1090,9 +1103,9 @@ predict: What does this print?
   wrong: None => It would, without the second value.
   why: There is no 'fan'.
 choose: The key is missing. Does `.get` add it?
-  ( ) Yes, with the second value | You get that value, and the dict stays alone.
-  (x) No | Right. It only looks.
+  ( ) Yes, with the second value | You get that value, and the dict stays as it was.
   ( ) Yes, with None | Nothing is written.
+  (x) No | Right. It only looks.
 choose: In `{**card, 'days': 0}`, the key 'days' comes twice. Which value counts?
   ( ) The one from card | It is replaced.
   (x) The 0 | Yes. The last one wins.
@@ -1114,7 +1127,7 @@ option: 3
 option: 2 (x)
   why: Yes. The second hat changes nothing.
 option: 1
-  why: The coat is in it as well.
+  why: The coat is in it, too.
 ```
 
 You can also make one from a list, with `set(...)`. All repeats are gone at once. `.add` puts one more value in, and does nothing if it is there already. Asking with `in` works as well, and it is quick, even with a million names.
@@ -1187,7 +1200,7 @@ output: 1
 
 And a list may not go into a set, because it can change. Numbers and texts are fine, and so are tuples of them. The word for what may go in is [[hashable]], and it is the same for the keys of a dict.
 
-```python body id=list-in-a-set error="cannot use 'list' as a set element"
+```python body id=list-in-a-set error="TypeError: cannot use 'list' as a set element (unhashable type: 'list')"
 pair = ['left boot', 'right boot']
 seen = {pair}
 ```
@@ -1196,17 +1209,20 @@ seen = {pair}
 title: Back again
 task: Print a sorted list of everybody who was here on both evenings.
 code:
-  fri = ['Hugo', 'Ravi',
+  fri = ['Hugo', 'Ravi', 'Maud',
          'Olive', 'Hugo']
-  sat = ['Maud', 'Olive', 'Hugo']
+  sat = ['Olive', 'Maud',
+         'Ingrid', 'Hugo']
 key:
-  fri = ['Hugo', 'Ravi',
+  fri = ['Hugo', 'Ravi', 'Maud',
          'Olive', 'Hugo']
-  sat = ['Maud', 'Olive', 'Hugo']
+  sat = ['Olive', 'Maud',
+         'Ingrid', 'Hugo']
   print(sorted(
       set(fri) & set(sat)))
-expect: ['Hugo', 'Olive']
+expect: ['Hugo', 'Maud', 'Olive']
 coach: (^|[^\w(])(fri\s*&|print\s*\(\s*fri\s*&)|sorted\s*\(\s*fri\s*& => These are lists. Make a set of each one first.
+coach: ^(?![\s\S]*(\bset\s*\(|\{)) => Make a set of each list first.
 coach: \)\s*and\b|\band\s+set => and joins two answers. For two sets, the sign is &
 coach: \)\s*\| => That gives everybody who was here at all.
 coach: set\s*\(\s*fri\s*,\s*sat => One set for each list, with & between them.
@@ -1223,15 +1239,17 @@ predict: What does this print?
     b = {9, 5, 7}
     print(sorted(a & b))
   answer: [5, 9]
+  accept: [5,9]
+  wrong: {5, 9} => Nearly. sorted hands back a list, with square brackets.
   wrong: [2, 5, 7, 9] => That is everything from both, with the sign |
   why: Only 5 and 9 are in both sets.
 choose: How do you make an empty set?
   ( ) {} | That is an empty dict.
   ( ) [] | That is an empty list.
-  (x) set() | Yes.
+  (x) set() | Yes. The curly braces were taken.
 choose: Why is there a `sorted(...)` around a set when it is printed?
   (x) A set has no order you can count on | Yes. sorted makes a list, and that has one.
-  ( ) A set cannot be printed | It can. But the order may differ from run to run.
+  ( ) A set cannot be printed | It can, in some order.
   ( ) It removes the repeats | The set has done that already.
 ```
 
@@ -1264,7 +1282,7 @@ piece: } | the closing brace | End of the blank.
 piece: kg' | plain text | Stays as it is.
 ```
 
-The last digit is rounded for show, and always two digits appear. So `f'{3:.2f}'` is the text `'3.00'`. The number itself stays as it was. The last line of the program above proves it. Behind the colon you can also write `,`, which makes a long number easier to read: `f'{1250000:,}'` gives `1,250,000`.
+The last digit is rounded for show, and always two digits appear. So `f'{3:.2f}'` is the text `'3.00'`. The number itself stays as it was. The last line of the program above proves it. A comma behind the colon makes a long number easier to read: `f'{1250000:,}'` gives `1,250,000`.
 
 ### Point one plus point two
 
@@ -1336,12 +1354,12 @@ predict: What does this print?
   wrong: 7 => The format asks for two digits behind the point.
   why: Two digits, even if both are 0.
 choose: What does `:.2f` change?
+  (x) Only the text that is shown | Yes. It is about looks.
   ( ) The number | It stays exactly as it was.
-  (x) Only the text that is shown | Yes.
   ( ) Both | The number keeps all its digits.
 choose: What is a good way to keep an amount of money?
-  ( ) As a float, 2.5 | Sums can be a hair off.
   (x) As whole cents, 250 | Yes. Whole numbers are exact.
+  ( ) As a float, 2.5 | Sums can be a hair off.
   ( ) As a text, '2.50' | You cannot do sums with it.
 ```
 
@@ -1358,4 +1376,6 @@ This was the chapter of short lines. Remember that you may still write long ones
 - `.get` never stops for a missing key: <<sec:python:int.dict-tools>>.
 - `&` finds what two sets share: <<sec:python:int.sets>>.
 
-There were two more: <<sec:python:int.map-filter>> and <<sec:python:int.formatting>>. The Intermediate tier starts with <<qid:py_int_01>>.
+`filter` hands out the values, and `map` the answers: <<sec:python:int.map-filter>>. `:.2f` changes what you see, and not the number: <<sec:python:int.formatting>>.
+
+The Intermediate tier starts with <<qid:py_int_01>>.

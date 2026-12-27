@@ -2,7 +2,7 @@ id: recursion
 term: recursion
 also: recursive, RecursionError
 section: mas.recursion
-def: A function that calls itself, each time with a smaller piece of the work. Without an end, Python stops it with a RecursionError.
+def: When a function calls itself, each time with a smaller piece of the work. Without an end, Python stops it with a RecursionError.
 example:
   def bake(n):
       return 'done' if n == 0 else bake(n - 1)

@@ -134,11 +134,11 @@ predict: What does this print?
     for owner in ['Olive', 'Hugo']:
         print(owner + '?')
   ( ) Olive? Hugo? | Each `print` starts on a line of its own.
-  (x) Olive? ⏎ Hugo? | Yes. Two values, two rounds, two lines.
   ( ) owner? ⏎ owner? | Without quote marks, Python follows the tag.
+  (x) Olive? ⏎ Hugo? | Yes. Two values, two rounds, two lines.
 choose: How many rounds does a loop over `range(4)` make?
   ( ) 3 | It stops before 4, but it starts at 0.
-  (x) 4 | Yes: 0, 1, 2 and 3.
+  (x) 4 | Yes. 0, 1, 2 and 3.
   ( ) 5 | The 4 itself has no round.
 predict: The 0 stands inside the loop. What does this print?
   code:
@@ -168,7 +168,7 @@ print(shelf)
 ['hat', 'cane']
 ```
 
-The first line makes an [[empty-list|empty list]], a shelf that is there but has nothing on it. Then [[list-append|append]] puts one thing at its end, and after that another one. Nothing on the shelf has to move over for that.
+The first line makes an [[empty-list|empty list]], a shelf that is there but has nothing on it. Then [[list-append|append]] puts one thing at its end, and after that another one. Nothing on the shelf has to move over for that. Its cousin `insert` wants a place first: `shelf.insert(0, 'cap')` puts a cap at the front, and everything else moves over by one.
 
 The [[dot-operator|dot]] is how you speak to a value. First comes whom you mean, then the dot, then what you want: "Shelf! One hat, at your end." A tool behind a dot is called a method. It belongs to the kind of value in front of it. Lists have `append`. Numbers do not. Where would you hang a hat on a 7?
 
@@ -182,7 +182,7 @@ code:
   left = ['hat', 'Hat', 'hat']
   print(left.count('hat'))
 option: 1
-  why: It does not stop at the first one.
+  why: It counts all of them.
 option: 2 (x)
   why: Yes. With its capital letter, 'Hat' is another text.
 option: 3
@@ -241,6 +241,8 @@ key:
   print(shelf)
 expect: ['cup', 'wig']
 coach: =\s*shelf\s*\.\s*append => append hands back None, so tie no name to it.
+coach: print\s*\(\s*shelf\s*\.\s*append => That prints None. Print shelf on a line of its own.
+coach: append\s*\([^)\n]*\)\s*\.\s*append => The first append hands back None. Start a new line with shelf.
 coach: append\s*[\[{] => Round brackets go around the thing.
 coach: append\s*\(\s*(cup|wig)\b => The thing is a text. It needs quote marks.
 coach: append\s*\([^)\n]*, => append takes one thing at a time.
@@ -265,8 +267,8 @@ predict: What does this print?
   wrong: 2 => A list may hold the same value twice.
   why: One bag to begin with, and two more behind it.
 choose: What does `shelf.append('fan')` hand back?
-  ( ) The longer list | The list is longer, but nobody hands it to you.
   (x) None | Yes. It changes the list itself.
+  ( ) The longer list | The list is longer, but nobody hands it to you.
   ( ) 'fan' | The fan is on the shelf now.
 spot: This program stops in its last line. But which line threw the list away?
   code:
@@ -283,7 +285,7 @@ spot: This program stops in its last line. But which line threw the list away?
 
 ## Until the curtain goes up {#ama.while}
 
-Mr Bellows comes out with bad news. The curtain is late, by three minutes at least. So he counts them down. He has no list to go through. He goes on for as long as there are minutes left.
+Mr Bellows, who runs the stage, comes out with bad news. He is not a quiet man. The curtain is late, by three minutes at least. So he counts them down for everybody. He has no list to go through. He goes on for as long as there are minutes left.
 
 ```python body id=late-again
 minutes = 3
@@ -406,15 +408,15 @@ Which loop do you take? If you have a list, or know the number of rounds, take `
 You can now repeat something until a question gets a no. In <<qid:py_am_04>>, such a loop fills a list.
 
 ```checkpoint
-predict: What is the last number on the screen?
+predict: What does this print?
   code:
     hooks = 1
     while hooks < 4:
         print(hooks)
         hooks += 1
   ( ) 1 ⏎ 2 ⏎ 3 ⏎ 4 | When hooks is 4, the question gets a no.
-  (x) 1 ⏎ 2 ⏎ 3 | Yes, it is 3. A 4 is not below 4.
   ( ) 1 ⏎ 2 | 3 is below 4, so there is one more round.
+  (x) 1 ⏎ 2 ⏎ 3 | Yes. A 4 is not below 4, so the loop is over.
 choose: Where does the counter have to change?
   ( ) Above the loop | That happens once, before the first question.
   (x) Inside the block | Yes, so that the next question is a new one.
@@ -422,6 +424,7 @@ choose: Where does the counter have to change?
 choose: You have a list, and want to print each thing in it. Which loop fits better?
   (x) for | Yes. It knows by itself when the list ends.
   ( ) while | It can be done, but then you keep the counter yourself.
+  ( ) Neither | Both can do it. One of them does more of the work.
 ```
 
 ## Two tags, one suitcase {#ama.sharing}
@@ -483,10 +486,10 @@ code:
   print(bags, more)
 option: 4 4
   why: That is how a list behaves. Can a 3 turn into a 4?
-option: 3 4 (x)
-  why: Yes. The tag `more` moves on to a 4. The tag `bags` stays where it was.
 option: 3 3
   why: The third line did something. It gave `more` a new number.
+option: 3 4 (x)
+  why: Yes. The tag `more` moves on to a 4. The tag `bags` stays where it was.
 ```
 
 A number never changes. When you add 1, you get another number, and the tag moves over to it. Texts are like that too. A list is different, because it can change while its tags stay on. Even `spare += ['fan']` changes the one list that is there. The word for that is [[mutable]]. Dicts are mutable as well.
@@ -508,7 +511,7 @@ print(spare)
 ['hat', 'coat', 'scarf']
 ```
 
-The copy goes one layer deep. If a list lies inside your list, both copies lead to that same inner one.
+The copy goes one layer deep. If a list lies inside your list, the old list and the new one both lead to it.
 
 ```widget cell id=backup
 title: A backup that is no backup
@@ -534,7 +537,7 @@ hint: Look at the program above this one.
 
 ### One thing, or two that look alike?
 
-Two black umbrellas can look the same and still be two umbrellas. Python has a question for each case. `==` asks whether two things look alike. `is` asks whether two names lead to one and the same thing. That is called [[identity]].
+Two black umbrellas can look the same and still be two umbrellas. Python has a question for each case. `==` asks whether two things are equal. For lists, that means the same values in the same order. `is` asks whether two names lead to one and the same thing. That is called [[identity]].
 
 ```python body id=look-alikes
 mine = ['umbrella']
@@ -567,7 +570,7 @@ choose: Which line makes a second list?
   (x) `spare = list(shelf)` | Yes. The new list has the same things in it.
   ( ) `spare is shelf` | That is a question. It makes nothing.
 choose: What does `a is b` ask?
-  ( ) Do they look alike? | That is the question of the two equals signs.
+  ( ) Are they equal? | That is the question of the two equals signs.
   (x) Do both names lead to the same thing? | Yes. Two tags, one suitcase.
   ( ) Is one of them missing? | It says nothing about that.
 ```
@@ -589,7 +592,7 @@ print(to_minutes(2))
 120
 ```
 
-A [[function]] is a tool that you make yourself. `def`, short for define, starts it. The name in the brackets is its [[parameter]]. That is a tag with nothing on it yet. When somebody calls the function, the value from the call gets that tag. Then the block runs. `return` hands the answer back to the line that asked, and with that the job is done.
+A [[function]] is a tool that you make yourself. `def`, short for define, starts it. The name in the brackets is its [[parameter]]. That is a tag with nothing on it yet. When somebody calls the function, the value from the call gets that tag. Then the block runs. `return` hands the answer back to the line that asked, and with that the job is done. That is why a line below the `return`, in the same block, never gets its turn.
 
 Why go to the trouble? Because you write the sum in one place. If it changes, you mend it there, and every call gets the new one. And whoever reads `to_minutes(2)` knows what is meant, without doing the sum.
 
@@ -636,10 +639,10 @@ code:
       print('Ding')
 
   print('Good evening')
-option: Ding ⏎ Good evening
-  why: Somebody made the bell. Who rings it?
 option: Good evening (x)
   why: Yes. Without a call, the block does not run.
+option: Ding ⏎ Good evening
+  why: Somebody made the bell. Who rings it?
 option: Nothing at all
   why: The last line belongs to no function, so it runs.
 ```
@@ -671,7 +674,6 @@ prompt: The last line should show 6. It shows None. Which line is to blame?
 code:
   def fee_for(days):
       print(days * 2)
-
   owed = fee_for(3)
   print(owed)
 answer: 2
@@ -701,7 +703,8 @@ key:
 expect:
   11
   25
-coach: (\n[ \t]+|return\s+)print\s*\( => print shows it to people. return hands it back.
+coach: return[ \t]*(\n|$) => Nothing stands behind return. Your sum goes there.
+coach: (\n[ \t]+|return[ \t]+)print\s*\( => print shows it to people. return hands it back.
 coach: return\s+['"] => In quote marks, your sum is only a text.
 coach: return\s+0\b => The 0 is still there. Your sum goes in its place.
 coach: return\s+11\b => That is right for 3 days, and for no others.
@@ -714,8 +717,8 @@ You can now give a job a name, hand it a value, and get an answer back. That is 
 
 ```checkpoint
 choose: When do the lines inside a function run?
-  ( ) When Python comes to the `def` | That line only makes the function.
   (x) When the function is called | Yes, and again at every call.
+  ( ) When Python comes to the `def` | That line only makes the function.
   ( ) At the end of the program | Only if it is called there.
 predict: What does this print?
   code:
@@ -729,7 +732,7 @@ predict: What does this print?
 choose: A function has no `return`. What does a call hand back?
   ( ) 0 | Nobody said anything about a number.
   ( ) What it printed last | The program cannot read the screen.
-  (x) None | Yes.
+  (x) None | Yes. Nothing was handed back, so you get the word for nothing.
 ```
 
 ## What happens inside stays inside {#ama.frames}
@@ -753,6 +756,8 @@ option: 4 (x)
   why: Yes. The 5 came back from the call, and nobody kept it.
 option: 5
   why: That was the bags in the basket. Yours never moved.
+option: 9
+  why: The two are never added up.
 ```
 
 There are two tags called `bags`. One lies in the basket of `pack`, and one is yours. If you want the 5, keep the answer: `bags = pack(bags)`. This is good news. You can call a function without knowing which names it uses inside, and nothing of yours gets lost.
@@ -784,7 +789,7 @@ step: The call bill(3) gets a basket, with one tag in it.
 step: The next line ties a second tag.
   line: 5
   frame bill days=3 coins=6 write
-step: bill needs help. A second basket goes on top. Its coins is a tag of its own.
+step: A second basket goes on top. Its coins is a tag of its own.
   line: 1
   frame bill days=3 coins=6 wait
   frame with_form coins=6 new
@@ -814,10 +819,10 @@ code:
   print(shelf)
 option: ['hat']
   why: That would be so if tidy had got a copy.
-option: ['hat', 'broom'] (x)
-  why: Yes. There is only one list, and tidy put a broom on it.
 option: None
   why: tidy hands back None, but the last line asks for shelf.
+option: ['hat', 'broom'] (x)
+  why: Yes. There is only one list, and tidy put a broom on it.
 ```
 
 Did the inside not stay inside? The tag `things` did. But it hung on your own list. A call makes no copy. It [[passing-objects|ties one more tag]] to the thing that you hand over. So the function can change your list, as in <<sec:python:ama.sharing|Two tags, one suitcase>>. If you do not want that, hand over a copy: `tidy(list(shelf))`.
@@ -829,10 +834,9 @@ code:
   def weigh(kilos):
       heavy = kilos > 20
       return heavy
-
   weigh(25)
   print(heavy)
-answer: 6
+answer: 5
 why: The tag heavy lay in the basket of weigh. After the call, it is gone.
 fixed: print(weigh(25))
 ```
@@ -860,13 +864,12 @@ spot: Which line stops with a `NameError`?
     def pay(days):
         owed = days * 2
         return owed
-
-    print(pay(2))
+    pay(2)
     print(owed)
-  answer: 6
+  answer: 5
   why: `owed` was a local name of `pay`.
-  why 5: This one is fine. It prints what comes back.
-  fixed: print(pay(3))
+  why 4: This one is fine. The 4 comes back, and nobody looks at it.
+  fixed: print(pay(2))
 ```
 
 ## The claim ticket {#ama.tuples}
@@ -899,7 +902,7 @@ piece: = | the equals sign | The right side first, as always.
 piece: ticket | the tuple | It stays whole. You can use it again.
 ```
 
-Give it as many names as there are values, or Python stops.
+With plain names like these, there have to be as many as there are values, or Python stops.
 
 ```widget spot id=one-too-many
 title: It does not add up
@@ -916,7 +919,7 @@ fixed: colour, place, who = ticket
 
 ### The comma does it
 
-What makes a tuple is the comma. The round brackets hold it together for the eye. So `(5)` is the number 5, and `5,` is a tuple with one value. A forgotten comma at the end of a line can keep you busy for a whole evening.
+What makes a tuple is the comma. The round brackets hold it together, and you need them where another comma would get in the way: `shelf.append(('hat', 3))`. So `(5)` is the number 5, and `5,` is a tuple with one value. A stray comma at the end of a line can keep you busy for a whole evening.
 
 The comma also gives you a neat trick. Python packs the right side first, and takes it apart on the left.
 
@@ -929,10 +932,10 @@ code:
   print(left)
 option: hat
   why: It was, until line 2.
-option: coat (x)
-  why: Yes. They have changed places in one line.
 option: ('coat', 'hat')
   why: Two names, so the pair is taken apart.
+option: coat (x)
+  why: Yes. They have changed places in one line.
 ```
 
 A function can hand back two answers in the same way: `return hours, rest`.
@@ -1069,8 +1072,8 @@ fill: What is missing, so that the value of `hook` is shown?
   wrong: str => One letter is enough.
   why: The f says that there are blanks to fill in.
 choose: What happens to a number in curly braces?
-  ( ) You need `str` first | With glue, yes. Not here.
   (x) Python shows it as text | Yes, without any help from you.
+  ( ) You need `str` first | With glue, yes. Not here.
   ( ) Nothing, it stays out | Every blank gets filled.
 ```
 
@@ -1130,10 +1133,10 @@ This is a [[slice]]. It stops before its second number, like `range`. Leave a nu
 title: Nine letters, cut short
 prompt: What does this print?
 code: print('programme'[0:7])
-option: programm
-  why: That is one letter too many. Place 7 stays out.
 option: program (x)
   why: Yes. Seven letters, from place 0 to place 6.
+option: programm
+  why: That is one letter too many. Place 7 stays out.
 option: rogramm
   why: The first letter has the number 0.
 ```
@@ -1188,8 +1191,8 @@ predict: What does this print?
   why: Places 0, 1 and 2.
 choose: What do you get from `'7,8'.split(',')`?
   ( ) [7, 8] | `split` cuts, and does nothing else. No numbers come out.
-  (x) ['7', '8'] | Yes. The pieces of a text are texts.
   ( ) 78 | It hands you a list.
+  (x) ['7', '8'] | Yes. The pieces of a text are texts.
 choose: After `sign.upper()` alone on a line, what has happened to `sign`?
   ( ) It is in capitals | The capitals are in another text, and nobody has kept it.
   (x) Nothing | Yes. A text never changes.
@@ -1213,7 +1216,7 @@ print(sorted(kilos))
 [4, 7, 12, 30]
 ```
 
-[[sum]] adds up the numbers of a list. [[min-max|min and max]] find the smallest and the largest. [[sorted]] gives you a new list in order, smallest first. None of them changes yours.
+[[sum]] adds up the numbers of a list. [[min-max|min and max]] find the smallest and the largest. These two can do without a list as well. Hand them the values one by one: `max(3, 8)` is 8. [[sorted]] gives you a new list in order, smallest first. None of them changes yours.
 
 What about an empty list? It adds up to 0, which is fair enough. But it has no largest value, so `max` stops with a ValueError. Ask `if kilos:` first, when you are not sure.
 
@@ -1226,10 +1229,10 @@ code:
   print(kilos)
 option: [2, 5, 9]
   why: That is in_order. The last line asks for kilos.
-option: [9, 2, 5] (x)
-  why: Yes. The old list keeps its order.
 option: None
   why: `kilos` is still tied to the old list.
+option: [9, 2, 5] (x)
+  why: Yes. The old list keeps its order.
 ```
 
 ### Largest first
@@ -1279,7 +1282,7 @@ key:
   in_order = sorted(kilos)
   print(in_order[:3])
 expect: [4, 7, 9]
-coach: =\s*kilos\s*\.\s*sort\b => sort hands back None. Take sorted(kilos).
+coach: (=|\()\s*kilos\s*\.\s*sort\b => sort hands back None. Take sorted(kilos).
 coach: reverse\s*=\s*True => That puts the heaviest first.
 coach: kilos\s*\[\s*0?\s*:\s*3\s*\] => Those are the first three as they came in. Sort first, then cut.
 coach: \[\s*0?\s*:\s*[24]\s*\] => Count again: a slice stops before its second number.
@@ -1295,15 +1298,18 @@ You can now add up, sort, and pick the largest without a loop of your own. <<qid
 predict: What does this print?
   code: print(sorted([3, 1, 2]))
   answer: [1, 2, 3]
+  accept: [1,2,3]
+  wrong: 1, 2, 3 => Nearly. A list is shown with its square brackets.
   wrong: [3, 2, 1] => That needs `reverse=True`.
   why: Smallest first, in a new list.
 choose: How do `sorted(x)` and `x.sort()` differ?
   ( ) They do the same | Look at what they hand back.
-  (x) The first makes a new list, the second changes x | Yes.
+  (x) The first makes a new list, the second changes x | Yes. And what the second one hands back is None.
   ( ) The second one is for texts | Both take texts and numbers.
 choose: Which comes first in `sorted(['apple', 'Zebra'])`?
   ( ) 'apple' | On paper, yes. Python puts capitals first.
   (x) 'Zebra' | Yes. The capital Z decides.
+  ( ) Neither, Python stops | Both are texts, so it can compare them.
 ```
 
 ## Two lists, one zipper {#ama.zip}
@@ -1364,7 +1370,7 @@ option: 5
 
 `zip` gives you no list. It gives you something that waits at the counter with the pairs. It hands them out one by one, and then it is empty. Tools like that are called [[lazy-iterator|lazy]]. They do nothing until somebody asks. That saves work, and it saves room when there are a million pairs. The price is that you can walk through them once, and not again. A list lets you come back as often as you like.
 
-If you want to keep the pairs, collect them with [[list-call|list(...)]], as in the last widget.
+If you want to keep the pairs, collect them with [[list-call|list(...)]], as in the program with three hooks and two coats.
 
 ```widget predict id=second-helping
 title: A second helping
@@ -1375,10 +1381,10 @@ code:
   print(len(list(both)))
 option: 2 ⏎ 2
   why: The first list took all there was.
-option: 2 ⏎ 0 (x)
-  why: Yes. The second list finds nothing left.
 option: 0 ⏎ 0
   why: The first one comes in time.
+option: 2 ⏎ 0 (x)
+  why: Yes. The second list finds nothing left.
 ```
 
 ```widget cell id=whose-is-whose
@@ -1419,22 +1425,24 @@ choose: What does `list(...)` do around a `zip`?
   ( ) It makes both lists equally long | They stay as they are.
   ( ) It sorts the pairs | They keep the order of the lists.
 choose: You put `list(...)` around the same `zip` a second time. What do you get?
-  ( ) The same pairs | They are gone.
   (x) An empty list | Yes. It hands them out once.
+  ( ) The same pairs | They are gone.
   ( ) An error | Python does not complain.
 ```
 
 ## Recap {#ama.recap}
 
-One chapter ago, you typed every line that Python did. Now three lines do the work of three hundred.
+One chapter ago, you typed every line yourself. Now three lines do the work of three hundred.
 
 - `for thing in shelf:` does its block once for each value: <<sec:python:ama.for>>.
 - `append` changes the list and hands back `None`: <<sec:python:ama.methods>>.
 - A `while` loop needs something that changes: <<sec:python:ama.while>>.
-- `spare = shelf` ties a second tag, and `list(shelf)` makes a second list: <<sec:python:ama.sharing>>.
+- `spare = shelf` ties a second tag, `list(shelf)` makes a second list: <<sec:python:ama.sharing>>.
 - `return` hands the answer back: <<sec:python:ama.functions>>.
 - Names inside a function are gone after the call: <<sec:python:ama.frames>>.
-- A tuple is made by its comma: <<sec:python:ama.tuples>>.
+- The comma makes a tuple: <<sec:python:ama.tuples>>.
 - `f'{thing}'` fills in the blank: <<sec:python:ama.fstrings>>.
 
-There were three more: <<sec:python:ama.strings>>, <<sec:python:ama.totals>> and <<sec:python:ama.zip>>. The Amateur tier starts with <<qid:py_am_01>>.
+`split` cuts, `join` glues, and a text never changes: <<sec:python:ama.strings>>. `sorted` makes a new list, `.sort()` changes yours: <<sec:python:ama.totals>>. `zip` stops with the shorter list: <<sec:python:ama.zip>>.
+
+The Amateur tier starts with <<qid:py_am_01>>.

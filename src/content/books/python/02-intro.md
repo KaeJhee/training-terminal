@@ -63,10 +63,10 @@ prompt: What does this print?
 code:
   shelf = ['hat', 'bag', 'scarf']
   print(shelf[1])
-option: hat
-  why: That is place 0.
 option: bag (x)
   why: Yes. One step from the left end.
+option: hat
+  why: That is place 0.
 option: ['bag']
   why: You get the thing itself, without brackets.
 ```
@@ -105,6 +105,7 @@ coach: finds\s*\(|print\s*\(\s*finds\s*\{ => To pick a place, use square bracket
 coach: finds\s*=\s*\{ => A list has square brackets.
 coach: ['"]\s+['"] => A comma goes between two things.
 coach: [\[,]\s*(glove|boot|hat)\b => Each thing is a text and needs quote marks.
+coach: ^\s*finds\s*=\s*(\n|print|$) => The list is still missing behind the equals sign.
 coach: ^\s*finds\s*=[^\n]*\]\s*$ => The list is there. Now print one place of it.
 miss: Line 1 makes the list. Line 2 prints the name with a place behind it.
 hint: From the right end, the last place is -1.
@@ -113,7 +114,7 @@ hint: From the right end, the last place is -1.
 You can now keep values in order, read any one of them, and swap it for another. Making a list is <<qid:py_intro_02>>.
 
 ```checkpoint
-choose: Which number has the first place in a list?
+choose: What is the number of the first place in a list?
   (x) 0 | Yes. No steps from the left end.
   ( ) 1 | That is the second one.
   ( ) -1 | That is the last one.
@@ -188,11 +189,11 @@ step: A tag is tied to the 3, and the last line shows it.
 
 You have made calls since the first page. `print` is a tool, and so is `type`. But they differ in one thing that trips up many beginners. `print` does its job on the screen, and what it hands back is of no use. `len` works in silence. It hands you the answer and says no more. If you do not keep that answer or print it, it is gone.
 
-You can also put one call inside another: `print(len(shelf))`. Python does the inner one first, and hands its answer to the outer one. Two hatches, one behind the other.
+You can also put one call inside another: `print(len(shelf))`. Python does the inner one first, and hands its answer to the outer one. Two hatches, one behind the other. Read such a line from the inside out, like an onion.
 
 ### It counts texts, too
 
-Hand `len` a text, and it counts the signs in it. That is useful when a sign has room for twenty letters and no more.
+Hand `len` a text, and it counts every letter, mark and gap in it. That is useful when a label has room for twenty of them and no more.
 
 ```widget predict id=len-of-text
 prompt: What does this print?
@@ -200,7 +201,7 @@ code: print(len('top hat'))
 option: 2
   why: That is the number of words.
 option: 6
-  why: The gap is a sign as well.
+  why: The gap counts as well.
 option: 7 (x)
   why: Yes. Six letters and one gap.
 ```
@@ -211,21 +212,25 @@ Many questions begin with a line such as "Given a list shelf". It means that som
 
 ```widget cell id=who-has-paid
 title: Who has paid?
-task: Given the list fees, with one number for each guest. Tie the name guests to its length, then print guests.
-code: fees = [2, 5, 2, 9, 4]
+task: Given the list fees, with one number for each guest. Tie the name guests to its length. The last line then shows it.
+code:
+  fees = [2, 5, 2, 9, 4]
+  guests =
+  print(guests)
 key:
   fees = [2, 5, 2, 9, 4]
   guests = len(fees)
   print(guests)
 expect: 5
-coach: =\s*print => print shows a value, but hands nothing back to keep.
+coach: =[ \t]*print => print shows a value, but hands nothing back to keep.
 coach: fees\s*\.\s*(len|length|size|count) => In Python, len stands in front, with the list in brackets.
 coach: \b(length|count|size|Len|LEN|sum)\s*\( => The tool is called len.
 coach: \blen\s*\[|\blen\s*fees => Round brackets go around fees.
 coach: \blen\s*\(\s*['"] => In quote marks, fees is a text of four letters.
 coach: print\s*\(\s*['"]\s*guests => In quote marks, guests is only a word.
-coach: \blen\s*\(\s*fees\s*\)\s*$ => The answer is there, but nobody has printed it.
-miss: Line 2: name, equals sign, call. Line 3: print the name.
+coach: \blen\s*\(\s*fees\s*\)\s*$ => The answer is there, but the print line is gone.
+coach: guests\s*=\s*(\n|$) => The call is still missing behind the equals sign.
+miss: Behind the equals sign goes the call: the tool, and fees in round brackets.
 hint: The first example of this section has such a line.
 ```
 
@@ -233,8 +238,8 @@ You can now call a tool, hand it something, and keep its answer. That is all <<q
 
 ```checkpoint
 choose: A line has only `len(shelf)` in it. What does it show on the screen?
-  ( ) The length | Nobody prints it.
   (x) Nothing | Yes. The answer comes back, and nobody keeps it.
+  ( ) The length | Nobody prints it.
   ( ) An error message | The line is allowed.
 predict: What does this print?
   code:
@@ -423,7 +428,7 @@ fill: Which sign ties the key to its value?
 
 ## Gluing text {#intro.text}
 
-Every thing on the shelf needs a sign. Mrs Thimble could write "green coat" by hand. But the colour and the thing are on the card already, as two texts. And by Saturday, there are forty signs to write. A plus sign glues two texts together.
+Every thing on the shelf needs a label. Mrs Thimble could write "green coat" by hand. But the colour and the thing are on the card already, as two texts. And by Saturday, there are forty labels to write. A plus sign glues two texts together.
 
 ```python body id=green-coat
 colour = 'green'
@@ -449,11 +454,11 @@ step: One new text, without a gap.
   expr {'greencoat'}
 step: Now the gap is a text of its own.
   expr 'green' + {' '} + 'coat'
-step: Three pieces, one sign, and people can read it.
+step: Three pieces, one label, and people can read it.
   expr {'green coat'}
 ```
 
-The old texts stay as they are. You get a new one, and it is gone unless you print it or give it a name. To make a text longer, `+=` works here too: `sign += '!'` glues an exclamation mark to the end.
+The old texts stay as they are. You get a new one, and it is gone unless you print it or give it a name. To make a text longer, `+=` works here too: `label += '!'` glues an exclamation mark to the end. And a star repeats a text: `'ha' * 3` is `'hahaha'`. You will not need that often, but `'-' * 20` draws a fine line under a label.
 
 ```widget predict id=hook-seven
 prompt: What does this print?
@@ -469,7 +474,7 @@ option: 11
 ### Glue sticks only to text
 
 ```widget spot id=text-plus-number
-title: A sign for hook 7
+title: A label for hook 7
 prompt: Which line makes Python stop?
 code:
   hook = 7
@@ -495,26 +500,29 @@ Hats: right
 Remember the sign with a job of its own? A backslash can change the meaning of the letter behind it. `\n` is a [[newline]]: here the text goes on in the next line. You type two signs, and the text gets one. For `len`, too, it is one. If you need a real backslash, type it twice.
 
 ```widget cell id=red-scarf
-title: A sign for the scarf
-task: Glue colour, a gap and thing together, and tie the name sign to the result. Line 4 should show red scarf.
+title: A label for the scarf
+task: Glue colour, a gap and thing together, and tie the name label to the result. Line 4 should show red scarf.
 code:
   colour = 'red'
   thing = 'scarf'
-  sign =
-  print(sign)
+  label =
+  print(label)
 key:
   colour = 'red'
   thing = 'scarf'
-  sign = colour + ' ' + thing
-  print(sign)
+  label = colour + ' ' + thing
+  print(label)
 expect: red scarf
 coach: \+\s*(''|"")\s*\+ => Those quote marks are empty. They need one space.
-coach: ['"]\s*(colour|thing)\s*['"] => In quote marks, a name is only a word.
-coach: sign\s*=\s*colour\s*\+\s*thing\s*(\n|$) => The gap is missing.
-coach: sign\s*=\s*[^\n]*, => No comma here. Use a plus sign.
-coach: sign\s*=\s*colour[ \t]+(thing|['"])|sign\s*=[^\n]*['"][ \t]+thing => A plus sign goes between each two pieces.
-coach: sign\s*=\s*(\n|$) => Line 3 is not finished yet.
+coach: ['"]\s*(colour|thing|label)\s*['"] => In quote marks, a name is only a word.
+coach: label\s*=\s*colour\s*\+\s*thing\s*(\n|$) => The gap is missing.
+coach: label\s*=\s*[^\n]*, => No comma here. Use a plus sign.
+coach: label\s*=\s*colour[ \t]+(thing|['"])|label\s*=[^\n]*['"][ \t]+thing => A plus sign goes between each two pieces.
+coach: label\s*=\s*(\n|$) => Line 3 is not finished yet.
 coach: \+\s*(\n|$) => The last plus sign has nothing to glue on.
+coach: ['"] {2,}['"] => One space is enough between the quote marks.
+coach: \+\s*['"][^'"\s]+['"]\s*\+ => Between the two words goes a space, and nothing else.
+coach: label\s*=\s*thing => The colour goes first.
 miss: Three pieces, with a plus sign between each two.
 hint: The gap is a text with one space in it.
 ```
@@ -535,8 +543,8 @@ fill: Which text puts a space between the two words?
   why: A space is a sign like any other.
 choose: What does `\n` do inside a text?
   ( ) It prints the letter n | The backslash changes that.
-  (x) It starts a new line | Yes. Two signs in your code, one in the text.
   ( ) It ends the text | That is the job of the closing quote mark.
+  (x) It starts a new line | Yes. Two signs in your code, one in the text.
 ```
 
 ## Text that looks like a number {#intro.conversions}
@@ -665,7 +673,7 @@ print(umbrellas % 5)
 
 Two slashes share out into whole groups. This is [[floor-division|floor division]]. Here it answers "how many stands are full?" It does not round up, not even when only one umbrella is missing: `19 // 5` is 3 as well.
 
-The `%` gives the [[remainder]]: what is left when no more full group can be made. It has nothing to do with percent. Somebody needed a sign, and this one was free. If the sharing works out evenly, the remainder is 0.
+The `%` gives the [[remainder]]: what is left when no more full group can be made. It has nothing to do with percent. Somebody needed a sign, and this one was free. If the sharing works out evenly, the remainder is 0. For whole numbers, it is always smaller than the group.
 
 The two belong together, and you can check one with the other. Three stands of 5 make 15, and the 2 from the puddle make 17 again.
 
@@ -729,11 +737,13 @@ expect:
 coach: hours\s*=\s*minutes\s*/\s*60 => One slash brings a point along. Use two.
 coach: (//|%)\s*100 => An hour has 60 minutes.
 coach: 60\s*(//|%)\s*minutes => The minutes come first.
-coach: hours\s*=[^\n]*%|rest\s*=[^\n]*// => The two signs have swapped places.
+coach: hours\s*=[^\n]*%[\s\S]*rest\s*=[^\n]*// => The two signs have swapped places.
+coach: hours\s*=[^\n]*% => That is the rest. Full hours need //.
+coach: rest\s*=[^\n]*// => Those are the full hours again. The rest needs %.
 coach: hours\s*=\s*0\s*\n => hours is still 0.
 coach: rest\s*=\s*0\s*\n => hours is done. Now rest.
-miss: Two slashes count full hours, and % gives the rest.
-hint: It is the umbrella stand again. This one holds 60.
+miss: Two slashes count full hours. % gives the rest.
+hint: The umbrella stand again. This one holds 60.
 ```
 
 You can now share out into whole groups, and say what is left. In the Intermediate tier, <<qid:py_int_05>> uses that to pick out even numbers.
@@ -745,7 +755,7 @@ predict: What does this print?
   wrong: 3 => That is 23 // 6, the full groups.
   why: Three groups make 18, and 5 are left.
 choose: Which question gets a yes only for even numbers?
-  ( ) n / 2 == 0 | That is a yes for 0 and nothing else.
+  ( ) n / 2 == 0 | That is a yes for 0 alone.
   (x) n % 2 == 0 | Yes. No rest after making pairs.
   ( ) n // 2 == 2 | That is a yes for 4 and 5.
 choose: What do `8 / 2` and `8 // 2` give?
@@ -803,17 +813,17 @@ if raining:
 Umbrellas up front
 ```
 
-A good name for such an answer sounds like one: `heavy`, `raining`, `curtain_up`. Then the `if` reads like plain English. No `== True` is needed behind it.
+A good name for such an answer sounds like one: `heavy`, `raining`, `curtain_up`. Then the `if` reads like plain English. You need not write `== True` behind it.
 
 ```widget predict id=three-and-three
 prompt: What does this print?
 code: print(3 > 3)
 option: True
   why: Three is not above three.
-option: False (x)
-  why: Yes. "At least" would be `>=`.
 option: 3 > 3
   why: Without quote marks, Python answers.
+option: False (x)
+  why: Yes. "At least" would be `>=`.
 ```
 
 ### Two questions in one
@@ -834,10 +844,10 @@ code:
   bags = 4
   print(kilos > 20 and bags > 3)
   print(kilos > 20 or bags > 3)
-option: True ⏎ True
-  why: The first answer is no, so `and` says False.
 option: False ⏎ True (x)
   why: Yes. One no is too many for `and`. One yes will do for `or`.
+option: True ⏎ True
+  why: The first answer is no, so `and` says False.
 option: False ⏎ False
   why: The second answer is yes, and `or` needs only one.
 ```
@@ -857,27 +867,35 @@ fixed: raining = True
 ```
 
 ```widget cell id=is-it-heavy
-title: Twenty kilos exactly
-task: Is kilos above 20? Let Python answer, and tie the name heavy to that.
+title: Two suitcases
+task: Is each suitcase above 20 kilos? Put a question behind each equals sign, and let Python answer.
 code:
-  kilos = 20
-  heavy =
-  print(heavy)
+  red = 20
+  blue = 23
+  red_heavy =
+  blue_heavy =
+  print(red_heavy)
+  print(blue_heavy)
 key:
-  kilos = 20
-  heavy = kilos > 20
-  print(heavy)
-expect: False
-coach: heavy\s*=\s*if => No if here, only the question.
-coach: heavy\s*=\s*['"] => In quote marks it is only a text.
+  red = 20
+  blue = 23
+  red_heavy = red > 20
+  blue_heavy = blue > 20
+  print(red_heavy)
+  print(blue_heavy)
+expect:
+  False
+  True
+coach: _heavy\s*=\s*if => No if here, only the question.
+coach: _heavy\s*=\s*['"] => In quote marks it is only a text.
 coach: >=|=> => 20 is at least 20, but it is not above 20.
-coach: heavy\s*=\s*kilos\s*<|heavy\s*=\s*20\s*> => That asks whether kilos is below 20.
-coach: heavy\s*=\s*kilos\s*= => Above has another sign.
-coach: heavy\s*=\s*kilos\s*(\n|$) => Where is the question?
-coach: heavy\s*=\s*(true|false)\b => Capital letter. And let Python find the answer.
-coach: heavy\s*=\s*(\n|$) => The question is still missing in line 2.
-miss: A question about kilos goes behind the equals sign.
-hint: Use the sign from the suitcases.
+coach: _heavy\s*=\s*(red|blue)\s*<|_heavy\s*=\s*20\s*> => That sign asks for light suitcases.
+coach: _heavy\s*=\s*(red|blue)\s*= => Above has another sign.
+coach: _heavy\s*=\s*(red|blue)\s*(\n|$) => Where is the question?
+coach: _heavy\s*=\s*(true|false)\b => Capital letter. And let Python find the answer.
+coach: _heavy\s*=\s*(\n|$) => A question is missing.
+miss: One question about red, and one about blue.
+hint: Use the sign from the first program of this section.
 ```
 
 You can now keep an answer, and join two questions. The shortest line about it is <<qid:py_intro_10>>.
@@ -890,8 +908,8 @@ predict: What does this print?
   why: 5 is at least 5.
 choose: What is the difference between `'True'` and `True`?
   ( ) There is none | They only look alike on the screen.
-  (x) The first is a text, the second an answer | Yes. The quote marks tell.
   ( ) The first one is truer | It is only longer.
+  (x) The first is a text, the second an answer | Yes. The quote marks tell.
 fill: It should print True only if both answers are True. Which word is missing?
   code:
     kilos = 12
@@ -1019,6 +1037,8 @@ miss: Three roads: below 5, below 20, and the rest.
 hint: It has the shape of the ladder about the days.
 ```
 
+Then try the other edge. Put a 5 in line 1, and it should print medium.
+
 You can now offer more than two roads, and you know what counts as nothing. For a second look at `if`, there is <<qid:py_intro_05>>.
 
 ```checkpoint
@@ -1037,8 +1057,8 @@ predict: What does this print?
   why: 8 is above 5, and that is the first yes from the top.
 choose: `shelf` is a list. What does `if shelf:` ask?
   ( ) Has anybody made the name shelf? | Python would stop, not ask.
-  (x) Is anything on it? | Yes. An empty one counts as no.
   ( ) Is it equal to True? | A list never is. But it can count as yes.
+  (x) Is anything on it? | Yes. An empty one counts as no.
 choose: The owner on Monty's card is `None`. What does that say?
   ( ) The owner is called None | That would be a text, in quote marks.
   (x) No owner is written down | Yes. There is no value here.

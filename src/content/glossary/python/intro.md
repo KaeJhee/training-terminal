@@ -106,7 +106,7 @@ id: type-conversion
 term: conversion
 also: conversions, convert, int(), float(), str()
 section: intro.conversions
-def: To make a value of one kind out of another. int() gives a whole number, float() a number with a point, str() a text. Text without a number in it gives a ValueError.
+def: To make a value of one kind out of another. int() gives a whole number, float() a number with a point, str() a text. A text that is not such a number, like '2 bags', gives a ValueError.
 example:
   eggs = int('6')
   print(eggs + 1)     # 7

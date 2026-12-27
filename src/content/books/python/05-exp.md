@@ -94,6 +94,8 @@ option: 1 (x)
   why: Yes. Two calls, two forms. Only the one with the tag b has changed.
 option: 2
   why: So it is with two tags on one form. Here Find was called twice.
+option: 3
+  why: The two are never added.
 ```
 
 ```widget spot id=no-self-there
@@ -107,7 +109,7 @@ code:
   bag = Find('bag', 4)
   print(bag.kg)
 answer: 4
-why: Without self, nothing goes on the form. Two lines later, Python says: 'Find' object has no attribute 'kg'.
+why: Without self, nothing goes on the form. Later, Python says: 'Find' object has no attribute 'kg'.
 because: stops elsewhere
 fixed: self.kg = kg
 ```
@@ -154,8 +156,8 @@ You can now design a form, fill in as many as you need, and read what stands on 
 ```checkpoint
 choose: What is `self` in `__init__`?
   ( ) The class, so the blank form | Nobody writes on that one here.
-  (x) The object that is being filled in | Yes. This form, the one on the desk.
   ( ) The first value in the brackets of the call | You never hand it over. Python does.
+  (x) The object that is being filled in | Yes. This form, the one on the desk.
 predict: What does this print?
   code:
     class Bag:
@@ -232,7 +234,7 @@ step: Its kg is 23. The hook stays on the wall.
   screen False
 ```
 
-A method can ask for more values. They stand behind `self`. With `def fits(self, limit):` you would call `hat.fits(9)`, and hand over only the 9.
+A method can ask for more values. They stand behind `self`. With `def fits(self, limit):` you would call `hat.fits(9)`, and hand over only the 9. Inside a method, you can call another one: `self.may_hang()`.
 
 It may also change its form. Suppose a method `gets_wet` with the line `self.kg += 1`. Then `hat.gets_wet()` makes this hat a kilo heavier. The other finds stay dry.
 
@@ -272,6 +274,8 @@ option: True (x)
   why: Yes. The edge is let in.
 option: False
   why: The = in the sign lets the 4 in.
+option: 4
+  why: The method hands back an answer, not the kilos.
 ```
 
 ```widget cell id=fetch-the-trolley
@@ -299,12 +303,13 @@ key:
 expect:
   False
   True
+coach: ^(?![\s\S]*\bdef\s+(?!__init__)) => is_heavy is still missing.
 coach: \ndef\s+is_heavy => It belongs to the class. Move it four spaces in.
 coach: def\s+is_heavy\s*\(\s*\) => self is missing between the brackets.
 coach: def\s+is_heavy[^\n:]*(\n|$) => A colon goes at the end of the def line.
 coach: (return|if)\s+[(]?(kg\b|20\s*<\s*kg) => Whose kg? Write self.kg.
 coach: is_heavy[\s\S]*self\.kg\s*(>=|=>) => 20 itself is not above 20.
-coach: is_heavy[\s\S]*self\.kg\s*< => That asks for less than 20.
+coach: is_heavy[\s\S]*self\.kg\s*< => That asks for light finds.
 coach: \n[ \t]+print\s*\( => Do not print it. Hand it back with return.
 coach: def\s+is_heavy\s*\(\s*self\s*\)\s*:\s*[(]?self\.kg => The word return is missing.
 coach: def\s+(?!is_heavy\b|__init__)\w+ => Letter for letter: is_heavy.
@@ -330,9 +335,9 @@ predict: What does this print?
   wrong: 60 => The method adds something.
   why: b is asked, so `self.size` is 60.
 choose: What is `case.may_hang`, without brackets?
-  ( ) True or False | For the answer, you have to call it.
   (x) The method itself | Yes. Nobody has called it yet.
-  ( ) An error | Python allows it. That makes it hard to find.
+  ( ) True or False | For the answer, you have to call it.
+  ( ) An error | Python allows it.
 fill: What belongs in the brackets?
   code:
     class Bell:
@@ -383,7 +388,7 @@ step: str finds `__str__` in the class and calls it.
   expr {str(hat)}
   object hat Find thing='hat' kg=1 read
   frame __str__ self=hat new
-step: The text goes back the same way, and print shows it.
+step: The text goes back, and print shows it.
   expr print({'one hat'})
   object hat Find thing='hat' kg=1
   screen one hat
@@ -423,6 +428,8 @@ code:
   print([Hat()])
 option: [one hat]
   why: That is for the hat alone. Here the list is printed.
+option: ['one hat']
+  why: Quote marks are for texts.
 option: [Hat()] (x)
   why: Yes. A list asks `__repr__`.
 ```
@@ -484,6 +491,7 @@ predict: What does this print?
 choose: What must `__str__` do?
   ( ) Print a text | `print` does that, once it has the text.
   (x) Return a text | Yes. Then `print` can show it.
+  ( ) Change a field | It introduces the object, and leaves it alone.
 choose: You print a list of your own objects. Which method does the list ask?
   ( ) `__str__` | That is for the object alone.
   (x) `__repr__` | Yes, also when there is a `__str__`.
@@ -515,7 +523,7 @@ print(hat.fee)
 11
 ```
 
-`fee` is a method, and yet there are no brackets behind `hat.fee`. You read it like a field. That is a [[property]]. Who reads the fee need not know that there is a sum behind it. That has a nice side. Today `fee` may be an ordinary field. If you make it a property tomorrow, the lines that read it stay as they are.
+`fee` is a method, and yet there are no brackets behind `hat.fee`. You read it like a field. That is a [[property]]. Who reads the fee need not know that there is a sum behind it. That has a nice side. Today `fee` may be an ordinary field. If you make it a property tomorrow, the lines that read it stay as they are. But keep the work in it short. Whoever reads a field does not expect to wait.
 
 Read `@property` as a label on the method below it. It says how the method wants to be used. Chapter 6 shows what a label does.
 
@@ -548,6 +556,8 @@ option: 9 ⏎ 11 (x)
   why: Yes. It is worked out each time you read it.
 option: 9 ⏎ 9
   why: The fee is stored nowhere. Asking again brings a new sum.
+option: 9 ⏎ 20
+  why: The old fee is not added.
 ```
 
 All this works in one direction only. `bag.fee = 3` stops with an error, because there is nothing to write on. (There are ways to allow that. You will not need any of them in this book.)
@@ -586,16 +596,17 @@ print(Notice.loud('mind Monty'))
 MIND MONTY!
 ```
 
-`@staticmethod` is another label. A [[static-method|static method]] has no `self`, and you call it on the class itself: `Notice.loud(...)`. An ordinary function would do as well. In the class it is only easier to find, next to the other things about notices.
+`@staticmethod` is another label. A [[static-method|static method]] has no `self`, and you can call it on the class itself: `Notice.loud(...)`. An object of the class can call it too. An ordinary function would do as well. In the class it is only easier to find, next to the other things about notices.
 
 ```widget cell id=tidy-tag
 title: Too many gaps
-task: People write their names with gaps around them. Give Tag a static method tidy that takes a text and returns it without the spaces at both ends.
+task: Give Tag a static method tidy. It takes a text and returns it without the spaces at both ends.
 code:
   class Tag:
       # your method goes here
 
   print(Tag.tidy('  Maud ') + '!')
+  print(Tag().tidy(' Hugo') + '!')
 key:
   class Tag:
       @staticmethod
@@ -603,7 +614,13 @@ key:
           return text.strip()
 
   print(Tag.tidy('  Maud ') + '!')
-expect: Maud!
+  print(Tag().tidy(' Hugo') + '!')
+expect:
+  Maud!
+  Hugo!
+coach: \n[ \t]+\w+\.strip\s*\([^\n]*\)[ \t]*\n\s*return => strip hands back a new text. Return that one.
+coach: ^(?![\s\S]*(\bdef\b|@)) => The class still needs its method.
+coach: ^(?![\s\S]*@) => The label is missing above def: @staticmethod
 coach: \n(def|@staticmethod) => That belongs to the class. Move it four spaces in.
 coach: @\s*(static_method|static|StaticMethod|staticMethod)\b => One word, small letters: @staticmethod
 coach: def\s+tidy\s*\(\s*self => A static method has no self.
@@ -623,8 +640,8 @@ You can now hide a sum behind a plain name, and keep a small tool inside a class
 ```checkpoint
 choose: When is a property worked out?
   ( ) Once, when the object is made | Then it would be out of date after a change.
-  (x) Each time you read it | Yes. So it always fits the fields.
   ( ) When you write brackets behind it | It takes none.
+  (x) Each time you read it | Yes. So it always fits the fields.
 choose: What does a static method lack?
   ( ) A name | You need one to call it.
   ( ) A return | It may well have one.
@@ -674,9 +691,9 @@ stand 1
 2
 ```
 
-The class in the brackets is the parent, and `Umbrella` is its child. The child has everything that the parent has. This is called [[inheritance]], and nobody had to die for it. `Umbrella` has no `__init__` of its own, and still `Umbrella(2)` works and keeps the kilos.
+(`nr` is short for number, and a brolly is an umbrella.) The class in the brackets is the parent, and `Umbrella` is its child. The child has everything that the parent has. This is called [[inheritance]], and nobody had to die for it. `Umbrella` has no `__init__` of its own, and still `Umbrella(2)` works and keeps the kilos.
 
-`place` is another matter. The child has one of its own, and for umbrellas that one counts. To replace a method of the parent in this way is to [[override]] it. A plain `Find` does not notice. It still goes on the shelf. Both answer the same call, each in its own way. So whoever asks need not know what kind of find it is.
+`place` is another matter. The child has one of its own, and for umbrellas that one counts. To replace a method of the parent is to [[override]] it. A plain `Find` does not notice. It still goes on the shelf. Both answer the same call, each in its own way. So whoever asks need not know what kind of find it is.
 
 Is a child what you need? Ask whether it is one of the parent's kind. An umbrella is a find, so yes. A shelf is no find. It has finds on it. So give a shelf a list of them, and leave the family out of it.
 
@@ -689,7 +706,7 @@ step: So it looks in the parent, and there it is.
   tile Umbrella "place"
   tile Find "__init__, place" read
   object brolly Umbrella kg=2 new
-step: Now brolly.place(1) is called. Umbrella has one, so that runs.
+step: Now brolly.place(1). Umbrella has one, so that runs.
   tile Umbrella "place" read
   tile Find "__init__, place"
   object brolly Umbrella kg=2
@@ -719,6 +736,8 @@ option: floor 2 ⏎ shelf 2 (x)
   why: Yes. Cap has no place of its own, so the parent's counts.
 option: floor 2 ⏎ floor 2
   why: Boot and Cap know nothing of each other.
+option: shelf 2 ⏎ shelf 2
+  why: Boot has its own.
 ```
 
 ### A field more
@@ -754,7 +773,7 @@ fixed: super().__init__(kg)
 
 ```widget cell id=heavy-with-rain
 title: Heavy with rain
-task: Rain makes an umbrella heavier. Write a class Umbrella that is built on Find. Give it one method, wet_kg, that takes rain and returns its kg plus rain.
+task: Write a class Umbrella that is built on Find. Its one method, wet_kg, takes rain and returns its kg plus rain.
 code:
   class Find:
       def __init__(self, kg):
@@ -762,7 +781,9 @@ code:
 
   # your class goes here
 
-  print(Umbrella(2).wet_kg(1))
+  brolly = Umbrella(2)
+  print(brolly.wet_kg(1))
+  print(brolly.wet_kg(1))
 key:
   class Find:
       def __init__(self, kg):
@@ -772,20 +793,26 @@ key:
       def wet_kg(self, rain):
           return self.kg + rain
 
-  print(Umbrella(2).wet_kg(1))
-expect: 3
+  brolly = Umbrella(2)
+  print(brolly.wet_kg(1))
+  print(brolly.wet_kg(1))
+expect:
+  3
+  3
+coach: ^(?![\s\S]*\b[cC]lass\s+(?!Find\b)) => Your class is still missing.
+coach: self\.kg\s*(\+=|=\s*self\.kg) => That changes the form. Only return the sum.
 coach: class\s+umbrella|class\s+Umbrella\s*\(\s*find => Capital letters: Umbrella and Find.
 coach: class\s+Umbrella\s*(\(\s*\))?\s*:[^\n]*\n\s*def\s+wet_kg => The parent goes in brackets behind the name.
 coach: (class\s+Umbrella|def\s+wet_kg)[^\n:]*(\n|$) => A colon is missing at the end of a line.
 coach: \ndef\s+wet_kg => It belongs to the class. Move it four spaces in.
 coach: def\s+wet_kg\s*\(\s*(rain\s*)?\) => self is missing between the brackets.
-coach: def\s+wet_kg\s*\(\s*self\s*\) => The rain comes in through the brackets, behind self.
+coach: def\s+wet_kg\s*\(\s*self\s*\) => rain goes behind self.
 coach: return\s+(kg\b|rain\s*\+\s*kg\b) => Whose kg? Write self.kg.
-coach: self\.rain => rain is handed in. It does not stand on the form.
-coach: (super\(\)|Find)\s*\.\s*kg => The kilos stand on this object: self.kg.
+coach: self\.rain => rain is handed in, so no self.
+coach: (super\(\)|Find)\s*\.\s*kg => The kilos are self.kg.
 coach: \n[ \t]+print\s*\( => Do not print it. Return it.
-miss: Three lines: class with its parent, def with self and rain, and return.
-hint: The parent has seen to the kilos already.
+miss: Three lines: class, def, return.
+hint: The parent sees to the kilos.
 ```
 
 You can now build a class on another one, and write down only what differs. <<qid:py_exp_03>> adds one method to a parent.
@@ -794,6 +821,7 @@ You can now build a class on another one, and write down only what differs. <<qi
 choose: Python looks for a method of an umbrella. Where does it start?
   (x) In the child | Yes. The parent comes next.
   ( ) In the parent | Then a child could never have its own way.
+  ( ) In both at once | One after the other.
 predict: What does this print?
   code:
     class Find:
@@ -806,8 +834,9 @@ predict: What does this print?
   answer: whose?
   why: Fan has no `ask`, so Python takes the one of the parent.
 choose: What does `super().__init__(kg)` do in a child?
-  ( ) It makes a second object | There is only one, and both work on it.
   (x) It runs the parent's `__init__` on this object | Yes. Then the child adds its part.
+  ( ) It makes a second object | There is only one.
+  ( ) It makes a new class | The class is there already.
 ```
 
 ## Trouble you see coming {#exp.exceptions}
@@ -878,7 +907,7 @@ option: hat ⏎ oh ⏎ fan ⏎ end
 
 ### Name the one you expect
 
-An `except` catches the kind that it names. A misspelt name gives a `NameError`, and that still stops the program, as it should. You want to hear about it. If you expect two kinds of trouble, write two `except` blocks, one below the other. Python takes the first one that fits.
+An `except` catches the kind that it names. A misspelt name gives a `NameError`, and that still stops the program, as it should. You want to hear about it. If you expect two kinds of trouble, write two `except` blocks, one below the other. Python takes the first one that fits. If you want to see the words of the error, write `except ValueError as e:`. Then the tag `e` is tied to the error, and `print(e)` shows its message.
 
 ```widget spot id=wrong-net
 title: The wrong net
@@ -919,13 +948,13 @@ Hook 7
 ```
 
 ```widget cell id=how-many-days
-title: Two forms, one of them vague
-task: Two notes came in. Line 2 stops at the second one. Catch that error, and print no number in its place.
+title: Three forms, one of them vague
+task: Line 2 stops at the second note. Catch that error, print no number in its place, and go on with the third.
 code:
-  for note in ['4', 'a few']:
+  for note in ['4', 'a few', '9']:
       print(int(note))
 key:
-  for note in ['4', 'a few']:
+  for note in ['4', 'a few', '9']:
       try:
           print(int(note))
       except ValueError:
@@ -933,6 +962,8 @@ key:
 expect:
   4
   no number
+  9
+coach: \btry\s*:\s*\n\s*for\b => That ends the loop. Put try inside it.
 coach: \bcatch\b => In Python the word is except.
 coach: \b(try|except[^\n:]*)[ \t]*\n => One of the colons is missing.
 coach: except\s+(?!ValueError|Exception)\w+ => int complains with a ValueError.
@@ -959,10 +990,12 @@ predict: What does this print?
   why: The first line stops, so Python jumps to `except`.
 choose: Why is `except:` without a name a bad habit?
   ( ) Python refuses it | It is allowed. That is the trouble.
+  ( ) It is slower | Speed is not the trouble.
   (x) It hides mistakes that you did not expect | Yes. You would not hear about them.
 choose: A line in the `try` block has stopped. When do the lines below it in that block run?
   (x) Never | Yes. Python does not come back for them.
   ( ) After the `except` block | The program goes on below both blocks.
+  ( ) Before the `except` block | Python jumps there at once.
 ```
 
 ## The counter on the counter {#exp.counter}
@@ -1029,6 +1062,8 @@ option: 2 ⏎ 0 (x)
   why: Yes. No strokes means 0. A Counter does not stop for that.
 option: 2, and then a KeyError
   why: A plain dict would do that. A Counter answers.
+option: 2 ⏎ None
+  why: You get a number.
 ```
 
 ```widget cell id=black-again
@@ -1052,9 +1087,9 @@ coach: from\s+(collection|Collections|counter)\b => The module is called collect
 coach: import\s+collections\s*\n(?![\s\S]*collections\.Counter) => After that line, the name is collections.Counter.
 coach: colours\s*\.\s*most_common => A list has no such method. A Counter does.
 coach: most_common\b(?!\s*\(\s*1) => It needs round brackets, with a 1 in them.
-coach: most_common\s*\(\s*1\s*\)\s*\[ => You took the pair out of its list. Leave it in.
+coach: most_common\s*\(\s*1\s*\)\s*\[ => Leave the pair in its list.
 coach: ^(?![\s\S]*print) => Now print it.
-coach: ^(?![\s\S]*most_common) => Those are all counts. Ask for most_common(1).
+coach: ^(?![\s\S]*most_common) => Ask the Counter for most_common(1).
 miss: Fetch Counter, count colours, and print most_common(1).
 hint: The first program of this section has all three steps.
 ```
@@ -1111,14 +1146,14 @@ step: No shelves so far.
 step: Red is missing, so an empty list is put there.
   line: 2
   tile red "[]" new
-step: Now there is a list, and the hat goes in.
+step: Now the hat goes in.
   line: 2
   tile red "['hat']" write
 step: The same for blue, and its bag.
   line: 3
   tile red "['hat']"
   tile blue "['bag']" new
-step: Red is there. The fan joins the hat. Red is printed.
+step: The fan joins the hat, and red is printed.
   line: 5
   tile red "['hat', 'fan']" write
   tile blue "['bag']"
@@ -1127,7 +1162,9 @@ step: Red is there. The fan joins the hat. Red is printed.
 
 Three lines for three things is a lot of typing. With a loop, one line does it for any number of them:
 
-```python body id=a-whole-list uses=fetch-it-first
+```python body id=a-whole-list
+from collections import defaultdict
+
 shelves = defaultdict(list)
 finds = [('red', 'hat'),
          ('blue', 'bag')]
@@ -1140,7 +1177,7 @@ print(dict(shelves))
 {'red': ['hat'], 'blue': ['bag']}
 ```
 
-`dict(...)` makes a plain dict of it. That prints more nicely, and it puts up no more shelves.
+`dict(...)` makes a plain dict of it. That prints more nicely, and it puts up no more shelves. To go from shelf to shelf, walk through the pairs, as with any dict: `for colour, things in shelves.items():`.
 
 ### Looking puts one up, too
 
@@ -1159,13 +1196,15 @@ option: [] ⏎ 1
   why: The question has left something behind.
 option: [] ⏎ 2 (x)
   why: Yes. Reading green has put up a green shelf.
+option: A KeyError
+  why: That is for a plain dict.
 ```
 
 If you only want to know, ask with `in` or with `.get('green')`. They put up nothing.
 
 ```widget cell id=first-letters
 title: From A to Z
-task: Sort the finds by their first letter. In each round, put find on the shelf of its letter.
+task: In each round, put find on the shelf of its first letter.
 code:
   from collections import defaultdict
 
@@ -1174,6 +1213,7 @@ code:
   for find in finds:
       print(find)
   print(shelves['h'])
+  print(shelves['b'])
 key:
   from collections import defaultdict
 
@@ -1182,8 +1222,12 @@ key:
   for find in finds:
       shelves[find[0]].append(find)
   print(shelves['h'])
-expect: ['hat', 'hood']
-coach: \n[ \t]+print\s*\( => Your line takes the place of the print in the loop.
+  print(shelves['b'])
+expect:
+  ['hat', 'hood']
+  ['bag']
+coach: \n[ \t]+if\b => No if is needed. The letter picks the shelf.
+coach: \n[ \t]+print\s*\( => Your line replaces the print in the loop.
 coach: shelves\s*\[\s*find\s*\]\s*\. => Take only the first letter of find.
 coach: shelves\s*\[\s*find\s*\[\s*1\s*\] => The first place is 0.
 coach: shelves\s*\[\s*['"]h['"]\s*\]\s*\.append => Then every find is behind the h.
@@ -1192,7 +1236,7 @@ coach: \.append\s*\(\s*find\s*\[\s*0 => That puts on the letter, not the find.
 coach: shelves\s*\.\s*append => On which shelf? The letter goes in square brackets.
 coach: append\s*\[ => Round brackets go behind append.
 coach: \nshelves\s*\[ => The line belongs to the loop. Move it four spaces in.
-miss: The shelf of the first letter, a dot, append, and the find.
+miss: The shelf of the first letter, append, and the find.
 hint: The first letter of find is find[0].
 ```
 
@@ -1213,8 +1257,10 @@ predict: What does this print?
 choose: What does `defaultdict(list)` put behind a key that is missing?
   (x) An empty list | Yes. It calls `list` and keeps the answer.
   ( ) None | That is what `.get` hands back.
+  ( ) The word 'list' | It calls the tool.
 choose: And a plain dict, with `shelves['red'].append('hat')` and no key 'red'?
   ( ) It makes the list, too | Only a defaultdict does.
+  ( ) It does nothing | Python does not skip over that.
   (x) It stops with a KeyError | Yes. It has to read the key first.
 ```
 
@@ -1255,7 +1301,7 @@ step: Next round, next pair.
   tile hook 1 write
   tile who 'Hugo' write
   screen 1: Hugo
-step: The last one. Then nothing is left, and the loop ends.
+step: The last one. Then the loop ends.
   line: 3
   row coats 'Olive' 'Hugo' 'Maud'!read
   tile hook 2 write
@@ -1263,7 +1309,7 @@ step: The last one. Then nothing is left, and the loop ends.
   screen 2: Maud
 ```
 
-People rarely start counting at 0. For them there is `start=1`. Only the numbers change. The list stays as it is.
+People rarely start counting at 0. For them there is `start=1`. Any whole number will do. If the second row begins at hook 100, say `start=100`. Only the numbers change. The list stays as it is.
 
 ```widget predict id=start-at-one
 title: For people
@@ -1276,6 +1322,8 @@ option: [(0, 'red'), (1, 'blue')]
   why: That is what you get without start=1.
 option: [(1, 'red'), (2, 'blue')] (x)
   why: Yes. Only the numbers begin later.
+option: [('red', 1), ('blue', 2)]
+  why: The number comes first.
 ```
 
 ```widget spot id=wrong-way-round
@@ -1318,7 +1366,7 @@ You know each of these lines. Take a long job apart like this, and give every st
 
 ```widget cell id=numbered-list
 title: A list for the wall
-task: Print the three finds with numbers from 1, each on its own line, like this: 1. cap
+task: Number the three finds from 1, each on its own line, like this: 1. cap
 code:
   finds = ['cap', 'fan', 'boot']
   for find in finds:
@@ -1336,13 +1384,14 @@ coach: for\s+find\s*,\s*\w+\s+in\s+enumerate => The number comes first, and then
 coach: for\s+find\s+in\s+enumerate => Each round brings two things. Give it two names.
 coach: for\s+\w+\s*,\s*\w+\s+in\s+finds => Put enumerate(...) around finds.
 coach: for\s+\w+\s+\w+\s+in => A comma goes between the two names.
+coach: \brange\s*\(\s*(len\b|\d\s*\))(?![\s\S]*\+\s*1) => That starts at 0. People start at 1.
 coach: enumerate\s*\(\s*finds\s*\)\s*:(?![\s\S]*\+\s*1) => That starts at 0. Say start=1.
 coach: print\s*\(\s*['"][^\n]*\{ => An f is missing in front of the quote mark.
 coach: \.\{ => A gap goes behind the point.
-coach: \{\w+\[ => find is a text already. No square brackets here.
+coach: enumerate[\s\S]*\{find\[ => find is a text already. No square brackets here.
 coach: print\s*\(\s*\w+\s*,\s*\w+\s*\) => The point is missing. An f-string can hold it.
 miss: enumerate(finds, start=1), two names, and an f-string with a point.
-hint: Look at the last line of the program above.
+hint: Look at the program above.
 ```
 
 You can now walk through a list with a number in your hand. Try <<qid:py_exp_08>>. And for a longer job, sorted first and numbered afterwards, there is <<qid:py_mas_01>> in the next tier.
@@ -1355,12 +1404,14 @@ predict: What does this print?
   ( ) (1, 'cap') | It would, with `start=1`.
   (x) (0, 'cap') | Yes. The position comes first, and it is 0.
   ( ) ('cap', 0) | The other way round.
-choose: You did not write `start=`. Which number has the first pair?
+choose: You did not write `start=`. What number does the first pair get?
   (x) 0 | Yes, like the first place in a list.
   ( ) 1 | Only if you ask for it.
+  ( ) -1 | That is the last place in a list.
 choose: You want a numbered list with the heaviest thing first. What comes first?
-  ( ) Numbering | Then sorting would shuffle the numbers.
   (x) Sorting | Yes. The numbers follow the order.
+  ( ) Numbering | Then sorting would shuffle the numbers.
+  ( ) Either will do | Not with three bags. Try it.
 ```
 
 ## Recap {#exp.recap}

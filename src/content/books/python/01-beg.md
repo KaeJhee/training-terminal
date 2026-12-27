@@ -55,8 +55,8 @@ You can now say what happens between typing a line and seeing its result.
 ```checkpoint
 choose: A program has four lines. In which order does Python do them?
   ( ) The shortest one first | Length does not count. The place does.
-  (x) From top to bottom | Yes. Line 1, line 2, line 3, line 4.
   ( ) All four at once | One at a time. A line may need what an earlier one did.
+  (x) From top to bottom | Yes. Line 1, line 2, line 3, line 4.
 choose: The last of ten lines lacks a quote mark. What do the nine good lines put on the screen?
   ( ) Nine results | They would, if Python started before it had read everything.
   (x) Nothing at all | Yes. Python reads the whole text first, and it stops there.
@@ -201,7 +201,7 @@ piece: 12 | the value | The thing that gets the tag.
 
 At school, `=` says that two sides are equal. Here it does something. It takes the value on the right and ties the name on the left to it. If there is no such name yet, this line makes it. That is how a name gets its [[initialisation|first value]].
 
-In the second line, `umbrellas` has no quote marks. So Python follows the tag and shows what hangs on it. That is [[variable-use|using a variable]].
+In the second line, `umbrellas` has no quote marks. So Python follows the tag and shows the value it is tied to. That is [[variable-use|using a variable]].
 
 ```python body id=number-and-text
 umbrellas = 12
@@ -421,6 +421,8 @@ miss: One line between the note and the print: the name, a sign, and a 4.
 hint: The short sign is +=.
 ```
 
+If you wrote `print(hats + 4)`, the screen is right. But the tag has not moved: `hats` is still 6.
+
 You can now move a name to a new value, also to one worked out from the old value. In <<qid:py_intro_04>>, a name gets its value from two other names.
 
 ```checkpoint
@@ -435,8 +437,8 @@ predict: What does this print?
   why: 10, then 8, then 9, then 14.
 choose: What does `=` do in `coats = 6`?
   ( ) It asks whether `coats` is 6 | A question looks different, as you will see soon.
-  (x) It ties the name `coats` to 6 | Yes, whatever came before.
   ( ) It prints 6 | Only `print` shows something here.
+  (x) It ties the name `coats` to 6 | Yes, whatever came before.
 choose: What does Python do with a line that starts with `#`?
   ( ) It prints the line | Only `print` does that.
   ( ) It stops with a message | Nothing is wrong with a note.
@@ -459,7 +461,7 @@ print('7')
 
 On the screen, these two are alike as well. For Python they are two kinds of value. The first is a [[number|whole number]]: digits, with nothing around them. The second is a text that looks like a number. This is about [[text-vs-number|text or number]], and it matters as soon as you want to add something.
 
-```python body id=add-one error="can only concatenate str"
+```python body id=add-one error='TypeError: can only concatenate str (not "int") to str'
 hooks = 7
 painted = '7'
 print(hooks + 1)
@@ -494,7 +496,7 @@ step: '7' is a text. A text plus 1 makes no sense to Python, so it stops here.
   screen 8
 ```
 
-The message sounds learned. "[[concatenation|Concatenate]]" means glue together, and `str` is Python's short word for text. So it says: "To a text, I can only glue another text."
+The last words of the message are the ones that count. "[[concatenation|Concatenate]]" means glue together, `str` is Python's short word for text, and `int` is a whole number. So it says: "To a text, I can only glue another text, and not a number."
 
 ### Ask for the kind
 
@@ -507,17 +509,17 @@ If you are not sure what you have, put `type` in front of it, with round bracket
 ```widget predict id=which-kind
 prompt: What does this print?
 code: print(type('7'))
-option: <class 'int'>
-  why: That would be the 7 without quote marks.
 option: <class 'str'> (x)
   why: Yes. Read "class" as "kind", and `str` as "text".
+option: <class 'int'>
+  why: That would be the 7 without quote marks.
 option: 7
   why: The question was about its kind, not about the value.
 ```
 
 ```widget cell id=two-more-kilos
 title: Five kilos and two more
-task: This program stops. Take two signs away, so that it prints 7.
+task: This program stops. Take two small marks away, so that it prints 7.
 code:
   kilos = '5'
   print(kilos + 2)
@@ -526,9 +528,10 @@ key:
   print(kilos + 2)
 expect: 7
 coach: ['"]\s*5\s*['"][\s\S]*['"]\s*2\s*['"] => Now both are text, and Python glues them. You want two numbers.
-coach: ['"]\s*(kilos|2)\s*['"] => The print line needs no quote marks. It was fine before.
+coach: ['"]\s*(kilos[^'"\n]*|2)\s*['"] => The print line needs no quote marks. It was fine before.
 coach: ['"]\s*5\s*['"] => The 5 is still a text. What makes it one?
 coach: =\s*(5['"]|['"]5) => One quote mark is left.
+coach: =\s*5\. => 5.0 is a float, so the sum is one too. Write 5, without a point.
 miss: Only the 5 changes. It should be a number.
 hint: A number has no quote marks.
 ```
@@ -538,8 +541,8 @@ You can now tell a whole number, a `float` and a text apart. One of the exercise
 ```checkpoint
 choose: A suitcase weighs `2.5` kilos. What kind of value is that?
   ( ) int | Those are the whole ones.
-  (x) float | Yes. It has a point in it.
   ( ) str | There are no quote marks around it.
+  (x) float | Yes. It has a point in it.
 choose: Which of these is a text?
   ( ) 250 | Only digits, so it is a whole number.
   ( ) 2.50 | A number with a point.
@@ -579,7 +582,7 @@ The signs are the [[arithmetic-operator|signs for sums]]. You have met `+` and `
 
 Python does not go through a sum from left to right like a sentence. `*` and `/` go before `+` and `-`, as at school. That ranking is called [[precedence]]. If two of these four have the same rank, the left one goes first.
 
-Round brackets beat the ranking. What stands inside them is worked out first.
+Round brackets beat the ranking. What stands inside them is worked out first. If a pair stands inside another pair, the inner one goes first.
 
 ```widget scene id=sum-shrinks
 title: Two sums get shorter
@@ -648,6 +651,7 @@ You can now write a sum that Python works out the way you meant it. Three lines 
 ```checkpoint
 choose: What does `print(20 - 2 * 6)` show?
   ( ) 108 | The star goes before the minus.
+  ( ) 20 - 2 * 6 | Without quote marks, Python works it out.
   (x) 8 | Yes. `2 * 6` is 12, and 20 less 12 is 8.
 choose: Where do the brackets go, to get 15 out of 1 + 2 * 5?
   (x) (1 + 2) * 5 | Yes. 3 times 5.
@@ -750,7 +754,7 @@ A [[comparison]] puts a sign between two values.
 
 - `>` and `<` ask: is it above, is it below?
 - `>=` and `<=` ask: at least, at most?
-- `==` asks: are they the same? And `!=` asks: are they different?
+- `==` asks: are they equal? And `!=` asks: are they different?
 
 Texts can be compared with `==` as well. Then every letter counts, and so do capitals: `'Hat' == 'hat'` is a no.
 
@@ -798,6 +802,8 @@ miss: First if, the question and a colon. Below it, four spaces in, the print.
 hint: It has the shape of the first three lines about the suitcase.
 ```
 
+With `>=` it prints Full too. Only a shelf with exactly 20 bags would tell you the difference.
+
 You can now let a program choose. That is what <<qid:py_intro_05>> is about.
 
 ```checkpoint
@@ -830,12 +836,12 @@ choose: What happens to a program with the line `if bags = 3:` in it?
 
 Python will stop on you. Often. It stops on people who have done this for thirty years, usually five minutes before the curtain. A message is not a school report. It is a note that says where to look.
 
-```python body id=misspelt error="NameError: name 'umbrelas' is not defined"
+```python body id=misspelt error="NameError: name 'umbrelas' is not defined. Did you mean: 'umbrellas'?"
 umbrellas = 12
 print(umbrelas)
 ```
 
-When you press Run on this page, you get the last line of the message, because the news is there. The rest is folded away below it. Elsewhere you get the whole of it at once, and it looks worse than it is. Tap its pieces. (Two long lines are folded here, to fit a phone.)
+When you press Run on this page, you get the last line of the message, because the news is there. The place is folded away below it, and there your program is called `<exec>`. Elsewhere you get the whole of it at once, and it looks worse than it is. Tap its pieces. (Two long lines are folded here, to fit a phone.)
 
 ```widget anatomy id=read-the-message
 title: Read it from the bottom up
@@ -952,8 +958,8 @@ choose: Line 3 of 4 stops with a `NameError`. What is on the screen?
   ( ) What lines 1, 2 and 4 printed | After the stop, no line runs any more.
 choose: A long message appears. Where do you start?
   ( ) At the top | That only says how Python got there.
-  (x) At the last line | Yes. It says what is wrong.
   ( ) At your first line of code | Read the message first. It knows the line.
+  (x) At the last line | Yes. It says what is wrong.
 spot: Which line stops with a `NameError`?
   code:
     boots = 2

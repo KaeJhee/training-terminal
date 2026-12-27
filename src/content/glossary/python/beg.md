@@ -235,7 +235,7 @@ id: comparison
 term: comparison
 also: comparisons, ==, !=, >=, <=
 section: beg.decisions
-def: A question about two values. > above, < below, >= at least, <= at most, == the same, != different. Two signs ask, one sign ties a name to a value.
+def: A question about two values. > above, < below, >= at least, <= at most, == equal, != different. Two equals signs ask, and one ties a name to a value.
 example:
   print(3 >= 3)   # True
   print(3 == 4)   # False
