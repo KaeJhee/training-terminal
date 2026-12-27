@@ -52,7 +52,7 @@ id: line-end
 term: end of a line
 also: semicolon, end of the line, one instruction per line
 section: beg.printing
-def: The end of the line is the end of the instruction. Python needs no semicolon or full stop there. Only an open bracket lets an instruction go on in the next line.
+def: The end of the line is the end of the instruction. Python needs no semicolon or full stop there. An open bracket lets the instruction go on in the next line.
 example:
   cups = 4
   plates = 6
@@ -112,7 +112,7 @@ id: keyword
 term: keyword
 also: keywords, reserved word
 section: beg.variables
-def: A word that belongs to Python itself, such as if, else or and. It cannot be a name. A longer word may start with one.
+def: A word that belongs to Python itself, such as if, else or class. It cannot be a name. A longer word may start with one.
 example:
   if_it_rains = 'stay in'
 see: name, if-statement
@@ -152,7 +152,7 @@ id: float
 term: float
 also: floats, decimal number, decimal point
 section: beg.types
-def: A number with a decimal point, such as 2.5 or 4.0. The point is a full stop, never a comma. 8 / 2 gives a float as well: 4.0.
+def: A number with a decimal point, such as 2.5 or 4.0. The point is a full stop, not a comma. 8 / 2 gives a float as well: 4.0.
 example:
   litres = 1.5
   print(litres * 2)   # 3.0

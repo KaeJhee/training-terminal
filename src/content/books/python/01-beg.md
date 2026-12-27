@@ -87,7 +87,7 @@ piece: ) | the closing bracket | That was all of it.
 
 The round brackets, also called parentheses, hold what you want to show. Here that is a piece of text between quote marks. The marks only say where the text starts and ends, so they are not shown. Programmers call such a text a [[string-literal|string]]. This book says "text". In a cloakroom, string is for tying on tags.
 
-Python copies your text sign by sign, typing slips included. Write Lots: one hat, and that is what the street will read. (One sign, the [[newline|backslash]], does a job of its own. It has to wait for chapter 2.)
+Python copies your text sign by sign, typing slips included. Write Lots: one hat, and that is what everybody will read. (One sign, the [[newline|backslash]], does a job of its own. It has to wait for chapter 2.)
 
 With nothing between the brackets, `print()` shows an empty line. That is handy when a board gets crowded, and wasteful when it does not.
 
@@ -99,11 +99,11 @@ code:
   print('hat')
   print('coat')
 option: hatcoat
-  why: Each print starts on a line of its own.
+  why: Each `print` starts on a line of its own.
 option: hat coat
-  why: They do not share a line. Each print gets its own.
+  why: They do not share a line. Each `print` gets its own.
 option: hat ⏎ coat (x)
-  why: Yes. After each print, Python goes down a line by itself.
+  why: Yes. After each `print`, Python goes down a line by itself.
 ```
 
 ### Which quote marks?
@@ -156,7 +156,7 @@ predict: What does this print?
     print("One boot")
   ( ) 'Two scarves' ⏎ "One boot" | The quote marks are for Python. They are not shown.
   (x) Two scarves ⏎ One boot | Yes. Two lines, and no quote marks.
-  ( ) Two scarves One boot | The second print starts on a new line.
+  ( ) Two scarves One boot | The second `print` starts on a new line.
 fill: Which mark closes this text, so that the board says Maud's scarf?
   code: print("Maud's scarf[[1]])
   output: Maud's scarf
@@ -167,7 +167,7 @@ fill: Which mark closes this text, so that the board says Maud's scarf?
 spot: Which line is not finished?
   code:
     print('Hats on the left')
-    print('Coats on the right'
+    print('Coats up here'
     print('No live animals')
   answer: 2
   why: Its bracket is open and never closes.
@@ -298,14 +298,14 @@ predict: What does this print?
   answer: 4
   wrong: 9 => Which name stands between the brackets?
   wrong: hats => Without quote marks, Python follows the tag.
-  why: The last line asks for hats, and hats is tied to 4.
+  why: The last line asks for `hats`, and `hats` is tied to 4.
 spot: One of these names is not allowed. Which line is it?
   code:
     shelf_1 = 'hats'
     2nd_shelf = 'coats'
     Shelf = 'bags'
   answer: 2
-  why: A name cannot start with a digit. second_shelf would be fine.
+  why: A name cannot start with a digit. `second_shelf` would be fine.
 ```
 
 ## Moving the tag {#beg.changing}
@@ -332,13 +332,11 @@ step: The tag umbrellas is tied to 12.
   label umbrellas -> "a number" new
 step: The right side goes first. Python finds 12, and works out 15.
   line: 2
-  expr umbrellas = {umbrellas + 3}
   row "a number" 12!read
   label umbrellas -> "a number"
   row "the answer" 15!new
 step: Now the tag moves. The 12 is still a 12. It has only lost its tag.
   line: 2
-  expr {umbrellas =} umbrellas + 3
   row "a number" 12
   row "the answer" 15
   label umbrellas -> "the answer" new
@@ -396,7 +394,7 @@ code:
   print(hats)
   hats = 4
 answer: 3
-why: Nobody has made the name hats yet. That happens one line later.
+why: Nobody has made the name `hats` yet. That happens one line later.
 ```
 
 ```widget cell id=four-hats
@@ -436,11 +434,11 @@ predict: What does this print?
   answer: 14
   why: 10, then 8, then 9, then 14.
 choose: What does `=` do in `coats = 6`?
-  ( ) It asks whether coats is 6 | A question looks different, as you will see soon.
-  (x) It ties the name coats to 6 | Yes, whatever came before.
-  ( ) It prints 6 | Only print shows something here.
+  ( ) It asks whether `coats` is 6 | A question looks different, as you will see soon.
+  (x) It ties the name `coats` to 6 | Yes, whatever came before.
+  ( ) It prints 6 | Only `print` shows something here.
 choose: What does Python do with a line that starts with `#`?
-  ( ) It prints the line | Only print does that.
+  ( ) It prints the line | Only `print` does that.
   ( ) It stops with a message | Nothing is wrong with a note.
   (x) It skips the line | Yes. The note is for people.
 ```
@@ -493,7 +491,6 @@ step: '7' is a text. A text plus 1 makes no sense to Python, so it stops here.
   label hooks -> "a number"
   row "a text" '7'
   label painted -> "a text" read
-  tile Python "stops with a TypeError"
   screen 8
 ```
 
@@ -503,7 +500,7 @@ The message sounds learned. "[[concatenation|Concatenate]]" means glue together,
 
 The word for a kind of value is [[type]]. You know two of them now. `int` is a whole number, short for integer. `str` is a text, short for string. A third one is [[float]], a number with a point in it, such as `2.5`. Write a point there, and no comma.
 
-Why does Python care? Because the same sign can mean different things. Between two numbers, `+` adds. Between two texts, it glues. With one of each, Python would have to pick for you, and it prefers to ask.
+Why does Python care? Because the same sign can mean different things. Between two numbers, `+` adds. Between two texts, it glues. With one of each, Python would have to pick for you, and it prefers to stop.
 
 If you are not sure what you have, put `type` in front of it, with round brackets:
 
@@ -513,7 +510,7 @@ code: print(type('7'))
 option: <class 'int'>
   why: That would be the 7 without quote marks.
 option: <class 'str'> (x)
-  why: Yes. Read "class" as "kind", and str as "text".
+  why: Yes. Read "class" as "kind", and `str` as "text".
 option: 7
   why: The question was about its kind, not about the value.
 ```
@@ -529,7 +526,7 @@ key:
   print(kilos + 2)
 expect: 7
 coach: ['"]\s*5\s*['"][\s\S]*['"]\s*2\s*['"] => Now both are text, and Python glues them. You want two numbers.
-coach: ['"]\s*(kilos|2)\s*['"] => The print line was fine. Look at the first line.
+coach: ['"]\s*(kilos|2)\s*['"] => The print line needs no quote marks. It was fine before.
 coach: ['"]\s*5\s*['"] => The 5 is still a text. What makes it one?
 coach: =\s*(5['"]|['"]5) => One quote mark is left.
 miss: Only the 5 changes. It should be a number.
@@ -554,7 +551,7 @@ spot: Which line stops the program?
     print(coats + 1)
     print(bags + 1)
   answer: 4
-  why: bags is tied to a text, so Python cannot add 1. The slip itself is on line 2.
+  why: `bags` is tied to a text, so Python cannot add 1. The slip itself is on line 2.
   why 2: The quote marks are allowed here. The trouble starts later.
 ```
 
@@ -651,7 +648,7 @@ You can now write a sum that Python works out the way you meant it. Three lines 
 ```checkpoint
 choose: What does `print(20 - 2 * 6)` show?
   ( ) 108 | The star goes before the minus.
-  (x) 8 | Yes. 2 * 6 is 12, and 20 - 12 is 8.
+  (x) 8 | Yes. `2 * 6` is 12, and 20 less 12 is 8.
 choose: Where do the brackets go, to get 15 out of 1 + 2 * 5?
   (x) (1 + 2) * 5 | Yes. 3 times 5.
   ( ) 1 + (2 * 5) | Python does that anyway: 11.
@@ -702,23 +699,17 @@ piece: print('Fetch the trolley') | what to do on a yes | It stands four spaces 
 title: Two roads, and one is taken
 step: The suitcase weighs 23 kilos.
   line: 1
-  row "a number" 23
-  label kilos -> "a number" new
+  tile kilos 23 new
 step: Python comes to the question. The road splits.
   line: 2
-  row "a number" 23
-  label kilos -> "a number" read
   fork "kilos > 20?" open
 step: 23 is above 20, so the first road is taken. The line below else is skipped.
   line: 3
-  row "a number" 23
-  label kilos -> "a number"
   fork "kilos > 20?" yes
   screen Fetch the trolley
 step: Both roads end here. This line also runs after a no.
   line: 6
-  row "a number" 23
-  label kilos -> "a number"
+  tile kilos 23
   screen Next, please
 ```
 
@@ -819,7 +810,7 @@ predict: What does this print?
         print('Pip')
   answer: Pip
   wrong: trolley => Try the edge itself: is 20 above 20?
-  why: 20 is not above 20, so the else road is taken.
+  why: 20 is not above 20, so the `else` road is taken.
 spot: Which line lacks a sign at its end?
   code:
     hooks = 0
@@ -831,8 +822,8 @@ spot: Which line lacks a sign at its end?
   fixed: if hooks == 0:
 choose: What happens to a program with the line `if bags = 3:` in it?
   ( ) The answer is always yes | Not in Python. It does not get that far.
-  ( ) bags becomes 3 | It would, without the word if.
-  (x) Python refuses it, and nothing runs | Yes. The question needs two signs: ==.
+  ( ) `bags` becomes 3 | It would, without the word `if`.
+  (x) Python refuses it, and nothing runs | Yes. The question needs two signs: `==`.
 ```
 
 ## When Python stops {#beg.errors}
@@ -850,7 +841,7 @@ When you press Run on this page, you get the last line of the message, because t
 title: Read it from the bottom up
 code:
   Traceback (most recent call last):
-    File "cloakroom.py", line 2,
+    File "coats.py", line 2,
     in <module>
       print(umbrelas)
             ^^^^^^^^
@@ -859,7 +850,7 @@ code:
   Did you mean: 'umbrellas'?
 because: fragment
 piece: Traceback (most recent call last): | the heading | How Python got to that line.
-piece: File "cloakroom.py", line 2, | the place | The file and the line. Look there second.
+piece: File "coats.py", line 2, | the place | The file and the line. Look there second.
 piece: in <module> | which part | The program itself. Skip it for now.
 piece: print(umbrelas) | the line | As you wrote it.
 piece: ^^^^^^^^ | the finger | It points at the trouble.
@@ -924,7 +915,7 @@ code:
   print(hats
   print('Thank you')
 answer: 2
-why: SyntaxError: '(' was never closed.
+why: The message is `SyntaxError: '(' was never closed`.
 fixed: print(hats)
 ```
 
@@ -970,7 +961,7 @@ spot: Which line stops with a `NameError`?
     print(boots)
     print(coats)
   answer: 4
-  why: The name is Coats. For Python, coats is another one.
+  why: The name is `Coats`. For Python, `coats` is another one.
   why 2: A capital letter is allowed. It is part of the name.
 ```
 

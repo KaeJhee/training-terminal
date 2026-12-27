@@ -173,7 +173,6 @@ step: The right side goes first: a call.
   row shelf 'hat' 'bag' 'scarf'
 step: The tool gets the list and counts.
   line: 2
-  expr on_shelf = {len(shelf)}
   row shelf 'hat'!read 'bag'!read 'scarf'!read
   tile len "counts to 3" new
 step: The answer stands where the call stood.
@@ -243,7 +242,7 @@ predict: What does this print?
     print(len(fees))
   answer: 4
   wrong: 3 => There are two twos, and each of them counts.
-  wrong: 18 => That is the sum. len only counts.
+  wrong: 18 => That is the sum. `len` only counts.
   why: There are four things in the list.
 choose: A task begins with "Given a list shelf". What do you type for that part?
   (x) Nothing, it is there already | Yes. Your code starts after it.
@@ -341,7 +340,7 @@ step: Python looks for owner, and finds its value.
 
 ```widget predict id=how-many-pairs
 title: Count the pairs
-prompt: len counts the pairs. What does this print?
+prompt: `len` counts the pairs. What does this print?
 code:
   card = {'size': 58, 'hook': 3}
   card['size'] = 60
@@ -477,7 +476,7 @@ code:
   print('Hook')
   print('Hook ' + hook)
 answer: 3
-why: hook is a number, and a text sticks only to a text. Python says TypeError.
+why: `hook` is a number, and a text sticks only to a text. Python says TypeError.
 ```
 
 You have seen that message before: `can only concatenate str`. Python will not make a text out of the 7 behind your back. You have to say that you want it, and the next section shows how.
@@ -493,7 +492,7 @@ Coats: left
 Hats: right
 ```
 
-Remember the sign with a job of its own? A backslash changes the meaning of the letter behind it. `\n` is a [[newline]]: here the text goes on in the next line. You type two signs, and the text gets one. For `len`, too, it is one. If you need a real backslash, type it twice.
+Remember the sign with a job of its own? A backslash can change the meaning of the letter behind it. `\n` is a [[newline]]: here the text goes on in the next line. You type two signs, and the text gets one. For `len`, too, it is one. If you need a real backslash, type it twice.
 
 ```widget cell id=red-scarf
 title: A sign for the scarf
@@ -586,9 +585,9 @@ title: Nearly eight
 prompt: What does this print?
 code: print(int(7.9))
 option: 7 (x)
-  why: Yes. int cuts off what is behind the point.
+  why: Yes. What is behind the point is cut off.
 option: 8
-  why: That would be rounding. int does not round.
+  why: That would be rounding. `int` does not round.
 option: 7.0
   why: A whole number has no point.
 ```
@@ -603,7 +602,7 @@ code:
   bags = int('2 bags')
   print(coats)
 answer: 2
-why: You see a 2. int sees letters, and says ValueError.
+why: You see a 2. `int` sees letters, and says ValueError.
 ```
 
 ```widget cell id=two-evenings
@@ -637,15 +636,15 @@ You can now turn a text into a number and back, and you know when that cannot wo
 predict: What does this print?
   code: print(int('3') + int('4'))
   answer: 7
-  wrong: 34 => That is what gluing gives. Here int came first.
+  wrong: 34 => That is what gluing gives. Here `int` came first.
   why: Both are numbers before they are added.
 choose: What is `int(9.99)`?
-  ( ) 10 | int does not round.
+  ( ) 10 | `int` does not round.
   (x) 9 | Yes. The rest is cut off.
-  ( ) 9.99 | int hands back a whole number.
+  ( ) 9.99 | `int` hands back a whole number.
 choose: And `int('9.99')`?
   ( ) 9 | For the number, yes. This is a text with a point in it.
-  ( ) 9.99 | int never gives you a point.
+  ( ) 9.99 | `int` never gives you a point.
   (x) A ValueError | Yes. That text is no whole number.
 ```
 
@@ -688,7 +687,7 @@ step: Two do not fill a stand. So 17 % 5 is 2.
   tile "stand 1" 5
   tile "stand 2" 5
   tile "stand 3" 5
-  tile "in a puddle" 2 read
+  tile "in a puddle" 2
 ```
 
 ```widget predict id=fourteen-by-four
@@ -812,7 +811,7 @@ code: print(3 > 3)
 option: True
   why: Three is not above three.
 option: False (x)
-  why: Yes. "At least" would be >=.
+  why: Yes. "At least" would be `>=`.
 option: 3 > 3
   why: Without quote marks, Python answers.
 ```
@@ -836,11 +835,11 @@ code:
   print(kilos > 20 and bags > 3)
   print(kilos > 20 or bags > 3)
 option: True ⏎ True
-  why: The first answer is no, so and says False.
+  why: The first answer is no, so `and` says False.
 option: False ⏎ True (x)
-  why: Yes. One no is too many for and. One yes will do for or.
+  why: Yes. One no is too many for `and`. One yes will do for `or`.
 option: False ⏎ False
-  why: The second answer is yes, and or needs only one.
+  why: The second answer is yes, and `or` needs only one.
 ```
 
 "Is it between 5 and 20?" is two questions as well: `5 < kilos and kilos < 20`. Python lets you write that as at school: `5 < kilos < 20`. If you mix `and` with `or` in one line, put brackets around the part that belongs together. The next reader will thank you, and it may be you.
@@ -853,7 +852,7 @@ code:
   print(curtain_up)
   raining = true
 answer: 3
-why: With a small letter, true is a name nobody has made.
+why: With a small letter, `true` is a name nobody has made.
 fixed: raining = True
 ```
 
@@ -887,7 +886,7 @@ You can now keep an answer, and join two questions. The shortest line about it i
 predict: What does this print?
   code: print(5 >= 5)
   answer: True
-  wrong: False => That would be the answer for > alone.
+  wrong: False => That would be the answer for `>` alone.
   why: 5 is at least 5.
 choose: What is the difference between `'True'` and `True`?
   ( ) There is none | They only look alike on the screen.
@@ -900,9 +899,9 @@ fill: It should print True only if both answers are True. Which word is missing?
     print(kilos < 20 [[1]] hands > 0)
   output: False
   blank: and | the word
-  wrong: or => With or, one yes is enough.
+  wrong: or => With `or`, one yes is enough.
   wrong: & => Python wants the word here.
-  why: One answer is False, so and says False.
+  why: One answer is False, so `and` says False.
 ```
 
 ## More than two roads {#intro.branches}
@@ -931,24 +930,15 @@ Two separate `if` lines are another matter. Each of them asks its own question, 
 title: Down the ladder
 step: Is 4 at most 1? No, so Python asks the next question.
   line: 2
-  row "a number" 4
-  label days -> "a number" read
   fork "days <= 1?" no
 step: Is 4 at most 7? Yes.
   line: 4
-  row "a number" 4
-  label days -> "a number" read
   fork "days <= 7?" yes
 step: So this road is taken.
   line: 5
-  row "a number" 4
-  label days -> "a number"
-  fork "days <= 7?" yes
   screen Small fee
 step: Python skips the rest. The else is for those without any yes.
   line: 6
-  row "a number" 4
-  label days -> "a number"
   screen Small fee
 ```
 
@@ -1046,7 +1036,7 @@ predict: What does this print?
   wrong: many => 8 is not above 10.
   why: 8 is above 5, and that is the first yes from the top.
 choose: `shelf` is a list. What does `if shelf:` ask?
-  ( ) Has anybody made the name shelf? | If not, Python stops with a NameError.
+  ( ) Has anybody made the name shelf? | Python would stop, not ask.
   (x) Is anything on it? | Yes. An empty one counts as no.
   ( ) Is it equal to True? | A list never is. But it can count as yes.
 choose: The owner on Monty's card is `None`. What does that say?
