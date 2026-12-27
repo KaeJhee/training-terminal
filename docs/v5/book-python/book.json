@@ -1,0 +1,97 @@
+{
+  "title": "The Python book",
+  "final": false,
+  "common_words": ["type", "name", "list", "set", "map", "filter", "class", "sum", "number", "comment", "copy", "counter", "length", "index", "object", "method", "module", "digit", "digits"],
+  "chapters": [
+    {
+      "tier": "beginner",
+      "sections": [
+        {"id": "beg.program", "title": "What a program is", "words": 240, "for": []},
+        {"id": "beg.printing", "title": "Putting words on the screen", "words": 300, "for": ["py_intro_03"]},
+        {"id": "beg.variables", "title": "A name for a thing", "words": 350, "for": ["py_intro_01"]},
+        {"id": "beg.changing", "title": "Moving the tag", "words": 270, "for": []},
+        {"id": "beg.math", "title": "Doing sums", "words": 280, "for": ["py_intro_04"]},
+        {"id": "beg.types", "title": "Kinds of value", "words": 270, "for": []},
+        {"id": "beg.decisions", "title": "Asking a question", "words": 350, "for": ["py_intro_05"]},
+        {"id": "beg.errors", "title": "When Python stops", "words": 310, "for": []},
+        {"id": "beg.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "introductory",
+      "sections": [
+        {"id": "intro.lists", "title": "A shelf in order", "words": 320, "for": ["py_intro_02"]},
+        {"id": "intro.calls", "title": "Tools that answer", "words": 280, "for": ["py_intro_08"]},
+        {"id": "intro.dicts", "title": "The register", "words": 320, "for": ["py_intro_06"]},
+        {"id": "intro.text", "title": "Gluing text", "words": 250, "for": ["py_intro_07"]},
+        {"id": "intro.conversions", "title": "Text that looks like a number", "words": 260, "for": ["py_intro_09"]},
+        {"id": "intro.division", "title": "Sharing out", "words": 220, "for": []},
+        {"id": "intro.truth", "title": "True, False and None", "words": 260, "for": ["py_intro_10"]},
+        {"id": "intro.branches", "title": "More than two roads", "words": 300, "for": []},
+        {"id": "intro.recap", "title": "Recap", "words": 90, "for": []}
+      ]
+    },
+    {
+      "tier": "amateur",
+      "sections": [
+        {"id": "ama.for", "title": "Once for every hat", "words": 380, "for": ["py_am_01"]},
+        {"id": "ama.methods", "title": "What the dot does", "words": 300, "for": ["py_am_08"]},
+        {"id": "ama.while", "title": "Until the 8.15 comes", "words": 290, "for": ["py_am_04"]},
+        {"id": "ama.sharing", "title": "Two tags, one suitcase", "words": 300, "for": []},
+        {"id": "ama.functions", "title": "A job with a name", "words": 380, "for": ["py_am_02"]},
+        {"id": "ama.frames", "title": "What happens inside stays inside", "words": 290, "for": []},
+        {"id": "ama.tuples", "title": "The claim ticket", "words": 220, "for": ["py_am_03"]},
+        {"id": "ama.fstrings", "title": "Filling in the blanks", "words": 190, "for": ["py_am_05"]},
+        {"id": "ama.strings", "title": "Cutting and tidying text", "words": 280, "for": ["py_am_09"]},
+        {"id": "ama.totals", "title": "Adding up and sorting", "words": 270, "for": ["py_am_06", "py_am_07"]},
+        {"id": "ama.zip", "title": "Two lists, one zipper", "words": 240, "for": ["py_am_10"]},
+        {"id": "ama.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "intermediate",
+      "sections": [
+        {"id": "int.comprehensions", "title": "A new list in one line", "words": 300, "for": ["py_int_01"]},
+        {"id": "int.dict-comprehensions", "title": "A new dict in one line", "words": 250, "for": ["py_int_02"]},
+        {"id": "int.records", "title": "One dict for each find", "words": 260, "for": ["py_int_04", "py_exp_02"]},
+        {"id": "int.defaults", "title": "What you may leave out", "words": 270, "for": ["py_int_03"]},
+        {"id": "int.lambdas", "title": "Small functions without a name", "words": 260, "for": []},
+        {"id": "int.map-filter", "title": "Every one, or only some", "words": 250, "for": ["py_int_05", "py_int_06"]},
+        {"id": "int.sort-key", "title": "Sorting by one part", "words": 250, "for": ["py_int_07"]},
+        {"id": "int.dict-tools", "title": "Asking politely", "words": 270, "for": ["py_int_08"]},
+        {"id": "int.sets", "title": "Who was here on both days", "words": 270, "for": ["py_int_09"]},
+        {"id": "int.formatting", "title": "Showing numbers nicely", "words": 270, "for": ["py_int_10"]},
+        {"id": "int.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "experienced",
+      "sections": [
+        {"id": "exp.classes", "title": "A form for every find", "words": 380, "for": []},
+        {"id": "exp.methods", "title": "What a find can do", "words": 270, "for": ["py_exp_01"]},
+        {"id": "exp.display", "title": "How a find introduces itself", "words": 260, "for": ["py_exp_05"]},
+        {"id": "exp.properties", "title": "Methods in disguise", "words": 280, "for": ["py_exp_06", "py_exp_07"]},
+        {"id": "exp.inheritance", "title": "The same, but with a handle", "words": 270, "for": ["py_exp_03"]},
+        {"id": "exp.exceptions", "title": "Trouble you see coming", "words": 320, "for": ["py_exp_04"]},
+        {"id": "exp.counter", "title": "The counter on the counter", "words": 250, "for": ["py_exp_09"]},
+        {"id": "exp.grouping", "title": "A shelf for each colour", "words": 240, "for": ["py_exp_10"]},
+        {"id": "exp.enumerate", "title": "Numbers on the hooks", "words": 240, "for": ["py_exp_08", "py_mas_01"]},
+        {"id": "exp.recap", "title": "Recap", "words": 100, "for": []}
+      ]
+    },
+    {
+      "tier": "master",
+      "sections": [
+        {"id": "mas.recursion", "title": "A suitcase in a suitcase", "words": 330, "for": ["py_mas_02"]},
+        {"id": "mas.memo", "title": "Never work it out twice", "words": 300, "for": ["py_mas_06", "py_mas_10"]},
+        {"id": "mas.generators", "title": "One at a time, please", "words": 320, "for": ["py_mas_03"]},
+        {"id": "mas.closures", "title": "A function with a pocket", "words": 310, "for": ["py_mas_07"]},
+        {"id": "mas.star-arguments", "title": "However many come", "words": 210, "for": []},
+        {"id": "mas.decorators", "title": "Gift wrapping", "words": 320, "for": ["py_mas_04"]},
+        {"id": "mas.reduce", "title": "From many to one", "words": 200, "for": ["py_mas_05"]},
+        {"id": "mas.small-classes", "title": "Forms that fill themselves in", "words": 300, "for": ["py_mas_08", "py_mas_09"]},
+        {"id": "mas.recap", "title": "Recap", "words": 190, "for": []}
+      ]
+    }
+  ]
+}
