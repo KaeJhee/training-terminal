@@ -56,7 +56,7 @@ id: device-free
 term: hipFree
 also: give back
 section: intro.errors
-def: Gives back the room that `hipMalloc` got. It takes the pointer itself, without `&`. It is for memory of the GPU only.
+def: Gives back the room that `hipMalloc` got. It takes the pointer itself, without `&`. Pinned memory of the host does not go back this way.
 given:
   int* d_songs = nullptr;
 example:
@@ -224,7 +224,7 @@ id: mapped-memory
 term: mapped memory
 also: mapped
 section: intro.pinned
-def: Pinned memory of the host that also has an address for the GPU. A kernel can read it with no copy, over the slower road between the two.
+def: Pinned memory of the host that also has an address for the GPU. A kernel can read it with no copy, over the road between the two.
 example:
   // the kind to ask for
   unsigned int kind =
