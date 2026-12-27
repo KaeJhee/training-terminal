@@ -1,7 +1,7 @@
 {
   "title": "The HIP book",
   "final": false,
-  "common_words": ["bit", "event", "field"],
+  "common_words": ["bit", "event", "field", "address of"],
   "chapters": [
     {"tier": "beginner", "sections": [
       {"id": "beg.why-gpu", "title": "Why anyone wants a GPU", "words": 190, "for": []},
