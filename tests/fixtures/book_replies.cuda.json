@@ -465,7 +465,8 @@
   "__global__ void weigh() {}": "It must not change mail. Which word says",
   "__global__ void weigh(const mail, int* grams) {}": "From left to right: mark, void, name(two",
   "__global__ void weigh(const int* mail, int* grams) {": "From left to right: mark, void, name(two",
-  "__global__ void Weigh(const int* mail, int* grams) {}": "From left to right: mark, void, name(two"
+  "__global__ void Weigh(const int* mail, int* grams) {}": "From left to right: mark, void, name(two",
+  "__global__ void weigh(const int mail[], int grams[]) {}": "C++ allows that too. Here, use the star."
  },
  "ama.bytes/room-for-doubles": {
   "int bytes = 300 * sizeof(double);": "Yes",
@@ -501,7 +502,11 @@
   "int bytes = sizeof(double, 300);": "From left to right: int bytes = how many",
   "int bytes = sizeof(300 * double);": "300 goes outside. In the brackets stands",
   "int bytes = 300 * sizeof[double];": "From left to right: int bytes = how many",
-  "int bytes = 30 * sizeof(double);": "From left to right: int bytes = how many"
+  "int bytes = 30 * sizeof(double);": "From left to right: int bytes = how many",
+  "int bytes{300 * sizeof(double)};": "Use = here.",
+  "auto bytes = 300 * sizeof(double);": "An int, please.",
+  "size_t bytes = 300 * sizeof(double);": "An int, please.",
+  "unsigned int bytes = 300 * sizeof(double);": "An int, please."
  },
  "ama.device-memory/room-for-mail": {
   "cudaMalloc(&d_mail, bytes);": "Yes",
@@ -591,6 +596,7 @@
   "if (!(state == cudaSuccess)) { std::cerr << \"no room\\n\"; }": "Yes",
   "if (state != cudaSuccess) std::cerr << \"no room\" << std::endl;": "Yes",
   "if (state != cudaSuccess) std::cerr << \"no room\" << '\\n';": "Yes",
+  "if (state) { std::cerr << \"no room\\n\"; }": "Yes",
   "if (state != 0) { std::cerr << \"no room\\n\"; }": "Yes",
   "if (cudaSuccess != state) std::cerr << \"no room\\n\";": "Yes",
   "if (!(state == cudaSuccess)) std::cerr << \"no room\\n\";": "Yes",
@@ -654,7 +660,7 @@
   "cudaMallocManaged(&mail bytes);": "From left to right: the call(where the no",
   "CudaMallocManaged(&mail, bytes);": "From left to right: the call(where the no",
   "cudaMallocHost(&mail, bytes);": "From left to right: the call(where the no",
-  "cudaMallocManaged(&mail, 160);": "From left to right: the call(where the no",
+  "cudaMallocManaged(&mail, 160);": "The number has a name: bytes",
   "cudaMallocManaged(&mail, bytes * sizeof(int));": "From left to right: the call(where the no",
   "cudaMalloc Managed(&mail, bytes);": "From left to right: the call(where the no",
   "cudaMallocManaged(&bytes, mail);": "From left to right: the call(where the no",
@@ -710,6 +716,7 @@
   "int my_row; my_row = slot / 12;": "Yes",
   "int my_row = (slot) / 12;": "Yes",
   "const int my_row = slot / 12;": "Yes",
+  "auto my_row = slot / 12;": "Yes",
   "int my_row = slot / (12);": "Yes",
   "int my_row = (slot - slot % 12) / 12;": "Yes",
   "int my_row =\n    slot / 12;": "Yes",
@@ -785,6 +792,7 @@
   "__syncthreads();\nint first{tub[0]};": "Yes",
   "__syncthreads();\nint first(tub[0]);": "Yes",
   "__syncthreads();\nint first = (tub[0]);": "Yes",
+  "__syncthreads();\nauto first = tub[0];": "Yes",
   "  __syncthreads();\n  int first = tub[0];": "Yes",
   "int first = tub[0];\n__syncthreads();": "First wait, then look.",
   "int first = tub[0];": "First wait, then look.",
@@ -981,13 +989,13 @@
   "__shared__ int sheet[8][10];": "From left to right: the word for shared,",
   "__shared__ sheet[8][9];": "From left to right: the word for shared,",
   "__shared__ float sheet[8][9];": "From left to right: the word for shared,",
-  "shared int sheet[8][9];": "From left to right: the word for shared,",
-  "__shared__ int sheet[8][9] = {};": "From left to right: the word for shared,",
+  "shared int sheet[8][9];": "Small letters, and two underscores on eac",
+  "__shared__ int sheet[8][9] = {};": "No first values here.",
   "__shared__ int* sheet[8][9];": "From left to right: the word for shared,",
   "__shared__ int sheet[8 * 9];": "From left to right: the word for shared,",
   "__shared__ int[8][9] sheet;": "From left to right: the word for shared,",
   "__shared__ int sheet[7][8];": "From left to right: the word for shared,",
-  "_shared_ int sheet[8][9];": "From left to right: the word for shared,",
+  "_shared_ int sheet[8][9];": "Small letters, and two underscores on eac",
   "__shared__ int sheets[8][9];": "From left to right: the word for shared,",
   "__shared__ int sheet[8][];": "From left to right: the word for shared,",
   "__shared__ int sheet{8}{9};": "From left to right: the word for shared,"
@@ -1024,6 +1032,8 @@
   "int step = blockDim->y * gridDim->y;": "From left to right: int step = places in",
   "int step = blockDim[y] * gridDim[y];": "From left to right: int step = places in",
   "int step = blockDim.y / gridDim.y;": "From left to right: int step = places in",
-  "int step = gridDim.y * gridIdx.y;": "That says which one. You want how many."
+  "int step = gridDim.y * gridIdx.y;": "That says which one. You want how many.",
+  "int step{blockDim.y * gridDim.y};": "Use = here.",
+  "auto step = blockDim.y * gridDim.y;": "An int, please."
  }
 }
