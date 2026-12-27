@@ -1,7 +1,7 @@
 {
   "title": "The Rust book",
   "final": false,
-  "common_words": ["let", "type", "name", "names", "box", "move", "drop", "match", "field", "path", "future", "text", "number", "whole number", "named", "show", "result"],
+  "common_words": ["let", "type", "name", "names", "box", "move", "drop", "match", "field", "path", "future", "text", "number", "whole number", "named", "show", "result", "for", "as", "if", "while"],
   "chapters": [
     {
       "tier": "beginner",
@@ -27,7 +27,7 @@
         {"id": "intro.tuples", "title": "Two things in one box", "words": 240, "for": ["rs_intro_10"]},
         {"id": "intro.vectors", "title": "A row of moorings", "words": 330, "for": ["rs_intro_05"]},
         {"id": "intro.loops", "title": "Doing it again", "words": 350, "for": []},
-        {"id": "intro.functions", "title": "Recipes with a name", "words": 350, "for": ["rs_intro_08"]},
+        {"id": "intro.functions", "title": "Jobs with a name", "words": 350, "for": ["rs_intro_08"]},
         {"id": "intro.unit", "title": "The semicolon that eats the answer", "words": 230, "for": []},
         {"id": "intro.match", "title": "One value, many cases", "words": 320, "for": ["rs_intro_09"]},
         {"id": "intro.recap", "title": "Recap", "words": 100, "for": []}
