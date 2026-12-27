@@ -1,0 +1,252 @@
+{
+ "beg.program": {
+  "program": ["source-code", "run-program"],
+  "run-order": [],
+  "compiler": []
+ },
+ "beg.printing": {
+  "println": ["print-macro"],
+  "string-literal": ["escape @ intro.text"],
+  "semicolon": ["statement"]
+ },
+ "beg.first-program": {
+  "main-function": [],
+  "braces": [],
+  "comment": []
+ },
+ "beg.variables": {
+  "binding": [],
+  "let": [],
+  "name": [],
+  "keyword": [],
+  "placeholder": ["inline-argument @ intro.text"],
+  "task-words": ["task-given"]
+ },
+ "beg.types": {
+  "type": [],
+  "i32": [],
+  "annotation": ["type-inference"],
+  "f64": [],
+  "bool": ["comparison-result @ intro.branches"]
+ },
+ "beg.changing": {
+  "immutable": [],
+  "mut": [],
+  "assignment": ["compound-assignment"]
+ },
+ "beg.math": {
+  "arithmetic-operator": [],
+  "expression": [],
+  "precedence": []
+ },
+ "beg.decisions": {
+  "condition": [],
+  "comparison": ["equality"],
+  "if-else": ["else-if @ intro.branches"]
+ },
+ "beg.errors": {
+  "compile-error": ["error-code"],
+  "warning": [],
+  "run-time": []
+ },
+ "intro.numbers": {
+  "integer-division": [],
+  "remainder": [],
+  "type-conversion": [],
+  "overflow": ["usize-underflow @ ama.counting"],
+  "literal-suffix": []
+ },
+ "intro.branches": {
+  "logical-operators": [],
+  "if-expression": ["block-value"]
+ },
+ "intro.text": {
+  "macro": ["format-macro @ ama.strings"],
+  "str-slice": []
+ },
+ "intro.tuples": {
+  "tuple": ["tuple-field"],
+  "destructuring": ["tuple-pattern @ mas.pairs"]
+ },
+ "intro.vectors": {
+  "vec": ["empty-vec @ ama.growing", "vec-push @ ama.growing"],
+  "type-argument": [],
+  "index": ["out-of-range"],
+  "panic": [],
+  "debug-format": [],
+  "array": []
+ },
+ "intro.loops": {
+  "for-loop": [],
+  "range": [],
+  "while-loop": ["loop-break"],
+  "running-total": []
+ },
+ "intro.functions": {
+  "function": [],
+  "parameter": ["argument"],
+  "return-value": ["return-type", "early-return @ ama.result"],
+  "function-call": []
+ },
+ "intro.unit": {
+  "unit-type": ["lost-value"],
+  "block-scope": [],
+  "shadowing": []
+ },
+ "intro.match": {
+  "match": ["match-arm", "option-match @ ama.opening"],
+  "pattern": ["or-pattern"],
+  "wildcard": [],
+  "exhaustive-match": []
+ },
+ "ama.growing": {
+  "associated-function": [],
+  "method": ["dot-operator"]
+ },
+ "ama.counting": {
+  "length": [],
+  "usize": []
+ },
+ "ama.strings": {
+  "owned-string": ["to-string", "push-str"],
+  "utf-8": []
+ },
+ "ama.option": {
+  "option": ["no-null"]
+ },
+ "ama.opening": {
+  "if-let": ["let-else"]
+ },
+ "ama.fallback": {
+  "unwrap-or": [],
+  "unwrap": ["expect"],
+  "option-map": []
+ },
+ "ama.first": {
+  "reference": ["shared-borrow @ int.borrowing", "borrow-parameter @ int.borrowing", "dangling-reference @ int.borrow-rules"],
+  "first-element": []
+ },
+ "ama.result": {
+  "result": ["error-value"]
+ },
+ "int.ownership": {
+  "ownership": [],
+  "move": ["moved-from"],
+  "drop": []
+ },
+ "int.copies": {
+  "copy-trait": [],
+  "clone": []
+ },
+ "int.borrowing": {
+  "slice-type": []
+ },
+ "int.exclusive": {
+  "exclusive-borrow": []
+ },
+ "int.borrow-rules": {
+  "borrow-rule": ["loan-end"]
+ },
+ "int.closures": {
+  "closure": [],
+  "capture": [],
+  "move-closure": []
+ },
+ "int.iterators": {
+  "iterator": ["into-iter"],
+  "lazy-iterator": [],
+  "iter-consumer": ["output-annotation"]
+ },
+ "int.map": {
+  "iter-map": ["closure-reference"],
+  "dereference": []
+ },
+ "int.filter": {
+  "iter-filter": ["double-reference"]
+ },
+ "int.fold": {
+  "iter-fold": ["accumulator"]
+ },
+ "exp.structs": {
+  "struct": ["unit-struct"],
+  "field": [],
+  "derive": []
+ },
+ "exp.methods": {
+  "impl-block": [],
+  "self-parameter": [],
+  "constructor-function": []
+ },
+ "exp.enums": {
+  "enum": ["variant"]
+ },
+ "exp.traits": {
+  "trait": ["required-method"],
+  "trait-impl": [],
+  "default-method": []
+ },
+ "exp.generics": {
+  "generic-parameter": [],
+  "monomorphisation": []
+ },
+ "exp.bounds": {
+  "trait-bound": ["where-clause"],
+  "partial-ord": []
+ },
+ "exp.lifetimes": {
+  "lifetime": ["lifetime-elision"],
+  "static-lifetime": []
+ },
+ "exp.own-iterator": {
+  "iterator-trait": [],
+  "associated-type": []
+ },
+ "exp.errors": {
+  "parse": [],
+  "path": [],
+  "question-mark": []
+ },
+ "mas.box": {
+  "stack": [],
+  "heap": [],
+  "box": []
+ },
+ "mas.trait-objects": {
+  "trait-object": [],
+  "fn-trait": []
+ },
+ "mas.rc": {
+  "use-declaration": [],
+  "rc": ["reference-count", "rc-cycle"]
+ },
+ "mas.threads": {
+  "thread": ["join"],
+  "arc": [],
+  "send-sync": [],
+  "mutex": []
+ },
+ "mas.async": {
+  "async-function": [],
+  "future": [],
+  "await": [],
+  "async-runtime": [],
+  "crate": []
+ },
+ "mas.raw-pointers": {
+  "raw-pointer": [],
+  "unsafe-block": []
+ },
+ "mas.ffi": {
+  "ffi": [],
+  "visibility": [],
+  "extern-c": ["no-mangle"]
+ },
+ "mas.pairs": {
+  "iter-zip": ["dot-product"],
+  "enumerate": []
+ },
+ "mas.largest": {
+  "max-by": [],
+  "float-ordering": ["nan"]
+ }
+}
