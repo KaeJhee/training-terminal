@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * The coach texts of the first core questions (docs/v5/LEARNING.md LQ1): cpp_intro_01 to _04 answer the usual
- * slips in plain words instead of with the grader's detail. tests/coach_rows/cpp_core.json holds what learners type:
+ * The coach texts of the first core questions (docs/v5/LEARNING.md LQ1), src/content/coach/<track>.json: they answer
+ * the usual slips in plain words instead of with the grader's detail. tests/coach_rows/core.json holds what learners type:
  *   refused  [question, answer, the text it gets, or '' when the grader's own detail is the right word]
  *
- *   verdict  each of these answers is refused by CppEngine: `coach` changes the text and never the grade
+ *   verdict  each of these answers is refused: `coach` changes the text and never the grade. C++, CUDA and HIP here;
+ *            tests/asks.mjs grades the rows of the other tracks in the page
  *   text     it gets this text, and every text has an answer that gets it
  *   voice    L-38 and L-39 for the texts (at most 25 words a sentence, no banned word)
  *   time     each pattern is quick on a long line (tests/lib/guided_selfcheck.mjs, L-12); build.py lints their form
@@ -18,10 +19,14 @@ import { spawnSync } from 'child_process';
 import { REPO, readTemplate, loadPatternEngines, loadTrackQuestions, loadGuidedEngine, flattenTiers } from './lib/template_extract.mjs';
 
 const tpl = readTemplate();
-const { CppEngine } = loadPatternEngines(tpl), G = loadGuidedEngine(tpl);
-const bank = flattenTiers(loadTrackQuestions(tpl, 'cpp')).map((x) => x.q || x);
-const ROWS = JSON.parse(fs.readFileSync(path.join(REPO, 'tests', 'coach_rows', 'cpp_core.json'), 'utf8')).refused;
-const IDS = ['cpp_intro_01', 'cpp_intro_02', 'cpp_intro_03', 'cpp_intro_04'];
+const { CppEngine, CudaEngine, HipEngine } = loadPatternEngines(tpl), G = loadGuidedEngine(tpl);
+const ENGINES = { cpp: CppEngine, cuda: CudaEngine, hip: HipEngine }, engineOf = (id) => ENGINES[id.split('_')[0]];
+const asked = Object.fromEntries(['cpp', 'cuda', 'hip'].flatMap((t) => flattenTiers(loadTrackQuestions(tpl, t))).map((x) => x.q || x).map((q) => [q.id, q]));
+const tables = Object.assign({}, ...['python', 'sql', 'javascript', 'rust', 'cpp', 'cuda', 'hip'].map((t) => JSON.parse(fs.readFileSync(path.join(REPO, 'src', 'content', 'coach', t + '.json'), 'utf8'))));
+const bank = Object.entries(tables).map(([id, coach]) => ({ ...asked[id], id, coach }));
+const ROWS = JSON.parse(fs.readFileSync(path.join(REPO, 'tests', 'coach_rows', 'core.json'), 'utf8')).refused;
+const IDS = ['cpp_intro_01', 'cpp_intro_02', 'cpp_intro_03', 'cpp_intro_04',
+  ...['py', 'sql', 'js', 'rs', 'cuda', 'hip'].flatMap((t) => [1, 2, 3, 4, 5].map((n) => `${t}_intro_0${n}`))];
 // 7.3, without the words that these questions explain
 const BANNED = /\b(simply|obviously|easy|trivial|of course|incorrect|invalid|syntax|expression|parameter|instantiate|stdout|token|string|just)\b/i;
 
@@ -30,7 +35,7 @@ function check(questions, rows) {
   for (const id of IDS) if (!by[id].coach) out.push(`[LQ1] ${id} has no coach texts`);
   for (const [id, input, want] of rows) {
     const q = by[id], got = G._coach(q, input);
-    if (CppEngine.grade(input, q).ok) out.push(`[verdict] ${id}: ${JSON.stringify(input)} is right, so it needs no coach`);
+    if (engineOf(id) && engineOf(id).grade(input, q).ok) out.push(`[verdict] ${id}: ${JSON.stringify(input)} is right, so it needs no coach`);
     if (got !== want) out.push(`[text] ${id}: ${JSON.stringify(input)} gets ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
     used.add(id + got);
   }

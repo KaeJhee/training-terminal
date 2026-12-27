@@ -4,22 +4,25 @@
   "common_words": ["bit", "event", "field"],
   "chapters": [
     {"tier": "beginner", "sections": [
-      {"id": "beg.gpu", "title": "Why anyone wants a GPU", "words": 190, "for": []},
+      {"id": "beg.why-gpu", "title": "Why anyone wants a GPU", "words": 190, "for": []},
       {"id": "beg.hip", "title": "HIP, ROCm and the other firm", "words": 200, "for": []},
-      {"id": "beg.arrays", "title": "Numbers in a row", "words": 190, "for": []},
+      {"id": "beg.rows", "title": "Numbers in a row", "words": 230, "for": []},
       {"id": "beg.pointers", "title": "Where the row starts", "words": 210, "for": []},
-      {"id": "beg.kernels", "title": "One instruction for everyone", "words": 230, "for": []},
+      {"id": "beg.kernel", "title": "One instruction for everyone", "words": 230, "for": []},
       {"id": "beg.blocks", "title": "Stands and the ground", "words": 170, "for": []},
       {"id": "beg.launch", "title": "Two sides, one launch", "words": 220, "for": []},
-      {"id": "beg.index", "title": "Which card is mine?", "words": 290, "for": []},
+      {"id": "beg.who-am-i", "title": "Which stand, which place?", "words": 200, "for": []},
+        {"id": "beg.own-place", "title": "Which card is mine?", "words": 220, "for": []},
       {"id": "beg.waves", "title": "Sixty-four move as one", "words": 190, "for": []},
       {"id": "beg.recap", "title": "Recap", "words": 90, "for": []}
     ]},
     {"tier": "introductory", "sections": [
-      {"id": "intro.memory", "title": "Room on the other side", "words": 280, "for": []},
+      {"id": "intro.bytes", "title": "How much room is a number?", "words": 170, "for": []},
+        {"id": "intro.memory", "title": "Room on the other side", "words": 240, "for": []},
       {"id": "intro.errors", "title": "Every call reports back", "words": 260, "for": ["hip_intro_01", "hip_intro_05"]},
       {"id": "intro.copying", "title": "Cards over, cards back", "words": 180, "for": []},
-      {"id": "intro.helpers", "title": "A sum for both sides", "words": 230, "for": ["hip_intro_09"]},
+      {"id": "intro.helpers", "title": "A sum for both sides", "words": 170, "for": []},
+        {"id": "intro.last-stand", "title": "The last stand is half empty", "words": 220, "for": ["hip_intro_09"]},
       {"id": "intro.launching", "title": "The long way to launch", "words": 250, "for": ["hip_intro_02"]},
       {"id": "intro.waiting", "title": "Did it go well?", "words": 200, "for": ["hip_intro_06"]},
       {"id": "intro.pinned", "title": "A crate nailed down", "words": 230, "for": ["hip_intro_03", "hip_intro_10"]},
@@ -33,7 +36,7 @@
       {"id": "ama.managed", "title": "One pointer for both sides", "words": 180, "for": ["hip_ama_04"]},
       {"id": "ama.symbols", "title": "A notice on every wall", "words": 200, "for": ["hip_ama_08"]},
       {"id": "ama.lds", "title": "The whiteboard of the block", "words": 280, "for": ["hip_ama_05"]},
-      {"id": "ama.waves", "title": "Rows in the stand", "words": 270, "for": ["hip_ama_01", "hip_ama_06", "hip_ama_10"]},
+      {"id": "ama.waves", "title": "Benches in the stand", "words": 270, "for": ["hip_ama_01", "hip_ama_06", "hip_ama_10"]},
       {"id": "ama.atomics", "title": "The turnstile", "words": 200, "for": ["hip_ama_09"]},
       {"id": "ama.recap", "title": "Recap", "words": 90, "for": []}
     ]},
@@ -41,10 +44,10 @@
       {"id": "int.lds-budget", "title": "How big is the whiteboard?", "words": 240, "for": ["hip_int_01", "hip_int_02"]},
       {"id": "int.shuffles", "title": "Your neighbour's card", "words": 250, "for": ["hip_int_09"]},
       {"id": "int.reduction", "title": "Sixty-four numbers, six steps", "words": 280, "for": ["hip_int_03"]},
-      {"id": "int.votes", "title": "Asking the row and the stand", "words": 230, "for": ["hip_int_04", "hip_int_05"]},
+      {"id": "int.votes", "title": "Asking the bench and the stand", "words": 230, "for": ["hip_int_04", "hip_int_05"]},
       {"id": "int.trades", "title": "Swap with a partner", "words": 190, "for": []},
       {"id": "int.hipify", "title": "What the robot leaves behind", "words": 250, "for": ["hip_int_06"]},
-      {"id": "int.renamed", "title": "Names that break the rule", "words": 170, "for": ["hip_int_10"]},
+      {"id": "int.renamed", "title": "Old names and new names", "words": 170, "for": ["hip_int_10"]},
       {"id": "int.properties", "title": "A GPU in one form", "words": 230, "for": ["hip_int_07", "hip_int_08"]},
       {"id": "int.recap", "title": "Recap", "words": 90, "for": []}
     ]},
@@ -56,20 +59,20 @@
       {"id": "exp.and-or", "title": "Both, or at least one", "words": 260, "for": ["hip_exp_09"]},
       {"id": "exp.ranks", "title": "How many before me?", "words": 210, "for": ["hip_exp_04"]},
       {"id": "exp.leader", "title": "The lowest lane speaks", "words": 200, "for": ["hip_exp_05", "hip_exp_08"]},
-      {"id": "exp.host-waves", "title": "Counting rows from the office", "words": 140, "for": ["hip_exp_10"]},
+      {"id": "exp.host-waves", "title": "Counting benches from the office", "words": 140, "for": ["hip_exp_10"]},
       {"id": "exp.pitch", "title": "Rows with a little air", "words": 190, "for": ["hip_exp_07"]},
       {"id": "exp.recap", "title": "Recap", "words": 90, "for": []}
     ]},
     {"tier": "master", "sections": [
       {"id": "mas.aggregation", "title": "One trip to the tea hut", "words": 250, "for": ["hip_mas_01"]},
-      {"id": "mas.scan", "title": "Running totals along the row", "words": 230, "for": ["hip_mas_08"]},
+      {"id": "mas.scan", "title": "Running totals along the bench", "words": 230, "for": ["hip_mas_08"]},
       {"id": "mas.calls", "title": "Same scarf, same group", "words": 210, "for": ["hip_mas_06", "hip_mas_07"]},
       {"id": "mas.templates", "title": "A kernel with blanks", "words": 180, "for": ["hip_mas_02"]},
       {"id": "mas.tiles", "title": "Groups with a name", "words": 200, "for": ["hip_mas_03"]},
       {"id": "mas.tile-votes", "title": "Votes with a rank", "words": 230, "for": ["hip_mas_04"]},
       {"id": "mas.lds-launch", "title": "Two squares on one whiteboard", "words": 160, "for": ["hip_mas_09"]},
       {"id": "mas.hand-port", "title": "Finish the port by hand", "words": 250, "for": ["hip_mas_05"]},
-      {"id": "mas.fences", "title": "First the board, then the whistle", "words": 270, "for": ["hip_mas_10"]},
+      {"id": "mas.fences", "title": "First the scoreboard, then the whistle", "words": 270, "for": ["hip_mas_10"]},
       {"id": "mas.recap", "title": "Recap, and goodbye", "words": 130, "for": []}
     ]}
   ]

@@ -242,13 +242,71 @@ RETURN_BAD = [
     ('rs_exp_08', 'impl Accumulator { return fn add(&mut self, x: f64) { self.total += x; } }', 'structure mismatch'),
 ]
 
+# The other way round, and what no pass may swallow (v5 second blast). `a < b` reads as `b > a` where both
+# are plain operands. The mirrored `else` is not the same: a NaN takes the other branch.
+FLIP_OK = [
+    ('rs_intro_07', 'if 1000 < cost { println!("High"); } else { println!("Low"); }'),
+    ('rs_int_05', 'let positive = weights.iter().filter(|&&w| 0.0 < w).count();'),
+    ('rs_int_05', 'let positive = weights.iter().filter(|w| 0.0 < **w).count();'),
+    ('rs_int_09', 'let high = scores.iter().filter(|&&s| 0.5 < s).count();'),
+    ('rs_exp_07', 'fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if b < a { a } else { b } }'),
+    ('rs_exp_09', 'impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<usize> { if self.max > self.current { let e = self.current; self.current += 1; Some(e) } else { None } } }'),
+    ('rs_mas_07', 'pub extern "C" fn relu(x: f64) -> f64 { if 0.0 < x { x } else { 0.0 } }'),
+    ('rs_mas_04', 'use std::rc::{Rc, Weak}; let table = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);'),
+]
+
+FLIP_BAD = [
+    ('rs_intro_07', 'if 1000 > cost { println!("High"); } else { println!("Low"); }', None, 'asks the opposite'),
+    ('rs_intro_07', 'if 1000 <= cost { println!("High"); } else { println!("Low"); }', None, 'lets 1000 in'),
+    ('rs_intro_07', 'if 1000 < < cost { println!("High"); } else { println!("Low"); }', None),
+    ('rs_int_05', 'let positive = weights.iter().filter(|w| 0.0 < *w).count();', None),
+    ('rs_int_05', 'let positive = weights.iter().filter(|&&w| 0 < w).count();', None),
+    ('rs_exp_07', 'fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { if a < b { b } else { a } }', None, 'with a NaN it hands back a, not b'),
+    ('rs_mas_07', 'pub extern "C" fn relu(x: f64) -> f64 { if x <= 0.0 { 0.0 } else { x } }', None, 'a NaN comes back as NaN, not as 0.0'),
+    ('rs_intro_04', 'println!("Shop open"};', 'a bracket has no partner'),
+    ('rs_intro_07', 'if cost > 1000 { println!("High"] } else { println!("Low") }', 'a bracket has no partner'),
+    ('rs_exp_04', "struct Doc<'a> { type: &'a str }", 'structure mismatch'),
+    ('rs_exp_05', 'fn same_type<T>(a: T, b: T) -> (T, T) where =T: Copy { (a, b) }', None),
+    ('rs_mas_04', 'use std::sync::Rc; let table = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);', 'structure mismatch'),
+    ('rs_mas_05', 'use std::*sync::Arc; let weights = Arc::new(vec![0.5, 0.6]);', 'structure mismatch'),
+]
+
+# A comma in front of `]` ends a list of values. In a type, in an index and around an attribute it is no Rust.
+# `return` hands back one value: in front of an `if` that more lines follow, it is another program.
+EPOCH = 'impl Iterator for EpochIter { type Item = usize; fn next(&mut self) -> Option<usize> { %s } }'
+COMMA_OK = [
+    ('rs_mas_04', 'use std::rc::Rc; let table = Rc::new(vec![0.1, 0.2,]); let table_ref = Rc::clone(&table);'),
+    ('rs_intro_05', 'let values: Vec<i32> = vec![1, 2, 3,];'),
+    ('rs_intro_08', 'pub(self) fn double(x: i32,) -> i32 { x * 2 }'),
+    ('rs_mas_08', 'let layers: Vec<Box<dyn Fn(f64) -> f64>> = vec![Box::new(|x| x * 2.0),];'),
+    ('rs_exp_09', EPOCH % 'if self.current >= self.max { return None; } self.current += 1; return Some(self.current - 1);'),
+    ('rs_exp_07', 'fn larger<T: Copy + PartialOrd>(a: T, b: T) -> T { return if a > b { a } else { b } }'),
+]
+COMMA_BAD = [
+    ('rs_int_01', 'fn count(items: &[i32,]) -> usize { items.len() }', None),
+    ('rs_int_01', 'fn count(items: &[i32, ]) -> usize { items.len() }', None),
+    ('rs_intro_08', 'pub(crate,) fn double(x: i32) -> i32 { x * 2 }', None),
+    ('rs_intro_08', 'pub(cra,te) fn double(x: i32) -> i32 { x * 2 }', None),
+    ('rs_exp_04', "struct Doc<'a> { pub(creat) text: &'a str }", None),
+    ('rs_mas_04', 'use std::rc::{,Rc}; let table = Rc::new(vec![0.1, 0.2]); let table_ref = Rc::clone(&table);', None),
+    ('rs_mas_07', '#[no_mangle,] pub extern "C" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }', None),
+    ('rs_mas_07', '#[unsafe(no_mangle,)] pub extern "C" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }', None),
+    ('rs_mas_07', '#[unsafe(no_mangle ,)] pub extern "C" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }', None),
+    ('rs_mas_07', '# [ unsafe ( no_mangle, ) ] pub extern "C" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }', None),
+    ('rs_intro_08', 'pub ( crate, ) fn double(x: i32) -> i32 { x * 2 }', None),
+    ('rs_mas_07', '#[unsafe(no_mangle),] pub extern "C" fn relu(x: f64) -> f64 { if x > 0.0 { x } else { 0.0 } }', None),
+    ('rs_intro_05', 'let values: Vec<i32> = vec![1, 2, 3,,];', None),
+    ('rs_exp_09', EPOCH % 'return if self.current >= self.max { return None; } self.current += 1; Some(self.current - 1)', None),
+    ('rs_exp_09', EPOCH % 'if self.current >= self.max { return None; } return self.current += 1; Some(self.current - 1)', None),
+]
+
 CASES = (
     BASIC
     + [(q, s, True, None) for q, s in CORPUS_OK]
     + [(q, s, False, m, why) for q, s, m, why in CORPUS_INTENTIONAL]
     + [(q, s, False, m) for q, s, m in CORPUS_BAD]
-    + [c if len(c) > 2 else (*c, True, None) for c in LEX_OK + RETURN_OK]
-    + [(q, s, False, *rest) for q, s, *rest in LEX_BAD + RETURN_BAD]
+    + [c if len(c) > 2 else (*c, True, None) for c in LEX_OK + RETURN_OK + FLIP_OK + COMMA_OK]
+    + [(q, s, False, *rest) for q, s, *rest in LEX_BAD + RETURN_BAD + FLIP_BAD + COMMA_BAD]
 )
 
 

@@ -1,0 +1,22 @@
+{
+  "sql_am_10": {"names":["bracket"]},
+  "sql_int_05": {"asks":["LEFT JOIN","\\bLEFT\\b"]},
+  "sql_exp_01": {"asks":["a window function: RANK() with OVER","\\bOVER\\b"]},
+  "sql_exp_04": {"asks":["ROW_NUMBER()","\\bROW_NUMBER\\b"],"names":["rn"]},
+  "sql_exp_05": {"asks":["DENSE_RANK()","\\bDENSE_RANK\\b"],"names":["jobs","drnk"]},
+  "sql_exp_06": {"names":["within_rank"]},
+  "sql_exp_07": {"names":["phone_display"]},
+  "sql_exp_08": {"asks":["UNION without ALL, so that each name comes once","\\bUNION\\b(?!\\W+ALL\\b)"],"names":["person"]},
+  "sql_exp_09": {"asks":["SUM with CASE WHEN inside its brackets","\\bSUM\\W+CASE\\b"]},
+  "sql_exp_10": {"asks":["EXISTS","\\bEXISTS\\b"]},
+  "sql_mas_01": {"names":["job_count"]},
+  "sql_mas_02": {"asks":["two CTEs, first rev and then avg_rev","\\bWITH\\W+(RECURSIVE\\W+)?rev\\b[\\s\\S]*,\\W*avg_rev\\b\\W*(avg_rev\\W+)?AS\\b"],"names":["revenue","avg_rev"]},
+  "sql_mas_03": {"names":["a_id","b_id"]},
+  "sql_mas_04": {"asks":["SUM with OVER","\\bSUM\\b[^;]*\\bOVER\\b"],"names":["running_total"]},
+  "sql_mas_05": {"asks":["NTILE","\\bNTILE\\b"],"names":["quartile"]},
+  "sql_mas_06": {"asks":["a subquery: a SELECT in round brackets","\\(\\W*SELECT\\b"]},
+  "sql_mas_07": {"asks":["a CTE that uses itself behind UNION ALL","\\bWITH\\b[\\s\\S]*\\bUNION\\b"],"names":["n"]},
+  "sql_mas_08": {"asks":["SUM with CASE WHEN inside its brackets","\\bSUM\\W+CASE\\b"],"names":["open_count","inprogress_count","completed_count"]},
+  "sql_mas_09": {"asks":["SUM with OVER","\\bSUM\\b[^;]*\\bOVER\\b"],"names":["percent_of_total"]},
+  "sql_mas_10": {"names":["total_spent"]}
+}

@@ -19,7 +19,7 @@ A short threat model, so that nobody guesses. It says what matters here and also
 
 | Threat | Defence |
 |---|---|
-| A share code or JSON file from a stranger | Untrusted input, checked before anything is saved. Share code: length, alphabet, CRC, version, count, set tag, canonical form. JSON file: rebuilt from the known fields (no length cap, no checksum). Messages never echo a share code |
+| A share code or JSON file from a stranger | Untrusted input, checked before anything is saved. Share code: length, alphabet, CRC, version, count, set tag, canonical form. JSON file: at most 262,144 characters (the largest honest export is below 10,000), rebuilt from the known fields (no checksum). Messages never echo a share code |
 | Script injection through text | Hints and share codes are shown with `textContent` or in the terminal. The activity list and ticker use `innerHTML` with every value passed through `esc()`. The CSP allows only our one hashed inline script; no inline handlers |
 | A changed file at the CDN | Pyodide is pinned to one version, its five files are checked against stored hashes, and while it starts any other file from its folder is refused |
 | A changed vendored file | `vendor/MANIFEST.json`; `build.py --check` fails on a one-byte change |

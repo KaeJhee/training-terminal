@@ -25,7 +25,7 @@ let graded = 0;
 /** The throwaway question of R81. `given` goes to the engine as the prelude. */
 export function cellQuestion(d) {
   return { id: '_book', ctx: { ...d.ctx, ...(d.given.length ? { prelude: d.given.join('\n') } : {}) },
-    assertion: { type: 'pattern', structure: d.key, ...(d.accept.length ? { structure_alts: d.accept } : {}), ...(d.needs ? { required: d.needs } : {}), ...(d.closures ? { closure_types: d.closures } : {}) } };
+    assertion: { type: 'pattern', structure: d.key, ...(d.accept.length ? { structure_alts: d.accept } : {}), ...(d.needs ? { required: d.needs } : {}), ...(d.free ? { free_names: d.free } : {}), ...(d.closures ? { closure_types: d.closures } : {}) } };
 }
 
 /** What a cell shows for a wrong answer: the first coach line that fits, else `miss`, else the engine. */

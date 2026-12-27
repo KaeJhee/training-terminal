@@ -183,7 +183,7 @@
     },
     {
       "id": "hip_bx_18", "group": "numbers", "fmt": "predict", "concepts": ["data-row", "pointer"], "assumes": [],
-      "prompt": "int* bolts says where a row starts, and the row holds 20, 5 and 7. Which number ends up in both? Type only the number.",
+      "prompt": "int* bolts says where a row starts, and the row holds 20, 5 and 7. Which number ends up in the box called both? Type only the number.",
       "code": ["int both = bolts[0] + bolts[2];"],
       "expect": "27",
       "why": "Place 0 holds the 20 and place 2 holds the 7. The 5 stands between them, at place 1.",
@@ -224,10 +224,10 @@
     {
       "id": "hip_bx_22", "group": "kernels", "fmt": "fill_gap", "concepts": ["kernel"], "assumes": ["pointer", "data-row", "global"],
       "prompt": "This kernel should put a 0 into the first place of the row that it takes. Which name is missing in the body?",
-      "code": ["__global__ void clear(int* bays) {", "    [[1]][0] = 0;", "}"],
+      "code": ["__global__ void zero_out(int* bays) {", "    [[1]][0] = 0;", "}"],
       "blanks": [{"accept": ["bays"], "label": "the name of the pointer"}],
       "why": "What a kernel takes has a name between the ( ). The body uses that name to reach the row.",
-      "run": {"post": ["int main() {", "int row[] = {5, 5};", "clear<<<1, 1>>>(row);", "std::cout << row[0] << row[1];", "}"], "stdout": "05"}
+      "run": {"post": ["int main() {", "int row[] = {5, 5};", "zero_out<<<1, 1>>>(row);", "std::cout << row[0] << row[1];", "}"], "stdout": "05"}
     },
     {
       "id": "hip_bx_23", "group": "kernels", "fmt": "choose", "concepts": ["global"], "assumes": ["kernel", "launch-read"],
@@ -274,7 +274,7 @@
     },
     {
       "id": "hip_bx_27", "group": "teams", "fmt": "choose", "concepts": ["block", "grid"], "assumes": ["thread"],
-      "prompt": "Three blocks belong to one grid. Which list can be the numbers of their threads?",
+      "prompt": "Three blocks belong to one grid. Which list can say how many threads each block has?",
       "options": [
         {"text": "32, 64 and 128"},
         {"text": "96, 96 and 96", "ok": true},

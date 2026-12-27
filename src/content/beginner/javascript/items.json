@@ -110,7 +110,7 @@
       "fmt": "fill_gap",
       "concepts": ["console-log"],
       "assumes": ["string-literal"],
-      "prompt": "This line should show Lights on, but two small pieces are missing. Gap 1 is a word, gap 2 is one mark. Fill the two gaps.",
+      "prompt": "This line should show the words Lights on, but two small pieces are missing. Gap 1 is a word, gap 2 is one mark. Fill the two gaps.",
       "code": ["console.[[1]]('Lights on'[[2]]"],
       "blanks": [
         {

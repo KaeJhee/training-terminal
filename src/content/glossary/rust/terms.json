@@ -73,8 +73,7 @@
   "type-argument": [],
   "index": ["out-of-range"],
   "panic": [],
-  "debug-format": [],
-  "array": []
+  "debug-format": []
  },
  "intro.loops": {
   "for-loop": [],
@@ -119,11 +118,10 @@
  },
  "ama.fallback": {
   "unwrap-or": [],
-  "unwrap": ["expect"],
-  "option-map": []
+  "unwrap": ["expect"]
  },
  "ama.first": {
-  "reference": ["shared-borrow @ int.borrowing", "borrow-parameter @ int.borrowing", "dangling-reference @ int.borrow-rules"],
+  "reference": ["shared-borrow @ int.borrowing", "borrow-parameter @ int.borrowing", "dangling-reference @ exp.lifetimes"],
   "first-element": []
  },
  "ama.result": {
@@ -139,7 +137,8 @@
   "clone": []
  },
  "int.borrowing": {
-  "slice-type": []
+  "slice-type": [],
+  "array": []
  },
  "int.exclusive": {
   "exclusive-borrow": []
@@ -150,7 +149,8 @@
  "int.closures": {
   "closure": [],
   "capture": [],
-  "move-closure": []
+  "move-closure": [],
+  "option-map": []
  },
  "int.iterators": {
   "iterator": ["into-iter"],
