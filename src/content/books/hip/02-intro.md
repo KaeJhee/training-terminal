@@ -29,13 +29,13 @@ Tim's slip is a popular one. The compiler does not object, because a count and a
 prompt: There should be room for 1,000 floats. Which line is to blame?
 code:
   int n = 1000;
-  size_t each = sizeof(float);
+  size_t one = sizeof(float);
   size_t bytes = n;
   std::cout << bytes;
 answer: 3
 why: That is room for 250 floats. The other 750 stand in the rain.
 because: danger
-fixed: size_t bytes = n * each;
+fixed: size_t bytes = n * one;
 ```
 
 You can now turn a number of values into a number of bytes.
@@ -86,9 +86,9 @@ step: A pointer in the office. It points nowhere.
   box d_shade float* nullptr
   lane device "no room yet" wait
 step: hipMalloc gets the address of that pointer, and the number of bytes.
-  box d_shade float* nullptr read
+  box d_shade float* nullptr
   lane device "asked for 4000 bytes" new
-step: The device has made room. Nobody promises what is in it.
+step: The device has made room, here its start. Nobody promises what is in it.
   box d_shade float* nullptr
   row room ? ? ? ?
 step: Now the call writes into our pointer. It points to the start of the room.
@@ -142,7 +142,7 @@ fill: Room for 80 bytes.
     HIP_CHECK(
         hipMalloc([[1]]d_heads, 80));
   blank: & | one sign
-  wrong: * => We want the address of the pointer. That is another sign.
+  wrong: * => We want the address. That is another sign.
   why: & gives the address of the pointer, so the call can fill it.
 choose: What is in the new room right after `hipMalloc`?
   ( ) Zeros | Perhaps, but nobody promises that.
@@ -232,12 +232,12 @@ choose: What does `(void)` in front of a call say?
   ( ) The call returns nothing | It does return a status. You drop it.
   ( ) Do not make this call | The call is made.
 spot: Whose status does nobody read?
-  given: int* d_heads = nullptr;
+  given: int* heads = nullptr;
   code:
     HIP_CHECK(
-        hipMalloc(&d_heads, 80));
+      hipMalloc(&heads, 80));
     hipDeviceSynchronize();
-    HIP_CHECK(hipFree(d_heads));
+    HIP_CHECK(hipFree(heads));
   answer: 3
   why: It returns a status like the others, and nobody looks.
   because: warning
@@ -312,9 +312,9 @@ given:
   float* d_loud = nullptr;
 code:
   HIP_CHECK(hipMemcpy(
-      d_loud, h_loud,
-      1000 * sizeof(float),
-      hipMemcpyDeviceToHost));
+    d_loud, h_loud,
+    1000 * sizeof(float),
+    hipMemcpyDeviceToHost));
 answer: 2
 why: Where to comes first, and that is the host.
 because: danger
@@ -376,8 +376,8 @@ spot: Tim wants to send h_loud to the GPU.
     float* d_loud = nullptr;
   code:
     HIP_CHECK(hipMemcpy(
-        h_loud, d_loud, 16,
-        hipMemcpyHostToDevice));
+      h_loud, d_loud, 16,
+      hipMemcpyHostToDevice));
   answer: 2
   why: The target is d_loud, and the target comes first.
   because: danger
@@ -530,9 +530,9 @@ given:
   int n = 1000;
 code:
   int before =
-      blockIdx.x * blockDim.x;
+    blockIdx.x * blockDim.x;
   int my_card =
-      before + threadIdx.x;
+    before + threadIdx.x;
   out[my_card] = 1;
 answer: 5
 why: For 24 of the threads, my_card is 1000 or more.
@@ -626,8 +626,8 @@ given:
 code:
   cheer<<<4, 64>>>(d, n);
   hipLaunchKernelGGL(cheer,
-      dim3(4), dim3(64), 0, 0,
-      (d, n));
+    dim3(4), dim3(64), 0, 0,
+    (d, n));
 answer: 4
 why: In brackets of their own, the two count as one. The kernel wants two.
 because: stops elsewhere
@@ -719,16 +719,16 @@ hipError_t report =
 ```widget scene id=ask-then-wait
 title: Launch, ask, wait
 step: The host launches, and does not wait.
-  lane host "launch" write
+  lane host "launches"
   lane device "has an order" new
 step: The host asks. Accepted. More is not known yet.
   lane host "hipGetLastError" read
   lane device "at work"
-step: Now the host waits.
-  lane host "hipDeviceSynchronize" wait
+step: hipDeviceSynchronize: now the host waits.
+  lane host "until it is done" wait
   lane device "at work"
 step: The kernel is done, and the host goes on.
-  lane host "reads the status" read
+  lane host "reads the status"
   lane device "done"
 ```
 
@@ -780,14 +780,15 @@ Ordinary memory of the host is such a crate. The operating system may move it ab
 title: Two ways to the GPU
 step: An ordinary row. It may be moved at any time.
   row ordinary 1 0 1
+  row "HIP's own" _ _ _
   row device ? ? ?
 step: So the bytes often go into a nailed-down row of HIP's own first.
   row ordinary 1!read 0!read 1!read
-  row helper 1!new 0!new 1!new
+  row "HIP's own" 1!new 0!new 1!new
   row device ? ? ?
 step: Then they go to the GPU. Two copies.
   row ordinary 1 0 1
-  row helper 1!read 0!read 1!read
+  row "HIP's own" 1!read 0!read 1!read
   row device 1!new 0!new 1!new
 step: With a pinned row of your own, one copy is enough.
   row pinned 1!read 0!read 1!read
@@ -899,12 +900,12 @@ step: Waves of 64.
   tile "wave 0" "threads 0 to 63"
   tile "wave 1" "threads 64 to 127"
 step: Thread 68 is in the second wave. That one starts with thread 64.
-  row "wave 1" 64 65 66 67 68!read
+  row "its wave" 64 65 66 67 68!read
 step: Four places on. Thread 68 is lane 4.
-  row "wave 1" 64 65 66 67 68!read
+  row "its wave" 64 65 66 67 68!read
   expr 68 % 64 is {4}
 step: With waves of 32, it is in the third wave. Lane 4 again, by luck.
-  row "wave 2" 64 65 66 67 68!read
+  row "its wave" 64 65 66 67 68!read
   expr 68 % 32 is {4}
 ```
 

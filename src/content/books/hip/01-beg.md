@@ -208,13 +208,14 @@ With `const` in front, the compiler holds you to your word.
 title: Tim breaks a promise
 prompt: Which line does the compiler refuse?
 code:
-  void look(const float* shade) {
+  void look(
+      const float* shade) {
     float first = shade[0];
     shade[0] = 0.5f;
   }
-answer: 3
+answer: 4
 why: It writes through a pointer that promised only to look.
-why 2: Looking is allowed.
+why 3: Looking is allowed.
 ```
 
 You can now read `float* shade` and `shade[2]` out loud, and you know what `const` promises.
@@ -233,8 +234,8 @@ predict: What does this print?
   why: Start at place 0 and go three places on.
 spot: Which line does the compiler refuse?
   code:
-    void copy_first(const int* from,
-                    int* to) {
+    void copy(const int* from,
+              int* to) {
       to[0] = from[0];
       from[1] = to[0];
     }
@@ -440,7 +441,7 @@ step: The device has nothing to do.
   lane host "gets the cards ready"
   lane device "quiet" wait
 step: The host hands the kernel over.
-  lane host "launches fade_all" write
+  lane host "launches fade_all"
   lane device "has an order" new
 step: The host goes straight on. The threads have only begun.
   lane host "on the next line"
@@ -679,14 +680,15 @@ prompt: Some cards stay blank. Which line is to blame?
 given: int* cards = nullptr;
 code:
   int stand = blockIdx.x;
-  int before = stand * gridDim.x;
+  int before =
+    stand * gridDim.x;
   int my_card =
-      before + threadIdx.x;
+    before + threadIdx.x;
   cards[my_card] = my_card;
-answer: 2
+answer: 3
 why: To skip a block, you need its size.
 because: danger
-fixed: int before = stand * blockDim.x;
+fixed: stand * blockDim.x;
 ```
 
 If a picture comes out with holes, or with cards that keep changing, look at this line first. It is in nearly every kernel, and a slip here is quiet.
@@ -737,13 +739,13 @@ step: A block of 192 threads. The GPU cuts it into waves of 64.
   tile "wave 1" "threads 64 to 127" new
   tile "wave 2" "threads 128 to 191" new
 step: Wave 0 begins. All its 64 threads do line 1 in one movement.
-  lane "wave 0" "line 1" moved
+  lane "wave 0" "line 1" new
   lane "wave 1" "not yet" wait
   lane "wave 2" "not yet" wait
 step: Now wave 2 is ahead. Nobody promises who goes first.
   lane "wave 0" "line 1"
   lane "wave 1" "not yet" wait
-  lane "wave 2" "line 2" moved
+  lane "wave 2" "line 2" new
 step: In the end every wave has done every line, and the block is finished.
   lane "wave 0" "done"
   lane "wave 1" "done"
