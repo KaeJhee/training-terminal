@@ -450,7 +450,7 @@ class Gpu(Compiled):
     PRINT = 'std::cout << std::boolalpha << %s << "\\n";'
     # Code that stands on its own in a file: functions, types, macros and constants. The rest goes in a function.
     OWN_FILE = re.compile(r'^\s*(?:#|(?:template|struct|class|enum|using|typedef|constexpr|static|inline|__\w+__)\b)')
-    ON_CARD = re.compile(r'\b(?:threadIdx|blockIdx|blockDim|gridDim|__\w+(?:__|_sync)?\s*\(|atomic[A-Z]\w+)')
+    ON_CARD = re.compile(r'\b(?:threadIdx|blockIdx|blockDim|gridDim|__\w+(?:__|_sync)?\s*\(|atomic[A-Z]\w+|cg::\w+)')
     LAUNCH = re.compile(r'(\w+(?:<[^<>;]*>)?)\s*<<<([^;]*?)>>>\s*(\([^;]*\));')
 
     def __init__(self, args, recorded):
