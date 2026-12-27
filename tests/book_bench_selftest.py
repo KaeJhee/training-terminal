@@ -205,8 +205,8 @@ def gpu(track, card):
         ('cell in a kernel', True, f'```widget cell id=aa\ntask: Do it.\nctx: fn __global__ void k(int* t)\nkey: int i = threadIdx.x;\ncoach: ^4 => No.\nmiss: No.\n```'),
         ('cell in a kernel that does not compile', False, f'```widget cell id=aa\ntask: Do it.\nctx: fn __global__ void k(int* t)\nkey: int i = threadIdx.q;\ncoach: ^4 => No.\nmiss: No.\n```'),
         ('two blocks', True, block('__global__ void five(int* t) { t[blockIdx.x * blockDim.x + threadIdx.x] = blockIdx.x; }', show.replace('<<<1, 4>>>', '<<<2, 2>>>'), '0 0 1 1')),
-        (f'a {card} and its shuffle', True, block('__global__ void five(int* t) { t[threadIdx.x] = '
-         + ('__shfl_down_sync(0xffffffff, (int)threadIdx.x, 1); }' if track == 'cuda' else '__shfl_down((int)threadIdx.x, 1); }'), show.replace('<<<1, 4>>>', '<<<1, 4>>>'), '1 2 3 3')),
+        (f'a {card} and its shuffle', True, block('__global__ void five(int* t) {\n  int me = threadIdx.x;\n  t[me] = '
+         + ('__shfl_down_sync(~0u, me, 1);' if track == 'cuda' else '__shfl_down(me, 1);') + '\n}', show, '1 2 3 3')),
     ]
 
 
