@@ -55,7 +55,7 @@ A box like `tally`, which collects one value after the other, is called an [[acc
 
 Give `i` the job of an index, and the loop walks along an array. It starts at 0, because the rooms do. It goes on while `i < bells.length`.
 
-Write `<=` there, and you ask for one room too many. That slip has a name, [[off-by-one|off by one]], because everybody makes it. When a loop gives a strange answer, look at its first and its last round.
+Write `<=` there, and you ask for one room too many. That mistake has a name, [[off-by-one|off by one]], because everybody makes it. When a loop gives a strange answer, look at its first and its last round.
 
 ```widget predict id=less-or-most
 title: How many rounds?
@@ -384,7 +384,7 @@ step: There is only one value to return. So the curly brackets go, and return go
   expr const up_d = n => {n + 1}
 ```
 
-The second way is called a [[function-expression|function expression]]. All four do the same work here. An arrow is a little different in one respect, and that waits in <<sec:javascript:exp.classes|chapter 5>>.
+The second way is called a [[function-expression|function expression]]. All four do the same work here. There is one difference that matters, and it waits in <<sec:javascript:exp.classes|chapter 5>>.
 
 One plain parameter needs no round brackets. Two do, `(a, b) => a + b`, and so does none at all: `() => 'Ding'`.
 
@@ -898,7 +898,7 @@ choose: The array is empty, and there is no start value. What happens?
   (x) The program stops with an error | Yes. There is nothing to start with.
 choose: What does your function have to return?
   (x) The new running value | Yes. The next round gets it.
-  ( ) The next element | reduce fetches that by itself.
+  ( ) The next element | reduce finds that by itself.
   ( ) true or false | That is what filter wants.
 ```
 
@@ -1378,7 +1378,7 @@ hint: 301 plus something.
 
 ### One lamp
 
-Behind the desk hangs the key board, with five hooks and a lamp above each. When a guest rings, one lamp lights up. The others stay dark.
+Behind the desk hangs the key board, with a row of hooks and a lamp above each. When a guest rings, one lamp lights up. The others stay dark. Here are the first five:
 
 ```widget scene id=one-lamp
 title: Who is ringing?

@@ -73,9 +73,9 @@ option: [1,2] ⏎ [] (x)
 
 A generator works only when it is asked. Programmers call that lazy, and mean it as praise. So its body may even go on for ever. This one never runs out of rooms. It is the loop outside that has had enough, and `break` is the word for leaving it. Without the `break`, the page would have to stop the program for you.
 
-```widget cell id=third-floor
-title: The rooms on floor 3
-task: Make it print four rooms: 301, 302, 303 and 304.
+```widget cell id=dream-again
+title: That dream again
+task: Mabel still dreams of a third floor. Print its first four rooms: 301, 302, 303 and 304.
 code:
   function* rooms() {
     let n = 1
@@ -199,7 +199,7 @@ console.log(doorman.pool)
 We have no pool
 ```
 
-The rule called `get` is for reading. JavaScript runs it each time somebody reads a drawer through the doorman. It hands over the object behind him, and the label as a text. What the rule returns is the answer. Such a rule is called a [[proxy-trap|trap]], because it catches the question on its way.
+The rule called `get` is written like a method in a class. It is for reading, and JavaScript runs it each time somebody reads a drawer through the doorman. It hands over the object behind him, and the label as a text. What the rule returns is the answer. Such a rule is called a [[proxy-trap|trap]], because it catches the question on its way.
 
 ```widget scene id=doorman
 title: Two questions at the door
@@ -366,7 +366,7 @@ option: true ⏎ false (x)
   why: Yes. A half fits exactly, and a tenth does not.
 ```
 
-Is it faster too? Sometimes. Smaller it always is.
+Is it faster too? Sometimes. What you can count on is the size.
 
 ```widget cell id=half-steps
 title: Half steps
@@ -420,11 +420,11 @@ choose: How many bytes do 1000 places of a `Float32Array` take?
 
 ## Asking Igor twice {#mas.wrapping}
 
-How many stairs is it to room 7? Igor does not know, so he goes and counts. It takes him a while. Ask him again tomorrow, and he looks at the wall and says 21. He has written it down.
+How many stairs is it to room 7? Igor does not know, so he goes and counts. It takes him a while. Ask him again tomorrow, and he says 21 without getting up. Bottles he keeps in his head. For stairs he has left himself a note.
 
 ### The key board
 
-The wall behind the desk is a board with hooks. Under each room number hangs what belongs to it. In JavaScript that is a [[map-object|Map]]. It has nothing to do with the `map` of an array.
+It hangs on the key board behind the desk. You know its lamps, and today we need its hooks. Under each room number hangs what belongs to it. In JavaScript that is a [[map-object|Map]]. It has nothing to do with the `map` of an array.
 
 ```js body id=board-code
 const board = new Map()
@@ -646,7 +646,7 @@ console.log([10, 9, 1].sort())
 [1,10,9]
 ```
 
-Without a rule, `sort` compares the values as texts. For names in small letters that will do. For numbers you have to bring a rule of your own.
+Without a rule, `sort` compares the values as texts. For plain names in small letters that will do. For numbers you have to bring a rule of your own.
 
 ```js body id=own-rule
 const bills = [10, 9, 1]
@@ -777,14 +777,14 @@ predict: What does this print?
 choose: You need a sorted row, and also the old order. What do you do?
   ( ) `const tidy = asked.sort(...)` | Then both names lead to the sorted one.
   (x) `const tidy = [...asked].sort(...)` | Yes. Only the copy is sorted.
-  ( ) Nothing, the old order is kept | sort keeps no diary.
+  ( ) Nothing, the old order is kept | sort moves the only row there is.
 ```
 
 ## The hard marker and the soft marker {#mas.normalising}
 
 Four puddings, two judges, and up to 10 marks for each pudding. Mrs Pettigrew gives 0, 2, 2, 0. Mr Bell gives 5, 9, 9, 5. Do they disagree?
 
-Not at all. Both like the second and the third pudding better than the others. Only their habits differ. She has never given more than 4 in nineteen years, and he is a kind man. So take the habits out.
+Not at all. Both like the second and the third pudding better than the others. Only their habits differ. In nineteen years no pudding has got more than 4 out of her, and he is a kind man. So take the habits out.
 
 ### Step 1: the average goes
 
@@ -912,7 +912,7 @@ choose: What do these steps not change?
 
 ## Words as rows of numbers {#mas.embeddings}
 
-Behind the desk is a wall of pigeon-holes. In this hotel nobody finds that funny any more. A computer that reads sentences has such a wall too. It cannot do sums with the word eggs. So every word gets a number, and behind that number lies a row of numbers that can be worked with.
+Next to the key board is a wall of pigeon-holes. In this hotel nobody finds that funny any more. A computer that reads sentences has such a wall too. It cannot do sums with the word eggs. So every word gets a number, and behind that number lies a row of numbers that can be worked with.
 
 ```js item id=holes
 const words = {
@@ -948,16 +948,16 @@ step: The word list has a number for each.
   row numbers 1!new 2!new 1!new
 step: Number 1 fetches the row in hole 1.
   row numbers 1!read 2 1
-  tile first "[1, 5]" new
+  tile first "[1,5]" new
 step: Number 2 fetches the row in hole 2.
   row numbers 1 2!read 1
-  tile first "[1, 5]"
-  tile second "[3, 2]" new
+  tile first "[1,5]"
+  tile second "[3,2]" new
 step: Number 1 again, and the same row again.
   row numbers 1 2 1!read
-  tile first "[1, 5]"
-  tile second "[3, 2]"
-  tile third "[1, 5]" new
+  tile first "[1,5]"
+  tile second "[3,2]"
+  tile third "[1,5]" new
 ```
 
 Where do the numbers in the holes come from? From training. A model reads a mountain of text and moves the numbers bit by bit. Words that are used alike end up with rows that are near each other.
@@ -1023,7 +1023,7 @@ hint: You have words[w]. Put it between shelf[ and ].
 
 ### A row through a table
 
-A table of numbers is called a matrix. Send a row through it: each row of the table meets your row, place by place, and the products are added up. That is one dot product, and one number, for each row of the table. This is [[matrix-vector|matrix times vector]]. You have seen it before: it is the committee without its moods.
+A table of numbers is called a matrix. Send a row through it: each row of the table meets your row, place by place, and the products are added up. That is one dot product, and one number, for each row of the table. This is [[matrix-vector|matrix times vector]]. You have seen it before: it is the committee, without the moods and without relu.
 
 ```js body id=through-the-table
 const table = [
@@ -1063,15 +1063,15 @@ choose: Who puts the numbers into the holes?
 
 ## Guests like you {#mas.search}
 
-A new guest has filled in the breakfast card, and wants to know who would be good company. Mabel looks for old guests with the same taste. You know every step of this already. Now they stand in one row.
+A new guest has filled in the breakfast card, and wants to know who would be good company. Mabel looks for old guests with the same taste. You know three of them, in rooms 4, 7 and 9. You know every step of this already. Now they stand in one row.
 
 ```js item id=old-guests
 const guests = [
   { room: 1, taste: [5, 1, 1] },
-  { room: 4, taste: [3, 3, 2] },
-  { room: 5, taste: [0, 5, 1] },
-  { room: 7, taste: [1, 0, 5] },
-  { room: 9, taste: [5, 2, 1] }
+  { room: 4, taste: [4, 0, 3] },
+  { room: 5, taste: [1, 0, 5] },
+  { room: 7, taste: [0, 5, 1] },
+  { room: 9, taste: [5, 1, 2] }
 ]
 ```
 
@@ -1106,13 +1106,13 @@ step: The new guest has marked porridge 4, eggs 1 and kippers 1.
   row you 4 1 1
 step: Each old guest gets a score: the distance to you. The numbers are rounded here.
   row rooms 1 4 5 7 9
-  row gaps 1!new 2.4!new 5.7!new 5.1!new 1.4!new
+  row gaps 1!new 2.2!new 5.1!new 5.7!new 1.4!new
 step: Now sort. Each room moves together with its score.
-  row rooms 1!read 9!read 4!read 7!read 5!read
-  row gaps 1!write 1.4!write 2.4!write 5.1!write 5.7!write
+  row rooms 1!read 9!read 4!read 5!read 7!read
+  row gaps 1!write 1.4!write 2.2!write 5.1!write 5.7!write
 step: The smallest distance stands first. That is the guest in room 1.
-  row rooms 1!read 9 4 7 5
-  row gaps 1!read 1.4 2.4 5.1 5.7
+  row rooms 1!read 9 4 5 7
+  row gaps 1!read 1.4 2.2 5.1 5.7
 step: slice takes the first two.
   row rooms 1!new 9!new
   row gaps 1 1.4
@@ -1129,10 +1129,10 @@ code:
   const you = [4, 1, 1]
   const guests = [
     { room: 1, taste: [5, 1, 1] },
-    { room: 4, taste: [3, 3, 2] },
-    { room: 5, taste: [0, 5, 1] },
-    { room: 7, taste: [1, 0, 5] },
-    { room: 9, taste: [5, 2, 1] }
+    { room: 4, taste: [4, 0, 3] },
+    { room: 5, taste: [1, 0, 5] },
+    { room: 7, taste: [0, 5, 1] },
+    { room: 9, taste: [5, 1, 2] }
   ]
   const list = guests.map(g => ({
     room: g.room,
@@ -1159,8 +1159,8 @@ Such a search often uses the angle score in place of the distance. Then the larg
 title: Exactly your taste
 prompt: What does this print?
 code:
-  const reed = [5, 2, 1]
-  const you = [5, 2, 1]
+  const reed = [4, 0, 3]
+  const you = [4, 0, 3]
   const gap = Math.hypot(
     reed[0] - you[0],
     reed[1] - you[1],

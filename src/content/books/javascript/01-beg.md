@@ -123,13 +123,13 @@ Two slashes start a [[comment]]. JavaScript skips the rest of that line. A comme
 title: Mind the slashes
 prompt: What does this print?
 code:
-  // console.log('Pool open')
-  console.log('Pool shut') // leaves
-option: Pool open
+  // console.log('Bar open')
+  console.log('Bar shut') // no ice
+option: Bar open
   why: Look at the start of that line. It is a note now, and it does not run.
-option: Pool shut // leaves
+option: Bar shut // no ice
   why: The slashes stand behind the bracket, so they are not a part of the text.
-option: Pool shut (x)
+option: Bar shut (x)
   why: Yes. The first line is a note, and so is the end of the second.
 ```
 

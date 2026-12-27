@@ -5,7 +5,7 @@ section: mas.generators
 def: A function with a star that hands out values one by one. The call runs nothing yet. Each next() lets it work up to the next yield. It works only when it is asked, which is called lazy.
 example:
   function* two() { yield 1; yield 2 }
-  console.log([...two()])   // [1, 2]
+  console.log([...two()])   // [1,2]
 see: yield, iterator
 
 id: yield
@@ -64,7 +64,7 @@ see: array, floating-point
 
 id: map-object
 term: Map object
-also: new Map, key board
+also: new Map
 section: mas.wrapping
 def: An object that keeps values under keys. set stores, get fetches, has asks whether the key is there. The key may be any value, also a number or an object. It has nothing to do with the map of an array.
 example:
@@ -100,8 +100,8 @@ also: sorting, .sort, default sort, sort order
 section: mas.sorting
 def: The rule for sort. It gets two elements and gives a number: below zero, a goes first; above zero, b goes first. a - b puts small numbers first. Without a rule, sort compares as texts, so 10 comes before 9.
 example:
-  console.log([10, 9].sort())   // [10, 9]
-  console.log([10, 9].sort((a, b) => a - b))   // [9, 10]
+  console.log([10, 9].sort())   // [10,9]
+  console.log([10, 9].sort((a, b) => a - b))   // [9,10]
 see: sort-in-place, top-k
 
 id: sort-in-place
@@ -112,7 +112,7 @@ def: sort moves the elements of the array itself and makes no copy. Every name f
 example:
   const asked = [3, 1]
   const tidy = [...asked].sort()
-  console.log(asked)   // [3, 1]
+  console.log(asked)   // [3,1]
 see: compare-function, mutable, spread
 
 id: array-slice
@@ -122,7 +122,7 @@ section: mas.sorting
 def: slice(0, 3) gives a new array with the elements 0, 1 and 2. The second number is where it stops, and that element is not taken. The old array stays as it was.
 example:
   const keys = [7, 4, 9]
-  console.log(keys.slice(0, 2))   // [7, 4]
+  console.log(keys.slice(0, 2))   // [7,4]
 see: index, top-k
 
 id: top-k
@@ -133,7 +133,7 @@ def: The k largest values, or whatever counts as the best. Sort with the best in
 example:
   const marks = [3, 9, 5]
   marks.sort((a, b) => b - a)
-  console.log(marks.slice(0, 2))   // [9, 5]
+  console.log(marks.slice(0, 2))   // [9,5]
 see: compare-function, array-slice, semantic-search
 
 id: variance
@@ -163,7 +163,7 @@ section: mas.embeddings
 def: A row of numbers that stands for a word or a piece of a word. Such a piece of text is called a token, and it has a number. The lookup uses that number as an index and fetches the row.
 example:
   const shelf = [[4, 0], [1, 5]]
-  console.log(shelf[1])   // [1, 5]
+  console.log(shelf[1])   // [1,5]
 see: nested-array, semantic-search
 
 id: matrix-vector
@@ -174,7 +174,7 @@ def: Each row of a table meets the same row of numbers: multiply place by place,
 example:
   const first = 1 * 3 + 0 * 4
   const second = 0 * 3 + 2 * 4
-  console.log([first, second])   // [3, 8]
+  console.log([first, second])   // [3,8]
 see: dot-product, linear-layer, nested-array
 
 id: semantic-search

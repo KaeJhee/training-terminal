@@ -432,7 +432,7 @@
   "implicit-return": {"label": "an arrow without braces returns its value", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.arrows", "probe": "That is called an implicit return"}]},
   "loop-counter": {"label": "the box that counts the rounds of a loop", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.loops", "probe": "makes the loop counter, a box that counts the rounds"}]},
   "while-loop": {"label": "while repeats as long as its question is true", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.loops", "probe": "A while loop has a question and nothing else"}]},
-  "off-by-one": {"label": "one round too many or too few", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.loops", "probe": "you ask for one room too many. That slip has a name, off by one"}]},
+  "off-by-one": {"label": "one round too many or too few", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.loops", "probe": "you ask for one room too many. That mistake has a name, off by one"}]},
   "endless-loop": {"label": "a loop whose question never turns false", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.loops", "probe": "the answer stays yes. This is an endless loop"}]},
   "for-of": {"label": "for...of visits the values of an array", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.best", "probe": "for...of goes along an array and gives you one value after the other"}]},
   "start-value": {"label": "the first running value of reduce", "tier": "amateur", "taught": [{"kind": "book", "ref": "ama.reduce", "probe": "Behind the function, after a comma, stands the start value"}]},

@@ -53,7 +53,7 @@ piece: } | a curly bracket | End of the method.
 piece: } | the last one | End of the plan.
 ```
 
-What happens at `new Lift(2)`? JavaScript makes a new object and runs the [[constructor]] on it. The 2 goes into the parameter, as in any function. The constructor fills the drawers, and you get the finished lift.
+What happens at `new Lift(2)`? JavaScript makes a new object and runs the [[constructor]] on it. The 2 goes into the parameter, as in any function. The constructor fills the drawers, and you get the finished lift. You have seen `new` in front of `Promise` and `Error`. Those are classes too, and their plans come with JavaScript.
 
 By custom, the name of a class has a capital. It tells everybody that `new` belongs in front. If you forget `new`, you get a TypeError. `typeof` will not warn you. It calls a class a `function`.
 
@@ -97,7 +97,7 @@ step: The right one never heard of it.
 ```
 
 ```widget cell id=minibar
-title: The minibar
+title: The minibar, as a class
 task: Give Minibar a method take() that takes one bottle away. Call it once on bar. The screen should show 3.
 code:
   class Minibar {
@@ -159,6 +159,8 @@ because: stops elsewhere
 fixed: const press = () => left.up()
 ```
 
+And here is the difference that chapter 3 promised you. An arrow function has no `this` of its own. It uses the one from around the place where it was written.
+
 You can now describe a kind of object once, and build as many as you need. Try <<qid:js_exp_01>>.
 
 ```checkpoint
@@ -186,7 +188,7 @@ spot: Which line has the mistake?
 
 ## A suite is a room, and more {#exp.inheritance}
 
-Room 9 has been promoted. It has a bath, a view and a small chocolate on the pillow, and it is now called a suite. Everything else is as in any other room. Do you have to draw a whole new plan for that?
+Room 9 has been promoted. It has a bath, a view of the wall and a small chocolate on the pillow, and it is now called a suite. Everything else is as in any other room. Do you have to draw a whole new plan for that?
 
 No. A class can build on another one, and say only what is different. This is [[inheritance]], and the word for it in the code is `extends`:
 
@@ -530,7 +532,7 @@ console.log(await text)
 
 [[resolved-promise|Promise.resolve(2)]] makes a slip that is ready from the start, with a 2 on it. That is handy for trying things out. With `then` you say: when it is ready, do this with the value. Your callback gets the 2.
 
-Now the important part. `then` gives you a new slip. On it will stand what your callback returned. So you can hang the next `then` on that one, and so on. This is [[then-chaining|chaining]]. People mostly write it in one go, with a line that starts with `.then` for each step. If a callback returns a promise, the next step waits for that one first.
+Now the important part. `then` gives you a new slip. On it will stand what your callback returned. So you can hang the next `then` on that one, and so on. You did the same with `filter` and `map`. Here it is called a [[then-chaining|promise chain]]. People mostly write it in one go, with a line that starts with `.then` for each step. If a callback returns a promise, the next step waits for that one first.
 
 ```widget scene id=relay follows=relay-code
 title: Three slips
@@ -564,7 +566,7 @@ step: The last slip is ready, and the wait is over.
   screen 6 eggs, please
 ```
 
-A callback must return something, or the next slip gets `undefined`. With braces, that is soon forgotten.
+A callback must return something, or the next slip gets `undefined`. With curly brackets, that is soon forgotten.
 
 ```widget spot id=no-return
 title: How many coins?
@@ -575,7 +577,7 @@ code:
     .then(c => `${c} coins`)
   console.log(await bill)
 answer: 2
-why: Braces, and no return. The sum is worked out and handed to nobody.
+why: Curly brackets, and no return. The sum is worked out and handed to nobody.
 because: wrong result
 output: 135 coins
 fixed: .then(n => n * 45)
@@ -583,15 +585,17 @@ fixed: .then(n => n * 45)
 
 ### When does it run?
 
-Never at once, not even on a slip that is ready. The callback goes on a short list of small jobs. JavaScript turns to that list when the running code is finished, and before it looks at the next timer. Such a job is called a [[microtask]]. Below, `after` is the kitchen timer from <<sec:javascript:int.promises|the breakfast slip>>.
+Never at once, not even on a slip that is ready. The callback goes on a short list of small jobs. When the running code is finished, JavaScript does all of these first. Only then does it take the next note from Mabel's tray, such as a timer. A small job like that is called a [[microtask]]. Below, `after` is the cook from <<sec:javascript:int.promises|the breakfast slip>>.
 
 ```widget predict id=four-lines
 title: Who is first?
 prompt: What does this print?
 given:
-  const after = (ms, dish) =>
-    new Promise(done => setTimeout(
-      () => done(dish), ms))
+  function after(ms, dish) {
+    return new Promise(done => {
+      setTimeout(done, ms, dish)
+    })
+  }
 code:
   const tea = after(0, 'tea')
     .then(d => console.log(d))
@@ -661,7 +665,7 @@ reject: const note = Promise.resolve(7).then(n => n + 1).then(n => { `Room ${n} 
 reject: const note = Promise.resolve(7).then(n => n + 1).then(n => 'Room ${n} is free'); console.log(await note)
 reject: const note = Promise.resolve(7).then(n => n + 1).then(n => `Room ${n} is free`); console.log(note)
 coach: ["'][^"'`\n]*\$\{ => A hole needs backticks at the ends.
-coach: =>\s*\{(?![\s\S]*return) => Braces need a return.
+coach: =>\s*\{(?![\s\S]*return) => With curly brackets you need return.
 coach: log\(\s*note => That prints the slip. await waits for the text.
 miss: Below the first then: .then(n => ...) with the sentence.
 hint: A template with one hole.
@@ -696,7 +700,7 @@ Is there a free room at the hotel across the bay? Mabel writes to them. First an
 
 A browser asks another machine with `fetch('/rooms')`. It works in the same two steps, and each of them takes time. So you wait twice.
 
-This page keeps your code away from the network, so we have to pretend. `ask` below behaves like `fetch`, but it asks nobody. Its answer is always the same, and always good news:
+This page keeps your code away from the network, so we have to pretend. `ask` below behaves like `fetch`, but it asks nobody. Its answer is always the same, and always good news. (An arrow function can be `async` too.)
 
 ```js item id=pretend
 const paper = { rooms: 3 }
@@ -790,40 +794,40 @@ option: false ⏎ Still here (x)
   why: Yes. You have to look at ok yourself.
 ```
 
-So ask before you open: `if (!reply.ok)`. Inside the braces you may throw an error of your own, and a `catch` can deal with it. Then both kinds of trouble end up in the same place: the answer that says no, and the answer that never came.
+So ask before you open: `if (!reply.ok)`. In the curly brackets you may throw an error of your own, and a `catch` can deal with it. Then both kinds of trouble end up in the same place: the answer that says no, and the answer that never came.
 
-```widget cell id=pool-letter
-title: How is the pool?
-task: Open the letter, and print only its property pool.
+```widget cell id=view-letter
+title: What is the view like?
+task: Open the letter, and print only its property view.
 code:
-  const paper = { pool: 'shut' }
+  const paper = { view: 'wall' }
   const ask = async () => ({
     ok: true,
     json: async () => paper
   })
-  const reply = await ask('/pool')
+  const reply = await ask('/view')
   console.log(reply.ok)
-expect: shut
+expect: wall
 key:
-  const paper = { pool: 'shut' }
+  const paper = { view: 'wall' }
   const ask = async () => ({
     ok: true,
     json: async () => paper
   })
-  const reply = await ask('/pool')
+  const reply = await ask('/view')
   if (reply.ok) {
     const letter = await reply.json()
-    console.log(letter.pool)
+    console.log(letter.view)
   }
-accept: const paper = { pool: 'shut' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/pool'); const { pool } = await reply.json(); console.log(pool)
-reject: const paper = { pool: 'shut' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/pool'); const letter = reply.json(); console.log(letter.pool)
-reject: const paper = { pool: 'shut' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/pool'); console.log(reply.pool)
-reject: const paper = { pool: 'shut' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/pool'); const letter = await reply.json; console.log(letter.pool)
-coach: reply\.pool => The pool stands in the letter, not on the envelope.
+accept: const paper = { view: 'wall' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/view'); const { view } = await reply.json(); console.log(view)
+reject: const paper = { view: 'wall' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/view'); const letter = reply.json(); console.log(letter.view)
+reject: const paper = { view: 'wall' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/view'); console.log(reply.view)
+reject: const paper = { view: 'wall' }; const ask = async () => ({ ok: true, json: async () => paper }); const reply = await ask('/view'); const letter = await reply.json; console.log(letter.view)
+coach: reply\.view => The view stands in the letter, not on the envelope.
 coach: json(?!\s*\()(?!\s*:) => json needs its brackets.
 coach: ^(?![\s\S]*reply\.json) => The letter comes from reply.json()
 coach: ^(?![\s\S]*await\s+reply\.json) => reply.json() needs an await too.
-miss: Two steps: await reply.json(), then print its pool.
+miss: Two steps: await reply.json(), then print its view.
 ```
 
 You can now ask in two waits, and notice an answer that says no. <<qid:js_exp_04>> is waiting.
@@ -845,15 +849,15 @@ choose: Why does this section use `ask` and not `fetch`?
 
 ## Row by row {#exp.element-wise}
 
-Mr Bell and Mr Reed have filled in the breakfast card: porridge, eggs, kippers, each from 0 to 5. Mr Bell wrote 4, 5, 0. Mr Reed wrote 1, 5, 3. Where do they disagree?
+Igor and Mabel have filled in the breakfast card as well: porridge, eggs, kippers, each from 0 to 5. Igor wrote 4, 5, 0. Mabel wrote 1, 5, 3. Where do they disagree?
 
 You compare porridge with porridge and eggs with eggs. Never porridge with eggs. Working on two rows like this, place by place, is called [[element-wise]]. `map` can do it. It walks along one row and hands you the index as well. With the index you find the partner in the other row.
 
 ```js body id=zip-code
-const bell = [4, 5, 0]
-const reed = [1, 5, 3]
-const gap = bell.map(
-  (n, i) => n - reed[i])
+const igor = [4, 5, 0]
+const mabel = [1, 5, 3]
+const gap = igor.map(
+  (n, i) => n - mabel[i])
 console.log(gap)
 ```
 
@@ -864,23 +868,23 @@ console.log(gap)
 ```widget scene id=zip
 title: Like a zip
 step: Two rows. map walks along the first one.
-  row bell 4 5 0
-  row reed 1 5 3
+  row igor 4 5 0
+  row mabel 1 5 3
 step: Porridge meets porridge. 4 - 1 is 3.
-  row bell 4!read 5 0
-  row reed 1!read 5 3
+  row igor 4!read 5 0
+  row mabel 1!read 5 3
   row gap 3!new _ _
 step: Eggs meet eggs. Here they agree.
-  row bell 4 5!read 0
-  row reed 1 5!read 3
+  row igor 4 5!read 0
+  row mabel 1 5!read 3
   row gap 3 0!new _
 step: Kippers meet kippers, and the third row is full.
-  row bell 4 5 0!read
-  row reed 1 5 3!read
+  row igor 4 5 0!read
+  row mabel 1 5 3!read
   row gap 3 0 -3!new
 ```
 
-Do not write `bell + reed`. With arrays, `+` makes two texts and joins them. You get `4,5,01,5,3`, which is no use to anybody.
+Do not write `igor + mabel`. With arrays, `+` makes two texts and joins them. You get `4,5,01,5,3`, which is no use to anybody.
 
 And if one row is longer? Walk along the longer one, and the missing partners are `undefined`. A sum with `undefined` gives `NaN`. Walk along the shorter one, and the rest is left out without a word. So check the lengths first, if you are not sure of them.
 
@@ -888,43 +892,43 @@ And if one row is longer? Walk along the longer one, and the missing partners ar
 title: The kinder mark
 task: Print a row with the larger of the two ratings at each place.
 code:
-  const bell = [4, 5, 0]
-  const reed = [1, 5, 3]
-  console.log(bell)
+  const igor = [4, 5, 0]
+  const mabel = [1, 5, 3]
+  console.log(igor)
 expect: [4,5,3]
 key:
-  const bell = [4, 5, 0]
-  const reed = [1, 5, 3]
-  console.log(bell.map((n, i) =>
-    Math.max(n, reed[i])))
-accept: const bell = [4, 5, 0]; const reed = [1, 5, 3]; console.log(bell.map((n, i) => n > reed[i] ? n : reed[i]))
-accept: const bell = [4, 5, 0]; const reed = [1, 5, 3]; const row = []; for (let i = 0; i < bell.length; i++) { row.push(Math.max(bell[i], reed[i])) } console.log(row)
-reject: const bell = [4, 5, 0]; const reed = [1, 5, 3]; console.log(bell.map((n, i) => Math.max(n, reed)))
-reject: const bell = [4, 5, 0]; const reed = [1, 5, 3]; console.log(Math.max(...bell, ...reed))
-reject: const bell = [4, 5, 0]; const reed = [1, 5, 3]; console.log(bell.map((n, i) => Math.min(n, reed[i])))
+  const igor = [4, 5, 0]
+  const mabel = [1, 5, 3]
+  console.log(igor.map((n, i) =>
+    Math.max(n, mabel[i])))
+accept: const igor = [4, 5, 0]; const mabel = [1, 5, 3]; console.log(igor.map((n, i) => n > mabel[i] ? n : mabel[i]))
+accept: const igor = [4, 5, 0]; const mabel = [1, 5, 3]; const row = []; for (let i = 0; i < igor.length; i++) { row.push(Math.max(igor[i], mabel[i])) } console.log(row)
+reject: const igor = [4, 5, 0]; const mabel = [1, 5, 3]; console.log(igor.map((n, i) => Math.max(n, mabel)))
+reject: const igor = [4, 5, 0]; const mabel = [1, 5, 3]; console.log(Math.max(...igor, ...mabel))
+reject: const igor = [4, 5, 0]; const mabel = [1, 5, 3]; console.log(igor.map((n, i) => Math.min(n, mabel[i])))
 coach: Math\.min => min takes the smaller one.
 coach: max\(\s*\.\.\. => That is one number for both rows.
-coach: max\(\s*bell\s*, => Those are whole rows. Walk along with map.
-coach: max\([^)]*\breed\b(?!\s*\[) => Take one out of reed: reed[i]
+coach: max\(\s*igor\s*, => Those are whole rows. Walk along with map.
+coach: max\([^)]*\bmabel\b(?!\s*\[) => Take one out of mabel: mabel[i]
 miss: map with n and i, and Math.max inside.
 hint: Math.max(4, 1) is 4.
 ```
 
 ### One number for a whole row
 
-How much does Mr Bell like breakfast, all in all? Add up his marks, and divide by how many there are. That is the average. Programmers like to call it the [[mean]], which says nothing about its manners. First the tally:
+How much does Igor like breakfast, all in all? Add up his marks, and divide by how many there are. That is the average. Programmers like to call it the [[mean]], which says nothing about its manners. First the tally:
 
-```js item id=bell-tally
-const bell = [4, 5, 0]
+```js item id=igor-tally
+const igor = [4, 5, 0]
 let tally = 0
-for (const n of bell) {
+for (const n of igor) {
   tally += n
 }
 ```
 
-```js body id=bell-average uses=bell-tally
+```js body id=igor-average uses=igor-tally
 console.log(tally)
-console.log(tally / bell.length)
+console.log(tally / igor.length)
 ```
 
 ```output
@@ -1047,7 +1051,7 @@ reject: const loud = [703, 710, 708]; const loudest = Math.max(...loud); console
 reject: const loud = [703, 710, 708]; const loudest = Math.max(...loud); console.log(loud.map(n => { n - loudest }))
 coach: loudest\s*-\s*\w => The other way round: the score first.
 coach: loud\s*-\s*loudest => Not the whole row at once: map.
-coach: =>\s*\{(?![\s\S]*return) => Braces need a return.
+coach: =>\s*\{(?![\s\S]*return) => With curly brackets you need return.
 miss: loud.map(...) with one minus in it.
 hint: The loudest one has to become 0.
 ```
@@ -1227,7 +1231,7 @@ choose: What does training change?
 
 ## How surprised were you? {#exp.loss}
 
-Theo says he is 90 per cent sure that room 7 will order kippers. She orders kippers. A small nod is enough. But what if he had given kippers 1 per cent? Then somebody should have a word with him. A machine that learns needs this word as a number: small after a good guess, and large after a confident wrong one.
+Theo says he is 90 per cent sure that room 7 will order eggs. She orders eggs. A small nod is enough. But what if he had given eggs 1 per cent? Then somebody should have a word with him. A machine that learns needs this word as a number: small after a good guess, and large after a confident wrong one.
 
 ### The way back
 
@@ -1252,7 +1256,7 @@ console.log(Math.log(0.5))
 
 Now take the share that the guess gave to what really happened. It lies between 0 and 1. Take its logarithm and put a minus in front, so that the penalty is not below zero.
 
-Only this one share counts. It does not matter how Theo spread the rest over porridge and eggs. In machine learning this penalty is called [[cross-entropy|cross-entropy loss]]. Loss is what you want little of.
+Only this one share counts. It does not matter how Theo spread the rest over porridge and kippers. In machine learning this penalty is called [[cross-entropy|cross-entropy loss]]. Loss is what you want little of.
 
 ```widget scene id=surprise
 title: The smaller the share, the larger the shock
@@ -1272,7 +1276,7 @@ step: 0.1 means: I did not expect that. It costs over twenty times the first.
 
 And a share of 0? "That will never happen", and then it happens. The logarithm of 0 is minus Infinity, so the penalty is `Infinity`. Never say never.
 
-For people, two places behind the point are enough. `toFixed(2)` rounds a number and gives you a text with exactly two. It also hides an oddity: `-Math.log(1)` alone is `-0`, a zero with a minus sign.
+For people, two places behind the point are enough. You know `toFixed(2)`, which makes a text with exactly two. It also hides an oddity: `-Math.log(1)` alone is `-0`, a zero with a minus sign.
 
 ```widget predict id=quite-sure
 title: Completely sure, and right

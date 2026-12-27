@@ -78,7 +78,7 @@ option: Nothing, only an error
 
 [[var-keyword|var]] still works, because pages from 1996 still work. In new code you do not need it.
 
-And what if you give a value to a name that nobody has made, `mneu = 'soup'`? In old-style code JavaScript quietly makes a box for the whole page, a [[global-variable|global variable]]. In modules and classes the program stops with a `ReferenceError`, and that is the better deal. You will meet both later. Write `let` or `const`, and it cannot happen to you.
+And what if you give a value to a name that nobody has made, `mneu = 'soup'`? In old-style code JavaScript quietly makes a box for the whole page, a [[global-variable|global variable]]. In modules and [[class|classes]] the program stops with a `ReferenceError`, and that is the better deal. You will meet both later. Write `let` or `const`, and it cannot happen to you.
 
 You can now say where a name is known, and which of two boxes is meant.
 
@@ -431,7 +431,7 @@ step: stringify describes it. The result is a text.
 step: The letter can travel. The object stays at home.
   object note object room=7 tap=drips
   tile letter "{room:7, tap:drips}" moved
-step: parse builds a new object, like the first.
+step: parse builds another object, like the first.
   object note object room=7 tap=drips
   tile letter "{room:7, tap:drips}" read
   object copy object room=7 tap=drips new
@@ -607,10 +607,10 @@ coach: (^|[^.])\bround\( => round lives in Math: Math.round
 coach: round\([^)]*,\s*2 => round takes one number only.
 coach: floor => floor goes down, to 12.34.
 coach: round\([^)]*/\s*100 => First make cents: times 100.
-coach: round\(\s*price\s*\) => That rounds to whole pounds. Go to cents first.
+coach: round\(\s*price\s*\) => That leaves no cents at all. Times 100 comes first.
 coach: round\(\s*(price\s*\*\s*100|100\s*\*\s*price)\s*\)(?![\s\S]*/) => Those are cents. Now go back, with / 100
 miss: Times 100, round, and then divided by 100.
-hint: 12.346 pounds are 1234.6 cents.
+hint: 12.346 coins are 1234.6 cents.
 ```
 
 ### Not a number
@@ -768,7 +768,7 @@ choose: The dot product of two rows is large. Why?
 
 ## Near and alike {#int.distance}
 
-How far is it to the pool? Mabel looks at the floor plan. "Three steps along the corridor, and four to the left," she says. So Mr Bell walks seven steps. The pigeon on the roof does not care about corridors, and flies straight there:
+How far is it to the bar? Mabel looks at the floor plan. "Three steps along the corridor, and four to the left," she says. So Mr Bell walks seven steps. The pigeon on the roof does not care about corridors, and flies straight there:
 
 ```js body id=pigeon
 console.log(Math.hypot(3, 4))
@@ -801,43 +801,43 @@ step: Twice as far each way is [6, 8]. Same direction, length 10.
 
 For the way between two points, first work out how many steps lie between them in each direction. Then take the straight line. As the pigeon flies, in other words, and this is called the [[euclidean-distance|Euclidean distance]].
 
-```widget cell id=to-the-pool
-title: From the lift to the pool
-task: How far is it from the lift to the pool, for a pigeon? dx is right. Repair dy.
+```widget cell id=to-the-bar
+title: From the lift to the bar
+task: How far is it from the lift to the bar, for a pigeon? dx is right. Repair dy.
 code:
   const lift = [1, 2]
-  const pool = [7, 10]
-  const dx = pool[0] - lift[0]
+  const bar = [7, 10]
+  const dx = bar[0] - lift[0]
   const dy = 0
   console.log(Math.hypot(dx, dy))
 expect: 10
 key:
   const lift = [1, 2]
-  const pool = [7, 10]
-  const dx = pool[0] - lift[0]
-  const dy = pool[1] - lift[1]
+  const bar = [7, 10]
+  const dx = bar[0] - lift[0]
+  const dy = bar[1] - lift[1]
   console.log(Math.hypot(dx, dy))
-accept: const lift = [1, 2]; const pool = [7, 10]; const dx = pool[0] - lift[0]; const dy = lift[1] - pool[1]; console.log(Math.hypot(dx, dy))
-accept: const lift = [1, 2]; const pool = [7, 10]; const dx = pool[0] - lift[0]; const dy = pool[1] - lift[1]; console.log(Math.sqrt(dx ** 2 + dy ** 2))
-reject: const lift = [1, 2]; const pool = [7, 10]; const dx = pool[0] - lift[0]; const dy = pool[1]; console.log(Math.hypot(dx, dy))
-reject: const lift = [1, 2]; const pool = [7, 10]; const dx = pool[0] - lift[0]; const dy = pool[1] + lift[1]; console.log(Math.hypot(dx, dy))
-reject: const lift = [1, 2]; const pool = [7, 10]; const dx = pool[0] - lift[0]; const dy = pool[0] - lift[0]; console.log(Math.hypot(dx, dy))
-reject: const lift = [1, 2]; const pool = [7, 10]; const dx = pool[0] - lift[0]; const dy = pool[2] - lift[2]; console.log(Math.hypot(dx, dy))
-reject: const lift = [1, 2]; const pool = [7, 10]; const dx = pool[0] - lift[0]; const dy = pool[1] - lift[1]; console.log(dx + dy)
-reject: const lift = [1, 2]; const pool = [7, 10]; const dx = pool[0] - lift[0]; const dy = pool - lift; console.log(Math.hypot(dx, dy))
+accept: const lift = [1, 2]; const bar = [7, 10]; const dx = bar[0] - lift[0]; const dy = lift[1] - bar[1]; console.log(Math.hypot(dx, dy))
+accept: const lift = [1, 2]; const bar = [7, 10]; const dx = bar[0] - lift[0]; const dy = bar[1] - lift[1]; console.log(Math.sqrt(dx ** 2 + dy ** 2))
+reject: const lift = [1, 2]; const bar = [7, 10]; const dx = bar[0] - lift[0]; const dy = bar[1]; console.log(Math.hypot(dx, dy))
+reject: const lift = [1, 2]; const bar = [7, 10]; const dx = bar[0] - lift[0]; const dy = bar[1] + lift[1]; console.log(Math.hypot(dx, dy))
+reject: const lift = [1, 2]; const bar = [7, 10]; const dx = bar[0] - lift[0]; const dy = bar[0] - lift[0]; console.log(Math.hypot(dx, dy))
+reject: const lift = [1, 2]; const bar = [7, 10]; const dx = bar[0] - lift[0]; const dy = bar[2] - lift[2]; console.log(Math.hypot(dx, dy))
+reject: const lift = [1, 2]; const bar = [7, 10]; const dx = bar[0] - lift[0]; const dy = bar[1] - lift[1]; console.log(dx + dy)
+reject: const lift = [1, 2]; const bar = [7, 10]; const dx = bar[0] - lift[0]; const dy = bar - lift; console.log(Math.hypot(dx, dy))
 coach: log\(\s*dx\s*\+\s*dy => That is on foot. The pigeon wants Math.hypot.
 coach: dy\s*=\s*\w+\s*-\s*\w+\s*(\n|;) => Those are whole arrays. Take one number from each.
 coach: \[2\] => The second number has index 1.
 coach: dy\s*=\s*\w+\[0\] => Index 0 is for dx.
 coach: dy\s*=\s*\w+\[1\]\s*\+ => What lies between two points is a minus.
-coach: dy\s*=\s*(pool|lift)\[1\]\s*(\n|;) => And where does the way begin?
+coach: dy\s*=\s*(bar|lift)\[1\]\s*(\n|;) => And where does the way begin?
 miss: dy is made like dx, with index 1. Math.hypot does the rest.
 hint: Look at dx.
 ```
 
 ### Same direction?
 
-Distance has a weak point. Mr Bell gives high marks to everything, and Mr Reed is hard to please. They may like the same dishes, one twice as loudly as the other. In distance they are far apart. To see that they agree, ask for the direction only.
+Distance has a weak point. One guest gives high marks to everything, and another is hard to please. They may like the same dishes, one twice as loudly as the other. In distance they are far apart. To see that they agree, ask for the direction only.
 
 So take the dot product, and divide it by both lengths. What is left is an angle score, and its proper name is [[cosine-similarity|cosine similarity]]:
 
@@ -965,7 +965,7 @@ step: Each one divided by 11.11. Here are the shares in per cent.
   meter kippers 9/100
 ```
 
-One step in the score makes the share about 2.7 times as large, wherever you stand. So it does not matter if every score goes up by 10. The steps between them stay the same, and so do the shares.
+A dish that stands one step above another gets a share about 2.7 times as large, however high the two stand. So it does not matter if every score goes up by 10. The steps between them stay the same, and so do the shares.
 
 Programs that guess the next word of a sentence end like this, with one share for each word or piece of a word. But do not read too much into it. A share of 0.67 says how strongly the program leans to porridge. Whether the program is right is another question.
 
@@ -1273,7 +1273,7 @@ hint: Bell needs a smaller number than Reed.
 You can now say what runs first, and why a timer may be late.
 
 ```checkpoint
-choose: When does a timer of 0 ring through?
+choose: You set a timer to 0. When does its function run?
   ( ) At once, in the middle of the program | A timer never interrupts.
   (x) After the running code has let go of the desk | Yes. That is the earliest moment.
   ( ) Before the first line | It has not been set by then.
@@ -1503,28 +1503,28 @@ Where should you put a net? Where you know what to do about a fall: say sorry, t
 
 ```widget cell id=bad-handwriting
 title: Bad handwriting
-task: This slip is no JSON, so the program stops. Catch the error, and print: Theo cannot read this
+task: This note is no JSON, so the program stops. Catch the error, and print: Theo cannot read this
 code:
-  const slip = 'two eggs, please'
-  const order = JSON.parse(slip)
+  const note = 'two eggs, please'
+  const order = JSON.parse(note)
   console.log(order)
 expect: Theo cannot read this
 key:
-  const slip = 'two eggs, please'
+  const note = 'two eggs, please'
   try {
-    const order = JSON.parse(slip)
+    const order = JSON.parse(note)
     console.log(order)
   } catch (error) {
     console.log('Theo cannot read this')
   }
-accept: const slip = 'two eggs, please'; try { console.log(JSON.parse(slip)) } catch { console.log('Theo cannot read this') }
-accept: const slip = 'two eggs, please'; let order; try { order = JSON.parse(slip) } catch (e) { order = 'Theo cannot read this' } console.log(order)
-reject: const slip = 'two eggs, please'; const order = JSON.parse(slip); try { console.log(order) } catch (error) { console.log('Theo cannot read this') }
-reject: const slip = 'two eggs, please'; try { const order = JSON.parse(slip); console.log(order) } catch (error) { console.log(error.message) }
-reject: const slip = 'two eggs, please'; try { const order = JSON.parse(slip); console.log(order) }
-reject: const slip = 'two eggs, please'; try { const order = JSON.parse(slip); console.log(order) } catch (error) { }
-reject: const slip = 'two eggs, please'; try { const order = JSON.parse(slip); console.log(order) } catch (error) { console.log('theo cannot read this') }
-reject: const slip = 'two eggs, please'; try { console.log('Theo cannot read this'); JSON.parse(slip) } catch (error) { console.log(error) }
+accept: const note = 'two eggs, please'; try { console.log(JSON.parse(note)) } catch { console.log('Theo cannot read this') }
+accept: const note = 'two eggs, please'; let order; try { order = JSON.parse(note) } catch (e) { order = 'Theo cannot read this' } console.log(order)
+reject: const note = 'two eggs, please'; const order = JSON.parse(note); try { console.log(order) } catch (error) { console.log('Theo cannot read this') }
+reject: const note = 'two eggs, please'; try { const order = JSON.parse(note); console.log(order) } catch (error) { console.log(error.message) }
+reject: const note = 'two eggs, please'; try { const order = JSON.parse(note); console.log(order) }
+reject: const note = 'two eggs, please'; try { const order = JSON.parse(note); console.log(order) } catch (error) { }
+reject: const note = 'two eggs, please'; try { const order = JSON.parse(note); console.log(order) } catch (error) { console.log('theo cannot read this') }
+reject: const note = 'two eggs, please'; try { console.log('Theo cannot read this'); JSON.parse(note) } catch (error) { console.log(error) }
 coach: JSON\.parse[\s\S]*\btry\b => The fall comes before the net. Put JSON.parse inside try.
 coach: ^(?![\s\S]*\btry\b) => Put the lines with order inside try { }
 coach: ^(?![\s\S]*\bcatch\b) => And who catches it?

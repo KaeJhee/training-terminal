@@ -754,7 +754,7 @@ code:
     console.log('text')
   }
 option: text (x)
-  why: Yes. The number 0 counts as false. The text has a letter in it, so it is not empty.
+  why: Yes. The number 0 counts as false. The text has a sign in it, so it is not empty.
 option: number ⏎ text
   why: The number 0 counts as false.
 option: Nothing

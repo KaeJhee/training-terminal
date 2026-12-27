@@ -25,7 +25,7 @@ id: this
 term: this
 also: lost this
 section: exp.classes
-def: The object that a method works on. In left.up() it is left, the thing in front of the dot. If you take the method out and call it alone, nothing stands there, and this is lost.
+def: The object that a method works on. In left.up() it is left, the thing in front of the dot. Take the method out and call it alone, and this is lost. An arrow function has none of its own.
 example:
   const bar = {
     left: 4, count() { return this.left }
@@ -79,7 +79,7 @@ see: method, property
 
 id: then-chaining
 term: .then
-also: chaining, .catch, promise chain
+also: .catch, promise chain
 section: exp.then
 def: slip.then(f) runs f when the promise is ready, and gives a new promise for what f returns. So you can hang one then on the next. If a step fails, the following then steps are skipped, down to the next catch.
 example:
@@ -127,7 +127,7 @@ def: Working on two rows of the same length by pairing equal places: first with 
 example:
   const a = [4, 5]
   const b = [1, 5]
-  console.log(a.map((n, i) => n - b[i]))   // [3, 0]
+  console.log(a.map((n, i) => n - b[i]))   // [3,0]
 see: array-map, vector
 
 id: mean
@@ -166,7 +166,7 @@ section: exp.layer
 def: An array whose elements are arrays. You can read it as a table, also called a matrix. The first index picks the row, the second the place in that row.
 example:
   const plan = [[1, 0], [5, 7]]
-  console.log(plan[1])   // [5, 7]
+  console.log(plan[1])   // [5,7]
   console.log(plan[1][0])   // 5
 see: array, index, linear-layer
 
