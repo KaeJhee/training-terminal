@@ -41,5 +41,5 @@ Needs a person, not an agent: a real phone, a real screen reader, a real beginne
 27. **Done, 26 Dec 2026:** more than 262,144 characters are refused with a reason. (Was: An imported JSON file has no length cap (found 24 Dec 2026): refuse an absurdly large one with a clear message.)
 
 ## Found by the final check of the second blast (27 Dec 2026)
-28. A hint of `cpp_mas_05` says "other compilers refuse it"; the evidence covers only Clang. Name Clang.
+28. **Done, 27 Dec 2026:** the hint names Clang; no other C++, CUDA or HIP text outside the books and the glossary says more about compilers than was tried. (Was: A hint of `cpp_mas_05` says "other compilers refuse it"; the evidence covers only Clang. Name Clang.)
 29. RustEngine refuses the legal last commas in `<T: Copy + PartialOrd,>(a: T, b: T,)`. Accept them, with malformed commas in the red-team set.

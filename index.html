@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cXk73QD2T3ZLUlcmW82BOohJhSe/OJbmX9HQmEj1IqU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KoYZG3PR2mewvDj3Yh6ovBeuCLLQ7JAVX2vY7/1Vtrs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -7037,7 +7037,7 @@
           "tags":["memory-layout"],
           "hints":[
             "One word with a number asks for that start. It belongs to the struct.",
-            "alignas(32) stands between the word struct and the name. In front of the word struct it is not C++: g++ ignores it with a warning, other compilers refuse it. See WHERE DATA STARTS.",
+            "alignas(32) stands between the word struct and the name. In front of the word struct it is not C++: g++ ignores it with a warning, and Clang refuses it. See WHERE DATA STARTS.",
             "`struct alignas(16) Quad { float v[4]; };` holds four floats and starts at a multiple of 16. Take the name and both numbers from the task." ],
           "prompt":"Define a struct named Lane8. Its only member is the built-in array float v[8], without first values. Use alignas(32), so that every Lane8 starts at a multiple of 32 bytes.",
           "ctx":{"kind":"item"},
