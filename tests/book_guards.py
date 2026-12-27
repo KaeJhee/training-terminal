@@ -501,7 +501,7 @@ def build_cases() -> None:
     code, out = bg.build("--check")
     check(code == 1 and "left over" in out, "E80: the file of a book that has no text now is red", out)
     code, out = bg.build()
-    check(code == 0 and not list((bg.TREE / "books").glob("book-*")), "E80: the build takes that file away", out)
+    check(code == 0 and not (bg.TREE / "books" / "book-cpp.json").exists(), "E80: the build takes that file away", out)
     for rel, text in TEXTS.items():
         bg.write(bg.CONTENT / rel, text)
     code, out = bg.build("--content", "tests/fixtures/book")

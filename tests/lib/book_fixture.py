@@ -46,10 +46,9 @@ with tempfile.TemporaryDirectory() as tmp:
         for t in others:
             shutil.copytree(texts / part / t, content / part / t)
     (content / "beginner" / "index.json").write_text('{"v": 1, "ready": [], "open": []}', encoding="utf-8")
-    # The other tracks have no first tier here, but their books may link its exercises.
-    first = {q for t in others for f in (texts / "beginner" / t).glob("items.json")
-             for q in re.findall(r'"id": "(\w+_beg_\d+)"', f.read_text(encoding="utf-8"))}
-    bundle, _, books = build.build_beginner(REPO, content, template, valid_qids=build.extract_valid_qids(template) | first,
+    # A real book links to the beginner items of its track, and only those of C++ have a fixture.
+    items = {q for t in others for f in (texts / "beginner" / t).glob("items.json") for q in re.findall(r'"id": "(\w+_beg_\d+)"', f.read_text(encoding="utf-8"))}
+    bundle, _, books = build.build_beginner(REPO, content, template, valid_qids=build.extract_valid_qids(template) | items,
                                             links=build.Links(build.book_titles(content)), errors=errors, notices=[])
 small = {}
 for f in () if others else sorted((FIXTURES / "book" / "widgets").glob("*.md")):
