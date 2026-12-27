@@ -1141,7 +1141,7 @@ fn feet(metres: i32) -> i32 {
 
 The `;` eats the answer. Rust works it out, [[lost-value|throws the result away]], and comes to the end with empty hands. But an `i32` was promised, so the compiler refuses. It points at the promise, and its help says: remove this semicolon.
 
-So look at the end of the braces. Is there a value without a `;`? Then that is the answer. Otherwise there is none, unless a `return` hands one back.
+So look at the end of the braces. Is there a value without a `;`? Then that is the answer. Without it, only `return` hands one back.
 
 ### Nothing to hand back
 
