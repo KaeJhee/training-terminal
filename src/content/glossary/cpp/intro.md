@@ -2,7 +2,7 @@ id: list-initialisation
 term: list initialisation
 also: list initialization, brace initialisation, brace initialization, uniform initialization, narrowing conversion
 section: intro.declarations
-def: Giving a box its first value in braces, as in `int trays{3};`. It refuses a value that might not fit whole, such as 3.7 for an int. Losing something that way is called narrowing.
+def: Giving a box its first value in braces, as in `int trays{3};`. It refuses a value that might not fit whole, such as 3.7 for an int. Squeezing it in anyway is called narrowing.
 example:
   int trays{3};
   double flour_kg{1.5};
@@ -116,7 +116,7 @@ id: for-loop
 term: for loop
 also: loop counter, counter
 section: intro.loops
-def: A loop with a start, a question and a step in its first line. The question comes before every round, the step after it. The counter belongs to the loop and is gone afterwards.
+def: A loop with a start, a question and a step in its first line. The question comes before every round, the step after it. The loop counter belongs to the loop and is gone afterwards.
 example:
   for (int k = 1; k <= 3; ++k) {
       std::cout << k << ' ';
@@ -173,7 +173,7 @@ id: return-value
 term: return value
 also: returned value, return statement
 section: intro.functions
-def: The value that a function hands back to whoever called it. `return` sends it and ends the function. Its type stands in front of the name of the function. Braces behind `return` build it from a list of values.
+def: The value that a function hands back to whoever called it. `return` sends it and ends the function. Its type stands in front of the name of the function. Braces behind `return` build it from a list of values. Without `return` you get undefined behaviour.
 kind: item
 example:
   int slices(int cakes) { return 8 * cakes; }

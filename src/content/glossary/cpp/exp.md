@@ -79,8 +79,8 @@ term: std::inner_product
 also: dot product
 section: exp.class-templates
 def: Multiplies two rows pair by pair and adds the results to a start value. The start value also decides the type of the total. The second row must be at least as long as the first.
-given: std::vector<int> many{2, 3}, cost{9, 4};
 example:
+  std::vector<int> many{2, 3}, cost{9, 4};
   int bill = std::inner_product(
       many.begin(), many.end(),
       cost.begin(), 0);
@@ -168,7 +168,7 @@ see: dot-operator, pointer, unique-ptr
 id: std-move
 term: std::move
 section: exp.unique-ptr
-def: Permission to take a value's insides instead of copying them. It moves nothing by itself. The header is `<utility>`. Afterwards, only give the old variable a new value or let it go.
+def: Permission to take a value's insides instead of copying them. It moves nothing by itself. The header is `<utility>`. Afterwards, give the old variable a new value or let it go. An emptied `std::unique_ptr` is sure to hold `nullptr`.
 example:
   std::string label = "rye";
   std::string kept = std::move(label);

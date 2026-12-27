@@ -213,6 +213,8 @@ So many cups!
 
 There is not one cup in the house. But 0 minus 1 cannot be -1 here, so it wraps round to the largest number the type can hold. Think of the counter in a car, turned back past zero. The cure is never to take 1 away from a size.
 
+An `int` has an end too. On common machines it is a little over two billion, above and below 0. And it does not promise to wrap round. A sum that goes past its end is undefined behaviour.
+
 You need a size as soon as a loop walks along a row. Its counter is the index:
 
 ```cpp body id=by-index
@@ -239,6 +241,7 @@ key: ages.push_back(21);
 accept: ages.emplace_back(21);
 accept: ages.insert(ages.end(), 21);
 accept: ages.push_back({21});
+accept: ages.resize(3, 21);
 accept: ages.push_back(int{21});
 reject: ages.push_back(21) => missing `;`
 reject: ages[2] = 21; => structure mismatch
@@ -392,6 +395,7 @@ accept: std::string sign = {street + ", " + town};
 accept: auto sign = street + ", " + town;
 accept: std::string sign = street; sign += ", "; sign += town;
 accept: std::string sign = street; sign += ", " + town;
+accept: std::string sign = street + ", "; sign += town;
 reject: std::string sign = street + town; => structure mismatch
 reject: std::string sign = street + "," + town; => structure mismatch
 reject: std::string sign = "street" + ", " + "town"; => structure mismatch
@@ -564,7 +568,7 @@ coach: \{[^}]*$ => The { has no partner yet.
 coach: \{\s*buns\s*=\s*0\s*\}\s*$ => The statement in the braces needs its own ; at the end.
 miss: Fill this in: void name(type& name) { store the 0 }
 hint: Look at nibble_real.
-says: All gone. Somebody was hungry.
+says: All gone. Not even crumbs.
 ```
 
 You can now let a function change your box, or read it without a copy. <<qid:cpp_ama_06>> is waiting for a small `&`.
@@ -857,13 +861,13 @@ reject: int tally = std::accumulate(votes.begin(), votes.end(), 0) => missing `;
 coach: \(\s*votes\.begin\s*\(\s*\)\s*,\s*votes\.end\s*\(\s*\)\s*\)\s*;?\s*$ => One thing is missing: the value to start from.
 coach: accumulate\s*\(\s*votes\s*, => It wants two markers, not the row: begin and end.
 coach: \b(begin|end)\s*, => begin and end are calls. They need their own ( ).
-coach: ,\s*0?\.\d*f?\s*\) => These votes are whole numbers. Start from an int.
+coach: ,\s*0?\.\d*f?\s*\) => This gives 14 too, but whole votes want a whole 0.
 coach: ,\s*[1-9]\d*\s*\) => Before the first vote is counted, the total is nothing.
 coach: accumulate\s*\(\s*votes\.end => First where to start, then where to stop.
 coach: (=|[({])\s*accumulate => It lives in the toolbox: std::
 coach: ^\s*int\s+tally\s*=\s*std::accumulate\s*\(\s*votes\.begin\(\)\s*,\s*votes\.end\(\)\s*,\s*0\s*\)\s*$ => One mark is missing at the very end.
 miss: Fill this in: int tally = std::accumulate(start, stop, first value);
-hint: Look at the pies above.
+hint: Look at the pies.
 says: 14 votes. The lemon tart wins again.
 ```
 
@@ -879,7 +883,7 @@ predict: Mind the start value. What does this print?
   why: The total is an int. 0 + 1.5 is kept as 1, then 2.5 as 2, then 3.5 as 3.
 choose: Where does `end()` point?
   ( ) At the last element | Then the last one would never be counted.
-  (x) One place behind the last element | Yes. The work stops when it gets there.
+  (x) One place behind the last element | Yes. The work stops there.
   ( ) At index -1 | A row has no such place.
 spot: The scales say 1.1, the program prints 0. Which line is to blame?
   code:
@@ -1043,25 +1047,23 @@ choose: p points to the first element of a row. What is `p[2]`?
 
 By now you have typed `std::` more often than your own name. Time to see where these tools live, and how to build a program without this page.
 
-The tools are sorted into cupboards, and each cupboard has a [[header]]. That is the file you name in an `#include` line. It tells the compiler which tools exist and how they are used.
+The tools are sorted into cupboards, and each cupboard has a [[header]]. It is the file you name in an `#include` line, and it tells the compiler which tools exist.
 
 - `<iostream>` brings `std::cout`.
 - `<vector>` and `<string>` bring the types of the same name.
 - `<algorithm>` brings `std::sort` and `std::max`.
 - `<numeric>` brings `std::accumulate`.
 
-A whole program again:
+A whole program:
 
 ```cpp program id=flour-total
 #include <iostream>
 #include <numeric>
 #include <vector>
 
-using std::cout;
-
 int main() {
     std::vector<int> kg = {3, 4};
-    cout << std::accumulate(
+    std::cout << std::accumulate(
         kg.begin(), kg.end(), 0);
 }
 ```
@@ -1070,7 +1072,7 @@ int main() {
 7
 ```
 
-The common slip is a forgotten header. Sometimes the program works all the same, because one header may bring in another. That is luck, and on another compiler it can run out. So name a header for each tool you use.
+The common slip is a forgotten header. Sometimes the program still works, because one header may bring in another. That is luck, and on another compiler it can run out. So name a header for each tool you use.
 
 ```widget spot id=empty-cupboard
 title: A tool without a cupboard
@@ -1101,7 +1103,7 @@ given:
   using std::cout;
   int rye = 4;
   int spelt = 7;
-task: In one statement, let std::max find the larger of rye and spelt, and print it. Leave out std:: where you may.
+task: In one statement, let std::max find the larger of rye and spelt, and print it. Thanks to the using line, cout may go without its std:: here.
 ctx: fn void _q(int rye, int spelt)
 key: cout << std::max(rye, spelt);
 accept: cout << std::max(spelt, rye);
@@ -1132,12 +1134,12 @@ coach: \(\s*rye\s*\) => Larger than what? It needs two.
 coach: ^\s*cout\s*<<\s*std::max\s*\(\s*(rye\s*,\s*spelt|spelt\s*,\s*rye)\s*\)\s*$ => One mark is missing at the very end.
 miss: Fill this in: cout, the arrows, then std::max with both names.
 hint: One of the two tools has a using line. The other has not.
-says: 7. One prefix saved, one kept.
+says: 7. Only the name in the using line may drop its prefix.
 ```
 
 ### Building it at home
 
-On your own computer you save the text in a file, say `main.cpp`. Then you open a command window in the same folder, a window for typing orders. One line calls the compiler: the [[build-command|build command]]. This one is for g++, which is free, but has to be installed.
+So far this page has checked your lines. On your own computer you can run them. Save the text in a file, say `main.cpp`. Open a command window in the same folder, a window where you type orders. One line calls the compiler: the [[build-command|build command]]. This one is for g++, which is free to install.
 
 ```widget anatomy id=build-line
 title: One line builds the bakery

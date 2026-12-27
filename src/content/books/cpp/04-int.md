@@ -50,7 +50,7 @@ piece: }; | the end | With a semicolon.
 
 The other way is a list in braces. It fills the members in order, from top to bottom, and it is called [[aggregate-initialisation|aggregate initialisation]]. You may stop early. Members that get nothing from the list keep their default.
 
-The usual slip sits at the very end. Behind the last brace of a function there is no semicolon. Behind the last brace of a struct there is one.
+The usual mistake sits at the very end. Behind the last brace of a function there is no semicolon. Behind the last brace of a struct there is one.
 
 ```widget scene id=box-of-boxes follows=two-orders
 title: Two slips from one pad
@@ -111,11 +111,12 @@ coach: ^\s*(struct|class)\s+bun\b => Capitals count: Bun.
 coach: \b(double|float)\b => The grams are whole here: int.
 coach: ^\s*(struct|class)\s+Bun\s*(=|\() => Behind the name come the braces, and nothing before them.
 coach: grams\s*(=\s*60|=?\s*\{\s*60\s*\})?\s*\} => The line inside needs its own ;
+coach: grams\s*;[\s\S]*\bBun\s*\( => That can work too. Here, write the default right behind the member.
 coach: grams\s*; => That bun has no default yet.
 coach: \}\s*$ => One ; is missing, at the very end.
 miss: Fill this in: struct Name { type member = value; };
 hint: Look at the pad. Yours has one line.
-says: Sixty grams, unless somebody is hungry.
+says: Sixty grams, unless an order says otherwise.
 ```
 
 You can now group values into a type, and give each one a sensible start. That is <<qid:cpp_int_01>>.
@@ -372,6 +373,8 @@ The words `public:` and `private:` are the doors. This is [[access-control|acces
 
 The `_` at the end means nothing to C++. It is a common way to mark a private member.
 
+Did you notice that `put_one` uses `cookies_` before the line that makes it? Outside, that would be too early. Inside a class or a struct it is fine, because the compiler reads all the members first, and only then what stands in the braces of the functions.
+
 And how does a class differ from a struct? Only in what holds until you say otherwise. A class starts out private, a struct public. As a rule of thumb, take a class when there is something to guard.
 
 ### Ready from the first moment
@@ -411,6 +414,8 @@ std::cout << big.cookies();
 ```
 
 Three tries again, and this time there is none left over for you.
+
+Read the crowded line from the inside out. `room` is the number you hand over. `std::max(room, 0)` keeps it, unless it is below 0. What comes out goes into `room_`.
 
 In `Tin big(4);` the 4 says how much room there is. `Tin big;` alone is now refused, because this class insists on a number. And `Tin odd(-4);` cannot break the rule either. That tin has room for nothing, and holds nothing.
 
@@ -467,7 +472,7 @@ code:
   }
 answer: 10
 why: n_ is private, and main stands outside.
-why 3: This function belongs to the class, so it may.
+why 3: This function belongs to the class, so it may. And inside a class, n_ may come later.
 why 9: left is public.
 ```
 
@@ -660,7 +665,7 @@ title: Closing time
 prompt: What does this print?
 given:
   struct Bell {
-      int no;
+      int no = 0;
       ~Bell() {
           std::cout << no << ' ';
       }
@@ -732,7 +737,7 @@ You can now say when an object goes, and let it tidy up after itself. <<qid:cpp_
 predict: What does this print?
   given:
     struct Pan {
-        char id;
+        char id = '?';
         ~Pan() {
             std::cout << id << ' ';
         }
@@ -953,7 +958,7 @@ code:
   std::cout << 9 - 4 << ' ';
   Money c = a - b;
 option: tick 5 tick
-  why: 9 and 4 are plain ints, so they take the old minus.
+  why: 9 and 4 are ints, so they take the old minus.
 option: 5
   why: The last line calls the function for Money.
 option: 5 tick (x)
@@ -980,7 +985,7 @@ given:
   struct Money {
       int cents = 0;
   };
-task: Write operator* for a Money and an int. Its parameters are const Money& m and int n. Its one line returns the new Money.
+task: Write operator* for a Money m on the left and an int n on the right. Its one line returns the new Money, and m stays as it was.
 ctx: item
 start: Money operator
 key:
@@ -1012,7 +1017,7 @@ reject: Money operator*(const Money& m, int n) { m.cents *= n; return m; } => st
 coach: ^\s*int\b => What comes out is a Money.
 coach: operator\s*[-+/] => The sign behind operator is the star: *
 coach: \(\s*(const\s+)?int\b => The Money stands on the left, so it goes in first.
-coach: ,\s*(const\s+)?Money\b => The right side is a plain int.
+coach: ,\s*(const\s+)?Money\b => The right side is an int.
 coach: \bm\s*\*|\*\s*m\b(?!\s*\.) => m is a whole Money. Multiply its cents.
 coach: const\s+Money\s*&\s*m\b[^{]*\{\s*m\.cents\s*\*?= => m is only for reading. Build a new Money.
 coach: return\s+(m\.cents\s*\*\s*n|n\s*\*\s*m\.cents)\s*; => That is an int. Braces round it make a Money.
@@ -1296,7 +1301,7 @@ because: wrong result
 fixed: for (auto& p : all) {
 ```
 
-You can now write an operator that changes its object and hands it back. <<qid:cpp_int_08>> wants one, and a loop that uses it.
+You can now write an operator that changes its object and hands it back. <<qid:cpp_int_08>> wants one, with a loop inside.
 
 ```checkpoint
 choose: Inside a member function, what is `*this`?
@@ -1436,6 +1441,7 @@ accept: auto to_grams = [](double kg) { return 1000 * kg; };
 accept: auto to_grams = [](double kg) { return kg * 1000.0; };
 accept: auto to_grams = [](double kg) { return 1000.0 * kg; };
 accept: auto to_grams = [](double kg) { return kg * 1e3; };
+accept: auto to_grams = [](double kg) { return kg * 10 * 100; };
 accept: auto to_grams = [](double kg) -> double { return kg * 1000; };
 accept: auto to_grams = [](double kg) -> double { return 1000 * kg; };
 accept: auto to_grams = [](double kg) -> double { return kg * 1000.0; };

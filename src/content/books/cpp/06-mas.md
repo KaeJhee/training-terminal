@@ -47,7 +47,7 @@ In front of a box, `constexpr` is an order. The value must be ready at compile t
 
 In front of a function, it is a permission. The function can run early, and where C++ insists on a constant, it does. Elsewhere the compiler may choose. And with a value that only turns up at run time, the function runs then, like any other.
 
-What about `const`? It says that nobody writes in the box. `constexpr` says more: the value is known at compile time.
+What about `const`? It says: do not write in this box. `constexpr` says more: the value is known at compile time.
 
 And "known" is meant strictly:
 
@@ -77,7 +77,7 @@ code:
 option: 4 4
   why: 12 buns fill three boxes exactly.
 option: 3 4 (x)
-  why: Yes. 13 needs one more box, and nobody insists on a constant there.
+  why: Yes. 13 needs one more box, and that call needs no constant.
 option: 3, and then an error
   why: The last call may wait until the program runs.
 ```
@@ -129,7 +129,7 @@ coach: \{\s*(dozens\s*\*\s*12|12\s*\*\s*dozens)\s*;?\s*\} => The word return is 
 coach: (12|dozens)\s*\}\s*$ => The return line needs its own ;
 miss: Fill this in: constexpr type name(type name) { return the sum; }
 hint: Look at boxes.
-says: Three dozen are 36, and nobody had to count.
+says: Three dozen are 36, and the compiler did the counting.
 ```
 
 You can now let the compiler do a sum early, and round a division up. <<qid:cpp_mas_01>> wants both at once.
@@ -301,7 +301,7 @@ spot: Which line does the compiler refuse?
 
 Buns are counted, and flour is weighed. The same person sells both. She looks at what lies on the counter, and then she knows what to do.
 
-A template can take such a look:
+This function sells both, and looks first:
 
 ```cpp item id=counter
 template <typename T>
@@ -484,9 +484,9 @@ piece: int> | the type | You get it for a yes only.
 piece: = 0> | a value | It fills the second blank, so that no caller has to.
 ```
 
-[[enable-if|std::enable_if_t]] lives in `<type_traits>` too. For a yes, it is the type behind the comma, here `int`. Then the template has a second blank, a number, and the 0 fills it. Nobody uses that number.
+[[enable-if|std::enable_if_t]] lives in `<type_traits>` too. Watch what becomes of the second blank. For the 3, `T` is `int`, and the answer is yes. The note turns into the type behind the comma, so the blank reads `int = 0`. That is a number, and it is never used.
 
-For a no, it is nothing. There is no such type, so the head of the template cannot be written for this `T`. That is a [[substitution-failure|substitution failure]], and C++ does not call it an error. The function steps out of the line, and the others stay. People say SFINAE, short for "substitution failure is not an error". Say "sfee-nay". It sounds like a Greek island, and some days you will wish it were one.
+For the `2.5f` the answer is no, and the note turns into nothing. A blank with no type in front of the `= 0` is not C++. So the head of the template cannot be written for this `T`. That is a [[substitution-failure|substitution failure]], and C++ does not call it an error. The function steps out of the line, and the others stay. People say SFINAE, short for "substitution failure is not an error". Say "sfee-nay". It sounds like a Greek island, and some days you will wish it were one.
 
 ```widget scene id=line-up
 title: Two candidates, two calls
@@ -540,7 +540,7 @@ You can now read a template that chooses its types. In <<qid:cpp_mas_03>> you ha
 
 ```checkpoint
 choose: For some type, the head of a template cannot be written. What does C++ do?
-  ( ) It stops with an error | Only if nobody else can take the call.
+  ( ) It stops with an error | Only if no other function can take the call.
   (x) It leaves the template out, and looks at the others | Yes. That is SFINAE.
   ( ) It picks another type that fits | T comes from the call. C++ does not shop around.
 choose: The head fits, so the template gets the call. But its body has a mistake for this type. What now?
@@ -587,7 +587,7 @@ std::cout << sizeof(Slip);
 
 One byte for the `char`, four for the `int`. Who ate the other three?
 
-Nobody. Think of a storeroom with marks painted on the shelf. A big crate may only stand at a mark, so that the trolley fits under it. A jar may stand anywhere. Memory works like that. Its bytes are numbered, and a type may only start at certain numbers. This rule is its [[alignment]]. On common machines an `int` starts at a multiple of 4, and a `double` at a multiple of 8. `alignof(int)` tells you.
+Nobody. Think of a storeroom with marks painted on the shelf. A big crate may only stand at a mark, so that the trolley fits under it. A jar may stand anywhere. In memory, the marks are numbers. Every byte has one, and a type may only start at certain of them. This rule is its [[alignment]]. On common machines an `int` starts at a multiple of 4, and a `double` at a multiple of 8. `alignof(int)` tells you.
 
 The reason is the processor, the part of the computer that does the sums. It reads data best from such places, and some processors refuse to read it from anywhere else.
 
@@ -636,11 +636,11 @@ option: 12 (x)
   why: Yes. Three bytes of gap in front of grams, and three behind oven.
 ```
 
-Put `grams` first, and the two small ones share the space behind it. Then it is 8. For one label nobody cares. For ten million labels, that saves forty million bytes.
+Put `grams` first, and the two small ones share the space behind it. Then it is 8. For one label that hardly matters. For ten million labels, that saves forty million bytes.
 
 ### Asking for a better place
 
-Some tools want more than the type asks for. You will meet one at the end of this chapter. For them there is [[alignas]]:
+Some tools want more than the type asks for. You will meet one later in this chapter. For them there is [[alignas]]:
 
 ```cpp item id=sheet
 struct alignas(16) Sheet {
@@ -695,7 +695,7 @@ choose: A whole struct should start at a multiple of 16. Where does `alignas(16)
 choose: What is padding?
   (x) Bytes that hold nothing | Yes. They push the next thing to its mark.
   ( ) Room for more elements later | A struct has no later. Its size is fixed.
-  ( ) A copy, for safety | Nobody keeps one.
+  ( ) A copy, for safety | C++ keeps none.
 ```
 
 ## Three numbers, one position {#mas.flat-index}
@@ -781,7 +781,7 @@ step: HWC goes dot by dot. The same six numbers, in another order.
   tile HWC "r1 g1 b1 r2 g2 b2" new
 ```
 
-Neither is the right one. But take one for the other, and nobody warns you. The program runs, and paints you something for a museum of modern art.
+Neither is the right one. But take one for the other, and you get no warning. The program runs, and paints you something for a museum of modern art.
 
 You can now find any place in a tensor, however many directions it has. That is <<qid:cpp_mas_06>>.
 
@@ -817,7 +817,7 @@ spot: Two crates, three trays in each, four buns on a tray. This prints 9 instea
 
 The baker books a hall for fifty guests. He opens the door to have a look, and it is empty. A booking is not a party.
 
-A vector can book too. Do you remember how it grows? When its shelf is full, it takes a longer one and carries everything over. How many elements fit before that happens is its [[capacity]]. And [[reserve]] books places ahead:
+Now think of a vector. When its shelf is full, it takes a longer one and carries everything over. How many elements fit before that happens is its [[capacity]]. And [[reserve]] books places ahead:
 
 ```cpp body id=booked
 std::vector<int> cups;
@@ -834,7 +834,7 @@ if (cups.capacity() >= 50) {
 booked
 ```
 
-One element, and room for at least fifty. You may get a little more than you asked for, so do not count on the exact number. Until the fifty places are filled, no `push_back` has to carry anything. That saves work. It also keeps pointers and references to the elements good, because nobody moves.
+One element, and room for at least fifty. You may get a little more than you asked for, so do not count on the exact number. Until the fifty places are filled, no `push_back` has to carry anything. That saves work. It also keeps pointers and references to the elements good, because they stay where they are.
 
 ```widget scene id=room
 title: Five cups, with and without a booking
@@ -907,7 +907,7 @@ predict: What does this print?
     v.reserve(100);
     std::cout << v.size();
   answer: 0
-  why: A hundred places, and nobody in them.
+  why: A hundred places, and all of them empty.
 choose: `resize(5)` on an empty vector. What do you have then?
   (x) Five elements | Yes. For int, five zeros.
   ( ) No elements, and room for five | That would be reserve(5).
@@ -1070,7 +1070,7 @@ predict: What does this print?
 
 The flour is down in the cellar. Nobody runs down for one spoonful, comes up, and runs down again for the next. You carry up a whole bag, and then you dip into it.
 
-The processor does the same. Memory is a long way off for it. So it has a [[cache]] close by, which is small and fast. And as a rule it does not fetch a single number. It brings up a whole [[cache-line|cache line]], on most machines 64 bytes. A `float` usually has 4 bytes, so that is 16 of them, side by side.
+For the processor, memory is the cellar: a long way off. So it has a [[cache]] close by, which is small and fast. And as a rule it does not fetch a single number. It brings up a whole [[cache-line|cache line]], on most machines 64 bytes. A `float` usually has 4 bytes, so that is 16 of them, side by side.
 
 Now it matters where the next number lies. Here is a table with 4 rows of 16, added up twice:
 
@@ -1127,7 +1127,7 @@ What you use together should lie together, and you should use it in that order. 
 
 For loops inside loops, it gives you a rule of thumb for the [[loop-order|loop order]]. Look at the index, `r * 16 + c`. The counter at the end, `c`, is not multiplied by anything. It has stride 1, so its neighbours touch. That one belongs in the innermost loop. With three loops it is the same.
 
-Nobody will complain if you get it wrong. The answer is right, after all. It only takes its time. (With one statement inside, a loop needs no braces. Here is one without.)
+You will get no complaint if you choose the other order. The answer is right, after all. It only takes its time. (With one statement inside, a loop needs no braces. Here is one without.)
 
 ```widget spot id=zigzag
 title: Right, but with sore feet
@@ -1167,14 +1167,14 @@ choose: The index is `row * width + col`. Which counter belongs in the innermost
 
 An egg slicer has ten wires. You press once, and the whole egg is in slices.
 
-Many processors have instructions like that. You press once, and all eight numbers are done. This is called [[simd|SIMD]], for "single instruction, multiple data".
+Many processors have a slicer for numbers. You press once, and all eight are done. This is called [[simd|SIMD]], for "single instruction, multiple data".
 
 Read this section as you would watch a cooking show. The book has done the running. Further down it says who can cook along.
 
 ```cpp body id=double-up flags=avx2
 float in[8] = {1, 2, 3, 4,
                5, 6, 7, 8};
-float out[8];
+float out[8] = {};
 __m256 x = _mm256_loadu_ps(in);
 __m256 two = _mm256_set1_ps(2.0f);
 __m256 y = _mm256_mul_ps(x, two);
@@ -1237,7 +1237,7 @@ code:
   __m256 a = _mm256_loadu_ps(p);
   __m256 b = _mm256_load_ps(p);
 answer: 4
-why: There is no u in it, so it wants a multiple of 32. Nobody has promised one for p.
+why: There is no u in it, so it wants a multiple of 32. Nothing promises that for p.
 why 2: Pointing at the second float is fine. The question is who reads from there.
 why 3: The u is there, so any address will do.
 because: danger
@@ -1246,18 +1246,18 @@ fixed: __m256 b = _mm256_loadu_ps(p);
 
 ### Who can cook along?
 
-AVX belongs to processors from Intel and AMD, and most of theirs from the last ten years have it. Apple's own chips have none, and neither do phones. They have a SIMD of their own, with other names. So on a newer Mac this program is not even built. You did nothing wrong, and the Mac is fine too.
+AVX belongs to processors from Intel and AMD, and most of theirs from the last ten years have it. A newer Mac and a phone have other chips, with a SIMD of their own. There, this program is not even built. You did nothing wrong, and neither did they.
 
-With g++ and Clang, AVX also needs a switch in the build command, `-mavx`. Leave it out, and g++ refuses:
+On the right processor, g++ and Clang want one more switch, `-mavx`. Leave it out, and g++ refuses:
 
 ```cpp body id=no-switch error="target specific option mismatch"
 float in[8] = {};
 __m256 x = _mm256_loadu_ps(in);
 ```
 
-Only use the switch when you know that your processor has AVX. Its maker's web page tells you. One without AVX stops the program on the spot. On Windows, with some versions of g++, even good code may stop here. If in doubt, watch.
+Only use the switch when you know that your processor has AVX. Its maker's web page tells you. Without AVX, the program stops on the spot. On Windows, with some versions of g++, even good code may stop. If in doubt, watch.
 
-With the switch `-O3`, compilers often turn a plain loop into such code on their own. So write the plain loop first, and measure.
+Now the best part. With the switch `-O3`, compilers often turn a plain loop into such code on their own. So write the plain loop first. You have known how since chapter 2. Then measure.
 
 You can now read a load, a sum and a store, and say what each of them does. <<qid:cpp_mas_08>> has the same three steps, and the page checks your answer without running it.
 
@@ -1274,7 +1274,7 @@ predict: sub takes the second away from the first. What does this print?
   code:
     float in[8] = {9, 8, 7, 6,
                    5, 4, 3, 2};
-    float out[8];
+    float out[8] = {};
     __m256 x = _mm256_loadu_ps(in);
     __m256 d = _mm256_set1_ps(2.0f);
     _mm256_storeu_ps(out,
@@ -1300,8 +1300,8 @@ You are at the top. Enjoy the view.
 
 Try these next. The Master tier has ten questions, from <<qid:cpp_mas_01>> to <<qid:cpp_mas_10>>.
 
-This was the last page. In chapter 1 you could read only the middle of a line about a shop. Now you can read and write the C++ this track asks for.
+This was the last page. In chapter 1 you could read only the middle of a line about a shop. Now you can read and write the C++ that the exercises ask for.
 
-There is more. `std::cin` reads what somebody types. Then come files, inheritance and virtual functions, your own iterators, `std::variant`, coroutines, modules and build systems. The track needs none of it. You know enough to learn it.
+There is more. `std::cin` reads what somebody types. Then come files, inheritance and virtual functions, your own iterators, `std::variant`, coroutines, modules and build systems. The exercises need none of it, and you know enough to learn it. But first write something of your own: a till, a tip jar, a list of guests. <<sec:cpp:ama.headers>> shows how to build it at home.
 
 Come back when you like. The ovens stay warm.
