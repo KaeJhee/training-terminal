@@ -386,7 +386,7 @@ accept: cudaMemcpyToSymbol(rates, &h_rates, sizeof(h_rates));
 accept: cudaMemcpyToSymbol(rates, &h_rates[0], sizeof(h_rates));
 reject: cudaMemcpyToSymbol(h_rates, rates, sizeof(h_rates)); => structure mismatch
 reject: cudaMemcpyToSymbol(&rates, h_rates, sizeof(h_rates)); => structure mismatch
-reject: cudaMemcpyToSymbol(rates, h_rates, 5); => structure mismatch
+reject: cudaMemcpyToSymbol(rates, h_rates, 5); => size is in bytes
 reject: cudaMemcpyToSymbol("rates", h_rates, sizeof(h_rates)); => structure mismatch
 reject: cudaMemcpy(rates, h_rates, sizeof(h_rates), cudaMemcpyHostToDevice); => structure mismatch
 reject: cudaMemcpyToSymbol(rates, h_rates, sizeof(h_rates)) => missing `;`
@@ -784,11 +784,11 @@ key:
       128 * sizeof(int)>>>(mail);
 accept: tally<<<30, 128, sizeof(int) * 128>>>(mail);
 accept: int bytes = 128 * sizeof(int); tally<<<30, 128, bytes>>>(mail);
-reject: tally<<<30, 128, 128>>>(mail); => structure mismatch
+reject: tally<<<30, 128, 128>>>(mail); => size is in bytes
 reject: tally<<<30, 128>>>(mail); => structure mismatch
 reject: tally<<<128, 30, 128 * sizeof(int)>>>(mail); => structure mismatch
 reject: tally<<<30, 128, 30 * 128 * sizeof(int)>>>(mail); => structure mismatch
-reject: tally<<<30, 128, 512>>>(mail); => structure mismatch
+reject: tally<<<30, 128, 512>>>(mail); => size is in bytes
 reject: tally<<<30, 128, 128 * sizeof(int)>>>(mail) => missing `;`
 coach: <<<\s*128\s*,\s*30 => Teams first, then places.
 coach: <<<\s*30\s*,\s*128\s*>>> => And the tub?
@@ -886,10 +886,10 @@ task: Inside a kernel, make a shared table of ints called sheet. You need 8 rows
 ctx: fn __global__ void _q()
 start: __shared__ int sheet
 key: __shared__ int sheet[8][9];
-reject: __shared__ int sheet[8][8]; => should be
-reject: __shared__ int sheet[9][8]; => should be
-reject: __shared__ int sheet[9][9]; => should be
-reject: __shared__ int sheet[72]; => should be
+reject: __shared__ int sheet[8][8]; => structure mismatch
+reject: __shared__ int sheet[9][8]; => structure mismatch
+reject: __shared__ int sheet[9][9]; => structure mismatch
+reject: __shared__ int sheet[72]; => structure mismatch
 reject: int sheet[8][9]; => structure mismatch
 reject: __shared__ int sheet[8, 9]; => structure mismatch
 reject: __shared__ int sheet[8][9] => missing `;`
@@ -1015,11 +1015,11 @@ start: int step =
 key: int step = blockDim.y * gridDim.y;
 accept: int step = gridDim.y * blockDim.y;
 accept: int step; step = blockDim.y * gridDim.y;
-reject: int step = blockDim.x * gridDim.x; => same indices
+reject: int step = blockDim.x * gridDim.x; => structure mismatch
 reject: int step = blockDim.y; => structure mismatch
 reject: int step = gridDim.y; => structure mismatch
 reject: int step = blockDim.y + gridDim.y; => structure mismatch
-reject: int step = blockIdx.y * blockDim.y; => same indices
+reject: int step = blockIdx.y * blockDim.y; => structure mismatch
 reject: int step = blockDim.y * gridDim.y => missing `;`
 coach: ^\s*step\b => Start with a type.
 coach: Dim\s*\.\s*x => This one counts with y.

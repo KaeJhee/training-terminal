@@ -100,7 +100,7 @@ reject: if (mine > count) return; => structure mismatch
 reject: if (mine < count) return; => structure mismatch
 reject: if (mine >= count) return 0; => structure mismatch
 reject: if (mine >= count) return => missing `;`
-reject: if mine >= count return; => structure mismatch
+reject: if mine >= count return; => no bounds check
 coach: ^\s*if\s*[^\s(] => The question needs round brackets.
 coach: \breturn\s+[^;\s}] => Nothing stands behind return in a kernel.
 coach: (count|mine)\s*\)\s*; => A ; right after the question ends it there.
@@ -581,7 +581,7 @@ key:
       cudaMemcpyDeviceToHost);
 accept: cudaMemcpy(&h_mail[0], &d_mail[0], bytes, cudaMemcpyDeviceToHost);
 accept: cudaMemcpy(h_mail, d_mail, bytes, cudaMemcpyDefault);
-reject: cudaMemcpy(d_mail, h_mail, bytes, cudaMemcpyDeviceToHost); => structure mismatch
+reject: cudaMemcpy(d_mail, h_mail, bytes, cudaMemcpyDeviceToHost); => puts the host pointer first
 reject: cudaMemcpy(h_mail, d_mail, bytes, cudaMemcpyHostToDevice); => structure mismatch
 reject: cudaMemcpy(h_mail, d_mail, cudaMemcpyDeviceToHost); => structure mismatch
 reject: cudaMemcpy(h_mail, d_mail, bytes); => structure mismatch
@@ -680,7 +680,7 @@ code:
   }
 answer: 2
 because: danger
-fixed: // ask only once
+fixed: std::cout << "asking\n";
 why: It hears the reason and forgets it. By line 4 the slate is clean.
 why 1: That one was refused, but it says nothing.
 ```
@@ -880,7 +880,7 @@ code:
       cudaMemcpyDeviceToHost);
 answer: 3
 because: danger
-fixed: // not yet
+fixed: std::cout << "done\n";
 why: The copy below still needs that row.
 ```
 
@@ -960,7 +960,7 @@ This is [[unified-memory|unified memory]], also called managed memory. `cudaMall
 
 ### What the legs do not do
 
-The numbers still take the stairs. CUDA moves them for you, when they are needed. So the lines are gone, but the trips are not, and trips take time. A program that counts every second may still do its own carrying.
+In truth the numbers still take the stairs. CUDA moves them for you, when they are needed. So the lines are gone, but the trips are not, and trips take time. A program that counts every second may still do its own carrying.
 
 And nobody waits for you. The launch returns at once, as always. If `main` looks at `coins` while the hall is still writing, it may see old numbers, or the program may crash. So the host waits first:
 
