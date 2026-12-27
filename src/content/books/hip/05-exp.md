@@ -683,12 +683,14 @@ output: {{b * f + b}}
 
 ```widget spot id=no-ticket
 prompt: This runs in the office. Which line does the compiler refuse?
+given: hipDeviceProp_t sheet;
 code:
   int count_them(int fans) {
     int extra = warpSize - 1;
     return fans + extra;
   }
 answer: 2
+fixed: int extra = sheet.warpSize - 1;
 why: warpSize exists only in code for the GPU. The host reads it from the sheet.
 ```
 

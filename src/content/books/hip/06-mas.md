@@ -273,7 +273,7 @@ accept: int long_way = __reduce_max_sync(__activemask(), metres);
 accept: auto long_way = __reduce_max_sync(~0ull, metres);
 accept: int long_way; long_way = __reduce_max_sync(~0ull, metres);
 reject: int long_way = __reduce_add_sync(~0ull, metres); => missing `__reduce_max_sync`
-reject: int long_way = __reduce_max_sync(metres, ~0ull); => mismatch
+reject: int long_way = __reduce_max_sync(metres, ~0ull); => mask is 64-bit
 reject: int long_way = __reduce_max_sync(~0ull, metres) => missing `;`
 coach: __reduce_add => That one adds. You want the largest.
 coach: __reduce_min => That is the smallest.
@@ -325,10 +325,13 @@ __global__ void fade_rows(
 ```
 
 ```widget anatomy id=read-the-blanks
-code: template <typename T, int Rows>
+code:
+  template <typename T, int Rows>
+  __global__ void dim_it(T* p) {}
 piece: template | a recipe | Blanks follow.
 piece: <typename T | first blank | Any type. We call it T.
 piece: , int Rows> | second blank | A whole number.
+piece: __global__ void dim_it(T* p) {} | the kernel | It may use T and Rows.
 ```
 
 `fade_rows<float, 4>` is the kernel with both blanks filled in.
@@ -374,6 +377,8 @@ code:
     dim3(9), dim3(64), 0, 0, d);
 answer: 3
 why: The macro cuts at the comma between float and 4. It needs the wrapper.
+because: stops elsewhere
+fixed: HIP_KERNEL_NAME(dim_it<float, 4>),
 ```
 
 You can now launch a kernel with blanks. That is <<qid:hip_mas_02>>.
@@ -478,7 +483,7 @@ predict: A block of 128, cut into tiles of 16.
 
 Sixteen friends want something to eat, and some of them say pies. That is a vote as in <<sec:hip:ama.votes>>, only in a smaller group. Nobody else on the bench is asked.
 
-A tile can do it. [[tile-ballot|friends.ballot]] gives a mask, and place k in it belongs to the thread with number k in the tile. Everybody in the tile gets the same mask. That number is its [[thread-rank|thread_rank()]].
+A tile can do it. [[tile-ballot|friends.ballot]] gives a mask, and place k in it belongs to the thread with number k in the tile. That number is its [[thread-rank|thread_rank()]]. Everybody in the tile gets the same mask.
 
 Now the old question: how many before me? For a wave, `__lanemask_lt()` made the mask of everybody below. A tile has no such call. So you make [[lower-bits|the lower bits]] yourself, and it is a lovely little trick:
 
@@ -490,7 +495,7 @@ std::cout << (1ull << 5) - 1;
 31
 ```
 
-31 is 16 + 8 + 4 + 2 + 1. These are the places 0 to 4, all five below 5. It works like 1000 - 1, which is 999. Take 1 from a round number, and every place below it fills up.
+31 is 16 + 8 + 4 + 2 + 1. These are the places 0 to 4, so everybody below 5. It works like 1000 - 1, which is 999. Take 1 from a round number, and every place below it fills up.
 
 ```widget predict id=fill-up
 prompt: Everybody below 6. What does it print?
