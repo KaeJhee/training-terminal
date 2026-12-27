@@ -106,6 +106,10 @@ def install(items: dict, exam: dict, *, ready: bool = True, opened: bool = False
         if not (TREE / CONTENT / "books" / d.name).is_dir():
             shutil.rmtree(d)
             (TREE / "books" / f"glossary-{d.name}.json").unlink(missing_ok=True)   # its built file (E80)
+    # The other books lose the exercises they link to, so in the copy such a link becomes plain words (R65).
+    for f in (TREE / CONTENT / "books").glob("*/0*.md"):
+        if f.parent.name != "cpp":
+            f.write_bytes(re.sub(rb"<<qid:\w+_beg_\d+>>", b"an exercise", f.read_bytes()))
     for f in FIXTURE.glob("cpp/page-*.md"):
         write(CPP / f.name, f.read_text(encoding="utf-8"))
     write_json(CPP / "items.json", items)
