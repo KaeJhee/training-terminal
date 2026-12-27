@@ -169,6 +169,8 @@ html[data-motion="full"] .rd-parts button { transition: background-color .12s, b
 .rd-prompt { font: 500 16px/1.5 var(--sans); margin-bottom: 8px; padding: 0 }
 .rd-w p.rd-prompt { font-weight: 500; margin-bottom: 2px }
 .rd-opt { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px; border: var(--r-edge); background: var(--r-bg); font: 15px/1.45 var(--mono); cursor: pointer }
+.rd-opt code.rd-ot, .rd-res code.is-lines { white-space: pre-line }
+.rd-res code.is-lines { display: inline-block; vertical-align: top }
 .rd-opt:hover { border-color: var(--r-up) }
 .rd-opt:has(:disabled) { border-color: var(--r-control); cursor: default }
 .rd-opt:has(:focus-visible) { outline: 2px solid var(--r-amber); outline-offset: 2px }

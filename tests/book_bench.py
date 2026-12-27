@@ -542,7 +542,8 @@ def bench_for(track, args, recorded):
 
 # ------------------------------------------------------------------ rules
 
-quiet = lambda text: ' '.join(str(text).split())
+in_words = lambda text: ' '.join(str(text).split())
+in_lines = lambda text: '\n'.join(in_words(x) for x in str(text).strip().split('\n'))
 # How `accept` may differ from what is printed: quote marks, and spaces at a comma, a bracket or an operator.
 plain = lambda text: re.sub(r"""\s*([^\w\s.])\s*""", r'\1', re.sub(r"""["'`]""", '', ' '.join(str(text).split())))
 
@@ -687,6 +688,9 @@ def item_rules(bench, row):
     it, front = row['item'], [row['given']] if row['given'] else []
     name, code = it['id'], '\n'.join(it.get('code', []))
     if row['kind'] == 'predict':
+        # `hat ⏎ coat` in an option: then the lines count, and not only the words.
+        quiet = in_lines if any('\n' in o['text'] for o in it.get('options', [])) else in_words
+
         def predict():
             said = quiet(it['expect'] if 'expect' in it else next(o['text'] for o in it['options'] if o.get('ok')))
             if row.get('asks'):
