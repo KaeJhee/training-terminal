@@ -1,3 +1,12 @@
+id: std-prefix
+term: std::
+also: standard library
+section: beg.printing
+def: The label in front of names that come from the standard library.
+example:
+  std::cout << "Hello\n";
+see: type
+
 id: variable
 term: variable
 also: variables, box

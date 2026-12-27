@@ -494,6 +494,7 @@ await part('T6', 'nothing is graded', async () => {
   const b = await visit({ at: begSite, seed: false });
   const shut = await app(b, (a, g) => g.BookHost.state('cpp_intro_01'));
   check(shut.state === 'locked' && shut.why === 'opens after Absolute Beginner', 'R24: locked until Absolute Beginner is cleared', shut);
+  check((await app(b, (a, g) => g.BookHost.state('cpp_exp_02'))).why === 'opens after Intermediate', 'R24: a later tier names the tier before it, also for a new learner', await app(b, (a, g) => g.BookHost.state('cpp_exp_02')));
   await line(b, 'book cpp 1.4'); await title(b, 'What a variable is');
   check(/cpp_intro_01 \(opens after Absolute Beginner\)/.test(await b.textContent('.rd-page')) && !await b.$('[data-r-qid="cpp_intro_01"][tabindex]'), 'R24: and the page says so');
   await b.keyboard.press('Escape'); await gone(b);
@@ -1177,11 +1178,13 @@ await part('T13', 'the glossary page', async () => {
   const words = () => p.$$eval('.rd-words a', (l) => l.map((a) => a.textContent)), find = async (s) => { await p.fill('#rd-find', s); return words(); };
   for (const s of ['move', 'std::move', 'STD move', 'std_move']) check((await find(s))[0] === 'std::move', 'R126: finds std::move by ' + s, await words());
   check((await find('undefined-behaviour')).join() === (await find('Undefined behaviour')).join() && (await words())[0] === 'undefined behaviour', 'R126: case, spaces and signs do not matter');
-  check((await find('type'))[0] === 'type' && (await words()).length > 1 && /^\d+ of 15 words$/.test(await p.textContent('.rd-count')), 'R126: exact first, then the others, and the count', await words());
+  check((await find('type'))[0] === 'type' && (await words()).length > 1 && /^\d+ of 16 words$/.test(await p.textContent('.rd-count')), 'R126: exact first, then the others, and the count', await words());
   check((await find('variable-use')).includes('variable'), 'R126: the folded names (`keys`) too, as `glossary <word>` does', await words());
   await find('qqq');
   check(await p.textContent('.rd-count') === 'No word like that yet. Try a shorter part of it.' && await p.isVisible('.rd-clear'), 'R126: none found');
-  await p.click('.rd-clear'); check((await words()).length === 15 && await focus(p) === 'rd-find', 'R126: Clear');
+  await p.click('.rd-clear'); check((await words()).length === 16 && await focus(p) === 'rd-find', 'R126: Clear');
+  check((await words()).join().includes('reference,std::,template'), 'R126: `std::` alone is a word, under S', await words());
+  check((await find('std::')).join() === 'std::', 'R126: and is found', await words()); await p.click('.rd-clear');
   await p.keyboard.type('po'); await p.keyboard.press('ArrowDown'); check(await focus(p) === 'a:pointer', 'R127: Down goes to the first result', await focus(p));
   check(await p.$$eval('.rd-words a[tabindex="0"]', (l) => l.length) === 1, 'R127: one Tab stop');
   await p.keyboard.press('Enter'); check(await title(p, 'pointer') && (await where(p)).hash === '#glossary/cpp/pointer', 'R127: Enter opens');

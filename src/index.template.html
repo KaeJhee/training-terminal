@@ -13376,8 +13376,8 @@
     /** R24 */
     state(qid) {
       const st = this.app.state, q = qIndex(qid), t = q ? q.track : /_beg_/.test(qid) && TRACKS.find((x) => qid.startsWith(BEG_PREFIX[x] + '_')), at = q && TIER_ORDER.indexOf(q.tier), next = q && st.getNextQuestion(t);
-      const why = !t || (!q && !BEG_TRACKS.includes(t)) ? '' : !trackUnlocked(st, t) ? trackLockText(st, t) : !q ? null : !begCleared(st, t) ? 'opens after Absolute Beginner'
-        : at > TIER_ORDER.indexOf(st.getCurrentTier(t)) ? 'opens after ' + TIER_LABELS[TIER_ORDER[at - 1]] : null;
+      const why = !t || (!q && !BEG_TRACKS.includes(t)) ? '' : !trackUnlocked(st, t) ? trackLockText(st, t) : !q ? null
+        : at > (begCleared(st, t) ? TIER_ORDER.indexOf(st.getCurrentTier(t)) : -1) ? 'opens after ' + (TIER_LABELS[TIER_ORDER[at - 1]] || 'Absolute Beginner') : null;
       return { t, q, why, state: why !== null ? 'locked' : !q || (next && next.id === qid) ? 'next' : st.isComplete(t, qid) ? 'done' : 'open' };
     },
     goto(qid, sure) {
