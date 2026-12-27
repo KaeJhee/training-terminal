@@ -237,7 +237,7 @@ piece: [7]; | which one | It counts pairs now.
 
 With these glasses on, the number in square brackets counts pairs. Pair 0 is slots 0 and 1. Pair 1 is slots 2 and 3. For the first slot of a pair, multiply its number by 2. So pair 7 starts at slot 14.
 
-A thread gets both numbers with one read, and not with two. The fewer orders it has to give, the sooner it is done.
+A thread gets both numbers with one read, and not with two. That can save time, when there is a lot to read.
 
 ```widget scene id=pairs
 title: The same bytes, twice
