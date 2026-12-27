@@ -1128,6 +1128,6 @@ The Master tier has ten questions, from <<qid:rs_mas_01>> to <<qid:rs_mas_10>>.
 
 This was the last page. You began with one line that prints. Now you can read and write the Rust this track asks for.
 
-We left things out: macros of your own, programs in many files, tests, `Pin`, streams. The official book, "The Rust Programming Language", is free and covers most of them. You know enough to read it. Rust has a crab too. It is called Ferris, and ours are its cousins.
+We left out macros of your own, programs in many files, tests, const generics, `Pin`, streams, inline assembly, and how to write an async runtime. The official book, "The Rust Programming Language", is free and covers most of these. You can read it now. The Rust crab is called Ferris. Ours are its cousins.
 
 Marit has you in the log, in ink. The tide will be back.
