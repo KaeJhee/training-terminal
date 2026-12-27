@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-grnZ97eymiTbuc0Ch2CWLP8axSwWZuZYJJ38GUkgVUs=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nsHQ7K7IqYpjkEbmh3ayXt9yjS18OnKnykgYeRSM7cg=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -20676,7 +20676,7 @@ function stringifyArg(v) {
     }
 
     static _commaOk(s, k) {
-      if (/(^|[^\w$])pub\([^()]*$/.test(s.slice(Math.max(0, k - 40), k))) return false;
+      if (/(^|[^\w$])pub\s*\(\s*(crate|self|super|in\b)[^()]*$|#\s*\[\s*unsafe\s*\([^()]*$/.test(s.slice(Math.max(0, k - 40), k))) return false;
       const o = s[k + 1] === ']' ? RustEngine._opener(s, k) : -1;
       if (o < 0) return true;
       const head = s.slice(0, o), body = s.slice(o + 1, k), w = /([\w$']+|[)\]])$/.exec(head);

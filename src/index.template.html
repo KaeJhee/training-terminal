@@ -20354,9 +20354,9 @@
     }
 
     // The comma at s[k] in front of a `]`: fine at the end of a list of values
-    // or patterns, no Rust in a type, in an index, around an attribute or in `pub(crate)`.
+    // or patterns, no Rust in a type, in an index, in or around an attribute or in `pub(crate)`.
     static _commaOk(s, k) {
-      if (/(^|[^\w$])pub\([^()]*$/.test(s.slice(Math.max(0, k - 40), k))) return false;
+      if (/(^|[^\w$])pub\s*\(\s*(crate|self|super|in\b)[^()]*$|#\s*\[\s*unsafe\s*\([^()]*$/.test(s.slice(Math.max(0, k - 40), k))) return false;
       const o = s[k + 1] === ']' ? RustEngine._opener(s, k) : -1;
       if (o < 0) return true;
       const head = s.slice(0, o), body = s.slice(o + 1, k), w = /([\w$']+|[)\]])$/.exec(head);

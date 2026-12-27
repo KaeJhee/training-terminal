@@ -978,7 +978,7 @@ def _comma_ok(s, k):
     """The comma at s[k] in front of a `]`: fine at the end of a list of values
     or patterns, no Rust in a type, in an index, around an attribute or in
     `pub(crate)` (mirror of RustEngine._commaOk)."""
-    if re.search(r'(^|[^\w$])pub\([^()]*\Z', s[max(0, k - 40):k], re.ASCII):
+    if re.search(r'(^|[^\w$])pub\s*\(\s*(crate|self|super|in\b)[^()]*\Z|#\s*\[\s*unsafe\s*\([^()]*\Z', s[max(0, k - 40):k], re.ASCII):
         return False
     o = _opener(s, k) if s[k + 1:k + 2] == ']' else -1
     if o < 0:
