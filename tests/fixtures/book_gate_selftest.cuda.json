@@ -885,6 +885,14 @@
 "stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
 "timed_out": false
 },
+"9c201e437387a9ee1c122efd5e1f526b557890c55993a6e57fe63deff84a830e": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
 "9cc22100d4921163f8fa34ab86fecebe0dc565ab7e2475cbb81015e2e809e0aa": {
 "ok": true,
 "stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
@@ -932,6 +940,14 @@
 "stdout": "6 6 6 6 ",
 "timed_out": false
 },
+"abfb93b3bcc8200a6cf6855b915c9b5331fadd034ac203687cc709dd267c1424": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
+"timed_out": false
+},
 "ad08ffc802d58e44132c5fdcf0145b8e18d5a832fe70d70c184c266a38627987": {
 "ok": true,
 "stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
@@ -951,6 +967,14 @@
 "run_stderr": "only some lanes reach this call (shuffle, vote or reduction); what the others ha",
 "stderr": "",
 "stdout": "",
+"timed_out": false
+},
+"b31f37d98b9539840f1ef53e42b488d6242d51cc7204d3c0031f16981a8a8fa1": {
+"code": 0,
+"ok": true,
+"run_stderr": "",
+"stderr": "",
+"stdout": "0 5 10 15 ",
 "timed_out": false
 },
 "b4fd4e4ae855f46a164fbf9d0396c2b8f2efc776d31fad248be0587eca991bd9": {
@@ -1261,6 +1285,11 @@
 "run_stderr": "",
 "stderr": "",
 "stdout": "@\n3",
+"timed_out": false
+},
+"e59ade8ee61ecff8be9d9bf19c02f820b1250f94b4b13512b0f9ccdaa448f718": {
+"ok": true,
+"stderr": "nvcc warning : incompatible redefinition for option 'output-file', the last value of this option was used",
 "timed_out": false
 },
 "e6eb0c78e2ca5427928955aedd4046a0b83e2fda6c52845484d8f229faf59d4d": {
