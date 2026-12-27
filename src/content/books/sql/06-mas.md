@@ -62,7 +62,7 @@ step: The three names are the answer. busy is gone again.
     "Fennel Road" new
 ```
 
-The name lives as long as this one statement. In the next one, nobody knows `busy`. So you can use good plain names, and never tidy up after yourself.
+The name lives as long as this one statement. In the next one, nobody knows `busy`. So you can use good plain names, and you never have to tidy up after yourself.
 
 ### One step after another
 
@@ -114,7 +114,8 @@ accept: WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY stat
 reject: WITH piles AS (SELECT station_id, COUNT(*) AS n FROM finds GROUP BY station_id), mean AS (SELECT AVG(n) AS m FROM piles) SELECT station_id, n FROM piles WHERE n >= (SELECT m FROM mean);
 expect: 1 | 5
 coach: >= => More than the average, so without the equals sign.
-coach: ^(?![\s\S]*>) => Those are all of them. Compare n with the average.
+coach: ^(?![\s\S]*[<>]) => Those are all of them. Compare n with the average.
+coach: n\s*< => Those have fewer. Turn the sign round.
 miss: The last query needs a test: n > and the m from mean.
 hint: (SELECT m FROM mean) is one value.
 ```
@@ -429,7 +430,7 @@ step: Both are in the answer. Empty hands are a NULL.
     "Tolling Halt" NULL new
 ```
 
-No station is lost, because nothing was joined. A plain [[join]] would have dropped Tolling Halt. That is the charm of this form: the outer rows are safe, whatever the errand finds.
+Look at the last line of the answer. No station is lost, because nothing was joined. A plain [[join]] would have dropped Tolling Halt. That is the charm of this form: the outer rows are safe, whatever the errand finds.
 
 Each errand brings back one value, so list one column in the brackets. If several rows fit, SQLite takes the first and PostgreSQL stops. An aggregate such as `MAX` keeps you safe. Without a `GROUP BY` it gives one row, and never two.
 
@@ -473,6 +474,7 @@ expect:
   Wilf Oakes | NULL
 coach: c\.id\s*=|=\s*c\.id\b => That is the number of the claim, not the clerk.
 coach: ^(?![\s\S]*clerk_id) => Everybody took all of it? Tie claims to clerks.
+coach: ^(?=[\s\S]*[Jj][Oo][Ii][Nn])(?![\s\S]*[Ll][Ee][Ff][Tt]) => The join has lost Wilf.
 miss: In the brackets, keep this clerk's claims only.
 ```
 
@@ -711,7 +713,7 @@ expect:
   Umbrella | 9 | 11
 coach: ^(?![\s\S]*[Oo][Vv][Ee][Rr]) => Without OVER, all rows fold into one.
 coach: worth\s*-\s*[Ss][Uu][Mm] => The other way round: the whole, minus its own.
-coach: ^(?![\s\S]*-\s*worth) => A find is not one of the others.
+coach: ^(?![\s\S]*-\s*(\w+\.)?worth) => A find is not one of the others.
 miss: The sum over all, minus the worth of this one.
 ```
 
@@ -1039,7 +1041,7 @@ expect:
   hat
   sock
   tuba
-coach: ^(?![\s\S]*'hat') => There is no hat on the shelf yet.
+coach: ^(?![\s\S]*'hat') => There is no 'hat' in the INSERT yet.
 coach: ^(?![\s\S]*[Oo][Rr][Dd][Ee][Rr]) => All three are there. Now sort them.
 miss: One more row in the INSERT, and an ORDER BY at the end.
 ```
@@ -1111,6 +1113,7 @@ reject: DELETE FROM finds WHERE colour = 'red'; SELECT COUNT(*) FROM finds;
 reject: DELETE FROM finds WHERE thing LIKE '%glove'; SELECT COUNT(*) FROM finds;
 expect: 10
 coach: ^(?![\s\S]*[Ww][Hh][Ee][Rr][Ee]) => Not even the tuba is left. Say which rows.
+coach: (glove'|\d)\s+[Aa][Nn][Dd]\s+(thing|id)\b => No find is both at once. That needs an OR.
 coach: ^(?![\s\S]*(glove|\bid\b|worth)) => The gnome is red too, and so is an umbrella.
 coach: ^(?![\s\S]*([Rr]ed|\bid\b|worth)) => One of the gloves is blue. It is not hers.
 miss: Two tests in the DELETE: a glove, and red. Then the count.
@@ -1224,7 +1227,7 @@ reject: INSERT INTO stations VALUES (1, 'Mirrow', 9) ON CONFLICT (id) DO UPDATE 
 expect: Mirrow | 9
 coach: [Nn][Oo][Tt][Hh][Ii][Nn][Gg] => Then Mirrow keeps its 4. Update it.
 coach: platforms\s*\+ => It has 9 now, not 9 more.
-miss: ON CONFLICT (id) DO UPDATE SET, and the new platforms.
+miss: ON CONFLICT (id) DO UPDATE SET, then show name and platforms.
 hint: The number is what clashes, so id goes in the brackets. The names have no rule of their own.
 ```
 
@@ -1422,7 +1425,7 @@ step: So SQLite goes to that row, and leaves the others alone.
 
 ### What it costs
 
-An index takes room, and it has to be kept up. Each new find is written down twice now, once on the shelf and once in the list. So make one for a column that you search again and again. The `id` needs none. SQLite finds a row by its primary key straight away.
+An index takes room, and it has to be kept up. Each new find is written down twice now. So make one for a column that you search again and again. The `id` needs none. SQLite finds a row by its primary key straight away.
 
 An index can also lie there unused.
 

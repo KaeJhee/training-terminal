@@ -89,6 +89,7 @@ expect:
   left glove
   Umbrella
 coach: ^\s*\w+\s+(\*|thing\s*,|worth) => Only the thing, please.
+coach: [Dd][Ii][Ss][Tt] => Each umbrella is a find of its own. Show them all.
 coach: worth\s*>|\)\s*< => Those are the dear ones. Turn the sign round.
 miss: worth < and then, in brackets, a whole query for the average.
 hint: SQLite takes no AVG in a test on single rows. Put a query of its own in the brackets.
@@ -175,25 +176,26 @@ Two names matter here. The column of the inner query needs its `AS n`, so that t
 
 ```widget cell id=claims-each
 title: Head office again
-task: How many claims does a clerk take on average? Count them for each clerk, then take the average of those numbers.
+task: How many claims does a clerk take on average, and how many at most? Count them for each clerk first.
 code:
-  SELECT AVG(n) AS mean
+  SELECT AVG(n) AS mean,
+         MAX(n) AS most
   FROM (
     SELECT COUNT(*) AS n
     FROM claims) AS piles;
 key:
-  SELECT AVG(n) AS mean
+  SELECT AVG(n) AS mean,
+         MAX(n) AS most
   FROM (
     SELECT COUNT(*) AS n
     FROM claims
     GROUP BY clerk_id) AS piles;
-reject: SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM claims GROUP BY clerk_id) AS piles;
-reject: SELECT AVG(n) FROM (SELECT COUNT(*) AS n FROM claims GROUP BY claimant) AS piles;
-expect: 2
+reject: SELECT MAX(n), AVG(n) FROM (SELECT COUNT(*) AS n FROM claims GROUP BY clerk_id) AS piles;
+reject: SELECT AVG(n), MAX(n) FROM (SELECT COUNT(*) AS n FROM claims GROUP BY claimant) AS piles;
+expect: 2 | 3
 coach: ^(?![\s\S]*[Gg][Rr][Oo][Uu][Pp]) => All claims lie in one pile. Make one for each clerk.
 coach: [Bb][Yy]\s+(claimant|find_id|id|claimed_on|fee) => The number of the clerk is in clerk_id.
-coach: [Mm][Aa][Xx]|[Mm][Ii][Nn]|[Ss][Uu][Mm] => The piles are good. Now the average of n.
-miss: Inside, one pile for each clerk. Outside, the average.
+miss: Inside, one pile for each clerk. Outside, the AVG and then the MAX.
 ```
 
 You can now ask a question about an answer. <<qid:sql_exp_03>> needs exactly that.
@@ -322,7 +324,7 @@ key:
 accept: SELECT name FROM clerks WHERE id IN (SELECT clerk_id FROM claims WHERE fee > 5);
 reject: SELECT k.name FROM clerks k WHERE EXISTS (SELECT 1 FROM claims c WHERE c.id = k.id AND c.fee > 5);
 expect: Odile Plum
-coach: ^(?![\s\S]*clerk_id) => It never asks whose claim it is, so it says yes for everyone.
+coach: ^(?![\s\S]*clerk_id) => It never asks whose claim it is.
 coach: [Nn][Oo][Tt]\s => Those are the others.
 miss: Two tests inside: the claim is of this clerk, and its fee is above 5.
 hint: The clerk of a claim is c.clerk_id. The clerk outside is k.id.
@@ -400,6 +402,7 @@ expect:
   umbrella | 6
   left glove | 3
 coach: \(\s*0\s*, => The 0 stands first and is not NULL, so it wins each time.
+coach: ^(?![\s\S]*(station_id|name)) => That is every station. Keep Mirrow only.
 coach: ^(?![\s\S]*[Cc][Oo][Aa][Ll]) => The parrot still has a gap.
 miss: The thing, a comma, then COALESCE with the worth and its spare.
 ```
@@ -499,6 +502,7 @@ expect:
   4 | 1
 coach: claims\s+[Ww][Hh][Ee][Rr][Ee] => WHERE drops the claim of clerk 3 before the count.
 coach: [Ff][Ee][Ee]\s*=\s*[Nn][Uu][Ll][Ll] => A test with = never says yes to NULL. Write IS NULL.
+coach: [Cc][Oo][Uu][Nn][Tt]\s*\(\s*[Cc][Aa][Ss][Ee][\s\S]*[Ee][Ll][Ss][Ee] => COUNT counts the 0 too. Take SUM.
 coach: ^(?![\s\S]*[Ee][Ll][Ss][Ee])[\s\S]*[Tt][Hh][Ee][Nn] => Clerk 3 has only NULL to add up. Say ELSE 0.
 miss: Two columns: clerk_id, and a count with FILTER or a SUM over a CASE.
 ```
@@ -880,7 +884,7 @@ expect:
   right glove | 3
 coach: [Rr][Oo][Ww]_ => Nobody shares a place there. Take the one from sport.
 coach: [Dd][Ee][Nn][Ss][Ee] => No gap there. The glove should come third.
-coach: ^(?![\s\S]*[Dd][Ee][Ss][Cc]) => The cheapest is first now. Turn the order round.
+coach: ^(?=[\s\S]*[Bb][Yy])(?![\s\S]*[Dd][Ee][Ss][Cc]) => The cheapest is first now. Turn the order round.
 miss: Thing first, then RANK, with the worth going down.
 ```
 
@@ -930,7 +934,7 @@ st | thing        | nr
 3  | umbrella     | 3
 ```
 
-[[partition-by|PARTITION BY]] splits the rows into groups, the pages, and each row looks at its own group only. For station 3 the count begins at 1 again. In the brackets, `PARTITION BY` comes first and the order after it. Leave the first one out, and all stations share a single page.
+[[partition-by|PARTITION BY]] splits the rows into groups, the pages, and each row looks at its own group only. For station 3 the count begins at 1 again. In the brackets, `PARTITION BY` comes first and the order after it. Leave the first one out, and all the stations have to share a single page.
 
 It sounds like `GROUP BY`, but look at the answer. No row has been folded away. All six are still there.
 
@@ -1049,9 +1053,9 @@ expect:
   2 | tuba
   3 | umbrella
   4 | false teeth
-coach: ^(?![\s\S]*[Pp][Aa][Rr][Tt]) => That is one count for all stations. Give each a page.
+coach: ^(?=[\s\S]*[Oo][Vv][Ee][Rr])(?![\s\S]*[Pp][Aa][Rr][Tt]) => That is one count for all stations. Give each a page.
 coach: [Dd][Ee][Ss][Cc] => Those are the latest ones.
-miss: One line is missing behind OVER.
+miss: Number 1 of each station: station_id, then thing.
 ```
 
 You can now number rows group by group, and keep the top of each. <<qid:sql_exp_06>> wants the numbers.
