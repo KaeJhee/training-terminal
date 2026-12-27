@@ -57,7 +57,7 @@ These have a home in the book and nowhere else (the new rows of `concepts.json`)
 
 Totals: 60 sections, 163 concepts (105 from `concepts.json`, 58 new), 135 glossary entries. The section ids are permanent once merged. `beg.program`, `beg.printing`, `beg.variables`, `beg.changing`, `beg.math`, `beg.types`, `beg.decisions` and `beg.errors` mean the same as in the C++ book (B57), and so does each `recap`.
 
-Every output and error in these tables was printed by CPython 3.14.4 on 26 Dec 2026. What a widget row calls "words" is an option that describes the output, because the exact text can differ from run to run.
+55 outputs and errors behind these tables were run on CPython 3.14.4 on 26 Dec 2026, and all came out as written. That covers the exact ones, not every row; the gate runs the writer's real code. What a widget row calls "words" is an option that describes the output, because the exact text can differ from run to run.
 
 Planned widgets: 43 scenes, 21 anatomies, 62 predicts, 36 spots, 52 cells, and a checkpoint in every section that is not a recap.
 
