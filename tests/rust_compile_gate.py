@@ -178,6 +178,8 @@ def collect():
         qid, src, expect_ok = case[0], case[1], case[2]
         reason = case[4] if len(case) > 4 else None
         out.append(Variant(qid, 'var-accept' if expect_ok else 'var-reject', src, reason))
+    for src, _, same, reason in rust_variants.spot_texts():
+        out.append(Variant('rs_exp_03', 'var-accept' if same else 'var-reject', src, reason))
     # Same (qid, src) checked once; the strictest expectation wins.
     uniq = []
     for v in out:

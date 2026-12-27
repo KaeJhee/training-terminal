@@ -84,7 +84,7 @@ def fuzz(codes, count=600, seed=4006):
             c = c[:a] + d[: rng.randrange(len(d) + 1)]
         else:
             c = c[:a] + rng.choice(['{', '}', '(', ')', '|', '&', '*', ';', '"', "'", 'match ', 'where ',
-                                    'return ', 'let ', '::<', '<', '>', '=', '#[', 'pub ']) + c[a:]
+                                    'return ', 'let ', '::<', '<', '>', '=', '#[', 'pub ', ',', ',>', ',)', ',|']) + c[a:]
         out.append(c)
     return out
 
@@ -117,6 +117,12 @@ def main():
     for case in rust_variants.CASES:
         for v in variations(case[1]):
             cases.append((case[0], v))
+    for src, bare, _, _ in rust_variants.spot_texts():
+        cases += [('rs_exp_03', src), ('rs_exp_03', bare)]
+    # A comma, and two, in front of every sign of every key.
+    for q in questions:
+        key = q['assertion']['structure']
+        cases += [(q['id'], key[:i] + c + key[i:]) for i in range(len(key) + 1) if key[i:i + 1] not in ' ' or i == len(key) for c in (',', ',,')]
     pool = [c[1] for c in cases]
     for i, f in enumerate(fuzz(pool)):
         cases.append((questions[i % len(questions)]['id'], f))
