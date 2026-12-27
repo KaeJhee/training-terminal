@@ -112,15 +112,15 @@ The second line picks out one card. The number in the square brackets is its pla
 Why 0? The number says how far you walk from the start of the row. To reach the first card, you stay where you are.
 
 ```widget scene id=the-row
-title: Eight cards in a row
-step: Eight cards, side by side. The first one stands at place 0.
-  row cards 12!read 40 25 31 8 19 27 5
+title: Five cards in a row
+step: Five cards, side by side. The first one stands at place 0.
+  row cards 12!read 40 25 31 8
 step: cards[3] is three places further on. It holds 31.
-  row cards 12 40 25 31!read 8 19 27 5
+  row cards 12 40 25 31!read 8
   expr {cards[3]}
-step: The last one is cards[7]. A row of eight has no place 8. There is only grass.
-  row cards 12 40 25 31 8 19 27 5!read
-  expr {cards[7]}
+step: The last one is cards[4]. A row of five has no place 5. There is only grass.
+  row cards 12 40 25 31 8!read
+  expr {cards[4]}
 ```
 
 So the last place is one less than the number of cards. That catches everybody once. C++ calls a step past the end undefined behaviour. The compiler need not stop you, and anything may happen.
@@ -359,11 +359,11 @@ That makes 25,600. Sold out, for once.
 title: From one block to the grid
 step: One block of eight threads.
   grid threads 1x8 groups=8 as=block on=0-7
-step: Four blocks of the same size. This is the grid.
-  grid threads 4x8 groups=8 as=block on=0-31
+step: Three blocks of the same size. This is the grid.
+  grid threads 3x8 groups=8 as=block on=0-23
 step: Blocks times threads in each: that is everybody.
-  grid threads 4x8 groups=8 as=block on=0-31
-  expr {4 * 8}
+  grid threads 3x8 groups=8 as=block on=0-23
+  expr {3 * 8}
 ```
 
 ### Why teams?
@@ -405,7 +405,7 @@ choose: What do all the blocks of a grid have in common?
 
 The club office has a window, a kettle and a microphone. From there, nobody can turn a card, however long the arm. But one sentence into the microphone, and the whole ground moves.
 
-A HIP program has two sides as well. The [[host-device|host]] is the CPU, the office. Your program starts there, and its ordinary lines run there. The [[host-device|device]] is the GPU, the ground. The kernels run there. Each side has memory of its own as well, and chapter 2 is about that.
+A HIP program has two sides as well. The [[host-device|host]] is the CPU, the office. Your program starts there, and its ordinary lines run there. The [[host-device|device]] is the GPU, the ground. The kernels run there. A big GPU also has memory of its own, and chapter 2 is about that.
 
 One line on the host starts a kernel on the device. That is a [[launch-read|launch]]. Here is a kernel. Its work is left out, because we want to look at the launch.
 
@@ -517,19 +517,19 @@ __global__ void look_around() {
 
 ```widget scene id=name-tag
 title: One thread, four numbers
-step: Our thread is in block 2, the third one from the top.
-  grid threads 5x4 groups=4 as=block ids=local on=8-11
+step: Our thread is in block 2, the last of the three.
+  grid threads 3x4 groups=4 as=block ids=local on=8-11
   tile blockIdx.x 2 new
-step: In its block it has place 3. But every block has a place 3.
-  grid threads 5x4 groups=4 as=block ids=local at=2,3
+step: In its block it has place 1. But every block has a place 1.
+  grid threads 3x4 groups=4 as=block ids=local at=2,1
   tile blockIdx.x 2
-  tile threadIdx.x 3 new
+  tile threadIdx.x 1 new
 step: Each block has 4 threads. That is the same for everybody.
-  grid threads 5x4 groups=4 as=block ids=local at=2,3
+  grid threads 3x4 groups=4 as=block ids=local at=2,1
   tile blockDim.x 4 new
-step: And there are 5 blocks. That is the same for everybody, too.
-  grid threads 5x4 groups=4 as=block ids=local at=2,3
-  tile gridDim.x 5 new
+step: And there are 3 blocks. That is the same for everybody, too.
+  grid threads 3x4 groups=4 as=block ids=local at=2,1
+  tile gridDim.x 3 new
 ```
 
 ### What is the .x for?
@@ -594,15 +594,15 @@ Take it line by line. First skip all the threads of the blocks before yours. If 
 ```widget scene id=find-my-card
 title: Block 2, place 3
 step: Which card is ours?
-  grid threads 4x4 groups=4 as=block ids=local at=2,3
+  grid threads 3x4 groups=4 as=block ids=local at=2,3
 step: Skip the two blocks before ours.
-  grid threads 4x4 groups=4 as=block at=2,3 seen=0-7
+  grid threads 3x4 groups=4 as=block at=2,3 seen=0-7
   expr {2 * 4} + 3
 step: Then three more steps.
-  grid threads 4x4 groups=4 as=block at=2,3 seen=0-10
+  grid threads 3x4 groups=4 as=block at=2,3 seen=0-10
   expr 8 + {3}
 step: Card 11. Nobody else has that.
-  grid threads 4x4 groups=4 as=block at=2,3
+  grid threads 3x4 groups=4 as=block at=2,3
   tile my_card 11 new
 ```
 
@@ -728,13 +728,13 @@ step: A block of 192 threads. The GPU cuts it into waves of 64.
   tile "wave 1" "threads 64 to 127" new
   tile "wave 2" "threads 128 to 191" new
 step: Wave 0 begins. All its 64 threads do line 1 in one movement.
-  lane "wave 0" "line 1" read
+  lane "wave 0" "line 1" moved
   lane "wave 1" "not yet" wait
   lane "wave 2" "not yet" wait
 step: Now wave 2 is ahead. Nobody promises who goes first.
   lane "wave 0" "line 1"
   lane "wave 1" "not yet" wait
-  lane "wave 2" "line 2" read
+  lane "wave 2" "line 2" moved
 step: In the end every wave has done every line, and the block is finished.
   lane "wave 0" "done"
   lane "wave 1" "done"

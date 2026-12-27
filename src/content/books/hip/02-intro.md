@@ -64,7 +64,7 @@ choose: Why does the number of bytes go in a `size_t`?
 
 The cards lie in the office. But the fans sit in the ground, and nobody is going to reach in through a window. So first we need a place for the cards on the other side.
 
-A big GPU like ours has memory of its own, the [[out-address|device memory]]. You ask for a piece of it with `hipMalloc`:
+A big GPU like the MI300X has memory of its own, the [[out-address|device memory]]. You ask for a piece of it with `hipMalloc`:
 
 ```hip body id=ask-for-room
 int n = 1000;
@@ -308,7 +308,9 @@ Did the second copy wait for the kernel? Yes. It got in line behind it, and it r
 
 ```widget spot id=wrong-way-round
 prompt: The result should come back. Which line is to blame?
-given: float* h_loud = nullptr; float* d_loud = nullptr;
+given:
+  float* h_loud = nullptr;
+  float* d_loud = nullptr;
 code:
   HIP_CHECK(hipMemcpy(
       d_loud, h_loud,
@@ -321,7 +323,9 @@ fixed: h_loud, d_loud,
 ```
 
 ```widget cell id=fetch-it
-given: float* h_loud; float* d_loud; size_t bytes;
+given:
+  float* h_loud; float* d_loud;
+  size_t bytes;
 task: Fetch the result from d_loud on the GPU into h_loud on the host, and check the call. The number of bytes is in bytes.
 ctx: fn void _q(float* h_loud, float* d_loud, size_t bytes)
 start: HIP_CHECK(hipMemcpy(
@@ -356,7 +360,9 @@ choose: What comes first in `hipMemcpy`?
   ( ) Where the bytes come from | That is the second place.
   ( ) How many bytes | That is the third place.
 fill: The way back to the host.
-  given: float* h = nullptr; float* d = nullptr;
+  given:
+    float* h = nullptr;
+    float* d = nullptr;
   code:
     HIP_CHECK(hipMemcpy(h, d, 16,
         [[1]]));
@@ -365,7 +371,9 @@ fill: The way back to the host.
   wrong: DeviceToHost => It needs its full name, with hipMemcpy in front.
   why: From the device to the host.
 spot: Tim wants to send h_loud to the GPU.
-  given: float* h_loud = nullptr; float* d_loud = nullptr;
+  given:
+    float* h_loud = nullptr;
+    float* d_loud = nullptr;
   code:
     HIP_CHECK(hipMemcpy(
         h_loud, d_loud, 16,
@@ -418,7 +426,11 @@ Leave one of the words out, and that side cannot call it.
 
 ```widget spot id=office-calls
 prompt: Which line does the compiler refuse?
-given: __device__ float half_of(float s) { return s * 0.5f; }
+given:
+  __device__ float half_of(
+      float shade) {
+    return shade * 0.5f;
+  }
 code:
   void in_the_office() {
     float grey = 1.0f;
@@ -497,15 +509,15 @@ __global__ void fade_all(
 ```
 
 ```widget scene id=last-stand
-title: 30 numbers, blocks of 8
-step: Three blocks are 24 threads. Six numbers have nobody.
+title: 22 numbers, blocks of 8
+step: Two blocks are 16 threads. Six numbers have nobody.
+  grid threads 2x8 groups=8 as=block on=0-15
+  expr 22 / 8 is {2}
+step: So we launch three blocks. That is 24 threads for 22 numbers.
   grid threads 3x8 groups=8 as=block on=0-23
-  expr 30 / 8 is {3}
-step: So we launch four blocks. That is 32 threads for 30 numbers.
-  grid threads 4x8 groups=8 as=block on=0-31
-  expr (30 + 7) / 8 is {4}
-step: Threads 30 and 31 have no number. The if lets them do nothing.
-  grid threads 4x8 groups=8 as=block on=0-29
+  expr (22 + 7) / 8 is {3}
+step: Threads 22 and 23 have no number. The if lets them do nothing.
+  grid threads 3x8 groups=8 as=block on=0-21
   expr if ( {my_card < n} )
 ```
 
@@ -513,7 +525,9 @@ Without the `if`, the program may still look fine. That is what makes it nasty.
 
 ```widget spot id=no-check
 prompt: Here n is 1000, and there are 1,024 threads. Which line goes past the end?
-given: float* out = nullptr; int n = 1000;
+given:
+  float* out = nullptr;
+  int n = 1000;
 code:
   int before =
       blockIdx.x * blockDim.x;
@@ -540,7 +554,9 @@ choose: What does a thread without a number do?
   ( ) It waits for more numbers | None will come. It finishes.
   ( ) It is never started | The launch starts whole blocks.
 spot: The row has n numbers. Which line lets one thread too many in?
-  given: float* shade = nullptr; int n = 1000; int before = 0;
+  given:
+    float* shade = nullptr;
+    int n = 1000, before = 0;
   code:
     int my_card =
         before + threadIdx.x;
@@ -604,7 +620,8 @@ That last step is where Tim trips:
 ```widget spot id=one-bracket-pair
 prompt: Which line does the compiler refuse?
 given:
-  __global__ void cheer(float* loud, int n) {}
+  __global__ void cheer(
+      float* loud, int n) {}
   float* d = nullptr; int n = 9;
 code:
   cheer<<<4, 64>>>(d, n);
@@ -617,7 +634,8 @@ why: In brackets of their own, the two count as one. The kernel wants two.
 
 ```widget cell id=launch-cheer
 given:
-  __global__ void cheer(float* loud, int n);
+  __global__ void cheer(
+      float* loud, int n);
   float* d_loud; int n;
 task: Launch cheer with the form: 4 blocks of 64 threads, no extra bytes, default stream. It gets d_loud and n.
 ctx: fn void _q(float* d_loud, int n)
@@ -872,18 +890,18 @@ __global__ void find_lane(
 [[warp-size|warpSize]] is the number of lanes in a wave. The word comes from CUDA, where a wave is called a warp. On `gfx942` it is 64. On many other AMD GPUs it is 32. So write the name, and never the number.
 
 ```widget scene id=benches-of-64
-title: Thread 70 looks for its lane
+title: Thread 68 looks for its lane
 step: Waves of 64.
   tile "wave 0" "threads 0 to 63"
   tile "wave 1" "threads 64 to 127"
-step: Thread 70 is in the second wave. That one starts with thread 64.
-  row "wave 1" 64 65 66 67 68 69 70!read 71
-step: Six places on. Thread 70 is lane 6.
-  row "wave 1" 64 65 66 67 68 69 70!read 71
-  expr 70 % 64 is {6}
-step: With waves of 32, it is in the third wave. Lane 6 again, by luck.
-  row "wave 2" 64 65 66 67 68 69 70!read 71
-  expr 70 % 32 is {6}
+step: Thread 68 is in the second wave. That one starts with thread 64.
+  row "wave 1" 64 65 66 67 68!read
+step: Four places on. Thread 68 is lane 4.
+  row "wave 1" 64 65 66 67 68!read
+  expr 68 % 64 is {4}
+step: With waves of 32, it is in the third wave. Lane 4 again, by luck.
+  row "wave 2" 64 65 66 67 68!read
+  expr 68 % 32 is {4}
 ```
 
 Tim's ticket 50 has no such luck.
