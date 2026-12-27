@@ -4442,7 +4442,8 @@ def lint_first_use(l: BookLint, p: BookParser, entries: list[dict], planned: dic
     # An entry that still names a beginner item was there before the book; B23 asks for its section in the end.
     texts += [(e["section"], f"{e['file']}:{e['line']}", e["def"]) for e in entries if e["section"] in homes]
     for sid, where, text in texts:
-        bare = RE_TERM_LINK.sub(" ", text)
+        # The address of a section link is not a text of the page: `ama.null` does not say "null".
+        bare = RE_TERM_LINK.sub(" ", RE_SEC_LINK.sub(lambda m: f" {m[3] or ''} ", text))
         prose = re.sub(r"`[^`]*`", " ", bare)      # a word like `std::move` counts in backticks too
         for w, eid, place, home, rx in rows:
             if place > homes.get(sid, 0) and rx.search(bare if re.search(r"[^a-z ]", w) else prose):
