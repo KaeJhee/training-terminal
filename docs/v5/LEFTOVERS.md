@@ -42,4 +42,4 @@ Needs a person, not an agent: a real phone, a real screen reader, a real beginne
 
 ## Found by the final check of the second blast (27 Dec 2026)
 28. **Done, 27 Dec 2026:** the hint names Clang; no other C++, CUDA or HIP text outside the books and the glossary says more about compilers than was tried. (Was: A hint of `cpp_mas_05` says "other compilers refuse it"; the evidence covers only Clang. Name Clang.)
-29. RustEngine refuses the legal last commas in `<T: Copy + PartialOrd,>(a: T, b: T,)`. Accept them, with malformed commas in the red-team set.
+29. **Done, 27 Dec 2026:** the last comma of every list that Rust lets end in one is read; `COMMA_OK`, `COMMA_BAD` and `SPOTS` in `tests/rust_variants.py`, and one comma more anywhere in a key is judged as rustc judges it (`tests/rust_compile_gate.py`). One value and a comma in brackets is a tuple and no longer counts as the value. (Was: RustEngine refuses the legal last commas in `<T: Copy + PartialOrd,>(a: T, b: T,)`. Accept them, with malformed commas in the red-team set.)

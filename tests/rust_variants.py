@@ -457,6 +457,10 @@ def spot_texts():
         yield src.replace('«,»', ','), src.replace('«,»', ''), same, reason
 
 
+# Rust, but another program: T has no bound, and Copy is the name of a second type.
+KEY_COMMA_OTHER = {'fn same_type<T: ,Copy>(a: T, b: T) -> (T, T) { (a, b) }': 'an empty bound, and a second type called Copy'}
+
+
 def key_commas(key):
     """The key with one comma more, in front of each of its signs and words in turn."""
     m, lits = mask_literals(key)

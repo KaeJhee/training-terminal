@@ -185,7 +185,8 @@ def collect():
     for tier in tiers.values():
         for q in tier:
             for src in rust_variants.key_commas(q['assertion']['structure']):
-                out.append(Variant(q['id'], 'var-accept' if grade_pattern(src, q).get('ok') else 'var-reject', src))
+                out.append(Variant(q['id'], 'var-accept' if grade_pattern(src, q).get('ok') else 'var-reject', src,
+                                   rust_variants.KEY_COMMA_OTHER.get(src)))
     # Same (qid, src) checked once; the strictest expectation wins.
     uniq = []
     for v in out:
@@ -212,7 +213,9 @@ def build_crate(variants):
         lines.append('mod v%d { // %s %s' % (idx, v.qid, v.kind))
         lines.append('#![allow(warnings)]')
         lines.append('macro_rules! gate_snippet { () => {')
-        lines.extend(wrap(v.qid, v.src).split('\n'))
+        # Two functions exported under one name do not fit into one crate.
+        src = re.sub(r'\bfn\s+relu\b', 'fn relu_%d' % idx, v.src) if 'no_mangle' in v.src else v.src
+        lines.extend(wrap(v.qid, src).split('\n'))
         lines.append('}; }')
         lines.append('gate_snippet!();')
         lines.append('}')
