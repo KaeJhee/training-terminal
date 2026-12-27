@@ -178,6 +178,7 @@
   "std::cout << static_cast<double>(rolls) / static_cast<double>(trays) << '\\n';": "Yes",
   "std::cout << rolls / trays;": "Two whole numbers, so the tail falls",
   "std::cout << rolls / trays": "Two whole numbers, so the tail falls",
+  "std::cout << 17.0 / 4.5;": "From left to right",
   "std::cout << rolls % trays;": "From left to right: the cast around",
   "std::cout << static_cast<double>(rolls / trays);": "Too late: the division is done before",
   "std::cout << (double)(rolls / trays);": "Too late: the division is done before",
