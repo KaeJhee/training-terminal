@@ -117,7 +117,7 @@ miss: The last query needs a test: n > and the m from mean.
 hint: (SELECT m FROM mean) is one value.
 ```
 
-You can now build a query out of steps, and read it like a recipe. <<qid:sql_mas_01>> wants one.
+You can now build a query out of steps, and read it from top to bottom. <<qid:sql_mas_01>> wants one.
 
 ```checkpoint
 choose: How long does a named step live?
@@ -617,7 +617,7 @@ choose: What stands in the last row of a running total?
 
 ## Each row, its neighbours and the whole {#mas.whole-window}
 
-Things get lost at Pell Bridge, and then for days nothing does. How long was it quiet between two finds? For that, a row has to look at its neighbour.
+Things get lost at Pell Bridge, and then for days nothing does. How much time lies between one find and the next? For that, a row has to look at its neighbour.
 
 ```sql body id=day-before
 SELECT id, found_on,
@@ -636,7 +636,7 @@ id | found_on   | previous
 11 | 2026-03-07 | 2026-03-06
 ```
 
-[[lag-lead|LAG]] fetches a value from the row before. The order in the brackets says which row that is. After the tuba, it was quiet for four days. `LEAD` looks the other way, at the row after.
+[[lag-lead|LAG]] fetches a value from the row before. The order in the brackets says which row that is. The gnome came in four days after the tuba. `LEAD` looks the other way, at the row after.
 
 ```widget scene id=look-back
 title: Over the shoulder
@@ -844,7 +844,7 @@ SELECT n FROM down;
 1
 ```
 
-`down` is a [[cte|named step]] that reads itself. `(n)` gives its column a name. This is a [[recursive-cte|recursive CTE]], and it has four parts.
+`down` is a [[cte|named step]] that reads itself. `(n)` gives its column a name. This is a [[recursive-cte|recursive CTE]]. Tap its parts.
 
 ```widget anatomy id=four-parts
 code:
@@ -1164,7 +1164,7 @@ INSERT INTO stations (id, name)
 VALUES (6, 'Low Marsh');
 ```
 
-How many platforms? The table has a rule about that, and the row is turned away. Such a rule is a [[constraint]]. `NOT NULL` wants a value. `UNIQUE` wants a value that no other row has. A `PRIMARY KEY` is unique too, and says which row is which. You write the rules once, when you make the table, and then it checks every new or changed row by itself. It is a doorman who never goes home.
+How many platforms? The table has a rule about that, and the row is turned away. Such a rule is a [[constraint]]. `NOT NULL` wants a value. `UNIQUE` wants a value that no other row has. A `PRIMARY KEY` is unique too, and says which row is which. You write the rules once, when you make the table, and then it checks every new or changed row by itself. It is a guard who never goes home.
 
 ### Add it, or change it
 
@@ -1259,6 +1259,8 @@ WHERE id = 2;
 ```
 
 ```output
+label
+-----------------------------
 {"find":2,"day":"2026-03-02"}
 ```
 

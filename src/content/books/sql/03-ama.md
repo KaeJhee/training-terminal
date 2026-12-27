@@ -434,7 +434,7 @@ predict: The stations are Mirrow, Pell Bridge, Fennel Road, Crab End and Tolling
 
 ## The empty place {#ama.null}
 
-What is a parrot worth? This one knows eleven words, and nine of them are rude. Nobody at the office dares to guess. So the field was left empty.
+What is a parrot worth? This one knows eleven words, and nine of them are rude. Nobody at the office dares to guess. So the place for it was left empty.
 
 ```sql body id=no-price
 SELECT thing FROM finds
@@ -695,7 +695,7 @@ fill: Which sign joins two texts?
 
 ## One number from many rows {#ama.aggregates}
 
-Saturday evening. Bram tips the cash box out on the table and starts to count. Nobody asks what Mr Finch paid, or what Ada Lund paid. The question is: what did we take?
+Sunday evening. Bram tips the cash box out on the table and starts to count. Nobody asks what Mr Finch paid, or what Ada Lund paid. The question is: what did we take?
 
 ```sql body id=cash-box
 SELECT SUM(fee), MAX(fee)

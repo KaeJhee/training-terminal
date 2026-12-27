@@ -410,7 +410,7 @@ You can now show something else where nothing is known. Try <<qid:sql_exp_07>>.
 
 ```checkpoint
 choose: What does `COALESCE(a, b)` give when `a` is 7?
-  (x) 7 | Yes. The spare stays in the drawer.
+  (x) 7 | Yes. Nobody needs the spare.
   ( ) Whatever b is | The spare is for a NULL.
 predict: What comes back?
   code:

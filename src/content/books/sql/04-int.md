@@ -115,7 +115,7 @@ WHERE claims.clerk_id = 2;
 
 ```output
 label
------------------------
+--------------------------
 Mr Finch: umbrella
 Mr Finch: parrot
 Reverend Dole: false teeth
@@ -267,8 +267,6 @@ WHERE k.name = 'Odile Plum';
 ```
 
 ```output
-thing
---------
 tuba
 parrot
 umbrella
@@ -729,7 +727,7 @@ option: 1 and 1
   why: The place for f.id is empty.
 ```
 
-So after a `LEFT JOIN`, count a column of the right table, and best its `id`.
+So after a `LEFT JOIN`, count a column of the right table. Its `id` is the safest choice.
 
 ### Only the empty chairs
 

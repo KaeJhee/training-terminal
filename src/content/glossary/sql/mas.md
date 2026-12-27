@@ -107,10 +107,8 @@ also: tree of rows, tree
 section: mas.recursive
 def: Rows that point at other rows of their own table, such as people and their bosses. A self-join goes one level. A recursive CTE follows all levels, however many there are.
 example:
-  WITH boss(who, above) AS (
-    VALUES ('Bo', NULL), ('Al', 'Bo'))
-  SELECT who FROM boss
-  WHERE above = 'Bo';
+  SELECT name, boss_id FROM clerks
+  WHERE boss_id = 1;
 see: self-join, recursive-cte, foreign-key
 
 id: create-table

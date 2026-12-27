@@ -242,7 +242,7 @@ option: id, thing, colour, station_id, found_on, worth (x)
 The star is made for looking around. So look around. Put `stations` or `finds` in the place of `claims`, and press Run again.
 
 ```widget cell id=look-around
-title: Open any drawer
+title: Open any cupboard
 code: SELECT * FROM claims;
 ```
 
@@ -506,7 +506,7 @@ code:
 piece: -- what did Crab End find? | a note | For people. SQL skips it.
 piece: SELECT thing | what to see | It comes first.
 piece: FROM finds | where to look | It stands behind the columns.
-piece: WHERE station_id = 4; | the test | It comes last, if there is one.
+piece: WHERE station_id = 4; | the test | It stands behind the table, if there is one.
 ```
 
 A keyword and what belongs to it make a [[clause-order|clause]]. This query has three: `SELECT`, `FROM` and `WHERE`. That order is fixed. You may leave out the test, but you cannot swap the parts. A person would still understand you. SQL would not.
