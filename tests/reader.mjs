@@ -1492,6 +1492,7 @@ await part('T20', 'the fixture books of the other six tracks', async () => {
   w = box(p, 'Find the plum jam'); const ran = async (code) => { await go(w, 'Run', code); await w.locator('table').waitFor({ timeout: 20000 }); await p.waitForFunction((e) => /^(Yes|Not yet)/.test(e.innerText.trim()), await w.locator('.rd-res').elementHandle()); return res(w); };
   t = await ran(); check(/^Not yet Look at the word between the quote marks\./.test(t), 'R81: a run cell says `miss`, and finds the table of the book', t);
   t = await ran("SELECT jam FROM jars WHERE jam = 'plum';"); check(/^Not yet That shows the jam\./.test(t), 'R81: a run cell coaches', t);
+  await go(w, 'Run', "SELECT jam FROM jar;"); await w.locator('.rd-res.is-no details, .rd-res.is-no code').first().waitFor({ timeout: 20000 }); t = await res(w); check(/^It stopped with an error .*no such table: jar.* That shows the jam\./.test(t), 'R85: a program that stops gets its coach line too', t);
   t = await ran("DELETE FROM jars WHERE id = 1; SELECT id FROM jars WHERE jam = 'plum';"); check(/^Not yet /.test(t), 'one cell changes the table of the book', t);
   t = await ran("SELECT id FROM jars WHERE jam = 'plum' ORDER BY id DESC;"); check(/^Yes /.test(t), 'B48: and the next one has it whole, with its rows in any order', t);
   w = box(p, 'What comes back?'); await button(w, 'I\u2019m not sure, show me').click(); t = await res(w); check(/The answer is 3/.test(t) && !/print/i.test(await words(w)), 'R95: a question about SQL does not speak of printing', t);
