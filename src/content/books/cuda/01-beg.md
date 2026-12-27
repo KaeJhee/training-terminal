@@ -333,7 +333,7 @@ step: The first note leads to the same wall. So it finds the 8.
   label note -> mail[0] read
   label copy -> mail[0]
   row mail 4 0 8!read 9
-  box seen int 8 new
+  tile seen 8 new
 ```
 
 This is how thousands of threads will share one row. Each gets a copy of the note.
@@ -565,9 +565,8 @@ You can now work out how many threads a shift has.
 ```checkpoint
 predict: Five teams, with 20 threads in each. How many threads is that?
   code:
-    int teams = 5;
-    int places = 20;
-    std::cout << teams * places;
+    int in_team = 20;
+    std::cout << 5 * in_team;
   answer: 100
   why: Every team brings 20, and there are five teams.
 choose: What is a grid?
@@ -612,7 +611,7 @@ The line itself runs upstairs. What it starts runs downstairs: 24 threads, and e
 
 How big should a team be? Often it has 64, 128 or 256 places. Ours are tiny, so that they fit in a picture. The number of teams then follows from the pile of letters, and chapter 2 does that sum.
 
-One more thing about `mail`. The note must lead to a row in the hall, not to one in the office. A sorter with a note to Mrs Quill's desk would run into the wall. How you get a row downstairs is a story for chapter 3.
+One more thing about `mail`. The note must lead to a row in the hall, not to one in the office. A sorter with a note to Mrs Quill's desk would run into the wall. How you get a row downstairs is a story for chapter 3. Until then you will meet `nullptr` here and there. It is a note that leads nowhere yet.
 
 ### Teams first
 
@@ -685,9 +684,8 @@ choose: What does the 5 say in `stamp_all<<<5, 16>>>(mail);`?
   ( ) The kernel runs 5 times | All 80 threads run it, once each.
 predict: The launch says `<<<2, 50>>>`. How many threads start?
   code:
-    int teams = 2;
-    int places = 50;
-    std::cout << teams * places;
+    int in_team = 50;
+    std::cout << 2 * in_team;
   answer: 100
   why: Two teams, 50 places in each.
 spot: Which line does the compiler refuse?
@@ -784,7 +782,7 @@ reject: int my_team = 1; => same indices
 coach: ^\s*my_team\b => Start with a type.
 coach: \b(myteam|My_team|MyTeam|myTeam|my\s+team|my-team)\b => Letter for letter: my_team
 coach: \bgridDim\b => That is a name for later.
-coach: \bblockDim\b => That is the size of the block. You want its number.
+coach: \bblockDim\b => That is its size.
 coach: \bthreadIdx\b => That is the place in the block. You want the block.
 coach: \b(blockidx|BlockIdx|blockIDX|block_idx|blockId|blockIndex|blockldx|Blockidx)\b => Letter for letter: blockIdx
 coach: ^\s*int\s+my_team\s*\{ => Use = here.
@@ -792,8 +790,8 @@ coach: blockIdx\s*\.\s*[yz] => One long row needs only x.
 coach: blockIdx\s*;?\s*$ => That is the whole bundle. Pick x.
 coach: =\s*\d+\s*;?\s*$ => That fits one team only. Read the badge.
 coach: blockIdx\s*\.\s*x\s*$ => One mark is missing at the very end.
-miss: From left to right: int my_team = the block's number;
-hint: Three names stand on the badge. Which one asks for the block?
+miss: From left to right: int my_team = the number;
+hint: Three names stand there. Which one asks for the block?
 says: Team spirit is included.
 ```
 
@@ -801,13 +799,13 @@ You can now ask a thread who it is, and it will know.
 
 ```checkpoint
 choose: Which number starts at 0 again in every block?
-  ( ) blockIdx.x | It is the same for the whole block.
-  (x) threadIdx.x | Yes. Every team has a place 0.
-  ( ) blockDim.x | That one is a size.
+  ( ) The number of my team | The whole team shares it.
+  (x) My place in the team | Yes. Every team has a place 0.
+  ( ) The size of a team | That does not count along.
 predict: There are 6 blocks. What is the highest `blockIdx.x`?
   code:
-    int teams = 6;
-    std::cout << teams - 1;
+    int all_teams = 6;
+    std::cout << all_teams - 1;
   answer: 5
   why: The blocks are 0, 1, 2, 3, 4 and 5.
 choose: What does `blockDim.x` tell a thread?
@@ -838,18 +836,21 @@ Watch the second team find its slots.
 
 ```widget scene id=team-one
 title: Team 1 counts along
-step: Three teams of four, counted right through. We follow team 1.
-  grid shift 3x4 groups=4 as=block on=4-7
+step: Two teams of four, counted right through. We follow team 1.
+  grid shift 2x4 groups=4 as=block on=4-7
 step: One team of four is in front, so skip is 4.
-  grid shift 3x4 groups=4 as=block on=4-7 seen=0-3
+  grid shift 2x4 groups=4 as=block on=4-7 seen=0-3
   box skip int 4 new
-step: Place 0 adds nothing and gets 4. Place 3 adds 3 and gets 7.
-  grid shift 3x4 groups=4 as=block on=4,7
+step: Place 0 adds nothing and gets slot 4.
+  grid shift 2x4 groups=4 as=block on=4
   box skip int 4
-  lane place_0 mine = 4
-  lane place_3 mine = 7
+  lane place_0 "mine is 4"
+step: Place 3 adds 3 and gets slot 7.
+  grid shift 2x4 groups=4 as=block on=7
+  box skip int 4
+  lane place_3 "mine is 7"
 step: Four sorters, four slots, and no quarrel.
-  grid shift 3x4 groups=4 as=block on=4-7
+  grid shift 2x4 groups=4 as=block on=4-7
 ```
 
 ### The line that forgets to multiply
@@ -934,30 +935,30 @@ spot: Which line gives two threads the same slot?
 
 ## When it goes wrong, and when it goes quiet {#beg.errors}
 
-Some mistakes make a noise, and some do not. The noisy ones are the friendly ones. Let us start with those.
+Some mistakes make a noise, and some do not. The noisy ones are the friendly ones.
 
 CUDA code goes to a compiler called [[nvcc]]. Say "N V C C", one letter at a time. It splits your file in two. The part for the GPU it translates itself. The part for the host goes to the ordinary C++ compiler on your computer. This kernel gets past neither desk:
 
-```cuda item id=forgot-one error="expected a"
+```cuda item id=forgot-one error="expected an expression"
 __global__ void first_two(
     int* mail) {
-  mail[0] = 7
-  mail[1] = 7;
+  mail[0] = 7;
+  mail[1] = ;
 }
 ```
 
 ```widget anatomy id=read-the-message
 title: What nvcc says about it
 code:
-  hall.cu(4): error: expected a ";"
+  hall.cu(4): error: expected an expression
 because: fragment
 piece: hall.cu | the file | The name you gave it. CUDA files end in .cu
 piece: (4): | the line | Count from the top.
 piece: error: | how bad it is | Nothing was built.
-piece: expected a ";" | what is wrong | It missed a semicolon when line 4 began. So look at the end of line 3.
+piece: expected an expression | what is wrong | An expression is a value, or a sum that makes one. Behind the = there is none.
 ```
 
-As in C++, fix the first message first. The others are often only its echo.
+A missing semicolon is trickier. nvcc often notices it on the next line, so look one line higher too. And as in C++, fix the first message first. The others are often only its echo.
 
 ```widget spot id=round-one
 title: You are nvcc

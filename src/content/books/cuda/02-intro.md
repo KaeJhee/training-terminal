@@ -46,25 +46,25 @@ Eight threads, eight slots, and each is 3 coins dearer. Follow one of them. Plac
 Nobody knows. CUDA [[no-order|promises no order]]. Team 1 may be done before team 0 has found its pencils. Inside a team it is no different.
 
 ```widget scene id=any-order
-title: Two teams of three, and a fee of 3
-step: Six slots wait for their fee.
-  row coins 5 1 0 9 4 7
+title: Two teams of two, and a fee of 3
+step: Four slots wait for their fee.
+  row coins 5 1 9 4
   lane team_0 "looks for a pencil"
   lane team_1 "looks for a pencil"
 step: Tonight team 1 is quicker. This is one possible order.
-  row coins 5 1 0 12!write 7!write 10!write
+  row coins 5 1 12!write 7!write
   lane team_0 "looks for a pencil"
-  lane team_1 "adds 3 to slots 3 to 5"
-step: In team 0, place 2 comes first. That is allowed too.
-  row coins 5 1 3!write 12 7 10
-  lane team_0 "adds 3 to slot 2"
+  lane team_1 "adds 3 to slots 2 and 3"
+step: In team 0, place 1 comes first. That is allowed too.
+  row coins 5 4!write 12 7
+  lane team_0 "adds 3 to slot 1"
   lane team_1 done
-step: The rest follows. Every slot had its turn.
-  row coins 8!write 4!write 3 12 7 10
-  lane team_0 "adds 3 to slots 0 and 1"
+step: The last one follows. Every slot had its turn.
+  row coins 8!write 4 12 7
+  lane team_0 "adds 3 to slot 0"
   lane team_1 done
 step: Tomorrow somebody else is first, with the same row at the end.
-  row coins 8 4 3 12 7 10
+  row coins 8 4 12 7
   lane team_0 done
   lane team_1 done
 ```
@@ -214,7 +214,7 @@ Some lines wait by themselves. The copy that carried the coins upstairs, in the 
 
 ### The answer at the end of the wait
 
-The wait also hands something back. It has a type of its own, `cudaError_t`, and it is a [[error-status|status]]: a value that says whether things went well. If it is `cudaSuccess`, they did.
+The wait also hands something back. It has a type of its own, `cudaError_t`, and it is a [[error-status|status]]: a value that says whether things went well. If it is `cudaSuccess`, no error was found.
 
 ```cuda body id=ask-how-it-went uses=sorter
 int* mail;
@@ -462,7 +462,7 @@ step: Three teams. All ten letters have somebody.
   box teams int 3
 ```
 
-One of the two is Barnaby. He is always one of the two. What he should do with his hands is the first thing you learn in chapter 3.
+Three teams are twelve people, and there are ten letters. So two of them have nothing to do, and one of the two is Barnaby. He always is. How to tell him to keep his hands still is the first thing you learn in chapter 3.
 
 ### Why not add one at the end?
 
@@ -700,7 +700,7 @@ step: Three full rows of 8, then 6 more. That is slot 30.
   grid sheet 4x8 on=30 seen=0-29
   box x int 6 read
   box y int 3 read
-  box slot int 30 new
+  expr 3 * 8 + 6 = {30}
 ```
 
 Try the corners, that is a good habit. The first stamp has x 0 and y 0, so it gets slot 0. The last one has x 7 and y 3. That is 3 times 8, plus 7, which makes 31. Thirty-two stamps, slots 0 to 31. It fits, with nothing left over and nothing on the dog.
@@ -904,8 +904,8 @@ predict: Blocks of 8 by 8 cover a sheet that is 20 wide and 8 high. How many blo
   answer: 3
   why: Three across, and one row of them is enough.
 choose: A launch has two `dim3`s. Which one comes first?
-  (x) The grid | Yes. How many teams, then how big they are.
-  ( ) The size of a block | That is the second one.
+  (x) How many teams | Yes. Then comes how big they are.
+  ( ) How big a team is | That is the second one.
   ( ) The larger one | Size has nothing to do with it.
 choose: What must the threads past the edge do?
   ( ) The work of their neighbours | The neighbours manage.

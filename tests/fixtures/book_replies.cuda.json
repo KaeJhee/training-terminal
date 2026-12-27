@@ -119,7 +119,7 @@
   "int my_team;\nmy_team = blockIdx.x;": "Yes",
   "int my_team = threadIdx.x;": "That is the place in the block. You want",
   "int my_team = blockIdx;": "That is the whole bundle. Pick x.",
-  "int my_team = blockDim.x;": "That is the size of the block. You want its",
+  "int my_team = blockDim.x;": "That is its size.",
   "int my_team = gridDim.x;": "That is a name for later.",
   "int my_team = blockIdx.x": "One mark is missing at the very end.",
   "int my_team = blockIdx": "That is the whole bundle. Pick x.",
