@@ -125,7 +125,7 @@ Reverend Dole: false teeth
 
 `INNER JOIN` is the same thing in full. Which of the two tables you name first makes no difference to the pairs.
 
-Do not leave out the `ON`. SQLite would then put every find beside every claim, and hand you 96 rows of nonsense.
+Do not leave out the `ON`. SQLite would then put every find beside every claim. That makes 96 pairs, and nearly all of them are nonsense.
 
 ```widget scene id=pairing
 title: One row for each pair
@@ -839,7 +839,7 @@ Wilf took one claim, from Mrs Quince, and nobody has yet put a price on lost pat
 
 ### The whole line
 
-Early on you met three parts of a query and the order they work in. Now you know them all. Here is the whole line, like in a factory. Each one does its bit and hands the work to the next, and nobody can use what has not been made yet.
+Early on you met three parts of a query and the order they work in. Since then you have met the others, too. Here is the whole line, like in a factory. Each one does its bit and hands the work to the next, and nobody can use what has not been made yet.
 
 ```widget scene id=assembly-line
 title: Who hands what to whom
