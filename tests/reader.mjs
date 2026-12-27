@@ -477,6 +477,8 @@ await part('T6', 'nothing is graded', async () => {
   check(/cpp_intro_01/.test(text) && /You have done this one\./.test(text) && await app(p, (a) => a.currentQ.id) === next, 'R24: done: a preview', text);
   await line(p, 'book cpp 5.4'); await title(p, 'One owner: std::unique_ptr');
   check(/cpp_exp_02 \(opens after Intermediate\)/.test(await p.textContent('.rd-page')) && !await p.$('[data-r-qid="cpp_exp_02"][tabindex]'), 'R24: locked: plain text that says why');
+  const locks = await p.$$eval('.rd-page [data-r-qid].is-locked', (l) => l.map((x) => [x.textContent, x.title]));
+  check(locks.length === 2 && locks[1][0] === 'cpp_exp_08' && locks.every((x) => x[1] === 'opens after Intermediate'), 'R24: a page says each reason once', locks);
   await clearScreen(p); await p.evaluate(() => window.__ghost.BookHost.goto('cpp_intro_05')); await gone(p);
   text = flat(await screen(p));
   check(/cpp_intro_05/.test(text) && /You are on question 2\. This one comes later\./.test(text), 'R24: open: a preview', text);
@@ -886,6 +888,7 @@ await part('T9', 'the widgets: keyboard, touch, what they say, how they move', a
   check(/Not yet Gap 2\. Capital letters matter in C\+\+\./.test(t) && !/buns.*This one|One way/.test(t) && await button(fill, 'Show me').isHidden() && await gaps.nth(1).evaluate((e) => e.classList.contains('is-bad')), 'R111: the reason, and nothing given away', t);
   const guess = w.locator('.rd-ck').nth(1); await guess.locator('input').fill('43'); await button(guess, 'Check').focus(); for (let i = 0; i < 4; i++) await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); t = await words(guess);
   check(/Not yet Follow the lines from the top/.test(t) && await button(guess, 'Show me').isHidden(), 'R111: "Not yet" once; Enter held down is one try', t);
+  await guess.locator('input').fill('4 2'); await button(guess, 'Check').click(); t = await words(guess); check(/Not yet Nearly: check the spaces\./.test(t), 'R95: right but for a space', t);
   await gaps.nth(0).fill('string'); await gaps.nth(1).fill('buns'); await button(fill, 'Check').click(); t = await words(fill); check(/Gap 1\. Which word says: a whole number\?/.test(t) && await button(fill, 'Show me').isVisible(), 'R111: after two tries, Show me', t);
   await button(fill, 'Show me').click(); check(await gaps.nth(1).inputValue() === 'buns' && await w.locator('.rd-tag').textContent() === '0 of 2', 'R111: shown does not count'); await button(fill, 'Try again').click(); await gaps.nth(0).fill('int'); await gaps.nth(1).fill('buns'); await button(fill, 'Check').click();
   check(await w.locator('.rd-tag').textContent() === '1 of 2' && !/Section done/.test(await words(w)), 'R111: tried again, it does'); await p.context().close();

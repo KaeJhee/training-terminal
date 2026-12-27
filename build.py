@@ -3708,12 +3708,12 @@ class BookParser:
             if n and lengths is not None:
                 lengths.append(n)
 
-    def says(self, sid: str, where: str, *texts: str, reply: bool = False) -> None:
+    def says(self, sid: str, where: str, *texts: str, reply: bool = False, count: bool = True) -> None:
         """Text inside a widget: counted apart (B3), the same voice (R74), no links."""
         for t in filter(None, texts):
             if RE_TERM_LINK.search(t) or "<<qid:" in t or "<<sec:" in t:
                 self.l("R70", where, f"a widget's text is plain, without links: {t[:60]!r}")
-            self.info[sid]["widget_words"] += len(t.split())
+            self.info[sid]["widget_words"] += len(t.split()) if count else 0
             self.voice(sid, where, t, reply=reply)
 
     def results(self, where: str, code: Iterable[str], shown: str = "") -> None:
@@ -4051,7 +4051,9 @@ class BookParser:
             problem = pair and coach_regex_problem(pair[0])
             if problem:
                 l("R81", f"line {c.line}, {at}", f"`coach` {pair[0]!r} {problem}")
-            self.says(sid, at, pair[1] if pair else "", reply=True)
+            self.says(sid, at, pair[1] if pair else "", reply=True, count=False)
+        # A reader sees one of them at a time, and only after that slip: the longest counts (B3).
+        self.info[sid]["widget_words"] += max((len(pair[1].split()) for _, pair in coach if pair), default=0)
         if form == "run":
             # For the gate alone: programs that do the task, and programs that do not (B48).
             row.update(key="\n".join(block("key")), **{k: [x.value for x in f[k]] for k in ("accept", "reject") if k in f})

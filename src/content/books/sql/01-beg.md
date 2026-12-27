@@ -564,7 +564,7 @@ key:
 reject: SELECT * FROM stations WHERE platforms = 4;
 reject: SELECT name FROM stations;
 expect: Mirrow
-coach: , => No comma there.
+coach: , => There is one comma too many, in front of FROM.
 coach: \* => The pieces were fine, not their order.
 coach: ^(?![\s\S]*platforms\s*=\s*4) => The test is not the one from the pieces.
 miss: What to see, where to look, the test.

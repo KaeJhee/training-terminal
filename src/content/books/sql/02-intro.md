@@ -80,7 +80,7 @@ coach: \* => List the two columns you need.
 coach: claimed_on\s*,\s*claimant => Both are there. Now who came first, then the day.
 coach: claimant\s+claimed_on => A comma is missing between the two names.
 coach: ^(?![\s\S]*(clerk_id\s*=+\s*'?1\b|\b1'?\s*=+\s*clerk_id)) => The test has gone, or it asks for something else. Odile is number 1 in clerk_id.
-coach: claimed\s+on\b => Its name is claimed_on.
+coach: claimed\s+on\b => The name of that column has an underscore: claimed_on.
 coach: ^(?![\s\S]*claimed_on) => The day is missing.
 miss: Exactly two names after SELECT, with a comma between them.
 ```
@@ -210,7 +210,7 @@ expect:
 coach: ^\s*[Ss][Ee][Ll][Ee][Cc][Tt]\s+(?![^,]*\b(name|Name|NAME)\b[^,(]*\s[Ff][Rr][Oo][Mm]\b) => Show only the name. You can sort by a column that you do not show.
 coach: [Bb][Yy]\s+name => Platforms first. The name only settles a tie.
 coach: platforms\s+[Dd][Ee][Ss][Cc]\s*;?\s*$ => Pell Bridge and Fennel Road are equal here. Say who goes first.
-coach: [Bb][Yy]\s+[Dd][Ee][Ss][Cc]\b => DESC stands behind its column.
+coach: [Bb][Yy]\s+[Dd][Ee][Ss][Cc]\b => DESC stands behind the column that it turns round.
 coach: platforms\s*(,|;|$|[Aa][Ss][Cc]) => That starts with the small ones. One word turns it round.
 coach: name\s+[Dd][Ee][Ss][Cc] => The names should go from A to Z.
 miss: ORDER BY, the platforms going down, a comma, the name.
@@ -427,7 +427,7 @@ expect:
   2
   1
 coach: ^(?![\s\S]*[Dd][Ii][Ss][Tt][Ii][Nn][Cc][Tt]) => Numbers come twice. A word is missing.
-coach: [Cc][Tt]\s*, => No comma after DISTINCT.
+coach: [Cc][Tt]\s*, => There is no comma after DISTINCT.
 coach: \*|,|name => Take platforms alone. Beside a name, all rows differ.
 miss: DISTINCT and platforms.
 ```
@@ -545,7 +545,7 @@ reject: SELECT COUNT(*) FROM claims;
 reject: SELECT * FROM claims WHERE claimant = 'Captain Moss';
 reject: SELECT COUNT(*) FROM claims WHERE clerk_id = 1;
 expect: 2
-coach: [Cc][Oo][Uu][Nn][Tt]\s*\* => COUNT(*), with round brackets.
+coach: [Cc][Oo][Uu][Nn][Tt]\s*\* => COUNT takes the star in round brackets.
 coach: ^(?![\s\S]*[Cc][Oo][Uu][Nn][Tt]\s*\() => That does not count yet. The task asks how many.
 coach: [Tt]\s*\(\s*(\w+\.)?[Ff][Ee][Ee] => One of his claims has no fee, so count the rows.
 coach: claimant\s*(=+|[Ii][Nn]\s*\(|[Ll][Ii][Kk][Ee])\s*'(?!Captain Moss') => Copy the name letter for letter: Captain Moss.

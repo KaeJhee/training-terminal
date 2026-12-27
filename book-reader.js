@@ -374,11 +374,14 @@
     questions(col);
     return col;
   }
-  /** Questions named in the text (R24). A locked one is plain text. */
+  /** Questions named in the text (R24). A locked one is plain text; the page says each reason once. */
   function questions(box) {
+    const told = new Set();
     box.querySelectorAll('[data-r-qid]').forEach((q) => {
       const s = host.questionState(q.dataset.rQid), locked = s.state === 'locked', text = q.dataset.rText || (q.dataset.rText = q.textContent);
-      q.textContent = text + (locked && s.why ? ` (${s.why.replace(/ \((.*)\)$/, '; $1')})` : '');
+      const why = s.why && s.why.replace(/ \((.*)\)$/, '; $1');
+      q.textContent = text + (locked && why && !told.has(why) ? ` (${why})` : '');
+      if (locked && why) { told.add(why); q.title = why; } else q.removeAttribute('title');
       q.classList.toggle('is-locked', locked);
       if (locked) { q.removeAttribute('role'); q.removeAttribute('tabindex'); } else attrs(q, { role: 'link', tabindex: '0' });
     });
@@ -763,6 +766,9 @@
       const at = chosen(), typed = fill ? inputs.map((f) => f.value) : inputs.length ? inputs[0].value : spot ? String(at + 1) : String.fromCharCode(65 + at);
       const r = ctx.host.guided(item, typed, { lang: ctx.track, step: 0, misses: 0 });
       if (!r.graded) { tell(ctx, out, '', '', para('', r.detail.replace(/, then Enter\./, '.'))); return; }
+      // R95: only the spaces differ, and nobody wrote a reply for this answer.
+      const bare = (x) => String(x).replace(/\s+/g, '');
+      if (!r.ok && !fill && inputs.length && r.detail.endsWith(item.miss || 'one at a time.') && [item.expect, ...(item.accept || [])].some((x) => bare(x) === bare(typed))) r.detail = 'Nearly: check the spaces.';
       unmark();
       if (r.ok) {
         q.dataset.rRight = '1';
@@ -944,7 +950,7 @@
       };
     } else if (d.form === 'task') {
       // The Rust engine compares with one line at a time, so it is asked once for each.
-      const alts = t === 'rust' ? d.accept : [], q = (key) => ({ id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: key }, d.accept.length && !alts.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}, d.free ? { free_names: d.free } : {}, d.closures ? { closure_types: d.closures } : {}) });
+      const alts = t === 'rust' ? d.accept : [], q = (key) => ({ id: '_book', ctx: Object.assign({}, d.ctx, d.given.length ? { prelude: d.given.join('\n') } : {}), assertion: Object.assign({ type: 'pattern', structure: key }, d.accept.length && !alts.length ? { structure_alts: d.accept } : {}, d.needs ? { required: d.needs } : {}, d.free ? { free_names: d.free } : {}, d.closures ? { closure_types: d.closures, binding_types: Object.fromEntries([...key.matchAll(/let (\w+)\s*=\s*(?:move\s*)?\|/g)].map((m) => [m[1], '{closure}'])) } : {}) });
       const graded = (code) => alts.reduce((was, key) => was.then((r) => (r.ok ? r : ctx.host.grade(t, code, q(key)).then((x) => (x.ok ? x : r)))), ctx.host.grade(t, code, q(d.key)));
       act = () => {
         const code = typed();

@@ -139,7 +139,7 @@ reject: SELECT * FROM finds WHERE thing = 'umbrella' AND colour = 'green';
 expect: 4 | 3
 coach: \b[Oo][Rr]\b => OR is happy with one yes. You need two.
 coach: ^\s*\w+\s+(?!id\s*,\s*station_id\s) => Show two columns: id, then station_id.
-coach: \bcolor\b => Write colour.
+coach: \bcolor\b => The column is spelled with a u: colour.
 coach: ^(?![\s\S]*\bcolour\b) => Where is the test for the colour?
 coach: ^(?![\s\S]*\bthing\b) => Every green thing? One has feathers.
 miss: Two whole tests, with AND between them.
@@ -1040,7 +1040,7 @@ expect:
   Fennel Road | busy
   Crab End | quiet
   Tolling Halt | quiet
-coach: =[>] => Write >=.
+coach: =[>] => Write >= here: first >, then =.
 coach: >\s*2\b => That leaves out the 2 itself.
 coach: ^(?=[\s\S]*[Cc][Aa][Ss][Ee])(?![\s\S]*[Ee][Ll][Ss][Ee]) => Without ELSE, the others get NULL.
 coach: '(Busy|Quiet|BUSY|QUIET) => Letter for letter: busy, quiet.

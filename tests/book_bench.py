@@ -694,7 +694,15 @@ def cell_rules(bench, w):
 def inside(bench, given, sig, code):
     if not given and sig in ('main()', 'void _q()'):
         return stands(bench, [], code)
-    lines = '\n'.join([*given, f'fn {sig} {{' if bench.track == 'rust' else f'{sig} {{', code, '}'])
+    # A Rust answer with `.await` stands in an async function: the task says so, and the page grades the line alone.
+    waits = 'async ' if bench.track == 'rust' and re.search(r'\.await\b', code) else ''
+    head = f'{waits}fn {sig} {{' if bench.track == 'rust' else f'{sig} {{'
+    # A given may name a path first: `use std::rc::Rc;` stays outside, the `let` lines below it do not.
+    if bench.track == 'rust':
+        given = [x for g in given for x in re.split(r'\n(?=let\b)', g)]
+    # In Rust a `let` stands inside a function only, so a given such as `let crabs = 6;` goes in with the answer.
+    boxes = [g for g in given if bench.track == 'rust' and not bench.ITEM.match(g)]
+    lines = '\n'.join([*(g for g in given if g not in boxes), head, *boxes, code, '}'])
     return stands(bench, [], lines, True)
 
 

@@ -100,7 +100,7 @@
   "WHERE platforms = 4 SELECT name FROM stations;": "near \"WHERE\": syntax error",
   "SELECT platforms FROM stations WHERE platforms = 4;": "What to see, where to look, the test.",
   "SELECT name FROM stations; WHERE platforms = 4;": "near \"WHERE\": syntax error",
-  "SELECT name, FROM stations WHERE platforms = 4;": "No comma there.",
+  "SELECT name, FROM stations WHERE platforms = 4;": "There is one comma too many, in front of FROM.",
   "SELECT name FROM stations WHERE platforms = 2;": "The test is not the one from the pieces.",
   "SELECT name FROM WHERE platforms = 4;": "near \"WHERE\": syntax error"
  },
@@ -201,7 +201,7 @@
   "SELECT claimant, claimed_on, fee FROM claims WHERE clerk_id = 1;": "Exactly two names after SELECT, with a comma between them.",
   "SELECT claimant and claimed_on FROM claims WHERE clerk_id = 1;": "Exactly two names after SELECT, with a comma between them.",
   "SELECT claimant; claimed_on FROM claims WHERE clerk_id = 1;": "no such column: claimant",
-  "SELECT claimant, claimed on FROM claims WHERE clerk_id = 1;": "Its name is claimed_on."
+  "SELECT claimant, claimed on FROM claims WHERE clerk_id = 1;": "The name of that column has an underscore: claimed_on."
  },
  "intro.sorting/biggest-first": {
   "SELECT name FROM stations ORDER BY platforms DESC, name;": "Yes",
@@ -225,7 +225,7 @@
   "SELECT * FROM stations ORDER BY platforms DESC, name;": "Show only the name. You can sort by a column that you do not show.",
   "SELECT name FROM stations;": "ORDER BY, the platforms going down, a comma, the name.",
   "SELECT name FROM stations ORDER BY platforms ASC, name;": "That starts with the small ones. One word turns it round.",
-  "SELECT name FROM stations ORDER BY DESC platforms, name;": "DESC stands behind its column.",
+  "SELECT name FROM stations ORDER BY DESC platforms, name;": "DESC stands behind the column that it turns round.",
   "SELECT name FROM stations ORDER BY platforms DESC name;": "near \"name\": syntax error",
   "SELECT name FROM stations ORDER BY platforms DESC, id;": "ORDER BY, the platforms going down, a comma, the name.",
   "SELECT name FROM stations SORT BY platforms DESC, name;": "near \"BY\": syntax error",
@@ -286,7 +286,7 @@
   "SELECT platforms FROM DISTINCT stations;": "near \"DISTINCT\": syntax error",
   "SELECT platforms FROM stations ORDER BY platforms;": "Numbers come twice. A word is missing.",
   "SELECT DISTINCT platforms, id FROM stations;": "Take platforms alone. Beside a name, all rows differ.",
-  "SELECT DISTINCT, platforms FROM stations;": "No comma after DISTINCT."
+  "SELECT DISTINCT, platforms FROM stations;": "There is no comma after DISTINCT."
  },
  "intro.counting/captain-moss": {
   "SELECT COUNT(*) FROM claims WHERE claimant = 'Captain Moss';": "Yes",
@@ -306,7 +306,7 @@
   "SELECT COUNT(*) FROM claims WHERE claimant = Captain Moss;": "near \"Moss\": syntax error",
   "SELECT COUNT(DISTINCT claimant) FROM claims WHERE claimant = 'Captain Moss';": "Count the rows of claims in which claimant is 'Captain Moss'.",
   "SELECT COUNT(*), claimant FROM claims WHERE claimant = 'Captain Moss';": "Only the number.",
-  "SELECT COUNT * FROM claims WHERE claimant = 'Captain Moss';": "COUNT(*), with round brackets.",
+  "SELECT COUNT * FROM claims WHERE claimant = 'Captain Moss';": "COUNT takes the star in round brackets.",
   "SELECT COUNT(*) FROM clerks WHERE name = 'Captain Moss';": "Which claims are the captain's? His name is in claimant.",
   "SELECT COUNT(*) FROM claims WHERE claimant <> 'Captain Moss';": "Count the rows of claims in which claimant is 'Captain Moss'.",
   "SELECT COUNT(*) AS 'n' FROM claims;": "Which claims are the captain's? His name is in claimant.",
@@ -336,7 +336,7 @@
   "SELECT id, station_id FROM finds WHERE thing = 'umbrella' AND 'green';": "Where is the test for the colour?",
   "SELECT id, station_id FROM finds WHERE thing = 'umbrella', colour = 'green';": "near \",\": syntax error",
   "SELECT id, station_id FROM finds WHERE thing = 'umbrella' WHERE colour = 'green';": "near \"WHERE\": syntax error",
-  "SELECT id, station_id FROM finds WHERE thing = 'umbrella' AND color = 'green';": "Write colour.",
+  "SELECT id, station_id FROM finds WHERE thing = 'umbrella' AND color = 'green';": "The column is spelled with a u: colour.",
   "SELECT id, station_id FROM finds WHERE thing = 'umbrella' AND colour = 'Green';": "Two whole tests, with AND between them.",
   "SELECT id, station_id FROM finds WHERE thing = 'green umbrella';": "Where is the test for the colour?",
   "SELECT id AND station_id FROM finds WHERE thing = 'umbrella' AND colour = 'green';": "Show two columns: id, then station_id.",
@@ -586,7 +586,7 @@
   "SELECT name, CASE WHEN platforms >= 2 THEN 'Busy' ELSE 'Quiet' END AS mood FROM stations;": "Letter for letter: busy, quiet.",
   "SELECT CASE WHEN platforms >= 2 THEN 'busy' ELSE 'quiet' END AS mood FROM stations;": "Two columns: the name, and a CASE. Its door asks for 2 or more, and ELSE takes the rest.",
   "SELECT name, WHEN platforms >= 2 THEN 'busy' ELSE 'quiet' END AS mood FROM stations;": "near \"WHEN\": syntax error",
-  "SELECT name, CASE WHEN platforms => 2 THEN 'busy' ELSE 'quiet' END AS mood FROM stations;": "Write >=.",
+  "SELECT name, CASE WHEN platforms => 2 THEN 'busy' ELSE 'quiet' END AS mood FROM stations;": "Write >= here: first >, then =.",
   "SELECT name, platforms, CASE WHEN platforms >= 2 THEN 'busy' ELSE 'quiet' END AS mood FROM stations;": "Two columns: the name, and a CASE. Its door asks for 2 or more, and ELSE takes the rest.",
   "SELECT name, CASE WHEN platforms >= 2 'busy' ELSE 'quiet' END AS mood FROM stations;": "near \"'busy'\": syntax error",
   "SELECT name, platforms >= 2 FROM stations;": "Two columns: the name, and a CASE. Its door asks for 2 or more, and ELSE takes the rest.",

@@ -32,6 +32,11 @@
 "stdout": "4\n<end>",
 "timed_out": false
 },
+"3e3cbd227e22868af9d6fed940e8d58d94f2f07d4b51feb188bbaecaf19b170d": {
+"ok": true,
+"stderr": "",
+"timed_out": false
+},
 "434ac039338d4540590915a03eea55f4cc2e111870ef85d8e09bef6b4ec57a32": {
 "ok": false,
 "stderr": "error: mismatched closing delimiter: `}`\n --> <source>:2:9\nerror: aborting due to 1 previous error",
@@ -164,6 +169,11 @@
 "9242c709b368cae2436751418ec0056781ce7c54f64c3a62b64b67e1378c8f4d": {
 "ok": false,
 "stderr": "error[E0728]: `await` is only allowed inside `async` functions and blocks\n --> <source>:5:24\nerror: aborting due to 1 previous error\nFor more information about this error, try `rustc --explain E0728`.",
+"timed_out": false
+},
+"97dfe4a332eb31afa7659fc5dff2fc4eb92dd855ca0f0999408be5e2ca9e2908": {
+"ok": false,
+"stderr": "error[E0384]: cannot assign twice to immutable variable `n`\n --> <source>:3:1\nerror: aborting due to 1 previous error\nFor more information about this error, try `rustc --explain E0384`.",
 "timed_out": false
 },
 "988f50d91171e75fe33c024c2adc074c3dfad17e4ab2a89541459a393bb3a6eb": {

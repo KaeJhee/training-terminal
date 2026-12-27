@@ -305,6 +305,9 @@ def parser_cases() -> None:
         has = lambda rows: any(f"[{rule}]" in x and part in x for x in rows)
         check(not has(now[0]) and has(now[1]) and has(later[0]), f"{rule}: {what} is a notice, and red in a finished book",
               "\n".join(now[0] + later[0]))
+    replies = "".join(f"coach: zz{k} => {'Fill this from left to right. ' * 10}\n" for k in range(12))
+    check(not any("in widgets" in n for n in lint(changed((BEG, "miss: Fill this from left", replies + "miss: Fill this from left")))[1]),
+          "B3: of the coach replies of a cell only the longest counts")
     everyday = changed((BEG, "A few words are taken.", "A copy of a few words is taken."))
     check(not lint(everyday)[0] and any("[B11] 'copy'" in e for e in lint(everyday, common=[])[0]),
           "B11: everyday words pass only while they are in `common_words`")
@@ -812,6 +815,9 @@ def main() -> int:
         for f in (bg.TREE / bg.CONTENT / part / "cpp").glob("*.md"):
             f.unlink()
         (bg.TREE / "books" / f"{part.removesuffix('s')}-cpp.json").unlink(missing_ok=True)
+    for t in OTHERS:                        # nor with the chapters of the other six, which are being written
+        for f in (*(bg.TREE / bg.CONTENT / "books" / t).glob("*.md"), bg.TREE / "books" / f"book-{t}.json"):
+            f.unlink(missing_ok=True)
     try:
         parser_cases()
         shipped_cases()
