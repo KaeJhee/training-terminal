@@ -1158,7 +1158,7 @@
   "cudaMemcpyAsync(d_next, h_next, (bytes), cudaMemcpyHostToDevice, inbound);": "Yes",
   "cudaMemcpyAsync(d_next, h_next, bytes, cudaMemcpyDefault, inbound);": "Yes",
   "cudaMemcpyAsync (d_next, h_next, bytes, cudaMemcpyHostToDevice, inbound);": "Yes",
-  "cudaMemcpy(d_next, h_next, bytes, cudaMemcpyHostToDevice);": "That is the patient sister.",
+  "cudaMemcpy(d_next, h_next, bytes, cudaMemcpyHostToDevice);": "That one is too patient.",
   "cudaMemcpyAsync(h_next, d_next, bytes, cudaMemcpyHostToDevice, inbound);": "Where to comes first.",
   "cudaMemcpyAsync(d_next, h_next, bytes, cudaMemcpyDeviceToHost, inbound);": "That way leads upstairs.",
   "cudaMemcpyAsync(d_next, h_next, bytes, cudaMemcpyHostToDevice);": "And the stream?",
@@ -1172,7 +1172,7 @@
   "cudaMemCpyAsync(d_next, h_next, bytes, cudaMemcpyHostToDevice, inbound);": "Five parts: where to, where from, bytes, which way, stream.",
   "cudaMemcpyAsync(&d_next, h_next, bytes, cudaMemcpyHostToDevice, inbound);": "Five parts: where to, where from, bytes, which way, stream.",
   "cudaMemcpyAsync(d_next h_next, bytes, cudaMemcpyHostToDevice, inbound);": "Five parts: where to, where from, bytes, which way, stream.",
-  "cudaMemcpy(d_next, h_next, bytes, cudaMemcpyHostToDevice, inbound);": "That is the patient sister.",
+  "cudaMemcpy(d_next, h_next, bytes, cudaMemcpyHostToDevice, inbound);": "That one is too patient.",
   "": "Five parts: where to, where from, bytes, which way, stream.",
   "cudaMemcpyAsync(d_next, h_next, bytes, cudaMemcpyHostToHost, inbound);": "Five parts: where to, where from, bytes, which way, stream."
  },

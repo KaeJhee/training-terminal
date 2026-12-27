@@ -362,9 +362,8 @@ The call hands back a status, like the wait in chapter 2. If there is not enough
 
 ```widget scene id=keys
 title: A note gets an address
-step: A note with nothing on it, and a wall.
+step: A note with nothing on it yet.
   box d_coins int* ?
-  row wall _ _ _ _
 step: cudaMalloc marks off four slots, and writes on the note where they start.
   label d_coins -> wall[0] new
   row wall _ _ _ _
