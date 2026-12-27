@@ -201,29 +201,24 @@ We have no pool
 
 The rule called `get` is for reading. JavaScript runs it each time somebody reads a drawer through the doorman. It hands over the object behind him, and the label as a text. What the rule returns is the answer. Such a rule is called a [[proxy-trap|trap]], because it catches the question on its way.
 
-```widget scene id=doorman follows=doorman-code
+```widget scene id=doorman
 title: Two questions at the door
 step: He stands in front, and hotel is behind him.
-  line: 2
   tile doorman "one rule: get" new
   object hotel object rooms=12
 step: Somebody asks for rooms. The question stops at the doorman.
-  line: 10
   expr doorman.{rooms}
   tile doorman "rooms?" read
   object hotel object rooms=12
 step: He looks inside, and hands out what he finds.
-  line: 10
   tile doorman "found it"
   object hotel object rooms=12 read
   screen 12
 step: Now somebody asks for a pool.
-  line: 11
   expr doorman.{pool}
   tile doorman "pool?" read
   object hotel object rooms=12
 step: No such drawer. So he answers himself.
-  line: 11
   tile doorman "his own words"
   object hotel object rooms=12
   screen We have no pool
@@ -254,7 +249,7 @@ What is it good for? A default answer, a note of who asked for what, or a check 
 title: Who is in room 9?
 task: Teach desk a better answer. For a guest who is not in the book, it says no such guest.
 code:
-  const book = { Reed: 4, Bell: 9 }
+  const book = { Bell: 9 }
   const desk = new Proxy(book, {
     get(inside, guest) {
       return inside[guest]
@@ -266,7 +261,7 @@ expect:
   9
   no such guest
 key:
-  const book = { Reed: 4, Bell: 9 }
+  const book = { Bell: 9 }
   const desk = new Proxy(book, {
     get(inside, guest) {
       if (guest in inside) {
@@ -377,7 +372,8 @@ Is it faster too? Sometimes. Smaller it always is.
 title: Half steps
 task: Fill the carton with 0, 0.5, 1, 1.5, 2 and 2.5. The last two lines then print 2.5 and the size in bytes.
 code:
-  const carton = new Float32Array(6)
+  const carton =
+    new Float32Array(6)
   for (let i = 0; i < 6; i++) {
     carton[i] = i
   }
@@ -387,7 +383,8 @@ expect:
   2.5
   24
 key:
-  const carton = new Float32Array(6)
+  const carton =
+    new Float32Array(6)
   for (let i = 0; i < 6; i++) {
     carton[i] = i / 2
   }
@@ -586,7 +583,8 @@ code:
       return work(n)
     }
   }
-  const twice = counted(n => n * 2)
+  const twice =
+    counted(n => n * 2)
   twice(4)
   twice(5)
 expect:
@@ -601,7 +599,8 @@ key:
       return work(n)
     }
   }
-  const twice = counted(n => n * 2)
+  const twice =
+    counted(n => n * 2)
   twice(4)
   twice(5)
 accept: let calls = 0; function counted(work) { return n => { calls++; console.log('Call ' + calls); return work(n) } } const twice = counted(n => n * 2); twice(4); twice(5)
@@ -990,7 +989,8 @@ code:
   const shelf = [
     [4, 0], [1, 5], [3, 2]
   ]
-  const order = ['ham', 'tea', 'ham']
+  const order =
+    ['ham', 'tea', 'ham']
   for (const w of order) {
     console.log(words[w])
   }
@@ -1005,7 +1005,8 @@ key:
   const shelf = [
     [4, 0], [1, 5], [3, 2]
   ]
-  const order = ['ham', 'tea', 'ham']
+  const order =
+    ['ham', 'tea', 'ham']
   for (const w of order) {
     console.log(shelf[words[w]])
   }
@@ -1115,7 +1116,7 @@ step: The smallest distance stands first. That is the guest in room 1.
 step: slice takes the first two.
   row rooms 1!new 9!new
   row gaps 1 1.4
-step: And that is the answer.
+step: The loop prints Room 1, and then Room 9.
   row rooms 1 9
   screen Room 9
 ```
@@ -1140,7 +1141,8 @@ code:
       g.taste[1] - you[1],
       g.taste[2] - you[2])
   }))
-  list.sort((a, b) => a.gap - b.gap)
+  list.sort(
+    (a, b) => a.gap - b.gap)
   const near = list.slice(0, 2)
   for (const g of near) {
     console.log(`Room ${g.room}`)

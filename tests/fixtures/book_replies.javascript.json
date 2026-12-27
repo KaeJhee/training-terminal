@@ -504,7 +504,7 @@
   "const shares = [0.9, 0.5, 0.1]\nfor (const s of shares) {\n  console.log(-Math.log(s).toFixed(2))\n}": "toFixed comes last. Put the penalty into a box first.",
   "const shares = [0.9, 0.5, 0.1]\nfor (const s of shares) {\n  console.log(Math.exp(s).toFixed(2))\n}": "exp goes up. The way back is Math.log.",
   "const shares = [0.9, 0.5, 0.1]\nfor (const s of shares) {\n  const p = -Math.log(s)\n  console.log(p.toFixed(1))\n}": "Minus the logarithm of s, then toFixed(2).",
-  "const shares = [0.9, 0.5, 0.1]\nfor (const s of shares) {\n  const p = -Math.log(s)\n  console.log(p.toFixed)\n}": "Minus the logarithm of s, then toFixed(2).",
+  "const shares = [0.9, 0.5, 0.1]\nfor (const s of shares) {\n  const p = -Math.log(s)\n  console.log(p.toFixed())\n}": "Minus the logarithm of s, then toFixed(2).",
   "const shares = [0.9, 0.5, 0.1]\nfor (const s of shares) {\n  const p = -log(s)\n  console.log(p.toFixed(2))\n}": "It begins with Math.log(s).",
   "const shares = [0.9, 0.5, 0.1]\nfor (const s of shares) {\n  const p = -Math.log(shares)\n  console.log(p.toFixed(2))\n}": "Minus the logarithm of s, then toFixed(2).",
   "const shares = [0.9, 0.5, 0.1]\nfor (const s of shares) {\n  const p = -Math.log(s)\n  console.log(toFixed(p, 2))\n}": "ReferenceError",
@@ -808,7 +808,7 @@
   "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton = i / 2\n}\nconsole.log(carton[5])\nconsole.log(carton.byteLength)": "TypeError: Ass",
   "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i / 2\n}\nconsole.log(carton[5])\nconsole.log(carton.length * 32)": "Half of i in the loop, and 4 bytes for each place below.",
   "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] += 0.5\n}\nconsole.log(carton[5])\nconsole.log(carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below.",
-  "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i / 2\n}\nconsole.log(carton)\nconsole.log(carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below.",
+  "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i / 2\n}\nconsole.log(carton[4])\nconsole.log(carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below.",
   "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i / 2\n}\nconsole.log(carton[5], carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below.",
   "const carton = new Float32Array(6)\nfor (let i = 0; i < 6; i++) {\n  carton[i] = i * 2\n}\nconsole.log(carton[5])\nconsole.log(carton.byteLength)": "Half of i in the loop, and 4 bytes for each place below."
  },

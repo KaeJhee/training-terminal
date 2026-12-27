@@ -861,24 +861,20 @@ console.log(gap)
 [3,0,-3]
 ```
 
-```widget scene id=zip follows=zip-code
+```widget scene id=zip
 title: Like a zip
 step: Two rows. map walks along the first one.
-  line: 2
   row bell 4 5 0
   row reed 1 5 3
 step: Porridge meets porridge. 4 - 1 is 3.
-  line: 4
   row bell 4!read 5 0
   row reed 1!read 5 3
   row gap 3!new _ _
 step: Eggs meet eggs. Here they agree.
-  line: 4
   row bell 4 5!read 0
   row reed 1 5!read 3
   row gap 3 0!new _
 step: Kippers meet kippers, and the third row is full.
-  line: 4
   row bell 4 5 0!read
   row reed 1 5 3!read
   row gap 3 0 -3!new
@@ -1033,12 +1029,14 @@ title: Turn it down
 task: Take the largest score away from each score, and print the new row.
 code:
   const loud = [703, 710, 708]
-  const loudest = Math.max(...loud)
+  const loudest =
+    Math.max(...loud)
   console.log(loudest)
 expect: [-7,0,-2]
 key:
   const loud = [703, 710, 708]
-  const loudest = Math.max(...loud)
+  const loudest =
+    Math.max(...loud)
   const calm = loud
     .map(n => n - loudest)
   console.log(calm)
@@ -1142,12 +1140,10 @@ step: Igor: 4 * 0 and 5 * 2 and 0 * -1. Together that is 10.
   row weights 0!read 2!read -1!read
   expr {0 + 10 + 0}
 step: He adds his bias. 7 is above zero, so relu leaves it alone.
-  row guest 4 5 0
   row weights 0 2 -1
   expr {10 + -3}
   row answers 7!new _
 step: Next row, next member. Mabel has weights and a bias of her own.
-  row guest 4 5 0
   row weights -2!write 1!write 1!write
   tile bias 1 new
   row answers 7 _
@@ -1155,9 +1151,7 @@ step: -8 and 5 and 0 make -3. With the bias, -2.
   row guest 4!read 5!read 0!read
   row weights -2!read 1!read 1!read
   expr {-3 + 1}
-  row answers 7 _
 step: Below zero, so relu makes it 0. Two members, two answers.
-  row guest 4 5 0
   row weights -2 1 1
   expr {Math.max(0, -2)}
   row answers 7 0!new
@@ -1189,7 +1183,7 @@ code:
   const guest = [4, 5, 0]
   const weights = [2, -1, 3]
   const bias = 1
-  console.log(guest[0] * weights[0])
+  console.log(guest)
 expect: 4
 key:
   const guest = [4, 5, 0]
