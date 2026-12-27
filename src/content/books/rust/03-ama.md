@@ -17,7 +17,7 @@ println!("{:?}", pots);
 
 In the next line, there is a row. Now you can talk to it: "pots, take a 4." The [[dot-operator|dot]] says whom you mean. A function that you call on a value, with a dot, is a [[method]]. You know the dot from tuples, where `buoy.1` fetched a value. With round brackets behind the name, it calls a method instead.
 
-[[vec-push|push]] puts one value at the end of the row. That changes the row, so the box needs its `mut`.
+[[vec-push|push]] puts one value at the end of the row. That changes the row, so the box needs its `mut`. A row from `vec!` can grow in the same way.
 
 And the type? An empty row does not show what it is meant for. Here the first `push` gives it away: whole numbers. When nothing gives it away, write it down yourself, as in `let pots: Vec<i32> = Vec::new();`.
 
@@ -30,8 +30,8 @@ code:
   ropes.push(1);
   nets.push(4);
 answer: 4
-why: The box nets was made without mut, and push would change its row.
-why 3: ropes was made with mut, so it may grow.
+why: nets was made without mut, and push would change its row.
+why 3: ropes has its mut, so it may grow.
 ```
 
 ### When the shelf is full
@@ -40,18 +40,18 @@ The values of a row stand side by side on a shelf, and a shelf has an end. How d
 
 ```widget scene id=grow
 title: A full shelf takes one more
-step: Vec::new() makes a row without any values. It has no shelf yet, and needs none.
+step: A row without values. It has no shelf yet, and needs none.
   tile pots "an empty row" new
-step: The first push brings a shelf. The 4 takes the first place.
+step: The first push brings a shelf. The 4 goes first.
   row pots 4!new _
   meter places 1/2
 step: The 6 goes behind it. Now the shelf is full.
   row pots 4 6!new
   meter places 2/2
-step: Here comes a 2. Rust takes a longer shelf, and carries the old values over.
+step: Here comes a 2. Rust takes a longer shelf and carries the values over.
   row pots 4!read 6!read
   row longer 4!new 6!new _ _
-step: Now there is room for the 2. The old shelf goes, and pots stands on the longer one.
+step: Now there is room for the 2. The old shelf goes.
   row pots 4 6 2!new _
   meter places 3/4
 ```
@@ -70,7 +70,7 @@ option: [5, 8, 3]
 option: [8, 5]
   why: The 3 was there first, and it stays.
 option: [3, 8, 5] (x)
-  why: Yes. One behind the other, in the order of the lines.
+  why: Yes, in the order of the lines.
 ```
 
 ```widget cell id=two-pots-more
@@ -92,10 +92,10 @@ reject: pots::push(6); pots::push(2); => structure mismatch
 reject: pots[1] = 6; pots[2] = 2; => structure mismatch
 reject: push(6); push(2); => structure mismatch
 reject: pots.push(6); pots.push(2) => missing `;`
-coach: ^\s*let\b => The row is there already. Start with its name.
+coach: ^\s*let\b => The row is there. Start with its name.
 coach: ::\s*push => pots is a value, so it takes a dot.
-coach: (^|;)\s*push => Say whom you mean: pots, and a dot.
-coach: pots\s*\[ => That place does not exist yet. push makes it.
+coach: (^|;)\s*push => Whom do you mean? pots, then a dot.
+coach: pots\s*\[ => That place does not exist yet. Use push.
 coach: push\s*(=|\d) => The value goes in round brackets.
 coach: push\s*\([^()]*, => push takes one value at a time.
 coach: pots\s*(\+|=) => A row has no such sign. Use push.
@@ -114,7 +114,7 @@ You can now start with an empty row, let it grow, and tell `::` from the dot. Th
 choose: What stands in front of `::`, and what in front of the dot?
   (x) A type, and then a value | Yes. Vec::new(), but pots.push(6).
   ( ) A value, and then a type | Turn it round, and you have it.
-  ( ) It is a matter of taste | At Vec::new() no row is there yet, so only the type can answer.
+  ( ) It is a matter of taste | At Vec::new() there is no value yet, only the type.
 predict: What does this print?
   code:
     let mut eggs = Vec::new();
@@ -123,7 +123,7 @@ predict: What does this print?
     eggs.push(5);
     println!("{:?}", eggs);
   answer: [5, 1, 5]
-  why: Three pushes, three values. The same number may come twice.
+  why: Three pushes, three values, one 5 at each end.
 choose: Where does `push` put the new value?
   ( ) At the start | Then the others would all have to move up.
   (x) At the end | Yes, behind the last one.
@@ -145,7 +145,7 @@ println!("{}", jetty.len());
 
 [[length|len]] is short for length. It is a method, so it stands behind a dot. Its round brackets are empty, because it needs nothing from you. They stay all the same: without them, there is no call.
 
-`len` counts the values. It does not add them up, and a 0 counts like any other.
+`len` counts the values. It does not add them up, and a 0 counts like any other. If you only want to know whether a row is empty, ask `jetty.is_empty()`. The answer is a `bool`.
 
 ### The last place
 
@@ -163,7 +163,7 @@ println!("{}", jetty[end]);
 
 ```widget scene id=last-place follows=far-end
 title: Four values, last place 3
-step: There are four values, at the places 0 to 3.
+step: Four values, at the places 0 to 3.
   line: 1
   row jetty 3 0 7 1
 step: len gives 4, and 1 less is 3. That goes into end.
@@ -193,7 +193,7 @@ code:
   println!("{}", pots[place]);
 answer: 3
 why: A place has to be a usize, and this box holds an i32.
-why 2: The box is fine. It is only the wrong kind for a place.
+why 2: The box itself is fine.
 fixed: println!("{}", pots[place as usize]);
 ```
 
@@ -219,9 +219,9 @@ code:
   let end = eels.len() - 1;
   println!("{} {}", end, eels[end]);
 option: 5 0
-  why: There are five values, but end is one less.
+  why: Five values, but end is one less.
 option: 4 0 (x)
-  why: Yes. Five values, so the last place is 4. A 0 is waiting there.
+  why: Yes. Five values, last place 4, and a 0 stands there.
 option: 4 8
   why: The 8 stands at place 3. Count from 0.
 ```
@@ -229,7 +229,7 @@ option: 4 8
 ```widget cell id=last-pot
 title: The last pot
 given: let pots = vec![4, 6, 2];
-task: Bind a variable named last to the last value of pots. Let len find the place, so that it still works when the row has grown.
+task: Bind a variable named last to the last value of pots. Let len find the place, so that a longer row works too.
 ctx: fn _q()
 start: let last =
 key:
@@ -249,7 +249,7 @@ reject: let last = pots[pots.len() - 1] => missing `;`
 coach: ^\s*last\b => A new box starts with let.
 coach: \bmut\b => Leave out mut.
 coach: \[\s*2\s*\] => Right today. Let len find the place.
-coach: \[\s*-\s*1 => A place cannot be below 0. Start from pots.len()
+coach: \[\s*-\s*1 => No place is below 0. Start from pots.len()
 coach: len\s*\(\s*pots|\bpots\s*\.\s*len\b(?!\s*\()|\[\s*len\b|=\s*len\b|\.\s*(length|size|count)\b => Write pots.len()
 coach: \[\s*pots\s*\.\s*len\s*\(\s*\)\s*\] => That is one step past the end.
 coach: \.\s*len\s*\(\s*\)\s*\]\s*-\s*1 => The - 1 goes inside the square brackets.
@@ -447,7 +447,7 @@ Some(3)
 None
 ```
 
-An [[option|Option]] is a value that may be missing. Read `Option<i32>` as "maybe an i32". It has two shapes. `Some(3)` is a pot with a 3 in it. `None` is an empty pot. Both are written with a capital letter. And unlike a real pot, this one never holds more than one value.
+An [[option|Option]] is a value that may be missing. Read `Option<i32>` as "maybe an i32". What is in there can be of any type, a text as well as a number. The pot has two shapes. `Some(3)` is a pot with a 3 in it. `None` is an empty pot. Both are written with a capital letter. And unlike a real pot, this one never holds more than one value.
 
 With `Some(3)`, Rust can see the type and you may leave it out. A `None` does not show what is missing. So the type is written down, unless some other line gives it away.
 
@@ -470,16 +470,16 @@ The compiler refuses. A pot is not a number, even when there is a number in it. 
 
 ```widget scene id=pots
 title: What is an empty pot plus one?
-step: This pot has a 3 in it.
+step: A pot with a 3 in it.
   box pot Option<i32> Some(3) new
-step: This one is empty. None is a value too. It says: nothing here.
+step: This one is empty. None is a value too: nothing here.
   box pot Option<i32> Some(3)
   box other Option<i32> None new
 step: Somebody writes other + 1. What should come out? 1? 0? Nothing?
   box pot Option<i32> Some(3)
   box other Option<i32> None read
   expr {other + 1}
-step: Rust does not guess. It wants you to open the pot first, the full one too.
+step: Rust does not guess. You open the pot first, the full one too.
   box pot Option<i32> Some(3)
   box other Option<i32> None
   tile compiler "stops here"
@@ -493,16 +493,16 @@ code:
   let lamp = Some("red");
   println!("{:?}", lamp);
 option: red
-  why: The pot is not open yet, and the screen shows that.
+  why: The pot is still closed, and the screen shows it.
 option: Some("red") (x)
-  why: Yes. You see the pot, and the text with its quotes.
+  why: Yes, the pot, and the text with its quotes.
 option: Some(red)
   why: Nearly. This hole shows a text with its quotes.
 ```
 
 ```widget cell id=nothing-in-it
 title: An empty pot
-task: Bind a variable named pot, of type Option<i32>, to the empty pot. Write the type down.
+task: Bind a variable named pot to the empty pot. Its type is Option<i32>. Write that down.
 start: let pot
 key: let pot: Option<i32> = None;
 accept: let pot: Option<i32> = Option::None;
@@ -518,11 +518,11 @@ coach: \bmut\b => Leave out mut.
 coach: =\s*Some => That pot is full. Which word is the empty one?
 coach: \b(none|NONE|nothing|null|nil|Null)\b => The word is None, with a capital letter.
 coach: \boption\b => A capital letter: Option
-coach: =\s*(0|""|\(\s*\)|"None")\s*;?\s*$ => That is a value. An empty pot has a word of its own.
+coach: =\s*(0|""|\(\s*\)|"None")\s*;?\s*$ => That is a value. Empty has its own word.
 coach: :\s*i32\s*= => An i32 is never empty. Say "maybe an i32".
-coach: Option\s*(=|\(|\[|i32) => What may be in it goes in angle brackets: Option<i32>
+coach: Option\s*(=|\(|\[|i32) => Use angle brackets: Option<i32>
 coach: Option\s*<\s*(?!i32\s*>) => The task says Option<i32>.
-coach: ^\s*let\s+pot\s*=\s*None\s*;?\s*$ => Here Rust cannot see what is missing. Write the type.
+coach: ^\s*let\s+pot\s*=\s*None\s*;?\s*$ => Rust cannot see what is missing. Write the type.
 coach: None\s*$ => Only the ; is missing.
 miss: Fill this in: let pot: type = the word for empty;
 hint: Look at the box called other.
@@ -537,14 +537,14 @@ choose: How do you read `Option<i32>`?
   ( ) Several i32 | It holds one or none.
 choose: `pot` is `Some(3)`. Why is `pot + 1` refused?
   (x) A pot is not a number | Yes. You open it first.
-  ( ) There is no room for a fourth crab | It is about the type, not about room.
+  ( ) There is no room for a fourth crab | The type is the trouble, not the room.
   ( ) It lacks a mut | Even with mut, a pot stays a pot.
 fill: Nobody has written. Which word goes in the gap?
   code:
     let mail: Option<i32> = [[1]];
   blank: None | the word
   wrong: none => With a capital letter.
-  wrong: 0 => That would be a report: zero letters. This box needs an Option.
+  wrong: 0 => That is a report: zero letters.
   why: None is the pot with nothing in it.
 ```
 
@@ -570,13 +570,13 @@ This is [[if-let|if let]]. Read it aloud: "If pot is a Some, call what is in it 
 code: if let Some(kilos) = pot {
 because: fragment
 piece: if let | the two words | Only if the shape fits.
-piece: Some(kilos) | the shape | A full pot. What is in it gets the name kilos.
-piece: = | one sign, not two | This is no comparison. The pot is held against the shape.
+piece: Some(kilos) | the shape | A full pot. Its value gets the name kilos.
+piece: = | one sign, not two | Not a comparison. The pot meets the shape.
 piece: pot | the value | The pot to open.
-piece: { | the opening brace | These lines run when the shape fits.
+piece: { | the opening brace | These lines run if it fits.
 ```
 
-`Some(kilos)` is a pattern, like the ones in front of the arrows of a `match`. It does two jobs at once. It asks whether the pot is full, and it unpacks the value. `kilos` is a plain `i32`, so now you can count with it. After the closing brace, the name is gone.
+`Some(kilos)` is a pattern, like the ones in front of the arrows of a `match`. It does two jobs at once. It asks whether the pot is full, and it unpacks the value. `kilos` is a plain `i32`, so now you can count with it. After the closing brace, the name is gone. The pot itself is still there, and still full.
 
 And with an empty pot? Then the braces are skipped, without a word. If you want a word, add an `else`.
 
@@ -584,13 +584,13 @@ And with an empty pot? Then the braces are skipped, without a word. If you want 
 title: The same lines, two pots
 step: A full pot comes up.
   box pot Option<i32> Some(3) new
-step: The shape Some(kilos) fits. kilos gets the 3, and the lines run.
+step: The shape fits. kilos gets the 3, and the lines run.
   fork "pot is Some?" yes
   box pot Option<i32> Some(3) read
   box kilos i32 3 new
-step: Another day, another pot. This one is empty.
+step: The next pot is empty.
   box pot Option<i32> None new
-step: None does not have that shape. Nobody makes a box called kilos.
+step: The shape does not fit. There is no box called kilos.
   fork "pot is Some?" no
   box pot Option<i32> None read
 ```
@@ -611,7 +611,7 @@ match pot {
 only weed
 ```
 
-Two arms, and every case is covered. There is no third shape, so no `_` arm is needed. Forget one of the two, and the compiler tells you.
+`k` gets its value as `kilos` did above. In the other arm there is no `k`, because there is nothing to name. Two arms, and every case is covered. There is no third shape, so no `_` arm is needed. Forget one of the two, and the compiler tells you.
 
 Do you only want to know whether something is there? Then write `Some(_)`. The `_` says: there is a value, and I do not need it.
 
@@ -625,11 +625,11 @@ code:
   };
   println!("{}", ropes);
 option: 5
-  why: That goes into m. The arm hands back something else.
+  why: That is m. The arm gives something else.
 option: 7 (x)
   why: Yes. m is 5, and the arm gives m + 2.
 option: Some(7)
-  why: The pot is open. What stands behind the arrow is a plain number.
+  why: The arm gives a plain number, without a pot.
 ```
 
 ### No crab, no deal
@@ -656,12 +656,12 @@ sell(None);
 no deal
 ```
 
-The braces behind `else` run for an empty pot. They have to leave, here with `return`. So whoever reads on knows that there is a crab, and may use `kilos` until the end of the function.
+Here `kilos` does not live in braces of its own. It is made in the middle of the function, and only for a full pot. The braces behind `else` run for an empty one. They have to leave, here with `return`. So whoever reads on knows that there is a crab, and may use `kilos` until the end of the function.
 
 ```widget cell id=what-was-sold
 title: Two coins a kilo
 given: let pot = Some(3);
-task: Bind a variable named sold with a match on pot. If a value k is in the pot, sold is k times 2. If the pot is empty, sold is 0.
+task: Bind a variable named sold with a match on pot. With a value k in the pot, it is k times 2. With an empty pot, it is 0.
 ctx: fn _q()
 start: let sold = match pot {
 key:
@@ -675,31 +675,26 @@ accept: let sold: i32 = match pot { None => 0, Some(k) => 2 * k };
 accept: let sold: i32 = match pot { Some(k) => k * 2, _ => 0 };
 accept: let sold: i32 = match pot { Some(k) => k + k, None => 0 };
 accept: let sold: i32 = match pot { Some(k) => { k * 2 } None => { 0 } };
-reject: let sold = match pot { Some(k) => k * 2 }; => structure mismatch
-reject: let sold = match pot { k => k * 2, None => 0 }; => structure mismatch
-reject: let sold = match pot { Some(k) => pot * 2, None => 0 }; => structure mismatch
-reject: match pot { Some(k) => k * 2, None => 0 }; => structure mismatch
-reject: let sold = match pot { Some(k) => k * 2, None => 0 } => missing `;`
 coach: ^\s*match\b => Start with the box: let sold =
 coach: \bmut\b => Leave out mut.
 coach: =\s*if\b => Here, take a match.
-coach: match\s*\( => It runs, but Rust warns about the brackets.
+coach: match\s*\( => It works, but Rust warns about the brackets.
 coach: -> => The arrow here is =>
 coach: \b(some|none)\b => Capital letters: Some and None
-coach: pot\s*\*|\*\s*pot => The pot is no number. Use k, which was in it.
-coach: Some\s*\(\s*_ => Here you need the value, so give it the name k.
+coach: pot\s*\*|\*\s*pot => The pot is no number. Use k.
+coach: Some\s*\(\s*_ => You need the value. Call it k.
 coach: Some\s*\(\s*(?!k\s*\))\w+\s*\) => The task calls the value k.
-coach: Some\s*=>|Some\s+k => What is in the pot goes in round brackets: Some(k)
+coach: Some\s*=>|Some\s+k => Round brackets go around the k: Some(k)
 coach: [{,]\s*k\s*= => A full pot has the shape Some(k)
-coach: Some\s*\([^)]*\)\s*=>\s*Some => Only the number goes there, without a pot.
+coach: Some\s*\([^)]*\)\s*=>\s*Some => Only the number goes there.
 coach: "\s*0\s*" => Leave the quotes out.
 coach: ^(?![\s\S]*(\bNone\b|\b_\b)) => And when the pot is empty?
-coach: ^(?![\s\S]*Some) => And when there is something in it?
+coach: ^(?![\s\S]*Some) => And when it is full?
 coach: 2\s+None|0\s+Some|;\s*(None|Some) => A comma goes between the arms.
 coach: \{[^}]*$ => Close the { with a }
-coach: \}\s*$ => The let still needs its ; at the end.
-miss: Two arms: a shape, => and what sold is then.
-hint: Look at the ropes. Your sum is another one.
+coach: \}\s*$ => The let still needs its ;
+miss: Two arms: a shape, => and a value.
+hint: Look at the ropes.
 says: Six coins. A good day.
 ```
 
@@ -714,10 +709,10 @@ predict: What does this print?
     }
     println!("back to sea");
   answer: back to sea
-  why: The shape does not fit, so the braces are skipped. The last line stands below them.
+  why: The shape does not fit, so the braces are skipped.
 choose: When is `Some(_)` enough?
   ( ) When the pot is empty | An empty one is None.
-  (x) When you do not need the value itself | Yes. You only want to know that there is one.
+  (x) When you do not need the value itself | Yes. You know that there is one.
   ( ) When you do not know its type | Rust knows the type either way.
 spot: This match forgets a case. Which arm should be another one?
   code:
@@ -727,7 +722,7 @@ spot: This match forgets a case. Which arm should be another one?
         Some(_) => 0,
     };
   answer: 4
-  why: The arm above takes every full pot. The empty one, None, has no arm.
+  why: Line 3 takes every full pot, and None has no arm.
   because: stops elsewhere
   fixed: None => 0,
 ```
@@ -748,15 +743,15 @@ println!("{}", unknown.unwrap_or(2));
 2
 ```
 
-[[unwrap-or|unwrap_or]] lifts the lid. Is there a value? Then you get it, without its pot. Is there none? Then you get the spare from the brackets. The spare has the same type as the value, so you hold a plain number either way. It is a `match` with two arms, in one word.
+[[unwrap-or|unwrap_or]] lifts the lid. Is there a value? Then you get it, without its pot. Is there none? Then you get the spare from the brackets. The spare has the same type as the value, so you hold a plain number either way. It is a `match` with two arms, in one word. The pot itself stays as it is: `unknown` is a `None` afterwards, too.
 
 ```widget scene id=spare follows=how-many-wait
 title: Two pots and one spare
-step: One pot is full, the other is empty. Both are asked, and both times 2 is the spare.
+step: One pot is full, one is empty. The spare is 2 for both.
   line: 2
   box known Option<i32> Some(5) new
   box unknown Option<i32> None new
-step: There is a 5 in known. It comes out, and nobody needs the spare.
+step: The 5 comes out, and nobody needs the spare.
   line: 3
   box known Option<i32> Some(5) read
   box unknown Option<i32> None
@@ -799,17 +794,17 @@ code:
       + right.unwrap_or(1);
   println!("{}", sum);
 option: 2
-  why: left is full, so its spare stays in the drawer.
+  why: left is full, so its spare is not used.
 option: 7
   why: right is empty, but its spare counts.
 option: 8 (x)
-  why: Yes. 7 from the full pot, and the spare 1 for the empty one.
+  why: Yes. 7 from the full pot, and the spare 1.
 ```
 
 ```widget cell id=who-rows
 title: Who rows tonight?
 given: let answer = Some(3);
-task: answer says how many rowers are coming, if they have told us. Bind a variable named crew to that number, with unwrap_or. The spare is 2.
+task: answer is the number of rowers, if we know it. Bind a variable named crew to that number, with unwrap_or. The spare is 2.
 ctx: fn _q()
 start: let crew =
 key: let crew: i32 = answer.unwrap_or(2);
@@ -823,7 +818,7 @@ reject: let crew = answer.unwrap_or(3); => structure mismatch
 reject: let crew = answer.unwrap_or(2) => missing `;`
 coach: ^\s*(crew|answer)\b => Start with the box: let crew =
 coach: \bmut\b => Leave out mut.
-coach: \bmatch\b|\bif\b => That can be done. Here, take unwrap_or.
+coach: \bmatch\b|\bif\b => That can be done, but take unwrap_or here.
 coach: \.\s*(unwrap|expect)\s*\( => That stops when nobody answered. Take unwrap_or.
 coach: unwrap_or\s*\(\s*Some => The spare is a plain number.
 coach: unwrap_or\s*\(\s*\) => The spare goes in the brackets.
@@ -849,12 +844,12 @@ predict: What does this print?
   why: The pot is empty, so you get the spare.
 choose: What does `unwrap` do with a `None`?
   ( ) It gives 0 | Rust does not make up a number.
-  ( ) It gives None back | You asked for what is in it, and nothing is.
+  ( ) It gives None back | You asked for the value, and there is none.
   (x) It stops the program | Yes, with a panic.
 choose: What is the text in `expect("no crew")` for?
   ( ) It is the spare value | expect has no spare.
   (x) It is shown when the program stops | Yes. It says what you had counted on.
-  ( ) It is printed every time | With a value, nobody ever sees it.
+  ( ) It is printed every time | With a value, nobody sees it.
 ```
 
 ## The first one, if there is one {#ama.first}
@@ -877,9 +872,9 @@ None
 
 ### The sign for "only looking"
 
-Rust would write the type of `depths.first()` as `Option<&f64>`. There is the `&` from `&str`, and now it gets its story.
+Rust writes the type of `depths.first()` as `Option<&f64>`: maybe a look at an f64. There is the `&` from `&str`, and now it gets its story.
 
-Marit's chart hangs on the wall. Anybody may come in and look at it. Nobody takes it home. The `&` says that: this value is only borrowed. Such a look at a value is called a [[reference]]. `first` does not take the 2.5 out of the row. It points at it, and the row stays whole.
+Marit's chart hangs on the wall. Anybody may come in and look at it. Nobody takes it home. The `&` says that: this value is only borrowed. Such a look at a value is called a [[reference]]. `first` does not take the 2.5 out of the row. It points at it, and the row stays whole. `last` does the same at the other end:
 
 ```rust body id=tag-on-the-last
 let depths = vec![2.5, 4.0, 3.5];
@@ -898,11 +893,11 @@ title: A look at the last one
 step: Three depths stand in a row.
   line: 1
   row depths 2.5 4.0 3.5
-step: last points at the last value, like a tag on a string. Nothing leaves the row.
+step: last points at the last value, like a tag. Nothing leaves the row.
   line: 2
   row depths 2.5 4.0 3.5
   label end -> depths[2] new
-step: println! follows the tag and shows the value behind it.
+step: println! follows the tag to the value.
   line: 3
   row depths 2.5 4.0 3.5!read
   label end -> depths[2]
@@ -923,9 +918,9 @@ code:
   let boats = vec![3, 0, 7];
   println!("{:?}", boats.get(9));
 option: 0
-  why: Rust does not make up a boat count. That 0 stands at place 1.
+  why: That one stands at place 1.
 option: None (x)
-  why: Yes. There is no place 9, and get says so politely.
+  why: Yes. There is no place 9, and get says so.
 option: It stops with an error
   why: That is what boats[9] would do.
 ```
@@ -939,14 +934,14 @@ code:
   println!("{}", mail[0]);
 answer: 3
 why: The row is empty, so not even place 0 is there.
-why 2: The length of an empty row is 0. That is a fine answer.
+why 2: An empty row has the length 0. That is fine.
 fixed: println!("{:?}", mail.first());
 ```
 
 ```widget cell id=third-depth
 title: The third one, perhaps
 given: let depths = vec![2.5, 4.0, 3.5];
-task: Bind a variable named third to the third value of depths. Ask with get, so that a short row gives None.
+task: Bind a variable named third to the third value of depths. Ask with get.
 ctx: fn _q()
 start: let third =
 key:
@@ -962,25 +957,25 @@ reject: let third = depths.get(2) => missing `;`
 coach: ^\s*(third|depths)\b => Start with the box: let third =
 coach: \bmut\b => Leave out mut.
 coach: get\s*\(\s*3\s*\) => That is the fourth. Count from 0.
-coach: =\s*&?\s*depths\s*\[ => On a short row, that would stop the program. Use get.
+coach: =\s*&?\s*depths\s*\[ => A short row would stop that. Use get.
 coach: get\s*\[ => get is a method, so it takes round brackets.
 coach: get\s*\(\s*depths|=\s*get\b => First depths, then a dot.
-coach: unwrap => Leave the lid on. The task wants the Option.
-coach: \.\s*(first|last)\b => Those know the two ends only. Use get.
+coach: unwrap => Leave the lid on.
+coach: \.\s*(first|last)\b => That is one end of the row. Use get.
 coach: get\s*\(\s*\) => Which place? It goes in the brackets.
-coach: Option\s*<\s*f64 => get only looks: Option<&f64>. You may also leave the type out.
+coach: Option\s*<\s*f64 => get only looks: Option<&f64>
 coach: \)\s*$ => Only the ; is missing.
-miss: Fill this in: name, dot, get, the place in round brackets.
-hint: The third value has two others in front of it.
+miss: Name, dot, get, the place in round brackets.
+hint: Two others stand in front of it.
 ```
 
 You can now ask a row for a value without risking a stop, and read the `&` in the answer. Try it in <<qid:rs_ama_09>>. In <<qid:rs_int_01>>, the `&` stands in front of a whole row.
 
 ```checkpoint
 choose: What does the `&` in `&f64` say?
-  ( ) And another one | Two of them, &&, mean and. A single one here means something else.
-  (x) This value is only borrowed | Yes. You may look, and it stays where it is.
-  ( ) This value is a copy | Nothing is copied. You look at the one in its place.
+  ( ) And another one | That would be &&, between two questions.
+  (x) This value is only borrowed | Yes. You may look.
+  ( ) This value is a copy | You look at the value itself, in its place.
 choose: `row` is empty. What does `row.first()` give you?
   ( ) 0 | An empty row has no 0 either.
   (x) None | Yes. Nobody is first in an empty queue.
@@ -990,7 +985,7 @@ predict: What does this print?
     let nets = vec![8, 5];
     println!("{:?}", nets.get(1));
   answer: Some(5)
-  why: Place 1 is there, so you get a full pot, and the 5 in it.
+  why: Place 1 is there, so the pot is full.
 ```
 
 ## It worked, or here is why not {#ama.result}
@@ -1020,20 +1015,20 @@ Ok(20)
 Err("closed")
 ```
 
-A [[result|Result]] has two shapes, as an `Option` has. `Ok` holds the good answer. `Err` is short for error, and holds [[error-value|the reason]]. Between the angle brackets stand both types, the good one first. So read `Result<i32, String>` as "an i32, or a String that says why not".
+A [[result|Result]] has two shapes, as an `Option` has. `Ok` holds the good answer. `Err` is short for error, and holds [[error-value|the reason]]. Here that is a text of your own, so `String::from` makes one. Between the angle brackets stand both types, the good one first. So read `Result<i32, String>` as "an i32, or a String that says why not".
 
-On day 7, nobody works at the mill. There, `return` hands back the `Err` at once. The function is over, and the last line never runs. This is called an [[early-return|early return]]. On all other days, the program comes to the last line. The price has to go in an `Ok`, because that is what the function has promised.
+On day 7, nobody works at the mill. There, `return` hands back the `Err` at once. The function is over, and the last line does not run. This is called an [[early-return|early return]]. On all other days, the program comes to the last line. The price has to go in an `Ok`. The function has promised a `Result`, and a bare 20 is only a number.
 
 ```widget scene id=two-letters
 title: One question, two kinds of letter
-step: Odd orders five planks on a Tuesday, day 2.
+step: Five planks, please, on a Tuesday, day 2.
   tile "order(5, 2)" "on its way" new
-step: Day 2 is not 7, so the last line runs. The price comes back in an Ok.
+step: The last line runs. The price comes back in an Ok.
   tile "order(5, 2)" "answered"
   object reply Result Ok=20 new
-step: Now he tries it on a Sunday.
+step: The same again, on a Sunday.
   tile "order(5, 7)" "on its way" new
-step: The function leaves at its return. The reason comes back in an Err.
+step: The function leaves early. The reason comes back in an Err.
   tile "order(5, 7)" "answered"
   object reply Result Err=closed new
 ```
@@ -1053,7 +1048,7 @@ match order(5, 7) {
 closed
 ```
 
-`if let`, `unwrap_or` and `unwrap` work here too.
+The first arm calls the good answer `n`, and the second calls the reason `why`. You choose the names. Other tools for the pot work here too: `if let`, `unwrap_or` and `unwrap`.
 
 When do you take which? An `Option`, when a gap is normal and needs no reason. A `Result`, when somebody will ask "but why?". In Pinch, that is Juno. And if you never look at a `Result`, the compiler reminds you with a warning. A letter should be read.
 
@@ -1067,11 +1062,11 @@ code:
       Err(why) => println!("{why}"),
   }
 option: Ok(12)
-  why: The letter is open. The arm works with the plain number.
+  why: The arm works with the plain number.
 option: 12 (x)
   why: Yes. n is 6, and the arm shows twice that.
 option: 6
-  why: Look at what the arm does with n.
+  why: The arm does something with n.
 ```
 
 ```widget spot id=bare-number
@@ -1084,13 +1079,13 @@ code:
       metres + 1
   }
 answer: 4
-why: A Result is promised, and this is a bare number.
+why: A Result is promised. This is a bare number.
 fixed: Ok(metres + 1)
 ```
 
 ```widget cell id=eight-seats
 title: Eight seats, and no more
-task: Define a function named load_boat. It takes an i32 named people and returns a Result<i32, String>. With more than 8 people it gives an Err with the text full, as a String. Otherwise it gives Ok with people.
+task: Define a function named load_boat. It takes an i32 named people and returns a Result<i32, String>. More than 8 people: Err with the String full. Otherwise: Ok with people.
 ctx: item
 start: fn load_boat(
 key:
@@ -1120,21 +1115,21 @@ reject: fn load_boat(people: i32) -> Result<i32, String> { if people > 8 { Err(S
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!load_boat\b)\w+ => Letter for letter: load_boat
 coach: \(\s*(?!people\b)\w+\s*: => Letter for letter: people.
-coach: if\s*\([^()]*\)\s*\{ => It runs, but Rust warns about the brackets.
+coach: if\s*\([^()]*\)\s*\{ => It works, but Rust warns about the brackets.
 coach: people\s*>=\s*8|people\s*<\s*8|8\s*<=\s*people|8\s*>\s*people => Eight people still have a seat.
 coach: Err\s*\(\s*"[^"]*"\s*\) => That is a &str. Make a String of it.
 coach: "\s*Full|"FULL => Small letters: full
-coach: "full[.! ] => Only the word full goes in the text.
+coach: "full[.! ] => The text is full, and nothing more.
 coach: \b(err|ok|Error|Okay|OK)\s*\( => The two words are Ok and Err.
 coach: String\s*,\s*i32 => The good type goes first.
-coach: Result\s*<\s*i32\s*> => The Result needs both types: <i32, String>
+coach: Result\s*<\s*i32\s*> => Both types: Result<i32, String>
 coach: \)\s*(->\s*i32\s*)?\{\s*if => Announce the Result with ->
-coach: \{\s*people\s*;?\s*\}|\}\s*people\s*;?\s*\}|return\s+people => The good answer needs its Ok around it.
-coach: (?<!return\s)Err\s*\((String::from\s*\([^)]*\)|"[^"]*"\s*\.\s*to_string\s*\(\s*\))\s*\)\s*;|(?<!return\s)Ok\s*\(\s*people\s*\)\s*; => A ; behind the value throws it away.
-coach: println => Hand the text back in an Err instead.
+coach: \{\s*people\s*;?\s*\}|\}\s*people\s*;?\s*\}|return\s+people => The good answer needs its Ok.
+coach: (?<!return\s)Err\s*\((String::from\s*\([^)]*\)|"[^"]*"\s*\.\s*to_string\s*\(\s*\))\s*\)\s*;|(?<!return\s)Ok\s*\(\s*people\s*\)\s*; => That ; throws the value away.
+coach: println => Do not print it. Hand it back.
 coach: \{[^}]*$ => Close the { with a }
-miss: The head, an if about people, then an Err and an Ok.
-hint: An if can give the value. No return is needed.
+miss: The head, an if, then an Err and an Ok.
+hint: An if can give the value.
 says: Nobody has to stand.
 ```
 
@@ -1144,7 +1139,7 @@ You can now return a `Result`, and deal with both answers. <<qid:rs_ama_07>> beg
 choose: How do you read `Result<i32, String>`?
   ( ) An i32 and a String | One of the two, never both.
   (x) An i32, or a String that says why not | Yes. The good answer stands first.
-  ( ) A text that holds a number | The two types belong to two different answers.
+  ( ) A text that holds a number | They belong to two different answers.
 predict: What does this print?
   code:
     let post: Result<i32, String> =
@@ -1154,7 +1149,7 @@ predict: What does this print?
         Err(why) => println!("{}", why),
     }
   answer: lost
-  why: post is an Err, so the second arm runs and shows the reason.
+  why: post is an Err, so the second arm runs.
 fill: The boat is in. Which word goes around the 7?
   code:
     let pier: Result<i32, String> =
@@ -1162,7 +1157,7 @@ fill: The boat is in. Which word goes around the 7?
   blank: Ok | the word
   wrong: Some => That one belongs to an Option.
   wrong: Err => The 7 is good news.
-  why: The good answer of a Result stands in an Ok.
+  why: A good answer stands in an Ok.
 ```
 
 ## Recap {#ama.recap}

@@ -46,7 +46,7 @@ step: boats goes too. It owned nothing any more, so there is nothing left to cle
 
 ### Sold is sold
 
-What if the old owner comes back?
+What if the old owner comes back, and wants to go for a sail?
 
 ```rust body id=not-yours error="E0382 borrow of moved value: `boats`"
 let boats = vec![2, 4];
@@ -56,7 +56,7 @@ println!("{:?}", boats);
 
 The compiler refuses. The value has [[moved-from|moved out]] of `boats`, and nobody may read that box now. But the box is not broken. If it was made with `mut`, you can put a new value in, and all is well again.
 
-A function call can be a sale too. After `sell(boats)`, the row belongs to the function. `println!` is no such case. It only looks, so print a value as often as you like.
+A function call can be a sale too. If a function called `sell` takes a row, then after `sell(boats)` the row belongs to the function. `println!` is no such case. It only looks, so print a value as often as you like.
 
 ### Who clears up?
 
@@ -129,22 +129,22 @@ println!("{} {}", mine, yours);
 7 7
 ```
 
-The line in the middle is the same as in the last section. But a number copies itself. Now there are two 7s, and each box has its own.
+The line in the middle is the same as in the last section. But a number copies itself. Now there are two 7s, and each box has its own. It is the same when you hand a number to a function. The function gets a copy, and you still have yours.
 
-Types that do this are called [[copy-trait|Copy]]. You know most of them: `i32`, `f64`, `usize`, `bool` and `char`. A `&str` is one too, because it is only a look at a text. What they have in common is that nothing of theirs lies in the shed. A `Vec` and a `String` are not `Copy`, so they move.
+Types that do this are called [[copy-trait|Copy]]. You know most of them: `i32`, `f64`, `usize`, `bool` and `char`. A `&str` is one too, because it is only a look at a text. What they have in common is that nothing of their own lies in the shed. So a copy is quick, and nobody has to clear up. A `Vec` and a `String` are not `Copy`, so they move.
 
 ```widget scene id=two-ways
 title: The same line, two outcomes
 step: A number lies on the desk, all of it.
   stack a 7 new
-step: let b = a; makes a second 7. Both boxes are full.
+step: This makes a second 7. Both boxes are full.
   expr {let b = a;}
   stack a 7 read
   stack b 7 new
-step: A String has its text in the shed, and a ticket on the desk.
+step: A String has its text in the shed.
   stack s -> T new
   heap T String text=rope new
-step: Two tickets for one text would mean two owners. So let t = s; moves the ticket.
+step: Two tickets would mean two owners. So the ticket moves.
   expr {let t = s;}
   stack s moved
   stack t -> T new
@@ -166,7 +166,7 @@ println!("{:?} {:?}", day, next);
 [2, 5] [2, 5, 9]
 ```
 
-[[clone]] makes a second value, with a place of its own in the shed. From then on, the two have nothing to do with each other. For a long row, that is real work, because each value is copied. Rust will not do it behind your back. You see the word, and you know what you pay for.
+[[clone]] makes a second value, with a place of its own in the shed. From then on, the two have nothing to do with each other. For a long row, that is real work, because each value is copied. Rust will not do it behind your back. You see the word `clone`, and you know what you pay for. It works for a `String` too.
 
 ```widget predict id=one-more-for-b
 prompt: What does this print?
@@ -176,7 +176,7 @@ code:
   b += 1;
   println!("{} {}", a, b);
 option: 5 5
-  why: b got a 4 of its own. What happens to it does not reach a.
+  why: b has a 4 of its own. a does not change.
 option: 4 5 (x)
   why: Yes. Two boxes, two numbers.
 option: Nothing, it is an error
@@ -194,15 +194,15 @@ code:
   paint(ferry);
   paint(ferry);
 answer: 6
-why: The first call took the text for good. ferry has nothing left to give.
-why 5: ferry still has its text here, and gives it away.
+why: The first call took the text for good.
+why 5: Here, ferry still has its text.
 fixed: paint(String::from("Gull"));
 ```
 
 ```widget cell id=spare-list
 title: A spare list
 given: let list = String::from("rope");
-task: Bind a variable named spare to a second text like the one in list. Afterwards, list must still have its own.
+task: Bind a variable named spare to a second text like the one in list. list keeps its own.
 ctx: fn _q()
 start: let spare =
 key: let spare: String = list.clone();
@@ -220,15 +220,15 @@ reject: let spare = list.clone; => structure mismatch
 reject: let spare = list.clone() => missing `;`
 coach: ^\s*(spare|list)\b => Start with the box: let spare =
 coach: \bmut\b => Leave out mut.
-coach: =\s*list\s*;?\s*$ => That gives the text away, and list has nothing left.
-coach: =\s*&\s*list\s*;?\s*$ => That is a look at the same text. You need a second one.
-coach: =\s*"|from\s*\(\s*" => Take the text from list. Tomorrow it may say something else.
+coach: =\s*list\s*;?\s*$ => That gives the text away. list needs its own.
+coach: =\s*&\s*list\s*;?\s*$ => That only looks at the same text.
+coach: =\s*"|from\s*\(\s*" => Take the text from list.
 coach: \.\s*copy\b => The word is clone.
 coach: clone\s*\(\s*list|=\s*clone => First list, then a dot.
-coach: clone\s*;?\s*$ => clone is a method, so round brackets follow.
+coach: clone\s*;?\s*$ => Round brackets follow clone.
 coach: :\s*&\s*str => A second text of your own is a String.
 coach: \)\s*$ => Only the ; is missing.
-miss: Fill this in: name, dot, clone, round brackets.
+miss: Name, dot, clone, round brackets.
 hint: Look at the row for tomorrow.
 ```
 
@@ -239,8 +239,8 @@ What this saved you from: a change to the second text that quietly changes the f
 ```checkpoint
 choose: Which of these does not copy itself?
   ( ) An i32 | Plain numbers do copy themselves.
-  ( ) A bool | It is as small as can be, and copies itself.
-  (x) A String | Yes. It has a text in the shed, so it moves.
+  ( ) A bool | It is small, and copies itself.
+  (x) A String | Yes. Its text lies in the shed, so it moves.
 predict: What does this print?
   code:
     fn twice(n: i32) -> i32 {
@@ -253,7 +253,7 @@ predict: What does this print?
   why: The function got a copy. crabs still holds its 8.
 choose: What does `clone` do with a row?
   (x) It makes a second one | Yes, and only because you have asked.
-  ( ) It gives the row a second owner | One owner each: that is why there are two rows now.
+  ( ) It gives the row a second owner | One owner each, so there are two rows now.
   ( ) It moves the row | Then the old box would be empty.
 ```
 
@@ -278,18 +278,18 @@ println!("{:?}", log);
 [2.5, 4.0]
 ```
 
-There are two `&` here, one on each side. In the head of the function, `&Vec<f64>` says: [[borrow-parameter|I only want to look]]. In the call, `&log` says: here you are, and I want it back. That is a [[shared-borrow|shared borrow]], or a loan to read. When the function is done, the loan is over. The row was yours all the time, so the last line can still read it.
+There are two `&` here, one on each side. In the head of the function, `&Vec<f64>` says: [[borrow-parameter|I only want to look]]. In the call, `&log` says: here you are, and I want it back. That is a [[shared-borrow|shared borrow]], or a loan to read. Inside the function, you use `row` as if the row were there. The dot follows the `&` by itself. When the function is done, the loan is over. The row was yours all the time, so the last line can still read it.
 
 ```widget scene id=loan follows=keep-the-log
 title: A look at the log
 step: The row belongs to log.
   line: 1
   row log 2.5 4.0
-step: report gets a loan. Its row is only another tag on your row.
+step: report gets a loan. Its row is a tag on yours.
   line: 2
   row log 2.5!read 4.0!read
   label "row in report" -> log new
-step: The function is done, and the tag comes off. Nothing was taken.
+step: The function is done, and the tag comes off.
   line: 2
   row log 2.5 4.0
   label "row in report" -> log gone
@@ -307,17 +307,17 @@ code:
       println!("{:?}", row);
   }
   let pots = vec![4, 6, 2];
+  println!("{}", pots.len());
   show(pots);
-  show(&pots);
-answer: 5
-why: The function wants a loan. Without the &, this would give the row away.
-why 1: The & stands where it should. The function only looks.
+answer: 6
+why: The function wants a loan. Without the &, you give the row away.
+why 1: The & stands where it should.
 fixed: show(&pots);
 ```
 
 ### Any row will do
 
-There is a second way to write such a parameter, and most Rust people prefer it.
+There is a second way to write such a parameter, and most Rust people prefer it. This function looks for the deepest place. It walks through all places of the row, and keeps the best value so far.
 
 ```rust item id=deepest
 fn deepest(row: &[f64]) -> f64 {
@@ -346,19 +346,19 @@ println!("{}", deepest(early));
 ```widget anatomy id=slice-head
 code: fn deepest(row: &[f64]) -> f64 {
 because: fragment
-piece: fn deepest | the name | It looks for the largest number.
+piece: fn deepest | the name | It finds the largest number.
 piece: (row: | the parameter | Its box is called row.
-piece: &[f64]) | the type | A loan of f64 values that stand side by side.
+piece: &[f64]) | the type | A loan of f64 values, side by side.
 piece: -> f64 | what comes out | A plain number, not a loan.
 piece: { | the opening brace | The job begins.
 ```
 
-`&[f64]` is a [[slice-type|slice]]. It borrows values that stand in a row, and it does not mind whose they are. A whole `Vec` fits. So does a part of one: `&log[0..2]` lends the places 0 and 1. And so does an [[array]]. That is a row whose length is fixed. You write it like a `vec!`, without the `vec!`: `[2.5, 4.0]`.
+`&[f64]` is a [[slice-type|slice]]. It borrows values that stand in a row, and it does not mind whose they are. A whole `Vec` fits. So does a part of one: `&log[0..2]` lends the places 0 and 1. As in a `for` loop, the last number of the range is not in. And so does an [[array]]. That is a row whose length is fixed. You write it like a `vec!`, without the `vec!`: `[2.5, 4.0]`.
 
-Take the slice in your own programs. The questions in the terminal write `&Vec<...>`, so you should know both.
+Take the slice in your own programs, because more fits in. The questions in the terminal write `&Vec<...>`, so you should know both.
 
 ```widget predict id=from-an-array
-prompt: The function deepest is the one above. What does this print?
+prompt: You know deepest from above. What does this print?
 given:
   fn deepest(row: &[f64]) -> f64 {
       let mut best = 0.0;
@@ -375,14 +375,14 @@ code:
 option: 5.5 (x)
   why: Yes. An array fits a slice as well.
 option: 1.5
-  why: That is where it starts. It goes on through the whole row.
+  why: That is only the first one.
 option: Nothing, it is an error
-  why: bay is an array, and a slice takes that too.
+  why: A slice takes an array too.
 ```
 
 ```widget cell id=long-log
 title: Time for a new book?
-task: Define a function named is_long. It borrows a Vec<f64> named log, only to read it. It returns a bool: true when more than 9 values are in it.
+task: Define a function named is_long. It borrows a Vec<f64> named log, only to read it. It returns a bool: are there more than 9 values?
 ctx: item
 start: fn is_long(
 key:
@@ -407,9 +407,9 @@ reject: fn is_long(log: &Vec<f64>) { log.len() > 9 } => structure mismatch
 reject: fn is_long(log: &Vec<f64>) -> bool { log.len() >= 9 } => structure mismatch
 coach: ^\s*(function|func|def|let)\b => A function starts with fn.
 coach: ^\s*(pub\s+)?fn\s+(?!is_long\b)\w+ => Letter for letter: is_long
-coach: &\s*mut => It only reads, so a plain & is enough.
-coach: :\s*Vec => That would take the row for good. Put an & in front of Vec.
-coach: &\s*log\s*: => The & belongs to the type: log: &Vec<f64>
+coach: &\s*mut => It only reads. A plain & will do.
+coach: :\s*Vec => That takes the row for good. Put an & in front.
+coach: &\s*log\s*: => The & goes to the type: log: &Vec<f64>
 coach: \(\s*(?!log\b)\w+\s*: => Letter for letter: log.
 coach: Vec\s*(\)|<\s*i) => It holds f64 values: &Vec<f64>
 coach: >=\s*9\b|9\s*<= => Nine is not more than 9.
@@ -419,8 +419,8 @@ coach: \)\s*\{\s*(return\s+)?(log|9|if) => Announce the bool with ->
 coach: \{\s*log\s*\.\s*len\s*\(\s*\)\s*>\s*9\s*;\s*\} => That ; throws the answer away.
 coach: println => Hand the answer back instead.
 coach: \{[^}]*$ => Close the { with a }
-miss: The head with a borrowed row, -> bool, and one question about its length.
-hint: A question such as 5 > 3 is a bool already.
+miss: The head with its &, -> bool, and one question.
+hint: A question is a bool already.
 ```
 
 You can now lend a row to a function, and keep it. <<qid:rs_int_01>> asks for such a function.
@@ -429,21 +429,21 @@ What this saved you from: a function that keeps or empties a row which it was on
 
 ```checkpoint
 choose: `show(&pots)` is running. Who owns the row?
-  ( ) The function show | It has a loan, and no more than that.
-  (x) Still pots | Yes. Lending changes nothing about that.
-  ( ) Nobody, until show is done | A value always has its owner, also during a loan.
+  ( ) The function show | It only has a loan.
+  (x) Still pots | Yes. Lending does not change that.
+  ( ) Nobody, until show is done | The owner stays the owner during a loan.
 fill: Which sign lends the row, and does not give it away?
   code:
     let nets = vec![3, 1];
     let look = [[1]]nets;
     println!("{:?} {:?}", nets, look);
   blank: & | the sign
-  wrong: * => That one comes in a few sections, and it does something else.
+  wrong: * => That one comes later, and does something else.
   wrong: && => One is enough.
-  why: & borrows. nets keeps its row.
+  why: The & lends, and nets keeps its row.
 choose: Why do people like `&[f64]` better than `&Vec<f64>`?
   ( ) It makes a copy, so it is safer | Neither of the two copies the row.
-  (x) It takes a Vec, an array or a part of either | Yes. The function does not care which.
+  (x) It takes a Vec, an array or a part of either | Yes, all three fit.
   ( ) It lets the function change the row | Both are for looking only.
 ```
 
@@ -468,7 +468,7 @@ println!("{:?}", log);
 [2.0, 4.5]
 ```
 
-The pencil is written [[exclusive-borrow|&mut]]. It is a loan to change something. When your own function changes a row, `mut` stands in three places. The box is made with `let mut`. The parameter is a `&mut Vec<f64>`. And the call says `&mut log`.
+The pencil is written [[exclusive-borrow|&mut]]. It is a loan to change something. Such a loan is exclusive: while it lasts, the function is the only one at the row. When your own function changes a row, `mut` stands in three places. The box is made with `let mut`. The parameter is a `&mut Vec<f64>`. And the call says `&mut log`.
 
 Three times is a lot, but the last one is a gift. Whoever reads the call sees at once that `log` may come back different.
 
@@ -477,15 +477,15 @@ title: One pencil
 step: The last entry is wrong.
   line: 1
   row log 2.0 4.0
-step: correct gets the pencil. Until it is done, nobody else touches the row.
+step: correct gets the pencil. Nobody else touches the row now.
   line: 2
   row log 2.0 4.0
   label "row in correct" -> log new write
-step: It changes your row itself, not a copy of it.
+step: It changes your row, not a copy.
   line: 2
   row log 2.0 4.5!write
   label "row in correct" -> log write
-step: The loan is over, and log reads what the function has left there.
+step: The loan is over, and log has the new number.
   line: 3
   row log 2.0!read 4.5!read
   screen [2.0, 4.5]
@@ -495,7 +495,7 @@ step: The loan is over, and log reads what the function has left there.
 
 "But `pots.push(6)` changes a row too," says Juno, "and nobody wrote `&mut` there." Well spotted. `push` is a method, and the dot does the lending for you. It gives the method the kind of loan that it wants. What remains for you is the `let mut`.
 
-Rows have more such methods. `row.remove(0)` takes out the value at place 0, and the others close the gap.
+Rows have more such methods. `row.remove(0)` takes out the value at place 0, and the others close the gap. It also hands you that value, in case you want it. On an empty row it stops the program, as square brackets do.
 
 With a plain `&`, a function may look, and that is all:
 
@@ -508,8 +508,8 @@ code:
   let log = vec![2.0];
   add(&log);
 answer: 2
-why: row is a loan to read, and push wants to change something. The head would need &mut.
-why 5: For a plain & in the head, this call is right.
+why: row is a loan to read, and push changes something.
+why 5: This call fits the head.
 ```
 
 ```widget predict id=top-up
@@ -522,16 +522,16 @@ code:
   top_up(&mut tanks);
   println!("{:?}", tanks);
 option: [5, 8]
-  why: The function had no copy. It worked on your row.
+  why: It worked on your row, not on a copy.
 option: [15, 8] (x)
-  why: Yes. The change stays when the loan is over.
+  why: Yes. The change stays.
 option: [15, 18]
   why: Only place 0 gets more.
 ```
 
 ```widget cell id=oldest-entry
 title: Out with the oldest
-task: Define a function named drop_first. It borrows a Vec<f64> named log, and it may change it. It removes the value at place 0, and returns nothing.
+task: Define a function named drop_first. It borrows a Vec<f64> named log, to change it. It removes the value at place 0, and returns nothing.
 ctx: item
 start: fn drop_first(
 key:
@@ -555,17 +555,17 @@ coach: ^\s*(pub\s+)?fn\s+(?!drop_first\b)\w+ => Letter for letter: drop_first
 coach: mut\s*& => Turn the two round: &mut
 coach: \(\s*mut\s+log\s*:\s*Vec|:\s*Vec => That takes the row for good. Write &mut Vec<f64>.
 coach: :\s*&\s*Vec => A plain & may only look.
-coach: :\s*&\s*mut\s*\[ => A slice cannot get shorter. Here it takes a &mut Vec<f64>.
+coach: :\s*&\s*mut\s*\[ => A slice cannot get shorter. Take &mut Vec<f64>.
 coach: \(\s*(?!log\b)\w+\s*: => Letter for letter: log.
 coach: Vec\s*(\)|<\s*i) => It holds f64 values: Vec<f64>
-coach: ->\s*[a-zV&] => It returns nothing, so leave the arrow out.
+coach: ->\s*[a-zV&] => Nothing comes back, so no arrow.
 coach: remove\s*\(\s*1\s*\) => The first place is 0.
 coach: remove\s*\(\s*\)|remove\s*\[ => remove(0) names the place.
 coach: \{\s*remove|\(\s*log\s*, => First log, then a dot.
-coach: remove\s*\(\s*0\s*\)\s*\} => remove hands the value back. Put a ; behind it, or it would be returned.
+coach: remove\s*\(\s*0\s*\)\s*\} => remove hands the value back. A ; behind it stops that.
 coach: \{[^}]*$ => Close the { with a }
 miss: A head with &mut Vec<f64>, and one line with remove.
-hint: Look at correct. Yours has one line.
+hint: Look at correct.
 ```
 
 You can now lend a row to a function that changes it, and put `mut` in all the right places. <<qid:rs_int_02>> wants that, and in <<qid:rs_exp_08>> it comes back.
@@ -586,7 +586,7 @@ predict: What does this print?
     trim(&mut eels);
     println!("{:?}", eels);
   answer: [4, 7]
-  why: The 9 at place 0 is gone, and the others have closed the gap.
+  why: The 9 at place 0 is gone.
 spot: One line lends the wrong kind of loan. Which one?
   code:
     fn wipe(row: &mut Vec<i32>) {
@@ -595,7 +595,7 @@ spot: One line lends the wrong kind of loan. Which one?
     let mut tides = vec![6, 1];
     wipe(&tides);
   answer: 5
-  why: The function asks for a loan to change the row, and this one is only for looking.
+  why: The function wants to change the row, and this loan is only for looking.
   fixed: wipe(&mut tides);
 ```
 
@@ -663,7 +663,7 @@ step: The writer is done. Whoever looks now sees the new chart.
 
 So the cure is often to put the lines in another order. First everybody reads, then somebody writes. If that will not do, end the reading earlier, or give the reader a `clone`.
 
-Two writers at once are refused as well. There is only one pencil.
+Two writers at once are refused as well. There is only one pencil. That sounds strict, but it is what makes a loan worth something: while you look at a value, nobody changes it under your nose.
 
 ```widget predict id=last-look
 prompt: What does this print?
@@ -724,6 +724,7 @@ Such a note is a [[closure]]: a small function that you write down on the spot, 
 
 ```widget anatomy id=toll-pieces
 code: let add_toll = |fare| fare + 2;
+because: fragment
 piece: let add_toll = | the box | A closure is a value, so it can have a name.
 piece: \|fare\| | the bars | What goes in. Here the bars do the work of the brackets.
 piece: fare + 2 | the sum | What comes out. No return, and no arrow.
@@ -748,7 +749,7 @@ println!("{}", toll);
 2
 ```
 
-Nobody has handed the `toll` over. The closure takes it from the surroundings, and that is called [[capture]]. As a rule, it only borrows what it needs. So `toll` is still there afterwards.
+Nobody has handed the `toll` over. There is no second name between the bars. The closure takes it from the surroundings, and that is called [[capture]]. As a rule, it only borrows what it needs. So `toll` is still there afterwards.
 
 Sometimes a note has to travel, away from the box that it reads. Then it should own its things. The word [[move-closure|move]] in front of the bars does that:
 
@@ -762,7 +763,7 @@ println!("{}", things());
 3
 ```
 
-The bars are empty here, because nothing goes in. And `list` has moved into the closure. You cannot use it any more.
+The bars are empty here, because nothing goes in. The brackets of the call are empty for the same reason. And `list` has moved into the closure. You cannot use it any more.
 
 ```widget scene id=note follows=packed-note
 title: The note takes the list along
@@ -797,7 +798,7 @@ why 3: You may call a closure as often as you like, this one too.
 
 ### A note for the pot
 
-What are closures good for? You hand them to somebody who has the value and lacks the rule. An `Option` is such a somebody. Its [[option-map|map]] uses your rule on what is in the pot. An empty pot stays empty.
+What are closures good for? You hand them to somebody who has the value and lacks the rule. An `Option` is such a somebody. Its [[option-map|map]] uses your rule on what is in the pot, and hands you a pot with the result. An empty pot stays empty, and your closure does not run. So you can count with a value that may be missing, and need no `match`.
 
 ```widget predict id=rule-for-a-pot
 prompt: What does this print?
@@ -892,11 +893,11 @@ None
 
 ```widget scene id=walk follows=step-by-step
 title: A walk with stops
-step: The iterator is made. It stands before the first pot, and has done nothing so far.
+step: The iterator stands before the first pot, and has done nothing.
   line: 2
   row pots 3 7
   label walk -> pots[0] new
-step: The first next. It shows the 3, and moves on.
+step: The first next shows the 3.
   line: 3
   row pots 3!read 7
   label walk -> pots[1] moved
@@ -906,7 +907,7 @@ step: The second next shows the 7. Behind it, the row ends.
   row pots 3 7!read
   tile walk "at the end" moved
   screen Some(7)
-step: The third next. Nothing is left, so the answer is None.
+step: The third next. Nothing is left.
   line: 5
   row pots 3 7
   tile walk "at the end" read
@@ -917,7 +918,7 @@ step: The third next. Nothing is left, so the answer is None.
 
 An iterator does nothing on its own. Rust people call it [[lazy-iterator|lazy]], and they mean it as a compliment: no step is taken that nobody has asked for.
 
-So who asks? You hardly ever call `next` yourself. You use a method that walks to the end for you, a [[iter-consumer|consumer]]. `count` tells you how many there were. `sum` adds them up:
+So who asks? You hardly ever call `next` yourself. You use a method that walks to the end for you, a [[iter-consumer|consumer]]. `count` tells you how many there were. `sum` adds them up. After that, the walk is over, and the iterator is used up. For a second walk, call `iter` again.
 
 ```rust body id=walk-and-add
 let pots = vec![3, 7];
@@ -971,11 +972,11 @@ code:
   let all: f64 = fares.iter().sum();
   println!("{} {}", n, all);
 option: 3 3.5 (x)
-  why: Yes. Three fares, and 3.5 coins in all.
+  why: Yes. Three fares, 3.5 coins.
 option: 3.5 3
   why: Turn them round. count comes first here.
 option: 2 3.5
-  why: count takes every value, the second 1.5 too.
+  why: The second 1.5 counts too.
 ```
 
 ```widget cell id=whole-catch
@@ -990,8 +991,8 @@ key:
 accept: let kilos = catch.iter().sum::<f64>();
 accept: let kilos: f64 = catch.iter().copied().sum();
 accept: let kilos: f64 = catch.iter().fold(0.0, |a, b| a + b);
-reject: let kilos = catch.iter().sum(); => structure mismatch
-reject: let kilos: i32 = catch.iter().sum(); => structure mismatch
+reject: let kilos = catch.iter().sum(); => needs its type here
+reject: let kilos: i32 = catch.iter().sum(); => should be `f64`
 reject: let kilos: f64 = catch.sum(); => structure mismatch
 reject: let kilos: f64 = sum(catch); => structure mismatch
 reject: let kilos: f64 = catch.iter().count(); => structure mismatch
@@ -1032,9 +1033,9 @@ fill: The row should still be there after the loop. What is missing?
     }
     println!("{}", nets.len());
   blank: & | the sign
-  wrong: mut => Nothing changes here. The loop should only look.
+  wrong: mut => The loop should only look.
   wrong: * => That one leads from a loan to its value. Here you want to lend.
-  why: With the &, the loop borrows the row and leaves it with you.
+  why: With the &, the loop only borrows the row.
 ```
 
 ## The same change for each {#int.map}
@@ -1060,7 +1061,7 @@ title: One pot, one sign
 step: Two pots, and no signs yet.
   line: 1
   row pots 4 6
-step: The walk comes to the first pot. The closure makes a sign from the 4.
+step: The closure makes a sign from the 4.
   line: 3
   row pots 4!read 6
   tile "the rule" "4 kg" new
@@ -1091,7 +1092,7 @@ println!("{:?}", pots);
 [4, 6]
 ```
 
-It builds, and nothing happens. Nobody has asked for the results, so the closure never ran. Rust says so with a warning. Read it. It has saved many an evening.
+It builds, and nothing happens. Nobody has asked for the results, so the closure never ran. Rust says so with a warning. Read it, for a forgotten `collect` is soon overlooked.
 
 ### What the closure gets
 
@@ -1126,13 +1127,13 @@ option: [4, 1, 3] (x)
 option: [1, 3, 4]
   why: map does not sort. The first stays first.
 option: 8
-  why: One rule for each value gives one result for each, not a sum.
+  why: Three values go in, so three come out.
 ```
 
 ```widget cell id=ropes-for-depths
 title: Half a metre to spare
 given: let depths = vec![2.5, 4.0];
-task: Bind a variable named ropes to a new Vec<f64>. It has the values of depths, each of them 0.5 larger.
+task: Bind a variable named ropes to a new Vec<f64>, with the values of depths, each 0.5 larger.
 ctx: fn _q()
 start: let ropes: Vec<f64> =
 key:
@@ -1148,7 +1149,7 @@ accept: let ropes: Vec<_> = depths.iter().map(|m| m + 0.5).collect();
 accept: let ropes: Vec<f64> = depths.into_iter().map(|m| m + 0.5).collect();
 reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5); => structure mismatch
 reject: let ropes: Vec<f64> = depths.map(|m| m + 0.5).collect(); => structure mismatch
-reject: let ropes = depths.iter().map(|m| m + 0.5).collect(); => structure mismatch
+reject: let ropes = depths.iter().map(|m| m + 0.5).collect(); => needs its type here
 reject: let ropes: Vec<f64> = depths.iter().map(m + 0.5).collect(); => structure mismatch
 reject: let ropes: Vec<f64> = depths + 0.5; => structure mismatch
 reject: let ropes: Vec<f64> = depths.iter().map(|m| m + 0.5).collect() => missing `;`
@@ -1159,12 +1160,12 @@ coach: depths\s*[+] => A row has no such sign. Use iter and map.
 coach: iter\s*\. => Round brackets go behind iter.
 coach: map\s*\(\s*[^|&\s] => map wants a closure, with its two bars.
 coach: \|\s*\{?\s*m\s*\* => Larger by 0.5, so add it.
-coach: ^(?![\s\S]*collect) => Nobody asks for the results yet. Which word fills a row?
+coach: ^(?![\s\S]*collect) => Nobody asks for the results yet. What fills a row?
 coach: collect\s*;?\s*$ => Round brackets go behind collect.
 coach: ^\s*let\s+ropes\s*=(?![\s\S]*::) => collect must be told what to fill: Vec<f64>
 coach: \)\s*$ => Only the ; is missing.
-miss: depths, iter(), map with a closure, collect(), with dots between them.
-hint: Look at the paper signs. Your rule is a short sum.
+miss: depths, iter(), map with a closure, collect(), and the dots.
+hint: Look at the paper signs.
 ```
 
 You can now use one rule on a whole row, and get a new row back. This is what <<qid:rs_int_04>> and <<qid:rs_int_10>> are after. <<qid:rs_int_06>> adds up what `map` makes, and in <<qid:rs_mas_10>> two rows go through it together.
@@ -1208,6 +1209,8 @@ println!("{}", kept);
 
 [[iter-filter|filter]] is a sieve. It holds each value against your question. On `true`, the value goes on. On `false`, it stays behind. What comes out at the end is up to the consumer. Here it is a sum: 9, 12 and 7. With `count`, it would be 3.
 
+The pieces fit together as you like. You can put a `map` behind a `filter`: first the sieve, then the stamp. Each value goes through the whole chain before the next one has its turn. The row at the start is only borrowed, and keeps its small crabs.
+
 ```widget scene id=sieve follows=market-crabs
 title: The sieve
 step: Four crabs, and one question for each: more than 6?
@@ -1217,16 +1220,16 @@ step: The 9 passes.
   line: 3
   fork "9 > 6?" yes
   row sizes 9!read 4 12 7
-  box "sum so far" i32 9 new
-step: The 4 does not. Back into the water. The sum stays as it is.
+  tile "sum so far" 9 new
+step: The 4 does not. Back into the water.
   line: 3
   fork "4 > 6?" no
   row sizes 9 4!read 12 7
-  box "sum so far" i32 9
+  tile "sum so far" 9
 step: The 12 and the 7 pass as well.
   line: 4
   row sizes 9 4 12!read 7!read
-  box "sum so far" i32 28 write
+  tile "sum so far" 28 write
 ```
 
 ### Why two of them?
@@ -1278,7 +1281,7 @@ You can now pick values from a row with a question, and you know where the two `
 
 ```checkpoint
 choose: What does the closure of `filter` have to give back?
-  ( ) The value that you want to keep | filter has the value already. It wants to know whether to keep it.
+  ( ) The value that you want to keep | filter has the value already. It needs a yes or no.
   (x) true or false | Yes. true lets the value through.
   ( ) How many values pass | That is what count does, at the end.
 predict: What does this print?
@@ -1289,7 +1292,7 @@ predict: What does this print?
         .count();
     println!("{}", dear);
   answer: 2
-  why: Both 9s pass, and count tells how many. Their size no longer matters.
+  why: Both 9s pass, and count says how many.
 choose: Why does the closure of `map` get one `&`, and that of `filter` two?
   (x) filter lends what it got once more | Yes. It only asks, and wants the value back.
   ( ) filter looks at two values at a time | One at a time, but through two loans.
@@ -1311,7 +1314,7 @@ println!("{}", all);
 22
 ```
 
-[[iter-fold|fold]] takes two things. The first is the start, here the 10. The second is a closure with two parameters: what you carry, and the next value. What the closure gives back is what you carry to the next pot. The carried value has a grand name, the [[accumulator]].
+[[iter-fold|fold]] takes two things. The first is the start, here the 10. The second is a closure with two parameters: what you carry, and the next value. What the closure gives back is what you carry to the next pot. The `&` stands only in front of the `k`, because the pots are borrowed. The basket is your own. The carried value has a grand name, the [[accumulator]].
 
 ```widget scene id=carry follows=basket
 title: The basket goes along
@@ -1327,18 +1330,18 @@ step: At the second: 15 + 4.
   line: 3
   row pots 5 4!read 3
   box basket i32 19 write
-step: At the third: 19 + 3. That was the last one, so this comes out.
+step: At the third: 19 + 3.
   line: 3
   row pots 5 4 3!read
   box basket i32 22 write
-step: all gets what is in the basket.
+step: all gets the basket.
   line: 4
   row pots 5 4 3
   box all i32 22 new
   screen 22
 ```
 
-Would `sum` not do? For adding up from zero, yes, and then it is the better word. `fold` is for the rest. You choose the start, and you choose the rule. There is nothing magic about it: it is a `for` loop with a `mut` box, packed into one line.
+Would `sum` not do? For adding up from zero, yes, and then it is the better word. `fold` is for the rest: another start, a product, the largest of all. You choose the start, and you choose the rule. There is nothing magic about it: it is a `for` loop with a `mut` box, packed into one line.
 
 An empty row is no trouble either. Then the start comes out.
 
@@ -1353,17 +1356,17 @@ code:
       });
   println!("{}", d);
 option: 19
-  why: Nothing is added here. Look at what the closure gives back.
+  why: Nothing is added here.
 option: 9 (x)
-  why: Yes. It carries the largest value so far.
+  why: Yes. It carries the largest so far.
 option: 6
-  why: At the 6, best is 9 already, so the 9 is kept.
+  why: At the 6, best is 9 already.
 ```
 
 ```widget cell id=fuel-left
 title: Is there enough fuel?
 given: let trips = vec![10, 15];
-task: There are 50 litres in the tank, and each trip takes some. Bind a variable named left to what remains. Use fold, and start at 50.
+task: 50 litres are in the tank, and each trip takes some. Bind a variable named left to what remains. Use fold.
 ctx: fn _q()
 start: let left = trips.iter()
 key:
@@ -1385,11 +1388,11 @@ coach: trips\s*\.\s*fold => A row has no fold. First comes iter().
 coach: fold\s*\(\s*\| => The start goes first: 50, and a comma.
 coach: fold\s*\(\s*(?!50\b)\d => The tank starts at 50.
 coach: \|[^|]*\|[^|]*\+ => A trip takes fuel away.
-coach: \|\s*&?\w+\s*\| => Two things go between the bars: what is left, and the trip.
-coach: \|\s*(\w+)\s*,\s*&?(\w+)\s*\|\s*\*?\2\s*-\s*\1 => Turn it round. The fuel stands in front of the minus.
+coach: \|\s*&?\w+\s*\| => Two names go between the bars.
+coach: \|\s*(\w+)\s*,\s*&?(\w+)\s*\|\s*\*?\2\s*-\s*\1 => Turn it round: fuel first.
 coach: \)\s*$ => Only the ; is missing.
-miss: fold( 50, a closure with two names between its bars, and a minus )
-hint: Look at the basket. Yours gets lighter.
+miss: fold( 50, a closure with two names and a minus )
+hint: Look at the basket.
 ```
 
 You can now carry a value along a row, with a start and a rule of your own. <<qid:rs_int_07>> is waiting for one.
@@ -1398,7 +1401,7 @@ You can now carry a value along a row, with a start and a rule of your own. <<qi
 choose: In `fold(10, |basket, &k| basket + k)`, what is the 10?
   ( ) The number of steps | The row says how many steps there are.
   (x) What you carry at the start | Yes, before the first value comes.
-  ( ) The largest sum that fits | There is no such limit here.
+  ( ) The largest sum that fits | There is no limit here.
 predict: What does this print?
   code:
     let legs = vec![2, 3];
@@ -1409,8 +1412,8 @@ predict: What does this print?
   why: It starts at 1, then 1 * 2, then 2 * 3.
 choose: The row is empty. What comes out of `fold(7, ...)`?
   (x) 7 | Yes. Nothing changes the start.
-  ( ) 0 | The start is yours to choose, and here it is 7.
-  ( ) A panic | An empty row is a short walk, and no mistake.
+  ( ) 0 | The start is yours to choose.
+  ( ) A panic | An empty row is no mistake.
 ```
 
 ## Recap {#int.recap}

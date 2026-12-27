@@ -30,9 +30,9 @@ see: integer-division, overflow, type
 
 id: overflow
 term: overflow
-also: too large a number, integer overflow
+also: too large a number, integer overflow, usize underflow
 section: intro.numbers
-def: A sum whose result does not fit in its type. A debug build, the one you try things with, stops the program there. A release build normally goes on with a wrong number.
+def: A sum whose result does not fit in its type, for example one below 0 in a [[usize]]. A debug build, the one you try things with, stops the program there. A release build normally goes on with a wrong number.
 example:
   // a u8 ends at 255
   let cups: u8 = 255;
@@ -76,9 +76,9 @@ see: if-else, expression, semicolon
 
 id: macro
 term: macro
-also: macros, name with an exclamation mark
+also: macros, name with an exclamation mark, format!
 section: intro.text
-def: A short form that the compiler replaces with longer code before it goes on. You know one by the ! behind its name, as in println! and print!.
+def: A short form that the compiler replaces with longer code before it goes on. You know one by the ! behind its name, as in println!. The macro format! builds a text like println!, but hands it to you as a String.
 example:
   print!("Pea ");
   println!("soup");
@@ -118,9 +118,9 @@ see: tuple, let, pattern
 
 id: vec
 term: Vec
-also: vector, vec!, row of values
+also: vector, vec!, row of values, .push()
 section: intro.vectors
-def: A row of values of one type. You make one with vec! and square brackets. Each value has a place, counted from 0.
+def: A row of values of one type. You make one with vec! and square brackets, or an empty one with [[associated-function|Vec::new]]. The [[method]] push adds a value at the end. Places are counted from 0.
 example:
   let eggs = vec![6, 4, 12];
   println!("{}", eggs[0]);   // 6
@@ -241,7 +241,7 @@ id: return-value
 term: return value
 also: return, returns, return type
 section: intro.functions
-def: What a function hands back: the value of its last line, without a semicolon. The return type stands behind the arrow ->. The word return hands a value back earlier.
+def: What a function hands back: the value of its last line, without a semicolon. The return type stands behind the arrow ->. The word return hands a value back at once and ends the function: an early return.
 kind: item
 example:
   fn slices(pies: i32) -> i32 {
@@ -299,7 +299,7 @@ id: match
 term: match
 also: match arm, arm, arms, =>
 section: intro.match
-def: Compares a value with a list of patterns, from top to bottom. The first one that fits decides. Each line is an arm: a pattern, the arrow =>, and what to do.
+def: Compares a value with a list of patterns, from top to bottom. The first one that fits decides. Each line is an arm: a pattern, the arrow =>, and what to do. For an [[option|Option]], the patterns are Some and None.
 example:
   match 2 {
       1 => println!("one egg"),
