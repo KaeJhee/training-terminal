@@ -13,13 +13,11 @@ id: cpu-gpu
 term: CPU and GPU
 also: CPU, GPU, graphics card, processor, chip
 section: beg.why-gpu
-def: The two chips that a [[hip-name|HIP]] program uses. The CPU has a few very fast workers. The GPU has thousands of slower ones, and together they finish a big pile of small jobs much sooner.
-kind: item
+def: The two processors that a [[hip-name|HIP]] program uses. The CPU has a few very fast workers. The GPU has thousands of slower ones, and together they finish a big pile of small jobs much sooner.
 example:
-  // for the CPU: one worker
-  void turn_one(int* cards) {}
-  // for the GPU: many workers at once
-  __global__ void turn_all(int* cards) {}
+  // CPU: one worker, card after card
+  // GPU: a worker for each card,
+  //      and all of them at once
 see: thread, host-device
 
 id: thread
@@ -27,12 +25,10 @@ term: thread
 also: threads, worker, workers
 section: beg.why-gpu
 def: One worker of the GPU. It runs the [[kernel]] once, from start to end. Thousands of threads can do that at the same time.
-given:
-  __global__ void wave_flag(int* poles) {}
-  int* poles = nullptr;
 example:
-  // a small crew of threads
-  wave_flag<<<1, 70>>>(poles);
+  // thread 0 turns card 0
+  // thread 1 turns card 1
+  // thread 2 turns card 2
 see: kernel, block, wave
 
 id: same-code

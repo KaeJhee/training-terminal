@@ -39,24 +39,24 @@ Now you are at the switches:
 ```widget cell id=flip-them
 title: 1 is on, 0 is off
 code:
-  int lane_0 = {{a:int 0..1=1}};
-  int lane_1 = {{b:int 0..1=0}};
-  int lane_2 = {{c:int 0..1=1}};
+  int lane_0 = {{lane_0:int 0..1=1}};
+  int lane_1 = {{lane_1:int 0..1=0}};
+  int lane_2 = {{lane_2:int 0..1=1}};
   std::cout << lane_0 * 1
              + lane_1 * 2
              + lane_2 * 4;
-output: {{a + 2 * b + 4 * c}}
+output: {{lane_0 + 2 * lane_1 + 4 * lane_2}}
 ```
 
 ### Wide enough
 
 A wave can have 64 lanes, so a mask needs 64 bits. The type for that is [[mask-width|unsigned long long]]. `unsigned` means never below zero, and `ull` behind a number gives it this type. HIP uses it for every lane mask. Where waves have 32 lanes, the upper half stays unused.
 
-An `unsigned int` has only 32 bits here. Put a mask in one, and half of the bench is gone. The compiler lets it pass, unless you switch on `-Wshorten-64-to-32`.
+An `unsigned int` has only 32 bits here. Put a mask in one, and half of the bench is gone. The compiler lets it pass, unless you ask for one more warning, `-Wshorten-64-to-32`.
 
 ```widget spot id=half-a-bench
 title: Half a bench goes missing
-prompt: With that switch on, which line gets a warning?
+prompt: You have asked for that warning. Which line gets it?
 code:
   unsigned long long mask = 5;
   unsigned int kept = mask;
@@ -128,7 +128,7 @@ code:
     __ballot(late > 2);
   int count = __popc(mask);
 answer: 4
-why: __popc counts 32 bits, and this mask has 64. The compiler tells you only with the switch from the last section.
+why: __popc counts 32 bits, and this mask has 64. The compiler tells you only if you ask for the warning from the last section.
 because: warning
 fixed: int count = __popcll(mask);
 ```
@@ -220,6 +220,8 @@ A name that ends in [[async-call|Async]] means: put it in the queue, and come ba
 
 [[stream-sync|hipStreamSynchronize]] holds the host until this one stream is empty. Other streams do not matter to it.
 
+At the very end, `hipFree` and `hipStreamDestroy` clean up. Short pieces like this one leave that out.
+
 ```widget scene id=running-order
 title: Three jobs, one queue
 step: The host queues the two jobs from above, and a copy behind them. It does not wait.
@@ -240,7 +242,7 @@ step: Now the host needs the numbers, so it waits for the last job.
 
 [[device-memset|hipMemset]] writes the same byte into every byte of a row. With 0, you get zeros. With 1, each int gets four bytes that are 1, and that makes 16843009. So use it for 0. `hipMemsetAsync` does the same in a stream.
 
-There is `hipMemcpyAsync` too: a copy, with the stream at the end. Here, `h_loud` is pinned. With ordinary memory, such a copy to the host is done when the call returns, so you would wait after all.
+There is `hipMemcpyAsync` too: a copy, with the stream at the end. To gain anything by it, the row on the host has to be pinned. With ordinary memory, such a copy to the host is done when the call returns, so you would wait after all. In the task below, `h_loud` is pinned.
 
 ```widget cell id=copy-in-line
 given:
@@ -260,6 +262,7 @@ accept: HIP_CHECK(hipMemcpyAsync(&h_loud[0], d_loud, bytes, hipMemcpyDeviceToHos
 accept: HIP_CHECK(hipMemcpyAsync(h_loud, &d_loud[0], bytes, hipMemcpyDeviceToHost, drums));
 accept: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDefault, drums));
 accept: hipError_t news = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); HIP_CHECK(news);
+free: news
 reject: HIP_CHECK(hipMemcpyAsync(d_loud, h_loud, bytes, hipMemcpyDeviceToHost, drums)); => host pointer first
 reject: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyHostToDevice, drums)); => structure mismatch
 reject: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost)); => has 4 arguments
@@ -268,7 +271,7 @@ reject: hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums); => 
 reject: HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums)) => missing `;`
 coach: cuda => This is HIP: hip, not cuda.
 coach: hipMemcpy\s*\( => That one waits. Which one does not?
-coach: Async\s*\(\s*d_loud => Where to comes first.
+coach: Async\s*\(\s*&?d_loud => Where to comes first.
 coach: HostToDevice => That is the way there. We want the way back.
 coach: ^(?![\s\S]*drums) => Which stream? It stands last.
 coach: ^(?![\s\S]*HIP_CHECK) => HIP_CHECK( ) goes around it.
@@ -354,7 +357,7 @@ There is no copy in it. But the two sides must take turns: the host waits for th
 
 Memory is cut into pieces called [[page-migration|pages]]. On some computers, a page moves by itself to the side that uses it. On an MI300X that takes a driver that can do it, and the setting `HSA_XNACK=1`. Without that, the kernel often reads over the road between the two sides, and that is slow.
 
-So say when to move. That is a [[page-prefetch|prefetch]]:
+So say when to move. That takes such a driver too, but not the setting. It is called a [[page-prefetch|prefetch]]:
 
 ```hip item id=send-home
 void send_home(int* roar,
@@ -406,16 +409,17 @@ choose: What is `hipMemPrefetchAsync` for?
   (x) It moves the data ahead of time | Yes. Then the kernel need not wait for it.
   ( ) It makes a second copy to work on | There is still one row, and one pointer.
 choose: Who may use a managed pointer?
-  ( ) Only the GPU | That would be the pointer from hipMalloc.
+  ( ) Only the GPU | That is how we use the pointer from hipMalloc.
   (x) Both sides, one after the other | Yes. Taking turns is your job.
   ( ) Both sides, at any time | Then a kernel and the host could be in the same row.
-fill: Room that both sides can use.
+fill: Managed room, with one pointer for both sides.
   given: int* songs = nullptr;
   code:
     HIP_CHECK(
         [[1]](&songs, 64));
   blank: hipMallocManaged | the call
-  wrong: hipMalloc => That room is for the GPU only.
+  wrong: hipMalloc => That room is meant for the GPU.
+  wrong: hipHostMalloc => Both sides can use that too. Here, ask for managed memory.
   wrong: hipManagedMalloc => The same words, in another order.
   why: One pointer, and both sides may follow it.
 ```
@@ -500,6 +504,8 @@ accept: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, 4 * sizeof(int
 accept: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), &h_shouts, sizeof(h_shouts)));
 accept: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), &h_shouts[0], sizeof(h_shouts)));
 accept: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(shouts)));
+accept: hipError_t news = hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts)); HIP_CHECK(news);
+free: news
 reject: HIP_CHECK(hipMemcpyToSymbol(h_shouts, HIP_SYMBOL(shouts), sizeof(h_shouts))); => structure mismatch
 reject: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, 4)); => structure mismatch
 reject: HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(int))); => structure mismatch
@@ -541,7 +547,7 @@ fill: Every thread reads it, no thread writes it.
 
 ## The whiteboard of the block {#ama.lds}
 
-Every stand has a whiteboard. Whoever sits there can write on it and read it. The next stand has its own. When a stand goes home, somebody wipes it.
+Every stand has a whiteboard. Whoever sits there can write on it and read it. The next stand has its own. When a stand goes home, its board is gone too.
 
 Threads of one block can share a few numbers in this way. The memory for it is small and very near. AMD calls it [[lds|LDS]], for local data share. In code the word is `__shared__`. CUDA people call it shared memory. Here each thread writes one number, and then thread 0 adds the first and the last:
 
@@ -596,7 +602,7 @@ step: Now it is safe.
   expr 0 + 3 is {3}
 ```
 
-All threads of the block have to reach the barrier. Do not put it in an `if` that only some go into. The rest would wait for them, perhaps for ever.
+All threads of the block have to reach the barrier. Do not put it in an `if` that only some go into. Those would wait for the rest, perhaps for ever.
 
 ```widget spot id=no-barrier
 title: Tim is in a hurry
@@ -621,13 +627,14 @@ task: In a kernel, make room for 16 ints that the whole block shares. Name the r
 ctx: fn __global__ void _q()
 key: __shared__ int drums[16];
 accept: __shared__ int drums[4 * 4];
+accept: static __shared__ int drums[16];
 reject: int drums[16]; => structure mismatch
 reject: __shared__ int drums; => structure mismatch
 reject: __shared__ int drums(16); => structure mismatch
 reject: __shared__ float drums[16]; => structure mismatch
 reject: __shared__ int drums[16] => missing `;`
-coach: ^(?![\s\S]*__shared__) => Without its word in front, each thread gets a row of its own.
 coach: (^|[^_])_?shared|shared_?(?!_) => Count the underscores: two on each side.
+coach: ^(?![\s\S]*__shared__) => Without its word in front, each thread gets a row of its own.
 coach: drums\s*\( => Square brackets for how many.
 coach: sizeof => How many ints, not how many bytes.
 coach: [^;]\s*$ => One mark is missing at the very end.
@@ -715,11 +722,11 @@ Back the other way it is times and plus. With waves of 64:
 ```widget cell id=who-sits-there
 title: Which thread sits there?
 code:
-  int wave_no = {{w:int 0..15=2}};
-  int lane_no = {{l:int 0..63=3}};
+  int wave_no = {{wave_no:int 0..15=2}};
+  int lane_no = {{lane_no:int 0..63=3}};
   std::cout << wave_no * 64
              + lane_no;
-output: {{w * 64 + l}}
+output: {{wave_no * 64 + lane_no}}
 ```
 
 ### How many benches?
@@ -852,12 +859,16 @@ accept: atomicAdd(d_count, heads);
 accept: atomicAdd(&*d_count, heads);
 accept: int before = atomicAdd(&d_count[0], heads);
 accept: int before = atomicAdd(d_count, heads);
+accept: auto before = atomicAdd(&d_count[0], heads);
+accept: auto before = atomicAdd(d_count, heads);
+free: before
 reject: d_count[0] += heads; => structure mismatch
 reject: atomicAdd(d_count[0], heads); => structure mismatch
 reject: atomicAdd(&d_count[0], 1); => structure mismatch
 reject: atomicAdd(heads, &d_count[0]); => structure mismatch
 reject: atomicAdd_block(&d_count[0], heads); => structure mismatch
 reject: atomicAdd(&d_count[0], heads) => missing `;`
+coach: \bfor\b => No loop needed. One call adds all of them.
 coach: _block => HIP has no such name. Leave the ending out.
 coach: \+=|=\s*(\*|d_count\[0\]\s*\+) => That is three steps, and somebody gets lost.
 coach: \(\s*heads => The address first, then the number.

@@ -125,7 +125,11 @@
   "HIP_CHECK(hipMalloc(&d_metres, n * sizeof(int*)));": "One int is the size you need.",
   "HIP_CHECK(hipmalloc(&d_metres, n * sizeof(int)));": "Capitals count: HIP_CHECK, hipMalloc",
   "hip_check(hipMalloc(&d_metres, n * sizeof(int)));": "Capitals count: HIP_CHECK, hipMalloc",
-  "HIP_CHECK(hipMalloc(&d_shade, n * sizeof(int)));": "The address of the pointer, then the bytes. Count the ) signs."
+  "HIP_CHECK(hipMalloc(&d_shade, n * sizeof(int)));": "The address of the pointer, then the bytes. Count the ) signs.",
+  "hipError_t e = hipMalloc(&d_metres, n * sizeof(int));\nHIP_CHECK(e);": "Yes",
+  "hipError_t e = hipMalloc(&d_metres, n);\nHIP_CHECK(e);": "That counts ints.",
+  "hipError_t e = hipMalloc(d_metres, n * sizeof(int));\nHIP_CHECK(e);": "The call needs the address",
+  "hipError_t e = hipMalloc(&d_metres, n * sizeof(int));": "HIP_CHECK( ) goes around it."
  },
  "intro.copying/fetch-it": {
   "HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost));": "Yes",
@@ -151,7 +155,19 @@
   "h_loud = d_loud;": "That copies the pointer only.",
   "HIP_CHECK(hipMemcpy(h_loud, bytes, d_loud, hipMemcpyDeviceToHost));": "Where to, where from, bytes, direction. Then ) twice.",
   "HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes * sizeof(float), hipMemcpyDeviceToHost));": "bytes is in bytes already.",
-  "HIP_CHECK(hipMemcpy(h_loud, h_loud, bytes, hipMemcpyDeviceToHost));": "Where to, where from, bytes, direction. Then ) twice."
+  "HIP_CHECK(hipMemcpy(h_loud, h_loud, bytes, hipMemcpyDeviceToHost));": "Where to, where from, bytes, direction. Then ) twice.",
+  "HIP_CHECK(hipMemcpy(&h_loud[0], d_loud, bytes, hipMemcpyDeviceToHost));": "Yes",
+  "HIP_CHECK(hipMemcpy(h_loud, &d_loud[0], bytes, hipMemcpyDeviceToHost));": "Yes",
+  "HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDefault));": "Yes",
+  "hipError_t news = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost);\nHIP_CHECK(news);": "Yes",
+  "hipError_t e = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost);\nHIP_CHECK(e);": "Yes",
+  "hipError_t e = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost);": "HIP_CHECK( ) goes around it.",
+  "HIP_CHECK(hipMemcpy(d_loud, h_loud, bytes, hipMemcpyDefault));": "Where to comes first.",
+  "HIP_CHECK(hipMemcpy(&h_loud, d_loud, bytes, hipMemcpyDeviceToHost));": "No & here.",
+  "HIP_CHECK(hipMemcpy(h_loud, &d_loud, bytes, hipMemcpyDeviceToHost));": "No & here.",
+  "HIP_CHECK(hipMemcpy(&h_loud[1], d_loud, bytes, hipMemcpyDeviceToHost));": "Where to, where from",
+  "HIP_CHECK(hipMemcpy(&d_loud[0], h_loud, bytes, hipMemcpyDeviceToHost));": "Where to",
+  "HIP_CHECK(hipMemcpy(&d_loud[0], &h_loud[0], bytes, hipMemcpyDeviceToHost));": "Where to comes first."
  },
  "intro.launching/launch-cheer": {
   "hipLaunchKernelGGL(cheer, dim3(4), dim3(64), 0, 0, d_loud, n);": "Yes",
@@ -204,7 +220,11 @@
   "HIP_CHECK(hipHostMalloc(&h_loud, sizeof(float), hipHostMallocDefault));": "The address of the pointer, bytes, kind. Then ) twice.",
   "HIP_CHECK(hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocMapped));": "The kind comes last: hipHostMallocDefault",
   "HIP_CHECK(hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault);": "The address of the pointer, bytes, kind. Then ) twice.",
-  "HIP_CHECK(hipHostMalloc(&h_loud, n * sizeof(float), Default));": "The kind comes last: hipHostMallocDefault"
+  "HIP_CHECK(hipHostMalloc(&h_loud, n * sizeof(float), Default));": "The kind comes last: hipHostMallocDefault",
+  "hipError_t e = hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault);\nHIP_CHECK(e);": "Yes",
+  "HIP_CHECK(hipMallocHost(&h_loud, n * sizeof(float)));": "An old name.",
+  "HIP_CHECK(hipMallocManaged(&h_loud, n * sizeof(float)));": "The kind comes last",
+  "hipError_t e = hipHostMalloc(&h_loud, n, hipHostMallocDefault);\nHIP_CHECK(e);": "That counts floats."
  },
  "intro.lanes/lane-no": {
   "int lane_no = threadIdx.x % warpSize;": "Yes",
@@ -232,7 +252,14 @@
   "int laneno = threadIdx.x % warpSize;": "Letter for letter: lane_no",
   "int lane_no = threadIdx.x % blockDim.x;": "My place in the block, the sign for the rest, the size of a wave.",
   "int lane_no;": "My place in the block, the sign for the rest, the size of a wave.",
-  "int lane_no = threadIdx.x % warpSize.x;": "My place in the block, the sign for the rest, the size of a wave."
+  "int lane_no = threadIdx.x % warpSize.x;": "My place in the block, the sign for the rest, the size of a wave.",
+  "int lane_no = threadIdx.x & (warpSize - 1);": "Yes",
+  "int lane_no = threadIdx.x - warpSize * (threadIdx.x / warpSize);": "Yes",
+  "int lane_no = threadIdx.x & warpSize;": "My place in the block",
+  "int lane_no = threadIdx.x & (warpSize + 1);": "My place in the block",
+  "int lane_no = blockIdx.x & (warpSize - 1);": "The lane counts",
+  "int lane_no = threadIdx.x & 63;": "Write the name",
+  "unsigned lane_no = threadIdx.x % warpSize;": "Make it an int."
  },
  "ama.streams/copy-in-line": {
   "HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums));": "Yes",
@@ -263,7 +290,9 @@
   "HIP_CHECK(hipMemcpyAsync(": "Which stream? It stands last.",
   "HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, hipMemcpyDeviceToHost, drums));": "Where to, where from, bytes, direction, stream. Then ) twice.",
   "HIP_CHECK(\n  hipMemcpyAsync(&h_loud[0], d_loud, bytes, hipMemcpyDeviceToHost, drums)\n);": "Yes",
-  "HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums)) ;": "Yes"
+  "HIP_CHECK(hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums)) ;": "Yes",
+  "hipError_t e = hipMemcpyAsync(h_loud, d_loud, bytes, hipMemcpyDeviceToHost, drums);\nHIP_CHECK(e);": "Yes",
+  "hipError_t e = hipMemcpyAsync(d_loud, h_loud, bytes, hipMemcpyDeviceToHost, drums);\nHIP_CHECK(e);": "Where to comes first."
  },
  "ama.symbols/four-notices": {
   "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts)));": "Yes",
@@ -294,7 +323,9 @@
   "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts)))": "One mark is missing at the very end.",
   "HIP_CHECK(cudaMemcpyToSymbol(shouts, h_shouts, sizeof(h_shouts)));": "This is HIP: hip, not cuda.",
   "HIP_CHECK(hipMemcpy(shouts, h_shouts, sizeof(h_shouts), hipMemcpyHostToDevice));": "The target stands in HIP_SYMBOL( ).",
-  "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts));": "HIP_SYMBOL( ), where from, bytes. Then ) twice."
+  "HIP_CHECK(hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts));": "HIP_SYMBOL( ), where from, bytes. Then ) twice.",
+  "hipError_t e = hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(h_shouts));\nHIP_CHECK(e);": "Yes",
+  "hipError_t e = hipMemcpyToSymbol(HIP_SYMBOL(shouts), h_shouts, sizeof(int));\nHIP_CHECK(e);": "That is room for one int."
  },
  "ama.lds/room-for-drums": {
   "__shared__ int drums[16];": "Yes",
@@ -306,7 +337,7 @@
   "__shared__ int drums[(16)];": "Yes",
   "__shared__ int\n drums[16];": "Yes",
   "__shared__ signed int drums[16];": "Yes",
-  "static __shared__ int drums[16];": "The word, the type, the name, how many.",
+  "static __shared__ int drums[16];": "Yes",
   "__shared__ int drums[16]; // for all": "Yes",
   "int __shared__ drums[16];": "Yes",
   "const int n = 16; __shared__ int drums[n];": "Yes",
@@ -319,14 +350,15 @@
   "__shared__ int drums[15];": "The word, the type, the name, how many.",
   "__shared__ int[16] drums;": "The word, the type, the name, how many.",
   "__shared__ drums[16];": "The word, the type, the name, how many.",
-  "_shared_ int drums[16];": "Without its word in front, each thread gets a row of its own.",
-  "shared int drums[16];": "Without its word in front, each thread gets a row of its own.",
+  "_shared_ int drums[16];": "Count the underscores",
+  "shared int drums[16];": "Count the underscores",
   "__shared__ int drum[16];": "The word, the type, the name, how many.",
   "__shared__ int* drums[16];": "The word, the type, the name, how many.",
   "extern __shared__ int drums[];": "The word, the type, the name, how many.",
   "__shared__ int drums[16 * sizeof(int)];": "How many ints, not how many bytes.",
   "__shared__ int drums{16};": "The word, the type, the name, how many.",
-  "__shared int drums[16];": "Without its word in front, each thread gets a row of its own."
+  "__shared int drums[16];": "Count the underscores",
+  "static int drums[16];": "Without its word in front"
  },
  "ama.atomics/whole-busload": {
   "atomicAdd(&d_count[0], heads);": "Yes",
@@ -334,12 +366,12 @@
   "atomicAdd(&*d_count, heads);": "Yes",
   "atomicAdd( &d_count[0] , heads );": "Yes",
   "int before = atomicAdd(&d_count[0], heads);": "Yes",
-  "int old = atomicAdd(d_count, heads);": "The call, the address of the box, the number to add.",
+  "int old = atomicAdd(d_count, heads);": "Yes",
   "(void)atomicAdd(&d_count[0], heads);": "Yes",
   "atomicAdd(&d_count[0], (heads));": "Yes",
   "atomicAdd(&(d_count[0]), heads);": "Yes",
   "atomicAdd(d_count + 0, heads);": "Yes",
-  "auto was = atomicAdd(&d_count[0], heads);": "The call, the address of the box, the number to add.",
+  "auto was = atomicAdd(&d_count[0], heads);": "Yes",
   "d_count[0] += heads;": "That is three steps, and somebody gets lost.",
   "*d_count += heads;": "That is three steps, and somebody gets lost.",
   "d_count[0] = d_count[0] + heads;": "That is three steps, and somebody gets lost.",
@@ -357,7 +389,14 @@
   "atomicAdd(&d_count[0]);": "The call, the address of the box, the number to add.",
   "atomicAdd(&d_count[1], heads);": "The call, the address of the box, the number to add.",
   "atomicAdd(&d_count[heads], 1);": "The call, the address of the box, the number to add.",
-  "atomicAdd( d_count,\n  heads ); // all of them": "Yes"
+  "atomicAdd( d_count,\n  heads ); // all of them": "Yes",
+  "int previous = atomicAdd(&d_count[0], heads);": "Yes",
+  "for (int k = 0; k < heads; ++k) { atomicAdd(&d_count[0], 1); }": "No loop needed.",
+  "int old = atomicAdd(d_count, 1);": "The call, the address",
+  "int old = atomicSub(d_count, heads);": "The call, the address",
+  "float old = atomicAdd(d_count, heads);": "The call, the address",
+  "int old = d_count[0] + heads;": "That is three steps",
+  "int old = atomicAdd(heads, d_count);": "The address first"
  },
  "int.shuffles/next-card": {
   "int next_card = __shfl_down(card, 1);": "Yes",
@@ -365,7 +404,7 @@
   "const int next_card = __shfl_down(card, 1);": "Yes",
   "int next_card = __shfl_down(card, 1, warpSize);": "Yes",
   "int next_card{__shfl_down(card, 1)};": "Yes",
-  "auto next_card = __shfl_down(card, 1);": "The call that reads further on: the value, then how far.",
+  "auto next_card = __shfl_down(card, 1);": "Yes",
   "int next_card = __shfl_down_sync(__activemask(), card, 1);": "Yes",
   "int next_card = __shfl_down_sync(~0ull, card, 1);": "Yes",
   "int next_card = __shfl(card, threadIdx.x % warpSize + 1);": "The call that reads further on: the value, then how far.",
@@ -382,12 +421,15 @@
   "int next_card = card + 1;": "The call that reads further on: the value, then how far.",
   "int next_card = _shfl_down(card, 1);": "Two underscores in front: __shfl",
   "int next_card = shfl_down(card, 1);": "Two underscores in front: __shfl",
-  "float next_card = __shfl_down(card, 1);": "The call that reads further on: the value, then how far.",
-  "int next = __shfl_down(card, 1);": "The call that reads further on: the value, then how far.",
+  "float next_card = __shfl_down(card, 1);": "Make it an int.",
+  "int next = __shfl_down(card, 1);": "Letter for letter: next_card",
   "int next_card = __shfl_down(card, warpSize);": "The call that reads further on: the value, then how far.",
   "int next_card = __shfl_down(&card, 1);": "The call that reads further on: the value, then how far.",
-  "__shfl_down(card, 1);": "The call that reads further on: the value, then how far.",
-  "int next_card = card[threadIdx.x + 1];": "The call that reads further on: the value, then how far."
+  "__shfl_down(card, 1);": "Letter for letter: next_card",
+  "int next_card = card[threadIdx.x + 1];": "The call that reads further on: the value, then how far.",
+  "auto next_card = __shfl_up(card, 1);": "Up brings",
+  "auto next_card = __shfl(card, 1);": "That reads lane 1",
+  "int nextcard = __shfl_down(card, 1);": "Letter for letter: next_card"
  },
  "int.votes/all-dry": {
   "int all_dry = __all_sync(__activemask(), drops == 0);": "Yes",
@@ -401,7 +443,7 @@
   "int all_dry = __all_sync(__activemask(), drops == 0) != 0;": "Yes",
   "unsigned long long mask = __activemask(); int all_dry = __all_sync(mask, drops == 0);": "Yes",
   "int all_dry = __all_sync(__activemask(), drops == 0); // dry": "Yes",
-  "int all_dry = __ballot(drops == 0) == __activemask();": "A ballot gives a mask, not a yes or no.",
+  "int all_dry = __ballot(drops == 0) == __activemask();": "You can get there from a ballot too.",
   "int all_dry = __any_sync(__activemask(), drops == 0);": "That asks whether one lane says yes. We want all.",
   "int all_dry = __all_sync(drops == 0);": "The mask comes first.",
   "int all_dry = __all_sync(drops == 0, __activemask());": "The mask comes first.",
@@ -409,17 +451,35 @@
   "int all_dry = __all_sync(__activemask(), drops = 0);": "Two = signs ask, one stores.",
   "int all_dry = __all_sync(__activemask(), drops == 0)": "One mark is missing at the very end.",
   "int all_dry = __syncthreads_count(drops == 0);": "That asks the whole block. We want the wave.",
-  "int all_dry = __all_sync(~0ull, drops == 0);": "The call that asks for all: the mask, then the question.",
+  "int all_dry = __all_sync(~0ull, drops == 0);": "That asks the lanes that sit out, too.",
   "int all_dry = __all_sync(__activemask(), drops != 0);": "The call that asks for all: the mask, then the question.",
   "int all_dry = __all_sync(__activemask(), drops);": "The call that asks for all: the mask, then the question.",
-  "int all_dry = __ballot(drops == 0);": "A ballot gives a mask, not a yes or no.",
+  "int all_dry = __ballot(drops == 0);": "You can get there from a ballot too.",
   "int all_dry = __allsync(__activemask(), drops == 0);": "The call that asks for all: the mask, then the question.",
   "int all_dry = drops == 0;": "The call that asks for all: the mask, then the question.",
   "int all_dry = !__any_sync(__activemask(), drops == 0);": "The call that asks for all: the mask, then the question.",
   "all_dry = __all_sync(__activemask(), drops == 0);": "The call that asks for all: the mask, then the question.",
   "int all_dry = __syncthreads_and(drops == 0);": "That asks the whole block. We want the wave.",
-  "int all_dry = __all_sync(0xffffffff, drops == 0);": "The call that asks for all: the mask, then the question.",
-  "int all_dry = __all_sync(__activemask(), drops === 0);": "The call that asks for all: the mask, then the question."
+  "int all_dry = __all_sync(0xffffffff, drops == 0);": "That asks the lanes that sit out, too.",
+  "int all_dry = __all_sync(__activemask(), drops === 0);": "The call that asks for all: the mask, then the question.",
+  "int all_dry = __ballot(drops != 0) == 0;": "You can get there from a ballot too.",
+  "int all_dry = !__any(drops != 0);": "Yes",
+  "int all_dry = !__any(drops);": "Yes",
+  "int all_dry = __any(drops != 0) == 0;": "Yes",
+  "int all_dry = __any(drops) == 0;": "Yes",
+  "int all_dry;\nall_dry = __all_sync(__activemask(), drops == 0);": "Yes",
+  "int all_dry;\nall_dry = __all(drops == 0);": "Yes",
+  "auto all_dry = __all(drops == 0);": "Yes",
+  "int all_dry = !__any(drops == 0);": "The call that asks for all",
+  "int all_dry = __any(drops != 0);": "That asks whether one lane",
+  "int all_dry = __any(drops == 0) == 0;": "The call that asks for all",
+  "int all_dry = !__all(drops == 0);": "The call that asks for all",
+  "int all_dry = __all(drops == 0) == 0;": "The call that asks for all",
+  "int all_dry = !__any(drops = 0);": "Two = signs",
+  "int all_dry = __any(drops != 0) != 0;": "That asks whether one lane",
+  "bool all_dry = __all(drops == 0);": "Make it an int.",
+  "int all_dry;\nall_dry = __any(drops == 0);": "That asks whether one lane",
+  "int all_dry = __any(drops > 0) == 0;": "The call that asks for all"
  },
  "int.hipify/paint-it-right": {
   "next_card = __shfl_down_sync(~0ull, card, 1);": "Yes",
@@ -432,7 +492,7 @@
   "next_card = __shfl_down_sync(0xFFFFFFFFFFFFFFFFull, card, 1);": "Yes",
   "next_card = __shfl_down_sync(~0ll, card, 1);": "That is 64 bits too. But a mask goes without a sign: ull",
   "next_card = __shfl_down_sync(-1ull, card, 1);": "Yes",
-  "next_card = __shfl_down_sync(__activemask(), card, 1);": "That is for those who are here.",
+  "next_card = __shfl_down_sync(__activemask(), card, 1);": "That asks who is here.",
   "unsigned long long all = ~0ull; next_card = __shfl_down_sync(all, card, 1);": "Yes",
   "next_card = __shfl_down_sync(\n    ~0ull, card, 1); // done": "Yes",
   "next_card = __shfl_down_sync(0xffffffff, card, 1);": "Those are 32 ones. A mask has 64 bits.",
@@ -450,7 +510,10 @@
   "next_card = __shfl_down_sync(0xfffffffffffffff, card, 1);": "Only the mask changes: ~ and a zero with 64 bits.",
   "next_card = __shfl_down_sync(64, card, 1);": "Only the mask changes: ~ and a zero with 64 bits.",
   "next_card = __shfl_down_sync(!0ull, card, 1);": "Only the mask changes: ~ and a zero with 64 bits.",
-  "next_card = __shfl_down_sync(0ull~, card, 1);": "Only the mask changes: ~ and a zero with 64 bits."
+  "next_card = __shfl_down_sync(0ull~, card, 1);": "Only the mask changes: ~ and a zero with 64 bits.",
+  "next_card = __shfl_down_sync(~0ul, card, 1);": "That has 64 bits on Linux and 32 on Windows.",
+  "next_card = __shfl_down_sync(~0UL, card, 1);": "That has 64 bits on Linux and 32 on Windows.",
+  "next_card = __shfl_down_sync(-1ll, card, 1);": "That is 64 bits too."
  },
  "int.properties/print-the-name": {
   "std::printf(\"%s\\n\", sheet.name);": "Yes",
@@ -480,7 +543,8 @@
   "std::printf(\"s\\n\", sheet.name);": "The pattern in quotes, a comma, the field.",
   "std::printf(sheet.name, \"%s\\n\");": "The pattern in quotes, a comma, the field.",
   "std::print(\"%s\\n\", sheet.name);": "The pattern in quotes, a comma, the field.",
-  "std::printf(\"%s\\n\", sheet.warpSize);": "The pattern in quotes, a comma, the field."
+  "std::printf(\"%s\\n\", sheet.warpSize);": "The pattern in quotes, a comma, the field.",
+  "std::puts(sheet.name);": "That prints too, new line and all."
  },
  "exp.and-or/loud-scarves": {
   "unsigned long long loud_scarves = scarves & drums;": "Yes",
@@ -540,11 +604,16 @@
   "int long_way = max(metres);": "The call for the largest, then the mask, then the number.",
   "long_way = __reduce_max_sync(~0ull, metres);": "It needs a type in front.",
   "int longway = __reduce_max_sync(~0ull, metres);": "The name is long_way.",
-  "float long_way = __reduce_max_sync(~0ull, metres);": "The call for the largest, then the mask, then the number.",
+  "float long_way = __reduce_max_sync(~0ull, metres);": "Make it an int.",
   "int long_way = __reduce_max_sync(~0, metres);": "Write ~0ull",
   "int long_way = __reduce_max_sync(~0u, metres);": "Write ~0ull",
   "int long_way = __all_sync(~0ull, metres);": "The call for the largest, then the mask, then the number.",
-  "int long_way = __reduce_max_sync(1ull, metres);": "The call for the largest, then the mask, then the number."
+  "int long_way = __reduce_max_sync(1ull, metres);": "The call for the largest, then the mask, then the number.",
+  "long long_way = __reduce_max_sync(~0ull, metres);": "Make it an int.",
+  "long long long_way = __reduce_max_sync(~0ull, metres);": "Make it an int.",
+  "unsigned long_way = __reduce_max_sync(~0ull, metres);": "Make it an int.",
+  "int long_way = __reduce_max_sync(~0ll, metres);": "Write ~0ull",
+  "int long_way = __reduce_max_sync(~0ul, metres);": "Write ~0ull"
  },
  "mas.hand-port/on-time": {
   "int on_time = __popcll(wake_up);": "Yes",
@@ -553,7 +622,7 @@
   "unsigned on_time = __popcll(wake_up);": "Yes",
   "const int on_time = __popcll(wake_up);": "Yes",
   "auto on_time = __popcll(wake_up);": "Yes",
-  "int on_time{__popcll(wake_up)};": "A whole number, and the call that counts ones in 64 bits.",
+  "int on_time{__popcll(wake_up)};": "Use = here",
   "int on_time(__popcll(wake_up));": "Yes",
   "int on_time;\non_time = __popcll(wake_up);": "Yes",
   "int on_time =\n    __popcll(wake_up);": "Yes",
@@ -565,14 +634,19 @@
   "int on_time = __ffsll(wake_up);": "That looks for the lowest lane.",
   "int on_time = __ffs(wake_up);": "That looks for the lowest lane.",
   "int on_time = __popcll(wake_up)": "One mark is missing at the very end.",
-  "int on_time = __popcll();": "A whole number, and the call that counts ones in 64 bits.",
+  "int on_time = __popcll();": "An int, and the call that counts ones in 64 bits.",
   "on_time = __popcll(wake_up);": "It needs a type in front.",
   "int on_time = wake_up;": "That is the mask itself.",
-  "int on_time = popcll(wake_up);": "A whole number, and the call that counts ones in 64 bits.",
+  "int on_time = popcll(wake_up);": "Two underscores in front",
   "int ontime = __popcll(wake_up);": "The name, letter for letter",
   "int on_time = __popcll(__ballot(wake_up));": "The vote is over.",
-  "int on_time = __popcll(on_time);": "A whole number, and the call that counts ones in 64 bits.",
+  "int on_time = __popcll(on_time);": "An int, and the call that counts ones in 64 bits.",
   "int on_time = __popcll(&wake_up);": "Hand over the mask",
-  "int on_time = __popcll(wake_up) - 1;": "A whole number, and the call that counts ones in 64 bits."
+  "int on_time = __popcll(wake_up) - 1;": "An int, and the call that counts ones in 64 bits.",
+  "int on_time = _popcll(wake_up);": "Two underscores in front",
+  "long on_time = __popcll(wake_up);": "Make it an int.",
+  "size_t on_time = __popcll(wake_up);": "Make it an int.",
+  "std::size_t on_time = __popcll(wake_up);": "Make it an int.",
+  "unsigned long long on_time = __popcll(wake_up);": "Make it an int."
  }
 }

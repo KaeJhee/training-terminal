@@ -224,7 +224,7 @@ id: mapped-memory
 term: mapped memory
 also: mapped
 section: intro.pinned
-def: Pinned memory of the host that also has an address for the GPU. A kernel can read it with no copy, over the road between the two.
+def: Pinned memory of the host that also has an address for the GPU. A kernel can use it with no copy, over the road between the two. On AMD, all memory from `hipHostMalloc` is like that, and `hipHostMallocMapped` says it out loud.
 example:
   // the kind to ask for
   unsigned int kind =

@@ -174,6 +174,7 @@ choose: When does an event get its time?
 choose: `took` holds 5 after `hipEventElapsedTime`. How long was that?
   ( ) 5 seconds | A GPU would be ashamed.
   (x) 5 milliseconds | Yes, five thousandths of a second.
+  ( ) 5 minutes | The drummers would go home.
 spot: Tim wants to time cheer, in drums. One marker is in the wrong stream.
   given:
     __global__ void cheer() {}
@@ -188,7 +189,7 @@ spot: Tim wants to time cheer, in drums. One marker is in the wrong stream.
         done, drums));
     }
   answer: 3
-  why: This one goes into stream 0. Both belong into the stream of the kernel.
+  why: This one goes into stream 0. Both belong in the stream of the kernel.
   because: danger
   fixed: hipEventRecord(go, drums));
 ```
@@ -241,6 +242,7 @@ fill: This tool is for other people's programs. It must leave the note alone.
   blank: hipPeekAtLastError | the call
   wrong: hipGetLastError => That one takes the note down.
   wrong: cudaPeekAtLastError => That is the CUDA name.
+  wrong: hipPeekAtLastError() => Only the name. The round brackets are there already.
   why: It looks and touches nothing.
 ```
 
@@ -278,7 +280,7 @@ step: Place 40 is there too, far outside this picture. A plain 1 has only the pl
 
 Why is it called a left shift, when the hat moves to the right? On paper, people write the smallest place of a number on the right. Our bench starts on the left. The bits do not mind.
 
-Each step doubles the worth, whatever number you move:
+Each step doubles the worth, as long as there is room. That goes for other numbers than 1, too:
 
 ```widget cell id=three-along
 title: Three places along
@@ -455,7 +457,7 @@ predict: The same two, with the other sign.
   why: 4, 2 and 1. The 2 counts once.
   miss: Take every part that is in at least one of them.
 choose: Which sign keeps only the lanes that are in both masks?
-  (x) & | Yes.
+  (x) & | Yes. A lane that is on one list only is left out.
   ( ) \| | That keeps the lanes of either list.
   ( ) && | That asks a question and answers with yes or no.
 ```
@@ -564,6 +566,7 @@ fill: Count the drummers in the mask.
     int before_me = [[1]](earlier);
   blank: __popcll | the call
   wrong: __popc => That one looks at 32 bits only.
+  wrong: popcll => Two underscores in front.
   why: It counts the ones in all 64 bits.
 ```
 
@@ -672,13 +675,13 @@ The field has the same name, but it is a plain number on the host.
 ```widget cell id=benches-in-use
 title: 64 to a bench
 code:
-  int stands = {{b:int 1..99=3}};
-  int full = {{f:int 0..9=1}};
-  int late = {{l:int 1..64=36}};
+  int stands = {{stands:int 1..99=3}};
+  int full = {{full:int 0..9=1}};
+  int late = {{late:int 1..64=36}};
   int fans = full * 64 + late;
   int one = (fans + 63) / 64;
   std::cout << stands * one;
-output: {{b * f + b}}
+output: {{stands * full + stands}}
 ```
 
 ```widget spot id=no-ticket
@@ -714,7 +717,7 @@ predict: Four blocks of 100 threads, waves of 64.
 
 ## Rows with a little air {#exp.pitch}
 
-This pitch has nothing to do with grass. Behind the south stand there is a long wall, and on it hangs a picture made of cards. 100 cards make one row. But each new row starts at the next post, because that is where the nails are. So there is a little air at the end of every row.
+This section is about a pitch, and it has nothing to do with grass. Behind the south stand there is a long wall, and on it hangs a picture made of cards. 100 cards make one row. But each new row starts at the next post, because that is where the nails are. So there is a little air at the end of every row.
 
 A GPU likes its pictures that way. It can often read a row faster when the row starts at a certain kind of address. `hipMallocPitch` makes such a picture, a [[pitched-memory|pitched]] one:
 

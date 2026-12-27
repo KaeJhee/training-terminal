@@ -25,7 +25,7 @@ step: The next job is one long letter. Which crew do you want? One fast writer. 
   tile letter "one job, line after line" new
 ```
 
-A computer has both crews. The [[cpu-gpu|CPU]] is its main chip. It has a few very fast workers, and your C++ programs have run there so far. The [[cpu-gpu|GPU]] is another chip, with thousands of slower ones. GPUs were first made for pictures. A picture has millions of points, and each point is a small sum of its own.
+A computer has both crews. The [[cpu-gpu|CPU]] is its main chip. It has a few very fast workers, and your C++ programs have run there so far. The [[cpu-gpu|GPU]] is another chip, or another part of the same one, with thousands of slower ones. GPUs were first made for pictures. A picture has millions of points, and each point is a small sum of its own.
 
 One worker of the GPU is called a [[thread]].
 
@@ -113,7 +113,7 @@ Why 0? The number says how far you walk from the start of the row. To reach the 
 
 ```widget scene id=the-row
 title: Five cards in a row
-step: Five cards, side by side. The first one stands at place 0.
+step: Another bench, with five cards. The first one stands at place 0.
   row cards 12!read 40 25 31 8
 step: cards[3] is three places further on. It holds 31.
   row cards 12 40 25 31!read 8
@@ -321,7 +321,7 @@ miss: From left to right: mark, void, name, ( ) and { }
 says: They are awake. Nobody knows what for.
 ```
 
-Now look at `dim_all` once more. Every thread writes to place 0. That makes one very dark card, and everybody else has done nothing. How does each thread find its own? You will know in <<sec:hip:beg.own-place>>.
+Now look at `dim_all` once more. Every thread writes to place 0. That makes one very dark card, and all the others are as white as before. How does each thread find its own? You will know in <<sec:hip:beg.own-place>>.
 
 You can now write the first line of a kernel, and say how often its body runs.
 
@@ -407,7 +407,7 @@ choose: What do all the blocks of a grid have in common?
 
 The club office has a window, a kettle and a microphone. From there, nobody can turn a card, however long the arm. But one sentence into the microphone, and the whole ground moves.
 
-A HIP program has two sides as well. The [[host-device|host]] is the CPU, the office. Your program starts there, and its ordinary lines run there. The [[host-device|device]] is the GPU, the ground. The kernels run there. A big GPU also has memory of its own, and chapter 2 is about that.
+A HIP program has two sides as well. The [[host-device|host]] is the CPU, the office. Your program starts there, and its ordinary lines run there. The [[host-device|device]] is the GPU, the ground. The kernels run there. Most big GPUs also have memory of their own, and chapter 2 is about that.
 
 One line on the host starts a kernel on the device. That is a [[launch-read|launch]]. Here is a kernel. Its work is left out, because we want to look at the launch.
 
@@ -541,6 +541,8 @@ step: And there are 3 blocks. That is the same for everybody, too.
 
 `blockIdx` is a small bundle of three numbers, called x, y and z. [[component|The dot]] picks one of them. Work on a picture can use two of them: across and down. Our cards lie in one long row, so we need only x. Forget the dot, and you hold the whole bundle. That is no number, so you cannot count with it.
 
+The next question has a `nullptr` in it. That is a pointer that points nowhere yet.
+
 ```widget spot id=no-dot
 title: A bundle in a sum
 prompt: Which line does the compiler refuse?
@@ -636,10 +638,10 @@ Where does this output come from? AMD's compiler has accepted the code. Then an 
 ```widget cell id=other-ticket
 title: Blocks of 8
 code:
-  int stand = {{b:int 0..99=2}};
-  int place = {{t:int 0..7=3}};
+  int stand = {{stand:int 0..99=2}};
+  int place = {{place:int 0..7=3}};
   std::cout << stand * 8 + place;
-output: {{8 * b + t}}
+output: {{8 * stand + place}}
 ```
 
 ```widget cell id=own-sum
@@ -708,13 +710,13 @@ spot: The cards get mixed up. Which line is to blame?
   code:
     int stand = blockIdx.x;
     int size = blockDim.x;
-    int my_card = stand
-        + threadIdx.x;
+    int my_card =
+        stand + threadIdx.x;
     cards[my_card] = 1;
-  answer: 3
+  answer: 4
   why: It skips one card a block, not a whole block.
   because: danger
-  fixed: int my_card = stand * size
+  fixed: stand * size + threadIdx.x;
 choose: What does a kernel with that line do?
   ( ) It stops with a message | It is a good sum.
   (x) Some cards get two owners, others none | Yes. Place 1 of block 0 and place 0 of block 1 both get card 1.

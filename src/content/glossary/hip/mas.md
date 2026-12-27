@@ -37,7 +37,7 @@ id: reduce-call
 term: __reduce_add_sync
 also: __reduce_max_sync, __reduce_min_sync
 section: mas.calls
-def: Adds up one number from each lane in the mask, and gives all of them the sum. It works on one wave. `max` and `min` find the largest and the smallest.
+def: Adds up one whole number from each lane in the mask, and gives all of them the sum. It works on one wave. `max` and `min` find the largest and the smallest.
 kind: item
 example:
   __device__ int all_day(int v) {

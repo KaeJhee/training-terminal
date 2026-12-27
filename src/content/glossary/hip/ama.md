@@ -2,7 +2,7 @@ id: bit
 term: bit
 also: bits, binary
 section: ama.bits
-def: A single switch, on or off. All numbers are made of them: an int has 32. From the right, the bits are worth 1, 2, 4, 8 and so on, and bits that are on add up.
+def: A single switch, on or off. All numbers are made of them: an `unsigned int` has 32. From the right, the bits are worth 1, 2, 4, 8 and so on, and bits that are on add up.
 example:
   // the first and the third bit
   int two_bits = 1 + 4;   // 5
@@ -131,7 +131,7 @@ id: page-prefetch
 term: prefetch
 also: hipMemPrefetchAsync, hipCpuDeviceId
 section: ama.managed
-def: Moves managed memory to one side before that side needs it. In this order: pointer, bytes, where to, stream.
+def: Moves managed memory to one side before that side needs it, if the driver can move pages. In this order: pointer, bytes, where to, stream.
 given:
   int* roar = nullptr;
   hipStream_t drums = nullptr;

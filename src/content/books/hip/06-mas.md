@@ -4,6 +4,28 @@ There is one till at the tea hut. Sixty-four people from one bench stand in fron
 
 That is what happens when every lane does an atomic on the same number, as in <<sec:hip:ama.atomics>>. The GPU does them one after the other. So send one lane, and let it ask for all the cups at once. This is called [[wave-aggregation|wave aggregation]].
 
+```widget scene id=one-trip
+title: Five cups in one go
+step: 40 cups are sold. Five lanes want one. Lane 1 is the lowest of them.
+  box next_cup int 40
+  row wish 0 1!read 0 1 1 0 1 1
+step: Lane 1 asks for five. The number goes up to 45, and the old 40 comes back.
+  box next_cup int 45 write
+  row wish 0 1 0 1 1 0 1 1
+  row start 0 40!new 0 0 0 0 0 0
+step: The shuffle passes the 40 along.
+  box next_cup int 45
+  row wish 0 1 0 1 1 0 1 1
+  row start 40!new 40!read 40!new 40!new 40!new 40!new 40!new 40!new
+step: Each thirsty lane counts the thirsty lanes below it.
+  row start 40 40 40 40 40 40 40 40
+  row before _ 0!new _ 1!new 2!new _ 3!new 4!new
+step: 40 plus that. Five cups, 40 to 44, and nobody has the same.
+  row start 40 40 40 40 40 40 40 40
+  row before _ 0 _ 1 2 _ 3 4
+  row my_cup _ 40!new _ 41!new 42!new _ 43!new 44!new
+```
+
 You have all the parts already. The list of the thirsty is a vote. How many there are is a count. Who goes is the lane from <<sec:hip:exp.leader>>. Who gets which cup is the number from <<sec:hip:exp.ranks>>:
 
 ```hip item id=tea-for-all
@@ -37,28 +59,6 @@ Follow it. The bench votes, and one lane is picked. That lane adds the number of
 
 An atomic gives back the old number. That is where our cups start. But only the lane that went knows it! So it tells the bench, and `__shfl` from <<sec:hip:int.shuffles>> does that. All lanes have to be there to hear it. So the line stands behind the `if`, not inside.
 
-```widget scene id=one-trip
-title: Five cups in one go
-step: 40 cups are sold. Five lanes want one. Lane 1 is the lowest of them.
-  box next_cup int 40
-  row wish 0 1!read 0 1 1 0 1 1
-step: Lane 1 asks for five. The number goes up to 45, and the old 40 comes back.
-  box next_cup int 45 write
-  row wish 0 1 0 1 1 0 1 1
-  row start 0 40!new 0 0 0 0 0 0
-step: The shuffle passes the 40 along.
-  box next_cup int 45
-  row wish 0 1 0 1 1 0 1 1
-  row start 40!new 40!read 40!new 40!new 40!new 40!new 40!new 40!new
-step: Each thirsty lane counts the thirsty lanes below it.
-  row start 40 40 40 40 40 40 40 40
-  row before _ 0!new _ 1!new 2!new _ 3!new 4!new
-step: 40 plus that. Five cups, 40 to 44, and nobody has the same.
-  row start 40 40 40 40 40 40 40 40
-  row before _ 0 _ 1 2 _ 3 4
-  row my_cup _ 40!new _ 41!new 42!new _ 43!new 44!new
-```
-
 ```widget spot id=nobody-told
 prompt: Four of the five lanes get the cups 1 to 4, sold long ago. Which line is wrong?
 given:
@@ -77,7 +77,7 @@ because: danger
 fixed: int cup = __shfl(start, first) + before_me;
 ```
 
-Not every kernel needs this. It pays when many lanes want the same number at the same time.
+Not every kernel needs this. It pays when many lanes want the same number at the same time. For a plain count, AMD's compiler often does this trick by itself. You still want to know it, for the cases that it does not see.
 
 You can now do one atomic where there were 64. <<qid:hip_mas_01>> asks for the whole trip.
 
@@ -86,15 +86,18 @@ choose: 40 lanes of one wave want a cup. How many atomics does the wave need now
   (x) 1 | Yes. It adds 40 in one go.
   ( ) 40 | That was the queue at the till.
   ( ) 64 | Not even the old way did that many.
-predict: The start is 100. Three thirsty lanes sit below me. This is my cup.
+choose: The old number is 100. Three thirsty lanes sit below me. Which cup is mine?
+  ( ) 100 | That one is for the lowest thirsty lane.
+  (x) 103 | Yes. 100, 101 and 102 are for the three before me.
+  ( ) 104 | Count the lanes before you, and not yourself.
+fill: Only the lane with the number `first` knows the start. Tell the whole bench.
+  given: int start = 0, first = 0;
   code:
-    std::cout << 100 + 3;
-  answer: 103
-  why: 100, 101 and 102 are for the three before me.
-choose: Who knows the start before the shuffle?
-  ( ) All lanes | They have a 0 there, all but one.
-  (x) Only the one that did the atomic | Yes. The old number came back to it alone.
-  ( ) Nobody | One lane went and asked.
+    start = [[1]](start, first);
+  blank: __shfl | the call
+  wrong: __shfl_down => That one reads further on. All lanes want the same one.
+  wrong: shfl => Two underscores in front.
+  why: Now the start of that one lane is in every lane.
 ```
 
 ## Running totals along the bench {#mas.scan}
@@ -161,6 +164,18 @@ step: Distance 4. Eight lanes are done in three rounds.
 
 ```widget spot id=counted-twice
 prompt: Lane 0 should show 1, and shows 64. Which line is wrong?
+given:
+  __global__ void add_up(int* ends);
+  int main() {
+    int* ends = nullptr;
+    HIP_CHECK(hipMallocManaged(
+        &ends, 8 * sizeof(int)));
+    add_up<<<1, 8>>>(ends);
+    HIP_CHECK(
+        hipDeviceSynchronize());
+    std::cout << ends[0];
+    HIP_CHECK(hipFree(ends));
+  }
 code:
   __global__ void add_up(
       int* ends) {
@@ -173,16 +188,6 @@ code:
       far *= 2;
     }
     ends[place] = sum;
-  }
-  int main() {
-    int* ends = nullptr;
-    HIP_CHECK(hipMallocManaged(
-      &ends, 8 * sizeof(int)));
-    add_up<<<1, 8>>>(ends);
-    HIP_CHECK(
-      hipDeviceSynchronize());
-    std::cout << ends[0];
-    HIP_CHECK(hipFree(ends));
   }
 output: 1
 answer: 8
@@ -222,21 +227,21 @@ You have added up by hand, round after round. That was good exercise. Now the ne
 ```hip item id=whole-bench
 __global__ void whole_bench(
     const int* metres,
-    const int* scarf, int* out) {
+    const int* scarf,
+    int* sums, int* same) {
   int place = threadIdx.x;
-  int all_day = __reduce_add_sync(
+  sums[place] = __reduce_add_sync(
       __activemask(),
       metres[place]);
   unsigned long long friends =
       __match_any_sync(
           __activemask(),
           scarf[place]);
-  out[place] =
-      all_day + __popcll(friends);
+  same[place] = __popcll(friends);
 }
 ```
 
-[[reduce-call|__reduce_add_sync]] adds up one number from each lane, and all lanes get the sum. Its sisters say `max` and `min` where it says `add`. As in <<sec:hip:int.votes>>, a mask comes first. `__activemask()` means the lanes that are here. In a full wave, `~0ull` will do as well. That is every place in the mask, and in a full wave there is somebody in each of them. A block of 8 threads fills only 8 places, so there you ask with `__activemask()`.
+[[reduce-call|__reduce_add_sync]] adds up one whole number from each lane, and all lanes get the sum. With a `float` it does not compile, unless you switch on more types. Its sisters say `max` and `min` where it says `add`. As in <<sec:hip:int.votes>>, a mask comes first. `__activemask()` means the lanes that are here. In a full wave, `~0ull` will do as well. That is every place in the mask, and in a full wave there is somebody in each of them. A block of 8 threads fills only 8 places, so there you ask with `__activemask()`.
 
 Mind who is in that sum. It is one wave, not the block, and not the whole launch. If your block has four waves, you get four sums. To add those up, you still need an atomic or the whiteboard.
 
@@ -263,7 +268,7 @@ step: Lane 3 is alone in green. One bit, its own.
 
 ```widget cell id=long-way
 given: int metres;
-task: Every lane of a full wave has its own whole number metres. Give all of them the largest one, in a whole number named long_way.
+task: Every lane of a full wave has its own whole number metres. Give all of them the largest one, in an int named long_way.
 ctx: fn __global__ void _q(int metres)
 start: int long_way =
 needs: __reduce_max_sync
@@ -279,10 +284,11 @@ reject: int long_way = __reduce_max_sync(metres, ~0ull); => mask is 64-bit
 reject: int long_way = __reduce_max_sync(~0ull, metres) => missing `;`
 coach: __reduce_add => That one adds. You want the largest.
 coach: __reduce_min => That is the smallest.
-coach: 0x[fF]+|~0u?\s*, => Write ~0ull for the full mask.
+coach: 0x[fF]+|~0([uUlL]|ll|LL|ul|UL|lu|LU)?\s*, => Write ~0ull for the full mask.
 coach: sync\s*\(\s*metres => A mask first.
 coach: ^(?![\s\S]*\blong_way\b) => The name is long_way.
-coach: ^\s*long => It needs a type in front.
+coach: ^\s*long_way => It needs a type in front.
+coach: ^\s*(unsigned|long|size_t|float|double)\b => Make it an int.
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: The call for the largest, then the mask, then the number.
 ```
@@ -307,6 +313,7 @@ fill: Which lanes have the same scarf as I have?
   blank: __match_any_sync | the call
   wrong: __ballot_sync => That asks yes or no, not which number.
   wrong: __reduce_add_sync => That one adds up.
+  wrong: match_any_sync => Two underscores in front.
   why: Same number, same mask.
 ```
 
@@ -656,7 +663,7 @@ choose: What does a launch do that asks for too much LDS?
 
 Mrs Okonkwo reads the handbook for stewards once more. The robot has been through it, and the cover looks splendid. On page 3 it still says "32 to a bench".
 
-You know from <<sec:hip:int.hipify>> what the robot leaves behind. The rest of the port is a [[hand-port|hand port]], and that rest is yours. Go through the kernel with five questions:
+You met the robot in <<sec:hip:int.hipify>>. What it cannot do is left to you, and that part is called the [[hand-port|hand port]]. Go through the kernel with five questions:
 
 - Is there a mask of eight f? The full one is `~0ull`.
 - Does a mask sit in an `unsigned int`? It needs `unsigned long long`.
@@ -698,11 +705,11 @@ __global__ void all_on_time(
 
 It says `~0ull` and lets the last lane write, so it wants full benches.
 
-The compiler finds the first of the five by itself. About the others it keeps quiet, unless you ask it for more warnings. Repair only the one it complains about, and the program builds, runs, and counts 32 lanes at most. That is worse than an error, because it looks fine. That is why you go through the list with a finger, like Mrs Okonkwo.
+The compiler finds the first of the five by itself, and it stops at `__ffs` with a 64-bit mask. About the rest it keeps quiet, unless you ask it for more warnings. Repair only what it complains about, and the program builds, runs, and counts 32 lanes at most. That is worse than an error, because it looks fine. That is why you go through the list with a finger, like Mrs Okonkwo.
 
 ```widget cell id=on-time
 given: unsigned long long wake_up;
-task: wake_up is the result of a ballot. Count its lanes, in a whole number named on_time.
+task: wake_up is the result of a ballot. Count its lanes, in an int named on_time.
 ctx: fn __global__ void _q(unsigned long long wake_up)
 start: int on_time =
 needs: __popcll
@@ -714,15 +721,18 @@ accept: int on_time = 0; on_time += __popcll(wake_up);
 reject: int on_time = __popc(wake_up); => missing `__popcll`
 reject: int on_time = __ffsll(wake_up); => missing `__popcll`
 reject: int on_time = __popcll(wake_up) => missing `;`
+coach: (^|[^_])_?popcll => Two underscores in front: __popcll
 coach: __popc\s*\( => That counts 32 bits. The mask has 64.
 coach: __ffs => That looks for the lowest lane. You want a count.
 coach: =\s*wake_up => That is the mask itself. Count its ones.
 coach: ^(?![\s\S]*\bon_time\b) => The name, letter for letter: on_time
+coach: ^\s*((std::)?size_t|(unsigned\s+)?long|float|double)\s => Make it an int.
 coach: ^\s*on_time => It needs a type in front.
+coach: on_time\s*\{ => Use = here, not { }.
 coach: ballot => The vote is over. wake_up is its result.
 coach: &\s*wake => Hand over the mask, not its address.
 coach: [^;]\s*$ => One mark is missing at the very end.
-miss: A whole number, and the call that counts ones in 64 bits.
+miss: An int, and the call that counts ones in 64 bits.
 ```
 
 You can now go through a port with a list, and put it right. <<qid:hip_mas_05>> gives you such a kernel.
@@ -757,7 +767,7 @@ choose: Which type holds the result of a ballot?
 
 Something has happened in Ditchwater. The referee blows his whistle, and everybody in the office looks up at the scoreboard. It is empty. The man with the numbers is still on the ladder.
 
-The host can look on while a kernel runs. For that you need memory that both can use, made with `hipHostMallocMapped`, as in <<sec:hip:intro.pinned>>. Our kernel puts its results there. Then it raises a [[publish-flag|flag]], a number that says "ready". The office watches the flag. When it goes up, it reads the results.
+The host can look on while a kernel runs. For that you need memory that both can use. We ask for it with `hipHostMallocMapped`, as in <<sec:hip:intro.pinned>>. Our kernel puts its results there. Then it raises a [[publish-flag|flag]], a number that says "ready". The office watches the flag. When it goes up, it reads the results.
 
 But a GPU does not promise that others see your writes in the order in which you made them. The flag may be up there first. So you put a [[memory-fence|fence]] in between. What a thread wrote before its fence is there for others before the things that it writes after it.
 
@@ -781,6 +791,8 @@ It takes three steps for one block:
 - One thread raises the flag. `atomicExch` is an atomic that puts a new number in the place of the old one.
 
 What ends in [[system-scope|_system]] counts for the host too. Plain `__threadfence()` is only for the threads of this GPU.
+
+The office has a duty as well: it must look at the flag afresh each time. In a plain loop on `*h_ready`, the compiler may read the number once and keep it. So the office reads it with an atomic load, a read that no compiler may skip.
 
 ```widget scene id=scoreboard-then-whistle
 title: Nobody whistles too early

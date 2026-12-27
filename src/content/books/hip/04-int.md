@@ -2,7 +2,7 @@
 
 Tim has filled the whiteboard of his stand, and now he writes on the wall. How much fits on a board?
 
-On `gfx942`, one block may use up to 64 KiB of LDS. A KiB is 1,024 bytes, so that is 65,536 bytes. AMD's papers call a block a workgroup. This is your [[lds-budget|LDS budget]]. Divide it by the bytes of one number, and you know what fits.
+On `gfx942`, one block may use up to 64 KiB of LDS. A KiB is 1,024 bytes, so that is 65,536 bytes. This is your [[lds-budget|LDS budget]]. Divide it by the bytes of one number, and you know what fits. (AMD's papers call a block a workgroup.)
 
 ```hip item id=quarter-board
 __global__ void quarter() {
@@ -146,16 +146,19 @@ accept: int next_card = __shfl_down(card, 1, warpSize);
 accept: int next_card = __shfl_down_sync(__activemask(), card, 1);
 accept: int next_card = __shfl_down_sync(~0ull, card, 1);
 accept: int next_card; next_card = __shfl_down(card, 1);
+accept: auto next_card = __shfl_down(card, 1);
 reject: int next_card = __shfl_up(card, 1); => structure mismatch
 reject: int next_card = __shfl(card, 1); => structure mismatch
 reject: int next_card = __shfl_down(card); => structure mismatch
 reject: int next_card = __shfl_down(1, card); => structure mismatch
 reject: int next_card = __shfl_down(card, 1) => missing `;`
+coach: ^(?![\s\S]*\bnext_card\b) => Letter for letter: next_card
 coach: _up => Up brings the card of the lane before you.
 coach: __shfl\s*\([^,]*,\s*1\s*\) => That reads lane 1, whoever asks.
 coach: (^|[^_])_?shfl => Two underscores in front: __shfl
 coach: \(\s*1 => First the value, then the distance.
 coach: ^\s*next_card => Its type comes first.
+coach: ^\s*(unsigned|long|float|double)\b => Make it an int.
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: The call that reads further on: the value, then how far.
 ```
@@ -163,15 +166,16 @@ miss: The call that reads further on: the value, then how far.
 You can now read a value from another lane, and send one to all. That is <<qid:hip_int_09>>.
 
 ```checkpoint
-predict: Eight lanes hold these cards. Lane 2 calls `__shfl_down(card, 3)`. What does it get?
+predict: Eight lanes hold these cards. Lane 6 calls `__shfl_down(card, 3)`. What does it get?
   code:
     int cards[8] = {10, 11, 12, 13,
                     14, 15, 16, 17};
-    int lane_no = 2;
-    std::cout << cards[lane_no + 3];
-  answer: 15
-  why: Three places on from lane 2 is lane 5.
-  miss: Start at lane 2, and go three lanes on.
+    int from = 6 + 3;
+    if (from > 7) { from = 6; }
+    std::cout << cards[from];
+  answer: 16
+  why: Nobody sits three places on, so lane 6 gets its own card back.
+  miss: Is anybody there, three places on from lane 6?
 choose: What does `__shfl(v, 0)` give to each lane?
   ( ) Its own value | Only lane 0 gets its own.
   (x) The value of lane 0 | Yes. All of them read the same lane.
@@ -258,7 +262,7 @@ predict: Waves of 64. What is the first distance?
 choose: Which lane has the whole sum in the end?
   (x) Lane 0 | Yes. The values move down, to lane 0.
   ( ) The last lane | Nobody sends anything up there.
-  ( ) All of them | Only lane 0. For the others you would need a broadcast.
+  ( ) All of them | Only lane 0. The others have not heard it yet.
 spot: On `gfx942`, this adds up only half of the wave. Which line is to blame?
   given: float roar = 0;
   code:
@@ -341,7 +345,7 @@ step: Then all 16 hear the same number.
 ```
 
 ```widget cell id=all-dry
-task: Each lane has an int drops. In one line, make an int all_dry: do all active lanes have 0 drops?
+task: Each lane has an int drops. In one line, make an int all_dry with the call that asks for all: do all active lanes have 0 drops?
 given: int drops;
 ctx: fn __global__ void _q(int drops)
 start: int all_dry =
@@ -351,18 +355,31 @@ key:
 accept: int all_dry = __all(drops == 0);
 accept: int all_dry = !__any_sync(__activemask(), drops != 0);
 accept: int all_dry = __all_sync(__activemask(), drops == 0) != 0;
+accept: int all_dry = !__any(drops != 0);
+accept: int all_dry = !__any(drops);
+accept: int all_dry = __any(drops != 0) == 0;
+accept: int all_dry = __any(drops) == 0;
+accept: int all_dry = __any_sync(__activemask(), drops != 0) == 0;
+accept: int all_dry; all_dry = __all_sync(__activemask(), drops == 0);
+accept: int all_dry; all_dry = __all(drops == 0);
+accept: auto all_dry = __all_sync(__activemask(), drops == 0);
+accept: auto all_dry = __all(drops == 0);
 reject: int all_dry = __any_sync(__activemask(), drops == 0); => structure mismatch
+reject: int all_dry = !__any(drops == 0); => structure mismatch
+reject: int all_dry = __any(drops != 0); => structure mismatch
 reject: int all_dry = __all_sync(drops == 0); => lane mask is 64-bit
 reject: int all_dry = __all_sync(drops == 0, __activemask()); => lane mask is 64-bit
 reject: int all_dry = __all_sync(__activemask, drops == 0); => structure mismatch
 reject: int all_dry = __all_sync(__activemask(), drops = 0); => structure mismatch
 reject: int all_dry = __all_sync(__activemask(), drops == 0) => missing `;`
-coach: ^(?!.*!)[\s\S]*__any => That asks whether one lane says yes. We want all.
+coach: ~0|0x[fF] => That asks the lanes that sit out, too. __activemask() names those that are here.
+coach: ^(?![\s\S]*(!\s*__any|\)\s*==\s*0\s*;|0\s*==\s*__any))[\s\S]*__any => That asks whether one lane says yes. We want all.
 coach: activemask\s*(,|\)) => It is a call: __activemask()
-coach: __ballot => A ballot gives a mask, not a yes or no.
+coach: __ballot => You can get there from a ballot too. Here, take the call that asks for all.
 coach: drops\s*=\s*0 => Two = signs ask, one stores.
 coach: _sync\s*\(\s*drops => The mask comes first.
 coach: __syncthreads => That asks the whole block. We want the wave.
+coach: ^\s*(bool|unsigned|long|float)\b => Make it an int.
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: The call that asks for all: the mask, then the question.
 ```
@@ -373,7 +390,7 @@ You can now ask a wave and a block. Try <<qid:hip_int_04>> and <<qid:hip_int_05>
 choose: Who answers in `__syncthreads_count`?
   ( ) The lanes of a wave | That would be a ballot, or a vote.
   (x) Every thread of the block | Yes. And all of them wait for the last.
-  ( ) Every thread of the launch | No call in a kernel waits for the other blocks.
+  ( ) Every thread of the launch | This barrier ends where the block ends.
 choose: Five lanes say yes. What does `__any_sync` give?
   ( ) 5, always | It does not count.
   (x) Some number that is not 0 | Yes. More than that nobody promises.
@@ -386,6 +403,7 @@ fill: Ask whether all lanes say yes.
   blank: __all_sync | the call
   wrong: __any_sync => One lane is enough for that one.
   wrong: __all => That one takes no mask. Its longer name does.
+  wrong: all_sync => Two underscores in front.
   why: all for the question, _sync for the mask in front.
 ```
 
@@ -427,13 +445,18 @@ step: Distance 1. Neighbours trade and add. Now everybody has 10.
 
 ```widget predict id=who-is-my-partner
 title: Find the partner
-prompt: Groups of 8, distance 4. Lane 5 is in the upper half. Who is its partner?
+prompt: Groups of 8, distance 4. Who is the partner of lane 5?
 code:
-  std::cout << 5 - 4;
+  int lane_no = 5;
+  if (lane_no % 8 < 4) {
+    std::cout << lane_no + 4;
+  } else {
+    std::cout << lane_no - 4;
+  }
 option: 9
   why: That would be up. But lane 5 is in the upper half, so it looks down.
 option: 1 (x)
-  why: Yes. And the partner of lane 1 is lane 5.
+  why: Yes. Lane 5 is in the upper half. And the partner of lane 1 is lane 5.
 option: 4
   why: That is a neighbour. This round goes 4 places.
 ```
@@ -443,16 +466,18 @@ The price is the same: six rounds for 64 lanes, and a full wave.
 You can now give every lane the full sum.
 
 ```checkpoint
-predict: Groups of 4, distance 2. Lane 6 is in the upper half of its group. Who is its partner?
-  code:
-    std::cout << 6 - 2;
-  answer: 4
-  why: The group is 4, 5, 6 and 7. Lane 6 looks two places down.
-  miss: Two places down from lane 6.
 choose: What is different from the loop with `__shfl_down`?
   ( ) It needs fewer rounds | Still six for 64 lanes.
   (x) In the end every lane has the sum, not only lane 0 | Yes. Trading serves both partners.
   ( ) It adds up the whole block | A shuffle never leaves its wave.
+fill: Each lane adds the number of its partner.
+  given: float roar = 1;
+  code:
+    roar += [[1]](
+        __activemask(), roar, 1);
+  blank: __shfl_xor_sync | the call
+  wrong: __shfl_down_sync => That one only reads further on.
+  why: Both partners read from each other.
 ```
 
 ## What the robot leaves behind {#int.hipify}
@@ -536,7 +561,7 @@ fixed: row[place] = place % warpSize;
 ```
 
 ```widget cell id=paint-it-right
-task: Write this line again, with the mask for all lanes of a full wave: next_card = __shfl_down_sync(0xffffffff, card, 1);
+task: Write this line again. Its mask should be an unsigned number with all 64 bits on: next_card = __shfl_down_sync(0xffffffff, card, 1);
 given: float card, next_card;
 ctx: fn __device__ void _q(float card, float next_card)
 start: next_card =
@@ -551,8 +576,9 @@ reject: next_card = __shfl_down_sync(0ull, card, 1); => sets no lanes
 reject: next_card = __shfl_down_sync(card, 1); => lane mask is 64-bit
 reject: next_card = __shfl_down_sync(~0ull, card, 1) => missing `;`
 coach: 0xf{8}\s*, => Those are 32 ones. A mask has 64 bits.
-coach: activemask => That is for those who are here.
-coach: ~0(ll|LL)\s*, => That is 64 bits too. But a mask goes without a sign: ull
+coach: activemask => That asks who is here. We want a number with all 64 bits on.
+coach: ~0(ul|UL|lu|LU)\s*[,)] => That has 64 bits on Linux and 32 on Windows. Take ull.
+coach: (~0|-1)(ll|LL)\s*, => That is 64 bits too. But a mask goes without a sign: ull
 coach: _down\s*\( => Keep the _sync at the end of the name.
 coach: \(\s*0(ull)?\s*, => That is all lanes off. Which sign turns them on?
 coach: ~0(?!ull|ul{2}|ULL) => A plain 0 has only 32 bits. Put ull behind it.
@@ -576,17 +602,18 @@ fill: Every lane of a full wave takes part.
   code:
     v = __shfl_down_sync(
         [[1]], v, 4);
-  blank: ~0ull or __activemask() | the mask
+  blank: ~0ull or __activemask() or ~0ULL or ~0ll or 0xffffffffffffffff or 0xffffffffffffffffull | the mask
   wrong: 0xffffffff => Those are 32 ones. The compiler refuses them.
   wrong: ~0 => A plain 0 has 32 bits. It needs ull behind it.
-  why: All 64 bits are on.
+  wrong: ~0ul => That has 64 bits on Linux and 32 on Windows. Take ull.
+  why: In a full wave, each of these has all 64 bits on: ~0ull, __activemask() and sixteen f.
 ```
 
 ## Old names and new names {#int.renamed}
 
 The tea hut has a new name. It is now called Refreshments. If you ask for the tea hut, people still send you to the right place. But no new sign says it.
 
-Names in HIP have such a history too. In <<sec:hip:intro.memory>>, a new prefix was enough. Sometimes the plain swap exists, and AMD has a better name all the same:
+Names in HIP have such a history too. In <<sec:hip:intro.memory>>, a new prefix was enough. Sometimes the plain swap exists, and AMD has a better name all the same. Take `cudaMallocHost`. What does new HIP code say? Make a guess before you look:
 
 ```widget scene id=phone-book
 title: Which name should new code use?
@@ -642,7 +669,7 @@ You can now pick the name for new code, and react to one error. That is <<qid:hi
 ```checkpoint
 choose: There is no room left. Which name does new code compare with?
   ( ) hipErrorMemoryAllocation | It compiles, and it is the old name.
-  (x) hipErrorOutOfMemory | Yes.
+  (x) hipErrorOutOfMemory | Yes. It says in plain words what is wrong.
   ( ) cudaErrorMemoryAllocation | HIP does not know that one.
 choose: What does deprecated mean?
   ( ) It no longer compiles | It does. That is why old code still works.
@@ -740,6 +767,7 @@ reject: std::printf("%s", sheet.name); => structure mismatch
 reject: std::printf(sheet.name); => structure mismatch
 reject: std::printf("%s\n", name); => structure mismatch
 reject: std::printf("%s\n", sheet.name) => missing `;`
+coach: puts => That prints too, new line and all. This time, take std::printf.
 coach: %d => %d is for whole numbers. This is a text.
 coach: cout => That prints too. This time, take std::printf.
 coach: ^(?![\s\S]*\\n) => The new line is missing: \n

@@ -111,6 +111,8 @@ key:
   HIP_CHECK(hipMalloc(&d_metres,
       n * sizeof(int)));
 accept: HIP_CHECK(hipMalloc(&d_metres, sizeof(int) * n));
+accept: hipError_t news = hipMalloc(&d_metres, n * sizeof(int)); HIP_CHECK(news);
+free: news
 reject: HIP_CHECK(hipMalloc(d_metres, n * sizeof(int))); => structure mismatch
 reject: HIP_CHECK(hipMalloc(&d_metres, n)); => size is in bytes
 reject: HIP_CHECK(hipMalloc(&d_metres, n * sizeof(float))); => structure mismatch
@@ -334,6 +336,11 @@ key:
       h_loud, d_loud, bytes,
       hipMemcpyDeviceToHost));
 accept: HIP_CHECK(hipMemcpy(&h_loud[0], &d_loud[0], bytes, hipMemcpyDeviceToHost));
+accept: HIP_CHECK(hipMemcpy(&h_loud[0], d_loud, bytes, hipMemcpyDeviceToHost));
+accept: HIP_CHECK(hipMemcpy(h_loud, &d_loud[0], bytes, hipMemcpyDeviceToHost));
+accept: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDefault));
+accept: hipError_t news = hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost); HIP_CHECK(news);
+free: news
 reject: HIP_CHECK(hipMemcpy(d_loud, h_loud, bytes, hipMemcpyDeviceToHost)); => host pointer first
 reject: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyHostToDevice)); => structure mismatch
 reject: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes)); => structure mismatch
@@ -342,9 +349,9 @@ reject: HIP_CHECK(hipMemcpy(h_loud, d_loud, bytes, hipMemcpyDeviceToHost)) => mi
 coach: cuda => This is HIP: hip, not cuda.
 coach: ^\s*h_loud\s*= => That copies the pointer only.
 coach: ^(?![\s\S]*HIP_CHECK) => HIP_CHECK( ) goes around it.
-coach: hipMemcpy\s*\(\s*d_loud => Where to comes first.
+coach: hipMemcpy\s*\(\s*&?d_loud => Where to comes first.
 coach: HostToDevice => That is the way there. We want the way back.
-coach: & => No & here.
+coach: &\s*[hd]_loud\s*[,)] => No & here.
 coach: sizeof => bytes is in bytes already.
 coach: [^y]DeviceToHost => In full: hipMemcpyDeviceToHost
 coach: bytes\s*\) => The direction is missing.
@@ -369,8 +376,9 @@ fill: The way back to the host.
   blank: hipMemcpyDeviceToHost | the direction
   wrong: hipMemcpyHostToDevice => That is the way there.
   wrong: DeviceToHost => It needs its full name, with hipMemcpy in front.
+  wrong: hipMemcpyDefault => That works too: HIP looks for itself. Here, write the direction.
   why: From the device to the host.
-spot: Tim wants to send h_loud to the GPU.
+spot: Tim wants to send h_loud to the GPU. Which line is wrong?
   given:
     float* h_loud = nullptr;
     float* d_loud = nullptr;
@@ -440,7 +448,7 @@ answer: 3
 why: half_of was built for the GPU only. This line runs on the host.
 ```
 
-The words say where a function can run. They do not move anything to the other side. If the office calls `later`, the CPU works it out. If a thread calls it, the thread does.
+The words say where a function can run. They do not move anything to the other side. When the office uses this helper, the CPU works it out. When a thread uses it, the thread does.
 
 You can now write a helper for kernels, and one that serves both sides.
 
@@ -482,14 +490,14 @@ Add one less than the size of a block, then divide. If there is a rest, however 
 ```widget cell id=how-many-stands
 title: Some full stands, and some late fans
 code:
-  int full = {{f:int 0..99=3}};
-  int late = {{l:int 1..256=232}};
+  int full = {{full:int 0..99=3}};
+  int late = {{late:int 1..256=232}};
   int n = full * 256 + late;
   std::cout << (n + 255) / 256;
-output: {{f + 1}}
+output: {{full + 1}}
 ```
 
-Set `late` to 1. One late fan, and you open a whole stand.
+Set `late` to 1. One late fan, and you open a whole stand. With nobody late, there would be 768 people. Then the sum is 1023 / 256, and three stands are enough.
 
 ### The empty places
 
@@ -540,7 +548,7 @@ because: danger
 fixed: if (my_card < n) out[my_card] = 1;
 ```
 
-You can now open enough blocks, and keep the empty places quiet. With that and the last section, you are ready for <<qid:hip_intro_09>>.
+You can now open enough blocks, and keep the empty places quiet. With that and <<sec:hip:intro.helpers>>, you are ready for <<qid:hip_intro_09>>.
 
 ```checkpoint
 predict: 600 numbers, blocks of 256. How many blocks?
@@ -573,7 +581,7 @@ spot: The row has n numbers. Which line lets one thread too many in?
 
 There is a short way to ask for tea at the Bowl, and there is the form. The form has a box for everything, and you fill in every box, even if you want neither milk nor sugar.
 
-You know the short way to launch. HIP also has a form, the [[launch-macro|macro]] `hipLaunchKernelGGL`. You will see it often in code that came from CUDA, because AMD's tool for porting writes it.
+You know the short way to launch. HIP also has a form, the [[launch-macro|macro]] `hipLaunchKernelGGL`. You will see it often in code that came from CUDA. AMD's tool for porting can write it, if you ask it to.
 
 Here is our kernel once more, without its work, and the form filled in:
 
@@ -600,7 +608,7 @@ Next come the two zeros. The first says 0 extra bytes for each block; chapter 3 
 
 A stream is a queue. What you put in one stream runs in that order. You can make streams of your own, and chapter 3 does. A `0` means the default stream, which is always there. All our launches and copies have used it so far.
 
-Last come the things that the kernel gets, one after the other. Do not leave out the zeros. The form counts its places from the left, so it would take `d_shade` for the extra bytes.
+Last come the things that the kernel gets, one after the other. Do not leave out the zeros. The form counts its places from the left, so it would take `d_shade` for the extra bytes. The compiler stops you there.
 
 ```widget scene id=form
 title: The same launch, twice
@@ -735,7 +743,7 @@ step: The kernel is done, and the host goes on.
 So the [[launch-check-order|order]] is launch, ask, wait. Do not wait after every launch, though. The office would do little else. Wait when the host needs the result.
 
 ```widget spot id=old-news
-prompt: Tim wants to check the launch. Which line reads old news?
+prompt: Tim asked before the launch. Which line should ask again?
 given: __global__ void cheer() {}
 code:
   hipError_t news =
@@ -744,6 +752,7 @@ code:
   HIP_CHECK(news);
 answer: 4
 why: That news is from before the launch. Ask again, behind it.
+why 2: That is Tim's early question.
 because: danger
 fixed: HIP_CHECK(hipGetLastError());
 ```
@@ -765,6 +774,7 @@ fill: Hold the host until the GPU is done.
   blank: hipDeviceSynchronize | the call
   wrong: hipGetLastError => That one asks. It does not wait.
   wrong: cudaDeviceSynchronize => That is the CUDA name.
+  wrong: hipDeviceSynchronize() => Only the name. The round brackets are there already.
   why: It waits for all the work on the GPU, then reports.
 ```
 
@@ -808,7 +818,7 @@ HIP_CHECK(hipHostMalloc(
 HIP_CHECK(hipHostFree(h_heads));
 ```
 
-The last value says which kind you want. This one is the ordinary kind. Another kind is [[mapped-memory|mapped]]: the GPU gets an address for the row, and a kernel can use it with no copy at all. It then reads the host's memory over the road between the two. Its name ends in `Mapped`.
+The last value says which kind you want. This one is the ordinary kind. On AMD, the GPU gets an address for the row as well. So a kernel can use it with no copy at all, and reads the host's memory over the road between the two. Such memory is called [[mapped-memory|mapped]]. There is also a kind whose name ends in `Mapped`. It says out loud that you want this.
 
 Coming from CUDA: `cudaHostAlloc` has two names here. `hipHostAlloc` works too, but this book says `hipHostMalloc`.
 
@@ -840,6 +850,8 @@ key:
       hipHostMallocDefault));
 accept: HIP_CHECK(hipHostMalloc(&h_loud, sizeof(float) * n, hipHostMallocDefault));
 accept: HIP_CHECK(hipHostAlloc(&h_loud, n * sizeof(float), hipHostMallocDefault));
+accept: hipError_t news = hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault); HIP_CHECK(news);
+free: news
 reject: HIP_CHECK(hipHostMalloc(h_loud, n * sizeof(float), hipHostMallocDefault)); => structure mismatch
 reject: HIP_CHECK(hipHostMalloc(&h_loud, n, hipHostMallocDefault)); => size is in bytes
 reject: HIP_CHECK(hipMalloc(&h_loud, n * sizeof(float))); => structure mismatch
@@ -847,7 +859,8 @@ reject: HIP_CHECK(hipHostMalloc(&h_loud, n * sizeof(float))); => has 2 arguments
 reject: HIP_CHECK(hipHostMalloc(&h_loud, n * sizeof(float), hipHostMallocDefault)) => missing `;`
 coach: cuda => This is HIP: hipHostMalloc
 coach: ^(?![\s\S]*HIP_CHECK) => HIP_CHECK( ) goes around it.
-coach: hipMalloc => That is room on the GPU.
+coach: hipMallocHost => An old name. This book says hipHostMalloc, and gives the kind.
+coach: hipMalloc\s*\( => That is room on the GPU.
 coach: hipHostMalloc\s*\(\s*h_loud => The call needs the address of it: &
 coach: \b4\b => Write the 4 as sizeof(float).
 coach: ^(?![\s\S]*sizeof) => That counts floats. The call wants bytes.
@@ -931,6 +944,8 @@ key:
   int lane_no =
       threadIdx.x % warpSize;
 accept: int lane_no = threadIdx.x - threadIdx.x / warpSize * warpSize;
+accept: int lane_no = threadIdx.x - warpSize * (threadIdx.x / warpSize);
+accept: int lane_no = threadIdx.x & (warpSize - 1);
 reject: int lane_no = threadIdx.x / warpSize; => structure mismatch
 reject: int lane_no = threadIdx.x % 64; => hard-coded wave size
 reject: int lane_no = threadIdx % warpSize; => structure mismatch
@@ -939,12 +954,13 @@ reject: lane_no = threadIdx.x % warpSize; => structure mismatch
 reject: int lane_no = threadIdx.x % warpSize => missing `;`
 coach: ^(?![\s\S]*\blane_no\b) => Letter for letter: lane_no
 coach: warpsize => A capital S: warpSize
-coach: \b(64|32)\b => Write the name, not the number.
+coach: \b(6[34]|3[12])\b => Write the name, not the number.
 coach: / => That counts waves. We want the rest.
 coach: Idx(?!\.) => It needs its .x
 coach: blockIdx => The lane counts inside the block.
 coach: warpSize\s*% => The other way round.
 coach: ^\s*lane_no => Its type comes first.
+coach: ^\s*(auto|unsigned|long|size_t|float)\b => Make it an int.
 coach: [^;]\s*$ => One mark is missing at the very end.
 miss: My place in the block, the sign for the rest, the size of a wave.
 ```
