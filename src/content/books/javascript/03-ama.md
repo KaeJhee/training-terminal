@@ -639,8 +639,7 @@ step: 7 stays behind as well, and 8 passes.
   row sea 4 8!new
 step: Two rooms with a view.
   row rooms 3 4 7 8
-  row sea 4 8!read
-  screen 8
+  row sea 4 8
 ```
 
 So the two are not hard to tell apart. With `map` you get as many as before, and they may look different. With `filter` they look the same, and there may be fewer.
