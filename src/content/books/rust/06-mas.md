@@ -1042,7 +1042,7 @@ accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| *n * *p + 1).
 accept: let bill: i32 = many.iter().zip(&price).map(|(n, p)| n * p + 1).sum();
 accept: let bill: i32 = many.iter().zip(price).map(|(n, p)| n * p + 1).sum();
 accept: let bill: i32 = price.iter().zip(many.iter()).map(|(p, n)| n * p + 1).sum();
-accept: let both = many.iter().zip(price.iter()); let bill: i32 = both.map(|(n, p)| n * p + 1).sum();
+accept: let both: _ = many.iter().zip(price.iter()); let bill: i32 = both.map(|(n, p)| n * p + 1).sum();
 accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| p * n + 1).sum();
 accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| 1 + n * p).sum();
 accept: let bill: i32 = many.iter().zip(price.iter()).map(|(n, p)| *n * *p + 1).sum();

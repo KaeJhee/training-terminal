@@ -1055,7 +1055,7 @@ accept: let kilos: f64 = catch.iter().sum::<f64>();
 accept: let kilos: f64 = catch.iter().copied().sum();
 accept: let kilos: f64 = catch.iter().cloned().sum();
 accept: let kilos: f64 = catch.into_iter().sum();
-accept: let walk = catch.iter(); let kilos: f64 = walk.sum();
+accept: let walk: _ = catch.iter(); let kilos: f64 = walk.sum();
 free: walk
 reject: let kilos = catch.iter().sum(); => needs its type here
 reject: let kilos: i32 = catch.iter().sum(); => should be `f64`
