@@ -9,16 +9,17 @@
   "host-device": []
  },
  "beg.rows": {
-  "data-row": ["last-place"]
+  "data-row": ["last-place", "fixed-row"]
  },
  "beg.pointers": {
-  "pointer": []
+  "pointer": [],
+  "const-pointer": []
  },
  "beg.kernel": {
   "kernel": [],
   "global": []
  },
- "beg.teams": {
+ "beg.blocks": {
   "block": [],
   "grid": []
  },
@@ -67,9 +68,6 @@
   "bounds-check": [],
   "early-return": []
  },
- "ama.several-rows": {
-  "const-pointer": []
- },
  "ama.bytes": {
   "byte": ["byte-count"],
   "unsigned-int": []
@@ -101,7 +99,7 @@
   "column-bias": []
  },
  "int.shared": {
-  "shared-memory": ["fixed-row"],
+  "shared-memory": [],
   "memory-kinds": []
  },
  "int.barrier": {
@@ -123,8 +121,7 @@
  },
  "int.banks": {
   "warp": [],
-  "bank-conflict": [],
-  "transpose": []
+  "bank-conflict": []
  },
  "int.strides": {
   "grid-stride": []
@@ -149,9 +146,11 @@
   "pinned-memory": []
  },
  "exp.occupancy": {
-  "occupancy": ["block-size-helper"],
+  "occupancy": ["block-size-helper @ exp.block-bounds"],
   "multiprocessor": [],
-  "register": [],
+  "register": []
+ },
+ "exp.block-bounds": {
   "launch-bounds": []
  },
  "exp.timing": {

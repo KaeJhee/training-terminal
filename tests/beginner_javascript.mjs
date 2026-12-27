@@ -40,9 +40,10 @@ async function output(code) {
   return m ? { shown: JSON.parse(m[1]), error: '' } : { shown: '', error: r.detail || '' };
 }
 
-/** Runs `code`; a comment after console.log says what that line shows. */
-async function commented(code, at) {
+/** Runs `code`; a comment after console.log says what that line shows. `stops`: a phrase of the message it must stop with. */
+async function commented(code, at, stops = '') {
   const { shown, error } = await output(code);
+  if (stops) return error.includes(stops) ? [] : [`[E94] ${at}: must stop with ${JSON.stringify(stops)}, got ${error || 'no error'}`];
   if (error) return [`[E94] ${at}: ${error}`];
   const shows = shown.split('\n'), logs = code.split('\n').filter((l) => /^console\.log\(/.test(l));
   if (logs.length && logs.length !== shows.length) return [`[E94] ${at}: ${logs.length} lines show something, the screen has ${shows.length}`];
@@ -51,7 +52,7 @@ async function commented(code, at) {
 
 const pageCode = (text) => text.split('\n').filter((l) => l.startsWith('      ')).map((l) => l.trim()).filter((l) => CODE.test(l));
 const examples = (text) => text.split(/^(?=id:)/m).filter((e) => e.startsWith('id:'))
-  .map((e) => [/^id: *(.*)$/m.exec(e)[1], ((/^example:\n((?: {2}.*\n?)+)/m.exec(e) || [])[1] || '').replace(/^ {2}/gm, '').trimEnd()]);
+  .map((e) => [/^id: *(.*)$/m.exec(e)[1], ((/^example:\n((?: {2}.*\n?)+)/m.exec(e) || [])[1] || '').replace(/^ {2}/gm, '').trimEnd(), (/^error: *(.*)$/m.exec(e) || ['', ''])[1].trim()]);
 const textFor = (item, input) => (item.fmt === 'write' ? G.coachText(item, input) : G.grade(item, input, { lang: 'javascript', step: 0, misses: 0 }).detail);
 
 function load() {
@@ -74,7 +75,7 @@ async function check(d) {
   }
   const shown = examples(d.glossary);
   if (shown.length < 15) out.push(`[E94] only ${shown.length} glossary entries were read`);
-  for (const [id, code] of shown) out.push(...await commented(code, `glossary ${id}`));
+  for (const [id, code, stops] of shown) out.push(...await commented(code, `glossary ${id}`, stops));
   for (const it of [...d.items, ...d.exam]) for (const o of it.fmt === 'predict' && it.options ? it.options : []) {
     // "Two lines: A, then B", "A, then B on a new line", "One line: A", or the text itself
     const says = o.text.replace(/^(One line|Two lines): | on a new line$/g, '').split(', then ').join('\n');
@@ -117,6 +118,7 @@ const BROKEN = [
   ['E94', 'a comment on a page that is not the result', (d) => swap(d, 'page-3.md', '// 91', '// 10')],
   ['E94', 'a page line that does not run', (d) => swap(d, 'page-4.md', "const mirror_count = 5", 'const mirror_count = 5 6')],
   ['E94', 'a glossary example that stops', (d) => { d.glossary = d.glossary.replace('let rolls = 20', 'const rolls = 20'); }],
+  ['E94', 'an example with `error:` that runs', (d) => { d.glossary = d.glossary.replace(/^example:\n(?: {2}.*\n)+/m, (x) => `${x}error: is not defined\n`); }],
   ['E94', 'the wrong option marked right', (d) => { const o = it(d, 'js_beg_02').options; delete o[1].ok; o[2].ok = true; }],
   ['L-7', 'a core answer in the glossary', (d) => { d.glossary = d.glossary.replace("console.log('Bread')\n  console.log('Butter')", "console.log('Shop open')"); }],
   ['L-17', 'an item 10 of another shape', (d) => { it(d, 'js_beg_10').q.fallback_expected = "let tire_brand = 'Apex'"; }],

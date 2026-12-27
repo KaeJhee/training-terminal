@@ -257,7 +257,7 @@
       "fmt": "predict",
       "concepts": ["where", "equals"],
       "assumes": ["row", "number", "select", "from", "table"],
-      "prompt": "This time there is a test. How many rows of the small table stay in the answer? Type the number.",
+      "prompt": "This time there is a test. How many rows of the small table stay in the answer? Type only the number.",
       "code": [
         "tools (a table we made up)",
         "name   | price | shelf",

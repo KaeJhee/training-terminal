@@ -12,7 +12,7 @@ see: kernel, cpu-gpu
 id: cpu-gpu
 term: CPU and GPU
 also: CPU, GPU, graphics card, processor, chip
-section: beg.gpu
+section: beg.why-gpu
 def: The two chips that a [[hip-name|HIP]] program uses. The CPU has a few very fast workers. The GPU has thousands of slower ones, and together they finish a big pile of small jobs much sooner.
 kind: item
 example:
@@ -25,7 +25,7 @@ see: thread, host-device
 id: thread
 term: thread
 also: threads, worker, workers
-section: beg.gpu
+section: beg.why-gpu
 def: One worker of the GPU. It runs the [[kernel]] once, from start to end. Thousands of threads can do that at the same time.
 given:
   __global__ void vote(int* box) {}
@@ -38,7 +38,7 @@ see: kernel, block, wave
 id: same-code
 term: one kernel for all threads
 also: same job, same code, data-parallel, own piece
-section: beg.kernels
+section: beg.kernel
 def: All threads of a [[launch-read|launch]] run the same function. Only the piece of the data is different: each thread works on its own.
 kind: item
 example:
@@ -51,7 +51,7 @@ see: thread, thread-index, kernel
 id: kernel
 term: kernel
 also: kernels, GPU function
-section: beg.kernels
+section: beg.kernel
 def: A function that the GPU runs in many threads at once. It starts with `__global__ void`. It gives nothing back, so it leaves its results in a row.
 kind: item
 example:
@@ -63,7 +63,7 @@ see: global, launch-read, same-code
 id: global
 term: __global__
 also: global, void, underscores
-section: beg.kernels
+section: beg.kernel
 def: The word that makes a function a kernel. It has two underscores on each side. The word `void` comes right after it, because a kernel gives nothing back.
 kind: item
 example:
@@ -73,7 +73,7 @@ see: kernel, task-words
 id: data-row
 term: row of numbers
 also: row, array, place, places, square brackets, [], float, floats
-section: beg.arrays
+section: beg.rows
 def: Numbers that stand side by side, each at a numbered place. The first place is number 0. Square brackets pick one place. A float is a number that can have a decimal point.
 given:
   float* rain = nullptr;
@@ -160,7 +160,7 @@ see: block, thread
 id: block-index
 term: blockIdx
 also: blockIdx.x, block number, block index
-section: beg.index
+section: beg.who-am-i
 def: Tells a thread which block it is in. `blockIdx.x` counts from 0, so the first block is block 0.
 example:
   int team_no = blockIdx.x;
@@ -169,7 +169,7 @@ see: thread-index, component, global-index
 id: thread-index
 term: threadIdx
 also: threadIdx.x, thread index, place in the block
-section: beg.index
+section: beg.who-am-i
 def: Tells a thread its place in its own block. `threadIdx.x` counts from 0, and every block starts again at 0.
 example:
   int seat_no = threadIdx.x;
@@ -178,7 +178,7 @@ see: block-index, component, global-index
 id: block-size
 term: blockDim
 also: blockDim.x, block size, threads per block
-section: beg.index
+section: beg.who-am-i
 def: Tells a thread how big a block is. `blockDim.x` is the number of threads in each block, the second number of the launch.
 example:
   int seats = blockDim.x;
@@ -187,7 +187,7 @@ see: block, grid-size
 id: grid-size
 term: gridDim
 also: gridDim.x, grid size, number of blocks
-section: beg.index
+section: beg.who-am-i
 def: Tells a thread how many blocks the grid has. `gridDim.x` is the first number of the launch. It counts blocks, not threads.
 example:
   int teams = gridDim.x;
@@ -196,7 +196,7 @@ see: grid, block-size
 id: component
 term: the dot in blockIdx.x
 also: component, .x, dot, bundle
-section: beg.index
+section: beg.who-am-i
 def: The dot picks one number out of a small bundle. `blockIdx` is a bundle, and `blockIdx.x` is the number called x in it. A single row of data needs only x.
 example:
   int block_no = blockIdx.x;
@@ -206,7 +206,7 @@ see: block-index, thread-index
 id: global-index
 term: own place in the whole row
 also: global index, index, whole row
-section: beg.index
+section: beg.own-place
 def: The one place in the row that belongs to a thread. Skip all threads of the blocks before yours, then add your place in your own block.
 example:
   int before_me = blockIdx.x * blockDim.x;
@@ -216,7 +216,7 @@ see: block-index, block-size, thread-index
 id: task-words
 term: task words
 also: declare, takes, empty body, named
-section: beg.kernels
+section: beg.kernel
 def: Words that come back in tasks. Declare: write the kernel itself. Takes: what stands between the ( ). Empty body: nothing between { and }. [[launch-read|Launch]]: start the kernel from the [[host-device|host]].
 kind: item
 example:

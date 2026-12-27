@@ -45,7 +45,7 @@ FACTS = [      # (tier, what the lesson says, a query, its first value; ERROR: S
     ("introductory", "shows the word model on every row", "SELECT COUNT(DISTINCT x) || MIN(x) || COUNT(*) FROM (SELECT 'model' AS x FROM vehicles)", "1model11"),
     ("introductory", "so 'nsx' finds nothing", N + "vehicles WHERE model = 'nsx'", 0),
     ("introductory", "the car from 2020 comes first", "SELECT year FROM vehicles ORDER BY year DESC", 2020),
-    ("introductory", "The garage knows eleven cars", N + "vehicles", 11),
+    ("introductory", "The garage has six mechanics, and one of them passed", "SELECT COUNT(*) || SUM(specialty = 'Brakes') FROM mechanics", "61"),
     ("introductory", "Fifteen jobs stand in work_orders", N + "work_orders", 15),
     ("introductory", "has four tables", N + "sqlite_master WHERE type = 'table'", 4),
     ("amateur", "one car passes both", N + "vehicles WHERE make = 'Toyota' AND year = 1998", 1),

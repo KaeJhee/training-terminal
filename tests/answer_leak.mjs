@@ -19,6 +19,7 @@
  * with its <<dim>> output annotations removed, and the blocks of one
  * section/example are also tried concatenated, because that is what a learner
  * would paste. SQL blocks are additionally tried one statement at a time.
+ * Every single line and every run of up to 14 lines of a block is tried too.
  *
  * The same goes for each question's hint ladder (`hints` in QUESTIONS): every
  * `backtick span`, the spans of one hint joined, the whole hint text (as
@@ -395,9 +396,10 @@ function contentFiles(track) {
   return names.filter((n) => fs.existsSync(path.join(dir, n)));
 }
 
+const RUN_LINES = 14;
 /**
  * Grading units: each block, plus the concatenation of all blocks in one
- * section/example. Each unit is tried as written and with annotations
+ * section/example, plus each run of up to RUN_LINES lines of a block. Each unit is tried as written and with annotations
  * stripped; duplicates collapse.
  */
 function unitsFor(track) {
@@ -424,6 +426,20 @@ function unitsFor(track) {
         seen.add(code);
         units.push({ file: r.file, line: r.line, tier: r.tier, region: r.region,
                      section: r.section, scope: r.scope, variant, code });
+      }
+    }
+    // A learner may copy one line, or a few: every run of whole lines, without the annotations.
+    const runs = new Set(units.map((u) => u.code));
+    for (const b of blocks) {
+      const lines = b.raw.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        for (let n = 1; n <= RUN_LINES && i + n <= lines.length; n++) {
+          const code = stripTags(stripAnnotations(dedent(lines.slice(i, i + n)))).trim();
+          if (!code || runs.has(code)) continue;
+          runs.add(code);
+          units.push({ file: b.file, line: b.line + i, tier: b.tier, region: b.region,
+                       section: b.section, scope: n > 1 ? 'lines ' + (b.line + i) + '-' + (b.line + i + n - 1) : 'one line', variant: 'annotations stripped', code });
+        }
       }
     }
   }
@@ -1239,7 +1255,8 @@ async function sanity(track, grader) {
  * literal (`const x = <value>` / `print(<value>)`) and grade it. If that
  * passes, nothing checks that the learner did the computation; the fix is a
  * hidden check with different setup data (Python: PYTHON_HIDDEN) or a
- * forbidden token / setup-derived assertion (JS).
+ * forbidden token / setup-derived assertion (JS), or a second run in
+ * src/content/asks/<track>.json (`again`; tests/asks.mjs proves those).
  */
 function literalAnswer(track, a) {
   if (track === 'javascript') {
@@ -1257,9 +1274,10 @@ function literalAnswer(track, a) {
 }
 
 async function literalPaste(track, grader) {
-  const pairs = [];
+  const pairs = [], file = path.join(CONTENT, 'asks', `${track}.json`);
+  const asks = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};   // the page also runs `again`, with other data
   for (const { q } of questionsFor(track)) {
-    if (!q.setup || !q.assertion) continue;
+    if (!q.setup || !q.assertion || (asks[q.id] || {}).again) continue;
     const code = literalAnswer(track, q.assertion);
     if (code) pairs.push({ q, code });
   }

@@ -8,10 +8,10 @@
       "sections": [
         {"id": "beg.why-gpu", "title": "Why a GPU", "words": 240, "for": []},
         {"id": "beg.two-sides", "title": "Two sides: host and device", "words": 220, "for": []},
-        {"id": "beg.rows", "title": "A row of numbered slots", "words": 270, "for": []},
-        {"id": "beg.pointers", "title": "A note that says where", "words": 270, "for": []},
+        {"id": "beg.rows", "title": "A row of numbered slots", "words": 310, "for": []},
+        {"id": "beg.pointers", "title": "A note that says where", "words": 300, "for": []},
         {"id": "beg.kernel", "title": "The job card: a kernel", "words": 290, "for": []},
-        {"id": "beg.teams", "title": "Teams and the whole shift", "words": 210, "for": []},
+        {"id": "beg.blocks", "title": "Teams and the whole shift", "words": 210, "for": []},
         {"id": "beg.launch", "title": "Ringing the bell", "words": 280, "for": []},
         {"id": "beg.who-am-i", "title": "Which one am I?", "words": 270, "for": []},
         {"id": "beg.own-place", "title": "Everyone finds a slot", "words": 290, "for": []},
@@ -35,8 +35,8 @@
     {
       "tier": "amateur",
       "sections": [
-        {"id": "ama.bounds", "title": "Bo has no letter", "words": 290, "for": ["cuda_ama_07"]},
-        {"id": "ama.several-rows", "title": "Reading from one row, writing to another", "words": 230, "for": ["cuda_ama_01"]},
+        {"id": "ama.bounds", "title": "Barnaby has no letter", "words": 290, "for": ["cuda_ama_07"]},
+        {"id": "ama.several-rows", "title": "Reading from one row, writing to another", "words": 170, "for": ["cuda_ama_01"]},
         {"id": "ama.bytes", "title": "How big is that?", "words": 210, "for": []},
         {"id": "ama.device-memory", "title": "Hiring a row in the hall", "words": 300, "for": ["cuda_ama_02"]},
         {"id": "ama.copying", "title": "Down the stairs and up again", "words": 340, "for": ["cuda_ama_03", "cuda_ama_04", "cuda_ama_06"]},
@@ -51,13 +51,13 @@
     {
       "tier": "intermediate",
       "sections": [
-        {"id": "int.shared", "title": "A tub in the middle", "words": 320, "for": ["cuda_int_01"]},
+        {"id": "int.shared", "title": "A tub in the middle", "words": 290, "for": ["cuda_int_01"]},
         {"id": "int.barrier", "title": "Wait until everyone has put theirs in", "words": 310, "for": ["cuda_int_02"]},
         {"id": "int.constant", "title": "The notice board", "words": 280, "for": ["cuda_int_03", "cuda_int_04"]},
         {"id": "int.matmul", "title": "Orders times prices", "words": 340, "for": []},
         {"id": "int.tiles", "title": "A corner at a time", "words": 340, "for": ["cuda_int_05", "cuda_int_06"]},
         {"id": "int.dynamic", "title": "A tub to order", "words": 260, "for": ["cuda_int_07", "cuda_int_08"]},
-        {"id": "int.banks", "title": "Thirty-two doors", "words": 300, "for": ["cuda_int_09"]},
+        {"id": "int.banks", "title": "Thirty-two doors", "words": 260, "for": ["cuda_int_09"]},
         {"id": "int.strides", "title": "Fewer hands than letters", "words": 280, "for": ["cuda_int_10"]},
         {"id": "int.recap", "title": "Recap", "words": 90, "for": []}
       ]
@@ -70,7 +70,8 @@
         {"id": "exp.vectors", "title": "Several in one grab", "words": 260, "for": ["cuda_exp_10"]},
         {"id": "exp.streams", "title": "A second chute", "words": 300, "for": ["cuda_exp_03", "cuda_exp_04"]},
         {"id": "exp.async-copies", "title": "Carry on while it slides", "words": 290, "for": ["cuda_exp_05", "cuda_exp_06"]},
-        {"id": "exp.occupancy", "title": "How full is the hall?", "words": 330, "for": ["cuda_exp_07", "cuda_exp_08"]},
+        {"id": "exp.occupancy", "title": "How full is the hall?", "words": 210, "for": []},
+        {"id": "exp.block-bounds", "title": "Asking for a size, and promising one", "words": 180, "for": ["cuda_exp_07", "cuda_exp_08"]},
         {"id": "exp.timing", "title": "The stopwatch on the wall", "words": 260, "for": ["cuda_exp_09"]},
         {"id": "exp.recap", "title": "Recap", "words": 90, "for": []}
       ]

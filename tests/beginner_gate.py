@@ -318,7 +318,8 @@ quiet = lambda text: ' '.join(str(text).split())
 
 def ends_line(item, runner):
     """May the output have one more new line at its end than `run.stdout`?"""
-    return runner.adds_newline or any(a.endswith('\\n"') and a[:-3] + '"' in b['accept'] for b in item.get('blanks', []) for a in b['accept'])
+    bare = lambda a: re.sub(r'''( << (std::endl|"\\n"|'\\n')|\\n(?="$))''', '', a)
+    return runner.adds_newline or any(bare(a) != a and bare(a) in b['accept'] for b in item.get('blanks', []) for a in b['accept'])
 
 
 def corrected(item):
@@ -629,7 +630,10 @@ class Cuda(Cpp):
             else:
                 pre, post = ['__global__ void inside() {', *given], ['}', 'int main() {}']
             r = self.run(pre, example, post, True)
-            if not r['ok']:
+            stops = (re.search(r'(?m)^error: *(.*)$', entry) or ['', ''])[1].strip()
+            if stops and (r['ok'] or stops not in r['error']):
+                bad.append(f'glossary {entry.split()[1]}: must stop with {stops!r}, got {r["error"] or "no error"}')
+            elif not stops and not r['ok']:
                 bad.append(f'glossary {entry.split()[1]}: the example stops: {r["error"]}')
         return bad
 
