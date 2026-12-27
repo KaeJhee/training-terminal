@@ -387,10 +387,13 @@ export async function pageRows({ browser, name = 'chromium', pageUrl, report, ro
     }],
 
     narrow: ['41 columns from 320 px on; a wide phone on its side has the phone layout, with no control below 40 px', { only: 'chromium' }, async (fails) => {
-      for (const [width, height, cols] of [[320, 568, 41], [360, 740, 41], [375, 667, 41], [932, 430, 80]]) {
+      for (const [width, height, cols] of [[320, 568, 41], [349, 740, 41], [350, 740, 41], [359, 740, 41], [360, 740, 41], [375, 667, 41], [389, 740, 41], [390, 740, 41], [932, 430, 80]]) {
         const p = await open({ viewport: { width, height }, ...PHONE });
         const [c, side, small] = await p.evaluate(() => [window.__ghost.app.term.cols, document.documentElement.scrollWidth > innerWidth,
           [...document.querySelectorAll('button, a[href]')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && !e.closest('[inert], .sr-only') && Math.min(r.width, r.height) < 40; }).map((e) => e.id || e.className)]);
+        // Some systems (Linux) round a letter to whole pixels: the columns must fit then too. 14 px is xterm's scrollbar.
+        const whole = await p.evaluate(() => { const t = window.__ghost.app.term; return Math.floor((t.element.parentElement.clientWidth - 14) / Math.round(t._core._renderService.dimensions.css.cell.width)); });
+        if (whole < cols) fails.push(`${width}x${height}: ${whole} columns when letters are whole pixels`);
         if (c < cols || side || small.length) fails.push(`${width}x${height}: ${c} columns, sideways ${side}, small ${small}`);
         await p.context().close();
       }

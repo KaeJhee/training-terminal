@@ -30,7 +30,7 @@
      served over http(s) gets its policy from its own response, not from
      this meta tag, so script-src needs no blob:.
        style 'unsafe-inline'  inline style attributes in rendered HTML. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cXk73QD2T3ZLUlcmW82BOohJhSe/OJbmX9HQmEj1IqU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-v4w3QoqkAVe2nAgtjms673hokr3HAeM2FsoVQH4BSQU=' 'unsafe-eval' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net/pyodide/v314.0.8/full/; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>GHOST // TRAINING TERMINAL</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" href="favicon-32x32.png" sizes="32x32">
@@ -1471,7 +1471,7 @@
     .daily-heat i { height: 16px; }
   }
   /* 41 columns from 320 px on. */
-  @media (max-width: 374px) { .main-grid { padding-inline: 0; } .terminal-container { padding-inline: 4px; } }
+  @media (max-width: 389px) { .main-grid { padding-inline: 0; } .terminal-container { padding-inline: 4px; } }
   @media (max-width: 430px) {
     .mode-bar .mode-x { display: none; }
     .mode-bar .mode-act .btn-text { display: none; }
@@ -1846,7 +1846,7 @@
      ============================================================ */
   const GhostSettings = (() => {
     const KEYS = { motion: 'ghost.motion', glow: 'ghost.glow', theme: 'ghost.theme', termFont: 'ghost.termFont', sr: 'ghost.sr' };
-    const DEFAULTS = { motion: 'auto', glow: 100, theme: 'ghost', termFont: innerWidth < 350 ? 12 : 13, sr: false };
+    const DEFAULTS = { motion: 'auto', glow: 100, theme: 'ghost', termFont: innerWidth < 360 ? 12 : 13, sr: false };
     const num = (v, lo, hi) => {
       if (v === null || v === undefined || v === '') return null;
       const n = Number(v);
