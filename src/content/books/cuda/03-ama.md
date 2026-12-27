@@ -1197,7 +1197,7 @@ choose: Why does no thread disturb another in `fill_up`?
   ( ) They take turns | Nobody has said so.
   (x) Each one has a slot of its own | Yes, and stays there.
   ( ) They only read | They write as well.
-spot: Which line reads a slot that another thread may be changing?
+spot: Both rows have one slot to spare. Which line reads a slot that another thread may be changing?
   code:
     __global__ void lean(
         const float* old,

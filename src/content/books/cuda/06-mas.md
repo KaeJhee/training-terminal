@@ -682,7 +682,7 @@ step: So there is room for a second one.
 
 ### What you give up
 
-You give up digits. A half keeps about three. From 2048 on, it can hold only every second whole number, so 2049 turns into 2048.
+You give up digits. A half keeps about three. From 2048 to 4096, it can hold only every second whole number, so 2049 turns into 2048.
 
 You also give up range. The largest half is 65504. Much above that, all it can say is: infinitely many. That happens faster than you think, for example in a long sum.
 
@@ -737,7 +737,7 @@ choose: Which function makes a half from a float?
   (x) `__float2half` | Yes. Float to half.
   ( ) `sizeof` | That counts bytes.
 choose: You store 2049 in a `__half`. What do you get back?
-  (x) 2048 | Yes. From 2048 on, only every second whole number fits.
+  (x) 2048 | Yes. From 2048 to 4096, only every second whole number fits.
   ( ) 2049 | That one falls between two halves.
   ( ) 65504 | That is the largest half.
 ```
@@ -1105,6 +1105,23 @@ accept: double bytes = (size_t)8 * n * n;
 accept: double bytes = 8 * 1.0 * n * n;
 accept: double bytes = static_cast<double>(n) * static_cast<double>(n) * 8;
 accept: double bytes = static_cast<double>(n) * static_cast<double>(n) * 8.0;
+accept: double bytes = 8.0f * (double)n * n;
+accept: double bytes = 8.0f * (double)n * (double)n;
+accept: double bytes = 8.0f * double(n) * n;
+accept: double bytes = 8.0f * static_cast<double>(n) * n;
+accept: double bytes = (double)n * n * 8.0f;
+accept: double bytes = (double)n * 8.0f * n;
+accept: double bytes = 8.0f * double(n) * double(n);
+accept: double bytes = 8.0f * static_cast<double>(n) * static_cast<double>(n);
+accept: double bytes = (double)n * (double)n * 8.0f;
+accept: double bytes = double(n) * n * 8.0f;
+accept: double bytes = static_cast<double>(n) * n * 8.0f;
+accept: double bytes = 1.0 * n * n * 8.0f;
+accept: double bytes = 8.0f * 1.0 * n * n;
+accept: double bytes = (double)8.0f * n * n;
+accept: double bytes = (double)n * n * (float)8;
+accept: double bytes = 8.0 * double(n) * double(n);
+accept: double bytes = 8.0 * static_cast<double>(n) * static_cast<double>(n);
 reject: double bytes = 8 * n * n; => structure mismatch
 reject: double bytes = 8.0f * n * n; => structure mismatch
 reject: double bytes = (float)n * n * 8; => structure mismatch
@@ -1121,7 +1138,7 @@ coach: ^\s*(int|float)\b => The task wants a double.
 coach: 8,0 => C++ wants a point: 8.0
 coach: (=|\()\s*(8\s*\*\s*n|n\s*\*\s*8)\s*\*\s*n\b => All of it is int here. Start with 8.0.
 coach: (=|\()\s*n\s*\*\s*n\b => n * n comes first here, and that is an int.
-coach: \d\.?\d*[fF]\b|\(\s*float\s*\)|<\s*float\s*>|\bfloat\s*\( => A float keeps about seven digits, and this number needs more. Use a double.
+coach: \d\.?\d*[fF]\b|\(\s*float\s*\)|<\s*float\s*>|\bfloat\s*\( => A float keeps only about seven digits, too few for some sheets. Use a double.
 coach: \b4(\.0)?\b => A double has 8 bytes.
 coach: =\s*8\.0\s*\*\s*n\s*;?\s*$ => That is one row only.
 coach: [n0-9)]\s*$ => One mark is missing at the very end.
